@@ -295,6 +295,7 @@
     .correction-box{padding-left:.8rem;}.calc-steps{margin-left:0;}
   }
   @media(max-width:360px){.arrow-row{gap:.2rem;}.arrow-row .gap{width:3.6rem;}.arrow-row .op{width:3.3rem;}.formule,.ligne{font-size:.94rem;}.sommaire{display:none;}.barre{justify-content:space-between;}}
+  @media print{html.mel-print svg.graph{max-width:26rem!important;}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
 </style>
 </head>
@@ -727,6 +728,10 @@ async function remplit(anime){
   enCours = false; finTableau();
 }
 $('remplir').addEventListener('click', () => { if(cases.every(c => c.classList.contains('juste'))){ effaceTableau(); const b = blocs.find(b => b.el.matches('.remarques')); montre(b, 0, false); } else remplit(true); });
+// Impression de la leçon complète (imprimer.js) : le tableau et la courbe sont remplis, puis remis comme avant
+let remplisPourImprimer = false;
+document.addEventListener('mel:imprimer', e => { if(e.detail.complet && cases.every(c => !c.value)){ remplisPourImprimer = true; remplit(false); } });
+document.addEventListener('mel:imprime-fini', () => { if(remplisPourImprimer){ remplisPourImprimer = false; effaceTableau(); } });
 function remarque(n){ $('repere').dataset.r = n; if(n && !$('courbe').classList.contains('la')) remplit(false); }
 
 /* ══════════ ANTÉCÉDENTS : LA DROITE À LA HAUTEUR a ══════════ */

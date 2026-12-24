@@ -74,6 +74,8 @@ DOSSIERS_EXCLUS = {
     'cantine-des-monstres/atelier',
     # Chantier de la cabane (4ème, réciproque de Pythagore) : les images, pas l'atelier 3D.
     'chantier-cabane/atelier',
+    # La ville grise (4ème, proportionnalité) : les images et le script, pas l'atelier 3D.
+    'ville-grise/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',

@@ -36,7 +36,8 @@
   • Couleur d'un exercice : classe c-framboise, c-mandarine, c-azur, c-pre ou c-prune sur la <section>.
   • Deuxième indice  : <div class="indice2"> juste après .indice (facultatif). Le bouton « Encore un indice » est ajouté tout seul.
   • Infos d'un texte : <span class="info" data-pour="q1a q1c">240 km</span> se colore quand la correction de q1a ou q1c est ouverte.
-  • Le caméléon se découpe tout seul en autant de bandes qu'il y a de questions.
+  • La ville grise     : une question réussie peint un élément de la scène et une bande du caméléon (dossier ville-grise/).
+                       Si la fiche gagne ou perd une question, il faut refaire les images : voir ville-grise/LISEZMOI.md.
 -->
 <link href="polices/google/bricolage-grotesque-a142470a.css" rel="stylesheet">
 <link rel="stylesheet" href="katex/katex.min.css">
@@ -74,16 +75,12 @@
   .mini{width:76px;height:44px;flex:none;}
   .compteur{font-weight:700;white-space:nowrap;min-width:3.4rem;text-align:right;}
 
-  /* ── LE MUR ET LE CAMÉLÉON ── */
+  /* ── LE MUR (la ville est dans ville-grise/ville.css) ── */
   .mur{position:relative;background:var(--mur);color:#fff;padding:0 1.25rem;}
   .mur-in{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:1rem;padding:1.6rem 0 1.2rem;}
   h1{font-size:clamp(2.5rem,5.6vw,4.4rem);line-height:1;font-weight:800;letter-spacing:-.035em;}
   .mur p{max-width:26rem;margin-top:1rem;font-size:1.15rem;line-height:1.5;}
   .mur .sous{margin-top:.7rem;font-weight:600;color:#ffd08a;}
-  .cameleon{display:block;width:100%;height:auto;overflow:visible;}
-  .bande{transform:scaleY(0);transform-origin:50% 0;transition:transform 1s cubic-bezier(.5,0,.2,1);}
-  .bande.pleine{transform:scaleY(1);}
-  #pupille{transition:transform .25s;}
   .coulures{display:block;width:100%;height:64px;color:var(--mur);margin-bottom:-10px;}
 
   /* ── CARTES : des fiches de nuancier ── */
@@ -242,12 +239,13 @@
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
 </style>
+<link rel="stylesheet" href="ville-grise/ville.css">
 </head>
 <body>
 <nav class="barre" aria-label="Progression">
   <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
   <div class="nuancier" id="nuancier"></div>
-  <svg class="mini" viewBox="0 0 700 400" aria-hidden="true"><use href="#animal"/></svg>
+  <div class="mini" id="mini" aria-hidden="true"></div>
   <span class="compteur" id="compteur" title="Questions réussies"></span>
 </nav>
 
@@ -256,36 +254,9 @@
     <div>
       <h1>Trois problèmes pour finir</h1>
       <p class="sous">Proportionnalité, feuille n°4, 4ème</p>
-      <p>Fais les problèmes dans ton cahier, puis compare avec la correction. Chaque question réussie peint une bande du caméléon.</p>
+      <p>Fais les problèmes dans ton cahier, puis compare avec la correction. Chaque question réussie peint un morceau de la ville et une bande du caméléon.</p>
     </div>
-    <svg class="cameleon" id="cameleon" viewBox="0 0 700 400" role="img" aria-label="Un caméléon sur une branche, à peindre">
-      <defs>
-        <g id="formes">
-          <path d="M60 204C64 176 104 158 136 136C160 112 196 76 248 58C250 92 254 112 270 126C330 88 430 84 496 136C516 150 534 164 558 172L586 212C560 240 520 284 490 270C446 300 350 310 282 286C240 282 214 264 192 248C150 254 92 244 60 204Z"/>
-          <path d="M542 172C552 170 580 160 598 162C615 163 635 170 649 179C664 189 677 203 685 218C693 233 697 252 696 269C696 285 690 303 682 316C674 330 661 343 648 350C634 358 617 362 603 362C588 363 571 358 559 352C546 345 535 333 527 322C520 310 515 295 515 282C514 269 517 254 523 242C529 231 538 220 548 213C558 207 572 202 583 201C595 200 608 203 618 207C628 212 637 220 643 229C650 237 654 248 655 258C656 268 654 279 650 288C647 296 640 304 633 310C626 315 617 318 609 319C601 320 592 319 585 316C578 313 571 308 567 302C563 297 561 289 560 283C559 277 561 270 563 265C565 260 569 256 574 253C578 251 583 249 587 250C591 250 596 254 598 255A6 6 0 0 1 596 265C596 264 594 262 592 262C590 262 588 262 586 263C584 265 582 267 581 269C580 271 579 274 579 277C580 280 581 283 583 285C585 288 587 291 591 292C594 293 598 294 602 294C605 293 610 292 613 289C616 287 619 283 621 279C623 275 624 270 623 265C623 261 621 255 618 251C615 247 611 243 606 241C601 239 595 238 590 238C584 239 578 241 573 244C568 247 564 252 561 258C558 263 557 270 557 276C557 283 559 290 563 296C566 301 572 307 578 310C584 313 592 315 599 315C606 315 614 313 621 309C627 306 633 300 637 293C641 287 644 278 644 270C644 262 643 253 639 246C635 239 629 231 622 227C615 222 605 219 597 218C588 217 574 222 570 223Z"/>
-          <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30"><path d="M262 262L232 304L256 338"/><path d="M462 262L494 304L452 340"/></g>
-          <path d="M276 116C334 80 430 76 498 128C508 134 520 142 530 148" fill="none" stroke-linecap="round" stroke-width="17" stroke-dasharray="0 22"/>
-        </g>
-        <mask id="peau" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="400"><use href="#formes" fill="#fff" stroke="#fff"/></mask>
-        <mask id="pattes" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="400"><g fill="none" stroke="#fff" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"><path d="M312 280L336 316L308 342"/><path d="M412 280L386 312L408 344"/></g></mask>
-      </defs>
-      <path d="M-40 366C120 340 300 352 500 344" stroke="#b4713a" stroke-width="30" stroke-linecap="round" fill="none"/>
-      <path d="M-30 358C120 333 300 345 496 337" stroke="#d28e52" stroke-width="7" stroke-linecap="round" fill="none"/>
-      <path d="M34 352C10 300 20 268 60 254C78 290 70 326 34 352Z" fill="#2fa36b"/><path d="M36 350C34 320 42 290 58 262" stroke="#1c7d4e" stroke-width="4" fill="none"/>
-      <g id="animal">
-        <g mask="url(#pattes)"><rect width="720" height="400" fill="#f1f5f6"/><use href="#bandes"/><rect width="720" height="400" fill="#0d2b36" opacity=".34"/></g>
-        <g mask="url(#peau)">
-          <rect width="720" height="400" fill="#f1f5f6"/>
-          <g id="bandes"></g>
-          <path d="M192 248C214 264 240 282 282 286C350 310 446 300 490 270C440 284 350 288 290 262C250 256 220 246 192 226Z" fill="#0d2b36" opacity=".14"/>
-          <g fill="#fff" opacity=".28"><circle cx="330" cy="150" r="13"/><circle cx="384" cy="136" r="9"/><circle cx="438" cy="158" r="14"/><circle cx="366" cy="192" r="8"/><circle cx="300" cy="196" r="9"/><circle cx="478" cy="200" r="9"/><circle cx="418" cy="210" r="7"/></g>
-        </g>
-        <path d="M66 210C108 222 152 220 188 194" fill="none" stroke="#0d2b36" stroke-width="7" stroke-linecap="round"/>
-        <path d="M196 240C216 214 214 166 194 136" fill="none" stroke="#0d2b36" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
-        <circle cx="146" cy="172" r="33" fill="#f1f5f6" stroke="#0d2b36" stroke-width="7"/><circle cx="146" cy="172" r="20" fill="none" stroke="#0d2b36" stroke-opacity=".2" stroke-width="4"/>
-        <g id="pupille"><circle cx="146" cy="172" r="11" fill="#0d2b36"/><circle cx="142" cy="168" r="3.5" fill="#fff"/></g>
-      </g>
-    </svg>
+    <div id="ville" role="img" aria-label="Une ville grise que le caméléon repeint"></div>
   </div>
 </header>
 <svg class="coulures" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 0H1200V10C1180 10 1176 14 1174 26C1172 40 1150 40 1148 26C1146 12 1130 10 1096 10C1070 10 1066 16 1064 36C1062 58 1034 58 1032 36C1030 14 1020 10 990 10H820C800 10 796 14 794 24C792 34 774 34 772 24C770 12 760 10 740 10H520C496 10 492 18 490 42C488 66 460 66 458 42C456 16 446 10 424 10C408 10 404 12 402 20C400 30 384 30 382 20C380 12 370 10 350 10H160C140 10 136 16 134 30C132 48 108 48 106 30C104 14 96 10 70 10H0Z"/></svg>
@@ -472,10 +443,14 @@
 
   <section class="fin" id="fin" aria-live="polite">
     <div><h2 id="finTitre"></h2><p id="finTexte"></p><button type="button" id="recommencer">Recommencer la fiche</button></div>
-    <svg viewBox="0 0 700 400" aria-hidden="true"><use href="#animal"/></svg>
+    <div id="finVille" aria-hidden="true"></div>
   </section>
+
+  <section class="quartiers" id="quartiers"></section>
 </main>
 
+<script src="ville-grise/scenes.js"></script>
+<script src="ville-grise/ville.js"></script>
 <script>
 const CLE = 'mathenlarge:4eme_ch2_exercice4';           // à changer pour chaque fiche
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -554,7 +529,7 @@ decor(); etroit.addEventListener('change', decor);
 /* ══════════ QUESTIONS, CORRECTIONS ET BILAN ══════════ */
 const Q = $$('.question'), couleur = i => peinture(5+325*i/Q.length);
 let etat = {}; try{ etat = JSON.parse(localStorage.getItem(CLE)) || {}; }catch(e){}
-$('#bandes').innerHTML = Q.map((q,i) => `<g transform="translate(${36+704*i/Q.length} 0) skewX(-10)"><rect class="bande" id="b-${q.id}" x="30" width="${704/Q.length+1.5}" height="400" fill="${couleur(i)}"/></g>`).join('');
+const ville = Ville(4, Q);
 $('#nuancier').innerHTML = $$('section[id^=ex]').map((s,k) => { const L = $$('.question', s); return `<div style="flex:${L.length}">`+L.map(q => `<a href="#${q.id}" id="n-${q.id}" style="--bande:${couleur(Q.indexOf(q))}" aria-label="Problème ${k+1}, question ${q.dataset.num}" title="Problème ${k+1}, question ${q.dataset.num}"></a>`).join('')+'</div>'; }).join('');
 Q.forEach((q,i) => {
   q.style.setProperty('--bande', couleur(i));
@@ -565,8 +540,12 @@ Q.forEach((q,i) => {
   q.querySelector('.b-indice').addEventListener('click', e => { const o = q.classList.toggle('montre-indice'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer l\'indice' : 'Indice'; });
   if(q.querySelector('.indice2')){ q.querySelector('.indice').insertAdjacentHTML('beforeend', '<button type="button" class="lien b-indice2" aria-expanded="false">Encore un indice</button>');
     q.querySelector('.b-indice2').addEventListener('click', e => { const o = q.classList.toggle('montre-indice2'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer le deuxième indice' : 'Encore un indice'; }); }
-  $$('.bilan button', q).forEach(b => b.addEventListener('click', () => { etat[q.id] = etat[q.id]===b.dataset.e ? undefined : b.dataset.e; progression(); }));
+  $$('.bilan button', q).forEach(b => b.addEventListener('click', () => { 
+    etat[q.id] = etat[q.id]===b.dataset.e ? undefined : b.dataset.e; range(); progression();
+    if(etat[q.id]==='ok'){ b.parentNode.insertAdjacentHTML('afterend', `<div class="piece" role="status"><div class="vue"></div><span>Tu viens de peindre ${ville.nom(i)}.</span></div>`); vuePiece = ville.objet($('.piece div'), i); }
+  }));
 });
+let vuePiece; function range(){ $$('.piece').forEach(p => p.remove()); ville.oublie(vuePiece); }
 function ouvre(q, oui){
   q.classList.toggle('montre-corr', oui); const b = q.querySelector('.b-corr'); b.textContent = oui ? 'Masquer la correction' : 'Voir la correction'; b.setAttribute('aria-expanded', oui);
   if(oui) $$('.correction .graphe', q).forEach(dessine);
@@ -575,17 +554,16 @@ function progression(){
   try{ localStorage.setItem(CLE, JSON.stringify(etat)); }catch(e){}
   const ok = Q.filter(q => etat[q.id]==='ok').length, vues = Q.filter(q => etat[q.id]).length;
   Q.forEach(q => { const e = etat[q.id]; [q, $('#n-'+q.id)].forEach(x => { x.classList.toggle('ok', e==='ok'); x.classList.toggle('revoir', e==='revoir'); });
-    $('#b-'+q.id).classList.toggle('pleine', e==='ok'); $$('.bilan button', q).forEach(b => b.setAttribute('aria-pressed', b.dataset.e===e)); });
+    $$('.bilan button', q).forEach(b => b.setAttribute('aria-pressed', b.dataset.e===e)); });
+  ville.peins(Q.map(q => etat[q.id]==='ok'));
   $('#compteur').textContent = `${ok} / ${Q.length}`;
   $('#fin').classList.toggle('visible', vues===Q.length);
-  $('#finTitre').textContent = ok===Q.length ? 'Le caméléon est entièrement peint !' : 'Fiche terminée';
-  $('#finTexte').textContent = ok===Q.length ? 'Tu as réussi toutes les questions.' : `Il reste ${Q.length-ok} bande${Q.length-ok>1?'s':''} à peindre. Reprends dans ton cahier les questions à revoir.`;
+  $('#finTitre').textContent = ok===Q.length ? 'Le quartier est entièrement peint !' : 'Fiche terminée';
+  $('#finTexte').textContent = ok===Q.length ? 'Tu as réussi toutes les questions.' : `Il reste ${Q.length-ok} morceau${Q.length-ok>1?'x':''} de ville à peindre. Reprends dans ton cahier les questions à revoir.`;
 }
-$('#recommencer').addEventListener('click', () => { etat = {}; Q.forEach(q => ouvre(q,false)); progression(); scrollTo(0,0); });
+$('#recommencer').addEventListener('click', () => { etat = {}; range(); Q.forEach(q => ouvre(q,false)); progression(); scrollTo(0,0); });
 progression();
-
-// L'œil du caméléon suit la souris
-addEventListener('pointermove', e => { const r = $('#cameleon').getBoundingClientRect(); if(r.bottom<0) return; const a = Math.atan2(e.clientY-r.top-r.height*.43, e.clientX-r.left-r.width*.21); $('#pupille').style.transform = `translate(${11*Math.cos(a)}px,${11*Math.sin(a)}px)`; }, {passive:true});
+$('#ville').append(ville.scene()); $('#finVille').append(ville.scene()); ville.cameleon($('#mini'));
 if(window.renderMathInElement) renderMathInElement(document.body, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false});
 </script>
     <!-- Calculatrice flottante -->
