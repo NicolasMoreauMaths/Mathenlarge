@@ -2,12 +2,20 @@
 //   dégâts = (puissance + attaque) × multiplicateur des types − défense
 const arr=x=>Math.round(x*100)/100;
 export const Regles={F:null,
-  creer(id,r={}){const b=this.F.familiers[id];return{id,nom:b.nom,type:b.type,pv:r.pv??b.pv,pvMax:r.pv??b.pv,att:r.att??b.att,def:r.def??b.def,vit:b.vit,attaques:b.attaques,visee:0}},
+  // Un Familier prêt pour le duel. niv : niveau ; r : nombres changés pour ce duel (contenu/duels.json).
+  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att,def:r.def??b.def,vit:b.vit,attaques:b.attaques,visee:0}},
+  // Un membre de l'équipe de l'élève : ses points gagnés s'ajoutent, et il garde les PV qu'il lui reste.
+  membre(f){const m=this.creer(f.id,{},f.niv);m.f=f;m.pv=f.pv;m.att+=f.att;m.def+=f.def;return m},
+  // L'attaque choisie par l'ordinateur : souvent la plus forte, parfois une autre.
+  choisir(a,d,hasard=.3){const L=a.attaques;return Math.random()<hasard?L[Math.random()*L.length|0]:L.reduce((m,x)=>this.coup(a,d,x).degats>this.coup(a,d,m).degats?x:m)},
+  // Une erreur de calcul crédible, pour ceux qui truquent les nombres : défense oubliée, anneau oublié, défense ajoutée…
+  truquer(d,c){const n=this.apres(d,c.degats),L=[c.passe,c.somme-c.def,c.passe+c.def,c.p*c.m-c.def,c.degats+2].map(x=>this.apres(d,x)).filter(x=>x!==n&&x>=0&&x<d.pv);return L.length?L[Math.random()*Math.min(3,L.length)|0]:n>0?Math.max(0,n-1):1},
   multiplicateur(a,d){return this.F.types[a].contre?.[d]??1},
   // Les étapes du calcul, dans l'ordre où le coup les traverse.
   coup(a,d,at){const m=this.multiplicateur(at.type,d.type),somme=at.puissance+a.att,passe=arr(somme*m);return{at,p:at.puissance,att:a.att,somme,m,passe,def:d.def,degats:m?Math.max(1,arr(passe-d.def)):0}},
   // Où tombe la barre après le coup.
   apres(d,n){return Math.max(0,arr(d.pv-n))},
+  moitie(f){return arr(f.pvMax/2)},
   pas(c){return Number.isInteger(c.passe)?1:.5}
 };
 export const mult=m=>m==.5?'× ½':m==0?'× 0':'× '+m;

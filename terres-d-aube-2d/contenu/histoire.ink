@@ -1,7 +1,6 @@
-// L'HISTOIRE du village de Terres d'Aube, version 2D (essai pour comparer avec la 3D).
-// Mêmes personnages, mêmes dialogues et mêmes défis que la version 3D. Seule la fin est raccourcie :
-// ici on affronte Malo devant l'atelier, puis le soleil se lève au bout du ponton, sans passer par la Route 1.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore et la Route 1.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
+// etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -18,6 +17,10 @@ VAR soigneuse_vue = false
 VAR conseil = 0
 VAR sauvages = 0
 VAR captures = 0
+VAR demo_vue = false
+VAR traces_vues = false
+VAR herbes_vues = false
+VAR sacoche_rendue = false
 
 === intro ===
 >>> plan intro_mer
@@ -63,8 +66,8 @@ Maman : Ysée t'attend au bout du chemin éclairé. Fais attention à toi.
 -> END
 
 === barrage ===
-Timéo : Halte ! La Route 1, c'est pour plus tard.
-{ etape == 0: Timéo : En plus, ta mère te cherche.| { etape < 9: Timéo : Va plutôt voir du côté de la mer.} }
+Timéo : Halte ! Personne ne passe sans Familier. C'est Ysée qui l'a dit.
+{ etape == 0: Timéo : En plus, ta mère te cherche.| Timéo : Va la voir à son atelier, près de la mer.}
 >>> reculer
 -> END
 
@@ -128,7 +131,8 @@ Habitante : J'en ai planté 12 rangées de 15. Et il m'en reste 8 en pot.
 { etape >= 3: -> conseils }
 -> END
 = conseils
-{ etape < 9: Ysée : Le ponton est juste là, au sud-est. Suis le chemin de sable.}
+{ etape == 3: Ysée : La Route 1 part au nord du village, après les deux lanternes. Va vite.}
+{ etape > 3 && etape < 9: Ysée : Le voleur est monté vers le belvédère. Prends des forces chez la Soigneuse avant de l'affronter.}
 { etape >= 9: Ysée : Tu as réveillé le soleil, {prenom}. Il manque encore des éclats, mais pour ce matin, profite de la lumière.}
 -> END
 
@@ -159,22 +163,109 @@ Ysée : Un premier duel ? D'accord. Je reste avec vous.
 >>> soigner
 ~ etape = 3
 >>> geste ysee Interact
-Ysée : Écoute-moi bien. Le Pêcheur a vu une lueur sur l'eau, au bout du ponton. Vas-y avec ton Familier.
->>> objectif ponton
+Ysée : Écoute-moi bien. Des traces mènent à la Route 1, au nord du village. Le voleur est passé par là.
+Ysée : Prends ces Liens ½. Avec eux, tu pourras te faire des amis en chemin. On n'est pas trop de plusieurs contre un Brouilleur.
+>>> donner demi 3
+Malo : Je pars devant ! Je te montrerai comment ça marche... si tu arrives à me suivre.
+>>> objectif route
 -> END
 
-=== ponton ===
+=== demo ===
+Malo : Ah, te voilà ! Chut... regarde dans l'herbe, juste là.
+>>> combat demo
+~ demo_vue = true
+Malo : Et voilà. Mon premier ami de la Route 1 !
+Malo : Retiens bien : la moitié de TOUS ses PV, pas la moitié de ce qui lui reste. Moi, au début, je me trompais tout le temps.
+Malo : À toi ! Il y en a plein dans les hautes herbes. Moi, je rentre m'entraîner pour la revanche.
+>>> objectif soigneuse
+-> END
+
+=== herbes ===
+~ herbes_vues = true
+Un Familier sauvage ! Tu peux l'affronter pour t'entraîner, essayer de le lier, ou t'éloigner.
+-> END
+
+=== epuise ===
+Tes Familiers n'en peuvent plus. Tu les ramènes au calme.
+>>> repli
+>>> soigner
+{ etape < 4: Ils ont repris des forces. Tu peux repartir.| Soigneuse : Tu tiens à peine debout ! Voilà, tes Familiers sont soignés.}
+-> END
+
+=== soigneuse ===
+{ soigneuse_vue:
+    { etape >= 9 && not sacoche_rendue:
+        ~ sacoche_rendue = true
+        >>> plan soigneuse
+        Soigneuse : Ma sacoche ! Et le soleil avec ! Je ne sais pas ce que je dois soigner en premier.
+        >>> retirer sacoche
+        Soigneuse : Tout est là... Tiens, trois potions. Tu les as bien méritées.
+        >>> donner potion 3
+        >>> objectif rien
+        Soigneuse : Halle-Grain, c'est par le col. Mais des rochers sont tombés sur le chemin. Repose-toi, on verra ça demain.
+    - else:
+        { etape >= 9: Soigneuse : Ne t'en fais pas pour les rochers du col. On finira bien par passer !}
+    }
+    { etape < 9: Soigneuse : Fais une pause, je m'occupe de tes Familiers.}
+    >>> soigner
+    Tes Familiers ont repris toutes leurs forces.
+    >>> completer demi 2
+    -> END
+}
+~ soigneuse_vue = true
+>>> plan soigneuse
+Soigneuse : Oh, {fille:une Gardienne|un Gardien} ! On m'a volé ma sacoche !
+Soigneuse : Quelqu'un avec un masque. Il m'a dit : « Compte jusqu'à cent. » Le temps que je compte, il avait filé vers le belvédère.
+Soigneuse : Il me reste de quoi remettre tes Familiers sur pattes. Reviens me voir autant que tu veux.
+>>> soigner
+{ etape < 4:
+    ~ etape = 4
+}
+>>> donner potion 2
+>>> objectif belvedere
+-> END
+
+=== traces ===
+~ traces_vues = true
+Des traces de pas traversent le pont. Celui qui est passé là courait.
+-> END
+
+=== brouilleur ===
+{ etape >= 5: -> END }
+~ etape = 5
+>>> plan brouilleur
+Brouilleur : Halte. Personne ne passe. Ordre du Faussaire.
+Brouilleur : Tu as vu la sacoche de la Soigneuse ? Moi non plus. Hé hé...
+Dans sa main, quelque chose brille comme une braise. L'éclat de Pierre d'Aube.
+>>> combat brouilleur
+{ victoire: -> aube }
+~ etape = 4
+Brouilleur : Hé hé. Va donc recompter tout ça chez la Soigneuse.
+>>> repli
+>>> soigner
+Soigneuse : Tu tiens à peine debout ! Voilà, tes Familiers sont soignés.
+Soigneuse : Ouvre ton sac et change l'ordre de ton équipe, peut-être. Ou trouve un nouvel ami dans les hautes herbes.
+-> END
+
+=== aube ===
 ~ etape = 9
->>> objectif rien
-Au fond de l'eau, quelque chose brille comme une braise. Un éclat de Pierre d'Aube.
+Brouilleur : Tch... On m'avait dit que les gamins d'Ysée ne savaient pas compter.
+>>> fuir brouilleur
+Il lâche la sacoche et l'éclat, et disparaît entre les sapins. Un billet glisse au sol.
+>>> donner sacoche 1
+>>> donner billet 1
+« Halle-Grain. Faussez les prix. Pendant qu'ils recomptent, personne ne regardera l'arène. — F. »
+>>> objectif rendre
 >>> eclat
 L'éclat est tiède. Tu le lèves vers la mer.
 >>> plan aube_mer
 >>> aube
 Le soleil se lève. Avec deux heures de retard, mais il se lève.
->>> plan aube_village
-À Bourg-Aurore, 188 fleurs s'ouvrent en même temps.
+>>> plan aube_route
+En bas, à Bourg-Aurore, 188 fleurs s'ouvrent en même temps.
 >>> plan jeu
+Il manque encore des éclats. Et quelque part, à Halle-Grain, le Faussaire recompte.
+>>> soigner
 >>> fin
 -> END
 
@@ -183,6 +274,7 @@ Le soleil se lève. Avec deux heures de retard, mais il se lève.
     Malo : Tu en as mis du temps ! Ysée nous attend, viens !
     -> END
 }
+{ etape == 3 && not demo_vue: -> demo }
 { etape < 9: Malo : Tu veux ta revanche ? J'ai appris un nouveau tour. | Malo : Bon. D'accord. C'était pas mal, ton lever de soleil. Mais en duel, on verra ! }
 >>> proposer_revanche
 { accepte:

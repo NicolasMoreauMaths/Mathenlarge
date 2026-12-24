@@ -1,7 +1,7 @@
 # Photographie en grand les Familiers et les personnages pour les duels (trois quarts face, tournés vers la droite ; le jeu retourne l'image pour l'autre camp).
 # python duellistes.py <nom> geste:images ...   ->  rendu/duel/<nom>/<geste>_<image>.png
 import sys,os;os.environ['ELEV']='11'
-S=os.environ['ATELIER'];nom=sys.argv[1];humain=nom not in('braisot','flotin','pousselin','piouchon');Z=3.6 if humain else 5
+S=os.environ['ATELIER'];nom=sys.argv[1];humain=nom not in __import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers'];Z=3.6 if humain else 5
 src=open(S+'/atelier/persos.py').read()
 src=src.replace("Z=int(os.environ.get('ZOOM','1'))",f"Z={Z}").replace("C=(290 if humain else 210)*Z","C=int((250 if humain else 170)*Z)").replace("z=.8 if humain else .45","z=.86 if humain else .42")
 src=src.replace("s.cycles.samples=40","s.cycles.samples=20").replace("'/rendu/persos/' if Z==1 else '/rendu/portraits/'","'/rendu/duel/'")

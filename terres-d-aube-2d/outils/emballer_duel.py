@@ -2,21 +2,21 @@
 import sys,json,os,glob,re;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np;from PIL import Image,ImageFilter;from scipy.ndimage import gaussian_filter
 from peinture import peindre
-S=os.environ['ATELIER'];J=S+'/jeu/'
+S=os.environ['ATELIER'];J=S+'/jeu/';FAM=json.load(open(J+'contenu/familiers.json'))['familiers']
 if sys.argv[1]=='persos':
     O=J+'persos/duel/';os.makedirs(O,exist_ok=True);D={'_lisez-moi':"Fabriqué par outils/emballer_duel.py. images = [x, y, largeur, hauteur dans la planche, décalage x, décalage y depuis les pieds]. haut = hauteur du personnage au repos. Les planches _l (téléphone) sont deux fois plus petites."}
-    DUREE={'Idle':1.8,'Bite_Front':.55,'HitRecieve':.5,'Death':.8,'Dance':1.3,'Jump':.6,'Throw':.95,'Cheer':1.4,'Hit_A':.7}
+    DUREE={'Idle':1.8,'Bite_Front':.55,'HitRecieve':.5,'Death':.8,'Dance':1.3,'Jump':.6,'Throw':.95,'Cheer':1.4,'Hit_A':.7,'Sit_Floor_Idle':2.6}
     if os.path.exists(O+'duel.json') and len(sys.argv)>2:D=json.load(open(O+'duel.json'))
     for dos in sorted(glob.glob(S+'/rendu/duel/*')):
         n=os.path.basename(dos)
         if len(sys.argv)>2 and n not in sys.argv[2:]:continue
         fs=sorted(glob.glob(dos+'/*.png'));P=[]
         if not fs:continue
-        fam=n in('braisot','flotin','pousselin')
+        fam=n in FAM;TE=np.array(FAM.get(n,{}).get('nuance',[1,1,1]),np.float32)
         for f in fs:
-            g,i=re.match(r'(.*)_(\d\d)\.png',os.path.basename(f)).groups();im=Image.open(f).convert('RGBA');C=im.width;pp=500 if fam else 360;z=.42 if fam else .86;c=np.cos(np.radians(11));pied=(C/2,C/2+z*c*pp)
+            g,i=re.match(r'(.*)_(\d\d)\.png',os.path.basename(f)).groups();g='Idle' if g=='Flying' else g;im=Image.open(f).convert('RGBA');C=im.width;pp=500 if fam else 360;z=.42 if fam else .86;c=np.cos(np.radians(11));pied=(C/2,C/2+z*c*pp)
             a=np.asarray(im).astype(np.float32)/255;al=a[...,3:];rgb=a[...,:3]
-            rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1) # plus clair et plus vif : il se bat la nuit
+            rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1) *TE;rgb=np.clip(rgb,0,1) # plus clair et plus vif : il se bat la nuit
             pr=peindre(rgb*al,2,.4,.5)
             m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))).astype(np.float32)[...,None]/255*.6
             tot=al+m*(1-al);out=pr+np.array([.09,.06,.15])*m*(1-al);o=np.concatenate([np.clip(out/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8))

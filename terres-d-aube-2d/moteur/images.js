@@ -30,16 +30,18 @@ void main(){vec4 c=texture(uTex,(uCadre.xy+vQ*uCadre.zw)/uAtlas);vec2 u=vP/uMond
   finalColor=mix(vec4(k,c.a),vec4(mix(vec3(.16,.22,.42),vec3(.32,.34,.38),uJour)*c.a+k*.25,c.a)*uFantome,cache);}`;
 const geo=()=>new T.Geometry({attributes:{aPosition:{buffer:new Float32Array([0,0,1,0,1,1,0,1]),format:'float32x2'}},indexBuffer:new Uint32Array([0,1,2,0,2,3])});
 export class Peintre{
-  constructor(app,plan){this.app=app;this.P=plan;const K=plan.cadre;this.K=K;this.k=K.points_par_metre;this.s=Math.SQRT1_2;this.L=(K.est-K.ouest)*this.k;this.H=Math.round((K.nord-K.sud)*this.k*this.s);
+  constructor(app,nom,K){this.app=app;this.nom=nom;this.T=K.tuiles||[2,1];this.K=K;this.k=K.points_par_metre;this.s=Math.SQRT1_2;this.L=(K.est-K.ouest)*this.k;this.H=Math.round((K.nord-K.sud)*this.k*this.s);
     this.monde=new T.Container();this.monde.sortableChildren=true;app.stage.addChild(this.monde);
     this.com=new T.UniformGroup({uTemps:{value:0,type:'f32'},uJour:{value:0,type:'f32'},uMonde:{value:new Float32Array([this.L,this.H]),type:'vec2<f32>'}});this.geo=geo();
     this.pFond=T.GlProgram.from({vertex:V,fragment:F_FOND,name:'fond'});this.pImage=T.GlProgram.from({vertex:V,fragment:F_IMAGE,name:'image'});this.vue={x:0,y:0,z:1}}
   // mètres → points de la peinture
   X(x){return(x-this.K.ouest)*this.k}Y(y,z=0){return this.H-(y-this.K.sud+z)*this.s*this.k}
   profondeur(y){return(y-this.K.sud+3)/(this.K.nord-this.K.sud+3)*.98}
-  async fond(fin,avance){const D=await T.Assets.load('peintures/donnees.webp');D.source.autoGenerateMipmaps=false;this.donnees=D;this.fonds=[];const n=this.P.tuiles;let f=0;
-    await Promise.all(Array.from({length:n},async(_,i)=>{const[a,b]=await Promise.all(['nuit','aube'].map(q=>T.Assets.load({src:`peintures/${q}_${i}${fin}.webp`,data:{autoGenerateMipmaps:true}}).then(t=>{avance(++f/n/2);return t})));
-      const u=new T.UniformGroup({uRect:{value:new Float32Array([i*this.L/n,0,this.L/n,this.H]),type:'vec4<f32>'},uLanterne:{value:new Float32Array(3),type:'vec3<f32>'}});
+  static fichiers(nom,fin,[c,r]){return['donnees',...['nuit','aube'].flatMap(q=>Array.from({length:c*r},(_,i)=>q+'_'+i+fin))].map(f=>`peintures/${nom}/${f}.webp`)}
+  detruire(){const S=this.monde.children.map(m=>m.shader).filter(s=>s?.resources);this.monde.destroy({children:true});for(const s of S)s.destroy();for(const u of Peintre.fichiers(this.nom,this.fin,this.T))T.Assets.unload(u)}
+  async fond(fin,avance){this.fin=fin;const D=await T.Assets.load(`peintures/${this.nom}/donnees.webp`);D.source.autoGenerateMipmaps=false;this.donnees=D;this.fonds=[];const[c,r]=this.T,n=c*r;let f=0;
+    await Promise.all(Array.from({length:n},async(_,i)=>{const[a,b]=await Promise.all(['nuit','aube'].map(q=>T.Assets.load({src:`peintures/${this.nom}/${q}_${i}${fin}.webp`,data:{autoGenerateMipmaps:true}}).then(t=>{avance(++f/n/2);return t})));
+      const u=new T.UniformGroup({uRect:{value:new Float32Array([i%c*this.L/c,(i/c|0)*this.H/r,this.L/c,this.H/r]),type:'vec4<f32>'},uLanterne:{value:new Float32Array(3),type:'vec3<f32>'}});
       const m=new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.pFond,resources:{com:this.com,loc:u,uNuit:a.source,sNuit:a.source.style,uAube:b.source,uDonnees:D.source}})});m.zIndex=0;m.u=u.uniforms;this.monde.addChild(m);this.fonds.push(m)}))}
   image(tex,fantome=0){const u=new T.UniformGroup({uRect:{value:new Float32Array(4),type:'vec4<f32>'},uCadre:{value:new Float32Array([0,0,tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec4<f32>'},uAtlas:{value:new Float32Array([tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec2<f32>'},uTeinte:{value:new Float32Array([1,1,1,1]),type:'vec4<f32>'},uPied:{value:0,type:'f32'},uFantome:{value:fantome,type:'f32'}});
     const m=new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.pImage,resources:{com:this.com,loc:u,uTex:tex.source,uDonnees:this.donnees.source}})});m.u=u.uniforms;this.monde.addChild(m);return m}
