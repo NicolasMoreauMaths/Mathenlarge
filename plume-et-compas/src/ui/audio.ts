@@ -79,9 +79,10 @@ function play(file: string, volume: number, rate: number): void {
 const active = (): boolean => on("sound") && unlocked && !document.hidden;
 
 /** Signale un moment du jeu ; les données décident du bruitage (ou du silence). */
-export function cue(name: Cue): void {
+export function cue(name: Cue, enemy?: string): void {
   if (!active()) return;
-  const id = app.content.audio.cues[name];
+  const a = app.content.audio, deck = app.view === "game" ? app.run?.deckId : undefined;
+  const id = (enemy && a.enemies[enemy]?.[name]) ?? (deck && a.decks[deck]?.[name]) ?? a.cues[name];
   const def = id ? app.content.audio.sounds.find((s) => s.id === id) : undefined;
   const volume = fraction("sfx_volume");
   if (!def || volume <= 0) return;

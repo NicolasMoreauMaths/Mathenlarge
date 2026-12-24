@@ -22,7 +22,7 @@ import type { Achievement } from "../schemas/progress.ts";
 import { cardHtml, cardNotes, fmt, moveLines, moveText, notesFor, runEffectChips, statusText } from "./describe.ts";
 import { progressContext, today } from "./meta.ts";
 import { onSite } from "./site.ts";
-import { on, pref } from "./prefs.ts";
+import { on, pref, settingDef } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
 import { answerHtml, mathText, tableHtml } from "./mathview.ts";
 import { store } from "./store.ts";
@@ -46,6 +46,16 @@ function soundRow(): string {
   const m = C().ui.menu;
   const v = on("sound");
   return `<button type="button" class="btn big sound-row ${v ? "on" : ""}" data-act="sound" aria-pressed="${v}">${icon(v ? "ui-son" : "ui-son-coupe")}<span>${esc(v ? m.sound_on : m.sound_off)}</span></button>`;
+}
+
+/** Les options d'un réglage, côte à côte. */
+function choiceButtons(it: Extract<Setting, { type: "choice" }>): string {
+  return `<span class="seg" role="group" aria-label="${esc(it.label)}">${it.options.map((o) => `<button type="button" data-act="choose" data-arg="${it.id}:${o.id}" aria-pressed="${pref(it.id) === o.id}">${esc(o.label)}</button>`).join("")}</span>`;
+}
+/** Le réglage des effets, dans le menu Pause. */
+function effectsRow(): string {
+  const it = settingDef("effects");
+  return it?.type === "choice" ? `<div class="set-row choice"><span class="set-text"><b>${esc(it.label)}</b></span>${choiceButtons(it)}</div>` : "";
 }
 
 function soundButton(): string {
@@ -193,6 +203,7 @@ export function settingsScreen(): string {
       const v = Number(pref(it.id));
       return `<label class="set-row range ${sound ? "" : "dim"}">${head}<input type="range" min="${it.min}" max="${it.max}" step="1" value="${v}" data-pref="${it.id}"><output>${v}</output></label>`;
     }
+    if (it.type === "choice") return `<div class="set-row choice">${head}${choiceButtons(it)}</div>`;
     return `<div class="set-row action">${head}${btn("askaction", esc(it.button), "ghost small danger", it.id)}</div>`;
   };
   const credit = (x: { title: string; author: string; license: string; url: string }) =>
@@ -873,9 +884,9 @@ export function modalHtml(run: RunState | null): string {
       return `<div class="sheet-wrap act-intro" data-act="close"><div class="act-card"><small>Chapitre ${run.act}</small><h1 class="logo small">${esc(act.name)}</h1><p>${esc(act.subtitle)}</p>${btn("close", "Tourner la page", "primary")}</div></div>`;
     }
     case "menu":
-      if (app.training) return wrap("Pause", `<div class="choices-list">${btn("close", "Reprendre", "primary big")}${soundRow()}${btn("guideskip", esc(content.guide.skip), "big ghost")}</div>`);
+      if (app.training) return wrap("Pause", `<div class="choices-list">${btn("close", "Reprendre", "primary big")}${soundRow()}${effectsRow()}${btn("guideskip", esc(content.guide.skip), "big ghost")}</div>`);
       return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b>${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""}</p><div class="choices-list">` +
-        btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
+        btn("close", "Reprendre", "primary big") + soundRow() + effectsRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
         (run.reread ? `<h3 class="cited">${esc(C().rereads.texts.rules)}</h3>${rereadRules(run.reread)}` : "") +
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +

@@ -47,7 +47,7 @@ export type Profile = {
 };
 /** Progression : cumul des parties, succès obtenus (identifiant → date), défis du jour. */
 export type Progress = { career: Tally; earned: Record<string, string>; daily: DailyState; book: Book };
-export type Settings = Record<string, boolean | number>;
+export type Settings = Record<string, boolean | number | string>;
 export type CustomBank = { file: string; enabled: boolean; data: unknown };
 
 const DEFAULT_PROFILE: Profile = { level: null, deck: null, quiz: { recent: [], seen: {} }, runs: 0, wins: 0, bestStreak: 0, preferCustom: true, guided: false, tips: [] };

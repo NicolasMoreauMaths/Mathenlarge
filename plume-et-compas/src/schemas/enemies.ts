@@ -41,6 +41,8 @@ export const EnemyDef = z.strictObject({
   start_statuses: z.array(z.strictObject({ status: Id, stacks: PosInt })).optional(),
   moves: z.record(Id, EnemyMove),
   pattern: IntentPattern,
+  /** boss : le coup qui a droit à sa mise en scène */
+  signature: Id.optional(),
   art: Id,
 });
 export type EnemyDef = z.infer<typeof EnemyDef>;

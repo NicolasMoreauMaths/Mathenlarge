@@ -23,7 +23,7 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   `E` finir le tour, `Échap` annuler ; dans une question à choix, `1`…`4` puis `Entrée`.
 
 - **En classe ou dans un ENT** : déposer le dossier `plume-et-compas/` (au minimum `index.html`,
-  plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation, `audio/` pour le son) sur n'importe quel
+  plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation, `effets.js` pour les effets de combat, `audio/` pour le son) sur n'importe quel
   hébergement statique, ou intégrer la page par un lien ou un cadre :
   `<iframe src="…/plume-et-compas/index.html" style="width:100%;height:100vh;border:0"></iframe>`.
   `index.html` seul peut aussi être déposé comme ressource dans un espace de cours.
@@ -69,6 +69,13 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
 - **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
   automatique après une bonne réponse, effacement de la progression.
+- **Effets de combat** : réglage « Complets / Légers / Aucun » (Paramètres et menu Pause). Ils sont
+  dans un fichier à part, `effets.js`, chargé après le jeu ; sans lui, sans WebGL ou avec les
+  animations réduites, le jeu garde ses animations simples. Si l'appareil peine, le nombre de
+  particules baisse tout seul. Les grandes scènes (entrée, grand coup et fin d'un boss, carte
+  légendaire) se jouent en entier la première fois, puis plus vite ; un toucher les passe.
+- **Les maths dans l'effet** : quand la bonne réponse est une fraction (jusqu'à 12 parts), un angle
+  ou un pourcentage entier, le coup la montre : parts égales, angle gradué, cases sur 100.
 - **Son** : les fichiers du dossier `audio/` ne sont téléchargés que si le joueur active le son ;
   sans ce dossier (ou hors connexion), le jeu reste jouable, en silence.
 - **Retour au site** : l'étiquette « Mathenlarge » de l'accueil (et le bas du menu Pause) ramène
@@ -92,14 +99,15 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/cards.json` | cartes (coût, rareté, effets, étiquettes pédagogiques, `deck` si la carte est réservée à un deck, obligatoire pour une légendaire) |
 | `src/data/statuses.json` | états (Élan, Déstabilisé, Embrouillé…) |
 | `src/data/relics.json` | reliques (effets passifs) |
-| `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres |
+| `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres ; `signature` : le grand coup d'un boss |
 | `src/data/events.json` | rencontres à choix (risques / récompenses) ; `code` sur un choix pose une énigme |
 | `src/data/supplies.json` | objets à usage unique (réglages : `supplies` dans `rules.json`) |
 | `src/data/rereads.json` | relectures : une règle de plus par niveau |
 | `src/data/guide.json` | premier combat guidé et bulles de première fois |
 | `src/data/math-bank/*.json` | banques d'exercices, par thème et par niveau |
 | `src/data/texts.json` | vocabulaire du jeu : phrases des effets, mots-clés, aide, messages de correction, bilan |
-| `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, volumes, auteurs et licences |
+| `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, sons propres à un personnage (`decks`) ou à un monstre (`enemies`), volumes, auteurs et licences |
+| `src/ui/spectacle/*.json` | effets : geste de chaque carte, couleurs des personnages, ce que le décor écrit derrière les combats |
 | `src/data/achievements.json` | succès : nom, rang, condition (statistique + seuil, combinables avec `all` / `any`) |
 | `src/data/daily.json` | défi du jour : modificateurs (coups de pouce, contraintes), nombre tiré par jour, barème du score |
 | `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès, du carnet et du défi |
@@ -120,13 +128,13 @@ npm install          # une seule fois
 npm run validate     # vérifie tout le contenu (à lancer après chaque modification)
 npm test             # tests du moteur
 npm run check        # validation + typage + tests
-npm run build        # reconstruit index.html, sw.js et manifest.webmanifest
+npm run build        # reconstruit index.html, effets.js, sw.js et manifest.webmanifest
 npm run dev          # idem, puis sert le jeu sur http://localhost:4173 (reconstruit à chaque rechargement)
 npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level, --deck, --relecture)
 ```
 
-Après toute modification des données ou du code, relancer `npm run build` et publier le nouvel
-`index.html` (il est versionné dans le dépôt, car le site est publié sans étape de construction).
+Après toute modification des données ou du code, relancer `npm run build` et publier les nouveaux
+`index.html`, `effets.js` et `sw.js` (ils sont versionnés dans le dépôt, car le site est publié sans étape de construction).
 
 ## Écrire des exercices
 
@@ -212,11 +220,13 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `src/models/` | modèles de questions à nombres variables, énigmes à code |
 | `src/engine/math/` | lecture des écritures mathématiques et comparaison des réponses |
 | `src/ui/` | interface (plateau, main, intentions, carte d'acte, tiroir de question et de correction, éditeur de banques) |
+| `src/ui/spectacle/` | effets de combat (PixiJS) : un fichier par personnage (`persos/`), les scènes des boss (`boss/`), les réponses dessinées (`maths.ts`), le décor (`decor.ts`) |
+| `src/essai/` | page d'essai des effets, à part du jeu publié (`node src/scripts/build-essai.ts`) |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
 | `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
 
 À la racine du dossier, les fichiers construits par `npm run build`, les seuls à publier :
-`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`, `audio/` et `fonts/` (la police seule, avec sa
+`index.html`, `effets.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `audio/` et `fonts/` (la police seule, avec sa
 licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce site,
 `scripts/publication.py` laisse de côté `src/`, `tests/` et les fichiers de fabrication.
 
@@ -230,6 +240,9 @@ aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4
 `index.html` avec sa mention de licence. Ces crédits s'affichent en bas de la page « Paramètres »
 (`drawing_credits` dans `src/data/interface.json`).
 
+Effets de combat : images de Kenney et d'autres auteurs (CC0, liste dans `src/assets/effets/LICENCES.md`),
+affichées par PixiJS (licence MIT, mention dans `effets.js`).
+
 Musiques et bruitages : fichiers placés dans le domaine public (CC0 1.0) par leurs auteurs,
 récupérés sur opengameart.org puis convertis en MP3. La liste (titre, auteur, licence, adresse)
 est dans `src/data/audio.json` et s'affiche dans le jeu, en bas de la page « Paramètres » :
@@ -237,14 +250,17 @@ est dans `src/data/audio.json` et s'affiche dans le jeu, en bas de la page « Pa
 - musiques et jingles de fin : « Cozy Puzzle » de MintoDog ;
 - cartes, interface, livre, pièces, petits jingles : packs « Casino Audio », « Interface Sounds »,
   « RPG Audio » et « Music Jingles » de Kenney (kenney.nl) ;
-- crayon et gomme : « Pencil Sounds » d'AntumDeluge (d'après damsur et NachtmahrTV).
+- crayon et gomme : « Pencil Sounds » d'AntumDeluge (d'après damsur et NachtmahrTV) ;
+- personnages, légendaires et boss : mélanges fabriqués par `src/assets/sons/sons.py` à partir de
+  packs CC0, tous cités dans `audio.json`.
 
 ### Ajouter ou changer un son
 
 1. Déposer le fichier `.mp3` dans `audio/` (nom en minuscules, chiffres et tirets).
 2. Le déclarer dans `src/data/audio.json` : sa `source` (auteur, licence, adresse) dans
    `sources`, puis une entrée dans `sounds` (bruitage, plusieurs fichiers = variantes) ou `music`.
-3. L'associer à un moment du jeu dans `cues` (`null` = silence) ou à une ambiance dans `scenes`.
+3. L'associer à un moment du jeu dans `cues` (`null` = silence) ou à une ambiance dans `scenes` ;
+   dans `decks` ou `enemies`, il remplace ce son pour un personnage ou un monstre.
 4. `npm run validate` vérifie que chaque fichier existe, a une source, et qu'aucun ne traîne.
 
 Aucun son n'est nommé dans le code : l'interface signale des *moments* (carte jouée, bonne

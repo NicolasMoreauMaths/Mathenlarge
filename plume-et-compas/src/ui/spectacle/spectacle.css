@@ -1,0 +1,52 @@
+/* Effets de combat (PixiJS) : ce qui change dans la page quand ils sont actifs. */
+#spectacle { position: fixed; inset: 0; z-index: 79; pointer-events: none; }
+.combat { position: relative; isolation: isolate; }
+.sol-encre { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.avec-spectacle .enemy.hit .sprite { animation: choc .5s cubic-bezier(.2, .8, .3, 1); }
+.avec-spectacle .enemy.dying { animation: none; }
+.avec-spectacle .enemy.dying > :not(.sprite) { opacity: 0; transition: opacity .2s; }
+.avec-spectacle .enemy.dying .sprite > *, .avec-spectacle .enemy.sans-dessin .sprite > * { visibility: hidden; }
+.enemy .sprite { position: relative; }
+.encre-sur { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* La Plume brille un peu plus à chaque bonne réponse d'affilée. */
+.avec-spectacle[data-perso=plume] .hero .sprite svg { filter: drop-shadow(0 0 calc(var(--elan, 0) * 1.6px) #f3b32a) drop-shadow(0 0 calc(var(--elan, 0) * .7px) #f3b32a); }
+.avec-spectacle .enemy.acting .sprite { animation: assaut .5s cubic-bezier(.3, 0, .3, 1); }
+.avec-spectacle .float.dmg { font-size: 3.4rem; }
+.avec-spectacle .float.aff { margin-top: -3.4rem; }
+/* la cible est choisie : on enlève les cadres de visée pour voir le coup */
+.avec-spectacle .combat:not(.aiming) .enemy.targetable { background: none; box-shadow: none; animation: none; }
+.avec-spectacle .combat:not(.aiming) .enemy.targetable::before, .avec-spectacle .combat:not(.aiming) .enemy.targetable::after { display: none; }
+.avec-spectacle #app.shake { animation: none; }
+@keyframes choc {
+  12% { transform: translate(9%, 3%) scale(1.22, .74); filter: brightness(1.9); }
+  32% { transform: translate(5%, -3%) scale(.84, 1.17); filter: none; }
+  55% { transform: translate(-3%, 0) scale(1.07, .94); }
+  78% { transform: scale(.98, 1.03); }
+}
+@keyframes assaut {
+  30% { transform: translate(6%, 3%) scale(1.08, .88); }
+  55% { transform: translate(-22%, -6%) scale(1.16, 1.1) rotate(-7deg); }
+}
+/* l'annonce du combo laisse voir le coup */
+.avec-spectacle .banner:not(.turn) { top: 58%; }
+.passer { position: fixed; left: 50%; translate: -50%; width: max-content; padding: .15em .9em; border-radius: 2em; background: #1f2347b8; bottom: max(1.2rem, env(safe-area-inset-bottom)); z-index: 81; margin: 0; text-align: center; color: #fffdf6; font-family: var(--hand); font-size: 1.15rem; pointer-events: none; animation: passer .4s .5s both; }
+@keyframes passer { from { opacity: 0; } to { opacity: .95; } }
+.nom-boss { position: fixed; left: 0; right: 0; z-index: 81; margin: 0; padding: 0 .5em; text-align: center; color: #fffdf6; font-family: var(--hand); font-weight: 700; font-size: clamp(2.4rem, 9vmin, 5rem); line-height: 1; text-shadow: 0 0 .4em var(--lueur), 0 4px 0 #11132c; pointer-events: none; }
+.nom-boss.coup { font-size: clamp(1.8rem, 6vmin, 3.2rem); text-shadow: 3px 0 #1f2347, -3px 0 #1f2347, 0 3px #1f2347, 0 -3px #1f2347, 2px 2px #1f2347, -2px 2px #1f2347, 2px -2px #1f2347, -2px -2px #1f2347, 0 6px #1f2347; }
+/* la réponse, sur une étiquette : lisible par-dessus n'importe quel monstre */
+.preuve { position: fixed; z-index: 80; margin: 0; padding: .1em .3em; pointer-events: none; color: #1f2347; background: #fffdf6; border: 3px solid #1f2347; border-radius: .25em; box-shadow: 0 4px 0 #1f234733; font-family: var(--hand); font-weight: 700; font-size: clamp(2.1rem, 6.5vmin, 3.2rem); line-height: 1.05; white-space: nowrap; text-align: center; }
+.preuve span { display: block; padding: 0 .12em; }
+.preuve .haut { color: #c07a00; }
+.preuve i { display: block; height: .1em; border-radius: 1em; background: #1f2347; }
+/* Le décor : pâle, derrière tout, jamais cliquable. */
+.decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.decor .note { position: absolute; margin: 0; font-family: var(--hand); line-height: 1.15; white-space: pre; opacity: .5; }
+.bg-marge .decor .note { opacity: .62; }
+.decor .note > * { display: inline-block; vertical-align: baseline; }
+.decor .note canvas { display: block; }
+.decor .note s { text-decoration: none; padding: 0 .1em; background: linear-gradient(currentColor, currentColor) 0 58% / 100% .12em no-repeat; }
+.decor .note b { font-weight: 700; margin-left: .25em; }
+.pendule { position: absolute; opacity: .62; text-align: center; color: #4a5590; font-family: var(--hand); font-size: 1.25rem; line-height: 1.2; white-space: nowrap; }
+.pendule svg { display: block; width: 100%; }
+.pendule span { display: block; margin: 0 -3em; }
+@media (max-width: 899px) { .pendule { font-size: .85rem; } }

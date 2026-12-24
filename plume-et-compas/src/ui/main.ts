@@ -37,6 +37,8 @@ import { store } from "./store.ts";
 import { fitCards } from "./fit.ts";
 import { guideOn, guideSees, startGuide, stopGuide } from "./guide.ts";
 import type { TipScreen } from "../schemas/guide.ts";
+import { effets, initEffets } from "./effets.ts";
+import { essai } from "virtual:essai";
 
 const root = $("#app")!;
 const overlay = document.createElement("div");
@@ -114,7 +116,8 @@ export function render(): void {
   }
   lastHand = hand;
   fitCards(root);
-  if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind]; if (c) cue(c); }
+  effets()?.monter();
+  if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind], s = run.screen; if (s.kind === "combat" && s.combat.tier === "boss") { if (!effets()?.enMarche) cue("boss.enter", s.combat.enemies[0]?.id); } else if (c) cue(c); }
   else if (drawn) cue("card.draw");
   scene(...currentScene());
   if (scroll !== null) { const sc = $("#map-scroll") ?? $(".room-body, .page, .title"); if (sc) sc.scrollTop = scroll; }
@@ -223,13 +226,17 @@ function paint(ref: Ref, shown: Shown): void {
 }
 
 /** Rejoue le journal du moteur sur l'écran encore affiché (avant le nouveau rendu). */
-async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
+async function animate(events: CombatEvent[], shown: Shown, combat: CombatState): Promise<void> {
   const content = app.content;
   const k = speed();
   const back = events.some((e) => e.t === "take_back");
+  const foe = (uid: Ref | null): string | undefined => combat.enemies.find((e) => e.uid === uid)?.id;
+  let foesTurn = false;
   for (const ev of events) {
+    await effets()?.avant(ev, refEl(ev.t === "damage" || ev.t === "block" || ev.t === "heal" || ev.t === "status" ? ev.target : ev.t === "death" || ev.t === "enemy_move" ? ev.uid : "player"), content);
     switch (ev.t) {
       case "card":
+        if (content.cards[ev.id]?.rarity === "legendary" && !effets()?.enMarche) cue("legend.play");
         if (ev.outcome !== "none" && ev.label && !back) {
           banner(`<b>${esc(ev.label)}</b><span>effet ×${num(ev.multiplier)}</span>`, ev.outcome === "wrong" ? "bad" : ev.multiplier > 1 ? "good" : "");
           const st = $("[data-streak] b");
@@ -240,10 +247,11 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         break;
       case "enemy_move": {
         const el = refEl(ev.uid);
-        const name = content.enemies[app.run?.screen.kind === "combat" ? app.run.screen.combat.enemies.find((e) => e.uid === ev.uid)?.id ?? "" : ""]?.moves[ev.move]?.name;
+        const def = content.enemies[foe(ev.uid) ?? ""], name = def?.moves[ev.move]?.name;
+        foesTurn = true;
         pulse(el, "acting", 520);
-        cue("enemy.move");
-        if (name) float(el, esc(name), "say");
+        if (def?.signature !== ev.move) cue("enemy.move", def?.id); else if (!effets()?.enMarche) cue("boss.special", def?.id);
+        if (name && !(def?.signature === ev.move && effets()?.enMarche)) float(el, esc(name), "say");
         await wait(430 * k);
         break;
       }
@@ -251,7 +259,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         const s = shown.get(String(ev.target));
         if (s) { s.hp -= ev.amount; s.block = Math.max(0, s.block - ev.blocked); paint(ev.target, shown); }
         const el = refEl(ev.target);
-        if (ev.amount > 0) { float(el, `−${ev.amount}`, ev.target === "player" ? "dmg me" : "dmg"); pulse(el, "hit"); if (ev.target === "player") pulse(root, "shake", 300); cue(ev.target === "player" ? "hit.player" : "hit.enemy"); }
+        if (ev.amount > 0) { float(el, `−${ev.amount}`, ev.target === "player" ? "dmg me" : "dmg"); pulse(el, "hit"); if (ev.target === "player") pulse(root, "shake", 300); cue(ev.target === "player" ? "hit.player" : ev.source === null ? "ink.drip" : foesTurn ? "hit.reflect" : "hit.enemy"); }
         else { float(el, "Bloqué", "blocked"); cue("hit.blocked"); }
         if (ev.affinity) float(el, esc(content.texts.affinities[ev.affinity].label), ev.affinity === "weak" ? "aff good" : "aff bad");
         await wait(250 * k);
@@ -281,7 +289,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
       }
       case "death": {
         refEl(ev.uid)?.classList.add("dying");
-        cue("enemy.death");
+        if (content.enemies[foe(ev.uid) ?? ""]?.tier !== "boss") cue("enemy.death", foe(ev.uid)); else if (!effets()?.enMarche) cue("boss.fall", foe(ev.uid));
         await wait(380 * k);
         break;
       }
@@ -324,7 +332,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
   const events = drainLog(combat);
   beatFoes(events.flatMap((e) => (e.t === "death" ? combat.enemies.find((x) => x.uid === e.uid)?.id ?? [] : [])));
   persist();
-  await animate(events, shown);
+  await animate(events, shown, combat);
   app.busy = false;
   afterStep(actBefore);
 }
@@ -375,6 +383,7 @@ function playSelected(targetUid?: number): void {
   const uid = inst.uid;
   const go = (outcome: Outcome | "none") => void resolveMove(combat, () => combatPlay(run, app.content, uid, card.def.target === "enemy" ? targetUid : undefined, outcome), uid);
   if (!needsQuiz(app.content, card.def)) { go("none"); return; }
+  if (__ESSAI__) { const r = essai?.reponse(); if (r) { effets()?.question(essai!.exercice(card.def.tags)); go(r); return; } }
   const ex = drawQuestion(card.def.tags);
   if (!ex) { go("hinted"); return; }
   app.busy = true;
@@ -391,6 +400,7 @@ function playSelected(targetUid?: number): void {
     },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
+    effets()?.question(ex);
     go(outcome);
   });
 }
@@ -416,6 +426,7 @@ function startTraining(after: "start" | "daily" | "back"): void {
 }
 function afterTrainingStep(): void {
   const combat = combatNow();
+  if (__ESSAI__ && !combat && essai) { essai.fini(); return; }
   if (!combat) { stopGuide(); app.run!.pending = []; app.modal = { k: "guide_done" }; renderOverlay(); return; }
   render();
   guideSees("played");
@@ -523,6 +534,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     }
     case "guidedone": case "guideskip": endTraining(); return;
     case "sound": setPref("sound", !on("sound")); cue("ui.toggle"); render(); return;
+    case "choose": { const [id, v] = arg.split(":"), d = settingDef(id as SettingId); if (d?.type === "choice" && d.options.some((o) => o.id === v)) { setPref(d.id, v!); cue("ui.toggle"); render(); } return; }
     case "toggle":
       if (arg in SETTING_KINDS && settingDef(arg as SettingId)?.type === "toggle") { setPref(arg as SettingId, !on(arg as SettingId)); cue("ui.toggle"); render(); }
       return;
@@ -730,7 +742,8 @@ function boot(): void {
   else if (saved) store.clearRun();
   creditPast();
   render();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
+  if (!__ESSAI__) initEffets();
+  if (!__ESSAI__ && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
 }
 boot();
 onWideChange(() => { if (!quizOpen()) render(); });
