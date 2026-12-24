@@ -12,7 +12,7 @@ void main(){float d=uH*uF/max(vP.y+1.,1.);float x=(vP.x-960.)*d/uF+uX-(centre(uZ
   float bord=smoothstep(uLarge+.5,uLarge-.1,abs(x));float raie=.5+.5*sin(x*21.);vec3 piste=vec3(.80,.88,.985)*(.96+.05*raie*(1.-smoothstep(9.,24.,d)))*(.86+.2*b.r);c=mix(c*vec3(.97,.99,1.02),piste,bord*.82);
   float talus=exp(-pow((abs(x)-uLarge-.35)*1.7,2.));c+=talus*vec3(.10,.08,.05);c-=exp(-pow((abs(x)-uLarge+.35)*2.2,2.))*vec3(.13,.09,.03);
   c=mix(c,vec3(.93,.95,1.),flou*.72);float al=smoothstep(2.,26.,vP.y);finalColor=vec4(c*al,al);}`;
-const centre=z=>9*Math.sin(z*.011)+4*Math.sin(z*.027+1.3),serre=(v,a,b)=>Math.max(a,Math.min(b,v)),D=(v,n=3)=>String(+v.toFixed(n)).replace('.',','),temps=t=>{const m=Math.floor(t/60);return(m?m+' min ':'')+(m&&t%60<10?'0':'')+fr(Math.floor(t%60*10)/10)+' s'};
+const centre=z=>9*Math.sin(z*.011)+4*Math.sin(z*.027+1.3),serre=(v,a,b)=>Math.max(a,Math.min(b,v)),D=(v,n=3)=>String(+v.toFixed(n)).replace('.',',').replace(/\B(?=(\d{3})+(?!\d)(?=,|$))/,'\u00a0'),temps=t=>{const m=Math.floor(t/60);return(m?m+' min ':'')+(m&&t%60<10?'0':'')+fr(Math.floor(t%60*10)/10)+' s'};
 // Les questions calculées. Chacune renvoie {q : l'énoncé, bon, faux : deux réponses que donnent des erreurs fréquentes, dit : ce que l'on affiche après}.
 const FAIRE={
   grand:()=>{const u=1+Math.floor(Math.random()*8),k=2+Math.floor(Math.random()*7),r=()=>1+Math.floor(Math.random()*9),L=hasard([()=>[u+k/10,u+(k-1)/10+r()/100,u+(k-2)/10+r()/100+r()/1000],()=>[u+k/10+r()/100,u+k/10,u+(k-1)/10+r()/100],()=>[u+k/10,u+k/100,u+(k-1)/10+.09],()=>[u+k/100+.1,u+.1,u+k/1000+.09]])().map(v=>+v.toFixed(3));return{q:'Passe sous <b>le plus grand</b>',bon:D(L[0]),faux:[D(L[1]),D(L[2])],dit:`<b>${D(L[0])}</b> est plus grand que ${D(L[1])}`}},
