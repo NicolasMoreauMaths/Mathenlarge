@@ -19,7 +19,31 @@ function accesEssai(texte) {
   return "if (!/[?&]verrou=1/.test(location.search)) { try { localStorage.setItem('mel_prof_acces', '" + e.cle + "'); } catch (e) {} }\n" + sorti;
 }
 
-/* Sert le dépôt sur un port libre (seul dm-prof-acces.js est adapté, voir ci-dessus). Rend { base, fermer }.
+/* Les corrigés des vrais devoirs ne sont ni sur le site ni dans le dépôt (public) : ils sont dans la base du professeur.
+   Les tests les lisent dans scripts/tests-dm/corriges/ (jamais versionné) ; un corrigé qui y manque est repris, si possible,
+   de la dernière version connue de git. Sinon : bouton « Copie » de l'espace de correction (Import · sauvegarde → Corrigés). */
+const CORRIGES = 'scripts/tests-dm/corriges/';
+function corrigeDe(dv) {
+  if (dv.corrige) return dv.corrige;
+  const nom = path.basename(dv.contenu).replace('-contenu.js', '-corrige.js'), f = path.join(RACINE, CORRIGES, nom);
+  if (!fs.existsSync(f)) {
+    const git = a => require('child_process').execFileSync('git', a, { cwd: RACINE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    try {
+      const retrait = git(['log', '-1', '--format=%H', '--diff-filter=D', '--', nom]).trim(), texte = git(['show', retrait + '^:' + nom]);
+      fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, texte);
+    } catch (e) { throw new Error('corrigé introuvable : copier ' + nom + ' dans ' + CORRIGES + ' (espace de correction → Import · sauvegarde → Corrigés → Copie)'); }
+  }
+  return CORRIGES + nom;
+}
+/* Côté élève, la fausse base ouvre toujours les corrigés : c'est la page qui ne doit rien demander avant la date limite. */
+const FAUSSE_BASE = '/fausse-base';
+function corrigeEnBase(url) {
+  const id = (/\/corriges\/([\w-]+)/.exec(url) || [])[1], dv = id && devoirs().filter(d => d.id === id)[0];
+  return dv ? [200, { fields: { j: { stringValue: fs.readFileSync(path.join(RACINE, dv.corrige), 'utf8') } } }] : [404, { error: { code: 404, message: 'absent' } }];
+}
+
+/* Sert le dépôt sur un port libre. Trois fichiers sont adaptés : dm-prof-acces.js (voir ci-dessus), dm-liste.js (l'espace de
+   correction trouve les corrigés sans base) et compte-eleve.js (branché sur la fausse base). Rend { base, fermer }.
    Si DM_BASE est défini (c'est le cas quand on passe par lancer.js), on réutilise ce serveur. */
 function demarrer() {
   if (process.env.DM_BASE) return Promise.resolve({ base: process.env.DM_BASE, fermer: function () {} });
@@ -27,11 +51,14 @@ function demarrer() {
     const srv = http.createServer(function (req, res) {
       let chemin = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
       if (chemin.endsWith('/')) chemin += 'index.html';
+      if (chemin.indexOf(FAUSSE_BASE) === 0) { const r = corrigeEnBase(chemin); res.writeHead(r[0], { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(r[1])); }
       const f = path.join(RACINE, chemin);
       if (f.indexOf(RACINE) !== 0) { res.writeHead(403); return res.end(); }
       fs.readFile(f, function (err, data) {
         if (err) { res.writeHead(404); return res.end('introuvable'); }
         if (path.basename(f) === 'dm-prof-acces.js') data = Buffer.from(accesEssai(data.toString('utf8')));
+        if (chemin === '/dm-liste.js') data = Buffer.from('window.MEL_DEVOIRS = ' + JSON.stringify(devoirs()) + ';');
+        if (chemin === '/compte-eleve.js') data = Buffer.from(data.toString('utf8').replace("'https://firestore.googleapis.com'", "location.origin + '" + FAUSSE_BASE + "'"));
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         res.end(req.method === 'HEAD' ? undefined : data);
       });
@@ -63,12 +90,13 @@ function charger(devoir, avecCorrige) {
   return globalThis.MelDM;
 }
 
-/* La liste des devoirs du site (dm-liste.js), lue côté Node. */
-function devoirs() {
+/* La liste des devoirs du site (dm-liste.js), lue côté Node ; devoirs() y ajoute où trouver chaque corrigé. */
+function listeDuSite() {
   const bac = {};
   new Function('window', fs.readFileSync(path.join(RACINE, 'dm-liste.js'), 'utf8'))(bac);
   return bac.MEL_DEVOIRS;
 }
+function devoirs() { return listeDuSite().map(d => Object.assign({}, d, { corrige: corrigeDe(d) })); }
 function devoir(id) { return devoirs().filter(function (d) { return d.id === id; })[0]; }
 /* Nombre de questions d'un devoir : les tests ne le recopient pas, ils le lisent dans le devoir. */
 function nbQuestions(id) { return charger(devoir(id)).QUESTIONS.length; }
@@ -106,4 +134,4 @@ function suivi() {
   return s;
 }
 
-module.exports = { RACINE, MOT_ESSAI, demarrer, sansCode, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };
+module.exports = { RACINE, MOT_ESSAI, demarrer, sansCode, tmp, lireTmp, charger, listeDuSite, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };
