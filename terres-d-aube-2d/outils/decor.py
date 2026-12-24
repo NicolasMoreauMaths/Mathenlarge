@@ -8,6 +8,7 @@ from scipy.ndimage import gaussian_filter
 quoi,ppm,ech=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]);bord=[float(x) for x in sys.argv[4:8]]
 ZONE=os.environ.get('ZONE','village');LIEU=S+'/jeu/contenu/zones/'+ZONE+'/';D=json.load(open(LIEU+'carte.json'));A=D['ambiances'].get(quoi,D['ambiances']['aube']);K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord']
 AR=D['arenes'].get(os.environ.get('ARENE',''),{}) # un décor de duel peut ôter des objets de la carte ("oter") et en poser d'autres ("objets", "tapis")
+D['objets']+=D.get('fermetures',{}).get(os.environ.get('AVEC',''),{}).get('objets',[]) # une porte fermée, peinte à part
 D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=[q for q in D['lanternes'] if q[:2] not in AR.get('oter',[])]+AR.get('lanternes',[]);D['massifs']=[m for m in D['massifs'] if m['de'] not in AR.get('oter',[])]+AR.get('massifs',[])
 if AR.get('salles'):D['cavites']['salles']+=AR['salles'] # une grotte : on creuse sous la caméra du duel
 if AR.get('avec'):os.environ['AVEC']=AR['avec']
@@ -66,6 +67,23 @@ for n,q in D.get('modeles',{}).items():
             if x.type=='BSDF_PRINCIPLED':
                 for l in list(x.inputs['Base Color'].links):me.materials[0].node_tree.links.remove(l)
                 x.inputs['Base Color'].default_value=(*lin(op.get('couleur','#e0ad3f')),1);x.inputs['Roughness'].default_value=.8
+    if op.get('chateau'): # le kit de château : chaque aplat de sa palette devient une vraie matière peinte
+        PIECES[n]=[(o,(o.data.transform(m),Matrix())[1]) for o,m in PIECES[n]] # la pierre se plaque d'après le sens du modèle : on le redresse d'abord
+        for o,m in PIECES[n]:
+            me=o.data;im_=next((x.image for z in me.materials if z for x in z.node_tree.nodes if x.type=='TEX_IMAGE' and x.image),None);px_=np.array(im_.pixels[:]).reshape(im_.size[1],im_.size[0],4);uv_=me.uv_layers[0].data;ix_=[]
+            for f_ in me.polygons:
+                u_=np.mean([uv_[l_].uv for l_ in f_.loop_indices],0);r_,g_,b_=px_[min(im_.size[1]-1,int(u_[1]%1*im_.size[1])),min(im_.size[0]-1,int(u_[0]%1*im_.size[0]))][:3];ix_.append(2 if b_>r_+.08 else 1 if r_+g_+b_>2.2 else 0)
+            bois_=op.get('bois');me.materials.clear()
+            for nm_,tx_,e_,v_,s_ in((('bois_kit','hp_01.png',.5,1.0,1.0) if bois_ else ('mur_kit','brique',.31,op.get('clarte',.92),.7)),('mur_kit_clair','brique',.31,op.get('clarte',.92)*1.12,.6),('ardoise','hp_02.png',.5,1.25,.9)):
+                z=bpy.data.materials.get(nm_+str(op.get('clarte','')))
+                if not z:
+                    z=bpy.data.materials.new(nm_+str(op.get('clarte','')));z.use_nodes=True;b_=z.node_tree.nodes['Principled BSDF'];b_.inputs['Roughness'].default_value=.9;t=z.node_tree.nodes.new('ShaderNodeTexImage')
+                    t.image=next(x.image for x in bpy.data.materials['MI_UnevenBrick'].node_tree.nodes if x.type=='TEX_IMAGE' and x.outputs[0].links and x.outputs[0].links[0].to_node.type in('BSDF_PRINCIPLED','MIX','HUE_SAT')) if tx_=='brique' else bpy.data.images.load(S+'/src/handpainted-style-textures-3_0/'+tx_)
+                    t.projection='BOX';t.projection_blend=.2;g=z.node_tree.nodes.new('ShaderNodeNewGeometry');v=z.node_tree.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=e_;z.node_tree.links.new(g.outputs['Position'],v.inputs[0]);z.node_tree.links.new(v.outputs[0],t.inputs[0]);h=z.node_tree.nodes.new('ShaderNodeHueSaturation');h.inputs['Value'].default_value=v_;h.inputs['Saturation'].default_value=s_;z.node_tree.links.new(t.outputs[0],h.inputs['Color']);so_=h.outputs[0]
+                    if nm_ in('ardoise','bois_kit'):x=z.node_tree.nodes.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=.8;z.node_tree.links.new(so_,x.inputs[6]);x.inputs[7].default_value=(*lin('#6f8fc4' if nm_=='ardoise' else '#a8764a'),1);so_=x.outputs[2]
+                    z.node_tree.links.new(so_,b_.inputs['Base Color'])
+                me.materials.append(z)
+            me.polygons.foreach_set('material_index',ix_)
     if op.get('pierre'): # la couleur unie du modèle devient une vraie pierre peinte ; ce qui est bleu devient de l'eau
         for o,m in PIECES[n]:
             me=o.data;bleu=[(lambda c:c[2]-c[0]>.25)(next(x for x in z.node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value) for z in me.materials];print('FONTAINE',[(z.name,b) for z,b in zip(me.materials,bleu)]);ix_=[f_.material_index for f_ in me.polygons];me.materials.clear()
@@ -154,6 +172,19 @@ for m in bpy.data.materials:
             tr=N.new('ShaderNodeBsdfTransparent');m2=N.new('ShaderNodeMixShader');th=N.new('ShaderNodeMath');th.operation='GREATER_THAN';th.inputs[1].default_value=.45;L.new(al[0].from_socket,th.inputs[0]);sa=al[0].from_socket;L.remove(al[0]);b.inputs['Alpha'].default_value=1
             L.new(b.outputs[0],mx.inputs[1]);L.new(t.outputs[0],mx.inputs[2]);L.new(th.outputs[0],m2.inputs[0]);L.new(tr.outputs[0],m2.inputs[1]);L.new(som.outputs[0],m2.inputs[2]);L.new(m2.outputs[0],out.inputs[0])
         else: L.new(b.outputs[0],mx.inputs[1]);L.new(t.outputs[0],mx.inputs[2]);L.new(som.outputs[0],out.inputs[0])
+if D.get('neige'): # la neige se pose sur tout ce qui regarde le ciel
+    NE=D['neige']
+    for m in bpy.data.materials:
+        if not m.use_nodes or 'WindowGlass' in m.name or 'eau' in m.name:continue
+        N,L=noeuds(m);b=next((n for n in N if n.type=='BSDF_PRINCIPLED'),None)
+        if not b:continue
+        l=b.inputs['Base Color'].links;so=l[0].from_socket if l else None;feuille=any(k in m.name for k in('Leaves','Vine'));vers=[x.to_socket for x in so.links] if so else [b.inputs['Base Color']]
+        g=N.new('ShaderNodeNewGeometry');z=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Normal'],z.inputs[0]);no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=3.2;no.inputs['Detail'].default_value=3;L.new(g.outputs['Position'],no.inputs['Vector'])
+        ad=N.new('ShaderNodeMath');ad.operation='MULTIPLY_ADD';L.new(no.outputs[0],ad.inputs[0]);ad.inputs[1].default_value=.7;L.new(z.outputs[2],ad.inputs[2]);mr=N.new('ShaderNodeMapRange');L.new(ad.outputs[0],mr.inputs[0]);mr.inputs[1].default_value,mr.inputs[2].default_value=NE['feuilles'] if feuille else NE['objets'];mr.inputs[4].default_value=NE.get('force',.95)
+        x=N.new('ShaderNodeMix');x.data_type='RGBA';L.new(mr.outputs[0],x.inputs[0]);x.inputs[7].default_value=(*lin(NE['couleur']),1)
+        if so:L.new(so,x.inputs[6])
+        else:x.inputs[6].default_value=b.inputs['Base Color'].default_value
+        for v in vers:L.new(x.outputs[2],v)
 # --- cartes du sol : distance aux chemins, pavés, sable ---
 R=20 if ZONE=='village' else 16;BX0,BX1,BY0,BY1=X0-14,X1+14,Y0-14,Y1+16;gx=np.arange(BX0,BX1,1/R);gy=np.arange(BY0,BY1,1/R);GX,GY=np.meshgrid(gx,gy)
 def segs(P,X,Y):
@@ -239,10 +270,10 @@ def melange(fac,a,bb,mode='MIX'):
 def lum(sock,mul):  # texture en gris, centrée sur 1 : elle module une teinte choisie
     h=N.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;L.new(sock,h.inputs['Color']);g=N.new('ShaderNodeBrightContrast');L.new(h.outputs[0],g.inputs[0]);g.inputs[1].default_value=mul[0];g.inputs[2].default_value=mul[1];return g.outputs[0]
 th,tt=tex(nt,ch(H+'hp_03.png'),(4.5,4.5,0,0)),tex(nt,ch(H+'hp_04.png'),(3.4,3.4,0,0))
-h1_,h2_=[lin(c) for c in D.get('sol',{}).get('herbe',['#4f8a34','#86ab3c'])];herbe=melange(s2.outputs[1],h1_,h2_);herbe=melange(s2.outputs[0],herbe,melange(.5,herbe,lin('#5f9a3f') if ZONE=='village' else h2_));herbe=melange(.45,herbe,th.outputs[0],'OVERLAY')
+h1_,h2_=[lin(c) for c in D.get('sol',{}).get('herbe',['#4f8a34','#86ab3c'])];herbe=melange(s2.outputs[1],h1_,h2_);herbe=melange(s2.outputs[0],herbe,melange(.5,herbe,lin('#5f9a3f') if ZONE=='village' else h2_));herbe=melange(D.get('sol',{}).get('grain',.45),herbe,th.outputs[0],'OVERLAY')
 terre=melange(s2.outputs[0],*[lin(c_) for c_ in D.get('sol',{}).get('terre',['#b08a58','#cfae7a'])]);terre=melange(.55,terre,tt.outputs[0],'OVERLAY')
 pim=[i for i in bpy.data.images if 'UnevenBrick' in i.name];mb=bpy.data.materials['MI_UnevenBrick'];pim=next(n.image for n in mb.node_tree.nodes if n.type=='TEX_IMAGE' and n.outputs[0].links and n.outputs[0].links[0].to_node.type in('BSDF_PRINCIPLED','MIX','HUE_SAT'))
-tp=tex(nt,pim,(3.2,3.2,0,0));pav=melange(.35,tp.outputs[0],lin('#d9c4a0'));pav=melange(.3,pav,melange(s2.outputs[0],lin('#8e8474'),lin('#e2d2b4')),'OVERLAY')
+tp=tex(nt,pim,(3.2,3.2,0,0));pav=melange(.35,tp.outputs[0],lin(D.get('sol',{}).get('pave','#d9c4a0')));pav=melange(.3,pav,melange(s2.outputs[0],lin('#8e8474'),lin('#e2d2b4')),'OVERLAY')
 sab=melange(s2.outputs[0],lin('#dcc188'),lin('#efdcae'));sab=melange(.25,sab,tt.outputs[0],'OVERLAY')
 t3=tex(nt,M3,CM);s3=N.new('ShaderNodeSeparateColor');L.new(t3.outputs[0],s3.inputs[0])
 if RU:
@@ -338,6 +369,12 @@ for a,b,n in D.get('rails',[]): # une voie droite : le même tronçon répété
     for i in range(k_):
         q=a+(b-a)*(i+.5)/k_;M=Matrix.Translation((*q,float(hauteur(*q))+.02))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Diagonal((1,l/k_/lo_,1,1))
         for o,m in PIECES[n]:w_=bpy.data.objects.new('rail',o.data);w_.matrix_world=M@m;s.collection.objects.link(w_);w_.pass_index=1
+for q in D.get('remparts',[]): # {de, a, modele, demi} : le tronçon regarde vers la gauche de sa marche
+    a,b,n=np.array(q['de'],float),np.array(q['a'],float),q['modele'];P_=np.array([m@Vector(c) for o,m in PIECES[n] for c in o.bound_box]);lo_=P_[:,1].max()-P_[:,1].min();l=np.hypot(*(b-a));k_=max(1,round(l/lo_));r_=math.degrees(math.atan2(*(b-a)[::-1]))-90
+    for i in range(k_):
+        w=a+(b-a)*(i+.5)/k_;M=Matrix.Translation((*w,0))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Diagonal((1,l/k_/lo_,1,1))
+        for o,m in PIECES[n]:me_=o.data.copy();me_.transform(M@m);w_=bpy.data.objects.new('rempart',me_);s.collection.objects.link(w_);w_.pass_index=5
+    for t in np.arange(0,l+.01,.5):w=a+(b-a)*min(1,t/l);OBST.append((float(w[0]),float(w[1]),q['demi']))
 if 'tapis' in AR: # une étoffe étendue par terre
     q=AR['tapis'];L_=[(o,m) for o,m in PIECES[q['modele']]];P_=np.array([m@Vector(c) for o,m in L_ for c in o.bound_box]);lo_,hi_=P_.min(0),P_.max(0);d_=hi_-lo_;ep=int(np.argmin(d_));lar,lon_=[i for i in range(3) if i!=ep];B_=np.zeros((4,4));B_[0,lar]=q['taille'][0]/d_[lar];B_[1,lon_]=q['taille'][1]/d_[lon_];B_[2,ep]=q.get('relief',1);B_[3,3]=1;B_[:3,3]=-(B_[:3,:3]@((lo_+hi_)/2))
     M=Matrix.Translation((*q['ou'],q['hauteur']))@Matrix.Rotation(math.radians(q['tourne']),4,'Z')@Matrix(B_.tolist())
