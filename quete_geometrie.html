@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .hero h1{font-family:'Fraunces',serif;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.02;letter-spacing:-.02em;margin-top:10px}
 .hero h1 em{font-style:italic;font-weight:600;color:#ff8a65}
 .prol{display:flex;gap:16px;align-items:flex-start;margin-top:18px;max-width:720px}
-.prol img{width:62px;height:62px;border-radius:50%;background:#3b332c;border:2px solid rgba(255,255,255,.2);flex-shrink:0}
+.prol img,.prol canvas{width:62px;height:62px;border-radius:50%;background:#3b332c;border:2px solid rgba(255,255,255,.2);flex-shrink:0}
 .prol p{font-size:16px;line-height:1.65;color:#e6ddd2}
 .prol p+p{margin-top:8px}
 .prol p b{color:#fff}
@@ -113,7 +113,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .epi.locked h2{font-size:20px;color:var(--ink)}
 .epi.locked p{color:var(--muted)}
 .reset{display:block;margin:26px auto 0;font-size:13px;color:var(--muted);text-decoration:underline}
-@media(max-width:620px){.top .hl-x{display:none}.top .hl-m{display:inline}.hero{padding:20px 16px;border-radius:22px}.kx{display:none}.hero h1{font-size:30px}.prol{gap:10px;margin-top:12px}.prol img{width:38px;height:38px}.prol p{font-size:14.5px;line-height:1.55}.start{margin-top:16px;gap:7px}.start>span{flex-basis:100%;font-size:13.5px}.start button{flex:1;padding:8px 0}.start small{font-size:12.5px}.home-link{white-space:nowrap;padding:8px 12px}.brand-t small{display:none}.hl-x{display:none}.top{padding:8px 12px;margin:0 -12px}
+@media(max-width:620px){.top .hl-x{display:none}.top .hl-m{display:inline}.hero{padding:20px 16px;border-radius:22px}.kx{display:none}.hero h1{font-size:30px}.prol{gap:10px;margin-top:12px}.prol img,.prol canvas{width:38px;height:38px}.prol p{font-size:14.5px;line-height:1.55}.start{margin-top:16px;gap:7px}.start>span{flex-basis:100%;font-size:13.5px}.start button{flex:1;padding:8px 0}.start small{font-size:12.5px}.home-link{white-space:nowrap;padding:8px 12px}.brand-t small{display:none}.hl-x{display:none}.top{padding:8px 12px;margin:0 -12px}
   .m{flex-wrap:wrap}.m-t{flex:1 1 calc(100% - 46px)}.m-go,.m-lock{margin-left:46px}
   .mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.mapscroll .map{min-width:640px}.ch-t b{font-size:18px}.ch-s{display:none}.mapbox{padding:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -149,6 +149,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
   <button class="reset" id="reset">Recommencer la quête depuis le début</button>
 </div>
 
+<script src="margot-animee.js"></script>
 <script>
 'use strict';
 const KEY='atelierGeo.quete';
@@ -281,6 +282,8 @@ function renderAll(){renderStart();renderMap();renderChs();renderEpi();}
 const h=/^#c(\d)$/.exec(location.hash);
 if(h&&+h[1]>=1&&+h[1]<=CH.length&&chOpen(+h[1]-1))openCh=+h[1]-1;else openCh=current();
 renderAll();
+/* Margot s’anime ; elle fait la fête quand la carte est complète */
+if(window.Margot)Margot.anime(document.querySelector('.prol img'),{regard:true}).humeur(CH.every((_,c)=>chDone(c))?'contente':'calme',4000);
 if(h)scrollToCh(openCh);
 document.getElementById('reset').onclick=()=>{if(confirm('Effacer ta progression dans la quête ? (Tes étoiles dans les ateliers ne sont pas touchées.)')){Q={done:{}};save(Q);openCh=0;renderAll();scrollTo({top:0});}};
 /* retour depuis un atelier (bouton « précédent » ou cache) : on relit la progression */
