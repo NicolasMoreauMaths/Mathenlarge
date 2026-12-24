@@ -53,6 +53,29 @@ de profil s'assombrit à chaque étape, puis ses yeux deviennent blancs, puis ce
 sans qu'aucun message n'arrive veut dire que l'Ombre est tout près ; elle envoie une photo de l'élève, de dos, prise à
 l'instant dans la pièce. Ses indices, eux, sont toujours justes.
 
+## Les effets d'écran (à l'essai)
+
+**Pas encore dans le jeu en ligne** : on les essaie sur une page à part (`npm run banc`). Une fois validés, mettre `EFFETS` à `true` pour
+La dernière ombre dans `src/scripts/build.ts`, puis `npm run build`. La chaise vide n'en a aucun, et son fichier ne change pas.
+
+- **La lampe** : motif de vraie ampoule, brume et poussière dans le faisceau ; les yeux et les néons débordent. La lampe violette a sa couleur et sa poussière.
+- **L'Ombre approche** (`src/presence.ts`) : à partir de 12 m, l'image grisaille, tremble, décale ses couleurs, et le noir se referme *du côté où elle est*.
+  Tout bat avec le cœur que l'on entend. Tout près, on voit son propre souffle.
+- **Quand tout s'éteint**, ce qui brillait (ses yeux, un néon) reste imprimé un instant sur la rétine. L'œil se réhabitue ensuite lentement.
+- **Alarme, poursuite, capture, cour** : rouge, bords qui filent, visage déformé puis noir, éblouissement du matin puis couleurs chaudes.
+- **En gros plan** sur une énigme, l'image d'avant revient telle quelle. La main et le téléphone sont dessinés après les effets : écran net, trou intact.
+  Les photos (fond d'écran, Lina) se prennent sans effet.
+- « Peur : moins forte » et « Mouvements réduits » : ni déformation, ni battement, ni secousse.
+
+| Niveau | Quand | Ce qu'il fait |
+|---|---|---|
+| 3, complet | « Image : fine », ou auto sur ordinateur | tout |
+| 2, moyen | auto sur écran tactile | halo et brume allégés |
+| 1, rapide | « Image : rapide » | l'image qui se dégrade, sans halo ni brume |
+| 0 | appareil trop lent, ou qui ne sait pas faire | l'image d'avant les effets |
+
+En automatique, le niveau baisse tout seul si l'image ralentit. Au démarrage, un petit carré gris traverse la chaîne : s'il n'en sort pas bien, le jeu garde son image d'avant.
+
 ## La chaise vide
 
 Un élève, Noé, n'est plus venu en classe, et personne n'en parle. Le collège est en gris. Cinq gestes simples lui rendent ses couleurs,
@@ -85,6 +108,8 @@ npm install       # une seule fois
 npm run dev       # construit et sert le site : http://localhost:4178/la-derniere-ombre/
 npm run build     # reconstruit index.html et chaise-vide.html : à lancer après toute modification de src/
 npm run check     # typage et tests
+npm run banc      # page d'essai des effets, .tmp/index.html : Avant / Après, accès direct aux scènes (touches B et N)
+node src/scripts/build.ts --banc --autonome   # la même en un seul fichier, .tmp/la-derniere-ombre-essai.html
 node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html et .tmp/la-chaise-vide.html, qui s'ouvrent d'un double-clic
 ```
 
@@ -108,6 +133,9 @@ node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html et .tmp/la-
 | `src/monde/craie.ts` | les croix à la craie sur les casiers |
 | `src/monde/main.ts` | la main et son téléphone, objets ramassés |
 | `src/monde/` | décor (`lieu.ts`), énigmes à manipuler (`epreuves.ts`), encre violette (`encre.ts`), l'Ombre (`ombre.ts`), la cour (`cour.ts`), lumières (`monde.ts`), avatars (`modeles.ts`), blocs (`outils.ts`) |
+| `src/monde/effets.ts`, `src/effets.css` | les effets d'écran, et ce qu'ils remplacent dans la page |
+| `src/presence.ts` | où est l'Ombre, de quel côté, le battement du cœur : ce que l'histoire demande à l'image |
+| `src/banc.ts` | la page d'essai des effets, jamais dans le jeu |
 | `src/monde/pieces.ts` | les meubles et objets communs aux deux collèges |
 | `src/histoires.ts` | le choix de l'histoire, à l'accueil |
 | `src/chaise/` | La chaise vide : énigmes (`enigmes.ts`), tous les mots (`textes.ts`), cotes (`plan.ts`), décor (`lieu.ts`), énigmes à manipuler (`epreuves.ts`), élèves (`gens.ts`), couleurs, lumières, matin, déroulement (`jeu.ts`), page et styles |
