@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcul littéral partie 2, 4ème : exercices (expressions, tableaux, graphiques)</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- seo-auto:start -->
+<meta name="description" content="Produire une expression littérale, compléter un tableau, lire un graphique : feuille d'exercices n°2 de calcul littéral en 4ème, avec correction détaillée.">
+<link rel="canonical" href="https://mathenlarge.fr/4eme_ch10_exercice2.html">
+<meta property="og:title" content="Calcul littéral partie 2, 4ème : exercices (expressions, tableaux, graphiques)">
+<meta property="og:description" content="Produire une expression littérale, compléter un tableau, lire un graphique : feuille d'exercices n°2 de calcul littéral en 4ème, avec correction détaillée.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/4eme_ch10_exercice2.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-auto:end -->
+<!--
+  ═══════════ THÈME « LE PARC D'ATTRACTIONS » (chapitre Calcul littéral, partie 2) : FEUILLE 2, L'OUVERTURE ═══════════
+  Idée : la nuit tombe et le parc ouvre. Chaque question réussie allume une lumière, et deux personnes quittent la file pour
+  monter dans le train. Quand il est plein (6 personnes, soit 3 questions), il fait son tour.
+  Les exercices se font dans le cahier : AUCUNE réponse à taper.
+
+  • Une question     : <article class="question" id="q1-1" data-num="1"> énoncé, .indice, .indice2, .correction </article>
+                       Le numéro, les boutons et « J'ai réussi / À revoir » sont ajoutés tout seuls.
+  • Le parc          : parc-attractions/parc.js, images nuit-00.webp à nuit-18.webp. Il faut 18 questions. Noms des lumières : PIECES.
+  • Un graphique     : <svg class="graphe" id="…">, dessiné par la fonction graphe() en bas de la page.
+  • Couleurs         : bleu = ce qui varie, orange = ce qui ne change pas (comme dans la leçon).
+-->
+<link href="polices/google/bungee_rubik-943baeb7.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<style>
+  :root{--fond:#dfe2f3;--ciel:linear-gradient(#0c1238,#3b3f86);--sur-ciel:#fff;--titre:#1c2f86;--encre:#1a2140;--trait:#d5daec;--or:#ffcb2e;--nuit:#141a45;--bleu:#2559d6;--barre:58px;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:calc(var(--barre) + 14px);}
+  body{font-family:Rubik,system-ui,sans-serif;font-size:1.1rem;line-height:1.6;color:var(--encre);background:var(--fond);padding-bottom:4rem;}
+  button{font:inherit;color:inherit;cursor:pointer;}
+  strong,b{font-weight:700;}
+  :focus-visible{outline:3px solid #0a84d6;outline-offset:3px;border-radius:4px;}
+  .nb{white-space:nowrap;}
+  .katex{font-size:1.1em;}
+
+  /* ── BARRE DU HAUT : une ampoule par question ── */
+  .barre{position:sticky;top:0;z-index:20;height:var(--barre);background:var(--nuit);color:#fff;display:flex;align-items:center;gap:1.1rem;padding:0 1.25rem;}
+  .btn-retour-flottant{color:#fff;text-decoration:none;font-weight:500;font-size:1rem;padding:.35rem .9rem;border-radius:8px;background:rgba(255,255,255,.15);white-space:nowrap;}
+  .btn-retour-flottant:hover{background:rgba(255,255,255,.28);}
+  .jalons{flex:1;display:flex;justify-content:center;gap:1.1rem;}
+  .jalons div{display:flex;gap:.1rem;}
+  .jalons a{width:24px;height:34px;display:grid;place-items:center;}
+  .jalons a::before{content:'';width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .4s,box-shadow .4s;}
+  .jalons a:hover::before{background:rgba(255,255,255,.5);}
+  .jalons a.ok::before{background:var(--or);box-shadow:0 0 9px 1px rgba(255,205,60,.75);}
+  .jalons a.revoir::before{background:none;border:3px solid #fff;}
+  .mini{height:44px;width:auto;flex:none;}
+  .compteur{font-weight:700;white-space:nowrap;min-width:3.4rem;text-align:right;}
+
+  /* ── LE PARC ── */
+  .scene{position:relative;padding:0 1.25rem;overflow:hidden;}
+  .scene-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);align-items:center;gap:0 1rem;padding:1rem 0 1.2rem;}
+  h1{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(2rem,4.1vw,3.3rem);line-height:1.04;text-wrap:balance;}
+  .scene p{max-width:26rem;margin-top:.9rem;font-size:1.13rem;line-height:1.5;}
+  .scene .sous{font-weight:600;text-wrap:balance;}
+  .parc{display:block;width:100%;height:auto;}
+  .b-train{margin-top:1.1rem;}
+
+  /* ── CARTES : un billet du parc ── */
+  .page{max-width:1080px;margin:0 auto;padding:2.2rem 1.25rem 0;}
+  .carte{background:#fff;border-radius:10px;margin-bottom:2rem;box-shadow:0 10px 26px -18px rgba(20,24,70,.55);}
+  .carte>header{--c:var(--bleu);color:#fff;display:flex;align-items:stretch;min-height:84px;background:var(--c);border-radius:10px 10px 0 0;
+    -webkit-mask:radial-gradient(circle 13px at 0 50%,transparent 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 13px at 0 50%,transparent 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 13px at 100% 50%,transparent 97%,#000) 100% 0/51% 100% no-repeat;}
+  .c1>header{--c:#2559d6;}.c2>header{--c:#c9372c;}.c3>header{--c:#6d3be0;}.c4>header{--c:#13733b;}.c5>header{--c:#b34d08;}.c6>header{--c:#0f7288;}
+  .talon{flex:none;display:grid;place-items:center;padding:.6rem 1.5rem .6rem 2.2rem;font-weight:600;border-right:3px dashed rgba(255,255,255,.65);}
+  .carte>header h2{align-self:center;padding:.7rem 2.2rem .7rem 1.6rem;}
+  h2{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(1.15rem,2.4vw,1.6rem);line-height:1.2;text-wrap:balance;}
+  h3{font-size:1.12rem;font-weight:700;margin:1.2rem 0 .3rem;}
+  .corps{padding:1.5rem 2rem 2rem;}
+  .consigne{max-width:44rem;}
+  .consigne p+p{margin-top:.5rem;}
+  .enonce{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 2.5rem;align-items:start;}
+  .enonce.large{grid-template-columns:minmax(0,1fr);}
+  .fig{display:flex;justify-content:center;}
+  .enonce:not(.large)>.fig{width:min(400px,42vw);}
+  .figure{display:block;width:100%;height:auto;}
+  .figure text{font-family:Rubik,sans-serif;font-weight:600;}
+
+  /* ── QUESTIONS ── */
+  .question{position:relative;padding:1.5rem 0 1.4rem 3.6rem;border-top:1px solid var(--trait);}
+  .corps>.question:first-child{border-top:0;padding-top:.3rem;}.corps>.question:first-child .num{top:.1rem;}
+  .enonce+.question{margin-top:1.2rem;}
+  .question:last-child{padding-bottom:0;}
+  .demande{max-width:46rem;}
+  .demande>*+p,.demande>*+.abc,.demande>*+.t-defile{margin-top:.5rem;}
+  .question>.demande:has(>.abc:first-child){padding-top:.05rem;}
+  .abc>li>.calc:first-child,.abc>li>.gd:first-child{margin-top:-.12rem;}
+  .abc.sans>li{padding-left:0;}.abc.sans>li::before{content:none;}
+  .num{position:absolute;left:0;top:1.35rem;width:2.5rem;height:2.5rem;border-radius:50%;background:#e4e9fb;color:#1c2f86;font-weight:700;font-size:1.15rem;display:grid;place-items:center;transition:background .4s,box-shadow .4s;}
+  .question.ok .num{background:var(--or);color:#3a2600;box-shadow:0 0 0 5px rgba(255,205,60,.28);}
+  .question.revoir .num{background:#fff;box-shadow:inset 0 0 0 3px #1c2f86;}
+  .abc{list-style:none;counter-reset:a;}
+  .abc>li{counter-increment:a;position:relative;padding:.18rem 0 .18rem 2rem;}
+  .abc>li::before{content:counter(a,lower-alpha) ')';position:absolute;left:0;font-weight:700;color:#1c2f86;}
+  .abc.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.15rem 1.5rem;}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;margin-top:1rem;}
+  .lien{background:none;border:0;font-weight:600;color:#1d46b8;border-bottom:2px solid currentColor;padding:.15rem 0;}
+  .plein{background:#2347b8;color:#fff;border:0;border-radius:8px;font-weight:600;padding:.55rem 1.15rem;}
+  .plein:hover{background:#17328c;}
+  .plein:disabled{opacity:.55;cursor:default;}
+  .indice,.indice2,.correction{display:none;}
+  .montre-indice>.indice,.montre-corr>.correction{display:block;animation:vient .35s;}
+  .indice,.indice2{background:#fff3c4;border-radius:8px;padding:.75rem 1.1rem;max-width:44rem;}
+  .indice{margin-top:1rem;}
+  .montre-indice.montre-indice2>.indice2{display:block;animation:vient .35s;margin-top:.5rem;}
+  .indice .b-indice2{display:block;margin-top:.5rem;}
+  @keyframes vient{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+
+  /* ── CORRECTION : les fanions se déroulent ── */
+  .correction{margin-top:1.3rem;}
+  .correction::before{content:'';display:block;height:20px;margin-bottom:1rem;border-top:2px solid var(--encre);
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='18'%3E%3Cpath d='M3 0h24L15 17Z' fill='%23e2483c'/%3E%3Cpath d='M33 0h24L45 17Z' fill='%23ffc21f'/%3E%3Cpath d='M63 0h24L75 17Z' fill='%232f6fe4'/%3E%3Cpath d='M93 0h24L105 17Z' fill='%2327a05a'/%3E%3Cpath d='M123 0h24L135 17Z' fill='%237443e0'/%3E%3C/svg%3E") 0 0 repeat-x;}
+  .montre-corr>.correction::before{animation:deroule .7s cubic-bezier(.3,0,.2,1);}
+  @keyframes deroule{from{clip-path:inset(0 100% 0 0);}to{clip-path:inset(0);}}
+  .correction>p,.correction>.abc{max-width:46rem;}
+  .correction>*+p{margin-top:.5rem;}
+  .calc{margin:.35rem 0;}
+  .calc p,.gd p{padding:.12rem 0;}
+  /* Deux calculs côte à côte, séparés par un trait vertical */
+  .gd{display:flex;width:fit-content;max-width:100%;margin:.6rem 0 .3rem;}
+  .gd+.gd{margin-top:1.3rem;}
+  .gd p{white-space:nowrap;}
+  .gd .col:first-child{padding-right:1.6rem;}
+  .gd .col+.col{padding-left:1.6rem;border-left:2.5px solid var(--encre);}
+  .conclusion{color:#126a38;font-weight:600;}
+  .attention{background:#fff3c4;border-radius:8px;padding:.7rem 1.1rem;margin-top:.8rem;}
+  .bilan{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:1.1rem;font-weight:500;}
+  .bilan button{border:2px solid var(--encre);background:#fff;border-radius:8px;padding:.4rem 1rem;font-weight:600;}
+  .bilan button:hover{background:#eef1fb;}
+  .bilan button[aria-pressed=true]{background:var(--encre);color:#fff;}
+  .piece{margin-top:1rem;background:var(--ciel);color:var(--sur-ciel);border-radius:10px;overflow:hidden;width:min(100%,560px);font-weight:600;animation:vient .4s;}
+  .piece canvas{display:block;width:100%;height:auto;}
+  .piece p{padding:.2rem 1.1rem .8rem;}
+
+  /* ── TABLEAUX ── */
+  .t-defile{overflow-x:auto;max-width:100%;}
+  .tab{border-collapse:collapse;margin:.4rem 0;}
+  .tab th,.tab td{border:2px solid #aab3d6;padding:.4rem .5rem;text-align:center;min-width:3.1rem;}
+  .tab th{background:#eaeefb;text-align:left;font-weight:600;padding:.4rem .8rem;}
+  .tab td.vide{background:#fffbe9;}
+  .tab .plus{background:#fff3c4;font-weight:700;}
+
+  /* ── RAPPEL ── */
+  .rappel .corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.5rem 3rem;align-items:start;padding-top:1.8rem;}
+  .rappel h2{color:var(--titre);margin-bottom:.9rem;}
+
+  /* ── FIN ── */
+  .fin{display:none;background:var(--ciel);color:var(--sur-ciel);border-radius:10px;padding:1.6rem 2rem;}
+  .fin.visible{display:block;animation:vient .5s;}
+  .fin p{margin:.5rem 0 1rem;font-size:1.15rem;}
+  .fin button{margin-top:1rem;}
+  .clair{background:#fff;color:#17245c;border:0;border-radius:8px;font-weight:600;padding:.55rem 1.15rem;}
+  .clair:hover{background:#ffeeb0;}
+  .clair:disabled{opacity:.6;cursor:default;}
+
+  @media(max-width:900px){.scene-in{grid-template-columns:minmax(0,1fr);padding-top:1.5rem;}.rappel .corps{grid-template-columns:minmax(0,1fr);}.parc{margin-top:.6rem;}}
+  @media(max-width:760px){.jalons{gap:.5rem;}.jalons a{width:14px;}.jalons a::before{width:10px;height:10px;}}
+  @media(max-width:640px){
+    :root{--barre:50px;}
+    body{font-size:1.04rem;}
+    .barre{padding:0 .6rem;gap:.5rem;}.btn-retour-flottant{font-size:.88rem;padding:.3rem .6rem;}.jalons{gap:.3rem;}.jalons div{gap:0;}.jalons a{width:9px;}.jalons a::before{width:7px;height:7px;}.jalons a.revoir::before{border-width:2px;}.mini{height:32px;}.compteur{font-size:.92rem;min-width:0;}
+    .scene{padding:0 .8rem;}.scene .parc{margin-left:-.5rem;width:calc(100% + 1rem);}
+    .page{padding:1.5rem .7rem 0;}
+    .carte{margin-bottom:1.3rem;}
+    .carte>header{min-height:66px;}.talon{padding:.5rem .8rem .5rem 1.4rem;font-size:.92rem;line-height:1.2;width:min-content;text-align:center;}.carte>header h2{padding:.6rem 1.4rem .6rem .9rem;}
+    .corps{padding:1.1rem 1rem 1.4rem;}
+    .enonce{grid-template-columns:minmax(0,1fr);}
+    .enonce:not(.large)>.fig{width:auto;}
+    .question{padding-left:0;padding-top:1.1rem;}
+    .num,.corps>.question:first-child .num{position:static;margin-bottom:.6rem;width:2.2rem;height:2.2rem;font-size:1.05rem;}
+    .abc>li{padding-left:1.7rem;}.calc{font-size:.97rem;}.calc.long{font-size:.86rem;}.abc .calc.long{font-size:.78rem;}
+    .bilan span{flex-basis:100%;}
+    .gd{font-size:.86rem;}.gd .col:first-child{padding-right:.6rem;}.gd .col+.col{padding-left:.6rem;}
+    .tab th,.tab td{padding:.35rem .3rem;min-width:2.35rem;font-size:.95rem;}.tab th{padding:.35rem .45rem;font-size:.85rem;hyphens:auto;}.tab tr>:nth-child(8){min-width:0;}.tab:has(td:nth-child(8)) td{min-width:1.95rem;}
+    .fin{padding:1.4rem 1rem;}
+  }
+  @media(max-width:360px){.abc>li{padding-left:1.45rem;}.tab td{min-width:1.7rem!important;padding:.3rem .15rem;font-size:.88rem;}.tab th{font-size:.76rem;padding:.3rem;}.gd{font-size:.72rem;}.calc.moyen{font-size:.79rem;}.calc.long{font-size:.72rem;}.abc .calc.long{font-size:.6rem;}.mini{display:none;}}
+  @media print{
+    .parc,.jalons,.piece,.fin,.bilan,.b-train,.mini,.essai{display:none!important;}
+    .scene,.carte>header{background:none!important;color:#000!important;}
+    .scene-in,.rappel .corps{display:block!important;}
+    .carte>header{-webkit-mask:none!important;mask:none!important;min-height:0!important;}.talon{border-color:#000!important;padding-left:0!important;}
+    .carte{box-shadow:none!important;break-inside:auto;}.question,.gd,.figure,.tab{break-inside:avoid;}
+    .carte>header,.enonce,.rappel h2,.rappel h3{break-after:avoid;}.enonce,.scratch,.programme,.duo-course,.tarifs{break-inside:avoid;}
+    .signes{display:none!important;}.rappel .corps>div+div{margin-top:.8rem;}.rappel .graphe{max-width:330px!important;}.scene-in>div,.scene-in p,.scene-in h1{max-width:none!important;}
+    .page{padding-bottom:0!important;}.corps{padding-top:.7rem!important;padding-bottom:.7rem!important;}
+    .correction::before{display:none!important;}
+    .tab td.vide{background:none!important;}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
+
+  .scene{background:var(--ciel);color:var(--sur-ciel);}
+  .btn-retour-flottant{background:rgba(255,255,255,.18);}
+  .va{color:#1d4ed8;}.fi{color:#b45309;}
+  .reglage{display:flex;align-items:center;gap:.6rem;font-weight:600;margin:1.1rem 0 .3rem;}
+  .reglage button{width:2.7rem;height:2.7rem;border-radius:50%;border:2px solid var(--encre);background:#fff;font-size:1.5rem;line-height:1;font-weight:700;touch-action:manipulation;}
+  .reglage button:hover{background:#fff3c4;}.reglage button:disabled{opacity:.35;cursor:default;}
+  #nbPhotos{min-width:1.8rem;text-align:center;font-size:1.35rem;font-weight:700;color:#1d4ed8;}
+  h3.haut{margin-top:.2rem;}
+  .situ{list-style:none;margin:.5rem 0;}.situ li{padding:.2rem 0;}
+  .tarifs{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.7rem;}.tarifs p{margin:0!important;flex:1 1 200px;background:#eaeefb;border-radius:8px;padding:.7rem 1.1rem;}
+  /* Graphiques */
+  .graphe{display:block;width:100%;max-width:640px;height:auto;margin:.7rem 0 .2rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+  .graphe text{font-family:Rubik,sans-serif;font-size:15px;fill:var(--encre);}
+  .graphe .titre{font-weight:600;}
+  .graphe .nom{font-weight:700;font-size:16px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;}
+  .graphe .lect{stroke:#c81e3f;stroke-width:2;stroke-dasharray:6 5;fill:none;}
+  .graphe .lecp{fill:#c81e3f;stroke:#fff;stroke-width:2;}
+  .aide-graphe{font-size:.97rem;color:#4b5478;}
+  .course{background:var(--ciel);border-radius:10px;overflow:hidden;position:relative;max-width:640px;}
+  .course .b-train{position:absolute;left:1rem;top:1rem;margin:0;}
+  .duo-course{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:center;margin-top:.9rem;}.duo-course .graphe{margin:0;}
+  .consigne:has(.duo-course){max-width:none;}
+  @media(max-width:860px){.duo-course{grid-template-columns:minmax(0,1fr);gap:.4rem;}}
+  .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:.6rem;}.trois figcaption{text-align:center;font-weight:600;}
+  .demande:has(.trois){max-width:none;}
+  @media(max-width:760px){.trois{grid-template-columns:minmax(0,1fr);}.trois .graphe{max-width:340px;margin:.3rem auto 0;}}
+  @media(max-width:640px){.course .b-train{position:static;margin:.2rem .8rem .8rem;width:auto;}.course{display:flex;flex-direction:column;}.reglage{font-size:.95rem;}.graphe:not(.petit) text{font-size:19px;}.graphe:not(.petit) .nom{font-size:21px;}}
+  @media print{.course,.reglage{display:none!important;}.graphe{max-width:400px;}.trois{grid-template-columns:repeat(3,1fr)!important;}}
+</style>
+</head>
+<body>
+<nav class="barre" aria-label="Progression">
+  <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
+  <div class="jalons" id="jalons"></div>
+  <img class="mini" src="parc-attractions/wagon.webp" alt="" width="330" height="232">
+  <span class="compteur" id="compteur" title="Questions réussies"></span>
+</nav>
+
+<header class="scene">
+  <div class="scene-in">
+    <div>
+      <h1>Calcul littéral :<br>le parc ouvre</h1>
+      <p class="sous">Partie 2, feuille d'exercices n°2, 4ème : produire une expression, compléter un tableau, lire un graphique</p>
+      <p>Fais les exercices dans ton cahier, puis compare avec la correction. Chaque question réussie allume une lumière et fait monter deux personnes dans le Grand 8.</p>
+    </div>
+    <canvas class="parc" id="parc" width="1400" height="910" role="img" aria-label="Le parc d'attractions"></canvas>
+  </div>
+</header>
+
+<main class="page">
+  <!-- ═══════════ LE RAPPEL : une situation, trois façons de la montrer ═══════════ -->
+  <section class="carte rappel"><div class="corps">
+    <div>
+      <h2>Une situation, trois façons de la montrer</h2>
+      <p>Au stand photo, l'album coûte <b class="fi">5 €</b>, puis on paie <b class="fi">2 €</b> par photo. Le prix à payer dépend du <b class="va">nombre de photos</b> : on dit qu'il est donné <strong>en fonction du</strong> nombre de photos.</p>
+      <div class="reglage"><span>Nombre de photos :</span><button type="button" id="moins" aria-label="Une photo de moins">−</button><output id="nbPhotos"></output><button type="button" id="plus" aria-label="Une photo de plus">+</button></div>
+      <h3>Avec une expression littérale</h3>
+      <p>Pour \(x\) photos, le prix en euros est \(\textcolor{#b45309}{5} + \textcolor{#b45309}{2}\textcolor{#1d4ed8}{x}\).</p><div id="calcPhotos" aria-live="polite"></div>
+    </div>
+    <div>
+      <h3 class="haut">Avec un tableau</h3><div id="tabPhotos"></div>
+      <h3>Avec un graphique</h3><svg class="graphe" id="gPhotos" role="img" aria-label="Le prix à payer en fonction du nombre de photos : des points alignés"></svg>
+    </div>
+  </div></section>
+
+  <!-- ═══════════ EXERCICE 1 ═══════════ -->
+  <section class="carte c1" id="ex1">
+    <header><span class="talon">Exercice 1</span><h2>L'entrée du parc</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>L'entrée du parc coûte 8 €. Ensuite, chaque tour d'attraction coûte 3 €.</p></div></div>
+      <article class="question" id="q1-1" data-num="1">
+        <div class="demande"><p>Léo fait 4 tours d'attraction. Inès en fait 10. Calculer le prix payé par chacun.</p></div>
+        <div class="indice">Qu'est-ce qu'on paie une seule fois ? Qu'est-ce qu'on paie à chaque tour ?</div>
+        <div class="indice2">Calcule d'abord le prix de tous les tours. Ajoute ensuite le prix de l'entrée.</div>
+        <div class="correction">
+          <div class="gd"><div class="col"><b>Léo</b><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{4} = 8 + 12\)</span></p><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{4} = 20\)</span></p></div><div class="col"><b>Inès</b><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{10} = 8 + 30\)</span></p><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{10} = 38\)</span></p></div></div><p class="conclusion">Léo paie 20 € et Inès paie 38 €.</p>
+        </div>
+      </article>
+      <article class="question" id="q1-2" data-num="2">
+        <div class="demande"><ol class="abc "><li>Dans cette situation, qu'est-ce qui varie ? Qu'est-ce qui ne change pas ?</li><li>On note \(x\) le nombre de tours. Exprimer le prix à payer en fonction de \(x\).</li></ol></div>
+        <div class="indice">Compare les calculs de Léo et d'Inès : quel nombre est différent ?</div>
+        <div class="indice2">Écris le même calcul que pour Léo. Remplace seulement le nombre de tours par la lettre x, puis simplifie.</div>
+        <div class="correction">
+          <ol class="abc "><li>Ce qui <b class="va">varie</b> : le nombre de tours. Ce qui <b class="fi">ne change pas</b> : le prix de l'entrée (8 €) et le prix d'un tour (3 €).</li><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{x} = \textcolor{#b45309}{8} + \textcolor{#b45309}{3}\textcolor{#1d4ed8}{x}\)</span></p></div><p class="conclusion">Le prix à payer, en euros, est \(8 + 3x\).</p></li></ol>
+        </div>
+      </article>
+      <article class="question" id="q1-3" data-num="3">
+        <div class="demande"><ol class="abc "><li>Calculer le prix à payer pour 24 tours.</li><li>Sami a 50 €. Combien de tours peut-il faire au maximum ?</li></ol></div>
+        <div class="indice">Pour la première question, quel nombre remplace x ?</div>
+        <div class="indice2">Pour Sami, enlève d'abord le prix de l'entrée. Avec l'argent qui reste, combien de tours peut-il payer ?</div>
+        <div class="correction">
+          <ol class="abc "><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{24} = 8 + 72\)</span></p><p><span class="nb">\(\textcolor{#b45309}{8} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{24} = 80\)</span></p></div><p class="conclusion">Pour 24 tours, on paie 80 €.</p></li><li><div class="calc"><p><span class="nb">\(50 - 8 = 42\)</span></p><p><span class="nb">\(42 \div 3 = 14\)</span></p></div><p class="conclusion">Sami peut faire 14 tours au maximum.</p><p>On vérifie : \(8 + 3 \times 14 = 50\).</p></li></ol>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ EXERCICE 2 ═══════════ -->
+  <section class="carte c2" id="ex2">
+    <header><span class="talon">Exercice 2</span><h2>Les petits calculs du soir</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>Dans chaque cas, la lettre désigne un nombre qui peut varier.</p></div></div>
+      <article class="question" id="q2-1" data-num="1">
+        <div class="demande"><p>Produire une expression littérale, puis la réduire si possible.</p><ol class="abc "><li>Une glace coûte 4 € et une boisson 3 €. Donner le prix pour \(x\) amis qui prennent chacun une glace et une boisson.</li><li>La grande roue a 12 cabines, avec \(x\) personnes dans chaque cabine. Puis 5 personnes descendent. Donner le nombre de personnes qui restent.</li></ol></div>
+        <div class="indice">Fais d'abord le calcul avec un nombre de ton choix, par exemple 2.</div>
+        <div class="indice2">Écris ensuite le même calcul avec la lettre x. Peux-tu regrouper des termes de la même famille ?</div>
+        <div class="correction">
+          <ol class="abc "><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{4} \times \textcolor{#1d4ed8}{x} + \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{x} = 4x + 3x\)</span></p><p><span class="nb">\(4x + 3x = 7x\)</span></p></div><p class="conclusion">Le prix à payer est \(7x\) euros.</p></li><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{12} \times \textcolor{#1d4ed8}{x} - \textcolor{#b45309}{5} = 12x - 5\)</span></p></div><p class="conclusion">Il reste \(12x - 5\) personnes. On ne peut pas réduire.</p></li></ol>
+        </div>
+      </article>
+      <article class="question" id="q2-2" data-num="2">
+        <div class="demande"><p>Produire une expression littérale, puis la réduire si possible.</p><ol class="abc "><li>Un tour de manège coûte 2 € et un tour de Grand 8 coûte 5 €. Donner le prix de \(x\) tours de manège et de \(y\) tours de Grand 8.</li><li>Une guirlande a 60 ampoules. Chaque mois, 3 ampoules grillent. Donner le nombre d'ampoules qui marchent encore après \(x\) mois.</li></ol></div>
+        <div class="indice">Dans chaque situation, qu'est-ce qui varie ? Le nombre final augmente-t-il ou diminue-t-il ?</div>
+        <div class="indice2">Pour les tours, calcule séparément le prix du manège et celui du Grand 8. Pour la guirlande, pars du nombre d'ampoules du début.</div>
+        <div class="correction">
+          <ol class="abc "><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{2} \times \textcolor{#1d4ed8}{x} + \textcolor{#b45309}{5} \times \textcolor{#1d4ed8}{y} = 2x + 5y\)</span></p></div><p class="conclusion">Le prix est \(2x + 5y\) euros. On ne peut pas réduire.</p></li><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{60} - \textcolor{#b45309}{3} \times \textcolor{#1d4ed8}{x} = 60 - 3x\)</span></p></div><p class="conclusion">Après \(x\) mois, il reste \(60 - 3x\) ampoules qui marchent. On ne peut pas réduire.</p></li></ol>
+        </div>
+      </article>
+      <article class="question" id="q2-3" data-num="3">
+        <div class="demande"><p>Voici trois situations du parc. On cherche un prix en euros.</p><ul class='situ'><li><b>Situation 1 :</b> \(x\) enfants et 2 adultes paient chacun 5 €.</li><li><b>Situation 2 :</b> on achète \(x\) tickets à 5 €, puis on loue un casier à 2 €.</li><li><b>Situation 3 :</b> on loue un appareil photo 5 €, puis on paie 2 € par photo. On fait \(x\) photos.</li></ul><ol class="abc "><li>Associer chaque situation à son expression : <span class="nb">\(5x + 2\)</span> ; <span class="nb">\(5(x + 2)\)</span> ; <span class="nb">\(2x + 5\)</span>.</li><li>Calculer chaque prix pour \(x = 4\).</li></ol></div>
+        <div class="indice">Pour chaque situation, demande-toi ce qu'on paie une seule fois.</div>
+        <div class="indice2">Dans la première situation, combien de personnes paient 5 € ? Écris d'abord ce nombre de personnes.</div>
+        <div class="correction">
+          <ol class="abc "><li><strong>Situation 1 :</strong> \(x + 2\) personnes paient 5 €. C'est \(5(x + 2)\).<br><strong>Situation 2 :</strong> \(x\) tickets à 5 €, et le casier une seule fois. C'est \(5x + 2\).<br><strong>Situation 3 :</strong> l'appareil une seule fois, et \(x\) photos à 2 €. C'est \(2x + 5\).</li><li><div class="calc"><p><span class="nb">\(5 \times (\textcolor{#1d4ed8}{4} + 2) = 5 \times 6 = 30\)</span></p><p><span class="nb">\(5 \times \textcolor{#1d4ed8}{4} + 2 = 20 + 2 = 22\)</span></p><p><span class="nb">\(2 \times \textcolor{#1d4ed8}{4} + 5 = 8 + 5 = 13\)</span></p></div></li></ol><p class="conclusion">Pour \(x = 4\), on paie 30 € dans la situation 1, 22 € dans la situation 2 et 13 € dans la situation 3.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ EXERCICE 3 ═══════════ -->
+  <section class="carte c3" id="ex3">
+    <header><span class="talon">Exercice 3</span><h2>Quel tarif choisir ?</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>Pour faire des tours de Grand 8, il y a deux tarifs :</p><div class="tarifs"><p><b>Tarif A</b><br>4 € par tour</p><p><b>Tarif B</b><br>Une carte à 12 €,<br>puis 2 € par tour</p></div></div></div>
+      <article class="question" id="q3-1" data-num="1">
+        <div class="demande"><p>On note \(x\) le nombre de tours. Exprimer en fonction de \(x\) le prix à payer avec le tarif A, puis avec le tarif B.</p></div>
+        <div class="indice">Avec quel tarif paie-t-on quelque chose avant même le premier tour ?</div>
+        <div class="indice2">Fais le calcul pour 3 tours avec chaque tarif. Écris ensuite les mêmes calculs avec x.</div>
+        <div class="correction">
+          <div class="gd"><div class="col"><b>Tarif A</b><p><span class="nb">\(\textcolor{#b45309}{4} \times \textcolor{#1d4ed8}{x} = 4x\)</span></p></div><div class="col"><b>Tarif B</b><p><span class="nb">\(\textcolor{#b45309}{12} + \textcolor{#b45309}{2} \times \textcolor{#1d4ed8}{x} = 12 + 2x\)</span></p></div></div>
+        </div>
+      </article>
+      <article class="question" id="q3-2" data-num="2">
+        <div class="demande"><p>Recopier et compléter ce tableau.</p><div class="t-defile"><table class="tab "><tr><th scope="row">Nombre de tours</th><td>0</td><td>2</td><td>4</td><td>6</td><td>8</td><td>10</td></tr><tr><th scope="row">Tarif A (en €)</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr><tr><th scope="row">Tarif B (en €)</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr></table></div></div>
+        <div class="indice">Dans chaque colonne, quel nombre remplace x ?</div>
+        <div class="indice2">Utilise les deux expressions de la question 1. Commence par 0 tour : que paie-t-on avec chaque tarif ?</div>
+        <div class="correction">
+          <div class="t-defile"><table class="tab "><tr><th scope="row">Nombre de tours</th><td>0</td><td>2</td><td>4</td><td>6</td><td>8</td><td>10</td></tr><tr><th scope="row">Tarif A (en €)</th><td>0</td><td>8</td><td>16</td><td>24</td><td>32</td><td>40</td></tr><tr><th scope="row">Tarif B (en €)</th><td>12</td><td>16</td><td>20</td><td>24</td><td>28</td><td>32</td></tr></table></div><p>Par exemple, pour 2 tours : \(4 \times 2 = 8\) avec le tarif A et \(12 + 2 \times 2 = 16\) avec le tarif B.</p>
+        </div>
+      </article>
+      <article class="question" id="q3-3" data-num="3">
+        <div class="demande"><p>Ce graphique donne le prix à payer en fonction du nombre de tours.</p><svg class="graphe" id="gTarifs" role="img" aria-label="Prix en euros en fonction du nombre de tours, de 0 à 10. La droite 1 part de 0 et la droite 2 part de 12."></svg><p class="aide-graphe essai">Touche le graphique : des pointillés t'aident à lire.</p><ol class="abc "><li>Quelle droite représente le tarif A ? Et le tarif B ?</li><li>Pour combien de tours paie-t-on le même prix avec les deux tarifs ? Quel est ce prix ?</li><li>Inès veut faire 9 tours. Quel tarif doit-elle choisir ?</li></ol></div>
+        <div class="indice">Que paie-t-on pour 0 tour avec chaque tarif ? Cherche ce prix sur le graphique.</div>
+        <div class="indice2">Le même prix : regarde où les deux droites se croisent. Pour Inès, pars de 9 sur l'axe horizontal et compare les hauteurs.</div>
+        <div class="correction">
+          <ol class="abc "><li>Pour 0 tour, on paie 0 € avec le tarif A et 12 € avec le tarif B. La <strong>droite 1</strong> représente donc le tarif A et la <strong>droite 2</strong> le tarif B.</li><li>Les deux droites se croisent au point qui a pour abscisse 6 et pour ordonnée 24. Pour <strong>6 tours</strong>, on paie <strong>24 €</strong> avec les deux tarifs.</li><li>Pour 9 tours, on lit 36 € avec le tarif A et 30 € avec le tarif B. Inès doit choisir le <strong>tarif B</strong>.</li></ol><p>On vérifie par le calcul : \(4 \times 9 = 36\) et \(12 + 2 \times 9 = 30\).</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ EXERCICE 4 ═══════════ -->
+  <section class="carte c4" id="ex4">
+    <header><span class="talon">Exercice 4</span><h2>La course du Grand 8</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>Le train part de la gare et fait un tour complet en 42 secondes. Le graphique donne <strong>la hauteur du train en fonction du temps</strong>.</p><div class="duo-course"><div class="course"><canvas class="parc" id="parcCourse" width="1400" height="910" role="img" aria-label="Le train sur les rails du Grand 8"></canvas><button type="button" class="clair b-train" id="lancer">Lancer le train</button></div><div><svg class="graphe" id="gCourse" role="img" aria-label="Hauteur du train en mètres en fonction du temps en secondes, de 0 à 42 secondes"></svg></div></div><p class="aide-graphe essai">Lance le train, ou fais glisser ton doigt sur le graphique : le train se place au bon endroit.</p></div></div>
+      <article class="question" id="q4-1" data-num="1">
+        <div class="demande"><p>Recopier et compléter ce tableau.</p><div class="t-defile"><table class="tab "><tr><th scope="row">Temps (en s)</th><td>0</td><td>8</td><td>10</td><td>14</td><td>22</td><td>34</td></tr><tr><th scope="row">Hauteur (en m)</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr></table></div></div>
+        <div class="indice">Le temps se lit sur l'axe horizontal. Où lit-on la hauteur ?</div>
+        <div class="indice2">Pars du temps sur l'axe horizontal, monte jusqu'à la courbe, puis va vers l'axe vertical.</div>
+        <div class="correction">
+          <div class="t-defile"><table class="tab "><tr><th scope="row">Temps (en s)</th><td>0</td><td>8</td><td>10</td><td>14</td><td>22</td><td>34</td></tr><tr><th scope="row">Hauteur (en m)</th><td>0</td><td>10</td><td>15</td><td>25</td><td>5</td><td>15</td></tr></table></div><p>Par exemple, au bout de 10 secondes, le train est à 15 mètres de hauteur.</p>
+        </div>
+      </article>
+      <article class="question" id="q4-2" data-num="2">
+        <div class="demande"><ol class="abc "><li>Quelle est la hauteur maximale du train ? Au bout de combien de temps est-elle atteinte ?</li><li>Que fait le train entre 18 s et 22 s ? De combien de mètres sa hauteur diminue-t-elle ?</li></ol></div>
+        <div class="indice">Cherche le point le plus haut de la courbe.</div>
+        <div class="indice2">Ce point a deux coordonnées : l'une est un temps, l'autre une hauteur. Pour la deuxième question, lis la hauteur au début et à la fin.</div>
+        <div class="correction">
+          <ol class="abc "><li>Le point le plus haut de la courbe a pour abscisse 18 et pour ordonnée 30. La hauteur maximale est <strong>30 m</strong>. Elle est atteinte au bout de <strong>18 s</strong>.</li><li>Le train descend. Il passe de 30 m à 5 m.<div class="calc"><p><span class="nb">\(30 - 5 = 25\)</span></p></div>Sa hauteur diminue de <strong>25 m</strong> en 4 secondes.</li></ol>
+        </div>
+      </article>
+      <article class="question" id="q4-3" data-num="3">
+        <div class="demande"><p>À quels instants le train est-il à 20 m de hauteur ?</p></div>
+        <div class="indice">Cette fois, on connaît la hauteur. De quel axe faut-il partir ?</div>
+        <div class="indice2">Pars de 20 sur l'axe vertical et avance horizontalement. Combien de fois touches-tu la courbe ? N'oublie pas le haut du looping.</div>
+        <div class="correction">
+          <p>On part de 20 sur l'axe vertical. La ligne horizontale touche la courbe en <strong>3 points</strong>.</p><p class="conclusion">Le train est à 20 m de hauteur au bout de 12 s (dans la montée), de 20 s (dans la descente) et de 26 s (en haut du looping).</p><p class="attention">À un instant donné, le train est à <strong>une seule</strong> hauteur. Mais il peut passer <strong>plusieurs fois</strong> à la même hauteur.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ EXERCICE 5 ═══════════ -->
+  <section class="carte c5" id="ex5">
+    <header><span class="talon">Exercice 5</span><h2>La file d'attente du Grand 8</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>Ce soir, 36 personnes attendent devant le Grand 8. À chaque départ, 6 personnes montent dans le train. Personne d'autre n'arrive.</p></div></div>
+      <article class="question" id="q5-1" data-num="1">
+        <div class="demande"><ol class="abc "><li>Combien de personnes attendent encore après 2 départs ?</li><li>On note \(x\) le nombre de départs. Exprimer en fonction de \(x\) le nombre de personnes qui attendent encore.</li></ol></div>
+        <div class="indice">Le nombre de personnes qui attendent augmente-t-il ou diminue-t-il ?</div>
+        <div class="indice2">Pars du nombre de personnes au début. Enlève toutes celles qui sont montées dans le train.</div>
+        <div class="correction">
+          <ol class="abc "><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{36} - \textcolor{#b45309}{6} \times \textcolor{#1d4ed8}{2} = 36 - 12\)</span></p><p><span class="nb">\(\textcolor{#b45309}{36} - \textcolor{#b45309}{6} \times \textcolor{#1d4ed8}{2} = 24\)</span></p></div><p class="conclusion">Après 2 départs, 24 personnes attendent encore.</p></li><li><div class="calc"><p><span class="nb">\(\textcolor{#b45309}{36} - \textcolor{#b45309}{6} \times \textcolor{#1d4ed8}{x} = 36 - 6x\)</span></p></div><p class="conclusion">Après \(x\) départs, \(36 - 6x\) personnes attendent encore.</p></li></ol>
+        </div>
+      </article>
+      <article class="question" id="q5-2" data-num="2">
+        <div class="demande"><p>Recopier et compléter ce tableau. Au bout de combien de départs la file est-elle vide ?</p><div class="t-defile"><table class="tab "><tr><th scope="row">Nombre de départs</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th scope="row">Personnes qui attendent</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr></table></div></div>
+        <div class="indice">Avec 0 départ, combien de personnes attendent ?</div>
+        <div class="indice2">Remplace x par chaque nombre de départs dans ton expression. La file est vide quand plus personne n'attend.</div>
+        <div class="correction">
+          <div class="t-defile"><table class="tab "><tr><th scope="row">Nombre de départs</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th scope="row">Personnes qui attendent</th><td>36</td><td>30</td><td>24</td><td>18</td><td>12</td><td>6</td><td>0</td></tr></table></div><p class="conclusion">La file est vide après 6 départs.</p>
+        </div>
+      </article>
+      <article class="question" id="q5-3" data-num="3">
+        <div class="demande"><p>Un seul de ces graphiques représente le nombre de personnes qui attendent en fonction du nombre de départs. Lequel ? Expliquer pourquoi les deux autres ne conviennent pas.</p><div class="trois"><figure><svg class="graphe" id="gF1" role="img" aria-label="Graphique 1 : les points montent de 0 à 36"></svg><figcaption>Graphique 1</figcaption></figure><figure><svg class="graphe" id="gF2" role="img" aria-label="Graphique 2 : les points descendent de 36 à 0 en 4 départs"></svg><figcaption>Graphique 2</figcaption></figure><figure><svg class="graphe" id="gF3" role="img" aria-label="Graphique 3 : les points descendent de 36 à 0 en 6 départs"></svg><figcaption>Graphique 3</figcaption></figure></div></div>
+        <div class="indice">Compare chaque graphique avec ton tableau. Combien de personnes y a-t-il au début ?</div>
+        <div class="indice2">Regarde si les points montent ou descendent. Vérifie ensuite un deuxième point du tableau, par exemple celui de 2 départs.</div>
+        <div class="correction">
+          <p class="conclusion">C'est le graphique 3.</p><p>Le <strong>graphique 1</strong> ne convient pas : les points montent. Au début, il indique 0 personne, alors qu'il y en a 36.</p><p>Le <strong>graphique 2</strong> ne convient pas : il commence bien à 36, mais il indique 18 personnes après 2 départs. D'après le tableau, il y en a 24.</p><p>On ne relie pas les points, car on ne peut pas faire 1,5 départ.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ EXERCICE 6 ═══════════ -->
+  <section class="carte c6" id="ex6">
+    <header><span class="talon">Exercice 6</span><h2>La piste de danse</h2></header>
+    <div class="corps">
+      <div class="enonce large"><div class="consigne"><p>Pour la soirée, on installe une piste de danse carrée, de côté \(x\) mètres. On pose une guirlande lumineuse tout autour. On recouvre la piste avec des dalles carrées de 1 m de côté.</p></div></div>
+      <article class="question" id="q6-1" data-num="1">
+        <div class="demande"><ol class="abc "><li>Exprimer la longueur de la guirlande en fonction de \(x\).</li><li>Exprimer le nombre de dalles en fonction de \(x\).</li></ol></div>
+        <div class="indice">Pour la guirlande et pour les dalles, a-t-on besoin du périmètre ou de l'aire ?</div>
+        <div class="indice2">Fais un schéma pour un carré de 3 m de côté. Compte la longueur du tour, puis le nombre de dalles.</div>
+        <div class="correction">
+          <div class="gd"><div class="col"><b>Guirlande (périmètre)</b><p><span class="nb">\(\textcolor{#1d4ed8}{x} + \textcolor{#1d4ed8}{x} + \textcolor{#1d4ed8}{x} + \textcolor{#1d4ed8}{x} = 4x\)</span></p></div><div class="col"><b>Dalles (aire)</b><p><span class="nb">\(\textcolor{#1d4ed8}{x} \times \textcolor{#1d4ed8}{x} = x^2\)</span></p></div></div><p class="conclusion">La guirlande mesure \(4x\) mètres et il faut \(x^2\) dalles.</p>
+        </div>
+      </article>
+      <article class="question" id="q6-2" data-num="2">
+        <div class="demande"><p>Recopier et compléter ce tableau.</p><div class="t-defile"><table class="tab "><tr><th scope="row">Côté du carré (en m)</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th scope="row">Guirlande (en m)</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr><tr><th scope="row">Nombre de dalles</th><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td><td class="vide"></td></tr></table></div></div>
+        <div class="indice">Dans chaque colonne, quel nombre remplace x ?</div>
+        <div class="indice2">Utilise tes deux expressions. Attention : multiplier un nombre par lui-même, ce n'est pas le multiplier par 2.</div>
+        <div class="correction">
+          <div class="t-defile"><table class="tab "><tr><th scope="row">Côté du carré (en m)</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th scope="row">Guirlande (en m)</th><td>4</td><td>8</td><td>12</td><td>16</td><td>20</td><td>24</td></tr><tr><th scope="row">Nombre de dalles</th><td>1</td><td>4</td><td>9</td><td>16</td><td>25</td><td>36</td></tr></table></div>
+        </div>
+      </article>
+      <article class="question" id="q6-3" data-num="3">
+        <div class="demande"><p>Sur ce graphique, une courbe donne la longueur de la guirlande en fonction de \(x\), l'autre donne le nombre de dalles en fonction de \(x\).</p><svg class="graphe" id="gPiste" role="img" aria-label="Deux courbes en fonction du côté du carré, de 0 à 6 mètres : la courbe 1 est arrondie, la courbe 2 est une droite"></svg><p class="aide-graphe essai">Touche le graphique : des pointillés t'aident à lire.</p><ol class="abc "><li>Quelle courbe correspond aux dalles ? Justifier avec un point du tableau.</li><li>Pour quelle longueur de côté, autre que 0, les deux nombres sont-ils égaux ?</li><li>On a 30 dalles. Lire une valeur approchée du côté de la plus grande piste possible.</li></ol></div>
+        <div class="indice">Choisis une colonne du tableau et cherche les deux points correspondants sur le graphique.</div>
+        <div class="indice2">Pour l'égalité, regarde où les deux courbes se croisent. Pour les 30 dalles, pars de 30 sur l'axe vertical.</div>
+        <div class="correction">
+          <ol class="abc "><li>Pour un côté de 6 m, le tableau donne 36 dalles. C'est la <strong>courbe 1</strong> qui passe par le point d'abscisse 6 et d'ordonnée 36. Elle correspond donc aux dalles.</li><li>Les deux courbes se croisent au point d'abscisse 4 et d'ordonnée 16. Pour un côté de <strong>4 m</strong>, il faut 16 m de guirlande et 16 dalles.</li><li>On part de 30 sur l'axe vertical, on avance jusqu'à la courbe 1, puis on descend. On lit environ <strong>5,5 m</strong>.</li></ol><p class="attention">La courbe de la guirlande est une droite. Celle des dalles n'en est pas une : plus la piste est grande, plus le nombre de dalles augmente vite.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="fin" id="fin" aria-live="polite">
+    <h2 id="finTitre"></h2><p id="finTexte"></p>
+    <canvas class="parc" id="finParc" width="1400" height="910" role="img" aria-label="Le parc d'attractions"></canvas>
+    <button type="button" class="clair" id="recommencer">Recommencer la fiche</button>
+  </section>
+</main>
+
+<script src="parc-attractions/plan.js"></script>
+<script src="parc-attractions/parc.js"></script>
+<script>
+const CLE = 'mathenlarge:4eme_ch10_exercice2:parc';           // à changer pour chaque fiche
+const MODE = 'nuit';
+const QUAI = [70, 420, 620];                   // la zone de la gare et de la file d'attente
+const PIECES = ['', "les lampadaires", "l'entrée du parc", 'le stand de hot-dogs', 'le stand de boissons', "le point d'information", "l'enseigne du Grand 8", 'la gare', 'le début de la montée', 'le haut de la montée', 'la descente', 'le looping', 'les derniers rails', 'le manège', 'le tour de la grande roue', 'les rayons de la grande roue', "l'étang", 'les guirlandes des arbres', 'la grande guirlande'];
+const message = n => `Tu viens d'allumer ${PIECES[n]}. `+(n%3 ? `Deux personnes montent dans le train : il reste ${6-2*(n%3)} places.` : n===Q.length ? 'Le dernier train est plein, et la file est vide !' : 'Le train est plein : il part !');
+const FIN = ['Le parc est en fête !', 'Toutes les lumières sont allumées et tout le monde a fait son tour de Grand 8.'];
+
+const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const maths = el => { if(window.renderMathInElement) renderMathInElement(el, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false}); };
+
+/* ══════════ QUESTIONS, CORRECTIONS ET BILAN ══════════ */
+const Q = $$('.question'), parc = new Parc(MODE, Q.length);
+let etat = {}; try{ etat = JSON.parse(localStorage.getItem(CLE)) || {}; }catch(e){}
+$('#jalons').innerHTML = $$('section[id^=ex]').map((s,k) => '<div>'+$$('.question', s).map(q => `<a href="#${q.id}" id="n-${q.id}" aria-label="Exercice ${k+1}, question ${q.dataset.num}" title="Exercice ${k+1}, question ${q.dataset.num}"></a>`).join('')+'</div>').join('');
+Q.forEach(q => {
+  q.insertAdjacentHTML('afterbegin', `<span class="num">${q.dataset.num}</span>`);
+  q.querySelector('.indice').insertAdjacentHTML('beforebegin', '<div class="actions"><button type="button" class="plein b-corr" aria-expanded="false">Voir la correction</button><button type="button" class="lien b-indice" aria-expanded="false">Indice</button></div>');
+  q.querySelector('.correction').insertAdjacentHTML('beforeend', '<div class="bilan"><span>Compare avec ton cahier :</span><button type="button" data-e="ok">J\'ai réussi</button><button type="button" data-e="revoir">À revoir</button></div>');
+  q.querySelector('.b-corr').addEventListener('click', () => ouvre(q, !q.classList.contains('montre-corr')));
+  q.querySelector('.b-indice').addEventListener('click', e => { const o = q.classList.toggle('montre-indice'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer l\'indice' : 'Indice'; });
+  q.querySelector('.indice').insertAdjacentHTML('beforeend', '<button type="button" class="lien b-indice2" aria-expanded="false">Encore un indice</button>');
+  q.querySelector('.b-indice2').addEventListener('click', e => { const o = q.classList.toggle('montre-indice2'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer le deuxième indice' : 'Encore un indice'; });
+  $$('.bilan button', q).forEach(b => b.addEventListener('click', () => {
+    etat[q.id] = etat[q.id]===b.dataset.e ? undefined : b.dataset.e; retirePiece(); progression(true);
+    if(etat[q.id]==='ok') posePiece(b.parentNode);
+  }));
+});
+function ouvre(q, oui){
+  q.classList.toggle('montre-corr', oui); const b = q.querySelector('.b-corr'); b.textContent = oui ? 'Masquer la correction' : 'Voir la correction'; b.setAttribute('aria-expanded', oui);
+}
+/* La carte « Tu viens de… » : on regarde le parc de près, puis en entier */
+function retirePiece(){ $$('.piece').forEach(p => { parc.oublie(p.querySelector('canvas')); p.remove(); }); }
+function posePiece(apres){
+  const n = nbOk(); apres.insertAdjacentHTML('afterend', `<div class="piece" role="status"><canvas width="1120" height="672"></canvas><p>${message(n)}</p></div>`);
+  const c = $('.piece canvas'), v = parc.vue(c, MODE==='nuit' ? QUAI : PLAN[MODE].zones[n]);
+  setTimeout(() => { if(c.isConnected) parc.zoome(v, null, 1300); }, 2300);
+}
+const nbOk = () => Q.filter(q => etat[q.id]==='ok').length;
+let avant = null;
+function progression(geste){
+  try{ localStorage.setItem(CLE, JSON.stringify(etat)); }catch(e){}
+  const ok = nbOk(), vues = Q.filter(q => etat[q.id]).length, reste = Q.length-ok;
+  Q.forEach(q => { const e = etat[q.id]; [q, $('#n-'+q.id)].forEach(x => { x.classList.toggle('ok', e==='ok'); x.classList.toggle('revoir', e==='revoir'); });
+    $$('.bilan button', q).forEach(b => b.setAttribute('aria-pressed', b.dataset.e===e)); });
+  $('#compteur').textContent = `${ok} / ${Q.length}`;
+  $('#fin').classList.toggle('visible', vues===Q.length);
+  $('#finTitre').textContent = reste ? 'Fiche terminée' : FIN[0]; $('#finTexte').textContent = reste ? `Il reste ${reste} question${reste>1?'s':''} à revoir. Reprends-${reste>1?'les':'la'} dans ton cahier.` : FIN[1];
+  if(ok!==avant){ if(geste && ok>avant) parc.reussite(ok); else parc.etape(ok).then(() => { if(!reste) parc.fini(); }); avant = ok; }
+  if(window.apresProgression) apresProgression(ok);
+}
+$('#recommencer').addEventListener('click', () => { etat = {}; retirePiece(); Q.forEach(q => ouvre(q,false)); progression(); scrollTo(0,0); });
+parc.vue($('#parc')); parc.vue($('#finParc'));
+
+/* ══════════ LES GRAPHIQUES ══════════
+   graphe(id, {x:[0,10], y:[0,40], gx, gy : pas de la grille, lx, ly : pas des nombres, tx, ty : titres,
+               courbes:[{f, de, a, c:couleur, nom, en:[x,y]}], points:[{p:[[x,y]…], c}], lire:pas de lecture, bouge:fonction}) */
+const NS = v => String(v).replace('.', ',');
+function graphe(id, o){
+  const s = $('#'+id), petit = o.petit, L = petit ? 330 : 640, H = o.h || (petit ? 270 : 400), g = {g:petit ? 40 : 54, d:petit ? 14 : 22, h:petit ? 34 : 38, b:petit ? 48 : 58}, X = x => g.g+(x-o.x[0])/(o.x[1]-o.x[0])*(L-g.g-g.d), Y = y => H-g.b-(y-o.y[0])/(o.y[1]-o.y[0])*(H-g.b-g.h);
+  const suite = (a, b, p) => Array.from({length:Math.round((b-a)/p)+1}, (_, i) => +(a+i*p).toFixed(4)); let h = '';
+  s.setAttribute('viewBox', `0 0 ${L} ${H}`); if(petit) s.classList.add('petit');
+  h += `<path d="${suite(...o.x, o.gx).map(x => `M${X(x)} ${Y(o.y[0])}V${Y(o.y[1])}`).join('')}${suite(...o.y, o.gy).map(y => `M${X(o.x[0])} ${Y(y)}H${X(o.x[1])}`).join('')}" stroke="#d3d9ee" fill="none"/>`;
+  h += `<path d="${suite(...o.x, o.lx).map(x => `M${X(x)} ${Y(o.y[0])}V${Y(o.y[1])}`).join('')}${suite(...o.y, o.ly).map(y => `M${X(o.x[0])} ${Y(y)}H${X(o.x[1])}`).join('')}" stroke="#aeb8dc" fill="none"/>`;
+  h += `<path d="M${X(o.x[0])} ${g.h-14}V${Y(o.y[0])}H${L-4}" stroke="#1a2140" stroke-width="2.5" fill="none"/><path d="M${X(o.x[0])} ${g.h-20}l-5 10h10ZM${L-1} ${Y(o.y[0])}l-10 -5v10Z" fill="#1a2140"/>`;
+  h += suite(...o.x, o.lx).map(x => `<text x="${X(x)}" y="${Y(o.y[0])+20}" text-anchor="middle">${NS(x)}</text>`).join('')+suite(...o.y, o.ly).map(y => `<text x="${g.g-8}" y="${Y(y)}" text-anchor="end" dominant-baseline="central">${NS(y)}</text>`).join('');
+  h += `<text class="titre" x="${L-4}" y="${H-8}" text-anchor="end">${o.tx}</text><text class="titre" x="${g.g+10}" y="${g.h-18}">${o.ty}</text>`;
+  for(const c of o.courbes||[]){ const n = 240; h += `<path d="M${Array.from({length:n+1}, (_, i) => { const x = c.de+(c.a-c.de)*i/n; return X(x).toFixed(1)+' '+Y(c.f(x)).toFixed(1); }).join('L')}" stroke="${c.c}" stroke-width="3.5" fill="none" stroke-linejoin="round" ${c.id ? `id="${c.id}" pathLength="1"` : ''}/>`; if(c.nom) h += `<text class="nom" x="${X(c.en[0])}" y="${Y(c.en[1])}" style="fill:${c.c}">${c.nom}</text>`; }
+  for(const p of o.points||[]) h += p.p.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="${petit ? 5.5 : 6.5}" fill="${p.c}" stroke="#fff" stroke-width="1.5"/>`).join('');
+  s.innerHTML = h+'<g class="lecture"></g>'; const Lec = s.querySelector('.lecture');
+  const lit = x => { Lec.innerHTML = (o.courbes||[]).filter(c => x>=c.de && x<=c.a).map(c => { const y = c.f(x); return `<path class="lect" d="M${X(x)} ${Y(o.y[0])}V${Y(y)}H${X(o.x[0])}"/><circle class="lecp" cx="${X(x)}" cy="${Y(y)}" r="7"/>`; }).join(''); };
+  if(o.lire){
+    const va = e => { const r = s.getBoundingClientRect(), x = o.x[0]+((e.clientX-r.left)/r.width*L-g.g)/(L-g.g-g.d)*(o.x[1]-o.x[0]), v = Math.max(o.x[0], Math.min(o.x[1], Math.round(x/o.lire)*o.lire)); lit(v); if(o.bouge) o.bouge(v); };
+    let ici = false; s.style.cursor = 'crosshair'; s.addEventListener('pointerdown', e => { ici = true; va(e); }); s.addEventListener('pointermove', e => { if(ici || e.pointerType==='mouse') va(e); }); addEventListener('pointerup', () => ici = false); s.addEventListener('pointercancel', () => ici = false);
+  }
+  return {lit, efface:() => Lec.innerHTML = ''};
+}
+const BLEU = '#1d4ed8', ORANGE = '#c2560b', VIOLET = '#6d3be0';
+graphe('gTarifs', {x:[0,10], y:[0,40], gx:1, gy:2, lx:1, ly:4, tx:'Nombre de tours', ty:'Prix (en €)', lire:1, courbes:[{f:x => 4*x, de:0, a:10, c:BLEU, nom:'droite 1', en:[1.3,3.2]}, {f:x => 12+2*x, de:0, a:10, c:ORANGE, nom:'droite 2', en:[.5,17]}]});
+graphe('gPiste', {x:[0,6], y:[0,36], gx:.5, gy:2, lx:1, ly:4, tx:'Côté du carré (en m)', ty:'Longueur (en m) ou nombre de dalles', lire:.5, courbes:[{f:x => x*x, de:0, a:6, c:BLEU, nom:'courbe 1', en:[4.62,31]}, {f:x => 4*x, de:0, a:6, c:ORANGE, nom:'courbe 2', en:[1.1,9.4]}]});
+[[x => 6*x, 6], [x => 36-9*x, 4], [x => 36-6*x, 6]].forEach(([f, n], k) => graphe('gF'+(k+1), {petit:true, x:[0,6], y:[0,36], gx:1, gy:6, lx:1, ly:6, tx:'Départs', ty:'Personnes', points:[{p:Array.from({length:n+1}, (_, x) => [x, f(x)]), c:VIOLET}]}));
+
+/* ══════════ LA COURSE DU GRAND 8 ══════════ : le train et la courbe avancent ensemble */
+const course = new Parc('nuit', Q.length); course.sansFile = true; course.vue($('#parcCourse'));
+const gCourse = graphe('gCourse', {x:[0,42], y:[0,32], gx:1, gy:1, lx:2, ly:5, h:420, tx:'Temps (en s)', ty:'Hauteur (en m)', lire:1, courbes:[{f:Parc.hauteur, de:0, a:42, c:BLEU, id:'trace'}], bouge:t => { if(!course.course) { course.gens = 6; course.train(t); } }});
+$('#lancer').addEventListener('click', async e => {
+  const b = e.currentTarget, trace = $('#trace'); b.disabled = true; b.textContent = 'Le train roule…'; await course.pistes();
+  const d = trace.getAttribute('d').slice(1).split('L').map(p => p.split(' ').map(Number)), cumul = [0]; for(let i = 1; i<d.length; i++) cumul.push(cumul[i-1]+Math.hypot(d[i][0]-d[i-1][0], d[i][1]-d[i-1][1])); const tot = cumul[d.length-1];
+  trace.style.strokeDasharray = '1 1';
+  await course.part({vitesse:2, temps:t => { const k = t/42*(d.length-1), i = Math.min(d.length-2, Math.floor(k)); trace.style.strokeDashoffset = 1-(cumul[i]+(cumul[i+1]-cumul[i])*(k-i))/tot; gCourse.lit(t); }});
+  trace.style.strokeDasharray = trace.style.strokeDashoffset = ''; gCourse.efface(); b.disabled = false; b.textContent = 'Relancer le train';
+});
+function apresProgression(n){ if(course.course){ course.n = n; course.charge('e'+n, course.fichier(n)); } else { course.etape(n).then(() => { course.gens = 6; course.dessine(); }); } }
+
+/* ══════════ RAPPEL : EXPRESSION, TABLEAU, GRAPHIQUE ══════════ */
+let photos = 3;
+function stand(){
+  const x = photos, y = 5+2*x, ligne = (t, f, k) => `<tr><th scope="row">${t}</th>${[0,1,2,3,4,5,6].map(i => `<td${i===x ? ' class="plus"' : ''}>${f(i)}</td>`).join('')}</tr>`;
+  $('#nbPhotos').textContent = x; $('#moins').disabled = !x; $('#plus').disabled = x===6;
+  $('#calcPhotos').innerHTML = `<p>Pour ${x} photo${x>1?'s':''} : \\(\\textcolor{#b45309}{5} + \\textcolor{#b45309}{2} \\times \\textcolor{#1d4ed8}{${x}} = ${y}\\). On paie ${y} €.</p>`; maths($('#calcPhotos'));
+  $('#tabPhotos').innerHTML = `<div class="t-defile"><table class="tab">${ligne('Photos', i => i)}${ligne('Prix (en €)', i => 5+2*i)}</table></div>`;
+  const P = [0,1,2,3,4,5,6].map(i => [i, 5+2*i]), g = graphe('gPhotos', {x:[0,6], y:[0,18], gx:1, gy:1, lx:1, ly:2, h:330, tx:'Nombre de photos', ty:'Prix (en €)', points:[{p:P, c:VIOLET}], courbes:[{f:v => 5+2*v, de:0, a:6, c:'transparent'}]}); g.lit(x);
+}
+$('#moins').addEventListener('click', () => { photos--; stand(); }); $('#plus').addEventListener('click', () => { photos++; stand(); }); stand();
+
+progression();
+maths(document.body);
+</script>
+    <!-- Calculatrice flottante -->
+    <script src="calculatrice.js" defer></script>
+<script src="imprimer.js" defer></script>
+<script src="indices.js" defer></script>
+</body>
+</html>
