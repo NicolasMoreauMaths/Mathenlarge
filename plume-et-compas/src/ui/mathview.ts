@@ -47,11 +47,26 @@ export function exprHtml(src: string): string {
 
 /** Un texte de banque : phrases avec des maths entre $…$. */
 export function mathText(text: string): string {
-  return splitMathText(text).map((s) => (s.kind === "math" ? exprHtml(s.value) : esc(s.value))).join("");
+  // pas de retour à la ligne avant « ; : ? ! € % », ni entre un nombre et son unité
+  const glue = (s: string) => s.replace(/ (?=[;:!?»€%])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(/(\d) (?=(?:[kcm]?m[²³]?|[mk]?g|[cm]?L|h|min|°C)(?![a-zà-ÿ]))/g, "$1\u00a0");
+  return splitMathText(text).map((s) => (s.kind === "math" ? exprHtml(s.value) : esc(glue(s.value)))).join("");
+}
+
+/** Un petit tableau (première colonne = titres des lignes, sauf s'il ne contient que des nombres). */
+export function tableHtml(rows: string[][]): string {
+  const titled = rows.some((r) => /[a-zà-ÿ]/i.test(r[0]!.replace(/\$[^$]*\$/g, "")));
+  const cell = (c: string, i: number) => (i === 0 && titled ? `<th scope="row">${mathText(c)}</th>` : c === "?" ? '<td class="hole">?</td>' : `<td>${mathText(c.replace(/^-/, "−"))}</td>`);
+  return `<div class="q-table"><table>${rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</table></div>`;
+}
+
+/** Ce qui se lit avec l'énoncé : texte, tableau, emplacement de la figure (dessinée ensuite par ui/figure.ts). */
+export function promptHtml(ex: { prompt: string; table?: string[][] | undefined; figure?: unknown }, figure = true): string {
+  return `<p>${mathText(ex.prompt)}</p>${ex.table ? tableHtml(ex.table) : ""}${ex.figure && figure ? "<div data-figure></div>" : ""}`;
 }
 
 /** Une réponse (nombre, fraction, expression ou texte de QCM) telle qu'on la montre à l'élève. */
 export function answerHtml(answer: string | number, type: string): string {
   const s = String(answer);
+  if (type === "figure") return s.includes(";") ? `(${s.split(";").map((x) => exprHtml(x.trim())).join(" ; ")})` : /^-?[\d.,/]+$/.test(s) ? exprHtml(s) : mathText(s);
   return type === "qcm" ? mathText(s) : exprHtml(s);
 }

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MODELS } from "../models/index.ts";
 import type { Content, RawContent } from "./types.ts";
 import { validateContent } from "./validate.ts";
 
@@ -39,7 +40,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
 
 /** Charge le contenu vérifié ; lève une erreur lisible s'il est invalide. */
 export function loadContent(dataDir = DATA_DIR): Content {
-  const report = validateContent(readRawContent(dataDir));
+  const report = validateContent(readRawContent(dataDir), dataDir === DATA_DIR ? MODELS : []); // un dossier d'essai n'a pas de modèles
   if (!report.content) {
     const first = report.issues.filter((i) => i.level === "error").slice(0, 5)
       .map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");

@@ -3,6 +3,7 @@
 import data from "virtual:content";
 import type { Content, Issue, RawContent } from "../content/types.ts";
 import { validateContent } from "../content/validate.ts";
+import { MODELS } from "../models/index.ts";
 import { drawExercise } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
@@ -54,13 +55,13 @@ export const bankTemplate: unknown = data.template;
 /** (Re)charge le contenu : banques livrées + banques ajoutées et activées. Tout passe par la même vérification. */
 export function loadContent(): void {
   const custom = store.banks().filter((b) => b.enabled);
-  const base = validateContent(builtin);
+  const base = validateContent(builtin, MODELS);
   if (!base.content) throw new Error("Contenu du jeu invalide : " + base.issues.filter((i) => i.level === "error").slice(0, 3).map((i) => `${i.file} — ${i.message}`).join(" ; "));
   app.content = base.content;
   app.customIds = new Set();
   app.customIssues = [];
   if (custom.length === 0) return;
-  const merged = validateContent({ ...builtin, banks: [...builtin.banks, ...custom.map((b) => ({ file: b.file, data: b.data }))] });
+  const merged = validateContent({ ...builtin, banks: [...builtin.banks, ...custom.map((b) => ({ file: b.file, data: b.data }))] }, MODELS);
   if (merged.content) {
     const known = new Set(base.content.exercises.map((e) => e.id));
     app.content = merged.content;
@@ -77,7 +78,7 @@ export function drawQuestion(tags: string[], range?: [number, number]): Exercise
     const own = app.content.exercises.filter((e) => app.customIds.has(e.id) && e.level === run.level);
     const wanted = tags.includes("any") ? null : tags;
     if (own.some((e) => !wanted || wanted.includes(e.theme) || e.tags.some((t) => wanted.includes(t)))) {
-      const ex = drawExercise(run, { ...app.content, exercises: own }, tags, range);
+      const ex = drawExercise(run, { ...app.content, exercises: own, models: [] }, tags, range);
       if (ex) return ex;
     }
   }

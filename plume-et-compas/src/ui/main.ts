@@ -3,6 +3,7 @@
 
 import { drainLog, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
+import { exerciseById } from "../engine/models.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { randomSeed } from "../engine/rng.ts";
 import {
@@ -23,7 +24,7 @@ import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
 import { cardHtml, cardNotes } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
 import { banksScreen, onBanksAction } from "./editor.ts";
-import { openQuiz, quizOpen } from "./quizview.ts";
+import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
   achievementsScreen, campfireScreen, chosenDeck, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
@@ -96,6 +97,7 @@ export function render(): void {
   document.documentElement.classList.toggle("wide", isWide());
   root.innerHTML = html;
   root.dataset.screen = key;
+  mountFigures(root, (id) => exerciseById(app.content, id));
   // nouvelles cartes en main : petite animation de pioche
   const hand = new Set<number>();
   let drawn = false;

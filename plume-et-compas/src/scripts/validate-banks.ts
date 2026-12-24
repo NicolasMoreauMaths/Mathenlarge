@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { checkFiles, drawingNames } from "../content/check-files.ts";
 import { DATA_DIR, readRawContent } from "../content/load-node.ts";
 import type { Issue, ValidationReport } from "../content/types.ts";
-import { validateContent } from "../content/validate.ts";
+import { MODELS } from "../models/index.ts";
+import { checkModels, validateContent } from "../content/validate.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -50,7 +51,7 @@ function printCoverage(report: ValidationReport) {
 
 let report: ValidationReport;
 try {
-  report = validateContent(readRawContent(option("--data") ?? DATA_DIR));
+  report = validateContent(readRawContent(option("--data") ?? DATA_DIR), option("--data") ? [] : MODELS);
 } catch (e) {
   console.error(red("Lecture impossible : " + (e as Error).message));
   process.exit(1);
@@ -60,6 +61,7 @@ try {
 if (report.content && !option("--data")) {
   const root = join(DATA_DIR, "..", "..");
   report.issues.push(...checkFiles(report.content, root, drawingNames(join(root, "src", "assets"))));
+  report.issues.push(...checkModels(report.content.models, report.content.rules.themes.map((t) => t.id), 20));
   report.ok = !report.issues.some((i) => i.level === "error");
 }
 
@@ -73,7 +75,7 @@ if (flag("--json")) {
   const s = report.stats;
   console.log(bold("Plume & Compas — vérification du contenu"));
   console.log(`  ${s.decks} decks · ${s.cards} cartes · ${s.relics} reliques · ${s.statuses} états · ${s.enemies} ennemis (${s.encounters} rencontres) · ${s.events} événements`);
-  console.log(`  ${s.achievements} succès · ${s.sounds} sons · ${s.banks} banque(s) d'exercices · ${s.exercises} exercices`);
+  console.log(`  ${s.achievements} succès · ${s.sounds} sons · ${s.banks} banque(s) d'exercices · ${s.exercises} exercices · ${s.models} modèles de questions`);
   printCoverage(report);
   printIssues("Erreurs", errors, red);
   printIssues("Avertissements", warnings, yellow);

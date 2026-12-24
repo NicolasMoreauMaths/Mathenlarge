@@ -7,7 +7,7 @@ import { parseCsv, toCsv } from "./csv.ts";
 
 export const CSV_COLUMNS = [
   "id", "theme", "level", "difficulty", "type", "prompt", "choices", "answer", "tolerance",
-  "hint", "solution_steps", "tags", "unit", "answer_form", "accept",
+  "hint", "solution_steps", "tags", "unit", "answer_form", "accept", "table", "solution_table", "figure",
 ] as const;
 type Column = (typeof CSV_COLUMNS)[number];
 
@@ -18,10 +18,15 @@ const ALIASES: Record<string, Column> = {
   reponse: "answer", "réponse": "answer", tolerance: "tolerance", "tolérance": "tolerance", indice: "hint",
   etapes: "solution_steps", "étapes": "solution_steps", correction: "solution_steps", etiquettes: "tags", "étiquettes": "tags",
   unite: "unit", "unité": "unit", forme: "answer_form", accepte: "accept", "accepté": "accept",
+  tableau: "table", "tableau correction": "solution_table",
 };
 
 const LIST_SEPARATOR = "|";
 const splitList = (s: string) => s.split(LIST_SEPARATOR).map((x) => x.trim()).filter(Boolean);
+/** Tableau dans une cellule de tableur : les cases séparées par « | », les lignes par « // ». */
+const ROW_SEPARATOR = "//";
+const splitTable = (s: string) => s.split(ROW_SEPARATOR).map(splitList);
+const joinTable = (t: string[][] | undefined) => (t ?? []).map((r) => r.join(` ${LIST_SEPARATOR} `)).join(` ${ROW_SEPARATOR} `);
 const toNumber = (s: string): number | string => {
   const n = Number(s.trim().replace(",", "."));
   return s.trim() !== "" && Number.isFinite(n) ? n : s;
@@ -62,6 +67,11 @@ export function csvToExercises(text: string, defaults: { theme?: string; level?:
     if (get("unit")) ex.unit = get("unit");
     if (get("answer_form")) ex.answer_form = get("answer_form");
     if (get("accept")) ex.accept = splitList(get("accept"));
+    if (get("table")) ex.table = splitTable(get("table"));
+    if (get("solution_table")) ex.solution_table = splitTable(get("solution_table"));
+    if (get("figure")) {
+      try { ex.figure = JSON.parse(get("figure")); } catch { problems.push(`figure illisible pour « ${get("prompt")} » (ignorée)`); }
+    }
     return ex;
   });
   return { exercises, problems };
@@ -77,6 +87,7 @@ export function exercisesToCsv(exercises: Exercise[], separator = ";"): string {
       ex.type === "qcm" ? String(ex.answer) : num(ex.answer),
       num(ex.tolerance), ex.hint, ex.solution_steps.join(` ${LIST_SEPARATOR} `), ex.tags.join(LIST_SEPARATOR),
       ex.unit ?? "", ex.answer_form ?? "", (ex.accept ?? []).map(String).join(` ${LIST_SEPARATOR} `),
+      joinTable(ex.table), joinTable(ex.solution_table), ex.figure ? JSON.stringify(ex.figure) : "",
     ]);
   }
   return toCsv(rows, separator);

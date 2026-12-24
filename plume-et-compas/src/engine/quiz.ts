@@ -5,14 +5,18 @@
 import type { Exercise } from "../schemas/math-bank.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { Level, Tier } from "../schemas/common.ts";
-import { weightedPick } from "./rng.ts";
+import { fingerprint, makeExercise, SEEDS } from "./models.ts";
+import type { Model } from "./models.ts";
+import { nextInt, weightedPick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 
 export type QuizHistory = {
-  /** identifiants des derniers exercices posés (le plus récent à la fin) */
+  /** identifiants des derniers exercices posés (le plus récent à la fin) ; pour un modèle, celui du modèle */
   recent: string[];
-  /** nombre de fois où chaque exercice a été posé */
+  /** nombre de fois où chaque exercice (ou modèle) a été posé */
   seen: Record<string, number>;
+  /** empreintes des dernières questions fabriquées par des modèles, pour ne pas retomber sur les mêmes nombres */
+  shown?: number[];
 };
 
 export const emptyHistory = (): QuizHistory => ({ recent: [], seen: {} });
@@ -24,18 +28,25 @@ export type QuizRequest = {
   range: [number, number];
 };
 
-export function matchesTags(ex: Exercise, tags: string[]): boolean {
+export function matchesTags(ex: { theme: string; tags: string[] }, tags: string[]): boolean {
   return tags.includes(ex.theme) || ex.tags.some((t) => tags.includes(t));
 }
 
+const SHOWN_MAX = 400;
+/** Un modèle déjà vu reste intéressant (ses nombres changent) : il s'use bien moins vite qu'un exercice fixe. */
+const wear = (item: Exercise | Model): number => ("make" in item ? 0.25 : 2);
+
 /**
- * Tire un exercice. Ordre de préférence :
+ * Tire un exercice, dans les banques ou parmi les modèles. Ordre de préférence :
  *  1. difficulté dans l'intervalle (élargi d'un cran à la fois si aucun exercice),
- *  2. pas posé récemment (fenêtre `window`, réduite si la banque est petite),
+ *  2. pas posé récemment (fenêtre `window`, réduite s'il y a peu de choix),
  *  3. parmi ceux qui restent, les moins vus sont favorisés.
  */
-export function pickExercise(pool: Exercise[], req: QuizRequest, history: QuizHistory, rng: RngState, window: number): Exercise | null {
-  const eligible = pool.filter((e) => e.level === req.level && matchesTags(e, req.tags));
+/** Les questions à figure sont moins nombreuses : on les tire plus souvent, pour en voir environ une sur cinq. */
+const FIGURE_WEIGHT = 2.5;
+
+export function pickExercise(pool: Exercise[], req: QuizRequest, history: QuizHistory, rng: RngState, window: number, models: Model[] = []): Exercise | null {
+  const eligible = [...pool, ...models].filter((e) => e.level === req.level && matchesTags(e, req.tags));
   if (eligible.length === 0) return null;
   let [lo, hi] = req.range;
   let inRange = eligible.filter((e) => e.difficulty >= lo && e.difficulty <= hi);
@@ -45,13 +56,23 @@ export function pickExercise(pool: Exercise[], req: QuizRequest, history: QuizHi
     inRange = eligible.filter((e) => e.difficulty >= lo && e.difficulty <= hi);
   }
   // on garde toujours au moins un tiers des candidats disponibles
-  const effectiveWindow = Math.min(window, Math.floor((inRange.length * 2) / 3));
-  const recent = new Set(effectiveWindow > 0 ? history.recent.slice(-effectiveWindow) : []);
+  const known = new Set(inRange.map((e) => e.id)), max = Math.floor((inRange.length * 2) / 3);
+  const recent = new Set(max > 0 ? history.recent.slice(-window).filter((id) => known.has(id)).slice(-max) : []);
   let candidates = inRange.filter((e) => !recent.has(e.id));
   if (candidates.length === 0) candidates = inRange;
-  const chosen = weightedPick(rng, candidates, (e) => 1 / (1 + (history.seen[e.id] ?? 0)) ** 2);
+  const chosen = weightedPick(rng, candidates, (e) => ("make" in e && e.figure ? FIGURE_WEIGHT : 1) / (1 + (history.seen[e.id] ?? 0) * wear(e)) ** 2);
   recordExercise(history, chosen.id, window);
-  return chosen;
+  return "make" in chosen ? freshExercise(chosen, history, rng) : chosen;
+}
+
+/** Fait tourner un modèle jusqu'à obtenir une question que l'élève n'a pas déjà eue (il en a parfois peu : on n'insiste pas). */
+function freshExercise(model: Model, history: QuizHistory, rng: RngState): Exercise {
+  const shown = (history.shown ??= []);
+  let ex = makeExercise(model, nextInt(rng, 0, SEEDS - 1));
+  for (let i = 0; i < 12 && shown.includes(fingerprint(ex)); i++) ex = makeExercise(model, nextInt(rng, 0, SEEDS - 1));
+  shown.push(fingerprint(ex));
+  if (shown.length > SHOWN_MAX) shown.splice(0, shown.length - SHOWN_MAX);
+  return ex;
 }
 
 export function recordExercise(history: QuizHistory, id: string, window: number): void {

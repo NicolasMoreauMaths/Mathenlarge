@@ -10,6 +10,7 @@ import { z } from "zod";
 import { CARD_RARITIES, CARD_TYPES, Text, TIERS } from "./common.ts";
 import { CombatTarget } from "./effects.ts";
 import { CARD_KEYWORDS } from "./cards.ts";
+import { FIGURE_ASKS } from "./figure.ts";
 import { ROOM_TYPES } from "./rules.ts";
 
 const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse"] as const;
@@ -54,6 +55,10 @@ export const Texts = z.strictObject({
     hint_note: Text,
     correction: Text,
     expected: Text,
+    /** ce que l'élève fait sur le dessin */
+    figure: z.record(z.enum(FIGURE_ASKS), Text),
+    /** légende du dessin corrigé */
+    figure_wrong: Text,
   }),
   campfire: z.strictObject({ title: Text, text: Text, rest: Labelled, revise: Labelled }),
   shop: z.strictObject({ title: Text, text: Text, remove: Labelled }),

@@ -89,12 +89,23 @@ export function normalizeChoice(s: string): string {
   return s.trim().replace(/\s+/g, " ");
 }
 
+/** Réponse donnée sur un dessin : un nom, un nombre ou un couple « x ; y » (chaque nombre à la tolérance près). */
+function sameOnFigure(got: string, want: string, tolerance: number): boolean {
+  const a = got.split(";").map((x) => parseNumeric(x)), b = want.split(";").map((x) => parseNumeric(x));
+  if (a.some((x) => !x) || b.some((x) => !x)) return normalizeChoice(got) === normalizeChoice(want);
+  return a.length === b.length && a.every((x, i) => Math.abs(x!.value - b[i]!.value) <= tolerance + 1e-5);
+}
+
 export function checkAnswer(ex: Exercise, rawInput: string): CheckResult {
   const input = rawInput.trim();
   if (!input) return { status: "invalid", detail: "Réponse vide." };
 
   if (ex.type === "qcm") {
     return { status: normalizeChoice(input) === normalizeChoice(String(ex.answer)) ? "correct" : "wrong" };
+  }
+
+  if (ex.type === "figure") {
+    return { status: [ex.answer, ...(ex.accept ?? [])].some((a) => sameOnFigure(input, String(a), ex.tolerance ?? 0)) ? "correct" : "wrong" };
   }
 
   if (ex.type === "numeric") {

@@ -1,3 +1,4 @@
+import type { Model } from "../engine/models.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import type { DeckDef } from "../schemas/decks.ts";
 import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
@@ -47,6 +48,8 @@ export type Content = {
   daily: Daily;
   banks: BankFile["bank"][];
   exercises: Exercise[];
+  /** questions dont les nombres changent à chaque fois */
+  models: Model[];
 };
 
 export type Issue = {
@@ -74,6 +77,7 @@ export type ValidationReport = {
     sounds: number;
     banks: number;
     exercises: number;
+    models: number;
     coverage: Coverage;
   };
 };

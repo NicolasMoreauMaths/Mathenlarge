@@ -258,7 +258,7 @@ function currentTier(run: RunState): Tier | "event" {
 export function drawExercise(run: RunState, content: Content, tags: string[], range?: [number, number]): Exercise | null {
   const r = range ?? difficultyRange(content.rules, run.act, currentTier(run), run.wrongStreak);
   const all = tags.includes("any") ? content.rules.themes.map((t) => t.id) : tags;
-  return pickExercise(content.exercises, { tags: all, level: run.level, range: r }, run.quiz, run.rng.quiz, content.rules.quiz.recent_window);
+  return pickExercise(content.exercises, { tags: all, level: run.level, range: r }, run.quiz, run.rng.quiz, content.rules.quiz.recent_window, content.models);
 }
 
 /** Enregistre une réponse dans le bilan de la partie (pour l'élève uniquement). */

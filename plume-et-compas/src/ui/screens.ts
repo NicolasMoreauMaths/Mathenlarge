@@ -6,6 +6,7 @@ import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
+import { exerciseById } from "../engine/models.ts";
 import { deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import { app } from "./app.ts";
@@ -17,7 +18,7 @@ import { cardHtml, cardNotes, fmt, moveLines, notesFor, runEffectChips, statusTe
 import { progressContext, today } from "./meta.ts";
 import { on, pref } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
-import { answerHtml, mathText } from "./mathview.ts";
+import { answerHtml, mathText, tableHtml } from "./mathview.ts";
 import { store } from "./store.ts";
 
 const C = () => app.content;
@@ -663,8 +664,8 @@ export function endScreen(run: RunState): string {
     const b = st.byTheme[t.id]!;
     return `<li style="--theme:${t.color}">${icon(t.icon)}<span>${esc(t.short)}</span><span class="meter"><i style="width:${Math.round((b.ok / b.total) * 100)}%"></i></span><b>${b.ok}/${b.total}</b></li>`;
   }).join("");
-  const missed = [...st.missed].reverse().slice(0, 8).map((id) => C().exercises.find((x) => x.id === id)).filter((x) => !!x).map((ex) =>
-    `<details class="review"><summary>${mathText(ex.prompt)}</summary><p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p><ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
+  const missed = [...st.missed].reverse().slice(0, 8).map((id) => exerciseById(C(), id)).filter((x) => !!x).map((ex) =>
+    `<details class="review"><summary>${mathText(ex.prompt)}</summary>${ex.table ? tableHtml(ex.table) : ""}${ex.figure ? `<div data-figure="${esc(ex.id)}"></div>` : ""}<p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p>${ex.solution_table ? tableHtml(ex.solution_table) : ""}<ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
   return (
     `<main class="page paper end ${won ? "won" : "lost"}"><div class="end-main">` +
     `<div class="end-art">${won ? art(deckOfRun(run, C()).hero) : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
