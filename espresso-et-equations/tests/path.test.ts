@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { autoOrders } from "../src/engine/automation.ts";
 import { pantry } from "../src/engine/dashboard.ts";
 import { freshOf, goalDuring } from "../src/engine/path.ts";
-import { campaignOf, mustStartSmall, openGame, playDay, startGame } from "../src/engine/session.ts";
+import { campaignOf, kioskOf, mustStartSmall, openGame, playDay, startGame } from "../src/engine/session.ts";
 import { SAVE_KEY, loadGame, newSave } from "../src/engine/storage.ts";
 import { COINS, checkCoins, coinsFor, coinsValue } from "../src/engine/till.ts";
 import type { Save } from "../src/schemas/index.ts";
@@ -25,7 +25,7 @@ test("au kiosque, chaque matin apporte une nouveauté et une seule, même sans a
   assert.deepEqual(fresh, kiosk.path!.steps.slice(0, fresh.length).map((x) => x.id)); assert.equal(s.run!.path!.gift, true);
 });
 test("le kiosque fini ouvre les cafés ; ce qu'il a rapporté attend dans la caisse du suivant, et il ne donne ni succès ni rang", () => {
-  const s = finished(); assert.equal(s.profile.prologue_done, true); assert.equal(mustStartSmall(engine, s), false); assert.ok(s.profile.nest_egg > 100); assert.deepEqual(s.profile.achievements, []); assert.equal(s.profile.customers_served, 0); assert.equal(campaignOf(s), null);
+  const s = finished(); assert.equal(s.profile.prologue_done, true); assert.equal(mustStartSmall(engine, s), false); assert.ok(s.profile.nest_egg > 100); assert.deepEqual(s.profile.achievements, []); assert.equal(s.profile.customers_served, 0); assert.equal(campaignOf(engine, s), null);
   const next = openGame(engine, startGame(engine, s, "quartier", "c"), "quartier", "campaign").run!; assert.equal(next.cash, engine.content.scenarios.find((x) => x.id === "quartier")!.starting_cash + s.profile.nest_egg);
 });
 test("un joueur d'avant le kiosque garde ses cafés ouverts, et sa partie en cours garde toute sa carte et ses règles", () => {
@@ -61,4 +61,14 @@ test("la réserve dit s'il y a de quoi servir tous les clients attendus", () => 
 });
 test("les conseils : une étape montrée une seule fois, et au kiosque on avance en faisant le geste", () => {
   const { steps } = engine.content.guide, mine = steps.filter((s) => s.scenario_id === kiosk.id && s.moment === "morning"); assert.ok(mine.filter((s) => s.until.type === "next").length <= 2); assert.ok(mine.filter((s) => s.lock).length >= 8);
+});
+test("on peut revenir au kiosque en pleine partie : le café attend à côté, on passe de l'un à l'autre, et le tuto recommence", () => {
+  const tip = engine.content.guide.steps.find((x) => x.scenario_id === kiosk.id)!.id, base = finished();
+  let s = turn(startGame(engine, { ...base, profile: { ...base.profile, seen: [tip, "autre"] } }, "quartier", "e")); const cafe = s.run!;
+  s = startGame(engine, s, kiosk.id, "f"); assert.equal(s.run!.scenario_id, kiosk.id); assert.deepEqual(campaignOf(engine, s), cafe); assert.deepEqual(s.profile.seen, ["autre"]);
+  s = turn(s); const stand = s.run!;
+  s = openGame(engine, s, "quartier", "campaign"); assert.deepEqual(s.run, cafe); assert.deepEqual(kioskOf(engine, s), stand);
+  s = startGame(engine, s, "rush", "g"); assert.equal(campaignOf(engine, s)!.scenario_id, "rush"); assert.deepEqual(kioskOf(engine, s), stand); assert.equal(s.aside.length, 1);
+  s = openGame(engine, s, kiosk.id, "campaign"); while (s.run!.status === "running") s = turn(s);
+  assert.equal(kioskOf(engine, s), null); s = openGame(engine, s, "rush", "campaign"); assert.equal(s.run!.scenario_id, "rush"); assert.deepEqual(s.aside, []);
 });

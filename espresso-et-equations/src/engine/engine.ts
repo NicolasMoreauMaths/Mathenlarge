@@ -339,8 +339,8 @@ export function createEngine(content: Content) {
   /** Réponse à l'audit en attente : prime si c'est juste, explication sinon. La partie continue dans tous les cas. */
   function answerAudit(state: RunState, typed: number): { state: RunState; result: AuditResult } {
     if (!state.pending_audit) throw new Error("Aucun audit en attente.");
-    const filled: FilledAudit = state.pending_audit, result = correctAudit(filled, typed, rules.audits.rounding_feedback), audit = content.audits.find((a) => a.id === filled.id)!;
-    const reward = result.right ? audit.reward : { cash: 0, reputation: 0 };
+    const filled: FilledAudit = state.pending_audit, result = correctAudit(filled, typed, rules.audits.rounding_feedback), audit = content.audits.find((a) => a.id === filled.id);
+    const reward = result.right && audit ? audit.reward : { cash: 0, reputation: 0 };
     return {
       result: { ...result, reward },
       state: {
