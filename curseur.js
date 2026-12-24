@@ -10,6 +10,7 @@
 
    À placer dans <head> :
    <script src="curseur.js" defer></script>
+   (dans un jeu rangé dans un dossier : ../curseur.js)
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -100,13 +101,14 @@
     'html.mel-cur .mel-d{cursor:var(--mel-c)!important}' +
     'html.mel-bulle,html.mel-bulle .mel-p,html.mel-bulle .mel-d{cursor:none!important}' +
     'html:is(.mel-cur,.mel-bulle) :is(input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,[contenteditable=true],[contenteditable=""]){cursor:text}' +
-    '#mel-dot,#mel-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483001;border-radius:50%;display:none}' +
+    '#mel-calque{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;z-index:2147483000;display:block}' +
+    '#mel-dot,#mel-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:1;border-radius:50%;display:none}' +
     '#mel-dot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:#7c5cbf}' +
     '#mel-ring{width:34px;height:34px;margin:-17px 0 0 -17px;background:url("' + DECO + 'objets/bulle.webp") center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(80,50,140,.45));transition:width .2s,height .2s,margin .2s}' +
     '#mel-ring.mel-big{width:46px;height:46px;margin:-23px 0 0 -23px}' +
     '#mel-ring.mel-down{width:24px;height:24px;margin:-12px 0 0 -12px}' +
     'html.mel-bulle.mel-bv #mel-dot,html.mel-bulle.mel-bv #mel-ring{display:block}' +
-    '#mel-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}' +
+    '#mel-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}' +
     '@media (pointer:coarse){#mel-dot,#mel-ring{display:none!important}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -115,6 +117,42 @@
   var html = document.documentElement;
   var reduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   var dot = null, ring = null;
+
+  /* ---------- Calque ----------
+     Tout ce qu'on dessine est dans un seul calque, posé par-dessus la page. Une fenêtre
+     modale (<dialog>) ou un élément en plein écran passe au-dessus de tout, même du plus
+     grand z-index : le calque y monte alors à son tour (popover), après eux. */
+  var calque = null, dessusConnus = [], dessusVu = 0;
+  var PEUT_MONTER = 'showPopover' in HTMLElement.prototype;
+  function leCalque() {
+    if (!calque && document.body) {
+      calque = document.createElement('div'); calque.id = 'mel-calque'; calque.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(calque);
+    }
+    return calque;
+  }
+  function monter() {
+    var now = performance.now();
+    if (!calque || now - dessusVu < 60) return;
+    dessusVu = now;
+    var liste = [], plein = document.fullscreenElement || document.webkitFullscreenElement;
+    try { liste = [].slice.call(document.querySelectorAll('dialog:modal,[popover]:popover-open')); }
+    catch (e) { liste = [].slice.call(document.querySelectorAll('dialog[open]')); }
+    if (plein) liste.push(plein);
+    liste = liste.filter(function (e) { return e !== calque; });
+    var nouveau = liste.some(function (e) { return dessusConnus.indexOf(e) < 0; });
+    dessusConnus = liste;
+    if (!PEUT_MONTER) {   // navigateur ancien : la bulle serait cachée derrière, on rend le vrai curseur
+      if (choix.ptr === 'bulle') html.classList.toggle('mel-bulle', !liste.length);
+      return;
+    }
+    try {
+      if ((nouveau || !liste.length) && calque.matches(':popover-open')) calque.hidePopover();
+      if (nouveau) { calque.setAttribute('popover', 'manual'); calque.showPopover(); }
+      else if (!liste.length) calque.removeAttribute('popover');
+    } catch (e) {}
+  }
+  document.addEventListener('close', function () { dessusConnus = []; }, true);   // une fenêtre fermée peut se rouvrir
 
   function appliquer() {
     var p = trouve('ptr', choix.ptr);
@@ -129,10 +167,10 @@
       html.style.removeProperty('--mel-c');
       html.style.removeProperty('--mel-cp');
     }
-    if (p.id === 'bulle' && !dot && document.body) {
+    if (p.id === 'bulle' && !dot && leCalque()) {
       ring = document.createElement('div'); ring.id = 'mel-ring';
       dot = document.createElement('div'); dot.id = 'mel-dot';
-      document.body.appendChild(ring); document.body.appendChild(dot);
+      calque.appendChild(ring); calque.appendChild(dot);
       boucle();
     }
   }
@@ -142,9 +180,7 @@
      « survol » du curseur ; la flèche par défaut prend le curseur choisi ;
      tous les autres (texte, glisser, viseur…) restent tels que la page les a prévus. */
   var mx = -100, my = -100, rx = -100, ry = -100;
-  document.addEventListener('pointerover', function (e) {
-    if (e.pointerType !== 'mouse') return;
-    var t = e.target;
+  function survol(t) {
     if (!t || t.nodeType !== 1) return;
     if (html.classList.contains('mel-cur') || html.classList.contains('mel-bulle')) {
       if (!t.classList.contains('mel-p') && !t.classList.contains('mel-d')) {
@@ -156,8 +192,12 @@
     if (ring) {
       ring.classList.toggle('mel-big', !!(t.closest && t.closest('.mel-p')));
       // la bulle ne s'affiche que là où le vrai curseur est caché (pas sur les champs de texte, etc.)
-      html.classList.toggle('mel-bv', getComputedStyle(t).cursor === 'none');
+      html.classList.toggle('mel-bv', !document.pointerLockElement && getComputedStyle(t).cursor === 'none');
     }
+  }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    monter(); survol(e.target);
   }, true);
   document.addEventListener('pointerleave', function () { html.classList.remove('mel-bv'); });
 
@@ -190,10 +230,10 @@
     toile.width = innerWidth * dpr; toile.height = innerHeight * dpr;
   }
   function preparer() {
-    if (toile || !document.body) return;
+    if (toile || !leCalque()) return;
     toile = document.createElement('canvas'); toile.id = 'mel-fx'; toile.setAttribute('aria-hidden', 'true');
     ctx = toile.getContext('2d');
-    document.body.appendChild(toile); tailler();
+    calque.appendChild(toile); tailler();
     window.addEventListener('resize', tailler);
   }
   // o : { b: bande, k: vignette, x, y, vx, vy, g, t: taille, r, vr, ms, frein }
@@ -226,10 +266,23 @@
     boucleFx = objets.length ? requestAnimationFrame(animer) : 0;
   }
 
-  var dernier = 0, lx = 0, ly = 0, tour = 0;
+  /* Une page redessine souvent ses boutons au survol ou au clic : le nouveau bouton, sous un
+     pointeur immobile, n'a pas encore le curseur choisi. On revérifie juste après. */
+  var attente = 0;
+  function revoir() {
+    if (!html.classList.contains('mel-cur') && !ring) return;
+    clearTimeout(attente);
+    attente = setTimeout(function () { monter(); survol(document.elementFromPoint(mx, my)); }, 150);
+  }
+  // Écouté « en capture » : un jeu qui garde un geste pour lui n'arrête pas les effets
+  var dernier = 0, lx = 0, ly = 0, tour = 0, revu = 0;
   document.addEventListener('pointermove', function (e) {
+    if (document.pointerLockElement) return;   // jeu en 3D : la souris tourne la tête, il n'y a pas de pointeur
     var souris = e.pointerType === 'mouse';
+    monter();
     if (souris) {
+      if (performance.now() - revu > 200) { revu = performance.now(); survol(e.target); }
+      revoir();
       mx = e.clientX; my = e.clientY;
       if (dot) dot.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
     }
@@ -244,9 +297,11 @@
     lancer({ b: t.bande, k: k, x: x + (souris ? 20 : 0) + entre(-5, 5), y: y + (souris ? 26 : -36) + entre(-5, 5),
       vx: entre(-24, 24), vy: souris ? entre(-4, 18) : -entre(20, 46), g: souris ? t.g : t.g * 0.4,
       t: entre(t.t[0], t.t[1]) * (souris ? 1 : 1.15), r: entre(-0.5, 0.5), vr: entre(-t.vr, t.vr), ms: t.ms * entre(0.85, 1.15) });
-  }, { passive: true });
+  }, { passive: true, capture: true });
 
   document.addEventListener('pointerdown', function (e) {
+    if (document.pointerLockElement) return;
+    monter();
     if (ring) ring.classList.add('mel-down');
     var c = trouve('click', choix.click);
     if (!c.bande || reduit.matches) return;
@@ -268,8 +323,11 @@
         lancer({ b: c.bande, k: i % 6, x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 210, frein: 3.4, t: entre(16, 26), r: a, vr: entre(-5, 5), ms: entre(850, 1150) });
       }
     }
-  }, { passive: true });
-  document.addEventListener('pointerup', function () { if (ring) ring.classList.remove('mel-down'); });
+  }, { passive: true, capture: true });
+  document.addEventListener('pointerup', function (e) {
+    if (ring) ring.classList.remove('mel-down');
+    if (e.pointerType === 'mouse') revoir();
+  }, true);
 
   // Les images de l'effet choisi sont chargées d'avance : le premier geste est déjà joli
   function precharger() {
