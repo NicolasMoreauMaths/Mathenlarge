@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v302';
+const CACHE_NAME = 'mathenlarge-v309';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -16,6 +16,8 @@ const URLS_TO_CACHE = [
   "retravailler.html",
   "onglets-reviser.js",
   "margot.webp",
+  "margot-animee.js",
+  "deco/margot/expressions.webp",
   "brevet-mobile.js",
   "largeur-mobile.js",
   "saisie-maths.js",
@@ -38,6 +40,7 @@ const URLS_TO_CACHE = [
   "confort.js",
   "traduction.js",
   "curseur.js",
+  "decos-animees.js",
   "corrections.js",
   "logo-saison.js",
   "logo/mathenlarge.svg",
@@ -189,6 +192,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
   // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
+  // Espresso & Équations (dossier espresso-et-equations/) : pareil, il a son propre cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.

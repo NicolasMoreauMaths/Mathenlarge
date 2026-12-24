@@ -72,6 +72,12 @@ DOSSIERS_EXCLUS = {
     # pas ses tests ni son atelier.
     'cantine-des-monstres/tests',
     'cantine-des-monstres/atelier',
+    # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
+    # (les audits contiennent les réponses).
+    'espresso-et-equations/src',
+    'espresso-et-equations/tests',
+    'espresso-et-equations/atelier',
+    'espresso-et-equations/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -108,6 +114,10 @@ FICHIERS_EXCLUS = {
     'apres-la-tempete/package-lock.json',
     'apres-la-tempete/tsconfig.json',
     'apres-la-tempete/.gitignore',
+    'espresso-et-equations/package.json',  # fabrication d'Espresso & Équations
+    'espresso-et-equations/package-lock.json',
+    'espresso-et-equations/tsconfig.json',
+    'espresso-et-equations/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
@@ -135,6 +145,10 @@ INDISPENSABLES = [
 # ──────────────────────────────────────────────────────────────────────────
 
 
+# Fin de nom jamais publiée : un corrigé de devoir maison serait lisible par les élèves avant la date limite.
+FIN_DE_NOM_EXCLUE = '-corrige.js'
+
+
 def est_publie(rel):
     """Vrai si le fichier (chemin depuis la racine, avec des /) est publié."""
     rel = rel.replace(os.sep, '/')
@@ -144,7 +158,7 @@ def est_publie(rel):
     for i in range(1, len(morceaux)):
         if '/'.join(morceaux[:i]) in DOSSIERS_EXCLUS or morceaux[i - 1] in NOMS_DE_DOSSIERS_EXCLUS:
             return False
-    if rel in FICHIERS_EXCLUS:
+    if rel in FICHIERS_EXCLUS or rel.endswith(FIN_DE_NOM_EXCLUE):
         return False
     return os.path.splitext(rel)[1].lower() not in EXTENSIONS_EXCLUES
 

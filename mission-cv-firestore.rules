@@ -22,6 +22,7 @@ rules_version = '2';
 //    copie corrigée ; seul le professeur l'écrit, l'élève la lit avec son code.
 //  - « corrections » : le travail de correction en cours, réservé au professeur, pour qu'il
 //    le retrouve sur son ordinateur et sur son téléphone.
+//  - « corriges » : le corrigé de chaque devoir maison, fermé aux élèves jusqu'à la date limite.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -88,6 +89,12 @@ service cloud.firestore {
 
     match /corrections/{code} {
       allow read, write: if estProf();
+    }
+
+    // Corrigé d'un devoir : personne d'autre que le professeur avant l'heure « ouvre », tout le monde ensuite
+    match /corriges/{devoir} {
+      allow get: if estProf() || resource.data.ouvre <= request.time;
+      allow list, write: if estProf();
     }
 
     match /temoignages/{id} {

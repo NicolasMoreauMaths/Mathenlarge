@@ -7,11 +7,15 @@
      • la page de l'élève se charge sur téléphone, sans erreur et sans débordement ;
      • l'espace de correction ouvre le devoir et affiche une copie. */
 const { chromium, devices } = require('playwright'); const fs = require('fs'), path = require('path');
-const { RACINE, demarrer, charger, devoirs, ESSAI, LISTE_AVEC_ESSAI, suivi } = require('./outils');
+const { RACINE, demarrer, charger, listeDuSite, devoirs, ESSAI, LISTE_AVEC_ESSAI, suivi } = require('./outils');
 
 (async () => {
   const { base, fermer } = await demarrer();
   const b = await chromium.launch(); const s = suivi();
+
+  // ── Aucun corrigé lisible par les élèves : ni sur le site, ni dans le dépôt, qui est public ──
+  const suivis = require('child_process').execFileSync('git', ['ls-files', '--', '*-corrige.js'], { cwd: RACINE, encoding: 'utf8' }).split('\n').filter(f => f && fs.existsSync(path.join(RACINE, f)));
+  s.dit(suivis.join() === ESSAI.corrige && !listeDuSite().some(d => d.corrige), 'aucun corrigé dans le dépôt, sauf celui du devoir d\'essai' + (suivis.length > 1 ? ' — À RETIRER : ' + suivis : ''));
 
   for (const dv of devoirs().concat([ESSAI])) {
     console.log('════ ' + dv.nom + ' · ' + dv.niveau + '  (' + dv.id + ')');
@@ -20,7 +24,7 @@ const { RACINE, demarrer, charger, devoirs, ESSAI, LISTE_AVEC_ESSAI, suivi } = r
     // ── 1. Le contenu seul : pas une seule réponse dedans ──
     let DM = charger(dv, false);
     s.dit(DM.defini && DM.ID === dv.id, 'le fichier de contenu déclare bien le devoir « ' + dv.id + ' »');
-    s.dit(DM.PAGE_ELEVE === dv.page && path.basename(DM.CORRIGE) === path.basename(dv.corrige), 'page de l\'élève et corrigé : mêmes fichiers dans le contenu et dans dm-liste.js');
+    s.dit(DM.PAGE_ELEVE === dv.page && (dv === ESSAI || !DM.CORRIGE), 'page de l\'élève : même fichier dans le contenu et dans dm-liste.js ; aucun corrigé annoncé sur le site');
     s.dit(!isNaN(Date.parse(DM.DEADLINE)) && /\d{4}/.test(DM.DEADLINE_TEXTE), 'date limite lisible : ' + DM.DEADLINE_TEXTE);
     const ids = DM.QUESTIONS.map(q => q.id);
     s.dit(ids.length > 0 && new Set(ids).size === ids.length, ids.length + ' questions, identifiants tous différents');
