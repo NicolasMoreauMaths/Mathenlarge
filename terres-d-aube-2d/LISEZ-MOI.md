@@ -173,6 +173,20 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 
 Après une erreur, les nombres changent toujours. `moteur/gestes/sabliers.js` est la base commune de la marée et de la carte.
 
+## L'île de l'Aube
+
+Le dernier chapitre (étapes 49 à 61). De jour, le Tournoi ; le soir, le banquet ; la nuit, le Rite au Sanctuaire ; puis le lever du soleil et le générique.
+
+- **Le concours de saut** (`gestes.json` → `saut`) : planter chaque drapeau au bon endroit du ruban, au dixième puis au centième. À la vérification, les Familiers sautent et se posent.
+- **L'urne** (`urne`) : ajouter des boules pour que le tirage soit juste, ou pour qu'une couleur ait le nombre de chances demandé. On tire ensuite vingt fois, pour voir.
+- **Les gradins** (`gradins`) : asseoir trois villages, chacun avec sa part de places en pourcentage. Le public arrive vraiment.
+- **Les tartes** (`tartes`) : couper et partager des tartes à parts égales. Le résultat est une fraction : 3 tartes pour 4, c'est 3/4.
+- **La pesée** (`pesee`) : prouver la masse d'une Pierre avec très peu de poids, posés des deux côtés de la balance.
+- **Les socles** (`socles`) : ranger les huit Pierres, écrites en fractions, en décimaux et en pourcentages. Chaque Pierre bien posée allume un peu l'aube.
+- **Le public** (`duels.json` → `public`, `moteur/public.js`) : les spectateurs des gradins, dans le monde et pendant les duels du Tournoi. Leur planche est fabriquée par `outils/public.py` ; la relancer quand on ajoute des habitants.
+- **Le ciel** : de l'étape 0 à l'étape 60, l'heure de l'île suit l'histoire (`partie.json` → `ciel_fige`, `soir`). Ensuite, le bouton nuit ou aube revient.
+- **Le générique** : `partie.json` → `generique`.
+
 ## La loupe des PV
 
 Quand un Familier a plus de 50 PV, la barre visée ne montre que 40 PV à la fois, en grand. Une petite barre entière, au-dessus, entoure l'endroit montré. Tirer le repère au bord fait avancer la loupe ; toucher la petite barre saute plus loin ; maintenir − ou + fait défiler. Réglage : `contenu/duels.json` → `loupe`.

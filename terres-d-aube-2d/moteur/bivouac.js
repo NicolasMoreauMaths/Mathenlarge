@@ -5,7 +5,7 @@ import * as T from '../lib/bibliotheques.js';import {Duel} from './duel.js';impo
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k;
 export class Bivouac extends Duel{
   constructor(J){super(J);this.z=document.querySelector('#bivouac');this.carnet=new Carnet(J)}
-  async ouvrir(){const J=this.J,C=this.C=J.D.partie.bivouac,z=this.z;await this.preparer();Sons.bruit('page',.5);await UI.fondu(true);document.body.classList.add('bivouac');
+  async ouvrir(){const J=this.J;Regles.F=J.D.fam;const C=this.C=J.D.partie.bivouac,z=this.z;await this.preparer();Sons.bruit('page',.5);await UI.fondu(true);document.body.classList.add('bivouac');
     for(const n of['light_01','star_06','star_08'])J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
     this.scene=new T.Container();this.acteurs=[];this.parts=[];this.choc=0;this.l=0;this.vue={x:0,y:0,z:1};this.vise=null;this.etat=null;this.fond=await this.decor('bivouac');this.scene.addChild(this.fond);J.app.stage.addChild(this.scene);J.P.monde.visible=false;
     z.innerHTML=`<div class="couche"></div><div class="mot bois" aria-live="polite"></div><button class="rond fermer" aria-label="Fermer le sac">${ico('x')}</button><div class="cote"></div>`;z.hidden=false;this.couche=z.querySelector('.couche');z.querySelector('.fermer').onclick=()=>this.retour(true);
@@ -19,7 +19,7 @@ export class Bivouac extends Duel{
       const om=new T.Sprite(this.J.eff.halo);om.anchor.set(.5);om.tint=0x0a0614;om.alpha=.85;c.addChild(om);const sp=[];for(let i=0;i<nb;i++){const s=new T.Sprite(t);s.anchor.set(.5,1);c.addChild(s);sp.push(s)}this.scene.addChild(c);
       const b=el(`<button class="prise objet" data-o="${n}"><span class="nomo">${n=='carnet'?'Carnet':n=='bourse'?`${ecus(J.bourse)} ${mot(J.bourse)}`:O[n].court||O[n].nom}${q>1||!(O[n]?.unique||n=='carnet')?` <b>× ${q}</b>`:''}</span></button>`);this.couche.append(b);const o={n,d,c,sp,om,b,q};this.objets.push(o);this.prendre(b,{objet:o})}
     this.placer()}
-  enseigne(a){const f=a.f,b=Equipe.base(f.id),m=Equipe.pvMax(f),e=a.b.firstElementChild;e.querySelector('b').innerHTML=`${b.nom} <em>niv. ${f.niv}</em>${f.pts?`<i class="pts" aria-label="point à placer">${ico('star')}</i>`:''}`;e.querySelector('small').innerHTML=f.pv>0?`<b>${fr(f.pv)}</b> / ${fr(m)} PV`:'se repose';const g=e.querySelector('.barre');g.style.setProperty('--v',Math.max(0,f.pv/m*100)+'%');g.classList.toggle('bas',f.pv/m<=.3);a.b.classList.toggle('plein',f.pv>=m);a.b.setAttribute('aria-label',`${b.nom}, niveau ${f.niv}, ${fr(f.pv)} PV sur ${fr(m)}`)}
+  enseigne(a){const f=a.f,b=Equipe.base(f.id),m=Equipe.pvMax(f),e=a.b.firstElementChild;e.style.setProperty('--n',b.nom.length);e.querySelector('b').innerHTML=`${b.nom} <em>niv. ${f.niv}</em>${f.pts?`<i class="pts" aria-label="point à placer">${ico('star')}</i>`:''}`;e.querySelector('small').innerHTML=f.pv>0?`<b>${fr(f.pv)}</b> / ${fr(m)} PV`:'se repose';const g=e.querySelector('.barre');g.style.setProperty('--v',Math.max(0,f.pv/m*100)+'%');g.classList.toggle('bas',f.pv/m<=.3);a.b.classList.toggle('plein',f.pv>=m);a.b.setAttribute('aria-label',`${b.nom}, niveau ${f.niv}, ${fr(f.pv)} PV sur ${fr(m)}`)}
   humeur(a){if(a.f.pv<=0){a.g='Death';a.t=99;a.tenir=true}else{a.tenir=false;a.g=a.repos='Idle'}}
   dire(t){this.z.querySelector('.mot').innerHTML=t||(this.J.equipe.length?this.C.accueil:this.C.sans_equipe)}
 

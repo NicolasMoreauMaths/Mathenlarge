@@ -1,6 +1,6 @@
 # Écrit contenu/zones/mirelac/carte.json : la ville au bord du lac, les deux tours dans l'eau et l'île du Jardin des Reflets.
 import json,os
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 T="town/Models/GLB format/";C="castle/Models/GLB format/"
 H=json.load(open(S+'/jeu/contenu/zones/halle/carte.json'));PL=H['plans_maisons']
 V=H['vegetation']

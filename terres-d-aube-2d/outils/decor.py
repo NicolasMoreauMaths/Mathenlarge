@@ -449,17 +449,18 @@ if p:
   for i,x in enumerate(np.arange(p['de'][0]+1,p['a'][0],2)):
     poser('Floor_WoodDark',x,p['de'][1],0,1,z)
     for sy in(-.95,.95):poser('Corner_Exterior_Wood',x,p['de'][1]+sy,0,1,z-2.75)
-for p in [] if AR.get('sans_planchers') else D.get('planchers',[]):  # pont de bois : plancher, puis une rambarde de chaque côté
+for p in [] if AR.get('sans_planchers') else [p for p in D.get('planchers',[]) if not p.get('invisible')]:  # pont de bois : plancher, puis une rambarde de chaque côté
     a,b=np.array(p['de'],float),np.array(p['a'],float);l=np.hypot(*(b-a));n=max(1,round(l/2));r=math.degrees(math.atan2(*(b-a)[::-1]))
     CA=float(os.environ.get('CASSE','0'));BOUTS=[((l-CA)/4/l,(l-CA)/2/l),(1-(l-CA)/4/l,(l-CA)/2/l)] if CA else [((i+.5)/n,1/n) for i in range(n)]
     for ou_,part_ in BOUTS:
         q=a+(b-a)*ou_;M=Matrix.Translation((*q,p['hauteur']))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l*part_/2,p['demi']+.12,1,1))
         for o,mm_ in PIECES['Floor_WoodDark']:z=bpy.data.objects.new('pont',o.data);z.matrix_world=M@mm_;s.collection.objects.link(z);z.pass_index=1
-        for c_ in(-1,1):
+        for c_ in(() if p.get('gradin') else (-1,1)):
             u=q+np.array([-math.sin(math.radians(r)),math.cos(math.radians(r))])*c_*(p['demi']+.16);M=Matrix.Translation((*u,p['hauteur']-.1))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l*part_/2,1,1,1))
             for o,mm_ in PIECES['Prop_WoodenFence_Single']:z=bpy.data.objects.new('rambarde',o.data);z.matrix_world=M@mm_;s.collection.objects.link(z);z.pass_index=5
 for q in D['lanternes']:
     x,y=q[:2];h=q[2] if len(q)>2 else 0;poser('Corner_Exterior_Wood',x,y,0,.85,h-.1);poser('Lantern_Wall',x,y-.1,0,.75,h+1.35);LAMPES.append((x,y-.72,h+1.5,1.25));OBST.append((x,y,.2))
+for x,y,z,k in D.get('flammes',[]):LAMPES.append((x,y,z,k)) # un brasero éclaire autour de lui
 for m in D['massifs']:
     if m.get('nu'): # terre retournée en sillons, sans fleurs : le jeu les pose lui-même
         px,py=m['pas'];nx,ny=m['colonnes'],m['rangees'];xs=np.linspace(-px*.75,(nx-.25)*px,nx*8);ys=np.linspace(-py*.75,(ny-.25)*py,ny*12);X,Y=np.meshgrid(xs,ys);rb=gaussian_filter(np.random.default_rng(5).standard_normal(X.shape),(1.2,3));rb/=rb.std();bo=np.minimum(np.minimum(X-xs[0],xs[-1]-X),np.minimum(Y-ys[0],ys[-1]-Y));Z=np.clip(bo/.1,-1,1)*.05+.05*np.cos(2*np.pi*Y/py)*np.clip(bo/.12,0,1)+rb*.012+.045
@@ -569,11 +570,12 @@ if quoi=='plan':
     if ZONE=='village':ok=(X-cote(Y)<.8)&(X>-21)&(Y>-15.4)&(Y<17.9);ok|=(X>po["de"][0]-3)&(X<po['a'][0]-.5)&(abs(Y-po['de'][1])<.72)
     else:
         q=D['marche'];ok=(dmer(X,Y)<-1.)&(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])&(druis(X,Y)>.35)&(dplat(X,Y)>.45)
-        for t in D['planchers']+D.get('passages',[]):
+        for t in [t for t in D['planchers'] if not t.get('gradin')]+D.get('passages',[]):
             d_=segs([t['de'],t['a']],X,Y);a_,b_=np.array(t['de'],float),np.array(t['a'],float);l_=np.hypot(*(b_-a_));v_=(b_-a_)/l_;le_=(X-a_[0])*v_[0]+(Y-a_[1])*v_[1];tr_=np.abs((X-a_[0])*v_[1]-(Y-a_[1])*v_[0]);dd_=(tr_<t['demi']+.5)&(le_>0)&(le_<l_);ok=np.where(dd_,(d_<t['demi']-.25)|(ok if t.get('borde') else False),ok) # borde : le plancher longe la terre, on y monte par le côté
     for q in PERCE:ok|=(segs(q['points'],X,Y)<q['largeur']-.1)&(Y<q['nord'])
     for m in D['maisons']:
         a=math.radians(-m['tourne']);u=(X-m['ou'][0])*math.cos(a)-(Y-m['ou'][1])*math.sin(a);v=(X-m['ou'][0])*math.sin(a)+(Y-m['ou'][1])*math.cos(a);ok&=~((abs(u)<m['demi'][0]+.35)&(abs(v)<m['demi'][1]+.45))
+    for t in [t for t in D['planchers'] if t.get('gradin')]:ok&=segs([t['de'],t['a']],X,Y)>t['demi']+.35
     for x,y,r in OBST:ok&=(np.hypot(X-x,Y-y)>r+.22)|(perce(x,y,.5) and not any(abs(x-q[1])+abs(y-q[2])<.01 for q in D['objets']))
     for a,b in D['clotures']:ok&=segs([a,b],X,Y)>.38
     for m in D['massifs']:

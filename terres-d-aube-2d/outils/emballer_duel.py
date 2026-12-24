@@ -2,7 +2,7 @@
 import sys,json,os,glob,re;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np;from PIL import Image,ImageFilter;from scipy.ndimage import gaussian_filter
 from peinture import peindre
-S=os.environ['ATELIER'];J=S+'/jeu/';FAM=json.load(open(J+'contenu/familiers.json'))['familiers']
+S=__import__('os').environ['ATELIER'];J=S+'/jeu/';FAM=json.load(open(J+'contenu/familiers.json'))['familiers']
 if sys.argv[1]=='persos':
     O=J+'persos/duel/';os.makedirs(O,exist_ok=True);D={'_lisez-moi':"Fabriqué par outils/emballer_duel.py. images = [x, y, largeur, hauteur dans la planche, décalage x, décalage y depuis les pieds]. haut = hauteur du personnage au repos. Les planches _l (téléphone) sont deux fois plus petites."}
     DUREE={'Idle':1.8,'Bite_Front':.55,'HitRecieve':.5,'Death':.8,'Dance':1.3,'Jump':.6,'Throw':.95,'Cheer':1.4,'Hit_A':.7,'Sit_Floor_Idle':2.6}

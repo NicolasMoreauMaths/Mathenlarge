@@ -1,7 +1,7 @@
 # Photographie en grand les Familiers et les personnages pour les duels (trois quarts face, tournés vers la droite ; le jeu retourne l'image pour l'autre camp).
 # python duellistes.py <nom> geste:images ...   ->  rendu/duel/<nom>/<geste>_<image>.png
 import sys,os;os.environ['ELEV']=os.environ.get('PLONGEE','11')
-S=os.environ['ATELIER'];nom=sys.argv[1];humain=nom not in __import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers'] and nom not in __import__('json').load(open(S+'/atelier/monstres.json'));Z=3.6 if humain else 5
+S=__import__('os').environ['ATELIER'];nom=sys.argv[1];humain=nom not in __import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers'] and nom not in __import__('json').load(open(S+'/atelier/monstres.json'));Z=3.6 if humain else 5
 CADRE=int(os.environ.get('CADRE','250')) # un peu plus large pour les grandes coiffes : CADRE=310
 src=open(S+'/atelier/persos.py').read()
 src=src.replace("Z=int(os.environ.get('ZOOM','1'))",f"Z={Z}").replace("C=(290 if humain else 260 if MONSTRE else 210)*Z","C=int((CADRE if humain else 260 if MONSTRE else 210)*Z)").replace("z=.8 if humain else .7 if MONSTRE else .45","z=.86 if humain else .87 if MONSTRE else .62")

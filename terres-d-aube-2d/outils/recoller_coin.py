@@ -1,6 +1,6 @@
 # Recolle un coin refait (rendu recadré) dans la grande peinture : recoller_coin.py <grande.png> <coin.png> x0 y0 x1 y1 (bords, de 0 à 1, comme pour decor.py ; y part du bas)
 import sys,os,numpy as np;from PIL import Image;Image.MAX_IMAGE_PIXELS=None
-S=os.environ['ATELIER'];S+='/rendu/decor/';g=Image.open(S+sys.argv[1]).convert('RGB');c=Image.open(S+sys.argv[2]).convert('RGB');x0,y0,x1,y1=map(float,sys.argv[3:7])
+S=__import__('os').environ['ATELIER'];S+='/rendu/decor/';g=Image.open(S+sys.argv[1]).convert('RGB');c=Image.open(S+sys.argv[2]).convert('RGB');x0,y0,x1,y1=map(float,sys.argv[3:7])
 W,H=g.size;px,py=round(x0*W),round((1-y1)*H);print(g.size,c.size,(px,py));a=np.asarray(c).astype(float);G=np.asarray(g);best=None
 for dx in range(-2,3): # calage au point près
     for dy in range(-2,3):

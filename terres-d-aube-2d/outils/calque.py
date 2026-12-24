@@ -2,7 +2,7 @@
 #   python calque.py <rendu recadré.png> <nom>
 import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np;from PIL import Image;from peinture import peindre
-S=os.environ['ATELIER'];im=Image.open(S+'/rendu/decor/'+sys.argv[1]).convert('RGB');a=np.asarray(im).astype(np.float32)/255;a=peindre(a,2,.35,.8)
+S=__import__('os').environ['ATELIER'];im=Image.open(S+'/rendu/decor/'+sys.argv[1]).convert('RGB');a=np.asarray(im).astype(np.float32)/255;a=peindre(a,2,.35,.8)
 lu=(a@np.array([.3,.59,.11],np.float32))[...,None];a=a+np.array([.055,.05,.13],np.float32)*(1-lu)**4;a=a*(1+(np.array([1.05,1.01,.94],np.float32)-1)*lu);a=np.clip(lu+(a-lu)*1.06,0,1)
 h,w=a.shape[:2];y,x=np.mgrid[:h,:w];d=np.minimum(np.minimum(x,w-1-x),np.minimum(y,h-1-y));al=np.clip(d/55,0,1);al=al*al*(3-2*al)
 import os;os.makedirs(S+'/jeu/images/calques',exist_ok=True)

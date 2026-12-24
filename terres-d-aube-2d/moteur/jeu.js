@@ -61,7 +61,7 @@ const ORDRES={
   gagner:async n=>{const a=J.bourse;Equipe.gagner(+n);Sons.bruit('objet',.7);UI.note('sac',`${ecus(+n)} ${mot(+n)}`,`Dans ta bourse : ${a?ecus(a)+' + '+ecus(+n)+' = ':''}${ecus(J.bourse)}`);await pause(700)},
   // Faire des achats : rien à gagner, et on peut repartir sans rien.
   acheter:async n=>{UI.fermerDialogue();mettre('victoire',await J.gestes.jouer(n))},
-  combat:async n=>{const ok=await J.duel.jouer(n);mettre('victoire',ok);await Lieux.compagnon();J.gens[J.D.duels.duels[n].personnage]?.vers(J.heros.x,J.heros.y)},
+  combat:async n=>{const ok=await J.duel.jouer(n);mettre('victoire',ok);J.joie=ok?2:0;await Lieux.compagnon();J.gens[J.D.duels.duels[n].personnage]?.vers(J.heros.x,J.heros.y)},
   proposer_revanche:async()=>{UI.fermerDialogue();mettre('accepte',!!await UI.confirmer('<div class="carte"><h2>Une revanche contre Malo ?</h2><p>Son Familier connaît maintenant une attaque de son type. Garde bien ta garde.</p></div>',[['Pas maintenant',0],['En duel !',1,1]],'cote'))},
   // Une question à deux réponses : contenu/partie.json, « questions ».
   proposer:async n=>{UI.fermerDialogue();const q=J.D.partie.questions[n];mettre('accepte',!!await UI.confirmer(`<div class="carte"><h2>${q.titre}</h2><p>${q.texte}</p></div>`,[[q.non,0,q.neutre],[q.oui,1,1]],'cote'))},
@@ -72,6 +72,15 @@ const ORDRES={
   // Un objet du sac arrive dans la main du héros, en grand.
   eclat:async()=>{UI.fermerDialogue();const h=J.heros,x=J.P.X(h.x+1.5),y=J.P.Y(h.y-.1,.1);Sons.bruit('eclat',.7);etincelles(x,y,26);const s=J.P.lueur(await T.Assets.load('images/objets/eclat.webp'),x,y,10,0xffffff,1,'normal'),g=J.P.lueur(J.eff.halo,x,y,10,0xffb050,.8);h.vers(h.x+1,h.y);await J.anime(1.9,k=>{const q=lisser(k),X=x+(J.P.X(h.x)-x)*q,Y=y+(J.P.Y(h.y,2.5)-y)*q-60*Math.sin(Math.PI*q);s.position.set(X,Y);g.position.set(X,Y);s.width=s.height=46+54*q;g.width=g.height=130+150*q+14*Math.sin(k*30)});J.eclat=[s,g];J.sac.eclat=1;UI.note('eclat','Éclat de Pierre d\'Aube','Il est tiède.');await pause(500)},
   aube:async()=>{UI.fermerDialogue();Sons.musique('aube');Sons.bruit('niveau',.4);if(J.eclat){const[s,g]=J.eclat;J.eclat=null;J.anime(3,k=>{g.width=g.height=280+1100*k;g.alpha=.8*(1-k);s.alpha=k<.6?1:1-(k-.6)/.4}).then(()=>{s.destroy();g.destroy()})}changerCiel(1,8);await pause(4200)},
+  // La nuit tombe sur l'île ; et, à la toute fin, le soleil se lève.
+  crepuscule:async()=>{UI.fermerDialogue();changerCiel(0,5);await pause(2600)},
+  lever:async()=>{UI.fermerDialogue();Sons.musique('aube');Sons.bruit('niveau',.4);changerCiel(1,8);const P=J.P;for(let i=0;i<5;i++)setTimeout(()=>{if(J.P===P)etincelles(P.X(Math.cos(i*1.26)*3.4),P.Y(20.4+Math.sin(i*1.26)*3.4,1),12,'star_08',0xffe08a)},1200+i*700);await pause(5200)},
+  // Un Familier choisit l'élève : il rejoint l'équipe, ou le refuge si elle est complète.
+  rejoindre:async(id,niv)=>{UI.fermerDialogue();if(!Equipe.une_fois('ami_'+id))return;const f=J.D.fam.familiers[id],ou=Equipe.ajouter(Equipe.creer(id,+niv)),h=J.heros,a=await J.troupe.creer(id),x=h.x,y=h.y;a.poser(x+.4,y+3.2);a.voile=0;a.vers(x,y);a.jouer('Walk');Sons.bruit('capture',.7);J.anime(.5,k=>a.voile=k);await J.anime(1.9,k=>{a.x=x+.4+.35*k;a.y=y+3.2-2.7*k;a.pas=.035;if(Math.random()<.25)etincelles(J.P.X(a.x),J.P.Y(a.y,.5),2,'star_08',0xffd45c)});a.pas=0;a.vers(x,y);a.jouer('Dance');J.ami=a;etincelles(J.P.X(a.x),J.P.Y(a.y,.6),22,'star_08',0xffd45c);UI.note('star',f.nom+(ou=='equipe'?' rejoint ton équipe !':" t'attend dans ton équipe !"),ou=='equipe'?f.texte:'Ton équipe est complète : il est au refuge, tu peux l’échanger.');await pause(1600)},
+  // Les peintures du voyage défilent, puis les mercis (contenu/partie.json, « generique »).
+  generique:async()=>{UI.fermerDialogue();const G=J.D.partie.generique,z=el(`<div id="generique"><button class="simple">${G.passer}</button><p></p></div>`);let fini=false,suite=()=>{};document.body.append(z);z.querySelector('button').onclick=()=>{fini=true;suite()};const p=z.querySelector('p'),dire=async(h,ms)=>{p.classList.remove('la');await pause(350);p.innerHTML=h;p.classList.add('la');await Promise.race([pause(ms),new Promise(r=>suite=r)])};let av=null;
+    for(const[n,t]of G.images){if(fini)break;const i=new Image();i.src=`peintures/duel/${n}${J.finesse}.webp`;await Promise.race([i.decode().catch(()=>{}),pause(4000)]);z.prepend(i);void i.offsetWidth;av?.classList.remove('la');i.classList.add('la');const o=av;setTimeout(()=>o?.remove(),1500);av=i;await dire(t,4200)}
+    if(!fini){z.classList.add('fin');await dire(G.fin.replace('{prenom}',J.prenom),4600)}z.classList.add('part');await pause(700);z.remove();J.ami?.detruire();J.ami=null},
   // La fin d'un chapitre : contenu/partie.json, « fins ».
   fin:async n=>{UI.fermerDialogue();majCiel();await pause(300);const f=J.D.partie.fins[n];await UI.confirmer(`<div class="carte${f.image?' gagnee':''}">${f.image?`<div class="gain"><img src="images/objets/${f.image}.webp" alt=""></div>`:''}<h2>${f.titre}</h2><p>${f.texte}</p></div>`,[[f.bouton,0,1]]);Sons.musique(J.Z.musique)},
   // Un habitant s'en va en courant, son Familier derrière lui.
@@ -95,7 +104,7 @@ async function choisir(){UI.fermerDialogue();const F=J.D.fam,id=await new Promis
 // --- ciel ---
 function changerCiel(v,d=2.5){const a=J.jour,n=J.cielN=(J.cielN||0)+1;J.cible=v;majCiel();return J.anime(d,k=>{if(n===J.cielN)J.jour=a+(v-a)*lisser(k)})}
 // Passer de la nuit à l'aube : seulement quand l'élève a fait lever le soleil (ou pendant un essai).
-function majCiel(){const ok=J.Z.nuit!==false&&(J.essai||J.histoire.variablesState.$('etape')>=9);$('#b_ciel').hidden=!ok;$('#touches').classList.toggle('sans_ciel',!ok);$('#b_ciel i').style.setProperty('--i',`url(images/icones/${(J.cible??J.jour)>.5?'moon-stars':'sun'}.svg)`)}
+function majCiel(){const ok=J.Z.nuit!==false&&!(J.Z.ciel_fige&&!J.essai&&Lieux.vrai(J.Z.ciel_fige))&&(J.essai||J.histoire.variablesState.$('etape')>=9);$('#b_ciel').hidden=!ok;$('#touches').classList.toggle('sans_ciel',!ok);$('#b_ciel i').style.setProperty('--i',`url(images/icones/${(J.cible??J.jour)>.5?'moon-stars':'sun'}.svg)`)}
 function majSon(){$('#b_son i').style.setProperty('--i',`url(images/icones/speaker-${Sons.actif?'high':'slash'}.svg)`)}
 
 // --- commandes ---

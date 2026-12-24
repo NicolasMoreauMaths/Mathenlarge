@@ -49,5 +49,5 @@ for y in(-7,12,27):
 for i,x in enumerate((-11.7,-9.3,-6.9,6.9,9.3,11.7)):D["objets"]+=[["Shield_Wooden",x,26.15,0,2.1,0,1.9]]
 for y in(-7,12,27):D["objets"]+=[["Tour_basse",-17.4,y,0,1,1.8],["Tour_basse",17.4,y,0,1,1.8]]
 D["arenes"]["manoeuvres"]["oter"]=[[q[1],q[2]] for q in D["objets"] if (4<q[2]<13.6 and abs(q[1])<18) or (13.5<q[2]<25.4 and abs(q[1])<8.2)]+[q[:2] for q in D["lanternes"] if 4<q[1]<25 and abs(q[0])<8.2]
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 L=S+'/jeu/contenu/zones/montrempart/';os.makedirs(L,exist_ok=True);json.dump(D,open(L+'carte.json','w'),ensure_ascii=False,indent=1)

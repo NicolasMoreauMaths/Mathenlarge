@@ -1,7 +1,7 @@
 # Peint un décor de duel : brume avec la distance, étoiles, filtre peinture, couleurs. python finir_arene.py <nom> <nuit|aube> <largeur> [suffixe]
 import sys,os,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np,OpenEXR;from PIL import Image;from scipy.ndimage import gaussian_filter,median_filter,minimum_filter;from peinture import peindre
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 def lire(nom,q,W,suf=''):
     f=OpenEXR.File(S+f'/rendu/decor/arene_{nom}_{q}_{W}{suf}.exr');ch={}
     for p in f.parts:ch.update(p.channels)

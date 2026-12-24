@@ -4,7 +4,7 @@ import numpy as np;from PIL import Image,ImageFilter
 from scipy.ndimage import gaussian_filter,zoom
 from peinture import peindre
 Image.MAX_IMAGE_PIXELS=None
-S=os.environ['ATELIER'];J=S+'/jeu/';ZONE=os.environ.get('ZONE','village');LIEU=J+'contenu/zones/'+ZONE+'/';V=json.load(open(LIEU+'carte.json'));K=V['cadre'];PE=J+'peintures/'+ZONE+'/';PRE='' if ZONE=='village' else ZONE+'_';NC,NR=K.get('tuiles',[2,1]);FAM=json.load(open(J+'contenu/familiers.json'))['familiers'];quoi=sys.argv[1]
+S=__import__('os').environ['ATELIER'];J=S+'/jeu/';ZONE=os.environ.get('ZONE','village');LIEU=J+'contenu/zones/'+ZONE+'/';V=json.load(open(LIEU+'carte.json'));K=V['cadre'];PE=J+'peintures/'+ZONE+'/';PRE='' if ZONE=='village' else ZONE+'_';NC,NR=K.get('tuiles',[2,1]);FAM=json.load(open(J+'contenu/familiers.json'))['familiers'];quoi=sys.argv[1]
 if quoi=='persos':
     os.makedirs(J+'persos',exist_ok=True);os.makedirs(J+'portraits',exist_ok=True)
     DUREE={'Idle':1.9,'Walking_A':1.0,'Running_A':.72,'Walk':.8,'Cheer':1.4,'Interact':1.3,'Dance':1.6,'Sit_Floor_Idle':2.6,'Hit_A':.7};HUM=.84

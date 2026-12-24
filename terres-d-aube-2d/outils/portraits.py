@@ -2,7 +2,7 @@
 import os,sys,glob;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np;from PIL import Image,ImageFilter
 from peinture import peindre
-S=os.environ['ATELIER'];R=S+'/jeu/portraits/grand/';os.makedirs(R,exist_ok=True);FAM=__import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers']
+S=__import__('os').environ['ATELIER'];R=S+'/jeu/portraits/grand/';os.makedirs(R,exist_ok=True);FAM=__import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers']
 for d in sorted(glob.glob(S+'/rendu/portraits/*')):
     n=os.path.basename(d)
     if not glob.glob(d+"/*.png") or len(sys.argv)>1 and n not in sys.argv[1:]:continue

@@ -84,6 +84,17 @@ VAR dalle_y = 0
 VAR dalles_vues = 0
 VAR essais_dalle = 0
 VAR renforts_givre = false
+VAR pierres_vues = false
+VAR faussaire_vu = false
+VAR vesper_r_vue = false
+VAR rite_vu = false
+VAR banquet_vu = false
+VAR malo_f_vu = false
+VAR gradins_vus = false
+VAR ines_t_vue = false
+VAR urne_vue = false
+VAR remi_t_vu = false
+VAR octave_vu = false
 VAR yann_vu = false
 VAR nour_vue = false
 VAR malo_port_battu = false
@@ -2212,8 +2223,7 @@ Bastide : Et toi, il te faut un navire. Un seul va jusqu'au Sanctuaire : celui d
 }
 { etape == 47: -> coralie_carte }
 { etape == 48: -> coralie_duel }
-Coralie : Le navire est prêt, la route est tracée, et j'ai retrouvé ma botte. On part bientôt, {prenom} !
--> END
+-> depart_ile
 
 === coralie_cale ===
 { not coralie_vue:
@@ -2327,7 +2337,7 @@ Coralie : Tu n'as pas bu la tasse une seule fois ! Voilà l'Emblème de la Maré
 Coralie : Prochain arrêt : l'île du Sanctuaire. Le Tournoi, la Grande Balance, les huit Pierres... et ton monsieur F.
 Coralie : On lève l'ancre dès que tout le monde est à bord. Prépare ton équipe. Là-bas, il n'y aura que les meilleurs.
 >>> plan jeu
->>> objectif rien
+>>> objectif ile
 >>> actualiser
 >>> fin maree
 -> END
@@ -2390,4 +2400,529 @@ Nour : { etape >= 47: La mer a mangé mon château. Il a tenu quarante minutes !
 - else:
     Yann : { etape >= 47: Le grand navire est passé sans toucher ? Alors tu lis mieux la mer que moi à ton âge. Et au mien. | Si tu as le temps, fouille un peu les dunes. La mer y laisse toujours quelque chose. }
 }
+-> END
+
+// =============== CHAPITRE 9 : L'ÎLE DE L'AUBE, LE TOURNOI ===============
+=== depart_ile ===
+// Le navire de Coralie : il relie Port-Sablier et l'île de l'Aube, dans les deux sens.
+{ etape == 49:
+    Coralie : La mer est haute, la brume se lève, et j'ai mes deux bottes. Prochain arrêt : l'île de l'Aube, son Tournoi et son Sanctuaire !
+- else:
+    Coralie : On retourne sur l'île ? Le navire connaît le chemin par cœur, maintenant.
+}
+>>> proposer ile
+{ not accepte:
+    Coralie : Pas de souci. Je recompte mes caisses, en attendant.
+    -> END
+}
+>>> voyager sanctuaire 0 -13.6 4
+{ etape == 49: -> arrivee_ile }
+-> END
+
+=== coralie_ile ===
+{ etape >= 56 && etape <= 60:
+    Coralie : Partir maintenant ? Ce soir ? Jamais de la vie. Il se passe quelque chose, sur cette île.
+    -> END
+}
+{ etape < 56:
+    Coralie : Je garde le navire. Et j'entends tout d'ici : le public fait plus de bruit que la mer !
+- else:
+    Coralie : Le soleil sur l'eau, comme ça... Je n'avais jamais vu la mer de cette couleur.
+}
+Coralie : Tu veux que je te ramène à Port-Sablier ?
+>>> proposer retour_port
+{ not accepte:
+    Coralie : Tu as raison. On est bien, ici.
+    -> END
+}
+>>> voyager sablier -13.6 -1.2 2
+-> END
+
+=== arrivee_ile ===
+{ etape != 49: -> END }
+~ etape = 50
+>>> actualiser
+>>> plan arrivee_ile
+Une île ronde, couverte de fleurs. Des tentes de toutes les couleurs, une arène, des bannières. Et tout en haut, une balance dorée, plus grande qu'une maison.
+Malo : {prenom} ! Tu es là ! Tu as vu la foule ? Il y a des gens de Givrepic. Ils ont apporté des coussins. En neige.
+Malo : On est quatre à avoir tous nos Emblèmes : toi, moi, Inès et Rémi. Il n'y aura qu'un seul nom sur le trophée.
+Malo : Va voir Octave, le héraut. C'est lui qui annonce tout. Il est au sautoir, à droite de l'arène. Tu ne peux pas le rater : son chapeau parle avant lui.
+>>> plan jeu
+>>> objectif octave
+-> END
+
+=== octave ===
+{ etape == 50: -> octave_saut }
+{ etape == 51:
+    Octave : Rémi t'attend au milieu de l'arène ! Il sautille sur place. Il va s'user avant le début.
+    -> END
+}
+{ etape == 52: -> octave_urne }
+{ etape == 53:
+    Octave : Inès t'attend dans l'arène. Elle, elle ne sautille pas. Elle te regarde. C'est pire.
+    -> END
+}
+{ etape == 54: -> octave_gradins }
+{ etape == 55:
+    Octave : Mesdames, messieurs... Non. Je garde ma voix. File dans l'arène, Malo t'attend !
+    -> END
+}
+{ etape < 61:
+    Octave : Moi, sans voix ? Oui. C'est la première fois. Note la date.
+    -> END
+}
+Octave : J'ai crié si fort quand le soleil s'est levé que mon chapeau est tombé dans la mer. J'en ai trois autres.
+-> END
+
+=== octave_saut ===
+{ not octave_vu:
+    ~ octave_vu = true
+    >>> plan sautoir
+    Octave : OYEZ ! Oyez ! Voici le Tournoi de l'Aube ! ... Pardon. Je ne sais pas parler doucement. Je suis Octave, le héraut.
+    Octave : Tu tombes bien. Le Tournoi s'ouvre par le concours de saut. Les Familiers ont sauté, j'ai noté leurs sauts, et là... un coup de vent. Pfuit. Tous les drapeaux par terre !
+    Octave : Un drapeau, ça se plante là où le Familier a posé les pattes. Pas à côté. Sur cette île, on ne plaisante pas avec les mesures.
+    Octave : Il y a trente ans, un arbitre s'est trompé en pleine finale. On n'en parle jamais. Depuis, tout est mesuré, et par quelqu'un de l'extérieur. Aujourd'hui, c'est toi.
+- else:
+    Octave : Les drapeaux sont toujours par terre. Je les ai comptés. C'est tout ce que j'ai fait.
+}
+>>> defi saut
+{ not victoire:
+    Octave : Prends ton temps ! Je vais raconter une blague au public. J'en ai une. Une seule.
+    >>> plan jeu
+    -> END
+}
+~ etape = 51
+>>> actualiser
+>>> plan sautoir
+Octave : OYEZ ! Les drapeaux sont à leur place ! Le concours de saut a son podium !
+Octave : Et maintenant, les duels. Ta première rencontre : Rémi. Il est déjà dans l'arène. Il y est depuis hier, en fait.
+>>> soigner
+>>> plan jeu
+>>> objectif remi_tournoi
+-> END
+
+=== remi_tournoi ===
+{ etape < 51: -> END }
+{ etape > 51:
+    Rémi : { etape >= 61: J'ai battu le record du plus long câlin avec un Familier. Il n'y avait pas d'épreuve. J'ai gagné quand même. | J'ai perdu, mais le public a crié mon nom. Enfin, un nom qui ressemblait. }
+    -> END
+}
+{ not remi_t_vu:
+    ~ remi_t_vu = true
+    >>> plan arene
+    Rémi : Te voilà ! Tu te souviens du village ? Je perdais mes billes, je perdais mes duels, je perdais mes chaussettes. C'est fini, tout ça !
+    Rémi : Enfin, sauf les chaussettes.
+- else:
+    Rémi : On recommence ? Le public a adoré la fin. Surtout moi.
+}
+>>> proposer remi_tournoi
+{ not accepte:
+    Rémi : D'accord, je m'échauffe encore. Un, deux, un, deux...
+    >>> plan jeu
+    -> END
+}
+>>> combat remi_tournoi
+{ not victoire:
+    Rémi : J'ai gagné ?! Attends, j'ai gagné ? Octave a dit que ça ne compte pas tant que tu n'as pas dit ton dernier mot. Reviens !
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+~ etape = 52
+>>> soigner
+Rémi : Bon. Tu es vraiment plus fort que moi. Mais regarde les gradins : ils applaudissent les deux !
+Octave : Quel duel ! QUEL DUEL ! Viens me voir au bord de l'arène. Le tirage au sort t'attend.
+>>> plan jeu
+>>> actualiser
+>>> objectif octave_urne
+-> END
+
+=== octave_urne ===
+{ not urne_vue:
+    ~ urne_vue = true
+    >>> plan arene
+    Octave : Avant les demi-finales, on tire au sort celui qui attaquera en premier. Une boule corail, c'est toi. Une boule azur, c'est Inès.
+    Octave : Tout le monde doit avoir la même chance. Mais quelqu'un a préparé l'urne avant moi... et je la trouve bizarre. Viens regarder dedans.
+- else:
+    Octave : L'urne est là, les boules aussi, le public aussi. Il ne manque que toi.
+}
+>>> defi urne
+{ not victoire:
+    Octave : Je pose le couvercle. Personne n'y touche. Même pas moi. Et pourtant, ça me démange.
+    >>> plan jeu
+    -> END
+}
+~ etape = 53
+>>> actualiser
+>>> plan arene
+Octave : Un tirage juste, enfin ! C'est curieux, tout de même. Qui a bien pu remplir cette urne de travers ?
+Octave : Seuls les membres du Conseil ont la clé... Bah ! Une étourderie, sûrement. EN PISTE, Inès !
+>>> soigner
+>>> plan jeu
+>>> objectif ines_tournoi
+-> END
+
+=== ines_tournoi ===
+{ etape < 53:
+    Inès : Je regarde les autres duels. On apprend plus en regardant qu'en parlant. Chut.
+    -> END
+}
+{ etape > 53:
+    Inès : { etape >= 61: J'ai noté tout ce qui s'est passé cette nuit. Onze pages. Un jour, ça fera un livre. | Tu m'as battue, alors gagne la finale. Comme ça, je pourrai dire que j'ai perdu contre le meilleur nom du trophée. }
+    -> END
+}
+{ not ines_t_vue:
+    ~ ines_t_vue = true
+    >>> plan arene
+    Inès : J'ai regardé tous tes duels. Tu calcules, puis tu frappes. Les autres font l'inverse.
+    Inès : Moi aussi, je calcule. Voyons qui de nous deux se trompe en premier.
+- else:
+    Inès : J'ai noté tes erreurs. Il y en a trois. Tu veux essayer de m'en montrer moins ?
+}
+>>> proposer ines_tournoi
+{ not accepte:
+    Inès : Prends ton temps. Je relis mes notes.
+    >>> plan jeu
+    -> END
+}
+>>> combat ines_tournoi
+{ not victoire:
+    Inès : Tu y étais presque. Repose tes Familiers, et reviens. Je préfère gagner contre toi en forme.
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+~ etape = 54
+>>> soigner
+Inès : Zéro erreur. Je vais devoir changer de page. Bravo.
+Octave : ET VOILÀ NOTRE FINALE ! {prenom} contre Malo ! ... Oh non. Les gradins. Viens vite, c'est la pagaille !
+>>> plan jeu
+>>> actualiser
+>>> objectif octave_gradins
+-> END
+
+=== octave_gradins ===
+{ not gradins_vus:
+    ~ gradins_vus = true
+    >>> plan gradins
+    Octave : Tout le monde veut voir la finale ! Ils sont venus de trois villages, et ils ont tous les pieds sur les pieds de quelqu'un.
+    Octave : Le Conseil a donné des parts, pour qu'il n'y ait pas de dispute. Là, c'est écrit : 50 % des places pour ceux de Mirelac...
+    Octave : Le petit signe, ça se lit « pour cent ». 50 %, ça veut dire 50 places sur 100. Mais moi, des places, j'en ai 20 ! Pas 100 !
+    Octave : 50 sur 100, c'est la moitié. Alors la moitié de 20... Tu vois l'idée ? Aide-moi à faire asseoir tout ce monde.
+- else:
+    Octave : Ils sont toujours debout. Il y en a un qui est debout sur moi.
+}
+>>> defi gradins
+{ not victoire:
+    Octave : Une pause ? D'accord. Mais ils chantent, maintenant. Et ils ne connaissent qu'une chanson.
+    >>> plan jeu
+    -> END
+}
+~ etape = 55
+>>> actualiser
+>>> plan gradins
+Octave : Assis ! Tous assis ! Je pourrais pleurer. Écoute ce silence... Bon, il est déjà fini.
+Octave : LA FINALE ! Dans l'arène ! {prenom} contre Malo !
+>>> soigner
+>>> plan jeu
+>>> objectif malo_finale
+-> END
+
+=== malo_ile ===
+{ etape < 55:
+    Malo : { etape >= 54: J'ai gagné ma demi-finale ! Trois Familiers K.O., et j'ai à peine pleuré. On se retrouve en finale, {prenom} ! | J'attends mon tour. J'ai mangé, j'ai dormi, j'ai mangé. Je suis au maximum. }
+    -> END
+}
+{ etape == 55: -> malo_finale }
+{ etape < 61:
+    Malo : Je ne quitte pas les Pierres des yeux. Même quand je cligne, je cligne un œil après l'autre.
+    -> END
+}
+Malo : On rentre au village quand tu veux. Ou pas tout de suite. Il paraît qu'il reste des Familiers dorés, là-haut, dans les herbes. Enfin, des Familiers.
+-> END
+
+=== malo_finale ===
+{ not malo_f_vu:
+    ~ malo_f_vu = true
+    >>> plan arene
+    Malo : Tu te rappelles notre premier duel ? Devant chez toi. J'avais dit : « Un jour, on fera ça devant tout le pays. »
+    Malo : Bon, je n'avais rien dit du tout. Mais je l'avais pensé très fort.
+    Malo : Alors on y va à fond, d'accord ? Et après, quoi qu'il arrive, on mange de la tarte.
+- else:
+    Malo : Encore ? Avec plaisir. J'ai le bras qui fatigue, à force de saluer.
+}
+>>> proposer malo_finale
+{ not accepte:
+    Malo : Respire un bon coup. Moi aussi, je respire. On respire bien, hein ?
+    >>> plan jeu
+    -> END
+}
+>>> combat malo_finale
+{ not victoire:
+    >>> geste malo_ile Cheer
+    Malo : J'ai... Non. Non, non. Je ne veux pas gagner parce que tu as glissé sur un calcul. On la refait. Octave est d'accord !
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+~ etape = 56
+>>> soigner
+>>> geste malo_ile Hit_A
+Malo : ... Je suis trop content. C'est bizarre, non ? J'ai perdu et je suis content.
+Octave : MESDAMES ET MESSIEURS... LE NOM GRAVÉ SUR LE TROPHÉE DE L'AUBE... {prenom} !
+>>> donner trophee 1
+Les gradins se lèvent d'un seul coup. On crie ton nom jusque sur le navire de Coralie. Même les mouettes ont l'air de le savoir.
+Malo : Bon. La tarte, maintenant.
+>>> crepuscule
+>>> plan banquet
+Le soir tombe sur l'île. On allume les braseros. Sous les tentes, une longue table t'attend, et tous les champions sont là.
+>>> plan jeu
+>>> objectif banquet
+-> END
+
+=== ysee_ile ===
+{ etape < 56: -> END }
+{ etape == 56: -> banquet }
+{ etape == 57:
+    Ysée : Je suis juste derrière toi. Va parler à Solenne, près de la Grande Balance. Et ouvre l'œil.
+    -> END
+}
+{ etape == 58: -> vesper_rite }
+{ etape == 59: -> faussaire_rite }
+{ etape == 60: -> pierres }
+>>> soigner
+Ysée : Le jour où tu as trouvé cet éclat, dans la forêt, je me suis dit : « Ce sera long. » J'avais raison. Et j'ai eu raison d'attendre.
+-> END
+
+=== banquet ===
+{ not banquet_vu:
+    ~ banquet_vu = true
+    >>> plan banquet
+    Ysée : Assieds-toi, {fille:ma petite|mon petit}. À la meilleure place. Tu l'as gagnée.
+    Armand : Il y a de la tarte. Mais il y a moins de tartes que de monde. C'est un siège, et on n'a pas assez de vivres.
+    Iris : On coupe. En parts bien égales. Si quelqu'un a une miette de plus que moi, je le saurai.
+- else:
+    Ysée : Les tartes refroidissent, et Iris surveille les miettes. On coupe ?
+}
+>>> defi tartes
+{ not victoire:
+    Armand : Repli ! On reprendra le siège plus tard.
+    >>> plan jeu
+    -> END
+}
+>>> plan banquet
+Sorel : Mmmh. On ne parle jamais bien le ventre vide. Maintenant, écoutez-moi. Ce ne sont pas des bandits qui font ces fausses Pierres. C'est un travail d'orfèvre.
+Alba : L'homme qui est venu voir ma Pierre avait une petite balance dans une mallette. Et il recomptait tout trois fois.
+Iris : Chez moi aussi, quelqu'un est venu. Pour « vérifier ». Très poli. Il a essuyé ses pieds avant d'entrer dans une grotte.
+Armand : Et chez moi, la Pierre a disparu la nuit après sa visite. Il venait de la part du Conseil.
+Ysée : Le Tournoi devait avoir lieu au printemps. Une seule personne avait le droit d'en changer la date.
+Personne ne dit plus rien. On entend seulement la mer. Et, un peu plus loin, quelqu'un qui compte à voix basse. Un, deux, trois. Un, deux, trois.
+Solenne : C'est l'heure. Les huit Pierres sont sur les socles. Montez au Sanctuaire. Le Rite commence.
+~ etape = 57
+>>> actualiser
+>>> soigner
+>>> plan jeu
+>>> objectif solenne
+-> END
+
+=== solenne ===
+{ etape < 57:
+    Solenne : Je suis Solenne, gardienne du Sanctuaire. On ne passe pas avant la nuit du Rite. Les Pierres dorment. Toi, va jouer.
+    -> END
+}
+{ etape == 57: -> rite }
+{ etape == 58: -> vesper_rite }
+{ etape == 59: -> faussaire_rite }
+{ etape == 60: -> pierres }
+Solenne : Trente nuits que je veille ici, et je n'avais jamais applaudi. Ne le répète pas.
+-> END
+
+=== rite ===
+{ not rite_vu:
+    ~ rite_vu = true
+    >>> plan rite
+    Solenne : Voici la Grande Balance. Une fois par an, on y pèse les huit Pierres d'Aube. Une vraie Pierre pèse 3 kilos. Pile. Depuis toujours.
+    Anselme : Oui, oui. Je les ai déjà pesées ce matin. Trois fois ! Tout est en ordre. On peut passer au lever du soleil, n'est-ce pas ?
+    Ysée : Ce matin, Maître Anselme ? Tout seul ?
+    Anselme : Je... Le Conseil est très occupé. Et puis, une balance ne se presse jamais. Il vaut mieux ne pas la fatiguer.
+    Solenne : Le Rite, c'est le Rite. Celui dont le nom est sur le trophée pèse les Pierres. Mes poids sont vieux. Celui de 3 kilos a roulé dans la mer, l'an dernier. À toi de t'en passer.
+- else:
+    Solenne : La Balance t'attend. Elle attend depuis mille ans, elle n'est plus à ça près.
+    Anselme : On pourrait aussi aller se coucher. Je dis ça, je ne dis rien.
+}
+>>> defi pesee
+{ not victoire:
+    Solenne : Redescends un peu, regarde la mer. La Balance ne bouge pas.
+    >>> plan jeu
+    -> END
+}
+~ etape = 58
+>>> objectif vesper
+>>> plan rite
+Ysée : 2,4 kilos. La même masse que les fausses Pierres de Sorel. C'est du verre.
+Solenne : C'est impossible. Personne n'est entré ici aujourd'hui. Personne, sauf...
+Tout le monde se tourne vers la même personne. Elle compte les nuages. Trois fois.
+Malo : « J'échangerai les autres Pierres moi-même, le jour du Tournoi, sur la Grande Balance. » Signé F. C'est vous ! C'est VOUS, le Faussaire !
+Anselme : Baissez d'un ton, jeune homme. On n'accuse pas un membre du Conseil sur une affaire de quelques grammes. ... Vesper ? Maintenant, s'il vous plaît.
+>>> actualiser
+-> vesper_rite
+
+=== vesper_rite ===
+{ not vesper_r_vue:
+    ~ vesper_r_vue = true
+    >>> plan rite
+    Vesper : Bonsoir. J'adore les cérémonies. On ne regarde jamais derrière les colonnes.
+    Vesper : Tu m'as battue dans la grotte. J'y ai repensé tous les soirs. Ça m'a donné des cernes, et une bien meilleure équipe.
+- else:
+    Vesper : Toujours debout ? Tu commences à m'agacer. Pour de vrai, cette fois.
+}
+>>> proposer vesper_rite
+{ not accepte:
+    Vesper : Je t'en prie. Je ne suis pas pressée. Lui non plus.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif vesper
+    -> END
+}
+>>> combat vesper_rite
+{ not victoire:
+    Ysée : Recule, {prenom} ! Je soigne tes Familiers. Elle ment avec ses jauges, comme toujours. Compte avant de la croire.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif vesper
+    -> END
+}
+~ etape = 59
+>>> objectif faussaire
+Vesper : ... Deux fois. Bien. Moi, je sais m'arrêter de compter. Bonne chance, patron.
+>>> fuir vesper_ile 5 3
+Ysée : Laisse-la filer. Viens ici, je soigne ton équipe. Le plus dur est devant toi.
+>>> soigner
+>>> actualiser
+-> faussaire_rite
+
+=== faussaire_rite ===
+{ not faussaire_vu:
+    >>> plan rite
+    Anselme : Assez.
+    Il enlève ses petites lunettes. Il plie son mouchoir en trois. Et de sa mallette, il sort un masque.
+    ~ faussaire_vu = true
+    >>> actualiser
+    Faussaire : Vous voulez savoir pourquoi ? Il y a trente ans, j'étais là. Dans cette arène. En finale. J'avais douze ans.
+    Faussaire : J'avais gagné. L'arbitre s'est trompé en comptant. Je l'ai dit. J'ai refait le calcul devant lui. Trois fois. Et tout le monde a ri.
+    Faussaire : Alors j'ai compris. Personne ne vérifie. Jamais. On peut dire n'importe quel nombre, si on le dit avec le sourire.
+    Faussaire : Sans les Pierres, plus une mesure ne sera juste. Et ce jour-là, enfin, tout le monde sera obligé de recompter !
+- else:
+    Faussaire : Encore ? Comptez donc vos chances, avant de compter mes Familiers.
+}
+>>> proposer faussaire
+{ not accepte:
+    Faussaire : Sage décision. Le soleil peut attendre. Il attend très bien.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif faussaire
+    -> END
+}
+>>> combat faussaire
+{ not victoire:
+    Ysée : Reviens près de moi ! Il mélange tout : l'armure, le givre, le reflet, la marée. Une seule chose à la fois, et tu l'auras.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif faussaire
+    -> END
+}
+~ etape = 60
+>>> soigner
+>>> objectif pierres
+>>> plan rite
+Le masque tombe sur les pavés. Il fait un tout petit bruit. Dessous, il y a un vieux monsieur fatigué.
+>>> actualiser
+Anselme : Trente ans... Trente ans à recompter. Et c'est un enfant qui vérifie mes calculs.
+Ysée : Anselme. J'étais dans les gradins, ce jour-là. J'avais compté, moi aussi. Tu avais raison. Et je n'ai rien dit. J'ai eu honte pendant trente ans.
+Anselme : ... Vous aviez compté ?
+Ysée : Deux fois. J'aurais dû me lever. Je te demande pardon.
+Il ne répond pas. Il ouvre sa mallette. Les vraies Pierres sont là, chacune dans son mouchoir plié en trois.
+Anselme : Reprenez-les. Elles sont lourdes. Elles l'ont toujours été.
+-> pierres
+
+=== pierres ===
+{ not pierres_vues:
+    ~ pierres_vues = true
+    >>> plan rite
+    Solenne : La nuit devrait être finie depuis longtemps. Sans les Pierres, le soleil ne sait plus par où monter.
+    Solenne : Un nombre est gravé sur chacune. On les pose de la plus petite à la plus grande, de gauche à droite. C'est le dernier geste du Rite. Il est pour toi.
+- else:
+    Solenne : Les Pierres sont tièdes. Elles t'attendent.
+}
+>>> defi socles
+{ not victoire:
+    Solenne : La nuit est longue. Elle le sera encore quand tu reviendras.
+    >>> plan jeu
+    >>> objectif pierres
+    -> END
+}
+~ etape = 61
+-> lever_soleil
+
+=== lever_soleil ===
+>>> plan lever
+>>> lever
+La première lumière touche la Balance, puis les colonnes, puis ton visage. Sur la mer, on dirait que quelqu'un déroule un tapis d'or.
+Anselme : Il est à l'heure. À la seconde près. J'ai compté. ... Une seule fois.
+Ysée : Tu viendras au village, Anselme. J'ai une classe pleine d'enfants qui oublient les retenues. Il leur faut quelqu'un qui recompte.
+Malo : Eh ! Regardez, là ! Sur la Balance ! Il y a quelque chose qui bouge !
+>>> rejoindre aubelion 52
+Une petite créature dorée descend du plateau. Elle a un soleil dans le ventre. Elle te regarde, elle bâille, et elle s'assoit sur ton pied.
+Solenne : Un Aubélion... On n'en voit un que quand quelqu'un le mérite. Moi, je n'en avais vu qu'en peinture.
+Malo : Et Vesper ? Elle court toujours !
+Ysée : Elle court. Mais maintenant, partout dans le pays, les gens savent compter. Il lui faudra courir longtemps.
+>>> generique
+>>> fin tournoi
+>>> plan jeu
+>>> actualiser
+>>> objectif rien
+-> END
+
+=== anselme_ile ===
+{ etape < 57:
+    { not anselme_vu:
+        ~ anselme_vu = true
+        Anselme : Un, deux, trois. Un, deux, trois. Un, deux... Oh, bonjour. Je vérifie que ce trophée a bien deux anses. Il en a deux. J'ai recompté.
+        Anselme : C'est un beau Tournoi, n'est-ce pas ? J'ai joué ici, moi aussi, quand j'étais petit. Une seule fois.
+    - else:
+        Anselme : Mes balances sont prêtes, mes mouchoirs sont pliés, tout est en ordre. Bonne chance. Et comptez bien. On ne compte jamais assez bien.
+    }
+    -> END
+}
+{ etape == 57:
+    Anselme : Vous n'allez pas vraiment tout repeser ? À cette heure-ci ?
+    -> END
+}
+{ etape == 58:
+    Anselme : Ne me regardez pas comme ça. Regardez Vesper, plutôt. Elle adore ça.
+    -> END
+}
+{ etape == 59: -> faussaire_rite }
+{ etape == 60:
+    Anselme : Posez-les. S'il vous plaît. J'aimerais voir ça.
+    -> END
+}
+Anselme : J'ai fait mes excuses à tout le monde. Trois fois. Armand m'a dit qu'une seule suffisait. Je vais essayer de m'habituer.
+-> END
+
+=== armand_ile ===
+Armand : { etape < 61: Une bonne défense, c'est des murs. Un bon banquet, c'est des tartes. La vie est simple. | La Pierre du Rempart rentre à la maison. Je la porterai moi-même. Sur le dos. Jusqu'en haut. }
+-> END
+=== iris_ile ===
+Iris : { etape < 61: Il fait trop chaud, ici. Mais la tarte est bonne. | J'ai dormi dehors, sans manteau. Je me sens toute molle. C'est ça, le soleil ? }
+-> END
+=== alba_ile ===
+Alba : { etape < 61: Tout le monde se ressemble un peu, la nuit. Regarde bien qui est qui. | Le soleil a un reflet dans la mer. Pour une fois, je ne sais pas lequel est le plus beau. }
+-> END
+=== sorel_ile ===
+Sorel : { etape < 61: Je mange, je pense. Je pense, je mange. Ça avance. | Le vieux travaille bien, tu sais. Ses fausses Pierres étaient presque parfaites. Je lui ai proposé une place à l'atelier, le mardi. }
+-> END
+=== soin_ile ===
+>>> soigner
+Soigneuse : Voilà, tes Familiers sont tout neufs. Entre deux duels, passe toujours par ma tente. L'eau vient de la source, et la caresse vient de moi.
 -> END

@@ -1,7 +1,7 @@
 # Réglages partagés par tous les rendus : même angle de vue, même lumière, même finesse.
 import bpy,math,os
 from mathutils import Vector
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 ELEV=math.radians(float(os.environ.get('ELEV','45')))  # plongée de la caméra ; les personnages sont pris de moins haut (26)
 def neuve():
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -7,7 +7,7 @@ PR=S+'/src/fantasy_props_megakitstandard/Exports/glTF/';VI=S+'/src/medieval_vill
 CR=S+'/oga2/crops/Nature Crops Pack - Jan 2020/FBX/';FO=S+'/oga2/food2/Ultimate Food Pack - Oct 2019/FBX/';FI=S+'/oga2/fish/Animated Fish Pack by @Quaternius/FBX/';KF=S+'/oga2/food/Models/GLB format/'
 HO=S+'/oga2/holiday/Models/GLB format/';CA=S+'/oga2/castle/Models/GLB format/'
 def trouver(n):
-    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb'),(HO,'.glb'),(CA,'.glb'),(S+'/oga5/pirate/Models/GLB format/','.glb'),(S+'/oga4/mine_glb/','.glb'),(S+'/oga4/cristaux/','.glb')):
+    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb'),(HO,'.glb'),(CA,'.glb'),(S+'/oga7/pieces/','.glb'),(S+'/oga7/grave/Models/GLB format/','.glb'),(S+'/oga7/arena/Models/GLB format/','.glb'),(S+'/oga5/pirate/Models/GLB format/','.glb'),(S+'/oga4/mine_glb/','.glb'),(S+'/oga4/cristaux/','.glb')):
         if os.path.exists(d+n+e):return d+n+e
     import glob;return glob.glob(VI+'**/'+n+'.gltf',recursive=True)[0]
 # nom : {el: hauteur de la caméra, t: taille de l'image, m: [[modèle, (x,y,z), (tourne x,y,z), hauteur voulue en mètres], …], eau: [(x,y,z,rayon)…], teinte}

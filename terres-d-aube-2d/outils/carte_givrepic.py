@@ -47,5 +47,5 @@ D={"_lisez-moi":"Fabriqué par outils/carte_givrepic.py. La carte de Givrepic : 
  "terrasse":{"oeil":[3.4,28.6,3.8],"vise":[-.6,39.4,.9],"angle":54,"oter":[[0,30],[3.35,30],[-3.35,30]],"sans_remparts":[2,3],"vide":[[1,34.6,4]],"avec":"pierre"}},
 "ambiances":{"aube":{"ciel":["#a3c4f8",1.0],"soleil":["#ffe3c0",3.1,-42,36,1.5],"lampes":.4,"feuilles":.06,"fenetres":2.2,"cristaux":1.0,"exposition":-.3}}}
 for y in(18,30):D["objets"]+=[["Porte",0,y,0,1,0],["Tour",-3.35,y,0,1,1.7],["Tour",3.35,y,0,1,1.7],["Tour_basse",-17.4,y,0,1,1.8],["Tour_basse",17.4,y,0,1,1.8]]
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 L=S+'/jeu/contenu/zones/givrepic/';os.makedirs(L,exist_ok=True);json.dump(D,open(L+'carte.json','w'),ensure_ascii=False,indent=1)

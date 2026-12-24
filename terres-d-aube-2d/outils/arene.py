@@ -21,6 +21,8 @@ def photographier(s,D,A,quoi,nom,W,ech,cote,C,BX1,BY0,BY1,mm,msol,vues):
     no=m.node_tree.nodes.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.5;no.inputs['Detail'].default_value=4;tc=m.node_tree.nodes.new('ShaderNodeNewGeometry');bu=m.node_tree.nodes.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.5;bu.inputs['Distance'].default_value=.6;m.node_tree.links.new(tc.outputs['Position'],no.inputs['Vector']);m.node_tree.links.new(no.outputs[0],bu.inputs['Height']);m.node_tree.links.new(bu.outputs[0],b.inputs['Normal'])
     if not haut: # au nord aussi, la mer va jusqu'à l'horizon
         me=bpy.data.meshes.new('large2');me.from_pydata([(-1500,BY1-1,z+.03),(BX1+2,BY1-1,z+.03),(BX1+2,1500,z+.03),(-1500,1500,z+.03)],[],[(0,1,2,3)]);me.materials.append(m);o=bpy.data.objects.new('large2',me);s.collection.objects.link(o);o.pass_index=2
+    if C.get('ile'): # une île : la mer tout autour, jusqu'à l'horizon
+        BX0=-BX1-60;me=bpy.data.meshes.new('large3');me.from_pydata([(-1500,-900,z-.03),(BX1+2,-900,z-.03),(BX1+2,BY1,z-.03),(-1500,BY1,z-.03)],[],[(0,1,2,3)]);me.materials.append(m);o=bpy.data.objects.new('large3',me);s.collection.objects.link(o);o.pass_index=2
     ciel(s,am['degrade'],am)
     cd=bpy.data.cameras.new('duel');cam=bpy.data.objects.new('duel',cd);s.collection.objects.link(cam);s.camera=cam;cd.clip_end=3000
     r=s.render;r.film_transparent=False;r.use_border=False;r.resolution_x=W;r.resolution_y=W*9//16;r.resolution_percentage=100;s.cycles.samples=ech;v=s.view_layers[0];v.use_pass_z=True;v.use_pass_object_index=True;v.use_pass_material_index=True;[setattr(k,'pass_index',3 if any(x in k.name for x in('Leaves','Vine')) else 0) for k in bpy.data.materials]

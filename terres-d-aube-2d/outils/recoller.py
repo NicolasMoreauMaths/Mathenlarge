@@ -1,6 +1,6 @@
 # Recolle les morceaux de morceaux.sh, en fondant les bords : recoller.py <zone> <points> <colonnes> <lignes>
 import sys,os;import numpy as np;from PIL import Image
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 z,p,C,L=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]);D=S+'/rendu/decor/';f=lambda k,n:(float('%.4f'%max(0,k/n-.012)),float('%.4f'%min(1,(k+1)/n+.012)))
 import json;K=json.load(open(S+f'/jeu/contenu/zones/{z}/carte.json'))['cadre'];W=round((K['est']-K['ouest'])*float(p));H=round((K['nord']-K['sud'])*float(p)*2**-.5)
 A=np.zeros((H,W,3),np.float32);N=np.zeros((H,W,1),np.float32)

@@ -1,6 +1,6 @@
 # Écrit contenu/zones/sablier/carte.json : le port, la Tour des Marées, l'entrepôt, le navire de Coralie et les dunes.
 import json,os,random
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 P="../oga5/pirate/Models/GLB format/";W="../oga5/watercraft/Models/GLB format/";T="town/Models/GLB format/"
 H=json.load(open(S+'/jeu/contenu/zones/halle/carte.json'));V=H['vegetation'];BO={"peint":[.525,.8,.8]}
 MER=-.42

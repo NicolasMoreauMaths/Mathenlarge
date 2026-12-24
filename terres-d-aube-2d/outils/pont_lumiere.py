@@ -1,7 +1,7 @@
 # Le pont de lumière de Mirelac : le calque rendu par calque.py devient une passerelle dorée, avec des bords et des marches qui brillent.
 import os,sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import numpy as np;from PIL import Image,ImageDraw;from scipy.ndimage import distance_transform_edt as dt,gaussian_filter as gf
-S=os.environ['ATELIER'];f=S+'/jeu/images/calques/pont_lumiere.webp';src=S+'/rendu/pont_brut.png'
+S=__import__('os').environ['ATELIER'];f=S+'/jeu/images/calques/pont_lumiere.webp';src=S+'/rendu/pont_brut.png'
 if not os.path.exists(src):Image.open(f).convert('RGBA').save(src)
 a=np.asarray(Image.open(src)).astype(np.float32)/255;al=a[...,3];h,w=al.shape
 BG,HG,HD,BD=[np.array(p,float) for p in((90,632),(365,51),(519,88),(255,640))] # les quatre coins, dans l'image

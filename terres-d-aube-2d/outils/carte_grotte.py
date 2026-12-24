@@ -41,5 +41,5 @@ D={
 # cristaux : de grandes grappes contre les parois, des petites au sol
 for x,y,g,c in [(-1.6,4.0,1.0,C),(6.0,3.9,.7,V),(24.0,6.4,1.0,C),(10.8,1.0,.8,V),(-2.6,20.4,1.25,V),(11.8,19.6,1.0,C),(9.6,22.4,.9,R),(17.4,20.2,1.1,C),(28.8,20.4,1.2,V),(17.8,31.4,1.5,R),(29.0,31.6,1.6,V),(27.2,33.0,1.0,C),(19.6,33.0,1.1,C),(38.6,10.6,1.2,J),(33.0,12.2,.8,C),(26.8,14.2,.7,C),(16.8,14.6,.8,R)]:
     D["cristaux"]+=[cr("Cristal_A",x,y,0,1.15*g,c,g),cr("Cristal_B",x+.75*g,y-.35*g,70,.75*g,c,0,.3*g),cr("Cristal_C",x-.7*g,y-.3*g,-50,.6*g,c,0,.25*g)]
-S=os.environ['ATELIER']
+S=__import__('os').environ['ATELIER']
 json.dump(D,open(S+'/jeu/contenu/zones/grotte/carte.json','w'),ensure_ascii=False,indent=1)
