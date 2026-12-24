@@ -13,6 +13,7 @@ export const SETTING_KINDS = {
   music_volume: "range",
   sfx_volume: "range",
   reduce_motion: "toggle",
+  effects: "choice",
   auto_continue: "toggle",
   reset_progress: "action",
 } as const;
@@ -24,6 +25,8 @@ export const Setting = z.discriminatedUnion("type", [
   z.strictObject({ ...Base, type: z.literal("toggle"), default: z.boolean() }),
   z.strictObject({ ...Base, type: z.literal("range"), min: z.number().int(), max: z.number().int(), default: z.number().int() })
     .refine((s) => s.min < s.max && s.default >= s.min && s.default <= s.max, "attendu : min < max, et default entre les deux"),
+  z.strictObject({ ...Base, type: z.literal("choice"), options: z.array(z.strictObject({ id: Id, label: Text })).min(2), default: Id })
+    .refine((s) => s.options.some((o) => o.id === s.default), "default : une des options"),
   z.strictObject({ ...Base, type: z.literal("action"), button: Text, confirm: Text, yes: Text, done: Text }),
 ]);
 export type Setting = z.infer<typeof Setting>;
@@ -43,6 +46,8 @@ export const Interface = z.strictObject({
       sources: z.array(z.strictObject({ id: Id, title: Text, author: Text, license: Text, url: z.url() })).min(1),
     }),
   }),
+  /** pendant une grande scène d'effets */
+  effects: z.strictObject({ skip: Text }),
   achievements: z.strictObject({
     title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
     secret_name: Text, secret_text: Text,

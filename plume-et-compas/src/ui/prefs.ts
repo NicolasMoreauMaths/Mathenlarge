@@ -14,11 +14,12 @@ export function settingDef(id: SettingId): Setting | undefined {
   return undefined;
 }
 
-export function pref(id: SettingId): boolean | number {
+export function pref(id: SettingId): boolean | number | string {
   const def = settingDef(id);
   const v = values[id];
   if (def?.type === "toggle") return typeof v === "boolean" ? v : def.default;
   if (def?.type === "range") return typeof v === "number" ? Math.min(def.max, Math.max(def.min, v)) : def.default;
+  if (def?.type === "choice") return def.options.some((o) => o.id === v) ? v! : def.default;
   return false;
 }
 export const on = (id: SettingId): boolean => pref(id) === true;
@@ -37,7 +38,7 @@ export function applyPrefs(): void {
   for (const cb of listeners) cb();
 }
 
-export function setPref(id: SettingId, value: boolean | number): void {
+export function setPref(id: SettingId, value: boolean | number | string): void {
   values = { ...values, [id]: value };
   store.saveSettings(values);
   applyPrefs();
