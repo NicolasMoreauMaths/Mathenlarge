@@ -25,6 +25,7 @@ for mode in (sys.argv[3:] or ['jour','nuit']):
         im=Image.open(p).convert('RGBA'); sauve(fx(im),f'{mode}-{n:02d}.webp',80); v=np.asarray(Image.alpha_composite(Image.new('RGBA',im.size,(40,50,110,255) if N else (150,205,238,255)),im).convert('RGB')).astype(int)
         if av is not None and n>0:
             d=np.abs(v-av).max(2)>(60 if N else 40); d=np.asarray(Image.fromarray((d*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)))>0; ys,xs=np.nonzero(d)
+            if len(xs)<50: Z.append([70,420,620]); av=v; continue    # la pièce est dans un calque (le train) : on montre la gare
             x0,x1,y0,y1=np.percentile(xs,1),np.percentile(xs,99),np.percentile(ys,1),np.percentile(ys,99); w=min(1400,max(480,(x1-x0)*1.25,(y1-y0)*1.25/.6)); h=w*.6; cx,cy=(x0+x1)/2,(y0+y1)/2; Z.append([round(min(max(0,cx-w/2),1400-w)),round(min(max(-60,cy-h/2),850-h)),round(w)])
         av=v
     if len(Z)==19: P['zones']=Z
