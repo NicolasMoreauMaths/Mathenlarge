@@ -7,14 +7,14 @@ import { fondre, images, objet } from "./modeles.ts";
 import { Chantier, GRAS, MAIN, POLICE, borne, doux, lueur, toile, v } from "./outils.ts";
 
 /** Un objet que l'on regarde de près. Son repère local fait face à l'élève : x à droite, y en haut, z vers les yeux. */
-export abstract class Epreuve {
+export abstract class Epreuve<S = Tirage> {
   readonly groupe = new THREE.Group();
   /** Ce que la caméra doit cadrer : centre local, largeur, hauteur. */
   abstract readonly cadre: { x: number; y: number; l: number; h: number };
   /** Plan local dans lequel on fait glisser. */
   plan = .05; cibles: THREE.Object3D[] = []; quand: { cran?: () => void; geste?: (g: Geste) => void } = {};
   constructor(x: number, y: number, z: number, cap: number) { this.groupe.position.set(x, y, z); this.groupe.rotation.y = cap; }
-  abstract installer(t: Tirage): void;
+  abstract installer(t: S): void;
   toucher(_o: THREE.Object3D, _p: THREE.Vector3): void {}
   /** Renvoie vrai si le geste est pris. */
   saisir(_o: THREE.Object3D | null, _p: THREE.Vector3): boolean { return false; }
@@ -25,12 +25,12 @@ export abstract class Epreuve {
   protected plaque(l: number, h: number, x: number, y: number, z: number, lumineux = false): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, h), lumineux ? new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false }) : new THREE.MeshStandardMaterial({ transparent: true, roughness: .6 })); m.position.set(x, y, z); this.groupe.add(m); return m; }
   protected peindre(m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>, L: number, H: number, f: (c: CanvasRenderingContext2D, L: number, H: number) => void): void { m.material.map?.dispose(); m.material.map = toile(L, H, f); m.material.needsUpdate = true; }
 }
-const fleche = (sens: number) => (c: CanvasRenderingContext2D, L: number, H: number) => { c.fillStyle = "#f3ead0"; c.beginPath(); c.moveTo(L * (.5 + sens * .4), H / 2); c.lineTo(L * (.5 - sens * .32), H * .08); c.lineTo(L * (.5 - sens * .32), H * .92); c.fill(); };
+export const fleche = (sens: number) => (c: CanvasRenderingContext2D, L: number, H: number) => { c.fillStyle = "#f3ead0"; c.beginPath(); c.moveTo(L * (.5 + sens * .4), H / 2); c.lineTo(L * (.5 - sens * .32), H * .08); c.lineTo(L * (.5 - sens * .32), H * .92); c.fill(); };
 /** Une étiquette de papier : la vraie texture, puis l'encre. */
-const etiquette = (c: CanvasRenderingContext2D, L: number, H: number, n = "page") => { const i = images.get(n)!, k = .55; c.drawImage(i, i.width * .2, i.height * .2, i.width * k, i.width * k * H / L, 0, 0, L, H); c.strokeStyle = "rgba(60,40,20,.45)"; c.lineWidth = H * .05; c.strokeRect(0, 0, L, H); c.fillStyle = "#1b1812"; c.textAlign = "center"; c.textBaseline = "middle"; };
+export const etiquette = (c: CanvasRenderingContext2D, L: number, H: number, n = "page") => { const i = images.get(n)!, k = .55; c.drawImage(i, i.width * .2, i.height * .2, i.width * k, i.width * k * H / L, 0, 0, L, H); c.strokeStyle = "rgba(60,40,20,.45)"; c.lineWidth = H * .05; c.strokeRect(0, 0, L, H); c.fillStyle = "#1b1812"; c.textAlign = "center"; c.textBaseline = "middle"; };
 /** Un afficheur : fond de verre noir, lignes de balayage. */
-const afficheur = (c: CanvasRenderingContext2D, L: number, H: number) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#07120c"); g.addColorStop(1, "#10241a"); c.fillStyle = g; c.fillRect(0, 0, L, H); c.fillStyle = "rgba(120,255,170,.05)"; for (let y = 0; y < H; y += 4) c.fillRect(0, y, L, 1.5); };
-const matiereDe = (o: THREE.Object3D, n: string) => { let r: THREE.MeshStandardMaterial | null = null; o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === n) r = m; }); return r as THREE.MeshStandardMaterial | null; };
+export const afficheur = (c: CanvasRenderingContext2D, L: number, H: number) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#07120c"); g.addColorStop(1, "#10241a"); c.fillStyle = g; c.fillRect(0, 0, L, H); c.fillStyle = "rgba(120,255,170,.05)"; for (let y = 0; y < H; y += 4) c.fillRect(0, y, L, 1.5); };
+export const matiereDe = (o: THREE.Object3D, n: string) => { let r: THREE.MeshStandardMaterial | null = null; o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === n) r = m; }); return r as THREE.MeshStandardMaterial | null; };
 
 /* ── 1. Le cadenas à quatre molettes ── */
 const PAS_M = .0464, HAUT_M = .1426;
@@ -181,11 +181,13 @@ export class Disque extends Epreuve {
 const Z_TOUCHE = .034;
 export class Clavier extends Epreuve {
   readonly cadre = { x: 0, y: 0, l: .74, h: .92 }; saisie = ""; private code = ""; private ecran: ReturnType<Epreuve["plaque"]>; private dessins: ReturnType<Epreuve["plaque"]>; private touches: { m: THREE.Object3D; k: number }[] = []; valider: (() => void) | null = null; private couleur = "#6dffa0";
-  constructor() {
-    super(1.86, 1.42, -37.97, 0); this.groupe.add(objet("clavier", 0, 0, .015)); this.dessins = this.plaque(.44, .13, 0, .285, .028, true); this.ecran = this.plaque(.44, .14, 0, .125, .028, true);
+  constructor(x = 1.86, y = 1.42, z = -37.97, cap = 0) {
+    super(x, y, z, cap); this.groupe.add(objet("clavier", 0, 0, .015)); this.dessins = this.plaque(.44, .13, 0, .285, .028, true); this.ecran = this.plaque(.44, .14, 0, .125, .028, true);
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK"].forEach((t, i) => { const mot = t === "C" || t === "OK", x = mot ? .162 : [-.198, -.09, .018][t === "0" ? 1 : i % 3]!, y = t === "C" ? -.045 : t === "OK" || t === "0" ? -.315 : -.045 - Math.floor(i / 3) * .09, g = new THREE.Group(); g.add(objet(mot ? "touche_large" : "touche")); const n = this.plaque(mot ? .12 : .085, .07, 0, 0, .0155); this.peindre(n, mot ? 170 : 120, 100, (q, L) => { q.fillStyle = t === "OK" ? "#7dffab" : t === "C" ? "#ff8f7a" : "#f3ead0"; q.font = `${t.length > 1 ? 62 : 74}px ${GRAS}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(t, L / 2, 54); }); g.add(n); g.position.set(x, y, Z_TOUCHE); this.groupe.add(g); this.touches.push({ m: g, k: 0 }); this.cible(mot ? .135 : .106, .09, x, y, .06, { t, i }); }); this.plan = .03;
   }
-  installer(t: Tirage): void { this.code = codeSortie(t.sortie).join(""); this.saisie = ""; this.ecrire(); this.peindre(this.dessins, 500, 150, (c, L, H) => { afficheur(c, L, H); c.fillStyle = "#f3ead0"; t.sortie.ordre.forEach((s, i) => peindreDessin(c, s, 26 + i * 120, 30, 90)); }); }
+  installer(t: Tirage): void { this.preparer(codeSortie(t.sortie).join(""), (c) => t.sortie.ordre.forEach((s, i) => peindreDessin(c, s, 26 + i * 120, 30, 90))); }
+  /** Le code attendu, et ce qui est écrit au-dessus des touches. */
+  preparer(code: string, bandeau: (c: CanvasRenderingContext2D, L: number, H: number) => void): void { this.code = code; this.saisie = ""; this.ecrire(); this.peindre(this.dessins, 500, 150, (c, L, H) => { afficheur(c, L, H); c.fillStyle = "#f3ead0"; bandeau(c, L, H); }); }
   private ecrire(): void { this.peindre(this.ecran, 460, 140, (c, L, H) => { afficheur(c, L, H); c.fillStyle = this.couleur; c.font = `96px ${POLICE}`; c.textAlign = "center"; c.textBaseline = "middle"; for (let i = 0; i < 4; i++) c.fillText(this.saisie[i] ?? "_", 62 + i * 112, 78); }); }
   appuyer(t: string): void { const i = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK"].indexOf(t); if (i < 0) return; this.touches[i]!.k = 1; this.couleur = "#6dffa0"; if (t === "OK") { this.valider?.(); return; } if (t === "C") this.saisie = ""; else if (this.saisie.length < 4) this.saisie += t; this.quand.cran?.(); this.ecrire(); }
   effacer(): void { this.saisie = this.saisie.slice(0, -1); this.ecrire(); }

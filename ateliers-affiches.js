@@ -56,6 +56,12 @@
             scene: '<span class="om-cadre">' + img('la-derniere-ombre-1.webp', 'om-1') + img('la-derniere-ombre-2.webp', 'om-2') + img('la-derniere-ombre-3.webp', 'om-3')
                 + '<i class="om-lueur"></i><i class="om-oeil g"></i><i class="om-oeil d"></i></span>'
         },
+        'la-chaise-vide': {
+            titre: '<span class="t-chaise">La chaise <br>vide</span>',
+            // 1 : le collège gris, de dos ; 2 : une onde de couleur part du milieu, tout le monde se retourne
+            scene: '<span class="om-cadre cv-cadre">' + img('la-chaise-vide-1.webp') + img('la-chaise-vide-2.webp', 'cv-2') + '<i class="cv-onde"></i>'
+                + repeter(9, function (i) { return '<i class="cv-or" style="left:' + (i * 31 + 9) % 92 + '%;top:' + ((i * 23) % 50 + 40) + '%;--i:' + i + '"></i>'; }) + '</span>'
+        },
         'espresso-et-equations': {
             titre: '<span class="t-cafe">Espresso <em>&amp;</em> Équations</span>',
             // Le café coule, la serveuse le fête, la caisse imprime la marge (les vrais prix du café au lait dans le jeu)

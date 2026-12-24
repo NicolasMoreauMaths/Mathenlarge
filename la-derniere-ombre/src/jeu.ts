@@ -13,6 +13,7 @@ import { COUR, sansOmbre } from "./monde/cour.ts";
 import { borne, doux, v } from "./monde/outils.ts";
 import { Joueur } from "./joueur.ts";
 import { Son } from "./son.ts";
+import { histoires } from "./histoires.ts";
 import { avecTouches, touche } from "./touches.ts";
 import { FRAPPE, aides, attrapee, bilan, indices, objectifs, papier, ratees, sms, statuts } from "./textes.ts";
 import { Brouillon, traitsValides } from "./brouillon.ts";
@@ -132,7 +133,7 @@ function approcher(n: NomEpreuve): void {
 function reculer(): void { if (mode !== "gros") return; const c = monde.camera; if (epreuve) monde.ep[epreuve].lacher(); mode = "marche"; epreuve = null; but = null; monde.cible = null; corps.remove("en-gros"); $("#barre").hidden = true; $("#rappel").hidden = true; dire(""); compris("bidons"); cadreDe = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov, t: 0 }; $("#b-uv").hidden = !uvPossible(); son.nappe("coeur", 0); reprendreSouris(); if (etape === "labo") oscarApproche(); }
 /** La partie de l'écran qui reste libre autour des boîtes : l'objet s'y cadre, rien ne le recouvre. */
 function recadrer(): void {
-  if (mode !== "gros" || !epreuve) return; const f = $("#fil").getBoundingClientRect(), b = $("#barre").getBoundingClientRect(), W = innerWidth, H = innerHeight, etroit = W <= 700, haut = Math.max($("#b-telephone").getBoundingClientRect().bottom, 0) + 8;
+  if (mode !== "gros" || !epreuve) return; const f = $("#fil").getBoundingClientRect(), b = $("#barre").getBoundingClientRect(), W = innerWidth, H = innerHeight, etroit = W <= 700 && H > W, haut = Math.max($("#b-telephone").getBoundingClientRect().bottom, 0) + 8;
   monde.cible = monde.ep[epreuve].groupe.localToWorld(v(monde.ep[epreuve].cadre.x, monde.ep[epreuve].cadre.y, 0)); but = monde.cadrer(monde.ep[epreuve], etroit ? { g: 8, d: W - 8, h: Math.min(f.bottom + 10, H * .56), b: b.top - 10 } : { g: f.right + 14, d: W - 14, h: haut, b: b.top - 10 });
 }
 const RAPPELS: Record<NomEpreuve, NomPapier[]> = { cadenas: ["tableau", "ligne"], disj: [], horloge: ["carnet"], bidons: ["vitrine"], disque: ["registre", "photo", "mur"], clavier: ["main", "cle", "bougie", "crane"] };
@@ -432,4 +433,4 @@ async function demarrer(): Promise<void> {
     if (__ESSAI__) (window as unknown as { __jeu: unknown }).__jeu = { THREE, points, monde, joueur, son, avancer, touches, manche, etat: () => ({ mode, etape, epreuve, bruit, erreurs, prises, trouves, T, panneau, guet: !!guet, traque, agenda: agenda.length, file: file.length }), aller, poser: (e: Etape) => { reposer(); etape = e; faits = new Set(rang(e) > rang("labo") ? ["lampe"] : []); poserEtat(); mode = "marche"; }, agir, proche: () => proche()?.texte, approcher, reculer, valider, lirePapier, fermerPapier, attraper, finir, montrerBilan, violette, sortirTelephone, montrerVue, ranger, pauser, prendreCraie, lacherCraie, barres: () => barres, brouillon, ecrire, frayeurDessin, cliche: () => cliche, figer: () => { fige = true; }, dire, rater, vider: () => { file = []; lu = .01; }, trouver: (l: NomPapier[]) => { trouves.push(...l); }, reglages, appliquer };
   } catch (e) { console.error(e); b.textContent = "La 3D n'a pas pu démarrer"; $("#noir").classList.remove("plein"); }
 }
-void demarrer();
+histoires(); void demarrer();
