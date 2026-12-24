@@ -9,6 +9,8 @@ import { PROBE, itemsOf, solve, solveEquation, sumsTo, toEnv, truthOf, xOf } fro
 import { fill, holesOf } from "../engine/math/template.ts";
 import { variantOf } from "../engine/question.ts";
 import { AchievementsFile } from "../schemas/achievements.ts";
+import type { Condition } from "../schemas/achievements.ts";
+import { AvatarsFile } from "../schemas/avatars.ts";
 import { AudioFile, CUES, DRUMS, ROLES } from "../schemas/audio.ts";
 import { CharactersFile } from "../schemas/characters.ts";
 import { CollectiblesFile } from "../schemas/collectibles.ts";
@@ -23,9 +25,10 @@ import type { Modifier } from "../schemas/modifiers.ts";
 import { Rules } from "../schemas/rules.ts";
 import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
 import { judge } from "../engine/judge.ts";
-import { openCharacters, openPresets, playable } from "../engine/picker.ts";
-import { averageCapsules, storyRuns } from "./capsules.ts";
-import { timing } from "./playability.ts";
+import { guestSeconds } from "../engine/tempo.ts";
+import { guestsOf, openCharacters, openPresets, playable } from "../engine/picker.ts";
+import { averageCapsules, averageFriends, storyRuns } from "./capsules.ts";
+import { atStart, timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
 import type { Content, Issue, RawContent, Report } from "./types.ts";
 
@@ -140,7 +143,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
       if (unknown.length) say(where, `nom inconnu dans la formule « ${src} » : ${unknown.join(", ")}`);
     } catch (e) { say(where, (e as Error).message); }
   }
-  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", "goal" in mg.view ? mg.view.goal : "", ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
+  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", "goal" in mg.view ? mg.view.goal : "", ...("left" in mg.view ? [mg.view.left, mg.view.right] : []), ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
   for (const t of templates) for (const hole of holesOf(t)) if (!fields[hole] || fields[hole].type === "list") say("prompt", `le trou {${hole}} ne correspond à aucun paramètre affichable`);
   if (mg.figure) {
     const wanted: readonly string[] = FIGURES[mg.figure.type];
@@ -162,7 +165,7 @@ function luck(mg: Microgame, p: Preset, range: number, toleranceMult: number): n
     // Une rangée après l'autre : une chance sur « row » à chaque fois.
     case "pick_all": return "row" in mg.view ? 1 / mg.view.row ** (count / mg.view.row) : 1 / (2 ** count - 1);
     case "order": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
-    case "bins": return 1 / ("slots" in mg.view ? mg.view.slots.length : 1) ** count;
+    case "bins": return 1 / ("slots" in mg.view && mg.view.slots ? mg.view.slots.length : 1) ** count;
     case "pairs": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
     case "sum_to": return sumsTo(itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number), evaluate(rule.target, toEnv(mg, p.params))).length / (2 ** count - 1);
     case "point": return 0;
@@ -243,7 +246,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       }
     } else if (rule.check === "pairs" && (sol.bins.some((b) => b.length !== 1) || new Set(sol.bins.flat()).size !== sol.bins.length || (p.params[rule.with] as unknown[]).length !== sol.bins.length)) {
       err("params", "chaque étiquette de gauche doit avoir une seule amie à droite, et aucune ne reste seule");
-    } else if (mg.mechanic_type === "swipe" && sol.bins.some((b) => !b.length)) {
+    } else if ((mg.mechanic_type === "swipe" || mg.mechanic_type === "crane") && sol.bins.some((b) => !b.length)) {
       err("params", "il faut au moins une carte de chaque côté");
     } else if (!Array.isArray(p.expected) || p.expected.length !== sol.bins.length || !sol.bins.every((b, i) => Array.isArray(p.expected) && Array.isArray((p.expected as string[][])[i]) && sameLabels(b, (p.expected as string[][])[i]!, false))) {
       err("expected", `le calcul donne ${sol.bins.map((b) => `[${b.join(", ")}]`).join(" ")}`);
@@ -302,7 +305,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
     if (sol.kind === "point") for (const v of [sol.at.x, sol.at.y]) if (!mentions(answer, v)) err("correction.answer", `la bonne valeur (${v}) n'apparaît pas dans « ${answer} »`);
     if (rule.check === "pairs" && sol.kind === "bins") itemsOf(mg, p.params, rule.over).forEach((it, i) => { if (!["=", "→"].some((s) => answer.includes(`${it.label} ${s} ${sol.bins[i]![0]}`))) err("correction.answer", `« ${it.label} = ${sol.bins[i]![0]} » manque dans « ${answer} »`); });
     if (sol.kind === "bins" && claims) { if (!sol.bins.some((b) => b.every((label) => answer.includes(lhs(label))))) err("correction.answer", `ni les affirmations vraies ni les fausses ne sont toutes dans « ${answer} »`); }
-    else if (sol.kind === "bins" && mg.view.mechanic_type === "swipe") sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
+    else if (sol.kind === "bins" && (mg.view.mechanic_type === "swipe" || mg.view.mechanic_type === "crane")) sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
     if (sol.kind === "bins" && mg.view.mechanic_type === "drag_sort") {
       const slots = mg.view.slots;
       sol.bins.forEach((b, i) => b.forEach((label) => { if (!answer.includes(`${label} ${slots[i]}`)) err("correction.answer", `« ${label} ${slots[i]} » manque dans « ${answer} »`); }));
@@ -406,19 +409,20 @@ export function validateContent(raw: RawContent): Report {
   const pranks = parse(PranksFile, raw.pranks, "pranks.json")?.pranks;
   const coll = parse(CollectiblesFile, raw.collectibles, "collectibles.json");
   const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
+  const avatars = parse(AvatarsFile, raw.avatars, "avatars.json")?.avatars;
   const rules = parse(Rules, raw.rules, "rules.json");
   const audio = parse(AudioFile, raw.audio, "audio.json");
   const scenes = parse(ScenesFile, raw.scenes, "scenes.json");
   const texts = parse(TextsFile, raw.texts, "texts.json");
   const banks = raw.presets.map((f) => ({ file: f.file, bank: parse(PresetsFile, f.data, f.file) }));
-  if (!characters || !microgames || !modifiers || !pranks || !coll || !achievements || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
+  if (!characters || !microgames || !modifiers || !pranks || !coll || !achievements || !avatars || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
 
   const presets = banks.flatMap((b) => b.bank!.presets);
-  const content: Content = { characters, microgames, modifiers, pranks, categories: coll.categories, collectibles: coll.collectibles, achievements, rules, audio, scenes, texts, presets };
+  const content: Content = { characters, microgames, modifiers, pranks, categories: coll.categories, collectibles: coll.collectibles, achievements, avatars, rules, audio, scenes, texts, presets };
 
   // Identifiants uniques.
   const idLists: [string, { id: string }[]][] = [["characters.json", characters], ["microgames.json", microgames], ["modifiers.json", modifiers], ["pranks.json", pranks], ["collectibles.json", coll.collectibles],
-    ["collectibles.json", coll.categories], ["achievements.json", achievements], ["math-presets", presets], ["audio.json", [...audio.themes, ...audio.jingles, ...audio.sfx]]];
+    ["collectibles.json", coll.categories], ["achievements.json", achievements], ["avatars.json", avatars], ["math-presets", presets], ["audio.json", [...audio.themes, ...audio.jingles, ...audio.sfx]]];
   for (const [file, list] of idLists) for (const id of duplicates(list.map((x) => x.id))) at(file)(id, "identifiant en double");
 
   // Personnages.
@@ -492,8 +496,21 @@ export function validateContent(raw: RawContent): Report {
     if (!own.length) continue;
     const row = timing(m, own, modifiers, rules);
     report.timings.push(row);
-    if (row.needed > row.available) sayM(m.id, `injouable au tempo ×${row.mult} : ${row.available.toFixed(1)} s disponibles, ${row.needed.toFixed(1)} s nécessaires (base_duration_sec : ${Math.ceil(row.needed * row.mult * 2) / 2} s au moins, ou un modificateur qui plafonne le tempo)`);
+    const start = atStart(m, own, rules);
+    if (start.have < start.needed) sayM(m.id, `durée trop courte : ${start.have.toFixed(1)} s au rythme de départ, ${start.needed.toFixed(1)} s nécessaires (« ${start.tightest} »)`);
+    if (m.is_boss) {
+      // Un combat ne doit pas s'éterniser : les épreuves empruntées les plus longues, puis sa propre question.
+      for (const g of guestsOf(content, m, "3e")) {
+        const t = atStart({ ...g, phases: 1 }, good.filter((p) => p.microgame_id === g.id), rules, guestSeconds(content, g));
+        if (t.have < t.needed) sayM(m.id, `l'épreuve « ${g.id} » n'a pas le temps d'être jouée : ${t.have.toFixed(1)} s au rythme de départ, ${t.needed.toFixed(1)} s nécessaires`);
+      }
+      const guests = guestsOf(content, m, "3e").map((g) => Math.max(guestSeconds(content, g), timing({ ...g, phases: 1 }, good.filter((p) => p.microgame_id === g.id), modifiers, rules, m).available));
+      const longest = Math.max(m.base_duration_sec, row.available) + guests.sort((a, b) => b - a).slice(0, rules.boss.guests).reduce((a, b) => a + b, 0);
+      if (longest > play.max_clock_sec.boss) sayM(m.id, `combat trop long : ${longest.toFixed(1)} s (${play.max_clock_sec.boss} s au plus)`);
+    }
     const max = m.is_boss ? play.max_boss_sec : m.phases > 1 ? play.max_burst_sec : play.max_regular_sec;
+    const clock = m.is_boss ? play.max_clock_sec.boss : m.phases > 1 ? play.max_clock_sec.burst : play.max_clock_sec.regular;
+    if (row.available > clock) sayM(m.id, `question trop lourde pour un jeu de rapidité : il faudrait laisser ${row.available.toFixed(1)} s au tempo maximal (${clock} s au plus, « ${row.tightest} »). Étiquettes plus simples ou moins nombreuses`);
     if (m.base_duration_sec > max) sayM(m.id, `trop long pour un micro-jeu : ${m.base_duration_sec} s (${max} s au plus)`);
   }
   LEVELS.forEach((level, i) => {
@@ -502,6 +519,7 @@ export function validateContent(raw: RawContent): Report {
       const own = microgames.filter((m) => m.character_id === c.id);
       if (own.filter((m) => !m.is_boss && open(m) >= 4).length < rules.picker.min_variety) sayC(c.id, `en ${level}, moins de ${rules.picker.min_variety} micro-jeux avec au moins 4 lots`);
       for (const b of own.filter((m) => m.is_boss)) if (open(b) < b.phases) sayC(c.id, `en ${level}, pas assez de lots pour le boss`);
+        else if (new Set(guestsOf(content, b, level).map((m) => m.mechanic_type)).size < rules.boss.guests) sayC(c.id, `en ${level}, moins de ${rules.boss.guests} gestes différents à prêter au boss`);
       // Un chapitre doit parler à l'élève : au moins trois micro-jeux avec une question de sa classe ou presque.
       if (i > 1 && playable(content, { kind: "character", id: c.id }, level).filter((m) => openPresets(content, m, level).some((p) => i - LEVELS.indexOf(p.level) <= rules.picker.max_level_gap)).length < rules.picker.min_variety / 2) warnC(c.id, `en ${level}, les questions sont presque toutes d'une classe bien plus basse`);
     }
@@ -555,11 +573,26 @@ export function validateContent(raw: RawContent): Report {
   report.capsules = { average, runs: storyRuns(average, rules) };
   if (average > rules.capsules.max_average_capsules) sayB("collection", `${average.toFixed(0)} capsules en moyenne pour tout réunir (${rules.capsules.max_average_capsules} au plus)`);
 
+  // Amitié : des goûts qui existent, une confidence par niveau, des tenues que l'on peut gagner.
+  const { friendship } = rules, tiers = friendship.levels.length;
+  friendship.levels.forEach((l, i) => { if (i && l.points <= friendship.levels[i - 1]!.points) at("rules.json")(`friendship (${l.label})`, "chaque niveau doit demander plus de points que le précédent"); });
+  if (friendship.greeting_level > tiers) at("rules.json")("friendship.greeting_level", "niveau d'amitié inconnu");
+  if (!(friendship.taste_mult.plain < friendship.taste_mult.like && friendship.taste_mult.like < friendship.taste_mult.love)) at("rules.json")("friendship.taste_mult", "un coup de cœur doit compter plus qu'un cadeau aimé, et lui plus qu'un cadeau quelconque");
+  for (const c of characters) {
+    const f = c.friend;
+    for (const id of f.likes) if (!drawn.some((x) => x.category === id)) sayC(`${c.id} · likes`, `aucun bibelot à offrir dans la catégorie « ${id} »`);
+    for (const id of f.loves) if (!drawn.some((x) => x.id === id)) sayC(`${c.id} · loves`, `« ${id} » ne sort pas des capsules : impossible à offrir`);
+    if (f.secrets.length !== tiers) sayC(`${c.id} · secrets`, `${f.secrets.length} confidence(s) pour ${tiers} niveaux d'amitié`);
+    for (const o of f.outfits) if (o.level > tiers) sayC(`${c.id} · ${o.id}`, "tenue impossible à gagner : ce niveau d'amitié n'existe pas");
+  }
+  for (const id of duplicates(characters.flatMap((c) => c.friend.loves))) sayC("loves", `« ${id} » est le coup de cœur de deux personnages`);
+  for (const id of duplicates(characters.flatMap((c) => c.friend.outfits.map((o) => o.id)))) sayC("outfits", `tenue « ${id} » en double`);
+  const befriend = averageFriends(drawn, characters, rules);
+  if (befriend > friendship.max_average_capsules) sayB("amitié", `${befriend.toFixed(0)} capsules en moyenne pour être le meilleur ami de tout le monde (${friendship.max_average_capsules} au plus)`);
+
   // Succès.
   const maxMult = Math.max(...Object.values(rules.modes).map((m) => m.max_mult)) + Math.max(...rules.difficulties.map((d) => d.extra_max_mult));
-  for (const a of achievements) {
-    const say = (m: string) => at("achievements.json")(a.id, m);
-    const k = a.condition;
+  const possible = (k: Condition, say: (m: string) => void) => {
     if (k.type === "tempo_reached" && k.mult > maxMult) say(`impossible : le tempo ne dépasse jamais ×${maxMult}`);
     if ((k.type === "bosses_beaten" || k.type === "boss_perfect") && k.count > characters.length) say(`impossible : il n'y a que ${characters.length} boss`);
     if (k.type === "collection_count" && k.count > coll.collectibles.length) say(`impossible : il n'y a que ${coll.collectibles.length} bibelots`);
@@ -567,10 +600,30 @@ export function validateContent(raw: RawContent): Report {
     if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
     if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
     if (k.type === "crowns" && (k.count > characters.length || !rules.difficulties.some((d) => d.id === k.difficulty))) say("difficulté inconnue, ou plus de personnages qu'il n'y en a");
+    if (k.type === "friends" && (k.count > characters.length || k.level > rules.friendship.levels.length)) say("plus de personnages ou de niveaux d'amitié qu'il n'y en a");
+    if (k.type === "friend_of" && (!characters.some((c) => c.id === k.character_id) || k.level > rules.friendship.levels.length)) say("personnage ou niveau d'amitié inconnu");
     if (k.type === "gold_characters" && k.count > characters.length) say("plus de personnages qu'il n'y en a");
     if ((k.type === "games_found" || k.type === "medals") && k.count > microgames.length) say(`impossible : il n'y a que ${microgames.length} mini-jeux`);
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
+    if (k.type === "stamps" && !rules.stamps.some((g) => g.id === k.grade)) say(`tampon inconnu « ${k.grade} »`);
+    if (k.type === "mechanic_wins" && !microgames.some((m) => m.mechanic_type === k.mechanic)) say(`aucun micro-jeu avec le geste « ${k.mechanic} »`);
+  };
+  for (const a of achievements) possible(a.condition, (m) => at("achievements.json")(a.id, m));
+
+  // Avatars : de quoi choisir dès le début, et une consigne qui dit le vrai nombre.
+  if (avatars.filter((a) => !a.condition).length < 4) at("avatars.json")("avatars", "au moins 4 avatars offerts");
+  for (const a of avatars) {
+    const say = (m: string) => at("avatars.json")(a.id, m), { picture: pic, condition: k } = a;
+    if (pic.type === "character" && !characters.some((c) => c.id === pic.character_id)) say(`personnage inconnu « ${pic.character_id} »`);
+    if (!k) continue;
+    possible(k, say);
+    if ("count" in k && k.count > 1 && !new RegExp(`(^|\\D)${k.count}(\\D|$)`).test(a.how!)) say(`la consigne ne dit pas le nombre demandé (${k.count})`);
   }
+
+  // Tampons : de plus en plus difficiles, et le plus beau reste possible.
+  const { stamps, modes: { daily } } = rules;
+  stamps.forEach((g, i) => { if (i && g.wins <= stamps[i - 1]!.wins) at("rules.json")(`stamps (${g.id})`, "chaque tampon doit demander plus de réussites que le précédent"); });
+  if (stamps.at(-1)!.wins > (daily.rounds_total ?? 0)) at("rules.json")("stamps", `le défi du jour n'a que ${daily.rounds_total} manches`);
 
   checkAudio(content, at("audio.json"));
 
@@ -585,6 +638,7 @@ export function validateContent(raw: RawContent): Report {
   covers("pranks", Object.keys(scenes.pranks), pranks.map((p) => p.id));
   covers("difficulties", Object.keys(scenes.difficulties), rules.difficulties.map((d) => d.id));
   covers("crowns", Object.keys(scenes.crowns), rules.difficulties.map((d) => d.id));
+  covers("stamps.inks", Object.keys(scenes.stamps.inks), rules.stamps.map((g) => g.id));
   covers("medals", Object.keys(scenes.medals), rules.mastery.map((m) => m.id));
   covers("modifiers", Object.keys(scenes.modifiers), modifiers.filter((m) => m.scope === "run").map((m) => m.id));
   for (const m of microgames) {

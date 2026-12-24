@@ -15,6 +15,8 @@ export function missingArt(c: Content, drawings: string[], cast: Record<string, 
   for (const [id, p] of Object.entries(c.scenes.places)) for (const { art } of [...p.far, ...p.near, ...p.air]) need(art, `lieu ${id}`);
   for (const [id, s] of Object.entries(c.scenes.microgames)) for (const v of ["tool", "card", "machine", "figure_art", "left_art", "right_art", "item", "basket", "creature", "hopper", "goal", "vessel", "burst", "car"].flatMap((k) => (s as Record<string, unknown>)[k])) { if (typeof v === "string") need(v, id); }
   for (const [id, a] of [...Object.entries(c.scenes.menu), ...Object.entries(c.scenes.modifiers), ...Object.entries(c.scenes.pranks), ...Object.entries(c.scenes.difficulties), ...Object.entries(c.scenes.medals), ...Object.entries(c.scenes.carriers), ...Object.entries(c.scenes.crowns)]) need(a, id);
+  for (const a of c.avatars) if (a.picture.type === "drawing") need(a.picture.art, `avatar ${a.id}`);
+  for (const a of c.scenes.stamps.arts) need(a, "tampons");
   for (const a of c.texts.ads) need(a.art, "fausses publicités");
   for (const t of c.texts.tutorial) {
     for (const a of t.art) need(a, "tutoriel");

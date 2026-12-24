@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../src/engine/judge.ts";
+import { itemsOf } from "../src/engine/math/solve.ts";
 import { activate, addable } from "../src/engine/modifiers.ts";
 import { microgameOf, openPresets, openCharacters, playable, presetOf } from "../src/engine/picker.ts";
 import { random, rngFrom, shuffle } from "../src/engine/rng.ts";
@@ -9,7 +10,7 @@ import { houseText, startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
 import { paceAfter, paceOf } from "../src/engine/tempo.ts";
 import { LEVELS } from "../src/schemas/common.ts";
-import { Game, config, content, rightAnswer, wrongAnswer } from "./bot.ts";
+import { Game, answerTo, config, content, rightAnswer, wrongAnswer } from "./bot.ts";
 
 const { rules } = content;
 const game = (over: Partial<RunConfig> = {}) => new Game(startRun(content, config(over)));
@@ -192,8 +193,7 @@ test("temps écoulé : perdu sans geste, gagné si le curseur était bien placé
   assert.equal(lost.of("round")[0]!.timeout, true);
   assert.equal(lost.of("round")[0]!.won, false);
   const g = game().toQuestion();
-  const mg = microgameOf(content, g.state.current.microgame_id);
-  g.send({ type: "draft", answer: rightAnswer(mg, presetOf(content, g.state.current.presets[0]!)) }).send({ type: "tick", dt: 60 });
+  g.send({ type: "draft", answer: answerTo(g.state, true) }).send({ type: "tick", dt: 60 });
   assert.equal(g.of("round")[0]!.won, true);
 });
 
@@ -222,6 +222,33 @@ test("boss : une erreur pardonnée, chrono arrêté, question remplacée ; la de
   g.answer(false);
   assert.equal(g.state.stage.id, "correction");
   assert.equal(g.state.players[0]!.lives, 3);
+});
+
+test("boss : des épreuves surprises de gestes tous différents, puis sa propre question", () => {
+  const { guests } = rules.boss, fights = new Set<string>();
+  for (const c of content.characters) for (const seed of ["a", "b", "c", "d"]) for (const level of ["6e", "4e", "3e"] as const) {
+    if (!openCharacters(content, level).includes(c)) continue;
+    const boss = microgameOf(content, c.boss_microgame_id), { state } = game({ mode: "training", target: { kind: "microgame", id: boss.id }, level, seed });
+    const { games, presets, params, stagings } = state.current, list = games.map((id) => microgameOf(content, id));
+    assert.equal(games.length, guests + 1);
+    assert.deepEqual([presets.length, params.length, stagings.length], [games.length, games.length, games.length]);
+    assert.equal(games.at(-1), boss.id);
+    assert.equal(new Set(list.map((m) => m.mechanic_type)).size, games.length, `${c.id} : un geste revient`);
+    list.forEach((m, i) => { assert.equal(m.character_id, c.id); assert.equal(presetOf(content, presets[i]!).microgame_id, m.id); });
+    fights.add(games.join());
+  }
+  assert.ok(fights.size > 40, `${fights.size} combats différents seulement`);
+});
+
+test("boss : une erreur sur une épreuve surprise se rejoue avec le même geste", () => {
+  const g = game({ mode: "training", target: { kind: "microgame", id: content.characters[0]!.boss_microgame_id } }).answer(true);
+  const { games, presets } = g.state.current;
+  g.answer(false).toQuestion();
+  assert.deepEqual(g.state.current.games, games);
+  assert.notEqual(g.state.current.presets[1], presets[1]);
+  assert.equal(presetOf(content, g.state.current.presets[1]!).microgame_id, games[1]);
+  g.answer(true).answer(true).answer(true);
+  assert.deepEqual([g.of("round")[0]!.won, g.of("round")[0]!.microgame_id], [true, content.characters[0]!.boss_microgame_id]);
 });
 
 test("boss battu avec une erreur : gagné, mais pas parfait", () => {
@@ -313,7 +340,8 @@ test("les modificateurs changent les vies, le score, les repères et le sens", (
 test("chaque question produit un écran complet : consigne remplie, axe qui contient la réponse", () => {
   for (const p of content.presets) {
     const mg = microgameOf(content, p.microgame_id), s = game().state;
-    s.current = { ...s.current, microgame_id: mg.id, presets: [p.id], params: [p.params], index: 0 };
+    const choices = "over" in mg.validator_rule ? itemsOf(mg, p.params, mg.validator_rule.over).map((x) => x.label) : [];
+    s.current = { ...s.current, microgame_id: mg.id, games: [mg.id], presets: [p.id], params: [p.params], index: 0, choices };
     const v = viewOf(content, s);
     assert.doesNotMatch(v.prompt, /[{}]|undefined|NaN/, p.id);
     if (v.axis) {
@@ -394,6 +422,16 @@ test("règle « tranche nette » : viser juste rapporte plus que viser à peu pr
   assert.fail("aucun micro-jeu à viser");
 });
 
+test("la règle du personnage sert au moins deux fois avant son boss, quel que soit le tirage", () => {
+  for (const [type, applies] of [["clean_cut", (id: string) => microgameOf(content, id).validator_rule.check === "within_tolerance"], ["burst", (id: string) => microgameOf(content, id).phases > 1]] as const) for (let k = 0; k < 12; k++) {
+    const { g } = chapter(type, `chapitre-${k}`), ids: string[] = [], before = rules.modes.story.rounds_before_boss!;
+    for (let i = 0; i < before; i++) { g.toQuestion(); ids.push(g.state.current.microgame_id); g.round(true); }
+    assert.ok(ids.filter(applies).length >= 2, `${type} ${k} : ${ids.join(" ")}`);
+    assert.equal(new Set(ids).size, before);
+    ids.slice(1).forEach((id, i) => assert.notEqual(microgameOf(content, id).mechanic_type, microgameOf(content, ids[i]!).mechanic_type));
+  }
+});
+
 test("règle « détour » : la première erreur est gratuite, pas la deuxième", () => {
   const { g } = chapter("detour");
   const start = g.toQuestion().state.players[0]!.lives!;
@@ -463,4 +501,16 @@ test("les règles ne jouent que dans leur chapitre, et leurs textes sont complet
   for (let i = 0; i < 40 && g.state.stage.id !== "over"; i++) g.round(i % 9 !== 8);
   assert.ok(g.of("round").every((r) => r.house === null));
   for (const { house_rule: r } of content.characters) for (const text of [r.description, r.stamp, r.announce]) if (text) assert.doesNotMatch(houseText(r, text, 2), /[{}]|NaN|undefined/);
+});
+
+test("pile de caisses : elle ne cède que si une caisse en écrase une plus légère", () => {
+  const mg = content.microgames.find((m) => m.mechanic_type === "stack" && (content.presets.find((p) => p.microgame_id === m.id)!.expected as string[]).length === 4)!;
+  const p = content.presets.find((x) => x.microgame_id === mg.id)!, [a, b, c, d] = p.expected as [string, string, string, string];
+  const verdict = (...labels: string[]) => judge(mg, p, { kind: "labels", labels });
+  assert.equal(verdict(b), "incomplete");
+  assert.equal(verdict(a, c), "incomplete");
+  assert.equal(verdict(a, c, b), "wrong");
+  assert.equal(verdict(b, a), "wrong");
+  assert.equal(verdict(a, b, c), "incomplete");
+  assert.equal(verdict(a, b, c, d), "right");
 });

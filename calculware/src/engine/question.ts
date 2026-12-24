@@ -4,7 +4,8 @@
 import type { Content } from "../content/types.ts";
 import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
-import type { Difficulty } from "../schemas/rules.ts";
+import type { Difficulty, Rules } from "../schemas/rules.ts";
+import { effortOf } from "./effort.ts";
 import { itemsOf, solve } from "./math/solve.ts";
 import { random, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
@@ -25,13 +26,19 @@ export const roomFor = (d: Difficulty, depth: number): number | null => {
 export const itemCount = (mg: Microgame, params: Record<string, unknown>): number => ("over" in mg.validator_rule ? (params[mg.validator_rule.over] as unknown[]).length : 0);
 
 /** Enlève des étiquettes d'une question trop chargée. Il reste toujours de quoi répondre, et de quoi se tromper. */
-export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, depth: number): Record<string, unknown> {
-  const room = roomFor(d, depth), rule = mg.validator_rule, { params } = preset;
-  if (room === null || !("over" in rule) || rule.check === "pick_one" || "row" in mg.view) return params;
+export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, depth: number, rules: Rules): Record<string, unknown> {
+  const rule = mg.validator_rule, { params } = preset;
+  if (!("over" in rule) || rule.check === "pick_one" || "row" in mg.view) return params;
   const spec = mg.param_schema.fields[rule.over]!;
   // Une liste dessinée sur la figure (carte, diagramme) ne se coupe pas.
   if (spec.type !== "list" || spec.of === "point" || spec.of === "bar" || Object.values(mg.figure?.bind ?? {}).includes(rule.over)) return params;
-  const all = (params[rule.over] as Raw[]).map(labelOf), truth = solve(mg, params), told = `${preset.correction.answer} ${preset.correction.trap}`;
+  const all = (params[rule.over] as Raw[]).map(labelOf);
+  // Des étiquettes à calculer prennent plus de temps que des nombres : on en montre moins.
+  const read = [...all, ...("with" in rule ? (params[rule.with] as Raw[]).map(labelOf) : [])];
+  const affordable = Math.max(3, Math.floor(d.questions.max_effort_sec * all.length / read.reduce((n, l) => n + effortOf(l, rules), 0)));
+  const room = Math.min(roomFor(d, depth) ?? all.length, affordable);
+  if (room >= all.length) return params;
+  const truth = solve(mg, params), told = `${preset.correction.answer} ${preset.correction.trap}`;
   // Une étiquette dont parle la correction passe avant les autres.
   const first = (labels: string[]) => shuffle(rng, labels).sort((a, b) => +told.includes(b) - +told.includes(a));
   let keep: string[];
@@ -41,7 +48,7 @@ export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, 
   } else if (rule.check === "bins" && truth.kind === "bins") {
     // Au moins une étiquette par côté. Une carte de plus : on ne les voit qu'une par une.
     const bins = truth.bins.map((b) => shuffle(rng, b));
-    keep = [...bins.flatMap((b) => b.slice(0, 1)), ...shuffle(rng, bins.flatMap((b) => b.slice(1)))].slice(0, Math.max(room + 1, bins.length));
+    keep = [...bins.flatMap((b) => b.slice(0, 1)), ...shuffle(rng, bins.flatMap((b) => b.slice(1)))].slice(0, Math.max(Math.min(room + 1, affordable), bins.length));
   } else if (rule.check === "sum_to" && truth.kind === "labels") {
     keep = [...truth.labels, ...shuffle(rng, all.filter((l) => !truth.labels.includes(l))).slice(0, Math.max(1, room + 1 - truth.labels.length))];
   } else keep = shuffle(rng, all).slice(0, room);

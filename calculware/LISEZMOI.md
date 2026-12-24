@@ -7,9 +7,10 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 135 micro-jeux dont 7 boss, joués avec 20 gestes différents,
-2 026 questions, 13 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
-boss battu, et un défi du jour, le même pour toute une classe.
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 200 micro-jeux dont 7 boss, joués avec 29 gestes différents,
+2 845 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+boss battu, un défi du jour, le même pour toute une classe, et un profil avec 51 avatars et un carnet de tampons,
+et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 
 ## La règle de contenu : un seul geste mental
 
@@ -31,8 +32,47 @@ En mode Histoire, chaque personnage change la façon de jouer (`house_rule` dans
 | Hector Litre | Le temps en carton | le temps gagné est gardé pour le boss |
 | Basile Minuit | Pas d'horloge | pas de mèche : les yeux dans le noir disent le temps, points × 1,5 |
 
-Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
+Sur un chapitre, la tranche nette et la rafale servent au moins deux fois avant le boss, quel que soit le tirage
+(`picker.ts` › `weave`). Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
 ou les animations réduites.
+
+## Les objets qui ont un vrai poids
+
+Dix gestes utilisent la physique (cannon-es) : fronde, pile, plateau à pencher, chamboule-tout, balance, grue, tour à
+démonter, corde à trancher, catapulte, et « attraper », où les objets rebondissent et dévalent des planches.
+
+- **Le geste décide, la physique montre.** C'est ce que l'élève a visé qui part au moteur ; un rebond ne change jamais
+  la réponse. La fronde et la catapulte visent large, un lancer dans le vide ne coûte que du temps.
+- Le monde est à plat, de la même taille partout, et avance par pas de 1/120 s : même chute sur tous les appareils.
+- Les chutes d'« attraper » sont mesurées d'avance (`physics/falls.ts`) : un test vérifie l'heure et l'endroit de chaque arrivée.
+- Pour le plaisir seulement (`physics/heap.ts`) : débris de la bombe, boules du distributeur, averse de donuts.
+  Avec les animations réduites, ces effets disparaissent ou sont déjà posés.
+
+## Mon profil
+
+Tout reste sur l'appareil de l'élève ; rien n'est envoyé ni montré à quelqu'un d'autre.
+
+- **Avatars** (`avatars.json`) : 8 offerts, les autres se gagnent en jouant. La condition s'écrit comme celle d'un succès.
+  Un avatar gagné reste acquis.
+- **Carnet de tampons** (`stamps.ts`, `rules.json` › `stamps`) : un tampon par défi du jour réussi, bleu dès 6 réussites, rose
+  dès 9, doré pour un sans-faute. Le dessin change chaque jour (`scenes.json` › `stamps`), le même pour toute la classe.
+- Les défis terminés avant l'arrivée du carnet comptent chacun pour un tampon simple, sans date.
+- « Recommencer en gardant ma collection » garde aussi le carnet, les avatars et l'amitié.
+
+## L'amitié
+
+Au distributeur, un bibelot en double donne toujours ses points, et l'exemplaire en trop peut ensuite s'offrir à un
+personnage (`friendship.ts`, écran `screens/friend.ts` : depuis le distributeur, le musée ou l'affiche d'un chapitre).
+
+- **Rien de perdu, aucun avantage** : le premier exemplaire et les trophées ne s'offrent pas ; l'amitié ne donne ni vie, ni
+  temps, ni points de partie. Les doubles sortis avant son arrivée peuvent s'offrir aussi.
+- **Goûts** (`characters.json` › `friend`) : `likes`, les étagères qu'il aime (×2, le jeu le dit) ; `loves`, trois coups de
+  cœur (×3) à découvrir, avec un indice dans chacune des trois premières confidences.
+- **Cinq cœurs** (`rules.json` › `friendship`) : une confidence par cœur, une tenue à 2 et à 5 cœurs, un avatar à 3, un
+  accueil d'ami à 4. À 5 cœurs, il ne prend plus de cadeau : aucun double n'est gâché.
+- **Tenues** : `dyes` remplace un aplat de couleur par un autre dans les images du personnage (`cast.ts`). Aucune image à
+  ajouter ; le visage n'est pas touché.
+- Les cadeaux reçus s'entassent à ses pieds, avec un vrai poids.
 
 ## Pour donner envie de rejouer
 
@@ -42,15 +82,21 @@ ou les animations réduites.
   de la difficulté d'avant. Plus de vitesse, plus de farces, moins de vies, plus de points et de jetons.
 - **Questions selon la difficulté** (`difficulties` › `questions`, moteur : `question.ts`) : en Normal, 3 étiquettes (4 à partir
   de la manche 7) dont 2 bonnes au plus, des consignes directes et du temps pour juger chaque étiquette ; en Corsé, une
-  étiquette de plus ; en Cauchemar, tout, avec quelques consignes à l'envers (« tape les intrus » : `reverse` dans
+  étiquette de plus ; en Cauchemar, encore plus, avec quelques consignes à l'envers (« tape les intrus » : `reverse` dans
   `microgames.json`). La banque garde ses listes complètes : le jeu en retire au tirage, et la correction ne parle que
   de ce qui était à l'écran.
+- **Jamais une question impossible** (`effort.ts`) : le jeu estime le temps qu'il faut pour lire, réfléchir, juger chaque
+  étiquette et faire le geste (`rules.json` › `playability`). « 3 × 29 » compte plus que « 5 ». Le chrono raccourcit quand
+  la partie accélère, mais ne descend jamais sous ce temps, multiplié par la marge de la difficulté (`time_margin` : 1,3 en
+  Normal, 1,15 en Corsé, 1,05 en Cauchemar), plus ce que les farces font perdre. S'il y a trop à calculer
+  (`max_effort_sec`), il y a moins d'étiquettes ; ce qui défile ralentit. Ces durées sont estimées, pas mesurées en classe.
 - **La question change de place** (`rules.json` › `stagings`) : en haut, en bas, à gauche ou à droite, jamais deux fois de suite
   au même endroit. Elle tombe, glisse, arrive en remorque, ou c'est tout l'écran qui défile jusqu'à elle. Sur un écran
   étroit, gauche et droite deviennent haut et bas. Sans les effets, ou avec les animations réduites, elle change de
   place sans faire de numéro.
-- **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture et les cartes ; secouer
-  chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Rien n'est gardé ni envoyé,
+- **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture, les cartes et la bille du plateau ; secouer
+  chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Proposé sur téléphone et tablette
+  seulement, jamais sur un ordinateur, même à écran tactile. Rien n'est gardé ni envoyé,
   et le micro n'est jamais utilisé.
 - **Farces** (`pranks.json`) : patte de chat, peinture, panne de courant, neige, fausses pubs… Certaines ajoutent un peu
   de temps (`bonus_sec`, `time_mult`). On peut les couper dans les Réglages.
@@ -72,6 +118,7 @@ ou les animations réduites.
     npm run validate -- --details     # avec le temps de chaque micro-jeu
     npm run check                     # contenu, types et tests
     npm run build                     # reconstruit index.html, sw.js et manifest.webmanifest
+    npm run essai                     # construit essai.html : les nouveaux gestes, à part du jeu (jamais publié)
     npm run dev                       # sert le jeu sur http://localhost:4174, reconstruit à chaque rechargement
 
 Après toute modification de `src/`, lancer `npm run build` : c'est `index.html` qui est publié.
@@ -82,14 +129,15 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 
 | Fichier | Contenu |
 |---|---|
-| `characters.json` | personnages, répliques, effet visuel de chapitre, règle de la maison |
+| `characters.json` | personnages, répliques, amitié (goûts, confidences, tenues), effet visuel de chapitre, règle de la maison |
 | `microgames.json` | micro-jeux et boss : geste, durée, consigne, paramètres attendus, règle de validation |
 | `math-presets/*.json` | les questions : paramètres, réponse, tolérance, correction |
 | `modifiers.json` | modificateurs de série |
 | `pranks.json` | farces : effet, temps ajouté, gestes et micro-jeux où elles sont interdites |
 | `collectibles.json` | bibelots et catégories |
 | `achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
-| `rules.json` | tempo, modes, difficultés, médailles, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
+| `avatars.json` | avatars du profil : dessin, couleur, condition |
+| `rules.json` | tempo, modes, difficultés, médailles, tampons, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
 | `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |
 | `texts.json` | tous les textes de l'interface, tutoriel, crédits |
@@ -103,6 +151,8 @@ il signale toute erreur en français.
 - `level` : première classe où la notion est au programme. Un élève de 5e reçoit les lots 6e et 5e.
 - `tier` : 1 immédiat, 2 rapide, 3 demande un peu plus d'attention. Toujours un seul geste mental.
 - `tolerance` : seulement pour les gestes à viser, dans l'unité de la réponse ; sinon `null`.
+- `gesture_hint` (micro-jeux), `description` (farces) et textes de l'interface : une phrase, ou `{ "touch": …, "mouse": … }` si le
+  geste ne se dit pas pareil au doigt et à la souris. Un test refuse « doigt », « téléphone » ou « secoue » à la souris.
 - Les nombres s'écrivent à la française : « 1 250,5 », « 3/4 », « 7 × 8 », « −3 », « 1 h 30 min ».
 
 ## Ce que le vérificateur contrôle
@@ -113,7 +163,7 @@ il signale toute erreur en français.
 - tolérance assez large pour un doigt, sans accepter la graduation voisine ;
 - moins d'une chance sur trois environ de réussir au hasard ;
 - égalités et comparaisons des corrections, et présence de la bonne valeur ;
-- temps suffisant au tempo maximal (lecture, réflexion, geste), sauf plafond posé par un modificateur ;
+- durée suffisante au rythme de départ, et aucune question si lourde qu'il faudrait plus de 12,5 s au tempo maximal ;
 - une consigne à l'envers vise exactement les autres étiquettes, et le piège les cite toutes ;
 - collection et succès réellement faisables ; au moins une vie avec toute combinaison de modificateurs ;
 - longueur des boucles musicales, et un son pour chaque moment du jeu.
@@ -126,18 +176,22 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 |---|---|
 | `run.ts` | la partie : `startRun(content, config)` puis `step(content, state, event)` → nouvel état + effets |
 | `round-view.ts` | ce qu'il faut afficher pour la question : consigne, axe, étiquettes, figure, repères |
-| `tempo.ts` | vitesse, paliers et plafonds |
+| `tempo.ts` | vitesse, paliers et plafonds, durée du chrono |
+| `effort.ts` | temps qu'il faut à un élève pour une question |
 | `picker.ts`, `rng.ts` | tirage des micro-jeux et des questions, hasard à graine |
 | `judge.ts` | juste, faux ou incomplet |
 | `question.ts` | la question telle qu'elle est posée : étiquettes retirées, consigne à l'envers, correction accordée |
 | `pranks.ts` | tirage des farces et de la place de la question |
 | `modifiers.ts` | combinaisons permises et effets cumulés |
+| `friendship.ts` | cadeaux, niveaux d'amitié, tenues |
 | `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
+| `stamps.ts` | carnet du défi du jour : tampons, mois, dessin du jour |
 | `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |
 | `audio/` | lecture des partitions et synthèse Web Audio |
 
 Déroulé d'une manche : `announce` → `playing` → `success` ou `correction` → (`speed_up`) → manche suivante.
-Un boss passe par `boss_intro` et pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
+Un boss passe par `boss_intro`, enchaîne 3 épreuves surprises empruntées aux mini-jeux de son personnage (gestes tous différents,
+`rules.json` › `boss`), puis sa propre question. Il pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
 
 Défi du jour : la graine vient de la date, tout le monde reçoit donc la même série ; un seul essai compte (écran : `src/ui/screens/daily.ts`).
 Une rafale (`phases` de 2 ou 3 hors boss) enchaîne plusieurs questions sous la même mèche.
@@ -149,11 +203,13 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 | Fichier | Rôle |
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
-| `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, capsules, musée, jukebox, réglages |
-| `mechanics/` | les 20 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
+| `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, défi du jour, profil, capsules, musée, jukebox, réglages |
+| `mechanics/` | les 29 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts` |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
+| `avatar.ts` | l'avatar du joueur et le tampon du jour |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
-| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or) et `places.css` (la question qui change de place) |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or), `places.css` (la question qui change de place), `physique.css` (gestes physiques) et `profil.css` |
+| `physics/` | le poids des objets (cannon-es) : un monde à plat de 13 × 8 unités, le même partout, à pas de temps fixe ; il montre, le moteur juge |
 | `tilt.ts` | pencher et secouer l'appareil |
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).

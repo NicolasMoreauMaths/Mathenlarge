@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, shortText } from "./common.ts";
+import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, byDevice, shortText } from "./common.ts";
 
 // ── Paramètres : chaque micro-jeu décrit lui-même la forme de ses lots ─────────
 
@@ -71,6 +71,15 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   hold_fill: ["within_tolerance"],
   slice: ["pick_one", "pick_all"],
   drive: ["pick_all"],
+  sling: ["pick_one"],
+  roll: ["pick_one"],
+  stack: ["order", "sum_to"],
+  knock: ["pick_one", "pick_all"],
+  balance: ["pick_one"],
+  crane: ["pick_one", "bins"],
+  pull: ["pick_one"],
+  rope: ["pick_one", "pick_all"],
+  catapult: ["pick_one"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -92,6 +101,18 @@ export const View = z.discriminatedUnion("mechanic_type", [
   /** Comme « hop », mais la route avance toute seule. */
   z.strictObject({ mechanic_type: z.literal("drive"), row: z.number().int().min(2).max(3) }),
   z.strictObject({ mechanic_type: z.literal("slice") }),
+  // Les gestes à vraie pesanteur : lancer, faire rouler, empiler, renverser, peser, lâcher, tirer, couper, catapulter.
+  z.strictObject({ mechanic_type: z.literal("sling") }),
+  z.strictObject({ mechanic_type: z.literal("roll") }),
+  z.strictObject({ mechanic_type: z.literal("stack") }),
+  z.strictObject({ mechanic_type: z.literal("knock") }),
+  /** Ce qui est déjà posé sur chaque plateau : il manque un poids à droite. */
+  z.strictObject({ mechanic_type: z.literal("balance"), left: Template, right: Template }),
+  /** slots : ce qui est écrit sur les bacs quand on trie plusieurs charges ; null : une seule charge, un bac par réponse. */
+  z.strictObject({ mechanic_type: z.literal("crane"), slots: z.array(shortText(16)).min(2).max(3).nullable() }),
+  z.strictObject({ mechanic_type: z.literal("pull") }),
+  z.strictObject({ mechanic_type: z.literal("rope") }),
+  z.strictObject({ mechanic_type: z.literal("catapult") }),
   z.strictObject({ mechanic_type: z.literal("pop_order") }),
   z.strictObject({ mechanic_type: z.literal("hold_fill"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
   z.strictObject({ mechanic_type: z.literal("link") }),
@@ -144,7 +165,7 @@ export const Microgame = z.strictObject({
   preset_bank: Theme,
   scene: shortText(120),
   prompt: Template,
-  gesture_hint: shortText(70),
+  gesture_hint: byDevice(shortText(70)),
   /** Repères que le modificateur « sans repère » a le droit de cacher. */
   visual_guides: z.array(Id),
   figure: Figure.nullable(),
@@ -152,7 +173,7 @@ export const Microgame = z.strictObject({
   param_schema: ParamSchema,
   validator_rule: ValidatorRule,
   /** La même chose à l'envers (« tape les intrus »), pour les difficultés qui le demandent. Dans la correction, réponse et piège s'échangent. */
-  reverse: z.strictObject({ prompt: Template, verb_call: Verb, gesture_hint: shortText(70), validator_rule: ValidatorRule }).optional(),
+  reverse: z.strictObject({ prompt: Template, verb_call: Verb, gesture_hint: byDevice(shortText(70)), validator_rule: ValidatorRule }).optional(),
 })
   .refine((m) => m.view.mechanic_type === m.mechanic_type, { path: ["view"], message: "« view » ne correspond pas à « mechanic_type »" })
   .refine((m) => CHECKS_BY_MECHANIC[m.mechanic_type].includes(m.validator_rule.check), { path: ["validator_rule"], message: "règle impossible avec ce geste" })

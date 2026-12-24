@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { missingArt } from "../src/content/check-art.ts";
 import { readDrawings, readFrames, renderGame } from "../src/scripts/build.ts";
+import type { ByDevice } from "../src/schemas/common.ts";
+import { handheld } from "../src/ui/tilt.ts";
 import { content } from "./bot.ts";
 
 const ROOT = join(import.meta.dirname, ".."), UI = join(ROOT, "src", "ui");
@@ -48,4 +50,21 @@ test("la page livrée est à jour, autonome, avec ses icônes", async () => {
   assert.doesNotMatch(html, /url\(["']?https?:/);
   const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.webmanifest"), "utf8")) as { icons: { src: string }[] };
   for (const i of manifest.icons) assert.ok(existsSync(join(ROOT, i.src)), i.src);
+});
+
+test("à la souris, aucune consigne ne parle de doigt, de téléphone ni de secousse", () => {
+  const mouse = (x: ByDevice) => (typeof x === "string" ? x : x.mouse);
+  const { ui, tutorial } = content.texts;
+  // Les seuls textes qui en parlent ne s'affichent qu'une fois les capteurs d'un téléphone vraiment en marche.
+  const sensors = ["set.tilt", "set.tilt_help", "set.tilt_no", "gesture.tilt", "gesture.shake"];
+  const said = [...content.microgames.flatMap((m) => [m.gesture_hint, m.reverse?.gesture_hint ?? ""]), ...content.pranks.map((p) => p.description), ...tutorial.map((s) => s.text), ...Object.entries(ui).filter(([k]) => !sensors.includes(k)).map(([, v]) => v)].map(mouse);
+  assert.deepEqual(said.filter((s) => /doigt|téléphone|secou|penche/i.test(s)), []);
+  assert.deepEqual(content.microgames.map((m) => m.verb_call).filter((v) => /SECOU|PENCH|SHAKE/.test(v)), []);
+});
+
+test("bouger l'appareil : proposé sur téléphone et tablette, jamais sur un ordinateur, même tactile", () => {
+  const PHONES: [string, number][] = [["Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/140 Mobile Safari/537.36", 5], ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", 5], ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18 Safari/605", 5]];
+  const COMPUTERS: [string, number][] = [["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140", 10], ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18 Safari/605", 0], ["Mozilla/5.0 (X11; CrOS x86_64 15000) Chrome/140", 10], ["Mozilla/5.0 (X11; Linux x86_64) Firefox/140", 0]];
+  for (const [agent, points] of PHONES) assert.equal(handheld(agent, points), true, agent);
+  for (const [agent, points] of COMPUTERS) assert.equal(handheld(agent, points), false, agent);
 });

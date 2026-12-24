@@ -49,7 +49,7 @@ export const tutorial = (app: App, after: () => Screen = () => hub(app)): Screen
       h("div", { class: "tuto-who" }, app.bust(c.id, s.mood as "joie").el, h("small", { class: "nameplate" }, c.name)),
       h("div", { class: "tuto-say", "aria-live": "polite" },
         h("div", { class: "tuto-art" }, ...s.art.map((a, k) => { const el = icon(a); el.style.setProperty("--i", String(k)); return el; })),
-        h("h1", {}, s.title), h("p", {}, fillText(s.text, holes)),
+        h("h1", {}, s.title), h("p", {}, fillText(app.say(s.text), holes)),
         h("div", { class: "row" }, h("div", { class: "dots" }, ...steps.map((_, k) => h("i", { class: k === i ? "on" : "" }))),
           i < steps.length - 1 ? app.button(app.t("nav.skip"), leave, { cls: "quiet" }) : null,
           app.button(app.t(i < steps.length - 1 ? "nav.next" : "nav.go"), next, { cls: "go", focus: true }))));

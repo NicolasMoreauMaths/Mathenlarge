@@ -43,8 +43,8 @@ const virtual: Plugin = {
   },
 };
 
-/** La page complète, sans rien écrire. */
-export async function renderGame(): Promise<{ html: string; title: string; tagline: string }> {
+/** La page complète, sans rien écrire. entry : le point de départ, celui du jeu ou celui d'une page d'essai. */
+export async function renderGame(entry = join(SRC, "ui", "main.ts")): Promise<{ html: string; title: string; tagline: string }> {
   const report = validateContent(readRawContent());
   if (!report.content) throw new Error("Contenu invalide, construction annulée (voir « npm run validate ») :\n" + report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n"));
   const missing = missingArt(report.content, Object.keys(readDrawings()), Object.fromEntries(Object.entries(readFrames()).map(([k, v]) => [k, Object.keys(v)])));
@@ -52,7 +52,7 @@ export async function renderGame(): Promise<{ html: string; title: string; tagli
 
   const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
   const [js, css] = await Promise.all([
-    build({ ...options, entryPoints: [join(SRC, "ui", "main.ts")], format: "iife", target: "es2022", plugins: [virtual] }),
+    build({ ...options, entryPoints: [entry], format: "iife", target: "es2022", plugins: [virtual] }),
     build({ ...options, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
   ]);
   const { title, tagline } = report.content.texts;

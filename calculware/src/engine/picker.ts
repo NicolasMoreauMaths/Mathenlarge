@@ -22,9 +22,19 @@ export const presetOf = (content: Content, id: string): Preset => {
   return p;
 };
 
+/** Les questions rangées une fois pour toutes par micro-jeu : on les redemande à chaque manche. */
+const banks = new WeakMap<Preset[], Map<string, Preset[]>>();
+function bankOf(all: Preset[]): Map<string, Preset[]> {
+  let bank = banks.get(all);
+  if (!bank) {
+    banks.set(all, bank = new Map());
+    for (const p of all) { const own = bank.get(p.microgame_id); if (own) own.push(p); else bank.set(p.microgame_id, [p]); }
+  }
+  return bank;
+}
 /** Questions que ce joueur a le droit de voir : sa classe et celles d'avant. */
 export const openPresets = (content: Content, mg: Microgame, level: Level): Preset[] =>
-  content.presets.filter((p) => p.microgame_id === mg.id && LEVELS.indexOf(p.level) <= LEVELS.indexOf(level));
+  (bankOf(content.presets).get(mg.id) ?? []).filter((p) => LEVELS.indexOf(p.level) <= LEVELS.indexOf(level));
 
 const rank = (level: Level) => LEVELS.indexOf(level);
 
@@ -53,9 +63,25 @@ export function openBosses(content: Content, level: Level, target: Target = { ki
   return fitting.length ? fitting : own;
 }
 
+/** Les micro-jeux où la règle du personnage s'applique, et le nombre de manches avant son boss. */
+type House = { signature: (m: Microgame) => boolean; before: number };
+
+/** Dans un chapitre, la règle du personnage doit servir : un micro-jeu où elle s'applique dans chaque moitié, avant le boss. */
+function weave(out: Microgame[], signature: (m: Microgame) => boolean, before: number): void {
+  const half = Math.floor((before - 1) / 2);
+  for (const from of [0, half]) {
+    if (out.slice(from, from + half).some(signature)) continue;
+    const at = out.findIndex((m, i) => i >= from + half && signature(m));
+    if (at < 0) return;
+    const [m] = out.splice(at, 1), fits = (i: number) => out[i - 1]?.mechanic_type !== m!.mechanic_type && out[i]?.mechanic_type !== m!.mechanic_type;
+    const spots = Array.from({ length: half - 1 }, (_, i) => from + half - 1 - i);
+    out.splice(spots.find(fits) ?? spots[0]!, 0, m!);
+  }
+}
+
 /** Un sac neuf : d'abord les mini-jeux jamais rencontrés, puis ceux que l'on n'a pas vus depuis longtemps.
  *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage. */
-function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[]): string[] {
+function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[], house: House | null): string[] {
   const age = (m: Microgame) => (!known.includes(m.id) ? 0 : recent.includes(m.id) ? 2 : 1);
   const left = shuffle(rng, pool).sort((a, b) => age(a) - age(b)), out: Microgame[] = [];
   while (left.length) {
@@ -65,13 +91,14 @@ function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: st
     out.push(next);
     left.splice(left.indexOf(next), 1);
   }
+  if (house) weave(out, house.signature, house.before);
   return out.map((m) => m.id);
 }
 
 /** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
-export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = []): { mg: Microgame; bag: string[] } {
+export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = [], house: House | null = null): { mg: Microgame; bag: string[] } {
   let rest = bag.filter((id) => pool.some((m) => m.id === id));
-  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent);
+  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent, house);
   return { mg: microgameOf(content, rest[0]!), bag: rest.slice(1) };
 }
 
@@ -95,4 +122,15 @@ export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Le
   const out: Preset[] = [];
   while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, tiers, { used, exclude: out.map((p) => p.id), tier }));
   return out;
+}
+
+/** Mini-jeux qu'un boss peut emprunter à son personnage, pour cette classe : jamais son propre geste. */
+export const guestsOf = (content: Content, boss: Microgame, level: Level): Microgame[] =>
+  playable(content, { kind: "character", id: boss.character_id }, level).filter((m) => m.mechanic_type !== boss.mechanic_type);
+
+/** Les épreuves surprises d'un boss : des gestes tous différents, d'abord parmi les mini-jeux que le joueur connaît. */
+export function drawGuests(content: Content, rng: Rng, boss: Microgame, level: Level, known: string[]): Microgame[] {
+  const pool = shuffle(rng, guestsOf(content, boss, level)).sort((a, b) => +known.includes(b.id) - +known.includes(a.id)), out: Microgame[] = [];
+  for (const m of pool) if (out.length < content.rules.boss.guests && !out.some((x) => x.mechanic_type === m.mechanic_type)) out.push(m);
+  return shuffle(rng, out);
 }

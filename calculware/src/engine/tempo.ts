@@ -6,7 +6,9 @@ import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import type { Prank } from "../schemas/pranks.ts";
-import type { Difficulty } from "../schemas/rules.ts";
+import type { Difficulty, Rules } from "../schemas/rules.ts";
+import { neededSeconds } from "./effort.ts";
+import type { Asked } from "./question.ts";
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -30,6 +32,19 @@ export function paceOf(content: Content, mg: Microgame, pace: number): number {
   return own === undefined ? pace : Math.min(pace, own);
 }
 
+/** Secondes qu'une épreuve empruntée apporte à la manche d'un boss. */
+export const guestSeconds = (content: Content, mg: Microgame): number => guestSecondsOf(content.rules, mg);
+export const guestSecondsOf = ({ boss }: Rules, mg: Microgame): number => Math.max(boss.guest_min_sec, (mg.base_duration_sec / mg.phases) * boss.guest_time);
+
 /** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile, chaque farce, et ce que la question demande de lire. */
 export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number, pranks: Prank[] = [], extra = 0): number =>
   (mg.base_duration_sec + extra + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0) + pranks.reduce((s, p) => s + p.bonus_sec, 0)) * pranks.reduce((k, p) => k * p.time_mult, 1) / mult;
+
+/** Temps qu'il faut pour répondre à toutes ces questions. Une consigne qui ne change pas ne se lit qu'une fois. */
+export const neededFor = (rules: Rules, asks: Asked[], mult: number): number =>
+  asks.reduce((s, { mg, preset: p }, i) => s + neededSeconds(mg, p.params, p.tier, rules, mult, asks[i - 1]?.mg.id === mg.id && !mg.prompt.includes("{")), 0);
+
+/** Durée sous laquelle le chrono ne descend jamais, même au plus vite : le temps qu'il faut, la marge de la difficulté, et ce que les farces font perdre. */
+export function leastSeconds(rules: Rules, asks: Asked[], mult: number, d: Difficulty, pranks: Prank[] = [], bonus = 0): number {
+  return neededFor(rules, asks, mult) * Math.max(1, pranks.reduce((k, p) => k * p.time_mult, d.time_margin)) + pranks.reduce((s, p) => s + p.bonus_sec, bonus);
+}

@@ -8,7 +8,8 @@ import { h } from "../dom.ts";
 import { confetti, sceneOf } from "../scene.ts";
 import { capsules } from "./capsules.ts";
 import { hub } from "./hub.ts";
-import { copyButton, squares, triedToday } from "./daily.ts";
+import { avatarPic } from "../avatar.ts";
+import { bookButton, copyButton, squares, stampLine, triedToday } from "./daily.ts";
 import type { Haul } from "./play.ts";
 import { freeSetup, setup } from "./setup.ts";
 import { trinket } from "../trinket.ts";
@@ -39,11 +40,13 @@ export const ending = (app: App, r: Result): Screen => {
         relay ? h("div", { class: "versus" }, ...r.players.map((p, i) => h("div", { class: `side p${i} ${end.winner === i ? "best" : ""}` }, h("small", {}, t(i ? "relay.p2" : "relay.p1")), h("b", {}, formatNumber(p.score)), end.winner === i ? icon("couronne") : null)))
           : score,
         counted ? squares(app, mine!) : mine ? h("p", { class: "one-try" }, icon("livre"), h("span", {}, t("daily.off_record", { n: formatNumber(mine.score) }))) : null,
+        counted ? h("div", { class: "stamp-row" }, stampLine(app, mine!), bookButton(app)) : null,
         h("ul", { class: "facts" }, h("li", {}, icon("manette"), t("end.rounds", { n: end.rounds })), relay ? null : h("li", {}, icon("flamme"), t("end.streak", { n: haul.bestStreak })), h("li", { class: "won" }, icon("jeton"), t("end.tokens", { n: haul.tokens }))),
         prize ? h("div", { class: "won-prize" }, h("div", { class: "vitrine" }, trinket(prize)), h("div", {}, h("small", {}, t("end.trophy")), h("b", {}, prize.name), opened ? h("span", {}, icon(content.scenes.difficulties[harder!.id]!), `${t("end.harder_text")} : ${harder!.label}`) : null)) : null,
         haul.gold ? h("div", { class: "gold-won" }, h("div", { class: "gold-pic" }, app.bust(haul.gold, "triomphe").el), h("div", {}, h("b", {}, t("gold.won", { name: app.character(haul.gold).name })), h("span", {}, t("gold.won_text", { n: content.rules.gold.tokens })))) : null,
         freeNow ? h("div", { class: "free-now" }, icon(content.scenes.menu.free), h("div", {}, h("b", {}, t("end.free_open")), h("span", {}, t("end.free_open_text")))) : null,
         medals.length ? h("div", { class: "medal-row" }, h("small", {}, t("end.medals")), ...medals.map(({ m, n }) => h("span", {}, icon(content.scenes.medals[m.id]!, "", m.label), `× ${n}`))) : null,
+        haul.avatars.length ? h("div", { class: "new-face" }, h("small", {}, t("end.avatar")), ...haul.avatars.map((a) => h("span", {}, avatarPic(app, a), a.name))) : null,
         haul.unlocked.length ? h("div", { class: "unlocked" }, h("small", {}, t("end.unlocked")), ...haul.unlocked.map((a) => h("span", { class: "medal-chip" }, icon("medaille"), a.name))) : null,
       ),
       // Les boutons restent toujours visibles, même quand il y a beaucoup à fêter.
@@ -53,17 +56,18 @@ export const ending = (app: App, r: Result): Screen => {
         canOpen(content, app.profile) ? app.button(t("end.capsule"), () => app.go(() => capsules(app)), { cls: "gold", art: "ticket" }) : null,
         app.button(t("end.menu"), home, { cls: "quiet" }))),
     h("aside", { class: "ending-who" }, h("p", { class: "bubble on" }, line), app.bust(r.who, end.outcome === "won" || haul.record ? "triomphe" : end.outcome === "lost" ? "rate" : "joie").el));
-  let frame = 0;
+  let frame = 0, thud: ReturnType<typeof setTimeout> | undefined;
   return {
     el, back: home, theme: content.audio.screens.title,
     shown: () => {
       if (haul.record) app.cue("record");
+      if (counted && el.querySelector(".seal")) thud = setTimeout(() => app.cue("box_land"), app.calm ? 0 : 1050);
       if (party) confetti(app, el);
       if (app.calm || relay) { score.textContent = t("end.score", { n: formatNumber(total) }); return; }
       const start = performance.now();
       const run = (now: number) => { const k = Math.min(1, Math.max(0, now - start) / 900); score.textContent = t("end.score", { n: formatNumber(Math.round(total * (1 - (1 - k) ** 3))) }); if (k < 1) frame = requestAnimationFrame(run); };
       frame = requestAnimationFrame(run);
     },
-    destroy: () => cancelAnimationFrame(frame),
+    destroy: () => { cancelAnimationFrame(frame); clearTimeout(thud); },
   };
 };

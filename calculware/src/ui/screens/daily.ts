@@ -8,7 +8,10 @@ import { icon } from "../art.ts";
 import { h } from "../dom.ts";
 import { placeOf } from "../scene.ts";
 import { openCharacters } from "../../engine/picker.ts";
+import { stampMark } from "../avatar.ts";
+import { stampFor } from "../../engine/stamps.ts";
 import { hub } from "./hub.ts";
+import { profile as myProfile } from "./profile.ts";
 import { play } from "./play.ts";
 
 export const today = (): string => dayOf(new Date());
@@ -25,6 +28,14 @@ export const squares = (app: App, d: Daily): HTMLElement => {
   return h("div", { class: "squares", role: "img", "aria-label": app.t("daily.squares", { n: won, m: n }) },
     ...Array.from({ length: n }, (_, i) => { const r = d.rounds[i], boss = i === n - 1; return h("i", { class: `${r ? (r.won ? "won" : "missed") : ""} ${boss ? "boss" : ""}`, style: `--i:${i}` }, r ? icon(r.won ? (boss ? "couronne" : "coche") : "croix") : boss ? icon("couronne") : null); }));
 };
+
+/** Le tampon gagné aujourd'hui ; sinon, ce qu'il fallait pour l'avoir. */
+export const stampLine = (app: App, d: Daily): HTMLElement | null => {
+  if (!d.done) return null;
+  const g = stampFor(app.content, d.rounds.filter((r) => r.won).length);
+  return g ? h("div", { class: "stamped" }, stampMark(app, d.day, g), h("span", {}, app.t("daily.stamp", { name: g.label }))) : h("p", { class: "small" }, app.t("daily.no_stamp", { n: app.content.rules.stamps[0]!.wins }));
+};
+export const bookButton = (app: App): HTMLElement => app.button(app.t("daily.book"), () => app.go(() => myProfile(app)), { art: app.content.scenes.menu.stamps });
 
 /** Le texte à coller dans un message : la date, la classe, les cases, le score. Rien sur le joueur, aucune réponse. */
 export const shareText = (app: App, d: Daily): string => [
@@ -65,11 +76,11 @@ export const daily = (app: App): Screen => {
         h("div", { class: "calendar", "aria-hidden": "true" }, icon(content.scenes.menu.daily), h("b", {}, String(Number(today().slice(8))))),
         h("h2", {}, dayName(today(), true)),
         h("p", {}, tried ? t(tried.done ? "daily.come_back" : "daily.unfinished") : rules.description),
-        tried ? squares(app, tried) : h("ul", { class: "facts" }, h("li", {}, icon("manette"), t("daily.length", { n: rules.rounds_before_boss })), h("li", {}, icon("livre"), `${t("setup.level")} : ${level[0]}ᵉ`), h("li", {}, icon("jeton"), t("end.tokens", { n: content.rules.capsules.tokens_per_daily }))),
+        tried ? squares(app, tried) : h("ul", { class: "facts" }, h("li", {}, icon("manette"), t("daily.length", { n: rules.rounds_before_boss })), h("li", {}, icon("livre"), `${t("setup.level")} : ${level[0]}ᵉ`), h("li", {}, icon("jeton"), t("end.tokens", { n: content.rules.capsules.tokens_per_daily })), h("li", {}, icon(content.scenes.menu.stamps), t("daily.stamp_goal", { n: content.rules.stamps[0]!.wins }))),
+        tried ? stampLine(app, tried) : null,
         tried ? h("strong", { class: "final" }, t("end.score", { n: formatNumber(tried.score) })) : h("p", { class: "one-try" }, icon("bombe"), h("span", {}, t("daily.one_try"))),
-        h("div", { class: "row" }, tried ? copyButton(app, tried) : null, launch),
-        tried ? h("small", {}, t("daily.replay_help")) : null,
-        profile.daily_days ? h("small", { class: "days" }, t("daily.days", { n: profile.daily_days })) : null),
+        h("div", { class: "row" }, tried ? copyButton(app, tried) : null, bookButton(app), launch),
+        tried ? h("small", {}, t("daily.replay_help")) : null),
       h("div", { class: "daily-crowd" }, ...openCharacters(content, level).slice(-5).map((c, i) => app.bust(c.id, (["joie", "malice", "triomphe"] as const)[i % 3]).el))),
   };
 };

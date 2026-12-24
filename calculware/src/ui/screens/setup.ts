@@ -11,6 +11,8 @@ import { icon } from "../art.ts";
 import { h } from "../dom.ts";
 import { placeOf, sceneOf } from "../scene.ts";
 import { Tilt } from "../tilt.ts";
+import { friendLevel, GOLD, lookOf, wearLook } from "../../engine/friendship.ts";
+import { visitButton } from "./friend.ts";
 import { hub, stall } from "./hub.ts";
 import { play } from "./play.ts";
 
@@ -26,12 +28,17 @@ export const goldMeter = (app: App, id: string, count = false): HTMLElement => {
   const g = goldProgress(app.content, app.profile, id), won = app.profile.gold.includes(id), n = won ? g.goal : g.value, label = won && !count ? app.t("gold.title") : app.t("gold.short", { n, m: g.goal });
   return h("span", { class: `meter gold-meter ${won ? "full" : ""}`, style: `--p:${g.goal ? n / g.goal : 0}` }, h("i"), h("span", {}, won ? icon("etincelles") : null, label));
 };
+/** Ce qu'il dit en arrivant : sa devise, ou un mot d'ami. */
+export const hello = (app: App, id: string): string => {
+  const { friend: f, motto } = app.character(id);
+  return friendLevel(app.content, app.profile, id) >= app.content.rules.friendship.greeting_level ? f.greetings[app.profile.stats.rounds % f.greetings.length]! : motto;
+};
 /** L'encadré des défis, avec le bouton pour mettre ou ranger la tenue en or. */
 export const goldCard = (app: App, id: string, redraw: () => void): HTMLElement => {
-  const won = app.profile.gold.includes(id), on = won && !app.profile.gold_off.includes(id);
+  const won = app.profile.gold.includes(id), on = won && lookOf(app.content, app.profile, id) === GOLD;
   return h("div", { class: "gold-card" }, h("div", { class: "gold-top" }, h("b", {}, app.t(won ? "gold.title" : "gold.goal")), crowns(app, id)), goldMeter(app, id, true),
     won ? h("label", { class: "set-row toggle" }, h("span", {}, app.t("gold.wear")), h("input", { type: "checkbox", role: "switch", checked: on, class: "wear", onchange: () => {
-      app.update({ ...app.profile, gold_off: on ? [...app.profile.gold_off, id] : app.profile.gold_off.filter((x) => x !== id) }); redraw();
+      app.update(wearLook(app.content, app.profile, id, on ? "" : GOLD)); redraw();
     } }), h("i", { class: "lever", "aria-hidden": "true" })) : h("small", {}, app.t("gold.help")));
 };
 /** La médaille d'un mini-jeu dans l'album. */
@@ -188,11 +195,12 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
           c ? portrait : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).filter((x) => !guests || guests.includes(x.id)).map((x) => app.bust(x.id, "joie").el)),
           h("div", { class: "intro-text" },
             c && !mg ? h("em", {}, c.title) : null,
-            c && !mg ? h("q", {}, c.motto) : null,
+            c && !mg ? h("q", {}, hello(app, c.id)) : null,
             h("p", {}, mg ? mg.scene : c && choice.mode === "story" ? c.bio : rules.description),
             guests && guests.length > 1 ? door : null,
             c && choice.mode === "story" ? houseCard(app, c.id) : null,
             c && choice.mode === "story" ? goldBox : null,
+            c && choice.mode === "story" ? visitButton(app, c.id, () => setup(app, { ...choice, difficulty }, from)) : null,
             games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name), medalIcon(app, m.id)))) : null)),
         h("section", { class: "poster options" }, ranked ? h("h2", {}, t("setup.difficulty")) : null, ranked ? levels : null, ranked && !profile.settings.pranks ? h("p", {}, t("setup.pranks_off")) : null, moves(), h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
         h("footer", { class: "launch" }, recap, app.button(t("nav.start"), launch, { cls: "go huge", focus: true })))),
