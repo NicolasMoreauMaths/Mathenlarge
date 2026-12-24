@@ -133,9 +133,11 @@ export class Decor {
 
   private poserPendule(): boolean {
     // en grand si la page le permet, sinon un peu plus petite
+    const bord = this.large ? 16 : 6; // le mot dessous peut dépasser le cadran
     let l = this.large ? Math.min(150, innerHeight * 0.17) : 58, p: { x: number; y: number } | null = null;
-    for (let k = 0; k < 3 && !p; k++) { if (k) l *= 0.8; p = this.libre(l, l + (this.large ? 34 : 20), 40); }
+    for (let k = 0; k < 3 && !p; k++) { if (k) l *= 0.8; p = this.libre(l + 2 * bord, l + (this.large ? 34 : 20), 40); }
     if (!p) return false;
+    p.x += bord;
     const traits = Array.from({ length: 60 }, (_, i) => (i % 5 && !this.large ? "" : `<path d="M0 -43V${i % 15 ? (i % 5 ? -41 : -37) : -34}" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i * 6})"/>`)).join("");
     const el = document.createElement("div");
     el.className = "pendule"; el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; el.style.width = `${l}px`;
