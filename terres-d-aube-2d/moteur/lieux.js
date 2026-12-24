@@ -9,17 +9,21 @@ export const Lieux={
   vrai(si){return!si||si.some(c=>Object.entries(c).every(([k,v])=>{const x=J.histoire.variablesState.$(k);return Array.isArray(v)?x>=v[0]&&x<=v[1]:x===v}))},
   // J.installe : tant que le lieu n'est pas complet, la boucle du jeu ne touche à rien.
   async entrer(nom,avance=()=>{}){J.installe=false;const Z=J.Z=J.D.partie.zones[nom];J.zone=nom;const[carte,plan,lum]=await Promise.all(['carte','plan','lumiere'].map(f=>lire(nom+'/'+f)));J.carte=carte;J.plan2=plan;J.lum=lum;
-    const P=J.P=new Peintre(J.app,nom,carte.cadre);J.troupe.P=P;await P.fond(this.fin(nom),avance);
+    const P=J.P=new Peintre(J.app,nom,carte.cadre,Z.nuit!==false);J.troupe.P=P;await P.fond(this.fin(nom),avance);
     J.grille=new T.PF.Grid(plan.grille.map(l=>[...l].map(c=>c=='1'?0:1)));J.N=[plan.grille[0].length,plan.grille.length];
-    J.gens={};J.betes=[];J.etals={};J.sauvages=[];J.compagnon=J.compagnon2=null;J.route=null;J.parlerA=null;J.trace=[];this.lueurs();await this.actualiser();
+    J.gens={};J.betes=[];J.etals={};J.sauvages=[];J.compagnon=J.compagnon2=null;J.route=null;J.parlerA=null;J.trace=[];J.rocs=[];if(Z.nuit===false)J.jour=J.cible=1;this.lueurs();for(const o of Z.obstacles||[])await this.obstacle(o);await this.actualiser();
     for(const d of Z.decor_vivant||[]){const a=await J.troupe.creer(d.familier,{taille:d.taille});a.poser(...d.ou);a.zone=[...d.ou,d.rayon];a.attend=Math.random()*3;J.betes.push(a)}
     if(Z.etals&&!J.equipe.length)for(const n of J.D.fam.premiers){const a=await J.troupe.creer(n);a.poser(...Z.etals[n],Z.etals.hauteur);a.sol=a.z;a.y-=.02;J.etals[n]=a}
     if(Z.sauvages)for(const h of carte.herbes_hautes)for(let i=0;i<Z.sauvages.par_herbe;i++)await this.sauvage(h);J.installe=true},
   quitter(){J.installe=false;for(const a of Object.values(J.gens))a.etiq.retirer();J.balise?.retirer();J.balise=null;J.P.detruire();J.heros=null;J.anims.clear()},
   // Fait entrer ou sortir les habitants quand l'histoire avance.
-  async actualiser(){for(const h of J.Z.habitants){const la=this.vrai(h.si),a=J.gens[h.cle||h.id];if(la&&!a){const a=await J.troupe.creer(h.id);J.gens[h.cle||h.id]=a;a.poser(...h.ou,this.plancher(...h.ou));a.sol=a.z;a.info=h;a.dir=a.vise=a.dir0=h.vers;if(h.geste){a.repos=h.geste;a.jouer(h.geste)}a.etiq=UI.etiquette(h.nom,()=>[J.P.X(a.x),a.tete-4],'nomh');
+  async actualiser(){for(const o of J.rocs)this.poserRoc(o,...(this.vrai(o.si)?o.ou:o.apres));for(const h of J.Z.habitants){const la=this.vrai(h.si),a=J.gens[h.cle||h.id];if(la&&!a){const a=await J.troupe.creer(h.id);J.gens[h.cle||h.id]=a;a.poser(...h.ou,this.plancher(...h.ou));a.sol=a.z;a.info=h;a.dir=a.vise=a.dir0=h.vers;if(h.geste){a.repos=h.geste;a.jouer(h.geste)}a.etiq=UI.etiquette(h.nom,()=>[J.P.X(a.x),a.tete-4],'nomh');
         if(h.avec=='contre'&&J.familier){const c=J.compagnon2=await J.troupe.creer(J.D.fam.contre[J.familier]);c.poser(h.ou[0]+.9,h.ou[1]-.3);c.sol=0;c.dir=c.vise=h.vers;a.avec=c}}
       else if(!la&&a&&!a.info.garde){this.retirer(h.cle||h.id)}}},
+  // Un gros objet qui barre le chemin tant que l'histoire le veut : la carte le peint à part, et on ne le traverse pas.
+  async obstacle(o){const t=await T.Assets.load(`images/manip/${o.image}.webp`),r={...o,m:J.P.image(t),o:J.P.image(J.troupe.ombre),l:o.haut*t.width/t.height};r.o.zIndex=1;r.o.u.uTeinte.set([.02,.03,.12,.75]);J.rocs.push(r);this.poserRoc(r,...o.ou)},
+  poserRoc(r,x,y,z=0){r.x=x;r.y=y;const P=J.P,k=P.k,w=r.l*k,h=r.haut*k,X=P.X(x),Y=P.Y(y-r.rayon*.55),t=this.teinte(r),n=(1-J.jour)*.25;r.m.u.uRect.set([X-w/2,Y-h-z*k,w,h]);r.m.u.uPied=P.profondeur(y-r.rayon*.5);r.m.u.uTeinte.set([...[t[0]-n*.6,t[1]-n*.5,t[2]].map((v,i)=>v*(r.teinte?.[i]??1)),1]);r.m.zIndex=100+(P.K.nord-y)*10;r.o.u.uRect.set([X-w*.72,Y-w*.42,w*1.44,w*.6]);r.o.u.uPied=P.profondeur(y-r.rayon*.5)},
+  barre(x,y){return J.rocs.some(r=>Math.hypot(r.x-x,r.y-y)<r.rayon+.2)},
   retirer(id){const a=J.gens[id];if(!a)return;a.etiq.retirer();if(a.avec){a.avec.detruire();if(J.compagnon2===a.avec)J.compagnon2=null}a.detruire();delete J.gens[id];if(J.proche===a)J.proche=null},
   // Celui qui marche derrière le héros : le premier de l'équipe qui tient debout.
   async compagnon(){const f=J.equipe[Math.max(0,Equipe.premier())];if(J.compagnon&&J.compagnon.nom===f?.id&&J.compagnon.P===J.P)return;const a0=J.compagnon,ou=a0&&a0.P===J.P?[a0.x,a0.y]:[J.heros.x-.8,J.heros.y-.3];J.compagnon=null;a0?.P===J.P&&a0.detruire();if(!f)return;const a=await J.troupe.creer(f.id);a.poser(...ou,this.plancher(...ou));a.sol=a.z;a.dir=a.vise=J.heros.dir;J.trace=[];J.compagnon=a},
@@ -52,10 +56,10 @@ export const Lieux={
     for(const s of J.rayons)s.alpha=J.jour*(.10+.05*Math.sin(t*.35+s.f))},
   // Lumière reçue par un personnage, d'après la peinture du sol à cet endroit.
   teinte(a){const L=J.lum,[W,H]=[L.largeur,L.hauteur],P=J.P,u=Math.min(W-1.001,Math.max(0,P.X(a.x)/P.L*W-.5)),v=Math.min(H-1.001,Math.max(0,P.Y(a.y)/P.H*H-.5)),i=u|0,j=v|0,fx=u-i,fy=v-j,o=[0,0,0];
-    for(let c=0;c<3;c++){const s=k=>{const g=(x,y)=>L[k][(y*W+x)*3+c];return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy};o[c]=s('nuit')*(1-J.jour)+s('aube')*J.jour}
+    for(let c=0;c<3;c++){const s=k=>{const g=(x,y)=>L[k][(y*W+x)*3+c];return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy};o[c]=(J.jour<1&&L.nuit?s('nuit')*(1-J.jour):0)+s('aube')*(L.nuit?J.jour:1)}
     if(J.heros){const d=Math.hypot(a.x-J.heros.x,a.y-J.heros.y),l=Math.exp(-d*d/5)*J.lampe*(1-J.jour)*.42;o[0]+=l;o[1]+=l*.72;o[2]+=l*.4}for(let c=0;c<3;c++)o[c]=Math.min(1.14,o[c]);return o},
   // La grande peinture n'existe pas pour tous les lieux (« grande » dans partie.json) : sinon, la normale.
   fin(nom){return J.finesse=='_g'&&!J.D.partie.zones[nom].grande?'':J.finesse},
   // Demande à l'avance les images du lieu voisin : le passage est presque immédiat.
-  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);for(const u of Peintre.fichiers(nom,this.fin(nom),(J.D.partie.zones[nom].tuiles||[2,1])))fetch(u).catch(()=>{})}
+  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);for(const u of Peintre.fichiers(nom,this.fin(nom),(J.D.partie.zones[nom].tuiles||[2,1]),J.D.partie.zones[nom].nuit!==false))fetch(u).catch(()=>{})}
 };

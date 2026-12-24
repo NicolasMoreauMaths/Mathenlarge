@@ -1,6 +1,6 @@
 # Photographie en grand les Familiers et les personnages pour les duels (trois quarts face, tournés vers la droite ; le jeu retourne l'image pour l'autre camp).
 # python duellistes.py <nom> geste:images ...   ->  rendu/duel/<nom>/<geste>_<image>.png
-import sys,os;os.environ['ELEV']='11'
+import sys,os;os.environ['ELEV']=os.environ.get('PLONGEE','11')
 S=os.environ['ATELIER'];nom=sys.argv[1];humain=nom not in __import__('json').load(open(S+'/jeu/contenu/familiers.json'))['familiers'];Z=3.6 if humain else 5
 src=open(S+'/atelier/persos.py').read()
 src=src.replace("Z=int(os.environ.get('ZOOM','1'))",f"Z={Z}").replace("C=(290 if humain else 210)*Z","C=int((250 if humain else 210)*Z)").replace("z=.8 if humain else .45","z=.86 if humain else .62")
@@ -13,7 +13,7 @@ if humain: # la partie utile seulement, et moins de passes : le reste de l'image
     src=src.replace("for geste,n,dirs in gestes:","s.render.use_border=True;s.render.use_crop_to_border=False;s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=.2,.8,.08,.97;s.cycles.samples=14\nfor geste,n,dirs in gestes:",1)
 UNE={'Bite_Front','HitRecieve','Death','Jump','Throw','Hit_A','No','Yes'}
 sys.argv=[sys.argv[0],nom]+[a+':D' for a in sys.argv[2:]]
-src=src.replace("gestes=[a.split(':') for a in sys.argv[2:]]","gestes=[(*a.split(':')[:2],['50']) for a in sys.argv[2:]]")
+src=src.replace("gestes=[a.split(':') for a in sys.argv[2:]]","gestes=[(*a.split(':')[:2],[os.environ.get('TOUR','50')]) for a in sys.argv[2:]]")
 # contours arrondis : on soude les points puis on lisse après l'animation
 src=src.replace("piv=bpy.data.objects.new('pivot',None)",'''import bmesh
 for o in s.objects:

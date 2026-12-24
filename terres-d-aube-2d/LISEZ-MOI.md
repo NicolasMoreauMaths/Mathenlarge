@@ -1,6 +1,9 @@
 # Terres d'Aube, en 2D
 
-Le chapitre 1, en images peintes d'avance : Bourg-Aurore, le premier duel contre Malo, la Route 1, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
+Les chapitres 1 et 2, en images peintes d'avance.
+
+1. **Bourg-Aurore et la Route 1** : le premier duel contre Malo, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
+2. **Halle-Grain** : les 6 potions, les rochers du col, les prix truqués du marché, le marchand pressé, puis Anselme et l'Emblème du Grain.
 
 **Pour y jouer** : ouvrir `terres-d-aube-2d/index.html` depuis le site (pas en double-cliquant sur le fichier). La page n'est liée nulle part et n'est pas proposée aux moteurs de recherche.
 
@@ -15,7 +18,6 @@ Règle : on ne bride jamais l'ordinateur à cause du téléphone. Chacun a ses r
 | Peinture chargée | normale, ou grande (`_g`) si l'écran peut la montrer | légère (`_l`) |
 | Commandes | ZQSD ou flèches, Maj, Espace, I (sac), N (nuit ou aube), M (son), souris et molette | doigt posé, glissé, pincé, bouton courir |
 | Dialogues | personnage en grand à côté du texte | texte seul |
-| Maths et choix | panneau à droite, la scène reste visible à gauche | panneau sur deux colonnes, question à gauche et clavier à droite |
 
 `style.css` ne contient que l'habillage commun (cadres, couleurs, polices).
 
@@ -34,7 +36,7 @@ Tout est dans `moteur/ecran.js` :
 
 **À respecter pour la suite** : lire `Ecran.l`, `Ecran.h` et `Ecran.point(e)`, jamais `innerWidth`, `innerHeight` ou `clientX`, sinon le jeu se dérègle quand la page a pivoté. Dans `telephone.css`, pas de `vh` ni de `vw` pour ce qui sert pendant la partie. Viser 300 points de haut : textes courts, rien d'empilé.
 
-Pour essayer : `?direct` saute l'introduction, `?direct&zone=route1&etape=4&familier=braisot&avec=flotin,pousselin&sac&vars=demo_vue,soigneuse_vue` commence sur la Route 1 avec trois Familiers, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo`, `revanche`, `demo`, `sauvage` ou `brouilleur` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
+Pour essayer : `?direct` saute l'introduction, `?direct&zone=halle&etape=11&familier=flotin&jour=1&ou=0.4,-6` commence à Halle-Grain, `?direct&zone=route1&etape=4&familier=braisot&avec=flotin,pousselin&sac&vars=demo_vue,soigneuse_vue` commence sur la Route 1 avec trois Familiers, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo`, `revanche`, `demo`, `sauvage`, `brouilleur`, `marchand`, `revanche2` ou `anselme` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
 
 ## Les duels
 
@@ -62,6 +64,41 @@ Répondre au hasard ne sert à rien : la barre a 16 à 24 graduations, et on n'a
 Sur ordinateur : 1 et 2 pour attaquer, flèches ou souris pour le repère, ou taper le nombre de PV perdus, puis Entrée. Survoler une attaque montre ses nombres.
 
 Quand la Défense bloque presque tout, un coup enlève quand même 1 PV. Le jeu l'écrit en toutes lettres, pour ne jamais afficher une égalité fausse.
+
+## Les défis : des gestes, pas un pavé de chiffres
+
+Chaque défi se joue dans son décor, avec les objets en main. L'élève construit la réponse, valide, et voit ce qui se passe. Rien ne dit d'avance si c'est juste.
+
+| Défi | Le geste | Les maths |
+|---|---|---|
+| `oeufs` (Fermière) | sortir le bon nombre de boîtes de 6, puis les regarder se remplir | multiplication, division euclidienne |
+| `peche` (Pêcheur) | mettre trois poissons dans le seau, régler le poids sur la balance | somme de décimaux |
+| `fleurs` (Habitante) | choisir tonneaux, seaux et verres, puis arroser | multiplication, numération |
+| `potion` (Soigneuse) | verser champignons et fleurs dans le chaudron | proportionnalité |
+| `pommes` (Fruitière) | poser des pièces sur le plateau | décimal × entier |
+| `fromage` (Fromagère), `trop_paye` (Marchand) | rendre la monnaie ; après une erreur, une règle graduée aide à compléter | différence de décimaux |
+| `ardoises` (Boulanger) | frotter la fausse ardoise, puis écrire le bon prix à la craie | proportionnalité |
+
+| Pour changer… | Fichier |
+|---|---|
+| Les nombres, les phrases, les indices, les places des objets | `contenu/gestes.json` |
+| Le fonctionnement d'un geste | `moteur/gestes/` (un fichier par geste) |
+| Ce qui est commun à tous | `moteur/gestes.js` |
+| Les images des objets en main | `outils/manip.json`, puis `outils/manip.py <nom>` |
+
+Sur un écran presque carré (tablette, vieux vidéoprojecteur), la scène garde toute sa largeur, entre deux bandes sombres.
+
+Au clavier : chiffres et flèches selon le geste, Entrée pour valider, Retour arrière pour reprendre, Échap pour partir. Abandonner ne fait rien perdre.
+
+**Un défi de plus** : ajouter une entrée dans `gestes.json` avec un geste qui existe (`jeu`), puis l'appeler dans l'histoire avec `>>> defi <nom>`.
+
+## Halle-Grain et les Défenses à virgule
+
+Il fait toujours jour à Halle-Grain (`"nuit": false` dans `partie.json`) : une seule peinture au lieu de deux.
+
+Les Familiers d'Anselme ont une Défense de 2,5 et de 3,5. Dès qu'un nombre du calcul a une virgule, le repère avance de 0,5 en 0,5. Malo propose un entraînement avant l'arène.
+
+Les rochers du col sont des **obstacles** (`partie.json` → `zones` → `route1` → `obstacles`) : une image posée sur la peinture, infranchissable tant que l'histoire le veut.
 
 ## Lier un Familier sauvage
 
@@ -95,6 +132,8 @@ Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les 
 
 ## Ajouter un lieu
 
+Halle-Grain sert d'exemple : `modeles` ajoute des modèles d'autres paquets, `plans_maisons` décrit des maisons sur mesure, `percees` (Route 1) ouvre un chemin dans un décor déjà peint sans changer le reste.
+
 1. `contenu/zones/<lieu>/carte.json` : la carte (chemins, arbres, objets, lumières, hautes herbes, décors de duel).
 2. `ZONE=<lieu>` devant les commandes de « Refaire les images ».
 3. `contenu/partie.json` → `zones` : les habitants, les passages, les Familiers sauvages, les mouvements de caméra.
@@ -102,7 +141,7 @@ Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les 
 
 ## Comment c'est fait
 
-1. Chaque lieu est composé dans Blender avec des modèles libres, puis photographié deux fois : la nuit et à l'aube.
+1. Chaque lieu est composé dans Blender avec des modèles libres, puis photographié deux fois : la nuit et à l'aube (une seule fois quand il y fait toujours jour).
 2. Les personnages et les Familiers sont photographiés sous 8 angles, geste par geste.
 3. Le navigateur n'affiche que ces images. Il ajoute le vent, les vagues, la lanterne, les lucioles et la fumée.
 
@@ -126,6 +165,7 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - `outils/decor.py donnees 40 1` : ce qui cache les personnages, le vent, l'eau
 - `outils/decor.py plan 80 1` : où l'on peut marcher
 - `outils/route.sh`, puis `outils/arenes.sh` : toute la Route 1, ses décors de duel et le bivouac
-- `outils/persos.sh` et `outils/persos2.sh` : les personnages
+- `outils/persos.sh`, `outils/persos2.sh` et `outils/halle.sh` : les personnages
+- `outils/manip.py` : les objets que l'élève prend en main
 - `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` et `duellistes2.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
 - `outils/emballer.py decor 80`, `decor 120`, `donnees 40`, `persos`, puis `outils/portraits.py` : range le tout pour le jeu

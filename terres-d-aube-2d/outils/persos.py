@@ -10,6 +10,7 @@ P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json')
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
 # Garçon : un roux soutenu, bien distinct de la peau.
 P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
+_g=json.load(open(S+'/atelier/gens_halle.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g['familiers'])
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=40
 humain=nom in P['personnages']

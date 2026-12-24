@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter
 quoi,ppm,ech=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]);bord=[float(x) for x in sys.argv[4:8]]
 ZONE=os.environ.get('ZONE','village');LIEU=S+'/jeu/contenu/zones/'+ZONE+'/';D=json.load(open(LIEU+'carte.json'));A=D['ambiances'].get(quoi,D['ambiances']['aube']);K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord']
 AR=D['arenes'].get(os.environ.get('ARENE',''),{}) # un décor de duel peut ôter des objets de la carte ("oter") et en poser d'autres ("objets", "tapis")
-D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=D['lanternes']+AR.get('lanternes',[])
+D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=[q for q in D['lanternes'] if q[:2] not in AR.get('oter',[])]+AR.get('lanternes',[]);D['massifs']=[m for m in D['massifs'] if m['de'] not in AR.get('oter',[])]+AR.get('massifs',[])
 s=neuve();rng=np.random.default_rng(D['vegetation']['graine'])
 # --- pièces des paquets libres ---
 bpy.ops.import_scene.gltf(filepath=S+'/src/glb/decor_belle.glb')
@@ -19,8 +19,8 @@ for o in list(s.objects):
         PIECES[o.name]=[(c,o.matrix_world.inverted()@c.matrix_world) for c in [o]+list(o.children_recursive) if c.type=='MESH']
 src=bpy.data.collections.new('src')
 # Plantes, arbres et rochers : pièces d'origine du paquet, en pleine finesse.
-Vg=D['vegetation'];veut={Vg['herbe']['modele'],*([D['arbre_place']['modele']] if 'arbre_place' in D else []),*([Vg['herbe_haute']['modele']] if 'herbe_haute' in Vg else []),*(m['fleur'] for m in D['massifs']),*(i[0] for i in Vg['isoles']),*(n for g in Vg.values() if isinstance(g,dict) and 'modeles' in g for n in g['modeles'])}
-for n in sorted(veut):
+Vg=D['vegetation'];veut={Vg['herbe']['modele'],*([D['arbre_place']['modele']] if 'arbre_place' in D else []),*([Vg['herbe_haute']['modele']] if 'herbe_haute' in Vg else []),*(m['fleur'] for m in D['massifs'] if not m.get('nu')),*(i[0] for i in Vg['isoles']),*(n for g in Vg.values() if isinstance(g,dict) and 'modeles' in g for n in g['modeles'])}
+for n in sorted(veut-set(D.get('modeles',{}))):
     av=set(s.objects);bpy.ops.import_scene.gltf(filepath=NAT+n+'.gltf');ne=[o for o in s.objects if o not in av and not o.name.startswith('Icosphere')]
     PIECES[n]=[(c,c.matrix_world.copy()) for c in ne if c.type=='MESH']
     # Feuillage rond et doux : la lumière tourne autour de la couronne entière, pas de chaque feuille.
@@ -38,13 +38,81 @@ for n in sorted(veut):
         g=np.random.default_rng(1).choice(len(q),min(26,len(q)),replace=False);_,k=cKDTree(q[g]).query(q);w=q-q[g][k]
         nrm=lambda a:a/np.maximum(1e-6,np.linalg.norm(a,axis=1,keepdims=True));nn[fe]=nrm(nrm(v)*.62+nrm(w)*.5);me.normals_split_custom_set_from_vertices(nn.tolist())
 PROPS=S+'/src/fantasy_props_megakitstandard/Exports/glTF/'
+# Modèles pris dans d'autres paquets ("modeles" : nom -> [fichier dans oga2, hauteur en mètres, tourne, teinte de clarté]).
+for n,q in D.get('modeles',{}).items():
+    av=set(s.objects);f=S+'/oga2/'+q[0];(bpy.ops.import_scene.fbx if f.lower().endswith('.fbx') else bpy.ops.import_scene.gltf)(filepath=f);ne=[o for o in s.objects if o not in av];bpy.context.view_layer.update()
+    for o in ne:
+        for sl in o.material_slots:
+            for b_ in(sl.material.node_tree.nodes if sl.material and sl.material.use_nodes else []):
+                if b_.type=='BSDF_PRINCIPLED' and not b_.inputs['Alpha'].links:b_.inputs['Alpha'].default_value=1
+    M_=[o for o in ne if o.type=='MESH' and not o.name.startswith('Icosphere')];P_=np.array([o.matrix_world@Vector(c) for o in M_ for c in o.bound_box]);a_,b_=P_.min(0),P_.max(0)
+    T_=Matrix.Rotation(math.radians(q[2] if len(q)>2 else 0),4,'Z')@Matrix.Scale(q[1]/(b_[2]-a_[2]),4)@Matrix.Translation((-(a_[0]+b_[0])/2,-(a_[1]+b_[1])/2,-a_[2]));PIECES[n]=[(o,T_@o.matrix_world.copy()) for o in M_]
+    op=q[3] if len(q)>3 else {}
+    if op.get('touffe'): # une touffe d'épis fondue en un seul objet
+        import bmesh;bm=bmesh.new();g_=np.random.default_rng(3)
+        for i in range(op['touffe']):
+            t_=i*2.4;r_=op['rayon']*math.sqrt((i+.5)/op['touffe'])
+            for o,m in PIECES[n]:
+                me=o.data.copy();me.transform(Matrix.Translation((r_*math.cos(t_),r_*math.sin(t_),0))@Matrix.Rotation(g_.uniform(0,6.28),4,'Z')@Matrix.Rotation(g_.uniform(-.16,.16),4,'X')@Matrix.Scale(g_.uniform(.82,1.12),4)@m);bm.from_mesh(me)
+        me=bpy.data.meshes.new(n);bm.to_mesh(me);me.materials.append(PIECES[n][0][0].data.materials[0]);b_=bpy.data.objects.new(n,me);PIECES[n]=[(b_,Matrix())]
+        for x in me.materials[0].node_tree.nodes:
+            if x.type=='BSDF_PRINCIPLED':
+                for l in list(x.inputs['Base Color'].links):me.materials[0].node_tree.links.remove(l)
+                x.inputs['Base Color'].default_value=(*lin(op.get('couleur','#e0ad3f')),1);x.inputs['Roughness'].default_value=.8
+    if op.get('pierre'): # la couleur unie du modèle devient une vraie pierre peinte ; ce qui est bleu devient de l'eau
+        for o,m in PIECES[n]:
+            me=o.data;bleu=[(lambda c:c[2]-c[0]>.25)(next(x for x in z.node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value) for z in me.materials];print('FONTAINE',[(z.name,b) for z,b in zip(me.materials,bleu)]);ix_=[f_.material_index for f_ in me.polygons];me.materials.clear()
+            for nm_,co in(('pierre',None),('eau_fontaine','#3f9fc8')):
+                z=bpy.data.materials.new(nm_);z.use_nodes=True;b_=z.node_tree.nodes['Principled BSDF'];b_.inputs['Roughness'].default_value=.12 if co else .9
+                if co:b_.inputs['Base Color'].default_value=(*lin(co),1)
+                else:
+                    t=z.node_tree.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(S+'/src/handpainted-style-textures-3_0/hp_01.png');t.projection='BOX';t.projection_blend=.3;g=z.node_tree.nodes.new('ShaderNodeNewGeometry');v=z.node_tree.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=.42;z.node_tree.links.new(g.outputs['Position'],v.inputs[0]);z.node_tree.links.new(v.outputs[0],t.inputs[0]);h=z.node_tree.nodes.new('ShaderNodeHueSaturation');h.inputs['Value'].default_value=1.7;h.inputs['Saturation'].default_value=.8;z.node_tree.links.new(t.outputs[0],h.inputs['Color']);z.node_tree.links.new(h.outputs[0],b_.inputs['Base Color'])
+                me.materials.append(z)
+            for f_,k in zip(me.polygons,ix_):f_.material_index=int(bleu[k])
+# Maisons du lieu, montées pièce par pièce d'après leur plan (même écriture que maisons.json ; "ouvert" : une halle sur poteaux).
+PLANS={**json.load(open(S+'/ref/terres-d-aube-nouvelle/contenu/maisons.json')),**D.get('plans_maisons',{})}
+KIT=S+'/src/medieval_village_megakitstandard/glTF/'
+def piece(n):
+    if n not in PIECES:
+        f=next(p+n+'.gltf' for p in(KIT,S+'/src/fantasy_props_megakitstandard/Exports/glTF/') if os.path.exists(p+n+'.gltf'));av=set(s.objects);bpy.ops.import_scene.gltf(filepath=f);bpy.context.view_layer.update();PIECES[n]=[(c,c.matrix_world.copy()) for c in s.objects if c not in av and c.type=='MESH' and not c.name.startswith('Icosphere')]
+    return PIECES[n]
+for nom,m in D.get('plans_maisons',{}).items():
+    P_=[];E_=m['etages'];Lx,Lz=len(E_[0]['avant'])*2,len(E_[0]['gauche'])*2
+    for i,e in enumerate(E_):
+        y=i*3.
+        if m.get('ouvert'):
+            for u in np.linspace(-1,1,len(e['avant'])//2+1):P_+=[('Corner_Exterior_Wood',u*Lx/2,y,k*Lz/2,0) for k in(-1,1)]
+            for u in np.linspace(-1,1,len(e['gauche'])//2+1)[1:-1]:P_+=[('Corner_Exterior_Wood',k*Lx/2,y,u*Lz/2,0) for k in(-1,1)]
+            continue
+        B_=f"Wall_{e['mur']}_"
+        for su,cx,cz,r in((e['avant'],0,Lz/2,0),(e['arriere'],0,-Lz/2,180),(e['droite'],Lx/2,0,90),(e['gauche'],-Lx/2,0,-90)):
+            a_=math.radians(r)
+            for k,c_ in enumerate(su):
+                u=(k-(len(su)-1)/2)*2;x_,z_=cx+math.cos(a_)*u,cz-math.sin(a_)*u;q=lambda n,dx=0:P_.append((n,x_+math.cos(a_)*dx,y,z_-math.sin(a_)*dx,r))
+                if c_=='p':q(B_+'Door_Round');q('DoorFrame_Round_WoodDark');q('Door_1_Round',-.51)
+                elif c_=='F':q(B_+'Window_Wide_Round');q('Window_Wide_Round1');q('WindowShutters_Wide_Round_Open')
+                elif c_=='f':q(B_+'Window_Thin_Round');q('Window_Thin_Round1')
+                elif c_ in'db':q(B_+('Straight_L' if c_=='d' else 'Straight_R') if e['mur']=='Plaster' else B_+'Straight')
+                else:q(B_+('Straight_Base' if e['mur']=='Plaster' else 'Straight'))
+        P_+=[('Corner_Exterior_Wood',a*Lx/2,y,b_*Lz/2,0) for a in(-1,1) for b_ in(-1,1)]
+    h_=len(E_)*3;P_.append((m['toit'],0,h_,0,0))
+    if m.get('pignon'):P_+=[(m['pignon'],0,h_,Lz/2,0),(m['pignon'],0,h_,-Lz/2,180)]
+    P_+=[tuple(q) for q in m.get('plus',[])];PIECES[nom]=[(o,Matrix.Translation((x,-z,y))@Matrix.Rotation(math.radians(r),4,'Z')@mt) for n,x,y,z,r in P_ for o,mt in list(piece(n))]
 for n in sorted({q[0] for q in D['objets']}|({AR['tapis']['modele']} if 'tapis' in AR else set())):
     if n in PIECES or not os.path.exists(PROPS+n+'.gltf'):continue
     av=set(s.objects);bpy.ops.import_scene.gltf(filepath=PROPS+n+'.gltf');PIECES[n]=[(c,c.matrix_world.copy()) for c in s.objects if c not in av and c.type=='MESH' and not c.name.startswith('Icosphere')]
 for o in list(s.objects):
     for c in o.users_collection:c.objects.unlink(o)
-CAT={'sol':1,'eau':2,'feuille':3,'herbe':4,'dur':5,'haute':6}
+PROPS_DITS={q[0] for q in D['objets']};CAT={'sol':1,'eau':2,'feuille':3,'herbe':4,'dur':5,'haute':6}
+PERCE=D.get('percees',[]) # sentier ouvert après coup : les plantes tirées au sort restent les mêmes, on retire seulement celles qui le gênent
+def perce(x,y,mg=0):
+    for q in PERCE:
+        for a,b in zip(q['points'],q['points'][1:]):
+            vx,vy=b[0]-a[0],b[1]-a[1];t=min(1,max(0,((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy)))
+            if math.hypot(x-a[0]-t*vx,y-a[1]-t*vy)<q['largeur']+mg:return True
+    return False
 def poser(nom,x,y,r=0,e=1,z=0,cat=None):
+    if PERCE and nom not in PROPS_DITS and nom not in ('Lantern_Wall','Fence_Straight','Corner_Exterior_Wood') and perce(x,y,1.7 if any(k in nom for k in('Pine','Tree')) else .5):return
     M=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(e,4)
     for o,m in PIECES[nom]:
         n=bpy.data.objects.new(nom,o.data);n.matrix_world=M@m;s.collection.objects.link(n)
@@ -100,13 +168,15 @@ def dist_chemin(X,Y):
     for P,l in CH:d=np.minimum(d,segs(P,X,Y)-l)
     for q in DISQ:d=np.minimum(d,np.hypot(X-q['ou'][0],Y-q['ou'][1])-q['rayon'])
     return d
-def cote(Y): return C['x']+C.get('penche',0)*Y+sum(a*np.sin(Y/l*2*np.pi+p) for a,l,p in C['vagues'])
+def cote(Y): return C.get('x',0)+C.get('penche',0)*Y+sum(a*np.sin(Y/l*2*np.pi+p) for a,l,p in C.get('vagues',[]))
 def signe(P,X,Y):  # distance à un contour fermé, négative dedans
     d=segs(P+[P[0]],X,Y);dd=np.zeros(np.shape(X),bool)
     for a,b in zip(P,P[1:]+[P[0]]):
         with np.errstate(divide='ignore',invalid='ignore'):dd^=((a[1]>Y)!=(b[1]>Y))&(X<(b[0]-a[0])*(Y-a[1])/((b[1]-a[1]) or 1e-9)+a[0])
     return np.where(dd,-d,d)
-if 'points' in C:
+if C.get('sec'):  # pas de mer ici
+    def dmer(X,Y):return np.full(np.shape(X),-50.)
+elif 'points' in C:
     _c=lisse(C['points'],4);_mer=_c+[[BX1+60,_c[-1][1]],[BX1+60,_c[0][1]]]
     def dmer(X,Y):return -signe(_mer,X,Y)  # positif en mer
 else:
@@ -123,7 +193,9 @@ def bruit(sig,g):
     b=gaussian_filter(np.random.default_rng(g).standard_normal(GX.shape),sig*R);return b/b.std()
 f=lambda x,a,b:np.clip((x-a)/(b-a),0,1)
 dc=dist_chemin(GX,GY);n1,n2,n3=bruit(.35,1),bruit(1.4,2),bruit(4,3);dm=dmer(GX,GY);dr=druis(GX,GY)
-chemin=1-f(dc+n1*.16+n2*.12,-.28,.22);pave=np.zeros_like(chemin)
+dc_=dc
+for q in PERCE:dc_=np.minimum(dc_,segs(lisse(q['points']),GX,GY)-q['largeur'])
+chemin=1-f(dc_+n1*.16+n2*.12,-.28,.22);pave=np.zeros_like(chemin)
 for i_,q in enumerate(DISQ):
     if q['sol']=='pave':pave=np.maximum(pave,1-f(np.hypot(GX-q['ou'][0],GY-q['ou'][1])-q['rayon']+n1*.18+n2*(.2 if i_==0 else .15),-.35,.05))
 sable=f(dm+n1*.2+n2*.3,-1.9,-.9) if 'falaise' not in C else np.zeros_like(chemin)
@@ -198,7 +270,7 @@ L.new(r.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.
 g=N.new('ShaderNodeNewGeometry');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.9;no.inputs['Detail'].default_value=3;mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1,2.2,1);L.new(g.outputs['Position'],mp.inputs[0]);L.new(mp.outputs[0],no.inputs['Vector']);bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.35;bu.inputs['Distance'].default_value=.4;L.new(no.outputs[0],bu.inputs['Height']);L.new(bu.outputs[0],b.inputs['Normal'])
 tr=N.new('ShaderNodeBsdfTransparent');mx=N.new('ShaderNodeMixShader');al=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],al.inputs[0]);al.inputs[1].default_value=.36;al.inputs[2].default_value=.6;al.inputs[3].default_value=.45;al.inputs[4].default_value=1
 L.new(al.outputs[0],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(b.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
-o=grille('mer',C['x']-3 if 'x' in C else min(q[0] for q in C['points'])-3,BX1,BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
+o=grille('mer',C['x']-3 if 'x' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
 for P,l in RU:  # le ruisseau : une nappe d'eau posée dans son lit
     x0,x1=min(p[0] for p in P),max(p[0] for p in P);y0,y1=min(p[1] for p in P)-2,max(p[1] for p in P)+2;xs,ys=np.arange(max(x0,BX0),x1,.25),np.arange(y0,y1,.25);X,Y=np.meshgrid(xs,ys);w=len(xs);ok=((segs(P,X,Y)<l+.45)&(dmer(X,Y)<-.35))[:-1,:-1].ravel();i=np.arange(X.size).reshape(X.shape)[:-1,:-1].ravel()[ok]
     me=bpy.data.meshes.new('ruisseau');me.from_pydata(np.stack([X,Y,np.full(X.shape,-.2)],-1).reshape(-1,3).tolist(),[],np.stack([i,i+1,i+w+1,i+w],1).tolist());me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));o=bpy.data.objects.new('ruisseau',me);s.collection.objects.link(o)
@@ -207,7 +279,6 @@ for P,l in RU:  # le ruisseau : une nappe d'eau posée dans son lit
 print('sol',time.time()-T0,flush=True)
 # --- maisons, objets ---
 OBST=[];LAMPES=[];FUMEES=[]  # obstacles : (x,y,r) ; maisons à part
-PLANS=json.load(open(S+'/ref/terres-d-aube-nouvelle/contenu/maisons.json'))
 def tourner(x,y,r):a=math.radians(r);return x*math.cos(a)-y*math.sin(a),x*math.sin(a)+y*math.cos(a)
 for m in D['maisons']:
     x,y=m['ou'];poser(m['modele'],x,y,m['tourne'])
@@ -248,9 +319,13 @@ for p in D.get('planchers',[]):  # pont de bois : plancher, puis une rambarde de
 for q in D['lanternes']:
     x,y=q[:2];h=q[2] if len(q)>2 else 0;poser('Corner_Exterior_Wood',x,y,0,.85,h-.1);poser('Lantern_Wall',x,y-.1,0,.75,h+1.35);LAMPES.append((x,y-.72,h+1.5,1.25));OBST.append((x,y,.2))
 for m in D['massifs']:
+    if m.get('nu'): # terre retournée en sillons, sans fleurs : le jeu les pose lui-même
+        px,py=m['pas'];nx,ny=m['colonnes'],m['rangees'];xs=np.linspace(-px*.75,(nx-.25)*px,nx*8);ys=np.linspace(-py*.75,(ny-.25)*py,ny*12);X,Y=np.meshgrid(xs,ys);rb=gaussian_filter(np.random.default_rng(5).standard_normal(X.shape),(1.2,3));rb/=rb.std();bo=np.minimum(np.minimum(X-xs[0],xs[-1]-X),np.minimum(Y-ys[0],ys[-1]-Y));Z=np.clip(bo/.1,-1,1)*.05+.05*np.cos(2*np.pi*Y/py)*np.clip(bo/.12,0,1)+rb*.012+.045
+        V_=np.stack([X+m['de'][0],Y+m['de'][1],Z],-1).reshape(-1,3);w=X.shape[1];i=np.arange(len(V_)).reshape(X.shape)[:-1,:-1].ravel();me=bpy.data.meshes.new('labour');me.from_pydata(V_.tolist(),[],np.stack([i,i+1,i+w+1,i+w],1).tolist());me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));o=bpy.data.objects.new('labour',me);s.collection.objects.link(o);o.pass_index=1
+        ml=bpy.data.materials.new('labour');ml.use_nodes=True;N,L=noeuds(ml);nt=ml.node_tree;b=N['Principled BSDF'];tl_=tex(nt,ch(H+'hp_04.png'),(1.7,1.7,0,0));L.new(melange(.7,melange(.35,lin('#7a4c2a'),tl_.outputs[0]),tl_.outputs[0],'OVERLAY'),b.inputs['Base Color']);b.inputs['Roughness'].default_value=.95;me.materials.append(ml);continue
     for i in range(m['colonnes']):
         for j in range(m['rangees']):
-            dx,dy=tourner(i*m['pas'][0],j*m['pas'][1],m['tourne']);poser(m['fleur'],m['de'][0]+dx,m['de'][1]+dy,rng.uniform(0,360),m['echelle']*rng.uniform(.88,1.12))
+            dx,dy=tourner(i*m['pas'][0],j*m['pas'][1],m['tourne']);poser(m['fleur'],m['de'][0]+dx,m['de'][1]+dy,rng.uniform(0,360),m['echelle']*rng.uniform(.88,1.12),0,m.get('cat'))
 # --- plantes semées ---
 def dans_maison(x,y,mg):
     for m in D['maisons']:
@@ -290,7 +365,8 @@ if ZONE=='village':
     semer(V['rochers'],lambda x,y:not masque(x,y,0),.6)
     semer(V['buissons'],lambda x,y:True,.35);semer(V['fleurs'],lambda x,y:True,.15);semer(V['cailloux'],lambda x,y:True,.2)
 else:
-    for k in('sapins','arbres','souches','rochers','buissons','champis','fleurs','cailloux'):semer(V[k],lambda x,y:True,.3)
+    for k in('sapins','arbres','souches','rochers','buissons','champis','fleurs','cailloux'):semer(V[k],lambda x,y:True,.3) if k in V else None
+if 'falaise' in V and ZONE!='village':
     g=V['falaise'];P=[np.array(p,float) for p in lisse(C['points'],8)]  # rochers au bord et au pied de la falaise
     for a,b in zip(P,P[1:]):
         for _ in range(max(1,int(np.hypot(*(b-a))/g['pas']))):
@@ -326,7 +402,7 @@ def fondre(TOUF,modele,cat):
             w.normals_split_custom_set_from_vertices(np.tile([0,0,1.],(n*nv,1)).tolist())
             z=bpy.data.objects.new('herbe',w);s.collection.objects.link(z);z.pass_index=cat;z.visible_shadow=False
 VIDE=AR.get('vide',[]);hors=lambda x,y:all(math.hypot(x-a,y-b)>r_ for a,b,r_ in VIDE) # un décor de duel peut faire place nette
-TOUF=[t for t in TOUF if hors(t[0],t[1])];fondre(TOUF,g['modele'],4);HAUTES=[]
+TOUF=[t for t in TOUF if hors(t[0],t[1]) and not perce(t[0],t[1],.1)];fondre(TOUF,g['modele'],4);HAUTES=[]
 for h in D.get('herbes_hautes',[]):
     g=V['herbe_haute'];n=int(g['densite']*np.pi*h['rayon']**2);a,q=rng.uniform(0,2*np.pi,n),np.sqrt(rng.random(n))*h['rayon'];bord_=1+.12*np.sin(a*3+h['ou'][0])+.08*np.sin(a*5+1)
     for x,y,e,k in zip(h['ou'][0]+np.cos(a)*q*bord_,h['ou'][1]+np.sin(a)*q*bord_,rng.uniform(*g['echelle'],n),q/h['rayon']):
@@ -348,9 +424,10 @@ if quoi=='plan':
         q=D['marche'];ok=(dmer(X,Y)<-1.)&(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])&(druis(X,Y)>.35)&(dplat(X,Y)>.45)
         for t in D['planchers']:
             d_=segs([t['de'],t['a']],X,Y);dd_=(np.abs(X-t['de'][0])<t['demi']+.5)&(Y>t['de'][1])&(Y<t['a'][1]);ok=np.where(dd_,d_<t['demi']-.25,ok)
+    for q in PERCE:ok|=(segs(q['points'],X,Y)<q['largeur']-.1)&(Y<q['nord'])
     for m in D['maisons']:
         a=math.radians(-m['tourne']);u=(X-m['ou'][0])*math.cos(a)-(Y-m['ou'][1])*math.sin(a);v=(X-m['ou'][0])*math.sin(a)+(Y-m['ou'][1])*math.cos(a);ok&=~((abs(u)<m['demi'][0]+.35)&(abs(v)<m['demi'][1]+.45))
-    for x,y,r in OBST:ok&=np.hypot(X-x,Y-y)>r+.22
+    for x,y,r in OBST:ok&=(np.hypot(X-x,Y-y)>r+.22)|(perce(x,y,.5) and not any(abs(x-q[1])+abs(y-q[2])<.01 for q in D['objets']))
     for a,b in D['clotures']:ok&=segs([a,b],X,Y)>.38
     for m in D['massifs']:
         w,h=(m['colonnes']-1)*m['pas'][0],(m['rangees']-1)*m['pas'][1];ok&=~((X>m['de'][0]-.4)&(X<m['de'][0]+w+.4)&(Y>m['de'][1]-.4)&(Y<m['de'][1]+h+.4))
@@ -358,7 +435,7 @@ if quoi=='plan':
 # --- décor de duel : même village, vu à hauteur d'enfant, en perspective (ARENE=nom de l'arène dans village.json) ---
 if os.environ.get('ARENE'):
     if VIDE:
-        noms={*D['vegetation']['falaise']['modeles'],*(m for g in D['vegetation'].values() if isinstance(g,dict) and 'modeles' in g for m in g['modeles'])} if 'falaise' in D['vegetation'] else set()
+        noms={*(D['vegetation'].get('falaise') or {'modeles':[]})['modeles'],*(m for g in D['vegetation'].values() if isinstance(g,dict) and 'modeles' in g for m in g['modeles'])}
         for o in list(s.objects):
             if o.name.split('.')[0] in noms and not hors(o.matrix_world.translation.x,o.matrix_world.translation.y):bpy.data.objects.remove(o)
         LAMPES=[l for l in LAMPES]

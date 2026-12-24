@@ -79,7 +79,7 @@ if quoi=='donnees':
         C=V['cote'];co=C['x']+C.get('penche',0)*Y+sum(a*np.sin(Y/l*2*np.pi+p) for a,l,p in C['vagues']);dist=X-co
         po=V['ponton'];pl=(idx==5)&(X>po['de'][0]-.3)&(np.abs(Y-po['de'][1])<1.3)&(Z<po['hauteur']+.06);R=np.where(pl,1,R)
     else:
-        dist=np.where(idx==2,np.minimum(X-X[idx==2].min(),30),0);R=np.where(Z<-.6,1,R) # la mer, la falaise et le ruisseau ne cachent personne
+        dist=np.where(idx==2,np.minimum(X-(X[idx==2].min() if (idx==2).any() else 0),30),0);R=np.where(Z<-.6,1,R) # la mer, la falaise et le ruisseau ne cachent personne
     G=np.where(idx==3,np.clip((Z-.3)/3,.15,1),np.where(idx==4,.35*np.clip(Z/.3,0,1),np.where(idx==6,.8*np.clip(Z/.7,0,1),0)));G=gaussian_filter(G,2.)
     if ZONE=='village':
         m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=np.where((idx==5)|(idx==3),0,gaussian_filter(B,.8));print('rivage',d0)

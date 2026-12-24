@@ -16,6 +16,7 @@ export const Regles={F:null,
   // Où tombe la barre après le coup.
   apres(d,n){return Math.max(0,arr(d.pv-n))},
   moitie(f){return arr(f.pvMax/2)},
-  pas(c){return Number.isInteger(c.passe)?1:.5}
+  // Le repère avance de 1 en 1, ou de 0,5 en 0,5 dès qu'un nombre du calcul a une virgule.
+  pas(c,cible){return[c.passe,c.def,cible.pv].every(Number.isInteger)?1:.5}
 };
 export const mult=m=>m==.5?'× ½':m==0?'× 0':'× '+m;

@@ -8,6 +8,9 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Maisons, clôtures, ponton, pavés (Medieval Village MegaKit) | Quaternius | CC0 |
 | Objets du décor, du sac et du bivouac (Fantasy Props MegaKit) | Quaternius | CC0 |
 | Familiers (Cute Animated Monsters) | Quaternius | CC0 |
+| Poissons (Animated Fish Pack), pain (Ultimate Food Pack), blé (Crops Pack) | Quaternius | CC0 |
+| Fontaine de Halle-Grain (Fantasy Town Kit), pommes, fromages et pains (Food Kit) | Kenney | CC0 |
+| Moulin (Stylized Wildmill, opengameart.org) | zisongbr | CC0 |
 | Personnages (KayKit Adventurers) | Kay Lousberg | CC0 |
 | Terre et herbe du sol (2K handpainted style textures) | rubberduck | CC0 |
 | Lueurs, fumée, étincelles, flammes, bulles, lianes (Particle Pack), certains bruits | Kenney | CC0 |
@@ -16,6 +19,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Bruitages (80 CC0 RPG SFX) | rubberduck | CC0 |
 | Bruits d'interface | netforge | CC0 |
 | Town Theme RPG (village), Battle Theme A (duel), Victory Fanfare Short (victoire) | cynicmusic | CC0 |
+| Medieval: Market Day (Halle-Grain, opengameart.org) | RandomMind | CC0 |
 | The Field Of Dreams (titre) | pauliuw | CC0 |
 | Forest Ambience | TinyWorlds | CC0 |
 | **Woodland Fantasy** (Route 1) | **Matthew Pablo** (matthewpablo.com) | **CC BY 3.0** (nom obligatoire) |

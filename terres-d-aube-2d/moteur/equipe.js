@@ -21,6 +21,6 @@ export const Equipe={
   // --- partie enregistrée dans l'appareil de l'élève (rien n'est envoyé) ---
   lire(){try{const p=JSON.parse(localStorage.getItem(CLE));return p?.v===1?p:null}catch{return null}},
   effacer(){try{localStorage.removeItem(CLE)}catch{}},
-  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
-  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
+  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,brassins:J.brassins||0,vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
+  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres,brassins:p.brassins||0});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
 };

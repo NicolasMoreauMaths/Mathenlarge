@@ -1,6 +1,7 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore et la Route 1.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1 et Halle-Grain.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
-// etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé.
+// etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
+//   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -21,6 +22,12 @@ VAR demo_vue = false
 VAR traces_vues = false
 VAR herbes_vues = false
 VAR sacoche_rendue = false
+VAR force = false
+VAR aide_pommes = false
+VAR aide_fromage = false
+VAR aide_pains = false
+VAR porte_vue = false
+VAR anselme_vu = false
 
 === intro ===
 >>> plan intro_mer
@@ -77,7 +84,8 @@ Timéo : Halte ! Personne ne passe sans Familier. C'est Ysée qui l'a dit.
     -> END
 }
 { etape < 9: Fermière : Mes poules ne savent plus quand pondre, avec cette nuit qui n'en finit pas.| Fermière : Le soleil ! Mes poules vont enfin s'y retrouver.}
-Fermière : Tiens, un défi pour toi ! Mes 2 poules pondent chacune 1 œuf par jour, et je vends les œufs par boîtes de 6.
+Fermière : Tiens, un défi pour toi ! J'ai 2 poules, et chacune pond 1 œuf par jour. Je remplis un panier par semaine.
+Fermière : Je vends mes œufs par boîtes de 6. Tu m'aides à préparer les boîtes ?
 >>> defi oeufs
 { victoire:
     ~ defi_oeufs = true
@@ -94,7 +102,7 @@ Fermière : Tiens, un défi pour toi ! Mes 2 poules pondent chacune 1 œuf par j
     -> END
 }
 { etape < 9: Pêcheur : D'habitude, à cette heure-ci, le soleil sort de l'eau juste devant moi. Alors je pêche dans le noir.| Pêcheur : Enfin, il fait jour ! Je vais pouvoir compter ma pêche.}
-Pêcheur : J'ai pris trois poissons : 1,2 kg, 0,8 kg et 1,5 kg.
+Pêcheur : J'ai pris trois poissons. Aide-moi à peser toute ma pêche d'un coup, avec ma vieille balance !
 >>> defi peche
 { victoire:
     ~ defi_peche = true
@@ -110,12 +118,12 @@ Pêcheur : J'ai pris trois poissons : 1,2 kg, 0,8 kg et 1,5 kg.
     { etape < 9: Habitante : 188 fleurs, et pas une qui s'ouvre. Elles attendent le soleil, elles aussi.| Habitante : Regarde-les ! 188 fleurs ouvertes, d'un seul coup !}
     -> END
 }
-{ etape < 9: Habitante : Mes fleurs restent fermées. Elles attendent le soleil.| Habitante : Mes fleurs s'ouvrent enfin ! Tu m'aides à les compter ?}
-Habitante : J'en ai planté 12 rangées de 15. Et il m'en reste 8 en pot.
+{ etape < 9: Habitante : Mes fleurs attendent le soleil, et elles ont très soif.| Habitante : Mes fleurs s'ouvrent enfin ! Mais elles ont très soif.}
+Habitante : Le puits est presque vide. Il faut 1 verre d'eau par fleur, et pas une goutte de trop. Tu veux bien les arroser ?
 >>> defi fleurs
 { victoire:
     ~ defi_fleurs = true
-    Habitante : 188 ! Tiens, pour toi.
+    Habitante : 188 verres, juste ce qu'il fallait ! Tiens, pour toi.
     >>> donner potion 1
 - else:
     Habitante : Prends ton temps. Mes fleurs ne vont pas s'envoler.
@@ -201,15 +209,22 @@ Tes Familiers n'en peuvent plus. Tu les ramènes au calme.
         >>> retirer sacoche
         Soigneuse : Tout est là... Tiens, trois potions. Tu les as bien méritées.
         >>> donner potion 3
-        >>> objectif rien
-        Soigneuse : Halle-Grain, c'est par le col. Mais des rochers sont tombés sur le chemin. Repose-toi, on verra ça demain.
-    - else:
-        { etape >= 9: Soigneuse : Ne t'en fais pas pour les rochers du col. On finira bien par passer !}
+        Soigneuse : Halle-Grain, c'est juste derrière le col. Mais des rochers sont tombés sur le chemin.
+        Soigneuse : Tes Familiers pourraient les pousser... s'ils avaient plus de force. Il leur faudrait 6 potions. Et je n'en ai plus une seule !
+        >>> objectif potions
+        >>> soigner
+        -> potions
     }
-    { etape < 9: Soigneuse : Fais une pause, je m'occupe de tes Familiers.}
+    { sacoche_rendue && not force: 
+        Soigneuse : Alors, on les prépare, ces 6 potions pour le col ?
+        >>> soigner
+        -> potions
+    }
+    Soigneuse : Fais une pause, je m'occupe de tes Familiers.
     >>> soigner
     Tes Familiers ont repris toutes leurs forces.
     >>> completer demi 2
+    { force: -> brassin }
     -> END
 }
 ~ soigneuse_vue = true
@@ -223,6 +238,54 @@ Soigneuse : Il me reste de quoi remettre tes Familiers sur pattes. Reviens me vo
 }
 >>> donner potion 2
 >>> objectif belvedere
+-> END
+
+// Préparer des potions, autant de fois que l'on veut : la demande change à chaque fois, et l'élève en garde deux.
+=== potions ===
+>>> proposer brassin6
+{ not accepte:
+    Soigneuse : Reviens quand tu veux. Le chaudron ne bouge pas d'ici !
+    -> END
+}
+>>> defi potion
+{ not victoire:
+    Soigneuse : Ce n'est pas grave. J'ai encore plein de champignons ! On recommence quand tu veux.
+    -> END
+}
+~ force = true
+Soigneuse : 6 potions, et du premier choix ! J'en donne la moitié aux Familiers de Malo. Il est déjà là-haut.
+Tes Familiers boivent chacun leur part. Leurs yeux brillent. Ils ont très, très envie de pousser quelque chose.
+>>> soigner
+>>> objectif col
+-> END
+
+=== col ===
+>>> plan col
+Malo : Te voilà ! J'ai essayé tout seul. Regarde : ça n'a pas bougé d'un centimètre.
+Malo : Avec les potions, à deux Familiers, on va y arriver. Prêts ? Un... deux... trois !
+>>> pousser
+~ etape = 10
+>>> geste malo Cheer
+Malo : Ouais ! Tu as vu ça ? Le premier arrivé à Halle-Grain a gagné !
+>>> partir malo 14.9 62.6
+>>> plan jeu
+>>> objectif halle
+-> END
+
+=== brassin ===
+Soigneuse : Il me faut des potions pour les voyageurs. Tu m'aides à en préparer ? Tu en garderas deux.
+>>> proposer brassin
+{ not accepte:
+    Soigneuse : Une autre fois, alors. Le chaudron ne bouge pas d'ici !
+    -> END
+}
+>>> defi potion
+{ victoire:
+    Soigneuse : Parfait ! Et voilà ta part.
+    >>> donner potion 2
+- else:
+    Soigneuse : Ce n'est pas grave. J'ai encore plein de champignons !
+}
 -> END
 
 === traces ===
@@ -266,10 +329,12 @@ En bas, à Bourg-Aurore, 188 fleurs s'ouvrent en même temps.
 >>> plan jeu
 Il manque encore des éclats. Et quelque part, à Halle-Grain, le Faussaire recompte.
 >>> soigner
->>> fin
+>>> fin aube
 -> END
 
 === malo ===
+{ etape == 9 && force: -> col }
+{ etape >= 10: -> malo_halle }
 { etape < 2:
     Malo : Tu en as mis du temps ! Ysée nous attend, viens !
     -> END
@@ -290,4 +355,230 @@ Il manque encore des éclats. Et quelque part, à Halle-Grain, le Faussaire reco
 - else:
     Malo : Comme tu veux. Je ne bouge pas d'ici.
 }
+-> END
+
+=== malo_halle ===
+{ etape == 13:
+    Malo : Tu l'as eu, ton Emblème ! Moi, Anselme m'a battu deux fois. J'avais oublié la virgule.
+- else:
+    { etape == 12:
+        Malo : L'arène est ouverte ! Anselme a des Familiers de pierre, avec des Défenses à virgule.
+    - else:
+        Malo : J'ai gagné la course ! Bon, l'arène est fermée. Alors je m'entraîne avec des Défenses à virgule.
+    }
+    Malo : Par exemple, avec une Défense de 2,5, un coup de 6 n'enlève plus que 3,5 PV. Et le repère peut se poser entre deux traits.
+}
+>>> proposer revanche2
+{ accepte:
+    >>> combat revanche2
+    { victoire:
+        >>> geste malo Hit_A
+        Malo : Même avec la virgule, tu ne te trompes pas ! Tu es prêt{fille:e} pour l'arène.
+    - else:
+        >>> geste malo Cheer
+        Malo : Gagné ! Fais bien attention à la virgule quand tu poses ton repère.
+    }
+    >>> soigner
+- else:
+    Malo : Comme tu veux. Je reste là, ça sent bon le pain.
+}
+-> END
+
+=== crieur ===
+{ etape > 10: -> encore }
+~ etape = 11
+>>> plan place
+Bienvenue à Halle-Grain, le plus grand marché de la région. D'habitude, on s'y bouscule. Ce matin, tout le monde se dispute.
+>>> plan jeu
+Crieur : Oyez, oyez ! Le marché est... Oh, et puis zut. Plus aucun prix n'est juste ! Les clients crient, les marchands aussi.
+Crieur : Depuis hier, quelqu'un change les prix pendant la nuit. Même l'arène a fermé : Anselme refuse d'ouvrir tant que les comptes sont faux.
+Tu repenses au billet du Brouilleur. « Halle-Grain. Faussez les prix. »
+Crieur : Tu sais compter ? Alors aide la Fruitière, la Fromagère et le Boulanger. Je t'en supplie. J'ai la voix cassée !
+>>> objectif marche
+-> END
+= encore
+{ etape == 11:
+    { aide_pommes && aide_fromage && aide_pains:
+        Crieur : Les trois étals ont les bons prix ! Mais j'ai vu un marchand bien pressé, avec un chapeau d'ours. Personne ne le connaît.
+        >>> objectif marchand
+    - else:
+        Crieur : Les marchands ont besoin de toi, tout autour de la place !
+    }
+- else:
+    Crieur : Oyez, oyez ! Les prix sont justes ! Et c'est grâce à {prenom} !
+}
+-> END
+
+=== verifier ===
+// Les trois marchands sont aidés : on parle du marchand pressé.
+{ aide_pommes && aide_fromage && aide_pains && etape == 11:
+    >>> plan marchand
+    Marchand : Pommes à prix cassé ! Vite, vite ! On ne compte pas, on achète !
+    >>> plan jeu
+    Personne ne connaît ce marchand. Et il a l'air très pressé.
+    >>> objectif marchand
+- else:
+    >>> objectif marche
+}
+-> END
+
+=== fruitiere ===
+{ etape < 11: -> crieur }
+{ aide_pommes:
+    { etape == 11: Fruitière : Le marchand là-bas vend 5 pommes à 2,50 écus. Il dit que c'est une affaire... Toi, tu connais mon prix ! | Fruitière : Mes pommes sont à 0,45 écu, et tout le monde me croit. Merci !}
+    -> END
+}
+Fruitière : Mes pommes sont à 0,45 écu. Mais ce matin, chaque client me dit un prix différent pour 5 pommes. Je ne sais plus qui croire !
+Fruitière : Montre-leur. Achète-moi 5 pommes, et paye juste ce qu'il faut. Voici ma bourse d'entraînement.
+>>> defi pommes
+{ victoire:
+    ~ aide_pommes = true
+    >>> geste fruitiere Cheer
+    Fruitière : 2,25 écus les 5 pommes ! Vous avez entendu, vous autres ? Tiens, voilà une potion à la pomme.
+    >>> donner potion 1
+    -> verifier
+- else:
+    Fruitière : Reviens quand tu veux, les pommes t'attendent.
+}
+-> END
+
+=== fromagere ===
+{ etape < 11: -> crieur }
+{ aide_fromage:
+    Fromagère : Je pars du prix, et je complète jusqu'à ce qu'on m'a donné. Je ne me trompe plus jamais !
+    -> END
+}
+Fromagère : Le Crieur veut ma meule à 3,15 écus. Il me donne 5 écus. Mais on m'a déjà réclamé trois fois trop de monnaie ce matin !
+Fromagère : Rends-lui la monnaie à ma place. Moi, je n'ose plus.
+>>> defi fromage
+{ victoire:
+    ~ aide_fromage = true
+    >>> geste fromagere Cheer
+    Fromagère : 1,85 écu, pile ce qu'il fallait ! Prends ces deux Liens, un client les a laissés pour payer sa tomme.
+    >>> donner demi 2
+    -> verifier
+- else:
+    Fromagère : Ce n'est rien. Il attendra encore un peu, son fromage.
+}
+-> END
+
+=== boulanger ===
+{ etape < 11: -> crieur }
+{ aide_pains:
+    Boulanger : 0,80 écu le pain, sur les trois ardoises. Et cette nuit, je dors à côté !
+    -> END
+}
+Boulanger : J'ai écrit mes trois ardoises hier soir. Tous mes pains sont au même prix. Et ce matin, elles ne vont plus ensemble !
+Boulanger : Quelqu'un en a changé une pendant la nuit. Mais laquelle ? Tiens, voilà ma craie.
+>>> defi ardoises
+{ victoire:
+    ~ aide_pains = true
+    >>> geste boulanger Cheer
+    Boulanger : 10 pains pour 8 écus, bien sûr ! On m'avait ajouté un demi-écu. Tiens, une potion, elle sort du four.
+    >>> donner potion 1
+    -> verifier
+- else:
+    Boulanger : Reviens quand tu veux. Je recompte, en attendant.
+}
+-> END
+
+=== marchand ===
+{ etape < 11: -> crieur }
+{ not (aide_pommes && aide_fromage && aide_pains):
+    Marchand : Pas le temps ! Pas le temps ! Va donc voir les autres !
+    -> END
+}
+>>> plan marchand
+Marchand : 5 pommes pour 2,50 écus ! Une affaire ! Il faut se décider tout de suite, il n'en reste presque plus !
+>>> proposer affaire
+{ accepte:
+    Tu sors tes pièces... Mais attends. Tu as déjà acheté 5 pommes chez la Fruitière, ce matin.
+    Marchand : Alors, ça vient ? On ne réfléchit pas, on paye !
+    Tu ranges tes pièces. Mieux vaut comparer les deux prix avant d'acheter.
+    >>> plan jeu
+    -> END
+}
+Marchand : Trop cher ? N'importe quoi ! Ce monsieur vient de m'en acheter 5, et il est ravi !
+Le client fronce les sourcils. Il n'a plus l'air ravi du tout.
+Marchand : Bon, bon. Si tu es si {fille:maligne|malin}, dis-lui ce que je lui dois !
+>>> defi trop_paye
+{ not victoire:
+    Marchand : Ha ! C'est bien ce que je pensais. Au suivant !
+    >>> plan jeu
+    -> END
+}
+Le client récupère ses 0,25 écu. Autour de vous, tout le monde s'est arrêté. Le chapeau d'ours glisse... et dessous, il y a un masque.
+>>> renommer marchand Brouilleur
+Brouilleur : Tch ! Encore toi ! J'avais presque vidé toutes les bourses de la place !
+>>> combat marchand
+{ not victoire:
+    Brouilleur : Hé hé. Personne ne me croit quand je mens... sauf toi !
+    >>> soigner
+    Le Crieur t'aide à te relever. Le Brouilleur, lui, a déjà remis son chapeau.
+    >>> renommer marchand Marchand
+    >>> plan jeu
+    -> END
+}
+~ etape = 12
+Brouilleur : Ça ne change rien ! Le Faussaire sait toujours tout. Il saura que tu arrives !
+>>> fuir marchand 2.6 -6.2
+Il renverse un panier et disparaît derrière les maisons.
+>>> soigner
+Crieur : Oyez, oyez ! Le tricheur est parti ! Et... écoutez ! Les portes de l'arène !
+>>> plan arene
+Les lourdes portes s'ouvrent. Un vieil homme en sort, tranquille, une balance à la main.
+>>> plan jeu
+>>> objectif arene
+-> END
+
+=== porte ===
+~ porte_vue = true
+>>> plan arene
+Un mot est cloué sur la porte : « Arène fermée. Je n'ouvrirai que lorsque tous les comptes du marché seront justes. — Anselme »
+>>> plan jeu
+-> END
+
+=== route2 ===
+Une charrette cassée barre la Route 2. Le charron a laissé un mot : « Je reviens bientôt avec une roue neuve. »
+>>> reculer 18.3 1.1
+-> END
+
+=== anselme ===
+{ etape >= 13:
+    Anselme : L'Emblème te va bien. Repose tes Familiers. La Route 2 sera bientôt réparée.
+    >>> soigner
+    -> END
+}
+{ not anselme_vu:
+    ~ anselme_vu = true
+    >>> plan arene
+    Anselme : 2,25 écus, et pas 2,50. Bien compté, {prenom}. Je suis Anselme, le maître de cette arène.
+    Tu ne te souviens pas de lui avoir dit ton prénom.
+    Anselme : Mes Familiers sont de pierre. Leur Défense a une virgule : 2,5 pour l'un, 3,5 pour l'autre. Un petit rien, qui change tout.
+- else:
+    Anselme : Tu reviens m'affronter ? Bien. Pense à la virgule.
+}
+>>> proposer anselme
+{ not accepte:
+    Anselme : Prends ton temps. Une balance ne se presse jamais.
+    >>> plan jeu
+    -> END
+}
+>>> soigner
+>>> combat anselme
+{ not victoire:
+    Anselme : La balance a penché de mon côté. De très peu ! Reprends des forces, et reviens.
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+~ etape = 13
+Anselme : Au centième près... Cela faisait bien longtemps. L'Emblème du Grain est à toi.
+>>> geste anselme Interact
+>>> donner embleme 1
+Anselme : Huit Pierres d'Aube, huit arènes. Garde l'œil ouvert, sur la route. On ne sait jamais qui compte, ni pour qui.
+>>> soigner
+>>> plan jeu
+>>> objectif rien
+>>> fin grain
 -> END
