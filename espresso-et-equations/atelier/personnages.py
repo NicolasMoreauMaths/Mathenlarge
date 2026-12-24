@@ -1,11 +1,11 @@
 """Les clients et les serveurs : une planche par personnage, vue sous le même angle que la salle.
-   Ligne 1 : de dos (vers le haut à gauche) ; ligne 2 : de face (vers le bas à gauche) ; ligne 3 : de face, un gobelet à la main. Colonnes : repos, puis 8 pas, puis assis.
-   MODELES=dossier python personnages.py [part/total] [motif]      → images/gens/<nom>.webp"""
+   Ligne 1 : de dos (vers le haut à gauche) ; ligne 2 : de face (vers le bas à gauche) ; ligne 3 : de face, un gobelet à la main. Colonnes : repos, puis 8 pas ; assis dans une dernière case plus large (ligne 2).
+   MODELES=dossier [ASSIS=1] python personnages.py [part/total] [motif]      (ASSIS=1 : ne refait que la pose assise)      → images/gens/<nom>.webp"""
 import json, re, glob
 from outils import *
 from vue import *
 
-PAS, LARG, HAUT = 8, 150, 270
+PAS, LARG, HAUT, LARGE_ASSIS = 8, 150, 270, 220
 RECETTES = json.load(open(os.path.join(ICI, "personnages.json")))
 
 
@@ -49,18 +49,21 @@ def rendre(qui):
     camera_iso(s, LARG, HAUT, (0, 0, 0), ancre=(.5, .9)); lumieres()
     main = next(b.name for b in rigs[0].pose.bones if re.search(r"(hand|wrist|palm|lowerarm).*r$", b.name.lower().replace("_", ".").replace("..", ".")) or b.name.lower().endswith("hand.r"))
     tasse = [tour([(0, 0), (.05, 0), (.07, .19), (0, .19)], mat("lait", .5)), tour([(.056, .05), (.062, .05), (.071, .13), (.065, .13)], mat("sauge", .7)), cyl(.075, .025, mat("espresso", .5), (0, 0, .2), arrondi=.008)]
-    planche = Image.new("RGBA", (LARG * (PAS + 2), HAUT * 3))
-    for ligne, angle in enumerate((-90, 0, 0)):  # le modèle regarde vers -y ; dos : il marche vers -x
+    planche = Image.new("RGBA", (LARG * (PAS + 1) + LARGE_ASSIS, HAUT * 3)); sortie = os.path.join(IMAGES, "gens", qui + ".webp"); seul = os.environ.get("ASSIS")
+    if seul: planche.paste(Image.open(sortie).convert("RGBA").crop((0, 0, LARG * (PAS + 1), HAUT * 3)), (0, 0))
+    for ligne, angle in () if seul else enumerate((-90, 0, 0)):  # le modèle regarde vers -y ; dos : il marche vers -x
         pivot.rotation_euler = (0, 0, math.radians(angle))
-        for i in range(PAS + 2):
+        for i in range(PAS + 1):
             if i == 0: pose(rigs, "Idle", 1)
-            elif i <= PAS: pose(rigs, "Walk", 1 + (i - 1) * 30 / PAS)
-            else: pose(rigs, "SitDown", 40)
-            if ligne == 2 and i <= PAS: pose(rigs, "Walk_Carry", 1 + max(0, i - 1) * 30 / PAS if i else 1)
+            else: pose(rigs, "Walk", 1 + (i - 1) * 30 / PAS)
+            if ligne == 2: pose(rigs, "Walk_Carry", 1 + max(0, i - 1) * 30 / PAS if i else 1)
             bpy.context.view_layer.update(); m = rigs[0].matrix_world @ rigs[0].pose.bones[main].tail
             for o in tasse: o.hide_render = ligne != 2; o.location = (m.x, m.y - .07, m.z - .06)
             planche.paste(rend(), (i * LARG, ligne * HAUT))
-    ecrit(planche, os.path.join(IMAGES, "gens", qui + ".webp"), 84); print(qui, round(h, 2), sorted({a.name.split("|")[-1].split(".")[0] for a in bpy.data.actions}), flush=True)
+    pivot.rotation_euler = (0, 0, 0); pose(rigs, "SitDown", 40)
+    for o in tasse: o.hide_render = True
+    camera_iso(s, LARGE_ASSIS, HAUT, (0, 0, 0), ancre=(LARG / 2 / LARGE_ASSIS, .9)); bpy.context.view_layer.update(); planche.paste(rend(), ((PAS + 1) * LARG, HAUT))
+    ecrit(planche, sortie, 84); print(qui, round(h, 2), sorted({a.name.split("|")[-1].split(".")[0] for a in bpy.data.actions}), flush=True)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ import { createRng } from "../engine/rng.ts";
 import type { DayReport } from "../schemas/index.ts";
 import { reducedMotion } from "./dom.ts";
 
-const FW = 150, FH = 270, STEPS = 8, GUESTS = ["nora", "hugo", "lea", "malik", "ines", "tom", "gaspard", "odette", "claire", "victor"], STAFF = ["serveuse", "renfort"];
+const FW = 150, FH = 270, STEPS = 8, SEAT_W = 220, GUESTS = ["nora", "hugo", "lea", "malik", "ines", "tom", "gaspard", "odette", "claire", "victor"], STAFF = ["serveuse", "renfort"];
 /** La partie de l'image réellement occupée par la salle et le trottoir */
 const FRAME = [28, 28, 1644, 1272] as const;
 type Pt = [number, number];
@@ -50,7 +50,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     const im = images.get(`images/gens/${who}.webp`), [px, py] = at(x, y);
     if (shadow) { ctx.fillStyle = "rgba(43,24,14,.22)"; ctx.beginPath(); ctx.ellipse(px, py, 30, 14, 0, 0, 7); ctx.fill(); }
     if (!im) return;
-    ctx.save(); ctx.translate(px, py); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, col * FW, row * FH, FW, FH, -FW / 2, -FH * 0.9, FW, FH); ctx.restore();
+    ctx.save(); ctx.translate(px, py); if (flip) ctx.scale(-1, 1); const w = col > STEPS ? SEAT_W : FW; ctx.drawImage(im, col * FW, row * FH, w, FH, -FW / 2, -FH * 0.9, w, FH); ctx.restore();
   }
   const guest = (g: Guest) => person(g.who, g.x, g.y, g.mode === "sit" && !g.path.length ? 1 : g.row, g.mode === "sit" && !g.path.length ? STEPS + 1 : g.walking ? 1 + (Math.floor(g.step) % STEPS) : 0, g.flip, !(g.mode === "sit" && !g.path.length));
   function draw() {
@@ -135,8 +135,9 @@ export function createStage(canvas: HTMLCanvasElement) {
     g.path = [...(x < 2.9 ? [[x, 2.58], [7.3, 2.58]] as Pt[] : y > 2.7 ? [[Math.max(x, 7.25), y], [Math.max(x, 7.25), OUT[1]]] as Pt[] : [[x, OUT[1]]] as Pt[]), [OUT[0], OUT[1]], [OUT[0], north ? 6.6 : -0.4]];
   }
   function sit(g: Guest) {
+    if (day && taken.size >= 4) return false; // il faut garder du monde pour la file
     const seat = SEATS.findIndex((_, i) => !taken.has(i) && rng() < 0.6); if (seat < 0) return false;
-    const c = SEATS[seat]!; taken.add(seat); g.seat = seat; g.mode = "sit"; g.wait = day ? 5 + rng() * 4 : 14 + rng() * 20;
+    const c = SEATS[seat]!; taken.add(seat); g.seat = seat; g.mode = "sit"; g.wait = day ? 4 + rng() * 3 : 14 + rng() * 20;
     g.path = c.y > 3 ? (c.flip ? [[2.7, g.y], [2.7, 4.05], [c.x, 4.05], [c.x, c.y]] : [[2.7, g.y], [2.7, c.y], [c.x, c.y]]) : c.x < 3 ? [[2.7, g.y], [2.7, 2.58], [c.x, 2.58], [c.x, c.y]] : [[4.6, g.y], [4.6, c.flip ? c.y : 1.62], [c.x, c.flip ? c.y : 1.62], [c.x, c.y]];
     return true;
   }
@@ -157,7 +158,8 @@ export function createStage(canvas: HTMLCanvasElement) {
       day.t += d; const T = day.t / day.length;
       while (day.queue.length && day.queue[0]!.at <= day.t) {
         const c = day.queue.shift()!;
-        if (c.show) { spawn(c.out); day.onEvent("enter"); } else { const { lost, price } = c.out; if (lost) day.tick.lost++; else { day.tick.sold++; day.tick.revenue += price; } }
+        if (c.show && guests.length < GUESTS.length) { spawn(c.out); // jamais deux fois la même personne dans la salle
+          day.onEvent("enter"); } else { const { lost, price } = c.out; if (lost) day.tick.lost++; else { day.tick.sold++; day.tick.revenue += price; } }
       }
       day.tick.progress = Math.min(1, T); day.tick.slot = Math.max(0, day.slotEnds.findIndex((e) => day!.t <= e)); if (day.t > day.slotEnds.at(-1)!) day.tick.slot = day.slotEnds.length - 1;
       day.onTick(day.tick);
