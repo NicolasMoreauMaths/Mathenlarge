@@ -42,3 +42,9 @@ export function french(value: number, decimals: number): string {
   const [int, dec] = Math.abs(round(value, decimals)).toFixed(Number.isInteger(round(value, decimals)) ? 0 : decimals).split(".");
   return (round(value, decimals) < 0 ? "−" : "") + int!.replace(/\B(?=(\d{3})+$)/g, "\u202f") + (dec ? "," + dec : "");
 }
+
+/** Ce que l'élève a tapé : « 1 250,50 », « 12.5 € »… null si ce n'est pas un nombre. */
+export function parseFrench(text: string): number | null {
+  const clean = text.replace(/[\s\u00a0\u202f€%]/g, "").replace("−", "-").replace(",", ".");
+  return /^-?\d+(?:\.\d+)?$/.test(clean) ? Number(clean) : null;
+}

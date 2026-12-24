@@ -61,7 +61,7 @@ export const Scenario = z.strictObject({
   audit_days: uniqueList(PosInt),
   audits: uniqueList(Id).min(1),
 
-  /** du plus exigeant au plus simple ; sinon, rang C. min_net_profit : bénéfices des journées moins les améliorations achetées */
+  /** du plus exigeant au plus simple ; sinon, rang C. min_net_profit : bénéfices des journées, plus les primes d'audit, moins les améliorations achetées */
   ranks: z.strictObject({ S: RankRule, A: RankRule, B: RankRule }),
 });
 export type Scenario = z.infer<typeof Scenario>;

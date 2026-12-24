@@ -16,12 +16,12 @@ export const FACTS = {
   wasted_cost: "valeur des ingrédients jetés dans la journée",
   customers: "nombre de clients venus dans la journée",
   elasticity: "élasticité-prix du scénario",
-  avg_prep_sec: "temps moyen de préparation d'une vente, en secondes",
+  avg_prep_sec: "temps moyen par client pendant le créneau le plus chargé, en secondes (renfort compris)",
   rush_minutes: "durée du créneau le plus chargé, en minutes",
   item_price: "prix de vente de l'article",
   item_cost: "coût des ingrédients de l'article aux prix du jour",
   item_sold: "nombre de ventes de l'article dans la journée",
-  ingredient_daily: "quantité d'ingrédient utilisée en moyenne par jour",
+  ingredient_daily: "quantité d'ingrédient nécessaire en moyenne par jour (3 derniers jours) pour servir tout le monde",
   ingredient_stock: "quantité d'ingrédient en stock",
   ingredient_pack: "quantité contenue dans un lot",
   pack_cost_before: "prix du lot au début du scénario",
@@ -34,8 +34,8 @@ const FactName = z.enum(Object.keys(FACTS) as [Fact, ...Fact[]]);
 /** Les noms qu'un texte d'audit peut citer entre accolades, en plus de ses données */
 export const NAMES = ["item_name", "ingredient_name", "pack_name", "ingredient_unit"] as const;
 
-/** De quel article ou ingrédient parle la question. most_used : celui dont on utilise le plus de lots par jour, parmi ceux qui se gardent au moins 3 jours. */
-export const FOCUS = ["none", "best_seller", "lowest_margin", "most_wasted", "most_used", "biggest_rise"] as const;
+/** De quel article ou ingrédient parle la question. to_reorder : parmi les ingrédients qui se gardent au moins 3 jours, celui qui a le plus manqué, ou à défaut celui dont il faut le plus de lots par jour. */
+export const FOCUS = ["none", "best_seller", "lowest_margin", "most_wasted", "to_reorder", "biggest_rise"] as const;
 
 /** Les indicateurs surveillés chaque soir */
 export const INDICATORS = [

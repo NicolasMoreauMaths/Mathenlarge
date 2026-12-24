@@ -3,8 +3,9 @@ import type { z } from "zod";
 import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
 import type { Achievement, Audit, GameEvent, Ingredient, Recipe, Term, Upgrade } from "../schemas/index.ts";
 import { fillAudit, looksLike } from "./audit-text.ts";
-import { bestRatio, estimateDay, estimateRun, portionCost, sampleFacts, worstStart } from "./estimate.ts";
-import type { Shelf } from "./estimate.ts";
+import { portionCost } from "../engine/economics.ts";
+import type { Shelf } from "../engine/economics.ts";
+import { bestRatio, estimateDay, estimateRun, sampleFacts, worstStart } from "./estimate.ts";
 
 export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules", unknown> & { scenarios: { file: string; data: unknown }[] };
 export type Content = {

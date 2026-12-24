@@ -1,6 +1,6 @@
 // Les réglages communs aux trois scénarios.
 import { z } from "zod";
-import { PosEuros, PosInt, Share } from "./common.ts";
+import { PosEuros, PosInt, Share, Text } from "./common.ts";
 
 export const Rules = z.strictObject({
   version: z.literal(1),
@@ -28,6 +28,16 @@ export const Rules = z.strictObject({
     satisfaction_per_point: z.number().positive(),
     max_change_per_day: PosInt,
   }),
-  audits: z.strictObject({ max_per_day: PosInt, min_days_between_alerts: PosInt }),
+  service: z.strictObject({
+    /** un client qui ne trouve pas son article en choisit un autre dans ce pourcentage des cas ; sinon, il repart */
+    switch_percent: Share,
+  }),
+  audits: z.strictObject({
+    /** au moins tant de jours entre deux alertes, et avant de revoir la même question (les jours d'audit du scénario ont toujours lieu) */
+    min_days_between_alerts: PosInt,
+    min_days_between_same: PosInt,
+    /** réponse juste avant l'arrondi, mais mal arrondie */
+    rounding_feedback: Text.max(260),
+  }),
 }).refine((r) => r.reputation.neutral <= r.reputation.max, { path: ["reputation", "neutral"], message: "la réputation neutre dépasse le maximum" });
 export type Rules = z.infer<typeof Rules>;

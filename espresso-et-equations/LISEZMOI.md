@@ -3,13 +3,15 @@
 Jeu de gestion d'un café (6e/5e, 4e, 3e). L'élève fixe ses prix, commande ses ingrédients et choisit ses
 améliorations ; les audits lui posent des questions sur les comptes de *sa* partie. Pas de mode enseignant.
 
-**État : étape 1 sur 3.** Les données, leurs schémas et le validateur existent. Le moteur (étape 2) et
-l'interface (étape 3) restent à faire : il n'y a encore rien à jouer.
+**État : étape 2 sur 3.** Les données et le moteur sont terminés et testés. L'interface (étape 3) reste à
+faire : il n'y a encore rien à voir à l'écran.
 
 ```bash
 npm install                    # une seule fois
 npm run validate               # vérifie les banques et résume l'équilibre des scénarios
 npm run validate -- --audits   # montre en plus chaque audit rempli avec une journée type
+npm run simulate               # fait jouer des joueurs automatiques, pour régler la difficulté
+npm run simulate -- rush 60    # idem, un seul scénario, 60 parties par joueur
 npm run check                  # validation + typage + tests
 ```
 
@@ -39,6 +41,9 @@ pour cent (`-20` = baisse de 20 %).
 - **File** : chaque créneau dure un temps donné ; quand le temps de préparation le dépasse (plus
   `patience_minutes`), les clients suivants repartent.
 - **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes.
+- **Bénéfice net du scénario** (celui du rang) = bénéfices des journées + primes d'audit − améliorations.
+- **Article manquant** : le client en choisit un autre une fois sur deux (`switch_percent`), sinon il repart.
+- **Remise, prix en ,90** : l'article attire un peu plus, à hauteur de sa popularité.
 - **Taux de marge** = marge ÷ prix de **vente** (et non ÷ coût d'achat), pour rester entre 0 et 100 %.
 
 ## Écrire un audit
@@ -47,3 +52,22 @@ pour cent (`-20` = baisse de 20 %).
 nom. Les calculs et les textes utilisent ces noms : `{prix}` affiche la valeur, `{= prix - cout | 2}` affiche un
 résultat avec 2 décimales. Tout est calculé à partir des valeurs **affichées** : l'élève peut toujours retrouver
 la réponse avec ce qu'il lit.
+
+## Le moteur (`src/engine/`)
+
+Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redonnent la même partie.
+
+| Fichier | Rôle |
+|---|---|
+| `economics.ts` | les formules : marge, seuil de rentabilité, élasticité, coûts |
+| `engine.ts` | `createEngine(content)` donne `startRun`, `stepDay(state, decisions, rng)`, `quote` (marges et dépenses à afficher), `checkDecisions`, `answerAudit`, `summarize` |
+| `audits.ts` | choix de l'audit du soir et correction de la réponse |
+| `progress.ts` | succès et records |
+| `session.ts` | le fil du jeu pour l'interface : `startGame`, `playDay`, `submitAudit` |
+| `storage.ts` | sauvegarde dans le navigateur ; une sauvegarde abîmée ne bloque jamais le jeu |
+
+L'interface ne calcule rien : tout ce qu'elle affiche vient de `quote`, `summarize` et de l'historique
+(`state.history`, un bilan complet par journée).
+
+Après un changement de prix, de coût ou d'affluence, lancer `npm run simulate`. Repères : le joueur « sage »
+doit obtenir A, l'« expert » S, et l'« absent » C.

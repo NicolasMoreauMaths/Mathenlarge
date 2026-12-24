@@ -8,3 +8,4 @@ export * from "./achievements.ts";
 export * from "./glossary.ts";
 export * from "./rules.ts";
 export * from "./scenarios.ts";
+export * from "./save.ts";

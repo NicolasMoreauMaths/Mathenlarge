@@ -1,19 +1,12 @@
 // Une journée moyenne, calculée à la main (sans hasard, ni évènement, ni gaspillage) : sert à juger l'équilibre d'un scénario.
 import { minutes } from "../schemas/index.ts";
-import type { Audit, Facts, Ingredient, Recipe, Scenario } from "../schemas/index.ts";
+import { demandAt, fixedCosts, packCostOn, portionCost } from "../engine/economics.ts";
+import type { Shelf } from "../engine/economics.ts";
+import type { Audit, Facts, Recipe, Scenario } from "../schemas/index.ts";
 import type { Names } from "./audit-text.ts";
 
-export type Shelf = { ingredients: Map<string, Ingredient>; recipes: Map<string, Recipe> };
 const sum = <T>(list: readonly T[], f: (x: T) => number) => list.reduce((a, x) => a + f(x), 0);
 
-/** Prix d'un lot un jour donné, hausses durables comprises */
-export const packCost = (i: Ingredient, s: Scenario, day: number) =>
-  s.cost_changes.reduce((c, h) => (h.day <= day && (h.ingredients === "all" || h.ingredients.includes(i.id)) ? c * (1 + h.percent / 100) : c), i.pack_cost);
-export const portionCost = (r: Recipe, cost: (ingredientId: string) => number, shelf: Shelf) =>
-  sum(r.stock_ingredients, (q) => (q.quantity * cost(q.ingredient_id)) / shelf.ingredients.get(q.ingredient_id)!.pack_size);
-/** Part des clients qui viennent encore quand les prix passent à `ratio` fois les prix habituels */
-export const demandAt = (ratio: number, elasticity: number) => Math.max(0, 1 - elasticity * (ratio - 1));
-export const fixedCosts = (s: Scenario) => s.fixed_costs.rent + s.fixed_costs.energy + s.fixed_costs.maintenance;
 
 export type DayEstimate = {
   customers: number; sold: number; avgPrice: number; avgCost: number; avgMargin: number; avgPrep: number;
@@ -23,7 +16,7 @@ export type DayEstimate = {
 export function estimateDay(s: Scenario, shelf: Shelf, day = 1, ratio = 1): DayEstimate {
   const menu = s.recipes.map((id) => shelf.recipes.get(id)!), weight = sum(menu, (r) => r.appeal_weight);
   const mean = (f: (r: Recipe) => number) => sum(menu, (r) => r.appeal_weight * f(r)) / weight;
-  const cost = (id: string) => packCost(shelf.ingredients.get(id)!, s, day);
+  const cost = (id: string) => packCostOn(shelf.ingredients.get(id)!, s, day);
   const avgPrice = mean((r) => r.suggested_price) * ratio, avgCost = mean((r) => portionCost(r, cost, shelf)), avgPrep = mean((r) => r.prep_time_sec);
   const customers = (s.base_customers * sum(s.opening_days, (d) => d.customers_percent)) / s.opening_days.length / 100 * demandAt(ratio, s.price_elasticity.default);
   const slots = s.service.slots.map((slot) => ({
@@ -58,7 +51,7 @@ export function worstStart(s: Scenario, shelf: Shelf, days = 3) {
     const i = shelf.ingredients.get(id)!, have = (s.starting_stock.find((x) => x.ingredient_id === id)?.packs ?? 0) * i.pack_size;
     // Ce qui se garde moins longtemps que `days` est racheté : on compte alors chaque livraison séparément.
     const batches = Math.ceil(days / Math.min(days, i.shelf_life_days)), perBatch = (perDay * days) / batches;
-    stock += batches * Math.max(0, Math.ceil((perBatch - have) / i.pack_size)) * packCost(i, s, days);
+    stock += batches * Math.max(0, Math.ceil((perBatch - have) / i.pack_size)) * packCostOn(i, s, days);
   }
   const fixed = fixedCosts(s) * days;
   return { days, fixed, stock, left: s.starting_cash - fixed - stock };
@@ -66,7 +59,7 @@ export function worstStart(s: Scenario, shelf: Shelf, days = 3) {
 
 /** Des données vraisemblables pour essayer les audits d'un scénario sans jouer. */
 export function sampleFacts(s: Scenario, shelf: Shelf, focus: Audit["focus"] = "best_seller"): { facts: Facts; names: Names } {
-  const day = Math.min(10, s.duration_days), d = estimateDay(s, shelf, day), use = dailyUse(s, shelf), cost = (id: string) => packCost(shelf.ingredients.get(id)!, s, day);
+  const day = Math.min(10, s.duration_days), d = estimateDay(s, shelf, day), use = dailyUse(s, shelf), cost = (id: string) => packCostOn(shelf.ingredients.get(id)!, s, day);
   const menu = s.recipes.map((id) => shelf.recipes.get(id)!), margin = (r: Recipe) => r.suggested_price - portionCost(r, cost, shelf);
   const item = [...menu].sort((a, b) => (focus === "lowest_margin" ? margin(a) - margin(b) : b.appeal_weight - a.appeal_weight))[0]!;
   const [mainId, perDay] = [...use].filter(([id]) => shelf.ingredients.get(id)!.shelf_life_days >= 3).sort((a, b) => b[1] / shelf.ingredients.get(b[0])!.pack_size - a[1] / shelf.ingredients.get(a[0])!.pack_size)[0]!;

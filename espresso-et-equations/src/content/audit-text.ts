@@ -1,14 +1,8 @@
 // Remplit un audit avec les données d'une partie : textes, réponse attendue, erreurs fréquentes.
-import type { Audit, Facts, NAMES } from "../schemas/index.ts";
+import type { Audit, Facts, FilledAudit, NAMES } from "../schemas/index.ts";
 import { calculate, french, round } from "./calc.ts";
 
 export type Names = Record<(typeof NAMES)[number], string>;
-export type FilledAudit = {
-  id: string; title: string; notion: string; situation: string; question: string; hint: string; explanation: string[];
-  givens: { label: string; value: string; unit: string }[];
-  answer: { value: number; unit: string; decimals: number; tolerance: number };
-  mistakes: { value: number; feedback: string }[];
-};
 
 /** L'élève a-t-il répondu cette valeur, à un arrondi près ? */
 export const looksLike = (typed: number, value: number) =>
@@ -26,11 +20,12 @@ export function fillAudit(audit: Audit, facts: Facts, names: Names): FilledAudit
     return shown[inside]!;
   });
   const { calc, unit, decimals, rounding, tolerance } = audit.answer;
+  const exact = calculate(calc, values);
   return {
     id: audit.id, title: audit.title, notion: audit.notion, situation: text(audit.situation), question: text(audit.question), hint: text(audit.hint),
     explanation: audit.explanation.map(text),
     givens: audit.givens.map((g) => ({ label: g.label, value: shown[g.key]!, unit: text(g.unit) })),
-    answer: { value: round(calculate(calc, values), decimals, rounding), unit, decimals, tolerance },
+    answer: { value: round(exact, decimals, rounding), exact, unit, decimals, tolerance },
     mistakes: audit.mistakes.map((m) => ({ value: round(calculate(m.calc, values), 2), feedback: text(m.feedback) })),
   };
 }
