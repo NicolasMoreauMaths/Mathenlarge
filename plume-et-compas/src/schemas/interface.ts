@@ -4,7 +4,7 @@
 // défaut et regroupements vivent dans interface.json.
 
 import { z } from "zod";
-import { Id, Text } from "./common.ts";
+import { Id, PosInt, Text } from "./common.ts";
 import { MODIFIER_KINDS, RANKS } from "./progress.ts";
 
 /** Réglages que l'interface sait appliquer, et leur forme. */
@@ -47,6 +47,8 @@ export const Interface = z.strictObject({
     title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
     secret_name: Text, secret_text: Text,
     ranks: z.record(z.enum(RANKS), Text),
+    /** XP gagnée sur Mathenlarge pour chaque succès, une seule fois (../xp-ateliers.js) */
+    site_xp: z.record(z.enum(RANKS), PosInt), site_lead: Text, site_gain: Text, site_each: Text,
   }),
   /** carnet des monstres */
   book: z.strictObject({

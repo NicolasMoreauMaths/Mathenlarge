@@ -27,7 +27,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `compagnons.json` | les 90 compagnons : rareté, effet, histoire |
 | `rivaux.json`, `meteos.json`, `paquets.json`, `refuge.json` | défis, météo, paquets de départ, prix et outils |
 | `reglages.json` | équilibrage : objectifs, nombre de cordées et d'échanges, difficultés, durées, raccourcis |
-| `progression.json` | altitude, rangs, étoiles, quêtes, succès |
+| `progression.json` | altitude, rangs, étoiles, quêtes, succès (`xpSite` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `aide.json` | tutoriel, règles, astuces |
 | `decors.json` | paysages des massifs (plans, sentier, couleurs), table de jeu, familles de cartes, personnages |
