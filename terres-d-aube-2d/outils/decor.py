@@ -379,6 +379,10 @@ g=N.new('ShaderNodeNewGeometry');no=N.new('ShaderNodeTexNoise');no.inputs['Scale
 tr=N.new('ShaderNodeBsdfTransparent');mx=N.new('ShaderNodeMixShader');al=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],al.inputs[0]);al.inputs[1].default_value=.36;al.inputs[2].default_value=.6;al.inputs[3].default_value=.45;al.inputs[4].default_value=1
 L.new(al.outputs[0],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(b.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
 o=grille('mer',C['x']-3 if 'x' in C else BX0 if 'terres' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
+if AR.get('au_large'):
+    for q in mm.node_tree.nodes:
+        if q.type=='TEX_IMAGE' and q.image in(M1,M2):q.extension='EXTEND'
+    bpy.data.objects.remove(o);o=grille('mer',BX0-700,BX1,BY0-500,BY1+700,4,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False # la mer continue jusqu'à l'horizon
 if AR.get('plafond'): # la voûte de la grotte, avec ses pointes de pierre
     q=AR['plafond'];rv=np.random.default_rng(q.get('graine',3));x0,x1,y0,y1=q['zone'];PS=[(rv.uniform(x0,x1),rv.uniform(y0,y1),rv.uniform(.5,1.9),rv.uniform(.16,.42)) for _ in range(q.get('pointes',60))]
     def voute(x,y):

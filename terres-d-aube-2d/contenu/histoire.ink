@@ -1,4 +1,4 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart, Givrepic et Mirelac.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart, Givrepic, Mirelac, Port-Sablier, l'île de l'Aube, et les trois routes qui les relient.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
@@ -34,6 +34,10 @@ VAR aide_pommes = false
 VAR aide_fromage = false
 VAR aide_pains = false
 VAR porte_vue = false
+VAR salle_vue = false
+VAR contrepoids = false
+VAR salle_vide_vue = false
+VAR duel_perdu_anselme = false
 VAR anselme_vu = false
 VAR gaspard_vu = false
 VAR ines_vue = false
@@ -87,6 +91,25 @@ VAR dalle_y = 0
 VAR dalles_vues = 0
 VAR essais_dalle = 0
 VAR renforts_givre = false
+VAR dunes_brouilleur_battu = false
+VAR rosa_battue = false
+VAR rosa_vue = false
+VAR zaki_battu = false
+VAR caravane_partie = false
+VAR zaki_vu = false
+VAR dunes_vues = false
+VAR foret_brouilleur_battu = false
+VAR fantine_battue = false
+VAR fantine_vue = false
+VAR pont_ouvert = false
+VAR firmin_vu = false
+VAR foret_vue = false
+VAR col_brouilleur_battu = false
+VAR zelie_battue = false
+VAR zelie_vue = false
+VAR col_ouvert = false
+VAR berthe_vue = false
+VAR col_vu = false
 VAR pierres_vues = false
 VAR faussaire_vu = false
 VAR vesper_r_vue = false
@@ -637,7 +660,8 @@ Il renverse un panier et disparaît derrière les maisons.
 >>> soigner
 Crieur : Oyez, oyez ! Le tricheur est parti ! Et... écoutez ! Les portes de l'arène !
 >>> plan arene
-Les lourdes portes s'ouvrent. Un vieil homme en sort, tranquille, une balance à la main.
+Les lourdes portes s'ouvrent. À l'intérieur, quelque chose grince, comme une très vieille roue.
+Une voix, au fond : Entre. La porte est ouverte. Essuie tes pieds.
 >>> plan jeu
 >>> objectif arene
 -> END
@@ -674,6 +698,42 @@ Un mot est cloué sur la porte : « Arène fermée. Je n'ouvrirai que lorsque to
 }
 -> END
 
+=== salle_poids ===
+~ salle_vue = true
+>>> plan salle
+Au milieu de la salle, une balance plus haute qu'une maison. Ses deux plateaux pendent dans le vide, bien trop haut pour toi.
+Sur les bancs, tout le marché est venu voir. Un vieil homme t'attend sous la balance.
+>>> plan jeu
+-> END
+
+=== salle_vide ===
+~ salle_vide_vue = true
+La salle est vide. Anselme est parti sur l'île, pour le tournoi. Il a laissé un mot sur la balance : « Ne touchez à rien. Surtout pas aux cuillères. »
+-> END
+
+=== machine_grain ===
+>>> plan machine
+La machine à grain d'Anselme : trois grandes roues, une étagère, et beaucoup de poussière dorée.
+>>> proposer roues
+{ not accepte:
+    >>> plan jeu
+    >>> reculer -6.9 2.6
+    -> END
+}
+>>> defi roues
+{ not victoire:
+    >>> plan jeu
+    >>> reculer -6.9 2.6
+    -> END
+}
+~ contrepoids = true
+>>> plan plateaux
+Les trois contrepoids glissent le long des chaînes. Très lentement, les deux plateaux descendent, et touchent le sol sans un bruit.
+Anselme : Voilà. Viens me voir, {prenom}. Il y a une place pour toi sur le plateau de gauche.
+>>> plan jeu
+>>> objectif duel_anselme
+-> END
+
 === anselme ===
 { etape >= 13:
     Anselme : L'Emblème te va bien. La charrette est réparée : la Route 2 est ouverte, à l'est.
@@ -686,9 +746,26 @@ Un mot est cloué sur la porte : « Arène fermée. Je n'ouvrirai que lorsque to
     >>> plan arene
     Anselme : 2,25 écus, et pas 2,50. Bien compté, {prenom}. Je suis Anselme, le maître de cette arène.
     Tu ne te souviens pas de lui avoir dit ton prénom.
-    Anselme : Mes Familiers sont de pierre. Leur Défense a une virgule : 2,5 pour l'un, 3,5 pour l'autre. Un petit rien, qui change tout.
+    Anselme : Ici, on se bat sur la grande balance. Un Familier sur chaque plateau. Mais tu vois, ils sont restés là-haut.
+    Anselme : Pour les faire descendre, il faut trois contrepoids. Le tricheur a mélangé tous mes sacs de grain. Il faut les refaire, et ma vue baisse.
+    >>> plan machine
+    Anselme : La machine est là, contre le mur. Verse exactement ce que dit l'ardoise. Une cuillère de trop, et rien ne bouge.
+    >>> plan jeu
+    >>> objectif roues
+    -> END
+}
+{ not contrepoids:
+    Anselme : La machine à grain est là-bas, à gauche, contre le mur. Trois contrepoids, et les plateaux descendront.
+    >>> objectif roues
+    -> END
+}
+{ not duel_perdu_anselme:
+    >>> plan arene
+    Anselme : Mes Familiers sont de pierre. Leur Défense a une virgule. Un petit rien, qui change tout.
+    Anselme : Et regarde bien la balance pendant le duel. Elle penche du côté de celui qui tient le mieux.
 - else:
-    Anselme : Tu reviens m'affronter ? Bien. Pense à la virgule.
+    >>> plan arene
+    Anselme : Tu reviens m'affronter ? Bien. Pense à la virgule. Et aux poids.
 }
 >>> proposer anselme
 { not accepte:
@@ -699,6 +776,7 @@ Un mot est cloué sur la porte : « Arène fermée. Je n'ouvrirai que lorsque to
 >>> soigner
 >>> combat anselme
 { not victoire:
+    ~ duel_perdu_anselme = true
     Anselme : La balance a penché de mon côté. Reprends des forces, et reviens.
     Anselme : Un conseil. La pierre craint la Sève et l'Onde. Si ton équipe n'en a pas, cherche un Glandou dans les hautes herbes de la Route 1.
     >>> soigner
@@ -1373,10 +1451,18 @@ Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je
         >>> soigner
     }
 }
->>> proposer diligence
+{ etape == 27 && not col_brouilleur_battu:
+    >>> proposer diligence_col
+- else:
+    >>> proposer diligence
+}
 { not accepte:
     Sentinelle : Prends ton temps. Elle ne partira pas sans toi.
     -> END
+}
+{ etape == 27 && not col_brouilleur_battu:
+    >>> voyager route3 0 -18.6 4
+    -> arrivee_col
 }
 >>> voyager givrepic 0 -18.4 0
 -> arrivee_givre
@@ -1385,7 +1471,7 @@ Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je
 { etape != 27: -> END }
 ~ etape = 28
 >>> plan col_givre
-La diligence fait demi-tour dans la neige. Devant toi, le col de Givrepic. Pas un bruit. Pas une seule fumée au-dessus des toits.
+Le chemin s'arrête en haut du col. Devant toi, Givrepic. Pas un bruit. Pas une seule fumée au-dessus des toits.
 Tenzin : Hé, là-bas ! Tu arrives bien mal. Au village, plus personne n'a de bois, et plus personne ne se parle.
 Tenzin : Va voir Siku, sur la place. C'est la plus ancienne. Si quelqu'un peut t'expliquer, c'est elle.
 Tenzin : Et méfie-toi des Familiers des hautes herbes. Ici, ils se couvrent de givre !
@@ -1724,19 +1810,30 @@ Malo : Anselme ? Bizarre... Je file prévenir Ysée. Toi, va à Mirelac !
 
 === nanouk_luge ===
 // La luge de Nanouk : elle relie Givrepic et Mirelac, dans les deux sens.
-{ etape == 34:
-    Nanouk : Iris m'a dit pour Mirelac. Ma luge descend jusqu'au lac. Je t'emmène.
+{ etape == 34 && foret_vue:
+    Nanouk : Tu retournes dans la forêt ? Je te dépose au bord. La mousse, c'est non.
+}
+{ etape == 34 && not foret_vue:
+    Nanouk : Iris m'a dit pour Mirelac. C'est en bas, après la forêt. Je t'emmène.
     Nanouk : ... Je ne fais pas ça pour tout le monde.
-- else:
+}
+{ etape != 34:
     Nanouk : Encore Mirelac ? Bon. Monte. Tiens-toi à la barre, pas à moi.
 }
->>> proposer luge
+{ etape == 34:
+    >>> proposer luge_foret
+- else:
+    >>> proposer luge
+}
 { not accepte:
     Nanouk : D'accord. Je reste là. J'aime bien rester là.
     -> END
 }
+{ etape == 34:
+    >>> voyager route4 2 -18.2 4
+    -> arrivee_foret
+}
 >>> voyager mirelac 0 -17.6 0
-{ etape == 34: -> arrivee_mirelac }
 -> END
 
 === nanouk_mirelac ===
@@ -1753,8 +1850,8 @@ Nanouk : Trop chaud, ici. Trop de fleurs. On remonte à Givrepic ?
 { etape != 34: -> END }
 ~ etape = 35
 >>> plan arrivee_lac
-La luge glisse sur la dernière plaque de neige, puis s'arrête dans l'herbe. Plus bas, des toits, des cerisiers en fleur, et un lac aussi lisse qu'une vitre.
-Nanouk : Mirelac. Tout ce qui est en haut, tu le vois aussi en bas, dans l'eau. Ça me donne mal au cœur.
+Les derniers arbres s'écartent, et il fait jour d'un seul coup. Plus bas, des toits, des cerisiers en fleur, et un lac aussi lisse qu'une vitre.
+Nanouk : Tu en as mis, du temps. Moi, j'ai glissé. Voilà Mirelac. Tout ce qui est en haut, tu le vois aussi en bas, dans l'eau. Ça me donne mal au cœur.
 Nanouk : Il y a du monde devant la verrerie, au nord-ouest. Ça parle fort. Moi, je garde la luge.
 >>> plan jeu
 >>> objectif tim
@@ -2087,7 +2184,11 @@ Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre
 - else:
     Nérine : On redescend à Port-Sablier ? Assieds-toi au milieu. Et ne touche pas au seau.
 }
->>> proposer barque
+{ etape == 41:
+    >>> proposer barque_dunes
+- else:
+    >>> proposer barque
+}
 { not accepte:
     Nérine : D'accord. Je répare un filet, en attendant.
     { etape > 41:
@@ -2095,8 +2196,11 @@ Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre
     }
     -> END
 }
+{ etape == 41:
+    >>> voyager route5 -11 28.4 0
+    -> arrivee_dunes
+}
 >>> voyager sablier 5 -15 0
-{ etape == 41: -> arrivee_sablier }
 -> END
 
 === nerine_port ===
@@ -2117,9 +2221,9 @@ Nérine : Tu veux remonter à Mirelac ? La marée nous poussera.
 ~ etape = 42
 >>> actualiser
 >>> plan arrivee_port
-La rivière s'élargit, l'air sent le sel. Des mâts, des palmiers, des étals de toutes les couleurs. Et au milieu de la place, un sablier plus haut qu'une maison.
-Nérine : Port-Sablier. Ici, tout se mesure. Les caisses, le vent, les heures... Même les siestes.
-Nérine : Va voir Bastide, le maître du port. Aucune caisse n'arrive sans passer sous son nez. Il est devant la capitainerie, à gauche du grand sablier.
+Derrière la dernière dune, d'un coup, la mer. Des mâts, des palmiers, des étals de toutes les couleurs. Et au milieu de la place, un sablier plus haut qu'une maison.
+Un panneau est planté dans le sable : « Port-Sablier. Ici, tout se mesure : les caisses, le vent, les heures. Même les siestes. »
+Et en dessous : « Toute caisse passe devant Bastide, le maître du port. Capitainerie, au sud, à gauche du grand sablier. » Voilà quelqu'un qui doit savoir où sont les caisses du Faussaire.
 >>> plan jeu
 >>> objectif bastide
 -> END
@@ -2448,6 +2552,442 @@ Nour : { etape >= 47: La mer a mangé mon château. Il a tenu quarante minutes !
 - else:
     Yann : { etape >= 47: Le grand navire est passé sans toucher ? Alors tu lis mieux la mer que moi à ton âge. Et au mien. | Si tu as le temps, fouille un peu les dunes. La mer y laisse toujours quelque chose. }
 }
+-> END
+
+// =============== LES TROIS ROUTES ===============
+// On les traverse à pied la première fois. Après, la diligence, la luge et la barque vont tout droit.
+// etape ne bouge pas en route (27, 34, 41) : ce sont les variables col_…, foret_… et dunes_… qui suivent l'aventure.
+
+// --- LE COL DES BRUMES (entre Montrempart et Givrepic) ---
+=== arrivee_col ===
+{ col_vu: -> END }
+~ col_vu = true
+>>> plan arrivee_col
+Les chevaux s'arrêtent d'un coup. Devant eux, il n'y a plus de route. Il n'y a plus rien : du blanc, partout.
+Une cloche sonne, tout près. Ding. Ding.
+Berthe : Par ici ! Suis la cloche ! Et compte tes pieds, on en a perdu, des gens, là-dedans !
+La diligence fait demi-tour. Il va falloir passer le col à pied.
+>>> plan jeu
+>>> objectif berthe
+-> END
+
+=== berthe ===
+{ col_ouvert:
+    { col_brouilleur_battu:
+        Berthe : La grande lanterne tient bon, et ma cloche se repose. Mon bras aussi. Assieds-toi, tes Familiers ont froid aux pattes.
+    - else:
+        Berthe : Zélie est repartie droit à sa tour, avec son bonhomme de neige. Va la voir, tout au nord. Mais d'abord, une soupe pour tout le monde.
+    }
+    >>> soigner
+    -> END
+}
+{ not berthe_vue:
+    ~ berthe_vue = true
+    >>> plan refuge
+    Berthe : Une personne entière ! Bravo. Moi, c'est Berthe. Je garde le refuge, la soupe et la cloche.
+    Berthe : D'habitude, là-haut, le grand feu de la tour chasse la brume. Mais il s'est éteint il y a trois nuits. Quelqu'un a pris tout son bois.
+    Berthe : Zélie, la gardienne de la tour, est partie en chercher. Elle n'est pas revenue. Et personne ne voit plus ses propres genoux.
+    >>> plan jeu
+}
+Berthe : J'ai mieux que des yeux : les pierres d'écho. Je sonne, et elles disent à quelle distance se trouve quelqu'un. À nous de le retrouver. Tu viens ?
+>>> proposer cercles
+{ not accepte:
+    Berthe : Prends d'abord un peu de soupe. Tes Familiers aussi.
+    >>> soigner
+    -> END
+}
+>>> defi cercles
+{ not victoire:
+    Berthe : La brume s'est refermée. Souffle un peu, on recommence quand tu veux.
+    -> END
+}
+~ col_ouvert = true
+>>> plan mur_brume
+>>> actualiser
+La grande lanterne s'allume. La brume recule, se déchire, et s'en va en longs rubans. Derrière, il y avait toute une montagne.
+Zélie : J'ai marché en rond pendant deux jours ! J'ai croisé mes propres traces. Je leur ai dit bonjour.
+Berthe : Tu as froid, tu dis n'importe quoi. Viens boire quelque chose.
+Zélie : Plus tard ! Avant la brume, j'ai vu une lumière près de ma tour. Le voleur de bois y est peut-être encore. Je t'attends là-haut !
+>>> donner potion 2
+>>> soigner
+>>> plan jeu
+>>> objectif zelie
+-> END
+
+=== mur_brume ===
+{ col_ouvert: -> END }
+La brume est si épaisse que ta lanterne n'éclaire plus que ta main. Impossible d'avancer.
+{ berthe_vue:
+    Au loin, la cloche de Berthe sonne. Elle saura quoi faire.
+- else:
+    Une cloche sonne, plus bas, sur la gauche. Il y a quelqu'un.
+}
+>>> reculer 1.6 1.4
+-> END
+
+=== zelie ===
+{ not zelie_vue:
+    ~ zelie_vue = true
+    >>> plan tour_col
+    Zélie : Te voilà ! Regarde : ma tour, mon grand feu... et pas une bûche. Enfin si. Elles sont toutes sur cette charrette.
+    Zélie : Et il y a un homme masqué qui dort dessus. Il ronfle. C'est comme ça que je l'ai trouvé.
+    >>> plan jeu
+    >>> objectif col_brouilleur
+}
+{ zelie_battue:
+    { col_brouilleur_battu:
+        Zélie : Le grand feu est reparti ! Si la brume revient, elle va trouver à qui parler.
+    - else:
+        Zélie : Le ronfleur est toujours là, à côté de la charrette. Vas-y, je garde la tour !
+    }
+    -> END
+}
+Zélie : Frimousson et moi, on est gelés. Un petit duel, pour se dégourdir ? Le premier qui grelotte a perdu !
+>>> proposer zelie
+{ not accepte:
+    Zélie : Tant pis. Je vais sauter sur place, alors.
+    -> END
+}
+>>> combat zelie
+{ victoire:
+    ~ zelie_battue = true
+    Zélie : Je n'ai plus froid du tout ! Tiens, prends ça. Je le gardais pour les jours de brume, mais des jours de brume, il n'y en a plus.
+    >>> donner super_potion 1
+- else:
+    Zélie : Gagné, et j'ai chaud ! On recommence quand tu veux.
+}
+>>> soigner
+-> END
+
+=== col_nord ===
+{ col_brouilleur_battu: -> END }
+{ zelie_vue:
+    Zélie : Hé ! Tu ne vas pas laisser le voleur filer ? Il est là, près de la charrette !
+- else:
+    Zélie : Hé ho ! Par ici, à la tour ! J'ai trouvé notre voleur de bois !
+}
+>>> reculer 5.6 25.4
+-> END
+
+=== brouilleur_col ===
+{ col_brouilleur_battu: -> END }
+>>> plan charrette_col
+{ not zelie_vue:
+    ~ zelie_vue = true
+    Sur la charrette, il y a tout le bois de la tour. Et sur le bois, un homme masqué qui ronfle.
+}
+Brouilleur : Rrrr... Hein ? Quoi ? Je ne dormais pas ! Je surveillais les paupières fermées !
+Brouilleur : Le bois de la tour ? Un peu de brume, c'est joli, non ? Et puis personne ne nous voit passer.
+>>> combat brouilleur_col
+{ not victoire:
+    Brouilleur : Ha ! Et maintenant, silence. Je dors.
+    >>> plan jeu
+    >>> reculer 5.6 25.4
+    >>> soigner
+    -> END
+}
+~ col_brouilleur_battu = true
+Brouilleur : Bon, bon, reprenez-le ! De toute façon, c'était le petit chargement. Le vrai travail, c'est plus haut.
+Brouilleur : Euh... Je n'ai rien dit. C'était un rêve.
+>>> fuir brouilleur_col 2.6 -1.6
+>>> actualiser
+Zélie : « Plus haut » ? Plus haut, il n'y a que Givrepic. Et à Givrepic, sans bois, on ne tient pas longtemps...
+Zélie : File ! Le chemin du nord est tout droit. Moi, je rallume le grand feu, pour que tu puisses toujours revenir.
+>>> soigner
+>>> plan jeu
+>>> objectif vers_givrepic
+-> END
+
+// --- LA FORÊT DES LUCIOLES (entre Givrepic et Mirelac) ---
+=== arrivee_foret ===
+{ foret_vue: -> END }
+~ foret_vue = true
+>>> plan arrivee_foret
+La luge file, glisse, puis grince. Puis s'arrête. Sous les patins, il n'y a plus de neige. Il y a de la mousse.
+Nanouk : ... Plus de neige. Ma luge n'aime pas la mousse. Moi non plus.
+Nanouk : Mirelac, c'est tout droit, de l'autre côté de la forêt. Avant, des lucioles éclairaient le chemin. Il paraît qu'elles ne dansent plus.
+Nanouk : Firmin doit savoir pourquoi. C'est lui qui a la cabane, à gauche. Je t'attendrai en bas, je fais le tour par la montagne.
+>>> plan jeu
+>>> objectif firmin
+-> END
+
+=== nanouk_foret ===
+Nanouk : Je me repose. La mousse, c'est mou. C'est louche.
+Nanouk : Tu veux remonter à Givrepic ?
+>>> proposer retour_givre
+{ not accepte:
+    Nanouk : Bon. Je continue à me méfier de la mousse.
+    -> END
+}
+>>> voyager givrepic 0 -16.4 0
+-> END
+
+=== firmin ===
+{ pont_ouvert:
+    Firmin : Écoute... Tu les entends ? Non ? Normal. Une luciole, ça ne fait pas de bruit. C'est pour ça que je les aime bien.
+    >>> soigner
+    -> END
+}
+{ not firmin_vu:
+    ~ firmin_vu = true
+    >>> plan cabane
+    Firmin : Doucement, doucement. Pose tes pieds un par un. Il y a des lucioles qui dorment par terre.
+    Firmin : Je suis Firmin. Mon métier, c'est d'allumer la forêt. Enfin, c'était. Depuis que le soleil ne se lève plus, elles sont perdues.
+    Firmin : Une luciole, ça danse le soir, et ça s'arrête au matin. Pas de matin, alors elles ont dansé, dansé... et elles ont tout oublié.
+    Firmin : Sans leur lumière, on tombe dans le ruisseau. Trois personnes, cette semaine, et un âne. J'ai fermé la barrière du pont.
+    >>> plan jeu
+}
+Firmin : Si quelqu'un leur rappelait les figures, elles éclaireraient le pont. Moi, je me souviens du début. Toi, tu trouves la suite. D'accord ?
+>>> proposer lucioles
+{ not accepte:
+    Firmin : Rien ne presse. Elles non plus ne savent plus l'heure. Repose-toi un peu.
+    >>> soigner
+    -> END
+}
+>>> defi lucioles
+{ not victoire:
+    Firmin : Elles se sont rendormies. On réessaiera. Elles ne sont pas rancunières.
+    -> END
+}
+~ pont_ouvert = true
+>>> plan pont_foret
+>>> actualiser
+Firmin : La barrière est ouverte. Et regarde le pont : on dirait une guirlande !
+Firmin : Tiens, c'est pour la route. Si tu passes près du cercle de pierres, salue Fantine. Elle parle aux cailloux. Les cailloux l'aiment bien.
+>>> donner super_potion 1
+>>> soigner
+>>> plan jeu
+>>> objectif fantine
+-> END
+
+=== barriere_pont ===
+{ pont_ouvert: -> END }
+La barrière est fermée. Un panneau, écrit très petit : « Pas de lumière, pas de pont. Voir Firmin, à la cabane. Merci de ne pas réveiller les lucioles. »
+>>> reculer -2.2 -2.6
+-> END
+
+=== fantine ===
+{ not fantine_vue:
+    ~ fantine_vue = true
+    >>> plan pierres
+    Fantine : Chut. Celle de gauche allait me dire quelque chose. ... Trop tard. Il faudra attendre cent ans.
+    Fantine : Je suis Fantine. Ces pierres sont plus vieilles que tous les villages. Elles montrent où le soleil se lève. Enfin, où il se levait.
+    Fantine : Mon grand-père racontait qu'il y a trente ans, un jeune homme est venu les mesurer. Il disait que l'aube allait s'arrêter, un jour. Tout le monde a ri.
+    Fantine : Mon grand-père n'a pas ri. Mais il ne l'a dit à personne. Il s'en voulait encore, à la fin.
+    >>> plan jeu
+    >>> objectif foret_brouilleur
+}
+{ fantine_battue:
+    { foret_brouilleur_battu:
+        Fantine : Les pierres disent que tu arriveras au lac. Bon, il n'y a qu'un seul chemin. Mais elles l'ont dit.
+    - else:
+        Fantine : Les pierres ont entendu passer une charrette, cette nuit. Elle faisait « cling ». Elle s'est arrêtée au nord-ouest, dans les arbres.
+    }
+    -> END
+}
+Fantine : Elles disent aussi que tu te bats bien. On vérifie ?
+>>> proposer fantine
+{ not accepte:
+    Fantine : Elles avaient prévu que tu dirais ça.
+    -> END
+}
+>>> combat fantine
+{ victoire:
+    ~ fantine_battue = true
+    Fantine : Elles avaient raison. C'est agaçant, à force. Tiens, elles veulent que tu prennes ceci.
+    >>> donner super_potion 1
+    { not foret_brouilleur_battu: Fantine : Et elles ont entendu passer une charrette, cette nuit. Elle faisait « cling ». Elle s'est arrêtée au nord-ouest, dans les arbres. }
+- else:
+    Fantine : Les pierres sont désolées. Moi, pas du tout.
+}
+>>> soigner
+-> END
+
+=== foret_nord ===
+{ foret_brouilleur_battu: -> END }
+« Cling. » Un bruit de verre, sur la gauche, entre les arbres. Il y a quelqu'un, avec une charrette.
+>>> objectif foret_brouilleur
+>>> reculer -3.4 23.6
+-> END
+
+=== brouilleur_foret ===
+{ foret_brouilleur_battu: -> END }
+>>> plan charrette_foret
+Brouilleur : Un, deux, trois caisses... Aïe ! Qui a mis cette racine là ? ... Et qui es-tu, toi ?
+Brouilleur : Là-dedans ? C'est du pain. Du pain qui fait « cling ». C'est une recette de chez moi.
+Une caisse est ouverte. Elle est remplie de verre, si pur qu'on le voit à peine.
+Brouilleur : Bon. Tu en as trop vu. Enfin, justement : on ne voit rien, c'est du très bon verre !
+>>> combat brouilleur_foret
+{ not victoire:
+    Brouilleur : Et on ne touche pas au pain !
+    >>> plan jeu
+    >>> reculer -1.4 24.6
+    >>> soigner
+    -> END
+}
+~ foret_brouilleur_battu = true
+Brouilleur : Garde-le, ton verre ! Le chef en a déjà assez. Et bientôt, il aura le meilleur verrier du pays pour... pour... pour rien du tout ! Au revoir !
+>>> fuir brouilleur_foret -3.2 1.2
+>>> actualiser
+Du verre très pur. Et un maître verrier. Que peut-on bien vouloir fabriquer, en cachette, avec ça ?
+>>> soigner
+>>> plan jeu
+>>> objectif vers_mirelac
+-> END
+
+// --- LA CÔTE DES DUNES (entre Mirelac et Port-Sablier) ---
+=== arrivee_dunes ===
+{ dunes_vues: -> END }
+~ dunes_vues = true
+>>> plan arrivee_dunes
+La rivière s'élargit, et l'air sent le sel. Puis la barque frotte, racle, et s'arrête. Devant elle, un grand banc de sable ferme le passage.
+Nérine : La mer a encore déménagé la plage. À deux, on est trop lourds pour passer. Toute seule, je me faufile.
+Nérine : Descends ici, et suis la côte vers le sud. Port-Sablier est juste derrière les dunes. Je t'y retrouve !
+Nérine : Et si tu vois des tentes, arrête-toi chez Zaki. Il fait du thé. Et des dessins.
+>>> plan jeu
+>>> objectif zaki
+-> END
+
+=== nerine_dunes ===
+Nérine : J'attends que l'eau remonte un peu. En attendant, je compte les crabes. Ils trichent : ils marchent de côté.
+Nérine : Tu veux remonter à Mirelac ?
+>>> proposer retour_mirelac
+{ not accepte:
+    Nérine : Alors je recompte.
+    -> END
+}
+>>> voyager mirelac -1.6 13.2 2
+-> END
+
+=== zaki ===
+{ caravane_partie:
+    { not zaki_battu: -> duel_zaki }
+    Zaki : Du thé ? Il est chaud, il est sucré, et il a un peu de sable au fond. C'est le meilleur.
+    >>> soigner
+    -> END
+}
+{ not zaki_vu:
+    ~ zaki_vu = true
+    >>> plan camp_dunes
+    Zaki : Bienvenue au camp ! Attention, tu marches sur les dattes. ... Non, là, ce sont les épices. Oui, là, c'est bien.
+    Zaki : Je suis Zaki, chef de caravane. Enfin, chef d'une caravane qui ne bouge plus. Mes charrettes bouchent le passage du sud, et personne ne veut repartir.
+    Zaki : Pour traverser les dunes, il faut savoir ce qu'on emporte, et combien d'eau. Moi, je dessine tout dans le sable, comme ça tout le monde comprend. Mais cette nuit, le vent a tout effacé.
+    >>> plan jeu
+}
+Zaki : Tu m'aides à refaire mes dessins ? Dès que chacun aura compris, on libère le passage.
+>>> proposer sable
+{ not accepte:
+    Zaki : Alors prends un thé. Le sable, ça ne se sauve pas. Enfin... si, un peu.
+    >>> soigner
+    -> END
+}
+>>> defi sable
+{ not victoire:
+    Zaki : Le vent s'est levé. On attend qu'il se calme, et on recommence.
+    -> END
+}
+~ caravane_partie = true
+>>> plan passage_dunes
+>>> actualiser
+Zaki : En route, tout le monde ! Les gourdes sont pleines, les sacs sont comptés ! ... Et voilà, le passage est libre.
+Zaki : Cette histoire de panneau me chiffonne. Des gens masqués, qui dépensent autant de peinture pour tromper des marchands de dattes ?
+Zaki : Ils sont partis vers le sud, avec des caisses. Garde l'œil ouvert. Et si tu as envie d'un duel, je t'attends ici : je suis très reposé.
+>>> donner super_potion 1
+>>> soigner
+>>> plan jeu
+>>> objectif dunes_brouilleur
+-> END
+
+=== duel_zaki ===
+Zaki : Je suis assis depuis quatre jours. J'ai besoin de bouger ! Un duel, entre les tentes ?
+>>> proposer zaki
+{ not accepte:
+    Zaki : Alors un thé !
+    >>> soigner
+    -> END
+}
+>>> combat zaki
+{ victoire:
+    ~ zaki_battu = true
+    Zaki : Quel duel ! J'ai du sable jusque dans les moustaches. Et je n'ai pas de moustaches. Tiens, tu l'as bien gagné.
+    >>> donner super_potion 1
+- else:
+    Zaki : Ha ! Le vieux chameau court encore. Un thé, et on recommence ?
+}
+>>> soigner
+-> END
+
+=== caravane ===
+{ caravane_partie: -> END }
+Des charrettes, des caisses, des tonneaux : toute une caravane est arrêtée en travers du passage. Personne aux rênes.
+{ zaki_vu:
+    Il faut d'abord aider Zaki à refaire ses dessins.
+- else:
+    Plus au nord, il y a des tentes de toutes les couleurs. Leur chef est sûrement là-bas.
+}
+>>> reculer .4 1.4
+-> END
+
+=== rosa ===
+{ rosa_battue:
+    Rosa : { shuffle:
+        - Un château de sable, ça ne dure qu'une marée. C'est pour ça que j'en fais un tous les jours.
+        - Aujourd'hui, j'ai trouvé onze coquillages. Hier, neuf. Demain, je vise la baleine.
+        - Mon record : un château avec quatre tours. Un crabe s'est installé dedans. Il ne paie même pas de loyer.
+    }
+    -> END
+}
+{ not rosa_vue:
+    ~ rosa_vue = true
+    Rosa : Attention au château ! ... Trop tard. Ce n'est rien, c'était la cuisine.
+    Rosa : Je m'appelle Rosa. Je ramasse tout ce que la mer oublie. Hier, elle a oublié une botte. Une seule. Une belle botte de capitaine.
+}
+Rosa : Tu veux te battre ? Le sable, c'est parfait : quand on tombe, ça ne fait pas mal.
+>>> proposer rosa
+{ not accepte:
+    Rosa : Alors tiens-moi cette pelle. ... Merci. Je la reprends.
+    -> END
+}
+>>> combat rosa
+{ victoire:
+    ~ rosa_battue = true
+    Rosa : Je suis tombée six fois, et c'était très confortable ! Tiens, la mer avait oublié ça aussi.
+    >>> donner super_potion 1
+- else:
+    Rosa : Gagné ! Et mon château est toujours debout. Enfin, il est penché.
+}
+>>> soigner
+-> END
+
+=== dunes_sud ===
+{ dunes_brouilleur_battu: -> END }
+Derrière toi, quelqu'un souffle très fort. Près des caisses, un homme masqué essaie de pousser tout seul un chargement deux fois plus gros que lui.
+>>> objectif dunes_brouilleur
+>>> reculer 2.2 -12.4
+-> END
+
+=== brouilleur_dunes ===
+{ dunes_brouilleur_battu: -> END }
+>>> plan caisses_dunes
+Brouilleur : Pousse, pousse... Les autres sont partis sans moi ! « On t'attend au port », qu'ils ont dit. Et ils ont pris la charrette !
+{ caravane_partie: Brouilleur : Et en plus, on a trafiqué mon beau panneau. Quelqu'un a écrit un zéro à côté ! C'était toi ? }
+Brouilleur : Tu veux savoir ce qu'il y a dans les caisses ? Il faudra passer devant moi. Et je suis très large !
+>>> combat brouilleur_dunes
+{ not victoire:
+    Brouilleur : Et maintenant, aide-moi à pousser. ... Non ? Alors file !
+    >>> plan jeu
+    >>> reculer 1.4 -7.6
+    >>> soigner
+    -> END
+}
+~ dunes_brouilleur_battu = true
+Brouilleur : Garde-les, elles sont vides ! Les pleines sont déjà au port, bien rangées, avec un gardien. Un gros gardien. Qui a toujours faim.
+Brouilleur : ... Pourquoi je raconte toujours tout ?
+>>> fuir brouilleur_dunes 3.4 -2.4
+>>> actualiser
+>>> soigner
+>>> plan jeu
+>>> objectif vers_sablier
 -> END
 
 // =============== CHAPITRE 9 : L'ÎLE DE L'AUBE, LE TOURNOI ===============

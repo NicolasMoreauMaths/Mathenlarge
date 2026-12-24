@@ -256,6 +256,29 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - **Les décors de duel de la grotte** (`arenes`) : `salles` creuse la place de la caméra, `plafond` ajoute la voûte et ses pointes de pierre.
 - **La lumière** (`partie.json` → zone `grotte` → `lueurs`) : `halos` garde les lampes et les cristaux allumés, même de jour.
 
+## Les trois routes
+
+On les parcourt à pied la première fois ; ensuite la diligence, la luge et la barque font le trajet. Toutes les trois sont dessinées par `outils/carte_routes.py`.
+
+| Route | Entre | Défi (`gestes.json`) | Notion | Duel facultatif |
+|---|---|---|---|---|
+| Le Col des Brumes (`route3`) | Montrempart et Givrepic | `cercles` : des cordes qui tournent | un cercle, ce sont tous les points à une même distance | Zélie |
+| La Forêt des Lucioles (`route4`) | Givrepic et Mirelac | `lucioles` : lampions de 10 et de 1 | multiples et diviseurs | Fantine |
+| La Côte des Dunes (`route5`) | Mirelac et Port-Sablier | `sable` : un diagramme en barres de sable | lire et construire un diagramme | Rosa, Zaki |
+
+- La brume qui passe au-dessus du sol : `partie.json` → zone → `brumes`.
+- Refaire les images : `outils/routes.sh`, puis `routes_calques.sh` (la barrière du pont, la caravane) et `gens12.sh` (les personnages).
+
+## Les intérieurs
+
+`outils/interieur.py` compose une pièce comme une maison de poupée : le mur du fond de face, les côtés vus par la tranche, le devant ouvert. La pièce est décrite dans `contenu/zones/<lieu>/carte.json` : `sols`, `murs`, `cotes`, `objets`, `lampes` (torches et bougies), `jours` (la lumière des fenêtres), `marche` (les rectangles où l'on peut marcher).
+
+### La salle des poids, l'arène d'Anselme
+
+- **La machine à grain** (`gestes.json` → `roues`) : trois roues versent des kilos, des dixièmes et des centièmes. Dix mesures se changent en une plus grande. Les nombres sont en centièmes (305 = 3,05 kg). Après une erreur, l'ardoise change : `choix` contient les nombres suivants. `crans` limite le nombre de crans.
+- **La grande balance du duel** (`duels.json` → `balance`) : les plateaux et le fléau sont trois images mobiles. La balance penche du côté du Familier à qui il reste la plus grande part de ses PV.
+- **Les poids** (`duels.json` → `anselme` → `reglages` → `poids`) : à chaque coup reçu, la Défense de son Familier monte d'autant, quatre fois au plus. Un coup visé juste fait tomber tous les poids.
+
 ## Le lien de démonstration
 
 Le lien n'accepte que 512 fichiers. `outils/lien.py <copie du jeu>` range les petites images sur quelques planches WebP, et `lien.js` les découpe au démarrage. Sur le site, rien de tout cela n'est utile : on dépose le dossier tel quel.
