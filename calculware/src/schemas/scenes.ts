@@ -69,6 +69,11 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("hold_fill"), machine: Art, fill: Color }),
   z.strictObject({ mechanic_type: z.literal("slice"), item: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("drive"), car: Art, road: Color, tint: Color }),
+  /** ammo : ce qu'on lance ; target : ce qu'on vise ; ground : la couleur du sol. */
+  z.strictObject({ mechanic_type: z.literal("sling"), tool: Art, ammo: Art, target: Art, ground: Color, tint: Color }),
+  /** ball : ce qui roule ; bumper : ce qui la fait rebondir. */
+  z.strictObject({ mechanic_type: z.literal("roll"), ball: Art, bumper: Art, board: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("stack"), block: Art, dust: Art, ground: Color, tint: Color }),
 ]);
 export type Skin = z.infer<typeof Skin>;
 export type SkinOf<M extends (typeof MECHANICS)[number]> = Extract<Skin, { mechanic_type: M }>;

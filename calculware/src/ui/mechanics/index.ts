@@ -14,8 +14,11 @@ import { Link } from "./link.ts";
 import { Paint } from "./paint.ts";
 import { PlacePoint } from "./place-point.ts";
 import { PopOrder } from "./pop-order.ts";
+import { Roll } from "./roll.ts";
 import { Slice } from "./slice.ts";
 import { Slider } from "./slider.ts";
+import { Sling } from "./sling.ts";
+import { Stack } from "./stack.ts";
 import { Stop } from "./stop.ts";
 import { Swipe } from "./swipe.ts";
 import { TapCount } from "./tap-count.ts";
@@ -25,6 +28,7 @@ const GESTURES: Record<MechanicType, new (d: Deps) => Mechanic> = {
   cut_bar: CutBar, slider_match: Slider, angle_dial: AngleDial, click_target: ClickTarget, drag_sort: DragSort, keypad_fast: Keypad,
   swipe: Swipe, catch: Catch, whack: Whack, stop: Stop, hop: Hop, link: Link, fill_up: FillUp, tap_count: TapCount, paint: Paint,
   place_point: PlacePoint, pop_order: PopOrder, hold_fill: HoldFill, slice: Slice, drive: Drive,
+  sling: Sling, roll: Roll, stack: Stack,
 };
 export const createMechanic = (d: Deps): Mechanic => new GESTURES[d.view.microgame.mechanic_type](d);
 export type { Deps, Mechanic };

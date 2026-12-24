@@ -63,6 +63,7 @@ export const CUES = [
   "round_intro", "round_win", "round_fail", "time_up", "speed_up", "boss_intro", "boss_win", "game_over", "record",
   "boss_hit", "ui_click", "slider_move", "piece_drop", "cut", "key_press", "last_seconds", "curtain",
   "capsule_spring", "capsule_open", "capsule_rare", "duplicate", "achievement",
+  "sling_pull", "sling_shot", "metal_hit", "bounce", "hole_in", "box_land", "collapse",
 ] as const;
 
 export const AudioFile = z.strictObject({

@@ -26,7 +26,7 @@ import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
 /** Gestes qui se jouent aussi en penchant l'appareil. */
-const LEANS: Gesture[] = ["catch", "drive", "swipe"];
+const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
@@ -136,7 +136,8 @@ class Play implements Screen {
     if (!this.#s.paused && !waiting) {
       this.#send({ type: "tick", dt });
       const { stage } = this.#s;
-      if (!this.#dead && stage.id === "playing") { const side = this.#app.tilt.side; if (side !== null) this.#mech?.tilt(side); this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
+      if (!this.#dead && stage.id === "playing") { const { side, forth } = this.#app.tilt; if (side !== null) this.#mech?.tilt(side, forth ?? 0); this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
+      else if (!this.#dead) this.#mech?.after(dt);
     }
     if (!this.#dead) this.#frame = requestAnimationFrame(this.#loop);
   };

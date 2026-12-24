@@ -71,6 +71,9 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   hold_fill: ["within_tolerance"],
   slice: ["pick_one", "pick_all"],
   drive: ["pick_all"],
+  sling: ["pick_one"],
+  roll: ["pick_one"],
+  stack: ["order"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -92,6 +95,10 @@ export const View = z.discriminatedUnion("mechanic_type", [
   /** Comme « hop », mais la route avance toute seule. */
   z.strictObject({ mechanic_type: z.literal("drive"), row: z.number().int().min(2).max(3) }),
   z.strictObject({ mechanic_type: z.literal("slice") }),
+  /** Les trois gestes à vraie pesanteur : lancer, faire rouler, empiler. */
+  z.strictObject({ mechanic_type: z.literal("sling") }),
+  z.strictObject({ mechanic_type: z.literal("roll") }),
+  z.strictObject({ mechanic_type: z.literal("stack") }),
   z.strictObject({ mechanic_type: z.literal("pop_order") }),
   z.strictObject({ mechanic_type: z.literal("hold_fill"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
   z.strictObject({ mechanic_type: z.literal("link") }),

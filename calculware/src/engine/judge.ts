@@ -50,6 +50,8 @@ export function judge(mg: Microgame, preset: Preset, answer: Answer, toleranceMu
   }
   // Des bulles éclatées ne se regonflent pas : la première mal placée suffit.
   if (mg.mechanic_type === "pop_order" && labels.some((l, i) => l !== truth.labels[i])) return "wrong";
+  // Une pile cède dès qu'un objet en écrase un autre qui devait passer au-dessus.
+  if (mg.mechanic_type === "stack" && labels.some((l, i) => i > 0 && truth.labels.indexOf(l) < truth.labels.indexOf(labels[i - 1]!))) return "wrong";
   if (rule.check === "order") return labels.length < truth.labels.length ? "incomplete" : yes(labels.join("|") === truth.labels.join("|"));
   // Choix : une seule mauvaise étiquette suffit à perdre.
   if (labels.some((l) => !truth.labels.includes(l))) return "wrong";

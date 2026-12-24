@@ -19,6 +19,13 @@ export function sideTilt(beta: number, gamma: number, screenAngle: number): numb
   return Math.asin(clamp(x * Math.cos(a) - y * Math.sin(a), -1, 1)) / RAD;
 }
 
+/** De combien le haut de l'écran plonge vers le fond, en degrés : tenu à plat, 0 ; bien droit, −90. */
+export function forthTilt(beta: number, gamma: number, screenAngle: number): number {
+  const a = screenAngle * RAD;
+  const x = Math.cos(beta * RAD) * Math.sin(gamma * RAD), y = -Math.sin(beta * RAD);
+  return Math.asin(clamp(x * Math.sin(a) + y * Math.cos(a), -1, 1)) / RAD;
+}
+
 /** D'après le navigateur : Android, iPhone, iPad (qui se présente comme un Mac, mais avec un écran tactile). */
 export const handheld = (agent: string, touchPoints: number): boolean => /Android|iPhone|iPad|iPod/i.test(agent) && !/CrOS|Windows/i.test(agent) || (/Macintosh/i.test(agent) && touchPoints > 1);
 
@@ -26,8 +33,9 @@ export class Tilt {
   /** Appelé à chaque vraie secousse. */
   onshake: (() => void) | null = null;
   #on = false;
-  #now: number | null = null;
-  #rest: number | null = null;
+  /** Mesure actuelle et position de repos : [de côté, d'avant en arrière]. */
+  #now: [number, number] | null = null;
+  #rest: [number, number] | null = null;
   #jolt = 0;
   #last = 0;
 
@@ -58,16 +66,19 @@ export class Tilt {
   /** La façon dont l'appareil est tenu maintenant devient le milieu. */
   center(): void { this.#rest = this.#now; }
   /** De −1 (à fond à gauche) à 1 (à fond à droite) ; null : pas de mesure. */
-  get side(): number | null {
+  get side(): number | null { return this.#lean(0); }
+  /** De −1 (le haut de l'écran remonte vers nous) à 1 (il plonge vers le fond). */
+  get forth(): number | null { return this.#lean(1); }
+  #lean(axis: 0 | 1): number | null {
     if (this.#now === null) return null;
     this.#rest ??= this.#now;
-    const d = this.#now - this.#rest, far = Math.max(0, Math.abs(d) - REST_DEG);
+    const d = this.#now[axis] - this.#rest[axis], far = Math.max(0, Math.abs(d) - REST_DEG);
     return Math.sign(d) * Math.min(1, far / (FULL_DEG - REST_DEG));
   }
   #turn = (e: DeviceOrientationEvent): void => {
     if (e.beta === null || e.gamma === null) return;
-    const v = sideTilt(e.beta, e.gamma, screen.orientation?.angle ?? 0);
-    this.#now = this.#now === null ? v : this.#now * 0.6 + v * 0.4;
+    const angle = screen.orientation?.angle ?? 0, v: [number, number] = [sideTilt(e.beta, e.gamma, angle), forthTilt(e.beta, e.gamma, angle)], was = this.#now;
+    this.#now = was ? [was[0] * 0.6 + v[0] * 0.4, was[1] * 0.6 + v[1] * 0.4] : v;
   };
   #move = (e: DeviceMotionEvent): void => {
     const a = e.acceleration;

@@ -9,7 +9,7 @@ import { houseText, startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
 import { paceAfter, paceOf } from "../src/engine/tempo.ts";
 import { LEVELS } from "../src/schemas/common.ts";
-import { Game, config, content, rightAnswer, wrongAnswer } from "./bot.ts";
+import { Game, answerTo, config, content, rightAnswer, wrongAnswer } from "./bot.ts";
 
 const { rules } = content;
 const game = (over: Partial<RunConfig> = {}) => new Game(startRun(content, config(over)));
@@ -192,8 +192,7 @@ test("temps écoulé : perdu sans geste, gagné si le curseur était bien placé
   assert.equal(lost.of("round")[0]!.timeout, true);
   assert.equal(lost.of("round")[0]!.won, false);
   const g = game().toQuestion();
-  const mg = microgameOf(content, g.state.current.microgame_id);
-  g.send({ type: "draft", answer: rightAnswer(mg, presetOf(content, g.state.current.presets[0]!)) }).send({ type: "tick", dt: 60 });
+  g.send({ type: "draft", answer: answerTo(g.state, true) }).send({ type: "tick", dt: 60 });
   assert.equal(g.of("round")[0]!.won, true);
 });
 
@@ -490,4 +489,16 @@ test("les règles ne jouent que dans leur chapitre, et leurs textes sont complet
   for (let i = 0; i < 40 && g.state.stage.id !== "over"; i++) g.round(i % 9 !== 8);
   assert.ok(g.of("round").every((r) => r.house === null));
   for (const { house_rule: r } of content.characters) for (const text of [r.description, r.stamp, r.announce]) if (text) assert.doesNotMatch(houseText(r, text, 2), /[{}]|NaN|undefined/);
+});
+
+test("pile de caisses : elle ne cède que si une caisse en écrase une plus légère", () => {
+  const mg = content.microgames.find((m) => m.mechanic_type === "stack" && (content.presets.find((p) => p.microgame_id === m.id)!.expected as string[]).length === 4)!;
+  const p = content.presets.find((x) => x.microgame_id === mg.id)!, [a, b, c, d] = p.expected as [string, string, string, string];
+  const verdict = (...labels: string[]) => judge(mg, p, { kind: "labels", labels });
+  assert.equal(verdict(b), "incomplete");
+  assert.equal(verdict(a, c), "incomplete");
+  assert.equal(verdict(a, c, b), "wrong");
+  assert.equal(verdict(b, a), "wrong");
+  assert.equal(verdict(a, b, c), "incomplete");
+  assert.equal(verdict(a, b, c, d), "right");
 });

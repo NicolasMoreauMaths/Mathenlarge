@@ -7,8 +7,8 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 135 micro-jeux dont 7 boss, joués avec 20 gestes différents,
-2 026 questions, 13 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 138 micro-jeux dont 7 boss, joués avec 23 gestes différents,
+2 062 questions, 13 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
 boss battu, et un défi du jour, le même pour toute une classe.
 
 ## La règle de contenu : un seul geste mental
@@ -73,6 +73,7 @@ ou les animations réduites.
     npm run validate -- --details     # avec le temps de chaque micro-jeu
     npm run check                     # contenu, types et tests
     npm run build                     # reconstruit index.html, sw.js et manifest.webmanifest
+    npm run essai                     # construit essai.html : les nouveaux gestes, à part du jeu (jamais publié)
     npm run dev                       # sert le jeu sur http://localhost:4174, reconstruit à chaque rechargement
 
 Après toute modification de `src/`, lancer `npm run build` : c'est `index.html` qui est publié.
@@ -154,10 +155,11 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
 | `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, capsules, musée, jukebox, réglages |
-| `mechanics/` | les 20 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
+| `mechanics/` | les 23 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
 | `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or) et `places.css` (la question qui change de place) |
+| `physics/` | le poids des objets (cannon-es) : un monde à plat de 13 × 8 unités, le même partout, à pas de temps fixe ; il montre, le moteur juge |
 | `tilt.ts` | pencher et secouer l'appareil |
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
