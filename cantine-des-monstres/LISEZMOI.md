@@ -33,7 +33,11 @@ Les nombres changent à chaque partie. La partie est gardée sur l'appareil, tab
 ## Fichiers
 - `commandes.js` (services 1 à 4) et `pieges.js` (service 5) : les commandes, les calculs, les phrases. **C'est ici qu'on ajoute ou change une commande.**
 - `jeu.js`, `style.css`, `index.html` : l'affichage. Pas d'étape de fabrication.
-- `atelier/` : fabrication des images (three.js dans Chromium). `TRAVAIL=/dossier node atelier/images.mjs [monstres|decor|marche|route|reserve|objets|lots|pieces]`, avec dans ce dossier `dl/` (les kits de `licences.txt`) et `outil/` (three, esbuild).
+- `atelier/` : fabrication des images avec Blender (`pip install bpy==5.2.6 pillow numpy`, Python 3.13). Dans l'ordre, avec `dl/` le dossier des kits de `licences.txt` et `rendus/` un dossier vide :
+  - `python atelier/decor_blender.py dl/ rendus 0 salle-pc salle-tel plan-salle table-pc …` : un fond, un comptoir et un plan de travail par lieu. `1` à la place de `0` : brouillon en quelques secondes. Compter une à deux minutes par image finale ;
+  - `python atelier/monstres_blender.py dl/ rendus 12 Yeti Skull …` : douze images par animation ;
+  - `python atelier/objets_blender.py dl/ rendus 0` : plats, ustensiles, tampons, boutons ;
+  - `python atelier/assembler.py rendus images dl/` : range tout en `.webp`.
 
 ## Vérifier
 ```bash
