@@ -30,6 +30,10 @@ import glob;ou={a:f.replace(os.sep,'/').split('/')[-2] for f in sorted(glob.glob
 for f in T:
     m=re.match(r'peintures/duel/(\w+)_(?:aube|nuit)_l\.webp$',f)
     if m:lots.setdefault('decors_'+ou.get(m[1],'divers'),[]).append(f)
+# Les morceaux des peintures du monde, version téléphone : un lot par lieu et par ciel, puisqu'ils se chargent ensemble.
+for f in T:
+    m=re.match(r'peintures/(\w+)/(aube|nuit)_\d+_l\.webp$',f)
+    if m:lots.setdefault(f'monde_{m[1]}_{m[2]}',[]).append(f)
 for nom,F in lots.items():
     json.dump({f:b64(f,'image/webp') for f in sorted(F)},open(f'{O}/planches/{nom}.json','w'));print(nom,len(F),os.path.getsize(f'{O}/planches/{nom}.json')//1000,'Ko')
     for f in F:os.remove(f'{O}/{f}')
