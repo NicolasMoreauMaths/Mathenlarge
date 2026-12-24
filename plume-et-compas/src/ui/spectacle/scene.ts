@@ -97,7 +97,7 @@ export class Scene {
     // trois images lentes de suite : moins de particules pour la suite
     this.lenteur = brut > 34 && brut < 400 ? this.lenteur + 1 : Math.max(0, this.lenteur - 0.2);
     if (this.lenteur > 5 && this.part > 0.35) { this.part *= 0.7; this.lenteur = 0; }
-    let dt = Math.min(brut, 50) * this.vitesse;
+    let dt = Math.max(0, Math.min(brut, 50)) * this.vitesse;
     if (this.fige > 0) { this.fige -= dt; dt *= 0.08; }
     for (const a of [...this.anims]) {
       if (!this.anims.includes(a)) continue;

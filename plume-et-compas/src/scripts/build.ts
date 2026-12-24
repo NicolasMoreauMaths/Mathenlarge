@@ -62,7 +62,7 @@ export async function buildEffets(): Promise<string> {
   const js = (await build({
     entryPoints: [join(SRC, "ui", "spectacle", "entree.ts")],
     bundle: true, minify: true, write: false, format: "iife", target: "es2022", legalComments: "none", logLevel: "warning",
-    loader: { ".webp": "dataurl", ".css": "text" },
+    loader: { ".webp": "dataurl", ".css": "text", ".svg": "text" },
   })).outputFiles[0]!.text;
   return `/*! ${licence("PixiJS", "https://pixijs.com", "pixi.js", "LICENSE")}*/\n${js}`;
 }

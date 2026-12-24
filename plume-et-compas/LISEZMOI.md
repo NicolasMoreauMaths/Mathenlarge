@@ -69,11 +69,16 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
 - **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
   automatique après une bonne réponse, effacement de la progression.
-- **Effets de combat** : réglage « Complets / Légers / Aucun » (Paramètres et menu Pause). Ils sont
+- **Effets** : réglage « Complets / Légers / Aucun » (Paramètres et menu Pause). Ils sont
   dans un fichier à part, `effets.js`, chargé après le jeu ; sans lui, sans WebGL ou avec les
   animations réduites, le jeu garde ses animations simples. Si l'appareil peine, le nombre de
-  particules baisse tout seul. Les grandes scènes (entrée, grand coup et fin d'un boss, carte
-  légendaire) se jouent en entier la première fois, puis plus vite ; un toucher les passe.
+  particules baisse tout seul. Les grandes scènes (entrée, grand coup et fin d'un boss,
+  entrée et coup d'une élite, carte légendaire, carte améliorée, copiée ou jetée, cadenas, victoire,
+  défaite) se jouent en entier la première fois, puis plus vite ; un toucher les passe.
+- **Ce qui est animé** : les cartes jouées, chaque attaque de monstre (`attaques.json` dit laquelle),
+  le Combo Précision (à 3 puis 6 bonnes réponses), les objets à usage unique et les reliques quand
+  elles agissent, les récompenses (cartes retournées une à une), le chemin sur la carte du chapitre,
+  la boutique, la salle d'étude, les cadenas, la fin de l'aventure.
 - **Les maths dans l'effet** : quand la bonne réponse est une fraction (jusqu'à 12 parts), un angle
   ou un pourcentage entier, le coup la montre : parts égales, angle gradué, cases sur 100.
 - **Son** : les fichiers du dossier `audio/` ne sont téléchargés que si le joueur active le son ;
@@ -106,8 +111,8 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/guide.json` | premier combat guidé et bulles de première fois |
 | `src/data/math-bank/*.json` | banques d'exercices, par thème et par niveau |
 | `src/data/texts.json` | vocabulaire du jeu : phrases des effets, mots-clés, aide, messages de correction, bilan |
-| `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, sons propres à un personnage (`decks`) ou à un monstre (`enemies`), volumes, auteurs et licences |
-| `src/ui/spectacle/*.json` | effets : geste de chaque carte, couleurs des personnages, ce que le décor écrit derrière les combats |
+| `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, sons propres à un personnage (`decks`), à un monstre (`enemies`) ou à un objet (`items`), volumes, auteurs et licences |
+| `src/ui/spectacle/*.json` | effets : geste de chaque carte, attaque de chaque monstre (`attaques.json`), couleurs des personnages, ce que le décor écrit derrière les combats |
 | `src/data/achievements.json` | succès : nom, rang, condition (statistique + seuil, combinables avec `all` / `any`) |
 | `src/data/daily.json` | défi du jour : modificateurs (coups de pouce, contraintes), nombre tiré par jour, barème du score |
 | `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès, du carnet et du défi |
@@ -220,7 +225,7 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `src/models/` | modèles de questions à nombres variables, énigmes à code |
 | `src/engine/math/` | lecture des écritures mathématiques et comparaison des réponses |
 | `src/ui/` | interface (plateau, main, intentions, carte d'acte, tiroir de question et de correction, éditeur de banques) |
-| `src/ui/spectacle/` | effets de combat (PixiJS) : un fichier par personnage (`persos/`), les scènes des boss (`boss/`), les réponses dessinées (`maths.ts`), le décor (`decor.ts`) |
+| `src/ui/spectacle/` | effets (PixiJS) : un fichier par personnage (`persos/`), les scènes des boss (`boss/`) et des élites (`elites.ts`), les attaques des monstres (`attaques.ts`), le combo (`combo.ts`), les objets (`objets.ts`, `reliques.ts`), tout ce qui se passe hors des coups (`moments.ts`), les réponses dessinées (`maths.ts`), le décor (`decor.ts`) |
 | `src/essai/` | page d'essai des effets, à part du jeu publié (`node src/scripts/build-essai.ts`) |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
 | `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
@@ -240,7 +245,8 @@ aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4
 `index.html` avec sa mention de licence. Ces crédits s'affichent en bas de la page « Paramètres »
 (`drawing_credits` dans `src/data/interface.json`).
 
-Effets de combat : images de Kenney et d'autres auteurs (CC0, liste dans `src/assets/effets/LICENCES.md`),
+Effets : images de Kenney et d'autres auteurs (CC0) et quelques dessins d'OpenMoji (CC BY-SA 4.0), liste
+dans `src/assets/effets/LICENCES.md`,
 affichées par PixiJS (licence MIT, mention dans `effets.js`).
 
 Musiques et bruitages : fichiers placés dans le domaine public (CC0 1.0) par leurs auteurs,
@@ -251,7 +257,7 @@ est dans `src/data/audio.json` et s'affiche dans le jeu, en bas de la page « Pa
 - cartes, interface, livre, pièces, petits jingles : packs « Casino Audio », « Interface Sounds »,
   « RPG Audio » et « Music Jingles » de Kenney (kenney.nl) ;
 - crayon et gomme : « Pencil Sounds » d'AntumDeluge (d'après damsur et NachtmahrTV) ;
-- personnages, légendaires et boss : mélanges fabriqués par `src/assets/sons/sons.py` à partir de
+- personnages, monstres, objets, lieux, légendaires et boss : mélanges fabriqués par `src/assets/sons/sons.py` à partir de
   packs CC0, tous cités dans `audio.json`.
 
 ### Ajouter ou changer un son
