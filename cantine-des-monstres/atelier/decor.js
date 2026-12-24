@@ -15,21 +15,22 @@
     const m = new T.Mesh(new T.CylinderGeometry(.17, .1, .3, 10), mat(0x3b2a4a, { metalness: .4 })); m.position.set(x, y - .12, z); sc.add(m);
     const s = new T.Mesh(new T.BoxGeometry(.1, .1, .5), mat(0x3b2a4a)); s.position.set(x, y - .2, z - .2); sc.add(s);
   }
-  async function salle(large) {
+  // cave : la réserve du chef, avec ses tonneaux et ses cagettes
+  async function salle(large, cave) {
     g = 7; const sc = new T.Scene(); sc.fog = new T.Fog(0x1d1230, 12, 30);
-    sc.add(new T.HemisphereLight(0x7b68d8, 0x33203a, 1.15));
+    sc.add(new T.HemisphereLight(cave ? 0x66b4b0 : 0x7b68d8, 0x33203a, 1.15));
     // mur de pierres
     for (let r = 0; r < 12; r++) for (let c = -16; c < 16; c++) {
       const l = 1.25, x = c * l + (r % 2) * l / 2, y = r * .56 + .28;
       if (Math.abs(x) < 1.55 && y < 3.0) continue;
-      const m = boite(l - .05 - al(.05), .51 - al(.03), .5, .07, new T.MeshStandardMaterial({ color: teinte(0x5d5282, .045), roughness: .95 }));
+      const m = boite(l - .05 - al(.05), .51 - al(.03), .5, .07, new T.MeshStandardMaterial({ color: teinte(cave ? 0x4a7272 : 0x5d5282, .045), roughness: .95 }));
       m.position.set(x, y, -3 + al(.06)); sc.add(m);
     }
     const fond = new T.Mesh(new T.PlaneGeometry(60, 20), mat(0x2a1d3c)); fond.position.z = -3.12; sc.add(fond);
     // plancher
     for (let i = -18; i < 18; i++) { const m = boite(.96, .1, 9, .03, new T.MeshStandardMaterial({ color: teinte(0x573a35, .03), roughness: .9 })); m.position.set(i, -.05, 1); sc.add(m); }
     // porte
-    const porte = ombres(await mur('gate-door-window')); porte.scale.setScalar(.82); porte.position.set(0, 0, -2.75);
+    const porte = ombres(await mur(cave ? 'gate-door' : 'gate-door-window')); porte.scale.setScalar(.82); porte.position.set(0, 0, -2.75);
     porte.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); } }); sc.add(porte);
     // poutres
     for (const x of [-9, -5.6, 5.6, 9]) { const p = boite(.4, 7, .4, .05, 0x3e2620); p.position.set(x, 3.4, -2.5); sc.add(p); }
@@ -40,13 +41,18 @@
     const pose = async (n, x, y, z, k, ry = 0) => { const o = ombres(await plat(n)); o.scale.setScalar(k); o.position.set(x, y, z); o.rotation.y = ry; sc.add(o); return o; };
     for (const s of [-1, 1]) {
       const e = boite(large ? 2.4 : 1.7, .12, .75, .03, 0x5e3a28); const ex = s * (large ? 4.3 : 3.45); e.position.set(ex, 3.05, -2.4); sc.add(e);
-      const L = s < 0 ? ['pumpkin', 'bottle-oil', 'cheese'] : ['barrel', 'honey', 'pumpkin-basic'];
+      const L = cave ? (s < 0 ? ['cheese', 'honey', 'bottle-oil'] : ['honey', 'loaf-round', 'cheese']) : s < 0 ? ['pumpkin', 'bottle-oil', 'cheese'] : ['barrel', 'honey', 'pumpkin-basic'];
       for (let i = 0; i < L.length; i++) await pose(L[i], ex + (i - 1) * .62 - .05, 3.11, -2.35, [.95, 1.1, .8][i] * (L[i] === 'barrel' ? .75 : 1), al(1, -1));
     }
-    if (large) { for (const [n, x, k] of [['barrel', -8.4, 1.7], ['barrel', 8.3, 1.7], ['pumpkin', 7.1, 2], ['pumpkin-basic', -7.1, 1.9]]) await pose(n, x, 0, -1.9, k, al(1, -1)); }
+    if (cave) {
+      const X = large ? 4.3 : 2.75, T1 = large ? 2.5 : 2.1;
+      for (const s of [-1, 1]) { await pose('barrel', s * X, 0, -1.95, T1, al(1, -1)); await pose('barrel', s * (X + T1 * .52), 0, -2.05, T1, al(1, -1)); if (large) await pose('barrel', s * (X + T1 * 1.04), 0, -1.9, T1, al(1, -1)); }
+      if (large) for (const [d, x] of [['citrouilles', -8.6], ['carottes', 8.6]]) { const o = ombres(await lot(d)); o.scale.setScalar(1.35); o.position.set(x, 0, -1.6); o.rotation.y = x < 0 ? .4 : -.4; sc.add(o); }
+    }
+    else if (large) { for (const [n, x, k] of [['barrel', -8.4, 1.7], ['barrel', 8.3, 1.7], ['pumpkin', 7.1, 2], ['pumpkin-basic', -7.1, 1.9]]) await pose(n, x, 0, -1.9, k, al(1, -1)); }
     // guirlande
     const cols = [0xffb347, 0xb67bff, 0x7ee081, 0xff7a59];
-    for (let i = 0; i < (large ? 34 : 17); i++) {
+    for (let i = 0; !cave && i < (large ? 34 : 17); i++) {
       const n = large ? 34 : 17, u = i / (n - 1), x = (u - .5) * (large ? 19 : 8.6), seg = (u * (large ? 6 : 3)) % 1, y = 4.12 - Math.sin(seg * Math.PI) * .42;
       const b = new T.Mesh(new T.SphereGeometry(.075, 12, 10), new T.MeshBasicMaterial({ color: cols[i % 4], toneMapped: false })); b.position.set(x, y, -1.95); sc.add(b);
     }
@@ -160,12 +166,13 @@
     c.position.set(0, 2.55, large ? 8.2 : 9.6); c.lookAt(0, large ? 2.42 : 2.62, 0); return c;
   }
   window.fondSalle = async (l, h, large) => { const s = await salle(large), r = moteur(l, h); r.setClearColor(0x1d1230, 1); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png'); };
+  window.fondReserve = async (l, h, large) => { const s = await salle(large, true), r = moteur(l, h); r.setClearColor(0x12242a, 1); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png'); };
   window.fondMarche = async (l, h, large) => { const s = await marche(large), r = moteur(l, h); r.setClearColor(0x1a1840, 1); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png'); };
-  window.tableSalle = async (l, h, large, marche) => {
+  window.tableSalle = async (l, h, large, marche, tapis) => {
     g = 11; const s = new T.Scene(); lumieres(s, { force: .6 });
     const L = large ? 14 : 7.2;
     for (let i = 0; i < 4; i++) { const p = boite(L, .16, .415, .045, new T.MeshStandardMaterial({ color: teinte(0x8a5236, .025), roughness: .75 })); p.position.set(0, 1.0, .92 + i * .425); s.add(p); }
-    const n = boite(L * .985, .02, .62, .01, marche ? 0xa8324a : 0x5b3a8f); n.position.set(0, 1.09, 1.55); s.add(n);
+    const n = boite(L * .985, .02, .62, .01, tapis || (marche ? 0xa8324a : 0x5b3a8f)); n.position.set(0, 1.09, 1.55); s.add(n);
     for (const z of [1.27, 1.83]) { const f = boite(L * .985, .024, .05, .01, 0xe9a93c); f.position.set(0, 1.092, z); s.add(f); }
     for (let i = 0, N = large ? 9 : 5; i < N; i++) { const b = boite(L / N - .03, .46, .1, .035, new T.MeshStandardMaterial({ color: teinte(0x6b3e2b, .03), roughness: .85 })); b.position.set((i + .5 - N / 2) * L / N, .68, 2.3); s.add(b); }
     for (const x of [-1, 1]) { const q = boite(.3, 1, .3, .04, 0x6b3b20); q.position.set(x * (L / 2 - .6), .4, 1.9); s.add(q); }
@@ -224,7 +231,17 @@
     const f = new T.Mesh(new T.CylinderGeometry(.5, .48, .05, 32), mat(0x8a5a32)); f.position.y = .05; o.add(f); const a = new T.Mesh(new T.TorusGeometry(.62, .045, 10, 40, Math.PI), mat(0x9a6636)); a.position.y = .52; a.scale.y = 1.05; o.add(a); return o;
   }
   function piece(e = 1) { const o = new T.Group(), m = mat(0xf0b536, { metalness: .45, roughness: .32 }), c = new T.Mesh(new T.CylinderGeometry(.2 * e, .2 * e, .055 * e, 32), m); o.add(c); const b = new T.Mesh(new T.TorusGeometry(.17 * e, .016 * e, 8, 32), mat(0xffd77a, { metalness: .5, roughness: .3 })); b.rotation.x = Math.PI / 2; b.position.y = .028 * e; o.add(b); return o; }
-  const MONTES = { '@cagette': cagette, '@balance': balance, '@panier': panier, '@piece': piece, '@charrette': () => ville('cart'), '@route': () => route(), '@bout': () => route(.62), '@haute': () => ville('cart-high'), '@citrouilles': () => lot('citrouilles'), '@carottes': () => lot('carottes'), '@champignons': () => lot('champignons') };
+  // Un tampon encreur posé sur son papier : manche en bois tourné, semelle de couleur, marque ronde
+  function tampon(c) {
+    const o = new T.Group(), f = boite(1.35, .03, 1, .01, 0xf1dcb4); f.position.set(.12, .02, .05); f.rotation.y = .12; o.add(f);
+    const a = new T.Mesh(new T.TorusGeometry(.27, .03, 10, 48), mat(c, { roughness: .6 })); a.rotation.x = Math.PI / 2; a.position.set(.42, .045, .2); a.scale.z = .2; o.add(a);
+    const signe = c === 0x2f9e5b ? [[-.1, .04, .2, .8], [.05, -.02, .36, -.85]] : [[0, 0, .36, .785], [0, 0, .36, -.785]];
+    for (const [x, z, l, r] of signe) { const m = boite(l, .02, .06, .008, c); m.position.set(.42 + x, .05, .2 + z); m.rotation.y = -r; o.add(m); }
+    const t = new T.Group(), bois = mat(0xa8683a, { roughness: .5 }), P = [[0, 0], [.17, 0], [.2, .05], [.13, .12], [.085, .24], [.1, .36], [.18, .46], [.215, .58], [.18, .7], [.09, .77], [0, .785]].map(([x, y]) => new T.Vector2(x, y));
+    const s = boite(.62, .15, .5, .05, c, { roughness: .45 }); s.position.y = .1; t.add(s); const b = boite(.56, .1, .44, .04, 0x7a4a2a); b.position.y = .21; t.add(b);
+    const m = new T.Mesh(new T.LatheGeometry(P, 40), bois); m.position.y = .25; t.add(m); t.position.set(-.3, .03, -.08); t.rotation.y = .25; o.add(t); return o;
+  }
+  const MONTES = { '@oui': () => tampon(0x2f9e5b), '@non': () => tampon(0xc8352f), '@cagette': cagette, '@balance': balance, '@panier': panier, '@piece': piece, '@charrette': () => ville('cart'), '@route': () => route(), '@bout': () => route(.62), '@haute': () => ville('cart-high'), '@citrouilles': () => lot('citrouilles'), '@carottes': () => lot('carottes'), '@champignons': () => lot('champignons') };
 
   // Objets : liste [modèle, x, y, z, échelle, rx, ry, rz]
   window.objet = async (pieces, { l = 360, h = 300, cam = [0, 2.1, 3.1], vise = [0, .28, 0], fov = 24, sol = true } = {}) => {

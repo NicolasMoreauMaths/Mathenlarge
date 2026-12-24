@@ -1,12 +1,13 @@
 // ============================================
 //   La cantine des monstres : l'affichage et le déroulement.
-//   Les commandes, les calculs et les phrases du carnet sont dans commandes.js.
+//   Les commandes, les calculs et les phrases du carnet sont dans commandes.js (services 1 à 4) et pieges.js (service 5).
 //   Déroulement d'une commande :
 //   arrivée → les deux grandeurs → la cuisine → le service (→ on corrige) → la méthode → la phrase → le bilan
+//   Service 5 : arrivée → les deux grandeurs → les trois quotients → le tampon (→ on corrige) → la conclusion → la réponse → le bilan
 // ============================================
 (() => {
   'use strict';
-  const C = window.Commandes, $ = s => document.querySelector(s), NB = C.NB;
+  const C = window.Commandes, X = C.pieges, $ = s => document.querySelector(s), NB = C.NB;
   const attendre = ms => new Promise(r => setTimeout(r, ms));
   const jeu = $('#jeu'), scene = $('#scene'), rangs = $('#rangs'), parts = $('#parts'), poste = $('#poste');
   const CLE = 'cantine-des-monstres-1';
@@ -49,7 +50,9 @@
     proportionnelles: ['Grandeurs proportionnelles', 'On passe de l\'une à l\'autre en multipliant toujours par le même nombre. À table, chaque monstre mange la même quantité : deux fois plus de monstres, deux fois plus à manger. Au marché, chaque kilo coûte le même prix : deux fois plus lourd, deux fois plus cher. Sur la route, la charrette garde la même allure : deux fois plus longtemps, deux fois plus loin.'],
     linearite: ['La linéarité', 'Si on multiplie (ou divise) l\'une des grandeurs par un nombre, l\'autre l\'est aussi par le même nombre. On peut aussi additionner (ou soustraire) les valeurs de deux situations connues.'],
     unite: ['Le passage à l\'unité', 'On cherche d\'abord la quantité pour 1 (1 monstre, 1 kg, 1 litre…). Ensuite, on la multiplie. On peut aussi choisir une unité plus pratique, comme 100 g ou 10 min.'],
-    coefficient: ['Le coefficient de proportionnalité', 'C\'est le nombre qui fait passer d\'une grandeur à l\'autre. On le calcule, puis on multiplie par lui.'],
+    coefficient: ['Le coefficient de proportionnalité', 'C\'est le nombre qui fait passer d\'une grandeur à l\'autre. On le calcule avec un quotient, puis on multiplie par lui.'],
+    quotient: ['Un quotient', 'C\'est le résultat d\'une division. Le quotient de 6 par 2, c\'est 6 ÷ 2 = 3. On peut aussi l\'écrire avec une barre de fraction.'],
+    egaux: ['Vérifier avec les quotients', 'On calcule tous les quotients, toujours dans le même ordre. S\'ils sont tous égaux, les deux grandeurs sont proportionnelles. S\'il y en a un seul de différent, elles ne le sont pas.'],
     croix: ['Le produit en croix', 'On range les valeurs dans un tableau. On multiplie en diagonale, puis on divise par la valeur restante.'],
     masse: ['Une masse', 'Elle dit combien pèse quelque chose. On la mesure en grammes (g) ou en kilogrammes (kg).'],
     prix: ['Un prix', 'Il dit combien il faut payer, en euros (€). Dans 1 €, il y a 100 centimes : 4,50 € se lit « 4 euros et 50 centimes ».'],
@@ -89,11 +92,12 @@
     if (route()) return placerRoute();
     const { L, bord } = mesurer(), n = gens.length; if (!n) return;
     const parRang = large() ? 7 : 5, devant = n <= parRang ? n : Math.ceil(n / 2), haut = Math.max(bord - (large() ? 54 : 48), Math.min(bord * .86, 108));
-    const t = n === 1 ? Math.min(haut * 1.04, 270) : Math.min(haut * (n > devant ? .74 : .92), (L - 16) / (devant + .1) * 1.12, large() ? 210 : 150);
+    const t = gens[0].part ? Math.min(bord - 44, 270, L / 3.2 * 1.2) : n === 1 ? Math.min(haut * 1.04, 270) : Math.min(haut * (n > devant ? .74 : .92), (L - 16) / (devant + .1) * 1.12, large() ? 210 : 150);
     gens.forEach((g, i) => {
-      const d = i < devant, m = d ? devant : n - devant, r = d ? i : i - devant, dec = n === 2 * devant ? (d ? -.25 : .25) : 0, pas = Math.min(t * .98, (L - 10) / (devant + (dec ? .5 : 0)));
-      g.x = L / 2 + (r - (m - 1) / 2 + dec) * pas; g.y = bord + t * .07 - (d ? 0 : t * .46); g.t = d ? t : t * .92; g.devant = d;
-      const s = g.el.style; s.setProperty('--t', g.t + 'px'); s.left = g.x + 'px'; s.top = g.y - g.t + 'px'; s.zIndex = d ? 2 : 1;
+      const d = i < devant, m = d ? devant : n - devant, r = d ? i : i - devant, dec = n === 2 * devant ? (d ? -.25 : .25) : 0, pas = Math.min(gens[0].part ? Math.max(t * .98, 84) : t * .98, (L - 10) / (devant + (dec ? .5 : 0)));
+      g.x = L / 2 + (r - (m - 1) / 2 + dec) * pas; g.t = (d ? t : t * .92) * (g.part || 1); g.y = bord + g.t * .07 - (d ? 0 : t * .46); g.devant = d;
+      if (g.age) { g.age.style.left = g.x + 'px'; g.age.style.top = bord + 5 + 'px'; }
+      const s = g.el.style; s.setProperty('--t', g.t + 'px'); s.left = (g.el.classList.contains('geant') ? L / 2 : g.x) + 'px'; s.top = g.y - g.t + 'px'; s.zIndex = d ? 2 : 1;
     });
     parts.querySelectorAll('.part').forEach(p => placerPart(p, gens[p.dataset.i]));
   }
@@ -124,11 +128,13 @@
     await new Promise(r => { const f = () => { const u = Math.min(1, (performance.now() - t0) / t); b.textContent = ecrit(Number((fin * u).toFixed(d))); u < 1 && b.isConnected ? requestAnimationFrame(f) : r(); }; f(); });
     R.el.classList.remove('roule'); R.el.style.transition = ''; await attendre(300);
   }
-  async function installer(n, nom = 'attend', decale = 0) {
-    vider(); const h = C.alea(S.graine + S.service * 50 + S.rang * 9 + decale), ordre = C.melanger(PEUPLE, h);
+  // tailles : le même monstre plusieurs fois, à différents âges
+  async function installer(n, nom = 'attend', decale = 0, tailles) {
+    vider(); const h = C.alea(S.graine + S.service * 50 + S.rang * 9 + decale), ordre = piege() ? PEUPLE.map((_, i) => PEUPLE[(S.graine + S.rang * 3 + i) % PEUPLE.length]) : C.melanger(PEUPLE, h);
     for (let i = 0; i < n; i++) {
       const el = document.createElement('div'); el.className = 'monstre dehors'; el.innerHTML = '<div class="corps"><i class="sprite"></i></div>';
-      const g = { el, i: el.querySelector('i') }; g.i.style.backgroundImage = `url(images/monstre-${ordre[i % 8]}.webp)`; rangs.append(el); gens.push(g);
+      const g = { el, i: el.querySelector('i') }; g.i.style.backgroundImage = `url(images/monstre-${ordre[tailles ? 0 : i % 8]}.webp)`;
+      if (tailles) { g.part = tailles[i][1]; g.age = document.createElement('b'); g.age.className = 'age'; g.age.textContent = tailles[i][0]; parts.append(g.age); } rangs.append(el); gens.push(g);
     }
     placer(); const L = scene.clientWidth;
     gens.forEach(g => { g.el.style.setProperty('--dep', (g.x < L / 2 ? -1 : 1) * (L * .62) + 'px'); g.el.style.setProperty('--duree', (.8 + Math.random() * .7) + 's'); geste(g, 'marche'); });
@@ -226,7 +232,7 @@
         const poser = t => {
           if (!t || t.classList.contains('plein')) return false; finDemo();
           const mauvaisTrou = t.dataset.g && t.dataset.g !== e.g;
-          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? `À cet endroit, on attend ${C.premiere(P.cmd).attendu}.` : marche() ? 'À cet endroit, on attend un prix.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return false; }
+          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? e.ailleurs || (t.dataset.g === 'n' ? `À cet endroit, on attend ${C.premiere(P.cmd).attendu}.` : marche() ? 'À cet endroit, on attend un prix.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return false; }
           choix.push(e); t.textContent = e.t; t.classList.add('plein', 'arrive'); setTimeout(() => t.classList.remove('arrive'), DOUX.matches ? 0 : 230); t.classList.remove('vise'); vise = null; b.classList.add('usee'); b.disabled = true; Son.jouer('craie', .6);
           if (!libre()) { trous.forEach(x => x.disabled = true); setTimeout(() => fini(choix), 650); }
         };
@@ -257,6 +263,8 @@
     dans: { '+': 'est prêt à coller. Ajoute un deuxième morceau.', '-': 'est sur la spatule. Quel morceau faut-il décoller ?' },
     vide: 'Si tu décolles tout, il ne reste plus de route ! Choisis deux morceaux différents.', grand: 'Holà ! Un morceau aussi long, ça ne tient pas sur ma table.',
     servir: 'Envoyer la charrette', annonce: 'En route !', juste: 'Livraison réussie, et la soupe est encore chaude !', cache: 'La charrette est bien arrivée, mais il y a une erreur dans tes calculs.', gouter: 'Regarde le', suivante: 'Livraison suivante' };
+  LIEUX.reserve = { rang: 'Client', musique: 'musique-reserve', suivante: 'Commande suivante' };
+  const piege = () => !!P && !!P.cmd.piege;
   const route = () => !!P && C.lieu(P.cmd) === 'route', nom = () => C.premiere(P.cmd).nom;
   const lieu = () => LIEUX[P ? C.lieu(P.cmd) : 'cantine'], marche = () => lieu() === LIEUX.marche;
   const table = () => C.compte(P.cmd, P.cmd.table);
@@ -270,19 +278,20 @@
   }
   const texteCommande = () => {
     const c = P.cmd, m = matiere();
+    if (piege()) return `<div class="commande"><h2>${X.titre(c)}</h2><p>${X.recit(c)}</p></div>`;
     if (route()) return `<div class="commande"><h2>${m.titre(table())}</h2><p>${m.connu(C.compte(c, c.connus[0]), C.quantite(C.vrai(c, c.connus[0]), m))}</p></div>`;
     if (marche()) return `<div class="commande"><h2>Il nous faut ${table()} ${m.de}</h2><p>Le marchand affiche : <b>${C.compte(c, c.connus[0])}</b> coûtent <b>${C.quantite(C.vrai(c, c.connus[0]), m)}</b>.</p></div>`;
     const l = c.connus.map(n => `<b>${C.compte(c, n)}</b>, il faut <b>${C.quantite(C.vrai(c, n), m)}</b>${m.de ? ' ' + m.de : ''}`);
     return `<div class="commande"><h2>Une table de ${table()}</h2><p>${l.length > 1 ? 'Recettes connues' : 'Recette connue'} : pour ${l.join(' ; pour ')}.</p></div>`;
   };
-  const question = () => { const m = matiere(); return route() ? m.question(table()) : marche() ? `À acheter : <b>${table()}</b> ${m.de}. Quel prix ?` : `À servir : <b>${table()}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}`; };
+  const question = () => { const m = matiere(); return piege() ? X.question(P.cmd) : route() ? m.question(table()) : marche() ? `À acheter : <b>${table()}</b> ${m.de}. Quel prix ?` : `À servir : <b>${table()}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}`; };
   // Le décor suit la commande
   function decor() { const l = P ? C.lieu(P.cmd) : 'cantine'; jeu.dataset.lieu = l; Son.musique(LIEUX[l].musique); }
   // Au marché, un seul marchand derrière son étal
-  const arriver = () => route() ? installerRoute() : installer(marche() ? 1 : P.cmd.table);
+  const arriver = () => piege() ? arriverReserve() : route() ? installerRoute() : installer(marche() ? 1 : P.cmd.table);
 
   async function commande() {
-    const cmd = C.tirer(S.service, S.rang, S.graine);
+    const cmd = C.tirer(S.service, S.rang, S.graine); if (cmd.piege) return commandePiegee(cmd);
     P = { cmd, plats: cmd.connus.map(n => C.connu(cmd, n)), choisi: null, cuve: null, erreurs: 0, essais: new Map(), indice: 0, servi: null, etape: 0, montre: false };
     jeu.dataset.etat = 'jeu'; decor(); bandeau(); carnet(); finDemo();
     poste.innerHTML = `<div class="papier">${texteCommande()}</div>`; $('#actions').innerHTML = '';
@@ -388,28 +397,33 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
   }
 
   // ───── L'ardoise ─────
-  function ardoise(p) {
-    if (poste.querySelector('.saisie')) return; finDemo(); P.choisi = null;
-    const m = matiere(), [a, b] = p.parents, d = document.createElement('div'); let t = '';
-    d.className = 'saisie'; d.innerHTML = `<p class="rappel">${[a, b].filter((x, i, l) => x && l.indexOf(x) === i).map(x => `${C.compte(P.cmd, x.n)}${NB}: ${C.quantite(x.valeur, m)}`).join('<br>')}</p>
-      <p class="cherche"><span>${C.compte(P.cmd, p.n)}${NB}:</span><output></output><span>${m.unite}</span></p><div class="touches"></div>`;
+  // Le pavé de touches. rappel, devant, unite : ce qui est écrit autour du nombre ; fini(v) : le nombre écrit, ou null pour « Plus tard »
+  function pave({ rappel, devant, unite = '', fini }) {
+    const d = document.createElement('div'); let t = '';
+    d.className = 'saisie'; d.innerHTML = `<p class="rappel">${rappel}</p>
+      <p class="cherche"><span>${devant}</span><output></output><span>${unite}</span></p><div class="touches"></div>`;
     const sortie = d.querySelector('output'), z = d.querySelector('.touches'), montre = () => sortie.textContent = t;
     const taper = k => {
-      if (k === 'ok') { const v = C.lire(t); if (v === null) { Son.jouer('refus', .3); sortie.classList.remove('secoue'); void sortie.offsetWidth; sortie.classList.add('secoue'); return; } return finir(v); }
-      if (k === 'non') return fermer();
+      if (k === 'ok') { const v = C.lire(t); if (v === null) { Son.jouer('refus', .3); sortie.classList.remove('secoue'); void sortie.offsetWidth; sortie.classList.add('secoue'); return; } return ranger(v); }
+      if (k === 'non') return ranger(null);
       if (k === 'eff') t = t.slice(0, -1); else if (k === ',') { if (t && !t.includes(',')) t += ','; } else if (t.replace(',', '').length < 6) t = t === '0' ? k : t + k;
       Son.jouer('tape', .4); montre();
     };
     [['7'], ['8'], ['9'], ['eff', '⌫', '', 'Effacer'], ['4'], ['5'], ['6'], [',', ',', '', 'virgule'], ['1'], ['2'], ['3'], ['ok', 'Écrire', 'ok'], ['non', 'Plus tard', 'non'], ['0', '0', 'zero']].forEach(([k, l, c, al]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = l || k; if (c) x.className = c; if (al) x.setAttribute('aria-label', al); x.onclick = () => taper(k); z.append(x); });
     const clavier = e => { if (e.ctrlKey || e.metaKey) return; const k = e.key; if (/^\d$/.test(k)) taper(k); else if (k === ',' || k === '.') taper(','); else if (k === 'Backspace') taper('eff'); else if (k === 'Enter') { e.preventDefault(); taper('ok'); } else if (k === 'Escape') taper('non'); };
-    const fermer = () => { removeEventListener('keydown', clavier); d.remove(); if (p.valeur === null) dire(`<p>Ce ${nom()} attend ${sien()} : touche-le pour l'écrire sur son ardoise.</p>`, aide()); };
+    const ranger = v => { removeEventListener('keydown', clavier); d.remove(); fini(v); };
+    addEventListener('keydown', clavier); if (document.activeElement) document.activeElement.blur(); poste.scrollTop = 0; poste.append(d);
+  }
+  function ardoise(p) {
+    if (poste.querySelector('.saisie')) return; finDemo(); P.choisi = null; const m = matiere(), [a, b] = p.parents;
+    const fermer = () => { if (p.valeur === null) dire(`<p>Ce ${nom()} attend ${sien()} : touche-le pour l'écrire sur son ardoise.</p>`, aide()); };
     const finir = v => {
-      removeEventListener('keydown', clavier); d.remove(); Son.jouer('craie', .8); const avant = p.valeur; p.valeur = v; p.faux = p.refaire = false;
+      Son.jouer('craie', .8); const avant = p.valeur; p.valeur = v; p.faux = p.refaire = false;
       // Une quantité changée : les plats faits avec elle sont à recalculer
       if (avant !== null && avant !== v) P.plats.forEach(x => { if (x !== p && C.chaine(x).includes(p) && x.valeur !== null) { x.valeur = null; x.refaire = true; } });
       apresEcriture(p);
     };
-    addEventListener('keydown', clavier); if (document.activeElement) document.activeElement.blur(); poste.scrollTop = 0; poste.append(d);
+    pave({ rappel: [a, b].filter((x, i, l) => x && l.indexOf(x) === i).map(x => `${C.compte(P.cmd, x.n)}${NB}: ${C.quantite(x.valeur, m)}`).join('<br>'), devant: `${C.compte(P.cmd, p.n)}${NB}:`, unite: m.unite, fini: v => v === null ? fermer() : finir(v) });
     if (!P.essais.get(p)) dire(premiere() ? `<p>Voilà ton plat pour ${C.compte(P.cmd, p.n)}. Il y a <b>2 fois plus</b> de monstres : que devient la ${mot('masse', 'masse')} de ragoût ? Écris-la sur l'ardoise.</p>`
       : route() ? `<p>Voilà un ${C.objet(P.cmd, p.n, true)}. Que devient ${P.cmd.matiere === 'duree' ? 'la ' + mot('duree', 'durée') : m.quoi.replace('distance', mot(S.rang > 1 ? 'echelle' : 'distance', 'distance'))} ?</p>`
       : marche() ? `<p>Voilà un ${C.objet(P.cmd, p.n, true)}. Quel est son ${mot('prix', 'prix')} ?</p>`
@@ -491,18 +505,141 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
     P.etape = 4; bilan();
   }
 
+  // ───── Service 5 : les commandes piégées ─────
+  // P.quotients : ce que l'élève a écrit ; P.etape : 1 les grandeurs, 2 l'ordre des quotients, 3 la conclusion, 4 le calcul, 5 la méthode, 6 la réponse
+  const frac = (a, b) => `<span class="frac"><i>${a}</i><i>${b}</i></span>`, ecritX = n => X.type(P.cmd).x.ecrit(n);
+  const barre = i => { const [x, y] = P.cmd.s[i]; return frac(X.brutY(P.cmd, y), x); };
+  async function arriverReserve() {
+    if (P.cmd.piege !== 'taille') return installer(1);
+    const m = P.cmd.s[2][1]; return installer(3, 'attend', 0, P.cmd.s.map(([x, y]) => [ecritX(x), y / m]));
+  }
+  async function commandePiegee(cmd) {
+    P = { cmd, quotients: [null, null, null], plats: [], erreurs: 0, essais: new Map(), etape: 0, servi: null, choisi: null };
+    delete jeu.dataset.effet; jeu.dataset.etat = 'jeu'; decor(); bandeau(); carnet(); finDemo(); poste.innerHTML = `<div class="papier">${texteCommande()}</div>`; $('#actions').innerHTML = ''; Son.jouer('cloche', .7);
+    if (!S.rang) {
+      enseigne(`<small>Service ${S.service + 1}</small>${C.SERVICES[S.service].nom}`);
+      dire(`<p>Dernier service, dans ma <b>réserve</b>. Les clients passent commande… mais attention : parfois, les grandeurs ne sont <b>pas ${mot('proportionnelles', 'proportionnelles')}</b> !</p><p>À toi de repérer les pièges.</p>`);
+      await attendre(400); await arriver(); await attendre(3400); enseigne('');
+    } else { dire(`<p>${['', 'Commande suivante. Piège, ou pas ? On ne le sait pas encore…', 'Encore un client. Méfie-toi…', 'La dernière commande de la soirée !'][S.rang]}</p>`); await arriver(); }
+    apprendre(...X.type(cmd).mots); const h = C.alea(S.graine + S.rang * 13 + 285), papier = p => `${texteCommande()}<p class="phrase">${p}</p>`;
+    dire(S.rang ? `<p>Quelles sont les deux ${mot('grandeur', 'grandeurs')} de cette commande ?</p>` : `<p>C'est le même monstre, à trois âges. Quelles sont les deux ${mot('grandeur', 'grandeurs')} ?</p>`);
+    await phraseATrous({ feuille: papier, phrase: ['Les deux grandeurs sont ', {}, ' et ', {}, '.'], etiquettes: X.etiquettesGrandeurs(cmd, h) });
+    P.etape = 1; Son.jouer('juste', .4); carnet(); apprendre('quotient', 'egaux');
+    if (!S.rang) {
+      dire(`<p>S'il grandissait toujours à la même vitesse, les trois ${mot('quotient', 'quotients')} seraient égaux. On va vérifier !</p><p>On divise quoi par quoi ?</p>`);
+      await phraseATrous({ feuille: papier, phrase: ['On calcule les quotients ', { g: 'y' }, ' ÷ ', { g: 'x' }, '.'], etiquettes: X.etiquettesOrdre(cmd, h) });
+    }
+    P.etape = 2; carnet(); comptoir();
+    dire(S.rang ? `<p>On calcule les quotients <b>${X.nomQuotient(cmd)}</b>. Touche une ardoise pour écrire le sien.</p>` : '<p>On garde le <b>même ordre</b> pour les trois. Touche la première ardoise, et écris son quotient.</p>', aidePiege());
+  }
+  const aidePiege = () => P.indice ? [] : [['Un indice', () => { P.indice = 1; const [x, y] = P.cmd.s[0]; dire(`<p><b>Coup de pouce :</b> pour ${ecritX(x)}, pose la division de ${X.brutY(P.cmd, y)} par ${x}. Fais pareil pour les deux autres, puis compare les trois résultats.</p>`); }, 'violet']];
+
+  // Les trois situations et les deux tampons
+  function comptoir() {
+    const c = P.cmd, plein = !P.quotients.includes(null), max = c.s[2][1];
+    poste.innerHTML = `<div class="cuisine comptoir"><div class="papier a-servir" data-cible="papier"><p>${question()}</p></div><div class="tampons"></div><div class="plats"></div></div>`;
+    const zt = poste.querySelector('.tampons'), zp = poste.querySelector('.plats'), papier = poste.querySelector('.a-servir');
+    for (const oui of [true, false]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'outil tampon' + (plein ? ' pret' : ''); b.dataset.oui = oui ? 1 : 0;
+      b.innerHTML = `<img src="images/tampon-${oui ? 'oui' : 'non'}.webp" alt="" draggable="false"><span>${oui ? 'Proportionnelles' : 'Pas proportionnelles'}</span>`;
+      saisir(b, { cibles: () => [papier], portee: 60, avale: true, deposer: () => tamponner(oui), toucher: () => tamponner(oui) }); zt.append(b);
+    }
+    c.s.forEach(([x, y], i) => {
+      const b = document.createElement('button'), q = P.quotients[i], t = X.type(c); b.type = 'button'; b.className = 'plat sit' + (P.fauxQ === i ? ' faux' : ''); b.setAttribute('aria-label', `${ecritX(x)}, ${X.ecritY(c, y)} : ${q === null ? 'quotient à calculer' : 'quotient ' + C.nombre(q)}`);
+      // Le monstre a vraiment la taille mesurée
+      b.innerHTML = `${t.image ? `<img src="images/${t.image}.webp" alt="" draggable="false">` : `<span class="toise"><i class="sprite" style="--t:calc(var(--toise,62px)*${(y / max).toFixed(2)});background-image:${gens[0] ? gens[0].i.style.backgroundImage.replace(/"/g, '') : ''}"></i></span>`}<span class="ard">${ecritX(x)}<b>${X.ecritY(c, y)}</b><em>${barre(i)} = ${q === null ? '?' : C.nombre(q)}</em></span>`;
+      b.onclick = () => ecrireQuotient(i); zp.append(b);
+    });
+  }
+  function ecrireQuotient(i) {
+    if (P.occupe || poste.querySelector('.saisie')) return; finDemo(); const c = P.cmd, [x, y] = c.s[i];
+    pave({ rappel: `${ecritX(x)}${NB}: ${X.ecritY(c, y)}`, devant: `${barre(i)} =`, fini: v => {
+      if (v === null) return dire('<p>Il me faut les trois quotients avant de choisir un tampon.</p>', aidePiege());
+      Son.jouer('craie', .8); P.quotients[i] = v; P.fauxQ = null; comptoir(); carnet(); const suite = P.quotients.indexOf(null);
+      if (suite >= 0) { dire('<p>C\'est noté. Au suivant, toujours dans le même ordre !</p>'); return setTimeout(() => P && P.cmd === c && P.quotients[suite] === null && ecrireQuotient(suite), 550); }
+      dire(S.rang ? `<p>Tes trois ${mot('egaux', 'quotients')} sont écrits. Quel <b>tampon</b> mérite cette commande ?</p>` : `<p>Compare tes trois quotients. S'ils sont ${mot('egaux', 'tous égaux')}, les grandeurs sont proportionnelles.</p><p>Quel <b>tampon</b> mérite cette commande ? Pose-le sur le papier.</p>`);
+      if (!S.rang && !P.montre) { P.montre = true; montrer(900, () => [poste.querySelector('.tampon'), poste.querySelector('.a-servir')]); }
+    } });
+  }
+  // Le tampon : la réserve réagit à ce que l'élève a décidé. Renvoie false si le tampon revient à sa place
+  function tamponner(oui) {
+    if (P.occupe) return false; finDemo(); const manque = P.quotients.indexOf(null);
+    if (manque >= 0) { Son.jouer('refus', .4); dire('<p>Pas si vite ! Un tampon, ça se mérite : calcule d\'abord les trois quotients.</p>', aidePiege(), 3); return false; }
+    P.occupe = true; $('#actions').innerHTML = ''; jugement(oui); return true;
+  }
+  async function jugement(oui) {
+    const c = P.cmd, g = gens[gens.length - 1], bon = oui === c.prop, f = P.quotients.findIndex((q, i) => !C.egal(q, X.quotient(c.s[i])));
+    await attendre(180); const m = document.createElement('b'); m.className = 'marque ' + (oui ? 'oui' : 'non'); m.textContent = oui ? 'Proportionnelles' : 'Pas proportionnelles'; poste.querySelector('.a-servir').append(m); Son.jouer('tampon', .9); dire('<p>Tampon posé ! Voyons ce que ça donne…</p>', [], 2); await attendre(1000);
+    let debut; jeu.dataset.effet = ''; placer();
+    if (bon) { geste(g, 'danse'); cri(g, oui ? 'Miam, merci !' : 'Bien vu !'); Son.hasard('content', 3, .5); debut = 'Bon tampon, mais il y a une erreur dans tes quotients.'; await attendre(1300); }
+    else if (oui) {
+      const r = X.rate(c); debut = r.texte;
+      if (c.piege === 'taille') { gens.slice(0, -1).forEach(x => x.el.classList.add('dehors')); g.el.classList.add('geant'); g.el.style.left = scene.clientWidth / 2 + 'px'; Son.jouer('gonfle', .8); await attendre(1500); }
+      else { if (c.piege === 'cuisson') g.el.classList.add('suie'); g.el.classList.add('faim'); Son.jouer('grogne1', .7); setTimeout(() => Son.jouer('grogne2', .6), 350); }
+      geste(g, 'non'); cri(c.piege === 'taille' ? { x: scene.clientWidth / 2, y: 100, t: 10 } : g, r.cri); await attendre(1700);
+    } else { g.el.classList.add('faim'); geste(g, 'non'); Son.jouer('grogne1', .7); cri(g, 'Pourquoi tu refuses ?'); debut = 'Tu as renvoyé ce client le ventre vide, et il ne comprend pas pourquoi.'; await attendre(1700); }
+    delete jeu.dataset.effet; if (bon && f < 0) return redigerPiege();
+    P.erreurs++; P.occupe = false; P.fauxQ = f < 0 ? null : f; comptoir();
+    const calme = () => { gens.forEach(x => { x.el.classList.remove('faim', 'suie', 'geant', 'dehors'); geste(x, 'attend'); }); placer(); };
+    if (f >= 0) { const e = (P.essais.get(f) || 0) + 1; P.essais.set(f, e); return dire(`<p>${debut}</p><p>Regarde le quotient pour <b>${ecritX(c.s[f][0])}</b>. ${X.diagnosticQuotient(c, f, P.quotients[f], e)}</p>`, [['Corriger ce quotient', () => { calme(); ecrireQuotient(f); }]], 3); }
+    dire(`<p>${debut}</p><p>Tes calculs sont justes. Relis-les : <b>${P.quotients.map(C.nombre).join(NB + '; ')}</b>. Sont-ils <b>tous</b> égaux ?</p>`, [['Choisir un tampon', () => { calme(); dire('<p>Compare encore les trois quotients, puis pose le bon tampon sur le papier.</p>'); }]], 3);
+  }
+  async function redigerPiege() {
+    const c = P.cmd, h = C.alea(S.graine + S.rang * 17 + 455), feuille = n => t => `<p class="rappel-q">${n === 5 && !c.prop ? X.recit(c) + ' ' : ''}${question()}</p>${copie(n, t)}`, poser = (n, phrase, etiquettes) => phraseATrous({ feuille: feuille(n), phrase, etiquettes });
+    briller(); Son.jouer('juste', .7); dire(`<p>${c.prop ? 'Exact : aucun piège dans cette commande.' : 'Bien vu : c\'était une commande piégée !'}</p>`, [], 2); await attendre(1100);
+    jeu.dataset.etat = 'redige'; await attendre(320); P.occupe = false;
+    dire('<p>Maintenant, il faut le <b>justifier</b>. Regarde tes quotients, puis complète la conclusion.</p>', [], 2);
+    await poser(2, X.phraseConclusion(c), X.etiquettesConclusion(c, h)); P.etape = 3; carnet();
+    if (c.prop) {
+      const k = C.nombre(X.coefficient(c)); apprendre('coefficient');
+      dire(`<p>C'est proportionnel, donc on peut calculer ! Tes trois quotients valent <b>${k}</b> : sers-toi de ce nombre. Quelle multiplication faut-il faire ?</p>`, [], 2);
+      await poser(4, [`${ecritX(c.q)}${NB}: `, {}, ' × ', {}], X.etiquettesCalcul(c, h)); await dernierCalcul(c);
+      P.etape = 4; carnet(); dire(`<p>Le client est servi ! Regarde ton calcul : tu as multiplié par <b>${k}</b>. Quelle méthode as-tu utilisée ?</p>`, [], 2);
+      const [e] = await poser(3, ['On utilise ', { g: 'm' }, '.'], X.etiquettesMethode(c, h)); P.methode = e.cle; P.etape = 5; apprendre('unite'); carnet();
+      dire(`<p>Oui, c'est ${laMethode()}. ${e.cle === 'unite' ? `Pour <b>${e.un}</b>, tu as trouvé ${X.ecritY(c, X.coefficient(c))}. « Le coefficient » était juste aussi.` : `« Le passage à l'unité » était juste aussi : ${X.ecritY(c, X.coefficient(c))}, c'est pour <b>${e.un}</b>.`}</p><p>Dernière étape : la phrase réponse.</p>`, [], 2);
+    } else dire(`<p>Pas ${mot('proportionnelles', 'proportionnelles')} : ici, multiplier par un quotient ne marche pas. Relis la commande, en haut : que peut-on répondre au client ?</p>`, [], 2);
+    await poser(5, X.trousReponse(c), X.etiquettesReponse(c, h)); P.etape = 6; P.servi = true; if (!c.prop) geste(gens[gens.length - 1], 'danse'); bilan();
+  }
+  // Le résultat de la multiplication, vérifié par le client
+  function dernierCalcul(c) {
+    let essai = 0; const g = gens[0], juste = X.naif(c), t = X.type(c);
+    return new Promise(fini => {
+      const demander = () => pave({ rappel: `${ecritX(c.q)}${NB}: ?`, devant: `${c.q} × ${C.nombre(X.coefficient(c))} =`, unite: X.ecritY(c, 2).split(NB)[1], fini: v => {
+        if (v === null) return dire('<p>Le client attend sa réponse.</p>', [['Écrire le résultat', demander]]);
+        Son.jouer('craie', .8); g.el.classList.remove('faim');
+        if (C.egal(v, juste)) { geste(g, 'danse'); cri(g, 'Le compte est bon !'); Son.hasard('content', 3, .5); return setTimeout(fini, 1200); }
+        P.erreurs++; essai++; g.el.classList.add('faim'); geste(g, 'non'); Son.jouer('grogne1', .6); cri(g, 'Tu es sûr ?'); dire(`<p>${maj(t.sujet)} n'est pas bon${t.accord.endsWith('le') ? 'ne' : ''}. ${X.diagnosticCalcul(c, v, essai)}</p>`, [['Corriger', demander]], 3);
+      } });
+      dire('<p>Pose ta multiplication, puis écris le résultat.</p>'); demander();
+    });
+  }
+  const maj = t => t[0].toUpperCase() + t.slice(1);
+  // La copie du service 5 : l'étape 1, la vérification par les quotients, puis la suite quand c'est proportionnel
+  function copiePiege(n, trou) {
+    const e = P.etape, c = P.cmd, vide = '<span class="vide">…</span>', ecrits = c.s.map((_, i) => P.quotients[i] === null ? '' : `<span class="q">${barre(i)} = ${C.nombre(P.quotients[i])}</span>`).join('');
+    // Sur ordinateur, la feuille ne montre que les blocs « e3 » : ceux qui servent à compléter l'étape en cours (le carnet montre tout)
+    const bloc = (k, titre, texte, cle = 'p' + k) => `<div class="etape ${cle}${n === k ? ' encours' : ''}"><span class="et">${titre}</span>${n === k ? trou : texte || vide}</div>`;
+    const quotients = `<div class="etape ${n === 5 ? 'pq' : 'e3'}"><span class="et">SONT-ELLES PROPORTIONNELLES ?</span>${e >= 2 ? `On calcule les quotients ${X.nomQuotient(c)}${NB}:<br>${ecrits || vide}` : vide}</div>`;
+    let l = bloc(1, 'ÉTAPE 1', e >= 1 && X.etape1(c)) + quotients; if (e >= 3 || n === 2) l += bloc(2, 'CONCLUSION', e >= 3 && X.conclusion(c), n === 5 && !c.prop ? 'e3' : 'p2');
+    if (e < 3) return `<div class="copie piege">${l}</div>`;
+    if (c.prop) { if (n === 3 || e >= 5) l += bloc(3, 'ÉTAPE 2', `On utilise ${laMethode()}.`); if (n === 4 || e >= 4) l += bloc(4, 'ÉTAPE 3', X.lignesCalcul(c, X.naif(c), e >= 5 && P.methode).join('<br>'), 'e3'); }
+    if (n === 5 || e >= 6) l += bloc(5, c.prop ? 'ÉTAPE 4' : 'RÉPONSE', X.phraseReponse(c));
+    return `<div class="copie piege">${l}</div>`;
+  }
+
   // ───── Le carnet ─────
   // Pendant la cuisine, le carnet se remplit avec ce que l'élève a écrit sur ses ardoises
   const enCours = () => P.plats.some(p => !p.connu && p.valeur !== null) ? P.plats.filter(p => p.valeur !== null && p.parents.every(x => x.valeur !== null)).map(p => C.ligne(P.cmd, p)) : [];
   // copie(4, phrase) : l'étape 4 est en train d'être complétée, avec sa phrase à trous
-  const laMethode = () => P.methode === 'unite' ? `le ${mot('unite', 'passage à l\'unité')}` : `la ${mot('linearite', 'linéarité')}`;
+  const laMethode = () => P.methode === 'unite' ? `le ${mot('unite', 'passage à l\'unité')}` : P.methode === 'coefficient' ? `le ${mot('coefficient', 'coefficient de proportionnalité')}` : `la ${mot('linearite', 'linéarité')}`;
   function copie(n, trou) {
+    if (piege()) return copiePiege(n, trou);
     const e = P.etape, vide = '<span class="vide">…</span>', calculs = P.servi ? C.lignesCalcul(P.cmd, P.servi, e >= 3 && P.methode) : enCours();
     const texte = [e >= 1 && C.etape1(P.cmd), e >= 3 && `On utilise ${laMethode()}.`, calculs.length && calculs.join('<br>'), e >= 4 && C.etape4(P.cmd, P.servi.valeur)];
     return `<div class="copie">${texte.map((t, i) => `<div class="etape e${i + 1}${n === i + 1 ? ' encours' : ''}"><span class="et">ÉTAPE ${i + 1}</span>${n === i + 1 ? trou : t || vide}</div>`).join('')}</div>`;
   }
   function carnet() {
-    $('#carnet').innerHTML = `<h2>Mon carnet</h2>${P ? `<h3>${route() ? matiere().titre(table()) : `${marche() ? 'Acheter' : 'Table de'} ${table()}${marche() ? ' ' + matiere().de : ''}`}</h3>${copie()}` : '<p>Tes calculs s\'écriront ici, comme dans ton cahier.</p>'}
+    $('#carnet').innerHTML = `<h2>Mon carnet</h2>${P ? `<h3>${piege() ? X.titre(P.cmd) : route() ? matiere().titre(table()) : `${marche() ? 'Acheter' : 'Table de'} ${table()}${marche() ? ' ' + matiere().de : ''}`}</h3>${copie()}` : '<p>Tes calculs s\'écriront ici, comme dans ton cahier.</p>'}
       ${S.mots.length ? `<h3>Les mots du chef</h3><dl>${S.mots.map(k => `<dt>${MOTS[k][0]}</dt><dd>${MOTS[k][1]}</dd>`).join('')}</dl>` : ''}<button type="button" class="btn fermer">Retour en cuisine</button>`;
     $('#carnet .fermer').onclick = () => $('#carnet').classList.remove('ouvert');
   }
@@ -511,9 +648,10 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
   function bilan() {
     const n = Math.max(1, 3 - P.erreurs), i = C.SERVICES.slice(0, S.service).reduce((s, x) => s + x.commandes.length, 0) + S.rang, s = C.SERVICES[S.service];
     S.etoiles[i] = Math.max(S.etoiles[i] || 0, n); const dernier = S.rang === s.commandes.length - 1, fin = dernier && S.service === C.SERVICES.length - 1;
-    poste.innerHTML = `<div class="papier bilan"><div class="gagne" role="img" aria-label="${n} étoile${n > 1 ? 's' : ''} sur 3">${[1, 2, 3].map(k => `<i class="${k <= n ? 'oui' : ''}" style="animation-delay:${k * .22}s">★</i>`).join('')}</div><p class="note">${C.etape4(P.cmd, P.servi.valeur)}</p>${copie()}</div>`;
+    poste.innerHTML = `<div class="papier bilan"><div class="gagne" role="img" aria-label="${n} étoile${n > 1 ? 's' : ''} sur 3">${[1, 2, 3].map(k => `<i class="${k <= n ? 'oui' : ''}" style="animation-delay:${k * .22}s">★</i>`).join('')}</div><p class="note">${piege() ? X.phraseReponse(P.cmd) : C.etape4(P.cmd, P.servi.valeur)}</p>${copie()}</div>`;
     poste.scrollTop = 0; for (let k = 1; k <= n; k++) setTimeout(() => Son.jouer('etoile', .7), k * 220);
-    const regle = !S.service && !S.rang ? `<p>Tu as doublé les monstres <b>et</b> la masse : c'est la ${mot('linearite', 'linéarité')}. Si on multiplie ou divise l'une, l'autre l'est aussi, par le même nombre.</p>`
+    const regle = piege() ? `<p>${X.morale(P.cmd)}</p>${fin ? '<p>C\'était la dernière commande. Tu ne te laisses plus piéger !</p>' : ''}`
+      : !S.service && !S.rang ? `<p>Tu as doublé les monstres <b>et</b> la masse : c'est la ${mot('linearite', 'linéarité')}. Si on multiplie ou divise l'une, l'autre l'est aussi, par le même nombre.</p>`
       : route() ? `<p>${['Pas besoin de formule : il suffit de partager et de multiplier les deux grandeurs par le même nombre.', 'Que l\'on cherche la distance ou la durée, la méthode est la même. Ce qui compte, c\'est de savoir laquelle on connaît.', 'Une carte, c\'est de la proportionnalité : chaque centimètre représente toujours la même distance réelle.', 'De la carte à la réalité, ou de la réalité à la carte : tu sais faire les deux !'][S.rang]}</p>`
       : marche() ? `<p>${!S.rang && P.methode === 'unite' ? `Une fois le prix de <b>1 kg</b> trouvé, tu peux acheter n'importe quelle masse : c'est toute la force du ${mot('unite', 'passage à l\'unité')}.`
         : P.methode === 'unite' ? `Tu es passé par <b>${C.compte(P.cmd, P.servi.parents[0].n)}</b>. Avec la ${mot('linearite', 'linéarité')}, on trouve exactement le même prix : essaie, la prochaine fois !`
@@ -540,9 +678,9 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
   function cloture() {
     P = null; jeu.dataset.etat = 'accueil'; decor(); bandeau(); carnet(); const t = S.etoiles.reduce((a, b) => a + (b || 0), 0);
     enseigne('La cuisine ferme'); installer(large() ? 7 : 5, 'danse', 8);
-    poste.innerHTML = `<div class="papier accueil"><h2>${t} étoiles sur ${TOTAL * 3}</h2><p class="commande">Tu sais nourrir une table, faire le marché, livrer à la bonne adresse et choisir ta méthode. Une nouvelle soirée, ce sont d'autres tables et d'autres nombres.</p><button type="button" class="btn vert" id="go">Nouvelle soirée</button></div>`;
+    poste.innerHTML = `<div class="papier accueil"><h2>${t} étoiles sur ${TOTAL * 3}</h2><p class="commande">Tu sais nourrir une table, faire le marché, livrer à la bonne adresse, choisir ta méthode et repérer une commande piégée. Une nouvelle soirée, ce sont d'autres tables et d'autres nombres.</p><button type="button" class="btn vert" id="go">Nouvelle soirée</button></div>`;
     $('#go').onclick = async () => { $('#go').disabled = true; Object.assign(S, { service: 0, rang: 0, etoiles: [], graine: 1 + Math.floor(Math.random() * 1e6) }); garder(); enseigne(''); await partir(); commande(); };
-    dire('<p>Quelle soirée ! D\'autres services se préparent en cuisine. En attendant, essaie de faire mieux !</p>', [], 2);
+    dire('<p>Cinq services dans la même soirée… Je t\'engage ! Reviens quand tu veux : les tables et les pièges changent à chaque fois.</p>', [], 2);
   }
 
   boutonSon(); accueil();

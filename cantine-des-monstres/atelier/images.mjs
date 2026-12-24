@@ -1,4 +1,4 @@
-// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|marche|route|objets|lots|pieces]
+// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|marche|route|reserve|objets|lots|pieces]
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 import { ouvrir, png, TRAVAIL } from './lib.mjs';
 const ICI = path.dirname(new URL(import.meta.url).pathname), SORTIE = path.join(ICI, '../images'), TMP = path.join(TRAVAIL, 'rendus');
@@ -39,6 +39,13 @@ if (!quoi || quoi === 'route') {
     'charrette': [['@charrette', 0, 0, 0, 1.9, 0, -1.25], ['pot-stew', .1, .86, 0, 1.35], ['pumpkin-basic', -.52, .86, .1, 1.1]],
   };
   for (const [n, p] of Object.entries(O)) await rendre('o-' + n, 'objet', p, n === 'charrette' ? { l: 900, h: 760, cam: [0, 1.25, 4.4], vise: [0, .6, 0], fov: 30, sol: false } : { l: 720, h: 600, vise: [0, .26, 0], fov: 27 });
+}
+if (!quoi || quoi === 'reserve') {
+  await rendre('d-reserve-pc', 'fondReserve', 2000, 760, true); await rendre('d-reserve-tel', 'fondReserve', 1200, 930, false);
+  await rendre('d-table-reserve-pc', 'tableSalle', 2000, 760, true, false, 0x1f6f6b); await rendre('d-table-reserve-tel', 'tableSalle', 1200, 930, false, false, 0x1f6f6b);
+  const O = { 'tampon-oui': [['@oui', 0, 0, 0, 1.12]], 'tampon-non': [['@non', 0, 0, 0, 1.12]],
+    'plat-cuisson': [['pot', 0, 0, 0, 1.5], ['pumpkin-basic', -.16, .42, .1, .95], ['pumpkin-basic', .2, .4, -.06, .9, 0, 1]] };
+  for (const [n, p] of Object.entries(O)) await rendre('o-' + n, 'objet', p, { l: 720, h: 600, vise: [0, n[0] === 't' ? .34 : .3, 0], fov: 28 });
 }
 if (!quoi || quoi === 'lots') {
   const pile = (x, z, n) => Array.from({ length: n }, (_, i) => ['@piece', x + (i % 2) * .02, .03 + i * .06, z, 1, 0, i]);
