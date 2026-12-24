@@ -14,6 +14,8 @@ export const Achievement = z.strictObject({
   id: Id,
   title: Text.max(40),
   text: Text.max(140),
+  /** XP gagnée une seule fois sur Mathenlarge (10, 25 ou 50 selon la difficulté) */
+  site_xp: PosInt,
   /** toutes les conditions de `tests` doivent être vraies en même temps */
   when: z.discriminatedUnion("scope", [
     z.strictObject({ scope: z.literal("day"), tests: z.array(Test(z.enum(DAY_METRICS))).min(1), event_id: Id.optional() }),

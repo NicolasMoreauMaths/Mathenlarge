@@ -8,11 +8,13 @@ import { fermer, garderCurseur, ouverte, ouvrir } from "./fenetres.ts";
 import { confettis } from "./fete.ts";
 import { brancherPerso, fermerPerso, ouvrirPerso, persoOuvert, surveillerOffres } from "./perso.ts";
 import { brancherScene } from "./scene.ts";
+import { crediterSucces } from "./site.ts";
 import { brancherSons, bruit, suivreMusique } from "./sons.ts";
 import { charger, enregistrer } from "./stockage.ts";
 import { brancherClic, construireBoutique, rafraichir } from "./tableau.ts";
 
 let { migree } = charger();
+crediterSucces(P.s.ach); // les succès déjà gagnés comptent aussi
 
 /* ── Classes ── */
 function choisirClasse(): void {

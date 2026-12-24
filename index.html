@@ -68,6 +68,7 @@
     <title>Mathenlarge | Ton Atelier de Maths</title>
     <link href="polices/google/nunito_fredoka-one-f0cdeaf2.css" rel="stylesheet">
     <!-- Ateliers et classe choisie : dans le <head>, pour afficher directement le bon niveau -->
+    <script src="xp-ateliers.js"></script>
     <script src="ateliers.js"></script>
     <script src="ateliers-affiches.js"></script>
     <!-- Données externalisées — premier script, sans defer ni async -->
@@ -2863,7 +2864,7 @@
     // ============================================
     (function() {
         if (location.search.includes('reset')) {
-            ['mathenlarge_progress','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded','mathenlarge_deco','mathenlarge_anim'].forEach(k => localStorage.removeItem(k));
+            ['mathenlarge_progress','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_rang_acquis','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded','mathenlarge_deco','mathenlarge_anim'].forEach(k => localStorage.removeItem(k));
             history.replaceState(null, '', location.pathname);
             const t = document.createElement('div');
             t.textContent = '\uD83D\uDDD1\uFE0F Progression r\u00e9initialis\u00e9e !';
@@ -3571,16 +3572,17 @@
           crown:['#fff1a8','#c98a00'], letterSize:22, letterY:32.1, sparkles:[[52,10,3.4],[12,52,2.8],[54,50,2.2]] },
     ];
 
-    // 8 paliers calibrés pour ~300 fichiers
-    // XP max naturel : ~300*10 + ~80catégories*50 + ~80chapitres*100 ≈ 15 000 XP
+    // 8 paliers. Ouvrir tout ce qui existe pour une classe rapporte 6 000 à 9 000 XP, sans compter le temps de travail,
+    // et tous les succès des ateliers réunis environ 10 700 XP (voir xp-ateliers.js).
+    // Si un seuil change : curseur.js (SEUILS) et les badges de rang plus bas (rank_studieux, rank_expert, rank_legende).
     const XP_RANKS = [
         { name: 'G : Apprenti', next: 100,      color: '#a87a4f', glow: 'rgba(139,101,66,0.55)',  desc: 'Tes premiers pas dans Mathenlarge.' },
-        { name: 'F : Élève',    next: 350,      color: '#cd7f32', glow: 'rgba(205,127,50,0.6)',   desc: 'Médaille de bronze : tu prends le rythme !' },
-        { name: 'E : Studieux', next: 900,      color: '#b9c1cf', glow: 'rgba(185,193,207,0.6)',  desc: 'Bouclier d’argent : le travail paie.' },
-        { name: 'D : Confirmé', next: 2000,     color: '#22b573', glow: 'rgba(34,181,115,0.6)',   desc: 'Émeraude : tes bases sont solides.' },
-        { name: 'C : Expert',   next: 4000,     color: '#2f80ed', glow: 'rgba(47,128,237,0.65)',  desc: 'Saphir et lauriers : un vrai expert.' },
-        { name: 'B : Savant',   next: 5500,     color: '#f2b705', glow: 'rgba(242,183,5,0.7)',    desc: 'Étoile d’or : peu d’élèves arrivent ici.' },
-        { name: 'A : Érudit',   next: 8500,     color: '#9b59d6', glow: 'rgba(155,89,214,0.75)',  desc: 'Améthyste couronnée : respect !' },
+        { name: 'F : Élève',    next: 400,      color: '#cd7f32', glow: 'rgba(205,127,50,0.6)',   desc: 'Médaille de bronze : tu prends le rythme !' },
+        { name: 'E : Studieux', next: 1200,      color: '#b9c1cf', glow: 'rgba(185,193,207,0.6)',  desc: 'Bouclier d’argent : le travail paie.' },
+        { name: 'D : Confirmé', next: 3000,     color: '#22b573', glow: 'rgba(34,181,115,0.6)',   desc: 'Émeraude : tes bases sont solides.' },
+        { name: 'C : Expert',   next: 6000,     color: '#2f80ed', glow: 'rgba(47,128,237,0.65)',  desc: 'Saphir et lauriers : un vrai expert.' },
+        { name: 'B : Savant',   next: 9500,     color: '#f2b705', glow: 'rgba(242,183,5,0.7)',    desc: 'Étoile d’or : peu d’élèves arrivent ici.' },
+        { name: 'A : Érudit',   next: 14000,     color: '#9b59d6', glow: 'rgba(155,89,214,0.75)',  desc: 'Améthyste couronnée : respect !' },
         { name: 'S : Légende',  next: Infinity, color: '#ff9f43', glow: 'rgba(255,190,40,0.9)',   desc: 'Le grade ultime. Tu es une légende.' },
     ];
     XP_RANKS.forEach((r, i) => { r.badge = () => rankEmblem(i); });
@@ -3599,17 +3601,21 @@
     }
 
     function getRankIndex(xp) {
-        for (let i = 0; i < XP_RANKS.length - 1; i++) {
-            if (xp < XP_RANKS[i].next) return i;
-        }
-        return XP_RANKS.length - 1;
+        let ri = 0, acquis = 0;
+        while (xp >= XP_RANKS[ri].next) ri++;
+        // Les seuils ont été relevés en décembre 2026 : le grade obtenu avant reste acquis (xp-ateliers.js)
+        try { acquis = parseInt(localStorage.getItem('mathenlarge_rang_acquis')) || 0; } catch {}
+        return Math.max(ri, Math.min(acquis, XP_RANKS.length - 1));
     }
+    window.mlRang = getRankIndex;
 
     function renderXPWidget() {
         const xp = loadXP();
         const ri = getRankIndex(xp);
         const rank = XP_RANKS[ri];
-        const prevXP = ri > 0 ? XP_RANKS[ri - 1].next : 0;
+        let prevXP = ri > 0 ? XP_RANKS[ri - 1].next : 0;
+        // Grade acquis avec les seuils d'avant : la barre part de l'ancien seuil
+        if (xp < prevXP) prevXP = Math.min(xp, window.mlXpAteliers ? mlXpAteliers.anciensSeuils[ri - 1] : 0);
         const nextXP = rank.next;
         const isMax = nextXP === Infinity;
 
@@ -6343,11 +6349,7 @@ ${clone.outerHTML}
 
         // Proxy XP + rang depuis le localStorage du script principal
         function getXP(){ try{ return parseInt(localStorage.getItem('mathenlarge_xp_total'))||0; }catch(e){ return 0; } }
-        function getRankIdx(xp){
-            var t=[0,350,900,2000,4000,5500,8500];
-            for(var i=0;i<t.length-1;i++){ if(xp<t[i+1]) return i; }
-            return t.length-1;
-        }
+        function getRankIdx(xp){ return window.mlRang ? window.mlRang(xp) : 0; }   // 0 = G … 7 = S
 
         // Nombre de chapitres complétés (proxy via rewarded store)
         function countCompleted(){
@@ -6597,18 +6599,18 @@ ${clone.outerHTML}
             // ── Rang ──
             { id:'rank_studieux',  rank:2, name:'Rang E : Studieux', rar:'rare',
               desc:'Tu as atteint le rang E : Studieux.',
-              how:'Atteins 350 XP.',
-              prog:function(){ return [getXP(), 350]; },
+              how:'Atteins 400 XP.',
+              prog:function(){ return [getXP(), 400]; },
               color:'#9aa3b2', cat:'Rang' },
             { id:'rank_expert',    rank:4, name:'Rang C : Expert', rar:'epique',
               desc:'Tu as atteint le rang C : Expert.',
-              how:'Atteins 2 000 XP.',
-              prog:function(){ return [getXP(), 2000]; },
+              how:'Atteins 3 000 XP.',
+              prog:function(){ return [getXP(), 3000]; },
               color:'#2f80ed', cat:'Rang' },
             { id:'rank_legende',   rank:7, name:'Rang S : Légende', rar:'legendaire',
               desc:'Tu as atteint le rang maximum : S : Légende !',
-              how:'Atteins 8 500 XP.',
-              prog:function(){ return [getXP(), 8500]; },
+              how:'Atteins 14 000 XP.',
+              prog:function(){ return [getXP(), 14000]; },
               color:'#ff9f43', cat:'Rang' },
 
             // ── Temps de travail ──
@@ -6763,9 +6765,9 @@ ${clone.outerHTML}
                 'xp_500':                 xp >= 500,
                 'xp_2000':                xp >= 2000,
                 'xp_5000':                xp >= 5000,
-                'rank_studieux':          getRankIdx(xp) >= 1,
-                'rank_expert':            getRankIdx(xp) >= 3,
-                'rank_legende':           getRankIdx(xp) >= 6,
+                'rank_studieux':          getRankIdx(xp) >= 2,
+                'rank_expert':            getRankIdx(xp) >= 4,
+                'rank_legende':           getRankIdx(xp) >= 7,
                 'time_10min':             hasFlag('time_10min'),
                 'time_1h':                hasFlag('time_1h'),
                 'time_5h':                hasFlag('time_5h'),
@@ -6900,8 +6902,7 @@ ${clone.outerHTML}
             var ranks = window.XP_RANKS_PUBLIC;
             if(!ranks || typeof window.mlRankEmblem !== 'function') return '';
             var xp = getXP();
-            var cur = 0;
-            for(var i = 0; i < ranks.length - 1; i++){ if(xp >= ranks[i].next) cur = i + 1; }
+            var cur = getRankIdx(xp);
             var html = '<div class="badges-section-title">Les grades <span style="font-weight:600;opacity:0.6">(' + (cur + 1) + '/' + ranks.length + ')</span></div>';
             var next = ranks[cur + 1];
             html += '<div class="grades-intro">Tu es <strong style="color:' + ranks[cur].color + '">' + ranks[cur].name + '</strong>' +

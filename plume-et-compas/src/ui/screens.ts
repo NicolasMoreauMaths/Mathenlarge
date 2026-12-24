@@ -21,6 +21,7 @@ import { RANKS } from "../schemas/progress.ts";
 import type { Achievement } from "../schemas/progress.ts";
 import { cardHtml, cardNotes, fmt, moveLines, moveText, notesFor, runEffectChips, statusText } from "./describe.ts";
 import { progressContext, today } from "./meta.ts";
+import { onSite } from "./site.ts";
 import { on, pref } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
 import { answerHtml, mathText, tableHtml } from "./mathview.ts";
@@ -230,11 +231,11 @@ export function achievementsScreen(): string {
     const list = achievements.filter((a) => a.rank === rank);
     if (!list.length) return "";
     const n = list.filter((a) => app.progress.earned[a.id]).length;
-    return `<section class="ach-group rank-${rank}"><h2>${esc(t.ranks[rank])} <small>${esc(fmt(t.count, { n, total: list.length }))}</small></h2><ul class="ach-list">${list.map((a) => achievementItem(a, true)).join("")}</ul></section>`;
+    return `<section class="ach-group rank-${rank}"><h2>${esc(t.ranks[rank])} <small>${esc(fmt(t.count, { n, total: list.length }))}${onSite() ? ` · ${esc(fmt(t.site_each, { n: t.site_xp[rank] }))}` : ""}</small></h2><ul class="ach-list">${list.map((a) => achievementItem(a, true)).join("")}</ul></section>`;
   }).join("");
   return (
     `<main class="page paper achievements">${backBar(t.title)}` +
-    `<p class="lead">${esc(t.lead)}</p>` +
+    `<p class="lead">${esc(t.lead)}${onSite() ? ` ${esc(t.site_lead)}` : ""}</p>` +
     `<div class="ach-total">${icon("ui-trophee")}<b>${esc(fmt(t.count, { n: got, total: achievements.length }))}</b><span class="meter"><i style="width:${Math.round((got / achievements.length) * 100)}%"></i></span></div>` +
     groups + `</main>`
   );

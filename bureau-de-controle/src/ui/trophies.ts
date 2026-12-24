@@ -4,6 +4,7 @@ import type { Content } from "../content/types.ts";
 import type { Achievement } from "../schemas/achievements.ts";
 import type { Profile } from "../schemas/save.ts";
 import { dialog, fill, h } from "./dom.ts";
+import { creditSite, onSite } from "./site.ts";
 import { sound } from "./sound.ts";
 
 const L = `fill="none" stroke="#1f2421" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -46,13 +47,14 @@ export function announce(content: Content, list: Achievement[]): void {
   if (!list.length) return;
   tray ??= document.body.appendChild(h("div", { class: "tray", role: "status" }));
   for (const a of list) {
+    const xp = creditSite([a]); // tout de suite, même si l'annonce attend son tour
     const now = performance.now(), start = Math.max(now, last);
     last = start + SHOWN + 400;
-    setTimeout(() => show(a), start - now);
+    setTimeout(() => show(a, xp), start - now);
   }
-  const show = (a: Achievement) => {
+  const show = (a: Achievement, xp: number) => {
     sound.effect("trophy", .15);
-    const el = h("div", { class: "toast" }, badge(a), h("div", {}, h("small", {}, content.texts.achievements.unlocked), h("strong", {}, a.title)));
+    const el = h("div", { class: "toast" }, badge(a), h("div", {}, h("small", {}, content.texts.achievements.unlocked + (xp ? ` · ${fill(content.texts.achievements.site_xp, { n: xp })}` : "")), h("strong", {}, a.title)));
     tray!.append(el);
     setTimeout(() => el.classList.add("gone"), SHOWN);
     setTimeout(() => el.remove(), SHOWN + 380);
@@ -64,6 +66,6 @@ export function trophiesDialog(content: Content, profile: Profile): void {
   dialog(`${t.title} : ${fill(t.count, { n: content.achievements.filter(got).length, total: content.achievements.length })}`,
     [h("ul", { class: "album" }, content.achievements.map((a) => {
       const hidden = a.secret && !got(a);
-      return h("li", { class: got(a) ? "known" : "" }, badge(hidden ? null : a), h("div", {}, h("strong", {}, hidden ? t.secret : a.title, got(a) && h("em", {}, ` ✓ ${t.got}`)), h("span", {}, hidden ? t.secret_text : a.text)));
+      return h("li", { class: got(a) ? "known" : "" }, badge(hidden ? null : a), h("div", {}, h("strong", {}, hidden ? t.secret : a.title, got(a) && h("em", {}, ` ✓ ${t.got}`)), h("span", {}, hidden ? t.secret_text : a.text), onSite() && h("b", {}, fill(t.site_xp, { n: a.site_xp }))));
     }))], [{ label: content.texts.common.close, primary: true }]);
 }

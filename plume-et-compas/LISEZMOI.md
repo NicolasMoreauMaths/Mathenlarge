@@ -63,7 +63,9 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour et la série
   de jours joués restent sur l'appareil.
 - **Succès** (accueil → « Succès ») : 46 objectifs (bronze, argent, or, dont deux secrets), avec
-  jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil.
+  jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil. Sur Mathenlarge, chaque
+  succès rapporte de l'XP pour le grade de l'élève, une seule fois (`site_xp` dans `interface.json`,
+  `../xp-ateliers.js`) ; hors du site, le jeu n'en parle pas.
 - **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
   automatique après une bonne réponse, effacement de la progression.

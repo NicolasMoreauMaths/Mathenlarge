@@ -48,7 +48,7 @@ export const Texts = z.strictObject({
     "next", "skip", "begin", "gazette", "gazette_day", "briefs", "letter", "to_office", "no_copy", "clock_stopped", "choices", "carry_on",
     "money_effect", "piece_effect", "goal_state", "project_state", "ending", "new_ending", "epilogue", "found", "retry", "retry_note", "locked",
   ),
-  achievements: group("title", "unlocked", "secret", "secret_text", "count", "got"),
+  achievements: group("title", "unlocked", "secret", "secret_text", "count", "got", "site_xp"),
   settings: group(
     "title", "effects", "music", "muted", "voices", "motion", "large_text", "keyboard", "sound_on", "sound_off", "reset", "reset_title", "reset_text", "reset_ok",
   ),

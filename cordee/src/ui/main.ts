@@ -10,6 +10,7 @@ import { $, fermer, fermerFiche } from "./page.ts";
 import { evenement, quetes } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
 import { profil } from "./sauvegarde.ts";
+import { crediterAnciens } from "./site.ts";
 import { chargerEffets, installerParticules } from "./particules.ts";
 import { habiller, prechargerCartes } from "./habillage.ts";
 import { installerMontagne } from "./montagne.ts";
@@ -29,6 +30,7 @@ installerCommandes();
 installerGlisser();
 presenterEquipe();
 ecran("titre");
+crediterAnciens();
 // le reste des images, une fois la page affichée
 window.addEventListener("load", () => { chargerEffets(); prechargerCartes(); });
 

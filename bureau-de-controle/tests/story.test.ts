@@ -108,9 +108,9 @@ test("repartir d'un jour : argent et choix d'alors, autres copies", () => {
 
 test("succès : compteurs gardés d'une partie à l'autre, gagnés une seule fois", () => {
   const { achievements } = AchievementsFile.parse({ version: 1, achievements: [
-    { id: "serie", title: "s", text: "s", icon: "star", when: { metric: "streak", min: 3 } }, { id: "rouge", title: "r", text: "r", icon: "star", when: { metric: "caught", min: 1, code: "RED" } },
-    { id: "jour", title: "j", text: "j", icon: "star", when: { metric: "strict_days", min: 1 } }, { id: "don", title: "d", text: "d", icon: "star", when: { flag: "genereux" } },
-    { id: "fin", title: "f", text: "f", icon: "star", when: { ending: "gagne" } } ] });
+    { id: "serie", title: "s", text: "s", icon: "star", site_xp: 10, when: { metric: "streak", min: 3 } }, { id: "rouge", title: "r", text: "r", icon: "star", site_xp: 10, when: { metric: "caught", min: 1, code: "RED" } },
+    { id: "jour", title: "j", text: "j", icon: "star", site_xp: 10, when: { metric: "strict_days", min: 1 } }, { id: "don", title: "d", text: "d", icon: "star", site_xp: 10, when: { flag: "genereux" } },
+    { id: "fin", title: "f", text: "f", icon: "star", site_xp: 10, when: { ending: "gagne" } } ] });
   const all = { ...content, achievements };
   const c = work(start(), 9);
   let p = c.current!.stamped.reduce(recordStamp, newProfile());

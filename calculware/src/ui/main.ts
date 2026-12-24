@@ -5,6 +5,7 @@ import { ProfileStorage, browserStore } from "../engine/storage.ts";
 import { App } from "./app.ts";
 import { h } from "./dom.ts";
 import { titleScreen } from "./screens/title.ts";
+import { creditSite } from "./site.ts";
 
 const { content } = validateContent(raw);
 if (!content) throw new Error("contenu invalide");
@@ -15,6 +16,7 @@ const audio = new AudioEngine(content.audio, { music_volume, sfx_volume, muted }
 followFocus(audio);
 const app = new App(content, storage, profile, audio);
 if (status !== "loaded") storage.save(profile);
+creditSite(content.achievements.filter((a) => profile.achievements.includes(a.id))); // les succès déjà gagnés comptent aussi
 app.go(() => titleScreen(app), { wipe: false });
 if (status === "replaced") app.dialog(h("p", { class: "pause-box" }, app.t("set.replaced")));
 

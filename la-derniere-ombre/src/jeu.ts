@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { CASIERS, ETAPES, MESSAGE, decaler, heure, tirageValide, tirer } from "./enigmes.ts";
 import type { Dessin, Etape, Geste, Tirage } from "./enigmes.ts";
 import { charger as chargerReglages, defaut, garder as garderReglages, garderPartie, lirePartie } from "./reglages.ts";
+import { crediter } from "./site.ts";
 import { CACHES, FUITE, OEIL, PORTES, REPRISES, ou } from "./plan.ts";
 import { AVATARS, Modeles, objet } from "./monde/modeles.ts";
 import type { Avatar } from "./monde/modeles.ts";
@@ -56,7 +57,9 @@ let retourT = 0; function dire(t: string): void { const r = $("#retour"); r.text
 /* ── Étapes et sauvegarde ── */
 let aPhotographier = true; // le fond d'écran change à chaque étape
 const sauver = () => garderPartie({ v: 1, etape, tirage: T, trouves, journal: journal.slice(-60), recus: [...recus], donnes, faits: [...faits].filter((x) => !x.startsWith("_")), erreurs, prises, duree: Math.round(duree), barres, cliche, brouillon: brouillon.traits });
-function aller(e: Etape): void { etape = e; aPhotographier = true; bruit = 0; faits.delete("_bruit"); objectif(); sauver(); }
+/** XP gagnée sur Mathenlarge depuis l'ouverture de la page, dite à la fin */
+let xpSite = 0;
+function aller(e: Etape): void { etape = e; xpSite += crediter("la-derniere-ombre", ETAPES, e); aPhotographier = true; bruit = 0; faits.delete("_bruit"); objectif(); sauver(); }
 const rang = (e: Etape) => ETAPES.indexOf(e), passe = (e: Etape) => rang(etape) > rang(e);
 /** Remet le collège dans l'état de l'étape : sert à reprendre une partie. */
 function poserEtat(): void {
@@ -281,7 +284,7 @@ function fuir(dt: number): void {
 /* ── La fin : dans la cour, à l'aube ── */
 let avatar: Avatar | null = null;
 function finir(): void {
-  mode = "fin"; scene = null; lacherSouris(); arreter(); son.taire(); son.jouer("claque", { vol: .8 }); corps.add("en-scene"); $("#noir").classList.add("plein"); file = []; lu = .01; garderPartie(null);
+  mode = "fin"; scene = null; lacherSouris(); arreter(); son.taire(); son.jouer("claque", { vol: .8 }); corps.add("en-scene"); $("#noir").classList.add("plein"); file = []; lu = .01; garderPartie(null); xpSite += crediter("la-derniere-ombre", ETAPES, etape, true);
   dans(2, () => {
     const M = monde, C = M.cour, o = M.ombre; M.jour = true; M.alarme = false; M.lampe = false; M.lieu.groupe.visible = false; M.main.visible = false; C.groupe.visible = true; M.scene.background = new THREE.Color(0x8a93b8); M.scene.fog = new THREE.FogExp2(0x9a96ad, .017); M.encre.groupe.visible = false; for (const e of Object.values(M.ep)) e.groupe.visible = false; if (avatar) { sansOmbre(avatar); avatar.objet.visible = true; avatar.objet.position.set(COUR.x, 0, COUR.z + 4); avatar.objet.rotation.y = Math.PI; }
     $("#noir").classList.remove("plein"); let t = 0; const c = M.camera, portrait = innerHeight > innerWidth; c.fov = portrait ? 62 : 46; c.updateProjectionMatrix(); o.poser(C.fenetre.x, C.fenetre.z, Math.PI); o.objet.scale.setScalar(.8); o.objet.position.y = C.fenetre.y + .95 - o.grandeur; o.couper(C.fenetre.y + .02); let dit = 0;
@@ -294,7 +297,7 @@ function finir(): void {
     const attente = (dt: number) => { t += dt; const b = o.objet.getObjectByName("arm-right"); if (b) b.rotation.z = 2.6 + Math.sin(t * 2.2) * .35; };
   });
 }
-function montrerBilan(): void { const m = Math.max(1, Math.round(duree / 60)); $("#bilan .corps").innerHTML = `<div class="fil-sms"><div class="bulle moi">Je suis dehors !! Merci pour toute la nuit</div>${sms.fin.map((x) => `<div class="bulle ${x.de}">${x.t}</div>`).join("")}</div><p>Durée : ${m} min. Erreurs : ${erreurs}. L'Ombre est venue ${prises} fois.</p><p><b>Alors, qui t'a écrit toute la nuit ?</b> Rejoue, et regarde bien sa photo de profil.</p><h3>Les solutions de cette nuit</h3><dl>${bilan(T).map((b) => `<div><dt>${b.titre}</dt><dd>${b.html}</dd></div>`).join("")}</dl>`; ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true }); $("#bilan .feuille").scrollTop = 0; }
+function montrerBilan(): void { const m = Math.max(1, Math.round(duree / 60)); $("#bilan .corps").innerHTML = `<div class="fil-sms"><div class="bulle moi">Je suis dehors !! Merci pour toute la nuit</div>${sms.fin.map((x) => `<div class="bulle ${x.de}">${x.t}</div>`).join("")}</div><p>Durée : ${m} min. Erreurs : ${erreurs}. L'Ombre est venue ${prises} fois.${xpSite ? ` Tu gagnes ${xpSite} XP sur Mathenlarge.` : ""}</p><p><b>Alors, qui t'a écrit toute la nuit ?</b> Rejoue, et regarde bien sa photo de profil.</p><h3>Les solutions de cette nuit</h3><dl>${bilan(T).map((b) => `<div><dt>${b.titre}</dt><dd>${b.html}</dd></div>`).join("")}</dl>`; ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true }); $("#bilan .feuille").scrollTop = 0; }
 
 /* ── Commandes : clavier, souris, doigts ── */
 const touches = new Set<string>(), manche = { x: 0, y: 0 }, orig = { x: 0, y: 0 }, der = { x: 0, y: 0, x0: 0, y0: 0, t: 0 }; let doigtM = -1, doigtR = -1, pris = false, sansVerrou = false, voulu = false; const bord = { x: 0 };
@@ -391,7 +394,7 @@ function reposer(): void { const M = monde, c = M.camera; agenda = []; file = []
 function nouvelle(): void { nonLus.messages = nonLus.papiers = 0; pastilles(); T = tirer(); etape = "classe"; trouves = []; journal = []; recus = new Set(); donnes = {}; faits = new Set(); erreurs = prises = duree = 0; barres = []; cliche = ""; brouillon.reprendre([]); poserEtat(); sauver(); }
 interface Partie { etape: Etape; tirage: Tirage; trouves: NomPapier[]; journal: Sms[]; recus: string[]; donnes: typeof donnes; faits: string[]; erreurs: number; prises: number; duree: number; barres?: unknown; cliche?: unknown; brouillon?: unknown }
 function partieGardee(): Partie | null { const p = lirePartie() as unknown as Partie & { v: number }; return p.v === 1 && ETAPES.includes(p.etape) && tirageValide(p.tirage) && [p.trouves, p.journal, p.recus, p.faits].every(Array.isArray) ? p : null; }
-function reprendre(p: Partie): void { T = p.tirage; etape = p.etape; trouves = p.trouves.filter((n) => { try { return !!papier(n, T).html; } catch { return false; } }); journal = p.journal.filter((m) => m && typeof m.t === "string"); recus = new Set(p.recus); faits = new Set(p.faits); donnes = p.donnes && typeof p.donnes === "object" ? p.donnes : {}; erreurs = Number(p.erreurs) || 0; prises = Number(p.prises) || 0; duree = Number(p.duree) || 0; barres = Array.isArray(p.barres) ? [...new Set(p.barres.filter((n) => Number.isInteger(n) && n >= 0 && n < 36) as number[])] : []; cliche = typeof p.cliche === "string" && p.cliche.startsWith("data:image/jpeg;base64,") ? p.cliche : ""; brouillon.reprendre(traitsValides(p.brouillon)); if (trouves.some((n) => n.startsWith("note"))) faits.add("craie"); poserEtat(); }
+function reprendre(p: Partie): void { T = p.tirage; etape = p.etape; xpSite += crediter("la-derniere-ombre", ETAPES, etape); trouves = p.trouves.filter((n) => { try { return !!papier(n, T).html; } catch { return false; } }); journal = p.journal.filter((m) => m && typeof m.t === "string"); recus = new Set(p.recus); faits = new Set(p.faits); donnes = p.donnes && typeof p.donnes === "object" ? p.donnes : {}; erreurs = Number(p.erreurs) || 0; prises = Number(p.prises) || 0; duree = Number(p.duree) || 0; barres = Array.isArray(p.barres) ? [...new Set(p.barres.filter((n) => Number.isInteger(n) && n >= 0 && n < 36) as number[])] : []; cliche = typeof p.cliche === "string" && p.cliche.startsWith("data:image/jpeg;base64,") ? p.cliche : ""; brouillon.reprendre(traitsValides(p.brouillon)); if (trouves.some((n) => n.startsWith("note"))) faits.add("craie"); poserEtat(); }
 $("#b-nouveau").addEventListener("click", (e) => { const b = e.currentTarget as HTMLElement; if (b.textContent === "Recommencer") b.textContent = "Tout recommencer ? Appuie encore"; else { son.pause(false); lancer(nouvelle); } }); for (const b of ["#b-rejouer", "#b-neuve"]) $(b).addEventListener("click", () => lancer(nouvelle)); $("#b-recharger").addEventListener("click", () => location.reload());
 $("#b-jouer").addEventListener("click", () => { const p = partieGardee(); lancer(p ? () => reprendre(p) : nouvelle); });
 let demande = 0; async function choisir(i: number): Promise<void> { const n = ++demande, k = (i % AVATARS.length + AVATARS.length) % AVATARS.length, a = await monde.avatarPour(AVATARS[k]!); if (n !== demande) return; if (avatar) avatar.objet.removeFromParent(); avatar = a; monde.main.habiller(k); aPhotographier = true; monde.scene.add(a.objet); a.objet.position.set(.75, 0, 2.7); a.objet.rotation.y = .25; a.objet.visible = mode === "accueil"; reglages.avatar = k; garderReglages(reglages); }

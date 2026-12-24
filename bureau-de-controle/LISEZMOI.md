@@ -42,7 +42,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | `src/data/visitors.json` | visiteurs, répliques, rendez-vous, objets à acheter |
 | `src/data/household.json` | budget du soir : famille, dépenses, évènements, conséquences |
 | `src/data/story.json` | histoire : intro, gazette, courrier, rencontres, objectifs, fins, épilogue |
-| `src/data/achievements.json` | succès |
+| `src/data/achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
