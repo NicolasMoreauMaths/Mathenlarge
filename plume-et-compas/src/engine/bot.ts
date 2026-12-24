@@ -8,8 +8,8 @@ import type { QuizOutcome } from "./quiz.ts";
 import { nextFloat, pick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, drawExercise, enterNode, eventChoiceAvailable, eventChoose,
-  proceed, reachable, recordAnswer, removableCards, resolvePending, shopBuyCard, shopBuyRelic, upgradableCards,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, drawExercise, enterNode, eventChoiceAvailable, eventChoose,
+  proceed, reachable, recordAnswer, removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, upgradableCards,
 } from "./run.ts";
 import type { RunState } from "./run.ts";
 
@@ -35,6 +35,7 @@ function answer(run: RunState, content: Content, tags: string[], opts: BotOption
 export function botStep(run: RunState, content: Content, opts: BotOptions): boolean {
   if (run.pending.length) {
     const p = run.pending[0]!;
+    if (p.kind === "supply") { resolvePending(run, content, null); return true; }
     if (p.kind === "card_reward" || p.kind === "relic_choice") resolvePending(run, content, 0);
     else if (p.kind === "upgrade_card") resolvePending(run, content, upgradableCards(run, content)[0]?.uid ?? null);
     else resolvePending(run, content, nextFloat(opts.rng) < 0.5 ? removableCards(run)[0]?.uid ?? null : null);
@@ -58,6 +59,7 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
       const relic = s.relics.findIndex((it) => !it.sold && it.price <= run.gold);
       if (relic >= 0) shopBuyRelic(run, content, relic);
       else if (card >= 0 && run.deck.length < 25) shopBuyCard(run, card);
+      else if (!run.supplies.length && s.supplies.some((it) => !it.sold && it.price <= run.gold)) shopBuySupply(run, content, s.supplies.findIndex((it) => !it.sold && it.price <= run.gold));
       else proceed(run, content);
       return true;
     }
@@ -72,6 +74,12 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
         const it = intentOf(combat, content, e);
         return sum + (it.damage ?? 0) * (it.hits ?? 1);
       }, 0);
+      // objets à usage unique : gardés pour les adversaires coriaces ou les moments difficiles
+      const hurt = combat.player.hp < combat.player.maxHp * 0.5;
+      if (combat.tier !== "normal" || hurt || run.supplies.length >= content.rules.supplies.slots) {
+        const i = run.supplies.findIndex((id) => { const fx = content.supplies[id]!.effects; return fx.some((e) => e.type === "heal") ? hurt : fx.some((e) => e.type === "block" || e.type === "cleanse") ? incoming > combat.player.block + 6 : true; });
+        if (i >= 0) { combatUseSupply(run, content, i, livingEnemies(combat)[0]?.uid); return true; }
+      }
       const needBlock = incoming > combat.player.block;
       const playable = combat.hand.filter((c) => canPlay(combat, content, c.uid).ok);
       // priorité : pouvoirs, puis blocage si l'on va prendre des coups, puis attaques, puis le reste

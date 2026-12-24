@@ -185,6 +185,10 @@ export function runEffectChips(content: Content, effects: RunEffect[]): string {
         const card = e.card ? content.cards[e.card] : undefined;
         return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : chip(t.gain_card, 1, "good");
       }
+      case "gain_supply": {
+        const s = e.supply ? content.supplies[e.supply] : undefined;
+        return s ? `<span class="chip good">+ ${esc(s.name)}</span>` : chip(t.gain_supply, 1, "good");
+      }
       case "gain_relic": {
         const relic = e.relic ? content.relics[e.relic] : undefined;
         return relic ? `<span class="chip good">+ ${esc(relic.name)}</span>` : chip(t.gain_relic, 1, "good");

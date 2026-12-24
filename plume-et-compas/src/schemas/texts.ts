@@ -16,7 +16,7 @@ import { ROOM_TYPES } from "./rules.ts";
 const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse"] as const;
 const RUN_EFFECT_KEYS = [
   "gold_gain", "gold_loss", "heal", "heal_percent", "lose_hp", "max_hp_gain", "max_hp_loss",
-  "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic",
+  "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic", "gain_supply",
 ] as const;
 const Labelled = z.strictObject({ label: Text, text: Text });
 const Phrases = z.record(z.enum(EFFECT_KEYS), Text);
@@ -53,6 +53,8 @@ export const Texts = z.strictObject({
     retry: Text,
     unreadable: Text,
     hint_note: Text,
+    /** à la place de hint_note quand une antisèche rend l'indice gratuit */
+    hint_free: Text,
     correction: Text,
     expected: Text,
     /** ce que l'élève fait sur le dessin */
@@ -61,6 +63,8 @@ export const Texts = z.strictObject({
     figure_wrong: Text,
   }),
   campfire: z.strictObject({ title: Text, text: Text, rest: Labelled, revise: Labelled }),
+  /** objets à usage unique */
+  supplies: z.strictObject({ title: Text, lead: Text, empty: Text, slot: Text, use: Text, aim: Text, drop: Text, later: Text, found: Text, full: Text, full_text: Text, swap: Text, leave: Text }),
   shop: z.strictObject({ title: Text, text: Text, remove: Labelled }),
   ending: z.strictObject({
     victory: Labelled,

@@ -1,14 +1,14 @@
 // Chef d'orchestre de l'interface : affiche l'écran courant, traite les
 // gestes du joueur, appelle le moteur, anime ce qu'il raconte (journal).
 
-import { drainLog, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
+import { countedOutcome, drainLog, freeHint, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
 import { exerciseById } from "../engine/models.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { randomSeed } from "../engine/rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, deckOfRun, enterNode, eventChoose, newRun, proceed, recordAnswer,
-  removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopRemoveCard, upgradableCards,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, deckOfRun, dropSupply, enterNode, eventChoose, newRun, proceed, recordAnswer,
+  removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, shopRemoveCard, upgradableCards,
 } from "../engine/run.ts";
 import { dailySeed } from "../engine/daily.ts";
 import { guidedRun } from "../engine/guide.ts";
@@ -52,7 +52,7 @@ const SCREEN_CUES: Record<string, Cue> = {
 /** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
-  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", shopremove: "card.remove",
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "card.remove",
   rest: "rest", revise: "card.upgrade", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
@@ -280,6 +280,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
       }
       case "energy": { float($("[data-energy]"), `+${ev.amount}`, "heal"); break; }
       case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); cue("gold"); break; }
+      case "supply": { const s = content.supplies[ev.id]; if (s) { banner(`${icon(s.art)}<b>${esc(s.name)}</b>`, "good supply"); cue("relic.trigger"); await wait(420 * k); } break; }
       case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); cue("relic.trigger"); break; }
       case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
@@ -301,6 +302,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
   app.sel = null;
   const shown = snapshot(combat);
   $(".focus")?.remove();
+  app.aim = null;
   root.querySelector(".combat")?.classList.remove("aiming");
   if (cardUid !== undefined) { $(`.hand [data-uid="${cardUid}"]`)?.classList.add("played"); cue("card.play"); }
   const actBefore = run.act;
@@ -331,6 +333,19 @@ function finishRun(): void {
   announce(earned);
 }
 
+/** Objet à usage unique : tout de suite, ou après avoir choisi l'ennemi. */
+function useSupply(i: number, targetUid?: number): void {
+  const run = app.run, combat = combatNow();
+  const def = app.content.supplies[run?.supplies[i] ?? ""];
+  if (!run || !combat || !def || app.busy) return;
+  app.modal = null;
+  app.sel = null;
+  if (def.target === "enemy" && targetUid === undefined && livingEnemies(combat).length > 1) { app.aim = i; render(); return; }
+  app.aim = null;
+  renderOverlay();
+  void resolveMove(combat, () => combatUseSupply(run, app.content, i, targetUid));
+}
+
 function playSelected(targetUid?: number): void {
   const run = app.run, combat = combatNow();
   if (!run || !combat || app.sel === null || app.busy) return;
@@ -353,7 +368,8 @@ function playSelected(targetUid?: number): void {
   const mods = quizModifiers(app.content, combat.relics);
   openQuiz(app.content, ex, {
     title: card.name, icon: card.def.art,
-    preview: (o) => { const r = resolveQuiz(app.content.rules, combat.streak, o, mods); return { label: r.label, multiplier: r.multiplier }; },
+    freeHint: !!freeHint(combat, app.content),
+    preview: (o) => { const r = resolveQuiz(app.content.rules, combat.streak, countedOutcome(combat, app.content, o), mods); return { label: r.label, multiplier: r.multiplier }; },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
     go(outcome);
@@ -409,7 +425,7 @@ function endTraining(): void {
 function showTip(): void {
   const run = app.run;
   if (guideOn() || app.training || app.busy || app.modal || app.view !== "game" || !run) return;
-  const kind = run.pending.length ? (run.pending[0]!.kind === "card_reward" ? "reward" : null) : run.screen.kind;
+  const kind = run.pending.length ? (run.pending[0]!.kind === "card_reward" ? "reward" : null) : run.screen.kind === "combat" && run.supplies.length ? "items" : run.screen.kind;
   const tip = kind && kind in app.content.guide.tips ? app.content.guide.tips[kind as TipScreen] : undefined;
   if (!kind || !tip || app.profile.tips.includes(kind)) return;
   startGuide({
@@ -422,7 +438,7 @@ function showTip(): void {
 
 function openModal(arg: string): void {
   const [k, which] = arg.split(":");
-  app.modal = k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
+  app.modal = k === "supply" ? { k: "supply", i: Number(which) } : k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
   renderOverlay();
 }
 
@@ -532,6 +548,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "card": {
       const uid = Number(arg);
       app.sel = app.sel === uid ? null : uid;
+      app.aim = null;
       render();
       if (app.sel !== null) guideSees("selected");
       return;
@@ -540,11 +557,15 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "enemy": {
       const combat = combatNow();
       if (!combat) return;
+      if (app.aim !== null) { useSupply(app.aim, Number(arg)); return; }
       const inst = combat.hand.find((c) => c.uid === app.sel);
       if (inst && resolveCard(content, inst).def.target === "enemy" && canPlay(combat, content, inst.uid).ok) playSelected(Number(arg));
       else { app.modal = { k: "enemy", uid: Number(arg) }; renderOverlay(); }
       return;
     }
+    case "usesupply": useSupply(Number(arg)); return;
+    case "unaim": app.aim = null; render(); return;
+    case "dropsupply": dropSupply(run, Number(arg)); app.modal = null; persist(); render(); return;
     case "endturn": {
       const combat = combatNow();
       if (combat) void resolveMove(combat, () => combatEndTurn(run, content));
@@ -588,6 +609,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       return;
     }
     case "buycard": if (shopBuyCard(run, Number(arg))) { persist(); } closeShopPreview(); render(); return;
+    case "buysupply": if (shopBuySupply(run, content, Number(arg))) persist(); render(); return;
     case "buyrelic": if (shopBuyRelic(run, content, Number(arg))) persist(); render(); return;
     case "shopremove": if (shopRemoveCard(run)) persist(); render(); return;
     case "rest": campfireRest(run, content); persist(); render(); return;
@@ -620,7 +642,7 @@ document.addEventListener("click", (ev) => {
   const el = target.closest<HTMLElement>("[data-act]");
   if (!el || (el as HTMLButtonElement).disabled) {
     // toucher ailleurs désélectionne la carte
-    if (app.sel !== null && !app.busy && !target.closest(".focus, .hand, #overlay")) { app.sel = null; render(); }
+    if ((app.sel ?? app.aim) !== null && !app.busy && !target.closest(".focus, .hand, #overlay")) { app.sel = null; app.aim = null; render(); }
     return;
   }
   const c = el.dataset.act! in ACT_CUES ? ACT_CUES[el.dataset.act!] : "ui.click";
@@ -646,7 +668,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") {
     if ($(".shop-preview")) closeShopPreview();
     else if (app.modal && app.modal.k !== "act" && app.modal.k !== "guide_done") { app.modal = null; renderOverlay(); }
-    else if (app.sel !== null) { app.sel = null; render(); }
+    else if ((app.sel ?? app.aim) !== null) { app.sel = null; app.aim = null; render(); }
     else if (app.view !== "game" && app.view !== "title") $<HTMLButtonElement>("[data-act=back]")?.click();
   }
 });
@@ -659,10 +681,10 @@ function combatKeys(ev: KeyboardEvent, el: HTMLElement): boolean {
   const content = app.content;
   const inst = combat.hand.find((c) => c.uid === app.sel);
   const alive = livingEnemies(combat);
-  const aiming = !!inst && resolveCard(content, inst).def.target === "enemy" && alive.length > 1 && canPlay(combat, content, inst.uid).ok;
+  const aiming = app.aim !== null || !!inst && resolveCard(content, inst).def.target === "enemy" && alive.length > 1 && canPlay(combat, content, inst.uid).ok;
   if (/^[0-9]$/.test(ev.key)) {
     const i = ev.key === "0" ? 9 : Number(ev.key) - 1;
-    if (aiming) { const e = alive[i]; if (e) playSelected(e.uid); return true; }
+    if (aiming) { const e = alive[i]; if (e) { if (app.aim !== null) useSupply(app.aim, e.uid); else playSelected(e.uid); } return true; }
     const c = combat.hand[i];
     if (c) onAction("card", String(c.uid), el);
     return true;

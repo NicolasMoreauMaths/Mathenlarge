@@ -4,6 +4,7 @@ import { emptyDaily } from "../engine/daily.ts";
 import type { DailyState } from "../engine/daily.ts";
 import type { Tally } from "../engine/progress.ts";
 import type { QuizHistory } from "../engine/quiz.ts";
+import { migrateRun } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 
 const PREFIX = "plume-et-compas:";
@@ -53,7 +54,7 @@ const DEFAULT_PROFILE: Profile = { level: null, deck: null, quiz: { recent: [], 
 export const store = {
   loadRun: (): RunState | null => {
     const run = read<RunState | null>("run", null);
-    return run && run.version === 1 ? run : null;
+    return run && run.version === 1 ? migrateRun(run) : null;
   },
   saveRun: (run: RunState): void => write("run", run),
   clearRun: (): void => remove("run"),

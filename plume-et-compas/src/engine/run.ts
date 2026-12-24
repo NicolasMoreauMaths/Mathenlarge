@@ -9,7 +9,7 @@ import type { Level, Tier } from "../schemas/common.ts";
 import type { RunEffect } from "../schemas/effects.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
-import { endTurn, playCard, relicStat, startCombat } from "./combat.ts";
+import { endTurn, playCard, playSupply, relicStat, startCombat } from "./combat.ts";
 import type { CardInstance, CombatState } from "./combat.ts";
 import { generateMap, reachableNodes } from "./map.ts";
 import type { ActMap } from "./map.ts";
@@ -27,16 +27,18 @@ export type Pending =
   | { kind: "card_reward"; cards: CardOffer[] }
   | { kind: "relic_choice"; relics: string[] }
   | { kind: "remove_card" }
-  | { kind: "upgrade_card" };
+  | { kind: "upgrade_card" }
+  /** poches pleines : laisser un objet pour prendre celui-ci */
+  | { kind: "supply"; supply: string };
 
 export type ShopItem = { id: string; price: number; sold: boolean };
 
 export type Screen =
   | { kind: "map" }
   | { kind: "combat"; combat: CombatState; node: string }
-  | { kind: "reward"; tier: Tier; gold: number; relics: string[] }
+  | { kind: "reward"; tier: Tier; gold: number; relics: string[]; supply?: string }
   | { kind: "event"; event: string; result?: { choice: number; outcome: number; effects: RunEffect[] } }
-  | { kind: "shop"; cards: ShopItem[]; relics: ShopItem[]; removePrice: number; removed: boolean }
+  | { kind: "shop"; cards: ShopItem[]; relics: ShopItem[]; supplies: ShopItem[]; removePrice: number; removed: boolean }
   | { kind: "campfire"; done: boolean }
   | { kind: "victory" }
   | { kind: "defeat" };
@@ -72,6 +74,8 @@ export type RunState = {
   /** deck choisi au départ (decks.json) ; absent d'une partie commencée avant l'arrivée des decks */
   deckId?: string;
   relics: string[];
+  /** objets à usage unique, dans l'ordre où on les a trouvés */
+  supplies: string[];
   nextUid: number;
   streak: number;
   /** erreurs d'affilée (sert à alléger la difficulté) */
@@ -81,7 +85,7 @@ export type RunState = {
   seenEvents: string[];
   lastEncounters: string[];
   removals: number;
-  rng: { map: RngState; combat: RngState; reward: RngState; quiz: RngState; event: RngState; shop: RngState };
+  rng: { map: RngState; combat: RngState; reward: RngState; quiz: RngState; event: RngState; shop: RngState; supply: RngState };
   screen: Screen;
   pending: Pending[];
   /** défi du jour : date et modificateurs tirés ce jour-là */
@@ -105,7 +109,7 @@ export function deckOfRun(run: RunState, content: Content): DeckDef {
 export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
-  const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop") };
+  const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop"), supply: stream("supply") };
   const start = opts.daily ? dailyDeck(content.daily, content.decks, opts.daily) : content.decks.find((d) => d.id === opts.deck) ?? content.decks[0]!;
   let uid = 1;
   const deck: CardInstance[] = start.starting_deck.flatMap((d) => Array.from({ length: d.count }, () => ({ uid: uid++, id: d.card, upgraded: false })));
@@ -113,7 +117,7 @@ export function newRun(content: Content, opts: { seed: string; level: Level; qui
     version: 1, seed: opts.seed, level: opts.level,
     act: 1, map: generateMap(rules, 1, rng.map), position: null, visited: [],
     hp: rules.player.max_hp, maxHp: rules.player.max_hp, gold: rules.player.gold,
-    deck, deckId: start.id, relics: [], nextUid: uid,
+    deck, deckId: start.id, relics: [], supplies: [], nextUid: uid,
     streak: 0, wrongStreak: 0,
     quiz: opts.quiz ?? emptyHistory(),
     stats: { correct: 0, hinted: 0, wrong: 0, bestStreak: 0, byTheme: {}, combats: 0, elites: 0, bosses: 0, rooms: 0, missed: [] },
@@ -190,6 +194,30 @@ export function rollRelic(run: RunState, content: Content, rng: RngState, rariti
 // ── Effets hors combat ────────────────────────────────────────────────────
 
 /** Applique des effets d'événement / de relique. Ne fait jamais tomber le joueur à 0 PV. */
+/** Complète une partie enregistrée par une version plus ancienne du jeu. */
+export function migrateRun(run: RunState): RunState {
+  run.supplies ??= [];
+  run.rng.supply ??= rngFromSeed(run.seed, "supply");
+  if (run.screen.kind === "shop") run.screen.supplies ??= [];
+  return run;
+}
+
+/** Tire un objet à usage unique (on peut en avoir plusieurs du même). */
+function rollSupply(run: RunState, content: Content, exclude: string[] = []): string | null {
+  const all = Object.values(content.supplies).filter((s) => !exclude.includes(s.id));
+  const weights = content.rules.supplies.rarity;
+  const rarities = REWARD_RARITIES.filter((r) => weights[r] > 0 && all.some((s) => s.rarity === r));
+  if (!rarities.length) return null;
+  const rarity = weightedPick(run.rng.supply, rarities, (r) => weights[r]);
+  return pick(run.rng.supply, all.filter((s) => s.rarity === rarity)).id;
+}
+/** Met un objet dans les poches ; si elles sont pleines, le joueur choisit ce qu'il garde. */
+export function gainSupply(run: RunState, content: Content, id: string): void {
+  if (run.supplies.length < content.rules.supplies.slots) run.supplies.push(id);
+  else run.pending.push({ kind: "supply", supply: id });
+}
+export function dropSupply(run: RunState, index: number): void { run.supplies.splice(index, 1); }
+
 export function applyRunEffects(run: RunState, content: Content, effects: RunEffect[]): void {
   for (const e of effects) {
     switch (e.type) {
@@ -231,6 +259,11 @@ export function applyRunEffects(run: RunState, content: Content, effects: RunEff
         if (id) gainRelic(run, content, id);
         break;
       }
+      case "gain_supply": {
+        const id = e.supply ?? rollSupply(run, content);
+        if (id) gainSupply(run, content, id);
+        break;
+      }
     }
   }
 }
@@ -247,6 +280,7 @@ export function resolvePending(run: RunState, content: Content, choice: number |
       if (i >= 0 && run.deck.length > 1) run.deck.splice(i, 1);
       break;
     }
+    case "supply": if (choice in run.supplies) run.supplies[choice] = p.supply; break;
     case "upgrade_card": {
       const c = run.deck.find((d) => d.uid === choice);
       if (c && content.cards[c.id]?.upgrade) c.upgraded = true;
@@ -326,7 +360,12 @@ function openShop(run: RunState, content: Content): Screen {
     relics.push({ id, price: priceIn(rng, shop.relic_prices[rarity] ?? shop.relic_prices.common, factor), sold: false });
   }
   const removePrice = Math.round((shop.remove_price + shop.remove_price_step * run.removals) * factor);
-  return { kind: "shop", cards, relics, removePrice, removed: false };
+  const supplies: ShopItem[] = [];
+  for (let i = 0; i < content.rules.supplies.shop_slots; i++) {
+    const id = rollSupply(run, content, supplies.map((s) => s.id));
+    if (id) supplies.push({ id, price: priceIn(run.rng.supply, content.rules.supplies.prices[content.supplies[id]!.rarity], factor), sold: false });
+  }
+  return { kind: "shop", cards, relics, supplies, removePrice, removed: false };
 }
 
 function chooseEvent(run: RunState, content: Content): EventDef {
@@ -407,7 +446,12 @@ function syncCombat(run: RunState, content: Content): void {
     const cards = rollCards(run, content, tier, count, rng);
     if (cards.length) run.pending.push({ kind: "card_reward", cards });
   }
-  run.screen = { kind: "reward", tier, gold, relics };
+  let supply: string | undefined;
+  if (!(tier === "boss" && lastAct) && nextInt(run.rng.supply, 1, 100) <= content.rules.supplies.drop_percent[tier]) {
+    supply = rollSupply(run, content) ?? undefined;
+    if (supply) gainSupply(run, content, supply);
+  }
+  run.screen = { kind: "reward", tier, gold, relics, ...(supply ? { supply } : {}) };
 }
 
 export function combatPlay(run: RunState, content: Content, uid: number, targetUid: number | undefined, outcome: QuizOutcome): QuizResolution {
@@ -416,6 +460,14 @@ export function combatPlay(run: RunState, content: Content, uid: number, targetU
   return res;
 }
 
+/** Utilise l'objet rangé à cette place, pendant un combat. */
+export function combatUseSupply(run: RunState, content: Content, index: number, targetUid?: number): void {
+  const id = run.supplies[index];
+  if (!id) throw new Error("aucun objet à cette place");
+  playSupply(combatOf(run), content, id, targetUid);
+  run.supplies.splice(index, 1);
+  syncCombat(run, content);
+}
 export function combatEndTurn(run: RunState, content: Content): void {
   endTurn(combatOf(run), content);
   syncCombat(run, content);
@@ -459,6 +511,14 @@ export function shopBuyCard(run: RunState, index: number): boolean {
   return true;
 }
 
+export function shopBuySupply(run: RunState, content: Content, index: number): boolean {
+  const item = shopOf(run).supplies[index];
+  if (!item || item.sold || run.gold < item.price) return false;
+  run.gold -= item.price;
+  item.sold = true;
+  gainSupply(run, content, item.id);
+  return true;
+}
 export function shopBuyRelic(run: RunState, content: Content, index: number): boolean {
   const item = shopOf(run).relics[index];
   if (!item || item.sold || run.gold < item.price) return false;

@@ -3,6 +3,7 @@ import type { CardDef } from "../schemas/cards.ts";
 import type { DeckDef } from "../schemas/decks.ts";
 import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
 import type { Rereads } from "../schemas/rereads.ts";
+import type { SupplyDef } from "../schemas/supplies.ts";
 import type { Guide } from "../schemas/guide.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { BankFile, Exercise } from "../schemas/math-bank.ts";
@@ -30,6 +31,7 @@ export type RawContent = {
   daily: unknown;
   guide: unknown;
   rereads: unknown;
+  supplies: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -54,6 +56,8 @@ export type Content = {
   guide: Guide;
   /** relectures : règles qui s'ajoutent après chaque victoire avec un deck */
   rereads: Rereads;
+  /** objets à usage unique */
+  supplies: Record<string, SupplyDef>;
   banks: BankFile["bank"][];
   exercises: Exercise[];
   /** questions dont les nombres changent à chaque fois */

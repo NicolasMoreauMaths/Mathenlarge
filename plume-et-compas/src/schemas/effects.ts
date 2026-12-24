@@ -73,6 +73,8 @@ export const RunEffect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("remove_card") }),
   z.strictObject({ type: z.literal("upgrade_card"), random: z.boolean().optional(), count: PosInt.max(5).optional() }),
   z.strictObject({ type: z.literal("gain_relic"), relic: Id.optional() }),
+  /** objet à usage unique : précis, ou tiré au sort */
+  z.strictObject({ type: z.literal("gain_supply"), supply: Id.optional() }),
 ]);
 export type RunEffect = z.infer<typeof RunEffect>;
 

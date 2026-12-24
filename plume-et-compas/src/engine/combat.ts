@@ -47,6 +47,7 @@ export type CombatEvent =
   | { t: "enemy_move"; uid: number; move: string }
   | { t: "death"; uid: number }
   | { t: "relic"; id: string }
+  | { t: "supply"; id: string }
   | { t: "end"; result: "won" | "lost" };
 
 export type CombatPhase = "player" | "enemy" | "won" | "lost";
@@ -162,6 +163,13 @@ export function quizModifiers(content: Content, relics: string[]): QuizModifiers
     hintKeepsStreak: relicStat(content, relics, "hint_keeps_streak", 0) > 0,
   };
 }
+
+/** L'état qui rend gratuit le prochain indice, s'il y en a un (antisèche). */
+export const freeHint = (state: CombatState, content: Content): string | null =>
+  Object.keys(state.player.statuses).find((id) => content.statuses[id]?.free_hint && state.player.statuses[id]!.stacks > 0) ?? null;
+/** L'issue qui compte : avec un indice gratuit, une réponse juste vaut comme sans indice. */
+export const countedOutcome = (state: CombatState, content: Content, outcome: QuizOutcome): QuizOutcome =>
+  outcome === "hinted" && freeHint(state, content) ? "correct" : outcome;
 
 /** Affinité notionnelle d'un ennemi face aux étiquettes d'une carte. */
 export function affinityOf(content: Content, enemyId: string, tags: string[]): "weak" | "resist" | null {
@@ -614,6 +622,8 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
     target = alive[0]!.uid;
   }
   const quiz = needsQuiz(content, card.def);
+  const free = outcome === "hinted" ? freeHint(state, content) : null;
+  if (free) { applyStatus(state, content, "player", free, -1); outcome = "correct"; }
   const res = resolveQuiz(content.rules, state.streak, quiz ? outcome : "none", quizModifiers(content, state.relics));
   if (quiz && outcome === "none") throw new Error("cette carte pose une question : issue attendue (correct, hinted ou wrong)");
 
@@ -647,6 +657,17 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
 }
 
 /** Fin du tour du joueur, puis tour des ennemis, puis début du tour suivant. */
+/** Utilise un objet à usage unique : ni encre, ni question. Ses effets sont fixes (les états ne changent pas ses dégâts). */
+export function playSupply(state: CombatState, content: Content, id: string, targetUid?: number): void {
+  const def = content.supplies[id];
+  if (!def || state.phase !== "player") throw new Error("objet inutilisable");
+  const target = def.target !== "enemy" ? undefined : targetUid ?? (livingEnemies(state).length === 1 ? livingEnemies(state)[0]!.uid : undefined);
+  if (def.target === "enemy" && (target === undefined || !isAlive(fighter(state, target)))) throw new Error("objet inutilisable (target)");
+  state.log.push({ t: "supply", id });
+  applyEffects(state, content, def.effects, { source: "player", target, scale: 1, attack: false, tags: [], allowWeak: false, stacks: 1 });
+  checkEnd(state, content);
+}
+
 export function endTurn(state: CombatState, content: Content): void {
   if (state.phase !== "player") return;
   fire(state, content, "turn_end", { owner: "player" });

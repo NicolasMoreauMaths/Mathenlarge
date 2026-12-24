@@ -26,6 +26,7 @@ import { AudioFile, CUES, SCENES } from "../schemas/audio.ts";
 import { Interface, SETTING_KINDS } from "../schemas/interface.ts";
 import { AchievementsFile, Daily, MODIFIER_KINDS } from "../schemas/progress.ts";
 import { Guide } from "../schemas/guide.ts";
+import { SuppliesFile } from "../schemas/supplies.ts";
 import { Rereads } from "../schemas/rereads.ts";
 import type { Condition } from "../schemas/progress.ts";
 import type { Content, Coverage, Issue, RawContent, ValidationReport } from "./types.ts";
@@ -209,6 +210,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   const achievementsFile = parseFile(AchievementsFile, raw.achievements, "achievements.json", issues);
   const daily = parseFile(Daily, raw.daily, "daily.json", issues);
   const guide = parseFile(Guide, raw.guide, "guide.json", issues);
+  const suppliesFile = parseFile(SuppliesFile, raw.supplies, "supplies.json", issues);
   const rereads = parseFile(Rereads, raw.rereads, "rereads.json", issues);
   const achievements = achievementsFile?.achievements ?? [];
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
@@ -220,11 +222,12 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   const enemies = enemiesFile?.enemies ?? [];
   const encounters = enemiesFile?.encounters ?? [];
   const events = eventsFile?.events ?? [];
+  const supplies = suppliesFile?.supplies ?? [];
 
   // ── identifiants uniques ──
   for (const [file, list] of [
     ["decks.json", decks], ["cards.json", cards], ["relics.json", relics], ["statuses.json", statuses],
-    ["enemies.json", enemies], ["enemies.json (encounters)", encounters], ["events.json", events],
+    ["enemies.json", enemies], ["enemies.json (encounters)", encounters], ["events.json", events], ["supplies.json", supplies],
   ] as const) {
     for (const d of findDuplicates(list as { id: string }[], (x) => x.id)) err(file, d, "identifiant en double");
   }
@@ -250,10 +253,12 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       if (target && !allowed.has(target)) err(file, where, `cible « ${target} » impossible ici (${[...allowed].join(", ")})`);
     }
   };
+  for (const s of supplies) checkCombatEffects(s.effects, CARD_TARGETS, "supplies.json", `objet ${s.id}`);
   const checkRunEffects = (effects: RunEffect[] | undefined, file: string, where: string) => {
     for (const e of effects ?? []) {
       if (e.type === "gain_card" && e.card && cardsFile && !cardIds.has(e.card)) err(file, where, `carte inconnue « ${e.card} »`);
       if (e.type === "gain_relic" && e.relic && relicsFile && !relicIds.has(e.relic)) err(file, where, `relique inconnue « ${e.relic} »`);
+      if (e.type === "gain_supply" && e.supply && suppliesFile && !supplies.some((s) => s.id === e.supply)) err(file, where, `objet à usage unique inconnu « ${e.supply} »`);
     }
   };
 
@@ -391,7 +396,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   // ── états, reliques ──
   for (const s of statuses) {
     for (const t of s.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "statuses.json", `état ${s.id}`);
-    if (!s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
+    if (!s.free_hint && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
   }
   for (const r of relics) {
     for (const t of r.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "relics.json", `relique ${r.id}`);
@@ -513,11 +518,11 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily && guide && rereads;
+  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily && guide && rereads && suppliesFile;
   const content: Content | null = ok && complete
     ? {
         rules, decks, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
-        encounters, events: index(events), texts, ui, audio, achievements, daily, guide, rereads,
+        encounters, events: index(events), texts, ui, audio, achievements, daily, guide, rereads, supplies: index(supplies),
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
         exercises, models,
       }

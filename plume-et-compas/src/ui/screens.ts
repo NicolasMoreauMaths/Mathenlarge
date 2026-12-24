@@ -339,6 +339,7 @@ function sidePanel(run: RunState): string {
     `<section><h2>Tes réponses</h2><ul class="mini-stats"><li><b>${run.streak}</b><span>série en cours</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li><li><b>${total ? Math.round(((st.correct + st.hinted) / total) * 100) : 0} %</b><span>de réussite</span></li></ul></section>` +
     `<section class="grow"><h2>Ton deck <small>${run.deck.length} cartes</small></h2><button type="button" class="deck-list" data-act="modal" data-arg="deck" aria-label="Voir le deck"><ul>${rows}</ul></button></section>` +
     `<section><h2>Tes objets</h2>${run.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
+    (run.supplies.length ? `<section><h2>${esc(content.texts.supplies.title)}</h2>${itemsBar(run)}</section>` : "") +
     `</aside>`
   );
 }
@@ -510,6 +511,23 @@ export function nextBonus(combat: CombatState): { label: string; multiplier: num
   return { label: r.label, multiplier: r.multiplier };
 }
 
+/** Les poches : une case par place, à toucher pour lire l'objet et l'utiliser. Rien tant qu'elles sont vides. */
+function itemsBar(run: RunState): string {
+  if (!run.supplies.length) return "";
+  const t = C().texts.supplies;
+  return `<div class="items" role="group" aria-label="${esc(t.title)}">${Array.from({ length: C().rules.supplies.slots }, (_, i) => {
+    const s = C().supplies[run.supplies[i] ?? ""];
+    return s
+      ? `<button type="button" class="item ${app.aim === i ? "on" : ""}" data-act="modal" data-arg="supply:${i}" aria-label="${esc(s.name)}" ${tip(`${s.name} — ${s.description}`)}>${icon(s.art)}</button>`
+      : `<span class="item" aria-label="${esc(t.slot)}"></span>`;
+  }).join("")}</div>`;
+}
+function supplyRow(id: string, extra = ""): string {
+  const s = C().supplies[id];
+  return s ? `<div class="relic-row supply">${icon(s.art, "relic-ico")}<div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${notesFor(C(), s.effects, new Set([s.id]))}</div>${extra}</div>` : "";
+}
+const pocketRows = (run: RunState): string => run.supplies.map((s) => supplyRow(s)).join("") || `<p class="lead small">${esc(C().texts.supplies.empty)}</p>`;
+
 export function combatScreen(run: RunState, combat: CombatState): string {
   const content = C();
   const act = actOf(run);
@@ -517,7 +535,8 @@ export function combatScreen(run: RunState, combat: CombatState): string {
   const sel = selInst ? resolveCard(content, selInst) : null;
   const alive = combat.enemies.filter((e) => e.hp > 0);
   const playable = selInst ? canPlay(combat, content, selInst.uid) : null;
-  const needsTarget = !!sel && sel.def.target === "enemy" && alive.length > 1 && !!playable?.ok;
+  const aimed = app.aim !== null ? content.supplies[run.supplies[app.aim] ?? ""] : undefined;
+  const needsTarget = !!aimed || !!sel && sel.def.target === "enemy" && alive.length > 1 && !!playable?.ok;
   const maxEnergy = relicStat(content, combat.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   const bonus = nextBonus(combat);
   const n = combat.hand.length;
@@ -531,6 +550,10 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     });
   }).join("");
   let focus = "";
+  if (aimed) {
+    focus = `<div class="focus" role="dialog" aria-label="${esc(aimed.name)}"><span class="sprite item-art aim-art">${icon(aimed.art)}</span><div class="focus-side"><div class="focus-info"><b class="focus-name">${icon(aimed.art)}${esc(aimed.name)}</b></div>` +
+      `<div class="focus-acts"><p class="aim">${icon("status-vulnerable")}${esc(content.texts.supplies.aim)}</p>${btn("unaim", `Annuler${isWide() ? "<kbd>Échap</kbd>" : ""}`, "ghost small")}</div></div></div>`;
+  }
   if (selInst && sel) {
     const why = playable && !playable.ok ? (playable.reason === "energy" ? "Pas assez d'encre pour cette carte." : playable.reason === "unplayable" ? content.texts.keywords.unplayable.text : "") : "";
     const hintAff = sel.def.tags.length && alive.length
@@ -576,7 +599,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
       `<section><h2>Tes objets</h2>${combat.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
       `</aside>` +
       `<section class="arena">` +
-      `<div class="stage"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
+      itemsBar(run) + `<div class="stage"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
       `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${enemies}</div>` +
       `<div class="focus-slot">${focus}</div>` +
       `<section class="controls"><div class="ctl-side">${energy}${pile("draw", "ui-deck", "Pioche")}</div>${handHtml}` +
@@ -588,7 +611,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
   }
   return (
     `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}` +
-    `<section class="arena">${enemies}` +
+    `<section class="arena">${itemsBar(run)}${enemies}` +
     `<div class="hero-row"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
     `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${streak}</div>` +
     `</section>` +
@@ -613,6 +636,7 @@ export function rewardScreen(run: RunState): string {
     `<h1 class="room-title">${icon("ui-ok")}${s.tier === "boss" ? "Chapitre terminé !" : "Erreurs corrigées !"}</h1>` +
     `<p class="loot">${icon("ui-piece")}<b>+${s.gold}</b> pièces</p>` +
     s.relics.map((r) => relicRow(r)).join("") +
+    (s.supply ? `<h3 class="cited">${esc(C().texts.supplies.found)}</h3>${supplyRow(s.supply)}` : "") +
     `<p class="room-text">${run.stats.correct + run.stats.hinted} bonne${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} réponse${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} depuis le début · série en cours : ${run.streak}</p>` +
     btn("proceed", `${icon("ui-fleche")}Continuer`, "primary big wide"), "narrow");
 }
@@ -654,6 +678,7 @@ export function shopScreen(run: RunState): string {
       ? `<div class="card sold-slot"></div>`
       : `<div class="shop-item">${cardHtml(C(), { id: it.id, upgraded: false }, { cls: "shop-card", attrs: `role="button" tabindex="0" data-act="shopcard" data-arg="${i}"` })}<span class="price ${run.gold >= it.price ? "" : "no"}">${icon("ui-piece")}${it.price}</span></div>`).join("")}</div>` +
     `<div class="shop-rows">` + s.relics.map((it, i) => it.sold ? "" : relicRow(it.id, btn("buyrelic", `${icon("ui-piece")}${it.price}`, `small ${run.gold >= it.price ? "primary" : ""}`, String(i), run.gold >= it.price ? "" : "disabled"))).join("") +
+    s.supplies.map((it, i) => it.sold ? "" : supplyRow(it.id, btn("buysupply", `${icon("ui-piece")}${it.price}`, `small ${run.gold >= it.price ? "primary" : ""}`, String(i), run.gold >= it.price ? "" : "disabled"))).join("") +
     `<div class="relic-row">${icon("card-gomme", "relic-ico")}<div><b>${esc(t.remove.label)}</b><p>${esc(t.remove.text)}</p></div>` +
     btn("shopremove", s.removed ? "Fait" : `${icon("ui-piece")}${s.removePrice}`, `small ${!s.removed && run.gold >= s.removePrice ? "primary" : ""}`, "", !s.removed && run.gold >= s.removePrice && removableCards(run).length ? "" : "disabled") + `</div></div>` +
     btn("proceed", `${icon("ui-fleche")}Quitter la papeterie`, "big wide"), "shop");
@@ -747,6 +772,12 @@ export function pendingSheet(run: RunState): string {
       p.relics.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${relicRow(r)}</button>`).join("") +
       `<div class="q-actions">${btn("pending", "Prendre", "primary wide", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
   }
+  if (p.kind === "supply") {
+    const t = content.texts.supplies;
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>${esc(t.full)}</h2>${supplyRow(p.supply)}<p class="lead small">${esc(fmt(t.full_text, { n: content.rules.supplies.slots }))}</p>` +
+      run.supplies.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${supplyRow(r)}</button>`).join("") +
+      `<div class="q-actions">${btn("pending", esc(t.leave), "ghost", "skip")}${btn("pending", esc(t.swap), "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
+  }
   const upgrade = p.kind === "upgrade_card";
   const list = upgrade ? upgradableCards(run, content) : removableCards(run);
   const chosen = list.find((c) => c.uid === app.pick);
@@ -796,7 +827,15 @@ export function modalHtml(run: RunState | null): string {
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
     case "map": return wrap(`Chapitre ${run.act} · ${actOf(run).name}`, mapCanvas(run, { horizontal: isWide(), readonly: true }) + legendList(), "tall map-modal");
     case "deck": return wrap(`${deckOfRun(run, content).name} (${run.deck.length} cartes)`, `<p class="lead small">${esc(deckOfRun(run, content).description)}</p>` + cards(byName(run.deck)), "tall");
-    case "relics": return wrap("Tes objets", run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`, "tall");
+    case "supply": {
+      const id = run.supplies[m.i];
+      const s = id ? content.supplies[id] : undefined;
+      if (!s) return "";
+      const t = content.texts.supplies;
+      return wrap(s.name, `<div class="enemy-card"><span class="sprite item-art">${icon(s.art)}</span><p class="lead">${esc(s.description)}</p></div>${notesFor(content, s.effects, new Set([s.id]))}<p class="lead small">${esc(combat ? t.lead : t.later)}</p>` +
+        `<div class="q-actions">${btn("dropsupply", esc(t.drop), "ghost", String(m.i))}${combat ? btn("usesupply", `${icon("ui-ok")}${esc(t.use)}`, "primary", String(m.i)) : ""}</div>`);
+    }
+    case "relics": return wrap("Tes objets", (run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`) + `<h3 class="cited">${esc(content.texts.supplies.title)}</h3>` + pocketRows(run), "tall");
     case "pile": {
       if (!combat) return "";
       const title = m.which === "draw" ? "Pioche (dans le désordre)" : m.which === "discard" ? "Défausse" : "Cartes sorties du combat";

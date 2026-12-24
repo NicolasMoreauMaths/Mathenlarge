@@ -16,6 +16,8 @@ export type Modal =
   | { k: "pile"; which: "draw" | "discard" | "exhaust" }
   | { k: "enemy"; uid: number }
   | { k: "act" } | { k: "map" }
+  /** objet à usage unique rangé à cette place */
+  | { k: "supply"; i: number }
   | { k: "guide_offer"; daily: boolean } | { k: "guide_done" }
   | { k: "confirm"; text: string; yes: string; act: string; arg?: string };
 
@@ -44,6 +46,8 @@ export const app = {
   sel: null as number | null,
   /** carte choisie dans un sélecteur (amélioration, retrait) */
   pick: null as number | null,
+  /** objet à usage unique pour lequel on choisit un ennemi (sa place dans les poches) */
+  aim: null as number | null,
   busy: false,
   modal: null as Modal | null,
   newLevel: null as string | null,

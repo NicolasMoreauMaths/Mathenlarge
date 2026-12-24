@@ -20,6 +20,8 @@ export type QuizContext = {
   icon?: string;
   /** effet annoncé selon l'issue (« Précis ! ×1,25 ») */
   preview?: (o: Outcome) => { label: string; multiplier: number } | null;
+  /** une antisèche rend l'indice gratuit */
+  freeHint?: boolean;
   /** mode essai (éditeur de banque) : pas d'enjeu */
   practice?: boolean;
 };
@@ -116,7 +118,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
         field: field(),
         msg: message ? `<p class="q-msg">${esc(message)}</p>` : "",
         hint: hint ? `<p class="q-hint">${icon("ui-indice")}<span>${mathText(ex.hint)}</span></p>` : "",
-        note: hint && !ctx.practice ? `<p class="q-note">${esc(t.hint_note)}</p>` : "",
+        note: hint && !ctx.practice ? `<p class="q-note">${esc(ctx.freeHint ? t.hint_free : t.hint_note)}</p>` : "",
       };
       if (!root.querySelector(".sheet.quiz:not(.done)")) {
         const slot = (k: string) => `<div class="q-slot" data-slot="${k}"></div>`;
