@@ -2250,6 +2250,8 @@
             filter: drop-shadow(0 14px 24px rgba(232,115,74,0.25));
             animation: mg-flotte 6s ease-in-out infinite;
         }
+        /* Margot animée (margot-animee.js) : le canevas déborde un peu pour laisser bouger les oreilles */
+        .hero-visuel.avec-margot canvas.margot-deborde { width: 112.5%; height: 112.5%; margin: -6.25%; max-width: none; cursor: pointer; }
         .hero-visuel.avec-margot .margot-bulle { display: block; }
         @media (max-width: 1024px) { .hero-visuel.avec-margot { width: 200px; height: 200px; } }
         @media (max-width: 768px)  { .hero-visuel.avec-margot { width: 160px; height: 160px; } .margot-bulle { display: none !important; } }
@@ -2266,6 +2268,8 @@
             font-size: 0 !important; color: transparent;
             background: rgba(232,115,74,0.14) url("margot.webp") center 40% / cover no-repeat;
         }
+        body.avec-margot .margot-panel-avatar.vivante { overflow: hidden; background-image: none; }
+        .margot-panel-avatar.vivante img, .margot-panel-avatar.vivante canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
         body.avec-margot .margot-btn-icon { width: 36px; height: 36px; }
         body.avec-margot .margot-panel-avatar { width: 40px; height: 40px; }
         body.avec-margot .margot-msg.bot .margot-msg-avatar { width: 28px; height: 28px; }
@@ -2797,6 +2801,7 @@
 
     <!-- Décos animées : paysages et objets (images libres, voir deco/LICENCES.md) -->
     <script src="decos-animees.js"></script>
+<script src="margot-animee.js"></script>
 
     <script>
     // ============================================
@@ -3116,11 +3121,19 @@
     });
 
     // Margot dans le haut de page : affichée seulement si margot.webp existe
+    // (var : showXPPop peut s'en servir avant cette ligne)
+    var margotHero = null;
     (function () {
         const visuel = document.getElementById('heroVisuel');
         const img = visuel && visuel.querySelector('.hero-margot-img');
         if (img) {
-            const ok = () => { visuel.classList.add('avec-margot'); document.body.classList.add('avec-margot'); };
+            const ok = () => {
+                visuel.classList.add('avec-margot'); document.body.classList.add('avec-margot');
+                if (!window.Margot) return;
+                margotHero = Margot.anime(img, { regard: true, deborde: true });
+                visuel.addEventListener('click', () => margotHero.humeur('contente', 2200));
+                visuel.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') margotHero.humeur('encourage', 1500); });
+            };
             if (img.complete && img.naturalWidth > 0) ok();
             else img.addEventListener('load', ok);
         }
@@ -3612,6 +3625,7 @@
         pop.style.top = y + 'px';
         document.body.appendChild(pop);
         setTimeout(() => pop.remove(), 1600);
+        if (margotHero) margotHero.humeur('contente', 2600);
     }
 
     // ============================================
@@ -5017,6 +5031,18 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
     let margotConversation = 0;      // change quand l'élève recommence : une réponse en retard est alors ignorée
     const margotModelCooldown = {};  // modèles saturés récemment, mis de côté un moment
 
+    // Margot animée dans l'en-tête du chat (margot-animee.js), créée à la première ouverture
+    let margotTete = null;
+    function margotHumeur(nom, ms) {
+        if (!margotTete && window.Margot && document.body.classList.contains('avec-margot')) {
+            const rond = margotPanel.querySelector('.margot-panel-avatar'), img = new Image();
+            img.src = 'margot.webp'; img.alt = '';
+            rond.textContent = ''; rond.appendChild(img); rond.classList.add('vivante');
+            margotTete = Margot.anime(img, { regard: true });
+        }
+        if (margotTete) margotTete.humeur(nom, ms);
+    }
+
     function openMargot() {
         if (!navigator.onLine) {
             const t = document.getElementById('margotOfflineToast');
@@ -5025,10 +5051,11 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
         }
         margotOpen = true;
         margotPanel.classList.add('open');
+        margotHumeur('contente', 2200);
         margotBtn.setAttribute('aria-expanded', 'true');
         scrollTopBtn.classList.remove('visible');
         if (margotMessages.children.length === 0) {
-            setTimeout(() => addMargotMessage('bot', '👋 Salut ! Moi c\'est Margot. T\'es en quelle classe, et c\'est quoi le truc qui te bloque en ce moment ?'), 300);
+            setTimeout(() => addMargotMessage('bot', '👋 Salut ! Moi c\'est Margot. T\'es en quelle classe, et c\'est quoi le truc qui te bloque en ce moment ?', 'contente'), 300);
             setTimeout(() => showChips(['6ème', '5ème', '4ème', '3ème']), 900);
         }
         setTimeout(() => margotInput.focus(), 350);
@@ -5056,12 +5083,13 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
         margotConversation++;
         margotMessages.innerHTML = '';
         clearChips();
-        setTimeout(() => addMargotMessage('bot', '👋 C\'est reparti ! T\'es en quelle classe, et c\'est quoi le truc qui te bloque ?'), 200);
+        setTimeout(() => addMargotMessage('bot', '👋 C\'est reparti ! T\'es en quelle classe, et c\'est quoi le truc qui te bloque ?', 'contente'), 200);
         setTimeout(() => showChips(['6ème', '5ème', '4ème', '3ème']), 700);
     });
 
-    function addMargotMessage(role, html) {
+    function addMargotMessage(role, html, humeur) {
         removeTyping();
+        if (role === 'bot') margotHumeur(humeur || 'calme', humeur ? 2800 : 0);
         const msg = document.createElement('div');
         msg.className = 'margot-msg ' + role;
         const avatar = document.createElement('span');
@@ -5173,6 +5201,7 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
         margotMessages.appendChild(msg);
         margotMessages.scrollTop = margotMessages.scrollHeight;
         margotTypingEl = msg;
+        margotHumeur('pensive');
     }
 
     // L'IA est saturée pour quelques secondes : on le dit à côté des trois points
@@ -5852,7 +5881,7 @@ ${clone.outerHTML}
                 }
                 showTyping();
                 await new Promise(r => setTimeout(r, 400 + Math.random() * 400));
-                addMargotMessage('bot', local.html);
+                addMargotMessage('bot', local.html, /\bmerci\b/.test(margotNorm(text)) ? 'contente' : '');
                 if (local.chips) showChips(local.chips);
                 return;
             }
@@ -5876,7 +5905,7 @@ ${clone.outerHTML}
                 margotHistory.pop();
                 margotSecoursUntil = Date.now() + Math.min(MARGOT_SECOURS_MS, margotProchainModele() || MARGOT_SECOURS_MS);
                 const fb = getMargotLocalReply(text) || { html: '', chips: MARGOT_LEVEL_CHIPS };
-                addMargotMessage('bot', "Oups, je suis un peu débordée là 😅 " + fb.html);
+                addMargotMessage('bot', "Oups, je suis un peu débordée là 😅 " + fb.html, 'encourage');
                 if (fb.chips) showChips(fb.chips);
                 return;
             }
@@ -5910,7 +5939,7 @@ ${clone.outerHTML}
         } catch (e) {
             removeTyping();
             console.error('Margot error:', e);
-            addMargotMessage('bot', "Oups, je n'arrive pas à te répondre là. Réessaie dans un instant 🦊");
+            addMargotMessage('bot', "Oups, je n'arrive pas à te répondre là. Réessaie dans un instant 🦊", 'encourage');
         } finally {
             margotBusy = false;
             margotSend.disabled = false;
@@ -6870,7 +6899,7 @@ ${clone.outerHTML}
         function animLabel(){ return window.mlSceneAnim && window.mlSceneAnim() ? '&#x23F8;&#xFE0F; Couper les animations' : '&#x25B6;&#xFE0F; Remettre les animations'; }
         document.addEventListener('click', function(e){
             var ab = e.target.closest('#decoAnimBtn');
-            if(ab && window.mlSceneAnim){ window.mlSceneAnim(!window.mlSceneAnim()); ab.innerHTML = animLabel(); return; }
+            if(ab && window.mlSceneAnim){ window.mlSceneAnim(!window.mlSceneAnim()); if(window.Margot) Margot.reveille(); ab.innerHTML = animLabel(); return; }
             var card = e.target.closest('.deco-card:not(.cur-card)');
             if(!card || !window.mlDecos) return;
             if(card.classList.contains('deco-locked')){
