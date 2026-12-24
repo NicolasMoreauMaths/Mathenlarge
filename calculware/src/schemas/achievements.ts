@@ -23,6 +23,8 @@ export const Condition = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("crowns"), difficulty: Id, count: PosInt }),
   /** Mini-jeux différents réussis au moins une fois. */
   z.strictObject({ type: z.literal("games_found"), count: PosInt }),
+  /** Personnages passés en or. */
+  z.strictObject({ type: z.literal("gold_characters"), count: PosInt }),
   /** Mini-jeux qui ont cette médaille dans l'album. */
   z.strictObject({ type: z.literal("medals"), medal: z.enum(["bronze", "argent", "or"]), count: PosInt }),
   z.strictObject({ type: z.literal("free_rounds"), count: PosInt }),

@@ -5,9 +5,8 @@ import type { Daily } from "../../engine/profile.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
-import { Bust } from "../cast.ts";
 import { h } from "../dom.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf } from "../scene.ts";
 import { openCharacters } from "../../engine/picker.ts";
 import { hub } from "./hub.ts";
 import { play } from "./play.ts";
@@ -61,7 +60,7 @@ export const daily = (app: App): Screen => {
   const launch = app.button(t(tried ? "daily.replay" : "nav.start"), () => app.go(() => playDaily(app)), { cls: tried ? "" : "go huge", focus: true });
   return {
     theme: content.audio.screens.daily, back,
-    el: h("main", { class: "screen daily" }, sceneOf(app, null), app.bar(rules.label, back),
+    el: h("main", { class: "screen in-place daily" }, placeOf(app, "daily"), app.bar(rules.label, back),
       h("section", { class: "poster daily-poster" },
         h("div", { class: "calendar", "aria-hidden": "true" }, icon(content.scenes.menu.daily), h("b", {}, String(Number(today().slice(8))))),
         h("h2", {}, dayName(today(), true)),
@@ -71,6 +70,6 @@ export const daily = (app: App): Screen => {
         h("div", { class: "row" }, tried ? copyButton(app, tried) : null, launch),
         tried ? h("small", {}, t("daily.replay_help")) : null,
         profile.daily_days ? h("small", { class: "days" }, t("daily.days", { n: profile.daily_days })) : null),
-      h("div", { class: "daily-crowd" }, ...openCharacters(content, level).slice(-5).map((c, i) => new Bust(c.id, content.scenes, (["joie", "malice", "triomphe"] as const)[i % 3]).el))),
+      h("div", { class: "daily-crowd" }, ...openCharacters(content, level).slice(-5).map((c, i) => app.bust(c.id, (["joie", "malice", "triomphe"] as const)[i % 3]).el))),
   };
 };

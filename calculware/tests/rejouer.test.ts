@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { applyEnd, applyRound, newProfile, readProfile } from "../src/engine/profile.ts";
 import type { Profile } from "../src/engine/profile.ts";
 import { openCharacters } from "../src/engine/picker.ts";
-import { beatenCharacters, conquestKey, crownsOf, medalOf, openDifficulties } from "../src/engine/progress.ts";
+import { beatenCharacters, conquestKey, crownsOf, goldProgress, medalOf, openDifficulties, wearsGold } from "../src/engine/progress.ts";
 import { startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
 import { Game, config, content } from "./bot.ts";
@@ -113,4 +113,38 @@ test("temps écoulé et mauvaise réponse : deux explosions, et le jeu enchaîne
   assert.ok(cues(wrong).includes("round_fail") && !cues(wrong).includes("time_up"));
   assert.ok(cues(late).includes("time_up") && !cues(late).includes("round_fail"));
   assert.equal(wrong.state.stage.total, late.state.stage.total);
+});
+
+test("tous les défis d'un personnage le font passer en or, une seule fois et pour toujours", () => {
+  const id = "lou-boussole", target = { kind: "character", id } as const;
+  let p: Profile = { ...newProfile(content, 1), level: "4e" };
+  const list = content.microgames.filter((m) => m.character_id === id && !m.is_boss), start = goldProgress(content, p, id);
+  assert.equal(start.value, 0);
+  assert.equal(start.crowns_goal, difficulties.length);
+  for (const m of list) p.stats.microgames[m.id] = { played: 1, won: 1, best_time_left: 0.5 };
+  assert.equal(goldProgress(content, p, id).games, start.games_goal);
+  p = keep(p, { target, difficulty: corse, level: "4e" }).p;
+  assert.deepEqual(p.gold, [], "il manque le boss le plus dur");
+  p.stats.conquests[conquestKey(id, cauchemar)] = 1;
+  const g = new Game(startRun(content, config({ target, level: "4e" }))).finish(() => true), e = g.effects.find((x) => x.type === "round")!;
+  const won = applyRound(content, p, e as Parameters<typeof applyRound>[2]);
+  assert.equal(won.gold, id);
+  assert.deepEqual(won.profile.gold, [id]);
+  assert.ok(won.profile.achievements.includes("cousu-d-or"));
+  const again = applyRound(content, won.profile, e as Parameters<typeof applyRound>[2]);
+  assert.equal(again.gold, null);
+  // Changer de classe ou recommencer en gardant sa collection ne le reprend pas ; la tenue se range.
+  assert.ok(wearsGold({ ...won.profile, level: "3e" }, id));
+  assert.ok(!wearsGold({ ...won.profile, gold_off: [id] }, id));
+  assert.deepEqual(readProfile(content, JSON.parse(JSON.stringify(won.profile)), 1)!.gold, [id]);
+  const old = JSON.parse(JSON.stringify(won.profile)); delete old.gold; delete old.gold_off;
+  assert.deepEqual(readProfile(content, old, 1)!.gold, [], "une ancienne sauvegarde reste lisible");
+});
+
+test("un stand fermé à la classe du joueur ne peut pas passer en or", () => {
+  for (const c of content.characters) for (const level of ["6e", "5e", "4e", "3e"] as const) {
+    const g = goldProgress(content, newProfile(content, 1), c.id, level), open = openCharacters(content, level).some((x) => x.id === c.id);
+    assert.equal(g.goal > 0, open, `${c.id} ${level}`);
+    if (open) assert.ok(g.games_goal >= 5, `${c.id} ${level}`);
+  }
 });

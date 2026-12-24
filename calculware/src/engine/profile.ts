@@ -7,7 +7,7 @@ import type { Content } from "../content/types.ts";
 import { Level } from "../schemas/common.ts";
 import { earned, unlock } from "./achievements.ts";
 import { difficultyOf } from "./pranks.ts";
-import { conquestKey, medalFor, medalOf } from "./progress.ts";
+import { conquestKey, goldProgress, medalFor, medalOf } from "./progress.ts";
 import type { Medal } from "./progress.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "./run.ts";
 import type { Achievement } from "../schemas/achievements.ts";
@@ -59,6 +59,9 @@ const schemaFor = (content: Content, seed: number) => {
     pranks_seen: z.array(z.string()).catch(() => []),
     /** Succès débloqués. */
     achievements: z.array(z.string()).catch(() => []),
+    /** Personnages passés en or (acquis pour toujours), et ceux dont la tenue est rangée. */
+    gold: z.array(z.string()).catch(() => []),
+    gold_off: z.array(z.string()).catch(() => []),
     /** Meilleurs scores : « story:tata-tartine », « mixtape ». */
     best: Tally,
     stats: z.object({
@@ -90,7 +93,7 @@ export type Profile = z.infer<ReturnType<typeof schemaFor>>;
 export function newProfile(content: Content, seed: number): Profile {
   return {
     version: PROFILE_VERSION, settings: { ...content.rules.settings_defaults }, level: null, tokens: 0, points: 0, collection: {},
-    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
+    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], gold: [], gold_off: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
   };
 }
 
@@ -114,7 +117,9 @@ export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | 
 
 export type Progress = { profile: Profile; tokens: number; unlocked: Achievement[]; record: boolean;
   /** Médaille de l'album qui vient de tomber, et trophée gagné. */
-  medal: Medal | null; trophy: string | null };
+  medal: Medal | null; trophy: string | null;
+  /** Personnage qui vient de passer en or. */
+  gold: string | null };
 
 function bump(tally: Record<string, number>, key: string): void { tally[key] = (tally[key] ?? 0) + 1; }
 
@@ -202,8 +207,11 @@ export function applyEnd(content: Content, before: Profile, e: EndRecord): Progr
 
 /** Débloque les succès atteints (à appeler aussi après une capsule ou un échange). */
 export function reward(content: Content, p: Profile, tokens = 0, record = false): Progress {
+  // Tous les défis d'un personnage sont faits : il passe en or, pour toujours.
+  const gold = content.characters.find((c) => { const { value, goal } = goldProgress(content, p, c.id); return !p.gold.includes(c.id) && goal > 0 && value >= goal; })?.id ?? null;
+  if (gold) { p = { ...p, gold: [...p.gold, gold], tokens: p.tokens + content.rules.gold.tokens }; tokens += content.rules.gold.tokens; }
   const { profile, unlocked } = unlock(content, p);
-  return { profile, tokens, unlocked, record, medal: null, trophy: null };
+  return { profile, tokens, unlocked, record, medal: null, trophy: null, gold };
 }
 
 /** Remet le profil à zéro. Les réglages et la classe restent ; la collection aussi, si on le demande. */
@@ -214,6 +222,7 @@ export function resetProfile(content: Content, before: Profile, keepCollection: 
   if (!keepCollection) return p;
   p.collection = { ...before.collection };
   p.points = before.points;
+  p.gold = [...before.gold]; p.gold_off = [...before.gold_off];
   // Les trophées gardés gardent aussi leur couronne.
   p.stats = { ...p.stats, conquests: { ...before.stats.conquests }, chapters_won: { ...before.stats.chapters_won }, capsules: before.stats.capsules, duplicates: before.stats.duplicates };
   // Les succès de collection restent acquis, sinon ils paieraient leurs jetons une deuxième fois.

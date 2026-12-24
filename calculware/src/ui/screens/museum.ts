@@ -1,4 +1,4 @@
-import { crowns, gameArt, houseCard, setup } from "./setup.ts";
+import { gameArt, goldCard, houseCard, setup } from "./setup.ts";
 import { medalOf } from "../../engine/progress.ts";
 import { exchange, exchangePrice, ownedCount } from "../../engine/capsules.ts";
 import { progressOf } from "../../engine/achievements.ts";
@@ -7,9 +7,8 @@ import { formatNumber } from "../../engine/math/quantity.ts";
 import type { Collectible } from "../../schemas/collectibles.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
-import { Bust } from "../cast.ts";
 import { clamp, h } from "../dom.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf } from "../scene.ts";
 import { trinket } from "../trinket.ts";
 import { rarityKey } from "./capsules.ts";
 import { hub } from "./hub.ts";
@@ -80,10 +79,10 @@ export const museum = (app: App, start: Tab = "items", open: string | null = nul
     return h("div", { class: "people" }, ...content.characters.map((c) => {
       const s = st.characters[c.id], boss = st.bosses_beaten[c.boss_microgame_id] ?? 0, best = app.profile.best[`story:${c.id}`];
       const fact = (label: string, value: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
-      return h("article", { class: "poster person", style: `--main:${c.archetype_color};--accent:${c.accent_color}` }, h("div", { class: "person-pic" }, new Bust(c.id, content.scenes, boss ? "joie" : "calme").el),
+      return h("article", { class: "poster person", style: `--main:${c.archetype_color};--accent:${c.accent_color}` }, h("div", { class: "person-pic" }, app.bust(c.id, boss ? "joie" : "calme").el),
         h("div", { class: "person-text" }, h("h2", {}, c.name), h("em", {}, c.title), h("p", {}, c.bio), houseCard(app, c.id),
           s ? h("dl", {}, fact(t("stats.played"), formatNumber(s.played)), fact(t("stats.won"), formatNumber(s.won)), fact(t("stats.rate"), `${Math.round(s.won / s.played * 100)}\u00A0%`), ...(best ? [fact(t("stats.best"), formatNumber(best))] : [])) : h("p", { class: "small" }, t("stats.none")),
-          s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss"), ...crowns(app, c.id)) : null));
+          s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss")) : null, goldCard(app, c.id, render)));
     }));
   };
 
@@ -107,7 +106,7 @@ export const museum = (app: App, start: Tab = "items", open: string | null = nul
   const bar = app.bar(t("museum.title"), back, false);
   bar.append(points);
   return {
-    theme: content.audio.screens.museum, back, el: h("main", { class: "screen museum" }, sceneOf(app, null), bar, tabs, body),
+    theme: content.audio.screens.museum, back, el: h("main", { class: "screen in-place museum" }, placeOf(app, "museum"), bar, tabs, body),
     shown: () => { const c = content.collectibles.find((x) => x.id === open); if (c) { body.querySelector(`[data-item="${c.id}"]`)?.scrollIntoView({ block: "center" }); inspect(c); } },
   };
 };

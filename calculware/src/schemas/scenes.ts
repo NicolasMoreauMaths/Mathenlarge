@@ -3,7 +3,7 @@ import { Color, Id, MECHANICS, Text } from "./common.ts";
 
 /** Nom d'un dessin de src/assets/objets (sans « .svg »). */
 const Art = Id;
-export const MOTIONS = ["none", "bob", "sway", "drift", "spin"] as const;
+export const MOTIONS = ["none", "bob", "sway", "drift", "spin", "unspin", "turn", "rise", "cross", "blink", "burst", "march", "beat"] as const;
 
 /** Objet posé dans un décor : position et taille en % de la scène. */
 export const Prop = z.strictObject({
@@ -25,6 +25,23 @@ export const CharacterScene = z.strictObject({
   house_rule: Art,
 });
 export type CharacterScene = z.infer<typeof CharacterScene>;
+
+/** Objet posé au sol d'un lieu : `y` est la hauteur au-dessus du sol, en vmin (négative : plus près de nous). */
+const Standing = Prop.extend({ y: z.number().min(-20).max(60) });
+
+export const PLACES = ["title", "entry", "fair", "alley", "training", "free", "capsules", "museum", "jukebox", "settings", "daily"] as const;
+/** Le lieu dessiné derrière un menu. */
+export const Place = z.strictObject({
+  pattern: z.enum(PATTERNS), main: Color,
+  /** Collines au loin, ton sur ton. */
+  hills: Color.nullable(),
+  ground: z.strictObject({ kind: z.enum(["grass", "path", "boards", "tiles"]), color: Color, height: z.number().min(5).max(40) }).nullable(),
+  garland: z.enum(["flags", "bulbs", "lanterns", "none"]),
+  /** Des visiteurs au premier plan. */
+  crowd: z.boolean(),
+  far: z.array(Standing), near: z.array(Standing), air: z.array(Prop),
+});
+export type Place = z.infer<typeof Place>;
 
 /** Habillage d'un micro-jeu, selon son geste. */
 export const Skin = z.discriminatedUnion("mechanic_type", [
@@ -58,6 +75,7 @@ export type SkinOf<M extends (typeof MECHANICS)[number]> = Extract<Skin, { mecha
 
 export const ScenesFile = z.strictObject({
   characters: z.record(Id, CharacterScene),
+  places: z.record(z.enum(PLACES), Place),
   microgames: z.record(Id, Skin),
   /** Dessin de chaque stand du menu. */
   menu: z.strictObject({ story: Art, mixtape: Art, free: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art }),
@@ -67,6 +85,8 @@ export const ScenesFile = z.strictObject({
   /** Médaille de l'album → dessin. */
   medals: z.record(Id, Art),
   difficulties: z.record(Id, Art),
+  /** La couronne que l'on gagne en battant un boss dans chaque difficulté. */
+  crowns: z.record(Id, Art),
 });
 export type Scenes = z.infer<typeof ScenesFile>;
 

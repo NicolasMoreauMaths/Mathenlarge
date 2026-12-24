@@ -4,7 +4,7 @@ import type { Mode } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf } from "../scene.ts";
 import { daily, dayName, squares, today, triedToday } from "./daily.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import { capsules } from "./capsules.ts";
@@ -18,11 +18,11 @@ import { titleScreen } from "./title.ts";
 const AWNING = `<svg viewBox="0 0 80 24" preserveAspectRatio="none">${Array.from({ length: 8 }, (_, i) => `<path d="M${8 + i * 8} 0H${16 + i * 8 > 72 ? 72 : 16 + i * 8}L${(i + 1) * 10} 17a5 6 0 0 1 -10 0Z" fill="${i % 2 ? "#FFFDF5" : "var(--main)"}" stroke="#14101C" stroke-width="4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`;
 
 /** Un stand de la foire : toile rayée, comptoir, enseigne. */
-export const stall = (opts: { art: string[]; name: string; text?: string; main: string; accent: string; onclick: () => void; cls?: string; tag?: HTMLElement | null; focus?: boolean }): HTMLElement =>
+export const stall = (opts: { art: string[]; name: string; text?: string; main: string; accent: string; onclick: () => void; cls?: string; tag?: HTMLElement | null; more?: HTMLElement[]; focus?: boolean }): HTMLElement =>
   h("button", { type: "button", class: `stall ${opts.cls ?? ""}`, style: `--main:${opts.main};--accent:${opts.accent}`, onclick: opts.onclick, "data-focus": opts.focus },
     h("span", { class: "awning", "aria-hidden": "true", html: AWNING }),
     h("span", { class: "window", "aria-hidden": "true" }, ...opts.art.map((a) => icon(a))),
-    h("span", { class: "sign" }, h("b", {}, opts.name), opts.text ? h("small", {}, opts.text) : null),
+    h("span", { class: "sign" }, h("b", {}, opts.name), opts.text ? h("small", {}, opts.text) : null, ...(opts.more ?? [])),
     opts.tag ?? null);
 
 export const hub = (app: App): Screen => {
@@ -50,7 +50,7 @@ export const hub = (app: App): Screen => {
   return {
     theme: content.audio.screens.title,
     back: () => app.go(() => titleScreen(app)),
-    el: h("main", { class: "screen hub" }, sceneOf(app, null), app.bar(t("hub.title"), () => app.go(() => titleScreen(app))),
+    el: h("main", { class: "screen in-place hub" }, placeOf(app, "fair"), app.bar(t("hub.title"), () => app.go(() => titleScreen(app))),
       h("div", { class: "fairground" }, banner, h("div", { class: "stalls" }, ...modes)),
       h("nav", { class: "tickets" }, side("capsules", () => capsules(app), canOpen(content, profile) ? t("hub.can_open") : null), side("museum", () => museum(app)), side("jukebox", () => jukebox(app)), side("settings", () => settings(app)))),
     key: (e) => { const m = (Object.keys(open) as Mode[])[Number(e.key) - 1]; if (m && (m !== "free" || freeOpen)) app.go(open[m]); return !!m; },

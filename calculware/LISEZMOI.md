@@ -45,6 +45,11 @@ ou les animations réduites.
 - **Jeu libre** : avec les personnages déjà battus, sans vies et sans fin.
 - **Album** : une médaille de bronze, d'argent puis d'or par micro-jeu (`rules.json` › `mastery`).
 - **Trophées** : un par personnage et par difficulté, gagnés seulement contre le boss.
+- **Couronnes** : battre un boss donne une couronne, de bronze en Normal, d'argent en Corsé, d'or en Cauchemar
+  (`scenes.json` › `crowns`). La plus belle se pose sur le stand du personnage.
+- **Personnages en or** : chaque micro-jeu réussi une fois et le boss battu dans chaque difficulté. On ne compte que
+  les micro-jeux ouverts à la classe du joueur (`progress.ts` › `goldProgress`) ; l'or est gardé pour toujours et la
+  tenue peut se ranger. La dorure est calculée à partir du portrait (`cast.ts`) : aucune image à ajouter.
 - **Bombe** : elle explose pour de bon si le temps file, un pétard éclate si la réponse est fausse (`src/ui/boom.ts`).
   L'explosion se joue par-dessus la correction : elle n'allonge pas la partie.
 
@@ -74,7 +79,7 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `achievements.json` | succès |
 | `rules.json` | tempo, modes, difficultés, médailles, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
-| `scenes.json` | décor de chaque personnage, habillage de chaque micro-jeu, dessins des menus |
+| `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |
 | `texts.json` | tous les textes de l'interface, tutoriel, crédits |
 
 ## Ajouter une question
@@ -134,9 +139,11 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 | `mechanics/` | les 20 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
-| `main.css` | rassemble `styles.css` (écrans, mise en page) et `gestes.css` (gestes récents, farces, album, fin de partie) |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie) et `lieux.css` (décors des menus, couronnes, or) |
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
+Un décor de menu (`scenes.json` › `places`) empile un fond, des collines, des objets en l'air (`y` en % de l'écran), un
+sol et des objets posés dessus (`y` en vmin au-dessus du sol), une guirlande et une foule (`src/assets/decors/`).
 Personnages : `src/assets/personnages/` (corps, tête et six visages). Sources et licences : `licences.txt`.
 
 Version PC (`@media (min-width: 1000px) and (min-height: 600px) and (pointer: fine)`) : tout grandit

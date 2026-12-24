@@ -3,22 +3,36 @@ import { openCharacters, playable } from "../../engine/picker.ts";
 import type { Target } from "../../engine/picker.ts";
 import { houseText } from "../../engine/run.ts";
 import { configFrom } from "../../engine/profile.ts";
-import { beatenCharacters, crownsOf, medalOf, openDifficulties } from "../../engine/progress.ts";
+import { beatenCharacters, crownsOf, goldProgress, medalOf, openDifficulties } from "../../engine/progress.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { Mode } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
-import { Bust } from "../cast.ts";
 import { h } from "../dom.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf, sceneOf } from "../scene.ts";
 import { hub, stall } from "./hub.ts";
 import { play } from "./play.ts";
 
 export type Choice = { mode: Mode; target: Target; difficulty?: string };
 
-/** Une couronne par difficulté battue. */
-export const crowns = (app: App, id: string): HTMLElement[] =>
-  app.content.rules.difficulties.slice(0, crownsOf(app.content, app.profile, id)).map((d) => icon(app.content.scenes.difficulties[d.id]!, "crown", d.label));
+/** Une couronne par difficulté : bronze, argent, puis or avec ses pierres. Celles qui restent à gagner sont en ombre. */
+export const crowns = (app: App, id: string): HTMLElement => {
+  const n = crownsOf(app.content, app.profile, id);
+  return h("span", { class: "crowns" }, ...app.content.rules.difficulties.map((d, i) => icon(app.content.scenes.crowns[d.id]!, `crown ${i < n ? "" : "to-win"}`, app.t(i < n ? "gold.crown" : "gold.crown_todo", { name: d.label }))));
+};
+/** La jauge des défis d'un personnage : pleine, il passe en or. */
+export const goldMeter = (app: App, id: string, count = false): HTMLElement => {
+  const g = goldProgress(app.content, app.profile, id), won = app.profile.gold.includes(id), n = won ? g.goal : g.value, label = won && !count ? app.t("gold.title") : app.t("gold.short", { n, m: g.goal });
+  return h("span", { class: `meter gold-meter ${won ? "full" : ""}`, style: `--p:${g.goal ? n / g.goal : 0}` }, h("i"), h("span", {}, won ? icon("etincelles") : null, label));
+};
+/** L'encadré des défis, avec le bouton pour mettre ou ranger la tenue en or. */
+export const goldCard = (app: App, id: string, redraw: () => void): HTMLElement => {
+  const won = app.profile.gold.includes(id), on = won && !app.profile.gold_off.includes(id);
+  return h("div", { class: "gold-card" }, h("div", { class: "gold-top" }, h("b", {}, app.t(won ? "gold.title" : "gold.goal")), crowns(app, id)), goldMeter(app, id, true),
+    won ? h("label", { class: "set-row toggle" }, h("span", {}, app.t("gold.wear")), h("input", { type: "checkbox", role: "switch", checked: on, class: "wear", onchange: () => {
+      app.update({ ...app.profile, gold_off: on ? [...app.profile.gold_off, id] : app.profile.gold_off.filter((x) => x !== id) }); redraw();
+    } }), h("i", { class: "lever", "aria-hidden": "true" })) : h("small", {}, app.t("gold.help")));
+};
 /** La médaille d'un mini-jeu dans l'album. */
 export const medalIcon = (app: App, id: string): HTMLElement | null => {
   const m = app.content.rules.mastery[medalOf(app.content, app.profile, id) - 1];
@@ -43,19 +57,19 @@ export const story = (app: App): Screen => {
   const present = (id: string) => {
     const c = app.character(id);
     card.style.cssText = `--main:${c.archetype_color};--accent:${c.accent_color}`;
-    card.replaceChildren(h("h2", {}, c.name), h("em", {}, c.title), h("q", {}, c.motto), houseCard(app, id),
-      h("p", {}, h("b", {}, `${t("story.games")} : `), t("story.count", { n: content.microgames.filter((m) => m.character_id === id && !m.is_boss && (closed(app, id) || playable(content, { kind: "microgame", id: m.id }, profile.level ?? "6e").length)).length, boss: content.microgames.find((m) => m.character_id === id && m.is_boss)!.name })));
+    card.replaceChildren(h("div", {}, h("h2", {}, c.name), h("em", {}, c.title), h("q", {}, c.motto), houseCard(app, id),
+      h("p", { class: "games" }, h("b", {}, `${t("story.games")} : `), t("story.count", { n: content.microgames.filter((m) => m.character_id === id && !m.is_boss && (closed(app, id) || playable(content, { kind: "microgame", id: m.id }, profile.level ?? "6e").length)).length, boss: content.microgames.find((m) => m.character_id === id && m.is_boss)!.name }))));
   };
   present(content.characters[0]!.id);
   return {
     theme: content.audio.screens.title, back,
-    el: h("main", { class: "screen story" }, sceneOf(app, null), app.bar(t("story.title"), back),
+    el: h("main", { class: "screen in-place story" }, placeOf(app, "alley"), app.bar(t("story.title"), back),
       h("div", { class: "stalls fair" }, ...content.characters.map((c, i) => {
-        const best = profile.best[`story:${c.id}`], beaten = profile.stats.chapters_won[c.id], shut = closed(app, c.id);
-        const s = stall({ art: content.scenes.characters[c.id]!.booth, name: c.name, text: shut ? opensAt(app, c.id) : best ? t("story.best", { n: formatNumber(best) }) : t("story.never"), main: c.archetype_color, accent: c.accent_color, focus: i === 0, cls: shut ? "shut-stall" : "",
+        const best = profile.best[`story:${c.id}`], rank = crownsOf(content, profile, c.id), shut = closed(app, c.id);
+        const s = stall({ art: content.scenes.characters[c.id]!.booth, name: c.name, ...(shut ? { text: opensAt(app, c.id) } : { more: [h("span", { class: "palmares" }, crowns(app, c.id), h("small", {}, best ? t("story.best", { n: formatNumber(best) }) : t("story.never"))), goldMeter(app, c.id)] }), main: c.archetype_color, accent: c.accent_color, focus: i === 0, cls: shut ? "shut-stall" : "",
           onclick: () => app.go(() => setup(app, { mode: "story", target: { kind: "character", id: c.id } }, () => story(app))),
-          tag: shut ? h("span", { class: "won-tag" }, icon("cadenas")) : beaten ? h("span", { class: "won-tag" }, ...crowns(app, c.id)) : null });
-        s.querySelector(".window")!.append(new Bust(c.id, content.scenes, beaten ? "joie" : "malice").el);
+          tag: shut ? h("span", { class: "won-tag" }, icon("cadenas")) : rank ? h("span", { class: "top-crown", "aria-hidden": "true" }, icon(content.scenes.crowns[content.rules.difficulties[rank - 1]!.id]!)) : null });
+        s.querySelector(".window")!.append(app.bust(c.id, rank ? "joie" : "malice").el);
         if (shut) s.setAttribute("disabled", "");
         for (const type of ["pointerenter", "focus"]) s.addEventListener(type, () => present(c.id));
         return s;
@@ -70,9 +84,9 @@ export const training = (app: App): Screen => {
   const open = (target: Target) => app.go(() => setup(app, { mode: "training", target }, () => training(app)));
   return {
     theme: content.audio.screens.title, back,
-    el: h("main", { class: "screen training" }, sceneOf(app, null), app.bar(t("training.title"), back),
+    el: h("main", { class: "screen in-place training" }, placeOf(app, "training"), app.bar(t("training.title"), back),
       h("div", { class: "shelves" }, ...content.characters.map((c) => h("section", { class: "poster coach", style: `--main:${c.archetype_color};--accent:${c.accent_color}` },
-        h("div", { class: "coach-who" }, new Bust(c.id, content.scenes).el, h("h2", {}, c.name)),
+        h("div", { class: "coach-who" }, app.bust(c.id).el, h("h2", {}, c.name)),
         h("div", { class: "coach-games" },
           closed(app, c.id) ? h("p", { class: "shut-note" }, icon("cadenas"), opensAt(app, c.id)) : null,
           ...(playable(content, { kind: "character", id: c.id }, level).length ? [h("button", { type: "button", class: "choice all", onclick: () => open({ kind: "character", id: c.id }) }, t("training.all"))] : []),
@@ -122,14 +136,15 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
     levels.replaceChildren(...difficulties.map((d) => {
       const shut = !open.includes(d.id), on = d.id === difficulty, before = difficulties[difficulties.indexOf(d) - 1];
       return h("button", { type: "button", class: `choice heat ${on ? "on" : ""}`, "data-heat": d.id, "aria-pressed": on ? "true" : "false", disabled: shut, onclick: () => { difficulty = d.id; render(); levels.querySelector<HTMLElement>(`[data-heat="${d.id}"]`)?.focus({ preventScroll: true }); } },
-        icon(shut ? "cadenas" : content.scenes.difficulties[d.id]!), h("b", {}, d.label), h("small", {}, shut ? t(choice.mode === "story" ? "setup.locked_who" : "setup.locked", { name: before!.label }) : d.description));
+        icon(shut ? "cadenas" : content.scenes.difficulties[d.id]!), h("b", {}, d.label), h("small", {}, shut ? t(choice.mode === "story" ? "setup.locked_who" : "setup.locked", { name: before!.label }) : d.description),
+        choice.mode === "story" && who && difficulties.indexOf(d) < crownsOf(content, profile, who) ? icon(content.scenes.crowns[d.id]!, "heat-crown") : null);
     }));
   };
   const greet = () => {
     if (!guests || guests.length < 2) return;
     door.replaceChildren(...guests.map((id) => {
       const x = app.character(id), on = invited.includes(id);
-      return h("button", { type: "button", class: `choice guest ${on ? "on" : ""}`, "aria-pressed": on ? "true" : "false", "aria-label": x.name, title: x.name, style: `--main:${x.archetype_color};--accent:${x.accent_color}`, onclick: () => { if (on && invited.length === 1) return; invited = on ? invited.filter((g) => g !== id) : [...invited, id]; greet(); } }, new Bust(id, content.scenes, on ? "joie" : "calme").el);
+      return h("button", { type: "button", class: `choice guest ${on ? "on" : ""}`, "aria-pressed": on ? "true" : "false", "aria-label": x.name, title: x.name, style: `--main:${x.archetype_color};--accent:${x.accent_color}`, onclick: () => { if (on && invited.length === 1) return; invited = on ? invited.filter((g) => g !== id) : [...invited, id]; greet(); } }, app.bust(id, on ? "joie" : "calme").el);
     }));
   };
   const render = () => {
@@ -151,19 +166,23 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
       ...(prize ? [h("span", { class: "prize-tag" }, icon(prize.visual_preset.drawing), t(profile.collection[prize.id] ? "setup.prize_won" : "setup.prize", { name: prize.name }))] : []));
   };
   render(); greet();
+  const portrait = h("div", { class: "intro-who" }), goldBox = h("div", { class: "gold-box" });
+  const dress = () => { if (!c) return; portrait.replaceChildren(app.bust(c.id, "malice").el); goldBox.replaceChildren(goldCard(app, c.id, () => { dress(); goldBox.querySelector<HTMLElement>(".wear")?.focus({ preventScroll: true }); })); };
+  dress();
   const games = c && !mg ? content.microgames.filter((m) => m.character_id === c.id && (choice.mode === "story" || !m.is_boss)) : [];
   return {
     ...(c && { theme: app.audio.themeOfCharacter(c.id) }), back,
-    el: h("main", { class: "screen setup", style: c ? `--main:${c.archetype_color};--accent:${c.accent_color}` : "" }, sceneOf(app, who), app.bar(mg ? mg.name : c && choice.mode === "story" ? c.name : rules.label, back, false),
+    el: h("main", { class: `screen setup ${who ? "" : "in-place"}`, style: c ? `--main:${c.archetype_color};--accent:${c.accent_color}` : "" }, who ? sceneOf(app, who) : placeOf(app, choice.mode === "free" ? "free" : choice.mode === "mixtape" ? "jukebox" : choice.mode === "training" ? "training" : "alley"), app.bar(mg ? mg.name : c && choice.mode === "story" ? c.name : rules.label, back, false),
       h("div", { class: "setup-body" },
         h("section", { class: "poster intro" },
-          c ? h("div", { class: "intro-who" }, new Bust(c.id, content.scenes, "malice").el) : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).filter((x) => !guests || guests.includes(x.id)).map((x) => new Bust(x.id, content.scenes, "joie").el)),
+          c ? portrait : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).filter((x) => !guests || guests.includes(x.id)).map((x) => app.bust(x.id, "joie").el)),
           h("div", { class: "intro-text" },
             c && !mg ? h("em", {}, c.title) : null,
             c && !mg ? h("q", {}, c.motto) : null,
             h("p", {}, mg ? mg.scene : c && choice.mode === "story" ? c.bio : rules.description),
             guests && guests.length > 1 ? door : null,
             c && choice.mode === "story" ? houseCard(app, c.id) : null,
+            c && choice.mode === "story" ? goldBox : null,
             games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name), medalIcon(app, m.id)))) : null)),
         h("section", { class: "poster options" }, ranked ? h("h2", {}, t("setup.difficulty")) : null, ranked ? levels : null, ranked && !profile.settings.pranks ? h("p", {}, t("setup.pranks_off")) : null, h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
         h("footer", { class: "launch" }, recap, app.button(t("nav.start"), launch, { cls: "go huge", focus: true })))),

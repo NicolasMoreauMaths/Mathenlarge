@@ -132,6 +132,10 @@ test("chacun des succès peut se débloquer", () => {
       case "boss_beaten": round({ is_boss: true, microgame_id: k.microgame_id }); break;
       case "daily_days": for (let i = 0; i < k.count; i++) p = play(p, daily(p, `2026-12-${10 + i}`)).p; break;
       case "crowns": for (const c of content.characters.slice(0, k.count)) p = applyEnd(content, p, { ...END, mode: "story", outcome: "won", target: { kind: "character", id: c.id }, difficulty: k.difficulty }).profile; break;
+      case "gold_characters": for (const c of content.characters.slice(0, k.count)) {
+        for (const m of content.microgames.filter((x) => x.character_id === c.id && !x.is_boss)) round({ microgame_id: m.id, character_id: c.id });
+        p = applyEnd(content, p, { ...END, mode: "story", outcome: "won", target: { kind: "character", id: c.id }, difficulty: content.rules.difficulties.at(-1)!.id }).profile;
+      } break;
       case "games_found": for (const m of content.microgames.slice(0, k.count)) round({ microgame_id: m.id }); break;
       case "medals": for (const m of content.microgames.slice(0, k.count)) for (let i = 0; i < content.rules.mastery.find((x) => x.id === k.medal)!.wins; i++) round({ microgame_id: m.id }); break;
       case "pranks_survived": for (let i = 0; i < k.count; i++) round({ pranks: [content.pranks[0]!.id] }); break;

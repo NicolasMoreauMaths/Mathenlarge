@@ -551,6 +551,7 @@ export function validateContent(raw: RawContent): Report {
     if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
     if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
     if (k.type === "crowns" && (k.count > characters.length || !rules.difficulties.some((d) => d.id === k.difficulty))) say("difficulté inconnue, ou plus de personnages qu'il n'y en a");
+    if (k.type === "gold_characters" && k.count > characters.length) say("plus de personnages qu'il n'y en a");
     if ((k.type === "games_found" || k.type === "medals") && k.count > microgames.length) say(`impossible : il n'y a que ${microgames.length} mini-jeux`);
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
   }
@@ -567,6 +568,7 @@ export function validateContent(raw: RawContent): Report {
   covers("microgames", Object.keys(scenes.microgames), microgames.map((m) => m.id));
   covers("pranks", Object.keys(scenes.pranks), pranks.map((p) => p.id));
   covers("difficulties", Object.keys(scenes.difficulties), rules.difficulties.map((d) => d.id));
+  covers("crowns", Object.keys(scenes.crowns), rules.difficulties.map((d) => d.id));
   covers("medals", Object.keys(scenes.medals), rules.mastery.map((m) => m.id));
   covers("modifiers", Object.keys(scenes.modifiers), modifiers.filter((m) => m.scope === "run").map((m) => m.id));
   for (const m of microgames) {

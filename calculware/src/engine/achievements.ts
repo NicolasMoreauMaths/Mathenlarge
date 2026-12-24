@@ -28,6 +28,7 @@ export function progressOf(content: Content, p: Profile, a: Achievement): { valu
     case "crowns": { const need = content.rules.difficulties.findIndex((d) => d.id === k.difficulty) + 1; return { value: content.characters.filter((c) => crownsOf(content, p, c.id) >= need).length, goal: k.count }; }
     case "games_found": return { value: content.microgames.filter((m) => (st.microgames[m.id]?.won ?? 0) > 0).length, goal: k.count };
     case "medals": { const need = content.rules.mastery.findIndex((m) => m.id === k.medal) + 1; return { value: content.microgames.filter((m) => medalOf(content, p, m.id) >= need).length, goal: k.count }; }
+    case "gold_characters": return { value: p.gold.length, goal: k.count };
     case "free_rounds": return { value: st.longest_free, goal: k.count };
     case "pranks_survived": return { value: st.pranks_survived, goal: k.count };
     case "last_life_boss": return { value: st.last_life_bosses, goal: 1 };

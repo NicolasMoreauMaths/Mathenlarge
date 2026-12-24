@@ -4,7 +4,7 @@ import { LEVELS } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf } from "../scene.ts";
 import { hub } from "./hub.ts";
 import { tutorial } from "./title.ts";
 
@@ -55,5 +55,5 @@ export const settings = (app: App): Screen => {
       group(t("set.credits"), h("ul", { class: "credits" }, ...texts.credits.map((c) => h("li", {}, h("b", {}, c.what), h("span", {}, c.by), h("a", { href: c.url, target: "_blank", rel: "noopener" }, c.license))))));
   };
   render();
-  return { theme: content.audio.screens.title, back, el: h("main", { class: "screen settings" }, sceneOf(app, null), app.bar(t("set.title"), back, false), body) };
+  return { theme: content.audio.screens.title, back, el: h("main", { class: "screen in-place settings" }, placeOf(app, "settings"), app.bar(t("set.title"), back, false), body) };
 };

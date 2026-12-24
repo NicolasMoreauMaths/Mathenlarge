@@ -27,7 +27,7 @@ import { hub } from "./hub.ts";
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
-export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null };
+export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null };
 
 export function play(app: App, config: RunConfig, again: () => Screen): Screen { return new Play(app, config, again); }
 
@@ -39,7 +39,7 @@ class Play implements Screen {
   #again: () => Screen;
   #s: RunState;
   #pending: Effect[];
-  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null };
+  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null, gold: null };
   #known: Set<string>;
   #mech: Mechanic | null = null;
   #show: PrankShow | null = null;
@@ -152,6 +152,7 @@ class Play implements Screen {
         if (p.medal) this.#haul.medals.push(p.medal.id);
         this.#medal = p.medal?.id ?? null;
         this.#haul.trophy ??= p.trophy;
+        this.#haul.gold ??= p.gold;
         if (e.type === "round") this.#scored(e); else this.#finish(e);
       }
     }
@@ -250,7 +251,7 @@ class Play implements Screen {
       this.el.style.setProperty("--main", c.archetype_color);
       this.el.style.setProperty("--accent", c.accent_color);
       this.#scene.replaceChildren(sceneOf(this.#app, this.#who, true));
-      this.#bust = new Bust(this.#who, this.#app.content.scenes);
+      this.#bust = this.#app.bust(this.#who);
       this.#hero.replaceChildren(this.#bust.el);
       if (this.#config.mode !== "story" && this.#config.mode !== "training") this.#app.audio.setTimbreOf(this.#who);
       if (this.#s.stage.id !== "boss_intro") this.#bubble.classList.remove("on");
@@ -309,7 +310,7 @@ class Play implements Screen {
     this.#curtain.className = `curtain shut ${boss ? "boss" : ""}`;
     this.#curtain.replaceChildren(h("div", { class: "half left" }), h("div", { class: "half right" }),
       h("div", { class: "card-title" },
-        h("div", { class: "cart-bust" }, new Bust(c.id, content.scenes, boss ? "defi" : "malice").el),
+        h("div", { class: "cart-bust" }, this.#app.bust(c.id, boss ? "defi" : "malice").el),
         h("div", { class: "cart-text" },
           relay ? h("div", { class: `turn p${s.turn}` }, t(s.turn ? "relay.p2" : "relay.p1"), " · ", t("relay.turn")) : null,
           boss ? h("div", { class: "alert" }, t("play.boss_alert")) : fresh ? h("div", { class: "fresh" }, t("play.new")) : null,

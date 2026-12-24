@@ -1,6 +1,8 @@
 // Ce que le joueur a déjà conquis : couronnes par personnage, médailles par mini-jeu, jeu libre ouvert ou non.
 
 import type { Content } from "../content/types.ts";
+import type { Level } from "../schemas/common.ts";
+import { openCharacters, playable } from "./picker.ts";
 import type { Profile } from "./profile.ts";
 
 export type Medal = { id: string; microgame_id: string; tokens: number };
@@ -29,3 +31,15 @@ export const beatenCharacters = (content: Content, p: Profile): string[] => cont
 /** Médaille d'un mini-jeu dans l'album : 0 (aucune), 1 bronze, 2 argent, 3 or. */
 export const medalFor = (content: Content, wins: number): number => content.rules.mastery.filter((m) => wins >= m.wins).length;
 export const medalOf = (content: Content, p: Profile, microgame: string): number => medalFor(content, p.stats.microgames[microgame]?.won ?? 0);
+
+/** Les défis d'un personnage : réussir chacun de ses mini-jeux, puis battre son boss dans chaque difficulté.
+ *  On ne compte que les mini-jeux ouverts à la classe du joueur. `goal` vaut 0 si le stand est fermé. */
+export function goldProgress(content: Content, p: Profile, character: string, level: Level = p.level ?? "6e"): { games: number; games_goal: number; crowns: number; crowns_goal: number; value: number; goal: number } {
+  const open = openCharacters(content, level).some((c) => c.id === character);
+  const list = open ? playable(content, { kind: "character", id: character }, level).filter((m) => !m.is_boss) : [];
+  const games = list.filter((m) => (p.stats.microgames[m.id]?.won ?? 0) > 0).length, crowns = crownsOf(content, p, character), crowns_goal = open ? content.rules.difficulties.length : 0;
+  return { games, games_goal: list.length, crowns, crowns_goal, value: games + Math.min(crowns, crowns_goal), goal: list.length + crowns_goal };
+}
+
+/** Le personnage est en or, et le joueur n'a pas rangé la tenue. */
+export const wearsGold = (p: Profile, character: string): boolean => p.gold.includes(character) && !p.gold_off.includes(character);
