@@ -1,0 +1,72 @@
+/* Vue « À plat / 3D » de l'atelier Échecs, et écran de partie large sur ordinateur. */
+.vue-choix{display:flex;padding:3px;gap:3px;border-radius:13px;background:var(--surface2);border:1.5px solid var(--border)}
+.vue-choix button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:6px 14px;border:0;border-radius:10px;background:none;color:var(--text);font:700 .9rem 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vue-choix button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.vue-choix button:focus-visible,#vue-centre:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.vue-choix svg,#vue-centre svg{width:18px;height:18px;flex:none}
+#vue-outils{display:none;gap:8px;align-items:stretch}
+body.e3d #vue-outils{display:flex}
+#vue-outils .vue-choix{flex:1 1 auto}
+#vue-centre{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 13px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font:700 .86rem 'DM Sans',sans-serif;cursor:pointer;touch-action:manipulation}
+#vue-centre.utile{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+.e3d-dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#vue-credit{display:none;margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)} #vue-credit a{color:inherit}
+body.e3d #vue-credit{display:block}
+#vue3d{display:none;overflow:hidden;opacity:0;transition:opacity .35s ease;line-height:0}
+#vue3d.pret{opacity:1}
+body.e3d #screen-game{animation:none}
+body.e3d #vue3d{display:block;position:absolute;inset:0}
+.e3d-toile{display:block;width:100%;height:100%;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.e3d #board,body.e3d #ghost{display:none!important}
+body.e3d #screen-game .board-wrap{padding:0;background:none;box-shadow:none;border-radius:0}
+/* le mat se voit avant la fenêtre de fin */
+body.e3d-scene #modal-end{display:none!important}
+
+@media (max-width:900px){
+  #screen-game .app{position:relative}
+  #vue-barre{order:-5;align-self:flex-end;margin-top:-46px;position:relative;z-index:2}
+  #vue-barre .vue-choix button{min-height:38px;padding:4px 12px}
+  #jeu-retour{min-height:44px}
+  #vue-outils{width:100%;order:0}
+  #screen-game .side{order:1}
+  body.e3d #screen-game .board-col{width:100%}
+  body.e3d #screen-game .board-wrap{width:100vw;height:clamp(300px,min(108vw,calc(var(--vh) - 250px)),760px);margin:0 -6px}
+}
+@media (max-width:900px) and (orientation:landscape) and (max-height:560px){
+  #vue-barre{position:absolute;right:0;top:0;margin:0;width:min(220px,40vw)}
+  #screen-game .side{padding-top:56px}
+  #vue-outils{position:absolute;right:0;top:auto;bottom:auto;width:auto}
+  body.e3d #screen-game .side{padding-top:112px} body.e3d #vue-outils{top:54px;width:min(220px,40vw)} #vue-outils #vue-centre{font-size:0;gap:0}
+  body.e3d #screen-game .board-col{width:auto;flex:0 0 auto}
+  body.e3d #screen-game .board-wrap{width:min(calc(100vw - 250px),calc((var(--vh) - 104px)*1.6));height:calc(var(--vh) - 104px);min-height:180px;margin:0}
+}
+
+/* Ordinateur : l'échiquier prend toute la hauteur, joueurs et feuille à gauche, réglages à droite. */
+@media (min-width:901px){
+  body.ec-jeu{overflow-x:hidden}
+  #screen-game{--cote:clamp(230px,17.5vw,340px);--sq-size:clamp(34px,min(calc((var(--vh) - 58px)/8),calc((100vw - 2*var(--cote) - 96px)/8)),124px)}
+  #screen-game .app{display:grid;grid-template-columns:minmax(0,var(--cote)) auto minmax(0,var(--cote));grid-template-rows:auto minmax(0,1fr) auto;gap:14px clamp(14px,1.6vw,30px);justify-content:center;height:calc(var(--vh) - 20px);min-height:520px}
+  #screen-game .board-col{display:contents}
+  #pbar-top{grid-column:1;grid-row:1} #pbar-bot{grid-column:1;grid-row:3}
+  #screen-game .pbar{width:auto;min-height:74px;flex-wrap:wrap;align-content:center;padding:12px 14px;position:relative;z-index:1}
+  #screen-game .pname{font-size:1.02rem} #screen-game .clock{font-size:1.35rem}
+  #screen-game .pright{display:contents} #screen-game .pbar .caps{order:3;flex:1 0 100%;min-height:26px} #screen-game .caps img{width:26px;height:26px}
+  #screen-game .board-wrap{grid-column:2;grid-row:1/-1;align-self:center}
+  #screen-game .side{display:contents}
+  .e-feuille{grid-column:1;grid-row:2;position:relative;z-index:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  #screen-game #movelist{max-height:none;flex:1 1 auto;min-height:0;font-size:.95rem}
+  .e-droite{grid-column:3;grid-row:1/-1;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;scrollbar-width:thin}
+  .e-droite>*{flex:none} .e-droite #status{width:auto;order:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:58px;font-size:1.06rem}
+  .e-droite #vue-credit{order:2;margin-top:auto;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--surface) 86%,transparent)}
+  .e-droite #card-partie,.e-droite #rematch-banner{order:1}
+  /* 3D : la table occupe tout l'écran, les panneaux sont posés dessus */
+  body.e3d #screen-game .app{grid-template-columns:var(--cote) minmax(0,1fr) var(--cote)}
+  body.e3d #screen-game .board-wrap{position:static;align-self:stretch;width:auto;height:auto}
+  body.e3d #vue3d{position:fixed;inset:0;z-index:0}
+  body.e3d .pbar,body.e3d .e-feuille,body.e3d .e-droite>*{box-shadow:0 10px 30px rgba(20,10,4,.28)}
+  #vue-outils{min-width:0} .e-droite{overflow-x:hidden}
+  body.e3d .e-droite{pointer-events:none} body.e3d .e-droite>*{pointer-events:auto}
+}
+@media (min-width:901px) and (max-height:700px){.e-droite{gap:8px}.e-droite .btn{padding:8px 14px}.e-droite .card{padding:12px}.e-droite #status{min-height:46px}}
+@media (min-width:901px) and (max-width:1560px){#screen-game .pname{font-size:.92rem}#screen-game .clock{font-size:1.12rem;padding-inline:8px}#screen-game .pbar{padding:11px 12px}#vue-outils{gap:6px}#vue-outils .vue-choix{gap:1px}#vue-outils .vue-choix button{padding:6px 7px;font-size:.84rem}#vue-centre{padding:6px 8px;gap:5px;font-size:.82rem}#vue-centre svg{width:15px;height:15px}}
+@media (prefers-reduced-motion:reduce){#vue3d{transition:none}}
