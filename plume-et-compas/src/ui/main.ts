@@ -37,6 +37,7 @@ import { store } from "./store.ts";
 import { fitCards } from "./fit.ts";
 import { guideOn, guideSees, startGuide, stopGuide } from "./guide.ts";
 import type { TipScreen } from "../schemas/guide.ts";
+import { spectacle } from "virtual:spectacle";
 
 const root = $("#app")!;
 const overlay = document.createElement("div");
@@ -114,6 +115,7 @@ export function render(): void {
   }
   lastHand = hand;
   fitCards(root);
+  if (__SPECTACLE__) spectacle?.effets?.monter();
   if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind]; if (c) cue(c); }
   else if (drawn) cue("card.draw");
   scene(...currentScene());
@@ -228,6 +230,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
   const k = speed();
   const back = events.some((e) => e.t === "take_back");
   for (const ev of events) {
+    if (__SPECTACLE__) await spectacle?.effets?.avant(ev, refEl(ev.t === "damage" || ev.t === "block" || ev.t === "heal" || ev.t === "status" ? ev.target : ev.t === "death" || ev.t === "enemy_move" ? ev.uid : "player"), content);
     switch (ev.t) {
       case "card":
         if (ev.outcome !== "none" && ev.label && !back) {
@@ -375,6 +378,7 @@ function playSelected(targetUid?: number): void {
   const uid = inst.uid;
   const go = (outcome: Outcome | "none") => void resolveMove(combat, () => combatPlay(run, app.content, uid, card.def.target === "enemy" ? targetUid : undefined, outcome), uid);
   if (!needsQuiz(app.content, card.def)) { go("none"); return; }
+  if (__SPECTACLE__ && spectacle?.reponse) { go(spectacle.reponse); return; }
   const ex = drawQuestion(card.def.tags);
   if (!ex) { go("hinted"); return; }
   app.busy = true;
@@ -416,6 +420,7 @@ function startTraining(after: "start" | "daily" | "back"): void {
 }
 function afterTrainingStep(): void {
   const combat = combatNow();
+  if (__SPECTACLE__ && !combat && spectacle) { spectacle.fini(); return; }
   if (!combat) { stopGuide(); app.run!.pending = []; app.modal = { k: "guide_done" }; renderOverlay(); return; }
   render();
   guideSees("played");

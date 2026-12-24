@@ -46,6 +46,8 @@ export const virtual: Plugin = {
       if (a.path === "virtual:assets") {
         return { contents: JSON.stringify({ ...readSvgs(join(ASSETS, "enemies")), ...readSvgs(join(ASSETS, "icons")) }), loader: "json" };
       }
+      // les effets PixiJS ne sont que dans l'essai (build-essai.ts), qui remplace ce module
+      if (a.path === "virtual:spectacle") return { contents: "export const spectacle = null;", loader: "js" };
       return null;
     });
   },
@@ -66,7 +68,7 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
     bundle: true, minify: true, write: false, format: "iife", target: "es2020",
-    plugins: [virtual, jsxgraph], legalComments: "none", logLevel: "warning",
+    plugins: [virtual, jsxgraph], define: { __SPECTACLE__: "false" }, legalComments: "none", logLevel: "warning",
     // l'analyseur de formules de JSXGraph s'appuie sur eval ; le jeu ne s'en sert pas
     logOverride: { "direct-eval": "silent" },
   });
