@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 var DM = window.MelDM, DEVOIRS = window.MEL_DEVOIRS || [], DEVOIR = null;
-var CLE_DEVOIR = 'mel_dm_prof_devoir';
+var CLE_DEVOIR = 'mel_dm_prof_devoir', CORRIGES = window.MelCorriges;
 
 /* ══════════ 0. QUEL DEVOIR ? ══════════
    Dans l'ordre : celui de la copie reçue par mail (lien #c=…), celui de l'adresse (?dm=…),
@@ -45,14 +45,29 @@ if (!window.MelAcces) throw new Error('dm-prof-acces.js doit être chargé avant
 window.MelAcces.ouvert.then(choisirDevoir).then(function (dv) {
   if (!dv) throw new Error('aucun devoir dans dm-liste.js');
   DEVOIR = dv;
-  return chargerScript(dv.contenu).then(function () { return chargerScript(dv.corrige); });
+  return chargerScript(dv.contenu).then(function () { return CORRIGES.trouver(dv); }).then(CORRIGES.executer);
 }).then(function () {
   if (!DM.defini || DM.ID !== DEVOIR.id || !DM.corrigeCharge) throw new Error('le devoir « ' + DEVOIR.id + ' » ne correspond pas à ses fichiers');
   try { localStorage.setItem(CLE_DEVOIR, DEVOIR.id); } catch (e) {}
   lancer();
 }).catch(function (e) {
+  if (DEVOIR && e && (e.code === 'connexion' || e.code === 'absent')) return corrigeManquant(e.code);
   document.getElementById('vue').innerHTML = '<div class="vide carte"><h2>Le devoir n\'a pas pu être chargé</h2><p>' + String(e && e.message || e).replace(/[<&]/g, '') + '</p><p>Vérifiez votre connexion, puis rechargez la page.</p></div>';
 });
+
+/* Le corrigé n'est ni sur le site ni sur cet appareil : on se connecte pour le retrouver, ou on le dépose. */
+function corrigeManquant(quoi) {
+  var z = document.getElementById('vue'), nom = DEVOIR.nom + ' de ' + DEVOIR.niveau, emu = /[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '';
+  z.innerHTML = quoi === 'connexion'
+    ? '<div class="vide carte"><h2>Connectez-vous pour ouvrir le ' + nom + '</h2><p>Son corrigé est à l\'abri dans votre base : il faut être connecté à Mon espace pour le lire sur cet appareil.</p><p><a class="btn fort" href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DEVOIR.id + emu + location.hash) + emu + '">Se connecter à Mon espace</a></p></div>'
+    : '<div class="vide carte"><h2>Le corrigé du ' + nom + ' n\'est pas encore déposé</h2><p>Choisissez son fichier (il se termine par « -corrige.js »). Les élèves ne pourront le lire qu\'après la date limite.</p><p><button class="btn fort" type="button">Déposer le corrigé…</button></p><input type="file" accept=".js" hidden><p class="petit" role="alert"></p></div>';
+  var f = z.querySelector('input'); if (!f) return;
+  z.querySelector('button').onclick = function () { f.click(); };
+  f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(DEVOIR, j); }).then(function () { location.reload(); }, function (e) { f.value = ''; z.querySelector('[role=alert]').textContent = '⚠ ' + soucisDepot(e); }); };
+}
+function soucisDepot(e) {
+  return e && e.code === 'fichier' ? 'Ce fichier n\'est pas un corrigé, ou il est abîmé.' : e && e.code === 'permission-denied' ? 'Firebase a refusé : publiez les nouvelles règles, puis réessayez.' : 'Internet ne répond pas. Réessayez dans un moment.';
+}
 
 /* ═══════════════════════ L'APPLICATION ═══════════════════════ */
 function lancer() {
@@ -1051,10 +1066,28 @@ function vueDonnees() {
     '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici, et elle est protégée par votre mot de passe.</p>' +
     '<div class="remise-b"><button class="btn" data-a="verrouiller">🔒 Verrouiller cet appareil</button></div>' +
     '<p class="petit muet" style="margin-top:.4rem">À utiliser sur un appareil partagé : le mot de passe sera redemandé à la prochaine ouverture. Vos copies restent enregistrées.</p></div>' +
+    carteCorriges() +
     (DEVOIR.archive ? '<div class="carte"><h3>Copies d\'une année passée</h3><p class="petit muet" style="margin-bottom:.6rem">Ce devoir a été refait. Les copies reçues avec son ancienne version, et leurs corrections, restent dans l\'ancienne page de correction, sur ce navigateur.</p>' +
       '<div class="ligne-b"><a class="btn" href="' + esc(DEVOIR.archive.page) + '">' + esc(DEVOIR.archive.nom) + ' →</a></div></div>' : '') +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
     '<div class="ligne-b"><button class="btn" data-a="demo">Ajouter 5 copies d\'exemple</button><button class="btn"' + (nbDemo ? '' : ' disabled') + ' data-a="demoOter">Retirer les copies d\'exemple</button><button class="btn danger" data-a="toutEffacer">Tout effacer…</button></div></div></div>';
+}
+/* Où en est chaque corrigé (dm-corriges.js) */
+function carteCorriges() {
+  var quand = function (id) { return new Date(CORRIGES.ouverture(id)).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  var dit = { ok: function (dv) { return dv.corrige ? '🟠 copié dans votre base, mais encore lisible sur le site' : '🔒 à l\'abri, ouvert aux élèves le ' + quand(dv.id); },
+    absent: function () { return '⚠ pas encore déposé'; }, regles: function () { return '⚠ refusé par Firebase : publiez les nouvelles règles'; }, panne: function () { return '⚠ pas vérifié : le service en ligne ne répond pas'; },
+    '': function () { return ESPACE.etat === 'non' ? 'connectez-vous à Mon espace pour vérifier' : 'vérification…'; } };
+  return '<div class="carte" id="carteCorriges"><h3>Corrigés</h3><p class="petit muet" style="margin-bottom:.6rem">Rangés dans votre base Firebase : les élèves ne peuvent les lire qu\'une fois la date limite passée.</p><div class="corriges-l">' +
+    DEVOIRS.map(function (dv) { var e = CORRIGES.etat(dv.id);
+      return '<div data-corrige="' + dv.id + '"><b>' + esc(dv.nom + ' · ' + dv.niveau) + '</b> <span class="muet">' + dit[e](dv) + '</span>' + (e === 'ok' ? '<button class="btn" data-corrige-copie="' + dv.id + '">⬇ Copie</button>' : '') +
+        (!dv.corrige && (e === 'ok' || e === 'absent') ? '<button class="btn" data-corrige-depot="' + dv.id + '">' + (e === 'ok' ? 'Remplacer…' : 'Déposer…') + '</button>' : '') + '</div>'; }).join('') + '</div></div>';
+}
+function repeindreCorriges() { var z = $('#carteCorriges'); if (z) z.outerHTML = carteCorriges(); }
+function deposerCorrige(id) {
+  var f = document.createElement('input'); f.type = 'file'; f.accept = '.js';
+  f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(devoirDe(id), j); }).then(function () { repeindreCorriges(); toast(id === DM.ID ? 'Corrigé déposé. Rechargez la page pour l\'utiliser.' : 'Corrigé déposé.'); }, function (e) { toast(soucisDepot(e)); }); };
+  f.click();
 }
 function majInfoStock() {
   var z = $('#infoStock'); if (!z || !navigator.storage || !navigator.storage.estimate) return;
@@ -1303,6 +1336,7 @@ function brancherEnLigne() {
   FB.surEtatProf(function (u, prof) {
     if (arret) { arret(); arret = null; } if (arretC) { arretC(); arretC = null; }
     if (!u || !prof) { ESPACE.eleves = {}; CORR.etat = ''; CORR.docs = {}; return poser('non'); }
+    CORRIGES.ranger().then(function (L) { repeindreCorriges(); if (L.indexOf(DM.ID) >= 0) toast('Le corrigé a changé : rechargez la page pour l\'utiliser.'); });
     arret = FB.ecouterDevoirs(recevoir, function () { poser('panne'); });
     arretC = FB.ecouterCorrections(function (o) { var premier = CORR.etat !== 'ok'; CORR.docs = o; CORR.etat = 'ok'; recevoirCorrections(); if (premier) repeindreClasse(); },
       function (e) { CORR.etat = e && e.code === 'permission-denied' ? 'regles' : ''; repeindreClasse(); });
@@ -1498,6 +1532,8 @@ document.addEventListener('click', function (e) {
   if ((x = t.closest('[data-compare]'))) { var hs = x.dataset.compare.split(','); ouvrirComparaison(copie(hs[0]), copie(hs[1])); return; }
   if (t.id === 'compare' || t.closest('[data-a="fermerCompare"]')) { fermerComparaison(); return; }
   if ((x = t.closest('[data-ouvrir]'))) { fermerComparaison(); oterDlg(); E.id = copie(x.dataset.ouvrir).id; E.qFocus = 0; aller('copie'); return; }
+  if ((x = t.closest('[data-corrige-copie]'))) { telecharger(devoirDe(x.dataset.corrigeCopie).contenu.replace(/^.*\//, '').replace('-contenu', '-corrige'), CORRIGES.texte(x.dataset.corrigeCopie), 'text/javascript'); return; }
+  if ((x = t.closest('[data-corrige-depot]'))) { deposerCorrige(x.dataset.corrigeDepot); return; }
   if ((x = t.closest('[data-liste]'))) { ouvrirListe(x.dataset.liste); return; }
   if ((x = t.closest('[data-pn-col]'))) { copierPronote(x.dataset.pnCol); return; }
   if ((x = t.closest('[data-absents]'))) {
@@ -1594,7 +1630,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'importerTexte') extraire($('#zoneColler').value).then(function (o) { var r = importer(o); bilanImport(r); if (r.ajout) aller('classe'); });
   else if (a === 'choisirFichiers') $('#fichiers').click();
   else if (a === 'demo') { var r = importer(copiesExemple()); bilanImport(r); aller('classe'); }
-  else if (a === 'verrouiller') { window.MelAcces.verrouiller(); }
+  else if (a === 'verrouiller') { CORRIGES.oublier(); window.MelAcces.verrouiller(); }
   else if (a === 'demoOter') { E.copies.filter(function (cc) { return cc.demo; }).forEach(function (cc) { bdOter(cc.id); delete aSauver[cc.id]; }); E.copies = E.copies.filter(function (cc) { return !cc.demo; }); E.id = null; oublierRessemblances(); toast('Copies d\'exemple retirées.'); rendre(); }
   else if (a === 'toutEffacer') {
     if (window.prompt('Cette action supprime TOUTES les copies et toutes vos corrections de ce devoir.\nPour confirmer, tapez EFFACER') !== 'EFFACER') return;

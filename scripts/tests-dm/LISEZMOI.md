@@ -15,6 +15,7 @@ Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fic
 | `compte-eleve.js` | le code personnel de l'élève : la page du devoir le charge juste avant `dm-eleve.js` | oui |
 | `dm-prof.html`, `dm-prof.js`, `dm-prof.css` | l'espace de correction, le même pour tous les devoirs | oui |
 | `dm-liste.js` | la liste des devoirs connus de l'espace de correction | oui (une ligne par devoir) |
+| `dm-corriges.js` | range les corrigés dans la base du professeur, fermés aux élèves jusqu'à la date limite | oui |
 | `3emedm2-eleve.html` | **l'énoncé** : le texte des exercices, rien d'autre | propre au devoir |
 | `3emedm2-contenu.js` | **les questions** : titre, date limite, exercices, compétences, type de chaque question | propre au devoir |
 | `3emedm2-corrige.js` | **les réponses** et les explications | propre au devoir |
@@ -115,6 +116,7 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 | `29-prof-enregistrement` | rien ne se perd si la page est rechargée ou fermée juste après une saisie, « Terminer » ou un changement de nom ; une copie supprimée ne revient pas |
 | `30-deux-devoirs` | deux devoirs dans le même espace : sélecteur, rangement des copies, suivi d'un devoir à l'autre |
 | `31-prof-dm1-4eme-probabilites` | l'exercice de probabilités du DM n°1 de 4e, de l'envoi par l'élève jusqu'à la copie rendue : réponses justes, partielles, fausses ou vides, copie envoyée avant l'ajout de l'exercice, pas de fausse alerte de ressemblance |
+| `32-corriges-a-l-abri` | les corrigés rangés dans la base du professeur (base simulée) : copie automatique, date d'ouverture, dépôt d'un corrigé absent du site, lecture par l'élève après la date limite |
 
 `outils.js` regroupe ce qui est commun (serveur local, lecture de la liste des devoirs, compteur d'échecs) ;
 `vendor/` contient la copie de la bibliothèque EmailJS utilisée par les tests (licence jointe).
