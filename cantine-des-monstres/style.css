@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .table{background-image:url(images/table-tel.webp);z-index:3}
 .rangs,.service{position:absolute;inset:0;pointer-events:none}.service{z-index:4}
 .scene::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 60px #12081fb0;transition:box-shadow .2s}
+.scene.possible::after{box-shadow:inset 0 0 0 3px #ffc24a80,inset 0 0 60px #12081fb0}
 .scene.cible::after{box-shadow:inset 0 0 0 5px var(--or),inset 0 0 50px #ffc24a99}
 .sprite{display:block;width:var(--t);height:var(--t);background-size:calc(12*var(--t)) auto;background-position:0 calc(-1*var(--l,0)*var(--t));animation:joue var(--d,2.5s) steps(12) infinite;animation-delay:var(--r,0s)}
 @keyframes joue{to{background-position-x:calc(-12*var(--t))}}
@@ -58,12 +59,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .papier p+p{margin-top:5px}
 .commande{font-size:1rem}.commande b{font-weight:800}
 .phrase{font-family:Patrick,cursive;font-size:1.24rem;line-height:1.75;margin-top:8px!important;padding-top:8px;border-top:2px dashed #8a6a5555}
-.trou{display:inline-block;min-width:104px;min-height:32px;line-height:1.25;padding:2px 9px;margin:1px 2px;vertical-align:middle;text-align:center;border:2px dashed #7a4aa0;border-radius:9px;background:#ffffff80;color:#6c2f8a;font:inherit;line-height:1.25}
-.trou.plein{border-style:solid;border-color:#2f9e5b;background:#dcf5e2;color:#1c6238}
-.trou.cible,.trou.vise{background:#ffe4a3;border-color:var(--orange)}
-.etiquettes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.etiquette{min-height:50px;padding:6px 10px 10px;font-weight:800;font-size:.95rem;line-height:1.2;color:#fff3dc;text-shadow:0 1px 2px #0009;border:13px solid transparent;border-image:url(images/bouton-bois.webp) 26 fill/13px;padding:0 0 3px;touch-action:none}
-.etiquette.usee{opacity:.28;pointer-events:none}
+/* Une étiquette et sa case vide ont la même taille (--lw et --lh, mesurées dans jeu.js) */
+.trou{display:inline-grid;place-items:center;width:var(--lw,120px);height:var(--lh,46px);margin:3px 1px;vertical-align:middle;text-align:center;border:2px dashed #7a4aa0;border-radius:10px;background:#5a3a7a1f;box-shadow:inset 0 3px 7px #3a205045;color:#6c2f8a;font:1.5rem/1 Chelsea,cursive;transition:background .15s,scale .15s}
+.trou.possible{background:#ffe9b5;border-color:var(--orange);animation:appel 1s ease-in-out infinite}
+.trou.cible,.trou.vise{background:#ffd06b;border:3px solid var(--orange);animation:none}.trou.cible{scale:1.03}
+@keyframes appel{50%{box-shadow:inset 0 3px 7px #3a205045,0 0 0 4px #ffb03a80}}
+.etiquettes{display:grid;grid-template-columns:repeat(var(--col,2),var(--lw,1fr));justify-content:center;gap:8px}
+.etiquette,.trou.plein{font:800 .95rem/1.2 Nunito,sans-serif;color:#fff3dc;text-shadow:0 1px 2px #0009;border:solid transparent;border-width:9px 7px;border-image:url(images/bouton-bois.webp) 26 fill/13px;padding:0 0 3px}
+.etiquette{width:var(--lw);min-height:max(46px,var(--lh,0px));touch-action:none;user-select:none;-webkit-user-select:none}
+.mesure .etiquette{min-height:46px;justify-self:start}
+.trou.plein{background:none;box-shadow:none;opacity:1;animation:none;filter:drop-shadow(0 0 3px #1f9a52) drop-shadow(0 0 2px #1f9a52)}
+.trou.arrive{color:transparent;text-shadow:none;border:2px dashed #7a4aa0;border-image:none;filter:none}
+.etiquette.usee{opacity:.16;pointer-events:none}
+.parti{opacity:.22!important}
 .secoue{animation:secoue .4s}@keyframes secoue{25%{translate:-7px}50%{translate:6px}75%{translate:-4px}}
 /* La rédaction : la copie garde les étapes déjà faites, les étiquettes restent visibles dessous */
 .etiquettes{margin-top:8px}
@@ -78,10 +86,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .outil img{height:46px;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0007)}
 .outil span{font-weight:800;font-size:.79rem;line-height:1.1;text-align:center;min-height:1.75em;display:grid;place-items:center}
 .outil em{position:absolute;top:-3px;right:-2px;min-width:36px;padding:2px 7px 5px;text-align:center;font:400 1.08rem Chelsea,cursive;color:#fff;background:url(images/bouton-orange.webp) center/100% 100%;text-shadow:0 1px 2px #0007}
+.outil.possible{background:#8a4d1cb0;box-shadow:inset 0 0 0 3px #ffc24ab0}
 .outil.pret{background:#8a4d1cb0;box-shadow:inset 0 0 0 2px var(--or)}
-.outil.cible{background:#e8701ab8;box-shadow:inset 0 0 0 4px var(--or);transform:scale(1.05)}
+.outil.cible{background:#e8701ab8;box-shadow:inset 0 0 0 4px var(--or);transform:scale(1.1);z-index:2}
 .outil.marche img{animation:marche .5s 2}@keyframes marche{25%{transform:rotate(-9deg) translateY(-5px)}75%{transform:rotate(9deg)}}
-.outil .dedans{position:absolute;left:4px;top:3px;font:400 .95rem Patrick,cursive;color:var(--craie);background:url(images/ardoise.webp) center/cover;border-radius:6px;padding:1px 7px;box-shadow:0 0 0 2px #7a4a2a}
+.outil .dedans{font:400 1.05rem/1.2 Patrick,cursive;color:var(--craie);background:url(images/ardoise.webp) center/cover;border-radius:6px;padding:1px 7px;box-shadow:0 0 0 2px var(--or);white-space:nowrap}
 .plats{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 6px;align-content:start}
 .plat{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;height:102px;touch-action:none;border-radius:14px;transition:background .15s}
 .plat img{height:60px;max-width:92%;object-fit:contain;object-position:50% 100%;margin-bottom:-11px;transform:scale(var(--e,1));transform-origin:50% 90%;pointer-events:none;-webkit-user-drag:none}
@@ -93,7 +102,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .bloc{position:relative}
 .crayon{position:absolute;right:0;top:4px;z-index:2;width:36px;height:36px;display:grid;place-items:center;background:url(images/bouton-violet.webp) center/100% 100%}
 .crayon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;margin-top:-3px}
-.fantome{position:fixed;z-index:50;pointer-events:none;margin:0;filter:drop-shadow(0 12px 10px #0008)}
+.fantome{position:fixed;z-index:50;pointer-events:none;margin:0;opacity:1!important;filter:drop-shadow(0 12px 10px #0008)}.fantome.leve{scale:1.08;rotate:-2deg}
 .demo{animation:demo 2.3s ease-in-out infinite;opacity:.8}
 @keyframes demo{0%,12%{transform:none;opacity:0}25%{opacity:.85}75%{transform:translate(var(--x),var(--y));opacity:.85}90%,to{transform:translate(var(--x),var(--y));opacity:0}}
 
@@ -169,9 +178,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
   .bilan .copie{display:none}.bilan{margin:auto;padding:22px 40px;text-align:center}.gagne{font-size:3.4rem}.note{display:block;font:1.6rem Patrick,cursive;color:#2b2350;margin-top:10px}
   .deux{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
   /* Le carnet, à droite, montre déjà les autres étapes : la feuille garde la question, les calculs et l'étape à compléter */
-  #jeu[data-etat=redige] .scene{height:32dvh}#jeu[data-etat=redige] .deux{display:grid}#jeu[data-etat=redige] .deux .papier{max-height:100%}
+  #jeu[data-etat=redige] .scene{height:29dvh}.etape .trou{margin:1px}#jeu[data-etat=redige] .deux{display:grid}#jeu[data-etat=redige] .deux .papier{max-height:100%}
   .deux .etape:not(.encours):not(.e3){display:none}.deux .copie{font-size:1.2rem;line-height:1.24}.rappel-q{font-size:1.05rem;top:-16px;margin:-16px -20px 0;padding:11px 20px 4px}
-  .papier{padding:16px 20px}.commande{font-size:1.08rem}.phrase{font-size:1.4rem}.etiquette{cursor:grab}
+  .papier{padding:16px 20px}.deux>.papier:has(.commande){padding-block:10px 9px}.commande{font-size:1.08rem}.phrase{font-size:1.4rem;margin-top:6px!important;padding-top:5px}.etiquette{cursor:grab}
   .chef{min-height:128px;padding-right:20px}.chef-tete{--t:138px;width:124px;height:134px}
   .bulle{font-size:1.06rem;border-width:24px;border-image-width:32px;padding:0 6px;display:flex;align-items:center;gap:18px}.bulle #dit{flex:1}.actions:not(:empty){margin:0;flex:none}
   .saisie{padding:14px 24px;display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:center}.saisie .touches{height:100%;min-height:150px;grid-row:1/3;grid-column:2}
@@ -180,25 +189,25 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .cuisine{display:flex;flex-direction:column;gap:8px;flex:1}
 @media (min-width:900px) and (min-height:480px){.cuisine{display:grid;grid-template-columns:minmax(300px,47%) 1fr;grid-template-rows:auto 1fr;gap:12px 22px}}
 /* Téléphone debout : la copie est longue, on gagne de la place autour */
-@media (max-width:899px) and (orientation:portrait){#jeu[data-etat=redige] .scene{height:18dvh}#jeu[data-etat=redige] .etiquettes{gap:6px}#jeu[data-etat=redige] .etiquette{min-height:46px}.etape.encours{line-height:1.45}}
+@media (max-width:899px) and (orientation:portrait){#jeu[data-etat=redige] .scene{height:13.5dvh;min-height:98px}.etape .trou{margin:1px}#jeu[data-etat=redige] .etiquettes{gap:6px}.etape.encours{line-height:1.45}}
 /* Petit téléphone : tout se resserre pour que rien ne passe sous le chef */
 @media (max-width:899px) and (max-height:690px) and (orientation:portrait){
   .scene{height:25dvh;min-height:128px}.chef{min-height:84px}.chef-tete{--t:78px;width:64px;height:78px}
   .bulle{font-size:.87rem;line-height:1.28;border-width:16px;border-image-width:20px;margin-top:-10px}.btn.petit{min-height:40px;font-size:.88rem}
   .poste{padding:6px 8px;gap:6px}.papier{padding:8px 11px}.commande{font-size:.92rem}.papier h2{font-size:1rem;margin-bottom:1px}.phrase{font-size:1.12rem;line-height:1.6;margin-top:5px!important;padding-top:4px}
-  .trou{min-height:28px;padding:0 8px}.etiquettes{gap:5px;margin-top:6px!important}.etiquette{min-height:44px;font-size:.87rem;border-width:9px}
+  .trou{margin:1px}.papier:has(.commande){padding-block:6px 5px}.etiquettes{gap:5px;margin-top:6px!important}.etiquette,.trou.plein{font-size:.87rem}.etiquette{min-height:max(44px,var(--lh,0px))}
   .a-servir{padding:5px 11px;font-size:.92rem}.outil{min-height:76px}.outil img{height:38px}.plat{height:94px}.plat img{height:54px}
   .touches{min-height:150px}.touches button{font-size:1.3rem}.saisie{padding:4px 8px 6px;gap:4px}.saisie .rappel{font-size:1.02rem;line-height:1.15}.saisie .cherche{font-size:1.3rem}.saisie output{font-size:1.5rem}
-  #jeu[data-etat=redige] .scene{height:17dvh;min-height:100px}.etape.encours{margin:4px 0;padding-block:2px 3px}
+  #jeu[data-etat=redige] .scene{height:15dvh;min-height:84px}.etape.encours{margin:4px 0;padding-block:2px 3px}
   .rappel-q{font-size:.86rem;top:-8px;margin:-8px -11px 0;padding:6px 11px 3px}.deux .e1:has(~.e2.encours){display:none}
   .copie{font-size:1.02rem;line-height:1.22}.copie .et{margin-top:2px}.gagne{font-size:1.5rem}.enseigne{font-size:1.15rem;padding:26px 24px 18px}
 }
 /* Téléphone couché : salle à gauche, cuisine à droite */
 @media (max-height:479px) and (orientation:landscape){
   .monde{display:grid;grid-template-columns:44% 1fr;grid-template-rows:minmax(0,1fr) auto}.scene,#jeu[data-etat=accueil] .scene,#jeu[data-etat=redige] .scene{height:auto}.poste{grid-column:2;grid-row:1/3}
-  .deux .e1:has(~.e2.encours){display:none}.deux .copie{font-size:1.04rem;line-height:1.2}.rappel-q{font-size:.88rem;padding-top:6px}.etape.encours{line-height:1.4;margin:4px 0}#jeu[data-etat=redige] .etiquettes{gap:5px}#jeu[data-etat=redige] .etiquette{min-height:44px;font-size:.87rem;border-width:9px}#jeu[data-etat=redige] .poste{padding:6px 8px}
+  .deux .e1:has(~.e2.encours){display:none}.deux .copie{font-size:1.04rem;line-height:1.2}.rappel-q{font-size:.88rem;padding-top:6px}.etape.encours{line-height:1.4;margin:4px 0}#jeu[data-etat=redige] .etiquettes{gap:5px}.etiquette,.trou.plein{font-size:.87rem}#jeu[data-etat=redige] .poste{padding:6px 8px}
   .tete{right:56%}.etoiles{display:none}.chef{min-height:74px}.chef-tete{--t:74px;width:60px;height:74px}.bulle{font-size:.82rem;line-height:1.25;border-width:15px;border-image-width:19px}.btn.petit{min-height:38px;font-size:.85rem}
   .enseigne{font-size:1rem;padding:22px 20px 14px;min-width:70%}
 }
-@media (min-width:600px) and (max-width:899px) and (min-height:700px){.chef,.bulle{font-size:1.08rem}.plats{grid-template-columns:repeat(4,1fr)}.plat{height:140px}.plat img{height:90px}.outil img{height:74px}.outil{min-height:124px}.etiquette{font-size:1.08rem}.phrase{font-size:1.45rem}}
+@media (min-width:600px) and (max-width:899px) and (min-height:700px){.chef,.bulle{font-size:1.08rem}.plats{grid-template-columns:repeat(4,1fr)}.plat{height:140px}.plat img{height:90px}.outil img{height:74px}.outil{min-height:124px}.etiquette,.trou.plein{font-size:1.08rem}.phrase{font-size:1.45rem}}
 @media (prefers-reduced-motion:reduce){.brille,.demo{display:none}.monstre{--duree:.01s!important}.monstre.gonfle .corps{animation:none}.sprite{animation-duration:4s}}

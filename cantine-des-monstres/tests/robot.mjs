@@ -25,7 +25,7 @@ const etiquettes = async (n, i) => { await page.waitForSelector('.trou'); if (i 
   await page.waitForTimeout(800); };
 let k = 0;
 for (let i = DE; i < A; i++) {
-  await page.waitForSelector('.trou', { timeout: 9000 }); if (i === 0 || i > 6) await vue('01-grandeurs' + i); await etiquettes('grandeurs' + i, i);
+  await page.waitForSelector('.trou', { timeout: 9000 }); await page.waitForTimeout(150); if (i === 0 || i > 6) await vue('01-grandeurs' + i); await debord('grandeurs' + i); await etiquettes('grandeurs' + i, i);
   await page.waitForSelector('.plats'); await page.waitForTimeout(300); await vue(`02-cuisine${i}`); await debord('cuisine' + i);
   // Le plus court chemin, trouvé avec la logique du jeu
   const plan = await page.evaluate(() => { const { cmd } = __cantine.partie(), C = Commandes; return C.chaine(C.solution(cmd)).filter(p => !p.connu).map(p => [cmd.outils.findIndex(o => o.op === p.op.op && (o.libre || o.k === p.op.k)), C.compte(cmd, p.parents[0].n), p.parents[1] ? C.compte(cmd, p.parents[1].n) : null, p.n, p.valeur, cmd.outils.some(o => o.libre && o.op === p.op.op) ? p.op.k : 0]); });

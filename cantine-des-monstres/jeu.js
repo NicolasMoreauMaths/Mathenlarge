@@ -112,28 +112,54 @@
   window.ResizeObserver ? new ResizeObserver(placer).observe(scene) : addEventListener('resize', placer);
 
   // ───── Glisser ou toucher ─────
-  // Un élément « prenable » se glisse sur une cible, ou se touche. saisir(el, { cibles, deposer, toucher })
-  function saisir(el, { cibles, deposer, toucher }) {
+  // Un élément « prenable » se glisse sur une cible, ou se touche. saisir(el, { cibles, portee, zone, deposer, toucher })
+  // Pas besoin de viser juste : la cible libre la plus proche attire la pièce, à moins de `portee` pixels.
+  // Hors de `zone` (la feuille), il faut s'en être vraiment approché : un petit mouvement sur place ne remplit rien.
+  // deposer(cible) répond false si la pièce doit revenir à sa place.
+  const DOUX = matchMedia('(prefers-reduced-motion:reduce)');
+  function fantome(el, r = el.getBoundingClientRect()) {
+    const f = el.cloneNode(true); f.classList.add('fantome'); f.classList.remove('neuf', 'choisi', 'secoue'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    Object.assign(f.style, { width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px' }); document.body.append(f); return f;
+  }
+  // La pièce finit son trajet toute seule : dans la case, dans l'ustensile, ou retour à sa place
+  function voler(f, vers, avale) {
+    const a = f.getBoundingClientRect(), x = vers.left + vers.width / 2 - a.left - a.width / 2, y = vers.top + vers.height / 2 - a.top - a.height / 2;
+    f.classList.remove('leve'); if (DOUX.matches) { f.remove(); return Promise.resolve(); }
+    const v = f.animate([{ translate: '0 0' }, { translate: `${x}px ${y}px`, ...(avale && { scale: .35, opacity: .2 }) }], { duration: Math.min(300, 130 + Math.hypot(x, y) * .6), easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'forwards' });
+    return v.finished.catch(() => {}).then(() => f.remove());
+  }
+  function saisir(el, { cibles, portee, zone, avale, deposer, toucher }) {
     let vientDeGlisser = 0;
     el.addEventListener('pointerdown', e => {
-      if (e.button) return;
-      const x0 = e.clientX, y0 = e.clientY; let f = null, vu = null, r;
-      const cible = (x, y) => { const s = cibles(); return document.elementsFromPoint(x, y).map(n => n.closest(s)).find(n => n && n !== el) || null; };
+      if (e.button || !e.isPrimary) return;
+      const x0 = e.clientX, y0 = e.clientY, haut = e.pointerType === 'mouse' ? 0 : 30; let f = null, vu = null, r, l = [];
+      const cible = (x, y) => {
+        const loin = (c, x, y) => Math.hypot(Math.max(c.left - x, 0, x - c.right), Math.max(c.top - y, 0, y - c.bottom));
+        let mieux = null, d = portee; const xd = r.left + r.width / 2, yd = r.top + r.height / 2; if (Math.hypot(x - xd, y + haut - yd) < 26) return null;
+        const dessus = zone && !loin(zone.getBoundingClientRect(), x, y + haut);
+        l.forEach(n => { const c = n.getBoundingClientRect(), k = loin(c, x, y); if (k < d && (dessus || loin(c, x, y + haut) <= .7 * loin(c, xd, yd))) { d = k; mieux = n; } });
+        return mieux;
+      };
       const bouge = v => {
         if (v.pointerId !== e.pointerId) return;
-        if (!f) { if (Math.hypot(v.clientX - x0, v.clientY - y0) < 7) return; r = el.getBoundingClientRect(); f = el.cloneNode(true); f.classList.add('fantome'); f.classList.remove('neuf', 'choisi'); f.style.width = r.width + 'px'; f.style.height = r.height + 'px'; document.body.append(f); el.style.opacity = .35; Son.jouer('prendre', .4); finDemo(); }
-        f.style.left = r.left + v.clientX - x0 + 'px'; f.style.top = r.top + v.clientY - y0 + 'px';
-        const c = cible(v.clientX, v.clientY); if (c !== vu) { if (vu) vu.classList.remove('cible'); if (c) c.classList.add('cible'); vu = c; }
+        if (!f) {
+          if (Math.hypot(v.clientX - x0, v.clientY - y0) < 6) return;
+          r = el.getBoundingClientRect(); f = fantome(el, r); f.classList.add('leve'); el.classList.add('parti'); l = cibles(); l.forEach(n => n.classList.add('possible')); Son.jouer('prendre', .4); finDemo();
+        }
+        // Au doigt, la pièce passe au-dessus : la main ne la cache pas
+        const x = r.left + v.clientX - x0, y = r.top + v.clientY - y0 - haut; f.style.left = x + 'px'; f.style.top = y + 'px';
+        const c = cible(x + r.width / 2, y + r.height / 2); if (c !== vu) { if (vu) vu.classList.remove('cible'); if (c) c.classList.add('cible'); vu = c; }
       };
       const fin = v => {
         if (v.pointerId !== e.pointerId) return;
         removeEventListener('pointermove', bouge); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin);
-        if (!f) return; vientDeGlisser = Date.now(); el.style.opacity = ''; f.remove(); if (vu) vu.classList.remove('cible');
-        if (vu && v.type === 'pointerup') deposer(vu);
+        if (!f) return; vientDeGlisser = Date.now(); l.forEach(n => n.classList.remove('possible', 'cible'));
+        const ici = vu && v.type === 'pointerup' && vu.getBoundingClientRect(), garde = ici && deposer(vu) !== false;
+        voler(f, garde ? ici : r, garde && avale).then(() => el.classList.remove('parti'));
       };
       addEventListener('pointermove', bouge); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
     });
-    el.addEventListener('click', e => { if (Date.now() - vientDeGlisser < 250) return; toucher(); });
+    el.addEventListener('click', () => { if (Date.now() - vientDeGlisser < 250) return; toucher(); });
   }
   let demoPrevue = 0;
   function montrer(ms, qui) { finDemo(); demoPrevue = setTimeout(() => demo(...qui()), ms); }
@@ -154,19 +180,28 @@
       // La case à remplir reste visible, même quand la bulle du chef change de taille
       const papier = poste.querySelector('.papier'), cadrer = () => { const bas = (papier.querySelector('.encours') || trous[trous.length - 1]).getBoundingClientRect().bottom - papier.getBoundingClientRect().bottom; if (bas > -8) papier.scrollTop += bas + 10; };
       const libre = () => vise && !vise.classList.contains('plein') ? vise : trous.find(t => !t.classList.contains('plein'));
-      cadrer(); if (window.ResizeObserver) { const o = new ResizeObserver(() => papier.isConnected ? cadrer() : o.disconnect()); o.observe(papier); }
+      // Une case vide a exactement la taille d'une étiquette : la pièce et son emplacement
+      const deux = poste.firstChild, taille = () => {
+        const l = [...zone.children], s = getComputedStyle(papier), dedans = papier.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        deux.classList.add('mesure'); deux.style.setProperty('--lw', 'max-content'); const w = Math.ceil(Math.min(Math.max(innerWidth < 900 ? 84 : 130, ...l.map(b => b.getBoundingClientRect().width)), (dedans - 36) / 2, 230));
+        deux.style.setProperty('--lw', w + 'px'); const h = Math.ceil(Math.max(...l.map(b => b.getBoundingClientRect().height)));
+        deux.style.setProperty('--lh', h + 'px'); deux.style.setProperty('--col', zone.clientWidth >= 4 * w + 24 ? 4 : 2); deux.classList.remove('mesure'); cadrer();
+      };
+      const tourne = () => papier.isConnected ? taille() : removeEventListener('resize', tourne); addEventListener('resize', tourne);
+      if (window.ResizeObserver) { const o = new ResizeObserver(() => papier.isConnected ? cadrer() : o.disconnect()); o.observe(papier); }
       trous.forEach(t => t.onclick = () => { if (t.classList.contains('plein')) return; trous.forEach(x => x.classList.remove('vise')); vise = t; t.classList.add('vise'); });
       etiquettes.forEach(e => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'etiquette'; b.textContent = e.t; zone.append(b);
         const poser = t => {
-          if (!t || t.classList.contains('plein')) return; finDemo();
+          if (!t || t.classList.contains('plein')) return false; finDemo();
           const mauvaisTrou = t.dataset.g && t.dataset.g !== e.g;
-          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? `À cet endroit, on attend ${C.premiere(P.cmd).attendu}.` : marche() ? 'À cet endroit, on attend un prix.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return; }
-          t.textContent = e.t; t.classList.add('plein'); t.classList.remove('vise'); vise = null; b.classList.add('usee'); b.disabled = true; Son.jouer('craie', .6);
+          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? `À cet endroit, on attend ${C.premiere(P.cmd).attendu}.` : marche() ? 'À cet endroit, on attend un prix.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return false; }
+          t.textContent = e.t; t.classList.add('plein', 'arrive'); setTimeout(() => t.classList.remove('arrive'), DOUX.matches ? 0 : 230); t.classList.remove('vise'); vise = null; b.classList.add('usee'); b.disabled = true; Son.jouer('craie', .6);
           if (!libre()) { trous.forEach(x => x.disabled = true); setTimeout(fini, 650); }
         };
-        saisir(b, { cibles: () => '.trou:not(.plein)', deposer: poser, toucher: () => poser(libre()) });
+        saisir(b, { cibles: () => trous.filter(t => !t.classList.contains('plein')), portee: 240, zone: papier, deposer: poser, toucher: () => { const t = libre(), de = b.getBoundingClientRect(); if (t && poser(t) !== false) voler(fantome(b, de), t.getBoundingClientRect()); } });
       });
+      taille(); document.fonts.ready.then(tourne);
       if (exemple) montrer(600, () => [[...zone.children].find((_, i) => etiquettes[i].ok), trous[0]]);
     });
   }
@@ -249,8 +284,7 @@
     const zo = poste.querySelector('.outils'), zp = poste.querySelector('.plats');
     c.outils.forEach((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'outil'; b.dataset.i = i; b.dataset.cible = 'outil';
-      b.setAttribute('aria-label', `${marche() ? '' : o.nom + ' : '}${o.verbe}`); b.innerHTML = `<img src="images/outil-${lieu().images}${imageOutil[o.op]}.webp" alt="" draggable="false"><span>${o.verbe}</span><em>${o.signe}</em>`;
-      if (P.cuve && P.cuve.o === o) b.insertAdjacentHTML('beforeend', `<i class="dedans">${C.compte(c, P.cuve.plat.n)}</i>`);
+      b.setAttribute('aria-label', `${marche() ? '' : o.nom + ' : '}${o.verbe}`); b.innerHTML = `<img src="images/outil-${lieu().images}${imageOutil[o.op]}.webp" alt="" draggable="false"><span>${P.cuve && P.cuve.o === o ? `<i class="dedans">${marche() ? C.compte(c, P.cuve.plat.n) : P.cuve.plat.n} ${o.signe} ?</i>` : o.verbe}</span><em>${o.signe}</em>`;
       b.onclick = () => {
         if (P.choisi) return dansOutil(P.choisi, b);
         if (P.cuve && P.cuve.o === o) { P.cuve = null; cuisine(); return dire('<p>C\'est vidé. Recommence quand tu veux.</p>', aide()); }
@@ -265,7 +299,7 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${marche() ? 'lot' : 'pla
       b.innerHTML = `<img src="images/plat-${c.matiere}.webp" alt="" draggable="false"><span class="ard">${C.compte(c, p.n)}<b>${p.valeur === null ? '?' + NB + m.unite : C.quantite(p.valeur, m)}</b></span>`;
       const bloc = document.createElement('div'); bloc.className = 'bloc'; bloc.append(b);
       if (!p.connu && p.valeur !== null) { const s = document.createElement('button'); s.type = 'button'; s.className = 'crayon'; s.setAttribute('aria-label', `Changer ${m.unite === '€' ? 'le prix' : 'la quantité'} pour ${C.compte(c, p.n)}`); s.innerHTML = '<svg viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg>'; s.onclick = () => ardoise(p); bloc.append(s); }
-      saisir(b, { cibles: () => '[data-cible]', deposer: z => { if (p.valeur === null) return ardoise(p); z.dataset.cible === 'table' ? servir(p) : dansOutil(p, z); }, toucher: () => {
+      saisir(b, { cibles: () => [...poste.querySelectorAll('.outil'), document.querySelector('#scene')], portee: 26, avale: true, deposer: z => { if (p.valeur === null) { ardoise(p); return false; } z.dataset.cible === 'table' ? servir(p) : dansOutil(p, z); return true; }, toucher: () => {
         finDemo(); if (p.valeur === null) return ardoise(p);
         P.choisi = P.choisi === p ? null : p; Son.jouer('prendre', .4);
         poste.querySelectorAll('.plat').forEach(x => x.classList.toggle('choisi', x === b && !!P.choisi)); poste.querySelectorAll('.outil').forEach(x => x.classList.toggle('pret', !!P.choisi));

@@ -32,5 +32,6 @@ Les nombres changent à chaque partie. La partie est gardée sur l'appareil, tab
 ## Vérifier
 ```bash
 node --test tests/*.test.js            # chaque commande est faisable, avec des nombres simples
+node tests/glisser.mjs tel             # le geste de glisser, en visant mal exprès
 node tests/robot.mjs tel /tmp/vues 0-3 # joue dans un navigateur : tel, petit, couche ou pc
 ```
