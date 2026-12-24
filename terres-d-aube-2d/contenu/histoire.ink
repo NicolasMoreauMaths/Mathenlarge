@@ -1234,7 +1234,7 @@ Faussaire : Bravo, capitaine. Bravo, {prenom}. Quel beau duel ! Pendant ce temps
 Capitaine Armand : Mon conseiller ! C'était... c'était toi !
 Faussaire : Vesper l'avait promis : le Rempart tomberait de l'intérieur. Merci pour l'accueil !
 ~ faussaire_parti = true
->>> fuir faussaire -4.4 1.6
+>>> fuir faussaire 4.4 1.6
 Il ne reste qu'un petit mot, posé sur la neige.
 >>> donner mot 1
 Capitaine Armand : J'ai fermé ma porte à la bonne personne, et je l'ai ouverte à la mauvaise. Pardonne-moi.

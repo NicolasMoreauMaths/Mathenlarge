@@ -20,6 +20,7 @@ D={
   ["Chest_Wood",37.6,11.8,-14,1,.55]],"cristaux":[],"rails":[[[12.2,1.7],[24.8,1.7],"Rail"]],
 "fermetures":{"_lisez-moi":"Ce qui ferme un passage tant que l'histoire ne l'ouvre pas : peint à part (AVEC=ombre), puis posé par le jeu en calque.","ombre":{"cristaux":[["Cristal_A",23.5,24.3,0,1.9,"#3a2a66",0,1.2],["Cristal_B",22.2,24.0,60,1.45,"#33255c",0,.8],["Cristal_B",24.8,24.1,-40,1.4,"#33255c",0,.8],["Cristal_C",23.0,23.4,20,.9,"#40306e",0,.5],["Cristal_C",24.2,23.4,-70,.95,"#40306e",0,.5]]}},"clotures":[],"lanternes":[[4.4,4.6],[10.6,4.8],[14.0,7.2],[21.4,7.0],[21.4,20.8],[25.6,20.9],[3.9,10.4]],
 "champignons":[[-3.0,18.4],[11.6,17.4],[2.0,13.2],[-1.2,1.0],[36.4,12.6],[17.6,18.8]],
+"percees":[{"nom":"cachette","largeur":.45,"points":[[22.4,5.25],[26.2,5.45]]}],
 "herbes_hautes":[{"nom":"rive","ou":[-1.0,15.2],"rayon":2.5},{"nom":"lueurs","ou":[28.4,17.0],"rayon":2.0},{"nom":"cachette","ou":[34.2,9.6],"rayon":2.2}],"massifs":[],
 "degage":[[2,0,2.4],[17.5,3.4,5.4],[23.5,17.5,4.8],[23.5,29,4.6],[5.5,15.4,3.2],[36,10.6,2.6]],
 "arenes":{"_lisez-moi":"Décors des duels, photographiés par outils/arene.py. oeil et vise : [est, nord, hauteur] en mètres ; angle : largeur du champ en degrés.","ciels":{"aube":{"degrade":[[0,"#1a1838"],[.6,"#0b0a18"]],"nuage":"#1a1838","nuages":0,"clarte":1}},
