@@ -40,7 +40,7 @@ D={"_lisez-moi":"Fabriqué par outils/carte_givrepic.py. La carte de Givrepic : 
  "herbe":{"modele":"Grass_Common_Short","densite":.4,"echelle":[.2,.36],"ecart_chemin":.5},"herbe_haute":{"modele":"Grass_Common_Tall","densite":15,"echelle":[.42,.62]}},
 "arenes":{"_lisez-moi":"Décors des duels, photographiés par outils/arene.py. oeil et vise : [est, nord, hauteur] en mètres ; angle : largeur du champ en degrés.","ciels":{"aube":{"degrade":[[0,"#f3e6ee"],[.07,"#dcd9f0"],[.22,"#b3cdf0"],[.6,"#6f9fe0"]],"nuage":"#ffffff","nuages":.85,"clarte":1}},
  "givre":{"oeil":[-5.4,-20.4,3.4],"vise":[.4,-6.0,-.3],"angle":50,"oter":[[-2.4,-18.4]],"vide":[[-3,-14.6,6]]},
- "camp":{"oeil":[9.4,-20.2,3.5],"vise":[12.8,-8.4,.2],"angle":52,"oter":[[10.2,-15.0]],"vide":[[12.2,-15,6]]},
+ "camp_givre":{"oeil":[9.4,-20.2,3.5],"vise":[12.8,-8.4,.2],"angle":52,"oter":[[10.2,-15.0]],"vide":[[12.2,-15,6]]},
  "place":{"oeil":[0,.2,5.6],"vise":[0,10.4,.9],"angle":56,"oter":[[-2.6,.4],[3.8,1.2]],"vide":[[0,7,6]],"avec":"porte"},
  "palais":{"oeil":[-2.8,19.6,3.4],"vise":[1.2,30.6,.6],"angle":52,"oter":[],"vide":[[-1,24.4,4.5]],"avec":"escalier"},
  "marches":{"oeil":[-10.4,19.4,2.9],"vise":[-10.4,30,.95],"angle":60,"oter":[[-6.6,28.0],[-9.8,25.4],[-15.4,24.6],[-12.4,20.8],[-4.8,20.6]],"vide":[[-10.4,25,6]]},
