@@ -24,7 +24,7 @@ const URLS_TO_CACHE = [
   "katex/contrib/auto-render.min.js",
   "atelier-geo.css",
   "atelier-geo.js",
-  "tourner.js",
+  "orientation.js",
   "data.js",
   "ateliers.js",
   "ateliers.css",
