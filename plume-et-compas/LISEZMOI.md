@@ -160,7 +160,11 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
-Dessins et textes créés pour ce jeu.
+Textes et dessins créés pour ce jeu, sauf les 15 monstres listés dans
+`src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
+à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
+aux couleurs du jeu. Ces crédits s'affichent en bas de la page « Paramètres »
+(`drawing_credits` dans `src/data/interface.json`).
 
 Musiques et bruitages : fichiers placés dans le domaine public (CC0 1.0) par leurs auteurs,
 récupérés sur opengameart.org puis convertis en MP3. La liste (titre, auteur, licence, adresse)

@@ -138,13 +138,14 @@ export function settingsScreen(): string {
     }
     return `<div class="set-row action">${head}${btn("askaction", esc(it.button), "ghost small danger", it.id)}</div>`;
   };
-  const credit = (x: (typeof audio.sources)[number]) =>
+  const credit = (x: { title: string; author: string; license: string; url: string }) =>
     `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fmt(s.credits.line, { title: x.title, author: x.author, license: x.license }))}</a></li>`;
   return (
     `<main class="page paper settings">${backBar(s.title)}` +
     (app.notice ? `<p class="notice" role="status">${icon("ui-ok")}${esc(app.notice)}</p>` : "") +
     s.groups.map((g) => `<section class="set-group"><h2>${esc(g.label)}</h2>${g.items.map(row).join("")}</section>`).join("") +
     `<section class="set-group credits"><h2>${esc(s.credits.title)}</h2><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></section>` +
+    `<section class="set-group credits"><h2>${esc(s.drawing_credits.title)}</h2><p class="lead small">${esc(s.drawing_credits.text)}</p><ul>${s.drawing_credits.sources.map(credit).join("")}</ul></section>` +
     (ui.home ? `<p class="page-foot">${homeLink("site-link", "")}</p>` : "") +
     `</main>`
   );
