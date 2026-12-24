@@ -1,6 +1,6 @@
 // Service worker de Plume & Compas : met le jeu en cache pour jouer hors
 // connexion. Portée limitée au dossier du jeu (chemins relatifs).
-const CACHE = "plume-et-compas-09cf0e7232";
+const CACHE = "plume-et-compas-bf5827f625";
 const FILES = ["./", "./index.html", "./effets.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

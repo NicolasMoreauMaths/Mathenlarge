@@ -117,7 +117,7 @@ export function render(): void {
   lastHand = hand;
   fitCards(root);
   effets()?.monter();
-  if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind], s = run.screen; if (s.kind === "combat" && s.combat.tier === "boss") cue("boss.enter", s.combat.enemies[0]?.id); else if (c) cue(c); }
+  if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind], s = run.screen; if (s.kind === "combat" && s.combat.tier === "boss") { if (!effets()?.enMarche) cue("boss.enter", s.combat.enemies[0]?.id); } else if (c) cue(c); }
   else if (drawn) cue("card.draw");
   scene(...currentScene());
   if (scroll !== null) { const sc = $("#map-scroll") ?? $(".room-body, .page, .title"); if (sc) sc.scrollTop = scroll; }
@@ -383,7 +383,7 @@ function playSelected(targetUid?: number): void {
   const uid = inst.uid;
   const go = (outcome: Outcome | "none") => void resolveMove(combat, () => combatPlay(run, app.content, uid, card.def.target === "enemy" ? targetUid : undefined, outcome), uid);
   if (!needsQuiz(app.content, card.def)) { go("none"); return; }
-  if (__ESSAI__) { const r = essai?.reponse(); if (r) { go(r); return; } }
+  if (__ESSAI__) { const r = essai?.reponse(); if (r) { effets()?.question(essai!.exercice(card.def.tags)); go(r); return; } }
   const ex = drawQuestion(card.def.tags);
   if (!ex) { go("hinted"); return; }
   app.busy = true;
@@ -400,6 +400,7 @@ function playSelected(targetUid?: number): void {
     },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
+    effets()?.question(ex);
     go(outcome);
   });
 }

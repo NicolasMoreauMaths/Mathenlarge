@@ -9,6 +9,7 @@ import { $, $$, art, esc, reducedMotion } from "../ui/dom.ts";
 import { render } from "../ui/main.ts";
 import { brancher, hoteDuJeu } from "../ui/effets.ts";
 import { creer } from "../ui/spectacle/entree.ts";
+import type { Question } from "../ui/spectacle/preuve.ts";
 import type { Spectacle } from "../ui/spectacle/spectacle.ts";
 import type { Outcome } from "../ui/quizview.ts";
 import plan from "./combat.json";
@@ -27,6 +28,10 @@ const chefs = app.content.encounters.filter((e) => e.tier === "boss").sort((a, b
 for (const { def } of chefs) if (def.signature) def.pattern = { type: "cycle", sequence: [def.signature, Object.keys(def.moves).find((m) => m !== def.signature)!] };
 /** « Parfois fausses » : une erreur au deuxième coup, puis tous les quatre. */
 essai.reponse = () => (choix === "parfois" ? (++coups % 4 === 2 ? "wrong" : "correct") : (choix || null) as Outcome | null);
+
+// une réponse par thème, chacune son tour
+const exemples: Record<string, Question[]> = Object.fromEntries(Object.entries(plan.exemples).map(([t, l]) => [t, l.map((x) => ({ type: "numeric", ...x }))])), vus: Record<string, number> = {};
+essai.exercice = (tags) => { const t = tags.find((x) => exemples[x]); if (!t) return null; const n = (vus[t] = (vus[t] ?? -1) + 1); return exemples[t]![n % exemples[t]!.length]!; };
 
 function lancer(): void {
   const { content } = app;

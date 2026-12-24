@@ -16,7 +16,7 @@ declare module "virtual:essai" {
   export const essai: {
     /** réponse donnée d'office, pour comparer les effets sans répondre aux questions */
     reponse(): Outcome | null;
-    fini(): void;
+    fini(): void; exercice(tags: string[]): import("../ui/spectacle/preuve.ts").Question | null;
   } | null;
 }
 declare module "*.webp" { const url: string; export default url; }

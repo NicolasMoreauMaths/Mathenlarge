@@ -10,6 +10,9 @@ import { BOSS, annonce, entrer, surgir } from "./boss/index.ts";
 import type { Boss } from "./boss/commun.ts";
 import gestes from "./gestes.json";
 import { Marques } from "./marques.ts";
+import { prouver } from "./maths.ts";
+import { lire } from "./preuve.ts";
+import type { Preuve, Question } from "./preuve.ts";
 import type { Perso } from "./perso.ts";
 import { PERSOS } from "./persos/index.ts";
 import { Scene, douce, hasard, lance, parmi, rebond } from "./scene.ts";
@@ -22,7 +25,7 @@ const GESTE = new Map((Object.entries(gestes) as [Geste, string[]][]).flatMap(([
 export type Zone = Point & { l: number; bas: number };
 /** Un bout du monstre, sa place de départ et sa direction depuis le centre. */
 export type Morceau = { m: Mesh; x: number; y: number; dx: number; dy: number };
-export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean };
+export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean; /** ce que la bonne réponse permet de montrer */ preuve: Preuve | null };
 /** Une encre foncée est bue par le papier : la tache doit rester pâle, on lit par-dessus. */
 const sombre = (c: number): boolean => (c >> 16) + ((c >> 8) & 255) + (c & 255) < 380;
 /** Le dessin sans ce que les effets ont pu lui ajouter. */
@@ -47,6 +50,9 @@ export class Spectacle {
   /** bonnes réponses d'affilée */
   serie = 0;
   private combat: CombatState | null = null;
+  private preuve: Preuve | null = null;
+  /** monstres vaincus dont les morceaux sont déjà tombés */
+  private tombes = new Set<string>();
   private partie = "";
   /** grandes scènes déjà vues dans cette partie */
   private vues = new Set<string>();
@@ -79,13 +85,15 @@ export class Spectacle {
     const chef = nouveau && e.combat.turn <= 1 ? e.combat.enemies.find((x) => BOSS[x.id] && x.hp > 0) : null;
     if (chef) { hote.son("boss.enter", chef.id); void this.grande(`entree-${chef.id}`, () => entrer(this, BOSS[chef.id]!, `e${chef.uid}`, hote.app.content.enemies[chef.id]?.name ?? "")).catch((x: unknown) => console.warn("effet ignoré", x)); }
   }
+  /** La question vient d'être réussie : la carte qui suit montrera la réponse. */
+  question(ex: Question | null): void { this.preuve = ex && lire(ex); }
   /** L'id du monstre, d'après sa place dans la page. */
   private quel(el: HTMLElement | null): string { return this.combat?.enemies.find((x) => `e${x.uid}` === el?.dataset.ref)?.id ?? ""; }
   private marquer(): void {
     const c = document.querySelector<HTMLElement>(".combat");
     if (c) this.marques.poser(c, css(PERSOS.encrier!.c.encre), this.perso === PERSOS.gomme);
   }
-  nouveauCombat(): void { this.s.essuyer(); this.derniereTache = { t: -9999, x: 0 }; this.poserCarte(); this.serie = 0; this.caches.clear(); this.marques.vider(); }
+  nouveauCombat(): void { this.s.essuyer(); this.derniereTache = { t: -9999, x: 0 }; this.poserCarte(); this.serie = 0; this.caches.clear(); this.tombes.clear(); this.marques.vider(); }
   /** Cache le dessin d'un monstre (même si le jeu réaffiche la page entre-temps), ou le rend. */
   cacher(el: HTMLElement, oui: boolean): void {
     const ref = el.dataset.ref ?? "", n = (this.caches.get(ref) ?? 0) + (oui ? 1 : -1);
@@ -147,6 +155,8 @@ export class Spectacle {
         const def = content.cards[ev.id];
         if (!def) return;
         this.poserCarte();
+        const preuve = this.preuve;
+        this.preuve = null;
         const main = document.querySelector<HTMLElement>(`.hand [data-uid="${ev.uid}"]`);
         if (def.rarity === "legendary") { this.serie = ev.streak; hote.son("legend.play"); await this.grande(def.id, () => this.perso.legende(this, def.art)); return; }
         const perdue = this.serie;
@@ -154,12 +164,13 @@ export class Spectacle {
         const c = this.lever(def.art, main, ev.outcome === "wrong", ev.multiplier, def.type === "attack");
         if (ev.outcome === "wrong") this.perso.faute?.(this, c, perdue);
         if (ev.outcome === "none") await this.s.pause(120);
+        if (preuve && ev.outcome !== "wrong") { if (def.type === "attack") c.preuve = preuve; else await this.prouverCarte(c, preuve); }
         return;
       }
       case "damage": {
         if (ev.target === "player") { this.griffer(z(), ev.amount, ev.blocked); return; }
         const c = this.carte;
-        if (c && ev.source === "player") { await this.voler(c, z()); this.frapper(c, z(), el!, ev.amount, ev.affinity === "weak"); }
+        if (c && ev.source === "player") { await this.voler(c, z()); const fin = c.preuve && c.suite === 1 ? await this.prouverCible(c.preuve, z(), el!, ev.target as number) : null; this.frapper(c, z(), el!, ev.amount, ev.affinity === "weak", !!fin); void fin?.(); }
         else if (ev.source === "player") { if (this.perso.riposte) await this.perso.riposte(this, z()); else this.choc(z(), 0.8, this.perso.c.vif); }
         else this.suinter(z());
         return;
@@ -191,6 +202,7 @@ export class Spectacle {
       case "death": {
         const id = this.quel(el), b = BOSS[id];
         if (b && el) { hote.son("boss.fall", id); await this.grande(`fin-${id}`, () => b.mort(this, el, z())); return; }
+        if (this.tombes.has(el?.dataset.ref ?? "")) { this.nuage(z(), 0xc9b98f); this.gouttes(z(), 18, 1.2); this.s.tacher(parmi(JETS), z().x, z().bas, z().l * 1.3, css(this.perso.c.lavis), 0.7); await this.s.pause(180); return; }
         await (this.perso.mort ?? ((s, e, zone) => s.briser(e, zone)))(this, el!, z()); return;
       }
       case "replay": await this.perso.rejoue?.(this); return;
@@ -209,18 +221,18 @@ export class Spectacle {
     try { await b.special(this, z, this.heros(), el, nom); } finally { t.remove(); }
   }
   /** Une grande scène : en entier la première fois, vite les suivantes. Un toucher ou une touche la fait filer. */
-  async grande(nom: string, jouer: () => Promise<void>): Promise<void> {
+  async grande(nom: string, jouer: () => Promise<void>, revue = REVUE, dire = true): Promise<void> {
     let doigt = false;
     const vue = this.vues.has(nom), passer = (e: Event): void => { e.preventDefault(); e.stopPropagation(); doigt = e.type === "pointerdown"; this.s.vitesse = PASSER; aide.remove(); };
     this.vues.add(nom);
     // le toucher qui passe la scène ne doit rien choisir dessous
     const avaler = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
     addEventListener("click", avaler, true);
-    this.s.vitesse = vue || this.leger ? REVUE : 1;
+    this.s.vitesse = vue || this.leger ? revue : 1;
     const aide = document.createElement("p");
     aide.className = "passer";
     aide.textContent = hote.app.content.ui.effects.skip;
-    if (!vue && !this.leger) document.body.append(aide);
+    if (dire && !vue && !this.leger) document.body.append(aide);
     for (const t of ["pointerdown", "keydown"]) addEventListener(t, passer, true);
     try { await jouer(); } finally {
       for (const t of ["pointerdown", "keydown"]) removeEventListener(t, passer, true);
@@ -228,6 +240,27 @@ export class Spectacle {
       this.s.vitesse = 1;
       aide.remove();
     }
+  }
+  /** La bonne réponse se voit sur le monstre. Rend la fin de l'effet, à jouer avec le coup. */
+  private async prouverCible(q: Preuve, z: Zone, el: HTMLElement, uid: number): Promise<(() => Promise<void>) | null> {
+    const svg = el.querySelector<SVGElement>(".sprite svg"), ref = el.dataset.ref ?? "";
+    if (!svg) return null;
+    const foe = this.combat?.enemies.find((x) => x.uid === uid), reste = !!foe && (foe.hp > 0 || !!BOSS[foe.id]), garde = q.t === "angle";
+    const r = Math.max(56, Math.min(z.l * 0.56, innerHeight * 0.2, innerWidth * 0.29)), haut = (document.querySelector(".hud")?.getBoundingClientRect().bottom ?? 0) + r * 1.35;
+    let fin: () => Promise<void> = async () => {};
+    await this.grande(`preuve-${q.t}`, async () => { const pret = prouver(this, q, brut(svg), { x: z.x, y: Math.max(z.y, haut), r, reste }); if (!garde) this.cacher(el, true); fin = await pret; }, 1.35, false);
+    if (!garde && !reste) this.tombes.add(ref);
+    return async () => { await fin(); if (!garde && reste) this.cacher(el, false); };
+  }
+  /** Une carte qui ne frappe pas : la réponse se dessine sur la carte levée. */
+  private async prouverCarte(c: Carte, q: Preuve): Promise<void> {
+    await c.pret;
+    const d = c.dessin;
+    if (!d) return;
+    const r = Math.max(52, Math.min(82, innerWidth * 0.12)), haut = document.querySelector(".hud")?.getBoundingClientRect().bottom ?? 0;
+    d.visible = false;
+    await this.grande(`preuve-${q.t}`, async () => { const fin = await prouver(this, q, hote.svgs[c.art] ?? "", { x: Math.max(r * 1.5, d.x), y: Math.max(haut + r * 1.4, d.y), r, reste: true }); void fin(); }, 1.35, false);
+    d.visible = true;
   }
   /** Une attaque levée qui n'a pas encore frappé : ce qui arrive au personnage ne la consomme pas. */
   private get enAttente(): boolean { return !!this.carte?.attaque && !this.carte.suite; }
@@ -238,7 +271,7 @@ export class Spectacle {
     const p = this.perso.c, r = main?.getBoundingClientRect(), h = this.heros();
     const de = r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.3 } : h;
     const t = Math.max(84, Math.min(140, innerWidth * 0.2)), a = { x: h.x + h.l * 0.55, y: Math.max(h.y - h.l * 0.75 - t * 0.2, (document.querySelector(".hud")?.getBoundingClientRect().bottom ?? 0) + t * 0.62) };
-    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false };
+    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false, preuve: null };
     this.carte = c;
     c.pret = (async () => {
       const d = c.dessin = this.s.poser(await this.texture(hote.svgs[art] ?? "", 240, true), { ...de, taille: t });
@@ -311,11 +344,13 @@ export class Spectacle {
 
   // ── Impacts ──────────────────────────────────────────────────────────────
 
-  private frapper(c: Carte, z: Zone, el: HTMLElement, degats: number, faible: boolean): void {
+  private frapper(c: Carte, z: Zone, el: HTMLElement, degats: number, faible: boolean, montre = false): void {
     const f = c.force * (faible ? 1.2 : 1) * Math.min(1.25, 0.85 + degats / 40), p = this.perso.c;
     this.s.arret(c.rate ? 0 : 40 + 45 * (f - 0.8));
     if (c.rate) { this.tacheMonstre(z, 0.55, GRIS); this.gouttes(z, 6, 0.7, GRIS); return; }
-    if (!this.perso.coup?.(this, c, z, el, f)) {
+    // la réponse a déjà frappé à sa façon : pas de deuxième geste par-dessus
+    if (montre) this.choc(z, f * 0.7, p.vif);
+    else if (!this.perso.coup?.(this, c, z, el, f)) {
       if (c.geste === "plume") this.trait(z, f);
       else if (c.geste === "eclair") this.foudre(z, f);
       else if (c.geste === "coupe") void this.couper(el, z, f);
@@ -323,7 +358,7 @@ export class Spectacle {
       else if (c.geste === "encre") this.eclabousser(z, f * 1.15);
       else this.choc(z, f, p.vif);
     }
-    if (c.geste !== "eclair") this.gouttes(z, 16 * f, f);
+    if (montre || c.geste !== "eclair") this.gouttes(z, 16 * f, f);
     if (faible) this.choc({ ...z, x: z.x + z.l * 0.3, y: z.y - z.l * 0.3 }, 0.55, p.feu);
     this.secouer(3 + 5 * f);
   }
