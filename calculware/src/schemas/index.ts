@@ -6,4 +6,5 @@ export * from "./modifiers.ts";
 export * from "./collectibles.ts";
 export * from "./achievements.ts";
 export * from "./rules.ts";
+export * from "./scenes.ts";
 export { AudioFile, CUES, WAVES } from "./audio.ts";

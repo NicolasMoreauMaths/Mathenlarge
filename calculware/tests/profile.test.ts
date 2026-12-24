@@ -69,6 +69,14 @@ test("échange : il faut les points, et un bibelot qui manque", () => {
   assert.deepEqual([p.points, p.collection[item.id]], [3, 1]);
 });
 
+test("sauvegarde incomplète : chaque compteur garde son propre contenu", () => {
+  const p = readProfile(content, { version: 1, stats: { rounds: 0 } }, 1)!;
+  const { p: after, unlocked } = play(p, {});
+  assert.equal(Object.keys(after.stats.bosses_beaten).length, 1);
+  assert.deepEqual(after.collection, {});
+  assert.ok(!unlocked.includes("patron-du-boss") && !unlocked.includes("boss-au-petit-dejeuner"));
+});
+
 // ── Progression et succès ────────────────────────────────────────────────────
 
 test("un chapitre sans faute : jetons, statistiques et succès", () => {

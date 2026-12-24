@@ -20,7 +20,7 @@ export function readRawContent(dir = DATA_DIR): RawContent {
   const presetDir = join(dir, "math-presets");
   return {
     characters: one("characters"), microgames: one("microgames"), modifiers: one("modifiers"), collectibles: one("collectibles"),
-    achievements: one("achievements"), rules: one("rules"), audio: one("audio"),
+    achievements: one("achievements"), rules: one("rules"), audio: one("audio"), scenes: one("scenes"), texts: one("texts"),
     presets: readdirSync(presetDir).filter((f) => f.endsWith(".json")).sort().map((f) => ({ file: `math-presets/${f}`, data: readJson(join(presetDir, f)) })),
   };
 }

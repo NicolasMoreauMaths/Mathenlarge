@@ -6,18 +6,19 @@ import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import type { Rules } from "../schemas/rules.ts";
+import type { Scenes, Texts } from "../schemas/scenes.ts";
 
 /** Fichiers tels que lus sur le disque, pas encore vérifiés. */
 export type RawContent = {
   characters: unknown; microgames: unknown; modifiers: unknown; collectibles: unknown;
-  achievements: unknown; rules: unknown; audio: unknown;
+  achievements: unknown; rules: unknown; audio: unknown; scenes: unknown; texts: unknown;
   presets: { file: string; data: unknown }[];
 };
 
 export type Content = {
   characters: Character[]; microgames: Microgame[]; modifiers: Modifier[];
   categories: { id: string; label: string }[]; collectibles: Collectible[];
-  achievements: Achievement[]; rules: Rules; audio: AudioFile; presets: Preset[];
+  achievements: Achievement[]; rules: Rules; audio: AudioFile; scenes: Scenes; texts: Texts; presets: Preset[];
 };
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };

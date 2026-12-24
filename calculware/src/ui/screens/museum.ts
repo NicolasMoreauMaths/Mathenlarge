@@ -1,0 +1,94 @@
+import { exchange, exchangePrice, ownedCount } from "../../engine/capsules.ts";
+import { progressOf } from "../../engine/achievements.ts";
+import { reward } from "../../engine/profile.ts";
+import { formatNumber } from "../../engine/math/quantity.ts";
+import type { Collectible } from "../../schemas/collectibles.ts";
+import type { App, Screen } from "../app.ts";
+import { icon } from "../art.ts";
+import { Bust } from "../cast.ts";
+import { clamp, h } from "../dom.ts";
+import { sceneOf } from "../scene.ts";
+import { trinket } from "../trinket.ts";
+import { rarityKey } from "./capsules.ts";
+import { hub } from "./hub.ts";
+
+type Tab = "items" | "people" | "success";
+
+export const museum = (app: App, start: Tab = "items", open: string | null = null): Screen => {
+  const { content, t } = app, back = () => app.go(() => hub(app));
+  const body = h("div", { class: "museum-body" }), tabs = h("div", { class: "tabs", role: "tablist" }), points = h("span", { class: "purse points-purse" });
+  let tab = start;
+
+  const items = () => {
+    const mine = app.profile.collection;
+    points.replaceChildren(icon("etincelles"), h("b", {}, t("caps.points", { n: app.profile.points })));
+    return h("div", { class: "cabinet-wall" }, h("p", { class: "wall-count" }, t("caps.owned", { n: ownedCount(content, app.profile), m: content.collectibles.length })), ...content.categories.map((cat) => h("section", { class: "shelf" }, h("h2", {}, cat.label),
+      h("div", { class: "shelf-row" }, ...content.collectibles.filter((c) => c.category === cat.id).map((c) => h("button", { type: "button", class: `choice spot ${mine[c.id] ? "" : "missing"}`, "data-rarity": c.rarity, "data-item": c.id, "aria-label": mine[c.id] ? c.name : `${t("museum.missing")} (${t(rarityKey(c.rarity))})`, onclick: () => inspect(c) }, trinket(c, !!mine[c.id]), h("small", {}, mine[c.id] ? c.name : "?")))))));
+  };
+
+  /** Vitrine : on tourne le bibelot du doigt, on s'approche. */
+  const inspect = (c: Collectible) => {
+    const copies = app.profile.collection[c.id] ?? 0, price = exchangePrice(content, c);
+    let rx = 0, ry = 0, zoom = 1;
+    const thing = trinket(c, copies > 0), stage = h("div", { class: "vitrine", style: `--main:${c.visual_preset.main_color};--accent:${c.visual_preset.accent_color}` }, thing);
+    const pose = () => { thing.style.transform = `scale(${zoom}) rotateX(${rx}deg) rotateY(${ry}deg)`; thing.style.setProperty("--sheen", `${50 + ry * 1.2}%`); };
+    const slider = h("input", { type: "range", min: 0.8, max: 1.9, step: 0.05, value: 1, "aria-label": t("museum.zoom") });
+    slider.addEventListener("input", () => { zoom = Number(slider.value); pose(); });
+    stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); thing.classList.add("handled"); });
+    stage.addEventListener("pointermove", (e) => { if (!stage.hasPointerCapture(e.pointerId)) return; ry = clamp(ry + e.movementX * 0.5, -55, 55); rx = clamp(rx - e.movementY * 0.5, -40, 40); pose(); });
+    const release = () => { rx = 0; ry = 0; thing.classList.remove("handled"); pose(); };
+    stage.addEventListener("pointerup", release); stage.addEventListener("pointercancel", release);
+    stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clamp(zoom - Math.sign(e.deltaY) * 0.1, 0.8, 1.9); slider.value = String(zoom); pose(); }, { passive: false });
+    const lack = price - app.profile.points;
+    const close = app.dialog(h("div", { class: "inspect" }, stage, h("div", { class: "inspect-text" },
+      h("span", { class: "rarity", "data-rarity": c.rarity }, t(rarityKey(c.rarity))),
+      h("h2", {}, copies ? c.name : t("museum.missing")), h("p", {}, copies ? c.quirky_note : t("museum.missing_text")),
+      copies ? h("label", { class: "zoom" }, icon("loupe"), slider) : null,
+      copies ? h("small", {}, `${t("museum.turn_help")} · ${t("museum.copies", { n: copies })}`)
+        : app.button(lack > 0 ? t("museum.not_enough", { n: lack }) : t("museum.exchange", { n: price }), () => {
+          const p = exchange(content, app.profile, c.id);
+          if (!p) return;
+          close();
+          app.gain(reward(content, p));
+          app.cue("capsule_open");
+          render();
+          inspect(c);
+        }, { cls: "gold", disabled: lack > 0, art: "etincelles" }))), { cls: "wide" });
+  };
+
+  const people = () => {
+    const st = app.profile.stats;
+    return h("div", { class: "people" }, ...content.characters.map((c) => {
+      const s = st.characters[c.id], boss = st.bosses_beaten[c.boss_microgame_id] ?? 0, best = app.profile.best[`story:${c.id}`];
+      const fact = (label: string, value: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+      return h("article", { class: "poster person", style: `--main:${c.archetype_color};--accent:${c.accent_color}` }, h("div", { class: "person-pic" }, new Bust(c.id, content.scenes, boss ? "joie" : "calme").el),
+        h("div", { class: "person-text" }, h("h2", {}, c.name), h("em", {}, c.title), h("p", {}, c.bio),
+          s ? h("dl", {}, fact(t("stats.played"), formatNumber(s.played)), fact(t("stats.won"), formatNumber(s.won)), fact(t("stats.rate"), `${Math.round(s.won / s.played * 100)}\u00A0%`), ...(best ? [fact(t("stats.best"), formatNumber(best))] : [])) : h("p", { class: "small" }, t("stats.none")),
+          s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss")) : null));
+    }));
+  };
+
+  const success = () => h("div", { class: "medals" }, ...content.achievements.map((a) => {
+    const got = app.profile.achievements.includes(a.id), hide = a.secret && !got, { value, goal } = progressOf(content, app.profile, a);
+    return h("article", { class: `poster medal ${got ? "got" : ""}` }, icon(got ? "trophee" : hide ? "cadenas" : "medaille"), h("div", {}, h("h2", {}, hide ? t("museum.secret") : a.name), h("p", {}, hide ? t("museum.secret_text") : a.description),
+      got || hide || goal <= 1 ? null : h("div", { class: "meter", style: `--p:${Math.min(1, value / goal)}`, role: "img", "aria-label": `${Math.min(value, goal)} / ${goal}` }, h("i"), h("span", {}, `${formatNumber(Math.min(value, goal))} / ${formatNumber(goal)}`))),
+      h("span", { class: "prize-tokens" }, icon("jeton"), String(a.reward_tokens)));
+  }));
+
+  const TABS: [Tab, string, string][] = [["items", t("museum.items"), "sablier-horizontal"], ["people", t("museum.people"), "chapiteau"], ["success", t("museum.success"), "trophee"]];
+  const render = () => {
+    tabs.replaceChildren(...TABS.map(([id, label, art]) => h("button", { type: "button", class: `tab ${id === tab ? "on" : ""}`, role: "tab", "aria-selected": id === tab ? "true" : "false", onclick: () => { tab = id; render(); } }, icon(art), h("span", {}, label))));
+    const y = body.scrollTop, same = body.dataset.tab === tab;
+    points.hidden = tab !== "items";
+    body.dataset.tab = tab;
+    body.replaceChildren(tab === "items" ? items() : tab === "people" ? people() : success());
+    body.scrollTop = same ? y : 0;
+  };
+  render();
+  const bar = app.bar(t("museum.title"), back, false);
+  bar.append(points);
+  return {
+    theme: content.audio.screens.museum, back, el: h("main", { class: "screen museum" }, sceneOf(app, null), bar, tabs, body),
+    shown: () => { const c = content.collectibles.find((x) => x.id === open); if (c) { body.querySelector(`[data-item="${c.id}"]`)?.scrollIntoView({ block: "center" }); inspect(c); } },
+  };
+};

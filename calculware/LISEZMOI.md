@@ -3,11 +3,9 @@
 Micro-jeux frénétiques de mathématiques, de la 6e à la 3e. Jeu pour les élèves uniquement :
 ni mode enseignant, ni suivi, ni bilan.
 
-**État : étape 2 sur 3** (données, moteur, son, sauvegarde). Pas encore de jeu à l'écran.
-
-1. Données, schémas Zod, `validate-ware.ts` ← fait
-2. Moteur de rythme, sauvegarde, capsules, son (Web Audio), tests ← fait
-3. Interface
+**État : les 3 étapes sont faites, le jeu est jouable.** Ouvrir `index.html` d'un double-clic suffit :
+tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
+Le jeu n'est pas encore présenté sur l'accueil du site.
 
 ## Commandes
 
@@ -15,6 +13,10 @@ ni mode enseignant, ni suivi, ni bilan.
     npm run validate                  # vérifie tout le contenu
     npm run validate -- --details     # avec le temps de chaque micro-jeu
     npm run check                     # contenu, types et tests
+    npm run build                     # reconstruit index.html, sw.js et manifest.webmanifest
+    npm run dev                       # sert le jeu sur http://localhost:4174, reconstruit à chaque rechargement
+
+Après toute modification de `src/`, lancer `npm run build` : c'est `index.html` qui est publié.
 
 ## Où est quoi
 
@@ -30,6 +32,8 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `achievements.json` | succès |
 | `rules.json` | tempo, modes, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
+| `scenes.json` | décor de chaque personnage, habillage de chaque micro-jeu, dessins des menus |
+| `texts.json` | tous les textes de l'interface, tutoriel, crédits |
 
 ## Ajouter une question
 
@@ -73,9 +77,19 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 Déroulé d'une manche : `announce` → `playing` → `success` ou `correction` → (`speed_up`) → manche suivante.
 Un boss passe par `boss_intro` et pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
 
-Côté interface (étape 3) :
+## L'interface (`src/ui/`)
 
-- `step(…, { type: "tick", dt })` à chaque image ; `draft` pendant un geste, `answer` quand il est validé ;
-- effets `cue` → `audio.cue()`, `pace` → `audio.setPace()`, `reaction` → réplique à afficher,
-  `round` → `applyRound()` et `end` → `applyEnd()`, puis `storage.save()` ;
-- `audio.unlock()` à chaque appui, `followFocus(audio)` une fois au démarrage.
+TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et dessine l'état reçu.
+
+| Fichier | Rôle |
+|---|---|
+| `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
+| `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, capsules, musée, jukebox, réglages |
+| `mechanics/` | les six gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
+| `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
+| `styles.css` | mise en page PC, tablette, téléphone debout et couché |
+
+Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
+Personnages : `src/assets/personnages/` (corps, tête et six visages). Sources et licences : `licences.txt`.
+
+Raccourcis clavier : chiffres pour choisir ou taper, flèches pour viser, Entrée pour valider, P ou Échap pour la pause.

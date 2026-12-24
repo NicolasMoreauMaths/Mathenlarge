@@ -12,9 +12,10 @@ import type { Achievement } from "../schemas/achievements.ts";
 export const PROFILE_VERSION = 1;
 
 const Count = z.number().int().min(0);
-const Tally = z.record(z.string(), Count).catch({});
+// Valeur de secours toujours neuve : un objet partagé ferait avancer plusieurs compteurs à la fois.
+const Tally = z.record(z.string(), Count).catch(() => ({}));
 /** Joués, gagnés, meilleure part de temps restante. */
-const Played = z.record(z.string(), z.object({ played: Count, won: Count, best_time_left: z.number().min(0).max(1) })).catch({});
+const Played = z.record(z.string(), z.object({ played: Count, won: Count, best_time_left: z.number().min(0).max(1) })).catch(() => ({}));
 
 const Volume = z.number().min(0).max(1);
 export type Settings = Content["rules"]["settings_defaults"];
@@ -38,9 +39,9 @@ const schemaFor = (content: Content, seed: number) => {
     collection: Tally,
     capsule_rng: z.object({ s: Count }).catch({ s: seed }),
     /** Micro-jeux déjà rencontrés (leur annonce devient courte). */
-    seen: z.array(z.string()).catch([]),
+    seen: z.array(z.string()).catch(() => []),
     /** Succès débloqués. */
-    achievements: z.array(z.string()).catch([]),
+    achievements: z.array(z.string()).catch(() => []),
     /** Meilleurs scores : « story:tata-tartine », « mixtape ». */
     best: Tally,
     stats: z.object({

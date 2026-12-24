@@ -19,6 +19,7 @@ import type { Microgame, ParamSpec } from "../schemas/microgames.ts";
 import { ModifiersFile } from "../schemas/modifiers.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import { Rules } from "../schemas/rules.ts";
+import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
 import { averageCapsules, storyRuns } from "./capsules.ts";
 import { timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
@@ -315,11 +316,13 @@ export function validateContent(raw: RawContent): Report {
   const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
   const rules = parse(Rules, raw.rules, "rules.json");
   const audio = parse(AudioFile, raw.audio, "audio.json");
+  const scenes = parse(ScenesFile, raw.scenes, "scenes.json");
+  const texts = parse(TextsFile, raw.texts, "texts.json");
   const banks = raw.presets.map((f) => ({ file: f.file, bank: parse(PresetsFile, f.data, f.file) }));
-  if (!characters || !microgames || !modifiers || !coll || !achievements || !rules || !audio || banks.some((b) => !b.bank)) return report;
+  if (!characters || !microgames || !modifiers || !coll || !achievements || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
 
   const presets = banks.flatMap((b) => b.bank!.presets);
-  const content: Content = { characters, microgames, modifiers, categories: coll.categories, collectibles: coll.collectibles, achievements, rules, audio, presets };
+  const content: Content = { characters, microgames, modifiers, categories: coll.categories, collectibles: coll.collectibles, achievements, rules, audio, scenes, texts, presets };
 
   // Identifiants uniques.
   const idLists: [string, { id: string }[]][] = [["characters.json", characters], ["microgames.json", microgames], ["modifiers.json", modifiers], ["collectibles.json", coll.collectibles],
@@ -454,6 +457,22 @@ export function validateContent(raw: RawContent): Report {
   }
 
   checkAudio(content, at("audio.json"));
+
+  // Décors : un par personnage, un par micro-jeu, un par modificateur, et rien en trop.
+  const sayS = at("scenes.json");
+  const covers = (where: string, have: string[], want: string[]) => {
+    for (const id of want) if (!have.includes(id)) sayS(`${where}.${id}`, "décor manquant");
+    for (const id of have) if (!want.includes(id)) sayS(`${where}.${id}`, "inconnu ailleurs dans le contenu");
+  };
+  covers("characters", Object.keys(scenes.characters), characters.map((c) => c.id));
+  covers("microgames", Object.keys(scenes.microgames), microgames.map((m) => m.id));
+  covers("modifiers", Object.keys(scenes.modifiers), modifiers.filter((m) => m.scope === "run").map((m) => m.id));
+  for (const m of microgames) {
+    const skin = scenes.microgames[m.id];
+    if (skin && skin.mechanic_type !== m.mechanic_type) sayS(`microgames.${m.id}`, `habillage prévu pour « ${skin.mechanic_type} », pas pour « ${m.mechanic_type} »`);
+    if (skin?.mechanic_type === "click_target" && (skin.card === null) !== (m.figure !== null)) sayS(`microgames.${m.id}.card`, "null si et seulement si on touche la figure");
+  }
+  for (const s of texts.tutorial) if (!characters.some((c) => c.id === s.character_id)) at("texts.json")("tutorial", `personnage inconnu « ${s.character_id} »`);
 
   report.ok = !issues.some((i) => i.level === "error");
   if (report.ok) report.content = content;
