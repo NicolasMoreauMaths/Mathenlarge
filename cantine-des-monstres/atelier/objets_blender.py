@@ -67,7 +67,7 @@ OBJETS = {
     'charrette': [['@charrette', 0, 0, 0, 1.9, 0, -1.25], ['pot-stew', .1, .86, 0, 1.35], ['pumpkin-basic', -.52, .86, .1, 1.1]],
     'tampon-oui': [['@oui', 0, 0, 0, 1.12]], 'tampon-non': [['@non', 0, 0, 0, 1.12]],
 }
-VUES = {'charrette': dict(l=900, h=760, cam=(0, 1.25, 4.4), vise=.6, fov=30), 'outil-marche-divise': dict(vise=.5, fov=31), 'tampon-oui': dict(vise=.34, fov=28), 'tampon-non': dict(vise=.34, fov=28), 'plat-cuisson': dict(vise=.3, fov=28)}
+VUES = {'charrette': dict(l=900, h=860, cam=(0, 1.45, 4.4), vise=.72, fov=36), 'outil-route-retire': dict(l=860, fov=30), 'outil-marche-divise': dict(vise=.5, fov=31), 'tampon-oui': dict(vise=.34, fov=28), 'tampon-non': dict(vise=.34, fov=28), 'plat-cuisson': dict(vise=.3, fov=28)}
 def objet(nom, l=720, h=600, cam=(0, 2.1, 3.1), vise=.26, fov=27):
     for n, x, y, z, k, *r in OBJETS[nom]:
         g = MONTES[n]() if n in MONTES else food(n, 0, 0, 0); rx, ry, rz = (*r, 0, 0, 0)[:3]; e = (k, k, .1) if n == '@jus' else (k, k, k)

@@ -32,9 +32,13 @@ for n in sorted({os.path.basename(f).split('-')[1] for f in glob.glob(tmp + '/m-
 for f in glob.glob(tmp + '/d-*.png'):
     im = Image.open(f); n = os.path.basename(f)[2:-4]; ecrire(vif(im, 1.15) if 'table' in n or 'ruban' in n else vif(halo(reculer(im.convert('RGB'))) if 'plan' not in n else ImageEnhance.Brightness(im.convert('RGB')).enhance(1.55), 1.12), n, 84)
 for f in glob.glob(tmp + '/o-*.png'):
-    im = demi(f); b = im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
-    m = 6; b = (max(0, b[0] - m), max(0, b[1] - m), min(im.width, b[2] + m), min(im.height, b[3] + m)); ecrire(im.crop(b), os.path.basename(f)[2:-4], 86)
-for f in glob.glob(tmp + '/p-*.png'): ecrire(demi(f), 'bouton-' + os.path.basename(f)[2:-4], 90)
+    im = demi(f); b = im.getchannel('A').point(lambda a: 255 if a > 215 else 0).getbbox()
+    # On cadre sur l'objet, pas sur son ombre : elle s'efface en douceur au bord de l'image
+    m = 14; b = (max(0, b[0] - m), max(0, b[1] - m), min(im.width, b[2] + m), min(im.height, b[3] + m)); im = im.crop(b); y, x = np.mgrid[0:im.height, 0:im.width]
+    bord = np.minimum(1, np.minimum.reduce([x, y, im.width - 1 - x, im.height - 1 - y]) / 12); im.putalpha(Image.fromarray((np.asarray(im.getchannel('A')) * bord).astype(np.uint8))); ecrire(im, os.path.basename(f)[2:-4], 86)
+# Les boutons portent du texte blanc : couleurs plus profondes
+for f in glob.glob(tmp + '/p-*.png'):
+    im = demi(f); a = im.getchannel('A'); im = ImageEnhance.Brightness(im.convert('RGB')).enhance(1 if 'suite' in f else .8); im.putalpha(a); ecrire(im, 'bouton-' + os.path.basename(f)[2:-4], 90)
 # Papiers : le noir et le blanc autour deviennent transparents
 def papier(src, nom, l, clair=1.0, bord=False):
     im = Image.open(f'{dl}/papier/{src}.png').convert('RGBA'); im.thumbnail((l, l), Image.LANCZOS); a = np.asarray(im).astype(float)
