@@ -98,6 +98,63 @@
     Object.assign(l1.shadow.camera, { left: -12, right: 12, top: 9, bottom: -4 }); l1.shadow.radius = 5; l1.shadow.bias = -.002; sc.add(l1);
     return sc;
   }
+  // La route de la livraison : campagne la nuit, une maison à droite (Fantasy Town Kit)
+  async function campagne(large) {
+    g = 53; const sc = new T.Scene(); sc.fog = new T.Fog(0x1c1a48, 14, 40); sc.add(new T.HemisphereLight(0x9a94f0, 0x3a3a40, 1.7));
+    const pose = async (n, x, y, z, k, ry = 0) => { const o = ombres(await ville(n)); o.scale.setScalar(k); o.position.set(x, y, z); o.rotation.y = ry; sc.add(o); return o; };
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x2 = c.getContext('2d'), gr = x2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#14123c'); gr.addColorStop(.5, '#3d2f7e'); gr.addColorStop(.85, '#b0628a'); gr.addColorStop(1, '#e08a72'); x2.fillStyle = gr; x2.fillRect(0, 0, 8, 256);
+    const ct = new T.CanvasTexture(c); ct.colorSpace = T.SRGBColorSpace; const ciel = new T.Mesh(new T.PlaneGeometry(80, 17), new T.MeshBasicMaterial({ map: ct, fog: false, toneMapped: false })); ciel.position.set(0, 6, -20); sc.add(ciel);
+    const lune = new T.Mesh(new T.SphereGeometry(1.15, 32, 24), new T.MeshBasicMaterial({ color: 0xfff0c8, fog: false, toneMapped: false })); lune.position.set(large ? -5.2 : -1.9, large ? 6.2 : 7, -19); sc.add(lune);
+    for (let i = 0; i < 120; i++) { const e = new T.Mesh(new T.CircleGeometry(al(.045, .015), 6), new T.MeshBasicMaterial({ color: 0xfff6dd, fog: false, toneMapped: false })); e.position.set(al(19, -19), al(13, 6), -19.5); sc.add(e); }
+    // collines, herbe
+    for (const [x, z, r, e, col] of [[-9, -15, 8, .42, 0x2f3568], [2, -16, 9, .36, 0x363a70], [12, -14, 8, .45, 0x2d3363], [-4, -11, 6, .3, 0x34506a], [7, -11, 6.5, .27, 0x3a586c]]) { const m = new T.Mesh(new T.SphereGeometry(r, 48, 32), mat(col)); m.scale.y = e; m.position.set(x, -.6, z); sc.add(m); }
+    const h = new T.Mesh(new T.PlaneGeometry(60, 20, 30, 10), mat(0x4a7a58)); h.rotation.x = -Math.PI / 2; h.position.set(0, -.06, -7); h.receiveShadow = true; sc.add(h);
+    // route pavée, bordures
+    for (let i = -20; i < 20; i++) for (let j = 0; j < 6; j++) { const m = boite(.72 - al(.06), .12, .4 - al(.04), .05, new T.MeshStandardMaterial({ color: teinte(0x8a7a94, .05), roughness: .95 })); m.position.set(i * .74 + (j % 2) * .37, -.03 + al(.025), 1.15 - j * .42); sc.add(m); }
+    for (let i = -20; i < 20; i++) for (const z of [1.52, -1.4]) { const m = boite(.6 - al(.1), .2 + al(.05), .24, .07, new T.MeshStandardMaterial({ color: teinte(0x6b6288, .05), roughness: .95 })); m.position.set(i * .74, 0, z); sc.add(m); }
+    // arbres, clôture, rochers
+    const A = ['tree-high', 'tree-high-round', 'tree', 'tree-crooked', 'tree-high-crooked'];
+    for (let i = 0; i < (large ? 34 : 22); i++) { const x = al(large ? 13 : 7.5, large ? -13 : -7.5), z = al(-4.6, -10); if (x > (large ? 2.2 : .3) && x < (large ? 7.4 : 5) && z > -8) continue; await pose(A[i % 5], x, -.05, z, al(2.6, 1.7), al(6)); }
+    for (let i = -14; i < 14; i++) { const x = i * 1.25; if (x > (large ? 2.8 : 1) && x < (large ? 6.4 : 4.2)) continue; await pose('fence', x, -.05, -2.1, 1.25, Math.PI / 2); }
+    for (const [x, z] of large ? [[-7, -3], [-1.4, -3.2], [9, -3]] : [[-3.4, -3.1], [-.6, -3]]) await pose('rock-small', x, -.05, z, .7, al(6));
+    // la maison du client
+    const X = large ? 4.7 : 2.15, k = large ? 1.35 : 1.2, z = -3;
+    for (const [i, b, e] of [[-1, 'wall-wood-window-shutters', 'wall-window-shutters'], [0, 'wall-wood-door', 'wall-window-round'], [1, 'wall-wood-window-shutters', 'wall-window-shutters']]) { await pose(b, X + i * k, 0, z, k, -Math.PI / 2); await pose(e, X + i * k, k * .98, z, k, -Math.PI / 2); await pose('roof-high', X + i * k, 1.98 * k, z - k * .5, k, -Math.PI / 2); }
+    const F = new T.Mesh(new T.PlaneGeometry(3 * k * .9, k * 1.9), new T.MeshBasicMaterial({ color: 0xffb75a, toneMapped: false })); F.position.set(X + (large ? .12 : .04) * k, k * .95, z - .62 * k); sc.add(F);
+    for (const x of large ? [-8, -3.1, 2, 7.4] : [-2.7, .35]) { await pose('lantern', x, 0, -1.75, 2.3); const L = new T.PointLight(0xffa84f, 17, 9, 1.6); L.position.set(x, 2.25, -1.1); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -.004; L.shadow.radius = 6; sc.add(L); }
+    const l1 = new T.DirectionalLight(0xd4ccff, 1.1); l1.position.set(-5, 7, 7); l1.castShadow = true; l1.shadow.mapSize.set(2048, 2048); Object.assign(l1.shadow.camera, { left: -13, right: 13, top: 10, bottom: -5 }); l1.shadow.radius = 5; l1.shadow.bias = -.002; sc.add(l1);
+    return sc;
+  }
+  function vueRoute(l, h, large) { const c = new T.PerspectiveCamera(30, l / h, .1, 70); c.position.set(0, 2.9, large ? 8.6 : 10.6); c.lookAt(0, large ? 1.75 : 2.05, 0); return c; }
+  window.fondRoute = async (l, h, large) => { const s = await campagne(large), r = moteur(l, h); r.setClearColor(0x1c1a48, 1); r.render(s, vueRoute(l, h, large)); return r.domElement.toDataURL('image/png'); };
+  // Le bord du chemin, devant la charrette
+  window.bordRoute = async (l, h, large) => {
+    g = 17; const s = new T.Scene(); lumieres(s, { force: .55 }); const N = large ? 26 : 13;
+    const h0 = new T.Mesh(new T.PlaneGeometry(40, 3), mat(0x35604a)); h0.rotation.x = -Math.PI / 2; h0.position.set(0, .02, 3.35); s.add(h0);
+    for (let i = 0; i < N; i++) { const x = (i + .5 - N / 2) * (large ? .62 : .5), n = i % 4 === 1 ? 'rock-small' : 'hedge', o = ombres(await ville(n)); o.scale.setScalar(n === 'hedge' ? al(.8, .6) : al(.4, .22)); o.position.set(x + al(.1, -.1), .02, 2.05 + al(.2)); o.rotation.y = n === 'hedge' ? Math.PI / 2 + al(.2, -.2) : al(6); s.add(o); }
+    const r = moteur(l, h); r.render(s, vueRoute(l, h, large)); return r.domElement.toDataURL('image/png');
+  };
+  // Un morceau de route : pavés entre deux bordures, posé à plat
+  function route(L = 1.5) {
+    const o = new T.Group(), n = Math.round(L / .25), f = boite(L, .1, .78, .03, 0x4b4266); f.position.y = .05; o.add(f);
+    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const m = boite(L / n - .025, .07, .17, .025, new T.MeshStandardMaterial({ color: teinte(0xa797b4, .05), roughness: .9 })); m.position.set((i + .5 - n / 2) * L / n, .11, (j - 1) * .19); o.add(m); }
+    for (const z of [-.34, .34]) for (let i = 0; i < n / 2; i++) { const m = boite(2 * L / n - .03, .12, .09, .025, new T.MeshStandardMaterial({ color: teinte(0x7fa06a, .04), roughness: .9 })); m.position.set((i * 2 + 1 - n / 2) * L / n, .13, z); o.add(m); }
+    return o;
+  }
+  // Rubans vus de dessus, qui se répètent sans raccord : la route, et le trait sur la carte
+  window.ruban = async (l, h, carte) => {
+    g = 41; const s = new T.Scene(); s.add(new T.HemisphereLight(0xffffff, 0x6a5a80, 1.7)); const d = new T.DirectionalLight(0xffe6c4, 2.2); d.position.set(0, 6, 4); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3 }); s.add(d);
+    const V = l / h, N = 6, p = V / N;
+    if (carte) {
+      const t = await tex.loadAsync('/dl/papier/Pergament1.png'); t.colorSpace = T.SRGBColorSpace; t.repeat.set(.5, .16); t.offset.set(.25, .42); const m = new T.Mesh(new T.PlaneGeometry(V + 1, 1.2), new T.MeshStandardMaterial({ map: t, color: 0xf3dcb0 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; s.add(m);
+      for (let i = 0; i < N; i++) { const b = boite(p * .62, .08, .15, .04, 0xc2263a); b.position.set((i + .5 - N / 2) * p, .05, 0); s.add(b); }
+    } else {
+      const cols = Array.from({ length: N * 3 }, () => teinte(0xa797b4, .06)), f = boite(V + 2, .1, 1.2, .01, 0x4b4266); f.position.y = -.05; s.add(f);
+      for (let i = -1; i <= N; i++) { for (let j = 0; j < 3; j++) { const m = boite(p - .05, .12, .2, .04, new T.MeshStandardMaterial({ color: cols[((i + N) % N) * 3 + j], roughness: .9 })); m.position.set((i + .5 - N / 2 + (j % 2) * .5) * p, .03, (j - 1) * .225); s.add(m); }
+        for (const z of [-.42, .42]) { const m = boite(p - .05, .2, .14, .05, new T.MeshStandardMaterial({ color: cols[((i + N) % N) * 3].clone().lerp(new T.Color(0x6f9a5c), .8), roughness: .9 })); m.position.set((i + .5 - N / 2) * p, .06, z); s.add(m); } }
+    }
+    const c = new T.OrthographicCamera(-V / 2, V / 2, .5, -.5, .1, 40); c.position.set(0, 10, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); const r = moteur(l, h); r.render(s, c); return r.domElement.toDataURL('image/png');
+  };
   function camera(l, h, large) {
     const c = new T.PerspectiveCamera(30, l / h, .1, 60);
     c.position.set(0, 2.55, large ? 8.2 : 9.6); c.lookAt(0, large ? 2.42 : 2.62, 0); return c;
@@ -167,7 +224,7 @@
     const f = new T.Mesh(new T.CylinderGeometry(.5, .48, .05, 32), mat(0x8a5a32)); f.position.y = .05; o.add(f); const a = new T.Mesh(new T.TorusGeometry(.62, .045, 10, 40, Math.PI), mat(0x9a6636)); a.position.y = .52; a.scale.y = 1.05; o.add(a); return o;
   }
   function piece(e = 1) { const o = new T.Group(), m = mat(0xf0b536, { metalness: .45, roughness: .32 }), c = new T.Mesh(new T.CylinderGeometry(.2 * e, .2 * e, .055 * e, 32), m); o.add(c); const b = new T.Mesh(new T.TorusGeometry(.17 * e, .016 * e, 8, 32), mat(0xffd77a, { metalness: .5, roughness: .3 })); b.rotation.x = Math.PI / 2; b.position.y = .028 * e; o.add(b); return o; }
-  const MONTES = { '@cagette': cagette, '@balance': balance, '@panier': panier, '@piece': piece, '@charrette': () => ville('cart'), '@citrouilles': () => lot('citrouilles'), '@carottes': () => lot('carottes'), '@champignons': () => lot('champignons') };
+  const MONTES = { '@cagette': cagette, '@balance': balance, '@panier': panier, '@piece': piece, '@charrette': () => ville('cart'), '@route': () => route(), '@bout': () => route(.62), '@haute': () => ville('cart-high'), '@citrouilles': () => lot('citrouilles'), '@carottes': () => lot('carottes'), '@champignons': () => lot('champignons') };
 
   // Objets : liste [modèle, x, y, z, échelle, rx, ry, rz]
   window.objet = async (pieces, { l = 360, h = 300, cam = [0, 2.1, 3.1], vise = [0, .28, 0], fov = 24, sol = true } = {}) => {

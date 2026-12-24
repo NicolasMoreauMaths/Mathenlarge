@@ -3,23 +3,27 @@
 Exerciseur ludique sur la **proportionnalité en 4e**, à partir de la leçon `4eme_ch2_lecon1.html` (méthode 3, la linéarité, et la rédaction en quatre étapes).
 Le chef connaît une recette pour quelques monstres, une table d'une autre taille arrive. Pas assez : ils grognent. Trop : ils gonflent.
 
-**État : services 1 à 3** (3 + 4 tables, puis 4 étals, sur les cinq services prévus). La page n'est pas encore reliée au site : pas de lien dans `data.js`, une balise `noindex` dans `index.html` et une ligne dans `EXCLUDE_DIRS` de `scripts/generate_sitemap.py`, à retirer le jour où elle le sera.
+**État : services 1 à 4** (3 + 4 tables, 4 étals, puis 4 livraisons, sur les cinq services prévus). La page n'est pas encore reliée au site : pas de lien dans `data.js`, une balise `noindex` dans `index.html` et une ligne dans `EXCLUDE_DIRS` de `scripts/generate_sitemap.py`, à retirer le jour où elle le sera.
 
 | Service | Gestes | Ce que ça travaille |
 |---|---|---|
 | 1. Doubler, partager | grande marmite (×), planche à découper (÷) | multiplier ou diviser les deux grandeurs par le même nombre |
 | 2. Assembler, retirer | saladier (+), assiette (−) | additionner ou soustraire deux situations connues |
 | 3. Le marché | balance (÷), charrette (×), panier (+), cagette (−) ; **l'élève choisit le nombre**, de 2 à 10 | d'autres grandeurs (masse et prix, volume et prix), prix à virgule, passage à l'unité ou linéarité selon son chemin |
+| 4. La livraison | un trajet est un ruban de route, de longueur proportionnelle : roulette (÷), rouleau (×), miel (+), spatule (−) | durée et distance, puis distance sur la carte et distance réelle ; chaque situation est posée dans un sens, puis dans l'autre |
 
 Au marché, l'étape 2 dépend de ce que l'élève a fait : « 1 kg, puis × » est un passage à l'unité, le reste est de la linéarité. L'étape 3 suit la rédaction de la leçon pour chacune.
+S'il est passé par 10, 100 ou 1000 (100 g, 10 min), il a choisi une unité plus pratique : **la linéarité et le passage à l'unité sont acceptés tous les deux** (`methodes` dans `commandes.js`), et la rédaction suit son choix.
 
-Restent à faire : la livraison (durées et distances, cartes, questions dans les deux sens), puis les commandes non proportionnelles à refuser.
+À la livraison, pas de formule d = v × t : on partage et on multiplie les deux grandeurs. La charrette roule exactement ce que l'élève a annoncé, donc elle s'arrête avant la maison, devant, ou la dépasse. Quand on cherche la distance, c'est le client qui l'attend à l'endroit annoncé.
+
+Reste à faire : les commandes non proportionnelles à refuser.
 
 ## Une table
 1. L'élève nomme les deux grandeurs (étape 1).
 2. Il glisse ses plats dans les ustensiles, ou les touche. Le jeu donne le nombre de monstres ; la quantité, c'est lui qui la calcule et l'écrit. Rien n'est corrigé à ce moment-là.
 3. Il sert. En cas d'erreur, le chef renvoie au **premier** plat faux, avec une aide qui se précise (question, puis calcul à poser, puis résultat).
-4. Il retrouve sa copie, avec ses calculs, et **nomme lui-même la méthode** (étape 2) parmi les quatre de la leçon. Dans les services 1 et 2, c'est toujours la linéarité ; au marché, cela dépend de son chemin.
+4. Il retrouve sa copie, avec ses calculs, et **nomme lui-même la méthode** (étape 2) parmi les quatre de la leçon. Dans les services 1 et 2, c'est toujours la linéarité ; ensuite, cela dépend de son chemin.
 5. Il complète la phrase réponse (étape 4) avec la question et les étapes précédentes sous les yeux. La rédaction entière est à recopier dans le cahier.
 
 Les nombres changent à chaque partie. La partie est gardée sur l'appareil, table par table. Aucun suivi pour le professeur.
@@ -27,7 +31,7 @@ Les nombres changent à chaque partie. La partie est gardée sur l'appareil, tab
 ## Fichiers
 - `commandes.js` : les commandes, les calculs, les phrases. **C'est ici qu'on ajoute ou change une commande.**
 - `jeu.js`, `style.css`, `index.html` : l'affichage. Pas d'étape de fabrication.
-- `atelier/` : fabrication des images (three.js dans Chromium). `TRAVAIL=/dossier node atelier/images.mjs [monstres|decor|marche|objets|lots|pieces]`, avec dans ce dossier `dl/` (les kits de `licences.txt`) et `outil/` (three, esbuild).
+- `atelier/` : fabrication des images (three.js dans Chromium). `TRAVAIL=/dossier node atelier/images.mjs [monstres|decor|marche|route|objets|lots|pieces]`, avec dans ce dossier `dl/` (les kits de `licences.txt`) et `outil/` (three, esbuild).
 
 ## Vérifier
 ```bash

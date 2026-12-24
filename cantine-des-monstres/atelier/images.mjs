@@ -1,4 +1,4 @@
-// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|marche|objets|lots|pieces]
+// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|marche|route|objets|lots|pieces]
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 import { ouvrir, png, TRAVAIL } from './lib.mjs';
 const ICI = path.dirname(new URL(import.meta.url).pathname), SORTIE = path.join(ICI, '../images'), TMP = path.join(TRAVAIL, 'rendus');
@@ -26,6 +26,19 @@ if (!quoi || quoi === 'decor') {
 if (!quoi || quoi === 'marche') {
   await rendre('d-marche-pc', 'fondMarche', 2000, 760, true); await rendre('d-marche-tel', 'fondMarche', 1200, 930, false);
   await rendre('d-table-marche-pc', 'tableSalle', 2000, 760, true, true); await rendre('d-table-marche-tel', 'tableSalle', 1200, 930, false, true);
+}
+if (!quoi || quoi === 'route') {
+  await rendre('d-route-pc', 'fondRoute', 2000, 760, true); await rendre('d-route-tel', 'fondRoute', 1200, 930, false);
+  await rendre('d-table-route-pc', 'bordRoute', 2000, 760, true); await rendre('d-table-route-tel', 'bordRoute', 1200, 930, false);
+  await rendre('d-ruban-route', 'ruban', 720, 120, false); await rendre('d-ruban-carte', 'ruban', 720, 120, true);
+  const O = {
+    'outil-route-divise': [['@route', 0, 0, .1, .95, 0, 0], ['pizza-cutter', .1, .5, .35, 2.2, 0, 0, -.6]],
+    'outil-route-fois': [['@route', 0, 0, .1, .95, 0, 0], ['rollingPin', .05, .24, .1, 1.9, 0, .35]],
+    'outil-route-assemble': [['@bout', -.36, 0, .28, .95], ['@bout', .36, 0, .28, .95], ['honey', 0, .1, -.32, 1.9]],
+    'outil-route-retire': [['@bout', -.4, 0, .1, .95], ['@bout', .3, .3, .1, .7, 0, 0, .25], ['cooking-spatula', .62, .3, .16, 1.5, 0, -.3, .25]],
+    'charrette': [['@charrette', 0, 0, 0, 1.9, 0, -1.25], ['pot-stew', .1, .86, 0, 1.35], ['pumpkin-basic', -.52, .86, .1, 1.1]],
+  };
+  for (const [n, p] of Object.entries(O)) await rendre('o-' + n, 'objet', p, n === 'charrette' ? { l: 900, h: 760, cam: [0, 1.25, 4.4], vise: [0, .6, 0], fov: 30, sol: false } : { l: 720, h: 600, vise: [0, .26, 0], fov: 27 });
 }
 if (!quoi || quoi === 'lots') {
   const pile = (x, z, n) => Array.from({ length: n }, (_, i) => ['@piece', x + (i % 2) * .02, .03 + i * .06, z, 1, 0, i]);
