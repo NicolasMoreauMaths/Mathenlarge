@@ -14,6 +14,10 @@ export const TriggerCondition = z.strictObject({
   turn: PosInt.optional(),
   /** seulement toutes les N fois (compteur remis à zéro à chaque combat) */
   every: PosInt.optional(),
+  /** seulement quand la série de bonnes réponses atteint un multiple de N */
+  streak_every: PosInt.optional(),
+  /** une seule fois par tour */
+  once_per_turn: z.boolean().optional(),
   card_type: CardType.optional(),
   /** seulement si la carte jouée porte cette étiquette pédagogique */
   tag: Id.optional(),
@@ -42,6 +46,12 @@ export const StatusDef = z.strictObject({
   })).optional(),
   /** le prochain indice demandé ne coûte rien (une charge par indice) */
   free_hint: z.boolean().optional(),
+  /** le blocage de celui qui porte l'état ne disparaît plus au début de son tour */
+  keep_block: z.boolean().optional(),
+  /** tant que le joueur porte cet état, l'état cité ne s'use plus sur les ennemis */
+  freeze: Id.optional(),
+  /** texte affiché à la place de `description` quand un autre état empêche celui-ci de s'user */
+  description_frozen: Text.optional(),
   icon: Id,
 });
 export type StatusDef = z.infer<typeof StatusDef>;

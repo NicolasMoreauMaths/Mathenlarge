@@ -58,6 +58,10 @@ export const CombatEffect = z.discriminatedUnion("type", [
     to: z.enum(["hand", "draw", "discard"]),
     count: PosInt.max(5).optional(),
   }),
+  /** la carte qu'on vient de jouer agit une fois de plus (états seulement, déclencheur « answer_correct ») */
+  z.strictObject({ type: z.literal("replay") }),
+  /** la carte qu'on vient de jouer n'agit pas : elle revient en main et rend son encre (états seulement, déclencheur « answer_wrong ») */
+  z.strictObject({ type: z.literal("take_back") }),
 ]);
 export type CombatEffect = z.infer<typeof CombatEffect>;
 

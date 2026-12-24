@@ -1,7 +1,7 @@
 // Chef d'orchestre de l'interface : affiche l'écran courant, traite les
 // gestes du joueur, appelle le moteur, anime ce qu'il raconte (journal).
 
-import { countedOutcome, drainLog, freeHint, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
+import { countedOutcome, drainLog, foresee, freeHint, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
 import { asks } from "../schemas/events.ts";
 import { exerciseById } from "../engine/models.ts";
@@ -138,6 +138,7 @@ function renderOverlay(): void {
   fitCards(overlay);
   if (same) { $(".sheet-wrap", overlay)?.classList.add("still"); const sh = $(".sheet", overlay); if (sh) sh.scrollTop = scroll; }
   else if (app.modal?.k === "act") cue("act.intro");
+  else if (!app.modal && pending?.kind === "card_reward" && pending.cards.some((c) => app.content.cards[c.id]?.rarity === "legendary")) cue("achievement");
   lastOverlay = key;
 }
 
@@ -225,10 +226,11 @@ function paint(ref: Ref, shown: Shown): void {
 async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
   const content = app.content;
   const k = speed();
+  const back = events.some((e) => e.t === "take_back");
   for (const ev of events) {
     switch (ev.t) {
       case "card":
-        if (ev.outcome !== "none" && ev.label) {
+        if (ev.outcome !== "none" && ev.label && !back) {
           banner(`<b>${esc(ev.label)}</b><span>effet ×${num(ev.multiplier)}</span>`, ev.outcome === "wrong" ? "bad" : ev.multiplier > 1 ? "good" : "");
           const st = $("[data-streak] b");
           if (st) st.textContent = String(ev.streak);
@@ -286,6 +288,13 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
       case "energy": { float($("[data-energy]"), `+${ev.amount}`, "heal"); break; }
       case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); cue("gold"); break; }
       case "supply": { const s = content.supplies[ev.id]; if (s) { banner(`${icon(s.art)}<b>${esc(s.name)}</b>`, "good supply"); cue("relic.trigger"); await wait(420 * k); } break; }
+      case "replay": case "take_back": {
+        const c = content.cards[ev.id];
+        if (c) banner(`${icon(c.art)}<b>${esc(c.name)}</b><span>${ev.t === "replay" ? "une deuxième fois !" : "revient en main"}</span>`, "good supply legend");
+        cue(ev.t === "replay" ? "quiz.combo" : "card.draw");
+        await wait(520 * k);
+        break;
+      }
       case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); cue("relic.trigger"); break; }
       case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
@@ -375,7 +384,11 @@ function playSelected(targetUid?: number): void {
   openQuiz(app.content, ex, {
     title: card.name, icon: card.def.art,
     freeHint: !!freeHint(combat, app.content),
-    preview: (o) => { const r = resolveQuiz(app.content.rules, combat.streak, countedOutcome(combat, app.content, o), mods); return { label: r.label, multiplier: r.multiplier }; },
+    preview: (o) => {
+      const counted = countedOutcome(combat, app.content, o);
+      const r = resolveQuiz(app.content.rules, combat.streak, counted, mods), f = foresee(combat, app.content, counted), def = f && app.content.statuses[f.status];
+      return { label: r.label, multiplier: r.multiplier, ...(def ? { twist: { text: fmt(app.content.texts.legendary[f.type], { name: def.name }), icon: def.icon, back: f.type === "take_back" } } : {}) };
+    },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
     go(outcome);

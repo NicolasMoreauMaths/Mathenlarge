@@ -20,7 +20,7 @@ export type QuizContext = {
   title: string;
   icon?: string;
   /** effet annoncé selon l'issue (« Précis ! ×1,25 ») */
-  preview?: (o: Outcome) => { label: string; multiplier: number } | null;
+  preview?: (o: Outcome) => { label: string; multiplier: number; /** ce qu'un état change à la carte, avec son dessin */ twist?: { text: string; icon: string; back: boolean } } | null;
   /** une antisèche rend l'indice gratuit */
   freeHint?: boolean;
   /** mode essai (éditeur de banque) : pas d'enjeu */
@@ -150,12 +150,13 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     } else {
       const pv = ctx.preview?.(result);
       const good = result !== "wrong";
-      const words = pickOne(locked ? (good ? t.code.right : t.code.wrong) : result === "correct" ? t.correct : result === "hinted" ? t.hinted : t.wrong);
+      const words = pickOne(locked ? (good ? t.code.right : t.code.wrong) : result === "correct" ? t.correct : result === "hinted" ? t.hinted : pv?.twist?.back ? [content.texts.legendary.taken_back] : t.wrong);
       root.innerHTML =
         `<div class="sheet quiz done ${good ? "good" : "bad"}${locked ? " on-lock" : ""}${ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Correction">${head}${prompt}` +
         `<div class="verdict">${icon(good ? "ui-ok" : "ui-fermer")}<div><b>${esc(words)}</b>` +
-        (pv && pv.label ? `<span class="effect">${esc(pv.label)} · effet ×${num(pv.multiplier)}</span>` : "") +
+        (pv && pv.label && !pv.twist?.back ? `<span class="effect">${esc(pv.label)} · effet ×${num(pv.multiplier)}</span>` : "") +
         `</div></div>` +
+        (pv?.twist ? `<p class="twist">${icon(pv.twist.icon)}<b>${esc(pv.twist.text)}</b></p>` : "") +
         (good || locked ? "" : `<p class="yours">${onFigure ? esc(t.figure_wrong) : `Ta réponse : <s>${ex.type === "qcm" ? mathText(input) : exprHtml(input)}</s>`}</p>`) +
         correction(!good || isWide()) +
         `<div class="q-actions"><button type="button" class="btn primary wide" data-q="next">Continuer</button></div></div>`;
