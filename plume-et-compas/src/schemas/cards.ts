@@ -24,6 +24,8 @@ export const CardDef = z.strictObject({
   target: CardTargeting,
   /** Étiquettes pédagogiques : désignent les banques d'exercices tirées quand la carte est jouée. */
   tags: z.array(Id),
+  /** Deck auquel la carte est réservée (voir decks.json) ; absent : tous les decks peuvent la trouver. */
+  deck: Id.optional(),
   effects: z.array(CombatEffect),
   /** Effets bonus appliqués seulement en cas de bonne réponse (« Combo Précision »). */
   combo: z.array(CombatEffect).optional(),

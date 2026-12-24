@@ -26,8 +26,6 @@ export const Rules = z.strictObject({
     hand_size: PosInt,
     max_hand_size: PosInt,
     gold: NonNegInt,
-    starting_deck: z.array(z.strictObject({ card: Id, count: PosInt })).min(1),
-    starting_relics: z.array(Id),
   }),
   quiz: z.strictObject({
     /** types de cartes qui déclenchent une question */
@@ -61,6 +59,8 @@ export const Rules = z.strictObject({
   rewards: z.strictObject({
     gold: z.strictObject({ normal: IntRange, elite: IntRange, boss: IntRange }),
     card_choices: PosInt,
+    /** parmi les cartes proposées (récompenses, papeterie), combien sont d'office propres au deck choisi */
+    own_deck_cards: NonNegInt,
     card_rarity: z.strictObject({ normal: cardRarityWeights, elite: cardRarityWeights, boss: cardRarityWeights, shop: cardRarityWeights }),
     relic_rarity: weights(["common", "uncommon", "rare"] as const),
     boss_relic_choices: PosInt,

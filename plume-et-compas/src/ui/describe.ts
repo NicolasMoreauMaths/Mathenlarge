@@ -3,9 +3,9 @@
 // Aucune carte, aucun ennemi n'est décrit ici « à la main ».
 
 import type { Content } from "../content/types.ts";
-import { computeBlock, computeDamage, needsQuiz, resolveCard } from "../engine/combat.ts";
+import { bonusOf, computeBlock, computeDamage, needsQuiz, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState } from "../engine/combat.ts";
-import type { CombatEffect, RunEffect } from "../schemas/effects.ts";
+import type { CardBonus, CombatEffect, RunEffect } from "../schemas/effects.ts";
 import { esc, icon } from "./dom.ts";
 
 /** Gabarit : {cle} → valeur ; [singulier|pluriel] accordé avec {n}. */
@@ -18,6 +18,13 @@ export function fmt(tpl: string, vars: Record<string, string | number>): string 
 
 type Side = "card" | "enemy";
 type Shown = { value: number; cls: string };
+
+/** « +1 par bonne réponse d'affilée » : ce qui fait grandir une carte. */
+function bonusHtml(content: Content, b: CardBonus): string {
+  const t = content.texts.effects.bonus;
+  const def = b.status ? content.statuses[b.status] : undefined;
+  return fmt(esc(b.per === "status" ? (b.on === "target" ? t.status_target : t.status_self) : t[b.per]), { n: b.amount, every: b.every ?? 1, status: def ? `<b class="kw kw-${def.kind}">${esc(def.name)}</b>` : "" });
+}
 
 function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown): string {
   const { effects, targets, piles } = content.texts;
@@ -36,6 +43,7 @@ function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown
     }
     case "add_card":
       return fmt(esc(effects[side].add_card), { n: e.count ?? 1, card: `<b class="kw">${esc(content.cards[e.card]?.name ?? e.card)}</b>`, pile: esc(piles[e.to]) });
+    case "cleanse": return esc(effects[side].cleanse);
     case "block": case "heal": case "lose_hp": case "draw": case "energy": case "gold":
       return fmt(esc(effects[side][e.type]), { n: shown?.value ?? e.amount, to }).replace(String(shown?.value ?? e.amount), val(e.amount));
   }
@@ -43,12 +51,13 @@ function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown
 
 /** Valeur réellement obtenue en combat (états compris), pour l'afficher sur la carte. */
 function liveValue(content: Content, combat: CombatState, e: CombatEffect, targetUid: number | undefined): Shown | undefined {
+  const base = "amount" in e ? e.amount + bonusOf(combat, e, targetUid) : 0;
   if (e.type === "damage") {
-    const v = computeDamage(content, combat, e.amount, "player", e.target === "enemy" && targetUid !== undefined ? targetUid : -1, { attack: true }).amount;
+    const v = computeDamage(content, combat, base, "player", e.target === "enemy" && targetUid !== undefined ? targetUid : -1, { attack: true }).amount;
     return { value: v, cls: v > e.amount ? "up" : v < e.amount ? "down" : "" };
   }
   if (e.type === "block") {
-    const v = computeBlock(content, combat, e.amount, "player");
+    const v = computeBlock(content, combat, base, "player");
     return { value: v, cls: v > e.amount ? "up" : v < e.amount ? "down" : "" };
   }
   return undefined;
@@ -64,7 +73,9 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const theme = rules.themes.find((t) => def.tags.includes(t.id));
   const single = o.combat ? o.combat.enemies.filter((e) => e.hp > 0) : [];
   const target = o.target ?? (single.length === 1 ? single[0]!.uid : undefined);
-  const line = (e: CombatEffect) => `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}</p>`;
+  // hors combat, la carte dit ce qui la fait grandir ; en combat, sa valeur le compte déjà (détail sous la carte agrandie)
+  const line = (e: CombatEffect) => `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}${"bonus" in e && e.bonus && !o.combat ? ` <span class="c-bonus">${bonusHtml(content, e.bonus)}</span>` : ""}</p>`;
+  const deck = def.deck ? content.decks.find((d) => d.id === def.deck) : undefined;
   const quiz = needsQuiz(content, def);
   const kw = [...card.keywords].map((k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
   const combo = card.combo.length ? `<div class="c-combo"><span>${icon("ui-serie")}${esc(texts.quiz.combo)}</span>${card.combo.map(line).join("")}</div>` : "";
@@ -76,6 +87,7 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
     `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
     `<span class="c-name"><span>${esc(card.name)}</span></span>` +
     `<span class="c-art">${icon(def.art)}</span>` +
+    (deck ? `<span class="c-deck" style="--deck:${deck.color}" title="${esc(fmt(content.ui.decks.own, { deck: deck.name }))}">${icon(deck.icon)}</span>` : "") +
     `<span class="c-type"><span>${esc(texts.card_types[def.type])}</span></span>` +
     `<div class="c-text ${long ? "long" : ""}"><div class="c-body">${body}</div></div>` +
     (quiz && theme ? `<span class="c-theme">${icon(theme.icon)}${esc(theme.short)}</span>` : "") +
@@ -84,7 +96,7 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
 }
 
 /** Explications sous une carte agrandie : mots-clés, états cités, question posée. */
-export function cardNotes(content: Content, inst: { id: string; upgraded: boolean }): string {
+export function cardNotes(content: Content, inst: { id: string; upgraded: boolean }, inCombat = false): string {
   const card = resolveCard(content, inst);
   const { texts, rules } = content;
   const notes: string[] = [];
@@ -96,7 +108,13 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
     const t = texts.keywords[k as keyof typeof texts.keywords];
     notes.push(`<p><span><b>${esc(t.label)}</b> — ${esc(t.text)}</span></p>`);
   }
+  for (const e of [...card.effects, ...card.combo]) {
+    if ("bonus" in e && e.bonus) notes.push(`<p>${icon("ui-serie")}<span>${fmt(esc(texts.effects.bonus_note), { bonus: bonusHtml(content, e.bonus), max: e.bonus.max })}</span></p>`);
+  }
   notes.push(...statusNotes(content, [...card.effects, ...card.combo]));
+  // en combat, savoir à quel deck la carte est réservée ne sert plus à rien
+  const deck = card.def.deck && !inCombat ? content.decks.find((d) => d.id === card.def.deck) : undefined;
+  if (deck) notes.push(`<p>${icon(deck.icon)}<span>${esc(fmt(content.ui.decks.own, { deck: deck.name }))}</span></p>`);
   return notes.length ? `<div class="notes">${notes.join("")}</div>` : "";
 }
 
@@ -105,6 +123,7 @@ export function citedStatuses(content: Content, effects: readonly CombatEffect[]
   const out = new Map<string, number>();
   const visit = (list: readonly CombatEffect[], depth: number): void => {
     for (const e of list) {
+      if ("bonus" in e && e.bonus?.status && !out.has(e.bonus.status)) { out.set(e.bonus.status, 1); }
       if (e.type !== "status" || out.has(e.status)) continue;
       out.set(e.status, Math.abs(e.stacks));
       if (depth < 3) for (const t of content.statuses[e.status]?.triggers ?? []) visit(t.effects, depth + 1);

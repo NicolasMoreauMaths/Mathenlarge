@@ -7,6 +7,7 @@ import { checkAnswer, normalizeChoice, parseNumeric } from "../engine/math/check
 import { parseRelation, tryParse, variablesOf } from "../engine/math/expr.ts";
 import { hasBalancedMath, splitMathText } from "../engine/math/text.ts";
 import { CardsFile } from "../schemas/cards.ts";
+import { DecksFile } from "../schemas/decks.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import { LEVELS, TIERS } from "../schemas/common.ts";
 import type { CombatEffect, RunEffect } from "../schemas/effects.ts";
@@ -146,6 +147,7 @@ export function validateContent(raw: RawContent): ValidationReport {
   const warn = (file: string, where: string, message: string) => issues.push({ level: "warning", file, where, message });
 
   const rules = parseFile(Rules, raw.rules, "rules.json", issues);
+  const decksFile = parseFile(DecksFile, raw.decks, "decks.json", issues);
   const cardsFile = parseFile(CardsFile, raw.cards, "cards.json", issues);
   const relicsFile = parseFile(RelicsFile, raw.relics, "relics.json", issues);
   const statusesFile = parseFile(StatusesFile, raw.statuses, "statuses.json", issues);
@@ -159,6 +161,7 @@ export function validateContent(raw: RawContent): ValidationReport {
   const achievements = achievementsFile?.achievements ?? [];
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
 
+  const decks = decksFile?.decks ?? [];
   const cards = cardsFile?.cards ?? [];
   const relics = relicsFile?.relics ?? [];
   const statuses = statusesFile?.statuses ?? [];
@@ -168,7 +171,7 @@ export function validateContent(raw: RawContent): ValidationReport {
 
   // ── identifiants uniques ──
   for (const [file, list] of [
-    ["cards.json", cards], ["relics.json", relics], ["statuses.json", statuses],
+    ["decks.json", decks], ["cards.json", cards], ["relics.json", relics], ["statuses.json", statuses],
     ["enemies.json", enemies], ["enemies.json (encounters)", encounters], ["events.json", events],
   ] as const) {
     for (const d of findDuplicates(list as { id: string }[], (x) => x.id)) err(file, d, "identifiant en double");
@@ -178,6 +181,7 @@ export function validateContent(raw: RawContent): ValidationReport {
   const relicIds = new Set(relics.map((r) => r.id));
   const statusIds = new Set(statuses.map((s) => s.id));
   const enemyIds = new Set(enemies.map((e) => e.id));
+  const deckIds = new Set(decks.map((d) => d.id));
   const themeIds = new Set(rules?.themes.map((t) => t.id) ?? []);
 
   // ── effets : références et cibles ──
@@ -185,6 +189,11 @@ export function validateContent(raw: RawContent): ValidationReport {
     for (const e of effects ?? []) {
       if (e.type === "status" && statusesFile && !statusIds.has(e.status)) err(file, where, `état inconnu « ${e.status} »`);
       if (e.type === "add_card" && cardsFile && !cardIds.has(e.card)) err(file, where, `carte inconnue « ${e.card} »`);
+      if ("bonus" in e && e.bonus) {
+        if (allowed !== CARD_TARGETS) err(file, where, "« bonus » n'est possible que sur une carte");
+        if (e.bonus.status && statusesFile && !statusIds.has(e.bonus.status)) err(file, where, `bonus : état inconnu « ${e.bonus.status} »`);
+        if (e.bonus.on === "target" && e.target !== "enemy") err(file, where, "bonus compté sur l'ennemi visé : l'effet doit viser « enemy »");
+      }
       const target = "target" in e ? e.target : undefined;
       if (target && !allowed.has(target)) err(file, where, `cible « ${target} » impossible ici (${[...allowed].join(", ")})`);
     }
@@ -206,6 +215,7 @@ export function validateContent(raw: RawContent): ValidationReport {
       if ("all" in c) { c.all.forEach(walk); return; }
       if ("any" in c) { c.any.forEach(walk); return; }
       if (c.theme && rules && !rules.themes.some((t) => t.id === c.theme)) err("achievements.json", where, `thème inconnu « ${c.theme} »`);
+      if (c.deck && decksFile && !deckIds.has(c.deck)) err("achievements.json", where, `deck inconnu « ${c.deck} »`);
       if (c.min !== undefined && c.max !== undefined && c.min > c.max) err("achievements.json", where, `condition impossible : min ${c.min} > max ${c.max}`);
       if (a.when === "anytime" && (c.max !== undefined || (c.scope === "run" && unsettled.has(c.stat)))) {
         err("achievements.json", where, `« ${c.stat} » ne se juge qu'en fin de partie : mettre when = run_end`);
@@ -283,12 +293,29 @@ export function validateContent(raw: RawContent): ValidationReport {
       if (!hitsEnemy && c.target === "enemy") err("cards.json", where + suffix, "target = enemy mais aucun effet ne vise l'ennemi choisi");
       if (c.type === "attack" && !v.effects.some((e) => e.type === "damage")) err("cards.json", where + suffix, "une carte Attaque doit infliger des dégâts");
     }
+    if (c.deck && decksFile && !deckIds.has(c.deck)) err("cards.json", where, `deck inconnu « ${c.deck} »`);
     const playable = !c.keywords?.includes("unplayable");
     if (playable && c.effects.length === 0) err("cards.json", where, "carte jouable sans aucun effet");
     if (c.upgrade && Object.keys(c.upgrade).length === 0) err("cards.json", where, "upgrade vide : l'amélioration ne change rien");
     if (c.combo?.length && !quizTypes.has(c.type)) warn("cards.json", where, `combo défini mais le type « ${c.type} » ne déclenche pas de question`);
     if (rules) {
       if (quizTypes.has(c.type) && playable && c.tags.length === 0) err("cards.json", where, `type « ${c.type} » : il faut au moins une étiquette pédagogique (tags) pour tirer une question`);
+    }
+  }
+
+  // ── decks ──
+  for (const d of decks) {
+    const where = `deck ${d.id}`;
+    for (const x of d.starting_deck) {
+      const card = cards.find((c) => c.id === x.card);
+      if (cardsFile && !card) err("decks.json", where, `carte inconnue « ${x.card} »`);
+      if (card?.deck && card.deck !== d.id) err("decks.json", where, `la carte « ${x.card} » est réservée au deck « ${card.deck} »`);
+    }
+    for (const r of d.starting_relics) if (relicsFile && !relicIds.has(r)) err("decks.json", where, `relique inconnue « ${r} »`);
+    // un deck est un style de jeu : ses cartes interrogent sur tous les thèmes
+    const own = cards.filter((c) => c.deck === d.id);
+    if (own.length && rules) for (const t of rules.themes) {
+      if (!own.some((c) => quizTypes.has(c.type) && c.tags.includes(t.id))) warn("decks.json", where, `aucune carte de ce deck n'interroge sur « ${t.id} » : un deck ne doit pas permettre d'éviter un thème`);
     }
   }
 
@@ -367,8 +394,6 @@ export function validateContent(raw: RawContent): ValidationReport {
 
   // ── règles : références et couverture ──
   if (rules) {
-    for (const d of rules.player.starting_deck) if (cardsFile && !cardIds.has(d.card)) err("rules.json", "player.starting_deck", `carte inconnue « ${d.card} »`);
-    for (const r of rules.player.starting_relics) if (relicsFile && !relicIds.has(r)) err("rules.json", "player.starting_relics", `relique inconnue « ${r} »`);
     for (const d of findDuplicates(rules.themes, (t) => t.id)) err("rules.json", "themes", `thème en double « ${d} »`);
     const streaks = rules.quiz.precision.map((p) => p.streak);
     if (streaks[0] !== 1) err("rules.json", "quiz.precision", "le premier palier doit commencer à streak = 1");
@@ -419,10 +444,10 @@ export function validateContent(raw: RawContent): ValidationReport {
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily;
+  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily;
   const content: Content | null = ok && complete
     ? {
-        rules, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
+        rules, decks, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
         encounters, events: index(events), texts, ui, audio, achievements, daily,
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
         exercises,
@@ -434,7 +459,7 @@ export function validateContent(raw: RawContent): ValidationReport {
     issues,
     content,
     stats: {
-      cards: cards.length, relics: relics.length, statuses: statuses.length, enemies: enemies.length,
+      decks: decks.length, cards: cards.length, relics: relics.length, statuses: statuses.length, enemies: enemies.length,
       encounters: encounters.length, events: events.length,
       achievements: achievements.length, sounds: (audio?.sounds.length ?? 0) + (audio?.music.length ?? 0),
       banks: banks.filter((b) => b.data).length, exercises: exercises.length, coverage,

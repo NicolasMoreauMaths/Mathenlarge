@@ -19,9 +19,25 @@ export type CombatTarget = z.infer<typeof CombatTarget>;
 
 const perStack = z.boolean().optional().describe("multiplie la valeur par le nombre de charges de l'état (déclencheurs d'états)");
 
+/** Ce sur quoi une carte peut grandir : la série de bonnes réponses, le blocage du joueur, les charges d'un état. */
+export const BONUS_SOURCES = ["streak", "block", "status"] as const;
+/** « +{amount} pour {every} … » : ajouté à la valeur de la carte au moment où on la joue (cartes seulement). */
+export const CardBonus = z.strictObject({
+  per: z.enum(BONUS_SOURCES),
+  /** pour per = status : l'état compté, et sur qui (self : le joueur, target : l'ennemi visé) */
+  status: Id.optional(),
+  on: z.enum(["self", "target"]).optional(),
+  every: PosInt.optional(),
+  amount: PosInt,
+  /** plafond du bonus total */
+  max: PosInt,
+}).refine((b) => (b.per === "status") === (b.status !== undefined && b.on !== undefined), "« status » et « on » vont avec per = status (et seulement lui)");
+export type CardBonus = z.infer<typeof CardBonus>;
+const bonus = CardBonus.optional();
+
 export const CombatEffect = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("damage"), amount: PosInt, target: CombatTarget, hits: PosInt.max(10).optional(), per_stack: perStack }),
-  z.strictObject({ type: z.literal("block"), amount: PosInt, target: CombatTarget.optional(), per_stack: perStack }),
+  z.strictObject({ type: z.literal("damage"), amount: PosInt, target: CombatTarget, hits: PosInt.max(10).optional(), per_stack: perStack, bonus }),
+  z.strictObject({ type: z.literal("block"), amount: PosInt, target: CombatTarget.optional(), per_stack: perStack, bonus }),
   z.strictObject({
     type: z.literal("status"),
     status: Id,
@@ -34,6 +50,8 @@ export const CombatEffect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("heal"), amount: PosInt, target: CombatTarget.optional(), per_stack: perStack }),
   z.strictObject({ type: z.literal("lose_hp"), amount: PosInt, target: CombatTarget.optional(), per_stack: perStack }),
   z.strictObject({ type: z.literal("gold"), amount: PosInt }),
+  /** retire tous les états gênants (kind = debuff) */
+  z.strictObject({ type: z.literal("cleanse"), target: CombatTarget.optional() }),
   z.strictObject({
     type: z.literal("add_card"),
     card: Id,
