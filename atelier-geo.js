@@ -926,6 +926,7 @@ function setFb(type,title,msg,stars){
   fb.className='fb '+type;
   fb.innerHTML=`<div class="av" aria-hidden="true">${MG}</div><div role="status"><b>${title}</b><p>${msg}</p>${stars?`<div class="st" aria-label="${stars} étoile${stars>1?'s':''} sur 3">${'<i>★</i>'.repeat(stars)}${'★'.repeat(3-stars)}</div>`:''}</div><button class="x" aria-label="Fermer">✕</button>`;
   fb.querySelector('.x').onclick=()=>setFb(null);
+  vivante(fb.querySelector('.av img'),{ok:'contente',bad:'encourage',hint:'pensive'}[type]);
   fb.style.animation='none';void fb.offsetWidth;fb.style.animation='';
 }
 function confetti(){
@@ -1127,6 +1128,8 @@ function renderHome(){
 
 /* ═══════════════ AIDE ═══════════════ */
 const MG='<img src="margot.webp" alt="" width="64" height="64" decoding="async" draggable="false">';
+/* Margot réagit à la réponse (margot-animee.js) ; sans ce fichier, l’image reste fixe */
+function vivante(img,h){if(img&&window.Margot)Margot.anime(img,{regard:true}).humeur(h||'calme',h==='contente'?6000:h==='encourage'?4500:0);}
 const HB=n=>`<span class="hb">${ico(n)}</span>`;
 function openHelp(first){
   const h=CFG.help||{};
@@ -1178,6 +1181,7 @@ function tuBuild(){
     <div class="tu-head"><span class="tu-av" aria-hidden="true">${MG}</span><span class="tu-step"></span><button class="tu-x" title="Quitter le tuto" aria-label="Quitter le tuto">✕</button></div>
     <h3 id="tuT"></h3><div class="tu-body"></div><div class="tu-do"></div><div class="tu-btns"></div><div class="tu-dots"></div></div>`;
   document.body.appendChild(tuEl);
+  vivante(tuEl.querySelector('.tu-av img'));
   tuEl.querySelector('.tu-x').onclick=()=>endTuto(false);
   document.addEventListener('keydown',e=>{if(TU&&e.key==='Escape'){e.stopPropagation();endTuto(false);}},true);
   addEventListener('resize',()=>{if(TU)tuPlace();});

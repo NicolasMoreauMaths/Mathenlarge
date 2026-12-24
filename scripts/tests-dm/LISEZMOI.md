@@ -6,7 +6,8 @@ sur le site (le dossier `scripts/` ne l'est jamais).
 
 ## 1. Les fichiers d'un devoir
 
-Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fichiers.
+Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fichiers,
+dont un, le corrigé, **ne va jamais dans le dépôt** : le dépôt est public.
 
 | Fichier | Rôle | Commun ? |
 |---|---|---|
@@ -18,11 +19,11 @@ Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fic
 | `dm-corriges.js` | range les corrigés dans la base du professeur, fermés aux élèves jusqu'à la date limite | oui |
 | `3emedm2-eleve.html` | **l'énoncé** : le texte des exercices, rien d'autre | propre au devoir |
 | `3emedm2-contenu.js` | **les questions** : titre, date limite, exercices, compétences, type de chaque question | propre au devoir |
-| `3emedm2-corrige.js` | **les réponses** et les explications | propre au devoir |
+| `3emedm2-corrige.js` | **les réponses** et les explications : dans la base du professeur, pas dans le dépôt | propre au devoir |
 
 Le fichier de contenu ne contient **aucune réponse** : c'est le seul que la page de l'élève
-charge avant la date limite. Le corrigé n'est téléchargé par la page de l'élève qu'une fois
-la date limite passée (heure du site, pas celle du téléphone).
+charge avant la date limite. Le corrigé est dans la base du professeur (`dm-corriges.js`) ; les règles
+Firebase ne l'ouvrent aux élèves qu'une fois la date limite passée, à l'heure de Google.
 
 L'ancienne adresse `3emedm2-prof.html` renvoie vers `dm-prof.html` : les liens déjà reçus
 par mail restent valables.
@@ -32,17 +33,20 @@ par mail restent valables.
 Le modèle le plus court est le **devoir d'essai** de ce dossier (`devoir-essai/`, 4 questions) ;
 le modèle complet est le DM n°2.
 
-1. Copier les trois fichiers du DM n°2 sous un nouveau nom, par exemple
-   `3emedm3-eleve.html`, `3emedm3-contenu.js`, `3emedm3-corrige.js`.
+1. Copier l'énoncé et le contenu du DM n°2 sous un nouveau nom, par exemple `3emedm3-eleve.html` et
+   `3emedm3-contenu.js`. Le corrigé, `3emedm3-corrige.js`, s'écrit dans `scripts/tests-dm/corriges/`
+   (dossier ignoré par git), sur le modèle de `devoir-essai/essai-corrige.js`.
 2. Dans `…-contenu.js` : changer `ID` (un identifiant **nouveau**, jamais réutilisé, par exemple
-   `dm3_3eme_2027`), le titre, `DEADLINE`, `PAGE_ELEVE`, `CORRIGE`, puis les exercices et les questions.
+   `dm3_3eme_2027`), le titre, `DEADLINE`, `PAGE_ELEVE`, puis les exercices et les questions.
    Ne déclarer dans `COMPETENCES` que les compétences réellement travaillées.
 3. Dans `…-eleve.html` : écrire l'énoncé. Chaque question se place avec `<div data-q="identifiant"></div>` ;
    la zone de réponse est construite toute seule d'après le type de la question.
 4. Dans `…-corrige.js` : une entrée par question (réponse, corrigé rédigé, explication).
 5. Ajouter **une ligne** dans `dm-liste.js` (le devoir le plus récent en dernier).
 6. Ajouter la page de l'élève dans `data.js` pour qu'elle apparaisse sur le site.
-7. Lancer `node scripts/tests-dm/lancer.js 02` : ce test vérifie tout seul le nouveau devoir (voir § 4).
+7. Remettre le corrigé au professeur **en main propre** (jamais par le dépôt). Une fois le devoir en ligne, il le
+   dépose dans son espace : Devoirs maison → Import · sauvegarde → Corrigés → « Déposer… ».
+8. Lancer `node scripts/tests-dm/lancer.js 02` : ce test vérifie tout seul le nouveau devoir (voir § 4).
 
 ### Les types de questions
 
@@ -86,6 +90,7 @@ exemple) : en cas de message « le fichier … manque », lancer toute la série
 Aucun test n'envoie de vrai mail ni ne contacte un service extérieur : le serveur d'envoi est simulé.
 L'espace de correction est protégé par un mot de passe que les tests ne connaissent pas (seule son empreinte est dans `dm-prof-acces.js`) : le serveur des tests sert ce fichier avec un mot de passe d'essai et « entre » d'avance. Pour changer le vrai mot de passe : `node scripts/mot_de_passe_prof.js`.
 Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
+Les tests lisent les corrigés dans `scripts/tests-dm/corriges/` (jamais versionné non plus). S'il en manque un, ils le reprennent dans l'historique de git ; à défaut, le télécharger depuis l'espace de correction (Corrigés → « Copie »).
 
 ## 4. Ce que vérifie chaque suite
 
