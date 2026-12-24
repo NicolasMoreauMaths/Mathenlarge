@@ -71,6 +71,8 @@ export const RunEffect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("gain_card"), card: Id.optional(), rarity: CardRarity.optional(), card_type: CardType.optional() }),
   z.strictObject({ type: z.literal("card_reward") }),
   z.strictObject({ type: z.literal("remove_card") }),
+  /** le joueur choisit une carte de son deck : il en reçoit une deuxième, identique */
+  z.strictObject({ type: z.literal("copy_card") }),
   z.strictObject({ type: z.literal("upgrade_card"), random: z.boolean().optional(), count: PosInt.max(5).optional() }),
   z.strictObject({ type: z.literal("gain_relic"), relic: Id.optional() }),
   /** objet à usage unique : précis, ou tiré au sort */

@@ -16,7 +16,7 @@ import { ROOM_TYPES } from "./rules.ts";
 const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse"] as const;
 const RUN_EFFECT_KEYS = [
   "gold_gain", "gold_loss", "heal", "heal_percent", "lose_hp", "max_hp_gain", "max_hp_loss",
-  "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic", "gain_supply",
+  "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic", "gain_supply", "copy_card", "gain_card_rarity",
 ] as const;
 const Labelled = z.strictObject({ label: Text, text: Text });
 const Phrases = z.record(z.enum(EFFECT_KEYS), Text);
@@ -43,7 +43,7 @@ export const Texts = z.strictObject({
   piles: z.record(z.enum(["hand", "draw", "discard"]), Text),
   run_effects: z.record(z.enum(RUN_EFFECT_KEYS), Text),
   /** vocabulaire des rencontres : aperçu des issues d'un choix */
-  events: z.strictObject({ correct: Text, wrong: Text, or: Text, nothing: Text, cost: Text, too_poor: Text, question: Text }),
+  events: z.strictObject({ correct: Text, wrong: Text, or: Text, nothing: Text, cost: Text, too_poor: Text, question: Text, code: Text }),
   quiz: z.strictObject({
     asks: Text,
     combo: Text,
@@ -55,6 +55,8 @@ export const Texts = z.strictObject({
     hint_note: Text,
     /** à la place de hint_note quand une antisèche rend l'indice gratuit */
     hint_free: Text,
+    /** énigmes à code */
+    code: z.strictObject({ open: Text, wheel: Text, up: Text, down: Text, close: Text, none: Text, left: Text, tries: Text, right: z.array(Text).min(1), wrong: z.array(Text).min(1) }),
     correction: Text,
     expected: Text,
     /** ce que l'élève fait sur le dessin */

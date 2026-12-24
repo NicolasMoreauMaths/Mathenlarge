@@ -20,6 +20,8 @@ export type Model = {
   tags: string[];
   /** la question se lit ou se répond sur un dessin */
   figure?: boolean;
+  /** énigme à code : nom sous lequel une rencontre la demande (elle ne sort jamais en combat) */
+  lock?: string;
   /** Fabrique une question, ou renvoie null si les nombres tirés ne conviennent pas (on retire). */
   make: (d: Dice) => Draft | null;
 };
@@ -80,4 +82,4 @@ export function exerciseById(content: { exercises: Exercise[]; models: Model[] }
 }
 
 /** Ce que l'élève voit d'une question, sous forme de nombre : deux questions identiques ont la même empreinte. */
-export const fingerprint = (ex: Exercise): number => hashSeed(JSON.stringify([ex.prompt, ex.answer, [...(ex.choices ?? [])].sort(), ex.table ?? null, ex.figure ?? null]));
+export const fingerprint = (ex: Exercise): number => hashSeed(JSON.stringify([ex.prompt, ex.answer, [...(ex.choices ?? [])].sort(), ex.table ?? null, ex.figure ?? null, ...(ex.clues ? [ex.clues] : [])]));

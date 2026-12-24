@@ -3,11 +3,12 @@
 // d'une banque ; la vérification est faite par engine/math/check.ts.
 
 import type { Content } from "../content/types.ts";
-import { checkAnswer, parseNumeric } from "../engine/math/check.ts";
+import { checkAnswer, goodWheels, parseNumeric } from "../engine/math/check.ts";
 import { tryParse, variablesOf } from "../engine/math/expr.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
 import { $, esc, icon, isWide, num, reducedMotion } from "./dom.ts";
 import { answerHtml, exprHtml, mathText, promptHtml, tableHtml } from "./mathview.ts";
+import { fmt } from "./describe.ts";
 import { drawFigure } from "./figure.ts";
 import type { FigureView } from "./figure.ts";
 import { cue } from "./audio.ts";
@@ -26,6 +27,8 @@ export type QuizContext = {
   practice?: boolean;
 };
 
+/** Un cadenas laisse trois essais. */
+const CODE_TRIES = 3;
 const pickOne = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 function shuffled<T>(list: T[]): T[] {
   const a = [...list];
@@ -65,7 +68,9 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
   const letters = ex.type === "expression"
     ? [...new Set([...variablesOf(tryParse(String(ex.answer)) ?? { k: "pi" }), ...(ex.accept ?? []).flatMap((a) => [...variablesOf(tryParse(String(a)) ?? { k: "pi" })])])].sort()
     : [];
-  let input = "";
+  const locked = ex.type === "code", wheels = String(ex.answer).length;
+  let input = locked ? "0".repeat(wheels) : "";
+  let wheel = 0;
   let hint = false;
   let tries = 0;
   let message = "";
@@ -74,7 +79,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
   let figure: FigureView | null = null;
 
   const keypad = (): string => {
-    if (ex.type === "qcm" || onFigure) return "";
+    if (ex.type === "qcm" || onFigure || locked) return "";
     const key = (k: string, label = k, cls = "") => `<button type="button" class="key ${cls}" data-key="${esc(k)}">${label}</button>`;
     // avec un dessin ou un tableau, pavé plus bas (trois rangées) pour que tout tienne sur un téléphone
     const low = ex.type === "numeric" && (ex.figure || ex.table) && !isWide();
@@ -92,6 +97,11 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
       const arrow = (d: string, label: string, cls: string) => `<button type="button" class="key fig-key ${cls}" data-nudge="${d}" aria-label="${label}">${icon("ui-fleche")}</button>`;
       return `<div class="fig-zone"><p class="fig-do">${esc(t.figure[ex.figure!.ask!])}</p><div data-figure="live"></div>` +
         `<div class="fig-nav">${arrow("-1,0", "Vers la gauche", "left x")}${arrow("0,-1", "Vers le bas", "down y")}${arrow("0,1", "Vers le haut", "up y")}${arrow("1,0", "Vers la droite", "x")}</div></div>`;
+    }
+    if (locked) {
+      const turn = (i: number, by: number, label: string) => `<button type="button" class="key wheel-key ${by > 0 ? "up" : "down"}" data-turn="${i},${by}" aria-label="${esc(`${fmt(t.code.wheel, { n: i + 1 })} : ${label}`)}">${icon("ui-fleche")}</button>`;
+      return `<div class="lock" role="group" aria-label="${esc(t.code.open)}">${[...input].map((c, i) =>
+        `<div class="wheel ${i === wheel ? "on" : ""}">${turn(i, 1, t.code.up)}<b aria-live="polite">${c}</b>${turn(i, -1, t.code.down)}</div>`).join("")}</div>`;
     }
     if (ex.type === "qcm") {
       return `<div class="choices">${choices.map((c, i) => `<button type="button" class="choice ${input === c ? "on" : ""}" data-choice="${i}">${mathText(c)}</button>`).join("")}</div>`;
@@ -116,17 +126,17 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
       // (sinon chaque touche relancerait l'animation d'ouverture et ferait sauter la fenêtre).
       const slots: Record<string, string> = {
         field: field(),
-        msg: message ? `<p class="q-msg">${esc(message)}</p>` : "",
+        msg: message ? `<p class="q-msg">${esc(message)}</p>` : locked ? `<p class="q-msg calm">${esc(fmt(t.code.tries, { n: CODE_TRIES }))}</p>` : "",
         hint: hint ? `<p class="q-hint">${icon("ui-indice")}<span>${mathText(ex.hint)}</span></p>` : "",
-        note: hint && !ctx.practice ? `<p class="q-note">${esc(ctx.freeHint ? t.hint_free : t.hint_note)}</p>` : "",
+        note: hint && ctx.preview ? `<p class="q-note">${esc(ctx.freeHint ? t.hint_free : t.hint_note)}</p>` : "",
       };
       if (!root.querySelector(".sheet.quiz:not(.done)")) {
         const slot = (k: string) => `<div class="q-slot" data-slot="${k}"></div>`;
         root.innerHTML =
-          `<div class="sheet quiz${onFigure ? " on-figure" : ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Question">${head}${prompt}${slot("field")}${slot("msg")}${slot("hint")}` +
+          `<div class="sheet quiz${onFigure ? " on-figure" : locked ? " on-lock" : ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Question">${head}${locked ? prompt.replace(/<\/div>$/, `${slot("hint")}</div>`) : prompt}${slot("field")}${slot("msg")}${locked ? "" : slot("hint")}` +
           keypad() +
           `<div class="q-actions"><button type="button" class="btn ghost" data-q="hint">${icon("ui-indice")}Indice</button>` +
-          `<button type="button" class="btn primary" data-q="ok">Valider</button></div>${slot("note")}</div>`;
+          `<button type="button" class="btn primary" data-q="ok">${locked ? esc(t.code.open) : "Valider"}</button></div>${slot("note")}</div>`;
       }
       const fresh = !root.querySelector("[data-slot=field]")!.hasChildNodes();
       for (const [k, html] of Object.entries(slots)) {
@@ -140,13 +150,13 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     } else {
       const pv = ctx.preview?.(result);
       const good = result !== "wrong";
-      const words = pickOne(result === "correct" ? t.correct : result === "hinted" ? t.hinted : t.wrong);
+      const words = pickOne(locked ? (good ? t.code.right : t.code.wrong) : result === "correct" ? t.correct : result === "hinted" ? t.hinted : t.wrong);
       root.innerHTML =
-        `<div class="sheet quiz done ${good ? "good" : "bad"}${ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Correction">${head}${prompt}` +
+        `<div class="sheet quiz done ${good ? "good" : "bad"}${locked ? " on-lock" : ""}${ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Correction">${head}${prompt}` +
         `<div class="verdict">${icon(good ? "ui-ok" : "ui-fermer")}<div><b>${esc(words)}</b>` +
         (pv && pv.label ? `<span class="effect">${esc(pv.label)} · effet ×${num(pv.multiplier)}</span>` : "") +
         `</div></div>` +
-        (good ? "" : `<p class="yours">${onFigure ? esc(t.figure_wrong) : `Ta réponse : <s>${ex.type === "qcm" ? mathText(input) : exprHtml(input)}</s>`}</p>`) +
+        (good || locked ? "" : `<p class="yours">${onFigure ? esc(t.figure_wrong) : `Ta réponse : <s>${ex.type === "qcm" ? mathText(input) : exprHtml(input)}</s>`}</p>`) +
         correction(!good || isWide()) +
         `<div class="q-actions"><button type="button" class="btn primary wide" data-q="next">Continuer</button></div></div>`;
       draw();
@@ -165,7 +175,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     figure?.destroy();
     figure = null;
     if (!host || !ex.figure) return;
-    if (!onFigure) { figure = drawFigure(host, ex.figure, { keypad: result === null && ex.type !== "qcm" && !isWide() }); return; }
+    if (!onFigure) { figure = drawFigure(host, ex.figure, { keypad: result === null && ex.type !== "qcm" && !locked && !isWide() }); return; }
     if (result !== null) { figure = drawFigure(host, ex.figure, { mine: input, right: positionOf(ex) }); return; }
     figure = drawFigure(host, ex.figure, { live: true, onChange: (v) => { const first = !input; input = v; message = ""; cue("quiz.key"); if (first) render(); } });
     const { x, y } = figure.arrows;
@@ -192,7 +202,22 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     const check = checkAnswer(ex, input);
     if (check.status === "invalid") { message = check.detail ? `${t.unreadable} ${check.detail}` : t.unreadable; render(); return; }
     if (check.status === "incomplete" && tries === 0) { tries++; message = `${check.detail ?? ""} ${t.retry}`.trim(); render(); return; }
+    if (locked && check.status === "wrong" && ++tries < CODE_TRIES) {
+      const n = goodWheels(ex, input);
+      message = `${n ? fmt(t.code.close, { n }) : t.code.none} ${fmt(t.code.left, { n: CODE_TRIES - tries })}`;
+      cue("quiz.wrong");
+      render();
+      return;
+    }
     result = check.status === "correct" ? (hint ? "hinted" : "correct") : "wrong";
+    render();
+  };
+  /** Cadenas : fait tourner une roue, ou y inscrit un chiffre tapé au clavier. */
+  const setWheel = (i: number, digit: number): void => {
+    input = [...input].map((c, j) => (j === i ? String((digit + 10) % 10) : c)).join("");
+    wheel = i;
+    message = "";
+    cue("quiz.key");
     render();
   };
   const press = (k: string): void => {
@@ -205,13 +230,14 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
   };
 
   root.addEventListener("click", (ev) => {
-    const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-key],[data-nudge],[data-choice],[data-q],summary");
+    const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-key],[data-turn],[data-nudge],[data-choice],[data-q],summary");
     if (!el) return;
     if (result !== null) { window.clearTimeout(timer); root.querySelector(".sheet")?.classList.remove("auto"); }
     if (el.dataset.nudge !== undefined) { const [dx, dy] = el.dataset.nudge.split(",").map(Number); figure?.nudge(dx!, dy!); }
+    else if (el.dataset.turn !== undefined) { const [i, by] = el.dataset.turn.split(",").map(Number); setWheel(i!, Number(input[i!]) + by!); root.querySelector<HTMLElement>(`[data-turn="${i},${by}"]`)?.focus({ preventScroll: true }); }
     else if (el.dataset.key !== undefined) press(el.dataset.key);
     else if (el.dataset.choice !== undefined && result === null) { input = choices[Number(el.dataset.choice)]!; message = ""; cue("quiz.key"); render(); }
-    else if (el.dataset.q === "hint") { hint = true; cue("quiz.hint"); render(); }
+    else if (el.dataset.q === "hint") { hint = true; cue("quiz.hint"); render(); if (locked) root.querySelector(".q-hint")?.scrollIntoView({ block: "nearest" }); }
     else if (el.dataset.q === "ok") validate();
     else if (el.dataset.q === "next") finish();
   });
@@ -223,6 +249,13 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (onFigure) {
       const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[ev.key];
       if (d) { ev.preventDefault(); figure?.nudge(...d); }
+      return;
+    }
+    if (locked) {
+      const move = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[ev.key], by = ({ ArrowUp: 1, ArrowDown: -1 } as Record<string, number>)[ev.key];
+      if (move) { ev.preventDefault(); wheel = (wheel + move + wheels) % wheels; render(); }
+      else if (by) { ev.preventDefault(); setWheel(wheel, Number(input[wheel]) + by); }
+      else if (/^\d$/.test(ev.key)) { setWheel(wheel, Number(ev.key)); wheel = Math.min(wheels - 1, wheel + 1); render(); }
       return;
     }
     if (ex.type === "qcm") {

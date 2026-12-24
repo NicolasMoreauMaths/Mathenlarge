@@ -96,6 +96,9 @@ function sameOnFigure(got: string, want: string, tolerance: number): boolean {
   return a.length === b.length && a.every((x, i) => Math.abs(x!.value - b[i]!.value) <= tolerance + 1e-5);
 }
 
+/** Cadenas : combien de roues sont déjà sur le bon chiffre ? */
+export const goodWheels = (ex: Exercise, input: string): number => [...String(ex.answer)].filter((c, i) => c === input[i]).length;
+
 export function checkAnswer(ex: Exercise, rawInput: string): CheckResult {
   const input = rawInput.trim();
   if (!input) return { status: "invalid", detail: "Réponse vide." };
@@ -103,6 +106,8 @@ export function checkAnswer(ex: Exercise, rawInput: string): CheckResult {
   if (ex.type === "qcm") {
     return { status: normalizeChoice(input) === normalizeChoice(String(ex.answer)) ? "correct" : "wrong" };
   }
+
+  if (ex.type === "code") return { status: input === String(ex.answer) ? "correct" : "wrong" };
 
   if (ex.type === "figure") {
     return { status: [ex.answer, ...(ex.accept ?? [])].some((a) => sameOnFigure(input, String(a), ex.tolerance ?? 0)) ? "correct" : "wrong" };

@@ -5,7 +5,7 @@
 import { parseRelation } from "../engine/math/expr.ts";
 import type { Node } from "../engine/math/expr.ts";
 import { splitMathText } from "../engine/math/text.ts";
-import { esc } from "./dom.ts";
+import { esc, icon } from "./dom.ts";
 
 const numText = (raw: string): string => esc(raw.replace(".", ",").replace(/ /g, "\u202f"));
 /** Des parenthèses autour d'une fraction empilée sont inutiles (sauf sous un exposant). */
@@ -58,7 +58,9 @@ export function tidyAll<T>(x: T): T {
 /** Un texte de banque : phrases avec des maths entre $…$ (un nombre ne quitte pas son unité). */
 export function mathText(text: string): string {
   const glue = (s: string) => tidy(s).replace(/(\d) (?=(?:[kcm]?m[²³]?|[mk]?g|[cm]?L|h|min|°C)(?![a-zà-ÿ]))/g, "$1\u00a0");
-  return splitMathText(text).map((s) => (s.kind === "math" ? exprHtml(s.value) : esc(glue(s.value)))).join("");
+  // :card-gomme: → la petite icône (énigmes à dessins)
+  const drawn = (html: string) => html.replace(/:((?:card|supply|relic)-[a-z-]+):/g, (_, name: string) => icon(name, "in-text"));
+  return splitMathText(text).map((s) => (s.kind === "math" ? exprHtml(s.value) : drawn(esc(glue(s.value))))).join("");
 }
 
 /** Un petit tableau (première colonne = titres des lignes, sauf s'il ne contient que des nombres). */
@@ -68,14 +70,19 @@ export function tableHtml(rows: string[][]): string {
   return `<div class="q-table"><table>${rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</table></div>`;
 }
 
+/** Les papiers d'une énigme à code. */
+const cluesHtml = (clues: { title?: string | undefined; text: string }[]): string =>
+  `<ul class="clues">${clues.map((c) => `<li>${c.title ? `<b>${esc(tidy(c.title))}</b>` : ""}<span>${mathText(c.text)}</span></li>`).join("")}</ul>`;
+
 /** Ce qui se lit avec l'énoncé : texte, tableau, emplacement de la figure (dessinée ensuite par ui/figure.ts). */
-export function promptHtml(ex: { prompt: string; table?: string[][] | undefined; figure?: unknown }, figure = true): string {
-  return `<p>${mathText(ex.prompt)}</p>${ex.table ? tableHtml(ex.table) : ""}${ex.figure && figure ? "<div data-figure></div>" : ""}`;
+export function promptHtml(ex: { prompt: string; clues?: { title?: string | undefined; text: string }[] | undefined; table?: string[][] | undefined; figure?: unknown }, figure = true): string {
+  return `<p>${mathText(ex.prompt)}</p>${ex.clues ? cluesHtml(ex.clues) : ""}${ex.table ? tableHtml(ex.table) : ""}${ex.figure && figure ? "<div data-figure></div>" : ""}`;
 }
 
 /** Une réponse (nombre, fraction, expression ou texte de QCM) telle qu'on la montre à l'élève. */
 export function answerHtml(answer: string | number, type: string): string {
   const s = String(answer);
+  if (type === "code") return `<span class="code-shown">${[...s].map((c) => `<i>${c}</i>`).join("")}</span>`;
   if (type === "figure") return s.includes(";") ? `(${s.split(";").map((x) => exprHtml(x.trim())).join(" ; ")})` : /^-?[\d.,/]+$/.test(s) ? exprHtml(s) : mathText(s);
   return type === "qcm" ? mathText(s) : exprHtml(s);
 }

@@ -183,7 +183,7 @@ export function runEffectChips(content: Content, effects: RunEffect[]): string {
       case "gain_card": {
         // carte précise : on la nomme ; une carte « encombrante » (type status) n'est pas une bonne nouvelle
         const card = e.card ? content.cards[e.card] : undefined;
-        return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : chip(t.gain_card, 1, "good");
+        return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : e.rarity ? `<span class="chip good">${esc(fmt(t.gain_card_rarity, { rarity: content.texts.rarities[e.rarity].toLowerCase() }))}</span>` : chip(t.gain_card, 1, "good");
       }
       case "gain_supply": {
         const s = e.supply ? content.supplies[e.supply] : undefined;

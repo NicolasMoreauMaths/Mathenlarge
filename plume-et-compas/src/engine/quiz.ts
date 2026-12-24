@@ -46,7 +46,7 @@ const wear = (item: Exercise | Model): number => ("make" in item ? 0.25 : 2);
 const FIGURE_WEIGHT = 2.5;
 
 export function pickExercise(pool: Exercise[], req: QuizRequest, history: QuizHistory, rng: RngState, window: number, models: Model[] = []): Exercise | null {
-  const eligible = [...pool, ...models].filter((e) => e.level === req.level && matchesTags(e, req.tags));
+  const eligible = [...pool, ...models.filter((m) => !m.lock)].filter((e) => e.level === req.level && matchesTags(e, req.tags));
   if (eligible.length === 0) return null;
   let [lo, hi] = req.range;
   let inRange = eligible.filter((e) => e.difficulty >= lo && e.difficulty <= hi);
@@ -63,6 +63,12 @@ export function pickExercise(pool: Exercise[], req: QuizRequest, history: QuizHi
   const chosen = weightedPick(rng, candidates, (e) => ("make" in e && e.figure ? FIGURE_WEIGHT : 1) / (1 + (history.seen[e.id] ?? 0) * wear(e)) ** 2);
   recordExercise(history, chosen.id, window);
   return "make" in chosen ? freshExercise(chosen, history, rng) : chosen;
+}
+
+/** L'énigme à code demandée par une rencontre, pour la classe de la partie. */
+export function pickLock(models: Model[], lock: string, level: Level, history: QuizHistory, rng: RngState): Exercise | null {
+  const model = models.find((m) => m.lock === lock && m.level === level);
+  return model ? freshExercise(model, history, rng) : null;
 }
 
 /** Fait tourner un modèle jusqu'à obtenir une question que l'élève n'a pas déjà eue (il en a parfois peu : on n'insiste pas). */

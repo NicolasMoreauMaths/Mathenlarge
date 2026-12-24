@@ -2,13 +2,14 @@
 // jamais planter) et à l'équilibrage (src/scripts/simulate.ts). Il ne connaît
 // aucune carte : il lit les effets comme le moteur.
 
+import { asks } from "../schemas/events.ts";
 import type { Content } from "../content/types.ts";
 import { canPlay, intentOf, livingEnemies, needsQuiz, resolveCard } from "./combat.ts";
 import type { QuizOutcome } from "./quiz.ts";
 import { nextFloat, pick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, drawExercise, enterNode, eventChoiceAvailable, eventChoose,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, drawExercise, drawLock, enterNode, eventChoiceAvailable, eventChoose,
   proceed, reachable, recordAnswer, removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, upgradableCards,
 } from "./run.ts";
 import type { RunState } from "./run.ts";
@@ -22,8 +23,8 @@ export type BotOptions = {
   maxSteps?: number;
 };
 
-function answer(run: RunState, content: Content, tags: string[], opts: BotOptions): Exclude<QuizOutcome, "none"> {
-  const ex = drawExercise(run, content, tags);
+function answer(run: RunState, content: Content, tags: string[], opts: BotOptions, lock?: string): Exclude<QuizOutcome, "none"> {
+  const ex = lock ? drawLock(run, content, lock) : drawExercise(run, content, tags);
   const hinted = nextFloat(opts.rng) < (opts.hintRate ?? 0);
   const ok = nextFloat(opts.rng) < opts.accuracy;
   const outcome = !ok ? "wrong" : hinted ? "hinted" : "correct";
@@ -37,6 +38,7 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
     const p = run.pending[0]!;
     if (p.kind === "supply") { resolvePending(run, content, null); return true; }
     if (p.kind === "card_reward" || p.kind === "relic_choice") resolvePending(run, content, 0);
+    else if (p.kind === "copy_card") resolvePending(run, content, pick(opts.rng, run.deck).uid);
     else if (p.kind === "upgrade_card") resolvePending(run, content, upgradableCards(run, content)[0]?.uid ?? null);
     else resolvePending(run, content, nextFloat(opts.rng) < 0.5 ? removableCards(run)[0]?.uid ?? null : null);
     return true;
@@ -51,7 +53,7 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
       const ev = content.events[s.event]!;
       const options = ev.choices.map((c, i) => ({ c, i })).filter(({ c }) => eventChoiceAvailable(run, c));
       const { c, i } = pick(opts.rng, options);
-      eventChoose(run, content, i, c.quiz ? answer(run, content, [c.quiz.theme], opts) : undefined);
+      eventChoose(run, content, i, asks(c) ? answer(run, content, c.quiz ? [c.quiz.theme] : [], opts, c.code) : undefined);
       return true;
     }
     case "shop": {

@@ -7,13 +7,14 @@ import type { DeckDef } from "../schemas/decks.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import type { Level, Tier } from "../schemas/common.ts";
 import type { RunEffect } from "../schemas/effects.ts";
+import { asks } from "../schemas/events.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
 import { endTurn, playCard, playSupply, relicStat, startCombat } from "./combat.ts";
 import type { CardInstance, CombatState } from "./combat.ts";
 import { generateMap, reachableNodes } from "./map.ts";
 import type { ActMap } from "./map.ts";
-import { difficultyRange, emptyHistory, pickExercise } from "./quiz.ts";
+import { difficultyRange, emptyHistory, pickExercise, pickLock } from "./quiz.ts";
 import type { QuizHistory, QuizOutcome, QuizResolution } from "./quiz.ts";
 import { rereadFoes, rereadQuiz, rereadStart, rereadStat } from "./rereads.ts";
 import { dailyDeck, dailyModifiers } from "./daily.ts";
@@ -28,6 +29,7 @@ export type Pending =
   | { kind: "relic_choice"; relics: string[] }
   | { kind: "remove_card" }
   | { kind: "upgrade_card" }
+  | { kind: "copy_card" }
   /** poches pleines : laisser un objet pour prendre celui-ci */
   | { kind: "supply"; supply: string };
 
@@ -244,6 +246,7 @@ export function applyRunEffects(run: RunState, content: Content, effects: RunEff
         break;
       }
       case "remove_card": if (removableCards(run).length) run.pending.push({ kind: "remove_card" }); break;
+      case "copy_card": run.pending.push({ kind: "copy_card" }); break;
       case "upgrade_card": {
         const count = e.count ?? 1;
         if (e.random) {
@@ -280,6 +283,7 @@ export function resolvePending(run: RunState, content: Content, choice: number |
       if (i >= 0 && run.deck.length > 1) run.deck.splice(i, 1);
       break;
     }
+    case "copy_card": { const c = run.deck.find((d) => d.uid === choice); if (c) addCard(run, c.id, c.upgraded); break; }
     case "supply": if (choice in run.supplies) run.supplies[choice] = p.supply; break;
     case "upgrade_card": {
       const c = run.deck.find((d) => d.uid === choice);
@@ -306,6 +310,11 @@ export function drawExercise(run: RunState, content: Content, tags: string[], ra
 }
 
 /** Enregistre une réponse dans le bilan de la partie (pour l'élève uniquement). */
+/** L'énigme à code d'une rencontre. */
+export function drawLock(run: RunState, content: Content, lock: string): Exercise | null {
+  return pickLock(content.models, lock, run.level, run.quiz, run.rng.quiz);
+}
+
 export function recordAnswer(run: RunState, ex: Exercise, outcome: Exclude<QuizOutcome, "none">): void {
   const s = run.stats;
   s[outcome]++;
@@ -486,9 +495,9 @@ export function eventChoose(run: RunState, content: Content, choiceIndex: number
   const ev = content.events[run.screen.event]!;
   const choice = ev.choices[choiceIndex];
   if (!choice || !eventChoiceAvailable(run, choice)) throw new Error("choix indisponible");
-  if (choice.quiz && !quiz) throw new Error("ce choix pose une question : issue attendue");
+  if (asks(choice) && !quiz) throw new Error("ce choix pose une question : issue attendue");
   if (choice.requires?.gold) run.gold -= choice.requires.gold;
-  const wanted = choice.quiz ? (quiz === "wrong" ? "wrong" : "correct") : undefined;
+  const wanted = asks(choice) ? (quiz === "wrong" ? "wrong" : "correct") : undefined;
   const options = choice.outcomes.map((o, i) => ({ o, i })).filter(({ o }) => o.when === wanted);
   const { o, i } = weightedPick(run.rng.event, options, ({ o }) => o.weight ?? 1);
   applyRunEffects(run, content, o.effects);

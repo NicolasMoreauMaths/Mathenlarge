@@ -6,6 +6,7 @@ import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
+import { asks } from "../schemas/events.ts";
 import { exerciseById } from "../engine/models.ts";
 import { campfireHeal, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import { rereadLevels, rereadOpen } from "../engine/rereads.ts";
@@ -656,12 +657,13 @@ export function eventScreen(run: RunState): string {
       const te = C().texts.events;
       const chips = (o: (typeof c.outcomes)[number]) => (o.effects.length ? runEffectChips(C(), o.effects) : `<span class="chip">${esc(te.nothing)}</span>`);
       const line = (label: string, list: typeof c.outcomes) => `<span class="outcome">${label ? `<i>${esc(label)}</i>` : ""}${list.map(chips).join(`<i>${esc(te.or)}</i>`)}</span>`;
-      const preview = c.quiz
+      const preview = asks(c)
         ? line(te.correct, c.outcomes.filter((o) => o.when === "correct")) + line(te.wrong, c.outcomes.filter((o) => o.when === "wrong"))
         : line("", c.outcomes);
       return `<button type="button" class="choice-btn" data-act="event" data-arg="${i}" ${ok ? "" : "disabled"}><b>${esc(c.label)}</b>` +
         (c.requires?.gold ? `<span class="chip ${ok ? "" : "bad"}">${icon("ui-piece")}${esc(fmt(ok ? te.cost : te.too_poor, { n: c.requires.gold }))}</span>` : "") +
         (c.quiz ? `<span class="chip ask">${icon(th?.icon ?? "ui-indice")}${esc(te.question)}${th ? ` · ${esc(th.short)}` : ""}</span>` : "") +
+        (c.code ? `<span class="chip ask">${icon("ui-cadenas")}${esc(te.code)}</span>` : "") +
         preview + `</button>`;
     }).join("") + `</div>`;
   }
@@ -778,15 +780,15 @@ export function pendingSheet(run: RunState): string {
       run.supplies.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${supplyRow(r)}</button>`).join("") +
       `<div class="q-actions">${btn("pending", esc(t.leave), "ghost", "skip")}${btn("pending", esc(t.swap), "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
   }
-  const upgrade = p.kind === "upgrade_card";
-  const list = upgrade ? upgradableCards(run, content) : removableCards(run);
+  const upgrade = p.kind === "upgrade_card", copy = p.kind === "copy_card";
+  const list = upgrade ? upgradableCards(run, content) : copy ? run.deck : removableCards(run);
   const chosen = list.find((c) => c.uid === app.pick);
-  return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : "Quelle carte retirer ?"}</h2>` +
+  return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : copy ? "Quelle carte copier ?" : "Quelle carte retirer ?"}</h2>` +
     (chosen
       ? `<div class="compare">${cardHtml(content, chosen, { cls: "mid" })}${upgrade ? `${icon("ui-fleche")}${cardHtml(content, { id: chosen.id, upgraded: true }, { cls: "mid" })}` : ""}</div>${cardNotes(content, upgrade ? { id: chosen.id, upgraded: true } : chosen)}`
-      : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
+      : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : copy ? "Tu auras cette carte en double : elle reviendra plus souvent dans ta main." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
     `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: `mini ${app.pick === c.uid ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${c.uid}"` })).join("")}</div>` +
-    `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
+    `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : copy ? "Copier" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
 }
 
 // ── Fenêtres d'information ────────────────────────────────────────────────

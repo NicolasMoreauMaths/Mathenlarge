@@ -143,6 +143,9 @@ export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void
     else if (!reachableOnFigure(f, String(ex.answer))) err(`figure : la réponse « ${ex.answer} » ne peut pas être atteinte sur le dessin`);
   } else if (ex.figure?.ask) err("figure avec « ask » : le type doit être figure");
 
+  if ((ex.type === "code") !== !!ex.clues) err("« clues » va avec le type code (et seulement lui)");
+  if (ex.type === "code" && !/^\d{2,4}$/.test(String(ex.answer))) err(`code : la réponse « ${ex.answer} » doit avoir de 2 à 4 chiffres`);
+
   // La réponse officielle doit être acceptée par le correcteur du jeu.
   if (ex.type !== "qcm") {
     const self = checkAnswer(ex, String(ex.answer).replace(".", ","));
@@ -156,6 +159,7 @@ export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void
     ["prompt", ex.prompt], ["hint", ex.hint],
     ...ex.solution_steps.map((s, i): [string, string] => [`solution_steps[${i}]`, s]),
     ...(ex.choices ?? []).map((s, i): [string, string] => [`choices[${i}]`, s]),
+    ...(ex.clues ?? []).map((c, i): [string, string] => [`clues[${i}]`, c.text]),
     ...(ex.table ?? []).flat().map((s): [string, string] => ["table", s]),
     ...(ex.solution_table ?? []).flat().map((s): [string, string] => ["solution_table", s]),
   ];
@@ -434,6 +438,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     ev.choices.forEach((c, i) => {
       const where = `événement ${ev.id}, choix ${i + 1}`;
       for (const o of c.outcomes) checkRunEffects(o.effects, "events.json", where);
+      if (c.code && models.length) for (const level of ["5e", "4e", "3e"]) if (!models.some((m) => m.lock === c.code && m.level === level)) err("events.json", where, `énigme à code « ${c.code} » introuvable en ${level}`);
       if (c.quiz && c.quiz.theme !== "any" && rules && !themeIds.has(c.quiz.theme)) err("events.json", where, `thème inconnu « ${c.quiz.theme} »`);
     });
     if (!ev.choices.some((c) => !c.requires)) warn("events.json", `événement ${ev.id}`, "tous les choix ont une condition : le joueur pourrait rester bloqué (un choix libre est ajouté d'office)");

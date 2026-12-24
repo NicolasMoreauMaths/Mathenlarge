@@ -3,11 +3,12 @@
 
 import { countedOutcome, drainLog, freeHint, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
+import { asks } from "../schemas/events.ts";
 import { exerciseById } from "../engine/models.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { randomSeed } from "../engine/rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, deckOfRun, dropSupply, enterNode, eventChoose, newRun, proceed, recordAnswer,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, deckOfRun, drawLock, dropSupply, enterNode, eventChoose, newRun, proceed, recordAnswer,
   removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, shopRemoveCard, upgradableCards,
 } from "../engine/run.ts";
 import { dailySeed } from "../engine/daily.ts";
@@ -593,11 +594,11 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       if (run.screen.kind !== "event") return;
       const choice = content.events[run.screen.event]!.choices[Number(arg)]!;
       const finish = (o?: Outcome) => { eventChoose(run, content, Number(arg), o); persist(); app.busy = false; render(); };
-      if (!choice.quiz) { finish(); return; }
-      const ex = drawQuestion([choice.quiz.theme], choice.quiz.difficulty as [number, number] | undefined);
+      if (!asks(choice)) { finish(); return; }
+      const ex = choice.code ? drawLock(run, content, choice.code) : drawQuestion([choice.quiz!.theme], choice.quiz!.difficulty as [number, number] | undefined);
       if (!ex) { finish("hinted"); return; }
       app.busy = true;
-      openQuiz(content, ex, { title: content.events[run.screen.event]!.name }, (o) => { recordAnswer(run, ex, o); finish(o); });
+      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); finish(o); });
       return;
     }
     case "shopcard": {
