@@ -12,7 +12,7 @@ export const Texts = z.strictObject({
   tagline: Text,
   /** lien de retour ; null pour une installation hors du site (ENT, clé USB) */
   site: z.strictObject({ label: Text, url: Text }).nullable(),
-  common: group("approve", "reject", "help", "close", "home", "cancel", "money", "line", "day", "level", "statement", "no_storage"),
+  common: group("approve", "reject", "help", "close", "home", "cancel", "money", "line", "arrows", "day", "level", "statement", "no_storage"),
   home: group(
     "form_title", "level_title", "level_note", "mode_title", "mode_bureau", "mode_bureau_note", "mode_zen", "mode_zen_note",
     "feedback_title", "feedback_now", "feedback_now_note", "feedback_strict", "feedback_strict_note", "seed_title", "seed_note",

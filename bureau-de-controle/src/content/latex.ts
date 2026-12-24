@@ -38,6 +38,7 @@ export function splitLatexText(tex: string): Piece[] {
 /** Toutes les écritures LaTeX d'un dossier. */
 export const latexPieces = (d: Dossier): string[] => [
   ...[d.prompt, d.explanation].flatMap((t) => splitRich(t).filter((p) => p.math).map((p) => p.value)),
+  ...d.lines.flatMap((l) => [l.op_left, l.op_right].filter((op) => op !== undefined)),
   ...d.lines.flatMap((l) => (l.math_latex ? [l.math_latex, ...splitLatexText(l.math_latex).filter((p) => p.math).map((p) => p.value)] : [])),
 ];
 

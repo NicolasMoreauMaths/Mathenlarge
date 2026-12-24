@@ -209,6 +209,20 @@ dd { font-family: var(--typed); font-weight: 700; text-align: right; white-space
 .line { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 52px; padding: .4rem .5rem; font-size: 1.25rem; text-align: left; background: none; border: 0; border-radius: 0; color: var(--ink); }
 .num { flex: none; width: 1.9rem; font: 700 1rem/1 var(--typed); color: var(--ink-soft); text-align: right; padding-right: .5rem; border-right: 2px solid #d3a39d; align-self: stretch; display: grid; align-content: center; }
 .tex { min-width: 0; overflow-wrap: anywhere; padding: .1rem 0; }
+/* équations, méthode des flèches : même axe pour toutes les lignes, flèches à l'extérieur, terme à supprimer entouré.
+   --widest et --op : nombre de signes de la plus longue équation et de la plus longue opération (voir copy.ts) */
+.balance { --gap: calc(var(--widest) * .5em + .8em); --room: calc(100cqw - 5rem); }
+.balance li:has(+ li .arrows) { border-bottom-color: transparent; }
+.balance .line { gap: .4rem; }
+.balance .tex { flex: 1; padding: .1rem 0; text-align: center; font-size: min(1em, var(--room) / (var(--widest) * .5 + var(--op) + 4.8)); }
+.balance .tex > span:not(.arrows) { white-space: nowrap; }
+.arrows { display: flex; justify-content: center; align-items: center; gap: .25em; margin: -.7em 0 -.6em; color: #2f4f8f; }
+.arrows svg { flex: none; width: 1em; height: 2.4em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.arrows .op { flex: 1 1 0; text-align: right; white-space: nowrap; }
+.arrows .op .katex { font-size: 1em; }
+.arrows .op:last-child { text-align: left; }
+.arrows .gap { flex: none; width: var(--gap); }
+.balance .fbox { border: 2px solid var(--red) !important; border-radius: 5px; }
 /* un tableau ne se coupe pas : sur petit écran, il rétrécit avec la copie */
 .tex .katex:has(.mtable) { font-size: min(1.12em, 5cqw); }
 @media (hover: hover) { button.line[aria-pressed="false"]:not(:disabled):hover { background: rgb(243 227 107 / .3); } }
@@ -221,12 +235,13 @@ button.line[aria-pressed="true"] .num { color: var(--ink); }
 .mine .tag { color: var(--ink); background: var(--fluo); }
 .hint { min-height: 1.5em; padding: .6rem 0 0; color: var(--ink-soft); }
 .zone { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; gap: 0 1rem; min-height: 92px; margin-top: .6rem; padding: .4rem .7rem; border: 2px dashed var(--rule); color: var(--ink-soft); font-size: .92rem; }
-.folder { container-type: inline-size; }
+.folder, .correction { container-type: inline-size; }
 @container (min-width: 520px) {
   .copy { display: grid; grid-template-columns: minmax(0, 1fr) 176px; column-gap: 1rem; }
   .copy > *, .copy .sheet > * { grid-column: 1 / -1; }
   .copy .sheet { display: contents; }
   .copy .lines { grid-column: 1; }
+  .copy .balance { --room: calc(100cqw - 5rem - 176px - 2rem); }
   .copy .zone { grid-column: 2; margin: 0; min-height: 0; border-top-width: 2px; }
   .copy .zone .mark { left: 50%; top: 58%; font-size: 1.75rem; transform: translate(-50%, -50%) rotate(-14deg); }
 }

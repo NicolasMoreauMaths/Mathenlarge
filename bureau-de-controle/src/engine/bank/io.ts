@@ -10,14 +10,14 @@ export type RawDossier = Record<string, unknown>;
 
 export const CSV_COLUMNS = [
   "id", "theme", "level", "difficulty", "student_alias", "directive_tags", "prompt",
-  "lines", "lines_latex", "is_valid", "fault_line", "fault_code", "explanation",
+  "lines", "lines_latex", "arrows", "is_valid", "fault_line", "fault_code", "explanation",
 ] as const;
 type Column = (typeof CSV_COLUMNS)[number];
 
 /** En-têtes acceptés en français (sans tenir compte des accents ni des majuscules). */
 const ALIASES: Record<string, Column> = {
   identifiant: "id", niveau: "level", difficulte: "difficulty", alias: "student_alias", copie: "student_alias",
-  etiquettes: "directive_tags", regles: "directive_tags", enonce: "prompt", lignes: "lines", latex: "lines_latex",
+  etiquettes: "directive_tags", regles: "directive_tags", enonce: "prompt", lignes: "lines", latex: "lines_latex", fleches: "arrows",
   valide: "is_valid", juste: "is_valid", "ligne fautive": "fault_line", fault_line_id: "fault_line", erreur: "fault_code", motif: "fault_code",
   explication: "explanation", correction: "explanation",
 };
@@ -42,6 +42,15 @@ export function csvToDossiers(text: string): { dossiers: RawDossier[]; problems:
     if (latex.length && latex.length !== texts.length) {
       problems.push(`ligne ${n + 2} du tableau : ${texts.length} lignes de copie, mais ${latex.length} en LaTeX`);
     }
+    // flèches : « −7 ; −7 » (gauche ; droite), ou « −7 » si c'est la même des deux côtés ; case vide pour une ligne sans flèches
+    const arrows = get("arrows") ? cells(get("arrows")) : [];
+    if (arrows.length && arrows.length !== texts.length) {
+      problems.push(`ligne ${n + 2} du tableau : ${texts.length} lignes de copie, mais ${arrows.length} cases de flèches`);
+    }
+    const ops = (cell = "") => {
+      const [left, right = left] = cell.split(";").map((x) => x.trim());
+      return left || right ? { op_left: left, op_right: right } : {};
+    };
     const answer = plain(get("is_valid"));
     const is_valid = YES.has(answer) ? true : NO.has(answer) ? false : get("is_valid");
     const fault = get("fault_line"), code = get("fault_code").toUpperCase();
@@ -52,7 +61,7 @@ export function csvToDossiers(text: string): { dossiers: RawDossier[]; problems:
       student_alias: get("student_alias"),
       directive_tags: tags.length || is_valid !== false || !code ? tags : [code],
       prompt: get("prompt"),
-      lines: texts.map((t, i) => ({ id: `l${i + 1}`, text: t, ...(latex[i] ? { math_latex: latex[i] } : {}) })),
+      lines: texts.map((t, i) => ({ id: `l${i + 1}`, text: t, ...(latex[i] ? { math_latex: latex[i] } : {}), ...ops(arrows[i]) })),
       is_valid,
       fault_line_id: fault ? (/^\d+$/.test(fault) ? `l${fault}` : fault) : null,
       fault_code: code || (is_valid === true ? VALID_COPY : ""),
@@ -68,6 +77,7 @@ export function dossiersToCsv(dossiers: Dossier[]): string {
     d.id, d.theme, d.level, String(d.difficulty), d.student_alias, join(d.directive_tags), d.prompt,
     join(d.lines.map((l) => l.text)),
     d.lines.some((l) => l.math_latex) ? join(d.lines.map((l) => l.math_latex ?? "")) : "",
+    d.lines.some((l) => l.op_left) ? join(d.lines.map((l) => (l.op_left ? `${l.op_left} ; ${l.op_right}` : ""))) : "",
     d.is_valid ? "oui" : "non",
     d.is_valid ? "" : String(d.lines.findIndex((l) => l.id === d.fault_line_id) + 1),
     d.is_valid ? "" : d.fault_code,
