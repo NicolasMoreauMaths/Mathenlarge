@@ -1,0 +1,32 @@
+// Farces : quand elles tombent, et lesquelles. L'interface les met en scène ; elles ne changent jamais la question.
+
+import type { Content } from "../content/types.ts";
+import type { Microgame } from "../schemas/microgames.ts";
+import type { Prank } from "../schemas/pranks.ts";
+import type { Difficulty } from "../schemas/rules.ts";
+import { pickWeighted } from "./rng.ts";
+import type { Rng } from "./rng.ts";
+
+export const difficultyOf = (content: Content, id: string): Difficulty => {
+  const d = content.rules.difficulties.find((x) => x.id === id);
+  if (!d) throw new Error(`difficulté inconnue « ${id} »`);
+  return d;
+};
+export const prankOf = (content: Content, id: string): Prank => content.pranks.find((p) => p.id === id)!;
+
+/** Farces de cette manche. Deux farces ensemble ne gênent jamais la même chose, et la dernière ne revient pas tout de suite. */
+export function drawPranks(content: Content, rng: Rng, d: Difficulty, mg: Microgame, round: number, last: string[]): string[] {
+  const { from_round, every, at_once, on_boss } = d.pranks, out: Prank[] = [];
+  if (mg.is_boss ? !on_boss : round < from_round || (round - from_round) % every !== 0) return [];
+  const open = content.pranks.filter((p) => !p.not_with.includes(mg.mechanic_type));
+  const fresh = open.filter((p) => !last.includes(p.id));
+  while (out.length < (mg.is_boss ? 1 : at_once)) {
+    const pool = (fresh.length ? fresh : open).filter((p) => !out.some((q) => layer(q) === layer(p)));
+    if (!pool.length) break;
+    out.push(pickWeighted(rng, pool, (p) => (p.friends.includes(mg.character_id) ? 2 : 1)));
+  }
+  return out.map((p) => p.id);
+}
+
+/** Ce que la farce embête : la consigne, le chrono ou l'écran. */
+const layer = (p: Prank): string => (p.type === "melting_prompt" || p.type === "flipped_prompt" ? "prompt" : p.type === "short_fuse" ? "fuse" : "screen");

@@ -1,6 +1,7 @@
 // Lecture des partitions de audio.json : des motifs de notes vers des évènements datés.
 // Aucun son ici, seulement des nombres : tout se teste sans navigateur.
 
+import { DRUMS, ROLES } from "../../schemas/audio.ts";
 import type { Jingle, Theme } from "../../schemas/audio.ts";
 
 /** Note prête à jouer : fréquence, pas de départ, longueur en pas. */
@@ -18,30 +19,34 @@ export function noteHz(name: string): number {
 
 export const stepsOf = (pattern: string): string[] => pattern.trim().split(" ");
 
-/** « C4 - . » → une note de deux pas puis un silence. */
+/** « C4 - . » → une note de deux pas puis un silence. « C4+E4 » → deux notes ensemble. */
 export function readPattern(pattern: string): Note[] {
   const notes: Note[] = [];
-  let held: Note | null = null;
+  let held: Note[] = [];
   stepsOf(pattern).forEach((word, step) => {
-    if (word === "-") { if (held) held.steps++; return; }
-    held = word === "." ? null : { hz: noteHz(word), step, steps: 1 };
-    if (held) notes.push(held);
+    if (word === "-") { for (const n of held) n.steps++; return; }
+    held = word === "." ? [] : word.split("+").map((name) => ({ hz: noteHz(name), step, steps: 1 }));
+    notes.push(...held);
   });
   return notes;
 }
 
 export const secondsPerStep = (piece: Pick<Theme | Jingle, "bpm" | "steps_per_beat">, pace = 1): number => 60 / (piece.bpm * pace) / piece.steps_per_beat;
 
-export type Loop = { length: number; lead: Map<number, Note>; bass: Map<number, Note>; kick: string; snare: string; hat: string };
+type Role = (typeof ROLES)[number];
+type Drum = (typeof DRUMS)[number];
+export type Loop = { length: number; voices: Record<Role, Map<number, Note[]>>; drums: Record<Drum, string> };
 
-const byStep = (pattern: string) => new Map(readPattern(pattern).map((n) => [n.step, n]));
+function byStep(pattern: string): Map<number, Note[]> {
+  const out = new Map<number, Note[]>();
+  for (const n of readPattern(pattern)) out.set(n.step, [...(out.get(n.step) ?? []), n]);
+  return out;
+}
 
-/** Une boucle indexée par pas. La plus longue voix donne la longueur ; les autres se répètent. */
+/** Une boucle indexée par pas. Les voix d'un morceau ont toutes la même longueur (vérifié avec la banque). */
 export function readLoop(t: Theme): Loop {
-  return {
-    length: Math.max(stepsOf(t.lead).length, stepsOf(t.bass).length, t.drums.kick.length, t.drums.snare.length, t.drums.hat.length),
-    lead: byStep(t.lead), bass: byStep(t.bass), kick: t.drums.kick, snare: t.drums.snare, hat: t.drums.hat,
-  };
+  const { gain: _, ...drums } = t.drums;
+  return { length: stepsOf(t.voices.lead.notes).length, voices: Object.fromEntries(ROLES.map((r) => [r, byStep(t.voices[r].notes)])) as Loop["voices"], drums };
 }
 
 export const jingleSeconds = (j: Jingle): number =>

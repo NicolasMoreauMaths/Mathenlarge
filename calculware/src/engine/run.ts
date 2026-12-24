@@ -18,6 +18,7 @@ import type { Answer, Verdict } from "./judge.ts";
 import { formatNumber } from "./math/quantity.ts";
 import { itemsOf, solve } from "./math/solve.ts";
 import { activate, effectsOf } from "./modifiers.ts";
+import { difficultyOf, drawPranks, prankOf } from "./pranks.ts";
 import { drawPresets, microgameOf, nextMicrogame, nextPreset, openBosses, playable, presetOf } from "./picker.ts";
 import type { Target } from "./picker.ts";
 import { pick, rngFrom, shuffle } from "./rng.ts";
@@ -29,6 +30,10 @@ export type RunConfig = {
   /** Histoire : le personnage du chapitre. Entraînement : un personnage ou un micro-jeu. Sinon « all ». */
   target: Target;
   level: Level;
+  /** Difficulté choisie (identifiant de rules.json). */
+  difficulty: string;
+  /** Faux : le joueur a coupé les farces dans les paramètres. */
+  pranks: boolean;
   seed: string;
   modifiers: string[];
   /** Choix des paramètres du joueur (identifiants de rules.json). */
@@ -39,6 +44,8 @@ export type RunConfig = {
   day: string | null;
   /** Micro-jeux déjà rencontrés : les autres ont une annonce plus longue. */
   seen: string[];
+  /** Micro-jeux des dernières parties : ils passent après les autres. */
+  recent: string[];
 };
 
 export type StageId = "announce" | "boss_intro" | "playing" | "boss_slip" | "success" | "correction" | "speed_up" | "over";
@@ -54,6 +61,8 @@ export type Current = {
   index: number;
   /** Ordre d'affichage des étiquettes, mélangé à chaque manche. */
   choices: string[];
+  /** Relier : la colonne d'en face, mélangée elle aussi. */
+  partners: string[];
   mult: number;
   /** Durée de la manche, vitesse comprise. */
   seconds: number;
@@ -63,17 +72,19 @@ export type Current = {
   special: "golden" | "replay" | null;
   /** Temps restant d'un boss pendant qu'on montre une correction. */
   paused_left: number | null;
+  /** Farces de la manche. */
+  pranks: string[];
 };
 
 export type RoundRecord = {
   type: "round"; mode: Mode; day: string | null; level: Level; player: 0 | 1; round: number; character_id: string; microgame_id: string; is_boss: boolean;
   won: boolean; timeout: boolean; perfect: boolean; time_left_ratio: number; pace: number; streak: number; points: number;
-  lives_left: number | null; modifiers: string[];
+  lives_left: number | null; modifiers: string[]; difficulty: string; pranks: string[];
   /** Règle de la maison qui vient de jouer, et son nombre (points, secondes…). */
   house: { type: HouseRule["type"]; n: number } | null;
 };
 export type EndRecord = {
-  type: "end"; mode: Mode; day: string | null; target: Target; outcome: "won" | "lost" | "done" | "quit"; scores: number[]; rounds: number; flawless: boolean;
+  type: "end"; mode: Mode; day: string | null; target: Target; outcome: "won" | "lost" | "done" | "quit"; scores: number[]; rounds: number; flawless: boolean; difficulty: string;
   /** Relais : 0 ou 1, ou null en cas d'égalité. */
   winner: 0 | 1 | null;
 };
@@ -122,6 +133,10 @@ export type RunEvent =
 export type Step = { state: RunState; effects: Effect[] };
 
 const modifiersOf = (c: Content, s: RunState) => activate(c, s.config.modifiers);
+const diffOf = (c: Content, s: RunState) => difficultyOf(c, s.config.difficulty);
+/** Vitesse de la partie en ce moment. */
+const paceNow = (c: Content, s: RunState): number =>
+  paceAfter(c, s.config.mode, c.rules.modes[s.config.mode].same_for_all ? s.round : s.successes, tempoCap(c, s.config.tempo_cap, modifiersOf(c, s)), diffOf(c, s));
 const player = (s: RunState): Player => s.players[s.turn]!;
 
 /** Règle de la maison en vigueur : celle du personnage, dans son chapitre seulement. */
@@ -144,7 +159,9 @@ export function startRun(content: Content, config: RunConfig): Step {
   if (config.mode === "story" && (config.target.kind !== "character" || !content.characters.some((c) => c.id === (config.target as { id: string }).id))) throw new Error("le mode Histoire demande un personnage");
   if (!content.rules.correction.choices.some((c) => c.id === config.correction)) throw new Error(`réglage de correction inconnu « ${config.correction} »`);
   if (!playable(content, config.target, config.level).length) throw new Error("aucun micro-jeu pour ce choix et cette classe");
-  const lives = rules.lives === null ? null : rules.lives + effectsOf(active).extraLives;
+  const diff = difficultyOf(content, config.difficulty);
+  // Quoi qu'on ait choisi, il reste toujours une vie au départ.
+  const lives = rules.lives === null ? null : Math.max(1, rules.lives + effectsOf(active).extraLives + diff.extra_lives);
   const rule = houseRule(content, config);
   const fresh = (): Player => ({ lives, score: 0, streak: 0, best_streak: 0, fail_streak: 0, successes: 0, lost: 0 });
   const state: RunState = {
@@ -154,8 +171,8 @@ export function startRun(content: Content, config: RunConfig): Step {
     paused: false,
     players: config.mode === "relay" ? [fresh(), fresh()] : [fresh()],
     turn: 0, round: 0, since_boss: 0, successes: 0,
-    pace: paceAfter(content, config.mode, 0, tempoCap(content, config.tempo_cap, active)),
-    current: { microgame_id: "", presets: [], index: 0, choices: [], mult: 1, seconds: 0, errors: 0, draft: null, special: null, paused_left: null },
+    pace: paceAfter(content, config.mode, 0, tempoCap(content, config.tempo_cap, active), diff),
+    current: { microgame_id: "", presets: [], index: 0, choices: [], partners: [], mult: 1, seconds: 0, errors: 0, draft: null, special: null, paused_left: null, pranks: [] },
     shown: null, won_last: false, bag: [], used: [], seen: [...config.seen], last_lines: [], house: { free: rule?.type === "detour" ? rule.free : 0, saved: 0, owed: [] }, end: null,
   };
   const effects: Effect[] = [{ type: "pace", mult: state.pace }];
@@ -183,10 +200,10 @@ function chooseMicrogame(c: Content, s: RunState): Microgame {
   const due = c.rules.modes[mode].rounds_before_boss;
   if (due !== null && s.since_boss >= due) {
     if (target.kind === "character") return microgameOf(c, c.characters.find((x) => x.id === target.id)!.boss_microgame_id);
-    const open = openBosses(c, level);
+    const open = openBosses(c, level, target);
     return pick(s.rng, open.length > 1 ? open.filter((m) => m.id !== s.current.microgame_id) : open);
   }
-  const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null);
+  const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null, ...(c.rules.modes[mode].same_for_all ? [[], []] : [s.seen, s.config.recent]) as [string[], string[]]);
   s.bag = next.bag;
   return next.mg;
 }
@@ -215,7 +232,11 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   const depth = relay ? Math.ceil(s.round / 2) : s.round;
   const presets = owed ? [presetOf(c, owed.preset)] : drawPresets(c, s.rng, mg, level, depth, s.used, sameTier);
   const mult = paceOf(c, mg, s.pace);
-  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), index: 0, choices: [], mult, seconds: secondsFor(c, mg, presets, mult) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null };
+  // Relais : les deux joueurs subissent les mêmes farces.
+  const drawn = second ? s.current.pranks : drawPranks(c, s.rng, diffOf(c, s), mg, depth, s.current.pranks);
+  // Le tirage a toujours lieu : couper les farces ne change pas la série du défi du jour.
+  const pranks = s.config.pranks ? drawn : [];
+  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), index: 0, choices: [], partners: [], mult, seconds: secondsFor(c, mg, presets, mult, pranks.map((id) => prankOf(c, id))) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null, pranks };
   s.shown = null;
   showQuestion(c, s);
 
@@ -241,15 +262,19 @@ function showQuestion(c: Content, s: RunState): void {
   s.used.push(preset.id);
   cur.draft = null;
   cur.choices = [];
+  cur.partners = [];
   const rule = mg.validator_rule;
   if (!("over" in rule)) return;
   const labels = itemsOf(mg, preset.params, rule.over).map((it) => it.label);
   const spec = mg.param_schema.fields[rule.over]!;
   // Points d'une carte et bâtons d'un diagramme restent à leur place.
   if (spec.type === "list" && (spec.of === "point" || spec.of === "bar")) { cur.choices = labels; return; }
+  // Rangées à franchir : on mélange chaque rangée, jamais l'ordre des rangées.
+  if ("row" in mg.view) { const { row } = mg.view; for (let i = 0; i < labels.length; i += row) cur.choices.push(...shuffle(s.rng, labels.slice(i, i + row))); return; }
   const truth = solve(mg, preset.params);
   do cur.choices = shuffle(s.rng, labels);
   while (rule.check === "order" && truth.kind === "labels" && cur.choices.join("|") === truth.labels.join("|"));
+  if (rule.check === "pairs") cur.partners = shuffle(s.rng, itemsOf(mg, preset.params, rule.with).map((it) => it.label));
 }
 
 function startPlaying(s: RunState): void {
@@ -307,7 +332,7 @@ function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, 
       if (more > 0) { s.house.saved = Math.round((s.house.saved + more) * 10) / 10; plays(more); }
     }
     if (special === "replay" && p.lives !== null) { p.lives++; plays(1); }
-    points = Math.round(base * effectsOf(modifiersOf(c, s)).scoreMult);
+    points = Math.round(base * effectsOf(modifiersOf(c, s)).scoreMult * diffOf(c, s).score_mult);
     p.score += points;
   } else {
     p.streak = 0; p.fail_streak++; p.lost++;
@@ -320,9 +345,9 @@ function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, 
   s.since_boss = mg.is_boss ? (won || !c.rules.modes[s.config.mode].boss_retry ? 0 : s.since_boss) : s.since_boss + 1;
   effects.push({
     type: "round", mode: s.config.mode, day: s.config.day, level: s.config.level, player: s.turn, round: s.round, character_id: mg.character_id, microgame_id: mg.id, is_boss: mg.is_boss,
-    won, timeout: timeout && !won, perfect: won && s.current.errors === 0, time_left_ratio: ratio, pace: s.pace, streak: p.streak, points, lives_left: p.lives, modifiers: s.config.modifiers, house,
+    won, timeout: timeout && !won, perfect: won && s.current.errors === 0, time_left_ratio: ratio, pace: s.pace, streak: p.streak, points, lives_left: p.lives, modifiers: s.config.modifiers, difficulty: s.config.difficulty, pranks: s.current.pranks, house,
   });
-  effects.push({ type: "cue", cue: won ? (mg.is_boss ? "boss_win" : "round_win") : "round_fail" });
+  effects.push({ type: "cue", cue: won ? (mg.is_boss ? "boss_win" : "round_win") : timeout ? "time_up" : "round_fail" });
   if (won && !mg.is_boss && p.streak % react.streak_every === 0) say(c, s, effects, mg.character_id, "streak");
   if (!won && p.fail_streak % react.fail_streak_every === 0) say(c, s, effects, mg.character_id, "fail_streak");
   if (won) setStage(s, "success", c.rules.tempo.success_sec / Math.max(1, s.current.mult));
@@ -338,7 +363,7 @@ function afterRound(c: Content, s: RunState, effects: Effect[]): void {
     if (s.config.mode === "story" && boss && s.won_last) return finish(c, s, effects, "won");
     if (s.players.some((p) => p.lives !== null && p.lives <= 0)) return finish(c, s, effects, relay ? "done" : "lost");
     if (mode.rounds_total !== null && s.round >= mode.rounds_total) return finish(c, s, effects, "done");
-    const pace = paceAfter(c, s.config.mode, mode.same_for_all ? s.round : s.successes, tempoCap(c, s.config.tempo_cap, modifiersOf(c, s)));
+    const pace = paceNow(c, s);
     if (pace > s.pace) {
       s.pace = pace;
       setStage(s, "speed_up", c.rules.tempo.speed_up_sec);
@@ -357,7 +382,7 @@ function finish(c: Content, s: RunState, effects: Effect[], outcome: EndRecord["
     const alive = [a!, b].map((p) => p.lives === null || p.lives > 0);
     winner = alive[0] !== alive[1] ? (alive[0] ? 0 : 1) : a!.score === b.score ? null : a!.score > b.score ? 0 : 1;
   }
-  s.end = { type: "end", mode: s.config.mode, day: s.config.day, target: s.config.target, outcome, scores: s.players.map((p) => p.score), rounds: s.round, flawless: outcome !== "quit" && s.players.every((p) => p.lost === 0), winner };
+  s.end = { type: "end", mode: s.config.mode, day: s.config.day, target: s.config.target, outcome, scores: s.players.map((p) => p.score), rounds: s.round, flawless: outcome !== "quit" && s.players.every((p) => p.lost === 0), difficulty: s.config.difficulty, winner };
   setStage(s, "over", null);
   effects.push(s.end);
   if (outcome === "won") say(c, s, effects, microgameOf(c, s.current.microgame_id).character_id, "win_run");

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MECHANICS, PosInt, Rarity, RARITIES, shortText } from "./common.ts";
+import { Id, MECHANICS, PosInt, Rarity, RARITIES, shortText } from "./common.ts";
 
 const Sec = z.number().positive();
 
@@ -21,6 +21,22 @@ const ModeRules = z.strictObject({
   max_mult: z.number().min(1).max(2.5),
 });
 
+/** Un niveau de difficulté : vitesse de départ, vies, et rythme des farces. */
+export const Difficulty = z.strictObject({
+  id: Id,
+  label: shortText(20),
+  description: shortText(110),
+  start_mult: z.number().min(1).max(1.5),
+  /** S'ajoute à la vitesse maximale du mode. */
+  extra_max_mult: z.number().min(0).max(0.5),
+  extra_lives: z.number().int().min(-3).max(0),
+  score_mult: z.number().min(1).max(5),
+  tokens_mult: z.number().min(1).max(4),
+  /** Farces : dès la manche « from_round », une manche sur « every », « at_once » à la fois. */
+  pranks: z.strictObject({ from_round: PosInt, every: PosInt, at_once: PosInt.max(2), on_boss: z.boolean() }),
+});
+export type Difficulty = z.infer<typeof Difficulty>;
+
 export const Rules = z.strictObject({
   tempo: z.strictObject({
     start_mult: z.literal(1),
@@ -39,7 +55,15 @@ export const Rules = z.strictObject({
     /** Le tic-tac commence quand il reste ce nombre de secondes. */
     last_seconds: Sec,
   }),
-  modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, training: ModeRules, relay: ModeRules, daily: ModeRules }),
+  modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, free: ModeRules, training: ModeRules, relay: ModeRules, daily: ModeRules }),
+  /** Du plus doux au plus fou. Chacun s'ouvre quand on a battu le précédent. */
+  difficulties: z.array(Difficulty).min(2).max(4),
+  /** Difficulté du défi du jour, la même pour tous. */
+  daily_difficulty: Id,
+  /** Médailles d'un mini-jeu dans l'album : réussites demandées et jetons gagnés. */
+  mastery: z.array(z.strictObject({ id: z.enum(["bronze", "argent", "or"]), label: shortText(24), wins: PosInt, tokens: PosInt })).length(3),
+  /** Tous les défis d'un personnage faits : il passe en or, et ces jetons tombent. */
+  gold: z.strictObject({ tokens: PosInt }),
   /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
   boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
   picker: z.strictObject({
@@ -47,6 +71,8 @@ export const Rules = z.strictObject({
     level_weights: z.tuple([Sec, Sec, Sec, Sec]),
     /** Un micro-jeu se retire quand sa question la plus récente a plus de N classes de retard sur le joueur. */
     max_level_gap: z.number().int().min(0).max(3),
+    /** Un chapitre garde au moins ce nombre de mini-jeux différents, même faciles. */
+    min_variety: PosInt,
     /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
     tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
   }),
@@ -77,6 +103,7 @@ export const Rules = z.strictObject({
     muted: z.boolean(),
     tempo_cap: z.string(),
     gimmicks: z.boolean(),
+    pranks: z.boolean(),
     correction: z.string(),
     reduced_motion: z.enum(["system", "on", "off"]),
     visual_aids: z.boolean(),
@@ -87,11 +114,17 @@ export const Rules = z.strictObject({
     think_sec_by_tier: z.tuple([Sec, Sec, Sec]),
     look_sec_per_item: z.number().min(0),
     figure_sec: z.number().min(0),
-    gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({ base: Sec, per_step: z.number().min(0) })),
+    gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({
+      base: Sec, per_step: z.number().min(0),
+      /** Vrai : ce geste avance tout seul et suit la vitesse du jeu (on compte alors tout ce qui défile). */
+      by_speed: z.boolean(),
+    })),
     max_regular_sec: Sec,
     /** Rafale : plusieurs questions très courtes dans une manche. */
     max_burst_sec: Sec,
     max_boss_sec: Sec,
+    /** Coups au plus pour les jeux où l'on tape N fois. */
+    max_taps: PosInt,
     /** Probabilité maximale de réussir au hasard. */
     max_luck: z.number().gt(0).lt(1),
     /** Tolérance minimale pour un doigt, en part de la course du curseur. */

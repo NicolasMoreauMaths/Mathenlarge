@@ -10,6 +10,8 @@ const plain = (s: string) => [...s].map((c) => PLAIN[POWERS.indexOf(c)] ?? c).jo
 
 export function mathHtml(text: string): string {
   return escapeHtml(text)
+    // Une somme d'argent s'écrit avec ses deux chiffres de centimes.
+    .replace(/(?<![\d,])\d+,\d(?=[ \u00A0]€)/g, (m) => `${m}0`)
     .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NB}`)
     .replace(new RegExp(`(\\d) (?=(?:${UNIT})(?![\\wÀ-ÿ²³/]))`, "g"), `$1${NB}`)
     .replace(/(?<=[\d)x²³]) ([+−]) (?=[\d(x−])/g, `${NB}$1${NB}`)

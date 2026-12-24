@@ -5,7 +5,7 @@ import type { App, Screen } from "../app.ts";
 import { h, replay } from "../dom.ts";
 import { icon } from "../art.ts";
 import { INK, ink } from "../mechanics/draw.ts";
-import { sceneOf } from "../scene.ts";
+import { placeOf } from "../scene.ts";
 import { trinket } from "../trinket.ts";
 import { hub } from "./hub.ts";
 import { museum } from "./museum.ts";
@@ -97,5 +97,5 @@ export const capsules = (app: App): Screen => {
   rig.addEventListener("click", () => { if (canOpen(content, app.profile) && !side.querySelector(".capsule")) turn(); });
   const bar = app.bar(t("caps.title"), back, false);
   bar.append(purse);
-  return { theme: content.audio.screens.museum, back, el: h("main", { class: "screen capsules" }, sceneOf(app, null), bar, h("div", { class: "caps-body" }, rig, side)), destroy: () => timers.forEach(clearTimeout) };
+  return { theme: content.audio.screens.museum, back, el: h("main", { class: "screen in-place capsules" }, placeOf(app, "capsules"), bar, h("div", { class: "caps-body" }, rig, side)), destroy: () => timers.forEach(clearTimeout) };
 };

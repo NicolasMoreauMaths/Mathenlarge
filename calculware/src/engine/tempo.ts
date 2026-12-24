@@ -5,6 +5,8 @@ import type { Mode } from "../schemas/common.ts";
 import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
+import type { Prank } from "../schemas/pranks.ts";
+import type { Difficulty } from "../schemas/rules.ts";
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -16,10 +18,10 @@ export function tempoCap(content: Content, capChoice: string, modifiers: Modifie
 }
 
 /** Vitesse de la partie après ce nombre de réussites (ou de manches, si la série est la même pour tous). */
-export function paceAfter(content: Content, mode: Mode, successes: number, cap: number): number {
+export function paceAfter(content: Content, mode: Mode, successes: number, cap: number, diff?: Difficulty): number {
   const m = content.rules.modes[mode];
-  const rising = content.rules.tempo.start_mult + Math.floor(successes / m.speed_up_every) * m.speed_up_step;
-  return round(Math.min(rising, m.max_mult, cap));
+  const rising = (diff?.start_mult ?? content.rules.tempo.start_mult) + Math.floor(successes / m.speed_up_every) * m.speed_up_step;
+  return round(Math.min(rising, m.max_mult + (diff?.extra_max_mult ?? 0), cap));
 }
 
 /** Vitesse d'un micro-jeu : celle de la partie, sauf s'il porte son propre plafond (les boss). */
@@ -28,6 +30,6 @@ export function paceOf(content: Content, mg: Microgame, pace: number): number {
   return own === undefined ? pace : Math.min(pace, own);
 }
 
-/** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile. */
-export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number): number =>
-  (mg.base_duration_sec + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0)) / mult;
+/** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile et chaque farce. */
+export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number, pranks: Prank[] = []): number =>
+  (mg.base_duration_sec + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0) + pranks.reduce((s, p) => s + p.bonus_sec, 0)) * pranks.reduce((k, p) => k * p.time_mult, 1) / mult;

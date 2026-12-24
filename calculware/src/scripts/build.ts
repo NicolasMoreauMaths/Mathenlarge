@@ -35,6 +35,8 @@ const virtual: Plugin = {
     b.onLoad({ filter: /.*/, namespace: "virtual" }, (a) => {
       if (a.path === "virtual:content") return { contents: JSON.stringify(readRawContent()), loader: "json" };
       if (a.path === "virtual:art") return { contents: JSON.stringify(readDrawings()), loader: "json" };
+      // Images de décor (la foule des menus).
+      if (a.path === "virtual:decor") return { contents: JSON.stringify(Object.fromEntries(readdirSync(join(ASSETS, "decors")).filter((f) => f.endsWith(".webp")).map((f) => [f.slice(0, -5), dataUri(join(ASSETS, "decors", f), "image/webp")]))), loader: "json" };
       const cast = Object.fromEntries(Object.entries(readFrames()).map(([id, layers]) => [id, Object.fromEntries(Object.entries(layers).map(([k, box]) => [k, { box, src: dataUri(join(ASSETS, "personnages", `${id}.${k}.webp`), "image/webp") }]))]));
       return { contents: JSON.stringify(cast), loader: "json" };
     });
@@ -51,7 +53,7 @@ export async function renderGame(): Promise<{ html: string; title: string; tagli
   const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
   const [js, css] = await Promise.all([
     build({ ...options, entryPoints: [join(SRC, "ui", "main.ts")], format: "iife", target: "es2022", plugins: [virtual] }),
-    build({ ...options, entryPoints: [join(SRC, "ui", "styles.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
+    build({ ...options, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
   ]);
   const { title, tagline } = report.content.texts;
   const styles = css.outputFiles[0]!.text

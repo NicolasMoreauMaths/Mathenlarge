@@ -2,6 +2,7 @@ import type { SkinOf } from "../../schemas/scenes.ts";
 import { icon } from "../art.ts";
 import { h, replay } from "../dom.ts";
 import { mathHtml } from "../math-text.ts";
+import { spot } from "./sign.ts";
 import { Mechanic } from "./base.ts";
 import type { Deps } from "./base.ts";
 import { FigureBox, reach } from "./figures.ts";
@@ -20,7 +21,7 @@ export class ClickTarget extends Mechanic {
       const fig = (this.#figure = new FigureBox(d));
       fig.el.classList.add("touch");
       fig.el.addEventListener("click", (e) => {
-        const r = fig.el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        const { x, y } = spot(fig.el, e);
         // Pas besoin de viser juste : le point ou le bâton le plus proche compte.
         const bars = d.view.figure!.type === "bars";
         const near = fig.panel.hot.map((p) => ({ label: p.label, far: bars ? Math.abs(p.x - x) : reach(p, x, y) })).sort((a, b) => a.far - b.far)[0];

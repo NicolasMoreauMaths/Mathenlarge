@@ -7,8 +7,9 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 38 micro-jeux dont 7 boss, 786 questions,
-et un défi du jour, le même pour toute une classe.
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 135 micro-jeux dont 7 boss, joués avec 20 gestes différents,
+2 026 questions, 13 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+boss battu, et un défi du jour, le même pour toute une classe.
 
 ## La règle de contenu : un seul geste mental
 
@@ -33,6 +34,25 @@ En mode Histoire, chaque personnage change la façon de jouer (`house_rule` dans
 Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
 ou les animations réduites.
 
+## Pour donner envie de rejouer
+
+- **Tirage** (`picker.ts`, `rules.json` › `picker`) : un micro-jeu ne revient qu'une fois les autres passés ; les
+  micro-jeux jamais vus, puis ceux absents des dernières parties, sortent en premier.
+- **Difficultés** (`rules.json` › `difficulties`) : Normal, puis Corsé et Cauchemar, qui s'ouvrent en battant le boss
+  de la difficulté d'avant. Plus de vitesse, plus de farces, moins de vies, plus de points et de jetons.
+- **Farces** (`pranks.json`) : patte de chat, peinture, panne de courant, neige, fausses pubs… Certaines ajoutent un peu
+  de temps (`bonus_sec`, `time_mult`). On peut les couper dans les Réglages.
+- **Jeu libre** : avec les personnages déjà battus, sans vies et sans fin.
+- **Album** : une médaille de bronze, d'argent puis d'or par micro-jeu (`rules.json` › `mastery`).
+- **Trophées** : un par personnage et par difficulté, gagnés seulement contre le boss.
+- **Couronnes** : battre un boss donne une couronne, de bronze en Normal, d'argent en Corsé, d'or en Cauchemar
+  (`scenes.json` › `crowns`). La plus belle se pose sur le stand du personnage.
+- **Personnages en or** : chaque micro-jeu réussi une fois et le boss battu dans chaque difficulté. On ne compte que
+  les micro-jeux ouverts à la classe du joueur (`progress.ts` › `goldProgress`) ; l'or est gardé pour toujours et la
+  tenue peut se ranger. La dorure est calculée à partir du portrait (`cast.ts`) : aucune image à ajouter.
+- **Bombe** : elle explose pour de bon si le temps file, un pétard éclate si la réponse est fausse (`src/ui/boom.ts`).
+  L'explosion se joue par-dessus la correction : elle n'allonge pas la partie.
+
 ## Commandes
 
     npm install
@@ -54,11 +74,12 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `microgames.json` | micro-jeux et boss : geste, durée, consigne, paramètres attendus, règle de validation |
 | `math-presets/*.json` | les questions : paramètres, réponse, tolérance, correction |
 | `modifiers.json` | modificateurs de série |
+| `pranks.json` | farces : effet, temps ajouté, gestes et micro-jeux où elles sont interdites |
 | `collectibles.json` | bibelots et catégories |
 | `achievements.json` | succès |
-| `rules.json` | tempo, modes, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
+| `rules.json` | tempo, modes, difficultés, médailles, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
-| `scenes.json` | décor de chaque personnage, habillage de chaque micro-jeu, dessins des menus |
+| `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |
 | `texts.json` | tous les textes de l'interface, tutoriel, crédits |
 
 ## Ajouter une question
@@ -95,6 +116,7 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 | `tempo.ts` | vitesse, paliers et plafonds |
 | `picker.ts`, `rng.ts` | tirage des micro-jeux et des questions, hasard à graine |
 | `judge.ts` | juste, faux ou incomplet |
+| `pranks.ts` | tirage des farces selon la difficulté |
 | `modifiers.ts` | combinaisons permises et effets cumulés |
 | `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
 | `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |
@@ -114,11 +136,14 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
 | `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, capsules, musée, jukebox, réglages |
-| `mechanics/` | les six gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
+| `mechanics/` | les 20 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
-| `styles.css` | mise en page PC, tablette, téléphone debout et couché |
+| `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie) et `lieux.css` (décors des menus, couronnes, or) |
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
+Un décor de menu (`scenes.json` › `places`) empile un fond, des collines, des objets en l'air (`y` en % de l'écran), un
+sol et des objets posés dessus (`y` en vmin au-dessus du sol), une guirlande et une foule (`src/assets/decors/`).
 Personnages : `src/assets/personnages/` (corps, tête et six visages). Sources et licences : `licences.txt`.
 
 Version PC (`@media (min-width: 1000px) and (min-height: 600px) and (pointer: fine)`) : tout grandit

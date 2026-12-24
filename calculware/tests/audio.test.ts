@@ -73,7 +73,7 @@ test("un motif donne départs, tenues et silences", () => {
 });
 
 test("tous les thèmes et jingles se lisent et ne durent pas zéro", () => {
-  for (const t of file.themes) { const l = readLoop(t); assert.ok(l.lead.size > 4 && l.bass.size > 4 && l.length >= 16, t.id); }
+  for (const t of file.themes) { const l = readLoop(t); assert.ok(l.voices.lead.size > 40 && l.voices.bass.size > 20 && l.length >= 128, t.id); }
   for (const j of file.jingles) assert.ok(readPattern(j.lead).length > 1 && jingleSeconds(j) > 0.2 && jingleSeconds(j) < 5, j.id);
 });
 
@@ -122,7 +122,8 @@ test("le thème boucle en rythme et suit le tempo", () => {
   const beats = (pace: number) => {
     const { ctx, engine, run } = rig();
     engine.setPace(pace); engine.unlock(); engine.playTheme(theme.id); run(readLoop(theme).length * secondsPerStep(theme) * 2.2);
-    return [...new Set(ctx.started.map((s) => Math.round(s.at * 1e4) / 1e4))].sort((a, b) => a - b);
+    // Les bruits (claps, charleston) ont leurs propres petits retards : on suit les notes.
+    return [...new Set(ctx.started.filter((s) => s.type !== "noise").map((s) => Math.round(s.at * 1e4) / 1e4))].sort((a, b) => a - b);
   };
   for (const pace of [1, 1.5]) {
     const at = beats(pace), step = secondsPerStep(theme, pace);
@@ -148,6 +149,30 @@ test("la musique baisse pendant un jingle puis remonte", () => {
   engine.cue("round_win");
   const t = bus().duck.targets.map((x) => x.v);
   assert.deepEqual([Math.min(...t), t.at(-1)], [file.mix.duck_gain, 1]);
+});
+
+test("musiques entraînantes : tempo rapide, grosse caisse, clap et basse dans chaque mesure", () => {
+  for (const t of file.themes) {
+    const bar = t.steps_per_beat * 4, l = readLoop(t);
+    assert.ok(t.bpm >= 150, `${t.id} : ${t.bpm}`);
+    for (let at = 0; at < l.length; at += bar) {
+      assert.ok([...l.drums.kick.slice(at, at + bar)].filter((x) => x === "x").length >= 3, `${t.id} : grosse caisse à ${at}`);
+      assert.ok(l.drums.clap.slice(at, at + bar).includes("x"), `${t.id} : clap à ${at}`);
+      assert.ok([...l.voices.bass.keys()].some((s) => s >= at && s < at + bar), `${t.id} : basse à ${at}`);
+    }
+  }
+  const menu = file.themes.find((t) => t.id === file.screens.title)!;
+  assert.ok(menu.bpm >= 165, "le menu ne doit pas endormir");
+});
+
+test("l'explosion fait taire la musique un instant, puis elle revient", () => {
+  for (const cue of ["time_up", "round_fail"] as const) {
+    const { engine, bus } = rig();
+    engine.unlock();
+    engine.cue(cue);
+    const t = bus().duck.targets;
+    assert.ok(Math.min(...t.map((x) => x.v)) < 0.2 && t.at(-1)!.v === 1 && t.at(-1)!.at < 1.2, cue);
+  }
 });
 
 test("volumes et muet", () => {

@@ -9,6 +9,9 @@ import type { Character } from "../schemas/characters.ts";
 import type { Achievement } from "../schemas/achievements.ts";
 import type { Cue } from "../schemas/audio.ts";
 import { icon } from "./art.ts";
+import type { Mood } from "../content/check-art.ts";
+import { wearsGold } from "../engine/progress.ts";
+import { Bust } from "./cast.ts";
 import { h, replay } from "./dom.ts";
 
 export interface Screen {
@@ -46,7 +49,7 @@ export class App {
     // À la souris, les personnages du titre et les yeux du manoir suivent le curseur.
     addEventListener("pointermove", (e) => {
       const el = this.#screen?.el;
-      if (e.pointerType !== "mouse" || this.calm || !el?.matches(".title, .play")) return;
+      if (e.pointerType !== "mouse" || this.calm || !el?.matches(".title, .play, .in-place")) return;
       const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
       for (const [k, v] of [["--mx", `${x * 100}%`], ["--my", `${y * 100}%`], ["--lx", String(x * 2 - 1)], ["--ly", String(y * 2 - 1)]] as const) el.style.setProperty(k, v);
     }, { passive: true });
@@ -127,6 +130,9 @@ export class App {
     return h("button", { type: "button", class: `btn ${opts.cls ?? ""}`, onclick, disabled: opts.disabled, "data-focus": opts.focus }, opts.art ? icon(opts.art) : null, h("span", {}, label));
   }
   /** Barre du haut des menus : retour, titre, jetons. */
+  /** Le portrait d'un personnage, en or s'il l'a gagné. */
+  bust(id: string, mood: Mood = "calme"): Bust { return new Bust(id, this.content.scenes, mood, wearsGold(this.profile, id)); }
+
   bar(title: string, back: () => void, tokens = true): HTMLElement {
     return h("header", { class: "bar" },
       h("button", { type: "button", class: "btn round back", "aria-label": this.t("nav.back"), onclick: back }, h("i", { class: "chevron" })),

@@ -8,7 +8,7 @@ import type { Microgame } from "../schemas/microgames.ts";
 import { pickWeighted, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
 
-export type Target = { kind: "all" } | { kind: "character"; id: string } | { kind: "microgame"; id: string };
+export type Target = { kind: "all" } | { kind: "some"; ids: string[] } | { kind: "character"; id: string } | { kind: "microgame"; id: string };
 
 export const microgameOf = (content: Content, id: string): Microgame => {
   const mg = content.microgames.find((m) => m.id === id);
@@ -34,34 +34,43 @@ export const openCharacters = (content: Content, level: Level): Content["charact
 const outgrown = (content: Content, mg: Microgame, level: Level): boolean =>
   rank(level) - Math.max(...openPresets(content, mg, level).map((p) => rank(p.level))) > content.rules.picker.max_level_gap;
 
-/** Micro-jeux en dessous desquels un chapitre tournerait en rond : on garde alors aussi les plus faciles. */
-export const MIN_VARIETY = 3;
-
 /** Micro-jeux jouables pour cette cible et cette classe (hors boss, sauf si on le demande par son nom). */
 export function playable(content: Content, target: Target, level: Level): Microgame[] {
   const enough = (m: Microgame) => openPresets(content, m, level).length >= m.phases;
   if (target.kind === "microgame") return content.microgames.filter((m) => m.id === target.id && enough(m));
-  return openCharacters(content, level).filter((c) => target.kind === "all" || c.id === target.id).flatMap((c) => {
+  return openCharacters(content, level).filter((c) => target.kind === "all" || (target.kind === "some" ? target.ids.includes(c.id) : c.id === target.id)).flatMap((c) => {
     const own = content.microgames.filter((m) => m.character_id === c.id && !m.is_boss && enough(m));
     const fitting = own.filter((m) => !outgrown(content, m, level));
-    return fitting.length >= MIN_VARIETY ? fitting : own;
+    return fitting.length >= content.rules.picker.min_variety ? fitting : own;
   });
 }
 
 /** Boss qui peuvent surgir quand tous les personnages sont mélangés. */
-export function openBosses(content: Content, level: Level): Microgame[] {
-  const own = openCharacters(content, level).map((c) => microgameOf(content, c.boss_microgame_id)).filter((m) => openPresets(content, m, level).length >= m.phases);
+export function openBosses(content: Content, level: Level, target: Target = { kind: "all" }): Microgame[] {
+  const own = openCharacters(content, level).filter((c) => target.kind !== "some" || target.ids.includes(c.id)).map((c) => microgameOf(content, c.boss_microgame_id)).filter((m) => openPresets(content, m, level).length >= m.phases);
   const fitting = own.filter((m) => !outgrown(content, m, level));
   return fitting.length ? fitting : own;
 }
 
-/** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
-export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null): { mg: Microgame; bag: string[] } {
-  let rest = bag.filter((id) => pool.some((m) => m.id === id));
-  if (!rest.length) {
-    rest = shuffle(rng, pool.map((m) => m.id));
-    if (rest.length > 1 && rest[0] === last) rest.push(rest.shift()!);
+/** Un sac neuf : d'abord les mini-jeux jamais rencontrés, puis ceux que l'on n'a pas vus depuis longtemps.
+ *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage. */
+function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[]): string[] {
+  const age = (m: Microgame) => (!known.includes(m.id) ? 0 : recent.includes(m.id) ? 2 : 1);
+  const left = shuffle(rng, pool).sort((a, b) => age(a) - age(b)), out: Microgame[] = [];
+  while (left.length) {
+    const prev = out.at(-1) ?? last, same = age(left[0]!);
+    const near = left.filter((m) => age(m) === same), other = near.filter((m) => m.mechanic_type !== prev?.mechanic_type && m.id !== prev?.id);
+    const next = other.find((m) => m.character_id !== prev?.character_id) ?? other[0] ?? left.find((m) => m.mechanic_type !== prev?.mechanic_type) ?? left.find((m) => m.id !== prev?.id) ?? left[0]!;
+    out.push(next);
+    left.splice(left.indexOf(next), 1);
   }
+  return out.map((m) => m.id);
+}
+
+/** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
+export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = []): { mg: Microgame; bag: string[] } {
+  let rest = bag.filter((id) => pool.some((m) => m.id === id));
+  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent);
   return { mg: microgameOf(content, rest[0]!), bag: rest.slice(1) };
 }
 

@@ -16,7 +16,7 @@ export function averageCapsules(items: Collectible[], rules: Rules, trials = 150
     while (owned.size < items.length) {
       opened++;
       const got = drawCollectible(items, rng);
-      if (owned.has(got.id)) points += got.duplicate_points; else owned.add(got.id);
+      if (owned.has(got.id)) points += got.duplicate_points ?? 0; else owned.add(got.id);
       const target = byPrice.find((c) => !owned.has(c.id));
       if (target && points >= price[target.rarity]) { points -= price[target.rarity]; owned.add(target.id); }
     }

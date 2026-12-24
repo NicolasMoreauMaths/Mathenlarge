@@ -23,7 +23,7 @@ export const THEMES = ["fractions", "angles", "ratios", "mental", "graphs", "con
 export const Theme = z.enum(THEMES);
 export type Theme = z.infer<typeof Theme>;
 
-export const MECHANICS = ["click_target", "slider_match", "drag_sort", "keypad_fast", "angle_dial", "cut_bar"] as const;
+export const MECHANICS = ["click_target", "slider_match", "drag_sort", "keypad_fast", "angle_dial", "cut_bar", "swipe", "catch", "whack", "stop", "hop", "link", "fill_up", "tap_count", "paint", "place_point", "pop_order", "hold_fill", "slice", "drive"] as const;
 export const Mechanic = z.enum(MECHANICS);
 export type Mechanic = z.infer<typeof Mechanic>;
 
@@ -31,6 +31,6 @@ export const RARITIES = ["commun", "peu-commun", "rare", "legendaire"] as const;
 export const Rarity = z.enum(RARITIES);
 export type Rarity = z.infer<typeof Rarity>;
 
-export const MODES = ["story", "mixtape", "training", "relay", "daily"] as const;
+export const MODES = ["story", "mixtape", "free", "training", "relay", "daily"] as const;
 export const Mode = z.enum(MODES);
 export type Mode = z.infer<typeof Mode>;

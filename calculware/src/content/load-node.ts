@@ -19,7 +19,7 @@ export function readRawContent(dir = DATA_DIR): RawContent {
   const one = (name: string) => readJson(join(dir, `${name}.json`));
   const presetDir = join(dir, "math-presets");
   return {
-    characters: one("characters"), microgames: one("microgames"), modifiers: one("modifiers"), collectibles: one("collectibles"),
+    characters: one("characters"), microgames: one("microgames"), modifiers: one("modifiers"), pranks: one("pranks"), collectibles: one("collectibles"),
     achievements: one("achievements"), rules: one("rules"), audio: one("audio"), scenes: one("scenes"), texts: one("texts"),
     presets: readdirSync(presetDir).filter((f) => f.endsWith(".json")).sort().map((f) => ({ file: `math-presets/${f}`, data: readJson(join(presetDir, f)) })),
   };

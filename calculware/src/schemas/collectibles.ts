@@ -9,8 +9,11 @@ export const Collectible = z.strictObject({
   name: shortText(40),
   category: Id,
   rarity: Rarity,
-  capsule_weight: z.number().positive(),
-  duplicate_points: PosInt,
+  /** null : absent des capsules, il se gagne (« won_by »). */
+  capsule_weight: z.number().positive().nullable(),
+  duplicate_points: PosInt.nullable(),
+  /** Trophée : battre ce personnage à cette difficulté. */
+  won_by: z.strictObject({ character_id: Id, difficulty: Id }).nullable().default(null),
   quirky_note: shortText(170),
   /** drawing : nom du dessin (étape 3) ; le reste règle sa mise en scène dans la vitrine. */
   visual_preset: z.strictObject({ drawing: Id, main_color: Color, accent_color: Color, finish: z.enum(FINISHES), idle: z.enum(IDLES) }),

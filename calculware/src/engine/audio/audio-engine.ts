@@ -5,7 +5,8 @@
 //
 // Le navigateur n'autorise le son qu'après un geste : appeler unlock() à chaque appui.
 
-import type { AudioFile, Cue, Jingle, Layer, Theme, Timbre } from "../../schemas/audio.ts";
+import { DRUMS, ROLES } from "../../schemas/audio.ts";
+import type { AudioFile, Cue, Layer, Theme, Timbre } from "../../schemas/audio.ts";
 import { jingleSeconds, readLoop, readPattern, secondsPerStep } from "./score.ts";
 import type { Loop, Note } from "./score.ts";
 
@@ -18,9 +19,11 @@ export type Timer = { set: (f: () => void, ms: number) => unknown; clear: (id: u
 const LOOKAHEAD_SEC = 0.15;
 const PUMP_MS = 40;
 const FADE_SEC = 0.06;
+/** Ce qu'il reste de la musique pendant une explosion. */
+const HUSHED = 0.12;
 
 type Voice = { stop: (at: number) => void; starts: number; ends: number; droppable: boolean };
-type Playing = { theme: Theme; loop: Loop; out: GainNode; step: number; next: number };
+type Playing = { theme: Theme; loop: Loop; out: GainNode; /** Accords et basse : cette sortie se creuse à chaque grosse caisse, c'est ce qui fait bouger. */ body: GainNode; step: number; next: number };
 
 const browserTimer: Timer = { set: (f, ms) => setInterval(f, ms), clear: (id) => clearInterval(id as number) };
 
@@ -157,7 +160,9 @@ export class AudioEngine {
     const out = ctx.createGain();
     out.gain.value = this.#file.mix.theme_gain;
     out.connect(this.#nodes!.duck);
-    this.#playing = { theme, loop: readLoop(theme), out, step: 0, next: ctx.currentTime + 0.05 };
+    const body = ctx.createGain();
+    body.connect(out);
+    this.#playing = { theme, loop: readLoop(theme), out, body, step: 0, next: ctx.currentTime + 0.05 };
     this.pump();
     this.#startPump();
   }
@@ -185,21 +190,25 @@ export class AudioEngine {
     if (p.next < ctx.currentTime) p.next = ctx.currentTime + 0.02;
     while (p.next < ctx.currentTime + horizon) {
       const sec = secondsPerStep(p.theme, this.#pace);
-      this.#playStep(p, p.step, p.next, sec);
+      this.#playStep(p, p.step, p.next + (p.step % 2 ? p.theme.swing * sec : 0), sec);
       p.step = (p.step + 1) % p.loop.length;
       p.next += sec;
     }
   }
 
   #playStep(p: Playing, step: number, at: number, sec: number): void {
-    const { theme, loop } = p, kit = this.#file.drum_kit, g = theme.drums.gain;
+    const { theme, loop } = p, { drum_kit, mix } = this.#file, g = theme.drums.gain;
     const player = this.#file.themes.find((t) => t.character_id !== null && t.character_id === this.#timbreFrom) ?? theme;
-    const lead = loop.lead.get(step), bass = loop.bass.get(step);
-    if (lead) this.#note(lead, player.lead_timbre, p.out, at, sec, false);
-    if (bass) this.#note(bass, player.bass_timbre, p.out, at, sec, false);
-    if (loop.kick[step] === "x") this.#layers(kit.kick, p.out, at, g, false);
-    if (loop.snare[step] === "x") this.#layers(kit.snare, p.out, at, g, false);
-    if (loop.hat[step] === "x") this.#layers(kit.hat, p.out, at, g, true);
+    if (loop.drums.kick[step] === "x") {
+      p.body.gain.setValueAtTime(mix.pump_gain, at);
+      p.body.gain.linearRampToValueAtTime(1, at + mix.pump_ms / 1000);
+    }
+    // La basse et la batterie d'abord : si les voix manquent, ce sont les ornements qui sautent.
+    for (const d of DRUMS) if (loop.drums[d][step] === "x") this.#layers(drum_kit[d], p.out, at, g, d === "hat" || d === "open");
+    for (const r of [...ROLES].reverse()) {
+      const under = r === "bass" || r === "chords";
+      for (const n of loop.voices[r].get(step) ?? []) this.#note(n, (r === "lead" ? player : theme).voices[r].timbre, under ? p.body : p.out, at, sec, r === "extra" || r === "chords");
+    }
   }
 
   // ── Jingles et bruitages ─────────────────────────────────────────────────────
@@ -219,18 +228,18 @@ export class AudioEngine {
     out.gain.value = this.#file.mix.jingle_gain;
     out.connect(this.#nodes!.sfx);
     for (const voice of [j.lead, j.harmony]) if (voice) for (const n of readPattern(voice)) this.#note(n, j.timbre, out, at + n.step * sec, sec, false);
-    this.#duckFor(j);
+    this.#hush(this.#file.mix.duck_gain, jingleSeconds(j));
     return true;
   }
 
-  /** La musique baisse pendant un jingle, puis remonte. */
-  #duckFor(j: Jingle): void {
-    const p = this.#nodes!.duck.gain, now = this.#ctx!.currentTime, from = p.value, low = this.#file.mix.duck_gain;
+  /** La musique baisse pendant un jingle ou une explosion, puis remonte. */
+  #hush(low: number, seconds: number): void {
+    const p = this.#nodes!.duck.gain, now = this.#ctx!.currentTime, from = p.value;
     p.cancelScheduledValues(now);
     p.setValueAtTime(from, now);
     p.linearRampToValueAtTime(low, now + 0.03);
-    p.setValueAtTime(low, now + Math.max(0.03, jingleSeconds(j)));
-    p.linearRampToValueAtTime(1, now + jingleSeconds(j) + 0.2);
+    p.setValueAtTime(low, now + Math.max(0.03, seconds));
+    p.linearRampToValueAtTime(1, now + seconds + 0.2);
   }
 
   playSfx(id: string): boolean {
@@ -240,7 +249,8 @@ export class AudioEngine {
     const now = this.#ctx!.currentTime;
     if (now - (this.#lastPlayed.get(id) ?? -Infinity) < s.cooldown_ms / 1000) return false;
     this.#lastPlayed.set(id, now);
-    this.#layers(s.layers, this.#nodes!.sfx, now + 0.002, this.#file.mix.sfx_gain, true);
+    this.#layers(s.layers, this.#nodes!.sfx, now + 0.002, this.#file.mix.sfx_gain, s.hush_ms === null);
+    if (s.hush_ms !== null) this.#hush(HUSHED, s.hush_ms / 1000);
     return true;
   }
 

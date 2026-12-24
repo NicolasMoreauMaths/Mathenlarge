@@ -62,7 +62,7 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["tic-tac interminable", (r) => { r.rules.tempo.last_seconds = 6; }, /tic-tac/],
   ["efforts dans le désordre", (r) => { r.rules.picker.tier_from_round = [2, 1, 7]; }, /tier_from_round/],
   ["part de temps trop précise", (r) => { r.achievements.achievements.find((a: Any) => a.condition.type === "fast_answers").condition.time_left_ratio = 0.55; }, /par dixièmes/],
-  ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 33 pas/],
+  ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 257 pas/],
   ["règle de la maison en double", (r) => { r.characters.characters[1].house_rule = r.characters.characters[0].house_rule; }, /sert à deux personnages/],
   ["trou inconnu dans une règle", (r) => { r.characters.characters[0].house_rule.description = "Gagne {secondes}"; }, /trou inconnu/],
   ["rafale chez un autre personnage", (r) => { microgame(r, "lou-carre").phases = 2; }, /vont avec la règle « burst »/],

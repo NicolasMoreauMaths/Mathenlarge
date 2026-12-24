@@ -2,6 +2,7 @@ import type { SkinOf } from "../../schemas/scenes.ts";
 import { icon } from "../art.ts";
 import { h, replay } from "../dom.ts";
 import { mathHtml } from "../math-text.ts";
+import { zoomOf } from "./sign.ts";
 import { Mechanic } from "./base.ts";
 import type { Deps } from "./base.ts";
 import { FigureBox } from "./figures.ts";
@@ -60,7 +61,7 @@ export class DragSort extends Mechanic {
     });
     el.addEventListener("pointermove", (e) => {
       if (!start || e.pointerId !== start.id || this.locked) return;
-      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      const k = zoomOf(this.el), dx = (e.clientX - start.x) * k, dy = (e.clientY - start.y) * k;
       if (!moved && Math.hypot(dx, dy) < 7) return;
       if (!moved) { moved = true; el.classList.add("held"); this.el.classList.add("dragging"); this.#select(null); }
       el.style.translate = `${dx}px ${dy}px`;
