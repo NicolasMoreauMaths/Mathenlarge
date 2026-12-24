@@ -80,3 +80,13 @@ Les indices doivent aider l'élève à avancer **avec des mots simples**, en sui
   de la leçon », pas la formule).
 - Garde le vocabulaire exact de la leçon du chapitre (noms des propriétés, des méthodes, des étapes).
 - Lis la leçon du chapitre avant d'écrire (`<niveau>_ch<N>_lecon*.html`).
+
+## Exerciseurs (`*_exerciseur*.html`)
+Demande de Nicolas (décembre 2026) : l'élève doit rester autonome.
+- **Aucune aide affichée d'office** : ni rappel de cours, ni méthode, ni astuce sous la question.
+- Une aide n'est **pas toujours nécessaire**. On n'en met une que si l'attendu n'est pas évident.
+- Quand elle existe, elle est derrière un bouton fermé au départ : le bouton d'aide de la page, ou sinon
+  `<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>…</div></details>` avec `coup-de-pouce.css`.
+- Le texte de l'aide pose une question ou rappelle le cours. Il ne donne ni la réponse, ni le calcul posé.
+- Restent affichés : la consigne, le format de réponse attendu et le mode d'emploi de l'outil.
+- Les exerciseurs existent en plusieurs copies selon le niveau : corriger toutes les copies.

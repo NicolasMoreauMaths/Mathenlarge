@@ -234,6 +234,7 @@ table.tv td.sg{font-weight:800;font-size:1.1rem}
 .vt .ar{font-size:1.4rem;line-height:1}
 .vt .lo{align-self:end}.vt .hi{align-self:start}
 </style>
+<link rel="stylesheet" href="coup-de-pouce.css">
 </head>
 <body>
 
@@ -499,6 +500,7 @@ $('#corrBtn').addEventListener('click', () => {
 $('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
 $('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
 document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
   if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
   if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
   e.preventDefault();
@@ -666,7 +668,7 @@ const MODES = [
       if (Math.random() < 0.72) { const a = pick(aPool); let b = pick(bc), c = pick(bc); const r = Math.random(); if (r < .22) b = 0; else if (r < .4) c = 0; if (b === 0 && c === 0) c = pick([2, -3, 5]); return { deg2: true, a, b, c, _label: 'f(x) = ' + plain(poly(a, b, c)) }; }
       const b = pick([-9, -8, -7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7, 8, 9]), c = pick(bc); return { deg2: false, a: 0, b, c, _label: 'f(x) = ' + plain(poly(0, b, c)) };
     },
-    render(q, w) { w.innerHTML = `<p class="note" style="text-align:center">Rappel : une fonction du second degré s'écrit <i>f</i>(<i>x</i>) = <i>ax</i>² + <i>bx</i> + <i>c</i>, avec obligatoirement <i>a</i> ≠ 0.</p><div class="poly"><i>f</i>(<i>x</i>) = ${poly(q.a, q.b, q.c)}</div>`; addStep('Étape 1 · Est-ce du second degré ?', CH('d', CH_DEG)); },
+    render(q, w) { w.innerHTML = `<div class="poly"><i>f</i>(<i>x</i>) = ${poly(q.a, q.b, q.c)}</div>`; addStep('Étape 1 · Est-ce du second degré ?', CH('d', CH_DEG) + `<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Quel terme est indispensable pour qu'une fonction soit du second degré ? Cherche-le dans l'expression.</div></details>`); },
     check(q) {
       if (stepCount() === 1) {
         const c = chosen('d'); if (!c) return { s: 'wait', msg: 'Choisis « Oui » ou « Non ».' };
@@ -698,7 +700,7 @@ const MODES = [
   {
     id: 'sommet', calc: true, title: 'Le sommet sans formule', sub: 'f(x₂) = f(0), puis l\'axe de symétrie, puis le sommet.', n: 8,
     gen() { const a = pick([-3, -2, -1, 1, 2, 3]), x2 = pick([-8, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8]), b = -a * x2, c = pick([-10, -8, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8, 10]); const axis = x2 / 2; return { a, b, c, x2, axis, yS: R(a * axis * axis + b * axis + c), _label: 'f(x) = ' + plain(poly(a, b, c)) }; },
-    render(q, w) { w.innerHTML = `<div class="ctx">Soit <i>f</i>(<i>x</i>) = ${poly(q.a, q.b, q.c)}. On remarque que <i>f</i>(0) = ${fmt(q.c)}.</div><div id="sv"></div>`; this.viz(q, 0); addStep('Étape 1 · Trouver x₂ ≠ 0 tel que f(x₂) = f(0)', `<p class="note">On résout <i>f</i>(<i>x</i>) = ${fmt(q.c)} : ${poly(q.a, q.b, 0)} = 0, soit <i>x</i>(${poly(0, q.a, q.b)}) = 0.</p><div class="row"><span class="lab"><i>x</i><sub>2</sub> =</span>${I('sx2')}</div>`); },
+    render(q, w) { w.innerHTML = `<div class="ctx">Soit <i>f</i>(<i>x</i>) = ${poly(q.a, q.b, q.c)}. On remarque que <i>f</i>(0) = ${fmt(q.c)}.</div><div id="sv"></div>`; this.viz(q, 0); addStep('Étape 1 · Trouver x₂ ≠ 0 tel que f(x₂) = f(0)', `<div class="row"><span class="lab"><i>x</i><sub>2</sub> =</span>${I('sx2')}</div><details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Quelle équation traduit « <i>f</i>(<i>x</i>) est égal à <i>f</i>(0) » ? Simplifie-la, puis factorise.</div></details>`); },
     viz(q, st) {
       const lo = Math.min(0, q.x2) - 2, hi = Math.max(0, q.x2) + 2;
       const pp = parabPlot(x => q.a * x * x + q.b * x + q.c, lo, hi, [q.yS, q.c], { cls: st >= 3 ? 'pb' : 'pbw' }); const p = pp.p;

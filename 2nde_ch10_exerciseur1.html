@@ -174,6 +174,7 @@ svg.plan{width:100%;max-width:380px;height:auto;touch-action:manipulation;user-s
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="coup-de-pouce.css">
 </head>
 <body>
 <div class="top">
@@ -460,6 +461,7 @@ $('#skipBtn').onclick=()=>{ const q=S.qs[S.i]; S.log[S.i]={ok:false,label:q.labe
 $('#nextBtn').onclick=next;
 function next(){ S.i++; if(S.i>=S.M.n) end(); else render(); }
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
   if(e.key!=='Enter' || $('#play').classList.contains('hidden') || !$('#help').classList.contains('hidden')) return;
   e.preventDefault();
   if(!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else $('#checkBtn').click();
@@ -551,20 +553,17 @@ function twoStep(q){
   st.querySelectorAll('.step').forEach(s=>{ s.classList.add('done'); s.querySelectorAll('input').forEach(i=>i.disabled=true); });
   let h='';
   if(q.v && q.step===0){
-    h=`<div class="step"><h4>Repère le piège avant de calculer</h4><p class="hint">Regarde bien les abscisses de A et de B… Si x<sub>A</sub> = x<sub>B</sub>, la formule de la pente divise par 0 !</p>
-    <div class="big">Équation de la droite : ${X} = <input class="in s" id="kIn" autocomplete="off"></div></div>`;
+    h=`<div class="step"><h4>Repère le piège avant de calculer</h4>    <div class="big">Équation de la droite : ${X} = <input class="in s" id="kIn" autocomplete="off"></div><details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Place A et B sur un croquis. Que remarques-tu sur leurs abscisses ?</div></details></div>`;
   } else if(q.step===0){
     h=`<div class="step"><h4>Étape 1 · Montée et Avancée</h4>
     <div class="big">m = <span class="fr"><span>Montée</span><span>Avancée</span></span> = <span class="fr"><span>y<sub>B</sub> − y<sub>A</sub></span><span>x<sub>B</sub> − x<sub>A</sub></span></span> =
-    <span class="fr"><span><input class="in s" id="n1" autocomplete="off"> − <input class="in s" id="n2" autocomplete="off"></span><span><input class="in s" id="d1" autocomplete="off"> − <input class="in s" id="d2" autocomplete="off"></span></span></div>
-    <p class="hint">Les ordonnées (y) en haut, les abscisses (x) en bas, toujours « arrivée moins départ » dans le même ordre.</p></div>`;
+    <span class="fr"><span><input class="in s" id="n1" autocomplete="off"> − <input class="in s" id="n2" autocomplete="off"></span><span><input class="in s" id="d1" autocomplete="off"> − <input class="in s" id="d2" autocomplete="off"></span></span></div></div>`;
   } else if(q.step===1){
     h=`<div class="step"><h4>Étape 1 (suite) · Valeur de m</h4><div class="big">m = <span class="fr"><span>${q.sub[0]}</span><span>${q.sub[1]}</span></span> = <input class="in" id="mIn" autocomplete="off"></div></div>`;
   } else if(q.step===2){
     h=`<div class="step"><h4>Étape 2 · Remplacer x et y par les coordonnées d’un point</h4>
-    <p class="hint">On sait déjà que ${Y} = ${mxH(F(q.m))||'0'} + p${q.m===0?' (ici m = 0)':''}. Choisis <b>un seul</b> point, A ou B, et remplace.</p>
-    <div class="big"><input class="in s" id="ySub" autocomplete="off"> = ${sN(q.m)} × <input class="in s" id="xSub" autocomplete="off"> + p</div>
-    <p class="hint">La hauteur (y) à gauche, l’abscisse (x) à droite, du <b>même</b> point.</p></div>`;
+    <p class="hint">On sait déjà que ${Y} = ${mxH(F(q.m))||'0'} + p${q.m===0?' (ici m = 0)':''}. Choisis un point, A ou B, et remplace.</p>
+    <div class="big"><input class="in s" id="ySub" autocomplete="off"> = ${sN(q.m)} × <input class="in s" id="xSub" autocomplete="off"> + p</div></div>`;
   } else {
     const P=q.used;
     h=`<div class="step"><h4>Étape 3 · Isoler p, puis conclure</h4>

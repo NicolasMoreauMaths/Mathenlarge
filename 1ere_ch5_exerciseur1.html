@@ -235,6 +235,7 @@ svg.plot .bv{fill:var(--ink);font-family:var(--mono);font-size:11px}
   .calc-help{display:none}
 }
 </style>
+<link rel="stylesheet" href="coup-de-pouce.css">
 </head>
 <body>
 
@@ -488,6 +489,7 @@ $('#corrBtn').addEventListener('click', () => {
 $('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
 $('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
 document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
   if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
   if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
   e.preventDefault();
@@ -645,7 +647,7 @@ const MODES = [
       const u0 = pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50]); let r = pick([2, 3, 4, 5, 6, 8, 10, -2, -3, -4, 1.5, 2.5]); let u = [0, 1, 2, 3].map(k => R(u0 + k * r)); if (u.some(v => v <= 0)) { r = Math.abs(r); u = [0, 1, 2, 3].map(k => R(u0 + k * r)); }
       return { geo: false, u, _label: u.map(fmt).join(' ; ') };
     },
-    render(q, w) { w.innerHTML = `<p class="prompt">Relevés successifs d'une culture :</p><div class="seq">${q.u.map(fmt).join(' ; ')} ; …</div><div class="petris">${q.u.map((v, i) => petri(v, Math.max(...q.u), U(i) + ' = ' + fmt(v))).join('')}</div>`; addStep('Étape 1 · Cette suite est-elle géométrique ?', `<p class="note">Calcule les quotients <i>u</i><sub>n+1</sub> ÷ <i>u</i><sub>n</sub> : sont-ils tous égaux ?</p>${CH('g', [{ v: 'oui', h: '✅ Oui' }, { v: 'non', h: '❌ Non' }])}`); },
+    render(q, w) { w.innerHTML = `<p class="prompt">Relevés successifs d'une culture :</p><div class="seq">${q.u.map(fmt).join(' ; ')} ; …</div><div class="petris">${q.u.map((v, i) => petri(v, Math.max(...q.u), U(i) + ' = ' + fmt(v))).join('')}</div>`; addStep('Étape 1 · Cette suite est-elle géométrique ?', `${CH('g', [{ v: 'oui', h: '✅ Oui' }, { v: 'non', h: '❌ Non' }])}<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Par quel nombre multiplie-t-on un terme pour obtenir le suivant ? Est-ce toujours le même ?</div></details>`); },
     check(q) {
       const quo = [1, 2, 3].map(i => `${fmt(q.u[i])} ÷ ${fmt(q.u[i - 1])} = ${fmtd(q.u[i] / q.u[i - 1], 3)}`).join(' ; ');
       if (stepCount() === 1) {
@@ -693,7 +695,7 @@ const MODES = [
     gen() {
       for (;;) { const d = pick(QD), q = d.num / d.den, diff = rnd(2, 3), p = rnd(1, 3), n = p + diff; const u0 = d.den === 1 ? pick([1, 2, 3, 4, 5, 6, 8, 10]) : Math.pow(d.den, n) * rnd(1, 3); const up = term(u0, d.num, d.den, p), un = term(u0, d.num, d.den, n); if (un <= 2000000) return { q, diff, p, n, u0, up, un, _label: `u${'₀₁₂₃₄₅₆'[p]} = ${fmt(up)} et u${'₀₁₂₃₄₅₆'[n]} = ${fmt(un)}` }; }
     },
-    render(q, w) { w.innerHTML = `<div class="ctx">Une culture suit une suite géométrique. On a relevé ${U(q.p)} = ${fmt(q.up)} et ${U(q.n)} = ${fmt(q.un)}.</div>`; addStep('Étape 1 · La raison q', `<p class="note"><i>q</i><sup>${q.n} − ${q.p}</sup> = ${F(U(q.n), U(q.p))} = ${F(fmt(q.un), fmt(q.up))}, puis cherche <i>q</i> (par essais ou à la calculatrice).</p><div class="row"><span class="lab"><i>q</i><sup>${q.diff}</sup> =</span>${I('tq1')}<span class="lab">donc <i>q</i> =</span>${I('tq')}</div>`); },
+    render(q, w) { w.innerHTML = `<div class="ctx">Une culture suit une suite géométrique. On a relevé ${U(q.p)} = ${fmt(q.up)} et ${U(q.n)} = ${fmt(q.un)}.</div>`; addStep('Étape 1 · La raison q', `<div class="row"><span class="lab"><i>q</i><sup>${q.diff}</sup> =</span>${I('tq1')}<span class="lab">donc <i>q</i> =</span>${I('tq')}</div><details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Pour passer du premier terme connu au second, on multiplie plusieurs fois par <i>q</i>. Comment retrouver ce qu'on a multiplié en tout ?</div></details>`); },
     check(q) {
       const st = stepCount(), ratio = q.un / q.up;
       if (st === 1) {

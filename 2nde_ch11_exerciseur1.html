@@ -375,8 +375,7 @@ const R={},C={},CORR={},HINT={};
 /* ===== 1. courbe → tableau de variations ===== */
 R.vc=(q,z)=>{ const P=q.pts; q.label='profil de '+sN(P[0].x)+' à '+sN(P[P.length-1].x); q.arr={};
   const G=graphSVG(varFn(P),P[0].x,P[P.length-1].x,P); q.G=G;
-  z.innerHTML=`<div class="rem">On lit la courbe de gauche à droite : elle monte (↗, croissante) ou elle descend (↘, décroissante).</div>
-  <div class="graph">${G.svg}</div><div id="steps"></div>`;
+  z.innerHTML=`  <div class="graph">${G.svg}</div><div id="steps"></div>`;
   steps(q,`<h4>Étape 1 · Le sens de variation : clique dans chaque case pour choisir la flèche</h4><div id="tv1">${varTable(P,{arrows:'click'})}</div>`);
   z.querySelectorAll('.acell').forEach(c=>c.onclick=()=>{ const i=+c.dataset.i; q.arr[i]=q.arr[i]==='up'?'down':'up'; c.classList.remove('ok','ko'); c.innerHTML=arrowSVG(q.arr[i]==='up'); }); };
 C.vc=q=>{ const P=q.pts;
@@ -420,7 +419,7 @@ CORR.vt=q=>{ const P=q.pts; let mi=0,ma=0; P.forEach((p,i)=>{ if(p.y>P[ma].y) ma
 /* ===== 3. courbe → tableau de signes ===== */
 R.sc=(q,z)=>{ const s=q.S; q.label=`signes sur [${sN(s.a)} ; ${sN(s.b)}]`; q.sg={};
   const G=graphSVG(signFn(s),s.a,s.b,s.zeros.map(x=>({x,y:0})),{sea:true}); q.G=G;
-  z.innerHTML=`<div class="rem">Au-dessus de l’altitude 0 (le point de décollage) → signe + · en dessous → signe − · sur l’axe → 0.</div><div class="graph">${G.svg}</div>
+  z.innerHTML=`<div class="graph">${G.svg}</div>
   <p class="q">Complète le tableau de signes de f : clique dans chaque case (un clic : +, deux clics : −).</p><div id="tvs">${signTable(s,{click:true})}</div>`;
   z.querySelectorAll('#tvs .scell').forEach(c=>c.onclick=()=>{ const i=+c.dataset.i; q.sg[i]=q.sg[i]===1?-1:1; c.classList.remove('ok','ko','plus','minus'); c.classList.add(q.sg[i]>0?'plus':'minus'); c.textContent=q.sg[i]>0?'+':MI; }); };
 C.sc=q=>{ const s=q.S; if(Object.keys(q.sg).length<s.signs.length) return {wait:1,msg:'Choisis un signe dans chaque case.'};
@@ -435,7 +434,7 @@ CORR.sc=q=>signTable(q.S)+'Le signe se lit sur la courbe et change à chaque zé
 /* ===== 4. inéquation ===== */
 const large=op=>op==='≥'||op==='≤', pos=op=>op==='>'||op==='≥';
 R.st=(q,z)=>{ const s=q.S, xs=[s.a,...s.zeros,s.b]; q.label=`f(x) ${q.op} 0`; q.pick={};
-  z.innerHTML=`<div class="rem">Une fonction ne change de signe qu’en s’annulant. Utilise le tableau pour résoudre l’inéquation.</div>${signTable(s)}<div id="steps"></div>`;
+  z.innerHTML=`<p class="q">Utilise ce tableau de signes pour résoudre l’inéquation.</p>${signTable(s)}<div id="steps"></div>`;
   steps(q,`<h4>Étape 1 · Résoudre f(x) ${q.op} 0</h4><p class="q">Sélectionne <b>tous les intervalles</b> qui font partie de la solution :</p><div class="choices">${s.signs.map((g,i)=>`<button class="ch ivb" data-i="${i}">${iv(xs[i],xs[i+1],0,0)}</button>`).join('')}</div>`);
   z.querySelectorAll('.ivb').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; q.pick[i]=!q.pick[i]; b.classList.toggle('sel',q.pick[i]); b.classList.remove('ok','ko'); }); };
 C.st=q=>{ const s=q.S;

@@ -372,7 +372,7 @@ function qDenMult(){
   const {a,b,c,d,k}=genMult();
   return {
     lv:'5e', tag:'Même dénominateur', recap:`${fr(a,b)} et ${fr(c,d)} → ${fr(a*k,d)} et ${fr(c,d)}`,
-    bubble:`Pour mélanger ${fr(a,b)} et ${fr(c,d)}, il faut des fioles graduées pareil. ${d} est un multiple de ${b} : transforme seulement ${fr(a,b)}.`,
+    bubble:`Pour mélanger ${fr(a,b)} et ${fr(c,d)}, il faut des fioles graduées pareil, donc le même dénominateur. Une seule des deux fractions a besoin d'être transformée.`,
     steps:[{
       html(){ return `<div class="tubes">${tube(a,b,COLS[0],fr(a,b))}${tube(c,d,COLS[1],fr(c,d))}</div><div class="slab"><span class="n">1</span>Par combien multiplier ${b} pour obtenir ${d} ?</div><div class="rowc"><span class="fixed">${b} ×</span>${numBox('k1')}<span class="op">=</span><span class="fixed">${d}</span></div>`; },
       check(){ const v=val('k1'); if(v===null) return null; if(v===k){ mark(['k1'],'ok'); return {ok:true}; } mark(['k1'],'ko'); return {ok:false, why:`${b} × ${v} = ${b*v}, pas ${d}.`}; },
@@ -410,7 +410,7 @@ function qDenAny(){
       check(){ const x=val('e1n'), y=val('e2n'); if(x===null||y===null) return null; const ok1=x===a*D/b, ok2=y===c*D/d; mark(['e1n'],ok1?'ok':'ko'); mark(['e2n'],ok2?'ok':'ko');
         if(ok1&&ok2){ $('#tb3').innerHTML=tube(a*D/b,D,COLS[0],fr(a*D/b,D))+tube(c*D/d,D,COLS[1],fr(c*D/d,D)); return {ok:true}; }
         return {ok:false, why:`${!ok1?`${b} × ${D/b} = ${D}, donc on multiplie ${a} par ${D/b}. `:''}${!ok2?`${d} × ${D/d} = ${D}, donc on multiplie ${c} par ${D/d}.`:''}`}; },
-      empty:'Complète les deux numérateurs.', hint(){ return `${D} = ${b} × ${D/b} = ${d} × ${D/d}.`; },
+      empty:'Complète les deux numérateurs.', hint(){ return `Par quel nombre a-t-on multiplié chaque dénominateur pour obtenir ${D} ? Que faut-il faire au numérateur ?`; },
       solve(){ setv('e1n',a*D/b); setv('e2n',c*D/d); mark(['e1n','e2n'],'ok'); $('#tb3').innerHTML=tube(a*D/b,D,COLS[0],fr(a*D/b,D))+tube(c*D/d,D,COLS[1],fr(c*D/d,D)); }
     }],
     corr:`Le plus petit multiple commun de ${b} et ${d} est ${L}. ${fr(a,b)} = ${fr(`${a} × ${L/b}`,`${b} × ${L/b}`)} = ${fr(a*L/b,L)} et ${fr(c,d)} = ${fr(`${c} × ${L/d}`,`${d} × ${L/d}`)} = ${fr(c*L/d,L)}.`
@@ -436,10 +436,10 @@ function qOpe(level){
     solve(){ D=L; setv('dc',L); mark(['dc'],'ok'); }
   });
   steps.push({
-    html(){ const n=level===2?2:1; return `<div class="slab"><span class="n">${n}</span>Mets les deux fioles au dénominateur ${D}</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">${op}</span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('m1',null,D)}<span class="op">${op}</span>${level===1?`<span class="big">${fr(c,d)}</span>`:fracInput('m2',null,D)}</div>`; },
+    html(){ const n=level===2?2:1; return `<div class="slab"><span class="n">${n}</span>Mets les deux fioles au même dénominateur</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">${op}</span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('m1',null,D)}<span class="op">${op}</span>${level===1?`<span class="big">${fr(c,d)}</span>`:fracInput('m2',null,D)}</div>`; },
     check(){ const x=val('m1n'), y=level===1?c:val('m2n'); if(x===null||y===null) return null; const ok1=x===a*D/b, ok2=y===c*D/d; mark(['m1n'],ok1?'ok':'ko'); if(level===2) mark(['m2n'],ok2?'ok':'ko');
       if(ok1&&ok2) return {ok:true}; return {ok:false, why:`${!ok1?`${fr(a,b)} = ${fr(a*D/b,D)} (× ${D/b}). `:''}${!ok2?`${fr(c,d)} = ${fr(c*D/d,D)} (× ${D/d}).`:''}`}; },
-    empty:'Complète les numérateurs.', hint(){ return `On multiplie numérateur et dénominateur par le même nombre : ${D} ÷ ${b} = ${D/b}${level===2?` et ${D} ÷ ${d} = ${D/d}`:''}.`; },
+    empty:'Complète les numérateurs.', hint(){ return `On multiplie numérateur et dénominateur par le même nombre. Par combien passe-t-on de ${b} à ${D} ?${level===2?` Et de ${d} à ${D} ?`:''}`; },
     solve(){ setv('m1n',a*D/b); mark(['m1n'],'ok'); if(level===2){ setv('m2n',c*D/d); mark(['m2n'],'ok'); } }
   });
   steps.push({
@@ -478,7 +478,7 @@ function qSimpK(){
       mark(['skn','skd'],'ok'); cn/=k; cd/=k; if (gcd(cn,cd)>1) q.steps.push(mk()); return {ok:true}; },
     empty:'Touche un cristal diviseur, puis écris la nouvelle fraction.',
     testWrong(){ const bad=[2,3,4,5,6,7,9,10].find(r=>cn%r!==0||cd%r!==0); k=bad; },
-    hint(){ const ds=[2,3,5,7,4,6,9,10].filter(r=>cn%r===0&&cd%r===0); return `<div class="ht">Critères de divisibilité</div>Pair → divisible par 2 ; somme des chiffres dans la table de 3 → par 3 ; finit par 0 ou 5 → par 5.<br>Ici, ${ds.length?`par exemple ${ds[0]} divise ${cn} et ${cd}.`:''}`; },
+    hint(){ return `<div class="ht">Critères de divisibilité</div>Pair → divisible par 2 ; somme des chiffres dans la table de 3 → par 3 ; finit par 0 ou 5 → par 5.<br>Lequel marche à la fois pour ${cn} et pour ${cd} ?`; },
     solve(){ const G=gcd(cn,cd); setv('skn',cn/G); setv('skd',cd/G); $('#kshow').innerHTML=fr(`${cn} ÷ ${G}`,`${cd} ÷ ${G}`); mark(['skn','skd'],'ok'); k=G; }
   });
   q.steps.push(mk());
@@ -632,7 +632,7 @@ function qOrdre(){
     steps:[{
       html(){ return `<div class="slab"><span class="n">1</span>Trouve un dénominateur commun (plus petit multiple commun) à ${b}, ${d} et ${e}</div><div class="rowc"><span class="fixed">Dénominateur commun :</span>${numBox('od')}</div>`; },
       check(){ const v=val('od'); if(v===null||v===0) return null; if(v%b===0&&v%d===0&&v%e===0&&v<=240){ D=v; mark(['od'],'ok'); return {ok:true}; } mark(['od'],'ko'); return {ok:false, why:`${v} doit être dans la table de ${b}, de ${d} <b>et</b> de ${e}.`}; },
-      empty:'Écris un nombre.', hint(){ return `Le plus petit multiple commun de ${b}, ${d} et ${e} est ${L}.`; }, solve(){ D=L; setv('od',L); mark(['od'],'ok'); }
+      empty:'Écris un nombre.', hint(){ return `Écris les premiers multiples du plus grand dénominateur. Lequel est aussi dans la table des deux autres ?`; }, solve(){ D=L; setv('od',L); mark(['od'],'ok'); }
     },{
       html(){ return `<div class="slab"><span class="n">2</span>Convertis chaque fraction</div><div class="rowc">${F.map((f,i)=>`<span class="big">${fr(f.n,f.d)}</span><span class="op">=</span>${fracInput('o'+i,null,D)}`).join('<span style="width:10px"></span>')}</div>`; },
       check(){ const v=F.map((f,i)=>val('o'+i+'n')); if(v.some(x=>x===null)) return null; let bad=[]; F.forEach((f,i)=>{ const ok=v[i]===f.n*D/f.d; mark(['o'+i+'n'],ok?'ok':'ko'); if(!ok) bad.push(`${fr(f.n,f.d)} = ${fr(f.n*D/f.d,D)} (× ${D/f.d})`); }); if(!bad.length) return {ok:true}; return {ok:false, why:`À corriger : ${bad.join(' ; ')}.`}; },

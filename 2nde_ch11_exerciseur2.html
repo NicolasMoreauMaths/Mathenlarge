@@ -300,7 +300,7 @@ function checkRows(q,rows){ let all=true, ok=true; rows.forEach(r=>r.vals.forEac
 const R={},C={},CORR={};
 /* 1. règle */
 R.regle=(q,z)=>{ q.label=`(${SYM[q.s1]}) ${q.op} (${SYM[q.s2]})`;
-  z.innerHTML=`<div class="rem">Même signe → positif (+). Signes différents → négatif (−). Valable pour un produit <b>comme</b> pour un quotient.</div><p class="q">Quel est le signe du résultat ?</p>
+  z.innerHTML=`<p class="q">Quel est le signe du résultat ?</p>
   <div class="pair"><span class="mag ${CLS[q.s1]}">${SYM[q.s1]}</span>${q.op}<span class="mag ${CLS[q.s2]}">${SYM[q.s2]}</span>=<span>?</span></div>
   <div class="choices"><button class="ch" data-v="+">+</button><button class="ch" data-v="-">${MI}</button></div><p class="thint" style="margin-top:8px">Une seule réponse possible.</p>`; bindCh(z,q); };
 C.regle=q=>{ if(!q.sel) return {wait:1,msg:'Choisis + ou −.'}; const c=q.s1===q.s2?'+':'-', ok=q.sel===c; markSel(ok);
@@ -309,7 +309,7 @@ CORR.regle=q=>`${q.s1===q.s2?'Même signe':'Signes différents'} → ${SYM[q.s1=
 
 /* 2. facteur */
 R.facteur=(q,z)=>{ q.label=`${facT(q.k)} en x = ${sN(q.x)}`;
-  z.innerHTML=`<div class="rem">Le facteur ${X} − k s’annule en ${X} = k : il est négatif avant k, positif après k.</div><p class="q">On considère le facteur <span class="expr">${fac(q.k)}</span></p><div id="steps"></div>`;
+  z.innerHTML=`<p class="q">On considère le facteur <span class="expr">${fac(q.k)}</span></p><div id="steps"></div>`;
   steps(`<h4>Étape 1 · Zéro du facteur</h4><div class="row"><label>Il s’annule pour ${X} =<input class="in" id="zero" autocomplete="off"></label></div>`); };
 C.facteur=q=>{ if(q.step===0){ const v=num($('#zero').value); if(v===null) return {wait:1,msg:'Écris un nombre.'}; const ok=v===q.k; mk($('#zero'),ok);
     if(!ok) return {msg: v===-q.k?`Attention au signe : on résout ${facT(q.k)} = 0.`:`Résous ${facT(q.k)} = 0.`};
@@ -325,8 +325,7 @@ function tabMode(isQ){ return {
   R:(q,z)=>{ const name=isQ?'q':'h'; q.z1=Math.min(q.a,q.b); q.z2=Math.max(q.a,q.b);
     q.label=isQ?`q(x) = (${facT(q.a)}) / (${facT(q.b)})`:`h(x) = (${facT(q.a)})(${facT(q.b)})`;
     const ex=isQ?`q(${X}) = <span class="fr"><span>${fac(q.a)}</span><span>${fac(q.b)}</span></span>`:`h(${X}) = ${facP(q.a)}${facP(q.b)}`;
-    z.innerHTML=`<div class="rem">${isQ?'Zéro du numérateur → le quotient vaut 0. Zéro du dénominateur → valeur interdite (double barre ‖).':'Méthode : 1) le zéro de chaque facteur 2) on les place sur la ligne des x 3) la ligne de chaque facteur 4) la règle des signes pour la ligne de h.'}</div>
-    <p class="q">On pose <span class="expr">${ex}</span></p><div id="steps"></div>`;
+    z.innerHTML=`    <p class="q">On pose <span class="expr">${ex}</span></p><div id="steps"></div>`;
     if(isQ) steps(`<h4>Étape 1 · Zéro et valeur interdite</h4><div class="row"><label>Valeur interdite :<input class="in" id="vi" autocomplete="off"></label><label>Zéro du quotient :<input class="in" id="vz" autocomplete="off"></label></div>`);
     else steps(`<h4>Étape 1 · Les deux zéros (ordre croissant)</h4><div class="row"><input class="in" id="z1" autocomplete="off" aria-label="plus petit zéro"><span>&lt;</span><input class="in" id="z2" autocomplete="off" aria-label="plus grand zéro"></div>`); },
   C:q=>{ const rA=rowSigns(q.a,q.z1,q.z2), rB=rowSigns(q.b,q.z1,q.z2), rR=isQ?quotRow(rA,rB):prodRow(rA,rB);
@@ -362,7 +361,7 @@ function lectAns(q){ if(q.type==='p') return (q.x===q.a||q.x===q.b)?'0':Math.sig
   if(q.x===q.a) return '0'; if(q.x===q.b) return 'i'; return Math.sign(q.x-q.a)*Math.sign(q.x-q.b)>0?'+':'-'; }
 R.lecture=(q,z)=>{ const ex=q.type==='p'?`h(${X}) = ${facP(q.a)}${facP(q.b)}`:`q(${X}) = <span class="fr"><span>${fac(q.a)}</span><span>${fac(q.b)}</span></span>`;
   q.label=(q.type==='p'?`h(x) = (${facT(q.a)})(${facT(q.b)})`:`q(x) = (${facT(q.a)}) / (${facT(q.b)})`)+` en x = ${sN(q.x)}`;
-  z.innerHTML=`<div class="rem">Zéro d’un facteur d’un produit (ou du numérateur) → 0. Zéro du dénominateur → valeur interdite.</div><p class="q">On pose <span class="expr">${ex}</span><br>Quel est le signe de ${q.type==='p'?'h':'q'}(${X}) pour ${X} = ${sN(q.x)} ?</p>
+  z.innerHTML=`<p class="q">On pose <span class="expr">${ex}</span><br>Quel est le signe de ${q.type==='p'?'h':'q'}(${X}) pour ${X} = ${sN(q.x)} ?</p>
   <div class="choices"><button class="ch" data-v="+">+</button><button class="ch" data-v="-">${MI}</button><button class="ch" data-v="0">0</button><button class="ch wide" data-v="i">Valeur interdite</button></div>`; bindCh(z,q); };
 C.lecture=q=>{ if(!q.sel) return {wait:1,msg:'Choisis une réponse.'}; const c=lectAns(q), ok=q.sel===c; markSel(ok);
   if(ok) return {ok:1,msg:CORR.lecture(q)};
