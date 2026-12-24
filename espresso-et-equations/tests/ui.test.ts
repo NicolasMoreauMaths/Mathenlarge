@@ -29,7 +29,7 @@ test("tout ce que le service worker met en cache existe, avec des chemins relati
   assert.ok(files.every((f) => f.startsWith("./"))); assert.deepEqual(files.filter((f) => !existsSync(join(GAME, f))), []);
 });
 test("l'interface ne contient ni prix, ni coût, ni règle du jeu", () => {
-  // Les identifiants décoratifs (couverture d'un scénario, client de passage, météo dessinée) sont permis ; pas les champs des formules.
-  const banned = /\b(elasticit|suggested_price|base_cost|prep_time_sec|appeal_weight\s*[*+/-]|fixed_costs\.\w+\s*[*+/-]|pack_price|shelf_life|Math\.exp|Math\.pow)/;
+  // Les identifiants décoratifs (couverture d'un scénario, client de passage, météo dessinée) et les noms d'effets à traduire sont permis ; pas les champs des formules.
+  const banned = /\b(elasticit|suggested_price|base_cost|prep_time_sec|appeal_weight\s*[*+/-]|fixed_costs\.\w+\s*[*+/-]|pack_price|shelf_life(?!_days:)|Math\.exp|Math\.pow)/;
   for (const { f, text } of sources) assert.doesNotMatch(text, banned, f);
 });

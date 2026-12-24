@@ -21,7 +21,7 @@ export function step(app: App, key: string, sign: "+" | "−", label: string, di
 export function hud(app: App): HTMLElement[] {
   const { engine, save, phase } = app, run = phase === "service" && app.before ? app.before : app.run, sc = engine.scenarioOf(run), day = phase === "morning" || phase === "service" ? run.day : app.last.day;
   const net = engine.summarize(run).netProfit, top = sc.ranks.S.min_net_profit, goal = rankGoals(engine, run).findLast((g) => !g.profitOk), { cash, reputation } = run, width = (n: number) => `${Math.max(0, Math.min(100, (n / top) * 100))}%`;
-  const icon = (name: string, label: string, act: () => void) => h("button", { type: "button", class: "hud-btn", "aria-label": label, title: label, on: { click: act } }, pic(name));
+  const icon = (name: string, label: string, act: () => void, guide?: string) => h("button", { type: "button", class: "hud-btn", "data-guide": guide, "aria-label": label, title: label, on: { click: act } }, pic(name));
   return [
     h("div", { class: "hud-day" }, pic("calendrier"), h("div", null, h("strong", null, engine.openingDay(run, day).name), h("span", null, `Jour ${day} sur ${sc.duration_days}`))),
     h("div", { class: `hud-stat${cash < 0 ? " bad" : ""}`, title: "Ta trésorerie : l'argent en caisse" }, pic("pieces"), h("div", null, h("span", null, "Caisse"), h("strong", { "data-stat": "cash" }, eur(cash)))),
@@ -29,7 +29,7 @@ export function hud(app: App): HTMLElement[] {
     h("button", { type: "button", class: "hud-goal", "aria-label": `Objectif : ${eur(net)} de bénéfice sur ${eur(top)} pour le rang S. Voir les objectifs`, on: { click: () => app.dialogs.goals() } },
       h("span", { class: "goal-text" }, "Bénéfice ", h("strong", null, eur(net)), goal && h("small", null, ` · rang ${goal.rank} à ${eur(goal.profit)}`)),
       h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${width(Math.abs(net))}` }), (["B", "A", "S"] as const).map((r) => h("b", { style: `left:${width(sc.ranks[r].min_net_profit)}`, class: net >= sc.ranks[r].min_net_profit ? "ok" : "" }, r)))),
-    h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "radio", "La radio et le son", () => app.dialogs.radio()), sc.threads.length > 0 && icon("histoires", "Le carnet de rencontres", () => app.dialogs.stories()), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Réglages et menu", () => app.dialogs.settings())),
+    h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "radio", "La radio et le son", () => app.dialogs.radio(), "radio"), sc.threads.length > 0 && icon("histoires", "Le carnet de rencontres", () => app.dialogs.stories()), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Réglages et menu", () => app.dialogs.settings())),
   ];
 }
 
@@ -61,7 +61,7 @@ export function desk(app: App): HTMLElement[] {
       h("div", { class: "till-row" },
         h("div", { "data-guide": "forecast" }, pic("clients"), h("span", null, "Clients", h("i", null, " attendus")), h("b", null, `≈ ${int(people)}`)),
         h("div", { "data-guide": "break_even", class: late ? "warn" : "ok" }, pic("seuil"), h("span", null, term(app, "seuil_rentabilite", "Seuil"), h("i", null, ` pour ${eur(q.fixedCosts)}`)), h("b", null, q.breakEven == null ? "jamais" : plural(q.breakEven, "vente"))),
-        h("div", { "data-guide": "till", class: q.cashAfter < 0 ? "warn" : "" }, pic("caisse"), q.ordersCost + q.upgradesCost > 0 ? h("span", null, h("i", null, "Achats : "), `${eur(-q.ordersCost - q.upgradesCost)}`) : h("span", null, "Caisse", h("i", null, " : aucun achat")), h("b", null, h("small", null, "Reste "), eur(q.cashAfter)))),
+        h("div", { "data-guide": "till", class: q.cashAfter < 0 ? "warn" : "" }, pic("caisse"), q.ordersCost + q.upgradesCost > 0 ? h("span", null, h("i", null, "Achats : "), `${eur(-q.ordersCost - q.upgradesCost)}`) : h("span", null, "Aucun achat"), h("b", null, h("small", null, "Reste "), eur(q.cashAfter)))),
       h("button", { type: "button", class: "btn vert open", "data-guide": "open", "data-key": "open", on: { click: () => void app.open() } }, "Ouvrir", h("i", null, "\u00a0le café"))),
   ];
 }

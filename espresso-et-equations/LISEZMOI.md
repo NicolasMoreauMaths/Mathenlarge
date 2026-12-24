@@ -1,9 +1,9 @@
 # Espresso & Équations
 
 Jeu de gestion d'un café (6e/5e, 4e, 3e). L'élève fixe ses prix, commande ses ingrédients et choisit ses
-améliorations ; les audits lui posent des questions sur les comptes de *sa* partie. Pas de mode enseignant.
+travaux, engage une équipe et décore son café ; les audits lui posent des questions sur les comptes de *sa* partie. Pas de mode enseignant.
 
-Le jeu publié est `index.html` (code, styles, polices et données réunis), avec `images/`, `sw.js`, `icons/` et
+Le jeu publié est `index.html` (code, styles, polices et données réunis), avec `images/`, `sons/`, `sw.js`, `icons/` et
 `manifest.webmanifest`. **`index.html`, `sw.js` et le manifeste sont construits : ne pas les modifier à la main.**
 Après un changement dans `src/`, lancer `npm run build` ; un test échoue si on l'oublie.
 
@@ -24,7 +24,11 @@ npm run check                  # validation + typage + tests
 |---|---|
 | `ingredients.json` | lots du fournisseur : taille, prix, conservation (1 jour = à vendre le jour même) |
 | `recipes.json` | articles vendus. `base_cost` doit être égal au coût des ingrédients : le validateur le recalcule |
-| `upgrades.json` | améliorations du café |
+| `upgrades.json` | améliorations et agrandissements (terrasse, grande salle) |
+| `staff.json` | employés : poste, salaire, effets de chaque niveau, tâche qu'ils savent faire seuls |
+| `story.json` | rencontres : personnages, fils rouges, scènes, choix, conséquences et fins |
+| `decor.json` | nom du café, sols, murs, comptoirs, mobilier, objets et ce qui les débloque |
+| `radio.json` | stations : nom, style, fichier de `sons/radio/`, crédit |
 | `events.json` | évènements (météo, pannes, pénurie…) |
 | `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications |
 | `achievements.json` | succès |
@@ -44,8 +48,8 @@ pour cent (`-20` = baisse de 20 %).
 - **Choix de l'article** : selon `appeal_weight` et l'élasticité de sa catégorie. Un client achète un article.
 - **File** : chaque créneau dure un temps donné ; quand le temps de préparation le dépasse (plus
   `patience_minutes`), les clients suivants repartent.
-- **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes.
-- **Bénéfice net du scénario** (celui du rang) = bénéfices des journées + primes d'audit − améliorations.
+- **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes − salaires.
+- **Bénéfice net du scénario** (celui du rang) = bénéfices des journées + primes d'audit − travaux et formations ± rencontres.
 - **Article manquant** : le client en choisit un autre une fois sur deux (`switch_percent`), sinon il repart.
 - **Remise, prix en ,90** : l'article attire un peu plus, à hauteur de sa popularité.
 - **Taux de marge** = marge ÷ prix de **vente** (et non ÷ coût d'achat), pour rester entre 0 et 100 %.
@@ -68,6 +72,8 @@ Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redon
 | `audits.ts` | choix de l'audit du soir et correction de la réponse |
 | `progress.ts` | succès et records |
 | `session.ts` | le fil du jeu pour l'interface : `startGame`, `playDay`, `submitAudit` |
+| `automation.ts` | les commandes passées par un employé et les journées confiées à un autre |
+| `story.ts` | quelle scène raconter ce jour-là, et l'effet des choix |
 | `dashboard.ts` | ce que les panneaux affichent : réserve, prévisions, carnet, ventes par article |
 | `storage.ts` | sauvegarde dans le navigateur ; une sauvegarde abîmée ne bloque jamais le jeu |
 
@@ -83,10 +89,12 @@ doit obtenir A, l'« expert » S, et l'« absent » C.
 |---|---|
 | `app.ts` | le fil : titre, matin, service, ticket du soir, audit, bilan |
 | `title.ts`, `morning.ts`, `reports.ts`, `dialogs.ts` | les écrans et les fenêtres |
+| `team.ts`, `decor.ts` | les panneaux Équipe et Déco |
+| `story.ts` | les scènes : portrait, répliques, choix |
 | `stage.ts` | la salle animée (canvas) : elle raconte le bilan déjà calculé par le moteur |
 | `guide.ts` | les bulles de conseil ; les textes sont dans `src/data/guide.json` |
 | `charts.ts` | courbes et barres en SVG, chacune avec son tableau de valeurs |
-| `audio.ts` | sons fabriqués par le navigateur |
+| `audio.ts` | bruitages (`sons/bruits/`), radio (`sons/radio/`) et petits airs fabriqués par le navigateur |
 | `styles.css` | PC et tablette couchée d'abord, puis téléphone couché, puis téléphone et tablette debout |
 
 ## Les images (`images/`, fabriquées dans `atelier/`)
@@ -94,3 +102,9 @@ doit obtenir A, l'« expert » S, et l'« absent » C.
 Un nouvel article, ingrédient, évènement ou une nouvelle amélioration demande une image : `images/objets/<id>.webp`,
 avec le préfixe `ing-`, `ev-` ou `am-`. Le plus simple est d'y déposer une image carrée de 256 px à fond
 transparent. Pour refaire les rendus 3D, voir `atelier/LISEZMOI.md`. Crédits : `licences.txt`.
+
+## Les sons (`sons/`)
+
+Pour ajouter une station, déposer un mp3 dans `sons/radio/` et ajouter sa ligne dans `radio.json`. Une musique n'est
+téléchargée que lorsqu'on l'écoute ; elle reste ensuite disponible hors connexion. N'utiliser que des morceaux libres
+de droits et noter leur auteur dans `licences.txt`.

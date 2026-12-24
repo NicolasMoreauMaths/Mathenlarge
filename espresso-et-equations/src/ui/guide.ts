@@ -13,7 +13,7 @@ export function createGuide(content: Content, actions: GuideActions) {
   const { steps, reveals } = content.guide;
   const pending = (c: Context) => (c.save.settings.guide ? steps.filter((s) => (!s.scenario_id || s.scenario_id === c.run.scenario_id) && s.moment === c.moment && (s.scenario_id ? s.day === c.day : true) && !c.save.profile.seen.includes(s.id)) : []);
   const done = (s: GuideStep, c: Context) => (s.until.type === "tab" ? c.tab === s.until.tab : s.until.type === "order" ? (c.draft.orders[s.until.ingredient_id] ?? 0) >= s.until.packs : s.until.type === "price" ? Object.entries(c.draft.prices).some(([id, p]) => p !== c.run.prices[id]) : false);
-  const target = (s: GuideStep) => (s.target === "none" ? null : document.querySelector<HTMLElement>(s.target === "ingredient" ? `[data-ingredient="${s.ingredient_id}"]` : `[data-guide="${s.target}"]`));
+  const target = (s: GuideStep) => (s.target === "none" ? null : [...document.querySelectorAll<HTMLElement>(s.target === "ingredient" ? `[data-ingredient="${s.ingredient_id}"]` : `[data-guide="${s.target}"]`)].filter((x, _, all) => all.length < 2 || x.offsetWidth > 0).at(-1) ?? null);
 
   /** Une fonction nouvelle n'apparaît qu'après quelques jours, la première fois qu'on joue le scénario. */
   const revealed = (save: Save, run: RunState, feature: Guide["reveals"][number]["feature"]) => { const r = reveals.find((x) => x.feature === feature && x.scenario_id === run.scenario_id); return !r || run.day >= r.from_day || !!save.profile.best[run.scenario_id] || !save.settings.guide; };

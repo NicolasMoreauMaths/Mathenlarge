@@ -96,7 +96,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   const worker = (p: Worker) => { const go = Math.abs(p.goal - p.x) > 0.02; person(p.who, p.x, 5.62, go && p.goal < p.x ? 0 : 1, go ? 1 + (Math.floor(p.step) % STEPS) : 0, go && p.goal > p.x); };
   /** Ce qui ne bouge pas, derrière tout le monde : dessiné une fois, puis recopié */
   function backdrop() {
-    const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
+    const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, c.name, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
     for (const n of ["quartier", "fond", ...room, ...(big ? ["aile", ...room.map((r) => `aile-${r}`)] : []), "panneau", ...items.map((i) => `d-${i}`), has("isolation") && "am-isolation", has("terrasse") && "terrasse", look.vacant && !big && "a-louer"]) if (n && born.has(n)) born.get(n)!.seen = frameNo;
     if (key === backKey) return;
     moving = false; bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, back.width, back.height); bctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy); bctx.imageSmoothingQuality = "high";
@@ -196,7 +196,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     const busy = (w: string) => guests.some((g) => g.who === w) || look.cast.some((p) => p.who === w), free = GUESTS.filter((w) => !busy(w)); if (!free.length) return null;
     const far = rng() < 0.6, x = has("terrasse") && !far ? 9.98 + rng() * 0.3 : 9.25 + rng() * 0.5;
     const g: Guest = { who: free[Math.floor(rng() * free.length)]!, x, y: far ? NORTH - 0.1 : SOUTH + 0.1, path: [], row: far ? 1 : 0, flip: !far, step: rng() * 8, walking: true, mode: "arrive", wait: 0, out, told: false, seat: -1, bubble: null, speed: 2.3 + rng() * 0.4 };
-    g.path = passer ? (far && has("terrasse") ? [[g.x, 0.3], [10.1, 0.3], [10.1, SOUTH]] : [[g.x, far ? SOUTH : NORTH]]) : [[g.x, DOOR[1]], [DOOR[0] - 0.9, DOOR[1]]];
+    g.path = passer ? (far && has("terrasse") ? [[g.x, 0.85], [10.1, 0.85], [10.1, SOUTH]] : [[g.x, far ? SOUTH : NORTH]]) : [[g.x, DOOR[1]], [DOOR[0] - 0.9, DOOR[1]]];
     if (passer) g.mode = "leave";
     guests.push(g); return g;
   }

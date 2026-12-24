@@ -116,7 +116,7 @@ export function createApp(content: Content): App {
   function setStage(extra: Partial<Look> = {}) {
     const { save, phase } = app, run = save.run, playing = phase !== "title" && !!run, setup = playing ? (phase === "morning" && app.draft ? engine.setupAfter(run, app.draft) : run) : null, wide = innerWidth > 800 && innerHeight > 500 && !(innerWidth <= 1100 && innerHeight > innerWidth);
     stage.set({ upgrades: setup ? setup.upgrades : content.upgrades.map((u) => u.id), staff: setup ? setup.staff.map((x) => x.id) : content.staff.map((x) => x.id), cast: playing ? engine.cast(run) : TITLE_CAST, cafe: cafeOf(engine, save), vacant: playing && engine.scenarioOf(run).upgrades.includes("grande_salle"),
-      mood: phase === "evening" || phase === "audit" || phase === "end" ? "evening" : "day", crowd: phase === "title", pad: phase === "title" && wide ? [Math.min(128, innerHeight * 0.14), 0, Math.max(270, innerHeight * 0.36), 0] : [0, 0, 0, 0], ...extra });
+      mood: phase === "evening" || phase === "audit" || phase === "end" ? "evening" : "day", crowd: phase === "title", pad: phase === "title" && wide ? [Math.min(128, innerHeight * 0.14), 0, Math.max(230, innerHeight - (document.querySelector(".scenarios")?.getBoundingClientRect().top ?? innerHeight * 0.62) - 24), 0] : [0, 0, 0, 0], ...extra });
   }
   function openAudit() { app.audit = { typed: "", hint: false, filled: app.run.pending_audit, result: null, error: "" }; go("audit"); audio.play("alert"); }
 
@@ -142,6 +142,7 @@ export function createApp(content: Content): App {
     $("side").replaceChildren(...(p === "morning" ? [news(app)] : p === "service" ? [liveBoard()] : []));
     $("desk").replaceChildren(...(p === "morning" ? desk(app) : p === "evening" ? eveningTicket(app) : p === "audit" ? auditSheet(app) : []));
     $("page").replaceChildren(...(p === "title" ? titleScreen(app) : p === "end" ? endScreen(app) : []));
+    if (p === "title") setStage();
     hotspots();
     const box = document.querySelector(".desk-scroll"); if (box) box.scrollTop = scroll;
     if (key) document.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus({ preventScroll: true });
@@ -152,7 +153,7 @@ export function createApp(content: Content): App {
   function hotspots() {
     const spots: { tab: Tab; at: [number, number, number]; name: string; icon: string }[] = [
       { tab: "menu", at: [3.3, 6.3, 2.95], name: "La carte", icon: "carte" }, { tab: "pantry", at: [0.45, 5.75, 1.45], name: "La réserve", icon: "reserve" },
-      { tab: "ledger", at: [3.4, 4.7, 1.85], name: "Le carnet", icon: "carnet" }, { tab: "shop", at: [7.95, -0.4, 1.25], name: "Travaux", icon: "ameliorations" }, { tab: "team", at: [7.3, 5.7, 2.2], name: "L'équipe", icon: "equipe" }, { tab: "decor", at: [0.05, 2.5, 2.55], name: "Déco", icon: "deco" }];
+      { tab: "ledger", at: [3.4, 4.7, 1.85], name: "Le carnet", icon: "carnet" }, { tab: "shop", at: [7.95, -0.4, 0.7], name: "Travaux", icon: "ameliorations" }, { tab: "team", at: [7.3, 5.7, 2.2], name: "L'équipe", icon: "equipe" }, { tab: "decor", at: [0.05, 2.5, 2.55], name: "Déco", icon: "deco" }];
     const list = app.phase === "morning" ? spots.filter((s) => s.tab === "menu" || s.tab === "pantry" || app.revealed(s.tab)) : [];
     const [rx, ry] = stage.locate(6.28, 4.68, 1.62), radio = app.phase === "title" || app.phase === "end" ? [] : [h("button", { type: "button", class: `spot mini radio${audio.playing() ? " plays" : ""}`, "data-guide": "radio", style: `left:${rx}px;top:${ry}px`, "aria-label": "La radio : changer de musique", on: { click: () => app.dialogs.radio() } }, pic("musique"), h("span", null, "Radio"))];
     // Deux étiquettes ne se touchent jamais : la seconde devient une simple icône
