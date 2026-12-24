@@ -1,6 +1,7 @@
 // Farces : quand elles tombent, et lesquelles. L'interface les met en scène ; elles ne changent jamais la question.
 
 import type { Content } from "../content/types.ts";
+import type { Mechanic } from "../schemas/common.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Prank } from "../schemas/pranks.ts";
 import type { Difficulty, Staging } from "../schemas/rules.ts";
@@ -15,10 +16,10 @@ export const difficultyOf = (content: Content, id: string): Difficulty => {
 export const prankOf = (content: Content, id: string): Prank => content.pranks.find((p) => p.id === id)!;
 
 /** Farces de cette manche. Deux farces ensemble ne gênent jamais la même chose, et la dernière ne revient pas tout de suite. */
-export function drawPranks(content: Content, rng: Rng, d: Difficulty, mg: Microgame, round: number, last: string[]): string[] {
+export function drawPranks(content: Content, rng: Rng, d: Difficulty, mg: Microgame, round: number, last: string[], gestures: Mechanic[] = [mg.mechanic_type]): string[] {
   const { from_round, every, at_once, on_boss } = d.pranks, out: Prank[] = [];
   if (mg.is_boss ? !on_boss : round < from_round || (round - from_round) % every !== 0) return [];
-  const open = content.pranks.filter((p) => !p.not_with.includes(mg.mechanic_type));
+  const open = content.pranks.filter((p) => !gestures.some((g) => p.not_with.includes(g)));
   const fresh = open.filter((p) => !last.includes(p.id));
   while (out.length < (mg.is_boss ? 1 : at_once)) {
     const pool = (fresh.length ? fresh : open).filter((p) => !out.some((q) => layer(q) === layer(p)));

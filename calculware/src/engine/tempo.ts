@@ -6,7 +6,7 @@ import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import type { Prank } from "../schemas/pranks.ts";
-import type { Difficulty } from "../schemas/rules.ts";
+import type { Difficulty, Rules } from "../schemas/rules.ts";
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -29,6 +29,10 @@ export function paceOf(content: Content, mg: Microgame, pace: number): number {
   const own = content.modifiers.find((m) => m.id === mg.tempo_cap_modifier_id)?.tempo_cap_mult;
   return own === undefined ? pace : Math.min(pace, own);
 }
+
+/** Secondes qu'une épreuve empruntée apporte à la manche d'un boss. */
+export const guestSeconds = (content: Content, mg: Microgame): number => guestSecondsOf(content.rules, mg);
+export const guestSecondsOf = ({ boss }: Rules, mg: Microgame): number => Math.max(boss.guest_min_sec, (mg.base_duration_sec / mg.phases) * boss.guest_time);
 
 /** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile, chaque farce, et ce que la question demande de lire. */
 export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number, pranks: Prank[] = [], extra = 0): number =>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Color, Id, MECHANICS, Text } from "./common.ts";
+import { Color, Id, MECHANICS, Text, byDevice } from "./common.ts";
 
 /** Nom d'un dessin de src/assets/objets (sans « .svg »). */
 const Art = Id;
@@ -96,8 +96,8 @@ export type Scenes = z.infer<typeof ScenesFile>;
 export const TextsFile = z.strictObject({
   title: Text,
   tagline: Text,
-  ui: z.record(z.string().regex(/^[a-z0-9_.]+$/), Text),
-  tutorial: z.array(z.strictObject({ character_id: Id, mood: Text, art: z.array(Art).min(1), title: Text, text: Text })).min(3),
+  ui: z.record(z.string().regex(/^[a-z0-9_.]+$/), byDevice(Text)),
+  tutorial: z.array(z.strictObject({ character_id: Id, mood: Text, art: z.array(Art).min(1), title: Text, text: byDevice(Text) })).min(3),
   /** Réponse écrite par le jeu quand la question a été allégée : « {list} » reçoit les bonnes étiquettes, « and » sépare les deux dernières. */
   answer_list: z.strictObject({ rest: z.string().includes("{list}"), and: z.string() }),
   /** Le mot de l'explosion : temps écoulé, ou réponse fausse. */

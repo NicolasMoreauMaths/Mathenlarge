@@ -1,6 +1,7 @@
 // Temps qu'il faut à un élève pour lire, réfléchir et faire le geste, comparé au temps
 // qu'il a quand le tempo est au maximum. Les réglages sont dans rules.json (« playability »).
 
+import { guestSecondsOf } from "../engine/tempo.ts";
 import { fill } from "../engine/math/template.ts";
 import { formatNumber } from "../engine/math/quantity.ts";
 import type { Preset } from "../schemas/math-presets.ts";
@@ -42,4 +43,11 @@ export function timing(mg: Microgame, presets: Preset[], modifiers: Modifier[], 
   const reread = mg.prompt.includes("{") ? 0 : (mg.phases - 1) * mg.prompt.length / rules.playability.reading_chars_per_sec;
   const needed = needs.slice(0, mg.phases).reduce((s, n) => s + n.sec, 0) - reread;
   return { id: mg.id, mechanic: mg.mechanic_type, base: mg.base_duration_sec, mult, available: mg.base_duration_sec / mult, needed, tightest: needs[0]?.id ?? "—" };
+}
+
+/** Une épreuve empruntée par un boss : une seule question, au tempo du boss, avec la part de temps qu'il lui laisse. */
+export function guestTiming(mg: Microgame, presets: Preset[], boss: Microgame, modifiers: Modifier[], rules: Rules): { available: number; needed: number } {
+  const mult = worstTempo(boss, modifiers, rules);
+  const needed = Math.max(...presets.map((p) => neededSeconds(mg, p, rules, mult) - rules.tempo.tier_bonus_sec[p.tier - 1]! / mult));
+  return { available: guestSecondsOf(rules, mg) / mult, needed };
 }

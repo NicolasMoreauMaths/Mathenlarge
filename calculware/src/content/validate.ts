@@ -23,9 +23,10 @@ import type { Modifier } from "../schemas/modifiers.ts";
 import { Rules } from "../schemas/rules.ts";
 import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
 import { judge } from "../engine/judge.ts";
-import { openCharacters, openPresets, playable } from "../engine/picker.ts";
+import { guestSeconds } from "../engine/tempo.ts";
+import { guestsOf, openCharacters, openPresets, playable } from "../engine/picker.ts";
 import { averageCapsules, storyRuns } from "./capsules.ts";
-import { timing } from "./playability.ts";
+import { guestTiming, timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
 import type { Content, Issue, RawContent, Report } from "./types.ts";
 
@@ -493,6 +494,13 @@ export function validateContent(raw: RawContent): Report {
     const row = timing(m, own, modifiers, rules);
     report.timings.push(row);
     if (row.needed > row.available) sayM(m.id, `injouable au tempo ×${row.mult} : ${row.available.toFixed(1)} s disponibles, ${row.needed.toFixed(1)} s nécessaires (base_duration_sec : ${Math.ceil(row.needed * row.mult * 2) / 2} s au moins, ou un modificateur qui plafonne le tempo)`);
+    if (m.is_boss) {
+      // Les épreuves empruntées doivent tenir dans le temps que le boss leur laisse, et le combat ne pas s'éterniser.
+      const guests = guestsOf(content, m, "3e").map((g) => ({ g, t: guestTiming(g, good.filter((p) => p.microgame_id === g.id), m, modifiers, rules), sec: guestSeconds(content, g) }));
+      for (const { g, t } of guests) if (t.needed > t.available) sayM(m.id, `l'épreuve « ${g.id} » n'a pas le temps d'être jouée : ${t.available.toFixed(1)} s disponibles, ${t.needed.toFixed(1)} s nécessaires`);
+      const longest = m.base_duration_sec + guests.map((x) => x.sec).sort((a, b) => b - a).slice(0, rules.boss.guests).reduce((a, b) => a + b, 0);
+      if (longest > play.max_boss_sec) sayM(m.id, `combat trop long : ${longest.toFixed(1)} s (${play.max_boss_sec} s au plus)`);
+    }
     const max = m.is_boss ? play.max_boss_sec : m.phases > 1 ? play.max_burst_sec : play.max_regular_sec;
     if (m.base_duration_sec > max) sayM(m.id, `trop long pour un micro-jeu : ${m.base_duration_sec} s (${max} s au plus)`);
   }
@@ -502,6 +510,7 @@ export function validateContent(raw: RawContent): Report {
       const own = microgames.filter((m) => m.character_id === c.id);
       if (own.filter((m) => !m.is_boss && open(m) >= 4).length < rules.picker.min_variety) sayC(c.id, `en ${level}, moins de ${rules.picker.min_variety} micro-jeux avec au moins 4 lots`);
       for (const b of own.filter((m) => m.is_boss)) if (open(b) < b.phases) sayC(c.id, `en ${level}, pas assez de lots pour le boss`);
+        else if (new Set(guestsOf(content, b, level).map((m) => m.mechanic_type)).size < rules.boss.guests) sayC(c.id, `en ${level}, moins de ${rules.boss.guests} gestes différents à prêter au boss`);
       // Un chapitre doit parler à l'élève : au moins trois micro-jeux avec une question de sa classe ou presque.
       if (i > 1 && playable(content, { kind: "character", id: c.id }, level).filter((m) => openPresets(content, m, level).some((p) => i - LEVELS.indexOf(p.level) <= rules.picker.max_level_gap)).length < rules.picker.min_variety / 2) warnC(c.id, `en ${level}, les questions sont presque toutes d'une classe bien plus basse`);
     }

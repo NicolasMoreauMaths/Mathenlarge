@@ -10,6 +10,7 @@ import { clamp, h, replay } from "./dom.ts";
 type Stage = {
   /** L'écran de jeu, le bandeau de la consigne, et la page entière. */
   cabinet: HTMLElement; banner: HTMLElement; page: HTMLElement;
+  /** Le geste de la question en cours : chez un boss, il change d'une épreuve à l'autre. */
   gesture: Gesture;
   calm: boolean;
   art: (id: string) => string;
@@ -45,7 +46,7 @@ export class PrankShow {
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "click"] as const) s.cabinet.addEventListener(type, this.#pointer as EventListener, { capture: true });
   }
   /** À chaque question : le mini-jeu vient d'être redessiné, la farce repasse devant. */
-  mount(): void { this.#s.cabinet.append(this.#layer); this.#layer.hidden = false; }
+  mount(gesture: Gesture): void { this.#s.gesture = gesture; this.#s.cabinet.append(this.#layer); this.#layer.hidden = false; }
   hide(on: boolean): void { this.#layer.hidden = on; this.#s.page.classList.toggle("prank-rest", on); }
   /** part : ce qui s'est écoulé de la mèche, de 0 à 1. */
   tick(dt: number, part: number): void { this.#time += dt; for (const a of this.#acts) a.tick?.(this.#time, dt, part); }

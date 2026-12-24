@@ -94,7 +94,15 @@ export const Rules = z.strictObject({
   /** Tous les défis d'un personnage faits : il passe en or, et ces jetons tombent. */
   gold: z.strictObject({ tokens: PosInt }),
   /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
-  boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
+  boss: z.strictObject({
+    errors_allowed: z.number().int().min(0),
+    /** Épreuves empruntées aux mini-jeux du personnage, toutes d'un geste différent, avant la question du boss. */
+    guests: z.number().int().min(0).max(5),
+    /** Part de sa durée habituelle que garde une épreuve empruntée. */
+    guest_time: z.number().min(0.5).max(1.2),
+    /** …et jamais moins que ces secondes. */
+    guest_min_sec: Sec,
+  }),
   picker: z.strictObject({
     /** Poids d'une question selon l'écart entre sa classe et celle du joueur (0, 1, 2 ou 3 ans plus tôt). */
     level_weights: z.tuple([Sec, Sec, Sec, Sec]),

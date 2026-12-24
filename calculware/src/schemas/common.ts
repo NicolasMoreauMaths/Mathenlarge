@@ -7,6 +7,10 @@ export const Text = z.string().trim().min(1, "texte vide");
 /** Texte court, affiché pendant l'action. */
 export const shortText = (max: number) => Text.max(max, `texte trop long (${max} caractères au plus)`);
 
+/** Une consigne qui parle du geste : la même pour tous, ou une au doigt et une à la souris. */
+export const byDevice = <T extends z.ZodType<string>>(text: T) => z.union([text, z.strictObject({ touch: text, mouse: text })]);
+export type ByDevice = string | { touch: string; mouse: string };
+
 export const Color = z.string().regex(/^#[0-9A-F]{6}$/, "couleur attendue sous la forme #RRGGBB en majuscules");
 export const PosInt = z.number().int().positive();
 

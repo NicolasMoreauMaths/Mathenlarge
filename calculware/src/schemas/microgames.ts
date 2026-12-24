@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, shortText } from "./common.ts";
+import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, byDevice, shortText } from "./common.ts";
 
 // ── Paramètres : chaque micro-jeu décrit lui-même la forme de ses lots ─────────
 
@@ -144,7 +144,7 @@ export const Microgame = z.strictObject({
   preset_bank: Theme,
   scene: shortText(120),
   prompt: Template,
-  gesture_hint: shortText(70),
+  gesture_hint: byDevice(shortText(70)),
   /** Repères que le modificateur « sans repère » a le droit de cacher. */
   visual_guides: z.array(Id),
   figure: Figure.nullable(),
@@ -152,7 +152,7 @@ export const Microgame = z.strictObject({
   param_schema: ParamSchema,
   validator_rule: ValidatorRule,
   /** La même chose à l'envers (« tape les intrus »), pour les difficultés qui le demandent. Dans la correction, réponse et piège s'échangent. */
-  reverse: z.strictObject({ prompt: Template, verb_call: Verb, gesture_hint: shortText(70), validator_rule: ValidatorRule }).optional(),
+  reverse: z.strictObject({ prompt: Template, verb_call: Verb, gesture_hint: byDevice(shortText(70)), validator_rule: ValidatorRule }).optional(),
 })
   .refine((m) => m.view.mechanic_type === m.mechanic_type, { path: ["view"], message: "« view » ne correspond pas à « mechanic_type »" })
   .refine((m) => CHECKS_BY_MECHANIC[m.mechanic_type].includes(m.validator_rule.check), { path: ["validator_rule"], message: "règle impossible avec ce geste" })

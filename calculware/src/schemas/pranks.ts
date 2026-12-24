@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Id, Mechanic, shortText } from "./common.ts";
+import { Id, Mechanic, byDevice, shortText } from "./common.ts";
 
 /** Ce que l'interface sait faire pour embêter le joueur. Une farce gêne la vue ou presse le pas :
  *  elle ne change jamais la question, et chacune s'arrête ou se chasse d'elle-même. */
@@ -8,7 +8,7 @@ export const PRANK_TYPES = ["cat_paw", "paint_splat", "blackout", "torch", "fog"
 export const Prank = z.strictObject({
   id: Id,
   label: shortText(26),
-  description: shortText(90),
+  description: byDevice(shortText(90)),
   type: z.enum(PRANK_TYPES),
   /** Personnages qui la font deux fois plus souvent que les autres. */
   friends: z.array(Id),

@@ -8,6 +8,7 @@ import type { AudioEngine } from "../engine/audio/audio-engine.ts";
 import type { Character } from "../schemas/characters.ts";
 import type { Achievement } from "../schemas/achievements.ts";
 import type { Cue } from "../schemas/audio.ts";
+import type { ByDevice } from "../schemas/common.ts";
 import { icon } from "./art.ts";
 import type { Mood } from "../content/check-art.ts";
 import { wearsGold } from "../engine/progress.ts";
@@ -49,6 +50,7 @@ export class App {
     this.applySettings();
     // Le navigateur ne laisse le son démarrer qu'après un appui.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
+    addEventListener("pointerdown", (e) => { this.#touch = e.pointerType !== "mouse"; }, { capture: true });
     // Les capteurs aussi attendent un appui : certains appareils redemandent la permission à chaque visite.
     addEventListener("click", () => { if (this.profile.settings.tilt && !this.tilt.on) void this.setTilt(true); }, { once: true });
     addEventListener("click", (e) => { if ((e.target as Element).closest?.("button[data-cue], .btn, .tab, .stall, .choice")) this.cue("ui_click"); });
@@ -68,9 +70,14 @@ export class App {
   }
 
   // ── Textes ──
+  /** Joue-t-on au doigt ? D'abord d'après l'appareil, puis d'après le dernier geste : un portable tactile a les deux. */
+  #touch = matchMedia("(pointer: coarse)").matches;
+  /** La consigne qui va avec la façon de jouer. */
+  say = (text: ByDevice): string => (typeof text === "string" ? text : this.#touch ? text.touch : text.mouse);
   t = (key: string, holes: Record<string, unknown> = {}): string => {
-    const s = this.content.texts.ui[key];
-    if (s === undefined) throw new Error(`texte absent : ${key}`);
+    const raw = this.content.texts.ui[key];
+    if (raw === undefined) throw new Error(`texte absent : ${key}`);
+    const s = this.say(raw);
     return holesOf(s).length ? fill(s, holes) : s;
   };
   character(id: string): Character { return this.content.characters.find((c) => c.id === id)!; }

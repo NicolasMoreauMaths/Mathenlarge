@@ -50,7 +50,8 @@ ou les animations réduites.
   étroit, gauche et droite deviennent haut et bas. Sans les effets, ou avec les animations réduites, elle change de
   place sans faire de numéro.
 - **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture et les cartes ; secouer
-  chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Rien n'est gardé ni envoyé,
+  chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Proposé sur téléphone et tablette
+  seulement, jamais sur un ordinateur, même à écran tactile. Rien n'est gardé ni envoyé,
   et le micro n'est jamais utilisé.
 - **Farces** (`pranks.json`) : patte de chat, peinture, panne de courant, neige, fausses pubs… Certaines ajoutent un peu
   de temps (`bonus_sec`, `time_mult`). On peut les couper dans les Réglages.
@@ -103,6 +104,8 @@ il signale toute erreur en français.
 - `level` : première classe où la notion est au programme. Un élève de 5e reçoit les lots 6e et 5e.
 - `tier` : 1 immédiat, 2 rapide, 3 demande un peu plus d'attention. Toujours un seul geste mental.
 - `tolerance` : seulement pour les gestes à viser, dans l'unité de la réponse ; sinon `null`.
+- `gesture_hint` (micro-jeux), `description` (farces) et textes de l'interface : une phrase, ou `{ "touch": …, "mouse": … }` si le
+  geste ne se dit pas pareil au doigt et à la souris. Un test refuse « doigt », « téléphone » ou « secoue » à la souris.
 - Les nombres s'écrivent à la française : « 1 250,5 », « 3/4 », « 7 × 8 », « −3 », « 1 h 30 min ».
 
 ## Ce que le vérificateur contrôle
@@ -137,7 +140,8 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 | `audio/` | lecture des partitions et synthèse Web Audio |
 
 Déroulé d'une manche : `announce` → `playing` → `success` ou `correction` → (`speed_up`) → manche suivante.
-Un boss passe par `boss_intro` et pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
+Un boss passe par `boss_intro`, enchaîne 3 épreuves surprises empruntées aux mini-jeux de son personnage (gestes tous différents,
+`rules.json` › `boss`), puis sa propre question. Il pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
 
 Défi du jour : la graine vient de la date, tout le monde reçoit donc la même série ; un seul essai compte (écran : `src/ui/screens/daily.ts`).
 Une rafale (`phases` de 2 ou 3 hors boss) enchaîne plusieurs questions sous la même mèche.

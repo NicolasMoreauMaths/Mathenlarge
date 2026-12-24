@@ -96,3 +96,14 @@ export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Le
   while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, tiers, { used, exclude: out.map((p) => p.id), tier }));
   return out;
 }
+
+/** Mini-jeux qu'un boss peut emprunter à son personnage, pour cette classe : jamais son propre geste. */
+export const guestsOf = (content: Content, boss: Microgame, level: Level): Microgame[] =>
+  playable(content, { kind: "character", id: boss.character_id }, level).filter((m) => m.mechanic_type !== boss.mechanic_type);
+
+/** Les épreuves surprises d'un boss : des gestes tous différents, d'abord parmi les mini-jeux que le joueur connaît. */
+export function drawGuests(content: Content, rng: Rng, boss: Microgame, level: Level, known: string[]): Microgame[] {
+  const pool = shuffle(rng, guestsOf(content, boss, level)).sort((a, b) => +known.includes(b.id) - +known.includes(a.id)), out: Microgame[] = [];
+  for (const m of pool) if (out.length < content.rules.boss.guests && !out.some((x) => x.mechanic_type === m.mechanic_type)) out.push(m);
+  return shuffle(rng, out);
+}

@@ -52,7 +52,7 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["consigne avec un trou inconnu", (r) => { microgame(r, "lou-cap").prompt = "Ouvre {angl}"; }, /ne correspond à aucun paramètre/],
   ["règle impossible avec le geste", (r) => { microgame(r, "lou-cap").validator_rule = { check: "exact_number", expected: "angle" }; }, /règle impossible/],
   ["durée trop courte", (r) => { microgame(r, "nitro-klaxon").base_duration_sec = 3; }, /injouable au tempo/],
-  ["boss sans plafond de tempo", (r) => { microgame(r, "tartine-piece-montee").base_duration_sec = 16; microgame(r, "tartine-piece-montee").tempo_cap_modifier_id = null; }, /injouable au tempo ×1.6/],
+  ["boss sans plafond de tempo", (r) => { microgame(r, "tartine-piece-montee").base_duration_sec = 5; microgame(r, "tartine-piece-montee").tempo_cap_modifier_id = null; }, /injouable au tempo ×1.6/],
   ["modificateur inconnu", (r) => { microgame(r, "lou-tempete").tempo_cap_modifier_id = "nimporte"; }, /modificateur inconnu/],
   ["combinaison qui ne laisse aucune vie", (r) => { r.modifiers.modifiers.find((m: Any) => m.id === "funambule").extra_lives = -4; }, /ne laisse aucune vie/],
   ["incompatibilité à sens unique", (r) => { r.modifiers.modifiers[0].incompatible_with = []; }, /doit aussi déclarer/],
@@ -65,6 +65,7 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 257 pas/],
   ["règle de la maison en double", (r) => { r.characters.characters[1].house_rule = r.characters.characters[0].house_rule; }, /sert à deux personnages/],
   ["trou inconnu dans une règle", (r) => { r.characters.characters[0].house_rule.description = "Gagne {secondes}"; }, /trou inconnu/],
+  ["boss qui invite des épreuves sans leur laisser le temps", (r) => { r.rules.boss.guest_time = 0.5; r.rules.boss.guest_min_sec = 2; }, /n'a pas le temps d'être jouée/],
   ["rafale chez un autre personnage", (r) => { microgame(r, "lou-carre").phases = 2; }, /vont avec la règle « burst »/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];

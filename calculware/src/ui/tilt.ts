@@ -19,6 +19,9 @@ export function sideTilt(beta: number, gamma: number, screenAngle: number): numb
   return Math.asin(clamp(x * Math.cos(a) - y * Math.sin(a), -1, 1)) / RAD;
 }
 
+/** D'après le navigateur : Android, iPhone, iPad (qui se présente comme un Mac, mais avec un écran tactile). */
+export const handheld = (agent: string, touchPoints: number): boolean => /Android|iPhone|iPad|iPod/i.test(agent) && !/CrOS|Windows/i.test(agent) || (/Macintosh/i.test(agent) && touchPoints > 1);
+
 export class Tilt {
   /** Appelé à chaque vraie secousse. */
   onshake: (() => void) | null = null;
@@ -28,8 +31,8 @@ export class Tilt {
   #jolt = 0;
   #last = 0;
 
-  /** Un appareil que l'on tient dans la main, avec des capteurs. */
-  static get possible(): boolean { return "DeviceOrientationEvent" in window && matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0; }
+  /** Un téléphone ou une tablette. Un ordinateur à écran tactile a parfois des capteurs lui aussi, mais on ne le secoue pas. */
+  static get possible(): boolean { return "DeviceOrientationEvent" in window && navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches && handheld(navigator.userAgent, navigator.maxTouchPoints); }
   get on(): boolean { return this.#on; }
   /** Vrai dès que le capteur a vraiment donné une mesure. */
   get live(): boolean { return this.#on && this.#now !== null; }

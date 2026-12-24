@@ -224,6 +224,33 @@ test("boss : une erreur pardonnée, chrono arrêté, question remplacée ; la de
   assert.equal(g.state.players[0]!.lives, 3);
 });
 
+test("boss : des épreuves surprises de gestes tous différents, puis sa propre question", () => {
+  const { guests } = rules.boss, fights = new Set<string>();
+  for (const c of content.characters) for (const seed of ["a", "b", "c", "d"]) for (const level of ["6e", "4e", "3e"] as const) {
+    if (!openCharacters(content, level).includes(c)) continue;
+    const boss = microgameOf(content, c.boss_microgame_id), { state } = game({ mode: "training", target: { kind: "microgame", id: boss.id }, level, seed });
+    const { games, presets, params, stagings } = state.current, list = games.map((id) => microgameOf(content, id));
+    assert.equal(games.length, guests + 1);
+    assert.deepEqual([presets.length, params.length, stagings.length], [games.length, games.length, games.length]);
+    assert.equal(games.at(-1), boss.id);
+    assert.equal(new Set(list.map((m) => m.mechanic_type)).size, games.length, `${c.id} : un geste revient`);
+    list.forEach((m, i) => { assert.equal(m.character_id, c.id); assert.equal(presetOf(content, presets[i]!).microgame_id, m.id); });
+    fights.add(games.join());
+  }
+  assert.ok(fights.size > 40, `${fights.size} combats différents seulement`);
+});
+
+test("boss : une erreur sur une épreuve surprise se rejoue avec le même geste", () => {
+  const g = game({ mode: "training", target: { kind: "microgame", id: content.characters[0]!.boss_microgame_id } }).answer(true);
+  const { games, presets } = g.state.current;
+  g.answer(false).toQuestion();
+  assert.deepEqual(g.state.current.games, games);
+  assert.notEqual(g.state.current.presets[1], presets[1]);
+  assert.equal(presetOf(content, g.state.current.presets[1]!).microgame_id, games[1]);
+  g.answer(true).answer(true).answer(true);
+  assert.deepEqual([g.of("round")[0]!.won, g.of("round")[0]!.microgame_id], [true, content.characters[0]!.boss_microgame_id]);
+});
+
 test("boss battu avec une erreur : gagné, mais pas parfait", () => {
   const g = game();
   for (let i = 0; i < 12; i++) g.round(true);
@@ -313,7 +340,7 @@ test("les modificateurs changent les vies, le score, les repères et le sens", (
 test("chaque question produit un écran complet : consigne remplie, axe qui contient la réponse", () => {
   for (const p of content.presets) {
     const mg = microgameOf(content, p.microgame_id), s = game().state;
-    s.current = { ...s.current, microgame_id: mg.id, presets: [p.id], params: [p.params], index: 0 };
+    s.current = { ...s.current, microgame_id: mg.id, games: [mg.id], presets: [p.id], params: [p.params], index: 0 };
     const v = viewOf(content, s);
     assert.doesNotMatch(v.prompt, /[{}]|undefined|NaN/, p.id);
     if (v.axis) {
