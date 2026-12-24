@@ -157,7 +157,7 @@ def perce(x,y,mg=0):
 def poser(nom,x,y,r=0,e=1,z=0,cat=None):
     if PERCE and nom not in PROPS_DITS and nom not in ('Lantern_Wall','Fence_Straight','Corner_Exterior_Wood') and perce(x,y,1.7 if any(k in nom for k in('Pine','Tree')) else .5):return
     M=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(e,4)
-    for o,m in PIECES[nom]:
+    for o,m in (PIECES.get(nom) or piece(nom)):
         n=bpy.data.objects.new(nom,o.data);n.matrix_world=M@m;s.collection.objects.link(n)
         mat=o.data.materials[0].name if o.data.materials else ''
         n.pass_index=CAT[cat] if cat else (3 if any(k in mat for k in('Leaves','Vine')) else 4 if any(k in mat for k in('Grass','Flower')) else 5)
@@ -221,7 +221,7 @@ def lisse(P,n=8):
         for k in range(n):
             t=k/n;o.append((.5*((2*p[1])+(p[2]-p[0])*t+(2*p[0]-5*p[1]+4*p[2]-p[3])*t*t+(3*p[1]-p[0]-3*p[2]+p[3])*t**3)).tolist())
     return o+[P[-1]]
-CH=[(lisse(c['points']),c['largeur']) for c in D['chemins']];C=D['cote'];DISQ=D.get('disques') or [{**D['place'],'sol':'pave'},{**D['terrasse'],'sol':'pave'}];RU=[(lisse(c['points']),c['largeur']) for c in D.get('ruisseaux',[])]
+CH=[(lisse(c['points']),c['largeur']) for c in D['chemins']];C={**D['cote'],**AR.get('cote',{})};DISQ=D.get('disques') or [{**D['place'],'sol':'pave'},{**D['terrasse'],'sol':'pave'}];RU=[(lisse(c['points']),c['largeur']) for c in D.get('ruisseaux',[])]
 def dist_chemin(X,Y):
     d=np.full(np.shape(X),1e9)
     for P,l in CH:d=np.minimum(d,segs(P,X,Y)-l)
@@ -235,6 +235,10 @@ def signe(P,X,Y):  # distance à un contour fermé, négative dedans
     return np.where(dd,-d,d)
 if C.get('sec'):  # pas de mer ici
     def dmer(X,Y):return np.full(np.shape(X),-50.)
+elif 'terres' in C: # un lac : les terres (la rive, les îles) sont des contours fermés
+    _T=[lisse(t+[t[0]],5)[:-1] for t in C['terres']]
+    _B=[lisse(t+[t[0]],5)[:-1] for t in C.get('bassins',[])] # des trous d'eau dans les terres
+    def dmer(X,Y):return np.max([np.min([signe(t,X,Y) for t in _T],0)]+[-signe(b,X,Y) for b in _B],0)
 elif 'points' in C:
     _c=lisse(C['points'],4);_mer=_c+[[BX1+60,_c[-1][1]],[BX1+60,_c[0][1]]]
     def dmer(X,Y):return -signe(_mer,X,Y)  # positif en mer
@@ -264,7 +268,7 @@ for q in PERCE:dc_=np.minimum(dc_,segs(lisse(q['points']),GX,GY)-q['largeur'])
 chemin=1-f(dc_+n1*.16+n2*.12,-.28,.22);pave=np.zeros_like(chemin)
 for i_,q in enumerate(DISQ):
     if q['sol']=='pave':pave=np.maximum(pave,1-f(np.hypot(GX-q['ou'][0],GY-q['ou'][1])-q['rayon']+n1*.18+n2*(.2 if i_==0 else .15),-.35,.05))
-sable=f(dm+n1*.2+n2*.3,-1.9,-.9) if 'falaise' not in C else np.zeros_like(chemin)
+sable=f(dm+n1*.2+n2*.3,-1.9,-.9) if 'falaise' not in C and not C.get('sans_sable') else np.zeros_like(chemin)
 for m in D['massifs']:
     a=math.radians(m['tourne']);w,h=(m['colonnes'])*m['pas'][0],(m['rangees'])*m['pas'][1];u=(GX-m['de'][0])*math.cos(a)+(GY-m['de'][1])*math.sin(a)+m['pas'][0]/2;v=-(GX-m['de'][0])*math.sin(a)+(GY-m['de'][1])*math.cos(a)+m['pas'][1]/2
     dd=np.maximum(np.maximum(-u,u-w),np.maximum(-v,v-h));chemin=np.maximum(chemin,(1-f(dd+n1*.06,-.05,.1))*.98)
@@ -343,7 +347,7 @@ L.new(r.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.
 g=N.new('ShaderNodeNewGeometry');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.9;no.inputs['Detail'].default_value=3;mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1,2.2,1);L.new(g.outputs['Position'],mp.inputs[0]);L.new(mp.outputs[0],no.inputs['Vector']);bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.35;bu.inputs['Distance'].default_value=.4;L.new(no.outputs[0],bu.inputs['Height']);L.new(bu.outputs[0],b.inputs['Normal'])
 tr=N.new('ShaderNodeBsdfTransparent');mx=N.new('ShaderNodeMixShader');al=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],al.inputs[0]);al.inputs[1].default_value=.36;al.inputs[2].default_value=.6;al.inputs[3].default_value=.45;al.inputs[4].default_value=1
 L.new(al.outputs[0],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(b.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
-o=grille('mer',C['x']-3 if 'x' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
+o=grille('mer',C['x']-3 if 'x' in C else BX0 if 'terres' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
 if AR.get('plafond'): # la voûte de la grotte, avec ses pointes de pierre
     q=AR['plafond'];rv=np.random.default_rng(q.get('graine',3));x0,x1,y0,y1=q['zone'];PS=[(rv.uniform(x0,x1),rv.uniform(y0,y1),rv.uniform(.5,1.9),rv.uniform(.16,.42)) for _ in range(q.get('pointes',60))]
     def voute(x,y):
@@ -414,7 +418,7 @@ if p:
   for i,x in enumerate(np.arange(p['de'][0]+1,p['a'][0],2)):
     poser('Floor_WoodDark',x,p['de'][1],0,1,z)
     for sy in(-.95,.95):poser('Corner_Exterior_Wood',x,p['de'][1]+sy,0,1,z-2.75)
-for p in D.get('planchers',[]):  # pont de bois : plancher, puis une rambarde de chaque côté
+for p in [] if AR.get('sans_planchers') else D.get('planchers',[]):  # pont de bois : plancher, puis une rambarde de chaque côté
     a,b=np.array(p['de'],float),np.array(p['a'],float);l=np.hypot(*(b-a));n=max(1,round(l/2));r=math.degrees(math.atan2(*(b-a)[::-1]))
     CA=float(os.environ.get('CASSE','0'));BOUTS=[((l-CA)/4/l,(l-CA)/2/l),(1-(l-CA)/4/l,(l-CA)/2/l)] if CA else [((i+.5)/n,1/n) for i in range(n)]
     for ou_,part_ in BOUTS:
@@ -534,7 +538,7 @@ if quoi=='plan':
     if ZONE=='village':ok=(X-cote(Y)<.8)&(X>-21)&(Y>-15.4)&(Y<17.9);ok|=(X>po["de"][0]-3)&(X<po['a'][0]-.5)&(abs(Y-po['de'][1])<.72)
     else:
         q=D['marche'];ok=(dmer(X,Y)<-1.)&(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])&(druis(X,Y)>.35)&(dplat(X,Y)>.45)
-        for t in D['planchers']:
+        for t in D['planchers']+D.get('passages',[]):
             d_=segs([t['de'],t['a']],X,Y);a_,b_=np.array(t['de'],float),np.array(t['a'],float);l_=np.hypot(*(b_-a_));v_=(b_-a_)/l_;le_=(X-a_[0])*v_[0]+(Y-a_[1])*v_[1];tr_=np.abs((X-a_[0])*v_[1]-(Y-a_[1])*v_[0]);dd_=(tr_<t['demi']+.5)&(le_>0)&(le_<l_);ok=np.where(dd_,d_<t['demi']-.25,ok)
     for q in PERCE:ok|=(segs(q['points'],X,Y)<q['largeur']-.1)&(Y<q['nord'])
     for m in D['maisons']:

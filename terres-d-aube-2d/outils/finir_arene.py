@@ -14,6 +14,7 @@ def lire(nom,q,W,suf=''):
         for p in f2.parts:c2.update(p.channels)
         b=np.nan_to_num(np.asarray(c2[k].pixels,np.float32));zb=next(np.asarray(c.pixels,np.float32) for n,c in c2.items() if 'Depth' in n or n.endswith('.Z') or n=='Z');zb=zb[...,0] if zb.ndim==3 else zb;m=(b[...,:3].sum(-1)>0);ys,xs=np.where(m);m=np.zeros(m.shape,np.float32);g=W//80;m[ys.min()+g:ys.max()-g,xs.min()+g:xs.max()-g]=1;m=gaussian_filter(m,g/2.5);a=a*(1-m[...,None])+b[...,:3]*m[...,None];z=np.where(m>.5,zb,z)
     # la jointure entre la mer du village et le large se voit comme un fil clair : on l'efface dans l'eau lointaine
+    if np.median(z)>60:return a,z*0+5 # vu du ciel : ni brume, ni retouche de l'eau
     x=next((np.asarray(c.pixels,np.float32) for n,c in ch.items() if 'Object Index' in n),None)
     if x is not None:
         x=x[...,0] if x.ndim==3 else x;m=(np.rint(x)==2)&(z>18)&(z<1e4);n=W//110|1;ys=np.where(m.any(1))[0]

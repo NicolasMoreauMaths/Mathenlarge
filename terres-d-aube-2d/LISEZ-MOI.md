@@ -119,6 +119,8 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 
 **Argent.** L'élève en gagne aux duels (`duels.json` → `prime`, en centièmes d'écu, une seule fois par duel) et en ramasse sur les chemins (`partie.json` → `tresors`). Il le dépense chez Gaspard, le colporteur, en payant avec de vraies pièces.
 
+**L'expérience.** Tous les Familiers de l'équipe reçoivent la même part, même ceux qui n'ont pas combattu et ceux qui sont à terre (`familiers.json` → `regles` → `experience` → `partage` : 1 = la même part, 0.5 = la moitié). L'équipe reste donc homogène, et les dresseurs sont réglés pour cela. À partir du niveau 22, il faut un peu plus d'expérience par niveau (`palier`). Aux niveaux 30 et 42, la meilleure attaque gagne en puissance (`renforts`). Le voyage doit se finir vers le niveau 52.
+
 **Vérifier l'équilibre.** `node outils/equilibre.mjs 300` joue 300 fois toute l'aventure avec les vraies règles. Il compare trois élèves (compte juste, se trompe parfois, répond au hasard), avec 2, 5 ou 10 duels sauvages par chapitre. Résultat attendu : ceux qui comptent juste gagnent presque toujours. Ceux qui répondent au hasard et s'entraînent peu gagnent entre 80 et 95 % des grands duels, avec deux à trois fois plus de potions et des duels plus longs.
 
 | Pour changer… | Fichier |
@@ -142,6 +144,19 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Les armures** (`duels.json` → `reglages` → `armure`) : une Armure 5 ne laisse passer les dégâts que par paquets de 5, le reste est arrêté. Pas de reste : l'armure se brise. Sinon elle baisse de 1. Le plus gros coup n'est donc plus toujours le meilleur. Certains Familiers sauvages en portent aussi (`partie.json` → `sauvages` → `armures`).
 - **La porte aux boucliers** (`gestes.json` → `boucliers`) : allumer à la torche les nombres qui se partagent par 3, puis par 9. Après une erreur, les nombres changent, et la porte ne dit pas lequel était faux : une réponse au hasard a une chance sur 64. Les pièges finissent par 3, 6 ou 9 (premier verrou), ou se partagent par 3 mais pas par 9 (deuxième verrou).
 - **La neige qui tombe** : `partie.json` → `lueurs` → `neige` (nombre de flocons autour du regard).
+
+## Givrepic
+
+- **Le partage du bois** (`gestes.json` → `buches`) : tirer une flèche pour partager toutes les bûches en tas égaux, puis poser des tas sur la luge. 1/4 de 24, 2/3 de 30, 3/5 de 40, 5/6 de 36. S'il reste des bûches dans la neige, les tas ne sont pas un vrai partage. Une fraction égale (2 tas sur 8 au lieu de 1 sur 4) est acceptée, et Siku le fait remarquer. Après une erreur, un autre chargement arrive.
+- **L'escalier de glace** (`gestes.json` → `marches`) : planter des graines gravées d'une fraction, de la plus petite à la plus grande. Chaque marche pousse à sa vraie hauteur (le mur entier = 1), et des lignes montrent en combien de parts le mur est coupé. Le Familier grimpe, ou se cogne et glisse. Après une erreur, les fractions changent.
+- **Le givre** (`duels.json` → `reglages` → `givre`) : il garde 1 dégât sur 2 au premier coup, puis 1 sur 3, puis 1 sur 4, puis il a fondu. Une attaque Flamme le fait fondre d'un coup. Il vaut donc mieux garder le gros coup pour la fin. Certains Familiers sauvages en ont aussi (`partie.json` → `sauvages` → `givres`).
+- **Les feux et les fumées** (`partie.json` → `feux`, `fumees`) : allumés ou éteints selon l'histoire (`si`).
+- **Petit écran** (`gestes.json` → `telephone`) : ce qu'un défi range autrement sur un téléphone.
+
+## Mirelac (en construction)
+
+- **Les lanternes du lac** (`gestes.json` → `lanternes`) : poser des lanternes à la même distance de deux barques. Deux cordes disent leur longueur, la flamme prend à égalité. Puis les deux tours, sans cordes : on compte les ronds dans l'eau. Un rai de lumière traverse toutes les lanternes : la médiatrice.
+- **Le bassin** (`gestes.json` → `bassin`) : poser le reflet de chaque fleur, de l'autre côté d'une corde debout, couchée, puis en biais. À la vérification, chaque fleur se retourne par-dessus la corde.
 
 ## Le sac : le bivouac et le carnet
 

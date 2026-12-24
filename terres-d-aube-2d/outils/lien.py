@@ -18,6 +18,13 @@ json.dump(I,open(O+'/planches/index.json','w'))
 F=sorted(f for f in T if re.match(r'portraits/grand/[\w-]+\.webp$',f) and f not in fixes);P={}
 for f in F:P[f]='data:image/webp;base64,'+__import__('base64').b64encode(open(f'{O}/{f}','rb').read()).decode();os.remove(f'{O}/{f}')
 json.dump(P,open(O+'/planches/grands.json','w'));print('grands',len(F),os.path.getsize(O+'/planches/grands.json')//1000,'Ko')
+# Les bruits courts et les calques, tels quels, en texte dans un seul fichier chacun ; et les décors de duel en très grand, qui ne sont que des agrandissements, ne partent pas.
+b64=lambda f,t:f'data:{t};base64,'+__import__('base64').b64encode(open(f'{O}/{f}','rb').read()).decode()
+for nom,F,t in(('sons',[f for f in T if f.startswith('sons/') and os.path.getsize(f'{O}/{f}')<120000],'audio/mpeg'),('calques',[f for f in T if f.startswith('images/calques/') and f.endswith('.webp')],'image/webp')):
+    json.dump({f:b64(f,t) for f in sorted(F)},open(f'{O}/planches/{nom}.json','w'));print(nom,len(F),os.path.getsize(f'{O}/planches/{nom}.json')//1000,'Ko')
+    for f in F:os.remove(f'{O}/{f}')
+for f in T:
+    if re.match(r'peintures/duel/\w+_g\.webp$',f):os.remove(f'{O}/{f}')
 C=[os.path.relpath(os.path.join(r,n),O) for r,_,N in os.walk(O+'/contenu') for n in N if n.endswith('.json')]
 D=set(re.findall(r'images/[\w/-]+\.svg',open(O+'/moteur/jeu.js').read()))|{f'images/icones/{n}.svg' for n in('moon-stars','moon','sun','sun-horizon','speaker-high','speaker-slash','device-mobile','device-tablet')}|fixes # posées par le style : elles restent en fichiers
 C+=[f for f in T if re.match(r'images/(icones|touches)/[\w-]+\.svg$',f) and f not in D]+[f for f in('CREDITS.md','LISEZ-MOI.md','contenu/histoire.ink') if f in T][2:]

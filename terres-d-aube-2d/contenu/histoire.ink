@@ -1308,8 +1308,8 @@ Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je
     Sentinelle : Prends ton temps. Elle ne partira pas sans toi.
     -> END
 }
->>> voyager givrepic 0 -18.6 0
--> END
+>>> voyager givrepic 0 -18.4 0
+-> arrivee_givre
 
 === arrivee_givre ===
 { etape != 27: -> END }
@@ -1359,7 +1359,7 @@ Tenzin : Je m'entraîne avec mes Familiers pour ne pas geler sur place. Un duel,
     Siku : Alors ils se crient dessus d'une maison à l'autre. Moi, je suis trop vieille pour crier. Toi, tu peux écouter.
     Siku : Va parler aux trois familles : Nanouk dans la maison bleue, Aput dans la rouge, Ivalu dans la verte. Quelqu'un a forcément vu quelque chose.
     >>> plan jeu
-    >>> objectif familles
+    >>> objectif famille_nanouk
     -> END
 }
 { etape == 28:
@@ -1452,7 +1452,17 @@ Tenzin : Je m'entraîne avec mes Familiers pour ne pas geler sur place. Un duel,
     Une luge qui part vers le sud. Des bottes de ville. De la fumée dans les sapins, près de la vieille cabane.
     Aucune des trois familles n'a pris le bois. Quelqu'un d'autre est caché là-bas.
     >>> objectif camp
+    -> END
 }
+{ not nanouk_vu:
+    >>> objectif famille_nanouk
+    -> END
+}
+{ not aput_vu:
+    >>> objectif famille_aput
+    -> END
+}
+>>> objectif famille_ivalu
 -> END
 
 === brouilleur_bois ===
@@ -1608,7 +1618,7 @@ Malo : Pas cette fois ! J'ai couru depuis Bourg-Aurore, et je suis de très mauv
 Vesper : Deux enfants, une championne et un dinosaure. Bon. Je sais compter, moi aussi.
 Vesper : Mais vous n'aurez pas la carte !
 Elle jette un rouleau de papier dans la flamme d'une lanterne.
->>> fuir vesper_givre 3.6 -1.4
+>>> fuir vesper_givre 4.2 0.1
 Iris : Cornegel, souffle !
 La flamme gèle d'un coup. La carte est sauvée... à moitié.
 >>> donner carte_brulee 1
