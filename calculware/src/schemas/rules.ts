@@ -1,0 +1,104 @@
+import { z } from "zod";
+import { MECHANICS, PosInt, Rarity, RARITIES, shortText } from "./common.ts";
+
+const Sec = z.number().positive();
+
+const ModeRules = z.strictObject({
+  label: shortText(30),
+  description: shortText(140),
+  /** null : autant d'essais que l'on veut. */
+  lives: PosInt.nullable(),
+  /** Nombre de micro-jeux avant le boss ; null : pas de boss. */
+  rounds_before_boss: PosInt.nullable(),
+  /** Nombre total de manches ; null : jusqu'à la dernière vie (ou jusqu'au boss). */
+  rounds_total: PosInt.nullable(),
+  /** Boss perdu : on le rejoue (vrai) ou la partie continue sans lui (faux). */
+  boss_retry: z.boolean(),
+  /** Vrai : la série ne dépend que de la graine. Réussir ou rater ne change ni les questions, ni la vitesse. */
+  same_for_all: z.boolean().default(false),
+  speed_up_every: z.number().int().min(4).max(5),
+  speed_up_step: z.number().positive().max(0.5),
+  max_mult: z.number().min(1).max(2.5),
+});
+
+export const Rules = z.strictObject({
+  tempo: z.strictObject({
+    start_mult: z.literal(1),
+    /** Choix du joueur dans les paramètres : le tempo ne dépassera jamais cette valeur. */
+    cap_choices: z.array(z.strictObject({ id: z.string(), label: shortText(40), cap_mult: z.number().min(0.5).nullable() })).min(2),
+    /** Carton d'annonce : verbe, personnage, vies. */
+    announce_sec: Sec,
+    /** Annonce plus longue la première fois qu'on rencontre un micro-jeu (le geste est expliqué). */
+    announce_first_sec: Sec,
+    curtain_sec: Sec,
+    success_sec: Sec,
+    speed_up_sec: Sec,
+    boss_intro_sec: Sec,
+    /** Secondes ajoutées à une question selon son effort (tier 1, 2, 3). */
+    tier_bonus_sec: z.tuple([z.number().min(0), z.number().min(0), z.number().min(0)]),
+    /** Le tic-tac commence quand il reste ce nombre de secondes. */
+    last_seconds: Sec,
+  }),
+  modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, training: ModeRules, relay: ModeRules, daily: ModeRules }),
+  /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
+  boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
+  picker: z.strictObject({
+    /** Poids d'une question selon l'écart entre sa classe et celle du joueur (0, 1, 2 ou 3 ans plus tôt). */
+    level_weights: z.tuple([Sec, Sec, Sec, Sec]),
+    /** Un micro-jeu se retire quand sa question la plus récente a plus de N classes de retard sur le joueur. */
+    max_level_gap: z.number().int().min(0).max(3),
+    /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
+    tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
+  }),
+  /** Le personnage réagit toutes les N réussites, ou tous les N échecs d'affilée. */
+  reactions: z.strictObject({ streak_every: PosInt, fail_streak_every: PosInt }),
+  modifiers: z.strictObject({ max_active: PosInt, guides_off_tolerance_mult: z.number().min(1).max(2) }),
+  scoring: z.strictObject({ success: PosInt, speed_bonus_max: PosInt, boss: PosInt, streak_bonus_step: PosInt, streak_bonus_max: PosInt }),
+  capsules: z.strictObject({
+    price_tokens: PosInt,
+    tokens_per_success: PosInt,
+    tokens_per_boss: PosInt,
+    tokens_per_record: PosInt,
+    /** Premier essai du défi du jour terminé. */
+    tokens_per_daily: PosInt,
+    /** Points de collection (doublons) à échanger contre un bibelot manquant, au choix. */
+    exchange_points: z.record(Rarity, PosInt),
+    /** Garde-fou : nombre moyen de capsules pour finir la collection. */
+    max_average_capsules: PosInt,
+  }),
+  correction: z.strictObject({
+    choices: z.array(z.strictObject({ id: z.string(), label: shortText(40), seconds: Sec.nullable() })).min(2),
+    /** Longueur maximale de « answer » + « trap ». */
+    max_chars: PosInt,
+  }),
+  settings_defaults: z.strictObject({
+    music_volume: z.number().min(0).max(1),
+    sfx_volume: z.number().min(0).max(1),
+    muted: z.boolean(),
+    tempo_cap: z.string(),
+    gimmicks: z.boolean(),
+    correction: z.string(),
+    reduced_motion: z.enum(["system", "on", "off"]),
+    visual_aids: z.boolean(),
+  }),
+  /** Temps qu'il faut au joueur : sert à vérifier que chaque question reste jouable au tempo maximal. */
+  playability: z.strictObject({
+    reading_chars_per_sec: z.number().positive(),
+    think_sec_by_tier: z.tuple([Sec, Sec, Sec]),
+    look_sec_per_item: z.number().min(0),
+    figure_sec: z.number().min(0),
+    gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({ base: Sec, per_step: z.number().min(0) })),
+    max_regular_sec: Sec,
+    /** Rafale : plusieurs questions très courtes dans une manche. */
+    max_burst_sec: Sec,
+    max_boss_sec: Sec,
+    /** Probabilité maximale de réussir au hasard. */
+    max_luck: z.number().gt(0).lt(1),
+    /** Tolérance minimale pour un doigt, en part de la course du curseur. */
+    min_tolerance_ratio: z.number().gt(0).lt(0.5),
+    min_presets_regular: PosInt,
+    min_presets_boss: PosInt,
+  }),
+});
+export type Rules = z.infer<typeof Rules>;
+export { RARITIES };
