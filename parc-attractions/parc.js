@@ -2,7 +2,7 @@
    Scène des feuilles 4eme_ch10_exercice1.html (jour : le chantier) et 4eme_ch10_exercice2.html (nuit : le parc s'allume).
    Images et places : plan.js (fabriqué par atelier/assemble.py). Mode d'emploi : LISEZMOI.md.
 
-   const parc = new Parc('jour');            une scène
+   const parc = new Parc('jour', PAS);       une scène ; PAS = l'étape du parc (0 à 18) après 0, 1, 2… questions réussies
    parc.vue(canvas, zone)                    dessine la scène dans un canvas ; zone = [x, y, largeur] ou rien pour tout le parc
    parc.etape(n)                             affiche l'étape n, sans animation
    parc.reussite(n)                          passe à l'étape n avec l'animation
@@ -20,8 +20,8 @@ class Parc {
     const H = PLAN.hauteur, k = Math.max(0, Math.min(H.length-1, t*4)), i = Math.min(H.length-2, Math.floor(k)); return H[i]+(H[i+1]-H[i])*(k-i);
   }
 
-  constructor(mode, total = 18){
-    Object.assign(this, {mode, total, n:0, vues:[], pret:{}, k:0, gens:0, instant:null, course:null, anim:null, fond:null, fete:false, t0fete:0, feux:[], suite:Promise.resolve(), tirage:0});
+  constructor(mode, pas = Array.from({length:19}, (_, i) => i)){
+    Object.assign(this, {mode, pas, total:pas[pas.length-1], n:0, vues:[], pret:{}, k:0, gens:0, instant:null, course:null, anim:null, fond:null, fete:false, t0fete:0, feux:[], suite:Promise.resolve(), tirage:0});
     this.toile = document.createElement('canvas'); this.toile.width = PLAN.L; this.toile.height = PLAN.H+Parc.CIEL; this.c = this.toile.getContext('2d');
   }
   get nuit(){ return this.mode==='nuit'; }
@@ -47,21 +47,23 @@ class Parc {
   async pistes(){ const P = PLAN[this.mode]; return Promise.all(P.tour.src.map((f, i) => this.charge('tour'+i, f))); }
   async attractions(){ return this.charge('rondes', PLAN[this.mode].rondes.src); }
 
+  suivante(n){ return this.pas[this.pas.indexOf(n)+1]; }     // l'étape d'après, à charger d'avance
   etape(n){
     this.tirage++; this.occupe = false; this.suite = Promise.resolve(); this.course = this.anim = this.fond = null; this.instant = null; this.fete = false; this.feux = [];
     this.n = n; this.k = n; this.gens = this.nuit ? 2*(n%3) : 0; this.prepare();
-    const id = this.tirage; return this.charge('e'+n, this.fichier(n)).then(() => { if(id===this.tirage){ this.dessine(); if(n<this.total) Parc.image(this.fichier(n+1)).catch(() => {}); } }, () => {});
+    const id = this.tirage; return this.charge('e'+n, this.fichier(n)).then(() => { if(id===this.tirage){ this.dessine(); if(n<this.total) Parc.image(this.fichier(this.suivante(n))).catch(() => {}); } }, () => {});
   }
   reussite(n){
-    if(Parc.calme || n!==this.n+1) { const p = this.etape(n); if(n===this.total) p.then(() => this.fini()); return p; }
-    if(this.occupe) this.etape(n-1);                      // l'élève va plus vite que l'animation : on rattrape
+    const veille = this.pas[this.pas.indexOf(n)-1];       // l'étape d'avant
+    if(Parc.calme || veille!==this.n) { const p = this.etape(n); if(n===this.total) p.then(() => this.fini()); return p; }
+    if(this.occupe) this.etape(veille);                      // l'élève va plus vite que l'animation : on rattrape
     const id = this.tirage, avant = this.n; this.n = n; this.occupe = true; this.prepare(); if(this.nuit && n%3===0 || n===this.total) this.pistes();
     const ici = () => id===this.tirage;
     return this.suite = this.suite.then(async () => {
       const image = await this.charge('e'+n, this.fichier(n)); if(!ici()) return;
-      if(n<this.total) Parc.image(this.fichier(n+1)).catch(() => {});
+      if(n<this.total) Parc.image(this.fichier(this.suivante(n))).catch(() => {});
       this.fond = {de:this.pret['e'+avant], a:image, t0:performance.now()}; this.tourne();
-      if(this.nuit){                                      // deux personnes quittent la file et montent dans le train
+      if(this.nuit){                                      // deux ou quatre personnes quittent la file et montent dans le train
         await this.prepare(); if(!ici()) return;
         await new Promise(ok => { this.anim = {de:avant, a:n, t0:performance.now(), ok}; this.tourne(); }); if(!ici()) return;
         this.gens = 2*(n%3||3); this.dessine();
@@ -91,7 +93,7 @@ class Parc {
   avance(t){
     let vif = this.fete;
     if(this.fond){ if(t-this.fond.t0>=700) this.fond = null; else vif = true; }
-    if(this.anim){ const f = Math.min(1, (t-this.anim.t0)/1500); this.k = this.anim.de+(this.anim.a-this.anim.de)*f; if(f>=1){ const ok = this.anim.ok; this.anim = null; ok(); } else vif = true; }
+    if(this.anim){ const f = Math.min(1, (t-this.anim.t0)/(1500*(this.anim.a-this.anim.de))); this.k = this.anim.de+(this.anim.a-this.anim.de)*f; this.gens = Math.max(this.gens, 2*(Math.floor(this.k+1e-6)-3*Math.floor(this.anim.de/3))); if(f>=1){ const ok = this.anim.ok; this.anim = null; ok(); } else vif = true; }
     if(this.course){ const s = Math.min(PLAN.duree, (t-this.course.t0)/1000*this.course.vitesse), C = this.course; this.instant = s; if(C.temps) C.temps(s); if(s>=PLAN.duree){ this.course = null; this.instant = null; C.ok(); } else vif = true; }
     for(const v of this.vues) if(v.vers){ const f = Math.min(1, (t-v.vers.t0)/v.vers.duree), e = f*f*(3-2*f); v.zone = v.vers.a.map((a, i) => v.vers.de[i]+(a-v.vers.de[i])*e); if(f>=1) v.vers = null; else vif = true; }
     if(this.fete && this.nuit) this.artifice(t);
