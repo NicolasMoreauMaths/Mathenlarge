@@ -4,6 +4,7 @@ import { emptyDaily } from "../engine/daily.ts";
 import type { DailyState } from "../engine/daily.ts";
 import type { Tally } from "../engine/progress.ts";
 import type { QuizHistory } from "../engine/quiz.ts";
+import type { Book } from "../engine/book.ts";
 import { migrateRun } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 
@@ -45,7 +46,7 @@ export type Profile = {
   tips: string[];
 };
 /** Progression : cumul des parties, succès obtenus (identifiant → date), défis du jour. */
-export type Progress = { career: Tally; earned: Record<string, string>; daily: DailyState };
+export type Progress = { career: Tally; earned: Record<string, string>; daily: DailyState; book: Book };
 export type Settings = Record<string, boolean | number>;
 export type CustomBank = { file: string; enabled: boolean; data: unknown };
 
@@ -70,7 +71,7 @@ export const store = {
     // première ouverture après l'arrivée des succès : on repart des compteurs déjà connus
     const old = read<Partial<Profile>>("profile", {});
     const career = saved.career ?? { runs: old.runs ?? 0, wins: old.wins ?? 0, best_streak: old.bestStreak ?? 0 };
-    return { career, earned: saved.earned ?? {}, daily: { ...emptyDaily(), ...saved.daily } };
+    return { career, earned: saved.earned ?? {}, daily: { ...emptyDaily(), ...saved.daily }, book: saved.book ?? {} };
   },
   saveProgress: (p: Progress): void => write("progress", p),
   settings: (): Settings => read<Settings>("settings", {}),

@@ -21,7 +21,7 @@ import type { Achievement } from "../schemas/progress.ts";
 import { app, drawQuestion, loadContent, persist } from "./app.ts";
 import type { Modal, View } from "./app.ts";
 import { cue, initAudio, scene } from "./audio.ts";
-import { checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
+import { beatFoes, meetFoes, checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
 import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
 import { cardHtml, cardNotes } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
@@ -29,7 +29,7 @@ import { banksScreen, onBanksAction } from "./editor.ts";
 import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  achievementsScreen, campfireScreen, chosenDeck, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
@@ -82,6 +82,7 @@ export function render(): void {
   else if (app.view === "banks") html = banksScreen();
   else if (app.view === "daily") html = dailyScreen();
   else if (app.view === "achievements") html = achievementsScreen();
+  else if (app.view === "book") html = bookScreen();
   else if (app.view === "settings") html = settingsScreen();
   else if (!run) { app.view = "title"; html = titleScreen(); }
   else {
@@ -309,6 +310,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
   const actBefore = run.act;
   action();
   const events = drainLog(combat);
+  beatFoes(events.flatMap((e) => (e.t === "death" ? combat.enemies.find((x) => x.uid === e.uid)?.id ?? [] : [])));
   persist();
   await animate(events, shown);
   app.busy = false;
@@ -439,7 +441,7 @@ function showTip(): void {
 
 function openModal(arg: string): void {
   const [k, which] = arg.split(":");
-  app.modal = k === "supply" ? { k: "supply", i: Number(which) } : k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
+  app.modal = k === "foe" ? { k: "foe", id: which ?? "" } : k === "supply" ? { k: "supply", i: Number(which) } : k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
   renderOverlay();
 }
 
@@ -545,7 +547,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
   if (!run || app.view !== "game" || app.busy) return;
   const actBefore = run.act;
   switch (act) {
-    case "node": enterNode(run, content, arg); app.sel = null; persist(); render(); return;
+    case "node": enterNode(run, content, arg); meetFoes(); app.sel = null; persist(); render(); return;
     case "card": {
       const uid = Number(arg);
       app.sel = app.sel === uid ? null : uid;

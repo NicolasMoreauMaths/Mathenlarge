@@ -17,6 +17,7 @@ export const RUN_STATS = [
 export const CAREER_STATS = [
   "runs", "wins", "correct", "hinted", "wrong", "answers", "combats", "elites", "bosses", "rooms", "theme_ok",
   "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "best_reread", "daily_streak", "best_daily_streak", "daily_days",
+  "foes_met", "foes_beaten",
 ] as const;
 export const SCOPES = ["run", "career"] as const;
 /** Statistiques que l'on peut restreindre à un niveau de classe, ou à un deck. */

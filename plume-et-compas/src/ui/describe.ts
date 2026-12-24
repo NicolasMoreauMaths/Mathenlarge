@@ -169,6 +169,9 @@ export function moveLines(content: Content, combat: CombatState, enemy: EnemySta
   });
 }
 
+/** Une action d'ennemi hors combat : ses valeurs de départ. */
+export const moveText = (content: Content, effects: CombatEffect[]): string => effects.map((e) => effectHtml(content, e, "enemy")).join(" ");
+
 /** Étiquettes « ce que tu gagnes / perds » d'un événement. */
 export function runEffectChips(content: Content, effects: RunEffect[]): string {
   const t = content.texts.run_effects;

@@ -6,7 +6,9 @@ import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
+import { bookChapters, bookTally } from "../engine/book.ts";
 import { asks } from "../schemas/events.ts";
+import type { EnemyDef } from "../schemas/enemies.ts";
 import { exerciseById } from "../engine/models.ts";
 import { campfireHeal, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import { rereadLevels, rereadOpen } from "../engine/rereads.ts";
@@ -17,7 +19,7 @@ import type { DeckDef } from "../schemas/decks.ts";
 import type { Setting } from "../schemas/interface.ts";
 import { RANKS } from "../schemas/progress.ts";
 import type { Achievement } from "../schemas/progress.ts";
-import { cardHtml, cardNotes, fmt, moveLines, notesFor, runEffectChips, statusText } from "./describe.ts";
+import { cardHtml, cardNotes, fmt, moveLines, moveText, notesFor, runEffectChips, statusText } from "./describe.ts";
 import { progressContext, today } from "./meta.ts";
 import { on, pref } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
@@ -74,6 +76,7 @@ export function titleScreen(): string {
     btn("nav", `${icon("room-combat")}Nouvelle partie`, saved ? "big" : "primary big", "new") +
     btn("nav", `${icon("card-calendrier")}${esc(ui.menu.daily)}<small>${esc(dailyNote)}</small>`, `big daily ${entry ? "done" : ""}`, "daily") +
     `<div class="tiles">` +
+    tile("book", "ui-carnet", ui.menu.book, fmt(ui.book.count, { n: bookTally(app.progress.book, C()).foes_met ?? 0, total: Object.keys(C().enemies).length })) +
     tile("help", "ui-indice", ui.menu.help) +
     tile("achievements", "ui-trophee", ui.menu.achievements, fmt(ui.achievements.count, { n: got, total: achievements.length })) +
     tile("settings", "ui-reglages", ui.menu.settings) +
@@ -231,6 +234,48 @@ export function achievementsScreen(): string {
     `<p class="lead">${esc(t.lead)}</p>` +
     `<div class="ach-total">${icon("ui-trophee")}<b>${esc(fmt(t.count, { n: got, total: achievements.length }))}</b><span class="meter"><i style="width:${Math.round((got / achievements.length) * 100)}%"></i></span></div>` +
     groups + `</main>`
+  );
+}
+
+// ── Carnet des monstres ───────────────────────────────────────────────────
+
+/** Une vignette : silhouette tant que le monstre n'a pas été croisé, puis portrait et point faible. */
+function foeTile(def: EnemyDef): string {
+  const t = C().ui.book, r = app.progress.book[def.id];
+  if (!r?.met) return `<li><div class="foe-tile unknown" aria-label="${esc(t.unknown)}"><span class="sprite">${art(def.art)}</span><b>???</b></div></li>`;
+  const weak = def.affinities.weak.map((th) => `<span class="aff-weak" style="--theme:${themeOf(th)?.color}" ${tip(`${t.weak} : ${themeOf(th)?.label ?? th}`)}>${icon(themeOf(th)?.icon ?? "", "th")}</span>`).join("");
+  return `<li><button type="button" class="foe-tile tier-${def.tier} ${r.beaten ? "beaten" : ""}" data-act="modal" data-arg="foe:${def.id}"><span class="sprite">${art(def.art)}</span><b>${esc(def.name)}</b><span class="foe-tags">${weak}${r.beaten ? icon("ui-ok", "done") : ""}</span></button></li>`;
+}
+
+export function bookScreen(): string {
+  const { ui, rules, enemies } = C();
+  const t = ui.book, book = app.progress.book, all = Object.keys(enemies).length, met = bookTally(book, C()).foes_met ?? 0;
+  return (
+    `<main class="page paper achievements book">${backBar(t.title)}<p class="lead">${esc(t.lead)}</p>` +
+    `<div class="ach-total">${icon("ui-carnet")}<b>${esc(fmt(t.count, { n: met, total: all }))}</b><span class="meter"><i style="width:${Math.round((met / all) * 100)}%"></i></span></div>` +
+    bookChapters(C()).map(({ act, foes }) => {
+      const n = foes.filter((e) => book[e.id]?.met).length;
+      return `<section class="ach-group"><h2>${esc(rules.acts.find((a) => a.id === act)!.name)} <small>${esc(fmt(t.count, { n, total: foes.length }))}</small></h2><ul class="foes">${foes.map(foeTile).join("")}</ul></section>`;
+    }).join("") + `</main>`
+  );
+}
+
+/** La page d'un monstre : portrait, histoire, point faible ; ses attaques une fois battu. */
+function foePage(def: EnemyDef): string {
+  const content = C(), t = content.ui.book, r = app.progress.book[def.id];
+  if (!r) return "";
+  const act = bookChapters(content).find((c) => c.foes.includes(def))!.act;
+  const aff = (kind: "weak" | "resist") => def.affinities[kind].map((th) =>
+    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}">${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(kind === "weak" ? t.weak : content.texts.affinities.resist.label)} : ${esc(themeOf(th)?.label ?? th)}</b> — ${esc(kind === "weak" ? t.advice : content.texts.affinities.resist.text)}</span></li>`).join("");
+  const moves = Object.values(def.moves);
+  return (
+    `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
+    `<p class="chips"><span class="chip">${esc(fmt(t.first, { n: act }))}</span><span class="chip">${esc(content.texts.tiers[def.tier])}</span><span class="chip">${def.hp.min === def.hp.max ? def.hp.min : `${def.hp.min} à ${def.hp.max}`} PV</span><span class="chip ${r.beaten ? "good" : ""}">${esc(fmt(t.met, { n: r.met }))} · ${esc(r.beaten ? fmt(t.beaten, { n: r.beaten }) : t.never_beaten)}</span></p>` +
+    `<ul class="legend">${aff("weak") || `<li><span>${esc(t.no_weak)}</span></li>`}${aff("resist")}</ul>` +
+    `<h3>${esc(t.moves)}</h3>` +
+    (r.beaten
+      ? `<ul class="legend moves foe-moves">${moves.map((m) => `<li><span><b>${esc(m.name)}</b> ${moveText(content, m.effects)}</span></li>`).join("")}</ul>${notesFor(content, moves.flatMap((m) => m.effects))}`
+      : `<p class="lead small">${esc(t.moves_hidden)}</p>`)
   );
 }
 
@@ -754,7 +799,8 @@ function recapHtml(run: RunState): string {
       `<ul class="score-lines">${r.score.lines.map((l) => `<li><span>${esc(l.label)}</span><i>${l.value}</i><b>${l.points > 0 ? "+" : ""}${l.points}</b></li>`).join("")}</ul></section>`
     : "";
   const earned = achievements.filter((a) => r.earned.includes(a.id));
-  return score + (earned.length ? `<section class="earned"><h2>${icon("ui-trophee")}${esc(ui.achievements.earned)}</h2><ul class="ach-list compact">${earned.map((a) => achievementItem(a, false)).join("")}</ul></section>` : "");
+  const met = r.met.length ? `<section class="earned"><h2>${icon("ui-carnet")}${esc(ui.book.fresh)}</h2><ul class="foes compact">${r.met.map((id) => foeTile(C().enemies[id]!)).join("")}</ul></section>` : "";
+  return score + met + (earned.length ? `<section class="earned"><h2>${icon("ui-trophee")}${esc(ui.achievements.earned)}</h2><ul class="ach-list compact">${earned.map((a) => achievementItem(a, false)).join("")}</ul></section>` : "");
 }
 
 // ── Choix en attente (carte à prendre, à améliorer, à retirer, objet) ─────
@@ -805,6 +851,8 @@ export function modalHtml(run: RunState | null): string {
     return `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: "mini" })).join("")}</div>${cited ? `<h3 class="cited">${esc(content.ui.glossary.title)}</h3>${cited}` : ""}`;
   };
   const byName = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => content.cards[a.id]!.name.localeCompare(content.cards[b.id]!.name, "fr"));
+  // une page du carnet : se lit aussi hors partie
+  if (m.k === "foe") { const def = content.enemies[m.id]; return def ? wrap(def.name, foePage(def), "tall") : ""; }
   if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary", m.arg ?? "")}</div></div></div>`;
   if (m.k === "legend") return wrap("Légende", legendList());
   if (m.k === "guide_offer" || m.k === "guide_done") {

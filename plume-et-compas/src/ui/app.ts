@@ -18,13 +18,18 @@ export type Modal =
   | { k: "act" } | { k: "map" }
   /** objet à usage unique rangé à cette place */
   | { k: "supply"; i: number }
+  /** page du carnet des monstres */
+  | { k: "foe"; id: string }
   | { k: "guide_offer"; daily: boolean } | { k: "guide_done" }
   | { k: "confirm"; text: string; yes: string; act: string; arg?: string };
 
-export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "settings" | "game";
+export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "book" | "settings" | "game";
 
 /** Ce que la dernière partie terminée a rapporté (affiché sur l'écran de bilan). */
-export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean; /** relecture que cette victoire vient d'ouvrir */ opened: number | null };
+export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean; /** relecture que cette victoire vient d'ouvrir */ opened: number | null;
+  /** monstres vus pour la première fois */
+  met: string[];
+};
 
 export const app = {
   content: null as unknown as Content,
@@ -36,7 +41,7 @@ export const app = {
   profile: store.profile() as Profile,
   progress: store.progress() as Progress,
   /** succès tombés pendant la partie en cours, bilan de la partie terminée */
-  recap: { earned: [], score: null, record: false, opened: null } as RunRecap,
+  recap: { earned: [], score: null, record: false, opened: null, met: [] } as RunRecap,
   /** écran d'où l'on a ouvert une page (aide, paramètres…) : on y revient avec « retour » */
   from: "title" as View,
   /** message bref affiché en haut d'une page (réglage appliqué, progression effacée…) */
