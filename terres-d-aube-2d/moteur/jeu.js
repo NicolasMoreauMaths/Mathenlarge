@@ -145,7 +145,7 @@ let temps=0;
 function boucle(dt){if(Ecran.attend){J.touches.clear();J.stick=null;return} // le jeu attend que le téléphone soit tourné
   temps+=dt;J.app.ticker.maxFPS=J.elan>.05||J.anims.size||J.plan||J.occupe||J.mode!='jeu'||J.sauvages.length?60:30; // au repos, on ménage l'appareil
   for(const a of[...J.anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.f(k);if(k>=1){J.anims.delete(a);a.r()}}
-  if(J.mode=='duel'){J.duel.maj(dt,temps);return}if(J.mode=='bivouac'){J.bivouac.maj(dt,temps);return}if(!J.P?.fonds)return;if(J.heros&&J.mode=='jeu'){bouger(dt);suivre(dt);autour(dt)}picorer(dt);Lieux.roder(dt);froisser(dt);camera(dt);Lieux.vivre(dt,temps);const P=J.P,U=P.com.uniforms;U.uTemps=temps%3600;U.uJour=J.jour;P.com.update();
+  if(J.mode=='duel'){J.duel.maj(dt,temps);return}if(J.mode=='bivouac'){J.bivouac.maj(dt,temps);return}if(!J.installe)return;if(J.heros&&J.mode=='jeu'){bouger(dt);suivre(dt);autour(dt)}picorer(dt);Lieux.roder(dt);froisser(dt);camera(dt);Lieux.vivre(dt,temps);const P=J.P,U=P.com.uniforms;U.uTemps=temps%3600;U.uJour=J.jour;P.com.update();
   const h=J.heros;for(const f of P.fonds){f.u.uLanterne.set(h?[P.X(h.x),P.Y(h.y,.6),J.lampe*(.95+.05*Math.sin(temps*9))]:[0,0,0])}
   for(const a of[...Object.values(J.gens),...J.betes,...J.sauvages,...Object.values(J.etals),J.compagnon,J.compagnon2,h])if(a)a.maj(dt,a.pas||0,J.jour,Lieux.teinte(a));
   for(const a of Object.values(J.gens))a.etiq.voir=J.mode=='jeu'&&!J.plan&&!J.occupe&&(!h||Math.hypot(a.x-h.x,a.y-h.y)<7);
