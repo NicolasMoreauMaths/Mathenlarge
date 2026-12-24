@@ -39,6 +39,16 @@ export class Drive extends Mechanic {
   /** Bas-côté : sur grand écran, la route ne prend pas toute la largeur. */
   get #edge() { return Math.max(0, (this.w - Math.max(this.hgt * 1.5, 320)) / 2); }
   protected layout(): void { this.el.style.setProperty("--edge", `${this.#edge}px`); this.#place(); }
+  #zone: number | null = null;
+  /** Pencher change de file ; à trois files, on revient au milieu en se redressant. */
+  tilt(side: number): void {
+    const zone = Math.abs(side) < 0.3 ? 0 : Math.sign(side);
+    if (this.locked || zone === this.#zone) return;
+    const first = this.#zone === null;
+    this.#zone = zone;
+    if (zone) this.#to(zone > 0 ? this.#lanes - 1 : 0);
+    else if (!first && this.#lanes === 3) this.#to(1);
+  }
   #to(lane: number): void {
     const next = clamp(lane, 0, this.#lanes - 1);
     if (next === this.#lane) return;

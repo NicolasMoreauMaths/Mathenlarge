@@ -13,6 +13,7 @@ import type { Mood } from "../content/check-art.ts";
 import { wearsGold } from "../engine/progress.ts";
 import { Bust } from "./cast.ts";
 import { h, replay } from "./dom.ts";
+import { Tilt } from "./tilt.ts";
 
 export interface Screen {
   el: HTMLElement;
@@ -28,6 +29,8 @@ export interface Screen {
 export class App {
   readonly content: Content;
   readonly audio: AudioEngine;
+  /** Pencher, secouer : seulement si le joueur l'a demandé et si l'appareil sait faire. */
+  readonly tilt = new Tilt();
   profile: Profile;
   readonly storage: ProfileStorage;
   #root: HTMLElement;
@@ -45,6 +48,8 @@ export class App {
     this.applySettings();
     // Le navigateur ne laisse le son démarrer qu'après un appui.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
+    // Les capteurs aussi attendent un appui : certains appareils redemandent la permission à chaque visite.
+    addEventListener("click", () => { if (this.profile.settings.tilt && !this.tilt.on) void this.setTilt(true); }, { once: true });
     addEventListener("click", (e) => { if ((e.target as Element).closest?.("button[data-cue], .btn, .tab, .stall, .choice")) this.cue("ui_click"); });
     // À la souris, les personnages du titre et les yeux du manoir suivent le curseur.
     addEventListener("pointermove", (e) => {
@@ -77,6 +82,13 @@ export class App {
     const s = this.profile.settings;
     this.audio.setSettings({ music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted: s.muted });
     document.documentElement.classList.toggle("calm", this.calm);
+  }
+  /** Allume ou coupe le jeu en mouvement. Rend ce qui est vraiment en place. */
+  async setTilt(wanted: boolean): Promise<boolean> {
+    if (!wanted) this.tilt.stop();
+    const tilt = wanted && await this.tilt.start();
+    this.update({ ...this.profile, settings: { ...this.profile.settings, tilt } });
+    return tilt;
   }
   get calm(): boolean {
     const { reduced_motion: m } = this.profile.settings;

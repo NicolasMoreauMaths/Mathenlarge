@@ -1,0 +1,80 @@
+/* ── La question change de place ─────────────────────────────
+   data-place dit où elle se pose, data-entry comment elle arrive, data-motion si elle bouge ensuite.
+   Le jeu garde toute sa taille : seules les cases de la grille s'échangent. */
+.banner { z-index: 4; }
+
+/* En bas : entre le jeu et la mèche. */
+.play[data-place=bottom] { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.play[data-place=bottom] .cabinet { grid-row: 2; } .play[data-place=bottom] :is(.banner, .go-on) { grid-row: 3; }
+
+/* Sur le côté : un panneau au-dessus du personnage. À gauche, tout le plateau se retourne. */
+.play:is([data-place=left], [data-place=right]) { --side: clamp(230px, 25vw, 400px); grid-template-columns: minmax(0, 1fr) var(--side); }
+.play[data-place=left] { grid-template-columns: var(--side) minmax(0, 1fr); }
+.play:is([data-place=left], [data-place=right]) .cabinet { grid-row: 2 / 4; }
+.play:is([data-place=left], [data-place=right]) .banner { grid-column: 2; align-self: start; min-height: clamp(150px, 30vh, 270px); padding: 14px 16px; margin-bottom: 14px; }
+.play:is([data-place=left], [data-place=right]) .banner::after { content: ""; position: absolute; left: 50%; bottom: -21px; width: 30px; height: 30px; margin-left: -15px; background: inherit; border: solid var(--ink); border-width: 0 var(--line) var(--line) 0; rotate: 45deg; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.play:is([data-place=left], [data-place=right]) .wing { grid-row: 3 / 5; min-height: 0; } .play:is([data-place=left], [data-place=right]) .bubble { display: none; }
+.play[data-place=left] :is(.cabinet, .fuse, .go-on) { grid-column: 2; } .play[data-place=left] :is(.banner, .wing) { grid-column: 1; }
+.play:is([data-place=left], [data-place=right]) .go-on { grid-row: 4; align-self: end; margin: -24px 2px 0 0; } .play:is([data-place=left], [data-place=right]):has(.go-on .btn) .fix { padding-right: 16px; }
+.play:is([data-place=left], [data-place=right]) .prompt { font-size: clamp(1.4rem, .7rem + 1.8vw, 2.8rem); } .play:is([data-place=left], [data-place=right]) .prompt.flash { font-size: clamp(2rem, .8rem + 2.9vw, 3.8rem); }
+.play:is([data-place=left], [data-place=right]) .fix-answer { font-size: clamp(1.3rem, .7rem + 1.4vw, 2.2rem); } .play:is([data-place=left], [data-place=right]) .fix-trap { font-size: clamp(1.05rem, .75rem + .7vw, 1.45rem); }
+
+.fix-answer { text-wrap: balance; }
+
+/* ── Son entrée ── */
+.banner.slam { animation: drop .3s cubic-bezier(.2, 1.4, .5, 1) backwards; }
+.banner.come { animation-duration: .5s; animation-timing-function: cubic-bezier(.2, 1.25, .4, 1); animation-fill-mode: backwards; animation-delay: var(--wait, 0s); }
+@keyframes drop { from { transform: translateY(-160%); } }
+[data-entry=drop] .come { animation-name: drop; }
+[data-entry=rise] .come { animation-name: rise; } @keyframes rise { from { transform: translateY(60vh); } }
+[data-entry=from_left] .come { animation-name: from-left; } @keyframes from-left { from { transform: translateX(-110vw) rotate(-9deg); } }
+[data-entry=from_right] .come { animation-name: from-right; } @keyframes from-right { from { transform: translateX(110vw) rotate(9deg); } }
+[data-entry=flip] .come { animation: flip-in .7s cubic-bezier(.3, .9, .4, 1) var(--wait, 0s) backwards; } @keyframes flip-in { from { transform: perspective(900px) rotateY(-200deg) scale(.5); opacity: 0; } 30% { opacity: 1; } }
+/* Gros plan : la question naît au milieu de l'écran, puis file à sa place. */
+[data-entry=close_up] .come { --from: 0, -34vh; --big: 1.12; z-index: 9; animation: close-up .95s cubic-bezier(.4, 0, .2, 1) var(--wait, 0s) backwards; }
+[data-entry=close_up][data-place=top] .come { --from: 0, 30vh; } [data-entry=close_up][data-place=left] .come { --from: 36vw, 18vh; --big: 1.7; } [data-entry=close_up][data-place=right] .come { --from: -36vw, 18vh; --big: 1.7; }
+@keyframes close-up { 0% { transform: translate(var(--from)) scale(.2); opacity: 0; } 22% { transform: translate(var(--from)) scale(var(--big)); opacity: 1; } 55% { transform: translate(var(--from)) scale(var(--big)); } }
+/* En remorque : l'hélicoptère tire la pancarte, la lâche et s'en va. */
+[data-entry=plane] .come { animation: tow 1.1s cubic-bezier(.25, .7, .4, 1) var(--wait, 0s) backwards; } @keyframes tow { from { transform: translate(-115vw, -8px) rotate(-2.5deg); } 70% { transform: translate(1.5%, 5px) rotate(1deg); } }
+[data-entry=balloon] .come { animation: float-up 1s cubic-bezier(.25, .7, .4, 1) var(--wait, 0s) backwards; } @keyframes float-up { from { transform: translateY(55vh) rotate(3deg); } 70% { transform: translateY(-10px) rotate(-1.2deg); } }
+.carrier { position: absolute; pointer-events: none; z-index: 1; }
+.carrier.plane { left: calc(100% + 34px); top: 50%; width: clamp(80px, 9vw, 132px); translate: 0 -62%; animation: fly-off .9s cubic-bezier(.6, 0, .9, .6) calc(var(--wait, 0s) + .95s) forwards; } .carrier.plane .art { width: 100%; height: auto; animation: hum .12s infinite alternate; } @keyframes hum { to { transform: translateY(3px) rotate(-1.5deg); } }
+.carrier.plane::before { content: ""; position: absolute; right: 92%; top: 58%; width: 46px; border-top: 4px solid var(--ink); } @keyframes fly-off { to { transform: translate(70vw, -40vh) rotate(-14deg); } }
+.carrier.balloon { left: 50%; bottom: 100%; translate: -50% 0; display: flex; gap: clamp(30px, 14vw, 220px); animation: let-go 1.1s ease-in calc(var(--wait, 0s) + .85s) forwards; } .carrier.balloon .art { width: clamp(56px, 8vw, 116px); height: auto; animation: sway .5s infinite alternate ease-in-out; } .carrier.balloon .art:nth-child(2) { margin-top: -22px; animation-delay: -.3s; } @keyframes sway { from { rotate: -6deg; } to { rotate: 6deg; } } @keyframes let-go { to { transform: translateY(-100vh); } }
+
+/* ── Tout l'écran défile jusqu'à la question ── */
+.play.travel > :is(.banner, .cabinet, .fuse, .wing) { animation: travel .85s cubic-bezier(.5, 0, .15, 1) var(--wait, 0s) backwards; }
+[data-entry=elevator] { --trip: 0, -62vh; } [data-entry=elevator][data-place=top] { --trip: 0, 55vh; } [data-entry=pan] { --trip: -48vw, 0; } [data-entry=pan][data-place=left] { --trip: 48vw, 0; }
+@keyframes travel { 0%, 22% { transform: translate(var(--trip)); } }
+
+/* ── Elle bouge encore ── */
+[data-motion=swing]:not([data-stage=correction], [data-stage=boss_slip]) .banner { width: 86%; justify-self: center; } [data-motion=swing][data-stage=playing] .banner { transform-origin: 50% -120%; }
+[data-motion=swing][data-stage=playing] .banner .prompt { animation: none; } [data-motion=swing] .banner.come { animation: from-left .55s cubic-bezier(.2, 1.25, .4, 1) var(--wait, 0s) backwards, swing 1.5s calc(var(--wait, 0s) + .55s) infinite alternate ease-in-out; } @keyframes swing { from { rotate: -1.3deg; } to { rotate: 1.3deg; } }
+[data-motion=drift]:not([data-stage=correction], [data-stage=boss_slip]) .banner { width: var(--slim, 62%); --slim: 62%; } [data-motion=drift] .banner.come { animation: var(--in) .55s cubic-bezier(.2, 1.1, .4, 1) var(--wait, 0s) backwards, drift 3s calc(var(--wait, 0s) + .55s) infinite alternate ease-in-out; }
+[data-motion=drift] { --in: from-right; } [data-motion=drift][data-entry=rise] { --in: rise; } @keyframes drift { from { left: 0; } to { left: 38%; } }
+
+/* ── Jouer en bougeant l'appareil ── */
+.demo .tilt-tip { display: block; } .pranks.shaken { animation: jolt .32s linear; } @keyframes jolt { 20% { transform: translate(-16px, 6px) rotate(-1.2deg); } 45% { transform: translate(15px, -7px) rotate(1.2deg); } 70% { transform: translate(-8px, 4px); } }
+.choice.tilt { width: 100%; margin: 4px 0 10px; }
+
+/* ── Téléphone et tablette debout : en haut ou en bas, jamais sur le côté ── */
+@media (max-width: 899px) and (orientation: portrait) {
+  .play:is([data-place=left], [data-place=right], [data-place=bottom]) { grid-template-columns: minmax(0, 1fr); } .play:is([data-place=left], [data-place=right]) :is(.banner, .cabinet, .fuse, .wing, .go-on) { grid-column: 1; }
+  .play:is([data-place=left], [data-place=right]) .banner { min-height: 74px; margin: 0; padding: 6px 10px; align-self: stretch; } .play:is([data-place=left], [data-place=right]) .banner::after { display: none; }
+  .play:is([data-place=left], [data-place=right]) .prompt { font-size: clamp(1.5rem, 1rem + 2.1vw, 2.7rem); } .play:is([data-place=left], [data-place=right]) .prompt.flash { font-size: clamp(2.3rem, 1rem + 4.4vw, 4.2rem); }
+  .play[data-place=left] .cabinet { grid-row: 3; }
+  .play:is([data-place=bottom], [data-place=right]) { grid-template-rows: auto minmax(0, 1fr) auto auto clamp(84px, 15vh, 190px); }
+  .play:is([data-place=bottom], [data-place=right]) .cabinet { grid-row: 2; } .play:is([data-place=bottom], [data-place=right]) .banner { grid-row: 3; }
+  .play[data-place] :is(.fuse) { grid-row: 4; } .play[data-place] .wing { grid-row: 5; } .play[data-place] .go-on { grid-row: 5; align-self: start; margin: 2px 0 0; } .play[data-place] .bubble { display: revert; }
+  /* La main cache le bas de l'écran quand on conduit ou qu'on tient le panier : la question monte. */
+  .play:is([data-place=bottom], [data-place=right]):has([data-mechanic=catch], [data-mechanic=drive]) { grid-template-rows: auto auto minmax(0, 1fr) auto clamp(84px, 15vh, 190px); }
+  .play:is([data-place=bottom], [data-place=right]):has([data-mechanic=catch], [data-mechanic=drive]) .cabinet { grid-row: 3; } .play:is([data-place=bottom], [data-place=right]):has([data-mechanic=catch], [data-mechanic=drive]) .banner { grid-row: 2; }
+  [data-entry=close_up][data-place=left] .come { --from: 0, 28vh; --big: 1.05; } [data-entry=close_up][data-place=right] .come { --from: 0, -30vh; --big: 1.05; } [data-entry=close_up] .come { --big: 1.05; }
+  [data-motion=drift]:not([data-stage=correction], [data-stage=boss_slip]) .banner { --slim: 80%; } @keyframes drift { from { left: 0; } to { left: 20%; } }
+}
+/* Téléphone couché : le côté laisse toute la hauteur au jeu. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .play:is([data-place=left], [data-place=right]) { --side: clamp(170px, 27vw, 250px); } .play:is([data-place=left], [data-place=right]) .banner { min-height: 40vh; padding: 6px 10px; margin-bottom: 8px; }
+  .play:is([data-place=left], [data-place=right]) .prompt { font-size: 1.3rem; } .play:is([data-place=left], [data-place=right]) .prompt.flash { font-size: 1.8rem; } .play:is([data-place=left], [data-place=right]) .fix-answer { font-size: 1.05rem; } .play:is([data-place=left], [data-place=right]) .fix-trap { font-size: .9rem; }
+}
+.calm .carrier { display: none; } .calm .play.travel > *, .calm .banner { animation: none !important; }

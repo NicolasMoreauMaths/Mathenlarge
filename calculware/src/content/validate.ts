@@ -7,6 +7,7 @@ import type { Env } from "../engine/math/expr.ts";
 import { parseQuantity, same } from "../engine/math/quantity.ts";
 import { PROBE, itemsOf, solve, solveEquation, sumsTo, toEnv, truthOf, xOf } from "../engine/math/solve.ts";
 import { fill, holesOf } from "../engine/math/template.ts";
+import { variantOf } from "../engine/question.ts";
 import { AchievementsFile } from "../schemas/achievements.ts";
 import { AudioFile, CUES, DRUMS, ROLES } from "../schemas/audio.ts";
 import { CharactersFile } from "../schemas/characters.ts";
@@ -108,6 +109,12 @@ const variablesOf = (src: string): string[] => {
 };
 
 function checkMicrogame(mg: Microgame, say: Say): void {
+  // La consigne à l'envers passe par les mêmes contrôles, et porte sur la même liste.
+  if (mg.reverse) {
+    const { reverse: turned, ...rest } = mg;
+    checkMicrogame({ ...rest, ...turned }, (where, message) => say(`reverse.${where}`, message));
+    if (mg.validator_rule.check !== "pick_all" || turned.validator_rule.check !== "pick_all" || turned.validator_rule.over !== mg.validator_rule.over) say("reverse", "seul un « pick_all » se retourne, sur la même liste");
+  }
   const fields = mg.param_schema.fields;
   const names = formulaNames(mg);
   const itemNames: string[] = [];
@@ -301,6 +308,12 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       sol.bins.forEach((b, i) => b.forEach((label) => { if (!answer.includes(`${label} ${slots[i]}`)) err("correction.answer", `« ${label} ${slots[i]} » manque dans « ${answer} »`); }));
     }
     fill(mg.prompt, p.params);
+    if (mg.reverse && sol.kind === "labels") {
+      const turned = solve(variantOf(mg, true), p.params), all = itemsOf(mg, p.params, (rule as { over: string }).over).length;
+      fill(mg.reverse.prompt, p.params);
+      if (turned.kind !== "labels" || turned.labels.length + sol.labels.length !== all || turned.labels.some((l) => sol.labels.includes(l))) err("params", "la consigne à l'envers doit viser exactement les autres étiquettes");
+      else for (const l of turned.labels) if (!trap.includes(claims ? `${lhs(l)} ` : l)) err("correction.trap", `« ${l} » manque dans « ${trap} » (c'est la réponse quand la consigne est à l'envers)`);
+    }
   } catch (e) {
     err("params", e instanceof FormulaError || e instanceof Error ? e.message : String(e));
   }
@@ -345,6 +358,11 @@ function checkDifficulty(c: Content, say: Say, sayP: Say): void {
     const before = difficulties[i - 1];
     if (before && (d.score_mult <= before.score_mult || d.start_mult < before.start_mult || d.pranks.every > before.pranks.every)) say(`difficulties.${d.id}`, `doit être plus difficile et mieux payée que « ${before.id} »`);
   });
+  for (const { id, questions: { tier_from_round: [t1, t2, t3] } } of difficulties) if (t1 !== 1 || t2 < t1 || t3 < t2) say(`difficulties.${id}.questions.tier_from_round`, "l'effort 1 doit sortir dès la manche 1, puis 2, puis 3");
+  const { stagings } = c.rules, [plain] = stagings;
+  for (const id of duplicates(stagings.map((x) => x.id))) say("stagings", `« ${id} » en double`);
+  if (plain!.place !== "top" || plain!.motion !== "still") say("stagings", "la première mise en place est la plus simple : en haut, sans bouger");
+  if (new Set(stagings.filter((x) => x.motion !== "drift").map((x) => x.place)).size < 3) say("stagings", "il faut au moins 3 places différentes sans question qui se promène");
   if (mastery.map((m) => m.id).join() !== "bronze,argent,or" || mastery.some((m, i) => i > 0 && m.wins <= mastery[i - 1]!.wins)) say("mastery", "médailles attendues dans l'ordre : bronze, argent, or, de plus en plus exigeantes");
   for (const p of c.pranks) for (const f of p.friends) if (!c.characters.some((x) => x.id === f)) sayP(p.id, `personnage inconnu « ${f} »`);
   for (const t of duplicates(c.pranks.map((p) => p.type))) sayP(t, "deux farces font la même chose");
@@ -512,8 +530,6 @@ export function validateContent(raw: RawContent): Report {
   if (rules.modes.relay.rounds_total === null || rules.modes.relay.rounds_total % 2) sayR("modes.relay.rounds_total", "nombre pair attendu : autant de manches pour chaque joueur");
 
   if (rules.tempo.last_seconds >= Math.min(...microgames.map((m) => m.base_duration_sec / rules.modes.mixtape.max_mult))) sayR("tempo.last_seconds", "le tic-tac durerait tout le micro-jeu");
-  const [t1, t2, t3] = rules.picker.tier_from_round;
-  if (t1 !== 1 || t2 < t1 || t3 < t2) sayR("picker.tier_from_round", "l'effort 1 doit sortir dès la manche 1, puis 2, puis 3");
   if (rules.picker.level_weights.some((w) => !(w > 0))) sayR("picker.level_weights", "un poids nul cacherait des questions");
 
   // Bibelots.

@@ -7,8 +7,7 @@ import { evaluate } from "./math/expr.ts";
 import { toEnv } from "./math/solve.ts";
 import { fill } from "./math/template.ts";
 import { activate, effectsOf } from "./modifiers.ts";
-import { microgameOf, presetOf } from "./picker.ts";
-import { guidesHidden } from "./run.ts";
+import { asked, guidesHidden } from "./run.ts";
 import type { RunState } from "./run.ts";
 
 export type RoundView = {
@@ -36,8 +35,7 @@ export type RoundView = {
 };
 
 export function viewOf(content: Content, s: RunState): RoundView {
-  const mg = microgameOf(content, s.current.microgame_id);
-  const { params } = presetOf(content, s.current.presets[s.current.index]!);
+  const { mg, preset: { params } } = asked(content, s);
   const env = toEnv(mg, params);
   const mirror = effectsOf(activate(content, s.config.modifiers)).mirror;
   const v = mg.view;

@@ -82,6 +82,8 @@ export const ScenesFile = z.strictObject({
   modifiers: z.record(Id, Art),
   /** Dessin de chaque farce, et de chaque niveau de difficulté. */
   pranks: z.record(Id, Art),
+  /** Qui apporte la question : un engin qui la remorque, un ballon qui la soulève. */
+  carriers: z.strictObject({ plane: Art, balloon: Art }),
   /** Médaille de l'album → dessin. */
   medals: z.record(Id, Art),
   difficulties: z.record(Id, Art),
@@ -96,9 +98,11 @@ export const TextsFile = z.strictObject({
   tagline: Text,
   ui: z.record(z.string().regex(/^[a-z0-9_.]+$/), Text),
   tutorial: z.array(z.strictObject({ character_id: Id, mood: Text, art: z.array(Art).min(1), title: Text, text: Text })).min(3),
-  /** Fausses publicités de la farce du même nom. */
+  /** Réponse écrite par le jeu quand la question a été allégée : « {list} » reçoit les bonnes étiquettes, « and » sépare les deux dernières. */
+  answer_list: z.strictObject({ rest: z.string().includes("{list}"), and: z.string() }),
   /** Le mot de l'explosion : temps écoulé, ou réponse fausse. */
   booms: z.strictObject({ time_up: z.array(Text).min(1), wrong: z.array(Text).min(1) }),
+  /** Fausses publicités de la farce du même nom. */
   ads: z.array(z.strictObject({ title: Text, text: Text, art: Art })).min(3),
   credits: z.array(z.strictObject({ what: Text, by: Text, license: Text, url: z.url() })).min(1),
 });

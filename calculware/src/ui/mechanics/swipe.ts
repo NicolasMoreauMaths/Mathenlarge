@@ -49,6 +49,16 @@ export class Swipe extends Mechanic {
     el.addEventListener("pointercancel", (e) => up(e, false));
     return el;
   }
+  #ready = true;
+  /** La carte penche avec l'appareil ; à fond, elle part. Il faut se redresser avant de jeter la suivante. */
+  tilt(side: number): void {
+    if (this.locked) return;
+    if (Math.abs(side) < 0.3) this.#ready = true;
+    const card = this.#pile.querySelector<HTMLElement>(".toss.top:not(.held)");
+    if (!card || !this.#ready) return;
+    if (Math.abs(side) > 0.85) { this.#ready = false; card.style.translate = card.style.rotate = ""; this.#throw(side > 0 ? 1 : 0); return; }
+    card.style.translate = `${side * 60}px 0`; card.style.rotate = `${side * 9}deg`;
+  }
   #throw(side: number): void {
     const label = this.#left[0];
     if (this.locked || label === undefined) return;

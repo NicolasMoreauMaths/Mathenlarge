@@ -41,6 +41,13 @@ export class Catch extends Mechanic {
     for (const x of this.#drops) x.lane = Math.min(x.lane, this.#lanes - 1);
     this.#place();
   }
+  #leant = 0;
+  /** Le panier glisse du côté où l'on penche. Immobile, l'appareil laisse la main au doigt. */
+  tilt(side: number): void {
+    if (this.locked || Math.abs(side - this.#leant) < 0.03) return;
+    this.#leant = side;
+    this.#aim(0.5 + side * 0.5);
+  }
   #aim(x: number): void { this.#x = clamp(x, 0.06, 0.94); this.#place(); }
   #center(lane: number) { return (lane + 0.5) / this.#lanes; }
   #place(): void {

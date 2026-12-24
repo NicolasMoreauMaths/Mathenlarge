@@ -2,15 +2,15 @@
 
 import { BOOM_MS, boom } from "../boom.ts";
 import { viewOf } from "../../engine/round-view.ts";
-import { houseRule, houseText, startRun, step } from "../../engine/run.ts";
+import { asked, houseRule, houseText, startRun, step } from "../../engine/run.ts";
 import type { Effect, EndRecord, RoundRecord, RunConfig, RunEvent, RunState } from "../../engine/run.ts";
 import { applyEnd, applyRound } from "../../engine/profile.ts";
-import { presetOf } from "../../engine/picker.ts";
-import { prankOf } from "../../engine/pranks.ts";
+import { prankOf, stagingOf } from "../../engine/pranks.ts";
 import { solve } from "../../engine/math/solve.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { HouseRule } from "../../schemas/characters.ts";
 import type { Achievement } from "../../schemas/achievements.ts";
+import type { Mechanic as Gesture } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { Bust } from "../cast.ts";
@@ -19,11 +19,13 @@ import { h, replay } from "../dom.ts";
 import { mathHtml } from "../math-text.ts";
 import { createMechanic } from "../mechanics/index.ts";
 import type { Mechanic } from "../mechanics/index.ts";
-import { PrankShow } from "../prank-show.ts";
+import { PrankShow, SHAKEABLE } from "../prank-show.ts";
 import { sceneOf } from "../scene.ts";
 import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
+/** Gestes qui se jouent aussi en penchant l'appareil. */
+const LEANS: Gesture[] = ["catch", "drive", "swipe"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
@@ -86,6 +88,7 @@ class Play implements Screen {
     this.#curtain.addEventListener("click", () => this.#skip());
     this.el.addEventListener("click", (e) => { if (!(e.target as Element).closest(".pause, .curtain") && this.#s.stage.id !== "playing") this.#skip(); });
     document.addEventListener("visibilitychange", this.#hidden);
+    app.tilt.onshake = () => { if (this.#s.stage.id === "playing" && !this.#s.paused) this.#show?.shake(); };
   }
 
   shown(): void {
@@ -99,6 +102,7 @@ class Play implements Screen {
     cancelAnimationFrame(this.#frame);
     this.#mech?.destroy();
     this.#show?.destroy();
+    this.#app.tilt.onshake = null;
     document.removeEventListener("visibilitychange", this.#hidden);
   }
   back = (): void => this.pause();
@@ -131,7 +135,7 @@ class Play implements Screen {
     if (!this.#s.paused && !waiting) {
       this.#send({ type: "tick", dt });
       const { stage } = this.#s;
-      if (!this.#dead && stage.id === "playing") { this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
+      if (!this.#dead && stage.id === "playing") { const side = this.#app.tilt.side; if (side !== null) this.#mech?.tilt(side); this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
     }
     if (!this.#dead) this.#frame = requestAnimationFrame(this.#loop);
   };
@@ -296,12 +300,13 @@ class Play implements Screen {
 
   /** Le rideau : verbe, personnage, vies. */
   #announce(): void {
-    const s = this.#s, { t, content } = this.#app, mg = content.microgames.find((m) => m.id === s.current.microgame_id)!, c = this.#app.character(mg.character_id);
+    const s = this.#s, { t, content } = this.#app, { mg } = asked(content, s), c = this.#app.character(mg.character_id);
     const fresh = !this.#known.has(mg.id), special = this.#special(s.stage.id === "boss_intro"), boss = s.stage.id === "boss_intro", relay = this.#config.mode === "relay", p = s.players[s.turn]!;
     this.#stamp.replaceChildren();
     this.#show?.destroy(); this.#show = null;
     this.#flash.replaceChildren();
-    this.#cabinet.replaceChildren(); this.#banner.replaceChildren();
+    this.#cabinet.replaceChildren(); this.#banner.replaceChildren(); this.#banner.className = "banner";
+    this.#place(false);
     this.#mech?.destroy(); this.#mech = null;
     const pranks = s.current.pranks.map((id) => prankOf(content, id));
     this.#cut = pranks.reduce((k, x) => k * x.time_mult, 1);
@@ -318,7 +323,7 @@ class Play implements Screen {
           special ? h("div", { class: "house-call" }, special) : null,
           fresh || boss ? h("div", { class: "how" }, icon("main"), h("span", {}, mg.gesture_hint)) : null,
           // La première fois, la farce s'explique ; ensuite son nom suffit.
-          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, x.description))))) : null,
+          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.tilt.live && SHAKEABLE.includes(x.type) ? h("small", {}, t("gesture.shake")) : this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, x.description))))) : null,
           p.lives !== null && !pranks.length ? h("div", { class: "cart-lives" }, ...Array.from({ length: Math.min(p.lives, 7) }, () => icon("coeur"))) : null,
           relay ? h("div", { class: "ready" }, t("relay.ready")) : null)));
   }
@@ -331,15 +336,30 @@ class Play implements Screen {
     this.#curtain.classList.remove("open");
   }
 
+  /** La question change de place à chaque fois : « now » joue aussi son entrée. */
+  #place(now: boolean): void {
+    const { content, profile } = this.#app, { current } = this.#s, { place, entry, motion } = stagingOf(content, current.stagings[current.index]!);
+    // Sans les effets de décor, elle change de place mais arrive et reste tranquille.
+    const quiet = !profile.settings.gimmicks, how = quiet ? "drop" : entry;
+    Object.assign(this.el.dataset, { place, entry: how, motion: quiet ? "still" : motion });
+    this.el.classList.remove("travel");
+    if (!now) return;
+    // Première question : le rideau finit de s'ouvrir avant que la question n'arrive.
+    this.el.style.setProperty("--wait", current.index || !this.#curtain.classList.contains("open") ? "0s" : ".16s");
+    if (how === "elevator" || how === "pan") { replay(this.el, "travel"); return; }
+    if (how === "plane" || how === "balloon") this.#banner.append(h("span", { class: `carrier ${how}`, "aria-hidden": "true" }, ...Array.from({ length: how === "plane" ? 1 : 3 }, () => icon(content.scenes.carriers[how]))));
+    replay(this.#banner, "come");
+  }
+
   #question(): void {
-    const { content, t, cue } = this.#app, s = this.#s, view = viewOf(content, s), mg = view.microgame, preset = presetOf(content, s.current.presets[s.current.index]!);
+    const { content, t, cue } = this.#app, s = this.#s, view = viewOf(content, s), { mg, preset } = asked(content, s);
     const fresh = !this.#known.has(mg.id);
     this.#known.add(mg.id);
     this.#mech?.destroy();
     this.#bust?.mood(mg.is_boss ? "defi" : "calme");
     this.#banner.className = "banner";
     this.#banner.replaceChildren(h("p", { class: `prompt ${view.prompt.length <= 14 ? "flash" : ""}`, html: mathHtml(view.prompt) }));
-    replay(this.#banner, "slam");
+    this.#place(true);
     this.#mech = createMechanic({
       view, params: preset.params, skin: content.scenes.microgames[mg.id]!, solution: solve(mg, preset.params), t, cue,
       draft: (answer) => { this.#helped(); this.#s = step(content, this.#s, { type: "draft", answer }).state; },
@@ -348,13 +368,14 @@ class Play implements Screen {
     this.#mech.el.classList.toggle("mirror", view.mirror);
     this.#cabinet.dataset.mechanic = mg.mechanic_type;
     this.#cabinet.dataset.preset = preset.id;
-    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh && s.current.index === 0 ? [h("div", { class: `demo ${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`)))] : []));
+    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh && s.current.index === 0 ? [h("div", { class: `demo ${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`), this.#app.tilt.live && LEANS.includes(mg.mechanic_type) ? h("span", { class: "tilt-tip" }, t("gesture.tilt")) : null))] : []));
     if (s.current.pranks.length) {
       this.#show ??= new PrankShow(s.current.pranks.map((id) => prankOf(content, id)), { cabinet: this.#cabinet, banner: this.#banner, page: this.el, gesture: mg.mechanic_type, calm: this.#app.calm, art: (id) => content.scenes.pranks[id]!, ads: content.texts.ads, shoo: () => cue("cut") });
       this.#show.mount();
       this.#show.hide(false);
     }
     this.#mech.measure();
+    this.#app.tilt.center();
   }
   /** Le joueur a trouvé le geste : la main de démonstration s'en va. */
   #helped(): void { this.#cabinet.querySelector(".demo")?.remove(); }
