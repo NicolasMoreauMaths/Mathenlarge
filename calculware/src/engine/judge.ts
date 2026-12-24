@@ -36,7 +36,7 @@ export function judge(mg: Microgame, preset: Preset, answer: Answer, toleranceMu
   if (truth.kind === "bins") {
     if (answer.kind !== "bins") return "incomplete";
     // Cartes jetées et fils reliés ne se reprennent pas : la première erreur suffit.
-    if ((mg.mechanic_type === "swipe" || rule.check === "pairs") && answer.bins.some((b, i) => b.some((l) => !truth.bins[i]?.includes(l)))) return "wrong";
+    if ((mg.mechanic_type === "swipe" || mg.mechanic_type === "crane" || rule.check === "pairs") && answer.bins.some((b, i) => b.some((l) => !truth.bins[i]?.includes(l)))) return "wrong";
     if (answer.bins.flat().length < truth.bins.flat().length) return "incomplete";
     return yes(answer.bins.length === truth.bins.length && truth.bins.every((b, i) => sameSet(b, answer.bins[i]!)));
   }

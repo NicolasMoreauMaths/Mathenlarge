@@ -26,7 +26,7 @@ import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
 /** Gestes qui se jouent aussi en penchant l'appareil. */
-const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll"];
+const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
@@ -65,7 +65,7 @@ class Play implements Screen {
   #cabinet = h("div", { class: "cabinet" });
   #hero = h("div", { class: "hero" });
   #bubble = h("p", { class: "bubble", "aria-live": "polite" });
-  #fuse = h("div", { class: "fuse", "aria-hidden": "true" }, h("i", { class: "rope" }), icon("flamme", "spark"), icon("bombe", "bomb"));
+  #fuse = h("div", { class: "fuse", "aria-hidden": "true" }, h("i", { class: "wick" }), icon("flamme", "spark"), icon("bombe", "bomb"));
   #curtain = h("div", { class: "curtain" });
   #next = h("div", { class: "go-on" });
   #stamp = h("div", { class: "stamp-zone", "aria-live": "polite" });

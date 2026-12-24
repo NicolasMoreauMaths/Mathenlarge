@@ -77,17 +77,17 @@ export class Roll extends PhysicalMechanic {
   protected layout(): void {
     super.layout();
     const o = this.home;
-    for (const p of this.#holes) p.el.style.transform = `translate(${o.x + p.x * this.u}px, ${o.y - p.y * this.u}px)`;
+    for (const p of this.#holes) p.el.style.transform = `translate(${o.x + this.flip * p.x * this.u}px, ${o.y - p.y * this.u}px)`;
   }
 
   // ── Pencher ──
   #push(x: number, y: number): void { if (this.locked) return; const far = Math.max(1, Math.hypot(x, y)); this.#want = { x: x / far, y: y / far }; }
-  tilt(side: number, forth: number): void { if (!this.#keys.size && (this.#leant || Math.hypot(side, forth) > 0.08)) { this.#leant = true; this.#push(side * 1.3, forth * 1.3); } }
+  tilt(side: number, forth: number): void { if (!this.#keys.size && (this.#leant || Math.hypot(side, forth) > 0.08)) { this.#leant = true; this.#push(this.flip * side * 1.3, forth * 1.3); } }
   /** Le téléphone a déjà servi à pencher : à plat, il remet aussi le plateau à plat. */
   #leant = false;
   #steer(): void {
     const on = (k: string) => +this.#keys.has(k);
-    this.#push(on("ArrowRight") - on("ArrowLeft"), on("ArrowUp") - on("ArrowDown"));
+    this.#push(this.flip * (on("ArrowRight") - on("ArrowLeft")), on("ArrowUp") - on("ArrowDown"));
   }
   key(key: string): boolean {
     if (this.locked || !key.startsWith("Arrow")) return false;
@@ -126,8 +126,8 @@ export class Roll extends PhysicalMechanic {
   lock(): void { super.lock(); this.#want = { x: 0, y: 0 }; }
   protected paint(): void {
     const { x, y } = this.#lean, b = this.#ball;
-    this.#board.style.transform = `rotateX(${y * LEAN_DEG}deg) rotateY(${x * LEAN_DEG}deg)`;
-    this.#board.style.setProperty("--sx", `${(-x * 0.16 + 0.03) * this.u}px`);
+    this.#board.style.transform = `rotateX(${y * LEAN_DEG}deg) rotateY(${this.flip * x * LEAN_DEG}deg)`;
+    this.#board.style.setProperty("--sx", `${(-this.flip * x * 0.16 + 0.03) * this.u}px`);
     this.#board.style.setProperty("--sy", `${(y * 0.16 + 0.1) * this.u}px`);
     b.sx = b.sy = 1 - this.#sink * 0.34;
     b.el.style.setProperty("--deep", String(clamp(this.#sink, 0, 1)));

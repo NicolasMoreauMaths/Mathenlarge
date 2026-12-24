@@ -141,7 +141,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
       if (unknown.length) say(where, `nom inconnu dans la formule « ${src} » : ${unknown.join(", ")}`);
     } catch (e) { say(where, (e as Error).message); }
   }
-  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", "goal" in mg.view ? mg.view.goal : "", ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
+  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", "goal" in mg.view ? mg.view.goal : "", ...("left" in mg.view ? [mg.view.left, mg.view.right] : []), ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
   for (const t of templates) for (const hole of holesOf(t)) if (!fields[hole] || fields[hole].type === "list") say("prompt", `le trou {${hole}} ne correspond à aucun paramètre affichable`);
   if (mg.figure) {
     const wanted: readonly string[] = FIGURES[mg.figure.type];
@@ -163,7 +163,7 @@ function luck(mg: Microgame, p: Preset, range: number, toleranceMult: number): n
     // Une rangée après l'autre : une chance sur « row » à chaque fois.
     case "pick_all": return "row" in mg.view ? 1 / mg.view.row ** (count / mg.view.row) : 1 / (2 ** count - 1);
     case "order": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
-    case "bins": return 1 / ("slots" in mg.view ? mg.view.slots.length : 1) ** count;
+    case "bins": return 1 / ("slots" in mg.view && mg.view.slots ? mg.view.slots.length : 1) ** count;
     case "pairs": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
     case "sum_to": return sumsTo(itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number), evaluate(rule.target, toEnv(mg, p.params))).length / (2 ** count - 1);
     case "point": return 0;
@@ -244,7 +244,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       }
     } else if (rule.check === "pairs" && (sol.bins.some((b) => b.length !== 1) || new Set(sol.bins.flat()).size !== sol.bins.length || (p.params[rule.with] as unknown[]).length !== sol.bins.length)) {
       err("params", "chaque étiquette de gauche doit avoir une seule amie à droite, et aucune ne reste seule");
-    } else if (mg.mechanic_type === "swipe" && sol.bins.some((b) => !b.length)) {
+    } else if ((mg.mechanic_type === "swipe" || mg.mechanic_type === "crane") && sol.bins.some((b) => !b.length)) {
       err("params", "il faut au moins une carte de chaque côté");
     } else if (!Array.isArray(p.expected) || p.expected.length !== sol.bins.length || !sol.bins.every((b, i) => Array.isArray(p.expected) && Array.isArray((p.expected as string[][])[i]) && sameLabels(b, (p.expected as string[][])[i]!, false))) {
       err("expected", `le calcul donne ${sol.bins.map((b) => `[${b.join(", ")}]`).join(" ")}`);
@@ -303,7 +303,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
     if (sol.kind === "point") for (const v of [sol.at.x, sol.at.y]) if (!mentions(answer, v)) err("correction.answer", `la bonne valeur (${v}) n'apparaît pas dans « ${answer} »`);
     if (rule.check === "pairs" && sol.kind === "bins") itemsOf(mg, p.params, rule.over).forEach((it, i) => { if (!["=", "→"].some((s) => answer.includes(`${it.label} ${s} ${sol.bins[i]![0]}`))) err("correction.answer", `« ${it.label} = ${sol.bins[i]![0]} » manque dans « ${answer} »`); });
     if (sol.kind === "bins" && claims) { if (!sol.bins.some((b) => b.every((label) => answer.includes(lhs(label))))) err("correction.answer", `ni les affirmations vraies ni les fausses ne sont toutes dans « ${answer} »`); }
-    else if (sol.kind === "bins" && mg.view.mechanic_type === "swipe") sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
+    else if (sol.kind === "bins" && (mg.view.mechanic_type === "swipe" || mg.view.mechanic_type === "crane")) sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
     if (sol.kind === "bins" && mg.view.mechanic_type === "drag_sort") {
       const slots = mg.view.slots;
       sol.bins.forEach((b, i) => b.forEach((label) => { if (!answer.includes(`${label} ${slots[i]}`)) err("correction.answer", `« ${label} ${slots[i]} » manque dans « ${answer} »`); }));

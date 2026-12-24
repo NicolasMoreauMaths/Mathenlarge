@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../src/engine/judge.ts";
+import { itemsOf } from "../src/engine/math/solve.ts";
 import { activate, addable } from "../src/engine/modifiers.ts";
 import { microgameOf, openPresets, openCharacters, playable, presetOf } from "../src/engine/picker.ts";
 import { random, rngFrom, shuffle } from "../src/engine/rng.ts";
@@ -339,7 +340,8 @@ test("les modificateurs changent les vies, le score, les repères et le sens", (
 test("chaque question produit un écran complet : consigne remplie, axe qui contient la réponse", () => {
   for (const p of content.presets) {
     const mg = microgameOf(content, p.microgame_id), s = game().state;
-    s.current = { ...s.current, microgame_id: mg.id, games: [mg.id], presets: [p.id], params: [p.params], index: 0 };
+    const choices = "over" in mg.validator_rule ? itemsOf(mg, p.params, mg.validator_rule.over).map((x) => x.label) : [];
+    s.current = { ...s.current, microgame_id: mg.id, games: [mg.id], presets: [p.id], params: [p.params], index: 0, choices };
     const v = viewOf(content, s);
     assert.doesNotMatch(v.prompt, /[{}]|undefined|NaN/, p.id);
     if (v.axis) {
@@ -418,6 +420,16 @@ test("règle « tranche nette » : viser juste rapporte plus que viser à peu pr
     return;
   }
   assert.fail("aucun micro-jeu à viser");
+});
+
+test("la règle du personnage sert au moins deux fois avant son boss, quel que soit le tirage", () => {
+  for (const [type, applies] of [["clean_cut", (id: string) => microgameOf(content, id).validator_rule.check === "within_tolerance"], ["burst", (id: string) => microgameOf(content, id).phases > 1]] as const) for (let k = 0; k < 12; k++) {
+    const { g } = chapter(type, `chapitre-${k}`), ids: string[] = [], before = rules.modes.story.rounds_before_boss!;
+    for (let i = 0; i < before; i++) { g.toQuestion(); ids.push(g.state.current.microgame_id); g.round(true); }
+    assert.ok(ids.filter(applies).length >= 2, `${type} ${k} : ${ids.join(" ")}`);
+    assert.equal(new Set(ids).size, before);
+    ids.slice(1).forEach((id, i) => assert.notEqual(microgameOf(content, id).mechanic_type, microgameOf(content, ids[i]!).mechanic_type));
+  }
 });
 
 test("règle « détour » : la première erreur est gratuite, pas la deuxième", () => {

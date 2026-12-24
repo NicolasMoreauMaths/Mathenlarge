@@ -215,7 +215,9 @@ function chooseMicrogame(c: Content, s: RunState): Microgame {
     const open = openBosses(c, level, target);
     return pick(s.rng, open.length > 1 ? open.filter((m) => m.id !== s.current.microgame_id) : open);
   }
-  const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null, ...(c.rules.modes[mode].same_for_all ? [[], []] : [s.seen, s.config.recent]) as [string[], string[]]);
+  const rule = houseRule(c, s.config), signature = rule?.type === "clean_cut" ? (m: Microgame) => m.validator_rule.check === "within_tolerance" : rule?.type === "burst" ? (m: Microgame) => m.phases > 1 : null;
+  const [known, recent] = c.rules.modes[mode].same_for_all ? [[], []] : [s.seen, s.config.recent];
+  const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null, known, recent, signature && due ? { signature, before: due } : null);
   s.bag = next.bag;
   return next.mg;
 }

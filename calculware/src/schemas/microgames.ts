@@ -73,7 +73,13 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   drive: ["pick_all"],
   sling: ["pick_one"],
   roll: ["pick_one"],
-  stack: ["order"],
+  stack: ["order", "sum_to"],
+  knock: ["pick_one", "pick_all"],
+  balance: ["pick_one"],
+  crane: ["pick_one", "bins"],
+  pull: ["pick_one"],
+  rope: ["pick_one", "pick_all"],
+  catapult: ["pick_one"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -95,10 +101,18 @@ export const View = z.discriminatedUnion("mechanic_type", [
   /** Comme « hop », mais la route avance toute seule. */
   z.strictObject({ mechanic_type: z.literal("drive"), row: z.number().int().min(2).max(3) }),
   z.strictObject({ mechanic_type: z.literal("slice") }),
-  /** Les trois gestes à vraie pesanteur : lancer, faire rouler, empiler. */
+  // Les gestes à vraie pesanteur : lancer, faire rouler, empiler, renverser, peser, lâcher, tirer, couper, catapulter.
   z.strictObject({ mechanic_type: z.literal("sling") }),
   z.strictObject({ mechanic_type: z.literal("roll") }),
   z.strictObject({ mechanic_type: z.literal("stack") }),
+  z.strictObject({ mechanic_type: z.literal("knock") }),
+  /** Ce qui est déjà posé sur chaque plateau : il manque un poids à droite. */
+  z.strictObject({ mechanic_type: z.literal("balance"), left: Template, right: Template }),
+  /** slots : ce qui est écrit sur les bacs quand on trie plusieurs charges ; null : une seule charge, un bac par réponse. */
+  z.strictObject({ mechanic_type: z.literal("crane"), slots: z.array(shortText(16)).min(2).max(3).nullable() }),
+  z.strictObject({ mechanic_type: z.literal("pull") }),
+  z.strictObject({ mechanic_type: z.literal("rope") }),
+  z.strictObject({ mechanic_type: z.literal("catapult") }),
   z.strictObject({ mechanic_type: z.literal("pop_order") }),
   z.strictObject({ mechanic_type: z.literal("hold_fill"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
   z.strictObject({ mechanic_type: z.literal("link") }),

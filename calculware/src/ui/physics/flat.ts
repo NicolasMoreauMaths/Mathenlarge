@@ -16,6 +16,8 @@ export type Thing = {
   was: { x: number; y: number; a: number };
   /** Décalage et déformation purement visuels. */
   dx: number; dy: number; sx: number; sy: number;
+  /** Ce qui tourne quand l'objet roule : le dessin seul, pour que son étiquette reste droite. */
+  spins?: HTMLElement;
 };
 export type Make = { x: number; y: number; w: number; h: number; round?: boolean; mass: number; el: HTMLElement; bounce?: number; angle?: number };
 

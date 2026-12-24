@@ -28,7 +28,7 @@ type Act = { el?: HTMLElement; tick?: (t: number, dt: number, part: number) => v
 export const SHAKEABLE: Prank["type"][] = ["cat_paw", "paint_splat", "fog", "popups", "snow"];
 
 /** Ces gestes-là suivent le doigt sans jamais valider : essuyer et jouer vont ensemble. */
-const STEERS: Gesture[] = ["catch", "drive"];
+const STEERS: Gesture[] = ["catch", "drive", "roll"];
 const smooth = (x: number) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 
 export class PrankShow {

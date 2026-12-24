@@ -1,6 +1,6 @@
-/* ── Les gestes à vraie pesanteur : fronde, plateau, pile ────────── */
+/* ── Les gestes à vraie pesanteur ────────── */
 .physical { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; outline-offset: -8px; } .physical.holding { cursor: grabbing; } .physical.locked { cursor: default; }
-.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; } .ink.front { z-index: 4; }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; } .ink.front { z-index: 4; } .ink.back { z-index: 0; } .mirror > .ink { transform: scaleX(-1); } .mirror .tool .sprite, .mirror .lever .sprite { scale: -1 1; }
 .thing { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; will-change: transform; } .skin { position: absolute; inset: 0; display: grid; place-items: center; }
 .sprite { position: absolute; inset: 0; display: block; } .sprite svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .physical .card-label { position: relative; min-width: 0; padding: 0 calc(var(--u) * .16); border-width: max(2px, calc(var(--u) * .055)); border-radius: calc(var(--u) * .24); font-size: min(calc(var(--u) * 1.02), calc(var(--u) * 3.9 / var(--len))); line-height: 1.12; }
@@ -13,15 +13,17 @@
 .puff { position: absolute; z-index: 6; translate: -50% -50%; pointer-events: none; animation: puff .38s ease-out forwards; } .puff .art { width: 100%; height: 100%; } .puff .flip { scale: -1 1; } @keyframes puff { 0% { transform: scale(.35); } 35% { transform: scale(1.12) rotate(8deg); opacity: 1; } 100% { transform: scale(1.25) rotate(14deg); opacity: 0; } }
 .jolted { animation: jolted .24s linear; } @keyframes jolted { 25% { transform: translate(7px, -4px); } 55% { transform: translate(-5px, 3px); } 80% { transform: translate(3px, 0); } } .calm .jolted { animation: none; } .calm .puff { animation-duration: .2s; }
 
-.demo:is(.sling, .roll, .stack) { z-index: 7; } .demo.sling { left: max(50% - var(--u) * 3.9, 88px); bottom: calc(var(--u) * .9); } .demo.sling .art { animation: tug 1.2s ease-in infinite; } @keyframes tug { 0%, 10% { transform: translate(20px, -46px); } 60%, 72% { transform: translate(-38px, -6px); } 80%, 100% { transform: translate(-38px, -30px); opacity: 0; } }
+.demo:is(.sling, .roll, .stack, .knock, .balance, .crane, .pull, .rope, .catapult) { z-index: 7; } .demo.sling { left: max(50% - var(--u) * 3.9, 88px); bottom: calc(var(--u) * .9); } .demo.sling .art { animation: tug 1.2s ease-in infinite; } @keyframes tug { 0%, 10% { transform: translate(20px, -46px); } 60%, 72% { transform: translate(-38px, -6px); } 80%, 100% { transform: translate(-38px, -30px); opacity: 0; } }
 .demo.roll { bottom: 2%; } .demo.roll .art { margin-bottom: calc(var(--u) * 1.3); } .demo.stack { bottom: calc(var(--u) * 3.4); } .demo.stack .art { animation: lower 1.1s ease-in-out infinite; } @keyframes lower { 0% { transform: translate(-110px, 0); } 55% { transform: translate(0, -34px); } 100% { transform: translate(0, 6px); } }
+.demo.knock { bottom: 1%; } .demo.knock .art, .demo.catapult .art { animation: tapping .42s ease-in infinite alternate; } .demo.balance { bottom: calc(var(--u) * 1.9); } .demo.balance .art { animation: raise 1.2s ease-in-out infinite; } @keyframes raise { 0% { transform: translate(-30px, 26px); } 60% { transform: translate(40px, -46px); } 100% { transform: translate(40px, -30px); } } .demo.crane { bottom: calc(var(--u) * 2.8); } .demo.crane .art { animation: roam 1.6s ease-in-out infinite alternate; } @keyframes roam { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
+.demo.pull { left: calc(50% + max(var(--u) * 3.8, 175px)); bottom: 30%; } .demo.pull .art { animation: tow 1.1s ease-in infinite; } @keyframes tow { 0%, 15% { transform: none; } 80%, 100% { transform: translateX(110px); } } .demo.rope { bottom: 1%; } .demo.rope .art { animation: tow 0.8s ease-in infinite; } .demo.catapult { bottom: calc(var(--u) * 3.3); } .demo.catapult .art { animation: holding 1.8s ease-in infinite; }
 
 /* Fronde */
 .band, .band-edge { fill: none; stroke-linecap: round; } .band-edge { stroke: var(--ink); stroke-width: .34; } .band { stroke: #E5404A; stroke-width: .2; }
 .path { fill: #fff; stroke: var(--ink); stroke-width: .06; } .path.lost { opacity: .55; }
 .ammo, .tool { z-index: 3; } .post { z-index: 0; background: #9A6B3F; border: solid var(--ink); border-width: 0 max(2px, calc(var(--u) * .06)); } .shelf, .ledge { background: linear-gradient(#fff5 0 35%, #0000 35%), #C98A4B; border: max(2px, calc(var(--u) * .065)) solid var(--ink); border-radius: calc(var(--u) * .1); }
 .target .skin { transition: scale .1s; } .target.aimed .skin { scale: 1.1; } .target.aimed .card-label { background: var(--gold); } .target.aimed::before { content: ""; position: absolute; inset: calc(var(--u) * -.22); border-radius: calc(var(--u) * .5); background: #fff; opacity: .75; }
-.target.struck { z-index: 5; } .target kbd { top: auto; bottom: calc(var(--u) * .14); }
+.target.struck { z-index: 5; } .target.balloons .card-label { top: -8%; } .target.balloons.struck .sprite { display: none; } .target kbd { top: auto; bottom: calc(var(--u) * .14); }
 
 /* Plateau à pencher, vu de dessus */
 .roll { perspective: calc(var(--u) * 15); } .board { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 13); height: calc(var(--u) * 8); margin: calc(var(--u) * -4) 0 0 calc(var(--u) * -6.5); will-change: transform; border-radius: calc(var(--u) * .7); border: calc(var(--u) * .35) solid #A8703A; outline: var(--line) solid var(--ink); background: repeating-linear-gradient(0deg, #0000 0 calc(var(--u) * 1.18), #14101c2e calc(var(--u) * 1.18) calc(var(--u) * 1.24)), var(--board); background-origin: border-box; box-shadow: inset 0 0 0 max(2px, calc(var(--u) * .06)) var(--ink), var(--sx, 0) calc(var(--sy, 0px) + var(--u) * .28) 0 calc(var(--u) * .1) #14101c45; }
@@ -34,6 +36,36 @@
 .pallet { display: flex; background: linear-gradient(#0000 0 48%, var(--ink) 48% 60%, #0000 60%); } .pallet::before { content: ""; position: absolute; inset: 0 0 45%; background: #C98A4B; border: max(2px, calc(var(--u) * .065)) solid var(--ink); border-radius: calc(var(--u) * .08); } .pallet .skin { display: flex; justify-content: space-between; align-items: end; padding: 0 calc(var(--u) * .12); } .pallet i { width: 16%; height: 52%; background: #9A6B3F; border: max(2px, calc(var(--u) * .06)) solid var(--ink); }
 .crate { z-index: 2; } .crate.held { z-index: 6; } .crate.held .skin { filter: drop-shadow(0 calc(var(--u) * .3) 0 #14101c40); scale: 1.06; } .ledge { z-index: 0; }
 .rank { position: absolute; right: calc(var(--u) * -.3); top: calc(var(--u) * -.3); display: grid; place-items: center; width: calc(var(--u) * .95); height: calc(var(--u) * .95); font: 400 calc(var(--u) * .66)/1 Titre; background: #8CEBB4; border: max(2px, calc(var(--u) * .06)) solid var(--ink); border-radius: 50%; animation: pop .3s cubic-bezier(.3, 1.7, .5, 1); }
+.crate.ball .card-label { max-width: none; white-space: nowrap; } .base { z-index: 1; }
+.cord { fill: none; stroke: var(--ink); stroke-width: .13; stroke-linecap: round; } .rail { z-index: 1; background: linear-gradient(#fff5 0 35%, #0000 35%), #8D93A8; border: max(2px, calc(var(--u) * .065)) solid var(--ink); border-radius: calc(var(--u) * .1); }
+.physical .card-label:has(.frac) { font-size: calc(var(--u) * .76); } .physical :is(.crate.flat, .block) .card-label:has(.frac) { font-size: calc(var(--u) * .6); }
+
+/* Attraper ce qui tombe */
+.catch { cursor: none; } .faller { z-index: 2; } .faller.in-basket { z-index: 2; } .faller.lost { opacity: .6; } .basket { z-index: 4; } .gulp { animation: gulp .26s; } @keyframes gulp { 40% { transform: scale(1.22, .82); } 70% { transform: scale(.92, 1.14); } }
+.catch .shelf { z-index: 1; } .answers { position: absolute; inset: 0 0 var(--floor); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--u) * .5) calc(var(--u) * .8); padding: calc(var(--u) * .4); } .answer { position: relative; display: flex; flex-direction: column; align-items: center; } .answer > .art:first-child { width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.9); margin-bottom: calc(var(--u) * -.55); } .answer.off { opacity: .55; } .physical .answer .card-label { font-size: min(calc(var(--u) * 1.15), calc(var(--u) * 7 / var(--len))); }
+
+/* Chamboule-tout */
+.knock { cursor: crosshair; } .can { z-index: 2; } .can.struck, .hung.struck { z-index: 5; } .shot { z-index: 6; } .knock kbd { top: auto; bottom: calc(var(--u) * -.1); }
+
+/* Balance */
+.stand { z-index: 0; } .beam { z-index: 3; } .pan { z-index: 2; } .weight { z-index: 1; } .weight.free { z-index: 4; } .weight.held { z-index: 6; } .weight.held .skin { scale: 1.06; } .weight .card-label { top: 14%; padding: 0 calc(var(--u) * .16); font-size: min(calc(var(--u) * .82), calc(var(--u) * 3.1 / var(--len))); } .weight .card-label:has(.frac) { font-size: calc(var(--u) * .56); } .weight.struck { z-index: 6; }
+.slot { z-index: 1; border: max(2px, calc(var(--u) * .07)) dashed var(--ink); border-radius: calc(var(--u) * .25); background: #fff9; font: 400 calc(var(--u) * 1.1)/1 Titre; } .slot.taken { visibility: hidden; }
+
+/* Grue */
+.crane { cursor: pointer; } .trolley { z-index: 3; background: #FFB703; border: max(2px, calc(var(--u) * .065)) solid var(--ink); border-radius: calc(var(--u) * .16); } .trolley .skin { display: flex; justify-content: space-around; align-items: end; } .trolley i { width: calc(var(--u) * .42); height: calc(var(--u) * .42); margin-bottom: calc(var(--u) * .28); border-radius: 50%; background: #5B6072; border: max(2px, calc(var(--u) * .06)) solid var(--ink); }
+.load { z-index: 2; } .load.struck { z-index: 6; } .load.bad .card-label { background: #FF9AA8; } .hook { position: absolute; left: 50%; bottom: 82%; width: calc(var(--u) * .62); height: calc(var(--u) * .95); translate: -50% 0; } .load.free .hook { display: none; }
+.bin { z-index: 3; } .bin .skin { transition: scale .1s; transform-origin: 50% 100%; } .bin.aimed .skin { scale: 1.07; } .bin.aimed .card-label { background: var(--gold); } .bin .card-label { top: 10%; font-size: min(calc(var(--u) * 1.02), calc(var(--u) * var(--room, 3) / var(--len))); } .bin kbd { top: auto; bottom: calc(var(--u) * -.16); } .gulp-in .skin { animation: gulp .26s; }
+.kids { position: absolute; left: 50%; bottom: 108%; translate: -50% 0; display: flex; flex-direction: column-reverse; align-items: center; gap: calc(var(--u) * .12); } .physical .kids .card-label { top: 0; background: #8CEBB4; animation: pop .25s; } .physical .kids .moved { background: #FFD23F; }
+
+/* Tour dont on tire un étage */
+.pull { cursor: grab; } .block { z-index: 2; } .block.held { z-index: 3; } .block.held .skin { filter: brightness(1.08); } .block.struck, .rider.struck { z-index: 5; } .pull kbd { left: calc(var(--u) * .5); top: 50%; translate: 0 -50%; }
+
+/* Cordes à trancher */
+.rope { cursor: crosshair; } .hung .card-label { font-size: min(calc(var(--u) * 1.02), calc(var(--u) * 5 / var(--len))); } .hung { z-index: 2; } .blade, .blade-edge { fill: none; stroke-linecap: round; stroke-linejoin: round; } .blade-edge { stroke: var(--ink); stroke-width: .3; } .blade { stroke: #fff; stroke-width: .16; } .rope kbd { top: auto; bottom: calc(var(--u) * -.3); }
+
+/* Catapulte */
+.catapult { cursor: pointer; } .lever { z-index: 1; } .catapult .ammo { z-index: 4; } .catapult .ammo.inside { z-index: 2; } .mark-down { fill: #FFD23F; stroke: var(--ink); stroke-width: .09; stroke-linejoin: round; } .mark-down.lost { fill: #fff; opacity: .7; }
+
 /* À l'étroit, la consigne de la fronde tient sur deux lignes : elle ne cache aucune cible. */
-@media (max-width: 700px) { .demo.sling { bottom: calc(var(--u) * .7); } .demo.sling :is(b, span):last-child { max-width: 146px; padding: 3px 8px; white-space: normal; text-align: center; line-height: 1.1; } }
-@media (max-height: 480px) { .demo:is(.sling, .roll, .stack) .art { width: 44px; height: 44px; } .demo.sling { left: calc(50% - var(--u) * 3.9 - 60px); } .demo.sling .art { margin-left: 100px; } }
+@media (max-width: 700px) { .demo.pull { left: 50%; bottom: calc(var(--u) * 7.4); } .demo.sling { left: 66px; bottom: calc(var(--u) * .5); } .demo.sling :is(b, span):last-child { max-width: 116px; padding: 3px 7px; font-size: .82em; white-space: normal; text-align: center; line-height: 1.1; } }
+@media (max-height: 480px) { .demo:is(.sling, .roll, .stack, .knock, .balance, .crane, .pull, .rope, .catapult) .art { width: 44px; height: 44px; } .demo.sling { left: calc(50% - var(--u) * 3.9 - 60px); } .demo.sling .art { margin-left: 100px; } }

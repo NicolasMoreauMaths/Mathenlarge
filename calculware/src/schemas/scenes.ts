@@ -56,7 +56,8 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("keypad_fast"), machine: Art, tint: Color }),
   /** left_art, right_art : ce qui attend de chaque côté. */
   z.strictObject({ mechanic_type: z.literal("swipe"), card: Art, left_art: Art, right_art: Art, tint: Color }),
-  z.strictObject({ mechanic_type: z.literal("catch"), item: Art, basket: Art, tint: Color }),
+  /** drum : ce sur quoi les objets rebondissent, au milieu. */
+  z.strictObject({ mechanic_type: z.literal("catch"), item: Art, basket: Art, drum: Art, ground: Color, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("whack"), creature: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("stop"), card: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("hop"), hopper: Art, goal: Art, tint: Color }),
@@ -69,11 +70,22 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("hold_fill"), machine: Art, fill: Color }),
   z.strictObject({ mechanic_type: z.literal("slice"), item: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("drive"), car: Art, road: Color, tint: Color }),
-  /** ammo : ce qu'on lance ; target : ce qu'on vise ; ground : la couleur du sol. */
-  z.strictObject({ mechanic_type: z.literal("sling"), tool: Art, ammo: Art, target: Art, ground: Color, tint: Color }),
+  /** ammo : ce qu'on lance ; target : ce qu'on vise ; ground : la couleur du sol.
+   *  layout : posées sur des étagères, sur des rails qui vont et viennent, pendues à une corde, ou portées par un ballon. */
+  z.strictObject({ mechanic_type: z.literal("sling"), layout: z.enum(["shelves", "rails", "ropes", "balloons"]), tool: Art, ammo: Art, target: Art, ground: Color, tint: Color }),
   /** ball : ce qui roule ; bumper : ce qui la fait rebondir. */
   z.strictObject({ mechanic_type: z.literal("roll"), ball: Art, bumper: Art, board: Color, tint: Color }),
-  z.strictObject({ mechanic_type: z.literal("stack"), block: Art, dust: Art, ground: Color, tint: Color }),
+  /** shape : caisse, objet plat, ou boule. base : ce qui porte la pile ; null : une palette. */
+  z.strictObject({ mechanic_type: z.literal("stack"), shape: z.enum(["crate", "flat", "ball"]), base: Art.nullable(), block: Art, dust: Art, ground: Color, tint: Color }),
+  /** can : ce qui est posé sur l'étagère ; moving : les étagères vont et viennent. */
+  z.strictObject({ mechanic_type: z.literal("knock"), can: Art, ball: Art, moving: z.boolean(), ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("balance"), weight: Art, ground: Color, tint: Color }),
+  /** hook : ce qui tient la charge ; bin : où on la lâche. */
+  z.strictObject({ mechanic_type: z.literal("crane"), hook: Art, load: Art, bin: Art, ground: Color, tint: Color }),
+  /** top : qui est assis en haut de la tour. */
+  z.strictObject({ mechanic_type: z.literal("pull"), block: Art, top: Art, ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("rope"), item: Art, ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("catapult"), ammo: Art, bin: Art, ground: Color, tint: Color }),
 ]);
 export type Skin = z.infer<typeof Skin>;
 export type SkinOf<M extends (typeof MECHANICS)[number]> = Extract<Skin, { mechanic_type: M }>;

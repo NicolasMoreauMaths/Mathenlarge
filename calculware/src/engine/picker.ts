@@ -53,9 +53,25 @@ export function openBosses(content: Content, level: Level, target: Target = { ki
   return fitting.length ? fitting : own;
 }
 
+/** Les micro-jeux où la règle du personnage s'applique, et le nombre de manches avant son boss. */
+type House = { signature: (m: Microgame) => boolean; before: number };
+
+/** Dans un chapitre, la règle du personnage doit servir : un micro-jeu où elle s'applique dans chaque moitié, avant le boss. */
+function weave(out: Microgame[], signature: (m: Microgame) => boolean, before: number): void {
+  const half = Math.floor((before - 1) / 2);
+  for (const from of [0, half]) {
+    if (out.slice(from, from + half).some(signature)) continue;
+    const at = out.findIndex((m, i) => i >= from + half && signature(m));
+    if (at < 0) return;
+    const [m] = out.splice(at, 1), fits = (i: number) => out[i - 1]?.mechanic_type !== m!.mechanic_type && out[i]?.mechanic_type !== m!.mechanic_type;
+    const spots = Array.from({ length: half - 1 }, (_, i) => from + half - 1 - i);
+    out.splice(spots.find(fits) ?? spots[0]!, 0, m!);
+  }
+}
+
 /** Un sac neuf : d'abord les mini-jeux jamais rencontrés, puis ceux que l'on n'a pas vus depuis longtemps.
  *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage. */
-function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[]): string[] {
+function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[], house: House | null): string[] {
   const age = (m: Microgame) => (!known.includes(m.id) ? 0 : recent.includes(m.id) ? 2 : 1);
   const left = shuffle(rng, pool).sort((a, b) => age(a) - age(b)), out: Microgame[] = [];
   while (left.length) {
@@ -65,13 +81,14 @@ function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: st
     out.push(next);
     left.splice(left.indexOf(next), 1);
   }
+  if (house) weave(out, house.signature, house.before);
   return out.map((m) => m.id);
 }
 
 /** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
-export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = []): { mg: Microgame; bag: string[] } {
+export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = [], house: House | null = null): { mg: Microgame; bag: string[] } {
   let rest = bag.filter((id) => pool.some((m) => m.id === id));
-  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent);
+  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent, house);
   return { mg: microgameOf(content, rest[0]!), bag: rest.slice(1) };
 }
 

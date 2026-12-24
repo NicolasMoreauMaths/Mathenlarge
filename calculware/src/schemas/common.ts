@@ -27,7 +27,7 @@ export const THEMES = ["fractions", "angles", "ratios", "mental", "graphs", "con
 export const Theme = z.enum(THEMES);
 export type Theme = z.infer<typeof Theme>;
 
-export const MECHANICS = ["click_target", "slider_match", "drag_sort", "keypad_fast", "angle_dial", "cut_bar", "swipe", "catch", "whack", "stop", "hop", "link", "fill_up", "tap_count", "paint", "place_point", "pop_order", "hold_fill", "slice", "drive", "sling", "roll", "stack"] as const;
+export const MECHANICS = ["click_target", "slider_match", "drag_sort", "keypad_fast", "angle_dial", "cut_bar", "swipe", "catch", "whack", "stop", "hop", "link", "fill_up", "tap_count", "paint", "place_point", "pop_order", "hold_fill", "slice", "drive", "sling", "roll", "stack", "knock", "balance", "crane", "pull", "rope", "catapult"] as const;
 export const Mechanic = z.enum(MECHANICS);
 export type Mechanic = z.infer<typeof Mechanic>;
 
