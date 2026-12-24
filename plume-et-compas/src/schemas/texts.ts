@@ -30,6 +30,8 @@ export const Texts = z.strictObject({
   rarities: z.record(z.enum(CARD_RARITIES), Text),
   /** cartes légendaires : ce qu'elles ont de spécial, et le titre du choix quand un boss en propose une */
   legendary: z.strictObject({ note: Text, offer: Text, offer_text: Text, replay: Text, take_back: Text, taken_back: Text }),
+  /** carte améliorée qui coûte moins d'encre ({n} : nouveau coût, {old} : l'ancien) */
+  cheaper: Text,
   tiers: z.record(z.enum(TIERS), Text),
   keywords: z.record(z.enum(CARD_KEYWORDS), Labelled),
   rooms: z.record(z.enum(ROOM_TYPES), Labelled),
