@@ -15,6 +15,7 @@ import { generateMap, reachableNodes } from "./map.ts";
 import type { ActMap } from "./map.ts";
 import { difficultyRange, emptyHistory, pickExercise } from "./quiz.ts";
 import type { QuizHistory, QuizOutcome, QuizResolution } from "./quiz.ts";
+import { rereadFoes, rereadQuiz, rereadStart, rereadStat } from "./rereads.ts";
 import { dailyDeck, dailyModifiers } from "./daily.ts";
 import { nextInt, pick, rngFromSeed, shuffle, weightedPick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
@@ -85,6 +86,8 @@ export type RunState = {
   pending: Pending[];
   /** défi du jour : date et modificateurs tirés ce jour-là */
   daily?: { date: string; modifiers: string[] };
+  /** relecture en cours (absent : première lecture) */
+  reread?: number;
 };
 
 const REWARD_RARITIES = ["common", "uncommon", "rare"] as const;
@@ -99,7 +102,7 @@ export function deckOfRun(run: RunState, content: Content): DeckDef {
 
 /** `deck` : deck de départ (le premier par défaut ; le défi du jour impose le sien).
  *  `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
-export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string }): RunState {
+export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
   const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop") };
@@ -118,6 +121,10 @@ export function newRun(content: Content, opts: { seed: string; level: Level; qui
     rng, screen: { kind: "map" }, pending: [],
   };
   for (const r of start.starting_relics) gainRelic(run, content, r);
+  if (opts.reread && !opts.daily) {
+    run.reread = Math.min(opts.reread, content.rereads.levels.length);
+    applyRunEffects(run, content, rereadStart(run, content));
+  }
   if (opts.daily) {
     const mods = dailyModifiers(content.daily, opts.daily);
     run.daily = { date: opts.daily, modifiers: mods.map((m) => m.id) };
@@ -204,7 +211,7 @@ export function applyRunEffects(run: RunState, content: Content, effects: RunEff
         break;
       }
       case "card_reward": {
-        const cards = rollCards(run, content, "normal", relicStat(content, run.relics, "card_reward_choices", content.rules.rewards.card_choices), run.rng.reward);
+        const cards = rollCards(run, content, "normal", relicStat(content, run.relics, "card_reward_choices", rereadStat(run, content, "card_reward_choices", content.rules.rewards.card_choices)), run.rng.reward);
         if (cards.length) run.pending.push({ kind: "card_reward", cards });
         break;
       }
@@ -256,7 +263,10 @@ function currentTier(run: RunState): Tier | "event" {
 
 /** Tire l'exercice posé par une carte (ou un événement) : étiquettes, niveau de la partie, difficulté du moment. */
 export function drawExercise(run: RunState, content: Content, tags: string[], range?: [number, number]): Exercise | null {
-  const r = range ?? difficultyRange(content.rules, run.act, currentTier(run), run.wrongStreak);
+  const tier = currentTier(run);
+  const up = range ? 0 : rereadQuiz(run, content, tier);
+  const [lo, hi] = range ?? difficultyRange(content.rules, run.act, tier, run.wrongStreak);
+  const r: [number, number] = [Math.min(5, lo + up), Math.min(5, hi + up)];
   const all = tags.includes("any") ? content.rules.themes.map((t) => t.id) : tags;
   return pickExercise(content.exercises, { tags: all, level: run.level, range: r }, run.quiz, run.rng.quiz, content.rules.quiz.recent_window, content.models);
 }
@@ -300,7 +310,7 @@ function priceIn(rng: RngState, range: [number, number], factor: number): number
 
 function openShop(run: RunState, content: Content): Screen {
   const { shop } = content.rules;
-  const factor = relicStat(content, run.relics, "shop_price", 1);
+  const factor = relicStat(content, run.relics, "shop_price", rereadStat(run, content, "shop_price", 1));
   const rng = run.rng.shop;
   const cards = rollCards(run, content, "shop", shop.card_slots, rng).map((c) => {
     const rarity = content.cards[c.id]!.rarity as "common" | "uncommon" | "rare";
@@ -342,6 +352,7 @@ export function enterNode(run: RunState, content: Content, id: string): void {
       const combat = startCombat(content, {
         act: run.act, tier, encounter: enc.id, enemies: enc.enemies,
         deck: run.deck, relics: run.relics, hp: run.hp, maxHp: run.maxHp, streak: run.streak, rng: run.rng.combat,
+        foes: rereadFoes(run, content, tier),
       });
       run.screen = { kind: "combat", combat, node: id };
       syncCombat(run, content);
@@ -375,7 +386,7 @@ function syncCombat(run: RunState, content: Content): void {
   if (tier === "elite") run.stats.elites++;
   if (tier === "boss") run.stats.bosses++;
   const rng = run.rng.reward;
-  const gold = Math.round((nextInt(rng, rewards.gold[tier][0], rewards.gold[tier][1]) + combat.gold) * relicStat(content, run.relics, "gold_gain", 1));
+  const gold = Math.round((nextInt(rng, rewards.gold[tier][0], rewards.gold[tier][1]) + combat.gold) * relicStat(content, run.relics, "gold_gain", rereadStat(run, content, "gold_gain", 1)));
   run.gold += gold;
   const relics: string[] = [];
   const lastAct = run.act >= content.rules.acts.length;
@@ -392,7 +403,7 @@ function syncCombat(run: RunState, content: Content): void {
     if (choices.length) run.pending.push({ kind: "relic_choice", relics: choices });
   }
   if (!(tier === "boss" && lastAct)) {
-    const count = relicStat(content, run.relics, "card_reward_choices", rewards.card_choices);
+    const count = relicStat(content, run.relics, "card_reward_choices", rereadStat(run, content, "card_reward_choices", rewards.card_choices));
     const cards = rollCards(run, content, tier, count, rng);
     if (cards.length) run.pending.push({ kind: "card_reward", cards });
   }
@@ -470,9 +481,12 @@ export function shopRemoveCard(run: RunState): boolean {
 
 // ── Salle d'étude (feu de camp) ───────────────────────────────────────────
 
+/** Part des PV que rend une pause en salle d'étude (en %). */
+export const campfireHeal = (run: RunState, content: Content): number =>
+  relicStat(content, run.relics, "campfire_heal_percent", rereadStat(run, content, "campfire_heal_percent", content.rules.campfire.heal_percent));
 export function campfireRest(run: RunState, content: Content): number {
   if (run.screen.kind !== "campfire" || run.screen.done) return 0;
-  const percent = relicStat(content, run.relics, "campfire_heal_percent", content.rules.campfire.heal_percent);
+  const percent = campfireHeal(run, content);
   const amount = Math.min(run.maxHp - run.hp, Math.round((run.maxHp * percent) / 100));
   run.hp += amount;
   run.screen.done = true;

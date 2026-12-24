@@ -22,7 +22,7 @@ export type Modal =
 export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "settings" | "game";
 
 /** Ce que la dernière partie terminée a rapporté (affiché sur l'écran de bilan). */
-export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean };
+export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean; /** relecture que cette victoire vient d'ouvrir */ opened: number | null };
 
 export const app = {
   content: null as unknown as Content,
@@ -34,7 +34,7 @@ export const app = {
   profile: store.profile() as Profile,
   progress: store.progress() as Progress,
   /** succès tombés pendant la partie en cours, bilan de la partie terminée */
-  recap: { earned: [], score: null, record: false } as RunRecap,
+  recap: { earned: [], score: null, record: false, opened: null } as RunRecap,
   /** écran d'où l'on a ouvert une page (aide, paramètres…) : on y revient avec « retour » */
   from: "title" as View,
   /** message bref affiché en haut d'une page (réglage appliqué, progression effacée…) */
@@ -51,6 +51,8 @@ export const app = {
   training: null as { after: "start" | "daily" | "back"; from: View } | null,
   /** code de partie saisi avant l'entraînement */
   newSeed: "",
+  /** relecture choisie sur l'écran « Nouvelle partie » (null : la plus haute ouverte) */
+  newReread: null as number | null,
   /** deck choisi sur l'écran « Nouvelle partie » */
   newDeck: null as string | null,
 };

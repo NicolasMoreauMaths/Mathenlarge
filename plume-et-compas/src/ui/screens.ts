@@ -7,7 +7,9 @@ import { resolveQuiz } from "../engine/quiz.ts";
 import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
 import { exerciseById } from "../engine/models.ts";
-import { deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { campfireHeal, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { rereadLevels, rereadOpen } from "../engine/rereads.ts";
+import type { RereadLevel } from "../schemas/rereads.ts";
 import type { RunState } from "../engine/run.ts";
 import { app } from "./app.ts";
 import type { DeckDef } from "../schemas/decks.ts";
@@ -87,6 +89,27 @@ export function chosenDeck(): DeckDef {
   return decks.find((d) => d.id === (app.newDeck ?? app.profile.deck)) ?? decks[0]!;
 }
 
+/** Relecture la plus haute ouverte pour ce deck, et celle choisie sur l'écran « Nouvelle partie » (la dernière ouverte par défaut). */
+export const openReread = (deck: string): number => rereadOpen(app.progress.career, C(), deck);
+export const chosenReread = (deck: string): number => Math.min(app.newReread ?? openReread(deck), openReread(deck));
+export const rereadName = (n: number): string => (n ? fmt(C().rereads.texts.level, { n }) : C().rereads.texts.first);
+const ruleCard = (l: RereadLevel, i: number): string => `<article class="mod reread-rule">${icon(l.icon)}<div><small>${esc(rereadName(i + 1))}</small><b>${esc(l.name)}</b><p>${esc(l.text)}</p></div></article>`;
+/** Les règles d'une relecture, la plus récente en premier. */
+export const rereadRules = (n: number): string => (n ? `<div class="mods compact">${rereadLevels(C(), n).map(ruleCard).reverse().join("")}</div>` : `<p class="lead small">${esc(C().rereads.texts.none)}</p>`);
+
+function rereadPicker(deck: DeckDef): string {
+  const t = C().rereads.texts, max = C().rereads.levels.length;
+  const open = openReread(deck.id), n = chosenReread(deck.id);
+  const head = `<h2>${icon("ui-relecture")}${esc(t.title)}</h2>`;
+  if (!open) return `<section class="reread closed">${head}<p class="lead small">${esc(fmt(t.closed, { deck: deck.name }))}</p></section>`;
+  const steps = Array.from({ length: max + 1 }, (_, i) =>
+    `<button type="button" class="re-step ${i === n ? "on" : ""}" data-act="reread" data-arg="${i}" aria-pressed="${i === n}" aria-label="${esc(rereadName(i))}" ${i > open ? "disabled" : ""}>${i > open ? icon("ui-cadenas") : i || icon("ui-deck")}</button>`).join("");
+  return (
+    `<section class="reread" style="--deck:${deck.color}">${head}<p class="lead small">${esc(t.lead)}</p><div class="re-steps">${steps}</div>` +
+    `<h3>${esc(rereadName(n))}</h3>${rereadRules(n)}<p class="lead small">${esc(n && n === open ? (n === max ? t.last : fmt(t.next, { n })) : "")}</p></section>`
+  );
+}
+
 /** Ce que contient un deck : façon de jouer, objet et cartes de départ. */
 function deckDetails(d: DeckDef): string {
   const { cards, relics, ui } = C();
@@ -110,8 +133,8 @@ export function newScreen(): string {
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
     `</div>` +
     `<h2>${esc(ui.decks.title)}</h2><p class="lead small">${esc(ui.decks.lead)}</p><div class="decks">` +
-    decks.map((d) => `<button type="button" class="deck-pick ${deck.id === d.id ? "on" : ""}" style="--deck:${d.color}" data-act="pickdeck" data-arg="${d.id}" aria-pressed="${deck.id === d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("") +
-    `</div>${deckDetails(deck)}` +
+    decks.map((d) => `<button type="button" class="deck-pick ${deck.id === d.id ? "on" : ""}" style="--deck:${d.color}" data-act="pickdeck" data-arg="${d.id}" aria-pressed="${deck.id === d.id}"><span class="sprite">${art(d.hero)}</span>${openReread(d.id) ? `<em class="re-badge">${icon("ui-relecture")}${openReread(d.id)}</em>` : ""}<b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("") +
+    `</div>${rereadPicker(deck)}${deckDetails(deck)}` +
     `<details class="seed"><summary>Jouer la même partie que tes camarades</summary>` +
     `<label for="seed">Code de partie (facultatif) : le même code donne la même carte et les mêmes ennemis.</label>` +
     `<input id="seed" type="text" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. PLUME7"></details>` +
@@ -289,7 +312,7 @@ function hudWide(run: RunState, hp: number): string {
     `<span class="hud-stat hp" data-hud="hp" ${tip("Tes points de vie")}>${icon("ui-coeur")}<b>${hp}</b>/${run.maxHp}</span>` +
     `<span class="hud-stat gold" ${tip("Tes pièces")}>${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<div class="hud-relics">${relics}</div>` +
-    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)} · code ${esc(run.seed)}</small></span>` +
+    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)}${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""} · code ${esc(run.seed)}</small></span>` +
     (run.screen.kind === "map" ? "" : `<button type="button" class="hud-btn text" data-act="modal" data-arg="map">${icon("ui-carte")}Carte</button>`) +
     `<button type="button" class="hud-btn text deck" data-act="modal" data-arg="deck">${icon("ui-deck")}Deck <b>${run.deck.length}</b></button>` +
     `</header>`
@@ -639,7 +662,7 @@ export function shopScreen(run: RunState): string {
 export function campfireScreen(run: RunState): string {
   if (run.screen.kind !== "campfire") return "";
   const t = C().texts.campfire;
-  const percent = relicStat(C(), run.relics, "campfire_heal_percent", C().rules.campfire.heal_percent);
+  const percent = campfireHeal(run, C());
   const healed = Math.min(run.maxHp - run.hp, Math.round((run.maxHp * percent) / 100));
   const canRevise = upgradableCards(run, C()).length > 0;
   const done = run.screen.done;
@@ -672,11 +695,12 @@ export function endScreen(run: RunState): string {
     `<main class="page paper end ${won ? "won" : "lost"}"><div class="end-main">` +
     `<div class="end-art">${won ? art(deckOfRun(run, C()).hero) : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
     `<h1 class="logo small">${esc(e.label)}</h1><p class="lead">${esc(e.text)}</p>` +
+    (won ? rereadNews(run) : "") +
     `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
     `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
     `<li><b>${st.combats}</b><span>combats gagnés</span></li><li><b>${run.act}/${rules.acts.length}</b><span>chapitre</span></li><li><b>${esc(run.seed)}</b><span>code de partie</span></li></ul>` +
     recapHtml(run) +
-    `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
+    `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", app.recap.opened ? `${icon("ui-relecture")}${esc(C().rereads.texts.go)}` : `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
     (themes || missed ? `<div class="end-side">` +
       (themes ? `<h2>Par thème</h2><ul class="by-theme">${themes}</ul>` : "") +
       (missed ? `<h2>À revoir</h2><p class="lead small">Touche une question pour voir sa correction.</p>${missed}` : "") + `</div>` : "") +
@@ -685,6 +709,15 @@ export function endScreen(run: RunState): string {
 }
 
 /** Ce que la partie a rapporté : score du défi du jour, succès obtenus. */
+/** Bilan d'une victoire : la relecture qu'elle vient d'ouvrir. */
+function rereadNews(run: RunState): string {
+  const { texts: t, levels } = C().rereads;
+  const deck = deckOfRun(run, C()).name;
+  const n = app.recap.opened;
+  if (n) return `<section class="reread news"><h2>${icon("ui-relecture")}${esc(fmt(t.opened, { n, deck }))}</h2><p class="lead small">${esc(t.opened_text)}</p>${ruleCard(levels[n - 1]!, n - 1)}</section>`;
+  return run.reread === levels.length ? `<section class="reread news"><h2>${icon("ui-trophee")}${esc(fmt(t.master, { deck }))}</h2></section>` : "";
+}
+
 function recapHtml(run: RunState): string {
   const { ui, achievements } = C();
   const r = app.recap;
@@ -755,9 +788,10 @@ export function modalHtml(run: RunState | null): string {
     }
     case "menu":
       if (app.training) return wrap("Pause", `<div class="choices-list">${btn("close", "Reprendre", "primary big")}${soundRow()}${btn("guideskip", esc(content.guide.skip), "big ghost")}</div>`);
-      return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
+      return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b>${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""}</p><div class="choices-list">` +
         btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
+        (run.reread ? `<h3 class="cited">${esc(C().rereads.texts.rules)}</h3>${rereadRules(run.reread)}` : "") +
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
     case "map": return wrap(`Chapitre ${run.act} · ${actOf(run).name}`, mapCanvas(run, { horizontal: isWide(), readonly: true }) + legendList(), "tall map-modal");

@@ -57,6 +57,8 @@ function withRun(career: Tally, run: RunState, finished: boolean, score: number)
     add(out, "wins", t.victory ?? 0);
     add(out, `wins@${run.level}`, t.victory ?? 0);
     if (run.deckId) { add(out, `runs@${run.deckId}`, 1); add(out, `wins@${run.deckId}`, t.victory ?? 0); }
+    // une victoire ouvre la relecture suivante de ce deck
+    if (run.deckId && t.victory) { raise(out, `reread@${run.deckId}`, (run.reread ?? 0) + 1); raise(out, "best_reread", run.reread ?? 0); }
     if (run.daily) { add(out, "daily_runs", 1); add(out, "daily_wins", t.victory ?? 0); raise(out, "best_score", score); }
   }
   return out;

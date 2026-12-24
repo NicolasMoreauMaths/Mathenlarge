@@ -16,7 +16,7 @@ export const RUN_STATS = [
 /** Ce que le moteur sait mesurer sur TOUTES les parties terminées (plus celle en cours). */
 export const CAREER_STATS = [
   "runs", "wins", "correct", "hinted", "wrong", "answers", "combats", "elites", "bosses", "rooms", "theme_ok",
-  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "daily_streak", "best_daily_streak", "daily_days",
+  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "best_reread", "daily_streak", "best_daily_streak", "daily_days",
 ] as const;
 export const SCOPES = ["run", "career"] as const;
 /** Statistiques que l'on peut restreindre à un niveau de classe, ou à un deck. */

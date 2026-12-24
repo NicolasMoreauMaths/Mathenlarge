@@ -535,6 +535,8 @@ export type CombatSetup = {
   maxHp: number;
   streak: number;
   rng: RngState;
+  /** ce que la relecture en cours donne aux adversaires */
+  foes?: { hpFactor: number; statuses: { status: string; stacks: number }[] };
 };
 
 export function startCombat(content: Content, setup: CombatSetup): CombatState {
@@ -558,9 +560,9 @@ export function startCombat(content: Content, setup: CombatSetup): CombatState {
   setup.enemies.forEach((id, i) => {
     const def = content.enemies[id];
     if (!def) throw new Error(`ennemi inconnu : ${id}`);
-    const hp = nextInt(rng, def.hp.min, def.hp.max);
+    const hp = Math.round(nextInt(rng, def.hp.min, def.hp.max) * (setup.foes?.hpFactor ?? 1));
     const enemy: EnemyState = { uid: i + 1, id, hp, maxHp: hp, block: 0, statuses: {}, history: [], next: "" };
-    for (const s of def.start_statuses ?? []) enemy.statuses[s.status] = { stacks: s.stacks };
+    for (const s of [...(def.start_statuses ?? []), ...(setup.foes?.statuses ?? [])]) enemy.statuses[s.status] = { stacks: (enemy.statuses[s.status]?.stacks ?? 0) + s.stacks };
     state.enemies.push(enemy);
     chooseNextMove(state, content, enemy);
   });
