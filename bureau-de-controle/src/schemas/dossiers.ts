@@ -11,6 +11,9 @@ export const Line = z.strictObject({
   text: Text,
   /** la même ligne en LaTeX, sans $ : affichée à la place du texte quand elle existe */
   math_latex: Text.refine((s) => !s.includes("$"), "écrire le LaTeX sans les $").optional(),
+  /** méthode des flèches : l'opération écrite sur la flèche de gauche et sur celle de droite, entre la ligne d'avant et celle-ci */
+  op_left: Text.optional(),
+  op_right: Text.optional(),
 });
 export type Line = z.infer<typeof Line>;
 
@@ -50,6 +53,11 @@ export const Dossier = z
     const ids = d.lines.map((l) => l.id);
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (new Set(ids).size !== ids.length) issue("lines", "deux lignes portent le même id");
+    d.lines.forEach((l, i) => {
+      if (!l.op_left !== !l.op_right) issue("lines", `${l.id} : une flèche de chaque côté attendue (op_left et op_right)`);
+      if (l.op_left && i === 0) issue("lines", `${l.id} : pas de flèches avant la première ligne`);
+      if (l.op_left !== l.op_right && l.id !== d.fault_line_id) issue("lines", `${l.id} : flèches différentes à gauche et à droite, alors que l'erreur n'est pas sur cette ligne`);
+    });
     if (d.is_valid) return;
     if (!ids.includes(d.fault_line_id)) {
       issue("fault_line_id", `« ${d.fault_line_id} » n'est l'id d'aucune ligne (lignes : ${ids.join(", ")})`);

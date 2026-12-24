@@ -41,6 +41,25 @@ test("CSV : colonnes inconnues et LaTeX incomplet signalés", () => {
   assert.equal(problems.length, 2);
 });
 
+test("CSV : flèches d'une équation, identiques ou différentes des deux côtés", () => {
+  const { dossiers, problems } = csvToDossiers("lignes;flèches\n3x + 7 = 22 | 3x = 29 | x = 29/3;\" | −7 ; +7 | ÷ 3\"\n");
+  assert.deepEqual(problems, []);
+  assert.deepEqual(dossiers[0]!.lines, [
+    { id: "l1", text: "3x + 7 = 22" }, { id: "l2", text: "3x = 29", op_left: "−7", op_right: "+7" }, { id: "l3", text: "x = 29/3", op_left: "÷ 3", op_right: "÷ 3" },
+  ]);
+  assert.equal(csvToDossiers("lignes;flèches\na | b;−7\n").problems.length, 1);
+});
+
+test("équations livrées : méthode des flèches partout", () => {
+  const list = validateContent(readRawContent()).content!.dossiers.filter((d) => d.theme === "equations");
+  assert.ok(list.length > 0);
+  for (const d of list) d.lines.forEach((l, i) => {
+    // seul un développement passe d'une ligne à l'autre sans flèches
+    if (i > 0 && !d.lines[i - 1]!.text.includes("(")) assert.ok(l.op_left, `${d.id} ${l.id} : flèches attendues`);
+    if (d.lines[i + 1]?.op_left) assert.match(l.math_latex ?? "", /\\boxed\{/, `${d.id} ${l.id} : terme à entourer`);
+  });
+});
+
 test("fusion : ignorer ou remplacer les identifiants déjà présents", () => {
   const base = [{ id: "a", v: 1 }, { id: "b", v: 1 }], more = [{ id: "b", v: 2 }, { id: "c", v: 2 }];
   assert.deepEqual(mergeDossiers(base, more, "skip"), { dossiers: [base[0], base[1], more[1]], added: 1, replaced: 0, skipped: 1 });
