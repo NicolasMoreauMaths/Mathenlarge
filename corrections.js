@@ -27,6 +27,8 @@
    dessinées par la page et les identifiants restent valables.
 
    Une fiche peut refuser le système : <body data-cq="non">.
+   C'est le cas des feuilles à thème : elles gardent la même révision
+   espacée, avec leur propre affichage (voir fiche-theme.js).
    À placer en fin de page : <script src="corrections.js" defer></script>
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -84,6 +86,11 @@
       ecrire(d);
     }
   }
+  /* Pour les feuilles à thème, qui ont leur propre affichage (voir fiche-theme.js) */
+  window.MelRetravailler = {
+    memorise: memoriser, coupe: coupe,
+    due: function (cle) { var p = lire()[PAGE], x = p && p.q[cle]; return !!x && estDue(x); }
+  };
   /* Petit message en bas de l'écran (révision espacée) */
   function annonce(texte) {
     var a = document.getElementById('cq-annonce');
@@ -420,6 +427,9 @@
     c.querySelectorAll('.katex-mathml,.cq-row,.cq-panel,.cq-bar,.hints-section,.btn-row,script,style,svg,table,button').forEach(function (x) { x.remove(); });
     var t = norm(c.textContent).replace(/\s+/g, ' ').trim();
     if (sansEtiquette) t = t.replace(RX_L, '').trim();
+    return coupe(t);
+  }
+  function coupe(t) {
     if (t.length <= 110) return t;
     var c2 = t.slice(0, 107).replace(/\s+\S*$/, '');
     var o = c2.lastIndexOf('\\('), f = c2.lastIndexOf('\\)');

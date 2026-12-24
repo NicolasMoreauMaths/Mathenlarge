@@ -140,7 +140,6 @@
   .bilan button:hover{background:#eef1fb;}
   .bilan button[aria-pressed=true]{background:var(--encre);color:#fff;}
   .piece{margin-top:1rem;background:var(--ciel);color:var(--sur-ciel);border-radius:10px;overflow:hidden;width:min(100%,560px);font-weight:600;animation:vient .4s;}
-  .piece{scroll-margin:calc(var(--barre) + 14px) 0 18px;}
   .piece canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;}
   .piece p{padding:.2rem 1.1rem .8rem;}
 
@@ -223,7 +222,7 @@
   @media print{.scratch,.sb{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
 </style>
 </head>
-<body>
+<body data-cq="non">
 <nav class="barre" aria-label="Progression">
   <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
   <div class="jalons" id="jalons"></div>
@@ -425,6 +424,7 @@
   </section>
 </main>
 
+<script src="fiche-theme.js"></script>
 <script src="parc-attractions/plan.js"></script>
 <script src="parc-attractions/parc.js"></script>
 <script>
@@ -451,8 +451,9 @@ Q.forEach(q => {
   q.querySelector('.indice').insertAdjacentHTML('beforeend', '<button type="button" class="lien b-indice2" aria-expanded="false">Encore un indice</button>');
   q.querySelector('.b-indice2').addEventListener('click', e => { const o = q.classList.toggle('montre-indice2'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer le deuxième indice' : 'Encore un indice'; });
   $$('.bilan button', q).forEach(b => b.addEventListener('click', () => {
-    etat[q.id] = etat[q.id]===b.dataset.e ? undefined : b.dataset.e; retirePiece(); progression(true);
-    if(etat[q.id]==='ok') posePiece(b.parentNode);
+    const avant = etat[q.id]; etat[q.id] = choisit(q, avant, b.dataset.e); retirePiece(); progression(true);
+    if(etat[q.id]==='ok' && avant!=='ok') posePiece(q.querySelector('.correction'));
+    if(etat[q.id]) releve(q, () => ouvre(q, false));
   }));
 });
 function ouvre(q, oui){
@@ -462,7 +463,6 @@ function ouvre(q, oui){
 function retirePiece(){ $$('.piece').forEach(p => { parc.oublie(p.querySelector('canvas')); p.remove(); }); }
 function posePiece(apres){
   const n = nbOk(); apres.insertAdjacentHTML('afterend', `<div class="piece" role="status"><canvas width="1120" height="672"></canvas><p>${message(n)}</p></div>`);
-  $('.piece').scrollIntoView({block:'nearest', behavior:Parc.calme ? 'auto' : 'smooth'});
   const c = $('.piece canvas'), v = parc.vue(c, MODE==='nuit' ? QUAI : zone(n));
   setTimeout(() => { if(c.isConnected) parc.zoome(v, null, 1300); }, MODE==='nuit' ? 800+1500*(PAS[n]-PAS[n-1]) : 2300);
 }
@@ -504,5 +504,6 @@ maths(document.body);
     <script src="calculatrice.js" defer></script>
 <script src="imprimer.js" defer></script>
 <script src="indices.js" defer></script>
+<script src="corrections.js" defer></script>
 </body>
 </html>
