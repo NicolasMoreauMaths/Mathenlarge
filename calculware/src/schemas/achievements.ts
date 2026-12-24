@@ -39,6 +39,8 @@ export const Achievement = z.strictObject({
   description: shortText(110),
   condition: Condition,
   reward_tokens: PosInt,
+  /** XP gagnée une seule fois sur Mathenlarge (10, 25 ou 50 selon la difficulté). */
+  site_xp: PosInt,
   secret: z.boolean(),
 });
 export type Achievement = z.infer<typeof Achievement>;

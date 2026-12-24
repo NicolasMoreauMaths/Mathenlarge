@@ -31,7 +31,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/voices.json` | la lecture à voix haute : voix préférées, façon de dire les symboles et les unités |
 | `src/data/mystery.json` | les pages du dossier 404 : dans quelle enquête, derrière quel objet, et combien il en faut pour la dernière enquête |
 | `src/data/career.json` | les points, les grades, le bureau du joueur, ses décors et ses souvenirs |
-| `src/data/achievements.json` | les succès et leurs conditions |
+| `src/data/achievements.json` | les succès et leurs conditions (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `src/data/rules.json` | l'équilibrage : vitesses, pénalités, limites des rangs, accusation |
 | `src/data/audio.json` | les recettes des musiques, ambiances et bruitages (aucun fichier son) |
 | `src/data/settings.json` | les réglages de départ du joueur |

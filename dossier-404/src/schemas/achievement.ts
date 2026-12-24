@@ -22,6 +22,7 @@ export const Achievement = z.strictObject({
   id: Id, name: Text, description: Text,
   icon: z.enum(["spark", "target", "magnifier", "compass", "feather", "folder", "thread", "star", "repeat", "crown", "page", "gift", "desk"]),
   condition: Condition,
+  site_xp: z.number().int().min(1).describe("XP gagnée une seule fois sur Mathenlarge : 10, 25 ou 50 selon la difficulté"),
 });
 export const Achievements = z.array(Achievement).min(1);
 export type Achievement = z.infer<typeof Achievement>;

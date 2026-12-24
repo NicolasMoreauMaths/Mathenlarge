@@ -138,6 +138,14 @@ const KEY=()=>'atelierGeo.'+CFG.id;
 function loadProg(){try{return JSON.parse(localStorage.getItem(KEY()))||{}}catch(_){return{}}}
 function saveProg(p){try{localStorage.setItem(KEY(),JSON.stringify(p))}catch(_){}}
 function loadCur(){try{const c=JSON.parse(localStorage.getItem(KEY()+'.cur'));if(c&&c.ex&&Date.now()-c.t<3*864e5)return c;}catch(_){}return null;}
+/* XP sur Mathenlarge (xp-ateliers.js) : chaque niveau réussi compte une fois, même s'il l'a été avant */
+const XP_NIVEAU=10;
+function crediterXP(){
+  if(!window.mlXpAteliers)return 0;
+  const pr=loadProg(),o={};
+  CFG.levels.forEach((L0,i)=>{if(!L0.free&&(pr['n'+(i+1)]||{}).best>0)o[CFG.id+'-n'+(i+1)]=XP_NIVEAU;});
+  return mlXpAteliers.crediter('geometrie',o);
+}
 let saveT=0;
 function saveCur(inWork){
   clearTimeout(saveT);
@@ -850,6 +858,7 @@ function validate(){
     const pr=loadProg(),k='n'+S.ex.level;pr[k]=pr[k]||{best:0,done:0};pr[k].best=Math.max(pr[k].best,stars);pr[k].done++;saveProg(pr);
     const msg=pick(['Bravo !','Parfait !','Excellent travail !','Superbe construction !']);
     let txt=CFG.successMsg?CFG.successMsg(S.ex,v):'Ta construction est juste.';
+    const xp=crediterXP();if(xp)txt+=` <b>+${xp} XP</b>`;
     setFb('ok',msg,txt,stars);
     if(inQuest()){questDone(stars);
       $('#fb [role=status]').insertAdjacentHTML('beforeend',`<a class="fb-quete" href="${QUETE}#c${QM.ch}">📜 Mission accomplie ! Retour à la quête →</a>`);}
@@ -1112,10 +1121,11 @@ function openLevel(lv){
 }
 function goHome(){saveCur(false);$('#work').classList.add('hidden');$('#home').classList.remove('hidden');renderHome();closeModal();setFb(null);}
 function renderHome(){
+  crediterXP();
   const pr=loadProg();
   $('#levels').innerHTML=CFG.levels.map((L0,i)=>{
     const l=i+1,p=pr['n'+l]||{best:0,done:0};
-    const prog=L0.free?`<span>Pas de validation : tu explores</span>`:`<span class="stars" aria-label="Meilleur score : ${p.best} sur 3">${'<i>★</i>'.repeat(p.best)}${'★'.repeat(3-p.best)}</span><span>${p.done?'Réussi '+p.done+' fois':'Pas encore fait'}</span>`;
+    const prog=L0.free?`<span>Pas de validation : tu explores</span>`:`<span class="stars" aria-label="Meilleur score : ${p.best} sur 3">${'<i>★</i>'.repeat(p.best)}${'★'.repeat(3-p.best)}</span><span>${p.done?'Réussi '+p.done+' fois':'Pas encore fait'+(window.mlXpAteliers?' · +'+XP_NIVEAU+' XP':'')}</span>`;
     return `<button class="lvl" style="--c:${L0.col}" data-open="${l}">${L0.cls?`<span class="cls">${L0.cls}</span>`:''}<div class="lvl-top"><div class="pic"><svg viewBox="0 0 50 50" fill="none" aria-hidden="true">${L0.pic||''}</svg></div><div><span class="num">${L0.free?'Exploration':'Niveau '+l}</span><b>${L0.name}</b><small>${L0.desc}</small></div></div><div class="prog">${prog}</div></button>`;
   }).join('');
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openLevel(+b.dataset.open));

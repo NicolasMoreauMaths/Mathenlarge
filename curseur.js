@@ -18,13 +18,19 @@
 
   var CLE = 'mathenlarge_curseur';
   // Seuils d'XP des grades G → S : doivent rester égaux aux « next » de XP_RANKS dans index.html
-  var SEUILS = [100, 350, 900, 2000, 4000, 5500, 8500];
+  var SEUILS = [100, 400, 1200, 3000, 6000, 9500, 14000];
+  // Grade obtenu avec les seuils d'avant (voir xp-ateliers.js) : il reste acquis
+  var ANCIENS_SEUILS = [100, 350, 900, 2000, 4000, 5500, 8500];
 
   function rangActuel() {
-    var xp = 0;
-    try { xp = parseInt(localStorage.getItem('mathenlarge_xp_total')) || 0; } catch (e) {}
-    for (var i = 0; i < SEUILS.length; i++) if (xp < SEUILS[i]) return i;
-    return SEUILS.length;
+    var xp = 0, acquis = null, rang = 0;
+    try {
+      xp = parseInt(localStorage.getItem('mathenlarge_xp_total')) || 0;
+      acquis = localStorage.getItem('mathenlarge_rang_acquis');
+    } catch (e) {}
+    var seuils = acquis === null ? ANCIENS_SEUILS : SEUILS;   // pas encore passé par l'accueil depuis le changement
+    while (rang < seuils.length && xp >= seuils[rang]) rang++;
+    return Math.max(rang, Math.min(SEUILS.length, parseInt(acquis) || 0));
   }
   function estDecembre() { return new Date().getMonth() === 11; }
 

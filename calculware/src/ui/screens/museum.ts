@@ -9,6 +9,7 @@ import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { clamp, h } from "../dom.ts";
 import { placeOf } from "../scene.ts";
+import { onSite } from "../site.ts";
 import { trinket } from "../trinket.ts";
 import { rarityKey } from "./capsules.ts";
 import { hub } from "./hub.ts";
@@ -90,7 +91,7 @@ export const museum = (app: App, start: Tab = "items", open: string | null = nul
     const got = app.profile.achievements.includes(a.id), hide = a.secret && !got, { value, goal } = progressOf(content, app.profile, a);
     return h("article", { class: `poster medal ${got ? "got" : ""}` }, icon(got ? "trophee" : hide ? "cadenas" : "medaille"), h("div", {}, h("h2", {}, hide ? t("museum.secret") : a.name), h("p", {}, hide ? t("museum.secret_text") : a.description),
       got || hide || goal <= 1 ? null : h("div", { class: "meter", style: `--p:${Math.min(1, value / goal)}`, role: "img", "aria-label": `${Math.min(value, goal)} / ${goal}` }, h("i"), h("span", {}, `${formatNumber(Math.min(value, goal))} / ${formatNumber(goal)}`))),
-      h("span", { class: "prize-tokens" }, icon("jeton"), String(a.reward_tokens)));
+      h("div", { class: "prizes" }, h("span", { class: "prize-tokens" }, icon("jeton"), String(a.reward_tokens)), onSite() ? h("small", {}, t("museum.site_xp", { n: a.site_xp })) : null));
   }));
 
   const TABS: [Tab, string, string][] = [["items", t("museum.items"), "sablier-horizontal"], ["album", t("museum.album"), "album"], ["people", t("museum.people"), "chapiteau"], ["success", t("museum.success"), "trophee"]];

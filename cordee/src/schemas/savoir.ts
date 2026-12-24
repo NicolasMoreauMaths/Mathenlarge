@@ -42,6 +42,6 @@ export const Progression = z.strictObject({
     ])).min(1),
   }),
   categoriesSucces: z.array(z.strictObject({ id: Id, nom: Texte, icone: Id })),
-  succes: z.array(z.strictObject({ id: Id, categorie: Id, nom: Texte, desc: TexteATrous, quand: Evenement.optional(), si: Formule })),
+  succes: z.array(z.strictObject({ id: Id, xpSite: EntierPositif.describe("XP gagnée sur Mathenlarge, une seule fois (xp-ateliers.js)"), categorie: Id, nom: Texte, desc: TexteATrous, quand: Evenement.optional(), si: Formule })),
 });
 export type Progression = z.infer<typeof Progression>;

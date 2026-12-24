@@ -3,6 +3,7 @@ import { D, E, M, R, t, tt, typo } from "./contexte.ts";
 import { annoncer, resumePaquets } from "./animations.ts";
 import { profil, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
+import { crediterSucces, surLeSite } from "./site.ts";
 import type { Evenement, ResumeSucces } from "../engine/types.ts";
 
 const { altitude: XP, etoiles: ETOILES, categoriesSucces } = M.contenu.progression;
@@ -100,17 +101,17 @@ function verifierSucces(ev: Evenement, delai: number): void {
   neufs.forEach((id, k) => {
     profil.trophees[id] = jourCle();
     gagnerXp(XP.succes);
-    const { nom } = M.SUCCES.find((x) => x.id === id)!;
-    setTimeout(() => { annoncer(D.icone("trophee") + " " + t("annonces.succes", { nom, gain: XP.succes })); son("debloque"); }, delai + k * R.delais.entreAnnonces);
+    const { nom } = M.SUCCES.find((x) => x.id === id)!, xp = crediterSucces([id]);
+    setTimeout(() => { annoncer(D.icone("trophee") + " " + t("annonces.succes", { nom, gain: XP.succes, xp })); son("debloque"); }, delai + k * R.delais.entreAnnonces);
   });
   sauverProfil();
 }
 export function htmlSucces(): string {
   const n = M.SUCCES.filter((s) => profil.trophees[s.id]).length;
-  return `<p>${tt("succes.intro", { n, gain: XP.succes })}</p>` + categoriesSucces.map((cat) =>
+  return `<p>${tt("succes.intro", { n, gain: XP.succes })}${surLeSite() ? " " + tt("succes.intro_xp") : ""}</p>` + categoriesSucces.map((cat) =>
     `<div class="progres-classe">${cat.nom}</div><div class="succes-grille">` + M.SUCCES.filter((s) => s.categorie === cat.id).map((s) => {
       const ok = !!profil.trophees[s.id];
-      return `<div class="succes${ok ? " obtenu" : ""}"><i class="medaille">${D.icone(ok ? cat.icone : "cadenas")}</i><div><b>${s.nom}</b><small>${typo(s.desc)}</small></div></div>`;
+      return `<div class="succes${ok ? " obtenu" : ""}"><i class="medaille">${D.icone(ok ? cat.icone : "cadenas")}</i><div><b>${s.nom}</b><small>${typo(s.desc)}</small></div>${surLeSite() ? `<span class="xp-site">${t("succes.xp", { xp: s.xpSite })}</span>` : ""}</div>`;
     }).join("") + "</div>").join("");
 }
 

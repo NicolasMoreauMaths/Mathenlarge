@@ -88,7 +88,7 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `modifiers.json` | modificateurs de série |
 | `pranks.json` | farces : effet, temps ajouté, gestes et micro-jeux où elles sont interdites |
 | `collectibles.json` | bibelots et catégories |
-| `achievements.json` | succès |
+| `achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `rules.json` | tempo, modes, difficultés, médailles, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
 | `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |

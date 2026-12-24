@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="curseur.js" defer></script>
+<script src="xp-ateliers.js"></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2238,6 +2239,8 @@ function partiePropre(o){
   const br={}; for(const n of ["4e","3e"]) if(branche((o.br||{})[n])) br[n]=o.br[n];
   return { niveau:o.niveau, pseudo:nomValide(o.pseudo)?o.pseudo:nomsAuHasard(1)[0], avatar:av, etoiles:et, br };
 }
+/* XP sur Mathenlarge (xp-ateliers.js) : chaque défi réussi compte une fois sur cet appareil, 25 pour un défi final et 10 pour les autres */
+function crediterXP(){ if(!window.mlXpAteliers) return 0; const o={}; for(const d of DEFIS) if(fait(d.id)) o[d.id]=d.boss?25:10; return mlXpAteliers.crediter("pause-maths",o); }
 const sommeEtoiles = o => Object.values(o.etoiles).reduce((a,b)=>a+b,0);
 /* bil : le résumé affiché dans l'espace du professeur (constellation, étoiles gagnées, étoiles possibles) */
 const partie = () => ({ v:1, niveau:etat.niveau, pseudo:etat.pseudo, avatar:etat.avatar, etoiles:etat.etoiles, br:etat.br,
@@ -3040,13 +3043,14 @@ function reussir(d){
   const gagne=calculEtoiles(d), ancien=etat.etoiles[d.id]||0;
   const avant=new Set(defisNiveau().filter(dispo).map(x=>x.id));
   etat.etoiles[d.id]=Math.max(ancien,gagne);
-  majEntete(); enregistrer(true); const totApres=totalEtoiles();
+  majEntete(); enregistrer(true); const xp=crediterXP(), totApres=totalEtoiles();
   const neufs=defisNiveau().filter(x=>dispo(x)&&!avant.has(x.id)&&!fait(x.id));
   const cadeaux=[]; AVATAR.forEach(cat=>cat.items.forEach((it,i)=>{ if(it.s>totAvant && it.s<=totApres) cadeaux.push({cat,it,i}); }));
   let h=`<canvas class="pix heros vivant" id="heros"></canvas><div style="font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:var(--c);font-weight:700">${d.boss?"Défi final réussi":"Étoile allumée"}</div>
     <h2>${gagne===3?"Parfait !":gagne===2?"Bravo !":"Défi réussi !"}</h2>
     <div class="trio">${[1,2,3].map(i=>`<svg viewBox="-12 -12 24 24" class="${i<=gagne?"allumee":""}"><path d="${ETOILE}" fill="${i<=gagne?"#FFD66B":"rgba(255,255,255,.15)"}"/></svg>`).join("")}</div>`;
   if(temps!==null) h+=`<p style="margin:2px 0;color:var(--doux)">Ton temps : <b style="color:var(--texte)">${fmt(temps)}</b></p>`;
+  if(xp) h+=`<p style="margin:2px 0;color:var(--or);font-weight:700">+${xp} XP sur Mathenlarge</p>`;
   if(ancien>gagne) h+=`<p style="margin:2px 0;color:var(--doux)">Ton record de ${ancien} ★ est conservé.</p>`;
   if(gagne<3) h+=`<p style="margin:4px 0;color:var(--doux);font-size:.9rem">${d.chrono?"Plus rapide, tu gagnerais une étoile de plus. Rejoue quand tu veux : les questions changent à chaque fois.":"Chaque erreur et chaque indice coûtent une étoile. Sur le prochain défi, prends le temps de vérifier avant de valider !"}</p>`;
   const boss=DEFIS.find(x=>x.branche===d.branche && x.etoilesRequises);
@@ -3974,13 +3978,13 @@ function listeProf(){
 }
 
 /* ================= DÉMARRAGE ================= */
-function connecter(sv){ Object.assign(etat,{ niveau:sv.niveau, saison:1, pseudo:sv.pseudo, avatar:sv.avatar, etoiles:sv.etoiles, br:sv.br, vus:new Set(), connecte:true }); adopterDemandesInvite();
+function connecter(sv){ Object.assign(etat,{ niveau:sv.niveau, saison:1, pseudo:sv.pseudo, avatar:sv.avatar, etoiles:sv.etoiles, br:sv.br, vus:new Set(), connecte:true }); adopterDemandesInvite(); crediterXP();
   AVATAR.forEach(c=>c.items.forEach((it,i)=>{ if(totalEtoiles()>=it.s) etat.vus.add(c.cle+i); })); majEntete(); afficherMenu(); }
 function deconnecter(){ Object.assign(etat,{ connecte:false, pseudo:"", etoiles:{}, br:{}, avatar:{...AV0}, d:null, ctx:null }); try{ sessionStorage.removeItem(CLE_ONGLET); }catch(e){} $("inCode").value=""; $("msgCode").textContent=""; couleur(null); majEntete(); proposerReprise(); montrer("eAccueil"); }
 /* La même partie a avancé ailleurs (autre ordinateur, autre onglet) : on réunit les étoiles, sans interrompre le défi en cours */
 function reunir(d){ const o=partiePropre(d); if(!o) return false; let neuf=false;
   for(const [k,v] of Object.entries(o.etoiles)) if(v>(etat.etoiles[k]||0)){ etat.etoiles[k]=v; neuf=true; }
-  majEntete(); const ec=document.querySelector(".ecran.actif").id; if(neuf && ec==="eMenu") afficherMenu(); else if(neuf && ec==="eArbre") afficherArbre(); return Object.entries(etat.etoiles).some(([k,v])=>v>(o.etoiles[k]||0)); }
+  if(neuf) crediterXP(); majEntete(); const ec=document.querySelector(".ecran.actif").id; if(neuf && ec==="eMenu") afficherMenu(); else if(neuf && ec==="eArbre") afficherArbre(); return Object.entries(etat.etoiles).some(([k,v])=>v>(o.etoiles[k]||0)); }
 async function ailleurs(){ let d; try{ d=(await COMPTE.ouvrir(COMPTE.code())).d; }catch(e){ return void setTimeout(ailleurs,8000); } if(reunir(d) || !d) COMPTE.sauver(true); }
 function petiteFenetre(titre, html, boutons){
   $("bravo").innerHTML=`<h2 style="font-size:1.6rem">${titre}</h2>${html}<div class="actions" style="justify-content:center">${boutons.map((b,i)=>`<button class="btn${i?" fantome":""}" data-i="${i}">${b[0]}</button>`).join("")}</div>`;

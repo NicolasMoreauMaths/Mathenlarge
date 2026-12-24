@@ -21,9 +21,10 @@ import type { Achievement } from "../schemas/progress.ts";
 import { app, drawQuestion, loadContent, persist } from "./app.ts";
 import type { Modal, View } from "./app.ts";
 import { cue, initAudio, scene } from "./audio.ts";
+import { creditPast, creditSite } from "./site.ts";
 import { beatFoes, meetFoes, checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
 import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
-import { cardHtml, cardNotes } from "./describe.ts";
+import { cardHtml, cardNotes, fmt } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
 import { banksScreen, onBanksAction } from "./editor.ts";
 import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
@@ -170,12 +171,14 @@ function float(target: HTMLElement | null, text: string, cls: string): void {
 
 /** Annonce les succès qui viennent de tomber (petite étiquette en haut de l'écran). */
 function announce(list: Achievement[]): void {
+  const t = app.content.ui.achievements;
   list.forEach((a, i) => {
+    const xp = creditSite([a]);
     setTimeout(() => {
       const el = document.createElement("div");
       el.className = `toast rank-${a.rank}`;
       el.setAttribute("role", "status");
-      el.innerHTML = `<span class="medal">${icon(a.icon)}</span><span><small>${esc(app.content.ui.achievements.unlocked)}</small><b>${esc(a.name)}</b></span>`;
+      el.innerHTML = `<span class="medal">${icon(a.icon)}</span><span><small>${esc(t.unlocked)}</small><b>${esc(a.name)}</b></span>${xp ? `<span class="xp">${esc(fmt(t.site_gain, { n: xp }))}</span>` : ""}`;
       $("#toasts")!.append(el);
       cue("achievement");
       setTimeout(() => el.remove(), 4200);
@@ -712,6 +715,7 @@ function boot(): void {
   // une sauvegarde d'une ancienne version du contenu peut citer des cartes disparues : on la laisse de côté
   if (saved && saved.deck.every((c) => app.content.cards[c.id]) && saved.relics.every((r) => app.content.relics[r])) app.run = saved;
   else if (saved) store.clearRun();
+  creditPast();
   render();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
 }

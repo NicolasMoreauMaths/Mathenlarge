@@ -14,6 +14,7 @@ import type { AudioKit } from "./audio.ts";
 import { createDialogs } from "./dialogs.ts";
 import type { Dialogs } from "./dialogs.ts";
 import { showNovelty } from "./novelty.ts";
+import { creditSite } from "./site.ts";
 import { openWorkshop } from "./workshop.ts";
 import { eur, h, int, percent, pic, reducedMotion } from "./dom.ts";
 import { createGuide } from "./guide.ts";
@@ -236,10 +237,10 @@ export function createApp(content: Content): App {
     const el = h("div", { class: `toast ${cls}` }, pic(icon), h("div", null, h("strong", null, title), h("p", null, text)), h("button", { type: "button", class: "toast-close", "aria-label": "Fermer", on: { click: () => el.remove() } }, "×"));
     $("toasts").replaceChildren(el); setTimeout(() => el.remove(), 5000); // un seul message à la fois
   }
-  const waiting: Achievement[] = []; let showing = 0;
+  const waiting: { a: Achievement; xp: number }[] = []; let showing = 0;
   function showAccounts(from: number, to: number, recall: Parameters<typeof managerReport>[3]) { const d = app.dialogs.open("equipe", to > from ? `Jours ${from} à ${to}` : `Jour ${from}`, managerReport(app, from, to, recall, () => d.close())); }
-  function celebrate(list: Achievement[]) { waiting.push(...list); clearTimeout(showing); showing = window.setTimeout(nextTrophy, 1500); }
-  function nextTrophy() { const a = waiting.shift(); if (!a) return; toast("succes", `Succès : ${a.title}`, a.text, "gold"); audio.play("unlock"); showing = window.setTimeout(nextTrophy, 3200); }
+  function celebrate(list: Achievement[]) { waiting.push(...list.map((a) => ({ a, xp: creditSite([a]) }))); clearTimeout(showing); showing = window.setTimeout(nextTrophy, 1500); }
+  function nextTrophy() { const next = waiting.shift(); if (!next) return; const { a, xp } = next; toast("succes", `Succès : ${a.title}`, xp ? `${a.text} +${xp} XP` : a.text, "gold"); audio.play("unlock"); showing = window.setTimeout(nextTrophy, 3200); }
 
   const prepare = (id: string) => { guide.hide(); talking = true; openWorkshop(app, id, !app.save.profile.seen.includes(content.guide.steps.find((s) => s.until.type === "recipe")!.id), () => { talking = false; app.markSeen(content.guide.steps.filter((s) => s.until.type === "recipe" && s.until.recipe_id === id).map((s) => s.id)); }); };
   app.dialogs = createDialogs(app);
@@ -258,6 +259,7 @@ export function createApp(content: Content): App {
     if (app.phase === "morning" && n >= 1 && app.tabs()[n - 1]) app.setTab(app.tabs()[n - 1]!.id); else if (app.phase === "morning" && k === "o") void app.open(); else if (app.phase === "service" && [1, 2, 4].includes(n)) app.speed(n); else if (k === "r" && app.phase !== "title") app.dialogs.radio(); else return;
     e.preventDefault();
   });
+  creditSite(content.achievements.filter((a) => app.save.profile.achievements.includes(a.id))); // les succès déjà gagnés comptent aussi
   stage.start(); go("title");
   return app;
 }
