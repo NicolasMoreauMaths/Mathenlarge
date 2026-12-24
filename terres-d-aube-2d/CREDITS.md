@@ -7,7 +7,8 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Arbres, herbes, fleurs, rochers (Stylized Nature MegaKit) | Quaternius | CC0 |
 | Maisons, clôtures, ponton, pavés (Medieval Village MegaKit) | Quaternius | CC0 |
 | Objets du décor, du sac et du bivouac (Fantasy Props MegaKit) | Quaternius | CC0 |
-| Familiers (Cute Animated Monsters) | Quaternius | CC0 |
+| Familiers (Cute Animated Monsters, Ultimate Monsters) | Quaternius | CC0 |
+| Entrée de la mine (KayKit Medieval Builder Pack) | Kay Lousberg | CC0 |
 | Poissons (Animated Fish Pack), pain (Ultimate Food Pack), blé (Crops Pack) | Quaternius | CC0 |
 | Fontaine de Halle-Grain (Fantasy Town Kit), pommes, fromages et pains (Food Kit) | Kenney | CC0 |
 | Moulin (Stylized Wildmill, opengameart.org) | zisongbr | CC0 |

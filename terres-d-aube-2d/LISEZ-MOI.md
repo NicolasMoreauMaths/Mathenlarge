@@ -113,6 +113,29 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 
 **Perdre ne bloque jamais** : on revient se faire soigner, sans rien perdre.
 
+## Évolutions, argent et équilibre
+
+**Évolutions.** Les Familiers du début du voyage sont faibles et évoluent tôt : Piouchon et Chauvolet au niveau 8, Corbillot au 9, Dardabeille au 10, Champouin et Givrot au 11. Le premier Familier de l'élève évolue au niveau 12.
+
+**Argent.** L'élève en gagne aux duels (`duels.json` → `prime`, en centièmes d'écu, une seule fois par duel) et en ramasse sur les chemins (`partie.json` → `tresors`). Il le dépense chez Gaspard, le colporteur, en payant avec de vraies pièces.
+
+**Vérifier l'équilibre.** `node outils/equilibre.mjs 300` joue 300 fois toute l'aventure avec les vraies règles. Il compare trois élèves (compte juste, se trompe parfois, répond au hasard), avec 2, 5 ou 10 duels sauvages par chapitre. Résultat attendu : ceux qui comptent juste gagnent presque toujours. Ceux qui répondent au hasard et s'entraînent peu gagnent entre 80 et 95 % des grands duels, avec deux à trois fois plus de potions et des duels plus longs.
+
+| Pour changer… | Fichier |
+|---|---|
+| Le niveau et la forme d'une évolution | `contenu/familiers.json` → `evolue` |
+| L'expérience (vitesse des niveaux, part des autres) | `contenu/familiers.json` → `regles` |
+| Les adversaires, leurs niveaux, les primes | `contenu/duels.json` |
+| Les prix et les effets des objets | `contenu/partie.json` → `objets` |
+| Les objets à ramasser | `contenu/partie.json` → `zones` → `tresors` |
+| Les niveaux des Familiers sauvages | `contenu/partie.json` → `zones` → `sauvages` |
+
+## La Route 2
+
+- **Le pont** (`gestes.json` → `pont`) : trouver quelles planches bouchent juste un trou de 3,60 m, et combien il en faut. Rien n'est dit avant la pose : c'est le pont qui répond.
+- **Le péage** (`gestes.json` → `quart`) : partager 6 écus en 4 parts égales, pour voir si un quart, c'est bien ce que le péagiste réclame.
+- **Un morceau de décor qui change** (`partie.json` → `calques`) : le pont cassé est une image posée sur la peinture tant que l'histoire le veut. Elle a ses propres données, pour que l'eau y bouge aussi. Fabriquée par `outils/calque.py`.
+
 ## Le sac : le bivouac et le carnet
 
 Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les Familiers sont là, les objets sont posés sur la couverture.
