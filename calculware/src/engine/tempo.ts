@@ -2,6 +2,7 @@
 
 import type { Content } from "../content/types.ts";
 import type { Mode } from "../schemas/common.ts";
+import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 
@@ -14,7 +15,7 @@ export function tempoCap(content: Content, capChoice: string, modifiers: Modifie
   return Math.min(choice.cap_mult ?? Infinity, ...modifiers.map((m) => m.tempo_cap_mult ?? Infinity));
 }
 
-/** Vitesse de la partie après ce nombre de réussites. */
+/** Vitesse de la partie après ce nombre de réussites (ou de manches, si la série est la même pour tous). */
 export function paceAfter(content: Content, mode: Mode, successes: number, cap: number): number {
   const m = content.rules.modes[mode];
   const rising = content.rules.tempo.start_mult + Math.floor(successes / m.speed_up_every) * m.speed_up_step;
@@ -27,4 +28,6 @@ export function paceOf(content: Content, mg: Microgame, pace: number): number {
   return own === undefined ? pace : Math.min(pace, own);
 }
 
-export const secondsFor = (mg: Microgame, mult: number): number => mg.base_duration_sec / mult;
+/** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile. */
+export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number): number =>
+  (mg.base_duration_sec + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0)) / mult;

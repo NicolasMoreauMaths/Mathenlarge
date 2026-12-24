@@ -1,6 +1,7 @@
 import { addable, activate, effectsOf } from "../../engine/modifiers.ts";
-import { playable } from "../../engine/picker.ts";
+import { openCharacters, playable } from "../../engine/picker.ts";
 import type { Target } from "../../engine/picker.ts";
+import { houseText } from "../../engine/run.ts";
 import { configFrom } from "../../engine/profile.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { Mode } from "../../schemas/common.ts";
@@ -14,21 +15,42 @@ import { play } from "./play.ts";
 
 export type Choice = { mode: Mode; target: Target };
 
-/** Histoire : les six stands. */
+/** Vrai si le stand attend une classe plus haute. */
+const closed = (app: App, id: string) => !openCharacters(app.content, app.profile.level ?? "6e").some((c) => c.id === id);
+const opensAt = (app: App, id: string) => app.t("story.closed", { n: `${app.character(id).from_level[0]}ᵉ` });
+
+/** La règle de la maison : ce qui change dans la façon de jouer ce chapitre. */
+export const houseCard = (app: App, id: string): HTMLElement => {
+  const { house_rule: r } = app.character(id);
+  return h("div", { class: "house" }, icon(app.content.scenes.characters[id]!.house_rule), h("p", {}, h("b", {}, r.label), h("span", {}, houseText(r, r.description))));
+};
+
+/** Histoire : un stand par personnage. */
 export const story = (app: App): Screen => {
   const { content, profile, t } = app, back = () => app.go(() => hub(app));
+  // La huitième place, sur ordinateur : la fiche du stand que l'on survole.
+  const card = h("aside", { class: "stall-card", "aria-hidden": "true" });
+  const present = (id: string) => {
+    const c = app.character(id);
+    card.style.cssText = `--main:${c.archetype_color};--accent:${c.accent_color}`;
+    card.replaceChildren(h("h2", {}, c.name), h("em", {}, c.title), h("q", {}, c.motto), houseCard(app, id),
+      h("p", {}, h("b", {}, `${t("story.games")} : `), content.microgames.filter((m) => m.character_id === id && (m.is_boss || playable(content, { kind: "microgame", id: m.id }, profile.level ?? "6e").length || closed(app, id))).map((m) => m.is_boss ? `${t("story.boss")} « ${m.name} »` : m.name).join(" · ")));
+  };
+  present(content.characters[0]!.id);
   return {
     theme: content.audio.screens.title, back,
     el: h("main", { class: "screen story" }, sceneOf(app, null), app.bar(t("story.title"), back),
-      h("div", { class: "stalls six" }, ...content.characters.map((c, i) => {
-        const best = profile.best[`story:${c.id}`], beaten = profile.stats.chapters_won[c.id];
-        const s = stall({ art: content.scenes.characters[c.id]!.booth, name: c.name, text: best ? t("story.best", { n: formatNumber(best) }) : t("story.never"), main: c.archetype_color, accent: c.accent_color, focus: i === 0,
+      h("div", { class: "stalls fair" }, ...content.characters.map((c, i) => {
+        const best = profile.best[`story:${c.id}`], beaten = profile.stats.chapters_won[c.id], shut = closed(app, c.id);
+        const s = stall({ art: content.scenes.characters[c.id]!.booth, name: c.name, text: shut ? opensAt(app, c.id) : best ? t("story.best", { n: formatNumber(best) }) : t("story.never"), main: c.archetype_color, accent: c.accent_color, focus: i === 0, cls: shut ? "shut-stall" : "",
           onclick: () => app.go(() => setup(app, { mode: "story", target: { kind: "character", id: c.id } }, () => story(app))),
-          tag: beaten ? h("span", { class: "won-tag" }, icon("couronne"), t("story.beaten")) : null });
+          tag: shut ? h("span", { class: "won-tag" }, icon("cadenas")) : beaten ? h("span", { class: "won-tag" }, icon("couronne"), t("story.beaten")) : null });
         s.querySelector(".window")!.append(new Bust(c.id, content.scenes, beaten ? "joie" : "malice").el);
+        if (shut) s.setAttribute("disabled", "");
+        for (const type of ["pointerenter", "focus"]) s.addEventListener(type, () => present(c.id));
         return s;
-      }))),
-    key: (e) => { const c = content.characters[Number(e.key) - 1]; if (c) app.go(() => setup(app, { mode: "story", target: { kind: "character", id: c.id } }, () => story(app))); return !!c; },
+      }), card)),
+    key: (e) => { const c = content.characters[Number(e.key) - 1]; if (c && !closed(app, c.id)) app.go(() => setup(app, { mode: "story", target: { kind: "character", id: c.id } }, () => story(app))); return !!c; },
   };
 };
 
@@ -42,6 +64,7 @@ export const training = (app: App): Screen => {
       h("div", { class: "shelves" }, ...content.characters.map((c) => h("section", { class: "poster coach", style: `--main:${c.archetype_color};--accent:${c.accent_color}` },
         h("div", { class: "coach-who" }, new Bust(c.id, content.scenes).el, h("h2", {}, c.name)),
         h("div", { class: "coach-games" },
+          closed(app, c.id) ? h("p", { class: "shut-note" }, icon("cadenas"), opensAt(app, c.id)) : null,
           ...(playable(content, { kind: "character", id: c.id }, level).length ? [h("button", { type: "button", class: "choice all", onclick: () => open({ kind: "character", id: c.id }) }, t("training.all"))] : []),
           ...content.microgames.filter((m) => m.character_id === c.id).map((m) => {
             const usable = playable(content, { kind: "microgame", id: m.id }, level).length > 0, locked = m.is_boss && !profile.seen.includes(m.id);
@@ -96,11 +119,12 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
     el: h("main", { class: "screen setup", style: c ? `--main:${c.archetype_color};--accent:${c.accent_color}` : "" }, sceneOf(app, who), app.bar(mg ? mg.name : c && choice.mode === "story" ? c.name : rules.label, back, false),
       h("div", { class: "setup-body" },
         h("section", { class: "poster intro" },
-          c ? h("div", { class: "intro-who" }, new Bust(c.id, content.scenes, "malice").el) : h("div", { class: "intro-crowd" }, ...content.characters.map((x) => new Bust(x.id, content.scenes, "joie").el)),
+          c ? h("div", { class: "intro-who" }, new Bust(c.id, content.scenes, "malice").el) : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).map((x) => new Bust(x.id, content.scenes, "joie").el)),
           h("div", { class: "intro-text" },
             c && !mg ? h("em", {}, c.title) : null,
             c && !mg ? h("q", {}, c.motto) : null,
             h("p", {}, mg ? mg.scene : c && choice.mode === "story" ? c.bio : rules.description),
+            c && choice.mode === "story" ? houseCard(app, c.id) : null,
             games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name)))) : null)),
         h("section", { class: "poster options" }, h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
         h("footer", { class: "launch" }, recap, app.button(t("nav.start"), launch, { cls: "go huge", focus: true })))),

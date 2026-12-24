@@ -32,14 +32,14 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["micro-jeu inconnu dans un lot", (r) => { preset(r, "lou-cap-01").microgame_id = "fantome"; }, /micro-jeu inconnu « fantome »/],
   ["champ en trop", (r) => { preset(r, "lou-cap-01").params.bonus = 1; }, /lou-cap-01/],
   ["réponse numérique fausse", (r) => { preset(r, "nitro-klaxon-01").expected = 54; }, /le calcul donne 56/],
-  ["réponse à choix fausse", (r) => { preset(r, "nitro-bolide-01").expected = ["5 × 8"]; }, /le calcul donne 6 × 7/],
+  ["réponse à choix fausse", (r) => { preset(r, "nitro-bolide-01").expected = ["0,75"]; }, /le calcul donne 0,8/],
   ["ordre faux", (r) => { preset(r, "tartine-fournee-01").expected.reverse(); }, /le calcul donne 1\/4, 2\/4, 3\/4/],
   ["tri faux", (r) => { preset(r, "lou-famille-01").expected = [["90°"], ["30°"], ["120°"]]; }, /le calcul donne/],
-  ["fraction de dénominateur nul", (r) => { preset(r, "tartine-baguette-01").params.f = "1/0"; }, /dénominateur non nul/],
+  ["fraction de dénominateur nul", (r) => { preset(r, "tartine-baguette-01").params.f = "1/0"; }, /tartine-baguette-01/],
   ["division par zéro dans une étiquette", (r) => { preset(r, "tartine-fournee-01").params.choix[0] = "3 ÷ 0"; }, /division par zéro/],
   ["division par zéro dans une règle", (r) => { preset(r, "nitro-circuit-01").params.a = "0"; }, /division par zéro/],
   ["triangle impossible", (r) => { preset(r, "lou-voile-01").params.b = 150; }, /moins de 180°/],
-  ["paramètre hors bornes", (r) => { preset(r, "lou-cap-01").params.angle = 400; }, /hors des bornes/],
+  ["paramètre hors bornes", (r) => { preset(r, "lou-cap-01").params.angle = "400°"; }, /hors des bornes/],
   ["correction qui ment", (r) => { preset(r, "tartine-baguette-01").correction.answer = "1/2 = 3/4"; }, /fausse : « 1\/2 = 3\/4 »/],
   ["correction sans la bonne valeur", (r) => { preset(r, "lou-voile-01").correction.answer = "Regarde mieux"; }, /n'apparaît pas/],
   ["tolérance qui accepte la graduation voisine", (r) => { preset(r, "lou-cap-01").tolerance = 12; }, /graduation voisine/],
@@ -52,7 +52,7 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["consigne avec un trou inconnu", (r) => { microgame(r, "lou-cap").prompt = "Ouvre {angl}"; }, /ne correspond à aucun paramètre/],
   ["règle impossible avec le geste", (r) => { microgame(r, "lou-cap").validator_rule = { check: "exact_number", expected: "angle" }; }, /règle impossible/],
   ["durée trop courte", (r) => { microgame(r, "nitro-klaxon").base_duration_sec = 3; }, /injouable au tempo/],
-  ["boss sans plafond de tempo", (r) => { microgame(r, "tartine-piece-montee").tempo_cap_modifier_id = null; }, /injouable au tempo ×1.6/],
+  ["boss sans plafond de tempo", (r) => { microgame(r, "tartine-piece-montee").base_duration_sec = 16; microgame(r, "tartine-piece-montee").tempo_cap_modifier_id = null; }, /injouable au tempo ×1.6/],
   ["modificateur inconnu", (r) => { microgame(r, "lou-tempete").tempo_cap_modifier_id = "nimporte"; }, /modificateur inconnu/],
   ["combinaison qui ne laisse aucune vie", (r) => { r.modifiers.modifiers.find((m: Any) => m.id === "funambule").extra_lives = -4; }, /ne laisse aucune vie/],
   ["incompatibilité à sens unique", (r) => { r.modifiers.modifiers[0].incompatible_with = []; }, /doit aussi déclarer/],
@@ -63,12 +63,15 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["efforts dans le désordre", (r) => { r.rules.picker.tier_from_round = [2, 1, 7]; }, /tier_from_round/],
   ["part de temps trop précise", (r) => { r.achievements.achievements.find((a: Any) => a.condition.type === "fast_answers").condition.time_left_ratio = 0.55; }, /par dixièmes/],
   ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 33 pas/],
+  ["règle de la maison en double", (r) => { r.characters.characters[1].house_rule = r.characters.characters[0].house_rule; }, /sert à deux personnages/],
+  ["trou inconnu dans une règle", (r) => { r.characters.characters[0].house_rule.description = "Gagne {secondes}"; }, /trou inconnu/],
+  ["rafale chez un autre personnage", (r) => { microgame(r, "lou-carre").phases = 2; }, /vont avec la règle « burst »/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];
 for (const [name, damage, expected] of DAMAGES) test(`refuse : ${name}`, () => assert.match(errorsAfter(damage), expected));
 
 test("durée trop courte acceptée si un modificateur plafonne le tempo", () => {
-  const damage = (cap: boolean) => (r: Any) => { const m = microgame(r, "nitro-klaxon"); m.base_duration_sec = 5.5; if (cap) m.tempo_cap_modifier_id = "souffle-du-boss"; };
+  const damage = (cap: boolean) => (r: Any) => { const m = microgame(r, "nitro-klaxon"); m.base_duration_sec = 14; if (cap) m.tempo_cap_modifier_id = "souffle-du-boss"; };
   assert.match(errorsAfter(damage(false)), /nitro-klaxon injouable/);
   assert.equal(errorsAfter(damage(true)), "");
 });

@@ -26,10 +26,7 @@
         "right": "le reste"
       },
       "param_schema": {
-        "fields": {
-          "f": {"type": "fraction", "max_denominator": 12, "min": 0, "max": 1},
-          "parts": {"type": "integer", "min": 2, "max": 12}
-        },
+        "fields": {"f": {"type": "quantity", "min": 0.05, "max": 0.95}, "parts": {"type": "integer", "min": 2, "max": 12}},
         "constraints": [{"formula": "f * parts % 1 == 0", "message": "la coupe doit tomber sur une graduation"}]
       },
       "validator_rule": {"check": "within_tolerance", "expected": "f"}
@@ -37,24 +34,24 @@
     {
       "id": "tartine-jumelles",
       "character_id": "tata-tartine",
-      "name": "Les fractions jumelles",
+      "name": "Les parts jumelles",
       "verb_call": "DÉBUSQUE !",
       "mechanic_type": "click_target",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 10.5,
+      "base_duration_sec": 10,
       "tempo_cap_modifier_id": null,
       "tags": ["fractions-egales"],
       "preset_bank": "fractions",
-      "scene": "Des croissants portent la même fraction sous un autre costume.",
-      "prompt": "Touche les fractions égales à {cible}.",
+      "scene": "Des croissants portent le même nombre sous un autre costume.",
+      "prompt": "Touche tout ce qui est égal à {cible}.",
       "gesture_hint": "Touche chaque bonne étiquette.",
       "visual_guides": [],
       "figure": null,
       "view": {"mechanic_type": "click_target"},
       "param_schema": {
         "fields": {
-          "cible": {"type": "fraction", "max_denominator": 20},
+          "cible": {"type": "quantity", "min": 0, "max": 5},
           "choix": {"type": "list", "of": "quantity", "min_items": 5, "max_items": 5}
         },
         "constraints": []
@@ -69,7 +66,7 @@
       "mechanic_type": "drag_sort",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 11,
+      "base_duration_sec": 10,
       "tempo_cap_modifier_id": null,
       "tags": ["comparer-fractions"],
       "preset_bank": "fractions",
@@ -123,15 +120,15 @@
       "phases": 1,
       "base_duration_sec": 7.5,
       "tempo_cap_modifier_id": null,
-      "tags": ["mesure-angle"],
+      "tags": ["mesure-angle", "fraction-de-quantite"],
       "preset_bank": "angles",
       "scene": "Le skate-bateau part tout droit. Vers le mur.",
-      "prompt": "Ouvre l'angle à {angle}°.",
+      "prompt": "Ouvre l'angle à {angle}.",
       "gesture_hint": "Fais tourner l'aiguille, puis lâche.",
       "visual_guides": ["graduations", "angle-droit"],
       "figure": null,
       "view": {"mechanic_type": "angle_dial", "min": "0", "max": "180", "tick": "10"},
-      "param_schema": {"fields": {"angle": {"type": "integer", "min": 10, "max": 170}}, "constraints": []},
+      "param_schema": {"fields": {"angle": {"type": "quantity", "min": 10, "max": 170}}, "constraints": []},
       "validator_rule": {"check": "within_tolerance", "expected": "angle"}
     },
     {
@@ -142,7 +139,7 @@
       "mechanic_type": "keypad_fast",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 9,
+      "base_duration_sec": 8.5,
       "tempo_cap_modifier_id": null,
       "tags": ["somme-angles-triangle"],
       "preset_bank": "angles",
@@ -208,6 +205,119 @@
       "validator_rule": {"check": "pick_one", "over": "points", "where": "item_x == x and item_y == y"}
     },
     {
+      "id": "lou-hypotenuse",
+      "character_id": "lou-boussole",
+      "name": "Le grand côté",
+      "verb_call": "REPÈRE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 7,
+      "tempo_cap_modifier_id": null,
+      "tags": ["pythagore", "hypotenuse"],
+      "preset_bank": "geometry",
+      "scene": "Lou coupe toujours par le grand côté. Encore faut-il savoir lequel.",
+      "prompt": "{phrase}",
+      "gesture_hint": "Touche le côté juste en face de l'angle droit.",
+      "visual_guides": [],
+      "figure": {"type": "right_sides", "bind": {"droit": "droit", "rot": "rot", "phrase": "phrase"}},
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {
+        "fields": {
+          "phrase": {
+            "type": "choice",
+            "values": [
+              "Touche l'hypoténuse !",
+              "Rectangle en A : touche l'hypoténuse !",
+              "Rectangle en B : touche l'hypoténuse !",
+              "Rectangle en C : touche l'hypoténuse !",
+              "BC² = AB² + AC² : touche l'hypoténuse !",
+              "AC² = AB² + BC² : touche l'hypoténuse !",
+              "AB² = AC² + BC² : touche l'hypoténuse !"
+            ]
+          },
+          "droit": {"type": "choice", "values": ["A", "B", "C"]},
+          "rot": {"type": "integer", "min": 0, "max": 359},
+          "choix": {"type": "list", "of": "mark", "min_items": 3, "max_items": 3}
+        },
+        "constraints": [
+          {"formula": "phrase == 0 or (phrase - 1) % 3 == droit", "message": "la phrase doit parler du bon angle droit"}
+        ]
+      },
+      "validator_rule": {"check": "pick_one", "over": "choix", "where": "item_x == droit"}
+    },
+    {
+      "id": "lou-carre",
+      "character_id": "lou-boussole",
+      "name": "La voile carrée",
+      "verb_call": "HISSE !",
+      "mechanic_type": "keypad_fast",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 9,
+      "tempo_cap_modifier_id": null,
+      "tags": ["carres", "racine-carree", "aire"],
+      "preset_bank": "geometry",
+      "scene": "Lou taille ses voiles au carré. Au moins, ça ne tourne pas en rond.",
+      "prompt": "{phrase}",
+      "gesture_hint": "Côté × côté donne l'aire. La racine carrée fait le chemin inverse.",
+      "visual_guides": [],
+      "figure": {"type": "square", "bind": {"a": "a", "phrase": "phrase"}},
+      "view": {"mechanic_type": "keypad_fast", "unit": null, "allow_negative": false},
+      "param_schema": {
+        "fields": {
+          "phrase": {
+            "type": "choice",
+            "values": ["Voile carrée de {a} m de côté. Aire ?", "Aire de la voile carrée : {b} m². Côté ?", "√{b} = ?"]
+          },
+          "a": {"type": "integer", "min": 1, "max": 30},
+          "b": {"type": "integer", "min": 1, "max": 900}
+        },
+        "constraints": [{"formula": "b == a * a", "message": "b doit être le carré de a"}]
+      },
+      "validator_rule": {"check": "exact_number", "expected": "if(phrase == 0, b, a)"}
+    },
+    {
+      "id": "lou-agrandir",
+      "character_id": "lou-boussole",
+      "name": "La voile qui grandit",
+      "verb_call": "GONFLE !",
+      "mechanic_type": "keypad_fast",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 8.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["agrandissement", "thales"],
+      "preset_bank": "geometry",
+      "scene": "Le vent gonfle tout pareil : chaque côté est multiplié par le même nombre.",
+      "prompt": "{phrase}",
+      "gesture_hint": "Tous les côtés sont multipliés par le même nombre.",
+      "visual_guides": [],
+      "figure": {"type": "scale", "bind": {"k": "k", "a": "a", "phrase": "phrase"}},
+      "view": {"mechanic_type": "keypad_fast", "unit": null, "allow_negative": false},
+      "param_schema": {
+        "fields": {
+          "phrase": {
+            "type": "choice",
+            "values": [
+              "Voile × {k}. Le côté de {a} m mesure…",
+              "{a} m devient {b} m. Voile × …",
+              "Côtés × {k}. L'aire est × …",
+              "Arêtes × {k}. Le volume est × …"
+            ]
+          },
+          "k": {"type": "integer", "min": 2, "max": 10},
+          "a": {"type": "integer", "min": 1, "max": 30},
+          "b": {"type": "integer", "min": 2, "max": 200}
+        },
+        "constraints": [{"formula": "b == a * k", "message": "b doit être l'agrandissement de a"}]
+      },
+      "validator_rule": {
+        "check": "exact_number",
+        "expected": "if(phrase == 0, b, if(phrase == 1, k, if(phrase == 2, k * k, k * k * k)))"
+      }
+    },
+    {
       "id": "lou-tempete",
       "character_id": "lou-boussole",
       "name": "La grande tempête",
@@ -220,7 +330,7 @@
       "tags": ["angles-complementaires", "angle-plat", "tour-complet"],
       "preset_bank": "angles",
       "scene": "Le vent tourne, le bateau aussi, Lou encore plus.",
-      "prompt": "Complète : {connu}° + … = {total}°",
+      "prompt": "Complète : {connu} + … = {total}°",
       "gesture_hint": "Trouve l'angle manquant, tourne l'aiguille, puis lâche.",
       "visual_guides": ["graduations"],
       "figure": null,
@@ -231,7 +341,7 @@
         "tick": "if(total > 180, 30, 10)"
       },
       "param_schema": {
-        "fields": {"connu": {"type": "integer", "min": 10, "max": 350}, "total": {"type": "integer", "min": 90, "max": 360}},
+        "fields": {"connu": {"type": "quantity", "min": 10, "max": 350}, "total": {"type": "integer", "min": 90, "max": 360}},
         "constraints": [
           {"formula": "connu < total", "message": "l'angle manquant doit exister"},
           {"formula": "total % 90 == 0 and total != 270", "message": "total attendu : 90, 180 ou 360"}
@@ -295,7 +405,7 @@
       "mechanic_type": "keypad_fast",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 10,
+      "base_duration_sec": 9,
       "tempo_cap_modifier_id": null,
       "tags": ["proportionnalite"],
       "preset_bank": "ratios",
@@ -319,6 +429,43 @@
       "validator_rule": {"check": "exact_number", "expected": "b * c / a"}
     },
     {
+      "id": "sacha-ardoise",
+      "character_id": "sacha-grenadine",
+      "name": "L'ardoise qui flambe",
+      "verb_call": "CHIFFRE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 8.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["pourcentage", "evolution"],
+      "preset_bank": "ratios",
+      "scene": "Sacha change ses prix toutes les dix minutes. La craie fume.",
+      "prompt": "{phrase}",
+      "gesture_hint": "Touche la bonne ardoise.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {
+        "fields": {
+          "phrase": {
+            "type": "choice",
+            "values": [
+              "Un jus à {p} € augmente de {t} %.",
+              "Un jus à {p} € baisse de {t} %.",
+              "Hausse de {t} % : on multiplie par…",
+              "Baisse de {t} % : on multiplie par…"
+            ]
+          },
+          "p": {"type": "integer", "min": 1, "max": 500},
+          "t": {"type": "integer", "min": 1, "max": 100},
+          "choix": {"type": "list", "of": "quantity", "min_items": 4, "max_items": 4}
+        },
+        "constraints": [{"formula": "phrase < 2 or p == 1", "message": "sans prix dans la phrase, p vaut 1"}]
+      },
+      "validator_rule": {"check": "pick_one", "over": "choix", "where": "value == p * (1 + if(phrase % 2 == 0, t, 0 - t) / 100)"}
+    },
+    {
       "id": "sacha-cocktail",
       "character_id": "sacha-grenadine",
       "name": "Le bol géant",
@@ -326,7 +473,7 @@
       "mechanic_type": "slider_match",
       "is_boss": true,
       "phases": 4,
-      "base_duration_sec": 29,
+      "base_duration_sec": 24,
       "tempo_cap_modifier_id": "souffle-du-boss",
       "tags": ["ratio", "partage"],
       "preset_bank": "ratios",
@@ -353,8 +500,8 @@
       "verb_call": "CALCULE !",
       "mechanic_type": "keypad_fast",
       "is_boss": false,
-      "phases": 1,
-      "base_duration_sec": 7,
+      "phases": 3,
+      "base_duration_sec": 16.5,
       "tempo_cap_modifier_id": null,
       "tags": ["tables", "relatifs", "puissances"],
       "preset_bank": "mental",
@@ -377,8 +524,8 @@
       "verb_call": "COMPARE !",
       "mechanic_type": "click_target",
       "is_boss": false,
-      "phases": 1,
-      "base_duration_sec": 8.5,
+      "phases": 3,
+      "base_duration_sec": 14,
       "tempo_cap_modifier_id": null,
       "tags": ["comparer", "ordre-de-grandeur"],
       "preset_bank": "mental",
@@ -399,7 +546,7 @@
       "mechanic_type": "click_target",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 10.5,
+      "base_duration_sec": 10,
       "tempo_cap_modifier_id": null,
       "tags": ["multiples", "divisibilite"],
       "preset_bank": "mental",
@@ -417,6 +564,27 @@
         "constraints": []
       },
       "validator_rule": {"check": "pick_all", "over": "choix", "where": "value % m == 0"}
+    },
+    {
+      "id": "nitro-premiers",
+      "character_id": "mamie-nitro",
+      "name": "Les pilotes premiers",
+      "verb_call": "DOUBLE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 10,
+      "tempo_cap_modifier_id": null,
+      "tags": ["nombres-premiers"],
+      "preset_bank": "mental",
+      "scene": "Seuls les nombres premiers ont le droit de doubler. C'est le règlement de Mamie.",
+      "prompt": "Touche les nombres premiers.",
+      "gesture_hint": "Touche chaque nombre qui a exactement deux diviseurs : 1 et lui.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {"fields": {"choix": {"type": "list", "of": "quantity", "min_items": 5, "max_items": 5}}, "constraints": []},
+      "validator_rule": {"check": "pick_all", "over": "choix", "where": "prime(value)"}
     },
     {
       "id": "nitro-circuit",
@@ -437,7 +605,7 @@
       "figure": null,
       "view": {"mechanic_type": "keypad_fast", "unit": null, "allow_negative": true},
       "param_schema": {
-        "fields": {"a": {"type": "quantity", "min": -20, "max": 100}, "b": {"type": "quantity", "min": -200, "max": 1000}},
+        "fields": {"a": {"type": "quantity", "min": -20, "max": 1000}, "b": {"type": "quantity", "min": -200, "max": 100000}},
         "constraints": [{"formula": "b % a == 0", "message": "le nombre manquant doit être entier"}]
       },
       "validator_rule": {"check": "exact_number", "expected": "b / a"}
@@ -520,13 +688,65 @@
       "tags": ["diagramme-circulaire", "pourcentage"],
       "preset_bank": "graphs",
       "scene": "Le ciel se partage comme un fromage. Gérard veut sa part.",
-      "prompt": "Ouvre {p} % du disque.",
+      "prompt": "Ouvre {p} du disque.",
       "gesture_hint": "Fais tourner le bord du secteur, puis lâche.",
       "visual_guides": ["graduations"],
       "figure": null,
       "view": {"mechanic_type": "angle_dial", "min": "0", "max": "360", "tick": "36"},
-      "param_schema": {"fields": {"p": {"type": "integer", "min": 10, "max": 90}}, "constraints": []},
-      "validator_rule": {"check": "within_tolerance", "expected": "360 * p / 100"}
+      "param_schema": {"fields": {"p": {"type": "quantity", "min": 0.1, "max": 0.9}}, "constraints": []},
+      "validator_rule": {"check": "within_tolerance", "expected": "360 * p"}
+    },
+    {
+      "id": "ondine-moyenne",
+      "character_id": "ondine-nimbus",
+      "name": "La pluie bien partagée",
+      "verb_call": "ÉGALISE !",
+      "mechanic_type": "slider_match",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 9,
+      "tempo_cap_modifier_id": null,
+      "tags": ["moyenne"],
+      "preset_bank": "graphs",
+      "scene": "Gérard promet de pleuvoir pareil tous les jours. Reste à savoir combien.",
+      "prompt": "Verse la pluie moyenne !",
+      "gesture_hint": "La même pluie chaque jour, pour le même total : monte jusque-là.",
+      "visual_guides": ["graduations"],
+      "figure": {"type": "bars", "bind": {"bars": "jours", "axis_step": "pas"}},
+      "view": {"mechanic_type": "slider_match", "min": "0", "max": "maxi", "tick": "pas", "unit": "mm"},
+      "param_schema": {
+        "fields": {
+          "jours": {"type": "list", "of": "bar", "min_items": 2, "max_items": 3},
+          "maxi": {"type": "integer", "min": 5, "max": 100},
+          "pas": {"type": "integer", "min": 1, "max": 10}
+        },
+        "constraints": [
+          {"formula": "max(jours_v) <= maxi", "message": "le verre doit contenir le jour le plus arrosé"},
+          {"formula": "mean(jours_v) % pas == 0", "message": "la moyenne doit tomber sur une graduation"}
+        ]
+      },
+      "validator_rule": {"check": "within_tolerance", "expected": "mean(jours_v)"}
+    },
+    {
+      "id": "ondine-mediane",
+      "character_id": "ondine-nimbus",
+      "name": "La température du milieu",
+      "verb_call": "DÉNICHE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 8.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["mediane"],
+      "preset_bank": "graphs",
+      "scene": "Gérard a mélangé toutes les fiches. Autant de jours plus froids que de jours plus chauds, tu te rappelles ?",
+      "prompt": "Touche la température médiane.",
+      "gesture_hint": "Range-les dans ta tête : c'est celle du milieu.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {"fields": {"choix": {"type": "list", "of": "quantity", "min_items": 3, "max_items": 5}}, "constraints": []},
+      "validator_rule": {"check": "pick_one", "over": "choix", "where": "value == median(values)"}
     },
     {
       "id": "ondine-bulletin",
@@ -565,7 +785,7 @@
       "phases": 1,
       "base_duration_sec": 8,
       "tempo_cap_modifier_id": null,
-      "tags": ["unites", "durees"],
+      "tags": ["unites", "durees", "vitesse", "volumes"],
       "preset_bank": "conversions",
       "scene": "Le douanier attend. Il n'aime pas les virgules.",
       "prompt": "{q} = … {u}",
@@ -576,10 +796,7 @@
       "param_schema": {
         "fields": {
           "q": {"type": "quantity", "min": 0},
-          "u": {
-            "type": "unit",
-            "values": ["mm", "cm", "dm", "m", "km", "mg", "g", "kg", "t", "s", "min", "h", "mL", "cL", "L", "cm²", "dm²", "m²"]
-          }
+          "u": {"type": "unit", "values": ["cm", "g", "m", "kg", "cL", "s", "min", "dm²", "L", "km", "t", "mL", "mm"]}
         },
         "constraints": [{"formula": "q / u % 1 == 0", "message": "la réponse doit être entière"}]
       },
@@ -593,7 +810,7 @@
       "mechanic_type": "drag_sort",
       "is_boss": false,
       "phases": 1,
-      "base_duration_sec": 11,
+      "base_duration_sec": 10,
       "tempo_cap_modifier_id": null,
       "tags": ["comparer-grandeurs"],
       "preset_bank": "conversions",
@@ -669,6 +886,160 @@
         "constraints": []
       },
       "validator_rule": {"check": "pick_one", "over": "choix", "where": "value == q"}
+    },
+    {
+      "id": "minuit-cadenas",
+      "character_id": "basile-minuit",
+      "name": "Le cadenas rouillé",
+      "verb_call": "OUVRE !",
+      "mechanic_type": "keypad_fast",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 8.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["equations"],
+      "preset_bank": "algebra",
+      "scene": "Le cadenas ne s'ouvre qu'avec le bon x. Derrière toi, quelqu'un compte.",
+      "prompt": "{eq}. Que vaut x ?",
+      "gesture_hint": "Trouve x, tape-le, puis valide.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "keypad_fast", "unit": null, "allow_negative": true},
+      "param_schema": {
+        "fields": {"eq": {"type": "equation"}},
+        "constraints": [{"formula": "eq % 1 == 0", "message": "la solution doit être entière"}]
+      },
+      "validator_rule": {"check": "exact_number", "expected": "eq"}
+    },
+    {
+      "id": "minuit-portraits",
+      "character_id": "basile-minuit",
+      "name": "Les portraits qui mentent",
+      "verb_call": "DÉMASQUE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 10.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["developper", "reduire", "factoriser"],
+      "preset_bank": "algebra",
+      "scene": "Certains portraits disent la même chose. Les autres te suivent des yeux.",
+      "prompt": "Touche tout ce qui est égal à {e}.",
+      "gesture_hint": "Touche chaque portrait qui dit la même chose.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {
+        "fields": {"e": {"type": "expression"}, "choix": {"type": "list", "of": "expression", "min_items": 5, "max_items": 5}},
+        "constraints": []
+      },
+      "validator_rule": {"check": "pick_all", "over": "choix", "where": "value == e"}
+    },
+    {
+      "id": "minuit-marches",
+      "character_id": "basile-minuit",
+      "name": "Les marches qui grincent",
+      "verb_call": "GRIMPE !",
+      "mechanic_type": "drag_sort",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 10.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["relatifs", "comparer"],
+      "preset_bank": "algebra",
+      "scene": "Sous le rez-de-chaussée, les étages sont négatifs. La cave écoute.",
+      "prompt": "Du plus bas au plus haut, cave comprise !",
+      "gesture_hint": "Glisse les nombres du plus petit au plus grand.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "drag_sort", "slots": ["la plus basse", "la plus haute"]},
+      "param_schema": {"fields": {"choix": {"type": "list", "of": "quantity", "min_items": 3, "max_items": 3}}, "constraints": []},
+      "validator_rule": {"check": "order", "over": "choix", "by": "value"}
+    },
+    {
+      "id": "minuit-frousse",
+      "character_id": "basile-minuit",
+      "name": "Le frissomètre",
+      "verb_call": "FRISSONNE !",
+      "mechanic_type": "slider_match",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 10,
+      "tempo_cap_modifier_id": null,
+      "tags": ["probabilites"],
+      "preset_bank": "probability",
+      "scene": "Basile tire un objet du coffre, les yeux fermés. Enfin, ceux qu'il lui reste.",
+      "prompt": "Probabilité de tirer {phrase} ?",
+      "gesture_hint": "Compte, calcule, monte le niveau, puis lâche.",
+      "visual_guides": ["graduations"],
+      "figure": {"type": "chest", "bind": {"a": "a", "b": "b", "c": "c"}},
+      "view": {"mechanic_type": "slider_match", "min": "0", "max": "1", "tick": "0.1", "unit": null},
+      "param_schema": {
+        "fields": {
+          "phrase": {"type": "choice", "values": ["un crâne", "autre chose qu'un crâne", "un crâne ou une bougie"]},
+          "a": {"type": "integer", "min": 1, "max": 8},
+          "b": {"type": "integer", "min": 1, "max": 8},
+          "c": {"type": "integer", "min": 1, "max": 8}
+        },
+        "constraints": [{"formula": "a + b + c <= 12", "message": "12 objets au plus, pour les compter d'un coup d'œil"}]
+      },
+      "validator_rule": {"check": "within_tolerance", "expected": "if(phrase == 0, a, if(phrase == 1, b + c, a + b)) / (a + b + c)"}
+    },
+    {
+      "id": "minuit-spectre",
+      "character_id": "basile-minuit",
+      "name": "Le spectre sur la courbe",
+      "verb_call": "TRAQUE !",
+      "mechanic_type": "click_target",
+      "is_boss": false,
+      "phases": 1,
+      "base_duration_sec": 9.5,
+      "tempo_cap_modifier_id": null,
+      "tags": ["fonctions", "image", "antecedent"],
+      "preset_bank": "graphs",
+      "scene": "Le fantôme suit toujours la même courbe. C'est sa seule erreur.",
+      "prompt": "{phrase}",
+      "gesture_hint": "Touche le point : x sur l'axe horizontal, f(x) sur l'axe vertical.",
+      "visual_guides": [],
+      "figure": {"type": "plot", "bind": {"points": "points"}},
+      "view": {"mechanic_type": "click_target"},
+      "param_schema": {
+        "fields": {
+          "phrase": {
+            "type": "choice",
+            "values": ["Où lit-on f({a}) = {b} ?", "{b} est l'image de {a}. Où ?", "{a} est un antécédent de {b}. Où ?"]
+          },
+          "a": {"type": "integer", "min": -5, "max": 5},
+          "b": {"type": "integer", "min": -5, "max": 5},
+          "points": {"type": "list", "of": "point", "min_items": 5, "max_items": 5}
+        },
+        "constraints": [{"formula": "abs(a) != abs(b)", "message": "a et b doivent pouvoir être confondus"}]
+      },
+      "validator_rule": {"check": "pick_one", "over": "points", "where": "item_x == a and item_y == b"}
+    },
+    {
+      "id": "minuit-coffre",
+      "character_id": "basile-minuit",
+      "name": "Le coffre du treizième étage",
+      "verb_call": "DÉCHIFFRE !",
+      "mechanic_type": "keypad_fast",
+      "is_boss": true,
+      "phases": 4,
+      "base_duration_sec": 24,
+      "tempo_cap_modifier_id": "souffle-du-boss",
+      "tags": ["substituer", "priorites", "relatifs"],
+      "preset_bank": "algebra",
+      "scene": "Quatre codes, une bougie, et des pas dans l'escalier.",
+      "prompt": "x = {x}. Combien vaut {e} ?",
+      "gesture_hint": "Remplace x par sa valeur, calcule le code, puis valide.",
+      "visual_guides": [],
+      "figure": null,
+      "view": {"mechanic_type": "keypad_fast", "unit": null, "allow_negative": true},
+      "param_schema": {
+        "fields": {"x": {"type": "integer", "min": -10, "max": 10}, "e": {"type": "expression"}},
+        "constraints": [{"formula": "e % 1 == 0", "message": "le code doit être entier"}]
+      },
+      "validator_rule": {"check": "exact_number", "expected": "e"}
     }
   ]
 }

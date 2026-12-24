@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../src/engine/judge.ts";
 import { activate, addable } from "../src/engine/modifiers.ts";
-import { microgameOf, openPresets, playable, presetOf } from "../src/engine/picker.ts";
+import { microgameOf, openPresets, openCharacters, playable, presetOf } from "../src/engine/picker.ts";
 import { random, rngFrom, shuffle } from "../src/engine/rng.ts";
 import { viewOf } from "../src/engine/round-view.ts";
-import { startRun } from "../src/engine/run.ts";
+import { houseText, startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
 import { paceAfter, paceOf } from "../src/engine/tempo.ts";
 import { LEVELS } from "../src/schemas/common.ts";
@@ -55,7 +55,7 @@ test("un boss garde son propre plafond de tempo", () => {
 
 // ── Jugement des gestes ──────────────────────────────────────────────────────
 
-test("les 257 questions : la bonne réponse passe, une fausse échoue", () => {
+test("toutes les questions : la bonne réponse passe, une fausse échoue", () => {
   for (const p of content.presets) {
     const mg = microgameOf(content, p.microgame_id);
     const labels = "over" in mg.validator_rule ? (p.params[mg.validator_rule.over] as (string | { label: string })[]).map((x) => (typeof x === "string" ? x : x.label)) : [];
@@ -95,8 +95,14 @@ test("un élève ne reçoit jamais une question d'une classe au-dessus", () => {
   }
 });
 
-test("chaque personnage et chaque boss est jouable dans chaque classe", () => {
+test("chaque personnage et son boss sont jouables dès leur classe d'ouverture, et fermés avant", () => {
   for (const level of LEVELS) for (const c of content.characters) {
+    if (LEVELS.indexOf(level) < LEVELS.indexOf(c.from_level)) {
+      assert.equal(openCharacters(content, level).includes(c), false);
+      assert.deepEqual(playable(content, { kind: "character", id: c.id }, level), [], `${c.id} en ${level}`);
+      assert.throws(() => startRun(content, config({ level, target: { kind: "character", id: c.id } })));
+      continue;
+    }
     assert.ok(playable(content, { kind: "character", id: c.id }, level).length >= 2, `${c.id} en ${level}`);
     assert.equal(playable(content, { kind: "microgame", id: c.boss_microgame_id }, level).length, 1);
   }
@@ -252,7 +258,7 @@ test("relais : même micro-jeu, même effort, même vitesse par paire, et questi
   while (g.toQuestion().state.stage.id !== "over") {
     const s = g.state;
     seen.push({ turn: s.turn, id: s.current.microgame_id, preset: s.current.presets[0]!, pace: s.pace });
-    g.answer(true);
+    g.round(true);
   }
   assert.equal(seen.length, 16);
   for (let i = 0; i < 16; i += 2) {
@@ -324,4 +330,137 @@ test("une configuration impossible est refusée", () => {
   assert.throws(() => game({ target: { kind: "character", id: "inconnu" } }));
   assert.throws(() => game({ tempo_cap: "warp" }), /tempo/);
   assert.throws(() => game({ correction: "jamais" }), /correction/);
+});
+
+test("Mix Tape : jamais un stand fermé, ni un boss d'une classe au-dessus", () => {
+  for (const seed of ["a", "b", "c"]) {
+    const g = game({ ...mixtape, level: "5e", seed, tempo_cap: "fixe" });
+    for (let i = 0; i < 34; i++) { g.toQuestion(); assert.equal(microgameOf(content, g.state.current.microgame_id).character_id !== "basile-minuit", true); g.round(true); }
+    assert.ok(g.of("round").filter((r) => r.is_boss).length >= 2);
+  }
+});
+
+test("un élève de 3e voit surtout des questions de 4e et de 3e", () => {
+  let high = 0, all = 0;
+  for (const c of content.characters) for (const seed of ["a", "b"]) {
+    const g = game({ mode: "story", target: { kind: "character", id: c.id }, level: "3e", seed });
+    g.finish((s) => { all++; if (["4e", "3e"].includes(presetOf(content, s.current.presets[s.current.index]!).level)) high++; return true; });
+  }
+  assert.ok(high / all > 0.75, `${Math.round(high / all * 100)} %`);
+});
+
+test("défi du jour : même série pour deux élèves, qu'ils réussissent ou non ; une autre date change tout", () => {
+  const serie = (seed: string, right: (n: number) => boolean) => {
+    const g = game({ mode: "daily", target: { kind: "all" }, level: "4e", seed, day: "2026-12-24" }), seen: string[] = [];
+    g.finish((s) => { if (s.current.index === 0 && !seen[s.round - 1]) seen[s.round - 1] = `${s.current.microgame_id}:${s.current.presets[0]}`; return right(s.round); });
+    const end = g.of("end")[0]!;
+    assert.equal(end.outcome, "done");
+    assert.equal(end.rounds, content.rules.modes.daily.rounds_total);
+    assert.equal(g.of("round").filter((r) => r.is_boss).length, 1);
+    return seen;
+  };
+  const good = serie("defi-2026-12-24-4e", () => true);
+  assert.equal(good.length, content.rules.modes.daily.rounds_total);
+  assert.deepEqual(serie("defi-2026-12-24-4e", (n) => n % 3 === 0), good);
+  assert.deepEqual(serie("defi-2026-12-24-4e", () => false), good);
+  assert.notDeepEqual(serie("defi-2026-12-25-4e", () => true), good);
+});
+
+// ── Règles de la maison ─────────────────────────────────────────────────────────
+const chapter = (type: string, seed = "maison") => { const c = content.characters.find((x) => x.house_rule.type === type)!; return { c, g: game({ mode: "story", target: { kind: "character", id: c.id }, level: "3e", seed }) }; };
+
+test("règle « tranche nette » : viser juste rapporte plus que viser à peu près", () => {
+  const { c, g } = chapter("clean_cut");
+  let seen = 0;
+  for (let i = 0; i < 11; i++) {
+    g.toQuestion();
+    const aim = microgameOf(content, g.state.current.microgame_id).validator_rule.check === "within_tolerance";
+    g.answer(true);
+    const last = g.of("round").at(-1)!;
+    assert.equal(last.house?.type, aim ? "clean_cut" : undefined);
+    if (aim) seen++;
+  }
+  assert.ok(seen >= 3 && c.house_rule.type === "clean_cut");
+  // Au bord de la tolérance, c'est juste, mais pas net.
+  const { g: edge } = chapter("clean_cut");
+  for (let i = 0; i < 9; i++) {
+    edge.toQuestion();
+    const p = presetOf(content, edge.state.current.presets[0]!), mg = microgameOf(content, p.microgame_id);
+    if (mg.validator_rule.check !== "within_tolerance") { edge.answer(true); continue; }
+    edge.send({ type: "answer", answer: { kind: "value", value: (p.expected as number) + p.tolerance! * 0.9 } });
+    assert.deepEqual([edge.of("round").at(-1)!.won, edge.of("round").at(-1)!.house], [true, null]);
+    return;
+  }
+  assert.fail("aucun micro-jeu à viser");
+});
+
+test("règle « détour » : la première erreur est gratuite, pas la deuxième", () => {
+  const { g } = chapter("detour");
+  const start = g.toQuestion().state.players[0]!.lives!;
+  g.round(false);
+  assert.deepEqual([g.state.players[0]!.lives, g.of("round").at(-1)!.house?.type], [start, "detour"]);
+  g.round(false);
+  assert.deepEqual([g.state.players[0]!.lives, g.of("round").at(-1)!.house], [start - 1, null]);
+});
+
+test("règle « tournée d'or » : une manche sur quatre compte double", () => {
+  const { c, g } = chapter("golden_round");
+  assert.ok(c.house_rule.type === "golden_round");
+  for (let i = 0; i < 12; i++) g.round(true);
+  assert.deepEqual(g.of("round").filter((r) => r.house).map((r) => r.round), [4, 8, 12]);
+  const [a, b] = g.of("round").slice(2, 4);
+  assert.ok(b!.points > a!.points * 1.8);
+});
+
+test("règle « rafale » : trois calculs à la suite, une seule erreur suffit", () => {
+  const { c, g } = chapter("burst");
+  let bursts = 0;
+  for (let i = 0; i < 12; i++) {
+    g.toQuestion();
+    const n = g.state.current.presets.length, round = g.state.round;
+    if (n === 1) { g.answer(true); continue; }
+    bursts++;
+    assert.equal(new Set(g.state.current.presets).size, n);
+    g.answer(true);
+    assert.deepEqual([g.state.round, g.state.stage.id, g.state.current.index], [round, "playing", 1]);
+    g.answer(false);
+    assert.equal(g.of("round").at(-1)!.won, false);
+    break;
+  }
+  assert.ok(bursts === 1 && c.house_rule.type === "burst");
+});
+
+test("règle « météo d'hier » : la question ratée revient et rend la vie, sans risque", () => {
+  for (const second of [true, false]) {
+    const { c, g } = chapter("replay");
+    assert.ok(c.house_rule.type === "replay");
+    const start = g.toQuestion().state.players[0]!.lives!, missed = g.state.current.presets[0];
+    g.round(false);
+    assert.equal(g.state.players[0]!.lives, start - 1);
+    for (let i = 1; i < c.house_rule.after; i++) { g.toQuestion(); assert.notEqual(g.state.current.presets[0], missed); g.round(true); }
+    g.toQuestion();
+    assert.deepEqual([g.state.current.presets[0], g.state.current.special], [missed, "replay"]);
+    g.round(second);
+    assert.equal(g.state.players[0]!.lives, second ? start : start - 1);
+    assert.equal(g.state.house.owed.length, 0);
+  }
+});
+
+test("règle « temps en carton » : le temps gagné rallonge le boss, jusqu'au plafond", () => {
+  const { c, g } = chapter("save_time");
+  assert.ok(c.house_rule.type === "save_time");
+  const boss = microgameOf(content, c.boss_microgame_id);
+  for (let i = 0; i < 12; i++) g.round(true);
+  g.toQuestion();
+  assert.equal(g.state.current.microgame_id, boss.id);
+  assert.equal(g.state.house.saved, c.house_rule.max_sec);
+  const plain = game({ mode: "training", target: { kind: "microgame", id: boss.id }, level: "3e" }).toQuestion();
+  assert.ok(g.state.current.seconds > plain.state.current.seconds / 1.25 + c.house_rule.max_sec - 2);
+});
+
+test("les règles ne jouent que dans leur chapitre, et leurs textes sont complets", () => {
+  const g = game({ ...mixtape, level: "3e", tempo_cap: "fixe" });
+  for (let i = 0; i < 40 && g.state.stage.id !== "over"; i++) g.round(i % 9 !== 8);
+  assert.ok(g.of("round").every((r) => r.house === null));
+  for (const { house_rule: r } of content.characters) for (const text of [r.description, r.stamp, r.announce]) if (text) assert.doesNotMatch(houseText(r, text, 2), /[{}]|NaN|undefined/);
 });

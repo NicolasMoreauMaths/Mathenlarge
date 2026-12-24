@@ -22,6 +22,8 @@ export function progressOf(content: Content, p: Profile, a: Achievement): { valu
     case "mechanic_wins": return { value: content.microgames.filter((m) => m.mechanic_type === k.mechanic).reduce((s, m) => s + (st.microgames[m.id]?.won ?? 0), 0), goal: k.count };
     case "modifier_run": return { value: st.modifier_bosses[k.modifier_id] ?? 0, goal: 1 };
     case "relay_played": return { value: st.relays, goal: k.count };
+    case "boss_beaten": return { value: st.bosses_beaten[k.microgame_id] ?? 0, goal: 1 };
+    case "daily_days": return { value: p.daily_days, goal: k.count };
     case "last_life_boss": return { value: st.last_life_bosses, goal: 1 };
   }
 }

@@ -23,14 +23,17 @@ export class Slider extends ValueMechanic {
     const full = { x: 0, y: 0, w: this.w, h: this.hgt };
     if (!this.#figure) return { tool: full, fig: null };
     if (this.w > this.hgt * 1.05) { const fw = this.w * 0.62; return { fig: { ...full, w: fw }, tool: { ...full, x: fw, w: this.w - fw } }; }
-    const fh = this.hgt * 0.5; return { fig: { ...full, h: fh }, tool: { ...full, y: fh, h: this.hgt - fh } };
+    // Écran étroit : un coffre se range en colonne, et la jauge garde toute la hauteur pour viser vite.
+    if (this.d.view.figure!.type === "chest") { const fw = this.w * 0.56; return { fig: { ...full, w: fw }, tool: { ...full, x: fw, w: this.w - fw } }; }
+    const fh = this.hgt * 0.44; return { fig: { ...full, h: fh }, tool: { ...full, y: fh, h: this.hgt - fh } };
   }
   #track() {
     const { tool: z } = this.#zones();
     if (this.#flat) { const pad = clamp(z.w * 0.09, 34, 90); return { x: z.x + pad, y: z.y + z.h * 0.66, w: z.w - 2 * pad, h: 0 }; }
     const thermo = this.#skin.form === "thermometer", bowl = this.#skin.form === "bowl";
     const w = thermo ? 34 : clamp(z.w * (bowl ? 0.5 : 0.3), 110, bowl ? 340 : 200), top = z.y + (thermo ? 48 : Math.min(88, z.h * 0.2)), bottom = z.y + z.h - (thermo ? 62 : 24);
-    return { x: z.x + z.w / 2 - w / 2 + (thermo ? 14 : 22), y: top, w, h: bottom - top };
+    // Colonne étroite : on garde à droite la place de la poignée et du doigt.
+    return { x: thermo && z.w <= 220 ? z.x + z.w - w - 72 : z.x + z.w / 2 - w / 2 + (thermo ? 14 : 22), y: top, w, h: bottom - top };
   }
   reveal(): void { if (this.#figure) this.#figure.solved = true; super.reveal(); }
 
@@ -64,7 +67,7 @@ export class Slider extends ValueMechanic {
     let out = `<defs><clipPath id="sl"><rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="${r}"/></clipPath></defs>`;
     if (thermo) {
       out += rect(t.x - 5, t.y - 16, t.w + 10, t.h + 30, 22, "#fff", 5) + `<circle cx="${cx}" cy="${t.y + t.h + 28}" r="27" fill="${s.fill}" ${ink(5)}/>`;
-      out += `<rect x="${t.x + 8}" y="${ly}" width="${t.w - 16}" height="${t.y + t.h + 20 - ly}" fill="${s.fill}"/>` + place(s.tool, t.x - 74, t.y + 30, 64);
+      out += `<rect x="${t.x + 8}" y="${ly}" width="${t.w - 16}" height="${t.y + t.h + 20 - ly}" fill="${s.fill}"/>` + (z.w > 220 ? place(s.tool, t.x - 74, t.y + 30, 64) : "");
     } else {
       out += `<rect x="${t.x}" y="${t.y - 14}" width="${t.w}" height="${t.h + 14}" rx="${r}" fill="#fff" opacity=".85"/>`;
       // Le filet coule du robinet jusqu'au niveau.
@@ -81,7 +84,7 @@ export class Slider extends ValueMechanic {
     }
     const { unit } = this.d.view;
     if (unit) out += text(t.x - 14, Math.max(z.y + fs * 0.8, t.y - (thermo ? 30 : 42)), unit, fs, "end", INK, 'opacity=".75"');
-    if (this.truth !== null) out += line(t.x - 6, at(this.truth), t.x + t.w + 40, at(this.truth), 7, GOOD, 'class="truth"') + tickMark(t.x + t.w + 84, at(this.truth), 38);
+    if (this.truth !== null) out += line(t.x - 6, at(this.truth), t.x + t.w + 40, at(this.truth), 7, GOOD, 'class="truth"') + tickMark(Math.min(t.x + t.w + 84, z.x + z.w - 24), at(this.truth), 38);
     return out + line(t.x, ly, t.x + t.w + 26, ly, 4) + grip(t.x + t.w + 38, ly, 27, "y");
   }
 

@@ -19,7 +19,7 @@ export const LEVELS = ["6e", "5e", "4e", "3e"] as const;
 export const Level = z.enum(LEVELS);
 export type Level = z.infer<typeof Level>;
 
-export const THEMES = ["fractions", "angles", "ratios", "mental", "graphs", "conversions"] as const;
+export const THEMES = ["fractions", "angles", "ratios", "mental", "graphs", "conversions", "algebra", "geometry", "probability"] as const;
 export const Theme = z.enum(THEMES);
 export type Theme = z.infer<typeof Theme>;
 
@@ -31,6 +31,6 @@ export const RARITIES = ["commun", "peu-commun", "rare", "legendaire"] as const;
 export const Rarity = z.enum(RARITIES);
 export type Rarity = z.infer<typeof Rarity>;
 
-export const MODES = ["story", "mixtape", "training", "relay"] as const;
+export const MODES = ["story", "mixtape", "training", "relay", "daily"] as const;
 export const Mode = z.enum(MODES);
 export type Mode = z.infer<typeof Mode>;

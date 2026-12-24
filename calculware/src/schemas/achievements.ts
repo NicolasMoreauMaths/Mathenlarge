@@ -17,6 +17,8 @@ export const Condition = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("modifier_run"), modifier_id: Id }),
   z.strictObject({ type: z.literal("relay_played"), count: PosInt }),
   z.strictObject({ type: z.literal("last_life_boss") }),
+  z.strictObject({ type: z.literal("boss_beaten"), microgame_id: Id }),
+  z.strictObject({ type: z.literal("daily_days"), count: PosInt }),
 ]);
 export type Condition = z.infer<typeof Condition>;
 

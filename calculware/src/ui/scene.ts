@@ -5,7 +5,7 @@ import { icon } from "./art.ts";
 import { h } from "./dom.ts";
 
 const FALLS: Record<string, { art: string | null; n: number }> = {
-  flour_puffs: { art: null, n: 10 }, fizzy_bubbles: { art: null, n: 14 }, speed_lines: { art: null, n: 12 }, falling_boxes: { art: "carton", n: 6 }, deck_sway: { art: null, n: 0 }, tv_static: { art: null, n: 2 },
+  flour_puffs: { art: null, n: 10 }, fizzy_bubbles: { art: null, n: 14 }, speed_lines: { art: null, n: 12 }, falling_boxes: { art: "carton", n: 6 }, deck_sway: { art: null, n: 0 }, tv_static: { art: null, n: 2 }, candle_dark: { art: null, n: 9 },
 };
 
 export function sceneOf(app: App, id: string | null, gimmick = false): HTMLElement {
@@ -19,11 +19,13 @@ export function sceneOf(app: App, id: string | null, gimmick = false): HTMLEleme
     // Les effets restent dans les marges, à gauche et à droite du jeu.
     el.append(h("div", { class: "gimmick" }, ...Array.from({ length: n }, (_, i) => {
       const side = i % 2 ? 100 - (i * 37 % 13) : (i * 29 % 13);
-      const style = `--x:${side}%;--y:${(i * 53) % 100}%;--d:${-(i * 0.83).toFixed(2)}s;--s:${(0.6 + ((i * 7) % 5) / 6).toFixed(2)}`;
+      const style = `--i:${i};--x:${side}%;--y:${(i * 53) % 100}%;--d:${-(i * 0.83).toFixed(2)}s;--s:${(0.6 + ((i * 7) % 5) / 6).toFixed(2)}`;
       const it = art ? icon(art, "bit") : h("i", { class: "bit" });
       it.style.cssText = style;
       return it;
     })));
+    // Une ombre passe derrière le personnage quand on se trompe.
+    if (c.gimmick.type === "candle_dark") el.append(h("div", { class: "gimmick" }, icon("fantome", "shade")));
   }
   return el;
 }

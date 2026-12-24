@@ -32,9 +32,12 @@ export function worstTempo(mg: Microgame, modifiers: Modifier[], rules: Rules): 
 }
 
 export function timing(mg: Microgame, presets: Preset[], modifiers: Modifier[], rules: Rules): TimingRow {
-  const needs = presets.map((p) => ({ id: p.id, sec: neededSeconds(mg, p, rules) })).sort((a, b) => b.sec - a.sec);
-  // Un boss enchaîne plusieurs questions : on prend les plus longues.
-  const needed = needs.slice(0, mg.phases).reduce((s, n) => s + n.sec, 0);
   const mult = worstTempo(mg, modifiers, rules);
+  // Temps nécessaire, une fois retiré le supplément accordé aux questions difficiles.
+  const needs = presets.map((p) => ({ id: p.id, sec: neededSeconds(mg, p, rules) - rules.tempo.tier_bonus_sec[p.tier - 1]! / mult })).sort((a, b) => b.sec - a.sec);
+  // Un boss enchaîne plusieurs questions : on prend les plus longues.
+  // Une consigne qui ne change pas d'une question à l'autre ne se lit qu'une fois.
+  const reread = mg.prompt.includes("{") ? 0 : (mg.phases - 1) * mg.prompt.length / rules.playability.reading_chars_per_sec;
+  const needed = needs.slice(0, mg.phases).reduce((s, n) => s + n.sec, 0) - reread;
   return { id: mg.id, mechanic: mg.mechanic_type, base: mg.base_duration_sec, mult, available: mg.base_duration_sec / mult, needed, tightest: needs[0]?.id ?? "—" };
 }

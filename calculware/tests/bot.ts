@@ -14,7 +14,7 @@ export const content = validateContent(readRawContent()).content!;
 
 export const config = (over: Partial<RunConfig> = {}): RunConfig => ({
   mode: "story", target: { kind: "character", id: "tata-tartine" }, level: "3e", seed: "test", modifiers: [],
-  tempo_cap: "libre", correction: "normale", visual_aids: true, seen: [], ...over,
+  tempo_cap: "libre", correction: "normale", visual_aids: true, seen: [], day: null, ...over,
 });
 
 export function rightAnswer(mg: Microgame, p: Preset): Answer {

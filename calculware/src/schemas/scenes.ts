@@ -12,7 +12,7 @@ export const Prop = z.strictObject({
 });
 export type Prop = z.infer<typeof Prop>;
 
-export const PATTERNS = ["rays", "waves", "dots", "checks", "stripes", "steps"] as const;
+export const PATTERNS = ["rays", "waves", "dots", "checks", "stripes", "steps", "wallpaper"] as const;
 export const CharacterScene = z.strictObject({
   pattern: z.enum(PATTERNS),
   /** Objets du décor, derrière le jeu. */
@@ -21,13 +21,17 @@ export const CharacterScene = z.strictObject({
   companions: z.array(Prop),
   /** Dessins de sa cabane de foire. */
   booth: z.array(Art).length(3),
+  /** Dessin de sa règle de la maison. */
+  house_rule: Art,
 });
 export type CharacterScene = z.infer<typeof CharacterScene>;
 
 /** Habillage d'un micro-jeu, selon son geste. */
 export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("cut_bar"), material: z.enum(["bread", "cake", "glass"]), tool: Art, left: Color, right: Color }),
-  z.strictObject({ mechanic_type: z.literal("slider_match"), form: z.enum(["glass", "bowl", "thermometer", "scale"]), tool: Art, fill: Color }),
+  z.strictObject({ mechanic_type: z.literal("slider_match"), form: z.enum(["glass", "bowl", "thermometer", "scale"]), tool: Art, fill: Color,
+    /** Objets dessinés dans la figure « chest », un par sorte. */
+    figure_art: z.array(Art).length(3).optional() }),
   z.strictObject({ mechanic_type: z.literal("angle_dial"), form: z.enum(["protractor", "disc"]), tool: Art, fill: Color }),
   /** card null : on touche directement la figure (carte, bâtons). */
   z.strictObject({ mechanic_type: z.literal("click_target"), card: Art.nullable(), tint: Color }),
@@ -41,7 +45,7 @@ export const ScenesFile = z.strictObject({
   characters: z.record(Id, CharacterScene),
   microgames: z.record(Id, Skin),
   /** Dessin de chaque stand du menu. */
-  menu: z.strictObject({ story: Art, mixtape: Art, training: Art, relay: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art }),
+  menu: z.strictObject({ story: Art, mixtape: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art }),
   modifiers: z.record(Id, Art),
 });
 export type Scenes = z.infer<typeof ScenesFile>;

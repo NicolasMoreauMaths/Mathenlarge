@@ -1,6 +1,8 @@
 // Lit une écriture mathématique d'élève et la calcule : « 3/4 », « 7 × 8 », « 25 % de 200 mL »,
 // « (−5) + 3 », « 1,2 kg », « 1 h 30 min », « 2³ ». Sert à comparer des étiquettes entre elles
 // et à vérifier les corrections. Aucune évaluation de code.
+//
+// Avec une valeur pour x, lit aussi le calcul littéral : « 2(x + 3) », « x² − 9 ».
 
 export type Quantity = {
   /** Valeur dans l'unité de base de la grandeur (m, g, min, L, m², °). */
@@ -18,11 +20,16 @@ export const UNITS: Record<string, [string, number]> = {
   h: ["durée", 60], min: ["durée", 1], s: ["durée", 1 / 60],
   L: ["volume", 1], dL: ["volume", 0.1], cL: ["volume", 0.01], mL: ["volume", 0.001], "m³": ["volume", 1000], "dm³": ["volume", 1], "cm³": ["volume", 0.001],
   "km²": ["aire", 1e6], "m²": ["aire", 1], "dm²": ["aire", 0.01], "cm²": ["aire", 0.0001], "mm²": ["aire", 0.000001],
+  "km/h": ["vitesse", 1 / 3.6], "m/s": ["vitesse", 1],
+  Go: ["données", 1000], Mo: ["données", 1], ko: ["données", 0.001],
   "°C": ["température", 1], "°": ["angle", 1], "€": ["prix", 1],
 };
 const UNIT_NAMES = Object.keys(UNITS).sort((a, b) => b.length - a.length);
 
-type Token = { t: "num"; v: number } | { t: "unit"; v: string } | { t: "op"; v: string };
+/** Exposants : « 10⁴ », « 10⁻² ». */
+const POWERS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+type Token = { t: "num"; v: number } | { t: "pow"; v: number } | { t: "x" } | { t: "unit"; v: string } | { t: "op"; v: string };
 
 const SPACE = /[\s\u00A0\u202F]/;
 const LETTER = /\p{L}/u;
@@ -39,8 +46,11 @@ function tokenize(text: string): Token[] | null {
     const unit = UNIT_NAMES.find((u) => rest.startsWith(u) && !(LETTER.test(u.at(-1)!) && LETTER.test(rest[u.length] ?? "")));
     if (unit) { out.push({ t: "unit", v: unit }); i += unit.length; continue; }
     if (/^de(?!\p{L})/u.test(rest)) { out.push({ t: "op", v: "de" }); i += 2; continue; }
+    const pow = /^⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/.exec(rest);
+    if (pow) { out.push({ t: "pow", v: Number(pow[0].replace("⁻", "-").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(POWERS.indexOf(c)))) }); i += pow[0].length; continue; }
+    if (/^x(?!\p{L})/u.test(rest)) { out.push({ t: "x" }); i++; continue; }
     const c = rest[0]!;
-    if ("+-−×÷/()%²³√".includes(c)) { out.push({ t: "op", v: c === "−" ? "-" : c }); i++; continue; }
+    if ("+-−×÷/()%√".includes(c)) { out.push({ t: "op", v: c === "−" ? "-" : c }); i++; continue; }
     return null;
   }
   return out;
@@ -48,7 +58,7 @@ function tokenize(text: string): Token[] | null {
 
 class Unreadable extends Error {}
 
-export function parseQuantity(text: string): Quantity | null {
+export function parseQuantity(text: string, x?: number): Quantity | null {
   const tokens = tokenize(text);
   if (!tokens?.length) return null;
   let i = 0;
@@ -67,7 +77,10 @@ export function parseQuantity(text: string): Quantity | null {
   };
   const product = (): Quantity => {
     let a = unary();
-    while (isOp("×", "÷", "/", "de")) {
+    // « 3x », « 2(x + 1) » : le signe × est sous-entendu.
+    const hidden = () => x !== undefined && (tokens[i]?.t === "x" || isOp("("));
+    while (hidden() || isOp("×", "÷", "/", "de")) {
+      if (hidden()) { const b = postfix(); if (a.dim || b.dim) throw new Unreadable(); a = plain(a.value * b.value); continue; }
       const op = (tokens[i++] as { v: string }).v;
       const b = unary();
       if (op === "×" || op === "de") {
@@ -90,9 +103,9 @@ export function parseQuantity(text: string): Quantity | null {
   const postfix = (): Quantity => {
     let q = primary();
     for (;;) {
-      if (isOp("²", "³")) { if (q.dim) throw new Unreadable(); q = plain(q.value ** ((tokens[i++] as { v: string }).v === "²" ? 2 : 3)); continue; }
       if (isOp("%")) { if (q.dim) throw new Unreadable(); i++; q = { value: q.value / 100, dim: "", raw: q.value / 100 }; continue; }
       const k = tokens[i];
+      if (k?.t === "pow") { if (q.dim || (q.value === 0 && k.v <= 0)) throw new Unreadable(); i++; q = plain(q.value ** k.v); continue; }
       if (k?.t === "unit") {
         if (q.dim) throw new Unreadable();
         i++;
@@ -110,6 +123,7 @@ export function parseQuantity(text: string): Quantity | null {
   };
   const primary = (): Quantity => {
     const k = tokens[i++];
+    if (k?.t === "x" && x !== undefined) return plain(x);
     if (k?.t === "num") {
       // Une fraction « 3/4 » forme un seul nombre, prioritaire sur × et ÷.
       const slash = tokens[i], den = tokens[i + 1];

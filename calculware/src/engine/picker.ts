@@ -25,13 +25,34 @@ export const presetOf = (content: Content, id: string): Preset => {
 export const openPresets = (content: Content, mg: Microgame, level: Level): Preset[] =>
   content.presets.filter((p) => p.microgame_id === mg.id && LEVELS.indexOf(p.level) <= LEVELS.indexOf(level));
 
+const rank = (level: Level) => LEVELS.indexOf(level);
+
+/** Personnages dont le stand est ouvert à cette classe. */
+export const openCharacters = (content: Content, level: Level): Content["characters"] => content.characters.filter((c) => rank(c.from_level) <= rank(level));
+
+/** Trop facile pour cette classe : même sa question la plus récente a trop d'années de retard. */
+const outgrown = (content: Content, mg: Microgame, level: Level): boolean =>
+  rank(level) - Math.max(...openPresets(content, mg, level).map((p) => rank(p.level))) > content.rules.picker.max_level_gap;
+
+/** Micro-jeux en dessous desquels un chapitre tournerait en rond : on garde alors aussi les plus faciles. */
+export const MIN_VARIETY = 3;
+
 /** Micro-jeux jouables pour cette cible et cette classe (hors boss, sauf si on le demande par son nom). */
 export function playable(content: Content, target: Target, level: Level): Microgame[] {
-  return content.microgames.filter((m) => {
-    if (openPresets(content, m, level).length < m.phases) return false;
-    if (target.kind === "microgame") return m.id === target.id;
-    return !m.is_boss && (target.kind === "all" || m.character_id === target.id);
+  const enough = (m: Microgame) => openPresets(content, m, level).length >= m.phases;
+  if (target.kind === "microgame") return content.microgames.filter((m) => m.id === target.id && enough(m));
+  return openCharacters(content, level).filter((c) => target.kind === "all" || c.id === target.id).flatMap((c) => {
+    const own = content.microgames.filter((m) => m.character_id === c.id && !m.is_boss && enough(m));
+    const fitting = own.filter((m) => !outgrown(content, m, level));
+    return fitting.length >= MIN_VARIETY ? fitting : own;
   });
+}
+
+/** Boss qui peuvent surgir quand tous les personnages sont mélangés. */
+export function openBosses(content: Content, level: Level): Microgame[] {
+  const own = openCharacters(content, level).map((c) => microgameOf(content, c.boss_microgame_id)).filter((m) => openPresets(content, m, level).length >= m.phases);
+  const fitting = own.filter((m) => !outgrown(content, m, level));
+  return fitting.length ? fitting : own;
 }
 
 /** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
@@ -58,9 +79,9 @@ export function nextPreset(content: Content, rng: Rng, mg: Microgame, level: Lev
   return pickWeighted(rng, wanted.length ? wanted : pool, (p) => level_weights[LEVELS.indexOf(level) - LEVELS.indexOf(p.level)]!);
 }
 
-/** Tire les questions d'un boss, toutes différentes. */
-export function bossPresets(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, used: string[]): Preset[] {
+/** Tire les questions d'une manche, toutes différentes : une seule, ou plusieurs pour un boss ou une rafale. */
+export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, used: string[], tier?: number): Preset[] {
   const out: Preset[] = [];
-  while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, { used, exclude: out.map((p) => p.id) }));
+  while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, { used, exclude: out.map((p) => p.id), tier }));
   return out;
 }

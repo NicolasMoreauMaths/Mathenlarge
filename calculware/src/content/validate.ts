@@ -5,7 +5,7 @@ import { z } from "zod";
 import { FormulaError, evaluate, parseFormula } from "../engine/math/expr.ts";
 import type { Env } from "../engine/math/expr.ts";
 import { parseQuantity, same } from "../engine/math/quantity.ts";
-import { itemsOf, solve, toEnv } from "../engine/math/solve.ts";
+import { PROBE, itemsOf, solve, solveEquation, toEnv, xOf } from "../engine/math/solve.ts";
 import { fill, holesOf } from "../engine/math/template.ts";
 import { AchievementsFile } from "../schemas/achievements.ts";
 import { AudioFile, CUES } from "../schemas/audio.ts";
@@ -20,6 +20,7 @@ import { ModifiersFile } from "../schemas/modifiers.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import { Rules } from "../schemas/rules.ts";
 import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
+import { MIN_VARIETY, openCharacters, openPresets, playable } from "../engine/picker.ts";
 import { averageCapsules, storyRuns } from "./capsules.ts";
 import { timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
@@ -50,12 +51,17 @@ function duplicates(values: string[]): string[] {
 const finite = z.number();
 const Quantity = z.string().refine((s) => parseQuantity(s) !== null, "écriture mathématique illisible (division par zéro ? unité inconnue ?)");
 
+const Expression = z.string().refine((s) => /x/.test(s) || parseQuantity(s) !== null, "calcul illisible").refine((s) => parseQuantity(s, PROBE) !== null, "calcul littéral illisible");
+const Equation = z.string().superRefine((s, ctx) => { try { solveEquation(s); } catch (e) { ctx.addIssue({ code: "custom", message: (e as Error).message }); } });
+
 function schemaOf(spec: ParamSpec): z.ZodType {
   const inBounds = (v: number) => !("min" in spec && spec.min !== undefined && v < spec.min) && !("max" in spec && spec.max !== undefined && v > spec.max);
   switch (spec.type) {
     case "integer": return z.number().int().refine(inBounds, "hors des bornes du param_schema");
     case "number": return finite.refine(inBounds, "hors des bornes du param_schema");
     case "quantity": return Quantity.refine((s) => { const q = parseQuantity(s); return !q || inBounds(q.value); }, "hors des bornes du param_schema");
+    case "expression": return Expression;
+    case "equation": return Equation;
     case "fraction": return z.string().regex(/^\d+\/[1-9]\d*$/, "fraction attendue, de dénominateur non nul (ex. « 3/4 »)")
       .refine((s) => Number(s.split("/")[1]) <= spec.max_denominator, "dénominateur trop grand")
       .refine((s) => { const q = parseQuantity(s); return !q || inBounds(q.value); }, "hors des bornes du param_schema");
@@ -64,6 +70,7 @@ function schemaOf(spec: ParamSpec): z.ZodType {
     case "list": {
       const item = {
         quantity: Quantity,
+        expression: Expression,
         point: z.strictObject({ label: z.string().min(1), x: finite, y: finite }),
         bar: z.strictObject({ label: z.string().min(1), value: finite.min(0) }),
         node: z.strictObject({ x: finite, y: finite }),
@@ -78,9 +85,9 @@ function schemaOf(spec: ParamSpec): z.ZodType {
 function formulaNames(mg: Microgame): Set<string> {
   const names = new Set<string>();
   for (const [name, spec] of Object.entries(mg.param_schema.fields)) {
-    if (spec.type === "choice" || (spec.type === "list" && spec.of !== "node")) continue;
-    names.add(name);
-    if (spec.type === "list") names.add(`${name}_y`);
+    if (spec.type !== "list") names.add(name);
+    else if (spec.of === "node") names.add(name).add(`${name}_y`);
+    else if (spec.of === "bar") names.add(`${name}_v`);
   }
   return names;
 }
@@ -104,7 +111,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
   if ("over" in rule) {
     const spec = fields[rule.over];
     if (spec?.type !== "list") say("validator_rule", `« ${rule.over} » doit être une liste du param_schema`);
-    else itemNames.push(...{ quantity: ["value", "values"], bar: ["value", "values"], point: ["item_x", "item_y"], mark: ["item_x"], node: [] }[spec.of]);
+    else itemNames.push(...{ quantity: ["value", "values"], expression: ["value", "values"], bar: ["value", "values"], point: ["item_x", "item_y"], mark: ["item_x"], node: [] }[spec.of]);
   }
   const formulas: [string, string, boolean][] = mg.param_schema.constraints.map((c, i) => [`constraints[${i}]`, c.formula, false]);
   for (const [k, v] of Object.entries(rule)) if (["expected", "where", "by", "bin"].includes(k)) formulas.push([`validator_rule.${k}`, v, true]);
@@ -115,7 +122,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
       if (unknown.length) say(where, `nom inconnu dans la formule « ${src} » : ${unknown.join(", ")}`);
     } catch (e) { say(where, (e as Error).message); }
   }
-  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : ""];
+  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
   for (const t of templates) for (const hole of holesOf(t)) if (!fields[hole] || fields[hole].type === "list") say("prompt", `le trou {${hole}} ne correspond à aucun paramètre affichable`);
   if (mg.figure) {
     const wanted: readonly string[] = FIGURES[mg.figure.type];
@@ -170,7 +177,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       const dup = duplicates(items.map((it) => it.label));
       if (dup.length) err(`params.${name}`, `étiquette en double : ${dup.join(", ")}`);
       if (new Set(items.map((it) => it.dim)).size > 1) err(`params.${name}`, "les étiquettes mélangent des grandeurs différentes");
-      if (spec.of === "bar" && duplicates(items.map((it) => String(it.env.value))).length) err(`params.${name}`, "deux bâtons ont la même hauteur");
+      if (spec.of === "bar" && "over" in rule && rule.over === name && duplicates(items.map((it) => String(it.env.value))).length) err(`params.${name}`, "deux bâtons ont la même hauteur");
       if (spec.of === "point" && duplicates(items.map((it) => `${it.env.item_x};${it.env.item_y}`)).length) err(`params.${name}`, "deux points sont confondus");
     }
     if (before.failed) return false;
@@ -223,7 +230,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
     const { answer, trap } = p.correction;
     if (answer.length + trap.length > rules.correction.max_chars) err("correction", `trop longue : ${answer.length + trap.length} caractères (${rules.correction.max_chars} au plus)`);
     for (const [name, text] of [["answer", answer], ["trap", trap]] as const) {
-      const r = checkRelations(text);
+      const r = checkRelations(text, xOf(mg, p.params));
       relations.checked += r.checked;
       relations.unread.push(...r.unread.map((u) => `${p.id} : ${u}`));
       for (const w of r.wrong) err(`correction.${name}`, `égalité ou comparaison fausse : « ${w} »`);
@@ -343,6 +350,14 @@ export function validateContent(raw: RawContent): Report {
     if (contrast(c.archetype_color, "#FFFFFF") < 3 && contrast(c.archetype_color, "#000000") < 4.5) warnC(c.id, "aucun texte lisible sur la couleur principale");
   }
   for (const field of ["archetype_color", "boss_microgame_id"] as const) for (const v of duplicates(characters.map((c) => c[field]))) sayC(field, `« ${v} » sert à deux personnages`);
+  for (const v of duplicates(characters.map((c) => c.house_rule.type))) sayC("house_rule", `« ${v} » sert à deux personnages`);
+  for (const c of characters) {
+    const bursts = microgames.some((m) => m.character_id === c.id && !m.is_boss && m.phases > 1);
+    if (bursts !== (c.house_rule.type === "burst")) sayC(c.id, "les rafales vont avec la règle « burst », et seulement avec elle");
+    for (const text of [c.house_rule.description, c.house_rule.stamp, c.house_rule.announce]) for (const [, k] of text?.matchAll(/\{(\w+)\}/g) ?? [])
+      if (k === "n" ? text === c.house_rule.description : typeof (c.house_rule as Record<string, unknown>)[k!] !== "number") sayC(c.id, `trou inconnu « {${k}} » dans la règle de la maison`);
+    if (c.house_rule.type === "clean_cut" && !microgames.some((m) => m.character_id === c.id && !m.is_boss && m.validator_rule.check === "within_tolerance")) sayC(c.id, "« clean_cut » demande un micro-jeu à viser");
+  }
   for (const v of duplicates(characters.map((c) => c.gimmick.type))) sayC("gimmick", `« ${v} » sert à deux personnages`);
 
   // Micro-jeux.
@@ -392,17 +407,22 @@ export function validateContent(raw: RawContent): Report {
     const row = timing(m, own, modifiers, rules);
     report.timings.push(row);
     if (row.needed > row.available) sayM(m.id, `injouable au tempo ×${row.mult} : ${row.available.toFixed(1)} s disponibles, ${row.needed.toFixed(1)} s nécessaires (base_duration_sec : ${Math.ceil(row.needed * row.mult * 2) / 2} s au moins, ou un modificateur qui plafonne le tempo)`);
-    const max = m.is_boss ? play.max_boss_sec : play.max_regular_sec;
+    const max = m.is_boss ? play.max_boss_sec : m.phases > 1 ? play.max_burst_sec : play.max_regular_sec;
     if (m.base_duration_sec > max) sayM(m.id, `trop long pour un micro-jeu : ${m.base_duration_sec} s (${max} s au plus)`);
   }
   LEVELS.forEach((level, i) => {
     const open = (m: Microgame) => good.filter((p) => p.microgame_id === m.id && LEVELS.indexOf(p.level) <= i).length;
-    for (const c of characters) {
+    for (const c of openCharacters(content, level)) {
       const own = microgames.filter((m) => m.character_id === c.id);
       if (own.filter((m) => !m.is_boss && open(m) >= 5).length < 3) sayC(c.id, `en ${level}, moins de 3 micro-jeux avec au moins 5 lots`);
       for (const b of own.filter((m) => m.is_boss)) if (open(b) < b.phases) sayC(c.id, `en ${level}, pas assez de lots pour le boss`);
+      // Un chapitre doit parler à l'élève : au moins trois micro-jeux avec une question de sa classe ou presque.
+      if (i > 1 && playable(content, { kind: "character", id: c.id }, level).filter((m) => openPresets(content, m, level).some((p) => i - LEVELS.indexOf(p.level) <= rules.picker.max_level_gap)).length < MIN_VARIETY) warnC(c.id, `en ${level}, les questions sont presque toutes d'une classe bien plus basse`);
     }
   });
+
+  for (const c of characters) for (const p of good) if (microgames.find((m) => m.id === p.microgame_id)!.character_id === c.id && LEVELS.indexOf(p.level) < LEVELS.indexOf(c.from_level)) sayC(c.id, `${p.id} est une question de ${p.level}, mais le stand n'ouvre qu'en ${c.from_level}`);
+  if (openCharacters(content, "6e").length < 5) sayC("from_level", "il faut au moins 5 stands ouverts dès la 6e");
 
   checkModifiers(modifiers, microgames, rules, at("modifiers.json"), at("modifiers.json", "warning"));
 
@@ -417,6 +437,8 @@ export function validateContent(raw: RawContent): Report {
       if (reached <= 1) sayR(`modes.${mode}`, "le tempo n'accélère jamais avant le boss");
     }
   }
+  const d = rules.modes.daily;
+  if (!d.same_for_all || d.lives !== null || d.rounds_total === null || d.rounds_before_boss !== d.rounds_total - 1) sayR("modes.daily", "le défi du jour doit être une même série pour tous, sans vies, qui finit par son boss");
   if (rules.modes.relay.rounds_total === null || rules.modes.relay.rounds_total % 2) sayR("modes.relay.rounds_total", "nombre pair attendu : autant de manches pour chaque joueur");
 
   if (rules.tempo.last_seconds >= Math.min(...microgames.map((m) => m.base_duration_sec / rules.modes.mixtape.max_mult))) sayR("tempo.last_seconds", "le tic-tac durerait tout le micro-jeu");
@@ -451,6 +473,7 @@ export function validateContent(raw: RawContent): Report {
     if (k.type === "tempo_reached" && k.mult > maxMult) say(`impossible : le tempo ne dépasse jamais ×${maxMult}`);
     if ((k.type === "bosses_beaten" || k.type === "boss_perfect") && k.count > characters.length) say(`impossible : il n'y a que ${characters.length} boss`);
     if (k.type === "collection_count" && k.count > coll.collectibles.length) say(`impossible : il n'y a que ${coll.collectibles.length} bibelots`);
+    if (k.type === "boss_beaten" && !microgames.some((m) => m.id === k.microgame_id && m.is_boss)) say(`boss inconnu « ${k.microgame_id} »`);
     if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
     if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
@@ -471,6 +494,10 @@ export function validateContent(raw: RawContent): Report {
     const skin = scenes.microgames[m.id];
     if (skin && skin.mechanic_type !== m.mechanic_type) sayS(`microgames.${m.id}`, `habillage prévu pour « ${skin.mechanic_type} », pas pour « ${m.mechanic_type} »`);
     if (skin?.mechanic_type === "click_target" && (skin.card === null) !== (m.figure !== null)) sayS(`microgames.${m.id}.card`, "null si et seulement si on touche la figure");
+  }
+  for (const m of microgames) {
+    const skin = scenes.microgames[m.id];
+    if (skin?.mechanic_type === "slider_match" && (skin.figure_art !== undefined) !== (m.figure?.type === "chest")) sayS(`microgames.${m.id}.figure_art`, "attendu si et seulement si la figure est un coffre");
   }
   for (const s of texts.tutorial) if (!characters.some((c) => c.id === s.character_id)) at("texts.json")("tutorial", `personnage inconnu « ${s.character_id} »`);
 

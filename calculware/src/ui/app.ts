@@ -43,6 +43,13 @@ export class App {
     // Le navigateur ne laisse le son démarrer qu'après un appui.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
     addEventListener("click", (e) => { if ((e.target as Element).closest?.("button[data-cue], .btn, .tab, .stall, .choice")) this.cue("ui_click"); });
+    // À la souris, les personnages du titre et les yeux du manoir suivent le curseur.
+    addEventListener("pointermove", (e) => {
+      const el = this.#screen?.el;
+      if (e.pointerType !== "mouse" || this.calm || !el?.matches(".title, .play")) return;
+      const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
+      for (const [k, v] of [["--mx", `${x * 100}%`], ["--my", `${y * 100}%`], ["--lx", String(x * 2 - 1)], ["--ly", String(y * 2 - 1)]] as const) el.style.setProperty(k, v);
+    }, { passive: true });
     addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
       if (e.target instanceof HTMLInputElement && e.key !== "Escape") return;

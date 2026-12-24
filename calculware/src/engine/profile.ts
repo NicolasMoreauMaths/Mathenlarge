@@ -17,6 +17,14 @@ const Tally = z.record(z.string(), Count).catch(() => ({}));
 /** Joués, gagnés, meilleure part de temps restante. */
 const Played = z.record(z.string(), z.object({ played: Count, won: Count, best_time_left: z.number().min(0).max(1) })).catch(() => ({}));
 
+const Daily = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), level: Level,
+  /** Une case par manche jouée. */
+  rounds: z.array(z.object({ won: z.boolean(), boss: z.boolean() })).max(50),
+  score: Count, done: z.boolean(),
+});
+export type Daily = z.infer<typeof Daily>;
+
 const Volume = z.number().min(0).max(1);
 export type Settings = Content["rules"]["settings_defaults"];
 
@@ -53,6 +61,10 @@ const schemaFor = (content: Content, seed: number) => {
       flawless: Tally, chapters_won: Tally, longest_mixtape: Count.catch(0), relays: Count.catch(0),
       capsules: Count.catch(0), duplicates: Count.catch(0),
     }).catch(() => emptyStats()),
+    /** Dernier défi du jour qui a compté ; null : jamais joué. */
+    daily: Daily.nullable().catch(null),
+    /** Défis du jour menés jusqu'au bout. */
+    daily_days: Count.catch(0),
   });
 };
 const emptyStats = () => ({
@@ -69,7 +81,7 @@ export type Profile = z.infer<ReturnType<typeof schemaFor>>;
 export function newProfile(content: Content, seed: number): Profile {
   return {
     version: PROFILE_VERSION, settings: { ...content.rules.settings_defaults }, level: null, tokens: 0, points: 0, collection: {},
-    capsule_rng: { s: seed >>> 0 }, seen: [], achievements: [], best: {}, stats: emptyStats(),
+    capsule_rng: { s: seed >>> 0 }, seen: [], achievements: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
   };
 }
 
@@ -79,9 +91,16 @@ export function readProfile(content: Content, data: unknown, seed: number): Prof
   return r.success ? r.data : null;
 }
 
+/** Le jour du joueur, à l'heure de son appareil : « 2026-12-24 ». */
+export const dayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Le défi du jour : même graine pour tous les élèves d'une classe. Seul le premier essai du jour compte. */
+export const dailyRun = (p: Profile, day: string, level: Level) =>
+  ({ mode: "daily", target: { kind: "all" }, level, seed: `defi-${day}-${level}`, modifiers: [] as string[], day: p.daily?.day === day ? null : day }) as const;
+
 /** Réglages de la partie d'après le profil. */
-export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | "seed" | "modifiers"> & { level: RunConfig["level"] }): RunConfig {
-  return { ...run, tempo_cap: p.settings.tempo_cap, correction: p.settings.correction, visual_aids: p.settings.visual_aids, seen: p.seen };
+export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | "seed" | "modifiers" | "level"> & { day?: string | null }): RunConfig {
+  return { day: null, ...run, tempo_cap: p.settings.tempo_cap, correction: p.settings.correction, visual_aids: p.settings.visual_aids, seen: p.seen };
 }
 
 export type Progress = { profile: Profile; tokens: number; unlocked: Achievement[]; record: boolean };
@@ -115,6 +134,11 @@ export function applyRound(content: Content, before: Profile, r: RoundRecord): P
       for (const id of r.modifiers) bump(st.modifier_bosses, id);
     }
   }
+  if (r.day !== null) {
+    if (p.daily?.day !== r.day) p.daily = { day: r.day, level: r.level, rounds: [], score: 0, done: false };
+    p.daily.rounds.push({ won: r.won, boss: r.is_boss });
+    p.daily.score += r.points;
+  }
   p.tokens += tokens;
   return reward(content, p, tokens, false);
 }
@@ -136,6 +160,11 @@ export function applyEnd(content: Content, before: Profile, e: EndRecord): Progr
   }
   if (e.outcome === "won" && e.target.kind === "character") bump(p.stats.chapters_won, e.target.id);
   if (e.flawless && (e.outcome === "won" || e.outcome === "done")) bump(p.stats.flawless, e.mode);
+  if (e.day !== null && e.outcome === "done" && p.daily?.day === e.day && !p.daily.done) {
+    p.daily.done = true;
+    p.daily_days++;
+    tokens += content.rules.capsules.tokens_per_daily;
+  }
   if (e.mode === "relay" && e.outcome === "done") p.stats.relays++;
   p.tokens += tokens;
   return reward(content, p, tokens, record);
@@ -150,6 +179,8 @@ export function reward(content: Content, p: Profile, tokens = 0, record = false)
 /** Remet le profil à zéro. Les réglages et la classe restent ; la collection aussi, si on le demande. */
 export function resetProfile(content: Content, before: Profile, keepCollection: boolean, seed: number): Profile {
   const p = { ...newProfile(content, seed), settings: { ...before.settings }, level: before.level };
+  // Recommencer à zéro ne redonne pas un deuxième essai le même jour.
+  p.daily = before.daily && { ...before.daily };
   if (!keepCollection) return p;
   p.collection = { ...before.collection };
   p.points = before.points;

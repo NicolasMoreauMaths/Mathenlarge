@@ -71,6 +71,10 @@ const FUNCTIONS: Record<string, (...a: Value[]) => number> = {
   min: (a) => Math.min(...list(a)),
   abs: (a) => Math.abs(num(a)),
   round: (a) => Math.round(num(a)),
+  sqrt: (a) => { if (num(a) < 0) throw new FormulaError("racine d'un nombre négatif"); return Math.sqrt(num(a)); },
+  mean: (a) => list(a).reduce((s, x) => s + x, 0) / list(a).length,
+  median: (a) => { const v = [...list(a)].sort((p, q) => p - q), m = v.length >> 1; return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2; },
+  prime: (a) => { const n = num(a); if (!Number.isInteger(n) || n < 2) return 0; for (let d = 2; d * d <= n; d++) if (n % d === 0) return 0; return 1; },
   if: (c, a, b) => (num(c) ? num(a) : num(b)),
   lookup: (p, x) => { if (!Array.isArray(p) || typeof p[0] !== "object") throw new FormulaError("lookup attend une courbe"); return lookup(p as Node[], num(x)); },
 };

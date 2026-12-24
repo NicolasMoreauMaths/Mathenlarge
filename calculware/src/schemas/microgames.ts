@@ -5,17 +5,22 @@ import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, shortText } from
 
 const bounds = { min: z.number().optional(), max: z.number().optional() };
 
-export const ITEM_KINDS = ["quantity", "point", "bar", "node", "mark"] as const;
+export const ITEM_KINDS = ["quantity", "expression", "point", "bar", "node", "mark"] as const;
 
 export const ParamSpec = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("integer"), ...bounds }),
   z.strictObject({ type: z.literal("number"), ...bounds }),
   /** Écriture mathématique calculable : « 3/4 », « 7 × 8 », « 25 % », « 1,2 kg », « 1 h 30 min ». */
   z.strictObject({ type: z.literal("quantity"), ...bounds }),
+  /** Calcul littéral en x : « 2(x + 3) ». Vaut sa valeur pour le paramètre « x », sinon pour une valeur d'essai. */
+  z.strictObject({ type: z.literal("expression") }),
+  /** Équation du premier degré : « 3x + 7 = 22 ». Vaut sa solution. */
+  z.strictObject({ type: z.literal("equation") }),
   z.strictObject({ type: z.literal("fraction"), max_denominator: PosInt, ...bounds }),
+  /** Une phrase parmi d'autres, qui peut contenir des trous. Vaut son rang (0, 1, 2…) dans les formules. */
   z.strictObject({ type: z.literal("choice"), values: z.array(Text).min(2) }),
   z.strictObject({ type: z.literal("unit"), values: z.array(Text).min(1) }),
-  /** quantity : écriture · point : {label, x, y} · bar : {label, value} · node : {x, y} · mark : {label, x} */
+  /** quantity, expression : écriture · point : {label, x, y} · bar : {label, value} · node : {x, y} · mark : {label, x} */
   z.strictObject({ type: z.literal("list"), of: z.enum(ITEM_KINDS), min_items: PosInt, max_items: PosInt }),
 ]);
 export type ParamSpec = z.infer<typeof ParamSpec>;
@@ -63,6 +68,15 @@ export const View = z.discriminatedUnion("mechanic_type", [
 export const FIGURES = {
   triangle: ["a", "b"],
   grid: ["points"],
+  /** Carte repérée avec la courbe qui passe par les points. */
+  plot: ["points"],
+  /** Triangle rectangle dont on touche les côtés. */
+  right_sides: ["droit", "rot", "phrase"],
+  /** Carré : côté et aire, l'un des deux est cherché. */
+  square: ["a", "phrase"],
+  /** Une voile (ou une caisse) et son agrandissement. */
+  scale: ["k", "a", "phrase"],
+  chest: ["a", "b", "c"],
   curve: ["points"],
   bars: ["bars", "axis_step"],
 } as const;
@@ -78,7 +92,7 @@ export const Microgame = z.strictObject({
   verb_call: z.string().regex(/^[A-ZÀÂÇÉÈÊËÎÏÔÛÜ' ]{3,14} !$/, "verbe attendu en capitales, suivi de « ! »"),
   mechanic_type: z.enum(MECHANICS),
   is_boss: z.boolean(),
-  /** Boss seulement : nombre de questions enchaînées dans la même manche. */
+  /** Questions enchaînées dans la même manche : boss, ou rafale d'un personnage qui a la règle « burst ». */
   phases: PosInt,
   base_duration_sec: z.number().positive(),
   /** Modificateur automatique qui plafonne le tempo de ce micro-jeu (les boss). */
@@ -97,6 +111,6 @@ export const Microgame = z.strictObject({
 })
   .refine((m) => m.view.mechanic_type === m.mechanic_type, { path: ["view"], message: "« view » ne correspond pas à « mechanic_type »" })
   .refine((m) => CHECKS_BY_MECHANIC[m.mechanic_type].includes(m.validator_rule.check), { path: ["validator_rule"], message: "règle impossible avec ce geste" })
-  .refine((m) => m.is_boss || m.phases === 1, { path: ["phases"], message: "seul un boss enchaîne plusieurs questions" });
+  .refine((m) => m.is_boss || m.phases <= 3, { path: ["phases"], message: "une rafale compte 3 questions au plus" });
 export type Microgame = z.infer<typeof Microgame>;
 export const MicrogamesFile = z.strictObject({ microgames: z.array(Microgame).min(15) });

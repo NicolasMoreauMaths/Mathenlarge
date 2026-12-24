@@ -7,6 +7,32 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu n'est pas encore présenté sur l'accueil du site.
 
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 38 micro-jeux dont 7 boss, 786 questions,
+et un défi du jour, le même pour toute une classe.
+
+## La règle de contenu : un seul geste mental
+
+C'est un jeu de rapidité. Une question se règle d'un seul geste : un résultat connu (8 × 7, √64),
+une lecture, une comparaison, un coup d'œil sur une figure. Pas de calcul posé, pas de Pythagore ni de
+Thalès à dérouler, pas d'équation à plusieurs étapes. L'élève manque de temps, jamais de papier.
+
+## Les règles de la maison
+
+En mode Histoire, chaque personnage change la façon de jouer (`house_rule` dans `characters.json`) :
+
+| Personnage | Règle | Effet |
+|---|---|---|
+| Tata Tartine | La tranche nette | coupe presque pile sur la réponse : points en plus |
+| Lou Boussole | Le détour | la première erreur ne coûte aucune vie |
+| Sacha Grenadine | La tournée d'or | toutes les 4 manches, les points comptent double |
+| Mamie Nitro | La rafale | ses calculs arrivent par trois, sans pause |
+| Ondine Nimbus | La météo d'hier | une question ratée revient plus tard et peut rendre la vie |
+| Hector Litre | Le temps en carton | le temps gagné est gardé pour le boss |
+| Basile Minuit | Pas d'horloge | pas de mèche : les yeux dans le noir disent le temps, points × 1,5 |
+
+Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
+ou les animations réduites.
+
 ## Commandes
 
     npm install
@@ -24,7 +50,7 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 
 | Fichier | Contenu |
 |---|---|
-| `characters.json` | personnages, répliques, effet visuel de chapitre |
+| `characters.json` | personnages, répliques, effet visuel de chapitre, règle de la maison |
 | `microgames.json` | micro-jeux et boss : geste, durée, consigne, paramètres attendus, règle de validation |
 | `math-presets/*.json` | les questions : paramètres, réponse, tolérance, correction |
 | `modifiers.json` | modificateurs de série |
@@ -42,7 +68,7 @@ Copier une ligne dans la bonne banque, changer l'`id` et les `params`, puis lanc
 il signale toute erreur en français.
 
 - `level` : première classe où la notion est au programme. Un élève de 5e reçoit les lots 6e et 5e.
-- `tier` : 1 immédiat, 2 une étape, 3 deux étapes.
+- `tier` : 1 immédiat, 2 rapide, 3 demande un peu plus d'attention. Toujours un seul geste mental.
 - `tolerance` : seulement pour les gestes à viser, dans l'unité de la réponse ; sinon `null`.
 - Les nombres s'écrivent à la française : « 1 250,5 », « 3/4 », « 7 × 8 », « −3 », « 1 h 30 min ».
 
@@ -77,6 +103,9 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 Déroulé d'une manche : `announce` → `playing` → `success` ou `correction` → (`speed_up`) → manche suivante.
 Un boss passe par `boss_intro` et pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
 
+Défi du jour : la graine vient de la date, tout le monde reçoit donc la même série ; un seul essai compte (écran : `src/ui/screens/daily.ts`).
+Une rafale (`phases` de 2 ou 3 hors boss) enchaîne plusieurs questions sous la même mèche.
+
 ## L'interface (`src/ui/`)
 
 TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et dessine l'état reçu.
@@ -91,5 +120,9 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
 Personnages : `src/assets/personnages/` (corps, tête et six visages). Sources et licences : `licences.txt`.
+
+Version PC (`@media (min-width: 1000px) and (min-height: 600px) and (pointer: fine)`) : tout grandit
+avec la fenêtre, le défi du jour devient une affiche, la fiche d'un stand s'ouvre au survol, et chez
+Basile la bougie et les yeux suivent la souris.
 
 Raccourcis clavier : chiffres pour choisir ou taper, flèches pour viser, Entrée pour valider, P ou Échap pour la pause.

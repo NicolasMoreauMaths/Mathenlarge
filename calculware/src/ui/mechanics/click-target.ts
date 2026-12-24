@@ -4,7 +4,7 @@ import { h, replay } from "../dom.ts";
 import { mathHtml } from "../math-text.ts";
 import { Mechanic } from "./base.ts";
 import type { Deps } from "./base.ts";
-import { FigureBox } from "./figures.ts";
+import { FigureBox, reach } from "./figures.ts";
 
 /** Toucher la ou les bonnes étiquettes, ou un endroit de la figure. */
 export class ClickTarget extends Mechanic {
@@ -23,14 +23,14 @@ export class ClickTarget extends Mechanic {
         const r = fig.el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         // Pas besoin de viser juste : le point ou le bâton le plus proche compte.
         const bars = d.view.figure!.type === "bars";
-        const near = fig.panel.hot.map((p) => ({ label: p.label, far: bars ? Math.abs(p.x - x) : Math.hypot(p.x - x, p.y - y) })).sort((a, b) => a.far - b.far)[0];
+        const near = fig.panel.hot.map((p) => ({ label: p.label, far: bars ? Math.abs(p.x - x) : reach(p, x, y) })).sort((a, b) => a.far - b.far)[0];
         if (near && near.far < 70) this.#pick(near.label);
       });
       this.el.append(fig.el);
       return;
     }
-    const n = d.view.choices.length;
-    this.el.append(h("div", { class: "cards", "data-n": n, style: `--n:${n}` }, ...d.view.choices.map((label, i) => {
+    const n = d.view.choices.length, len = Math.max(4, ...d.view.choices.map((c) => c.length));
+    this.el.append(h("div", { class: "cards", "data-n": n, style: `--n:${n};--len:${len}` }, ...d.view.choices.map((label, i) => {
       const card = h("button", { type: "button", class: "card", style: `--i:${i}`, onclick: () => this.#pick(label) }, icon(skin.card!), h("span", { class: "card-label", html: mathHtml(label) }), h("kbd", {}, String(i + 1)));
       this.#cards.set(label, card);
       return card;

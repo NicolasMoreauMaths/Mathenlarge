@@ -4,6 +4,8 @@ import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
 import { sceneOf } from "../scene.ts";
+import { daily, dayName, squares, today, triedToday } from "./daily.ts";
+import { formatNumber } from "../../engine/math/quantity.ts";
 import { capsules } from "./capsules.ts";
 import { jukebox } from "./jukebox.ts";
 import { museum } from "./museum.ts";
@@ -24,23 +26,30 @@ export const stall = (opts: { art: string[]; name: string; text?: string; main: 
 
 export const hub = (app: App): Screen => {
   const { content, t, profile } = app, { menu } = content.scenes, back = () => hub(app);
-  const colors: Record<Mode, [string, string]> = { story: ["#FF5A36", "#FFD23F"], mixtape: ["#6A00F4", "#C6FF00"], training: ["#0B7A75", "#FFB703"], relay: ["#0077FF", "#FFE94E"] };
+  const colors: Record<Mode, [string, string]> = { story: ["#FF5A36", "#FFD23F"], mixtape: ["#6A00F4", "#C6FF00"], training: ["#0B7A75", "#FFB703"], relay: ["#0077FF", "#FFE94E"], daily: ["#D6006C", "#FFD23F"] };
   const open: Record<Mode, () => Screen> = {
     story: () => story(app), mixtape: () => setup(app, { mode: "mixtape", target: { kind: "all" } }, back),
-    training: () => training(app), relay: () => setup(app, { mode: "relay", target: { kind: "all" } }, back),
+    training: () => training(app), relay: () => setup(app, { mode: "relay", target: { kind: "all" } }, back), daily: () => daily(app),
   };
   const fresh = profile.stats.rounds === 0;
-  const modes = (Object.keys(open) as Mode[]).map((m) => stall({
+  const modes = (Object.keys(open) as Mode[]).filter((m) => m !== "daily").map((m) => stall({
     art: [menu[m]], name: content.rules.modes[m].label, text: content.rules.modes[m].description, main: colors[m][0], accent: colors[m][1], onclick: () => app.go(open[m]), focus: m === "story",
     tag: fresh && m === "story" ? h("span", { class: "start-here" }, icon("main"), t("hub.first")) : null,
   }));
+  const tried = triedToday(app);
+  const banner = h("button", { type: "button", class: "choice daily-banner", onclick: () => app.go(open.daily) },
+    h("span", { class: "calendar", "aria-hidden": "true" }, icon(menu.daily), h("b", {}, String(Number(today().slice(8))))),
+    h("span", { class: "daily-text" }, h("b", {}, content.rules.modes.daily.label), h("small", {}, tried ? t("daily.banner_done", { n: formatNumber(tried.score) }) : t("daily.banner", { jour: dayName(today()) }))),
+    // Sur ordinateur, le bandeau devient une affiche : les cases du jour et un vrai bouton.
+    h("span", { class: "kiosk-foot" }, tried ? squares(app, tried) : icon("jeton"), tried ? null : h("b", {}, t("end.tokens", { n: content.rules.capsules.tokens_per_daily })), h("span", { class: "btn go" }, t(tried ? "daily.see" : "nav.go"))),
+    tried ? icon("coche") : fresh ? null : h("em", {}, t("daily.new")));
   const side = (key: "capsules" | "museum" | "jukebox" | "settings", make: () => Screen, tag: string | null = null) =>
     h("button", { type: "button", class: "btn ticket", onclick: () => app.go(make) }, icon(menu[key]), h("span", {}, t(`hub.${key}`)), tag ? h("em", {}, tag) : null);
   return {
     theme: content.audio.screens.title,
     back: () => app.go(() => titleScreen(app)),
     el: h("main", { class: "screen hub" }, sceneOf(app, null), app.bar(t("hub.title"), () => app.go(() => titleScreen(app))),
-      h("div", { class: "stalls" }, ...modes),
+      h("div", { class: "fairground" }, banner, h("div", { class: "stalls" }, ...modes)),
       h("nav", { class: "tickets" }, side("capsules", () => capsules(app), canOpen(content, profile) ? t("hub.can_open") : null), side("museum", () => museum(app)), side("jukebox", () => jukebox(app)), side("settings", () => settings(app)))),
     key: (e) => { const m = (Object.keys(open) as Mode[])[Number(e.key) - 1]; if (m) app.go(open[m]); return !!m; },
   };

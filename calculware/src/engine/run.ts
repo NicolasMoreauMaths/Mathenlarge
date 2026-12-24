@@ -10,13 +10,15 @@
 
 import type { Content } from "../content/types.ts";
 import type { Cue } from "../schemas/audio.ts";
+import type { HouseRule } from "../schemas/characters.ts";
 import type { Level, Mode } from "../schemas/common.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import { judge } from "./judge.ts";
 import type { Answer, Verdict } from "./judge.ts";
+import { formatNumber } from "./math/quantity.ts";
 import { itemsOf, solve } from "./math/solve.ts";
 import { activate, effectsOf } from "./modifiers.ts";
-import { bossPresets, microgameOf, nextMicrogame, nextPreset, playable, presetOf } from "./picker.ts";
+import { drawPresets, microgameOf, nextMicrogame, nextPreset, openBosses, playable, presetOf } from "./picker.ts";
 import type { Target } from "./picker.ts";
 import { pick, rngFrom, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
@@ -33,6 +35,8 @@ export type RunConfig = {
   tempo_cap: string;
   correction: string;
   visual_aids: boolean;
+  /** Défi du jour : le jour (AAAA-MM-JJ) si cet essai compte ; null pour toute autre partie. */
+  day: string | null;
   /** Micro-jeux déjà rencontrés : les autres ont une annonce plus longue. */
   seen: string[];
 };
@@ -51,19 +55,25 @@ export type Current = {
   /** Ordre d'affichage des étiquettes, mélangé à chaque manche. */
   choices: string[];
   mult: number;
+  /** Durée de la manche, vitesse comprise. */
+  seconds: number;
   errors: number;
   draft: Answer | null;
+  /** Manche spéciale de la règle de la maison : points multipliés, ou question ratée qui revient. */
+  special: "golden" | "replay" | null;
   /** Temps restant d'un boss pendant qu'on montre une correction. */
   paused_left: number | null;
 };
 
 export type RoundRecord = {
-  type: "round"; mode: Mode; player: 0 | 1; round: number; character_id: string; microgame_id: string; is_boss: boolean;
+  type: "round"; mode: Mode; day: string | null; level: Level; player: 0 | 1; round: number; character_id: string; microgame_id: string; is_boss: boolean;
   won: boolean; timeout: boolean; perfect: boolean; time_left_ratio: number; pace: number; streak: number; points: number;
   lives_left: number | null; modifiers: string[];
+  /** Règle de la maison qui vient de jouer, et son nombre (points, secondes…). */
+  house: { type: HouseRule["type"]; n: number } | null;
 };
 export type EndRecord = {
-  type: "end"; mode: Mode; target: Target; outcome: "won" | "lost" | "done" | "quit"; scores: number[]; rounds: number; flawless: boolean;
+  type: "end"; mode: Mode; day: string | null; target: Target; outcome: "won" | "lost" | "done" | "quit"; scores: number[]; rounds: number; flawless: boolean;
   /** Relais : 0 ou 1, ou null en cas d'égalité. */
   winner: 0 | 1 | null;
 };
@@ -95,6 +105,8 @@ export type RunState = {
   used: string[];
   seen: string[];
   last_lines: string[];
+  /** Règle de la maison : erreurs encore gratuites, secondes de côté pour le boss, questions à revoir. */
+  house: { free: number; saved: number; owed: { microgame_id: string; preset: string; due: number }[] };
   end: EndRecord | null;
 };
 
@@ -112,6 +124,14 @@ export type Step = { state: RunState; effects: Effect[] };
 const modifiersOf = (c: Content, s: RunState) => activate(c, s.config.modifiers);
 const player = (s: RunState): Player => s.players[s.turn]!;
 
+/** Règle de la maison en vigueur : celle du personnage, dans son chapitre seulement. */
+export const houseRule = (c: Content, config: RunConfig): HouseRule | null =>
+  config.mode === "story" && config.target.kind === "character" ? c.characters.find((x) => x.id === (config.target as { id: string }).id)!.house_rule : null;
+
+/** Un texte de la règle, trous remplis : « {n} » par le moteur, les autres par ses réglages. */
+export const houseText = (rule: HouseRule, text: string, n = 0): string =>
+  text.replace(/\{(\w+)\}/g, (_, k: string) => formatNumber(k === "n" ? n : (rule as unknown as Record<string, number>)[k]!));
+
 /** Repères cachés pour ce micro-jeu ? (modificateur, ou aides coupées dans les paramètres) */
 export const guidesHidden = (c: Content, s: RunState, mg: Microgame): boolean =>
   mg.visual_guides.length > 0 && (effectsOf(modifiersOf(c, s)).hideGuides || !s.config.visual_aids);
@@ -125,6 +145,7 @@ export function startRun(content: Content, config: RunConfig): Step {
   if (!content.rules.correction.choices.some((c) => c.id === config.correction)) throw new Error(`réglage de correction inconnu « ${config.correction} »`);
   if (!playable(content, config.target, config.level).length) throw new Error("aucun micro-jeu pour ce choix et cette classe");
   const lives = rules.lives === null ? null : rules.lives + effectsOf(active).extraLives;
+  const rule = houseRule(content, config);
   const fresh = (): Player => ({ lives, score: 0, streak: 0, best_streak: 0, fail_streak: 0, successes: 0, lost: 0 });
   const state: RunState = {
     config: structuredClone(config),
@@ -134,8 +155,8 @@ export function startRun(content: Content, config: RunConfig): Step {
     players: config.mode === "relay" ? [fresh(), fresh()] : [fresh()],
     turn: 0, round: 0, since_boss: 0, successes: 0,
     pace: paceAfter(content, config.mode, 0, tempoCap(content, config.tempo_cap, active)),
-    current: { microgame_id: "", presets: [], index: 0, choices: [], mult: 1, errors: 0, draft: null, paused_left: null },
-    shown: null, won_last: false, bag: [], used: [], seen: [...config.seen], last_lines: [], end: null,
+    current: { microgame_id: "", presets: [], index: 0, choices: [], mult: 1, seconds: 0, errors: 0, draft: null, special: null, paused_left: null },
+    shown: null, won_last: false, bag: [], used: [], seen: [...config.seen], last_lines: [], house: { free: rule?.type === "detour" ? rule.free : 0, saved: 0, owed: [] }, end: null,
   };
   const effects: Effect[] = [{ type: "pace", mult: state.pace }];
   beginRound(content, state, effects);
@@ -162,7 +183,8 @@ function chooseMicrogame(c: Content, s: RunState): Microgame {
   const due = c.rules.modes[mode].rounds_before_boss;
   if (due !== null && s.since_boss >= due) {
     if (target.kind === "character") return microgameOf(c, c.characters.find((x) => x.id === target.id)!.boss_microgame_id);
-    return pick(s.rng, c.microgames.filter((m) => m.is_boss && m.id !== s.current.microgame_id));
+    const open = openBosses(c, level);
+    return pick(s.rng, open.length > 1 ? open.filter((m) => m.id !== s.current.microgame_id) : open);
   }
   const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null);
   s.bag = next.bag;
@@ -175,16 +197,25 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   // Relais : les manches vont par deux (même micro-jeu, même effort, même vitesse), et le premier joueur change à chaque paire.
   const second = relay && s.round % 2 === 1;
   s.round++;
+  // Même série pour tous : le hasard repart de la graine à chaque manche, quoi qu'il se soit passé avant.
+  if (c.rules.modes[mode].same_for_all) s.rng = rngFrom(`${s.config.seed}:${s.round}`);
   if (relay) {
     const pair = Math.floor((s.round - 1) / 2);
     s.turn = ((pair + (second ? 1 : 0)) % 2) as 0 | 1;
   }
-  const mg = second ? microgameOf(c, s.current.microgame_id) : chooseMicrogame(c, s);
+  const rule = houseRule(c, s.config);
+  const chosen = second ? microgameOf(c, s.current.microgame_id) : chooseMicrogame(c, s);
+  // Une question ratée revient à son heure, sauf si le boss attend.
+  const owed = chosen.is_boss ? undefined : s.house.owed.find((o) => o.due <= s.round);
+  if (owed) { s.house.owed = s.house.owed.filter((o) => o !== owed); if (chosen.id !== owed.microgame_id) s.bag = [chosen.id, ...s.bag]; }
+  const mg = owed ? microgameOf(c, owed.microgame_id) : chosen;
+  const special = owed ? "replay" : rule?.type === "golden_round" && !mg.is_boss && s.round % rule.every === 0 ? "golden" : null;
   const sameTier = second ? presetOf(c, s.current.presets[0]!).tier : undefined;
   // En relais, l'effort monte avec les tours de chaque joueur, pas avec le total.
   const depth = relay ? Math.ceil(s.round / 2) : s.round;
-  const presets = mg.is_boss ? bossPresets(c, s.rng, mg, level, depth, s.used) : [nextPreset(c, s.rng, mg, level, depth, { used: s.used, tier: sameTier })];
-  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), index: 0, choices: [], mult: paceOf(c, mg, s.pace), errors: 0, draft: null, paused_left: null };
+  const presets = owed ? [presetOf(c, owed.preset)] : drawPresets(c, s.rng, mg, level, depth, s.used, sameTier);
+  const mult = paceOf(c, mg, s.pace);
+  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), index: 0, choices: [], mult, seconds: secondsFor(c, mg, presets, mult) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null };
   s.shown = null;
   showQuestion(c, s);
 
@@ -221,8 +252,8 @@ function showQuestion(c: Content, s: RunState): void {
   while (rule.check === "order" && truth.kind === "labels" && cur.choices.join("|") === truth.labels.join("|"));
 }
 
-function startPlaying(c: Content, s: RunState): void {
-  setStage(s, "playing", secondsFor(microgameOf(c, s.current.microgame_id), s.current.mult));
+function startPlaying(s: RunState): void {
+  setStage(s, "playing", s.current.seconds);
 }
 
 const correctionSeconds = (c: Content, s: RunState) => c.rules.correction.choices.find((x) => x.id === s.config.correction)!.seconds;
@@ -254,29 +285,42 @@ function settle(c: Content, s: RunState, effects: Effect[], right: boolean, give
       return;
     }
   }
-  finishRound(c, s, effects, mg, right, timeout);
+  finishRound(c, s, effects, mg, right, timeout, given);
 }
 
-function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, won: boolean, timeout: boolean): void {
+function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, won: boolean, timeout: boolean, given: Answer | null): void {
   const p = player(s), sc = c.rules.scoring, react = c.rules.reactions;
   const ratio = won ? s.stage.left! / s.stage.total! : 0;
-  let points = 0;
+  const rule = houseRule(c, s.config), { special } = s.current, p0 = presetOf(c, s.current.presets[s.current.index]!);
+  let points = 0, house: RoundRecord["house"] = null;
+  const plays = (n: number) => { house = { type: rule!.type, n }; };
   if (won) {
     p.streak++; p.successes++; p.fail_streak = 0;
     p.best_streak = Math.max(p.best_streak, p.streak);
     s.successes++;
-    const base = (mg.is_boss ? sc.boss : sc.success) + sc.speed_bonus_max * ratio + Math.min(sc.streak_bonus_max, (p.streak - 1) * sc.streak_bonus_step);
+    let base = (mg.is_boss ? sc.boss : sc.success) + sc.speed_bonus_max * ratio + Math.min(sc.streak_bonus_max, (p.streak - 1) * sc.streak_bonus_step);
+    if (rule?.type === "clean_cut" && mg.validator_rule.check === "within_tolerance" && given && judge(mg, p0, given, rule.within) === "right") { base += rule.points; plays(rule.points); }
+    if (rule?.type === "golden_round" && special === "golden") { base *= rule.mult; plays(rule.mult); }
+    if (rule?.type === "hidden_clock") base *= rule.mult;
+    if (rule?.type === "save_time" && !mg.is_boss) {
+      const more = Math.round(Math.min(rule.max_sec - s.house.saved, s.stage.left! * rule.ratio) * 10) / 10;
+      if (more > 0) { s.house.saved = Math.round((s.house.saved + more) * 10) / 10; plays(more); }
+    }
+    if (special === "replay" && p.lives !== null) { p.lives++; plays(1); }
     points = Math.round(base * effectsOf(modifiersOf(c, s)).scoreMult);
     p.score += points;
   } else {
     p.streak = 0; p.fail_streak++; p.lost++;
-    if (p.lives !== null) p.lives--;
+    if (s.house.free > 0) { s.house.free--; plays(s.house.free); }
+    // Revoir une question ratée ne fait courir aucun risque.
+    else if (p.lives !== null && special !== "replay") p.lives--;
+    if (rule?.type === "replay" && !mg.is_boss && special !== "replay") s.house.owed.push({ microgame_id: mg.id, preset: p0.id, due: s.round + rule.after });
   }
   s.won_last = won;
   s.since_boss = mg.is_boss ? (won || !c.rules.modes[s.config.mode].boss_retry ? 0 : s.since_boss) : s.since_boss + 1;
   effects.push({
-    type: "round", mode: s.config.mode, player: s.turn, round: s.round, character_id: mg.character_id, microgame_id: mg.id, is_boss: mg.is_boss,
-    won, timeout: timeout && !won, perfect: won && s.current.errors === 0, time_left_ratio: ratio, pace: s.pace, streak: p.streak, points, lives_left: p.lives, modifiers: s.config.modifiers,
+    type: "round", mode: s.config.mode, day: s.config.day, level: s.config.level, player: s.turn, round: s.round, character_id: mg.character_id, microgame_id: mg.id, is_boss: mg.is_boss,
+    won, timeout: timeout && !won, perfect: won && s.current.errors === 0, time_left_ratio: ratio, pace: s.pace, streak: p.streak, points, lives_left: p.lives, modifiers: s.config.modifiers, house,
   });
   effects.push({ type: "cue", cue: won ? (mg.is_boss ? "boss_win" : "round_win") : "round_fail" });
   if (won && !mg.is_boss && p.streak % react.streak_every === 0) say(c, s, effects, mg.character_id, "streak");
@@ -294,7 +338,7 @@ function afterRound(c: Content, s: RunState, effects: Effect[]): void {
     if (s.config.mode === "story" && boss && s.won_last) return finish(c, s, effects, "won");
     if (s.players.some((p) => p.lives !== null && p.lives <= 0)) return finish(c, s, effects, relay ? "done" : "lost");
     if (mode.rounds_total !== null && s.round >= mode.rounds_total) return finish(c, s, effects, "done");
-    const pace = paceAfter(c, s.config.mode, s.successes, tempoCap(c, s.config.tempo_cap, modifiersOf(c, s)));
+    const pace = paceAfter(c, s.config.mode, mode.same_for_all ? s.round : s.successes, tempoCap(c, s.config.tempo_cap, modifiersOf(c, s)));
     if (pace > s.pace) {
       s.pace = pace;
       setStage(s, "speed_up", c.rules.tempo.speed_up_sec);
@@ -313,7 +357,7 @@ function finish(c: Content, s: RunState, effects: Effect[], outcome: EndRecord["
     const alive = [a!, b].map((p) => p.lives === null || p.lives > 0);
     winner = alive[0] !== alive[1] ? (alive[0] ? 0 : 1) : a!.score === b.score ? null : a!.score > b.score ? 0 : 1;
   }
-  s.end = { type: "end", mode: s.config.mode, target: s.config.target, outcome, scores: s.players.map((p) => p.score), rounds: s.round, flawless: outcome !== "quit" && s.players.every((p) => p.lost === 0), winner };
+  s.end = { type: "end", mode: s.config.mode, day: s.config.day, target: s.config.target, outcome, scores: s.players.map((p) => p.score), rounds: s.round, flawless: outcome !== "quit" && s.players.every((p) => p.lost === 0), winner };
   setStage(s, "over", null);
   effects.push(s.end);
   if (outcome === "won") say(c, s, effects, microgameOf(c, s.current.microgame_id).character_id, "win_run");
@@ -323,12 +367,11 @@ function finish(c: Content, s: RunState, effects: Effect[], outcome: EndRecord["
 /** L'écran affiché est terminé (temps écoulé ou joueur pressé). */
 function leaveStage(c: Content, s: RunState, effects: Effect[]): void {
   switch (s.stage.id) {
-    case "announce": case "boss_intro": return startPlaying(c, s);
+    case "announce": case "boss_intro": return startPlaying(s);
     case "success": case "correction": return afterRound(c, s, effects);
     case "speed_up": return beginRound(c, s, effects);
     case "boss_slip": {
-      const total = secondsFor(microgameOf(c, s.current.microgame_id), s.current.mult);
-      s.stage = { id: "playing", left: s.current.paused_left, total };
+      s.stage = { id: "playing", left: s.current.paused_left, total: s.current.seconds };
       s.current.paused_left = null;
       s.shown = null;
       return showQuestion(c, s);

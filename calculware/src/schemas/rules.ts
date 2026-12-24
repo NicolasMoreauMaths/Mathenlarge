@@ -14,6 +14,8 @@ const ModeRules = z.strictObject({
   rounds_total: PosInt.nullable(),
   /** Boss perdu : on le rejoue (vrai) ou la partie continue sans lui (faux). */
   boss_retry: z.boolean(),
+  /** Vrai : la série ne dépend que de la graine. Réussir ou rater ne change ni les questions, ni la vitesse. */
+  same_for_all: z.boolean().default(false),
   speed_up_every: z.number().int().min(4).max(5),
   speed_up_step: z.number().positive().max(0.5),
   max_mult: z.number().min(1).max(2.5),
@@ -32,15 +34,19 @@ export const Rules = z.strictObject({
     success_sec: Sec,
     speed_up_sec: Sec,
     boss_intro_sec: Sec,
+    /** Secondes ajoutées à une question selon son effort (tier 1, 2, 3). */
+    tier_bonus_sec: z.tuple([z.number().min(0), z.number().min(0), z.number().min(0)]),
     /** Le tic-tac commence quand il reste ce nombre de secondes. */
     last_seconds: Sec,
   }),
-  modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, training: ModeRules, relay: ModeRules }),
+  modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, training: ModeRules, relay: ModeRules, daily: ModeRules }),
   /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
   boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
   picker: z.strictObject({
     /** Poids d'une question selon l'écart entre sa classe et celle du joueur (0, 1, 2 ou 3 ans plus tôt). */
     level_weights: z.tuple([Sec, Sec, Sec, Sec]),
+    /** Un micro-jeu se retire quand sa question la plus récente a plus de N classes de retard sur le joueur. */
+    max_level_gap: z.number().int().min(0).max(3),
     /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
     tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
   }),
@@ -53,6 +59,8 @@ export const Rules = z.strictObject({
     tokens_per_success: PosInt,
     tokens_per_boss: PosInt,
     tokens_per_record: PosInt,
+    /** Premier essai du défi du jour terminé. */
+    tokens_per_daily: PosInt,
     /** Points de collection (doublons) à échanger contre un bibelot manquant, au choix. */
     exchange_points: z.record(Rarity, PosInt),
     /** Garde-fou : nombre moyen de capsules pour finir la collection. */
@@ -81,6 +89,8 @@ export const Rules = z.strictObject({
     figure_sec: z.number().min(0),
     gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({ base: Sec, per_step: z.number().min(0) })),
     max_regular_sec: Sec,
+    /** Rafale : plusieurs questions très courtes dans une manche. */
+    max_burst_sec: Sec,
     max_boss_sec: Sec,
     /** Probabilité maximale de réussir au hasard. */
     max_luck: z.number().gt(0).lt(1),

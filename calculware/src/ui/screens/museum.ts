@@ -1,3 +1,4 @@
+import { houseCard } from "./setup.ts";
 import { exchange, exchangePrice, ownedCount } from "../../engine/capsules.ts";
 import { progressOf } from "../../engine/achievements.ts";
 import { reward } from "../../engine/profile.ts";
@@ -62,7 +63,7 @@ export const museum = (app: App, start: Tab = "items", open: string | null = nul
       const s = st.characters[c.id], boss = st.bosses_beaten[c.boss_microgame_id] ?? 0, best = app.profile.best[`story:${c.id}`];
       const fact = (label: string, value: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
       return h("article", { class: "poster person", style: `--main:${c.archetype_color};--accent:${c.accent_color}` }, h("div", { class: "person-pic" }, new Bust(c.id, content.scenes, boss ? "joie" : "calme").el),
-        h("div", { class: "person-text" }, h("h2", {}, c.name), h("em", {}, c.title), h("p", {}, c.bio),
+        h("div", { class: "person-text" }, h("h2", {}, c.name), h("em", {}, c.title), h("p", {}, c.bio), houseCard(app, c.id),
           s ? h("dl", {}, fact(t("stats.played"), formatNumber(s.played)), fact(t("stats.won"), formatNumber(s.won)), fact(t("stats.rate"), `${Math.round(s.won / s.played * 100)}\u00A0%`), ...(best ? [fact(t("stats.best"), formatNumber(best))] : [])) : h("p", { class: "small" }, t("stats.none")),
           s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss")) : null));
     }));

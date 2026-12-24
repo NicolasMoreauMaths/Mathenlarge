@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { progressOf } from "../src/engine/achievements.ts";
 import { exchange, openCapsule, ownedCount } from "../src/engine/capsules.ts";
-import { applyEnd, applyRound, configFrom, newProfile, readProfile, resetProfile, reward } from "../src/engine/profile.ts";
+import { applyEnd, applyRound, configFrom, dailyRun, dayOf, newProfile, readProfile, resetProfile, reward } from "../src/engine/profile.ts";
 import type { Profile } from "../src/engine/profile.ts";
 import { startRun } from "../src/engine/run.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "../src/engine/run.ts";
@@ -101,8 +101,8 @@ test("s'entraîner sur un boss ne rapporte ni butin de boss ni succès de boss",
   assert.equal(p.tokens - rewards, 10 * capsules.tokens_per_success);
 });
 
-const ROUND: RoundRecord = { type: "round", mode: "mixtape", player: 0, round: 1, character_id: "tata-tartine", microgame_id: "x", is_boss: false, won: true, timeout: false, perfect: true, time_left_ratio: 0.2, pace: 1, streak: 1, points: 1, lives_left: 3, modifiers: [] };
-const END: EndRecord = { type: "end", mode: "mixtape", target: { kind: "all" }, outcome: "lost", scores: [500], rounds: 9, flawless: false, winner: null };
+const ROUND: RoundRecord = { type: "round", mode: "mixtape", day: null, level: "3e", player: 0, round: 1, character_id: "tata-tartine", microgame_id: "x", is_boss: false, won: true, timeout: false, perfect: true, time_left_ratio: 0.2, pace: 1, streak: 1, points: 1, lives_left: 3, modifiers: [], house: null };
+const END: EndRecord = { type: "end", mode: "mixtape", day: null, target: { kind: "all" }, outcome: "lost", scores: [500], rounds: 9, flawless: false, winner: null };
 
 test("chacun des succès peut se débloquer", () => {
   const bosses = content.microgames.filter((m) => m.is_boss);
@@ -123,6 +123,8 @@ test("chacun des succès peut se débloquer", () => {
       case "mechanic_wins": { const mg = content.microgames.find((m) => m.mechanic_type === k.mechanic)!; for (let i = 0; i < k.count; i++) round({ microgame_id: mg.id }); break; }
       case "modifier_run": round({ is_boss: true, modifiers: [k.modifier_id] }); break;
       case "relay_played": for (let i = 0; i < k.count; i++) p = applyEnd(content, p, { ...END, mode: "relay", outcome: "done", scores: [1, 2], winner: 1 }).profile; break;
+      case "boss_beaten": round({ is_boss: true, microgame_id: k.microgame_id }); break;
+      case "daily_days": for (let i = 0; i < k.count; i++) p = play(p, dailyRun(p, `2026-12-${10 + i}`, "4e")).p; break;
       case "last_life_boss": round({ is_boss: true, lives_left: 1 }); break;
     }
     assert.ok(p.achievements.includes(a.id), a.id);
@@ -194,8 +196,46 @@ test("réinitialiser : tout part sauf les réglages, et la collection si on la g
   const all = resetProfile(content, base, false, 9);
   assert.deepEqual([all.tokens, all.points, all.collection, all.achievements, all.stats.wins, all.settings.muted, all.level], [0, 0, {}, [], 0, true, "4e"]);
   const kept = resetProfile(content, base, true, 9);
-  assert.deepEqual([kept.tokens, kept.points, ownedCount(content, kept)], [0, 30, 36]);
+  assert.deepEqual([kept.tokens, kept.points, ownedCount(content, kept)], [0, 30, content.collectibles.length]);
   // Les succès de collection gardés ne paient pas une deuxième fois ; ceux de jeu repartent à zéro.
   assert.ok(kept.achievements.includes("collectionneur-fou") && !kept.achievements.includes("zero-bavure"));
   assert.equal(reward(content, kept).unlocked.length, 0);
+});
+
+test("défi du jour : un seul essai compte, le bonus tombe une fois, et demain on rejoue", () => {
+  const day = "2026-12-24", go = (p: Profile, d: string, right = (_: { round: number }) => true) => play(p, dailyRun(p, d, "4e"), right);
+  const one = go(fresh(), day, (s) => s.round !== 3);
+  const { daily } = one.p;
+  assert.equal(daily!.done, true);
+  assert.equal(daily!.rounds.length, content.rules.modes.daily.rounds_total);
+  assert.deepEqual(daily!.rounds.map((r) => r.won).indexOf(false), 2);
+  assert.equal(daily!.rounds.at(-1)!.boss, true);
+  assert.equal(daily!.score, one.g.of("end")[0]!.scores[0]);
+  assert.equal(one.p.daily_days, 1);
+  // Un deuxième essai, même parfait, ne change ni le score ni le compte des jours.
+  const two = go(one.p, day);
+  assert.deepEqual(two.p.daily, daily);
+  assert.equal(two.p.daily_days, 1);
+  const three = go(two.p, "2026-12-25");
+  assert.equal(three.p.daily!.day, "2026-12-25");
+  assert.equal(three.p.daily_days, 2);
+  // La sauvegarde le garde, et tout effacer ne redonne pas d'essai.
+  assert.deepEqual(readProfile(content, JSON.parse(JSON.stringify(three.p)), 1)!.daily, three.p.daily);
+  assert.deepEqual(resetProfile(content, three.p, false, 2).daily, three.p.daily);
+});
+
+test("défi du jour : quitter en route termine l'essai, sans bonus", () => {
+  const p = fresh(), g = new Game(startRun(content, config(dailyRun(p, "2026-12-24", "4e"))));
+  g.round(true).round(true).send({ type: "quit" });
+  let q = p;
+  for (const e of g.effects) if (e.type === "round") q = applyRound(content, q, e).profile; else if (e.type === "end") q = applyEnd(content, q, e).profile;
+  assert.equal(q.daily!.done, false);
+  assert.equal(q.daily!.rounds.length, 2);
+  assert.equal(q.daily_days, 0);
+  assert.equal(dailyRun(q, "2026-12-24", "4e").day, null);
+});
+
+test("le jour suit l'horloge de l'appareil, pas l'heure universelle", () => {
+  assert.equal(dayOf(new Date(2026, 0, 5, 0, 10)), "2026-01-05");
+  assert.equal(dayOf(new Date(2026, 11, 31, 23, 50)), "2026-12-31");
 });

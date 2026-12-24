@@ -58,7 +58,7 @@ export const CUES = [
 
 export const AudioFile = z.strictObject({
   mix: z.strictObject({ max_voices: PosInt, theme_gain: Gain, jingle_gain: Gain, sfx_gain: Gain, duck_gain: z.number().min(0).max(1), blur_fade_ms: PosInt }),
-  screens: z.strictObject({ title: Id, museum: Id, mixtape: Id, relay: Id }),
+  screens: z.strictObject({ title: Id, museum: Id, mixtape: Id, relay: Id, daily: Id }),
   drum_kit: z.strictObject({ kick: Layers, snare: Layers, hat: Layers }),
   cues: z.record(z.enum(CUES), z.strictObject({ kind: z.enum(["jingle", "sfx"]), id: Id })),
   themes: z.array(Theme).min(1),
