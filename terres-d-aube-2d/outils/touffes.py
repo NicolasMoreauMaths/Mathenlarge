@@ -19,6 +19,6 @@ for v in [int(a) for a in sys.argv[1:]] or (1,2,3):
             q=bpy.data.objects.new('t',o.data);q.matrix_world=Matrix.Translation((u,random.uniform(-.12,.12),0))@Matrix.Rotation(random.random()*6.28,4,'Z')@Matrix.Scale(k,4)@o.matrix_world;s.collection.objects.link(q);q.data.materials.clear();q.data.materials.append(m)
     camera(s,0,0,L_,PX,PX*3//10,PX/L_,z=.2);soleil(s,(1,.93,.82),3.2,-128,48,.25);soleil(s,(.62,.78,1),2.2,58,30,.3);fond(s,(.86,.88,1),.8)
     s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA';f=S+f'/rendu/objets/touffe_{v}.png';s.render.filepath=f;s.render.threads_mode='FIXED';s.render.threads=2;bpy.ops.render.render(write_still=True)
-    a=np.asarray(Image.open(f).convert('RGBA')).astype(np.float32)/255;al=a[...,3:];rgb=np.clip(peindre(a[...,:3]*al,2,.45,.5)/np.maximum(al,.02),0,1)
+    a=np.asarray(Image.open(f).convert('RGBA')).astype(np.float32)/255;al=a[...,3:];rgb=np.clip(peindre(a[...,:3]*al,2,.45,.5)/np.maximum(al,.02)*1.45,0,1) # claires : la couleur du décor les assombrit ensuite
     H=al.shape[0];y=np.arange(H)[:,None,None];pied=H/2+.2*np.cos(np.radians(11))*PX/L_;al=al*np.clip((pied+6-y)/(H*.2),0,1)**.8 # le pied se fond dans le sol
     im=Image.fromarray((np.concatenate([np.where(al>.02,rgb,0),al],-1)*255+.5).astype(np.uint8)).resize((512,154),Image.LANCZOS);im.save(S+f'/jeu/images/effets/touffe_{v}.webp',quality=88);print('TOUFFE',v,im.getbbox())
