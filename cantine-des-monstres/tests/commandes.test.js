@@ -59,3 +59,12 @@ test('étiquettes : deux bonnes sur quatre, sans doublon', () => {
   for (const c of toutes) { const h = C.alea(c.taux * 100 + c.table);
     for (const l of [C.etiquettesGrandeurs(c, h), C.etiquettesPhrase(c, C.vrai(c, c.table), h)]) { assert.strictEqual(l.length, 4); assert.strictEqual(new Set(l.map(e => e.t)).size, 4); assert.strictEqual(l.filter(e => e.ok).length, 2); assert.ok(l.every(e => e.ok || e.p)); } }
 });
+test('étape 2 : la linéarité est la seule bonne étiquette, et le chemin de l\'élève en est toujours', () => {
+  for (const c of toutes) {
+    const p = chercher(c).find(p => p.n === c.table), l = C.etiquettesMethode(c, p, C.alea(c.table));
+    assert.deepStrictEqual(l.filter(e => e.ok).map(e => e.t), ['la linéarité']); assert.strictEqual(l.length, 4);
+    assert.ok(l.every(e => e.ok || (e.p && e.mot && !/linéarité/.test(e.p) && !/ à le /.test(e.p))));
+    // Sinon, « 1 monstre, puis × » serait un passage à l'unité : il faudrait accepter cette réponse
+    assert.ok(!c.outils.some(o => o.op === 'x' && o.k === c.table));
+  }
+});

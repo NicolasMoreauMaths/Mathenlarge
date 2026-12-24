@@ -2,7 +2,7 @@
 //   La cantine des monstres : l'affichage et le déroulement.
 //   Les commandes, les calculs et les phrases du carnet sont dans commandes.js.
 //   Déroulement d'une commande :
-//   arrivée → les deux grandeurs → la cuisine → le service (→ on corrige) → la phrase → le carnet
+//   arrivée → les deux grandeurs → la cuisine → le service (→ on corrige) → la méthode → la phrase → le bilan
 // ============================================
 (() => {
   'use strict';
@@ -45,6 +45,9 @@
     grandeur: ['Une grandeur', 'Une grandeur se mesure ou se compte : une masse, un prix, une durée… Ici, par exemple : le nombre de monstres.'],
     proportionnelles: ['Grandeurs proportionnelles', 'On passe de l\'une à l\'autre en multipliant toujours par le même nombre. Ici, chaque monstre mange la même quantité : deux fois plus de monstres, deux fois plus à manger.'],
     linearite: ['La linéarité', 'Si on multiplie (ou divise) l\'une des grandeurs par un nombre, l\'autre l\'est aussi par le même nombre. On peut aussi additionner (ou soustraire) les valeurs de deux situations connues.'],
+    unite: ['Le passage à l\'unité', 'On cherche d\'abord la quantité pour 1 (1 monstre, 1 kg, 1 litre…). Ensuite, on la multiplie.'],
+    coefficient: ['Le coefficient de proportionnalité', 'C\'est le nombre qui fait passer d\'une grandeur à l\'autre. On le calcule, puis on multiplie par lui.'],
+    croix: ['Le produit en croix', 'On range les valeurs dans un tableau. On multiplie en diagonale, puis on divise par la valeur restante.'],
     masse: ['Une masse', 'Elle dit combien pèse quelque chose. On la mesure en grammes (g) ou en kilogrammes (kg).'],
     volume: ['Un volume', 'Il dit quelle place prend un liquide. On le mesure en litres (L) ou en centilitres (cL). Dans 1 L, il y a 100 cL.']
   };
@@ -59,7 +62,7 @@
   // ───── Le chef Carcasse ─────
   let tete = 0;
   function dire(html, boutons = [], humeur = 1) {
-    $('#dit').innerHTML = html; const a = $('#actions'); a.innerHTML = '';
+    $('#dit').innerHTML = html.replace(/ (?=[:?!»;])/g, NB).replace(/« /g, '«' + NB); const a = $('#actions'); a.innerHTML = '';
     boutons.forEach(([t, f, c = '']) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn petit ' + c; b.textContent = t; b.onclick = () => { Son.jouer('tape', .5); f(); }; a.append(b); });
     const bulle = $('.bulle'); bulle.classList.remove('neuve'); void bulle.offsetWidth; bulle.classList.add('neuve');
     const c = $('#chef'); c.style.setProperty('--l', humeur); c.style.setProperty('--d', '.6s'); clearTimeout(tete);
@@ -137,19 +140,24 @@
   }
   const finDemo = () => { clearTimeout(demoPrevue); document.querySelectorAll('.demo').forEach(e => e.remove()); };
 
-  // ───── Phrase à trous : étapes 1 et 4 ─────
-  function phraseATrous({ entete, phrase, etiquettes, exemple }) {
+  // ───── Phrase à trous : étapes 1, 2 et 4 ─────
+  // feuille(phrase) : le contenu du papier, avec la phrase à compléter à sa place
+  function phraseATrous({ feuille, phrase, etiquettes, exemple }) {
     return new Promise(fini => {
-      poste.innerHTML = `<div class="deux"><div class="papier">${entete}<p class="phrase">${phrase.map(m => typeof m === 'string' ? m : `<button type="button" class="trou" data-g="${m.g || ''}" aria-label="à compléter">?</button>`).join('')}</p></div><div class="etiquettes" style="margin-top:8px"></div></div>`;
+      const trou = phrase.map(m => typeof m === 'string' ? m : `<button type="button" class="trou" data-g="${m.g || ''}" aria-label="à compléter">?</button>`).join('');
+      poste.innerHTML = `<div class="deux"><div class="papier">${feuille(trou)}</div><div class="etiquettes"></div></div>`; poste.scrollTop = 0;
       const zone = poste.querySelector('.etiquettes'), trous = [...poste.querySelectorAll('.trou')]; let vise = null;
+      // La case à remplir reste visible, même quand la bulle du chef change de taille
+      const papier = poste.querySelector('.papier'), cadrer = () => { const bas = (papier.querySelector('.encours') || trous[trous.length - 1]).getBoundingClientRect().bottom - papier.getBoundingClientRect().bottom; if (bas > -8) papier.scrollTop += bas + 10; };
       const libre = () => vise && !vise.classList.contains('plein') ? vise : trous.find(t => !t.classList.contains('plein'));
+      cadrer(); if (window.ResizeObserver) { const o = new ResizeObserver(() => papier.isConnected ? cadrer() : o.disconnect()); o.observe(papier); }
       trous.forEach(t => t.onclick = () => { if (t.classList.contains('plein')) return; trous.forEach(x => x.classList.remove('vise')); vise = t; t.classList.add('vise'); });
       etiquettes.forEach(e => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'etiquette'; b.textContent = e.t; zone.append(b);
         const poser = t => {
           if (!t || t.classList.contains('plein')) return; finDemo();
           const mauvaisTrou = t.dataset.g && t.dataset.g !== e.g;
-          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? 'À cet endroit, on attend un nombre de monstres.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return; }
+          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? 'À cet endroit, on attend un nombre de monstres.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return; }
           t.textContent = e.t; t.classList.add('plein'); t.classList.remove('vise'); vise = null; b.classList.add('usee'); b.disabled = true; Son.jouer('craie', .6);
           if (!libre()) { trous.forEach(x => x.disabled = true); setTimeout(fini, 650); }
         };
@@ -171,6 +179,8 @@
     return `<div class="commande"><h2>Une table de ${C.monstres(c.table)}</h2><p>${l.length > 1 ? 'Recettes connues' : 'Recette connue'} : pour ${l.join(' ; pour ')}.</p></div>`;
   };
 
+  const question = () => { const m = matiere(); return `À servir : <b>${C.monstres(P.cmd.table)}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}`; };
+
   async function commande() {
     const cmd = C.tirer(S.service, S.rang, S.graine);
     P = { cmd, plats: cmd.connus.map(n => C.connu(cmd, n)), choisi: null, cuve: null, erreurs: 0, essais: new Map(), indice: 0, servi: null, etape: 0, montre: false };
@@ -190,7 +200,7 @@
     dire(premiere() ? `<p>Avant de cuisiner : quelles sont les deux ${mot('grandeur', 'grandeurs')} ? Glisse les deux bonnes étiquettes dans la phrase, ou touche-les.</p>`
       : `<p>Quelles sont les deux ${mot('grandeur', 'grandeurs')} de cette commande ?</p>`);
     const h = C.alea(S.graine + S.rang * 13 + S.service * 57);
-    await phraseATrous({ entete: texteCommande(), phrase: ['Les deux grandeurs proportionnelles sont ', {}, ' et ', {}, '.'], etiquettes: C.etiquettesGrandeurs(P.cmd, h), exemple: premiere() });
+    await phraseATrous({ feuille: p => `${texteCommande()}<p class="phrase">${p}</p>`, phrase: ['Les deux grandeurs proportionnelles sont ', {}, ' et ', {}, '.'], etiquettes: C.etiquettesGrandeurs(P.cmd, h), exemple: premiere() });
     P.etape = 1; apprendre('proportionnelles'); Son.jouer('juste', .4); cuisine(); carnet();
     if (premiere()) {
       dire(`<p>Exact ! Elles sont ${mot('proportionnelles', 'proportionnelles')} : ici, chaque monstre mange la même quantité.</p><p>À toi de cuisiner : glisse la recette pour ${C.monstres(4)} dans la <b>grande marmite</b>. Elle double les plats !</p>`);
@@ -204,7 +214,7 @@
   const imageOutil = { x: 'fois', '/': 'divise', '+': 'assemble', '-': 'retire' };
   function cuisine(neuf) {
     const c = P.cmd, m = matiere();
-    poste.innerHTML = `<div class="cuisine"><div class="papier a-servir"><p>À servir : <b>${C.monstres(c.table)}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}</p></div>
+    poste.innerHTML = `<div class="cuisine"><div class="papier a-servir"><p>${question()}</p></div>
       <div class="outils ${c.outils.length === 1 ? 'seul' : ''}" style="--n:${c.outils.length}"></div><div class="plats"></div></div>`;
     const zo = poste.querySelector('.outils'), zp = poste.querySelector('.plats');
     c.outils.forEach((o, i) => {
@@ -315,19 +325,28 @@
 
   async function reussi(p) {
     gens.forEach(g => geste(g, 'danse')); briller(); Son.jouer('juste', .7); for (let i = 0; i < 3; i++) setTimeout(() => Son.hasard('content', 3, .5), 200 + i * 350);
-    P.servi = p; P.etape = 3; apprendre('linearite'); P.occupe = false;
-    dire('<p>Le compte est bon : ils dansent ! Il reste à écrire la phrase réponse dans le carnet.</p>', [], 2);
-    const m = matiere(), h = C.alea(S.graine + S.rang * 17 + S.service * 91);
-    await phraseATrous({ entete: `<h2>Étape 4 : la phrase réponse</h2>`, phrase: ['Donc, pour ', { g: 'n' }, ', il faut ', { g: 'q' }, `${m.de ? ' ' + m.de : ''}.`], etiquettes: C.etiquettesPhrase(P.cmd, p.valeur, h) });
+    P.servi = p; carnet(); dire('<p>Le compte est bon : ils dansent !</p>', [], 2); await attendre(1500);
+    jeu.dataset.etat = 'redige'; await attendre(320); P.occupe = false;
+    const m = matiere(), h = C.alea(S.graine + S.rang * 17 + S.service * 91), feuille = n => t => `<p class="rappel-q">${question()}</p>${copie(n, t)}`;
+    // Étape 2 : l'élève regarde ses calculs et nomme lui-même la méthode
+    dire(premiere() ? '<p>Voici ta copie. Il manque l\'étape 2.</p><p>Regarde tes calculs : tu as multiplié le nombre de monstres et la masse par le même nombre. Quelle méthode de ta leçon as-tu utilisée ?</p>'
+      : S.service === 1 && !S.rang ? '<p>Cette fois, tu as assemblé deux plats. Regarde tes calculs : quelle méthode as-tu utilisée ?</p>'
+      : '<p>Regarde tes calculs : quelle méthode as-tu utilisée ?</p>', [], 2);
+    await phraseATrous({ feuille: feuille(2), phrase: ['On utilise ', { g: 'm' }, '.'], etiquettes: C.etiquettesMethode(P.cmd, p, h) });
+    P.etape = 3; apprendre('linearite', 'unite', 'coefficient', 'croix');
+    dire(`<p>Oui, c'est la ${mot('linearite', 'linéarité')}. Dernière étape : relis la question et tes calculs, puis complète la phrase réponse.</p>`, [], 2);
+    await phraseATrous({ feuille: feuille(4), phrase: ['Donc, pour ', { g: 'n' }, ', il faut ', { g: 'q' }, `${m.de ? ' ' + m.de : ''}.`], etiquettes: C.etiquettesPhrase(P.cmd, p.valeur, h) });
     P.etape = 4; bilan();
   }
 
   // ───── Le carnet ─────
   // Pendant la cuisine, le carnet se remplit avec ce que l'élève a écrit sur ses ardoises
   const enCours = () => P.plats.some(p => !p.connu && p.valeur !== null) ? P.plats.filter(p => p.valeur !== null && p.parents.every(x => x.valeur !== null)).map(p => C.ligne(P.cmd, p)) : [];
-  function copie() {
-    const e = P ? P.etape : 0, vide = '<span class="vide">…</span>';
-    return `<div class="copie"><span class="et">ÉTAPE 1</span>${e >= 1 ? C.etape1(P.cmd) : vide}<span class="et">ÉTAPE 2</span>${e >= 3 ? `On utilise la ${mot('linearite', 'linéarité')}.` : vide}<span class="et">ÉTAPE 3</span>${e >= 3 ? C.lignesCalcul(P.cmd, P.servi).join('<br>') : e && enCours().length ? enCours().join('<br>') : vide}<span class="et">ÉTAPE 4</span>${e >= 4 ? C.etape4(P.cmd, P.servi.valeur) : vide}</div>`;
+  // copie(4, phrase) : l'étape 4 est en train d'être complétée, avec sa phrase à trous
+  function copie(n, trou) {
+    const e = P.etape, vide = '<span class="vide">…</span>', calculs = P.servi ? C.lignesCalcul(P.cmd, P.servi) : enCours();
+    const texte = [e >= 1 && C.etape1(P.cmd), e >= 3 && `On utilise la ${mot('linearite', 'linéarité')}.`, calculs.length && calculs.join('<br>'), e >= 4 && C.etape4(P.cmd, P.servi.valeur)];
+    return `<div class="copie">${texte.map((t, i) => `<div class="etape e${i + 1}${n === i + 1 ? ' encours' : ''}"><span class="et">ÉTAPE ${i + 1}</span>${n === i + 1 ? trou : t || vide}</div>`).join('')}</div>`;
   }
   function carnet() {
     $('#carnet').innerHTML = `<h2>Mon carnet</h2>${P ? `<h3>Table de ${C.monstres(P.cmd.table)}</h3>${copie()}` : '<p>Tes calculs s\'écriront ici, comme dans ton cahier.</p>'}

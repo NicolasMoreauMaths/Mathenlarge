@@ -138,6 +138,15 @@
     const a = fausses.splice(Math.floor(h() * 2), 1)[0], b = fausses[1 + Math.floor(h() * 2)];
     return melanger([{ t: 'le nombre de monstres', ok: true }, { t: m.grandeur, ok: true }, a, b], h);
   }
+  // Étiquettes de l'étape 2 : les quatre méthodes de la leçon. L'explication part des calculs de l'élève.
+  // Dans les services 1 et 2, tous les chemins possibles sont de la linéarité.
+  function etiquettesMethode(cmd, plat, h) {
+    const parUn = chaine(plat).some(p => p.n === 1), vers = ('à ' + MATIERES[cmd.matiere].quoi).replace('à le ', 'au ');
+    return melanger([{ t: 'la linéarité', g: 'm', ok: true },
+      { t: 'le passage à l\'unité', g: 'm', mot: 'unite', p: parUn ? 'Tu as bien préparé un plat pour 1 monstre. Mais tu ne l\'as pas multiplié pour nourrir toute la table. Relis ton dernier calcul.' : 'Avec le passage à l\'unité, on cherche d\'abord la quantité pour 1 monstre. Vois-tu « 1 monstre » dans tes calculs ?' },
+      { t: 'le coefficient de proportionnalité', g: 'm', mot: 'coefficient', p: `Le coefficient fait passer du nombre de monstres ${vers}. Toi, tu es passé d'un plat à un autre plat. Regarde encore.` },
+      { t: 'le produit en croix', g: 'm', mot: 'croix', p: 'Le produit en croix se fait dans un tableau : on multiplie en diagonale, puis on divise. Est-ce que tu as fait cela ?' }], h);
+  }
   function etiquettesPhrase(cmd, v, h) {
     const m = MATIERES[cmd.matiere], c = cmd.connus[0];
     return melanger([{ t: monstres(cmd.table), g: 'n', ok: true }, { t: quantite(v, m), g: 'q', ok: true },
@@ -146,6 +155,6 @@
   }
   function melanger(l, h) { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(h() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
 
-  const api = { NB, MATIERES, SERVICES, net, egal, nombre, quantite, monstres, lire, outil, alea, tirer, vrai, connu, appliquer, chaine, premiereErreur, calcul, diagnostic, ligne, lignesCalcul, etape1, etape4, etiquettesGrandeurs, etiquettesPhrase, melanger };
+  const api = { NB, MATIERES, SERVICES, net, egal, nombre, quantite, monstres, lire, outil, alea, tirer, vrai, connu, appliquer, chaine, premiereErreur, calcul, diagnostic, ligne, lignesCalcul, etape1, etape4, etiquettesGrandeurs, etiquettesMethode, etiquettesPhrase, melanger };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.Commandes = api;
 })(typeof self !== 'undefined' ? self : this);

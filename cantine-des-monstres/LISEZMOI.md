@@ -16,7 +16,8 @@ Restent à faire : la table de 7 (passage à l'unité), les commandes pièges (n
 1. L'élève nomme les deux grandeurs (étape 1).
 2. Il glisse ses plats dans les ustensiles, ou les touche. Le jeu donne le nombre de monstres ; la quantité, c'est lui qui la calcule et l'écrit. Rien n'est corrigé à ce moment-là.
 3. Il sert. En cas d'erreur, le chef renvoie au **premier** plat faux, avec une aide qui se précise (question, puis calcul à poser, puis résultat).
-4. Il complète la phrase réponse (étape 4). Le carnet montre la rédaction entière, à recopier dans le cahier.
+4. Il retrouve sa copie, avec ses calculs, et **nomme lui-même la méthode** (étape 2) parmi les quatre de la leçon. Dans les services 1 et 2, c'est toujours la linéarité ; un test vérifie qu'aucun chemin n'est un passage à l'unité.
+5. Il complète la phrase réponse (étape 4) avec la question et les étapes précédentes sous les yeux. La rédaction entière est à recopier dans le cahier.
 
 Les nombres changent à chaque partie. La partie est gardée sur l'appareil, table par table. Aucun suivi pour le professeur.
 

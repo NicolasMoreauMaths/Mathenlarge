@@ -11,13 +11,15 @@ page.setDefaultTimeout(9000);
 const vue = async n => { if (vues) await page.screenshot({ path: `${vues}/${quoi}-${n}.png` }); };
 const toucher = s => E[2] ? page.locator(s).first().tap() : page.locator(s).first().click();
 const glisser = async (a, b) => { const p = await page.locator(a).first().boundingBox(), q = await page.locator(b).first().boundingBox(); await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2); await page.mouse.down(); await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2, { steps: 8 }); await page.mouse.up(); };
-const debord = async n => { const d = await page.evaluate(() => { const w = innerWidth, l = []; document.querySelectorAll('#poste *, .bulle *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1)) l.push(e.className); }); const p = document.querySelector('#poste'); return { l: l.slice(0, 4), cache: p.scrollHeight - p.clientHeight, poste: p.clientHeight }; }); if (d.l.length || d.cache > 2) console.log('  mise en page', n, JSON.stringify(d)); };
+// La case à remplir ne doit jamais être cachée par le bord de la feuille
+const caseVisible = async n => { const ok = await page.evaluate(() => [...document.querySelectorAll('.trou')].every(t => { const r = t.getBoundingClientRect(), p = t.closest('.papier').getBoundingClientRect(); return r.top >= p.top && r.bottom <= p.bottom; })); if (!ok) { erreurs++; console.log('CASE CACHÉE', n); } };
+const debord = async n => { const d = await page.evaluate(() => { const w = innerWidth, l = []; document.querySelectorAll('#poste *, .bulle *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1)) l.push(e.className); }); const p = document.querySelector('#poste'), f = p.querySelector('.deux .papier'); return { l: l.slice(0, 4), cache: p.scrollHeight - p.clientHeight, feuille: f ? f.scrollHeight - f.clientHeight : 0, poste: p.clientHeight }; }); if (d.l.length || d.cache > 2 || d.feuille > 2) console.log('  mise en page', n, JSON.stringify(d)); };
 if (DE) await page.addInitScript(([s, r]) => { if (!localStorage.getItem('cantine-des-monstres-1')) localStorage.setItem('cantine-des-monstres-1', JSON.stringify({ service: s, rang: r })); }, DE < 3 ? [0, DE] : [1, DE - 3]);
 await page.goto(`http://localhost:${srv.address().port}/cantine-des-monstres/`); await page.waitForTimeout(1500); await vue('00-accueil'); await debord('accueil');
 await toucher('#go');
 const ecrire = async (v, clavier) => { for (const c of String(v).replace('.', ',')) clavier ? await page.keyboard.press(c) : await toucher(`.touches button:text-is("${c}")`); clavier ? await page.keyboard.press('Enter') : await toucher('.touches .ok'); };
 const etiquettes = async (n, i) => { await page.waitForSelector('.trou'); if (i === 0 && n === 'phrase0') await page.waitForTimeout(300); await page.waitForTimeout(500);
-  const bonnes = await page.evaluate(ph => { const P = __cantine.partie(), C = Commandes; return ph ? [C.monstres(P.cmd.table), C.quantite(P.servi.valeur, C.MATIERES[P.cmd.matiere])] : ['le nombre de monstres', C.MATIERES[P.cmd.matiere].grandeur]; }, n.startsWith('phrase'));
+  const bonnes = await page.evaluate(ph => { const P = __cantine.partie(), C = Commandes; return ph === 'methode' ? ['la linéarité'] : ph === 'phrase' ? [C.monstres(P.cmd.table), C.quantite(P.servi.valeur, C.MATIERES[P.cmd.matiere])] : ['le nombre de monstres', C.MATIERES[P.cmd.matiere].grandeur]; }, n.replace(/\d/, ''));
   if (i === 0) { const f = await page.evaluate(b => [...document.querySelectorAll('.etiquette')].findIndex(e => !b.includes(e.textContent)), bonnes); await page.locator('.etiquette').nth(f).click(); await page.waitForTimeout(400); await vue(n + '-faux'); await debord(n); }
   for (const [k, b] of bonnes.entries()) { const s = `.etiquette:text-is("${b}")`; (i + k) % 2 ? await toucher(s) : await glisser(s, '.trou:not(.plein)'); await page.waitForTimeout(120); }
   await page.waitForTimeout(800); };
@@ -39,7 +41,8 @@ for (let i = DE; i < A; i++) {
   const T1 = await page.evaluate(() => __cantine.partie().cmd.table); i % 2 ? await glisser(plat(T1), '.scene') : await toucher('.btn.vert');
   if (faux) { await page.waitForSelector('.btn:text-is("Corriger ce plat")', { timeout: 9000 }); await vue(`05-rate${i}`); await debord('rate' + i); await toucher('.btn:text-is("Corriger ce plat")'); await page.waitForTimeout(300);
     const [, , , , v] = plan[0]; await ecrire(v); await page.waitForTimeout(300); await toucher('.btn.vert'); }
-  await page.waitForSelector('.trou', { timeout: 9000 }); if (i === 0) await vue('06-phrase'); await etiquettes('phrase' + i, i);
+  await page.waitForSelector('.trou', { timeout: 9000 }); await page.waitForTimeout(350); await vue('06-methode' + i); await debord('methode' + i); await caseVisible('methode' + i); await etiquettes('methode' + i, i);
+  await page.waitForSelector('.e4 .trou'); await page.waitForTimeout(350); await vue('06-phrase' + i); await debord('phrase' + i); await caseVisible('phrase' + i); await etiquettes('phrase' + i, i);
   await page.waitForSelector('.gagne'); await page.waitForTimeout(900); await vue(`07-bilan${i}`); await debord('bilan' + i);
   if (i === 2) { await page.reload(); await page.waitForSelector('#go'); await page.waitForTimeout(300); console.log('reprise :', await page.textContent('#go')); await toucher('#go'); } else await toucher('.actions .btn');
 }
