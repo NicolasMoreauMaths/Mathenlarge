@@ -195,6 +195,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
   // Espresso & Équations (dossier espresso-et-equations/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
+  // CalculWare ! (dossier calculware/) : pareil, il a son propre cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.

@@ -1,0 +1,137 @@
+// Le cœur de l'interface : contenu, profil, son, écran affiché. Les écrans passent tous par lui.
+
+import type { Content } from "../content/types.ts";
+import { fill, holesOf } from "../engine/math/template.ts";
+import type { Profile, Progress } from "../engine/profile.ts";
+import type { ProfileStorage } from "../engine/storage.ts";
+import type { AudioEngine } from "../engine/audio/audio-engine.ts";
+import type { Character } from "../schemas/characters.ts";
+import type { Achievement } from "../schemas/achievements.ts";
+import type { Cue } from "../schemas/audio.ts";
+import { icon } from "./art.ts";
+import { h, replay } from "./dom.ts";
+
+export interface Screen {
+  el: HTMLElement;
+  /** Musique de l'écran ; undefined : on ne change rien. */
+  theme?: string | null;
+  /** Échap ou bouton Retour. */
+  back?: () => void;
+  key?: (e: KeyboardEvent) => boolean;
+  shown?: () => void;
+  destroy?: () => void;
+}
+
+export class App {
+  readonly content: Content;
+  readonly audio: AudioEngine;
+  profile: Profile;
+  readonly storage: ProfileStorage;
+  #root: HTMLElement;
+  #wipe: HTMLElement;
+  #toasts: HTMLElement;
+  #screen: Screen | null = null;
+  #moving = false;
+
+  constructor(content: Content, storage: ProfileStorage, profile: Profile, audio: AudioEngine) {
+    this.content = content; this.storage = storage; this.profile = profile; this.audio = audio;
+    this.#root = document.getElementById("app")!;
+    this.#wipe = document.getElementById("wipe")!;
+    this.#toasts = document.getElementById("toasts")!;
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.applySettings());
+    this.applySettings();
+    // Le navigateur ne laisse le son démarrer qu'après un appui.
+    for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
+    addEventListener("click", (e) => { if ((e.target as Element).closest?.("button[data-cue], .btn, .tab, .stall, .choice")) this.cue("ui_click"); });
+    // À la souris, les personnages du titre et les yeux du manoir suivent le curseur.
+    addEventListener("pointermove", (e) => {
+      const el = this.#screen?.el;
+      if (e.pointerType !== "mouse" || this.calm || !el?.matches(".title, .play")) return;
+      const x = e.clientX / innerWidth, y = e.clientY / innerHeight;
+      for (const [k, v] of [["--mx", `${x * 100}%`], ["--my", `${y * 100}%`], ["--lx", String(x * 2 - 1)], ["--ly", String(y * 2 - 1)]] as const) el.style.setProperty(k, v);
+    }, { passive: true });
+    addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+      if (e.target instanceof HTMLInputElement && e.key !== "Escape") return;
+      if (this.#screen?.key?.(e)) { e.preventDefault(); return; }
+      if (e.key === "Escape" && this.#screen?.back) { e.preventDefault(); this.cue("ui_click"); this.#screen.back(); }
+    });
+  }
+
+  // ── Textes ──
+  t = (key: string, holes: Record<string, unknown> = {}): string => {
+    const s = this.content.texts.ui[key];
+    if (s === undefined) throw new Error(`texte absent : ${key}`);
+    return holesOf(s).length ? fill(s, holes) : s;
+  };
+  character(id: string): Character { return this.content.characters.find((c) => c.id === id)!; }
+
+  // ── Profil ──
+  update(profile: Profile): void { this.profile = profile; this.storage.save(profile); }
+  /** Enregistre un progrès et annonce les succès. */
+  gain(p: Progress): void { this.update(p.profile); for (const a of p.unlocked) this.#announce(a); }
+  applySettings(): void {
+    const s = this.profile.settings;
+    this.audio.setSettings({ music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted: s.muted });
+    document.documentElement.classList.toggle("calm", this.calm);
+  }
+  get calm(): boolean {
+    const { reduced_motion: m } = this.profile.settings;
+    return m === "on" || (m === "system" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  cue = (cue: Cue): void => { this.audio.cue(cue); };
+
+  #announce(a: Achievement): void {
+    const el = h("div", { class: "toast", role: "status" }, icon("trophee"), h("div", {}, h("small", {}, this.t("end.unlocked")), h("b", {}, a.name), h("span", {}, icon("jeton"), this.t("museum.reward", { n: a.reward_tokens }))));
+    this.#toasts.append(el);
+    this.cue("achievement");
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  // ── Écrans ──
+  /** Change d'écran derrière un rideau. */
+  go(make: () => Screen, opts: { wipe?: boolean } = {}): void {
+    if (this.#moving) return;
+    const swap = () => {
+      this.#screen?.destroy?.();
+      const next = (this.#screen = make());
+      this.#root.replaceChildren(next.el);
+      this.#root.scrollTop = 0;
+      if (next.theme !== undefined) { this.audio.setTimbreOf(null); this.audio.setPace(1); this.audio.playTheme(next.theme); }
+      next.shown?.();
+      if (matchMedia("(pointer: fine)").matches) next.el.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+    };
+    if (opts.wipe === false || this.calm || !this.#screen) return swap();
+    this.#moving = true;
+    this.cue("curtain");
+    this.#wipe.classList.remove("out");
+    replay(this.#wipe, "in");
+    setTimeout(() => { try { swap(); } finally { this.#moving = false; this.#wipe.classList.remove("in"); replay(this.#wipe, "out"); } }, 300);
+  }
+
+  /** Fenêtre : une seule à la fois, fermée par Échap ou par son bouton. */
+  dialog(content: HTMLElement, opts: { cls?: string; onclose?: () => void; closable?: boolean } = {}): () => void {
+    const el = h("dialog", { class: `sheet ${opts.cls ?? ""}` });
+    const close = () => el.close();
+    if (opts.closable !== false) el.append(h("button", { type: "button", class: "btn round close", "aria-label": this.t("nav.close"), onclick: close }, icon("croix")));
+    el.append(content);
+    el.addEventListener("click", (e) => { if (e.target === el && opts.closable !== false) close(); });
+    el.addEventListener("close", () => { el.remove(); opts.onclose?.(); });
+    document.body.append(el);
+    el.showModal();
+    return close;
+  }
+
+  // ── Morceaux communs ──
+  button(label: string, onclick: () => void, opts: { cls?: string; art?: string; focus?: boolean; disabled?: boolean } = {}): HTMLButtonElement {
+    return h("button", { type: "button", class: `btn ${opts.cls ?? ""}`, onclick, disabled: opts.disabled, "data-focus": opts.focus }, opts.art ? icon(opts.art) : null, h("span", {}, label));
+  }
+  /** Barre du haut des menus : retour, titre, jetons. */
+  bar(title: string, back: () => void, tokens = true): HTMLElement {
+    return h("header", { class: "bar" },
+      h("button", { type: "button", class: "btn round back", "aria-label": this.t("nav.back"), onclick: back }, h("i", { class: "chevron" })),
+      h("h1", {}, title),
+      tokens ? this.purse() : null);
+  }
+  purse(): HTMLElement { return h("div", { class: "purse", "aria-label": this.t("hub.tokens", { n: this.profile.tokens }) }, icon("jeton"), h("b", {}, String(this.profile.tokens))); }
+}

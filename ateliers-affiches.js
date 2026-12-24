@@ -74,6 +74,15 @@
                 + img('espresso-caisse.webp') + '<b class="es-ecran">2,10 €</b>'
                 + repeter(3, function (i) { return '<i class="es-piece" style="--i:' + i + '">' + img('espresso-piece.webp') + '</i>'; }) + '</span></span>'
         },
+        'calculware': {
+            titre: '<span class="t-ware"><span>Calcul</span><span>Ware !</span></span>',
+            // Quatre manches de 2,5 s : la question tombe, la mèche brûle, la réponse claque et le forain suivant arrive
+            scene: [['nitro', '8 × 7 = ?', '56'], ['lou', 'Angle droit ?', '90°'], ['sacha', '25 % de 80 ?', '20'], ['hector', '2 kg en g ?', '2 000 g']].map(function (m, i) {
+                return '<span class="cw-manche ' + m[0] + '" style="--i:' + i + '"><i class="cw-fond"></i><i class="cw-rayons"></i>'
+                    + '<span class="cw-qui">' + img('calculware-' + m[0] + '-1.webp', 'cw-avant') + img('calculware-' + m[0] + '-2.webp', 'cw-apres') + '</span>'
+                    + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
+            }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
+        },
         'geometrie': {
             titre: '<span class="t-geo">L\'Atelier <em>de géométrie</em></span>',
             // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés

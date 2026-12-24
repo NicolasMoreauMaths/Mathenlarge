@@ -1,0 +1,508 @@
+// Vérification complète du contenu : schémas, références croisées, exactitude de chaque
+// réponse et de chaque correction, jouabilité, collection. Fonction pure, sans accès disque.
+
+import { z } from "zod";
+import { FormulaError, evaluate, parseFormula } from "../engine/math/expr.ts";
+import type { Env } from "../engine/math/expr.ts";
+import { parseQuantity, same } from "../engine/math/quantity.ts";
+import { PROBE, itemsOf, solve, solveEquation, toEnv, xOf } from "../engine/math/solve.ts";
+import { fill, holesOf } from "../engine/math/template.ts";
+import { AchievementsFile } from "../schemas/achievements.ts";
+import { AudioFile, CUES } from "../schemas/audio.ts";
+import { CharactersFile } from "../schemas/characters.ts";
+import { CollectiblesFile } from "../schemas/collectibles.ts";
+import { LEVELS, MECHANICS, RARITIES } from "../schemas/common.ts";
+import { PresetsFile } from "../schemas/math-presets.ts";
+import type { Preset } from "../schemas/math-presets.ts";
+import { FIGURES, MicrogamesFile } from "../schemas/microgames.ts";
+import type { Microgame, ParamSpec } from "../schemas/microgames.ts";
+import { ModifiersFile } from "../schemas/modifiers.ts";
+import type { Modifier } from "../schemas/modifiers.ts";
+import { Rules } from "../schemas/rules.ts";
+import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
+import { MIN_VARIETY, openCharacters, openPresets, playable } from "../engine/picker.ts";
+import { averageCapsules, storyRuns } from "./capsules.ts";
+import { timing } from "./playability.ts";
+import { checkRelations, mentions } from "./relations.ts";
+import type { Content, Issue, RawContent, Report } from "./types.ts";
+
+z.config(z.locales.fr());
+
+type Say = (where: string, message: string) => void;
+
+/** Cite l'identifiant de l'objet fautif : « characters[2].motto (lou-boussole) ». */
+function describePath(data: unknown, path: PropertyKey[]): string {
+  let cur: unknown = data, id = "", shown = "";
+  for (const key of path) {
+    cur = (cur as Record<PropertyKey, unknown> | undefined)?.[key];
+    const own = (cur as { id?: unknown } | undefined)?.id;
+    if (typeof own === "string") id = own;
+    shown += typeof key === "number" ? `[${key}]` : (shown ? "." : "") + String(key);
+  }
+  return (shown || "fichier") + (id ? ` (${id})` : "");
+}
+
+function duplicates(values: string[]): string[] {
+  return [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
+}
+
+// ── Paramètres d'un lot, d'après le param_schema de son micro-jeu ──────────────
+
+const finite = z.number();
+const Quantity = z.string().refine((s) => parseQuantity(s) !== null, "écriture mathématique illisible (division par zéro ? unité inconnue ?)");
+
+const Expression = z.string().refine((s) => /x/.test(s) || parseQuantity(s) !== null, "calcul illisible").refine((s) => parseQuantity(s, PROBE) !== null, "calcul littéral illisible");
+const Equation = z.string().superRefine((s, ctx) => { try { solveEquation(s); } catch (e) { ctx.addIssue({ code: "custom", message: (e as Error).message }); } });
+
+function schemaOf(spec: ParamSpec): z.ZodType {
+  const inBounds = (v: number) => !("min" in spec && spec.min !== undefined && v < spec.min) && !("max" in spec && spec.max !== undefined && v > spec.max);
+  switch (spec.type) {
+    case "integer": return z.number().int().refine(inBounds, "hors des bornes du param_schema");
+    case "number": return finite.refine(inBounds, "hors des bornes du param_schema");
+    case "quantity": return Quantity.refine((s) => { const q = parseQuantity(s); return !q || inBounds(q.value); }, "hors des bornes du param_schema");
+    case "expression": return Expression;
+    case "equation": return Equation;
+    case "fraction": return z.string().regex(/^\d+\/[1-9]\d*$/, "fraction attendue, de dénominateur non nul (ex. « 3/4 »)")
+      .refine((s) => Number(s.split("/")[1]) <= spec.max_denominator, "dénominateur trop grand")
+      .refine((s) => { const q = parseQuantity(s); return !q || inBounds(q.value); }, "hors des bornes du param_schema");
+    case "choice": return z.enum(spec.values as [string, ...string[]]);
+    case "unit": return z.enum(spec.values as [string, ...string[]]);
+    case "list": {
+      const item = {
+        quantity: Quantity,
+        expression: Expression,
+        point: z.strictObject({ label: z.string().min(1), x: finite, y: finite }),
+        bar: z.strictObject({ label: z.string().min(1), value: finite.min(0) }),
+        node: z.strictObject({ x: finite, y: finite }),
+        mark: z.strictObject({ label: z.string().min(1), x: finite }),
+      }[spec.of];
+      return z.array(item as z.ZodType).min(spec.min_items).max(spec.max_items);
+    }
+  }
+}
+
+/** Noms utilisables dans les formules d'un micro-jeu (valeurs factices), pour vérifier leur écriture. */
+function formulaNames(mg: Microgame): Set<string> {
+  const names = new Set<string>();
+  for (const [name, spec] of Object.entries(mg.param_schema.fields)) {
+    if (spec.type !== "list") names.add(name);
+    else if (spec.of === "node") names.add(name).add(`${name}_y`);
+    else if (spec.of === "bar") names.add(`${name}_v`);
+  }
+  return names;
+}
+const variablesOf = (src: string): string[] => {
+  const out: string[] = [];
+  const walk = (a: ReturnType<typeof parseFormula>): void => {
+    if (a.k === "var") out.push(a.name);
+    else if (a.k === "call") a.args.forEach(walk);
+    else if (a.k === "bin") { walk(a.a); walk(a.b); }
+    else if (a.k === "neg") walk(a.a);
+  };
+  walk(parseFormula(src));
+  return out;
+};
+
+function checkMicrogame(mg: Microgame, say: Say): void {
+  const fields = mg.param_schema.fields;
+  const names = formulaNames(mg);
+  const itemNames: string[] = [];
+  const rule = mg.validator_rule;
+  if ("over" in rule) {
+    const spec = fields[rule.over];
+    if (spec?.type !== "list") say("validator_rule", `« ${rule.over} » doit être une liste du param_schema`);
+    else itemNames.push(...{ quantity: ["value", "values"], expression: ["value", "values"], bar: ["value", "values"], point: ["item_x", "item_y"], mark: ["item_x"], node: [] }[spec.of]);
+  }
+  const formulas: [string, string, boolean][] = mg.param_schema.constraints.map((c, i) => [`constraints[${i}]`, c.formula, false]);
+  for (const [k, v] of Object.entries(rule)) if (["expected", "where", "by", "bin"].includes(k)) formulas.push([`validator_rule.${k}`, v, true]);
+  for (const [k, v] of Object.entries(mg.view)) if (["min", "max", "tick"].includes(k)) formulas.push([`view.${k}`, v as string, false]);
+  for (const [where, src, onItem] of formulas) {
+    try {
+      const unknown = variablesOf(src).filter((v) => !names.has(v) && !(onItem && itemNames.includes(v)));
+      if (unknown.length) say(where, `nom inconnu dans la formule « ${src} » : ${unknown.join(", ")}`);
+    } catch (e) { say(where, (e as Error).message); }
+  }
+  const templates = [mg.prompt, "unit" in mg.view && mg.view.unit ? mg.view.unit : "", ...Object.values(fields).flatMap((s) => (s.type === "choice" ? s.values : []))];
+  for (const t of templates) for (const hole of holesOf(t)) if (!fields[hole] || fields[hole].type === "list") say("prompt", `le trou {${hole}} ne correspond à aucun paramètre affichable`);
+  if (mg.figure) {
+    const wanted: readonly string[] = FIGURES[mg.figure.type];
+    if (wanted.join() !== Object.keys(mg.figure.bind).join()) say("figure", `la figure « ${mg.figure.type} » attend : ${wanted.join(", ")}`);
+    for (const p of Object.values(mg.figure.bind)) if (!fields[p]) say("figure", `paramètre inconnu « ${p} »`);
+  }
+}
+
+// ── Un lot : réponse, tolérance, hasard, correction ────────────────────────────
+
+/** Probabilité de réussir en répondant au hasard. */
+function luck(mg: Microgame, p: Preset, range: number, toleranceMult: number): number {
+  const rule = mg.validator_rule;
+  const count = "over" in rule ? (p.params[rule.over] as unknown[]).length : 0;
+  switch (rule.check) {
+    case "within_tolerance": return (2 * (p.tolerance ?? 0) * toleranceMult) / range;
+    case "exact_number": return 0;
+    case "pick_one": return 1 / count;
+    case "pick_all": return 1 / (2 ** count - 1);
+    case "order": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
+    case "bins": return 1 / (mg.view.mechanic_type === "drag_sort" ? mg.view.slots.length : 1) ** count;
+  }
+}
+
+const sameLabels = (a: string[], b: string[], ordered: boolean) => (ordered ? a.join("|") === b.join("|") : [...a].sort().join("|") === [...b].sort().join("|"));
+
+function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say, relations: Report["relations"]): boolean {
+  const before = { failed: false };
+  const err = (where: string, message: string) => { before.failed = true; say(where, message); };
+
+  // 1. Forme des paramètres.
+  const shape = z.strictObject(Object.fromEntries(Object.entries(mg.param_schema.fields).map(([k, s]) => [k, schemaOf(s)])));
+  const parsed = shape.safeParse(p.params);
+  if (!parsed.success) {
+    for (const i of parsed.error.issues) err("params" + (i.path.length ? "." + i.path.join(".") : ""), i.message);
+    return false;
+  }
+  const rule = mg.validator_rule;
+  try {
+    // 2. Contraintes propres au micro-jeu.
+    const env: Env = toEnv(mg, p.params);
+    for (const c of mg.param_schema.constraints) if (!evaluate(c.formula, env)) err("params", `${c.message} (règle « ${c.formula} »)`);
+
+    for (const [name, spec] of Object.entries(mg.param_schema.fields)) {
+      if (spec.type !== "list") continue;
+      if (spec.of === "node") {
+        const xs = (p.params[name] as { x: number }[]).map((n) => n.x);
+        if (xs.some((x, i) => i > 0 && x <= xs[i - 1]!)) err(`params.${name}`, "les abscisses de la courbe doivent être rangées dans l'ordre croissant");
+        continue;
+      }
+      const items = itemsOf(mg, p.params, name);
+      const dup = duplicates(items.map((it) => it.label));
+      if (dup.length) err(`params.${name}`, `étiquette en double : ${dup.join(", ")}`);
+      if (new Set(items.map((it) => it.dim)).size > 1) err(`params.${name}`, "les étiquettes mélangent des grandeurs différentes");
+      if (spec.of === "bar" && "over" in rule && rule.over === name && duplicates(items.map((it) => String(it.env.value))).length) err(`params.${name}`, "deux bâtons ont la même hauteur");
+      if (spec.of === "point" && duplicates(items.map((it) => `${it.env.item_x};${it.env.item_y}`)).length) err(`params.${name}`, "deux points sont confondus");
+    }
+    if (before.failed) return false;
+
+    // 3. La réponse écrite est-elle la bonne ?
+    const sol = solve(mg, p.params);
+    let range = 1;
+    if (sol.kind === "number") {
+      if (typeof p.expected !== "number") err("expected", "un nombre est attendu");
+      else if (Math.abs(sol.value - p.expected) > 1e-6) err("expected", `la banque annonce ${p.expected}, le calcul donne ${sol.value}`);
+    } else if (sol.kind === "labels") {
+      const exp = p.expected;
+      if (!Array.isArray(exp) || exp.some((x) => typeof x !== "string")) err("expected", "une liste d'étiquettes est attendue");
+      else if (!sameLabels(exp as string[], sol.labels, rule.check === "order")) err("expected", `la banque annonce ${exp.join(", ")} ; le calcul donne ${sol.labels.join(", ") || "aucune réponse"}`);
+      const total = "over" in rule ? (p.params[rule.over] as unknown[]).length : 0;
+      if (rule.check === "pick_one" && sol.labels.length !== 1) err("params", `${sol.labels.length} bonne(s) réponse(s) au lieu d'une seule`);
+      if (rule.check === "pick_all" && (sol.labels.length < 2 || sol.labels.length === total)) err("params", "il faut au moins deux bonnes réponses et au moins un piège");
+      if (rule.check === "order") {
+        const start = itemsOf(mg, p.params, rule.over).map((it) => it.label);
+        if (sameLabels(start, sol.labels, true)) err("params", "les étiquettes sont déjà rangées au départ");
+      }
+    } else if (!Array.isArray(p.expected) || p.expected.length !== sol.bins.length || !sol.bins.every((b, i) => Array.isArray(p.expected) && Array.isArray((p.expected as string[][])[i]) && sameLabels(b, (p.expected as string[][])[i]!, false))) {
+      err("expected", `le calcul donne ${sol.bins.map((b) => `[${b.join(", ")}]`).join(" ")}`);
+    }
+
+    // 4. Gestes à viser : bornes, tolérance, départ.
+    if (rule.check === "within_tolerance" && "tick" in mg.view && sol.kind === "number") {
+      const [min, max, tick] = [mg.view.min, mg.view.max, mg.view.tick].map((f) => evaluate(f, env)) as [number, number, number];
+      range = max - min;
+      if (range <= 0) err("view", `bornes incohérentes : de ${min} à ${max}`);
+      if (!same(Math.round(range / tick) * tick, range)) err("view", `les graduations (${tick}) ne tombent pas sur la fin de l'axe (${max})`);
+      if (p.tolerance === null) err("tolerance", "ce geste demande une tolérance");
+      else {
+        if (sol.value < min || sol.value > max) err("expected", `${sol.value} est en dehors de [${min} ; ${max}]`);
+        if (p.tolerance / range < rules.playability.min_tolerance_ratio) err("tolerance", "trop fine pour un doigt");
+        if (p.tolerance >= tick) err("tolerance", `la graduation voisine (à ${tick}) serait acceptée`);
+        // « Monde à l'envers » fait partir le curseur de l'autre bout : on vérifie les deux.
+        if (Math.min(sol.value - min, max - sol.value) < p.tolerance * rules.modifiers.guides_off_tolerance_mult) err("expected", "réponse trop proche du départ du curseur : ne rien faire suffirait");
+      }
+    } else if (p.tolerance !== null) err("tolerance", "ce geste ne demande pas de tolérance (mettre null)");
+    if (mg.mechanic_type === "keypad_fast" && typeof p.expected === "number") {
+      if (!Number.isInteger(p.expected)) err("expected", "le pavé numérique n'accepte que des entiers");
+      if (p.expected < 0 && !(mg.view.mechanic_type === "keypad_fast" && mg.view.allow_negative)) err("expected", "réponse négative, mais le pavé n'a pas de touche « − »");
+    }
+    const mult = mg.visual_guides.length ? rules.modifiers.guides_off_tolerance_mult : 1;
+    const chance = luck(mg, p, range, mult);
+    if (chance > rules.playability.max_luck) err("params", `trop facile au hasard : ${Math.round(chance * 100)} % de chances`);
+
+    // 5. La correction dit-elle la vérité ?
+    const { answer, trap } = p.correction;
+    if (answer.length + trap.length > rules.correction.max_chars) err("correction", `trop longue : ${answer.length + trap.length} caractères (${rules.correction.max_chars} au plus)`);
+    for (const [name, text] of [["answer", answer], ["trap", trap]] as const) {
+      const r = checkRelations(text, xOf(mg, p.params));
+      relations.checked += r.checked;
+      relations.unread.push(...r.unread.map((u) => `${p.id} : ${u}`));
+      for (const w of r.wrong) err(`correction.${name}`, `égalité ou comparaison fausse : « ${w} »`);
+    }
+    if (sol.kind === "number" && !mentions(answer, sol.value)) err("correction.answer", `la bonne valeur (${sol.value}) n'apparaît pas dans « ${answer} »`);
+    if (sol.kind === "labels") {
+      let from = 0;
+      for (const label of sol.labels) {
+        const at = answer.indexOf(label, rule.check === "order" ? from : 0);
+        if (at < 0) err("correction.answer", `« ${label} » manque (ou n'est pas à sa place) dans « ${answer} »`);
+        else from = at + label.length;
+      }
+    }
+    if (sol.kind === "bins" && mg.view.mechanic_type === "drag_sort") {
+      const slots = mg.view.slots;
+      sol.bins.forEach((b, i) => b.forEach((label) => { if (!answer.includes(`${label} ${slots[i]}`)) err("correction.answer", `« ${label} ${slots[i]} » manque dans « ${answer} »`); }));
+    }
+    fill(mg.prompt, p.params);
+  } catch (e) {
+    err("params", e instanceof FormulaError || e instanceof Error ? e.message : String(e));
+  }
+  if (p.correction.answer === p.correction.trap) warn("correction", "la réponse et le piège disent la même chose");
+  return !before.failed;
+}
+
+// ── Le reste du contenu ────────────────────────────────────────────────────────
+
+const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
+
+function checkModifiers(list: Modifier[], microgames: Microgame[], rules: Rules, say: Say, warn: Say): void {
+  const ids = new Set(list.map((m) => m.id));
+  for (const m of list) {
+    if (m.tempo_cap_mult === undefined && !m.hide_visual_guides && !m.mirror_ui && !m.extra_lives) say(m.id, "ce modificateur ne change rien au jeu");
+    if (m.scope === "auto" && !microgames.some((g) => g.tempo_cap_modifier_id === m.id)) say(m.id, "modificateur automatique qu'aucun micro-jeu n'utilise");
+    for (const other of m.incompatible_with) {
+      if (!ids.has(other)) say(m.id, `incompatible avec un modificateur inconnu « ${other} »`);
+      else if (!list.find((x) => x.id === other)!.incompatible_with.includes(m.id)) say(m.id, `« ${other} » doit aussi déclarer cette incompatibilité`);
+    }
+    if (m.hide_visual_guides) {
+      const share = microgames.filter((g) => g.visual_guides.length).length / microgames.length;
+      if (share < 1 / 4) warn(m.id, `n'agit que sur ${Math.round(share * 100)} % des micro-jeux`);
+    }
+  }
+  // Toutes les combinaisons permises laissent au moins une vie dans chaque mode.
+  const run = list.filter((m) => m.scope === "run");
+  const combos = run.flatMap((a, i) => [[a], ...run.slice(i + 1).filter((b) => !a.incompatible_with.includes(b.id)).map((b) => [a, b])]);
+  if (rules.modifiers.max_active > 2) say("max_active", "la vérification des combinaisons ne couvre que deux modificateurs à la fois");
+  for (const [mode, m] of Object.entries(rules.modes)) for (const combo of combos) {
+    if (m.lives !== null && m.lives + combo.reduce((s, x) => s + (x.extra_lives ?? 0), 0) < 1) say(combo.map((x) => x.id).join(" + "), `ne laisse aucune vie en mode « ${mode} »`);
+  }
+}
+
+function checkAudio(c: Content, say: Say): void {
+  const { themes, jingles, sfx, cues, screens } = c.audio;
+  const ids = { jingle: new Set(jingles.map((j) => j.id)), sfx: new Set(sfx.map((s) => s.id)) };
+  for (const cue of CUES) { const k = cues[cue]; if (!k) say(`cues.${cue}`, "moment du jeu sans son"); else if (!ids[k.kind].has(k.id)) say(`cues.${cue}`, `son inconnu « ${k.id} »`); }
+  for (const [s, id] of Object.entries(screens)) if (!themes.some((t) => t.id === id)) say(`screens.${s}`, `thème inconnu « ${id} »`);
+  for (const ch of c.characters) if (themes.filter((t) => t.character_id === ch.id).length !== 1) say(ch.id, "chaque personnage doit avoir exactement un thème musical");
+  const steps = (p: string) => p.split(" ").length;
+  for (const t of themes) {
+    if (t.character_id && !c.characters.some((ch) => ch.id === t.character_id)) say(t.id, `personnage inconnu « ${t.character_id} »`);
+    const n = steps(t.lead);
+    if (n % (t.steps_per_beat * 4) !== 0) say(t.id, `${n} pas : la boucle ne fait pas un nombre entier de mesures`);
+    const lengths = { bass: steps(t.bass), kick: t.drums.kick.length, snare: t.drums.snare.length, hat: t.drums.hat.length };
+    for (const [part, len] of Object.entries(lengths)) if (len !== n) say(t.id, `« ${part} » a ${len} pas, la mélodie en a ${n}`);
+  }
+  for (const j of jingles) {
+    if (j.harmony && steps(j.harmony) !== steps(j.lead)) say(j.id, "l'harmonie et la mélodie n'ont pas la même longueur");
+    const sec = (steps(j.lead) * 60) / (j.bpm * j.steps_per_beat);
+    if (sec > 3) say(j.id, `jingle trop long : ${sec.toFixed(1)} s (3 s au plus)`);
+  }
+}
+
+export function validateContent(raw: RawContent): Report {
+  const issues: Issue[] = [];
+  const at = (file: string, level: Issue["level"] = "error"): Say => (where, message) => { issues.push({ level, file, where, message }); };
+  const parse = <S extends z.ZodType>(schema: S, data: unknown, file: string): z.infer<S> | null => {
+    const r = schema.safeParse(data);
+    if (!r.success) for (const i of r.error.issues) at(file)(describePath(data, i.path), i.message);
+    return r.success ? r.data : null;
+  };
+  const report: Report = { ok: false, issues, content: null, timings: [], capsules: null, relations: { checked: 0, unread: [] } };
+
+  const characters = parse(CharactersFile, raw.characters, "characters.json")?.characters;
+  const microgames = parse(MicrogamesFile, raw.microgames, "microgames.json")?.microgames;
+  const modifiers = parse(ModifiersFile, raw.modifiers, "modifiers.json")?.modifiers;
+  const coll = parse(CollectiblesFile, raw.collectibles, "collectibles.json");
+  const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
+  const rules = parse(Rules, raw.rules, "rules.json");
+  const audio = parse(AudioFile, raw.audio, "audio.json");
+  const scenes = parse(ScenesFile, raw.scenes, "scenes.json");
+  const texts = parse(TextsFile, raw.texts, "texts.json");
+  const banks = raw.presets.map((f) => ({ file: f.file, bank: parse(PresetsFile, f.data, f.file) }));
+  if (!characters || !microgames || !modifiers || !coll || !achievements || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
+
+  const presets = banks.flatMap((b) => b.bank!.presets);
+  const content: Content = { characters, microgames, modifiers, categories: coll.categories, collectibles: coll.collectibles, achievements, rules, audio, scenes, texts, presets };
+
+  // Identifiants uniques.
+  const idLists: [string, { id: string }[]][] = [["characters.json", characters], ["microgames.json", microgames], ["modifiers.json", modifiers], ["collectibles.json", coll.collectibles],
+    ["collectibles.json", coll.categories], ["achievements.json", achievements], ["math-presets", presets], ["audio.json", [...audio.themes, ...audio.jingles, ...audio.sfx]]];
+  for (const [file, list] of idLists) for (const id of duplicates(list.map((x) => x.id))) at(file)(id, "identifiant en double");
+
+  // Personnages.
+  const sayC = at("characters.json"), warnC = at("characters.json", "warning");
+  for (const c of characters) {
+    const boss = microgames.find((m) => m.id === c.boss_microgame_id);
+    if (!boss) sayC(c.id, `boss inconnu « ${c.boss_microgame_id} »`);
+    else if (!boss.is_boss || boss.character_id !== c.id) sayC(c.id, `« ${boss.id} » n'est pas un boss de ce personnage`);
+    const own = microgames.filter((m) => m.character_id === c.id);
+    if (own.filter((m) => !m.is_boss).length < 3) sayC(c.id, "moins de 3 micro-jeux : le chapitre tournerait en rond");
+    for (const m of own) if (!c.theme_tags.includes(m.preset_bank)) sayC(c.id, `theme_tags oublie « ${m.preset_bank} » (${m.id})`);
+    for (const t of c.theme_tags) if (!own.some((m) => m.preset_bank === t)) sayC(c.id, `aucun micro-jeu pour le thème « ${t} »`);
+    if (contrast(c.archetype_color, c.accent_color) < 1.8) warnC(c.id, "les deux couleurs se distinguent mal l'une de l'autre");
+    if (contrast(c.archetype_color, "#FFFFFF") < 3 && contrast(c.archetype_color, "#000000") < 4.5) warnC(c.id, "aucun texte lisible sur la couleur principale");
+  }
+  for (const field of ["archetype_color", "boss_microgame_id"] as const) for (const v of duplicates(characters.map((c) => c[field]))) sayC(field, `« ${v} » sert à deux personnages`);
+  for (const v of duplicates(characters.map((c) => c.house_rule.type))) sayC("house_rule", `« ${v} » sert à deux personnages`);
+  for (const c of characters) {
+    const bursts = microgames.some((m) => m.character_id === c.id && !m.is_boss && m.phases > 1);
+    if (bursts !== (c.house_rule.type === "burst")) sayC(c.id, "les rafales vont avec la règle « burst », et seulement avec elle");
+    for (const text of [c.house_rule.description, c.house_rule.stamp, c.house_rule.announce]) for (const [, k] of text?.matchAll(/\{(\w+)\}/g) ?? [])
+      if (k === "n" ? text === c.house_rule.description : typeof (c.house_rule as Record<string, unknown>)[k!] !== "number") sayC(c.id, `trou inconnu « {${k}} » dans la règle de la maison`);
+    if (c.house_rule.type === "clean_cut" && !microgames.some((m) => m.character_id === c.id && !m.is_boss && m.validator_rule.check === "within_tolerance")) sayC(c.id, "« clean_cut » demande un micro-jeu à viser");
+  }
+  for (const v of duplicates(characters.map((c) => c.gimmick.type))) sayC("gimmick", `« ${v} » sert à deux personnages`);
+
+  // Micro-jeux.
+  const file = "microgames.json", sayM = at(file);
+  if (microgames.filter((m) => !m.is_boss).length < 12) sayM("microgames", "il faut au moins 12 micro-jeux hors boss");
+  if (microgames.filter((m) => m.is_boss).length < 3) sayM("microgames", "il faut au moins 3 boss");
+  for (const k of MECHANICS) if (!microgames.some((m) => m.mechanic_type === k && !m.is_boss)) sayM("microgames", `aucun micro-jeu n'utilise le geste « ${k} »`);
+  const modIds = new Map(modifiers.map((m) => [m.id, m]));
+  for (const m of microgames) {
+    const say: Say = (where, message) => sayM(`${m.id} · ${where}`, message);
+    if (!characters.some((c) => c.id === m.character_id)) say("character_id", `personnage inconnu « ${m.character_id} »`);
+    if (m.is_boss && !characters.some((c) => c.boss_microgame_id === m.id)) say("is_boss", "boss qu'aucun personnage n'utilise");
+    if (m.tempo_cap_modifier_id !== null) {
+      const mod = modIds.get(m.tempo_cap_modifier_id);
+      if (!mod) say("tempo_cap_modifier_id", `modificateur inconnu « ${m.tempo_cap_modifier_id} »`);
+      else if (mod.scope !== "auto" || mod.tempo_cap_mult === undefined) say("tempo_cap_modifier_id", `« ${mod.id} » doit être automatique et plafonner le tempo`);
+    }
+    checkMicrogame(m, say);
+  }
+  const formulasOk = !issues.some((i) => i.level === "error" && i.file === file);
+
+  // Lots de paramètres.
+  const good: Preset[] = [];
+  for (const { file: f, bank } of banks) {
+    if (f !== `math-presets/${bank!.theme}.json`) at(f)("theme", `le thème « ${bank!.theme} » ne correspond pas au nom du fichier`);
+    const seen = new Map<string, string>();
+    for (const p of bank!.presets) {
+      const say: Say = (where, message) => at(f)(`${p.id} · ${where}`, message);
+      const warn: Say = (where, message) => at(f, "warning")(`${p.id} · ${where}`, message);
+      const mg = microgames.find((m) => m.id === p.microgame_id);
+      if (!mg) { say("microgame_id", `micro-jeu inconnu « ${p.microgame_id} »`); continue; }
+      if (mg.preset_bank !== bank!.theme) say("microgame_id", `« ${mg.id} » cherche ses lots dans « ${mg.preset_bank} »`);
+      const key = p.microgame_id + JSON.stringify(p.params);
+      if (seen.has(key)) say("params", `mêmes paramètres que ${seen.get(key)}`);
+      seen.set(key, p.id);
+      if (formulasOk && checkPreset(mg, p, rules, say, warn, report.relations)) good.push(p);
+    }
+  }
+
+  // Quantité, classes et temps de jeu.
+  const play = rules.playability;
+  for (const m of microgames) {
+    const own = good.filter((p) => p.microgame_id === m.id);
+    const min = m.is_boss ? play.min_presets_boss : play.min_presets_regular;
+    if (own.length < min) sayM(m.id, `${own.length} lot(s) valide(s), il en faut au moins ${min}`);
+    if (!own.length) continue;
+    const row = timing(m, own, modifiers, rules);
+    report.timings.push(row);
+    if (row.needed > row.available) sayM(m.id, `injouable au tempo ×${row.mult} : ${row.available.toFixed(1)} s disponibles, ${row.needed.toFixed(1)} s nécessaires (base_duration_sec : ${Math.ceil(row.needed * row.mult * 2) / 2} s au moins, ou un modificateur qui plafonne le tempo)`);
+    const max = m.is_boss ? play.max_boss_sec : m.phases > 1 ? play.max_burst_sec : play.max_regular_sec;
+    if (m.base_duration_sec > max) sayM(m.id, `trop long pour un micro-jeu : ${m.base_duration_sec} s (${max} s au plus)`);
+  }
+  LEVELS.forEach((level, i) => {
+    const open = (m: Microgame) => good.filter((p) => p.microgame_id === m.id && LEVELS.indexOf(p.level) <= i).length;
+    for (const c of openCharacters(content, level)) {
+      const own = microgames.filter((m) => m.character_id === c.id);
+      if (own.filter((m) => !m.is_boss && open(m) >= 5).length < 3) sayC(c.id, `en ${level}, moins de 3 micro-jeux avec au moins 5 lots`);
+      for (const b of own.filter((m) => m.is_boss)) if (open(b) < b.phases) sayC(c.id, `en ${level}, pas assez de lots pour le boss`);
+      // Un chapitre doit parler à l'élève : au moins trois micro-jeux avec une question de sa classe ou presque.
+      if (i > 1 && playable(content, { kind: "character", id: c.id }, level).filter((m) => openPresets(content, m, level).some((p) => i - LEVELS.indexOf(p.level) <= rules.picker.max_level_gap)).length < MIN_VARIETY) warnC(c.id, `en ${level}, les questions sont presque toutes d'une classe bien plus basse`);
+    }
+  });
+
+  for (const c of characters) for (const p of good) if (microgames.find((m) => m.id === p.microgame_id)!.character_id === c.id && LEVELS.indexOf(p.level) < LEVELS.indexOf(c.from_level)) sayC(c.id, `${p.id} est une question de ${p.level}, mais le stand n'ouvre qu'en ${c.from_level}`);
+  if (openCharacters(content, "6e").length < 5) sayC("from_level", "il faut au moins 5 stands ouverts dès la 6e");
+
+  checkModifiers(modifiers, microgames, rules, at("modifiers.json"), at("modifiers.json", "warning"));
+
+  // Règles.
+  const sayR = at("rules.json");
+  if (!rules.tempo.cap_choices.some((c) => c.id === rules.settings_defaults.tempo_cap)) sayR("settings_defaults.tempo_cap", "choix inconnu");
+  if (!rules.correction.choices.some((c) => c.id === rules.settings_defaults.correction)) sayR("settings_defaults.correction", "choix inconnu");
+  for (const [mode, m] of Object.entries(rules.modes)) {
+    if (m.lives === null && m.rounds_total === null) sayR(`modes.${mode}`, "sans vies ni nombre de manches, la partie ne finirait jamais");
+    if (m.rounds_before_boss !== null && m.rounds_total === null && mode === "story") {
+      const reached = 1 + Math.floor((m.rounds_before_boss - 1) / m.speed_up_every) * m.speed_up_step;
+      if (reached <= 1) sayR(`modes.${mode}`, "le tempo n'accélère jamais avant le boss");
+    }
+  }
+  const d = rules.modes.daily;
+  if (!d.same_for_all || d.lives !== null || d.rounds_total === null || d.rounds_before_boss !== d.rounds_total - 1) sayR("modes.daily", "le défi du jour doit être une même série pour tous, sans vies, qui finit par son boss");
+  if (rules.modes.relay.rounds_total === null || rules.modes.relay.rounds_total % 2) sayR("modes.relay.rounds_total", "nombre pair attendu : autant de manches pour chaque joueur");
+
+  if (rules.tempo.last_seconds >= Math.min(...microgames.map((m) => m.base_duration_sec / rules.modes.mixtape.max_mult))) sayR("tempo.last_seconds", "le tic-tac durerait tout le micro-jeu");
+  const [t1, t2, t3] = rules.picker.tier_from_round;
+  if (t1 !== 1 || t2 < t1 || t3 < t2) sayR("picker.tier_from_round", "l'effort 1 doit sortir dès la manche 1, puis 2, puis 3");
+  if (rules.picker.level_weights.some((w) => !(w > 0))) sayR("picker.level_weights", "un poids nul cacherait des questions");
+
+  // Bibelots.
+  const sayB = at("collectibles.json");
+  const weight = coll.collectibles.reduce((s, c) => s + c.capsule_weight, 0);
+  for (const c of coll.collectibles) {
+    if (!coll.categories.some((k) => k.id === c.category)) sayB(c.id, `catégorie inconnue « ${c.category} »`);
+    if (c.capsule_weight / weight < 0.002) sayB(c.id, "presque introuvable : moins de 2 chances sur 1 000 par capsule");
+    if (c.duplicate_points >= rules.capsules.exchange_points[c.rarity]) sayB(c.id, "un doublon rapporte autant que le prix d'échange : points gratuits");
+  }
+  for (const k of coll.categories) if (!coll.collectibles.some((c) => c.category === k.id)) sayB(k.id, "catégorie vide");
+  for (const v of duplicates(coll.collectibles.map((c) => c.visual_preset.drawing))) sayB(v, "dessin utilisé par deux bibelots");
+  const mean = (r: string) => { const l = coll.collectibles.filter((c) => c.rarity === r); return l.reduce((s, c) => s + c.capsule_weight, 0) / l.length; };
+  RARITIES.forEach((r, i) => {
+    if (Number.isNaN(mean(r))) sayB(r, "aucun bibelot de cette rareté");
+    else if (i > 0 && mean(r) >= mean(RARITIES[i - 1]!)) sayB(r, `plus fréquent que « ${RARITIES[i - 1]} »`);
+  });
+  const average = averageCapsules(coll.collectibles, rules);
+  report.capsules = { average, runs: storyRuns(average, rules) };
+  if (average > rules.capsules.max_average_capsules) sayB("collection", `${average.toFixed(0)} capsules en moyenne pour tout réunir (${rules.capsules.max_average_capsules} au plus)`);
+
+  // Succès.
+  const maxMult = Math.max(...Object.values(rules.modes).map((m) => m.max_mult));
+  for (const a of achievements) {
+    const say = (m: string) => at("achievements.json")(a.id, m);
+    const k = a.condition;
+    if (k.type === "tempo_reached" && k.mult > maxMult) say(`impossible : le tempo ne dépasse jamais ×${maxMult}`);
+    if ((k.type === "bosses_beaten" || k.type === "boss_perfect") && k.count > characters.length) say(`impossible : il n'y a que ${characters.length} boss`);
+    if (k.type === "collection_count" && k.count > coll.collectibles.length) say(`impossible : il n'y a que ${coll.collectibles.length} bibelots`);
+    if (k.type === "boss_beaten" && !microgames.some((m) => m.id === k.microgame_id && m.is_boss)) say(`boss inconnu « ${k.microgame_id} »`);
+    if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
+    if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
+    if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
+  }
+
+  checkAudio(content, at("audio.json"));
+
+  // Décors : un par personnage, un par micro-jeu, un par modificateur, et rien en trop.
+  const sayS = at("scenes.json");
+  const covers = (where: string, have: string[], want: string[]) => {
+    for (const id of want) if (!have.includes(id)) sayS(`${where}.${id}`, "décor manquant");
+    for (const id of have) if (!want.includes(id)) sayS(`${where}.${id}`, "inconnu ailleurs dans le contenu");
+  };
+  covers("characters", Object.keys(scenes.characters), characters.map((c) => c.id));
+  covers("microgames", Object.keys(scenes.microgames), microgames.map((m) => m.id));
+  covers("modifiers", Object.keys(scenes.modifiers), modifiers.filter((m) => m.scope === "run").map((m) => m.id));
+  for (const m of microgames) {
+    const skin = scenes.microgames[m.id];
+    if (skin && skin.mechanic_type !== m.mechanic_type) sayS(`microgames.${m.id}`, `habillage prévu pour « ${skin.mechanic_type} », pas pour « ${m.mechanic_type} »`);
+    if (skin?.mechanic_type === "click_target" && (skin.card === null) !== (m.figure !== null)) sayS(`microgames.${m.id}.card`, "null si et seulement si on touche la figure");
+  }
+  for (const m of microgames) {
+    const skin = scenes.microgames[m.id];
+    if (skin?.mechanic_type === "slider_match" && (skin.figure_art !== undefined) !== (m.figure?.type === "chest")) sayS(`microgames.${m.id}.figure_art`, "attendu si et seulement si la figure est un coffre");
+  }
+  for (const s of texts.tutorial) if (!characters.some((c) => c.id === s.character_id)) at("texts.json")("tutorial", `personnage inconnu « ${s.character_id} »`);
+
+  report.ok = !issues.some((i) => i.level === "error");
+  if (report.ok) report.content = content;
+  return report;
+}
+
