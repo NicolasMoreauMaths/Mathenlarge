@@ -20,7 +20,7 @@ export class Duel{
   // --- images ---
   async planche(n){const l=J.finesse=='_l'?'_l':'';if(this.tex[n])return this.tex[n];const t=await T.Assets.load(`persos/duel/${n}${l}.webp`),k=l?.5:1,G={};
     for(const[g,L]of Object.entries(this.planches[n].gestes))G[g]={duree:L.duree,images:L.images.map(([x,y,w,h,ox,oy])=>({t:new T.Texture({source:t.source,frame:new T.Rectangle(x*k,y*k,w*k,h*k)}),ox,oy,w,h}))};return this.tex[n]=G}
-  async decor(nom){const q=J.jour>.5?'aube':'nuit',c='peintures/duel/'+nom+'_';const[a,b]=await Promise.all([T.Assets.load({src:c+q+J.finesse+'.webp',data:{autoGenerateMipmaps:true}}),T.Assets.load(c+'donnees.webp')]);
+  async decor(nom){const q=this.C?.ciel||(J.jour>.5?'aube':'nuit'),c='peintures/duel/'+nom+'_';const[a,b]=await Promise.all([T.Assets.load({src:c+q+J.finesse+'.webp',data:{autoGenerateMipmaps:true}}),T.Assets.load(c+'donnees.webp')]);
     this.u=new T.UniformGroup({uTemps:{value:0,type:'f32'},uJour:{value:J.jour,type:'f32'},uCam:{value:new Float32Array(2),type:'vec2<f32>'},uTaille:{value:new Float32Array([1920,1080]),type:'vec2<f32>'}});
     this.prog??=T.GlProgram.from({vertex:V,fragment:F,name:'duel'});this.geo??=new T.Geometry({attributes:{aPosition:{buffer:new Float32Array([0,0,1,0,1,1,0,1]),format:'float32x2'}},indexBuffer:new Uint32Array([0,1,2,0,2,3])});
     return new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.prog,resources:{loc:this.u,uFond:a.source,sFond:a.source.style,uDonnees:b.source}})})}

@@ -5,7 +5,7 @@ S=__import__('os').environ['ATELIER'];nom=sys.argv[1];humain=nom not in __import
 CADRE=int(os.environ.get('CADRE','250')) # un peu plus large pour les grandes coiffes : CADRE=310
 src=open(S+'/atelier/persos.py').read()
 src=src.replace("Z=int(os.environ.get('ZOOM','1'))",f"Z={Z}").replace("C=(290 if humain else 260 if MONSTRE else 210)*Z","C=int((CADRE if humain else 260 if MONSTRE else 210)*Z)").replace("z=.8 if humain else .7 if MONSTRE else .45","z=.86 if humain else .87 if MONSTRE else .62")
-src=src.replace("s.cycles.samples=40","s.cycles.samples=20").replace("'/rendu/persos/' if Z==1 else '/rendu/portraits/'","'/rendu/duel/'")
+src=src.replace("s.cycles.samples=40","s.cycles.samples=20").replace("'/rendu/persos/' if Z==1 else '/rendu/portraits/'",repr('/rendu/'+os.environ.get('DOSSIER','duel')+'/'))
 # lumière de duel : un liseré plus marqué, côté mer
 src=src.replace("soleil(s,(.62,.78,1),1.5,62,30,.3)","soleil(s,(.62,.78,1),2.6,58,30,.3)")
 src=src.replace("math.radians(45*int(d))","math.radians(float(d))").replace("{geste}_{d}_{i:02d}","{geste}_{i:02d}")
@@ -14,6 +14,7 @@ if not humain and nom in __import__('json').load(open(S+'/atelier/monstres.json'
     src=src.replace('s.cycles.samples=20','s.cycles.samples=int(os.environ.get("PASSES","10"));s.render.use_persistent_data=True')
 if humain: # la partie utile seulement, et moins de passes : le reste de l'image est vide
     src=src.replace("for geste,n,dirs in gestes:","s.render.use_border=True;s.render.use_crop_to_border=False;s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=.2 if CADRE<260 else .1,.8 if CADRE<260 else .9,.08,.97;s.cycles.samples=14\nfor geste,n,dirs in gestes:",1)
+if os.environ.get('DOSSIER')=='luge':src=src.replace(",.08,.97;",",0,1;") # assis sur la luge : on garde aussi le bas
 UNE={'Bite_Front','HitRecieve','Death','Jump','Throw','Hit_A','No','Yes'}
 sys.argv=[sys.argv[0],nom]+[a+':D' for a in sys.argv[2:]]
 src=src.replace("gestes=[a.split(':') for a in sys.argv[2:]]","gestes=[(*a.split(':')[:2],[os.environ.get('TOUR','50')]) for a in sys.argv[2:]]")

@@ -36,6 +36,9 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Icônes | Phosphor | MIT |
 | Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
 | PixiJS, pixi-filters, inkjs, PathFinding.js | leurs auteurs | MIT |
+| Mouton des enclos (Farm Animals) | Quaternius | CC0 |
+| Musique de la descente en luge : « As fast as you can » | OpenGameArt | CC0 |
+| Musique des enclos et de la pêche : « Bamboo Blitz » | OpenGameArt | CC0 |
 
 Les images ont été calculées avec Blender à partir de ces modèles, puis passées dans un filtre qui leur donne un aspect peint.
 

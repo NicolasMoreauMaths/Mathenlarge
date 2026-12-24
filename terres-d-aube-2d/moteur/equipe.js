@@ -3,7 +3,7 @@
 //   J.bourse : l'argent, en centièmes d'écu (120 = 1,20 écu). J.trouves : ce que l'on n'a qu'une fois (objets ramassés, premières primes).
 let J;const CLE='aube2d_partie';
 export const Equipe={
-  preparer(j){J=j;J.equipe=[];J.reserve=[];J.rencontres={};J.bourse=0;J.trouves=[];J.fidele=0},
+  preparer(j){J=j;J.equipe=[];J.reserve=[];J.rencontres={};J.bourse=0;J.trouves=[];J.fidele=0;J.jeux={}},
   get R(){return J.D.fam.regles},
   base(id){return J.D.fam.familiers[id]},
   // Un Familier que l'on vient de lier garde les points qu'il avait dans la nature.
@@ -37,6 +37,6 @@ export const Equipe={
   // --- partie enregistrée dans l'appareil de l'élève (rien n'est envoyé) ---
   lire(){try{const p=JSON.parse(localStorage.getItem(CLE));return p?.v===1?p:null}catch{return null}},
   effacer(){try{localStorage.removeItem(CLE)}catch{}},
-  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,brassins:J.brassins||0,bourse:J.bourse,trouves:J.trouves,fidele:J.fidele,vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
-  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres,brassins:p.brassins||0,bourse:p.bourse||0,trouves:p.trouves||[],fidele:p.fidele||0});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
+  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,brassins:J.brassins||0,bourse:J.bourse,trouves:J.trouves,fidele:J.fidele,jeux:J.jeux||{},vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
+  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres,brassins:p.brassins||0,bourse:p.bourse||0,trouves:p.trouves||[],fidele:p.fidele||0,jeux:p.jeux||{}});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
 };

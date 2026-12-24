@@ -1,0 +1,12 @@
+// Ce que partagent les mini-jeux que l'on peut refaire (pêche, luge, enclos) : les records gardés dans la partie, le tableau où l'on choisit, la carte des résultats et la paie.
+// Les textes et les nombres sont dans contenu/gestes.json. Les récompenses ne se gagnent qu'en progressant : refaire une partie déjà réussie rapporte très peu.
+import {UI,el,ico} from './interface.js';import {Sons} from './sons.js';import {Equipe} from './equipe.js';import {ecus,mot} from './monnaie.js';
+export const etoiles=(n,max=3)=>`<span class="etoiles" role="img" aria-label="${n} étoile${n>1?'s':''} sur ${max}">${Array.from({length:max},(_,i)=>`<i class="${i<n?'la':''}">${ico('star')}</i>`).join('')}</span>`;
+export const hasard=L=>L[Math.floor(Math.random()*L.length)],melanger=L=>{for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
+export const Minis={
+  de(n){J.jeux??={};return J.jeux[n]??={}},
+  // Un tableau de choix. cartes : {titre, texte, dessus (html), ferme (raison)} ; renvoie le numéro choisi, ou null si l'on s'en va.
+  choisir({titre,texte,cartes,partir,classe=''}){return new Promise(r=>{const c=UI.ouvrir(`<div class="carte choixjeu ${classe}"><h2>${titre}</h2>${texte?`<p>${texte}</p>`:''}<div class="cases">${cartes.map((k,i)=>`<button data-i="${i}" class="${k.classe||''}" ${k.ferme?'disabled':''}>${k.dessus||''}<b>${k.titre}</b><small>${k.ferme||k.texte||''}</small></button>`).join('')}</div></div>`),b=el(`<div class="rangee fin"><button class="simple">${partir}</button></div>`),fin=v=>{Sons.bruit('clic',.4);UI.fermer();removeEventListener('keydown',ech);r(v)},ech=e=>{if(e.key=='Escape'){e.preventDefault();e.stopPropagation();fin(null)}};c.append(b);b.firstChild.onclick=()=>fin(null);c.querySelectorAll('[data-i]').forEach(q=>q.onclick=()=>fin(+q.dataset.i));addEventListener('keydown',ech);(c.querySelector('.suivant')||c.querySelector('[data-i]:not(:disabled)'))?.focus({preventScroll:true})})},
+  // Paie l'élève, et écrit ce qu'il a gagné (à mettre dans la carte des résultats).
+  payer({bourse=0,objets={}}){const O=J.D.partie.objets,L=[];if(bourse){Equipe.gagner(bourse);L.push(`<span><b>+ ${ecus(bourse)}</b> ${mot(bourse)}</span>`)}for(const[o,n]of Object.entries(objets)){J.sac[o]=(J.sac[o]||0)+n;L.push(`<span><img src="images/objets/${O[o].image}.webp" alt=""> ${O[o].nom}${n>1?` × ${n}`:''}</span>`)}Equipe.enregistrer();return L.length?`<div class="gains">${L.join('')}</div>`:''}
+};

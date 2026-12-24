@@ -65,6 +65,9 @@ VAR aput_vu = false
 VAR ivalu_vue = false
 VAR ivalu_pain = false
 VAR tenzin_battu = false
+VAR jeu_enclos_vu = false
+VAR jeu_peche_vu = false
+VAR jeu_luge_vu = false
 VAR brouilleur_givre_vu = false
 VAR garde_givre_vu = false
 VAR mur_vu = false
@@ -159,7 +162,24 @@ Timéo : Halte ! Personne ne passe sans Familier. C'est Ysée qui l'a dit.
 
 === fermiere ===
 { defi_oeufs:
-    Fermière : 56 œufs, 9 boîtes pleines. Je m'en souviendrai, de ce calcul !
+    { not jeu_enclos_vu:
+        Fermière : 56 œufs, 9 boîtes pleines. Je m'en souviendrai, de ce calcul !
+        Fermière : Tu tombes bien ! Mes moutons ont faim, et mes barrières sont en tas derrière la grange. Tu me fais des enclos ?
+    - else:
+        { shuffle:
+            - Fermière : Mes moutons t'ont reconnu de loin. Ils bêlent dès qu'ils voient ta cape !
+            - Fermière : Encore toi ! Tant mieux, il me reste des prés à clôturer.
+            - Fermière : Un mouton a mangé mon chapeau. Il est grand temps de les mettre dans un pré.
+        }
+    }
+    >>> proposer enclos
+    { not accepte:
+        Fermière : Comme tu veux. Ils peuvent attendre un peu. Enfin, je crois.
+        -> END
+    }
+    ~ jeu_enclos_vu = true
+    >>> defi enclos
+    Fermière : Merci pour le coup de main ! Reviens quand tu veux, l'herbe repousse vite.
     -> END
 }
 { etape < 9: Fermière : Mes poules ne savent plus quand pondre, avec cette nuit qui n'en finit pas.| Fermière : Le soleil ! Mes poules vont enfin s'y retrouver.}
@@ -178,6 +198,17 @@ Fermière : Je vends mes œufs par boîtes de 6. Tu m'aides à préparer les bo�
 === pecheur ===
 { defi_peche:
     { etape < 9: Pêcheur : D'habitude, le soleil sort de l'eau juste là-bas, au bout du ponton. J'attends.| Pêcheur : Le voilà, mon soleil ! Je commençais à parler aux poissons.}
+    { not jeu_peche_vu:
+        Pêcheur : Il me reste des appâts, et une place dans la barque. Tu viens pêcher avec moi ?
+    }
+    >>> proposer peche
+    { not accepte:
+        Pêcheur : Les poissons et moi, on n'est pas pressés.
+        -> END
+    }
+    ~ jeu_peche_vu = true
+    >>> defi poissons
+    Pêcheur : Tous tes poissons sont dans ton carnet, à la page Pêche. Il y en a 12 à trouver !
     -> END
 }
 { etape < 9: Pêcheur : D'habitude, à cette heure-ci, le soleil sort de l'eau juste devant moi. Alors je pêche dans le noir.| Pêcheur : Enfin, il fait jour ! Je vais pouvoir compter ma pêche.}
@@ -1365,7 +1396,24 @@ Tenzin : Et méfie-toi des Familiers des hautes herbes. Ici, ils se couvrent de 
 === tenzin ===
 { etape < 28: -> arrivee_givre }
 { tenzin_battu:
-    Tenzin : J'ai gravi quatorze montagnes. Aucune ne m'a fait transpirer comme toi !
+    { not jeu_luge_vu:
+        Tenzin : J'ai gravi quatorze montagnes. Aucune ne m'a fait transpirer comme toi !
+        Tenzin : Bon, plus de duel. Une course ! Nanouk me prête sa luge, et j'ai planté des portes sur toute la pente.
+    - else:
+        { shuffle:
+            - Tenzin : La neige est parfaite. Enfin, elle est froide. C'est pareil.
+            - Tenzin : J'ai retassé la piste avec mes pieds. Ils sont gelés. Profites-en !
+            - Tenzin : Nanouk dit que son record est imbattable. Il ne l'a jamais dit à personne d'autre.
+        }
+    }
+    >>> proposer descente
+    { not accepte:
+        Tenzin : Pas de souci. La pente ne va pas s'aplatir.
+        -> END
+    }
+    ~ jeu_luge_vu = true
+    >>> defi luge
+    Tenzin : Tu remontes déjà ? Moi, je mets une heure à grimper tout ça !
     -> END
 }
 Tenzin : Je m'entraîne avec mes Familiers pour ne pas geler sur place. Un duel, avant de monter au village ?

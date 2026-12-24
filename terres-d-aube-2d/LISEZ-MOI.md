@@ -1,6 +1,6 @@
 # Terres d'Aube, en 2D
 
-Les chapitres 1 à 4, en images peintes d'avance.
+L'histoire complète (chapitres 1 à 9), en images peintes d'avance, et trois mini-jeux que l'on peut refaire.
 
 1. **Bourg-Aurore et la Route 1** : le premier duel contre Malo, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
 2. **Halle-Grain** : les 6 potions, les rochers du col, les prix truqués du marché, le marchand pressé, puis Anselme et l'Emblème du Grain.
@@ -259,3 +259,19 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 ## Le lien de démonstration
 
 Le lien n'accepte que 512 fichiers. `outils/lien.py <copie du jeu>` range les petites images sur quelques planches WebP, et `lien.js` les découpe au démarrage. Sur le site, rien de tout cela n'est utile : on dépose le dossier tel quel.
+
+## Les mini-jeux que l'on peut refaire
+
+Un habitant les propose une fois son premier défi réussi. Les records et les étoiles sont gardés dans la partie (`J.jeux`). Tous les textes, niveaux, questions et gains sont dans `contenu/gestes.json`.
+
+| Jeu | Où | Notions | Données | Code |
+|---|---|---|---|---|
+| Les enclos de la Fermière (12 prés, 36 étoiles) | Bourg-Aurore | aire, périmètre | `enclos` | `moteur/gestes/enclos.js` |
+| La pêche (3 lieux, 12 poissons, records) | le Pêcheur, à Bourg-Aurore | lire une graduation, décimaux, fractions, écarts | `poissons` | `moteur/gestes/peche.js` |
+| La descente en luge (4 pistes et l'avalanche) | Tenzin, à Givrepic | comparer des décimaux, × et ÷ par 10 ou 100, fractions et décimaux, durées | `luge` | `moteur/gestes/luge.js` |
+
+- `moteur/minis.js` : le tableau de choix, les étoiles et la paie, communs aux trois.
+- Après avoir changé un pré : `node outils/enclos.mjs` cherche le meilleur enclos possible et signale par `!!` une étoile impossible.
+- Après une erreur, les nombres changent : répondre au hasard ne sert à rien. On gagne surtout en progressant ; refaire un pré ou une piste déjà réussis rapporte très peu.
+- Pour essayer : `?direct&zone=village&etape=30&jour=1&familier=flotin&vars=defi_peche:1,defi_oeufs:1`.
+
