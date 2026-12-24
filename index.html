@@ -2678,14 +2678,14 @@
                 <h1>Les maths, <span class="accent">ça s'entraîne</span>&nbsp;!</h1>
                 <p class="hero-sub">Leçons, exercices, exerciseurs et ateliers, de la 6e à la 1re. Choisis ta classe : tout ce qui est pour toi s'affiche.</p>
                 <div class="classe-choix" id="classeChoix" role="group" aria-label="Choisir ma classe">
-                    <span class="classe-label"><span class="avant">Tu es en quelle classe&nbsp;?</span><span class="apres">Ma classe</span></span>
+                    <div class="classe-question"><span class="classe-label">Tu es en quelle classe&nbsp;?</span>
+                        <button type="button" class="classe-btn tout" data-classe="" aria-pressed="true">Toutes</button></div>
                     <button type="button" class="classe-btn" data-classe="6eme" aria-pressed="false" style="--c:var(--c-6eme)"><span class="classe-emoji" aria-hidden="true">🎒</span>6e</button>
                     <button type="button" class="classe-btn" data-classe="5eme" aria-pressed="false" style="--c:var(--c-5eme)"><span class="classe-emoji" aria-hidden="true">🔍</span>5e</button>
                     <button type="button" class="classe-btn" data-classe="4eme" aria-pressed="false" style="--c:var(--c-4eme)"><span class="classe-emoji" aria-hidden="true">📐</span>4e</button>
                     <button type="button" class="classe-btn" data-classe="3eme" aria-pressed="false" style="--c:var(--c-3eme)"><span class="classe-emoji" aria-hidden="true">🎓</span>3e</button>
                     <button type="button" class="classe-btn" data-classe="2nde" aria-pressed="false" style="--c:var(--c-2nde)"><span class="classe-emoji" aria-hidden="true">🧭</span>2de</button>
                     <button type="button" class="classe-btn" data-classe="1erestc" aria-pressed="false" style="--c:var(--c-1erestc)"><span class="classe-emoji" aria-hidden="true">📘</span>1re</button>
-                    <button type="button" class="classe-btn tout" data-classe="">Tout voir</button>
                 </div>
                 <div id="resumeWrap" style="display:none" class="resume-wrap">
                     <button id="resumeBtn" class="resume-btn">
@@ -3721,7 +3721,7 @@
 
     function afficherClasse(niv) {
         mlClasse.poser(niv);
-        document.querySelectorAll('#classeChoix .classe-btn:not(.tout)').forEach(b =>
+        document.querySelectorAll('#classeChoix .classe-btn').forEach(b =>
             b.setAttribute('aria-pressed', String(b.dataset.classe === mlClasse.actuelle())));
         dessinerAteliers();
         window.dispatchEvent(new Event('scroll'));   // menu de gauche : la classe allumée
@@ -3729,7 +3729,7 @@
         window.dispatchEvent(new Event('resize'));
     }
 
-    // L'élève choisit sa classe : retenue sur cet appareil ('' = tout voir)
+    // L'élève choisit sa classe : retenue le temps de la visite ('' = toutes)
     function choisirClasse(niv) {
         mlClasse.retenir(niv);
         afficherClasse(niv);
@@ -3751,8 +3751,6 @@
         const b = e.target.closest('.classe-btn');
         if (!b) return;
         choisirClasse(b.dataset.classe);
-        // « Tout voir » disparaît : le clavier repart de la première classe
-        if (!b.dataset.classe) document.querySelector('#classeChoix .classe-btn').focus({ preventScroll: true });
     });
 
     // La salle des ateliers a son adresse (#ateliers) : le bouton « retour » du navigateur marche
@@ -3761,7 +3759,9 @@
         mlClasse.poserVue();
         if (avant === document.documentElement.dataset.vue) return;
         dessinerAteliers();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        // le haut de page ne bouge pas : la salle s'ouvre à la place de l'étagère
+        const section = document.querySelector('.at-section');
+        if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ behavior: 'instant' });
         document.getElementById('atTitre').focus({ preventScroll: true });
     });
     document.querySelector('.at-retour').addEventListener('click', (e) => {
@@ -7815,7 +7815,7 @@ ${clone.outerHTML}
                 id: 'annonce-013',
                 date: '24/12/2026',
                 titre: '🎒 Choisis ta classe',
-                desc: 'En haut de l\'accueil, clique sur ta classe : tes ateliers et tes chapitres s\'affichent tout de suite, et le site s\'en souvient la prochaine fois. Terres d\'Aube (6e) et La dernière ombre (3e) sont maintenant avec les ateliers de ta classe.'
+                desc: 'En haut de l\'accueil, clique sur ta classe : tes ateliers et tes chapitres s\'affichent tout de suite. Pour revoir tout le site, clique sur « Toutes ». Terres d\'Aube (6e) et La dernière ombre (3e) sont maintenant avec les ateliers de ta classe.'
             },
             {
                 id: 'annonce-012',
