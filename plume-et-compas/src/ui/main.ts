@@ -735,7 +735,7 @@ function boot(): void {
   else if (saved) store.clearRun();
   creditPast();
   render();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
+  if (!__SPECTACLE__ && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
 }
 boot();
 onWideChange(() => { if (!quizOpen()) render(); });
