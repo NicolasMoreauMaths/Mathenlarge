@@ -14,10 +14,10 @@ for g,m in G.items():
     for(f,im),q in zip(F,P):o.paste(im,(q[1],q[2]));os.remove(f'{O}/{f}')
     o.save(f'{O}/planches/{g}.webp',**(dict(lossless=True,quality=60,method=3) if g=='donnees' else dict(quality=92,alpha_quality=100,method=4)));print(g,len(F),o.size,os.path.getsize(f'{O}/planches/{g}.webp')//1000,'Ko')
 json.dump(I,open(O+'/planches/index.json','w'))
-# Les grands portraits : mis bout à bout tels quels, sans les redessiner.
-F=sorted(f for f in T if re.match(r'portraits/grand/[\w-]+\.webp$',f) and f not in fixes);B=b'';P=[]
-for f in F:b=open(f'{O}/{f}','rb').read();P.append([f,len(B),len(b)]);B+=b;os.remove(f'{O}/{f}')
-open(O+'/planches/grands.bin','wb').write(B);json.dump(P,open(O+'/planches/grands.json','w'));print('grands',len(F),len(B)//1000,'Ko')
+# Les grands portraits : images inchangées, écrites en texte (data URI) dans un seul fichier.
+F=sorted(f for f in T if re.match(r'portraits/grand/[\w-]+\.webp$',f) and f not in fixes);P={}
+for f in F:P[f]='data:image/webp;base64,'+__import__('base64').b64encode(open(f'{O}/{f}','rb').read()).decode();os.remove(f'{O}/{f}')
+json.dump(P,open(O+'/planches/grands.json','w'));print('grands',len(F),os.path.getsize(O+'/planches/grands.json')//1000,'Ko')
 C=[os.path.relpath(os.path.join(r,n),O) for r,_,N in os.walk(O+'/contenu') for n in N if n.endswith('.json')]
 D=set(re.findall(r'images/[\w/-]+\.svg',open(O+'/moteur/jeu.js').read()))|{f'images/icones/{n}.svg' for n in('moon-stars','moon','sun','sun-horizon','speaker-high','speaker-slash','device-mobile','device-tablet')}|fixes # posées par le style : elles restent en fichiers
 C+=[f for f in T if re.match(r'images/(icones|touches)/[\w-]+\.svg$',f) and f not in D]+[f for f in('CREDITS.md','LISEZ-MOI.md','contenu/histoire.ink') if f in T][2:]
