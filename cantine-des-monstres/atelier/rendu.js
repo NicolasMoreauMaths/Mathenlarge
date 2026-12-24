@@ -38,6 +38,7 @@ async function monstre(nom) {
   return { o, b, s };
 }
 async function plat(nom) { const g = await glb.loadAsync(CUISINE + nom + '.glb'); return g.scene; }
+const charger = async url => (await glb.loadAsync(url)).scene;
 async function mur(nom) { const g = await glb.loadAsync(DONJON + nom + '.glb'); return g.scene; }
 
 // La toque du chef
@@ -78,5 +79,5 @@ window.planche = async function (nom, { anims, taille = 220, chef = false }) {
   return im;
 };
 window.THREE = THREE; window.tex = tex;
-Object.assign(window, { moteur, lumieres, monstre, plat, mur, toque, RoundedBoxGeometry });
+Object.assign(window, { charger, moteur, lumieres, monstre, plat, mur, toque, RoundedBoxGeometry });
 window.pret = true;

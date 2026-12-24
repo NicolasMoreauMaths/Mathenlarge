@@ -56,19 +56,63 @@
     Object.assign(l1.shadow.camera, { left: -11, right: 11, top: 8, bottom: -3 }); l1.shadow.radius = 5; l1.shadow.bias = -.002; sc.add(l1);
     return sc;
   }
+  // Le marché de nuit : place pavée, maisons, étals (Fantasy Town Kit et Food Kit)
+  const ville = n => charger('/dl/ville/Models/GLB format/' + n + '.glb');
+  async function marche(large) {
+    g = 31; const sc = new T.Scene(); sc.fog = new T.Fog(0x1a1840, 13, 34);
+    sc.add(new T.HemisphereLight(0x8f8ce8, 0x3a2a40, 1.5));
+    const pose = async (o, x, y, z, k, ry = 0, rz = 0) => { o = ombres(await o); o.scale.setScalar(k); o.position.set(x, y, z); o.rotation.set(0, ry, rz); sc.add(o); return o; };
+    // ciel, lune, étoiles
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x2 = c.getContext('2d'), gr = x2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#141238'); gr.addColorStop(.55, '#3a2a72'); gr.addColorStop(1, '#a35a7c'); x2.fillStyle = gr; x2.fillRect(0, 0, 8, 256);
+    const ct = new T.CanvasTexture(c); ct.colorSpace = T.SRGBColorSpace; const ciel = new T.Mesh(new T.PlaneGeometry(60, 15), new T.MeshBasicMaterial({ map: ct, fog: false, toneMapped: false })); ciel.position.set(0, 5.5, -14); sc.add(ciel);
+    const lune = new T.Mesh(new T.SphereGeometry(.85, 32, 24), new T.MeshBasicMaterial({ color: 0xfff0c8, fog: false, toneMapped: false })); lune.position.set(large ? 4.6 : 2.6, large ? 6.3 : 6.9, -13.5); sc.add(lune);
+    for (let i = 0; i < 90; i++) { const e = new T.Mesh(new T.CircleGeometry(al(.035, .012), 6), new T.MeshBasicMaterial({ color: 0xfff6dd, fog: false, toneMapped: false })); e.position.set(al(14, -14), al(10, 5), -13.8); sc.add(e); }
+    // pavés
+    for (let i = -17; i < 17; i++) for (let j = 0; j < 14; j++) { const m = boite(.78 - al(.05), .1, .52 - al(.04), .04, new T.MeshStandardMaterial({ color: teinte(0x5a4f7c, .04), roughness: .95 })); m.position.set(i * .8 + (j % 2) * .4, -.05 + al(.02), 2.5 - j * .55); sc.add(m); }
+    // maisons : largeur en modules, étages, toit
+    const maison = async (x, z, n, k, bas, haut, toit) => {
+      for (let i = 0; i < n; i++) { const X = x + (i - (n - 1) / 2) * k;
+        await pose(ville(bas[i % bas.length]), X, 0, z, k, -Math.PI / 2); await pose(ville(haut[i % haut.length]), X, k, z, k, -Math.PI / 2);
+        await pose(ville(toit), X, 2 * k, z - k * .5, k, -Math.PI / 2);
+      }
+      const F = new T.Mesh(new T.PlaneGeometry(n * k * .98, k * 1.9), new T.MeshBasicMaterial({ color: 0xffb75a, toneMapped: false })); F.position.set(x, k * .95, z - .75 * k); sc.add(F);
+    };
+    const B = ['wall-wood-window-shutters', 'wall-wood-door', 'wall-wood-window-small'], H = ['wall-window-shutters', 'wall-wood-window-glass', 'wall-window-round'];
+    for (const [x, z, n, k] of large ? [[-8.6, -5.6, 3, 1.7], [-3.1, -6.6, 3, 1.55], [2.6, -6.2, 3, 1.6], [8.4, -5.6, 3, 1.75]] : [[-3.6, -5.8, 3, 1.6], [2.4, -6.4, 3, 1.6]]) await maison(x, z, n, k, B, H, 'roof-high');
+    // étal du marchand : son auvent se voit derrière lui
+    await pose(ville('stall-red'), 0, 0, -1.7, large ? 3.6 : 3.5, Math.PI / 2);
+    // étals voisins, garnis
+    const garnir = async (x, z, k, l) => { for (let i = 0; i < l.length * 3; i++) { const n = l[i % l.length]; await pose(plat(n), x + ((i % 5) - 2) * .27 * k / 2.4, k * .405, z + (i > 4 ? .22 : -.12), (n === 'cabbage' ? .8 : .75), al(3, -3)); } };
+    for (const [n, x, z, l] of large ? [['stall-green', -4.6, -2.3, ['cabbage', 'beet', 'corn']], ['stall-green', 4.7, -2.3, ['pumpkin-basic', 'mushroom', 'onion']], ['stall-red', -8.2, -2.8, ['orange', 'apple', 'lemon']], ['stall-red', 8.4, -2.8, ['eggplant', 'cabbage', 'tomato']]] : [['stall-green', -3.9, -2.5, ['cabbage', 'beet', 'corn']], ['stall-green', 3.9, -2.5, ['pumpkin-basic', 'mushroom', 'onion']]]) { await pose(ville(n), x, 0, z, 2.5, Math.PI / 2); await garnir(x, z, 2.5, l); }
+    // lanternes
+    for (const x of large ? [-2.75, 2.75, -6.5, 6.5] : [-2.35, 2.35]) {
+      await pose(ville('lantern'), x, 0, -1.7, 2.6, 0);
+      const L = new T.PointLight(0xffa84f, 16, 9, 1.6); L.position.set(x, 2.55, -1.1); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -.004; L.shadow.radius = 6; sc.add(L);
+    }
+    // guirlande
+    const cols = [0xffb347, 0xb67bff, 0x7ee081, 0xff7a59], n = large ? 40 : 19;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), x = (u - .5) * (large ? 20 : 9), seg = (u * (large ? 7 : 3)) % 1, b = new T.Mesh(new T.SphereGeometry(.08, 12, 10), new T.MeshBasicMaterial({ color: cols[i % 4], toneMapped: false })); b.position.set(x, 4.5 - Math.sin(seg * Math.PI) * .5, -1.6); sc.add(b); }
+    const fil = []; for (let i = 0; i <= 160; i++) { const u = i / 160, seg = (u * (large ? 7 : 3)) % 1; fil.push(new T.Vector3((u - .5) * (large ? 20 : 9), 4.57 - Math.sin(seg * Math.PI) * .5, -1.62)); }
+    sc.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(fil), 320, .014, 5), mat(0x20163a)));
+    const l1 = new T.DirectionalLight(0xc9c2ff, .8); l1.position.set(4, 7, 7); l1.castShadow = true; l1.shadow.mapSize.set(2048, 2048);
+    Object.assign(l1.shadow.camera, { left: -12, right: 12, top: 9, bottom: -4 }); l1.shadow.radius = 5; l1.shadow.bias = -.002; sc.add(l1);
+    return sc;
+  }
   function camera(l, h, large) {
     const c = new T.PerspectiveCamera(30, l / h, .1, 60);
     c.position.set(0, 2.55, large ? 8.2 : 9.6); c.lookAt(0, large ? 2.42 : 2.62, 0); return c;
   }
   window.fondSalle = async (l, h, large) => { const s = await salle(large), r = moteur(l, h); r.setClearColor(0x1d1230, 1); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png'); };
-  window.tableSalle = async (l, h, large) => {
+  window.fondMarche = async (l, h, large) => { const s = await marche(large), r = moteur(l, h); r.setClearColor(0x1a1840, 1); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png'); };
+  window.tableSalle = async (l, h, large, marche) => {
     g = 11; const s = new T.Scene(); lumieres(s, { force: .6 });
     const L = large ? 14 : 7.2;
     for (let i = 0; i < 4; i++) { const p = boite(L, .16, .415, .045, new T.MeshStandardMaterial({ color: teinte(0x8a5236, .025), roughness: .75 })); p.position.set(0, 1.0, .92 + i * .425); s.add(p); }
-    const n = boite(L * .985, .02, .62, .01, 0x5b3a8f); n.position.set(0, 1.09, 1.55); s.add(n);
+    const n = boite(L * .985, .02, .62, .01, marche ? 0xa8324a : 0x5b3a8f); n.position.set(0, 1.09, 1.55); s.add(n);
     for (const z of [1.27, 1.83]) { const f = boite(L * .985, .024, .05, .01, 0xe9a93c); f.position.set(0, 1.092, z); s.add(f); }
     for (let i = 0, N = large ? 9 : 5; i < N; i++) { const b = boite(L / N - .03, .46, .1, .035, new T.MeshStandardMaterial({ color: teinte(0x6b3e2b, .03), roughness: .85 })); b.position.set((i + .5 - N / 2) * L / N, .68, 2.3); s.add(b); }
     for (const x of [-1, 1]) { const q = boite(.3, 1, .3, .04, 0x6b3b20); q.position.set(x * (L / 2 - .6), .4, 1.9); s.add(q); }
+    if (marche) for (const [i, d] of ['citrouilles', 'carottes'].entries()) { const o = ombres(await lot(d)); o.scale.setScalar(large ? .95 : .62); o.position.set((i ? 1 : -1) * (large ? 3.6 : 1.95), 1.09, 1.35); o.rotation.y = i ? -.3 : .3; s.add(o); }
     const r = moteur(l, h); r.render(s, camera(l, h, large)); return r.domElement.toDataURL('image/png');
   };
   window.planTravail = async (l, h) => {
@@ -97,11 +141,39 @@
     const c = new T.OrthographicCamera(-L / 2, L / 2, H / 2, -H / 2, .1, 20); c.position.z = 6;
     const r = moteur(l, h); r.render(s, c); return r.domElement.toDataURL('image/png');
   };
+  // Objets du marché, montés avec des planches et les légumes du Food Kit
+  const BOIS = 0xb9804f;
+  function cagette(L = 1.5, P = 1, H = .46) {
+    const o = new T.Group(), pl = (l, h, p, x, y, z) => { const m = boite(l, h, p, .02, new T.MeshStandardMaterial({ color: teinte(BOIS, .035), roughness: .85 })); m.position.set(x, y, z); o.add(m); };
+    for (let i = 0; i < 4; i++) pl(L, .05, P / 4 - .03, 0, .03, (i - 1.5) * P / 4);
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { pl(L, H / 2 - .05, .05, 0, .13 + i * H / 2, s * P / 2); pl(.05, H / 2 - .05, P, s * L / 2, .13 + i * H / 2, 0); }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) pl(.1, H + .06, .1, a * (L / 2 - .03), H / 2 + .02, b * (P / 2 - .03));
+    return o;
+  }
+  const RANGE = {   // [modèle, x, y, z, échelle, rx, ry, rz]
+    citrouilles: [['pumpkin-basic', -.42, .1, -.16, 1.25], ['pumpkin-basic', .4, .1, -.18, 1.2, 0, 1], ['pumpkin', 0, .16, .18, 1.25, 0, .5], ['pumpkin-basic', 0, .44, -.2, 1, 0, 2]],
+    carottes: Array.from({ length: 11 }, (_, i) => ['carrot', -.52 + (i % 6) * .21, .36 + (i > 5 ? .12 : 0), i > 5 ? .42 : .3, 1.35, -1.2, 0, (i % 3 - 1) * .16]),
+    champignons: Array.from({ length: 10 }, (_, i) => ['mushroom', -.46 + (i % 4) * .31 + (i > 7 ? .2 : 0), .16 + (i > 7 ? .22 : 0), (Math.floor(i / 4) % 2 ? .22 : -.2) * (i > 7 ? .2 : 1), 2.1, .15, i, .1]),
+  };
+  async function lot(nom) { const o = cagette(); for (const [n, x, y, z, k, rx = 0, ry = 0, rz = 0] of RANGE[nom]) { const p = await plat(n); p.scale.setScalar(k); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); o.add(p); } return o; }
+  function balance() {
+    const o = new T.Group(), or = (g, x, y, z, rx = 0, ry = 0, rz = 0, c = 0xd9a441) => { const m = new T.Mesh(g, mat(c, { metalness: .35, roughness: .4 })); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); o.add(m); };
+    or(new T.CylinderGeometry(.34, .4, .1, 32), 0, .05, 0, 0, 0, 0, 0x6b3b20); or(new T.CylinderGeometry(.045, .065, 1.05, 16), 0, .6, 0); or(new T.CylinderGeometry(.035, .035, 1.5, 12), 0, 1.08, 0, 0, 0, Math.PI / 2); or(new T.SphereGeometry(.085, 20, 16), 0, 1.13, 0);
+    for (const s of [-1, 1]) { or(new T.CylinderGeometry(.36, .22, .09, 32), s * .72, .5, 0); for (let i = 0; i < 3; i++) { const a = i * 2.09 + .5, p = new T.Vector3(s * .72, 1.06, 0), q = new T.Vector3(s * .72 + Math.cos(a) * .32, .53, Math.sin(a) * .32); o.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(p, q), 2, .011, 6), mat(0x8a6a30))); } }
+    return o;
+  }
+  function panier() {
+    const o = new T.Group(); for (let i = 0; i < 7; i++) { const m = new T.Mesh(new T.TorusGeometry(.5 + i * .028, .05, 10, 40), mat(i % 2 ? 0xc08a52 : 0xa9713e)); m.rotation.x = Math.PI / 2; m.position.y = .06 + i * .083; o.add(m); }
+    const f = new T.Mesh(new T.CylinderGeometry(.5, .48, .05, 32), mat(0x8a5a32)); f.position.y = .05; o.add(f); const a = new T.Mesh(new T.TorusGeometry(.62, .045, 10, 40, Math.PI), mat(0x9a6636)); a.position.y = .52; a.scale.y = 1.05; o.add(a); return o;
+  }
+  function piece(e = 1) { const o = new T.Group(), m = mat(0xf0b536, { metalness: .45, roughness: .32 }), c = new T.Mesh(new T.CylinderGeometry(.2 * e, .2 * e, .055 * e, 32), m); o.add(c); const b = new T.Mesh(new T.TorusGeometry(.17 * e, .016 * e, 8, 32), mat(0xffd77a, { metalness: .5, roughness: .3 })); b.rotation.x = Math.PI / 2; b.position.y = .028 * e; o.add(b); return o; }
+  const MONTES = { '@cagette': cagette, '@balance': balance, '@panier': panier, '@piece': piece, '@charrette': () => ville('cart'), '@citrouilles': () => lot('citrouilles'), '@carottes': () => lot('carottes'), '@champignons': () => lot('champignons') };
+
   // Objets : liste [modèle, x, y, z, échelle, rx, ry, rz]
   window.objet = async (pieces, { l = 360, h = 300, cam = [0, 2.1, 3.1], vise = [0, .28, 0], fov = 24, sol = true } = {}) => {
     const s = new T.Scene(); const d = lumieres(s, { force: .85 }); d.castShadow = true; d.position.set(-2.5, 6, 3); d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); d.shadow.radius = 5;
     for (const [n, x, y, z, k, rx = 0, ry = 0, rz = 0] of pieces) {
-      if (n === '@jus') { const j = new T.Mesh(new T.CylinderGeometry(k, k, .02, 24), mat(0xb5174f, { roughness: .25 })); j.position.set(x, y, z); s.add(j); continue; } const o = ombres(await plat(n)); o.scale.setScalar(k); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); }
+      if (n === '@jus') { const j = new T.Mesh(new T.CylinderGeometry(k, k, .02, 24), mat(0xb5174f, { roughness: .25 })); j.position.set(x, y, z); s.add(j); continue; } const o = ombres(await (MONTES[n] ? MONTES[n]() : plat(n))); o.scale.setScalar(k); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); s.add(o); }
     if (sol) { const p = new T.Mesh(new T.PlaneGeometry(9, 9), new T.ShadowMaterial({ opacity: .38 })); p.rotation.x = -Math.PI / 2; p.receiveShadow = true; s.add(p); }
     const c = new T.PerspectiveCamera(fov, l / h, .1, 30); c.position.set(...cam); c.lookAt(...vise);
     const r = moteur(l, h); r.render(s, c); return r.domElement.toDataURL('image/png');

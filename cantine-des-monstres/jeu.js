@@ -24,31 +24,35 @@
   const Son = (() => {
     let ctx = null, sortie = null; const lus = {};
     const charger = n => lus[n] = lus[n] || fetch('sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).catch(() => null);
-    async function jouer(n, v = .6, boucle = false) {
+    async function jouer(n, v = .6) {
       if (!ctx) return; const b = await charger(n); if (!b) return;
-      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = boucle; g.gain.value = v; s.connect(g).connect(sortie); s.start();
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(sortie); s.start();
     }
+    // Une seule musique à la fois : elle change avec le lieu
+    let voulue = 'musique', boucle = null;
+    async function musique(n) { voulue = n; if (!ctx || (boucle && boucle.n === n)) return; const b = await charger(n); if (!b || voulue !== n || (boucle && boucle.n === n)) return; if (boucle) boucle.s.stop(); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = .13; s.connect(g).connect(sortie); s.start(); boucle = { n, s }; }
     const volume = () => { if (sortie) sortie.gain.value = S.son ? 1 : 0; };
     addEventListener('pointerdown', () => {
       if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-      ctx = new A(); sortie = ctx.createGain(); sortie.connect(ctx.destination); volume(); jouer('musique', .13, true);
+      ctx = new A(); sortie = ctx.createGain(); sortie.connect(ctx.destination); volume(); musique(voulue);
     });
     document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
-    return { jouer: (n, v) => jouer(n, v), hasard: (n, k, v) => jouer(n + (1 + Math.floor(Math.random() * k)), v), volume };
+    return { jouer: (n, v) => jouer(n, v), musique, hasard: (n, k, v) => jouer(n + (1 + Math.floor(Math.random() * k)), v), volume };
   })();
   function boutonSon() { $('#btnSon').setAttribute('aria-pressed', S.son); $('#btnSon').setAttribute('aria-label', S.son ? 'Couper le son' : 'Remettre le son'); Son.volume(); }
   $('#btnSon').onclick = () => { S.son = !S.son; boutonSon(); garder(); };
 
   // ───── Mots expliqués ─────
   const MOTS = {
-    grandeur: ['Une grandeur', 'Une grandeur se mesure ou se compte : une masse, un prix, une durée… Ici, par exemple : le nombre de monstres.'],
-    proportionnelles: ['Grandeurs proportionnelles', 'On passe de l\'une à l\'autre en multipliant toujours par le même nombre. Ici, chaque monstre mange la même quantité : deux fois plus de monstres, deux fois plus à manger.'],
+    grandeur: ['Une grandeur', 'Une grandeur se mesure ou se compte : une masse, un prix, une durée… Par exemple : le nombre de monstres, ou la masse de citrouilles.'],
+    proportionnelles: ['Grandeurs proportionnelles', 'On passe de l\'une à l\'autre en multipliant toujours par le même nombre. À table, chaque monstre mange la même quantité : deux fois plus de monstres, deux fois plus à manger. Au marché, chaque kilo coûte le même prix : deux fois plus lourd, deux fois plus cher.'],
     linearite: ['La linéarité', 'Si on multiplie (ou divise) l\'une des grandeurs par un nombre, l\'autre l\'est aussi par le même nombre. On peut aussi additionner (ou soustraire) les valeurs de deux situations connues.'],
     unite: ['Le passage à l\'unité', 'On cherche d\'abord la quantité pour 1 (1 monstre, 1 kg, 1 litre…). Ensuite, on la multiplie.'],
     coefficient: ['Le coefficient de proportionnalité', 'C\'est le nombre qui fait passer d\'une grandeur à l\'autre. On le calcule, puis on multiplie par lui.'],
     croix: ['Le produit en croix', 'On range les valeurs dans un tableau. On multiplie en diagonale, puis on divise par la valeur restante.'],
     masse: ['Une masse', 'Elle dit combien pèse quelque chose. On la mesure en grammes (g) ou en kilogrammes (kg).'],
+    prix: ['Un prix', 'Il dit combien il faut payer, en euros (€). Dans 1 €, il y a 100 centimes : 4,50 € se lit « 4 euros et 50 centimes ».'],
     volume: ['Un volume', 'Il dit quelle place prend un liquide. On le mesure en litres (L) ou en centilitres (cL). Dans 1 L, il y a 100 cL.']
   };
   const mot = (cle, texte) => `<button type="button" class="mot" data-mot="${cle}">${texte}</button>`;
@@ -80,7 +84,7 @@
   function placer() {
     const { L, bord } = mesurer(), n = gens.length; if (!n) return;
     const parRang = large() ? 7 : 5, devant = n <= parRang ? n : Math.ceil(n / 2), haut = Math.max(bord - (large() ? 54 : 48), Math.min(bord * .86, 108));
-    const t = Math.min(haut * (n > devant ? .74 : .92), (L - 16) / (devant + .1) * 1.12, large() ? 210 : 150);
+    const t = n === 1 ? Math.min(haut * 1.04, 270) : Math.min(haut * (n > devant ? .74 : .92), (L - 16) / (devant + .1) * 1.12, large() ? 210 : 150);
     gens.forEach((g, i) => {
       const d = i < devant, m = d ? devant : n - devant, r = d ? i : i - devant, dec = n === 2 * devant ? (d ? -.25 : .25) : 0, pas = Math.min(t * .98, (L - 10) / (devant + (dec ? .5 : 0)));
       g.x = L / 2 + (r - (m - 1) / 2 + dec) * pas; g.y = bord + t * .07 - (d ? 0 : t * .46); g.t = d ? t : t * .92; g.devant = d;
@@ -157,7 +161,7 @@
         const poser = t => {
           if (!t || t.classList.contains('plein')) return; finDemo();
           const mauvaisTrou = t.dataset.g && t.dataset.g !== e.g;
-          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? 'À cet endroit, on attend un nombre de monstres.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return; }
+          if (mauvaisTrou || !e.ok) { Son.jouer('refus', .4); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); if (e.mot) apprendre(e.mot); dire(`<p>${mauvaisTrou ? (t.dataset.g === 'n' ? `À cet endroit, on attend ${C.premiere(P.cmd).attendu}.` : marche() ? 'À cet endroit, on attend un prix.' : 'À cet endroit, on attend ce qu\'il faut leur servir.') : e.p}</p>`, [], 3); return; }
           t.textContent = e.t; t.classList.add('plein'); t.classList.remove('vise'); vise = null; b.classList.add('usee'); b.disabled = true; Son.jouer('craie', .6);
           if (!libre()) { trous.forEach(x => x.disabled = true); setTimeout(fini, 650); }
         };
@@ -167,46 +171,72 @@
     });
   }
 
+  // ───── Les deux lieux : mêmes gestes, autres mots ─────
+  const LIEUX = {
+    cantine: { rang: 'Table', musique: 'musique', images: '', plat: 'Plat',
+      outils: { x: k => `La grande marmite multiplie un plat par ${k}.`, '/': k => `La planche partage un plat en ${k} parts égales : tu en gardes une.`, '+': () => 'Le saladier réunit deux plats en un seul.', '-': () => 'L\'assiette retire le plus petit plat du plus grand.' },
+      dans: { '+': 'est dans le saladier. Ajoute un deuxième plat.', '-': 'est sur l\'assiette. Quel plat faut-il retirer ?' },
+      vide: 'Si tu retires tout, il ne reste rien à manger. Choisis deux plats différents.', grand: 'Holà ! Un plat pour plus de 24 monstres, ça ne rentre pas dans ma cuisine.',
+      servir: 'Servir la table', annonce: 'À table !', part: m => 'part-' + m, juste: 'Le compte est bon : ils dansent !', cache: 'Le compte est bon à table, mais il y a une erreur en cuisine.',
+      peu: 'Ils grognent : <b>il n\'y en avait pas assez</b>.', criPeu: 'J\'ai encore faim !', trop: 'Ils gonflent comme des ballons : <b>il y en avait trop</b> !', criTrop: 'Beuuurp…', gouter: 'Goûte le', corriger: 'Corriger ce plat', suivante: 'Table suivante' },
+    marche: { rang: 'Étal', musique: 'musique-marche', images: 'marche-', plat: 'Lot',
+      outils: { x: () => 'La charrette charge plusieurs fois le même lot.', '/': () => 'La balance partage un lot en parts égales : tu en gardes une.', '+': () => 'Le panier réunit deux lots en un seul.', '-': () => 'La cagette retire le plus petit lot du plus grand.' },
+      dans: { '+': 'est dans le panier. Ajoute un deuxième lot.', '-': 'est dans la cagette. Quel lot faut-il retirer ?' },
+      vide: 'Si tu retires tout, il ne reste rien à acheter. Choisis deux lots différents.', grand: 'Holà ! Un lot aussi lourd, ça ne rentre pas dans la charrette.',
+      servir: 'Payer le marchand', annonce: 'Il compte tes pièces… et mord dedans pour vérifier !', part: () => 'part-pieces', juste: 'Le compte est bon : marché conclu !', cache: 'Le prix est bon, mais il y a une erreur dans tes calculs.',
+      peu: 'Il grogne : <b>tu n\'as pas payé assez</b>.', criPeu: 'Il manque des sous !', trop: 'Il gonfle de joie : <b>tu as payé trop cher</b> !', criTrop: 'Merci pour le cadeau !', gouter: 'Regarde le', corriger: 'Corriger ce prix', suivante: 'Étal suivant' }
+  };
+  const lieu = () => LIEUX[P ? C.lieu(P.cmd) : 'cantine'], marche = () => lieu() === LIEUX.marche;
+  const table = () => C.compte(P.cmd, P.cmd.table);
+
   // ───── Une commande ─────
   const matiere = () => C.MATIERES[P.cmd.matiere];
   const premiere = () => !S.service && !S.rang;
   function bandeau() {
-    $('#ou').innerHTML = P ? `<span>Service ${S.service + 1} · </span>Table ${S.rang + 1} sur ${C.SERVICES[S.service].commandes.length}` : '';
+    $('#ou').innerHTML = P ? `<span>Service ${S.service + 1} · </span>${lieu().rang} ${S.rang + 1} sur ${C.SERVICES[S.service].commandes.length}` : '';
     $('#etoiles').textContent = '★ ' + S.etoiles.reduce((a, b) => a + (b || 0), 0) + ' / ' + TOTAL * 3;
   }
   const texteCommande = () => {
-    const c = P.cmd, m = matiere(), l = c.connus.map(n => `<b>${C.monstres(n)}</b>, il faut <b>${C.quantite(C.vrai(c, n), m)}</b>${m.de ? ' ' + m.de : ''}`);
-    return `<div class="commande"><h2>Une table de ${C.monstres(c.table)}</h2><p>${l.length > 1 ? 'Recettes connues' : 'Recette connue'} : pour ${l.join(' ; pour ')}.</p></div>`;
+    const c = P.cmd, m = matiere();
+    if (marche()) return `<div class="commande"><h2>Il nous faut ${table()} ${m.de}</h2><p>Le marchand affiche : <b>${C.compte(c, c.connus[0])}</b> coûtent <b>${C.quantite(C.vrai(c, c.connus[0]), m)}</b>.</p></div>`;
+    const l = c.connus.map(n => `<b>${C.compte(c, n)}</b>, il faut <b>${C.quantite(C.vrai(c, n), m)}</b>${m.de ? ' ' + m.de : ''}`);
+    return `<div class="commande"><h2>Une table de ${table()}</h2><p>${l.length > 1 ? 'Recettes connues' : 'Recette connue'} : pour ${l.join(' ; pour ')}.</p></div>`;
   };
-
-  const question = () => { const m = matiere(); return `À servir : <b>${C.monstres(P.cmd.table)}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}`; };
+  const question = () => { const m = matiere(); return marche() ? `À acheter : <b>${table()}</b> ${m.de}. Quel prix ?` : `À servir : <b>${table()}</b>. ${m.unite === 'donuts' ? 'Combien de donuts ?' : (m.mot === 'masse' ? 'Quelle masse ' : 'Quel volume ') + m.de + ' ?'}`; };
+  // Le décor suit la commande
+  function decor() { const l = P ? C.lieu(P.cmd) : 'cantine'; jeu.dataset.lieu = l; Son.musique(LIEUX[l].musique); }
+  // Au marché, un seul marchand derrière son étal
+  const arriver = () => installer(marche() ? 1 : P.cmd.table);
 
   async function commande() {
     const cmd = C.tirer(S.service, S.rang, S.graine);
     P = { cmd, plats: cmd.connus.map(n => C.connu(cmd, n)), choisi: null, cuve: null, erreurs: 0, essais: new Map(), indice: 0, servi: null, etape: 0, montre: false };
-    jeu.dataset.etat = 'jeu'; bandeau(); carnet(); finDemo();
+    jeu.dataset.etat = 'jeu'; decor(); bandeau(); carnet(); finDemo();
     poste.innerHTML = `<div class="papier">${texteCommande()}</div>`; $('#actions').innerHTML = '';
     if (S.rang === 0) {
       enseigne(`<small>Service ${S.service + 1}</small>${C.SERVICES[S.service].nom}`); Son.jouer('cloche', .7);
       dire(premiere() ? '<p>Bienvenue ! Moi, c\'est le <b>chef Carcasse</b>. Je connais mes recettes par cœur… mais jamais pour le bon nombre de monstres. Tu vas m\'aider.</p>'
+        : marche() ? '<p>Mon garde-manger est vide. On file au <b>marché de nuit</b> ! Ici, plus de recettes : les marchands affichent un prix… jamais pour la quantité qu\'il nous faut.</p>'
         : '<p>Deuxième service ! Tu as deux nouveaux ustensiles : le saladier pour <b>assembler</b> deux plats, l\'assiette pour <b>retirer</b> une part.</p>');
-      await attendre(400); await installer(cmd.table); await attendre(premiere() ? 2600 : 2200); enseigne('');
-    } else { Son.jouer('cloche', .7); dire(`<p>Une nouvelle table arrive : <b>${C.monstres(cmd.table)}</b> !</p>`); await installer(cmd.table); }
+      await attendre(400); await arriver(); await attendre(premiere() ? 2600 : marche() ? 3000 : 2200); enseigne('');
+    } else { Son.jouer('cloche', .7); dire(marche() ? `<p>Étal suivant ! Il nous faut <b>${table()}</b> ${matiere().de}.</p>` : `<p>Une nouvelle table arrive : <b>${table()}</b> !</p>`); await arriver(); }
     grandeurs();
   }
 
   async function grandeurs() {
-    const m = matiere(); apprendre('grandeur', m.mot);
+    const m = matiere(), A = C.premiere(P.cmd); apprendre('grandeur', m.mot, A.sorte);
     dire(premiere() ? `<p>Avant de cuisiner : quelles sont les deux ${mot('grandeur', 'grandeurs')} ? Glisse les deux bonnes étiquettes dans la phrase, ou touche-les.</p>`
-      : `<p>Quelles sont les deux ${mot('grandeur', 'grandeurs')} de cette commande ?</p>`);
+      : marche() && !S.rang ? `<p>Les grandeurs ont changé ! Lis ce qu'affiche le marchand : quelles sont les deux ${mot('grandeur', 'grandeurs')} ?</p>` : `<p>Quelles sont les deux ${mot('grandeur', 'grandeurs')} de cette ${marche() ? 'affiche' : 'commande'} ?</p>`);
     const h = C.alea(S.graine + S.rang * 13 + S.service * 57);
     await phraseATrous({ feuille: p => `${texteCommande()}<p class="phrase">${p}</p>`, phrase: ['Les deux grandeurs proportionnelles sont ', {}, ' et ', {}, '.'], etiquettes: C.etiquettesGrandeurs(P.cmd, h), exemple: premiere() });
     P.etape = 1; apprendre('proportionnelles'); Son.jouer('juste', .4); cuisine(); carnet();
     if (premiere()) {
-      dire(`<p>Exact ! Elles sont ${mot('proportionnelles', 'proportionnelles')} : ici, chaque monstre mange la même quantité.</p><p>À toi de cuisiner : glisse la recette pour ${C.monstres(4)} dans la <b>grande marmite</b>. Elle double les plats !</p>`);
+      dire(`<p>Exact ! Elles sont ${mot('proportionnelles', 'proportionnelles')} : ici, chaque monstre mange la même quantité.</p><p>À toi de cuisiner : glisse la recette pour ${C.compte(P.cmd, 4)} dans la <b>grande marmite</b>. Elle double les plats !</p>`);
       montrer(500, () => [poste.querySelector('.plat'), poste.querySelector('.outil')]);
     } else if (S.service === 1 && !S.rang) dire('<p>Mets un plat dans le <b>saladier</b>, puis un deuxième : ils n\'en feront plus qu\'un. Et rassure-toi : dans ma cuisine, un plat utilisé ne disparaît jamais.</p>', aide());
-    else dire(`<p>Prépare un plat pour <b>${C.monstres(P.cmd.table)}</b>. Tu peux réutiliser un même plat autant de fois que tu veux.</p>`, aide());
+    else if (marche() && !S.rang) { dire(`<p>Chaque kilo coûte le même prix : c'est ${mot('proportionnelles', 'proportionnel')}. Il te faut un lot de <b>${table()}</b>.</p><p>La <b>balance</b> partage un lot, la <b>charrette</b> le multiplie. Et cette fois, <b>c'est toi qui choisis le nombre</b> !</p>`, aide()); montrer(900, () => [poste.querySelector('.plat'), poste.querySelector('.outil')]); }
+    else if (marche() && S.rang === 1) dire(`<p>Le panier et la cagette sont là aussi : <b>+</b> et <b>−</b>. Prépare un lot de <b>${table()}</b>, par le chemin que tu préfères.</p>`, aide());
+    else dire(`<p>Prépare un ${C.objet(P.cmd, P.cmd.table, true)}. ${marche() ? 'Choisis ton chemin : il y en a plusieurs.' : 'Tu peux réutiliser un même plat autant de fois que tu veux.'}</p>`, aide());
   }
   const aide = () => P.indice < 2 ? [[P.indice ? 'Encore un indice' : 'Un indice', () => { P.indice++; dire(`<p><b>${P.indice === 1 ? 'Piste' : 'Coup de pouce'} :</b> ${P.indice === 1 ? P.cmd.piste : P.cmd.coup}</p>`, aide()); }, 'violet']] : [];
 
@@ -219,22 +249,22 @@
     const zo = poste.querySelector('.outils'), zp = poste.querySelector('.plats');
     c.outils.forEach((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'outil'; b.dataset.i = i; b.dataset.cible = 'outil';
-      b.setAttribute('aria-label', `${o.nom} : ${o.verbe}`); b.innerHTML = `<img src="images/outil-${imageOutil[o.op]}.webp" alt="" draggable="false"><span>${o.verbe}</span><em>${o.signe}</em>`;
-      if (P.cuve && P.cuve.o === o) b.insertAdjacentHTML('beforeend', `<i class="dedans">${C.monstres(P.cuve.plat.n)}</i>`);
+      b.setAttribute('aria-label', `${marche() ? '' : o.nom + ' : '}${o.verbe}`); b.innerHTML = `<img src="images/outil-${lieu().images}${imageOutil[o.op]}.webp" alt="" draggable="false"><span>${o.verbe}</span><em>${o.signe}</em>`;
+      if (P.cuve && P.cuve.o === o) b.insertAdjacentHTML('beforeend', `<i class="dedans">${C.compte(c, P.cuve.plat.n)}</i>`);
       b.onclick = () => {
         if (P.choisi) return dansOutil(P.choisi, b);
         if (P.cuve && P.cuve.o === o) { P.cuve = null; cuisine(); return dire('<p>C\'est vidé. Recommence quand tu veux.</p>', aide()); }
-        dire(`<p>${o.op === 'x' ? `La grande marmite multiplie un plat par ${o.k}.` : o.op === '/' ? `La planche partage un plat en ${o.k} parts égales : tu en gardes une.` : o.op === '+' ? 'Le saladier réunit deux plats en un seul.' : 'L\'assiette retire le plus petit plat du plus grand.'} Touche d'abord un plat, puis cet ustensile.</p>`, aide());
+dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${marche() ? 'lot' : 'plat'}, puis cet ustensile.</p>`, aide());
       };
       zo.append(b);
     });
     const max = Math.max(...P.plats.map(p => p.n), c.table);
     P.plats.forEach(p => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plat' + (p === neuf ? ' neuf' : '') + (p.faux ? ' faux' : '') + (p === P.choisi ? ' choisi' : '');
-      b.style.setProperty('--e', (.66 + .42 * Math.sqrt(p.n / max)).toFixed(2)); b.setAttribute('aria-label', `Plat pour ${C.monstres(p.n)} : ${p.valeur === null ? 'à calculer' : C.quantite(p.valeur, m)}`);
-      b.innerHTML = `<img src="images/plat-${c.matiere}.webp" alt="" draggable="false"><span class="ard">${C.monstres(p.n)}<b>${p.valeur === null ? '?' + NB + m.unite : C.quantite(p.valeur, m)}</b></span>`;
+      b.style.setProperty('--e', (.66 + .42 * Math.sqrt(p.n / max)).toFixed(2)); b.setAttribute('aria-label', `${C.objet(c, p.n)} : ${p.valeur === null ? 'à calculer' : C.quantite(p.valeur, m)}`);
+      b.innerHTML = `<img src="images/plat-${c.matiere}.webp" alt="" draggable="false"><span class="ard">${C.compte(c, p.n)}<b>${p.valeur === null ? '?' + NB + m.unite : C.quantite(p.valeur, m)}</b></span>`;
       const bloc = document.createElement('div'); bloc.className = 'bloc'; bloc.append(b);
-      if (!p.connu && p.valeur !== null) { const s = document.createElement('button'); s.type = 'button'; s.className = 'crayon'; s.setAttribute('aria-label', `Changer la quantité pour ${C.monstres(p.n)}`); s.innerHTML = '<svg viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg>'; s.onclick = () => ardoise(p); bloc.append(s); }
+      if (!p.connu && p.valeur !== null) { const s = document.createElement('button'); s.type = 'button'; s.className = 'crayon'; s.setAttribute('aria-label', `Changer ${m.unite === '€' ? 'le prix' : 'la quantité'} pour ${C.compte(c, p.n)}`); s.innerHTML = '<svg viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg>'; s.onclick = () => ardoise(p); bloc.append(s); }
       saisir(b, { cibles: () => '[data-cible]', deposer: z => { if (p.valeur === null) return ardoise(p); z.dataset.cible === 'table' ? servir(p) : dansOutil(p, z); }, toucher: () => {
         finDemo(); if (p.valeur === null) return ardoise(p);
         P.choisi = P.choisi === p ? null : p; Son.jouer('prendre', .4);
@@ -245,18 +275,31 @@
     });
   }
   const REFUS = {
-    moitie: (p, o) => `<p>Partager ${C.monstres(p.n)} en ${o.k} ? On ne va quand même pas découper un monstre ! Choisis un autre plat.</p>`,
-    vide: () => '<p>Si tu retires tout, il ne reste rien à manger. Choisis deux plats différents.</p>',
-    grand: () => '<p>Holà ! Un plat pour plus de 24 monstres, ça ne rentre pas dans ma cuisine.</p>',
-    deja: (p, o, n) => `<p>Tu as déjà un plat pour ${C.monstres(n)}. Sers-toi de lui !</p>`
+    moitie: (p, o) => `<p>Partager ${C.compte(P.cmd, p.n)} en ${o.k} ? On ne va quand même pas découper un monstre ! Choisis un autre plat.</p>`,
+    juste: (p, o) => `<p>${C.compte(P.cmd, p.n)} partagés en ${o.k}, ça ne tombe pas juste : ma balance n'y arrive pas. Essaie un autre nombre.</p>`,
+    centimes: (p, o, n) => `<p>Un lot de ${C.compte(P.cmd, n)} ? Son prix ne tomberait pas juste, même avec des centimes. Essaie un autre partage.</p>`,
+    vide: () => `<p>${lieu().vide}</p>`, grand: () => `<p>${lieu().grand}</p>`,
+    deja: (p, o, n) => `<p>Tu as déjà un ${C.objet(P.cmd, n)}. Sers-toi de lui !</p>`
   };
+  // Au marché, l'élève choisit par combien il partage ou multiplie
+  function choisirNombre(p, o) {
+    return new Promise(fini => {
+      const d = document.createElement('div'), f = v => { d.remove(); fini(v); }; d.className = 'saisie choix';
+      d.innerHTML = `<p class="rappel">${o.op === 'x' ? 'Charger combien de fois' : 'Partager en combien'} le ${C.objet(P.cmd, p.n)} ?</p><div class="nombres"></div>`;
+      const z = d.querySelector('.nombres');
+      for (let k = 2; k <= 10; k++) { const x = document.createElement('button'); x.type = 'button'; x.textContent = o.signe + NB + k; x.onclick = () => { Son.jouer('craie', .5); f(C.outil(o.op + k)); }; z.append(x); }
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'non'; x.textContent = 'Annuler'; x.onclick = () => f(null); z.append(x);
+      poste.scrollTop = 0; poste.append(d);
+    });
+  }
   async function dansOutil(p, b) {
-    if (P.occupe) return; finDemo(); const o = P.cmd.outils[b.dataset.i]; let l = [p]; P.choisi = null;
+    if (P.occupe) return; finDemo(); let o = P.cmd.outils[b.dataset.i], l = [p]; P.choisi = null;
     if (o.op === '+' || o.op === '-') {
-      if (!P.cuve || P.cuve.o !== o) { P.cuve = { o, plat: p }; Son.jouer(o.op === '+' ? 'saladier' : 'assiette', .5); cuisine(); return dire(o.op === '+' ? `<p>Le plat pour <b>${C.monstres(p.n)}</b> est dans le saladier. Ajoute un deuxième plat.</p>` : `<p>Le plat pour <b>${C.monstres(p.n)}</b> est sur l'assiette. Quel plat faut-il retirer ?</p>`, aide()); }
+      if (!P.cuve || P.cuve.o !== o) { P.cuve = { o, plat: p }; Son.jouer(o.op === '+' ? 'saladier' : 'assiette', .5); cuisine(); return dire(`<p>Le ${C.objet(P.cmd, p.n, true)} ${lieu().dans[o.op]}</p>`, aide()); }
       l = [P.cuve.plat, p]; P.cuve = null;
     }
-    const r = C.appliquer(o, l, P.plats);
+    if (o.libre && (o.op === 'x' || o.op === '/')) { if (poste.querySelector('.saisie')) return; Son.jouer('page', .4); o = await choisirNombre(p, o); if (!o) return cuisine(); }
+    const r = C.appliquer(o, l, P.plats, P.cmd);
     if (r.refus) { Son.jouer('refus', .4); cuisine(); return dire(REFUS[r.refus](p, o, r.n), aide(), 3); }
     P.occupe = true; b.classList.add('marche'); Son.jouer({ x: 'marmite', '/': 'couteau', '+': 'saladier', '-': 'assiette' }[o.op], .7); await attendre(700); P.occupe = false;
     P.plats.push(r); cuisine(r); Son.jouer('poser', .6); await attendre(450); ardoise(r);
@@ -266,8 +309,8 @@
   function ardoise(p) {
     if (poste.querySelector('.saisie')) return; finDemo(); P.choisi = null;
     const m = matiere(), [a, b] = p.parents, d = document.createElement('div'); let t = '';
-    d.className = 'saisie'; d.innerHTML = `<p class="rappel">${[a, b].filter((x, i, l) => x && l.indexOf(x) === i).map(x => `${C.monstres(x.n)}${NB}: ${C.quantite(x.valeur, m)}`).join('<br>')}</p>
-      <p class="cherche"><span>${C.monstres(p.n)}${NB}:</span><output></output><span>${m.unite}</span></p><div class="touches"></div>`;
+    d.className = 'saisie'; d.innerHTML = `<p class="rappel">${[a, b].filter((x, i, l) => x && l.indexOf(x) === i).map(x => `${C.compte(P.cmd, x.n)}${NB}: ${C.quantite(x.valeur, m)}`).join('<br>')}</p>
+      <p class="cherche"><span>${C.compte(P.cmd, p.n)}${NB}:</span><output></output><span>${m.unite}</span></p><div class="touches"></div>`;
     const sortie = d.querySelector('output'), z = d.querySelector('.touches'), montre = () => sortie.textContent = t;
     const taper = k => {
       if (k === 'ok') { const v = C.lire(t); if (v === null) { Son.jouer('refus', .3); sortie.classList.remove('secoue'); void sortie.offsetWidth; sortie.classList.add('secoue'); return; } return finir(v); }
@@ -277,33 +320,36 @@
     };
     [['7'], ['8'], ['9'], ['eff', '⌫', '', 'Effacer'], ['4'], ['5'], ['6'], [',', ',', '', 'virgule'], ['1'], ['2'], ['3'], ['ok', 'Écrire', 'ok'], ['non', 'Plus tard', 'non'], ['0', '0', 'zero']].forEach(([k, l, c, al]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = l || k; if (c) x.className = c; if (al) x.setAttribute('aria-label', al); x.onclick = () => taper(k); z.append(x); });
     const clavier = e => { if (e.ctrlKey || e.metaKey) return; const k = e.key; if (/^\d$/.test(k)) taper(k); else if (k === ',' || k === '.') taper(','); else if (k === 'Backspace') taper('eff'); else if (k === 'Enter') { e.preventDefault(); taper('ok'); } else if (k === 'Escape') taper('non'); };
-    const fermer = () => { removeEventListener('keydown', clavier); d.remove(); if (p.valeur === null) dire('<p>Ce plat attend sa quantité : touche-le pour l\'écrire sur son ardoise.</p>', aide()); };
+    const fermer = () => { removeEventListener('keydown', clavier); d.remove(); if (p.valeur === null) dire(`<p>Ce ${marche() ? 'lot attend son prix' : 'plat attend sa quantité'} : touche-le pour l'écrire sur son ardoise.</p>`, aide()); };
     const finir = v => {
-      removeEventListener('keydown', clavier); d.remove(); Son.jouer('craie', .8); const avant = p.valeur; p.valeur = v; p.faux = false;
+      removeEventListener('keydown', clavier); d.remove(); Son.jouer('craie', .8); const avant = p.valeur; p.valeur = v; p.faux = p.refaire = false;
       // Une quantité changée : les plats faits avec elle sont à recalculer
-      if (avant !== null && avant !== v) P.plats.forEach(x => { if (x !== p && C.chaine(x).includes(p)) x.valeur = null; });
+      if (avant !== null && avant !== v) P.plats.forEach(x => { if (x !== p && C.chaine(x).includes(p) && x.valeur !== null) { x.valeur = null; x.refaire = true; } });
       apresEcriture(p);
     };
     addEventListener('keydown', clavier); if (document.activeElement) document.activeElement.blur(); poste.scrollTop = 0; poste.append(d);
-    if (!P.essais.get(p)) dire(premiere() ? `<p>Voilà ton plat pour ${C.monstres(p.n)}. Il y a <b>2 fois plus</b> de monstres : que devient la ${mot('masse', 'masse')} de ragoût ? Écris-la sur l'ardoise.</p>`
-      : `<p>Ce plat est pour <b>${C.monstres(p.n)}</b>. ${m.unite === 'donuts' ? 'Combien de donuts' : (m.mot === 'masse' ? 'Quelle ' : 'Quel ') + mot(m.mot, m.mot) + ' ' + m.de} faut-il ?</p>`);
+    if (!P.essais.get(p)) dire(premiere() ? `<p>Voilà ton plat pour ${C.compte(P.cmd, p.n)}. Il y a <b>2 fois plus</b> de monstres : que devient la ${mot('masse', 'masse')} de ragoût ? Écris-la sur l'ardoise.</p>`
+      : marche() ? `<p>Voilà un ${C.objet(P.cmd, p.n, true)}. Quel est son ${mot('prix', 'prix')} ?</p>`
+      : `<p>Ce plat est pour <b>${C.compte(P.cmd, p.n)}</b>. ${m.unite === 'donuts' ? 'Combien de donuts' : (m.mot === 'masse' ? 'Quelle ' : 'Quel ') + mot(m.mot, m.mot) + ' ' + m.de} faut-il ?</p>`);
   }
   function apresEcriture(p) {
-    const vide = P.plats.find(x => x.valeur === null), but = P.plats.find(x => x.n === P.cmd.table); cuisine(); carnet();
-    if (vide) return dire(`<p>Tu as changé une quantité. Le plat pour <b>${C.monstres(vide.n)}</b> est à recalculer : touche-le.</p>`);
+    // Un plat inutile, laissé sans quantité, ne bloque pas la suite
+    const but = P.plats.find(x => x.n === P.cmd.table), vide = P.plats.find(x => x.refaire && (!but || C.chaine(but).includes(x))); cuisine(); carnet();
+    if (vide) return dire(`<p>Tu as changé ${marche() ? 'un prix' : 'une quantité'}. Le ${C.objet(P.cmd, vide.n, true)} est à recalculer : touche-le.</p>`);
+    if (but && but.valeur === null) return dire(`<p>Ton ${C.objet(P.cmd, but.n, true)} attend encore ${marche() ? 'son prix' : 'sa quantité'} : touche-le.</p>`);
     if (but) {
-      dire(`<p>Ton plat pour <b>${C.monstres(but.n)}</b> est prêt. ${premiere() && !P.erreurs ? 'Personne ne l\'a vérifié : ce sont les monstres qui vont juger !' : 'On sert ?'}</p>`, [['Servir la table', () => servir(but), 'vert']]);
+      dire(`<p>Ton ${C.objet(P.cmd, but.n, true)} est prêt. ${premiere() && !P.erreurs ? 'Personne ne l\'a vérifié : ce sont les monstres qui vont juger !' : marche() ? (S.rang || P.erreurs ? 'On paie ?' : 'Personne n\'a vérifié le prix : c\'est le marchand qui va compter !') : 'On sert ?'}</p>`, [[lieu().servir, () => servir(but), 'vert']]);
       if (premiere() && !P.montre) { P.montre = true; montrer(700, () => [poste.querySelectorAll('.plat')[P.plats.indexOf(but)], scene]); }
-    } else dire(`<p>C'est noté. Il te faut un plat pour <b>${C.monstres(P.cmd.table)}</b> : que peux-tu faire avec tes plats ?</p>`, aide());
+    } else dire(`<p>C'est noté. Il te faut un ${C.objet(P.cmd, P.cmd.table, true)} : que peux-tu faire avec tes ${marche() ? 'lots' : 'plats'} ?</p>`, aide());
   }
 
   // ───── Le service ─────
   async function servir(p) {
     if (P.occupe) return; finDemo(); P.choisi = null;
-    if (p.n !== P.cmd.table) { Son.jouer('refus', .4); cuisine(); return dire(`<p>Ce plat est pour ${C.monstres(p.n)}, mais ils sont <b>${P.cmd.table}</b> à table.</p>`, aide(), 3); }
+    if (p.n !== P.cmd.table) { Son.jouer('refus', .4); cuisine(); return dire(marche() ? `<p>C'est un ${C.objet(P.cmd, p.n)}, mais il nous faut <b>${table()}</b>.</p>` : `<p>Ce plat est pour ${C.compte(P.cmd, p.n)}, mais ils sont <b>${P.cmd.table}</b> à table.</p>`, aide(), 3); }
     const f = C.premiereErreur(P.cmd, p); if (f && f.valeur === null) return ardoise(f);
-    P.occupe = true; $('#actions').innerHTML = ''; dire('<p>À table !</p>', [], 2); Son.jouer('cloche', .7); cuisine();
-    parts.innerHTML = ''; gens.forEach((g, i) => { g.el.classList.remove('gonfle', 'faim'); const e = document.createElement('img'); e.className = 'part'; e.src = `images/part-${P.cmd.matiere}.webp`; e.alt = ''; e.dataset.i = i; e.style.animationDelay = i * 60 + 'ms'; parts.append(e); placerPart(e, g); });
+    P.occupe = true; $('#actions').innerHTML = ''; dire(`<p>${lieu().annonce}</p>`, [], 2); Son.jouer(marche() ? 'pieces' : 'cloche', .8); cuisine();
+    parts.innerHTML = ''; gens.forEach((g, i) => { g.el.classList.remove('gonfle', 'faim'); const e = document.createElement('img'); e.className = 'part'; e.src = `images/${lieu().part(P.cmd.matiere)}.webp`; e.alt = ''; e.dataset.i = i; e.style.animationDelay = i * 60 + 'ms'; parts.append(e); placerPart(e, g); });
     await attendre(700 + gens.length * 60); gens.forEach(g => geste(g, 'mange'));
     for (let i = 0; i < 4; i++) { Son.hasard('mange', 4, .5); await attendre(380); }
     parts.querySelectorAll('.part').forEach(e => { e.style.animation = 'none'; e.classList.add('vide'); }); await attendre(300);
@@ -311,31 +357,32 @@
     if (bon && !f) return reussi(p);
     P.erreurs++; const essai = (P.essais.get(f) || 0) + 1; P.essais.set(f, essai); f.faux = true;
     let debut;
-    if (bon) { gens.forEach(g => geste(g, 'attend')); debut = 'Le compte est bon à table, mais il y a une erreur en cuisine.'; }
+    if (bon) { gens.forEach(g => geste(g, 'attend')); debut = lieu().cache; }
     else if (p.valeur < vrai) {
       gens.forEach(g => { g.el.classList.add('faim'); geste(g, 'non'); }); Son.jouer('grogne1', .7); setTimeout(() => Son.jouer('grogne2', .6), 350); setTimeout(() => Son.jouer('grogne3', .6), 700);
-      cri(gens[Math.floor(gens.length / 3)], 'J\'ai encore faim !'); debut = 'Ils grognent : <b>il n\'y en avait pas assez</b>.';
+      cri(gens[Math.floor(gens.length / 3)], lieu().criPeu); debut = lieu().peu;
     } else {
-      gens.forEach(g => { g.el.classList.add('gonfle'); geste(g, 'attend'); }); Son.jouer('gonfle', .6); setTimeout(() => Son.hasard('rot', 2, .7), 800);
-      cri(gens[Math.floor(gens.length / 2)], 'Beuuurp…'); debut = 'Ils gonflent comme des ballons : <b>il y en avait trop</b> !';
+      gens.forEach(g => { g.el.classList.add('gonfle'); geste(g, 'attend'); }); Son.jouer('gonfle', .6); setTimeout(() => marche() ? Son.jouer('monnaie', .8) : Son.hasard('rot', 2, .7), 800);
+      cri(gens[Math.floor(gens.length / 2)], lieu().criTrop); debut = lieu().trop;
     }
     await attendre(1300); P.occupe = false; cuisine();
-    dire(`<p>${debut}</p><p>Goûte le plat pour <b>${C.monstres(f.n)}</b>. ${C.diagnostic(P.cmd, f, essai)}</p>`, [['Corriger ce plat', () => ardoise(f)]], 3);
+    dire(`<p>${debut}</p><p>${lieu().gouter} ${C.objet(P.cmd, f.n, true)}. ${C.diagnostic(P.cmd, f, essai)}</p>`, [[lieu().corriger, () => ardoise(f)]], 3);
   }
 
   async function reussi(p) {
     gens.forEach(g => geste(g, 'danse')); briller(); Son.jouer('juste', .7); for (let i = 0; i < 3; i++) setTimeout(() => Son.hasard('content', 3, .5), 200 + i * 350);
-    P.servi = p; carnet(); dire('<p>Le compte est bon : ils dansent !</p>', [], 2); await attendre(1500);
+    P.servi = p; P.methode = C.methode(p); carnet(); if (marche()) Son.jouer('monnaie', .7); dire(`<p>${lieu().juste}</p>`, [], 2); await attendre(1500);
     jeu.dataset.etat = 'redige'; await attendre(320); P.occupe = false;
-    const m = matiere(), h = C.alea(S.graine + S.rang * 17 + S.service * 91), feuille = n => t => `<p class="rappel-q">${question()}</p>${copie(n, t)}`;
+    const h = C.alea(S.graine + S.rang * 17 + S.service * 91), feuille = n => t => `<p class="rappel-q">${question()}</p>${copie(n, t)}`;
     // Étape 2 : l'élève regarde ses calculs et nomme lui-même la méthode
     dire(premiere() ? '<p>Voici ta copie. Il manque l\'étape 2.</p><p>Regarde tes calculs : tu as multiplié le nombre de monstres et la masse par le même nombre. Quelle méthode de ta leçon as-tu utilisée ?</p>'
       : S.service === 1 && !S.rang ? '<p>Cette fois, tu as assemblé deux plats. Regarde tes calculs : quelle méthode as-tu utilisée ?</p>'
+      : marche() && !S.rang ? '<p>Attention, la méthode a peut-être changé ! Regarde <b>tes</b> calculs, pas ceux d\'avant : laquelle as-tu utilisée ?</p>'
       : '<p>Regarde tes calculs : quelle méthode as-tu utilisée ?</p>', [], 2);
     await phraseATrous({ feuille: feuille(2), phrase: ['On utilise ', { g: 'm' }, '.'], etiquettes: C.etiquettesMethode(P.cmd, p, h) });
     P.etape = 3; apprendre('linearite', 'unite', 'coefficient', 'croix');
-    dire(`<p>Oui, c'est la ${mot('linearite', 'linéarité')}. Dernière étape : relis la question et tes calculs, puis complète la phrase réponse.</p>`, [], 2);
-    await phraseATrous({ feuille: feuille(4), phrase: ['Donc, pour ', { g: 'n' }, ', il faut ', { g: 'q' }, `${m.de ? ' ' + m.de : ''}.`], etiquettes: C.etiquettesPhrase(P.cmd, p.valeur, h) });
+    dire(`<p>Oui, c'est ${laMethode()}. Dernière étape : relis la question et tes calculs, puis complète la phrase réponse.</p>`, [], 2);
+    await phraseATrous({ feuille: feuille(4), phrase: (([a, b, c]) => [a, { g: 'n' }, b, { g: 'q' }, c])(C.phrase4(P.cmd)), etiquettes: C.etiquettesPhrase(P.cmd, p.valeur, h) });
     P.etape = 4; bilan();
   }
 
@@ -343,13 +390,14 @@
   // Pendant la cuisine, le carnet se remplit avec ce que l'élève a écrit sur ses ardoises
   const enCours = () => P.plats.some(p => !p.connu && p.valeur !== null) ? P.plats.filter(p => p.valeur !== null && p.parents.every(x => x.valeur !== null)).map(p => C.ligne(P.cmd, p)) : [];
   // copie(4, phrase) : l'étape 4 est en train d'être complétée, avec sa phrase à trous
+  const laMethode = () => P.methode === 'unite' ? `le ${mot('unite', 'passage à l\'unité')}` : `la ${mot('linearite', 'linéarité')}`;
   function copie(n, trou) {
-    const e = P.etape, vide = '<span class="vide">…</span>', calculs = P.servi ? C.lignesCalcul(P.cmd, P.servi) : enCours();
-    const texte = [e >= 1 && C.etape1(P.cmd), e >= 3 && `On utilise la ${mot('linearite', 'linéarité')}.`, calculs.length && calculs.join('<br>'), e >= 4 && C.etape4(P.cmd, P.servi.valeur)];
+    const e = P.etape, vide = '<span class="vide">…</span>', calculs = P.servi ? C.lignesCalcul(P.cmd, P.servi, e >= 3 && P.methode) : enCours();
+    const texte = [e >= 1 && C.etape1(P.cmd), e >= 3 && `On utilise ${laMethode()}.`, calculs.length && calculs.join('<br>'), e >= 4 && C.etape4(P.cmd, P.servi.valeur)];
     return `<div class="copie">${texte.map((t, i) => `<div class="etape e${i + 1}${n === i + 1 ? ' encours' : ''}"><span class="et">ÉTAPE ${i + 1}</span>${n === i + 1 ? trou : t || vide}</div>`).join('')}</div>`;
   }
   function carnet() {
-    $('#carnet').innerHTML = `<h2>Mon carnet</h2>${P ? `<h3>Table de ${C.monstres(P.cmd.table)}</h3>${copie()}` : '<p>Tes calculs s\'écriront ici, comme dans ton cahier.</p>'}
+    $('#carnet').innerHTML = `<h2>Mon carnet</h2>${P ? `<h3>${marche() ? 'Acheter' : 'Table de'} ${table()}${marche() ? ' ' + matiere().de : ''}</h3>${copie()}` : '<p>Tes calculs s\'écriront ici, comme dans ton cahier.</p>'}
       ${S.mots.length ? `<h3>Les mots du chef</h3><dl>${S.mots.map(k => `<dt>${MOTS[k][0]}</dt><dd>${MOTS[k][1]}</dd>`).join('')}</dl>` : ''}<button type="button" class="btn fermer">Retour en cuisine</button>`;
     $('#carnet .fermer').onclick = () => $('#carnet').classList.remove('ouvert');
   }
@@ -361,6 +409,9 @@
     poste.innerHTML = `<div class="papier bilan"><div class="gagne" role="img" aria-label="${n} étoile${n > 1 ? 's' : ''} sur 3">${[1, 2, 3].map(k => `<i class="${k <= n ? 'oui' : ''}" style="animation-delay:${k * .22}s">★</i>`).join('')}</div><p class="note">${C.etape4(P.cmd, P.servi.valeur)}</p>${copie()}</div>`;
     poste.scrollTop = 0; for (let k = 1; k <= n; k++) setTimeout(() => Son.jouer('etoile', .7), k * 220);
     const regle = !S.service && !S.rang ? `<p>Tu as doublé les monstres <b>et</b> la masse : c'est la ${mot('linearite', 'linéarité')}. Si on multiplie ou divise l'une, l'autre l'est aussi, par le même nombre.</p>`
+      : marche() ? `<p>${!S.rang && P.methode === 'unite' ? `Une fois le prix de <b>1 kg</b> trouvé, tu peux acheter n'importe quelle masse : c'est toute la force du ${mot('unite', 'passage à l\'unité')}.`
+        : P.methode === 'unite' ? `Tu es passé par <b>${C.compte(P.cmd, 1)}</b>. Avec la ${mot('linearite', 'linéarité')}, on trouve exactement le même prix : essaie, la prochaine fois !`
+          : S.rang === 3 ? 'Le prix de 1 g n\'aurait pas été pratique. Tu as choisi un lot qui rend les calculs faciles : c\'est ça, bien choisir sa méthode.' : `Tu as trouvé un lien entre les lots. Avec le ${mot('unite', 'passage à l\'unité')}, on trouve exactement le même prix.`}</p>`
       : S.service && !S.rang ? `<p>On peut aussi <b>additionner</b> deux situations connues : c'est encore la ${mot('linearite', 'linéarité')}.</p>`
         : S.service && S.rang === 1 ? `<p>Retirer marche aussi : on <b>soustrait</b> les monstres et ce qu'ils mangent.</p>`
           : `<p>${n === 3 ? 'Service parfait !' : 'Bien rattrapé !'} C'est ce que tu écris dans ton cahier, avec les quatre étapes.</p>`;
@@ -368,12 +419,12 @@
     if (dernier) { S.service++; S.rang = 0; } else S.rang++;
     if (fin) { S.service = C.SERVICES.length; } garder();
     $('#etoiles').textContent = '★ ' + S.etoiles.reduce((a, b) => a + (b || 0), 0) + ' / ' + TOTAL * 3; carnet();
-    dire(regle, [[fin ? 'Fin des services' : dernier ? 'Service suivant' : 'Table suivante', async () => { $('#actions').innerHTML = ''; await partir(); fin ? cloture() : commande(); }]], 2);
+    dire(regle, [[fin ? 'Fin des services' : dernier ? 'Service suivant' : lieu().suivante, async () => { $('#actions').innerHTML = ''; await partir(); fin ? cloture() : commande(); }]], 2);
   }
 
   // ───── Début et fin ─────
   function accueil() {
-    P = null; jeu.dataset.etat = 'accueil'; carnet(); bandeau(); const repris = S.service || S.rang;
+    P = null; jeu.dataset.etat = 'accueil'; decor(); carnet(); bandeau(); const repris = S.service || S.rang;
     if (S.service >= C.SERVICES.length) return cloture();
     enseigne('La cantine <br>des monstres'); installer(large() ? 7 : 5, 'danse', 3);
     poste.innerHTML = `<div class="papier accueil"><p class="commande">Ce soir, tu es en cuisine. Le chef connaît ses recettes pour <b>quelques monstres</b>… mais les tables n'ont jamais la bonne taille.</p><button type="button" class="btn vert" id="go">${repris ? 'Reprendre le service' : 'Ouvrir la cantine'}</button></div>`;
@@ -381,9 +432,9 @@
     dire(repris ? '<p>Te revoilà ! J\'ai gardé tes étoiles au frais.</p>' : '<p>Pas assez à manger ? Ils grognent. Trop ? Ils gonflent. Il faut servir <b>juste</b>.</p>');
   }
   function cloture() {
-    P = null; jeu.dataset.etat = 'accueil'; bandeau(); carnet(); const t = S.etoiles.reduce((a, b) => a + (b || 0), 0);
+    P = null; jeu.dataset.etat = 'accueil'; decor(); bandeau(); carnet(); const t = S.etoiles.reduce((a, b) => a + (b || 0), 0);
     enseigne('La cuisine ferme'); installer(large() ? 7 : 5, 'danse', 8);
-    poste.innerHTML = `<div class="papier accueil"><h2>${t} étoiles sur ${TOTAL * 3}</h2><p class="commande">Tu sais doubler, partager, assembler et retirer. Une nouvelle soirée, ce sont d'autres tables et d'autres nombres.</p><button type="button" class="btn vert" id="go">Nouvelle soirée</button></div>`;
+    poste.innerHTML = `<div class="papier accueil"><h2>${t} étoiles sur ${TOTAL * 3}</h2><p class="commande">Tu sais nourrir une table, faire le marché et choisir ta méthode. Une nouvelle soirée, ce sont d'autres tables et d'autres nombres.</p><button type="button" class="btn vert" id="go">Nouvelle soirée</button></div>`;
     $('#go').onclick = async () => { $('#go').disabled = true; Object.assign(S, { service: 0, rang: 0, etoiles: [], graine: 1 + Math.floor(Math.random() * 1e6) }); garder(); enseigne(''); await partir(); commande(); };
     dire('<p>Quelle soirée ! D\'autres services se préparent en cuisine. En attendant, essaie de faire mieux !</p>', [], 2);
   }

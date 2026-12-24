@@ -1,4 +1,4 @@
-// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|objets|pieces]
+// Fabrique toutes les images du jeu :  TRAVAIL=/dossier/des/kits node atelier/images.mjs [monstres|decor|marche|objets|lots|pieces]
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 import { ouvrir, png, TRAVAIL } from './lib.mjs';
 const ICI = path.dirname(new URL(import.meta.url).pathname), SORTIE = path.join(ICI, '../images'), TMP = path.join(TRAVAIL, 'rendus');
@@ -22,6 +22,23 @@ if (!quoi || quoi === 'decor') {
   await rendre('d-salle-pc', 'fondSalle', 2000, 760, true); await rendre('d-table-pc', 'tableSalle', 2000, 760, true);
   await rendre('d-salle-tel', 'fondSalle', 1200, 930, false); await rendre('d-table-tel', 'tableSalle', 1200, 930, false);
   await rendre('d-plan', 'planTravail', 1500, 1100);
+}
+if (!quoi || quoi === 'marche') {
+  await rendre('d-marche-pc', 'fondMarche', 2000, 760, true); await rendre('d-marche-tel', 'fondMarche', 1200, 930, false);
+  await rendre('d-table-marche-pc', 'tableSalle', 2000, 760, true, true); await rendre('d-table-marche-tel', 'tableSalle', 1200, 930, false, true);
+}
+if (!quoi || quoi === 'lots') {
+  const pile = (x, z, n) => Array.from({ length: n }, (_, i) => ['@piece', x + (i % 2) * .02, .03 + i * .06, z, 1, 0, i]);
+  const O = {
+    'plat-citrouilles': [['@citrouilles', 0, 0, 0, .8, 0, -.25]], 'plat-carottes': [['@carottes', 0, 0, 0, .8, 0, -.25]], 'plat-champignons': [['@champignons', 0, 0, 0, .8, 0, -.25]],
+    'plat-betterave': [['barrel', -.12, 0, -.05, 1.15, 0, -.5], ['beet', .5, .02, .42, 1.7, 0, 0, -.25], ['beet', .72, .02, .2, 1.5, 0, 1, .2]],
+    'outil-marche-fois': [['@charrette', 0, 0, 0, 1.3, 0, -.6], ['pumpkin-basic', -.02, .42, .02, .85], ['pumpkin', .24, .42, -.12, .75]],
+    'outil-marche-divise': [['@balance', 0, 0, 0, .95, 0, -.25]],
+    'outil-marche-assemble': [['@panier', 0, -.1, 0, .78, 0, -.4], ['cabbage', -.17, .26, .1, .95], ['pumpkin-basic', .17, .28, -.02, .95]],
+    'outil-marche-retire': [['@cagette', -.14, 0, -.1, .72, 0, -.25], ['pumpkin-basic', -.3, .1, -.12, .85], ['pumpkin-basic', .62, 0, .42, .85, 0, 1]],
+    'part-pieces': [...pile(-.3, 0, 3), ...pile(.12, -.18, 5), ...pile(.2, .28, 2), ['@piece', -.12, .03, .36, 1], ['@piece', .58, .03, .12, 1]],
+  };
+  for (const [n, p] of Object.entries(O)) await rendre('o-' + n, 'objet', p, { l: 720, h: 600, vise: [0, n === 'outil-marche-divise' ? .5 : .26, 0], fov: n === 'outil-marche-divise' ? 31 : 27 });
 }
 if (!quoi || quoi === 'objets') {
   const O = {
