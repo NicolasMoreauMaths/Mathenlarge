@@ -17,7 +17,7 @@ export const CARD_TYPES = ["attack", "defense", "skill", "power", "status"] as c
 export const CardType = z.enum(CARD_TYPES);
 export type CardType = z.infer<typeof CardType>;
 
-export const CARD_RARITIES = ["starter", "common", "uncommon", "rare", "special"] as const;
+export const CARD_RARITIES = ["starter", "common", "uncommon", "rare", "legendary", "special"] as const;
 export const CardRarity = z.enum(CARD_RARITIES);
 export type CardRarity = z.infer<typeof CardRarity>;
 

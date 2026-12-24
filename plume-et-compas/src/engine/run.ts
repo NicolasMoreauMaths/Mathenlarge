@@ -97,6 +97,7 @@ export type RunState = {
 };
 
 const REWARD_RARITIES = ["common", "uncommon", "rare"] as const;
+const CARD_RARITIES = [...REWARD_RARITIES, "legendary"] as const;
 type RewardKind = "normal" | "elite" | "boss" | "shop";
 
 // ── Création ──────────────────────────────────────────────────────────────
@@ -155,6 +156,11 @@ export function removableCards(run: RunState): CardInstance[] {
   return run.deck.length > 1 ? run.deck : [];
 }
 
+/** Une carte légendaire est unique : on ne peut pas la copier. */
+export function copyableCards(run: RunState, content: Content): CardInstance[] {
+  return run.deck.filter((c) => content.cards[c.id]?.rarity !== "legendary");
+}
+
 export function gainRelic(run: RunState, content: Content, id: string): void {
   if (run.relics.includes(id) || !content.relics[id]) return;
   run.relics.push(id);
@@ -162,22 +168,24 @@ export function gainRelic(run: RunState, content: Content, id: string): void {
 }
 
 function rewardableCards(content: Content): CardDef[] {
-  return Object.values(content.cards).filter((c) => (REWARD_RARITIES as readonly string[]).includes(c.rarity) && c.type !== "status");
+  return Object.values(content.cards).filter((c) => (CARD_RARITIES as readonly string[]).includes(c.rarity) && c.type !== "status");
 }
 
 /** Tire `count` cartes différentes selon les poids de rareté du contexte, parmi les cartes communes et celles du deck choisi.
  *  Quand il y a le choix, `own_deck_cards` places reviennent d'office à des cartes propres au deck. */
 export function rollCards(run: RunState, content: Content, kind: RewardKind, count: number, rng: RngState, filter?: (c: CardDef) => boolean): CardOffer[] {
   const mine = deckOfRun(run, content).id;
-  const pool = rewardableCards(content).filter((c) => (!c.deck || c.deck === mine) && (!filter || filter(c)));
+  const weights: Partial<Record<(typeof CARD_RARITIES)[number], number>> = content.rules.rewards.card_rarity[kind];
+  // une légendaire : seulement là où rules.json lui donne un poids, et jamais deux fois dans la même partie
+  const open = (c: CardDef) => c.rarity !== "legendary" || (!!weights.legendary && !run.deck.some((d) => d.id === c.id));
+  const pool = rewardableCards(content).filter((c) => (!c.deck || c.deck === mine) && open(c) && (!filter || filter(c)));
   const own = count > 1 ? Math.min(content.rules.rewards.own_deck_cards, pool.filter((c) => c.deck === mine).length) : 0;
-  const weights = content.rules.rewards.card_rarity[kind];
   const chosen: CardDef[] = [];
   for (let i = 0; i < count; i++) {
     const left = pool.filter((c) => !chosen.includes(c) && (i >= own || c.deck === mine));
     if (left.length === 0) break;
-    const rarities = REWARD_RARITIES.filter((r) => weights[r] > 0 && left.some((c) => c.rarity === r));
-    const rarity = rarities.length ? weightedPick(rng, rarities, (r) => weights[r]) : undefined;
+    const rarities = CARD_RARITIES.filter((r) => weights[r] && left.some((c) => c.rarity === r));
+    const rarity = rarities.length ? weightedPick(rng, rarities, (r) => weights[r]!) : undefined;
     chosen.push(pick(rng, rarity ? left.filter((c) => c.rarity === rarity) : left));
   }
   return (own ? shuffle(rng, chosen) : chosen).map((c) => ({ id: c.id, upgraded: false }));
@@ -246,7 +254,7 @@ export function applyRunEffects(run: RunState, content: Content, effects: RunEff
         break;
       }
       case "remove_card": if (removableCards(run).length) run.pending.push({ kind: "remove_card" }); break;
-      case "copy_card": run.pending.push({ kind: "copy_card" }); break;
+      case "copy_card": if (copyableCards(run, content).length) run.pending.push({ kind: "copy_card" }); break;
       case "upgrade_card": {
         const count = e.count ?? 1;
         if (e.random) {
@@ -283,7 +291,7 @@ export function resolvePending(run: RunState, content: Content, choice: number |
       if (i >= 0 && run.deck.length > 1) run.deck.splice(i, 1);
       break;
     }
-    case "copy_card": { const c = run.deck.find((d) => d.uid === choice); if (c) addCard(run, c.id, c.upgraded); break; }
+    case "copy_card": { const c = copyableCards(run, content).find((d) => d.uid === choice); if (c) addCard(run, c.id, c.upgraded); break; }
     case "supply": if (choice in run.supplies) run.supplies[choice] = p.supply; break;
     case "upgrade_card": {
       const c = run.deck.find((d) => d.uid === choice);

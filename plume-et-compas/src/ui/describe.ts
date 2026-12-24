@@ -44,6 +44,8 @@ function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown
     case "add_card":
       return fmt(esc(effects[side].add_card), { n: e.count ?? 1, card: `<b class="kw">${esc(content.cards[e.card]?.name ?? e.card)}</b>`, pile: esc(piles[e.to]) });
     case "cleanse": return esc(effects[side].cleanse);
+    // n'existent que dans les déclencheurs d'un état : c'est la description de l'état qui les raconte
+    case "replay": case "take_back": return "";
     case "block": case "heal": case "lose_hp": case "draw": case "energy": case "gold":
       return fmt(esc(effects[side][e.type]), { n: shown?.value ?? e.amount, to }).replace(String(shown?.value ?? e.amount), val(e.amount));
   }
@@ -74,7 +76,8 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const single = o.combat ? o.combat.enemies.filter((e) => e.hp > 0) : [];
   const target = o.target ?? (single.length === 1 ? single[0]!.uid : undefined);
   // hors combat, la carte dit ce qui la fait grandir ; en combat, sa valeur le compte déjà (détail sous la carte agrandie)
-  const line = (e: CombatEffect) => `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}${"bonus" in e && e.bonus && !o.combat ? ` <span class="c-bonus">${bonusHtml(content, e.bonus)}</span>` : ""}</p>`;
+  // une légendaire dit en toutes lettres ce qu'elle change (« Gagne 1 Dragon » n'apprendrait rien)
+  const line = (e: CombatEffect) => def.rarity === "legendary" && e.type === "status" && e.status === def.id ? `<p>${esc(statusText(content, e.status, e.stacks))}</p>` : `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}${"bonus" in e && e.bonus && !o.combat ? ` <span class="c-bonus">${bonusHtml(content, e.bonus)}</span>` : ""}</p>`;
   const deck = def.deck ? content.decks.find((d) => d.id === def.deck) : undefined;
   const quiz = needsQuiz(content, def);
   const kw = [...card.keywords].map((k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
@@ -100,6 +103,8 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   const card = resolveCard(content, inst);
   const { texts, rules } = content;
   const notes: string[] = [];
+  const legendary = card.def.rarity === "legendary";
+  if (legendary && !inCombat) notes.push(`<p class="legend-note">${icon("ui-legende")}<span><b>${esc(texts.rarities.legendary)}</b> — ${esc(texts.legendary.note)}</span></p>`);
   if (needsQuiz(content, card.def)) {
     const themes = rules.themes.filter((t) => card.def.tags.includes(t.id)).map((t) => t.label).join(", ");
     notes.push(`<p>${icon("ui-indice")}<span><b>${esc(texts.quiz.asks)}</b> — ${esc(themes)}</span></p>`);
@@ -111,7 +116,7 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   for (const e of [...card.effects, ...card.combo]) {
     if ("bonus" in e && e.bonus) notes.push(`<p>${icon("ui-serie")}<span>${fmt(esc(texts.effects.bonus_note), { bonus: bonusHtml(content, e.bonus), max: e.bonus.max })}</span></p>`);
   }
-  notes.push(...statusNotes(content, [...card.effects, ...card.combo]));
+  notes.push(...statusNotes(content, [...card.effects, ...card.combo], legendary ? new Set([card.def.id]) : undefined));
   // en combat, savoir à quel deck la carte est réservée ne sert plus à rien
   const deck = card.def.deck && !inCombat ? content.decks.find((d) => d.id === card.def.deck) : undefined;
   if (deck) notes.push(`<p>${icon(deck.icon)}<span>${esc(fmt(content.ui.decks.own, { deck: deck.name }))}</span></p>`);
@@ -126,6 +131,8 @@ export function citedStatuses(content: Content, effects: readonly CombatEffect[]
       if ("bonus" in e && e.bonus?.status && !out.has(e.bonus.status)) { out.set(e.bonus.status, 1); }
       if (e.type !== "status" || out.has(e.status)) continue;
       out.set(e.status, Math.abs(e.stacks));
+      const held = content.statuses[e.status]?.freeze;
+      if (held && !out.has(held)) out.set(held, 1);
       if (depth < 3) for (const t of content.statuses[e.status]?.triggers ?? []) visit(t.effects, depth + 1);
     }
   };
@@ -147,8 +154,8 @@ export function notesFor(content: Content, effects: readonly CombatEffect[], ski
   return notes.length ? `<div class="notes sub">${notes.join("")}</div>` : "";
 }
 
-/** Description d'un état pour un nombre de charges donné. */
-export function statusText(content: Content, id: string, stacks: number): string {
+/** Description d'un état pour un nombre de charges donné ; `frozen` : un autre état l'empêche de s'user. */
+export function statusText(content: Content, id: string, stacks: number, frozen = false): string {
   const def = content.statuses[id];
   if (!def) return id;
   const m = def.modifiers?.[0];
@@ -156,7 +163,7 @@ export function statusText(content: Content, id: string, stacks: number): string
   const e = def.triggers?.[0]?.effects[0];
   const base = e ? ("amount" in e ? e.amount : "stacks" in e ? e.stacks : 1) : 1;
   const total = base * (e && "per_stack" in e && e.per_stack ? stacks : 1);
-  return fmt(def.description, { stacks, value, total, n: e ? total : stacks });
+  return fmt((frozen && def.description_frozen) || def.description, { stacks, value, total, n: e ? total : stacks });
 }
 
 /** Ce que prépare un ennemi, phrase par phrase (dégâts réels, états compris). */

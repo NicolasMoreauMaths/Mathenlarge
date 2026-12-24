@@ -9,7 +9,7 @@ import type { QuizOutcome } from "./quiz.ts";
 import { nextFloat, pick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, drawExercise, drawLock, enterNode, eventChoiceAvailable, eventChoose,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, copyableCards, drawExercise, drawLock, enterNode, eventChoiceAvailable, eventChoose,
   proceed, reachable, recordAnswer, removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, upgradableCards,
 } from "./run.ts";
 import type { RunState } from "./run.ts";
@@ -38,7 +38,7 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
     const p = run.pending[0]!;
     if (p.kind === "supply") { resolvePending(run, content, null); return true; }
     if (p.kind === "card_reward" || p.kind === "relic_choice") resolvePending(run, content, 0);
-    else if (p.kind === "copy_card") resolvePending(run, content, pick(opts.rng, run.deck).uid);
+    else if (p.kind === "copy_card") resolvePending(run, content, pick(opts.rng, copyableCards(run, content)).uid);
     else if (p.kind === "upgrade_card") resolvePending(run, content, upgradableCards(run, content)[0]?.uid ?? null);
     else resolvePending(run, content, nextFloat(opts.rng) < 0.5 ? removableCards(run)[0]?.uid ?? null : null);
     return true;
