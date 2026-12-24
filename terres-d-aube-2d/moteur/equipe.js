@@ -1,26 +1,42 @@
 // L'équipe, le sac et la partie enregistrée. Rien d'affiché ici.
-//   Un Familier de l'équipe : {id, niv, xp, pv, att, def} — att et def = points gagnés en montant de niveau.
+//   Un Familier de l'équipe : {id, niv, xp, pv, att, def, pts} — att et def = points gagnés en montant de niveau, pts = points qui restent à placer.
+//   J.bourse : l'argent, en centièmes d'écu (120 = 1,20 écu). J.trouves : ce que l'on n'a qu'une fois (objets ramassés, premières primes).
 let J;const CLE='aube2d_partie';
 export const Equipe={
-  preparer(j){J=j;J.equipe=[];J.reserve=[];J.rencontres={}},
+  preparer(j){J=j;J.equipe=[];J.reserve=[];J.rencontres={};J.bourse=0;J.trouves=[];J.fidele=0},
   get R(){return J.D.fam.regles},
   base(id){return J.D.fam.familiers[id]},
-  creer(id,niv=this.R.niveau_depart){const f={id,niv,xp:0,att:0,def:0};f.pv=this.pvMax(f);return f},
+  // Un Familier que l'on vient de lier garde les points qu'il avait dans la nature.
+  creer(id,niv=this.R.niveau_depart){const f={id,niv,xp:0,...this.naturel(niv)};f.pv=this.pvMax(f);return f},
+  naturel(niv){const S=this.R.sauvages,n=Math.max(0,niv-this.R.niveau_depart);return{att:Math.floor(n/S.attaque_tous_les),def:Math.floor(n/S.defense_tous_les)}},
+  // Les niveaux possibles d'un Familier sauvage : ceux où ses PV se partagent bien (½, ⅓).
+  niveaux(id,[a,b]){const L=[];for(let n=a;n<=b;n++)if(this.pvMax({id,niv:n})%this.R.sauvages.multiple==0)L.push(n);return L.length?L:[a]},
   pvMax(f){return this.base(f.id).pv+(f.niv-this.R.niveau_depart)*this.R.pv_par_niveau},
-  seuil(f){return this.R.experience.seuil+this.R.experience.seuil_par_niveau*(f.niv-this.R.niveau_depart)},
+  seuil(f){const X=this.R.experience,n=f.niv-this.R.niveau_depart;return Math.max(4,Math.round((X.seuil+(n<0?X.seuil_avant:X.seuil_par_niveau)*n)*(this.base(f.id).rythme||1)))},
   // Gagne de l'expérience ; renvoie le nombre de niveaux gagnés.
   experience(f,n){f.xp+=n;let k=0;while(f.xp>=this.seuil(f)){f.xp-=this.seuil(f);f.niv++;f.pv+=this.R.pv_par_niveau;k++}return k},
   gain(adv){return this.R.experience.par_niveau_adverse*adv.niv},
+  // Ceux qui attendaient leur tour apprennent aussi, en regardant. Renvoie ceux qui ont gagné un niveau.
+  partager(sauf,n){const L=[];for(const f of J.equipe){if(sauf.includes(f)||f.pv<=0)continue;const k=this.experience(f,Math.ceil(n*this.R.experience.partage));if(k){f.pts=(f.pts||0)+k;L.push(f)}}return L},
+  placer(f,c){if(!f.pts)return false;f.pts--;f[c]++;return true},
+  // --- grandir : le premier de l'équipe qui est prêt à changer de forme ---
+  pret(){return J.equipe.find(f=>{const e=this.base(f.id).evolue;return e&&this.base(e.vers)&&f.niv>=e.niveau&&f.pv>0&&!(f.attend>=f.niv)})},
+  evoluer(f){const avant=this.pvMax(f);f.id=this.base(f.id).evolue.vers;f.pv+=this.pvMax(f)-avant;J.rencontres[f.id]=2;delete f.attend},
+  // --- l'argent, en centièmes d'écu ---
+  gagner(c){J.bourse+=c},
+  une_fois(cle){if(J.trouves.includes(cle))return false;J.trouves.push(cle);return true},
   // Renvoie 'equipe' ou 'reserve'.
   ajouter(f){J.rencontres[f.id]=2;if(J.equipe.length<this.R.equipe_max){J.equipe.push(f);return'equipe'}J.reserve.push(f);return'reserve'},
   voir(id){J.rencontres[id]??=1},
   soigner(){for(const f of[...J.equipe,...J.reserve])f.pv=this.pvMax(f)},
-  boire(f){const g=Math.min(J.D.partie.objets.potion.soin,this.pvMax(f)-f.pv);if(g<=0||!J.sac.potion)return 0;J.sac.potion--;f.pv+=g;return g},
+  boire(f,o='potion'){const g=Math.min(J.D.partie.objets[o].soin,this.pvMax(f)-f.pv);if(g<=0||!J.sac[o])return 0;J.sac[o]--;f.pv+=g;return g},
+  // Les objets du sac qui ont cet effet (soin, part), du plus petit au plus grand.
+  objets(effet){return Object.keys(J.D.partie.objets).filter(o=>J.D.partie.objets[o][effet]&&J.sac[o]>0)},
   premier(){return J.equipe.findIndex(f=>f.pv>0)},
   echanger(i,j){[J.equipe[i],J.equipe[j]]=[J.equipe[j],J.equipe[i]]},
   // --- partie enregistrée dans l'appareil de l'élève (rien n'est envoyé) ---
   lire(){try{const p=JSON.parse(localStorage.getItem(CLE));return p?.v===1?p:null}catch{return null}},
   effacer(){try{localStorage.removeItem(CLE)}catch{}},
-  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,brassins:J.brassins||0,vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
-  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres,brassins:p.brassins||0});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
+  enregistrer(){if(!J.heros||J.essai)return;try{localStorage.setItem(CLE,JSON.stringify({v:1,zone:J.zone,ou:[J.heros.x,J.heros.y,J.heros.dir],prenom:J.prenom,fille:J.fille,familier:J.familier,jour:J.cible??J.jour,obj:J.obj||'',sac:J.sac,equipe:J.equipe,reserve:J.reserve,rencontres:J.rencontres,brassins:J.brassins||0,bourse:J.bourse,trouves:J.trouves,fidele:J.fidele,vus:[...J.duel.vus],histoire:J.histoire.state.ToJson()}))}catch(e){console.info('partie non enregistrée')}},
+  reprendre(p){Object.assign(J,{prenom:p.prenom,fille:p.fille,sac:p.sac,equipe:p.equipe,reserve:p.reserve,rencontres:p.rencontres,brassins:p.brassins||0,bourse:p.bourse||0,trouves:p.trouves||[],fidele:p.fidele||0});p.vus.forEach(x=>J.duel.vus.add(x));J.histoire.state.LoadJson(p.histoire)}
 };

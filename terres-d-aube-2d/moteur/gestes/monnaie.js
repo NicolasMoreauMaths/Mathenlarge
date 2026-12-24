@@ -2,8 +2,7 @@
 //   payer  : poser juste le prix de ce que l'on achète ; la marchande donne un objet à la fois, tant que l'argent suffit.
 //   rendre : compléter le prix d'un objet pour arriver à ce que le client a donné ; on repart du prix, et chaque pièce le fait monter.
 // Tout est compté en centièmes : 0,45 écu = 45.
-import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';
-export const ecus=c=>c%100?(c/100).toFixed(2).replace('.',','):String(c/100);
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {ecus} from '../monnaie.js';
 export class Monnaie{
   constructor(G,C){this.G=G;this.C=C;this.pose=[];this.payer=C.sens=='payer';this.but=this.payer?C.prix*C.nombre:C.donne-C.prix}
   // Une pièce : l'image du métal, et sa valeur gravée au milieu.

@@ -16,7 +16,7 @@ if quoi=='persos':
         if len(sys.argv)>2 and n not in sys.argv[2:]:continue
         TE=np.array(FAM.get(n,{}).get('nuance',[1,1,1]),np.float32);VOLE=FAM.get(n,{}).get('vole',0);fs=sorted(glob.glob(dos+'/*.png'))
         if not fs:continue
-        C=Image.open(fs[0]).width;hum=C==290;pied=(145,216.9) if hum else (105,145.4);P=[]
+        C=Image.open(fs[0]).width;hum=C==290;pied=(145,216.9) if hum else (130,192.9) if C==260 else (105,145.4);P=[]
         for f in fs:
             g,d,i=re.match(r'(.*)_(\d)_(\d\d)\.png',os.path.basename(f)).groups();im=Image.open(f).convert('RGBA')
             a=np.asarray(im).astype(np.float32)/255;rgb,al=np.clip(a[...,:3]*TE,0,1),a[...,3:]

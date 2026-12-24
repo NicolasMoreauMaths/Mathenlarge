@@ -20,6 +20,6 @@ export class Acteur{
   maj(dt,pas,jour,teinte){if(this.mort)return;const G=this.D.gestes[this.g],P=this.P;this.t+=G.metres?pas/G.metres*G.duree:dt;
     if(this.dir!==this.vise&&(this.tourne-=dt)<=0){const d=(this.vise-this.dir+8)%8;this.dir=(this.dir+(d<=4?1:7))%8;this.tourne=.045}
     const L=G.images[this.dir]||G.images[this.vise]||Object.values(G.images)[0],n=L.length,i=Math.floor(this.t/G.duree*n)%n,[cx,cy,w,h,ox,oy]=L[i],X=P.X(this.x),vole=this.D.vole?this.D.vole+.06*Math.sin((this.air=(this.air||Math.random()*6)+dt*2.4)):0,Y=P.Y(this.y,this.z+vole),e=this.e,u=this.m.u;
-    u.uCadre.set([cx,cy,w,h]);u.uRect.set([X+ox*e,Y+oy*e,w*e,h*e]);u.uPied=P.profondeur(this.y);u.uTeinte.set([teinte[0],teinte[1],teinte[2],this.voile??1]);this.m.zIndex=100+(P.K.nord-this.y)*10;this.tete=Y+oy*e;
+    u.uCadre.set([cx,cy,w,h]);u.uRect.set([X+ox*e,Y+oy*e,w*e,h*e]);u.uPied=P.profondeur(this.y);u.uTeinte.set([teinte[0],teinte[1],teinte[2],this.voile??1]);u.uEclat=this.eclat||0;this.m.zIndex=100+(P.K.nord-this.y)*10;this.tete=Y+oy*e;
     const s=this.larg*P.k,o=this.o.u,sol=P.Y(this.y,this.sol||0);o.uRect.set([X-s*(1+.35*jour),sol-s*.62-s*.2*jour,s*(2+.35*jour),s*1.2]);o.uPied=P.profondeur(this.y);this.m.visible=this.o.visible=this.visible}
 }

@@ -10,11 +10,13 @@ P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json')
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
 # Garçon : un roux soutenu, bien distinct de la peau.
 P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
-_g=json.load(open(S+'/atelier/gens_halle.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g['familiers'])
+for _f in('gens_halle','gens_route2'):
+    _g=json.load(open(S+f'/atelier/{_f}.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g.get('familiers',{}))
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=40
 humain=nom in P['personnages']
-bpy.ops.import_scene.gltf(filepath=S+f'/src/glb/{"humains" if humain else nom}.glb')
+MONSTRE=json.load(open(S+'/atelier/monstres.json')).get(nom)
+if not MONSTRE:bpy.ops.import_scene.gltf(filepath=S+f'/src/glb/{"humains" if humain else nom}.glb')
 for o in list(s.objects):
     if o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
 def teinter(im,R):
@@ -38,6 +40,9 @@ def matiere(m,teinte,cache={}):
     t.links.new(x.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.62;b.inputs['Specular IOR Level'].default_value=.25
     b.inputs['Subsurface Weight'].default_value=.12;b.inputs['Subsurface Scale'].default_value=.05;b.inputs['Subsurface Radius'].default_value=(1,.4,.25)
     cache[k]=n;return n
+if MONSTRE:
+    from accorder import monstre
+    arm,ECH,VOL=monstre(s,MONSTRE,teinter)
 arm=next(o for o in s.objects if o.type=='ARMATURE');rac=arm
 while rac.parent: rac=rac.parent
 if humain:
@@ -51,6 +56,7 @@ if humain:
             o.material_slots[0].material=matiere(o.material_slots[0].material,g[o.name])
             for f in o.data.polygons: f.use_smooth=True
     ech=p['taille']
+elif MONSTRE:ech=ECH
 else:
     for o in s.objects:
         if o.type=='MESH':
@@ -59,9 +65,20 @@ else:
 piv=bpy.data.objects.new('pivot',None);s.collection.objects.link(piv);rac.parent=piv;piv.scale=(ech,)*3
 arm.animation_data_create()
 for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
-vol=.35 if not humain and 'Idle' not in bpy.data.actions else 0
-C=(290 if humain else 210)*Z
-camera(s,0,0,0,C,C,PPM,z=.8 if humain else .45)
+vol=VOL if MONSTRE else .35 if not humain and 'Idle' not in bpy.data.actions else 0
+C=(290 if humain else 260 if MONSTRE else 210)*Z
+camera(s,0,0,0,C,C,PPM,z=.8 if humain else .7 if MONSTRE else .45)
+def cadrer(): # on ne calcule que la partie de l'image où se tient le monstre
+    from bpy_extras.object_utils import world_to_camera_view as vue
+    d=bpy.context.evaluated_depsgraph_get();xs=[];ys=[]
+    for o in s.objects:
+        if o.type!='MESH':continue
+        e=o.evaluated_get(d);m=e.to_mesh();M=e.matrix_world
+        for v in m.vertices:
+            p=vue(s,s.camera,M@v.co);xs.append(p.x);ys.append(p.y)
+        e.to_mesh_clear()
+    r=s.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=max(0,min(xs)-.015),min(1,max(xs)+.015),max(0,min(ys)-.015),min(1,max(ys)+.015)
+    if min(xs)<0 or max(xs)>1 or min(ys)<0 or max(ys)>1:print('DEBORDE',s.render.filepath[-30:],[round(v,2) for v in(min(xs),max(xs),min(ys),max(ys))],flush=True)
 soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
 D=S+('/rendu/persos/' if Z==1 else '/rendu/portraits/')+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
 s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
@@ -70,6 +87,6 @@ for geste,n,dirs in gestes:
     for d in dirs:
         piv.rotation_euler[2]=math.radians(45*int(d));piv.location.z=vol
         for i in range(int(n)):
-            f=lon*i/int(n);s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png'
+            f=lon*i/int(n);s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png';cadrer() if MONSTRE else None
             if not os.path.exists(s.render.filepath): bpy.ops.render.render(write_still=True)
 print('FAIT',nom)

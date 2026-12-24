@@ -3,9 +3,9 @@
 const arr=x=>Math.round(x*100)/100;
 export const Regles={F:null,
   // Un Familier prêt pour le duel. niv : niveau ; r : nombres changés pour ce duel (contenu/duels.json).
-  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att,def:r.def??b.def,vit:b.vit,attaques:b.attaques,visee:0}},
+  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);const S=g.sauvages,n=Math.max(0,niv-g.niveau_depart);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att+Math.floor(n/S.attaque_tous_les),def:r.def??b.def+Math.floor(n/S.defense_tous_les),vit:b.vit,attaques:b.attaques,visee:0}},
   // Un membre de l'équipe de l'élève : ses points gagnés s'ajoutent, et il garde les PV qu'il lui reste.
-  membre(f){const m=this.creer(f.id,{},f.niv);m.f=f;m.pv=f.pv;m.att+=f.att;m.def+=f.def;return m},
+  membre(f){const b=this.F.familiers[f.id],m=this.creer(f.id,{att:b.att,def:b.def},f.niv);m.f=f;m.pv=f.pv;m.att+=f.att;m.def+=f.def;return m},
   // L'attaque choisie par l'ordinateur : souvent la plus forte, parfois une autre.
   choisir(a,d,hasard=.3){const L=a.attaques;return Math.random()<hasard?L[Math.random()*L.length|0]:L.reduce((m,x)=>this.coup(a,d,x).degats>this.coup(a,d,m).degats?x:m)},
   // Une erreur de calcul crédible, pour ceux qui truquent les nombres : défense oubliée, anneau oublié, défense ajoutée…
@@ -16,6 +16,8 @@ export const Regles={F:null,
   // Où tombe la barre après le coup.
   apres(d,n){return Math.max(0,arr(d.pv-n))},
   moitie(f){return arr(f.pvMax/2)},
+  // La part d'un Lien : [1, 3] = un tiers de tous les PV.
+  part(f,[a,b]){return arr(f.pvMax/b*a)},
   // Le repère avance de 1 en 1, ou de 0,5 en 0,5 dès qu'un nombre du calcul a une virgule.
   pas(c,cible){return[c.passe,c.def,cible.pv].every(Number.isInteger)?1:.5}
 };

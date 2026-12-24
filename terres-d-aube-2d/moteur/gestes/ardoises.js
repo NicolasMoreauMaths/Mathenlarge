@@ -1,6 +1,6 @@
 // Le Boulanger : trois ardoises, une seule a été truquée. Les deux autres vont ensemble, c'est ce qui la trahit.
 // L'élève frotte l'ardoise fausse pour l'effacer, puis écrit le bon prix à la craie, chiffre par chiffre.
-import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {ecus} from './monnaie.js';import {Ecran} from '../ecran.js';
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {ecus} from '../monnaie.js';import {Ecran} from '../ecran.js';
 const CRAIE={fontFamily:'Fredoka',fontWeight:'500',fill:0xf4f1e6};
 export class Ardoises{
   constructor(G,C){this.G=G;this.C=C;this.choix=null;this.chiffres=[0,0,0];this.saisie=0}

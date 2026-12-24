@@ -248,7 +248,7 @@ L.new(c,b.inputs['Base Color']);b.inputs['Roughness'].default_value=.95;b.inputs
 hh,hp=tex(nt,ch(H+'hp_03_h.png',True),(4.5,4.5,0,0)),tex(nt,ch(H+'hp_04_h.png',True),(3.4,3.4,0,0));hb=lum(tp.outputs[0],(0,.6))
 ht=melange(s1.outputs[0],hh.outputs[0],hp.outputs[0]);ht=melange(s1.outputs[1],ht,hb);bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.55;bu.inputs['Distance'].default_value=.12;L.new(ht,bu.inputs['Height']);L.new(bu.outputs[0],b.inputs['Normal'])
 mh=bpy.data.materials.new('brins');mh.use_nodes=True;N,L=noeuds(mh);nt=mh.node_tree;b2=N['Principled BSDF'];q2=tex(nt,M2,CM);se=N.new('ShaderNodeSeparateColor');L.new(q2.outputs[0],se.inputs[0])
-pied=melange(se.outputs[1],lin('#4c8632') if ZONE=='village' else h1_,lin('#7fa63a') if ZONE=='village' else h2_);bout=melange(se.outputs[1],lin('#7fbf4a'),lin('#c0d65c'));ge=N.new('ShaderNodeNewGeometry');sx=N.new('ShaderNodeSeparateXYZ');L.new(ge.outputs['Position'],sx.inputs[0]);mz=N.new('ShaderNodeMapRange');L.new(sx.outputs[2],mz.inputs[0]);mz.inputs[1].default_value=.02;mz.inputs[2].default_value=.36 if ZONE=='village' else .62
+pied=melange(se.outputs[1],lin('#4c8632') if ZONE=='village' else h1_,lin('#7fa63a') if ZONE=='village' else h2_);bout=melange(se.outputs[1],*[lin(c_) for c_ in D.get('sol',{}).get('bout',['#7fbf4a','#c0d65c'])]);ge=N.new('ShaderNodeNewGeometry');sx=N.new('ShaderNodeSeparateXYZ');L.new(ge.outputs['Position'],sx.inputs[0]);mz=N.new('ShaderNodeMapRange');L.new(sx.outputs[2],mz.inputs[0]);mz.inputs[1].default_value=.02;mz.inputs[2].default_value=.36 if ZONE=='village' else .62
 oi=N.new('ShaderNodeObjectInfo');hv=N.new('ShaderNodeHueSaturation');L.new(melange(mz.outputs[0],pied,bout),hv.inputs['Color']);ma=N.new('ShaderNodeMapRange');L.new(oi.outputs['Random'],ma.inputs[0]);ma.inputs[3].default_value=1.2;ma.inputs[4].default_value=1.6;L.new(ma.outputs[0],hv.inputs['Value']);L.new(hv.outputs[0],b2.inputs['Base Color']);b2.inputs['Roughness'].default_value=.9;b2.inputs['Specular IOR Level'].default_value=.05
 tl=N.new('ShaderNodeBsdfTranslucent');L.new(hv.outputs[0],tl.inputs[0]);mk=N.new('ShaderNodeMixShader');mk.inputs[0].default_value=.4;L.new(b2.outputs[0],mk.inputs[1]);L.new(tl.outputs[0],mk.inputs[2]);L.new(mk.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
 _g=lambda d,a,b:(lambda t:t*t*(3-2*t))(np.clip((d-a)/(b-a),0,1))
@@ -271,8 +271,9 @@ g=N.new('ShaderNodeNewGeometry');no=N.new('ShaderNodeTexNoise');no.inputs['Scale
 tr=N.new('ShaderNodeBsdfTransparent');mx=N.new('ShaderNodeMixShader');al=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],al.inputs[0]);al.inputs[1].default_value=.36;al.inputs[2].default_value=.6;al.inputs[3].default_value=.45;al.inputs[4].default_value=1
 L.new(al.outputs[0],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(b.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
 o=grille('mer',C['x']-3 if 'x' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
+EAUX=[]
 for P,l in RU:  # le ruisseau : une nappe d'eau posée dans son lit
-    x0,x1=min(p[0] for p in P),max(p[0] for p in P);y0,y1=min(p[1] for p in P)-2,max(p[1] for p in P)+2;xs,ys=np.arange(max(x0,BX0),x1,.25),np.arange(y0,y1,.25);X,Y=np.meshgrid(xs,ys);w=len(xs);ok=((segs(P,X,Y)<l+.45)&(dmer(X,Y)<-.35))[:-1,:-1].ravel();i=np.arange(X.size).reshape(X.shape)[:-1,:-1].ravel()[ok]
+    g0=(l+1 if C.get('sec') else 0);x0,x1=min(p[0] for p in P)-g0,max(p[0] for p in P)+g0;y0,y1=min(p[1] for p in P)-2-g0,max(p[1] for p in P)+2+g0;x0,y0=(math.floor(x0*4)/4,math.floor(y0*4)/4) if g0 else (x0,y0);xs,ys=np.arange(max(x0,BX0),x1,.25),np.arange(y0,y1,.25);X,Y=np.meshgrid(xs,ys);w=len(xs);ici=(segs(P,X,Y)<l+.45)&(dmer(X,Y)<-.35);ici&=~np.logical_or.reduce([segs(P_,X,Y)<l_+.45 for P_,l_ in EAUX]) if EAUX else True;EAUX.append((P,l));ok=ici[:-1,:-1].ravel();i=np.arange(X.size).reshape(X.shape)[:-1,:-1].ravel()[ok]
     me=bpy.data.meshes.new('ruisseau');me.from_pydata(np.stack([X,Y,np.full(X.shape,-.2)],-1).reshape(-1,3).tolist(),[],np.stack([i,i+1,i+w+1,i+w],1).tolist());me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));o=bpy.data.objects.new('ruisseau',me);s.collection.objects.link(o)
     mr_=bpy.data.materials.new('ruisseau');mr_.use_nodes=True;N,L=noeuds(mr_);b=N['Principled BSDF'];b.inputs['Base Color'].default_value=(*lin('#3aa0b4'),1);b.inputs['Roughness'].default_value=.12;b.inputs['Specular IOR Level'].default_value=.5;g_=N.new('ShaderNodeNewGeometry');no_=N.new('ShaderNodeTexNoise');no_.inputs['Scale'].default_value=2.6;L.new(g_.outputs['Position'],no_.inputs['Vector']);bu_=N.new('ShaderNodeBump');bu_.inputs['Strength'].default_value=.3;bu_.inputs['Distance'].default_value=.2;L.new(no_.outputs[0],bu_.inputs['Height']);L.new(bu_.outputs[0],b.inputs['Normal'])
     tr_=N.new('ShaderNodeBsdfTransparent');mx_=N.new('ShaderNodeMixShader');mx_.inputs[0].default_value=.7;L.new(tr_.outputs[0],mx_.inputs[1]);L.new(b.outputs[0],mx_.inputs[2]);L.new(mx_.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0]);me.materials.append(mr_);o.pass_index=2;o.visible_shadow=False
@@ -310,11 +311,12 @@ if p:
     for sy in(-.95,.95):poser('Corner_Exterior_Wood',x,p['de'][1]+sy,0,1,z-2.75)
 for p in D.get('planchers',[]):  # pont de bois : plancher, puis une rambarde de chaque côté
     a,b=np.array(p['de'],float),np.array(p['a'],float);l=np.hypot(*(b-a));n=max(1,round(l/2));r=math.degrees(math.atan2(*(b-a)[::-1]))
-    for i in range(n):
-        q=a+(b-a)*(i+.5)/n;M=Matrix.Translation((*q,p['hauteur']))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l/n/2,p['demi']+.12,1,1))
+    CA=float(os.environ.get('CASSE','0'));BOUTS=[((l-CA)/4/l,(l-CA)/2/l),(1-(l-CA)/4/l,(l-CA)/2/l)] if CA else [((i+.5)/n,1/n) for i in range(n)]
+    for ou_,part_ in BOUTS:
+        q=a+(b-a)*ou_;M=Matrix.Translation((*q,p['hauteur']))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l*part_/2,p['demi']+.12,1,1))
         for o,mm_ in PIECES['Floor_WoodDark']:z=bpy.data.objects.new('pont',o.data);z.matrix_world=M@mm_;s.collection.objects.link(z);z.pass_index=1
         for c_ in(-1,1):
-            u=q+np.array([-math.sin(math.radians(r)),math.cos(math.radians(r))])*c_*(p['demi']+.16);M=Matrix.Translation((*u,p['hauteur']-.1))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l/n/2,1,1,1))
+            u=q+np.array([-math.sin(math.radians(r)),math.cos(math.radians(r))])*c_*(p['demi']+.16);M=Matrix.Translation((*u,p['hauteur']-.1))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Diagonal((l*part_/2,1,1,1))
             for o,mm_ in PIECES['Prop_WoodenFence_Single']:z=bpy.data.objects.new('rambarde',o.data);z.matrix_world=M@mm_;s.collection.objects.link(z);z.pass_index=5
 for q in D['lanternes']:
     x,y=q[:2];h=q[2] if len(q)>2 else 0;poser('Corner_Exterior_Wood',x,y,0,.85,h-.1);poser('Lantern_Wall',x,y-.1,0,.75,h+1.35);LAMPES.append((x,y-.72,h+1.5,1.25));OBST.append((x,y,.2))
@@ -373,11 +375,13 @@ if 'falaise' in V and ZONE!='village':
             t=rng.random();q=a+(b-a)*t;v=(b-a)/max(1e-6,np.hypot(*(b-a)));nn_=np.array([v[1],-v[0]])
             for dd_,zz_ in((-.05,-.5),(1.0,-3.6),(1.9,C['mer']-.2),(3.2,C['mer']-.5)):
                 if rng.random()<{-.5:.5,-3.6:.34}.get(zz_,.8):e=rng.uniform(*g['echelle'])*(.55 if zz_>-1 else 1);w=q+nn_*(dd_+rng.uniform(-.3,.5));poser(g['modeles'][rng.integers(3)],*w,rng.uniform(0,360),e,zz_)
+if ZONE!='village':
+    g=V.get('falaise') or V['rochers']
     for P,l in RU:
         for a,b in zip(P,P[1:]):
             for _ in range(2):
                 q=np.array(a)+(np.array(b)-np.array(a))*rng.random();v=np.array(b)-np.array(a);v=v/max(1e-6,np.hypot(*v));q=q+np.array([-v[1],v[0]])*rng.choice([-1,1])*(l+rng.uniform(-.25,.25))
-                if autour_de(dm,*q)<-1.5 and not any(abs(q[0]-t['de'][0])<t['demi']+.7 for t in D['planchers']):poser(g['modeles'][rng.integers(3)] if rng.random()<.35 else V['cailloux']['modeles'][rng.integers(3)],*q,rng.uniform(0,360),rng.uniform(.18,.4) if 0 else rng.uniform(.22,.5),-.3)
+                if autour_de(dm,*q)<-1.5 and all(float(segs([t['de'],t['a']],np.array([q[0]]),np.array([q[1]]))[0])>t['demi']+.7 for t in D['planchers']):poser(g['modeles'][rng.integers(3)] if rng.random()<.35 else V['cailloux']['modeles'][rng.integers(3)],*q,rng.uniform(0,360),rng.uniform(.18,.4) if 0 else rng.uniform(.22,.5),-.3)
     for x,y in D['champignons']:
         for _ in range(4):e=rng.uniform(.9,1.9);poser('Mushroom_Common',x+rng.uniform(-.45,.45),y+rng.uniform(-.4,.4),rng.uniform(0,360),e)
     for x,y in D['champignons']:LAMPES.append((x,y-.3,.45,-.16))
@@ -423,7 +427,7 @@ if quoi=='plan':
     else:
         q=D['marche'];ok=(dmer(X,Y)<-1.)&(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])&(druis(X,Y)>.35)&(dplat(X,Y)>.45)
         for t in D['planchers']:
-            d_=segs([t['de'],t['a']],X,Y);dd_=(np.abs(X-t['de'][0])<t['demi']+.5)&(Y>t['de'][1])&(Y<t['a'][1]);ok=np.where(dd_,d_<t['demi']-.25,ok)
+            d_=segs([t['de'],t['a']],X,Y);a_,b_=np.array(t['de'],float),np.array(t['a'],float);l_=np.hypot(*(b_-a_));v_=(b_-a_)/l_;le_=(X-a_[0])*v_[0]+(Y-a_[1])*v_[1];tr_=np.abs((X-a_[0])*v_[1]-(Y-a_[1])*v_[0]);dd_=(tr_<t['demi']+.5)&(le_>0)&(le_<l_);ok=np.where(dd_,d_<t['demi']-.25,ok)
     for q in PERCE:ok|=(segs(q['points'],X,Y)<q['largeur']-.1)&(Y<q['nord'])
     for m in D['maisons']:
         a=math.radians(-m['tourne']);u=(X-m['ou'][0])*math.cos(a)-(Y-m['ou'][1])*math.sin(a);v=(X-m['ou'][0])*math.sin(a)+(Y-m['ou'][1])*math.cos(a);ok&=~((abs(u)<m['demi'][0]+.35)&(abs(v)<m['demi'][1]+.45))

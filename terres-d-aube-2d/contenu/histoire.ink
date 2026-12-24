@@ -1,7 +1,8 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1 et Halle-Grain.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain et la Route 2.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
-//   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné.
+//   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
+//   14 la Route 2 est commencée, 15 le pont est réparé, 16 le faux péage est démasqué.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -28,6 +29,17 @@ VAR aide_fromage = false
 VAR aide_pains = false
 VAR porte_vue = false
 VAR anselme_vu = false
+VAR gaspard_vu = false
+VAR ines_vue = false
+VAR ines_battue = false
+VAR mathis_vu = false
+VAR mathis_battu = false
+VAR elsa_vue = false
+VAR elsa_battue = false
+VAR line_vue = false
+VAR peage_vu = false
+VAR part_juste = false
+VAR grotte_vue = false
 
 === intro ===
 >>> plan intro_mer
@@ -532,6 +544,24 @@ Les lourdes portes s'ouvrent. Un vieil homme en sort, tranquille, une balance à
 >>> objectif arene
 -> END
 
+=== gaspard ===
+// La boutique : la vraie bourse de l'élève. On peut y revenir autant que l'on veut.
+{ not gaspard_vu:
+    ~ gaspard_vu = true
+    Gaspard : Approche, approche ! Gaspard, marchand voyageur. Potions, Liens, tout pour la route !
+    Gaspard : Mes prix à moi, le Brouilleur ne les a pas changés. Je dors dans ma charrette, dessus.
+    Gaspard : Et j'ai une règle. Trois fois le compte juste, et je t'offre une potion.
+- else:
+    { etape >= 13:
+        Gaspard : Un Emblème ! Pour les vrais voyageurs, j'ai sorti les Super Potions.
+    - else:
+        Gaspard : Te revoilà ! Qu'est-ce qu'il te faut ?
+    }
+}
+>>> acheter boutique
+Gaspard : { victoire: Bonne route, {prenom} ! | Reviens quand tu veux. Je ne bouge pas. }
+-> END
+
 === porte ===
 ~ porte_vue = true
 >>> plan arene
@@ -540,13 +570,16 @@ Un mot est cloué sur la porte : « Arène fermée. Je n'ouvrirai que lorsque to
 -> END
 
 === route2 ===
-Une charrette cassée barre la Route 2. Le charron a laissé un mot : « Je reviens bientôt avec une roue neuve. »
->>> reculer 18.3 1.1
+{ etape < 13:
+    Une charrette cassée barre la Route 2. Le charron a laissé un mot : « Je reviens bientôt avec une roue neuve. »
+    >>> reculer 18.3 1.1
+}
 -> END
 
 === anselme ===
 { etape >= 13:
-    Anselme : L'Emblème te va bien. Repose tes Familiers. La Route 2 sera bientôt réparée.
+    Anselme : L'Emblème te va bien. La charrette est réparée : la Route 2 est ouverte, à l'est.
+    Anselme : Repose tes Familiers. Et reviens me voir quand tu veux.
     >>> soigner
     -> END
 }
@@ -581,6 +614,211 @@ Anselme : Au centième près... Cela faisait bien longtemps. L'Emblème du Grain
 Anselme : Huit Pierres d'Aube, huit arènes. Garde l'œil ouvert, sur la route. On ne sait jamais qui compte, ni pour qui.
 >>> soigner
 >>> plan jeu
->>> objectif rien
 >>> fin grain
+>>> objectif route2
+-> END
+
+// ---------------------------------------------------------------- LA ROUTE 2
+
+=== collines ===
+// La première fois que l'on arrive sur la Route 2.
+~ etape = 14
+>>> plan collines
+Derrière Halle-Grain, les collines sont rousses toute l'année. La route file vers l'est, jusqu'à la montagne.
+>>> plan grotte
+Tout au bout, il y a une grotte. On dit que l'écho y répète ce qu'on lui dit... mais jamais tout à fait pareil.
+>>> plan jeu
+>>> objectif pont
+-> END
+
+=== ines ===
+{ ines_battue:
+    Inès : Je m'entraîne ! La prochaine fois, c'est moi qui gagne.
+    { etape == 14: Inès : Le pont est cassé, un peu plus loin. Va voir Line, la charpentière. }
+    -> END
+}
+{ not ines_vue:
+    ~ ines_vue = true
+    Inès : Stop ! Ici, celui qui passe se bat en duel. C'est la règle.
+    Inès : Bon, d'accord. C'est MA règle.
+- else:
+    Inès : Ah, tu reviens ! Prêt{fille:e} pour un duel ?
+}
+>>> proposer ines
+{ not accepte:
+    Inès : Pfff. Passe, alors. Mais je t'attends ici !
+    -> END
+}
+>>> combat ines
+{ victoire:
+    ~ ines_battue = true
+    >>> geste ines Hit_A
+    Inès : Oh non ! Bon. Tu as le droit de passer. Même deux fois.
+- else:
+    >>> geste ines Cheer
+    Inès : Gagné ! Repose-toi chez Mathis, son feu est juste à côté.
+    >>> soigner
+}
+-> END
+
+=== mathis ===
+{ not mathis_vu:
+    ~ mathis_vu = true
+    Mathis : Bienvenue au camp ! Le feu est à tout le monde. Assieds-toi, tes Familiers ont besoin de souffler.
+    >>> soigner
+    Mathis : Dans les hautes herbes du coin, il y a des Champouins et des Corbillots. Ils grandissent vite, ces petits-là !
+- else:
+    Mathis : Encore toi ! Viens te réchauffer.
+    >>> soigner
+}
+{ mathis_battu:
+    Mathis : Et merci pour le duel. J'ai encore des étincelles plein les yeux.
+    -> END
+}
+>>> proposer mathis
+{ not accepte:
+    Mathis : Pas de souci. Le feu ne s'éteint jamais, ici.
+    -> END
+}
+>>> combat mathis
+{ victoire:
+    ~ mathis_battu = true
+    Mathis : Quelle flambée ! Tiens, prends ça. C'est ma recette, elle remonte n'importe qui.
+    >>> donner super_potion 1
+- else:
+    Mathis : Ça chauffe, hein ? Reste un peu près du feu.
+}
+>>> soigner
+-> END
+
+=== line ===
+{ etape >= 15:
+    Line : Mon pont tient bon ! 9 planches de 40 cm, et pas un trou.
+    -> END
+}
+{ not line_vue:
+    ~ line_vue = true
+    >>> plan pont
+    Line : Halte ! N'avance plus, le pont est cassé. Moi, c'est Line. Je suis charpentière.
+    Line : Cette nuit, quelqu'un a retiré les planches, une par une. Il reste un trou de 3,60 m.
+    Line : J'ai trois tas de planches, et chaque tas a sa largeur. Si ça tombe juste, le pont tiendra. Sinon, plouf !
+- else:
+    Line : Le trou fait toujours 3,60 m. On s'y remet ?
+}
+>>> plan jeu
+>>> defi pont
+{ not victoire:
+    Line : Prends ton temps. La rivière ne va pas se sauver.
+    -> END
+}
+~ etape = 15
+Line : Ça ne bouge plus ! Tu as l'œil, toi. Tiens, c'est ta part du travail.
+>>> gagner 250
+Line : Et fais attention, de l'autre côté. Ce matin, quelqu'un a installé un péage. Il n'y a jamais eu de péage ici !
+>>> objectif peage
+-> END
+
+=== trou ===
+Il manque trop de planches. En bas, l'eau file à toute vitesse.
+>>> reculer 28.6 0.1
+{ not line_vue: -> line }
+-> END
+
+=== elsa ===
+{ elsa_battue:
+    Elsa : J'ai rempli trois pages de notes ! Regarde bien les plantes, elles racontent tout.
+    -> END
+}
+{ not elsa_vue:
+    ~ elsa_vue = true
+    Elsa : Chut... Tu vois ce champignon ? Il a bougé. C'est un Champouin !
+    Elsa : Je suis botaniste. J'étudie les plantes. Et ceux qui font semblant d'en être.
+- else:
+    Elsa : Ah, te revoilà. Mon carnet est prêt.
+}
+>>> proposer elsa
+{ not accepte:
+    Elsa : Une autre fois, alors. Je ne bouge pas, je compte les pétales.
+    -> END
+}
+>>> combat elsa
+{ victoire:
+    ~ elsa_battue = true
+    Elsa : Magnifique ! Voilà deux Liens ⅓. Ils sont faits pour les Familiers bien fatigués.
+    >>> donner tiers 2
+- else:
+    Elsa : Très intéressant. J'ai tout noté. Tu veux que je les soigne ?
+}
+>>> soigner
+-> END
+
+=== peage ===
+{ etape >= 16: -> END }
+{ peage_vu: -> encore }
+~ peage_vu = true
+>>> plan peage
+Péagiste : Halte ! Péage obligatoire. Le tarif, c'est un quart de ta bourse. Pas un sou de moins !
+Gaspard : Ah, {prenom} ! Tu tombes bien. J'ai 6 écus. Il me demande 2,50 écus, et il dit que c'est un quart.
+Péagiste : Évidemment que c'est un quart ! C'est écrit sur le panneau !
+Gaspard : Moi, je sais rendre la monnaie. Mais les quarts... Tu veux bien vérifier avec mes pièces ?
+-> compter
+= encore
+>>> plan peage
+{ part_juste:
+    Péagiste : Je t'ai dit de partir ! Il n'y a rien à voir ici !
+    -> demasque
+}
+Péagiste : Alors ? On paye, ou on fait demi-tour ?
+-> compter
+= compter
+>>> defi quart
+{ not victoire:
+    Péagiste : Ha ha ! Personne ne vérifie jamais les quarts.
+    >>> plan jeu
+    >>> reculer 44.6 0.7
+    -> END
+}
+~ part_juste = true
+Gaspard : 4 parts de 1,50 écu ! Un quart de 6 écus, c'est 1,50 écu. Pas 2,50 !
+Péagiste : Je... C'est... Le panneau est neuf, voilà tout !
+Gaspard : Et depuis quand il y a un péage, ici ?
+-> demasque
+= demasque
+Son casque glisse. Dessous, il y a un masque que tu connais bien.
+>>> renommer peagiste Brouilleur
+Brouilleur : Grrr ! D'abord le marché, maintenant le péage ! Tu vas voir ce que ça coûte, de savoir compter !
+>>> combat peage
+{ not victoire:
+    Brouilleur : Un quart, un tiers, une moitié... Quand je les mélange, tout le monde se trompe !
+    >>> renommer peagiste Péagiste
+    >>> soigner
+    Gaspard t'aide à te relever. Il a encore toutes ses pièces dans la main.
+    >>> plan jeu
+    >>> reculer 44.6 0.7
+    -> END
+}
+~ etape = 16
+Brouilleur : Ça suffit ! Le Faussaire est déjà dans la grotte. Et là-bas, même les échos mentent !
+>>> fuir peagiste 54.6 5.5
+Gaspard : Mes 6 écus sont sauvés ! Je m'installe ici. Si tu manques de quelque chose, viens me voir.
+>>> soigner
+>>> plan jeu
+>>> objectif grotte
+-> END
+
+=== grotte ===
+{ grotte_vue:
+    La grotte est toute noire. Même ta lanterne n'éclaire pas le fond.
+    -> END
+}
+{ etape < 16: -> END }
+~ grotte_vue = true
+>>> plan grotte
+Un souffle froid sort de la montagne. Tu lèves ta lanterne.
+Tu appelles : « Il y a quelqu'un ? »
+« ... quelqu'un ? » répond l'écho. Puis, tout bas : « ... il y a... {prenom}... »
+Ton Familier recule d'un pas. Toi, tu n'as jamais dit ton prénom.
+>>> plan jeu
+>>> objectif rien
+>>> fin grotte
 -> END

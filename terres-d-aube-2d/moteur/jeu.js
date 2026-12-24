@@ -1,5 +1,5 @@
 // Le chef d'orchestre de la version 2D : charge les contenus, fait vivre le monde, lit l'histoire et exécute ses ordres.
-import * as T from '../lib/bibliotheques.js';import {cap} from './acteurs.js';import {Lieux} from './lieux.js';import {Equipe} from './equipe.js';import {Bivouac} from './bivouac.js';import {UI,el,fr,ico,typo} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Duel} from './duel.js';import {Gestes} from './gestes.js';
+import * as T from '../lib/bibliotheques.js';import {cap} from './acteurs.js';import {Lieux} from './lieux.js';import {Equipe} from './equipe.js';import {Bivouac} from './bivouac.js';import {UI,el,fr,ico,typo} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Duel} from './duel.js';import {Gestes} from './gestes.js';import {grandir} from './evolution.js';import {ecus,mot} from './monnaie.js';
 const $=s=>document.querySelector(s),pause=ms=>new Promise(r=>setTimeout(r,ms)),PARAM=new URLSearchParams(location.search),lisser=k=>k*k*(3-2*k);
 const tactile=matchMedia('(pointer:coarse)').matches;const telephone=Ecran.telephone; // le reste (ordinateur, tablette) suit ordinateur.css
 document.body.classList.toggle('tactile',tactile);document.body.classList.toggle('telephone',telephone);
@@ -28,7 +28,7 @@ function creation(){const c=UI.ouvrir(`<div class="carte"><h2>Qui es-tu ?</h2><d
 async function poserHeros(x,y,cap,jour=J.jour){J.heros=await J.troupe.creer(J.fille?'heros_fille':'heros_garcon',{fantome:.8});J.heros.poser(x,y,Lieux.plancher(x,y));J.heros.dir=J.heros.vise=cap;J.trace=[];J.elan=0;await Lieux.compagnon()}
 function commencer(){$('#titre').remove();$('#hud').hidden=false;commandes();majSon();majCiel();J.mode='jeu'}
 async function nouvelle(){await UI.fondu(true);const D=J.D.partie.depart,z=PARAM.get('zone')||D.zone;if(J.zone!==z){Lieux.quitter();await Lieux.entrer(z)}Equipe.effacer();mettre('prenom',J.prenom);mettre('fille',J.fille);J.jour=J.cible=0;
-  if(PARAM.has('duel')||PARAM.has('direct')){J.essai=true;const e=+(PARAM.get('etape')||0),f=PARAM.get('familier');J.jour=J.cible=+PARAM.get('jour')||0;mettre('etape',e);if(f){J.familier=f;J.equipe=[Equipe.creer(f),...(PARAM.get('avec')||'').split(',').filter(Boolean).map(x=>Equipe.creer(x))];mettre('starter',J.D.fam.familiers[f].nom);mettre('adversaire',J.D.fam.familiers[J.D.fam.contre[f]].nom)}for(const x of(PARAM.get('vars')||'').split(',').filter(Boolean))mettre(x,true);if(PARAM.has('sac'))J.sac={lanterne:1,potion:3,demi:4};await Lieux.actualiser();const ou=(PARAM.get('ou')||'').split(',').map(Number);await poserHeros(...(ou.length>1?[ou[0],ou[1],0]:z==D.zone?D.ou:[0,1,4]));commencer();J.plan=null;J.coupe=true;UI.fondu(false);Sons.musique(J.Z.musique);
+  if(PARAM.has('duel')||PARAM.has('direct')){J.essai=true;const e=+(PARAM.get('etape')||0),f=PARAM.get('familier');J.jour=J.cible=+PARAM.get('jour')||0;mettre('etape',e);if(f){J.familier=f;J.equipe=[Equipe.creer(f),...(PARAM.get('avec')||'').split(',').filter(Boolean).map(x=>Equipe.creer(...x.split(':').map((v,i)=>i?+v:v)))];if(PARAM.has('niveau')){const n=+PARAM.get('niveau');J.equipe[0]=Equipe.creer(f,n)}mettre('starter',J.D.fam.familiers[f].nom);mettre('adversaire',J.D.fam.familiers[J.D.fam.contre[f]].nom)}for(const x of(PARAM.get('vars')||'').split(',').filter(Boolean))mettre(x,true);if(PARAM.has('sac')){J.sac={lanterne:1,potion:3,demi:4};for(const x of PARAM.get('sac').split(',')){const[o,n]=x.split(':');if(o=='bourse')J.bourse=+n;else if(n)J.sac[o]=+n}}await Lieux.actualiser();const ou=(PARAM.get('ou')||'').split(',').map(Number);await poserHeros(...(ou.length>1?[ou[0],ou[1],0]:z==D.zone?D.ou:[0,1,4]));commencer();J.plan=null;J.coupe=true;UI.fondu(false);Sons.musique(J.Z.musique);
     if(PARAM.has('duel')){J.occupe=true;J.resultat=await J.duel.jouer(PARAM.get('duel')||'malo',{id:PARAM.get('sauvage'),niv:+PARAM.get('niv')||5});J.occupe=false}else if(!e)J.objectif('maman');return}
   await poserHeros(...D.ou);commencer();montrerPlan('intro_mer');UI.cine(true);setTimeout(()=>UI.fondu(false),200);await J.lancer('intro');Sons.musique(J.Z.musique);
   UI.note('person-simple-run','Pour te déplacer',tactile?'Touche le sol, ou glisse ton doigt.':'Avec ZQSD ou les flèches, ou en cliquant où tu veux aller.',7000)}
@@ -42,7 +42,7 @@ J.lancer=async n=>{if(J.occupe)return;J.occupe=true;J.route=null;J.touches.clear
   UI.cine(true);const H=J.histoire;H.ChoosePathString(n);while(H.canContinue){const l=typo(H.Continue().trim());if(!l)continue;
     if(l.startsWith('>>>')){const[o,...a]=l.slice(3).trim().split(/\s+/);if(!ORDRES[o]){console.error('ordre inconnu',o);continue}await ORDRES[o](...a)}
     else{const m=l.match(/^([A-ZÉ][\wéèêïîçô'-]{1,18}) : (.*)$/),q=m&&Object.values(J.gens).find(g=>g.info.nom==m[1]);if(q){J.parle=q;if(!q.info.geste)q.vers(J.heros.x,J.heros.y)}await UI.dire(m?m[1]:'',m?m[2]:l,q?.info.id)}}
-  UI.fermerDialogue();UI.cine(false);J.plan=null;for(const a of Object.values(J.gens))a.vise=a.dir0;J.parle=null;await Lieux.actualiser();J.occupe=false;J.repit=1.2;Equipe.enregistrer()};
+  UI.fermerDialogue();UI.cine(false);J.plan=null;for(const a of Object.values(J.gens))a.vise=a.dir0;J.parle=null;await Lieux.actualiser();if(J.mode=='jeu')await grandir(J);J.occupe=false;J.repit=1.2;Equipe.enregistrer()};
 function montrerPlan(n){const p=J.Z.plans[n];J.plan=p;J.planT=0;J.coupe=true}
 const ORDRES={
   plan:async n=>{UI.fermerDialogue();if(n=='jeu'){J.plan=null;return}const avant=J.plan;montrerPlan(n);if(!avant&&!n.startsWith('intro'))J.coupe=false},
@@ -53,6 +53,10 @@ const ORDRES={
   retirer:o=>{delete J.sac[o]},
   soigner:async()=>{Equipe.soigner();Lieux.compagnon();Sons.bruit('niveau',.4);etincelles(J.P.X(J.heros.x),J.P.Y(J.heros.y,.8),16,'star_08',0x8dffb0);await pause(400)},
   defi:async n=>{const ok=await J.gestes.jouer(n);mettre('victoire',ok);if(ok){J.brassins=(J.brassins||0)+(n=='potion');etincelles(J.P.X(J.heros.x),J.P.Y(J.heros.y,1));J.heros.vise=0;await J.heros.une('Cheer')}},
+  // Un habitant paye l'élève (en centièmes d'écu).
+  gagner:async n=>{const a=J.bourse;Equipe.gagner(+n);Sons.bruit('objet',.7);UI.note('sac',`${ecus(+n)} ${mot(+n)}`,`Dans ta bourse : ${a?ecus(a)+' + '+ecus(+n)+' = ':''}${ecus(J.bourse)}`);await pause(700)},
+  // Faire des achats : rien à gagner, et on peut repartir sans rien.
+  acheter:async n=>{UI.fermerDialogue();mettre('victoire',await J.gestes.jouer(n))},
   combat:async n=>{const ok=await J.duel.jouer(n);mettre('victoire',ok);await Lieux.compagnon();J.gens[J.D.duels.duels[n].personnage]?.vers(J.heros.x,J.heros.y)},
   proposer_revanche:async()=>{UI.fermerDialogue();mettre('accepte',!!await UI.confirmer('<div class="carte"><h2>Une revanche contre Malo ?</h2><p>Son Familier connaît maintenant une attaque de son type. Garde bien ta garde.</p></div>',[['Pas maintenant',0],['En duel !',1,1]],'cote'))},
   // Une question à deux réponses : contenu/partie.json, « questions ».
@@ -142,14 +146,20 @@ function camera(dt){const P=J.P,portrait=Ecran.h>Ecran.l,C=J.D.partie.commandes;
   const z=Ecran.h/(h*P.k),dec=UI.panneau&&!telephone&&$('#panneau').classList.contains('cote')?UI.panneau.offsetWidth/2/z:0,k=J.coupe?1:1-Math.exp(-dt*(J.plan?2.2:C.souplesse));J.coupe=false;const v=J.cam??={x,y,z};v.x+=(x+dec-v.x)*k; // panneau à droite : la scène se décale à gauche
   v.y+=(y-v.y)*k;v.z+=(z-v.z)*k;P.cadrer(v.x,v.y,v.z)}
 function autour(dt){const h=J.heros;if(!h||J.occupe){$('#action').hidden=true;J.proche=null;return}let m=2,q=null;for(const a of Object.values(J.gens)){const d=Math.hypot(a.x-h.x,a.y-h.y);if(d<m){m=d;q=a}}if(q!==J.proche){J.proche=q;$('#action').hidden=!q;if(q)$('#action span').textContent='Parler '+(q.info.a_qui||'à '+q.info.nom)}
+  for(const r of J.tresors)if(!r.pris&&Math.hypot(r.x-h.x,r.y-h.y)<.85){ramasser(r);return}
   if((J.repit=(J.repit||0)-dt)>0)return;
   for(const d of J.Z.declencheurs)if(Lieux.vrai(d.si)&&Math.hypot(d.ou[0]-h.x,d.ou[1]-h.y)<d.rayon){J.lancer(d.noeud);return}
   for(const p of J.Z.passages){const d=Math.hypot(p.ou[0]-h.x,p.ou[1]-h.y);if(!Lieux.vrai(p.si))continue;if(d<p.rayon){J.passer(p.vers,p.arrivee);return}if(d<11)Lieux.flairer(p.vers)}
   // un Familier sauvage touché : le duel commence
   if(J.equipe.length)for(const a of J.sauvages)if(!a.parti&&Math.hypot(a.x-h.x,a.y-h.y)<.85){rencontre(a);return}}
 async function rencontre(a){J.occupe=true;J.route=null;J.elan=0;J.touches.clear();J.stick=null;if(!lireVar('herbes_vues')){J.occupe=false;await J.lancer('herbes');J.occupe=true}J.heros.vers(a.x,a.y);a.vers(J.heros.x,J.heros.y);J.surprise(a);Sons.bruit('cri',.5);await pause(420);
-  const res=await J.duel.jouer('sauvage',{id:a.nom,niv:a.niv});J.occupe=false;if(res=='fui'){a.calme=6;a.vu=true;J.repit=2.5;await Lieux.compagnon();Equipe.enregistrer()}else{J.repit=1.2;Lieux.fuite(a);if(res===false)await J.lancer('epuise');else{await Lieux.compagnon();Equipe.enregistrer()}}}
+  const res=await J.duel.jouer('sauvage',{id:a.nom,niv:a.niv});J.occupe=false;if(res=='fui'){a.calme=6;a.vu=true;J.repit=2.5;await Lieux.compagnon();Equipe.enregistrer()}else{J.repit=1.2;Lieux.fuite(a);if(res===false)await J.lancer('epuise');else{await Lieux.compagnon();J.occupe=true;await grandir(J);J.occupe=false;Equipe.enregistrer()}}}
+// Un objet qui brille par terre : il saute dans la main du héros.
+async function ramasser(r){J.occupe=true;J.route=null;J.elan=0;r.pris=true;const h=J.heros;h.vers(r.x,r.y);Equipe.une_fois(r.id);Sons.bruit('objet',.7);r.e.alpha=0;etincelles(J.P.X(r.x),J.P.Y(r.y,.3),16);const x=r.x,y=r.y;h.une('Interact');await J.anime(.75,k=>{const q=lisser(k);Lieux.poserRoc(r,x+(h.x-x)*q,y+(h.y-.05-y)*q,.2+1.5*q+.5*Math.sin(Math.PI*k));r.o.visible=false;r.g.position.set(J.P.X(r.x),J.P.Y(r.y,.5+1.5*q));r.g.alpha=.7*(1-k*.5)});r.m.visible=false;r.g.destroy();r.e.destroy();J.tresors=J.tresors.filter(t=>t!==r);
+  if(r.bourse){const a=J.bourse;Equipe.gagner(r.bourse);UI.note('sac',`${ecus(r.bourse)} ${mot(r.bourse)}`,a?`Dans ta bourse : ${ecus(a)} + ${ecus(r.bourse)} = ${ecus(J.bourse)}`:J.D.partie.objets.bourse.premiere)}else for(const[o,n]of Object.entries(r.donne)){J.sac[o]=(J.sac[o]||0)+n;const d=J.D.partie.objets[o];UI.note(d.image,d.nom+(n>1?` × ${n}`:''),d.effet||d.texte)}
+  await pause(250);J.occupe=false;J.repit=.4;Equipe.enregistrer()}
 J.surprise=a=>{const e=UI.etiquette('!',()=>[J.P.X(a.x),a.tete-6],'surprise');setTimeout(()=>e.retirer(),1100)};
+J.etincelles=(...a)=>etincelles(...a);
 J.poussiere=(x,y)=>{for(let i=0;i<7;i++){const s=J.P.lueur(J.eff.fumee,J.P.X(x)+Math.random()*90-45,J.P.Y(y,.1)+Math.random()*24-12,40,0xd8c4a0,.55,'normal'),v=Math.random()*80-40;J.anime(.7+Math.random()*.4,k=>{s.width=s.height=40+80*k;s.alpha=.55*(1-k);s.x+=v*.016;s.y-=.4}).then(()=>s.destroy())}};
 J.brume=(x,y)=>{for(let i=0;i<9;i++){const s=J.P.lueur(J.eff.fumee,J.P.X(x)+Math.random()*60-30,J.P.Y(y,.6)+Math.random()*50-25,60,0x9a86d8,.7,'normal'),v=Math.random()*50-25;J.anime(1.1+Math.random()*.5,k=>{s.width=s.height=60+120*k;s.alpha=.7*(1-k);s.x+=v*.03;s.y-=.5}).then(()=>s.destroy())}};
 // Où va la flèche : le but, ou le passage qui y mène.
@@ -161,7 +171,7 @@ let temps=0;
 function boucle(dt){if(Ecran.attend){J.touches.clear();J.stick=null;return} // le jeu attend que le téléphone soit tourné
   temps+=dt;J.app.ticker.maxFPS=J.elan>.05||J.anims.size||J.plan||J.occupe||J.mode!='jeu'||J.sauvages.length?60:30; // au repos, on ménage l'appareil
   for(const a of[...J.anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.f(k);if(k>=1){J.anims.delete(a);a.r()}}
-  if(J.mode=='duel'){J.duel.maj(dt,temps);return}if(J.mode=='bivouac'){J.bivouac.maj(dt,temps);return}if(J.mode=='geste'){J.gestes.maj(dt,temps);return}if(!J.installe)return;if(J.heros&&J.mode=='jeu'){bouger(dt);suivre(dt);autour(dt)}picorer(dt);Lieux.roder(dt);froisser(dt);camera(dt);Lieux.vivre(dt,temps);const P=J.P,U=P.com.uniforms;U.uTemps=temps%3600;U.uJour=J.jour;P.com.update();
+  if(J.mode=='duel'){J.duel.maj(dt,temps);return}if(J.mode=='bivouac'){J.bivouac.maj(dt,temps);return}if(J.mode=='geste'){J.gestes.maj(dt,temps);return}if(!J.installe)return;if(J.heros&&J.mode=='jeu'){bouger(dt);suivre(dt);autour(dt)}picorer(dt);Lieux.roder(dt);Lieux.briller(temps);froisser(dt);camera(dt);Lieux.vivre(dt,temps);const P=J.P,U=P.com.uniforms;U.uTemps=temps%3600;U.uJour=J.jour;P.com.update();
   const h=J.heros;for(const f of P.fonds){f.u.uLanterne.set(h?[P.X(h.x),P.Y(h.y,.6),J.lampe*(.95+.05*Math.sin(temps*9))]:[0,0,0])}
   for(const a of[...Object.values(J.gens),...J.betes,...J.sauvages,...Object.values(J.etals),J.compagnon,J.compagnon2,h])if(a)a.maj(dt,a.pas||0,J.jour,Lieux.teinte(a));
   for(const a of Object.values(J.gens))a.etiq.voir=J.mode=='jeu'&&!J.plan&&!J.occupe&&(!h||Math.hypot(a.x-h.x,a.y-h.y)<7);

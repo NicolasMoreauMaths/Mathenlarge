@@ -1,6 +1,6 @@
 # Met les monstres du paquet Ultimate Monsters (Quaternius, CC0, quaternius.com) au style de nos Familiers : yeux noirs brillants, peau peinte.
-# Modèles attendus dans ${ATELIER}/quat/um/{Big,Blob,Flying}/glTF.  python accorder.py <part> <parts> [filtre…]  ->  rendu/um2/
-import sys,glob,re;part,parts=int(sys.argv[1]),int(sys.argv[2]);CHOIX=sys.argv[3:];sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+# Employé par persos.py et duellistes.py pour les monstres listés dans monstres.json (modèles attendus dans ${ATELIER}/quat/um/).
+import sys,os;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from commun import *
 from mathutils import Vector,Matrix
 import bmesh,numpy as np
@@ -15,7 +15,7 @@ def accorder(s):
         src=l[0].from_socket;c=t.nodes.new('ShaderNodeTexCoord');mp=t.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(5,5,2.2);t.links.new(c.outputs['Generated'],mp.inputs[0])
         no=t.nodes.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;no.inputs['Detail'].default_value=5;no.inputs['Distortion'].default_value=1.2;t.links.new(mp.outputs[0],no.inputs['Vector'])
         g=t.nodes.new('ShaderNodeValToRGB');g.color_ramp.elements[0].position=.34;g.color_ramp.elements[0].color=(.68,.64,.70,1);g.color_ramp.elements[1].position=.66;g.color_ramp.elements[1].color=(1.0,.98,.94,1);t.links.new(no.outputs[0],g.inputs[0])
-        ao=t.nodes.new('ShaderNodeAmbientOcclusion');ao.inputs['Distance'].default_value=.22;ao.samples=6;ga=t.nodes.new('ShaderNodeValToRGB');ga.color_ramp.elements[0].position=.25;ga.color_ramp.elements[0].color=(.36,.28,.38,1);ga.color_ramp.elements[1].position=.85;t.links.new(ao.outputs['AO'],ga.inputs[0])
+        ao=t.nodes.new('ShaderNodeAmbientOcclusion');ao.inputs['Distance'].default_value=.22;ao.samples=int(os.environ.get('AO','6'));ga=t.nodes.new('ShaderNodeValToRGB');ga.color_ramp.elements[0].position=.25;ga.color_ramp.elements[0].color=(.36,.28,.38,1);ga.color_ramp.elements[1].position=.85;t.links.new(ao.outputs['AO'],ga.inputs[0])
         x=src
         for q in(g,ga):
             mu=t.nodes.new('ShaderNodeMix');mu.data_type='RGBA';mu.blend_type='MULTIPLY';mu.inputs[0].default_value=1;t.links.new(x,mu.inputs[6]);t.links.new(q.outputs[0],mu.inputs[7]);x=mu.outputs[2]
@@ -57,34 +57,70 @@ def accorder(s):
             with bpy.context.temp_override(object=o,active_object=o,selected_objects=[o]):bpy.ops.mesh.customdata_custom_splitnormals_clear()
         for p in me.polygons:p.use_smooth=True
     return n
-OUT=S+'/rendu/um2/';os.makedirs(OUT,exist_ok=True)
-L=sorted(glob.glob(S+'/quat/um/*/glTF/*.gltf'))+[S+f'/src/glb/{n}.glb' for n in('braisot','flotin','glandou')]
-if CHOIX:L=[f for f in L if any(c in f for c in CHOIX)]
-for f in L[part::parts]:
-    q=f.split('/');nom=(q[-3]+'_'+q[-1][:-5]) if f.endswith('gltf') else '_'+q[-1][:-4];out=OUT+nom+'.png'
-    if os.path.exists(out):continue
-    s=neuve();s.cycles.samples=14;bpy.ops.import_scene.gltf(filepath=f)
+
+# Les gestes portent d'autres noms dans ce paquet : on leur donne ceux du jeu.
+NOMS={'Punch':'Bite_Front','Headbutt':'Bite_Front','HitReact':'HitRecieve','Flying_Idle':'Flying','Wave':'Dance'}
+def fleur():
+    """Prend la fleur du modèle de Pousselin (la partie au-dessus de la tête), puis enlève le reste."""
+    avant=set(bpy.data.objects);act=set(bpy.data.actions);bpy.ops.import_scene.gltf(filepath=S+'/src/glb/pousselin.glb');neufs=set(bpy.data.objects)-avant
+    o=next(x for x in neufs if x.type=='MESH' and x.name.startswith('Cactus'));me=o.data.copy();me.transform(o.matrix_world);b=bmesh.new();b.from_mesh(me);bmesh.ops.remove_doubles(b,verts=b.verts,dist=.01);vu=set();jeter=[]
+    for v0 in b.verts:
+        if v0 in vu:continue
+        I=[];q=[v0];vu.add(v0)
+        while q:
+            v=q.pop();I.append(v)
+            for e in v.link_edges:
+                w=e.other_vert(v)
+                if w not in vu:vu.add(w);q.append(w)
+        if min(v.co.z for v in I)<79:jeter+=I
+        else:
+            for v in I:v.co.z-=80
+    bmesh.ops.delete(b,geom=jeter,context='VERTS');b.to_mesh(me);b.free()
+    for x in neufs:bpy.data.objects.remove(x)
+    for a in set(bpy.data.actions)-act:bpy.data.actions.remove(a)
+    return me
+def monstre(s,C,teinter):
+    """Charge le monstre, enlève les morceaux en trop, l'accorde au jeu. Renvoie son armature, son échelle et la hauteur de son vol."""
+    fl=fleur() if C.get('fleur') else None
+    bpy.ops.import_scene.gltf(filepath=S+'/quat/um/'+C['modele']+'.gltf');sans=C.get('sans',[])
     for o in list(s.objects):
-        if o.name.startswith('Icosphere') or o.type in('LIGHT','CAMERA'):bpy.data.objects.remove(o)
-    for m in bpy.data.materials:
-        if not m.use_nodes:continue
-        for b in m.node_tree.nodes:
-            if b.type=='BSDF_PRINCIPLED':
-                b.inputs['Roughness'].default_value=.62;b.inputs['Specular IOR Level'].default_value=.25;b.inputs['Subsurface Weight'].default_value=.12;b.inputs['Subsurface Scale'].default_value=.05;b.inputs['Subsurface Radius'].default_value=(1,.4,.25);b.inputs['Metallic'].default_value=0
-    arm=next(o for o in s.objects if o.type=='ARMATURE');arm.animation_data_create()
-    for t in list(arm.animation_data.nla_tracks):arm.animation_data.nla_tracks.remove(t)
-    N=[a.name for a in bpy.data.actions];g=next(x for x in('Idle','Flying_Idle','Flying') if any(n.split('|')[-1]==x for n in N));a=next(a for a in bpy.data.actions if a.name.split('|')[-1]==g);arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];s.frame_set(int(a.frame_range[1]*.3))
-    for o in s.objects:
-        if o.type=='MESH':
-            for p in o.data.polygons:p.use_smooth=True
-    if f.endswith('gltf'):print('YEUX',nom,accorder(s),flush=True)
-    r=arm
-    while r.parent:r=r.parent
-    piv=bpy.data.objects.new('pivot',None);s.collection.objects.link(piv);r.parent=piv;bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
-    P=[]
-    for o in s.objects:
-        if o.type=='MESH':
-            e=o.evaluated_get(dg);me=e.to_mesh();P+=[e.matrix_world@v.co for v in me.vertices];e.to_mesh_clear()
-    lo=[min(p[k] for p in P) for k in range(3)];hi=[max(p[k] for p in P) for k in range(3)];h=hi[2]-lo[2];w=max(hi[0]-lo[0],hi[1]-lo[1]);k=1.15/max(h,w*.8);piv.scale=(k,)*3;piv.location=(0,0,-lo[2]*k);piv.rotation_euler[2]=math.radians(35)
-    camera(s,0,0,0,560,560,346,z=.6);soleil(s,(1,.93,.82),3.5,-128,48,.25);soleil(s,(.62,.78,1),2.6,58,30,.3);fond(s,(.86,.88,1),.85)
-    s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA';s.render.threads_mode='FIXED';s.render.threads=1;s.render.filepath=out;bpy.ops.render.render(write_still=True);print('OK',nom,g,flush=True)
+        if o.name.startswith('Icosphere') or o.name in sans or o.type in('LIGHT','CAMERA'):bpy.data.objects.remove(o)
+    M=[o for o in s.objects if o.type=='MESH']
+    if 'chapeau' in sans:
+        for o in M:
+            b=bmesh.new();b.from_mesh(o.data);b.verts.ensure_lookup_table();zs=max(v.co.z for v in b.verts);vu=set()
+            for v0 in list(b.verts):
+                if v0 in vu:continue
+                I=[];q=[v0];vu.add(v0)
+                while q:
+                    v=q.pop();I.append(v)
+                    for e in v.link_edges:
+                        w=e.other_vert(v)
+                        if w not in vu:vu.add(w);q.append(w)
+                if max(v.co.z for v in I)>zs-1.1 and min(v.co.z for v in I)>2.86:
+                    for v in I:v.tag=True
+            bmesh.ops.delete(b,geom=[v for v in b.verts if v.tag],context='VERTS');b.to_mesh(o.data);b.free()
+    if 'aureole' in sans:
+        for o in M:
+            b=bmesh.new();b.from_mesh(o.data);bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-4);zs=max(v.co.z for v in b.verts);g={v for v in b.verts if v.co.z>zs-1e-3};n0=0
+            while len(g)!=n0:n0=len(g);g|={e.other_vert(v) for v in g for e in v.link_edges}
+            print('AUREOLE',len(g));bmesh.ops.delete(b,geom=list(g),context='VERTS') if len(g)<100 else None;b.to_mesh(o.data);b.free()
+    if fl: # la fleur de Pousselin, posée sur la tête et attachée à son os
+        x,y,z,t=C['fleur'];o=bpy.data.objects.new('Fleur',fl);s.collection.objects.link(o);fl.transform(Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(C.get('penche',0)),4,'X')@Matrix.Scale(t/63,4))
+        a=next(q for q in s.objects if q.type=='ARMATURE');a.data.pose_position='REST';bpy.context.view_layer.update();o.vertex_groups.clear();o.parent=a;o.parent_type='BONE';o.parent_bone='Head';bpy.context.view_layer.update();o.matrix_world=Matrix.Identity(4);a.data.pose_position='POSE'
+    n=accorder(s)
+    if C.get('teintes'):
+        for m in bpy.data.materials:
+            if m.use_nodes:
+                for x in m.node_tree.nodes:
+                    if x.type=='TEX_IMAGE':x.image=teinter(x.image,C['teintes'])
+    arm=next(o for o in s.objects if o.type=='ARMATURE');A={a.name.split('|')[-1]:a for a in bpy.data.actions};vole='Flying_Idle' in A
+    if vole:
+        N={**NOMS,'Yes':'Dance'}
+        if 'Headbutt' in A:N.pop('Punch')
+    else:N=NOMS
+    for k,a in A.items():a.name='_'+k
+    for k,a in A.items():a.name=N.get(k,k)
+    if vole and 'Dance' in bpy.data.actions:j=bpy.data.actions['Dance'].copy();j.name='Jump'
+    P=[o.matrix_world@v.co for o in s.objects if o.type=='MESH' for v in o.data.vertices];lo,hi=min(p.z for p in P),max(p.z for p in P);e=C['haut']/(hi-lo)
+    print('YEUX',n,'ECHELLE',round(e,3),sorted(a.name for a in bpy.data.actions),flush=True);return arm,e,(.35-lo*e if vole else 0)
