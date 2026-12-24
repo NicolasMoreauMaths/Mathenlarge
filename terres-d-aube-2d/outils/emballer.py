@@ -8,7 +8,7 @@ S=os.environ['ATELIER'];J=S+'/jeu/';ZONE=os.environ.get('ZONE','village');LIEU=J
 if quoi=='persos':
     os.makedirs(J+'persos',exist_ok=True);os.makedirs(J+'portraits',exist_ok=True)
     DUREE={'Idle':1.9,'Walking_A':1.0,'Running_A':.72,'Walk':.8,'Cheer':1.4,'Interact':1.3,'Dance':1.6,'Sit_Floor_Idle':2.6,'Hit_A':.7};HUM=.84
-    METRES={'Walking_A':2.5,'Running_A':3.7,'Walk':1.15}
+    METRES={'Walking_A':2.5,'Running_A':2.4,'Walk':1.15}
     D={'_lisez-moi':'Fabriqué par outils/emballer.py. images[direction] = [x, y, largeur, hauteur dans la planche, décalage x, décalage y depuis les pieds]. metres : distance parcourue pendant un tour du geste.','points_par_metre':100}
     if len(sys.argv)>2 and os.path.exists(J+'persos/persos.json'):D=json.load(open(J+'persos/persos.json'))
     for dos in sorted(glob.glob(S+'/rendu/persos/*')):

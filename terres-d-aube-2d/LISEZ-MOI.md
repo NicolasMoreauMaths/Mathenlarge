@@ -16,7 +16,7 @@ Règle : on ne bride jamais l'ordinateur à cause du téléphone. Chacun a ses r
 | Hauteur visible, zoom, finesse | `contenu/appareils.json` → `ordinateur` | `contenu/appareils.json` → `telephone` |
 | Places et tailles à l'écran | `ordinateur.css` | `telephone.css` |
 | Peinture chargée | normale, ou grande (`_g`) si l'écran peut la montrer | légère (`_l`) |
-| Commandes | ZQSD ou flèches, Maj, Espace, I (sac), N (nuit ou aube), M (son), souris et molette | doigt posé, glissé, pincé, bouton courir |
+| Commandes | ZQSD ou flèches, Maj, Espace, I (sac), N (nuit ou aube), M (son), souris (clic : aller là ; bouton maintenu : le héros suit la souris) et molette | doigt posé, glissé, pincé, bouton courir |
 | Dialogues | personnage en grand à côté du texte | texte seul |
 
 `style.css` ne contient que l'habillage commun (cadres, couleurs, polices).

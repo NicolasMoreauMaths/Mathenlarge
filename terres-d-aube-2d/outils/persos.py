@@ -89,10 +89,17 @@ soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,
 D=S+('/rendu/persos/' if Z==1 else '/rendu/portraits/')+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
 s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
 for geste,n,dirs in gestes:
-    a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
+    foulee=None
+    if humain and geste=='Running_A':
+        from course import course
+        foulee=course(arm,s,int(n))
+    else:a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
     for d in dirs:
         piv.rotation_euler[2]=math.radians(45*int(d));piv.location.z=vol
         for i in range(int(n)):
-            f=lon*i/int(n);piv.location.z=vol;piv.location.x=0;s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png';cadrer() if MONSTRE else None
+            piv.location.z=vol;piv.location.x=0
+            if foulee:foulee(i)
+            else:f=lon*i/int(n);s.frame_set(int(f),subframe=f%1)
+            s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png';cadrer() if MONSTRE else None
             if not os.path.exists(s.render.filepath): bpy.ops.render.render(write_still=True)
 print('FAIT',nom)
