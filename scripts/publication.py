@@ -131,6 +131,10 @@ INDISPENSABLES = [
 # ──────────────────────────────────────────────────────────────────────────
 
 
+# Fin de nom jamais publiée : un corrigé de devoir maison serait lisible par les élèves avant la date limite.
+FIN_DE_NOM_EXCLUE = '-corrige.js'
+
+
 def est_publie(rel):
     """Vrai si le fichier (chemin depuis la racine, avec des /) est publié."""
     rel = rel.replace(os.sep, '/')
@@ -140,7 +144,7 @@ def est_publie(rel):
     for i in range(1, len(morceaux)):
         if '/'.join(morceaux[:i]) in DOSSIERS_EXCLUS or morceaux[i - 1] in NOMS_DE_DOSSIERS_EXCLUS:
             return False
-    if rel in FICHIERS_EXCLUS:
+    if rel in FICHIERS_EXCLUS or rel.endswith(FIN_DE_NOM_EXCLUE):
         return False
     return os.path.splitext(rel)[1].lower() not in EXTENSIONS_EXCLUES
 
