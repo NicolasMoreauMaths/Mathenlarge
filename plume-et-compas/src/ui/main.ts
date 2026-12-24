@@ -1,15 +1,18 @@
 // Chef d'orchestre de l'interface : affiche l'écran courant, traite les
 // gestes du joueur, appelle le moteur, anime ce qu'il raconte (journal).
 
-import { drainLog, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
+import { countedOutcome, drainLog, freeHint, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
+import { asks } from "../schemas/events.ts";
+import { exerciseById } from "../engine/models.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { randomSeed } from "../engine/rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, enterNode, eventChoose, newRun, proceed, recordAnswer,
-  removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopRemoveCard, upgradableCards,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, combatUseSupply, deckOfRun, drawLock, dropSupply, enterNode, eventChoose, newRun, proceed, recordAnswer,
+  removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopBuySupply, shopRemoveCard, upgradableCards,
 } from "../engine/run.ts";
 import { dailySeed } from "../engine/daily.ts";
+import { guidedRun } from "../engine/guide.ts";
 import type { Cue, Scene } from "../schemas/audio.ts";
 import type { Level } from "../schemas/common.ts";
 import { SETTING_KINDS } from "../schemas/interface.ts";
@@ -18,19 +21,21 @@ import type { Achievement } from "../schemas/progress.ts";
 import { app, drawQuestion, loadContent, persist } from "./app.ts";
 import type { Modal, View } from "./app.ts";
 import { cue, initAudio, scene } from "./audio.ts";
-import { checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
+import { beatFoes, meetFoes, checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
 import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
 import { cardHtml, cardNotes } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
 import { banksScreen, onBanksAction } from "./editor.ts";
-import { openQuiz, quizOpen } from "./quizview.ts";
+import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  achievementsScreen, campfireScreen, chosenDeck, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
 import { fitCards } from "./fit.ts";
+import { guideOn, guideSees, startGuide, stopGuide } from "./guide.ts";
+import type { TipScreen } from "../schemas/guide.ts";
 
 const root = $("#app")!;
 const overlay = document.createElement("div");
@@ -48,7 +53,7 @@ const SCREEN_CUES: Record<string, Cue> = {
 /** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
-  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", shopremove: "card.remove",
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "card.remove",
   rest: "rest", revise: "card.upgrade", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
@@ -77,6 +82,7 @@ export function render(): void {
   else if (app.view === "banks") html = banksScreen();
   else if (app.view === "daily") html = dailyScreen();
   else if (app.view === "achievements") html = achievementsScreen();
+  else if (app.view === "book") html = bookScreen();
   else if (app.view === "settings") html = settingsScreen();
   else if (!run) { app.view = "title"; html = titleScreen(); }
   else {
@@ -96,6 +102,7 @@ export function render(): void {
   document.documentElement.classList.toggle("wide", isWide());
   root.innerHTML = html;
   root.dataset.screen = key;
+  mountFigures(root, (id) => exerciseById(app.content, id));
   // nouvelles cartes en main : petite animation de pioche
   const hand = new Set<number>();
   let drawn = false;
@@ -114,7 +121,8 @@ export function render(): void {
   else window.scrollTo(0, 0);
   lastScreen = key;
   renderOverlay();
-  if (app.view === "game" && run) announce(checkAchievements());
+  if (app.view === "game" && run && !app.training) announce(checkAchievements());
+  showTip();
 }
 
 function renderOverlay(): void {
@@ -274,6 +282,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
       }
       case "energy": { float($("[data-energy]"), `+${ev.amount}`, "heal"); break; }
       case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); cue("gold"); break; }
+      case "supply": { const s = content.supplies[ev.id]; if (s) { banner(`${icon(s.art)}<b>${esc(s.name)}</b>`, "good supply"); cue("relic.trigger"); await wait(420 * k); } break; }
       case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); cue("relic.trigger"); break; }
       case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
@@ -295,11 +304,13 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
   app.sel = null;
   const shown = snapshot(combat);
   $(".focus")?.remove();
+  app.aim = null;
   root.querySelector(".combat")?.classList.remove("aiming");
   if (cardUid !== undefined) { $(`.hand [data-uid="${cardUid}"]`)?.classList.add("played"); cue("card.play"); }
   const actBefore = run.act;
   action();
   const events = drainLog(combat);
+  beatFoes(events.flatMap((e) => (e.t === "death" ? combat.enemies.find((x) => x.uid === e.uid)?.id ?? [] : [])));
   persist();
   await animate(events, shown);
   app.busy = false;
@@ -308,6 +319,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
 
 function afterStep(actBefore: number): void {
   const run = app.run!;
+  if (app.training) { afterTrainingStep(); return; }
   if (run.act !== actBefore) app.modal = { k: "act" };
   if (run.screen.kind === "victory" || run.screen.kind === "defeat") finishRun();
   app.pick = null;
@@ -322,6 +334,19 @@ function finishRun(): void {
   const earned = commitFinishedRun();
   if (app.recap.record) cue("daily.record");
   announce(earned);
+}
+
+/** Objet à usage unique : tout de suite, ou après avoir choisi l'ennemi. */
+function useSupply(i: number, targetUid?: number): void {
+  const run = app.run, combat = combatNow();
+  const def = app.content.supplies[run?.supplies[i] ?? ""];
+  if (!run || !combat || !def || app.busy) return;
+  app.modal = null;
+  app.sel = null;
+  if (def.target === "enemy" && targetUid === undefined && livingEnemies(combat).length > 1) { app.aim = i; render(); return; }
+  app.aim = null;
+  renderOverlay();
+  void resolveMove(combat, () => combatUseSupply(run, app.content, i, targetUid));
 }
 
 function playSelected(targetUid?: number): void {
@@ -342,13 +367,73 @@ function playSelected(targetUid?: number): void {
   if (!ex) { go("hinted"); return; }
   app.busy = true;
   persist();
+  guideSees("question");
   const mods = quizModifiers(app.content, combat.relics);
   openQuiz(app.content, ex, {
     title: card.name, icon: card.def.art,
-    preview: (o) => { const r = resolveQuiz(app.content.rules, combat.streak, o, mods); return { label: r.label, multiplier: r.multiplier }; },
+    freeHint: !!freeHint(combat, app.content),
+    preview: (o) => { const r = resolveQuiz(app.content.rules, combat.streak, countedOutcome(combat, app.content, o), mods); return { label: r.label, multiplier: r.multiplier }; },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
     go(outcome);
+  });
+}
+
+// ── Premier combat guidé, bulles de première fois ─────────────────────────
+
+/** Lance le combat d'entraînement ; `after` : ce qui vient ensuite (la partie choisie, ou l'écran d'où l'on vient). */
+function startTraining(after: "start" | "daily" | "back"): void {
+  const { guide, rules } = app.content;
+  app.training = { after, from: app.view === "help" && app.from === "game" ? "game" : "title" };
+  app.modal = null;
+  app.sel = null;
+  app.run = guidedRun(app.content, { seed: randomSeed(), level: (app.newLevel ?? app.profile.level ?? rules.levels[0]!.id) as Level, quiz: app.profile.quiz, deck: chosenDeck().id });
+  drainLog(combatNow()!);
+  app.view = "game";
+  cue("run.start");
+  render();
+  startGuide({
+    steps: guide.fight.steps, hero: chosenDeck().hero, next: guide.next, skip: { label: guide.skip, act: endTraining }, done: () => {},
+    vars: () => { const c = combatNow(), e = c && livingEnemies(c)[0]; return { n: (e && intentOf(c, app.content, e).damage) ?? "" }; },
+    paused: (at) => !!app.modal || !!$(".banner") || (at === "quiz" || at === "hint" ? !$(".sheet.quiz:not(.done)") : app.busy),
+  });
+}
+function afterTrainingStep(): void {
+  const combat = combatNow();
+  if (!combat) { stopGuide(); app.run!.pending = []; app.modal = { k: "guide_done" }; renderOverlay(); return; }
+  render();
+  guideSees("played");
+  if (combat.turn > 1) guideSees("turn");
+  if (!combat.hand.some((c) => canPlay(combat, app.content, c.uid).ok)) guideSees("dry");
+}
+/** Fin de l'entraînement (gagné ou passé) : la vraie partie commence, ou l'on retrouve ce que l'on faisait. */
+function endTraining(): void {
+  const t = app.training;
+  if (!t) return;
+  stopGuide();
+  app.training = null;
+  app.modal = null;
+  app.sel = null;
+  app.busy = false;
+  app.profile.guided = true;
+  store.saveProfile(app.profile);
+  if (t.after !== "back") { launchRun(t.after === "daily"); return; }
+  app.run = store.loadRun();
+  app.view = app.run && t.from === "game" ? "game" : "title";
+  app.from = "title";
+  render();
+}
+
+/** Une bulle, la première fois qu'on arrive sur un écran. */
+function showTip(): void {
+  const run = app.run;
+  if (guideOn() || app.training || app.busy || app.modal || app.view !== "game" || !run) return;
+  const kind = run.pending.length ? (run.pending[0]!.kind === "card_reward" ? "reward" : null) : run.screen.kind === "combat" && run.supplies.length ? "items" : run.screen.kind;
+  const tip = kind && kind in app.content.guide.tips ? app.content.guide.tips[kind as TipScreen] : undefined;
+  if (!kind || !tip || app.profile.tips.includes(kind)) return;
+  startGuide({
+    steps: [tip], hero: deckOfRun(run, app.content).hero, next: app.content.guide.next, paused: () => app.busy || quizOpen() || !!app.modal || !!$(".banner"),
+    done: () => { app.profile.tips.push(kind); store.saveProfile(app.profile); },
   });
 }
 
@@ -356,15 +441,20 @@ function playSelected(targetUid?: number): void {
 
 function openModal(arg: string): void {
   const [k, which] = arg.split(":");
-  app.modal = k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
+  app.modal = k === "foe" ? { k: "foe", id: which ?? "" } : k === "supply" ? { k: "supply", i: Number(which) } : k === "pile" ? { k: "pile", which: which as "draw" | "discard" | "exhaust" } : ({ k } as Modal);
   renderOverlay();
 }
 
 /** `daily` : la partie du jour (même code pour tous, modificateurs tirés dans daily.json). */
 function startRun(daily = false): void {
-  const level = (app.newLevel ?? app.profile.level) as Level | null;
-  if (!level) return;
-  const typed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  if (!(app.newLevel ?? app.profile.level)) return;
+  app.newSeed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  if (app.profile.guided) { launchRun(daily); return; }
+  app.modal = { k: "guide_offer", daily };
+  renderOverlay();
+}
+function launchRun(daily: boolean): void {
+  const level = (app.newLevel ?? app.profile.level) as Level;
   const date = today();
   app.profile.level = level;
   const deck = chosenDeck().id;
@@ -372,7 +462,7 @@ function startRun(daily = false): void {
   resetRecap();
   app.run = daily
     ? newRun(app.content, { seed: dailySeed(app.content.daily, date), level, quiz: app.profile.quiz, daily: date })
-    : newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz, deck });
+    : newRun(app.content, { seed: app.newSeed || randomSeed(), level, quiz: app.profile.quiz, deck, reread: chosenReread(deck) });
   cue("run.start");
   app.view = "game";
   app.modal = { k: "act" };
@@ -389,11 +479,10 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "nav":
       app.modal = null;
       app.notice = "";
-      if (arg === "help") app.profile.helpSeen = true;
       // depuis une partie (menu Pause), « retour » ramène à la partie
       app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
       app.view = arg as View;
-      if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; }
+      if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; app.newReread = null; }
       render();
       return;
     case "back":
@@ -403,9 +492,20 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       render();
       return;
     case "level": app.newLevel = arg; render(); return;
-    case "pickdeck": app.newDeck = arg; render(); return;
+    case "pickdeck": app.newDeck = arg; app.newReread = null; render(); return;
+    case "reread": app.newReread = Number(arg); render(); return;
     case "start": startRun(); return;
     case "startdaily": startRun(true); return;
+    case "training": startTraining("back"); return;
+    case "guideyes": if (app.modal?.k === "guide_offer") startTraining(app.modal.daily ? "daily" : "start"); return;
+    case "guideno": {
+      const daily = app.modal?.k === "guide_offer" && app.modal.daily;
+      app.profile.guided = true;
+      app.profile.tips = [...new Set([...app.profile.tips, ...Object.keys(content.guide.tips)])];
+      launchRun(daily);
+      return;
+    }
+    case "guidedone": case "guideskip": endTraining(); return;
     case "sound": setPref("sound", !on("sound")); cue("ui.toggle"); render(); return;
     case "toggle":
       if (arg in SETTING_KINDS && settingDef(arg as SettingId)?.type === "toggle") { setPref(arg as SettingId, !on(arg as SettingId)); cue("ui.toggle"); render(); }
@@ -437,7 +537,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "close":
       // un clic dans la fenêtre ne la ferme pas : seulement le fond ou un bouton « fermer »
       if (el.classList.contains("sheet-wrap") && lastClickTarget !== el && !el.classList.contains("act-intro")) return;
-      app.modal = null; renderOverlay(); return;
+      app.modal = null; renderOverlay(); showTip(); return;
     case "modal": if (!app.busy) openModal(arg); return;
     case "askabandon": app.modal = { k: "confirm", text: "Abandonner cette partie ? Tu verras ton bilan.", yes: "Abandonner", act: "abandon" }; renderOverlay(); return;
     case "abandon":
@@ -447,22 +547,28 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
   if (!run || app.view !== "game" || app.busy) return;
   const actBefore = run.act;
   switch (act) {
-    case "node": enterNode(run, content, arg); app.sel = null; persist(); render(); return;
+    case "node": enterNode(run, content, arg); meetFoes(); app.sel = null; persist(); render(); return;
     case "card": {
       const uid = Number(arg);
       app.sel = app.sel === uid ? null : uid;
+      app.aim = null;
       render();
+      if (app.sel !== null) guideSees("selected");
       return;
     }
     case "play": playSelected(); return;
     case "enemy": {
       const combat = combatNow();
       if (!combat) return;
+      if (app.aim !== null) { useSupply(app.aim, Number(arg)); return; }
       const inst = combat.hand.find((c) => c.uid === app.sel);
       if (inst && resolveCard(content, inst).def.target === "enemy" && canPlay(combat, content, inst.uid).ok) playSelected(Number(arg));
       else { app.modal = { k: "enemy", uid: Number(arg) }; renderOverlay(); }
       return;
     }
+    case "usesupply": useSupply(Number(arg)); return;
+    case "unaim": app.aim = null; render(); return;
+    case "dropsupply": dropSupply(run, Number(arg)); app.modal = null; persist(); render(); return;
     case "endturn": {
       const combat = combatNow();
       if (combat) void resolveMove(combat, () => combatEndTurn(run, content));
@@ -490,11 +596,11 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       if (run.screen.kind !== "event") return;
       const choice = content.events[run.screen.event]!.choices[Number(arg)]!;
       const finish = (o?: Outcome) => { eventChoose(run, content, Number(arg), o); persist(); app.busy = false; render(); };
-      if (!choice.quiz) { finish(); return; }
-      const ex = drawQuestion([choice.quiz.theme], choice.quiz.difficulty as [number, number] | undefined);
+      if (!asks(choice)) { finish(); return; }
+      const ex = choice.code ? drawLock(run, content, choice.code) : drawQuestion([choice.quiz!.theme], choice.quiz!.difficulty as [number, number] | undefined);
       if (!ex) { finish("hinted"); return; }
       app.busy = true;
-      openQuiz(content, ex, { title: content.events[run.screen.event]!.name }, (o) => { recordAnswer(run, ex, o); finish(o); });
+      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); finish(o); });
       return;
     }
     case "shopcard": {
@@ -506,6 +612,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       return;
     }
     case "buycard": if (shopBuyCard(run, Number(arg))) { persist(); } closeShopPreview(); render(); return;
+    case "buysupply": if (shopBuySupply(run, content, Number(arg))) persist(); render(); return;
     case "buyrelic": if (shopBuyRelic(run, content, Number(arg))) persist(); render(); return;
     case "shopremove": if (shopRemoveCard(run)) persist(); render(); return;
     case "rest": campfireRest(run, content); persist(); render(); return;
@@ -538,7 +645,7 @@ document.addEventListener("click", (ev) => {
   const el = target.closest<HTMLElement>("[data-act]");
   if (!el || (el as HTMLButtonElement).disabled) {
     // toucher ailleurs désélectionne la carte
-    if (app.sel !== null && !app.busy && !target.closest(".focus, .hand, #overlay")) { app.sel = null; render(); }
+    if ((app.sel ?? app.aim) !== null && !app.busy && !target.closest(".focus, .hand, #overlay")) { app.sel = null; app.aim = null; render(); }
     return;
   }
   const c = el.dataset.act! in ACT_CUES ? ACT_CUES[el.dataset.act!] : "ui.click";
@@ -563,8 +670,8 @@ document.addEventListener("keydown", (ev) => {
   if ((ev.key === "Enter" || ev.key === " ") && el.matches?.("[role=button][data-act]")) { ev.preventDefault(); el.click(); }
   if (ev.key === "Escape") {
     if ($(".shop-preview")) closeShopPreview();
-    else if (app.modal && app.modal.k !== "act") { app.modal = null; renderOverlay(); }
-    else if (app.sel !== null) { app.sel = null; render(); }
+    else if (app.modal && app.modal.k !== "act" && app.modal.k !== "guide_done") { app.modal = null; renderOverlay(); }
+    else if ((app.sel ?? app.aim) !== null) { app.sel = null; app.aim = null; render(); }
     else if (app.view !== "game" && app.view !== "title") $<HTMLButtonElement>("[data-act=back]")?.click();
   }
 });
@@ -577,12 +684,12 @@ function combatKeys(ev: KeyboardEvent, el: HTMLElement): boolean {
   const content = app.content;
   const inst = combat.hand.find((c) => c.uid === app.sel);
   const alive = livingEnemies(combat);
-  const aiming = !!inst && resolveCard(content, inst).def.target === "enemy" && alive.length > 1 && canPlay(combat, content, inst.uid).ok;
+  const aiming = app.aim !== null || !!inst && resolveCard(content, inst).def.target === "enemy" && alive.length > 1 && canPlay(combat, content, inst.uid).ok;
   if (/^[0-9]$/.test(ev.key)) {
     const i = ev.key === "0" ? 9 : Number(ev.key) - 1;
-    if (aiming) { const e = alive[i]; if (e) playSelected(e.uid); return true; }
+    if (aiming) { const e = alive[i]; if (e) { if (app.aim !== null) useSupply(app.aim, e.uid); else playSelected(e.uid); } return true; }
     const c = combat.hand[i];
-    if (c) { app.sel = app.sel === c.uid ? null : c.uid; render(); }
+    if (c) onAction("card", String(c.uid), el);
     return true;
   }
   if (ev.key === "Enter" && inst && !aiming && !el.matches?.("button, [role=button]")) { playSelected(); return true; }

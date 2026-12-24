@@ -15,7 +15,9 @@ import { build } from "esbuild";
 import type { Plugin } from "esbuild";
 import { checkFiles, drawingNames } from "../content/check-files.ts";
 import { DATA_DIR, readJson, readRawContent } from "../content/load-node.ts";
+import { MODELS } from "../models/index.ts";
 import { validateContent } from "../content/validate.ts";
+import { jsxgraph } from "./jsxgraph.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SRC = join(ROOT, "src");
@@ -31,7 +33,7 @@ function readSvgs(dir: string): Record<string, string> {
 }
 
 /** Modules virtuels : le contenu du jeu et les dessins sont injectés à la construction. */
-const virtual: Plugin = {
+export const virtual: Plugin = {
   name: "plume-virtual",
   setup(b) {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
@@ -50,7 +52,7 @@ const virtual: Plugin = {
 };
 
 export async function buildGame(): Promise<{ bytes: number; warnings: number }> {
-  const report = validateContent(readRawContent(DATA_DIR));
+  const report = validateContent(readRawContent(DATA_DIR), MODELS);
   if (!report.content) {
     const first = report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");
     throw new Error(`Contenu invalide, construction annulée (voir « npm run validate ») :\n${first}`);
@@ -64,9 +66,13 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
     bundle: true, minify: true, write: false, format: "iife", target: "es2020",
-    plugins: [virtual], legalComments: "none", logLevel: "warning",
+    plugins: [virtual, jsxgraph], legalComments: "none", logLevel: "warning",
+    // l'analyseur de formules de JSXGraph s'appuie sur eval ; le jeu ne s'en sert pas
+    logOverride: { "direct-eval": "silent" },
   });
-  const js = result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
+  // La licence MIT de JSXGraph demande que sa mention accompagne le code livré.
+  const notice = `/*! JSXGraph — https://jsxgraph.org\n${readFileSync(join(ROOT, "node_modules", "jsxgraph", "LICENSE.MIT"), "utf8").trim()}\n*/\n`;
+  const js = notice + result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
   const css = (await build({
     entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],

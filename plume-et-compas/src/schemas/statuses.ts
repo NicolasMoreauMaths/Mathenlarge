@@ -40,6 +40,8 @@ export const StatusDef = z.strictObject({
     when: TriggerCondition.optional(),
     effects: z.array(CombatEffect).min(1),
   })).optional(),
+  /** le prochain indice demandé ne coûte rien (une charge par indice) */
+  free_hint: z.boolean().optional(),
   icon: Id,
 });
 export type StatusDef = z.infer<typeof StatusDef>;

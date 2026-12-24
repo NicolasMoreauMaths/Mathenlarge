@@ -4,6 +4,8 @@
 
 import { z } from "zod";
 import { checkAnswer, normalizeChoice, parseNumeric } from "../engine/math/check.ts";
+import { makeExercise } from "../engine/models.ts";
+import type { Model } from "../engine/models.ts";
 import { parseRelation, tryParse, variablesOf } from "../engine/math/expr.ts";
 import { hasBalancedMath, splitMathText } from "../engine/math/text.ts";
 import { CardsFile } from "../schemas/cards.ts";
@@ -13,8 +15,9 @@ import { LEVELS, TIERS } from "../schemas/common.ts";
 import type { CombatEffect, RunEffect } from "../schemas/effects.ts";
 import { EnemiesFile } from "../schemas/enemies.ts";
 import { EventsFile } from "../schemas/events.ts";
-import { BankFile, EXPRESSION_FORMS, NUMERIC_FORMS } from "../schemas/math-bank.ts";
-import type { Exercise } from "../schemas/math-bank.ts";
+import { BankFile, Exercise, EXPRESSION_FORMS, NUMERIC_FORMS } from "../schemas/math-bank.ts";
+import { pickable } from "../schemas/figure.ts";
+import type { Figure } from "../schemas/figure.ts";
 import { RelicsFile } from "../schemas/relics.ts";
 import { Rules } from "../schemas/rules.ts";
 import { StatusesFile } from "../schemas/statuses.ts";
@@ -22,6 +25,9 @@ import { Texts } from "../schemas/texts.ts";
 import { AudioFile, CUES, SCENES } from "../schemas/audio.ts";
 import { Interface, SETTING_KINDS } from "../schemas/interface.ts";
 import { AchievementsFile, Daily, MODIFIER_KINDS } from "../schemas/progress.ts";
+import { Guide } from "../schemas/guide.ts";
+import { SuppliesFile } from "../schemas/supplies.ts";
+import { Rereads } from "../schemas/rereads.ts";
 import type { Condition } from "../schemas/progress.ts";
 import type { Content, Coverage, Issue, RawContent, ValidationReport } from "./types.ts";
 
@@ -73,6 +79,21 @@ const CARD_TARGETS = new Set(["self", "enemy", "all_enemies", "random_enemy"]);
 const ENEMY_TARGETS = new Set(["self", "player", "allies"]);
 const TRIGGER_TARGETS = new Set(["self", "enemy", "all_enemies", "random_enemy", "player", "allies", "attacker"]);
 
+/** La réponse attendue est-elle une position que l'élève peut vraiment choisir (graduation, nœud du quadrillage…) ? */
+function reachableOnFigure(f: Figure, answer: string): boolean {
+  const v = answer.split(";").map((x) => parseNumeric(x)?.value);
+  if (f.ask === "pick") return true;
+  if (v.some((x) => x === undefined)) return false;
+  const on = (x: number, from: number, to: number, step: number) => x >= from - 1e-9 && x <= to + 1e-9 && Math.abs((x - from) / step - Math.round((x - from) / step)) < 1e-6;
+  const [a, b] = v as [number, number | undefined];
+  if (f.kind === "axis") return on(a, f.from, f.to, f.step);
+  if (f.kind === "plane") return on(a, f.x[0], f.x[1], f.xstep ?? 1) && (f.ask === "glide" || (b !== undefined && on(b, f.y[0], f.y[1], f.ystep ?? 1)));
+  if (f.kind === "angle") return on(a, 0, 180, 5);
+  if (f.kind === "bars") return on(a, 0, f.max, f.step) && f.bar !== undefined && f.bar < f.values.length;
+  if (f.kind === "parts") return on(a, 0, f.count, 1);
+  return true;
+}
+
 /** Vérifie un exercice (au-delà du schéma) : cohérence de la réponse, écritures mathématiques lisibles… */
 export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void {
   const where = `exercice ${ex.id}`;
@@ -115,6 +136,16 @@ export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void
     }
   }
 
+  if (ex.type === "figure") {
+    const f = ex.figure;
+    if (!f?.ask) err("type figure : il faut une figure avec « ask » (ce que l'élève fait sur le dessin)");
+    else if (f.ask === "pick" && !pickable(f).includes(String(ex.answer))) err(`figure : « ${ex.answer} » ne peut pas être touché (éléments : ${pickable(f).join(", ")})`);
+    else if (!reachableOnFigure(f, String(ex.answer))) err(`figure : la réponse « ${ex.answer} » ne peut pas être atteinte sur le dessin`);
+  } else if (ex.figure?.ask) err("figure avec « ask » : le type doit être figure");
+
+  if ((ex.type === "code") !== !!ex.clues) err("« clues » va avec le type code (et seulement lui)");
+  if (ex.type === "code" && !/^\d{2,4}$/.test(String(ex.answer))) err(`code : la réponse « ${ex.answer} » doit avoir de 2 à 4 chiffres`);
+
   // La réponse officielle doit être acceptée par le correcteur du jeu.
   if (ex.type !== "qcm") {
     const self = checkAnswer(ex, String(ex.answer).replace(".", ","));
@@ -128,6 +159,9 @@ export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void
     ["prompt", ex.prompt], ["hint", ex.hint],
     ...ex.solution_steps.map((s, i): [string, string] => [`solution_steps[${i}]`, s]),
     ...(ex.choices ?? []).map((s, i): [string, string] => [`choices[${i}]`, s]),
+    ...(ex.clues ?? []).map((c, i): [string, string] => [`clues[${i}]`, c.text]),
+    ...(ex.table ?? []).flat().map((s): [string, string] => ["table", s]),
+    ...(ex.solution_table ?? []).flat().map((s): [string, string] => ["solution_table", s]),
   ];
   for (const [field, text] of texts) {
     if (SUSPICIOUS.test(text)) err(`${field} contient une valeur suspecte (« ${SUSPICIOUS.exec(text)![0]} »)`);
@@ -141,7 +175,28 @@ export function checkExercise(ex: Exercise, file: string, issues: Issue[]): void
   }
 }
 
-export function validateContent(raw: RawContent): ValidationReport {
+/** Vérifie les modèles de questions en les faisant tourner : chaque exercice fabriqué subit les mêmes contrôles qu'un exercice de banque. */
+export function checkModels(models: Model[], themes: string[], runs: number): Issue[] {
+  const issues: Issue[] = [];
+  const file = "modèles";
+  for (const id of findDuplicates(models, (m) => m.id)) issues.push({ level: "error", file, where: `modèle ${id}`, message: "identifiant en double" });
+  for (const m of models) {
+    if (!themes.includes(m.theme)) issues.push({ level: "error", file, where: `modèle ${m.id}`, message: `thème inconnu « ${m.theme} »` });
+    for (let seed = 0; seed < runs; seed++) {
+      try {
+        const ex = parseFile(Exercise, makeExercise(m, seed), file, issues);
+        if (ex) checkExercise(ex, file, issues);
+      } catch (e) {
+        issues.push({ level: "error", file, where: `modèle ${m.id}`, message: (e as Error).message });
+        break;
+      }
+    }
+  }
+  return issues;
+}
+
+/** `models` : les modèles de questions (du code typé, pas du JSON) à joindre au contenu. */
+export function validateContent(raw: RawContent, models: Model[] = []): ValidationReport {
   const issues: Issue[] = [];
   const err = (file: string, where: string, message: string) => issues.push({ level: "error", file, where, message });
   const warn = (file: string, where: string, message: string) => issues.push({ level: "warning", file, where, message });
@@ -158,6 +213,9 @@ export function validateContent(raw: RawContent): ValidationReport {
   const audio = parseFile(AudioFile, raw.audio, "audio.json", issues);
   const achievementsFile = parseFile(AchievementsFile, raw.achievements, "achievements.json", issues);
   const daily = parseFile(Daily, raw.daily, "daily.json", issues);
+  const guide = parseFile(Guide, raw.guide, "guide.json", issues);
+  const suppliesFile = parseFile(SuppliesFile, raw.supplies, "supplies.json", issues);
+  const rereads = parseFile(Rereads, raw.rereads, "rereads.json", issues);
   const achievements = achievementsFile?.achievements ?? [];
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
 
@@ -168,11 +226,12 @@ export function validateContent(raw: RawContent): ValidationReport {
   const enemies = enemiesFile?.enemies ?? [];
   const encounters = enemiesFile?.encounters ?? [];
   const events = eventsFile?.events ?? [];
+  const supplies = suppliesFile?.supplies ?? [];
 
   // ── identifiants uniques ──
   for (const [file, list] of [
     ["decks.json", decks], ["cards.json", cards], ["relics.json", relics], ["statuses.json", statuses],
-    ["enemies.json", enemies], ["enemies.json (encounters)", encounters], ["events.json", events],
+    ["enemies.json", enemies], ["enemies.json (encounters)", encounters], ["events.json", events], ["supplies.json", supplies],
   ] as const) {
     for (const d of findDuplicates(list as { id: string }[], (x) => x.id)) err(file, d, "identifiant en double");
   }
@@ -198,10 +257,12 @@ export function validateContent(raw: RawContent): ValidationReport {
       if (target && !allowed.has(target)) err(file, where, `cible « ${target} » impossible ici (${[...allowed].join(", ")})`);
     }
   };
+  for (const s of supplies) checkCombatEffects(s.effects, CARD_TARGETS, "supplies.json", `objet ${s.id}`);
   const checkRunEffects = (effects: RunEffect[] | undefined, file: string, where: string) => {
     for (const e of effects ?? []) {
       if (e.type === "gain_card" && e.card && cardsFile && !cardIds.has(e.card)) err(file, where, `carte inconnue « ${e.card} »`);
       if (e.type === "gain_relic" && e.relic && relicsFile && !relicIds.has(e.relic)) err(file, where, `relique inconnue « ${e.relic} »`);
+      if (e.type === "gain_supply" && e.supply && suppliesFile && !supplies.some((s) => s.id === e.supply)) err(file, where, `objet à usage unique inconnu « ${e.supply} »`);
     }
   };
 
@@ -225,6 +286,23 @@ export function validateContent(raw: RawContent): ValidationReport {
   }
 
   // ── défi du jour ──
+  if (rereads) {
+    for (const d of findDuplicates(rereads.levels, (l) => l.id)) err("rereads.json", `relecture ${d}`, "identifiant en double");
+    for (const { id, rule } of rereads.levels) {
+      if (rule.type === "start") checkRunEffects(rule.effects, "rereads.json", `relecture ${id}`);
+      if (rule.type === "enemy_status" && !statuses.some((s) => s.id === rule.status)) err("rereads.json", `relecture ${id}`, `état inconnu « ${rule.status} »`);
+    }
+  }
+  if (guide) {
+    const { fight } = guide;
+    const foe = enemies.find((e) => e.id === fight.enemy);
+    if (!foe) err("guide.json", "fight.enemy", `ennemi inconnu : « ${fight.enemy} »`);
+    else if (!foe.moves[fight.move]) err("guide.json", "fight.move", `« ${foe.name} » n'a pas de coup « ${fight.move} »`);
+    for (const id of [...fight.hand, ...fight.draw]) if (!cards.some((c) => c.id === id)) err("guide.json", "fight", `carte inconnue : « ${id} »`);
+    fight.steps.forEach((s, i) => {
+      if (s.at?.startsWith("card:") && !fight.hand.includes(s.at.slice(5))) err("guide.json", `étape ${i + 1}`, `la carte « ${s.at.slice(5)} » n'est pas dans la main de départ`);
+    });
+  }
   if (daily) {
     for (const d of findDuplicates(daily.modifiers, (m) => m.id)) err("daily.json", `modificateur ${d}`, "identifiant en double");
     for (const m of daily.modifiers) checkRunEffects(m.effects, "daily.json", `modificateur ${m.id}`);
@@ -322,7 +400,7 @@ export function validateContent(raw: RawContent): ValidationReport {
   // ── états, reliques ──
   for (const s of statuses) {
     for (const t of s.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "statuses.json", `état ${s.id}`);
-    if (!s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
+    if (!s.free_hint && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
   }
   for (const r of relics) {
     for (const t of r.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "relics.json", `relique ${r.id}`);
@@ -360,6 +438,7 @@ export function validateContent(raw: RawContent): ValidationReport {
     ev.choices.forEach((c, i) => {
       const where = `événement ${ev.id}, choix ${i + 1}`;
       for (const o of c.outcomes) checkRunEffects(o.effects, "events.json", where);
+      if (c.code && models.length) for (const level of ["5e", "4e", "3e"]) if (!models.some((m) => m.lock === c.code && m.level === level)) err("events.json", where, `énigme à code « ${c.code} » introuvable en ${level}`);
       if (c.quiz && c.quiz.theme !== "any" && rules && !themeIds.has(c.quiz.theme)) err("events.json", where, `thème inconnu « ${c.quiz.theme} »`);
     });
     if (!ev.choices.some((c) => !c.requires)) warn("events.json", `événement ${ev.id}`, "tous les choix ont une condition : le joueur pourrait rester bloqué (un choix libre est ajouté d'office)");
@@ -444,13 +523,13 @@ export function validateContent(raw: RawContent): ValidationReport {
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily;
+  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily && guide && rereads && suppliesFile;
   const content: Content | null = ok && complete
     ? {
         rules, decks, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
-        encounters, events: index(events), texts, ui, audio, achievements, daily,
+        encounters, events: index(events), texts, ui, audio, achievements, daily, guide, rereads, supplies: index(supplies),
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
-        exercises,
+        exercises, models,
       }
     : null;
 
@@ -462,7 +541,7 @@ export function validateContent(raw: RawContent): ValidationReport {
       decks: decks.length, cards: cards.length, relics: relics.length, statuses: statuses.length, enemies: enemies.length,
       encounters: encounters.length, events: events.length,
       achievements: achievements.length, sounds: (audio?.sounds.length ?? 0) + (audio?.music.length ?? 0),
-      banks: banks.filter((b) => b.data).length, exercises: exercises.length, coverage,
+      banks: banks.filter((b) => b.data).length, exercises: exercises.length, models: models.length, coverage,
     },
   };
 }

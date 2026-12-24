@@ -32,7 +32,7 @@ export const Interface = z.strictObject({
   version: z.literal(1),
   /** lien « retour au site » ; null si le jeu est installé seul (ENT, clé USB…) */
   home: z.strictObject({ url: Text, label: Text, hint: Text, menu: Text }).nullable(),
-  menu: z.strictObject({ daily: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
+  menu: z.strictObject({ daily: Text, book: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
   settings: z.strictObject({
     title: Text,
     groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
@@ -47,6 +47,11 @@ export const Interface = z.strictObject({
     title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
     secret_name: Text, secret_text: Text,
     ranks: z.record(z.enum(RANKS), Text),
+  }),
+  /** carnet des monstres */
+  book: z.strictObject({
+    title: Text, lead: Text, count: Text, unknown: Text, weak: Text, advice: Text, no_weak: Text, met: Text, beaten: Text, never_beaten: Text,
+    moves: Text, moves_hidden: Text, first: Text, fresh: Text,
   }),
   daily: z.strictObject({
     title: Text, lead: Text, code: Text, start: Text, retry: Text, replace: Text,

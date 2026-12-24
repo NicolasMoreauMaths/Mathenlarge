@@ -74,6 +74,14 @@ export const Rules = z.strictObject({
     remove_price: PosInt,
     remove_price_step: NonNegInt,
   }),
+  /** objets à usage unique : places, chance d'en trouver après un combat (en %), papeterie */
+  supplies: z.strictObject({
+    slots: PosInt.max(5),
+    drop_percent: z.strictObject({ normal: NonNegInt.max(100), elite: NonNegInt.max(100), boss: NonNegInt.max(100) }),
+    rarity: weights(["common", "uncommon", "rare"] as const),
+    shop_slots: NonNegInt.max(4),
+    prices: z.strictObject({ common: IntRange, uncommon: IntRange, rare: IntRange }),
+  }),
   campfire: z.strictObject({ heal_percent: PosInt.max(100) }),
   /** Seuils utilisés par validate-banks. */
   validation: z.strictObject({

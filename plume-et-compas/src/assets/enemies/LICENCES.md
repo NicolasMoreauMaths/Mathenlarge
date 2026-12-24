@@ -91,3 +91,39 @@ Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence
 | `card-encrier.svg` | 1FAD9, jar |
 | `relic-boite.svg` | 1F9F0, toolbox |
 | `relic-balle.svg` | 1F3BE, tennis |
+| `event-casier.svg` | 1F5C4, file cabinet |
+| `event-coffre.svg` | 1F9F3, luggage |
+| `event-porte.svg` | 1F6AA, door |
+| `event-plan.svg` | 1F5FA, world map |
+| `event-pendule.svg` | 1F570, mantelpiece clock |
+| `event-message.svg` | 1F4DC, scroll |
+| `event-bulletin.svg` | 1F4C3, page with curl |
+| `event-labo.svg` | 1F9EA, test tube |
+| `event-photocopieuse.svg` | 1F5A8, printer |
+| `event-cantine.svg` | 1F372, pot of food |
+| `event-trafic.svg` | 1F91D, handshake |
+| `event-miroir.svg` | 1FA9E, mirror |
+| `event-ascenseur.svg` | 1F6D7, elevator |
+| `event-bibliotheque.svg` | 1F4DA, books |
+| `event-trousseau.svg` | 1F511, key |
+| `event-echecs.svg` | 265F, chess pawn |
+| `supply-antiseche.svg` | 1F9FE, receipt |
+| `supply-stylo-de-rechange.svg` | 1F58A, pen |
+| `supply-gouter.svg` | 1F950, croissant |
+| `supply-parapluie.svg` | 2602, umbrella |
+| `supply-craie.svg` | 1F58D, crayon |
+| `supply-bombe-a-eau.svg` | 1F388, balloon |
+| `supply-fiches.svg` | 1F5C2, card index dividers |
+| `supply-peau-de-banane.svg` | 1F34C, banana |
+| `supply-loupe.svg` | 1F50D, magnifying glass tilted left |
+| `supply-savon.svg` | 1F9FC, soap |
+| `supply-seau-de-peinture.svg` | 1FAA3, bucket |
+| `supply-tablette-de-chocolat.svg` | 1F36B, chocolate bar |
+| `supply-chocolat-chaud.svg` | 2615, hot beverage |
+| `ui-relecture.svg` | 1F501, repeat button |
+| `ui-carnet.svg` | 1F4D4, notebook with decorative cover |
+
+## Figures des questions
+
+Les droites graduées, repères, angles, figures et diagrammes des questions sont tracés dans le jeu par
+[JSXGraph](https://jsxgraph.org/) 1.14.4 (université de Bayreuth), sous double licence MIT ou LGPL 3.0 au choix.

@@ -1,6 +1,10 @@
+import type { Model } from "../engine/models.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import type { DeckDef } from "../schemas/decks.ts";
 import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
+import type { Rereads } from "../schemas/rereads.ts";
+import type { SupplyDef } from "../schemas/supplies.ts";
+import type { Guide } from "../schemas/guide.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { BankFile, Exercise } from "../schemas/math-bank.ts";
 import type { RelicDef } from "../schemas/relics.ts";
@@ -25,6 +29,9 @@ export type RawContent = {
   audio: unknown;
   achievements: unknown;
   daily: unknown;
+  guide: unknown;
+  rereads: unknown;
+  supplies: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -45,8 +52,16 @@ export type Content = {
   audio: AudioFile;
   achievements: Achievement[];
   daily: Daily;
+  /** premier combat guidé et bulles de première fois */
+  guide: Guide;
+  /** relectures : règles qui s'ajoutent après chaque victoire avec un deck */
+  rereads: Rereads;
+  /** objets à usage unique */
+  supplies: Record<string, SupplyDef>;
   banks: BankFile["bank"][];
   exercises: Exercise[];
+  /** questions dont les nombres changent à chaque fois */
+  models: Model[];
 };
 
 export type Issue = {
@@ -74,6 +89,7 @@ export type ValidationReport = {
     sounds: number;
     banks: number;
     exercises: number;
+    models: number;
     coverage: Coverage;
   };
 };

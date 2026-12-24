@@ -156,7 +156,7 @@ export function statusText(content: Content, id: string, stacks: number): string
   const e = def.triggers?.[0]?.effects[0];
   const base = e ? ("amount" in e ? e.amount : "stacks" in e ? e.stacks : 1) : 1;
   const total = base * (e && "per_stack" in e && e.per_stack ? stacks : 1);
-  return fmt(def.description, { stacks, value, total, n: total });
+  return fmt(def.description, { stacks, value, total, n: e ? total : stacks });
 }
 
 /** Ce que prépare un ennemi, phrase par phrase (dégâts réels, états compris). */
@@ -168,6 +168,9 @@ export function moveLines(content: Content, combat: CombatState, enemy: EnemySta
     return effectHtml(content, e, "enemy", shown);
   });
 }
+
+/** Une action d'ennemi hors combat : ses valeurs de départ. */
+export const moveText = (content: Content, effects: CombatEffect[]): string => effects.map((e) => effectHtml(content, e, "enemy")).join(" ");
 
 /** Étiquettes « ce que tu gagnes / perds » d'un événement. */
 export function runEffectChips(content: Content, effects: RunEffect[]): string {
@@ -183,7 +186,11 @@ export function runEffectChips(content: Content, effects: RunEffect[]): string {
       case "gain_card": {
         // carte précise : on la nomme ; une carte « encombrante » (type status) n'est pas une bonne nouvelle
         const card = e.card ? content.cards[e.card] : undefined;
-        return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : chip(t.gain_card, 1, "good");
+        return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : e.rarity ? `<span class="chip good">${esc(fmt(t.gain_card_rarity, { rarity: content.texts.rarities[e.rarity].toLowerCase() }))}</span>` : chip(t.gain_card, 1, "good");
+      }
+      case "gain_supply": {
+        const s = e.supply ? content.supplies[e.supply] : undefined;
+        return s ? `<span class="chip good">+ ${esc(s.name)}</span>` : chip(t.gain_supply, 1, "good");
       }
       case "gain_relic": {
         const relic = e.relic ? content.relics[e.relic] : undefined;
