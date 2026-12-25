@@ -226,7 +226,9 @@
     '.mel-cf-liste .mel-cf-t{flex:1 1 60%}' +
     '.mel-cf-liste select{flex:1 1 100%;margin-top:8px;min-height:44px;max-width:100%;padding:8px 10px;border-radius:10px;border:2px solid #7c5cbf;background:#fff;color:#2d2d3a;font:700 1rem system-ui,sans-serif}' +
     '.mel-cf select:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
-    '.mel-cf-ico{flex:none;width:28px;text-align:center;font-size:1.25rem}' +
+    '.mel-cf-ico{flex:none;width:28px;text-align:center;font-size:1.25rem;color:#7c5cbf}' +
+    '.mel-cf-ico svg{display:block;width:28px;height:28px;fill:currentColor}' +
+    '.mel-cf h2 .mel-cf-ico{display:inline-block;vertical-align:-5px;margin-right:8px}' +
     '.mel-cf-chevron{flex:none;font-size:1.5rem;color:#7c5cbf;line-height:1}' +
     '.mel-cf-pastille{flex:none;min-width:24px;padding:2px 7px;border-radius:99px;background:#f5b301;color:#3a2a00;font-weight:800;font-size:.8rem;text-align:center}' +
     '.mel-cf-bascule{flex:none;width:46px;height:26px;border-radius:99px;background:#cfc9dc;position:relative;transition:background .15s}' +
@@ -241,6 +243,8 @@
 
   var POLICE_CHOIX = [['defaut', 'Normale', 'celle de la page'], ['lisible', 'Très lisible', 'lettres bien distinctes'], ['dys', 'Dyslexie', 'OpenDyslexic']];
   var TAILLE_CHOIX = [[100, 'A', 'normale'], [115, 'A+', 'plus grande'], [130, 'A++', 'très grande']];
+  // Rouage du titre : Phosphor Icons, licence MIT (deco/LICENCES.md)
+  var ROUAGE = '<svg viewBox="0 0 256 256" aria-hidden="true"><g fill="currentColor"><path d="m230.1 108.76l-31.85-18.14c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.6 104.6 0 0 0 162 32l-32 17.89h-4L94 32a104.6 104.6 0 0 0-34.11 19.25l-.16 36c-.7 1.12-1.37 2.26-2 3.41l-31.84 18.1a99.2 99.2 0 0 0 0 38.46l31.85 18.14c.64 1.16 1.31 2.29 2 3.41l.12 36A104.6 104.6 0 0 0 94 224l32-17.87h4L162 224a104.6 104.6 0 0 0 34.08-19.25l.16-36c.7-1.12 1.37-2.26 2-3.41l31.84-18.1a99.2 99.2 0 0 0 .02-38.48M128 168a40 40 0 1 1 40-40a40 40 0 0 1-40 40" opacity=".2"/><path d="M128 80a48 48 0 1 0 48 48a48.05 48.05 0 0 0-48-48m0 80a32 32 0 1 1 32-32a32 32 0 0 1-32 32m109.94-52.79a8 8 0 0 0-3.89-5.4l-29.83-17l-.12-33.62a8 8 0 0 0-2.83-6.08a111.9 111.9 0 0 0-36.72-20.67a8 8 0 0 0-6.46.59L128 41.85L97.88 25a8 8 0 0 0-6.47-.6a111.9 111.9 0 0 0-36.68 20.75a8 8 0 0 0-2.83 6.07l-.15 33.65l-29.83 17a8 8 0 0 0-3.89 5.4a106.5 106.5 0 0 0 0 41.56a8 8 0 0 0 3.89 5.4l29.83 17l.12 33.63a8 8 0 0 0 2.83 6.08a111.9 111.9 0 0 0 36.72 20.67a8 8 0 0 0 6.46-.59L128 214.15L158.12 231a7.9 7.9 0 0 0 3.9 1a8.1 8.1 0 0 0 2.57-.42a112.1 112.1 0 0 0 36.68-20.73a8 8 0 0 0 2.83-6.07l.15-33.65l29.83-17a8 8 0 0 0 3.89-5.4a106.5 106.5 0 0 0-.03-41.52m-15 34.91l-28.57 16.25a8 8 0 0 0-3 3c-.58 1-1.19 2.06-1.81 3.06a7.94 7.94 0 0 0-1.22 4.21l-.15 32.25a95.9 95.9 0 0 1-25.37 14.3L134 199.13a8 8 0 0 0-3.91-1h-3.83a8.1 8.1 0 0 0-4.1 1l-28.84 16.1A96 96 0 0 1 67.88 201l-.11-32.2a8 8 0 0 0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.1 8.1 0 0 0-3-3.06l-28.6-16.29a90.5 90.5 0 0 1 0-28.26l28.52-16.28a8 8 0 0 0 3-3c.58-1 1.19-2.06 1.81-3.06a7.94 7.94 0 0 0 1.22-4.21l.15-32.25a95.9 95.9 0 0 1 25.37-14.3L122 56.87a8 8 0 0 0 4.1 1h3.64a8 8 0 0 0 4.1-1l28.84-16.1A96 96 0 0 1 188.12 55l.11 32.2a8 8 0 0 0 1.22 4.22c.62 1 1.23 2 1.8 3.06a8.1 8.1 0 0 0 3 3.06l28.6 16.29a90.5 90.5 0 0 1 .05 28.29Z"/></g></svg>';
   var fond = null, avant = null;
 
   function el(nom, classe, texte) {
@@ -294,11 +298,18 @@
      (ou: 'langue' la place tout en haut : c'est ce que fait traduction.js). */
   var extras = [];
   function val(v) { return typeof v === 'function' ? v() : v; }
+  /* « icone » : un caractère, ou un dessin (texte commençant par « <svg ») */
+  function icone(i) {
+    var e = el('span', 'mel-cf-ico');
+    if (/^<svg /.test(i || '')) e.innerHTML = i; else e.textContent = i || '';
+    e.setAttribute('aria-hidden', 'true');
+    return e;
+  }
   function ligneExtra(x) {
     var estBascule = x.coche !== undefined;
     var b = el('button', 'mel-cf-ligne'); b.type = 'button';
     if (estBascule) { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!val(x.coche))); }
-    var ico = el('span', 'mel-cf-ico', x.icone || ''); ico.setAttribute('aria-hidden', 'true');
+    var ico = icone(x.icone);
     b.appendChild(ico);
     var t = el('span', 'mel-cf-t', x.titre);
     var aide = val(x.aide);
@@ -316,7 +327,7 @@
   /* Ligne avec une liste déroulante (choix : [[valeur, texte], …]) */
   function listeExtra(x) {
     var l = el('label', 'mel-cf-ligne mel-cf-liste');
-    var ico = el('span', 'mel-cf-ico', x.icone || ''); ico.setAttribute('aria-hidden', 'true');
+    var ico = icone(x.icone);
     l.appendChild(ico);
     var t = el('span', 'mel-cf-t', x.titre);
     var aide = val(x.aide);
@@ -348,7 +359,8 @@
     if (boite.contains(focus)) rang = Array.prototype.indexOf.call(boite.querySelectorAll('button'), focus);
     boite.textContent = '';
     var haut = el('div', 'mel-cf-haut');
-    var h = el('h2', null, '⚙️ Paramètres'); h.id = 'mel-cf-titre';
+    var h = el('h2', null, 'Paramètres'); h.id = 'mel-cf-titre';
+    h.insertBefore(icone(ROUAGE), h.firstChild);
     var x = el('button', 'mel-cf-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer les paramètres');
     x.addEventListener('click', function () { fermer(); });
     haut.appendChild(h); haut.appendChild(x);
