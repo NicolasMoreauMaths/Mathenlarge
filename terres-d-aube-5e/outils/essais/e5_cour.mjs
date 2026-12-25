@@ -1,0 +1,10 @@
+// derrière la porte : établi, coffre, code, passage à Zénith
+export default async({p,photo,dodo})=>{await p.evaluate(()=>{localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}')});await p.reload();await p.waitForSelector('body.pret');await p.evaluate(()=>{jeu.etat.passe=true;jeu.lancer(async()=>{await jeu.derriere();await jeu.chapitreNael()})});let vu={},t0=Date.now();
+const une=async(k,ms=0)=>{if(vu[k])return;vu[k]=1;if(ms)await dodo(ms);await photo(k)};
+for(;Date.now()-t0<85000;){const e=await p.evaluate(()=>{const q=s=>document.querySelector(s);return{d:!q('#dialogue').hidden,cad:!!q('.cadenas'),mo:!!q('.montre'),ici:jeu.M.ici,libre:jeu.libre,act:!q('#action').hidden,but:q('#objectif span')?.textContent,double:!!jeu.M.double}});
+ if(e.double)await une('cercle',250);
+ if(e.mo){await dodo(2500);await photo('montre');console.log('code',await p.evaluate(()=>jeu.etat.code.join('')));return}
+ if(e.cad){await dodo(500);await photo('cadenas');await p.click('.cadenas .gros');await dodo(400);await p.locator('.cadenas .fl.haut').nth(0).click();await p.locator('.cadenas .fl.haut').nth(0).click();await p.locator('.cadenas .fl.bas').nth(1).click();const b=await p.locator('.molette').nth(3).boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height*.8);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height*.1,{steps:8});await p.mouse.up();await dodo(300);await photo('cadenas_tourne');await p.click('.cadenas .gros');await dodo(1300);continue}
+ if(e.d){await une(e.ici+'_dit'+(e.but||'').slice(0,5),200);await p.evaluate(()=>document.querySelector('#dialogue').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));await dodo(60);continue}
+ if(e.act){await une('action'+e.but.slice(0,5));await p.click('#action');await dodo(150);continue}
+ if(e.libre)await p.evaluate(b=>{const h=jeu.celeste;if(!h.route){h.route=jeu.M.e.chemin([h.x,h.y],b.startsWith('Prends')?[-3.5,12.9]:[10.2,12.3]);h.vitesse=6;h.geste='Running_A';if(!h.route.length)console.error('pas de chemin')}},e.but);await dodo(120)}console.log('pas fini')}

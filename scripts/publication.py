@@ -109,6 +109,8 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/.tmp',
     # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
+    # La suite pour les 5e : un essai, pas encore publié.
+    'terres-d-aube-5e',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
