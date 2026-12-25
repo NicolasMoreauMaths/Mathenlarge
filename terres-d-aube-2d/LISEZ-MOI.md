@@ -107,6 +107,9 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Malo montre d'abord**, avec un vrai duel : la moitié de 16, c'est 8, donc il attaque jusqu'à passer sous 8, puis il pose son Lien.
 - **Ensuite, l'élève** fait glisser le Lien ½ sur la barre, à la moitié de tous les PV.
 - Mal posé : le Lien glisse, il est rendu, mais le tour est perdu. Bien posé et assez peu de PV : le Familier devient un ami. Bien posé mais trop tôt : le Lien casse.
+- **Le lancer** (`moteur/capture.js`) : un vrai cordon passe devant et derrière le Familier, et se pose à la hauteur choisie (la moitié de la barre = la moitié du corps). Ses PV restants montent ensuite dans son corps comme une lumière : sous le cordon, le Lien tient ; au-dessus, il casse. Pendant que l'élève choisit, un anneau pâle suit déjà le repère.
+- Le cordon, le fermoir (moitié rouge, tiers bleu) et les objets du sac viennent de `outils/cordon.py demi|tiers`. Le bord du corps à chaque hauteur est lu dans l'image du Familier : un nouveau Familier n'a rien à régler.
+- Les Familiers sauvages apparaissent seulement à des niveaux où leurs PV se partagent en 2 et en 3 (`sauvages.multiple`).
 - L'équipe compte 4 Familiers au plus. Les autres attendent au refuge.
 
 **Le Brouilleur** pose lui-même le repère sur la barre de l'élève, et peut mentir. Il faut vérifier son calcul : laisser le repère, ou le déplacer. S'il se laisse avoir, le Brouilleur frappe deux fois. Vérifié par simulation : avec un seul Familier de niveau 5 et deux potions, on gagne toujours si on compte juste, et environ une fois sur quatre au hasard.
