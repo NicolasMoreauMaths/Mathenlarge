@@ -40,7 +40,7 @@ lancer("jeu_cordee.html", (b, url) => {
       await p.waitForFunction(() => document.body.classList.contains("en-montee"), null, { timeout: 25000 });
       const n = await p.evaluate(() => window.__niveaux); verifie("niveau 5 atteint, puis tout s'éteint", Math.max(...n) === 5 && n.at(-1) === 0, n.join());
       verifie("les niveaux ne font que monter", n.slice(0, -1).every((x, i) => !i || x >= n[i - 1]), n.join());
-      verifie("plus de flammes pendant la montée", await calme(p));
+      await p.waitForTimeout(300); verifie("plus de flammes devant la montagne", !(await visibles(p)).some(Boolean));
       verifie("aucune erreur", !p.erreurs.length, p.erreurs.join(" | ")); await p.fin();
     },
     async "carte graphique perdue en plein calcul"() {

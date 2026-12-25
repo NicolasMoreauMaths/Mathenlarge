@@ -154,6 +154,7 @@ export async function monter(o: { decor: string; de: number; a: number; equipe: 
   // si le paysage tarde à arriver, on n'attend pas plus d'une seconde
   await Promise.race([prechargerPaysage(o.decor), new Promise((r) => { setTimeout(r, 1000); })]);
   B.classList.add("en-montee");
+  enGrand((g) => { g.vider(); }); // aucune flamme de la table ne traîne devant la montagne
   montrerMontagne(o.decor, o.de, true);
   peupler(o.equipe, o.sommet ? o.rival : null);
   const m = poser("montee", `<h2>${t(o.sommet ? "montee.sommet" : "montee.etape")}</h2><p>${t("montee.continuer")}</p>`);
