@@ -42,6 +42,6 @@ npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…
 - `src/moteur/pince.ts` : découpe une réponse en morceaux et ajoute les pièges. `src/moteur/correction.ts` : le correcteur de la page, plus les produits de facteurs premiers écrits avec le signe × et les questions où plusieurs nombres conviennent (« donner un diviseur de… »).
 - `atelier/` : fabrication des modèles, des images et des icônes.
 
-Deux questions sont écartées du jeu : `3e-32-q5` (coordonnées de Paris), car la réponse attendue est à vérifier, et `4e-26-q9` (température supérieure à 20 °C), car la courbe s'arrête à 19 °C.
+Toutes les questions des pages sont dans le jeu. Pour en laisser une de côté (une erreur à corriger, par exemple), l'inscrire dans `ECARTEES` (`atelier/extraire.ts`) avec la raison.
 - `src/contenu/2nde-outils.ts` : les figures de 2nde (courbes, tableaux de variations, boîte à moustaches, intervalles) et les réponses à compléter (vecteur en colonne, quartiles, droite). Les identifiants des questions de 2nde commencent par `2de-`.
 - `src/contenu/1ere-outils.ts` : les figures de 1ère (nuages de points, arbres pondérés, tableaux de signes et de variations, diagramme circulaire) et les réponses à compléter.

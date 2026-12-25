@@ -10,8 +10,6 @@ const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/
 export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html", "6e": "6emelestarterfinal.html", "2nde": "2ndelestarterfinal.html", "1ere": "1erelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
-  "3e-32-q5": "Paris : la réponse attendue (45° N ; 5° E) est plus loin de la vraie position que la proposition (50° N ; 2° E)",
-  "4e-26-q9": "température : la courbe s'arrête à 19 °C à midi, elle n'atteint jamais les 20 °C demandés",
 };
 
 export function entre(texte: string, debut: string, fin: string): string {

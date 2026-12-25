@@ -79,7 +79,11 @@ html.large .sheet-slot { font-size: calc(var(--fit) * max(21px, calc(38 * var(--
 
 /* ── le petit papier qui guide, le surligneur, le stylo ── */
 .postit { position: absolute; left: var(--px); top: var(--py); width: calc(380 * var(--k)); height: calc(320 * var(--k)); background: url(images/postit.webp) center/107% 107%; filter: drop-shadow(0 5px 6px #0007); transform: rotate(2deg); display: grid; place-items: center; padding: calc(30 * var(--k)); font-weight: 600; font-size: max(16px, calc(25 * var(--k))); line-height: 1.2; color: #3b2c10; transition: opacity .2s; }
-.meeting .postit { visibility: hidden; }
+.meeting .postit, .office:not(.guided) .postit.empty { visibility: hidden; }
+/* après la première journée : l'erreur cochée, à toucher pour changer */
+.postit.chosen { background: #fff8e8; border-left: 8px solid #b23a28; font-family: var(--typed); color: #7a2a20; }
+.postit.chosen { grid-auto-flow: column; justify-content: center; gap: .8em; }
+.postit.chosen::after { content: attr(data-change); font: 600 .85em "Source Sans 3", sans-serif; color: #6b5836; text-decoration: underline; text-underline-offset: 3px; }
 .tool { position: absolute; left: 0; top: 0; width: calc(380 * var(--k)); pointer-events: none; filter: drop-shadow(0 6px 5px #0007); transform-origin: var(--ox) 50%; will-change: transform; }
 .highlighter { --ox: 21%; }
 .pen { --ox: 22%; }
@@ -219,6 +223,38 @@ html.large .sheet-slot { font-size: calc(var(--fit) * max(21px, calc(38 * var(--
 .mid.marked:not(.ticked) .stamps { opacity: 0 !important; translate: 0 60px; visibility: hidden; }
 .mid.marked:not(.ticked) .postit { opacity: 0 !important; }
 
+/* ── téléphone couché : la copie large ; à droite la consigne, la radio et les tampons, ou la fiche ── */
+.low .strip, .low .meter { display: none; }
+.low .more { display: grid; }
+.low .side { top: 66px; }
+.low .copy { padding: 26px calc(var(--cw) * .07) 18px calc(var(--cw) * .085); gap: 4px; }
+.office.low .sheet-head { flex-wrap: nowrap; white-space: nowrap; justify-content: flex-start; font-size: 12.5px; padding-right: 0; }
+.low .sheet-slot { font-size: calc(var(--fit) * 19px); }
+html.large .low .sheet-slot { font-size: calc(var(--fit) * 21px); }
+.office.low .statement { font-size: max(14px, .82em); line-height: 1.18; margin: .15em 0 .2em; padding-bottom: .25em; }
+.office.low .line { min-height: calc(37px * var(--fit)); padding-block: 0; }
+.office.low .line:has(.mfrac) { padding-block: .22em; }
+.office.low .zone { height: 50px; font-size: 14px; }
+.low .zone .mark { font-size: 25px; }
+.low .postit { width: var(--rw); height: 62px; padding: 4px 14px; transform: none; background-size: 104% 118%; font-size: 15px; line-height: 1.12; text-align: center; text-wrap: balance; }
+.low .stamps { width: 224px; height: 132px; }
+.low .stamp .body { bottom: 8px; }
+.low .stamp img { width: 108px; left: 50%; margin-left: -54px; }
+.low .tool { width: 230px; }
+.low .fault-form { left: calc(100% + 6px); top: 0; width: var(--rw); height: auto; min-height: 0; max-height: 100%; padding: 8px 16px 8px; transform: translateX(110%); }
+.low.marked .fault-form { transform: none; }
+.low.marked.ticked .fault-form { transform: translateX(110%); }
+.low .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+.low .cases button { height: auto; min-height: 41px; padding-block: 2px; font-size: 14.5px; }
+.low .radio { transition: translate .35s; }
+.low .radio.moving { transition: transform .46s cubic-bezier(.3, .9, .3, 1), translate .35s; }
+.low:has(.options-pile .card) .radio:not(.held), .low.marked:not(.ticked) .radio:not(.held) { translate: 60vw 0; }
+.low .options-pile { width: var(--rw); height: auto; top: 6px; bottom: 6px; gap: 7px; }
+.low .options-pile header { padding: 8px 16px; font-size: 15px; }
+.low .options-pile header p { display: none; }
+.low .options-pile header small { margin: 0; }
+.low .card { padding: 9px 18px; font-size: 15.5px; }
+
 /* ── fenêtre étroite ou carrée : la consigne en haut, la copie, les tampons en bas ; la fiche monte par-dessus ── */
 .narrow .side { left: auto; right: 6px; top: 6px; display: block; width: 62px; }
 .narrow .strip, .narrow .meter { display: none; }
@@ -231,16 +267,19 @@ html.large .sheet-slot { font-size: calc(var(--fit) * max(21px, calc(38 * var(--
 .narrow .postit { left: 64px; right: 8px; top: 5px; width: auto; height: 54px; padding: 4px 12px; transform: none; background-size: 104% 118%; font-size: max(15px, calc(19 * var(--k))); line-height: 1.12; text-align: center; text-wrap: balance; }
 .narrow.timed .postit { right: 74px; }
 .narrow:not(.free) .postit:is(.empty) { opacity: 0; }
-.narrow .stamps { width: 270px; height: 132px; transition: opacity .2s, translate .3s; }
+.narrow .stamps { width: 236px; height: 132px; transition: opacity .2s, translate .3s; }
 .narrow .stamp .body { bottom: 8px; }
 .narrow .stamp img { width: 108px; left: 50%; margin-left: -54px; }
 .narrow .tool { width: 230px; }
 .narrow .fault-form { left: 0; right: 0; top: auto; bottom: -134px; width: auto; height: auto; min-height: 0; max-height: none; padding: 8px 20px 10px; transform: translateY(110%); z-index: 3; }
 .narrow.marked .fault-form { transform: none; }
 .narrow.marked.ticked .fault-form { transform: translateY(300px); visibility: hidden; }
-.narrow .cases { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.narrow .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 .narrow .cases button { height: 48px; font-size: 15px; }
 .narrow .fault-form h2 { font-size: 16px; }
+@media (max-height: 690px) { .narrow .cases button { height: 43px; font-size: 14.5px; } .narrow .fault-form { padding-block: 5px 6px; } .narrow .fault-form h2 { font-size: 15px; } }
+.narrow .copy { transition: translate .35s cubic-bezier(.3, .9, .3, 1); }
+.narrow.marked:not(.ticked) .copy { translate: 0 calc(-1 * var(--lift, 0px)); }
 .narrow .staple { display: none; }
 .narrow.marked:not(.ticked) .stamps { opacity: 0; translate: 0 60px; visibility: hidden; }
 .narrow .options-pile { left: max(8px, 50vw - 300px); right: max(8px, 50vw - 300px); top: auto; bottom: 8px; width: auto; height: auto; gap: 7px; }
@@ -253,7 +292,7 @@ html.large .sheet-slot { font-size: calc(var(--fit) * max(21px, calc(38 * var(--
 .marked .radio-says { opacity: 0; }
 .narrow .radio { transition: translate .35s; }
 .narrow .radio.moving { transition: transform .46s cubic-bezier(.3, .9, .3, 1), translate .35s; }
-.narrow:has(.options-pile .card) .radio:not(.held) { translate: -60vw 0; }
+.narrow:has(.options-pile .card) .radio:not(.held), .narrow.marked:not(.ticked) .radio:not(.held) { translate: -60vw 0; }
 .narrow:has(.options-pile .card) .radio-says { opacity: 0; }
 
 /* ── les photos souvenirs ── */

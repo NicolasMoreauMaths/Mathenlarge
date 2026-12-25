@@ -26,7 +26,7 @@ export const Texts = z.strictObject({
   /** `advice_…` : le petit papier qui guide ; `…_touch` : version des écrans étroits */
   desk: group(
     "opening", "menu", "notebook", "progress", "balance", "clock", "clock_low", "training", "strict", "zone", "form_title", "stamp_title",
-    "advice_read", "advice_read_touch", "advice_reason", "advice_reason_free", "advice_reject", "advice_reject_touch", "need_line", "need_reason",
+    "advice_read", "advice_read_touch", "advice_reason", "advice_reason_free", "advice_reject", "advice_reject_touch", "change", "need_line", "need_reason",
   ),
   /** les papiers de la cheffe */
   warning: group("title", "note", "where", "incomplete", "fine", "sign"),

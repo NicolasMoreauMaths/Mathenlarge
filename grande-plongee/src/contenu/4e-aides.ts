@@ -50,6 +50,7 @@ const A: [string, string][] = [
   ["Quel nombre se cache dans les deux morceaux ? C'est lui qui passe devant la parenthèse.", "6.5 8.6 15.6"],
   ["Le double de tout : que deviennent les deux morceaux ?", "6.7"],
   ["Pars du nombre sur l'axe vertical, rejoins la courbe, puis descends sur l'axe horizontal.", "6.10 19.10"],
+  ["Pars de la température sur l'axe vertical, rejoins la courbe, puis descends lire l'heure.", "26.9"],
   ["Pars du nombre sur l'axe horizontal, rejoins la courbe, puis lis sur l'axe vertical.", "10.10 28.4"],
   ["Regarde ce qui est commun aux deux morceaux : une lettre ? un nombre ? les deux ?", "7.2 18.5 22.9"],
   ["Les x au carré ne se mélangent pas avec les x. Compte chaque famille à part.", "7.6 13.8 28.1"],
