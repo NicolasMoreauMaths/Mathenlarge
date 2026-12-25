@@ -11,7 +11,7 @@ export function loupes(fiche: HTMLElement): void {
 }
 /** Met le bouton dans un coin où il ne cache ni un mot de l'énoncé, ni une lettre de la figure. */
 export function placerLoupe(fiche: HTMLElement, serre = false): void {
-  const b = fiche.querySelector<HTMLElement>(".agrandir"); if (!b) return; b.style.cssText = "display:none"; const deborde = fiche.scrollHeight > fiche.clientHeight + 3; b.style.cssText = ""; const boite = b.parentElement!; if (!serre) boite.style.paddingRight = "";
+  const b = fiche.querySelector<HTMLElement>(".agrandir"); if (!b) return; b.style.cssText = "display:none"; const deborde = fiche.scrollHeight > fiche.clientHeight + 3; b.style.cssText = ""; const boite = b.parentElement!; if (!serre) { boite.style.paddingRight = ""; boite.style.paddingBottom = ""; }
   const mots: DOMRect[] = [...fiche.querySelectorAll("svg text,td,th,.sb,.scratch-block")].map((e) => e.getBoundingClientRect()), w = document.createTreeWalker(fiche, NodeFilter.SHOW_TEXT), r = document.createRange();
   while (w.nextNode()) { const e = w.currentNode.parentElement!; if (!w.currentNode.textContent!.trim() || e.closest("svg,table,.agrandir,.scratch,.scratch-wrap,.katex-mathml,style")) continue; r.selectNodeContents(w.currentNode); mots.push(...r.getClientRects()); }
   // Une droite graduée : ses traits comptent aussi.
@@ -21,6 +21,8 @@ export function placerLoupe(fiche: HTMLElement, serre = false): void {
   const F = fiche.getBoundingClientRect(), cache = (): number => { const B = b.getBoundingClientRect(), dehors = Math.max(0, B.right - F.right, F.left - B.left, deborde ? 0 : B.bottom - F.bottom, F.top - B.top); return dehors * 40 + mots.reduce((s, m) => s + Math.max(0, Math.min(B.right, m.right) + 2 - Math.max(B.left, m.left)) * Math.max(0, Math.min(B.bottom, m.bottom) + 2 - Math.max(B.top, m.top)), 0); };
   let mieux = cache(), style = ""; for (const s of ["top:4px;right:0", "top:auto;bottom:0;right:0", "right:auto;left:0;top:0", "right:auto;left:0;top:auto;bottom:0", "top:50%;right:0;translate:0 -50%", "right:auto;left:0;top:50%;translate:0 -50%"]) { if (mieux <= 1) break; b.style.cssText = s; const c = cache(); if (c < mieux - 1) { mieux = c; style = s; } }
   b.style.cssText = style; if (mieux > 1 && !serre && boite.matches(".qc-fig") && boite.querySelector(":scope>svg,:scope>table.val-table")) { boite.style.paddingRight = `${b.offsetWidth + 6}px`; placerLoupe(fiche, true); }
+  // Un tableau au milieu de l'énoncé, sans coin libre : la loupe passe dessous si la fiche a la place ; sinon elle s'efface, et toucher le tableau l'agrandit.
+  if (mieux > 30 && !serre && boite.querySelector(":scope>table.val-table")) { boite.style.paddingBottom = `${b.offsetHeight + 2}px`; placerLoupe(fiche, true); if (fiche.scrollHeight > fiche.clientHeight + 3) { boite.style.paddingBottom = ""; b.style.cssText = "display:none"; } }
 }
 export const loupeOuverte = (): boolean => ouverte;
 export function agrandir(fiche: HTMLElement | null = document.querySelector<HTMLElement>("#q-suite:not([hidden]) .fiche:has(.agrandir)") ?? document.querySelector<HTMLElement>("#question:not([hidden])>.fiche:not([hidden])")): boolean {

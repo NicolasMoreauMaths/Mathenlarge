@@ -49,7 +49,6 @@ for (const c of ["16.5", "18.6"]) dit(c, "Quel est le CM réciproque ?", "Quel e
 dit("31.4", "coefficient multiplicateur global", "Coefficient multiplicateur global");
 for (const c of "2.7 4.7 5.8 7.8 16.9 24.10 30.1".split(" ")) change(c, { e: PAGE[c]!.e.replace(/^Quelle est la forme simplifiée de (\$[^$]+\$) \?$/, "Écrire $1 sous la forme $a\\sqrt{b}$, avec $b$ entier le plus petit possible.") });
 change("27.3", { e: "On lance un dé équilibré à $6$ faces.<br>Quelle est la probabilité de l'évènement $A$ : « obtenir un nombre pair » ?" });
-change("8.4", { e: "Quelles sont les solutions de $x^2 = -4$ ?" });
 change("28.4", { e: "Calculer la moyenne de cette série :" , f: '<table class="val-table"><tr><th>Valeur</th><td>10</td><td>15</td><td>20</td></tr><tr><th>Effectif</th><td>5</td><td>3</td><td>2</td></tr></table>' });
 change("31.8", { e: "Calculer la moyenne pondérée de ces notes :", f: '<table class="val-table"><tr><th>Note</th><td>6</td><td>10</td><td>14</td></tr><tr><th>Coefficient</th><td>2</td><td>3</td><td>5</td></tr></table>' });
 change("28.5", { e: "Soit $f(x) = x^2$. Comparer $f(-5)$ et $f(3)$." });

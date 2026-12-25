@@ -25,7 +25,7 @@ const FAMILLES: [RegExp, Famille, string][] = [
 export function famille(t: string, themes?: Niveau["themes"]): [Famille, string] { if (themes?.[t]) return themes[t]; for (const [r, f, nom] of FAMILLES) if (r.test(t)) return [f, nom]; return ["calcul", "Calcul"]; }
 
 /** Ce que le jeu change à une question de la page : la façon de répondre, l'unité déjà écrite, très rarement l'énoncé (un programme redessiné, une coquille). */
-export type Adaptation = Partial<Pick<Brute, "d" | "rep" | "e" | "a" | "f" | "avant" | "apres" | "juge" | "qcm" | "modele">>;
+export type Adaptation = Partial<Pick<Brute, "t" | "d" | "rep" | "e" | "a" | "f" | "avant" | "apres" | "juge" | "qcm" | "modele">>;
 /** Applique ces changements. Une réponse donnée ici remplace le QCM de la page ; les fractions égales sont acceptées, sauf s'il faut simplifier. */
 export function adapter(starters: Starter[], l: Record<string, Adaptation>): Starter[] {
   return starters.map((s) => ({ ...s, questions: s.questions.map((q) => { const c = l[q.id], { qcm, ...sans } = q, r: Brute = c?.rep ? { ...sans, ...c } : { ...sans, ...(qcm ? { qcm } : {}), ...c }; return r.rep && !q.exact && !/simplifier|irréductible/i.test(q.e) ? { ...r, egales: true } : r; }) }));
