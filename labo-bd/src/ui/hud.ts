@@ -9,9 +9,10 @@ import { titleScreen } from "./title.ts";
 import { studioScreen } from "./studio.ts";
 import { wardrobeScreen } from "./wardrobe.ts";
 import { trophiesScreen } from "./trophies.ts";
+import { phone } from "./phone.ts";
 
 export function topBar(g: Game, o: { back?: { label: string; go: () => void }; title: Kid; sub?: Kid; right?: Kid }): HTMLElement {
-  return h("header", { class: "barre" }, o.back && iconButton("arrow-left", o.back.label, () => { g.cue("ui_click"); o.back!.go(); }, { key: "Échap" }), h("div", { class: "titre" }, h("h1", null, o.title), o.sub && h("div", { class: "sous" }, o.sub)), h("div", { class: "droite" }, o.right, muteButton(g), iconButton("gear-six", "Menu et réglages", () => openMenu(g))));
+  return h("header", { class: "barre" }, o.back && iconButton("arrow-left", o.back.label, () => { g.cue("ui_click"); o.back!.go(); }, { key: "Échap" }), h("div", { class: "titre" }, h("h1", null, o.title), o.sub && h("div", { class: "sous" }, o.sub)), h("div", { class: "droite" }, o.right, !phone && muteButton(g), iconButton("gear-six", "Menu et réglages", () => openMenu(g))));
 }
 export function muteButton(g: Game): HTMLButtonElement {
   const b = iconButton("speaker-high", "Couper le son", () => { const s = g.profile.settings; g.save({ ...g.profile, settings: { ...s, muted: !s.muted } }); g.applySettings(); paint(); }, { key: "M", cls: "son" });

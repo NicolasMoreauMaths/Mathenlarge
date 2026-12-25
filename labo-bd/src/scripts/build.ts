@@ -33,9 +33,12 @@ export async function buildGame(): Promise<{ kb: number; images: number }> {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
     b.onLoad({ filter: /.*/, namespace: "virtual" }, (a) => ({ loader: "json", contents: a.path === "virtual:content" ? JSON.stringify(shipped(content)) : a.path === "virtual:icons" ? JSON.stringify(readIcons()) : readFileSync(join(IMAGES, "index.json"), "utf8") }));
   } };
+  // Les gestes d'enquête ont une échelle commune (--g), que le téléphone réduit quand un mécanisme déborde de sa fiche.
+  const scaled: Plugin = { name: "echelle-des-gestes", setup(b) { b.onLoad({ filter: /gestures\.css$/ }, (a) => ({ loader: "css", contents: readFileSync(a.path, "utf8").split("\n").map((l) => l.startsWith("@media") ? l : l.replace(/(?<![\w#.-])(-?[\d.]+)rem\b/g, "calc($1rem*var(--g,1))")).join("\n") })); } };
   const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
-  const [js, css] = await Promise.all([build({ ...options, entryPoints: [join(UI, "main.ts")], format: "iife", target: ["chrome111", "safari16.4", "firefox115"], plugins: [virtual] }), build({ ...options, entryPoints: [join(UI, "styles.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__*", "images/*"] })]);
-  const styles = css.outputFiles[0]!.text.replace("__TITRE__", font("bangers/files/bangers-latin-400-normal.woff2")).replace("__TEXTE__", font("comic-neue/files/comic-neue-latin-700-normal.woff2"));
+  const [js, css] = await Promise.all([build({ ...options, entryPoints: [join(UI, "main.ts")], format: "iife", target: ["chrome111", "safari16.4", "firefox115"], plugins: [virtual] }), build({ ...options, entryPoints: [join(UI, "styles.css")], plugins: [scaled], target: ["chrome111", "safari16.4", "firefox115"], external: ["__*", "images/*"] })]);
+  // 1vw et 1vh passent par une variable : un téléphone dont la page est couchée à la main garde ainsi les bonnes mesures.
+  const styles = css.outputFiles[0]!.text.replace(/(?<![\w#-]|--v[wh]:|--v[wh]: )(-?[\d.]+)v([wh])\b/g, "calc($1*var(--v$2))").replace("__TITRE__", font("bangers/files/bangers-latin-400-normal.woff2")).replace("__TEXTE__", font("comic-neue/files/comic-neue-latin-700-normal.woff2"));
   const html = readFileSync(join(UI, "index.html"), "utf8").replace("/*__CSS__*/", () => styles).replace("/*__JS__*/", () => js.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script"));
   const files = walk(IMAGES).filter((f) => /\.(webp|png)$/.test(f)).sort(), names = files.map((f) => `./images/${f.slice(IMAGES.length + 1).replaceAll("\\", "/")}`), hash = createHash("sha1"); for (const f of files) hash.update(f.slice(IMAGES.length)).update(readFileSync(f));
   // Les tenues gagnées se chargent quand on les porte, puis restent dans le cache.

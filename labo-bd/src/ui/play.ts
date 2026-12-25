@@ -11,8 +11,10 @@ import { searchScreen } from "./search.ts";
 /** Lance un défi : droit à l'atelier, avec un script blanc ou celui qu'on avait commencé. */
 export function playChallenge(g: Game, of: Scene, c: Challenge): void {
   const scene = challengeScene(of, c, g.content.rules.challenges), begun = readDraft(g.content, g.profile, scene), fresh = newSession(scene, g.hero.id, g.profile.seed);
-  g.audio.playArc(of.arc_id); void g.go(benchScreen(scene, begun ? { ...begun, hero_id: g.hero.id } : { ...fresh, phase: "workshop", investigation: { ...fresh.investigation, unlocked: true } }, { of, c }), { word: "DÉFI !" });
+  learn(g, c.hors_serie ? scene : of); g.audio.playArc(of.arc_id); void g.go(benchScreen(scene, begun ? { ...begun, hero_id: g.hero.id } : { ...fresh, phase: "workshop", investigation: { ...fresh.investigation, unlocked: true } }, { of, c }), { word: "DÉFI !" });
 }
+/** Les mots d'une scène entrent dans le lexique dès qu'on la joue. */
+function learn(g: Game, scene: Scene): void { const fresh = scene.new_words.map((w) => w.word).filter((w) => !g.profile.words.includes(w)); if (fresh.length) g.save({ ...g.profile, words: [...g.profile.words, ...fresh] }); }
 export const keep = (g: Game, s: Session): void => g.save(saveDraft(g.profile, s));
 export function playScene(g: Game, scene: Scene, o: { word?: string; again?: boolean } = {}): void {
   if (o.again) g.save(dropDraft(g.profile, scene.id));
@@ -20,8 +22,7 @@ export function playScene(g: Game, scene: Scene, o: { word?: string; again?: boo
   const draft = o.again ? null : readDraft(g.content, g.profile, scene), session = draft ?? newSession(scene, g.hero.id, g.profile.seed);
   // Le héros peut avoir changé depuis : la scène se joue avec celui d'aujourd'hui.
   session.hero_id = g.hero.id;
-  const fresh = scene.new_words.map((w) => w.word).filter((w) => !g.profile.words.includes(w));
-  if (fresh.length) g.save({ ...g.profile, words: [...g.profile.words, ...fresh] });
+  learn(g, scene);
   if (session.phase === "workshop") { void g.go(benchScreen(scene, session), o); return; }
   if (draft && (draft.investigation.opened.length || draft.seconds.investigation > 5)) { void g.go(searchScreen(scene, session), o); return; }
   g.audio.setMood("investigation"); g.audio.playBackdrop(scene.comic_panels[0]!.backdrop);

@@ -8,6 +8,7 @@ import { drawBlocks, fitBlocks, pieceView, sampleView, scriptView, type BlockVie
 import { button, clamp, h, icon, iconButton, plural, tidyText } from "./dom.ts";
 import { centre, overlay, puff, spark } from "./effects.ts";
 import type { Game } from "./game.ts";
+import { bigField, phone } from "./phone.ts";
 
 interface Hand { piece: Piece; /** Le script d'avant, pour tout remettre en place. */ before: Ast; from: "reserve" | "etabli"; spots: Spot[] }
 export interface EditorOptions {
@@ -27,17 +28,18 @@ export interface EditorOptions {
 export type Editor = ReturnType<typeof blockEditor>;
 
 export function blockEditor(g: Game, o: EditorOptions) {
-  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner; let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, guilty: string | null = null;
+  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner; let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, posing = false, guilty: string | null = null;
   const editable = () => bench.scene.stage.actors.filter((a) => a.editable); let actor = history.now.scripts.find((x) => !x.locked)?.actor ?? editable()[0]!.id;
 
   // ── Le script ──
-  const view = (): BlockView => ({ bench, ast: history.now, script: history.now.scripts.find((x) => x.actor === actor && !x.locked) ?? ({ actor, hat: { op: "when_flag" } } as Script), live: true, text: (t) => g.text(t), change: (ref, slot, v) => { const n = setValue(bench, history.now, ref, slot, v); if (!n) { g.cue("block_bad"); g.toast(/[a-zà-ÿ]/i.test(v) ? "Cette case attend un nombre." : "Cette valeur ne va pas dans cette case."); return false; } g.cue("block_snap"); commit(n, false); return true; } });
+  const view = (): BlockView => ({ bench, ast: history.now, script: history.now.scripts.find((x) => x.actor === actor && !x.locked) ?? ({ actor, hat: { op: "when_flag" } } as Script), live: true, text: (t) => g.text(t), change: (ref, slot, v) => { const n = setValue(bench, history.now, ref, slot, v); if (!n) { g.cue("block_bad"); g.toast(/[a-zà-ÿ]/i.test(v) ? "Cette case attend un nombre." : "Cette valeur ne va pas dans cette case."); return false; } g.cue("block_snap"); commit(n, false); return true; },
+    ...(phone ? { fill: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => bigField(input, { label: /^[a-z]/.test(label) ? `Que mettre dans cette case ?` : label, number, negative, tick: () => g.cue("dial_tick"), dialog: (el, name) => g.dialog(el, { label: name, cls: "haut", bare: true }), done: (v) => { input.value = v; input.dispatchEvent(new Event("change")); if (input.value === v) { input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); } paint(); } }) } : {}) });
   const plan = h("div", { class: "plan", "data-tip": "script" }), tabs = h("div", { class: "onglets", role: "tablist", "aria-label": "Personnages à programmer" }), shelf = h("div", { class: "rayon" }), help = h("p", { class: "aide" }), tools = h("div", { class: "outils", hidden: true, role: "toolbar", "aria-label": "Bloc choisi" });
   const undo = iconButton("arrow-counter-clockwise", "Annuler", () => { if (history.canUndo) { g.cue("block_pick"); commit(history.undo(), true, true); } }, { key: "Ctrl+Z" }), redo = iconButton("arrow-clockwise", "Rétablir", () => { if (history.canRedo) { g.cue("block_pick"); commit(history.redo(), true, true); } }, { key: "Ctrl+Y" });
   const again = button("Blocs du début", () => { commit(o.reset!(), true); g.toast("Les blocs du début sont revenus. Tu peux encore annuler."); }, { title: "Remettre les blocs du début", icon: "arrow-u-up-left", cls: "plat" }), counter = h("span", { class: "compte" });
 
   function commit(ast: Ast, redraw: boolean, still = false): void { if (guilty) { guilty = null; blame(); } if (!still) history.push(ast); o.changed(history.now); if (redraw) paint(); else state(); }
-  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = early; again.hidden = early || !o.reset; const n = countBlocks(history.now); counter.textContent = o.max ? `${n} / ${plural(o.max, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!o.max && n > o.max); if (o.par) counter.title = `Référence : ${o.par}`; if (n && !hand && (moved || !beginner)) g.tip("placed"); }
+  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = early; again.hidden = early || !o.reset; const n = countBlocks(history.now); counter.textContent = o.max ? `${n} / ${plural(o.max, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!o.max && n > o.max); if (o.par) counter.title = `Référence : ${o.par}`; if (n && !hand && !posing && (moved || !beginner)) g.tip("placed"); }
   function paint(): void {
     const v = view(), mine = history.now.scripts.filter((x) => x.actor === actor), scroll = [plan.scrollLeft, plan.scrollTop];
     plan.replaceChildren(...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools);
@@ -47,15 +49,19 @@ export function blockEditor(g: Game, o: EditorOptions) {
   /** Marque le bloc qui a tout fait rater, jusqu'à ce que l'élève change son script. */
   function blame(): void { for (const b of plan.querySelectorAll<HTMLElement>(".coupable")) { b.classList.remove("coupable"); b.querySelector(".faute")?.remove(); } const b = guilty && plan.querySelector<HTMLElement>(`[data-ref="${guilty}"]`); if (b) { b.classList.add("coupable"); (b.querySelector(":scope > .mots") ?? b).append(h("span", { class: "faute" }, "Ça casse ici")); } }
   /** Un très long bloc fait d'abord maigrir la réserve et la scène, puis le texte. */
-  function fitPlan(): void { const wide = plan.closest(".contenu"); if (!fitBlocks(plan) && wide && !wide.classList.contains("large")) { wide.classList.add("large"); fitBlocks(plan, 0.64); } else if (wide?.classList.contains("large")) fitBlocks(plan, 0.64); }
+  function fitPlan(): void { if (phone) { fitBlocks(plan, 0.88); return; } const wide = plan.closest(".contenu"); if (!fitBlocks(plan) && wide && !wide.classList.contains("large")) { wide.classList.add("large"); fitBlocks(plan, 0.64); } else if (wide?.classList.contains("large")) fitBlocks(plan, 0.64); }
   plan.addEventListener("mesure", () => fitPlan());
 
   // ── La réserve ──
+  /** Dans la réserve, les blocs rétrécissent tous ensemble ; sur téléphone, seulement ceux qui dépassent. */
+  const fitShelf = () => { if (!phone) { fitBlocks(shelf, 0.6); return; } const all = [...shelf.querySelectorAll<HTMLElement>(".article")], room = shelf.clientWidth - 14; for (const a of all) a.style.setProperty("--z", "1"); const wide = all.map((a) => a.offsetWidth); all.forEach((a, i) => { if (wide[i]! > room && room > 0) a.style.setProperty("--z", String(Math.max(0.66, (room / wide[i]!) * 0.97))); }); drawBlocks(shelf); };
+  /** Ce que fait le bloc tenu en main. */
+  const meaning = (p: Piece): string => { const op = p.kind === "value" ? p.node.op : p.blocks[0]!.op; return tidyText(g.content.palette.blocks.find((b) => b.op === op)!.help); };
   function shelve(): void {
     const v = view(), own = history.now.scripts.find((x) => x.actor === actor && !x.locked);
     const families = toolbox(bench, own ?? { actor, hat: { op: "when_flag" } }, history.now).map((f) => ({ ...f, blocks: f.blocks.filter((b) => b.def.op !== "define_block" && !(b.def.op === "call_block" && b.given.block === "undefined")) })).filter((f) => f.blocks.length);
     shelf.replaceChildren(...families.map((f) => { const fam = g.content.palette.families.find((x) => x.id === f.family)!; return h("section", { style: { "--c": fam.color, "--b": fam.border } }, h("h3", { title: fam.description }, icon(fam.icon as "fleches"), fam.name), f.blocks.map(({ def, given }) => { const el = h("div", { class: "article", role: "button", tabindex: 0, "aria-label": `${tidyText(def.label.replace(/[{}]/g, ""))}. ${def.help}` }, sampleView(v, def, given)); const explain = () => { help.textContent = tidyText(def.help); }; el.addEventListener("pointerenter", explain); el.addEventListener("focus", explain); el.addEventListener("pointerdown", (e) => grab(e, () => fromShelf(def, given), el)); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(fromShelf(def, given), true); } }); return el; })); }));
-    help.textContent = "Passe sur un bloc pour savoir ce qu'il fait."; fitBlocks(shelf, 0.6);
+    help.textContent = matchMedia("(hover: hover)").matches ? "Passe sur un bloc pour savoir ce qu'il fait." : "Touche un bloc pour savoir ce qu'il fait."; fitShelf();
   }
   type Source = { kind: "hat"; def: Block; given: Record<string, Expr> } | { kind: "piece"; piece: Piece; ast: Ast; from: Hand["from"] };
   const fromShelf = (def: Block, given: Record<string, Expr>): Source => def.shape === "hat" ? { kind: "hat", def, given } : { kind: "piece", piece: newPiece(bench, def.op, history.now.scripts.find((x) => x.actor === actor && !x.locked) ?? { actor, hat: { op: "when_flag" } }, history.now, given), ast: history.now, from: "reserve" };
@@ -71,7 +77,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
     if (x.kind === "hat") { hat(x.def); return; }
     if (hand) putBack(true); const before = history.now; hold(x, before); g.cue("block_pick");
     if (!hand!.spots.length) { const need = x.piece.kind === "value"; putBack(true); g.toast(need ? "Ce bloc se pose dans une case. Prends d'abord un bloc qui a une case de cette forme." : history.now.scripts.some((q) => q.actor === actor && !q.locked) ? "Ce bloc n'a pas de place dans ce script." : "Pose d'abord un chapeau : il dit quand le script démarre."); g.cue("block_bad"); return; }
-    paint(); g.tip("hand"); if (focus) (plan.querySelector(".possible") as HTMLElement | null)?.focus(); else help.textContent = "Clique sur un endroit allumé pour poser le bloc. Échap pour le lâcher.";
+    paint(); g.tip("hand"); if (focus) (plan.querySelector(".possible") as HTMLElement | null)?.focus(); else help.replaceChildren(h("b", null, meaning(x.piece)), matchMedia("(hover: hover)").matches ? " Touche un endroit allumé pour poser le bloc. Échap pour le lâcher." : " Touche un endroit allumé pour le poser.");
   }
   function hold(x: Extract<Source, { kind: "piece" }>, before: Ast): void { history.now = x.ast; hand = { piece: x.piece, before, from: x.from, spots: spotsFor(bench, x.ast, x.piece).filter((q) => x.ast.scripts.find((z) => z.id === (q.kind === "pile" ? q.pile.script : q.ref.split("/")[0]))?.actor === actor) }; o.root().classList.add("en-main"); }
   function light(): void {
@@ -79,10 +85,12 @@ export function blockEditor(g: Game, o: EditorOptions) {
   }
   function put(q: Spot): void {
     const x = hand!; const r = drop(bench, history.now, x.piece, q); hand = null; o.root().classList.remove("en-main"); history.now = x.before; if (!r) { paint(); g.cue("block_bad"); return; }
-    moved = true; chosen = null; g.cue("block_snap"); commit(r.ast, true); if (r.displaced) g.toast("Le bloc qui était dans la case est retourné dans la réserve."); shelve();
+    moved = true; posing = true; chosen = null; g.cue("block_snap"); commit(r.ast, true); posing = false; if (r.displaced) g.toast("Le bloc qui était dans la case est retourné dans la réserve."); shelve();
     const at = q.kind === "pile" ? plan.querySelector<HTMLElement>(`[data-ref="${[q.pile.script, ...q.pile.path, q.index].join("/")}"]`) : plan.querySelector<HTMLElement>(`[data-value="${CSS.escape(spotRef(q))}"]`); at?.classList.add("pose"); if (at) { const c = (at.querySelector(".mots") ?? at).getBoundingClientRect(); spark(overlay(), c.left + 4, c.top + c.height / 2, 78); spark(overlay(), c.right - 2, c.top + c.height / 2, 54, "eclair"); } at?.scrollIntoView({ block: "nearest", inline: "nearest" });
     // Une case vide dans le bloc posé : on y met le curseur, c'est la suite logique.
     const hole = at?.querySelector<HTMLInputElement>("input.trou") ?? at?.querySelector<HTMLInputElement>("input"); if (hole && x.from === "reserve" && matchMedia("(hover: hover)").matches) hole.focus({ preventScroll: true }); else if (q.kind === "pile") at?.focus({ preventScroll: true });
+    for (const e of plan.querySelectorAll("[data-tip=slots]")) e.removeAttribute("data-tip"); (at?.querySelector<HTMLElement>("select, input"))?.setAttribute("data-tip", "slots");
+    if (x.from === "reserve" && at) { if (at.querySelector("select")) g.tip("menu"); else if (hole) g.tip("slot"); } g.tip("placed");
   }
   function putBack(quiet = false): void { if (!hand) return; history.now = hand.before; hand = null; o.root().classList.remove("en-main"); if (!quiet) g.cue("block_bad"); paint(); help.textContent = ""; }
   function remove(ref: string, alone = true): void { const r = lift(history.now, ref, alone), was = plan.querySelector(`[data-ref="${ref}"] > .mots`); if (r) { if (was) { const c = centre(was); puff(overlay(), c.x, c.y, 90); } g.cue("block_trash"); chosen = null; moved = true; commit(r.ast, true); } }
@@ -93,7 +101,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
     const begin = () => {
       src = make(); if (!src) { dead = true; return; } if (hand) putBack(true); g.coach.hide(); chosen = null; const v = view(); ghostHat = src.kind === "hat";
       const ghost = h("div", { class: "fantome" }, src.kind === "hat" ? sampleView(v, src.def, src.given) : pieceView(v, src.piece)); document.body.append(ghost); drawBlocks(ghost); g.cue("block_pick");
-      if (src.kind === "piece") { hold(src, history.now); paint(); } drag = { ghost, places: [], hot: null }; measure();
+      if (src.kind === "piece") { hold(src, history.now); paint(); help.textContent = meaning(src.piece); } drag = { ghost, places: [], hot: null }; measure();
     };
     const measure = () => { if (drag && hand) drag.places = hand.spots.flatMap((spot) => { const q = plan.querySelector<HTMLElement>(`[data-spot="${CSS.escape(spotRef(spot))}"]`); return q ? [{ spot, el: q, r: q.getBoundingClientRect() }] : []; }); };
     const move = (m: PointerEvent) => {
@@ -137,7 +145,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
   }
 
   const reserve = h("aside", { class: "reserve", "data-tip": "toolbox" }, h("div", { class: "corbeille" }, h("img", { src: ui("corbeille"), alt: "" }), "Lâche ici pour jeter"), shelf, help), bar = h("footer", { class: "actions" }, counter, undo, redo, again);
-  const watch = new ResizeObserver(() => { fitPlan(); fitBlocks(shelf, 0.6); });
+  const watch = new ResizeObserver(() => { fitPlan(); fitShelf(); });
   /** Allume les blocs en train de se jouer. */
   function lights(lit: ReadonlySet<string>): void {
     plan.querySelectorAll(".joue").forEach((b) => { if (!lit.has((b as HTMLElement).dataset.ref!)) b.classList.remove("joue"); });

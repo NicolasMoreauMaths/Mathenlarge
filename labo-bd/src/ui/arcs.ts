@@ -8,7 +8,7 @@ import { button, h, icon, plural, tidyText } from "./dom.ts";
 import type { Game, Screen, ScreenMaker } from "./game.ts";
 import { heroScreen } from "./heroes.ts";
 import { topBar } from "./hud.ts";
-import { boardMesh, comicPage, coverMesh, span, type Cell } from "./page.ts";
+import { boardMesh, comicPage, coverMesh, storyMesh, span, type Cell } from "./page.ts";
 import { pow } from "./bubbles.ts";
 import { challengesOf } from "./challenges.ts";
 import { challengeId } from "../engine/challenges.ts";
@@ -17,6 +17,7 @@ import { playScene } from "./play.ts";
 import { comicScreen } from "./comic.ts";
 import { arcSummaryScreen } from "./summary.ts";
 import { titleScreen } from "./title.ts";
+import { phone, slideTo, TALL, tall } from "./phone.ts";
 
 const KIND = { enquête: ["magnifying-glass", "Enquête"], création: ["puzzle-piece", "Script à créer"], sabotage: ["wrench", "Script saboté à réparer"] } as const;
 export const medal = (r: Rank | null, cls = ""): HTMLElement | null => (r ? h("img", { class: `rang ${cls}`, src: ui(`rang-${r}`), alt: `Rang ${r}` }) : null);
@@ -47,11 +48,11 @@ export const arcScreen = (arc: Arc): ScreenMaker => (g: Game): Screen => {
   const cells = arc.scenes.map((s, i) => sceneCell(g, arc, s, i, s === next)), tiles = cells.map((c) => c.el as HTMLButtonElement);
   const rival = castFigure(arc.adversary, g.content.casting.cast.find((m) => m.id === arc.adversary)!.costumes[0]!.id, arc.cover.adversary_pose), end = panelCell({ cls: "fin", backdrop: total ? arc.finale_panels[0]!.backdrop : null, figure: total ? castFigure(g.hero.id, "héros", "victoire") : rival, boom: ["FIN !", "splash"], number: null, title: "La fin", note: total ? "Relire la dernière page" : `Encore ${plural(arc.scenes.length - Object.keys(run).length, "scène")}`, icon: total ? "book-open" : "lock-key", open: !!total, rank: null, k: 7, label: "Dernière page", go: () => { g.cue("page_turn"); void g.go(comicScreen(arc.finale_panels, null, arc.title, () => void g.go(arcSummaryScreen(arc)))); } }), last = end.el as HTMLButtonElement;
   const intro = h("aside", { class: "resume" }, h("p", null, tidyText(arc.summary)), h("h3", null, "Tu vas apprendre à"), h("ul", null, arc.skills.map((x) => h("li", null, tidyText(x)))), next ? button(h("span", null, done ? "Continuer" : "Commencer", h("small", null, tidyText(next.title))), () => tiles[arc.scenes.indexOf(next)]!.click(), { look: "jaune", big: true, icon: "play" }) : button("Voir le bilan", () => void g.go(arcSummaryScreen(arc)), { look: "jaune", big: true, icon: "trophy" }), total && button("Rejouer l'album", () => { g.save(replayArc(g.profile, arc.id)); void g.go(arcScreen(arc)); g.toast("L'album est à refaire. Tes meilleurs rangs et tes succès restent."); }, { icon: "arrow-counter-clockwise" }));
-  const narrow = matchMedia("(max-aspect-ratio: 1/1)"), at = g.content.arcs.indexOf(arc), wide = !narrow.matches, page = comicPage([...(wide ? [{ el: intro, cls: "intro" }] : []), ...cells, end], () => boardMesh(at, !wide), { cls: "planche" }); if (g.dark) page.el.insertBefore(stains(wide ? 3 : 2, 1, wide ? [[98, 3], [99, 92], [62, 101]] : [[97, 3], [2, 98]]), page.el.querySelector(".dessus-case")); const turned = () => void g.go(arcScreen(arc), { quick: true }); narrow.addEventListener("change", turned);
+  const narrow = matchMedia(TALL), at = g.content.arcs.indexOf(arc), wide = !tall(), page = comicPage([...(wide ? [{ el: intro, cls: "intro" }] : []), ...cells, end], () => (phone ? storyMesh([[1.35, ...Array<number>(8).fill(1)]], at, 0.85) : boardMesh(at, !wide)), { cls: "planche" }); if (g.dark) page.el.insertBefore(stains(wide ? 3 : 2, 1, wide ? [[98, 3], [99, 92], [62, 101]] : [[97, 3], [2, 98]]), page.el.querySelector(".dessus-case")); const turned = () => { if (!phone) void g.go(arcScreen(arc), { quick: true }); }; narrow.addEventListener("change", turned);
   const el = h("main", { class: "ecran-planche avec-barre", style: { "--decor": `url(${place(arc.scenes[0]!.search_backdrop)})` } },
     topBar(g, { back: { label: "Les albums", go: () => void g.go(arcsScreen()) }, title: h("span", null, h("em", { class: "niveau" }, arc.level), " ", tidyText(arc.title)), sub: `${done}/${arc.scenes.length} scènes réussies${done ? ` · ${arc.scenes.flatMap((s) => s.challenges.filter((c) => isWon(p, challengeId(s, c)))).length}/${arc.scenes.flatMap((s) => s.challenges).length} défis relevés` : ""}`, right: heroChip(g) }),
     h("div", { class: "contenu" }, !wide && intro, h("div", { class: "feuillet" }, page.el)));
-  return { el, back: () => void g.go(arcsScreen()), leave: () => { page.watch.disconnect(); narrow.removeEventListener("change", turned); }, ready: () => { void document.fonts.ready.then(() => { page.layout(); g.tip("arcs"); }); }, key: (e) => { if (e.key === "Escape") { void g.go(arcsScreen()); return true; } if (e.key === "Enter" && next && document.activeElement === document.body) { tiles[arc.scenes.indexOf(next)]!.click(); return true; } return walk(e, [...tiles, last].filter((t) => !t.disabled)); } };
+  return { el, back: () => void g.go(arcsScreen()), leave: () => { page.watch.disconnect(); narrow.removeEventListener("change", turned); }, ready: () => { void document.fonts.ready.then(() => { page.layout(); if (phone && next) slideTo(tiles[arc.scenes.indexOf(next)]!, true); g.tip("arcs"); }); }, key: (e) => { if (e.key === "Escape") { void g.go(arcsScreen()); return true; } if (e.key === "Enter" && next && document.activeElement === document.body) { tiles[arc.scenes.indexOf(next)]!.click(); return true; } return walk(e, [...tiles, last].filter((t) => !t.disabled)); } };
 };
 /** Les encres vives des cases. */
 const INKS = ["#ffc928", "#4fb8f5", "#ff7f3f", "#8f6be8", "#7ed348", "#ff5f94"];

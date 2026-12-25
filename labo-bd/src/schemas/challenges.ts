@@ -41,6 +41,8 @@ export const ChallengeWords = z.strictObject({
   too_long: shortText(170), max_blocks: shortText(60),
   banned: shortText(60), lent: shortText(60),
   hors_serie: shortText(60),
+  /** Une phrase au-dessus des épisodes hors-série : à qui ils s'adressent. */
+  beyond: shortText(160),
   twists: z.strictObject({ noir: shortText(90), chrono: shortText(90), "un-coup": shortText(90) }),
   time_out: shortText(120), wiped: shortText(120), won: shortText(120),
 });
