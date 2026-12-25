@@ -167,6 +167,7 @@ VAR faussaire_battu = false
 VAR chaines_vues = false
 VAR chaines_cassees = 0
 VAR chaines_essais = 0
+VAR voix_entendue = false
 VAR urne_vue = false
 VAR remi_t_vu = false
 VAR octave_vu = false
@@ -1083,6 +1084,19 @@ Tu recomptes : un chemin à droite, un chemin au fond. Il y en a bien 2. Ici, m�
 À droite, on entend des coups de pioche. Et quelqu'un qui crie.
 >>> plan jeu
 >>> objectif mine
+-> END
+
+=== voix_grotte ===
+// Une fois l'histoire finie : deux voix que l'on ne connaît pas encore. C'est l'annonce du jeu de 5e.
+{ voix_entendue or etape < 61: -> END }
+~ voix_entendue = true
+>>> plan entree
+Au fond de la grotte, un cristal s'allume. Tu l'avais déjà vu, mais il ne brillait pas comme ça.
+Une voix : ... Naël ?... Tu me reçois ?...
+Ton Familier penche la tête. Ce n'est pas un écho : tu n'as rien dit.
+Une autre voix : ... Je te reçois...
+Le cristal s'éteint. Naël ? Tu ne connais personne de ce nom.
+>>> plan jeu
 -> END
 
 === garde ===
