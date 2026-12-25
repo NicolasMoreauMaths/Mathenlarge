@@ -46,21 +46,27 @@ if quoi=='lieux':
     for n in EP:EP[n]['plan'].update(murs(n))
     json.dump({'_lisez-moi':'Fabriqué par outils/emballer5.py : le cadre des deux époques, où l’on marche, ce qui arrête la lumière.',**EP},open(J+'contenu/epoques.json','w'),ensure_ascii=False,separators=(',',':'))
 if quoi=='persos':
-    DUREE={'Idle':1.9,'Walking_A':1.0,'Running_A':.72,'Interact':1.3,'Hit_A':.7};METRES={'Walking_A':2.5,'Running_A':2.4};HUM=.84
+    DUREE={'Idle':1.9,'Walking_A':1.0,'Running_A':.72,'Interact':1.3,'Hit_A':.7,'Accroupi':1.0,'Accroupi_Idle':2.9};METRES={'Walking_A':2.5,'Running_A':2.4,'Accroupi':1.75};BAS=('Accroupi','Accroupi_Idle');HUM=.84
     D={'_lisez-moi':'Fabriqué par outils/emballer5.py. images[direction] = [x, y, largeur, hauteur, décalage x, décalage y depuis les pieds].','points_par_metre':100}
-    for n in('celeste','nael','garde','livreur','drone','robot'):
+    if os.path.exists(J+'persos/persos.json'):D.update({k:v for k,v in json.load(open(J+'persos/persos.json')).items() if isinstance(v,dict)})
+    for n in sys.argv[2:] or('celeste','nael','garde','livreur','drone','robot'):
         dos=S+('/rendu/persos5/' if n in('drone','robot') else '/rendu/persos/')+n;P=[]
         for f in sorted(glob.glob(dos+'/*.png')):
-            g,d,i=re.match(r'(.*)_(\d)_(\d\d)\.png',os.path.basename(f)).groups();im=Image.open(f).convert('RGBA');hum=im.width==290;pied=(145,216.9) if hum else(105,145.4);a=np.asarray(im).astype(np.float32)/255;rgb,al=a[...,:3],a[...,3:];pr=peindre(rgb*al,2,.45,.5)
-            m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.6))).astype(np.float32)[...,None]/255*.55;tot=al+m*(1-al);o=np.concatenate([np.clip((pr+np.array([.10,.07,.14])*m*(1-al))/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8));b=im.getchannel('A').point(lambda v:255 if v>6 else 0).getbbox();P.append((g,int(d),int(i),im.crop(b),b[0]-pied[0],b[1]-pied[1]))
-        A_=sum((p[3].width+2)*(p[3].height+2) for p in P);W=min(2048 if A_<7.5e6 else 4000,max(512,int(A_**.5*1.04)));P.sort(key=lambda p:-p[3].height);x=y=h=0;pos=[]
-        for p in P:
-            if x+p[3].width+2>W:x=0;y+=h;h=0
-            pos.append((x+1,y+1));x+=p[3].width+2;h=max(h,p[3].height+2)
-        pl=Image.new('RGBA',(W,y+h));G={}
-        for p,(px,py) in zip(P,pos):pl.paste(p[3],(px,py));G.setdefault(p[0],{'duree':DUREE[p[0]],**({'metres':METRES[p[0]]} if p[0] in METRES else {}),'images':{}})['images'].setdefault(p[1],{})[p[2]]=[px,py,p[3].width,p[3].height,round(p[4],1),round(p[5],1)]
-        for g in G.values():g['images']={str(d):[v[i] for i in sorted(v)] for d,v in sorted(g['images'].items())}
-        pl.save(J+f'persos/{n}.webp',quality=90,method=5,alpha_quality=95);hum=n not in('drone','robot');D[n]={'echelle':HUM if hum else 1,'large':.42 if hum else .5,'gestes':G};print(n,len(P),pl.size)
+            g,d,i=re.match(r'(.*)_([\d.]+)_(\d\d)\.png',os.path.basename(f)).groups();im=Image.open(f).convert('RGBA');hum=im.width==290;pied=(145,216.9) if hum else(105,145.4);a=np.asarray(im).astype(np.float32)/255;rgb,al=a[...,:3],a[...,3:];pr=peindre(rgb*al,2,.45,.5)
+            m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.6))).astype(np.float32)[...,None]/255*.55;tot=al+m*(1-al);o=np.concatenate([np.clip((pr+np.array([.10,.07,.14])*m*(1-al))/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8));b=im.getchannel('A').point(lambda v:255 if v>6 else 0).getbbox();P.append((g,float(d),int(i),im.crop(b),b[0]-pied[0],b[1]-pied[1]))
+        G={}
+        # une planche ne dépasse pas 4096 points (limite de certains téléphones) : les gestes accroupis ont la leur
+        for suf,P_ in(('',[p for p in P if p[0] not in BAS and not(n=='celeste' and p[0]=='Running_A')]),('_bas',[p for p in P if p[0] in BAS]),('_course',[p for p in P if n=='celeste' and p[0]=='Running_A'])):
+            if not P_:continue
+            A_=sum((p[3].width+2)*(p[3].height+2) for p in P_);W=min(4000,max(512,int(A_**.5*1.04)));P_.sort(key=lambda p:-p[3].height);x=y=h=0;pos=[]
+            for p in P_:
+                if x+p[3].width+2>W:x=0;y+=h;h=0
+                pos.append((x+1,y+1));x+=p[3].width+2;h=max(h,p[3].height+2)
+            pl=Image.new('RGBA',(W,y+h));assert y+h<4096,(n,suf,W,y+h)
+            for p,(px,py) in zip(P_,pos):pl.paste(p[3],(px,py));G.setdefault(p[0],{'duree':DUREE[p[0]],**({'metres':METRES[p[0]]} if p[0] in METRES else {}),**({'planche':n+suf} if suf else {}),**({'bas':1} if p[0] in BAS else {}),'images':{}})['images'].setdefault(p[1],{})[p[2]]=[px,py,p[3].width,p[3].height,round(p[4],1),round(p[5],1)]
+            pl.save(J+f'persos/{n+suf}.webp',quality=84,method=5,alpha_quality=90);print(n+suf,len(P_),pl.size)
+        for g in G.values():g['images']={f'{d:g}':[v[i] for i in sorted(v)] for d,v in sorted(g['images'].items())}
+        hum=n not in('drone','robot');D[n]={'echelle':HUM if hum else 1,'large':.42 if hum else .5,'gestes':G}
     json.dump(D,open(J+'persos/persos.json','w'),ensure_ascii=False,separators=(',',':'))
 if quoi=='portraits':
     POSES={'celeste':{'calme':'Idle_1_00','fiere':'Interact_1_01','surprise':'Hit_A_1_03','touchee':'Hit_A_1_02'},'nael':{'calme':'Idle_7_00','inquiet':'Unarmed_Idle_0_01','surpris':'Hit_A_0_01'},'garde':{'calme':'Idle_7_00','fier':'Interact_7_01','surpris':'Hit_A_7_01','touche':'Hit_A_7_02'},'livreur':{'calme':'Idle_7_00'}}

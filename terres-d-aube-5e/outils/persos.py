@@ -13,7 +13,7 @@ P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon'
 for _f in('gens_halle','gens_route2','gens_grotte','gens_montrempart','gens_givrepic','gens_mirelac','gens_sablier','gens_sanctuaire','gens_routes','gens_maisons','gens_defis','gens_cinq'):
     _g=json.load(open(S+f'/atelier/{_f}.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g.get('familiers',{}))
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
-s=neuve();s.cycles.samples=40
+s=neuve();s.cycles.samples=int(os.environ.get('ECHANT','40'))
 humain=nom in P['personnages']
 MONSTRE=json.load(open(S+'/atelier/monstres.json')).get(nom)
 if not MONSTRE:bpy.ops.import_scene.gltf(filepath=S+f'/src/glb/{"humains" if humain else nom}.glb')
@@ -100,9 +100,13 @@ for geste,n,dirs in gestes:
     if humain and geste=='Running_A':
         from course import course
         foulee=course(arm,s,int(n))
+    elif humain and geste in('Accroupi','Accroupi_Idle'):
+        from accroupi import reporter
+        foulee=reporter(arm,s,'Crouch_Fwd_Loop' if geste=='Accroupi' else 'Crouch_Idle_Loop',int(n),ampleur=1.9 if geste=='Accroupi' else 1)
     else:a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
-    for d in dirs:
-        piv.rotation_euler[2]=math.radians(45*int(d));piv.location.z=vol
+    # « 16 » : seize angles, tous les 22,5 degrés (0, 0.5, 1, …) ; sinon une suite de chiffres, un par huitième de tour
+    for d in([f'{k/2:g}' for k in range(16)] if dirs=='16' else dirs.split(',') if ',' in dirs else dirs):
+        piv.rotation_euler[2]=math.radians(45*float(d));piv.location.z=vol
         for i in range(int(n)):
             piv.location.z=vol;piv.location.x=0
             if foulee:foulee(i)

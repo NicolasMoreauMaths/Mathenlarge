@@ -5,6 +5,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Quoi | Auteur | Licence |
 |---|---|---|
 | Personnages (KayKit Adventurers) | Kay Lousberg | CC0 |
+| Gestes accroupis de Naël (Universal Animation Library) | Quaternius | CC0 |
 | Queue-de-cheval de Céleste (« Ponytail Hair Chibi 3DM », opengameart.org ; ajustée à sa tête, recolorée) | Chloe Wolfe | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Lunettes de Céleste (« Steampunk goggles », opengameart.org) | Scribe | CC0 |
 | Remparts, tours et portes (Castle Kit), chalets, neige et braseros (Holiday Kit), immeubles (City Kit Commercial), machines (Space Station Kit) | Kenney | CC0 |
@@ -13,7 +14,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Vieille serrure (Antique Lock and Key, opengameart.org) | RayB2 | CC0 |
 | Montre (horloge, opengameart.org) | JeremyWoods | CC0 |
 | Cadenas à molettes (Dial Padlock Asset, opengameart.org) | AlexanderZotov | CC0 |
-| Cadres et boutons (UI Pack Sci-fi, UI Pack Adventure), touches (Input Prompts), bruits d'interface | Kenney | CC0 |
+| Cadres et boutons (UI Pack Sci-fi, UI Pack Adventure), touches (Input Prompts), bruits d'interface, bruits de pas (RPG Audio) | Kenney | CC0 |
 | Musique du titre et de la fin (Cyberpunk Moonlight Sonata) | Joth | CC0 |
 | Musique de Zénith (Synthwave 421k), cour de l'atelier (Town Theme RPG) | cynicmusic | CC0 |
 | Musique des archives (Infiltration) | Adiutorium | CC0 |
