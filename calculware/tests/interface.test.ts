@@ -43,6 +43,17 @@ test("le code de l'interface ne contient ni nom, ni réplique, ni question", () 
   assert.deepEqual([...spoken, ...ids].filter((s) => s.length > 5 && !(s.slice(1, -1) in drawings) && code.includes(s)), []);
 });
 
+test("la physique ne prend pas un nom de style déjà utilisé ailleurs", () => {
+  // Un même nom dans deux feuilles et le style de l'une abîme l'autre : le plateau à bille avait décalé celui des étiquettes.
+  const heads = (css: string) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]*)\{/g)].flatMap((m) => m[1]!.split(/,(?![^(]*\))/)).flatMap((s) => s.trim().match(/^\.[\w-]+/)?.[0] ?? []));
+  const sheets = readdirSync(UI).filter((f) => f.endsWith(".css")), mine = heads(readFileSync(join(UI, "physique.css"), "utf8"));
+  const others = new Set(sheets.filter((f) => f !== "physique.css").flatMap((f) => [...heads(readFileSync(join(UI, f), "utf8"))]));
+  // Communs exprès : la page de jeu, ses états et la main de démonstration.
+  const shared = [".play", ".calm", ".mirror", ".demo"];
+  assert.ok(mine.size > 30 && others.size > 200);
+  assert.deepEqual([...mine].filter((c) => others.has(c) && !shared.includes(c)), []);
+});
+
 test("la page livrée est à jour, autonome, avec ses icônes", async () => {
   const { html } = await renderGame();
   assert.equal(readFileSync(join(ROOT, "index.html"), "utf8") === html, true, "index.html n'est plus à jour : lancer « npm run build »");
