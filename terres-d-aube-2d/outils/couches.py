@@ -1,7 +1,7 @@
 # Le salon : une seule pièce visible par rendu (COUCHE=tete:raie, corps:Mage, cape:Mage, chapeau:Mage_Hat), les autres la cachent là où elles passent devant.
 # PASSE=teinte : la même image, mais en rouge la zone de la première couleur, en vert celle de la seconde (le jeu y met la couleur choisie).
 import os,json,math,bpy,numpy as np
-from coiffures import tete_nue,cheveux,C,S
+from coiffures import tete_nue,tete_origine,cheveux,C,S
 T=json.load(open(S+'/atelier/tenues.json'));NEUTRE=.6
 def zones(o,R):
     # 1 : première couleur, 2 : seconde, 0 : on n'y touche pas. Une valeur par point de la texture.
@@ -22,19 +22,19 @@ def habiller(o,R,emet):
     im,a,l,z=zones(o,R);n=im.copy()
     if emet:q=np.zeros_like(a);q[:,3]=1;q[z==1,0]=1;q[z==2,1]=1;n.colorspace_settings.name='Non-Color'
     else:
-        q=a.copy();lum=(a[:,:3]@np.array([.3,.59,.11]))
+        q=a.copy();lum=(a[:,:3]@np.array([.3,.59,.11]));W,H=im.size;uv=o.data.uv_layers.active.data
+        pts=[(min(H-1,int((sum(uv[l].uv.y for l in f.loop_indices)/len(f.loop_indices)%1)*H))*W+min(W-1,int((sum(uv[l].uv.x for l in f.loop_indices)/len(f.loop_indices)%1)*W)),f.area) for f in o.data.polygons]
         for k in(1,2):
             m=z==k
-            if m.any():v=np.clip(lum[m]/np.median(lum[m])*NEUTRE,0,1);q[m,:3]=v[:,None]
+            if m.any():u=[(lum[i],w) for i,w in pts if z[i]==k];v=np.clip(lum[m]/(sum(x*w for x,w in u)/sum(w for x,w in u) if u else np.median(lum[m])),.05,3)**(.4 if o.name.endswith('_Head') and k==1 else 1)*NEUTRE;v=np.clip(v,0,1);q[m,:3]=v[:,None]
     n.pixels[:]=q.ravel().tolist();n.update();o.material_slots[0].material=matiere(o.name,n,emet=emet)
 def appliquer(s,couche):
     sorte,nom=couche.split(':');emet=os.environ.get('PASSE')=='teinte';B={o.name:o for o in s.objects if o.type=='MESH'};corps=nom if sorte in('corps','cape') else 'Rogue'
     membres=[B[corps+'_'+m] for m in('ArmLeft','ArmRight','Body','LegLeft','LegRight')];t=[];poils=[]
-    if sorte=='tete' and nom in T['tetes_origine']:t=[B[T['tetes_origine'][nom]['piece']]]
-    else:
-        t=list(tete_nue())
-        if sorte=='tete' and nom!='nue':h=cheveux(nom);poser(h,t[0]);poils=[h]
-    if sorte=='tete':vis,cache=t+poils,membres
+    og=T['tetes_origine'].get(nom) if sorte=='tete' else None
+    t=[tete_origine(og['piece'])] if og else list(tete_nue())
+    if sorte=='tete' and nom!='nue' and not og:h=cheveux(nom);poser(h,t[0]);poils=[h]+(t[1:] if C[nom].get('calotte') else [])
+    if sorte=='tete':vis,cache=t+[h for h in poils if h not in t],membres
     elif sorte=='corps':vis,cache=membres,[]
     elif sorte=='cape':vis,cache=[B[nom+'_Cape']],membres+t
     else:vis,cache=[B[nom]],t+membres
@@ -43,7 +43,7 @@ def appliquer(s,couche):
     for o in cache:o.is_holdout=True
     for o in vis:
         if o in poils:o.data.materials.clear();o.data.materials.append(matiere('poils',coul=(1,0,0) if emet else (NEUTRE**2.2,)*3,emet=emet,rug=.5));continue
-        habiller(o,T['tetes_origine'].get(nom,{}).get('zones') or T['peau'] if sorte=='tete' else T[sorte][nom]['zones'],emet)
+        habiller(o,(og['zones'] if og else T['peau']) if sorte=='tete' else T[sorte][nom]['zones'],emet)
     for o in vis+cache:
         for f in o.data.polygons:f.use_smooth=True
     if emet:s.cycles.samples=6;s.view_settings.view_transform='Raw';s.world.use_nodes=True

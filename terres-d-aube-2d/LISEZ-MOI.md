@@ -305,9 +305,9 @@ On les parcourt à pied la première fois ; ensuite la diligence, la luge et la 
 
 ### Les maisons, les coffrets de Fanchon, la chambre
 
-On entre librement dans douze maisons (l'étiquette avec une petite porte), plus la chambre de l'élève, au fond de chez lui. Rien n'y est obligatoire, et l'histoire n'en dépend pas.
+On entre librement dans douze maisons (l'étiquette avec une petite porte), plus la chambre de l'élève, au fond de chez lui, et le salon d'Ondine à Halle-Grain. Trois maisons ont un étage : on y monte par l'escalier. Rien n'y est obligatoire, et l'histoire n'en dépend pas.
 
-- **Un coffret par maison.** Son code se trouve dans la pièce : on s'approche de ce qui porte un œil, on lit un papier ou on regarde un objet de près, puis on règle les anneaux de la serrure. Les indices trouvés restent affichés à côté du coffret ; ceux qui manquent y sont marqués « ? ». L'énigme est toujours une chose à observer avant d'être un calcul :
+- **Un coffret par maison, et un autre à chaque étage** (quinze en tout). Son code se trouve dans la pièce : on s'approche de ce qui porte un œil, on lit un papier ou on regarde un objet de près, puis on règle les anneaux de la serrure. Les indices trouvés restent affichés à côté du coffret ; ceux qui manquent y sont marqués « ? ». L'énigme est toujours une chose à observer avant d'être un calcul :
 
 | Maison | Ce que l'on fait |
 |---|---|
@@ -323,13 +323,33 @@ On entre librement dans douze maisons (l'étiquette avec une petite porte), plus
 | Firmin | la couleur du 43e lampion d'une guirlande qui se répète |
 | Tim | finir des chiffres par symétrie |
 | La capitainerie | mesurer un trajet sur une carte, avec une échelle |
+| L'auberge, à l'étage | l'aire d'une chambre qui n'est pas un rectangle (le tapis), puis son périmètre (la frise) |
+| Le grenier du fournil | ranger cinq nombres à virgule, du plus petit au plus grand (les sacs grignotés) |
+| La vigie de la capitainerie | deux angles lus sur un rapporteur, sans partir de zéro |
 
 - **Trois variantes par coffret**, tirées à la première visite et gardées dans la partie : deux voisins n'ont pas forcément le même code. Quelques erreurs courantes ont leur propre phrase (`pieges`).
-- **Un meuble dans chaque coffret**, envoyé dans la chambre. Fanchon, l'ébéniste (la grange de Bourg-Aurore), dit où chercher le suivant, vend d'autres meubles, et garde une surprise pour ceux qui ouvrent les douze.
+- **Un meuble dans chaque coffret**, envoyé dans la chambre. Fanchon, l'ébéniste (la grange de Bourg-Aurore), dit où chercher le suivant, vend d'autres meubles, et garde une surprise pour ceux qui ouvrent les quinze.
 - **La chambre** : bouton « Aménager » (touche C). On glisse un meuble du plateau vers la pièce, on le tourne (R), on le range (Suppr). Les petits objets se posent sur les tables. Les Familiers du refuge s'y promènent, les Emblèmes gagnés sont sur l'étagère, et le lit soigne l'équipe.
-- Contenu : `outils/ecrire_maisons.py` écrit `contenu/maisons.json` et refuse un code faux (il refait chaque calcul). Dialogues : `outils/maisons.ink`. Moteur : `moteur/maisons.js`, `moteur/gestes/coffre.js`, `moteur/chambre.js`, `moteur/dessins.js` (aiguilles, demi-chiffres, carte).
+- Contenu : `contenu/maisons.json`, à modifier directement, puis `node outils/coffrets.mjs` (il vérifie les serrures et refait les calculs des étages). Dialogues : `contenu/histoire.ink`. Moteur : `moteur/maisons.js`, `moteur/gestes/coffre.js`, `moteur/chambre.js`, `moteur/dessins.js` (aiguilles, demi-chiffres, carte).
 - Images : `outils/carte_maisons.py` (les pièces), `toutes_maisons.sh` (peintures et gros plans), `meubles_chambre.py` (les meubles sous leurs quatre côtés), `coffret.py`, `anneau.py`, `gens13.sh`.
+- **Ajouter un étage** : dans `outils/carte_maisons.py`, `monte(x,y)` pose l'escalier en bas, `etage=True` et `trou(x,y0,y1)` préparent la pièce du haut ; la zone s'appelle `m_<maison>_haut` ; dans `partie.json`, les deux `passages` portent `"escalier":true`. `planchers` avec une `pente` fait monter le sol sous les pieds. `outils/etages.sh` refait les images.
 - Une maison n'a qu'une peinture, celle du jour : la nuit, le moteur l'assombrit et laisse briller les lampes.
+
+### Le salon d'Ondine : coiffures, tenues, teintures
+
+- **Le miroir** (`moteur/miroir.js`) : on essaie tout librement ; on ne paie que ce que l'on garde. Chaque achat se fabrique par un geste de maths :
+
+| Achat | Geste | Notions |
+|---|---|---|
+| une coupe | payer avec les pièces (`addition`) | nombres à virgule, monnaie |
+| une tenue, un chapeau | plier le tissu, choisir le patron (`patron`) | symétrie axiale |
+| une cape | couper une part du ruban (`ruban`) | fraction d'une longueur |
+| une teinture | doser les pigments (`cuve`) | proportionnalité, par la recette répétée |
+
+- **Contenu** : `contenu/tenues.json` (pièces, prix, couleurs, recettes) et `contenu/gestes.json` (`patron`, `ruban`, `cuve`, `addition`). Une pièce sans image n'est pas proposée.
+- **Le personnage est assemblé par couches** (`moteur/tenue.js`) : corps, cape, tête, chapeau. Chaque pièce est une planche en gris neutre et une planche de zones (rouge : la couleur choisie, vert : la peau), ce qui permet toutes les couleurs sans nouvelle image.
+- **Images** : `outils/tenues.sh tete:raie corps:Mage …` calcule les pièces, `suite_tenues.sh` les range dans `persos/tenues`. Coiffures : `coiffures.json`. Objets des gestes : `objets_salon.py`.
+- Le miroir sur pied offert par Ondine se pose dans la chambre : on s'y change avec ce que l'on possède déjà.
 
 ### La salle des poids, l'arène d'Anselme
 

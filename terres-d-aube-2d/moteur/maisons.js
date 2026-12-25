@@ -1,6 +1,6 @@
 // Les maisons : les portes, ce que l'on y regarde de près, et le coffret de Fanchon. Contenu : contenu/maisons.json.
 //   J.maisons[<maison>] = {v : la variante tirée au sort, vus : les indices trouvés, ouvert}. J.meubles : les meubles gagnés ou achetés.
-import * as T from '../lib/bibliotheques.js';import {UI,el,ico} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Equipe} from './equipe.js';import {Lieux} from './lieux.js';import {DESSINS} from './dessins.js';import {Chambre} from './chambre.js';
+import {Miroir} from './miroir.js';import * as T from '../lib/bibliotheques.js';import {UI,el,ico} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Equipe} from './equipe.js';import {Lieux} from './lieux.js';import {DESSINS} from './dessins.js';import {Chambre} from './chambre.js';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));let J;
 export const Maisons={
   preparer(j){J=j;J.maisons={};J.meubles=['lit'];J.chambre=null;J.points=[];Chambre.preparer(j)},
@@ -14,7 +14,8 @@ export const Maisons={
   ouverts(){return this.D.ordre.filter(n=>J.maisons[n]?.ouvert).length},
   // --- entrer dans un lieu, en sortir ---
   async entrer(){J.points=[];this.poses=[];
-    for(const p of J.Z.passages)if(p.porte){const d=p.vers.slice(2),c=this.D.maisons[d],e=UI.etiquette(`${ico('door-open')}${p.porte}${c&&J.maisons[d]?.ouvert?ico('check'):''}`,()=>[J.P.X(p.ou[0]),J.P.Y(p.ou[1],2.35)],'porte');e.porte=p.ou;this.poses.push(e)}
+    for(const p of J.Z.passages)if(p.porte){const d=p.vers.slice(2),c=this.D.maisons[d],e=UI.etiquette(`${ico(p.escalier?'stairs':'door-open')}${p.porte}${c&&J.maisons[d]?.ouvert?ico('check'):''}`,()=>[J.P.X(p.ou[0]),J.P.Y(p.ou[1],p.z??2.35)],'porte');e.porte=p.ou;this.poses.push(e)}
+    if(J.Z.miroir){const m=J.Z.miroir;J.points.push({ou:m.ou,rayon:m.rayon,bouton:'Se regarder dans le miroir',vise:m.vise,z:1.2,faire:()=>Miroir.ouvrir()})}
     if(J.Z.chambre){await Chambre.entrer();return}
     if(!this.M)return;const M=this.M,E=this.etat();
     for(const d of M.indices){const p={ou:d.ouvert||d.ou,rayon:1.25,bouton:d.bouton,vise:d.ou,z:d.z,faire:()=>this.examiner(d)};p.e=UI.etiquette(ico('eye'),()=>[J.P.X(d.ou[0]),J.P.Y(d.ou[1],d.z)],'oeil'+(E.vus.includes(d.cle)?' vu':''));p.d=d;J.points.push(p);this.poses.push(p.e)}
@@ -24,7 +25,7 @@ export const Maisons={
   // --- à chaque image : ce qui est à portée de main, les étiquettes ---
   proche(h){let m=9,q=null;for(const p of J.points){const d=Math.hypot(p.ou[0]-h.x,p.ou[1]-h.y);if(d<p.rayon&&d<m){m=d;q=p}}return q},
   vivre(t){if(J.Z.chambre)Chambre.maj(t);const h=J.heros,la=J.mode=='jeu'&&!J.occupe&&!J.plan&&h;for(const e of this.poses||[])e.voir=la&&(!e.porte||Math.hypot(e.porte[0]-h.x,e.porte[1]-h.y)<5.5)},
-  sous(ex,ey){let q=null,m=Math.max(34,J.P.vue.z*J.P.k*.55);for(const p of J.points){const[x,y]=J.P.ecran(J.P.X(p.vise[0]),J.P.Y(p.vise[1],p.z)),d=Math.hypot(x-ex,y-ey);if(d<m){m=d;q=p}}if(!q)for(const p of J.Z.passages)if(p.porte){const[x,y]=J.P.ecran(J.P.X(p.ou[0]),J.P.Y(p.ou[1],1.7));if(Math.hypot(x-ex,(y-ey)*.7)<44)return p}return q},
+  sous(ex,ey){let q=null,m=Math.max(34,J.P.vue.z*J.P.k*.55);for(const p of J.points){const[x,y]=J.P.ecran(J.P.X(p.vise[0]),J.P.Y(p.vise[1],p.z)),d=Math.hypot(x-ex,y-ey);if(d<m){m=d;q=p}}if(!q)for(const p of J.Z.passages)if(p.porte){const[x,y]=J.P.ecran(J.P.X(p.ou[0]),J.P.Y(p.ou[1],p.z??1.7));if(Math.hypot(x-ex,(y-ey)*.7)<44)return p}return q},
   async agir(p){if(J.occupe||J.mode!='jeu')return;J.occupe=true;J.route=null;J.elan=0;J.touches.clear();J.stick=null;J.heros.vers(...p.vise);await p.faire();J.occupe=false;J.repit=.4},
   // --- un indice : un papier que l'on lit, ou un endroit que l'on regarde de près ---
   async examiner(d){const E=this.etat(),neuf=!E.vus.includes(d.cle);J.heros.une('Interact');Sons.bruit('page',.45);await this.montrer(d);if(neuf){E.vus.push(d.cle);J.points.find(p=>p.d===d)?.e.e.classList.add('vu');Equipe.enregistrer();const n=this.M.indices.length-E.vus.length;if(this.M.indices.length>1)UI.note('eye','Indice noté',n?`Il en reste ${n} à trouver dans la pièce.`:'Tu as tous les indices. Au coffret !')}},

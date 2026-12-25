@@ -4,7 +4,7 @@ import sys,json,os,glob,re;sys.path.insert(0,__import__('os').path.dirname(__imp
 import numpy as np;from PIL import Image,ImageFilter
 from peinture import peindre
 S=__import__('os').environ['ATELIER'];O=S+'/jeu/persos/tenues/';os.makedirs(O,exist_ok=True)
-LIEU={'':'persos','_d':'duel','_p':'portraits'};REP={'':(145,216.9),'_d':None,'_p':None}
+LIEU={'':'persos','_d':'duel','_p':'portraits','_g':'luge'};REP={'':(145,216.9),'_d':None,'_p':None}
 SOUS={'tete':['c_corps_Rogue'],'cape':['c_corps_Rogue'],'chapeau':['c_tete_casque_court','c_corps_Rogue'],'corps':[]} # là où une autre pièce est derrière, pas de liseré
 def ranger(n,suf):
     d=f'{S}/rendu/{LIEU[suf]}/{n}';fs=sorted(glob.glob(d+'/*.png'));P=[]
@@ -16,7 +16,7 @@ def ranger(n,suf):
         a=np.asarray(im).astype(np.float32)/255;al=a[...,3:];rgb=a[...,:3]
         if al.max()<.02:P.append((g,di,i,None,None,0,0));continue
         z=np.asarray(Image.open(f'{S}/rendu/{LIEU[suf]}/{n}_t/{b}').convert('RGBA')).astype(np.float32)/255;z=z[...,:3]*z[...,3:]
-        if suf=='_d':rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1)
+        if suf in('_d','_g'):rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1)
         pr=peindre(rgb*al,3 if suf=='_p' else 2,.4 if suf=='_d' else .45,.5)
         if suf=='_p':m_=0*al
         else:
@@ -43,5 +43,5 @@ def dossier(c):return 'c_'+c.replace(':','_')
 if __name__=='__main__':
     for c in sys.argv[1:]:
         n=dossier(c);R={}
-        for suf,k in(('','monde'),('_d','duel'),('_p','portrait')):R[k],t,nb=ranger(n,suf);print(c,k,t,nb,os.path.getsize(O+n[2:]+suf+'.webp')//1024,'Ko')
+        for suf,k in(('','monde'),('_d','duel'),('_p','portrait'),('_g','luge')):R[k],t,nb=ranger(n,suf);print(c,k,t,nb,os.path.getsize(O+n[2:]+suf+'.webp')//1024,'Ko')
         json.dump(R,open(O+n[2:]+'.json','w'),separators=(',',':'))

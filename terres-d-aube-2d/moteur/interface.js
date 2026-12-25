@@ -11,7 +11,7 @@ export const UI={
   D:null,etiq:[],
   type(t){const x=this.D.fam.types[t];return`<span class="type" style="--c:${x.couleur}">${ico(x.icone)}${t}</span>`},
   // --- dialogue ---
-  async dire(nom,texte,visage){const d=$('#dialogue'),p=d.querySelector('p'),im=d.querySelector('.portrait');d.classList.toggle('visage',!!visage);if(visage&&im.dataset.v!=visage){im.dataset.v=visage;im.src=`portraits/grand/${visage}.webp`;im.style.animation='none';void im.offsetWidth;im.style.animation=''}
+  async dire(nom,texte,visage){const d=$('#dialogue'),p=d.querySelector('p'),im=d.querySelector('.portrait');d.classList.toggle('visage',!!visage);if(visage&&im.dataset.v!=visage){im.dataset.v=visage;im.src=this.visages?.[visage]||`portraits/grand/${visage}.webp`;im.style.animation='none';void im.offsetWidth;im.style.animation=''}
     d.hidden=false;d.classList.toggle('recit',!nom);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||'';
     p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
     this.suite=()=>{if(!fini)i=texte.length;else{passe?.()}};

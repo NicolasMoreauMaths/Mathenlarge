@@ -42,6 +42,9 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Mouton des enclos (Farm Animals) | Quaternius | CC0 |
 | Musique de la descente en luge : « As fast as you can » | Centurion_of_war (OpenGameArt) | CC0 |
 | Musique des enclos et de la pêche : « Bamboo Blitz » | Tsorthan Grove (OpenGameArt) | CC0 |
+| Coiffures du salon : « Upcomb hair », « Side parting », « Short punk hair », « Ponytail hair », « Long hairstyle » | Micket (OpenGameArt) | CC0 |
+| Coiffures du salon : « Short Dreads », « Toon Low Poly Dread Ponytail » | tiko479 (OpenGameArt) | CC0 |
+| Coiffure du salon : « Ponytail Hair Chibi 3DM » (ajustée à la tête du héros, recolorée) | Chloe Wolfe (OpenGameArt) | CC-BY 3.0 |
 
 Les images ont été calculées avec Blender à partir de ces modèles, puis passées dans un filtre qui leur donne un aspect peint.
 

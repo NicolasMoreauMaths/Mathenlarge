@@ -1,6 +1,6 @@
 // La chambre de l'élève : il y pose ses meubles, les tourne, les range. Les Familiers du refuge s'y promènent. Places et meubles : contenu/maisons.json.
 //   J.chambre = [{n : le meuble, x, y : son centre en mètres, r : son côté (0 à 3)}]. Un meuble gagné et pas encore posé attend sur le plateau.
-import * as T from '../lib/bibliotheques.js';import {UI,el,ico} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Equipe} from './equipe.js';
+import * as T from '../lib/bibliotheques.js';import {Miroir} from './miroir.js';import {UI,el,ico} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Equipe} from './equipe.js';
 const PAS=.5,PEINT=120,pause=ms=>new Promise(r=>setTimeout(r,ms));let J;
 export const Chambre={
   preparer(j){J=j;this.L=[]},
@@ -29,7 +29,7 @@ export const Chambre={
   maj(t){if(!this.L)return;for(const f of this.L)if(f.g)f.g.alpha=(.3+.3*(1-J.jour))*(.94+.06*Math.sin(t*8+f.q.x*3))},
   // On ne traverse pas un meuble. Et si la porte n'est plus accessible, l'élève se retrouve devant elle.
   barrer(){J.calques=J.calques.filter(c=>!c.meuble);for(const f of this.L){if(f.D.tapis||this.dessous(f))continue;const[l,p]=this.taille(f),d=.06;J.calques.push({meuble:true,la:true,m:{},ferme:[f.q.x-l/2-d,f.q.y-p/2-d,f.q.x+l/2+d,f.q.y+p/2+d]})}
-    J.points=J.points.filter(p=>!p.lit);for(const f of this.L)if(f.D.lit)J.points.push({lit:true,ou:[f.q.x,f.q.y],rayon:Math.max(...this.taille(f))/2+.75,bouton:'Te reposer',vise:[f.q.x,f.q.y],z:.5,faire:()=>this.dormir()})},
+    J.points=J.points.filter(p=>!p.lit);for(const f of this.L)if(f.D.lit)J.points.push({lit:true,ou:[f.q.x,f.q.y],rayon:Math.max(...this.taille(f))/2+.75,bouton:'Te reposer',vise:[f.q.x,f.q.y],z:.5,faire:()=>this.dormir()});else if(f.D.miroir)J.points.push({lit:true,ou:[f.q.x,f.q.y],rayon:Math.max(...this.taille(f))/2+.8,bouton:'Te changer',vise:[f.q.x,f.q.y],z:1.1,faire:()=>Miroir.ouvrir(true)})},
   async dormir(){Sons.bruit('clic',.4);await UI.fondu(true);Equipe.soigner();await pause(500);UI.fondu(false);Sons.bruit('niveau',.4);J.etincelles(J.P.X(J.heros.x),J.P.Y(J.heros.y,.8),16,'star_08',0x8dffb0);UI.note('bed',J.equipe.length?'Bien dormi !':'Une petite sieste',J.equipe.length?'Tes Familiers ont repris toutes leurs forces.':'');Equipe.enregistrer()},
   // Les Emblèmes et le trophée, sur les étagères du mur.
   async murs(){const C=this.D.chambre,P=J.P,un=async(o,x,y,z,h)=>{const t=await T.Assets.load(`images/objets/${J.D.partie.objets[o].image}.webp`),s=new T.Sprite(t);s.anchor.set(.5,1);s.scale.set(h*P.k/t.height);s.position.set(P.X(x),P.Y(y,z));s.zIndex=3;P.monde.addChild(s);this.deco.push(s)};let i=0;for(const o of C.etagere.objets){if(J.sac[o])await un(o,C.etagere.x+i*C.etagere.pas,C.etagere.y,C.etagere.z,C.etagere.haut);i++}if(J.sac.trophee)await un('trophee',...C.trophee.ou,C.trophee.haut)},

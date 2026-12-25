@@ -5,12 +5,12 @@ S=__import__('os').environ['ATELIER']
 AUBE={"ciel":["#c4b2c4",.95],"soleil":["#ffd9a6",1.6,-60,58,6],"fenetres":3.0,"lampes":1,"exposition":.22}
 class M:
     def __init__(m,nom,lisez,large,prof,murs,sol='Floor_WoodDark',mur='Plaster',porte=0,etages=1,**k):
-        m.nom=nom;m.l=large;m.p=prof;m.O=[];m.T=[];m.L=[];m.B=[];m.J=[];m.A={};m.porte=porte;x=large/2;m.k=k
+        m.nom=nom;m.l=large;m.p=prof;m.O=[];m.T=[];m.L=[];m.B=[];m.J=[];m.A={};m.P=[];m.porte=porte;x=large/2;m.k=k
         m.sols=[[sol,-x,0,x,prof]];m.murs=[{"mur":mur,"nord":prof,"ouest":-x,"etages":murs.split('/'),"poteaux":2}];m.h=3*len(murs.split('/'));m.lisez=lisez
         for e,mot in enumerate(murs.split('/')):
             for i,c in enumerate(mot):
                 if c in'Ff':m.J.append([-x+2*i+1,prof-.8,3*e+1.8,1.2,1.3,{'Floor_WoodLight':.28,'Floor_UnevenBrick':.4,'Floor_RedBrick':.45}.get(sol,.62)])
-        m.T.append({"quoi":"tapis","ou":[porte-.75,.12,porte+.75,.95],"couleur":k.get('paillasson','#7a5a34')})
+        if not k.get('etage'):m.T.append({"quoi":"tapis","ou":[porte-.75,.12,porte+.75,.95],"couleur":k.get('paillasson','#7a5a34')})
     def o(m,n,x,y,r=0,e=1,enc=0,z=0):m.O.append([n,x,y,r,e,enc,round(z+BAS.get(n,0)*(e if not isinstance(e,tuple) else e[2]),3)]);return m
     def bloc(m,*q):m.B.append(list(q));return m
     def t(m,quoi,**k):m.T.append({"quoi":quoi,**k});return m
@@ -20,6 +20,11 @@ class M:
             if k==3:m.o('Book_Stack_1',x-.35,y,20,1.1,0,z).o('BookGroup_Small_%d'%(1+i%3),x+.3,y,0,1.1,0,z)
             else:m.o('BookGroup_Medium_%d'%(k+1),x,y,0,1.12,0,z)
         return m
+    def monte(m,x,y,e=.8): # un escalier que l'on gravit vers le nord : son pied est en y
+        m.o('Stair_Interior_Solid',x,y,0,(e,e,.92)).o('Stair_Interior_Rails',x,y,0,(e,e,.92)).bloc(x-.86*e-.12,y+.1,x-.86*e+.08,y+4.4*e).bloc(x+.86*e-.08,y+.1,x+.86*e+.12,y+4.4*e);m.P=[{"de":[x,y],"a":[x,y+4.3*e],"demi":.86*e,"hauteur":0,"pente":2.75}];return m
+    def trou(m,x,y0,y1,l=1.7): # à l'étage : l'ouverture contre un mur, et l'escalier qui descend vers le sud
+        X=m.l/2;S=m.sols[0][0];o=x<0;m.sols=[q for q in([S,-X,0,x-l/2,m.p],[S,x-l/2,0,x+l/2,y0],[S,x-l/2,y1,x+l/2,m.p],[S,x+l/2,0,X,m.p]) if q[3]-q[1]>.05];m.o('Stair_Interior_Solid',x,y1-4.35*.8,0,(.8*l/1.45,.8,.98),0,-3.0)
+        c=x+l/2 if o else x-l/2;m.bloc(c-.12,y0-.15,c+.12,y1-.1).bloc(x-l/2,y0-.15,x+l/2,y1-1.3).lampe(x,y0+1.2,-1.1,2.2);m.t('garde_corps',ou=[x-l/2,y0,x+l/2,y1],mur='ouest' if o else 'est');m.P=[{"de":[x,y1],"a":[x,y1-1.3],"demi":l/2-.1,"hauteur":0,"pente":-1.0}];return m
     def lampe(m,x,y,z,k=.6):m.L.append([x,y,z,k]);return m
     def table(m,x,y,l=2.55,p=1.0,n='Table_Large',e=1,r=0):m.o(n,x,y,r,e);m.bloc(x-l/2,y-p/2,x+l/2,y+p/2);return m
     def tableau(m,img,x,z,l,h,cadre=1,coupe=None):return m.t('image_',ou=[x,m.p-.12,z],taille=[l,h],image=img,cadre=cadre,**({'coupe':coupe} if coupe else {}))
@@ -27,8 +32,8 @@ class M:
     def carte(m):
         x=m.l/2;marge=max(0,(18.4-m.l)/2)
         K={"ouest":-x-marge,"est":x+marge,"sud":-2.6,"nord":m.p+m.h+1.0,"points_par_metre":120,"tuiles":[2,1]}
-        D={"_lisez-moi":m.lisez+" Écrite par outils/carte_maisons.py, composée par outils/interieur.py.","interieur":True,"cadre":K,"marche":[[-x+.35,.25,x-.35,m.p-.55],[m.porte-.8,-.75,m.porte+.8,.6]],"blocs":m.B,"planchers":[],"herbes_hautes":[],
-         "sols":m.sols+[["Floor_WoodDark",m.porte-1,-1.0,m.porte+1,0]],"murs":m.murs,"cotes":[[-x-.1,0,m.p,m.h],[x+.1,0,m.p,m.h]],"objets":m.O,"montages":m.T,"lampes":[[a,b,c+.25,k*.5] for a,b,c,k in m.L]+[[a,m.p*b,5.6,.95*m.k.get('clarte',.9)] for a,b in((-x*.62,.3),(0,.45),(x*.62,.3))],"jours":m.J,
+        D={"_lisez-moi":m.lisez+" Écrite par outils/carte_maisons.py, composée par outils/interieur.py.","interieur":True,"cadre":K,"marche":[[-x+.35,.25,x-.35,m.p-.55],*([] if m.k.get('etage') else [[m.porte-.8,-.75,m.porte+.8,.6]])],"blocs":m.B,"planchers":m.P,"herbes_hautes":[],
+         "sols":m.sols+([] if m.k.get('etage') else [["Floor_WoodDark",m.porte-1,-1.0,m.porte+1,0]]),"murs":m.murs,"cotes":[[-x-.1,0,m.p,m.h],[x+.1,0,m.p,m.h]],"objets":m.O,"montages":m.T,"lampes":[[a,b,c+.25,k*.5] for a,b,c,k in m.L]+[[a,m.p*b,5.6,.95*m.k.get('clarte',.9)] for a,b in((-x*.62,.3),(0,.45),(x*.62,.3))],"jours":m.J,
          "ambiances":{"aube":{**AUBE,**m.k.get('ambiance',{})}},"arenes":{"ciels":{"aube":{"degrade":[[0,"#2a1c1a"],[1,"#120b10"]],"nuage":"#2a1c1a","nuages":0,"clarte":1}},**m.A}}
         d=S+'/jeu/contenu/zones/m_'+m.nom;os.makedirs(d,exist_ok=True);json.dump(D,open(d+'/carte.json','w'),ensure_ascii=False,indent=1)
 BAS=json.load(open(S+'/atelier/bas.json'))
@@ -89,14 +94,14 @@ T['jeanne'].gros('horloge_jeanne',[-2.0,4.3,2.05],[-2.0,6.3,1.98],34)
 m=piece('fournil',"Le fournil du Boulanger.",12,7,'#F##F#',mur='UnevenBrick',sol='Floor_RedBrick',clarte=1.0)
 m.t('cheminee',ou=[-3.6,7.0],large=3.0,foyer=1.0,feu=2.2).bloc(-5.2,5.9,-2.0,7.0)
 m.o('comptoir',0,0,0,.01) if 0 else None
+m.monte(5.15,2.7)
 m.table(2.2,6.2,3.6,.9,'Table_Large',(1.4,.9,1))
 for i,(n,e) in enumerate((('bread',1.15),('croissant',1.5),('pie_cherry',1.15),('cake_strawberry',1.0),('muffin',1.5))):m.o(n,.8+.7*i,6.2,20 if n!='bread' else 80,e,0,.82)
-m.t('etagere',ou=[1.0,6.85,2.0],large=1.8).t('etagere',ou=[4.6,6.85,1.7],large=2.0)
-for i in range(4):m.o('bread_roll',.4+.4*i,6.65,0,1.4,0,2.03).o('bread',3.95+.44*i,6.65,90,.9,0,1.73)
-for i in range(3):m.o('bread',4.17+.44*i,6.65,90,.9,0,1.93)
+m.t('etagere',ou=[1.0,6.85,2.0],large=1.8)
+for i in range(4):m.o('bread_roll',.4+.4*i,6.65,0,1.4,0,2.03)
 m.table(-1.2,3.3).o('baguette',-1.9,3.3,10,1.2,0,.82).o('baguette',-1.75,3.3,14,1.2,0,.82).o('baguette',-1.6,3.3,8,1.2,0,.82).o('bread_roll',-.7,3.2,0,1.2,0,.82).o('bread_roll',-.45,3.4,0,1.2,0,.82).o('cinnamon_roll',-.2,3.15,0,1.3,0,.82).o('Pot_1',-1.15,3.35,0,.7,0,.82)
 for x,y,r,e in((-5.2,4.5,20,1.1),(-5.3,3.6,90,1.05),(-5.1,2.7,150,1.0)):m.o('Bag',x,y,r,e,.5)
-m.o('Bag',-5.2,4.05,60,.95,0,.5).o('Barrel',5.2,4.6,0,.95,.5).o('FarmCrate_Apple',5.0,1.2,-8,.95,.55).o('FarmCrate_Empty',5.1,2.5,10,.95,.55).o('Bucket_Wooden_1',4.0,1.0,0,1,.3).o('BookStand',3.2,3.4,-20,1.0,.42).o('chaise_ronde',1.0,1.7,150,1,.3)
+m.o('Bag',-5.2,4.05,60,.95,0,.5).o('Barrel',3.9,4.7,0,.95,.5).o('FarmCrate_Apple',5.3,.65,-8,.95,.4).o('FarmCrate_Empty',-1.7,1.0,10,.95,.5).o('Bucket_Wooden_1',4.3,.6,0,1,.3).o('BookStand',3.2,3.4,-20,1.0,.42).o('chaise_ronde',1.0,1.7,150,1,.3)
 m.lampe(2.2,5.0,2.8,.7)
 m.gros('etal_pains',[2.2,3.2,2.2],[2.2,6.3,1.0],60,reperes={'p%d'%i:[.8+.7*i,5.75,.93] for i in range(5)})
 m=piece('auberge',"L'auberge de Barnabé.",16,8.6,'F##F##F#/#f##f##f',sol='Floor_WoodDark',clarte=1.0)
@@ -106,7 +111,7 @@ m.bloc(-6.2,5.9,-3.0,6.7).o('Barrel_Holder',-6.3,7.9,0,1,0).bloc(-7.3,7.3,-5.2,8
 m.t('cles',ou=[-3.9,8.45,2.0],colonnes=3,lignes=3,absentes=[3,5,6,8],pas=.44,cle=1.3)
 for x,y in((-3.8,3.0),(1.2,2.9)):
     m.table(x,y);[m.o('Stool',x+d,y+s_*.95,0,1,.28) for d in(-.75,.0,.75) for s_ in(1,-1)];m.o('Mug',x-.5,y+.1,0,1.3,0,.82).o('Table_Plate',x+.4,y,0,1.1,0,.82).o('CandleStick',x,y+.2,0,1,0,.82).lampe(x,y,1.7,.45)
-m.o('fauteuil',3.4,5.7,40,1,.6).o('fauteuil_rouge',6.4,5.7,-40,1,.6).o('tapis_ovale',4.9,5.5,0,1).o('Barrel',7.2,3.4,0,1,.5).o('Barrel',7.1,2.3,40,1,.5).o('grande_plante',7.3,7.6,0,1,.4).o('Bench',5.4,1.5,0,1.1,0).bloc(4.4,1.1,6.4,1.9).o('Vase_2',-7.2,1.0,0,.9,.45).o('Barrel_Apples',-7.2,3.8,0,.95,.5)
+m.monte(7.1,4.5).o('fauteuil',3.1,5.6,40,1,.6).o('fauteuil_rouge',5.6,5.5,-40,1,.6).o('tapis_ovale',4.3,5.3,0,1).o('Barrel',7.3,2.9,0,1,.5).o('Barrel',7.2,1.9,40,1,.5).o('Bench',5.4,1.5,0,1.1,0).bloc(4.4,1.1,6.4,1.9).o('Vase_2',-7.2,1.0,0,.9,.45).o('Barrel_Apples',-7.2,3.8,0,.95,.5)
 m.o('Banner_1',.2,8.35,0,1.1,0,4.9).o('Banner_2',1.9,8.35,0,1.1,0,4.9).tableau('peintures/halle/plan.webp',1.0,1.95,1.9,1.2,'or',[.25,.25,.75,.75])
 m.gros('cles_auberge',[-3.9,4.9,2.15],[-3.9,8.5,1.98],50,oter=[[-4.5,6.3],[-3.9,6.25]],reperes={'k%d'%(i+1):[-3.9+(i%3-1)*.44,8.3,2.0+(1-i//3)*.44*1.12+.17] for i in range(9)})
 m=piece('salon',"Le salon d'Ondine : coiffure, couture et teinture, dans la tour de Halle-Grain.",12,7.6,'F#FF#F',sol='Floor_WoodLight',clarte=1.05,paillasson='#7d3b5e')
@@ -124,7 +129,9 @@ m.t('cuve',ou=[3.1,2.0],couleur='#b03a48',tissu='#e8dcc4').t('cuve',ou=[4.6,1.7]
 m.t('echevettes',x=[-1.9,-.75],y=7.4,z=2.7,couleurs=DR[:4]).t('echevettes',x=[.75,1.7],y=7.4,z=2.7,couleurs=DR[4:7])
 m.o('tapis_ovale',.0,4.9,0,1.05).o('Stool',.0,5.2,0,1.1,.0).o('chaise_ronde',-1.6,2.6,140,1,.3).o('Vase_2',-5.5,5.4,0,.9,.35).o('Chair_1',1.7,4.6,-60,1,.35)
 m.lampe(-3.4,3.9,2.3,.5).lampe(0,6.4,2.9,.55).lampe(3.9,2.2,2.2,.5)
-m.gros('miroir',[0,2.6,1.55],[0,7,1.25],46,oter=[[0.0,5.2]])
+m.gros('salon_miroir',[1.35,1.9,1.55],[1.35,7.2,1.12],50,oter=[[0.0,5.2],[1.7,4.6]])
+m.gros('salon_table',[-3.4,3.3,3.15],[-3.4,3.86,.8],44,sans_montages=True,montages=[{"quoi":"bobines","ou":[-4.5,4.28,.83],"couleurs":["#b5413b","#e0a83c","#3f7fa8"]}])
+m.gros('salon_comptoir',[-3.1,1.55,1.75],[-3.1,5.6,.98],54,oter=[[-1.6,2.6]])
 # ---------- Montrempart ----------
 m=piece('forge',"La forge de Montrempart.",12,7.2,'F####F',mur='UnevenBrick',sol='Floor_UnevenBrick',clarte=.8)
 m.t('cheminee',ou=[0,7.2],large=3.4,foyer=1.1,feu=3.0).bloc(-1.9,6.0,1.9,7.2)
@@ -144,11 +151,26 @@ m.o('voilier',1.2,6.1,30,.75,.35).o('tapis_ovale',.3,3.0,0,1.05).o('pouf',-1.3,3
 m.tableau('peintures/mirelac/plan.webp',1.95,2.0,1.35,.95,1,[.2,.35,.7,.8])
 m.gros('bureau_tim',[-3.5,4.75,2.45],[-3.5,5.95,.9],42,sans_lampes=True,lampes=[[-4.6,5.2,2.6,.22],[-2.2,4.6,3.4,.3]])
 # ---------- Port-Sablier ----------
-m=piece('capitainerie',"La capitainerie de Port-Sablier.",12,7.4,'F#F#F#',clarte=1.1,paillasson='#2f5f8a')
+m=piece('capitainerie',"La capitainerie de Port-Sablier.",12,7.4,'##F#F#',clarte=1.1,paillasson='#2f5f8a')
 m.tableau('peintures/sablier/plan.webp',-3.0,1.9,1.75,1.25,'or').table(-.4,4.0,3.2,1.2,'Table_Large',(1.25,1.2,1)).t('feuille',ou=[-.4,4.0,.83],taille=[2.3,.95],plat=1).o('Coin_Pile_2',.95,4.2,0,1,0,.82).o('Scroll_1',-1.75,4.1,70,1.2,0,.82).o('CandleStick_Triple',1.0,3.75,0,.7,0,.82).lampe(.9,3.7,1.8,.5)
-m.o('chaise_ronde',-.4,5.1,0,1,.3).o('petite_table',2.2,6.8,0,1,0).bloc(1.5,6.4,2.9,7.4).o('navire2',2.2,6.8,60,1,0,.86).o('Bookcase_2',4.9,6.95,0,1,0).livres(4.9,6.95).bloc(4.1,6.6,5.8,7.4).o('Cabinet',-4.6,7.0,0,1.1,0).bloc(-5.4,6.6,-3.8,7.4).o('Vase_4',-4.9,7.0,0,.8,0,.68).o('Lantern_Wall',.6,7.2,0,.7,0,1.7)
-m.o('Barrel',-5.2,3.4,0,1,.5).o('Barrel',-5.3,2.3,40,.95,.5).o('Rope_1',4.8,3.6,0,1.2,.5).o('Rope_2',5.2,2.4,0,1.2,.4).o('Crate_Wooden',-5.1,.9,10,.95,.55).o('Chest_Wood',4.8,5.2,-30,.8,.55).o('Banner_2',.9,7.15,0,.75,0,2.75).o('tapis_long',-.4,3.9,0,1.05).o('Bench',4.9,.9,0,.9,.6)
+m.o('chaise_ronde',-.4,5.1,0,1,.3).o('petite_table',2.2,6.8,0,1,0).bloc(1.5,6.4,2.9,7.4).o('navire2',2.2,6.8,60,1,0,.86).o('Bookcase_2',4.9,6.95,0,1,0).livres(4.9,6.95).bloc(4.1,6.6,5.8,7.4).o('Cabinet',-3.0,7.0,0,.95,0).bloc(-3.8,6.6,-2.2,7.4).o('Lantern_Wall',.6,7.2,0,.7,0,1.7)
+m.monte(-5.1,3.0).o('Barrel',-5.2,2.1,0,1,.5).o('Rope_1',4.8,3.6,0,1.2,.5).o('Rope_2',5.2,2.4,0,1.2,.4).o('Crate_Wooden',-5.1,.9,10,.95,.55).o('Chest_Wood',4.8,5.2,-30,.8,.55).o('Banner_2',.9,7.15,0,.75,0,2.75).o('tapis_long',-.4,3.9,0,1.05).o('Bench',4.9,.9,0,.9,.6)
 m.gros('carte_marine',[-.4,2.7,3.4],[-.4,3.98,.82],54,oter=[[1.0,3.75],[-.4,5.1]],sans_lampes=True,lampes=[[-2.6,3.0,3.2,.35],[2.0,3.4,3.4,.35]])
+# ---------- les étages ----------
+m=piece('auberge_haut',"L'auberge, à l'étage : la chambre des voyageurs.",14,7.2,'#F##F##',sol='Floor_WoodDark',clarte=.95,etage=True)
+m.trou(6.1,1.6,5.2)
+for x in(-5.6,-2.5):m.o('Bed_Twin1',x,5.7,0,1,0).bloc(x-.75,4.5,x+.75,7.2).o('Nightstand_Shelf',x+1.15,6.8,0,1,.35).o('CandleStick',x+1.15,6.75,0,.9,0,.75).lampe(x+1.15,6.5,1.5,.5)
+m.tableau('images/maisons/plan_etage.webp',.05,1.75,1.75,1.3,1).o('petite_table',2.0,6.85,0,1,0).o('livres',2.0,6.8,0,1.1,0,.86).bloc(1.4,6.4,2.6,7.2).o('tapis_long',.4,3.3,0,1.35).o('tapis_rond',-4.6,2.5,0,1.2).o('fauteuil_rouge',-6.0,2.4,70,.95,.55).o('petite_table',-6.3,3.8,90,.9,.4).o('Banner_1',4.0,7.0,0,.9,0,2.8).o('porte_manteau',4.4,6.7,0,1,.3).o('Crate_Wooden',3.6,.8,8,.8,.5).o('grande_plante',-6.3,.8,0,.95,.4).o('Bench',1.4,.7,0,.9,0).bloc(.5,.4,2.3,1.0).lampe(.6,5.6,2.4,.6)
+m.gros('plan_etage',[.05,3.75,1.8],[.05,7.05,1.72],46,oter=[[-1.35,6.75],[-1.35,6.8]])
+m=piece('capitainerie_haut',"La vigie de la capitainerie : des fenêtres partout, et une longue-vue.",10,6.4,'FFFFF',sol='Floor_WoodLight',clarte=.7,etage=True,ambiance={"vitre":"#7fb0ff","fenetres":2.2})
+m.trou(-4.05,1.3,4.8)
+m.t('longuevue',ou=[-.4,4.9],tourne=8).bloc(-.9,4.5,.1,5.3).table(2.9,4.2,2.55,1.2,'Table_Large',(1.0,1.2,1)).t('feuille',ou=[2.85,4.2,.83],taille=[1.9,.95],plat=1).o('Lantern_Wall',-1.0,6.2,0,1,0,1.9).o('Scroll_1',4.0,4.1,70,1.2,0,.82).o('CandleStick_Triple',3.95,4.5,0,.7,0,.82).o('Stool',2.8,2.9,0,1.1,.3).o('Rope_2',-1.9,1.0,0,1.2,.4).o('Chest_Wood',4.2,.9,-30,.8,.55).o('Barrel',4.4,2.2,0,1,.5).o('tapis_rond',.1,2.6,0,1.4).o('Banner_2',2.0,6.15,0,.7,0,2.75).lampe(3.9,4.3,1.7,.6).lampe(-1.0,5.8,2.0,.5)
+m.gros('table_vigie',[2.85,3.0,3.1],[2.85,4.19,.82],54,oter=[[3.95,4.5],[2.8,2.9]],sans_lampes=True,lampes=[[1.2,3.2,3.2,.1],[4.4,3.4,3.2,.1]])
+m=piece('fournil_haut',"Le grenier à farine du fournil.",12,6.6,'##F###',mur='Plaster',sol='Floor_WoodLight',clarte=.9,etage=True)
+m.trou(5.1,1.2,4.7)
+for i in range(5):m.o('Bag',-4.7+1.1*i,5.6,(10,-30,40,0,60)[i],1.25,.55)
+m.o('Workbench',-3.9,2.6,0,.95,0).bloc(-5.0,2.1,-2.8,3.1).o('Bucket_Metal',-4.2,2.6,0,.9,0,.95).o('FarmCrate_Empty',-.9,1.0,14,.95,.55).o('Barrel',-5.3,.9,0,.95,.5).o('Cage_Small',3.4,5.8,20,1.0,.4).o('Rope_3',2.5,3.2,0,1.1,.4).o('Crate_Wooden',3.3,.8,-10,.9,.55).o('Stool',.6,3.3,0,1,.3).lampe(-3.4,3.0,2.0,.6).lampe(-1.8,4.6,2.4,.6)
+m.gros('sacs_farine',[-2.5,1.9,1.7],[-2.5,5.6,.75],74,reperes={'s%d'%i:[-4.7+1.1*i,5.1,.5] for i in range(5)},oter=[[.6,3.3],[-3.9,2.6],[-4.2,2.6]])
 # ---------- les routes ----------
 m=T['refuge']=M('refuge',"Le refuge du col.",14,7.2,'F#F###F',mur='UnevenBrick',clarte=.95,paillasson='#6a4a2a')
 m.t('cheminee',ou=[0,7.2],large=2.6,feu=2.0).bloc(-1.5,6.1,1.5,7.2)

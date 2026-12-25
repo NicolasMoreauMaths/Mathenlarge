@@ -3,7 +3,7 @@ import os
 from commun import *
 import numpy as np
 from mathutils import Matrix
-NOMS=('cheminee','horloge','image_','guirlande','couverture','cles','caisse','miroir','etagere','cloison','corde_','ardoise_','feuille','mannequin','portechapeaux','rouleaux','miroir_pied','cuve','bobines','echevettes','rideau')
+NOMS=('cheminee','horloge','image_','guirlande','couverture','cles','caisse','miroir','etagere','cloison','corde_','ardoise_','feuille','mannequin','portechapeaux','rouleaux','miroir_pied','cuve','bobines','echevettes','rideau','garde_corps','longuevue')
 def lier(g):globals().update({k:g[k] for k in('mat','forme','chaine','poser','LAMPES','OBST','s')})
 BRIQUE=S+'/src/medieval_village_megakitstandard/Textures/T_UnevenBrick_BaseColor.png'
 def boite(ou,t,m,b=.02,cat=5):o=forme(bpy.ops.mesh.primitive_cube_add,m,lisse=False,biseau=b,cat=cat,size=1,location=ou);o.scale=t;return o
@@ -176,3 +176,22 @@ def rideau(q): # le rideau de la cabine d'essayage : ou [x, y], large, haut, cou
     for i in range(n):b.faces.new((V[i][0],V[i+1][0],V[i+1][1],V[i][1]))
     me=bpy.data.meshes.new('rideau');b.to_mesh(me);me.materials.append(mat('drap'+q['couleur'],q['couleur'],.92));o=bpy.data.objects.new('rideau',me);s.collection.objects.link(o);o.pass_index=5;[setattr(f,'use_smooth',True) for f in me.polygons];v=o.modifiers.new('e','SOLIDIFY');v.thickness=.03
     forme(bpy.ops.mesh.primitive_cylinder_add,mat('laiton'),radius=.03,depth=l+.3,location=(x,y,h+.08),rotation=(0,math.pi/2,0))
+
+def garde_corps(q):
+    """La rambarde d'une trémie d'escalier : du côté libre et au sud. Le nord reste ouvert, l'autre côté est contre le mur."""
+    x0,y0,x1,y1=q['ou'];b=mat('planche1');c=mat('planche2')
+    def pan(a,z):
+        n=max(2,round(math.dist(a,z)/.42));d=[(z[i]-a[i])/n for i in(0,1)]
+        for i in range(n+1):boite((a[0]+d[0]*i,a[1]+d[1]*i,.5),(.07,.07,1.0) if i%n else (.13,.13,1.12),b if i%n else c,.015)
+        m=((a[0]+z[0])/2,(a[1]+z[1])/2);l=math.dist(a,z);v=abs(d[1])>abs(d[0]);boite((*m,1.02),(.12,l+.1,.08) if v else (l+.1,.12,.08),c,.025)
+    c_=x1 if q.get('mur')=='ouest' else x0;pan((c_,y0),(c_,y1-.05));pan((x0,y0),(x1,y0));f=mat('fosse','#4a2f1e',.95)
+    for p,t in(((x0-.02,(y0+y1)/2,-1.6),(.04,y1-y0,3.0)),((x1+.02,(y0+y1)/2,-1.6),(.04,y1-y0,3.0)),(((x0+x1)/2,y0-.02,-1.6),(x1-x0,.04,3.0)),(((x0+x1)/2,(y0+y1)/2,-3.1),(x1-x0,y1-y0,.05))):boite(p,t,f,0)
+def longuevue(q):
+    """Une longue-vue de cuivre sur trois pieds, pointée vers la fenêtre."""
+    x,y=q['ou'];la=mat('laiton');b=mat('planche1');n=mat('cuir_noir','#3a2620',.6);c=Vector((x,y,1.35));R=Matrix.Rotation(math.radians(q.get('tourne',0)),4,'Z')@Matrix.Rotation(math.radians(-90+12),4,'X')
+    def tube(m,r,l,d,r2=None):
+        o=forme(bpy.ops.mesh.primitive_cone_add,m,vertices=40,radius1=r,radius2=r2 or r,depth=l,biseau=.008);o.matrix_world=Matrix.Translation(c)@R@Matrix.Translation((0,0,d))
+    tube(la,.13,.62,.42,.15);tube(la,.17,.09,.74);tube(n,.11,.5,-.05,.125);tube(la,.125,.05,-.3);tube(la,.075,.34,-.46);tube(la,.1,.05,-.62)
+    forme(bpy.ops.mesh.primitive_uv_sphere_add,la,radius=.11,location=(x,y,1.22))
+    for a in(90,210,330):
+        u=Vector((math.cos(math.radians(a))*.5,math.sin(math.radians(a))*.5,0));d=Vector((x,y,1.2))-Vector((x,y,0))-u;o=forme(bpy.ops.mesh.primitive_cylinder_add,b,radius=.035,depth=d.length,location=Vector((x,y,0))+u+d/2);o.rotation_mode='QUATERNION';o.rotation_quaternion=d.to_track_quat('Z','Y')

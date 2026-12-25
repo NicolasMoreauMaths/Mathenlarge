@@ -11,13 +11,18 @@ L={'lit':[[K+'Bed_Twin2',0,0,0,0,.72]],'chevet':[['chevet',0,0,0,0,1],['lampe',0
 'bibliotheque':[[K+'Bookcase_2',0,0,0,0,1]]+[[K+'BookGroup_Medium_%d'%(1+i%3),0,-.02,z,0,1.12] for i,z in enumerate((.77,1.15,1.53,1.92))],'gateau':[['cake_strawberry',0,0,0,0,1.15]],'canape':[['canape',0,0,0,0,1]],'mannequin':[[K+'Dummy',0,0,0,0,1]],
 'poele':[['poele',0,0,0,0,1]],'voilier':[['voilier',0,0,0,0,.8]],'navire':[['navire2',0,0,0,0,1.5]],'lit_haut':[['lit_haut',0,0,0,0,1]],'champignon':[['champignon',0,0,0,0,1.9]],'baignoire':[['baignoire',0,0,0,0,1]],
 'chaise':[['chaise_coussin',0,0,0,0,1]],'table_ronde':[['table_ronde',0,0,0,0,1]],'tabouret':[['tabouret',0,0,0,0,1]],'commode':[[K+'Cabinet',0,0,0,0,1]],'tapis_rond':[['tapis_rond',0,0,0,0,1.25]],'tapis_carre':[['tapis_carre',0,0,0,0,1.15]],'plante':[['grande_plante',0,0,0,0,1]],
-'lampadaire':[['lampadaire',0,0,0,0,1]],'coussin':[['coussin',0,0,0,0,1]],'tonneau':[[K+'Barrel_Apples',0,0,0,0,.9]],'cactus':[['plante1',0,0,0,0,1.2]],'livres':[['livres',0,0,0,0,1]],'bureau':[['bureau',0,0,0,0,1]]}
+'lampadaire':[['lampadaire',0,0,0,0,1]],'coussin':[['coussin',0,0,0,0,1]],'tonneau':[[K+'Barrel_Apples',0,0,0,0,.9]],'cactus':[['plante1',0,0,0,0,1.2]],'livres':[['livres',0,0,0,0,1]],'bureau':[['bureau',0,0,0,0,1]],'horloge':[['montage:horloge',0,0,0,0,.9]],'longuevue':[['montage:longuevue',0,0,0,0,1]],'coffre':[[K+'Chest_Wood',0,0,0,0,.95]],'miroir':[['montage:miroir_pied',0,0,0,0,.92]]}
+def montage(s,n): # une pièce de montages.py, posée au centre
+    import re,montages;src=open(S+'/atelier/interieur.py').read();g=dict(globals());exec(src[src.index('def mat('):src.index('def chaine(')],g);montages.lier({**g,'chaine':None,'poser':None,'LAMPES':[],'OBST':[],'s':s});av=set(s.objects);getattr(montages,n)({'ou':[0,0]});bpy.context.view_layer.update();d=bpy.context.evaluated_depsgraph_get();N=[o for o in s.objects if o not in av];R=[(bpy.data.meshes.new_from_object(o.evaluated_get(d)),o.matrix_world.copy()) for o in N]
+    for o in N:bpy.data.objects.remove(o)
+    return R
 def une(nom):
     s=neuve();s.cycles.samples=20;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','2'));V=[];haut=0;R=bpy.data.objects.new('R',None);s.collection.objects.link(R)
     for m,x,y,z,r,e in L[nom]:
         if m.startswith(K):
             av=set(s.objects);bpy.ops.import_scene.gltf(filepath=PR+m[4:]+'.gltf');bpy.context.view_layer.update();G=[(o.data,o.matrix_world.copy()) for o in s.objects if o not in av and o.type=='MESH' and not o.name.startswith('Icosphere')]
             for o in [o for o in s.objects if o not in av]:bpy.data.objects.remove(o)
+        elif m.startswith('montage:'):G=montage(s,m[8:])
         else:G=meuble(s,m)
         z=haut if z=='haut' else z;T=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(e,4);h=0
         for me,M in G:

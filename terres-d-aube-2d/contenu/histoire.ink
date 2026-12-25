@@ -98,6 +98,7 @@ VAR barnabe_vu = false
 VAR jeanne_vue = false
 VAR fanchon_final = false
 VAR fanchon_vue = false
+VAR ondine_vue = false
 VAR dunes_brouilleur_battu = false
 VAR rosa_battue = false
 VAR rosa_vue = false
@@ -3107,11 +3108,11 @@ Brouilleur : ... Pourquoi je raconte toujours tout ?
 // On y entre librement. Les coffrets et leurs indices sont dans contenu/maisons.json ; ici, seulement ceux qui y habitent.
 === fanchon ===
 { not fanchon_vue: -> premiere }
-{ coffrets == 12 && not fanchon_final: -> finale }
-{ coffrets == 12:
-    Fanchon : Douze coffrets sur douze. J'ai dû en parler à toute ma famille.
+{ coffrets == 15 && not fanchon_final: -> finale }
+{ coffrets == 15:
+    Fanchon : Quinze coffrets sur quinze. J'ai dû en parler à toute ma famille.
 - else:
-    Fanchon : { coffrets == 0:Aucun coffret ouvert pour l'instant ? Prends ton temps. Le bois n'est jamais pressé.|Tu en as ouvert {coffrets} sur 12 !}
+    Fanchon : { coffrets == 0:Aucun coffret ouvert pour l'instant ? Prends ton temps. Le bois n'est jamais pressé.|Tu en as ouvert {coffrets} sur 15 !}
     Fanchon : Si tu cherches, il y en a un {prochain}.
 }
 -> atelier
@@ -3119,7 +3120,8 @@ Brouilleur : ... Pourquoi je raconte toujours tout ?
 ~ fanchon_vue = true
 Fanchon : Oh, une visite ! Pas sur cette chaise-là, elle sèche. Et ne regarde pas trop le tabouret, il est timide.
 Fanchon : Moi, c'est Fanchon. Je suis ébéniste : je fabrique des meubles. La Fermière me prête sa grange, je lui répare ses barrières.
-Fanchon : J'ai caché douze coffrets dans les maisons du pays. Un par maison. Dans chacun, il y a un meuble.
+Fanchon : J'ai caché quinze coffrets dans les maisons du pays. Dans chacun, il y a un meuble.
+Fanchon : Un par maison... et parfois un autre à l'étage. Si tu vois un escalier, monte !
 Fanchon : Comment un meuble tient dans un coffret ? Il est très bien plié.
 Fanchon : Le code est toujours dans la pièce. Il faut lire, regarder, et réfléchir un peu. Essaie chez toi, c'est un bon début.
 Fanchon : Ce que tu gagnes part directement dans ta chambre : chez toi, la porte du fond. Tu y ranges tout comme tu veux.
@@ -3136,7 +3138,7 @@ Fanchon : Et si tu as quelques écus, je vends aussi des meubles sans énigme. T
 -> END
 = finale
 ~ fanchon_final = true
-Fanchon : Attends... Douze ? Tu les as ouverts tous les douze ?!
+Fanchon : Attends... Quinze ? Tu les as ouverts tous les quinze ?!
 Fanchon : Je croyais que personne n'y arriverait. J'avais même prévu un discours pour consoler les gens.
 Fanchon : Tiens. C'est ma plus belle pièce. Je ne l'ai jamais vendue, parce que personne n'en veut dans sa chambre.
 >>> meuble baignoire
@@ -3158,6 +3160,26 @@ Fanchon : Ne me remercie pas. Remplis-la.
 }
 -> END
 
+=== ondine ===
+{ not ondine_vue: -> premiere }
+Ondine : {&Te revoilà ! On change de tête, aujourd'hui ?|Entre, entre ! J'ai justement trop de tissu et pas assez d'idées.|Ah ! Le miroir demandait de tes nouvelles.}
+-> essayer
+= premiere
+~ ondine_vue = true
+Ondine : Bienvenue au salon ! Moi, c'est Ondine. Je couds, je teins, je coiffe. Et je mets des aiguilles partout, regarde où tu t'assois.
+Ondine : Tu voyages toujours dans la même tunique ? On va arranger ça. Devant mon miroir, tu essaies tout ce que tu veux. Essayer, c'est gratuit.
+Ondine : Et quand quelque chose te plaît, on le fabrique ensemble. Tu plies, tu coupes, tu mélanges les couleurs.
+Ondine : Je ne vends rien de tout fait. Un vêtement que l'on a cousu soi-même, on ne le perd jamais.
+>>> miroir
+Ondine : Tiens, prends ce miroir pour ta chambre. Chez toi, tu pourras te changer quand tu veux, avec tout ce que tu as fabriqué ici.
+>>> meuble miroir
+Ondine : Et reviens me voir. J'ai des idées de couleurs qui n'existent pas encore.
+-> END
+= essayer
+>>> miroir
+Ondine : {&Ça, c'est quelqu'un qui a du style. Reviens quand tu veux !|Mon miroir est jaloux. Il voudrait être à ta place.|Parfait. Même les Familiers vont se retourner.}
+-> END
+
 === barnabe ===
 { not barnabe_vu:
     ~ barnabe_vu = true
@@ -3166,6 +3188,7 @@ Fanchon : Ne me remercie pas. Remplis-la.
     Barnabé : Fanchon a trouvé ça si drôle qu'elle en a fait un code.
 - else:
     Barnabé : Assieds-toi près du feu. Pour les Familiers, c'est la maison qui offre.
+    Barnabé : La grande chambre est libre, à l'étage. Tu peux monter voir. Ne saute pas sur les lits.
 }
 >>> soigner
 Tes Familiers ont repris toutes leurs forces.

@@ -37,13 +37,31 @@ def ilots(b):
                     if q.index not in vu:vu.add(q.index);P.append(q)
         R.append(k)
     return R
+def adoucir(b,T,I_):
+    # Les sourcils du Chevalier, affinés et moins froncés. Chacun est fait de plusieurs couches : elles tournent ensemble.
+    s=C.get('_sourcils',{});P={-1:set(),1:set()}
+    for I in I_:
+        V={v for f in I for v in f.verts};z0,z1=min(v.co.z for v in V),max(v.co.z for v in V)
+        if z0>1.6 and z1<1.85 and max(v.co.y for v in V)<-.2 and len(I)<100:P[1 if sum(v.co.x for v in V)>0 else -1]|=V
+    for k,V in P.items():
+        c=sum((v.co for v in V),Vector())/len(V);R=Matrix.Rotation(math.radians(s.get('tourne',14))*k,3,'Y')
+        for v in V:q=R@(v.co-c);q.z*=s.get('fin',.62);q.x*=.92;v.co=c+q+Vector((0,s.get('avance',0),s.get('monte',.015)))
 def tete_nue():
-    # Le visage du Chevalier sans ses cheveux, et le crâne nu du Barbare par-dessus. Les deux suivent le même squelette.
+    # Tout le visage du Chevalier, sans ses cheveux ; le sommet du crâne vient du Barbare. Les deux suivent le même squelette.
     import bmesh
     k=bpy.data.objects['Knight_Head'];o=bpy.data.objects['Barbarian_Head'];T=teintes(k)
-    b=bmesh.new();b.from_mesh(k.data);b.faces.ensure_lookup_table();ote=[f for I in ilots(b) if max(v.co.z for f in I for v in f.verts)>1.85 and sum(25<=T[f.index][0]<=60 and T[f.index][1]<.76 for f in I)>len(I)*.6 for f in I];bmesh.ops.delete(b,geom=ote,context='FACES');b.to_mesh(k.data);b.free()
-    b=bmesh.new();b.from_mesh(o.data);I=ilots(b);g=max(I,key=len);bmesh.ops.delete(b,geom=[f for J in I if J is not g for f in J],context='FACES');b.to_mesh(o.data);b.free()
-    return k,o
+    b=bmesh.new();b.from_mesh(k.data);b.faces.ensure_lookup_table();L=ilots(b);adoucir(b,T,L)
+    bmesh.ops.delete(b,geom=[f for I in L if max(v.co.z for g in I for v in g.verts)>2.02 for f in I],context='FACES');b.to_mesh(k.data);b.free()
+    b=bmesh.new();b.from_mesh(o.data);L=ilots(b);g=max(L,key=len)
+    bmesh.ops.delete(b,geom=[f for J in L for f in J if J is not g or max(v.co.z for v in f.verts)<1.8],context='FACES')
+    for v in b.verts:v.co=Vector((0,0,1.7))+(v.co-Vector((0,0,1.7)))*.991
+    b.to_mesh(o.data);b.free();return k,o
+def tete_origine(piece):
+    # Une tête du paquet, telle quelle (le Chevalier perd juste son air fâché).
+    import bmesh
+    o=bpy.data.objects[piece]
+    if piece=='Knight_Head':b=bmesh.new();b.from_mesh(o.data);b.faces.ensure_lookup_table();adoucir(b,None,ilots(b));b.to_mesh(o.data);b.free()
+    return o
 def cheveux(n,mat=None):
     c=C[n];V,F=lire(c['fichier'],c.get('pieces'))
     if c.get('garde'): # ne garder que les morceaux au-dessus d'une hauteur, ou d'une matière

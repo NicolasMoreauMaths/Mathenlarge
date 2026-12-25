@@ -1,6 +1,6 @@
 // Un lieu (le village, la Route 1…) : sa peinture, sa grille de marche, ses habitants, ses Familiers sauvages, ses lueurs.
 // La carte vient de contenu/zones/<lieu>/, les habitants et les passages de contenu/partie.json.
-import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {UI} from './interface.js';import {Equipe} from './equipe.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {public_} from './public.js';import {Maisons} from './maisons.js';
+import {Tenue} from './tenue.js';import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {UI} from './interface.js';import {Equipe} from './equipe.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {public_} from './public.js';import {Maisons} from './maisons.js';
 const lire=n=>fetch('contenu/zones/'+n+'.json').then(r=>{if(!r.ok)throw Error(n);return r.json()}),al=(a,b)=>a+Math.random()*(b-a),pris=l=>l[Math.random()*l.length|0];
 let J;
 export const Lieux={
@@ -11,6 +11,8 @@ export const Lieux={
   async entrer(nom,avance=()=>{}){J.installe=false;const Z=J.Z=J.D.partie.zones[nom];J.zone=nom;const[carte,plan,lum]=await Promise.all(['carte','plan','lumiere'].map(f=>lire(nom+'/'+f)));J.carte=carte;J.plan2=plan;J.lum=lum;
     const P=J.P=new Peintre(J.app,nom,carte.cadre,Z.nuit!==false);P.soir=!!Z.maison;J.troupe.P=P;await P.fond(this.fin(nom),avance);
     J.grille=new T.PF.Grid(plan.grille.map(l=>[...l].map(c=>c=='1'?0:1)));J.N=[plan.grille[0].length,plan.grille.length];
+    // Un habitant peut porter les pièces du salon (« tenue ») : son image est composée ici, une seule fois.
+    for(const h of Z.habitants)if(h.tenue&&!J.troupe.D[h.id])try{const D=J.troupe.D,m=J.origine?.heros_fille||D.heros_fille,[a,p]=await Promise.all([Tenue.monde(h.tenue,m),Tenue.portraits(h.tenue)]);D[h.id]=a.D;J.troupe.tex[h.id]=Promise.resolve(a.t);(UI.visages??={})[h.id]=p.grand}catch(e){console.error('tenue de '+h.id,e.message)}
     J.gens={};J.betes=[];J.etals={};J.sauvages=[];J.compagnon=J.compagnon2=null;J.route=null;J.parlerA=null;J.trace=[];J.rocs=[];J.tresors=[];J.public=null;if(Z.nuit===false&&!Z.maison)J.jour=J.cible=1;else if(Z.ciel_fige&&!J.essai&&this.vrai(Z.ciel_fige))J.jour=J.cible=this.vrai(Z.soir)?0:1;this.lueurs();J.calques=[];for(const c of Z.calques||[]){const[t,d]=await Promise.all([c.image,c.image+'_donnees'].map(n=>T.Assets.load(`images/calques/${n}.webp`))),m=J.P.calque(t,d,c.ou);J.calques.push({...c,m})}for(const b of Z.barrages||[])J.calques.push({...b,m:{}}); // un endroit fermé, sans image : l'eau, tant que le pont n'est pas là
     for(const o of Z.obstacles||[])await this.obstacle(o);await this.actualiser();
     for(const d of Z.decor_vivant||[]){const a=await J.troupe.creer(d.familier,{taille:d.taille});a.poser(...d.ou);a.zone=[...d.ou,d.rayon];a.attend=Math.random()*3;J.betes.push(a)}
@@ -38,9 +40,9 @@ export const Lieux={
     for(const[x,y,n]of J.finesse=='_l'?Q.places.filter((_,i)=>i%3!=2):Q.places){const q=await public_(n).catch(()=>null);if(!q||J.P!==P)continue;const m=P.image(q.t),o=P.image(J.troupe.ombre),z=this.plancher(x,y),[,,w,h]=q.cadre;m.u.uCadre.set(q.cadre);o.zIndex=1;o.u.uTeinte.set([.02,.03,.12,.6]);const e=P.k*.0084,X=P.X(x),Y=P.Y(y,z),s=.42*P.k;o.u.uRect.set([X-s*.9,Y-s*.5,s*1.8,s]);o.u.uPied=m.u.uPied=P.profondeur(y);m.zIndex=100+(P.K.nord-y)*10;L.push({m,o,x,y,X,Y:Y-q.haut*e,l:X-q.ax*w*e,w:w*e,h:h*e,f:Math.random()*9})}},
   saluer(t){if(!J.public)return;const j=J.joie=Math.max(0,(J.joie||0)-.004);for(const a of J.public){const b=Math.abs(Math.sin(t*6+a.f))*a.h*.16*Math.min(1,j*2),q=1+.012*Math.sin(t*2+a.f),c=this.teinte(a);a.m.u.uRect.set([a.l,a.Y-b+a.h*(1-q),a.w,a.h*q]);a.m.u.uTeinte.set([c[0],c[1],c[2],1])}},
   // Celui qui marche derrière le héros : le premier de l'équipe qui tient debout.
-  async compagnon(){const f=J.equipe[Math.max(0,Equipe.premier())];if(J.compagnon&&J.compagnon.nom===f?.id&&J.compagnon.P===J.P)return;const a0=J.compagnon,ou=a0&&a0.P===J.P?[a0.x,a0.y]:[J.heros.x-.8,J.heros.y-.3];J.compagnon=null;a0?.P===J.P&&a0.detruire();if(!f)return;const a=await J.troupe.creer(f.id);a.poser(...ou,this.plancher(...ou));a.sol=a.z;a.dir=a.vise=J.heros.dir;J.trace=[];J.compagnon=a},
-  // Ponton, pont : on marche un peu plus haut que le sol.
-  plancher(x,y){const L=[...J.carte.planchers||[],...J.carte.ponton?[{...J.carte.ponton,demi:1.1}]:[]];for(const p of L){const[ax,ay]=p.de,[bx,by]=p.a,vx=bx-ax,vy=by-ay,t=((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy);if(t>-.02&&t<1.02&&Math.hypot(x-ax-t*vx,y-ay-t*vy)<p.demi)return p.hauteur}return 0},
+  async compagnon(){const f=J.equipe[Math.max(0,Equipe.premier())];if(J.compagnon&&J.compagnon.nom===f?.id&&J.compagnon.P===J.P)return;const a0=J.compagnon,ou=a0&&a0.P===J.P?[a0.x,a0.y]:[J.heros.x+(J.carte.interieur&&J.heros.x-.8<J.carte.marche[0][0]+.4?.8:-.8),J.heros.y-.3];J.compagnon=null;a0?.P===J.P&&a0.detruire();if(!f)return;const a=await J.troupe.creer(f.id);a.poser(...ou,this.plancher(...ou));a.sol=a.z;a.dir=a.vise=J.heros.dir;J.trace=[];J.compagnon=a},
+  // Ponton, pont : on marche un peu plus haut que le sol. Un escalier a une pente : le sol monte de « de » vers « a ».
+  plancher(x,y){const L=[...J.carte.planchers||[],...J.carte.ponton?[{...J.carte.ponton,demi:1.1}]:[]];for(const p of L){const[ax,ay]=p.de,[bx,by]=p.a,vx=bx-ax,vy=by-ay,t=((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy);if(t>-.02&&t<1.02&&Math.hypot(x-ax-t*vx,y-ay-t*vy)<p.demi)return p.hauteur+(p.pente||0)*Math.max(0,Math.min(1,t))}return 0},
   herbe(x,y){return(J.carte.herbes_hautes||[]).find(h=>Math.hypot(x-h.ou[0],y-h.ou[1])<h.rayon)},
 
   // --- Familiers sauvages : on les voit remuer dans les hautes herbes ---

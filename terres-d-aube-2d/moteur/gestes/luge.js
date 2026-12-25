@@ -1,7 +1,7 @@
 // La descente en luge de Givrepic : on dirige pour de vrai, et on passe sous le panneau qui donne la bonne réponse. Une question = un seul coup d'œil.
 // Bonne porte : la luge accélère. Mauvaise porte : elle s'enfonce dans la poudreuse, et on voit la bonne réponse. Le fantôme rejoue la meilleure descente de l'élève.
 // Pistes, vitesses, temps des médailles et questions : contenu/gestes.json → luge. La vue : un sol en perspective (PixiJS), et des images posées à leur distance.
-import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {UI,el,fr,frac,ico} from '../interface.js';import {Minis,etoiles,hasard,melanger} from '../minis.js';import {Ecran} from '../ecran.js';
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {UI,el,fr,frac,ico} from '../interface.js';import {Minis,etoiles,hasard,melanger} from '../minis.js';import {Ecran} from '../ecran.js';import {Tenue} from '../tenue.js';
 const VS=`in vec2 aPosition;out vec2 vP;uniform mat3 uProjectionMatrix;uniform mat3 uWorldTransformMatrix;uniform mat3 uTransformMatrix;
 void main(){vP=aPosition*vec2(2400.,470.)-vec2(240.,0.);gl_Position=vec4((uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(vP+vec2(0.,uHor()),1.)).xy,0.,1.);}`;
 // Le sol : la neige peinte, une piste damée plus lisse au milieu, qui tourne au loin.
@@ -23,14 +23,14 @@ export class Luge{
   constructor(G,C){this.G=G;G.C=this.C={...C};this.o=[];this.phase='attente';this.x=0;this.but=0;this.z=0;this.v=0;this.cam=0}
   get V(){return this.C.vue}
   get notes(){return Minis.de('luge')}
-  async monter(){const G=this.G,V=this.V;this.u=new T.UniformGroup({uZ:{value:0,type:'f32'},uX:{value:0,type:'f32'},uF:{value:V.focale,type:'f32'},uH:{value:V.oeil,type:'f32'},uLarge:{value:V.large,type:'f32'}});
+  async monter(){if(J.habit&&!J.habit.luge)J.habit.luge=await Tenue.luge(J.habit.t).catch(()=>null);const G=this.G,V=this.V;this.u=new T.UniformGroup({uZ:{value:0,type:'f32'},uX:{value:0,type:'f32'},uF:{value:V.focale,type:'f32'},uH:{value:V.oeil,type:'f32'},uLarge:{value:V.large,type:'f32'}});
     const n=G.im.neige_piste.source;n.addressMode='repeat';n.autoGenerateMipmaps=true;n.updateMipmaps?.();const prog=T.GlProgram.from({vertex:VS.replace('uHor()',V.horizon.toFixed(1)),fragment:FS,name:'piste'}),geo=new T.Geometry({attributes:{aPosition:{buffer:new Float32Array([0,0,1,0,1,1,0,1]),format:'float32x2'}},indexBuffer:new Uint32Array([0,1,2,0,2,3])});
     G.monde.addChild(new T.Mesh({geometry:geo,shader:new T.Shader({glProgram:prog,resources:{loc:this.u,uNeige:n,sNeige:n.style}})}));this.w=G.monde.addChild(new T.Container());this.w.sortableChildren=true;
     this.fantome=this.traineau(.36);this.fantome.tint=0x9fd0ff;this.fantome.visible=false;this.moi=this.traineau(1);this.brume=G.monde.addChild(new T.Container());
     this.tab=el('<div class="course" hidden><b class="chrono"></b><span class="portes"></span><span class="elan"><i></i></span></div>');G.z.append(this.tab);this.places=[0,1,2].map(i=>null);
     this.ecoute=[['pointermove',e=>{if(e.pointerType=='mouse'||e.buttons)this.viser(e)}],['pointerdown',e=>this.viser(e)],['keydown',e=>this.touchee(e,true)],['keyup',e=>this.touchee(e,false)]];for(const[n,f]of this.ecoute)addEventListener(n,f);this.gauche=this.droite=false;this.semer(0,130);this.prete=true}
   quitter(){for(const[n,f]of this.ecoute)removeEventListener(n,f);Sons.musique(J.Z.musique)}
-  traineau(a){const G=this.G,c=new T.Container(),o=new T.Sprite(J.eff.halo);o.anchor.set(.5);o.tint=0x16305c;o.alpha=.6;o.width=2.1;o.height=.5;c.addChild(o);for(const[n,h,y]of[['luge_dos',.92,.06],[J.fille?'luge_fille':'luge_garcon',1.34,-.34]]){const s=new T.Sprite(G.im[n]);s.anchor.set(.5,1);s.scale.set(h/s.texture.height);s.y=y;c.addChild(s)}c.alpha=a;this.w.addChild(c);return c}
+  traineau(a){const G=this.G,c=new T.Container(),o=new T.Sprite(J.eff.halo);o.anchor.set(.5);o.tint=0x16305c;o.alpha=.6;o.width=2.1;o.height=.5;c.addChild(o);for(const[n,h,y]of[['luge_dos',.92,.06],[J.fille?'luge_fille':'luge_garcon',1.34,-.34]]){const s=new T.Sprite(n.startsWith('luge_dos')?G.im[n]:J.habit?.luge||G.im[n]);s.anchor.set(.5,1);s.scale.set(h/s.texture.height);s.y=y;c.addChild(s)}c.alpha=a;this.w.addChild(c);return c}
   viser(e){if(this.phase!='course')return;this.but=serre((Ecran.point(e)[0]/Ecran.l-.5)*13,-this.V.bord,this.V.bord)}
   touchee(e,bas){const g=e.key=='ArrowLeft'||e.code=='KeyA',d=e.key=='ArrowRight'||e.code=='KeyD';if(g)this.gauche=bas;if(d)this.droite=bas}
   async debut(){await this.choisir()}
