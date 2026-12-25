@@ -18,9 +18,9 @@ export class Formule {
   private taille(l: Ligne = this.racine): number { return l.reduce((n, x) => n + 1 + (x.t === "f" ? this.taille(x.n) + this.taille(x.d) : x.t === "e" ? this.taille(x.e) : 0), 0); }
 
   // ─── Écrire ───
-  /** Une touche du pavé. « x² » écrit l'inconnue au carré, ou élève au carré celle qu'on vient d'écrire ; « ( )² » prépare la parenthèse. */
+  /** Une touche du pavé. « x² » écrit l'inconnue au carré, ou élève au carré celle qu'on vient d'écrire ; « ( )² » prépare la parenthèse, ou met au carré celle qu'on vient de fermer. */
   touche(t: string): void {
-    if (t === "( )²") { if (this.taille() >= TROP) return; this.finirCase(); this.l.splice(this.i, 0, { t: "c", s: "(" }, { t: "c", s: ")" }, { t: "e", e: [{ t: "c", s: "2" }] }); this.i++; return; }
+    if (t === "( )²") { if (this.taille() >= TROP) return; this.finirCase(); const av = this.l[this.i - 1]; if (av?.t === "c" && av.s === ")") { if (this.l[this.i]?.t !== "e") this.l.splice(this.i, 0, { t: "e", e: [{ t: "c", s: "2" }] }); this.i++; return; } this.l.splice(this.i, 0, { t: "c", s: "(" }, { t: "c", s: ")" }, { t: "e", e: [{ t: "c", s: "2" }] }); this.i++; return; }
     if (/^[a-z]²$/.test(t)) { this.finirCase(); if (!est(this.l[this.i - 1], t[0]!)) this.signe(t[0]!); if (this.l[this.i]?.t !== "e") this.signe("²"); return; } this.taper(t);
   }
   taper(s: string): void { for (const c of s) this.signe(c); }

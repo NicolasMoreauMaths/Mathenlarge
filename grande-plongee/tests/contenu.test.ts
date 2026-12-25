@@ -10,13 +10,15 @@ import { estJuste } from "../src/moteur/correction.ts";
 import { ECARTEES, PAGES, lire } from "../atelier/extraire.ts";
 import { ADAPTATIONS as DE4 } from "../src/contenu/4e-choix.ts";
 import { ADAPTATIONS as DE5 } from "../src/contenu/5e-choix.ts";
+import { ADAPTATIONS as DE2 } from "../src/contenu/2nde-choix.ts";
 import { ADAPTATIONS as DE6 } from "../src/contenu/6e-choix.ts";
 import type { Adaptation } from "../src/moteur/questions.ts";
-const CHANGE: Record<string, Record<string, Adaptation>> = { "4e": DE4, "5e": DE5, "6e": DE6 };
+const CHANGE: Record<string, Record<string, Adaptation>> = { "4e": DE4, "5e": DE5, "6e": DE6, "2nde": DE2 };
 /** Calcule une expression écrite pour KaTeX ou tapée par un élève, avec les valeurs de ses lettres. */
 function calculer(t: string, v: Record<string, number>): number {
   const js = t.replace(/\\left|\\right|\\,|\s/g, "").replace(/\{,\}/g, ".").replace(/\\dfrac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g, "(($1)/($2))").replace(/\\sqrt\{([^{}]+)\}/g, "R($1)").replace(/\\times/g, "*").replace(/\\div/g, "/").replace(/(\d|\)|[abnxyz])(?=[abnxyzR(])/g, "$1*").replace(/R\*\(/g, "R(").replace(/([abnxyz])(?=\d)/g, "$1*")
     .replace(/\^\{([^{}]+)\}/g, "**($1)").replace(/\^(\d)/g, "**$1").replace(/(^|[(+\-*/])-(\([^()]*\)|[\d.]+|[abnxyz])\*\*/g, "$1(-1)*$2**");
+  if (/\\/.test(js)) throw new Error(`illisible : ${t} → ${js}`);
   return Number(runInNewContext(js.replace(/--/g, "+"), { ...v, R: Math.sqrt }));
 }
 for (const [niveau, N] of Object.entries(NIVEAUX)) {
@@ -37,7 +39,7 @@ test(`${niveau} · variantes : 60 tirages chacune, toutes justes, différentes e
   for (const [id, f] of Object.entries(N.variantes)) {
     const o = toutes.find((q) => q.id === id); assert.ok(o, id); const vues = new Set<string>();
     for (let g = 1; g <= 60; g++) {
-      const v = f(new Hasard(g * 97)); vues.add(v.e + (v.f ?? ""));
+      const v = f(new Hasard(g * 97)); vues.add(v.e + (v.f ?? "") + (v.qcm ?? []).map((c) => c.text).sort());
       assert.ok(!/NaN|undefined|Infinity|\+ -|- -|\{\}|\(s\)/.test(v.e + v.a + (v.d ?? "")), `${id} : ${v.e} ${v.a}`);
       assert.equal((v.e + v.a).split("$").length % 2, 1, `${id} : dollars`);
       if (v.qcm) { assert.equal(v.qcm.filter((c) => c.correct).length, 1); assert.equal(new Set(v.qcm.map((c) => c.text)).size, v.qcm.length, `${id} : ${v.qcm.map((c) => c.text)}`); }
@@ -49,7 +51,7 @@ test(`${niveau} · variantes : 60 tirages chacune, toutes justes, différentes e
 test(`${niveau} · variantes : le résultat se retrouve en refaisant le calcul, avec ou sans lettres`, () => {
   let nombres = 0, lettres = 0, equations = 0;
   for (const [id, f] of Object.entries(N.variantes)) for (let g = 1; g <= 40; g++) {
-    const v = f(new Hasard(g * 31)), m = /^(Trouver \$x\$ dans l'équation|Donner la solution de l'équation|Calculer|Résoudre|Développer|Factoriser|Réduire|Simplifier)(?: et réduire)?(?: l'expression| l'équation)?(?: suivante)?(?: :<br><br>| : | )(\$\$?)([^$]+)\2\.?$/.exec(v.e); if (!m || !v.rep || /underbrace|overline|text|%/.test(m[3]!)) continue;
+    const v = f(new Hasard(g * 31)), m = /^(Trouver \$x\$ dans l'équation|Donner la solution de l'équation|Calculer|Résoudre|Développer|Factoriser|Réduire|Simplifier)(?: et réduire)?(?: l'expression| l'équation)?(?: suivante)?(?: :<br><br>| : | )(\$\$?)([^$]+)\2\.?$/.exec(v.e); if (!m || !v.rep || /underbrace|overline|overrightarrow|text|%/.test(m[3]!)) continue;
     const ex = m[3]!, sur = (x: number, y: number, k: number) => ({ x, y, z: x - 2 * y, a: k, b: k + 3, n: k + 1 }), dit = v.rep[0]!;
     if (ex.includes("=")) { if (/f\(|g\(|x\^2|\)\(/.test(ex)) continue; const [G, D] = ex.split("=") as [string, string], x = calculer(dit, {}); assert.ok(Math.abs(calculer(G, { x }) - calculer(D, { x })) < 1e-9, `${id} : ${ex} pour x = ${dit}`); equations++; continue; }
     for (const [x, y, k] of [[3, 7, 2], [-2, 5, 11], [1.5, -4, 6]] as const) { const vrai = calculer(ex, sur(x, y, k)), eu = calculer(dit, sur(x, y, k)); assert.ok(Math.abs(vrai - eu) < 1e-7, `${id} : ${ex} = ${vrai}, annoncé ${dit} = ${eu}`); }
@@ -60,7 +62,7 @@ test(`${niveau} · variantes : le résultat se retrouve en refaisant le calcul, 
 test(`${niveau} · coups de pouce : questions réelles, courts, sans formule ni réponse`, () => {
   for (const [id, t] of Object.entries(N.aides)) { assert.ok(toutes.some((q) => q.id === id) || ECARTEES[id], id); assert.ok(t.length <= 150, `${id} : ${t.length}`); assert.ok(!/[$×÷=]/.test(t), id); }
 });
-test(`${niveau} · une créature par Starter, noms tous différents`, () => { const l = nommer(N.creatures); assert.equal(l.length, N.starters.length); assert.equal(new Set(l.map((c) => c.nom)).size, CREATURES.length); if (niveau !== "6e") assert.deepEqual(l, CREATURES); });
+test(`${niveau} · une créature par Starter, noms tous différents`, () => { const l = nommer(N.creatures); assert.equal(l.length, N.starters.length); assert.equal(new Set(l.map((c) => c.nom)).size, CREATURES.length); if (!N.creatures) assert.deepEqual(l, CREATURES); });
 }
 
 /** Enlève \boldsymbol{…} en gardant ce qu'il contient, accolades comprises. */

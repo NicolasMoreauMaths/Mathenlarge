@@ -7,7 +7,7 @@ export interface Kit { bons: string[]; pieges: string[] }
 const carre = (s: string): string => s.replace(/\^2(?!\d)/g, "²").replace(/\^3(?!\d)/g, "³"), OPPOSE: Record<string, string> = { "+": "-", "-": "+" };
 
 export function morceler(q: Brute): Kit | null {
-  if (q.qcm || !q.rep?.length) return null; const reps = q.rep.map((r) => r.replace(/\s/g, "").replace(/\*|×/g, "x")), r0 = carre(reps[0]!);
+  if (q.qcm || q.modele || !q.rep?.length) return null; const reps = q.rep.map((r) => r.replace(/\s/g, "").replace(/\*|×/g, "x")), r0 = carre(reps[0]!);
   if (/facteurs premiers/i.test(q.e)) return produit(reps);
   if (/^([a-z]{2}\/[a-z]{2}=){2}[a-z]{2}\/[a-z]{2}$/.test(r0)) { const f = r0.toUpperCase().split("="), [a, b, c] = f.map((x) => x.split("/")) as [string[], string[], string[]]; return { bons: [f[0]!, "=", f[1]!, "=", f[2]!], pieges: [`${a[0]}/${b[1]}`, `${b[1]}/${b[0]}`, `${c[0]}/${a[1]}`] }; }
   if (/^[a-z]{2}²=[a-z]{2}²\+[a-z]{2}²$/.test(r0)) { const l = r0.toUpperCase().match(/[A-Z]{2}²|[=+]/g)!; return { bons: l, pieges: [l[0]!.slice(0, 2), l[2]!.slice(0, 2), "×"] }; }
