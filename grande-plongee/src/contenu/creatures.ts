@@ -3,6 +3,9 @@
 export interface Creature { nom: string; modele: Modele; texte: string; taille: number; teintes: string[]; lueur?: string; zone: 0 | 1 | 2 | 3 }
 export type Modele = "dauphin" | "poisson1" | "poisson2" | "poisson3" | "raie" | "requin" | "baleine" | "baudroie" | "tortue" | "crabe" | "ange";
 const c = (nom: string, modele: Modele, zone: 0 | 1 | 2 | 3, taille: number, teintes: string, texte: string, lueur?: string): Creature => ({ nom, modele, zone, taille, teintes: teintes.split(" "), texte, ...(lueur ? { lueur } : {}) });
+/** Les noms et les textes propres à un niveau : numéro du Starter → [nom, texte]. Les autres créatures gardent les leurs. */
+export type Noms = Record<number, [nom: string, texte: string]>;
+export const nommer = (l: Noms = {}): Creature[] => CREATURES.map((x, i) => (l[i + 1] ? { ...x, nom: l[i + 1]![0], texte: l[i + 1]![1] } : x));
 /** Dans l'ordre des Starters 1 à 32. Les teintes remplacent les couleurs du modèle, matière par matière. */
 export const CREATURES: Creature[] = [
   c("Le poisson-clown carré", "poisson3", 0, 1.3, "#ff7a2f #fff6e6 #2a2320", "Il ne nage qu'en tournant à angle droit."),
