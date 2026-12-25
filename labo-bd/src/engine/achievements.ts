@@ -1,7 +1,8 @@
 // Succès : lus dans le profil, jamais dans la scène en cours. Une fois gagnés, ils restent.
 import type { Content } from "../content/types.ts";
 import type { Achievement, SceneRecord } from "../schemas/index.ts";
-import { bestRank, isDone, type Profile } from "./profile.ts";
+import { challengeId } from "./challenges.ts";
+import { bestRank, isDone, isWon, type Profile } from "./profile.ts";
 import { betterRank } from "./ranking.ts";
 
 /** Où en est l'élève. Le succès est gagné quand `value` atteint `goal`. */
@@ -9,6 +10,7 @@ export function progressOf(c: Content, p: Profile, a: Achievement): { value: num
   const k = a.condition, scenes = c.arcs.flatMap((x) => x.scenes);
   const count = (f: (r: SceneRecord) => boolean, among = scenes) => among.filter((s) => { const r = p.scenes[s.id]; return r !== undefined && f(r); }).length;
   const sabotages = scenes.filter((s) => s.kind === "sabotage");
+  const trials = () => scenes.flatMap((s) => s.challenges.map((x) => isWon(p, challengeId(s, x))));
   switch (k.type) {
     case "scenes_done": return { value: count((r) => r.done), goal: k.count };
     case "locks_first_try": return { value: count((r) => r.lock_first_try), goal: k.count };
@@ -26,6 +28,8 @@ export function progressOf(c: Content, p: Profile, a: Achievement): { value: num
     case "arc_rank": return { value: c.arcs.some((x) => { const b = bestRank(c, p.arcs[x.id]); return b !== null && betterRank(b, k.rank, true); }) ? 1 : 0, goal: 1 };
     case "rank_improved": return { value: count((r) => r.rank_improved), goal: k.count };
     case "blocked_ways": return { value: count((r) => r.was_blocked), goal: k.count };
+    case "challenges_done": return { value: trials().filter(Boolean).length, goal: k.count };
+    case "all_challenges": { const all = trials(); return { value: all.filter(Boolean).length, goal: all.length }; }
     case "heroes_played": return { value: new Set(Object.values(p.scenes).flatMap((r) => r.heroes).filter((h) => c.casting.heroes.some((x) => x.id === h))).size, goal: k.count };
   }
 }

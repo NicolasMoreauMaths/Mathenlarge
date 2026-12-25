@@ -20,6 +20,8 @@ export const AchievementCondition = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("rank_improved"), count: PosInt }),
   z.strictObject({ type: z.literal("blocked_ways"), count: PosInt }),
   z.strictObject({ type: z.literal("heroes_played"), count: PosInt }),
+  z.strictObject({ type: z.literal("challenges_done"), count: PosInt }),
+  z.strictObject({ type: z.literal("all_challenges") }),
 ]);
 export type AchievementCondition = z.infer<typeof AchievementCondition>;
 

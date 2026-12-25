@@ -1,12 +1,18 @@
 // Le parcours d'une scène : histoire, enquête, atelier et action, bilan. La partie se range à chaque étape.
 import { dropDraft, readDraft, saveDraft } from "../engine/profile.ts";
 import { newSession, type Session } from "../engine/session.ts";
-import type { Scene } from "../schemas/index.ts";
+import { challengeScene } from "../engine/challenges.ts";
+import type { Challenge, Scene } from "../schemas/index.ts";
 import { benchScreen } from "./bench.ts";
 import { comicScreen } from "./comic.ts";
 import type { Game } from "./game.ts";
 import { searchScreen } from "./search.ts";
 
+/** Lance un défi : droit à l'atelier, avec un script blanc ou celui qu'on avait commencé. */
+export function playChallenge(g: Game, of: Scene, c: Challenge): void {
+  const scene = challengeScene(of, c, g.content.rules.challenges), begun = readDraft(g.content, g.profile, scene), fresh = newSession(scene, g.hero.id, g.profile.seed);
+  g.audio.playArc(of.arc_id); void g.go(benchScreen(scene, begun ? { ...begun, hero_id: g.hero.id } : { ...fresh, phase: "workshop", investigation: { ...fresh.investigation, unlocked: true } }, { of, c }), { word: "DÉFI !" });
+}
 export const keep = (g: Game, s: Session): void => g.save(saveDraft(g.profile, s));
 export function playScene(g: Game, scene: Scene, o: { word?: string; again?: boolean } = {}): void {
   if (o.again) g.save(dropDraft(g.profile, scene.id));

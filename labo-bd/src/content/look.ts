@@ -35,7 +35,7 @@ export function neededPoses(c: Bank): { panels: Set<string>; stage: Set<string> 
 }
 export const SUPPORT_KINDS = ["affiche", "post-it", "étiquette", "plan", "carnet", "page-déchirée", "machine", "écran", "photo", "objet"] as const;
 export const BUTTON_LOOKS = ["jaune", "rouge", "bleu", "vert", "papier", "violet", "nuit"] as const;
-export const STICKERS = ["loupe", "carnet", "ampoule", "cadenas", "cadenas-ouvert", "boite", "drapeau", "corbeille"] as const;
+export const STICKERS = ["loupe", "carnet", "ampoule", "cadenas", "cadenas-ouvert", "boite", "drapeau", "corbeille", "defi"] as const;
 /** Objets à manipuler pendant l'enquête. */
 export const TOOLS = ["eponge", "crayon", "bouton", "cadran", "roue-1", "roue-2", "roue-3", "axe", "fiche", "prise", "prise-allumee", "fleau", "pied", "plateau", "poids", "manivelle", "socle", "tiroir", "tiroir-ouvert", "touche-0", "touche-1", "touche-2", "touche-3", "touche-4",
   "tuyau-droit", "tuyau-coude", "tuyau-te", "tuyau-croix", "tuyau-droit-plein", "tuyau-coude-plein", "tuyau-te-plein", "tuyau-croix-plein", "interrupteur", "ampoule", "ampoule-eteinte", "papier", "pigeon", "mouche", "robot", "noeud", "doigt", "loupe",

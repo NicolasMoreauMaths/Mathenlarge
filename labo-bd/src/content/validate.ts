@@ -4,6 +4,7 @@ import { AchievementBank, Arc, AudioFile, Casting, GagBank, Guide, HERO_COSTUMES
 import { listOps, ownScripts } from "./ast-tools.ts";
 import { checkAudio } from "./audio-check.ts";
 import { checkPlay } from "./play-check.ts";
+import { checkChallenges } from "./challenge-check.ts";
 import { checkPanels, checkScene } from "./scene-check.ts";
 import { checkShow } from "./show-check.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
@@ -106,6 +107,7 @@ export function validateContent(raw: RawContent): Report {
     for (const s of arc.scenes) {
       if (s.arc_id !== arc.id || s.level !== arc.level) say(s.id, "arc_id ou level ne correspond pas à l'arc");
       checkScene(s, content, sayer(file, `${s.id} › `));
+      checkChallenges(s, content, sayer(file, `${s.id} › `));
     }
   }
 
@@ -134,7 +136,7 @@ export function validateContent(raw: RawContent): Report {
       decoys_found: scenes.flatMap((s) => s.escape_clues).filter((c) => c.decoy).length,
       sabotages_repaired: scenes.filter((s) => s.kind === "sabotage").length,
       blocked_ways: scenes.filter((s) => s.stage.zones.some((z) => z.hazard) || s.stage.reactions.some((r) => r.do.some((e) => e.type === "block"))).length,
-      heroes_played: casting!.heroes.length,
+      heroes_played: casting!.heroes.length, challenges_done: scenes.flatMap((s) => s.challenges).length,
     };
     for (const a of list) {
       const m = max[a.condition.type];
@@ -148,7 +150,7 @@ export function validateContent(raw: RawContent): Report {
       if (/[^\s«?!.…(]\s?[?!]/.test(node) && /[\p{L}\d»)][?!;]/u.test(node)) say(path, `espace manquante avant la ponctuation : « ${node} »`, "warning");
       if ((node.match(/«/g)?.length ?? 0) !== (node.match(/»/g)?.length ?? 0)) say(path, `guillemets mal fermés : « ${node} »`, "warning");
       if (/ {2}|’/.test(node)) say(path, `double espace ou apostrophe courbe : « ${node} »`, "warning");
-      if (!path.startsWith("blocks") && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
+      if (!path.startsWith("blocks") && !(path.startsWith("challenges.") && /\{n\}/.test(node)) && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
     } else if (Array.isArray(node)) node.forEach((x, i) => checkTexts(x, say, `${path}[${i}]`));
     else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) checkTexts(v, say, path ? `${path}.${k}` : k);
   }

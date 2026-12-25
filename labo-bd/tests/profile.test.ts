@@ -1,8 +1,9 @@
 // Ce que le jeu retient : résultats, arcs, succès, réglages, scènes en cours, et une partie complète jouée par un robot.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { challengeId } from "../src/engine/challenges.ts";
 import { isEarned, progressOf, siteXp, unlockAchievements } from "../src/engine/achievements.ts";
-import { dropDraft, isOpen, newProfile, nextScene, readDraft, readProfile, recordBlocked, recordScene, replayArc, resetProfile, saveDraft, type Profile } from "../src/engine/profile.ts";
+import { dropDraft, isOpen, newProfile, nextScene, readDraft, readProfile, recordBlocked, recordChallenge, recordScene, replayArc, resetProfile, saveDraft, type Profile } from "../src/engine/profile.ts";
 import { answerLock, launch, newSession, withInvestigation, withScript, type Session, type Summary } from "../src/engine/session.ts";
 import { BROKEN_KEY, ProfileStorage, SAVE_KEY, type Store } from "../src/engine/storage.ts";
 import type { Scene } from "../src/schemas/index.ts";
@@ -60,7 +61,7 @@ test("une enquête passée ne donne pas les succès d'enquête", () => {
   assert.deepEqual([r.lock_first_try, r.fastest_investigation, r.done], [false, null, true]);
 });
 
-test("un robot finit tout le jeu et gagne les 21 succès", () => {
+test("un robot finit tout le jeu et gagne tous les succès", () => {
   let p = fresh();
   const heroes = content.casting.heroes.map((h) => h.id);
   for (const [i, s] of allScenes.entries()) {
@@ -71,6 +72,7 @@ test("un robot finit tout le jeu et gagne les 21 succès", () => {
   }
   // Rien ne manque une fois tout l'arc rejoué proprement.
   for (const a of content.arcs) { p = replayArc(p, a.id); for (const s of a.scenes) p = record(p, s).profile; }
+  for (const s of allScenes) for (const c of s.challenges) p = recordChallenge(p, challengeId(s, c), { blocks: 5, failed_attempts: 0 } as Summary);
   p = unlockAchievements(content, p).profile;
   assert.deepEqual(content.achievements.filter((a) => !p.achievements.includes(a.id)).map((a) => a.id), []);
   assert.equal(Object.values(siteXp(content, p)).reduce((a, b) => a + b, 0), content.achievements.reduce((n, a) => n + a.site_xp, 0));

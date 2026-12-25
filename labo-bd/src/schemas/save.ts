@@ -28,6 +28,9 @@ export const ArcRecord = z.object({
 });
 export type ArcRecord = z.infer<typeof ArcRecord>;
 
+export const ChallengeRecord = z.object({ wins: count, fails: count, best_blocks: z.number().int().min(1).nullable().catch(null) });
+export type ChallengeRecord = z.infer<typeof ChallengeRecord>;
+
 export const Settings = z.object({
   music: z.number().min(0).max(1), ambience: z.number().min(0).max(1), sfx: z.number().min(0).max(1), muted: z.boolean(),
   speed: z.number().positive(), reduced_motion: z.boolean().nullable(), snap_help: z.boolean(),
@@ -41,6 +44,8 @@ export const Profile = z.object({
   settings: z.unknown(),
   scenes: z.record(z.string(), SceneRecord.nullable().catch(null)).catch({}),
   arcs: z.record(z.string(), ArcRecord.nullable().catch(null)).catch({}),
+  /** Défis relevés, par « scène~défi ». */
+  challenges: z.record(z.string(), ChallengeRecord.nullable().catch(null)).catch({}),
   achievements: names,
   /** Conseils du guide déjà montrés, et mots déjà rencontrés dans les scènes. */
   tips: names, words: names,

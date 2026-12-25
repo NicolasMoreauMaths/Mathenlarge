@@ -1,6 +1,6 @@
 // Ce que le jeu retient d'un élève. Rien ici ne parle au navigateur (voir storage.ts), et rien n'est modifié sur place.
 import type { Content } from "../content/types.ts";
-import { ArcRecord, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, type Arc, type Rank, type Scene } from "../schemas/index.ts";
+import { ArcRecord, ChallengeRecord, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, type Arc, type Rank, type Scene } from "../schemas/index.ts";
 import { problems } from "./blocks/edit.ts";
 import { betterRank, rankOf, scoreArc } from "./ranking.ts";
 import type { Session, Summary } from "./session.ts";
@@ -12,13 +12,14 @@ export interface Profile {
   settings: Settings;
   scenes: Record<string, SceneRecord>;
   arcs: Record<string, ArcRecord>;
+  challenges: Record<string, ChallengeRecord>;
   achievements: string[];
   tips: string[];
   words: string[];
   drafts: Record<string, unknown>;
 }
 
-export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, achievements: [], tips: [], words: [], drafts: {} });
+export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, challenges: {}, achievements: [], tips: [], words: [], drafts: {} });
 const emptyScene = (): SceneRecord => SceneRecord.parse({});
 const emptyArc = (): ArcRecord => ArcRecord.parse({});
 
@@ -34,7 +35,7 @@ export function readProfile(c: Content, data: unknown): Profile | null {
   if (!r.success || typeof data !== "object" || data === null || !("scenes" in data)) return null;
   const p = r.data, known = <T>(rec: Record<string, T | null>) => Object.fromEntries(Object.entries(rec).filter((e): e is [string, T] => e[1] !== null));
   return {
-    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), achievements: [...new Set(p.achievements)], tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
+    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), challenges: known(p.challenges), achievements: [...new Set(p.achievements)], tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
     hero_id: c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id : null,
   };
 }
@@ -95,6 +96,13 @@ export function recordScene(c: Content, p: Profile, s: Summary): SceneOutcome {
     arc: total && !wasFinished ? { ...total, best: before.best_points === null || total.points > before.best_points } : null,
     profile: { ...p, scenes: { ...p.scenes, [s.scene_id]: record }, arcs: { ...p.arcs, [arc.id]: arcRecord }, drafts },
   };
+}
+
+export const isWon = (p: Profile, challengeId: string): boolean => (p.challenges[challengeId]?.wins ?? 0) > 0;
+/** Note un défi relevé. Le rang de la scène n'y gagne et n'y perd rien. */
+export function recordChallenge(p: Profile, id: string, s: Summary): Profile {
+  const old = p.challenges[id] ?? ChallengeRecord.parse({}), { [id]: _, ...drafts } = p.drafts;
+  return { ...p, drafts, challenges: { ...p.challenges, [id]: { wins: old.wins + 1, fails: old.fails + s.failed_attempts, best_blocks: Math.min(old.best_blocks ?? Infinity, s.blocks) } } };
 }
 
 /** Note un blocage tout de suite : l'élève peut quitter la scène avant de la réussir. */

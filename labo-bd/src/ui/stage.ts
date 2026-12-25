@@ -15,7 +15,7 @@ interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageEl
 export class StageView {
   readonly el: HTMLElement;
   readonly #g: Game; readonly #scene: PlayScene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
-  readonly #view: PlayScene["stage"]["view"]; readonly #size: number; readonly #watch: ResizeObserver; #scale = 1; #last: SceneView; #shown = new Map<string, string>(); #turns: boolean; #prank: Prank | null = null;
+  readonly #view: PlayScene["stage"]["view"]; readonly #size: number; readonly #watch: ResizeObserver; #scale = 1; #last: SceneView; #shown = new Map<string, string>(); #turns: boolean; #prank: Prank | null = null; #night = h("div", { class: "nuit", hidden: true, "aria-hidden": "true" });
 
   constructor(g: Game, scene: PlayScene, opening: SceneView) {
     this.#g = g; this.#scene = scene; this.#last = opening; const v = this.#view = scene.stage.view, decor = g.content.rules.backdrops.find((b) => b.id === scene.stage.backdrop)!; this.#size = decor.cast_scale ?? 1;
@@ -26,7 +26,7 @@ export class StageView {
     const grid = h("div", { class: "grille", "aria-hidden": "true" }); for (let x = Math.ceil(v.x_min / v.grid) * v.grid; x <= v.x_max; x += v.grid) grid.append(h("i", { class: `v ${x === 0 ? "axe" : ""}`, style: { left: `${((x - v.x_min) / W) * 100}%` } }, h("small", null, String(x).replace("-", "−")))); for (let y = Math.ceil(v.y_min / v.grid) * v.grid; y <= v.y_max; y += v.grid) grid.append(h("i", { class: `h ${y === 0 ? "axe" : ""}`, style: { top: `${((v.y_max - y) / H) * 100}%` } }, h("small", null, String(y).replace("-", "−"))));
     this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid);
     this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
-    this.el = h("div", { class: "scene", "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#boxes, this.#air, read);
+    this.el = h("div", { class: "scene", "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
     this.el.addEventListener("pointermove", (e) => { const r = this.#world.getBoundingClientRect(), x = Math.round(v.x_min + ((e.clientX - r.left) / r.width) * W), y = Math.round(v.y_max - ((e.clientY - r.top) / r.height) * H), inside = x >= v.x_min && x <= v.x_max && y >= v.y_min && y <= v.y_max; read.textContent = inside ? `x : ${String(x).replace("-", "−")}   y : ${String(y).replace("-", "−")}` : ""; });
     this.el.addEventListener("pointerleave", () => { read.textContent = ""; });
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(this.el); this.snap(opening);
@@ -39,6 +39,8 @@ export class StageView {
     if (this.#g.calm) return; this.#prank?.stop(); const p = this.#puppets.find((x) => x.id === actor) ?? this.#puppets.find((x) => x.sprite === "hero") ?? this.#puppets[0]!, c = this.#point(p.x, p.y); if (p.el.hidden) return;
     const mine = this.#prank = playGag(gag, { el: p.el, img: p.img, height: p.height * this.#scale, unit: this.#scale, face: p.face, air: this.#air, stage: this.el, x: c.x, y: c.y }); const skip = () => mine.stop(); this.el.classList.add("en-gag"); this.el.addEventListener("pointerdown", skip); await mine.done; this.el.removeEventListener("pointerdown", skip);
   }
+  /** Tout noir, sauf autour du héros. */
+  set dark(on: boolean) { this.#night.hidden = !on; }
   destroy(): void { this.#watch.disconnect(); }
   set grid(on: boolean) { this.el.classList.toggle("reperee", on); }
   #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
@@ -68,6 +70,7 @@ export class StageView {
       p.arrow.hidden = !this.#turns || !this.#scene.stage.actors.find((x) => x.id === p.id)!.editable; p.arrow.style.rotate = `${a.direction}deg`;
       this.#say(p, said);
     }
+    if (!this.#night.hidden) { const p = this.#puppets.find((x) => x.sprite === "hero") ?? this.#puppets[0]!, c = this.#point(p.x, p.y); this.#night.style.setProperty("--x", `${c.x}px`); this.#night.style.setProperty("--y", `${c.y - p.height * 0.55 * this.#scale}px`); this.#night.style.setProperty("--r", `${62 * this.#scale}px`); }
     this.#data(v, jump);
   }
   #say(p: Puppet, said: { text: string; kind: "speech" | "thought" } | null): void {

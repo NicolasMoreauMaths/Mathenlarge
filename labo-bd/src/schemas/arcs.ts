@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Ast } from "./ast.ts";
+import { Challenge } from "./challenges.ts";
 import { EscapeClue, Unlock } from "./clues.ts";
 import { Color, Id, Level, OpId, Pose, PosInt, shortText } from "./common.ts";
 import { ComicPanel, VerdictPanel } from "./panels.ts";
@@ -40,6 +41,8 @@ export const Scene = z.strictObject({
   /** Ratés montrés, à tour de rôle, quand rien ne bloque mais que le but n'est pas atteint. */
   gags: z.array(Id).min(1).max(4),
   verdicts: z.strictObject({ success: VerdictPanel, blocked: VerdictPanel, logic_gap: VerdictPanel }),
+  /** Ce qu'on peut encore y faire une fois qu'elle est réussie. */
+  challenges: z.array(Challenge).min(1),
 });
 export type Scene = z.infer<typeof Scene>;
 /** Ce qu'il faut pour jouer un script sur une scène, sans enquête ni énigme : l'ouverture et l'atelier libre s'en servent aussi. */

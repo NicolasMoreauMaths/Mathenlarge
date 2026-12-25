@@ -294,6 +294,14 @@
       ],
       "par_block_count": 4,
       "gags": ["decharge", "sieste"],
+      "challenges": [{
+        "id": "deux-blocs",
+        "title": "Deux blocs et un reste",
+        "text": "Sans « si », en deux blocs : fais tourner les trois états de la console. Le reste d'une division peut t'aider.",
+        "ban": ["if", "if_else"],
+        "max_blocks": 2,
+        "solution_ast": {"scripts": [{"id": "defi", "actor": "console", "hat": {"op": "when_receive", "args": {"message": "BOUTON"}}, "body": [{"op": "set_variable", "args": {"variable": "état", "value": {"op": "modulo", "args": {"a": {"op": "add", "args": {"a": {"op": "variable", "args": {"variable": "état"}}, "b": 1}}, "b": 3}}}}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [{ "kind": "speech", "who": "croquis", "text": "La porte blindée obéit. On passe !" }],
@@ -513,6 +521,15 @@
       ],
       "par_block_count": 7,
       "gags": ["enclume", "gomme"],
+      "challenges": [{
+        "id": "autre-boucle",
+        "title": "L'autre boucle",
+        "text": "« Répéter n fois » est confisqué. Additionne toute la liste avec une boucle qui sait s'arrêter seule.",
+        "ban": ["repeat"],
+        "twist": "chrono",
+        "seconds": 240,
+        "solution_ast": {"scripts": [{"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "set_variable", "args": {"variable": "i", "value": 1}}, {"op": "set_variable", "args": {"variable": "total", "value": 0}}, {"op": "repeat_until", "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "i"}}, "b": {"op": "list_length", "args": {"list": "codes"}}}}}, "body": [{"op": "change_variable", "args": {"delta": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "codes"}}, "variable": "total"}}, {"op": "change_variable", "args": {"delta": 1, "variable": "i"}}]}, {"op": "say", "args": {"text": {"op": "variable", "args": {"variable": "total"}}}}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [{ "kind": "speech", "who": "croquis", "text": "Clé acceptée. Le tiroir s'ouvre : un registre de noms effacés." }],
@@ -765,6 +782,14 @@
       ],
       "par_block_count": 7,
       "gags": ["brique", "gomme"],
+      "challenges": [{
+        "id": "les-petits",
+        "title": "Les lampes mourantes",
+        "text": "Cette fois, range dans « intrus » les énergies plus petites que 50. Le bloc « plus grand que » a disparu.",
+        "ban": ["greater"],
+        "cases": [{"id": "essai-1", "label": "Relevé numéro 1", "setup": {"lists": {"énergies": [80, 30, 50, 12]}}, "goals": [{"type": "list", "name": "intrus", "equals": [30, 12], "feedback": "La liste « intrus » n'est pas la bonne. Quelles énergies sont en dessous de 50 ?"}]}, {"id": "essai-2", "label": "Relevé numéro 2", "setup": {"lists": {"énergies": [60, 70]}}, "goals": [{"type": "list", "name": "intrus", "equals": [], "feedback": "La liste « intrus » n'est pas la bonne. Quelles énergies sont en dessous de 50 ?"}]}, {"id": "essai-3", "label": "Relevé numéro 3", "setup": {"lists": {"énergies": [49, 51, 50]}}, "goals": [{"type": "list", "name": "intrus", "equals": [49], "feedback": "La liste « intrus » n'est pas la bonne. Quelles énergies sont en dessous de 50 ?"}]}],
+        "solution_ast": {"scripts": [{"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "list_clear", "args": {"list": "intrus"}}, {"op": "set_variable", "args": {"variable": "i", "value": 1}}, {"op": "repeat", "args": {"times": {"op": "list_length", "args": {"list": "énergies"}}}, "body": [{"op": "if", "args": {"condition": {"op": "less", "args": {"a": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "énergies"}}, "b": 50}}}, "body": [{"op": "list_add", "args": {"value": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "énergies"}}, "list": "intrus"}}]}, {"op": "change_variable", "args": {"delta": 1, "variable": "i"}}]}]}]}
+      }],
       "verdicts": {
         "success": { "bubbles": [{ "kind": "speech", "who": "rature", "text": "Zut. Gribouille." }], "onomatopoeia": { "text": "DING !", "style": "metal" } },
         "blocked": { "bubbles": [{ "kind": "speech", "who": "rature", "text": "Je suis une lampe." }], "onomatopoeia": { "text": "BZZ", "style": "eclair" } },
@@ -1068,6 +1093,14 @@
       ],
       "par_block_count": 4,
       "gags": ["choc", "decor"],
+      "challenges": [{
+        "id": "chef-de-gare",
+        "title": "Le chef de gare",
+        "text": "« Envoyer et attendre » est hors service. La boîte « durée » dit combien de secondes roule la première nacelle.",
+        "ban": ["broadcast_wait"],
+        "lend": ["variable", "add"],
+        "solution_ast": {"scripts": [{"id": "croquis-porte-a", "actor": "croquis", "hat": {"op": "when_receive", "args": {"message": "PORTE A"}}, "body": [{"op": "glide_to_xy", "args": {"seconds": {"op": "variable", "args": {"variable": "durée"}}, "x": -60, "y": -60}}, {"op": "switch_costume", "args": {"costume": "allumé"}}], "locked": true}, {"id": "phylactere-porte-b", "actor": "phylactere", "hat": {"op": "when_receive", "args": {"message": "PORTE B"}}, "body": [{"op": "glide_to_xy", "args": {"seconds": 1, "x": 60, "y": -60}}, {"op": "switch_costume", "args": {"costume": "terrain"}}], "locked": true}, {"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "broadcast", "args": {"message": "PORTE A"}}, {"op": "wait", "args": {"seconds": {"op": "add", "args": {"a": {"op": "variable", "args": {"variable": "durée"}}, "b": 1}}}}, {"op": "broadcast", "args": {"message": "PORTE B"}}, {"op": "wait", "args": {"seconds": 2}}, {"op": "say_for", "args": {"text": "Tout est ouvert !", "seconds": 2}}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [{ "kind": "speech", "who": "phylactere", "text": "Ponctuels et entiers. Je suis fière de l'équipe." }],
@@ -1347,6 +1380,14 @@
       ],
       "par_block_count": 7,
       "gags": ["decharge", "gomme"],
+      "challenges": [{
+        "id": "cle-inversee",
+        "title": "La clé inversée",
+        "text": "Le Gommeur a tourné la clé dans l'autre sens : chaque nombre est maintenant trop petit. Décode sans soustraire.",
+        "ban": ["subtract"],
+        "cases": [{"id": "essai-1", "label": "Tiroir numéro 1", "setup": {"lists": {"code": [4, 12, 10, 10, 2]}, "variables": {"clé": 3}}, "goals": [{"type": "said", "actor": "hero", "text": "GOMME", "feedback": "Le texte décodé n'est pas le bon. Dans quel sens faut-il décaler ?"}]}, {"id": "essai-2", "label": "Tiroir numéro 2", "setup": {"lists": {"code": [8, 17, 10, 1]}, "variables": {"clé": 4}}, "goals": [{"type": "said", "actor": "hero", "text": "LUNE", "feedback": "Le texte décodé n'est pas le bon. Dans quel sens faut-il décaler ?"}]}, {"id": "essai-3", "label": "Tiroir numéro 3", "setup": {"lists": {"code": [7, 4, 17, 14, 18]}, "variables": {"clé": 1}}, "goals": [{"type": "said", "actor": "hero", "text": "HEROS", "feedback": "Le texte décodé n'est pas le bon. Dans quel sens faut-il décaler ?"}]}],
+        "solution_ast": {"scripts": [{"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "set_variable", "args": {"variable": "message", "value": ""}}, {"op": "set_variable", "args": {"variable": "i", "value": 1}}, {"op": "repeat", "args": {"times": {"op": "list_length", "args": {"list": "code"}}}, "body": [{"op": "set_variable", "args": {"variable": "message", "value": {"op": "join", "args": {"a": {"op": "variable", "args": {"variable": "message"}}, "b": {"op": "list_item", "args": {"index": {"op": "add", "args": {"a": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "code"}}, "b": {"op": "variable", "args": {"variable": "clé"}}}}, "list": "alphabet"}}}}}}, {"op": "change_variable", "args": {"delta": 1, "variable": "i"}}]}, {"op": "say", "args": {"text": {"op": "variable", "args": {"variable": "message"}}}}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [{ "kind": "speech", "who": "croquis", "text": "Il décode tout ! Même la liste de courses du Gommeur !" }],
@@ -1680,6 +1721,14 @@
       ],
       "par_block_count": 10,
       "gags": ["cage", "gomme"],
+      "challenges": [{
+        "id": "compter-sans-si",
+        "title": "Compter sans « si »",
+        "text": "Le bloc « si » a disparu, et tu as neuf blocs. Regarde bien ce que contient la liste des capteurs.",
+        "ban": ["if"],
+        "max_blocks": 9,
+        "solution_ast": {"scripts": [{"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "set_variable", "args": {"variable": "i", "value": 1}}, {"op": "set_variable", "args": {"variable": "alertes", "value": 0}}, {"op": "repeat", "args": {"times": {"op": "list_length", "args": {"list": "capteurs"}}}, "body": [{"op": "change_variable", "args": {"delta": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "capteurs"}}, "variable": "alertes"}}, {"op": "change_variable", "args": {"delta": 1, "variable": "i"}}]}, {"op": "if_else", "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "alertes"}}, "b": 1}}}, "body": [{"op": "broadcast", "args": {"message": "VERROU"}}], "else": [{"op": "say_for", "args": {"text": "Fausse alerte", "seconds": 2}}]}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [{ "kind": "speech", "who": "miss-meli-melo", "text": "Les trois. Bon. Écoute-moi : son vrai nom est caché dans la dernière case." }],
@@ -2067,6 +2116,15 @@
       ],
       "par_block_count": 8,
       "gags": ["gomme", "encre"],
+      "challenges": [{
+        "id": "dernier-trait",
+        "title": "Le dernier trait",
+        "text": "Plus de « mettre à », plus de « répéter jusqu'à ». Et cette fois, la page est plongée dans le noir.",
+        "ban": ["set_variable", "repeat_until"],
+        "max_blocks": 8,
+        "twist": "noir",
+        "solution_ast": {"scripts": [{"id": "croquis-proteger", "actor": "croquis", "hat": {"op": "when_receive", "args": {"message": "PROTÉGER"}}, "body": [{"op": "switch_costume", "args": {"costume": "bouclier"}}, {"op": "wait", "args": {"seconds": 1}}, {"op": "switch_costume", "args": {"costume": "allumé"}}], "locked": true}, {"id": "phylactere-dessiner", "actor": "phylactere", "hat": {"op": "when_receive", "args": {"message": "DESSINER"}}, "body": [{"op": "change_variable", "args": {"delta": 1, "variable": "dessins"}}, {"op": "wait", "args": {"seconds": 1}}], "locked": true}, {"id": "defi", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "change_variable", "args": {"delta": -3, "variable": "i"}}, {"op": "repeat", "args": {"times": {"op": "list_length", "args": {"list": "ordres"}}}, "body": [{"op": "if_else", "args": {"condition": {"op": "equals", "args": {"a": {"op": "list_item", "args": {"index": {"op": "variable", "args": {"variable": "i"}}, "list": "ordres"}}, "b": "bouclier"}}}, "body": [{"op": "broadcast_wait", "args": {"message": "PROTÉGER"}}], "else": [{"op": "broadcast_wait", "args": {"message": "DESSINER"}}]}, {"op": "change_variable", "args": {"delta": 1, "variable": "i"}}]}, {"op": "say", "args": {"text": "Achille"}}]}]}
+      }],
       "verdicts": {
         "success": {
           "bubbles": [

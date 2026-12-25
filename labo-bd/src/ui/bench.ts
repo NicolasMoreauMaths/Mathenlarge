@@ -5,9 +5,9 @@ import { pace } from "../engine/sandbox/pace.ts";
 import { Playback } from "../engine/sandbox/playback.ts";
 import { launch, passTime, resetScript, withScript, type Session, type Summary } from "../engine/session.ts";
 import { countBlocks } from "../content/ast-tools.ts";
-import { recordBlocked, recordScene, saveDraft } from "../engine/profile.ts";
+import { recordBlocked, recordChallenge, recordScene, saveDraft } from "../engine/profile.ts";
 import { culprit, type Attempt } from "../engine/judge.ts";
-import { isNode, type Ast, type Block, type Expr, type Scene, type Script } from "../schemas/index.ts";
+import { isNode, type Ast, type Block, type Challenge, type Expr, type Scene, type Script } from "../schemas/index.ts";
 import { arcScreen } from "./arcs.ts";
 import { place, ui } from "./art.ts";
 import { drawBlocks, fitBlocks, pieceView, sampleView, scriptView, type BlockView } from "./blocks.ts";
@@ -19,13 +19,15 @@ import { hintButton, stopwatch } from "./hints.ts";
 import { openWords, topBar } from "./hud.ts";
 import { keep } from "./play.ts";
 import { StageView } from "./stage.ts";
-import { summaryScreen } from "./summary.ts";
+import { challengeWonScreen, summaryScreen } from "./summary.ts";
+import { bans } from "./challenges.ts";
 
 interface Hand { piece: Piece; /** Le script d'avant, pour tout remettre en place. */ before: Ast; from: "reserve" | "etabli"; spots: Spot[] }
 
-export const benchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Game): Screen => {
-  let s = start; const arc = g.arcOf(scene), bench: Bench = { scene, palette: g.content.palette }, history = new History(s.ast), beginner = Object.keys(g.profile.scenes).length === 0;
-  g.audio.setMood("workshop"); g.audio.playBackdrop(scene.stage.backdrop);
+/** `trial` : la scène est un défi tiré de `of`. */
+export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c: Challenge }): ScreenMaker => (g: Game): Screen => {
+  let s = start; const arc = g.arcOf(scene), bench: Bench = { scene, palette: g.content.palette }, beginner = Object.keys(g.profile.scenes).length === 0, words = g.content.rules.challenges;
+  g.audio.setMood("workshop"); g.audio.playBackdrop(scene.stage.backdrop); let history = new History(s.ast);
   const stop = stopwatch((t) => { if (mode === "ecrire") s = passTime(s, t); });
   let mode: "ecrire" | "jouer" = "ecrire", hand: Hand | null = null, chosen: string | null = null, moved = false, guilty: string | null = null;
   const editable = scene.stage.actors.filter((a) => a.editable), first = s.ast.scripts.find((x) => !x.locked)?.actor ?? editable[0]!.id; let actor = first;
@@ -39,7 +41,7 @@ export const benchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Ga
   const again = button("Blocs du début", () => { commit(resetScript(scene, s).ast, true); g.toast("Les blocs du début sont revenus. Tu peux encore annuler."); }, { title: "Remettre les blocs du début", icon: "arrow-u-up-left", cls: "plat" }), counter = h("span", { class: "compte" });
 
   function commit(ast: Ast, redraw: boolean, still = false): void { if (guilty) { guilty = null; blame(); } if (!still) history.push(ast); s = withScript(s, history.now); keep(g, s); if (redraw) paint(); else state(); }
-  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = again.hidden = early; const n = countBlocks(history.now); counter.textContent = plural(n, "bloc"); counter.title = `Référence : ${scene.par_block_count}`; if (n && !hand && (moved || !beginner)) g.tip("placed"); }
+  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = again.hidden = early; const n = countBlocks(history.now); counter.textContent = trial?.c.max_blocks ? `${n} / ${plural(trial.c.max_blocks, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!trial?.c.max_blocks && n > trial.c.max_blocks); counter.title = `Référence : ${scene.par_block_count}`; if (n && !hand && (moved || !beginner)) g.tip("placed"); }
   function paint(): void {
     const v = view(), mine = history.now.scripts.filter((x) => x.actor === actor), scroll = [plan.scrollLeft, plan.scrollTop];
     plan.replaceChildren(...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools);
@@ -149,9 +151,9 @@ export const benchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Ga
   function begin(): void {
     if (mode === "jouer") return; if (hand) putBack(true); (document.activeElement as HTMLElement | null)?.blur?.(); s = withScript(s, history.now); const r = launch(scene, s, g.content.rules);
     if (!r.ready) { g.cue("block_bad"); const at = r.holes[0]; g.toast(g.content.rules.notices[r.notice], { cls: "alerte" }); if (at) { const a = s.ast.scripts.find((x) => x.id === at.ref.split("/")[0])!.actor; if (a !== actor) { actor = a; shelve(); paint(); } } for (const q of r.holes) { const e = plan.querySelector<HTMLElement>(`[data-spot="${CSS.escape(spotRef({ kind: "slot", ref: q.ref, slot: q.slot }))}"]`); e?.classList.add("manque"); if (q === at) e?.scrollIntoView({ block: "center" }); } return; }
-    s = r.session; attempt = r.attempt; summary = r.summary; if (attempt.outcome === "blocked") g.save(recordBlocked(g.profile, scene.id)); if (!summary) keep(g, s);
+    s = r.session; attempt = r.attempt; summary = r.summary; if (attempt.outcome === "blocked" && !trial) g.save(recordBlocked(g.profile, scene.id)); if (!summary) keep(g, s);
     chosen = null; choose(null); mode = "jouer"; el.dataset.mode = "jouer"; g.coach.hide(); g.audio.setMood("run"); g.cue("run_start"); trials.hidden = attempt.cases.length < 2;
-    show(attempt.shown, true); g.tip("run"); if (scene.stage.variables.length) g.tip("boxes");
+    stage.dark = trial?.c.twist === "noir"; show(attempt.shown, true); g.tip("run"); if (scene.stage.variables.length) g.tip("boxes");
   }
   function show(i: number, opening = false): void {
     shown = i; fall = null; ending = false; const c = attempt!.cases[i]!; play = new Playback(pace({ opening: c.opening, events: c.events })); verdict.hidden = true; stage.snap(play.view); clock.value = "0"; lights(); pause(false); trials.replaceChildren(...attempt!.cases.map((x, k) => h("button", { type: "button", role: "tab", class: `essai ${x.outcome}`, "aria-selected": String(k === i), title: x.label, onclick: () => { g.cue("ui_click"); show(k); } }, icon(x.outcome === "success" ? "check" : "x"), h("span", null, attempt!.cases.length > 3 ? String(k + 1) : tidyText(x.label)))));
@@ -182,32 +184,42 @@ export const benchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Ga
     const why = outcome === "success" ? [] : [...new Set([c.blocked_text, c.notice && g.content.rules.notices[c.notice], ...(c.blocked_text ? [] : c.feedback.slice(0, 2)), ...(c.outcome === "success" || !c.blocked_text ? a.structure.slice(0, 1) : [])].filter((x): x is string => !!x))].slice(0, 3);
     const failed = a.cases.filter((x) => x.outcome !== "success").length;
     verdict.replaceChildren(bang, h("div", { class: "replique" }, face, say), h("h2", null, outcome === "success" ? "Réussi !" : outcome === "blocked" ? "Bloqué !" : "Presque..."), why.length ? h("ul", null, why.map((x) => h("li", null, g.text(x)))) : h("p", null, a.cases.length > 1 ? `Les ${a.cases.length} essais fonctionnent.` : tidyText(lines[s.seed % lines.length]!)), ...(outcome !== "success" && a.cases.length > 1 ? [h("p", { class: "note" }, `Essai : ${g.text(c.label)}. ${failed} sur ${a.cases.length} à corriger.`)] : []), ...(guilty && outcome !== "success" ? [h("p", { class: "note faute-note" }, "Dans ton script, le bloc marqué en rouge a tout déclenché.")] : []),
-      h("div", { class: "boutons" }, outcome === "success" ? button("Voir le bilan", () => finishScene(), { look: "jaune", big: true, icon: "trophy" }) : button("Corriger mon script", () => edit(), { look: "jaune", big: true, icon: "wrench" }), button("Revoir", () => show(shown), { icon: "skip-back" })));
+      h("div", { class: "boutons" }, outcome === "success" ? button(trial ? "Défi relevé !" : "Voir le bilan", () => finishScene(), { look: "jaune", big: true, icon: "trophy" }) : button("Corriger mon script", () => edit(), { look: "jaune", big: true, icon: "wrench" }), button("Revoir", () => show(shown), { icon: "skip-back" })));
     const reveal = () => { if (mode !== "jouer" || play !== mine) return; stage.clear(); verdict.className = `verdict ${outcome}`; verdict.hidden = false; requestAnimationFrame(() => drawBubble(say, { x: -14, y: say.offsetHeight * 0.62 })); verdict.querySelector<HTMLElement>(".btn")?.focus({ preventScroll: true }); if (outcome !== "success") g.tip("fail"); else { const c = centre(verdict); scatter(overlay(), c.x, c.y, 18, 420); } }, mine = play;
     if (g.calm || outcome === "logic_gap") reveal(); else { stage.impact(v.onomatopoeia.text, v.onomatopoeia.style, outcome === "success"); setTimeout(reveal, 900); }
   }
-  function finishScene(): void { const r = recordScene(g.content, g.profile, summary!); g.save(r.profile); const won = g.award(); void g.go(summaryScreen(scene, summary!, r, won), { word: "FIN !" }); }
+  function finishScene(): void {
+    if (trial) { g.save(recordChallenge(g.profile, scene.id, summary!)); const got = g.award(); void g.go(challengeWonScreen(trial.of, trial.c, summary!, got), { word: "RELEVÉ !" }); return; }
+    const r = recordScene(g.content, g.profile, summary!); g.save(r.profile); const won = g.award(); void g.go(summaryScreen(scene, summary!, r, won), { word: "FIN !" }); }
   function edit(): void {
     cancelAnimationFrame(raf); play = null; mode = "ecrire"; el.dataset.mode = "ecrire"; verdict.hidden = true; g.audio.setMood("workshop"); g.cue("page_turn");
     // Réussie mais pas validée par le bilan : l'élève préfère retoucher son script.
-    if (s.phase === "done") { s = { ...s, phase: "workshop" }; keep(g, s); } stage.snap(openingView(scene, scene.validation_rules.cases[attempt?.shown ?? 0]!)); lights(); paint();
+    if (s.phase === "done") { s = { ...s, phase: "workshop" }; keep(g, s); }
+    stage.dark = false; if (trial?.c.twist === "un-coup" && attempt?.outcome !== "success") wipe(words.wiped); stage.snap(openingView(scene, scene.validation_rules.cases[attempt?.shown ?? 0]!)); lights(); paint();
   }
+
+  // ── Les gênes d'un défi ──
+  function wipe(why: string): void { guilty = null; if (hand) putBack(true); history = new History(structuredClone(scene.starter_ast)); s = withScript(s, history.now); keep(g, s); chosen = null; state(); g.cue("rub"); g.toast(why, { cls: "alerte", ms: 5200 }); }
+  const total = trial?.c.seconds ?? 0, timer = total ? h("div", { class: "minuteur", role: "timer" }, icon("chrono"), h("b")) : null; let left = total;
+  const tick = timer ? setInterval(() => { if (mode !== "ecrire" || document.hidden || g.busy) return; left--; if (left === 10) g.cue("alarm"); else if (left < 10 && left > 0) g.cue("dial_tick"); if (left <= 0) { left = total; if (!g.calm) boom(overlay(), "DRIIING !", "eclair", innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * 0.8, 1000); wipe(words.time_out); shelve(); paint(); } clockFace(); }, 1000) : 0;
+  function clockFace(): void { if (!timer) return; timer.querySelector("b")!.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; timer.classList.toggle("presse", left <= 15); } clockFace();
+  if (trial) { mission.classList.add("defi"); mission.querySelector("img")!.replaceWith(icon("epees")); mission.querySelector("b")!.remove(); mission.querySelector("p")!.after(bans(g, trial.of, trial.c)); }
 
   const reserve = h("aside", { class: "reserve", "data-tip": "toolbox" }, h("div", { class: "corbeille" }, h("img", { src: ui("corbeille"), alt: "" }), "Lâche ici pour jeter"), shelf, help), back = () => { if (mode === "jouer") edit(); else void g.go(arcScreen(arc)); };
   const gridButton = iconButton("map-trifold", "Montrer le repère", () => { stage.grid = !stage.el.classList.contains("reperee"); g.cue("ui_click"); });
-  const el = h("main", { class: "ecran-atelier avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(scene.stage.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(scene.title), sub: steps("atelier"), right: [iconButton("notebook", "Relire le carnet", () => recall()), iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); })] }),
+  const el = h("main", { class: "ecran-atelier avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(scene.stage.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(scene.title), sub: trial ? tidyText(`Défi · ${trial.of.title}`) : steps("atelier"), right: trial ? [timer, iconButton("book-open", "Lexique", () => openWords(g))] : [iconButton("notebook", "Relire le carnet", () => recall()), iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); })] }),
     h("div", { class: "contenu" }, reserve, h("section", { class: "etabli" }, h("header", null, tabs), plan, h("footer", { class: "actions" }, counter, undo, redo, again)), h("section", { class: "vue" }, frame, verdict, trials, controls, mission)));
   gridButton.classList.add("btn-repere"); frame.append(gridButton); trials.hidden = true;
   function recall(): void { g.cue("page_turn"); const facts = scene.escape_clues.flatMap((c) => c.reveals.map((f) => ({ c, f }))).filter(({ c }) => s.skipped || s.investigation.opened.includes(c.id)); g.dialog(h("div", { class: "feuille petite rappel" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Mon carnet"), h("p", { class: "mission-rappel" }, h("b", null, "Mission : "), g.text(scene.unlock.mission)), h("ul", null, facts.map(({ c, f }) => h("li", null, h("small", null, c.name), h("p", null, g.text(f.evidence.replace(/\s*[|/]\s+/g, " · "))))))), { label: "Carnet" }); }
   const watch = new ResizeObserver(() => { fitPlan(); fitBlocks(shelf, 0.6); }); void saveDraft; void isNode;
 
-  return { el, back, leave: () => { cancelAnimationFrame(raf); stop(); watch.disconnect(); stage.destroy(); if (hand) history.now = hand.before; if (s.phase === "workshop") { s = withScript(s, history.now); keep(g, s); } },
+  return { el, back, leave: () => { cancelAnimationFrame(raf); clearInterval(tick); stop(); watch.disconnect(); stage.destroy(); if (hand) history.now = hand.before; if (s.phase === "workshop") { s = withScript(s, history.now); keep(g, s); } },
     ready: () => { void document.fonts.ready.then(() => { shelve(); paint(); watch.observe(plan); watch.observe(shelf); g.tip("bench"); if (coords) g.tip("coordinates"); }); },
     key: (e) => {
       const k = e.key, ctrl = e.ctrlKey || e.metaKey, inField = e.target instanceof HTMLInputElement && e.target.type === "text"; if (inField) return;
       if (ctrl && k === "Enter") { begin(); return true; } if (ctrl && k.toLowerCase() === "z") { (e.shiftKey ? redo : undo).click(); return true; } if (ctrl && k.toLowerCase() === "y") { redo.click(); return true; } if (ctrl || e.altKey) return;
       if (k === "Escape") { if (hand) putBack(); else if (chosen) choose(null); else if (mode === "jouer") edit(); return true; }
-      if (k.toLowerCase() === "i") { (el.querySelector(".indice") as HTMLElement).click(); return true; } if (k.toLowerCase() === "m") { (el.querySelector(".son") as HTMLElement).click(); return true; }
+      if (k.toLowerCase() === "i") { (el.querySelector(".indice") as HTMLElement | null)?.click(); return true; } if (k.toLowerCase() === "m") { (el.querySelector(".son") as HTMLElement).click(); return true; }
       if (mode === "jouer") { if (k === " " && !(e.target instanceof HTMLButtonElement)) { halt.click(); return true; } if (k === "ArrowRight" && !(e.target as Element).closest("[type=range]")) { step.click(); return true; } if (k.toLowerCase() === "r") { show(shown); return true; } return; }
       const at = (e.target as HTMLElement).closest?.<HTMLElement>("[data-ref]"), ref = at?.dataset.ref ?? chosen; if (!ref) return;
       if ((k === "Delete" || k === "Backspace") && ref.includes("/")) { remove(ref); return true; } if (at && (k === "Enter" || k === " ")) { choose(ref); (tools.querySelector("button") as HTMLElement | null)?.focus(); return true; } if (k.toLowerCase() === "d" && ref.includes("/")) { choose(ref); (tools.children[1] as HTMLElement).click(); return true; }
