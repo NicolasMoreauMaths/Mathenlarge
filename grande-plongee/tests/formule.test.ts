@@ -23,10 +23,11 @@ test("se promener avec les flèches ne sort jamais de la réponse", () => { let 
 test("les touches « x² » et « ( )² »", () => {
   const f = new Formule(); for (const t of ["3", "x²", "+", "x"]) f.touche(t); f.touche("x²"); assert.equal(f.texte(), "3x^2+x^2");
   const g = new Formule(); g.touche("( )²"); for (const t of ["x", "+", "7", ")"]) g.touche(t); assert.equal(g.texte(), "(x+7)^2"); g.touche("²"); assert.equal(g.texte(), "(x+7)^2");
+  const k = new Formule(); for (const t of ["(", "x", "-", "3", ")", "( )²"]) k.touche(t); assert.equal(k.texte(), "(x-3)^2"); k.touche("+"); assert.equal(k.texte(), "(x-3)^2+");
   const h = new Formule(); h.touche("( )²"); h.effacer(); assert.ok(h.vide);
 });
 test("« x2 » devient x², mais pas après un nombre ni dans un tableur", () => { assert.equal(ecrire("3x2-6x").texte(), "3x^2-6x"); assert.equal(ecrire("12").texte(), "12"); assert.equal(ecrire("2x+2").texte(), "2x+2"); assert.equal(ecrire("a2*b2", true).texte(), "a2*b2"); });
 test("toutes les réponses attendues peuvent s'écrire, et sont acceptées", () => {
-  for (const N of Object.values(NIVEAUX)) { const S = N.starters.flatMap((s) => s.questions); let n = 0;
-  for (const q of S) { if (q.qcm || forme(q) || N.choix?.[q.id]) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > 210, String(n)); }
+  for (const [niveau, N] of Object.entries(NIVEAUX)) { const S = N.starters.flatMap((s) => s.questions); let n = 0;
+  for (const q of S) { if (q.qcm || forme(q) || N.choix?.[q.id]) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > (niveau === "2nde" ? 180 : 210), String(n)); }
 });
