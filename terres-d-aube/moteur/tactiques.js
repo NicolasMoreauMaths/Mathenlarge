@@ -171,5 +171,6 @@ class Etoiles extends Defi{
 }
 const GESTES={braises:Braises,source:Source,feuilles:Feuilles,foudre:Foudre,prisme:Prisme,mur:Mur,plumes:Plumes,etoiles:Etoiles};
 // Joue la tactique de a contre d. contre = c'est l'adversaire qui la lance : réussir, c'est la déjouer. Rend {ok, …nombres}.
-export async function defier(D,{a,d,contre=false,palier}){const TA=D.J.D.tactiques,t=TA.types[a.type],p=palier??TA.paliers.filter(n=>a.niv>=n).length;for(const n of['star_08','halo','flame_05','spark_05','magic_03'])D.J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
-  const g=D.defi=new GESTES[t.geste](D,{a,d,t,contre,palier:Math.min(2,p),type:a.type}),r=await g.jouer();r.fermer=async()=>{if(contre?!r.ok:r.ok){g.mot.style.opacity=0;await g.lancer(t.effet.sur=='lui'?a:d)}await g.fermer()};return r}
+// type, t, cible : pour s'en servir ailleurs que dans une tactique (moteur/chaines.js).
+export async function defier(D,{a,d,contre=false,palier,type=a.type,t=D.J.D.tactiques.types[type],cible}){const TA=D.J.D.tactiques,p=palier??TA.paliers.filter(n=>a.niv>=n).length;for(const n of['star_08','halo','flame_05','spark_05','magic_03'])D.J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
+  const g=D.defi=new GESTES[t.geste](D,{a,d,t,contre,palier:Math.min(2,p),type}),r=await g.jouer();r.fermer=async()=>{if(contre?!r.ok:r.ok){g.mot.style.opacity=0;await g.lancer(cible||(t.effet.sur=='lui'?a:d))}await g.fermer()};return r}

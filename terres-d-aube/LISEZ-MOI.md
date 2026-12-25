@@ -229,6 +229,24 @@ Le dernier chapitre (étapes 49 à 61). De jour, le Tournoi ; le soir, le banque
 - **Le ciel** : de l'étape 0 à l'étape 60, l'heure de l'île suit l'histoire (`partie.json` → `ciel_fige`, `soir`). Ensuite, le bouton nuit ou aube revient.
 - **Le générique** : `partie.json` → `generique`.
 
+## L'Aubélion et la nuit revenue
+
+L'histoire tient dans une variable de `histoire.ink`, `aubelion` : 0 rien, 1 aperçu au bord du lac de Mirelac, 2 il suit l'élève, 3 capturé par Vesper, 4 libre.
+
+- **Avant** : des mèches dorées (`meche_or`) sont posées sur les routes (`partie.json` → `tresors`), Ysée en parle, et un premier rêve arrive dans la diligence de Givrepic (`partie.json` → `reves`, ordre `>>> reve nom`).
+- **La confiance** (`gestes.json` → `pattes`) : la symétrie du bassin de Lise, jouée avec lui. C'est le même jeu, seules les données changent (`"jeu": "bassin"`).
+- **La nuit** (`partie.json` → `nuit_noire`, `moteur/nuit.js`) : tant que `aubelion` vaut 3, il fait nuit dans tout le pays, le bouton du ciel disparaît, les sauvages gagnent `sauvages` niveaux (sauf sous terre : `dedans`), et chaque habitant dit une phrase inquiète, une seule fois (`mots`, rangés par passage de l'histoire). Un lieu sans peinture de nuit est assombri par le moteur ; pour les duels, `duels.json` → `nuits` dit quelles arènes ont leur propre nuit.
+- **Les chaînes** (`tactiques.json` → `regles` → `chaines`, `moteur/chaines.js`) : le dernier duel. On ne frappe pas l'Aubélion, on défait cinq chaînes, une par Emblème, avec les défis de maths des tactiques. Moins il en reste, moins il frappe fort. Une chaîne défaite le reste après une défaite, et les défis deviennent plus faciles au deuxième essai.
+- **Son image** : `outils/renard.py` et `outils/aubelion.sh` (un renard libre, remis aux proportions des Familiers).
+- **Pour essayer** : `?direct&zone=mirelac&etape=41&vars=aubelion:1&ou=-3,28.6&niveau=38&familier=flotin&jour=1`, ou `?duel=aubelion&etape=59&familier=flotin&niveau=54` pour le duel.
+- Une partie déjà plus loin que Mirelac n'est pas replongée dans la nuit : le Faussaire sort l'Aubélion au Sanctuaire, et le texte s'adapte.
+
+## La halte, le refuge, les réglages
+
+- **La halte** (`moteur/halte.js`, `partie.json` → `halte`) : poser le camp n'importe où dehors et soigner l'équipe, avec des braises que l'on regagne.
+- **Le refuge** (`moteur/refuge.js`, `partie.json` → `refuge`) : les Familiers qui ne sont pas dans l'équipe y vivent. Quand l'équipe est complète, une capture demande tout de suite qui prend la place de qui.
+- **Les réglages** (`moteur/reglages.js`, `partie.json` → `reglages`) : vitesse des dialogues, vitesse des combats, couleur du cadre des dialogues. Ils sont gardés sur l'appareil.
+
 ## La loupe des PV
 
 Quand un Familier a plus de 50 PV, la barre visée ne montre que 40 PV à la fois, en grand. Une petite barre entière, au-dessus, entoure l'endroit montré. Tirer le repère au bord fait avancer la loupe ; toucher la petite barre saute plus loin ; maintenir − ou + fait défiler. Réglage : `contenu/duels.json` → `loupe`.

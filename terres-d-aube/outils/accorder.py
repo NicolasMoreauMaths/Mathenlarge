@@ -81,6 +81,8 @@ def fleur():
     return me
 def monstre(s,C,teinter):
     """Charge le monstre, enlève les morceaux en trop, l'accorde au jeu. Renvoie son armature, son échelle et la hauteur de son vol."""
+    if C.get('renard'):
+        from renard import renard;return renard(s,C,teinter)
     fl=fleur() if C.get('fleur') else None
     bpy.ops.import_scene.gltf(filepath=S+'/quat/um/'+C['modele']+'.gltf');sans=C.get('sans',[])
     for o in list(s.objects):
