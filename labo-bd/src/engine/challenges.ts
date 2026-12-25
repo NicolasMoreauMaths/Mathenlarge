@@ -7,7 +7,13 @@ export const challengeId = (scene: Pick<Scene, "id">, c: Pick<Challenge, "id">):
 /** La scène d'où vient un défi (ou la scène elle-même) : ses dessins servent aux deux. */
 export const baseScene = (id: string): string => id.split(MARK)[0]!;
 
-export function challengeScene(scene: Scene, c: Challenge, words: Rules["challenges"]): Scene {
+/** La scène telle qu'un défi la trouve : un hors-série a son propre décor. */
+export function groundOf(scene: Scene, c: Challenge): Scene {
+  const x = c.hors_serie && scene.hors_serie; if (!x) return scene;
+  return { ...scene, stage: x.stage, available_blocks: x.available_blocks, starter_ast: x.starter_ast, new_words: x.new_words, graduated_hints: x.graduated_hints, validation_rules: { ...scene.validation_rules, time_limit: x.time_limit, cases: x.cases } };
+}
+export function challengeScene(of: Scene, c: Challenge, words: Rules["challenges"]): Scene {
+  const scene = groundOf(of, c);
   const { stage } = scene, hat: Script = { id: "defi", actor: stage.actors.find((a) => a.editable)!.id, hat: { op: "when_flag" }, body: [] };
   const structure: Constraint[] = [...(c.structure ?? []), ...(c.max_blocks ? [{ type: "max_blocks" as const, count: c.max_blocks, feedback: words.too_long.replaceAll("{n}", String(c.max_blocks)) }] : [])];
   return {

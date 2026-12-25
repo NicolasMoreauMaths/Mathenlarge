@@ -38,7 +38,7 @@ function askReset(g: Game): void {
 /** Lexique : les mots du jeu, et ceux des scènes déjà rencontrées. */
 export function openWords(g: Game, first?: string): void {
   g.cue("page_turn");
-  const met = g.content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.new_words)).filter((w) => g.profile.words.includes(w.word)), seen = new Set<string>(), all = [...met, ...g.content.guide.words].filter((w) => !seen.has(w.word) && seen.add(w.word)).sort((a, b) => a.word.localeCompare(b.word, "fr"));
+  const met = g.content.arcs.flatMap((a) => a.scenes.flatMap((s) => [...s.new_words, ...(s.hors_serie?.new_words ?? [])])).filter((w) => g.profile.words.includes(w.word)), seen = new Set<string>(), all = [...met, ...g.content.guide.words].filter((w) => !seen.has(w.word) && seen.add(w.word)).sort((a, b) => a.word.localeCompare(b.word, "fr"));
   const families = g.content.palette.families;
   g.dialog(h("div", { class: "feuille lexique" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Lexique"), h("dl", null, all.map((w) => h("div", { class: w.word === first ? "vise" : "" }, h("dt", null, w.word), h("dd", null, tidyText(w.meaning))))), h("h3", null, "Les familles de blocs"), h("dl", { class: "familles" }, families.map((f) => h("div", null, h("dt", { style: { background: f.color, "border-color": f.border } }, icon(f.icon), f.name), h("dd", null, tidyText(f.description)))))), { label: "Lexique" });
 }

@@ -266,6 +266,7 @@ export class Sandbox {
       case "or": return v("a") === true || v("b") === true;
       case "not": return v("a") !== true;
       case "join": return toText(v("a")) + toText(v("b"));
+      case "letter_of": return [...toText(v("text"))][Math.floor(n("index")) - 1] ?? "";
       case "list_item": return this.view.lists[name("list")]?.[Math.floor(n("index")) - 1] ?? "";
       case "list_length": return this.view.lists[name("list")]?.length ?? 0;
       case "list_contains": { const x = v("value"); return (this.view.lists[name("list")] ?? []).some((y) => same(x, y)); }
@@ -273,6 +274,8 @@ export class Sandbox {
     }
   }
 
+  /** Où se trouve un lieu (son centre) ou un personnage. */
+  #placeOf(id: string | undefined): { x: number; y: number } | undefined { const q = id === undefined ? undefined : this.#zones.find((z) => z.id === id) ?? this.view.actors[id]; return q && { x: q.x, y: q.y }; }
   #count(): void { if (++this.#steps > this.#limits.max_steps) throw new Halt("too_many_steps"); }
 
   *#pause(seconds: number): Generator<void, void> {
@@ -309,8 +312,9 @@ export class Sandbox {
       case "change_x": this.#travel(actor, { x: me.x + n("dx"), y: me.y }, "step"); yield; return false;
       case "change_y": this.#travel(actor, { x: me.x, y: me.y + n("dy") }, "step"); yield; return false;
       case "go_to_xy": this.#travel(actor, { x: n("x"), y: n("y") }, "jump"); yield; return false;
-      case "glide_to_xy": {
-        const from = { x: me.x, y: me.y }, to = { x: n("x"), y: n("y") }, seconds = n("seconds"), start = this.#now;
+      case "glide_to": case "glide_to_xy": {
+        const place = s.op === "glide_to" ? this.#placeOf(pick("target")) : undefined; if (s.op === "glide_to" && !place) return false;
+        const from = { x: me.x, y: me.y }, to = place ?? { x: n("x"), y: n("y") }, seconds = place ? 1 : n("seconds"), start = this.#now;
         while (this.#now - start < seconds - EPS) {
           yield;
           if (this.over || f.thread.done) return true;

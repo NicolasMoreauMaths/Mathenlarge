@@ -1,6 +1,7 @@
 // Écrire des scripts sans se perdre dans le JSON, et retrouver une scène par le début de son nom.
 import assert from "node:assert/strict";
 import { readRawContent } from "../src/content/load-node.ts";
+import { challengeScene } from "../src/engine/challenges.ts";
 import { validateContent } from "../src/content/validate.ts";
 import type { Ast, Expr, ExprNode, Scene, Script, Stmt, TestCase } from "../src/schemas/index.ts";
 import { Sandbox } from "../src/engine/sandbox/sandbox.ts";
@@ -8,7 +9,11 @@ import { Sandbox } from "../src/engine/sandbox/sandbox.ts";
 const report = validateContent(readRawContent());
 export const content = report.content ?? assert.fail(JSON.stringify(report.issues));
 export const allScenes = content.arcs.flatMap((a) => a.scenes);
-export const scene = (id: string): Scene => allScenes.find((s) => s.id.startsWith(id)) ?? assert.fail(`scène ${id} introuvable`);
+/** Une scène par le début de son nom. « 5e-04+ » : sa mission hors-série ; « 5e-01+six-marches » : un de ses défis. */
+export const scene = (name: string): Scene => {
+  const [id = "", trial] = name.split("+"), s = allScenes.find((x) => x.id.startsWith(id)) ?? assert.fail(`scène ${name} introuvable`);
+  return trial === undefined ? s : challengeScene(s, s.challenges.find((c) => c.id === (trial || "hors-serie")) ?? assert.fail(`défi ${name} introuvable`), content.rules.challenges);
+};
 
 export const b = (op: string, args?: Record<string, Expr>, more: Partial<Stmt> = {}): Stmt => ({ op, ...(args ? { args } : {}), ...more });
 export const e = (op: string, args?: Record<string, Expr>): ExprNode => ({ op, ...(args ? { args } : {}) });

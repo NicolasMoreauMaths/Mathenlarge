@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUTTON_LOOKS, castKey, neededPoses, outfitFile, outfitPoses, poseFile, slug, STICKERS, SUPPORT_KINDS, TOOLS } from "../content/look.ts";
+import { BUTTON_LOOKS, castKey, drawnZones, neededPoses, outfitFile, outfitPoses, poseFile, slug, STICKERS, SUPPORT_KINDS, TOOLS } from "../content/look.ts";
 import { readRawContent } from "../content/load-node.ts";
 import { validateContent } from "../content/validate.ts";
 import { CONTENT_ICONS } from "../ui/icons.ts";
@@ -31,7 +31,7 @@ for (const o of c.rewards.outfits) for (const [list, dir, ppm, into] of [[doll.p
 }
 const prop = (name: string, into: Record<string, number[]> | null, key: string, ...args: unknown[]) => jobs.push({ kind: "objets", file: name, run: async (p) => { const r = await p.evaluate((a: any) => (window as any).prop(...a), args); save(name, r.url); if (into) into[key] = r.box; } });
 for (const s of scenes) {
-  for (const z of s.stage.zones) for (const on of [true, false]) prop(`zones/${s.id}-${z.id}-${on ? "on" : "off"}.webp`, meta.zones, `${s.id}/${z.id}/${on ? "on" : "off"}`, "zone", `${s.id}/${z.id}`, z.w, z.h, on);
+  for (const z of drawnZones(s)) for (const on of [true, false]) prop(`zones/${s.id}-${z.id}-${on ? "on" : "off"}.webp`, meta.zones, `${s.id}/${z.id}/${on ? "on" : "off"}`, "zone", `${s.id}/${z.id}`, z.w, z.h, on);
   for (const k of s.escape_clues) prop(`indices/${s.id}-${k.id}.webp`, meta.clues, `${s.id}/${k.id}`, "clue", `${s.id}/${k.id}`, k.kind, k.hotspot.w, k.hotspot.h);
 }
 for (const x of c.rules.props) for (const k of x.costumes) prop(`zones/${x.id}-${slug(k)}.webp`, meta.props, `${x.id}/${slug(k)}`, "actorProp", `${x.id}/${k}`);

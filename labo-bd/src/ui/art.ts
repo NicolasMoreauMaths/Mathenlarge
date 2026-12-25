@@ -1,7 +1,7 @@
 // Les images et leurs mesures. Aucun dessin n'est fait ici : tout vient du dossier images/.
 import { baseScene } from "../engine/challenges.ts";
 import meta from "virtual:images";
-import { castKey, slug, type TOOLS } from "../content/look.ts";
+import { castKey, slug, zoneArt, type TOOLS } from "../content/look.ts";
 
 const PPM = 350, STAGE_PPM = 220;
 export const image = (path: string): string => `images/${path}`;
@@ -25,7 +25,7 @@ export const posesOf = (who: string, costume: string): string[] => { const k = c
 /** Un objet et son cadre, dans l'unité de la scène (pas). */
 export interface Sprite { src: string; x: number; y: number; w: number; h: number }
 const sprite = (m: number[] | undefined, src: string): Sprite => { const [x, y, w, h] = m ?? [0, 0, 0, 0]; return { src, x: x!, y: y!, w: w!, h: h! }; };
-export const zoneSprite = (scene: string, zone: string, state: "on" | "off"): Sprite => sprite(meta.zones[`${baseScene(scene)}/${zone}/${state}`], image(`zones/${baseScene(scene)}-${zone}-${state}.webp`));
+export const zoneSprite = (scene: string, zone: string, state: "on" | "off"): Sprite => sprite(meta.zones[`${baseScene(scene)}/${zoneArt(zone)}/${state}`], image(`zones/${baseScene(scene)}-${zoneArt(zone)}-${state}.webp`));
 export const propSprite = (id: string, costume: string): Sprite => sprite(meta.props[`${id}/${slug(costume)}`], image(`zones/${id}-${slug(costume)}.webp`));
 /** Indice : cadre en seizièmes de la largeur du décor. */
 export const clueSprite = (scene: string, id: string): Sprite => sprite(meta.clues[`${scene}/${id}`], image(`indices/${scene}-${id}.webp`));

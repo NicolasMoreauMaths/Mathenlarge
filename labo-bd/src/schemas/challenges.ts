@@ -13,6 +13,8 @@ const ActorPatch = z.strictObject({ x: z.number(), y: z.number(), direction: z.n
 /** Un défi : la même scène, une contrainte en plus. Il s'ouvre quand la scène est réussie, et ne change jamais son rang. */
 export const Challenge = z.strictObject({
   id: Id,
+  /** Épisode spécial, au-delà du programme de la classe : il se joue dans le décor `hors_serie` de la scène, s'il y en a un. */
+  hors_serie: z.literal(true).optional(),
   title: shortText(34),
   /** La mission, telle que l'élève la lit. */
   text: shortText(190),
@@ -38,6 +40,7 @@ export type Challenge = z.infer<typeof Challenge>;
 export const ChallengeWords = z.strictObject({
   too_long: shortText(170), max_blocks: shortText(60),
   banned: shortText(60), lent: shortText(60),
+  hors_serie: shortText(60),
   twists: z.strictObject({ noir: shortText(90), chrono: shortText(90), "un-coup": shortText(90) }),
   time_out: shortText(120), wiped: shortText(120), won: shortText(120),
 });
