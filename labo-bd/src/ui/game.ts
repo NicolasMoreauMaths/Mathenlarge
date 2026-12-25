@@ -42,7 +42,7 @@ export class Game {
     addEventListener("keydown", (e) => this.#key(e));
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.applySettings());
     try { history.pushState(1, ""); addEventListener("popstate", () => { history.pushState(1, ""); if (this.#dialogs.length) this.closeDialog(); else this.#screen?.back?.(); }); } catch { /* page ouverte sans historique */ }
-    this.applySettings();
+    this.applySettings(); this.credit();
     if (due.unlocked.length) this.toast(`Le vestiaire vient d'ouvrir : ${due.unlocked.length === 1 ? "une récompense t'attend" : `${due.unlocked.length} récompenses t'attendent`}.`);
     if (loaded.status === "replaced") this.toast("Ta sauvegarde était illisible : une nouvelle partie commence. L'ancienne est gardée de côté.");
     if (!this.store.persistent) this.toast("Ce navigateur n'enregistre rien : ta progression s'effacera à la fermeture de la page.");
@@ -67,9 +67,11 @@ export class Game {
     const { profile, unlocked } = unlockAchievements(this.content, this.profile);
     const prize = unlockRewards(this.content, profile); this.gifts = prize.unlocked;
     this.save(prize.profile);
-    if (unlocked.length) { const xp = window.mlXpAteliers?.crediter("labo-bd", siteXp(this.content, profile)) ?? 0; if (xp > 0) this.toast(`+${xp} XP sur Mathenlarge`); }
+    if (unlocked.length) this.credit();
     return unlocked;
   }
+  /** Déclare au site tous les succès gagnés. Il ne paie chacun qu'une fois : au lancement, cela rattrape ce qui n'aurait pas été compté. */
+  credit(): void { const xp = window.mlXpAteliers?.crediter("labo-bd", siteXp(this.content, this.profile)) ?? 0; if (xp > 0) this.toast(`+${xp} XP sur Mathenlarge`); }
   applySettings(): void { this.audio.setSettings(this.profile.settings); document.documentElement.classList.toggle("calme", this.calm); }
   /** Le nom du héros prend la place de « {hero} ». */
   text(s: string): string { return tidyText(s.replaceAll("{hero}", this.hero.name)); }

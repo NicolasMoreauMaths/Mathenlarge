@@ -32,7 +32,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
 
   // ── Le script ──
   const ed = blockEditor(g, { scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: trial?.c.max_blocks, par: scene.par_block_count, beginner, painted: () => ghost?.painted() }), { plan, tabs, reserve } = ed;
-  const ghost: Prowler | null = g.dark?.noir && !trial ? prowler(g, g.dark.noir, { plan, ast: () => ed.now, free: () => mode === "ecrire" && !ed.holding }) : null; stage.rubs = Math.min(3, s.failed_attempts);
+  const ghost: Prowler | null = g.dark?.noir && !trial ? prowler(g, g.dark.noir, { plan, ast: () => ed.now, show: (a) => { ed.actor = a; ed.shelve(); ed.paint(); }, free: () => mode === "ecrire" && !ed.holding }) : null; stage.rubs = Math.min(3, s.failed_attempts);
 
   // ── La scène jouée ──
   let play: Playback | null = null, attempt: Attempt | null = null, shown = 0, summary: Summary | null = null, paused = false, raf = 0, last = 0;
