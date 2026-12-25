@@ -24,7 +24,8 @@ export const Tenue={
   // Le buste des dialogues (616 × 748) et la petite tête ronde de la carte (220 × 220).
   async portraits(t){const{c,G}=await assembler(t,'portrait','_p'),[x,y,w,h]=Object.values(Object.values(G)[0])[0][0],H=Math.min(h,Math.round(h*.66)),g=toile(616,748),k=Math.min(616/w,742/H),q=g.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,x,y,w,H,(616-w*k)/2,748-H*k,w*k,H*k);const p=toile(220,220),z=p.getContext('2d'),s=Math.min(w,H);z.imageSmoothingQuality='high';const e=220/Math.max(w,s);z.drawImage(c,x,y,w,s,(220-w*e)/2,220-s*e,w*e,s*e);return{grand:g.toDataURL('image/webp',.9),petit:p.toDataURL('image/webp',.9)}},
   // Une pièce seule, dans ses couleurs : les images du rayon.
-  async vignette(n,c){const{k,d}=await piece({n,c},'_p'),[x,y,w,h]=Object.values(Object.values(d.portrait)[0])[0][0];return{k,x,y,w,h}},
+// Une cape se montre de dos ; des cheveux longs, cadrés sur la tête.
+  async vignette(n,c,cadre=9){const dos=n.startsWith('cape_'),{k,d}=await piece({n,c},dos?'':'_p'),I=Object.values(d[dos?'monde':'portrait'])[0],[x,y,w,h]=(dos?I['4']:Object.values(I)[0])[0];return{k,x,y,w,h:Math.min(h,w*cadre)}},
   // De dos, sur la luge.
   async luge(t){return T.Texture.from((await assembler(t,'luge','_g')).c)},
   apercu:assembler

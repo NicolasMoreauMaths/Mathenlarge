@@ -3,7 +3,7 @@ import * as T from '../lib/bibliotheques.js';import {cap} from './acteurs.js';im
 const $=s=>document.querySelector(s),pause=ms=>new Promise(r=>setTimeout(r,ms)),PARAM=new URLSearchParams(location.search),lisser=k=>k*k*(3-2*k);
 const tactile=matchMedia('(pointer:coarse)').matches;const telephone=Ecran.telephone; // le reste (ordinateur, tablette) suit ordinateur.css
 document.body.classList.toggle('tactile',tactile);document.body.classList.toggle('telephone',telephone);
-const J=window.J={mode:'titre',sac:{},prenom:'Lou',fille:true,touches:new Set(),stick:null,jour:0,zoom:1,vues:new Set(),lampe:.35,anims:new Set(),elan:0};
+const J=window.J={mode:'titre',sac:{},prenom:'Camille',fille:true,touches:new Set(),stick:null,jour:0,zoom:1,vues:new Set(),lampe:.35,anims:new Set(),elan:0};
 const lire=n=>fetch('contenu/'+n+'.json').then(r=>{if(!r.ok)throw Error(n);return n=='histoire'?r.json():r.text().then(t=>JSON.parse(t,(k,v)=>typeof v=='string'?typo(v):v))});
 J.majSon=()=>majSon();window.UI_suite=()=>UI.suite?.();J.ORD=(n,...a)=>ORDRES[n](...a); // pour les essais et le film
 J.anime=(d,f)=>new Promise(r=>J.anims.add({t:0,d,f,r}));
