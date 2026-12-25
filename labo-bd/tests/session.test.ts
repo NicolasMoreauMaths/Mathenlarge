@@ -59,8 +59,8 @@ test("verrou : majuscules et unités acceptées, erreurs comptées une fois, rie
   const wrong = tryLock(s, inv, "soldes");
   assert.deepEqual([wrong.result, tryLock(s, wrong.inv, "SOLDES").result, tryLock(s, wrong.inv, "SOLDES").inv.wrong_answers.length], ["wrong", "repeated", 1]);
   const n = scene("6e-02"), ready = searchAll(n);
-  assert.deepEqual(["200", "200 pas", "-200", "2000"].map((x) => tryLock(n, ready, x).result), ["open", "open", "wrong", "wrong"]);
-  assert.equal(tryLock(scene("6e-07"), searchAll(scene("6e-07")), "360 ; 240").result, "open");
+  assert.deepEqual(["120", "120 pas", "-120", "1200"].map((x) => tryLock(n, ready, x).result), ["open", "open", "wrong", "wrong"]);
+  assert.equal(tryLock(scene("6e-07"), searchAll(scene("6e-07")), "signal").result, "open");
 });
 
 test("rappels : un par un, le premier gratuit, ceux du script seulement dans l'atelier", () => {
@@ -94,10 +94,10 @@ test("une scène du début à la fin", () => {
   let play = passTime(newSession(s, "pixelle", 1), 30);
   assert.throws(() => launch(s, play, content.rules));
   play = answerLock(s, withInvestigation(play, searchAll(s)), 150).session;
-  play = answerLock(s, play, 200).session;
+  play = answerLock(s, play, 120).session;
   assert.equal(play.phase, "workshop");
   // Rien sous le chapeau, puis une case vide : ce n'est pas un essai.
-  const empty = launch(s, play, content.rules);
+  const empty = launch(s, withScript(play, ast(flag("hero"))), content.rules);
   assert.deepEqual([empty.ready, !empty.ready && empty.notice, empty.session.failed_attempts], [false, "nothing_to_run", 0]);
   const hole = launch(s, withScript(play, ast(flag("hero", move(null)))), content.rules);
   assert.deepEqual([hole.ready, !hole.ready && hole.notice, !hole.ready && hole.holes[0]!.slot], [false, "empty_slot", ["steps"]]);

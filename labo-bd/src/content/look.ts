@@ -1,5 +1,5 @@
 // Quel dessin pour quel personnage : la même règle sert à fabriquer les images et à les afficher.
-import type { Arc, ComicPanel, Opening, PlayScene, Rules, Scene } from "../schemas/index.ts";
+import type { Arc, ComicPanel, Opening, PlayScene, Rules, Scene, Zone } from "../schemas/index.ts";
 
 /** Nom de fichier sans accents ni espaces. */
 export const slug = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -49,9 +49,14 @@ export function neededImages(c: Bank): string[] {
   const { panels, stage } = neededPoses(c), scenes = c.arcs.flatMap((a) => a.scenes);
   return [
     ...c.rules.backdrops.map((b) => `lieux/${b.id}.webp`), ...[...panels].map((x) => poseFile("persos", x)), ...[...stage].map((x) => poseFile("scene", x)),
-    ...scenes.flatMap((s) => [...s.stage.zones.flatMap((z) => ["on", "off"].map((o) => `zones/${s.id}-${z.id}-${o}.webp`)), ...s.escape_clues.map((k) => `indices/${s.id}-${k.id}.webp`)]),
+    ...scenes.flatMap((s) => [...drawnZones(s).flatMap((z) => ["on", "off"].map((o) => `zones/${s.id}-${z.id}-${o}.webp`)), ...s.escape_clues.map((k) => `indices/${s.id}-${k.id}.webp`)]),
     ...c.rules.props.flatMap((x) => x.costumes.map((k) => `zones/${x.id}-${slug(k)}.webp`)), ...SUPPORT_KINDS.map((k) => `ui/support-${slug(k)}.webp`), ...BUTTON_LOOKS.map((k) => `ui/bouton-${k}.webp`), ...STICKERS.map((k) => `ui/${k}.webp`), ...TOOLS.map((k) => `outils/${k}.webp`),
     ...c.rules.ranking.thresholds.map((t) => `ui/rang-${t.rank}.webp`), ...c.achievements.flatMap((a) => [`ui/succes-${a.id}.webp`, `ui/succes-${a.id}-gris.webp`]), "ui/titre.webp", "ui/icone-192.png", "ui/icone-512.png", "ui/icone-maskable-512.png", "ui/icone-180.png",
     ...c.rewards.outfits.flatMap((o) => (["panels", "stage"] as const).flatMap((k) => outfitPoses(c)[k].map((x) => outfitFile(k === "panels" ? "persos" : "scene", o.id, x)))),
   ];
 }
+
+/** Des zones jumelles (« rayon », « rayon-2 »…) partagent un dessin. */
+export const zoneArt = (id: string): string => id.replace(/-\d+$/, "");
+/** Les zones à dessiner pour une scène et ses hors-série, sans doublon. */
+export const drawnZones = (s: Scene): Zone[] => { const all = new Map<string, Zone>(); for (const z of [...s.stage.zones, ...(s.hors_serie?.stage.zones ?? [])]) if (!all.has(zoneArt(z.id))) all.set(zoneArt(z.id), { ...z, id: zoneArt(z.id) }); return [...all.values()]; };

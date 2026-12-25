@@ -6,6 +6,7 @@ import { support } from "./art.ts";
 import { button, h, icon, tidyText, type Kid } from "./dom.ts";
 import { centre, overlay, spark } from "./effects.ts";
 import type { Game } from "./game.ts";
+import { fitGesture, phone } from "./phone.ts";
 import { GESTURES, SHOWS_TEXT } from "./gestures/index.ts";
 import type { Bench, GestureView } from "./gestures/kit.ts";
 
@@ -38,8 +39,11 @@ export function examine(g: Game, scene: Scene, c: EscapeClue, get: () => Session
       if (assist && !before) late = window.setTimeout(() => { if (!known()) { help.hidden = false; g.cue("ask"); } }, g.content.rules.investigation.help_after * 1000);
     }
   }
-  const box = h("div", { class: `examen ${first ? "neuf" : ""}` }, thing, tool, h("div", { class: "bas" }, status, help, ok));
+  const low = h("div", { class: "bas" }, status, help, ok);
+  if (phone && area.parentElement) low.prepend(h("div", { class: "legende" }, front.querySelector("h2"), text)); // toute la fiche pour le geste
+  const box = h("div", { class: `examen ${first ? "neuf" : ""}` }, thing, tool, low);
   if (before) done(); else { status.textContent = i.type === "inspect" ? "" : g.text(guide[i.type].todo); ok.hidden = true; }
   g.dialog(box, { label: c.name, cls: "sombre", closed: () => { clearTimeout(late); for (const f of stops) f(); closed(); } });
+  if (phone && area.parentElement) fitGesture(area);
   if (before) ok.focus({ preventScroll: true }); else g.tip("gesture");
 }

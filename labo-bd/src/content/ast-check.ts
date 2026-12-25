@@ -22,7 +22,8 @@ export function checkAst(ast: Ast, label: string, ctx: AstContext, say: Say): vo
     const def = blocks.get(op);
     if (!def) { say(where, `le bloc « ${op} » n'existe pas dans la palette`); return undefined; }
     if (!script.locked && !available.has(op)) say(where, `le bloc « ${op} » n'est pas proposé dans l'atelier de cette scène`);
-    if (scene.level && !knownAt(def.level, scene.level)) say(where, `le bloc « ${op} » n'est vu qu'en ${def.level}`);
+    // Un script verrouillé se lit, il ne s'écrit pas : il peut montrer un bloc un peu en avance.
+    if (scene.level && !script.locked && (def.bonus || !knownAt(def.level, scene.level))) say(where, `le bloc « ${op} » ${def.bonus ? "est hors programme" : `n'est vu qu'en ${def.level}`}`);
     return def;
   }
 

@@ -59,7 +59,20 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
   lancement ; le site ne paie chacun qu'une fois.
 - Sur iPhone et iPad, hors de l'appli, `../xp-ateliers.js` affiche de lui-même le message « Pour garder ta partie ».
 
+## Téléphone
+
+- Un téléphone (tactile, petit côté de 600 px au plus) reçoit la classe `tel` et une mise en page à part, `ui/phone.css`. L'ordinateur
+  et la tablette n'en voient rien. Dans les autres feuilles, une règle « écran étroit » doit exclure le téléphone.
+- On y joue toujours couché : `ui/phone.ts` affiche « Tourne ton téléphone », et peut coucher la page si la rotation est bloquée.
+- Les gestes d'enquête (`ui/gestures.css`) sont mesurés en `rem` ; la construction les multiplie par `--g`, que le téléphone réduit
+  quand un mécanisme déborde. Même chose pour `vw` et `vh`, qui passent par `--vw` et `--vh`.
+- Toutes les feuilles partagent les mêmes noms de classes : avant d'en créer une, vérifier qu'elle n'existe pas ailleurs.
+
 ## Choix pédagogiques
+
+- L'histoire principale reste au programme de la classe, et chaque nouveauté de l'année arrive après quelques scènes de révision.
+  Ce qui dépasse le programme va dans un **hors-série** (défi `hors-serie`), facultatif et annoncé comme tel.
+- En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.
 - En 6e, l'origine du repère est dans le coin : aucun nombre négatif. Le repère complet de Scratch arrive en 5e.

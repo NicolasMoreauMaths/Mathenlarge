@@ -20,6 +20,7 @@ import { keep } from "./play.ts";
 import { StageView } from "./stage.ts";
 import { challengeWonScreen, summaryScreen } from "./summary.ts";
 import { bans } from "./challenges.ts";
+import { phone } from "./phone.ts";
 
 /** `trial` : la scène est un défi tiré de `of`. */
 export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c: Challenge }): ScreenMaker => (g: Game): Screen => {
@@ -97,9 +98,14 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   if (trial) { mission.classList.add("defi"); mission.querySelector("img")!.replaceWith(icon("epees")); mission.querySelector("b")!.remove(); mission.querySelector("p")!.after(bans(g, trial.of, trial.c)); }
 
   const back = () => { if (mode === "jouer") edit(); else void g.go(arcScreen(arc)); };
-  const gridButton = iconButton("map-trifold", "Montrer le repère", () => { stage.grid = !stage.el.classList.contains("reperee"); g.cue("ui_click"); });
-  const el = h("main", { class: "ecran-atelier avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(scene.stage.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(scene.title), sub: trial ? tidyText(`Défi · ${trial.of.title}`) : steps("atelier"), right: trial ? [timer, iconButton("book-open", "Lexique", () => openWords(g))] : [iconButton("notebook", "Relire le carnet", () => recall()), iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); })] }),
+  const gridButton = iconButton("map-trifold", "Montrer le repère", () => { stage.grid = !stage.el.classList.contains("reperee"); g.cue("ui_click"); }); gridButton.addEventListener("click", (e) => e.stopPropagation());
+  const el = h("main", { class: "ecran-atelier avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(scene.stage.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(scene.title), sub: trial ? tidyText(`${trial.c.hors_serie ? words.hors_serie : "Défi"} · ${trial.of.title}`) : steps("atelier"), right: trial ? [timer, !phone && iconButton("book-open", "Lexique", () => openWords(g)), trial.c.id === "hors-serie" && hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); }, true)] : [iconButton("notebook", "Relire le carnet", () => recall()), !phone && iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); })] }),
     h("div", { class: "contenu" }, reserve, h("section", { class: "etabli" }, h("header", null, tabs), plan, ed.bar), h("section", { class: "vue" }, frame, verdict, trials, controls, mission)));
+  // Sur téléphone, la petite scène s'agrandit d'un toucher, et la mission s'ouvre en grand.
+  if (phone) {
+    const zoom = h("button", { type: "button", class: "btn b-jaune round agrandir", "aria-label": "Voir la scène en grand", onclick: (e: Event) => { e.stopPropagation(); big(!el.classList.contains("en-grand")); } }, icon("corners-out")), big = (on: boolean) => { el.classList.toggle("en-grand", on); zoom.replaceChildren(icon(on ? "corners-in" : "corners-out")); g.cue("ui_click"); };
+    frame.append(zoom); frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial) mission.addEventListener("click", () => recall());
+  }
   gridButton.classList.add("btn-repere"); frame.append(gridButton); trials.hidden = true;
   function recall(): void { g.cue("page_turn"); const facts = scene.escape_clues.flatMap((c) => c.reveals.map((f) => ({ c, f }))).filter(({ c }) => s.skipped || s.investigation.opened.includes(c.id)); g.dialog(h("div", { class: "feuille petite rappel" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Mon carnet"), h("p", { class: "mission-rappel" }, h("b", null, "Mission : "), g.text(scene.unlock.mission)), h("ul", null, facts.map(({ c, f }) => h("li", null, h("small", null, c.name), h("p", null, g.text(f.evidence.replace(/\s*[|/]\s+/g, " · "))))))), { label: "Carnet" }); }
 
@@ -108,7 +114,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     key: (e) => {
       const k = e.key, ctrl = e.ctrlKey || e.metaKey; if (ctrl && k === "Enter") { begin(); return true; }
       if (e.target instanceof HTMLInputElement && e.target.type === "text") return; if (k === "Escape" && !ed.holding && !ed.chosen && mode === "jouer") { edit(); return true; } if (ed.key(e)) return true; if (ctrl || e.altKey) return; if (k === "Escape") return true;
-      if (k.toLowerCase() === "i") { (el.querySelector(".indice") as HTMLElement | null)?.click(); return true; } if (k.toLowerCase() === "m") { (el.querySelector(".son") as HTMLElement).click(); return true; }
+      if (k.toLowerCase() === "i") { (el.querySelector(".indice") as HTMLElement | null)?.click(); return true; } if (k.toLowerCase() === "m") { (el.querySelector(".son") as HTMLElement | null)?.click(); return true; }
       if (mode === "jouer") { if (k === " " && !(e.target instanceof HTMLButtonElement)) { halt.click(); return true; } if (k === "ArrowRight" && !(e.target as Element).closest("[type=range]")) { step.click(); return true; } if (k.toLowerCase() === "r") { show(shown); return true; } }
     } };
 };

@@ -125,10 +125,10 @@ export function validateContent(raw: RawContent): Report {
     for (const l of LEVELS) if (content.arcs.filter((a) => a.level === l).length !== 1) say(l, "il faut un arc, et un seul, par classe");
     unique(content.arcs.map((a) => a.id), "arcs", say);
     unique(content.arcs.flatMap((a) => a.scenes.map((s) => s.id)), "scènes", say);
-    unique(content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.new_words.map((w) => w.word.toLowerCase()))), "new_words", say);
+    unique(content.arcs.flatMap((a) => a.scenes.flatMap((s) => [...s.new_words, ...(s.hors_serie?.new_words ?? [])].map((w) => w.word.toLowerCase()))), "new_words", say);
     // Chaque famille sert vraiment, et chaque bloc est proposé au moins une fois.
-    const played = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => listOps(ownScripts(s.solution_ast)).map((o) => o.op))));
-    const offered = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.available_blocks)));
+    const played = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => [s.solution_ast, ...s.challenges.map((x) => x.solution_ast)].flatMap((x) => listOps(ownScripts(x))).map((o) => o.op))));
+    const offered = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => [...s.available_blocks, ...(s.hors_serie?.available_blocks ?? []), ...s.challenges.flatMap((x) => x.lend ?? [])])));
     for (const f of palette!.families) if (!palette!.blocks.some((b) => b.family === f.id && played.has(b.op))) say(f.name, "aucune solution n'utilise cette famille de blocs");
     // Un arc doit s'appuyer sur les blocs de sa classe, pas seulement sur ceux d'avant.
     for (const a of content.arcs) if (!a.scenes.some((s) => listOps(ownScripts(s.solution_ast)).some((o) => palette!.blocks.find((b) => b.op === o.op)?.level === a.level))) say(a.level, "aucun bloc nouveau dans les solutions de cet arc");

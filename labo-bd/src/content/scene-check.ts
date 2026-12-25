@@ -24,7 +24,8 @@ export function checkBubbles(bubbles: readonly Bubble[], at: string, c: Content,
   for (const b of bubbles) if (b.who && b.who !== "hero" && !c.casting.cast.some((m) => m.id === b.who)) say(at, `personnage inconnu : « ${b.who} »`);
 }
 
-export function checkScene(scene: Scene, c: Content, say: Say): void {
+/** `beyond` : un hors-série, qui a le droit de dépasser le programme de la classe. */
+export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): void {
   const { stage, validation_rules: rules } = scene, { view } = stage;
   const actors = new Map(stage.actors.map((a) => [a.id, a])), zones = new Map(stage.zones.map((z) => [z.id, z]));
   const boxes = new Set(stage.variables.map((v) => v.name)), lists = new Set(stage.lists.map((l) => l.name)), messages = new Set(stage.messages);
@@ -98,12 +99,14 @@ export function checkScene(scene: Scene, c: Content, say: Say): void {
   for (const op of scene.available_blocks) {
     const def = c.palette.blocks.find((b) => b.op === op);
     if (!def) say("available_blocks", `bloc inconnu : « ${op} »`);
-    else if (!knownAt(def.level, scene.level)) say("available_blocks", `« ${op} » n'est vu qu'en ${def.level}`);
+    else if (!beyond && !knownAt(def.level, scene.level)) say("available_blocks", `« ${op} » n'est vu qu'en ${def.level}`);
+    else if (!beyond && def.bonus) say("available_blocks", `« ${op} » est hors programme : réserve-le à un hors-série`);
   }
 
   // Scripts
-  checkAst(scene.starter_ast, "starter_ast", { palette: c.palette, scene, allowHoles: true }, say);
-  checkAst(scene.solution_ast, "solution_ast", { palette: c.palette, scene, allowHoles: false }, say);
+  const at = beyond ? { stage, available_blocks: scene.available_blocks } : scene;
+  checkAst(scene.starter_ast, "starter_ast", { palette: c.palette, scene: at, allowHoles: true }, say);
+  checkAst(scene.solution_ast, "solution_ast", { palette: c.palette, scene: at, allowHoles: false }, say);
   checkLoops(scene.starter_ast, "starter_ast", scene, say);
   checkLoops(scene.solution_ast, "solution_ast", scene, say);
   const locked = (ast: Scene["starter_ast"]) => JSON.stringify(ast.scripts.filter((s) => s.locked));

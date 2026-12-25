@@ -9,9 +9,10 @@ import { titleScreen } from "./title.ts";
 import { studioScreen } from "./studio.ts";
 import { wardrobeScreen } from "./wardrobe.ts";
 import { trophiesScreen } from "./trophies.ts";
+import { phone } from "./phone.ts";
 
 export function topBar(g: Game, o: { back?: { label: string; go: () => void }; title: Kid; sub?: Kid; right?: Kid }): HTMLElement {
-  return h("header", { class: "barre" }, o.back && iconButton("arrow-left", o.back.label, () => { g.cue("ui_click"); o.back!.go(); }, { key: "Échap" }), h("div", { class: "titre" }, h("h1", null, o.title), o.sub && h("div", { class: "sous" }, o.sub)), h("div", { class: "droite" }, o.right, muteButton(g), iconButton("gear-six", "Menu et réglages", () => openMenu(g))));
+  return h("header", { class: "barre" }, o.back && iconButton("arrow-left", o.back.label, () => { g.cue("ui_click"); o.back!.go(); }, { key: "Échap" }), h("div", { class: "titre" }, h("h1", null, o.title), o.sub && h("div", { class: "sous" }, o.sub)), h("div", { class: "droite" }, o.right, !phone && muteButton(g), iconButton("gear-six", "Menu et réglages", () => openMenu(g))));
 }
 export function muteButton(g: Game): HTMLButtonElement {
   const b = iconButton("speaker-high", "Couper le son", () => { const s = g.profile.settings; g.save({ ...g.profile, settings: { ...s, muted: !s.muted } }); g.applySettings(); paint(); }, { key: "M", cls: "son" });
@@ -38,7 +39,7 @@ function askReset(g: Game): void {
 /** Lexique : les mots du jeu, et ceux des scènes déjà rencontrées. */
 export function openWords(g: Game, first?: string): void {
   g.cue("page_turn");
-  const met = g.content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.new_words)).filter((w) => g.profile.words.includes(w.word)), seen = new Set<string>(), all = [...met, ...g.content.guide.words].filter((w) => !seen.has(w.word) && seen.add(w.word)).sort((a, b) => a.word.localeCompare(b.word, "fr"));
+  const met = g.content.arcs.flatMap((a) => a.scenes.flatMap((s) => [...s.new_words, ...(s.hors_serie?.new_words ?? [])])).filter((w) => g.profile.words.includes(w.word)), seen = new Set<string>(), all = [...met, ...g.content.guide.words].filter((w) => !seen.has(w.word) && seen.add(w.word)).sort((a, b) => a.word.localeCompare(b.word, "fr"));
   const families = g.content.palette.families;
   g.dialog(h("div", { class: "feuille lexique" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Lexique"), h("dl", null, all.map((w) => h("div", { class: w.word === first ? "vise" : "" }, h("dt", null, w.word), h("dd", null, tidyText(w.meaning))))), h("h3", null, "Les familles de blocs"), h("dl", { class: "familles" }, families.map((f) => h("div", null, h("dt", { style: { background: f.color, "border-color": f.border } }, icon(f.icon), f.name), h("dd", null, tidyText(f.description)))))), { label: "Lexique" });
 }

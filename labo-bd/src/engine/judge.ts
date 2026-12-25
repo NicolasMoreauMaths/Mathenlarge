@@ -10,6 +10,8 @@ import { same } from "./sandbox/values.ts";
 /** Réussite, blocage scénarisé (le héros s'est fait prendre) ou écart de logique (rien ne l'arrête, mais le but n'est pas atteint). */
 export type Outcome = "success" | "blocked" | "logic_gap";
 /** Distance permise autour d'un point à atteindre. */
+/** Deux bulles qui se chevauchent d'un battement (un script démarré par un message part un peu après) se suivent quand même. */
+const OVERLAP = 0.12;
 const POSITION_MARGIN = 2;
 
 export interface CaseResult {
@@ -40,7 +42,7 @@ function reached(g: Goal, box: Sandbox): boolean {
   switch (g.type) {
     case "said": return said.some((l) => has(l, g));
     case "not_said": return !said.some((l) => has(l, g));
-    case "said_in_order": return said.length === g.lines.length && said.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= said[i - 1]!.end - 1e-6));
+    case "said_in_order": return said.length === g.lines.length && said.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= said[i - 1]!.end - OVERLAP));
     case "in_zone": { const a = view.actors[g.actor]!, z = zone(g.zone); return Math.abs(a.x - z.x) <= z.w / 2 + 1e-6 && Math.abs(a.y - z.y) <= z.h / 2 + 1e-6; }
     case "position": { const a = view.actors[g.actor]!; return Math.hypot(a.x - g.x, a.y - g.y) <= POSITION_MARGIN; }
     case "touched_in_order": return sameList(box.touched[g.actor]!.filter((z) => g.zones.includes(z)), g.zones);

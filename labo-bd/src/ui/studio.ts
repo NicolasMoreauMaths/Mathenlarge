@@ -14,6 +14,7 @@ import { blockEditor } from "./editor.ts";
 import { boom, focus, overlay, puff, scatter } from "./effects.ts";
 import type { Game, Screen, ScreenMaker } from "./game.ts";
 import { openWords, topBar } from "./hud.ts";
+import { phone } from "./phone.ts";
 import { StageView } from "./stage.ts";
 import { titleScreen } from "./title.ts";
 
@@ -110,7 +111,7 @@ export const makeScreen = (start: Creation): ScreenMaker => (g: Game): Screen =>
   const advice = h("ol", { class: "etapes-libres" }, bank.steps.map((s) => h("li", null, tidyText(s))));
   const back = () => { if (mode === "jouer") edit(); else void g.go(g.profile.creations.length ? galleryScreen : titleScreen); };
   const gridButton = iconButton("map-trifold", "Montrer le repère", () => { grid = !grid; stage.grid = grid; g.cue("ui_click"); }, { cls: "btn-repere" });
-  const el: HTMLElement = h("main", { class: "ecran-atelier libre avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(x.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(bank.title), sub: tidyText(bank.intro), right: iconButton("book-open", "Lexique", () => openWords(g)) }),
+  const el: HTMLElement = h("main", { class: "ecran-atelier libre avec-barre", "data-mode": "ecrire", style: { "--decor": `url(${place(x.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(bank.title), sub: tidyText(bank.intro), right: !phone && iconButton("book-open", "Lexique", () => openWords(g)) }),
     h("div", { class: "contenu" }, left, h("section", { class: "etabli" }, h("header", null, ed.tabs), ed.plan, ed.bar), h("section", { class: "vue" }, frame, h("div", { class: "commandes" }, run, again, halt, clock, leave), advice, h("div", { class: "film-rang" }, film, toBoard))));
   mount(); frame.append(gridButton, panelBox, shot);
   return { el, back, leave: () => { cancelAnimationFrame(raf); ed.close(); stage.destroy(); }, ready: () => { void document.fonts.ready.then(() => { ed.open(); choices(); roll(); }); }, key: (e) => {
@@ -142,6 +143,6 @@ export const boardScreen = (start: Creation): ScreenMaker => (g: Game): Screen =
     const a = h("a", { href: URL.createObjectURL(blob), download: `${(x.title || bank.untitled).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "planche"}.png` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); g.cue("scene_win"); const b = canvas.getBoundingClientRect(); scatter(overlay(), b.left + b.width / 2, b.top + b.height / 2, 26, 420); g.toast("Ta planche est enregistrée dans tes téléchargements.");
   }
   const back = () => void g.go(makeScreen(x));
-  const el = h("main", { class: "ecran-planche-libre avec-barre", style: { "--decor": `url(${place(x.backdrop)})` } }, topBar(g, { back: { label: "Retour à la fabrique", go: back }, title: "Ma planche", sub: "Clique sur une case pour la retoucher." }), h("div", { class: "contenu" }, h("div", { class: "papier-planche" }, canvas, hits as unknown as Node), h("aside", { class: "cote-planche" }, title, side, h("footer", null, button("Autre mise en page", () => { g.cue("page_turn"); change({ ...x, layout: (x.layout + 1) % 4 }); }, { icon: "shuffle" }), button("Enregistrer l'image", () => void keepImage(), { look: "jaune", big: true, icon: "download-simple" })))));
+  const el = h("main", { class: "ecran-planche-libre avec-barre", style: { "--decor": `url(${place(x.backdrop)})` } }, topBar(g, { back: { label: "Retour à la fabrique", go: back }, title: "Ma planche", sub: "Touche une case pour la retoucher." }), h("div", { class: "contenu" }, h("div", { class: "papier-planche" }, canvas, hits as unknown as Node), h("aside", { class: "cote-planche" }, title, side, h("footer", null, button("Autre mise en page", () => { g.cue("page_turn"); change({ ...x, layout: (x.layout + 1) % 4 }); }, { icon: "shuffle" }), button("Enregistrer l'image", () => void keepImage(), { look: "jaune", big: true, icon: "download-simple" })))));
   return { el, back, ready: () => { paint(); panel(); }, key: (e) => { if (e.key === "Escape") { back(); return true; } } };
 };
