@@ -58,6 +58,9 @@ export class Office {
   k = 1;
   /** fenêtre étroite ou presque carrée : tout se range l'un sous l'autre */
   narrow = false;
+  low = false;
+  /** largeur de la radio posée près de la copie */
+  radio = 200;
   /** fenêtre moyenne : la copie se range à gauche, la fiche d'erreur prend la place des tampons */
   mid = false;
   /** le milieu de la copie, en pixels */
@@ -185,16 +188,21 @@ export class Office {
     measure(d);
     d.resize();
     const { w, h: height } = d, narrow = this.narrow = w / height < 1.2, set = (name: string, x: number) => this.el.style.setProperty(name, `${x}px`);
-    const mid = this.mid = !narrow && w / height < 1.62;
+    // téléphone couché : la copie large à gauche ; la consigne, la radio et les tampons (ou la fiche) à droite
+    const low = this.low = !narrow && height < 520, mid = this.mid = low || (!narrow && w / height < 1.62);
     this.el.classList.toggle("narrow", narrow);
     this.el.classList.toggle("mid", mid);
-    const k = this.k = narrow ? Math.min(w / 620, 1) : mid ? Math.min(height / 900, (w - 82) / 1096) : Math.min(height / 900, w / 1620);
-    const c = this.centre = mid ? 74 + 316 * k + (w - 82 - 1096 * k) * 0.45 : w / 2;
+    this.el.classList.toggle("low", low);
+    const k = this.k = narrow ? Math.min(w / 620, 1) : low ? height / 900 : mid ? Math.min(height / 900, (w - 82) / 1096) : Math.min(height / 900, w / 1620);
+    const wide = Math.min(480, Math.max((w - 84) * 0.55, Math.min(350, w - 316))), side = Math.min(380, w - 88 - wide), px = 80 + wide + (w - 88 - wide - side) / 2;
+    const c = this.centre = low ? 72 + wide / 2 : mid ? 74 + 316 * k + (w - 82 - 1096 * k) * 0.45 : w / 2;
     set("--k", k);
-    const cw = narrow ? Math.min(w - 12, 600) : 632 * k, ch = narrow ? Math.min(height - 62 - 136, cw * 1.5) : 860 * k, cy = narrow ? 62 + (height - 62 - 136 - ch) / 2 : (height - ch) / 2;
+    const cw = narrow ? Math.min(w - 12, 600) : low ? wide : 632 * k, ch = low ? height - 10 : narrow ? Math.min(height - 62 - 136, cw * 1.5) : 860 * k, cy = narrow ? 62 + (height - 62 - 136 - ch) / 2 : (height - ch) / 2;
     set("--cw", cw); set("--ch", ch); set("--cx", c - cw / 2); set("--cy", cy);
-    set("--px", c + 366 * k); set("--py", height / 2 - 400 * k);
-    set("--tx", narrow ? w / 2 - 135 : c + 350 * k); set("--ty", narrow ? height - 134 : height / 2 + 132 * k);
+    set("--px", low ? px : c + 366 * k); set("--py", low ? 6 : height / 2 - 400 * k); set("--rw", side);
+    // étroit : la radio tient entière à gauche des tampons
+    this.radio = narrow ? Math.min(200, Math.max(88, w - 236 - 26)) : low ? Math.min(150, (height - 222) / 0.72) : 330 * k;
+    set("--tx", narrow ? Math.max((w - 236) / 2, this.radio + 20) : low ? px + (side - 224) / 2 : c + 350 * k); set("--ty", narrow || low ? height - 134 : height / 2 + 132 * k);
     for (const f of this.onLayout) f();
     this.show(d.t);
     this.placeBubble();
