@@ -119,12 +119,14 @@ class Sound {
   private next = 0;
   private rumble: { stop: () => void } | null = null;
 
-  /** Les navigateurs n'autorisent le son qu'après un premier geste : tout commence là. */
+  /** Souvent, les navigateurs n'autorisent le son qu'après un premier geste : tout commence là. */
   listen(): void {
     const wake = () => {
       try { if (this.ctx) void this.ctx.resume(); else this.open(); } catch { /* pas d'audio ici : tant pis */ }
     };
     for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, wake, { capture: true, once: true });
+    // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+    (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(wake);
     document.addEventListener("visibilitychange", () => { if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); });
     setInterval(() => this.pump(), 60);
   }

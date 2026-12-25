@@ -1,6 +1,6 @@
 // Les bruitages et la musique. Ce fichier ne connaît aucun son : il joue ce qu'audio.json (fichiers)
 // et sons.json (notes) associent au MOMENT signalé ou à l'ÉCRAN affiché.
-// Rien n'est téléchargé tant que le son est coupé, et rien ne joue avant le premier geste (règle des navigateurs).
+// Rien n'est téléchargé tant que le son est coupé, et rien ne joue avant que le navigateur l'autorise (à l'ouverture ou au premier geste).
 import { M } from "./contexte.ts";
 import { profil } from "./sauvegarde.ts";
 import { jouerNotes } from "./synthe.ts";
@@ -115,6 +115,8 @@ export function installerSons(): void {
     if (profil.son && (ctx?.state === "suspended" || pistes.some((p) => p.but && p.el.paused))) actualiserSons();
   };
   for (const ev of ["pointerdown", "pointerup", "keydown"]) document.addEventListener(ev, debloquer, true);
+  // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+  (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(debloquer);
   document.addEventListener("visibilitychange", () => { if (document.hidden) for (const p of pistes) p.el.pause(); else actualiserSons(); });
 }
 /** Pour les essais automatiques */

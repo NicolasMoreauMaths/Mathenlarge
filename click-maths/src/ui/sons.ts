@@ -52,5 +52,7 @@ export function brancherSons(): void {
     if (audio && (premier || audio.state !== "running")) void audio.resume().then(suivreMusique);
   };
   for (const e of ["pointerdown", "pointerup", "click", "keydown"]) addEventListener(e, geste, { capture: true, passive: true });
+  // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+  (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(geste);
   document.addEventListener("visibilitychange", suivreMusique);
 }
