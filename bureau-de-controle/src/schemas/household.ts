@@ -7,7 +7,7 @@ import { Id, NonNegInt, PosInt, Text, uniqueList } from "./common.ts";
 const Ids = uniqueList(Id).default([]);
 
 /** Dessins disponibles : une icône par dépense, et certains animent la pièce. */
-export const PICTURES = ["rent", "meal", "heating", "medicine", "doctor", "repair", "cake", "coat", "bill"] as const;
+export const PICTURES = ["rent", "meal", "heating", "medicine", "doctor", "repair", "cake", "bill"] as const;
 /** Ce qu'une situation change dans la pièce. */
 export const EFFECTS = ["none", "cold", "hungry", "sick", "broken"] as const;
 

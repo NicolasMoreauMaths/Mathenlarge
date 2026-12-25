@@ -20,7 +20,10 @@ export const STATIONS = [
   { id: "swing", name: "Swing 95", mhz: 95.2, genre: "électro-swing" }, { id: "tango", name: "Radio Tango", mhz: 98.9, genre: "tango" },
   { id: "funk", name: "Funk 102", mhz: 102.5, genre: "funk" }, { id: "lofi", name: "Café Lofi", mhz: 106.1, genre: "lofi" },
 ] as const;
-type Track = (typeof STATIONS)[number]["id"];
+export type Track = (typeof STATIONS)[number]["id"];
+
+/** Le tempo de chaque morceau, et le premier temps, en secondes. */
+const BEAT: Record<Track, [bpm: number, first: number]> = { lofi: [95, 0.039], bossa: [140.32, 0.029], funk: [112.25, 0.033], ragtime: [103.03, 0.042], swing: [140, 0.253], tango: [121.02, 0.051] };
 
 /** Où l'on est : au poste, on entend la radio ; ailleurs, un morceau choisi pour l'écran. */
 export type Mood = "title" | "home" | "end" | "office" | "none";
@@ -101,7 +104,7 @@ class Sound {
   private settings: Settings | null = null;
   private mood: Mood = "none";
   private buffers = new Map<string, AudioBuffer>();
-  private playing: { source: AudioBufferSourceNode; gain: GainNode; track: Track } | null = null;
+  private playing: { source: AudioBufferSourceNode; gain: GainNode; track: Track; since: number } | null = null;
   private wanted: Track | null = null;
   private tuning = 0;
   private hushed = 1;
@@ -272,13 +275,21 @@ class Sound {
       this.slide(gain.gain, 1, 0.12);
       source.connect(gain).connect(this.lines.set);
       // comme une vraie station : l'émission continue pendant qu'on écoute les autres
-      source.start(0, office ? this.ctx.currentTime % buffer.duration : 0);
-      this.playing = { source, gain, track };
+      const now = this.ctx.currentTime, from = office ? now % buffer.duration : 0;
+      source.start(0, from);
+      this.playing = { source, gain, track, since: now - from };
       if (office) this.onRadio();
     });
   }
   /** La musique s'efface pendant un moment important (1 : normale). */
   hush(x: number): void { this.hushed = x; if (this.ctx) this.volume(); }
+  /** La mesure du morceau qui passe : `turn` avance de 0 à 1 en deux temps. null : pas de musique à entendre. */
+  beat(): { track: Track; turn: number } | null {
+    const p = this.playing, c = this.ctx;
+    if (!p?.source.buffer || c?.state !== "running" || !this.hushed) return null;
+    const [bpm, first] = BEAT[p.track], at = ((c.currentTime - (c.outputLatency || 0) - p.since) % p.source.buffer.duration) - first;
+    return { track: p.track, turn: (((at * bpm) / 120) % 1 + 1) % 1 };
+  }
   /** Force du son de la radio, de 0 à 1 : la lumière du cadran bat avec. */
   pulse(): number {
     if (!this.playing || this.ctx?.state !== "running") return 0;

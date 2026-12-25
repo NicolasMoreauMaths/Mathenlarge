@@ -14,10 +14,12 @@ import type { Person } from "../scene/office.ts";
 import type { Level } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
+import type { Memory } from "../engine/story.ts";
+import { photo } from "./memories.ts";
 import type { Choice, Encounter } from "../schemas/story.ts";
 import type { Settings, StampInput, StampResult } from "../schemas/save.ts";
 import type { Souvenir } from "../schemas/visitors.ts";
-import { copySheet, lineNumber, stampMark } from "./copy.ts";
+import { copySheet, oneLine, lineNumber, stampMark } from "./copy.ts";
 import { dialog, dialogOpen, fill, glue, h, iconButton, icon, reducedMotion, rich, signed } from "./dom.ts";
 import { createRadio } from "./radio.ts";
 import { sound } from "./sound.ts";
@@ -34,7 +36,9 @@ export type DeskProps = {
   change: (part: Partial<Settings>) => void;
   status: () => Status;
   /** ce qui est écrit sur les boutons de la bande de gauche */
-  menu: { home: () => void; rules: () => void; help: () => void; mute: () => void; settings: () => void };
+  menu: { home: () => void; rules: () => void; help: () => void; mute: () => void; settings: () => void; memories: () => void };
+  /** photos déjà punaisées */
+  memories: Memory[];
 };
 export type CopyTask = {
   dossier: Dossier; directive: Directive; guest: Guest; codes: string[]; fresh: string[]; strict: boolean;
@@ -46,7 +50,10 @@ export type CopyTask = {
   stamp: (input: StampInput) => { ok: true; result: StampResult } | { ok: false; problem: StampProblem | "day_over" };
   next: () => void;
 };
-export type MeetTask = { encounter: Encounter; person: Person; options: Option[]; timed: boolean; part: number; choose: (c: Choice) => void; next: () => void };
+/** Les places des photos sur le tableau de liège du mur, en points de l'image du guichet. */
+const BOARD = { left: 1500, top: 96 }, SPOTS = [1572, 1720, 1864], PHOTO_W = 128, PHOTO_V = 108;
+
+export type MeetTask = { encounter: Encounter; person: Person; options: Option[]; timed: boolean; part: number; choose: (c: Choice) => Memory | null; next: () => void };
 
 const STAMPS = ["approve", "reject"] as const;
 const SHAKE: Keyframe[] = [{ translate: "-9px 0" }, { translate: "9px 0" }, { translate: "0 0" }];
@@ -87,6 +94,8 @@ export class Desk {
   private reason: string | null = null;
   private stroke = 0;
   private notes = 0;
+  private pinned = 0;
+  private board!: HTMLElement;
   private endDrag: (() => void) | null = null;
 
   constructor(p: DeskProps, people: string[], first: string | null, hour: number) {
@@ -104,15 +113,21 @@ export class Desk {
     });
     const mute = iconButton("sound", "", menu.mute);
     const items = [["home", t.common.home, menu.home], ["rules", t.desk.notebook, menu.rules], ["help", t.common.help, menu.help]] as const;
-    const strip = h("nav", { class: "strip" }, items.map(([i, label, act]) => iconButton(i, label, act)), mute, iconButton("gear", t.settings.title, menu.settings));
+    const radio = iconButton("radio", t.radio.label, () => this.radio.take());
+    radio.classList.replace("radio", "only-mid");
+    const strip = h("nav", { class: "strip" }, items.map(([i, label, act]) => iconButton(i, label, act)), mute, radio, iconButton("gear", t.settings.title, menu.settings));
     const more = iconButton("menu", t.desk.menu, () => dialog(fill(t.common.day, { n: p.day }), [h("p", { class: "small" }, p.title), this.meter.cloneNode(true)],
-      [...items.map(([, label, act]) => ({ label, act })), { label: t.settings.title, act: menu.settings }, { label: t.common.close, primary: true }]));
+      [...items.map(([, label, act]) => ({ label, act })), { label: t.memories.title, act: menu.memories }, { label: t.settings.title, act: menu.settings }, { label: t.common.close, primary: true }], "menu"));
     more.classList.add("more");
     o.wall.append(art("plan", "plan"), h("div", { class: "today" }, h("b", {}, fill(t.common.day, { n: p.day })), h("span", {}, p.title), h("ol")));
-    this.advice.addEventListener("click", () => { if (this.free && o.narrow && this.reason) this.tick(null); });
+    this.board = h("button", { type: "button", class: "board-button", "aria-label": t.memories.open, title: t.memories.title, onclick: () => { sound.effect("fiche"); menu.memories(); } });
+    o.wall.append(this.board);
+    p.memories.slice(-3).forEach((m) => this.pin(m));
+    this.advice.addEventListener("click", () => { if (this.free && (o.narrow || o.mid) && this.reason) this.tick(null); });
     o.table.append(this.advice, this.papers, this.options, this.highlighter, this.pen);
     o.el.append(...this.things.map((x) => x.el), this.thingSays, o.table, this.stamps, ...this.radio.parts, h("div", { class: "side" }, strip, h("div", { class: "gauges" }, this.clock, this.meter)), more, this.shade, this.printer);
     o.el.insertBefore(h("h1", { tabindex: "-1", class: "unseen" }, `${fill(t.common.day, { n: p.day })} · ${p.title}`), o.el.firstChild);
+    o.loves = Object.fromEntries(content.visitors.visitors.map((v) => [v.portrait ?? v.id, v.loves]));
     o.el.classList.toggle("timed", p.timed);
     o.onLayout.push(() => this.layout());
     o.followers.push((at, clear) => this.follow(at, clear));
@@ -155,7 +170,7 @@ export class Desk {
       const right = open || narrow ? Math.max(62, w / 2 - (narrow ? 135 : 696 * k)) : Math.min((w / 2 - 316 * k) / 2 + wide / 2 + 20 * k, w / 2 - 340 * k);
       const zm = Math.min(1, (w - 16) / 600, (height - 40) / 526);
       return {
-        desk: { x: (a.x + b.x) / 2 - 300 * z, y: a.y - 400 * z, z, r: 0 }, table: { x: right - wide, y: height - 430 * zt - (narrow ? 2 : 14 * k), z: zt, r: narrow ? -3 : -7 },
+        desk: { x: (a.x + b.x) / 2 - 300 * z, y: a.y - 400 * z, z, r: 0 }, table: { x: o.mid ? -wide - 30 : right - wide, y: height - 430 * zt - (narrow ? 2 : 14 * k), z: zt, r: narrow ? -3 : -7 },
         hand: { x: (w - 600 * zm) / 2, y: (height - 514 * zm) / 2, z: zm, r: 0 },
       };
     }, animate);
@@ -190,7 +205,7 @@ export class Desk {
       x.front.style.opacity = String(1 - seen);
       x.top.style.opacity = String(seen);
       // pas de place à côté de la copie sur un écran étroit : l'objet reste au bord du bureau
-      const hide = o.narrow ? clamp(at * 3, 0, 1) : 0;
+      const hide = o.narrow || o.mid ? clamp(at * 3, 0, 1) : 0;
       x.el.style.opacity = hide ? String(1 - hide) : "";
       x.el.style.visibility = hide === 1 ? "hidden" : "";
     });
@@ -216,15 +231,15 @@ export class Desk {
     await a.finished.catch(() => {});
   }
   private rest(ms = 1): Promise<unknown> {
-    const { narrow, k, decor: { w, h: height } } = this.office;
-    return narrow ? Promise.all([this.move(this.highlighter, w + 40, height * 0.6, -30, ms), this.move(this.pen, w + 40, height * 0.75, -30, ms)])
-      : Promise.all([this.move(this.highlighter, w / 2 + 395 * k, height / 2 - 12 * k, 7, ms), this.move(this.pen, w / 2 + 400 * k, height / 2 + 62 * k, -3, ms)]);
+    const { narrow, mid, k, centre: c, el, decor: { w, h: height } } = this.office, away = narrow || (mid && el.classList.contains("marked") && !el.classList.contains("ticked"));
+    return away ? Promise.all([this.move(this.highlighter, w + 40, height * 0.6, -30, ms), this.move(this.pen, w + 40, height * 0.75, -30, ms)])
+      : Promise.all([this.move(this.highlighter, c + 395 * k, height / 2 - 12 * k, 7, ms), this.move(this.pen, c + 400 * k, height / 2 + 62 * k, -3, ms)]);
   }
-  private setFree(yes: boolean): void { this.free = yes; this.office.el.classList.toggle("free", yes); if (yes) this.radio.hint(); }
+  private setFree(yes: boolean): void { this.free = yes; this.office.el.classList.toggle("free", yes); if (yes && !this.office.mid) this.radio.hint(); }
   private say(text: string): void { this.advice.firstChild!.textContent = glue(text); this.advice.classList.toggle("empty", !text); }
   private advise(): void {
-    const t = this.p.content.texts.desk, touch = this.office.narrow, required = this.task?.directive.reason_required;
-    this.say(!this.free ? "" : !this.line ? (touch ? t.advice_read_touch : t.advice_read) : !this.reason ? (required ? t.advice_reason : t.advice_reason_free)
+    const t = this.p.content.texts.desk, touch = this.office.narrow || this.office.mid, required = this.task?.directive.reason_required;
+    this.say(!this.free ? "" : !this.line ? (this.office.narrow ? t.advice_read_touch : t.advice_read) : !this.reason ? (required ? t.advice_reason : t.advice_reason_free)
       : fill(touch ? t.advice_reject_touch : t.advice_reject, { label: this.label(this.reason) }));
   }
   private label(code: string): string { return this.p.content.faultCodes[code]!.label; }
@@ -258,8 +273,8 @@ export class Desk {
     await this.move(this.highlighter, x2, y - 2, -34, 380, easing);
     if (turn !== this.stroke || this.gone) return;
     if (!o.el.classList.contains("marked")) {
-      sound.effect("fiche", { pan: o.narrow ? 0 : -0.35 });
-      if (!o.narrow) sound.effect("agrafe", { at: 0.42, pan: -0.25 });
+      sound.effect("fiche", { pan: o.narrow ? 0 : o.mid ? 0.35 : -0.35 });
+      if (!o.narrow && !o.mid) sound.effect("agrafe", { at: 0.42, pan: -0.25 });
     }
     o.el.classList.add("marked");
     this.placeRadio(true);
@@ -288,7 +303,7 @@ export class Desk {
   private async pick(code: string, i: number): Promise<void> {
     if (!this.free) return;
     if (this.reason === code) { this.tick(null); return; }
-    const c = this.form.querySelector(`[data-code="${code}"] i`)!.getBoundingClientRect(), turn = this.stroke, narrow = this.office.narrow;
+    const c = this.form.querySelector(`[data-code="${code}"] i`)!.getBoundingClientRect(), turn = this.stroke, { narrow, mid } = this.office;
     this.office.el.classList.remove("ticked");
     this.reason = code;
     this.paintCases(code);
@@ -296,9 +311,9 @@ export class Desk {
     sound.effect(i % 2 ? "coche-2" : "coche-1", { pan: this.office.pan(c.left) });
     await this.move(this.pen, c.left + c.width * 0.45, c.bottom - 3, -48, 90);
     await this.move(this.pen, c.right + 6, c.top - 6, -44, 170);
-    void this.rest(380);
-    if (narrow) await this.office.wait(260);
-    if (turn === this.stroke && this.reason === code && !this.gone) this.tick(code);
+    if (!mid) void this.rest(380);
+    if (narrow || mid) await this.office.wait(260);
+    if (turn === this.stroke && this.reason === code && !this.gone) { this.tick(code); if (mid) void this.rest(380); }
   }
 
   /** La feuille est réduite juste ce qu'il faut pour tenir dans son cadre. */
@@ -307,7 +322,9 @@ export class Desk {
     if (!s.firstElementChild) return;
     for (let f = 1; f > 0.5; f -= 0.04) {
       s.style.setProperty("--fit", f.toFixed(2));
-      if (s.scrollHeight <= s.clientHeight + 1 && ![...s.querySelectorAll<HTMLElement>(".tex")].some((x) => x.scrollWidth > x.clientWidth + 1)) break;
+      const lines = s.querySelector<HTMLElement>(".lines");
+      if (lines) oneLine(lines);
+      if (s.scrollHeight <= s.clientHeight + 1) break;
     }
   }
   private blank(): void {
@@ -335,7 +352,8 @@ export class Desk {
     o.setPaper(this.papers);
     this.fit();
     await o.enter({ portrait: g.visitor.portrait ?? g.visitor.id, name: g.visitor.name, voice: g.visitor.voice }, true);
-    await o.say(g.arrive);
+    // sa musique préférée passe à la radio : c'est la première chose qu'il dit
+    await o.say(!g.fixed && sound.beat()?.track === g.visitor.loves ? g.visitor.dance : g.arrive);
     await o.lean();
     this.setFree(true);
     this.advise();
@@ -503,8 +521,8 @@ export class Desk {
     this.shade.classList.remove("on");
     sound.hush(1);
     sound.effect("rend");
-    // punaisé au tableau de liège
-    const d = o.decor, n = this.notes++, u = [1600, 1718, 1836, 1912][n % 4]!, v = n > 2 ? 150 : 118, zz = 105 / k.offsetWidth, angle = [-4, 3, -2, 5][n % 4]!, pinned = k.cloneNode(true) as HTMLElement;
+    // punaisé au mur, à gauche du tableau
+    const d = o.decor, n = this.notes++, u = [1400, 1285, 1400, 1285][n % 4]!, v = [96, 128, 300, 322][n % 4]!, zz = 105 / k.offsetWidth, angle = [-4, 3, -2, 5][n % 4]!, pinned = k.cloneNode(true) as HTMLElement;
     pinned.removeAttribute("role");
     pinned.style.cssText = `left:${u - k.offsetWidth / 2}px;top:${v}px;width:${k.offsetWidth}px;transform:scale(${zz}) rotate(${angle}deg)`;
     const x = d.w / 2 + d.shift + (u - 1170) * d.S, y = d.h / 2 + (v - 450) * d.S, away = d.name === "tel" || x > d.w - 30;
@@ -556,7 +574,7 @@ export class Desk {
     this.options.querySelector<HTMLElement>(".card:not(:disabled)")?.focus({ preventScroll: true });
     const c = await decided;
     if (this.gone) return;
-    task.choose(c);
+    const memory = task.choose(c);
     o.el.classList.add("decided");
     if (c.stamp) {
       const r = this.zone.getBoundingClientRect(), g = this.flying(c.stamp, innerWidth * 0.86, innerHeight * 0.8), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -574,7 +592,42 @@ export class Desk {
     this.options.replaceChildren();
     await o.say(c.reply);
     await o.leave();
-    task.next();
+    if (memory) await this.develop(memory);
+    if (!this.gone) task.next();
+  }
+  /** La photo de la rencontre : elle se révèle, puis va se punaiser au tableau. Un clic la fait partir plus vite. */
+  private async develop(m: Memory): Promise<void> {
+    const o = this.office, d = o.decor, calm = reducedMotion(), el = photo(m);
+    el.classList.add("fresh");
+    el.setAttribute("role", "status");
+    el.prepend(h("small", { class: "unseen" }, this.p.content.texts.memories.new));
+    o.el.append(el);
+    sound.effect("cran");
+    sound.effect("ticket", { at: 0.1, v: 0.7 });
+    const W = el.offsetWidth, x = (d.w - W) / 2, y = Math.max(12, (d.h - el.offsetHeight) / 2), rest = `translate(${x}px,${y}px) rotate(-2deg)`;
+    el.style.transform = rest;
+    if (!calm) void el.animate([{ transform: `translate(${x}px,${-el.offsetHeight * 1.1}px) rotate(9deg)` }, { transform: rest }], { duration: 620, easing: "cubic-bezier(.2,1.2,.4,1)" });
+    await o.pause(900 + m.text.length * 42);
+    if (this.gone) return;
+    const u = SPOTS[this.pinned % SPOTS.length]!, X = d.w / 2 + d.shift + (u - 1170) * d.S, Y = d.h / 2 + (PHOTO_V - 450) * d.S, away = d.name === "tel" || X > d.w - 30, k = (PHOTO_W * d.S) / W;
+    const to = away ? "translate(14px,14px) scale(.06)" : `translate(${X - (PHOTO_W * d.S) / 2}px,${Y}px) scale(${k})`;
+    el.classList.add("flies");
+    await el.animate([{ transform: rest }, { transform: to }], { duration: calm ? 1 : 520, easing: "cubic-bezier(.5,0,.3,1)" }).finished.catch(() => {});
+    if (this.gone) return;
+    sound.effect("punaise", { pan: away ? -0.6 : 0.5 });
+    el.remove();
+    this.pin(m);
+    await o.wait(300);
+  }
+  private pin(m: Memory): void {
+    const n = this.pinned++, u = SPOTS[n % SPOTS.length]!, el = photo(m, "span");
+    el.classList.add("pinned");
+    el.setAttribute("aria-hidden", "true");
+    el.style.left = `${u - PHOTO_W / 2 - BOARD.left}px`;
+    el.style.top = `${PHOTO_V - BOARD.top}px`;
+    // trois places : la nouvelle photo recouvre la plus ancienne
+    if (this.board.children.length >= SPOTS.length * 2) this.board.firstElementChild!.remove();
+    this.board.append(el);
   }
 
   // ── clavier : 1 à 9 pour une ligne, V et R pour les tampons ──

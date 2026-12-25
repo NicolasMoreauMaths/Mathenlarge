@@ -21,6 +21,7 @@ export type Radio = {
   putDown: () => void;
   /** le mode d'emploi, dit une seule fois */
   hint: () => void;
+  take: () => void;
   refresh: () => void;
   destroy: () => void;
 };
@@ -142,7 +143,7 @@ export function createRadio(content: Content, settings: () => Settings, change: 
     parts: [veil, el, says], refresh, hint,
     follow: (x) => { if (at === x && last) return; at = x; if (!held) pose(); },
     replace: (f, animate = false) => { places = f; last = ""; pose(animate); },
-    putDown: () => hold(false),
+    putDown: () => hold(false), take: () => hold(true),
     destroy: () => { gone = true; clearTimeout(timer); document.removeEventListener("keydown", onKey); sound.onRadio = () => {}; },
   };
 }

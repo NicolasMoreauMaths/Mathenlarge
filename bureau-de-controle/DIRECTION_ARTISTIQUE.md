@@ -45,10 +45,17 @@ Depuis décembre 2026, tous les écrans partagent le même décor : images de sy
   copie ; la caméra descend sur le bureau. Tout se fait sur la copie : surligner la ligne, cocher le motif sur la
   fiche agrafée, tamponner. Une faute donne un ticket d'avertissement imprimé, à signer, puis épinglé au tableau.
 - **La radio** (`src/ui/radio.ts`) est un objet du bureau : on la prend en main pour changer de station (touche T) ou de volume.
+  Chaque visiteur a sa station préférée : quand elle passe, il danse en mesure, dans la file comme au guichet.
+- **Le tableau de souvenirs** (`src/ui/memories.ts`) : chaque rencontre laisse une photo, différente selon le choix fait. Elle se
+  punaise au mur ; un clic sur le liège (ou « Tes souvenirs » à l'accueil et dans le menu du téléphone) l'ouvre en grand.
 - **Le fleuve** (`src/scene/river.ts`) : matin, chantier du soir et nuit. Les grues posent les pièces gagnées **en fin de
-  journée**, jamais pendant les copies. En face, la maison éclairée est le but du voyage.
+  journée**, jamais pendant les copies. En face, la maison est le but du voyage :
+  elle s'allume et se décore en cinq étapes, à mesure que le pont avance (`houseStage`).
 - **Le salon** (`src/scene/room.ts`) : les dépenses cochées changent l'image tout de suite.
 - **Les objets achetés** le soir sont sur le guichet le lendemain, de face comme de dessus.
+- **Les menus** sont des objets du même monde (`src/ui/skin.css`) : cadre vert à coins de laiton, boutons en relief, cases en bois.
+  Jamais d'emoji ni de symbole de police : toutes les icônes sont des rendus 3D réunis sur `images/icones.webp`.
+- **Un calcul tient toujours sur une ligne** : l'écriture rétrécit avant de couper (`oneLine` dans `src/ui/copy.ts`).
 - Sans carte graphique, le même décor s'affiche en images fixes.
 
 ## Bulles

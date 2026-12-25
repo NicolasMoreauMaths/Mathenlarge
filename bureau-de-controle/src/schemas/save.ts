@@ -88,13 +88,15 @@ export const StoryState = z.strictObject({
   flags: z.array(Id),
   /** rencontres déjà faites */
   met: z.array(Id),
+  /** rencontre → numéro du choix fait, pour les photos du tableau (vide dans les parties d'avant) */
+  choices: z.record(Id, NonNegInt).default({}),
   /** pièces du chantier gagnées ou perdues par des choix */
   extra: z.number().int(),
   /** nombre de retours en arrière : les copies et les surprises changent à chaque essai */
   tries: NonNegInt,
 });
 export type StoryState = z.infer<typeof StoryState>;
-export const newStory = (): StoryState => ({ flags: [], met: [], extra: 0, tries: 0 });
+export const newStory = (): StoryState => ({ flags: [], met: [], choices: {}, extra: 0, tries: 0 });
 
 /** Ce que le joueur décide de payer un soir, en plus de l'obligatoire. */
 export type EveningChoice = { expenses: string[]; souvenirs: HomeState["souvenirs"]; /** objets de l'objectif */ goal?: number };

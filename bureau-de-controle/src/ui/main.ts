@@ -8,7 +8,7 @@ import { applyPay, currentDossier, directiveOf, isDayOver, netPay, stamp, tick, 
 import { activeCodes, freshCodes } from "../engine/eligibility.ts";
 import { eveningOf, settleEvening } from "../engine/evening.ts";
 import { recordDay, recordEnding, recordStamp, unlock } from "../engine/profile.ts";
-import { busyVisitors, choose, encounterNow, morningOf, optionsOf, outcomeOf, progressOf } from "../engine/story.ts";
+import { busyVisitors, choose, encounterNow, memoriesOf, memoryOf, morningOf, optionsOf, outcomeOf, progressOf } from "../engine/story.ts";
 import type { Encounter } from "../schemas/story.ts";
 import { createStore } from "../engine/store.ts";
 import { castDay } from "../scene/casting.ts";
@@ -24,6 +24,7 @@ import { briefingPage, homePage, ticketPage } from "./pages.ts";
 import { applySettings, settingsDialog } from "./settings.ts";
 import { sound } from "./sound.ts";
 import { endingPage, endingsDialog, introPage, morningPage } from "./story.ts";
+import { memoriesDialog } from "./memories.ts";
 import { announce, trophiesDialog } from "./trophies.ts";
 import { creditSite } from "./site.ts";
 
@@ -130,9 +131,12 @@ function home(fresh = false) {
     setMode: (m) => update(setMode(content, career!, m)),
     setStrict: (strict) => update({ ...career!, strict }),
     help, rewind: goBack, ending, settings: openSettings,
-    endings: () => endingsDialog(content, profile), achievements: () => trophiesDialog(content, profile),
+    memories: showMemories, endings: () => endingsDialog(content, profile), achievements: () => trophiesDialog(content, profile),
   }), undefined, true);
 }
+
+/** Le tableau de liège, en grand. */
+function showMemories() { memoriesDialog(content, career ? memoriesOf(content, career) : []); }
 
 /** Repartir du matin d'un jour déjà joué. */
 function goBack(day: number) {
@@ -179,8 +183,9 @@ function openBooth(c: Career): { desk: Desk; guests: Guest[] } {
       const money = now.strict || !counted ? now.balance : applyPay(now.balance, netPay(s.stamped) + s.extra, content.minBalance);
       return { done: s.stamped.length, total: s.pile.length, money, note: !counted ? t().desk.training : now.strict ? t().desk.strict : null };
     },
+    memories: memoriesOf(content, c),
     menu: {
-      home: () => { save(); home(); }, help, mute: toggleMute, settings: openSettings,
+      home: () => { save(); home(); }, help, mute: toggleMute, settings: openSettings, memories: showMemories,
       rules: () => dialog(t().desk.notebook, [h("ul", { class: "rule-list" }, activeCodes(content, directive, today.level).map((x) => ruleCard(content, x, today.day > 1 && freshCodes(content, directive).includes(x), today.level)))], [{ label: t().common.close, primary: true }], "large-dialog"),
     },
   }, people, meeting ? personOf(meeting).portrait : people[0] ?? null, today.stamped.length / Math.max(1, today.pile.length));
@@ -208,7 +213,7 @@ async function desk() {
   if (meeting) {
     void d.meet({
       encounter: meeting, person: personOf(meeting), options: optionsOf(content, c, meeting), timed: timeLeft(today) !== null && dossier !== null, part, next: desk,
-      choose: (choice) => { update(choose(content, career!, meeting, choice)); track(profile); },
+      choose: (choice) => { update(choose(content, career!, meeting, choice)); track(profile); return memoryOf(content, meeting, meeting.choices.indexOf(choice)); },
     });
     return;
   }
@@ -279,7 +284,7 @@ function evening() {
   sound.play("home");
   sound.effect("door");
   const e = eveningOf(content, career!, career!.evening!);
-  page(eveningPage(content, e, {
+  page(eveningPage(content, e, progressOf(content, career!).pieces, {
     settle: (choice) => {
       const { career: c, report } = settleEvening(content, career!, choice);
       update(c);

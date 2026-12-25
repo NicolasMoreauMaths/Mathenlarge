@@ -15,9 +15,9 @@ export const VIEWS: Record<"pc" | "tel", View> = {
   tel: { W: 1000, H: 2000, F: 1800, a: [-0.5, -1.5, 1.72, 20], b: [0, 0.2, 1.74, 90] },
 };
 /** Quelqu'un dans la file : `i` est l'image de sa marche. */
-export type Walker = { id: string; x: number; y: number; i: number; walking: boolean; step: number };
+export type Walker = { id: string; x: number; y: number; i: number; walking: boolean; step: number; /** où il en est de sa danse, sinon null ; et de combien il s'abaisse en battant la mesure */ dance?: number | null; bob?: number };
 /** La personne au guichet : colonne et rangée de son image, opacité, taille et décalage. */
-export type Front = { id: string; col: number; row: number; op: number; sc: number; tx: number; ty: number };
+export type Front = { id: string; col: number; row: number; op: number; sc: number; tx: number; ty: number; dance?: number | null };
 
 type Source = HTMLCanvasElement | ImageBitmap | HTMLImageElement;
 type Slot = { ready: Promise<void>; tex?: WebGLTexture; im?: Source; w: number; h: number };
@@ -78,6 +78,8 @@ export class Decor {
   canvas = document.createElement("canvas");
   mode: "gl" | "2d" = "2d";
   private slots = new Map<string, Slot>();
+  /** les images fabriquées, gardées pour les redonner si la carte graphique lâche */
+  private made = new Map<string, HTMLCanvasElement>();
   private gl: WebGLRenderingContext | null = null;
   private c2: CanvasRenderingContext2D | null = null;
   private plane!: Program;
@@ -132,6 +134,7 @@ export class Decor {
   }
   /** Une image fabriquée par le jeu : le fleuve vu par les fenêtres du hall. */
   put(name: string, im: HTMLCanvasElement): void {
+    this.made.set(name, im);
     this.drop(name);
     const slot: Slot = { ready: Promise.resolve(), w: 0, h: 0 };
     this.slots.set(name, slot);
@@ -195,14 +198,15 @@ export class Decor {
     this.c2 = fresh.getContext("2d", { alpha: false });
     this.fine = Math.min(this.fine, 0.8);
   }
-  /** On abandonne la carte graphique (absente, perdue ou trop lente). `onSimple` redonne les images fabriquées. */
+  /** On abandonne la carte graphique (absente, perdue ou trop lente). `onSimple` : tout est prêt pour le dessin simple. */
   onSimple: () => void = () => {};
   async simple(): Promise<void> {
     if (this.mode === "2d") return;
-    const names = [...this.slots.keys()].filter((q) => !/-(0[1-9]|1[0-7])$/.test(q) && q !== "shadow" && q !== "river");
+    const names = [...this.slots.keys()].filter((q) => !/-(0[1-9]|1[0-7])$/.test(q) && q !== "shadow" && !this.made.has(q));
     this.slots.clear();
     this.open2D();
     this.resize();
+    for (const [name, im] of this.made) this.put(name, im);
     await Promise.all(names.map((q) => this.take(q)));
     this.onSimple();
     this.dirty = true;
@@ -216,6 +220,12 @@ export class Decor {
 
   // ── le dessin ──
   /** Ce qu'on voit derrière le guichet, du fond vers l'avant. */
+  /** Une planche de danse : deux rangées de huit images, un peu plus large que la planche habituelle. */
+  private step(name: string, turn: number | null | undefined): number[] | null {
+    if (turn == null || !this.slots.get(name)?.w) return null;
+    const i = Math.floor(turn * 16) % 16;
+    return [(i % 8) / 8 + 0.0002, Math.floor(i / 8) / 2 + 0.0004, 1 / 8 - 0.0004, 1 / 2 - 0.0008];
+  }
   private behind() {
     type Item = { name: string; light: string; depth: number; r: number[]; u: number[]; k?: number; o?: number };
     const l: Item[] = [
@@ -223,13 +233,15 @@ export class Decor {
     ];
     for (const q of this.queue) {
       l.push({ name: "shadow", light: "people", depth: VISITOR, r: [q.x + 27, q.y + 317, 141, 31], u: [0, 0, 1, 1] });
+      const moves = this.step(`danse-${q.id}-pied`, q.walking ? null : q.dance), low = q.walking ? 0 : (q.bob ?? 0);
+      if (moves) { l.push({ name: `danse-${q.id}-pied`, light: "people", depth: VISITOR, r: [q.x - 17, q.y, 229, 345], u: moves, k: 0.93 }); continue; }
       const wide = (this.slots.get(`${q.id}-pied`)?.w ?? 0) / 170 || 10;
-      l.push({ name: `${q.id}-pied`, light: "people", depth: VISITOR, r: [q.x, q.y, 195, 345], u: [q.i / wide, 0, 1 / wide, 1], k: 0.93 });
+      l.push({ name: `${q.id}-pied`, light: "people", depth: VISITOR, r: [q.x, q.y + low, 195, 345 - low], u: [q.i / wide, 0, 1 / wide, 1], k: 0.93 });
     }
     const v = this.front;
     if (v && v.op > 0.004) {
-      const w = 620 * v.sc, h = 700 * v.sc;
-      l.push({ name: v.id, light: "people", depth: VISITOR, r: [455 + this.stand + (620 - w) / 2 + v.tx * 620, -58 + (700 - h) / 2 + v.ty * 700, w, h], u: [v.col / 8 + 0.0002, v.row / 3 + 0.0004, 1 / 8 - 0.0004, 1 / 3 - 0.0008], o: v.op });
+      const moves = this.step(`danse-${v.id}`, v.dance), w = (moves ? 674 : 620) * v.sc, h = 700 * v.sc;
+      l.push({ name: moves ? `danse-${v.id}` : v.id, light: "people", depth: VISITOR, r: [455 + this.stand + (620 - w) / 2 + v.tx * 620, -58 + (700 - h) / 2 + v.ty * 700, w, h], u: moves ?? [v.col / 8 + 0.0002, v.row / 3 + 0.0004, 1 / 8 - 0.0004, 1 / 3 - 0.0008], o: v.op });
     }
     return l;
   }
@@ -288,6 +300,9 @@ export class Decor {
       c.drawImage(im, w / 2 + (i ? 0 : shift) - (view.W * S) / 2, h / 2 - (view.H * S) / 2, view.W * S, view.H * S);
     };
     c.globalAlpha = 1;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = "#cfe3ea";
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (t < 1) {
       for (const q of this.behind()) {
         const s = this.slots.get(q.name), im = s?.im;

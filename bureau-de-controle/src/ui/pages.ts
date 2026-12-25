@@ -37,6 +37,7 @@ export type HomeActions = {
   rewind: (day: number) => void;
   ending: () => void;
   endings: () => void;
+  memories: () => void;
   achievements: () => void;
   settings: () => void;
 };
@@ -93,8 +94,8 @@ export function homePage(content: Content, career: Career | null, progress: Prog
         !over && button(t.home.new_game, () => box.replaceWith(newForm()))));
     return box;
   };
-  const tiles = [["help", t.common.help, "", act.help], ["trophy", t.achievements.title, `${profile.achievements.length}\u00a0/\u00a0${content.achievements.length}`, act.achievements],
-    ["film", fill(t.home.endings, { n: profile.endings.length, total: content.story.endings.length }), "", act.endings], ["gear", t.home.settings, "", act.settings]] as const;
+  const tiles = [["guide", t.common.help, "", act.help], ["trophy", t.achievements.title, `${profile.achievements.length}\u00a0/\u00a0${content.achievements.length}`, act.achievements],
+    ["film", fill(t.home.endings, { n: profile.endings.length, total: content.story.endings.length }), "", act.endings], ["board", t.memories.title, "", act.memories], ["gears", t.home.settings, "", act.settings]] as const;
   return place("side", "bureau", paper("home",
     h("header", {}, h("h1", { tabindex: "-1" }, t.title), h("p", {}, t.tagline)),
     notice && h("p", { class: "notice", role: "status" }, notice),
@@ -168,13 +169,13 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
   const counter = h("strong", {}), bar = h("i"), note = h("span", {});
   const count = (n: number) => { counter.textContent = fill(k.site_state, { n, target: site.target }); bar.style.setProperty("--v", String(Math.min(1, n / site.target))); note.textContent = n >= site.target ? k.site_ready : ""; };
   count(moves ? site.before : site.after);
-  const skip = button(k.skip, () => river.skip());
+  const skip = button(k.skip, () => { river.skip(); skip.disabled = true; });
   const sign = h("div", { class: "site-sign", role: "status" }, icon("bridge"), h("div", {}, counter, bar, note), moves && skip);
   const el = place("side", river.el, sign, panel);
   el.classList.add("payday");
   const arrive = () => {
     skip.remove();
-    el.classList.remove("building");
+    el.classList.remove("building", "house");
     count(site.after);
     sound.effect("ticket");
     sound.effect("pay", 0.8);
@@ -185,7 +186,7 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
   if (moves) {
     el.classList.add("building");
     const sign_ = site.after > site.before ? 1 : -1;
-    void river.build(site.after, (n) => count(site.before + sign_ * n)).then(arrive);
+    void river.build(site.after, (n) => count(site.before + sign_ * n), () => { el.classList.add("house"); note.textContent = k.house_lit; }).then(arrive);
   } else queueMicrotask(arrive);
   return { el, stop: () => river.stop() };
 }

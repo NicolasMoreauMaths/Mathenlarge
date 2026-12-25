@@ -138,6 +138,8 @@ Tout est dans `src/data/story.json` ; le moteur ne connaît ni pont, ni train, n
   après la dernière). `draw` : une seule rencontre du groupe est tirée au sort, pour varier les parties. Un choix
   peut coûter ou rapporter de l'argent (`money`) et des pièces (`pieces`), et laisser une trace (`sets`,
   `clears`) que d'autres conditions relisent. Au moins un choix doit rester gratuit. Le chrono est arrêté.
+  `title` (rencontre) et `memory` (choix) légendent la photo souvenir ; `images/souvenirs.webp` a **une case par choix, dans
+  l'ordre du fichier** (9 × 5) : ajouter un choix demande d'ajouter sa photo.
 - **`mornings`, `letters`, `briefs`** : une de la gazette (la première qui convient), courrier, brèves au hasard.
 - **`endings`** : la première fin dont les conditions sont remplies l'emporte ; la dernière est sans condition.
   `hint` est l'indice affiché tant qu'elle n'est pas découverte.
@@ -152,23 +154,24 @@ quotas, le barème ou les dépenses changent.
 
 ## Sons et réglages
 
-Bruitages et musiques sont fabriqués par le navigateur (`src/ui/sound.ts`) : aucun fichier audio. Rien ne sonne avant
+Bruitages et musiques sont des enregistrements libres (`sons/`, auteurs dans `sons/credits.txt`), joués par `src/ui/sound.ts`, qui
+connaît aussi le tempo de chaque morceau (`BEAT`) pour les danses. Rien ne sonne avant
 le premier clic, sauf si le navigateur le permet dès l'ouverture (`../son-au-lancement.js`). Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
 
 ## Visiteurs, répliques et objets
 
 Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la correction.
 
-- **Un visiteur** a un surnom (jamais un prénom, un élève pourrait se croire visé), une apparence
-  (`look`) et des répliques : à l'arrivée, copie validée, copie refusée. 95 caractères au plus.
+- **Un visiteur** a un surnom (jamais un prénom, un élève pourrait se croire visé), ses images
+  (`images/<id>.webp`, `<id>-pied.webp`, `danse-<id>.webp`, `danse-<id>-pied.webp`) et des répliques : à l'arrivée, copie validée,
+  copie refusée. 95 caractères au plus.
+- **`loves` et `dance`** : sa station de radio préférée, et ce qu'il dit en arrivant quand elle passe.
 - **Aucune réplique ne doit donner d'indice** sur la copie : les visiteurs sont tirés au hasard.
   Celles de `approved` et `rejected` doivent aussi convenir quand le verdict est faux, car en mode
   « Inspecteur strict » ce sont les seules montrées.
 - **`wronged` et `missed`** : réactions à une copie juste refusée, à une erreur laissée passer.
 - **`scripted`** : rendez-vous fixes, pour raconter une petite histoire d'un jour à l'autre.
 - **`souvenirs`** : objets à acheter le soir (`price`), posés ensuite sur le guichet.
-- Les coiffures, chapeaux, vêtements et objets possibles sont listés dans `src/schemas/visitors.ts` et
-  dessinés dans `src/scene/`.
 
 ## Organisation du code
 

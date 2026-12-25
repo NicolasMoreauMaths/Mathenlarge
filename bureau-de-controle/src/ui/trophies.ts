@@ -8,7 +8,7 @@ import { creditSite, onSite } from "./site.ts";
 import { sound } from "./sound.ts";
 
 function badge(a: Achievement | null, won = false): HTMLElement {
-  return h("span", { class: "badge", "aria-hidden": "true" }, a ? icon(a.icon) : "?", won && h("em", {}, "✓"));
+  return h("span", { class: "badge", "aria-hidden": "true" }, icon(a ? `s-${a.icon}` : "s-secret"), won && icon("check"));
 }
 
 let tray: HTMLElement | null = null;

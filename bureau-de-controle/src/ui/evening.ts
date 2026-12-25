@@ -15,7 +15,7 @@ import { sound } from "./sound.ts";
 
 const situationsOf = (content: Content, ids: string[]) => content.household.situations.filter((s) => ids.includes(s.id));
 const money = (content: Content, n: number) => fill(content.texts.common.money, { n: signed(n) });
-const deco = (kind: string) => h("img", { class: "icon", src: `images/deco-${kind}.webp`, alt: "", draggable: "false" });
+const deco = (kind: string) => h("img", { class: "icon deco", src: `images/deco-${kind}.webp`, alt: "", draggable: "false" });
 
 /** Le décor suit les choix en direct : une situation que l'on paie pour régler disparaît déjà. */
 function moodOf(content: Content, situations: string[], paid: Expense[]): Mood {
@@ -24,23 +24,23 @@ function moodOf(content: Content, situations: string[], paid: Expense[]): Mood {
   return { effects: active.map((s) => s.effect), sad: active.flatMap((s) => s.members), sick: active.filter((s) => s.effect === "sick").flatMap((s) => s.members.slice(0, 1)) };
 }
 
-export function eveningPage(content: Content, e: Evening, act: { settle: (c: EveningChoice) => void }): HTMLElement {
+export function eveningPage(content: Content, e: Evening, pieces: number, act: { settle: (c: EveningChoice) => void }): HTMLElement {
   const t = content.texts.evening;
   const { goal } = content.story;
   const choice: EveningChoice & { goal: number } = { expenses: [], souvenirs: [], goal: 0 };
   const event = e.events.at(-1), speaker = content.household.family.find((m) => m.id === event?.speaker);
-  const room = homeroom(content, event ? { speaker: event.speaker ?? "", name: speaker?.name ?? t.news, text: event.text } : null);
+  const room = homeroom(content, event ? { speaker: event.speaker ?? "", name: speaker?.name ?? t.news, text: event.text } : null, pieces);
 
   const toggles: { box: HTMLInputElement; row: HTMLElement; cost: number }[] = [];
   const line = (picture: HTMLElement, label: string, note: string | undefined, cost: number, box: HTMLInputElement | null) => {
-    const row = h(box ? "label" : "div", { class: `bill${box ? "" : " due"}` }, box ?? h("span", { class: "tick", "aria-hidden": "true" }, "✓"), picture,
+    const row = h(box ? "label" : "div", { class: `bill${box ? "" : " due"}` }, box ?? h("span", { class: "tick", "aria-hidden": "true" }), picture,
       h("span", { class: "bill-text" }, h("strong", {}, label), h("small", {}, box ? note : t.required)), h("span", { class: "price" }, money(content, cost)));
     if (box) toggles.push({ box, row, cost });
     return h("li", {}, row);
   };
   /** achats en images : on touche l'objet pour le prendre */
   const tile = (picture: HTMLElement, label: string, cost: number, box: HTMLInputElement) => {
-    const row = h("label", { class: "good", title: label }, box, picture, h("span", { class: "good-label" }, label), h("span", { class: "price" }, money(content, cost)));
+    const row = h("label", { class: "good", title: label }, box, picture, icon("check"), h("span", { class: "good-label" }, label), h("span", { class: "price" }, money(content, cost)));
     toggles.push({ box, row, cost });
     return h("li", {}, row);
   };
@@ -73,7 +73,7 @@ export function eveningPage(content: Content, e: Evening, act: { settle: (c: Eve
         e.optional.map((x) => line(icon(x.picture), x.label, x.note, x.cost, toggle(choice.expenses, x.id))))),
     h("section", {}, h("h2", {}, t.goal, h("small", {}, e.goal.left ? fill(t.goal_bought, { n: owned, count: goal.count }) : fill(t.goal_none, { count: goal.count }))),
       e.goal.left > 0 && h("ul", { class: "goods seats" }, Array.from({ length: e.goal.left }, () => tile(icon("ticket"), t.tickets, goal.price, buy((on) => { choice.goal += on ? 1 : -1; }))))),
-    e.shop.length > 0 && h("section", {}, h("h2", {}, t.shop), h("ul", { class: "goods" }, e.shop.map((s) => tile(deco(s.kind), s.label, s.price, toggle(choice.souvenirs, s.kind)))), h("p", { class: "small shop-note" }, t.shop_note)),
+    e.shop.length > 0 && h("section", {}, h("h2", {}, t.shop, h("small", {}, t.shop_hint)), h("ul", { class: "goods" }, e.shop.map((s) => tile(deco(s.kind), s.label, s.price, toggle(choice.souvenirs, s.kind))))),
     h("footer", {}, warn, h("button", { class: "btn primary big", type: "button", onclick: () => act.settle(choice) }, t.confirm))));
   refresh();
   return page;
@@ -82,7 +82,7 @@ export function eveningPage(content: Content, e: Evening, act: { settle: (c: Eve
 /** `situations` : ce qui dure encore au matin. `site` : l'état du chantier, et les pièces du jour. */
 export function nightPage(content: Content, r: EveningReport, situations: string[], paid: Expense[], site: Progress, act: { next: () => void; label: string }): HTMLElement {
   const t = content.texts.evening;
-  const room = homeroom(content, null);
+  const room = homeroom(content, null, site.pieces);
   room.update(paid.map((e) => e.picture), moodOf(content, situations, []));
   const page = place("side", room.el, paper("night-panel",
     h("header", {}, h("p", { class: "typed" }, fill(t.title, { n: r.day })), h("h1", { tabindex: "-1" }, t.night)),

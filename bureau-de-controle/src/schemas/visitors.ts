@@ -8,6 +8,9 @@ import { Id, PosInt, Text, uniqueList } from "./common.ts";
 export const Reply = Text.max(95, "réplique trop longue : 95 caractères au plus");
 const Lines = z.array(Reply).min(1);
 
+/** Les stations de la radio du poste (voir src/ui/sound.ts). */
+export const MUSICS = ["bossa", "ragtime", "swing", "tango", "funk", "lofi"] as const;
+
 /** Timbre de la petite voix sans paroles. */
 export const VOICES = ["human", "robot", "cat", "alien"] as const;
 export type Voice = (typeof VOICES)[number];
@@ -22,6 +25,9 @@ export const Visitor = z.strictObject({
   arrive: Lines,
   approved: Lines,
   rejected: Lines,
+  /** sa station préférée : quand elle passe, il danse, et le dit */
+  loves: z.enum(MUSICS),
+  dance: Reply,
 });
 export type Visitor = z.infer<typeof Visitor>;
 

@@ -43,11 +43,15 @@ export const Choice = z.strictObject({
   clears: Flags,
   reply: Reply,
   mood: z.enum(["neutral", "happy", "sad", "shocked"]).default("neutral"),
+  /** la légende de la photo punaisée au tableau de souvenirs */
+  memory: Text.max(110),
 });
 export type Choice = z.infer<typeof Choice>;
 
 export const Encounter = z.strictObject({
   id: Id,
+  /** le titre de la photo souvenir */
+  title: Text.max(32),
   day: PosInt,
   /** juste avant la copie n° … ; sans cette ligne, après la dernière copie du jour */
   before: PosInt.optional(),

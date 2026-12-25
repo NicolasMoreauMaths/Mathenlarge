@@ -18,8 +18,8 @@ export function settingsDialog(content: Content, current: Settings, change: (s: 
   const slider = (key: "effects" | "music") => {
     const out = h("b", { "aria-hidden": "true" }, `${s[key]}\u00a0%`);
     return h("label", { class: "slider" }, h("span", {}, t[key]), out, h("input", {
-      type: "range", min: 0, max: 100, step: 5, value: s[key],
-      oninput: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); out.textContent = `${v}\u00a0%`; set({ [key]: v }); },
+      type: "range", min: 0, max: 100, step: 5, value: s[key], style: `--v:${s[key]}%`,
+      oninput: (e: Event) => { const input = e.target as HTMLInputElement, v = Number(input.value); input.style.setProperty("--v", `${v}%`); out.textContent = `${v}\u00a0%`; set({ [key]: v }); },
       onchange: () => { if (key === "effects") sound.effect("tampon-valide"); },
     }));
   };

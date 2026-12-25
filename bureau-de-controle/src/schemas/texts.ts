@@ -38,16 +38,17 @@ export const Texts = z.strictObject({
   ),
   ticket: group(
     "header", "title", "treated", "correct", "reasons", "lines", "false_alarms", "rewards", "bonuses", "fines", "extra", "pieces", "net", "before", "after", "training",
-    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "next_day", "go_home", "replay", "thanks", "site", "site_state", "site_ready", "skip", "open_corrections", "mistakes",
+    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "next_day", "go_home", "replay", "thanks", "site", "site_state", "site_ready", "house_lit", "skip", "open_corrections", "mistakes",
   ),
   /** panneaux du décor */
   scene: group("chief"),
   /** le budget du soir */
   evening: group(
-    "title", "heading", "news", "wallet", "bills", "required", "debt", "shop", "shop_note", "spent", "left", "without", "all_paid", "shortage", "confirm",
+    "title", "heading", "news", "wallet", "bills", "required", "debt", "shop", "shop_hint", "spent", "left", "without", "all_paid", "shortage", "confirm",
     "night", "still", "bought", "savings", "debt_left", "goal", "goal_none", "goal_bought", "site_today", "site_total", "site_done", "last_night", "tickets",
   ),
   /** le fil rouge : intro, gazette, rencontres, fins */
+  memories: z.strictObject({ title: Text, count: Text, open: Text, new: Text, empty: Text, hint: Text }),
   story: group(
     "next", "skip", "begin", "gazette", "gazette_day", "briefs", "letter", "to_office", "no_copy", "clock_stopped", "choices", "too_dear",
     "money_effect", "piece_effect", "goal_state", "project_state", "ending", "new_ending", "epilogue", "found", "retry", "retry_note", "locked", "others",

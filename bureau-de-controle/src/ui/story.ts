@@ -35,7 +35,7 @@ export function introPage(content: Content, act: { done: () => void }): HTMLElem
 /** Les deux objectifs de la partie, en jauges. */
 export function goals(content: Content, p: Progress): HTMLElement {
   const t = content.texts.story;
-  const bar = (name: string, label: string, value: number, max: number) => h("div", { class: value >= max ? "goal reached" : "goal" }, icon(name), h("span", {}, label), h("i", { "aria-hidden": "true", style: `--v:${Math.min(1, value / max)}` }));
+  const bar = (name: "ticket" | "bridge", label: string, value: number, max: number) => h("div", { class: value >= max ? "goal reached" : "goal" }, icon(name), h("span", {}, label), h("i", { "aria-hidden": "true", style: `--v:${Math.min(1, value / max)}` }));
   return h("div", { class: "goals" }, bar("ticket", fill(t.goal_state, { n: p.goal, count: p.count }), p.goal, p.count), bar("bridge", fill(t.project_state, { n: p.pieces, target: p.target }), p.pieces, p.target));
 }
 

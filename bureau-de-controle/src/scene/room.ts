@@ -3,7 +3,8 @@
 
 import type { Content } from "../content/types.ts";
 import type { EFFECTS, Expense } from "../schemas/household.ts";
-import { glue, h, reducedMotion } from "../ui/dom.ts";
+import { houseStage } from "./river.ts";
+import { glue, h } from "../ui/dom.ts";
 
 type Effect = (typeof EFFECTS)[number];
 /** Calques posés sur l'image du salon (1600 × 900) : gauche, haut, largeur, hauteur. */
@@ -16,15 +17,16 @@ const MOUTH: Record<string, [number, number]> = { papi: [27.8, 36], frere: [43, 
 
 export type Mood = { effects: Effect[]; sad: string[]; sick: string[] };
 
-export function homeroom(content: Content, says: { speaker: string; name: string; text: string } | null) {
+export function homeroom(content: Content, says: { speaker: string; name: string; text: string } | null, pieces: number) {
   const layers = new Map<Layer, HTMLImageElement>(ORDER.map((n) => {
     const [x, y, w, height] = LAYERS[n] ?? [0, 0, 0, 0];
     return [n, h("img", { class: "layer", alt: "", draggable: "false", src: `images/salon-${n}.webp`, style: `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${height / 9}%` })];
   }));
   const at = says && (MOUTH[says.speaker] ?? MOUTH.papi!);
   const bubble = says && at && h("p", { class: "room-says" }, h("strong", {}, says.name), h("span", {}, glue(says.text)));
+  const stage = houseStage(pieces), outside = h("i", { class: "outside", style: `background-position:${(stage % 3) * 50}% ${Math.floor(stage / 3) * 100}%` });
   const el = h("div", { class: "room", role: "img", "aria-label": content.texts.evening.heading },
-    h("img", { class: "base", alt: "", draggable: "false", src: "images/salon.webp" }), [...layers.values()], h("i", { class: "glow" }), h("i", { class: "chill" }),
+    h("img", { class: "base", alt: "", draggable: "false", src: "images/salon.webp" }), outside, [...layers.values()], h("i", { class: "glow" }), h("i", { class: "chill" }),
     bubble);
   // la bulle reste entière : elle glisse à côté du papier et des boutons, et sa pointe continue de viser la tête
   const settle = () => {
@@ -38,7 +40,6 @@ export function homeroom(content: Content, says: { speaker: string; name: string
     bubble.style.setProperty("--p", `${Math.max(26, Math.min(w - 26, mouth - left))}px`);
   };
   if (bubble) new ResizeObserver(settle).observe(el);
-  let first = true;
   const update = (pictures: Expense["picture"][], mood: Mood) => {
     const on = new Set<Layer>();
     for (const p of pictures) { const l = PAID[p]; if (l) on.add(l); }
@@ -49,7 +50,12 @@ export function homeroom(content: Content, says: { speaker: string; name: string
     for (const [n, img] of layers) img.classList.toggle("on", on.has(n));
     el.classList.toggle("warm", pictures.includes("heating") || pictures.includes("repair"));
     el.classList.toggle("cold", mood.effects.includes("cold") || mood.effects.includes("broken"));
-    if (first || reducedMotion()) { first = false; return; }
   };
+  // tout le salon apparaît d'un coup, pas image par image
+  const show = () => { el.classList.add("ready"); settle(); };
+  queueMicrotask(() => {
+    const seen = [...el.querySelectorAll<HTMLImageElement>(".base, .layer.on")];
+    void Promise.race([Promise.allSettled(seen.map((x) => x.decode())), new Promise((ok) => setTimeout(ok, 1500))]).then(show);
+  });
   return { el, update };
 }

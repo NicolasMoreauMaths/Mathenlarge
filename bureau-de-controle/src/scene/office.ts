@@ -5,6 +5,7 @@
 import type { Voice } from "../schemas/visitors.ts";
 import { glue, h, reducedMotion } from "../ui/dom.ts";
 import { sound } from "../ui/sound.ts";
+import type { Track } from "../ui/sound.ts";
 import { Decor, TABLE, VIEWS, VISITOR, WALL, wallPlane } from "./decor.ts";
 import type { Walker } from "./decor.ts";
 
@@ -57,10 +58,16 @@ export class Office {
   k = 1;
   /** fenêtre étroite ou presque carrée : tout se range l'un sous l'autre */
   narrow = false;
+  /** fenêtre moyenne : la copie se range à gauche, la fiche d'erreur prend la place des tampons */
+  mid = false;
+  /** le milieu de la copie, en pixels */
+  centre = 0;
   gone = false;
   private bubble = h("p", { class: "bubble", "aria-live": "polite" }, h("strong"), h("span"));
   private curtain = h("div", { class: "curtain", role: "status" });
   private waiting: string[] = [];
+  /** la station préférée de chacun : quand elle passe, il danse */
+  loves: Record<string, Track> = {};
   private person: Person | null = null;
   private hour = 0;
   private breath = { row: 0, t: 0, speed: 3.2 };
@@ -178,19 +185,37 @@ export class Office {
     measure(d);
     d.resize();
     const { w, h: height } = d, narrow = this.narrow = w / height < 1.2, set = (name: string, x: number) => this.el.style.setProperty(name, `${x}px`);
+    const mid = this.mid = !narrow && w / height < 1.62;
     this.el.classList.toggle("narrow", narrow);
-    const k = this.k = narrow ? Math.min(w / 620, 1) : Math.min(height / 900, w / 1620);
+    this.el.classList.toggle("mid", mid);
+    const k = this.k = narrow ? Math.min(w / 620, 1) : mid ? Math.min(height / 900, (w - 82) / 1096) : Math.min(height / 900, w / 1620);
+    const c = this.centre = mid ? 74 + 316 * k + (w - 82 - 1096 * k) * 0.45 : w / 2;
     set("--k", k);
     const cw = narrow ? Math.min(w - 12, 600) : 632 * k, ch = narrow ? Math.min(height - 62 - 136, cw * 1.5) : 860 * k, cy = narrow ? 62 + (height - 62 - 136 - ch) / 2 : (height - ch) / 2;
-    set("--cw", cw); set("--ch", ch); set("--cx", (w - cw) / 2); set("--cy", cy);
-    set("--px", w / 2 + 366 * k); set("--py", height / 2 - 400 * k);
-    set("--tx", narrow ? w / 2 - 135 : w / 2 + 350 * k); set("--ty", narrow ? height - 134 : height / 2 + 132 * k);
+    set("--cw", cw); set("--ch", ch); set("--cx", c - cw / 2); set("--cy", cy);
+    set("--px", c + 366 * k); set("--py", height / 2 - 400 * k);
+    set("--tx", narrow ? w / 2 - 135 : c + 350 * k); set("--ty", narrow ? height - 134 : height / 2 + 132 * k);
     for (const f of this.onLayout) f();
     this.show(d.t);
     this.placeBubble();
   }
 
   // ── les visiteurs ──
+  /** La radio joue : ceux qui aiment ce morceau dansent, les autres battent un peu la mesure. */
+  private groove(): void {
+    const d = this.decor, now = sound.beat(), move = (id: string, sheet: string) => {
+      if (!now || this.loves[id] !== now.track) return null;
+      void d.take(sheet);
+      return Math.floor(now.turn * 16) / 16;
+    };
+    for (const q of d.queue) {
+      const dance = move(q.id, `danse-${q.id}-pied`), bob = now && dance === null ? Math.round(3 * Math.sin(Math.PI * ((now.turn * 2 + q.x / 900) % 1)) ** 2) * 2 : 0;
+      if (dance === q.dance && bob === q.bob) continue;
+      q.dance = dance; q.bob = bob; d.dirty = true;
+    }
+    const v = d.front, dance = v && this.breath.row !== FACE.sad ? move(v.id, `danse-${v.id}`) : null;
+    if (v && dance !== v.dance) { v.dance = dance; d.dirty = true; }
+  }
   private last = 0;
   private loop = (now = performance.now()): void => {
     if (this.gone) return;
@@ -204,6 +229,7 @@ export class Office {
     }
     if (d.t === 0 || d.t === 1) d.paint();
     if (calm || d.t > 0.62) return; // penché sur la table, on ne les voit pas
+    this.groove();
     for (const a of d.queue) {
       if (!a.walking) continue;
       a.step += dt * 11;
@@ -257,16 +283,22 @@ export class Office {
     const v = this.decor.front, d = this.decor;
     if (v) await this.play(420, (x) => { const q = x * x; v.op = 1 - q; v.tx = 0.38 * q; v.ty = 0.06 * q; d.dirty = true; });
     d.front = null;
-    if (this.person) d.drop(this.person.portrait);
+    if (this.person) { d.drop(this.person.portrait); d.drop(`danse-${this.person.portrait}`); }
     this.person = null;
   }
   /** Prépare le prochain visiteur pendant qu'on travaille. */
-  soon(portrait: string | null): void { if (portrait) void this.decor.take(portrait); }
+  soon(portrait: string | null): void {
+    if (!portrait) return;
+    void this.decor.take(portrait);
+    if (!reducedMotion() && this.loves[portrait] === sound.beat()?.track) void this.decor.take(`danse-${portrait}`);
+  }
 
   // ── la bulle : à côté du visage s'il y a la place, sinon juste dessous ; la pointe vise la bouche ──
   private placeBubble(): void {
     const { w, h: height, S, name } = this.decor, b = this.bubble, s = b.style, low = LOWER[this.person?.portrait ?? ""] ?? 0;
-    const cheek = this.decor.onWall(VISITOR, 868 + this.decor.stand, 262 + low, 0), chin = this.decor.onWall(VISITOR, 762 + this.decor.stand, 322 + low * 0.7, 0), room = w - cheek.x - 46, beside = room > 270;
+    // un danseur se balance : la bulle lui laisse de la place
+    const sway = !reducedMotion() && this.person && sound.beat()?.track === this.loves[this.person.portrait] ? 1 : 0;
+    const cheek = this.decor.onWall(VISITOR, 868 + sway * 62 + this.decor.stand, 262 + low, 0), chin = this.decor.onWall(VISITOR, 762 + this.decor.stand, 322 + low * 0.7 + sway * 74, 0), room = w - cheek.x - 46, beside = room > 270;
     const size = clamp(27 * S * (name === "tel" ? 1.6 : 1), 18, 28) * (document.documentElement.classList.contains("large") ? 1.15 : 1);
     b.classList.toggle("below", !beside);
     s.fontSize = `${size}px`;
@@ -289,11 +321,15 @@ export class Office {
     this.bubble.children[1]!.textContent = glue(text);
     this.placeBubble();
     this.bubble.classList.add("on");
-    await new Promise<void>((ok) => {
-      const done = () => { clearTimeout(timer); this.hurry = null; if (!this.gone) ok(); }, timer = setTimeout(done, 1500 + text.length * 48);
+    await this.pause(1500 + text.length * 48);
+    this.bubble.classList.remove("on");
+  }
+  /** Le temps de lire ; un clic ou Entrée passe à la suite. */
+  pause(ms: number): Promise<void> {
+    return new Promise<void>((ok) => {
+      const done = () => { clearTimeout(timer); this.hurry = null; if (!this.gone) ok(); }, timer = setTimeout(done, ms);
       this.hurry = done;
     });
-    this.bubble.classList.remove("on");
   }
 }
 const walker = (id: string, [x, y]: readonly [number, number]): Walker => ({ id, x, y, i: 0, walking: false, step: 0 });
