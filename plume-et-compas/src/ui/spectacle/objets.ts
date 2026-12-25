@@ -1,4 +1,4 @@
-// Les 13 objets à usage unique : chacun sort de la poche et sert vraiment.
+// Les objets à usage unique : chacun sort de la poche et sert vraiment.
 // `emploi` : le geste, avant que le jeu ne raconte la suite. `touche` : ce qui
 // arrive ensuite à chaque monstre visé, à la place de l'effet commun.
 
@@ -6,7 +6,7 @@ import { Graphics, Rectangle, Texture } from "pixi.js";
 import type { Sprite } from "pixi.js";
 import { double, fumer, gicler, onde, tracer } from "./boss/commun.ts";
 import { hote } from "./hote.ts";
-import { PI, dessin, eclore, fondre, lieu, mix, objet, vol } from "./outils.ts";
+import { PI, dessin, eclore, fondre, lieu, mix, mot, objet, vol } from "./outils.ts";
 import { douce, hasard, lance, parmi, rebond } from "./scene.ts";
 import type { Point } from "./scene.ts";
 import { brut } from "./spectacle.ts";
@@ -183,6 +183,115 @@ export const OBJETS: Record<string, Objet> = {
       void fondre(s, o.b, 200);
     },
     async touche(s, o, z) { const c = PEINTURES[o.vu++ % PEINTURES.length]!; s.tacheMonstre(z, 1.05, c); s.couler(z, 4, c); gicler(s, z, 10, 420, [c], { sol: z.bas, tache: css(0x8f96bd), t: 18 }); },
+  },
+  "pomme": { emploi: (s, o, h) => manger(s, o, h, "supply-pomme", [ROUGE, 0xfff3dc, VERT]) },
+  "part-de-gateau": { async emploi(s, o, h) { await manger(s, o, h, "supply-part-de-gateau", [0xe3a72f, 0xfffdf6, ROUGE]); s.monterEnEtoiles(h); } },
+  "jus-de-fruits": {
+    async emploi(s, o, h) {
+      // on aspire à la paille : la brique se creuse, et l'encre monte au compteur
+      const a = { x: h.x + h.l * 0.24, y: h.y + h.l * 0.02 }, e = lieu(document.querySelector("[data-energy]")) ?? h;
+      await vol(s, o.b, o.m, a, 170);
+      await s.s.anim(420, (u) => { o.b.scale.set(o.k * (1 - 0.32 * u + 0.05 * Math.sin(u * 50)), o.k); });
+      await s.s.anim(150, (u) => { o.b.scale.set(o.k * mix(0.68, 1.05, rebond(u)), o.k); });
+      const b = s.s.poser("goutte0", { ...a, taille: 34, teinte: 0xf08a2c }); void vol(s, b, a, e, 280, { cloche: 60 }).then(() => { b.destroy(); onde(s, e, 46, 0xf08a2c, 280); });
+      void fondre(s, o.b, 200);
+    },
+  },
+  "frisbee": {
+    async emploi(s, o) { await s.s.anim(170, (u) => { o.b.rotation = -1.2 * douce(u); o.b.x = o.m.x - 30 * u; }); },
+    async touche(s, o, z) {
+      // à l'aller, puis au retour
+      const retour = o.vu++ > 0, de = { x: o.b.x, y: o.b.y }, h = s.heros();
+      const traine = (x: number, y: number): void => s.s.grain("trace", { x, y, taille: 70, tour: PI / 2, teinte: 0x8fb8de, alpha: 0.7, couche: "bas", vx: 0, vy: 0, vie: 0.25, vers: 0.4 });
+      if (retour) await vol(s, o.b, de, z, 210, { cloche: -50, tour: 12, pas: traine }); else await vol(s, o.b, de, z, 210, { cloche: 90, tour: 12, pas: traine });
+      s.s.arret(45); s.secouer(7); onde(s, z, z.l * 0.75, 0x5b9bd5, 300); s.choc(z, 0.7, 0x8fb8de);
+      if (retour) void vol(s, o.b, z, { x: h.x + h.l * 0.3, y: h.y }, 320, { cloche: 80, tour: 12, pas: traine }).then(() => fondre(s, o.b, 160));
+      else void vol(s, o.b, z, { x: Math.min(innerWidth + 60, z.x + z.l * 1.3), y: z.y - z.l * 0.5 }, 160, { tour: 8 });
+      await s.s.pause(retour ? 60 : 190);
+    },
+  },
+  "de-porte-bonheur": {
+    async emploi(s, o) { await s.s.anim(330, (u) => { o.b.position.set(o.m.x + Math.sin(u * 50) * 9, o.m.y - Math.abs(Math.sin(u * 12)) * 16); o.b.rotation = Math.sin(u * 40) * 0.35; }); },
+    async touche(s, o, z) {
+      // un dé par coup : il roule sur le monstre et rebondit plus loin
+      const n = o.vu++, b = n < 3 ? s.s.poser(o.b.texture, { ...o.m, taille: o.t * 0.62 }) : o.b;
+      if (n >= 3) b.scale.set(o.k * 0.62);
+      await vol(s, b, o.m, z, 190, { cloche: 60 + n * 12, tour: 7 });
+      s.choc(z, 0.55, parmi([OR, ROUGE, VERT])); s.secouer(5); onde(s, z, z.l * 0.5, OR, 240);
+      s.s.lancer(b, { x: 0, y: 0, taille: 1, vx: hasard(-260, 260), vy: hasard(-460, -300), poids: 1400, vrille: hasard(-9, 9), vie: 1, sol: z.bas });
+    },
+  },
+  "lampe-de-poche": {
+    async emploi(s, o, h) {
+      // le faisceau balaie la page : les points faibles sautent aux yeux
+      const l = monstres(s), g = new Graphics(), c = milieu(l), large = l.length > 1 ? Math.abs(l.at(-1)!.z.x - l[0]!.z.x) / 2 : 40, p = { x: h.x + h.l * 0.3, y: h.y - h.l * 0.15 };
+      s.s.ajouter(g, "lumiere"); void s.s.assombrir(0.5, 140);
+      await vol(s, o.b, o.m, p, 150);
+      await s.s.anim(560, (u) => {
+        const x = c.x + Math.sin(u * 2 * PI) * large, a = Math.atan2(c.y - p.y, x - p.x), r = Math.hypot(x - p.x, c.y - p.y) + c.l * 0.4, e = 0.2;
+        o.b.rotation = a - 2.35;
+        g.clear();
+        for (const [large, alpha] of [[e, 0.2], [e * 0.72, 0.16]] as const) g.moveTo(p.x, p.y).arc(p.x, p.y, r, a - large, a + large).closePath().fill({ color: 0xffe9a0, alpha });
+      });
+      void s.s.assombrir(0, 260); void fondre(s, g, 200); void fondre(s, o.b, 220);
+    },
+    async touche(s, _o, z) { onde(s, z, z.l * 0.7, OR, 320); for (let i = 3; i--;) s.s.grain("etoile", { x: z.x + hasard(-0.3, 0.3) * z.l, y: z.y + hasard(-0.3, 0.3) * z.l, taille: hasard(24, 40), teinte: OR, vx: 0, vy: 0, vie: 0.5, vers: 0.2, attente: hasard(0, 0.15) }); },
+  },
+  "cactus": {
+    async emploi(s, o, h) {
+      // il pousse devant le personnage, toutes épines dehors
+      const a = { x: h.x + h.l * 0.42, y: h.bas - o.t * 0.5 };
+      await vol(s, o.b, o.m, a, 210, { cloche: 40 }); s.poussiere({ ...h, x: a.x });
+      await s.s.anim(240, (u) => { const v = rebond(u); o.b.scale.set(o.k * mix(0.8, 1.3, v), o.k * mix(0.6, 1.4, v)); });
+      for (let i = s.s.nombre(18); i--;) { const w = hasard(-PI, 0), v = hasard(240, 420); s.s.grain("trait1", { ...a, taille: 34, tour: w, teinte: parmi([VERT, NUIT]), vx: Math.cos(w) * v, vy: Math.sin(w) * v, frein: 1.5, vie: 0.5, hauteur: 0.7 }); }
+      onde(s, h, h.l * 0.95, VERT, 380); void s.s.pause(320).then(() => fondre(s, o.b, 260));
+    },
+  },
+  "casque-audio": {
+    async emploi(s, o, h) {
+      // il se pose sur les oreilles : la musique, et plus rien ne passe
+      const g = (h.l * 0.95) / o.t, a = { x: h.x, y: h.y - h.l * 0.14 };
+      await s.s.anim(260, (u) => { const e = rebond(u); o.b.position.set(mix(o.m.x, a.x, e), mix(o.m.y, a.y, e)); o.b.scale.set(o.k * mix(1, g, e)); });
+      const notes = [mot("♪", 0x5b7fd0), mot("♫", 0x7a4fb5)];
+      for (let i = s.s.nombre(9); i--;) s.s.grain(parmi(notes), { x: h.x + hasard(-0.6, 0.6) * h.l, y: h.y - h.l * 0.3, taille: hasard(34, 54), vx: hasard(-60, 60), vy: hasard(-170, -80), vrille: hasard(-1, 1), vie: 0.9, attente: hasard(0, 0.35) });
+      for (let i = 0; i < 3; i++) void s.s.pause(1 + i * 130).then(() => onde(s, h, h.l * 1.05, 0x5b7fd0, 460));
+      await s.s.pause(420); void fondre(s, o.b, 260);
+    },
+  },
+  "sonnette": {
+    async emploi(s, o) {
+      // ding ! toute la page vibre
+      const a = { x: Math.min(innerWidth * 0.5, o.m.x + 60), y: o.m.y };
+      await vol(s, o.b, o.m, a, 140);
+      for (let i = 0; i < 2; i++) { await s.s.anim(90, (u) => { o.b.scale.set(o.k * (1 + 0.16 * Math.sin(u * PI)), o.k * (1 - 0.24 * Math.sin(u * PI))); }); for (const [j, r] of [1, 1.7].entries()) void s.s.pause(1 + j * 70).then(() => onde(s, a, innerWidth * 0.16 * r, OR, 480)); s.secouer(5); }
+      void fondre(s, o.b, 300);
+    },
+    async touche(s, o, z) { if (o.vu++ > 5) return; onde(s, z, z.l * 0.6, OR, 300); const m = s.s.poser(mot("!", ROUGE), { x: z.x, y: z.y - z.l * 0.55, taille: 62 }); void s.s.anim(420, (u) => { m.y = z.y - z.l * 0.55 - Math.abs(Math.sin(u * 7)) * 14; m.alpha = Math.min(1, (1 - u) * 3); }).then(() => m.destroy()); },
+  },
+  "pile-neuve": {
+    async emploi(s, o) {
+      // elle se vide dans le compteur, éclair après éclair
+      const e = lieu(document.querySelector("[data-energy]")) ?? s.heros();
+      await s.s.anim(150, (u) => { o.b.rotation = -0.5 * u; });
+      for (let i = 0; i < 3; i++) {
+        const g = new Graphics(), l = Array.from({ length: 9 }, (_, j) => { const v = j / 8; return { x: mix(o.m.x, e.x, v) + (j % 8 ? hasard(-22, 22) : 0), y: mix(o.m.y, e.y, v) + (j % 8 ? hasard(-22, 22) : 0) }; });
+        s.s.ajouter(g, "haut"); tracer(g, l, 1, 13, NUIT); tracer(g, l, 1, 8, OR); tracer(g, l, 1, 3, BLANC);
+        void fondre(s, g, 240); onde(s, e, 60, OR, 260); gicler(s, e, 5, 260, [OR, BLANC], { t: 12 });
+        await s.s.anim(130, (u) => { o.b.x = o.m.x + Math.sin(u * 40) * 5; });
+      }
+      void fondre(s, o.b, 220);
+    },
+  },
+  "confettis": {
+    async emploi(s, o) {
+      // on tire la ficelle : pluie de couleurs sur tout le monde
+      const l = monstres(s), c = milieu(l), a = Math.atan2(c.y - o.m.y, c.x - o.m.x), F = [ROUGE, OR, VERT, 0x5b7fd0, 0x7a4fb5];
+      await s.s.anim(200, (u) => { o.b.rotation = (a + PI / 4) * douce(u); o.b.x = o.m.x - 16 * u; });
+      s.s.arret(40); s.secouer(12); onde(s, o.m, 120, OR, 320);
+      for (let i = s.s.nombre(90); i--;) { const w = a + hasard(-0.45, 0.45), v = hasard(500, 1150); s.s.grain(parmi(["miette", "etoile5", "croissant"]), { ...o.m, taille: hasard(12, 26), teinte: parmi(F), vx: Math.cos(w) * v, vy: Math.sin(w) * v - 120, frein: 1.4, poids: 420, vrille: hasard(-10, 10), vie: hasard(0.9, 1.6) }); }
+      void fondre(s, o.b, 420); await s.s.pause(230);
+    },
+    async touche(s, _o, z) { s.choc(z, 0.9, parmi([ROUGE, OR, VERT])); gicler(s, z, 14, 460, [ROUGE, OR, VERT, 0x5b7fd0], { t: 18 }); },
   },
 };
 

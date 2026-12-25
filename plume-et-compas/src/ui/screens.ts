@@ -125,6 +125,8 @@ function rereadPicker(deck: DeckDef): string {
   );
 }
 
+/** Quelques dessins des cartes d'une façon de jouer. */
+const styleArts = (deck: string, style: string): string => Object.values(C().cards).filter((c) => c.deck === deck && c.style === style).slice(0, 5).map((c) => icon(c.art)).join("");
 /** Ce que contient un deck : façon de jouer, objet et cartes de départ. */
 function deckDetails(d: DeckDef): string {
   const { cards, relics, ui } = C();
@@ -132,6 +134,7 @@ function deckDetails(d: DeckDef): string {
   const legend = Object.values(cards).find((c) => c.deck === d.id && c.rarity === "legendary");
   return (
     `<section class="deck-details" style="--deck:${d.color}"><p>${esc(d.description)}</p>` +
+    (d.styles.length ? `<div class="deck-styles"><h3>${esc(ui.decks.styles)}</h3><ul>${d.styles.map((s) => `<li><b>${esc(s.name)}</b><span>${esc(s.text)}</span><span class="style-arts" aria-hidden="true">${styleArts(d.id, s.id)}</span></li>`).join("")}</ul><p class="lead small">${esc(ui.decks.styles_lead)}</p></div>` : "") +
     `<div class="deck-start"><div><h3>${esc(ui.decks.cards)}</h3><div class="deck-cards">${d.starting_deck.map((x) => `<span class="deck-card">${cardHtml(C(), { id: x.card, upgraded: false }, { cls: "mini" })}<b>×${x.count}</b></span>`).join("")}</div></div>` +
     `<div><h3>${esc(ui.decks.relic)}</h3>${d.starting_relics.filter((r) => relics[r]).map((r) => relicRow(r)).join("")}<p class="lead small">${esc(fmt(ui.decks.more, { n: own }))}</p>` +
     (legend ? `<div class="deck-legend">${cardHtml(C(), { id: legend.id, upgraded: false }, { cls: "mid" })}<div><h3>${icon("ui-legende")}${esc(ui.decks.legendary)}</h3><p class="lead small">${esc(ui.decks.legendary_text)}</p></div></div>` : "") +
@@ -353,7 +356,7 @@ function hud(run: RunState): string {
     `<span class="hud-stat gold">${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<button type="button" class="hud-relics" data-act="modal" data-arg="relics" aria-label="Objets">${shown.map((r) => `<span data-relic="${r}">${icon(C().relics[r]?.art ?? "")}</span>`).join("")}${run.relics.length > shown.length ? `<small>+${run.relics.length - shown.length}</small>` : ""}</button>` +
     `<button type="button" class="hud-btn deck" data-act="modal" data-arg="deck" aria-label="Deck">${icon("ui-deck")}<b>${run.deck.length}</b></button>` +
-    `</header>`
+    `</header>` + (run.screen.kind === "combat" ? "" : `<div class="pockets">${pocketsLabel()}${itemsBar(run, true)}</div>`)
   );
 }
 
@@ -373,6 +376,7 @@ function hudWide(run: RunState, hp: number): string {
     `<span class="hud-stat hp" data-hud="hp" ${tip("Tes points de vie")}>${icon("ui-coeur")}<b>${hp}</b>/${run.maxHp}</span>` +
     `<span class="hud-stat gold" ${tip("Tes pièces")}>${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<div class="hud-relics">${relics}</div>` +
+    (run.screen.kind === "combat" ? "" : `<div class="pockets">${pocketsLabel()}${itemsBar(run, true)}</div>`) +
     `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)}${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""} · code ${esc(run.seed)}</small></span>` +
     (run.screen.kind === "map" ? "" : `<button type="button" class="hud-btn text" data-act="modal" data-arg="map">${icon("ui-carte")}Carte</button>`) +
     `<button type="button" class="hud-btn text deck" data-act="modal" data-arg="deck">${icon("ui-deck")}Deck <b>${run.deck.length}</b></button>` +
@@ -400,7 +404,6 @@ function sidePanel(run: RunState): string {
     `<section><h2>Tes réponses</h2><ul class="mini-stats"><li><b>${run.streak}</b><span>série en cours</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li><li><b>${total ? Math.round(((st.correct + st.hinted) / total) * 100) : 0} %</b><span>de réussite</span></li></ul></section>` +
     `<section class="grow"><h2>Ton deck <small>${run.deck.length} cartes</small></h2><button type="button" class="deck-list" data-act="modal" data-arg="deck" aria-label="Voir le deck"><ul>${rows}</ul></button></section>` +
     `<section><h2>Tes objets</h2>${run.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
-    (run.supplies.length ? `<section><h2>${esc(content.texts.supplies.title)}</h2>${itemsBar(run)}</section>` : "") +
     `</aside>`
   );
 }
@@ -572,15 +575,16 @@ export function nextBonus(combat: CombatState): { label: string; multiplier: num
   return { label: r.label, multiplier: r.multiplier };
 }
 
-/** Les poches : une case par place, à toucher pour lire l'objet et l'utiliser. Rien tant qu'elles sont vides. */
-function itemsBar(run: RunState): string {
-  if (!run.supplies.length) return "";
+const pocketsLabel = (): string => `<button type="button" class="pockets-label" data-act="modal" data-arg="relics">${esc(C().texts.supplies.title)}</button>`;
+/** Les poches : une case par place, à toucher pour lire l'objet et l'utiliser. En combat, rien tant qu'elles sont vides ; ailleurs (`always`), on voit aussi les places libres. */
+function itemsBar(run: RunState, always = false): string {
+  if (!run.supplies.length && !always) return "";
   const t = C().texts.supplies;
   return `<div class="items" role="group" aria-label="${esc(t.title)}">${Array.from({ length: C().rules.supplies.slots }, (_, i) => {
     const s = C().supplies[run.supplies[i] ?? ""];
     return s
       ? `<button type="button" class="item ${app.aim === i ? "on" : ""}" data-act="modal" data-arg="supply:${i}" aria-label="${esc(s.name)}" ${tip(`${s.name} — ${s.description}`)}>${icon(s.art)}</button>`
-      : `<span class="item" aria-label="${esc(t.slot)}"></span>`;
+      : `<span class="item" aria-label="${esc(t.slot)}" title="${esc(t.slot)}"></span>`;
   }).join("")}</div>`;
 }
 function supplyRow(id: string, extra = ""): string {
@@ -601,11 +605,14 @@ export function combatScreen(run: RunState, combat: CombatState): string {
   const maxEnergy = relicStat(content, combat.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   const bonus = nextBonus(combat);
   const n = combat.hand.length;
+  // la carte choisie en efface d'autres : on montre lesquelles
+  const erases = (sel?.effects ?? []).reduce((k, e) => k + (e.type === "exhaust_hand" ? e.amount : 0), 0);
+  const doomed = new Set(combat.hand.filter((c) => c.uid !== app.sel).slice(0, erases).map((c) => c.uid));
   const hand = combat.hand.map((c, i) => {
     const ok = canPlay(combat, content, c.uid).ok;
     const mid = (n - 1) / 2;
     return cardHtml(content, c, {
-      combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""}`,
+      combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""} ${doomed.has(c.uid) ? "doomed" : ""}`,
       attrs: `role="button" tabindex="0" data-act="card" data-card="${c.id}" data-arg="${c.uid}" data-uid="${c.uid}" data-key="${i < 9 ? i + 1 : i === 9 ? 0 : ""}"`,
       style: `--i:${i};--r:${((i - mid) * (n > 6 ? 2.2 : 3.2)).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 1.6 * 2.4).toFixed(1)}px`,
     });
@@ -696,7 +703,7 @@ export function rewardScreen(run: RunState): string {
   return roomFrame(run,
     `<h1 class="room-title">${icon("ui-ok")}${s.tier === "boss" ? "Chapitre terminé !" : "Erreurs corrigées !"}</h1>` +
     `<p class="loot">${icon("ui-piece")}<b>+${s.gold}</b> pièces</p>` +
-    s.relics.map((r) => relicRow(r)).join("") +
+    (s.relics.length ? `<h3 class="cited">${esc(C().texts.supplies.elite)}</h3>` : "") + s.relics.map((r) => relicRow(r)).join("") +
     (s.supply ? `<h3 class="cited">${esc(C().texts.supplies.found)}</h3>${supplyRow(s.supply)}` : "") +
     `<p class="room-text">${run.stats.correct + run.stats.hinted} bonne${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} réponse${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} depuis le début · série en cours : ${run.streak}</p>` +
     btn("proceed", `${icon("ui-fleche")}Continuer`, "primary big wide"), "narrow");

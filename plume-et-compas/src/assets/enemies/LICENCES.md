@@ -127,6 +127,84 @@ Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence
 | `supply-chocolat-chaud.svg` | 2615, hot beverage |
 | `ui-relecture.svg` | 1F501, repeat button |
 | `ui-carnet.svg` | 1F4D4, notebook with decorative cover |
+| `card-crayon-vif.svg` | 270F, pencil |
+| `card-pas.svg` | 1F463, footprints |
+| `card-ping-pong.svg` | 1F3D3, ping pong |
+| `card-chrono.svg` | 23F1, stopwatch |
+| `card-plume-legere.svg` | 1FAB6, feather |
+| `card-feu-d-artifice.svg` | 1F386, fireworks |
+| `card-souffle.svg` | 1F32C, wind face |
+| `card-comete.svg` | 2604, comet |
+| `card-bec-de-plume.svg` | 2712, black nib |
+| `card-pensee.svg` | 1F4AD, thought balloon |
+| `card-lotus.svg` | 1FAB7, lotus |
+| `card-palette.svg` | 1F3A8, artist palette |
+| `card-chantier.svg` | 1F3D7, building construction |
+| `card-roc.svg` | 1FAA8, rock |
+| `card-puzzle.svg` | 1F9E9, puzzle piece |
+| `card-epingle.svg` | 1F4CD, round pushpin |
+| `card-telescope.svg` | 1F52D, telescope |
+| `card-etincelles.svg` | 2728, sparkles |
+| `card-fil.svg` | 1F9F5, thread |
+| `card-gemme.svg` | 1F48E, gem stone |
+| `card-rosace.svg` | 1F3F5, rosette |
+| `card-bloc-notes.svg` | 1F5D2, spiral notepad |
+| `card-reservoir.svg` | 1F6E2, oil drum |
+| `card-baleine.svg` | 1F433, spouting whale |
+| `card-tourbillon.svg` | 1F300, cyclone |
+| `card-digue.svg` | 1F6A7, construction |
+| `card-siphon.svg` | 1FAA0, plunger |
+| `card-fontaine.svg` | 26F2, fountain |
+| `card-fenetre.svg` | 1FA9F, window |
+| `card-escargot.svg` | 1F40C, snail |
+| `card-masques.svg` | 1F3AD, performing arts |
+| `card-brouillard.svg` | 1F32B, fog |
+| `card-fumee.svg` | 1F4A8, dashing away |
+| `card-journal.svg` | 1F4F0, newspaper |
+| `card-rouleau.svg` | 1F9FB, roll of paper |
+| `card-journal-roule.svg` | 1F5DE, rolled-up newspaper |
+| `card-corbeille.svg` | 1F5D1, wastebasket |
+| `card-boulette.svg` | 1F9F6, yarn |
+| `card-panier.svg` | 1F9FA, basket |
+| `card-ramette.svg` | 1F4D1, bookmark tabs |
+| `card-but.svg` | 1F945, goal net |
+| `card-balai.svg` | 1F9F9, broom |
+| `card-tornade.svg` | 1F32A, tornado |
+| `card-oignon.svg` | 1F9C5, onion |
+| `card-page.svg` | 1F4C4, page facing up |
+| `card-bowling.svg` | 1F3B3, bowling |
+| `card-recyclage.svg` | 267B, recycling symbol |
+| `relic-gourde.svg` | 1F964, cup with straw |
+| `relic-punaise.svg` | 1F4CC, pushpin |
+| `relic-trombone.svg` | 1F4CE, paperclip |
+| `relic-reveil.svg` | 23F0, alarm clock |
+| `relic-casquette.svg` | 1F9E2, billed cap |
+| `relic-lunettes.svg` | 1F453, glasses |
+| `relic-baskets.svg` | 1F45F, running shoe |
+| `relic-aimant.svg` | 1F9F2, magnet |
+| `relic-boussole.svg` | 1F9ED, compass |
+| `relic-tirelire.svg` | 1F437, pig face |
+| `relic-casque.svg` | 26D1, rescue worker’s helmet |
+| `relic-boite-a-souvenirs.svg` | 1F5C3, card file box |
+| `relic-couronne.svg` | 1F451, crown |
+| `relic-montre.svg` | 231A, watch |
+| `relic-carnet-d-or.svg` | 1F4D2, ledger |
+| `relic-cerf-volant.svg` | 1FA81, kite |
+| `relic-boite-a-gouter.svg` | 1F371, bento box |
+| `relic-photo-de-classe.svg` | 1F4F8, camera with flash |
+| `relic-fusee.svg` | 1F680, rocket |
+| `relic-toque.svg` | 1F393, graduation cap |
+| `supply-pomme.svg` | 1F34E, red apple |
+| `supply-jus-de-fruits.svg` | 1F9C3, beverage box |
+| `supply-frisbee.svg` | 1F94F, flying disc |
+| `supply-de-porte-bonheur.svg` | 1F3B2, game die |
+| `supply-lampe-de-poche.svg` | 1F526, flashlight |
+| `supply-cactus.svg` | 1F335, cactus |
+| `supply-casque-audio.svg` | 1F3A7, headphone |
+| `supply-sonnette.svg` | 1F6CE, bellhop bell |
+| `supply-pile-neuve.svg` | 1F50B, battery |
+| `supply-part-de-gateau.svg` | 1F370, shortcake |
+| `supply-confettis.svg` | 1F389, party popper |
 
 ## Figures des questions
 

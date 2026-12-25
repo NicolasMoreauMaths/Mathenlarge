@@ -308,7 +308,15 @@ async function animate(events: CombatEvent[], shown: Shown, combat: CombatState)
         break;
       }
       case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); if (!effets()?.enMarche) cue("relic.trigger", ev.id); break; }
-      case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
+      case "add_card": { const c = content.cards[ev.id]; float($(".controls"), `${icon(c?.art ?? "")}${esc(c?.name ?? "")}`, `stat st-${c?.type === "status" ? "debuff" : "buff"}`); cue("card.add", ev.id); await wait(200 * k); break; }
+      case "exhaust": { const c = $(`.hand [data-uid="${ev.uid}"]`); if (!effets()?.enMarche) c?.classList.add("erased"); cue("card.erase"); float($(".controls"), `${icon("ui-exil")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); await wait(220 * k); break; }
+      case "spend": {
+        const def = content.statuses[ev.what];
+        cue(ev.what === "energy" ? "ink.pour" : "points.join");
+        if (ev.what === "energy") { const e = $("[data-energy]"); float(e, `−${ev.amount}`, "stat"); } else if (def) float(refEl("player"), `${icon(def.icon)}${esc(def.name)} −${ev.amount}`, "stat st-buff");
+        await wait(120 * k);
+        break;
+      }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
       case "end": if (ev.result === "won" || !effets()?.enMarche) await wait(350 * k); break;
       default: break;

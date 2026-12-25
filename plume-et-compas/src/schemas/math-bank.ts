@@ -46,6 +46,8 @@ export const Exercise = z.strictObject({
   table: Table.optional(),
   /** Dessin montré avec l'énoncé ; obligatoire (avec `ask`) pour le type figure. */
   figure: Figure.optional(),
+  /** Calculatrice proposée ou non ; absent : le jeu décide d'après la correction (rules.json, « calculator »). */
+  calculator: z.boolean().optional(),
   /** Tableau montré dans la correction (proportionnalité, produit en croix…). */
   solution_table: Table.optional(),
 });

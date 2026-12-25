@@ -23,7 +23,8 @@ type Shown = { value: number; cls: string };
 function bonusHtml(content: Content, b: CardBonus): string {
   const t = content.texts.effects.bonus;
   const def = b.status ? content.statuses[b.status] : undefined;
-  return fmt(esc(b.per === "status" ? (b.on === "target" ? t.status_target : t.status_self) : t[b.per]), { n: b.amount, every: b.every ?? 1, status: def ? `<b class="kw kw-${def.kind}">${esc(def.name)}</b>` : "" });
+  const line = b.per === "status" ? (b.on === "target" ? t.status_target : t.status_self) : t[b.per];
+  return fmt(esc(line), { n: b.amount, every: b.every ?? 1, status: def ? `<b class="kw kw-${def.kind}">${esc(def.name)}</b>` : "" });
 }
 
 function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown): string {
@@ -43,7 +44,9 @@ function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown
     }
     case "add_card":
       return fmt(esc(effects[side].add_card), { n: e.count ?? 1, card: `<b class="kw">${esc(content.cards[e.card]?.name ?? e.card)}</b>`, pile: esc(piles[e.to]) });
-    case "cleanse": return esc(effects[side].cleanse);
+    case "cleanse": case "spend_energy": return esc(effects[side][e.type]);
+    case "exhaust_hand": return fmt(esc(effects[side].exhaust_hand), { n: e.amount });
+    case "spend_status": return fmt(esc(effects[side].spend_status), { status: `<b class="kw">${esc(content.statuses[e.status]?.name ?? e.status)}</b>` });
     // n'existent que dans les déclencheurs d'un état : c'est la description de l'état qui les raconte
     case "replay": case "take_back": return "";
     case "block": case "heal": case "lose_hp": case "draw": case "energy": case "gold":
@@ -80,7 +83,8 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const line = (e: CombatEffect) => def.rarity === "legendary" && e.type === "status" && e.status === def.id ? `<p>${esc(statusText(content, e.status, e.stacks))}</p>` : `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}${"bonus" in e && e.bonus && !o.combat ? ` <span class="c-bonus">${bonusHtml(content, e.bonus)}</span>` : ""}</p>`;
   const deck = def.deck ? content.decks.find((d) => d.id === def.deck) : undefined;
   const quiz = needsQuiz(content, def);
-  const kw = [...card.keywords].map((k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
+  const kw = [...card.keywords].filter((k) => k !== "all_energy").map( // l'effet le dit déjà en toutes lettres
+    (k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
   const combo = card.combo.length ? `<div class="c-combo"><span>${icon("ui-serie")}${esc(texts.quiz.combo)}</span>${card.combo.map(line).join("")}</div>` : "";
   const flavor = !card.effects.length && def.flavor ? `<p class="c-flavor">${esc(def.flavor)}</p>` : "";
   const body = `${card.effects.map(line).join("")}${combo}${kw}${flavor}`;
@@ -88,7 +92,7 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const long = body.replace(/<[^>]*>/g, "").length > 46;
   return (
     `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${long ? "wordy" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
-    `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : cheaper ? "less" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
+    `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : cheaper ? "less" : ""}">${card.keywords.has("unplayable") ? "" : card.keywords.has("all_energy") ? icon("ui-encre") : card.cost}</span>` +
     `<span class="c-name"><span>${esc(card.name)}</span></span>` +
     `<span class="c-art">${icon(def.art)}</span>` +
     (deck ? `<span class="c-deck" style="--deck:${deck.color}" title="${esc(fmt(content.ui.decks.own, { deck: deck.name }))}">${icon(deck.icon)}</span>` : "") +
@@ -119,11 +123,23 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   for (const e of [...card.effects, ...card.combo]) {
     if ("bonus" in e && e.bonus) notes.push(`<p>${icon("ui-serie")}<span>${fmt(esc(texts.effects.bonus_note), { bonus: bonusHtml(content, e.bonus), max: e.bonus.max })}</span></p>`);
   }
+  if ([...card.effects, ...card.combo].some((e) => e.type === "exhaust_hand")) notes.push(`<p>${icon("ui-exil")}<span>${esc(texts.exhaust_note)}</span></p>`);
+  for (const id of new Set([...card.effects, ...card.combo].flatMap((e) => (e.type === "add_card" ? [e.card] : [])))) notes.push(...addedNote(content, id));
   notes.push(...statusNotes(content, [...card.effects, ...card.combo], legendary ? new Set([card.def.id]) : undefined));
   // en combat, savoir à quel deck la carte est réservée ne sert plus à rien
   const deck = card.def.deck && !inCombat ? content.decks.find((d) => d.id === card.def.deck) : undefined;
+  const style = deck?.styles.find((s) => s.id === card.def.style);
+  if (style) notes.push(`<p>${icon("ui-deck")}<span><b>${esc(fmt(texts.card_style, { style: style.name }))}</b> — ${esc(style.text)}</span></p>`);
   if (deck) notes.push(`<p>${icon(deck.icon)}<span>${esc(fmt(content.ui.decks.own, { deck: deck.name }))}</span></p>`);
   return notes.length ? `<div class="notes">${notes.join("")}</div>` : "";
+}
+
+/** Ce que fait une carte ajoutée par une autre (une Boulette…). */
+function addedNote(content: Content, id: string): string[] {
+  const c = content.cards[id];
+  if (!c) return [];
+  const kw = (c.keywords ?? []).map((k) => content.texts.keywords[k].label).join(", ");
+  return [`<p>${icon(c.art)}<span><b>${esc(c.name)}</b> — ${c.effects.map((e) => effectHtml(content, e, "card")).join(" ")}${kw ? ` ${esc(kw)}.` : ""}</span></p>`];
 }
 
 /** États cités par des effets, et ceux que ces états déclenchent à leur tour (un état peut en donner un autre). */

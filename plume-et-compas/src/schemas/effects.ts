@@ -19,8 +19,9 @@ export type CombatTarget = z.infer<typeof CombatTarget>;
 
 const perStack = z.boolean().optional().describe("multiplie la valeur par le nombre de charges de l'état (déclencheurs d'états)");
 
-/** Ce sur quoi une carte peut grandir : la série de bonnes réponses, le blocage du joueur, les charges d'un état. */
-export const BONUS_SOURCES = ["streak", "block", "status"] as const;
+/** Ce sur quoi une carte peut grandir : la série de bonnes réponses, le blocage du joueur, les charges d'un état,
+ *  les cartes déjà jouées ce tour-ci, l'encre qu'il reste, les cartes qui ont quitté le combat. */
+export const BONUS_SOURCES = ["streak", "block", "status", "played", "energy", "exhausted"] as const;
 /** « +{amount} pour {every} … » : ajouté à la valeur de la carte au moment où on la joue (cartes seulement). */
 export const CardBonus = z.strictObject({
   per: z.enum(BONUS_SOURCES),
@@ -57,7 +58,14 @@ export const CombatEffect = z.discriminatedUnion("type", [
     card: Id,
     to: z.enum(["hand", "draw", "discard"]),
     count: PosInt.max(5).optional(),
+    per_stack: perStack,
   }),
+  /** les premières cartes de la main (à gauche) quittent le combat */
+  z.strictObject({ type: z.literal("exhaust_hand"), amount: PosInt.max(5) }),
+  /** le joueur dépense toute l'encre qu'il lui reste (les bonus sont comptés avant : à placer en premier) */
+  z.strictObject({ type: z.literal("spend_energy") }),
+  /** le joueur dépense toutes les charges d'un de ses états (les bonus sont comptés avant : à placer en premier) */
+  z.strictObject({ type: z.literal("spend_status"), status: Id }),
   /** la carte qu'on vient de jouer agit une fois de plus (états seulement, déclencheur « answer_correct ») */
   z.strictObject({ type: z.literal("replay") }),
   /** la carte qu'on vient de jouer n'agit pas : elle revient en main et rend son encre (états seulement, déclencheur « answer_wrong ») */

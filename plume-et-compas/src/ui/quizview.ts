@@ -9,6 +9,9 @@ import type { Exercise } from "../schemas/math-bank.ts";
 import { $, esc, icon, isWide, num, reducedMotion } from "./dom.ts";
 import { answerHtml, exprHtml, mathText, promptHtml, tableHtml } from "./mathview.ts";
 import { fmt } from "./describe.ts";
+import { needsCalculator } from "../engine/math/calculator.ts";
+import { openCalculator } from "./calculator.ts";
+import type { CalculatorView } from "./calculator.ts";
 import { drawFigure } from "./figure.ts";
 import type { FigureView } from "./figure.ts";
 import { cue } from "./audio.ts";
@@ -47,7 +50,7 @@ export function mountFigures(root: ParentNode, find: (id: string) => Exercise | 
   for (const host of root.querySelectorAll<HTMLElement>("details [data-figure]")) {
     const ex = find(host.dataset.figure!);
     host.closest("details")!.addEventListener("toggle", () => {
-      if (ex?.figure && !host.hasChildNodes()) drawFigure(host, ex.figure, ex.figure.ask ? { right: positionOf(ex) } : {});
+      if (ex?.figure && !host.hasChildNodes()) drawFigure(host, ex.figure, { max: 360, ...(ex.figure.ask ? { right: positionOf(ex) } : {}) });
     });
   }
 }
@@ -77,6 +80,8 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
   let result: Outcome | null = null;
   let timer = 0;
   let figure: FigureView | null = null;
+  const calculator = needsCalculator(content.rules, ex);
+  let calc: CalculatorView | null = null;
 
   const keypad = (): string => {
     if (ex.type === "qcm" || onFigure || locked) return "";
@@ -136,6 +141,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
           `<div class="sheet quiz${onFigure ? " on-figure" : locked ? " on-lock" : ex.figure || ex.table ? " with-figure" : ""}" role="dialog" aria-modal="true" aria-label="Question">${head}${locked ? prompt.replace(/<\/div>$/, `${slot("hint")}</div>`) : prompt}${slot("field")}${slot("msg")}${locked ? "" : slot("hint")}` +
           keypad() +
           `<div class="q-actions"><button type="button" class="btn ghost" data-q="hint">${icon("ui-indice")}Indice</button>` +
+          (calculator ? `<button type="button" class="btn ghost calc-open" data-q="calc" aria-label="${esc(t.calculator.open)}" title="${esc(t.calculator.open)}">${icon("relic-calculatrice")}<span>${esc(t.calculator.title)}</span></button>` : "") +
           `<button type="button" class="btn primary" data-q="ok">${locked ? esc(t.code.open) : "Valider"}</button></div>${slot("note")}</div>`;
       }
       const fresh = !root.querySelector("[data-slot=field]")!.hasChildNodes();
@@ -176,11 +182,34 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     figure?.destroy();
     figure = null;
     if (!host || !ex.figure) return;
-    if (!onFigure) { figure = drawFigure(host, ex.figure, { keypad: result === null && ex.type !== "qcm" && !locked && !isWide() }); return; }
+    if (!onFigure) {
+      figure = drawFigure(host, ex.figure, { beside: calculator, keypad: result === null && ex.type !== "qcm" && !locked && !isWide(), ...(locked && isWide() ? { max: window.innerHeight * 0.45 } : {}) });
+      const foot = document.createElement("p");
+      foot.className = "fig-foot";
+      foot.innerHTML = `${figure.guided ? `<span>${esc(isWide() ? t.guide : t.guide_touch)}</span>` : ""}${isWide() ? "" : `<button type="button" class="btn ghost small" data-q="zoom">${icon("supply-loupe")}${esc(t.zoom)}</button>`}`;
+      if (foot.hasChildNodes()) host.append(foot);
+      return;
+    }
     if (result !== null) { figure = drawFigure(host, ex.figure, { mine: input, right: positionOf(ex) }); return; }
     figure = drawFigure(host, ex.figure, { live: true, onChange: (v) => { const first = !input; input = v; message = ""; cue("quiz.key"); if (first) render(); } });
     const { x, y } = figure.arrows;
     for (const el of root.querySelectorAll<HTMLElement>("[data-nudge]")) el.hidden = !(el.classList.contains("x") ? x : y);
+  };
+
+  /** Sur un petit écran : le même dessin en grand, par-dessus la question. */
+  const enlarge = (): void => {
+    const over = document.createElement("div");
+    over.className = "fig-zoom";
+    over.innerHTML = `<div data-figure="zoom"></div><button type="button" class="btn primary" data-q="unzoom">${esc(t.zoom_close)}</button>`;
+    root.append(over);
+    const big = drawFigure(over.querySelector<HTMLElement>("[data-figure=zoom]")!, ex.figure!, { big: true });
+    over.querySelector("button")!.addEventListener("click", (ev) => { ev.stopPropagation(); big.destroy(); over.remove(); });
+  };
+  const toggleCalc = (): void => {
+    if (calc) { calc.el.remove(); calc = null; root.classList.remove("with-calc"); return; }
+    calc = openCalculator(root, t.calculator, toggleCalc);
+    root.classList.add("with-calc");
+    cue("ui.open");
   };
 
   const finish = (): void => {
@@ -210,6 +239,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
       render();
       return;
     }
+    if (calc) toggleCalc();
     result = check.status === "correct" ? (hint ? "hinted" : "correct") : "wrong";
     render();
   };
@@ -232,6 +262,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
 
   root.addEventListener("click", (ev) => {
     const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-key],[data-turn],[data-nudge],[data-choice],[data-q],summary");
+    calc?.active(false);
     if (!el) return;
     if (result !== null) { window.clearTimeout(timer); root.querySelector(".sheet")?.classList.remove("auto"); }
     if (el.dataset.nudge !== undefined) { const [dx, dy] = el.dataset.nudge.split(",").map(Number); figure?.nudge(dx!, dy!); }
@@ -239,12 +270,15 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     else if (el.dataset.key !== undefined) press(el.dataset.key);
     else if (el.dataset.choice !== undefined && result === null) { input = choices[Number(el.dataset.choice)]!; message = ""; cue("quiz.key"); render(); }
     else if (el.dataset.q === "hint") { hint = true; cue("quiz.hint"); render(); if (locked) root.querySelector(".q-hint")?.scrollIntoView({ block: "nearest" }); }
+    else if (el.dataset.q === "calc") toggleCalc();
+    else if (el.dataset.q === "zoom") enlarge();
     else if (el.dataset.q === "ok") validate();
     else if (el.dataset.q === "next") finish();
   });
 
   const onKey = (ev: KeyboardEvent): void => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (calc?.key(ev.key)) { ev.preventDefault(); return; }
     if (ev.key === "Enter") { ev.preventDefault(); result === null ? validate() : finish(); return; }
     if (result !== null) return;
     if (onFigure) {

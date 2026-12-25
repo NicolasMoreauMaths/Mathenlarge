@@ -45,6 +45,22 @@ describe("objets à usage unique", () => {
       assert.ok(drainLog(combat).length > 1, def.name);
     }
   });
+  it("le même ne revient pas tout de suite", () => {
+    const n = content.rules.supplies.no_repeat;
+    assert.ok(n > 0);
+    for (const seed of ["A1", "B2", "C3"]) {
+      const run = newRun(content, { seed, level: "5e" }), id = reachable(run)[0]!;
+      const vus: string[] = [];
+      for (let i = 0; i < 12; i++) {
+        run.map.nodes[id]!.type = "shop";
+        enterNode(run, content, id);
+        if (run.screen.kind === "shop") vus.push(...run.screen.supplies.map((s) => s.id));
+        run.screen = { kind: "map" }; run.position = null;
+      }
+      assert.ok(vus.length > n);
+      vus.forEach((v, i) => assert.ok(!vus.slice(Math.max(0, i - n), i).includes(v), `${v} revient trop tôt`));
+    }
+  });
   it("il faut viser quand il y a plusieurs ennemis", () => {
     const s = fight({ deck: ["frappe"], enemies: ["mannequin", "mannequin"] });
     assert.throws(() => playSupply(s, small, "caillou"));

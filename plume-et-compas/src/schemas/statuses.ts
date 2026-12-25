@@ -6,6 +6,8 @@ export const STATUS_STATS = ["attack_damage_dealt", "attack_damage_taken", "bloc
 export const COMBAT_TRIGGERS = [
   "combat_start", "turn_start", "turn_end", "card_played", "answer_correct", "answer_wrong",
   "attacked", "enemy_killed", "combat_end",
+  /** une carte quitte le combat : usage unique, éphémère, ou effacée par une autre carte */
+  "card_exhausted",
 ] as const;
 export const CombatTrigger = z.enum(COMBAT_TRIGGERS);
 

@@ -10,7 +10,7 @@ import { PI, dessin, lieu, mix, mot, objet, vol } from "./outils.ts";
 import { douce, hasard, parmi, rebond } from "./scene.ts";
 import type { Point } from "./scene.ts";
 import type { Spectacle, Zone } from "./spectacle.ts";
-import { NUIT, OR, ROUGE, VERT } from "./teintes.ts";
+import { BLANC, NUIT, OR, ROUGE, VERT } from "./teintes.ts";
 
 type Geste = (s: Spectacle, b: Sprite, k: number, m: Point, h: Zone, t: number) => Promise<void>;
 /** De petits dessins volent vers un compteur de la page. */
@@ -18,6 +18,7 @@ const versCompteur = async (s: Spectacle, quoi: Parameters<Spectacle["s"]["poser
   const a = lieu(document.querySelector(sel)); if (!a) return;
   for (let i = 0; i < n; i++) { const p = s.s.poser(quoi, { ...de, taille, teinte }); void s.s.pause(1 + i * 60).then(() => vol(s, p, de, a, 300, { cloche: 40, tour: 3 })).then(() => { p.destroy(); onde(s, a, 40, OR, 240); }); }
 };
+const ennemis = (s: Spectacle): Zone[] => [...document.querySelectorAll<HTMLElement>(".combat .enemy:not(.dead)")].map((el) => s.zone(el));
 const tourne: Geste = (s, b, k) => s.s.anim(260, (u) => { b.scale.set(k * Math.cos(u * 2 * PI), k); });
 const GESTES: Record<string, Geste> = {
   // il tamponne, et l'encre remonte dedans
@@ -42,6 +43,28 @@ const GESTES: Record<string, Geste> = {
   "encre-rouge": async (s, b, _k, m) => { gicler(s, m, 10, 330, [ROUGE, 0xa8301f], { t: 16 }); await s.s.anim(240, (u) => { b.rotation = 1.4 * Math.sin(u * PI); }); },
   "trefle": async (s, b, _k, m) => { for (let i = s.s.nombre(8); i--;) s.s.grain("etoile5", { ...m, taille: hasard(12, 22), teinte: parmi([VERT, 0x7cb342]), vx: hasard(-150, 150), vy: hasard(-190, 0), frein: 2, vie: 0.6, vers: 0.2 }); await s.s.anim(320, (u) => { b.rotation = 2 * PI * douce(u); }); },
   "stylo-quatre-couleurs": async (s, b, _k, m) => { [0x3f7fb8, ROUGE, VERT, NUIT].forEach((c) => void versCompteur(s, "goutte0", { x: m.x + hasard(-14, 14), y: m.y }, "[data-energy]", 1, 24, c)); await s.s.anim(240, (u) => { b.rotation = Math.sin(u * 20) * 0.2; }); },
+  // on boit une gorgée
+  "gourde": async (s, b, _k, m, h) => { const a = { x: h.x + h.l * 0.18, y: h.y - h.l * 0.12 }; await vol(s, b, m, a, 130); await s.s.anim(300, (u) => { b.rotation = -0.9 * Math.sin(u * PI); }); for (let i = s.s.nombre(6); i--;) s.s.grain("goutte1", { ...a, taille: hasard(10, 18), teinte: 0x8fb8de, vx: hasard(-90, 90), vy: hasard(-150, -20), poids: 700, vie: 0.6 }); },
+  // elle se plante au pied de chaque monstre
+  "punaise": async (s, b, k, m) => { const l = ennemis(s); await Promise.all(l.map(async (z, i) => { const c = i ? s.s.poser(b.texture, { ...m, taille: 60 }) : b; await s.s.pause(1 + i * 60); await vol(s, c, m, { x: z.x, y: z.bas - 14 }, 230, { cloche: 70 }); onde(s, { x: z.x, y: z.bas }, z.l * 0.5, ROUGE, 260); if (i) c.destroy(); })); b.scale.set(k); },
+  "trombone": async (s, b, _k, m) => { const f = await s.texture(dessin("feuille"), 200); for (const d of [-1, 1]) s.s.grain(f, { ...m, taille: 46, couche: "bas", vx: d * 60, vy: -70, vrille: d * 1.5, vie: 0.6 }); await s.s.anim(300, (u) => { b.y = m.y - 14 * Math.sin(u * PI); b.rotation = 0.5 * Math.sin(u * 2 * PI); }); },
+  "reveil": async (s, b, _k, m) => { for (let i = 0; i < 2; i++) void s.s.pause(1 + i * 120).then(() => onde(s, m, 70, OR, 280)); await s.s.anim(380, (u) => { b.x = m.x + Math.sin(u * 60) * 6; b.rotation = Math.sin(u * 52) * 0.22; }); void versCompteur(s, "goutte0", m, "[data-energy]", 2, 26, 0x5b9bd5); },
+  "casquette": async (s, b, k, m) => { for (const z of ennemis(s)) { const c = s.s.poser(b.texture, { ...m, taille: 60 }), kc = c.scale.x, g = (z.l * 0.62) / 60; void s.s.anim(280, (u) => { const e = douce(u); c.position.set(mix(m.x, z.x, e), mix(m.y, z.y - z.l * 0.3, e) - Math.sin(u * PI) * 40); c.scale.set(kc * mix(1, g, e)); c.rotation = e * 2 * PI; }).then(() => s.s.anim(420, (u) => { c.y = z.y - z.l * 0.3 + z.l * 0.12 * u; c.alpha = Math.min(1, (1 - u) * 3); })).then(() => c.destroy()); } b.alpha = 0.3; await s.s.anim(320, () => {}); b.alpha = 1; b.scale.set(k); },
+  "lunettes": async (s, b, k, m, h, t) => { const g = (h.l * 0.6) / t, a = { x: h.x, y: h.y - h.l * 0.16 }; await s.s.anim(280, (u) => { const e = rebond(u); b.position.set(mix(m.x, a.x, e), mix(m.y, a.y, e)); b.scale.set(k * mix(1, g, e)); }); for (const d of [-1, 1]) s.s.grain("etoile", { x: a.x + d * h.l * 0.14, y: a.y, taille: 34, teinte: BLANC, vx: 0, vy: 0, vie: 0.35, vers: 0.2 }); },
+  // trois foulées sur la ligne du cahier
+  "baskets": async (s, b, _k, m, h) => { await s.s.anim(420, (u) => { const v = u * 3; b.position.set(mix(m.x, h.x + h.l * 0.6, u), h.bas - 12 - Math.abs(Math.sin(v * PI)) * 34); b.rotation = Math.sin(v * PI * 2) * 0.35; }); s.poussiere({ ...h, x: h.x + h.l * 0.5 }); },
+  "aimant": async (s, b, _k, m, h) => { for (let i = s.s.nombre(14); i--;) { const a = hasard(0, 2 * PI), r = h.l * hasard(0.8, 1.3), d = 0.36; s.s.grain("etoile5", { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, taille: hasard(12, 22), teinte: parmi([OR, ROUGE, VERT]), vx: (-Math.cos(a) * r) / d, vy: (-Math.sin(a) * r) / d, vie: d, attente: hasard(0, 0.1) }); } await s.s.anim(340, (u) => { b.rotation = Math.sin(u * 34) * 0.14; }); },
+  "boussole": async (s, b, k) => { await s.s.anim(360, (u) => { b.rotation = 4 * PI * douce(u); b.scale.set(k * (1 + 0.2 * Math.sin(u * PI))); }); },
+  "tirelire": async (s, b, k, m) => { void versCompteur(s, await s.texture(dessin("ui-piece"), 120), m, ".hud-stat.gold", 6, 34, 0xffffff); await s.s.anim(340, (u) => { b.rotation = Math.sin(u * 30) * 0.2; b.scale.set(k * (1 + 0.1 * Math.sin(u * PI))); }); },
+  "casque": async (s, b, k, m, h, t) => { const g = (h.l * 0.8) / t; await s.s.anim(240, (u) => { const e = rebond(u); b.position.set(mix(m.x, h.x, e), mix(m.y, h.y - h.l * 0.36, e)); b.scale.set(k * mix(1, g, e)); }); onde(s, { x: h.x, y: h.y - h.l * 0.3 }, h.l * 0.6, OR, 260); },
+  "boite-a-souvenirs": async (s, b, k, m) => { const f = await s.texture(dessin("feuille"), 200); for (let i = 0; i < 3; i++) { const p = s.s.poser(f, { x: m.x, y: m.y - 90, taille: 38 }); void s.s.pause(1 + i * 60).then(() => vol(s, p, { x: m.x + (i - 1) * 60, y: m.y - 80 }, m, 190, { tour: 2 })).then(() => p.destroy()); } await s.s.anim(360, (u) => { b.scale.set(k * (1 + 0.1 * Math.sin(u * 18)), k * (1 - 0.1 * Math.sin(u * 18))); }); },
+  "couronne": async (s, b, k, m, h, t) => { const g = (h.l * 0.7) / t; await s.s.anim(330, (u) => { const e = douce(u); b.position.set(mix(m.x, h.x, e), mix(m.y, h.y - h.l * 0.5, e) - Math.sin(u * PI) * 30); b.scale.set(k * mix(1, g, e)); }); for (let i = s.s.nombre(10); i--;) s.s.grain("etoile5", { x: h.x, y: h.y - h.l * 0.5, taille: hasard(12, 26), teinte: OR, vx: hasard(-200, 200), vy: hasard(-230, -20), frein: 2, vie: 0.7, vers: 0.2 }); },
+  "montre": async (s, b, k, m) => { const g = new Graphics(); s.s.ajouter(g, "haut"); await s.s.anim(340, (u) => { g.clear().arc(m.x, m.y, 58, -PI / 2, -PI / 2 + 2 * PI * douce(u)).stroke({ width: 7, color: OR, cap: "round" }); b.scale.set(k * (1 + 0.1 * Math.sin(u * 20))); }); g.destroy(); void versCompteur(s, "goutte0", m, "[data-energy]", 2, 26, 0x5b9bd5); },
+  // il plonge sur les monstres et remonte
+  "cerf-volant": async (s, b, _k, m) => { const l = ennemis(s), a = l[0] ?? s.heros(), z = l.at(-1) ?? a; await s.s.anim(460, (u) => { b.position.set(mix(m.x, z.x + z.l * 0.4, u), mix(m.y, a.y, Math.sin(u * PI)) - Math.sin(u * 2 * PI) * 30); b.rotation = Math.sin(u * 9) * 0.5; if (Math.random() < s.s.qualite) s.s.grain("etoile5", { x: b.x, y: b.y, taille: 16, teinte: parmi([ROUGE, OR]), vx: hasard(-60, 60), vy: hasard(0, 120), vie: 0.5 }); }); },
+  "fusee": async (s, b, _k, m) => { await s.s.anim(420, (u) => { const v = u < 0.3 ? Math.sin(u * 90) * 4 : 0; b.position.set(m.x + v, m.y - Math.max(0, u - 0.3) ** 2 * innerHeight * 1.2); b.rotation = -PI / 4 * Math.min(1, u * 4); s.s.grain(parmi(["fumee0", "fumee1"]), { x: b.x, y: b.y + 34, taille: hasard(24, 46), teinte: parmi([0xf08a2c, 0xcfc3a6]), alpha: 0.8, couche: "bas", vx: hasard(-50, 50), vy: hasard(80, 200), vie: 0.5, vers: 1.6 }); }); void versCompteur(s, "goutte0", m, "[data-energy]", 2, 26, 0x5b9bd5); },
+  "toque": async (s, b, _k, m) => { await s.s.anim(420, (u) => { b.y = m.y - Math.sin(u * PI) * 110; b.rotation = 2 * PI * u; }); for (let i = s.s.nombre(12); i--;) s.s.grain("etoile5", { ...m, taille: hasard(12, 24), teinte: parmi([OR, ROUGE, VERT, 0x5b9bd5]), vx: hasard(-190, 190), vy: hasard(-260, -40), poids: 500, vrille: 6, vie: 0.8 }); },
+  "carnet-d-or": tourne, "boite-a-gouter": tourne, "photo-de-classe": tourne,
   "cahier-neuf": tourne, "medaille": tourne, "carte-de-fidelite": tourne,
 };
 

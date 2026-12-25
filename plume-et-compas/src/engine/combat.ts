@@ -44,6 +44,8 @@ export type CombatEvent =
   | { t: "energy"; amount: number }
   | { t: "gold"; amount: number }
   | { t: "add_card"; id: string; to: string }
+  | { t: "exhaust"; uid: number; id: string }
+  | { t: "spend"; what: "energy" | string; amount: number }
   | { t: "enemy_move"; uid: number; move: string }
   | { t: "death"; uid: number }
   | { t: "relic"; id: string }
@@ -74,6 +76,8 @@ export type CombatState = {
   counters: Record<string, number>;
   /** carte en train d'être jouée : combien de fois elle agit en plus, et si elle revient en main (posé par un état) */
   playing?: { replays: number; back: boolean };
+  /** cartes jouées depuis le début du tour (absent dans les parties enregistrées par une version plus ancienne) */
+  played?: number;
   /** pièces gagnées pendant le combat */
   gold: number;
   nextUid: number;
@@ -243,6 +247,9 @@ export function bonusOf(state: CombatState, e: CombatEffect, target?: Ref): numb
   const b = e.bonus;
   const n = b.per === "streak" ? state.streak
     : b.per === "block" ? state.player.block
+    : b.per === "played" ? state.played ?? 0
+    : b.per === "energy" ? state.player.energy
+    : b.per === "exhausted" ? state.exhaust.length
     : (b.on === "target" ? (target === undefined ? undefined : fighter(state, target)) : state.player)?.statuses[b.status!]?.stacks ?? 0;
   return Math.min(b.max, Math.floor(n / (b.every ?? 1)) * b.amount);
 }
@@ -423,7 +430,7 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
         state.log.push({ t: "gold", amount: e.amount });
         break;
       case "add_card":
-        for (let i = 0; i < (e.count ?? 1); i++) {
+        for (let i = 0; i < (e.count ?? 1) * times; i++) {
           const inst: CardInstance = { uid: state.nextUid++, id: e.card, upgraded: false };
           if (e.to === "hand" && state.hand.length < content.rules.player.max_hand_size) state.hand.push(inst);
           else if (e.to === "draw") state.draw.splice(nextInt(state.rng, 0, state.draw.length), 0, inst);
@@ -431,10 +438,35 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
           state.log.push({ t: "add_card", id: e.card, to: e.to });
         }
         break;
+      case "exhaust_hand":
+        for (let i = 0; i < e.amount && state.hand.length && !over(state); i++) {
+          const c = state.hand.shift()!;
+          state.log.push({ t: "exhaust", uid: c.uid, id: c.id });
+          exile(state, content, c);
+        }
+        break;
+      case "spend_energy": {
+        const n = state.player.energy;
+        state.player.energy = 0;
+        if (n > 0) state.log.push({ t: "spend", what: "energy", amount: n });
+        break;
+      }
+      case "spend_status": {
+        const n = state.player.statuses[e.status]?.stacks ?? 0;
+        delete state.player.statuses[e.status];
+        if (n > 0) state.log.push({ t: "spend", what: e.status, amount: n });
+        break;
+      }
       case "replay": if (state.playing) state.playing.replays++; break;
       case "take_back": if (state.playing) state.playing.back = true; break;
     }
   }
+}
+
+/** Une carte quitte le combat. */
+function exile(state: CombatState, content: Content, card: CardInstance): void {
+  state.exhaust.push(card);
+  if (!over(state)) fire(state, content, "card_exhausted", { cardType: content.cards[card.id]?.type });
 }
 
 // ── Déclencheurs (reliques et états) ──────────────────────────────────────
@@ -618,6 +650,7 @@ function beginPlayerTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
   state.turn++;
   state.phase = "player";
+  state.played = 0;
   // au premier tour, on garde le blocage donné par les reliques de début de combat
   if (state.turn > 1 && !Object.keys(state.player.statuses).some((id) => content.statuses[id]?.keep_block)) state.player.block = 0;
   state.player.energy = relicStat(content, state.relics, "energy_per_turn", content.rules.player.energy_per_turn);
@@ -693,18 +726,18 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
     applyEffects(state, content, effects, ctx);
     if (res.combo) applyEffects(state, content, combo, ctx);
   }
+  state.played = (state.played ?? 0) + 1;
   if (!over(state)) fire(state, content, "card_played", info);
 
   // où va la carte : un Pouvoir reste en jeu (il quitte les piles), sinon défausse ou exil
   if (card.def.type !== "power") {
-    if (card.keywords.has("exhaust")) state.exhaust.push(inst);
+    if (card.keywords.has("exhaust")) exile(state, content, inst);
     else state.discard.push(inst);
   }
   checkEnd(state, content);
   return res;
 }
 
-/** Fin du tour du joueur, puis tour des ennemis, puis début du tour suivant. */
 /** Utilise un objet à usage unique : ni encre, ni question. Ses effets sont fixes (les états ne changent pas ses dégâts). */
 export function playSupply(state: CombatState, content: Content, id: string, targetUid?: number): void {
   const def = content.supplies[id];
@@ -716,6 +749,7 @@ export function playSupply(state: CombatState, content: Content, id: string, tar
   checkEnd(state, content);
 }
 
+/** Fin du tour du joueur, puis tour des ennemis, puis début du tour suivant. */
 export function endTurn(state: CombatState, content: Content): void {
   if (state.phase !== "player") return;
   fire(state, content, "turn_end", { owner: "player" });
@@ -723,13 +757,16 @@ export function endTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
 
   const kept: CardInstance[] = [];
+  const gone: CardInstance[] = [];
   for (const c of state.hand) {
     const k = resolveCard(content, c).keywords;
     if (k.has("retain")) kept.push(c);
-    else if (k.has("ethereal")) state.exhaust.push(c);
+    else if (k.has("ethereal")) gone.push(c);
     else state.discard.push(c);
   }
   state.hand = kept;
+  for (const c of gone) exile(state, content, c);
+  if (over(state)) return;
 
   state.phase = "enemy";
   for (const enemy of [...state.enemies]) {

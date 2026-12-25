@@ -78,6 +78,8 @@ export type RunState = {
   relics: string[];
   /** objets à usage unique, dans l'ordre où on les a trouvés */
   supplies: string[];
+  /** derniers objets sortis, pour ne pas revoir les mêmes (absent des parties plus anciennes) */
+  recentSupplies?: string[];
   nextUid: number;
   streak: number;
   /** erreurs d'affilée (sert à alléger la difficulté) */
@@ -181,12 +183,18 @@ export function rollCards(run: RunState, content: Content, kind: RewardKind, cou
   const pool = rewardableCards(content).filter((c) => (!c.deck || c.deck === mine) && open(c) && (!filter || filter(c)));
   const own = count > 1 ? Math.min(content.rules.rewards.own_deck_cards, pool.filter((c) => c.deck === mine).length) : 0;
   const chosen: CardDef[] = [];
+  // une façon de jouer déjà commencée a plus de chances de se compléter
+  const favour = content.rules.rewards.style_weight, held = new Map<string, number>();
+  for (const c of run.deck) { const s = content.cards[c.id]; if (s?.style && s.rarity !== "starter") held.set(s.style, (held.get(s.style) ?? 0) + 1); }
+  const begun = new Set([...held].filter(([, n]) => n >= 2).map(([s]) => s));
+  const weighted = (l: CardDef[]): boolean => favour > 1 && l.some((c) => begun.has(c.style ?? ""));
   for (let i = 0; i < count; i++) {
     const left = pool.filter((c) => !chosen.includes(c) && (i >= own || c.deck === mine));
     if (left.length === 0) break;
     const rarities = CARD_RARITIES.filter((r) => weights[r] && left.some((c) => c.rarity === r));
     const rarity = rarities.length ? weightedPick(rng, rarities, (r) => weights[r]!) : undefined;
-    chosen.push(pick(rng, rarity ? left.filter((c) => c.rarity === rarity) : left));
+    const same = rarity ? left.filter((c) => c.rarity === rarity) : left;
+    chosen.push(weighted(same) ? weightedPick(rng, same, (c) => (begun.has(c.style ?? "") ? favour : 1)) : pick(rng, same));
   }
   return (own ? shuffle(rng, chosen) : chosen).map((c) => ({ id: c.id, upgraded: false }));
 }
@@ -212,14 +220,19 @@ export function migrateRun(run: RunState): RunState {
   return run;
 }
 
-/** Tire un objet à usage unique (on peut en avoir plusieurs du même). */
+/** Tire un objet à usage unique, différent des derniers sortis. */
 function rollSupply(run: RunState, content: Content, exclude: string[] = []): string | null {
-  const all = Object.values(content.supplies).filter((s) => !exclude.includes(s.id));
+  const recent = run.recentSupplies ??= [];
+  const open = Object.values(content.supplies).filter((s) => !exclude.includes(s.id));
+  const fresh = open.filter((s) => !recent.includes(s.id)), all = fresh.length ? fresh : open;
   const weights = content.rules.supplies.rarity;
   const rarities = REWARD_RARITIES.filter((r) => weights[r] > 0 && all.some((s) => s.rarity === r));
   if (!rarities.length) return null;
   const rarity = weightedPick(run.rng.supply, rarities, (r) => weights[r]);
-  return pick(run.rng.supply, all.filter((s) => s.rarity === rarity)).id;
+  const id = pick(run.rng.supply, all.filter((s) => s.rarity === rarity)).id;
+  recent.push(id);
+  recent.splice(0, Math.max(0, recent.length - content.rules.supplies.no_repeat));
+  return id;
 }
 /** Met un objet dans les poches ; si elles sont pleines, le joueur choisit ce qu'il garde. */
 export function gainSupply(run: RunState, content: Content, id: string): void {

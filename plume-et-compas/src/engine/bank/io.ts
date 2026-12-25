@@ -7,7 +7,7 @@ import { parseCsv, toCsv } from "./csv.ts";
 
 export const CSV_COLUMNS = [
   "id", "theme", "level", "difficulty", "type", "prompt", "choices", "answer", "tolerance",
-  "hint", "solution_steps", "tags", "unit", "answer_form", "accept", "table", "solution_table", "figure",
+  "hint", "solution_steps", "tags", "unit", "answer_form", "accept", "table", "solution_table", "figure", "calculator",
 ] as const;
 type Column = (typeof CSV_COLUMNS)[number];
 
@@ -18,7 +18,7 @@ const ALIASES: Record<string, Column> = {
   reponse: "answer", "réponse": "answer", tolerance: "tolerance", "tolérance": "tolerance", indice: "hint",
   etapes: "solution_steps", "étapes": "solution_steps", correction: "solution_steps", etiquettes: "tags", "étiquettes": "tags",
   unite: "unit", "unité": "unit", forme: "answer_form", accepte: "accept", "accepté": "accept",
-  tableau: "table", "tableau correction": "solution_table",
+  calculatrice: "calculator", tableau: "table", "tableau correction": "solution_table",
 };
 
 const LIST_SEPARATOR = "|";
@@ -69,6 +69,7 @@ export function csvToExercises(text: string, defaults: { theme?: string; level?:
     if (get("accept")) ex.accept = splitList(get("accept"));
     if (get("table")) ex.table = splitTable(get("table"));
     if (get("solution_table")) ex.solution_table = splitTable(get("solution_table"));
+    if (get("calculator")) ex.calculator = /^(oui|vrai|true|1|x)$/i.test(get("calculator"));
     if (get("figure")) {
       try { ex.figure = JSON.parse(get("figure")); } catch { problems.push(`figure illisible pour « ${get("prompt")} » (ignorée)`); }
     }
@@ -88,6 +89,7 @@ export function exercisesToCsv(exercises: Exercise[], separator = ";"): string {
       num(ex.tolerance), ex.hint, ex.solution_steps.join(` ${LIST_SEPARATOR} `), ex.tags.join(LIST_SEPARATOR),
       ex.unit ?? "", ex.answer_form ?? "", (ex.accept ?? []).map(String).join(` ${LIST_SEPARATOR} `),
       joinTable(ex.table), joinTable(ex.solution_table), ex.figure ? JSON.stringify(ex.figure) : "",
+      ex.calculator === undefined ? "" : ex.calculator ? "oui" : "non",
     ]);
   }
   return toCsv(rows, separator);

@@ -382,8 +382,13 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     if (playable && c.effects.length === 0) err("cards.json", where, "carte jouable sans aucun effet");
     if (c.upgrade && Object.keys(c.upgrade).length === 0) err("cards.json", where, "upgrade vide : l'amélioration ne change rien");
     if (c.combo?.length && !quizTypes.has(c.type)) warn("cards.json", where, `combo défini mais le type « ${c.type} » ne déclenche pas de question`);
+    for (const v of [c.keywords, c.upgrade?.keywords]) if (v && v.includes("all_energy") !== c.effects.some((e) => e.type === "spend_energy")) err("cards.json", where, "le mot-clé all_energy va avec l'effet spend_energy (et seulement lui)");
+    const home = decks.find((d) => d.id === c.deck);
+    if (c.style && !home?.styles.some((s) => s.id === c.style)) err("cards.json", where, `façon de jouer « ${c.style} » : absente des styles du deck « ${c.deck ?? "aucun"} »`);
+    if (home?.styles.length && !c.style) err("cards.json", where, "carte réservée à un deck : indiquer sa façon de jouer (style)");
     if (rules) {
-      if (quizTypes.has(c.type) && playable && c.tags.length === 0) err("cards.json", where, `type « ${c.type} » : il faut au moins une étiquette pédagogique (tags) pour tirer une question`);
+      // une carte « spéciale », donnée par une autre, peut ne rien demander
+      if (quizTypes.has(c.type) && playable && c.rarity !== "special" && c.tags.length === 0) err("cards.json", where, `type « ${c.type} » : il faut au moins une étiquette pédagogique (tags) pour tirer une question`);
     }
   }
 
@@ -400,6 +405,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     for (const r of d.starting_relics) if (relicsFile && !relicIds.has(r)) err("decks.json", where, `relique inconnue « ${r} »`);
     // un deck est un style de jeu : ses cartes interrogent sur tous les thèmes
     const own = cards.filter((c) => c.deck === d.id);
+    for (const s of d.styles) if (own.filter((c) => c.style === s.id).length < 4) warn("decks.json", where, `façon de jouer « ${s.name} » : moins de 4 cartes, on ne pourra pas la jouer`);
     if (own.length && rules) for (const t of rules.themes) {
       if (!own.some((c) => quizTypes.has(c.type) && c.tags.includes(t.id))) warn("decks.json", where, `aucune carte de ce deck n'interroge sur « ${t.id} » : un deck ne doit pas permettre d'éviter un thème`);
     }
@@ -413,7 +419,8 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       if (!held) err("statuses.json", `état ${s.id}`, `freeze : état inconnu « ${s.freeze} »`);
       else if (!held.decay || !held.description_frozen) err("statuses.json", `état ${s.id}`, `freeze : « ${s.freeze} » doit s'user (decay) et dire ce qui change quand il ne s'use plus (description_frozen)`);
     }
-    if (!s.free_hint && !s.keep_block && !s.freeze && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
+    const spent = cards.some((c) => c.effects.some((e) => e.type === "spend_status" && e.status === s.id));
+    if (!spent && !s.free_hint && !s.keep_block && !s.freeze && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
   }
   for (const r of relics) {
     for (const t of r.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "relics.json", `relique ${r.id}`);
