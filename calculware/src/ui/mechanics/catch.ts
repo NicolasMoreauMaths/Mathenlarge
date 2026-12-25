@@ -37,7 +37,7 @@ export class Catch extends PhysicalMechanic {
     this.el.style.setProperty("--ground", skin.ground);
     this.floor(1, false);
     furnish(this.flat);
-    for (const r of RAMPS) this.put({ ...r, mass: 0 }, "shelf").body.collisionFilterMask = 0;
+    for (const r of RAMPS) this.put({ ...r, mass: 0 }, "plank").body.collisionFilterMask = 0;
     this.put({ ...DRUM, mass: 0 }, "bumper", sprite(skin.drum)).body.collisionFilterMask = 0;
     this.#drops = d.view.choices.map((label) => {
       const art = sprite(skin.item), thing = this.put({ x: 0, y: 12, w: SIZE, h: SIZE, round: true, mass: 0, bounce: 0.95 }, "faller", art, plate(label));

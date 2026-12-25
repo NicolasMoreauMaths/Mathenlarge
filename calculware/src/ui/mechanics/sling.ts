@@ -61,10 +61,10 @@ export class Sling extends PhysicalMechanic {
     const n = d.view.choices.length, places = n <= 3 ? FEW : [0, 1, 2, 3];
     this.#targets = d.view.choices.map((label, i) => {
       const at = (skin.layout === "ropes" ? HUNG : SPOTS)[places[i]!]!, p = { x: skin.layout === "rails" ? Math.min(at.x, WIDE - TW / 2 - SWAY) : at.x, y: at.y }, low = p.y - TH / 2;
-      if (skin.layout === "rails") this.put({ x: p.x, y: low - 0.13, w: TW + 2 * SWAY + 0.3, h: 0.26, mass: 0 }, "shelf").body.collisionFilterMask = 0;
+      if (skin.layout === "rails") this.put({ x: p.x, y: low - 0.13, w: TW + 2 * SWAY + 0.3, h: 0.26, mass: 0 }, "plank").body.collisionFilterMask = 0;
       if (skin.layout === "shelves" && low > 0.1) {
         this.put({ x: p.x, y: low / 2 - 0.1, w: 0.34, h: low, mass: 0 }, "post").body.collisionFilterMask = 0;
-        const shelf = this.put({ x: p.x, y: low - 0.15, w: TW + 0.7, h: 0.3, mass: 0 }, "shelf").body;
+        const shelf = this.put({ x: p.x, y: low - 0.15, w: TW + 0.7, h: 0.3, mass: 0 }, "plank").body;
         shelf.collisionFilterGroup = FREE; shelf.collisionFilterMask = FREE | (15 * 16);
       }
       const thing = this.put({ x: p.x, y: p.y, w: TW, h: TH, mass: 0 }, `target ${skin.layout}`, sprite(skin.target), plate(label), kbd(i));

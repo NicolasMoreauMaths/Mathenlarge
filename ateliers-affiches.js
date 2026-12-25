@@ -56,6 +56,11 @@
             scene: '<span class="om-cadre">' + img('la-derniere-ombre-1.webp', 'om-1') + img('la-derniere-ombre-2.webp', 'om-2') + img('la-derniere-ombre-3.webp', 'om-3')
                 + '<i class="om-lueur"></i><i class="om-oeil g"></i><i class="om-oeil d"></i></span>'
         },
+        'heure-de-colle': {
+            titre: '<span class="t-colle">Heure <br>de colle</span>',
+            // Caché dans le casier. 1 : le couloir est vide ; 2 : il passe la tête devant la fente
+            scene: '<span class="om-cadre hc-cadre">' + img('heure-de-colle-1.webp') + img('heure-de-colle-2.webp', 'hc-2') + '<i class="hc-noir"></i></span>'
+        },
         'la-chaise-vide': {
             titre: '<span class="t-chaise">La chaise <br>vide</span>',
             // 1 : le collège gris, de dos ; 2 : une onde de couleur part du milieu, tout le monde se retourne

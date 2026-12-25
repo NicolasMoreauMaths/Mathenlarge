@@ -45,7 +45,7 @@ export class Knock extends PhysicalMechanic {
     for (const row of new Set(places.map(([r]) => r))) {
       const y = SHELVES[row]!;
       if (!skin.moving) for (const s of [-1, 1]) this.put({ x: s * (wide / 2 - 0.7), y: y / 2 - 0.1, w: 0.32, h: y, mass: 0 }, "post").body.collisionFilterMask = 0;
-      const thing = this.put({ x: 0, y: y - BOARD / 2, w: wide, h: BOARD, mass: 0 }, "shelf");
+      const thing = this.put({ x: 0, y: y - BOARD / 2, w: wide, h: BOARD, mass: 0 }, "plank");
       thing.body.collisionFilterMask = 0;
       this.#boards.push({ thing, row });
     }
