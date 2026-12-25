@@ -18,7 +18,8 @@
    LE CUBE — habillage
    Polices et couleur d'accent de mathenlarge (Fraunces, DM Sans,
    terre cuite), sur une scène sombre. Tout est dans ce fichier :
-   le cube est dessiné sur un <canvas>, sans bibliothèque.
+   le cube est dessiné sur un <canvas>, sans bibliothèque. Les grands
+   effets des combos (PixiJS) sont à part, dans cube-effets/.
    ══════════════════════════════════════════════════════════════ */
 :root{
   --nuit1:#100e24; --nuit2:#1b1740; --nuit3:#2c2060;
@@ -197,6 +198,7 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.0
 .toile{position:relative;flex:1;min-height:0;will-change:transform}
 .toile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .toile canvas:active{cursor:grabbing}
+.toile-effets{pointer-events:none!important}
 .hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .pastille{pointer-events:auto;font-family:'DM Mono',monospace;font-size:.82rem;padding:6px 11px;border-radius:999px;background:var(--verre);border:1px solid var(--trait);white-space:nowrap}
 .pastille b{font-size:1rem;font-family:'DM Sans',sans-serif}
@@ -372,8 +374,8 @@ details.etape .contenu b{color:var(--texte)}
 .gros-combo i:empty{display:none}
 .gros-combo u{display:block;text-decoration:none;height:5px;width:88px;margin:5px 0 0 auto;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
 .gros-combo s{display:block;height:100%;width:0;background:rgb(var(--k));border-radius:3px;transition:width .15s}
-.gros-combo[data-n="2"]{--k:62,197,255} .gros-combo[data-n="3"]{--k:255,182,72} .gros-combo[data-n="4"]{--k:255,95,162}
-.gros-combo[data-n="3"] b{animation:tremble .16s linear infinite} .gros-combo[data-n="4"] b{animation:tremble .09s linear infinite}
+.gros-combo[data-n="2"]{--k:62,197,255} .gros-combo[data-n="3"]{--k:255,182,72} .gros-combo[data-n="4"]{--k:255,95,162} .gros-combo[data-n="5"]{--k:166,123,255} .gros-combo[data-n="6"]{--k:255,215,94}
+.gros-combo[data-n="3"] b{animation:tremble .16s linear infinite} .gros-combo[data-n="4"] b,.gros-combo[data-n="5"] b,.gros-combo[data-n="6"] b{animation:tremble .09s linear infinite}
 .gros-combo b.tape{animation:tape2 .26s cubic-bezier(.2,1.8,.4,1)}
 @keyframes tape2{from{transform:scale(1.55) rotate(-7deg)}to{transform:none}}
 @keyframes tremble{0%{transform:translate(1px,0) rotate(-1.5deg)}50%{transform:translate(-1px,1px) rotate(1.5deg)}100%{transform:translate(1px,-1px) rotate(-1deg)}}
@@ -390,7 +392,8 @@ details.etape .contenu b{color:var(--texte)}
 .toile::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity;--k:62,197,255;box-shadow:inset 0 0 54px rgba(var(--k),.4),inset 0 0 0 2px rgba(var(--k),.45)}
 .jeu[data-feu="2"] .toile::after{opacity:.8}
 .jeu[data-feu="3"] .toile::after{opacity:1;--k:255,182,72;box-shadow:inset 0 0 70px rgba(var(--k),.5),inset 0 0 0 3px rgba(var(--k),.7);animation:braise .7s ease-in-out infinite alternate}
-.jeu[data-feu="4"] .toile::after{opacity:1;--k:255,95,162;box-shadow:inset 0 0 90px rgba(var(--k),.6),inset 0 0 0 3px rgba(var(--k),.85);animation:braise .35s ease-in-out infinite alternate}
+.jeu[data-feu="4"] .toile::after,.jeu[data-feu="5"] .toile::after,.jeu[data-feu="6"] .toile::after{opacity:1;--k:255,95,162;box-shadow:inset 0 0 90px rgba(var(--k),.6),inset 0 0 0 3px rgba(var(--k),.85);animation:braise .35s ease-in-out infinite alternate}
+.jeu[data-feu="5"] .toile::after{--k:166,123,255} .jeu[data-feu="6"] .toile::after{--k:255,215,94}
 @keyframes braise{from{opacity:.5}to{opacity:1}}
 .jeu[data-calme="oui"] .gros-combo b{animation:none} .jeu[data-calme="oui"] .toile::after{animation:none}
 /* le game over du mode rythme */
@@ -1225,11 +1228,12 @@ Vue.prototype={
   /* une gerbe d'étincelles qui part des cases de la tranche qui tourne */
   gerbe:function(a,l,coul,n,force){ if(!this.proj) return; var o=this.proj([0,0,0]), st=this.etat, src=[];
     for(var i=0;i<st.length;i++){ var e=st[i]; if(l.indexOf(e.p[a])>=0) src.push(this.proj([e.p[0]+e.n[0]*.5,e.p[1]+e.n[1]*.5,e.p[2]+e.n[2]*.5])); }
+    if(Plus.pour(this)){ Plus.api.gerbe(src,o,coul,n,force); return; }
     for(i=0;i<n&&src.length;i++){ var q=src[Math.floor(Math.random()*src.length)], dx=q[0]-o[0], dy=q[1]-o[1], d=Math.sqrt(dx*dx+dy*dy)||1, v=(2.5+Math.random()*7)*force;
       this.etincelles.push({x:q[0],y:q[1],vx:dx/d*v+(Math.random()-.5)*3,vy:dy/d*v+(Math.random()-.5)*3-1.5,vie:1,c:coul,u:.018+Math.random()*.03}); }
     if(this.etincelles.length>260) this.etincelles.splice(0,this.etincelles.length-260); },
-  pop:function(txt,coul,g){ this.pops.push({txt:txt,c:coul,t0:performance.now(),g:g||1,r:(Math.random()-.5)*.16}); if(this.pops.length>3) this.pops.shift(); },
-  confetti:function(n){ for(var i=0;i<n;i++) this.confettis.push({x:this.w/2+(Math.random()-.5)*this.w*.3,y:this.h*.45,vx:(Math.random()-.5)*9,vy:-4-Math.random()*8,r:Math.random()*6.3,vr:(Math.random()-.5)*.4,c:COUL[Math.floor(Math.random()*6)],t:5+Math.random()*6,vie:1}); },
+  pop:function(txt,coul,g){ if(Plus.pour(this)){ Plus.api.mot(txt,coul,g||1); return; } this.pops.push({txt:txt,c:coul,t0:performance.now(),g:g||1,r:(Math.random()-.5)*.16}); if(this.pops.length>3) this.pops.shift(); },
+  confetti:function(n){ if(Plus.pour(this)){ Plus.api.confetti(n,Plus.couleurs()); return; } for(var i=0;i<n;i++) this.confettis.push({x:this.w/2+(Math.random()-.5)*this.w*.3,y:this.h*.45,vx:(Math.random()-.5)*9,vy:-4-Math.random()*8,r:Math.random()*6.3,vr:(Math.random()-.5)*.4,c:COUL[Math.floor(Math.random()*6)],t:5+Math.random()*6,vie:1}); },
   /* un pas d'animation puis le dessin ; t en millisecondes */
   pas:function(t){ if(!this.ajuste()) return; var c=this.c, me=this;
     if(!this.anim&&this.file.length){ var m=this.file.shift(); this.anim={a:m.a,l:m.l,d:m.d,t0:t,duree:m.duree,fin:m.fin,doux:m.doux}; this.axe=m.a; if(!m.muet) Son.clic();
@@ -1238,6 +1242,7 @@ Vue.prototype={
     if(this.anim){ var k=(t-this.anim.t0)/this.anim.duree;
       if(k>=1){ var A=this.anim; tourner(this.etat,A.a,A.l,A.d); this.anim=null; if(A.fin) A.fin(); if(this.file.length){ this.pas(t); return; } }
       else { var q=this.anim.doux?1-Math.pow(1-k,3):(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2); ang=q*this.anim.d*Math.PI/2; } }
+    this.angle=this.anim?ang:null;
     if(this.manege) this.lacet+=this.manege;
     if(this.rappel){ this.lacet+=(LACET0-this.lacet)*.16; this.tangage+=(TANG0-this.tangage)*.16; if(Math.abs(this.lacet-LACET0)+Math.abs(this.tangage-TANG0)<.004){ this.lacet=LACET0; this.tangage=TANG0; this.rappel=false; } }
     this.punch*=.86; if(this.punch<.004) this.punch=0; this.rougeur*=.88; if(this.rougeur<.01) this.rougeur=0;
@@ -1286,7 +1291,7 @@ Vue.prototype={
    secousse, et la série fait monter l'intensité (niveau 1 à 4).
    « calme » coupe les secousses, les flashs et les rayons.
    ══════════════════════════════════════════════════════════════ */
-var NIV_COUL=['150,120,255','150,120,255','62,197,255','255,182,72','255,95,162'];
+var NIV_COUL=['150,120,255','150,120,255','62,197,255','255,182,72','255,95,162','166,123,255','255,215,94'];
 var Fx={ cv:null, c:null, calme:false, bat:0, energie:0, niveau:1, rouge:0, secousse:0, ondes:[], phase:0, der:0, image:0, flotte:[], etoiles:[], bouge:false, tempo:0,
   init:function(){ this.cv=document.getElementById('fx'); this.c=this.cv.getContext('2d'); var i;
     for(i=0;i<28;i++) this.flotte.push({x:Math.random(),y:Math.random(),z:.2+Math.random()*.8,r:Math.random()*6.3,vr:(Math.random()-.5)*.7,c:RVB[i%6],k:Math.random()*6.3});
@@ -1296,8 +1301,8 @@ var Fx={ cv:null, c:null, calme:false, bat:0, energie:0, niveau:1, rouge:0, seco
   coup:function(coul,force){ if(this.calme) force*=.4; this.energie=Math.min(1,this.energie+.3*force); this.ondes.push({t:performance.now(),c:coul,f:force}); if(this.ondes.length>9) this.ondes.shift();
     if(!this.calme) this.secousse=Math.max(this.secousse,8*force); },
   rate:function(){ if(this.calme) return; this.rouge=1; this.secousse=Math.max(this.secousse,11); },
-  pas:function(t){ var joue=enJeu&&mode==='rythme'&&Rythme.etat==='joue', me=this, c=this.c, i;
-    this.image++; if(!joue&&this.image%2&&this.secousse<.4&&!this.ondes.length) return;
+  pas:function(t){ var joue=enJeu&&mode==='rythme'&&Rythme.etat==='joue', vif=joue||(enJeu&&this.niveau>1), me=this, c=this.c, i;
+    this.image++; if(!vif&&this.image%2&&this.secousse<.4&&!this.ondes.length) return;
     var dt=Math.min(.06,(t-this.der)/1000)||.016; this.der=t;
     this.bat*=Math.exp(-dt*6.5); this.energie*=Math.exp(-dt*.9); this.rouge*=Math.exp(-dt*5); this.secousse*=Math.exp(-dt*10);
     var T=document.getElementById('toile'), PC=document.getElementById('pisteCadre');
@@ -1320,7 +1325,7 @@ var Fx={ cv:null, c:null, calme:false, bat:0, energie:0, niveau:1, rouge:0, seco
     c.save(); c.translate(W/2,hz); c.scale(1,.42); c.translate(-W/2,-hz); c.fillStyle=hg; c.fillRect(0,hz-H,W,H*2); c.restore();
     /* les rayons et les ondes de choc, centrés sur le cube */
     var cv2=enJeu?vue.cv:vitrine.cv, rc=cv2.getBoundingClientRect(), ox=rc.left+rc.width/2, oy=rc.top+rc.height/2, gm=Math.min(rc.width,rc.height);
-    if(joue&&this.niveau>=2&&!this.calme){ var n=14, ra=t*.00028*this.niveau, RR=Math.max(W,H); c.fillStyle='rgba('+col+','+(.03*(this.niveau-1)+.06*bat)+')';
+    if(vif&&this.niveau>=2&&!this.calme){ var n=14, ra=t*.00028*this.niveau, RR=Math.max(W,H); c.fillStyle='rgba('+col+','+(.03*(this.niveau-1)+.06*bat)+')';
       c.beginPath(); for(i=0;i<n;i++){ var th=ra+i*6.2832/n; c.moveTo(ox,oy); c.lineTo(ox+Math.cos(th)*RR,oy+Math.sin(th)*RR); c.lineTo(ox+Math.cos(th+.12)*RR,oy+Math.sin(th+.12)*RR); c.closePath(); } c.fill(); }
     this.ondes=this.ondes.filter(function(o){ var a=(t-o.t)/(520+200*o.f); if(a>=1) return false; var k=1-Math.pow(1-a,3);
       c.beginPath(); c.arc(ox,oy,gm*.3+k*Math.max(W,H)*.42*o.f,0,6.2832); c.strokeStyle='rgba('+o.c+','+((1-a)*.55*o.f)+')'; c.lineWidth=2+10*(1-a)*o.f; c.stroke(); return true; });
@@ -1402,7 +1407,7 @@ function apresCoup(nom,o){ var rot=estRotation(nom), maint=performance.now(), dt
   if(Guide.auto) Guide.avance();
 }
 /* le bouquet final : plusieurs ondes et un zoom */
-function feu(){ vue.punch=1.4; [0,160,340,560].forEach(function(d,i){ setTimeout(function(){ Fx.coup(['255,214,120','255,95,162','62,197,255','98,224,138'][i],1); if(i) vue.confetti(40); },d); }); }
+function feu(){ vue.punch=1.4; if(Plus.api) Plus.api.bouquet(); [0,160,340,560].forEach(function(d,i){ setTimeout(function(){ Fx.coup(['255,214,120','255,95,162','62,197,255','98,224,138'][i],1); if(i) vue.confetti(40); },d); }); }
 function annuler(){ if(bloque||vue.occupe()||!hist.length) return; Guide.auto=null; coup(inverse(hist.pop()),{annule:true}); }
 function melanger(){ if(bloque||Hors.type) return; Son.init(); Guide.auto=null; bloque=true; vue.sel=null; vue.indice=null; majPad();
   var seq=aplatir(melange(22));
@@ -1723,13 +1728,14 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
     for(var i=this.prochain;i<this.notes.length;i++){ var n=this.notes[i]; if(n.t-t>.22) break; if(n.etat||n.voie!==v) continue; var d=Math.abs(n.t-t); if(d<dm){ dm=d; meilleur=n; } if(n.t>t) break; }
     if(!meilleur||dm>.2){ Son.tic(); return; }
     var q=dm<=.075?'p':dm<=.14?'s':'o', force={p:1,s:.72,o:.45}[q], avant=1+Math.min(3,Math.floor(this.serie/8)), maint=performance.now();
-    vibre(8); meilleur.etat=1; meilleur.quand=maint; meilleur.force=force; this.compte[q]++; this.serie++; this.serieMax=Math.max(this.serieMax,this.serie); this.tSerie=maint;
+    vibre(8); meilleur.etat=1; meilleur.quand=maint; meilleur.force=force; this.compte[q]++; this.serie++; this.serieMax=Math.max(this.serieMax,this.serie); this.tSerie=maint; if(Plus.api) Plus.api.combo(this.serie); if(this.serie>=50) vue.aura=NIV_COUL[nivDe(this.serie)];
     var mult=1+Math.min(3,Math.floor(this.serie/8)), gain={p:100,s:70,o:40}[q]*mult; this.score+=gain; this.vie=Math.min(1,this.vie+{p:.05,s:.04,o:.025}[q]);
     Panache.vole('+'+gain,COULV[v],q==='p'?1.2:q==='s'?1:.85);
     this.juge={txt:{p:'PARFAIT !',s:'SUPER',o:'OK'}[q],c:{p:'#ffe27a',s:'#7ae0ff',o:'#d7d0ee'}[q],t:maint,v:v,r:(Math.random()-.5)*.14,q:q};
     /* les effets : faisceau et gerbe sur la piste, onde et coup de zoom sur le cube */
     this.rayons[v]=maint; Fx.coup(RVBV[v].join(),force); vue.punch=Math.max(vue.punch,force);
-    if(this.geo&&!Fx.calme){ var nb=q==='p'?16:q==='s'?10:6; for(var k=0;k<nb;k++){ var an=Math.random()*6.2832, vi=(2+Math.random()*7)*force; this.parts.push({x:this.geo.x[v],y:this.geo.y,vx:Math.cos(an)*vi,vy:Math.sin(an)*vi-3*force,vie:1,c:RVBV[v].join(),u:.025+Math.random()*.03}); } }
+    if(this.geo&&Plus.api) Plus.api.note(this.geo.x[v],this.geo.y,this.geo.cote,RVBV[v].join(),q);
+    else if(this.geo&&!Fx.calme){ var nb=q==='p'?16:q==='s'?10:6; for(var k=0;k<nb;k++){ var an=Math.random()*6.2832, vi=(2+Math.random()*7)*force; this.parts.push({x:this.geo.x[v],y:this.geo.y,vx:Math.cos(an)*vi,vy:Math.sin(an)*vi-3*force,vie:1,c:RVBV[v].join(),u:.025+Math.random()*.03}); } }
     if(Son.ctx&&this.mus){ var c=Son.ctx.currentTime; Son.ton(meilleur.ton,c,.3,'triangle',.3,this.mus); Son.ton(meilleur.ton*2,c,.18,'square',.05,this.mus); Son.impact(q,this.mus); }
     if(mult>avant){ if(mult===4) ST.x4=true; Fx.niveau=mult; vue.aura=NIV_COUL[mult]; vue.pop(['','','×2 !','×3 !!','×4 · EN FEU !'][mult],COULV[[0,0,1,3,0][mult]],mult===4?1.15:1); Son.montee(this.mus); Fx.coup(NIV_COUL[mult],1); if(!Fx.calme) vue.confetti(18*mult); }
     else { var pl=this.serie>8?palier(this.serie):null; if(pl){ vue.pop(pl,'#ffe27a',1); Son.montee(this.mus); Fx.coup('255,226,122',1); if(!Fx.calme){ vue.confetti(30); this.rayons=[maint,maint,maint,maint]; } } }
@@ -1773,7 +1779,7 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
     var c=cv.getContext('2d'), w=r.width, h=r.height, t=this.etat==='joue'?this.temps():this.etat==='pause'?(this.tp-this.t0)/1000:this.etat==='melange'?-1:1e9, i, n, k;
     if(this.etat==='joue'){ var rate=0;
       for(i=this.prochain;i<this.notes.length;i++){ n=this.notes[i]; if(n.t>t-.2-REGL.decalage/1000) break; if(!n.etat){ n.etat=2; this.compte.r++; rate++; this.juge={txt:'RATÉ',c:'#ff6b7d',t:maint,v:n.voie,r:(Math.random()-.5)*.2,q:'r'}; } }
-      if(rate){ vibre(28); if(this.serie>=8) vue.pop('COMBO BRISÉ','#ff6b7d',.8); this.serie=0; Fx.niveau=1; vue.aura=null; Fx.rate(); if(!Fx.calme) vue.rougeur=1; Son.buzz(this.mus); this.avance(); majHud();
+      if(rate){ vibre(28); if(this.serie>=8) vue.pop('COMBO BRISÉ','#ff6b7d',.8); if(Plus.api) Plus.api.briser(this.serie); this.serie=0; Fx.niveau=1; vue.aura=null; Fx.rate(); if(!Fx.calme) vue.rougeur=1; Son.buzz(this.mus); this.avance(); majHud();
         if(REGL.echec!=='non'){ this.vie-=rate*(this.N.perte||.12); if(this.vie<=0){ this.vie=0; this.perdu(); } } }
       var tb=Math.floor(t/this.bat); if(this.etat==='joue'&&t>=0&&tb!==this.temps0){ this.temps0=tb; Fx.bat=tb%4===0?1:.7; if(this.vie<.3&&REGL.echec!=='non'&&!Fx.calme) Fx.rouge=Math.max(Fx.rouge,.5); }
       if(this.etat==='joue'&&this.prochain>=this.notes.length&&!vue.occupe()&&t>this.notes[this.notes.length-1].t+.7){ this.bilan(); } }
@@ -1793,7 +1799,7 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
     if(this.bat&&t<1e8){ var b0=Math.ceil(Math.max(t,0)/this.bat); for(k=b0;k*this.bat<t+vueT;k++){ var u=1-(k*this.bat-t)/vueT, p=Math.pow(Math.max(u,0),1.55);
         c.beginPath(); c.moveTo(X(-.5,p),Y(p)); c.lineTo(X(3.5,p),Y(p)); c.strokeStyle='rgba(255,255,255,'+(k%4===0?.16:.06)*p+')'; c.lineWidth=k%4===0?2:1; c.stroke(); } }
     /* les quatre cases d'arrivée */
-    var cote=T*.8; this.geo={x:[X(0,1),X(1,1),X(2,1),X(3,1)],y:yL};
+    var cote=T*.8; this.geo={x:[X(0,1),X(1,1),X(2,1),X(3,1)],y:yL,cote:cote};
     for(k=0;k<4;k++){ var fl=Math.max(0,1-(maint-this.flashs[k])/170); this.case(c,X(k,1),yL,cote*(1+fl*.1+bat*.07),k,COULV[k],.2+fl*.55+bat*.12,true); }
     /* les flèches qui descendent */
     if(t<1e8){ for(i=this.notes.length-1;i>=this.prochain-6&&i>=0;i--){ n=this.notes[i]; var dt=n.t-t; if(dt>vueT) continue;
@@ -1869,7 +1875,7 @@ $('btMelange').addEventListener('click',melanger); $('btMelangeG').addEventListe
 $('btAnnule').addEventListener('click',annuler); $('btAnnuleG').addEventListener('click',annuler);
 $('btNeuf').addEventListener('click',remettreANeuf);
 $('btAide').addEventListener('click',function(){ ouvrir('guide'); });
-function majFx(){ jeu.dataset.calme=Fx.calme?'oui':''; $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
+function majFx(){ Plus.regle(); jeu.dataset.calme=Fx.calme?'oui':''; $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
 $('btFx').addEventListener('click',function(){ Fx.calme=!Fx.calme; memo.calme=Fx.calme; sauver(); majFx(); bulle(Fx.calme?'Effets calmes':'Effets à fond !',1300); });
 function majSon(){ $('btSon').innerHTML=Son.muet?ICONE_MUET:ICONE_SON; $('btSon').setAttribute('aria-label',Son.muet?'Remettre le son':'Couper le son'); }
 $('btSon').addEventListener('click',function(){ Son.init(); Son.couper(!Son.muet); memo.muet=Son.muet; sauver(); majSon(); });
@@ -1897,10 +1903,28 @@ function sec(x){ return (Math.round(x*10)/10).toFixed(1).replace('.',',')+' s'; 
 function pluriel(n,mot){ return n+' '+mot+(n>1?'s':''); }
 function peauLibre(P){ return !P.cle||!!memo.succes[P.cle]; }
 
+/* ── les grands effets des combos : flammes, éclairs, ondes de choc, vitre brisée ──
+   Ils sont dans cube-effets/effets.js, chargé une fois la page affichée. Sans lui, sur un appareil trop lent ou avec
+   les effets calmes, le jeu garde les effets simples dessinés ici. */
+var Plus={ api:null, etat:'', pret:false,
+  pour:function(v){ return v===vue&&!!this.api; },
+  couleurs:function(){ return PEAU.rvb.map(function(c){ return c[0]*65536+c[1]*256+c[2]; }); },
+  /* le réglage « effets » a changé, ou la page vient de finir de s'ouvrir */
+  regle:function(){ var me=this; if(Fx.calme){ if(this.api){ this.api.arreter(); this.api=null; } if(this.etat==='pret') this.etat='charge'; return; }
+    if(!this.pret) return;
+    if(!this.etat){ this.etat='attend'; var s=document.createElement('script'); s.src='cube-effets/effets.js?v=5dec5ca665'; s.onload=function(){ me.etat='charge'; me.regle(); }; s.onerror=function(){ me.etat=''; me.pret=false; }; document.head.appendChild(s); }
+    else if(this.etat==='charge'){ this.etat='prepare';
+      window.CubeEffets.creer({vue:vue,toile:$('toile'),hud:$('hud'),piste:$('pisteCadre'),voile:$('voile'),tourne:autourAxe,force:!!window.__effetsForces}).then(function(a){ me.etat=a?'pret':'non'; if(!a) return; me.api=a; if(Fx.calme) me.regle(); else Panache.maj(); }); } },
+  pas:function(t){ var a=this.api; if(!a) return; if(Rythme.geo) a.ligne=Rythme.geo.y; a.image(t,mode==='rythme'&&Rythme.etat==='joue'); if(a.fini){ this.api=null; this.etat='non'; } }
+};
+window.addEventListener('load',function(){ setTimeout(function(){ Plus.pret=true; Plus.regle(); },600); });
+
 /* ── le panache : un score et un combo affichés en gros, des points qui jaillissent, dans tous les modes ──
    Mode rythme : le score et la série du morceau. Mode guidé : chaque bon geste joué soi-même prolonge le combo,
    un geste qui s'écarte du chemin le brise. Mode libre : on enchaîne vite pour garder le combo en vie. */
 function multDe(n){ return 1+Math.min(3,Math.floor(n/8)); }
+/* le niveau d'effets : comme le multiplicateur, puis 5 et 6 pour les longues séries (les points restent à ×4) */
+function nivDe(n){ return n>=100?6:n>=50?5:multDe(n); }
 function milliers(n){ return String(n).replace(/\B(?=(\d{3})+$)/g,'\u202f'); }
 var PALIERS={5:'5 D\'AFFILÉE !',12:'12 D\'AFFILÉE !',20:'20 · ÇA CHAUFFE !',30:'30 · INARRÊTABLE !',40:'40 · QUEL RYTHME !',50:'50 · LÉGENDAIRE !',75:'75 · HORS NORME !',100:'100 · INHUMAIN !'};
 function palier(n){ return PALIERS[n]||(n>100&&n%50===0?n+' !!!':null); }
@@ -1917,24 +1941,25 @@ var Panache={ pts:0, combo:0, max:0, t:0, fen:0, vu:0, cible:0, cVu:0,
   /* un bon geste, hors du mode rythme : le combo monte, les points tombent */
   bon:function(base,nom,o){ o=o||{}; var maint=performance.now(); if(this.fen&&this.combo&&maint-this.t>this.fen) this.combo=0;
     var avant=multDe(this.combo); this.combo++; this.t=maint; this.fen=o.fenetre||0; if(this.combo>this.max) this.max=this.combo; if(this.combo>(ST.comboMax||0)) ST.comboMax=this.combo;
-    var mult=multDe(this.combo), gain=base*mult, k=this.combo, coul=mult>1?'rgb('+NIV_COUL[mult]+')':'#ffe27a';
+    var mult=multDe(this.combo), gain=base*mult, k=this.combo, nv=nivDe(k), coul=mult>1?'rgb('+NIV_COUL[nv]+')':'#ffe27a'; if(Plus.api) Plus.api.combo(k);
     if(gain){ this.pts+=gain; this.vole('+'+gain,coul,.8+.12*mult); }
     if(k>1&&Son.ctx){ var f=GAMME[Math.min(GAMME.length-1,Math.floor((k-2)/2))]; Son.ton(f,Son.ctx.currentTime,.16,'triangle',.11); if(mult>1) Son.ton(f*2,Son.ctx.currentTime,.1,'square',.025); }
-    if(k>=3){ vue.punch=Math.max(vue.punch,.2+.14*mult); if(nom&&!Fx.calme&&!estRotation(nom)){ var m=mvt(nom); vue.gerbe(m.a,m.l,NIV_COUL[mult],Math.min(30,4+k),.5+.13*mult); } }
-    if(mult>1) Fx.coup(NIV_COUL[mult],.2+.15*mult);
+    if(k>=3){ vue.punch=Math.max(vue.punch,.2+.14*mult); if(nom&&!Fx.calme&&!estRotation(nom)){ var m=mvt(nom); vue.gerbe(m.a,m.l,NIV_COUL[nv],Math.min(30,4+k),.5+.13*mult); } }
+    if(mult>1){ Fx.coup(NIV_COUL[nv],.2+.15*mult); vue.aura=NIV_COUL[nv]; }
     if(mult>avant){ vue.aura=NIV_COUL[mult]; vue.pop(['','','×2 !','×3 !!','×4 · EN FEU !'][mult],COULV[[0,0,1,3,0][mult]],mult===4?1.15:1); Son.montee(); Fx.coup(NIV_COUL[mult],1); if(!Fx.calme) vue.confetti(16*mult); }
     else { var pl=palier(k); if(pl){ vue.pop(pl,'#ffe27a',.95); Son.montee(); Fx.coup('255,226,122',.9); if(!Fx.calme) vue.confetti(26); } }
     this.maj(); },
   /* des points en plus, annoncés en grand (une étape finie, une formule bouclée…) */
   bonus:function(n,txt){ if(n<=0) return; this.pts+=n; this.vole('+'+milliers(n),'#ffe27a',1.5); if(txt) vue.pop(txt,'#ffe27a',.9); vue.punch=Math.max(vue.punch,.8); Fx.coup('255,226,122',.8); this.maj(); },
-  casse:function(fort){ if(!this.combo) return; if(fort&&this.combo>=5){ vue.pop('COMBO BRISÉ','#ff6b7d',.8); Son.buzz(); if(!Fx.calme) vue.rougeur=.6; } this.combo=0; if(mode!=='rythme') vue.aura=null; this.maj(); },
+  casse:function(fort){ if(!this.combo) return; if(fort&&this.combo>=5){ vue.pop('COMBO BRISÉ','#ff6b7d',.8); Son.buzz(); if(!Fx.calme) vue.rougeur=.6; if(Plus.api) Plus.api.briser(this.combo); } this.combo=0; if(mode!=='rythme') vue.aura=null; this.maj(); },
   maj:function(){ var s, c, on;
     if(mode==='rythme'){ on=enJeu&&(Rythme.etat==='joue'||Rythme.etat==='pause'||Rythme.etat==='melange'); s=Rythme.score||0; c=Rythme.serie||0; }
     else { on=enJeu&&(this.pts>0||this.combo>1)&&Hors.type!=='tuto'&&Hors.type!=='defi'; s=this.pts; c=this.combo; }
+    if(mode!=='rythme') Fx.niveau=on?multDe(c):1; if(Plus.api) Plus.api.combo(on?c:0);
     $('gros').hidden=!on; if(!on){ jeu.dataset.feu=''; this.cVu=0; return; }
     if(s<this.vu){ this.vu=s; $('grosScore').textContent=milliers(s); } if(s>this.cible) this.tape($('grosScore')); this.cible=s;
-    var C=$('grosCombo'), m=multDe(c); C.classList.toggle('vu',c>=2); C.dataset.n=m; $('grosN').textContent=c; $('grosMult').textContent=m>1?'×'+m:''; $('grosJauge').style.width=(m>=4?100:Math.round((c%8)/8*100))+'%';
-    jeu.dataset.feu=m>1&&!Fx.calme?m:''; if(c>this.cVu&&c>=2) this.tape($('grosN')); this.cVu=c; },
+    var C=$('grosCombo'), m=multDe(c); C.classList.toggle('vu',c>=2); C.dataset.n=nivDe(c); $('grosN').textContent=c; $('grosMult').textContent=m>1?'×'+m:''; $('grosJauge').style.width=(m>=4?100:Math.round((c%8)/8*100))+'%';
+    jeu.dataset.feu=m>1&&!Fx.calme?nivDe(c):''; if(c>this.cVu&&c>=2) this.tape($('grosN')); this.cVu=c; },
   /* à chaque image : le compteur roule vers le score, et en mode libre le combo retombe si on traîne */
   pas:function(){ if($('gros').hidden) return;
     if(this.vu!==this.cible){ var d=this.cible-this.vu; this.vu+=Math.abs(d)<4?d:Math.round(d*.24); $('grosScore').textContent=milliers(this.vu); }
@@ -2373,8 +2398,8 @@ if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ r
 Touches.charge(); majAideClavier(); Guide.cherche=!!memo.cherche; $('optCherche').checked=Guide.cherche; Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord(); majTuiles(); Succes.site(SUCCES.filter(function(S){ return memo.succes[S.id]; })); Succes.verifie();
 setInterval(function(){ if(enJeu&&mode!=='rythme'&&chrono.marche) $('temps').textContent=tempsTxt(tempsEcoule()); },500);
 (function boucle(t){ requestAnimationFrame(boucle); Fx.pas(t); if(!accueil.hidden) vitrine.pas(t); if(Feuille.id&&!$('demoCadre').hidden) demo.pas(t); if(Hors.type==='tuto') Tuto.pas();
-  if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); } })(performance.now());
-window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
+  if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); Plus.pas(t); } })(performance.now());
+window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Plus:Plus,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
 </script>
 </body>
 </html>
