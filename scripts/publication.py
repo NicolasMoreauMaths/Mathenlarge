@@ -96,6 +96,9 @@ DOSSIERS_EXCLUS = {
     'echecs-3d/atelier',
     'echecs-3d/node_modules',
     'echecs-3d/.tmp',
+    # Semaine des maths 2027 : les pages d'essai, pas la fabrique du calque ni les tests.
+    'semaine-maths/essai',
+    'semaine-maths/equipe/tests',
     # Effets des combos du Cube et de la Cordée : effets.js et licences.txt, pas les sources ni les tests.
     'effets-combos/src',
     'effets-combos/tests',

@@ -50,6 +50,7 @@ EXCLUDE_DIRS = [
     ".github",
     "node_modules",
     "scripts",
+    "semaine-maths",  # Semaine des maths 2027 : essais, à ouvrir seulement avec leur adresse
     "_site",          # dossier de publication construit par scripts/publication.py
 ]
 # ──────────────────────────────────────────────────────────────────────────

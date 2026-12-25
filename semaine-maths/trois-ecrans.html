@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Trois écrans, une ampoule</title>
+<meta name="claude:search" content="Essai d'un jeu de maths coopératif en français pour trois joueurs : trois écrans côte à côte, Jaune, Bleu et Rose. L'un tient la lampe, l'autre a le plan, le troisième voit le miroir. Il faut se parler pour viser le symétrique de l'ampoule, puis vérifier une trace peut-être truquée. Ambiance de nuit violette et lumière dorée.">
+<link rel="stylesheet" href="../polices/google/nunito_fredoka-one-f0cdeaf2.css">
+<link rel="stylesheet" href="equipe/equipe.css">
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #0d0720; color: #f3ecff; font: 700 16px/1.4 Nunito, 'Trebuchet MS', sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100%; }
+.barre { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 16px; }
+.barre h1 { font: 400 21px/1.1 'Fredoka One', Nunito, sans-serif; margin: 0; } .barre p { margin: 0; flex: 1 1 260px; color: #cdbdf3; font-size: 15px; }
+.barre select, .barre button, .onglets button { min-height: 44px; border: 0; border-radius: 12px; background: #48317c; color: #fff; font: 800 16px/1 Nunito, sans-serif; padding: 0 14px; cursor: pointer; }
+.barre :focus-visible, .onglets :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.onglets { display: none; gap: 6px; padding: 0 16px 10px; } .onglets button { flex: 1; padding: 0 6px; } .onglets button[aria-pressed=true] { background: var(--c); color: #2a1a4e; }
+.ecrans { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 10px 10px; } .ecrans > div { min-width: 0; border-radius: 16px; overflow: hidden; display: grid; }
+@media (max-width: 1050px) { .onglets { display: flex; } .ecrans { grid-template-columns: minmax(0, 1fr); padding: 0; } .ecrans > div { border-radius: 0; } .ecrans > div:not(.vu) { display: none; } }
+</style>
+</head>
+<body>
+<header class="barre">
+  <h1>Trois écrans, une ampoule</h1>
+  <p id="aide">Joue les trois joueurs à la fois. En classe, chacun ne verra que son écran.</p>
+  <label for="etape">Aller à</label>
+  <select id="etape"><option value="1">Les enveloppes</option><option value="2">Ampoule 1</option><option value="3">Ampoule 2</option><option value="4">Ampoule 3</option><option value="5">Moment secret</option><option value="6">Vérification</option><option value="7">La fin</option></select>
+  <button type="button" id="neuf">Nouveau tirage</button>
+</header>
+<nav class="onglets" aria-label="Choisir l’écran"></nav>
+<main class="ecrans"></main>
+<script src="equipe/monde.js"></script>
+<script src="equipe/salon.js"></script>
+<script src="equipe/partie.js"></script>
+<script>
+(() => {
+  'use strict';
+  const zone = document.querySelector('.ecrans'), nav = document.querySelector('.onglets'), choix = document.getElementById('etape'); let vus = [], salon = null;
+  const montrer = k => { [...zone.children].forEach((d, i) => d.classList.toggle('vu', i === k)); [...nav.children].forEach((b, i) => b.setAttribute('aria-pressed', i === k)); scrollTo(0, 0); };
+  Equipe.NOMS.forEach((n, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.style.setProperty('--c', Equipe.COULEURS[k]); b.onclick = () => montrer(k); nav.append(b); });
+  function lancer(etape) {
+    vus.forEach(v => v.arreter()); zone.textContent = ''; salon = Salon.local(3); allerA(etape);
+    vus = [0, 1, 2].map(i => { const d = document.createElement('div'), e = document.createElement('div'); d.append(e); zone.append(d); return Equipe.monter(e, { place: salon.place(i), base: 'equipe/', surEtat: (f, g) => { choix.value = String(Math.max(1, g)); } }); }); montrer(0); window.__salon = salon; window.__vus = vus;
+  }
+  const allerA = n => { const o = {}; for (let i = 0; i < 3; i++) Object.assign(o, { ['s' + i]: n, ['o' + i]: '', ['d' + i]: 0, ['c' + i]: n > 1 ? 1 : 0 }); salon.ecrire({ ...o, tir: '', faux: '' }); };
+  choix.onchange = () => lancer(+choix.value); document.getElementById('neuf').onclick = () => lancer(Math.max(1, +choix.value)); lancer(1);
+})();
+</script>
+</body>
+</html>

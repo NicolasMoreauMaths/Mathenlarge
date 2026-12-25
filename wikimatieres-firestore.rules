@@ -1,6 +1,7 @@
 rules_version = '2';
 // Règles Firestore du projet Firebase « tiroir-aux-fiches » (jeu WikiMatières,
 // page tiroir-aux-fiches.html).
+// Il sert aussi aux équipes de la Semaine des maths (semaine-maths/equipe/).
 // À coller dans la console Firebase : Firestore Database → Règles → Publier.
 //
 // Principe :
@@ -117,6 +118,33 @@ service cloud.firestore {
         (estA() && (avant().b == null || avant().get('bFin', false) == true))
         || (estB() && avant().get('aFin', false) == true)
       );
+    }
+
+    // ───────────── Équipes de la Semaine des maths ─────────────
+    // Une fiche par équipe de 2 ou 3 élèves, sous un code de 5 lettres. Aucun nom, aucun message libre : des nombres et
+    // de courts repères. Pas de connexion anonyme ici : trente ordinateurs d'une même salle en créeraient trop d'un coup.
+    // Une fiche ne peut plus changer un jour après sa création.
+    match /equipes/{code} {
+      function court(v, n) { return v is string && v.size() <= n; }
+      function petit(v, n) { return v is int && v >= 0 && v <= n; }
+      function placeValide(d, p, s, o, c, m) {
+        return court(d[p], 8) && petit(d[s], 9) && court(d[o], 24) && petit(d[c], 2) && petit(d[m], 1);
+      }
+      function ficheValide(d) {
+        return court(d.tir, 20) && court(d.faux, 10)
+          && placeValide(d, 'p0', 's0', 'o0', 'c0', 'd0')
+          && placeValide(d, 'p1', 's1', 'o1', 'c1', 'd1')
+          && placeValide(d, 'p2', 's2', 'o2', 'c2', 'd2');
+      }
+      allow get: if true;
+      allow list, delete: if false;
+      allow create: if code.matches('^[A-HJKMNP-Z]{5}$')
+        && apres().keys().hasOnly(['v', 'nb', 'graine', 'cree', 'tir', 'faux', 'p0', 's0', 'o0', 'c0', 'd0', 'p1', 's1', 'o1', 'c1', 'd1', 'p2', 's2', 'o2', 'c2', 'd2'])
+        && apres().v == 1 && apres().nb in [2, 3] && petit(apres().graine, 2147483647)
+        && apres().cree == request.time && ficheValide(apres());
+      allow update: if request.time < avant().cree + duration.value(1, 'd')
+        && champsModifies().hasOnly(['tir', 'faux', 'p0', 's0', 'o0', 'c0', 'd0', 'p1', 's1', 'o1', 'c1', 'd1', 'p2', 's2', 'o2', 'c2', 'd2'])
+        && ficheValide(apres());
     }
   }
 }

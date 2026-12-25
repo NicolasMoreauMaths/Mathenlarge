@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rallumons ensemble : essai</title>
+<link rel="icon" href="../../favicon.ico?v=2" sizes="32x32">
+<link rel="stylesheet" href="../../polices/google/nunito_fredoka-one-f0cdeaf2.css">
+<link rel="stylesheet" href="equipe.css">
+<style>
+html, body { margin: 0; height: 100%; background: #1a0f33; }
+#jeu { min-height: 100dvh; }
+.entree { --moi: transparent; } .entree .eq-tete { display: none; }
+.entree h1 { font: 400 clamp(34px, 7cqw, 52px)/1.05 'Fredoka One', Nunito, sans-serif; margin: 0; text-align: center; text-wrap: balance; }
+.entree .haut { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; text-align: center; max-width: 520px; margin: 0 auto; } .entree .haut img { height: 110px; filter: drop-shadow(0 0 26px #ffd45e99); }
+.entree form { display: flex; gap: 10px; width: 100%; max-width: 380px; } .entree input { flex: 1; min-width: 0; min-height: 50px; border: 0; border-radius: 14px; padding: 0 14px; font: 400 24px/1 'Fredoka One', Nunito, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-align: center; background: #efe6ff; color: #2a1a4e; }
+.entree label { font-weight: 800; } .entree .alerte { color: #ffe39a; } .entree .test { display: grid; gap: 8px; width: 100%; text-align: left; } .entree .test li { background: #48317c; border-radius: 12px; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<main id="jeu"></main>
+<noscript><p style="color:#fff;font:700 18px sans-serif;padding:24px">Ce jeu a besoin de JavaScript.</p></noscript>
+<script src="monde.js"></script>
+<script src="salon.js"></script>
+<script src="partie.js"></script>
+<script>
+(() => {
+  'use strict';
+  const q = new URLSearchParams(location.search), salon = Salon.enLigne({ emulateur: q.get('emulateur') && location.hostname === '127.0.0.1' ? q.get('emulateur') : '', sansDirect: q.has('sansdirect') });
+  const jeu = document.getElementById('jeu'), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; return e; }, bt = (t, c, f) => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; };
+  const MOTS = { inconnu: 'Aucune équipe n’a ce code. Vérifie les cinq lettres.', refus: 'La base refuse : la règle Firebase de ce jeu n’est pas encore publiée.', quota: 'La base a atteint sa limite du jour. Elle repart demain matin.', reseau: 'Pas de connexion avec la base. Réessaie dans un instant.' };
+  let partie = null;
+  const jouer = place => { if (partie) partie.arreter(); partie = Equipe.monter(jeu, { place, surFin: () => { partie.arreter(); partie = null; salon.oublier(); accueil(); } }); window.__partie = partie; };
+  function accueil(alerte) {
+    jeu.className = 'eq entree'; jeu.textContent = ''; const c = el('div', 'eq-corps'), h = el('div', 'haut'), i = new Image(), dit = el('p', 'alerte', alerte || ''), carte = el('div', 'eq-carte'); i.src = '../images/ampoule.webp'; i.alt = ''; dit.setAttribute('role', 'status');
+    h.append(i, el('h1', '', 'Rallumons ensemble'), el('p', '', 'Le site est dans le noir. Chacun de vous a un écran, et aucun ne voit tout : il va falloir vous parler.'));
+    const occupe = async f => { for (const b of jeu.querySelectorAll('button')) b.disabled = true; dit.textContent = 'Un instant…'; try { await f(); } catch (e) { dit.textContent = MOTS[e.type] || MOTS.reseau; } for (const b of jeu.querySelectorAll('.entree button')) b.disabled = false; if (dit.textContent === 'Un instant…') dit.textContent = ''; };
+    const r = el('div', 'eq-rangee'); r.style.justifyContent = 'center'; r.append(bt('Équipe de 3', 'eq-oui', () => occupe(async () => jouer(await salon.creer(3)))), bt('Équipe de 2', 'eq-oui', () => occupe(async () => jouer(await salon.creer(2)))));
+    const f = el('form'), l = el('label', '', 'Rejoindre une équipe avec son code'), n = el('input'); n.id = 'code'; l.htmlFor = 'code'; n.maxLength = 5; n.autocomplete = 'off'; n.spellcheck = false; n.setAttribute('autocapitalize', 'characters'); const ok = el('button', 'eq-oui', 'Rejoindre'); ok.type = 'submit'; f.append(n, ok);
+    const entrer = reprise => occupe(async () => { const p = await salon.rejoindre(n.value, reprise); if (p.complet) { dit.textContent = 'Cette équipe est au complet. Un ordinateur est tombé en panne ? Reprends sa place :'; const g = el('div', 'eq-rangee'); g.style.justifyContent = 'center'; for (let k = 0; k < p.complet; k++) g.append(bt(Equipe.NOMS[k], 'eq-non', () => entrer(k))); const v = carte.querySelector('.reprise'); if (v) v.remove(); g.classList.add('reprise'); dit.after(g); } else jouer(p); });
+    f.onsubmit = e => { e.preventDefault(); entrer(); };
+    carte.append(el('strong', '', 'Créer une équipe'), r, l, f, dit, bt('Tester la connexion de cette salle', 'eq-lien', test)); c.append(h, carte); jeu.append(c);
+  }
+  function test() {
+    jeu.textContent = ''; jeu.className = 'eq entree'; const c = el('div', 'eq-corps'), carte = el('div', 'eq-carte'), l = el('ul', 'test'), fin = el('p', '', 'Test en cours, quelques secondes…'); fin.setAttribute('role', 'status');
+    const NOMS = { ecrire: 'Envoyer', relire: 'Relire', direct: 'Recevoir en direct' }, lignes = {}; for (const k in NOMS) l.append(lignes[k] = el('li', '', NOMS[k] + ' : …'));
+    carte.append(el('h2', '', 'Test de la connexion'), l, fin, bt('Retour', 'eq-non', () => accueil())); c.append(carte); jeu.append(c);
+    salon.tester((k, r, ms) => { lignes[k].textContent = `${NOMS[k]} : ${r === 'oui' ? `ça marche (${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s)` : r === 'non' ? 'bloqué' : MOTS[r] || MOTS.reseau}`; })
+      .then(b => { fin.textContent = b.direct ? 'Tout passe : le jeu marchera normalement sur ce réseau.' : b.relire ? 'Le direct est bloqué, mais le jeu marchera quand même, avec environ 3 secondes de retard entre les écrans.' : 'Le jeu ne peut pas marcher sur ce réseau pour l’instant.'; });
+  }
+  const code = salon.derniere(); accueil(); if (code) salon.rejoindre(code).then(p => { if (!p.complet) jouer(p); }).catch(() => {});
+})();
+</script>
+</body>
+</html>
