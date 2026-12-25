@@ -8,10 +8,12 @@
 //   28 Siku a raconté le vol du bois, 29 les trois familles ont parlé, 30 le bois est retrouvé, 31 le bois est partagé et la porte de glace a fondu,
 //   32 le garde de givre est battu, 33 l'escalier de glace a poussé, 34 Iris est battue et la Pierre du Givre est sauvée,
 //   35 arrivée à Mirelac, 36 le billet de Sorel est lu, 37 la trappe est trouvée, 38 Sorel est libre, 39 le pont de lumière est rallumé,
-//   40 le Jardin des Reflets est ouvert, 41 Alba est battue et la Pierre des Reflets se révèle fausse.
+//   40 le Jardin des Reflets est ouvert, 41 Alba est battue et la Pierre des Reflets se révèle fausse,
+//   42 arrivée à Port-Sablier, 43 le bol de riz est prêt, 44 l'entrepôt est libre, 45 la vraie Pierre est retrouvée, 46 la cale est pleine, 47 l'heure de la marée est trouvée, 48 la route est tracée, 49 Coralie est battue,
+//   50 arrivée sur l'île, 51 le concours de saut, 52 Rémi battu, 53 l'urne, 54 Inès battue, 55 les gradins, 56 la finale est gagnée, 57 le banquet, 58 la pesée, 59 Vesper battue, 60 le Faussaire battu, 61 le soleil est à l'heure.
 // Après modification : node outils/histoire.mjs
 
-VAR prenom = "Lou"
+VAR prenom = "Camille"
 VAR fille = true
 VAR etape = 0
 VAR victoire = false
@@ -39,6 +41,7 @@ VAR contrepoids = false
 VAR salle_vide_vue = false
 VAR duel_perdu_anselme = false
 VAR anselme_vu = false
+VAR anselme_ile_vu = false
 VAR gaspard_vu = false
 VAR ines_vue = false
 VAR ines_battue = false
@@ -201,7 +204,11 @@ Maman : Ysée t'attend au bout du chemin éclairé. Fais attention à toi.
 { etape < 2: Maman : Ysée t'attend à son atelier, près de la mer. Suis le chemin éclairé.}
 { etape >= 2 && etape < 9: Maman : Un Familier ! Il a l'air de t'aimer déjà. Repose-toi un peu ici.}
 { etape >= 2 && coffrets == 0: Maman : Au fait, Fanchon est passée. Elle a laissé un drôle de petit coffret à la maison, avec un mot pour toi. Entre donc voir.}
-{ etape >= 9: Maman : Tu as vu ce lever de soleil ? Je n'en avais pas vu d'aussi beau depuis des années.}
+{ etape >= 9 && etape < 14: Maman : Tu as vu ce lever de soleil ? Je n'en avais pas vu d'aussi beau depuis des années.}
+{ etape >= 14 && etape < 28: Maman : Te voilà ! Tu as grandi, ou c'est ta lanterne qui a rétréci ? Raconte-moi tout.}
+{ etape >= 28 && etape < 42: Maman : Tu sens la neige et la fumée. Tu as bien mis ton écharpe, au moins ? Je t'ai gardé de la soupe.}
+{ etape >= 42 && etape < 61: Maman : Tu as du sable plein les poches ! Tout le village parle de toi. Moi, j'écoute, et je fais semblant de ne pas être fière.}
+{ etape >= 61: Maman : Le soleil s'est levé pile à l'heure, ce matin. J'ai tout de suite su que c'était toi.}
 { etape >= 2:
     >>> soigner
     Tes Familiers ont repris toutes leurs forces.
@@ -314,7 +321,10 @@ Habitante : Le puits est presque vide. Il faut 1 verre d'eau par fleur, et pas u
 = conseils
 { etape == 3: Ysée : La Route 1 part au nord du village, après les deux lanternes. Va vite.}
 { etape > 3 && etape < 9: Ysée : Le voleur est monté vers le belvédère. Prends des forces chez la Soigneuse avant de l'affronter.}
-{ etape >= 9: Ysée : Tu as réveillé le soleil, {prenom}. Il manque encore des éclats, mais pour ce matin, profite de la lumière.}
+{ etape >= 9 && etape < 14: Ysée : Tu as réveillé le soleil, {prenom}. Il manque encore des éclats, mais pour ce matin, profite de la lumière.}
+{ etape >= 14 && etape < 21: Ysée : Halle-Grain, et maintenant la grotte ? Écoute bien, là-bas. Et recompte ce que dit l'écho.}
+{ etape >= 21 && etape < 34: Ysée : Vesper... Je connais ce nom. Elle calcule vite, et elle ment encore plus vite. Vérifie toujours avant de la croire.}
+{ etape >= 34: Ysée : Malo m'a tout raconté. Le Tournoi avancé, et personne pour me dire pourquoi. Je n'aime pas ça. Continue, moi je cherche dans mes vieux registres.}
 -> END
 
 = atelier
@@ -531,8 +541,12 @@ Il manque encore des éclats. Et quelque part, à Halle-Grain, le Faussaire reco
 -> END
 
 === malo_halle ===
-{ etape == 13:
-    Malo : Tu l'as eu, ton Emblème ! Moi, Anselme m'a battu deux fois. J'avais oublié la virgule.
+{ etape >= 13:
+    { etape < 27:
+        Malo : Tu l'as eu, ton Emblème ! Moi, Anselme m'a battu deux fois. J'avais oublié la virgule.
+    - else:
+        Malo : Je l'ai eu, moi aussi, l'Emblème du Grain ! Au quatrième essai. Il paraît que ça compte pareil.
+    }
 - else:
     { etape == 12:
         Malo : L'arène est ouverte ! Anselme a des Familiers de pierre, avec des Défenses à virgule.
@@ -827,7 +841,7 @@ Anselme : Voilà. Viens me voir, {prenom}. Il y a une place pour toi sur le plat
 Anselme : Au centième près... Cela faisait bien longtemps. L'Emblème du Grain est à toi.
 >>> geste anselme Interact
 >>> donner embleme 1
-Anselme : Huit Pierres d'Aube, huit arènes. Garde l'œil ouvert, sur la route. On ne sait jamais qui compte, ni pour qui.
+Anselme : Huit Pierres d'Aube : cinq dans les arènes du pays, trois sur l'île du Sanctuaire. Garde l'œil ouvert, sur la route. On ne sait jamais qui compte, ni pour qui.
 >>> soigner
 >>> plan jeu
 >>> fin grain
@@ -1217,7 +1231,7 @@ Vesper : Et le Rempart tombera... de l'intérieur.
 >>> fuir vesper 0.4 4.2
 Ses pas s'éloignent, puis plus rien. Par terre, il reste une feuille.
 >>> donner liste 1
-Huit noms de villages. Halle-Grain est barré. Le suivant, entouré en rouge, c'est Montrempart.
+Cinq noms, les cinq villes qui ont une arène. Halle-Grain est barré. Le suivant, entouré en rouge, c'est Montrempart.
 >>> soigner
 >>> plan jeu
 >>> objectif montrempart
@@ -2207,7 +2221,7 @@ Alba : Et maintenant, la Pierre. Sorel dit que les fausses sont plus légères ?
 >>> plan pierre_reflets
 Elle prend la Pierre à deux mains. Son sourire s'arrête.
 Alba : ... Elle ne pèse rien. C'est du verre. C'est une fausse !
-Alba : Mais personne n'est venu ! Personne, sauf... un monsieur très poli, la semaine dernière. Avec une petite balance, dans une mallette.
+Alba : Mais personne n'est venu ! Personne, sauf... un monsieur très poli, la semaine dernière. Une écharpe jusqu'au nez, et une petite balance dans une mallette.
 Alba : Il voulait « vérifier » la Pierre, pour le Conseil. Il a recompté mes pétales trois fois. J'ai trouvé ça charmant.
 Un monsieur très poli, qui recompte tout trois fois, et qui vient de la part du Conseil...
 Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre quelque part, c'est là-bas. Va voir Nérine, au bout du quai : sa barque descend jusqu'à la mer !
@@ -2846,8 +2860,8 @@ Nanouk : Tu veux remonter à Givrepic ?
     ~ firmin_vu = true
     >>> plan cabane
     Firmin : Doucement, doucement. Pose tes pieds un par un. Il y a des lucioles qui dorment par terre.
-    Firmin : Je suis Firmin. Mon métier, c'est d'allumer la forêt. Enfin, c'était. Depuis que le soleil ne se lève plus, elles sont perdues.
-    Firmin : Une luciole, ça danse le soir, et ça s'arrête au matin. Pas de matin, alors elles ont dansé, dansé... et elles ont tout oublié.
+    Firmin : Je suis Firmin. Mon métier, c'est d'allumer la forêt. Enfin, c'était. Depuis que le soleil se lève en retard, elles sont perdues.
+    Firmin : Une luciole, ça danse le soir, et ça s'arrête au matin. Quand le matin ne venait pas, elles ont dansé, dansé... et elles ont tout oublié.
     Firmin : Sans leur lumière, on tombe dans le ruisseau. Trois personnes, cette semaine, et un âne. J'ai fermé la barrière du pont.
     >>> plan jeu
 }
@@ -2885,8 +2899,8 @@ La barrière est fermée. Un panneau, écrit très petit : « Pas de lumière, p
     ~ fantine_vue = true
     >>> plan pierres
     Fantine : Chut. Celle de gauche allait me dire quelque chose. ... Trop tard. Il faudra attendre cent ans.
-    Fantine : Je suis Fantine. Ces pierres sont plus vieilles que tous les villages. Elles montrent où le soleil se lève. Enfin, où il se levait.
-    Fantine : Mon grand-père racontait qu'il y a trente ans, un jeune homme est venu les mesurer. Il disait que l'aube allait s'arrêter, un jour. Tout le monde a ri.
+    Fantine : Je suis Fantine. Ces pierres sont plus vieilles que tous les villages. Elles montrent où le soleil se lève. Quand il veut bien.
+    Fantine : Mon grand-père racontait qu'il y a trente ans, un homme très poli est venu les mesurer. Il disait que l'aube allait s'arrêter, un jour. Tout le monde a ri.
     Fantine : Mon grand-père n'a pas ri. Mais il ne l'a dit à personne. Il s'en voulait encore, à la fin.
     >>> plan jeu
     >>> objectif foret_brouilleur
@@ -3284,7 +3298,7 @@ Octave : J'ai crié si fort quand le soleil s'est levé que mon chapeau est tomb
     Octave : OYEZ ! Oyez ! Voici le Tournoi de l'Aube ! ... Pardon. Je ne sais pas parler doucement. Je suis Octave, le héraut.
     Octave : Tu tombes bien. Le Tournoi s'ouvre par le concours de saut. Les Familiers ont sauté, j'ai noté leurs sauts, et là... un coup de vent. Pfuit. Tous les drapeaux par terre !
     Octave : Un drapeau, ça se plante là où le Familier a posé les pattes. Pas à côté. Sur cette île, on ne plaisante pas avec les mesures.
-    Octave : Il y a trente ans, un arbitre s'est trompé en pleine finale. On n'en parle jamais. Depuis, tout est mesuré, et par quelqu'un de l'extérieur. Aujourd'hui, c'est toi.
+    Octave : Il y a cinquante ans, un arbitre s'est trompé en pleine finale. On n'en parle jamais. Depuis, tout est mesuré, et par quelqu'un de l'extérieur. Aujourd'hui, c'est toi.
 - else:
     Octave : Les drapeaux sont toujours par terre. Je les ai comptés. C'est tout ce que j'ai fait.
 }
@@ -3313,7 +3327,7 @@ Octave : Et maintenant, les duels. Ta première rencontre : Rémi. Il est déjà
 { not remi_t_vu:
     ~ remi_t_vu = true
     >>> plan arene
-    Rémi : Te voilà ! Tu te souviens du village ? Je perdais mes billes, je perdais mes duels, je perdais mes chaussettes. C'est fini, tout ça !
+    Rémi : Te voilà ! Tu te souviens de Montrempart ? Le 37e, celui qui ne rentrait dans aucun rang. J'arrivais en retard, je perdais mes duels, je perdais mes chaussettes. C'est fini, tout ça !
     Rémi : Enfin, sauf les chaussettes.
 - else:
     Rémi : On recommence ? Le public a adoré la fin. Surtout moi.
@@ -3448,7 +3462,7 @@ Malo : On rentre au village quand tu veux. Ou pas tout de suite. Il paraît qu'i
 { not malo_f_vu:
     ~ malo_f_vu = true
     >>> plan arene
-    Malo : Tu te rappelles notre premier duel ? Devant chez toi. J'avais dit : « Un jour, on fera ça devant tout le pays. »
+    Malo : Tu te rappelles notre premier duel ? À l'atelier d'Ysée, en pleine nuit. J'avais dit : « Un jour, on fera ça devant tout le pays. »
     Malo : Bon, je n'avais rien dit du tout. Mais je l'avais pensé très fort.
     Malo : Alors on y va à fond, d'accord ? Et après, quoi qu'il arrive, on mange de la tarte.
 - else:
@@ -3494,7 +3508,7 @@ Le soir tombe sur l'île. On allume les braseros. Sous les tentes, une longue ta
 { etape == 59: -> faussaire_rite }
 { etape == 60: -> pierres }
 >>> soigner
-Ysée : Le jour où tu as trouvé cet éclat, dans la forêt, je me suis dit : « Ce sera long. » J'avais raison. Et j'ai eu raison d'attendre.
+Ysée : Le jour où tu as couru derrière ce voleur, avec ta petite lanterne, je me suis dit : « Ce sera long. » J'avais raison. Et j'ai eu raison d'attendre.
 -> END
 
 === banquet ===
@@ -3515,9 +3529,9 @@ Ysée : Le jour où tu as trouvé cet éclat, dans la forêt, je me suis dit : �
 }
 >>> plan banquet
 Sorel : Mmmh. On ne parle jamais bien le ventre vide. Maintenant, écoutez-moi. Ce ne sont pas des bandits qui font ces fausses Pierres. C'est un travail d'orfèvre.
-Alba : L'homme qui est venu voir ma Pierre avait une petite balance dans une mallette. Et il recomptait tout trois fois.
-Iris : Chez moi aussi, quelqu'un est venu. Pour « vérifier ». Très poli. Il a essuyé ses pieds avant d'entrer dans une grotte.
-Armand : Et chez moi, la Pierre a disparu la nuit après sa visite. Il venait de la part du Conseil.
+Alba : L'homme qui est venu voir ma Pierre avait une petite balance dans une mallette. Il recomptait tout trois fois. Et il a gardé son écharpe jusqu'au nez. Je n'ai jamais vu son visage.
+Iris : Chez moi aussi, quelqu'un est venu. Pour « vérifier ». Avec une écharpe, mais chez moi, tout le monde en a une. Il a essuyé ses pieds avant d'entrer. Dans un palais de glace.
+Armand : Chez moi, il s'est fait passer pour un conseiller. Toujours sous sa capuche. Il disait venir de la part du Conseil. Il a volé ma Pierre. Et la semaine dernière, le Conseil me l'a rendue. « Retrouvée. » Sans dire où.
 Ysée : Le Tournoi devait avoir lieu au printemps. Une seule personne avait le droit d'en changer la date.
 Personne ne dit plus rien. On entend seulement la mer. Et, un peu plus loin, quelqu'un qui compte à voix basse. Un, deux, trois. Un, deux, trois.
 Solenne : C'est l'heure. Les huit Pierres sont sur les socles. Montez au Sanctuaire. Le Rite commence.
@@ -3537,7 +3551,7 @@ Solenne : C'est l'heure. Les huit Pierres sont sur les socles. Montez au Sanctua
 { etape == 58: -> vesper_rite }
 { etape == 59: -> faussaire_rite }
 { etape == 60: -> pierres }
-Solenne : Trente nuits que je veille ici, et je n'avais jamais applaudi. Ne le répète pas.
+Solenne : Vingt ans que je veille ici, et je n'avais jamais applaudi. Ne le répète pas.
 -> END
 
 === rite ===
@@ -3611,12 +3625,12 @@ Ysée : Laisse-la filer. Viens ici, je soigne ton équipe. Le plus dur est devan
     Il enlève ses petites lunettes. Il plie son mouchoir en trois. Et de sa mallette, il sort un masque.
     ~ faussaire_vu = true
     >>> actualiser
-    Faussaire : Vous voulez savoir pourquoi ? Il y a trente ans, j'étais là. Dans cette arène. En finale. J'avais douze ans.
+    Faussaire : Vous voulez savoir pourquoi ? Il y a cinquante ans, j'étais là. Dans cette arène. En finale. J'avais douze ans.
     Faussaire : J'avais gagné. L'arbitre s'est trompé en comptant. Je l'ai dit. J'ai refait le calcul devant lui. Trois fois. Et tout le monde a ri.
     Faussaire : Alors j'ai compris. Personne ne vérifie. Jamais. On peut dire n'importe quel nombre, si on le dit avec le sourire.
     Faussaire : Sans les Pierres, plus une mesure ne sera juste. Et ce jour-là, enfin, tout le monde sera obligé de recompter !
 - else:
-    Faussaire : Encore ? Comptez donc vos chances, avant de compter mes Familiers.
+    Faussaire : Encore ? Compte donc tes chances, avant de compter mes Familiers.
 }
 >>> proposer faussaire
 { not accepte:
@@ -3640,8 +3654,8 @@ Ysée : Laisse-la filer. Viens ici, je soigne ton équipe. Le plus dur est devan
 >>> plan rite
 Le masque tombe sur les pavés. Il fait un tout petit bruit. Dessous, il y a un vieux monsieur fatigué.
 >>> actualiser
-Anselme : Trente ans... Trente ans à recompter. Et c'est un enfant qui vérifie mes calculs.
-Ysée : Anselme. J'étais dans les gradins, ce jour-là. J'avais compté, moi aussi. Tu avais raison. Et je n'ai rien dit. J'ai eu honte pendant trente ans.
+Anselme : Cinquante ans... Cinquante ans à recompter. Et c'est un enfant qui vérifie mes calculs.
+Ysée : Anselme. J'étais dans les gradins, ce jour-là. J'avais compté, moi aussi. Tu avais raison. Et je n'ai rien dit. J'ai eu honte pendant cinquante ans.
 Anselme : ... Vous aviez compté ?
 Ysée : Deux fois. J'aurais dû me lever. Je te demande pardon.
 Il ne répond pas. Il ouvre sa mallette. Les vraies Pierres sont là, chacune dans son mouchoir plié en trois.
@@ -3688,12 +3702,12 @@ Ysée : Elle court. Mais maintenant, partout dans le pays, les gens savent compt
 
 === anselme_ile ===
 { etape < 57:
-    { not anselme_vu:
-        ~ anselme_vu = true
-        Anselme : Un, deux, trois. Un, deux, trois. Un, deux... Oh, bonjour. Je vérifie que ce trophée a bien deux anses. Il en a deux. J'ai recompté.
+    { not anselme_ile_vu:
+        ~ anselme_ile_vu = true
+        Anselme : Un, deux, trois. Un, deux, trois. Un, deux... Oh, {prenom}. Bonjour. Je vérifie que ce trophée a bien deux anses. Il en a deux. J'ai recompté.
         Anselme : C'est un beau Tournoi, n'est-ce pas ? J'ai joué ici, moi aussi, quand j'étais petit. Une seule fois.
     - else:
-        Anselme : Mes balances sont prêtes, mes mouchoirs sont pliés, tout est en ordre. Bonne chance. Et comptez bien. On ne compte jamais assez bien.
+        Anselme : Mes balances sont prêtes, mes mouchoirs sont pliés, tout est en ordre. Bonne chance. Et compte bien. On ne compte jamais assez bien.
     }
     -> END
 }
