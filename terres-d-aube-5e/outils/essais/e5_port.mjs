@@ -1,0 +1,8 @@
+// joue pour de vrai le port : la vraie serrure est sautée, puis Naël marche au clavier/chemin, accroupi ; on mesure s'il peut passer sans être vu
+export default async({p,photo,dodo,passer,err})=>{await p.evaluate(()=>{document.querySelector('#titre').hidden=true;document.querySelector('#hud').hidden=false;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin',faits:{}});jeu.sauter=1;jeu.C1.connaitre();jeu.M.heros.visible=true;jeu.vus=0;jeu.J.crochets.fonds;(async()=>{await jeu.J.entrer('fonds',[22.2,-4.65],2);const s=jeu.C1.Q.antenne.f();s.then(()=>jeu.portfini=1).catch(e=>console.error(e.stack))})()});
+for(let i=0;i<14;i++){await dodo(500);await passer(10);if(await p.evaluate(()=>jeu.libre))break}await photo('libre');
+await p.evaluate(()=>{const h=jeu.M.heros;let d=[h.x,h.y];jeu.log=[];const t=setInterval(()=>{if(Math.hypot(h.x-d[0],h.y-d[1])>3)jeu.log.push('saut '+d.map(v=>v.toFixed(1))+' > '+[h.x,h.y].map(v=>v.toFixed(1)));d=[h.x,h.y]},60)});
+
+// naïf : tout droit, accroupi, à répétition ; on compte les fois où un drone le voit
+const t0=Date.now();let photos=0;while(Date.now()-t0<48000){const s=await p.evaluate(()=>{jeu.UI.suite?.();const h=jeu.M.heros,o=jeu.points[0];if(jeu.libre&&o){if(o.texte!='Sortir du port'&&Math.hypot(h.x-o.x,h.y-o.y)<1.4){document.querySelector('#action').click()}else if(!h.route?.length)h.route=jeu.M.e.chemin([h.x,h.y],[o.x,o.y])}return[jeu.portfini,h.x.toFixed(1),h.y.toFixed(1),h.vitesse]});if(s[0])break;await dodo(250);if((Date.now()-t0)/8000>photos){photos++;await photo('p'+photos)}}
+console.log('fini',await p.evaluate(()=>jeu.portfini+' '+JSON.stringify(jeu.log)),(Date.now()-t0)/1000)}

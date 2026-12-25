@@ -1,0 +1,1 @@
+export default async({p,photo,dodo})=>{await p.evaluate(()=>{document.querySelector('#titre').hidden=true;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin'});jeu.C1.connaitre();jeu.M.heros.visible=true;jeu.C1.suite('diner')});await dodo(7000);await photo('a')}

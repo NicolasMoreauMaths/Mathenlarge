@@ -15,6 +15,15 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Montre (horloge, opengameart.org) | JeremyWoods | CC0 |
 | Cadenas à molettes (Dial Padlock Asset, opengameart.org) | AlexanderZotov | CC0 |
 | Cadres et boutons (UI Pack Sci-fi, UI Pack Adventure), touches (Input Prompts), bruits d'interface, bruits de pas (RPG Audio) | Kenney | CC0 |
+| Quartier bas et village : immeubles, routes, ruines et épaves (Retro Urban Kit, City Kit Industrial et Roads, Car Kit, Survival Kit, Mini Arcade, Train Kit, Watercraft Kit, Pirate Kit), maisons et château (Fantasy Town Kit, Castle Kit), meubles et vieille radio (Furniture Kit), œufs et cerises (Food Kit), fumées et étincelles (Particle Pack) | Kenney | CC0 |
+| Chats, chien, cheval, vache, aigle et oiseaux (Farm Animals, Animated Animals), robot KO-7 (Animated Robot), piles, lampes, antenne et caisses (Ultimate Space Kit), assiette (Fantasy Props MegaKit) | Quaternius | CC0 |
+| Familiers (Cute Animated Monsters, Ultimate Monsters), repris du premier jeu | Quaternius | CC0 |
+| Poules et coq (Chicken Animated, Rooster Animated, opengameart.org) | Čestmír Dammer | CC0 |
+| Rats (Rat Pack, opengameart.org) | overactiongamestudio | CC0 |
+| Tarte aux cerises (Tiny Treats, Baked Goods) | Isa Lousberg | CC0 |
+| Cris des poules et du coq (« Chicken Sound Effect », opengameart.org ; raccourci) | imadeit | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Miaulement (Kitten mew, opengameart.org) | artificialintel | CC0 |
+| Cri de rat (Squeaky rat, opengameart.org) | looneybits | CC0 |
 | Musique du titre et de la fin (Cyberpunk Moonlight Sonata) | Joth | CC0 |
 | Musique de Zénith (Synthwave 421k), cour de l'atelier (Town Theme RPG) | cynicmusic | CC0 |
 | Musique des archives (Infiltration) | Adiutorium | CC0 |

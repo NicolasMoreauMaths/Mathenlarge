@@ -21,12 +21,12 @@ export class Acteur{
   detruire(){for(const m of[this.m,this.o]){const s=m.shader;m.destroy();s?.destroy()}this.mort=true}
   poser(x,y,z=0){this.x=x;this.y=y;this.z=z}
   // pas : longueur parcourue depuis la dernière image ; les pieds suivent la vitesse réelle.
-  maj(dt,pas,jour,teinte){if(this.mort)return;const G=this.D.gestes[this.g],P=this.P;this.t+=G.metres?Math.max(pas/G.metres,dt*.35)*G.duree:dt;
+  maj(dt,pas,jour,teinte){if(this.mort)return;const G=this.D.gestes[this.g],P=this.P;dt*=this.rythme||1;this.t+=G.metres?Math.max(pas/G.metres,dt*.35)*G.duree:dt;
     // le corps tourne vite et sans à-coup ; l'angle dessiné ne change que s'il est nettement plus proche
     const e0=ecart(this.vise,this.dir);this.dir=(this.dir+e0*(1-Math.exp(-dt*16))+8)%8;let a=this.angle,m=a!=null&&G.images[a]?Math.abs(ecart(a,this.dir))-.08:9;for(const k of G.angles){const q=Math.abs(ecart(k,this.dir));if(q<m){m=q;a=k}}this.angle=a;
     this.haut+=(1-this.haut)*(1-Math.exp(-dt*14));
     const L=G.images[a],n=L.length,i=Math.floor(this.t/G.duree*n)%n,[cx,cy,w,h,ox,oy]=L[i],X=P.X(this.x),vole=this.D.vole?this.D.vole+.06*Math.sin((this.air=(this.air||Math.random()*6)+dt*2.4)):0,Y=P.Y(this.y,this.z+vole),e=this.e,H=this.haut,u=this.m.u;
     const tex=G.tex||this.tex;if(tex!==this.la){this.la=tex;this.m.shader.resources.uTex=tex.source;u.uAtlas.set([tex.source.pixelWidth,tex.source.pixelHeight])}
-    u.uCadre.set([cx,cy,w,h]);u.uRect.set([X+ox*e,Y+oy*e*H,w*e,h*e*H]);u.uPied=P.profondeur(this.y);u.uTeinte.set([teinte[0],teinte[1],teinte[2],this.voile??1]);u.uEclat=this.eclat||0;this.m.zIndex=100+(P.K.nord-this.y)*10;this.tete=Y+oy*e;
-    const s=this.larg*P.k,o=this.o.u,sol=P.Y(this.y,this.sol||0);o.uRect.set([X-s*(1+.35*jour),sol-s*.62-s*.2*jour,s*(2+.35*jour),s*1.2]);o.uPied=P.profondeur(this.y);this.m.visible=this.o.visible=this.visible}
+    u.uCadre.set([cx,cy,w,h]);u.uRect.set([X+ox*e,Y+oy*e*H,w*e,h*e*H]);u.uPied=this.ciel?0:P.profondeur(this.y);u.uTeinte.set([teinte[0],teinte[1],teinte[2],this.voile??1]);u.uEclat=this.eclat||0;this.m.zIndex=this.ciel?4000:100+(P.K.nord-this.y)*10;this.tete=Y+oy*e;
+    const s=this.larg*P.k,o=this.o.u,sol=P.Y(this.y,this.sol||0);o.uRect.set([X-s*(1+.35*jour),sol-s*.62-s*.2*jour,s*(2+.35*jour),s*1.2]);o.uPied=P.profondeur(this.y);o.uTeinte[3]=.6*(this.voile??1)*(this.ciel?.45:1);this.m.visible=this.o.visible=this.visible}
 }

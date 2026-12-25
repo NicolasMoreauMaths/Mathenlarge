@@ -1,1 +1,2 @@
-export default async o=>{await o.dodo(600);await o.photo('titre')}
+export default async({p,photo,dodo,passer,err})=>{await dodo(1200);await photo('titre');await p.locator('#titre .gros:visible').first().click();await dodo(900);await photo('q');const i=p.locator('.memoire input');if(await i.count()){await i.fill('Lina');await p.locator('.memoire [data-g="1"]').click();await p.locator('.memoire [data-f="braisot"]').click();await dodo(200);await photo('q2');await p.locator('.memoire .gros').click()}
+for(let k=0;k<4;k++){await dodo(1300);await photo('pro'+k);await p.evaluate(()=>{jeu.UI.suite?.();jeu.UI.suite?.()})}}

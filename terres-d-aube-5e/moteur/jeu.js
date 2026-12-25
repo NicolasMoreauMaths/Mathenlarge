@@ -1,31 +1,12 @@
-// L'essai : le duel de Céleste, puis l'infiltration de Naël, dans la même cour à soixante ans d'écart.
-import * as T from '../lib/bibliotheques.js';import {Ecran} from './ecran.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {UI,$,el,attendre,hasard,ico,relatif,typo} from './interface.js';
-import {Monde} from './monde.js';import {duel} from './repartie.js';import {Montre} from './montre.js';import {serrure} from './serrure.js';import {cadenas,digicode} from './codes.js';import {Lampe,Ronde} from './drones.js';import {Pas} from './pas.js';
+// Le jeu : l'image, les commandes, les lieux et leurs habitants, la partie gardée. L'histoire est dans chapitre1.js (et cour.js pour la suite déjà jouable).
+import * as T from '../lib/bibliotheques.js';import {Ecran} from './ecran.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {UI,$,el,attendre,hasard,ico,typo} from './interface.js';
+import {Monde} from './monde.js';import {Pas} from './pas.js';import {Vie} from './vie.js';
 const lire=f=>fetch(`contenu/${f}.json`).then(r=>r.json()),tactile=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('tactile',tactile);
-const [PA,TX,RE,IN,SO,EP]=await Promise.all(['partie','textes','repartie','infiltration','sons','epoques'].map(lire));
-delete EP['_lisez-moi'];Sons.preparer(SO);Reglages.preparer(PA.reglages);const H=TX.titres;$('#titre h1').textContent=H.nom;$('#titre .sur').textContent=H.sur;$('#titre .sous').textContent=PA.seul?H.sous_nael:H.sous;$('#titre .essai').textContent=PA.seul?H.essai_nael:H.essai;
+const [PA,TX,RE,IN,SO]=await Promise.all(['partie','textes','repartie','infiltration','sons'].map(lire));
+Sons.preparer(SO);Reglages.preparer(PA.reglages);UI.noms=PA.noms;const H=TX.titres;$('#titre h1').textContent=H.nom;$('#titre .sur').textContent=H.sur;$('#titre .sous').textContent=PA.seul?H.sous_nael:H.sous;$('#titre .essai').textContent=PA.seul?H.essai_nael:H.essai;
 const app=new T.Application();await app.init({background:'#070b20',resolution:Math.min(devicePixelRatio||1,Ecran.telephone?2:1.5),autoDensity:true,antialias:false,width:Ecran.l,height:Ecran.h,preference:'webgl'});$('#vue').append(app.canvas);Ecran.quand=()=>{app.renderer.resize(Ecran.l,Ecran.h)};
-const M=new Monde(app,{epoques:EP});let libre=false,main=null,tenu=null,etat={},action=null;
-const jauge=$('#charge i');await M.preparer(v=>jauge.style.width=4+v*90+'%');const U=M.E.usine,Z=M.E.zenith;
-// --- les gens et les choses des deux époques ---
-const celeste=U.heros=await M.acteur('usine','celeste',.4,-7.6),garde=await M.acteur('usine','garde',0,2.7),lubin=await M.acteur('usine','livreur',.2,4.3);const nael=Z.heros=await M.acteur('zenith','nael',.3,-8.4,{fantome:.3});celeste.repos=nael.repos='Idle';
-const calquePorte=async e=>{const t=await T.Assets.load(`peintures/${e.nom}/porte.webp`),K=e.P,b=[.42,.42,.58,.70],s=new T.Sprite(t);s.position.set(b[0]*K.L,(1-b[3])*K.H);s.width=(b[2]-b[0])*K.L;s.height=(b[3]-b[1])*K.H;s.zIndex=1;K.monde.addChild(s);const v={on:true,r:[-1.4,3.4,1.4,5.2]};e.bloque.push(v);return e.porte={s,a:1,ouvrir(vite){v.on=false;if(vite||!e.porte.a){e.porte.a=0;return}Sons.bruit('porte',.7);const t0=performance.now(),i=setInterval(()=>{e.porte.a=Math.max(0,1-(performance.now()-t0)/900);if(!e.porte.a)clearInterval(i)},30)},fermer(){v.on=true;e.porte.a=1}}};
-await calquePorte(U);await calquePorte(Z);
-const COFFRE=[10.2,13.4],cofU=await U.objet('images/objets/coffre.webp',...COFFRE,1.0),cofZ=await Z.objet('images/objets/coffre_vieux.webp',...COFFRE,1.0);for(const e of[U,Z])e.bloque.push({on:true,r:[COFFRE[0]-.75,COFFRE[1]-.45,COFFRE[0]+.75,COFFRE[1]+.55]});
-const plans=await U.objet('images/objets/plans.webp',-3.5,14.55,.42,{pied:2.6});plans.m.u.uPied=0;
-// les drones de la cour, ceux des archives, les robots
-const COUL=[[.18,.88,1,.62],[1,.36,.76,.62]];const drones=[];for(let i=0;i<2;i++){const d=await M.acteur('zenith','drone',...IN.montre.bases[i]);d.z=.3;d.cap=-1.5;d.lampe=new Lampe(Z,IN.vue,COUL[i]);d.lumiere=[1,1,1.05];d.halo=Z.P.lueur(M.troupe.ombre,0,0,Z.P.k*1.3,i?0xff5fc4:0x2fe0ff,.4);drones.push(d)}
-const montre=new Montre(M,IN,drones);await montre.preparer(Z);montre.paire=[12,18];montre.tourne=true;
-const veilleurs=[];for(const R of IN.rondes){const d=await M.acteur('zenith','drone',...R.points[0]);d.z=.3;d.lumiere=[1,1,1.05];d.ronde=new Ronde(d,R);d.lampe=new Lampe(Z,IN.vue,COUL[veilleurs.length%2]);d.halo=Z.P.lueur(M.troupe.ombre,0,0,Z.P.k*1.3,veilleurs.length%2?0xff5fc4:0x2fe0ff,.4);veilleurs.push(d)}
-const robots=[];for(const R of IN.robots){const r=await M.acteur('zenith','robot',...R.ou);r.dir=r.vise=R.dir;r.R=R;Z.bloque.push({on:true,r:[R.ou[0]-.75,R.ou[1]-.6,R.ou[0]+.75,R.ou[1]+.6]});r.rond=Z.P.cone(49,[.45,.82,1,.4]);{const L=new Float32Array(50).fill(1),q=IN.ecoute.rayon;L[0]=0;r.rond.maj([R.ou,...Array.from({length:49},(_,i)=>[R.ou[0]+q*Math.cos(i*Math.PI/24),R.ou[1]+q*Math.sin(i*Math.PI/24)])],L)}r.rond.zIndex=2;r.ondes=[0,1,2].map(()=>{const g=new T.Graphics().ellipse(0,0,Z.P.k,Z.P.k*Z.P.s).stroke({width:4,color:0xbdf3ff});g.position.set(Z.P.X(R.ou[0]),Z.P.Y(R.ou[1]));g.blendMode='add';g.zIndex=3;g.visible=false;Z.P.monde.addChild(g);return g});robots.push(r)}
-// le chemin de chaque veilleur, en pointillés au sol : on voit d'avance où il va passer
-const tHalo=await T.Assets.load('images/effets/halo.webp'),traces=[];IN.rondes.forEach((R,n)=>{for(let i=1;i<R.points.length;i++){const[a,b]=[R.points[i-1],R.points[i]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=d;k+=.62){const s=Z.P.lueur(tHalo,Z.P.X(a[0]+(b[0]-a[0])*k/d),Z.P.Y(a[1]+(b[1]-a[1])*k/d),Z.P.k*.3,n%2?0xff7fd0:0x6fe6ff,.55);s.zIndex=2;s.visible=false;traces.push(s)}}});
-// là où l'on a cliqué
-const marque=Z.P.lueur(tHalo,0,0,Z.P.k*1.1,0x9ff2ff,0),marqueU=U.P.lueur(tHalo,0,0,U.P.k*1.1,0xffe2a0,0);for(const m of[marque,marqueU]){m.height*=.7;m.zIndex=2}
-// la barrière de lumière, au fond des archives
-const bar={on:true,r:[7.85,6.4,8.35,18.3]};Z.bloque.push(bar);const rayons=new T.Graphics();for(const[h,w,a]of[[.35,5,1],[.85,5,1],[1.35,5,1],[.35,18,.22],[.85,18,.22],[1.35,18,.22]])rayons.moveTo(Z.P.X(8.1),Z.P.Y(6.5,h)).lineTo(Z.P.X(8.1),Z.P.Y(18.1,h)).stroke({width:w,color:0xff5fc4,alpha:a});rayons.blendMode='add';rayons.zIndex=90;Z.P.monde.addChild(rayons);
-// neige et fumée d'un côté, pluie fine de l'autre
-const flocons=[];const tFlo=await T.Assets.load('images/effets/halo.webp');for(const[e,n]of[[U,70],[Z,46]])for(let i=0;i<n;i++){const s=e.P.lueur(tFlo,Math.random()*e.P.L,Math.random()*e.P.H,e===U?11+Math.random()*15:9+Math.random()*9,e===U?0xffffff:Math.random()<.5?0x6fe6ff:0xff8ad6,e===U?.75:.5,e===U?'normal':'add');s.v=30+Math.random()*50;s.p=Math.random()*9;s.ep=e;flocons.push(s)}
+const M=new Monde(app);let libre=false,main=null,tenu=null,action=null;const etat={};
+const jauge=$('#charge i'),avance=v=>jauge&&(jauge.style.width=4+v*94+'%');await M.preparer();
 // --- commandes ---
 const touches=new Set(),DIR={ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
 addEventListener('keydown',e=>{if(e.code=='KeyM')$('#b_son').click();if((e.code=='KeyC'||e.key=='Shift')&&!e.repeat&&!$('#b_allure').hidden)$('#b_allure').click();if(e.code=='KeyT'&&!$('#b_epoque').hidden)$('#b_epoque').click();if(DIR[e.code]){touches.add(e.code);if(libre)e.preventDefault()}if(libre&&action&&['Space','Enter','NumpadEnter'].includes(e.code)&&!e.repeat){e.preventDefault();$('#action').click()}});addEventListener('keyup',e=>touches.delete(e.code));addEventListener('blur',()=>{touches.clear();tenu=null});
@@ -35,7 +16,7 @@ const pas=new Pas(M);
 const lacher=()=>{if(!tenu)return;const t=tenu;tenu=null;main?.remove();main=null;if(!libre)return;if(performance.now()-t.t<230&&Math.hypot(t.p[0]-t.p0[0],t.p[1]-t.p0[1])<14)pas.aller(M.P.sol(...t.p))};vue.addEventListener('pointerup',lacher);vue.addEventListener('pointercancel',lacher);
 // Debout ou accroupi : deux allures (contenu/partie.json, « heros »).
 let bas=false;const allure=()=>{const c=PA.heros[M.heros.nom];return bas&&c.accroupi||c};
-const baisser=(on,bruit)=>{if(!PA.heros.nael.accroupi)return;bas=on;nael.repos=allure().repos||'Idle';if(!nael.fige&&!nael.route)nael.jouer(nael.repos);const b=$('#b_allure');b.querySelector('span').textContent=on?'Se lever':'S\'accroupir';b.querySelector('.ico').style.setProperty('--i',`url(images/icones/${on?'person-simple-run':'arrow-fat-down'}.svg)`);if(bruit)Sons.bruit('foulee1',.3,on?.8:1.15)};
+const baisser=(on,bruit)=>{const h=M.heros;bas=on;if(h){h.repos=allure().repos||'Idle';if(!h.fige&&!h.route)h.jouer(h.repos)}const b=$('#b_allure');b.querySelector('span').textContent=on?'Se lever':'S\'accroupir';b.querySelector('.ico').style.setProperty('--i',`url(images/icones/${on?'person-simple-run':'arrow-fat-down'}.svg)`);if(bruit)Sons.bruit('foulee1',.3,on?.8:1.15)};
 $('#b_allure').onclick=()=>{if(libre)baisser(!bas,1)};
 // Clavier et manette : une direction. Souris maintenue : le héros va vers le pointeur, tout de suite.
 function diriger(dt){const h=M.heros,c=allure();let x=0,y=0,f=1,suit=null;for(const k of touches){x+=DIR[k][0];y+=DIR[k][1]}
@@ -46,92 +27,60 @@ function diriger(dt){const h=M.heros,c=allure();let x=0,y=0,f=1,suit=null;for(co
   if(h.route&&!x&&!y&&!suit){pas.arreter();M.regard=null;return}h.route=null;pas.maj(dt,x||y?[x,y,f]:null,suit,c);
   // la caméra prend un peu d'avance du côté où l'on va
   M.regard=[pas.vx*.32,pas.vy*.32];
-  const m=M.ici=='zenith'?marque:marqueU;if(pas.but&&!suit){m.position.set(M.P.X(pas.but[0]),M.P.Y(pas.but[1]));m.alpha=.75+.2*Math.sin(performance.now()/130)}else m.alpha=Math.max(0,m.alpha-dt*4)}
+  const m=marque();if(pas.but&&!suit){m.position.set(M.P.X(pas.but[0]),M.P.Y(pas.but[1]));m.alpha=.75+.2*Math.sin(performance.now()/130)}else m.alpha=Math.max(0,m.alpha-dt*4)}
+// le rond de lumière, là où l'on a cliqué
+const marques={};function marque(){const e=M.e;return marques[e.nom]?.destroyed===false?marques[e.nom]:marques[e.nom]=(()=>{const m=e.P.lueur(M.troupe.ombre,0,0,e.P.k*1.1,e.qui=='nael'?0x9ff2ff:0xffe2a0,0);m.height*=.7;m.zIndex=2;return m})()}
 // --- ce que l'on peut faire ici ---
-let points=[];const point=(o)=>{o.et=UI.etiquette('<i></i>',()=>[o.x,o.y,o.z||1.7],'balise');points.push(o);return new Promise(r=>o.fait=r)};const effacer=()=>{points.forEach(o=>o.et.retirer());points=[];montrerAction(null)};
+// Un point de quête porte une balise. S'il est dans un autre lieu, la balise se pose sur la porte qui y mène. Le reste (parler, caresser, entrer) se propose sans balise.
+let points=[];const porteVers=n=>M.e.portes?.find(p=>p.vers==n);
+const point=o=>{o.lieu??=M.ici;o.et=o.discret?{retirer(){}}:UI.etiquette('<i></i>',()=>{if(o.lieu==M.ici)return[o.a?.x??o.x,o.a?.y??o.y,o.z||1.7];const p=porteVers(o.lieu);return p?[p.x,p.y,p.z||2]:[0,0,-99]},'balise');points.push(o);return new Promise(r=>o.fait=r)};const effacer=()=>{points.forEach(o=>o.et.retirer());points=[];montrerAction(null)};
 const montrerAction=o=>{if(action===o)return;action=o;const b=$('#action');b.hidden=!o;if(o)b.querySelector('span').textContent=o.texte};
-$('#action').onclick=()=>{const o=action;if(!o||!libre)return;Sons.bruit('clic',.4);M.heros.route=null;pas.arreter();M.heros.vers(o.x,o.y);o.fait(o)};
-const jouer=on=>{libre=on;if(!on)M.regard=null;tenu=null;main?.remove();main=null;pas.arreter();if(!on)marque.alpha=marqueU.alpha=0;if(!on){M.heros.route=null;M.heros.jouer(M.heros.repos);$('#action').hidden=true;action=null}UI.cine(!on);$('#hud').classList.toggle('off',!on)};
-const parler=async(k,v)=>{jouer(false);await UI.scene(TX[k],v)};
-const aller=async(o,objectif)=>{UI.objectif(objectif);jouer(true);const p=point(o);await p;effacer();jouer(false)};
+$('#action').onclick=()=>{const o=action;if(!o||!libre)return;Sons.bruit('clic',.4);M.heros.route=null;pas.arreter();M.heros.vers(o.a?.x??o.x,o.a?.y??o.y);if(o.agir)o.agir();else o.fait(o)};
+const jouer=on=>{libre=on;if(!on)M.regard=null;tenu=null;main?.remove();main=null;pas.arreter();if(!on)for(const n in marques)if(!marques[n].destroyed)marques[n].alpha=0;if(!on){if(M.heros){M.heros.route=null;M.heros.jouer(M.heros.repos)}$('#action').hidden=true;action=null}UI.cine(!on);$('#hud').classList.toggle('off',!on)};
+const parler=async(k,v)=>{jouer(false);await UI.scene(typeof k=='string'?TX[k]:k,v)};
+const aller=async(o,objectif)=>{if(objectif)UI.objectif(objectif);jouer(true);const p=point(o);await p;effacer();jouer(false)};
+// Plusieurs choses à faire, dans l'ordre que l'on veut : rend celle que l'élève a choisie.
+const choisir=async(L,objectif)=>{if(objectif)UI.objectif(objectif);jouer(true);const o=await Promise.race(L.map(o=>point(o)));effacer();jouer(false);return o};
+const noir=async on=>{document.body.classList.toggle('noir',on);await attendre(430)};
+// La liste de ce que l'on a appris ou trouvé, en haut à gauche. L : [texte, fait ?] ou les indices entendus.
+const carnet=L=>{const c=$('#carnet');c.hidden=!L;if(L)c.innerHTML=typeof L[0]=='object'?L.map(([t,f])=>`<li class="${f?'su':''}">${f?ico('check-circle')+' ':''}${typo(t)}</li>`).join(''):[0,1,2].map(i=>`<li class="${L[i]?'su':''}">${L[i]||`Indice ${i+1} : à écouter`}</li>`).join('')};
+// --- les lieux ---
+const J={app,M,PA,TX,RE,IN,etat,pas,tactile,lire,jouer,parler,aller,choisir,point,effacer,noir,carnet,baisser,images:[],boucle:null,S:{},crochets:{},causer:async()=>{},vrai:()=>true,get libre(){return libre},get bas(){return bas}};
+const prets={};const musique=n=>Sons.musique(PA.musiques[n]?.[M.E[n].soir?1:0]||PA.musiques[n]?.[0]||'titre');
+// sur téléphone, on ne garde que les lieux du héros que l'on joue ; ailleurs, on prépare déjà la pièce voisine
+const voisins=()=>{if(Ecran.telephone)for(const k in M.E)if(M.E[k].qui!=M.e.qui){M.oublier(k);delete prets[k]}for(const p of M.e.portes||[])setTimeout(()=>J.lieu(p.vers).catch(()=>{}),1500)};
+// Prépare un lieu : la peinture, le héros, les habitants, les portes.
+J.lieu=(n,av)=>prets[n]??=(async()=>{const e=await M.charger(n,av);e.heros??=await M.acteur(n,e.qui,...(PA.entrees[n]||[0,0]),{fantome:.3});e.heros.repos='Idle';const D=await lire('vie/'+n).catch(()=>null);e.vie=new Vie(J,e,D);await e.vie.poser();
+  e.portes=(PA.portes[n]||[]).map(p=>({...p,agir:()=>J.passerPorte(p)}));if(e.C.eau||e.C.nuit){}await J.crochets[n]?.(e);return e})().catch(x=>{delete prets[n];throw x});
+J.passerPorte=async p=>{const m=J.S.ferme?.[p.vers]||(PA.portes_fermees&&null);if(m){jouer(false);await UI.scene(J.texte(m));return jouer(true)}jouer(false);Sons.bruit('porte',.5);await J.entrer(p.vers,p.a,p.dir);jouer(true)};
+J.entrer=async(n,ou,dir=0,{doux}={})=>{const deja=!!M.E[n]?.vie;if(!doux)await noir(true);let t=0;if(!deja){t=setTimeout(()=>$('#attente').hidden=false,350);await J.lieu(n)}clearTimeout(t);$('#attente').hidden=true;baisser(false);M.aller(n);const h=M.heros;if(ou){h.poser(...ou);h.px=h.x;h.py=h.y}h.dir=h.vise=dir;h.jouer(h.repos);M.cadrer(null,true);const c=M.e.vie?.gens.tison;if(c){const p=M.e.vie.derriere(h);c.poser(...p);c.px=c.x;c.py=c.y}musique(n);await attendre(120);if(!doux)await noir(false);
+  voisins()};
+// Le cercle vers un autre lieu : il s'ouvre autour du héros.
+J.passer=async(n,ou,dir=0,o={vise:true})=>{if(!M.E[n]?.vie){const t=setTimeout(()=>$('#attente').hidden=false,350);await J.lieu(n);clearTimeout(t);$('#attente').hidden=true}const h=M.E[n].heros;if(ou){h.poser(...ou);h.px=h.x;h.py=h.y}h.dir=h.vise=dir;h.jouer(h.repos);h.visible=true;Sons.bruit('epoque',.45);musique(n);await M.passer(n,null,o);voisins()};
 // --- la boucle ---
-let vu=0,cachette=null,surveille=false,repere=false;
-app.ticker.add(t=>{const dt=Math.min(.05,t.deltaMS/1000);if(Ecran.attend)return;if(libre)diriger(dt);montre.maj(dt);
-  if(M.ici=='zenith'||M.double){for(const d of drones)d.lampe.maj(d,d.actif&&!etat.dedans);for(const d of veilleurs){if(d.doute>.12)d.ronde.regarder(nael,dt);else if(!repere)d.ronde.maj(dt);d.lampe.maj(d,true)}for(const s of traces)s.visible=!!etat.dedans;for(const d of[...drones,...veilleurs]){const vol=Math.sin(performance.now()/420+d.t)*.05;d.halo.position.set(Z.P.X(d.x),Z.P.Y(d.y,d.z+.4+vol));}
-    for(const r of robots){r.rond.visible=!!r.actif;r.rond.u.uCouleur[3]=r.entend?.85:.42+.1*Math.sin(performance.now()/300);r.ondes.forEach((o,i)=>{o.visible=!!r.actif;const p=(performance.now()/1900+i/3)%1;o.scale.set(.5+p*(IN.ecoute.rayon-.5));o.alpha=(1-p)*(r.entend?.95:.6)})}rayons.alpha=bar.on?.8+.2*Math.sin(performance.now()/90):Math.max(0,rayons.alpha-dt*2)}
-  // Chaque drone doute avant d'être sûr : il s'arrête, tourne la tête, sa lumière rougit. Sorti de la lumière, on est oublié.
-  {const court=!!(etat.dedans&&surveille&&libre&&!bas&&M.ici=='zenith'&&pas.vitesse>1.5),B=IN.bruit;if(court&&(tap-=dt)<=0){tap=.3;Sons.bruit((pied=!pied)?'foulee1':'foulee2',.5,.94+Math.random()*.12);onde(nael.x,nael.y,B.rayon)}for(const d of veilleurs){if(court&&Math.hypot(d.x-nael.x,d.y-nael.y)<B.rayon)d.alerte=B.memoire;else d.alerte=Math.max(0,(d.alerte||0)-dt)}}
-  vu=0;for(const d of[...veilleurs,...drones]){const v=surveille&&libre&&!repere&&(etat.dedans?veilleurs:drones).includes(d)&&d.lampe.voit(d,nael),pres=v?1.5-Math.min(1,Math.hypot(d.x-nael.x,d.y-nael.y)/IN.vue.loin)*.8:0;d.doute=Math.max(0,Math.min(1,(d.doute||0)+(v?dt/IN.vue.temps*pres*(bas?IN.vue.accroupi:1):repere?0:d.alerte?(d.doute<.35?dt*1.6:-dt*.4):-dt*1.1)));d.lampe.teinter(d.doute);if(d.doute>.05&&!d.oeil){d.oeil=UI.etiquette('<b>?</b>',()=>[d.x,d.y,1.5],'doute');Sons.bruit('objet',.3,1.7)}else if(d.oeil&&d.doute<=.01){d.oeil.retirer();d.oeil=null}
-    if(d.oeil){d.oeil.e.style.setProperty('--p',d.doute);if(d.doute>=1)d.oeil.e.firstElementChild.textContent='!'}vu=Math.max(vu,d.doute);if(d.doute>=1&&!repere){repere=true;attraper(d)}}$('#alerte').style.opacity=surveille?vu*.85:0;
-  for(const s of flocons){if(!s.parent.visible)continue;const b=s.ep===U;s.y+=s.v*dt*(b?1:.35);s.x+=Math.sin(performance.now()/900+s.p)*(b?.5:.25);if(s.y>s.ep.P.H)s.y=-10,s.x=Math.random()*s.ep.P.L}
-  if(libre){const h=M.heros;let m=null,dm=1e9;for(const o of points){const d=Math.hypot(o.x-h.x,o.y-h.y);if(d<(o.r||1.7)&&d<dm){dm=d;m=o}}montrerAction(m);boucle?.(dt)}
+app.ticker.add(t=>{const dt=Math.min(.05,t.deltaMS/1000);if(Ecran.attend||!M.ici||!M.heros)return;if(libre)diriger(dt);for(const f of J.images)f(dt);
+  if(libre){const h=M.heros;let m=null,dm=1e9;const voir=(o,plus)=>{if(o.si&&!o.si())return;const d=Math.hypot((o.a?.x??o.x)-h.x,(o.a?.y??o.y)-h.y);if(d<(o.r||1.7)&&d-plus<dm){dm=d-plus;m=o}};for(const o of points)if(o.lieu==M.ici)voir(o,3);for(const o of M.e.portes||[])voir(o,.3);if(!J.muet)for(const o of M.e.vie?.libres||[])voir(o,0);if(m?.auto){m.fait(m);m=null}montrerAction(m);J.boucle?.(dt)}
   M.maj(dt)});
-let boucle=null;
 // Un ordinateur qui peine : on dessine un peu moins fin, pour rester fluide.
 let lent=0;app.ticker.add(t=>{if(app.renderer.resolution<=1||document.hidden||!libre)return;lent=t.deltaMS>24&&t.deltaMS<400?lent+t.deltaMS:Math.max(0,lent-t.deltaMS*1.5);if(lent>2500){app.renderer.resize(Ecran.l,Ecran.h,1);lent=0}});
-// Le bruit d'un pas : un cercle qui s'élargit au sol, jusqu'où il s'entend.
-let tap=0,pied=false;const ronds=[];function onde(x,y,R){let o=ronds.find(o=>!o.visible);if(!o){o=new T.Graphics().ellipse(0,0,Z.P.k,Z.P.k*Z.P.s).stroke({width:3,color:0xffb3dc});o.blendMode='add';o.zIndex=3;Z.P.monde.addChild(o);ronds.push(o)}o.position.set(Z.P.X(x),Z.P.Y(y));o.R=R;o.t=0;o.visible=true}
-app.ticker.add(t=>{for(const o of ronds)if(o.visible){o.t+=t.deltaMS/550;if(o.t>=1)o.visible=false;o.scale.set(.3+(o.R-.3)*o.t);o.alpha=(1-o.t)*.8}});
-// --- Midi a vu Naël ---
-async function attraper(d){jouer(false);Sons.bruit('coup',.6,.7);nael.vers(d.x,d.y);nael.une('Hit_A');await attendre(500);await UI.dire('midi',hasard(IN.voix));UI.fermerDialogue();await noir(true);nael.poser(...cachette);nael.px=nael.x;nael.py=nael.y;M.saute=true;for(const v of veilleurs){v.doute=0;if(etat.dedans)v.ronde.loinDe(...cachette)}$('#alerte').style.opacity=0;await attendre(250);await noir(false);repere=false;if(etat.retour){const r=etat.retour;etat.retour=null;r()}else jouer(true)}
-const noir=async on=>{document.body.classList.toggle('noir',on);await attendre(430)};
-// ============ L'HISTOIRE ============
-async function radio(){M.aller('zenith');M.cadrer({x:0,y:-5,m:12.5},true);Sons.musique('zenith');nael.vers(0,3);await attendre(900);jouer(false);await UI.scene(TX.radio);
-  Sons.musique('cour');celeste.vers(0,3);M.cadrer({x:0,y:-4.4,m:13});Sons.bruit('epoque',.45);await M.passer('usine');await UI.scene(TX.arrivee)}
-async function chapitreCeleste(){await rencontre();await derriere()}
-async function rencontre(){const s=hasard(RE.reglages.sommeil);M.cadrer({x:.2,y:0,m:12});
-  // Lubin sort : c'est le contre-exemple du premier échange. On le montre avant d'en parler.
-  U.porte.ouvrir();await M.marcher(lubin,[[.2,1.2]],2);await UI.scene(TX.lubin);M.marcher(lubin,[[2.6,-1],[4.2,-9.8]],2.4).then(()=>lubin.visible=false);await M.marcher(garde,[[.9,2.4],[0,2.7]],1.6);garde.vers(0,-5);U.porte.fermer();Sons.bruit('verrou',.5);await attendre(700);M.cadrer(null);
-  UI.note(tactile?'hand-pointing':'arrows-out-cardinal','Pour te déplacer',tactile?'Touche le sol, ou glisse ton doigt.':'Clique au sol, garde le bouton appuyé, ou utilise les flèches.',5200);
-  await aller({x:0,y:2.7,z:2.2,r:2.1,texte:'Parler au garde'},PA.objectifs.garde);celeste.vers(garde.x,garde.y);garde.vers(celeste.x,celeste.y);await parler('garde',{h:s[0]});
-  const g=TX.regle_duel;await UI.confirmer(`<div class="carte"><h2>${g.titre}</h2><ol class="regles">${g.points.map(p=>`<li>${p}</li>`).join('')}</ol></div>`,[['J\'y vais',1,1]]);Sons.musique('duel');const r=await duel(M,RE,{celeste,garde,sommeil:s});etat.duel=r;Sons.musique('cour');
-  await M.marcher(garde,[[3.4,.2]],2);garde.vers(0,0);M.cadrer({x:0,y:.8,m:12});await UI.scene(TX.gagne);await UI.scene(r.piques?TX.gagne_vexe:TX.gagne_passe,{h:r.sommeil[0]});etat.passe=!r.piques;if(etat.passe)UI.note('images/objets/passe.webp','Le vieux passe de Théodule','Il ouvre une goupille, une seule fois.');U.porte.ouvrir();await attendre(600)}
-async function derriere(){garderPoint('derriere');M.aller('usine');U.porte.ouvrir(true);garde.poser(3.4,.2);lubin.visible=false;if(celeste.y<-2)celeste.poser(3-.4,-1.4);Sons.musique('cour');M.cadrer(null);
-  await aller({x:-3.5,y:13.3,z:1.9,texte:'Regarder l\'établi'},PA.objectifs.etabli);plans.m.visible=false;Sons.bruit('page',.6);UI.note('images/objets/plans.webp','Les plans du Soleil-machine','');await UI.scene(TX.etabli);
-  await aller({x:COFFRE[0],y:COFFRE[1]-1,z:2,texte:'Cacher les plans'},PA.objectifs.cacher);await UI.scene(TX.cacher);
-  etat.code=await cadenas(MOL,{titre:'Choisis le code du cadenas',texte:'Tourne les quatre molettes. <b>Retiens bien ton code</b> : Naël devra le retrouver.',bouton:'Fermer le cadenas',refuser:v=>new Set(v).size==1?'Quatre fois le même chiffre ? Même Théodule le trouverait. Choisis autre chose.':null});
-  await UI.scene(TX.cadenas_mis.slice(0,2));if(etat.passe)await UI.scene(TX.passe_cache);await UI.scene(TX.cadenas_mis.slice(2))}
-async function chapitreNael(){garderPoint('nael');etat.code??=[2,7,1,4];nael.poser(.3,-8);cachette=[.3,-8];Sons.musique('zenith');if(M.ici!='zenith'){Sons.bruit('epoque',.45);await M.passer('zenith')}M.cadrer({x:0,y:-1.6,m:15.5});await attendre(500);await UI.scene(etat.passe?TX.zenith:TX.zenith_sans);await UI.scene(TX.drones);UI.objectif(PA.objectifs.montre);
-  for(;;){nael.poser(.3,-8);nael.vers(0,3);const ok=await montre.jouer();const but=[0,2.9];
-    if(ok){montre.tourne=false;montre.montrer(true);M.cadrer({x:0,y:-1.6,m:13});await M.marcher(nael,Z.chemin([nael.x,nael.y],but),6.4,'Running_A');nael.vers(0,9);montre.montrer(false);Sons.bruit('juste',.6);break}
-    montre.tourne=true;montre.vit=1;M.cadrer({x:0,y:-2,m:12});await M.marcher(nael,Z.chemin([nael.x,nael.y],[-2.9,-5.2]),4.4,'Running_A');await new Promise(r=>{etat.retour=r;repere=true;const d=drones.find(d=>d.actif)||drones[0];nael.vers(d.x,d.y);attraper(d)});await UI.scene(TX.repere_montre)}
-  await UI.scene(TX.porte);UI.objectif(PA.objectifs.serrure);M.cadrer({x:0,y:3.2,m:9});
-  for(;;){const ok=await serrure(IN.serrure,{passe:etat.passe});etat.passe=false;if(ok)break;await UI.dire('midi','J\'entends gratter à la porte. Tu devrais dormir.');await UI.dire('nael:inquiet','Je me cache… Il est passé. Je recommence, plus doucement.');UI.fermerDialogue()}
-  Z.porte.ouvrir();await attendre(700);await UI.scene(TX.ouverte);await archives()}
-// Le point où l'on reprend si l'on se fait prendre : l'abri le plus proche.
-const ou=()=>[...IN.abris].sort((a,b)=>Math.hypot(a[0]-nael.x,a[1]-nael.y)-Math.hypot(b[0]-nael.x,b[1]-nael.y))[0];
-async function archives(){garderPoint('archives');M.large=true;etat.dedans=true;etat.code??=[2,7,1,4];M.aller('zenith');Z.porte.ouvrir(true);Sons.musique('archives');cachette=[0,5.6];nael.poser(0,3.4);baisser(true);$('#b_allure').hidden=false;M.cadrer(null);await M.marcher(nael,[cachette],2.6,'Accroupi');nael.vers(0,9);M.cadrer({x:-1.5,y:12,m:15});await attendre(1200);await UI.scene(TX.archives);M.cadrer(null);
-  let reste=[...IN.enigmes];const tirer=()=>{if(!reste.length)reste=[...IN.enigmes];return reste.splice(Math.floor(Math.random()*reste.length),1)[0]};
-  let ouvert=false;while(!ouvert){const E=tirer(),su=[];carnet(su);let ordre=[0,1,2].sort(()=>Math.random()-.5);robots.forEach((r,i)=>{r.actif=true;r.entend=false;r.recu=0;r.ind=E.indices[ordre[i]];const mots=typo(r.ind).split(' ');r.et=UI.etiquette(`<span class="onde">${ico('ear')}</span>${ico('caret-right')}`,()=>[r.x,r.y,1.9],'parle');r.et.bord=true;r.bulle=UI.etiquette(mots.map(m=>`<span>${m}</span>`).join(' ')+'<i class="barre"></i>',()=>[r.x,r.y,2.7],'papier dit entend');r.bulle.voir=false});surveille=true;UI.objectif(PA.objectifs.ecouter);jouer(true);
-    if(!etat.dit){etat.dit=1;UI.note('ear','Écoute les robots','Approche-toi d\'un robot, dans son cercle bleu, et reste près de lui : sa phrase apparaît mot après mot.',7000);setTimeout(()=>UI.note('compass','Évite les lumières',`Accroupi, tu ne fais aucun bruit. Debout, tu cours plus vite, mais les drones t'entendent. ${tactile?'Le bouton en bas change d\'allure.':'La touche C change d\'allure.'}`,8500),7200)}
-    // On écoute en restant dans le cercle, même en bougeant. Ce qui est entendu reste acquis si l'on doit s'écarter.
-    await new Promise(fini=>{boucle=dt=>{for(const r of robots){if(!r.actif)continue;const e=Math.hypot(nael.x-r.x,nael.y-r.y)<IN.ecoute.rayon&&!repere;if(e&&!r.entend)Sons.bruit('radio',.18,1.3);r.entend=e;if(e)r.recu+=dt;r.et.voir=!e&&!r.recu||!e&&Math.hypot(nael.x-r.x,nael.y-r.y)>4.5;r.bulle.voir=!r.et.voir;r.bulle.e.classList.toggle('loin',!e);const p=Math.min(1,r.recu/IN.ecoute.duree),S=r.bulle.e.querySelectorAll('span');S.forEach((m,i)=>m.classList.toggle('su',i<p*S.length-.01));r.bulle.e.style.setProperty('--p',p);
-        if(p>=1){r.actif=r.entend=false;r.et.retirer();cachette=ou();su.push(r.ind);carnet(su);Sons.bruit('eclat',.5);{const b=r.bulle;b.e.classList.add('fini');b.voir=true;setTimeout(b.retirer,2600)}if(su.length==3){boucle=null;setTimeout(fini,900)}}}}});
-    if(!etat.dit2){etat.dit2=1;surveille=false;jouer(false);await UI.scene(TX.tout_entendu)}surveille=true;UI.objectif(PA.objectifs.code);
-    for(;;){jouer(true);await point({x:6.8,y:11.1,z:1.9,r:1.5,texte:'Taper le code'});effacer();surveille=false;jouer(false);const v=await digicode(E);if(v==null){surveille=true;continue}if(v==E.code){Sons.bruit('juste',.7);ouvert=true;break}Sons.bruit('poignee',.7);await UI.scene(TX.code_faux);await UI.dire('',`Le code n'était pas ${v} : ${pourquoi(v,E)}`);UI.fermerDialogue();break}}
-  carnet(null);bar.on=false;Sons.bruit('porte',.6);cachette=[7.2,12.4];await UI.scene(TX.barriere);surveille=true;UI.objectif(PA.objectifs.coffre);jouer(true);let rate=0,aide=0;
-  for(;;){await point({x:COFFRE[0],y:COFFRE[1]-1,z:2,texte:'Ouvrir le coffre'});effacer();surveille=false;jouer(false);const c=etat.code,som=c.reduce((a,b)=>a+b,0);const v=await cadenas(MOL,{titre:'Le cadenas de Céleste',texte:'Quel code avait-elle choisi ?',bouton:'Ouvrir',fermer:true,refuser:v=>v.join('')==c.join('')?null:++rate>=2?'Ce n\'est pas ça. Touche « Plus tard » pour demander à Céleste.':'Ce n\'est pas ça. Réfléchis : c\'est toi qui l\'as choisi.'});if(v)break;if(rate>=2){await UI.scene([TX.aide_code[Math.min(aide++,1)]],{somme:som,un:c[0],code:c.join(' ')});rate=0}surveille=true;jouer(true)}
-  await fin()}
-const pourquoi=(v,E)=>{const m=+/multiple de (\d+)/.exec(E.indices[0])[1],[,a,b]=/entre (\d+) et (\d+)/.exec(E.indices[1]),s=+/font (\d+)/.exec(E.indices[2])[1];return v%m?`ce n'est pas un multiple de ${m}.`:v<+a||v>+b?`il n'est pas entre ${a} et ${b}.`:`ses chiffres ajoutés ne font pas ${s}.`};
-const carnet=L=>{const c=$('#carnet');c.hidden=!L;if(L)c.innerHTML=[0,1,2].map(i=>`<li class="${L[i]?'su':''}">${L[i]||`Indice ${i+1} : à écouter`}</li>`).join('')};
-async function fin(){Sons.musique('fin');surveille=false;await attendre(300);M.cadrer({x:COFFRE[0]-1.5,y:COFFRE[1]-.8,m:7});const z=$('#outil');z.innerHTML='<div class="tresor"><img class="cof" src="images/objets/coffre_vieux_ouvert.webp" alt="Le coffre ouvert"><img class="pl" src="images/objets/plans.webp" alt="Les plans"><img class="fl" src="images/objets/fleur.webp" alt="Une fleur jaune"></div>';z.hidden=false;const t=z.firstElementChild;await attendre(900);
-  const L=TX.fin;t.classList.add('un');await UI.dire(...L[0]);await UI.dire(...L[1]);t.classList.add('deux');Sons.bruit('eclat',.6);for(const l of L.slice(2))await UI.dire(...l);UI.fermerDialogue();z.hidden=true;z.innerHTML='';garderPoint('');
-  await UI.confirmer(`<div class="carte"><h2>${H.fin}</h2><p>${H.fin_texte}</p></div>`,[['Me promener',1,1]]);promenade()}
-function promenade(){baisser(false);$('#b_allure').hidden=true;etat.dedans=true;M.large=false;UI.objectif(PA.objectifs.libre);M.cadrer(null);$('#b_epoque').hidden=false;jouer(true);U.porte.ouvrir(true);Z.porte.ouvrir(true);bar.on=false;garde.poser(3.4,.2);lubin.visible=true;lubin.poser(5.2,-2.2)}
-$('#b_epoque').onclick=async()=>{if(M.double||!libre)return;jouer(false);const n=M.ici=='usine'?'zenith':'usine',a=M.heros,b=M.E[n].heros;let[x,y]=[a.x,a.y];if(M.E[n].libre(x,y)){b.poser(x,y);b.px=x;b.py=y;b.dir=b.vise=a.dir}Sons.bruit('epoque',.45);Sons.musique(n=='usine'?'cour':'zenith');await M.passer(n);jouer(true)};
 // --- réglages, son, titre ---
 const icoSon=()=>$('#b_son .ico').style.setProperty('--i',`url(images/icones/speaker-${Sons.actif?'high':'slash'}.svg)`);icoSon();$('#b_son').onclick=()=>{Sons.basculer();icoSon()};
 $('#b_reglages').onclick=()=>{if(!libre&&!$('#panneau').hidden)return;const c=UI.ouvrir('<div class="carte"><h2>Réglages</h2><div class="lignes"></div><div class="rangee fin"><button class="gros">Fermer</button></div></div>');const l=c.querySelector('.lignes');const f=()=>{l.innerHTML='';for(const k of['dialogues','chrono']){const b=el(`<button class="simple"><span>${Reglages.textes[k]}</span><b>${Reglages.nom(k)}</b></button>`);b.onclick=()=>{Reglages.suivant(k);Sons.bruit('clic',.4);f()};l.append(b)}for(const k of['musiques','bruitages']){const b=el(`<button class="simple"><span>${k=='musiques'?'Musique':'Bruits'}</span><b>${Sons[k]?'oui':'non'}</b></button>`);b.onclick=()=>{Sons.regler(k);icoSon();Sons.bruit('clic',.4);f()};l.append(b)}};f();c.querySelector('.gros').onclick=()=>{Sons.bruit('clic',.4);UI.fermer()}};
 document.addEventListener('visibilitychange',()=>Sons.veille(document.hidden));
-const CLE='aube5_partie'+(PA.seul?'_'+PA.seul:'');const garderPoint=e=>{try{e?localStorage.setItem(CLE,JSON.stringify({e,passe:etat.passe,code:etat.code})):localStorage.removeItem(CLE)}catch{}};let sauve=null;try{sauve=JSON.parse(localStorage.getItem(CLE))}catch{}
-// l'image k du cadenas montre quel chiffre ? (mesuré sur les photos : contenu/cadenas.json)
-const MO=await lire('cadenas'),MOL={x:MO.x,l:MO.l,image:c=>MO.chiffres.indexOf(c)};
-M.aller('zenith');M.cadrer({x:-1,y:2,m:21},true);jauge.style.width='100%';
-const lancer=async f=>{$('#titre').classList.add('part');Sons.ambiance();await Ecran.coucher('portraits/celeste_calme.webp',PA.ecran);$('#titre').hidden=true;$('#hud').hidden=false;UI.objectif(null);try{await f()}catch(e){console.error(e);throw e}};
-const bouton=(t,g,f)=>{const b=el(`<button class="${g?'gros':'simple'}">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);lancer(f)};$('#titre .actions').append(b)};$('#charge').remove();
-const tout=async()=>{await radio();await chapitreCeleste();await chapitreNael()};
-const Q=new URLSearchParams(location.search).get('ici');
-if(sauve&&!Q)bouton('Reprendre',1,async()=>{etat.passe=sauve.passe;etat.code=sauve.code;await(sauve.e=='archives'?archives():sauve.e=='derriere'?derriere().then(chapitreNael):chapitreNael())});
-// contenu/partie.json, « seul » : « nael » → une version qui ne propose que l'infiltration
-if(PA.seul!='nael')bouton(H.commencer,!sauve,tout);bouton(PA.seul=='nael'?H.jouer:H.naelseul,PA.seul=='nael'&&!sauve,async()=>{etat.passe=true;etat.code=null;M.aller('zenith');Sons.musique('zenith');nael.poser(-4.6,-6.6);nael.vers(-3,-9);M.cadrer({x:-1.6,y:-6.6,m:10});await UI.scene(TX.intro_nael);await M.marcher(nael,[[-3,-8],[.3,-8]],3);nael.vers(0,3);await chapitreNael()});
-Sons.musique('titre');window.jeu={M,pas,baisser,lancer,essaiDuel(){M.aller('usine');celeste.poser(0,1.2);return duel(M,RE,{celeste,garde,sommeil:RE.reglages.sommeil[0]})},derriere,rencontre,chapitreNael,nuit:()=>Z.porte,etat,montre,UI,archives,fin,promenade,garde,celeste,nael,veilleurs,robots,IN,jouer,get libre(){return libre}};document.body.classList.add('pret');
+// --- la partie gardée sur l'appareil ---
+const CLE='aube5_partie'+(PA.seul?'_'+PA.seul:'');let sauve=null;try{const p=JSON.parse(localStorage.getItem(CLE));if(p?.v===2)sauve=p}catch{}
+J.garder=()=>{try{localStorage.setItem(CLE,JSON.stringify({v:2,...J.S}))}catch{}};J.garderPoint=e=>{J.S.cour=e||null;J.S.passe=etat.passe;J.S.code=etat.code;J.garder()};
+// La partie de Terres d'Aube (6e), si elle a été jouée sur cet appareil : prénom, fille ou garçon, premier Familier.
+J.ancienne=()=>{try{const p=JSON.parse(localStorage.getItem('aube2d_partie'));return p?.v===1&&p.prenom?{prenom:p.prenom,fille:!!p.fille,familier:p.familier}:null}catch{return null}};
+const cour=async av=>etat.cour??=await(await import('./cour.js')).preparerCour(J,av);
+// --- le titre ---
+const C1=PA.seul?null:await(await import('./chapitre1.js')).chapitre1(J);
+const fond=PA.seul?'zenith':'fonds';if(PA.seul)await cour(avance);else await J.lieu(fond,p=>avance(p));M.aller(fond);M.heros.visible=!!PA.seul;M.cadrer(PA.titre[fond],true);
+const lancer=async(f,charge)=>{$('#titre').classList.add('part');Sons.ambiance();await Ecran.coucher('portraits/nael_calme.webp',PA.ecran);$('#titre').hidden=true;$('#hud').hidden=false;UI.objectif(null);try{if(charge){$('#attente').hidden=false;await charge();$('#attente').hidden=true}M.heros.visible=true;await f()}catch(e){console.error(e);throw e}};
+const bouton=(t,g,f,charge)=>{const b=el(`<button class="${g?'gros':'simple'}">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);lancer(f,charge)};$('#titre .actions').append(b);return b};$('#charge').remove();
+if(PA.seul=='nael'){const c=etat.cour;if(sauve?.cour)bouton('Reprendre',1,async()=>{Object.assign(J.S,sauve);etat.passe=sauve.passe;etat.code=sauve.code;await(sauve.cour=='archives'?c.archives():c.chapitreNael())});bouton(H.jouer,!sauve?.cour,()=>introNael(c))}
+else{const Q=new URLSearchParams(location.search).get('ici');if(sauve?.etape&&!Q){bouton('Reprendre',1,()=>{Object.assign(J.S,sauve);return C1.reprendre()})}
+  const neuf=bouton(sauve?.etape?'Recommencer':H.commencer,!sauve?.etape,()=>C1.debut());if(sauve?.etape){const f=neuf.onclick;neuf.onclick=async()=>{Sons.bruit('clic',.4);if(await UI.confirmer(`<div class="carte"><h2>${H.recommencer}</h2><p>${H.recommencer_texte}</p></div>`,[['Garder ma partie',0],['Recommencer',1,1]]))f()}}
+  const plus=el(`<button class="simple">${H.plus_loin}</button>`);$('#titre .actions').append(plus);plus.onclick=async()=>{Sons.bruit('clic',.4);const v=await UI.confirmer(`<div class="carte"><h2>${H.plus_loin}</h2><p>${H.plus_loin_texte}</p></div>`,[['Retour',0],[H.scene_celeste,1],[H.scene_nael,2]]);if(!v)return;lancer(async()=>{const c=etat.cour;if(v==1){await c.radio();await c.chapitreCeleste();await c.chapitreNael()}else await introNael(c)},()=>cour())}}
+async function introNael(c){etat.passe=true;etat.code=null;M.aller('zenith');Sons.musique('zenith');const nael=c.nael;nael.poser(-4.6,-6.6);nael.vers(-3,-9);M.cadrer({x:-1.6,y:-6.6,m:10},true);await UI.scene(TX.intro_nael);await M.marcher(nael,[[-3,-8],[.3,-8]],3);nael.vers(0,3);await c.chapitreNael()}
+Sons.musique('titre');window.jeu={J,M,pas,baisser,lancer,etat,UI,IN,jouer,C1,cour,get libre(){return libre},get points(){return points},get montre(){return etat.cour?.montre},get nael(){return etat.cour?.nael},get veilleurs(){return etat.cour?.veilleurs},get robots(){return etat.cour?.robots},archives:()=>etat.cour.archives()};document.body.classList.add('pret');

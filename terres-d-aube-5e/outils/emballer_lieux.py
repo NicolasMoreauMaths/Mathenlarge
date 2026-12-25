@@ -1,0 +1,59 @@
+# Range un lieu du chapitre 1.  python emballer_lieux.py fonds | m_mamina | aurore | m_celeste
+# -> essai5/peintures/<lieu>/ (tuiles, donnees) et essai5/contenu/lieux/<lieu>.json (cadre, murs, lumière)
+import sys,json,os;S='/atelier';sys.path[:0]=[S+'/atelier',S+'/cinq']
+import numpy as np;from PIL import Image;from scipy.ndimage import gaussian_filter,distance_transform_edt
+from peinture import peindre
+import OpenEXR;import murs as MU
+J=S+'/essai5/';Image.MAX_IMAGE_PIXELS=None
+# lieu : peintures (état du jeu -> rendu), points par mètre, points par mètre dans le jeu, ambiance claire ?
+L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nuit_110'},110,'nuit'),
+   'aurore':({'aube':'aurore_jour_80','coupe':'aurore_soir_80'},80,'jour'),'m_celeste':({'aube':'m_celeste_aube_100','coupe':'m_celeste_soir_100'},100,'jour')}
+for n in sys.argv[1:]:
+    P,PPM,am=L[n];z=S+f'/cinq/zones/{n}/' if os.path.exists(S+f'/cinq/zones/{n}') else S+f'/jeu/contenu/zones/{n}/';V=json.load(open(z+'carte.json'));PL=json.load(open(z+'plan.json'));K=dict(V['cadre']);NC,NR=K.get('tuiles',[2,1]) if n!='aurore' else(2,1);K['tuiles']=[NC,NR];K['points_par_metre']=PPM
+    D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);W,H=round((K['est']-K['ouest'])*PPM),round((K['nord']-K['sud'])*PPM*2**-.5);lum={}
+    for q,f in P.items():
+        clair=am=='jour';g_=S+f'/rendu/decor/{f}.png';g_=g_ if os.path.exists(g_) else S+'/rendu/decor/aurore_jour_24.png';a=np.asarray(Image.open(g_).convert('RGB').resize((W,H))).astype(np.float32)/255;a=peindre(a,2,.45,.55) if clair else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
+        if clair:a=a+np.array([.055,.05,.13] if q=='aube' else [.04,.03,.12],np.float32)*(1-lu)**4;a=a*(1+(np.array([1.05,1.01,.94],np.float32)-1)*lu);a=lu+(a-lu)*1.06
+        else:a=a+np.array([.012,.02,.055],np.float32)*(1-lu)**4;a=np.clip(a,0,1)**(.86 if n=='fonds' else .95)
+        a=np.clip(a,0,1);im=Image.fromarray((a*255+.5).astype(np.uint8))
+        for i in range(NC*NR):
+            c,r=i%NC,i//NC;t=im.crop((c*W//NC,r*H//NR,(c+1)*W//NC,(r+1)*H//NR));t.save(D+f'{q}_{i}.webp',quality=86,method=5);t.resize((round(t.width*.6),round(t.height*.6)),Image.LANCZOS).save(D+f'{q}_{i}_l.webp',quality=84,method=5)
+        if n=='fonds': # la grille fermée, peinte à part puis posée par-dessus : bords fondus
+            b=np.asarray(Image.open(S+'/rendu/decor/fonds_nuit_80_0.7625_0.258.png').convert('RGB')).astype(np.float32)/255;b=peindre(b,2,.3,.6);lb=(b@np.array([.3,.59,.11],np.float32))[...,None];b=np.clip(b+np.array([.012,.02,.055],np.float32)*(1-lb)**4,0,1)**.86
+            h_,w_=b.shape[:2];y_,x_=np.mgrid[:h_,:w_];d_=np.clip(np.minimum(np.minimum(x_,w_-1-x_),np.minimum(y_,h_-1-y_))/22,0,1);d_=d_*d_*(3-2*d_);Image.fromarray((np.concatenate([b,d_[...,None]],-1)*255+.5).astype(np.uint8)).save(D+'porte.webp',quality=90,method=5);print('porte',w_,h_)
+        im.resize((1200,round(1200*H/W)),Image.LANCZOS).save(S+f'/rendu/vue5_{n}_{q}.png')
+        st=round(PPM/2);l=np.stack([gaussian_filter(a[...,c],PPM*.55,truncate=2)[st//2::st,st//2::st] for c in range(3)],-1);y=l@np.array([.3,.59,.11]);r=(y/np.percentile(y,75))[...,None]
+        t=np.array([1.05,.97,.88])*np.clip(.55+.45*r,.6,1.2) if clair and q=='aube' else (np.array([.98,.82,.86])*np.clip(.5+.5*r,.6,1.3)) if clair else (np.array([.62,.68,.98])*.62+.38*1.5*l/np.maximum(l.max(-1,keepdims=True),.02)*np.array([.9,.9,1.05]))*np.clip(.8+.25*r,.85,1.25)
+        if n=='m_mamina':t=np.array([1.08,.9,.82])*np.clip(.6+.4*r,.7,1.2)
+        if n=='fonds':t=t*.72+.28*t.mean(-1,keepdims=True)*1.02
+        lum[q]={'largeur':l.shape[1],'hauteur':l.shape[0],'pas':st,'t':[round(float(v),2) for v in t.ravel()]}
+    ch={}
+    for p in OpenEXR.File(S+f'/rendu/decor/{n}_donnees_40.exr').parts:ch.update(p.channels)
+    g=lambda *m:next(np.asarray(c.pixels,np.float32) for k,c in ch.items() if all(q in k for q in m));k_=next(k for k in ch if 'Position' in k);pos=np.asarray(ch[k_].pixels);pos=pos if pos.ndim==3 else np.stack([g('Position','.'+c) for c in 'XYZ'],-1)
+    un=lambda v:v[...,0] if v.ndim==3 else v;idx=np.rint(un(g('Object Index'))).astype(int);vide=idx==0
+    try:mat=np.rint(un(g('Material Index'))).astype(int)
+    except StopIteration:mat=idx*0
+    if n=='aurore':idx=np.where((idx==5)&(mat==3),3,idx)
+    ii=distance_transform_edt(vide,return_distances=False,return_indices=True);pos=pos[tuple(ii)];idx=idx[tuple(ii)];X,Y,Z=pos[...,0],pos[...,1],pos[...,2]
+    R=np.clip((Y-K['sud']+3)/(K['nord']-K['sud']+3)*.98,0,.98);R=np.where(np.isin(idx,(1,2,4))|(idx==0)|(Z<.12),1,R);G=R*0;B=R
+    if n=='aurore':
+        G=gaussian_filter(np.where(idx==3,np.clip((Z-.3)/3,.15,1),np.where(idx==4,.35*np.clip(Z/.3,0,1),np.where(idx==6,.8*np.clip(Z/.7,0,1),0))),2.)
+        C=V['cote'];co=C['x']+C.get('penche',0)*Y+sum(a*np.sin(Y/l*2*np.pi+p) for a,l,p in C['vagues']);dist=X-co;po=V['ponton'];pl=(idx==5)&(X>po['de'][0]-.3)&(np.abs(Y-po['de'][1])<1.3)&(Z<po['hauteur']+.06);R=np.where(pl,1,R)
+        m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=np.where((idx==5)|(idx==3),0,gaussian_filter(B,.8))
+    Image.fromarray((np.stack([R,G,B],-1)*255+.5).astype(np.uint8)).save(D+'donnees.webp',lossless=True,quality=100,method=5)
+    MU.S=S
+    # les murs : rectangles exacts si la carte les donne, sinon les cases de la grille
+    dossier=S+f'/cinq/zones/{n}'
+    if not os.path.exists(dossier):os.makedirs(dossier);[json.dump(o,open(dossier+'/'+f,'w')) for o,f in((V,'carte.json'),(PL,'plan.json'))]
+    q=V.get('marche')
+    if isinstance(q,list):o=json.loads(json.dumps(V));o['marche']={'ouest':K['ouest']-1,'est':K['est']+1,'sud':K['sud']-1,'nord':K['nord']+1};json.dump(o,open(dossier+'/carte.json','w'))
+    mu=MU.murs(n)
+    # ce que la carte avait oublié d'arrêter : des rochers au fond de la mer
+    for r in {'fonds':[[27.9,-14,31,-12.2],[24.9,-10.4,26.1,-9.4],[31.3,4,32.4,5],[32.4,-8.4,35.2,-6.6],[30.2,17.8,32.4,19],[31.6,16.4,33.4,17.6],[34.4,13.2,35.6,14]]}.get(n,[]):
+        mu['murs'].append(r)
+        for j in range(len(mu['grille'])):
+            y=K['sud']+(j+.5)*PL['pas']
+            if r[1]-.3<y<r[3]+.3:l=mu['grille'][j];mu['grille'][j]=''.join('0' if r[0]-.3<K['ouest']+(i+.5)*PL['pas']<r[2]+.3 else c for i,c in enumerate(l))
+    plan={'pas':PL['pas'],**mu}
+    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_','plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
+    print(n,W,H,len(mu['murs']),'murs',{f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},flush=True)

@@ -7,17 +7,18 @@ export const ico=n=>`<i class="ico" style="--i:url(images/icones/${n}.svg)"></i>
 export const relatif=n=>n>0?'+'+n:n<0?'−'+-n:'0';
 export const hasard=a=>a[Math.floor(Math.random()*a.length)];
 export const melanger=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const NOMS={celeste:'Céleste',nael:'Naël',garde:'Théodule',livreur:'Lubin'};
 export const UI={etiq:[],epoque:'usine',
   // --- dialogue ---   qui = « celeste:fiere ». Celui qui est à l'autre époque parle dans la radio.
-  async dire(qui,texte,{nom,vite}={}){const[n,pose]=qui.split(':'),d=$('#dialogue'),p=d.querySelector('p'),im=d.querySelector('.portrait'),loin=n=='nael'&&this.epoque=='usine'||n=='celeste'&&this.epoque=='zenith'||n=='midi';texte=typo(texte);
-    d.classList.toggle('visage',!!pose);d.classList.toggle('radio',loin);d.classList.toggle('droite',n=='nael'||n=='garde');if(pose){const f=`portraits/${n}_${pose}.webp`;if(im.dataset.v!=f){im.dataset.v=f;im.src=f;im.style.animation='none';void im.offsetWidth;im.style.animation=''}}
-    if(loin&&!this.liaison){this.liaison=true;Sons.bruit('radio',.22)}d.hidden=false;d.classList.toggle('recit',!n);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||NOMS[n]||(n=='midi'?'Midi':n)||'';
+  async dire(qui,texte,{nom,vite}={}){const[n,pose]=qui.split(':'),d=$('#dialogue'),p=d.querySelector('p'),im=d.querySelector('.portrait'),loin=n=='nael'&&this.epoque=='usine'||n=='celeste'&&this.epoque=='zenith'||n=='midi'||n=='voix'||n==this.lointain;texte=typo(texte);
+    d.classList.toggle('visage',!!pose);d.classList.toggle('radio',loin);d.classList.toggle('droite',n=='nael'||n!='celeste'&&this.epoque=='usine');if(pose){const f=`portraits/${this.alias?.[n]||n}_${pose}.webp`;if(im.dataset.v!=f){im.dataset.v=f;im.src=f;im.style.animation='none';void im.offsetWidth;im.style.animation=''}}
+    if(loin&&!this.liaison){this.liaison=true;Sons.bruit('radio',.22)}d.hidden=false;d.classList.toggle('recit',!n);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||this.nom?.(n)||this.noms?.[n]||n||'';
     p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
     this.suite=()=>{if(!fini)i=texte.length;else passe?.()};const l=Reglages.lettre;if(!l)i=texte.length;
     while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&/\s/.test(texte[i]||'')?l*9:l)}
     vu.textContent=texte;reste.textContent='';fini=true;d.classList.add('pret');if(vite)await attendre(vite);else await new Promise(r=>passe=r);Sons.bruit('dialogue',.16,.94+Math.random()*.12);this.suite=null},
-  async scene(L,v={}){for(const[q,t]of L)await this.dire(q,t.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m));this.fermerDialogue()},
+  // {mot} : une valeur ; {il|elle} : selon le héros du premier jeu.
+  remplir(t,v={}){return t.replace(/\{([^{}|]*)\|([^{}|]*)\}/g,(m,a,b)=>this.fille?b:a).replace(/\{(\w+)\}/g,(m,k)=>v[k]??this.mots?.[k]??m)},
+  async scene(L,v={}){for(const[q,t]of L)await this.dire(q,this.remplir(t,v));this.fermerDialogue()},
   fermerDialogue(){$('#dialogue').hidden=true;this.liaison=false},
   // --- panneaux ---
   ouvrir(h,place=''){const p=$('#panneau');p.innerHTML='';const c=typeof h=='string'?el(h):h;p.append(c);p.hidden=false;p.className=place+' neuf';this.panneau=c;setTimeout(()=>p.classList.remove('neuf'),350);return c},
