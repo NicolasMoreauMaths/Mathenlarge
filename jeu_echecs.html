@@ -1300,7 +1300,7 @@ const INIT=['bR','bN','bB','bQ','bK','bB','bN','bR','bP','bP','bP','bP','bP','bP
 let board=[],turn='w',gameOn=false,playerColor='w';
 let selSq=null,legalDests=[];
 let castling={wK:true,wQ:true,bK:true,bQ:true};
-let ep=null,history=[],capW=[],capB=[];
+let ep=null,coupsJoues=[],capW=[],capB=[];
 let sfLevel=1,sfBusy=false;
 let clockW=600,clockB=600,tickId=null;
 let mode='solo';           // 'solo' | 'online'
@@ -1389,7 +1389,7 @@ function toFEN(){
   let cr=''; if(castling.wK)cr+='K'; if(castling.wQ)cr+='Q'; if(castling.bK)cr+='k'; if(castling.bQ)cr+='q';
   f+=' '+(cr||'-');
   const fl='abcdefgh';
-  f+=' '+(ep!==null?fl[file(ep)]+(8-rank(ep)):'-')+' 0 '+(Math.floor(history.length/2)+1);
+  f+=' '+(ep!==null?fl[file(ep)]+(8-rank(ep)):'-')+' 0 '+(Math.floor(coupsJoues.length/2)+1);
   return f;
 }
 
@@ -1515,8 +1515,8 @@ function askSF(n,cb,siAnnule){
 function render(){
   const el=document.getElementById('board'); el.innerHTML='';
   const fl='abcdefgh',rk='87654321',flip=playerColor==='b';
-  const lastFrom=history.length?history[history.length-1].from:-1;
-  const lastTo=history.length?history[history.length-1].to:-1;
+  const lastFrom=coupsJoues.length?coupsJoues[coupsJoues.length-1].from:-1;
+  const lastTo=coupsJoues.length?coupsJoues[coupsJoues.length-1].to:-1;
   const checkKing=gameOn&&inCheck(board,turn)?kingPos(board,turn):-1;
   for(let vi=0;vi<64;vi++){
     const r=flip?7-Math.floor(vi/8):Math.floor(vi/8), f=flip?7-(vi%8):vi%8, i=idx(r,f);
@@ -1533,7 +1533,7 @@ function render(){
     el.appendChild(sq);
   }
   // Un nouveau coup vient d'être joué (sans glisser-déposer) : la pièce glisse de sa case de départ
-  if(history.length>(render._n||0) && !render._sansAnim && lastTo>=0){
+  if(coupsJoues.length>(render._n||0) && !render._sansAnim && lastTo>=0){
     const pc=el.querySelector(`.piece[data-i="${lastTo}"]`);
     const a=el.querySelector(`.sq[data-i="${lastFrom}"]`), b=el.querySelector(`.sq[data-i="${lastTo}"]`);
     if(pc&&a&&b&&pc.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1542,19 +1542,19 @@ function render(){
                  {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
   }
-  render._n=history.length; render._sansAnim=false;
+  render._n=coupsJoues.length; render._sansAnim=false;
   renderMovelist(); updateCaps(); updateClocks(); updateBars();
 }
 // Notation française pour l'affichage : C(avalier) F(ou) T(our) D(ame) R(oi)
 const enFrancais=an=>String(an).replace(/[NBRQK]/g,c=>({N:'C',B:'F',R:'T',Q:'D',K:'R'})[c]);
 function renderMovelist(){
   const el=document.getElementById('movelist');
-  if(!history.length){el.innerHTML='<span class="empty">Aucun coup joué</span>';return;}
+  if(!coupsJoues.length){el.innerHTML='<span class="empty">Aucun coup joué</span>';return;}
   let h='';
-  for(let i=0;i<history.length;i+=2){
-    const n=i/2+1,wm=history[i],bm=history[i+1];
-    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===history.length-1?' mcur':''}">${enFrancais(wm.an)}</span>`;
-    if(bm)h+=`<span class="mb${i+1===history.length-1?' mcur':''}">${enFrancais(bm.an)}</span>`;
+  for(let i=0;i<coupsJoues.length;i+=2){
+    const n=i/2+1,wm=coupsJoues[i],bm=coupsJoues[i+1];
+    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===coupsJoues.length-1?' mcur':''}">${enFrancais(wm.an)}</span>`;
+    if(bm)h+=`<span class="mb${i+1===coupsJoues.length-1?' mcur':''}">${enFrancais(bm.an)}</span>`;
     h+='</div>';
   }
   el.innerHTML=h; el.scrollTop=el.scrollHeight;
@@ -1600,14 +1600,14 @@ let PARTIE_ID=0;
 function resetBoardState(){
   PARTIE_ID++;
   board=[...INIT]; turn='w'; selSq=null; legalDests=[];
-  castling={wK:true,wQ:true,bK:true,bQ:true}; ep=null; history=[]; capW=[]; capB=[];
+  castling={wK:true,wQ:true,bK:true,bQ:true}; ep=null; coupsJoues=[]; capW=[]; capB=[];
   clockW=600; clockB=600;
 }
 function startClock(){
   if(tickId)clearInterval(tickId);
   tickId=setInterval(()=>{
     if(!gameOn)return;
-    if(mode==='solo'&&!history.length)return;  // la pendule part au premier coup : on peut régler niveau et couleur
+    if(mode==='solo'&&!coupsJoues.length)return;  // la pendule part au premier coup : on peut régler niveau et couleur
     if(mode==='solo'&&sfBusy)return;          // on ne décompte pas pendant la réflexion du moteur
     if(mode==='online'){ onlineTick(); return; }
     if(turn==='w')clockW=Math.max(0,clockW-1); else clockB=Math.max(0,clockB-1);
@@ -1629,7 +1629,7 @@ function execMove(from,to,promo,local=true){
   const an=toAN(board,from,to,promo,ep,castling);
   const res=applyMove(board,from,to,ep,castling,promo);
   if(capSq){ if(movingColor==='w')capW.push(capSq); else capB.push(capSq); }
-  history.push({from,to,an,promo:promo||null});
+  coupsJoues.push({from,to,an,promo:promo||null});
   board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
   selSq=null; legalDests=[];
   render();
@@ -1711,7 +1711,7 @@ function closeEnd(){ document.getElementById('modal-end').classList.remove('show
 /* Une pièce touchée alors que rien ne peut bouger : on dit pourquoi, au lieu d'un échiquier qui ne répond pas. */
 function ditBlocage(i){
   if(!board[i]||document.querySelector('.overlay.show'))return;
-  if(!gameOn){ if(mode==='online'||history.length)toast('Cette partie est finie.'+(mode==='online'?'':' Touche « Nouvelle partie » pour rejouer.')); else ouvreRegl(true); }
+  if(!gameOn){ if(mode==='online'||coupsJoues.length)toast('Cette partie est finie.'+(mode==='online'?'':' Touche « Nouvelle partie » pour rejouer.')); else ouvreRegl(true); }
   else if(HINT_BUSY)toast('Je cherche ton indice : encore un instant.');
   else if(turn!==playerColor&&col(board[i])===playerColor)toast(mode==='solo'?'C\'est à l\'ordinateur de jouer.':'C\'est à ton adversaire de jouer.');
 }
@@ -1747,8 +1747,8 @@ document.getElementById('modal-promo').addEventListener('click',e=>{ if(e.target
 function undoMove(){
   if(mode!=='solo'||!gameOn||sfBusy)return;
   if(soloPasCommence())return toast('Aucun coup à annuler.');
-  const cnt=(turn===playerColor&&history.length>=2)?2:1;
-  const replay=history.slice(0,history.length-cnt);
+  const cnt=(turn===playerColor&&coupsJoues.length>=2)?2:1;
+  const replay=coupsJoues.slice(0,coupsJoues.length-cnt);
   const savedClockW=clockW, savedClockB=clockB; // garde les horloges (avant reset)
   resetBoardState();
   for(const m of replay){
@@ -1756,7 +1756,7 @@ function undoMove(){
     const cap=board[m.to]||(typ(board[m.from])==='P'&&m.to===ep?board[m.to+(col(board[m.from])==='w'?8:-8)]:null);
     if(cap){ if(movingColor==='w')capW.push(cap); else capB.push(cap); }
     const res=applyMove(board,m.from,m.to,ep,castling,m.promo||null);
-    history.push(m); board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
+    coupsJoues.push(m); board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
   }
   clockW=savedClockW; clockB=savedClockB;
   render(); setStatus('Coup annulé — à toi !','info'); gardePartie(); if(soloPasCommence())oubliePartie();
@@ -1821,11 +1821,11 @@ document.addEventListener('pointercancel',e=>{ if(drag.active&&e.pointerId===dra
    7. MODE SOLO
    ════════════════════════════════════════════════════════════════ */
 // Le joueur n'a encore rien joué : changer de couleur ou de pendule relance la partie sans rien perdre
-function soloPasCommence(){ return mode==='solo'&&gameOn&&history.length<(playerColor==='b'?2:1); }
+function soloPasCommence(){ return mode==='solo'&&gameOn&&coupsJoues.length<(playerColor==='b'?2:1); }
 function niveauPlus(){ const s=document.getElementById('lvl-slider'); s.value=Math.min(20,sfLevel+1); s.dispatchEvent(new Event('input')); startSolo(); }
 /* La partie contre l'ordinateur est gardée après chaque coup : page rechargée ou menu, on la retrouve. */
 const PARTIE_CLE='echecs-partie';
-function gardePartie(){ if(mode==='solo'&&gameOn&&!soloPasCommence())try{ localStorage.setItem(PARTIE_CLE,JSON.stringify({m:history.map(m=>[m.from,m.to,m.promo||'']),c:playerColor,n:sfLevel,w:clockW,b:clockB})); }catch(e){} }
+function gardePartie(){ if(mode==='solo'&&gameOn&&!soloPasCommence())try{ localStorage.setItem(PARTIE_CLE,JSON.stringify({m:coupsJoues.map(m=>[m.from,m.to,m.promo||'']),c:playerColor,n:sfLevel,w:clockW,b:clockB})); }catch(e){} }
 function oubliePartie(){ if(mode==='solo')try{ localStorage.removeItem(PARTIE_CLE); }catch(e){} }
 function reprendsPartie(){ let g=null; try{ g=JSON.parse(localStorage.getItem(PARTIE_CLE)); }catch(e){}
   if(!g||!Array.isArray(g.m)||g.m.length<2||(g.c!=='w'&&g.c!=='b'))return false;
@@ -1836,7 +1836,7 @@ function reprendsPartie(){ let g=null; try{ g=JSON.parse(localStorage.getItem(PA
   if(!allLegal(P.b,t,P.ep,P.cas).length)return false;
   const s=document.getElementById('lvl-slider'); s.value=g.n||1; s.dispatchEvent(new Event('input'));
   startSolo(g.c);
-  board=P.b; ep=P.ep; castling=P.cas; turn=t; history=H; capW=cw; capB=cb; clockW=Math.max(1,+g.w||600); clockB=Math.max(1,+g.b||600);
+  board=P.b; ep=P.ep; castling=P.cas; turn=t; coupsJoues=H; capW=cw; capB=cb; clockW=Math.max(1,+g.w||600); clockB=Math.max(1,+g.b||600);
   render._sansAnim=true; render(); setStatus(turn===playerColor?'Partie reprise — à toi de jouer !':'Partie reprise…','info');
   if(turn!==playerColor)setTimeout(botMove,400);
   return true; }
@@ -2016,12 +2016,12 @@ function syncFromRoom(v){
   const rMoves=movesObjToArray(v.moves);
   lastTsLocal=v.lastTs||lastTsLocal;
   // appliquer les coups manquants
-  while(gameOn&&rMoves.length>history.length){
-    const deja=history.length;
-    const m=rMoves[history.length];
+  while(gameOn&&rMoves.length>coupsJoues.length){
+    const deja=coupsJoues.length;
+    const m=rMoves[coupsJoues.length];
     // execMove utilise les variables globales ; local=false (ne pas re-pousser)
     execMoveSilentApply(m);
-    if(history.length===deja)break;   // coup refusé : ne pas tourner en rond
+    if(coupsJoues.length===deja)break;   // coup refusé : ne pas tourner en rond
   }
   // horloges de référence
   if(v.clocks){ clockW=v.clocks.w; clockB=v.clocks.b; }
@@ -2059,7 +2059,7 @@ function pushOnlineMove(){
   const elapsed=(now-lastTsLocal)/1000;
   if(mover==='w')clockW=Math.max(0,clockW-elapsed); else clockB=Math.max(0,clockB-elapsed);
   lastTsLocal=now;
-  const movesObj={}; history.forEach((m,i)=>{ movesObj[i]={from:m.from,to:m.to,promo:m.promo||null}; });
+  const movesObj={}; coupsJoues.forEach((m,i)=>{ movesObj[i]={from:m.from,to:m.to,promo:m.promo||null}; });
   roomRef.update({ moves:movesObj, turn, clocks:{w:Math.round(clockW),b:Math.round(clockB)}, lastTs:now });
 }
 function pushOnlineResult(winner,reason){
@@ -2166,20 +2166,20 @@ function ouvreRegl(neuve){
   const solo=mode==='solo', g=id=>document.getElementById(id), voir=(id,v)=>g(id).style.display=v?'block':'none';
   let garde=0; if(neuve&&solo&&!gameOn)try{ garde=JSON.parse(localStorage.getItem(PARTIE_CLE)).m.length; }catch(e){}
   g('regl-t').textContent=neuve?'Nouvelle partie':'Réglages';
-  g('regl-p').textContent=neuve?(gameOn&&!soloPasCommence()&&history.length?'La partie en cours sera remplacée.':solo?'Contre l\'ordinateur':'À deux, sur le même écran'):'Le niveau change dès le prochain coup de l\'ordinateur.';
+  g('regl-p').textContent=neuve?(gameOn&&!soloPasCommence()&&coupsJoues.length?'La partie en cours sera remplacée.':solo?'Contre l\'ordinateur':'À deux, sur le même écran'):'Le niveau change dès le prochain coup de l\'ordinateur.';
   voir('regl-p',neuve||solo); voir('card-level',solo); voir('card-color',neuve&&solo); voir('card-cad',neuve); voir('card-plateau',!neuve);
   const bs=g('regl-b'); bs.innerHTML='';
   const bouton=(t,c,f)=>{ const b=document.createElement('button'); b.className='btn '+c; poseTexte(b,t); b.onclick=()=>{ fermeRegl(); f(); }; bs.appendChild(b); return b; };
   let premier;
   if(neuve){ if(garde>=2)premier=bouton('[[annuler]]Reprendre ma partie','primary',()=>{ if(!reprendsPartie())startSolo(); });
     const j=bouton('[[jouer]]Jouer',garde>=2?'':'primary',()=>solo?startSolo():startLocal()); premier=premier||j;
-    bouton('Annuler','ghost',()=>{ if(solo&&!gameOn&&!history.length)goMenu(); }); }
+    bouton('Annuler','ghost',()=>{ if(solo&&!gameOn&&!coupsJoues.length)goMenu(); }); }
   else premier=bouton('Fermer','primary',()=>{});
   g('modal-regl').classList.add('show'); premier.focus({preventScroll:true}); }
 document.getElementById('btn-regl').addEventListener('click',()=>ouvreRegl(false));
 document.getElementById('btn-undo').addEventListener('click',undoMove);
 document.getElementById('btn-resign').addEventListener('click',()=>{
-  if(!gameOn||(history.length>=2&&!confirm('Abandonner cette partie ?'))||!gameOn)return;
+  if(!gameOn||(coupsJoues.length>=2&&!confirm('Abandonner cette partie ?'))||!gameOn)return;
   if(mode==='online'){ pushOnlineResult(opp(playerColor),'resign'); endGame(opp(playerColor),'resign'); }
   else endGame(opp(playerColor),'resign');
 });
@@ -3000,7 +3000,7 @@ function snd(t){ if(!SND_ON)return; try{ AC=AC||new(window.AudioContext||window.
 function compteNulles(){ let P={b:[...INIT],ep:null,cas:{wK:true,wQ:true,bK:true,bQ:true}}, hm=0, t='w', k=''; const vus={};
   const cle=()=>P.b.join(',')+t+JSON.stringify(P.cas)+(P.ep!==null&&allLegal(P.b,t,P.ep,P.cas).some(m=>m.to===P.ep&&typ(P.b[m.from])==='P')?P.ep:'');
   vus[cle()]=1;
-  for(const m of history){ hm=(P.b[m.to]||typ(P.b[m.from])==='P')?0:hm+1; P=ecJouer(P,m); t=opp(t); k=cle(); vus[k]=(vus[k]||0)+1; }
+  for(const m of coupsJoues){ hm=(P.b[m.to]||typ(P.b[m.from])==='P')?0:hm+1; P=ecJouer(P,m); t=opp(t); k=cle(); vus[k]=(vus[k]||0)+1; }
   return {rep:vus[k]||0,hm}; }
 const _em=execMove;
 execMove=function(from,to,promo,local){
@@ -3077,7 +3077,7 @@ const _eo=ecOuvrir; ecOuvrir=function(c,k){ _eo(c,k); let v=null; try{v=localSto
 
 /* ════ AJOUTS 2 : retour arrière, pendule, sauvegarde ════ */
 let ND=0,POP=false;
-function navPush(q){ if(POP||(window.history.state&&window.history.state.s===q))return; window.history.pushState({s:q,d:++ND},''); }
+function navPush(q){ if(POP||(window.history.state&&window.history.state.s===q))return; try{ window.history.pushState({s:q,d:ND+1},''); ND++; }catch(e){ console.warn('Retour arrière indisponible :',e); } }   // une extension du navigateur peut faire échouer cet appel : la partie doit démarrer quand même
 const _ecm=ecMontrer; ecMontrer=function(q){
   if(!POP&&q==='ecole'&&window.history.state&&window.history.state.s==='lecon'){ _ecm(q); window.history.back(); return; }
   _ecm(q); if(q==='ecole'||q==='lecon')navPush(q); };
@@ -3114,14 +3114,14 @@ document.getElementById('btn-hint').onclick=function(){
   if(mode!=='solo'||!gameOn||!inputAllowed())return toast("L'indice n'est disponible que pendant ton tour.");
   if(!sfReady)return toast("Le moteur se charge encore : réessaie dans un instant.");
   if(!sf)return toast("L'indice a besoin du moteur Stockfish, qui n'a pas pu être chargé.");
-  const n=history.length, id=PARTIE_ID;
+  const n=coupsJoues.length, id=PARTIE_ID;
   let secours=null;
   const fin=()=>{ clearTimeout(secours); HINT_BUSY=false; b.disabled=false; b.innerHTML=ic('indice')+'Indice'; };
   HINT_BUSY=true; b.disabled=true; b.innerHTML=ic('indice')+'Je cherche…';
   secours=setTimeout(()=>{ if(HINT_BUSY)sfAnnule(); },5000);   // moteur muet : on débloque quand même
   sfGo(['setoption name UCI_LimitStrength value false','setoption name Skill Level value 20','position fen '+toFEN(),'go depth 10 movetime 700'],mv=>{
     fin();
-    if(!mv||mv==='(none)'||id!==PARTIE_ID||history.length!==n||!gameOn)return;
+    if(!mv||mv==='(none)'||id!==PARTIE_ID||coupsJoues.length!==n||!gameOn)return;
     const f='abcdefgh',r='87654321', from=idx(r.indexOf(mv[1]),f.indexOf(mv[0])), to=idx(r.indexOf(mv[3]),f.indexOf(mv[2]));
     HINT={from,to}; render(); const x=rvSuite({b:board,ep,cas:castling},turn,[mv])[0]; setStatus('[[indice]]Indice : '+(x?rvLegende(x,playerColor).replace(/<[^>]*>/g,'').replace('Tu joues ',''):mv),'info'); },fin);
 };
@@ -3190,14 +3190,14 @@ ec$('ec-bilan').onclick=bilanOuvre;
 let ANA=null;
 const _sg3=showGameScreen; showGameScreen=function(m){ _sg3(m); document.getElementById('btn-analyse').style.display='flex'; };
 const _eg5=endGame; endGame=function(w,r){ const was=gameOn; _eg5(w,r);
-  if(was&&history.length>=2)document.getElementById('end-buttons').insertAdjacentHTML('afterbegin','<button class="btn" onclick="closeEnd();analyse()">'+ic('loupe')+'Analyser</button>'); };
+  if(was&&coupsJoues.length>=2)document.getElementById('end-buttons').insertAdjacentHTML('afterbegin','<button class="btn" onclick="closeEnd();analyse()">'+ic('loupe')+'Analyser</button>'); };
 document.getElementById('btn-analyse').onclick=()=>analyse();
 function anaFerme(){ if(ANA){ ANA.stop=true; if(ANA.off)ANA.off(); } const o=document.getElementById('ana-ov'); if(o)o.remove(); }
 function analyse(){
   if(gameOn)return toast("Termine la partie (ou abandonne) avant de l'analyser.");
   if(!sfReady)return toast("Le moteur se charge encore : réessaie dans un instant.");
   if(!sf)return toast("L'analyse a besoin du moteur Stockfish, qui n'a pas pu être chargé.");
-  const H=history.slice(), n=H.length; if(n<2)return toast('La partie est trop courte pour être analysée.');
+  const H=coupsJoues.slice(), n=H.length; if(n<2)return toast('La partie est trop courte pour être analysée.');
   anaFerme(); ANA={stop:false};
   const A=ANA, ov=document.createElement('div'); ov.id='ana-ov'; ov.className='overlay show';
   ov.innerHTML='<div class="modal" style="max-width:520px;width:100%;max-height:88vh;overflow:auto;text-align:left"><h2 style="margin-bottom:6px">Analyse de la partie</h2><div id="ana-body"><p class="hint" id="ana-prog">Préparation…</p></div><div class="mbts" style="margin-top:14px"><button class="btn" id="ana-x">Fermer</button></div></div>';
