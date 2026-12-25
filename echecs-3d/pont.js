@@ -2,7 +2,7 @@
    – Il ajoute le bouton « À plat / 3D » et ne télécharge la 3D que si l'élève la choisit.
    – Il montre à la vue 3D la partie de la page après chaque render(), et rend les gestes 3D aux mêmes
      fonctions que l'échiquier à plat (startDrag, endDrag, onSqClick) : une seule règle du jeu.
-   Script classique, chargé après celui de la page : il lit ses variables (board, turn, history…). */
+   Script classique, chargé après celui de la page : il lit ses variables (board, turn, coupsJoues…). */
 (function () {
   'use strict';
   const BASE = (document.currentScript.src || '').replace(/pont\.js.*$/, '');
@@ -16,8 +16,8 @@
   const PARTIE = {
     nom: 'partie', ecran: $('screen-game'), cle: 'echecs-vue',
     etat(sansAnim) {
-      const d = history.length ? history[history.length - 1] : null, r = gameOn && inCheck(board, turn) ? kingPos(board, turn) : mat;
-      return { id: 'partie' + PARTIE_ID, n: history.length, b: board.slice(), wc: capW.slice(), bc: capB.slice(), dernier: d && { from: d.from, to: d.to, promo: d.promo }, sel: selSq, dests: legalDests.slice(), echec: r, indice: HINT && { from: HINT.from, to: HINT.to },
+      const d = coupsJoues.length ? coupsJoues[coupsJoues.length - 1] : null, r = gameOn && inCheck(board, turn) ? kingPos(board, turn) : mat;
+      return { id: 'partie' + PARTIE_ID, n: coupsJoues.length, b: board.slice(), wc: capW.slice(), bc: capB.slice(), dernier: d && { from: d.from, to: d.to, promo: d.promo }, sel: selSq, dests: legalDests.slice(), echec: r, indice: HINT && { from: HINT.from, to: HINT.to },
         noirs: (playerColor === 'b') !== $('board').classList.contains('flip'), sansAnim: !!sansAnim };
     },
     peut: i => inputAllowed() && col(board[i]) === playerColor,
