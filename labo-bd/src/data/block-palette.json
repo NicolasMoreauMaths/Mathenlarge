@@ -1,0 +1,662 @@
+{
+  "shapes": [
+    { "id": "hat", "name": "bloc chapeau", "outline": "bombé", "ports": ["next"], "meaning": "Il démarre un script. Rien ne s'accroche au-dessus." },
+    {
+      "id": "stack",
+      "name": "bloc à empiler",
+      "outline": "encoche",
+      "ports": ["previous", "next", "value"],
+      "meaning": "Il fait une action, puis passe au bloc du dessous."
+    },
+    {
+      "id": "c_block",
+      "name": "bloc à creux",
+      "outline": "mâchoire",
+      "ports": ["previous", "next", "body", "value", "condition"],
+      "meaning": "Il entoure d'autres blocs et décide quand les jouer."
+    },
+    {
+      "id": "c_else",
+      "name": "bloc à deux creux",
+      "outline": "double-mâchoire",
+      "ports": ["previous", "next", "body", "else", "condition"],
+      "meaning": "Il choisit entre deux paquets de blocs."
+    },
+    {
+      "id": "cap",
+      "name": "bloc de fin",
+      "outline": "fond-plat",
+      "ports": ["previous"],
+      "meaning": "Il termine le script. Rien ne s'accroche au-dessous."
+    },
+    {
+      "id": "reporter",
+      "name": "bloc rond",
+      "outline": "arrondi",
+      "ports": ["value"],
+      "meaning": "Il contient une valeur. On le pose dans une case."
+    },
+    {
+      "id": "boolean",
+      "name": "bloc pointu",
+      "outline": "hexagone",
+      "ports": ["condition", "value"],
+      "meaning": "Il répond par vrai ou faux. On le pose dans une case pointue."
+    }
+  ],
+  "families": [
+    {
+      "id": "mouvement",
+      "name": "Mouvement",
+      "color": "#80B5FF",
+      "border": "#1B4F9C",
+      "text": "#14110F",
+      "icon": "fleches",
+      "description": "Déplacer un personnage, le tourner, le placer avec ses coordonnées."
+    },
+    {
+      "id": "apparence",
+      "name": "Apparence",
+      "color": "#CCB3FF",
+      "border": "#5A35A8",
+      "text": "#14110F",
+      "icon": "bulle",
+      "description": "Faire parler un personnage, changer son costume, le montrer ou le cacher."
+    },
+    {
+      "id": "controle",
+      "name": "Contrôle",
+      "color": "#FFBE4C",
+      "border": "#945C00",
+      "text": "#14110F",
+      "icon": "boucle",
+      "description": "Attendre, répéter, choisir selon une condition."
+    },
+    {
+      "id": "capteurs",
+      "name": "Capteurs",
+      "color": "#85C4E0",
+      "border": "#1E5F7C",
+      "text": "#14110F",
+      "icon": "oeil",
+      "description": "Poser une question, savoir ce que touche un personnage."
+    },
+    {
+      "id": "operateurs",
+      "name": "Opérateurs",
+      "color": "#7ECE7E",
+      "border": "#1F6B2A",
+      "text": "#14110F",
+      "icon": "plus",
+      "description": "Calculer, comparer, combiner des conditions."
+    },
+    {
+      "id": "variables",
+      "name": "Variables et listes",
+      "color": "#FFA54C",
+      "border": "#8F4300",
+      "text": "#14110F",
+      "icon": "boite",
+      "description": "Ranger une valeur dans une boîte, ou plusieurs valeurs dans une liste."
+    },
+    {
+      "id": "messages",
+      "name": "Évènements et messages",
+      "color": "#FFD966",
+      "border": "#8A6A00",
+      "text": "#14110F",
+      "icon": "drapeau",
+      "description": "Démarrer un script, envoyer et recevoir des messages."
+    },
+    {
+      "id": "blocs-perso",
+      "name": "Mes blocs",
+      "color": "#FF99AA",
+      "border": "#9C2140",
+      "text": "#14110F",
+      "icon": "piece",
+      "description": "Fabriquer un nouveau bloc avec les siens, puis s'en servir."
+    }
+  ],
+  "blocks": [
+    {
+      "op": "move_steps",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "avancer de {steps} pas",
+      "level": "6e",
+      "params": [{ "name": "steps", "type": "number", "default": 10 }],
+      "help": "Avance dans la direction où regarde le personnage."
+    },
+    {
+      "op": "turn_right",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "tourner ↻ de {degrees} degrés",
+      "level": "6e",
+      "params": [{ "name": "degrees", "type": "number", "default": 90, "min": 0, "max": 360 }],
+      "help": "Tourne dans le sens des aiguilles d'une montre, sans avancer."
+    },
+    {
+      "op": "turn_left",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "tourner ↺ de {degrees} degrés",
+      "level": "6e",
+      "params": [{ "name": "degrees", "type": "number", "default": 90, "min": 0, "max": 360 }],
+      "help": "Tourne dans le sens contraire des aiguilles d'une montre, sans avancer."
+    },
+    {
+      "op": "point_direction",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "s'orienter à {degrees}",
+      "level": "6e",
+      "params": [
+        {
+          "name": "degrees",
+          "type": "direction",
+          "default": 90,
+          "options": [
+            { "value": 90, "label": "90 (vers la droite)" },
+            { "value": -90, "label": "-90 (vers la gauche)" },
+            { "value": 0, "label": "0 (vers le haut)" },
+            { "value": 180, "label": "180 (vers le bas)" }
+          ]
+        }
+      ],
+      "help": "Regarde dans la direction choisie, quelle que soit la direction d'avant."
+    },
+    {
+      "op": "go_to_xy",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "aller à x: {x} y: {y}",
+      "level": "6e",
+      "params": [{ "name": "x", "type": "number", "default": 0 }, { "name": "y", "type": "number", "default": 0 }],
+      "help": "Se place d'un coup au point dont on donne les coordonnées."
+    },
+    {
+      "op": "glide_to_xy",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "glisser en {seconds} secondes à x: {x} y: {y}",
+      "level": "6e",
+      "params": [
+        { "name": "seconds", "type": "number", "default": 1, "min": 0, "max": 10 },
+        { "name": "x", "type": "number", "default": 0 },
+        { "name": "y", "type": "number", "default": 0 }
+      ],
+      "help": "Se déplace en ligne droite jusqu'au point choisi, dans le temps indiqué."
+    },
+    {
+      "op": "change_x",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "ajouter {dx} à x",
+      "level": "5e",
+      "params": [{ "name": "dx", "type": "number", "default": 10 }],
+      "help": "Déplace vers la droite, ou vers la gauche si le nombre est négatif."
+    },
+    {
+      "op": "change_y",
+      "family": "mouvement",
+      "shape": "stack",
+      "label": "ajouter {dy} à y",
+      "level": "5e",
+      "params": [{ "name": "dy", "type": "number", "default": 10 }],
+      "help": "Déplace vers le haut, ou vers le bas si le nombre est négatif."
+    },
+    {
+      "op": "x_position",
+      "family": "mouvement",
+      "shape": "reporter",
+      "label": "abscisse x",
+      "level": "5e",
+      "params": [],
+      "returns": "number",
+      "help": "L'abscisse du personnage à cet instant."
+    },
+    {
+      "op": "y_position",
+      "family": "mouvement",
+      "shape": "reporter",
+      "label": "ordonnée y",
+      "level": "5e",
+      "params": [],
+      "returns": "number",
+      "help": "L'ordonnée du personnage à cet instant."
+    },
+    {
+      "op": "say_for",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "dire {text} pendant {seconds} secondes",
+      "level": "6e",
+      "params": [{ "name": "text", "type": "text", "default": "Bonjour !" }, { "name": "seconds", "type": "number", "default": 2, "min": 0, "max": 10 }],
+      "help": "Affiche une bulle, attend, puis l'efface avant de passer à la suite."
+    },
+    {
+      "op": "say",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "dire {text}",
+      "level": "6e",
+      "params": [{ "name": "text", "type": "text", "default": "Bonjour !" }],
+      "help": "Affiche une bulle et passe tout de suite à la suite."
+    },
+    {
+      "op": "think_for",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "penser à {text} pendant {seconds} secondes",
+      "level": "6e",
+      "params": [{ "name": "text", "type": "text", "default": "Hmm..." }, { "name": "seconds", "type": "number", "default": 2, "min": 0, "max": 10 }],
+      "help": "Affiche un nuage de pensée. Personne ne l'entend."
+    },
+    {
+      "op": "switch_costume",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "basculer sur le costume {costume}",
+      "level": "6e",
+      "params": [{ "name": "costume", "type": "costume" }],
+      "help": "Change l'apparence du personnage."
+    },
+    {
+      "op": "next_costume",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "costume suivant",
+      "level": "6e",
+      "params": [],
+      "help": "Passe au costume d'après, dans l'ordre de la liste des costumes."
+    },
+    {
+      "op": "show",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "montrer",
+      "level": "6e",
+      "params": [],
+      "help": "Fait apparaître le personnage."
+    },
+    {
+      "op": "hide",
+      "family": "apparence",
+      "shape": "stack",
+      "label": "cacher",
+      "level": "6e",
+      "params": [],
+      "help": "Fait disparaître le personnage."
+    },
+    {
+      "op": "wait",
+      "family": "controle",
+      "shape": "stack",
+      "label": "attendre {seconds} secondes",
+      "level": "6e",
+      "params": [{ "name": "seconds", "type": "number", "default": 1, "min": 0, "max": 10 }],
+      "help": "Met ce script en pause. Les autres scripts continuent."
+    },
+    {
+      "op": "repeat",
+      "family": "controle",
+      "shape": "c_block",
+      "label": "répéter {times} fois",
+      "level": "5e",
+      "params": [{ "name": "times", "type": "number", "default": 10, "min": 0, "max": 200 }],
+      "help": "Rejoue les blocs du creux, le nombre de fois indiqué."
+    },
+    {
+      "op": "if",
+      "family": "controle",
+      "shape": "c_block",
+      "label": "si {condition} alors",
+      "level": "5e",
+      "params": [{ "name": "condition", "type": "boolean" }],
+      "help": "Joue les blocs du creux seulement si la condition est vraie."
+    },
+    {
+      "op": "if_else",
+      "family": "controle",
+      "shape": "c_else",
+      "label": "si {condition} alors … sinon",
+      "level": "5e",
+      "params": [{ "name": "condition", "type": "boolean" }],
+      "help": "Joue le premier creux si la condition est vraie, le second si elle est fausse."
+    },
+    {
+      "op": "repeat_until",
+      "family": "controle",
+      "shape": "c_block",
+      "label": "répéter jusqu'à ce que {condition}",
+      "level": "4e",
+      "params": [{ "name": "condition", "type": "boolean" }],
+      "help": "Vérifie la condition avant chaque tour et s'arrête dès qu'elle est vraie."
+    },
+    {
+      "op": "wait_until",
+      "family": "controle",
+      "shape": "stack",
+      "label": "attendre jusqu'à ce que {condition}",
+      "level": "4e",
+      "params": [{ "name": "condition", "type": "boolean" }],
+      "help": "Reste en pause tant que la condition est fausse."
+    },
+    {
+      "op": "forever",
+      "family": "controle",
+      "shape": "c_block",
+      "label": "répéter indéfiniment",
+      "level": "4e",
+      "params": [],
+      "help": "Rejoue les blocs du creux sans jamais s'arrêter."
+    },
+    {
+      "op": "stop",
+      "family": "controle",
+      "shape": "cap",
+      "label": "stop {what}",
+      "level": "4e",
+      "params": [
+        {
+          "name": "what",
+          "type": "stop",
+          "default": "ce script",
+          "options": [{ "value": "ce script", "label": "ce script" }, { "value": "tout", "label": "tout" }]
+        }
+      ],
+      "help": "Arrête ce script, ou tous les scripts de la scène."
+    },
+    {
+      "op": "ask",
+      "family": "capteurs",
+      "shape": "stack",
+      "label": "demander {question} et attendre",
+      "level": "5e",
+      "params": [{ "name": "question", "type": "text", "default": "Code ?" }],
+      "help": "Pose une question, attend la réponse, puis la range dans « réponse »."
+    },
+    {
+      "op": "answer",
+      "family": "capteurs",
+      "shape": "reporter",
+      "label": "réponse",
+      "level": "5e",
+      "params": [],
+      "returns": "any",
+      "help": "La dernière réponse donnée à la question posée."
+    },
+    {
+      "op": "touching",
+      "family": "capteurs",
+      "shape": "boolean",
+      "label": "touche {target} ?",
+      "level": "5e",
+      "params": [{ "name": "target", "type": "target" }],
+      "returns": "boolean",
+      "help": "Vrai si le personnage se trouve sur l'élément choisi."
+    },
+    {
+      "op": "add",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "{a} + {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "number" }, { "name": "b", "type": "number" }],
+      "returns": "number",
+      "help": "La somme des deux nombres."
+    },
+    {
+      "op": "subtract",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "{a} - {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "number" }, { "name": "b", "type": "number" }],
+      "returns": "number",
+      "help": "La différence des deux nombres."
+    },
+    {
+      "op": "multiply",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "{a} * {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "number" }, { "name": "b", "type": "number" }],
+      "returns": "number",
+      "help": "Le produit des deux nombres. L'étoile veut dire « multiplier »."
+    },
+    {
+      "op": "divide",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "{a} / {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "number" }, { "name": "b", "type": "number" }],
+      "returns": "number",
+      "help": "Le quotient des deux nombres."
+    },
+    {
+      "op": "equals",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "{a} = {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "text" }, { "name": "b", "type": "text" }],
+      "returns": "boolean",
+      "help": "Vrai si les deux valeurs sont les mêmes."
+    },
+    {
+      "op": "greater",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "{a} > {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "text" }, { "name": "b", "type": "text" }],
+      "returns": "boolean",
+      "help": "Vrai si la première valeur est strictement plus grande que la seconde."
+    },
+    {
+      "op": "less",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "{a} < {b}",
+      "level": "5e",
+      "params": [{ "name": "a", "type": "text" }, { "name": "b", "type": "text" }],
+      "returns": "boolean",
+      "help": "Vrai si la première valeur est strictement plus petite que la seconde."
+    },
+    {
+      "op": "and",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "{a} et {b}",
+      "level": "4e",
+      "params": [{ "name": "a", "type": "boolean" }, { "name": "b", "type": "boolean" }],
+      "returns": "boolean",
+      "help": "Vrai seulement si les deux conditions sont vraies."
+    },
+    {
+      "op": "or",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "{a} ou {b}",
+      "level": "4e",
+      "params": [{ "name": "a", "type": "boolean" }, { "name": "b", "type": "boolean" }],
+      "returns": "boolean",
+      "help": "Vrai dès qu'une des deux conditions est vraie, ou les deux."
+    },
+    {
+      "op": "not",
+      "family": "operateurs",
+      "shape": "boolean",
+      "label": "non {a}",
+      "level": "4e",
+      "params": [{ "name": "a", "type": "boolean" }],
+      "returns": "boolean",
+      "help": "Vrai si la condition est fausse, et faux si elle est vraie."
+    },
+    {
+      "op": "join",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "regrouper {a} et {b}",
+      "level": "3e",
+      "params": [{ "name": "a", "type": "text" }, { "name": "b", "type": "text" }],
+      "returns": "text",
+      "help": "Colle les deux textes l'un derrière l'autre."
+    },
+    {
+      "op": "modulo",
+      "family": "operateurs",
+      "shape": "reporter",
+      "label": "{a} modulo {b}",
+      "level": "3e",
+      "params": [{ "name": "a", "type": "number" }, { "name": "b", "type": "number" }],
+      "returns": "number",
+      "help": "Le reste de la division euclidienne du premier nombre par le second."
+    },
+    {
+      "op": "set_variable",
+      "family": "variables",
+      "shape": "stack",
+      "label": "mettre {variable} à {value}",
+      "level": "5e",
+      "params": [{ "name": "variable", "type": "variable" }, { "name": "value", "type": "text", "default": 0 }],
+      "help": "Vide la boîte, puis y range la nouvelle valeur."
+    },
+    {
+      "op": "change_variable",
+      "family": "variables",
+      "shape": "stack",
+      "label": "ajouter {delta} à {variable}",
+      "level": "5e",
+      "params": [{ "name": "delta", "type": "number", "default": 1 }, { "name": "variable", "type": "variable" }],
+      "help": "Ajoute un nombre à ce que contient déjà la boîte."
+    },
+    {
+      "op": "variable",
+      "family": "variables",
+      "shape": "reporter",
+      "label": "{variable}",
+      "level": "5e",
+      "params": [{ "name": "variable", "type": "variable" }],
+      "returns": "any",
+      "help": "Lit ce que contient la boîte, sans la vider."
+    },
+    {
+      "op": "list_add",
+      "family": "variables",
+      "shape": "stack",
+      "label": "ajouter {value} à la liste {list}",
+      "level": "3e",
+      "params": [{ "name": "value", "type": "text" }, { "name": "list", "type": "list" }],
+      "help": "Range une valeur tout au bout de la liste."
+    },
+    {
+      "op": "list_clear",
+      "family": "variables",
+      "shape": "stack",
+      "label": "supprimer tous les éléments de {list}",
+      "level": "3e",
+      "params": [{ "name": "list", "type": "list" }],
+      "help": "Vide la liste entièrement."
+    },
+    {
+      "op": "list_item",
+      "family": "variables",
+      "shape": "reporter",
+      "label": "élément {index} de {list}",
+      "level": "3e",
+      "params": [{ "name": "index", "type": "number", "default": 1 }, { "name": "list", "type": "list" }],
+      "returns": "any",
+      "help": "Lit la valeur rangée à cette place. La première place porte le numéro 1."
+    },
+    {
+      "op": "list_length",
+      "family": "variables",
+      "shape": "reporter",
+      "label": "longueur de {list}",
+      "level": "3e",
+      "params": [{ "name": "list", "type": "list" }],
+      "returns": "number",
+      "help": "Le nombre de valeurs rangées dans la liste."
+    },
+    {
+      "op": "list_contains",
+      "family": "variables",
+      "shape": "boolean",
+      "label": "{list} contient {value} ?",
+      "level": "3e",
+      "params": [{ "name": "list", "type": "list" }, { "name": "value", "type": "text" }],
+      "returns": "boolean",
+      "help": "Vrai si la valeur est rangée quelque part dans la liste."
+    },
+    {
+      "op": "when_flag",
+      "family": "messages",
+      "shape": "hat",
+      "label": "quand ⚑ est cliqué",
+      "level": "6e",
+      "params": [],
+      "help": "Démarre le script au lancement de la scène."
+    },
+    {
+      "op": "when_receive",
+      "family": "messages",
+      "shape": "hat",
+      "label": "quand je reçois {message}",
+      "level": "6e",
+      "params": [{ "name": "message", "type": "message" }],
+      "help": "Démarre le script chaque fois que ce message est envoyé."
+    },
+    {
+      "op": "broadcast",
+      "family": "messages",
+      "shape": "stack",
+      "label": "envoyer à tous {message}",
+      "level": "6e",
+      "params": [{ "name": "message", "type": "message" }],
+      "help": "Envoie un message à tous les personnages et passe tout de suite à la suite."
+    },
+    {
+      "op": "broadcast_wait",
+      "family": "messages",
+      "shape": "stack",
+      "label": "envoyer à tous {message} et attendre",
+      "level": "3e",
+      "params": [{ "name": "message", "type": "message" }],
+      "help": "Envoie un message et attend que tous les scripts qui le reçoivent soient finis."
+    },
+    {
+      "op": "define_block",
+      "family": "blocs-perso",
+      "shape": "hat",
+      "label": "définir {block}",
+      "level": "4e",
+      "params": [{ "name": "block", "type": "custom_block" }],
+      "help": "Explique ce que fait un nouveau bloc. Rien ne se passe tant qu'on ne l'utilise pas."
+    },
+    {
+      "op": "call_block",
+      "family": "blocs-perso",
+      "shape": "stack",
+      "label": "{block}",
+      "level": "4e",
+      "params": [{ "name": "block", "type": "custom_block" }],
+      "help": "Joue tous les blocs de la définition, puis revient ici."
+    },
+    {
+      "op": "param",
+      "family": "blocs-perso",
+      "shape": "reporter",
+      "label": "{param}",
+      "level": "4e",
+      "params": [{ "name": "param", "type": "param" }],
+      "returns": "any",
+      "help": "La valeur donnée au bloc personnalisé, à lire dans sa définition."
+    }
+  ]
+}

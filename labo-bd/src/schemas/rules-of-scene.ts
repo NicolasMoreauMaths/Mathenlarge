@@ -1,0 +1,58 @@
+import { z } from "zod";
+import { Id, OpId, PosInt, shortText, Text } from "./common.ts";
+
+const Value = z.union([z.number(), z.string()]);
+/** Ce qu'on dit à l'élève quand la règle n'est pas respectée : la logique, jamais la solution. */
+const Feedback = shortText(170);
+
+/** Ce qui doit être vrai quand la scène s'arrête. */
+export const Goal = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("said"), actor: Id, text: Text, feedback: Feedback }),
+  z.strictObject({ type: z.literal("not_said"), actor: Id, text: Text, feedback: Feedback }),
+  /** Exactement ces répliques, chacune commençant après la fin de la précédente : deux bulles en même temps ne comptent pas. */
+  z.strictObject({ type: z.literal("said_in_order"), lines: z.array(z.strictObject({ actor: Id, text: Text })).min(2), feedback: Feedback }),
+  z.strictObject({ type: z.literal("in_zone"), actor: Id, zone: Id, feedback: Feedback }),
+  z.strictObject({ type: z.literal("position"), actor: Id, x: z.number(), y: z.number(), feedback: Feedback }),
+  z.strictObject({ type: z.literal("touched_in_order"), actor: Id, zones: z.array(Id).min(2), feedback: Feedback }),
+  z.strictObject({ type: z.literal("zone"), zone: Id, state: z.enum(["on", "off"]), feedback: Feedback }),
+  z.strictObject({ type: z.literal("costume"), actor: Id, costume: Text, feedback: Feedback }),
+  z.strictObject({ type: z.literal("variable"), name: Text, equals: Value, feedback: Feedback }),
+  z.strictObject({ type: z.literal("list"), name: Text, equals: z.array(Value), feedback: Feedback }),
+  z.strictObject({ type: z.literal("message_count"), message: Text, count: z.number().int().min(0), feedback: Feedback }),
+  z.strictObject({ type: z.literal("messages_in_order"), messages: z.array(Text).min(2), feedback: Feedback }),
+]);
+export type Goal = z.infer<typeof Goal>;
+
+/** Un essai : la scène repart de zéro avec ces réglages. Plusieurs essais empêchent d'écrire la réponse « en dur ». */
+export const TestCase = z.strictObject({
+  id: Id,
+  label: shortText(70),
+  setup: z.strictObject({
+    answers: z.array(Value).optional(),
+    variables: z.record(z.string(), Value).optional(),
+    lists: z.record(z.string(), z.array(Value)).optional(),
+    zones: z.record(z.string(), z.strictObject({ x: z.number().optional(), y: z.number().optional(), phase: z.number().optional() })).optional(),
+    /** Évènements joués par la scène elle-même. */
+    events: z.array(z.strictObject({ at: z.number().min(0), message: Text })).optional(),
+  }),
+  goals: z.array(Goal).min(1),
+});
+export type TestCase = z.infer<typeof TestCase>;
+
+/** Ce que le script doit contenir, quel que soit le résultat obtenu. */
+export const Constraint = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("requires"), any_of: z.array(OpId).min(1), min: PosInt.default(1), feedback: Feedback }),
+  z.strictObject({ type: z.literal("forbids"), ops: z.array(OpId).min(1), feedback: Feedback }),
+  z.strictObject({ type: z.literal("nested"), inside: OpId, any_of: z.array(OpId).min(1), feedback: Feedback }),
+  z.strictObject({ type: z.literal("max_blocks"), count: PosInt, feedback: Feedback }),
+  z.strictObject({ type: z.literal("custom_block"), min_calls: PosInt, uses_param: z.boolean().default(false), feedback: Feedback }),
+]);
+export type Constraint = z.infer<typeof Constraint>;
+
+export const ValidationRules = z.strictObject({
+  /** Fin de l'essai au plus tard, en secondes de scène. */
+  time_limit: z.number().positive().max(60),
+  cases: z.array(TestCase).min(1),
+  structure: z.array(Constraint).min(1, "au moins une règle sur la structure du script"),
+});
+export type ValidationRules = z.infer<typeof ValidationRules>;

@@ -1,0 +1,144 @@
+// Vérifie toutes les banques de contenu : la forme (Zod), puis le sens (références, énigmes, scripts, progression).
+import type { z } from "zod";
+import { AchievementBank, Arc, Casting, HERO_COSTUMES, knownAt, LEVELS, Palette, PARAM_TYPES, RANKS, Rules, SHAPES } from "../schemas/index.ts";
+import { listOps, ownScripts } from "./ast-tools.ts";
+import { checkPanels, checkScene } from "./scene-check.ts";
+import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
+
+const MIN_CONTRAST = 7;
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+export function validateContent(raw: RawContent): Report {
+  const issues: Issue[] = [];
+  const sayer = (file: string, prefix = ""): Say => (where, message, level = "error") => { issues.push({ level, file, where: prefix + where, message }); };
+
+  function parse<T extends z.ZodType>(schema: T, data: unknown, file: string): z.infer<T> | undefined {
+    const r = schema.safeParse(data);
+    if (r.success) return r.data;
+    for (const i of r.error.issues) sayer(file)(i.path.join(".") || "(racine)", i.message);
+    return undefined;
+  }
+  const palette = parse(Palette, raw.palette, "block-palette.json"), casting = parse(Casting, raw.casting, "heroes.json");
+  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json");
+  const arcs = raw.arcs.map((a) => ({ file: a.file, arc: parse(Arc, a.data, a.file) }));
+  if (!palette || !casting || !bank || !rules || arcs.some((a) => !a.arc)) return { ok: false, issues };
+  const content: Content = { palette, casting, achievements: bank.achievements, rules, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
+
+  const unique = (ids: readonly string[], what: string, say: Say) => { for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) say(what, `identifiant en double : « ${id} »`); };
+  checkPalette(palette, sayer("block-palette.json"));
+  checkCasting();
+  checkRules();
+  for (const { file, arc } of arcs) checkArc(arc!, file);
+  checkProgression();
+  checkAchievements();
+  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
+  return { ok: !issues.some((i) => i.level === "error"), issues, content };
+
+  function checkPalette(p: Palette, say: Say): void {
+    unique(p.blocks.map((b) => b.op), "blocks", say);
+    unique(p.families.map((f) => f.id), "families", say);
+    unique(p.shapes.map((s) => s.id), "shapes", say);
+    for (const s of SHAPES) if (!p.shapes.some((x) => x.id === s)) say("shapes", `forme manquante : « ${s} »`);
+    for (const f of p.families) {
+      const c = contrast(f.color, f.text);
+      if (c < MIN_CONTRAST) say(`families › ${f.id}`, `contraste du texte insuffisant : ${c.toFixed(1)} (${MIN_CONTRAST} au moins)`);
+      if (!p.blocks.some((b) => b.family === f.id)) say(`families › ${f.id}`, "famille sans bloc");
+    }
+    for (const b of p.blocks) {
+      const at = `blocks › ${b.op}`, inLabel = [...b.label.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!), names = b.params.map((x) => x.name);
+      if (!p.families.some((f) => f.id === b.family)) say(at, `famille inconnue : « ${b.family} »`);
+      // La condition d'un bloc à deux creux et celle d'une boucle sont dans le texte, comme toutes les autres cases.
+      if (inLabel.slice().sort().join() !== names.slice().sort().join()) say(at, `le texte montre {${inLabel.join("}, {")}} mais les cases sont ${names.join(", ") || "absentes"}`);
+      if ((b.shape === "reporter" || b.shape === "boolean") !== (b.returns !== undefined)) say(at, "`returns` va avec un bloc rond ou pointu, et seulement avec lui");
+      if (b.shape === "boolean" && b.returns !== "boolean") say(at, "un bloc pointu rend vrai ou faux");
+      for (const x of b.params) {
+        if (!PARAM_TYPES.includes(x.type)) say(at, `type de case inconnu : ${x.type}`);
+        if (x.options && x.default !== undefined && !x.options.some((o) => o.value === x.default)) say(at, `la valeur de départ de « ${x.name} » n'est pas dans son menu`);
+      }
+    }
+  }
+
+  function checkCasting(): void {
+    const say = sayer("heroes.json");
+    unique([...casting!.heroes, ...casting!.cast].map((x) => x.id), "heroes et cast", say);
+    if ([...casting!.heroes, ...casting!.cast].some((x) => x.id === "hero")) say("heroes", "« hero » est réservé au héros choisi");
+    for (const h of casting!.heroes) if (h.costumes.map((k) => k.id).join() !== HERO_COSTUMES.join()) say(`heroes › ${h.id}`, `costumes attendus, dans cet ordre : ${HERO_COSTUMES.join(", ")}`);
+  }
+
+  function checkRules(): void {
+    const say = sayer("rules.json"), t = rules!.ranking.thresholds;
+    if (t.map((x) => x.rank).join() !== RANKS.join()) say("ranking", "les rangs doivent être donnés dans l'ordre S, A, B, C");
+    if (t.some((x, i) => i > 0 && x.min >= t[i - 1]!.min) || t.at(-1)!.min !== 0) say("ranking", "les seuils doivent descendre jusqu'à 0");
+    if (t[0]!.min > rules!.ranking.start) say("ranking", "le rang S est hors d'atteinte");
+    for (const l of LEVELS) if (!rules!.numbers.some((n) => n.level === l)) say("numbers", `classe manquante : ${l}`);
+    unique(rules!.backdrops.map((b) => b.id), "backdrops", say);
+    unique(rules!.props.map((b) => b.id), "props", say);
+    const used = new Set(content.arcs.flatMap((a) => [...a.finale_panels.map((p) => p.backdrop), ...a.scenes.flatMap((s) => [s.search_backdrop, s.stage.backdrop, ...s.comic_panels.map((p) => p.backdrop)])]));
+    for (const b of rules!.backdrops) if (!used.has(b.id)) say(`backdrops › ${b.id}`, "décor jamais utilisé", "warning");
+  }
+
+  function checkArc(arc: Arc, file: string): void {
+    const say = sayer(file);
+    if (file !== `arcs/${arc.id}.json`) say("id", `le fichier devrait s'appeler ${arc.id}.json`);
+    if (LEVELS[arc.order - 1] !== arc.level) say("order", `l'arc ${arc.order} devrait être celui de ${LEVELS[arc.order - 1] ?? "?"}`);
+    if (!casting!.cast.some((m) => m.id === arc.adversary)) say("adversary", `personnage inconnu : « ${arc.adversary} »`);
+    for (const k of ["enquête", "création", "sabotage"] as const) if (!arc.scenes.some((s) => s.kind === k)) say("scenes", `il manque une scène de type « ${k} »`);
+    checkPanels(arc.finale_panels, "finale_panels", content, say);
+    for (const s of arc.scenes) {
+      if (s.arc_id !== arc.id || s.level !== arc.level) say(s.id, "arc_id ou level ne correspond pas à l'arc");
+      checkScene(s, content, sayer(file, `${s.id} › `));
+    }
+  }
+
+  function checkProgression(): void {
+    const say = sayer("arcs/");
+    for (const l of LEVELS) if (content.arcs.filter((a) => a.level === l).length !== 1) say(l, "il faut un arc, et un seul, par classe");
+    unique(content.arcs.map((a) => a.id), "arcs", say);
+    unique(content.arcs.flatMap((a) => a.scenes.map((s) => s.id)), "scènes", say);
+    unique(content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.new_words.map((w) => w.word.toLowerCase()))), "new_words", say);
+    // Chaque famille sert vraiment, et chaque bloc est proposé au moins une fois.
+    const played = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => listOps(ownScripts(s.solution_ast)).map((o) => o.op))));
+    const offered = new Set(content.arcs.flatMap((a) => a.scenes.flatMap((s) => s.available_blocks)));
+    for (const f of palette!.families) if (!palette!.blocks.some((b) => b.family === f.id && played.has(b.op))) say(f.name, "aucune solution n'utilise cette famille de blocs");
+    // Un arc doit s'appuyer sur les blocs de sa classe, pas seulement sur ceux d'avant.
+    for (const a of content.arcs) if (!a.scenes.some((s) => listOps(ownScripts(s.solution_ast)).some((o) => palette!.blocks.find((b) => b.op === o.op)?.level === a.level))) say(a.level, "aucun bloc nouveau dans les solutions de cet arc");
+    const idle = palette!.blocks.filter((b) => !offered.has(b.op) && knownAt(b.level, "3e")).map((b) => b.op);
+    if (idle.length) say("palette", `blocs proposés dans aucune scène : ${idle.join(", ")}`, "warning");
+  }
+
+  function checkAchievements(): void {
+    const say = sayer("achievements.json"), list = bank!.achievements, scenes = content.arcs.flatMap((a) => a.scenes);
+    unique(list.map((a) => a.id), "achievements", say);
+    unique(list.map((a) => a.name), "noms", say);
+    const max: Partial<Record<(typeof list)[number]["condition"]["type"], number>> = {
+      scenes_done: scenes.length, locks_first_try: scenes.length, fast_investigation: scenes.length, first_try: scenes.length, par_scripts: scenes.length, scene_ranks: scenes.length, rank_improved: scenes.length,
+      decoys_found: scenes.flatMap((s) => s.escape_clues).filter((c) => c.decoy).length,
+      sabotages_repaired: scenes.filter((s) => s.kind === "sabotage").length,
+      blocked_ways: scenes.filter((s) => s.stage.zones.some((z) => z.hazard) || s.stage.reactions.some((r) => r.do.some((e) => e.type === "block"))).length,
+      heroes_played: casting!.heroes.length,
+    };
+    for (const a of list) {
+      const m = max[a.condition.type];
+      if ("count" in a.condition && m !== undefined && a.condition.count > m) say(`achievements › ${a.id}`, `impossible à obtenir : ${a.condition.count} demandés, ${m} au plus`);
+    }
+  }
+
+  /** Typographie française et marqueurs : relit tous les textes, où qu'ils soient. */
+  function checkTexts(node: unknown, say: Say, path = ""): void {
+    if (typeof node === "string") {
+      if (/[^\s«?!.…(]\s?[?!]/.test(node) && /[\p{L}\d»)][?!;]/u.test(node)) say(path, `espace manquante avant la ponctuation : « ${node} »`, "warning");
+      if ((node.match(/«/g)?.length ?? 0) !== (node.match(/»/g)?.length ?? 0)) say(path, `guillemets mal fermés : « ${node} »`, "warning");
+      if (/ {2}|’/.test(node)) say(path, `double espace ou apostrophe courbe : « ${node} »`, "warning");
+      if (!path.startsWith("blocks") && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
+    } else if (Array.isArray(node)) node.forEach((x, i) => checkTexts(x, say, `${path}[${i}]`));
+    else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) checkTexts(v, say, path ? `${path}.${k}` : k);
+  }
+}
