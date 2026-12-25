@@ -21,6 +21,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       return { css: [...document.head.querySelectorAll('style')].map(s => s.textContent).join('\n'), feuilles: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href')), corps: c.innerHTML, classe: document.body.className, style: document.documentElement.getAttribute('style') || '', deco: document.documentElement.dataset.deco || '' };
     });
   }
+  copie = JSON.parse(JSON.stringify(copie).split(base).join(''));   /* aucune adresse du serveur local */
   await nav.close(); serveur.close();
   fs.rmSync(SORTIE, { recursive: true, force: true });
   const poser = (de, vers) => { const f = path.join(SORTIE, vers); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(de, f); };
