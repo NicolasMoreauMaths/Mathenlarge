@@ -17,7 +17,15 @@ export const Equipe={
   experience(f,n){f.xp+=n;let k=0;while(f.xp>=this.seuil(f)){f.xp-=this.seuil(f);f.niv++;if(f.pv>0)f.pv+=this.R.pv_par_niveau;k++}return k},
   gain(adv){return this.R.experience.par_niveau_adverse*adv.niv},
   // Toute l'équipe gagne la même expérience (partage = 1), même celui qui n'a pas combattu ou qui est K.O. Renvoie ceux qui ont gagné un niveau.
-  partager(sauf,n){const L=[];for(const f of J.equipe){if(sauf.includes(f))continue;const k=this.experience(f,Math.ceil(n*this.R.experience.partage));if(k){f.pts=(f.pts||0)+k;L.push(f)}}return L},
+  partager(sauf,n){const L=[],Q=J.equipe.filter(f=>!sauf.includes(f)).map(f=>[f,this.part(f,Math.ceil(n*this.R.experience.partage))]);for(const[f,g]of Q){const k=this.experience(f,g);if(k){f.pts=(f.pts||0)+k;L.push(f)}}return L},
+  // --- le retour du refuge ---
+  // Au refuge, un Familier ne gagne rien. Quand il revient (f.retour), son expérience est augmentée d'autant de fois `par_niveau` % qu'il a de niveaux de retard sur la moyenne des autres : le bonus fond à mesure qu'il les rattrape.
+  retard(f){const L=J.equipe.filter(x=>x!==f);return L.length?Math.max(0,Math.round(L.reduce((s,x)=>s+x.niv,0)/L.length-f.niv)):0},
+  elan(f){const B=this.R.experience.retour;return f.retour?Math.min(B.maximum,B.par_niveau*this.retard(f)):0},
+  part(f,n){return Math.round(n*(1+this.elan(f)/100))},
+  revenir(f){if(this.retard(f))f.retour=1;else delete f.retour},
+  // Ceux qui viennent de rattraper les autres : pour eux, le bonus s'arrête.
+  rattrapes(){return J.equipe.filter(f=>f.retour&&!this.retard(f)&&delete f.retour)},
   placer(f,c){if(!f.pts)return false;f.pts--;f[c]++;return true},
   // --- grandir : le premier de l'équipe qui est prêt à changer de forme ---
   pret(){return J.equipe.find(f=>{const e=this.base(f.id).evolue;return e&&this.base(e.vers)&&f.niv>=e.niveau&&f.pv>0&&!(f.attend>=f.niv)})},
