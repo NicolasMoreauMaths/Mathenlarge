@@ -78,6 +78,8 @@ export type RunState = {
   relics: string[];
   /** objets à usage unique, dans l'ordre où on les a trouvés */
   supplies: string[];
+  /** derniers objets sortis, pour ne pas revoir les mêmes (absent des parties plus anciennes) */
+  recentSupplies?: string[];
   nextUid: number;
   streak: number;
   /** erreurs d'affilée (sert à alléger la difficulté) */
@@ -94,6 +96,8 @@ export type RunState = {
   daily?: { date: string; modifiers: string[] };
   /** relecture en cours (absent : première lecture) */
   reread?: number;
+  /** partie avec le « Coup de pouce » (jamais avec une relecture ni un défi du jour) */
+  gentle?: boolean;
 };
 
 const REWARD_RARITIES = ["common", "uncommon", "rare"] as const;
@@ -109,7 +113,7 @@ export function deckOfRun(run: RunState, content: Content): DeckDef {
 
 /** `deck` : deck de départ (le premier par défaut ; le défi du jour impose le sien).
  *  `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
-export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number }): RunState {
+export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number; gentle?: boolean }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
   const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop"), supply: stream("supply") };
@@ -128,6 +132,10 @@ export function newRun(content: Content, opts: { seed: string; level: Level; qui
     rng, screen: { kind: "map" }, pending: [],
   };
   for (const r of start.starting_relics) gainRelic(run, content, r);
+  if (opts.gentle && !opts.reread && !opts.daily) {
+    run.gentle = true;
+    applyRunEffects(run, content, rereadStart(run, content));
+  }
   if (opts.reread && !opts.daily) {
     run.reread = Math.min(opts.reread, content.rereads.levels.length);
     applyRunEffects(run, content, rereadStart(run, content));
@@ -181,12 +189,18 @@ export function rollCards(run: RunState, content: Content, kind: RewardKind, cou
   const pool = rewardableCards(content).filter((c) => (!c.deck || c.deck === mine) && open(c) && (!filter || filter(c)));
   const own = count > 1 ? Math.min(content.rules.rewards.own_deck_cards, pool.filter((c) => c.deck === mine).length) : 0;
   const chosen: CardDef[] = [];
+  // une façon de jouer déjà commencée a plus de chances de se compléter
+  const favour = content.rules.rewards.style_weight, held = new Map<string, number>();
+  for (const c of run.deck) { const s = content.cards[c.id]; if (s?.style && s.rarity !== "starter") held.set(s.style, (held.get(s.style) ?? 0) + 1); }
+  const begun = new Set([...held].filter(([, n]) => n >= 2).map(([s]) => s));
+  const weighted = (l: CardDef[]): boolean => favour > 1 && l.some((c) => begun.has(c.style ?? ""));
   for (let i = 0; i < count; i++) {
     const left = pool.filter((c) => !chosen.includes(c) && (i >= own || c.deck === mine));
     if (left.length === 0) break;
     const rarities = CARD_RARITIES.filter((r) => weights[r] && left.some((c) => c.rarity === r));
     const rarity = rarities.length ? weightedPick(rng, rarities, (r) => weights[r]!) : undefined;
-    chosen.push(pick(rng, rarity ? left.filter((c) => c.rarity === rarity) : left));
+    const same = rarity ? left.filter((c) => c.rarity === rarity) : left;
+    chosen.push(weighted(same) ? weightedPick(rng, same, (c) => (begun.has(c.style ?? "") ? favour : 1)) : pick(rng, same));
   }
   return (own ? shuffle(rng, chosen) : chosen).map((c) => ({ id: c.id, upgraded: false }));
 }
@@ -212,14 +226,19 @@ export function migrateRun(run: RunState): RunState {
   return run;
 }
 
-/** Tire un objet à usage unique (on peut en avoir plusieurs du même). */
+/** Tire un objet à usage unique, différent des derniers sortis. */
 function rollSupply(run: RunState, content: Content, exclude: string[] = []): string | null {
-  const all = Object.values(content.supplies).filter((s) => !exclude.includes(s.id));
+  const recent = run.recentSupplies ??= [];
+  const open = Object.values(content.supplies).filter((s) => !exclude.includes(s.id));
+  const fresh = open.filter((s) => !recent.includes(s.id)), all = fresh.length ? fresh : open;
   const weights = content.rules.supplies.rarity;
   const rarities = REWARD_RARITIES.filter((r) => weights[r] > 0 && all.some((s) => s.rarity === r));
   if (!rarities.length) return null;
   const rarity = weightedPick(run.rng.supply, rarities, (r) => weights[r]);
-  return pick(run.rng.supply, all.filter((s) => s.rarity === rarity)).id;
+  const id = pick(run.rng.supply, all.filter((s) => s.rarity === rarity)).id;
+  recent.push(id);
+  recent.splice(0, Math.max(0, recent.length - content.rules.supplies.no_repeat));
+  return id;
 }
 /** Met un objet dans les poches ; si elles sont pleines, le joueur choisit ce qu'il garde. */
 export function gainSupply(run: RunState, content: Content, id: string): void {
@@ -312,7 +331,7 @@ export function drawExercise(run: RunState, content: Content, tags: string[], ra
   const tier = currentTier(run);
   const up = range ? 0 : rereadQuiz(run, content, tier);
   const [lo, hi] = range ?? difficultyRange(content.rules, run.act, tier, run.wrongStreak);
-  const r: [number, number] = [Math.min(5, lo + up), Math.min(5, hi + up)];
+  const r: [number, number] = [Math.max(1, Math.min(5, lo + up)), Math.max(1, Math.min(5, hi + up))];
   const all = tags.includes("any") ? content.rules.themes.map((t) => t.id) : tags;
   return pickExercise(content.exercises, { tags: all, level: run.level, range: r }, run.quiz, run.rng.quiz, content.rules.quiz.recent_window, content.models);
 }

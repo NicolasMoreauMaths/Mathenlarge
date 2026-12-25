@@ -217,7 +217,8 @@ add("total-pourcentage", ["pourcentages", "probleme"], { "5e": 5, "4e": 4 }, (d)
     type: "numeric", prompt: `${place}, ${q} % des ${who}, ce qui fait ${k} personnes. Combien y a-t-il de personnes en tout ?`, answer: tot,
     hint: `${q} % correspond à ${k} personnes. À combien correspond la totalité, c'est-à-dire 100 % ?`,
     solution_table: [["Pourcentage", `${q}`, "100"], ["Personnes", `${k}`, "?"]],
-    solution_steps: [`On passe de ${q} à 100 en multipliant par ${n(100 / q)}.`, `$${k} * ${n(100 / q)} = ${tot}$ personnes.`],
+    // 100 : 30 ne tombe pas juste : on passe par 10 %
+    solution_steps: q === 30 ? [`10 %, c'est trois fois moins que 30 % : $${k} : 3 = ${k / 3}$ personnes.`, `100 %, c'est dix fois plus que 10 % : $${k / 3} * 10 = ${tot}$ personnes.`] : [`On passe de ${q} à 100 en multipliant par ${n(100 / q)}.`, `$${k} * ${n(100 / q)} = ${tot}$ personnes.`],
   };
 });
 

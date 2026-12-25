@@ -25,6 +25,7 @@ import type { Preuve, Question } from "./preuve.ts";
 import type { Perso } from "./perso.ts";
 import { PERSOS } from "./persos/index.ts";
 import { relique } from "./reliques.ts";
+import { ETATS_DE_STYLE, coupDeStyle, depenser, effacerCarte, etatDeStyle } from "./styles.ts";
 import { Scene, douce, hasard, lance, parmi, rebond } from "./scene.ts";
 import type { Nom, Point } from "./scene.ts";
 import { BLANC, FEUILLE, FLAMME, FUMEES, GOUTTES, GRIS, JETS, NUIT, OR, ROUGE, TACHES, VERT, VIOLET, css } from "./teintes.ts";
@@ -35,7 +36,7 @@ const GESTE = new Map((Object.entries(gestes) as [Geste, string[]][]).flatMap(([
 export type Zone = Point & { l: number; bas: number };
 /** Un bout du monstre, sa place de départ et sa direction depuis le centre. */
 export type Morceau = { m: Mesh; x: number; y: number; dx: number; dy: number };
-export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean; /** ce que la bonne réponse permet de montrer */ preuve: Preuve | null };
+export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean; /** ce que la bonne réponse permet de montrer */ preuve: Preuve | null; /** ce que la carte vient de dépenser : gouttes d'encre, points */ verse: number };
 /** Une encre foncée est bue par le papier : la tache doit rester pâle, on lit par-dessus. */
 const sombre = (c: number): boolean => (c >> 16) + ((c >> 8) & 255) + (c & 255) < 380;
 /** Le dessin sans ce que les effets ont pu lui ajouter. */
@@ -225,6 +226,7 @@ export class Spectacle {
         if (ev.stacks <= 0 || !def) return;
         if (this.tenu && ev.target !== "player" && el && OBJETS[this.tenu.id]?.touche) { await OBJETS[this.tenu.id]!.touche!(this, this.tenu, z(), el); if (ev.status === "tache") void this.s.pause(260).then(() => this.marquer()); return; }
         if (this.assaut && ev.target === "player" && !this.assaut.i) await this.porter(z());
+        if (ev.target === "player" && !this.tenu && !this.enAttente && def.kind === "buff" && ETATS_DE_STYLE.includes(ev.status)) { await this.rendre(z()); await etatDeStyle(this, ev.status, z()); return; }
         if (ev.target === "player" && this.perso.etat && await this.perso.etat(this, ev.status, z())) return;
         if (this.carte?.dessin && this.carte.suite === 0 && !this.enAttente) await (ev.target === "player" ? this.rendre(z()) : this.voler(this.carte, z()));
         if (def.kind === "debuff") { if (ev.status === "tache") { this.eclabousser(z(), 0.8); void this.s.pause(260).then(() => this.marquer()); } else this.brouillard(z()); }
@@ -251,6 +253,8 @@ export class Spectacle {
       case "supply": this.poserCarte(); this.assaut = null; hote.son("supply.use", ev.id); this.tenu = await sortir(this, ev.id); await OBJETS[ev.id]?.emploi(this, this.tenu, this.heros()); return;
       case "relic": hote.son("relic.trigger", ev.id); await relique(this, ev.id); return;
       case "add_card": if (this.assaut && !this.assaut.i) await this.porter(this.heros()); return;
+      case "exhaust": await effacerCarte(this, document.querySelector<HTMLElement>(`.hand [data-uid="${ev.uid}"]`)); return;
+      case "spend": if (this.carte) this.carte.verse = ev.amount; await depenser(this, ev.what, ev.amount, this.carte); return;
       case "turn": this.assaut = null; if (ev.turn > 1) { this.discrete("stylo-quatre-couleurs"); this.discrete("cahier-neuf"); } return;
       case "draw": case "energy": if (!this.enAttente) this.poserCarte(); return;
       case "end": this.poserCarte(); if (ev.result === "won") this.fete(); else await this.moment("noyer"); return;
@@ -334,7 +338,7 @@ export class Spectacle {
     const p = this.perso.c, r = main?.getBoundingClientRect(), h = this.heros();
     const de = r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.3 } : h;
     const t = Math.max(84, Math.min(140, innerWidth * 0.2)), a = { x: h.x + h.l * 0.55, y: Math.max(h.y - h.l * 0.75 - t * 0.2, (document.querySelector(".hud")?.getBoundingClientRect().bottom ?? 0) + t * 0.62) };
-    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false, preuve: null };
+    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false, preuve: null, verse: 0 };
     this.carte = c;
     c.pret = (async () => {
       const d = c.dessin = this.s.poser(await this.texture(hote.svgs[art] ?? "", 240, true), { ...de, taille: t });
@@ -416,6 +420,7 @@ export class Spectacle {
     if (c.rate) { this.tacheMonstre(z, 0.55, GRIS); this.gouttes(z, 6, 0.7, GRIS); return; }
     // la réponse a déjà frappé à sa façon : pas de deuxième geste par-dessus
     if (montre) this.choc(z, f * 0.7, p.vif);
+    else if (coupDeStyle(this, c.geste, z, f, c.verse)) { /* le coup propre à la carte */ }
     else if (!this.perso.coup?.(this, c, z, el, f)) {
       if (c.geste === "plume") this.trait(z, f);
       else if (c.geste === "eclair") this.foudre(z, f);

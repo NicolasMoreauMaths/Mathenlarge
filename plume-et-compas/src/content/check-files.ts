@@ -20,6 +20,7 @@ export function citedDrawings(c: Content): [string, string][] {
     ...c.texts.help.map((x): [string, string] => [x.icon, `aide « ${x.title} »`]),
     ...c.achievements.map((x): [string, string] => [x.icon, `succès ${x.id}`]),
     ...Object.values(c.supplies).map((x): [string, string] => [x.art, `objet à usage unique ${x.id}`]),
+    [c.rereads.gentle.icon, "coup de pouce"],
     ...c.rereads.levels.map((x): [string, string] => [x.icon, `relecture ${x.id}`]),
     ...c.daily.modifiers.map((x): [string, string] => [x.icon, `modificateur ${x.id}`]),
     ...settings.flatMap((x): [string, string][] => (x.icon ? [[x.icon, `réglage ${x.id}`]] : [])),

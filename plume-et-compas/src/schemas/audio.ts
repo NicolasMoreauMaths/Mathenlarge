@@ -20,6 +20,7 @@ export const CUES = [
   "attack.bite", "attack.throw", "attack.punch", "attack.jump", "attack.roll", "attack.slide", "attack.fall", "attack.whip",
   "attack.slash", "attack.beam", "attack.cloud", "attack.wave", "attack.void", "attack.bang", "attack.zap",
   "supply.use", "reward.flip", "reward.rare", "reward.legend", "card.copy", "map.path", "lock.open", "lock.stuck", "ink.flood",
+  "card.erase", "ink.pour", "points.join",
 ] as const;
 export type Cue = (typeof CUES)[number];
 

@@ -1,4 +1,4 @@
-// Les 9 élites : une entrée courte et un grand coup chacune. Plus simple que
+// Les 12 élites : une entrée courte et un grand coup chacune. Plus simple que
 // pour un boss, mais on reconnaît tout de suite à qui on a affaire.
 
 import { Graphics } from "pixi.js";
@@ -203,6 +203,73 @@ export const ELITES: Record<string, Elite> = {
       await s.s.anim(240, (u) => m.forEach((x, i) => { const e = lance(Math.min(1, Math.max(0, u * 1.5 - (4 - i) * 0.12))); x.position.set(mix(de[i]!, sur.x, e), mix(y, sur.y, e) - Math.sin(e * PI) * 60); x.rotation = e * (i - 2) * 0.8; x.scale.set(k[i]! * (1 + e * 0.6)); }));
       s.s.arret(80); s.secouer(20); onde(s, sur, sur.l * 1.5, ROUGE); fumer(s, sur, 8, sur.l * 0.6, 0x5d6079, 260);
       for (const x of m) s.s.lancer(x, { x: 0, y: 0, taille: 1, vx: hasard(-480, 480), vy: hasard(-720, -300), poids: 1400, vrille: hasard(-8, 8), vie: 0.8, sol: sur.bas });
+    },
+  },
+  "telephone-vibreur": {
+    nuit: 0x0f1a2c, lueur: 0x8fb8de,
+    async entree(s, { b, k, o, t }) {
+      // il vibre et avance tout seul, comme sur une table
+      for (let i = 0; i < 3; i++) {
+        const de = mix(-t * 0.5, o.x, i / 3), a = mix(-t * 0.5, o.x, (i + 1) / 3); onde(s, { x: a, y: o.y + t * 0.4 }, t * 0.35, 0x8fb8de, 260);
+        await s.s.anim(190, (u) => { b.position.set(mix(de, a, u) + hasard(-1, 1) * t * 0.018, o.y + hasard(-1, 1) * t * 0.012); b.rotation = Math.sin(u * 60) * 0.07; });
+      }
+      b.rotation = 0; onde(s, o, t * 0.8, BLANC); await s.s.anim(180, (u) => b.scale.set(k * (1 + 0.1 * Math.sin(u * PI))));
+    },
+    async coup(s, z, sur) {
+      // DRING : les pastilles rouges se multiplient autour du personnage, puis tout sonne d'un coup
+      const n = s.s.nombre(9) + 3, l = Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * PI - PI / 2, t = sur.l * 0.42; return { b: s.s.poser(mot(["1", "7", "42", "99+"][i % 4]!, ROUGE), { x: z.x, y: z.y, taille: t }), a, k: 0 }; }); for (const x of l) x.k = x.b.scale.x;
+      const r = sur.l * 0.95, place = (x: { a: number }, q: number): Point => ({ x: Math.max(26, Math.min(innerWidth - 26, sur.x + Math.cos(x.a) * r * q)), y: sur.y + Math.sin(x.a) * r * 0.8 * q });
+      await s.s.anim(430, (u) => l.forEach((x, i) => { const v = Math.min(1, Math.max(0, u * 2 - i / n)), p = place(x, 1), e = douce(v); x.b.position.set(mix(z.x, p.x, e), mix(z.y, p.y, e) - Math.sin(v * PI) * 40); x.b.scale.set(x.k * Math.max(0.01, rebond(v))); }));
+      await s.s.anim(170, (u) => l.forEach((x) => { const p = place(x, 1); x.b.position.set(p.x + hasard(-5, 5), p.y + hasard(-5, 5)); x.b.scale.set(x.k * (1 + 0.25 * u)); }));
+      await s.s.anim(100, (u) => l.forEach((x) => { const p = place(x, 1 - lance(u)); x.b.position.set(p.x, p.y); }));
+      s.s.arret(70); s.secouer(17); for (let i = 0; i < 3; i++) void s.s.pause(1 + i * 80).then(() => onde(s, sur, sur.l * (0.9 + i * 0.35), i % 2 ? BLANC : ROUGE, 420));
+      for (const x of l) s.s.lancer(x.b, { x: 0, y: 0, taille: 1, vx: hasard(-520, 520), vy: hasard(-640, -160), poids: 1200, vrille: hasard(-8, 8), vie: hasard(0.5, 0.8), vers: 0.6 });
+    },
+  },
+  "caddie-des-soldes": {
+    nuit: 0x2a0f10, lueur: 0xf3b32a,
+    async entree(s, { b, k, o, t }) {
+      // il dérape à travers le rayon et pile net
+      let u0 = 0;
+      await s.s.anim(520, (u) => { const e = douce(u); b.position.set(mix(innerWidth + t * 0.6, o.x, e), o.y); b.rotation = -0.22 * (1 - e); if (u - u0 > 0.06) { u0 = u; fumer(s, { x: b.x + t * 0.3, y: o.y + t * 0.42 }, 2, t * 0.14, 0xc9b98f, 90); } });
+      s.secouer(10); await s.s.anim(300, (u) => { const e = Math.sin(u * PI) * (1 - u); b.rotation = 0.28 * e; b.y = o.y - t * 0.08 * e; });
+      for (let i = s.s.nombre(7); i--;) s.s.grain(mot(parmi(["−20 %", "−50 %", "+20 %"]), ROUGE), { x: o.x, y: o.y - t * 0.2, taille: t * 0.26, vx: hasard(-420, 420), vy: hasard(-760, -380), poids: 1100, vrille: hasard(-3, 3), vie: 1 });
+      b.scale.set(k);
+    },
+    async coup(s, z, sur, el) {
+      // il recule, fonce, et déverse ses étiquettes sur le personnage
+      const d = await double(s, el, z), sens = Math.sign(sur.x - z.x) || -1, dy = sur.bas - z.bas; let u0 = 0;
+      await s.s.anim(240, (u) => { d.b.x = z.x - sens * z.l * 0.3 * douce(u) + Math.sin(u * 60) * 3; d.b.rotation = -sens * 0.12 * u; });
+      const de = d.b.x, a = { x: sur.x - sens * z.l * 0.35, y: z.y + dy };
+      await s.s.anim(230, (u) => { const e = lance(u); d.b.position.set(mix(de, a.x, e), mix(z.y, a.y, e)); d.b.rotation = sens * 0.1; if (u - u0 > 0.08) { u0 = u; s.s.grain("trace", { x: d.b.x - sens * z.l * 0.3, y: d.b.y + hasard(-0.2, 0.3) * z.l, taille: z.l * 0.7, tour: PI / 2, teinte: ROUGE, alpha: 0.6, couche: "bas", vx: 0, vy: 0, vie: 0.25 }); } });
+      s.s.arret(80); s.secouer(20); onde(s, sur, sur.l * 1.4, OR); fumer(s, { x: sur.x, y: sur.bas }, 7, sur.l * 0.5, 0xc9b98f, 200);
+      for (let i = s.s.nombre(14); i--;) s.s.grain(mot(parmi(["−20 %", "−50 %", "+20 %", "=96 %"]), parmi([ROUGE, 0xc07a00])), { x: sur.x, y: sur.y - sur.l * 0.2, taille: sur.l * hasard(0.4, 0.62), vx: hasard(-560, 560), vy: hasard(-820, -260), poids: 1300, vrille: hasard(-5, 5), vie: hasard(0.8, 1.2), sol: sur.bas, attente: hasard(0, 0.12) });
+      void s.s.anim(200, (u) => { d.b.rotation = sens * (0.1 + 0.5 * Math.sin(u * PI)); }).then(() => s.s.anim(330, (u) => { const e = douce(u); d.b.position.set(mix(a.x, z.x, e), mix(a.y, z.y, e)); d.b.rotation = 0; })).then(() => d.rendre());
+    },
+  },
+  "train-des-raccourcis": {
+    nuit: 0x0f2422, lueur: 0x2f9c8f,
+    async entree(s, { b, o, t }) {
+      // tchou tchou : il entre en gare dans un nuage de vapeur
+      const g = new Graphics(), y = o.y + t * 0.29; s.s.ajouter(g, "bas"); let u0 = 0;
+      await s.s.anim(780, (u) => {
+        const e = douce(u), r = Math.min(1, u * 2.5); b.position.set(mix(innerWidth + t * 0.7, o.x, e), o.y + Math.abs(Math.sin(u * 26)) * t * 0.015);
+        g.clear(); for (let x = innerWidth; x > innerWidth * (1 - r); x -= t * 0.14) g.moveTo(x, y - 6).lineTo(x - t * 0.03, y + 16).stroke({ width: 8, color: 0x8a5a1c, cap: "round" });
+        g.moveTo(innerWidth, y).lineTo(innerWidth * (1 - r), y).stroke({ width: 7, color: 0xcfc3a6 });
+        if (u - u0 > 0.05) { u0 = u; fumer(s, { x: b.x - t * 0.36, y: o.y - t * 0.32 }, 2, t * 0.2, 0xe9dfc8, 130); }
+      });
+      s.secouer(8); for (const c of [-1, 1]) fumer(s, { x: o.x + c * t * 0.3, y: o.y + t * 0.34 }, 6, t * 0.24, BLANC, 300);
+      await s.s.anim(220, (u) => { b.x = o.x - Math.sin(u * PI) * t * 0.03; g.alpha = 1 - u; }); g.destroy();
+    },
+    async coup(s, z, sur, el) {
+      // les rails coupent au plus court, et il passe dessus à toute vapeur
+      const d = await double(s, el, z), sens = Math.sign(sur.x - z.x) || -1, g = new Graphics(), a = { x: z.x, y: z.bas }, v = { x: sur.x + sens * sur.l * 0.2, y: sur.bas }, w = Math.atan2(v.y - a.y, v.x - a.x), long = Math.hypot(v.x - a.x, v.y - a.y), n = { x: -Math.sin(w), y: Math.cos(w) }; let u0 = 0; s.s.ajouter(g, "bas");
+      const rails = (u: number): void => { g.clear(); for (let q = 0; q <= long * u; q += 26) { const x = a.x + Math.cos(w) * q, y = a.y + Math.sin(w) * q; g.moveTo(x - n.x * 13, y - n.y * 13).lineTo(x + n.x * 13, y + n.y * 13).stroke({ width: 8, color: 0x8a5a1c, cap: "round" }); } for (const c of [-8, 8]) g.moveTo(a.x + n.x * c, a.y + n.y * c).lineTo(a.x + Math.cos(w) * long * u + n.x * c, a.y + Math.sin(w) * long * u + n.y * c).stroke({ width: 5, color: NUIT }); };
+      await s.s.anim(300, (u) => { rails(douce(u)); d.b.x = z.x + Math.sin(u * 60) * 4; if (Math.random() < 0.5) fumer(s, { x: z.x - z.l * 0.36, y: z.y - z.l * 0.3 }, 1, z.l * 0.22, 0xe9dfc8, 120); });
+      const penche = Math.cos(w) < 0 ? w - PI : w, inc = Math.max(-0.5, Math.min(0.5, penche > PI ? penche - 2 * PI : penche < -PI ? penche + 2 * PI : penche)), dy = z.y - z.bas, g2 = Math.max(1, (sur.l * 1.25) / z.l);
+      await s.s.anim(260, (u) => { const e = lance(u), t = mix(1, g2, e); d.b.position.set(mix(z.x, sur.x, e), mix(z.bas, sur.bas, e) + dy * t); d.b.scale.set(d.k * t); d.b.rotation = inc * Math.min(1, u * 5); if (u - u0 > 0.06) { u0 = u; fumer(s, { x: d.b.x - z.l * 0.3, y: d.b.y - z.l * 0.3 }, 2, z.l * 0.24, 0xe9dfc8, 110); } });
+      s.s.arret(80); s.secouer(22); onde(s, sur, sur.l * 1.5, VERT); fumer(s, sur, 9, sur.l * 0.6, BLANC, 300); gicler(s, sur, 14, 620, [OR, ROUGE, NUIT]);
+      void s.s.anim(420, (u) => { const e = douce(u), t = mix(g2, 1, e); d.b.position.set(mix(sur.x, z.x, e), mix(sur.bas, z.bas, e) + dy * t); d.b.scale.set(d.k * t); d.b.rotation = inc * (1 - e); g.alpha = 1 - u; }).then(() => { g.destroy(); d.rendre(); });
     },
   },
 };

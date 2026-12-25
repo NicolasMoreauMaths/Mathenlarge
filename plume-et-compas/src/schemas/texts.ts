@@ -13,7 +13,7 @@ import { CARD_KEYWORDS } from "./cards.ts";
 import { FIGURE_ASKS } from "./figure.ts";
 import { ROOM_TYPES } from "./rules.ts";
 
-const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse"] as const;
+const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse", "exhaust_hand", "spend_energy", "spend_status"] as const;
 const RUN_EFFECT_KEYS = [
   "gold_gain", "gold_loss", "heal", "heal_percent", "lose_hp", "max_hp_gain", "max_hp_loss",
   "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic", "gain_supply", "copy_card", "gain_card_rarity",
@@ -34,13 +34,17 @@ export const Texts = z.strictObject({
   cheaper: Text,
   tiers: z.record(z.enum(TIERS), Text),
   keywords: z.record(z.enum(CARD_KEYWORDS), Labelled),
+  /** ce que veut dire « effacer une carte » */
+  exhaust_note: Text,
+  /** sous une carte agrandie ; {style} : sa façon de jouer */
+  card_style: Text,
   rooms: z.record(z.enum(ROOM_TYPES), Labelled),
   intents: z.record(z.enum(["attack", "defend", "buff", "debuff"]), Text),
   affinities: z.strictObject({ weak: Labelled, resist: Labelled }),
   effects: z.strictObject({
     card: Phrases, enemy: Phrases, hits: Text,
     /** ce qui fait grandir une carte ; bonus_note : explication sous la carte ({bonus} {max}) */
-    bonus: z.strictObject({ streak: Text, block: Text, status_self: Text, status_target: Text }),
+    bonus: z.strictObject({ streak: Text, block: Text, status_self: Text, status_target: Text, played: Text, energy: Text, exhausted: Text }),
     bonus_note: Text,
   }),
   targets: z.strictObject({ card: Targets, enemy: Targets }),
@@ -67,10 +71,15 @@ export const Texts = z.strictObject({
     figure: z.record(z.enum(FIGURE_ASKS), Text),
     /** légende du dessin corrigé */
     figure_wrong: Text,
+    /** lignes pointillées qui suivent le doigt ou la souris sur un graphique à lire */
+    guide: Text, guide_touch: Text,
+    /** dessin agrandi (téléphone) */
+    zoom: Text, zoom_close: Text,
+    calculator: z.strictObject({ title: Text, open: Text, close: Text, note: Text, error: Text, clear: Text, inverse: Text }),
   }),
   campfire: z.strictObject({ title: Text, text: Text, rest: Labelled, revise: Labelled }),
   /** objets à usage unique */
-  supplies: z.strictObject({ title: Text, lead: Text, empty: Text, slot: Text, use: Text, aim: Text, drop: Text, later: Text, found: Text, full: Text, full_text: Text, swap: Text, leave: Text }),
+  supplies: z.strictObject({ title: Text, lead: Text, empty: Text, slot: Text, use: Text, aim: Text, drop: Text, later: Text, found: Text, /** au-dessus de l'objet à garder laissé par une élite */ elite: Text, full: Text, full_text: Text, swap: Text, leave: Text }),
   shop: z.strictObject({ title: Text, text: Text, remove: Labelled }),
   ending: z.strictObject({
     victory: Labelled,

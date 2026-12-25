@@ -6,13 +6,13 @@ import type { Tier } from "../schemas/common.ts";
 import type { RereadLevel, RereadRule } from "../schemas/rereads.ts";
 import type { Tally } from "./progress.ts";
 
-type WithReread = { reread?: number };
+type WithReread = { reread?: number; gentle?: boolean };
 
 /** Les règles en vigueur : toutes celles jusqu'à la relecture choisie. */
 export const rereadLevels = (content: Content, reread = 0): RereadLevel[] => content.rereads.levels.slice(0, reread);
 
 function rulesOf<T extends RereadRule["type"]>(run: WithReread, content: Content, type: T): Extract<RereadRule, { type: T }>[] {
-  return rereadLevels(content, run.reread).map((l) => l.rule).filter((r): r is Extract<RereadRule, { type: T }> => r.type === type);
+  return [...(run.gentle ? content.rereads.gentle.rules : []), ...rereadLevels(content, run.reread).map((l) => l.rule)].filter((r): r is Extract<RereadRule, { type: T }> => r.type === type);
 }
 
 /** Un réglage hors combat (prix, repos…) après les règles de la relecture. */
