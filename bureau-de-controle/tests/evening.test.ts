@@ -19,7 +19,7 @@ const household = HouseholdFile.parse({
   events: [{ day: 2, text: "prime", money: 7 }],
 });
 const base = fakeContent();
-const content = { ...base, household, story: { ...base.story, goal: { ...base.story.goal, count: 2 } }, visitors: { ...base.visitors, souvenirs: [{ kind: "mug" as const, label: "tasse", price: 6 }] } };
+const content = { ...base, household, story: { ...base.story, goal: { ...base.story.goal, count: 2 } }, visitors: { ...base.visitors, souvenirs: [{ kind: "mug" as const, label: "tasse", price: 6, says: "Il est chaud." }] } };
 /** Une carrière arrêtée le soir du jour n. */
 const night = (balance: number, o: Partial<Career> = {}, day = 1): Career => ({ ...newCareer(content, { level: "5e", seed: "S" }), balance, evening: day, next_day: day + 1, ...o });
 const pay = (c: Career, expenses: string[] = [], souvenirs: "mug"[] = []) => settleEvening(content, c, { expenses, souvenirs });
