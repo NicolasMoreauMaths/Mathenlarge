@@ -59,10 +59,24 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
   lancement ; le site ne paie chacun qu'une fois.
 - Sur iPhone et iPad, hors de l'appli, `../xp-ateliers.js` affiche de lui-même le message « Pour garder ta partie ».
 
+## Écrire une mission
+
+L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`npm run validate`) :
+
+- une mission dit le **but**, jamais la recette : 110 caractères au plus, et pas plus de deux valeurs de la solution ;
+- le script de départ est vide (juste le chapeau), sauf quand la scène demande de **réparer** un script saboté ;
+- même règle pour les défis et les hors-série.
+
+Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet ».
+Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
+Les coordonnées se lisent sur le repère, on ne les dicte pas.
+
 ## Téléphone
 
 - Un téléphone (tactile, petit côté de 600 px au plus) reçoit la classe `tel` et une mise en page à part, `ui/phone.css`. L'ordinateur
   et la tablette n'en voient rien. Dans les autres feuilles, une règle « écran étroit » doit exclure le téléphone.
+- L'encadré de mission s'ajuste seul (`fitText`) : le texte rétrécit un peu, puis défile. `text-size-adjust: 100%` empêche Safari de
+  grossir les textes quand le téléphone est couché : ne pas le retirer.
 - On y joue toujours couché : `ui/phone.ts` affiche « Tourne ton téléphone », et peut coucher la page si la rotation est bloquée.
 - Les gestes d'enquête (`ui/gestures.css`) sont mesurés en `rem` ; la construction les multiplie par `--g`, que le téléphone réduit
   quand un mécanisme déborde. Même chose pour `vw` et `vh`, qui passent par `--vw` et `--vh`.
@@ -72,6 +86,18 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 
 - L'histoire principale reste au programme de la classe, et chaque nouveauté de l'année arrive après quelques scènes de révision.
   Ce qui dépasse le programme va dans un **hors-série** (défi `hors-serie`), facultatif et annoncé comme tel.
+- **Niveau visé par classe.** Référence : les « attendus de fin d'année » d'Éduscol (mathématiques, « Écrire, mettre au point, exécuter
+  un programme ») et les programmes des cycles 3 et 4. Quand les deux diffèrent, on retient l'année la plus tardive.
+
+  | Classe | Dans l'histoire | Pas encore |
+  |---|---|---|
+  | 6e | suite d'instructions, déplacements, remettre dans l'ordre | boucle, message, calcul |
+  | 5e | « répéter … fois », demander et utiliser la réponse, un calcul | message, « si », modifier une boîte |
+  | 4e | « si », « si/sinon », boîtes, réagir à un message (à partir de la scène 4) | « et », « ou », bloc personnalisé |
+  | 3e | conditions composées, « répéter jusqu'à », bloc personnalisé, plusieurs scripts | listes |
+
+  Avant la 4e, on *dit* un mot et le décor répond (réaction `said`) : aucun « envoyer à tous ». Les tests vérifient ces limites,
+  la longueur des solutions (6e : 5 blocs au plus ; 3e : 9) et que plusieurs bonnes façons d'écrire sont acceptées.
 - En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.

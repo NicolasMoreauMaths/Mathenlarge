@@ -66,3 +66,11 @@ export function fitGesture(area: HTMLElement): void {
   const fit = () => { if (!area.isConnected) return; let k = 1; area.style.setProperty("--g", "1"); while (k > 0.6 && spills()) { k -= 0.05; area.style.setProperty("--g", k.toFixed(2)); } };
   fit(); area.addEventListener("load", fit, true); area.closest(".examen")?.addEventListener("animationend", fit, { once: true });
 }
+
+/** Rétrécit le texte d'un encadré tant qu'il ne tient pas dedans. À la taille minimale, `text` défile, et un fondu le montre. */
+export function fitText(box: HTMLElement, text: HTMLElement): void {
+  if (!phone) return;
+  const spills = () => text.scrollHeight > text.clientHeight + 1;
+  const fit = () => { if (!box.isConnected || !box.clientHeight) return; let k = 1; box.style.setProperty("--t", "1"); while (k > 0.88 && spills()) { k -= 0.04; box.style.setProperty("--t", k.toFixed(2)); } text.classList.toggle("defile", spills()); };
+  fit(); new ResizeObserver(fit).observe(box.parentElement!); text.addEventListener("scroll", () => text.classList.toggle("defile", text.scrollTop + text.clientHeight < text.scrollHeight - 4));
+}

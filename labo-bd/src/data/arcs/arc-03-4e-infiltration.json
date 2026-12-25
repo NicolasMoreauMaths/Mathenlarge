@@ -11,7 +11,7 @@
     "Choisir avec « si … alors … sinon »",
     "Ranger, modifier et lire une valeur dans une variable",
     "Compter ce qui se passe dans une scène",
-    "Compléter et réparer un programme donné"
+    "Réparer un programme en suivant ses variables pas à pas"
   ],
   "finale_panels": [
     {
@@ -82,7 +82,7 @@
           "layout": { "span": 3, "tilt": -1 },
           "shot": "gros-plan",
           "actors": [{ "who": "hero", "pose": "réfléchit", "x": 45 }],
-          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Attendre, bondir. Attendre, bondir. Ça se répète..." }]
+          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Si je bouge au mauvais moment, je finis grillé." }]
         }
       ],
       "search_backdrop": "couloir-laser",
@@ -92,9 +92,12 @@
           "kind": "machine",
           "name": "Boîtier du laser",
           "hotspot": { "x": 8, "y": 30, "w": 18, "h": 24 },
-          "text": "Des rayons en rang, et un seul interrupteur pour tous.",
-          "interaction": { "type": "flip", "back_text": "Ils s'éteignent tous ensemble, un court instant, toutes les 2 secondes." },
-          "reveals": [{ "id": "rythme", "value": 2, "evidence": "Ils s'éteignent tous ensemble, un court instant, toutes les 2 secondes." }]
+          "text": "Des rayons en rang. Ils ne s'éteignent jamais tous ensemble.",
+          "interaction": {
+            "type": "flip",
+            "back_text": "Toutes les 2 secondes, un rayon sur deux s'éteint un court instant. Ensuite, c'est au tour des autres."
+          },
+          "reveals": [{ "id": "rythme", "value": 2, "evidence": "Toutes les 2 secondes, un rayon sur deux s'éteint un court instant." }]
         },
         {
           "id": "carnet-technicien",
@@ -131,7 +134,7 @@
         "derivation": { "op": "quotient", "facts": ["distance", "bond"] },
         "also_needed": ["rythme"],
         "wrong": "Les rayons crépitent. Combien de fois 80 pas dans la distance ?",
-        "mission": "Les rayons s'éteignent un instant toutes les 2 secondes. Répète 4 fois : attendre 2 secondes, puis avancer de 80 pas."
+        "mission": "Traverse le couloir sans toucher les rayons."
       },
       "stage": {
         "backdrop": "couloir-laser",
@@ -161,7 +164,7 @@
             "h": 160,
             "state": "on",
             "hazard": true,
-            "cycle": { "on": 1, "off": 1, "phase": 1.3 },
+            "cycle": { "on": 3, "off": 1, "phase": 1.3 },
             "blocked_text": "Le rayon te touche en plein passage. Ta cape fume un peu.",
             "gag": "cape-en-feu"
           },
@@ -175,7 +178,7 @@
             "h": 160,
             "state": "on",
             "hazard": true,
-            "cycle": { "on": 1, "off": 1, "phase": 1.3 },
+            "cycle": { "on": 3, "off": 1, "phase": 3.3 },
             "blocked_text": "Le rayon te touche en plein passage. Ta cape fume un peu.",
             "gag": "cape-en-feu"
           },
@@ -189,7 +192,7 @@
             "h": 160,
             "state": "on",
             "hazard": true,
-            "cycle": { "on": 1, "off": 1, "phase": 1.3 },
+            "cycle": { "on": 3, "off": 1, "phase": 1.3 },
             "blocked_text": "Le rayon te touche en plein passage. Ta cape fume un peu.",
             "gag": "cape-en-feu"
           },
@@ -203,7 +206,7 @@
             "h": 160,
             "state": "on",
             "hazard": true,
-            "cycle": { "on": 1, "off": 1, "phase": 1.3 },
+            "cycle": { "on": 3, "off": 1, "phase": 3.3 },
             "blocked_text": "Le rayon te touche en plein passage. Ta cape fume un peu.",
             "gag": "cape-en-feu"
           },
@@ -215,16 +218,7 @@
         "reactions": []
       },
       "available_blocks": ["when_flag", "repeat", "wait", "move_steps"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "wait", "args": { "seconds": 2 } }, { "op": "move_steps", "args": { "steps": 80 } }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -247,7 +241,7 @@
         "cases": [
           {
             "id": "essai-1",
-            "label": "Les rayons viennent de s'éteindre",
+            "label": "Le premier rayon s'éteint dans 2 secondes",
             "setup": {},
             "goals": [
               {
@@ -260,7 +254,7 @@
           }
         ],
         "structure": [
-          { "type": "nested", "inside": "repeat", "any_of": ["move_steps"], "feedback": "Le même bond se répète : il va dans le creux de la boucle." }
+          { "type": "max_blocks", "count": 5, "feedback": "Ton script est trop long : 5 blocs au plus. Regarde bien, quelque chose s'y répète." }
         ]
       },
       "graduated_hints": [
@@ -273,13 +267,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le script de départ fait un seul bond. Quel bloc permet de le refaire sans le recopier ?",
+          "text": "Avant de bondir, il faut que le rayon devant toi s'éteigne. Écris un seul bond, au bon moment, et lance la scène.",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Entoure les deux blocs avec « répéter », puis règle le nombre de tours sur celui du cadenas.",
+          "text": "Un bond, c'est deux blocs : patienter, puis avancer. Un troisième bloc t'évite de tout recopier.",
           "cost": 8
         }
       ],
@@ -303,10 +297,18 @@
         {
           "id": "demi-tour",
           "title": "Demi-tour !",
-          "text": "Tu as oublié ton sac à l'entrée. Repars du tapis vert dans l'autre sens, au même rythme.",
+          "text": "Tu as oublié ton sac à l'entrée ! Repars du tapis vert dans l'autre sens, au même rythme.",
           "ban": [],
           "lend": ["turn_right", "turn_left"],
-          "patch": { "actors": { "hero": { "x": 140 } } },
+          "patch": {
+            "actors": { "hero": { "x": 140 } },
+            "zones": {
+              "rayon": { "cycle": { "on": 3, "off": 1, "phase": 3.3 } },
+              "rayon-2": { "cycle": { "on": 3, "off": 1, "phase": 1.3 } },
+              "rayon-3": { "cycle": { "on": 3, "off": 1, "phase": 3.3 } },
+              "rayon-4": { "cycle": { "on": 3, "off": 1, "phase": 1.3 } }
+            }
+          },
           "cases": [
             {
               "id": "essai-1",
@@ -337,7 +339,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le laser imprévisible",
-          "text": "Cette fois, le rythme du rayon change chaque nuit. Attends que la boîte « laser » contienne 0, puis traverse d'un trait : 320 pas.",
+          "text": "Cette fois, le rythme change chaque nuit. La boîte « laser » contient 0 quand le rayon est éteint. Le tapis vert est à 320 pas.",
           "ban": [],
           "structure": [
             {
@@ -348,11 +350,7 @@
             },
             { "type": "forbids", "ops": ["wait"], "feedback": "Une pause de durée fixe marche parfois, mais pas toutes les nuits." }
           ],
-          "starter_ast": {
-            "scripts": [
-              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [{ "op": "move_steps", "args": { "steps": 320 } }] }
-            ]
-          },
+          "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
               {
@@ -441,11 +439,7 @@
           "reactions": []
         },
         "available_blocks": ["when_flag", "wait_until", "wait", "move_steps", "equals", "greater", "less", "variable", "say_for"],
-        "starter_ast": {
-          "scripts": [
-            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [{ "op": "move_steps", "args": { "steps": 320 } }] }
-          ]
-        },
+        "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
         "time_limit": 15,
         "cases": [
           {
@@ -582,7 +576,7 @@
         "derivation": { "op": "read", "fact": "mots" },
         "also_needed": ["dalle", "decalage"],
         "wrong": "Silence de l'autre côté. Règle le cylindre et reviens en arrière dans l'alphabet.",
-        "mission": "L'interphone te dit combien de dalles te séparent de la porte. Avance de ce nombre de dalles (40 pas chacune), puis dis « TOC TOC »."
+        "mission": "Trouve la porte, où qu'elle soit cette nuit, et toque."
       },
       "stage": {
         "backdrop": "couloir-noir",
@@ -635,16 +629,7 @@
         ]
       },
       "available_blocks": ["when_flag", "ask", "answer", "add", "multiply", "move_steps", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "ask", "args": { "question": "Combien de dalles ?" } }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -697,13 +682,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "L'interphone compte en dalles, « avancer » compte en pas. Quel calcul fait passer de l'un à l'autre ?",
+          "text": "Commence par demander la distance à l'interphone. Il compte en dalles, mais « avancer » compte en pas : comment passer de l'un à l'autre ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Dans la case de « avancer », mets une multiplication : la réponse d'un côté, la longueur d'une dalle de l'autre.",
+          "text": "La case de « avancer » accepte un calcul. Il doit contenir la réponse, sinon ton script ne marchera qu'une nuit sur dix.",
           "cost": 8
         }
       ],
@@ -750,7 +735,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "À tâtons",
-          "text": "Plus d'interphone : tu ne sais pas où est la porte. Avance par pas de 10 jusqu'à la toucher, puis dis « TOC TOC ».",
+          "text": "Plus d'interphone : tu ne sais pas où est la porte. Trouve-la à tâtons, par petits pas, puis toque.",
           "ban": [],
           "structure": [
             {
@@ -988,9 +973,9 @@
           "name": "Règlement arraché",
           "hotspot": { "x": 40, "y": 30, "w": 24, "h": 32 },
           "text": "Le règlement du sas, en morceaux.",
-          "interaction": { "type": "assemble", "pieces": ["Si le badge vaut 1,", "ouvrir le sas.", "Sinon,", "dire « On attend »."] },
+          "interaction": { "type": "assemble", "pieces": ["Si le badge vaut 1,", "dire « Ouverture ».", "Sinon,", "dire « On attend »."] },
           "reveals": [
-            { "id": "seul-cas", "value": "ouvrir le sas", "evidence": "Si le badge vaut 1, ouvrir le sas." },
+            { "id": "seul-cas", "value": "Ouverture", "evidence": "Si le badge vaut 1, dire « Ouverture »." },
             { "id": "annonce", "value": "On attend", "evidence": "Sinon, dire « On attend »." }
           ]
         },
@@ -1012,7 +997,7 @@
         "derivation": { "op": "read", "fact": "ferme" },
         "also_needed": ["badge", "seul-cas", "annonce"],
         "wrong": "Le sas claque. Retourne le mot du chef.",
-        "mission": "La question est déjà posée : le badge vaut-il 1 ? Si oui, envoie OUVRIR. Sinon, dis « On attend »."
+        "mission": "Programme le sas pour qu'il suive le règlement, que le badge soit valide ou non."
       },
       "stage": {
         "backdrop": "sas",
@@ -1046,39 +1031,23 @@
         "zones": [{ "id": "sas", "name": "Sas blindé", "kind": "door", "x": 120, "y": -20, "w": 60, "h": 160, "state": "on", "hazard": false }],
         "variables": [{ "name": "badge", "initial": 1, "note": "1 si le badge est valide, 0 sinon." }],
         "lists": [],
-        "messages": ["OUVRIR"],
+        "messages": [],
         "reactions": [
           {
             "id": "ouverture",
-            "when": { "type": "message", "message": "OUVRIR" },
+            "when": { "type": "said", "actor": "hero", "text": "Ouverture" },
             "given": [{ "type": "variable", "name": "badge", "equals": 1 }],
             "do": [{ "type": "zone", "zone": "sas", "state": "off" }, { "type": "onomatopoeia", "text": "PSCHHH !" }]
           },
           {
             "id": "interdit",
-            "when": { "type": "message", "message": "OUVRIR" },
+            "when": { "type": "said", "actor": "hero", "text": "Ouverture" },
             "do": [{ "type": "block", "text": "Ouverture interdite dans cette situation. La grille de secours tombe.", "gag": "cage" }]
           }
         ]
       },
-      "available_blocks": ["when_flag", "if_else", "equals", "variable", "broadcast", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [
-              {
-                "op": "if_else",
-                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "badge" } }, "b": 1 } } },
-                "body": [],
-                "else": []
-              }
-            ]
-          }
-        ]
-      },
+      "available_blocks": ["when_flag", "if_else", "equals", "variable", "say_for"],
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -1089,7 +1058,7 @@
               {
                 "op": "if_else",
                 "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "badge" } }, "b": 1 } } },
-                "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }],
+                "body": [{ "op": "say_for", "args": { "text": "Ouverture", "seconds": 2 } }],
                 "else": [{ "op": "say_for", "args": { "text": "On attend", "seconds": 2 } }]
               }
             ]
@@ -1114,14 +1083,18 @@
             "label": "Badge 0",
             "setup": { "variables": { "badge": 0 } },
             "goals": [
-              { "type": "message_count", "message": "OUVRIR", "count": 0, "feedback": "Badge à 0 : il ne fallait pas demander l'ouverture." },
+              { "type": "not_said", "actor": "hero", "text": "Ouverture", "feedback": "Badge à 0 : il ne fallait pas demander l'ouverture." },
               { "type": "said", "actor": "hero", "text": "On attend", "feedback": "Quand le sas doit rester fermé, il faut prévenir l'équipe." }
             ]
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["if_else"], "min": 1, "feedback": "Deux situations, deux réactions : garde le bloc « si, sinon »." },
-          { "type": "requires", "any_of": ["broadcast"], "min": 1, "feedback": "Le sas ne s'ouvre que s'il reçoit le message OUVRIR." }
+          {
+            "type": "requires",
+            "any_of": ["if_else"],
+            "min": 1,
+            "feedback": "Ce script réagit toujours de la même façon. Quel bloc sait choisir entre deux situations ?"
+          }
         ]
       },
       "graduated_hints": [
@@ -1129,13 +1102,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le bloc « si » a deux creux. Le script n'en joue qu'un seul : celui du haut si la réponse est oui, celui du bas si c'est non.",
+          "text": "Le bloc « si » a deux creux et n'en joue qu'un seul : celui du haut si c'est vrai, celui du bas si c'est faux. Quelle question lui poser ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Dans le creux du haut, « envoyer à tous OUVRIR ». Dans celui du bas, « dire » avec la phrase du règlement.",
+          "text": "Dans la case pointue, une comparaison avec la boîte « badge ». Ensuite, chaque ligne du règlement va dans son creux.",
           "cost": 8
         }
       ],
@@ -1172,7 +1145,7 @@
                   {
                     "op": "if",
                     "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "badge" } }, "b": 1 } } },
-                    "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }]
+                    "body": [{ "op": "say_for", "args": { "text": "Ouverture", "seconds": 2 } }]
                   },
                   {
                     "op": "if",
@@ -1188,7 +1161,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Double contrôle",
-          "text": "Brutus ajoute un voyant d'alarme. Si le badge vaut 1 et que l'alarme vaut 0, envoie OUVRIR. Dans tous les autres cas, dis « On attend ».",
+          "text": "Nouveau sas : c'est le message OUVRIR qui l'ouvre, si le badge vaut 1 et l'alarme 0. Dans tous les autres cas, dis « On attend ».",
           "ban": [],
           "structure": [
             {
@@ -1199,23 +1172,7 @@
             },
             { "type": "requires", "any_of": ["variable"], "min": 2, "feedback": "La condition doit lire les deux boîtes : « badge » et « alarme »." }
           ],
-          "starter_ast": {
-            "scripts": [
-              {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [
-                  {
-                    "op": "if_else",
-                    "args": { "condition": null },
-                    "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }],
-                    "else": [{ "op": "say_for", "args": { "text": "On attend", "seconds": 2 } }]
-                  }
-                ]
-              }
-            ]
-          },
+          "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
               {
@@ -1330,23 +1287,7 @@
           ]
         },
         "available_blocks": ["when_flag", "if", "if_else", "and", "or", "not", "equals", "variable", "broadcast", "say_for"],
-        "starter_ast": {
-          "scripts": [
-            {
-              "id": "hero-principal",
-              "actor": "hero",
-              "hat": { "op": "when_flag" },
-              "body": [
-                {
-                  "op": "if_else",
-                  "args": { "condition": null },
-                  "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }],
-                  "else": [{ "op": "say_for", "args": { "text": "On attend", "seconds": 2 } }]
-                }
-              ]
-            }
-          ]
-        },
+        "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
         "time_limit": 15,
         "cases": [
           {
@@ -1410,8 +1351,9 @@
       "level": "4e",
       "title": "Le compteur de sauts",
       "kind": "création",
-      "notions": ["Variable : mettre et ajouter", "Compter les tours"],
+      "notions": ["Variable : mettre et ajouter", "Compter ce qui se passe"],
       "new_words": [
+        { "word": "Message", "meaning": "Un signal envoyé par un script. Les scripts « quand je reçois » qui l'attendent démarrent aussitôt." },
         { "word": "Compteur", "meaning": "Une boîte dans laquelle on ajoute 1 chaque fois qu'il se passe quelque chose." },
         { "word": "Initialiser", "meaning": "Donner sa première valeur à une boîte, avant de s'en servir." }
       ],
@@ -1434,7 +1376,9 @@
           "layout": { "span": 3, "tilt": 1 },
           "shot": "moyen",
           "actors": [{ "who": "croquis", "pose": "réfléchit", "x": 60, "costume": "allumé" }],
-          "bubbles": [{ "kind": "radio", "who": "croquis", "text": "Ta boucle de sauts est presque prête. Mais l'arbitre veut un compte juste !" }]
+          "bubbles": [
+            { "kind": "radio", "who": "croquis", "text": "La course est prête, tu n'as plus qu'à sauter. Mais l'arbitre veut un compte juste !" }
+          ]
         },
         {
           "id": "case-3",
@@ -1442,7 +1386,7 @@
           "layout": { "span": 3, "tilt": -1 },
           "shot": "gros-plan",
           "actors": [{ "who": "hero", "pose": "en-garde", "x": 45 }],
-          "bubbles": [{ "kind": "speech", "who": "hero", "text": "Alors je compte : un de plus à chaque saut." }]
+          "bubbles": [{ "kind": "speech", "who": "hero", "text": "Et son compteur affiche déjà 7... avant même que je parte !" }]
         }
       ],
       "search_backdrop": "gymnase",
@@ -1456,9 +1400,9 @@
           "interaction": {
             "type": "trace",
             "path": [[24, 86], [24, 20], [76, 20], [76, 86]],
-            "hidden_text": "Un saut : monter de 60, avancer de 80, redescendre de 60."
+            "hidden_text": "À chaque barrière franchie, le tapis envoie le message SAUT."
           },
-          "reveals": [{ "id": "hauteur", "value": 60, "evidence": "monter de 60" }, { "id": "longueur", "value": 80, "evidence": "avancer de 80" }]
+          "reveals": [{ "id": "signal", "value": "SAUT", "evidence": "À chaque barrière franchie, le tapis envoie le message SAUT." }]
         },
         {
           "id": "plan-piste",
@@ -1480,19 +1424,19 @@
           "kind": "carnet",
           "name": "Carnet du coach",
           "hotspot": { "x": 74, "y": 28, "w": 18, "h": 24 },
-          "text": "Toujours reprendre son élan !",
-          "interaction": { "type": "flip", "back_text": "Après chaque saut, courir 40 pas." },
-          "reveals": [{ "id": "elan", "value": 40, "evidence": "Après chaque saut, courir 40 pas." }]
+          "text": "Règle n° 1 : personne ne commence avec le score des autres !",
+          "interaction": { "type": "flip", "back_text": "L'équipe d'avant a laissé 7 dans la boîte « sauts »." },
+          "reveals": [{ "id": "reste", "value": 7, "evidence": "L'équipe d'avant a laissé 7 dans la boîte « sauts »." }]
         }
       ],
       "unlock": {
         "lock": "number",
-        "prompt": "Combien de barrières faut-il sauter ?",
+        "prompt": "Combien de sauts l'arbitre doit-il compter ?",
         "answer": 3,
         "derivation": { "op": "count", "fact": "barrieres" },
-        "also_needed": ["hauteur", "longueur", "elan"],
+        "also_needed": ["signal", "reste"],
         "wrong": "Les barrières grésillent. Compte-les sur le plan.",
-        "mission": "Règle la boucle sur 3 sauts. Mets la boîte « sauts » à 0 avant de partir, ajoute 1 à chaque saut, puis dis ce qu'elle contient."
+        "mission": "L'arbitre veut un compte juste : compte tes sauts dans la boîte « sauts »."
       },
       "stage": {
         "backdrop": "gymnase",
@@ -1553,27 +1497,33 @@
           },
           { "id": "sortie", "name": "Sortie", "kind": "goal", "x": 160, "y": -60, "w": 30, "h": 40, "state": "off", "hazard": false }
         ],
-        "variables": [{ "name": "sauts", "initial": 7, "note": "Le nombre de sauts comptés. Il reste ceux de l'équipe d'avant." }],
+        "variables": [{ "name": "sauts", "initial": 7, "note": "Le compteur de l'arbitre. L'équipe d'avant a laissé son score." }],
         "lists": [],
-        "messages": [],
+        "messages": ["SAUT"],
         "reactions": []
       },
-      "available_blocks": ["when_flag", "set_variable", "change_variable", "variable", "repeat", "change_x", "change_y", "say_for"],
+      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable"],
       "starter_ast": {
         "scripts": [
+          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
           {
-            "id": "hero-principal",
+            "id": "hero-course",
             "actor": "hero",
             "hat": { "op": "when_flag" },
+            "locked": true,
             "body": [
+              { "op": "wait", "args": { "seconds": 0.5 } },
               {
                 "op": "repeat",
-                "args": { "times": 1 },
+                "args": { "times": 3 },
                 "body": [
                   { "op": "change_y", "args": { "dy": 60 } },
                   { "op": "change_x", "args": { "dx": 80 } },
                   { "op": "change_y", "args": { "dy": -60 } },
-                  { "op": "change_x", "args": { "dx": 40 } }
+                  { "op": "broadcast", "args": { "message": "SAUT" } },
+                  { "op": "wait", "args": { "seconds": 0.5 } },
+                  { "op": "change_x", "args": { "dx": 40 } },
+                  { "op": "wait", "args": { "seconds": 0.5 } }
                 ]
               }
             ]
@@ -1586,8 +1536,21 @@
             "id": "hero-principal",
             "actor": "hero",
             "hat": { "op": "when_flag" },
+            "body": [{ "op": "set_variable", "args": { "variable": "sauts", "value": 0 } }]
+          },
+          {
+            "id": "hero-compteur",
+            "actor": "hero",
+            "hat": { "op": "when_receive", "args": { "message": "SAUT" } },
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "sauts" } }]
+          },
+          {
+            "id": "hero-course",
+            "actor": "hero",
+            "hat": { "op": "when_flag" },
+            "locked": true,
             "body": [
-              { "op": "set_variable", "args": { "variable": "sauts", "value": 0 } },
+              { "op": "wait", "args": { "seconds": 0.5 } },
               {
                 "op": "repeat",
                 "args": { "times": 3 },
@@ -1595,11 +1558,12 @@
                   { "op": "change_y", "args": { "dy": 60 } },
                   { "op": "change_x", "args": { "dx": 80 } },
                   { "op": "change_y", "args": { "dy": -60 } },
+                  { "op": "broadcast", "args": { "message": "SAUT" } },
+                  { "op": "wait", "args": { "seconds": 0.5 } },
                   { "op": "change_x", "args": { "dx": 40 } },
-                  { "op": "change_variable", "args": { "delta": 1, "variable": "sauts" } }
+                  { "op": "wait", "args": { "seconds": 0.5 } }
                 ]
-              },
-              { "op": "say_for", "args": { "text": { "op": "variable", "args": { "variable": "sauts" } }, "seconds": 2 } }
+              }
             ]
           }
         ]
@@ -1613,14 +1577,12 @@
             "label": "Il restait 7 dans la boîte",
             "setup": {},
             "goals": [
-              { "type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "La sortie n'est pas atteinte. Combien de sauts fait ta boucle ?" },
               {
                 "type": "variable",
                 "name": "sauts",
                 "equals": 3,
                 "feedback": "La boîte « sauts » ne donne pas le bon compte. Que contenait-elle au départ ?"
-              },
-              { "type": "said", "actor": "hero", "text": "3", "feedback": "Il faut annoncer ce que contient la boîte « sauts »." }
+              }
             ]
           },
           {
@@ -1628,48 +1590,45 @@
             "label": "Il restait 2 dans la boîte",
             "setup": { "variables": { "sauts": 2 } },
             "goals": [
-              { "type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "La sortie n'est pas atteinte. Combien de sauts fait ta boucle ?" },
               {
                 "type": "variable",
                 "name": "sauts",
                 "equals": 3,
                 "feedback": "La boîte « sauts » ne donne pas le bon compte. Que contenait-elle au départ ?"
-              },
-              { "type": "said", "actor": "hero", "text": "3", "feedback": "Il faut annoncer ce que contient la boîte « sauts »." }
+              }
             ]
           }
         ],
         "structure": [
           {
-            "type": "nested",
-            "inside": "repeat",
-            "any_of": ["change_variable"],
-            "feedback": "On compte un saut à chaque tour : ce bloc va dans la boucle."
-          },
-          {
             "type": "requires",
-            "any_of": ["set_variable"],
+            "any_of": ["change_variable"],
             "min": 1,
-            "feedback": "La boîte n'est pas vide au départ : il faut choisir sa première valeur."
+            "feedback": "Tu as donné la réponse à l'arbitre, sans compter. Et s'il ajoute une barrière ?"
           }
         ]
       },
       "graduated_hints": [
-        { "tier": 1, "about": "enquête", "text": "Trois objets : la forme du saut, le nombre de barrières et la course entre deux sauts.", "cost": 0 },
+        {
+          "tier": 1,
+          "about": "enquête",
+          "text": "Le plan dit combien de sauts on doit trouver. Les deux autres objets parlent de la boîte : ce qu'elle contient déjà, et ce qui la prévient à chaque saut.",
+          "cost": 0
+        },
         {
           "tier": 2,
           "about": "méthode",
-          "text": "« Mettre » remplace ce que contient la boîte, « ajouter » s'ajoute à ce qu'elle contient déjà. Lequel sert avant la boucle ?",
+          "text": "« Mettre » remplace ce que contient la boîte, « ajouter » s'ajoute à ce qu'elle contient. Lequel sert avant la course ? Lequel sert à chaque saut ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Avant la boucle : mettre à 0. Dans la boucle : ajouter 1. Après la boucle : « dire », avec le bloc rond « sauts » dans sa case.",
+          "text": "Deux petits scripts : l'un démarre avec le drapeau, l'autre se réveille à chaque message SAUT. Un seul bloc sous chaque chapeau.",
           "cost": 8
         }
       ],
-      "par_block_count": 9,
+      "par_block_count": 4,
       "gags": ["ressort", "banane"],
       "verdicts": {
         "success": {
@@ -1689,7 +1648,7 @@
         {
           "id": "compte-a-rebours",
           "title": "Compte à rebours",
-          "text": "L'arbitre compte à l'envers : la boîte « sauts » part de 3, perd 1 à chaque saut, et tu annonces 0 à l'arrivée.",
+          "text": "L'arbitre compte à l'envers : la boîte « sauts » dit combien de barrières il reste. À l'arrivée, elle doit être à 0.",
           "ban": [],
           "cases": [
             {
@@ -1697,19 +1656,17 @@
               "label": "Trois, deux, un...",
               "setup": {},
               "goals": [
-                { "type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "La sortie n'est pas atteinte." },
-                { "type": "variable", "name": "sauts", "equals": 0, "feedback": "À l'arrivée, il doit rester 0 dans la boîte." },
-                { "type": "said", "actor": "hero", "text": "0", "feedback": "Annonce ce qu'il reste dans la boîte." }
+                {
+                  "type": "variable",
+                  "name": "sauts",
+                  "equals": 0,
+                  "feedback": "À l'arrivée, il ne reste plus aucune barrière : la boîte doit contenir 0."
+                }
               ]
             }
           ],
           "structure": [
-            {
-              "type": "nested",
-              "inside": "repeat",
-              "any_of": ["change_variable"],
-              "feedback": "La boîte change à chaque saut : ce bloc va dans la boucle."
-            }
+            { "type": "requires", "any_of": ["change_variable"], "min": 1, "feedback": "La boîte doit changer à chaque saut, pas d'un seul coup." }
           ],
           "solution_ast": {
             "scripts": [
@@ -1717,8 +1674,21 @@
                 "id": "defi",
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
+                "body": [{ "op": "set_variable", "args": { "variable": "sauts", "value": 3 } }]
+              },
+              {
+                "id": "defi-compteur",
+                "actor": "hero",
+                "hat": { "op": "when_receive", "args": { "message": "SAUT" } },
+                "body": [{ "op": "change_variable", "args": { "delta": -1, "variable": "sauts" } }]
+              },
+              {
+                "id": "hero-course",
+                "actor": "hero",
+                "hat": { "op": "when_flag" },
+                "locked": true,
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "sauts", "value": 3 } },
+                  { "op": "wait", "args": { "seconds": 0.5 } },
                   {
                     "op": "repeat",
                     "args": { "times": 3 },
@@ -1726,11 +1696,12 @@
                       { "op": "change_y", "args": { "dy": 60 } },
                       { "op": "change_x", "args": { "dx": 80 } },
                       { "op": "change_y", "args": { "dy": -60 } },
+                      { "op": "broadcast", "args": { "message": "SAUT" } },
+                      { "op": "wait", "args": { "seconds": 0.5 } },
                       { "op": "change_x", "args": { "dx": 40 } },
-                      { "op": "change_variable", "args": { "delta": -1, "variable": "sauts" } }
+                      { "op": "wait", "args": { "seconds": 0.5 } }
                     ]
-                  },
-                  { "op": "say_for", "args": { "text": { "op": "variable", "args": { "variable": "sauts" } }, "seconds": 2 } }
+                  }
                 ]
               }
             ]
@@ -1740,7 +1711,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le bloc « saut »",
-          "text": "Définis le bloc « saut » : monter de 60, avancer de 80, redescendre de 60. Pour chaque barrière : un saut, puis 40 pas de course.",
+          "text": "Croquis veut un bloc « saut » tout neuf : 60 pas vers le haut, 80 vers l'avant, puis retour au sol. Entre deux sauts, 40 pas de course. Passe les 3 barrières !",
           "ban": [],
           "structure": [
             { "type": "custom_block", "min_calls": 1, "uses_param": false, "feedback": "Le bloc « saut » doit être défini, puis utilisé." },
@@ -1783,7 +1754,7 @@
           "id": "saut-complet",
           "hors_serie": true,
           "title": "Le saut complet",
-          "text": "Plus de boucle : range tout ce qui se répète dans ton bloc « saut ». Neuf blocs au plus.",
+          "text": "Plus de boucle : range tout ce qui se répète dans ton bloc « saut ».",
           "ban": ["repeat"],
           "max_blocks": 9,
           "solution_ast": {
@@ -2002,7 +1973,7 @@
         "derivation": { "op": "sum", "facts": ["longueurs"] },
         "also_needed": ["coude", "memo"],
         "wrong": "L'écho te renvoie un mauvais nombre. Additionne les trois longueurs du plan.",
-        "mission": "Répare le script : le premier couloir mesure 60 pas, et chaque couloir a 40 pas de plus que le précédent. Un coude à droite après chacun."
+        "mission": "Ce script fonce dans le mur. Répare-le pour atteindre la grille du bureau."
       },
       "stage": {
         "backdrop": "conduits",
@@ -2068,7 +2039,7 @@
                 "op": "repeat",
                 "args": { "times": 3 },
                 "body": [
-                  { "op": "move_steps", "args": { "steps": 60 } },
+                  { "op": "move_steps", "args": { "steps": { "op": "variable", "args": { "variable": "longueur" } } } },
                   { "op": "turn_right", "args": { "degrees": 90 } },
                   { "op": "set_variable", "args": { "variable": "longueur", "value": 40 } }
                 ]
@@ -2098,10 +2069,7 @@
           }
         ]
       },
-      "sabotages": [
-        { "id": "sabotage-1", "what": "« Avancer » avait un nombre fixe : il ne lisait plus la boîte « longueur »." },
-        { "id": "sabotage-2", "what": "« Mettre à 40 » avait remplacé « ajouter 40 » : les couloirs ne s'allongeaient plus." }
-      ],
+      "sabotages": [{ "id": "sabotage-1", "what": "« Mettre » avait remplacé « ajouter » : la boîte retombait à 40 au lieu de grandir." }],
       "validation_rules": {
         "time_limit": 15,
         "cases": [
@@ -2144,13 +2112,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Lance le script et regarde le deuxième couloir. Que contient la boîte « longueur » à ce moment-là ? Est-ce que le héros s'en sert ?",
+          "text": "Lance le script et surveille la boîte « longueur » après chaque couloir. Fait-elle ce que dit le mémo ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Deux réparations : le bloc rond « longueur » dans la case de « avancer », et « ajouter 40 » à la place de « mettre à 40 ».",
+          "text": "« Mettre » et « ajouter » se ressemblent. L'un oublie l'ancien nombre, l'autre le garde. Lequel faut-il ici ?",
           "cost": 8
         }
       ],
@@ -2209,7 +2177,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le bloc « couloir »",
-          "text": "Version pro : répare le bloc « couloir » et ses trois appels. 100 pas, 60 pas, puis 140 pas, avec un coude à droite après chacun.",
+          "text": "Version pro : un seul bloc « couloir » doit suffire pour tous les conduits, courts ou longs. Deux erreurs l'en empêchent. Répare le script.",
           "ban": [],
           "structure": [
             { "type": "custom_block", "min_calls": 3, "uses_param": true, "feedback": "La définition doit se servir de la longueur qu'on lui donne." }
@@ -2413,7 +2381,7 @@
       "level": "4e",
       "title": "La troisième ronde",
       "kind": "création",
-      "notions": ["Compter des messages", "Décider selon le compteur"],
+      "notions": ["Réagir à un message", "Décider selon une boîte"],
       "new_words": [],
       "comic_panels": [
         {
@@ -2472,9 +2440,15 @@
             "step": 2,
             "target": 446,
             "unit": "MHz",
-            "hidden_text": "À la fin de chaque ronde, ce badge envoie le message RONDE."
+            "hidden_text": "À la fin de chaque ronde, ce badge ajoute 1 à la boîte « rondes », puis envoie le message RONDE."
           },
-          "reveals": [{ "id": "message", "value": "RONDE", "evidence": "À la fin de chaque ronde, ce badge envoie le message RONDE." }]
+          "reveals": [
+            {
+              "id": "message",
+              "value": "RONDE",
+              "evidence": "À la fin de chaque ronde, ce badge ajoute 1 à la boîte « rondes », puis envoie le message RONDE."
+            }
+          ]
         },
         {
           "id": "tasse",
@@ -2482,15 +2456,8 @@
           "name": "Ticket de cantine",
           "hotspot": { "x": 74, "y": 40, "w": 18, "h": 22 },
           "text": "Ticket de cantine, avec une énorme tache de café.",
-          "interaction": {
-            "type": "wipe",
-            "cover": "café",
-            "hidden_text": "Café de nuit : service à 380 pas d'ici. Ne videz pas les tasses des autres, videz votre boîte « rondes » avant de compter."
-          },
-          "reveals": [
-            { "id": "distance", "value": 380, "evidence": "service à 380 pas d'ici" },
-            { "id": "vider", "value": "videz votre boîte", "evidence": "videz votre boîte « rondes » avant de compter" }
-          ]
+          "interaction": { "type": "wipe", "cover": "café", "hidden_text": "Café de nuit : service à 380 pas d'ici." },
+          "reveals": [{ "id": "distance", "value": 380, "evidence": "service à 380 pas d'ici" }]
         }
       ],
       "unlock": {
@@ -2498,9 +2465,9 @@
         "prompt": "Après combien de rondes Brutus prend-il son café ?",
         "answer": 3,
         "derivation": { "op": "count", "fact": "rondes" },
-        "also_needed": ["message", "distance", "vider"],
+        "also_needed": ["message", "distance"],
         "wrong": "Brutus repasse. Relis son carnet, ligne par ligne.",
-        "mission": "Ton script compte déjà les rondes. Ajoute la suite : si la boîte « rondes » contient 3, alors avance de 380 pas."
+        "mission": "Attends que Brutus parte en pause, puis file jusqu'à la porte du bureau."
       },
       "stage": {
         "backdrop": "sas",
@@ -2536,7 +2503,7 @@
           { "id": "bureau", "name": "Porte du bureau", "kind": "goal", "x": 180, "y": -60, "w": 40, "h": 60, "state": "off", "hazard": false }
         ],
         "variables": [
-          { "name": "rondes", "initial": 1, "note": "Le nombre de rondes que tu as comptées." },
+          { "name": "rondes", "initial": 0, "note": "Le nombre de rondes déjà faites. C'est le badge qui compte." },
           { "name": "rythme", "initial": 1, "note": "Durée d'une ronde, en secondes. Brutus la choisit, pas toi." }
         ],
         "lists": [],
@@ -2550,9 +2517,10 @@
           }
         ]
       },
-      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if", "equals", "move_steps"],
+      "available_blocks": ["when_flag", "when_receive", "if", "equals", "variable", "move_steps"],
       "starter_ast": {
         "scripts": [
+          { "id": "hero-ronde", "actor": "hero", "hat": { "op": "when_receive", "args": { "message": "RONDE" } }, "body": [] },
           {
             "id": "brutus-principal",
             "actor": "brutus",
@@ -2564,31 +2532,33 @@
                 "args": { "times": 2 },
                 "body": [
                   { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
               },
               { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
               { "op": "switch_costume", "args": { "costume": "pause" } },
+              { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
               { "op": "broadcast", "args": { "message": "RONDE" } }
             ]
-          },
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "set_variable", "args": { "variable": "rondes", "value": 0 } }]
-          },
-          {
-            "id": "hero-ronde",
-            "actor": "hero",
-            "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
-            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } }]
           }
         ]
       },
       "solution_ast": {
         "scripts": [
           {
+            "id": "hero-ronde",
+            "actor": "hero",
+            "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
+            "body": [
+              {
+                "op": "if",
+                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 3 } } },
+                "body": [{ "op": "move_steps", "args": { "steps": 380 } }]
+              }
+            ]
+          },
+          {
             "id": "brutus-principal",
             "actor": "brutus",
             "hat": { "op": "when_flag" },
@@ -2599,31 +2569,14 @@
                 "args": { "times": 2 },
                 "body": [
                   { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
               },
               { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
               { "op": "switch_costume", "args": { "costume": "pause" } },
-              { "op": "broadcast", "args": { "message": "RONDE" } }
-            ]
-          },
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "set_variable", "args": { "variable": "rondes", "value": 0 } }]
-          },
-          {
-            "id": "hero-ronde",
-            "actor": "hero",
-            "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
-            "body": [
               { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
-              {
-                "op": "if",
-                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 3 } } },
-                "body": [{ "op": "move_steps", "args": { "steps": 380 } }]
-              }
+              { "op": "broadcast", "args": { "message": "RONDE" } }
             ]
           }
         ]
@@ -2660,26 +2613,36 @@
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["if"], "min": 1, "feedback": "Il ne faut pas partir à chaque ronde : pose une condition." },
-          { "type": "requires", "any_of": ["variable"], "min": 1, "feedback": "La condition doit lire la boîte « rondes »." }
+          { "type": "requires", "any_of": ["if"], "min": 1, "feedback": "Tu pars à chaque ronde ! Quel bloc permet d'attendre la bonne ?" },
+          {
+            "type": "requires",
+            "any_of": ["variable"],
+            "min": 1,
+            "feedback": "Comment savoir combien de rondes sont passées ? Lis la boîte « rondes »."
+          }
         ]
       },
       "graduated_hints": [
-        { "tier": 1, "about": "enquête", "text": "Le carnet dit combien. L'émetteur dit comment le savoir. Le ticket dit jusqu'où aller.", "cost": 0 },
+        {
+          "tier": 1,
+          "about": "enquête",
+          "text": "Le carnet dit combien de rondes attendre. L'émetteur dit comment les repérer. Le ticket dit jusqu'où aller.",
+          "cost": 0
+        },
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le script qui compte se réveille à chaque ronde. Juste après avoir compté, quelle question doit-il se poser ?",
+          "text": "À chaque message RONDE, ton script se réveille. Mais il ne faut pas partir à chaque fois ! Quelle question poser à la boîte ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Sous « ajouter 1 à rondes », place un « si ». Dans sa case pointue, compare la boîte avec le nombre du cadenas. Dans son creux, avance.",
+          "text": "Sous « quand je reçois RONDE », un seul choix à faire : est-ce la bonne ronde ? Quel bloc sert à décider ?",
           "cost": 8
         }
       ],
-      "par_block_count": 6,
+      "par_block_count": 3,
       "gags": ["sieste", "enclume"],
       "verdicts": {
         "success": {
@@ -2705,6 +2668,87 @@
           "solution_ast": {
             "scripts": [
               {
+                "id": "hero-ronde",
+                "actor": "hero",
+                "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
+                "body": [
+                  {
+                    "op": "if",
+                    "args": { "condition": { "op": "greater", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 2 } } },
+                    "body": [{ "op": "move_steps", "args": { "steps": 380 } }]
+                  }
+                ]
+              },
+              {
+                "id": "brutus-principal",
+                "actor": "brutus",
+                "hat": { "op": "when_flag" },
+                "locked": true,
+                "body": [
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                      { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                      { "op": "broadcast", "args": { "message": "RONDE" } }
+                    ]
+                  },
+                  { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "switch_costume", "args": { "costume": "pause" } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                  { "op": "broadcast", "args": { "message": "RONDE" } }
+                ]
+              }
+            ]
+          },
+          "starter_ast": {
+            "scripts": [
+              { "id": "hero-ronde", "actor": "hero", "hat": { "op": "when_receive", "args": { "message": "RONDE" } }, "body": [] },
+              {
+                "id": "brutus-principal",
+                "actor": "brutus",
+                "hat": { "op": "when_flag" },
+                "locked": true,
+                "body": [
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                      { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                      { "op": "broadcast", "args": { "message": "RONDE" } }
+                    ]
+                  },
+                  { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "switch_costume", "args": { "costume": "pause" } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                  { "op": "broadcast", "args": { "message": "RONDE" } }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "hors-serie",
+          "hors_serie": true,
+          "title": "Attendre la bonne ronde",
+          "text": "Version pro : un script principal qui sait attendre tout seul la troisième RONDE, avant de parcourir les 380 pas.",
+          "ban": [],
+          "structure": [
+            { "type": "requires", "any_of": ["when_receive"], "min": 1, "feedback": "Pour compter les rondes, il faut réagir au message de Brutus." },
+            {
+              "type": "requires",
+              "any_of": ["wait_until", "repeat_until"],
+              "min": 1,
+              "feedback": "Le déplacement doit attendre que le compteur soit bon."
+            },
+            { "type": "forbids", "ops": ["wait"], "feedback": "Brutus change de rythme : compter les secondes ne marche pas toutes les nuits." }
+          ],
+          "starter_ast": {
+            "scripts": [
+              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
+              {
                 "id": "brutus-principal",
                 "actor": "brutus",
                 "hat": { "op": "when_flag" },
@@ -2722,86 +2766,11 @@
                   { "op": "switch_costume", "args": { "costume": "pause" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
-              },
-              {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [{ "op": "set_variable", "args": { "variable": "rondes", "value": 0 } }]
-              },
-              {
-                "id": "hero-ronde",
-                "actor": "hero",
-                "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
-                "body": [
-                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
-                  {
-                    "op": "if",
-                    "args": { "condition": { "op": "greater", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 2 } } },
-                    "body": [{ "op": "move_steps", "args": { "steps": 380 } }]
-                  }
-                ]
               }
-            ]
-          }
-        },
-        {
-          "id": "hors-serie",
-          "hors_serie": true,
-          "title": "Attendre la bonne ronde",
-          "text": "Version pro, avec « attendre jusqu'à ce que » : compte les messages RONDE dans la boîte « rondes ». Quand elle contient 3, avance de 380 pas.",
-          "ban": [],
-          "structure": [
-            { "type": "requires", "any_of": ["when_receive"], "min": 1, "feedback": "Pour compter les rondes, il faut réagir au message de Brutus." },
-            {
-              "type": "requires",
-              "any_of": ["wait_until", "repeat_until"],
-              "min": 1,
-              "feedback": "Le déplacement doit attendre que le compteur soit bon."
-            },
-            { "type": "forbids", "ops": ["wait"], "feedback": "Brutus change de rythme : compter les secondes ne marche pas toutes les nuits." }
-          ],
-          "starter_ast": {
-            "scripts": [
-              {
-                "id": "brutus-principal",
-                "actor": "brutus",
-                "hat": { "op": "when_flag" },
-                "body": [
-                  {
-                    "op": "repeat",
-                    "args": { "times": 3 },
-                    "body": [
-                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
-                      { "op": "broadcast", "args": { "message": "RONDE" } }
-                    ]
-                  },
-                  { "op": "switch_costume", "args": { "costume": "pause" } }
-                ],
-                "locked": true
-              },
-              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
             ]
           },
           "solution_ast": {
             "scripts": [
-              {
-                "id": "brutus-principal",
-                "actor": "brutus",
-                "hat": { "op": "when_flag" },
-                "body": [
-                  {
-                    "op": "repeat",
-                    "args": { "times": 3 },
-                    "body": [
-                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
-                      { "op": "broadcast", "args": { "message": "RONDE" } }
-                    ]
-                  },
-                  { "op": "switch_costume", "args": { "costume": "pause" } }
-                ],
-                "locked": true
-              },
               {
                 "id": "hero-principal",
                 "actor": "hero",
@@ -2820,6 +2789,25 @@
                 "actor": "hero",
                 "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
                 "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } }]
+              },
+              {
+                "id": "brutus-principal",
+                "actor": "brutus",
+                "hat": { "op": "when_flag" },
+                "locked": true,
+                "body": [
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                      { "op": "broadcast", "args": { "message": "RONDE" } }
+                    ]
+                  },
+                  { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "switch_costume", "args": { "costume": "pause" } },
+                  { "op": "broadcast", "args": { "message": "RONDE" } }
+                ]
               }
             ]
           }
@@ -2889,24 +2877,26 @@
         ],
         "starter_ast": {
           "scripts": [
+            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
             {
               "id": "brutus-principal",
               "actor": "brutus",
               "hat": { "op": "when_flag" },
+              "locked": true,
               "body": [
                 {
                   "op": "repeat",
-                  "args": { "times": 3 },
+                  "args": { "times": 2 },
                   "body": [
                     { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
                     { "op": "broadcast", "args": { "message": "RONDE" } }
                   ]
                 },
-                { "op": "switch_costume", "args": { "costume": "pause" } }
-              ],
-              "locked": true
-            },
-            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
+                { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                { "op": "switch_costume", "args": { "costume": "pause" } },
+                { "op": "broadcast", "args": { "message": "RONDE" } }
+              ]
+            }
           ]
         },
         "time_limit": 20,
@@ -3066,11 +3056,9 @@
               { "picture": { "type": "clue", "id": "affiche-alarme" }, "x": 88, "y": 18, "h": 26 },
               { "picture": { "type": "clue", "id": "traces-doigts" }, "x": 50, "y": 78, "h": 24, "change": "absent" }
             ],
-            "hidden_text": "« Un bloc envolé, un nombre changé, deux réponses échangées. Trois fois bravo à moi. M. »"
+            "hidden_text": "« Trois retouches, pas une de plus. À toi de les trouver. M. »"
           },
-          "reveals": [
-            { "id": "aveu", "value": "Trois fois", "evidence": "Un bloc envolé, un nombre changé, deux réponses échangées. Trois fois bravo à moi." }
-          ]
+          "reveals": [{ "id": "aveu", "value": "Trois retouches", "evidence": "Trois retouches" }]
         }
       ],
       "unlock": {
@@ -3080,7 +3068,7 @@
         "derivation": { "op": "product", "facts": ["crans", "cran"] },
         "also_needed": ["depart", "muette", "sinon", "aveu"],
         "wrong": "Le coffre reste muet. Combien de crans ? De combien avance chacun ?",
-        "mission": "Répare le script : le cadran part de 0 et avance de 5 crans de 2. Ensuite, si l'alarme vaut 0, envoie OUVRIR. Sinon, dis « On recule ! »."
+        "mission": "Trois erreurs se cachent dans le script du coffre. Répare-le."
       },
       "stage": {
         "backdrop": "bureau-gommeur",
@@ -3140,6 +3128,7 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
+              { "op": "set_variable", "args": { "variable": "cadran", "value": 4 } },
               { "op": "repeat", "args": { "times": 4 }, "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "cadran" } }] },
               {
                 "op": "if_else",
@@ -3171,7 +3160,7 @@
         ]
       },
       "sabotages": [
-        { "id": "sabotage-1", "what": "Le bloc qui remet le cadran à 0 avait disparu." },
+        { "id": "sabotage-1", "what": "Le script plaçait le cadran sur 4 au lieu de 0." },
         { "id": "sabotage-2", "what": "La boucle ne faisait plus que 4 crans au lieu de 5." },
         { "id": "sabotage-3", "what": "Les deux réponses étaient échangées : le script ouvrait justement quand l'alarme sonnait." }
       ],
@@ -3236,19 +3225,19 @@
         {
           "tier": 1,
           "about": "enquête",
-          "text": "Le ruban annonce trois changements : un bloc disparu, un nombre changé, deux réponses échangées.",
+          "text": "La notice, les traces et la consigne disent ce que le script devrait faire. Compare avec ce qu'il fait.",
           "cost": 0
         },
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Joue le script à la main sur une feuille : écris la valeur du cadran après chaque tour. Pars du nombre affiché dans la boîte.",
+          "text": "Joue le script à la main sur une feuille : écris la valeur du cadran après chaque bloc. Compare avec la notice.",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Vérifie trois endroits : ce qui manque avant la boucle, le nombre de tours, et le creux où se trouve OUVRIR.",
+          "text": "Regarde trois endroits : le début du script, le nombre de tours, et les deux creux du « si ».",
           "cost": 8
         }
       ],
@@ -3272,7 +3261,7 @@
         {
           "id": "raccourci",
           "title": "Le raccourci",
-          "text": "La boucle est rouillée. Amène le cadran sur 10 sans elle, puis règle l'alarme. Cinq blocs au plus.",
+          "text": "La boucle est rouillée. Amène le cadran sur 10 sans elle, puis règle l'alarme.",
           "ban": ["repeat"],
           "max_blocks": 5,
           "solution_ast": {
@@ -3298,7 +3287,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le cadran infernal",
-          "text": "Le cadran monte de 2 en 2, jusqu'à ce qu'il vaille 10. Ouvre seulement s'il vaut 10 et si l'alarme vaut 0. Sinon, dis « On recule ! ».",
+          "text": "Le cadran monte de 2 en 2 et doit s'arrêter sur 10. Le coffre s'ouvre si le cadran vaut 10 et si l'alarme vaut 0. Sinon : « On recule ! ». Répare le script.",
           "ban": [],
           "structure": [
             {
@@ -3561,12 +3550,7 @@
           }
         ],
         "graduated_hints": [
-          {
-            "tier": 1,
-            "about": "enquête",
-            "text": "Le ruban annonce trois changements : un bloc disparu, un signe changé, un mot remplacé.",
-            "cost": 0
-          },
+          { "tier": 1, "about": "enquête", "text": "Compare ce que fait le script avec ce que demande la mission. Trois choses clochent.", "cost": 0 },
           {
             "tier": 2,
             "about": "méthode",

@@ -26,7 +26,7 @@ export const Challenge = z.strictObject({
   /** Pour « chrono » : le temps, en secondes. */
   seconds: z.number().int().min(30).max(600).optional(),
   /** Ce qui change dans le décor. */
-  patch: z.strictObject({ actors: z.record(z.string(), ActorPatch).optional(), zones: z.record(z.string(), z.strictObject({ x: Zone.shape.x, y: Zone.shape.y }).partial()).optional() }).optional(),
+  patch: z.strictObject({ actors: z.record(z.string(), ActorPatch).optional(), zones: z.record(z.string(), z.strictObject({ x: Zone.shape.x, y: Zone.shape.y, cycle: Zone.shape.cycle }).partial()).optional() }).optional(),
   /** Essais et règles propres au défi ; à défaut, les essais de la scène et aucune règle. */
   cases: z.array(TestCase).min(1).optional(),
   structure: z.array(Constraint).optional(),

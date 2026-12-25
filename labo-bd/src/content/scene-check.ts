@@ -88,6 +88,7 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
     for (const e of r.do) {
       if (e.type === "say") need.actor(e.actor, at);
       if (e.type === "zone") need.zone(e.zone, at);
+      if (e.type === "variable") need.box(e.name, at);
       if (e.type === "costume") need.costume(e.actor, e.costume, at);
     }
     if (always.has(doors(w))) say(at, "jamais jouée : une réaction sans condition au même évènement passe avant elle");
@@ -142,7 +143,8 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
     if (!c.palette.blocks.some((b) => b.op === op)) say("validation_rules › structure", `bloc inconnu : « ${op} »`);
   }
   // Une scène réussie à coup sûr sans rien faire n'aurait pas de sens.
-  if (unmetConstraints(scene.starter_ast, rules.structure).length === 0 && scene.kind !== "sabotage") say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
+  const shape = rules.structure.filter((r) => r.type !== "max_blocks"); // Un script vide n'est jamais trop long.
+  if (shape.length && unmetConstraints(scene.starter_ast, shape).length === 0 && scene.kind !== "sabotage") say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
 
   function checkGoal(g: Goal, at: string): void {
     if ("actor" in g) need.actor(g.actor, at);

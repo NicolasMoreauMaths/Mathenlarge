@@ -4,6 +4,7 @@ import { pace } from "../engine/sandbox/pace.ts";
 import { Playback } from "../engine/sandbox/playback.ts";
 import { launch, passTime, resetScript, withScript, type Session, type Summary } from "../engine/session.ts";
 import { recordBlocked, recordChallenge, recordScene } from "../engine/profile.ts";
+import { noteOf } from "../engine/investigation.ts";
 import { culprit, type Attempt } from "../engine/judge.ts";
 import type { Challenge, Scene } from "../schemas/index.ts";
 import { arcScreen } from "./arcs.ts";
@@ -20,7 +21,7 @@ import { keep } from "./play.ts";
 import { StageView } from "./stage.ts";
 import { challengeWonScreen, summaryScreen } from "./summary.ts";
 import { bans } from "./challenges.ts";
-import { phone } from "./phone.ts";
+import { fitText, phone } from "./phone.ts";
 
 /** `trial` : la scène est un défi tiré de `of`. */
 export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c: Challenge }): ScreenMaker => (g: Game): Screen => {
@@ -32,7 +33,8 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const coords = scene.available_blocks.some((b) => ["go_to_xy", "glide_to_xy", "change_x", "change_y", "x_position", "y_position"].includes(b)); stage.grid = coords;
 
   // ── Le script ──
-  const ed = blockEditor(g, { scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: trial?.c.max_blocks, par: scene.par_block_count, beginner, painted: () => ghost?.painted() }), { plan, tabs, reserve } = ed;
+  const limit = scene.validation_rules.structure.find((r) => r.type === "max_blocks")?.count;
+  const ed = blockEditor(g, { scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: limit, par: scene.par_block_count, beginner, painted: () => ghost?.painted() }), { plan, tabs, reserve } = ed;
   const ghost: Prowler | null = g.dark?.noir && !trial ? prowler(g, g.dark.noir, { plan, ast: () => ed.now, show: (a) => { ed.actor = a; ed.shelve(); ed.paint(); }, free: () => mode === "ecrire" && !ed.holding }) : null; stage.rubs = Math.min(3, s.failed_attempts);
 
   // ── La scène jouée ──
@@ -40,7 +42,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const frame = h("div", { class: "cadre" }, stage.el), clock = h("input", { type: "range", class: "temps", min: 0, max: 1000, value: 0, "aria-label": "Avancement de la scène", oninput: () => { if (!play) return; pause(true); play.seek((Number(clock.value) / 1000) * play.duration); stage.snap(play.view); stage.frame(play, 0); lights(); verdict.hidden = true; } });
   const run = button("Lancer la scène", () => begin(), { look: "vert", big: true, icon: "play", tip: "launch", key: "Ctrl+Entrée" }), halt = iconButton("pause", "Pause", () => { if (play?.done) show(shown); else pause(!paused); }, { look: "jaune", key: "Espace" }), step = button("Pas à pas", () => { if (!play) return; pause(true); for (const e of play.stepBlock(new Set(own()))) react(e); lights(); if (play.done) void finish(); }, { icon: "footprints", key: "→" }), replay = iconButton("skip-back", "Revoir depuis le début", () => show(shown), { key: "R" }), leave = button("Retour à l'atelier", () => edit(), { icon: "wrench", look: "bleu" });
   const speed = h("button", { type: "button", class: "btn b-papier vitesse", title: "Changer la vitesse", onclick: () => { const all = g.content.rules.settings.speeds, i = all.findIndex((x) => x.value === g.profile.settings.speed); g.save({ ...g.profile, settings: { ...g.profile.settings, speed: all[(i + 1) % all.length]!.value } }); g.cue("ui_click"); label(); } }), label = () => { speed.replaceChildren(h("span", null, `× ${String(g.profile.settings.speed).replace(".", ",")}`)); }; label();
-  const trials = h("div", { class: "essais", role: "tablist", "aria-label": "Essais" }), controls = h("div", { class: "commandes" }, run, replay, halt, step, speed, clock, leave), mission = h("div", { class: "mission", "data-tip": "mission" }, h("img", { src: ui("cadenas-ouvert"), alt: "" }), h("div", null, h("b", null, "Mission"), h("p", null, g.text(scene.unlock.mission)))), verdict = h("div", { class: "verdict", hidden: true, "data-tip": "verdict" });
+  const trials = h("div", { class: "essais", role: "tablist", "aria-label": "Essais" }), controls = h("div", { class: "commandes" }, run, replay, halt, step, speed, clock, leave), mission = h("div", { class: "mission", "data-tip": "mission" }, h("img", { src: ui("cadenas-ouvert"), alt: "" }), h("div", null, h("b", null, "Mission"), h("p", null, g.text(scene.unlock.mission)), h("div", { class: "pied-mission" }, !trial && limit ? h("ul", { class: "regles-defi" }, h("li", { class: "limite" }, icon("puzzle-piece"), g.content.rules.challenges.max_blocks.replaceAll("{n}", String(limit)))) : null, trial?.c.hors_serie ? null : button("Mon carnet", () => recall(), { icon: "notebook", cls: "vers-carnet" })))), verdict = h("div", { class: "verdict", hidden: true, "data-tip": "verdict" });
   const own = () => ed.now.scripts.filter((x) => !x.locked).map((x) => x.id);
 
   function begin(): void {
@@ -51,7 +53,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     stage.dark = trial?.c.twist === "noir"; show(attempt.shown, true); g.tip("run"); if (scene.stage.variables.length) g.tip("boxes");
   }
   function show(i: number, opening = false): void {
-    shown = i; fall = null; ending = false; const c = attempt!.cases[i]!; play = new Playback(pace({ opening: c.opening, events: c.events })); verdict.hidden = true; stage.snap(play.view); clock.value = "0"; lights(); pause(false); trials.replaceChildren(...attempt!.cases.map((x, k) => h("button", { type: "button", role: "tab", class: `essai ${x.outcome}`, "aria-selected": String(k === i), title: x.label, onclick: () => { g.cue("ui_click"); show(k); } }, icon(x.outcome === "success" ? "check" : "x"), h("span", null, attempt!.cases.length > 3 ? String(k + 1) : tidyText(x.label)))));
+    shown = i; fall = null; ending = false; const c = attempt!.cases[i]!; play = new Playback(pace({ opening: c.opening, events: c.events })); verdict.hidden = true; stage.snap(play.view); clock.value = "0"; lights(); pause(false); trials.replaceChildren(...attempt!.cases.map((x, k) => h("button", { type: "button", role: "tab", class: `essai ${x.outcome}`, "aria-selected": String(k === i), title: x.label, onclick: () => { g.cue("ui_click"); show(k); } }, icon(x.outcome === "success" ? "check" : "x"), phone ? h("b", null, String(k + 1)) : null, h("span", null, !phone && attempt!.cases.length > 3 ? String(k + 1) : tidyText(x.label)))));
     if (opening) requestAnimationFrame(() => { const W = frame.clientWidth, H = frame.clientHeight; if (g.calm) return; focus(stage.el, W / 2, H / 2, 850, "#fff"); const cry = g.gear.shout?.word ?? g.content.rewards.none.word; boom(frame, cry.text, cry.style, W / 2, H / 2, Math.min(W * 0.66, H), 850); });
     cancelAnimationFrame(raf); last = performance.now() + (opening && !g.calm ? 750 : 0); raf = requestAnimationFrame(loop);
   }
@@ -104,13 +106,17 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   // Sur téléphone, la petite scène s'agrandit d'un toucher, et la mission s'ouvre en grand.
   if (phone) {
     const zoom = h("button", { type: "button", class: "btn b-jaune round agrandir", "aria-label": "Voir la scène en grand", onclick: (e: Event) => { e.stopPropagation(); big(!el.classList.contains("en-grand")); } }, icon("corners-out")), big = (on: boolean) => { el.classList.toggle("en-grand", on); zoom.replaceChildren(icon(on ? "corners-in" : "corners-out")); g.cue("ui_click"); };
-    frame.append(zoom); frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial) mission.addEventListener("click", () => recall());
+    frame.append(zoom); frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial?.c.hors_serie) mission.addEventListener("click", (e) => { if (!(e.target as Element).closest(".btn")) recall(); });
   }
   gridButton.classList.add("btn-repere"); frame.append(gridButton); trials.hidden = true;
-  function recall(): void { g.cue("page_turn"); const facts = scene.escape_clues.flatMap((c) => c.reveals.map((f) => ({ c, f }))).filter(({ c }) => s.skipped || s.investigation.opened.includes(c.id)); g.dialog(h("div", { class: "feuille petite rappel" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Mon carnet"), h("p", { class: "mission-rappel" }, h("b", null, "Mission : "), g.text(scene.unlock.mission)), h("ul", null, facts.map(({ c, f }) => h("li", null, h("small", null, c.name), h("p", null, g.text(f.evidence.replace(/\s*[|/]\s+/g, " · "))))))), { label: "Carnet" }); }
+  /** La mission ne donne que le but : tout ce qu'on sait est ici, réponse du cadenas comprise. */
+  function recall(): void {
+    g.cue("page_turn"); const known = scene.escape_clues.filter((c) => c.reveals.length && (s.skipped || trial || s.investigation.opened.includes(c.id)));
+    g.dialog(h("div", { class: "feuille petite rappel" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Mon carnet"), h("p", { class: "mission-rappel" }, h("b", null, "Mission : "), g.text(scene.unlock.mission)), h("ul", null, h("li", { class: "cle" }, h("small", null, g.text(scene.unlock.prompt)), h("p", null, g.text(String(scene.unlock.answer)))), known.map((c) => h("li", null, h("small", null, c.name), h("p", null, g.text(noteOf(c).replace(/\s*[|/]\s+|\n/g, " · "))))))), { label: "Carnet" });
+  }
 
   return { el, back, leave: () => { cancelAnimationFrame(raf); clearInterval(tick); stop(); ghost?.close(); ed.close(); stage.destroy(); if (s.phase === "workshop") { s = withScript(s, ed.now); keep(g, s); } },
-    ready: () => { void document.fonts.ready.then(() => { ed.open(); g.tip("bench"); if (coords) g.tip("coordinates"); }); },
+    ready: () => { void document.fonts.ready.then(() => { fitText(mission, mission.querySelector(":scope > div")!); ed.open(); g.tip("bench"); if (coords) g.tip("coordinates"); }); },
     key: (e) => {
       const k = e.key, ctrl = e.ctrlKey || e.metaKey; if (ctrl && k === "Enter") { begin(); return true; }
       if (e.target instanceof HTMLInputElement && e.target.type === "text") return; if (k === "Escape" && !ed.holding && !ed.chosen && mode === "jouer") { edit(); return true; } if (ed.key(e)) return true; if (ctrl || e.altKey) return; if (k === "Escape") return true;

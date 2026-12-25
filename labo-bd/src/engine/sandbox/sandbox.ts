@@ -21,7 +21,7 @@ class Halt extends Error {
 }
 
 type Run = Generator<void, boolean>;
-interface Thread { script: Script; run: Run; done: boolean; /** Longueur de la chaîne de messages qui a mené ici. */ depth: number }
+interface Thread { script: Script; run: Run; done: boolean; /** Réveillé, mais pas encore joué. */ fresh: boolean; /** Longueur de la chaîne de messages qui a mené ici. */ depth: number }
 interface Frame { thread: Thread; actor: string; params: Record<string, Value>; /** Blocs personnalisés en cours, l'un dans l'autre. */ calls: number; ref: string }
 export interface Line { actor: string; text: string; at: number; end: number }
 export type SandboxRules = Pick<Rules, "sandbox">;
@@ -81,8 +81,8 @@ export class Sandbox {
       this.#blink();
       for (const d of this.#due()) this.#effects(d.do);
       while (!this.over && this.#incoming.length && this.#incoming[0]!.at <= this.#now + EPS) this.#send(this.#incoming.shift()!.message, null, 0);
-      // Un script réveillé à cet instant commence au suivant.
-      for (const h of [...this.#threads]) if (!this.over && !h.done && h.run.next().done) this.#finish(h);
+      // Un script réveillé à cet instant commence au suivant, avant les autres : comme dans Scratch, renvoyer le même message n'empêche pas son premier bloc d'être joué.
+      for (const h of [...this.#threads.filter((x) => x.fresh), ...this.#threads.filter((x) => !x.fresh)]) if (!this.over && !h.done) { h.fresh = false; if (h.run.next().done) this.#finish(h); }
     } catch (e) {
       if (!(e instanceof Halt)) throw e;
       this.#emit({ type: "notice", notice: e.notice });
@@ -162,6 +162,7 @@ export class Sandbox {
         case "zone": if (this.view.zones[e.zone] !== e.state) this.#emit({ type: "zone", zone: e.zone, state: e.state }); break;
         case "costume": this.#dress(e.actor, e.costume); break;
         case "onomatopoeia": this.#emit({ type: "onomatopoeia", text: e.text }); break;
+        case "variable": this.#emit({ type: "variable", name: e.name, value: tidy(toNumber(this.view.variables[e.name] ?? 0) + e.change) }); break;
         case "block": this.#block(e.text, e.gag, undefined, e.on); break;
       }
     }
@@ -215,7 +216,7 @@ export class Sandbox {
   // ── Les scripts ──────────────────────────────────────────────────────────────
 
   #start(script: Script, depth: number): Thread {
-    const thread: Thread = { script, done: false, depth, run: undefined as unknown as Run };
+    const thread: Thread = { script, done: false, fresh: true, depth, run: undefined as unknown as Run };
     thread.run = this.#play(script.body, { thread, actor: script.actor, params: {}, calls: 0, ref: script.id });
     this.#threads.push(thread);
     return thread;

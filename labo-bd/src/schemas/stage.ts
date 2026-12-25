@@ -59,6 +59,8 @@ export const Effect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("zone"), zone: Id, state: z.enum(["on", "off"]) }),
   z.strictObject({ type: z.literal("costume"), actor: Id, costume: Text }),
   z.strictObject({ type: z.literal("onomatopoeia"), text: shortText(14) }),
+  /** Une machine du décor ajoute un nombre à une boîte. */
+  z.strictObject({ type: z.literal("variable"), name: Text, change: z.number() }),
   /** Blocage scénarisé : la scène s'arrête et explique ce qui s'est passé. */
   z.strictObject({ type: z.literal("block"), text: shortText(170), gag: Id, /** À qui il arrive ; par défaut, au héros. */ on: Id.optional() }),
 ]);

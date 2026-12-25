@@ -76,7 +76,7 @@
       "level": "3e",
       "title": "Trois états, un bouton",
       "kind": "enquête",
-      "notions": ["Révision : variable et condition", "Réagir à un évènement"],
+      "notions": ["Révision : si … alors", "Corriger une variable"],
       "new_words": [
         { "word": "État", "meaning": "La situation dans laquelle se trouve une machine. Une boîte garde son numéro en mémoire." },
         { "word": "Transition", "meaning": "Le passage d'un état à un autre, à cause d'un évènement." }
@@ -159,7 +159,7 @@
         "derivation": { "op": "remainder", "facts": ["appuis", "nb-etats"] },
         "also_needed": ["retour", "appui"],
         "wrong": "Aucun voyant ne correspond. Compte les états un par un, en revenant à 0 après le dernier.",
-        "mission": "À chaque BOUTON, la console passe à l'état suivant : 0, 1, 2, puis de nouveau 0. La question est déjà posée : complète les deux creux."
+        "mission": "La console a 3 états : 0, 1 et 2. Mais son compteur ne s'arrête jamais ! Corrige ça."
       },
       "stage": {
         "backdrop": "salle-machines",
@@ -191,43 +191,44 @@
           }
         ],
         "zones": [],
-        "variables": [{ "name": "état", "initial": 0, "note": "Le numéro de l'état actuel : 0, 1 ou 2." }],
+        "variables": [{ "name": "état", "initial": 0, "note": "Le numéro de l'état. Seuls 0, 1 et 2 existent." }],
         "lists": [],
-        "messages": ["BOUTON"],
+        "messages": ["BOUTON", "VOYANT"],
         "reactions": []
       },
-      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if_else", "equals"],
+      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if", "equals"],
       "starter_ast": {
         "scripts": [
+          { "id": "console-retour", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "VOYANT" } }, "body": [] },
           {
-            "id": "console-bouton",
+            "id": "console-compteur",
             "actor": "console",
             "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
-            "body": [
-              {
-                "op": "if_else",
-                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 2 } } },
-                "body": [],
-                "else": []
-              }
-            ]
+            "locked": true,
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }, { "op": "broadcast", "args": { "message": "VOYANT" } }]
           }
         ]
       },
       "solution_ast": {
         "scripts": [
           {
-            "id": "console-bouton",
+            "id": "console-retour",
             "actor": "console",
-            "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
+            "hat": { "op": "when_receive", "args": { "message": "VOYANT" } },
             "body": [
               {
-                "op": "if_else",
-                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 2 } } },
-                "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }],
-                "else": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }]
+                "op": "if",
+                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 3 } } },
+                "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }]
               }
             ]
+          },
+          {
+            "id": "console-compteur",
+            "actor": "console",
+            "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
+            "locked": true,
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }, { "op": "broadcast", "args": { "message": "VOYANT" } }]
           }
         ]
       },
@@ -309,21 +310,9 @@
         "structure": [
           {
             "type": "requires",
-            "any_of": ["when_receive"],
+            "any_of": ["if"],
             "min": 1,
-            "feedback": "La console doit réagir à chaque appui : quel message reçoit-elle ?"
-          },
-          {
-            "type": "requires",
-            "any_of": ["if_else", "if", "modulo"],
-            "min": 1,
-            "feedback": "Après le dernier état, on revient au premier : il faut prévoir ce cas."
-          },
-          {
-            "type": "requires",
-            "any_of": ["change_variable", "set_variable"],
-            "min": 1,
-            "feedback": "La boîte « état » doit changer à chaque appui."
+            "feedback": "La boîte ne revient au début qu'à un moment précis. Quel bloc permet de choisir ce moment ?"
           }
         ]
       },
@@ -332,17 +321,17 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le script demande : est-on déjà au dernier état ? Que faut-il faire si c'est oui ? Et si c'est non ?",
+          "text": "Suis la boîte « état » appui après appui, avec le script du complice. À quel moment devient-elle trop grande ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Au dernier état, on remet la boîte à 0 avec « mettre ». Dans les autres cas, on avance d'un cran avec « ajouter ».",
+          "text": "Après l'état 2, on revient au début. Quelle question poser à la boîte, et que faire si la réponse est oui ?",
           "cost": 8
         }
       ],
-      "par_block_count": 4,
+      "par_block_count": 3,
       "gags": ["decharge", "sieste"],
       "verdicts": {
         "success": {
@@ -361,10 +350,9 @@
       "challenges": [
         {
           "id": "sans-sinon",
-          "title": "Un « si » tout seul",
-          "text": "Le bloc « si, sinon » a grillé. Avec un « si » tout simple, fais tourner les trois états. Attention à l'ordre des blocs.",
-          "ban": ["if_else"],
-          "lend": ["if"],
+          "title": "Le compteur a grillé",
+          "text": "Plus de complice, et un état de plus : 0, 1, 2 et 3. À chaque appui, ton script fait tout le travail.",
+          "ban": [],
           "solution_ast": {
             "scripts": [
               {
@@ -375,7 +363,7 @@
                   { "op": "change_variable", "args": { "delta": 1, "variable": "état" } },
                   {
                     "op": "if",
-                    "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 3 } } },
+                    "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 4 } } },
                     "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }]
                   }
                 ]
@@ -384,14 +372,71 @@
           },
           "starter_ast": {
             "scripts": [{ "id": "defi", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "BOUTON" } }, "body": [] }]
-          }
+          },
+          "cases": [
+            {
+              "id": "essai-1",
+              "label": "3 appuis",
+              "setup": { "events": [{ "at": 0.5, "message": "BOUTON" }, { "at": 1.0, "message": "BOUTON" }, { "at": 1.5, "message": "BOUTON" }] },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 3,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            },
+            {
+              "id": "essai-2",
+              "label": "4 appuis",
+              "setup": {
+                "events": [
+                  { "at": 0.5, "message": "BOUTON" },
+                  { "at": 1.0, "message": "BOUTON" },
+                  { "at": 1.5, "message": "BOUTON" },
+                  { "at": 2.0, "message": "BOUTON" }
+                ]
+              },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 0,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            },
+            {
+              "id": "essai-3",
+              "label": "6 appuis",
+              "setup": {
+                "events": [
+                  { "at": 0.5, "message": "BOUTON" },
+                  { "at": 1.0, "message": "BOUTON" },
+                  { "at": 1.5, "message": "BOUTON" },
+                  { "at": 2.0, "message": "BOUTON" },
+                  { "at": 2.5, "message": "BOUTON" },
+                  { "at": 3.0, "message": "BOUTON" }
+                ]
+              },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 2,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "deux-blocs",
           "hors_serie": true,
           "title": "Deux blocs et un reste",
           "text": "Sans « si », en deux blocs : fais tourner les trois états de la console. Le reste d'une division peut t'aider.",
-          "ban": ["if_else"],
+          "ban": ["if"],
           "max_blocks": 2,
           "solution_ast": {
             "scripts": [
@@ -414,7 +459,11 @@
               }
             ]
           },
-          "lend": ["modulo", "add"]
+          "lend": ["modulo", "add"],
+          "starter_ast": {
+            "scripts": [{ "id": "defi", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "BOUTON" } }, "body": [] }]
+          },
+          "structure": [{ "type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "La boîte doit changer à chaque appui." }]
         }
       ]
     },
@@ -478,11 +527,11 @@
             "type": "shake",
             "hits": 6,
             "noise": "CLONK !",
-            "hidden_text": "Trois codes par livraison, jamais les mêmes. La boîte « total » garde les restes de la veille."
+            "hidden_text": "Trois codes par livraison, jamais les mêmes. La boîte « total » est vide au départ."
           },
           "reveals": [
             { "id": "trois", "value": "Trois codes", "evidence": "Trois codes par livraison, jamais les mêmes." },
-            { "id": "restes", "value": "les restes de la veille", "evidence": "La boîte « total » garde les restes de la veille." }
+            { "id": "restes", "value": "vide au départ", "evidence": "La boîte « total » est vide au départ." }
           ]
         }
       ],
@@ -493,7 +542,7 @@
         "derivation": { "op": "sum", "facts": ["codes"] },
         "also_needed": ["regle", "trois", "restes"],
         "wrong": "Le tiroir résiste. Que dit le tampon, une fois lu à l'endroit ?",
-        "mission": "La boucle demande déjà les 3 codes. Ajoute chaque réponse à la boîte « total », puis dis ce total à la fin. Attention aux restes de la veille."
+        "mission": "Calcule et annonce la clé, pour n'importe quelle livraison de 3 codes."
       },
       "stage": {
         "backdrop": "quai-listes",
@@ -513,22 +562,13 @@
           }
         ],
         "zones": [],
-        "variables": [{ "name": "total", "initial": 100, "note": "La somme des codes déjà lus. Il y reste celle de la veille." }],
+        "variables": [{ "name": "total", "initial": 0, "note": "La somme des codes déjà lus. Au départ, elle est vide : 0." }],
         "lists": [],
         "messages": [],
         "reactions": []
       },
       "available_blocks": ["when_flag", "set_variable", "change_variable", "variable", "repeat", "ask", "answer", "say"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "repeat", "args": { "times": 3 }, "body": [{ "op": "ask", "args": { "question": "Code suivant ?" } }] }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -536,7 +576,6 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
-              { "op": "set_variable", "args": { "variable": "total", "value": 0 } },
               {
                 "op": "repeat",
                 "args": { "times": 3 },
@@ -563,7 +602,7 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "20",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           },
@@ -576,7 +615,7 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "47",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           },
@@ -589,24 +628,13 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "7",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           }
         ],
         "structure": [
-          {
-            "type": "nested",
-            "inside": "repeat",
-            "any_of": ["change_variable"],
-            "feedback": "Chaque code s'ajoute dès qu'il est lu : ce bloc va dans la boucle."
-          },
-          {
-            "type": "requires",
-            "any_of": ["set_variable"],
-            "min": 1,
-            "feedback": "Il reste quelque chose dans la boîte depuis hier : choisis sa première valeur."
-          }
+          { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Les codes changent à chaque livraison : sers-toi de la réponse." }
         ]
       },
       "graduated_hints": [
@@ -620,11 +648,11 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Avant la boucle : mettre « total » à 0. Dans la boucle, après la question : ajouter la réponse à « total ». Après : dire « total ».",
+          "text": "La boîte « total » sert deux fois : dans la boucle, pour garder la somme, et après la boucle, pour l'annoncer. Quel bloc pour chacune ?",
           "cost": 8
         }
       ],
-      "par_block_count": 6,
+      "par_block_count": 5,
       "gags": ["enclume", "gomme"],
       "verdicts": {
         "success": {
@@ -636,7 +664,7 @@
           "onomatopoeia": { "text": "TCHAK !", "style": "metal" }
         },
         "logic_gap": {
-          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Le compte n'est pas bon. J'ai oublié un code, ou gardé ceux d'hier." }],
+          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Le compte n'est pas bon. J'ai oublié un code ?" }],
           "onomatopoeia": { "text": "FROUTCH", "style": "souffle" }
         }
       },
@@ -977,12 +1005,16 @@
               { "left": "Énergie : 100 pile", "right": "Lampe, tout juste" },
               { "left": "Énergie : 101", "right": "Robot déguisé" }
             ],
-            "hidden_text": "Plus petite que 60, ou plus grande que 100 : c'est un robot. Pile 60 ou pile 100 : c'est une lampe."
+            "hidden_text": "De 60 à 100, limites comprises : c'est une lampe. Tout le reste : c'est un robot."
           },
           "reveals": [
-            { "id": "limite", "value": 100, "evidence": "plus grande que 100 : c'est un robot" },
-            { "id": "petite", "value": 60, "evidence": "Plus petite que 60, ou plus grande que 100" },
-            { "id": "pile", "value": "c'est une lampe", "evidence": "Pile 60 ou pile 100 : c'est une lampe." }
+            { "id": "limite", "value": 100, "evidence": "De 60 à 100, limites comprises : c'est une lampe. Tout le reste : c'est un robot." },
+            { "id": "petite", "value": 60, "evidence": "De 60 à 100, limites comprises : c'est une lampe. Tout le reste : c'est un robot." },
+            {
+              "id": "pile",
+              "value": "limites comprises",
+              "evidence": "De 60 à 100, limites comprises : c'est une lampe. Tout le reste : c'est un robot."
+            }
           ]
         },
         {
@@ -1014,7 +1046,7 @@
         "derivation": { "op": "count_greater", "fact": "energies", "than": "limite" },
         "also_needed": ["petite", "pile", "annonce"],
         "wrong": "Une lampe proteste. Attention à celle qui est pile sur la limite.",
-        "mission": "Il ne manque que la condition. C'est un robot si l'énergie est plus petite que 60, ou si elle est plus grande que 100."
+        "mission": "Démasque les robots : le script annonce « Robot ! » ou « Lampe » selon l'énergie."
       },
       "stage": {
         "backdrop": "quai-listes",
@@ -1058,24 +1090,7 @@
         ]
       },
       "available_blocks": ["when_flag", "ask", "answer", "if_else", "or", "and", "less", "greater", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [
-              { "op": "ask", "args": { "question": "Énergie ?" } },
-              {
-                "op": "if_else",
-                "args": { "condition": null },
-                "body": [{ "op": "say_for", "args": { "text": "Robot !", "seconds": 2 } }],
-                "else": [{ "op": "say_for", "args": { "text": "Lampe", "seconds": 2 } }]
-              }
-            ]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -1178,7 +1193,7 @@
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["or", "and"], "min": 1, "feedback": "Il y a deux façons d'être un robot : relie deux conditions." }
+          { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "L'énergie change à chaque lampe : ton script doit lire la réponse." }
         ]
       },
       "graduated_hints": [
@@ -1192,7 +1207,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Dans la case pointue du « si », mets le bloc « ou ». À gauche : la réponse est plus petite que 60. À droite : plus grande que 100.",
+          "text": "« ou » est vrai dès qu'une de ses deux questions est vraie. Autre chemin : pose une question, puis pose la seconde dans le « sinon ».",
           "cost": 8
         }
       ],
@@ -1249,7 +1264,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le grand tri",
-          "text": "Avec des listes, hors programme : vide « intrus », puis parcours « énergies » et range dans « intrus » toutes les valeurs strictement plus grandes que 100.",
+          "text": "Avec des listes, hors programme : les énergies au-dessus de 100 sont suspectes. Range-les toutes dans la liste « intrus », qui contient encore ceux d'hier.",
           "ban": [],
           "structure": [
             {
@@ -1607,11 +1622,11 @@
             "type": "crank",
             "turns": 4,
             "counter": "Tours",
-            "hidden_text": "Le vent déplace le bouton A chaque nuit. Rouler par petits pas de 10, et s'arrêter dès qu'on le touche."
+            "hidden_text": "Le vent déplace le bouton A chaque nuit. Prudence : rouler par petits pas de 10."
           },
           "reveals": [
             { "id": "vent", "value": "Le vent déplace le bouton A", "evidence": "Le vent déplace le bouton A chaque nuit." },
-            { "id": "petits-pas", "value": 10, "evidence": "Rouler par petits pas de 10" }
+            { "id": "petits-pas", "value": 10, "evidence": "rouler par petits pas de 10" }
           ]
         }
       ],
@@ -1622,7 +1637,7 @@
         "derivation": { "op": "sum", "facts": ["croquis", "phylactere"] },
         "also_needed": ["ordre", "message", "vent", "petits-pas"],
         "wrong": "Les nacelles se frôlent. L'une après l'autre, pas en même temps.",
-        "mission": "Fais rouler Croquis par pas de 10, jusqu'à ce qu'il touche le bouton A, où qu'il soit. Ensuite, envoie PORTE A : la deuxième nacelle partira."
+        "mission": "Arrête Croquis sur le bouton A, où que le vent l'ait poussé. Puis libère le rail."
       },
       "stage": {
         "backdrop": "rail",
@@ -1706,6 +1721,7 @@
       "available_blocks": ["when_flag", "repeat_until", "repeat", "touching", "move_steps", "broadcast"],
       "starter_ast": {
         "scripts": [
+          { "id": "croquis-principal", "actor": "croquis", "hat": { "op": "when_flag" }, "body": [] },
           {
             "id": "phylactere-porte-a",
             "actor": "phylactere",
@@ -1715,22 +1731,11 @@
               { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
               { "op": "switch_costume", "args": { "costume": "terrain" } }
             ]
-          },
-          { "id": "croquis-principal", "actor": "croquis", "hat": { "op": "when_flag" }, "body": [{ "op": "move_steps", "args": { "steps": 10 } }] }
+          }
         ]
       },
       "solution_ast": {
         "scripts": [
-          {
-            "id": "phylactere-porte-a",
-            "actor": "phylactere",
-            "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
-            "locked": true,
-            "body": [
-              { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
-              { "op": "switch_costume", "args": { "costume": "terrain" } }
-            ]
-          },
           {
             "id": "croquis-principal",
             "actor": "croquis",
@@ -1742,6 +1747,16 @@
                 "body": [{ "op": "move_steps", "args": { "steps": 10 } }]
               },
               { "op": "broadcast", "args": { "message": "PORTE A" } }
+            ]
+          },
+          {
+            "id": "phylactere-porte-a",
+            "actor": "phylactere",
+            "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
+            "locked": true,
+            "body": [
+              { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
+              { "op": "switch_costume", "args": { "costume": "terrain" } }
             ]
           }
         ]
@@ -1814,7 +1829,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Dans le creux de la boucle : un petit pas. Dans sa case pointue : « touche le bouton A ? ». Sous la boucle : l'envoi du message.",
+          "text": "Dans le creux de la boucle, un petit pas. Dans sa case pointue, un capteur. Et une fois arrivé, qui faut-il prévenir ?",
           "cost": 8
         }
       ],
@@ -1845,16 +1860,6 @@
           "solution_ast": {
             "scripts": [
               {
-                "id": "phylactere-porte-a",
-                "actor": "phylactere",
-                "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
-                "locked": true,
-                "body": [
-                  { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
-                  { "op": "switch_costume", "args": { "costume": "terrain" } }
-                ]
-              },
-              {
                 "id": "defi",
                 "actor": "croquis",
                 "hat": { "op": "when_flag" },
@@ -1866,6 +1871,16 @@
                   },
                   { "op": "broadcast", "args": { "message": "PORTE A" } }
                 ]
+              },
+              {
+                "id": "phylactere-porte-a",
+                "actor": "phylactere",
+                "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
+                "locked": true,
+                "body": [
+                  { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
+                  { "op": "switch_costume", "args": { "costume": "terrain" } }
+                ]
               }
             ]
           }
@@ -1874,7 +1889,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le chef d'orchestre",
-          "text": "Le rail en grand : envoie PORTE A et attends que Croquis ait fini, envoie PORTE B et attends encore, puis dis « Tout est ouvert ! ». Le vent change tout.",
+          "text": "Fais partir les deux nacelles l'une après l'autre, avec PORTE A et PORTE B, puis dis « Tout est ouvert ! ». Le vent change la durée du premier voyage.",
           "ban": [],
           "structure": [
             { "type": "requires", "any_of": ["broadcast_wait"], "min": 2, "feedback": "Pour savoir que l'autre a fini, il faut un envoi qui attend." },
@@ -1882,6 +1897,7 @@
           ],
           "starter_ast": {
             "scripts": [
+              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
               {
                 "id": "croquis-porte-a",
                 "actor": "croquis",
@@ -1901,32 +1917,11 @@
                   { "op": "switch_costume", "args": { "costume": "terrain" } }
                 ],
                 "locked": true
-              },
-              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
+              }
             ]
           },
           "solution_ast": {
             "scripts": [
-              {
-                "id": "croquis-porte-a",
-                "actor": "croquis",
-                "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
-                "body": [
-                  { "op": "glide_to_xy", "args": { "seconds": { "op": "variable", "args": { "variable": "durée" } }, "x": -60, "y": -60 } },
-                  { "op": "switch_costume", "args": { "costume": "allumé" } }
-                ],
-                "locked": true
-              },
-              {
-                "id": "phylactere-porte-b",
-                "actor": "phylactere",
-                "hat": { "op": "when_receive", "args": { "message": "PORTE B" } },
-                "body": [
-                  { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
-                  { "op": "switch_costume", "args": { "costume": "terrain" } }
-                ],
-                "locked": true
-              },
               {
                 "id": "hero-principal",
                 "actor": "hero",
@@ -1936,6 +1931,26 @@
                   { "op": "broadcast_wait", "args": { "message": "PORTE B" } },
                   { "op": "say_for", "args": { "text": "Tout est ouvert !", "seconds": 2 } }
                 ]
+              },
+              {
+                "id": "croquis-porte-a",
+                "actor": "croquis",
+                "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
+                "body": [
+                  { "op": "glide_to_xy", "args": { "seconds": { "op": "variable", "args": { "variable": "durée" } }, "x": -60, "y": -60 } },
+                  { "op": "switch_costume", "args": { "costume": "allumé" } }
+                ],
+                "locked": true
+              },
+              {
+                "id": "phylactere-porte-b",
+                "actor": "phylactere",
+                "hat": { "op": "when_receive", "args": { "message": "PORTE B" } },
+                "body": [
+                  { "op": "glide_to_xy", "args": { "seconds": 1, "x": 60, "y": -60 } },
+                  { "op": "switch_costume", "args": { "costume": "terrain" } }
+                ],
+                "locked": true
               }
             ]
           }
@@ -1950,6 +1965,21 @@
           "solution_ast": {
             "scripts": [
               {
+                "id": "defi",
+                "actor": "hero",
+                "hat": { "op": "when_flag" },
+                "body": [
+                  { "op": "broadcast", "args": { "message": "PORTE A" } },
+                  {
+                    "op": "wait",
+                    "args": { "seconds": { "op": "add", "args": { "a": { "op": "variable", "args": { "variable": "durée" } }, "b": 1 } } }
+                  },
+                  { "op": "broadcast", "args": { "message": "PORTE B" } },
+                  { "op": "wait", "args": { "seconds": 2 } },
+                  { "op": "say_for", "args": { "text": "Tout est ouvert !", "seconds": 2 } }
+                ]
+              },
+              {
                 "id": "croquis-porte-a",
                 "actor": "croquis",
                 "hat": { "op": "when_receive", "args": { "message": "PORTE A" } },
@@ -1968,21 +1998,6 @@
                   { "op": "switch_costume", "args": { "costume": "terrain" } }
                 ],
                 "locked": true
-              },
-              {
-                "id": "defi",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [
-                  { "op": "broadcast", "args": { "message": "PORTE A" } },
-                  {
-                    "op": "wait",
-                    "args": { "seconds": { "op": "add", "args": { "a": { "op": "variable", "args": { "variable": "durée" } }, "b": 1 } } }
-                  },
-                  { "op": "broadcast", "args": { "message": "PORTE B" } },
-                  { "op": "wait", "args": { "seconds": 2 } },
-                  { "op": "say_for", "args": { "text": "Tout est ouvert !", "seconds": 2 } }
-                ]
               }
             ]
           }
@@ -2078,6 +2093,7 @@
         "available_blocks": ["when_flag", "broadcast", "broadcast_wait", "say_for", "wait"],
         "starter_ast": {
           "scripts": [
+            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
             {
               "id": "croquis-porte-a",
               "actor": "croquis",
@@ -2097,8 +2113,7 @@
                 { "op": "switch_costume", "args": { "costume": "terrain" } }
               ],
               "locked": true
-            },
-            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
+            }
           ]
         },
         "time_limit": 15,
@@ -2235,13 +2250,10 @@
           "name": "Note près de la lampe",
           "hotspot": { "x": 72, "y": 46, "w": 18, "h": 24 },
           "text": "Une feuille vierge, sous une lampe verte. Vierge, vraiment ?",
-          "interaction": {
-            "type": "lamp",
-            "hidden_text": "La boîte « alphabet » contient les 26 lettres. La boîte « clé » contient la clé : elle change d'un tiroir à l'autre."
-          },
+          "interaction": { "type": "lamp", "hidden_text": "La boîte « alphabet » contient les 26 lettres. La clé est la même pour tous les tiroirs." },
           "reveals": [
             { "id": "boites", "value": "les 26 lettres", "evidence": "La boîte « alphabet » contient les 26 lettres." },
-            { "id": "cle-change", "value": "elle change d'un tiroir à l'autre", "evidence": "elle change d'un tiroir à l'autre" }
+            { "id": "cle-change", "value": "la même pour tous les tiroirs", "evidence": "La clé est la même pour tous les tiroirs." }
           ]
         }
       ],
@@ -2252,7 +2264,7 @@
         "derivation": { "op": "read", "fact": "message-1" },
         "also_needed": ["cle", "codage", "boites", "cle-change"],
         "wrong": "Le tiroir se referme. Pour décoder, on fait l'opération inverse du codage.",
-        "mission": "Termine la définition du bloc « décoder » : après la question, dis la lettre de « alphabet » dont le rang est la réponse moins la clé. Il servira 5 fois."
+        "mission": "Fabrique le bloc « décoder » : il demande un nombre et dit la lettre qui s'y cache."
       },
       "stage": {
         "backdrop": "salle-code",
@@ -2283,30 +2295,18 @@
       "available_blocks": ["when_flag", "define_block", "ask", "answer", "subtract", "add", "letter_of", "variable", "say_for"],
       "starter_ast": {
         "scripts": [
+          { "id": "hero-decoder", "actor": "hero", "hat": { "op": "define_block", "args": { "block": "décoder" } }, "body": [] },
           {
             "id": "hero-principal",
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "locked": true,
             "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
-          },
-          {
-            "id": "hero-decoder",
-            "actor": "hero",
-            "hat": { "op": "define_block", "args": { "block": "décoder" } },
-            "body": [{ "op": "ask", "args": { "question": "Nombre codé ?" } }]
           }
         ]
       },
       "solution_ast": {
         "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "locked": true,
-            "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
-          },
           {
             "id": "hero-decoder",
             "actor": "hero",
@@ -2319,7 +2319,7 @@
                   "text": {
                     "op": "letter_of",
                     "args": {
-                      "index": { "op": "subtract", "args": { "a": { "op": "answer" }, "b": { "op": "variable", "args": { "variable": "clé" } } } },
+                      "index": { "op": "subtract", "args": { "a": { "op": "answer" }, "b": 3 } },
                       "text": { "op": "variable", "args": { "variable": "alphabet" } }
                     }
                   },
@@ -2327,6 +2327,13 @@
                 }
               }
             ]
+          },
+          {
+            "id": "hero-principal",
+            "actor": "hero",
+            "hat": { "op": "when_flag" },
+            "locked": true,
+            "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
           }
         ]
       },
@@ -2336,8 +2343,8 @@
         "cases": [
           {
             "id": "essai-1",
-            "label": "Tiroir 1, clé 3",
-            "setup": { "answers": [10, 18, 16, 16, 8], "variables": { "clé": 3 } },
+            "label": "Tiroir 1",
+            "setup": { "answers": [10, 18, 16, 16, 8] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2354,8 +2361,8 @@
           },
           {
             "id": "essai-2",
-            "label": "Tiroir 2, clé 5",
-            "setup": { "answers": [17, 6, 18, 21, 10], "variables": { "clé": 5 } },
+            "label": "Tiroir 2",
+            "setup": { "answers": [15, 4, 16, 19, 8] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2372,8 +2379,8 @@
           },
           {
             "id": "essai-3",
-            "label": "Tiroir 3, clé 1",
-            "setup": { "answers": [9, 6, 19, 16, 20], "variables": { "clé": 1 } },
+            "label": "Tiroir 3",
+            "setup": { "answers": [11, 8, 21, 18, 22] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2390,8 +2397,7 @@
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["letter_of"], "min": 1, "feedback": "Un nombre ne dit rien à personne : il faut la lettre qui a ce rang." },
-          { "type": "requires", "any_of": ["variable"], "min": 2, "feedback": "La clé change d'un tiroir à l'autre : lis la boîte « clé »." }
+          { "type": "requires", "any_of": ["letter_of"], "min": 1, "feedback": "Un nombre ne dit rien à personne : il faut la lettre qui a ce rang." }
         ]
       },
       "graduated_hints": [
@@ -2410,7 +2416,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Emboîte de l'intérieur vers l'extérieur : réponse moins clé, puis « lettre … de alphabet », puis « dire ».",
+          "text": "Va de l'intérieur vers l'extérieur : d'abord le calcul du rang, puis la lettre qui a ce rang, puis « dire ».",
           "cost": 8
         }
       ],
@@ -2434,18 +2440,18 @@
         {
           "id": "cle-inversee",
           "title": "La clé inversée",
-          "text": "Le Gommeur a tourné la clé dans l'autre sens : chaque nombre est maintenant trop petit. Décode sans soustraire.",
+          "text": "Le Gommeur a tourné la clé dans l'autre sens, et elle change à chaque tiroir : lis la boîte « clé ». Chaque nombre est maintenant trop petit !",
           "ban": ["subtract"],
           "starter_ast": {
             "scripts": [
+              { "id": "defi-decoder", "actor": "hero", "hat": { "op": "define_block", "args": { "block": "décoder" } }, "body": [] },
               {
                 "id": "hero-principal",
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "locked": true,
                 "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
-              },
-              { "id": "defi-decoder", "actor": "hero", "hat": { "op": "define_block", "args": { "block": "décoder" } }, "body": [] }
+              }
             ]
           },
           "cases": [
@@ -2507,13 +2513,6 @@
           "solution_ast": {
             "scripts": [
               {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "locked": true,
-                "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
-              },
-              {
                 "id": "defi-decoder",
                 "actor": "hero",
                 "hat": { "op": "define_block", "args": { "block": "décoder" } },
@@ -2533,6 +2532,13 @@
                     }
                   }
                 ]
+              },
+              {
+                "id": "hero-principal",
+                "actor": "hero",
+                "hat": { "op": "when_flag" },
+                "locked": true,
+                "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "call_block", "args": { "block": "décoder" } }] }]
               }
             ]
           }
@@ -2541,7 +2547,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "La machine à deux listes",
-          "text": "Pour chaque nombre de la liste « code » : enlève la clé, prends la lettre qui a ce rang dans « alphabet », colle-la au bout de « message ». À la fin, dis le message.",
+          "text": "Décode d'un coup toute la liste « code ». Les lettres sont dans la liste « alphabet », la clé dans sa boîte. Compose le mot dans « message », puis dis-le.",
           "ban": [],
           "structure": [
             {
@@ -2552,19 +2558,7 @@
             },
             { "type": "requires", "any_of": ["join"], "min": 1, "feedback": "Les lettres doivent se coller les unes aux autres dans « message »." }
           ],
-          "starter_ast": {
-            "scripts": [
-              {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [
-                  { "op": "set_variable", "args": { "variable": "message", "value": "" } },
-                  { "op": "set_variable", "args": { "variable": "i", "value": 1 } }
-                ]
-              }
-            ]
-          },
+          "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
               {
@@ -2694,19 +2688,7 @@
           "say",
           "say_for"
         ],
-        "starter_ast": {
-          "scripts": [
-            {
-              "id": "hero-principal",
-              "actor": "hero",
-              "hat": { "op": "when_flag" },
-              "body": [
-                { "op": "set_variable", "args": { "variable": "message", "value": "" } },
-                { "op": "set_variable", "args": { "variable": "i", "value": 1 } }
-              ]
-            }
-          ]
-        },
+        "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
         "time_limit": 15,
         "cases": [
           {
@@ -2860,13 +2842,13 @@
             "holes": [[1, 0], [1, 2], [2, 0], [2, 2], [2, 4], [3, 0], [3, 1], [3, 3], [4, 0], [4, 1], [4, 3], [5, 3], [5, 5]],
             "turn": 2,
             "plain": "ZERO AVANT TOUT",
-            "hidden_text": "On vide la boîte « alertes » une seule fois : avant la boucle, jamais dedans."
+            "hidden_text": "La boîte « alertes » compte pour toute la tournée, pas pour un seul capteur."
           },
           "reveals": [
             {
               "id": "premiere",
-              "value": "avant la boucle",
-              "evidence": "On vide la boîte « alertes » une seule fois : avant la boucle, jamais dedans."
+              "value": "toute la tournée",
+              "evidence": "La boîte « alertes » compte pour toute la tournée, pas pour un seul capteur."
             }
           ]
         },
@@ -2887,7 +2869,7 @@
         "derivation": { "op": "count_equal", "fact": "capteurs", "to": "mouvement" },
         "also_needed": ["seuil", "sinon", "premiere", "erreurs"],
         "wrong": "La sirène repart. Que signale chaque nombre du journal ?",
-        "mission": "Répare les 3 erreurs. Le script interroge les 4 capteurs, compte ceux qui répondent 1, envoie VERROU s'il y en a 2 ou plus, et sinon dit « Fausse alerte »."
+        "mission": "Trois erreurs se cachent dans le script du poste. Répare-le."
       },
       "stage": {
         "backdrop": "poste-securite",
@@ -3081,7 +3063,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Vérifie, dans l'ordre : l'endroit où la boîte est vidée, le bloc qui compte, puis le nombre dans la dernière condition.",
+          "text": "Trois choses à vérifier : l'endroit où la boîte est vidée, le bloc qui compte, et la dernière condition.",
           "cost": 8
         }
       ],
@@ -3107,7 +3089,7 @@
         {
           "id": "compter-sans-si",
           "title": "Compter sans « si »",
-          "text": "Le bloc « si » a disparu. Un capteur répond toujours 0 ou 1 : sers-t'en pour compter. Huit blocs au plus.",
+          "text": "Le bloc « si » a disparu. Un capteur répond toujours 0 ou 1 : sers-t'en pour compter.",
           "ban": ["if"],
           "max_blocks": 8,
           "solution_ast": {
@@ -3141,7 +3123,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Les capteurs en liste",
-          "text": "Le même poste, version listes. Répare les 3 erreurs : lire toute la liste « capteurs », compter les 1, envoyer VERROU à partir de 2, sinon dire « Fausse alerte ».",
+          "text": "Le même poste, version listes : dans « capteurs », 1 veut dire déclenché. À partir de 2, il faut VERROU ; sinon, « Fausse alerte ». Répare les 3 erreurs.",
           "ban": [],
           "structure": [
             {
@@ -3523,7 +3505,7 @@
         "derivation": { "op": "read", "fact": "nom" },
         "also_needed": ["bouclier", "encre", "fin", "loupe"],
         "wrong": "La page blanche avale ta réponse. La signature se lit de l'autre côté du papier.",
-        "mission": "Écoute le Gommeur jusqu'à ce qu'il réponde « fin ». S'il répond « bouclier », envoie PROTÉGER. S'il répond « encre », envoie DESSINER. Après la boucle, dis « Achille »."
+        "mission": "Réponds à chaque ordre du Gommeur. Quand il s'arrête, appelle-le par son vrai nom."
       },
       "stage": {
         "backdrop": "derniere-case",
@@ -3597,6 +3579,7 @@
       "available_blocks": ["when_flag", "repeat_until", "repeat", "ask", "answer", "if", "if_else", "equals", "broadcast", "say"],
       "starter_ast": {
         "scripts": [
+          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
           {
             "id": "croquis-proteger",
             "actor": "croquis",
@@ -3614,35 +3597,11 @@
             "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
             "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
             "locked": true
-          },
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "repeat_until", "args": { "condition": null }, "body": [{ "op": "ask", "args": { "question": "Et maintenant ?" } }] }]
           }
         ]
       },
       "solution_ast": {
         "scripts": [
-          {
-            "id": "croquis-proteger",
-            "actor": "croquis",
-            "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
-            "body": [
-              { "op": "switch_costume", "args": { "costume": "bouclier" } },
-              { "op": "wait", "args": { "seconds": 1 } },
-              { "op": "switch_costume", "args": { "costume": "allumé" } }
-            ],
-            "locked": true
-          },
-          {
-            "id": "phylactere-dessiner",
-            "actor": "phylactere",
-            "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
-            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
-            "locked": true
-          },
           {
             "id": "hero-principal",
             "actor": "hero",
@@ -3667,6 +3626,24 @@
               },
               { "op": "say", "args": { "text": "Achille" } }
             ]
+          },
+          {
+            "id": "croquis-proteger",
+            "actor": "croquis",
+            "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
+            "body": [
+              { "op": "switch_costume", "args": { "costume": "bouclier" } },
+              { "op": "wait", "args": { "seconds": 1 } },
+              { "op": "switch_costume", "args": { "costume": "allumé" } }
+            ],
+            "locked": true
+          },
+          {
+            "id": "phylactere-dessiner",
+            "actor": "phylactere",
+            "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
+            "locked": true
           }
         ]
       },
@@ -3758,7 +3735,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "La boucle s'arrête quand la réponse est « fin ». Dans son creux, sous la question : deux « si », un par ordre.",
+          "text": "Dans la boucle : la question, puis une vérification par ordre. Après la boucle : son nom, une seule fois.",
           "cost": 8
         }
       ],
@@ -3791,24 +3768,6 @@
           "solution_ast": {
             "scripts": [
               {
-                "id": "croquis-proteger",
-                "actor": "croquis",
-                "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
-                "body": [
-                  { "op": "switch_costume", "args": { "costume": "bouclier" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "switch_costume", "args": { "costume": "allumé" } }
-                ],
-                "locked": true
-              },
-              {
-                "id": "phylactere-dessiner",
-                "actor": "phylactere",
-                "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
-                "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
-                "locked": true
-              },
-              {
                 "id": "defi",
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
@@ -3834,6 +3793,24 @@
                     ]
                   }
                 ]
+              },
+              {
+                "id": "croquis-proteger",
+                "actor": "croquis",
+                "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
+                "body": [
+                  { "op": "switch_costume", "args": { "costume": "bouclier" } },
+                  { "op": "wait", "args": { "seconds": 1 } },
+                  { "op": "switch_costume", "args": { "costume": "allumé" } }
+                ],
+                "locked": true
+              },
+              {
+                "id": "phylactere-dessiner",
+                "actor": "phylactere",
+                "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
+                "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
+                "locked": true
               }
             ]
           }
@@ -3842,7 +3819,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le carnet d'ordres",
-          "text": "Avec une liste, hors programme : parcours « ordres ». « bouclier » demande PROTÉGER, « encre » demande DESSINER. Attends l'équipe à chaque fois, puis dis « Achille ».",
+          "text": "Avec une liste, hors programme : lis « ordres » case par case. « bouclier » demande PROTÉGER, « encre » demande DESSINER. Laisse chacun finir, puis dis « Achille ».",
           "ban": [],
           "structure": [
             {
@@ -3861,6 +3838,7 @@
           ],
           "starter_ast": {
             "scripts": [
+              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
               {
                 "id": "croquis-proteger",
                 "actor": "croquis",
@@ -3878,30 +3856,11 @@
                 "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
                 "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
                 "locked": true
-              },
-              { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
+              }
             ]
           },
           "solution_ast": {
             "scripts": [
-              {
-                "id": "croquis-proteger",
-                "actor": "croquis",
-                "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
-                "body": [
-                  { "op": "switch_costume", "args": { "costume": "bouclier" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "switch_costume", "args": { "costume": "allumé" } }
-                ],
-                "locked": true
-              },
-              {
-                "id": "phylactere-dessiner",
-                "actor": "phylactere",
-                "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
-                "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
-                "locked": true
-              },
               {
                 "id": "hero-principal",
                 "actor": "hero",
@@ -3936,20 +3895,7 @@
                   },
                   { "op": "say", "args": { "text": "Achille" } }
                 ]
-              }
-            ]
-          }
-        },
-        {
-          "id": "dernier-trait",
-          "hors_serie": true,
-          "title": "Le dernier trait",
-          "text": "Plus de « mettre à », plus de « répéter jusqu'à ». Et cette fois, la page est plongée dans le noir.",
-          "ban": ["set_variable", "repeat_until"],
-          "max_blocks": 8,
-          "twist": "noir",
-          "solution_ast": {
-            "scripts": [
+              },
               {
                 "id": "croquis-proteger",
                 "actor": "croquis",
@@ -3967,7 +3913,20 @@
                 "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
                 "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
                 "locked": true
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "dernier-trait",
+          "hors_serie": true,
+          "title": "Le dernier trait",
+          "text": "Plus de « mettre à », plus de « répéter jusqu'à ». Et cette fois, la page est plongée dans le noir.",
+          "ban": ["set_variable", "repeat_until"],
+          "max_blocks": 8,
+          "twist": "noir",
+          "solution_ast": {
+            "scripts": [
               {
                 "id": "defi",
                 "actor": "hero",
@@ -3997,6 +3956,24 @@
                   },
                   { "op": "say", "args": { "text": "Achille" } }
                 ]
+              },
+              {
+                "id": "croquis-proteger",
+                "actor": "croquis",
+                "hat": { "op": "when_receive", "args": { "message": "PROTÉGER" } },
+                "body": [
+                  { "op": "switch_costume", "args": { "costume": "bouclier" } },
+                  { "op": "wait", "args": { "seconds": 1 } },
+                  { "op": "switch_costume", "args": { "costume": "allumé" } }
+                ],
+                "locked": true
+              },
+              {
+                "id": "phylactere-dessiner",
+                "actor": "phylactere",
+                "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
+                "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
+                "locked": true
               }
             ]
           }
@@ -4099,6 +4076,7 @@
         ],
         "starter_ast": {
           "scripts": [
+            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
             {
               "id": "croquis-proteger",
               "actor": "croquis",
@@ -4116,8 +4094,7 @@
               "hat": { "op": "when_receive", "args": { "message": "DESSINER" } },
               "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "dessins" } }, { "op": "wait", "args": { "seconds": 1 } }],
               "locked": true
-            },
-            { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }
+            }
           ]
         },
         "time_limit": 25,
