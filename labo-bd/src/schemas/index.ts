@@ -15,3 +15,4 @@ export * from "./show.ts";
 export * from "./challenges.ts";
 export * from "./audio.ts";
 export * from "./rewards.ts";
+export * from "./studio.ts";

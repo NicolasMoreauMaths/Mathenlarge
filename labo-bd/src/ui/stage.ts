@@ -39,6 +39,16 @@ export class StageView {
     if (this.#g.calm) return; this.#prank?.stop(); const p = this.#puppets.find((x) => x.id === actor) ?? this.#puppets.find((x) => x.sprite === "hero") ?? this.#puppets[0]!, c = this.#point(p.x, p.y); if (p.el.hidden) return;
     const mine = this.#prank = playGag(gag, { el: p.el, img: p.img, height: p.height * this.#scale, unit: this.#scale, face: p.face, air: this.#air, stage: this.el, x: c.x, y: c.y }); const skip = () => mine.stop(); this.el.classList.add("en-gag"); this.el.addEventListener("pointerdown", skip); await mine.done; this.el.removeEventListener("pointerdown", skip);
   }
+  /** Ce qu'on voit en ce moment, pour une photo. Les places sont dans le repère de la scène. */
+  snapshot(): { id: string; sprite: string; costume: string; x: number; y: number; face: 1 | -1; moving: boolean; said: { text: string; kind: "speech" | "thought" } | null }[] {
+    return this.#puppets.filter((p) => this.#last.actors[p.id]!.visible).map((p) => { const [kind, ...text] = p.bubble?.key.split(":") ?? []; return { id: p.id, sprite: p.sprite, costume: this.#last.actors[p.id]!.costume, x: p.x, y: p.y, face: p.face, moving: p.still < 0.12, said: kind ? { kind: kind as "speech" | "thought", text: text.join(":") } : null }; });
+  }
+  /** Quel endroit de la scène est sous le pointeur ? */
+  locate(clientX: number, clientY: number): { x: number; y: number } { const v = this.#view, r = this.#world.getBoundingClientRect(); return { x: clamp(Math.round(v.x_min + ((clientX - r.left) / r.width) * (v.x_max - v.x_min)), v.x_min, v.x_max), y: clamp(Math.round(v.y_max - ((clientY - r.top) / r.height) * (v.y_max - v.y_min)), v.y_min, v.y_max) }; }
+  /** Le personnage sous le pointeur, celui de devant d'abord. */
+  under(clientX: number, clientY: number): string | null { const c = this.locate(clientX, clientY); return [...this.#puppets].filter((p) => !p.el.hidden && Math.abs(p.x - c.x) < Math.max(22, p.height * 0.32) && c.y > p.y - 14 && c.y < p.y + p.height + 8).sort((a, b) => a.y - b.y || Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0]?.id ?? null; }
+  /** Entoure le personnage choisi. */
+  mark(id: string | null): void { for (const p of this.#puppets) p.el.classList.toggle("choisi", p.id === id); }
   /** Tout noir, sauf autour du héros. */
   set dark(on: boolean) { this.#night.hidden = !on; }
   destroy(): void { this.#watch.disconnect(); }

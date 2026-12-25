@@ -21,11 +21,13 @@ function tail(kind: BubbleKind, w: number, k: number, tx: number, ty: number): s
   return [`M${bx - half},${by}Q${(bx + tx) / 2 - half * 0.4},${(by + ty) / 2} ${tx},${ty}Q${(bx + tx) / 2 + half * 0.9},${(by + ty) / 2} ${bx + half},${by}Z`];
 }
 export function bubble(kind: BubbleKind, text: string): HTMLElement { return h("div", { class: `bulle k-${kind}` }, h("p", null, text)); }
+/** Les tracés d'une bulle de cette taille : le corps, puis la queue. */
+export const bubbleShape = (kind: BubbleKind, w: number, k: number, target: { x: number; y: number } | null): { fill: string; dash?: string; paths: string[] } => ({ ...LINE[kind], paths: [body(kind, w, k), ...(target ? tail(kind, w, k, target.x, target.y) : [])] });
 /** Trace le contour d'une bulle déjà mesurée. `target` : la bouche, dans le repère de la bulle. */
 export function drawBubble(el: HTMLElement, target: { x: number; y: number } | null): void {
   el.querySelector("svg")?.remove();
-  const kind = [...el.classList].find((c) => c.startsWith("k-"))!.slice(2) as BubbleKind, w = el.offsetWidth, k = el.offsetHeight, look = LINE[kind], shape = body(kind, w, k), tails = target ? tail(kind, w, k, target.x, target.y) : [];
-  const all = [shape, ...tails], stroke = { fill: look.fill, stroke: "#17121f", "stroke-linejoin": "round", "stroke-width": 6 };
+  const kind = [...el.classList].find((c) => c.startsWith("k-"))!.slice(2) as BubbleKind, w = el.offsetWidth, k = el.offsetHeight, look = bubbleShape(kind, w, k, target);
+  const all = look.paths, stroke = { fill: look.fill, stroke: "#17121f", "stroke-linejoin": "round", "stroke-width": 6 };
   el.prepend(svg("svg", { width: w, height: k, viewBox: `0 0 ${w} ${k}`, "aria-hidden": "true" }, ...all.map((d) => svg("path", { ...stroke, d, "stroke-dasharray": look.dash })), ...all.map((d) => svg("path", { fill: look.fill, d }))));
 }
 

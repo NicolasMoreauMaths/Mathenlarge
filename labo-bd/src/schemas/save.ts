@@ -51,6 +51,8 @@ export const Profile = z.object({
   /** Défis relevés, par « scène~défi ». */
   challenges: z.record(z.string(), ChallengeRecord.nullable().catch(null)).catch({}),
   achievements: names,
+  /** Planches de l'atelier libre, relues une par une (voir studio.ts). */
+  creations: z.unknown().optional(),
   /** Récompenses gagnées (« tenue/or »), et ce que l'élève porte. */
   rewards: names,
   gear: Gear.catch({ outfit: null, trail: null, shout: null }),

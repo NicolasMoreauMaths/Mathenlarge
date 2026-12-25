@@ -1,7 +1,8 @@
 // Ce que le jeu retient d'un élève. Rien ici ne parle au navigateur (voir storage.ts), et rien n'est modifié sur place.
 import type { Content } from "../content/types.ts";
-import { ArcRecord, ChallengeRecord, type Gear, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, type Arc, type Rank, type Scene } from "../schemas/index.ts";
+import { ArcRecord, ChallengeRecord, type Creation, type Gear, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, type Arc, type Rank, type Scene } from "../schemas/index.ts";
 import { problems } from "./blocks/edit.ts";
+import { readCreations } from "./studio.ts";
 import { betterRank, rankOf, scoreArc } from "./ranking.ts";
 import type { Session, Summary } from "./session.ts";
 
@@ -15,6 +16,7 @@ export interface Profile {
   challenges: Record<string, ChallengeRecord>;
   achievements: string[];
   rewards: string[];
+  creations: Creation[];
   gear: Gear;
   tips: string[];
   words: string[];
@@ -22,7 +24,7 @@ export interface Profile {
 }
 
 export const BARE: Gear = { outfit: null, trail: null, shout: null };
-export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, challenges: {}, achievements: [], rewards: [], gear: { ...BARE }, tips: [], words: [], drafts: {} });
+export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, challenges: {}, achievements: [], rewards: [], creations: [], gear: { ...BARE }, tips: [], words: [], drafts: {} });
 const emptyScene = (): SceneRecord => SceneRecord.parse({});
 const emptyArc = (): ArcRecord => ArcRecord.parse({});
 
@@ -38,13 +40,13 @@ export function readProfile(c: Content, data: unknown): Profile | null {
   if (!r.success || typeof data !== "object" || data === null || !("scenes" in data)) return null;
   const p = r.data, known = <T>(rec: Record<string, T | null>) => Object.fromEntries(Object.entries(rec).filter((e): e is [string, T] => e[1] !== null));
   return {
-    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), challenges: known(p.challenges), achievements: [...new Set(p.achievements)], rewards: [...new Set(p.rewards)], gear: p.gear, tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
+    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), challenges: known(p.challenges), achievements: [...new Set(p.achievements)], rewards: [...new Set(p.rewards)], gear: p.gear, creations: readCreations(c, p.creations, c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id! : c.casting.heroes[0]!.id), tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
     hero_id: c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id : null,
   };
 }
 
 /** Recommencer à zéro. Les réglages restent toujours ; les succès, si l'élève le souhaite. */
-export const resetProfile = (c: Content, p: Profile, keepAchievements: boolean): Profile => ({ ...newProfile(c, (p.seed + 1) >>> 0), settings: p.settings, ...(keepAchievements ? { achievements: p.achievements, rewards: p.rewards, gear: p.gear } : {}) });
+export const resetProfile = (c: Content, p: Profile, keepAchievements: boolean): Profile => ({ ...newProfile(c, (p.seed + 1) >>> 0), settings: p.settings, creations: p.creations, ...(keepAchievements ? { achievements: p.achievements, rewards: p.rewards, gear: p.gear } : {}) });
 
 // ── Avancement ─────────────────────────────────────────────────────────────────
 

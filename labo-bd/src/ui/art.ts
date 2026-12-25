@@ -20,6 +20,8 @@ export const castFigure = (who: string, costume: string, pose: string, outfit?: 
 export const stageFigure = (who: string, costume: string, pose: string, outfit?: string | null): Figure => posed(meta.stage, "scene", STAGE_PPM, who, costume, pose, outfit);
 // Hors connexion, une tenue jamais portée n'est pas encore rangée : le costume d'origine prend sa place.
 addEventListener("error", (e) => { const i = e.target; if (i instanceof HTMLImageElement && i.src.includes("/images/tenues/")) i.src = i.src.replace(/\/tenues\/[^/]+/, ""); }, true);
+/** Les attitudes dessinées pour ce costume, dans l'ordre du casting. */
+export const posesOf = (who: string, costume: string): string[] => { const k = castKey(who, costume, ""); return Object.keys(meta.cast).filter((x) => x.startsWith(k)).map((x) => x.slice(k.length)); };
 /** Un objet et son cadre, dans l'unité de la scène (pas). */
 export interface Sprite { src: string; x: number; y: number; w: number; h: number }
 const sprite = (m: number[] | undefined, src: string): Sprite => { const [x, y, w, h] = m ?? [0, 0, 0, 0]; return { src, x: x!, y: y!, w: w!, h: h! }; };

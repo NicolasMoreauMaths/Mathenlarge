@@ -1,12 +1,13 @@
 // Vérifie toutes les banques de contenu : la forme (Zod), puis le sens (références, énigmes, scripts, progression).
 import type { z } from "zod";
-import { AchievementBank, type AchievementCondition, Arc, AudioFile, Casting, GagBank, Guide, HERO_COSTUMES, knownAt, LEVELS, Opening, Palette, PARAM_TYPES, RANKS, RewardBank, Rules, SHAPES } from "../schemas/index.ts";
+import { AchievementBank, type AchievementCondition, Arc, AudioFile, Casting, GagBank, Guide, HERO_COSTUMES, knownAt, LEVELS, Opening, Palette, PARAM_TYPES, RANKS, RewardBank, Rules, SHAPES, StudioBank } from "../schemas/index.ts";
 import { listOps, ownScripts } from "./ast-tools.ts";
 import { checkAudio } from "./audio-check.ts";
 import { checkPlay } from "./play-check.ts";
 import { checkChallenges } from "./challenge-check.ts";
 import { checkPanels, checkScene } from "./scene-check.ts";
 import { checkShow } from "./show-check.ts";
+import { checkStudio } from "./studio-check.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
 
 const MIN_CONTRAST = 7;
@@ -31,10 +32,10 @@ export function validateContent(raw: RawContent): Report {
     return undefined;
   }
   const palette = parse(Palette, raw.palette, "block-palette.json"), casting = parse(Casting, raw.casting, "heroes.json");
-  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json"), audio = parse(AudioFile, raw.audio, "audio.json"), guide = parse(Guide, raw.guide, "guide.json"), gags = parse(GagBank, raw.gags, "gags.json"), opening = parse(Opening, raw.opening, "opening.json"), rewards = parse(RewardBank, raw.rewards, "rewards.json");
+  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json"), audio = parse(AudioFile, raw.audio, "audio.json"), guide = parse(Guide, raw.guide, "guide.json"), gags = parse(GagBank, raw.gags, "gags.json"), opening = parse(Opening, raw.opening, "opening.json"), rewards = parse(RewardBank, raw.rewards, "rewards.json"), studio = parse(StudioBank, raw.studio, "studio.json");
   const arcs = raw.arcs.map((a) => ({ file: a.file, arc: parse(Arc, a.data, a.file) }));
-  if (!palette || !casting || !bank || !rules || !audio || !guide || !gags || !opening || !rewards || arcs.some((a) => !a.arc)) return { ok: false, issues };
-  const content: Content = { palette, casting, achievements: bank.achievements, rules, audio, guide, gags: gags.gags, opening, rewards, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
+  if (!palette || !casting || !bank || !rules || !audio || !guide || !gags || !opening || !rewards || !studio || arcs.some((a) => !a.arc)) return { ok: false, issues };
+  const content: Content = { palette, casting, achievements: bank.achievements, rules, audio, guide, gags: gags.gags, opening, rewards, studio, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
 
   const unique = (ids: readonly string[], what: string, say: Say) => { for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) say(what, `identifiant en double : « ${id} »`); };
   checkPalette(palette, sayer("block-palette.json"));
@@ -44,11 +45,12 @@ export function validateContent(raw: RawContent): Report {
   checkProgression();
   checkAchievements();
   checkRewards();
+  checkStudio(content, sayer("studio.json"));
   unique(guide.tips.map((t) => t.id), "tips", sayer("guide.json"));
   for (const t of guide.tips) if (!casting.cast.some((m) => m.id === t.who)) sayer("guide.json")(`tips › ${t.id}`, `personnage inconnu : « ${t.who} »`);
   checkShow(content, sayer);
   checkAudio(audio, content, sayer("audio.json"));
-  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ["rewards.json", raw.rewards], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
+  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ["rewards.json", raw.rewards], ["studio.json", raw.studio], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
   // Jouer les scènes n'a de sens que si tout ce qu'elles citent existe.
   if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) checkPlay(s, content, sayer(file, `${s.id} › `));
   return { ok: !issues.some((i) => i.level === "error"), issues, content };
