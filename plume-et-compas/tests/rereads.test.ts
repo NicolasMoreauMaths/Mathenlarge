@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { loadContent } from "../src/content/load-node.ts";
 import { commitRun } from "../src/engine/progress.ts";
 import type { Tally } from "../src/engine/progress.ts";
-import { rereadFoes, rereadLevels, rereadOpen, rereadQuiz } from "../src/engine/rereads.ts";
-import { campfireHeal, enterNode, newRun, reachable } from "../src/engine/run.ts";
+import { rereadFoes, rereadLevels, rereadOpen, rereadQuiz, rereadStat } from "../src/engine/rereads.ts";
+import { campfireHeal, drawExercise, enterNode, newRun, reachable } from "../src/engine/run.ts";
 import type { RunState } from "../src/engine/run.ts";
 
 const content = loadContent();
@@ -52,5 +52,28 @@ describe("relectures", () => {
     assert.equal(rereadQuiz(start(5), content, "boss"), 1);
     assert.equal(rereadQuiz(start(5), content, "normal"), 0);
     assert.deepEqual(rereadFoes(start(2), content, "boss"), { hpFactor: 1, statuses: [] });
+  });
+  it("va jusqu'à la douzième, la plus dure", () => {
+    const run = start(12);
+    assert.equal(run.reread, 12);
+    assert.equal(run.maxHp, start(10).maxHp - 6);
+    assert.equal(run.hp, run.maxHp, "la partie commence en pleine forme");
+    assert.equal(rereadStat(run, content, "gold_gain", 1), 0.8);
+    assert.deepEqual(rereadFoes(run, content, "elite").statuses, [{ status: "force", stacks: 1 }]);
+    assert.deepEqual(rereadFoes(run, content, "boss").statuses, [{ status: "force", stacks: 1 }]);
+    const { condition } = content.achievements.find((a) => a.id === "par-coeur")!;
+    assert.ok("min" in condition && condition.min === content.rereads.levels.length, "le succès « Par cœur » vise la dernière relecture");
+  });
+  it("« Coup de pouce » : plus doux, et la victoire compte", () => {
+    const doux = newRun(content, { seed: "RELECTURE", level: "4e", deck: "plume", gentle: true });
+    assert.equal(doux.gentle, true);
+    for (const tier of ["normal", "elite", "boss"] as const) {
+      assert.equal(rereadFoes(doux, content, tier).hpFactor, 0.75);
+      assert.equal(rereadQuiz(doux, content, tier), -1);
+    }
+    assert.ok(campfireHeal(doux, content) > campfireHeal(start(0), content));
+    assert.equal(rereadOpen(commitRun({}, { ...doux, screen: { kind: "victory" } }), content, "plume"), 1);
+    assert.equal(newRun(content, { seed: "X", level: "4e", gentle: true, reread: 3 }).gentle, undefined, "jamais avec une relecture");
+    for (let i = 0; i < 40; i++) { const ex = drawExercise(doux, content, ["any"]); assert.ok(ex && ex.difficulty >= 1); }
   });
 });

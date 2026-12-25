@@ -4,16 +4,22 @@
 import { Graphics, Texture } from "pixi.js";
 import type { Sprite } from "pixi.js";
 import barre from "../../assets/effets/objets/barre.svg";
+import boule from "../../assets/effets/objets/boule.svg";
 import bulles from "../../assets/effets/objets/bulles.svg";
 import cerises from "../../assets/effets/objets/cerises.svg";
 import cle from "../../assets/effets/objets/cle.svg";
 import corbeille from "../../assets/effets/objets/corbeille.svg";
 import coupe from "../../assets/effets/objets/coupe.svg";
 import crepes from "../../assets/effets/objets/crepes.svg";
+import enveloppe from "../../assets/effets/objets/enveloppe.svg";
 import feuille from "../../assets/effets/objets/feuille.svg";
 import flocon from "../../assets/effets/objets/flocon.svg";
 import glacon from "../../assets/effets/objets/glacon.svg";
 import graine from "../../assets/effets/objets/graine.svg";
+import note from "../../assets/effets/objets/note.svg";
+import livre1 from "../../assets/effets/objets/livre-1.svg";
+import livre2 from "../../assets/effets/objets/livre-2.svg";
+import livre3 from "../../assets/effets/objets/livre-3.svg";
 import pizza from "../../assets/effets/objets/pizza.svg";
 import { PI, mix } from "./boss/commun.ts";
 import { hote } from "./hote.ts";
@@ -22,7 +28,7 @@ import type { Couche, Nom, Point } from "./scene.ts";
 import type { Spectacle } from "./spectacle.ts";
 import { BLANC, GRIS, NUIT, css } from "./teintes.ts";
 
-const DESSINS: Record<string, string> = { barre, crepes, graine, bulles, cerises, cle, corbeille, coupe, feuille, flocon, glacon, pizza };
+const DESSINS: Record<string, string> = { barre, crepes, graine, bulles, cerises, cle, corbeille, coupe, feuille, flocon, glacon, pizza, boule, enveloppe, livre1, livre2, livre3, note };
 /** Un dessin du jeu ou des effets, par son nom. */
 export const dessin = (nom: string): string => DESSINS[nom] ?? hote.svgs[nom] ?? "";
 

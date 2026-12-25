@@ -6,6 +6,7 @@ import { BLANC, GRIS, NUIT, OR, ROUGE, VERT, VIOLET, css } from "../teintes.ts";
 import type { Spectacle } from "../spectacle.ts";
 import { PI, double, fumer, gicler, mix, onde, page } from "./commun.ts";
 import type { Boss } from "./commun.ts";
+import { mot } from "../outils.ts";
 
 /** Une feuille de cahier qui s'envole. */
 export function feuille(s: Spectacle, p: { x: number; y: number }, v: number, t: number, o: { sol?: number; bas?: boolean; vie?: number } = {}): void {
@@ -165,4 +166,56 @@ const bulletin: Boss = {
     g.destroy(); s.monterEnEtoiles(z);
   },
 };
-export const MARGE: Record<string, Boss> = { "egalite-brisee": egalite, "corrige-menteur": corrige, "bulletin-vengeur": bulletin };
+const SABLE = [0xecc987, 0xd9b36a, 0xc98d1d, 0xf6e2b3];
+/** Une poignée de sable. `sol` : où il se pose. */
+const semer = (s: Spectacle, p: { x: number; y: number }, n: number, v: number, sol: number, o: { de?: number; a?: number; t?: number } = {}): void => {
+  for (let i = s.s.nombre(n); i--;) { const a = hasard(o.de ?? 0, o.a ?? 2 * PI), w = v * hasard(0.3, 1); s.s.grain(parmi(["miette", "carre", "goutte1"]), { ...p, taille: (o.t ?? 13) * hasard(0.5, 1.4), teinte: parmi(SABLE), vx: Math.cos(a) * w, vy: Math.sin(a) * w, poids: 1200, vrille: hasard(-6, 6), vie: hasard(0.8, 1.5), sol: sol + hasard(-6, 22) }); }
+};
+/** Une dune qui avance : sa crête, de `x0` à `x1`, haute de `h`. */
+const dune = (g: Graphics, x0: number, x1: number, sol: number, h: number, u: number): void => {
+  const l: number[] = [x0, sol], n = 26, larg = x1 - x0;
+  for (let i = 0; i <= n; i++) { const v = i / n, bosse = Math.sin(v * PI) ** 0.7 * (0.72 + 0.28 * Math.sin(v * 9 + u * 16)); l.push(x0 + larg * v, sol - h * bosse); }
+  l.push(x1, sol);
+  g.poly(l).fill(0xecc987).stroke({ width: 7, color: NUIT, join: "round" });
+  for (let j = 1; j < 4; j++) { const y = sol - h * 0.2 * j, m = larg * 0.08 * j; g.moveTo(x0 + larg * 0.14 + m, y); for (let i = 1; i <= 12; i++) { const v = i / 12; g.lineTo(x0 + larg * 0.14 + m + (larg * 0.72 - 2 * m) * v, y + Math.sin(v * 12 + u * 14 + j) * h * 0.035); } g.stroke({ width: 4, color: 0xc98d1d, cap: "round" }); }
+};
+const chateau: Boss = {
+  nuit: 0x2a2010, lueur: 0xe3a72f,
+  async entree(s, { b, k, o, t }) {
+    // un tas de sable, et les tours en sortent d'un coup
+    const g = new Graphics(), n = b.texture.width, sol = o.y + t * 0.42; b.alpha = 0;
+    s.s.ajouter(g, "haut");
+    await s.s.anim(420, (u) => { g.clear(); dune(g, o.x - t * 0.5 * douce(u), o.x + t * 0.5 * douce(u), sol, t * 0.34 * douce(u), u); if (Math.random() < 0.7) semer(s, { x: o.x + hasard(-0.3, 0.3) * t, y: o.y - t * 0.5 }, 5, 160, sol, { de: 0.2, a: PI - 0.2 }); });
+    // on ne voit que ce qui dépasse déjà du tas
+    const tour = new Sprite(new Texture({ source: b.texture.source, frame: new Rectangle(0, 0, n, n * 0.93) })); tour.anchor.set(0.5, 1); s.s.ajouter(tour, "bas");
+    await s.s.anim(560, (u) => { const e = rebond(u); tour.position.set(o.x + Math.sin(u * 70) * 3 * (1 - u), sol); tour.scale.set(k * (0.86 + 0.14 * e), k * Math.max(0.02, e)); g.clear(); dune(g, o.x - t * 0.5, o.x + t * 0.5, sol, t * 0.34 * (1 - 0.8 * u), u); g.alpha = Math.min(1, (1 - u) * 3); semer(s, { x: o.x + hasard(-0.45, 0.45) * t, y: sol - t * 0.2 }, 3, 420, sol, { de: -PI + 0.4, a: -0.4 }); });
+    s.secouer(16); onde(s, { x: o.x, y: sol }, t * 0.8, OR); tour.destroy(); g.destroy(); b.alpha = 1;
+  },
+  async special(s, z, sur, el) {
+    // une dune part du château, grandit et recouvre le personnage
+    const d = await double(s, el, z), g = new Graphics(), sol = Math.max(z.bas, sur.bas) + 6; s.s.ajouter(g, "haut");
+    await s.s.anim(330, (u) => { d.b.x = z.x + Math.sin(u * 60) * 6; d.b.scale.set(d.k * (1 + 0.05 * u), d.k * (1 - 0.1 * u)); if (Math.random() < 0.6) semer(s, { x: z.x + hasard(-0.4, 0.4) * z.l, y: z.y }, 3, 260, z.bas); });
+    await s.s.anim(620, (u) => {
+      const e = lance(u), c = mix(z.x, sur.x, e), w = mix(z.l * 0.5, sur.l * 1.25, e), bas = mix(z.bas, sol, e), h = mix(z.l * 0.2, sur.l * 1.5, e);
+      g.clear(); dune(g, c - w, c + w, bas, h, u); if (Math.random() < s.s.qualite) semer(s, { x: c, y: bas - h * 0.9 }, 4, 340, bas, { de: -PI, a: 0 });
+      d.b.scale.set(d.k * (1.05 - 0.05 * u), d.k * (0.9 + 0.1 * u)); d.b.x = z.x;
+    });
+    s.s.arret(70); s.secouer(20); semer(s, sur, 44, 720, sur.bas, { de: -PI, a: 0, t: 18 }); fumer(s, { x: sur.x, y: sur.bas }, 8, sur.l * 0.7, 0xd9b36a, 220); d.rendre();
+    void s.s.anim(620, (u) => { g.clear(); dune(g, sur.x - sur.l * (1.25 + 0.5 * u), sur.x + sur.l * (1.25 + 0.5 * u), sol, sur.l * 1.5 * (1 - douce(u)) + 2, 1); g.alpha = Math.min(1, (1 - u) * 2); }).then(() => g.destroy());
+  },
+  async mort(s, el, z) {
+    // « pourquoi ? » — la marée monte, le château redevient du sable
+    const d = await double(s, el, z), g = new Graphics(), m = s.s.poser(mot("Pourquoi ?", 0x2f7f9c), { x: z.x, y: z.y - z.l * 0.55, taille: z.l * 0.95 }), k = m.scale.x, n = d.b.texture.width;
+    await s.s.anim(420, (u) => { m.scale.set(k * rebond(Math.min(1, u * 2.4))); d.b.x = z.x + Math.sin(u * 60) * 5 * u; });
+    const reste = new Sprite(d.b.texture); reste.anchor.set(0.5); reste.scale.set(d.k); reste.position.set(z.x, z.y); s.s.ajouter(reste, "monstres"); d.b.destroy(); s.s.ajouter(g, "haut");
+    const cadre = new Texture({ source: reste.texture.source, frame: new Rectangle(0, 0, n, n) }); reste.texture = cadre; reste.anchor.set(0.5, 1); const pied = z.y + (n * d.k) / 2;
+    await s.s.anim(1050, (u) => {
+      const e = lance(u), h = Math.max(2, Math.round(n * (1 - e))); cadre.frame.height = h; cadre.update(); reste.scale.set(d.k * (1 + 0.12 * e), d.k); reste.position.set(z.x + Math.sin(u * 70) * 4, pied);
+      m.alpha = Math.min(1, (1 - u) * 3); m.y = z.y - z.l * (0.55 + 0.15 * u);
+      const y = z.bas + 10 - Math.sin(u * PI) * z.l * 0.24, w = z.l * 0.85; g.clear().moveTo(z.x - w, z.bas + 26); for (let i = 0; i <= 24; i++) g.lineTo(z.x - w + (2 * w * i) / 24, y + Math.sin(i * 1.1 + u * 18) * z.l * 0.035 + Math.abs(i / 12 - 1) ** 3 * z.l * 0.2); g.lineTo(z.x + w, z.bas + 26).closePath().fill({ color: 0x8fb8de, alpha: 0.9 }).stroke({ width: 5, color: NUIT, join: "round" }); g.alpha = Math.min(1, (1 - u) * 4);
+      semer(s, { x: z.x + hasard(-0.4, 0.4) * z.l, y: pied - n * d.k * (1 - e) * 0.3 }, 4, 300, z.bas);
+    });
+    reste.destroy(); m.destroy(); g.destroy(); s.choc(z, 0.6, OR); s.monterEnEtoiles(z); s.s.tacher("impact", z.x, z.bas, z.l * 1.4, css(0xd9b36a), 0.5);
+  },
+};
+export const MARGE: Record<string, Boss> = { "egalite-brisee": egalite, "corrige-menteur": corrige, "bulletin-vengeur": bulletin, "chateau-de-sable": chateau };

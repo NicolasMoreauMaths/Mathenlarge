@@ -53,6 +53,9 @@ SONS = {
     "boss-tonnerre": [n(D2 + "thunder_01.ogg", 0, 1.25, 1, (0.6, 3.4)), n(BANG + "cannon_03.ogg", 0, 0.8, 0.6)],
     "boss-tampon": [n("swish/swishes/swish-9.wav", 0, 0.4, 0.8), n(D1 + "slam_03.ogg", 0.35, 0.8, 1), n(RPG + "wood_04.ogg", 0.36, 0.6, 0.7), n("papier/WAV/Paper Crushed - 2.wav", 0.5, 1, 0.4)],
     "boss-eruption": [n(CASSE + "rock_falling_01.ogg", 0, 0.5, 0.6), n(BANG + "cannon_02.ogg", 0.55, 0.55, 1), n("feu/fire_sound_effect_0.mp3", 0.6, 0.8, 0.9, (0, 1.9)), n(CASSE + "rock_falling_03.ogg", 1.1, 0.7, 0.5)],
+    "boss-devoirs": [*[n("swish/swishes/swish-9.wav", i * 0.14, 0.9 - i * 0.06, 0.5) for i in range(5)], *[n(RPG + "book_0%d.ogg" % (1 + i % 4), 0.42 + i * 0.14, 1.05 - i * 0.05, 0.9) for i in range(5)], n(D1 + "slam_03.ogg", 1.12, 0.7, 1), n("kenney/OGG/bookPlace1.ogg", 1.15, 0.8, 0.9)],
+    "boss-sable": [n(D2 + "air_02.ogg", 0, 0.7, 0.8), n(CASSE + "rock_falling_04.ogg", 0.1, 0.9, 0.7), n(CASSE + "rock_falling_06.ogg", 0.6, 0.6, 1), n(D1 + "slam_03.ogg", 0.95, 0.6, 0.9), n(CASSE + "falling_04.ogg", 1.1, 0.8, 0.5)],
+    "boss-tornade": [n(D2 + "air_01.ogg", 0, 1.3, 1, (0, 2.4)), n("swish/swishes/swish-13.wav", 0.2, 0.6, 0.8), n("swish/swishes/swish-13.wav", 0.65, 0.7, 0.8), n("swish/swishes/swish-13.wav", 1.05, 0.85, 0.8), n(D1 + "slam_02.ogg", 1.5, 0.7, 1)],
     # Le Combo Précision : trois notes, puis la page s'embrase
     "combo-monte": [*cloche([(0, 1), (0.08, 1.26), (0.16, 1.498)], 0.5), n("swish/swishes/swish-8.wav", 0, 0.7, 0.4)],
     "combo-max": [*cloche([(0, 1), (0.07, 1.26), (0.14, 1.498), (0.21, 2)], 0.5), n(RPG + "spell_fire_04.ogg", 0.05, 1, 2.6), n(D1 + "slam_02.ogg", 0.05, 0.8, 0.5)],
@@ -79,6 +82,9 @@ SONS = {
     "elite-entree": [n(D1 + "gong_01.ogg", 0.05, 0.9, 0.7, (0, 1.6)), n(D1 + "slam_03.ogg", 0.1, 0.9, 0.7)],
     "elite-coup": [n("swish/swishes/swish-9.wav", 0, 0.45, 0.8), n(D1 + "slam_03.ogg", 0.42, 0.8, 1), n(CASSE + "breaking_02.ogg", 0.44, 0.9, 0.5)],
     "elite-cloche": [n("swish/swishes/swish-9.wav", 0, 0.45, 0.6), n(D1 + "gong_02.ogg", 0.4, 1.1, 1)],
+    "elite-telephone": [*[n(D1 + "noise_02.ogg", i * 0.16, 0.5, 0.45, (0, 0.09)) for i in range(3)], *[n(D1 + "bell_02.ogg", 0.02 + i * 0.07, 1.5, 0.4, (0, 0.2)) for i in range(7)], n(D1 + "slam_02.ogg", 0.5, 0.9, 1), n(D2 + "glass_02.ogg", 0.52, 1.1, 0.5)],
+    "elite-caddie": [n(CASSE + "metal_falling_02.ogg", 0, 1.5, 0.5, (0, 0.6)), n("kenney/OGG/metalPot3.ogg", 0.05, 1.3, 0.5), n(D1 + "slam_03.ogg", 0.42, 0.9, 1), n(CASSE + "metal_hit_04.ogg", 0.43, 0.8, 0.9), n("kenney/OGG/handleCoins.ogg", 0.6, 1, 0.8)],
+    "elite-train": [n(D2 + "air_03.ogg", 0, 1.6, 0.8), n(D1 + "bell_01.ogg", 0, 1.9, 0.9, (0, 0.5)), n(D1 + "bell_01.ogg", 0.02, 1.5, 0.8, (0, 0.5)), *[n(D1 + "noise_01.ogg", 0.12 + i * 0.09, 0.8, 0.35, (0, 0.05)) for i in range(4)], n(D1 + "slam_03.ogg", 0.5, 0.7, 1), n(BANG + "cannon_04.ogg", 0.5, 0.8, 0.6)],
     # Les objets à usage unique
     "objet-antiseche": [n("papier/WAV/Paper Sound - 1.wav", 0, 1.3, 1, (0, 0.5)), n("papier/WAV/Paper Sound - 2.wav", 0.22, 1.5, 0.8, (0, 0.4))],
     "objet-stylo": [n("kenney/OGG/metalClick.ogg", 0, 1.4, 0.8), n(ECRIT, 0.12, 1.4, 1, (0.7, 1.35)), n(D1 + "plop_01.ogg", 0.62, 1.4, 0.5)],

@@ -96,6 +96,8 @@ export type RunState = {
   daily?: { date: string; modifiers: string[] };
   /** relecture en cours (absent : première lecture) */
   reread?: number;
+  /** partie avec le « Coup de pouce » (jamais avec une relecture ni un défi du jour) */
+  gentle?: boolean;
 };
 
 const REWARD_RARITIES = ["common", "uncommon", "rare"] as const;
@@ -111,7 +113,7 @@ export function deckOfRun(run: RunState, content: Content): DeckDef {
 
 /** `deck` : deck de départ (le premier par défaut ; le défi du jour impose le sien).
  *  `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
-export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number }): RunState {
+export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string; reread?: number; gentle?: boolean }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
   const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop"), supply: stream("supply") };
@@ -130,6 +132,10 @@ export function newRun(content: Content, opts: { seed: string; level: Level; qui
     rng, screen: { kind: "map" }, pending: [],
   };
   for (const r of start.starting_relics) gainRelic(run, content, r);
+  if (opts.gentle && !opts.reread && !opts.daily) {
+    run.gentle = true;
+    applyRunEffects(run, content, rereadStart(run, content));
+  }
   if (opts.reread && !opts.daily) {
     run.reread = Math.min(opts.reread, content.rereads.levels.length);
     applyRunEffects(run, content, rereadStart(run, content));
@@ -325,7 +331,7 @@ export function drawExercise(run: RunState, content: Content, tags: string[], ra
   const tier = currentTier(run);
   const up = range ? 0 : rereadQuiz(run, content, tier);
   const [lo, hi] = range ?? difficultyRange(content.rules, run.act, tier, run.wrongStreak);
-  const r: [number, number] = [Math.min(5, lo + up), Math.min(5, hi + up)];
+  const r: [number, number] = [Math.max(1, Math.min(5, lo + up)), Math.max(1, Math.min(5, hi + up))];
   const all = tags.includes("any") ? content.rules.themes.map((t) => t.id) : tags;
   return pickExercise(content.exercises, { tags: all, level: run.level, range: r }, run.quiz, run.rng.quiz, content.rules.quiz.recent_window, content.models);
 }

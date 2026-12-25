@@ -34,6 +34,8 @@ export type Profile = {
   level: string | null;
   /** dernier deck joué (proposé la fois suivante) */
   deck: string | null;
+  /** « Coup de pouce » choisi la dernière fois */
+  gentle?: boolean;
   quiz: QuizHistory;
   runs: number;
   wins: number;

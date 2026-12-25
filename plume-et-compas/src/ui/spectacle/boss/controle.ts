@@ -8,6 +8,7 @@ import { BLANC, FLAMME, NUIT, OR, ROUGE, VIOLET, css } from "../teintes.ts";
 import type { Spectacle } from "../spectacle.ts";
 import { PI, double, fumer, gicler, mix, onde, page } from "./commun.ts";
 import type { Boss } from "./commun.ts";
+import { dessin } from "../outils.ts";
 import { feuille } from "./marge.ts";
 
 /** Tout converge vers un point, en tournant. */
@@ -156,4 +157,53 @@ const volcan: Boss = {
     await s.briser(el, z);
   },
 };
-export const CONTROLE: Record<string, Boss> = { "zero-diviseur": zero, "controle-surprise": controle, "volcan-de-minuit": volcan };
+const VENT = [0xc3c8e2, 0x8f96bd, BLANC], EMPORTE = ["card-regle", "card-gomme", "card-equerre", "card-crayon-vif", "supply-fiches", "card-compas", "card-copie", "card-calendrier", "relic-calculatrice"];
+/** Des traits de vent qui traversent la page. */
+const souffler = (s: Spectacle, y: number, h: number, n: number, sens: number): void => {
+  for (let i = s.s.nombre(n); i--;) s.s.grain("trace", { x: sens > 0 ? -80 : innerWidth + 80, y: y + hasard(-0.5, 0.5) * h, taille: hasard(90, 240), tour: PI / 2, teinte: parmi(VENT), alpha: 0.85, vx: sens * hasard(1300, 2300), vy: hasard(-60, 60), vie: 0.8, attente: hasard(0, 0.3) });
+};
+const tornade: Boss = {
+  nuit: 0x101427, lueur: 0x8f96bd,
+  async entree(s, { b, k, o, t }) {
+    // le vent se lève, les affaires s'envolent, et l'entonnoir se met à tourner
+    b.alpha = 0; souffler(s, o.y, t, 34, 1); void s.s.pause(260).then(() => souffler(s, o.y, t * 0.8, 24, -1));
+    const l = await Promise.all(EMPORTE.map((a) => s.texture(dessin(a), 200, true))), v = l.map((x) => s.s.poser(x, { x: -200, y: 0, taille: t * 0.17 }));
+    b.anchor.set(0.5, 0.95); const pied = o.y + t * 0.45;
+    await s.s.anim(1150, (u) => {
+      const e = rebond(Math.min(1, u * 1.15)); b.alpha = Math.min(1, u * 5); b.position.set(o.x + Math.sin(u * 22) * t * 0.05 * (1 - u), pied); b.scale.set(k * Math.max(0.05, e) * (1 + 0.12 * Math.sin(u * 40) * (1 - u)), k * Math.max(0.05, e)); b.rotation = Math.sin(u * 18) * 0.12 * (1 - u);
+      v.forEach((x, i) => { const h = i / v.length, a = u * 15 + i * 2.1, r = t * (0.25 + 0.42 * h) * (0.5 + 0.5 * Math.min(1, u * 2)); x.position.set(o.x + Math.cos(a) * r, pied - t * (0.1 + 0.8 * h) * Math.min(1, u * 1.6) + Math.sin(a) * r * 0.2); x.rotation = a; x.alpha = Math.min(1, u * 4) * (Math.sin(a) < -0.2 ? 0.35 : 1); });
+    });
+    for (const x of v) s.s.lancer(x, { x: 0, y: 0, taille: 1, vx: hasard(-1, 1) * 700, vy: hasard(-600, -100), poids: 700, vrille: hasard(-8, 8), vie: 0.9 });
+    b.anchor.set(0.5); b.position.set(o.x, o.y); s.secouer(16); onde(s, o, t * 0.8, 0xc3c8e2);
+  },
+  async special(s, z, sur, el) {
+    // elle passe sur le personnage, l'emporte dans son tourbillon et le repose, tout étourdi
+    const d = await double(s, el, z), h = document.querySelector<HTMLElement>(".combat .hero"), p = h ? await double(s, h, s.heros()) : null, hz = s.heros(), sens = Math.sign(sur.x - z.x) || -1;
+    d.b.anchor.set(0.5, 0.95); const grand = Math.min(2, (sur.l * 2) / z.l), l = await Promise.all(EMPORTE.slice(0, 6).map((a) => s.texture(dessin(a), 200, true))), v = l.map((x) => s.s.poser(x, { x: -200, y: 0, taille: sur.l * 0.34 }));
+    souffler(s, (z.y + sur.y) / 2, innerHeight * 0.5, 26, sens);
+    const pose = (x: number, y: number, g: number, u: number, a: number): void => {
+      d.b.position.set(x, y); d.b.scale.set(d.k * g * (1 + 0.09 * Math.sin(u * 60)), d.k * g); d.b.rotation = Math.sin(u * 26) * 0.1;
+      v.forEach((o, i) => { const q = i / v.length, w = u * 20 + i * 2.1, r = z.l * g * (0.2 + 0.36 * q); o.position.set(x + Math.cos(w) * r, y - z.l * g * (0.2 + 0.66 * q) + Math.sin(w) * r * 0.22); o.rotation = w; o.alpha = a * (Math.sin(w) < -0.2 ? 0.4 : 1); });
+    };
+    await s.s.anim(520, (u) => { const e = lance(u); pose(mix(z.x, sur.x, e), mix(z.y + z.l * 0.45, sur.bas, e), mix(1, grand, e), u, Math.min(1, u * 3)); });
+    s.secouer(12);
+    await s.s.anim(620, (u) => {
+      pose(sur.x, sur.bas, grand, u + 0.5, 1); if (Math.random() < s.s.qualite) s.s.grain(parmi(["fumee0", "fumee1"] as Nom[]), { x: sur.x + hasard(-0.4, 0.4) * sur.l, y: sur.bas, taille: hasard(40, 80), teinte: 0xc3c8e2, alpha: 0.7, vx: hasard(-160, 160), vy: hasard(-120, -20), vie: 0.5 });
+      if (p) { const w = u * 6 * PI; p.b.position.set(hz.x + Math.sin(w) * sur.l * 0.22, hz.y - Math.sin(u * PI) * sur.l * 0.75); p.b.scale.x = p.k * Math.cos(w); }
+    });
+    if (p) p.b.scale.x = p.k;
+    s.s.arret(60); s.secouer(18); fumer(s, { x: sur.x, y: sur.bas }, 8, sur.l * 0.5, 0xc3c8e2, 240); onde(s, sur, sur.l * 1.3, NUIT); p?.rendre();
+    for (const x of v) s.s.lancer(x, { x: 0, y: 0, taille: 1, vx: hasard(-620, 620), vy: hasard(-700, -200), poids: 1300, vrille: hasard(-9, 9), vie: 0.9, sol: sur.bas });
+    void s.s.anim(330, (u) => { const e = douce(u); d.b.position.set(mix(sur.x, z.x, e), mix(sur.bas, z.y + z.l * 0.45, e)); d.b.scale.set(d.k * mix(grand, 1, e)); d.b.rotation = 0; }).then(() => d.rendre());
+  },
+  async mort(s, el, z) {
+    // on respire : elle ralentit, s'affine, et tout ce qu'elle avait pris redescend doucement
+    const d = await double(s, el, z), pied = z.y + z.l * 0.45, l = await Promise.all(EMPORTE.map((a) => s.texture(dessin(a), 200, true))); d.b.anchor.set(0.5, 0.95);
+    for (let i = 0; i < 3; i++) void s.s.pause(1 + i * 260).then(() => onde(s, z, z.l * (0.9 + i * 0.2), i % 2 ? BLANC : 0xc3c8e2, 700));
+    await s.s.anim(1150, (u) => { const e = douce(u); d.b.position.set(z.x + Math.sin(u * 16 * (1 - u * 0.5)) * z.l * 0.1 * (1 - u), pied); d.b.scale.set(d.k * Math.max(0.02, 1 - e) * (1 + 0.1 * Math.sin(u * 40)), d.k * (1 + 0.35 * e)); d.b.alpha = Math.min(1, (1 - u) * 2.5); });
+    d.b.destroy(); s.choc(z, 0.5, OR);
+    for (const [i, t] of l.entries()) { const x = s.s.poser(t, { x: z.x + (i / (l.length - 1) - 0.5) * z.l * 1.5, y: z.y - z.l * hasard(0.7, 1), taille: z.l * 0.2, alpha: 0 }), x0 = x.x, y0 = x.y, w = hasard(0, 6); void s.s.anim(1200 + i * 60, (u) => { x.position.set(x0 + Math.sin(u * 8 + w) * z.l * 0.09, mix(y0, z.bas - 6, u)); x.rotation = Math.sin(u * 8 + w) * 0.4; x.alpha = Math.min(1, u * 5, (1 - u) * 5); }).then(() => x.destroy()); }
+    s.monterEnEtoiles(z); await s.s.pause(850);
+  },
+};
+export const CONTROLE: Record<string, Boss> = { "zero-diviseur": zero, "controle-surprise": controle, "volcan-de-minuit": volcan, "tornade-de-panique": tornade };

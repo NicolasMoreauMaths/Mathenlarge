@@ -252,8 +252,8 @@ export const OBJETS: Record<string, Objet> = {
       // il se pose sur les oreilles : la musique, et plus rien ne passe
       const g = (h.l * 0.95) / o.t, a = { x: h.x, y: h.y - h.l * 0.14 };
       await s.s.anim(260, (u) => { const e = rebond(u); o.b.position.set(mix(o.m.x, a.x, e), mix(o.m.y, a.y, e)); o.b.scale.set(o.k * mix(1, g, e)); });
-      const notes = [mot("♪", 0x5b7fd0), mot("♫", 0x7a4fb5)];
-      for (let i = s.s.nombre(9); i--;) s.s.grain(parmi(notes), { x: h.x + hasard(-0.6, 0.6) * h.l, y: h.y - h.l * 0.3, taille: hasard(34, 54), vx: hasard(-60, 60), vy: hasard(-170, -80), vrille: hasard(-1, 1), vie: 0.9, attente: hasard(0, 0.35) });
+      const note = await s.texture(dessin("note"), 200, true);
+      for (let i = s.s.nombre(9); i--;) s.s.grain(note, { x: h.x + hasard(-0.6, 0.6) * h.l, y: h.y - h.l * 0.3, taille: hasard(34, 54), vx: hasard(-60, 60), vy: hasard(-170, -80), vrille: hasard(-1, 1), vie: 0.9, attente: hasard(0, 0.35) });
       for (let i = 0; i < 3; i++) void s.s.pause(1 + i * 130).then(() => onde(s, h, h.l * 1.05, 0x5b7fd0, 460));
       await s.s.pause(420); void fondre(s, o.b, 260);
     },
@@ -292,6 +292,80 @@ export const OBJETS: Record<string, Objet> = {
       void fondre(s, o.b, 420); await s.s.pause(230);
     },
     async touche(s, _o, z) { s.choc(z, 0.9, parmi([ROUGE, OR, VERT])); gicler(s, z, 14, 460, [ROUGE, OR, VERT, 0x5b7fd0], { t: 18 }); },
+  },
+  // --- d'autres objets de poche
+  "ballon-de-foot": {
+    async emploi(s, o, h) {
+      // un rebond, et la frappe
+      const a = { x: h.x + h.l * 0.5, y: h.bas - o.t * 0.3 };
+      await s.s.anim(330, (u) => { o.b.position.set(mix(o.m.x, a.x, Math.min(1, u * 2)), u < 0.5 ? mix(o.m.y, a.y, lance(u * 2)) : a.y - Math.sin((u - 0.5) * 2 * PI) * 40); o.b.rotation = u * 6; });
+      s.poussiere({ ...h, x: a.x });
+    },
+    async touche(s, o, z) {
+      if (o.vu++) return;
+      const de = { x: o.b.x, y: o.b.y };
+      await vol(s, o.b, de, z, 200, { cloche: 40, tour: 14, pas: (x, y) => s.s.grain("trace", { x, y, taille: 80, tour: PI / 2, teinte: 0x8fb8de, alpha: 0.6, couche: "bas", vx: 0, vy: 0, vie: 0.25, vers: 0.4 }) });
+      s.s.arret(60); s.secouer(12); s.choc(z, 0.8, BLANC); onde(s, z, z.l * 0.9, NUIT, 320);
+      s.s.lancer(o.b, { x: 0, y: 0, taille: 1, vx: -hasard(180, 320), vy: -560, poids: 1500, vrille: -9, vie: 1.2, sol: z.bas });
+    },
+  },
+  "pot-de-miel": {
+    async emploi(s, o, h) {
+      // une grosse cuillerée pour soi
+      const a = { x: h.x + h.l * 0.24, y: h.y - h.l * 0.06 };
+      await vol(s, o.b, o.m, a, 170); await s.s.anim(230, (u) => { o.b.rotation = -0.7 * Math.sin(u * PI); }); s.monterEnEtoiles(h);
+    },
+    async touche(s, o, z) {
+      // … et le reste sur la tête du monstre : il colle de partout
+      if (o.vu++) return;
+      const de = { x: o.b.x, y: o.b.y }, a = { x: z.x - o.t * 0.35, y: z.y - z.l * 0.62 };
+      await vol(s, o.b, de, a, 230, { cloche: 60 });
+      await s.s.anim(320, (u) => { o.b.rotation = 2.1 * douce(Math.min(1, u * 2)); if (u > 0.25) s.s.grain("goutte0", { x: o.b.x + o.t * 0.32 + hasard(-10, 10), y: o.b.y + o.t * 0.2, taille: hasard(18, 34), teinte: parmi([OR, 0xf3b32a]), vx: hasard(-16, 16), vy: 160, poids: 900, vie: 0.6, sol: z.y - z.l * 0.1 }); });
+      s.tacheMonstre(z, 0.9, 0xf3b32a); s.couler(z, 5, OR); void fondre(s, o.b, 220);
+    },
+  },
+  "piment": {
+    async emploi(s, o, h) {
+      // on croque… et ça chauffe
+      const bouche = { x: h.x + h.l * 0.16, y: h.y - h.l * 0.1 };
+      await vol(s, o.b, o.m, bouche, 160); await s.s.anim(170, (u) => { o.b.scale.set(o.k * (1 - 0.8 * u)); }); o.b.visible = false;
+      const c = s.s.poser("halo", { x: h.x, y: h.y, taille: h.l * 2.2, teinte: ROUGE, alpha: 0, couche: "lumiere" });
+      await s.s.anim(320, (u) => { c.alpha = 0.85 * u; c.x = h.x + Math.sin(u * 60) * 5; if (Math.random() < 0.6 * s.s.qualite) s.s.grain(parmi(["fumee0", "fumee1"]), { x: h.x + parmi([-1, 1]) * h.l * 0.3, y: h.y - h.l * 0.2, taille: hasard(26, 44), teinte: 0xf6d5cd, vx: hasard(-90, 90), vy: hasard(-160, -90), vie: 0.5 }); });
+      void fondre(s, c, 420);
+    },
+    async touche(s, o, z) {
+      // un grand souffle de feu
+      if (o.vu++) return;
+      const h = s.heros(), a = { x: h.x + h.l * 0.2, y: h.y - h.l * 0.1 }, w = Math.atan2(z.y - a.y, z.x - a.x), d = Math.hypot(z.x - a.x, z.y - a.y); o.b.destroy();
+      await s.s.anim(340, () => { for (let i = s.s.nombre(4); i--;) { const v = w + hasard(-0.16, 0.16), q = d / 0.32; s.s.grain(parmi(["flamme0", "flamme1", "flamme2", "flamme3"]), { ...a, taille: hasard(34, 60), tour: v + PI / 2, teinte: parmi([ROUGE, 0xf08a2c, 0xffe066]), vx: Math.cos(v) * q, vy: Math.sin(v) * q, vie: 0.34, vers: 1.9 }); } });
+      s.s.arret(50); s.secouer(13); s.choc(z, 0.9, 0xf08a2c); gicler(s, z, 12, 420, [ROUGE, 0xf08a2c, 0xffe066], { t: 17 }); s.s.tacher("tache6", z.x, z.bas, z.l * 1.2, css(NUIT), 0.35);
+    },
+  },
+  "trottinette": {
+    async emploi(s, o, h) {
+      // un tour de page à toute vitesse, et les cartes suivent dans le vent
+      const g = Math.max(1, (h.l * 0.95) / o.t), y = h.bas - o.t * g * 0.42, f = await s.texture(dessin("feuille"), 300), m = lieu(document.querySelector(".hand")) ?? { x: innerWidth / 2, y: innerHeight * 0.85, l: 300, h: 0 };
+      await s.s.anim(170, (u) => { const e = douce(u); o.b.position.set(mix(o.m.x, h.x - h.l * 0.2, e), mix(o.m.y, y, e)); o.b.scale.set(o.k * mix(1, g, e)); });
+      let u0 = 0;
+      await s.s.anim(460, (u) => { const v = Math.sin(u * PI); o.b.position.set(h.x - h.l * 0.2 + v * h.l * 0.9, y); o.b.scale.x = o.k * g * (u < 0.5 ? 1 : -1); o.b.rotation = u < 0.5 ? -0.12 : 0.12; if (u - u0 > 0.08) { u0 = u; s.s.grain("trace", { x: o.b.x, y: y + hasard(-0.3, 0.3) * o.t, taille: 90, tour: PI / 2, teinte: 0x8fb8de, alpha: 0.7, couche: "bas", vx: 0, vy: 0, vie: 0.3 }); } });
+      for (let i = 0; i < 2; i++) { const b = s.s.poser(f, { ...h, taille: o.t * 0.6 }), a = { x: m.x + (i - 0.5) * 110, y: m.y - 10 }; void s.s.pause(1 + i * 90).then(() => vol(s, b, h, a, 320, { cloche: 80, tour: 2 * PI })).then(() => { onde(s, a, 50, BLANC, 240); b.destroy(); }); }
+      s.poussiere(h); onde(s, h, h.l, VERT, 340); void fondre(s, o.b, 240);
+    },
+  },
+  "sandwich": { emploi: (s, o, h) => manger(s, o, h, "supply-sandwich", [0xe3b36a, VERT, ROUGE]) },
+  "trompette": {
+    async emploi(s, o, h) {
+      // ta-ta-taaa !
+      const a = { x: h.x + h.l * 0.42, y: h.y - h.l * 0.16 }, n = await s.texture(dessin("note"), 200, true);
+      await vol(s, o.b, o.m, a, 160);
+      for (const [i, ms] of [110, 110, 300].entries()) {
+        const fort = i === 2 ? 1.5 : 1; onde(s, { x: a.x + o.t * 0.4, y: a.y - o.t * 0.2 }, h.l * 0.6 * fort, OR, 340); if (i === 2) s.secouer(8);
+        for (let j = s.s.nombre(3 * fort); j--;) s.s.grain(n, { x: a.x + o.t * 0.4, y: a.y - o.t * 0.2, taille: hasard(34, 54), vx: hasard(60, 300), vy: hasard(-220, -40), vrille: hasard(-2, 2), vie: 0.9 });
+        await s.s.anim(ms, (u) => { const v = Math.sin(u * PI); o.b.scale.set(o.k * (1 + 0.14 * fort * v)); o.b.rotation = -0.12 * v; });
+      }
+      const c = s.s.poser("rayons", { x: h.x, y: h.y, taille: h.l * 2.3, teinte: OR, alpha: 0, couche: "bas" }); void s.s.anim(620, (u) => { c.alpha = 0.8 * Math.sin(u * PI); c.rotation = u * 0.6; }).then(() => c.destroy());
+      s.monterEnEtoiles(h); void fondre(s, o.b, 260);
+    },
   },
 };
 

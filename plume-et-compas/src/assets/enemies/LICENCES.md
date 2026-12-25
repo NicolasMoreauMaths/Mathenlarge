@@ -4,11 +4,11 @@ Les dessins qui ne figurent pas dans ces tableaux ont été créés pour le jeu.
 
 | Ressource | Auteur | Licence | Utilisée pour |
 |---|---|---|---|
-| [OpenMoji](https://openmoji.org/) 17.0 | projet OpenMoji | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | le corps des 30 monstres ci-dessous |
+| [OpenMoji](https://openmoji.org/) 17.0 | projet OpenMoji | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | le corps des 42 monstres ci-dessous |
 | [Monster Builder Pack](https://opengameart.org/content/monster-builder-pack) | Kenney (kenney.nl) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | leurs yeux, sourcils, bouches, bras et jambes |
 
 Modifications : couleurs remplacées par celles du jeu, quelques détails retirés (lettres, étiquette,
-filament, porte, fenêtres), visage et membres ajoutés. Ces 30 fichiers sont donc partagés sous la même
+filament, porte, fenêtres), visage et membres ajoutés. Ces 42 fichiers sont donc partagés sous la même
 licence qu'OpenMoji, **CC BY-SA 4.0**.
 
 | Fichier | Dessin OpenMoji d'origine |
@@ -43,6 +43,18 @@ licence qu'OpenMoji, **CC BY-SA 4.0**.
 | `enemy-soucoupe-pressee.svg` | 1F6F8, flying saucer |
 | `enemy-robot-tout-cuit.svg` | 1F916, robot |
 | `enemy-volcan-de-minuit.svg` | 1F30B, volcano |
+| `enemy-thermometre-givre.svg` | 1F321, thermometer |
+| `enemy-escargot-en-retard.svg` | 1F40C, snail |
+| `enemy-de-pipe.svg` | 1F3B2, game die |
+| `enemy-facteur-fantome.svg` | 1F47B, ghost |
+| `enemy-boite-aux-lettres-retorse.svg` | 1F4EB, closed mailbox with raised flag |
+| `enemy-cornet-fondant.svg` | 1F366, soft ice cream |
+| `enemy-telephone-vibreur.svg` | 1F4F1, mobile phone |
+| `enemy-caddie-des-soldes.svg` | 1F6D2, shopping cart |
+| `enemy-train-des-raccourcis.svg` | 1F682, locomotive |
+| `enemy-pile-de-devoirs.svg` | 1F4DA, books |
+| `enemy-chateau-de-sable.svg` | 1F3F0, castle |
+| `enemy-tornade-de-panique.svg` | 1F32A, tornado |
 
 ## Personnages des decks
 
@@ -205,6 +217,29 @@ Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence
 | `supply-pile-neuve.svg` | 1F50B, battery |
 | `supply-part-de-gateau.svg` | 1F370, shortcake |
 | `supply-confettis.svg` | 1F389, party popper |
+| `relic-bougie.svg` | 1F56F, candle |
+| `relic-megaphone.svg` | 1F4E2, loudspeaker |
+| `relic-baguette-magique.svg` | 1FA84, magic wand |
+| `relic-bouclier-en-carton.svg` | 1F6E1, shield |
+| `relic-disquette.svg` | 1F4BE, floppy disk |
+| `relic-paire-de-ciseaux.svg` | 2702, scissors |
+| `relic-etoile-filante.svg` | 1F320, shooting star |
+| `relic-echarpe.svg` | 1F9E3, scarf |
+| `relic-gants.svg` | 1F9E4, gloves |
+| `relic-peluche.svg` | 1F9F8, teddy bear |
+| `relic-joker.svg` | 1F0CF, joker |
+| `relic-flute.svg` | 1FA88, flute |
+| `relic-skateboard.svg` | 1F6F9, skateboard |
+| `relic-microscope.svg` | 1F52C, microscope |
+| `relic-flechettes.svg` | 1F3AF, bullseye |
+| `relic-gant-de-boxe.svg` | 1F94A, boxing glove |
+| `relic-tickets-de-cantine.svg` | 1F39F, admission tickets |
+| `supply-trottinette.svg` | 1F6F4, kick scooter |
+| `supply-pot-de-miel.svg` | 1F36F, honey pot |
+| `supply-piment.svg` | 1F336, hot pepper |
+| `supply-ballon-de-foot.svg` | 26BD, soccer ball |
+| `supply-sandwich.svg` | 1F96A, sandwich |
+| `supply-trompette.svg` | 1F3BA, trumpet |
 
 ## Figures des questions
 

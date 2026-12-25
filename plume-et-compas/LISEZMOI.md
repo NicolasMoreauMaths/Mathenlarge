@@ -53,13 +53,17 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   une bulle explique chaque nouveauté la première fois qu'elle se présente (plan, boutique,
   poches…). Tout est écrit dans `guide.json`.
 - **Relectures** : une victoire avec un deck ouvre pour ce deck la relecture 1, puis 2, etc. : la même
-  aventure, avec une règle de plus à chaque fois (`rereads.json`). La difficulté des questions ne
-  change pas. `npm run simulate -- --deck plume --relecture 4` mesure l'effet sur les victoires.
+  aventure, avec une règle de plus à chaque fois, jusqu'à la relecture 12 (`rereads.json`). À partir de la
+  cinquième, les questions des élites et des boss montent d'un cran. `npm run simulate -- --deck plume
+  --relecture 4` mesure l'effet sur les victoires.
+- **Coup de pouce** : un interrupteur sur l'écran « Nouvelle partie », pour une aventure plus douce : monstres à
+  −25 % de points de vie, questions un cran plus faciles, repos plus long (`gentle` dans `rereads.json`). La victoire
+  compte comme les autres. `npm run simulate -- --doux` mesure l'effet.
 - **Tes poches** : trois places pour des objets à usage unique, gagnés après un combat, trouvés dans
   une rencontre ou achetés, et utilisés en combat à n'importe quel moment de son tour. Elles
-  restent visibles hors combat, en haut de l'écran. Il y a 24 objets ; les six derniers trouvés ne
+  restent visibles hors combat, en haut de l'écran. Il y a 30 objets ; les six derniers trouvés ne
   reviennent pas tout de suite (`no_repeat` dans `rules.json`).
-- **Reliques** : 44 objets à garder toute la partie. Battre une élite ou un boss en donne toujours
+- **Reliques** : 61 objets à garder toute la partie. Battre une élite ou un boss en donne toujours
   une ; la boutique et certaines rencontres aussi.
 - **Lire un graphique** : passer la souris (ou poser le doigt) sur un graphique trace des
   pointillés jusqu'aux axes. Sur téléphone, « Agrandir le dessin » le montre en plein écran.
@@ -262,7 +266,7 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
-Textes et dessins créés pour ce jeu, sauf 30 monstres, 3 personnages et une partie des pictogrammes, listés dans
+Textes et dessins créés pour ce jeu, sauf 42 monstres, 3 personnages et une partie des pictogrammes, listés dans
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
 aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4 (licence MIT ou LGPL 3.0), inclus dans

@@ -106,11 +106,19 @@ export function chosenDeck(): DeckDef {
 
 /** Relecture la plus haute ouverte pour ce deck, et celle choisie sur l'écran « Nouvelle partie » (la dernière ouverte par défaut). */
 export const openReread = (deck: string): number => rereadOpen(app.progress.career, C(), deck);
-export const chosenReread = (deck: string): number => Math.min(app.newReread ?? openReread(deck), openReread(deck));
+/** « Coup de pouce » : la première lecture, en plus doux. */
+export const chosenGentle = (): boolean => app.newGentle ?? app.profile.gentle ?? false;
+export const chosenReread = (deck: string): number => chosenGentle() ? 0 : Math.min(app.newReread ?? openReread(deck), openReread(deck));
 export const rereadName = (n: number): string => (n ? fmt(C().rereads.texts.level, { n }) : C().rereads.texts.first);
 const ruleCard = (l: RereadLevel, i: number): string => `<article class="mod reread-rule">${icon(l.icon)}<div><small>${esc(rereadName(i + 1))}</small><b>${esc(l.name)}</b><p>${esc(l.text)}</p></div></article>`;
 /** Les règles d'une relecture, la plus récente en premier. */
 export const rereadRules = (n: number): string => (n ? `<div class="mods compact">${rereadLevels(C(), n).map(ruleCard).reverse().join("")}</div>` : `<p class="lead small">${esc(C().rereads.texts.none)}</p>`);
+
+/** L'interrupteur « Coup de pouce ». */
+function gentlePicker(): string {
+  const { gentle: g, texts: t } = C().rereads, on = chosenGentle();
+  return `<button type="button" class="mod gentle ${on ? "on" : ""}" data-act="gentle" aria-pressed="${on}">${icon(g.icon)}<span><b>${esc(g.name)}<em>${esc(on ? t.gentle_on : t.gentle_off)}</em></b><span class="p">${esc(g.text)}</span></span></button>`;
+}
 
 function rereadPicker(deck: DeckDef): string {
   const t = C().rereads.texts, max = C().rereads.levels.length;
@@ -150,9 +158,9 @@ export function newScreen(): string {
   return (
     `<main class="page paper new-run">${backBar("Nouvelle partie")}` +
     `<p class="lead">${esc(texts.intro)}</p>` +
-    `<h2>Ta classe</h2><div class="levels">` +
+    `<div class="classe"><h2>Ta classe</h2><div class="levels">` +
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
-    `</div>` +
+    `</div>${gentlePicker()}</div>` +
     `<h2>${esc(ui.decks.title)}</h2><p class="lead small">${esc(ui.decks.lead)}</p><div class="decks">` +
     decks.map((d) => `<button type="button" class="deck-pick ${deck.id === d.id ? "on" : ""}" style="--deck:${d.color}" data-act="pickdeck" data-arg="${d.id}" aria-pressed="${deck.id === d.id}"><span class="sprite">${art(d.hero)}</span>${openReread(d.id) ? `<em class="re-badge">${icon("ui-relecture")}${openReread(d.id)}</em>` : ""}<b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("") +
     `</div>${rereadPicker(deck)}${deckDetails(deck)}` +
@@ -377,7 +385,7 @@ function hudWide(run: RunState, hp: number): string {
     `<span class="hud-stat gold" ${tip("Tes pièces")}>${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<div class="hud-relics">${relics}</div>` +
     (run.screen.kind === "combat" ? "" : `<div class="pockets">${pocketsLabel()}${itemsBar(run, true)}</div>`) +
-    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)}${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""} · code ${esc(run.seed)}</small></span>` +
+    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)}${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : run.gentle ? ` · ${esc(C().rereads.gentle.name.toLowerCase())}` : ""} · code ${esc(run.seed)}</small></span>` +
     (run.screen.kind === "map" ? "" : `<button type="button" class="hud-btn text" data-act="modal" data-arg="map">${icon("ui-carte")}Carte</button>`) +
     `<button type="button" class="hud-btn text deck" data-act="modal" data-arg="deck">${icon("ui-deck")}Deck <b>${run.deck.length}</b></button>` +
     `</header>`
@@ -895,6 +903,7 @@ export function modalHtml(run: RunState | null): string {
       return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b>${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""}</p><div class="choices-list">` +
         btn("close", "Reprendre", "primary big") + soundRow() + effectsRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
+        (run.gentle ? `<h3 class="cited">${esc(C().rereads.gentle.name)}</h3><p class="lead small">${esc(C().rereads.gentle.text)}</p>` : "") +
         (run.reread ? `<h3 class="cited">${esc(C().rereads.texts.rules)}</h3>${rereadRules(run.reread)}` : "") +
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));

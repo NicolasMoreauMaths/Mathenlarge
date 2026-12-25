@@ -25,7 +25,10 @@ Dessins d'[OpenMoji](https://openmoji.org/) 17.0 recolorés et recadrés, partag
 | `coupe.svg` | 1F3C6 |
 | `feuille.svg` | 1F4C4 |
 | `glacon.svg` | 1F9CA |
+| `livre-1.svg`, `livre-2.svg`, `livre-3.svg` | 1F4D8, 1F4D7, 1F4D5 |
+| `enveloppe.svg` | 2709 |
+| `note.svg` | 1F3B5 |
 
-Les `goutte*`, `triangle*`, `carre*` et `miette` sont de simples formes tracées par `planche.py`.
+Les `goutte*`, `triangle*`, `carre*` et `miette` sont de simples formes tracées par `planche.py` ; `boule.svg` est un simple disque tracé pour ce jeu.
 
 Affichage : [PixiJS](https://pixijs.com), licence MIT.

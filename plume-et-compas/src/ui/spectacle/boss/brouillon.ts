@@ -6,6 +6,7 @@ import type { Point } from "../scene.ts";
 import { BLANC, FUMEES, NUIT, OR, css } from "../teintes.ts";
 import { PI, double, fumer, gicler, jeter, mix, onde, tracer } from "./commun.ts";
 import type { Boss } from "./commun.ts";
+import { dessin, mot } from "../outils.ts";
 
 const TRAIT = 0x3d4680, CLAIR = 0x6d7ac0;
 /** Un gribouillis en boule : des boucles de travers autour d'un centre. */
@@ -144,4 +145,53 @@ const nuage: Boss = {
     await s.s.pause(420);
   },
 };
-export const BROUILLON: Record<string, Boss> = { gribouillis, "cartable-sans-fond": cartable, "nuage-d-excuses": nuage };
+const LIVRES = ["livre1", "livre3", "livre2"];
+/** Des livres posés à plat les uns sur les autres : `u` dit où en est chacun. */
+const devoirs: Boss = {
+  nuit: 0x141a33, lueur: 0x6d7ac0,
+  async entree(s, { b, k, o, t }) {
+    // les cahiers tombent un par un, la pile monte, puis elle ouvre les yeux
+    b.alpha = 0;
+    const tx = await Promise.all(LIVRES.map((n) => s.texture(dessin(n), 300))), l = Array.from({ length: 6 }, (_, i) => ({ s: s.s.poser(tx[i % 3]!, { x: o.x, y: -t, taille: t * 0.62, hauteur: 0.42 }), y: o.y + t * (0.34 - i * 0.14), dx: (i % 2 ? 1 : -1) * t * 0.03, r: hasard(-0.08, 0.08), v: false }));
+    await s.s.anim(1050, (u) => l.forEach((c, i) => {
+      const v = Math.min(1, Math.max(0, u * 3.6 - i * 0.52));
+      c.s.position.set(o.x + c.dx, mix(-t * 0.6, c.y, lance(v))); c.s.rotation = c.r * v + (1 - v) * 0.5 * (i % 2 ? 1 : -1);
+      if (v >= 1 && !c.v) { c.v = true; s.secouer(6 + i); fumer(s, { x: o.x, y: c.y + t * 0.05 }, 4, t * 0.22, 0xc9b98f, 240); }
+    }));
+    await s.s.anim(160, (u) => l.forEach((c) => { c.s.x = o.x + c.dx + Math.sin(u * 40) * t * 0.02; }));
+    s.secouer(18); onde(s, o, t * 0.75, CLAIR); b.alpha = 1;
+    void s.s.anim(160, (u) => l.forEach((c) => { c.s.alpha = 1 - u; })).then(() => l.forEach((c) => c.s.destroy()));
+    await s.s.anim(300, (u) => { const e = rebond(u); b.scale.set(k * (1.2 - 0.2 * e), k * (0.72 + 0.28 * e)); });
+  },
+  async special(s, z, sur, el) {
+    // elle penche, penche… et toute la pile s'écroule sur le personnage
+    const d = await double(s, el, z), sens = Math.sign(sur.x - z.x) || -1, tx = await Promise.all(LIVRES.map((n) => s.texture(dessin(n), 300)));
+    d.b.anchor.set(0.5, 0.94); const pied = z.y + z.l * 0.44; d.b.y = pied;
+    await s.s.anim(420, (u) => { d.b.rotation = sens * (0.1 + 0.34 * douce(u)) * Math.min(1, u * 4) + Math.sin(u * 44) * 0.03; });
+    const c = Math.min(sur.l * 0.95, innerWidth * 0.3), n = 7, l = Array.from({ length: n }, (_, i) => ({ b: s.s.poser(tx[i % 3]!, { x: z.x, y: z.y - z.l * 0.3, taille: c, hauteur: 0.42 }), y: sur.bas - c * 0.14 - i * c * 0.2, x: Math.max(c * 0.55, Math.min(innerWidth - c * 0.55, sur.x)) + (i % 2 ? 1 : -1) * c * 0.06, r: hasard(-0.12, 0.12), v: false }));
+    for (const x of l) x.b.visible = false;
+    await s.s.anim(900, (u) => {
+      d.b.rotation = sens * 0.44 * (1 - douce(Math.max(0, u * 1.4 - 0.4))); d.b.scale.set(d.k * (1 - 0.16 * Math.sin(Math.min(1, u * 1.2) * PI)));
+      l.forEach((x, i) => {
+        const v = Math.min(1, Math.max(0, u * 2.4 - i * 0.22)); x.b.visible = v > 0;
+        x.b.position.set(mix(z.x + sens * z.l * 0.2, x.x, v), mix(z.y - z.l * 0.35, x.y, lance(v)) - Math.sin(v * PI) * innerHeight * 0.2); x.b.rotation = x.r * v + (1 - v) * sens * 3;
+        if (v >= 1 && !x.v) { x.v = true; s.secouer(7 + i * 2); fumer(s, { x: x.x, y: x.y }, 3, c * 0.3, 0xc9b98f, 200); }
+      });
+    });
+    s.s.arret(60); s.secouer(20); onde(s, sur, sur.l * 1.4, NUIT); d.rendre();
+    void s.s.pause(260).then(() => { for (const [i, x] of l.entries()) s.s.lancer(x.b, { x: 0, y: 0, taille: 1, vx: hasard(-520, 520), vy: hasard(-620, -200) - i * 30, poids: 1500, vrille: hasard(-7, 7), vie: hasard(0.7, 1), sol: sur.bas + 10 }); });
+  },
+  async mort(s, el, z) {
+    // tout est rendu : la pile se défait, un livre après l'autre, coché de vert
+    const d = await double(s, el, z), tx = await Promise.all(LIVRES.map((n) => s.texture(dessin(n), 300))), ok = mot("✓", 0x2f9c8f);
+    await s.s.anim(380, (u) => { d.b.x = z.x + Math.sin(u * 50) * 7 * u; d.b.scale.set(d.k * (1 + 0.1 * u), d.k * (1 - 0.18 * u)); });
+    s.choc(z, 0.8, OR); s.secouer(14); d.b.destroy(); fumer(s, z, 9, z.l * 0.5, 0xc9b98f, 260);
+    for (let i = 0; i < 9; i++) {
+      const p = { x: z.x + hasard(-0.2, 0.2) * z.l, y: z.bas - (i / 9) * z.l * 0.8 }, t = z.l * 0.42, a = 0.05 * i, vx = hasard(-1, 1) * 420, vy = -hasard(420, 900);
+      s.s.grain(tx[i % 3]!, { ...p, taille: t, vx, vy, poids: 1100, vrille: hasard(-5, 5), vie: 1.6, attente: a, sol: z.bas + hasard(-6, 20) });
+      if (i % 2) s.s.grain(ok, { x: p.x + vx * 0.25, y: p.y + vy * 0.3, taille: t * 0.8, vx: vx * 0.2, vy: -90, vie: 0.9, attente: a + 0.22, vers: 1.3 });
+    }
+    s.monterEnEtoiles(z); await s.s.pause(1000);
+  },
+};
+export const BROUILLON: Record<string, Boss> = { gribouillis, "cartable-sans-fond": cartable, "nuage-d-excuses": nuage, "pile-de-devoirs": devoirs };

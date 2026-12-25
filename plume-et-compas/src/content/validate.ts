@@ -289,7 +289,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   // ── défi du jour ──
   if (rereads) {
     for (const d of findDuplicates(rereads.levels, (l) => l.id)) err("rereads.json", `relecture ${d}`, "identifiant en double");
-    for (const { id, rule } of rereads.levels) {
+    for (const { id, rule } of [...rereads.levels, ...rereads.gentle.rules.map((rule) => ({ id: "coup de pouce", rule }))]) {
       if (rule.type === "start") checkRunEffects(rule.effects, "rereads.json", `relecture ${id}`);
       if (rule.type === "enemy_status" && !statuses.some((s) => s.id === rule.status)) err("rereads.json", `relecture ${id}`, `état inconnu « ${rule.status} »`);
     }
