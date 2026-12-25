@@ -1,0 +1,37 @@
+// Les cristaux de la grotte et les marteaux 2, 3, 5, 7 : chacun fend un cristal en parts égales, ou ne lui fait rien. Un cristal que rien ne peut fendre est pur. contenu/chapitre2.json, « purs ».
+import {$,el,UI,attendre,hasard,melanger,ico,typo} from './interface.js';import {Sons} from './sons.js';
+export const MARTEAUX=[2,3,5,7],premier=n=>{if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d==0)return false;return true},facteurs=n=>{const F=[];for(let d=2;n>1;d++)while(n%d==0){F.push(d);n/=d}return F};
+const COUL=n=>['cyan','violet','rose'][n%3];
+// Le tri : k purs parmi n, avec des pièges (des impairs qui ne sont pas purs).
+export function tri({purs:k,total:n,pieges}){const P=[];for(let i=2;i<100;i++)if(premier(i))P.push(i);const petits=P.filter(p=>p<14),grands=P.filter(p=>p>14),L=[...melanger(petits).slice(0,1),...melanger(grands).slice(0,k-1)],Z=[...melanger(pieges).slice(0,n-k-1)];let q;do q=4+2*Math.floor(Math.random()*40);while(Z.includes(q)||q==2);return melanger([...L,...Z,q])}
+// Un gros cristal : au moins quatre morceaux, au moins deux marteaux différents.
+export function gros(E,avant){for(;;){const n=hasard(E.nombres);if(n!=avant&&facteurs(n).every(f=>f<=7))return n}}
+const cristal=(n,h,c)=>`<div class="cri" style="--h:${h}rem"><img src="images/objets/cristal_${c||COUL(n)}.webp" alt=""><b>${n}</b></div>`;
+export async function purs(D){const z=$('#outil');let etape=0,rates=0;
+  while(etape<D.etapes.length){const E=D.etapes[etape];let fausses=0,occupe=false,rate=0,N=null;
+    if(E.genre=='tri'){let L=tri(E),pris=new Set();
+      z.innerHTML=`<div class="atelier pur tri"><div class="etal"></div><div class="poste carte"><h2>${E.titre}</h2><p class="texte"></p><div class="rangee"><button class="gros go" disabled>Poser sur le socle</button><button class="simple aide" aria-label="Un indice">${ico('question')}</button></div></div></div>`;z.hidden=false;const q=s=>z.querySelector(s),texte=t=>q('.texte').innerHTML=typo(t);
+      const neuf=()=>{pris.clear();occupe=false;q('.etal').innerHTML='';L.forEach((n,i)=>{const e=el(`<button class="choixcri" style="--i:${i}">${cristal(n,8.4,'cyan')}</button>`);e.onclick=()=>{if(occupe)return;const on=!pris.has(n);on?pris.add(n):pris.delete(n);e.classList.toggle('pris',on);Sons.bruit(on?'eclat':'clic',.3,1.1);q('.go').disabled=!pris.size;texte(UI.remplir(E.texte,{k:E.purs,n:pris.size}))};e.dataset.n=n;q('.etal').append(e)});texte(UI.remplir(E.texte,{k:E.purs,n:0}));q('.go').disabled=true;q('.go').hidden=q('.aide').hidden=false};neuf();
+      q('.aide').onclick=()=>{if(!occupe){Sons.bruit('page',.4);texte(E.indices[Math.min(rate,E.indices.length-1)])}};
+      await new Promise(fini=>q('.go').onclick=async()=>{if(occupe)return;occupe=true;q('.go').hidden=q('.aide').hidden=true;let faux=null,oubli=0;for(const e of z.querySelectorAll('.choixcri')){const n=+e.dataset.n,p=premier(n);if(pris.has(n)&&!p){faux??=n;e.classList.add('non');e.querySelector('b').textContent=`${facteurs(n)[0]} × ${n/facteurs(n)[0]}`;Sons.bruit('coup',.4);await attendre(300)}else if(pris.has(n)){e.classList.add('oui');Sons.bruit('eclat',.4,1+Math.random()*.3);await attendre(220)}else if(p){oubli=n}}
+        const bouton=(t,f)=>{const b=el(`<button class="gros">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);b.remove();f()};q('.rangee').append(b)};
+        if(!faux&&!oubli){Sons.bruit('juste',.6);texte(E.bravo);return bouton('Continuer',()=>{etape++;fini()})}
+        rates++;rate++;Sons.bruit('rate',.5);if(!faux&&oubli)z.querySelector(`.choixcri[data-n="${oubli}"]`).classList.add('oubli');const f=faux&&facteurs(faux);
+        texte(faux?`<b>${faux} = ${f[0]} × ${faux/f[0]}</b> : le marteau ${f[0]} le fend en ${f[0]} parts égales. Il n'était pas pur.`:`Il en manque : <b>${oubli}</b> est pur. Aucun marteau ne le fend.`);bouton('D\'autres cristaux',()=>{L=tri(E);neuf()})})}
+    else{N=gros(E);let n=N,F=[];
+      z.innerHTML=`<div class="atelier pur"><div class="enclume"><div class="gros_cri"></div><div class="egal"></div></div><div class="poste carte"><h2>${E.titre}</h2><p class="texte"></p><div class="marteaux">${MARTEAUX.map(m=>`<div class="marteau" role="button" tabindex="0" data-m="${m}" aria-label="Marteau ${m}"><img src="images/objets/marteau.webp" alt=""><b>${m}</b></div>`).join('')}</div><div class="notes_f"></div><div class="rangee"><button class="simple aide" aria-label="Un indice">${ico('question')}</button></div></div></div>`;z.hidden=false;const q=s=>z.querySelector(s),texte=t=>q('.texte').innerHTML=typo(t);let fin;
+      const ecrire=()=>{q('.egal').innerHTML=F.length?`${N} = ${F.map(f=>`<b>${f}</b>`).join(' × ')}${n>1?` × <b class="reste">${n}</b>`:''}`:''},voir=()=>{q('.gros_cri').innerHTML=cristal(n,17+Math.min(7,n/26),COUL(N))};
+      const jauge=()=>q('.notes_f').innerHTML=E.fausses?`Fausses notes : ${Array.from({length:E.fausses},(_,i)=>`<i class="${i<fausses?'on':''}"></i>`).join('')}`:'';
+      const neuf=()=>{n=N;F=[];fausses=0;occupe=false;q('.marteaux').hidden=q('.aide').hidden=false;voir();ecrire();jauge();texte(UI.remplir(E.texte,{N}))};
+      const bouton=(t,f)=>{const b=el(`<button class="gros">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);b.remove();f()};q('.rangee').append(b)};
+      const frapper=async e=>{if(occupe)return;occupe=true;const m=+e.dataset.m,c=q('.cri');e.classList.add('tape');Sons.bruit('coup',.45,1.5-m*.08);c.classList.add('choc');await attendre(260);e.classList.remove('tape');
+        if(n%m||n==m){rate++;if(n%m){fausses++;rates++}Sons.bruit('rate',.35,1.1);c.classList.add('sourd');jauge();const r=n%m,k=(n-r)/m;texte(n==m?`${n} coups de poussière : fendre ${n} en ${n}, c'est faire des miettes de 1. Ce morceau est <b>pur</b>.`:`Le marteau ${m} rebondit. ${m} × ${k} = ${m*k}, il reste ${r} : pas de parts égales.`);await attendre(500);c.classList.remove('sourd','choc');
+          if(E.fausses&&fausses>=E.fausses){q('.marteaux').hidden=q('.aide').hidden=true;texte(`Trop de fausses notes : le cristal se ferme. ${N} = ${facteurs(N).join(' × ')}. En voici un autre.`);return bouton('Un autre cristal',()=>{N=gros(E,N);neuf()})}occupe=false;return}
+        // il éclate en m parts égales ; on met de côté un « m », il reste une part
+        const p=n/m;Sons.bruit('eclat',.5,.8+m*.06);q('.gros_cri').innerHTML=`<div class="parts">${Array.from({length:m},(_,i)=>cristal(p,Math.max(4.4,11-m),COUL(N)).replace('class="cri"',`class="cri" data-i="${i}"`)).join('')}</div>`;texte(`${m} parts égales de ${p} : <b>${n} = ${m} × ${p}</b>.`);await attendre(1250);q('.gros_cri').classList.add('range');await attendre(330);q('.gros_cri').classList.remove('range');F.push(m);n=p;voir();ecrire();
+        if(premier(n)){F.push(n);n=1;ecrire();q('.cri').classList.add('pur');Sons.bruit('juste',.6);q('.marteaux').hidden=q('.aide').hidden=true;texte(UI.remplir(E.bravo,{N,p:F[F.length-1],f:F.join(' × ')}));return bouton(etape+1<D.etapes.length?'Continuer':'Prendre les morceaux',()=>{etape++;fin()})}
+        occupe=false};
+      neuf();q('.aide').onclick=()=>{if(occupe)return;Sons.bruit('page',.4);const f=facteurs(n)[0];texte(UI.remplir(E.indices[Math.min(rate,E.indices.length-1)],{n,f}))};
+      z.querySelectorAll('.marteau').forEach(e=>{UI.glisser(e,{cibles:()=>occupe?[]:[q('.gros_cri')],pose:frapper,touche:frapper,retire(){}});e.onkeydown=k=>{if(k.key=='Enter'){k.stopPropagation();frapper(e)}}});
+      await new Promise(r=>fin=r)}}
+  z.hidden=true;z.innerHTML='';return rates}

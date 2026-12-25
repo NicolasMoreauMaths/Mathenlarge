@@ -9,9 +9,9 @@ export class Lampe{ // la lumière d'un drone, et ce qu'elle voit
   voit(d,h){if(!this.on)return false;const dx=h.x-d.x,dy=h.y-d.y,r=Math.hypot(dx,dy);if(r>this.V.loin)return false;if(r<.7)return true;let g=Math.atan2(dy,dx)-d.cap;g=Math.atan2(Math.sin(g),Math.cos(g));return Math.abs(g)<this.V.angle*Math.PI/360+.03&&this.ep.vu(d.x,d.y,h.x,h.y)}
 }
 export class Ronde{
-  constructor(d,R){this.d=d;this.R=R;this.i=1;this.s=1;this.att=0;[d.x,d.y]=R.points[0];const b=R.points[1];d.cap=Math.atan2(b[1]-d.y,b[0]-d.x)}
+  constructor(d,R){this.d=d;this.R=R;this.vif=R.vif;this.i=1;this.s=1;this.att=0;[d.x,d.y]=R.points[0];const b=R.points[1];d.cap=Math.atan2(b[1]-d.y,b[0]-d.x)}
   // Un bruit, une ombre : le drone s'arrête et regarde.
-  regarder(h,dt){const d=this.d,e=Math.atan2(h.y-d.y,h.x-d.x)-d.cap,g=Math.atan2(Math.sin(e),Math.cos(e)),w=.75*dt;d.cap+=Math.max(-w,Math.min(w,g));d.vers(d.x+Math.cos(d.cap),d.y+Math.sin(d.cap))}
+  regarder(h,dt){const d=this.d,e=Math.atan2(h.y-d.y,h.x-d.x)-d.cap,g=Math.atan2(Math.sin(e),Math.cos(e)),w=(d.alerte>0&&this.vif||.75)*dt;d.cap+=Math.max(-w,Math.min(w,g));d.vers(d.x+Math.cos(d.cap),d.y+Math.sin(d.cap))}
   // Repart du bout de sa ronde le plus loin d'un point : on ne se fait pas reprendre aussitôt.
   loinDe(x,y){const P=this.R.points,d=this.d,k=P.map((p,i)=>[Math.hypot(p[0]-x,p[1]-y),i]).sort((a,b)=>b[0]-a[0])[0][1];[d.x,d.y]=P[k];d.px=d.x;d.py=d.y;this.i=k?k-1:1;this.s=k?-1:1;this.att=0;const b=P[this.i];d.cap=Math.atan2(b[1]-d.y,b[0]-d.x)}
   maj(dt){const d=this.d,R=this.R,[x,y]=R.points[this.i],dx=x-d.x,dy=y-d.y,r=Math.hypot(dx,dy),v=Math.atan2(dy,dx);

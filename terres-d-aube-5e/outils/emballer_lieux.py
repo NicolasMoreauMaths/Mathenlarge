@@ -7,17 +7,24 @@ import OpenEXR;import murs as MU
 J=S+'/essai5/';Image.MAX_IMAGE_PIXELS=None
 # lieu : peintures (état du jeu -> rendu), points par mètre, points par mètre dans le jeu, ambiance claire ?
 L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nuit_110'},110,'nuit'),
-   'aurore':({'aube':'aurore_jour_80','coupe':'aurore_soir_80'},80,'jour'),'m_celeste':({'aube':'m_celeste_aube_100','coupe':'m_celeste_soir_100'},100,'jour')}
+   'aurore':({'aube':'aurore_jour_80','coupe':'aurore_soir_80'},80,'jour'),'m_celeste':({'aube':'m_celeste_aube_100','coupe':'m_celeste_soir_100'},100,'jour'),
+   'grotte5':({'aube':'grotte5_aube_80','coupe':'grotte5_soir_80'},80,'nuit'),'metro':({'aube':'metro_aube_80','coupe':'metro_soir_80'},80,'nuit')}
+def mauve(a): # aucun jaune chez Naël : les pierres et le bois beiges virent au mauve
+    M,m=a.max(-1),a.min(-1);s=(M-m)/np.maximum(M,1e-4);r,g,b=a[...,0],a[...,1],a[...,2];w=np.clip((r-b)/np.maximum(M,.02)*7,0,1)*np.clip((g-b)/np.maximum(M,.02)*9,0,1);l=(a@np.array([.3,.59,.11],np.float32))[...,None];return a+(l*np.array([.86,.88,1.32],np.float32)*.86-a)*w[...,None]
 for n in sys.argv[1:]:
     P,PPM,am=L[n];z=S+f'/cinq/zones/{n}/' if os.path.exists(S+f'/cinq/zones/{n}') else S+f'/jeu/contenu/zones/{n}/';V=json.load(open(z+'carte.json'));PL=json.load(open(z+'plan.json'));K=dict(V['cadre']);NC,NR=K.get('tuiles',[2,1]) if n!='aurore' else(2,1);K['tuiles']=[NC,NR];K['points_par_metre']=PPM
     D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);W,H=round((K['est']-K['ouest'])*PPM),round((K['nord']-K['sud'])*PPM*2**-.5);lum={}
     for q,f in P.items():
-        clair=am=='jour';g_=S+f'/rendu/decor/{f}.png';g_=g_ if os.path.exists(g_) else S+'/rendu/decor/aurore_jour_24.png';a=np.asarray(Image.open(g_).convert('RGB').resize((W,H))).astype(np.float32)/255;a=peindre(a,2,.45,.55) if clair else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
+        clair=am=='jour';g_=S+f'/rendu/decor/{f}.png';g_=g_ if os.path.exists(g_) else S+'/rendu/decor/'+{'grotte5':'grotte5_aube_20','metro':'metro_aube_24'}[n]+'.png';i_=Image.open(g_).convert('RGB').resize((W,H));c_=S+f'/rendu/decor/{f}_0.515_0.462.png';(n=='grotte5' and os.path.exists(c_) and i_.paste(Image.open(c_).convert('RGB'),(round(.515*W),round((1-.645)*H))));a=np.asarray(i_).astype(np.float32)/255;a=mauve(a) if n=='metro' else a;a=peindre(a,2,.45,.55) if clair else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
         if clair:a=a+np.array([.055,.05,.13] if q=='aube' else [.04,.03,.12],np.float32)*(1-lu)**4;a=a*(1+(np.array([1.05,1.01,.94],np.float32)-1)*lu);a=lu+(a-lu)*1.06
         else:a=a+np.array([.012,.02,.055],np.float32)*(1-lu)**4;a=np.clip(a,0,1)**(.86 if n=='fonds' else .95)
         a=np.clip(a,0,1);im=Image.fromarray((a*255+.5).astype(np.uint8))
         for i in range(NC*NR):
             c,r=i%NC,i//NC;t=im.crop((c*W//NC,r*H//NR,(c+1)*W//NC,(r+1)*H//NR));t.save(D+f'{q}_{i}.webp',quality=86,method=5);t.resize((round(t.width*.6),round(t.height*.6)),Image.LANCZOS).save(D+f'{q}_{i}_l.webp',quality=84,method=5)
+        if n=='metro' and q=='coupe': # la grille fermée : seulement ce qui diffère de la peinture sans grille
+            lit=lambda f:np.asarray(Image.open(S+'/rendu/decor/'+f).convert('RGB')).astype(np.float32)/255;b=lit('metro_soir_80_0.3906_0.43.png');h_,w_=b.shape[:2];x0,y0=round(.3906*W),round((1-.6)*H);v_=lit('metro_soir_80.png')[y0:y0+h_,x0:x0+w_]
+            d_=gaussian_filter(np.abs(b-v_).max(-1),1.2);d_=np.clip(gaussian_filter(np.clip((d_-.035)/.05,0,1),1.5)*1.6,0,1);b=peindre(mauve(b),2,.3,.6);lb=(b@np.array([.3,.59,.11],np.float32))[...,None];b=np.clip(b+np.array([.012,.02,.055],np.float32)*(1-lb)**4,0,1)**.95
+            y_,x_=np.mgrid[:h_,:w_];d_*=np.clip(np.minimum(np.minimum(x_,w_-1-x_),np.minimum(y_,h_-1-y_))/10,0,1);Image.fromarray((np.concatenate([b,d_[...,None]],-1)*255+.5).astype(np.uint8)).save(D+'grille.webp',quality=90,method=5)
         if n=='fonds': # la grille fermée, peinte à part puis posée par-dessus : bords fondus
             b=np.asarray(Image.open(S+'/rendu/decor/fonds_nuit_80_0.7625_0.258.png').convert('RGB')).astype(np.float32)/255;b=peindre(b,2,.3,.6);lb=(b@np.array([.3,.59,.11],np.float32))[...,None];b=np.clip(b+np.array([.012,.02,.055],np.float32)*(1-lb)**4,0,1)**.86
             h_,w_=b.shape[:2];y_,x_=np.mgrid[:h_,:w_];d_=np.clip(np.minimum(np.minimum(x_,w_-1-x_),np.minimum(y_,h_-1-y_))/22,0,1);d_=d_*d_*(3-2*d_);Image.fromarray((np.concatenate([b,d_[...,None]],-1)*255+.5).astype(np.uint8)).save(D+'porte.webp',quality=90,method=5);print('porte',w_,h_)
@@ -55,5 +62,5 @@ for n in sys.argv[1:]:
             y=K['sud']+(j+.5)*PL['pas']
             if r[1]-.3<y<r[3]+.3:l=mu['grille'][j];mu['grille'][j]=''.join('0' if r[0]-.3<K['ouest']+(i+.5)*PL['pas']<r[2]+.3 else c for i,c in enumerate(l))
     plan={'pas':PL['pas'],**mu}
-    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_','plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
+    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_',**({'qui':'celeste'} if n=='grotte5' else {}),'plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     print(n,W,H,len(mu['murs']),'murs',{f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},flush=True)
