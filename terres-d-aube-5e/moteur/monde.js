@@ -2,14 +2,15 @@
 import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {Ecran} from './ecran.js';import {UI} from './interface.js';
 const lisse=t=>t*t*(3-2*t);
 export class Epoque{
-  constructor(app,nom,C){this.nom=nom;this.C=C;this.P=new Peintre(app,nom,C.carte.cadre,true);this.gens=[];this.choses=[];this.points=[];this.bloque=[];this.P.com.uniforms.uJour=1;this.pas=C.plan.pas;this.G=C.plan.grille;this.O=C.plan.opaque}
+  constructor(app,nom,C){this.nom=nom;this.C=C;this.P=new Peintre(app,nom,C.carte.cadre,true);this.gens=[];this.choses=[];this.points=[];this.bloque=[];this.P.com.uniforms.uJour=1;this.pas=C.plan.pas;this.G=C.plan.grille;this.murs=C.plan.murs;this.caches=C.plan.caches||[];this.r=C.plan.rayon}
   async charger(av){await this.P.fond(Ecran.telephone?'_l':'',av)}
-  // --- où l'on marche ---
-  libre(x,y,r=0){const K=this.P.K,c=Math.floor((x-K.ouest)/this.pas),l=Math.floor((y-K.sud)/this.pas);if(this.G[l]?.[c]!=='1')return false;return!this.bloque.some(b=>b.on&&x>b.r[0]&&x<b.r[2]&&y>b.r[1]&&y<b.r[3])}
-  mur(x,y){const K=this.P.K;return this.O?.[Math.floor((y-K.sud)/this.pas)]?.[Math.floor((x-K.ouest)/this.pas)]==='1'}
-  // Jusqu'où va un rayon de lumière
-  rayon(x,y,a,L){const dx=Math.cos(a),dy=Math.sin(a);for(let d=.15;d<L;d+=.12)if(this.mur(x+dx*d,y+dy*d))return d;return L}
-  vu(x0,y0,x,y){const d=Math.hypot(x-x0,y-y0);return this.rayon(x0,y0,Math.atan2(y-y0,x-x0),d)>=d-.13}
+  // --- où l'on marche --- la grille sert à chercher un chemin ; les rectangles (murs) arrêtent les pas, au millimètre.
+  libre(x,y){const K=this.P.K,c=Math.floor((x-K.ouest)/this.pas),l=Math.floor((y-K.sud)/this.pas),q=this.r;if(this.G[l]?.[c]!=='1')return false;return!this.bloque.some(b=>b.on&&x>b.r[0]-q&&x<b.r[2]+q&&y>b.r[1]-q&&y<b.r[3]+q)}
+  // Repousse le point hors des murs : un coin arrondi, et l'on glisse.
+  pousser(x,y){const q=this.r;for(let n=0;n<3;n++){let touche=false;const un=(r,q)=>{const nx=Math.max(r[0],Math.min(r[2],x)),ny=Math.max(r[1],Math.min(r[3],y)),dx=x-nx,dy=y-ny,d=dx*dx+dy*dy;if(d>=q*q)return;touche=true;if(d>1e-8){const s=Math.sqrt(d);x=nx+dx/s*q;y=ny+dy/s*q}else{const g=x-r[0],h=r[2]-x,b=y-r[1],t=r[3]-y,m=Math.min(g,h,b,t);if(m==g)x=r[0]-q;else if(m==h)x=r[2]+q;else if(m==b)y=r[1]-q;else y=r[3]+q}};for(const r of this.murs)un(r,q);for(const b of this.bloque)if(b.on)un(b.r,q);if(!touche)break}return[x,y]}
+  // Jusqu'où va un rayon de lumière avant de toucher un meuble
+  rayon(x,y,a,L){const dx=Math.cos(a)||1e-9,dy=Math.sin(a)||1e-9;let m=L;for(const r of this.caches){let a0=(r[0]-x)/dx,a1=(r[2]-x)/dx,b0=(r[1]-y)/dy,b1=(r[3]-y)/dy;if(a0>a1)[a0,a1]=[a1,a0];if(b0>b1)[b0,b1]=[b1,b0];const e=Math.max(a0,b0),s=Math.min(a1,b1);if(e<=s&&e>0&&e<m)m=e}return m}
+  vu(x0,y0,x,y){const d=Math.hypot(x-x0,y-y0);return this.rayon(x0,y0,Math.atan2(y-y0,x-x0),d)>=d-.05}
   ligne(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.12);for(let i=1;i<=n;i++)if(!this.libre(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true}
   chemin(a,b){if(this.ligne(a,b))return[b];const K=this.P.K,p=this.pas,l=this.G[0].length,h=this.G.length,C=(x,y)=>[Math.floor((x-K.ouest)/p),Math.floor((y-K.sud)/p)],M=(c,r)=>[K.ouest+(c+.5)*p,K.sud+(r+.5)*p];const g=new T.PF.Grid(l,h);for(let r=0;r<h;r++)for(let c=0;c<l;c++)if(!this.libre(...M(c,r)))g.setWalkableAt(c,r,false);
     const pres=(c,r)=>{let m=null,dm=1e9;for(let j=-8;j<=8;j++)for(let i=-8;i<=8;i++)if(g.isInside(c+i,r+j)&&g.isWalkableAt(c+i,r+j)&&i*i+j*j<dm){dm=i*i+j*j;m=[c+i,r+j]}return m};const s=pres(...C(...a)),e=pres(...C(...b));if(!s||!e)return[];
@@ -27,7 +28,7 @@ export class Monde{
   retirer(a){a.detruire();a.ep.gens=a.ep.gens.filter(b=>b!==a)}
   // Un acteur suit un chemin. Rend la main à l'arrivée.
   marcher(a,L,v=2.4,geste='Walking_A'){a.route=L.map(p=>[...p]);a.vitesse=v;a.geste=geste;return new Promise(r=>a.fini=r)}
-  aHauteur(){return Ecran.telephone?9.6:11.2} // mètres de sol visibles de haut en bas
+  aHauteur(){return this.large?(Ecran.telephone?11.4:13.6):Ecran.telephone?9.6:11.2} // mètres de sol visibles de haut en bas
   zoom(m){return Ecran.h/(m*this.P.k*this.P.s)}
   // cadre : {x,y,m} en mètres (m = hauteur visible, l = largeur visible), dx dy : décalage en part d'écran
   cadrer(c,vite=false){this.fixe=c;if(vite)this.saute=true}

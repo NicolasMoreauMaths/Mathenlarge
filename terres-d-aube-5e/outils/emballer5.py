@@ -8,7 +8,7 @@ if quoi=='lieux':
     import OpenEXR
     EP={}
     for n,src in(('usine','usine_aube'),('zenith','zenith_nuit')):
-        V=json.load(open(S+f'/jeu/contenu/zones/{n}/carte.json'));PL=json.load(open(S+f'/jeu/contenu/zones/{n}/plan.json'));K=V['cadre'];D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);PPM=80;W,H=(K['est']-K['ouest'])*PPM,round((K['nord']-K['sud'])*PPM*2**-.5)
+        V=json.load(open(S+f'/cinq/zones/{n}/carte.json'));PL=json.load(open(S+f'/cinq/zones/{n}/plan.json'));K=V['cadre'];D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);PPM=80;W,H=(K['est']-K['ouest'])*PPM,round((K['nord']-K['sud'])*PPM*2**-.5)
         def habiller(im):
             a=np.asarray(im.convert('RGB')).astype(np.float32)/255;a=peindre(a,2,.5,.5) if n=='usine' else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
             if n=='usine':a=a+np.array([.055,.05,.13],np.float32)*(1-lu)**4;a=a*(1+(np.array([1.05,1.01,.94],np.float32)-1)*lu);a=lu+(a-lu)*1.06
@@ -41,7 +41,9 @@ if quoi=='lieux':
         # la lumière reçue par les personnages
         l=np.stack([gaussian_filter(a[...,c],45,truncate=2)[20::40,20::40] for c in range(3)],-1);y=l@np.array([.3,.59,.11]);r=(y/np.percentile(y,75))[...,None]
         t=np.array([1.05,.97,.88])*np.clip(.55+.45*r,.6,1.25) if n=='usine' else (np.array([.62,.68,.98])*.62+.38*1.5*l/np.maximum(l.max(-1,keepdims=True),.02)*np.array([.9,.9,1.05]))*np.clip(.8+.25*r,.85,1.25)
-        EP[n]={'carte':{'cadre':K},'plan':{k:PL[k] for k in('pas','grille','opaque') if k in PL},'lumiere':{'largeur':l.shape[1],'hauteur':l.shape[0],'t':[round(float(v),2) for v in t.ravel()]}};print(n,W,H,t.min(),t.max(),{f:os.path.getsize(D+f)//1024 for f in os.listdir(D)})
+        EP[n]={'carte':{'cadre':K},'plan':{k:PL[k] for k in('pas','grille') if k in PL},'lumiere':{'largeur':l.shape[1],'hauteur':l.shape[0],'t':[round(float(v),2) for v in t.ravel()]}};print(n,W,H,t.min(),t.max(),{f:os.path.getsize(D+f)//1024 for f in os.listdir(D)})
+    from murs import murs
+    for n in EP:EP[n]['plan'].update(murs(n))
     json.dump({'_lisez-moi':'Fabriqué par outils/emballer5.py : le cadre des deux époques, où l’on marche, ce qui arrête la lumière.',**EP},open(J+'contenu/epoques.json','w'),ensure_ascii=False,separators=(',',':'))
 if quoi=='persos':
     DUREE={'Idle':1.9,'Walking_A':1.0,'Running_A':.72,'Interact':1.3,'Hit_A':.7};METRES={'Walking_A':2.5,'Running_A':2.4};HUM=.84

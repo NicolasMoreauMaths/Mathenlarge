@@ -27,7 +27,7 @@ export const UI={etiq:[],epoque:'usine',
   objectif(t){const o=$('#objectif');o.hidden=!t;if(t)o.querySelector('span').textContent=t;o.style.animation='none';void o.offsetWidth;o.style.animation=''},
   // --- étiquettes posées dans le monde ---
   etiquette(html,pos,classe=''){const e=el(`<div class="${classe}">${html}</div>`);$('#etiquettes').append(e);const o={e,pos,retirer:()=>{e.remove();this.etiq=this.etiq.filter(x=>x!==o)}};this.etiq.push(o);return o},
-  placer(ecran){for(const o of this.etiq){const vis=o.voir!==false;o.e.style.display=vis?'':'none';if(vis){const p=ecran(o.pos());o.e.style.transform=`translate(-50%,-100%) translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`}}},
+  placer(ecran){for(const o of this.etiq){const vis=o.voir!==false;o.e.style.display=vis?'':'none';if(vis){const p=ecran(o.pos());if(o.bord){const m=54,x=Math.max(m,Math.min(Ecran.l-m,p[0])),C=$('#carnet'),bas=!C.hidden&&x<C.offsetWidth+70?C.offsetTop+C.offsetHeight+60:m+64,y=Math.max(bas,Math.min(Ecran.h-m*.6,p[1])),dehors=Math.hypot(x-p[0],y-p[1])>8;o.e.classList.toggle('dehors',dehors);if(dehors)o.e.style.setProperty('--tourne',Math.atan2(p[1]-y,p[0]-x)+'rad');p[0]=x;p[1]=y}o.e.style.transform=`translate(-50%,-100%) translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`}}},
   cine(on){document.body.classList.toggle('cine',on)},
   // --- glisser-déposer --- L'objet se glisse, ou se touche : touche(e). cibles() : les cases ; pose(e,case) ; retire(e). On peut viser large.
   glisser(e,{cibles,pose,touche,retire}){e.addEventListener('pointerdown',ev=>{if(ev.button)return;ev.preventDefault();const[x0,y0]=Ecran.point(ev),r=e.getBoundingClientRect();let bouge=null,cible=null;e.setPointerCapture(ev.pointerId);

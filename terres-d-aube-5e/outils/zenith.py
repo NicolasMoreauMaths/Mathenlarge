@@ -4,7 +4,7 @@ import sys,json;sys.path.insert(0,'/atelier/atelier')
 from commun import *
 import numpy as np;from mathutils import Matrix
 quoi,ppm,ech=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]);bord=[float(x) for x in sys.argv[4:8]];AVEC=os.environ.get('AVEC','')
-D=json.load(open(S+'/jeu/contenu/zones/zenith/carte.json'));K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord'];s=neuve();rng=np.random.default_rng(5)
+D=json.load(open(S+'/cinq/zones/zenith/carte.json'));K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord'];s=neuve();rng=np.random.default_rng(5)
 CYAN,ROSE,VIOLET,BLEU=lin('#2fe0ff'),lin('#ff3fb4'),lin('#8a5bff'),lin('#4f86ff')
 TEX=S+'/src/handpainted-style-textures-3_0/'
 def peinte(nom,img,ech_,clair=1,sat=1,teinte=None,rug=.8,part=.85,metal=0):
@@ -26,6 +26,7 @@ def charger(n,q):
     f,h,r=q[0],q[1],q[2];op=q[3] if len(q)>3 else {};av=set(s.objects);p=S+'/'+f;(bpy.ops.import_scene.fbx if p.lower().endswith('fbx') else bpy.ops.import_scene.gltf)(filepath=p);ne=[o for o in s.objects if o not in av];bpy.context.view_layer.update()
     M=[o for o in ne if o.type=='MESH' and not o.name.startswith('Icosphere')];P=np.array([o.matrix_world@Vector(c) for o in M for c in o.bound_box]);a,b=P.min(0),P.max(0)
     T=Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(h/(b[2]-a[2]),4)@Matrix.Translation((-(a[0]+b[0])/2,-(a[1]+b[1])/2,-a[2]))
+    if op.get('bas'):T=Matrix.Diagonal((1,1,op['bas'],1))@T # un rayonnage bas : même largeur, moins haut
     for z in{sl.material for o in M for sl in o.material_slots if sl.material}:
         if z.get('vu'):continue
         z['vu']=1;N,L=z.node_tree.nodes,z.node_tree.links;bs=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None)
@@ -91,17 +92,20 @@ for x,y,z_,c,f in D['lampes']:lampe(x,y,z_,{'cyan':CYAN,'rose':ROSE,'violet':VIO
 LED=[neon('led_'+k,c,f) for k,c,f in(('c',CYAN,3),('r',ROSE,3),('b',BLEU,2.4),('e',lin('#0d1838'),.3))];dos=peinte('dos_baie','hp_01.png',.5,.6,0,'#2b3866',.4,1)
 for x,y,n in D['baies']:
     for i in range(n):
-        cx=x+i*2.08;boite(cx-.84,y-.06,.3,cx+.84,y+.3,2.36,dos)
-        for zz in np.arange(.42,2.3,.2):
-            for u in np.arange(-.76,.76,.115):
-                if rng.random()<.62:boite(cx+u,y-.1,zz,cx+u+.07,y-.05,zz+.055,LED[rng.choice(4,p=[.42,.1,.28,.2])])
+        cx=x+i*2.08;boite(cx-.86,y-.36,.1,cx+.86,y+.34,1.02,dos)
+        for zz in np.arange(.2,.95,.15): # la façade
+            for u in np.arange(-.78,.78,.115):
+                if rng.random()<.62:boite(cx+u,y-.41,zz,cx+u+.07,y-.35,zz+.06,LED[rng.choice(4,p=[.42,.1,.28,.2])])
+        for v in(-.18,.12): # le dessus, que la caméra voit autant
+            for u in np.arange(-.72,.72,.16):
+                if rng.random()<.3:boite(cx+u,y+v,1.01,cx+u+.08,y+v+.05,1.05,LED[rng.choice(4,p=[.5,.1,.4,0])])
 soleil(s,lin('#8fa6ff'),1.25,-118,52,.4);fond(s,lin('#3a4a92'),.95)
 if quoi=='plan':
     p=.25;xs,ys=np.arange(X0,X1,p)+p/2,np.arange(Y0,Y1,p)+p/2;X,Y=np.meshgrid(xs,ys);q=D['marche'];ok=(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])
-    for x0,y0,x1,y1 in D['bloque']:ok&=~((X>x0-.22)&(X<x1+.22)&(Y>y0-.22)&(Y<y1+.22))
+    for x0,y0,x1,y1 in D['bloque']:ok&=~((X>x0-.3)&(X<x1+.3)&(Y>y0-.3)&(Y<y1+.3))
     vue=np.zeros(X.shape,bool)
     for x0,y0,x1,y1 in D['cachettes']:vue|=(X>x0)&(X<x1)&(Y>y0)&(Y<y1)
-    json.dump({'pas':p,'grille':[''.join('1' if v else '0' for v in r) for r in ok],'opaque':[''.join('1' if v else '0' for v in r) for r in vue],'lampes':[],'fumees':[]},open(S+'/jeu/contenu/zones/zenith/plan.json','w'));print('marche',ok.mean(),ok.shape);sys.exit()
+    json.dump({'pas':p,'grille':[''.join('1' if v else '0' for v in r) for r in ok],'opaque':[''.join('1' if v else '0' for v in r) for r in vue],'lampes':[],'fumees':[]},open(S+'/cinq/zones/zenith/plan.json','w'));print('marche',ok.mean(),ok.shape);sys.exit()
 W,HT=round((X1-X0)*ppm),round((Y1-Y0)*ppm*math.sin(ELEV));camera(s,(X0+X1)/2,(Y0+Y1)/2,0,W,HT,ppm);r=s.render;s.cycles.samples=ech;r.film_transparent=False
 if os.environ.get('COUPE'):sys.path.insert(0,S+'/atelier');import coupe;coupe.couper(s)
 if bord:r.use_border=True;r.use_crop_to_border=True;r.border_min_x,r.border_min_y,r.border_max_x,r.border_max_y=bord

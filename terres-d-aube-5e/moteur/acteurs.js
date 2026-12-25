@@ -13,6 +13,8 @@ export class Acteur{
   jouer(g){if(this.g===g||!this.D.gestes[g])return;this.g=g;this.t=0}
   // Joue un geste une fois, puis revient au repos.
   une(g){if(!this.D.gestes[g])return Promise.resolve();this.g=null;this.jouer(g);this.fige=true;return new Promise(r=>setTimeout(()=>{this.fige=false;this.jouer(this.repos);r()},this.D.gestes[g].duree*1000))}
+  // Suit une direction de marche sans hésiter entre deux angles voisins.
+  tourner(vx,vy){const a=Math.atan2(vx,-vy)/(Math.PI/4);let e=((a-this.vise)%8+12)%8-4;if(Math.abs(e)>.62)this.vise=(Math.round(a)+8)%8}
   vers(x,y){this.vise=cap(x-this.x,y-this.y)}
   detruire(){for(const m of[this.m,this.o]){const s=m.shader;m.destroy();s?.destroy()}this.mort=true}
   poser(x,y,z=0){this.x=x;this.y=y;this.z=z}
