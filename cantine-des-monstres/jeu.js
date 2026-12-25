@@ -33,11 +33,13 @@
     let voulue = 'musique', boucle = null;
     async function musique(n) { voulue = n; if (!ctx || (boucle && boucle.n === n)) return; const b = await charger(n); if (!b || voulue !== n || (boucle && boucle.n === n)) return; if (boucle) boucle.s.stop(); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = .13; s.connect(g).connect(sortie); s.start(); boucle = { n, s }; }
     const volume = () => { if (sortie) sortie.gain.value = S.son ? 1 : 0; };
-    addEventListener('pointerdown', () => {
+    const eveiller = () => {
       if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       ctx = new A(); sortie = ctx.createGain(); sortie.connect(ctx.destination); volume(); musique(voulue);
-    });
+    };
+    addEventListener('pointerdown', eveiller);
+    window.mlSonAuLancement?.(eveiller);   // ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
     document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
     return { jouer: (n, v) => jouer(n, v), musique, hasard: (n, k, v) => jouer(n + (1 + Math.floor(Math.random() * k)), v), volume };
   })();

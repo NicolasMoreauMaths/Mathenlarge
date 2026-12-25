@@ -48,7 +48,7 @@ et sont des images 3D (`atelier/pupitre.py`).
 
 Les sons sont de vrais enregistrements libres (CC0), listés avec leur origine dans `sons/LISEZMOI.txt`. Pour en changer : modifier
 `atelier/sons.py`, le lancer (il faut ffmpeg), puis `sons.json`. La musique et les bruits sont mis par défaut ; le navigateur ne les
-autorise qu'après le premier clic.
+autorise souvent qu'après le premier clic (dès l'ouverture quand on arrive du site : `son-au-lancement.js`).
 
 ## Écrire une question
 

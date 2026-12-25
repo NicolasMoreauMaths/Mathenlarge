@@ -53,6 +53,8 @@ export class App {
     this.applySettings();
     // Le navigateur ne laisse le son démarrer qu'après un appui.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
+    // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+    (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(() => this.audio.unlock());
     addEventListener("pointerdown", (e) => { this.#touch = e.pointerType !== "mouse"; }, { capture: true });
     // Les capteurs aussi attendent un appui : certains appareils redemandent la permission à chaque visite.
     addEventListener("click", () => { if (this.profile.settings.tilt && !this.tilt.on) void this.setTilt(true); }, { once: true });

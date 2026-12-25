@@ -1,4 +1,4 @@
-// Sons et musiques. Rien ne se charge avant le premier geste de l'élève (règle des navigateurs).
+// Sons et musiques. Rien ne se charge avant que le navigateur autorise le son (à l'ouverture ou au premier geste de l'élève).
 const MUSIQUES = ["port", "plongee", "abysses"], BRUITS = ["perle", "tresor", "juste", "rate", "clic", "cran", "photo", "ouvre", "fini", "radio", "sonar", "bulles", "bulle1", "bulle2", "bulle3", "coeur", "souffle", "grogne", "rugit", "lourd", "grave", "serrure", "eau"];
 export class Son {
   private c?: AudioContext; private b = new Map<string, AudioBuffer>(); private bruit?: GainNode; private mus?: GainNode; private joue?: { nom: string; n: AudioBufferSourceNode; g: GainNode }; private voulue = ""; private vb = .8; private vm = .55; private base: string;

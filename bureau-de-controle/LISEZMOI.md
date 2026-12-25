@@ -153,7 +153,7 @@ quotas, le barème ou les dépenses changent.
 ## Sons et réglages
 
 Bruitages et musiques sont fabriqués par le navigateur (`src/ui/sound.ts`) : aucun fichier audio. Rien ne sonne avant
-le premier clic. Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
+le premier clic, sauf si le navigateur le permet dès l'ouverture (`../son-au-lancement.js`). Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
 
 ## Visiteurs, répliques et objets
 
