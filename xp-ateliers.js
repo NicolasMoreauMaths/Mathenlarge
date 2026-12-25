@@ -17,6 +17,9 @@
    soient relevés (décembre 2026) : personne ne redescend, ni ne perd une
    déco déjà gagnée. L'accueil et curseur.js lisent « mathenlarge_rang_acquis ».
 
+   Il demande enfin au navigateur de garder les données du site : la partie
+   d'un atelier doit suivre l'élève d'une année à l'autre (de la 5e à la 3e).
+
    Le nombre d'XP de chaque succès est écrit dans les données du jeu.
    À placer dans <head>, sans defer (le jeu s'en sert dès son démarrage) :
    <script src="xp-ateliers.js"></script>
@@ -35,6 +38,15 @@
       var xp = nombre(TOTAL), rang = 0;
       while (rang < ANCIENS_SEUILS.length && xp >= ANCIENS_SEUILS[rang]) rang++;
       localStorage.setItem(ACQUIS, String(rang));
+    }
+  } catch (e) {}
+
+  // Sans cette demande, un navigateur qui manque de place peut effacer les parties d'un site peu visité.
+  // Chrome, Edge et Safari répondent seuls, sans rien afficher (d'où la demande à chaque visite : plus l'élève
+  // vient, plus elle a de chances d'être acceptée). Firefox ouvrirait une fenêtre de permission : on s'abstient.
+  try {
+    if (navigator.storage && navigator.storage.persist && !/Firefox\//.test(navigator.userAgent)) {
+      navigator.storage.persisted().then(function (deja) { return deja || navigator.storage.persist(); }).catch(function () {});
     }
   } catch (e) {}
 
