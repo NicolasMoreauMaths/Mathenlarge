@@ -1,6 +1,8 @@
 // Étincelles, ondes et comètes, dessinées sur un calque au-dessus du jeu. Leur aspect est dans effets.json.
 // Rien ne tourne quand il n'y a rien à montrer : la batterie des téléphones est épargnée.
 import { M } from "./contexte.ts";
+import { grandsEffets } from "./effets-plus.ts";
+import type { GrandsEffets } from "./effets-plus.ts";
 import { imageEffet } from "./habillage.ts";
 import { allure, calme } from "./rythme.ts";
 
@@ -10,7 +12,7 @@ type Grain = {
   x: number; y: number; vx: number; vy: number; gravite: number; taille: number; vers: number; angle: number; rotation: number;
   image: string; couleur: string; duree: number; age: number; onde?: boolean; doux?: boolean;
 };
-type Vol = { de: Point; vers: Point; cote: Point; couleurs: readonly string[]; taille: number; duree: number; age: number; arrivee: (() => void) | null };
+type Vol = { de: Point; vers: Point; cote: Point; couleurs: readonly string[]; taille: number; duree: number; age: number; arrivee: (() => void) | null; ou: Point };
 const grains: Grain[] = [], vols: Vol[] = [];
 
 export function hasard(a: number, b: number): number { return a + Math.random() * (b - a); }
@@ -61,10 +63,19 @@ export function toileVide(toile: HTMLCanvasElement): CanvasRenderingContext2D {
 function ajouter(g: Partial<Grain> & Pick<Grain, "x" | "y" | "taille" | "image" | "couleur" | "duree">): void {
   grains.push({ vx: 0, vy: 0, gravite: 0, vers: g.taille, angle: 0, rotation: 0, age: 0, ...g });
 }
+/** Joue un des grands effets, s'ils sont là ; faux sinon : à l'appelant de montrer l'effet simple */
+export function enGrand(jouer: (g: GrandsEffets) => void): boolean {
+  const g = grandsEffets();
+  if (!g || calme) return false;
+  jouer(g);
+  reveiller();
+  return true;
+}
 /** Une gerbe d'étincelles ; force : 1 par défaut, plus pour un gros gain */
 export function gerbe(nom: string, x: number, y: number, force = 1): void {
   if (calme) return;
   const { eclat: e, ondes } = F.gerbes[nom]!;
+  if (enGrand((g) => { g.gerbe(F.gerbes[nom]!, x, y, force); })) return;
   for (let i = 0; i < Math.round(e.nombre * force); i++) {
     const a = hasard(0, Math.PI * 2), v = hasard(0.25, 1) * e.vitesse * force, taille = hasard(...e.taille);
     ajouter({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - e.elan, gravite: e.gravite, taille, vers: taille * 0.4, angle: hasard(0, 6), rotation: hasard(-7, 7), image: e.images[i % e.images.length]!, couleur: e.couleurs[i % e.couleurs.length]!, duree: e.duree * hasard(0.6, 1.2) });
@@ -78,7 +89,7 @@ export function comete(nom: string, de: () => Point, vers: () => Point, o: { for
   const c = F.cometes[nom]!, force = o.force ?? 1, duree = o.duree ?? c.duree * allure();
   for (let i = 0; i < c.nombre; i++) {
     const a = de(), b = vers(), cote = (i % 2 ? 1 : -1) * hasard(40, 110);
-    vols.push({ de: a, vers: b, cote: [(a[0] + b[0]) / 2 + cote, Math.min(a[1], b[1]) - hasard(10, 70)], couleurs: c.couleurs, taille: c.taille * force, duree, age: -(i * c.ecart), arrivee: o.arrivee ? () => o.arrivee!(b, i) : null });
+    vols.push({ de: a, vers: b, cote: [(a[0] + b[0]) / 2 + cote, Math.min(a[1], b[1]) - hasard(10, 70)], couleurs: c.couleurs, taille: c.taille * force, duree, age: -(i * c.ecart), arrivee: o.arrivee ? () => o.arrivee!(b, i) : null, ou: a });
   }
   reveiller();
 }
@@ -95,10 +106,13 @@ export function installerParticules(toile: HTMLCanvasElement): void {
       if (v.age < 0) continue;
       const m = Math.min(1, v.age), e = m * m * (3 - 2 * m) * 0.35 + m * m * 0.65, u = 1 - e;
       const lieu = (k: 0 | 1) => u * u * v.de[k] + 2 * u * e * v.cote[k] + e * e * v.vers[k], x = lieu(0), y = lieu(1);
-      for (let j = 0; j < 3; j++) {
+      const g = grandsEffets();
+      if (g) g.traine(...v.ou, x, y, v.couleurs, v.taille);
+      else for (let j = 0; j < 3; j++) {
         const taille = hasard(0.35, 1) * v.taille;
         ajouter({ x: x + hasard(-4, 4), y: y + hasard(-4, 4), vx: hasard(-30, 30), vy: hasard(-30, 30), taille, vers: taille * 0.2, image: F.trainee[Math.min(j, F.trainee.length - 1)]!, couleur: v.couleurs[j % 2]!, duree: 0.32 });
       }
+      v.ou = [x, y];
       if (m >= 1) { vols.splice(i, 1); v.arrivee?.(); }
     }
     const x = toileVide(toile);
@@ -116,4 +130,5 @@ export function installerParticules(toile: HTMLCanvasElement): void {
     }
     return grains.length + vols.length > 0;
   });
+  ajouterActeur((t) => grandsEffets()?.image(t) ?? false);
 }

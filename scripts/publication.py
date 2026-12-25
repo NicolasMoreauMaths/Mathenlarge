@@ -96,6 +96,10 @@ DOSSIERS_EXCLUS = {
     'echecs-3d/atelier',
     'echecs-3d/node_modules',
     'echecs-3d/.tmp',
+    # Effets des combos du Cube et de la Cordée : effets.js et licences.txt, pas les sources ni les tests.
+    'effets-combos/src',
+    'effets-combos/tests',
+    'effets-combos/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -144,6 +148,9 @@ FICHIERS_EXCLUS = {
     'echecs-3d/package-lock.json',
     'echecs-3d/.gitignore',
     'echecs-3d/LISEZMOI.md',
+    'effets-combos/package.json',  # fabrication des effets de combo
+    'effets-combos/package-lock.json',
+    'effets-combos/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

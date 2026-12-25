@@ -31,7 +31,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `aide.json` | tutoriel, règles, astuces |
 | `decors.json` | paysages des massifs (plans, sentier, couleurs), table de jeu, familles de cartes, personnages |
-| `effets.json` | étincelles, traînées lumineuses, emballement des points |
+| `effets.json` | étincelles, traînées lumineuses, emballement des points, `paliers` des flammes (part de l'objectif que rapporte la cordée) |
 | `audio.json` | fichiers des bruitages et des musiques, volumes, et qui joue quand (`moments`, `ambiances`) |
 | `sons.json` | petites notes jouées en plus des bruitages : chacune est une liste de notes |
 | `credits.json` | auteurs et licences des images, sons, musiques et police (affichés dans le menu) |
@@ -130,6 +130,7 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
 | `src/ui/montagne.ts`, `chemin.ts`, `personnages.ts` | la montagne, le sentier, les grimpeurs animés |
 | `src/ui/particules.ts`, `moments.ts` | les étincelles, les temps forts |
+| `src/ui/effets-plus.ts` | demande les grands effets (flammes, éclairs) de `../effets-combos/`, partagés avec Le Cube. Après les avoir reconstruits, relancer ici `npm run build` : la page contient leur numéro de version |
 | `src/ui/definition.ts` | l'encadré qui explique une cordée quand on touche son nom (option du menu, éteinte au départ) |
 | `src/ui/survol.ts` | à la souris, la bulle d'un compagnon, d'une carte améliorée, d'un nom de cordée ou d'un bouton (`data-bulle`, textes dans `survol`) |
 | `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
