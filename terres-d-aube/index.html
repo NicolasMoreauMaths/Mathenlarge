@@ -1,175 +1,32 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
+<html lang="fr"><head><meta charset="utf-8"><title>Terres d'Aube : les maths de 6e en jeu</title>
+<meta name="description" content="Un jeu d'aventure gratuit : lie-toi à des Familiers, gagne cinq emblèmes et ramène l'aube grâce aux maths de 6e. Sur ordinateur, tablette ou téléphone.">
 <script src="../curseur.js" defer></script>
 <script src="../xp-ateliers.js"></script>
-<script src="../son-au-lancement.js"></script>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Terres d'Aube : les maths de 6e en jeu</title>
-<meta name="description" content="Un jeu d'aventure gratuit : capture des Familiers, gagne des emblèmes et ramène l'aube en résolvant les maths de 6e. Sur ordinateur, tablette ou téléphone.">
-<meta name="theme-color" content="#14162e">
-<link rel="icon" type="image/png" href="assets/ui/favicon.png">
-<link rel="apple-touch-icon" href="assets/ui/favicon.png">
-<link rel="stylesheet" href="src/style.css?v=a7e10b52">
-</head>
-<body>
-<div id="fond" aria-hidden="true"><i></i><i></i><i></i></div>
-<main class="wrap">
-  <header>
-    <a class="retour" href="https://mathenlarge.fr/" aria-label="Retour au site Mathenlarge"><span aria-hidden="true">←</span> Mathenlarge</a>
-    <h1>Terres d'Aube</h1>
-    <div class="boutons"><button id="plein" class="snd" type="button" hidden>Plein écran</button>
-    <button id="snd" class="snd" type="button" aria-pressed="true">Son : activé</button></div>
-  </header>
-  <div class="console">
-    <div class="screen">
-      <canvas id="scr" width="640" height="480" tabindex="0" aria-label="Écran de jeu"></canvas>
-      <form class="naming" id="nameForm" hidden>
-        <div>
-          <label for="nm">Ton prénom de Gardien</label>
-          <input id="nm" maxlength="10" autocomplete="off" spellcheck="false">
-          <button type="submit">C'est parti !</button>
-        </div>
-      </form>
-      <form class="naming" id="fileForm" hidden>
-        <div>
-          <p class="info" id="fileTxt"></p>
-          <a class="bouton" id="fileDl" href="#" hidden>Télécharger</a>
-          <label class="bouton" id="fileLab" hidden>Choisir le fichier<input id="fileIn" type="file" accept=".json,application/json"></label>
-          <div class="row"><button type="button" class="ghost" id="fileNo">Retour</button></div>
-        </div>
-      </form>
-      <form class="naming" id="ansForm" hidden>
-        <div>
-          <p class="ctx" id="ansCtx" hidden></p>
-          <label for="ans" id="ansQ">Ta réponse</label>
-          <input id="ans" inputmode="decimal" maxlength="14" autocomplete="off" spellcheck="false" placeholder="ex. : 2,5">
-          <div class="sym" aria-label="Symboles"><button type="button" data-t="/">/</button><button type="button" data-t=" h ">h</button><button type="button" data-t=" min ">min</button><button type="button" data-t=" s ">s</button></div>
-          <div class="row"><button type="button" class="ghost" id="ansNo">Annuler</button><button type="submit">Valider</button></div>
-        </div>
-      </form>
-    </div>
-    <div class="pad" aria-label="Commandes tactiles">
-      <div class="dpad">
-        <button class="u" data-k="up" aria-label="Haut">▲</button>
-        <button class="l" data-k="left" aria-label="Gauche">◀</button>
-        <span class="c"></span>
-        <button class="r" data-k="right" aria-label="Droite">▶</button>
-        <button class="d" data-k="down" aria-label="Bas">▼</button>
-      </div>
-      <div class="mid"><button data-k="menu">MENU</button></div>
-      <div class="ab"><button class="b" data-k="b">B</button><button class="a" data-k="a">A</button></div>
-    </div>
-  </div>
-  <footer class="pied"><button id="credBtn" class="lien" type="button" aria-haspopup="dialog">Crédits</button></footer>
-</main>
-<!-- Crédits : dans une fenêtre, pour ne laisser que l'écran de jeu sur la page (ils sont aussi dans le jeu : écran titre, CRÉDITS). -->
-<dialog id="credits" class="credits" aria-labelledby="credT">
-  <h2 id="credT">Crédits</h2>
-  <dl>
-    <dt>Décors, personnages, musiques et bruitages</dt><dd>« Ninja Adventure » de Pixel-boy et AAA (licence CC0)</dd>
-    <dt>Familiers</dt><dd>Retromon de Willibab ; les 58 autres (Piouchon, Glandou, Givrot, Ténébrak...) : « Mighty Daemons: Monsters » de The Mighty Palm</dd>
-    <dt>Musiques</dt><dd>« High Quality 8-bit Musics » de HydroGene (CC0)</dd>
-    <dt>Villes, habitants et biomes</dt><dd>« Tiny Village Pack », « Tiny Neighbours » et « Tiny Biomes » de Vryell</dd>
-    <dt>Côte, château, ferme et repaire</dt><dd>« Tiny Coast Pack », « Tiny Castle », « Tiny Farm » et « Tiny Dungeon Pack » de Vryell</dd>
-    <dt>Héros personnalisable, couturière et coiffeur</dt><dd>« Retro RPG Character Pack » de the-pixel-nook (licence CC BY 4.0)</dd>
-    <dt>Objets des étals et pâtisseries</dt><dd>« 16x16 RPG Item Pack 2 » d'Alex's Assets (CC0) ; « Pocket Food »</dd>
-    <dt>Carte du monde</dt><dd>« 16x16 Overworld &amp; World Map » de Larchrow</dd>
-    <dt>Polices</dt><dd>Ark Pixel Font de TakWolf et Press Start 2P de CodeMan38 (licence OFL)</dd>
-  </dl>
-  <button id="credNo" type="button">Fermer</button>
-</dialog>
-<!-- Scripts classiques (pas de build) : l'ordre compte, chaque fichier utilise ceux d'avant.
-     Fonctionne aussi en ouvrant index.html directement (file://). Voir CLAUDE.md. -->
-<script src="src/util.js?v=a7e10b52"></script>
-<script src="src/personnages.js?v=a7e10b52"></script>
-<script src="src/data/familiers.js?v=a7e10b52"></script>
-<script src="src/familiers.js?v=a7e10b52"></script>
-<script src="src/images.js?v=a7e10b52"></script>
-<script src="src/cartes.js?v=a7e10b52"></script>
-<!-- Cartes : fichiers de données -->
-<script src="src/cartes/village.js?v=a7e10b52"></script>
-<script src="src/cartes/route1.js?v=a7e10b52"></script>
-<script src="src/cartes/maison.js?v=a7e10b52"></script>
-<script src="src/cartes/chambre.js?v=a7e10b52"></script>
-<script src="src/cartes/malo.js?v=a7e10b52"></script>
-<script src="src/cartes/bastien.js?v=a7e10b52"></script>
-<script src="src/cartes/atelier.js?v=a7e10b52"></script>
-<script src="src/cartes/halle.js?v=a7e10b52"></script>
-<script src="src/cartes/centre.js?v=a7e10b52"></script>
-<script src="src/cartes/boutique.js?v=a7e10b52"></script>
-<script src="src/cartes/arene.js?v=a7e10b52"></script>
-<script src="src/cartes/route2.js?v=a7e10b52"></script>
-<script src="src/cartes/grotte.js?v=a7e10b52"></script>
-<script src="src/cartes/montrempart.js?v=a7e10b52"></script>
-<script src="src/cartes/centre_mr.js?v=a7e10b52"></script>
-<script src="src/cartes/boutique_mr.js?v=a7e10b52"></script>
-<script src="src/cartes/forteresse.js?v=a7e10b52"></script>
-<script src="src/cartes/route3.js?v=a7e10b52"></script>
-<script src="src/cartes/givrepic.js?v=a7e10b52"></script>
-<script src="src/cartes/centre_gv.js?v=a7e10b52"></script>
-<script src="src/cartes/palais.js?v=a7e10b52"></script>
-<script src="src/cartes/route4.js?v=a7e10b52"></script>
-<script src="src/cartes/mirelac.js?v=a7e10b52"></script>
-<script src="src/cartes/centre_ml.js?v=a7e10b52"></script>
-<script src="src/cartes/boutique_ml.js?v=a7e10b52"></script>
-<script src="src/cartes/jardin.js?v=a7e10b52"></script>
-<script src="src/cartes/route5.js?v=a7e10b52"></script>
-<script src="src/cartes/portsablier.js?v=a7e10b52"></script>
-<script src="src/cartes/centre_ps.js?v=a7e10b52"></script>
-<script src="src/cartes/boutique_ps.js?v=a7e10b52"></script>
-<script src="src/cartes/capitainerie.js?v=a7e10b52"></script>
-<script src="src/cartes/entrepot.js?v=a7e10b52"></script>
-<script src="src/cartes/navire.js?v=a7e10b52"></script>
-<script src="src/cartes/ile.js?v=a7e10b52"></script>
-<script src="src/cartes/sanctuaire.js?v=a7e10b52"></script>
-<script src="src/cartes/champs.js?v=a7e10b52"></script>
-<script src="src/cartes/marais.js?v=a7e10b52"></script>
-<script src="src/cartes/lacgele.js?v=a7e10b52"></script>
-<script src="src/cartes/cerisiers.js?v=a7e10b52"></script>
-<script src="src/cartes/maison_cerisiers.js?v=a7e10b52"></script>
-<script src="src/cartes/maison_hg.js?v=a7e10b52"></script>
-<script src="src/cartes/maison_mr.js?v=a7e10b52"></script>
-<script src="src/cartes/maison_ml.js?v=a7e10b52"></script>
-<script src="src/cartes/ruines.js?v=a7e10b52"></script>
-<script src="src/cartes/galerie.js?v=a7e10b52"></script>
-<script src="src/cartes/repaire.js?v=a7e10b52"></script>
-<script src="src/cartes/baie.js?v=a7e10b52"></script>
-<script src="src/data/monde.js?v=a7e10b52"></script>
-<script src="src/data/histoire.js?v=a7e10b52"></script>
-<script src="src/data/defis.js?v=a7e10b52"></script>
-<script src="src/data/monde_carte.js?v=a7e10b52"></script>
-<script src="src/data/monde_lieux.js?v=a7e10b52"></script>
-<script src="src/etat.js?v=a7e10b52"></script>
-<script src="src/entrees.js?v=a7e10b52"></script>
-<script src="src/interface.js?v=a7e10b52"></script>
-<script src="src/async.js?v=a7e10b52"></script>
-<script src="src/sauvegarde.js?v=a7e10b52"></script>
-<script src="src/temps.js?v=a7e10b52"></script>
-<script src="src/monde.js?v=a7e10b52"></script>
-<script src="src/scripts.js?v=a7e10b52"></script>
-<script src="src/chapitre4.js?v=a7e10b52"></script>
-<script src="src/chapitre5.js?v=a7e10b52"></script>
-<script src="src/tournoi.js?v=a7e10b52"></script>
-<script src="src/figures.js?v=a7e10b52"></script>
-<script src="src/monde2.js?v=a7e10b52"></script>
-<script src="src/minijeux.js?v=a7e10b52"></script>
-<script src="src/tartes.js?v=a7e10b52"></script>
-<script src="src/parcours.js?v=a7e10b52"></script>
-<script src="src/minijeux3.js?v=a7e10b52"></script>
-<script src="src/apparence.js?v=a7e10b52"></script>
-<script src="src/dresseurs.js?v=a7e10b52"></script>
-<script src="src/repaire.js?v=a7e10b52"></script>
-<script src="src/mer.js?v=a7e10b52"></script>
-<script src="src/combat.js?v=a7e10b52"></script>
-<script src="src/evolutions.js?v=a7e10b52"></script>
-<script src="src/objets.js?v=a7e10b52"></script>
-<script src="src/menu.js?v=a7e10b52"></script>
-<script src="src/scenes.js?v=a7e10b52"></script>
-<script src="src/titre.js?v=a7e10b52"></script>
-<script src="src/son.js?v=a7e10b53"></script>
-<script src="src/main.js?v=a7e10b52"></script>
-<script src="src/fond.js?v=a7e10b52"></script>
-</body>
-</html>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1d4a">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ordinateur.css" media="not all and (pointer:coarse),(min-width:601px) and (min-height:601px)">
+<link rel="stylesheet" href="telephone.css" media="(pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:600px)"></head><body>
+<div id="vue" role="img" aria-label="Le village de Bourg-Aurore"></div><div id="voile"></div>
+<div id="fondu"></div>
+<div id="etiquettes" style="opacity:0"></div>
+<div id="hud" hidden>
+  <button id="objectif" class="bois" hidden><i class="ico" style="--i:url(images/icones/compass.svg)"></i><span></span><b></b></button>
+  <div id="boutons"><button class="rond" id="b_ciel" aria-label="Voir de nuit ou à l’aube" title="Nuit ou aube (N)"><i class="ico"></i></button><button class="rond" id="b_sac" aria-label="Mon sac" title="Mon sac (I)"><i class="ico" style="--i:url(images/icones/backpack.svg)"></i></button><button class="rond" id="b_son" aria-label="Couper ou remettre le son" title="Son (M)"><i class="ico"></i></button></div>
+</div>
+<div id="notes" aria-live="polite"></div>
+<div id="touches"></div>
+<button id="action" hidden><img class="touche" src="images/touches/keyboard_space_icon.svg" alt="Espace"><span></span></button>
+<button id="courir" hidden aria-label="Courir"><i class="ico" style="--i:url(images/icones/person-simple-run.svg)"></i></button>
+<div id="duel" hidden></div>
+<div id="bivouac" hidden></div>
+<div id="geste" hidden></div>
+<div id="carnet" hidden></div>
+<div id="dialogue" hidden><div class="boite papier"><img class="portrait" alt=""><div class="nom"></div><p></p><span class="suite"><img alt=""></span></div></div>
+<div id="panneau" hidden></div>
+<div id="titre"><div class="cadre"><p class="sur">Chapitre 1 : la nuit sans fin</p><h1>Terres d'Aube</h1><p class="sous">Le soleil est en retard. Va le chercher.</p><div class="actions"><span id="charge"><i></i></span></div></div></div>
+<div id="tourner" hidden><img class="visage" alt=""><div class="carte"><span class="tel"><i class="ico"></i></span><h2></h2><p class="quoi"></p><p class="sinon"></p><button class="gros">Coucher l'image</button></div></div>
+<script type="module" src="moteur/jeu.js"></script>
+</body></html>

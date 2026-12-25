@@ -24,7 +24,7 @@
     var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
 
     window.ATELIERS = [
-        { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
+        { nom: "Terres d'Aube", phrase: "Lie-toi à des Familiers et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
         { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
         // Les deux autres histoires de La dernière ombre. Les 3e les choisissent aussi dans le jeu.
         { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },

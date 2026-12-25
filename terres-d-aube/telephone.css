@@ -1,0 +1,126 @@
+/* Téléphone : on joue en PAYSAGE (voir moteur/ecran.js et LISEZ-MOI.md). Tout est donc pensé pour un écran large et peu haut.
+   html.debout = téléphone droit : seulement pour le titre, le prénom et « Tourne ton téléphone ». html.pivote = page couchée par le bouton de secours. */
+html{font-size:16px}:root{--bande:5%;--dessus:env(safe-area-inset-top,0px)}
+/* page couchée : les bords de l'écran (encoche, barre du bas) tournent avec elle */
+html.pivote{--dessus:env(safe-area-inset-right,0px);--gauche:env(safe-area-inset-top,0px);--droite:env(safe-area-inset-bottom,0px);--bas:env(safe-area-inset-left,0px)}
+html.pivote body{position:fixed;left:0;top:0;width:var(--large);height:var(--haut);transform-origin:0 0;transform:translateX(var(--haut)) rotate(90deg)}
+#hud{inset:calc(.5rem + var(--dessus)) calc(.6rem + var(--droite)) auto calc(.6rem + var(--gauche))}#objectif{max-width:24rem;font-size:.95rem}#notes{top:4.4rem}
+.bois{border-width:.55rem;border-image-width:.65rem}
+.rond{width:3rem;height:3rem;font-size:1.05rem}
+#action{right:calc(1rem + var(--droite));bottom:calc(1rem + var(--bas))}#courir{right:calc(1.2rem + var(--droite));bottom:calc(5.6rem + var(--bas))}
+#dialogue{padding:0 calc(.8rem + var(--droite)) calc(.7rem + var(--bas)) calc(.8rem + var(--gauche))}#dialogue .boite{width:min(44rem,100%);min-height:5.6rem;padding:.35rem 1.2rem .5rem .3rem}#dialogue p{font-size:1.12rem;line-height:1.35}#dialogue .nom{font-size:1.05rem}
+#panneau{padding:.4rem calc(.4rem + var(--droite)) .4rem calc(.4rem + var(--gauche))}.carte{border-width:1.2rem;border-image-width:1.4rem;width:min(35rem,100%);max-height:calc(var(--haut,100dvh) - .8rem)}
+.carte h2{font-size:1.2rem}.pave button{font-size:1.2rem;border-width:.4rem}.ecran{font-size:1.7rem;margin-top:.4rem}.perso{margin:.2rem 0}.perso img{height:4.6rem}.stats{margin:.4rem 0}.rangee{margin-top:.5rem}label{margin-top:.1rem}
+#titre h1{font-size:4rem}#titre .sous{font-size:1.2rem;margin-bottom:.9rem}
+/* deux colonnes : la question à gauche, le clavier à droite */
+.carte.calc,.carte.fiche{width:min(46rem,100%);display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:repeat(4,auto) 1fr;column-gap:1rem;justify-items:stretch}.calc>*,.fiche>*{grid-column:1}.calc .pave{grid-column:2;grid-row:1/-1;margin:0;gap:.3rem;align-content:center}.calc .pave button{min-height:3.4rem;font-size:1.35rem}.calc .aide{margin-top:.4rem;font-size:.95rem;line-height:1.3}.calc .lien{justify-self:start;align-self:end}
+.fiche>h2{grid-column:1/-1;margin:0}.fiche .perso{align-self:center;gap:.35rem}.fiche .f{grid-column:2;grid-row:2/-1}.fiche .perso button{font-size:.95rem}.fiche .rangee{justify-content:flex-end}
+.carte.sac{width:min(46rem,100%);display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:start}.sac>*{margin:0}.sac>h2,.sac>.rangee{grid-column:1/-1}.sac .ligne{line-height:1.25}
+/* le clavier du téléphone couché cache presque tout : on ne garde que le prénom, en haut. « Entrée » valide. */
+html.saisie:not(.debout) #panneau{place-items:start center}html.saisie:not(.debout) .carte>:not(label){display:none}
+/* téléphone droit : titre et prénom */
+.debout .carte h2{font-size:1.5rem}.debout .perso{margin:.6rem 0}.debout .perso img{height:auto;max-height:10rem}.debout .rangee{margin-top:1rem}.debout #titre{background:linear-gradient(0deg,rgba(8,14,42,.85),rgba(8,14,42,.1) 75%);align-items:end}
+/* duel : deux plaques fines en haut, deux grosses touches en bas, sous les pouces */
+#duel{--pl:44%;--plc:66%;--ph:calc(.25rem + var(--dessus));--pb:.3rem;--ch:3.8rem;--jt:2.9rem;--jn:1.35rem;--dg:2.2rem;--ob:.3rem;--an:1.2rem;--al:14.5rem}
+.plaque.papier{border-width:.55rem;border-image-width:.65rem}.plaque .haut>b{font-size:1.02rem}.plaque .type{font-size:.76rem;padding:.05rem .5rem .05rem .35rem}.plaque .visee{font-size:.98rem}.barre{height:1.15rem}.barre>i{border-width:.4rem}.plaque .pv{position:absolute;right:.1rem;top:-.12rem;margin:0;font-size:.8rem}.plaque .pv b{font-size:1rem}.plaque .haut{padding-right:4.6rem}.plaque.virgule .haut{padding-right:5.7rem;gap:.2rem}.jauge{padding-top:.15rem}
+.repere span{font-size:1.1rem;top:calc(100% + 1.45rem)}.repere>i::after{width:1.8rem;height:1.8rem}
+.jeton small{font-size:.74rem;margin-top:0}.jeton.att b{min-width:2.9rem;min-height:2.4rem;padding:.2rem .5rem}.calcul span{font-size:.95rem;padding:.25rem .5rem .3rem}
+.ordres .phrase{font-size:.92rem;border-width:.35rem;border-image-width:.45rem;padding:0 .4rem}.ordres .phrase.long{font-size:.9rem}.attaque{border-width:.4rem;border-image-width:.55rem;gap:.5rem}.attaque span b{font-size:1.1rem}.attaque span small{font-size:.85rem}.attaque em{font-size:1.05rem;min-width:2.7rem;height:2.7rem}.pion{width:2.4rem;height:2.4rem;font-size:1.1rem}.rondb{width:3.1rem;height:3.1rem;font-size:1.2rem}.ordres .gros{font-size:1.2rem}
+.annonce{font-size:1.15rem}.annonce.grand{font-size:2rem;top:30%}
+body.duel #hud{display:none}
+/* la valeur du repère se lit dans la plaque : sous la barre, elle cacherait les nombres de la scène */
+.repere span{display:none}.plaque .lu{display:block;white-space:nowrap;margin:0 auto;font:600 1rem/1 Fredoka;color:#fff}.plaque:not(.cible) .lu{display:none}.cible .lu:not(:empty){background:var(--rouge);border-radius:.5rem;padding:.2rem .6rem .25rem}.lu b{font-size:1.15rem}.cible:has(.bravo) .lu{background:var(--vert)}.cible .visee{margin-left:0}
+/* pendant la visée, la grande plaque prend la place de l'autre */
+#duel.vise .plaque:not(.cible){opacity:0}
+/* bivouac : mêmes gestes, plaques plus fines ; carnet étiré sur toute la largeur */
+#bivouac{--fw:24.5rem;--mh:calc(.4rem + var(--dessus));--ew:7.2rem}.enseigne.papier{border-width:.4rem;border-image-width:.5rem;gap:0}.enseigne b{font-size:min(.9rem,var(--t,.9rem))}.enseigne em{font-size:.76em}.enseigne small{font-size:.76rem}.enseigne small b{font-size:.88rem}.enseigne .barre{height:.7rem}.enseigne .barre>i{border-width:.3rem}.nomo{font-size:.78rem}.mot{font-size:.95rem;max-width:72%}
+.carte.familier{border-width:.9rem;border-image-width:1.1rem}.familier h2{font-size:1.15rem;margin:0}.familier .dit{display:none}.familier p{font-size:.8rem}.familier h3{display:none}.carte .xf{width:2.3rem;height:2.3rem;top:.05rem;right:.05rem}.familier h2{min-height:2.2rem}.coup:first-of-type{margin-top:.5rem}.forces .pion{width:1.8rem;height:1.8rem;font-size:.85rem}.forces b{font-size:1.1rem}.forces small{font-size:.72rem}.coup{padding:.15rem .5rem .15rem .25rem;margin-top:.25rem}.coup .pion{width:1.8rem;height:1.8rem;font-size:.85rem}.familier .rangee{position:sticky;bottom:-.1rem;margin-top:.4rem}.familier .gros,.familier .simple{font-size:1rem;padding:.2rem .5rem}.jauge2{margin-top:.3rem;font-size:.9rem}
+#carnet{--lh:calc(var(--haut,100dvh) - .5rem);--lw:min(44rem,calc(var(--large,100vw) - 5.6rem - var(--gauche) - var(--droite)));--lm:calc(var(--lh)*.6);--ls:2.7rem;--l3:1.1rem;--lp:.93rem;--lg:calc(var(--lh)*.26);--lc:4}#carnet nav{gap:.3rem}#carnet nav button{font-size:.72rem}#carnet nav button>i{font-size:1rem}
+.livre h3:not(:first-child){margin-top:.4rem}.album{gap:.15rem}.album button{font-size:.72rem;padding:.1rem}.roue{gap:.1rem;margin-top:.1rem}.roue button{font-size:.82rem;padding:.1rem}.roue .pion{width:1.8rem;height:1.8rem;font-size:.9rem}.contre{grid-template-columns:2.9rem 1fr;margin-top:.25rem}.contre>b{font-size:1.25rem}.contre small{font-size:.78rem}.rt{font-size:.85rem}.rt .pion{width:1.5rem;height:1.5rem;font-size:.75rem}.jesuis{width:2rem;height:2rem}.jevais{width:1.7rem;height:1.7rem}
+.lieu{padding:1rem 4rem 1.5rem}.lieu b{font-size:1.6rem}.lieu small{font-size:.9rem}
+.rondb.objet{width:3.3rem;height:3.3rem}.ordres .plus{gap:.3rem}.membre>img{width:2.5rem;height:2.5rem}.repere.noeud>i::after{width:2.7rem;height:2.7rem}.plaque .niv{font-size:.75rem}
+/* plaque étroite : tout se resserre ; sur un petit téléphone, le niveau se lit au bivouac */
+.plaque{container-type:inline-size}
+@container (max-width:24rem){.plaque .haut{gap:.3rem}.plaque .haut>b{font-size:.96rem}.plaque .type{font-size:.72rem;padding-inline:.25rem .4rem}.plaque .visee{font-size:.86rem}}
+@container (max-width:20rem){.plaque .niv{display:none}}
+/* défis à gestes : étiquettes serrées, consigne sur une ligne ou deux */
+#geste .mot{max-width:78%;font-size:.92rem;line-height:1.2}.mini{font-size:.82rem}.mini.grand{font-size:1rem}.mini.terre{font-size:.88rem;padding:.15rem .4rem .25rem}#geste .calcul span{font-size:1.15rem}#geste .main{width:2.8rem}
+.mini.recette{font-size:.95rem;padding:0 .2rem .1rem}.mini.recette>b{font-size:.8rem}.mini.recette img{height:1.7rem}.mini.recette div{gap:.25rem}
+#geste:is([data-jeu=monnaie],[data-jeu=boutique],[data-jeu=addition],[data-jeu=pont],[data-jeu=partage]) .enleve{display:none}
+#geste[data-jeu=potion] .rangee{gap:.35rem}
+.gagnee h2{margin-top:1.7rem}.gain{top:-3.7rem}.gain img{width:5.2rem;height:5.2rem;left:-2.6rem}
+.p_familiers .d .grand:not(.ombre){height:3.4rem;float:right;margin:0 0 .1rem .3rem}.fiche4{clear:both;gap:.15rem;margin:.15rem 0}.fiche4 .pion{width:1.4rem;height:1.4rem;font-size:.7rem}.fiche4 b{font-size:1rem}.fiche4 small{font-size:.68rem}.sesat{gap:.2rem;margin-bottom:.2rem}.sesat span{font-size:.78rem;padding:.1rem .3rem .1rem .15rem;gap:.2rem}.sesat .pion{width:1.25rem;height:1.25rem;font-size:.65rem}.sesat b{font-size:.95rem}.craint>b{font-size:.88rem}
+.p_familiers .d p{font-size:.84rem;line-height:1.22;margin-bottom:.15rem}.p_familiers .d .petit{font-size:.76rem}.p_familiers .d .craint{margin:0}
+.annonce.membre img{width:2.4rem;height:2.4rem}.annonce.membre small{font-size:.95rem}.annonce.membre .monte b{font-size:.9rem}.annonce.membre .monte i{font-size:.8rem}.carte.grandi{grid-template-columns:8.5rem 1fr}.grandi>img{width:8.5rem;height:10rem}.point{font-size:.95rem;margin-top:.4rem;padding:.3rem .5rem}.point .simple{font-size:.9rem}
+.mini.prix{font-size:.72rem!important;padding:.1rem .3rem .15rem}
+@media (max-width:42.5rem){.mini.prix{font-size:.63rem!important;padding-inline:.2rem}}
+.mini.bouclier b{font-size:2.1rem}.mini.bouclier small{font-size:.95rem;translate:-50% 1.7rem}
+
+#geste:is([data-jeu=marches],[data-jeu=lanternes],[data-jeu=bassin],[data-jeu=cercles],[data-jeu=billet]) .ordres{left:auto;right:calc(var(--droite,0px) + 1rem);translate:none}.mini.graine .frac{font-size:1.05rem}.mini.tas{font-size:.95rem;padding:.15rem .5rem .25rem}
+.mini.rond{font-size:.64rem;min-width:1.1rem}
+/* Le bassin prend toute la hauteur : la consigne et les boutons passent dans la marge de droite. */
+#geste:is([data-jeu=bassin],[data-jeu=cercles]) .mot{left:auto;right:calc(var(--droite,0px) + .4rem);top:3.6rem;translate:none;width:8.6rem;max-width:none;font-size:.8rem}#geste:is([data-jeu=bassin],[data-jeu=cercles]) .ordres{right:calc(var(--droite,0px) + .4rem)}#geste:is([data-jeu=bassin],[data-jeu=cercles]) .rangee{flex-wrap:wrap;width:8.6rem;justify-content:center;gap:.4rem}#geste:is([data-jeu=bassin],[data-jeu=cercles]) .rangee .gros{padding-inline:.7rem;min-width:0}
+
+/* Mirelac : la consigne passe à gauche, pour laisser voir le papier et la fenêtre en demi-lune. */
+#geste[data-jeu=billet] .mot{left:calc(var(--gauche,0px) + .6rem);translate:none;width:9.5rem;max-width:none}
+#geste[data-jeu=vitrail] .mot{left:calc(var(--gauche,0px) + .6rem);translate:none;width:23rem;max-width:none}
+
+.apercu{height:.5rem;margin-bottom:.3rem}.apercu .cadre{top:-.16rem;bottom:-.16rem;border-width:.13rem}
+.plaque.cent .haut{padding-right:6rem}
+.plaque.cible .visee{display:none}
+/* une fois le coup donné, la plaque visée reste plus haute : les calculs s'écrivent à côté, et l'étiquette ne touche pas les PV */
+#duel:not(.vise):has(.eux.cible) .calcul{left:auto;right:45.5%;translate:none}#duel:not(.vise):has(.moi.cible) .calcul{left:45.5%;translate:none}
+#duel:not(.vise) .calcul span{font-size:1.02rem;padding-inline:.6rem}#duel:not(.vise) .plaque.cible .type{display:none}
+/* Port-Sablier */
+#geste:is([data-jeu=maree],[data-jeu=carte]) .mot{left:auto;right:calc(var(--droite,0px) + 4rem);translate:none;width:20rem;max-width:none}#geste:is([data-jeu=maree],[data-jeu=carte]) .ordres{left:auto;right:calc(var(--droite,0px) + 3.6rem);translate:none}#geste[data-jeu=carte] .ordres{right:calc(var(--droite,0px) + .8rem)}
+.mini.ardoise table{font-size:1.05rem}.mini.ardoise :is(td,th){padding:.1rem .4rem .15rem;min-width:2.1rem}.mini.ardoise th{font-size:.8rem}.mini.legende{font-size:.8rem;padding:.1rem .4rem .2rem;border-width:.5rem}.mini.compteur{font-size:.95rem;min-width:6rem;padding:.2rem .5rem .3rem}.mini.bon b{font-size:1.9rem}.mini.bon small{font-size:.8rem}.mini.cadran{font-size:.9rem}
+.perche{width:3.7rem;height:8.6rem;top:21%;border-width:.2rem;right:calc(var(--droite,0px) + .5rem)}.perche b{font-size:.92rem}.perche b.la{font-size:1.15rem}.perche small{font-size:.82rem}
+/* chapitre 9 */
+.mini.saut{font-size:1.05rem;gap:.25rem;padding:.1rem .5rem .15rem .15rem}.mini.saut img{width:2rem;height:2rem}
+.mini.tirage{width:13rem;padding:.3rem .6rem;gap:.1rem}.mini.tirage img{width:1.2rem}.mini.tirage i{height:.8rem;width:calc(var(--n)*8.5rem + .3rem)}.mini.tirage b{font-size:1.05rem;min-width:1.4rem}
+.mini.village{gap:.4rem;padding:.15rem .55rem .2rem;border-radius:.7rem}.mini.village b{font-size:1.3rem}.mini.village span{font-size:.85rem}.mini.village small{font-size:.7rem}
+.mini.egalite{font-size:1.2rem;padding:.2rem .6rem;border-width:.18rem}.mini.egalite img{height:1.4rem}.mini.pierre{font-size:.86rem;padding:.12rem .32rem .18rem}.mini.rang{font-size:.7rem}
+/* mini-jeux que l'on refait */
+.choixjeu h2{margin:0}.choixjeu>p{font-size:.85rem;line-height:1.2}.choixjeu .cases{gap:.35rem;margin-top:.4rem;grid-template-columns:repeat(4,1fr)}.choixjeu .cases button{font-size:.88rem;padding:.35rem .2rem;border-width:.14rem;min-height:3.2rem}.choixjeu .cases small{font-size:.74rem}.choixjeu .cases em{font-size:1.05rem}.choixjeu.pistes .cases em{height:1.7rem}.debout .choixjeu .cases,.debout .choixjeu.pistes .cases{grid-template-columns:repeat(2,1fr)}
+.resultat .etoiles>i{font-size:1.8rem}.resultat p{font-size:.92rem;line-height:1.25;margin-top:.2rem}.resultat .petit{font-size:.82rem}.revoir{display:flex;flex-wrap:wrap;justify-content:center}.revoir span{font-size:.85rem;padding:.15rem .4rem}
+.course{left:calc(.5rem + var(--gauche,0px));top:.5rem;padding:.3rem .6rem .4rem;min-width:7rem}.course .chrono{font-size:1.2rem}.course .portes{font-size:.8rem}.annonce.compte{font-size:2.4rem}.mini.infos{font-size:1rem}
+.choixjeu.lieux .cases{grid-template-columns:repeat(3,1fr)}.prises{height:1.9rem}.prises img{height:1.4rem}.mini.fichepeche{width:8.2rem;padding:.25rem .3rem .35rem;border-width:.18rem}.fichepeche img{width:5.4rem;height:2.7rem}.fichepeche b{font-size:.85rem}.fichepeche small{font-size:.75rem}.mini.appats{font-size:.85rem;padding:.25rem .5rem}.appats .points i{width:.7rem;height:.7rem}.moulinet{bottom:.6rem;gap:.35rem;width:20rem}.moulinet .gros{font-size:1.05rem}.tension{height:1.1rem}.annonce.prisepeche{font-size:1.5rem}.panierpeche{margin-top:.2rem;gap:.3rem}.panierpeche span{width:4.6rem;padding:.15rem}.panierpeche img{width:3.2rem;height:1.7rem}.panierpeche b{font-size:.85rem}
+#geste[data-jeu=peche] .mot{left:auto;right:calc(var(--droite,0px) + 4.3rem);translate:none;max-width:min(24rem,50vw)}#geste[data-jeu=peche] .ordres{left:auto;right:calc(var(--droite,0px) + .4rem);bottom:.5rem;translate:none}#geste[data-jeu=peche] .ordres .rangee{flex-wrap:wrap;width:11rem;justify-content:center;gap:.35rem}#geste[data-jeu=peche] .ordres .gros{order:-1;width:100%;padding-inline:.2rem;font-size:.95rem}
+.banc{margin-top:.15rem}.banc>small{font-size:.78rem}.banc img{height:1.75rem}.grandpoisson{height:4.6rem;margin:.1rem auto}
+.carte.choixjeu{border-width:.8rem;border-image-width:1rem;padding:0}.choixjeu.pres .cases button{min-height:0;padding:.22rem .2rem .28rem;gap:.05rem}.choixjeu .rangee{margin-top:.35rem}.choixjeu .rangee .simple{padding:.35rem .9rem;font-size:.95rem}#geste[data-jeu=enclos] .mini.infos{white-space:normal;width:8.6rem;font-size:.95rem;line-height:1.15;padding:.3rem .5rem .4rem}
+
+/* Les trois routes */
+.mini.echo{font-size:.95rem;border-width:.14rem;padding:.18rem .5rem .24rem}.mini.medaille img{width:5rem;height:5rem}.mini.petite{font-size:.8rem}.mini.gradu{font-size:1rem}
+.mini.sablet table{font-size:1.15rem}.mini.sablet caption{font-size:.85rem}.mini.sablet td{min-width:2.6rem}.mini.sablep{width:15rem;border-width:.28rem;padding:.15rem}
+#geste[data-jeu=lucioles] .mot{max-width:26rem}#geste[data-jeu=lucioles] .ordres{left:calc(var(--gauche,0px) + 1rem);translate:none}#geste[data-jeu=lucioles][data-phase=loin] .ordres{left:auto;right:calc(var(--droite,0px) + 1rem)}
+#geste[data-jeu=cercles] :is(.enleve,.ajoute){display:none}
+
+#geste[data-jeu=roues] .mot{left:auto;right:calc(var(--droite,0px) + .4rem);top:3.5rem;translate:none;width:8.6rem;max-width:none;font-size:.78rem}#geste[data-jeu=roues] .ordres{right:calc(var(--droite,0px) + .4rem)}.mini.commande{padding:.3rem .7rem .45rem;border-width:.2rem}.mini.commande span{font-size:1.05rem}.mini.commande small{font-size:.7rem}#geste[data-jeu=roues] :is(.moins,.plus){width:2.1rem;height:2.1rem;font-size:1.3rem}
+
+/* À la barre du navire : la croix passe à gauche, la consigne tient sur une ligne */
+#geste[data-jeu=barre] .fermer{right:auto;left:calc(var(--gauche,0px) + .4rem)}#geste[data-jeu=barre] .mot{font-size:.82rem;padding:.2rem .7rem .28rem;max-width:26rem}#geste[data-jeu=barre] .mini.commande small{font-size:.66rem;margin-bottom:.1rem}.mini.bord{font-size:.8rem;padding:.05rem .55rem .12rem}
+
+/* Pendant le calcul, la question laisse la place aux légendes des bulles */
+#duel:has(.jetons .jeton) .ordres:not(.vise) .phrase{visibility:hidden}
+/* les maisons */
+.porte{font-size:.82rem;padding:.25rem .5rem .3rem .4rem}.oeil{width:1.7rem;height:1.7rem;font-size:1rem}
+.lire .feuille{padding:.8rem 1.3rem .7rem;width:min(38rem,92%)}.lire .feuille h2{font-size:1.25rem;margin-bottom:.35rem}.lire .feuille p{font-size:1.06rem;line-height:1.35;margin-bottom:.6rem}
+.loupe .legende{bottom:.5rem;gap:.6rem;padding-left:calc(.6rem + var(--gauche));padding-right:calc(.6rem + var(--droite))}.loupe .legende p{font-size:.92rem;line-height:1.2}.loupe .legende .gros{flex:none;font-size:1.05rem}
+.mini.indicepapier{font-size:.8rem;line-height:1.18;padding:.3rem .55rem}.mini.indicepapier.manque>b{font-size:1.3rem}.mini.nomanneau{font-size:.82rem;margin-top:-.3rem}.mini.lecture{font-size:1.02rem;padding:.15rem .5rem .22rem}#geste .prise.anneau i{border-width:.4rem}.mini.trouve{font-size:1rem;max-width:18rem}
+#b_meuble{left:calc(.8rem + var(--gauche));bottom:calc(.8rem + var(--bas));font-size:1.05rem}
+#meubler .tiroir{bottom:calc(.3rem + var(--bas));border-width:.5rem;border-image-width:.6rem;width:calc(100% - 1rem - var(--gauche) - var(--droite))}#meubler .liste{min-height:3.9rem}#meubler .liste p{font-size:.92rem}#meubler .liste button{width:4.6rem;font-size:.74rem}#meubler .liste img{height:2.8rem}#meubler .fini{font-size:.95rem}#meubler .fini span{max-width:6rem;line-height:1.05}
+#geste[data-jeu=coffre] .mot{left:calc(64% + 0px);max-width:52%}#geste[data-jeu=coffre] .mini.indicepapier{font-size:.76rem;line-height:1.14}
+.lienmot{font-size:.86rem;padding:.2rem .5rem .26rem;border-left-width:.24rem}.ruban{font-size:.85rem;padding:.3rem .6rem .36rem;margin-bottom:.25rem}
+
+/* tactiques */
+#duel{--dt:calc(.3rem + var(--dessus));--df:1rem;--dw:calc(100% - 5rem);--bc:2.1rem}.defi_mot.bois{border-width:.4rem;border-image-width:.5rem}.etat{font-size:.85rem}.banc i:not(.ico){width:1.05rem;height:1.05rem;font-size:.68rem}.defi_k{min-width:5.6rem}.defi_k b{font-size:1.4rem}.defi_k small{font-size:.75rem}.defi_lu{font-size:1.15rem}
+.ordres .rangee:has(.tactique){--al:0;gap:.35rem;width:100%}.rangee:has(.tactique) .attaque{flex:1 1 0;max-width:13.6rem;padding:.05rem}.rangee:has(.tactique) .pion{display:none}
+.compte{--ct:.2rem;--ci:2.4rem;grid-auto-flow:column;align-items:center;gap:.25rem}.compte b{font-size:1.5rem}.compte small{display:none}#duel:has(.compte){--pl:41%}
+/* PV à trois chiffres : pendant que l’on vise, « − 26 reste 279 » prend la place du nom */
+.plaque.cent.cible:has(.lu:not(:empty)) .haut>b:first-child{display:none}.plaque.cent.cible:has(.lu:not(:empty)) .lu{margin:0}
+
+/* le miroir : la pièce à gauche, les rayons serrés à droite */
+#miroir{grid-template-columns:minmax(0,1fr) 58%}#miroir .atelier{gap:.3rem;padding:.4rem calc(.5rem + var(--droite)) .4rem .5rem}.onglets{margin-right:2.9rem;border-width:.4rem}.onglets span{display:none}.onglets button{padding:.3rem .2rem}.onglets .ico{font-size:1.25rem}#miroir .carte{border-width:.7rem;gap:.3rem}#miroir .choix{grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));gap:.35rem}#miroir .choix b{font-size:.8rem}#miroir .choix em{font-size:.72rem;padding:.18rem .35rem}#miroir .choix button{padding:.2rem .15rem .3rem}.nuances{gap:.4rem;padding:.4rem;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nuances button{width:2.2rem;height:2.2rem;flex:none}.nuances p{font-size:.8rem;flex:1 0 10rem}
+#miroir .bas .gros{min-height:2.5rem;font-size:1rem;padding:.2rem .5rem}#miroir .bas small{font-size:.85rem}#miroir .bourse{font-size:.9rem;padding:.1rem .3rem}#miroir .fermer{right:calc(.5rem + var(--droite));top:.4rem}.fete{font-size:1.2rem;left:21%;width:max-content;max-width:40%}.mini.recette.teinte .dose{font-size:.95rem}.dose i{width:.95rem;height:.95rem}.mini.recette .remise{font-size:1.15rem}
+/* patron : le tissu à gauche, la consigne et les boutons dans la marge de droite */
+#geste[data-jeu=patron] .mot{left:auto;right:calc(var(--droite,0px) + .4rem);top:3.4rem;translate:none;width:10.4rem;max-width:none;font-size:.8rem}#geste:is([data-jeu=patron],[data-jeu=cuve]) .ordres{left:auto;right:calc(var(--droite,0px) + .4rem);translate:none}#geste[data-jeu=patron] .rangee{flex-wrap:wrap;width:10.4rem;justify-content:center;gap:.3rem}#geste[data-jeu=patron] .rangee .gros{order:-1;width:100%;justify-content:center}

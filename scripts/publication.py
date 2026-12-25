@@ -107,6 +107,8 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
+    # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
+    'terres-d-aube/outils',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -162,6 +164,7 @@ FICHIERS_EXCLUS = {
     'effets-combos/package.json',  # fabrication des effets de combo
     'effets-combos/package-lock.json',
     'effets-combos/.gitignore',
+    'terres-d-aube/contenu/histoire.ink',  # source de l'histoire (le jeu lit histoire.json)
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
@@ -178,6 +181,7 @@ TOUJOURS_PUBLIES = {
     'polices/google/LISEZMOI.md',
     'polices/confort/LISEZMOI.md',
     'stockfish/LISEZMOI.md',
+    'terres-d-aube/CREDITS.md',
 }
 
 # Sans ces fichiers, le site ne fonctionne pas : la publication s'arrête.

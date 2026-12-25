@@ -1,0 +1,51 @@
+# Écrit contenu/zones/givrepic/carte.json : le col des Brumes, le village de Givrepic et le Palais de Givre.
+import json,os
+C="castle/Models/GLB format/";H="holiday/Models/GLB format/";G={"glace":True};W={"chalet":True}
+mur=lambda x0,x1,y:{"de":[x1,y],"a":[x0,y],"modele":"Mur","demi":.75}
+D={"_lisez-moi":"Fabriqué par outils/carte_givrepic.py. La carte de Givrepic : au sud le col des Brumes, au milieu le village, au nord le Palais de Givre. Positions en mètres : [est, nord].",
+"nom":"Givrepic","sous":"Le village sans feu","cadre":{"ouest":-23,"est":23,"sud":-22,"nord":45,"points_par_metre":80,"tuiles":[2,2]},"marche":{"ouest":-19.5,"est":19.5,"sud":-20.6,"nord":37.4},
+"modeles":{"Cristal_A":["../oga4/cristaux/crystal_3_bevel.glb",1.6,0],"Cristal_B":["../oga4/cristaux/crystal_2_bevel.glb",2.2,0],"Cristal_C":["../oga4/cristaux/crystal_4_bevel.glb",1.3,0],
+ "Mur":[C+"wall-narrow.glb",3.1,0,G],"Porte":[C+"wall-doorway.glb",4.4,90,G],"Tour":[C+"tower-square-roof.glb",6.4,0,G],"Tour_ronde":[C+"tower-hexagon-base.glb",4.6,0,G],"Tour_basse":[C+"tower-square.glb",4.6,0,G],"Palais":[C+"tower-square-mid-windows.glb",4.0,180,G],"Palais_haut":[C+"tower-square-top-roof-high.glb",5.4,0,G],"Socle":[C+"tower-hexagon-base.glb",.95,0,G],
+ "Chalet_nanouk":["chalets/chalet_nanouk.glb",4.9,0,W],"Chalet_aput":["chalets/chalet_aput.glb",4.9,0,W],"Chalet_ivalu":["chalets/chalet_ivalu.glb",4.9,0,W],"Chalet_soins":["chalets/chalet_soins.glb",4.9,0,W],"Cabane":["chalets/cabane.glb",4.4,0,W],
+ "Bonhomme":[H+"snowman-hat.glb",1.5,0],"Tas_neige":[H+"snow-pile.glb",.42,0],"Muret_neige":[H+"snow-bunker.glb",.6,0],"Luge":[H+"sled-long.glb",.5,0,{"nuance":[.5,.85,.8]}],"Buche":[C+"tree-log.glb",.42,0,{"nuance":[.53,.9,.6]}]},
+"plans_maisons":{k:{"monte":True,"plus":p} for k,p in {
+ "Chalet_nanouk":[["Lantern_Wall",0.0,1.9,2.3,0],["Prop_Chimney",0.0,3.6,-1.1,0]],"Chalet_aput":[["Lantern_Wall",-1.0,1.9,2.3,0],["Prop_Chimney",1.05,3.6,-1.1,0]],"Chalet_ivalu":[["Lantern_Wall",0.0,1.9,2.3,0],["Prop_Chimney",0.0,3.6,-1.1,0]],"Chalet_soins":[["Lantern_Wall",-1.0,1.9,2.3,0],["Prop_Chimney",1.05,3.6,-1.1,0]],"Cabane":[["Lantern_Wall",-.9,1.7,2.2,0]]}.items()},
+"disques":[{"ou":[0,8.4],"rayon":4.4,"sol":"terre"},{"ou":[13.6,-12.6],"rayon":2.8,"sol":"terre"},{"ou":[0,24.6],"rayon":4.6,"sol":"pave"},{"ou":[0,35.4],"rayon":4.2,"sol":"pave"}],
+"chemins":[{"nom":"col","largeur":.9,"points":[[0,-36],[0,-21],[-2.6,-15.5],[-3.2,-11],[.4,-6.2],[1.4,-1.6],[0,3.4],[0,8]]},{"nom":"nord","largeur":1.1,"points":[[0,8],[0,37],[0,48]]},{"nom":"traces","largeur":.55,"points":[[.2,-6.4],[5.2,-8.0],[9.2,-10.6],[13.4,-12.4]]},{"nom":"rue","largeur":.7,"points":[[-12.2,-.8],[-9.6,1.6],[-4.4,5.6],[0,8]]},{"nom":"rue2","largeur":.7,"points":[[12.6,-.4],[9.4,2.0],[4.6,5.6],[0,8]]},{"nom":"rue3","largeur":.7,"points":[[-12.8,9.4],[-6,9.2],[0,8.6]]},{"nom":"rue4","largeur":.7,"points":[[12.8,9.6],[6,9.2],[0,8.6]]}],
+"ruisseaux":[],"planchers":[],
+"plateaux":[{"nom":"ouest","hauteur":5,"points":[[-60,-60],[-19.4,-60],[-20.0,-24],[-18.6,-16],[-19.4,-8.6],[-20.6,-3],[-20.2,12],[-21,24],[-20,60],[-60,60]]},{"nom":"est","hauteur":5,"points":[[60,-60],[19.8,-60],[20.2,-22],[19.2,-15],[20.4,-9],[19.4,-4],[21,2],[20,14],[21,26],[20.2,60],[60,60]]}],
+"fermetures":{"_lisez-moi":"Ce qui barre le chemin tant que l'histoire ne l'ouvre pas, peint à part (AVEC=…) puis posé en calque : la porte prise dans la glace, l'éboulis de glace devant la terrasse, la Pierre du Givre, le bois volé sous la neige.",
+ "porte":{"cristaux":[["Cristal_B",-.9,16.9,20,.95,"#9fdcf6",.6,0],["Cristal_B",1.0,16.8,190,.9,"#8fd0f2",.6,0],["Cristal_A",0,16.5,70,.95,"#c4ecfb",.6,0],["Cristal_C",-1.9,16.4,120,.8,"#b4e6fa",0,0],["Cristal_C",1.9,16.3,10,.85,"#a8def6",0,0]]},
+ "escalier":{"cristaux":[["Cristal_B",-1.0,28.9,50,.85,"#8fd0f2",.6,0],["Cristal_A",.9,28.8,150,1.1,"#b4e6fa",.6,0],["Cristal_C",0,28.3,10,1.0,"#c4ecfb",0,0],["Cristal_C",-2.0,28.2,200,.7,"#a8def6",0,0],["Cristal_C",2.0,28.3,80,.7,"#a8def6",0,0]]},
+ "feu":{"objets":[["Buche",-.5,8.2,62,1,0],["Buche",.5,8.3,118,1,0],["Buche",0,7.9,0,1,0],["Buche",-.28,8.5,30,1.05,0,.34],["Buche",.3,8.5,150,1.05,0,.34],["Buche",0,8.4,90,.95,0,.62]]},
+ "pierre":{"cristaux":[["Cristal_A",0,36.4,20,.62,"#7fe0ff",1.6,0,.9]]},
+ "bois":{"objets":[["Tas_neige",16.6,-13.2,20,3.6,0],["Tas_neige",15.0,-14.6,80,2.8,0]]}},
+"cote":{"sec":True,"mer":-40,"pente":0},
+"remparts":[mur(-21,-4.9,18),mur(4.9,21,18),mur(-21,-4.9,30),mur(4.9,21,30)],
+"maisons":[{"modele":"Chalet_nanouk","ou":[-12.6,11.8],"tourne":6,"demi":[3.4,2.4]},{"modele":"Chalet_aput","ou":[12.6,12.0],"tourne":-6,"demi":[4.4,2.4]},{"modele":"Chalet_ivalu","ou":[-13.0,2.2],"tourne":10,"demi":[3.4,2.4]},{"modele":"Chalet_soins","ou":[12.8,2.6],"tourne":-8,"demi":[4.4,2.4]},{"modele":"Cabane","ou":[15.4,-8.2],"tourne":-10,"demi":[2.2,2.2]}],
+"objets":[["Bonhomme",6.4,-1.6,-20,1,.6],["Luge",-6.8,-1.4,40,1,.6],["Muret_neige",10.2,-15.0,20,2.0,1.1],["Tas_neige",-7.8,5.2,0,2.4,.9],["Tas_neige",7.4,12.4,50,2.6,1.0],["Tas_neige",-6.6,13.8,120,2.2,.9],["Tas_neige",17.6,7.0,20,2.4,1],
+ ["Crate_Wooden",-8.4,.6,14,1,.5],["Barrel",-16.4,-1.6,0,1,.45],["Barrel",7.6,.0,0,1,.45],["Bench",5.2,4.0,-40,1,.7],["Bench",-5.4,4.4,40,1,.7],["Bag",16.8,-.8,30,1.1,.35],["Bucket_Wooden_1",-8.0,8.2,0,1,.35],["Cauldron",8.6,8.2,0,.9,.55],
+ ["Tas_neige",-12.4,20.8,20,2.6,1],["Tas_neige",13.2,27.2,80,2.6,1],["Muret_neige",-9.8,25.4,30,2.0,1.1],["Muret_neige",10.2,21.8,-20,2.0,1.1],["Palais",0,40.4,0,1,2.2],["Palais_haut",0,40.4,0,1,0,3.95],["Socle",0,36.4,0,1,.5]],
+"cristaux":[["Cristal_B",-15.4,24.6,30,1.1,"#8fd0f2",1.0,1.3],["Cristal_B",15.8,23.6,140,1.1,"#9fdcf6",1.0,1.3],["Cristal_C",-6.6,28.0,60,.9,"#b4e6fa",.5,.8],["Cristal_C",7.0,28.0,10,.9,"#a8def6",.5,.8],["Cristal_B",-8.2,35.8,80,1.3,"#8fd0f2",1.2,1.4],["Cristal_B",8.4,36.0,200,1.3,"#9fdcf6",1.2,1.4],["Cristal_A",-13.6,33.8,10,1.1,"#c4ecfb",.6,.9],["Cristal_A",14.2,34.0,90,1.2,"#b4e6fa",.6,.9]],
+"clotures":[],"lanternes":[[-2.4,-18.4],[1.6,-9.6],[-2.6,.4],[3.8,1.2],[-5.4,15.4],[5.4,15.4],[-4.8,20.6],[4.8,20.6],[-4.8,32.6],[4.8,32.6]],"champignons":[],
+"herbes_hautes":[{"nom":"brumes","ou":[-7.6,-13.2],"rayon":2.7},{"nom":"poudreuse","ou":[5.6,-13.0],"rayon":2.6},{"nom":"corniche","ou":[-10.4,-6.2],"rayon":2.6}],"massifs":[],
+"degage":[[0,-18,3],[-2,-12,3],[0,-5,3.5],[0,8.4,8.5],[-12,8,5],[12,8,5],[-12,-1.4,4.5],[12,-1.2,4.5],[13.4,-10.6,5.5],[12.6,-16.6,4.6],[16.6,-14.6,4],[-8,-15.6,4],[5.6,-15.4,3.6],[-10.4,-8.4,3.6],[0,24.6,9],[0,34.4,8],[-13,23,5],[13,23,5],[5.4,-9,2.5],[-4.2,4.4,3],[4.2,4.4,3]],
+"neige":{"couleur":"#eef4ff","objets":[.95,1.15],"feuilles":[.7,1.2],"force":.95},
+"sol":{"herbe":["#d3e2f6","#f2f7ff"],"grain":.12,"sous_bois":["#c3cfe4","#dbe5f3"],"bout":["#d3dcd0","#eff2ee"],"terre":["#aeb3c2","#cdd2de"],"pave":"#d9ecfa","roche":"#7f90b8","roche_force":.55},
+"teintes":{"_lisez-moi":"Couleur des feuillages, par matière : [décalage de teinte, saturation, clarté].","Leaves_Pine":[.05,.7,1.6],"Leaves":[.03,.6,1.6],"Grass":[.06,.3,2.7],"Vine":[0,.7,1.2]},
+"vegetation":{"graine":73,"isoles":[["Pine_2",-17.6,6.6,.85],["Pine_3",18.0,-3.0,.85],["Pine_1",-17.4,-3.4,.8],["Pine_4",7.0,-5.4,.85],["Pine_2",-17.4,15.0,.8],["Pine_5",17.8,15.0,.8],["Pine_3",3.4,-15.8,.8]],
+ "sapins":{"modeles":["Pine_1","Pine_2","Pine_3","Pine_4","Pine_5"],"nombre":150,"echelle":[.8,1.3],"ecart_chemin":3.2,"ecart_entre":2.2,"rayon":.5,"recul":6.0},
+ "rochers":{"modeles":["Rock_Medium_1","Rock_Medium_2","Rock_Medium_3"],"nombre":34,"echelle":[.3,.85],"ecart_chemin":2.0,"ecart_entre":2.4,"rayon":1.1},
+ "cailloux":{"modeles":["Pebble_Round_1","Pebble_Round_3","Pebble_Square_2"],"nombre":120,"echelle":[.6,1.3],"ecart_chemin":-.4,"ecart_entre":.6},
+ "herbe":{"modele":"Grass_Common_Short","densite":.4,"echelle":[.2,.36],"ecart_chemin":.5},"herbe_haute":{"modele":"Grass_Common_Tall","densite":15,"echelle":[.42,.62]}},
+"arenes":{"_lisez-moi":"Décors des duels, photographiés par outils/arene.py. oeil et vise : [est, nord, hauteur] en mètres ; angle : largeur du champ en degrés.","ciels":{"aube":{"degrade":[[0,"#f3e6ee"],[.07,"#dcd9f0"],[.22,"#b3cdf0"],[.6,"#6f9fe0"]],"nuage":"#ffffff","nuages":.85,"clarte":1}},
+ "givre":{"oeil":[-5.4,-20.4,3.4],"vise":[.4,-6.0,-.3],"angle":50,"oter":[[-2.4,-18.4]],"vide":[[-3,-14.6,6]]},
+ "camp_givre":{"oeil":[9.4,-20.2,3.5],"vise":[12.8,-8.4,.2],"angle":52,"oter":[[10.2,-15.0]],"vide":[[12.2,-15,6]]},
+ "place":{"oeil":[0,.2,5.6],"vise":[0,10.4,.9],"angle":56,"oter":[[-2.6,.4],[3.8,1.2]],"vide":[[0,7,6]],"avec":"porte"},
+ "palais":{"oeil":[-2.8,19.6,3.4],"vise":[1.2,30.6,.6],"angle":52,"oter":[],"vide":[[-1,24.4,4.5]],"avec":"escalier"},
+ "marches":{"oeil":[-10.4,19.4,2.9],"vise":[-10.4,30,.95],"angle":60,"oter":[[-6.6,28.0],[-9.8,25.4],[-15.4,24.6],[-12.4,20.8],[-4.8,20.6]],"vide":[[-10.4,25,6]]},
+ "terrasse":{"oeil":[3.4,28.6,3.8],"vise":[-.6,39.4,.9],"angle":54,"oter":[[0,30],[3.35,30],[-3.35,30]],"sans_remparts":[2,3],"vide":[[1,34.6,4]],"avec":"pierre"}},
+"ambiances":{"aube":{"ciel":["#a3c4f8",1.0],"soleil":["#ffe3c0",3.1,-42,36,1.5],"lampes":.4,"feuilles":.06,"fenetres":2.2,"cristaux":1.0,"exposition":-.3}}}
+for y in(18,30):D["objets"]+=[["Porte",0,y,0,1,0],["Tour",-3.35,y,0,1,1.7],["Tour",3.35,y,0,1,1.7],["Tour_basse",-17.4,y,0,1,1.8],["Tour_basse",17.4,y,0,1,1.8]]
+S=__import__('os').environ['ATELIER']
+L=S+'/jeu/contenu/zones/givrepic/';os.makedirs(L,exist_ok=True);json.dump(D,open(L+'carte.json','w'),ensure_ascii=False,indent=1)

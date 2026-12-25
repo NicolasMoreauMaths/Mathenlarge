@@ -43,12 +43,11 @@
                 + repeter(6, function (i) { return '<i class="co-braise" style="--i:' + i + '"></i>'; })
         },
         'terres-d-aube': {
-            titre: '<span class="t-aube">' + img('terres-d-aube-logo.png').replace('alt=""', 'alt="Terres d\'Aube"') + '</span>',
-            scene: '<span class="ta-cadre">' + img('terres-d-aube-decor.png', 'ta-decor')
-                + '<span class="ta-ciel"><i class="ta-soleil"></i></span>'
-                + repeter(9, function (i) { return '<i class="ta-etoile" style="left:' + (i * 23 + 7) % 62 + '%;top:' + ((i * 17) % 20 + 15) + '%;--i:' + i + '"></i>'; })
-                + repeter(7, function (i) { return '<i class="ta-reflet" style="top:' + (57.4 + i * 1.75) + '%;--l:' + (10 - i) + '%;--i:' + i + '"></i>'; })
-                + img('terres-d-aube-braisot.png', 'ta-fam f1') + img('terres-d-aube-flotin.png', 'ta-fam f2') + img('terres-d-aube-pousselin.png', 'ta-fam f3') + '</span>'
+            titre: '<span class="t-aube">Terres <br>d\'Aube</span>',
+            // La nuit, puis le jour qui se lève sur la mer : la même peinture du jeu, à deux heures différentes
+            scene: '<span class="ta-cadre">' + img('terres-d-aube-nuit.webp', 'ta-nuit') + img('terres-d-aube-aube.webp', 'ta-jour') + '<i class="ta-soleil"></i></span>'
+                + repeter(7, function (i) { return '<i class="ta-lueur" style="left:' + (i * 37 + 11) % 92 + '%;bottom:' + ((i * 23) % 34 + 8) + '%;--i:' + i + '"></i>'; })
+                + '<span class="ta-groupe">' + img('terres-d-aube-braisot.webp', 'ta-fam f1') + img('terres-d-aube-pousselin.webp', 'ta-fam f3') + img('terres-d-aube-flotin.webp', 'ta-fam f2') + '</span>'
         },
         'la-derniere-ombre': {
             titre: '<span class="t-ombre">La dernière <br>ombre</span>',

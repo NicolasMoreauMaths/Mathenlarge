@@ -1,0 +1,2 @@
+// Le mélange des pigments : chaque couleur du salon sort vraiment de sa recette (moyenne pondérée, comme des encres superposées).
+export const melange=(doses,P)=>{const n=Object.values(doses).reduce((a,b)=>a+b,0)||1,c=[0,0,0];for(const[k,v]of Object.entries(doses))[1,3,5].forEach((i,j)=>c[j]+=Math.log(Math.max(6,parseInt(P[k].couleur.slice(i,i+2),16)))*v/n);return'#'+c.map(v=>Math.round(Math.exp(v)).toString(16).padStart(2,'0')).join('')};

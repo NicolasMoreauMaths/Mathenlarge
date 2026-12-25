@@ -1,0 +1,6 @@
+// Vérifie les traversées de l'épreuve de la barre : le navire reste dans la mer, et la traversée libre a des solutions (combien, et en combien de manœuvres).
+import fs from 'fs';const ici=new URL('..',import.meta.url).pathname,src=fs.readFileSync(ici+'moteur/gestes/barre.js','utf8').match(/export const naviguer=.*\n/)[0].replace('export ','');
+const naviguer=new Function('const rad=a=>a*Math.PI/180;'+src+'return naviguer')();const C=JSON.parse(fs.readFileSync(ici+'contenu/gestes.json')).barre;let mal=0;
+C.manches.forEach((m,k)=>m.choix.forEach((v,i)=>{if(v.ordres){let p=[...v.depart],L=[];for(const o of v.ordres){const n=o.km/m.sablier;const R=naviguer(C,m,v,p,o.a,n);p=R.p;L.push(p.map(Math.round).join(','));if(R.touche||n%1||n>C.max||o.a%5){mal++;L.push('!!! '+(R.touche||'nombre'))}}console.log(`${k+1}.${i+1}`,L.join(' → '))}
+  else{const S=[0,0,0,0];const voir=(p,j)=>{if(j>=Math.min(m.max,2))return;for(let a=-175;a<=180;a+=5)for(let n=1;n<=C.max;n++){const R=naviguer(C,m,v,p,a,n);if(R.touche)continue;if(Math.hypot(R.p[0]-v.but[0],R.p[1]-v.but[1])<=C.rayon)S[j+1]++;else voir(R.p,j+1)}};voir(v.depart,0);console.log(`${k+1}.${i+1} libre : solutions en 1, 2 manœuvres =`,S[1],S[2]);if(S[1]||!S[2])mal++}}));
+console.log(mal?`${mal} à corriger`:'Toutes les traversées sont bonnes.');process.exit(mal?1:0);

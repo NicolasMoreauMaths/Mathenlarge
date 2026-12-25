@@ -1,0 +1,35 @@
+// Le riz de Safia : une recette pour 4 marins, et ils ne sont jamais 4. On verse le riz et l'eau dans la marmite, en gardant le même goût.
+// Le tableau de Safia grandit à chaque réussite. Rien n'est jugé avant de servir : ce sont les bols qui répondent.
+// commandes : choix = plusieurs équipages possibles (après une erreur, on passe au suivant). verses : riz (en g) et eau (en L), pas = ce qui tombe à chaque fois.
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {fr} from '../interface.js';
+export class Rations{
+  constructor(G,C){this.G=G;this.C=C;this.k=0;this.v=0;this.nb=[0,0];this.verse=null;this.grains=[]}
+  get cmd(){return this.C.commandes[this.k]}get pour(){return this.cmd.choix[this.v%this.cmd.choix.length]}
+  juste(i,n=this.pour){return this.C.recette.parts[i]*n/this.C.recette.pour}
+  async monter(){const G=this.G,C=this.C,[x,y]=C.marmite.ou,h=C.marmite.haut;this.bols=G.monde.addChild(new T.Container());G.ombre(x,y-14,h*1.25,h*.34,.75);this.pot=G.objet('marmite',x,y,h);const r=C.marmite.bord;this.dedans=new T.Container();G.monde.addChild(this.dedans);this.masque=new T.Graphics().ellipse(x,y-h*r.y,h*r.rx,h*r.ry).fill(0xffffff);G.monde.addChild(this.masque);this.dedans.mask=this.masque;
+    this.eau=new T.Graphics().ellipse(0,0,h*r.rx,h*r.ry).fill(0x4fb6d8).ellipse(-h*r.rx*.25,-h*r.ry*.3,h*r.rx*.4,h*r.ry*.22).fill({color:0xffffff,alpha:.35});this.eau.position.set(x,y-h*r.y+h*r.ry*1.9);this.riz=new T.Graphics().ellipse(0,0,h*r.rx*.8,h*r.ry*.8).fill(0xfff4dc);this.riz.position.set(x,y-h*r.y+h*r.ry*1.9);this.dedans.addChild(this.riz,this.eau);this.pluie=G.monde.addChild(new T.Container());
+    this.V=C.verses.map((o,i)=>{const[a,b]=o.ou;G.ombre(a,b-8,o.haut*1.0,o.haut*.28,.65);const s=G.objet(o.image,a,b,o.haut),q={...o,s,x:a,y:b};q.pl=G.plaquette('',()=>o.compteur,'compteur');
+      q.pr=G.prise(`Verser : ${o.nom}`,()=>[s.x,s.y,s.width,o.haut],{clic:()=>this.ajouter(i,1),debut:()=>{G.montre?.remove();G.monde.addChild(s,this.pluie);q.tenu=true},bouge:(X,Y)=>{s.position.set(X,Y+o.haut*.5);this.verse=this.audessus(X,Y)?i:null},fin:()=>{q.tenu=false;this.verse=null;const x0=s.x,y0=s.y;J.anime(.3,k=>{if(!q.tenu){s.position.set(mel(x0,a,lisser(k)),mel(y0,b,lisser(k)))}})}});
+      q.moins=G.prise(`Enlever : ${o.nom}`,()=>[o.compteur[0]-o.ecart,o.compteur[1]+34,68,68],{clic:()=>this.ajouter(i,-1),html:'<img src="images/icones/minus.svg" alt="">'});q.moins.b.classList.add('poignee','petit');q.plus=G.prise(`Ajouter : ${o.nom}`,()=>[o.compteur[0]+o.ecart,o.compteur[1]+34,68,68],{clic:()=>this.ajouter(i,1),html:'<img src="images/icones/plus.svg" alt="">'});q.plus.b.classList.add('poignee','petit');return q});
+    this.table=G.plaquette('',()=>C.tableau,'ardoise');this.faits=[];this.commencer()}
+  debut(){const o=this.V[0],[x,y]=this.C.marmite.ou;this.G.main([o.x,o.y-90],[x,y-this.C.marmite.haut*1.15])}
+  audessus(X,Y){const[x,y]=this.C.marmite.ou,h=this.C.marmite.haut;return Math.abs(X-x)<h*.95&&Y<y-h*.25}
+  commencer(){this.nb=[0,0];this.lire();const C=this.C;C.accueil0??=C.accueil;C.accueil=C.accueil0.replace('{n}',this.pour);this.G.dire(C.accueil)}
+  lire(){const C=this.C;for(const[i,q]of this.V.entries()){q.pl.e.innerHTML=`<b>${fr(this.nb[i])}</b> ${q.unite}`;q.pl.l=0}const L=[C.recette.pour,...this.faits],c=n=>`<td>${n}</td>`,A=C.dit_tableau,p=this.pour;this.table.l=0;this.table.e.innerHTML=`<table><tr><th>${A[0]}</th>${L.map(n=>c(n)).join('')}<td class="vu">${p}</td></tr>${[0,1].map(i=>`<tr><th>${A[i+1]}</th>${L.map(n=>c(fr(this.juste(i,n)))).join('')}<td class="vu">?</td></tr>`).join('')}</table>`;this.G.jauge()}
+  ajouter(i,s){const q=this.V[i],v=Math.round((this.nb[i]+s*q.pas)*10)/10;if(v<0||v>q.max)return;this.nb[i]=v;Sons.bruit(i?'onde':'herbe',i?.2:.3,s>0?1.2+v/q.max*.5:.7);this.lire();if(s>0)for(let j=0;j<(i?5:9);j++)this.goutte(i)}
+  goutte(i){const q=this.V[i],[x,y]=this.C.marmite.ou,h=this.C.marmite.haut,r=this.C.marmite.bord,g=new T.Graphics();i?g.ellipse(0,0,5,11).fill(0x6fd0ee):g.ellipse(0,0,4,8).fill(0xfff4dc);const X=q.tenu?q.s.x+(q.verse_x||0):x,Y=q.tenu?q.s.y-q.haut*.35:y-h*1.5;g.position.set(Math.max(x-h*r.rx*.8,Math.min(x+h*r.rx*.8,X))+(Math.random()-.5)*46,Y-Math.random()*50);g.vy=60+Math.random()*120;g.rotation=i?0:Math.random()*3;this.pluie.addChild(g);this.grains.push(g)}
+  pas(s){this.ajouter(this.dernier??0,s)}
+  // Au clavier : 1 et 2 versent, avec Maj on enlève.
+  touche(e){const i={Digit1:0,Numpad1:0,Digit2:1,Numpad2:1}[e.code];if(i===undefined)return false;this.dernier=i;this.ajouter(i,e.shiftKey?-1:1);return true}
+  pret(){return this.nb.every(n=>n>0)}
+  maj(dt,t){const[x,y]=this.C.marmite.ou,h=this.C.marmite.haut,r=this.C.marmite.bord,k=Math.min(1,dt*6),bas=y-h*r.y;this.grains=this.grains.filter(g=>{g.vy+=1900*dt;g.y+=g.vy*dt;if(g.y>bas+h*r.ry*.3){g.destroy();return false}return true});
+    for(const[i,g]of[this.riz,this.eau].entries()){const p=this.nb[i]/this.V[i].max;g.y+=(bas+h*r.ry*(this.nb[i]?1.15-p*1.1:2.2)-g.y)*k}
+    for(const[i,q]of this.V.entries()){const v=this.verse===i&&q.tenu;q.s.rotation+=((v?q.penche:0)-q.s.rotation)*Math.min(1,dt*10);q.verse_x=Math.sin(q.s.rotation)*q.haut*.55;if(v&&Math.abs(q.s.rotation-q.penche)<.25&&!this.G.bloque){q.t=(q.t||0)+dt;if(q.t>.3){q.t=0;this.dernier=i;this.ajouter(i,1)}else if(Math.random()<.5)this.goutte(i)}else q.t=0}
+    if(this.cuit&&Math.random()<.3){const[X,Y]=this.G.pos([x+(Math.random()-.5)*h*.6,bas]);this.G.gerbe(X,Y,'smoke_07',0xffffff,{mode:'normal',nb:1,force:.1,taille:1.6,vie:1.1,g:-.35,a:.35})}}
+  async verifier(){const G=this.G,C=this.C,n=this.pour,[x,y]=C.marmite.ou,h=C.marmite.haut,pour=[0,1].map(i=>this.nb[i]/C.recette.parts[i]*C.recette.pour),meme=Math.abs(pour[0]-pour[1])<.01;G.dire('');this.cuit=true;Sons.bruit('Flamme',.5);await pause(1300);this.cuit=false;
+    const B=C.bols,l=Math.min(B.pas,B.large/Math.max(1,n-1)),servis=meme?Math.min(n,Math.floor(pour[0]+.001)):0,L=[...Array(n)].map((_,i)=>{const s=G.objet('bol',B.ou[0]+(i-(n-1)/2)*l,B.ou[1]+(i%2)*B.rang,B.haut,{dans:this.bols});s.alpha=0;J.anime(.25,k=>s.alpha=k);return s});await pause(400);
+    for(let i=0;i<servis;i++){L[i].texture=G.im.bol_plein;L[i].scale.set(B.haut/L[i].texture.height);Sons.bruit('clic',.35,1.1+i*.05);const[X,Y]=G.pos([L[i].x,L[i].y-B.haut]);G.gerbe(X,Y,'halo',0xffe0a0,{nb:3,force:.2,taille:.4,vie:.4});await pause(n>9?110:170)}await pause(450);
+    const plus={n,riz:fr(this.nb[0]),eau:fr(this.nb[1]),servis,reste:fr(pour[0]-n),manque:n-servis,pour:C.recette.pour},ok=meme&&Math.abs(pour[0]-n)<.01;
+    if(ok){G.bravo(x,y-h);await pause(700);await G.parler(this.cmd.merci,plus);this.faits.push(n)}else{Sons.bruit('rate',.5);await G.parler(!meme?(pour[0]>pour[1]?C.dit_sec:C.dit_soupe):servis<n?C.dit_peu:C.dit_trop,plus)}
+    await J.anime(.35,k=>L.forEach(s=>s.alpha=1-k));L.forEach(s=>s.destroy());if(ok){if(this.k+1>=C.commandes.length)return true;this.k++;this.v=0;await G.parler(this.cmd.debut,{n:this.pour})}else{this.v++;await G.parler(C.dit_autre,{n:this.pour})}this.commencer();return false}
+}

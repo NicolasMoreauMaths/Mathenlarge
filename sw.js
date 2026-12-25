@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v337';
+const CACHE_NAME = 'mathenlarge-v338';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -192,8 +192,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
   // Terres d'Aube (dossier terres-d-aube/) : le jeu se sert seul, sans passer par ce cache.
-  // Ses 700 images seraient redemandées une à une à chaque partie, ses musiques sont lues par
-  // morceaux, et ses scripts portent déjà un numéro de version.
+  // Ses peintures et ses personnages (plusieurs centaines de Mo en tout) rempliraient le cache du site,
+  // et ses musiques sont lues par morceaux.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
   // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
