@@ -69,6 +69,7 @@ export function annoncerCordee(nom: string, cartes: HTMLElement[]): void {
   chauffer(0);
   if (cartes.length < 2) return;
   const a = poser("annonce-cordee", `<span>${t("jeu.annonce_cordee", { nom })}</span>`, duree(A.nomCordee)), [, y] = milieu(cartes[0]!), h = cartes[0]!.offsetHeight;
+  a.style.setProperty("--lettres", String(nom.length + 2)); // un nom long rapetisse pour tenir sur une ligne
   a.style.animationDuration = duree(A.nomCordee) + "ms";
   a.style.top = Math.max(60, y - h / 2 - a.offsetHeight * 0.8) + "px";
   if (!enGrand((g) => { g.encorder(cartes); })) for (const c of cartes) gerbe("encordee", ...milieu(c));
