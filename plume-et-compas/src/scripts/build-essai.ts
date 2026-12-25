@@ -30,7 +30,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Plume &amp; Compas : essai des effets</title>
-<meta name="claude:search" content="Essai jouable d'un combat du jeu de cartes de maths Plume &amp; Compas, avec deux versions des effets : avant et après. On joue des cartes contre deux monstres ou l'un des neuf boss, dessinés sur un cahier d'écolier ; la bonne réponse se voit dans le coup : fraction, angle ou pourcentage.">
+<meta name="claude:search" content="Essai jouable d'un combat du jeu de cartes de maths Plume &amp; Compas, avec deux versions des effets : avant et après. On joue des cartes contre deux monstres ou l'un des douze boss, dessinés sur un cahier d'écolier ; la bonne réponse se voit dans le coup : fraction, angle ou pourcentage.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${css}</style>
 </head>

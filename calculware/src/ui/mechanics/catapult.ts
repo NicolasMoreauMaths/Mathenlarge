@@ -48,7 +48,7 @@ export class Catapult extends PhysicalMechanic {
     this.el.style.setProperty("--tint", skin.tint);
     this.el.style.setProperty("--ground", skin.ground);
     this.floor(FLOOR);
-    this.#arm = this.put({ ...AXLE, w: ARM + 0.5, h: 0.62, mass: 0 }, "lever", sprite("catapulte-bras"));
+    this.#arm = this.put({ ...AXLE, w: ARM + 0.5, h: 0.62, mass: 0 }, "launch-arm", sprite("catapulte-bras"));
     this.put({ x: AXLE.x, y: TOOL * 0.3, w: TOOL, h: TOOL * 0.62, mass: 0 }, "tool", sprite("catapulte"));
     const n = d.view.choices.length;
     this.#bins = d.view.choices.map((label, i) => {

@@ -7,6 +7,7 @@ export const XP_ENIGME = 25, XP_FIN = 50;
 export const ENIGMES = {
   "la-derniere-ombre": ["classe", "couloir", "local", "hall", "labo", "cdi", "symboles"],
   "la-chaise-vide": ["classe", "casier", "cantine", "gymnase", "cdi", "micro"],
+  "heure-de-colle": ["punition", "cache1", "trousses", "cache2", "sac", "profs", "cache3", "duel", "compter", "mots"],
 } as const;
 
 /** Ce que rapportent les énigmes déjà passées à cette étape, et la fin */

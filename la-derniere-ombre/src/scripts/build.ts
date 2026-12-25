@@ -1,4 +1,4 @@
-// Construit les deux histoires : la-derniere-ombre/index.html et chaise-vide.html (code et styles compris ; modèles et sons restent à côté).
+// Construit les trois histoires : la-derniere-ombre/index.html, chaise-vide.html et heure-de-colle.html (code et styles compris ; modèles et sons restent à côté).
 //   npm run build            construit la page
 //   npm run dev              construit, puis sert le site sur http://localhost:4178/la-derniere-ombre/
 //   … --autonome           un seul fichier dans .tmp/, modèles, sons et polices compris : s'ouvre d'un double-clic, sans serveur
@@ -25,12 +25,13 @@ function embarquer(page: string, texte: string): string {
   return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/g, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
     .replaceAll(/url\("?habillage\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "habillage", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
     .replace("</title>", `</title>\n<meta name="claude:search" content="${texte}">`)
-    .replace(/<link rel="icon"[^>]*>\n/, "").replace('<script src="../xp-ateliers.js"></script>\n', "").replaceAll('"../', '"https://mathenlarge.fr/').replaceAll(/href="(index|chaise-vide)\.html"/g, 'href="https://mathenlarge.fr/la-derniere-ombre/$1.html"');
+    .replace(/<link rel="icon"[^>]*>\n/, "").replace('<script src="../xp-ateliers.js"></script>\n', "").replaceAll('"../', '"https://mathenlarge.fr/').replaceAll(/href="(index|chaise-vide|heure-de-colle)\.html"/g, 'href="https://mathenlarge.fr/la-derniere-ombre/$1.html"');
 }
-/** Les deux histoires : chacune sa page, son code et ses styles. */
+/** Les trois histoires : chacune sa page, son code et ses styles. */
 const HISTOIRES = [
   { dossier: SRC, feuille: "effets.css", nom: "index", seul: "la-derniere-ombre", texte: "La dernière ombre : jeu d'horreur et d'évasion en 3D pour des élèves de 3e. Une nuit enfermé dans un collège, à la lampe du téléphone, avec sept énigmes de logique et de calcul (codes, cadenas, horloge, bidons, message secret) et une présence qui réagit au bruit." },
   { dossier: join(SRC, "chaise"), feuille: "styles.css", nom: "chaise-vide", seul: "la-chaise-vide", texte: "La chaise vide : jeu d'évasion en 3D sur le harcèlement scolaire pour des élèves de 4e et de 3e. Une nuit dans un collège gris où plus personne ne réagit, six énigmes de logique et de calcul, cinq gestes à faire, et les couleurs qui reviennent." },
+  { dossier: join(SRC, "colle"), feuille: "styles.css", nom: "heure-de-colle", seul: "heure-de-colle", texte: "Heure de colle : jeu d'évasion en 3D pour des élèves de 4e. Une heure de colle bloquée à 17 h 59, un faux prof à la craie qui joue à cache-cache, sept énigmes de logique et de calcul (somme de 1 à n, suites, pesées, tiroirs, dichotomie, stratégie gagnante) et une fin inattendue." },
 ] as const;
 async function construire({ dossier, nom, seul, texte, feuille }: (typeof HISTOIRES)[number]): Promise<void> {
   const commun = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning", charset: "utf8" } as const;

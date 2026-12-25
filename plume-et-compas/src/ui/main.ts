@@ -30,7 +30,7 @@ import { banksScreen, onBanksAction } from "./editor.ts";
 import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenGentle, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
@@ -56,7 +56,7 @@ const SCREEN_CUES: Record<string, Cue> = {
 /** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
-  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "ui.open",
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", gentle: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "ui.open",
   rest: "rest", revise: "ui.open", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
@@ -308,7 +308,15 @@ async function animate(events: CombatEvent[], shown: Shown, combat: CombatState)
         break;
       }
       case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); if (!effets()?.enMarche) cue("relic.trigger", ev.id); break; }
-      case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
+      case "add_card": { const c = content.cards[ev.id]; float($(".controls"), `${icon(c?.art ?? "")}${esc(c?.name ?? "")}`, `stat st-${c?.type === "status" ? "debuff" : "buff"}`); cue("card.add", ev.id); await wait(200 * k); break; }
+      case "exhaust": { const c = $(`.hand [data-uid="${ev.uid}"]`); if (!effets()?.enMarche) c?.classList.add("erased"); cue("card.erase"); float($(".controls"), `${icon("ui-exil")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); await wait(220 * k); break; }
+      case "spend": {
+        const def = content.statuses[ev.what];
+        cue(ev.what === "energy" ? "ink.pour" : "points.join");
+        if (ev.what === "energy") { const e = $("[data-energy]"); float(e, `−${ev.amount}`, "stat"); } else if (def) float(refEl("player"), `${icon(def.icon)}${esc(def.name)} −${ev.amount}`, "stat st-buff");
+        await wait(120 * k);
+        break;
+      }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
       case "end": if (ev.result === "won" || !effets()?.enMarche) await wait(350 * k); break;
       default: break;
@@ -503,11 +511,11 @@ function launchRun(daily: boolean): void {
   const date = today();
   app.profile.level = level;
   const deck = chosenDeck().id;
-  if (!daily) app.profile.deck = deck;
+  if (!daily) { app.profile.deck = deck; app.profile.gentle = chosenGentle(); }
   resetRecap();
   app.run = daily
     ? newRun(app.content, { seed: dailySeed(app.content.daily, date), level, quiz: app.profile.quiz, daily: date })
-    : newRun(app.content, { seed: app.newSeed || randomSeed(), level, quiz: app.profile.quiz, deck, reread: chosenReread(deck) });
+    : newRun(app.content, { seed: app.newSeed || randomSeed(), level, quiz: app.profile.quiz, deck, reread: chosenReread(deck), gentle: chosenGentle() });
   cue("run.start");
   app.view = "game";
   app.modal = { k: "act" };
@@ -527,7 +535,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       // depuis une partie (menu Pause), « retour » ramène à la partie
       app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
       app.view = arg as View;
-      if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; app.newReread = null; }
+      if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; app.newReread = null; app.newGentle = null; }
       render();
       return;
     case "back":
@@ -538,7 +546,8 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       return;
     case "level": app.newLevel = arg; render(); return;
     case "pickdeck": app.newDeck = arg; app.newReread = null; render(); return;
-    case "reread": app.newReread = Number(arg); render(); return;
+    case "reread": app.newReread = Number(arg); app.newGentle = false; render(); return;
+    case "gentle": app.newGentle = !chosenGentle(); app.newReread = null; render(); return;
     case "start": startRun(); return;
     case "startdaily": startRun(true); return;
     case "training": startTraining("back"); return;

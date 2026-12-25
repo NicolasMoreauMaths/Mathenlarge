@@ -6,6 +6,7 @@
 //   npm run dev       construit, puis sert le site sur http://localhost:4174/jeu_cordee.html
 //                     (reconstruit à chaque rechargement)
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,9 @@ import { formule } from "../engine/formule.ts";
 const UI = join(dirname(fileURLToPath(import.meta.url)), "..", "ui");
 export const SITE = join(UI, "..", "..", "..");
 export const PAGE = join(SITE, "jeu_cordee.html");
+
+/** Les grands effets, partagés avec Le Cube (construits dans effets-combos/) */
+const EFFETS = "effets-combos/effets.js";
 
 /** Les styles, dans l'ordre où ils s'appliquent */
 const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "telephone", "ordinateur"];
@@ -38,7 +42,9 @@ export async function construirePage(): Promise<string> {
   const contenu = chargerContenu(), manques = verifierUsages(contenu.textes).filter((p) => p.niveau === "erreur");
   if (manques.length) throw new Error("Textes manquants : " + manques.map((p) => p.ou).join(", "));
   const { T, globales } = creerContexte(contenu);
+  const version = createHash("sha1").update(readFileSync(join(SITE, EFFETS))).digest("hex").slice(0, 10);
   const js = (await build({
+    define: { __EFFETS__: JSON.stringify(`${EFFETS}?v=${version}`) },
     entryPoints: [join(UI, "main.ts")], bundle: true, minify: true, write: false, format: "iife", target: "es2020", charset: "utf8", plugins: [moduleContenu(contenu)], legalComments: "none", logLevel: "warning",
   })).outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const lireUi = (f: string) => readFileSync(join(UI, f), "utf8");

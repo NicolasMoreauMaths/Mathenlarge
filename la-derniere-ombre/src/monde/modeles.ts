@@ -52,12 +52,12 @@ export class Avatar {
 
 export class Modeles {
   meubles = new Map<string, THREE.Mesh>(); squelette!: THREE.Object3D; /** La main de l'élève, son téléphone, sa manche. */ main!: THREE.Object3D; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
-  /** « plus » : les objets et les gestes de la deuxième histoire. */
-  async charger(avance: (k: number) => void, plus = false): Promise<void> {
+  /** « plus » : les objets et les gestes de la deuxième histoire ; « colle » : ceux de la troisième en plus. */
+  async charger(avance: (k: number) => void, plus: boolean | "colle" = false): Promise<void> {
     let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 6); return x; });
     const [m, g, q, b, k] = await Promise.all([suivi(lire("meubles")), suivi(lire("gestes")), suivi(lire("squelette")), suivi(lire("objets")), suivi(lire("main")), suivi(Promise.all([...PAPIERS, ...COUCHES.filter(Boolean)].map(image)))]);
-    const [b2, g2] = plus ? await Promise.all([lire("objets2"), lire("gestes2")]) : [null, null]; garnir(images); this.main = k.scene; const vus = new Set<THREE.Material>();
-    for (const o of [...b.scene.children, ...(b2?.scene.children ?? [])]) { objets.set(o.name, o); o.traverse((y) => { const x = y as THREE.Mesh; if (!x.isMesh) return; const a = x.material as THREE.MeshStandardMaterial; x.castShadow = !a.transparent; x.receiveShadow = true; if (vus.has(a)) return; vus.add(a); if (a.transparent) a.depthWrite = false; else salir(a, a.name === "horloge" ? .3 : .5); }); }
+    const [b2, g2, b3] = plus ? await Promise.all([lire("objets2"), lire("gestes2"), plus === "colle" ? lire("objets3") : null]) : [null, null, null]; garnir(images); this.main = k.scene; const vus = new Set<THREE.Material>();
+    for (const o of [...b.scene.children, ...(b2?.scene.children ?? []), ...(b3?.scene.children ?? [])]) { objets.set(o.name, o); o.traverse((y) => { const x = y as THREE.Mesh; if (!x.isMesh) return; const a = x.material as THREE.MeshStandardMaterial; x.castShadow = !a.transparent; x.receiveShadow = true; if (vus.has(a)) return; vus.add(a); if (a.transparent) a.depthWrite = false; else salir(a, a.name === "horloge" ? .3 : .5); }); }
     for (const o of [...m.scene.children]) { const x = o as THREE.Mesh; x.castShadow = x.receiveShadow = true; this.meubles.set(x.name, x); }
     // Le squelette du kit est orangé : on lui rend une couleur d'os.
     this.squelette = q.scene; this.squelette.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; x.castShadow = x.receiveShadow = true; const a = x.material as THREE.MeshStandardMaterial; a.roughness = .55; a.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nfloat os=dot(diffuseColor.rgb,vec3(.36,.5,.14));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.82)*min(1.,os*1.75),.88);"); }; });

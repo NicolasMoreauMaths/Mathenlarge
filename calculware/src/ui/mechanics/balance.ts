@@ -48,7 +48,7 @@ export class Balance extends PhysicalMechanic {
     this.#pans = ([-1, 1] as const).map((side) => ({ side,
       pan: still(this.put({ x: 0, y: 0, w: PAN, h: PAN_H, mass: 0 }, "pan", sprite("balance-plateau"))),
       load: still(this.put({ x: 0, y: 0, w: W, h: H, mass: 0 }, "weight", sprite(skin.weight), plate(side < 0 ? left : right))) }));
-    this.#hole = still(this.put({ x: 0, y: 0, w: W, h: H, mass: 0 }, "slot", h("span", {}, "?")));
+    this.#hole = still(this.put({ x: 0, y: 0, w: W, h: H, mass: 0 }, "socket", h("span", {}, "?")));
     const n = d.view.choices.length;
     this.#weights = d.view.choices.map((label, i) => {
       // Rien au milieu : le pied de la balance y est.

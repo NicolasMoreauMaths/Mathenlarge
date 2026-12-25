@@ -12,6 +12,8 @@ export const DeckDef = z.strictObject({
   style: Text,
   /** comment on gagne avec ce deck, expliqué à l'élève */
   description: Text,
+  /** les façons de jouer de ce deck : chacune a ses cartes (cards.json, style) */
+  styles: z.array(z.strictObject({ id: Id, name: Text, text: Text })).default([]),
   icon: Id,
   /** dessin du personnage */
   hero: Id,

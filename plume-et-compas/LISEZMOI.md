@@ -32,9 +32,14 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
 - **Sauvegarde** : la partie en cours, les préférences et les banques ajoutées restent dans le
   navigateur de l'appareil (`localStorage`). Rien n'est envoyé nulle part ; le bilan de fin de
   partie n'est visible que par l'élève.
-- **Quatre decks** (« Nouvelle partie ») : La Plume (enchaîner les bonnes réponses), Le Compas (se
-  protéger et renvoyer les coups), L'Encrier (tacher les ennemis), La Gomme (rebondir après une
-  erreur). Un deck est une façon de jouer, jamais un thème de maths : `npm run validate` signale un
+- **Quatre decks, trois façons de jouer chacun** (« Nouvelle partie ») : La Plume (garder sa série,
+  écrire en rafale, un seul grand trait), Le Compas (renvoyer les coups, bâtir un rempart, relier
+  des points), L'Encrier (tacher, verser à grands flots, brouiller les pistes), La Gomme (rebondir
+  après une erreur, lancer des boulettes, faire le vide). On ne choisit pas la façon de jouer au
+  départ : elle se construit avec les cartes gagnées. Dès que deux cartes d'une même façon sont dans
+  le deck, les récompenses en proposent plus souvent d'autres (`style_weight` dans `rules.json`).
+  Les façons de jouer sont décrites dans `decks.json` (`styles`), et chaque carte réservée à un deck
+  dit à laquelle elle appartient (`style`). Un deck est une façon de jouer, jamais un thème de maths : `npm run validate` signale un
   deck dont les cartes n'interrogent pas sur tous les thèmes. Tous sont ouverts dès le début ; le
   défi du jour impose le sien, le même pour tout le monde. Après un changement de cartes, vérifier
   avec `npm run simulate -- --deck gomme` que le taux de victoire monte avec les bonnes réponses.
@@ -48,10 +53,23 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   une bulle explique chaque nouveauté la première fois qu'elle se présente (plan, boutique,
   poches…). Tout est écrit dans `guide.json`.
 - **Relectures** : une victoire avec un deck ouvre pour ce deck la relecture 1, puis 2, etc. : la même
-  aventure, avec une règle de plus à chaque fois (`rereads.json`). La difficulté des questions ne
-  change pas. `npm run simulate -- --deck plume --relecture 4` mesure l'effet sur les victoires.
+  aventure, avec une règle de plus à chaque fois, jusqu'à la relecture 12 (`rereads.json`). À partir de la
+  cinquième, les questions des élites et des boss montent d'un cran. `npm run simulate -- --deck plume
+  --relecture 4` mesure l'effet sur les victoires.
+- **Coup de pouce** : un interrupteur sur l'écran « Nouvelle partie », pour une aventure plus douce : monstres à
+  −25 % de points de vie, questions un cran plus faciles, repos plus long (`gentle` dans `rereads.json`). La victoire
+  compte comme les autres. `npm run simulate -- --doux` mesure l'effet.
 - **Tes poches** : trois places pour des objets à usage unique, gagnés après un combat, trouvés dans
-  une rencontre ou achetés, et utilisés en combat à n'importe quel moment de son tour.
+  une rencontre ou achetés, et utilisés en combat à n'importe quel moment de son tour. Elles
+  restent visibles hors combat, en haut de l'écran. Il y a 30 objets ; les six derniers trouvés ne
+  reviennent pas tout de suite (`no_repeat` dans `rules.json`).
+- **Reliques** : 61 objets à garder toute la partie. Battre une élite ou un boss en donne toujours
+  une ; la boutique et certaines rencontres aussi.
+- **Lire un graphique** : passer la souris (ou poser le doigt) sur un graphique trace des
+  pointillés jusqu'aux axes. Sur téléphone, « Agrandir le dessin » le montre en plein écran.
+- **Calculatrice** : un bouton l'ouvre à côté des questions qui en demandent une (théorèmes,
+  trigonométrie, moyennes…). Le jeu le décide d'après les nombres de la question (`quiz.calculator`
+  dans `rules.json`) ; un exercice peut l'imposer ou l'interdire.
 - **Énigmes à code** : certaines rencontres cachent un cadenas. L'élève croise plusieurs indices,
   tourne les roues et a trois essais ; après un essai raté, le jeu dit combien de roues sont bonnes.
 - **Carnet des monstres** (accueil) : une page par monstre, remplie quand on le croise (portrait,
@@ -101,7 +119,7 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 |---|---|
 | `src/data/rules.json` | réglages : PV, énergie, Combo Précision, carte d'acte, récompenses, boutique |
 | `src/data/decks.json` | decks de départ : façon de jouer, premières cartes, objet, personnage |
-| `src/data/cards.json` | cartes (coût, rareté, effets, étiquettes pédagogiques, `deck` si la carte est réservée à un deck, obligatoire pour une légendaire) |
+| `src/data/cards.json` | cartes (coût, rareté, effets, étiquettes pédagogiques, `deck` si la carte est réservée à un deck, obligatoire pour une légendaire, et `style`, sa façon de jouer) |
 | `src/data/statuses.json` | états (Élan, Déstabilisé, Embrouillé…) |
 | `src/data/relics.json` | reliques (effets passifs) |
 | `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres ; `signature` : le grand coup d'un boss |
@@ -116,6 +134,14 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/achievements.json` | succès : nom, rang, condition (statistique + seuil, combinables avec `all` / `any`) |
 | `src/data/daily.json` | défi du jour : modificateurs (coups de pouce, contraintes), nombre tiré par jour, barème du score |
 | `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès, du carnet et du défi |
+
+Quelques briques pour écrire une carte (`src/schemas/effects.ts`) : `bonus` la fait grandir avec la
+série, le blocage, un état, les cartes déjà jouées ce tour (`played`), l'encre qui reste (`energy`)
+ou les cartes effacées (`exhausted`) ; `exhaust_hand` efface les cartes les plus à gauche de la main ;
+`spend_energy` et `spend_status` dépensent tout d'un coup (à écrire avant l'effet qu'ils nourrissent) ;
+`add_card` ajoute une carte. Côté effets visuels : le geste de la carte dans
+`src/ui/spectacle/gestes.json`, l'effet d'un objet dans `objets.ts` ou `reliques.ts`, celui d'un
+nouvel état dans `styles.ts`, et le son d'un objet dans `audio.json` (`items`).
 
 Une exception, voulue : les **modèles de questions** (`src/models/`), des énoncés dont les nombres
 changent à chaque tirage. Il faut des calculs pour fabriquer la réponse et la correction : ils sont
@@ -173,6 +199,8 @@ Un exercice :
   pas la forme, le jeu propose à l'élève de terminer.
 - Les maths s'écrivent entre `$…$` : `$3/4$` (fraction), `$x^2$`, `$sqrt(49)$`, `$2 * 10^3$`,
   `$24 : 6$`. La virgule décimale est acceptée (`$2,5$`).
+- `calculator` (facultatif) : `true` propose la calculatrice, `false` l'interdit ; sans rien, le jeu
+  décide. Dans un tableur : colonne `calculatrice`, « oui » ou « non ».
 - `difficulty` de 1 à 5. `hint` est consultable avant de répondre ; `solution_steps` s'affiche après.
 
 ### Modèles : des questions à nombres variables
@@ -225,7 +253,7 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `src/models/` | modèles de questions à nombres variables, énigmes à code |
 | `src/engine/math/` | lecture des écritures mathématiques et comparaison des réponses |
 | `src/ui/` | interface (plateau, main, intentions, carte d'acte, tiroir de question et de correction, éditeur de banques) |
-| `src/ui/spectacle/` | effets (PixiJS) : un fichier par personnage (`persos/`), les scènes des boss (`boss/`) et des élites (`elites.ts`), les attaques des monstres (`attaques.ts`), le combo (`combo.ts`), les objets (`objets.ts`, `reliques.ts`), tout ce qui se passe hors des coups (`moments.ts`), les réponses dessinées (`maths.ts`), le décor (`decor.ts`) |
+| `src/ui/spectacle/` | effets (PixiJS) : un fichier par personnage (`persos/`), les scènes des boss (`boss/`) et des élites (`elites.ts`), les attaques des monstres (`attaques.ts`), le combo (`combo.ts`), les objets (`objets.ts`, `reliques.ts`), les façons de jouer (`styles.ts`), tout ce qui se passe hors des coups (`moments.ts`), les réponses dessinées (`maths.ts`), le décor (`decor.ts`) |
 | `src/essai/` | page d'essai des effets, à part du jeu publié (`node src/scripts/build-essai.ts`) |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
 | `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
@@ -238,7 +266,7 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
-Textes et dessins créés pour ce jeu, sauf 30 monstres, 3 personnages et une partie des pictogrammes, listés dans
+Textes et dessins créés pour ce jeu, sauf 42 monstres, 3 personnages et une partie des pictogrammes, listés dans
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
 aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4 (licence MIT ou LGPL 3.0), inclus dans
@@ -266,7 +294,7 @@ est dans `src/data/audio.json` et s'affiche dans le jeu, en bas de la page « Pa
 2. Le déclarer dans `src/data/audio.json` : sa `source` (auteur, licence, adresse) dans
    `sources`, puis une entrée dans `sounds` (bruitage, plusieurs fichiers = variantes) ou `music`.
 3. L'associer à un moment du jeu dans `cues` (`null` = silence) ou à une ambiance dans `scenes` ;
-   dans `decks` ou `enemies`, il remplace ce son pour un personnage ou un monstre.
+   dans `decks`, `enemies` ou `items`, il remplace ce son pour un personnage, un monstre ou un objet.
 4. `npm run validate` vérifie que chaque fichier existe, a une source, et qu'aucun ne traîne.
 
 Aucun son n'est nommé dans le code : l'interface signale des *moments* (carte jouée, bonne

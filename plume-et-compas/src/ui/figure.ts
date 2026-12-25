@@ -7,10 +7,10 @@
 import JXG from "jsxgraph";
 import { pickable } from "../schemas/figure.ts";
 import type { Figure, FigureOf } from "../schemas/figure.ts";
-import { esc } from "./dom.ts";
+import { esc, isWide } from "./dom.ts";
 import { mathText } from "./mathview.ts";
 
-const INK = "#1f2347", SOFT = "#6d76b5", GRID = "#c9d6e8", MINE = "#d7442f", GOOD = "#23806f", BAD = "#c23a26", PAPER = "#fffdf6";
+const INK = "#1f2347", SOFT = "#6d76b5", GRID = "#c3d0e4", GRID2 = "#93a6c9", MINE = "#d7442f", GOOD = "#23806f", BAD = "#c23a26", PAPER = "#fffdf6";
 const COLORS = { red: "#d7442f", teal: "#2f9c8f", violet: "#7c5cbf" } as const;
 const FILL = "#f4c95d";
 
@@ -19,6 +19,12 @@ export type FigureOptions = {
   live?: boolean;
   /** un clavier s'affiche sous le dessin : il doit rester de la place */
   keypad?: boolean;
+  /** la calculatrice peut s'ouvrir à côté : la réponse doit rester visible sous le dessin */
+  beside?: boolean;
+  /** hauteur à ne pas dépasser, quand le dessin partage sa colonne */
+  max?: number;
+  /** dessin ouvert en grand, par-dessus la question */
+  big?: boolean;
   onChange?: (value: string) => void;
   /** correction : sa réponse et la bonne */
   mine?: string | undefined;
@@ -29,6 +35,8 @@ export type FigureView = {
   nudge: (dx: number, dy: number) => void;
   /** les flèches utiles : horizontales, verticales */
   arrows: { x: boolean; y: boolean };
+  /** le dessin se lit avec des pointillés qui suivent le doigt ou la souris */
+  guided: boolean;
   destroy: () => void;
 };
 
@@ -48,18 +56,23 @@ type Painter = {
   start?: string;
   /** montre une réponse dans une couleur ; renvoie de quoi l'effacer */
   show?: (b: Board, value: string, color: string) => void;
+  /** pointillés à montrer quand le doigt ou la souris est là : le point visé, et où il se lit sur les axes */
+  guide?: (x: number, y: number) => { at: Pt; to: Pt[] } | null;
 };
+type Pt = [number, number];
 
 let count = 0;
+/** les traits et les nombres grossissent avec le dessin */
+let scale = 1;
 const FIXED: Attr = { fixed: true, highlight: false, layer: 5 };
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const snap = (x: number, from: number, to: number, step: number): number => Math.round((from + Math.round((clamp(x, from, to) - from) / step) * step) * 1e6) / 1e6;
 const fr = (x: number): string => String(Math.round(x * 1e6) / 1e6).replace(".", ",").replace("-", "−");
 const str = (x: number): string => String(Math.round(x * 1e6) / 1e6);
 
-const line = (b: Board, a: [number, number], c: [number, number], attr: Attr = {}): void => { b.create("segment", [a, c], { ...FIXED, strokeColor: INK, strokeWidth: 2, ...attr } as never); };
-const dot = (b: Board, x: number, y: number, attr: Attr = {}): void => { b.create("point", [x, y], { ...FIXED, name: "", withLabel: false, size: 4, face: "o", strokeColor: PAPER, strokeWidth: 1.5, fillColor: INK, layer: 9, ...attr } as never); };
-const write = (b: Board, x: number, y: number, html: string, attr: Attr = {}): void => { b.create("text", [x, y, html], { ...FIXED, anchorX: "middle", anchorY: "middle", fontSize: 15, strokeColor: INK, cssClass: "fig-t", highlightCssClass: "fig-t", layer: 9, ...attr } as never); };
+const line = (b: Board, a: [number, number], c: [number, number], attr: Attr = {}): void => { b.create("segment", [a, c], { ...FIXED, strokeColor: INK, ...attr, strokeWidth: Number(attr.strokeWidth ?? 2) * (scale + 1) / 2 } as never); };
+const dot = (b: Board, x: number, y: number, attr: Attr = {}): void => { b.create("point", [x, y], { ...FIXED, name: "", withLabel: false, face: "o", strokeColor: PAPER, strokeWidth: 1.5, fillColor: INK, layer: 9, ...attr, size: Number(attr.size ?? 4) * scale } as never); };
+const write = (b: Board, x: number, y: number, html: string, attr: Attr = {}): void => { b.create("text", [x, y, html], { ...FIXED, anchorX: "middle", anchorY: "middle", strokeColor: INK, cssClass: "fig-t", highlightCssClass: "fig-t", layer: 9, ...attr, fontSize: Math.round(Number(attr.fontSize ?? 15) * scale) } as never); };
 
 // ───────────── Droite graduée ─────────────
 
@@ -83,7 +96,7 @@ function axis(f: FigureOf<"axis">): Painter {
 
 // ───────────── Repère ─────────────
 
-function plane(f: FigureOf<"plane">, small: boolean): Painter {
+function plane(f: FigureOf<"plane">, width: number): Painter {
   const [x0, x1] = f.x, [y0, y1] = f.y, sx = f.xstep ?? 1, sy = f.ystep ?? 1;
   const square = sx === sy && !f.xlabel && !f.ylabel;
   const px = (x1 - x0) * 0.06 + sx * 0.35, py = (y1 - y0) * 0.06 + sy * 0.35;
@@ -99,15 +112,17 @@ function plane(f: FigureOf<"plane">, small: boolean): Painter {
   };
   // beaucoup de graduations : on n'en écrit qu'une sur deux, sur cinq…
   const every = (n: number, max: number): number => [1, 2, 5, 10, 20].find((k) => n / k <= max) ?? 20;
-  const ex = every((x1 - x0) / sx, small ? 6 : 13), ey = every((y1 - y0) / sy, small ? 6 : 11);
+  const most = width < 240 ? 6 : width < 560 ? 13 : 21, ex = every((x1 - x0) / sx, most), ey = every((y1 - y0) / sy, Math.min(most, 16));
   const cx = clamp(0, x0, x1), cy = clamp(0, y0, y1);
   const near = (x: number, y: number) => [...(f.points ?? [])].sort((a, b) => Math.hypot((a.x - x) / w, (a.y - y) / h) - Math.hypot((b.x - x) / w, (b.y - y) / h))[0]?.name;
   const lo = xs[0] ?? x0, hi = xs[xs.length - 1] ?? x1;
   return {
     box: [x0 - left, y1 + top, x1 + px, y0 - bottom], ratio: square ? h / w : 0.66, square,
     draw: (b) => {
-      for (let i = 0; i <= Math.round((x1 - x0) / sx); i++) line(b, [x0 + i * sx, y0], [x0 + i * sx, y1], { strokeColor: GRID, strokeWidth: 1, layer: 1 });
-      for (let i = 0; i <= Math.round((y1 - y0) / sy); i++) line(b, [x0, y0 + i * sy], [x1, y0 + i * sy], { strokeColor: GRID, strokeWidth: 1, layer: 1 });
+      for (let i = 0; i <= Math.round((x1 - x0) / sx); i++) line(b, [x0 + i * sx, y0], [x0 + i * sx, y1], rule(Math.round((x0 + i * sx) / sx) % ex === 0));
+      for (let i = 0; i <= Math.round((y1 - y0) / sy); i++) line(b, [x0, y0 + i * sy], [x1, y0 + i * sy], rule(Math.round((y0 + i * sy) / sy) % ey === 0));
+      // un ou deux points à lire : ils sont déjà reliés aux axes
+      if (!f.ask && (f.points?.length ?? 0) <= 2) for (const p of f.points ?? []) for (const a of [[p.x, cy], [cx, p.y]] as Pt[]) line(b, a, [p.x, p.y], { strokeColor: COLORS.violet, strokeWidth: 1.5, dash: 2, layer: 4 });
       b.create("arrow", [[x0, cy], [x1 + px * 0.75, cy]], { ...FIXED, strokeColor: INK, strokeWidth: 2, layer: 4 } as never);
       b.create("arrow", [[cx, y0], [cx, y1 + py * 0.75]], { ...FIXED, strokeColor: INK, strokeWidth: 2, layer: 4 } as never);
       for (let i = 0; i <= Math.round((x1 - x0) / sx); i++) { const x = x0 + i * sx; if (Math.round(x / sx) % ex === 0 && Math.abs(x - cx) > 1e-9) write(b, x, cy - h * 0.045, fr(x), { fontSize: 13 }); }
@@ -137,8 +152,18 @@ function plane(f: FigureOf<"plane">, small: boolean): Painter {
       if (f.ask !== "pick") { line(b, [x, cy], [x, y], { strokeColor: color, strokeWidth: 1.5, dash: 2 }); line(b, [cx, y], [x, y], { strokeColor: color, strokeWidth: 1.5, dash: 2 }); }
       dot(b, x, y, { fillColor: color, size: 8 });
     },
+    guide: (x, y) => {
+      const near = (v: number, from: number, step: number, pull: number): number => { const g = from + Math.round((v - from) / step) * step; return Math.abs(v - g) <= pull * step ? g : v; };
+      const p = [...(f.points ?? [])].sort((a, c) => Math.hypot((a.x - x) / w, (a.y - y) / h) - Math.hypot((c.x - x) / w, (c.y - y) / h))[0];
+      const at2 = (u: number, v: number) => ({ at: [u, v] as Pt, to: [[u, cy], [cx, v]] as Pt[] });
+      if (p && (!f.curve || Math.hypot((p.x - x) / w, (p.y - y) / h) < 0.12) && f.ask !== "point") return at2(p.x, p.y);
+      if (f.curve) { const u = clamp(near(x, x0, sx, f.ask === "glide" ? 1 : 0.3), lo, hi); return at2(u, at(u)); }
+      return at2(clamp(near(x, x0, sx, 1), x0, x1), clamp(near(y, y0, sy, 1), y0, y1));
+    },
   };
 }
+/** Un trait du quadrillage : plus marqué quand son nombre est écrit. */
+const rule = (strong: boolean): Attr => ({ strokeColor: strong ? GRID2 : GRID, strokeWidth: 1, dash: strong ? 0 : 1, layer: 1 });
 
 // ───────────── Angle et rapporteur ─────────────
 
@@ -212,13 +237,16 @@ function shape(f: FigureOf<"shape">): Painter {
     const d: [number, number] = [(u[0] - ox) / lu + (v[0] - ox) / lv, (u[1] - oy) / lu + (v[1] - oy) / lv], l = Math.hypot(...d) || 1;
     return [d[0] / l, d[1] / l];
   };
-  const R = span * 0.1;
+  // arcs et mesures restent près de leur sommet quand un côté est court : deux mesures voisines ne se touchent pas
+  const reach = Math.min(...(f.angles ?? []).flatMap(({ at: [a, o, c] }) => [a, c].map((q) => Math.hypot(P(q)[0] - P(o)[0], P(q)[1] - P(o)[1]))), Infinity);
+  const R = Math.min(span * 0.1, reach * 0.24);
+  const narrow = ({ at: [a, o, c] }: Corner): boolean => { const [ox, oy] = P(o), u = P(a), v = P(c); return Math.abs(Math.atan2((u[0] - ox) * (v[1] - oy) - (u[1] - oy) * (v[0] - ox), (u[0] - ox) * (v[0] - ox) + (u[1] - oy) * (v[1] - oy))) < 0.7; };
   const best = <T,>(l: T[], dist: (t: T) => number): T | undefined => [...l].sort((a, b) => dist(a) - dist(b))[0];
   const corner = (b: Board, g: Corner, color: string, strong: boolean) => {
     const ends = g.at.map((q) => b.create("point", P(q), { visible: false, fixed: true, name: "" } as never));
     b.create("nonreflexangle", ends as never, { ...FIXED, name: "", withLabel: false, radius: g.square ? R * 0.6 : R, orthoType: "square", type: "sector", fillColor: color, fillOpacity: strong ? 0.55 : g.square ? 0 : 0.22, strokeColor: color, strokeWidth: 2, layer: 3 } as never);
     const text = g.text ?? (f.among === "angles" ? g.name : undefined);
-    if (text) { const [ox, oy] = P(g.at[1]), [dx, dy] = mid(g), far = R * (g.text ? 2.1 : 1.75); write(b, ox + dx * far, oy + dy * far, mathText(text), { fontSize: 14 }); }
+    if (text) { const [ox, oy] = P(g.at[1]), [dx, dy] = mid(g), far = R * (g.text ? (narrow(g) ? 2.4 : 1.95) : 1.75); write(b, ox + dx * far, oy + dy * far, mathText(text), { fontSize: 14 }); }
   };
   return {
     box, ratio: (box[1] - box[3]) / (box[2] - box[0]), square: true,
@@ -270,7 +298,7 @@ function bars(f: FigureOf<"bars">): Painter {
     box: [-0.75, f.max * 1.13, n + 0.2, -f.max * 0.15], ratio: 0.62, square: false,
     draw: (b) => {
       for (let i = 0; i <= Math.round(f.max / f.step); i++) {
-        line(b, [0, i * f.step], [n, i * f.step], { strokeColor: GRID, strokeWidth: 1, layer: 1 });
+        line(b, [0, i * f.step], [n, i * f.step], rule(i % every === 0));
         if (i % every === 0) write(b, -0.08, i * f.step, fr(i * f.step), { fontSize: 13, anchorX: "right" });
       }
       f.values.forEach((v, i) => { if (!(f.ask === "raise" && i === f.bar)) bar(b, i, v, SOFT, 0.75); });
@@ -285,6 +313,10 @@ function bars(f: FigureOf<"bars">): Painter {
       const i = f.ask === "raise" ? f.bar! : f.labels.indexOf(v), top = f.ask === "raise" ? Number(v) : (f.values[i] ?? 0);
       bar(b, i, top, color, f.ask === "raise" ? 1 : 0.8);
       if (f.ask === "raise") dot(b, i + 0.5, top, { fillColor: color, size: 8 });
+    },
+    guide: (x, y) => {
+      const i = clamp(Math.floor(x), 0, n - 1), v = f.ask === "raise" && i === f.bar ? snap(y, 0, f.max, f.step) : f.values[i]!;
+      return { at: [i + 0.5, v], to: [[0, v]] };
     },
     ...(f.ask === "raise" ? { start: "0" } : {}),
   };
@@ -325,11 +357,11 @@ function parts(f: FigureOf<"parts">): Painter {
 
 const cycle = (list: string[], now: string | undefined, d: number): string => list[(Math.max(now === undefined ? (d > 0 ? -1 : 0) : list.indexOf(now), d > 0 ? -1 : 0) + d + list.length) % list.length]!;
 
-/** `small` : dessin étroit, on écrit moins de nombres */
-const painter = (f: Figure, small = false): Painter => {
+/** `width` : dessin étroit, on écrit moins de nombres ; large, on en écrit plus */
+const painter = (f: Figure, width = 400): Painter => {
   switch (f.kind) {
     case "axis": return axis(f);
-    case "plane": return plane(f, small);
+    case "plane": return plane(f, width);
     case "angle": return angle(f);
     case "shape": return shape(f);
     case "bars": return bars(f);
@@ -345,12 +377,18 @@ export function drawFigure(host: HTMLElement, f: Figure, opts: FigureOptions = {
   el.id = id;
   el.className = `fig fig-${f.kind}${opts.live ? " live" : ""}`;
   host.append(el);
-  const room = host.clientWidth || 320, low = window.innerHeight < 500;
-  const most = Math.min(p.ratio > 0.8 ? 300 : 260, low && opts.live ? window.innerHeight - 146 : window.innerHeight * (opts.live ? 0.42 : low ? (opts.keypad ? 0.38 : 0.42) : opts.keypad ? 0.27 : 0.33));
-  const width = Math.min(room, 460, p.ratio * room > most ? Math.max(200, most / p.ratio) : room);
-  if (width < 240) p = painter(f, true);
+  const room = host.clientWidth || 320, tall = window.innerHeight, low = tall < 500, wide = isWide();
+  // téléphone couché : le dessin prend ce qui reste sous l'énoncé, loupe comprise
+  const sheet = host.closest(".sheet"), under = clamp(tall * 0.97 - (opts.beside ? 72 : 48) - (sheet ? host.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop : 130), 130, 240);
+  // sur grand écran, le dessin a sa colonne à lui : il prend presque toute la hauteur de la fenêtre
+  const most = Math.min(opts.max ?? Infinity, opts.big ? tall - 110 : wide ? clamp(tall * 0.92 - 200, 240, 640) : Math.min(420, low && opts.live ? tall - 146 : tall * (opts.live ? 0.46 : low ? (opts.keypad ? under / tall : 0.5) : opts.keypad ? 0.31 : 0.4)));
+  const width = Math.min(room, wide || opts.big ? 860 : 520, p.ratio * room > most ? Math.max(200, p.square ? most / p.ratio + 64 : (most / p.ratio) * 1.5) : room); // un graphique s'étale ; une figure garde un peu de marge pour ses mesures
+  p = painter(f, width);
+  const zoom = clamp(Math.max(width, Math.min(width * p.ratio, most)) / 430, 1, 1.5);
+  scale = zoom;
   el.style.width = `${Math.round(width)}px`;
-  el.style.height = `${Math.round(Math.max(84, Math.min(width * p.ratio, most)))}px`;
+  const tallest = opts.big && !p.square && p.ratio > 0.5 ? Math.max(p.ratio, 1.1) : p.ratio;
+  el.style.height = `${Math.round(Math.max(84, Math.min(width * tallest, most)))}px`;
 
   const b = JXG.JSXGraph.initBoard(id, {
     boundingbox: p.box, keepaspectratio: p.square, axis: false, grid: false, showCopyright: false, showNavigation: false, showInfobox: false,
@@ -359,6 +397,7 @@ export function drawFigure(host: HTMLElement, f: Figure, opts: FigureOptions = {
   let now: string | undefined = opts.mine;
   let marks: unknown[] = [];
   const mark = (value: string, color: string) => {
+    scale = zoom;
     const before = new Set(b.objectsList);
     p.show?.(b, value, color);
     marks.push(...b.objectsList.filter((o) => !before.has(o)));
@@ -390,7 +429,24 @@ export function drawFigure(host: HTMLElement, f: Figure, opts: FigureOptions = {
     el.addEventListener("pointermove", (ev) => { if (held) touch(ev, false); });
     for (const t of ["pointerup", "pointercancel"] as const) el.addEventListener(t, () => { held = false; });
   }
+  // les pointillés de lecture : un calque posé sur le dessin, qui suit le doigt ou la souris
+  if (p.guide) {
+    const over = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    over.setAttribute("class", "fig-guide");
+    el.append(over);
+    const px = (q: Pt): Pt => { const c = new JXG.Coords(JXG.COORDS_BY_USER, q as never, b as never).scrCoords as number[]; return [c[1]!, c[2]!]; };
+    const follow = (ev: PointerEvent) => {
+      const r = el.getBoundingClientRect(), c = new JXG.Coords(JXG.COORDS_BY_SCREEN, [ev.clientX - r.left, ev.clientY - r.top], b as never).usrCoords as number[], g = p.guide!(c[1]!, c[2]!);
+      if (!g) { over.innerHTML = ""; return; }
+      const [x, y] = px(g.at);
+      over.innerHTML = g.to.map(px).map(([u, v]) => `<path d="M${x} ${y}L${u} ${v}"/><circle cx="${u}" cy="${v}" r="${4 * zoom}"/>`).join("") + `<circle class="at" cx="${x}" cy="${y}" r="${5 * zoom}"/>`;
+    };
+    el.addEventListener("pointerdown", follow);
+    el.addEventListener("pointermove", follow);
+    el.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") over.innerHTML = ""; });
+  }
   return {
+    guided: !!p.guide,
     nudge: (dx, dy) => { if (opts.live && p.nudge) set(p.nudge(now, dx, dy)); },
     arrows: p.arrows ?? { x: false, y: false },
     destroy: () => { JXG.JSXGraph.freeBoard(b); el.remove(); },

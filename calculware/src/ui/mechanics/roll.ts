@@ -38,7 +38,7 @@ export class Roll extends PhysicalMechanic {
     const skin = d.skin as SkinOf<"roll">;
     this.el.style.setProperty("--tint", skin.tint);
     this.el.style.setProperty("--board", skin.board);
-    this.#board = h("div", { class: "board" });
+    this.#board = h("div", { class: "roll-board" });
     this.el.append(this.#board);
     const n = d.view.choices.length;
     this.#holes = d.view.choices.map((label, i) => {

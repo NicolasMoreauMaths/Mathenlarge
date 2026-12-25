@@ -3,7 +3,9 @@ import { D, E, M, R, nb, t, typo, remplirTexte } from "./contexte.ts";
 import { compter, flotter, glisser, rects, suspendreAnnonces, verifierDeblocages } from "./animations.ts";
 import { cartesAnnotees, guideActif, htmlCarte, htmlCompagnon, medaillonRival } from "./briques.ts";
 import { etapeGagnee, finDePartie } from "./bilan.ts";
-import { annoncerCordee, annoncerDouble, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
+import { chargerGrandsEffets, grandsEffets } from "./effets-plus.ts";
+import { enGrand } from "./particules.ts";
+import { annoncerCordee, annoncerDouble, attiser, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
 import type { Gain } from "./moments.ts";
 import { prechargerPaysage } from "./montagne.ts";
 import { nomTouchable } from "./definition.ts";
@@ -224,6 +226,8 @@ export function afficherManche(nouvelles = false): void {
   E.sel = [];
   E.mainAffichee = E.run!.manche!.main.slice();
   viderZone();
+  chargerGrandsEffets();
+  grandsEffets()?.vider();
   majPanneau(); majEquipe();
   void prechargerPaysage(document.body.dataset.decor!); // la montagne, pour la fin de l'étape
   dessinerMain(nouvelles ? E.mainAffichee : null);
@@ -232,7 +236,7 @@ export function afficherManche(nouvelles = false): void {
 
 /* ── Jouer une cordée ── */
 async function animerCalcul(best: Meilleure): Promise<void> {
-  const { etapes } = best.res, duree = A.calcul.find((x) => etapes.length > x.plusDe)!.ms;
+  const { etapes } = best.res, { objectif } = E.run!.manche!, duree = A.calcul.find((x) => etapes.length > x.plusDe)!.ms;
   let ton = 0, avant = { points: 0, coef: 0 };
   for (const e of etapes) {
     const elCarte = e.uid != null ? document.querySelector(`${e.t === "main" ? LA_MAIN : LES_JOUEES}[data-uid="${e.uid}"]`) : null;
@@ -256,6 +260,7 @@ async function animerCalcul(best: Meilleure): Promise<void> {
       gains(cri, false);
     } else if (e.t === "neutre") {
       rejouerAnim(elCarte, "secoue"); son("neutre");
+      if (elCarte) enGrand((g) => { g.fumer(elCarte); });
     } else if (e.t === "carte") {
       rejouerAnim(elCarte, "marque-coup");
       if (e.i != null) { // c'est un compagnon qui fait marquer la carte une fois de plus : on le montre
@@ -275,6 +280,7 @@ async function animerCalcul(best: Meilleure): Promise<void> {
     }
     await pause(vol);
     if (e.t !== "base") poserCalcul(e.points, e.coef, e.points !== avant.points, e.coef !== avant.coef);
+    attiser((e.points * e.coef) / objectif);
     avant = e;
     await pause(e.t === "neutre" ? duree * A.partCarteNeutre : duree - vol);
   }

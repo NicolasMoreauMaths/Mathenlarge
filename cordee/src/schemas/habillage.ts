@@ -71,6 +71,7 @@ export const Effets = z.strictObject({
   images: z.array(Id).min(1).describe("fichiers de images/effets/"),
   gerbes: z.record(Id, Gerbe).describe("une gerbe d'étincelles et ses ondes"),
   cometes: z.record(Id, Comete).describe("les points qui volent d'un endroit à l'autre"),
+  paliers: z.array(z.number().positive()).length(5).refine((l) => l.every((p, i) => !i || p > l[i - 1]!), "paliers dans l'ordre croissant").describe("part de l'objectif que doit rapporter une cordée pour passer au niveau suivant de flammes"),
   trainee: z.array(Id).min(1), poussiere: z.strictObject({ image: Id, couleur: Couleur }),
   elan: z.strictObject({ parGain: z.number().min(0), max: z.number().min(1), chaleur: Part.describe("la table rougeoie un peu plus à chaque gain"), chaleurMax: Part }),
 });

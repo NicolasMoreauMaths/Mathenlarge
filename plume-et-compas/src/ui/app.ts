@@ -62,6 +62,8 @@ export const app = {
   newSeed: "",
   /** relecture choisie sur l'écran « Nouvelle partie » (null : la plus haute ouverte) */
   newReread: null as number | null,
+  /** « Coup de pouce » sur l'écran « Nouvelle partie » (null : comme la dernière fois) */
+  newGentle: null as boolean | null,
   /** deck choisi sur l'écran « Nouvelle partie » */
   newDeck: null as string | null,
 };
