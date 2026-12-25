@@ -187,7 +187,7 @@ function autour(dt){const h=J.heros;if(!h||J.occupe){$('#action').hidden=true;J.
   for(const r of J.tresors)if(!r.pris&&Math.hypot(r.x-h.x,r.y-h.y)<.85){ramasser(r);return}
   if((J.repit=(J.repit||0)-dt)>0)return;
   for(const d of J.Z.declencheurs)if(Lieux.vrai(d.si)&&Math.hypot(d.ou[0]-h.x,d.ou[1]-h.y)<d.rayon){J.lancer(d.noeud);return}
-  for(const p of J.Z.passages){const d=Math.hypot(p.ou[0]-h.x,p.ou[1]-h.y);if(!Lieux.vrai(p.si))continue;if(d<p.rayon){J.passer(p.vers,p.arrivee,true);return}if(d<(p.porte?4:11))Lieux.flairer(p.vers)}
+  for(const p of J.Z.passages){const d=Math.hypot(p.ou[0]-h.x,p.ou[1]-h.y);if(!Lieux.vrai(p.si))continue;if(d<p.rayon){J.passer(p.vers,p.arrivee,true);return}if(d<(p.porte?4:11)||!p.porte&&performance.now()-J.arrive>4000&&!navigator.connection?.saveData)Lieux.flairer(p.vers)}
   // un Familier sauvage touché : le duel commence
   if(J.equipe.length)for(const a of J.sauvages)if(!a.parti&&Math.hypot(a.x-h.x,a.y-h.y)<.85){rencontre(a);return}}
 async function rencontre(a){J.occupe=true;J.route=null;J.elan=0;J.touches.clear();J.stick=null;if(!lireVar('herbes_vues')){J.occupe=false;await J.lancer('herbes');J.occupe=true}J.heros.vers(a.x,a.y);a.vers(J.heros.x,J.heros.y);J.surprise(a);Sons.bruit('cri',.5);await pause(420);

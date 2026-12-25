@@ -9,6 +9,8 @@ export const Lieux={
   vrai(si){return!si||si.some(c=>Object.entries(c).every(([k,v])=>{const x=J.histoire.variablesState.$(k);return Array.isArray(v)?x>=v[0]&&x<=v[1]:x===v}))},
   // J.installe : tant que le lieu n'est pas complet, la boucle du jeu ne touche à rien.
   async entrer(nom,avance=()=>{}){J.installe=false;const Z=J.Z=J.D.partie.zones[nom];J.zone=nom;const[carte,plan,lum]=await Promise.all(['carte','plan','lumiere'].map(f=>lire(nom+'/'+f)));J.carte=carte;J.plan2=plan;J.lum=lum;
+    // Tout ce que le lieu va montrer est demandé d'un coup, pas un personnage après l'autre.
+    const betes=(Z.sauvages?carte.herbes_hautes:[]).flatMap(h=>Array.from({length:Z.sauvages.par_herbe},()=>[h,pris(Z.sauvages.herbes[h.nom])]));for(const n of new Set([...this.gens(Z),...betes.map(b=>b[1])]))J.troupe.planche(n).catch(()=>{});for(const u of this.choses(Z))T.Assets.load(u).catch(()=>{});
     const P=J.P=new Peintre(J.app,nom,carte.cadre,Z.nuit!==false);P.soir=!!Z.maison;J.troupe.P=P;await P.fond(this.fin(nom),avance);
     J.grille=new T.PF.Grid(plan.grille.map(l=>[...l].map(c=>c=='1'?0:1)));J.N=[plan.grille[0].length,plan.grille.length];
     // Un habitant peut porter les pièces du salon (« tenue ») : son image est composée ici, une seule fois.
@@ -17,7 +19,7 @@ export const Lieux={
     for(const o of Z.obstacles||[])await this.obstacle(o);await this.actualiser();
     for(const d of Z.decor_vivant||[]){const a=await J.troupe.creer(d.familier,{taille:d.taille});a.poser(...d.ou);a.zone=[...d.ou,d.rayon];a.attend=Math.random()*3;J.betes.push(a)}
     if(Z.etals&&!J.equipe.length)for(const n of J.D.fam.premiers){const a=await J.troupe.creer(n);a.poser(...Z.etals[n],Z.etals.hauteur);a.sol=a.z;a.y-=.02;J.etals[n]=a}
-    if(Z.sauvages)for(const h of carte.herbes_hautes)for(let i=0;i<Z.sauvages.par_herbe;i++)await this.sauvage(h);await Maisons.entrer();J.installe=true},
+    for(const[h,id]of betes)await this.sauvage(h,false,id);await Maisons.entrer();J.arrive=performance.now();J.installe=true},
   quitter(){J.installe=false;Maisons.quitter();for(const e of J.numeros||[])e.retirer();J.numeros=null;J.sous=null;for(const a of Object.values(J.gens))a.etiq.retirer();J.balise?.retirer();J.balise=null;J.P.detruire();J.heros=null;J.anims.clear()},
   // Fait entrer ou sortir les habitants quand l'histoire avance.
   async actualiser(){await this.tresors();await this.public();this.numeros();for(const s of [...J.fumees,...J.feux])s.la=this.vrai(s.si);for(const q of J.nappes)q.la=this.vrai(q.b.si);for(const c of J.calques){const la=this.vrai(c.si);if(c.la&&!la&&c.image&&J.mode=='jeu'){const f=new T.AlphaFilter({alpha:1});c.m.filters=[f];J.anime(1.8,k=>f.alpha=1-k).then(()=>{if(!c.la&&!c.m.destroyed){c.m.visible=false;c.m.filters=[]}})}else if(la||!c.m.filters?.length)c.m.visible=la;c.la=la}for(const o of J.rocs)this.poserRoc(o,...(this.vrai(o.si)?o.ou:o.apres));for(const h of J.Z.habitants){const la=this.vrai(h.si),a=J.gens[h.cle||h.id];if(la&&!a){const a=await J.troupe.creer(h.id);J.gens[h.cle||h.id]=a;a.poser(...h.ou,this.plancher(...h.ou));a.sol=a.z;a.info=h;a.dir=a.vise=a.dir0=h.vers;if(h.geste){a.repos=h.geste;a.jouer(h.geste)}a.etiq=UI.etiquette(h.nom,()=>[J.P.X(a.x),a.tete-4],'nomh');
@@ -46,7 +48,7 @@ export const Lieux={
   herbe(x,y){return(J.carte.herbes_hautes||[]).find(h=>Math.hypot(x-h.ou[0],y-h.ou[1])<h.rayon)},
 
   // --- Familiers sauvages : on les voit remuer dans les hautes herbes ---
-  async sauvage(h,loin=false){const S=J.Z.sauvages,id=pris(S.herbes[h.nom]),a=await J.troupe.creer(id);a.niv=pris(Equipe.niveaux(id,S.niveaux[h.nom]));a.h=h;a.attend=al(0,3);const p=this.coin(h,loin);if(!p){a.detruire();return}a.poser(...p);a.sol=0;a.dir=a.vise=Math.random()*8|0;a.curieux=J.D.fam.familiers[id].caractere=='curieux';J.sauvages.push(a)},
+  async sauvage(h,loin=false,id=pris(J.Z.sauvages.herbes[h.nom])){const S=J.Z.sauvages,a=await J.troupe.creer(id);a.niv=pris(Equipe.niveaux(id,S.niveaux[h.nom]));a.h=h;a.attend=al(0,3);const p=this.coin(h,loin);if(!p){a.detruire();return}a.poser(...p);a.sol=0;a.dir=a.vise=Math.random()*8|0;a.curieux=J.D.fam.familiers[id].caractere=='curieux';J.sauvages.push(a)},
   coin(h,loin){for(let i=0;i<30;i++){const t=al(0,6.28),r=Math.sqrt(Math.random())*(h.rayon-.5),x=h.ou[0]+Math.cos(t)*r,y=h.ou[1]+Math.sin(t)*r;if(J.libre(x,y)&&(!loin||!J.heros||Math.hypot(x-J.heros.x,y-J.heros.y)>9))return[x,y]}return null},
   fuite(a){a.parti=true;const x=a.x,y=a.y,vx=al(-1,1),l=Math.hypot(vx,1);a.vise=cap(vx,1);J.anime(.7,k=>{a.x=x+vx/l*2.4*k;a.y=y+2.4*k/l;a.m.u.uTeinte[3]=1;a.voile=1-k}).then(()=>{a.detruire();J.sauvages=J.sauvages.filter(b=>b!==a)});setTimeout(()=>{if(a.P===J.P)this.sauvage(a.h,true)},25000)},
   roder(dt){const h=J.heros;for(const a of J.sauvages){if(a.parti)continue;a.pas=0;const d=h?Math.hypot(h.x-a.x,h.y-a.y):99;
@@ -88,6 +90,10 @@ export const Lieux={
     if(J.heros){const d=Math.hypot(a.x-J.heros.x,a.y-J.heros.y),l=Math.exp(-d*d/5)*J.lampe*(1-J.jour)*.42;o[0]+=l;o[1]+=l*.72;o[2]+=l*.4}if(P.soir)for(let c=0;c<3;c++)o[c]=o[c]*1.12+.1;for(let c=0;c<3;c++)o[c]=Math.min(1.14,o[c]);return o},
   // La grande peinture n'existe pas pour tous les lieux (« grande » dans partie.json) : sinon, la normale.
   fin(nom){return J.finesse=='_g'&&!J.D.partie.zones[nom].grande?'':J.finesse},
-  // Demande à l'avance les images du lieu voisin : le passage est presque immédiat.
-  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);for(const u of Peintre.fichiers(nom,this.fin(nom),(J.D.partie.zones[nom].tuiles||[2,1]),J.D.partie.zones[nom].nuit!==false))fetch(u).catch(()=>{})}
+  // Les personnages et les objets d'un lieu, au point où en est l'histoire.
+  gens(Z){return[...Z.habitants.filter(h=>!h.tenue&&this.vrai(h.si)).map(h=>h.id),...(Z.decor_vivant||[]).map(d=>d.familier)]},
+  choses(Z){return[...(Z.obstacles||[]).map(o=>`images/manip/${o.image}.webp`),...(Z.calques||[]).flatMap(c=>[c.image,c.image+'_donnees'].map(n=>`images/calques/${n}.webp`))]},
+  // Demande à l'avance tout ce que montrera le lieu voisin, pendant que le joueur se promène : le passage est presque immédiat.
+  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);const Z=J.D.partie.zones[nom],P=new Set([...this.gens(Z),...Object.values(Z.sauvages?.herbes||{}).flat()]);
+    for(const u of[...['carte','plan','lumiere'].map(f=>`contenu/zones/${nom}/${f}.json`),...Peintre.fichiers(nom,this.fin(nom),Z.tuiles||[2,1],Z.nuit!==false),...[...P].filter(n=>!J.troupe.tex[n]).map(n=>`persos/${n}.webp`),...this.choses(Z)])fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}
 };
