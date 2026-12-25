@@ -30,6 +30,10 @@ export type RoundView = {
   weights: { each: number[]; goal: number } | null;
   /** Balance : ce qui est déjà sur chaque plateau. */
   pans: { left: string; right: string } | null;
+  /** Manivelle : ce qu'ajoute un quart de tour. */
+  step: number | null;
+  /** Droite graduée où l'on avance par bonds. */
+  track: { from: number; min: number; max: number; jumps: number[] } | null;
   /** Quadrillage à colorier. */
   board: { rows: number; cols: number } | null;
   /** Quadrillage où poser un point. */
@@ -66,6 +70,8 @@ export function viewOf(content: Content, s: RunState): RoundView {
     pans: v.mechanic_type === "balance" ? { left: fill(v.left, params), right: fill(v.right, params) } : null,
     board: v.mechanic_type === "paint" ? { rows: evaluate(v.rows, env), cols: evaluate(v.cols, env) } : null,
     grid: v.mechanic_type === "place_point" ? { min: evaluate(v.min, env), max: evaluate(v.max, env), marks: v.marks ? (params[v.marks] as { label: string; x: number; y: number }[]) : [], guide: v.guide ? String(params[v.guide]) : "aucun" } : null,
+    step: v.mechanic_type === "crank" ? evaluate(v.step, env) : null,
+    track: v.mechanic_type === "steps" ? { from: evaluate(v.from, env), min: evaluate(v.min, env), max: evaluate(v.max, env), jumps: v.jumps } : null,
     speed: flowOf(mg, params, content.rules, s.current.mult),
     goal: "goal" in v ? fill(v.goal, params) : null,
     unit: "unit" in v && v.unit ? fill(v.unit, params) : null,

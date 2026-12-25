@@ -1,6 +1,6 @@
 import type { SkinOf } from "../../schemas/scenes.ts";
 import { icon } from "../art.ts";
-import { clamp, h, replay } from "../dom.ts";
+import { clamp, h, press, replay } from "../dom.ts";
 import { Mechanic } from "./base.ts";
 import type { Deps } from "./base.ts";
 import { spot } from "./sign.ts";
@@ -21,7 +21,7 @@ export class Paint extends Mechanic {
     this.el.style.cssText = `--tint:${skin.tint};--blank:${skin.blank};--rows:${rows};--cols:${cols}`;
     this.#cells = Array.from({ length: rows * cols }, () => h("i", { class: "cell" }));
     this.#grid = h("div", { class: "canvas", role: "img", "aria-label": d.view.prompt }, ...this.#cells);
-    this.#ok = h("button", { type: "button", class: "key ok", onclick: () => this.#done() }, d.t("play.validate"));
+    this.#ok = press(h("button", { type: "button", class: "key ok" }, d.t("play.validate")), () => this.#done());
     this.el.append(this.#grid, h("div", { class: "paint-side" }, icon(skin.tool), this.#ok));
     // Le premier geste décide : colorier si la case était vide, effacer sinon.
     let add = true, last = -1, held = false;
