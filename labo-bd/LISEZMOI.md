@@ -67,7 +67,7 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 - le script de départ est vide (juste le chapeau), sauf quand la scène demande de **réparer** un script saboté ;
 - même règle pour les défis et les hors-série.
 
-Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet ».
+Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
 Les coordonnées se lisent sur le repère, on ne les dicte pas.
 
@@ -78,6 +78,9 @@ Les coordonnées se lisent sur le repère, on ne les dicte pas.
 - L'encadré de mission s'ajuste seul (`fitText`) : le texte rétrécit un peu, puis défile. `text-size-adjust: 100%` empêche Safari de
   grossir les textes quand le téléphone est couché : ne pas le retirer.
 - On y joue toujours couché : `ui/phone.ts` affiche « Tourne ton téléphone », et peut coucher la page si la rotation est bloquée.
+- Page couchée par le jeu : le navigateur fait défiler selon le bord du téléphone, donc de travers. `ui/touch.ts` fait défiler et bouge les curseurs à sa place. Il relit les règles `touch-action` des feuilles de style : une nouvelle zone qui défile n'a rien à déclarer.
+- Aucun clavier ni menu du système : `ui/pad.ts` fournit le pavé, le clavier et la liste des choix. Un nouveau champ de texte passe par `bigField`, un nouveau menu par `bigChoice`.
+- Déplacer un bloc : on l'attrape par toute sa surface visible, même sur une case. Le fond du script et sa poignée le font défiler. Le bloc sous le doigt reste dans la page (classe `ancien`) jusqu'au lâcher, sinon le téléphone coupe le geste.
 - Les gestes d'enquête (`ui/gestures.css`) sont mesurés en `rem` ; la construction les multiplie par `--g`, que le téléphone réduit
   quand un mécanisme déborde. Même chose pour `vw` et `vh`, qui passent par `--vw` et `--vh`.
 - Toutes les feuilles partagent les mêmes noms de classes : avant d'en créer une, vérifier qu'elle n'existe pas ailleurs.

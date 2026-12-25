@@ -1,9 +1,11 @@
 // Le téléphone : une mise en page à part (classe « tel », feuille phone.css), toujours couchée. L'ordinateur et la tablette n'en voient rien.
 //   1. Au premier bouton touché, on demande le plein écran couché (Android l'accepte, l'iPhone refuse).
 //   2. Tenu droit, le téléphone affiche « Tourne ton téléphone ».
-//   3. Si la rotation est bloquée, le bouton de secours couche la page elle-même : le reste du jeu ne s'aperçoit de rien, car les mesures et les gestes sont traduits ici.
+//   3. Si la rotation est bloquée, le bouton de secours couche la page elle-même : le reste du jeu ne s'aperçoit de rien, car les mesures et les gestes sont traduits ici, et touch.ts fait défiler à la place du navigateur.
+// Les claviers et les listes sont ceux du jeu (pad.ts) : ils restent dans le sens de la page.
 import { castFigure } from "./art.ts";
 import { button, h, icon, tidyText } from "./dom.ts";
+import { handleTurned } from "./touch.ts";
 
 const root = document.documentElement, view = { w: innerWidth, h: innerHeight };
 export const phone = matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) <= 600;
@@ -40,32 +42,24 @@ let measure = (): void => {};
 async function lieDown(): Promise<void> { try { if (!document.fullscreenElement) await root.requestFullscreen({ navigationUI: "hide" }); await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock("landscape"); } catch { /* L'iPhone refuse : l'écran « Tourne » prend le relais. */ } }
 
 export function startPhone(): void {
-  if (!phone) return; root.classList.add("tel"); translate(); measure();
+  if (!phone) return; root.classList.add("tel"); translate(); measure(); handleTurned(() => turned);
+  // Un appui long n'ouvre pas le menu du téléphone : il couperait le geste en cours.
+  addEventListener("contextmenu", (e) => e.preventDefault());
   addEventListener("resize", measure); addEventListener("orientationchange", () => setTimeout(measure, 250)); document.addEventListener("focusout", () => setTimeout(measure, 250));
   let asked = false; addEventListener("click", () => { if (asked) return; asked = true; void lieDown(); }, true);
   const f = castFigure("croquis", "allumé", "pointe");
   document.body.append(h("div", { id: "tourne", role: "alert" }, h("i", { class: "rayons" }), h("img", { class: "guide", src: f.src, alt: "" }), h("div", { class: "carton" }, h("span", { class: "pivote" }, icon("device-mobile")), h("h2", null, "Tourne ton téléphone"), h("p", null, tidyText("Ici, on joue couché : les cases sont plus grandes et tes blocs aussi.")),
     button("Mon écran ne tourne pas", () => { void lieDown().then(() => { setTimeout(() => { if (view.h > view.w) { rescue = true; measure(); } }, 300); }); }, { look: "jaune", icon: "arrow-clockwise" }))));
 }
-/** Sur téléphone, une case se remplit dans une grande fiche en haut de l'écran : le clavier ne cache plus ce qu'on écrit. Les nombres ont leur pavé. */
-export function bigField(input: HTMLInputElement, o: { label: string; number: boolean; negative?: boolean; tick?: () => void; done: (v: string) => void; dialog: (el: HTMLElement, label: string) => () => void }): void {
-  if (!phone) return; input.readOnly = true; input.inputMode = "none";
-  input.addEventListener("click", (e) => {
-    e.stopPropagation(); let close = () => {}, fresh = true;
-    const field = h("input", { type: "text", class: "grand-champ", value: input.value, readonly: o.number, inputmode: o.number ? "none" : "text", maxlength: 40, autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": o.label, autofocus: true, onkeydown: (k: KeyboardEvent) => { if (k.key === "Enter") { k.preventDefault(); ok(); } if (k.key !== "Escape") k.stopPropagation(); } });
-    const ok = () => { const v = field.value; field.blur(); close(); o.done(v); };
-    const type = (k: string) => { o.tick?.(); const v = field.value; field.value = k === "⌫" ? v.slice(0, -1) : k === "−" ? (v.startsWith("-") ? v.slice(1) : `-${fresh ? "" : v}`) : (fresh ? "" : v) + k; fresh = false; };
-    const pad = o.number ? h("div", { class: "pave" }, [..."123456789", o.negative ? "−" : ",", "0", "⌫"].map((k) => h("button", { type: "button", class: "btn b-papier", "aria-label": k === "⌫" ? "Effacer" : k === "−" ? "Moins" : k, onclick: () => type(k) }, k === "⌫" ? icon("backspace") : k))) : null;
-    close = o.dialog(h("div", { class: `feuille saisie ${o.number ? "nombre" : "texte"}` }, h("p", null, tidyText(o.label)), field, pad, button("Valider", ok, { look: "vert", big: true, icon: "check" })), o.label); if (!o.number) field.select();
-  });
-}
-
 /** Rétrécit un mécanisme tant qu'il dépasse de sa fiche, puis recommence quand ses images arrivent. */
 export function fitGesture(area: HTMLElement): void {
   const spills = (): boolean => { const z = area.getBoundingClientRect(), t = 5 * (z.width / area.offsetWidth); for (const el of area.querySelectorAll<HTMLElement>("*")) { if (el instanceof SVGElement || el.closest(".main-outil, .loupe-tenue, .microbes, .cache, .morceau, .graduations, .cadran-coffre")) continue; const r = el.getBoundingClientRect(); if (r.width && (r.left < z.left - t || r.right > z.right + t || r.top < z.top - t || r.bottom > z.bottom + t) && !el.parentElement!.closest(".frotte, .poursuite, .haut-parleur, .case-jeu, .fenetre")) return true; if (el.matches(".frotte, .haut-parleur, .etq") && el.scrollHeight > el.clientHeight + 2) return true; } return false; };
   const fit = () => { if (!area.isConnected) return; let k = 1; area.style.setProperty("--g", "1"); while (k > 0.6 && spills()) { k -= 0.05; area.style.setProperty("--g", k.toFixed(2)); } };
   fit(); area.addEventListener("load", fit, true); area.closest(".examen")?.addEventListener("animationend", fit, { once: true });
 }
+
+/** Rétrécit le texte d'une page jusqu'à ce que son dernier bouton soit entier. */
+export function fitPage(page: HTMLElement): void { let k = 1; page.style.setProperty("--t", "1"); while (k > 0.76 && page.scrollHeight > page.clientHeight + 1) { k -= 0.03; page.style.setProperty("--t", k.toFixed(2)); } }
 
 /** Rétrécit le texte d'un encadré tant qu'il ne tient pas dedans. À la taille minimale, `text` défile, et un fondu le montre. */
 export function fitText(box: HTMLElement, text: HTMLElement): void {

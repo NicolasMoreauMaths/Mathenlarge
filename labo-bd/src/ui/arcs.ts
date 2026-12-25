@@ -17,7 +17,7 @@ import { playScene } from "./play.ts";
 import { comicScreen } from "./comic.ts";
 import { arcSummaryScreen } from "./summary.ts";
 import { titleScreen } from "./title.ts";
-import { phone, slideTo, TALL, tall } from "./phone.ts";
+import { fitPage, phone, slideTo, TALL, tall } from "./phone.ts";
 
 const KIND = { enquête: ["magnifying-glass", "Enquête"], création: ["puzzle-piece", "Script à créer"], sabotage: ["wrench", "Script saboté à réparer"] } as const;
 export const medal = (r: Rank | null, cls = ""): HTMLElement | null => (r ? h("img", { class: `rang ${cls}`, src: ui(`rang-${r}`), alt: `Rang ${r}` }) : null);
@@ -52,7 +52,7 @@ export const arcScreen = (arc: Arc): ScreenMaker => (g: Game): Screen => {
   const el = h("main", { class: "ecran-planche avec-barre", style: { "--decor": `url(${place(arc.scenes[0]!.search_backdrop)})` } },
     topBar(g, { back: { label: "Les albums", go: () => void g.go(arcsScreen()) }, title: h("span", null, h("em", { class: "niveau" }, arc.level), " ", tidyText(arc.title)), sub: `${done}/${arc.scenes.length} scènes réussies${done ? ` · ${arc.scenes.flatMap((s) => s.challenges.filter((c) => isWon(p, challengeId(s, c)))).length}/${arc.scenes.flatMap((s) => s.challenges).length} défis relevés` : ""}`, right: heroChip(g) }),
     h("div", { class: "contenu" }, !wide && intro, h("div", { class: "feuillet" }, page.el)));
-  return { el, back: () => void g.go(arcsScreen()), leave: () => { page.watch.disconnect(); narrow.removeEventListener("change", turned); }, ready: () => { void document.fonts.ready.then(() => { page.layout(); if (phone && next) slideTo(tiles[arc.scenes.indexOf(next)]!, true); g.tip("arcs"); }); }, key: (e) => { if (e.key === "Escape") { void g.go(arcsScreen()); return true; } if (e.key === "Enter" && next && document.activeElement === document.body) { tiles[arc.scenes.indexOf(next)]!.click(); return true; } return walk(e, [...tiles, last].filter((t) => !t.disabled)); } };
+  return { el, back: () => void g.go(arcsScreen()), leave: () => { page.watch.disconnect(); narrow.removeEventListener("change", turned); }, ready: () => { void document.fonts.ready.then(() => { page.layout(); if (phone) fitPage(intro); /* Au début, on voit d'abord de quoi parle l'album. */ if (phone && next && next !== arc.scenes[0]) slideTo(tiles[arc.scenes.indexOf(next)]!, true); g.tip("arcs"); }); }, key: (e) => { if (e.key === "Escape") { void g.go(arcsScreen()); return true; } if (e.key === "Enter" && next && document.activeElement === document.body) { tiles[arc.scenes.indexOf(next)]!.click(); return true; } return walk(e, [...tiles, last].filter((t) => !t.disabled)); } };
 };
 /** Les encres vives des cases. */
 const INKS = ["#ffc928", "#4fb8f5", "#ff7f3f", "#8f6be8", "#7ed348", "#ff5f94"];
