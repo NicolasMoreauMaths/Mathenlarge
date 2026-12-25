@@ -25,9 +25,10 @@
 
     window.ATELIERS = [
         { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
-        { nom: 'La dernière ombre', phrase: 'Une nuit au collège, deux histoires : l\'horreur, ou la chaise vide.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
-        // La deuxième histoire de La dernière ombre. Les 3e la choisissent dans le jeu ; les 4e n'ont qu'elle.
+        { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
+        // Les deux autres histoires de La dernière ombre. Les 3e les choisissent aussi dans le jeu.
         { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },
+        { nom: 'Heure de colle', phrase: 'Trouve sa règle, puis cache-toi avant que M. Malice arrive.', url: 'la-derniere-ombre/heure-de-colle.html', affiche: 'heure-de-colle', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true, nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
         { nom: 'CalculWare !', phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
