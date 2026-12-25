@@ -80,6 +80,15 @@ export class Ressources {
     const g = mergeGeometries(l)!; g.computeBoundingBox(); const m = g.boundingBox!.getCenter(new T.Vector3()); g.translate(-m.x, -m.y, -m.z); g.computeVertexNormals(); return g;
   }
 }
+/** Le grappin de la pince : un moyeu en laiton et trois doigts articulés, tournés vers +y. `ouvrir(k)` : 0 fermé, 1 grand ouvert. */
+export function grappin(): { groupe: T.Group; ouvrir(k: number): void } {
+  const g = new T.Group(), l = eclairer(new T.MeshStandardMaterial({ color: "#d79a3f", roughness: .32, metalness: .55, emissive: "#4a2c08", emissiveIntensity: .5 }), .35), n = eclairer(new T.MeshStandardMaterial({ color: "#56666f", roughness: .45, metalness: .45, emissive: "#1c2830", emissiveIntensity: .6 }), .35), doigts: T.Group[] = [];
+  const met = (o: T.Object3D, geo: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, rx = 0) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.rotation.x = rx; o.add(q); };
+  met(g, new T.CylinderGeometry(.26, .16, .34, 20), l); met(g, new T.TorusGeometry(.25, .055, 8, 24), n, 0, .15, 0, Math.PI / 2); met(g, new T.CylinderGeometry(.09, .12, .3, 14), n, 0, -.28);
+  const courbe = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(.36, .16, 0), new T.Vector3(.58, .58, 0), new T.Vector3(.44, 1.02, 0), new T.Vector3(.2, 1.24, 0)]);
+  for (let i = 0; i < 3; i++) { const tour = new T.Group(), d = new T.Group(); tour.rotation.y = i / 3 * Math.PI * 2; d.position.set(.2, .14, 0); met(d, new T.TubeGeometry(courbe, 18, .075, 8), l); met(d, new T.SphereGeometry(.12, 12, 8), n); met(d, new T.SphereGeometry(.105, 12, 8), n, .5, .42); met(d, new T.ConeGeometry(.1, .3, 10), n, .15, 1.3, 0); tour.add(d); g.add(tour); doigts.push(d); }
+  return { groupe: g, ouvrir: (k) => { for (const d of doigts) d.rotation.z = -.62 * k + .1; } };
+}
 /** Complète le sous-marin : tourelle, périscope, hublots, cerclages, dérive et rivets, calés sur les dimensions de la coque. */
 function garnir(g: T.Group, peinture: T.Material): void {
   g.updateMatrixWorld(true); const c = g.getObjectByName("coque")!, b = new T.Box3().setFromObject(c), t = b.getSize(new T.Vector3()), m = b.getCenter(new T.Vector3()), l = eclairer(new T.MeshStandardMaterial({ color: "#c98a35", roughness: .35, metalness: .55 }), .35), v = new T.MeshStandardMaterial({ color: "#a8ecff", emissive: "#4fc8f0", emissiveIntensity: .8, roughness: .1 }), n = new T.MeshStandardMaterial({ color: "#3b4a52", roughness: .6, metalness: .3 });

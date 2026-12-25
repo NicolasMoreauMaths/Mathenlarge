@@ -82,6 +82,8 @@ function tex(s: string): string {
   if (s[0] === F1) { const [n, d] = s.slice(1, -1).split(F2); return `\\dfrac{${nombre(n!)}}{${nombre(d!)}}`; } if (s[0] === V) return s[1]!; if (s[0] === H1) return s.slice(1, -1); if (s[0] === G1) return `\\boldsymbol{${s.slice(1, -1).replace("−", "-").replace(/,/g, "{,}")}}`;
   if (s === "²") return "^{2}"; if (s === "³") return "^{3}"; if (s[0] === "^") return `^{${s.slice(1)}}`; if (/^\d/.test(s)) return nombre(s.replace(/\s?%|°/, "")) + (s.includes("%") ? "\\,\\%" : s.includes("°") ? "^{\\circ}" : ""); return SIGNES[s] ?? s;
 }
+/** À l'affichage : une virgule reste collée au calcul qui la précède, un calcul d'une ou deux lettres au mot qui le précède. */
+export const coller = (h: string): string => h.split(/(<[^>]*>)/).map((x, i) => (i % 2 || x.split("$").length % 2 === 0 ? x : x.replace(/\$\$[^$]+\$\$|( ?)\$([^$]+)\$([,.;]?)/g, (m: string, blanc: string | undefined, a: string | undefined, fin: string) => { if (a === undefined) return m; const c = m.trimStart(); return (blanc ? (a.length < 3 ? "\u00a0" : " ") : "") + (fin ? `<span class="colle">${c}</span>` : c); }))).join("");
 /** Réécrit en vraies mathématiques un texte de la page : fractions « 3/4 », x en italique, puissances, signes. */
 export function mathiser(html: string): string {
   return html.split(PROTEGE).map((p, i) => { if (i % 2) return p;

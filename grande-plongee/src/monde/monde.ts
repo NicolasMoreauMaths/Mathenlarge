@@ -1,11 +1,12 @@
 // Le monde en 3D : le port, le canyon, les rencontres et la remontée. L'interface lui dit quoi montrer ; il rend la main quand c'est fait.
 import * as T from "three";
 import { CREATURES, type Creature } from "../contenu/creatures.ts";
+import { GARDIENS } from "../contenu/gardiens.ts";
 import type { Rencontre } from "../moteur/plongee.ts";
 import { Hasard } from "../moteur/hasard.ts";
 import { Banc, ECART, PAS, route, sol, troncon } from "./canyon.ts";
 import { Bulles, ciel, mer, neige, rayons } from "./effets.ts";
-import { Ressources, U, ecriteau, type Bete } from "./ressources.ts";
+import { Ressources, U, ecriteau, grappin, type Bete } from "./ressources.ts";
 
 export interface Cadre { x: number; y: number; l: number; h: number }      // place laissée libre par les panneaux, en pixels
 interface Ambiance { brume: string; dens: number; ciel: string; bas: string; hemi: number; soleil: number; caus: number; rais: number; phare: number; neige: number }
@@ -19,6 +20,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t, doux = (t: nu
 /** Passage des valeurs de lumière aux valeurs d'écran, pour les portraits relus depuis la carte graphique. */
 const GAMMA = Uint8Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
 const PORT = new T.Vector3(-900, 0, 0), COLONNE = new T.Vector3(900, 0, 0);
+interface Pince { l: T.Mesh[]; but: T.Vector3[]; pris: Set<number>; file: Promise<void>; g: ReturnType<typeof grappin>; cable: T.Mesh; k: number; vers: T.Vector3; ouvert: number; bas: number; px: number }
 type Vue = "port" | "suivre" | "choix" | "objet" | "colonne";
 
 export class Monde {
@@ -31,7 +33,7 @@ export class Monde {
   private vue: Vue = "port"; private s = 6; private x = 0; private y = 1; private dx = 0; private dy = 0; private vx = 0; private pointeur = { x: 0, y: 0, la: false }; touches = new Set<string>(); private pilotable = false;
   private oeil = new T.Vector3(); private cible = new T.Vector3(); private oeilV = new T.Vector3(); private cibleV = new T.Vector3(); private coupe = true; private secousse = 0; private roulis = 0;
   private anims: { t: number; d: number; f: (k: number) => void; fini: () => void }[] = []; private zoneF = 0; private zoneVoulue = 0; private graine = 1; private parZone = 4; private fourches = new Set<number>(); private cadre: Cadre | null = null; private dec = { x: 0, y: 0 }; private L = 1; private H = 1; private temps = 0;
-  private lent = 0; private img = 0; private pr = 1; private qualite: "auto" | "belle" | "rapide" = "auto"; private rencontre: { objet: T.Object3D; rayon: number; bete?: Bete; centre: T.Vector3 } | null = null; private pivots: T.Object3D[] = []; private regle: { min: number; max: number; pas: number; h: number; laser: T.Object3D } | null = null; private profil = 0; private loupe = 1; private loupeV = 1; private aimant = 1; private morceaux: { mat: T.SpriteMaterial; v: number }[] = []; private photos = new Map<number, string>(); private ralenti = 1;
+  private lent = 0; private img = 0; private pr = 1; private qualite: "auto" | "belle" | "rapide" = "auto"; private rencontre: { objet: T.Object3D; rayon: number; bete?: Bete; centre: T.Vector3 } | null = null; private pivots: T.Object3D[] = []; private regle: { min: number; max: number; pas: number; h: number; laser: T.Object3D } | null = null; private profil = 0; private loupe = 1; private loupeV = 1; private aimant = 1; private morceaux: { mat: T.SpriteMaterial; v: number }[] = []; private photos = new Map<string, string>(); private ralenti = 1; private pince: Pince | null = null; private phares = 1; private guet!: { g: T.Group; lueur: T.SpriteMaterial; corps: T.Group; v: number }; private sursauts = 0;
 
   constructor(toile: HTMLCanvasElement) {
     this.rendu = new T.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: "high-performance" }); this.rendu.toneMapping = T.ACESFilmicToneMapping; this.rendu.toneMappingExposure = 1.12;
@@ -43,7 +45,7 @@ export class Monde {
     this.spot.position.set(0, .2, -1.2); this.spot.target.position.set(0, -2.6, -16); this.proche.position.set(0, 1.8, -2.5); this.corps.add(this.spot, this.spot.target, this.proche);
     for (const c of [-1, 1]) { const m = new T.SpriteMaterial({ map: this.r.halo, color: "#ffe9b0", transparent: true, opacity: .7, depthWrite: false, blending: T.AdditiveBlending }), h = new T.Sprite(m); h.position.set(c * .42, -.05, -1.35); h.scale.setScalar(1.1); this.corps.add(h); this.morceaux.push({ mat: m, v: .7 }); }
     const h = new Hasard(3), g = [this.r.fige("poisson1"), this.r.fige("poisson2"), this.r.fige("poisson3")]; for (let i = 0; i < 4; i++) { const b = new Banc(g[i % 3]!, ["#ffffff", "#fff0c0", "#ffffff", "#a8e8ff"][i]!, 26, h); this.bancs.push(b); this.scene.add(b.mesh); }
-    this.batirPort(); this.batirColonne();
+    this.batirPort(); this.batirColonne(); this.batirGuet();
   }
   // ─── Écran ───
   taille(l: number, h: number, dpr: number): void { this.L = l; this.H = h; this.pr = this.qualite === "rapide" ? .75 : this.qualite === "belle" ? Math.min(dpr, 2) : Math.min(dpr, 1.6); this.rendu.setPixelRatio(this.pr); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; this.camera.updateProjectionMatrix(); }
@@ -60,7 +62,7 @@ export class Monde {
   image(dtReel: number): void {
     const dt = Math.min(dtReel, .06) * this.vitesse; this.temps += dt; U.temps.value = this.temps;
     for (const a of [...this.anims]) { a.t += dt; const k = Math.min(1, a.t / a.d); a.f(k); if (k >= 1) { this.anims.splice(this.anims.indexOf(a), 1); a.fini(); } }
-    this.piloter(dt); this.zoneF += (this.zoneVoulue - this.zoneF) * Math.min(1, dt * .9); this.eclairage(); this.placerCamera(dt);
+    this.piloter(dt); this.guetter(dt); this.zoneF += (this.zoneVoulue - this.zoneF) * Math.min(1, dt * .9); this.eclairage(); this.placerCamera(dt);
     const k = this.ralenti; for (const { b, bouge } of this.betes) { b.mix.update(dt * k); bouge?.(this.temps, dt); }
     this.helice.rotateY(dt * (6 + Math.abs(this.vx) * 2)); if (this.vue !== "port" && Math.random() < dt * 9) this.bulles.lacher(this.sub.localToWorld(new T.Vector3(0, 0, 1.9)), 1, .3, .12);
     this.bulles.avancer(dt); if (this.vue !== "port" && this.vue !== "colonne") for (const b of this.bancs) { b.mesh.visible = this.zoneF < 2.4; if (b.mesh.visible) b.avancer(this.temps); } else for (const b of this.bancs) b.mesh.visible = false;
@@ -72,10 +74,10 @@ export class Monde {
   private eclairage(): void {
     const z = borne(this.zoneF, 0, 3), i = Math.min(2, Math.floor(z)), k = z - i, a = AMB[i]!, b = AMB[i + 1]!, c = new T.Color(), f = this.scene.fog as T.FogExp2, m = (p: keyof Ambiance) => lerp(a[p] as number, b[p] as number, k), port = this.vue === "port";
     c.set(a.brume).lerp(new T.Color(b.brume), k); if (port) c.set("#f6d3a4"); f.color.copy(c); f.density = port ? .0035 : m("dens"); (this.scene.background as T.Color).copy(c);
-    this.hemi.color.set(port ? "#dff3ff" : a.ciel).lerp(new T.Color(port ? "#dff3ff" : b.ciel), k); this.hemi.groundColor.set(port ? "#b98d62" : a.bas).lerp(new T.Color(port ? "#b98d62" : b.bas), k); this.hemi.intensity = port ? 1.5 : m("hemi");
+    this.hemi.color.set(port ? "#dff3ff" : a.ciel).lerp(new T.Color(port ? "#dff3ff" : b.ciel), k); this.hemi.groundColor.set(port ? "#b98d62" : a.bas).lerp(new T.Color(port ? "#b98d62" : b.bas), k); this.hemi.intensity = port ? 1.5 : m("hemi") * (.22 + .78 * this.phares);
     this.soleil.intensity = port ? 3.4 : m("soleil"); this.soleil.color.set(port ? "#ffd9a0" : "#fff3d8"); const P = port ? PORT : this.sub.position; this.soleil.target.position.copy(P); this.soleil.position.copy(P).add(port ? new T.Vector3(-26, 26, -8) : new T.Vector3(-14, 60, 12)); U.caustique.value = port ? 0 : m("caus") * .8;
-    this.rais.force(port ? 0 : m("rais")); this.rais.groupe.position.set(this.camera.position.x * .6, this.camera.position.y, this.camera.position.z); this.spot.intensity = port ? 0 : m("phare"); this.proche.intensity = port ? 0 : m("phare") * .1;
-    for (const q of this.morceaux) q.mat.opacity = q.v * (port ? .15 : .35 + z * .2); const u = this.flocons.material.uniforms; this.flocons.visible = !port; u.uForce!.value = m("neige"); (u.uCam!.value as T.Vector3).copy(this.camera.position); u.uPx!.value = this.pr * this.H / 800; u.uMonte!.value = this.vue === "colonne" ? -7 : -.35;
+    this.rais.force(port ? 0 : m("rais")); this.rais.groupe.position.set(this.camera.position.x * .6, this.camera.position.y, this.camera.position.z); this.spot.intensity = port ? 0 : m("phare") * this.phares; this.proche.intensity = port ? 0 : m("phare") * .1 * this.phares;
+    for (const q of this.morceaux) q.mat.opacity = q.v * (port ? .15 : (.35 + z * .2) * this.phares); const u = this.flocons.material.uniforms; this.flocons.visible = !port; u.uForce!.value = m("neige"); (u.uCam!.value as T.Vector3).copy(this.camera.position); u.uPx!.value = this.pr * this.H / 800; u.uMonte!.value = this.vue === "colonne" ? -7 : -.35;
   }
   private piloter(dt: number): void {
     const bob = Math.sin(this.temps * 1.3) * .14, avant = this.dx;
@@ -121,21 +123,22 @@ export class Monde {
   async plonger(): Promise<void> { this.onSon("eau", .8); this.bulles.lacher(this.sub.position, 40, 2.4, .3); await this.anim(1.9, (k) => { this.y = .25 - doux(k) * 4.6; this.cadrerPort(doux(k)); if (Math.random() < .5) this.bulles.lacher(this.sub.position, 3, 1.6, .25); }); }
 
   // ─── Le canyon ───
-  nouvelle(graine: number, parZone: number): void { this.vider(); this.graine = graine; this.parZone = parZone; this.vue = "suivre"; this.portG.visible = false; this.colG.visible = false; this.canyon.visible = true; this.s = -26; this.x = 0; this.y = 2; this.zoneF = this.zoneVoulue = 0; this.coupe = true; this.fourches = new Set(); this.preparer(0); }
+  nouvelle(graine: number, parZone: number): void { this.vider(); this.graine = graine; this.parZone = parZone; this.vue = "suivre"; this.portG.visible = false; this.colG.visible = false; this.canyon.visible = true; this.s = -26; this.x = 0; this.y = 2; this.zoneF = this.zoneVoulue = 0; this.coupe = true; this.fourches = new Set(); this.phares = 1; this.sursauts = 0; this.guet.v = 0; this.preparer(0); }
   private vider(): void { for (const g of this.troncons.values()) { this.canyon.remove(g); (g.userData.jeter as () => void)(); } this.troncons.clear(); this.oter(); this.oterPerles(); }
   private zoneDe(k: number): number { return borne(Math.floor(k / this.parZone), 0, 3); }
-  private preparer(k: number): void { for (let i = k - 1; i <= k + 1; i++) if (!this.troncons.has(i)) { const g = troncon(this.r, i, this.zoneDe(i), this.zoneDe(i + 1), this.graine, i !== this.parZone * 4 - 1); this.troncons.set(i, g); this.canyon.add(g); } for (const [i, g] of this.troncons) if (i < k - 1) { this.canyon.remove(g); (g.userData.jeter as () => void)(); this.troncons.delete(i); } const h = new Hasard(k * 7 + this.graine); this.bancs.forEach((b, i) => b.centre.set((h.vrai() ? 1 : -1) * (7 + h.suivant() * 9), route(k * PAS + 20 + i * 20) + 5 + h.suivant() * 7, -(k * PAS + 24 + i * 20))); }
+  private preparer(k: number): void { for (let i = k - 1; i <= k + 1; i++) if (!this.troncons.has(i)) { const g = troncon(this.r, i, this.zoneDe(i), this.zoneDe(i + 1), this.graine, i < 0 || i % this.parZone !== this.parZone - 1); this.troncons.set(i, g); this.canyon.add(g); } for (const [i, g] of this.troncons) if (i < k - 1) { this.canyon.remove(g); (g.userData.jeter as () => void)(); this.troncons.delete(i); } const h = new Hasard(k * 7 + this.graine); this.bancs.forEach((b, i) => b.centre.set((h.vrai() ? 1 : -1) * (7 + h.suivant() * 9), route(k * PAS + 20 + i * 20) + 5 + h.suivant() * 7, -(k * PAS + 24 + i * 20))); }
   /** Descend jusqu'au prochain embranchement, puis montre ce que cachent les passages. */
   async allerAuChoix(k: number, choix: Rencontre[]): Promise<void> {
     this.preparer(k); this.zoneVoulue = this.zoneDe(k) + (k % this.parZone) / this.parZone * .75; const de = this.s, a = k * PAS + 2; if (this.vue !== "suivre") this.vue = "suivre"; this.oter(false); this.profil = 0;
     choix.forEach((c, i) => { const x = choix.length === 1 ? 0 : i ? ECART : -ECART, s = k * PAS + 37, o = this.apercu(c); o.position.set(x, sol(x, s) + .1, -s); this.pivots.push(o); this.scene3.add(o); });
-    this.pilotable = true; const d = borne((a - de) / 15, 1.2, 3.6), x0 = this.x, y0 = this.y; await this.anim(d, (t) => { this.s = lerp(de, a, doux(t)); this.x = lerp(x0, 0, doux(t)); this.y = lerp(y0, 1.2, doux(t)); }); this.pilotable = false; this.vue = "choix"; await this.anim(.5);
+    if (this.zoneDe(k) >= 2 && k % this.parZone > 0 && new Hasard(this.graine + k * 31).vrai(this.zoneDe(k) === 3 ? .75 : .5)) void this.ombre(); this.pilotable = true; const d = borne((a - de) / 15, 1.2, 3.6), x0 = this.x, y0 = this.y; await this.anim(d, (t) => { this.s = lerp(de, a, doux(t)); this.x = lerp(x0, 0, doux(t)); this.y = lerp(y0, 1.2, doux(t)); }); this.pilotable = false; this.vue = "choix"; await this.anim(.5);
   }
   private apercu(c: Rencontre): T.Object3D {
     const g = new T.Group(), haloM = new T.Sprite(new T.SpriteMaterial({ map: this.r.halo, color: c.filon ? "#ffd34d" : "#9fe9ff", transparent: true, opacity: .3 + .12 * this.zoneF, depthWrite: false, blending: T.AdditiveBlending, fog: false })); haloM.scale.setScalar(8); haloM.position.y = 3; g.add(haloM);
-    if (c.genre === "creature" || c.genre === "gardien") { const cr = CREATURES[c.starter - 1]!, b = c.genre === "gardien" ? this.r.bete("baudroie") : this.r.bete(cr.modele, cr), e = (c.genre === "gardien" ? 5 : 2.3) / b.rayon * b.racine.scale.x; b.racine.scale.setScalar(e); b.racine.position.y = 3.4;
+    if (c.genre === "creature" || c.genre === "gardien") { const cr = c.genre === "gardien" ? GARDIENS[c.zone]! : CREATURES[c.starter - 1]!, b = this.r.bete(cr.modele, cr), e = (c.genre === "gardien" ? 5 : 2.3) / b.rayon * b.racine.scale.x; b.racine.scale.setScalar(e); b.racine.position.y = 3.4;
       if (c.nouvelle || c.genre === "gardien") b.corps.traverse((x) => { if (x instanceof T.Mesh) x.material = new T.MeshBasicMaterial({ color: "#04121f" }); });
       g.add(b.racine); this.betes.push({ b, bouge: (t) => { b.racine.rotation.y = .6 + Math.sin(t * .6) * .5; b.racine.position.y = 3.4 + Math.sin(t) * .3; } }); }
+    else if (c.genre === "pince") for (const [x, y, e] of [[-1.5, 2.2, 1.1], [1.3, 3, 1.25], [.1, 4.9, .95]] as const) { const o = this.bulle(e); o.position.set(x, y, 0); g.add(o); }
     else { const o = this.r.objet({ coffre: "coffre", epave: "epave", regle: "coffre", bulles: "coffre" }[c.genre as "coffre"], c.genre === "epave" ? .5 : 1.7); o.rotation.y = .5; g.add(o); if (c.genre === "bulles" || c.genre === "regle") o.position.y = 1.6; }
     return g;
   }
@@ -147,15 +150,16 @@ export class Monde {
     const c = seul ? 0 : i ? 1 : -1, x = (s: number) => c * ECART * doux(borne((s - k * PAS - 6) / 18, 0, 1)) * (1 - doux(borne((s - k * PAS - 42) / 16, 0, 1))), h = new Hasard(this.graine + k * 17 + i), ph = h.suivant() * 6;
     const m = new T.MeshStandardMaterial({ color: "#ffd7e4", emissive: "#e58fb4", emissiveIntensity: .35, roughness: .15, metalness: .15 }), geo = new T.IcosahedronGeometry(.27, 3); for (let j = 0; j < 11; j++) { const s = k * PAS + 13 + j * 3.6, o = new T.Mesh(geo, m), H = new T.Sprite(new T.SpriteMaterial({ map: this.r.halo, color: "#ffc7de", transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })); H.scale.setScalar(1.5); o.add(H); o.position.set(x(s) + Math.sin(j * .55 + ph) * 3.4, Math.max(route(s) + 1.4 + Math.cos(j * .4 + ph) * 1.8, sol(x(s), s) + 1.4), -s); this.scene3.add(o); this.perles.push({ m: o, pris: false }); }
     const suit = this.pivots, dep = suit.map((p) => p.position.clone()); void this.anim(1.7, (t) => suit.forEach((p, j) => { const q = doux(t); p.position.copy(dep[j]!).add(new T.Vector3(0, q * 2, -q * 22)); p.scale.setScalar(Math.max(.001, 1 - q)); }));
+    if (this.zoneDe(k) >= 2 && !seul) { const f = new Hasard(this.graine + k * 53), z3 = this.zoneDe(k) === 3; if (z3 && !this.sursauts && !this.doux && (k % this.parZone >= 1 || this.parZone < 3)) void this.sursaut(); else if (f.vrai(z3 ? .8 : .45)) void this.panne(1.2 + f.suivant()); }
     this.vue = "suivre"; this.pointeur.la = false; this.pilotable = true; const de = this.s, a = k * PAS + 57; await this.anim(this.doux ? 5.6 : 4.7, (t) => { const q = t < .15 ? t * t / .3 * 1 : t > .9 ? 1 - (1 - t) * (1 - t) / .2 * 1 : null; this.s = lerp(de, a, q === null ? .075 + (t - .15) * (.95 - .075) / .75 : t < .15 ? q : .95 + (q - .95) * 1); this.x = x(this.s); this.y = 1.2; }); this.pilotable = false;
   }
   private oterPerles(): void { for (const p of this.perles) this.scene3.remove(p.m); this.perles = []; }
-  private oter(tout = true): void { for (const p of this.pivots) this.scene3.remove(p); this.pivots = []; const port = this.betes[0]; this.betes = tout || !this.rencontre ? (port ? [port] : []) : this.betes.filter((b) => b === port || b.b === this.rencontre?.bete); if (this.rencontre) { this.scene3.remove(this.rencontre.objet); this.betes = port ? [port] : []; } this.rencontre = null; this.regle = null; this.projo.intensity = 0; }
+  private oter(tout = true): void { for (const p of this.pivots) this.scene3.remove(p); this.pivots = []; const port = this.betes[0]; this.betes = tout || !this.rencontre ? (port ? [port] : []) : this.betes.filter((b) => b === port || b.b === this.rencontre?.bete); if (this.rencontre) { this.scene3.remove(this.rencontre.objet); this.betes = port ? [port] : []; } this.rencontre = null; this.regle = null; this.pince = null; this.projo.intensity = 0; }
 
   // ─── Les rencontres ───
   private lieu(k: number, haut = 3): T.Vector3 { const s = k * PAS + 71; return new T.Vector3(0, route(s) - 5.2 + haut, -s); }
   private regarder(c: T.Vector3, rayon: number, dir = new T.Vector3(.28, .22, 1)): void { this.vue = "objet"; const v = this.recul(rayon), d = Math.min(v, 23); this.loupeV = d / v; this.cibleV.copy(c); this.oeilV.copy(c).addScaledVector(dir.clone().normalize(), d); }
-  recadrer(): void { if (this.vue === "objet" && this.rencontre) this.regarder(this.rencontre.centre, this.rencontre.rayon, this.regle ? new T.Vector3(0, .02, 1) : undefined); else if (this.vue === "port") this.cadrerPort(0); else if (this.vue === "colonne") this.cadrerColonne(); }
+  recadrer(): void { if (this.pince) this.disposer(); if (this.vue === "objet" && this.rencontre) this.regarder(this.rencontre.centre, this.rencontre.rayon, this.regle || this.pince ? new T.Vector3(0, .02, 1) : undefined); else if (this.vue === "port") this.cadrerPort(0); else if (this.vue === "colonne") this.cadrerColonne(); }
   async montrer(k: number, r: Rencontre): Promise<void> {
     this.oterPerles(); this.oter(); const g = new T.Group(), T3 = T.Vector3; let centre = this.lieu(k), rayon = 4, bete: Bete | undefined; this.scene3.add(g); const s0 = k * PAS + 71, y = (x: number, s: number) => sol(x, s);
     const poser = async (sx: number, sy: number, s = k * PAS + 62) => { const a = this.s, b = this.x, c = this.y; await this.anim(1.1, (t) => { this.s = lerp(a, s, doux(t)); this.x = lerp(b, sx, doux(t)); this.y = lerp(c, sy, doux(t)); }); };
@@ -164,8 +168,72 @@ export class Monde {
     else if (r.genre === "epave") { const e = this.r.objet("epave", 1.25), co = this.r.objet("coffre", 1.5); e.position.set(0, y(0, s0) - .9, -s0 - 2); e.rotation.set(0, .95, .1); co.position.set(-1.6, y(-1.6, s0 - 5) + .1, -s0 + 5); co.rotation.y = .4; g.add(e, co); g.userData.coffre = co; centre = new T3(-.4, y(0, s0) + 3.4, -s0 + 1); rayon = 6.4; this.rencontre = { objet: g, rayon, centre }; this.regarder(centre, rayon); this.lumiere(centre.clone().add(new T3(2, 2, 7)), "#bfe8ff", 60); await poser(-6.6, 3.4, k * PAS + 60); }
     else if (r.genre === "bulles") { centre = this.lieu(k, 6.4); rayon = 5.6; const m = new T.MeshStandardMaterial({ color: "#d4f4ff", emissive: "#4fb9e6", emissiveIntensity: .28, roughness: .04, transparent: true, opacity: .42, depthWrite: false }), l: T.Mesh[] = []; for (let i = 0; i < 4; i++) { const b = new T.Mesh(new T.IcosahedronGeometry(2.05, 4), m.clone()), co = this.r.objet("coffre", .62); co.position.y = -1.5; b.add(co); b.position.copy(centre).add(new T3(i % 2 ? 2.9 : -2.9, i < 2 ? 2.35 : -2.35, 0)); b.userData.y = b.position.y; b.scale.setScalar(.01); g.add(b); l.push(b); } g.userData.bulles = l; this.rencontre = { objet: g, rayon, centre }; this.regarder(centre, rayon, new T3(0, .05, 1)); this.lumiere(centre.clone().add(new T3(0, 2, 6)), "#d8f6ff", 40); void poser(0, .2, k * PAS + 57); await this.anim(1.1, (t) => l.forEach((b, i) => b.scale.setScalar(Math.max(.01, doux(borne(t * 1.6 - i * .15, 0, 1)))))); }
     else if (r.genre === "regle") { centre = this.lieu(k, 9.6); rayon = 9.2; this.rencontre = { objet: g, rayon, centre }; this.regarder(centre, rayon, new T3(0, .02, 1)); this.lumiere(centre.clone().add(new T3(-1, 0, 9)), "#ffffff", 70); }
+    else if (r.genre === "pince") { centre = this.lieu(k, 8); rayon = 6; this.rencontre = { objet: g, rayon, centre }; this.regarder(centre, rayon, new T3(0, .02, 1)); this.lumiere(centre.clone().add(new T3(0, 1, 8)), "#e6f8ff", 60); }
+    else if (r.genre === "gardien" && r.zone < 3) await this.montrerGardien(k, r.zone, g);
     else { centre = this.lieu(k, 6.8); rayon = 6.4; bete = this.r.bete("baudroie"); const b = bete; b.racine.scale.setScalar(1.7); g.add(b.racine); const loin = centre.clone().add(new T3(0, 1, -30)), etat = { z: 1 }; g.userData.etat = etat; b.racine.position.copy(loin); const H = new T.Sprite(new T.SpriteMaterial({ map: this.r.halo, color: "#9ff0ff", transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending, fog: false })); H.scale.setScalar(7); g.add(H); this.betes.push({ b, bouge: (t) => { b.racine.position.set(centre.x + Math.sin(t * .4) * 1, lerp(centre.y, loin.y, etat.z) + Math.sin(t * .8) * .4, lerp(centre.z, loin.z, etat.z)); b.racine.rotation.set(0, -.35 + Math.sin(t * .5) * .16, 0); H.position.copy(b.racine.position).add(new T3(-.9, 2.6, 6.2)); (H.material as T.SpriteMaterial).opacity = .65 + Math.sin(t * 3) * .2; } });
       this.rencontre = { objet: g, rayon, bete: b, centre }; this.regarder(centre, rayon, new T3(.1, .06, 1)); this.onSon("grave", .9); void poser(-6.5, .4, k * PAS + 58); await this.anim(2.6); this.onSon("grogne", .9); this.lumiere(centre.clone().add(new T3(0, 3, 8)), "#9fe8ff", 75); await this.anim(1.5, (t) => { etat.z = 1 - doux(t); }); }
+  }
+  /** Les gardiens des trois premières zones. `etat.z` : 0 en place, 1 parti ; négatif, il fonce sur le sous-marin. */
+  private async montrerGardien(k: number, z: number, g: T.Group): Promise<void> {
+    const T3 = T.Vector3, G = GARDIENS[z]!, b = this.r.bete(G.modele, G), taille = [5.6, 6.2, 9.5][z]!, C = this.lieu(k, [4.4, 7, 7.6][z]), rayon = [5.2, 7, 7.4][z]!, etat = { z: 1 }, bas = sol(0, k * PAS + 71); b.racine.scale.multiplyScalar(taille / b.rayon); g.add(b.racine); g.userData.etat = etat; g.userData.gardien = z;
+    this.betes.push({ b, bouge: (t) => {
+      const q = etat.z, loin = Math.max(0, q), pres = Math.max(0, -q), p = b.racine.position, o = b.racine.rotation;
+      if (z === 0) { const pas = loin > .02 && loin < .98 ? Math.abs(Math.sin(t * 14)) * .35 : Math.abs(Math.sin(t * 2.2)) * .12; p.set(C.x + loin * 26, bas + taille * .42 + pas, C.z + pres * 16); o.set(pres * .25, Math.sin(t * .8) * .16, Math.sin(t * 2.2) * .035); }
+      else if (z === 1) { const a = t * .62, R = 1 + loin * 2.4; p.set(C.x + Math.cos(a) * 4.6 * R, C.y + Math.sin(t * .7) * .7 + loin * 4, C.z + Math.sin(a) * 4.4 * R - loin * 34 + pres * 22); const cap = Math.atan2(-Math.sin(a) * 5.4, Math.cos(a) * 4.4); o.set(0, pres > .05 ? Math.atan2(-p.x * .2, 1) : cap, pres > .05 ? 0 : -.16); }
+      else { p.set(C.x + Math.sin(t * .22) * .8, C.y + Math.sin(t * .5) * .3 + loin * 19, C.z - 3 + pres * 12); o.set(Math.sin(t * .4) * .03, -1.12 + Math.sin(t * .2) * .05, -.06 - loin * .3); }
+    } });
+    this.rencontre = { objet: g, rayon, bete: b, centre: C }; this.regarder(C, rayon, new T3([.16, .1, -.1][z]!, [.16, .05, .03][z]!, 1)); this.onSon(["lourd", "grave", "souffle"][z]!, .8); void this.anim(1.1).then(() => {}); const a = this.s, x = this.x, y = this.y, s1 = k * PAS + 59; void this.anim(1.1, (t) => { const e = doux(t); this.s = lerp(a, s1, e); this.x = lerp(x, [-6, -7, -7.4][z]!, e); this.y = lerp(y, [1.4, .6, -.6][z]!, e); });
+    this.lumiere(C.clone().add(new T3(1, 3, [6, 8, 9][z]!)), ["#fff0cf", "#c9ecff", "#a9c4ff"][z]!, [34, 78, 95][z]!); await this.anim([1.6, 2, 2.6][z]!, (t) => { etat.z = 1 - doux(t); }); if (z === 0) { this.secousse = this.doux ? .1 : .4; this.onSon("lourd", .7); }
+  }
+  private bulle(e: number): T.Mesh { const b = new T.Mesh(new T.IcosahedronGeometry(1, 4), new T.MeshStandardMaterial({ color: "#d4f4ff", emissive: "#4fb9e6", emissiveIntensity: .3, roughness: .04, transparent: true, opacity: .42, depthWrite: false })); b.scale.setScalar(e); return b; }
+
+  // ─── La pince : des morceaux dans des bulles, que le grappin rapporte au sous-marin ───
+  async dresserPince(n: number): Promise<void> {
+    const R = this.rencontre!, g = R.objet, l = Array.from({ length: n }, () => { const b = this.bulle(.01); g.add(b); return b; }), gr = grappin(), cable = new T.Mesh(new T.CylinderGeometry(.05, .05, 1, 8), new T.MeshStandardMaterial({ color: "#3d4a50", roughness: .6, metalness: .3, emissive: "#20292e", emissiveIntensity: .7 })); g.add(gr.groupe, cable);
+    const q: Pince = { l, but: [], pris: new Set(), file: Promise.resolve(), g: gr, cable, k: 0, vers: new T.Vector3(), ouvert: .55, bas: 0, px: 60 }; this.pince = q; this.disposer(); this.recadrer(); l.forEach((b, i) => b.position.copy(q.but[i]!)); const haut = new T.Vector3(), d = new T.Vector3(), Y = new T.Vector3(0, 1, 0), vide = { racine: new T.Group(), mix: new T.AnimationMixer(new T.Group()), corps: new T.Group(), actions: {}, rayon: 1 } as Bete; let ouv = .55;
+    this.betes.push({ b: vide, bouge: (t, dt) => {
+      if (this.pince !== q) return; l.forEach((b, i) => { if (b.userData.tenue || !b.visible) return; const a = q.but[i]!; b.position.lerp(d.set(a.x + Math.sin(t * .8 + i * 2) * .1, a.y + Math.sin(t * 1.1 + i * 1.7) * .13, a.z), Math.min(1, dt * 6)); b.scale.setScalar(b.scale.x + (1.08 * (b.userData.vise ? 1.13 : 1) - b.scale.x) * Math.min(1, dt * 7)); });
+      haut.copy(this.sub.position).add(d.set(0, 1.35, 0)); const repos = d.set(haut.x, haut.y + .42, haut.z + .3), G = gr.groupe; G.position.lerpVectors(repos.clone(), q.vers, q.k); const dir = G.position.clone().sub(haut), L = Math.max(.01, dir.length()); dir.normalize(); G.quaternion.setFromUnitVectors(Y, dir); G.scale.setScalar(.72 + .25 * q.k); cable.position.copy(haut).addScaledVector(dir, L / 2); cable.quaternion.copy(G.quaternion); cable.scale.set(1, L, 1); ouv += (q.ouvert - ouv) * Math.min(1, dt * 16); gr.ouvrir(ouv);
+    } });
+    const s0 = this.s, x0 = this.x, y0 = this.y, s1 = -R.centre.z; void this.anim(1.2, (t) => { const e = doux(t); this.s = lerp(s0, s1, e); this.x = lerp(x0, 0, e); this.y = lerp(y0, q.bas - route(s1), e); this.profil = e * .82; }); await this.anim(.9);
+  }
+  /** Range les bulles en rangées qui remplissent la place libre, au-dessus du sous-marin. */
+  private disposer(): void {
+    const q = this.pince!, R = this.rencontre!, c = this.cadre ?? { x: 0, y: 0, l: this.L, h: this.H }, l = c.l * .95, n = q.l.length, P = 2.5, BAS = c.h < 270 ? 3.1 : 4.3; let s = 0, col = 3; for (let k = 2; k <= Math.min(n, 6); k++) { const e = Math.min(l / (k * P), c.h / (Math.ceil(n / k) * P + BAS), 74); if (e > s + .5) { s = e; col = k; } }
+    const lignes = Math.ceil(n / col), H = lignes * P + BAS, C = R.centre; R.rayon = Math.min(c.h, l) / (2.24 * s); q.px = s * 2.16; q.bas = C.y + H / 2 - lignes * P - 2.95; q.but = q.l.map((_, i) => { const r = Math.floor(i / col), m = r === lignes - 1 ? n - r * col : col, j = i - r * col; return new T.Vector3(C.x + (j - (m - 1) / 2) * P, C.y + H / 2 - P / 2 - r * P, C.z); }); if (this.profil > .8) this.y = q.bas - route(this.s);
+  }
+  get tailleMorceau(): number { return this.pince?.px ?? 60; }
+  ancreMorceau(i: number): T.Vector3 | null { const b = this.pince?.l[i]; return b && b.visible && !b.userData.tenue && !this.pince!.pris.has(i) ? b.position.clone() : null; }
+  viserMorceau(i: number | null): void { this.pince?.l.forEach((b, j) => { b.userData.vise = i === j; }); }
+  attraper(i: number): void {
+    const q = this.pince; if (!q || q.pris.has(i)) return; q.pris.add(i); q.file = q.file.then(async () => {
+      if (this.pince !== q) return; const b = q.l[i]!; q.vers.copy(b.position); q.ouvert = 1; this.onSon("bulle1", .5); await this.anim(.2, (t) => { q.vers.copy(b.position); q.k = doux(t) * .82; }); q.ouvert = .1; b.userData.tenue = true; const p = b.position.clone(); this.onSon("bulle2", .6);
+      await this.anim(.3, (t) => { q.k = (1 - doux(t)) * .82; b.position.lerpVectors(p, this.sub.position, doux(t) * .92); b.scale.setScalar(1.08 * (1 - .7 * t)); }); b.visible = false; q.ouvert = .55; this.bulles.lacher(this.sub.position.clone().add(new T.Vector3(0, 1, 0)), 6, 1.2, .14); this.onSon("cran", .5); });
+  }
+  relacher(i: number): void { const q = this.pince; if (!q || !q.pris.has(i)) return; q.file = q.file.then(async () => { const b = q.l[i]!; q.pris.delete(i); b.userData.tenue = false; b.visible = true; b.position.copy(this.sub.position).add(new T.Vector3(0, 1.2, 0)); b.scale.setScalar(.3); this.onSon("bulle3", .4); }); }
+
+  // ─── Les frayeurs des profondeurs ───
+  /** Une lanterne qui suit de loin, à partir de la zone de minuit : le gardien des abysses est déjà là. */
+  private batirGuet(): void {
+    const g = new T.Group(), lueur = new T.SpriteMaterial({ map: this.r.halo, color: "#8fefff", transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }), s = new T.Sprite(lueur), b = this.r.bete("baudroie"), corps = b.racine; s.scale.setScalar(3.4); corps.traverse((x) => { if (x instanceof T.Mesh) x.material = new T.MeshBasicMaterial({ color: "#0b2c46", fog: false, transparent: true, opacity: 0 }); }); corps.scale.setScalar(1.05); corps.position.set(1.1, -2, -3.4); g.add(s, corps); g.visible = false; this.scene.add(g); this.guet = { g, lueur, corps, v: 0 };
+  }
+  private guetter(dt: number): void {
+    const q = this.guet, z = this.zoneVoulue, eau = this.vue === "suivre" || this.vue === "choix" || this.vue === "objet", gardien = this.rencontre?.objet.userData.etat !== undefined, t = this.temps, cligne = Math.max(0, Math.min(1, Math.sin(t * .31 + this.graine) * 2.2 + .5)); q.v += ((eau && z >= 2 && !gardien && this.phares > .5 ? cligne : 0) - q.v) * Math.min(1, dt * 1.6); q.g.visible = q.v > .02; if (!q.g.visible) return;
+    const cote = Math.sin(t * .11 + this.graine) > 0 ? 1 : -1, C = this.camera.position, debout = this.L < this.H, objet = this.vue === "objet",
+      // Un coin de l'écran que ni les pancartes ni la fiche ne recouvrent.
+      but = new T.Vector3((objet && !debout ? -.82 : cote * (debout ? .5 : .76)) + Math.sin(t * .4) * .06, (debout ? .72 : .5) + Math.sin(t * .6) * .05, .5).unproject(this.camera).sub(C).normalize().multiplyScalar(objet ? 30 : 34).add(C); if (q.v < .1 || q.g.position.distanceTo(but) > 60) q.g.position.copy(but); else q.g.position.lerp(but, Math.min(1, dt * 1.4)); q.lueur.opacity = q.v * (.72 + Math.sin(t * 5) * .14); q.g.rotation.y = -cote * .35; q.corps.visible = z >= 3; const o = q.v * (this.doux ? .35 : .8); q.corps.traverse((x) => { if (x instanceof T.Mesh) (x.material as T.MeshBasicMaterial).opacity = o; });
+  }
+  /** Les phares faiblissent, s'éteignent, puis reviennent. */
+  async panne(noir = 1.4): Promise<void> { if (this.doux) { await this.anim(2.4, (t) => { this.phares = 1 - Math.sin(t * Math.PI) * .45; }); return; } this.onSon("souffle", .8); await this.anim(.7, (t) => { this.phares = Math.sin(t * 57) > -.2 + t * .9 ? 1 - t * .5 : .08; }); this.phares = .03; this.onSon("coeur", .7); await this.anim(noir); await this.anim(.5, (t) => { this.phares = Math.sin(t * 43) > .4 - t ? .4 + t * .6 : .05; }); this.phares = 1; }
+  /** Une grande ombre passe devant une lueur. */
+  async ombre(): Promise<void> {
+    const g = new T.Group(), z3 = this.zoneVoulue >= 3, b = this.r.bete(z3 ? "baudroie" : "requin"), h = new T.Sprite(new T.SpriteMaterial({ map: this.r.halo, color: z3 ? "#2f7fb0" : "#3f7fd0", transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })), m = new T.MeshBasicMaterial({ color: "#01060d", fog: false }), sens = Math.random() < .5 ? 1 : -1; b.corps.traverse((x) => { if (x instanceof T.Mesh) x.material = m; }); b.racine.scale.multiplyScalar(8 / b.rayon); b.racine.rotation.y = sens * Math.PI / 2; h.scale.set(74, 40, 1); g.add(h, b.racine); this.scene.add(g); if (!this.doux) this.onSon("grave", .7);
+    await this.anim(this.doux ? 4.2 : 3.1, (t) => { b.mix.update(.016 * this.vitesse); g.position.set(0, route(this.s + 44) + 11, -(this.s + 44)); b.racine.position.set(sens * (t * 76 - 38), Math.sin(t * 5) * 1.2, 5); (h.material as T.SpriteMaterial).opacity = Math.sin(t * Math.PI) * (this.doux ? .35 : .75); }); this.scene.remove(g);
+  }
+  /** Une seule fois par plongée : le noir, puis le gardien juste devant, qui s'enfuit aussitôt. */
+  async sursaut(): Promise<void> {
+    this.sursauts++; await this.anim(.9); this.onSon("souffle", .9); await this.anim(.5, (t) => { this.phares = Math.sin(t * 57) > t ? .8 : .06; }); this.phares = .02; this.onSon("coeur", .9); await this.anim(1.1); const b = this.r.bete("baudroie"); b.racine.scale.multiplyScalar(1.55); this.scene.add(b.racine); const a = b.actions.attaque; a?.reset().play(); this.phares = 1; this.onSon("rugit"); this.secousse = 1.3; const L = new T.PointLight(0xbfefff, 260, 40, 1.3); this.scene.add(L);
+    await this.anim(1.5, (t) => { b.mix.update(.016 * this.vitesse); const p = t < .22 ? doux(t / .22) : 1, f = doux(borne((t - .5) / .5, 0, 1)); b.racine.position.set(this.sub.position.x * .8 + f * 9, this.sub.position.y + 1.6 + f * 9, this.sub.position.z - lerp(19, 9.5, p) - f * 34); b.racine.rotation.set(0, f * 2.6, 0); L.position.set(this.sub.position.x, this.sub.position.y + 5, this.sub.position.z - 1); L.intensity = 260 * (1 - f); }); this.scene.remove(b.racine, L);
   }
   private lumiere(p: T.Vector3, c: string, f: number): void { this.projo.position.copy(p).add(new T.Vector3(1, 4, 5)); this.projo.color.set(c); this.projo.intensity = f * (1 + this.zoneF * .55) * .6; }
   /** Dresse la règle des profondeurs et met le sous-marin de profil devant elle. */
@@ -188,8 +256,9 @@ export class Monde {
     const R = this.rencontre!, C = R.centre, co = R.objet.userData.coffre as T.Object3D | undefined;
     if (r.genre === "creature") { const b = R.bete!; this.ralenti = 0; this.onSon("photo"); this.eclair(this.sub.position, "#ffffff", 26, .5); this.eclair(C, "#ffffff", R.rayon * 6, .6); this.jaillir(C, 6); await this.anim(1.2); this.ralenti = 1; void b; }
     else if (r.genre === "bulles") { const l = R.objet.userData.bulles as T.Mesh[]; l.forEach((b, i) => { if (i === choisie) { this.bulles.lacher(b.position, 24, 3, .25); this.jaillir(b.position, 9); this.eclair(b.position, "#aef3ff", 10); b.visible = false; } }); this.onSon("bulle3"); await this.anim(1); }
-    else if (r.genre === "gardien") { const e = R.objet.userData.etat as { z: number }, L = this.spot.intensity; this.eclair(this.sub.position.clone().add(new T.Vector3(0, 0, -2)), "#fff4c8", 40, .9); this.eclair(C, "#fff4c8", 22, .8); this.onSon("lourd"); void L; if (finie) { this.onSon("rugit", .8); this.jaillir(C, 22); await this.anim(1.8, (t) => { e.z = doux(t) * 1.6; }); this.lumiere(C, "#9fe8ff", 20); } else await this.anim(1, (t) => { e.z = Math.sin(t * Math.PI) * .32; }); }
+    else if (r.genre === "gardien") { const e = R.objet.userData.etat as { z: number }, L = this.spot.intensity; this.eclair(this.sub.position.clone().add(new T.Vector3(0, 0, -2)), "#fff4c8", 40, .9); this.eclair(C, "#fff4c8", 22, .8); this.onSon("lourd"); void L; if (finie) { this.onSon("rugit", .8); this.jaillir(C, 22); if (R.objet.userData.gardien === 0) this.onSon("cran"); await this.anim(1.8, (t) => { e.z = doux(t) * 1.6; }); this.lumiere(C, "#9fe8ff", 20); } else await this.anim(1, (t) => { e.z = Math.sin(t * Math.PI) * .32; }); }
     else if (r.genre === "epave") { this.onSon("serrure"); if (finie && co) await this.ouvrir(co, 10 + r.reussies * 5); else { this.eclair(C, "#ffe08a", 9); this.bulles.lacher(C, 12, 2.2, .2); await this.anim(.7); } }
+    else if (r.genre === "pince") { const S = this.sub.position.clone(); this.eclair(S, "#ffe08a", 13); this.onSon("tresor", .7); this.pince?.l.forEach((b) => { if (b.visible) { this.bulles.lacher(b.position, 7, 1.6, .16); b.visible = false; } }); this.jaillir(S.add(new T.Vector3(0, 2, 0)), 13); await this.anim(1.1); }
     else if (co) await this.ouvrir(co, 13);
     else { this.eclair(new T.Vector3(3.6, 0, 0).add(new T.Vector3(C.x, this.sub.position.y, C.z)), "#7dffb0", 9); this.jaillir(this.sub.position.clone().add(new T.Vector3(5, 0, 1)), 12); await this.anim(1.1); }
     void etape;
@@ -219,11 +288,17 @@ export class Monde {
   versSurface(z: number): void { this.zoneVoulue = z; }
   async rendre(juste: boolean): Promise<void> { const p = this.pivots.shift(); if (!p) return; if (juste) { this.onSon("tresor", .7); this.eclair(p.position, "#ffd873", 12); this.bulles.lacher(p.position, 24, 2.6, .22); this.jaillir(p.position, 12); this.scene3.remove(p); await this.anim(1); } else { const a = p.position.clone(); this.scene3.add(p); this.onSon("bulle2"); await this.anim(1.1, (t) => { p.position.copy(a).add(new T.Vector3(t * 2, -t * t * 16, 0)); if (t >= 1) this.scene3.remove(p); }); } }
 
+  gardienPortrait(z: number, connu: boolean): string { return this.cliche(`g${z}${connu}`, GARDIENS[z]!, connu); }
+  /** Vieille photo du journal : une créature, une pièce du décor ou le sous-marin. */
+  photo(nom: string): string { if (nom === "marin") { const g = this.r.sousMarin().groupe; return this.cliche("p-marin", null, true, g, 1); } if (["crabe", "requin", "baleine", "baudroie"].includes(nom)) return this.cliche(`p-${nom}`, GARDIENS.find((x) => x.modele === nom)!, true); return this.cliche(`p-${nom}`, null, true, this.r.objet(nom), nom === "epave" ? 3 : 2); }
   /** Portrait d'une créature devant l'eau de sa zone, pour le carnet. */
   portrait(n: number, connue: boolean): string {
-    const cle = connue ? n : -n, deja = this.photos.get(cle); if (deja) return deja; const c = CREATURES[n - 1]!, b = this.r.bete(c.modele, c), s = new T.Scene(), A = AMB[c.zone]!, cam = new T.PerspectiveCamera(30, 4 / 3, .1, 200), fond = new T.Color(c.zone === 3 ? "#0a2145" : A.brume); s.background = connue ? fond.clone().multiplyScalar(c.zone > 1 ? 1.35 : .95) : fond.clone().multiplyScalar(.7); const f = U.caustique.value; U.caustique.value = 0;
-    s.add(new T.HemisphereLight("#ffffff", A.brume, 2.2)); const d = new T.DirectionalLight("#fff4dc", 3); d.position.set(3, 6, 5); s.add(d, b.racine); b.mix.update(.4 + n * .13); if (!connue) b.corps.traverse((x) => { if (x instanceof T.Mesh) x.material = new T.MeshBasicMaterial({ color: fond.clone().multiplyScalar(.32) }); });
-    b.racine.rotation.y = -.8; const R = b.rayon; cam.position.set(0, R * .4, R * 3.5); cam.lookAt(0, 0, 0); const L = 360, H = 270, t = new T.WebGLRenderTarget(L, H, { samples: 4 }), px = new Uint8Array(L * H * 4); this.rendu.setRenderTarget(t); this.rendu.render(s, cam); this.rendu.readRenderTargetPixels(t, 0, 0, L, H, px); this.rendu.setRenderTarget(null); t.dispose(); U.caustique.value = f;
+    return this.cliche(`c${n}${connue}`, CREATURES[n - 1]!, connue);
+  }
+  private cliche(cle: string, cr: Creature | null, connue: boolean, objet?: T.Group, zone = 1): string {
+    const deja = this.photos.get(cle); if (deja) return deja; const c = cr ?? { zone: zone as 0 | 1 | 2 | 3 }, s = new T.Scene(), A = AMB[c.zone]!; let b: Bete; if (cr) b = this.r.bete(cr.modele, cr); else { const B = new T.Box3().setFromObject(objet!), m = B.getCenter(new T.Vector3()), racine = new T.Group(); objet!.position.sub(m); racine.add(objet!); b = { racine, corps: racine, mix: new T.AnimationMixer(racine), actions: {}, rayon: Math.max(...B.getSize(new T.Vector3()).toArray()) / 2 }; } const cam = new T.PerspectiveCamera(30, 4 / 3, .1, 200), fond = new T.Color(c.zone === 3 ? "#0a2145" : A.brume); s.background = connue ? fond.clone().multiplyScalar(c.zone > 1 ? 1.35 : .95) : fond.clone().multiplyScalar(.7); const f = U.caustique.value; U.caustique.value = 0;
+    s.add(new T.HemisphereLight("#ffffff", A.brume, 2.2)); const d = new T.DirectionalLight("#fff4dc", 3); d.position.set(3, 6, 5); s.add(d, b.racine); b.mix.update(.4 + cle.length * .37 + (cle.charCodeAt(1) % 9) * .13); if (!connue) b.corps.traverse((x) => { if (x instanceof T.Mesh) x.material = new T.MeshBasicMaterial({ color: fond.clone().multiplyScalar(.32) }); });
+    b.racine.rotation.y = -.8; const R = b.rayon; cam.position.set(0, R * .4, R * (cr ? 3.5 : 4.3)); cam.lookAt(0, 0, 0); const L = 360, H = 270, t = new T.WebGLRenderTarget(L, H, { samples: 4 }), px = new Uint8Array(L * H * 4); this.rendu.setRenderTarget(t); this.rendu.render(s, cam); this.rendu.readRenderTargetPixels(t, 0, 0, L, H, px); this.rendu.setRenderTarget(null); t.dispose(); U.caustique.value = f;
     const k = document.createElement("canvas"); k.width = L; k.height = H; const x = k.getContext("2d")!, im = x.createImageData(L, H); for (let y = 0; y < H; y++) for (let i = 0; i < L * 4; i++) im.data[y * L * 4 + i] = i % 4 === 3 ? 255 : GAMMA[px[(H - 1 - y) * L * 4 + i]!]!; x.putImageData(im, 0, 0); const u = k.toDataURL("image/webp", .85); this.photos.set(cle, u); return u;
   }
   get etat() { return { vue: this.vue, s: this.s, x: this.x, zone: this.zoneF, dessins: this.rendu.info.render.calls, triangles: this.rendu.info.render.triangles, pr: this.pr }; }

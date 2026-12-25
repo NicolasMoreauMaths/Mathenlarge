@@ -2,7 +2,7 @@
 import type { Connu } from "./plongee.ts";
 
 export type Amelioration = "air" | "aide" | "aimant";
-export interface Partie { perles: number; record: number; plongees: number; ameliorations: Record<Amelioration, number>; peintures: string[]; peinture: string; creatures: Record<string, number[]>; gardien: number; starters: Record<string, number[]>; tuto: string[]; reglages: { son: number; musique: number; image: "auto" | "belle" | "rapide"; doux: boolean }; enCours?: { butin: number; profondeur: number } }
+export interface Partie { perles: number; record: number; plongees: number; ameliorations: Record<Amelioration, number>; peintures: string[]; peinture: string; creatures: Record<string, number[]>; gardien: number; starters: Record<string, number[]>; tuto: string[]; pages: number; gardiens: number[]; choix: "jusqua" | "un"; mission?: string; reglages: { son: number; musique: number; image: "auto" | "belle" | "rapide"; doux: boolean }; enCours?: { butin: number; profondeur: number } }
 export interface Rangement { getItem(c: string): string | null; setItem(c: string, v: string): void }
 const CLE = "plongee_v1", CLE_STARTERS = "starterProgress_v1";
 export const PRIX: Record<Amelioration, number[]> = { air: [150, 400], aide: [100, 300], aimant: [120] };
@@ -10,7 +10,7 @@ export const PEINTURES: { id: string; nom: string; couleur: string; prix: number
   { id: "jaune", nom: "Jaune bouée", couleur: "#ffb400", prix: 0 }, { id: "corail", nom: "Corail", couleur: "#ff5a4f", prix: 60 }, { id: "lagon", nom: "Lagon", couleur: "#19b8b0", prix: 60 },
   { id: "marine", nom: "Bleu marine", couleur: "#2b59c3", prix: 120 }, { id: "algue", nom: "Algue", couleur: "#5da130", prix: 120 }, { id: "nacre", nom: "Nacre", couleur: "#f2e6f5", prix: 250 }, { id: "abysse", nom: "Noir des abysses", couleur: "#2a2f45", prix: 400 },
 ];
-export const neuve = (): Partie => ({ perles: 0, record: 0, plongees: 0, ameliorations: { air: 0, aide: 0, aimant: 0 }, peintures: ["jaune"], peinture: "jaune", creatures: {}, gardien: 0, starters: {}, tuto: [], reglages: { son: 80, musique: 55, image: "auto", doux: false } });
+export const neuve = (): Partie => ({ perles: 0, record: 0, plongees: 0, ameliorations: { air: 0, aide: 0, aimant: 0 }, peintures: ["jaune"], peinture: "jaune", creatures: {}, gardien: 0, starters: {}, tuto: [], pages: 0, gardiens: [], choix: "jusqua", reglages: { son: 80, musique: 55, image: "auto", doux: false } });
 
 export class Carnet {
   partie: Partie; connus: Record<string, Connu> = {}; private ou: Rangement | undefined;
