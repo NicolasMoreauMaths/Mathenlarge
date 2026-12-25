@@ -11,6 +11,7 @@ import { boom, centre, focus, overlay, scatter, shake } from "./effects.ts";
 import type { Game, Screen } from "./game.ts";
 import { heroScreen } from "./heroes.ts";
 import { comicScreen } from "./comic.ts";
+import { phone } from "./phone.ts";
 import { StageView } from "./stage.ts";
 import { STAGE_POSES } from "../content/look.ts";
 
@@ -35,6 +36,6 @@ export function openingScreen(g: Game): Screen {
   }
   const el = h("main", { class: "ecran-ouverture", style: { "--decor": `url(${place(o.stage.backdrop)})` } }, h("div", { class: "cadre" }, stage.el), h("div", { class: "cote" }, guide, plan, go), button("Passer", () => void g.go(heroScreen), { cls: "passer", icon: "skip-forward" }));
   return { el, back: () => void g.go(heroScreen), leave: () => { cancelAnimationFrame(raf); stage.destroy(); },
-    ready: () => void document.fonts.ready.then(() => { plan.replaceChildren(scriptView({ bench: { scene, palette: g.content.palette }, ast: o.script, script, live: false, text: (t: string) => g.text(t), change: () => false }, script)); drawBlocks(plan); fitBlocks(plan, 0.7); go.focus({ preventScroll: true }); }),
+    ready: () => void document.fonts.ready.then(() => { plan.replaceChildren(scriptView({ bench: { scene, palette: g.content.palette }, ast: o.script, script, live: false, text: (t: string) => g.text(t), change: () => false }, script)); drawBlocks(plan); fitBlocks(plan, 0.7); /* Sur téléphone, tout le script se voit d'un coup : c'est le premier que l'élève regarde. */ for (let z = Number(plan.style.getPropertyValue("--z")); phone && z > 0.6 && plan.scrollHeight > plan.clientHeight + 1;) { z -= 0.04; plan.style.setProperty("--z", z.toFixed(2)); drawBlocks(plan); } go.focus({ preventScroll: true }); }),
     key: (e) => { if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { start(); return true; } if (e.key === "Escape") { void g.go(heroScreen); return true; } } };
 }
