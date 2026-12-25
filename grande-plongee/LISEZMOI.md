@@ -4,13 +4,16 @@ Réviser ses Starters en descendant au fond de la mer. Le jeu est rangé à côt
 
 ## Le jeu en bref
 
-- L'élève touche le dernier Starter vu en classe (ou les choisit un par un), puis plonge. À chaque étape : deux passages, un thème et un trésor affichés.
+- L'élève touche le dernier Starter vu en classe (ou les choisit un par un), puis plonge. Une zone : deux passages au choix, une surprise droit devant, parfois un second choix, puis un gardien.
+- Entre deux questions, on pilote (souris, flèches ou doigt ; Espace ou l'éclair pour le turbo). Six trajets : perles, anneaux, mines, animal à suivre, spirale, éboulis. Un choc fait perdre des perles, jamais d'air.
+- Le sous-marin reste dans le couloir libre mesuré sur les vrais rochers (`src/monde/parcours.ts`) : si tu ajoutes un décor, rien à régler.
 - Aucun chrono. Une erreur coûte une bulle d'air ; sans air, la moitié du butin est perdue.
 - Il peut remonter quand il veut. En remontant, les questions ratées reviennent, sans risque.
-- Sept rencontres : coffre, créature à photographier, épave à code, règle des profondeurs, bulles, pince (assembler sa réponse avec des morceaux qui flottent, dont quelques pièges), gardien.
+- Neuf rencontres : courant (attraper les chiffres dans l'ordre), poissons à photographier (une seule photo), coffre, créature à photographier, épave à code, règle des profondeurs, bulles, pince (assembler sa réponse avec des morceaux qui flottent, dont quelques pièges), gardien.
 - Un gardien attend au bout de chaque zone. La radio donne une mission à la fois, avec une prime.
 - Chaque épave ouverte peut donner une page du journal du Narval, un sous-marin disparu. La dernière page est derrière le gardien des abysses.
 - À partir de la zone de minuit : pannes de phares, ombres, gardien qui rôde. Le réglage « Doucement » enlève tout ce qui est brusque.
+- Les réponses s'écrivent en vraies fractions, dans n'importe quel ordre (`src/ui/formule.ts`). La touche Ctrl ou la loupe agrandit une figure (`src/ui/loupe.ts`).
 - Les perles servent à l'atelier du port. Chaque Starter cache une créature pour l'album.
 - Tout reste dans le navigateur de l'élève (`localStorage`, clé `plongee_v1`). Rien n'est envoyé.
 
