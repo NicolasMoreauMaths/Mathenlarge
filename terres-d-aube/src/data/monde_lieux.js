@@ -1,5 +1,0 @@
-/* GÉNÉRÉ par tools/build_monde.py : ne pas modifier à la main. Carte du monde 44 × 30 cases de 16 px.
-   Position (en pixels de la carte) de chaque lieu de LIEUX (src/data/monde_carte.js). */
-const MONDE_W=704,MONDE_H=480;
-const MONDE_UI={cursor:0,cursor_f1:1,flag_marker:2,flag_marker_f1:3,flag_marker_f2:4,quest_marker:5,quest_marker_f1:6,pin:7,star:8,node_open:9,node_visited:10,node_current:11,node_locked:12,node_boss:13,x_mark:14,banner_l:15,banner_m:16,banner_r:17,frame_nw:18,frame_n:19,frame_ne:20,frame_w:21,frame_c:22,frame_e:23,frame_sw:24,frame_s:25,frame_se:26,arrow_marker:27,arrow_marker_f1:28,compass_00:29,compass_01:30,compass_10:31,compass_11:32};
-const MONDE_POS={bourg:[344,392],route1:[344,360],champs:[360,328],halle:[352,256],route2:[408,264],marais:[520,264],grotte:[512,208],montrempart:[552,152],col:[488,136],lacgele:[384,112],givrepic:[304,64],route4:[216,152],cerisiers:[232,184],mirelac:[144,208],route5:[136,248],ruines:[160,296],portsablier:[160,352],baie:[168,416],sanctuaire:[72,168]};
