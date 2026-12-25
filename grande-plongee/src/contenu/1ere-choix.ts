@@ -73,7 +73,6 @@ change("16.5", { e: "Une suite arithmétique a pour premier terme $u_0=84$ et po
 for (const [c, s] of [["20.6", "$u_n>100$"], ["26.6", "$u_n>60$"], ["32.3", "$u_n>70$"]] as const) change(c, { e: PAGE[c]!.e.replace(`À partir de quel rang ${s} ?`, `À partir de quel rang $n$ a-t-on ${s} ?`) });
 // 18.9 : la page proposait à la fois « 0 compris » et « 0 exclu », deux réponses que l'on peut défendre.
 change("18.9", qcm("$]-\\infty\\,;\\,0]$", "$[0\\,;\\,+\\infty[$", "$[-2\\,;\\,3]$", "$\\mathbb{R}$"));
-change("26.5", { e: PAGE["26.5"]!.e.replace("<td>112</td>", "<td>112,5</td>"), a: PAGE["26.5"]!.a.replace("112", "112{,}5") });
 change("11.1", { a: "$\\left(-\\dfrac{1}{2}\\right) \\times \\left(-\\dfrac{1}{2}\\right) \\times \\left(-\\dfrac{1}{2}\\right) = \\boldsymbol{-\\dfrac{1}{8}}$" });
 change("24.4", { e: "$A$ et $B$ sont indépendants, avec $P(A)=0{,}4$ et $P(B)=0{,}5$.<br>Calculer $P(A\\cap B)$, sans arbre ni tableau." });
 change("16.6", { e: "Un tarif dégressif suit $f(x)=200-5x$, où $x$ est la quantité achetée.<br>À partir de quelle quantité $x$ le tarif passe-t-il sous $50$ € ?" });

@@ -1473,9 +1473,10 @@ const FIG = {
     <div class="cwrap"><div class="sb pen">dire « Dommage ! »</div></div>
     <div class="sb foot"></div>
   </div>`,
-  tableauPropInverse:(a,b,c,d)=>`<table class="val-table">
-    <tr><td style="color:var(--brique);font-weight:700">${a}</td><td>${b}</td></tr>
-    <tr><td>${c}</td><td>${d}</td></tr></table>`,
+  tableauPropInverse:(...v)=>{
+    const [a,b,c,d]=v.map(x=>x==="a"?'<td style="color:var(--brique);font-weight:700">$a$</td>':`<td>${x}</td>`);   // le nombre cherché est en rouge, où qu'il soit
+    return `<table class="val-table"><tr>${a}${b}</tr><tr>${c}${d}</tr></table>`;
+  },
   grapheAffine2xm1:()=>{
     const ox=55,oy=245,sc=32;
     let g='';
@@ -1580,9 +1581,9 @@ const STARTERS = [
         a:"4 côtés égaux et angles de 90° : c'est un $\\boldsymbol{\\text{carré}}$.",
         qcm:[
           {text:"Un carré", correct:true},
-          {text:"Un rectangle"},
-          {text:"Un losange"},
-          {text:"Un triangle"}
+          {text:"Un triangle équilatéral"},
+          {text:"Un pentagone régulier"},
+          {text:"Un hexagone régulier"}
         ] },
       { t:"Repérage", e:"Donner les coordonnées du point $A$.",
         f:FIG.repere(3,-1,"A"),
@@ -1721,7 +1722,7 @@ const STARTERS = [
         rep:["1/4"] },
       { t:"Fractions", e:"Simplifier la fraction $\\dfrac{30}{42}$.",
         a:"$\\dfrac{30}{42} = \\dfrac{15}{21} = \\boldsymbol{\\dfrac{5}{7}}$",
-        rep:["5/7"] },
+        rep:["5/7"], exact:true },
       { t:"Calcul littéral", e:"Calculer $3x + 1$ pour $x = 7$.",
         a:"$3 \\times 7 + 1 = 21 + 1 = \\boldsymbol{22}$",
         rep:["22"] },
@@ -2271,7 +2272,7 @@ const STARTERS = [
         a:"$1$ stylo $= 1{,}50$ €. $3 \\times 1{,}50 = \\boldsymbol{4{,}50}$ €",
         rep:["4.50","4,50","4.5","4,5","4,50€","4,50 €","4,5€"] },
       { t:"Proportionnalité", e:"Dans le tableau de proportionnalité, trouver $a$.",
-        f:FIG.tableauProp("12","24","3","?"),
+        f:FIG.tableauProp("12","24","3","$a$"),
         a:"$24 = 12 \\times 2$, donc $a = 3 \\times 2 = \\boldsymbol{6}$.",
         rep:["6"] },
       { t:"Relatifs", e:"Calculer $-3{,}7 + 1{,}9$.",
@@ -2352,7 +2353,7 @@ const STARTERS = [
         qcm:[
           {text:"$(AB)$ est perpendiculaire à $(AC)$", correct:true},
           {text:"$(AB)$ est parallèle à $(AC)$"},
-          {text:"$(AB)$ est sécante à $(AC)$"},
+          {text:"$(AB)$ et $(AC)$ sont confondues"},
           {text:"On ne peut pas savoir"}
         ] }
     ]
@@ -2371,7 +2372,7 @@ const STARTERS = [
         rep:["-3"] },
       { t:"Divisibilité", e:"Donner un diviseur de $411\\,237$ autre que $1$ et lui-même.",
         a:"$4+1+1+2+3+7 = 18$ → divisible par $\\boldsymbol{3}$.",
-        rep:["3","9"] },
+        rep:["3","9","27","81","5077","15231","45693","137079"] },
       { t:"Symétrie", e:"Image du triangle $1$ par la symétrie d'axe $(AB)$ ?",
         f:FIG.hexagoneAxeAB(),
         a:"L'image du triangle $1$ est le $\\boldsymbol{\\text{triangle 3}}$.",
@@ -2547,8 +2548,8 @@ const STARTERS = [
         a:"C'est un $\\boldsymbol{\\text{carré}}$ (4 angles droits + 4 côtés égaux).",
         qcm:[
           {text:"Un carré", correct:true},
-          {text:"Un rectangle"},
-          {text:"Un losange"},
+          {text:"Un rectangle qui n'est pas un carré"},
+          {text:"Un losange qui n'est pas un carré"},
           {text:"Un parallélogramme quelconque"}
         ] }
     ]
@@ -2831,14 +2832,45 @@ const STARTERS = [
           {text:"15 h 33"},
           {text:"14 h 23"}
         ] },
-      { t:"Lecture graphique", e:"D'après le graphique, à quelle heure la température atteint $20$ °C ?",
-        f:FIG.grapheTemp(),
-        a:"On lit : $20$ °C est atteint vers $\\boldsymbol{11\\text{h}30}$.",
+      { t:"Lecture graphique", e:"D'après le graphique, à quelle heure la température atteint-elle $20$ °C ?",
+        f:`<svg viewBox="0 0 380 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;width:100%;max-width:640px;display:block;margin:.4rem auto">
+      <!-- grille -->
+      <line x1="50" y1="20" x2="50" y2="220" class="stroke" style="stroke-width:1.4"/>
+      <line x1="50" y1="220" x2="370" y2="220" class="stroke" style="stroke-width:1.4"/>
+      <!-- graduations Y : 0,5,10,15,20,25 -->
+      <line x1="46" y1="220" x2="50" y2="220" class="stroke"/><text x="38" y="224" style="font-size:10px; text-anchor:end">0</text>
+      <line x1="46" y1="180" x2="370" y2="180" class="grid-line"/><text x="38" y="184" style="font-size:10px; text-anchor:end">5</text>
+      <line x1="46" y1="140" x2="370" y2="140" class="grid-line"/><text x="38" y="144" style="font-size:10px; text-anchor:end">10</text>
+      <line x1="46" y1="100" x2="370" y2="100" class="grid-line"/><text x="38" y="104" style="font-size:10px; text-anchor:end">15</text>
+      <line x1="46" y1="60" x2="370" y2="60" class="grid-line"/><text x="38" y="64" style="font-size:10px; text-anchor:end">20</text>
+      <line x1="46" y1="20" x2="370" y2="20" class="grid-line"/><text x="38" y="24" style="font-size:10px; text-anchor:end">25</text>
+      <!-- graduations X : 6h,8h,10h,12h,14h,16h,18h -->
+      <line x1="90" y1="220" x2="90" y2="225" class="stroke"/><text x="90" y="240" style="font-size:10px; text-anchor:middle">6h</text>
+      <line x1="140" y1="220" x2="140" y2="225" class="stroke"/><text x="140" y="240" style="font-size:10px; text-anchor:middle">8h</text>
+      <line x1="190" y1="220" x2="190" y2="225" class="stroke"/><text x="190" y="240" style="font-size:10px; text-anchor:middle">10h</text>
+      <line x1="240" y1="220" x2="240" y2="225" class="stroke"/><text x="240" y="240" style="font-size:10px; text-anchor:middle">12h</text>
+      <line x1="290" y1="220" x2="290" y2="225" class="stroke"/><text x="290" y="240" style="font-size:10px; text-anchor:middle">14h</text>
+      <line x1="340" y1="220" x2="340" y2="225" class="stroke"/><text x="340" y="240" style="font-size:10px; text-anchor:middle">16h</text>
+      <!-- légendes axes -->
+      <text x="210" y="256" style="font-size:10px; text-anchor:middle; font-style:italic" fill="var(--muted)">Heure</text>
+      <text x="14" y="120" style="font-size:10px; text-anchor:middle; font-style:italic" fill="var(--muted)" transform="rotate(-90,14,120)">°C</text>
+      <!-- courbe : 6h→8°C, 8h→6°C, 10h→12°C, 12h→18°C, 14h→20°C, 16h→22°C -->
+      <polyline fill="none" stroke="var(--brique)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+        points="90,156 140,172 190,124 240,76 290,60 340,44"/>
+      <!-- points -->
+      <circle cx="90" cy="156" r="3.5" fill="var(--brique)"/>
+      <circle cx="140" cy="172" r="3.5" fill="var(--brique)"/>
+      <circle cx="190" cy="124" r="3.5" fill="var(--brique)"/>
+      <circle cx="240" cy="76" r="3.5" fill="var(--brique)"/>
+      <circle cx="290" cy="60" r="3.5" fill="var(--brique)"/>
+      <circle cx="340" cy="44" r="3.5" fill="var(--brique)"/>
+    </svg>`,
+        a:"On lit : la courbe atteint $20$ °C à $\\boldsymbol{14\\text{ h}}$.",
         qcm:[
-          {text:"Vers 11 h 30", correct:true},
+          {text:"À 14 h", correct:true},
           {text:"À 10 h"},
           {text:"À 12 h"},
-          {text:"Vers 9 h 30"}
+          {text:"À 16 h"}
         ] },
       { t:"Fractions", e:"Calculer $\\dfrac{-9}{-2}$.",
         a:"$\\dfrac{9}{2} = \\boldsymbol{4{,}5}$",
@@ -2869,7 +2901,7 @@ const STARTERS = [
           {text:"une droite ; l'origine", correct:true},
           {text:"une courbe ; l'origine"},
           {text:"une droite ; le point (1;1)"},
-          {text:"une parabole ; l'origine"}
+          {text:"un segment ; l'axe horizontal"}
         ] },
       { t:"Équations", e:"Résoudre : $$4x + 5 = -11$$",
         a:"$4x = -11 - 5 = -16$ → $x = \\dfrac{-16}{4} = \\boldsymbol{-4}$",
@@ -2924,7 +2956,7 @@ const STARTERS = [
         rep:["64"] },
       { t:"Translation", e:"Quelle est l'image de la figure $4$ par la translation qui transforme A en B ?",
         f:`<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;width:100%;max-width:640px;display:block;margin:.4rem auto"><g class="stroke" style="stroke-width:.8">${(function(){let s='';for(let r=0;r<3;r++)for(let c=0;c<6;c++){const x=30+c*60,y=30+r*60;s+='<rect x="'+x+'" y="'+y+'" width="60" height="60" fill="none"/>';s+='<text x="'+(x+30)+'" y="'+(y+36)+'" text-anchor="middle" style="font-size:14px;font-weight:600;stroke:none;fill:var(--ink)">'+(r*6+c+1)+'</text>';}return s;})()}</g><circle cx="90" cy="90" r="5" fill="var(--brique)"/><text x="72" y="82" style="font-size:14px;font-weight:700;fill:var(--brique)">A</text><circle cx="210" cy="150" r="5" fill="var(--brique)"/><text x="216" y="146" style="font-size:14px;font-weight:700;fill:var(--brique)">B</text></svg>`,
-        a:"Translation : $+2$ colonnes, $+1$ ligne → image de $4$ est la $\\boldsymbol{\\text{figure 16}}$.",
+        a:"Translation : $+2$ colonnes, $+1$ ligne → l'image de la figure $4$ est la $\\boldsymbol{\\text{figure 12}}$.",
         qcm:[
           {text:"La figure 12", correct:true},
           {text:"La figure 10"},
@@ -3087,7 +3119,7 @@ const STARTERS = [
         qcm:[
           {text:"=SOMME(B2:B8)", correct:true},
           {text:"=SOMME(B1:B9)"},
-          {text:"=B2+B3+B4+B5+B6+B7+B8"},
+          {text:"=SOMME(B2;B8)"},
           {text:"=MOYENNE(B2:B8)"}
         ] }
     ]
@@ -3145,7 +3177,7 @@ Paris est situé à environ $45°\\text{N}$ de latitude et $5°\\text{E}$ de lon
         ] },
       { t:"Fractions", e:"Donner la fraction irréductible de $\\dfrac{150}{450}$.",
         a:"$\\dfrac{150}{450} = \\boldsymbol{\\dfrac{1}{3}}$",
-        rep:["1/3"] },
+        rep:["1/3"], exact:true },
       { t:"Puissances", e:"Calculer $2{,}5 \\times 10^2 - 3 \\times 10 + 4 \\times 10^{-1}$.",
         a:"$250 - 30 + 0{,}4 = \\boldsymbol{220{,}4}$",
         d:"$2{,}5 \\times 10^2 = 250$ ; $3 \\times 10 = 30$ ; $4 \\times 10^{-1} = 0{,}4$.",
@@ -3328,7 +3360,7 @@ const VRAC_TEMPLATES = [
     return { t:"Fractions",
       e:`Simplifier la fraction FR(${n},${d}).`,
       a:`FR(${a},${b})`,
-      d:`On divise par $${k}$.`, rep:[`${a}/${b}`] };
+      d:`On divise par $${k}$.`, rep:[`${a}/${b}`], exact:true };
   },
   // 4) Nombres relatifs — addition
   function(){
@@ -4555,6 +4587,7 @@ function tolerantMatch(q, given, rep){
   return wordMatch(given, rep);
 }
 function isCorrect(q, given){
+  if(q.exact) return (q.rep||[]).some(r=>lenCanon(r)===lenCanon(given));   // fraction à simplifier : seule la forme demandée
   if(isCorrectStrict(q, given)) return true;
   const reps=(q&&q.rep)||[];
   if(String(given===undefined||given===null?'':given).trim()==='') return false;
