@@ -60,9 +60,9 @@ function panelCell(o: PanelLook): Cell {
   return { cls: o.cls, el: h("button", { type: "button", class: `vignette ${o.cls} ${o.open ? "" : "fermee"}`, style: { "--fond": INKS[(o.k * 5 + 1) % INKS.length]! }, disabled: !o.open, "aria-label": `${o.label}. ${o.note}`, title: o.open ? null : "Réussis d'abord la scène d'avant", onclick: o.go }, o.backdrop && h("img", { class: "fond", src: place(o.backdrop), alt: "" }), h("i", { class: o.k % 3 === 1 && !o.backdrop ? "eclats" : "points" }), img), over: h("span", { class: `dessus-case ${o.cls} ${o.open ? "" : "fermee"}` }, boom, title, num),
     place: (poly, w, k) => {
       const flip = o.k % 2 === 1, l = Math.min(w * 0.6, k * 1.12, 380);
-      frame(img, o.figure, w, k, flip ? 0.72 : 0.3, 0.6); Object.assign(title.style, { left: "0px", maxWidth: `${w * 0.86}px` });
+      frame(img, o.figure, w, k, flip ? 0.72 : 0.3, 0.6); const [ml, mr] = span(poly, k * 0.7, k * 0.86); Object.assign(title.style, { left: "0px", maxWidth: `${Math.min(w * 0.86, mr - ml - 14)}px` });
       // Le titre descend aussi bas que le biais de la case le permet.
-      const tw = title.offsetWidth, th = title.offsetHeight; let y = k - th - 7, [tl, tr] = span(poly, y, y + th); while (tr - tl < tw + 8 && y > k * 0.45) { y -= 4; [tl, tr] = span(poly, y, y + th); } Object.assign(title.style, { left: `${flip ? tl + 6 : tr - 9 - tw}px`, top: `${y}px` });
+      const tw = title.offsetWidth, th = title.offsetHeight; let y = k - th - 7, [tl, tr] = span(poly, y, y + th); while (tr - tl < tw + 8 && y > k * 0.52) { y -= 4; [tl, tr] = span(poly, y, y + th); } Object.assign(title.style, { left: `${flip ? tl + 6 : tr - 9 - tw}px`, top: `${y}px` });
       const [hl] = span(poly, 4, 40), [bl, br] = span(poly, k * 0.3, k * 0.4); if (num) Object.assign(num.style, { left: `${hl + 4}px`, top: "4px" });
       // L'onomatopée déborde un peu de la case, du côté opposé au personnage.
       boom.style.setProperty("--l", `${l}px`); Object.assign(boom.style, { left: `${flip ? bl + (num ? 20 : -6) : br - l + 8}px`, top: `${Math.max(-k * 0.05, Math.min(k * 0.06, y - l * 0.62))}px` });
