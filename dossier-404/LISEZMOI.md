@@ -39,6 +39,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/texts.json` | tous les mots de l'interface |
 | `src/data/guide.json` | les bulles d'aide de la toute première partie, dans l'ordre |
 | `src/data/lights.json` | les meubles qui éclairent, et comment |
+| `src/data/moods.json` | les ambiances : lumière du dehors, brouillard, pluie, neige, orage, lune, lucioles, lampe de poche. Chaque enquête en choisit une (`ambience.mood`) |
 | `src/data/sprites.json` | la liste des images, écrite par l'atelier : ne pas la modifier à la main |
 | `src/schemas/` | la forme exacte de chaque fichier, champ par champ |
 | `src/content/` | lecture, calculs et vérifications |
@@ -70,6 +71,13 @@ Pour ajouter une image, il faut Python avec `bpy` (Blender), Pillow et numpy, et
 2. lancer `objets.py`, `personnages.py` ou `textures.py` (l'usage est en tête de chaque fichier) ;
 3. lancer `manifeste.py`, qui range les images et met `sprites.json` à jour ;
 4. si l'objet sert de souvenir, lancer `vignettes.py`, qui le recadre pour l'accueil et le bilan.
+
+## Les lumières
+
+`world/ambience.ts` confie le décor à la carte graphique (WebGL 2), qui y ajoute les lampes et leurs ombres, la météo et la lampe de poche.
+Le jeu garde son dessin simple, sans ces effets, dans trois cas : l'appareil n'a pas WebGL 2, il est trop lent (`adapt` dans `world/view.ts`),
+ou le joueur a décoché « Lumières, ombres et météo » dans les réglages.
+La lampe de poche suit la souris, ou le regard du détective au clavier et au doigt. Touche F ou bouton en haut à droite pour l'éteindre.
 
 ## Les règles
 

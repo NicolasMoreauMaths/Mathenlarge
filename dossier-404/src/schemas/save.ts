@@ -13,6 +13,8 @@ export const Settings = z.strictObject({
   typewriter: z.boolean(),
   text_speed: z.enum(["slow", "normal", "fast"]),
   reduced_motion: z.boolean(),
+  /** Lumières, ombres et météo ; absent des sauvegardes d'avant : alors, oui */
+  effects: z.optional(z.boolean()),
   minimap: z.boolean(),
   controls: z.enum(["both", "keyboard", "pointer"]),
   move_sensitivity: z.number().check(z.gte(0.5), z.lte(1.5)),

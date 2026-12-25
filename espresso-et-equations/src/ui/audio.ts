@@ -1,4 +1,4 @@
-// Les bruits du café (sons/bruits), quelques petits airs fabriqués par le navigateur, et la radio (sons/radio). Rien ne joue avant le premier geste du joueur.
+// Les bruits du café (sons/bruits), quelques petits airs fabriqués par le navigateur, et la radio (sons/radio). Rien ne joue avant que le navigateur l'autorise (à l'ouverture ou au premier geste).
 import type { Radio, Settings } from "../schemas/index.ts";
 
 /** Les bruits enregistrés ; plusieurs noms : on en tire un au hasard, pour ne pas lasser */
@@ -71,6 +71,8 @@ export function createAudio(settings: () => Settings, stations: Radio["stations"
   // Le navigateur n'autorise le son qu'après un geste
   const first = () => { touched = true; ready(); tune(); removeEventListener("pointerup", first, true); removeEventListener("keydown", first, true); };
   addEventListener("pointerup", first, true); addEventListener("keydown", first, true);
+  // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+  (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(first);
   document.addEventListener("visibilitychange", () => { if (document.hidden) radio.pause(); else tune(); });
 
   return {

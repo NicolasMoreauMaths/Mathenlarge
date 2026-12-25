@@ -31,7 +31,7 @@ export function office(career: Career, p: Progress, cases: Case[]): Office {
     extra.push({ id, name: s.name, kind: won ? s.kind : box, x: s.x, y: s.y, w: s.w, h: s.h, solid: !onWall(s.kind), description: s.text });
   }
   return {
-    plan: { rooms: [{ ...room, look: chosen.look, objects: [...room.objects, ...extra] }], suspects: [], player_start: { room_id: room.id, ...player_start }, ambience: { music_mood: "velvet", weather: "none", sounds: room.sounds ?? ["clock"] } },
+    plan: { rooms: [{ ...room, look: chosen.look, objects: [...room.objects, ...extra] }], suspects: [], player_start: { room_id: room.id, ...player_start }, ambience: { music_mood: "velvet", weather: "none", mood: "cozy", sounds: room.sounds ?? ["clock"] } },
     things, earned: souvenirs.filter((s) => bestRank(p, s.case_id)).length,
     styles: styles.map((style) => ({ style, open: points >= style.points, chosen: style === chosen })),
   };

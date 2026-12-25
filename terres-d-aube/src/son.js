@@ -82,9 +82,12 @@ function hauteurCri(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))%997
 function cri(id){const b=FAM[id];if(!b||!unlocked||!soundOn||!OPT.sfx)return;const k=id==='tenebrak'||id==='dracobrise'?'cri_legende':CRI_TYPE[b.type]||'cri_chat';
   const v=Math.min(1,.12*OPT.sfx);if(joueSon(k,v,hauteurCri(id)))return;chargeSon(k);
   try{const a=getA(k).cloneNode();a.volume=v;a.preservesPitch=false;a.mozPreservesPitch=false;a.webkitPreservesPitch=false;a.playbackRate=hauteurCri(id);a.play().catch(()=>{})}catch(e){}}
-function unlock(){if(unlocked)return;unlocked=true;const c=ac();if(c&&c.state==='suspended')c.resume();music(musName);if(scene==='title')sfx('demarrage')   // jingle de démarrage au premier appui sur l'écran titre
+function ouvrirSon(){if(unlocked)return;unlocked=true;const c=ac();if(c&&c.state==='suspended')c.resume();music(musName);
   for(const k in AFILES)if(/\/(bruitages|cris)\//.test(AFILES[k]))chargeSon(k)}
+let premierAppui=true;
+function unlock(){ouvrirSon();if(!premierAppui)return;premierAppui=false;if(scene==='title')sfx('demarrage')}   // jingle de démarrage au premier appui sur l'écran titre
 addEventListener('keydown',unlock);addEventListener('pointerdown',unlock);
+if(window.mlSonAuLancement)mlSonAuLancement(ouvrirSon);   // la musique dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
 // iPhone : le son ne s'ouvre qu'à la fin d'un toucher ; on relance le contexte audio s'il s'est endormi.
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,()=>{if(AC&&AC.state!=='running'){const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}},{passive:true});
 // Onglet caché ou page quittée : la musique s'arrête, et reprend au retour.

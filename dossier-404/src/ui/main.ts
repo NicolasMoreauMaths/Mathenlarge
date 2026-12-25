@@ -20,6 +20,8 @@ game.on((e) => {
 });
 // Les navigateurs n'autorisent le son qu'après un premier geste
 for (const e of ["pointerdown", "keydown"]) window.addEventListener(e, () => audio.start(), { capture: true });
+// Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+(window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(() => audio.start());
 audio.watch(window); watchVoice();
 document.addEventListener("click", (e) => { if ((e.target as Element).closest("button, a")) game.cue("click"); });
 creditSite(content.achievements.filter((a) => game.progress.unlocked.includes(a.id))); // les succès déjà gagnés comptent aussi
