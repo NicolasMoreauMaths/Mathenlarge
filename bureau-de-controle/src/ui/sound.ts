@@ -1,7 +1,30 @@
-// Bruitages et musiques, fabriqués par le navigateur : aucun fichier son, donc
-// rien à télécharger. Sans Web Audio, le jeu reste simplement silencieux.
+// Les sons du jeu : des bruitages enregistrés, le hall au loin, la radio du
+// poste et la musique des menus (dossier sons/, voir sons/credits.txt). Quelques
+// petits sons d'interface restent fabriqués par le navigateur. Sans Web Audio,
+// le jeu reste simplement silencieux.
 
 import type { Settings } from "../schemas/save.ts";
+import type { Voice } from "../schemas/visitors.ts";
+
+/** Les enregistrements : sons/<nom>.mp3 */
+const RECORDED = [
+  "imprime", "arrache", "signe", "point", "coche-1", "coche-2", "surligne", "bouchon", "tampon-valide", "tampon-refuse", "tampon-prend", "tampon-pose",
+  "glisse", "rend", "fiche", "ticket", "agrafe", "punaise", "pas-1", "pas-2", "pas-3", "pas-4", "sonnette", "non", "interrupteur", "cran", "recherche",
+  "grue", "piece", "lampes", "bilan-3", "bilan-2", "bilan-0",
+] as const;
+export type RecordedName = (typeof RECORDED)[number];
+
+/** Les stations de la radio : sons/radio-<id>.mp3 */
+export const STATIONS = [
+  { id: "bossa", name: "Guichet FM", mhz: 88.4, genre: "bossa nova" }, { id: "ragtime", name: "Piano 1900", mhz: 91.8, genre: "ragtime" },
+  { id: "swing", name: "Swing 95", mhz: 95.2, genre: "électro-swing" }, { id: "tango", name: "Radio Tango", mhz: 98.9, genre: "tango" },
+  { id: "funk", name: "Funk 102", mhz: 102.5, genre: "funk" }, { id: "lofi", name: "Café Lofi", mhz: 106.1, genre: "lofi" },
+] as const;
+type Track = (typeof STATIONS)[number]["id"];
+
+/** Où l'on est : au poste, on entend la radio ; ailleurs, un morceau choisi pour l'écran. */
+export type Mood = "title" | "home" | "end" | "office" | "none";
+const MUSIC: Record<"title" | "home" | "end", Track> = { title: "swing", home: "bossa", end: "ragtime" };
 
 /** Une couche de son : une note (f, éventuellement glissée vers to) ou un souffle filtré autour de `noise`. */
 export type Layer = { at?: number; d: number; g: number; to?: number } & ({ wave: OscillatorType; f: number } | { noise: number; q?: number });
@@ -9,23 +32,13 @@ const chime = (list: number[], gap: number, d: number, g: number, wave: Oscillat
 
 export const SOUNDS = {
   click: [{ noise: 2600, q: 2, d: .03, g: .35 }, { wave: "triangle", f: 420, to: 300, d: .04, g: .14 }],
-  toggle: [{ wave: "triangle", f: 520, to: 700, d: .06, g: .2 }],
-  paper: [{ noise: 1800, to: 4200, q: .7, d: .2, g: .22 }, { noise: 3200, to: 1500, q: .8, at: .13, d: .13, g: .14 }],
-  page: [{ noise: 900, to: 3800, q: .6, d: .3, g: .3 }],
-  pen: [{ noise: 3400, to: 2300, q: 3, d: .15, g: .3 }],
-  /** le tampon : un choc sourd, puis le bois qui répond */
-  stamp: [{ wave: "sine", f: 150, to: 46, d: .2, g: .7 }, { noise: 420, to: 160, q: .7, d: .1, g: .6 }, { wave: "triangle", f: 310, to: 190, at: .015, d: .06, g: .25 }],
-  oops: [{ wave: "triangle", f: 200, to: 150, d: .14, g: .4 }, { wave: "triangle", f: 170, to: 120, at: .12, d: .16, g: .35 }],
   right: chime([659, 880], .09, .22, .3),
   bonus: chime([659, 880, 1175], .08, .26, .28),
-  wrong: [{ wave: "triangle", f: 262, to: 233, d: .22, g: .34 }, { wave: "triangle", f: 196, to: 165, at: .17, d: .34, g: .34 }],
-  bell: [{ wave: "sine", f: 1568, d: .7, g: .26 }, { wave: "sine", f: 4180, d: .22, g: .07 }],
+  toggle: [{ wave: "triangle", f: 520, to: 700, d: .06, g: .2 }],
   coin: [{ wave: "square", f: 988, d: .06, g: .09 }, { wave: "square", f: 1319, at: .06, d: .22, g: .09 }],
   pay: [{ noise: 2200, q: 1.4, d: .06, g: .4 }, { noise: 1500, q: 1.4, at: .09, d: .06, g: .4 }, { wave: "sine", f: 2093, at: .2, d: .6, g: .2 }, { wave: "sine", f: 2637, at: .2, d: .5, g: .12 }],
-  print: Array.from({ length: 9 }, (_, i): Layer => ({ noise: i % 3 ? 2400 : 1500, q: 4, at: i * .075, d: .05, g: .28 })),
   tick: [{ noise: 3000, q: 6, d: .025, g: .5 }, { wave: "square", f: 1100, d: .015, g: .06 }],
   door: [{ wave: "sawtooth", f: 90, to: 140, d: .28, g: .06 }, { wave: "sine", f: 95, to: 50, at: .3, d: .18, g: .7 }, { noise: 300, at: .3, d: .08, g: .5 }],
-  build: [0, .17, .34].flatMap((at): Layer[] => [{ wave: "square", f: 620, to: 560, at, d: .05, g: .09 }, { noise: 1900, q: 3, at, d: .05, g: .4 }]),
   trophy: [...chime([523, 659, 784], .1, .2, .26), { wave: "triangle", f: 1047, at: .3, d: .6, g: .3 }, { wave: "sine", f: 1319, at: .3, d: .6, g: .14 }],
   whistle: [{ wave: "sine", f: 740, to: 760, d: .7, g: .16 }, { wave: "sine", f: 932, to: 950, d: .7, g: .14 }, { noise: 1200, q: .6, d: .7, g: .08 }],
   mystery: chime([311, 370, 294], .16, .4, .24, "sine"),
@@ -69,139 +82,211 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, layers: readonly
   }
 }
 
-// ── musiques : une ligne par instrument, une case par croche ──
-type Tune = { bpm: number; tracks: { wave: OscillatorType; g: number; d: number; notes: string }[] };
-const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-export function pitch(note: string): number {
-  const [, letter, sharp, octave] = /^([A-G])(#?)(\d)$/.exec(note)!;
-  return 440 * 2 ** ((SEMITONES[letter!]! + (sharp ? 1 : 0) - 9) / 12 + Number(octave) - 4);
-}
-const oompah = (bars: [string, string, string][]) => ({
-  bass: bars.map(([a, b]) => `${a} . . . ${b} . . .`).join(" "),
-  chords: bars.map(([, , c]) => `. . ${c} . . . ${c} .`).join(" "),
-});
-const am = "A3+C4+E4", dm = "A3+D4+F4", e7 = "G#3+B3+E4", f = "A3+C4+F4", c = "G3+C4+E4", g = "G3+B3+D4";
-const minor = oompah([["A2", "E2", am], ["D3", "A2", dm], ["E2", "B2", e7], ["A2", "E2", am], ["F2", "C3", f], ["C3", "G2", c], ["E2", "B2", e7], ["A2", "E2", am]]);
-const major = oompah([["C3", "G2", c], ["F2", "C3", f], ["G2", "D3", g], ["C3", "G2", c], ["A2", "E2", am], ["F2", "C3", f], ["G2", "D3", g], ["C3", "G2", c]]);
-const arp = (list: string[][]) => list.map((x) => x.join(" ")).join(" ");
-const cradle = [["C3", "G3", "E4", "G3", "C4", "G3"], ["A2", "E3", "C4", "E3", "A3", "E3"], ["F2", "C3", "A3", "C3", "F3", "C3"], ["G2", "D3", "B3", "D3", "G3", "D3"]];
-export const TUNES = {
-  title: { bpm: 100, tracks: [
-    { wave: "triangle", g: .34, d: .32, notes: minor.bass }, { wave: "triangle", g: .09, d: .14, notes: minor.chords },
-    { wave: "square", g: .06, d: .3, notes: "E4 . A4 B4 C5 . B4 A4 D5 . . C5 A4 . . . B4 . . A4 G#4 . B4 . A4 . . . E4 . . . F4 . A4 C5 F5 . E5 D5 E5 . . D5 C5 . . . B4 . C5 B4 A4 . G#4 . A4 . . . . . . ." },
-  ] },
-  home: { bpm: 66, tracks: [
-    { wave: "sine", g: .2, d: .8, notes: arp([...cradle, ...cradle]) },
-    { wave: "triangle", g: .13, d: 1.1, notes: "E5 . . D5 . . C5 . . . . . A4 . . C5 . . B4 . . . . . E5 . . G5 . . E5 . . C5 . . A4 . . B4 . . C5 . . . . ." },
-  ] },
-  end: { bpm: 112, tracks: [
-    { wave: "triangle", g: .34, d: .32, notes: major.bass }, { wave: "triangle", g: .09, d: .14, notes: major.chords },
-    { wave: "square", g: .06, d: .3, notes: "G4 . C5 D5 E5 . D5 C5 F5 . . E5 C5 . . . D5 . . C5 B4 . D5 . C5 . . . G4 . . . E5 . C5 E5 A5 . G5 E5 F5 . . E5 D5 . . . G5 . F5 E5 D5 . B4 . C5 . . . . . . ." },
-  ] },
-} satisfies Record<string, Tune>;
-/** « office » : pas de mélodie pendant les calculs, juste la rumeur du hall. */
-export type Mood = keyof typeof TUNES | "office" | "none";
 
-/** Notes d'une musique à la case `step` (elle tourne en boucle). */
-export function notesAt(tune: Tune, step: number): Layer[] {
-  return tune.tracks.flatMap((t) => {
-    const cells = t.notes.split(" "), cell = cells[step % cells.length]!;
-    return cell === "." ? [] : cell.split("+").map((n): Layer => ({ wave: t.wave, f: pitch(n), d: t.d, g: t.g }));
-  });
-}
+/** `v` : force, `pitch` : hauteur, `pan` : −1 à gauche, 1 à droite, `at` : secondes d'attente, `far` : aux autres guichets */
+export type Play = { v?: number; pitch?: number; pan?: number; at?: number; far?: boolean };
+const between = (a: number, b: number) => a + Math.random() * (b - a);
+const one = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
+const isRecorded = (name: string): name is RecordedName => (RECORDED as readonly string[]).includes(name);
+
+type Lines = {
+  effects: GainNode; far: BiquadFilterNode;
+  /** la musique : force, puis mur (étouffée quand on est dehors), puis haut-parleur de la radio */
+  music: GainNode; wall: BiquadFilterNode; set: BiquadFilterNode; meter: AnalyserNode;
+};
 
 class Sound {
   private ctx: AudioContext | null = null;
-  private out: { effects: GainNode; music: GainNode } | null = null;
+  private lines: Lines | null = null;
   private settings: Settings | null = null;
   private mood: Mood = "none";
-  private step = 0;
-  private next = 0;
-  private rumble: { stop: () => void } | null = null;
+  private buffers = new Map<string, AudioBuffer>();
+  private playing: { source: AudioBufferSourceNode; gain: GainNode; track: Track } | null = null;
+  private wanted: Track | null = null;
+  private tuning = 0;
+  private hushed = 1;
+  private level = new Uint8Array(128);
+  /** ce qui a été joué, pour les essais automatiques */
+  readonly log: string[] = [];
+  /** la musique de la radio commence pour la première fois */
+  onRadio: () => void = () => {};
 
   /** Souvent, les navigateurs n'autorisent le son qu'après un premier geste : tout commence là. */
   listen(): void {
+    const gestures = ["pointerdown", "pointerup", "click", "keydown"];
     const wake = () => {
-      try { if (this.ctx) void this.ctx.resume(); else this.open(); } catch { /* pas d'audio ici : tant pis */ }
+      try {
+        if (!this.ctx) this.open();
+        void this.ctx!.resume().then(() => { if (this.ctx?.state === "running") for (const g of gestures) window.removeEventListener(g, wake, true); }).catch(() => {});
+      } catch { /* pas d'audio ici : tant pis */ }
     };
-    for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, wake, { capture: true, once: true });
+    const arm = () => { for (const g of gestures) window.addEventListener(g, wake, true); };
+    arm();
     // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
     (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(wake);
-    document.addEventListener("visibilitychange", () => { if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); });
-    setInterval(() => this.pump(), 60);
+    document.addEventListener("visibilitychange", () => {
+      if (!this.ctx) return;
+      void (document.hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+      if (!document.hidden) arm();
+    });
+    const hall = () => setTimeout(() => { if (this.mood === "office" && !document.hidden) this.hall(); hall(); }, between(3500, 9000));
+    hall();
   }
 
   private open(): void {
-    const ctx = new AudioContext(), guard = ctx.createDynamicsCompressor();
+    const ctx = new AudioContext();
+    const gain = (v: number, to: AudioNode) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); return n; };
+    const filter = (type: BiquadFilterType, f: number, to: AudioNode, boost = 0) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = 0.6; n.gain.value = boost; n.connect(to); return n; };
+    const guard = ctx.createDynamicsCompressor();
+    guard.threshold.value = -10; guard.ratio.value = 6;
     guard.connect(ctx.destination);
-    const line = () => { const n = ctx.createGain(); n.connect(guard); return n; };
+    const effects = gain(1, guard);
+    // les autres guichets arrivent étouffés, avec l'écho de la salle
+    const echo = ctx.createConvolver(), n = Math.round(ctx.sampleRate * 1.5), room = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+    echo.buffer = room;
+    echo.connect(gain(0.5, effects));
+    const far = filter("lowpass", 1500, echo);
+    far.connect(gain(0.35, effects));
+    const music = gain(0, guard), wall = filter("lowpass", 7200, music);
+    // le haut-parleur : peu de graves, un peu de nez
+    const set = filter("highpass", 150, filter("peaking", 1500, wall, 3)), meter = ctx.createAnalyser();
+    meter.fftSize = 256;
+    set.connect(meter);
     this.ctx = ctx;
-    this.out = { effects: line(), music: line() };
+    this.lines = { effects, far, music, wall, set, meter };
     if (this.settings) this.configure(this.settings);
-    const mood = this.mood;
-    this.mood = "none";
-    this.play(mood);
+    for (const name of RECORDED) void this.load(name);
   }
+  private async load(name: string): Promise<AudioBuffer | null> {
+    const known = this.buffers.get(name);
+    if (known) return known;
+    try {
+      const r = await fetch(`sons/${name}.mp3`);
+      if (!r.ok) return null;
+      const b = await this.ctx!.decodeAudioData(await r.arrayBuffer());
+      // les morceaux sont longs : une fois décodés, on n'en garde qu'un
+      if (name.startsWith("radio-")) for (const k of this.buffers.keys()) if (k.startsWith("radio-")) this.buffers.delete(k);
+      this.buffers.set(name, b);
+      return b;
+    } catch { return null; }
+  }
+  private slide(p: AudioParam, v: number, d = 0.08): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, d); }
 
   configure(s: Settings): void {
     this.settings = s;
-    if (!this.ctx || !this.out) return;
-    const level = (percent: number) => (s.muted ? 0 : (percent / 100) ** 1.6);
-    this.out.effects.gain.setTargetAtTime(level(s.effects), this.ctx.currentTime, .03);
-    this.out.music.gain.setTargetAtTime(level(s.music), this.ctx.currentTime, .15);
+    if (!this.ctx || !this.lines) return;
+    this.slide(this.lines.effects.gain, s.muted ? 0 : ((s.effects / 100) ** 1.4) * 1.6, 0.03);
+    this.volume();
+    this.tune();
+  }
+  private volume(): void {
+    if (!this.lines || !this.settings) return;
+    const { muted, music } = this.settings, office = this.mood === "office";
+    this.slide(this.lines.music.gain, muted ? 0 : (music / 100) ** 1.6 * 0.95 * this.hushed * (office ? 1 : 0.8), 0.12);
   }
 
-  effect(name: SoundName, delay = 0): void {
-    if (this.ctx?.state === "running" && this.out && !this.settings?.muted) schedule(this.ctx, this.out.effects, SOUNDS[name], this.ctx.currentTime + delay);
+  effect(name: SoundName | RecordedName, o: number | Play = {}): void {
+    const p: Play = typeof o === "number" ? { at: o } : o;
+    if (this.ctx?.state !== "running" || !this.lines || this.settings?.muted) return;
+    this.log.push(name);
+    if (!isRecorded(name)) { schedule(this.ctx, this.lines.effects, SOUNDS[name], this.ctx.currentTime + (p.at ?? 0), p.v ?? 1); return; }
+    const buffer = this.buffers.get(name);
+    if (!buffer) return;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), side = this.ctx.createStereoPanner();
+    s.buffer = buffer;
+    s.playbackRate.value = (p.pitch ?? 1) * between(0.98, 1.02);
+    g.gain.value = p.v ?? 1;
+    side.pan.value = Math.max(-1, Math.min(1, p.pan ?? 0));
+    s.connect(g).connect(side).connect(p.far ? this.lines.far : this.lines.effects);
+    s.start(this.ctx.currentTime + (p.at ?? 0));
+  }
+  /** La vie du hall, loin derrière : des pas, un tampon, du papier. */
+  private hall(): void {
+    const pan = between(-0.8, 0.8);
+    one<() => void>([
+      () => { const n = 4 + Math.floor(Math.random() * 4), gap = between(0.42, 0.56); for (let i = 0; i < n; i++) this.effect(`pas-${(1 + (i % 4)) as 1 | 2 | 3 | 4}`, { far: true, v: 0.55, pan: pan + i * 0.09, at: i * gap }); },
+      () => this.effect(one(["tampon-valide", "tampon-refuse"]), { far: true, v: 0.32, pan }),
+      () => this.effect(one(["glisse", "rend", "fiche"]), { far: true, v: 0.5, pan }),
+    ])();
   }
 
   /** Une petite voix sans paroles, toujours la même pour un même visiteur. */
-  voice(name: string, head: "human" | "robot" | "cat" | "alien", text: string): void {
-    if (!this.settings?.voices || this.ctx?.state !== "running" || !this.out || this.settings.muted) return;
+  voice(name: string, kind: Voice, text: string): void {
+    if (!this.settings?.voices || this.ctx?.state !== "running" || !this.lines || this.settings.muted) return;
+    const now = this.ctx.currentTime, out = this.lines.effects;
     const seed = [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 997, 7), base = 150 + (seed % 17) * 13;
-    if (head === "cat") { schedule(this.ctx, this.out.effects, [{ wave: "triangle", f: 520, to: 860, d: .16, g: .22 }, { wave: "triangle", f: 860, to: 430, at: .14, d: .34, g: .22 }], this.ctx.currentTime + .1); return; }
+    if (kind === "cat") { schedule(this.ctx, out, [{ wave: "triangle", f: 520, to: 860, d: .16, g: .22 }, { wave: "triangle", f: 860, to: 430, at: .14, d: .34, g: .22 }], now + .1); return; }
     const count = Math.min(11, 3 + Math.floor(text.length / 8));
-    const layers = Array.from({ length: count }, (_, i): Layer => {
+    schedule(this.ctx, out, Array.from({ length: count }, (_, i): Layer => {
       const wobble = 1 + (((seed + i * 53) % 9) - 4) * .045;
-      return head === "robot" ? { wave: "square", f: base * 1.6 * (i % 2 ? 1.25 : 1), at: i * .09, d: .06, g: .07 }
-        : head === "alien" ? { wave: "sine", f: base * 2.4 * wobble, to: base * 3 * wobble, at: i * .1, d: .09, g: .2 }
+      return kind === "robot" ? { wave: "square", f: base * 1.6 * (i % 2 ? 1.25 : 1), at: i * .09, d: .06, g: .07 }
+        : kind === "alien" ? { wave: "sine", f: base * 2.4 * wobble, to: base * 3 * wobble, at: i * .1, d: .09, g: .2 }
           : { wave: "triangle", f: base * wobble, to: base * wobble * .92, at: i * .082, d: .075, g: .24 };
-    });
-    schedule(this.ctx, this.out.effects, layers, this.ctx.currentTime + .08);
+    }), now + .08);
   }
 
+  // ── la musique ──
   play(mood: Mood): void {
     if (mood === this.mood) return;
     this.mood = mood;
-    this.step = 0;
-    this.rumble?.stop();
-    this.rumble = null;
-    if (!this.ctx || !this.out) return;
-    this.next = this.ctx.currentTime + .35;
-    if (mood === "office") {
-      const s = this.ctx.createBufferSource(), low = this.ctx.createBiquadFilter(), n = this.ctx.createGain();
-      s.buffer = noiseBuffer(this.ctx); s.loop = true;
-      low.type = "lowpass"; low.frequency.value = 260;
-      n.gain.value = .1;
-      s.connect(low).connect(n).connect(this.out.music);
-      s.start();
-      this.rumble = { stop: () => { s.stop(); n.disconnect(); } };
-    }
+    this.hushed = 1;
+    if (!this.lines) return;
+    // au poste, la musique sort du petit haut-parleur ; ailleurs, elle est claire
+    const office = mood === "office";
+    this.slide(this.lines.set.frequency, office ? 150 : 40, 0.2);
+    this.slide(this.lines.wall.frequency, office ? 7200 : 16000, 0.2);
+    this.volume();
+    this.tune();
   }
-
-  private pump(): void {
-    if (this.ctx?.state !== "running" || !this.out || this.mood === "none") return;
-    const now = this.ctx.currentTime;
-    if (this.mood === "office") {
-      // de temps en temps, une machine à écrire au loin
-      if (now < this.next) return;
-      this.next = now + 4 + Math.random() * 7;
-      schedule(this.ctx, this.out.music, Array.from({ length: 4 + Math.floor(Math.random() * 6) }, (_, i): Layer => ({ noise: 1700 + Math.random() * 900, q: 5, at: i * (.1 + Math.random() * .04), d: .04, g: .3 })), now);
-      return;
+  /** Lance, change ou arrête le morceau selon l'écran et la station choisie. */
+  private tune(): void {
+    if (!this.ctx || !this.lines || !this.settings) return;
+    const s = this.settings, office = this.mood === "office";
+    const track: Track | null = s.muted || !s.music || this.mood === "none" || (office && !s.radio) ? null : office ? (STATIONS[s.station] ?? STATIONS[0]).id : MUSIC[this.mood as keyof typeof MUSIC];
+    if (track === this.wanted) return;
+    const search = office && this.wanted !== null && track !== null && this.playing !== null, turn = ++this.tuning;
+    this.wanted = track;
+    if (this.playing) {
+      const { source, gain } = this.playing;
+      this.slide(gain.gain, 0, office ? 0.05 : 0.25);
+      source.stop(this.ctx.currentTime + (office ? 0.3 : 1.4));
+      this.playing = null;
     }
-    if (this.next < now - .5) this.next = now + .1;
-    const tune = TUNES[this.mood], beat = 30 / tune.bpm;
-    for (; this.next < now + .2; this.next += beat) schedule(this.ctx, this.out.music, notesAt(tune, this.step++), this.next);
+    if (!track) return;
+    // entre deux stations, un peu de friture
+    const noise = search ? this.buffers.get("recherche") : null;
+    if (noise) {
+      const n = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      n.buffer = noise; g.gain.value = 0.5;
+      n.connect(g).connect(this.lines.set);
+      n.start();
+      this.log.push("recherche");
+    }
+    void Promise.all([this.load(`radio-${track}`), new Promise((r) => setTimeout(r, search ? 420 : 0))]).then(([buffer]) => {
+      if (turn !== this.tuning || !buffer || !this.ctx || !this.lines) return;
+      const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      gain.gain.value = 0;
+      this.slide(gain.gain, 1, 0.12);
+      source.connect(gain).connect(this.lines.set);
+      // comme une vraie station : l'émission continue pendant qu'on écoute les autres
+      source.start(0, office ? this.ctx.currentTime % buffer.duration : 0);
+      this.playing = { source, gain, track };
+      if (office) this.onRadio();
+    });
   }
+  /** La musique s'efface pendant un moment important (1 : normale). */
+  hush(x: number): void { this.hushed = x; if (this.ctx) this.volume(); }
+  /** Force du son de la radio, de 0 à 1 : la lumière du cadran bat avec. */
+  pulse(): number {
+    if (!this.playing || this.ctx?.state !== "running") return 0;
+    this.lines!.meter.getByteTimeDomainData(this.level as Uint8Array<ArrayBuffer>);
+    let m = 0;
+    for (const x of this.level) m = Math.max(m, Math.abs(x - 128));
+    return Math.min(1, m / 70);
+  }
+  state(): { ctx: string | undefined; track: Track | undefined; volume: number } { return { ctx: this.ctx?.state, track: this.playing?.track, volume: this.lines?.music.gain.value ?? 0 }; }
 }
 export const sound = new Sound();

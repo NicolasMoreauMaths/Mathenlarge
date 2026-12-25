@@ -3,7 +3,6 @@
 
 import { z } from "zod";
 import { Id, NonNegInt, PosInt, Text, uniqueList } from "./common.ts";
-import { Look } from "./visitors.ts";
 
 const Ids = uniqueList(Id).default([]);
 
@@ -50,7 +49,7 @@ export const HouseholdFile = z.strictObject({
   start_money: NonNegInt,
   /** la dette ne dépasse jamais ce montant : le reste est oublié */
   max_debt: NonNegInt,
-  family: z.array(z.strictObject({ id: Id, name: Text, look: Look, size: z.number().min(0.4).max(1).default(1) })).max(3),
+  family: z.array(z.strictObject({ id: Id, name: Text })).max(3),
   situations: z.array(Situation),
   expenses: z.array(Expense),
   /** ce qui arrive un soir donné, avant de payer ; `money` peut être négatif */

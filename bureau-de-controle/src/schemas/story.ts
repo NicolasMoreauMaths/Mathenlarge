@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { Id, NonNegInt, PosInt, Text, uniqueList } from "./common.ts";
-import { Look, Reply } from "./visitors.ts";
+import { Reply } from "./visitors.ts";
 
 const Flags = uniqueList(Id).default([]);
 
@@ -55,9 +55,9 @@ export const Encounter = z.strictObject({
   draw: Id.optional(),
   /** « cheffe », un visiteur ou une personne de `people` */
   who: Id,
-  /** déguisement : remplace le nom et une partie de l'apparence */
+  /** déguisement : un autre nom, d'autres images */
   name: Text.max(30).optional(),
-  disguise: Look.partial().optional(),
+  portrait: Id.optional(),
   says: Reply,
   document: z.strictObject({
     title: Text, lines: z.array(Text).min(1).max(5),
@@ -82,7 +82,7 @@ export const StoryFile = z.strictObject({
   project: z.strictObject({ label: Text, target: PosInt }),
   /** choix posé d'office quand une fin a déjà été vue dans une autre partie */
   returning: Id.optional(),
-  people: z.array(z.strictObject({ id: Id, name: Text.max(30), look: Look })),
+  people: z.array(z.strictObject({ id: Id, name: Text.max(30) })),
   /** la une du jour : la première dont la condition est remplie */
   mornings: z.array(z.strictObject({ day: PosInt, headline: Text, text: Text, ...condition })),
   /** brèves tirées au sort, deux par jour */

@@ -9,14 +9,16 @@ import { activeCodes, freshCodes } from "../engine/eligibility.ts";
 import { eveningOf, settleEvening } from "../engine/evening.ts";
 import { recordDay, recordEnding, recordStamp, unlock } from "../engine/profile.ts";
 import { busyVisitors, choose, encounterNow, morningOf, optionsOf, outcomeOf, progressOf } from "../engine/story.ts";
+import type { Encounter } from "../schemas/story.ts";
 import { createStore } from "../engine/store.ts";
 import { castDay } from "../scene/casting.ts";
-import { createScene } from "../scene/scene.ts";
+import type { Guest } from "../scene/casting.ts";
+import { prepareOffice } from "../scene/office.ts";
+import type { Person } from "../scene/office.ts";
+import { riverWindow } from "../scene/river.ts";
 import type { Career, Profile, Settings } from "../schemas/save.ts";
-import { boothScreen, workstation } from "./desk.ts";
-import type { Booth } from "./desk.ts";
-import { dialog, dialogOpen, fill, h, iconButton } from "./dom.ts";
-import { encounterStation, personOf } from "./encounter.ts";
+import { Desk, ruleCard } from "./desk.ts";
+import { dialog, dialogOpen, fill, h, icon, iconButton } from "./dom.ts";
 import { eveningPage, nightPage } from "./evening.ts";
 import { briefingPage, homePage, ticketPage } from "./pages.ts";
 import { applySettings, settingsDialog } from "./settings.ts";
@@ -34,9 +36,8 @@ let career: Career | null;
 let cleanup = () => {};
 /** l'élève est-il en train de contrôler une copie ? (sinon le chrono attend) */
 let working = false;
-let clock: HTMLElement | null = null;
 /** le guichet de la journée : il reste affiché d'une copie à l'autre */
-let booth: Booth | null = null;
+let booth: { desk: Desk; guests: Guest[] } | null = null;
 
 career = store.loadCareer(content);
 let profile: Profile = store.loadProfile();
@@ -57,7 +58,8 @@ function setSettings(s: Settings) {
   settings = s;
   store.saveSettings(s);
   applySettings(s);
-  for (const b of document.querySelectorAll(".btn.sound")) paintMute(b);
+  for (const b of document.querySelectorAll(".icon-btn.sound")) paintMute(b);
+  booth?.desk.refresh();
 }
 const openSettings = () => settingsDialog(content, settings, setSettings, () => {
   store.clearAll();
@@ -71,17 +73,17 @@ function paintMute(b: Element) {
   b.setAttribute("aria-label", settings.muted ? content.texts.settings.sound_off : content.texts.settings.sound_on);
 }
 const toggleMute = () => setSettings({ ...settings, muted: !settings.muted });
-/** boutons « son » et « réglages » de la barre du bureau */
-function barButtons(): HTMLElement[] {
+/** Le petit menu en haut à gauche des pages : le même partout. */
+function corner(atHome: boolean): HTMLElement {
   const mute = iconButton("sound", "", toggleMute);
   paintMute(mute);
-  return [mute, iconButton("gear", content.texts.settings.title, openSettings)];
+  return h("nav", { class: "corner" }, !atHome && iconButton("home", content.texts.common.home, () => home()), !atHome && iconButton("help", content.texts.common.help, help), mute, !atHome && iconButton("gear", content.texts.settings.title, openSettings));
 }
 document.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() !== "m" || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as HTMLElement).matches("input[type=text]")) return;
   toggleMute();
 });
-document.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest?.(".btn, summary, .option")) sound.effect("click"); }, true);
+document.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest?.(".btn, summary, .option, .tile, .corner button, .strip button, .more")) sound.effect("click"); }, true);
 
 function save() {
   if (career && !store.saveCareer(career)) notice = content.texts.common.no_storage;
@@ -92,7 +94,13 @@ function show(el: HTMLElement, stop: () => void = () => {}) {
   cleanup();
   cleanup = stop;
   root.replaceChildren(el);
+  document.documentElement.classList.toggle("at-desk", el.classList.contains("office"));
   focusTop(el);
+}
+/** Une page hors du guichet, avec le petit menu dans le coin. */
+function page(el: HTMLElement, stop?: () => void, atHome = false) {
+  el.prepend(corner(atHome));
+  show(el, stop);
 }
 function focusTop(el: HTMLElement) {
   window.scrollTo(0, 0);
@@ -111,9 +119,9 @@ function help() {
 function home(fresh = false) {
   working = false;
   sound.play("title");
-  show(homePage(content, career, career && progressOf(content, career), profile, notice, fresh, {
+  page(homePage(content, career, career && progressOf(content, career), profile, notice, fresh, {
     start: (o) => {
-      const go = () => { update(newCareer(content, { ...o, returning: profile.endings.length > 0 })); show(introPage(content, { done: () => morning(1) })); };
+      const go = () => { update(newCareer(content, { ...o, returning: profile.endings.length > 0 })); page(introPage(content, { done: () => morning(1) })); };
       if (!career?.history.length && !career?.current?.stamped.length || outcomeOf(content, career!)) go();
       else dialog(t().home.replace_title, [h("p", {}, t().home.replace_text)], [{ label: t().home.replace_ok, primary: true, act: go }, { label: t().common.cancel }]);
     },
@@ -123,7 +131,7 @@ function home(fresh = false) {
     setStrict: (strict) => update({ ...career!, strict }),
     help, rewind: goBack, ending, settings: openSettings,
     endings: () => endingsDialog(content, profile), achievements: () => trophiesDialog(content, profile),
-  }));
+  }), undefined, true);
 }
 
 /** Repartir du matin d'un jour déjà joué. */
@@ -135,61 +143,79 @@ function goBack(day: number) {
 function morning(day: number) {
   working = false;
   sound.play("title");
-  sound.effect("page");
-  show(morningPage(content, morningOf(content, career!, day), progressOf(content, career!), { next: () => briefing(day), home: () => home() }));
+  sound.effect("fiche");
+  prepareOffice(); // le guichet se charge pendant la lecture du journal
+  const m = morningPage(content, morningOf(content, career!, day), progressOf(content, career!), { next: () => briefing(day) });
+  page(m.el, m.stop);
 }
 
 function briefing(day: number) {
   working = false;
-  show(briefingPage(content, career!, directiveOf(content, day), () => { update(openDay(content, career!, day)); desk(); }, () => home()));
+  prepareOffice();
+  page(briefingPage(content, career!, directiveOf(content, day), () => { update(openDay(content, career!, day)); desk(); }));
 }
 
 // ── le bureau ──
-function openBooth(c: Career): Booth {
-  const today = c.current!, directive = directiveOf(content, today.day);
-  const before = content.directives.filter((d) => d.day < today.day).reduce((n, d) => n + d.dossier_count, 0);
-  const guests = castDay(content.visitors, { seed: c.seed, day: today.day, count: today.pile.length, before, run: c.history.length + c.story.tries, busy: today.day === c.next_day ? busyVisitors(content, today.day) : [] });
-  const scene = createScene(content, guests, content.visitors.souvenirs.filter((s) => c.home.souvenirs.includes(s.kind)), (s) => sound.voice(s.name, s.look.head, s.text));
-  clock = timeLeft(today) === null ? null : h("p", { class: "clock" });
-  const b = boothScreen(content, scene, {
-    day: fill(t().common.day, { n: today.day }), title: directive.title, clock, help, extras: barButtons(), home: () => { save(); home(); },
-  });
-  show(b.el, () => { b.destroy(); booth = null; });
-  return b;
+/** L'inconnu au masque, Monsieur Presque ou un habitant : son portrait, son nom, sa voix. */
+function personOf(e: Encounter): Person {
+  const v = content.visitors.visitors.find((x) => x.id === e.who), p = content.story.people.find((x) => x.id === e.who);
+  if (v) return { portrait: e.portrait ?? v.portrait ?? v.id, name: v.name, voice: v.voice };
+  if (p) return { portrait: e.portrait ?? p.id, name: p.name, voice: "human" };
+  return { portrait: "cheffe", name: content.texts.scene.chief, voice: "human" };
 }
 
-function desk() {
+function openBooth(c: Career): { desk: Desk; guests: Guest[] } {
+  const today = c.current!, directive = directiveOf(content, today.day), counted = today.day === c.next_day;
+  const before = content.directives.filter((d) => d.day < today.day).reduce((n, d) => n + d.dossier_count, 0);
+  const guests = castDay(content.visitors, { seed: c.seed, day: today.day, count: today.pile.length, before, run: c.history.length + c.story.tries, busy: counted ? busyVisitors(content, today.day) : [] });
+  const people = guests.slice(today.stamped.length).map((g) => g.visitor.portrait ?? g.visitor.id), meeting = encounterNow(content, c);
+  const d = new Desk({
+    content, day: today.day, title: directive.title, timed: timeLeft(today) !== null,
+    souvenirs: content.visitors.souvenirs.filter((s) => c.home.souvenirs.includes(s.kind)),
+    settings: () => settings, change: (part) => setSettings({ ...settings, ...part }),
+    status: () => {
+      const now = career!, s = now.current!;
+      // en mode strict, un solde qui bouge donnerait la correction
+      const money = now.strict || !counted ? now.balance : applyPay(now.balance, netPay(s.stamped) + s.extra, content.minBalance);
+      return { done: s.stamped.length, total: s.pile.length, money, note: !counted ? t().desk.training : now.strict ? t().desk.strict : null };
+    },
+    menu: {
+      home: () => { save(); home(); }, help, mute: toggleMute, settings: openSettings,
+      rules: () => dialog(t().desk.notebook, [h("ul", { class: "rule-list" }, activeCodes(content, directive, today.level).map((x) => ruleCard(content, x, today.day > 1 && freshCodes(content, directive).includes(x), today.level)))], [{ label: t().common.close, primary: true }], "large-dialog"),
+    },
+  }, people, meeting ? personOf(meeting).portrait : people[0] ?? null, today.stamped.length / Math.max(1, today.pile.length));
+  // par les fenêtres du hall, on voit le pont tel qu'il est ce matin
+  const start = c.checkpoints.find((x) => x.day === today.day);
+  void riverWindow(progressOf(content, start ? { ...c, current: null, history: start.history, story: start.story } : { ...c, current: null }).pieces).then((v) => d.office.decor.put("river", v));
+  const el = d.office.el;
+  show(el, () => { d.destroy(); booth = null; });
+  for (const b of el.querySelectorAll(".icon-btn.sound")) paintMute(b);
+  return { desk: d, guests };
+}
+
+async function desk() {
   const c = career!, today = c.current!;
   const meeting = encounterNow(content, c), dossier = currentDossier(content, today);
   working = false;
   if (!meeting && !dossier) { ticket(); return; }
   sound.play("office");
-  if (!booth) sound.effect("shutter", .15);
-  const directive = directiveOf(content, today.day), counted = today.day === c.next_day;
-  booth ??= openBooth(c);
+  if (!booth) sound.effect("shutter", 0.15);
+  const directive = directiveOf(content, today.day), { desk: d, guests } = (booth ??= openBooth(c)), i = today.stamped.length;
   showClock();
+  await d.opened;
+  if (d.gone) return;
+  const part = i / Math.max(1, today.pile.length - 1), portraitOf = (g: Guest | undefined) => (g ? g.visitor.portrait ?? g.visitor.id : null);
   if (meeting) {
-    booth.place(encounterStation({
-      content, scene: booth.scene, encounter: meeting, options: optionsOf(content, c, meeting), timed: timeLeft(today) !== null && dossier !== null, next: desk,
+    void d.meet({
+      encounter: meeting, person: personOf(meeting), options: optionsOf(content, c, meeting), timed: timeLeft(today) !== null && dossier !== null, part, next: desk,
       choose: (choice) => { update(choose(content, career!, meeting, choice)); track(profile); },
-    }));
-    sound.effect(meeting.document.fake_stamp ? "mystery" : "bell");
-    booth.scene.visit({ ...personOf(content, meeting), text: meeting.says }, today.stamped.length);
-    focusTop(booth.el);
+    });
     return;
   }
-  if (!dossier) return;
-  booth.place(workstation({
-    content, dossier, directive, scene: booth.scene, level: today.level,
-    codes: activeCodes(content, directive, today.level),
-    fresh: today.day > 1 ? freshCodes(content, directive) : [],
-    strict: c.strict,
-    status: () => {
-      const s = career!.current!;
-      // en mode strict, un solde qui bouge donnerait la correction
-      const money = c.strict || !counted ? c.balance : applyPay(c.balance, netPay(s.stamped) + s.extra, content.minBalance);
-      return { done: s.stamped.length, total: s.pile.length, money, note: !counted ? t().desk.training : c.strict ? t().desk.strict : null };
-    },
+  void d.inspect({
+    dossier: dossier!, directive, guest: guests[i]!, part, nextPortrait: portraitOf(guests[i + 1]),
+    codes: activeCodes(content, directive, today.level), fresh: today.day > 1 ? freshCodes(content, directive) : [], strict: c.strict,
+    ready: () => { working = true; },
     stamp: (input) => {
       const out = stamp(content, career!.current!, input);
       if (out.ok) {
@@ -199,17 +225,12 @@ function desk() {
       }
       return out;
     },
-    nextLabel: () => (isDayOver(career!.current!) && !encounterNow(content, career!) ? t().desk.finish : t().desk.next),
     next: desk,
-  }));
-  sound.effect("bell");
-  booth.scene.call(today.stamped.length);
-  focusTop(booth.el);
-  working = true;
+  });
 }
 
 function showClock() {
-  const left = career?.current ? timeLeft(career.current) : null;
+  const left = career?.current ? timeLeft(career.current) : null, clock = booth?.desk.clock;
   if (!clock || left === null) return;
   const s = Math.ceil(left / 1000), low = s <= 60;
   const time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -217,7 +238,7 @@ function showClock() {
   clock.dataset.time = time;
   if (working && s <= 10) sound.effect("tick");
   clock.classList.toggle("low", low);
-  clock.replaceChildren(h("span", {}, low ? t().desk.clock_low : t().desk.clock), h("strong", {}, time));
+  clock.replaceChildren(icon("clock"), h("span", { class: "unseen" }, low ? t().desk.clock_low : t().desk.clock), h("strong", {}, time));
 }
 
 let last = performance.now();
@@ -230,7 +251,7 @@ setInterval(() => {
   career = { ...career, current: tick(before, Math.min(ms, 1000)) };
   if (Math.floor(before.elapsed_ms / 5000) !== Math.floor(career.current!.elapsed_ms / 5000)) save();
   showClock();
-  if (isDayOver(career.current!)) { save(); sound.effect("shutter"); desk(); }
+  if (isDayOver(career.current!)) { save(); sound.effect("shutter"); void desk(); }
 }, 250);
 window.addEventListener("pagehide", save);
 
@@ -239,17 +260,17 @@ function ticket() {
   working = false;
   // la journée n'est close qu'en quittant le ticket : recharger la page le réaffiche
   const { summary, career: closed } = closeDay(content, career!);
-  const strict = career!.strict;
-  sound.effect("print");
-  sound.effect("pay", .8);
+  const strict = career!.strict, c = career!, start = c.checkpoints.find((x) => x.day === summary.day);
   const leave = (then: () => void) => () => { update(closed); track(recordDay(profile, summary, strict)); then(); };
   const due = summary.counted && closed.evening !== null, canContinue = !isCareerOver(content, closed);
-  show(ticketPage(content, summary, career!.current!.stamped, career!.current!.level, {
+  const now = progressOf(content, c), before = start ? progressOf(content, { ...c, current: null, history: start.history, story: start.story }).pieces : now.pieces;
+  sound.play("home");
+  const p = ticketPage(content, summary, c.current!.stamped, c.current!.level, strict, { before, after: now.pieces, target: now.target }, {
     evening: due ? leave(evening) : null,
-    next: summary.counted && !due && canContinue ? leave(() => morning(closed.next_day)) : null,
+    next: summary.counted && !due ? leave(canContinue ? () => morning(closed.next_day) : ending) : null,
     replay: leave(() => briefing(summary.day)),
-    home: leave(() => home()),
-  }));
+  });
+  page(p.el, p.stop);
 }
 
 // ── le soir ──
@@ -258,21 +279,16 @@ function evening() {
   sound.play("home");
   sound.effect("door");
   const e = eveningOf(content, career!, career!.evening!);
-  show(eveningPage(content, e, {
+  page(eveningPage(content, e, {
     settle: (choice) => {
       const { career: c, report } = settleEvening(content, career!, choice);
       update(c);
       track(profile);
-      // les pièces du jour : ce qui a changé depuis le point de reprise de ce matin
-      const start = c.checkpoints.find((x) => x.day === e.day), progress = progressOf(content, c);
-      const today = start ? progress.pieces - progressOf(content, { ...c, history: start.history, story: start.story }).pieces : 0;
-      if (today > 0) sound.effect("build", .5);
       const over = isCareerOver(content, c);
-      show(nightPage(content, report, c.home.situations, [...e.required, ...e.optional.filter((x) => choice.expenses.includes(x.id))], { progress, today }, {
-        next: over ? ending : () => morning(c.next_day), label: over ? t().evening.last_night : fill(t().ticket.next_day, { n: c.next_day }), home: () => home(),
+      page(nightPage(content, report, c.home.situations, [...e.required, ...e.optional.filter((x) => choice.expenses.includes(x.id))], progressOf(content, c), {
+        next: over ? ending : () => morning(c.next_day), label: over ? t().evening.last_night : fill(t().ticket.next_day, { n: c.next_day }),
       }));
     },
-    home: () => home(),
   }));
 }
 
@@ -285,8 +301,8 @@ function ending() {
   sound.play(progress.done || c.home.goal > 0 ? "end" : "home");
   if (progress.done) sound.effect("whistle", .4);
   track(recordEnding(profile, outcome.ending.id));
-  show(endingPage(content, c, outcome, progress, { isNew, count: profile.endings.length }, {
-    rewind: goBack, home: () => home(), endings: () => endingsDialog(content, profile),
+  page(endingPage(content, c, outcome, progress, { isNew, count: profile.endings.length }, {
+    rewind: goBack, endings: () => endingsDialog(content, profile),
     restart: () => home(true),
   }));
 }

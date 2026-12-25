@@ -22,8 +22,8 @@ npm run dev          # idem, et l'ouvre sur http://localhost:4174
 ```
 
 `index.html`, `sw.js` et `manifest.webmanifest` sont **fabriqués** par `npm run build` : ne pas les
-modifier à la main. Pour installer le jeu ailleurs (ENT, clé USB), copier ces trois fichiers, `icons/` et
-`licences.txt`. `index.html` suffit pour jouer, même sans connexion ; dans ce cas, mettre `"site": null`
+modifier à la main. Pour installer le jeu ailleurs (ENT, clé USB), copier ces trois fichiers,
+`icons/`, `images/`, `sons/` et `licences.txt`. Pour une copie hors du site, mettre `"site": null`
 dans `texts.json` avant de construire, pour retirer le lien vers Mathenlarge.
 
 `npm run validate -- --strict` échoue aussi sur les avertissements ; `--json` donne un rapport

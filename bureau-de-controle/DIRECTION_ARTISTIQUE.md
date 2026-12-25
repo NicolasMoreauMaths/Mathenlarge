@@ -1,6 +1,6 @@
 # Direction artistique : bureau administratif rétro-moderne
 
-Demandée par Nicolas le 23/12/2026. À appliquer à l'étape 3 (interface).
+Demandée par Nicolas le 23/12/2026, refaite en 3D à sa demande les jours suivants.
 
 ## Palette
 
@@ -36,47 +36,41 @@ Contrastes mesurés (il faut au moins 4,5 pour du texte courant, 3 pour du grand
   tampons, règles, ticket. Les deux polices sont déjà hébergées dans `polices/google/`.
 - **Serif lisible ou sans-serif nette** : énoncés, lignes de calcul, explications.
 
-## Textures et détails (CSS seul, aucun fichier lourd)
+## Un seul monde, en trois dimensions
 
-- léger grain de papier sur les copies ;
-- bordures franches, très peu d'arrondi, esprit formulaire ;
-- trombones ou onglets colorés pour les directives ;
-- ticket de fin de journée en reçu de caisse, bord dentelé.
+Depuis décembre 2026, tous les écrans partagent le même décor : images de synthèse faites avec des modèles libres
+(CC0, auteurs dans `licences.txt` et `sons/credits.txt`), rangées dans `images/` et `sons/`.
 
-## Micro-interactions
+- **Le guichet** (`src/scene/decor.ts`, `src/scene/office.ts`, `src/ui/desk.ts`) : le visiteur entre, se présente à la vitre, pose sa
+  copie ; la caméra descend sur le bureau. Tout se fait sur la copie : surligner la ligne, cocher le motif sur la
+  fiche agrafée, tamponner. Une faute donne un ticket d'avertissement imprimé, à signer, puis épinglé au tableau.
+- **La radio** (`src/ui/radio.ts`) est un objet du bureau : on la prend en main pour changer de station (touche T) ou de volume.
+- **Le fleuve** (`src/scene/river.ts`) : matin, chantier du soir et nuit. Les grues posent les pièces gagnées **en fin de
+  journée**, jamais pendant les copies. En face, la maison éclairée est le but du voyage.
+- **Le salon** (`src/scene/room.ts`) : les dépenses cochées changent l'image tout de suite.
+- **Les objets achetés** le soir sont sur le guichet le lendemain, de face comme de dessus.
+- Sans carte graphique, le même décor s'affiche en images fixes.
 
-- tampon : légère inclinaison et impact quand il frappe la copie ;
-- ligne choisie : surlignage fluo discret ;
-- dossier suivant : glissement rapide sur le bureau ;
-- tout est coupé si l'appareil demande moins d'animations (`prefers-reduced-motion`) ou si le
-  réglage « Animations » est décoché.
+## Bulles
 
-## Le guichet et ses visiteurs
+- la pointe vise la personne qui parle ; la bulle se place à côté du visage sur ordinateur, dessous sur téléphone ;
+- jamais hors de l'écran, sous un papier ou sur les boutons, et rien ne se pose par-dessus une bulle.
 
-Ajoutés à la demande de Nicolas : on doit voir son bureau et les gens qui passent, pas seulement des copies.
+## Mouvement
 
-- une bande en haut de l'écran : fenêtre du guichet (visiteur en buste, bulle), hall avec la file
-  d'attente, comptoir avec les objets achetés ; dessous, le bureau en bois et la copie ;
-- personnages dessinés au trait, aplats de couleur, un seul dessin pour le buste et le personnage en pied ;
-- le hall suit la journée : horloge murale, couleur du ciel ; on revoit partir ceux qui ont été servis ;
-- la bande prend environ un quart de l'écran, et rien ne bouge près des calculs.
+- tout est coupé si l'appareil demande moins d'animations (`prefers-reduced-motion`) ou si le réglage « Animations »
+  est décoché ;
+- rien ne bouge près des calculs pendant qu'on les lit.
 
 ## Contrainte prioritaire
 
 Lisibilité des calculs et des fractions sur tablette et PC de collège : le grain et les ombres ne
 passent jamais sous un calcul au point de gêner. Ni flou, ni effet d'écran cathodique, ni police fantaisie.
+Sur ordinateur, aucun écran ne défile.
 
-## Le soir à la maison
+## Le ton
 
-Même trait et mêmes aplats que le guichet : un salon en bande, une table, la famille, la nuit par la fenêtre.
-Le décor suit les choix du joueur (soupe fumante, radiateur allumé, givre, couverture), mais tout est aussi
-écrit en toutes lettres dessous. Le ton reste tendre : rien de grave n'arrive à personne, et tout se répare.
-
-## Le pont, la gazette et les fins
-
-- un seul paysage pour toute l'histoire : le fleuve, les deux rives et le pont, qui se construit des deux côtés ; ce
-  qui manque est en pointillé. Jour, aube ou nuit selon le moment ;
-- la gazette du matin et le courrier sont des papiers posés sur le tapis ;
+- le soir reste tendre : rien de grave n'arrive à personne, tout se répare, et chaque effet est aussi écrit en toutes lettres ;
 - les faux documents portent un faux tampon violet, pointillé et de travers : jamais confondu avec les vrais ;
-- le ton est absurde et gentil, sans politique ; la société secrète aime les ronds, pas le mal ;
-- sons courts et mats (bois, papier, sonnette) ; pas de mélodie pendant les calculs, seulement la rumeur du hall.
+- l'absurde est gentil, sans politique ; la société secrète aime les ronds, pas le mal ;
+- bruitages courts et mats (bois, papier, sonnette, imprimante, crayon) ; musique entraînante, jamais endormante.

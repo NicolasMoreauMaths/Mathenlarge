@@ -6,12 +6,12 @@ import { castDay, reaction } from "../src/scene/casting.ts";
 import { VisitorsFile } from "../src/schemas/visitors.ts";
 
 const visitor = (id: string) => ({
-  id, name: id, look: { skin: "#aabbcc", top_color: "#112233" }, arrive: [`${id}-a`, `${id}-b`], approved: [`${id}-oui`], rejected: [`${id}-non`],
+  id, name: id, arrive: [`${id}-a`, `${id}-b`], approved: [`${id}-oui`], rejected: [`${id}-non`],
 });
 const file = VisitorsFile.parse({
-  version: 1, chief: { skin: "#aabbcc", top_color: "#112233" }, visitors: ["a", "b", "c", "d", "e"].map(visitor), wronged: ["injuste"], missed: ["ratée"],
+  version: 1, chief: { false_alarm: ["x"], missed: ["x"], wrong_reason: ["x"], wrong_line: ["x"] }, visitors: ["a", "b", "c", "d", "e"].map(visitor), wronged: ["injuste"], missed: ["ratée"],
   scripted: [{ day: 2, position: 3, visitor: "a", arrive: "encore moi" }],
-  souvenirs: [{ kind: "plant", label: "plante", price: 30 }, { kind: "mug", label: "tasse", price: 10 }],
+  souvenirs: [{ kind: "plant", label: "plante", price: 30, says: "x" }, { kind: "mug", label: "tasse", price: 10, says: "x" }],
 });
 const cast = (o = {}) => castDay(file, { seed: "X", day: 1, count: 4, before: 0, run: 0, ...o });
 

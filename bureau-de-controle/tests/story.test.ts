@@ -16,7 +16,7 @@ import { expire, fakeContent, perfect, play, withToday, wrong } from "./helpers.
 const base = fakeContent();
 const meet = (id: string, extra: object) => ({ id, day: 1, who: "ami", says: "…", document: { title: "t", lines: ["l"] }, choices: [{ label: "bof", reply: "ok" }], ...extra });
 const story = StoryFile.parse({
-  ...base.story, goal: { ...base.story.goal, count: 2 }, returning: "revenu", people: [{ id: "ami", name: "Ami", look: { skin: "#aabbcc", top_color: "#112233" } }],
+  ...base.story, goal: { ...base.story.goal, count: 2 }, returning: "revenu", people: [{ id: "ami", name: "Ami" }],
   mornings: [{ day: 2, min_rate: 50, headline: "bien", text: "t" }, { day: 2, headline: "mal", text: "t" }], briefs: ["a", "b", "c", "d"],
   encounters: [
     meet("don", { before: 2, choices: [{ label: "donner", money: -8, pieces: 2, sets: ["genereux"], reply: "merci" }, { label: "non", reply: "tant pis" }] }),

@@ -20,7 +20,7 @@ export function settingsDialog(content: Content, current: Settings, change: (s: 
     return h("label", { class: "slider" }, h("span", {}, t[key]), out, h("input", {
       type: "range", min: 0, max: 100, step: 5, value: s[key],
       oninput: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); out.textContent = `${v}\u00a0%`; set({ [key]: v }); },
-      onchange: () => { if (key === "effects") sound.effect("stamp"); },
+      onchange: () => { if (key === "effects") sound.effect("tampon-valide"); },
     }));
   };
   const check = (key: "muted" | "voices" | "motion" | "large_text") => h("label", { class: "switch" },
