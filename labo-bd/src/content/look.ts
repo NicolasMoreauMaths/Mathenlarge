@@ -20,6 +20,7 @@ export function neededPoses(c: Bank): { panels: Set<string>; stage: Set<string> 
   for (const a of c.arcs) {
     need("hero", "héros", a.cover.hero_pose); need(a.adversary, member(a.adversary)!.costumes[0]!.id, a.cover.adversary_pose);
     for (const s of a.scenes) for (const p of s.comic_panels) for (const x of p.actors) need(x.who, panelCostume(c.casting, s, x), x.pose);
+    for (const s of a.scenes) for (const { interaction: i } of s.escape_clues) if (i.type === "compare") for (const { picture: q } of i.items) if (q.type === "cast") need(q.who, q.costume, q.pose);
     for (const p of a.finale_panels) for (const x of p.actors) need(x.who, panelCostume(c.casting, null, x), x.pose);
     for (const s of a.scenes) for (const x of s.stage.actors) if (x.sprite === "hero" || member(x.sprite)) for (const k of x.costumes) for (const pose of STAGE_POSES) for (const w of x.sprite === "hero" ? heroes : [x.sprite]) stage.add([w, k, pose].join("|"));
   }
@@ -33,6 +34,9 @@ export function neededPoses(c: Bank): { panels: Set<string>; stage: Set<string> 
 export const SUPPORT_KINDS = ["affiche", "post-it", "étiquette", "plan", "carnet", "page-déchirée", "machine", "écran", "photo", "objet"] as const;
 export const BUTTON_LOOKS = ["jaune", "rouge", "bleu", "vert", "papier", "violet", "nuit"] as const;
 export const STICKERS = ["loupe", "carnet", "ampoule", "cadenas", "cadenas-ouvert", "boite", "drapeau", "corbeille"] as const;
+/** Objets à manipuler pendant l'enquête. */
+export const TOOLS = ["eponge", "crayon", "bouton", "cadran", "roue-1", "roue-2", "roue-3", "axe", "fiche", "prise", "prise-allumee", "fleau", "pied", "plateau", "poids", "manivelle", "socle", "tiroir", "tiroir-ouvert", "touche-0", "touche-1", "touche-2", "touche-3", "touche-4",
+  "tuyau-droit", "tuyau-coude", "tuyau-te", "tuyau-croix", "tuyau-droit-plein", "tuyau-coude-plein", "tuyau-te-plein", "tuyau-croix-plein", "interrupteur", "ampoule", "ampoule-eteinte", "papier", "pigeon", "mouche", "robot", "noeud", "doigt", "loupe"] as const;
 export const poseFile = (dir: "persos" | "scene", id: string): string => { const [w, k, p] = id.split("|") as [string, string, string]; return `${dir}/${castKey(w, k, p).replaceAll("/", "-")}.webp`; };
 /** Tous les fichiers que le jeu peut demander. */
 export function neededImages(c: Bank): string[] {
@@ -40,7 +44,7 @@ export function neededImages(c: Bank): string[] {
   return [
     ...c.rules.backdrops.map((b) => `lieux/${b.id}.webp`), ...[...panels].map((x) => poseFile("persos", x)), ...[...stage].map((x) => poseFile("scene", x)),
     ...scenes.flatMap((s) => [...s.stage.zones.flatMap((z) => ["on", "off"].map((o) => `zones/${s.id}-${z.id}-${o}.webp`)), ...s.escape_clues.map((k) => `indices/${s.id}-${k.id}.webp`)]),
-    ...c.rules.props.flatMap((x) => x.costumes.map((k) => `zones/${x.id}-${slug(k)}.webp`)), ...SUPPORT_KINDS.map((k) => `ui/support-${slug(k)}.webp`), ...BUTTON_LOOKS.map((k) => `ui/bouton-${k}.webp`), ...STICKERS.map((k) => `ui/${k}.webp`),
+    ...c.rules.props.flatMap((x) => x.costumes.map((k) => `zones/${x.id}-${slug(k)}.webp`)), ...SUPPORT_KINDS.map((k) => `ui/support-${slug(k)}.webp`), ...BUTTON_LOOKS.map((k) => `ui/bouton-${k}.webp`), ...STICKERS.map((k) => `ui/${k}.webp`), ...TOOLS.map((k) => `outils/${k}.webp`),
     ...c.rules.ranking.thresholds.map((t) => `ui/rang-${t.rank}.webp`), ...c.achievements.flatMap((a) => [`ui/succes-${a.id}.webp`, `ui/succes-${a.id}-gris.webp`]), "ui/titre.webp", "ui/icone-192.png", "ui/icone-512.png", "ui/icone-maskable-512.png", "ui/icone-180.png",
   ];
 }

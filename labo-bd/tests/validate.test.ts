@@ -3,21 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { countBlocks } from "../src/content/ast-tools.ts";
 import { encode } from "../src/content/clue-check.ts";
-import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
-
-const raw = readRawContent();
-type Bank = any; // les banques sont abîmées exprès : leur type ne tient plus
-
-/** Abîme une copie des banques et rend les messages d'erreur obtenus. */
-function errorsAfter(change: (b: { palette: Bank; casting: Bank; achievements: Bank; guide: Bank; rules: Bank; audio: Bank; arcs: { file: string; data: Bank }[]; scene: (id: string) => Bank }) => void): string {
-  const copy = structuredClone(raw) as unknown as Parameters<typeof change>[0];
-  copy.scene = (id) => copy.arcs.flatMap((a) => a.data.scenes).find((s: Bank) => s.id.startsWith(id)) ?? assert.fail(`scène ${id} introuvable`);
-  change(copy);
-  const r = validateContent(copy);
-  assert.equal(r.ok, false, "l'erreur est passée inaperçue");
-  return r.issues.filter((i) => i.level === "error").map((i) => `${i.where} : ${i.message}`).join("\n");
-}
+import { errorsAfter, raw, type Bank } from "./broken.ts";
 
 test("le contenu livré est valide, sans avertissement", () => {
   const r = validateContent(raw);
@@ -41,7 +28,7 @@ test("enquête : réponse impossible à déduire, indices bloqués, code faux", 
   assert.match(errorsAfter((b) => { b.scene("6e-05").escape_clues[1].requires = ["plaque-croquis"]; }), /s'attendent l'un l'autre/);
   assert.match(errorsAfter((b) => { b.scene("4e-02").escape_clues[2].interaction.coded = "WRF WRG"; }), /code faux/);
   assert.match(errorsAfter((b) => { b.scene("6e-05").graduated_hints[0].text = "Le message est LAMPE."; }), /contient la réponse/);
-  assert.match(errorsAfter((b) => { b.scene("5e-01").escape_clues[0].text = "Une marche : plein de pas."; }), /n'est pas écrit sur l'indice/);
+  assert.match(errorsAfter((b) => { b.scene("5e-01").escape_clues[0].interaction.hidden_text = "Une marche : plein de pas."; }), /n'est pas écrit sur l'indice/);
 });
 
 test("scripts : bloc inconnu, trop avancé, mal emboîté, case vide, boîte inexistante", () => {

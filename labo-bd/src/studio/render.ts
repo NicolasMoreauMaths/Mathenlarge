@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUTTON_LOOKS, castKey, neededPoses, poseFile, slug, STICKERS, SUPPORT_KINDS } from "../content/look.ts";
+import { BUTTON_LOOKS, castKey, neededPoses, poseFile, slug, STICKERS, SUPPORT_KINDS, TOOLS } from "../content/look.ts";
 import { readRawContent } from "../content/load-node.ts";
 import { validateContent } from "../content/validate.ts";
 import { CONTENT_ICONS } from "../ui/icons.ts";
@@ -33,6 +33,7 @@ for (const x of c.rules.props) for (const k of x.costumes) prop(`zones/${x.id}-$
 for (const k of SUPPORT_KINDS) prop(`ui/support-${slug(k)}.webp`, null, "", "support", k);
 for (const k of BUTTON_LOOKS) prop(`ui/bouton-${k}.webp`, null, "", "button", k);
 for (const t of c.rules.ranking.thresholds) prop(`ui/rang-${t.rank}.webp`, null, "", "rankMedal", t.rank);
+for (const k of TOOLS) prop(`outils/${k}.webp`, null, "", "tool", k);
 for (const k of STICKERS) prop(`ui/${k}.webp`, null, "", "sticker", k);
 const COLORS = ["#E5337A", "#1F9EB5", "#5B2FA8", "#2A9D8F", "#F2542D", "#3A86FF"];
 for (const [i, a] of c.achievements.entries()) { const svg = readFileSync(join(ROOT, `node_modules/@phosphor-icons/core/assets/fill/${CONTENT_ICONS[a.icon]}-fill.svg`), "utf8"), d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(" "); for (const won of [true, false]) prop(`ui/succes-${a.id}${won ? "" : "-gris"}.webp`, null, "", "badge", d, 256, COLORS[i % COLORS.length], won); }

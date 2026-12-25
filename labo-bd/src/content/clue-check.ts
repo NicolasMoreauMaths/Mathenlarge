@@ -1,5 +1,6 @@
 // L'enquête doit être juste : chaque indice s'ouvre, chaque information y est écrite, et le verrou s'en déduit.
 import type { CipherSpec, Derivation, EscapeClue, FactValue, Scene } from "../schemas/index.ts";
+import { differences, grilleRead, pipeFlow, rightGesture } from "../engine/gestures.ts";
 import { findCycle } from "./loop-check.ts";
 import { plainText, sameAnswer } from "./text.ts";
 import type { Say } from "./types.ts";
@@ -18,7 +19,7 @@ export function encode(plain: string, c: CipherSpec): string {
 /** Tout ce qu'on peut lire sur un indice, une fois le geste d'enquête fait. */
 export function readable(c: EscapeClue): string {
   const i = c.interaction;
-  const more = i.type === "flip" ? i.back_text : i.type === "lamp" ? i.hidden_text : i.type === "assemble" ? i.pieces.join(" ") : i.type === "decode" ? i.plain : "";
+  const more = "hidden_text" in i ? i.hidden_text : i.type === "flip" ? i.back_text : i.type === "assemble" ? i.pieces.join(" ") : i.type === "decode" ? i.plain : "";
   return `${c.text} ${more}`;
 }
 
@@ -43,6 +44,37 @@ export function derive(d: Derivation, facts: ReadonlyMap<string, FactValue>): st
 export const factsUsed = (d: Derivation): string[] =>
   "facts" in d ? [...d.facts] : d.op === "count_greater" ? [d.fact, d.than] : d.op === "count_equal" ? [d.fact, d.to] : [d.fact];
 
+/** Un casse-tête doit avoir une solution, ne pas être déjà résolu, et servir à quelque chose. */
+function checkGesture(c: EscapeClue, scene: Scene, say: (message: string) => void): void {
+  const i = c.interaction, right = rightGesture(i, c.id), off = (list: readonly number[], n: number) => list.some((k) => k >= n);
+  if (!right && i.type !== "inspect") say("ce casse-tête n'a pas de solution");
+  if ("hidden_text" in i && c.reveals.length && c.reveals.every((f) => plainText(c.text).includes(plainText(f.evidence)))) say("geste inutile : tout est déjà écrit en clair");
+  switch (i.type) {
+    case "tune": if (i.min >= i.max || i.target < i.min || i.target > i.max || Math.abs((i.target - i.min) / i.step - Math.round((i.target - i.min) / i.step)) > 1e-6) say("la bonne fréquence n'est pas sur le cadran"); break;
+    case "jigsaw": if (i.cols * i.rows > 9) say("9 morceaux au plus : au-delà, c'est long et le texte devient illisible"); break;
+    case "compare": {
+      const n = differences(i).length; if (n < 2 || n > 5) say(`${n} différence(s) : il en faut de 2 à 5`);
+      for (const x of i.items) if (x.picture.type === "clue") { const of = x.picture.id; if (!scene.escape_clues.some((k) => k.id === of)) say(`objet inconnu : « ${of} »`); }
+      break;
+    }
+    case "safe": if (off(i.stops, i.size)) say("un bon nombre n'est pas sur le cadran"); if (i.stops.some((s, k) => k > 0 && s === i.stops[k - 1])) say("deux bons nombres identiques à la suite"); break;
+    case "gears": if (i.spare.length + i.cogs.length < 3) say("il faut au moins trois roues à essayer"); break;
+    case "magnify": for (const [k, a] of i.spots.entries()) for (const b of i.spots.slice(k + 1)) if (Math.hypot(a.x - b.x, (a.y - b.y) * 0.5) < 14) say(`« ${a.text} » et « ${b.text} » sont trop proches`); break;
+    case "drawers": if (i.answer >= i.drawers.length) say("le bon tiroir n'existe pas"); break;
+    case "simon": if (off(i.sequence, i.pads)) say("une note de la suite n'a pas de touche"); break;
+    case "match": if (new Set(i.pairs.map((p) => p.right)).size < i.pairs.length || new Set(i.pairs.map((p) => p.left)).size < i.pairs.length) say("deux étiquettes identiques : on ne peut pas les départager"); break;
+    case "dots": if (i.labels && i.labels.length !== i.points.length) say("il faut une étiquette par point"); for (const [k, a] of i.points.entries()) for (const b of i.points.slice(k + 1)) if (Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.5) < 6) say("deux points trop proches pour un doigt"); break;
+    case "grille": {
+      const n = i.rows.length; if (i.rows.some((r) => r.length !== n)) { say("la grille doit être carrée"); break; }
+      if (i.holes.some(([r, k]) => r >= n || k >= n)) { say("un trou sort de la grille"); break; }
+      if (grilleRead(i, i.turn) !== plainText(i.plain).toUpperCase().replace(/[^A-Z]/g, "")) say(`le cache fait lire « ${grilleRead(i, i.turn)} », pas « ${i.plain} »`);
+      break;
+    }
+    case "lights": if (i.start.every(Boolean)) say("tout est déjà allumé"); break;
+    case "pipes": if (i.rows.some((r) => r.length !== i.rows[0]!.length) || i.enter >= i.rows.length || i.exit >= i.rows.length) { say("grille de tuyaux mal formée"); break; } if (!pipeFlow(i, []).out) say("la solution dessinée ne relie pas l'entrée à la sortie"); break;
+  }
+}
+
 export function checkClues(scene: Scene, say: Say): void {
   const { escape_clues: clues, unlock } = scene, byId = new Map(clues.map((c) => [c.id, c]));
   if (byId.size !== clues.length) say("escape_clues", "identifiant d'indice en double");
@@ -60,6 +92,7 @@ export function checkClues(scene: Scene, say: Say): void {
       if (expected !== c.interaction.coded) say(at, `code faux : « ${c.interaction.plain} » se code « ${expected} », pas « ${c.interaction.coded} »`);
       if (text.replace(plainText(c.interaction.plain), "") === text || plainText(c.text).includes(plainText(c.interaction.plain))) say(at, "le texte de l'indice donne la solution avant le décodage");
     }
+    checkGesture(c, scene, (m) => say(`${at} › ${c.interaction.type}`, m));
     for (const f of c.reveals) {
       if (facts.has(f.id)) say(at, `information « ${f.id} » donnée deux fois`);
       facts.set(f.id, f.value);

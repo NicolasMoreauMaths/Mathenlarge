@@ -1,10 +1,11 @@
 // Les images et leurs mesures. Aucun dessin n'est fait ici : tout vient du dossier images/.
 import meta from "virtual:images";
-import { castKey, slug } from "../content/look.ts";
+import { castKey, slug, type TOOLS } from "../content/look.ts";
 
 const PPM = 350, STAGE_PPM = 220;
 export const image = (path: string): string => `images/${path}`;
 export const place = (id: string): string => image(`lieux/${id}.webp`);
+export const tool = (id: (typeof TOOLS)[number]): string => image(`outils/${id}.webp`);
 export const ui = (id: string): string => image(`ui/${id}.webp`);
 /** Personnage en mètres : taille, pieds et bouche mesurés depuis le coin haut gauche de l'image. */
 export interface Figure { src: string; w: number; h: number; fx: number; fy: number; mx: number; my: number }

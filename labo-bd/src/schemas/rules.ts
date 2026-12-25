@@ -26,8 +26,12 @@ export const Rules = z.strictObject({
     /** Durée d'une bulle dite par le décor, en secondes. */
     scenery_bubble: z.number().positive(),
   }),
-  /** Part de l'objet à éclairer avec la lampe pour lire l'encre invisible. */
-  investigation: z.strictObject({ lamp_share: z.number().gt(0).max(1) }),
+  investigation: z.strictObject({
+    /** Part de l'objet à éclairer avec la lampe, ou à frotter, pour lire ce qui est caché. */
+    lamp_share: z.number().gt(0).max(1), wipe_share: z.number().gt(0).max(1),
+    /** Secondes sur un geste avant de proposer un coup de pouce. */
+    help_after: z.number().positive(),
+  }),
   /** Ce qu'on explique quand un script s'arrête pour une raison qui ne dépend pas de la scène. */
   notices: z.strictObject(Object.fromEntries(NOTICES.map((n) => [n, shortText(190)])) as Record<Notice, z.ZodString>),
   settings: z.strictObject({

@@ -24,7 +24,9 @@ test("un indice fermé à clé attend l'autre", () => {
   const s = scene("6e-05"), start = newInvestigation();
   assert.equal(clueStatus(s, start, "plaque-croquis"), "sealed");
   assert.equal(openClue(s, start, "plaque-croquis"), start);
-  assert.equal(clueStatus(s, openClue(s, start, "regle-alphabet"), "plaque-croquis"), "closed");
+  const half = openClue(s, start, "regle-alphabet");
+  assert.equal(clueStatus(s, half, "plaque-croquis"), "sealed", "ouvrir ne suffit pas : il faut comprendre");
+  assert.equal(clueStatus(s, tryGesture(s, half, "regle-alphabet", { type: "wipe", share: 1 }, content.rules).inv, "plaque-croquis"), "closed");
 });
 
 test("gestes : un essai raté ne coûte rien, un demi-éclairage ne suffit pas", () => {
@@ -34,7 +36,7 @@ test("gestes : un essai raté ne coûte rien, un demi-éclairage ne suffit pas",
   assert.deepEqual(shuffledPieces(clue, 7), mixed);
   assert.equal(tryGesture(torn, open, id, { type: "assemble", order: mixed }, content.rules).ok, false);
   for (let seed = 0; seed < 200; seed++) assert.ok(shuffledPieces(clue, seed).some((x, i) => x !== i), "déjà dans l'ordre");
-  const lit = (share: number) => { const s = scene("5e-01"); return tryGesture(s, openClue(s, newInvestigation(), "mur-poussiereux"), "mur-poussiereux", { type: "lamp", share }, content.rules).ok; };
+  const lit = (share: number) => { const s = scene("5e-06"); return tryGesture(s, openClue(s, newInvestigation(), "fleche-peinte"), "fleche-peinte", { type: "lamp", share }, content.rules).ok; };
   assert.deepEqual([lit(0.3), lit(0.7)], [false, true]);
   assert.equal(tryGesture(torn, newInvestigation(), id, { type: "assemble", order: [0, 1, 2] }, content.rules).ok, false, "il faut d'abord l'ouvrir");
 });
@@ -44,7 +46,7 @@ test("décoder est bien l'inverse de coder", () => {
 });
 
 test("carnet : ce qui est écrit en clair se lit avant le geste, le reste après", () => {
-  const s = scene("5e-01"), id = "mur-poussiereux", before = openClue(s, newInvestigation(), id), after = tryGesture(s, before, id, { type: "lamp", share: 1 }, content.rules).inv;
+  const s = scene("5e-01"), id = "mur-poussiereux", before = openClue(s, newInvestigation(), id), after = tryGesture(s, before, id, { type: "wipe", share: 1 }, content.rules).inv;
   assert.equal(notebook(s, before).length, 0);
   assert.ok(notebook(s, after).length > 0);
 });

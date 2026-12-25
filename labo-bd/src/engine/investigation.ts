@@ -3,7 +3,9 @@
 import { factsUsed } from "../content/clue-check.ts";
 import { plainText, readNumber, sameAnswer } from "../content/text.ts";
 import type { CipherSpec, EscapeClue, Fact, Rules, Scene } from "../schemas/index.ts";
-import { makeRng, seedFrom } from "./rng.ts";
+import { shuffled, solved, type Gesture } from "./gestures.ts";
+
+export type { Gesture } from "./gestures.ts";
 
 export interface Investigation {
   /** Indices ouverts, dans l'ordre. */
@@ -40,13 +42,7 @@ export function openClue(scene: Scene, inv: Investigation, id: string): Investig
 }
 
 /** L'ordre dans lequel les morceaux sont présentés : jamais le bon, toujours le même pour une même partie. */
-export function shuffledPieces(clue: EscapeClue, seed: number): number[] {
-  if (clue.interaction.type !== "assemble") return [];
-  const rng = makeRng(seedFrom(clue.id, seed)), order = clue.interaction.pieces.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
-  if (order.every((x, i) => x === i)) order.push(order.shift()!);
-  return order;
-}
+export const shuffledPieces = (clue: EscapeClue, seed: number): number[] => { const i = clue.interaction; return i.type === "assemble" ? shuffled(i.pieces.length, clue.id, seed) : i.type === "jigsaw" ? shuffled(i.cols * i.rows, clue.id, seed) : []; };
 
 /** Fait tourner la roue de décodage : ce qu'on lit avec ce réglage. */
 export function decodeWith(coded: string, c: CipherSpec): string {
@@ -57,23 +53,12 @@ export function decodeWith(coded: string, c: CipherSpec): string {
   }
 }
 
-export type Gesture =
-  | { type: "flip" }
-  /** Part de l'objet déjà éclairée, entre 0 et 1. */
-  | { type: "lamp"; share: number }
-  /** L'ordre proposé : rangs des morceaux dans la banque. */
-  | { type: "assemble"; order: readonly number[] }
-  | { type: "decode"; text: string };
-
 /** Tente un geste sur un indice ouvert. Se tromper ne coûte rien : on recommence. */
 export function tryGesture(scene: Scene, inv: Investigation, id: string, g: Gesture, rules: Pick<Rules, "investigation">): { inv: Investigation; ok: boolean } {
   const { interaction: i } = clueOf(scene, id), status = clueStatus(scene, inv, id);
   if (status === "understood") return { inv, ok: true };
   if (status !== "opened" || i.type !== g.type) return { inv, ok: false };
-  const ok = g.type === "flip" ? true
-    : g.type === "lamp" ? g.share >= rules.investigation.lamp_share
-    : g.type === "assemble" ? i.type === "assemble" && g.order.length === i.pieces.length && new Set(g.order).size === g.order.length && g.order.every((x, k) => i.pieces[x] === i.pieces[k])
-    : i.type === "decode" && plainText(g.text) !== "" && sameAnswer(g.text, i.plain);
+  const ok = solved(i, g, id, rules);
   return { inv: ok ? understand(inv, id) : inv, ok };
 }
 

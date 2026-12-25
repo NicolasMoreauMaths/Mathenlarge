@@ -41,6 +41,10 @@ export function checkScene(scene: Scene, c: Content, say: Say): void {
   checkPanels(scene.comic_panels, "comic_panels", c, say);
   for (const [k, v] of Object.entries(scene.verdicts)) checkBubbles(v.bubbles, `verdicts › ${k}`, c, say);
   checkClues(scene, say);
+  for (const { id, interaction: i } of scene.escape_clues) if (i.type === "compare") {
+    if (!c.rules.backdrops.some((b) => b.id === i.backdrop)) say(`escape_clues › ${id}`, `décor inconnu : « ${i.backdrop} »`);
+    for (const { picture: q } of i.items) if (q.type === "cast" && !(q.who === "hero" ? [...HERO_COSTUMES] as string[] : c.casting.cast.find((m) => m.id === q.who)?.costumes.map((k) => k.id) ?? []).includes(q.costume)) say(`escape_clues › ${id}`, `« ${q.who} » n'a pas le costume « ${q.costume} »`);
+  }
 
   // Décor
   for (const b of [scene.search_backdrop, stage.backdrop]) if (!c.rules.backdrops.some((x) => x.id === b)) say("stage", `décor inconnu : « ${b} »`);
