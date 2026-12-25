@@ -16,6 +16,10 @@ void main(){vec2 q=.5+(vQ-.5)*.972;vec4 d=texture(uDonnees,q);d=texture(uDonnees
   finalColor=vec4(c,1.);}`;
 export class Duel{
   constructor(J){this.J=J;this.z=document.querySelector('#duel');this.tex={};this.parts=[];this.vus=new Set()} // vus : ce que l'élève a déjà appris
+  effets(arene){const h=this.J.D.duels.touffes?.[arene]?.image;return[...(h?[1,2,3].map(i=>h+i):[]),'light_01','smoke_07','star_06',...Object.values(this.J.D.fam.types).map(t=>t.effet)]}
+  // Demande à l'avance de quoi ouvrir un combat ici, pendant que le joueur se promène.
+  flairer(){const J=this.J,a=J.Z.arene,V=this.flaires??=new Set(),f=J.finesse;if(!a||!J.equipe.length)return;const ciel=J.jour>.5?'aube':'nuit',gens=[...(J.habit?[]:[J.fille?'heros_fille':'heros_garcon']),...J.equipe.slice(0,3).map(m=>m.id),...new Set(J.sauvages.map(s=>s.nom))];
+    for(const u of['persos/duel/duel.json',...this.effets(a).map(n=>`images/effets/${n}.webp`),`peintures/duel/${a}_${ciel}${f}.webp`,`peintures/duel/${a}_donnees.webp`,...gens.map(n=>`persos/duel/${n}${f=='_l'?'_l':''}.webp`)])if(!V.has(u)){V.add(u);fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}}
   async preparer(){const J=this.J;this.D=J.D.duels;this.planches??=await fetch('persos/duel/duel.json').then(r=>r.json())}
   // --- images ---
   async planche(n){const l=J.finesse=='_l'?'_l':'';if(J.habit&&n==J.habit.n)return this.habille(n,l);if(this.tex[n])return this.tex[n];const t=await T.Assets.load(`persos/duel/${n}${l}.webp`),k=l?.5:1,G={};
@@ -217,7 +221,7 @@ export class Duel{
     const AR=S.sauvage&&J.Z.sauvages?.armures||{},GI=S.sauvage&&J.Z.sauvages?.givres||{},L0=S.equipe=='contre'?[[F.contre[J.familier],S.niveau]]:S.equipe||[[options.id,options.niv]],contre_de=F.contre[J.familier],grand=F.familiers[contre_de]?.evolue?.vers||contre_de,eux=L0.map(([id,niv])=>R.creer(id=='contre'?grand:id,S.reglages?.[id]||(AR[id]?{armure:AR[id]}:GI[id]?{givre:GI[id]}:{}),niv));
     this.moi=S.demo?R.creer(F.contre[J.familier],S.reglagesMoi?.[F.contre[J.familier]]):R.membre(J.equipe[Math.max(0,Equipe.premier())]);this.tacs=new Map();this.changes=0;this.defi=null;for(const x of eux)x.tac=S.tactiques??1;this.moi.tac=J.D.tactiques.fois;this.eux=eux;this.lui=eux.shift();S.nom??=this.lui.nom;this.vuFaible=0;this.tour=0;this.gagnes=[];
     Sons.musique('combat');await UI.fondu(true);UI.fermerDialogue();const cine=document.body.classList.contains('cine');UI.cine(false);document.body.classList.add('duel');
-    const hb=this.D.touffes?.[S.arene||J.Z.arene]?.image;for(const n of[...(hb?[1,2,3].map(i=>hb+i):[]),'light_01','smoke_07','star_06',...Object.values(F.types).map(t=>t.effet)])J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
+    await Promise.all(this.effets(S.arene||J.Z.arene).map(async n=>J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`)));
     this.scene=new T.Container();this.acteurs=[];this.fond=await this.decor(S.arene||J.Z.arene);this.scene.addChild(this.fond);this.fete=false;await this.gradins(S.arene||J.Z.arene);if(this.tribune)this.scene.addChild(this.tribune);await this.peser(S.arene||J.Z.arene);J.app.stage.addChild(this.scene,this.avant=new T.Container());J.P.monde.visible=false;
     if(S.arbitre)(await this.acteur(S.arbitre,'moi',.8)).lieu='arbitre';const h=this.heros=await this.acteur(S.demo?'malo':J.fille?'heros_fille':'heros_garcon','moi',1.32);h.lieu='heros';const ri=S.sauvage?null:await this.acteur(S.personnage,'eux',1.32);if(ri)ri.lieu='rival';this.rival=ri;this.gazon(S.arene||J.Z.arene);this.l=0;
     z.innerHTML='<div class="jetons"></div><div class="calcul"></div>';z.hidden=false;const mode=J.mode;J.mode='duel';const sx=e=>{if(e.pointerType=='mouse')this.souris=[e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1]};addEventListener('pointermove',sx);await pause(120);UI.fondu(false);await pause(350);

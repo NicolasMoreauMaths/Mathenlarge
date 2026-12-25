@@ -91,7 +91,7 @@ export const Lieux={
   // La grande peinture n'existe pas pour tous les lieux (« grande » dans partie.json) : sinon, la normale.
   fin(nom){return J.finesse=='_g'&&!J.D.partie.zones[nom].grande?'':J.finesse},
   // Les personnages et les objets d'un lieu, au point où en est l'histoire.
-  gens(Z){return[...Z.habitants.filter(h=>!h.tenue&&this.vrai(h.si)).map(h=>h.id),...(Z.decor_vivant||[]).map(d=>d.familier)]},
+  gens(Z){return[...Z.habitants.filter(h=>!h.tenue&&this.vrai(h.si)).map(h=>h.id),...(Z.decor_vivant||[]).map(d=>d.familier),...(Z.etals&&!J.equipe.length?J.D.fam.premiers:[])]},
   choses(Z){return[...(Z.obstacles||[]).map(o=>`images/manip/${o.image}.webp`),...(Z.calques||[]).flatMap(c=>[c.image,c.image+'_donnees'].map(n=>`images/calques/${n}.webp`))]},
   // Demande à l'avance tout ce que montrera le lieu voisin, pendant que le joueur se promène : le passage est presque immédiat.
   flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);const Z=J.D.partie.zones[nom],P=new Set([...this.gens(Z),...Object.values(Z.sauvages?.herbes||{}).flat()]);
