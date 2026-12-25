@@ -27,6 +27,7 @@ export const FactValue = z.union([z.number(), shortText(60), z.array(z.union([z.
 export type FactValue = z.infer<typeof FactValue>;
 /** Ce que l'élève apprend. `evidence` est la phrase de l'indice où on le lit : elle doit s'y trouver mot pour mot. */
 export const Fact = z.strictObject({ id: Id, value: FactValue, evidence: shortText(260) });
+export type Fact = z.infer<typeof Fact>;
 
 export const EscapeClue = z.strictObject({
   id: Id,

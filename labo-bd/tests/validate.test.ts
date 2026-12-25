@@ -10,8 +10,8 @@ const raw = readRawContent();
 type Bank = any; // les banques sont abîmées exprès : leur type ne tient plus
 
 /** Abîme une copie des banques et rend les messages d'erreur obtenus. */
-function errorsAfter(change: (b: { palette: Bank; casting: Bank; achievements: Bank; rules: Bank; arcs: { file: string; data: Bank }[]; scene: (id: string) => Bank }) => void): string {
-  const copy = structuredClone(raw) as Parameters<typeof change>[0];
+function errorsAfter(change: (b: { palette: Bank; casting: Bank; achievements: Bank; rules: Bank; audio: Bank; arcs: { file: string; data: Bank }[]; scene: (id: string) => Bank }) => void): string {
+  const copy = structuredClone(raw) as unknown as Parameters<typeof change>[0];
   copy.scene = (id) => copy.arcs.flatMap((a) => a.data.scenes).find((s: Bank) => s.id.startsWith(id)) ?? assert.fail(`scène ${id} introuvable`);
   change(copy);
   const r = validateContent(copy);
@@ -76,4 +76,15 @@ test("comptage des blocs et chiffrements", () => {
   assert.equal(countBlocks({ scripts: [{ id: "a", actor: "hero", hat: { op: "when_flag" }, body: [{ op: "repeat", args: { times: 2 }, body: [block, block] }] }, { id: "b", actor: "x", hat: { op: "when_flag" }, body: [block], locked: true }] }), 4);
   assert.equal(encode("TOC TOC", { type: "caesar", shift: 3 }), "WRF WRF");
   assert.equal(encode("GOMME", { type: "letter_numbers", shift: 3 }), "10-18-16-16-8");
+});
+
+test("chaque scène est vraiment jouée : solution fausse, départ gagnant", () => {
+  assert.match(errorsAfter((b) => { b.scene("6e-02").solution_ast.scripts[0].body[0].args.steps = 160; }), /la solution échoue/);
+  assert.match(errorsAfter((b) => { const s = b.scene("5e-04"); s.validation_rules.cases[0].goals = [{ type: "not_said", actor: "hero", text: "zut", feedback: "…" }]; s.stage.zones.find((z: Bank) => z.id === "broyeur").hazard = false; s.validation_rules.structure = [{ type: "requires", any_of: ["repeat"], min: 1, feedback: "…" }]; }), /réussit déjà la scène/);
+});
+
+test("sons : manquant, inconnu, ou voix trop courte", () => {
+  assert.match(errorsAfter((b) => { b.audio.cues.block_snap.id = "ploc"; }), /« ploc » n'existe pas/);
+  assert.match(errorsAfter((b) => { delete b.audio.backdrops.cave; }), /backdrops › cave : son manquant/);
+  assert.match(errorsAfter((b) => { b.audio.themes[0].voices.bass.notes = "E2 . . ."; }), /4 pas au lieu de 256/);
 });

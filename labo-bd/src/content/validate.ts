@@ -1,7 +1,9 @@
 // Vérifie toutes les banques de contenu : la forme (Zod), puis le sens (références, énigmes, scripts, progression).
 import type { z } from "zod";
-import { AchievementBank, Arc, Casting, HERO_COSTUMES, knownAt, LEVELS, Palette, PARAM_TYPES, RANKS, Rules, SHAPES } from "../schemas/index.ts";
+import { AchievementBank, Arc, AudioFile, Casting, HERO_COSTUMES, knownAt, LEVELS, Palette, PARAM_TYPES, RANKS, Rules, SHAPES } from "../schemas/index.ts";
 import { listOps, ownScripts } from "./ast-tools.ts";
+import { checkAudio } from "./audio-check.ts";
+import { checkPlay } from "./play-check.ts";
 import { checkPanels, checkScene } from "./scene-check.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
 
@@ -27,10 +29,10 @@ export function validateContent(raw: RawContent): Report {
     return undefined;
   }
   const palette = parse(Palette, raw.palette, "block-palette.json"), casting = parse(Casting, raw.casting, "heroes.json");
-  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json");
+  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json"), audio = parse(AudioFile, raw.audio, "audio.json");
   const arcs = raw.arcs.map((a) => ({ file: a.file, arc: parse(Arc, a.data, a.file) }));
-  if (!palette || !casting || !bank || !rules || arcs.some((a) => !a.arc)) return { ok: false, issues };
-  const content: Content = { palette, casting, achievements: bank.achievements, rules, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
+  if (!palette || !casting || !bank || !rules || !audio || arcs.some((a) => !a.arc)) return { ok: false, issues };
+  const content: Content = { palette, casting, achievements: bank.achievements, rules, audio, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
 
   const unique = (ids: readonly string[], what: string, say: Say) => { for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) say(what, `identifiant en double : « ${id} »`); };
   checkPalette(palette, sayer("block-palette.json"));
@@ -39,7 +41,10 @@ export function validateContent(raw: RawContent): Report {
   for (const { file, arc } of arcs) checkArc(arc!, file);
   checkProgression();
   checkAchievements();
-  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
+  checkAudio(audio, content, sayer("audio.json"));
+  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
+  // Jouer les scènes n'a de sens que si tout ce qu'elles citent existe.
+  if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) checkPlay(s, content, sayer(file, `${s.id} › `));
   return { ok: !issues.some((i) => i.level === "error"), issues, content };
 
   function checkPalette(p: Palette, say: Say): void {
@@ -77,6 +82,8 @@ export function validateContent(raw: RawContent): Report {
     const say = sayer("rules.json"), t = rules!.ranking.thresholds;
     if (t.map((x) => x.rank).join() !== RANKS.join()) say("ranking", "les rangs doivent être donnés dans l'ordre S, A, B, C");
     if (t.some((x, i) => i > 0 && x.min >= t[i - 1]!.min) || t.at(-1)!.min !== 0) say("ranking", "les seuils doivent descendre jusqu'à 0");
+    const { speeds, defaults } = rules!.settings;
+    if (!speeds.some((x) => x.value === defaults.speed)) say("settings", "la vitesse de départ n'est pas dans la liste des vitesses");
     if (t[0]!.min > rules!.ranking.start) say("ranking", "le rang S est hors d'atteinte");
     for (const l of LEVELS) if (!rules!.numbers.some((n) => n.level === l)) say("numbers", `classe manquante : ${l}`);
     unique(rules!.backdrops.map((b) => b.id), "backdrops", say);

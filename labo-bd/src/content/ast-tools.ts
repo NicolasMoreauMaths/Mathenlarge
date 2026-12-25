@@ -1,4 +1,4 @@
-// Petits outils pour parcourir un arbre de blocs. Partagés par le validateur et, à l'étape 2, par le moteur.
+// Petits outils pour parcourir un arbre de blocs. Partagés par le validateur et le moteur.
 import { isNode, type Ast, type Constraint, type Expr, type Script, type Stmt } from "../schemas/index.ts";
 
 export interface Visitor { stmt?: (s: Stmt, inside: readonly string[]) => void; expr?: (e: Expr, inside: readonly string[]) => void }

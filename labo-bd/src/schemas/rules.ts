@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { Id, Level, RANKS, Rank, shortText, Text } from "./common.ts";
 
+/** Les situations qui arrêtent un script ou empêchent de le lancer, quelle que soit la scène. */
+export const NOTICES = ["nothing_to_run", "empty_slot", "time_up", "too_many_steps", "message_echo", "call_echo", "divide_by_zero"] as const;
+export type Notice = (typeof NOTICES)[number];
+const Volume = z.number().min(0).max(1);
+
 /** Réglages communs à toutes les scènes. */
 export const Rules = z.strictObject({
   ranking: z.strictObject({
@@ -14,7 +19,22 @@ export const Rules = z.strictObject({
   }),
   /** Bornes des nombres montrés à l'élève, selon la classe. */
   numbers: z.array(z.strictObject({ level: Level, negative: z.boolean(), decimal: z.boolean() })).length(4),
-  sandbox: z.strictObject({ tick: z.number().positive(), max_steps: z.number().int().positive(), message_depth: z.number().int().positive() }),
+  sandbox: z.strictObject({
+    tick: z.number().positive(),
+    /** Garde-fous : blocs joués au plus dans un essai, et longueur d'une chaîne de messages ou d'appels qui se renvoient l'un l'autre. */
+    max_steps: z.number().int().positive(), message_depth: z.number().int().positive(),
+    /** Durée d'une bulle dite par le décor, en secondes. */
+    scenery_bubble: z.number().positive(),
+  }),
+  /** Part de l'objet à éclairer avec la lampe pour lire l'encre invisible. */
+  investigation: z.strictObject({ lamp_share: z.number().gt(0).max(1) }),
+  /** Ce qu'on explique quand un script s'arrête pour une raison qui ne dépend pas de la scène. */
+  notices: z.strictObject(Object.fromEntries(NOTICES.map((n) => [n, shortText(190)])) as Record<Notice, z.ZodString>),
+  settings: z.strictObject({
+    /** Vitesses proposées : 1 = temps réel de la scène. */
+    speeds: z.array(z.strictObject({ value: z.number().positive(), label: shortText(20) })).min(2),
+    defaults: z.strictObject({ music: Volume, ambience: Volume, sfx: Volume, muted: z.boolean(), speed: z.number().positive(), /** `null` : suivre le réglage de l'appareil. */ reduced_motion: z.boolean().nullable(), snap_help: z.boolean() }),
+  }),
   /** Réserve de décors, d'objets et de pictogrammes à dessiner à l'étape 3. */
   backdrops: z.array(z.strictObject({ id: Id, name: shortText(40), look: shortText(200) })).min(1),
   props: z.array(z.strictObject({ id: Id, name: shortText(40), look: shortText(200), costumes: z.array(Text).min(1) })),

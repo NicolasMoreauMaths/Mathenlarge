@@ -1,4 +1,4 @@
-// Vérifie tout le contenu de Labo BD : Code-Héros.
+// Vérifie tout le contenu de Labo BD : Code-Héros, et joue vraiment chaque scène dans le bac à sable.
 //
 //   node src/scripts/validate-lab.ts             rapport lisible
 //   node src/scripts/validate-lab.ts --details   ajoute la liste des scènes
@@ -32,6 +32,7 @@ function printStats(r: Report): void {
   if (!c) return;
   const scenes = c.arcs.flatMap((a) => a.scenes), count = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0);
   console.log(`  ${c.casting.heroes.length} héros · ${c.casting.cast.length} autres personnages · ${c.achievements.length} succès · ${c.rules.backdrops.length} décors`);
+  console.log(`  ${c.audio.themes.length} morceaux · ${c.audio.jingles.length} jingles · ${c.audio.sfx.length} bruitages · ${c.audio.ambiences.length} ambiances`);
   console.log("\n" + bold("Familles de blocs"));
   for (const f of c.palette.families) {
     const own = c.palette.blocks.filter((b) => b.family === f.id);

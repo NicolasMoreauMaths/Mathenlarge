@@ -17,7 +17,7 @@ function readJson(path: string): unknown {
 export function readRawContent(dir = DATA_DIR): RawContent {
   const one = (name: string) => readJson(join(dir, `${name}.json`));
   return {
-    palette: one("block-palette"), casting: one("heroes"), achievements: one("achievements"), rules: one("rules"),
+    palette: one("block-palette"), casting: one("heroes"), achievements: one("achievements"), rules: one("rules"), audio: one("audio"),
     arcs: readdirSync(join(dir, "arcs")).filter((f) => f.endsWith(".json")).sort().map((f) => ({ file: `arcs/${f}`, data: readJson(join(dir, "arcs", f)) })),
   };
 }
