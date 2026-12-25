@@ -88,6 +88,7 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
     for (const e of r.do) {
       if (e.type === "say") need.actor(e.actor, at);
       if (e.type === "zone") need.zone(e.zone, at);
+      if (e.type === "variable") need.box(e.name, at);
       if (e.type === "costume") need.costume(e.actor, e.costume, at);
     }
     if (always.has(doors(w))) say(at, "jamais jouée : une réaction sans condition au même évènement passe avant elle");

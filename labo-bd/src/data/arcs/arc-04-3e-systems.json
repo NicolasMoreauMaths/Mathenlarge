@@ -76,7 +76,7 @@
       "level": "3e",
       "title": "Trois états, un bouton",
       "kind": "enquête",
-      "notions": ["Révision : variable et condition", "Réagir à un évènement"],
+      "notions": ["Révision : si … alors", "Corriger une variable"],
       "new_words": [
         { "word": "État", "meaning": "La situation dans laquelle se trouve une machine. Une boîte garde son numéro en mémoire." },
         { "word": "Transition", "meaning": "Le passage d'un état à un autre, à cause d'un évènement." }
@@ -159,7 +159,7 @@
         "derivation": { "op": "remainder", "facts": ["appuis", "nb-etats"] },
         "also_needed": ["retour", "appui"],
         "wrong": "Aucun voyant ne correspond. Compte les états un par un, en revenant à 0 après le dernier.",
-        "mission": "Fais tourner les états de la console : un appui, un état."
+        "mission": "La console a 3 états : 0, 1 et 2. Mais son compteur ne s'arrête jamais ! Corrige ça."
       },
       "stage": {
         "backdrop": "salle-machines",
@@ -191,29 +191,44 @@
           }
         ],
         "zones": [],
-        "variables": [{ "name": "état", "initial": 0, "note": "Le numéro de l'état actuel : 0, 1 ou 2." }],
+        "variables": [{ "name": "état", "initial": 0, "note": "Le numéro de l'état. Seuls 0, 1 et 2 existent." }],
         "lists": [],
-        "messages": ["BOUTON"],
+        "messages": ["BOUTON", "VOYANT"],
         "reactions": []
       },
-      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if_else", "equals"],
+      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if", "equals"],
       "starter_ast": {
-        "scripts": [{ "id": "console-bouton", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "BOUTON" } }, "body": [] }]
+        "scripts": [
+          { "id": "console-retour", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "VOYANT" } }, "body": [] },
+          {
+            "id": "console-compteur",
+            "actor": "console",
+            "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
+            "locked": true,
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }, { "op": "broadcast", "args": { "message": "VOYANT" } }]
+          }
+        ]
       },
       "solution_ast": {
         "scripts": [
           {
-            "id": "console-bouton",
+            "id": "console-retour",
             "actor": "console",
-            "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
+            "hat": { "op": "when_receive", "args": { "message": "VOYANT" } },
             "body": [
               {
-                "op": "if_else",
-                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 2 } } },
-                "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }],
-                "else": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }]
+                "op": "if",
+                "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 3 } } },
+                "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }]
               }
             ]
+          },
+          {
+            "id": "console-compteur",
+            "actor": "console",
+            "hat": { "op": "when_receive", "args": { "message": "BOUTON" } },
+            "locked": true,
+            "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "état" } }, { "op": "broadcast", "args": { "message": "VOYANT" } }]
           }
         ]
       },
@@ -295,15 +310,9 @@
         "structure": [
           {
             "type": "requires",
-            "any_of": ["when_receive"],
+            "any_of": ["if"],
             "min": 1,
-            "feedback": "La console doit réagir à chaque appui : quel message reçoit-elle ?"
-          },
-          {
-            "type": "requires",
-            "any_of": ["change_variable", "set_variable"],
-            "min": 1,
-            "feedback": "La boîte « état » doit changer à chaque appui."
+            "feedback": "La boîte ne revient au début qu'à un moment précis. Quel bloc permet de choisir ce moment ?"
           }
         ]
       },
@@ -312,17 +321,17 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "À chaque appui, deux situations : on est au dernier état, ou pas. Que devient la boîte dans chacune ?",
+          "text": "Suis la boîte « état » appui après appui, avec le script du complice. À quel moment devient-elle trop grande ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "« Mettre » ramène la boîte au début, « ajouter » la fait avancer. Quand faut-il l'un, quand faut-il l'autre ?",
+          "text": "Après l'état 2, on revient au début. Quelle question poser à la boîte, et que faire si la réponse est oui ?",
           "cost": 8
         }
       ],
-      "par_block_count": 4,
+      "par_block_count": 3,
       "gags": ["decharge", "sieste"],
       "verdicts": {
         "success": {
@@ -341,10 +350,9 @@
       "challenges": [
         {
           "id": "sans-sinon",
-          "title": "Un « si » tout seul",
-          "text": "Le bloc « si, sinon » a grillé. Avec un « si » tout simple, fais tourner les trois états. Attention à l'ordre des blocs.",
-          "ban": ["if_else"],
-          "lend": ["if"],
+          "title": "Le compteur a grillé",
+          "text": "Plus de complice, et un état de plus : 0, 1, 2 et 3. À chaque appui, ton script fait tout le travail.",
+          "ban": [],
           "solution_ast": {
             "scripts": [
               {
@@ -355,7 +363,7 @@
                   { "op": "change_variable", "args": { "delta": 1, "variable": "état" } },
                   {
                     "op": "if",
-                    "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 3 } } },
+                    "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "état" } }, "b": 4 } } },
                     "body": [{ "op": "set_variable", "args": { "variable": "état", "value": 0 } }]
                   }
                 ]
@@ -364,14 +372,71 @@
           },
           "starter_ast": {
             "scripts": [{ "id": "defi", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "BOUTON" } }, "body": [] }]
-          }
+          },
+          "cases": [
+            {
+              "id": "essai-1",
+              "label": "3 appuis",
+              "setup": { "events": [{ "at": 0.5, "message": "BOUTON" }, { "at": 1.0, "message": "BOUTON" }, { "at": 1.5, "message": "BOUTON" }] },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 3,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            },
+            {
+              "id": "essai-2",
+              "label": "4 appuis",
+              "setup": {
+                "events": [
+                  { "at": 0.5, "message": "BOUTON" },
+                  { "at": 1.0, "message": "BOUTON" },
+                  { "at": 1.5, "message": "BOUTON" },
+                  { "at": 2.0, "message": "BOUTON" }
+                ]
+              },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 0,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            },
+            {
+              "id": "essai-3",
+              "label": "6 appuis",
+              "setup": {
+                "events": [
+                  { "at": 0.5, "message": "BOUTON" },
+                  { "at": 1.0, "message": "BOUTON" },
+                  { "at": 1.5, "message": "BOUTON" },
+                  { "at": 2.0, "message": "BOUTON" },
+                  { "at": 2.5, "message": "BOUTON" },
+                  { "at": 3.0, "message": "BOUTON" }
+                ]
+              },
+              "goals": [
+                {
+                  "type": "variable",
+                  "name": "état",
+                  "equals": 2,
+                  "feedback": "Après cette série d'appuis, la console n'est pas dans le bon état. Suis-les un par un."
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "deux-blocs",
           "hors_serie": true,
           "title": "Deux blocs et un reste",
           "text": "Sans « si », en deux blocs : fais tourner les trois états de la console. Le reste d'une division peut t'aider.",
-          "ban": ["if_else"],
+          "ban": ["if"],
           "max_blocks": 2,
           "solution_ast": {
             "scripts": [
@@ -394,7 +459,11 @@
               }
             ]
           },
-          "lend": ["modulo", "add"]
+          "lend": ["modulo", "add"],
+          "starter_ast": {
+            "scripts": [{ "id": "defi", "actor": "console", "hat": { "op": "when_receive", "args": { "message": "BOUTON" } }, "body": [] }]
+          },
+          "structure": [{ "type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "La boîte doit changer à chaque appui." }]
         }
       ]
     },
@@ -458,11 +527,11 @@
             "type": "shake",
             "hits": 6,
             "noise": "CLONK !",
-            "hidden_text": "Trois codes par livraison, jamais les mêmes. La boîte « total » garde les restes de la veille."
+            "hidden_text": "Trois codes par livraison, jamais les mêmes. La boîte « total » est vide au départ."
           },
           "reveals": [
             { "id": "trois", "value": "Trois codes", "evidence": "Trois codes par livraison, jamais les mêmes." },
-            { "id": "restes", "value": "les restes de la veille", "evidence": "La boîte « total » garde les restes de la veille." }
+            { "id": "restes", "value": "vide au départ", "evidence": "La boîte « total » est vide au départ." }
           ]
         }
       ],
@@ -493,7 +562,7 @@
           }
         ],
         "zones": [],
-        "variables": [{ "name": "total", "initial": 100, "note": "La somme des codes déjà lus. Il y reste celle de la veille." }],
+        "variables": [{ "name": "total", "initial": 0, "note": "La somme des codes déjà lus. Au départ, elle est vide : 0." }],
         "lists": [],
         "messages": [],
         "reactions": []
@@ -507,7 +576,6 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
-              { "op": "set_variable", "args": { "variable": "total", "value": 0 } },
               {
                 "op": "repeat",
                 "args": { "times": 3 },
@@ -534,7 +602,7 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "20",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           },
@@ -547,7 +615,7 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "47",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           },
@@ -560,18 +628,13 @@
                 "type": "said",
                 "actor": "hero",
                 "text": "7",
-                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » avant le premier code ?"
+                "feedback": "Le nombre annoncé est faux pour cette livraison. Que contient « total » après chaque code ?"
               }
             ]
           }
         ],
         "structure": [
-          {
-            "type": "requires",
-            "any_of": ["set_variable"],
-            "min": 1,
-            "feedback": "Il reste quelque chose dans la boîte depuis hier. Que faut-il faire avant de compter ?"
-          }
+          { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Les codes changent à chaque livraison : sers-toi de la réponse." }
         ]
       },
       "graduated_hints": [
@@ -585,11 +648,11 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "La boîte « total » sert à trois moments : avant la boucle, pendant, et après. Quel bloc pour chacun ?",
+          "text": "La boîte « total » sert deux fois : dans la boucle, pour garder la somme, et après la boucle, pour l'annoncer. Quel bloc pour chacune ?",
           "cost": 8
         }
       ],
-      "par_block_count": 6,
+      "par_block_count": 5,
       "gags": ["enclume", "gomme"],
       "verdicts": {
         "success": {
@@ -601,7 +664,7 @@
           "onomatopoeia": { "text": "TCHAK !", "style": "metal" }
         },
         "logic_gap": {
-          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Le compte n'est pas bon. J'ai oublié un code, ou gardé ceux d'hier." }],
+          "bubbles": [{ "kind": "thought", "who": "hero", "text": "Le compte n'est pas bon. J'ai oublié un code ?" }],
           "onomatopoeia": { "text": "FROUTCH", "style": "souffle" }
         }
       },
@@ -1130,7 +1193,7 @@
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["or", "and"], "min": 1, "feedback": "Il y a deux façons d'être un robot : relie deux conditions." }
+          { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "L'énergie change à chaque lampe : ton script doit lire la réponse." }
         ]
       },
       "graduated_hints": [
@@ -1144,7 +1207,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "« ou » est vrai dès qu'une de ses deux questions est vraie. « et » demande les deux. Lequel décrit un robot ?",
+          "text": "« ou » est vrai dès qu'une de ses deux questions est vraie. Autre chemin : pose une question, puis pose la seconde dans le « sinon ».",
           "cost": 8
         }
       ],
@@ -2187,13 +2250,10 @@
           "name": "Note près de la lampe",
           "hotspot": { "x": 72, "y": 46, "w": 18, "h": 24 },
           "text": "Une feuille vierge, sous une lampe verte. Vierge, vraiment ?",
-          "interaction": {
-            "type": "lamp",
-            "hidden_text": "La boîte « alphabet » contient les 26 lettres. La boîte « clé » contient la clé : elle change d'un tiroir à l'autre."
-          },
+          "interaction": { "type": "lamp", "hidden_text": "La boîte « alphabet » contient les 26 lettres. La clé est la même pour tous les tiroirs." },
           "reveals": [
             { "id": "boites", "value": "les 26 lettres", "evidence": "La boîte « alphabet » contient les 26 lettres." },
-            { "id": "cle-change", "value": "elle change d'un tiroir à l'autre", "evidence": "elle change d'un tiroir à l'autre" }
+            { "id": "cle-change", "value": "la même pour tous les tiroirs", "evidence": "La clé est la même pour tous les tiroirs." }
           ]
         }
       ],
@@ -2259,7 +2319,7 @@
                   "text": {
                     "op": "letter_of",
                     "args": {
-                      "index": { "op": "subtract", "args": { "a": { "op": "answer" }, "b": { "op": "variable", "args": { "variable": "clé" } } } },
+                      "index": { "op": "subtract", "args": { "a": { "op": "answer" }, "b": 3 } },
                       "text": { "op": "variable", "args": { "variable": "alphabet" } }
                     }
                   },
@@ -2283,8 +2343,8 @@
         "cases": [
           {
             "id": "essai-1",
-            "label": "Tiroir 1, clé 3",
-            "setup": { "answers": [10, 18, 16, 16, 8], "variables": { "clé": 3 } },
+            "label": "Tiroir 1",
+            "setup": { "answers": [10, 18, 16, 16, 8] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2301,8 +2361,8 @@
           },
           {
             "id": "essai-2",
-            "label": "Tiroir 2, clé 5",
-            "setup": { "answers": [17, 6, 18, 21, 10], "variables": { "clé": 5 } },
+            "label": "Tiroir 2",
+            "setup": { "answers": [15, 4, 16, 19, 8] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2319,8 +2379,8 @@
           },
           {
             "id": "essai-3",
-            "label": "Tiroir 3, clé 1",
-            "setup": { "answers": [9, 6, 19, 16, 20], "variables": { "clé": 1 } },
+            "label": "Tiroir 3",
+            "setup": { "answers": [11, 8, 21, 18, 22] },
             "goals": [
               {
                 "type": "said_in_order",
@@ -2337,8 +2397,7 @@
           }
         ],
         "structure": [
-          { "type": "requires", "any_of": ["letter_of"], "min": 1, "feedback": "Un nombre ne dit rien à personne : il faut la lettre qui a ce rang." },
-          { "type": "requires", "any_of": ["variable"], "min": 2, "feedback": "La clé change d'un tiroir à l'autre : lis la boîte « clé »." }
+          { "type": "requires", "any_of": ["letter_of"], "min": 1, "feedback": "Un nombre ne dit rien à personne : il faut la lettre qui a ce rang." }
         ]
       },
       "graduated_hints": [
@@ -2381,7 +2440,7 @@
         {
           "id": "cle-inversee",
           "title": "La clé inversée",
-          "text": "Le Gommeur a tourné la clé dans l'autre sens : chaque nombre est maintenant trop petit. Décode sans soustraire.",
+          "text": "Le Gommeur a tourné la clé dans l'autre sens, et elle change à chaque tiroir : lis la boîte « clé ». Chaque nombre est maintenant trop petit !",
           "ban": ["subtract"],
           "starter_ast": {
             "scripts": [

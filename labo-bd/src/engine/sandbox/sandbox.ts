@@ -162,6 +162,7 @@ export class Sandbox {
         case "zone": if (this.view.zones[e.zone] !== e.state) this.#emit({ type: "zone", zone: e.zone, state: e.state }); break;
         case "costume": this.#dress(e.actor, e.costume); break;
         case "onomatopoeia": this.#emit({ type: "onomatopoeia", text: e.text }); break;
+        case "variable": this.#emit({ type: "variable", name: e.name, value: tidy(toNumber(this.view.variables[e.name] ?? 0) + e.change) }); break;
         case "block": this.#block(e.text, e.gag, undefined, e.on); break;
       }
     }

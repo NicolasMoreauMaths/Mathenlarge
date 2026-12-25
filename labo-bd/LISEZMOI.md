@@ -86,6 +86,18 @@ Les coordonnées se lisent sur le repère, on ne les dicte pas.
 
 - L'histoire principale reste au programme de la classe, et chaque nouveauté de l'année arrive après quelques scènes de révision.
   Ce qui dépasse le programme va dans un **hors-série** (défi `hors-serie`), facultatif et annoncé comme tel.
+- **Niveau visé par classe.** Référence : les « attendus de fin d'année » d'Éduscol (mathématiques, « Écrire, mettre au point, exécuter
+  un programme ») et les programmes des cycles 3 et 4. Quand les deux diffèrent, on retient l'année la plus tardive.
+
+  | Classe | Dans l'histoire | Pas encore |
+  |---|---|---|
+  | 6e | suite d'instructions, déplacements, remettre dans l'ordre | boucle, message, calcul |
+  | 5e | « répéter … fois », demander et utiliser la réponse, un calcul | message, « si », modifier une boîte |
+  | 4e | « si », « si/sinon », boîtes, réagir à un message (à partir de la scène 4) | « et », « ou », bloc personnalisé |
+  | 3e | conditions composées, « répéter jusqu'à », bloc personnalisé, plusieurs scripts | listes |
+
+  Avant la 4e, on *dit* un mot et le décor répond (réaction `said`) : aucun « envoyer à tous ». Les tests vérifient ces limites,
+  la longueur des solutions (6e : 5 blocs au plus ; 3e : 9) et que plusieurs bonnes façons d'écrire sont acceptées.
 - En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.

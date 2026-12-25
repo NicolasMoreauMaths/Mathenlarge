@@ -369,13 +369,13 @@
             "type": "shake",
             "hits": 5,
             "noise": "BONG !",
-            "hidden_text": "Un tour de manivelle ? Envoyez MANIVELLE. Tout est payé ? Alors demandez la LIVRAISON."
+            "hidden_text": "Machine à commande vocale. Un tour de manivelle ? Dites « TOURNE ». Tout est payé ? Dites « LIVRAISON »."
           },
           "reveals": [
             {
               "id": "livraison",
               "value": "LIVRAISON",
-              "evidence": "Un tour de manivelle ? Envoyez MANIVELLE. Tout est payé ? Alors demandez la LIVRAISON."
+              "evidence": "Machine à commande vocale. Un tour de manivelle ? Dites « TOURNE ». Tout est payé ? Dites « LIVRAISON »."
             }
           ]
         }
@@ -411,34 +411,28 @@
         ],
         "variables": [{ "name": "jetons", "initial": 0, "note": "Les jetons comptés par le distributeur. C'est lui qui la remplit." }],
         "lists": [],
-        "messages": ["MANIVELLE", "LIVRAISON"],
+        "messages": [],
         "reactions": [
           {
+            "id": "tour",
+            "when": { "type": "said", "actor": "hero", "text": "TOURNE" },
+            "do": [{ "type": "variable", "name": "jetons", "change": 2 }]
+          },
+          {
             "id": "livre",
-            "when": { "type": "message", "message": "LIVRAISON" },
+            "when": { "type": "said", "actor": "hero", "text": "LIVRAISON" },
             "given": [{ "type": "variable", "name": "jetons", "equals": 12 }],
             "do": [{ "type": "zone", "zone": "vitre", "state": "off" }, { "type": "onomatopoeia", "text": "CLONG !" }]
           },
           {
             "id": "refuse",
-            "when": { "type": "message", "message": "LIVRAISON" },
+            "when": { "type": "said", "actor": "hero", "text": "LIVRAISON" },
             "do": [{ "type": "block", "text": "Le distributeur voulait 12 jetons, ni plus ni moins. Il avale tout et ricane.", "gag": "ressort" }]
           }
         ]
       },
-      "available_blocks": ["when_flag", "repeat", "broadcast", "wait"],
-      "starter_ast": {
-        "scripts": [
-          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
-          {
-            "id": "distributeur",
-            "actor": "hero",
-            "hat": { "op": "when_receive", "args": { "message": "MANIVELLE" } },
-            "locked": true,
-            "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }]
-          }
-        ]
-      },
+      "available_blocks": ["when_flag", "repeat", "say_for", "wait"],
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -446,22 +440,15 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
-              { "op": "repeat", "args": { "times": 6 }, "body": [{ "op": "broadcast", "args": { "message": "MANIVELLE" } }] },
-              { "op": "broadcast", "args": { "message": "LIVRAISON" } }
+              { "op": "repeat", "args": { "times": 6 }, "body": [{ "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } }] },
+              { "op": "say_for", "args": { "text": "LIVRAISON", "seconds": 2 } }
             ]
-          },
-          {
-            "id": "distributeur",
-            "actor": "hero",
-            "hat": { "op": "when_receive", "args": { "message": "MANIVELLE" } },
-            "locked": true,
-            "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }]
           }
         ]
       },
       "sabotages": [],
       "validation_rules": {
-        "time_limit": 15,
+        "time_limit": 30,
         "cases": [
           {
             "id": "essai-1",
@@ -533,27 +520,14 @@
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "MANIVELLE" } },
-                  { "op": "wait", "args": { "seconds": 1 } },
-                  { "op": "broadcast", "args": { "message": "LIVRAISON" } }
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } },
+                  { "op": "say_for", "args": { "text": "LIVRAISON", "seconds": 2 } }
                 ]
-              },
-              {
-                "id": "distributeur",
-                "actor": "hero",
-                "hat": { "op": "when_receive", "args": { "message": "MANIVELLE" } },
-                "locked": true,
-                "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }]
               }
             ]
           }
@@ -683,7 +657,12 @@
             ]
           }
         ],
-        "new_words": [],
+        "new_words": [
+          {
+            "word": "Message LIVRAISON",
+            "meaning": "Un signal silencieux, envoyé avec « envoyer à tous ». Le distributeur l'attend pour ouvrir la vitre."
+          }
+        ],
         "graduated_hints": [
           {
             "tier": 1,

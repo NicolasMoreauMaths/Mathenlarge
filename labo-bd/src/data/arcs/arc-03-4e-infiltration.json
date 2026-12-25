@@ -973,9 +973,9 @@
           "name": "Règlement arraché",
           "hotspot": { "x": 40, "y": 30, "w": 24, "h": 32 },
           "text": "Le règlement du sas, en morceaux.",
-          "interaction": { "type": "assemble", "pieces": ["Si le badge vaut 1,", "ouvrir le sas.", "Sinon,", "dire « On attend »."] },
+          "interaction": { "type": "assemble", "pieces": ["Si le badge vaut 1,", "dire « Ouverture ».", "Sinon,", "dire « On attend »."] },
           "reveals": [
-            { "id": "seul-cas", "value": "ouvrir le sas", "evidence": "Si le badge vaut 1, ouvrir le sas." },
+            { "id": "seul-cas", "value": "Ouverture", "evidence": "Si le badge vaut 1, dire « Ouverture »." },
             { "id": "annonce", "value": "On attend", "evidence": "Sinon, dire « On attend »." }
           ]
         },
@@ -1031,22 +1031,22 @@
         "zones": [{ "id": "sas", "name": "Sas blindé", "kind": "door", "x": 120, "y": -20, "w": 60, "h": 160, "state": "on", "hazard": false }],
         "variables": [{ "name": "badge", "initial": 1, "note": "1 si le badge est valide, 0 sinon." }],
         "lists": [],
-        "messages": ["OUVRIR"],
+        "messages": [],
         "reactions": [
           {
             "id": "ouverture",
-            "when": { "type": "message", "message": "OUVRIR" },
+            "when": { "type": "said", "actor": "hero", "text": "Ouverture" },
             "given": [{ "type": "variable", "name": "badge", "equals": 1 }],
             "do": [{ "type": "zone", "zone": "sas", "state": "off" }, { "type": "onomatopoeia", "text": "PSCHHH !" }]
           },
           {
             "id": "interdit",
-            "when": { "type": "message", "message": "OUVRIR" },
+            "when": { "type": "said", "actor": "hero", "text": "Ouverture" },
             "do": [{ "type": "block", "text": "Ouverture interdite dans cette situation. La grille de secours tombe.", "gag": "cage" }]
           }
         ]
       },
-      "available_blocks": ["when_flag", "if_else", "equals", "variable", "broadcast", "say_for"],
+      "available_blocks": ["when_flag", "if_else", "equals", "variable", "say_for"],
       "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
@@ -1058,7 +1058,7 @@
               {
                 "op": "if_else",
                 "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "badge" } }, "b": 1 } } },
-                "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }],
+                "body": [{ "op": "say_for", "args": { "text": "Ouverture", "seconds": 2 } }],
                 "else": [{ "op": "say_for", "args": { "text": "On attend", "seconds": 2 } }]
               }
             ]
@@ -1083,7 +1083,7 @@
             "label": "Badge 0",
             "setup": { "variables": { "badge": 0 } },
             "goals": [
-              { "type": "message_count", "message": "OUVRIR", "count": 0, "feedback": "Badge à 0 : il ne fallait pas demander l'ouverture." },
+              { "type": "not_said", "actor": "hero", "text": "Ouverture", "feedback": "Badge à 0 : il ne fallait pas demander l'ouverture." },
               { "type": "said", "actor": "hero", "text": "On attend", "feedback": "Quand le sas doit rester fermé, il faut prévenir l'équipe." }
             ]
           }
@@ -1094,8 +1094,7 @@
             "any_of": ["if_else"],
             "min": 1,
             "feedback": "Ce script réagit toujours de la même façon. Quel bloc sait choisir entre deux situations ?"
-          },
-          { "type": "requires", "any_of": ["broadcast"], "min": 1, "feedback": "Le sas ne s'ouvre que s'il reçoit le message OUVRIR." }
+          }
         ]
       },
       "graduated_hints": [
@@ -1146,7 +1145,7 @@
                   {
                     "op": "if",
                     "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "badge" } }, "b": 1 } } },
-                    "body": [{ "op": "broadcast", "args": { "message": "OUVRIR" } }]
+                    "body": [{ "op": "say_for", "args": { "text": "Ouverture", "seconds": 2 } }]
                   },
                   {
                     "op": "if",
@@ -1162,7 +1161,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Double contrôle",
-          "text": "Brutus ajoute un voyant d'alarme. Il faut un badge à 1 et une alarme à 0 pour OUVRIR. Dans tous les autres cas : « On attend ».",
+          "text": "Nouveau sas : c'est le message OUVRIR qui l'ouvre, si le badge vaut 1 et l'alarme 0. Dans tous les autres cas, dis « On attend ».",
           "ban": [],
           "structure": [
             {
@@ -1354,6 +1353,7 @@
       "kind": "création",
       "notions": ["Variable : mettre et ajouter", "Compter ce qui se passe"],
       "new_words": [
+        { "word": "Message", "meaning": "Un signal envoyé par un script. Les scripts « quand je reçois » qui l'attendent démarrent aussitôt." },
         { "word": "Compteur", "meaning": "Une boîte dans laquelle on ajoute 1 chaque fois qu'il se passe quelque chose." },
         { "word": "Initialiser", "meaning": "Donner sa première valeur à une boîte, avant de s'en servir." }
       ],
@@ -2381,7 +2381,7 @@
       "level": "4e",
       "title": "La troisième ronde",
       "kind": "création",
-      "notions": ["Compter des messages", "Décider selon le compteur"],
+      "notions": ["Réagir à un message", "Décider selon une boîte"],
       "new_words": [],
       "comic_panels": [
         {
@@ -2440,9 +2440,15 @@
             "step": 2,
             "target": 446,
             "unit": "MHz",
-            "hidden_text": "À la fin de chaque ronde, ce badge envoie le message RONDE."
+            "hidden_text": "À la fin de chaque ronde, ce badge ajoute 1 à la boîte « rondes », puis envoie le message RONDE."
           },
-          "reveals": [{ "id": "message", "value": "RONDE", "evidence": "À la fin de chaque ronde, ce badge envoie le message RONDE." }]
+          "reveals": [
+            {
+              "id": "message",
+              "value": "RONDE",
+              "evidence": "À la fin de chaque ronde, ce badge ajoute 1 à la boîte « rondes », puis envoie le message RONDE."
+            }
+          ]
         },
         {
           "id": "tasse",
@@ -2450,15 +2456,8 @@
           "name": "Ticket de cantine",
           "hotspot": { "x": 74, "y": 40, "w": 18, "h": 22 },
           "text": "Ticket de cantine, avec une énorme tache de café.",
-          "interaction": {
-            "type": "wipe",
-            "cover": "café",
-            "hidden_text": "Café de nuit : service à 380 pas d'ici. Et rendez-moi ma boîte « rondes » ! Quelqu'un a déjà compté dedans."
-          },
-          "reveals": [
-            { "id": "distance", "value": 380, "evidence": "service à 380 pas d'ici" },
-            { "id": "reste", "value": "déjà compté dedans", "evidence": "Et rendez-moi ma boîte « rondes » ! Quelqu'un a déjà compté dedans." }
-          ]
+          "interaction": { "type": "wipe", "cover": "café", "hidden_text": "Café de nuit : service à 380 pas d'ici." },
+          "reveals": [{ "id": "distance", "value": 380, "evidence": "service à 380 pas d'ici" }]
         }
       ],
       "unlock": {
@@ -2466,7 +2465,7 @@
         "prompt": "Après combien de rondes Brutus prend-il son café ?",
         "answer": 3,
         "derivation": { "op": "count", "fact": "rondes" },
-        "also_needed": ["message", "distance", "reste"],
+        "also_needed": ["message", "distance"],
         "wrong": "Brutus repasse. Relis son carnet, ligne par ligne.",
         "mission": "Attends que Brutus parte en pause, puis file jusqu'à la porte du bureau."
       },
@@ -2504,7 +2503,7 @@
           { "id": "bureau", "name": "Porte du bureau", "kind": "goal", "x": 180, "y": -60, "w": 40, "h": 60, "state": "off", "hazard": false }
         ],
         "variables": [
-          { "name": "rondes", "initial": 1, "note": "Le nombre de rondes que tu as comptées." },
+          { "name": "rondes", "initial": 0, "note": "Le nombre de rondes déjà faites. C'est le badge qui compte." },
           { "name": "rythme", "initial": 1, "note": "Durée d'une ronde, en secondes. Brutus la choisit, pas toi." }
         ],
         "lists": [],
@@ -2518,10 +2517,10 @@
           }
         ]
       },
-      "available_blocks": ["when_flag", "when_receive", "set_variable", "change_variable", "variable", "if", "equals", "move_steps"],
+      "available_blocks": ["when_flag", "when_receive", "if", "equals", "variable", "move_steps"],
       "starter_ast": {
         "scripts": [
-          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
+          { "id": "hero-ronde", "actor": "hero", "hat": { "op": "when_receive", "args": { "message": "RONDE" } }, "body": [] },
           {
             "id": "brutus-principal",
             "actor": "brutus",
@@ -2533,11 +2532,13 @@
                 "args": { "times": 2 },
                 "body": [
                   { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
               },
               { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
               { "op": "switch_costume", "args": { "costume": "pause" } },
+              { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
               { "op": "broadcast", "args": { "message": "RONDE" } }
             ]
           }
@@ -2546,17 +2547,10 @@
       "solution_ast": {
         "scripts": [
           {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "set_variable", "args": { "variable": "rondes", "value": 0 } }]
-          },
-          {
             "id": "hero-ronde",
             "actor": "hero",
             "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
             "body": [
-              { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
               {
                 "op": "if",
                 "args": { "condition": { "op": "equals", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 3 } } },
@@ -2575,11 +2569,13 @@
                 "args": { "times": 2 },
                 "body": [
                   { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
               },
               { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
               { "op": "switch_costume", "args": { "costume": "pause" } },
+              { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
               { "op": "broadcast", "args": { "message": "RONDE" } }
             ]
           }
@@ -2636,17 +2632,17 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Compte les rondes comme tu as compté les sauts. Mais ici, après chaque ronde, il faut se demander : est-ce le moment de partir ?",
+          "text": "À chaque message RONDE, ton script se réveille. Mais il ne faut pas partir à chaque fois ! Quelle question poser à la boîte ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Un script prépare la boîte. L'autre se réveille à chaque RONDE : il compte, puis il décide. Quel bloc sert à décider ?",
+          "text": "Sous « quand je reçois RONDE », un seul choix à faire : est-ce la bonne ronde ? Quel bloc sert à décider ?",
           "cost": 8
         }
       ],
-      "par_block_count": 6,
+      "par_block_count": 3,
       "gags": ["sieste", "enclume"],
       "verdicts": {
         "success": {
@@ -2672,17 +2668,10 @@
           "solution_ast": {
             "scripts": [
               {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [{ "op": "set_variable", "args": { "variable": "rondes", "value": 0 } }]
-              },
-              {
                 "id": "hero-ronde",
                 "actor": "hero",
                 "hat": { "op": "when_receive", "args": { "message": "RONDE" } },
                 "body": [
-                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   {
                     "op": "if",
                     "args": { "condition": { "op": "greater", "args": { "a": { "op": "variable", "args": { "variable": "rondes" } }, "b": 2 } } },
@@ -2701,11 +2690,39 @@
                     "args": { "times": 2 },
                     "body": [
                       { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                      { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                       { "op": "broadcast", "args": { "message": "RONDE" } }
                     ]
                   },
                   { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
                   { "op": "switch_costume", "args": { "costume": "pause" } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                  { "op": "broadcast", "args": { "message": "RONDE" } }
+                ]
+              }
+            ]
+          },
+          "starter_ast": {
+            "scripts": [
+              { "id": "hero-ronde", "actor": "hero", "hat": { "op": "when_receive", "args": { "message": "RONDE" } }, "body": [] },
+              {
+                "id": "brutus-principal",
+                "actor": "brutus",
+                "hat": { "op": "when_flag" },
+                "locked": true,
+                "body": [
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                      { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
+                      { "op": "broadcast", "args": { "message": "RONDE" } }
+                    ]
+                  },
+                  { "op": "wait", "args": { "seconds": { "op": "variable", "args": { "variable": "rythme" } } } },
+                  { "op": "switch_costume", "args": { "costume": "pause" } },
+                  { "op": "change_variable", "args": { "delta": 1, "variable": "rondes" } },
                   { "op": "broadcast", "args": { "message": "RONDE" } }
                 ]
               }
@@ -3111,6 +3128,7 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
+              { "op": "set_variable", "args": { "variable": "cadran", "value": 4 } },
               { "op": "repeat", "args": { "times": 4 }, "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "cadran" } }] },
               {
                 "op": "if_else",
@@ -3142,7 +3160,7 @@
         ]
       },
       "sabotages": [
-        { "id": "sabotage-1", "what": "Le bloc qui remet le cadran à 0 avait disparu." },
+        { "id": "sabotage-1", "what": "Le script plaçait le cadran sur 4 au lieu de 0." },
         { "id": "sabotage-2", "what": "La boucle ne faisait plus que 4 crans au lieu de 5." },
         { "id": "sabotage-3", "what": "Les deux réponses étaient échangées : le script ouvrait justement quand l'alarme sonnait." }
       ],
@@ -3213,7 +3231,7 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Joue le script à la main sur une feuille : écris la valeur du cadran après chaque tour. Pars du nombre affiché dans la boîte.",
+          "text": "Joue le script à la main sur une feuille : écris la valeur du cadran après chaque bloc. Compare avec la notice.",
           "cost": 4
         },
         {
