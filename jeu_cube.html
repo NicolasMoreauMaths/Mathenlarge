@@ -19,7 +19,7 @@
    Polices et couleur d'accent de mathenlarge (Fraunces, DM Sans,
    terre cuite), sur une scène sombre. Tout est dans ce fichier :
    le cube est dessiné sur un <canvas>, sans bibliothèque. Les grands
-   effets des combos (PixiJS) sont à part, dans cube-effets/.
+   effets des combos (PixiJS) sont à part, dans effets-combos/.
    ══════════════════════════════════════════════════════════════ */
 :root{
   --nuit1:#100e24; --nuit2:#1b1740; --nuit3:#2c2060;
@@ -1904,7 +1904,7 @@ function pluriel(n,mot){ return n+' '+mot+(n>1?'s':''); }
 function peauLibre(P){ return !P.cle||!!memo.succes[P.cle]; }
 
 /* ── les grands effets des combos : flammes, éclairs, ondes de choc, vitre brisée ──
-   Ils sont dans cube-effets/effets.js, chargé une fois la page affichée. Sans lui, sur un appareil trop lent ou avec
+   Ils sont dans effets-combos/effets.js, chargé une fois la page affichée. Sans lui, sur un appareil trop lent ou avec
    les effets calmes, le jeu garde les effets simples dessinés ici. */
 var Plus={ api:null, etat:'', pret:false,
   pour:function(v){ return v===vue&&!!this.api; },
@@ -1912,9 +1912,9 @@ var Plus={ api:null, etat:'', pret:false,
   /* le réglage « effets » a changé, ou la page vient de finir de s'ouvrir */
   regle:function(){ var me=this; if(Fx.calme){ if(this.api){ this.api.arreter(); this.api=null; } if(this.etat==='pret') this.etat='charge'; return; }
     if(!this.pret) return;
-    if(!this.etat){ this.etat='attend'; var s=document.createElement('script'); s.src='cube-effets/effets.js?v=5dec5ca665'; s.onload=function(){ me.etat='charge'; me.regle(); }; s.onerror=function(){ me.etat=''; me.pret=false; }; document.head.appendChild(s); }
+    if(!this.etat){ this.etat='attend'; var s=document.createElement('script'); s.src='effets-combos/effets.js?v=6cbdbc1eca'; s.onload=function(){ me.etat='charge'; me.regle(); }; s.onerror=function(){ me.etat=''; me.pret=false; }; document.head.appendChild(s); }
     else if(this.etat==='charge'){ this.etat='prepare';
-      window.CubeEffets.creer({vue:vue,toile:$('toile'),hud:$('hud'),piste:$('pisteCadre'),voile:$('voile'),tourne:autourAxe,force:!!window.__effetsForces}).then(function(a){ me.etat=a?'pret':'non'; if(!a) return; me.api=a; if(Fx.calme) me.regle(); else Panache.maj(); }); } },
+      window.EffetsCombos.cube({vue:vue,toile:$('toile'),hud:$('hud'),piste:$('pisteCadre'),voile:$('voile'),tourne:autourAxe,force:!!window.__effetsForces}).then(function(a){ me.etat=a?'pret':'non'; if(!a) return; me.api=a; if(Fx.calme) me.regle(); else Panache.maj(); }); } },
   pas:function(t){ var a=this.api; if(!a) return; if(Rythme.geo) a.ligne=Rythme.geo.y; a.image(t,mode==='rythme'&&Rythme.etat==='joue'); if(a.fini){ this.api=null; this.etat='non'; } }
 };
 window.addEventListener('load',function(){ setTimeout(function(){ Plus.pret=true; Plus.regle(); },600); });

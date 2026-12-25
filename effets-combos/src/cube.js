@@ -1,8 +1,9 @@
-// Les effets des combos du Cube. Le jeu (jeu_cube.html) appelle window.CubeEffets ; sans ce fichier, il garde ses effets simples.
+// Les effets des combos du Cube. Le jeu (jeu_cube.html) les demande par window.EffetsCombos.cube ; sans ce fichier, il garde ses effets simples.
 //
 // Le cube reste dessiné par le jeu. Dès qu'un effet se joue, on en recopie l'image ici : les flammes peuvent alors passer
 // derrière lui, et les ondes de choc le déformer pour de vrai.
 import { CanvasSource, FillGradient, Sprite, Text, Texture } from "pixi.js";
+import { clair, css, nombre } from "./couleurs.js";
 import { borne, chargerImages, hasard, parmi, Rythme, Scene } from "./scene.js";
 import { Verre } from "./verre.js";
 
@@ -21,9 +22,6 @@ const STYLES = [
 /** Débits par niveau, en particules par seconde */
 const FLAMMES = [0, 0, 30, 34, 36, 40], BRAISES = [0, 7, 16, 28, 34, 44], TAILLE_FEU = [0, 0, 0.4, 0.42, 0.45, 0.48];
 export const rang = (n) => SEUILS.filter((s) => n >= s).length;
-const nombre = (coul) => coul.split(",").reduce((s, x) => s * 256 + (Number(x) & 255), 0);
-const css = (c) => (c[0] === "#" ? parseInt(c.slice(1), 16) : nombre(c.replace(/[^\d,]/g, "")));
-const clair = (c, k) => [16, 8, 0].reduce((s, b) => s + (Math.round(((c >> b) & 255) + (255 - ((c >> b) & 255)) * k) << b), 0);
 
 class Effets {
   async preparer({ vue, toile, hud, piste, voile, tourne }) {
@@ -298,17 +296,4 @@ class Effets {
   }
 }
 
-/** null si l'appareil ne sait pas faire (pas de carte graphique utilisable) */
-async function creer(o) {
-  try {
-    if (!o.force) {
-      const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-      if (!gl) return null;
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    }
-    Rythme.abandon = false; Rythme.lenteur = 0;
-    Rythme.fixe = !!o.force;
-    return await new Effets().preparer(o);
-  } catch (e) { console.warn("Effets du Cube indisponibles :", e); return null; }
-}
-window.CubeEffets = { creer };
+export const creerCube = (o) => new Effets().preparer(o);

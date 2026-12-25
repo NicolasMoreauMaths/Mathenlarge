@@ -1,4 +1,5 @@
 // Construit ../effets.js (PixiJS, les effets et leurs images) et met à jour son numéro de version dans jeu_cube.html.
+// La page de la Cordée est construite dans ../cordee : la reconstruire ensuite (npm run build là-bas).
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ const licence = readFileSync(join(DOSSIER, "node_modules", "pixi.js", "LICENSE")
 const sortie = `/*! PixiJS — https://pixijs.com\n${licence}\n*/\n${js}`;
 writeFileSync(join(DOSSIER, "effets.js"), sortie);
 
-const version = createHash("sha1").update(sortie).digest("hex").slice(0, 10), page = readFileSync(PAGE, "utf8"), motif = /cube-effets\/effets\.js\?v=[0-9a-f]*/;
-if (!motif.test(page)) throw new Error("jeu_cube.html ne charge pas cube-effets/effets.js?v=…");
-writeFileSync(PAGE, page.replace(motif, `cube-effets/effets.js?v=${version}`));
+const version = createHash("sha1").update(sortie).digest("hex").slice(0, 10), page = readFileSync(PAGE, "utf8"), motif = /effets-combos\/effets\.js\?v=[0-9a-f]*/;
+if (!motif.test(page)) throw new Error("jeu_cube.html ne charge pas effets-combos/effets.js?v=…");
+writeFileSync(PAGE, page.replace(motif, `effets-combos/effets.js?v=${version}`));
 console.log(`✓ effets.js construit (${Math.round(sortie.length / 1024)} Ko), version ${version}`);

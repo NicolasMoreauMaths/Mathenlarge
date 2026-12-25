@@ -4,8 +4,8 @@ import { D, M, R, t } from "./contexte.ts";
 import { confettis, flotter, suspendreAnnonces } from "./animations.ts";
 import { avancer, conquerir, montrerMontagne, peupler, prechargerPaysage, sommet } from "./montagne.ts";
 import { imagePose, MENEUR, poseDe } from "./personnages.ts";
-import { $, rejouerAnim } from "./page.ts";
-import { comete, gerbe, hasard } from "./particules.ts";
+import { $, rejouerAnim, tous } from "./page.ts";
+import { comete, enGrand, gerbe, hasard } from "./particules.ts";
 import type { Point } from "./particules.ts";
 import { calme, pause } from "./rythme.ts";
 import { profil } from "./sauvegarde.ts";
@@ -30,6 +30,21 @@ function secouer(): void { if (!calme) rejouerAnim(document.querySelector(".app"
 let elan = 0;
 /** La table rougeoie de plus en plus */
 function chauffer(n: number): void { elan = n; $("table").style.setProperty("--chaud", String(Math.min(ELAN.chaleurMax, elan * ELAN.chaleur))); }
+/** La cordée en cours rapporte déjà cette part de l'objectif : les flammes montent d'un palier à l'autre (effets.json) */
+export function attiser(part: number): void {
+  const n = F.paliers.filter((p) => part >= p).length;
+  $("table").dataset.niveau = String(n);
+  enGrand((g) => { g.niveau(n); });
+}
+/** Le choc bouscule tout ce qui est posé sur la table, de proche en proche */
+function bousculer(x: number, y: number, force: number): void {
+  if (calme || !("composite" in KeyframeEffect.prototype)) return;
+  for (const el of tous("#main .carte, #jouees .carte, #equipe > *")) {
+    const [a, b] = milieu(el), dx = a - x, dy = b - y, d = Math.hypot(dx, dy) || 1, k = (force * 30) / (1 + d / 320);
+    el.animate([{ transform: "translate(0,0) rotate(0deg)" }, { transform: `translate(${(dx / d) * k}px,${(dy / d) * k}px) rotate(${(dx / d) * k * 0.3}deg)`, offset: 0.25, easing: "ease-out" }, { transform: "translate(0,0) rotate(0deg)" }],
+      { duration: 420, delay: d / 2.4, composite: "add", easing: "cubic-bezier(.2,.8,.3,1)" });
+  }
+}
 export type Gain = "pts" | "coef" | "fois" | "pieces";
 /** Un gain jaillit d'une carte, puis vole jusqu'au calcul en « vol » millisecondes */
 export function jaillir(el: Element | null, texte: string, genre: Gain, rang: number, vol: number, nul = false): void {
@@ -41,6 +56,7 @@ export function jaillir(el: Element | null, texte: string, genre: Gain, rang: nu
   if (genre === "fois") secouer();
   if (genre === "pieces" || nul) return;
   const but = $(genre === "pts" ? "calcPts" : "calcCoef").parentElement!;
+  if (genre === "fois") enGrand((g) => { g.foudroyer(x, y, ...milieu(but)); });
   comete(genre, () => [x, y], () => milieu(but), { force, duree: vol / 1000, arrivee: (q, i) => { if (!i) gerbe("arrivee_" + genre, ...q); } });
 }
 /** L'étincelle qui court sur la corde vers la carte suivante */
@@ -55,14 +71,15 @@ export function annoncerCordee(nom: string, cartes: HTMLElement[]): void {
   const a = poser("annonce-cordee", `<span>${t("jeu.annonce_cordee", { nom })}</span>`, duree(A.nomCordee)), [, y] = milieu(cartes[0]!), h = cartes[0]!.offsetHeight;
   a.style.animationDuration = duree(A.nomCordee) + "ms";
   a.style.top = Math.max(60, y - h / 2 - a.offsetHeight * 0.8) + "px";
-  for (const c of cartes) gerbe("encordee", ...milieu(c));
+  if (!enGrand((g) => { g.encorder(cartes); })) for (const c of cartes) gerbe("encordee", ...milieu(c));
 }
 /** Le deuxième type d'une double cordée : un second cri, et ses points s'envolent vers le calcul */
 export function annoncerDouble(nom: string, cartes: HTMLElement[]): HTMLElement {
   const a = poser("annonce-cordee annonce-double", `<span>${t("jeu.annonce_double")}</span><small>${t("jeu.deuxieme_nom", { nom })}</small>`, duree(A.doubleCordee)), [, y] = milieu(cartes[0]!), h = cartes[0]!.offsetHeight;
   a.style.animationDuration = duree(A.doubleCordee) + "ms";
   a.style.top = Math.max(60, y - h / 2 - a.offsetHeight * 0.8) + "px";
-  for (const c of cartes) { gerbe("encordee", ...milieu(c)); rejouerAnim(c, "marque-coup"); }
+  const grand = enGrand((g) => { g.encorder(cartes, true); });
+  for (const c of cartes) { if (!grand) gerbe("encordee", ...milieu(c)); rejouerAnim(c, "marque-coup"); }
   secouer();
   return a;
 }
@@ -86,18 +103,22 @@ export async function frapperTotal(texte: string, gros: boolean, part: number): 
   }
   total.classList.add("vu");
   son("choc"); son(gros ? "gros" : "total");
+  const grand = enGrand((g) => { g.impact(x, y); });
   gerbe(gros ? "total_gros" : "total", x, y);
+  bousculer(x, y, gros ? 1 : 0.5);
   if (gros && !calme) {
-    poser("eclat-blanc", "", 340);
-    const e = poser("rayons", "", 1100);
-    e.style.left = x + "px"; e.style.top = y + "px";
+    if (!grand) {
+      poser("eclat-blanc", "", 340);
+      const e = poser("rayons", "", 1100);
+      e.style.left = x + "px"; e.style.top = y + "px";
+    }
     secouer();
   }
   await pause(A.pluie);
-  chauffer(0);
+  chauffer(0); attiser(0);
   const jauge = $("jauge");
   comete(gros ? "jauge_gros" : "jauge", () => [x + hasard(-90, 90), y + hasard(-14, 14)], () => { const j = jauge.getBoundingClientRect(); return [j.left + j.width * Math.min(1, Math.max(0.03, Math.random() * part)), j.top + j.height / 2]; },
-    { arrivee: (p, i) => { gerbe("arrivee_jauge", ...p); if (!i) rejouerAnim(jauge, "recoit"); } });
+    { arrivee: (p, i) => { gerbe("arrivee_jauge", ...p); if (i) return; rejouerAnim(jauge, "recoit"); if (part >= 1) enGrand((g) => { g.embraser(jauge, 1.3); }); } });
   total.classList.remove("vu");
   await pause(F.cometes[gros ? "jauge_gros" : "jauge"]!.duree * 1000);
 }
