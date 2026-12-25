@@ -4,7 +4,9 @@ import { octets } from "./monde/modeles.ts";
 const FICHIERS = ["nuit", "pas1", "pas2", "pas3", "porte", "aigu", "basse", "sourd", "grave", "choc", "monte", "traque", "coeur", "souffle", "cri", "grogne", "rugit", "rale", "claque", "bois", "grince", "casier", "ferme", "serrure", "cles", "disj-oui", "disj-non", "eau", "verse", "neige", "lourd", "craie1", "craie2"] as const;
 /** Les sons de « La chaise vide ». */
 const FICHIERS2 = ["pluie", "tic", "couverts", "tasse", "inter", "oiseaux", "recre", "espoir", "piano", "manivelle"] as const;
-export type Bruit = (typeof FICHIERS)[number] | (typeof FICHIERS2)[number];
+/** Les sons de « Heure de colle ». */
+const FICHIERS3 = ["cloche", "eclate", "page"] as const;
+export type Bruit = (typeof FICHIERS)[number] | (typeof FICHIERS2)[number] | (typeof FICHIERS3)[number];
 interface Options { vol?: number; v?: number; coupe?: number; retard?: number; ou?: Vector3 | null }
 const BOUCLES = { nuit: .34, traque: .8, coeur: .9, neige: .3, pluie: .75, tic: .5, oiseaux: .55, recre: .5, piano: .6 } as const; type Boucle = keyof typeof BOUCLES;
 
@@ -13,7 +15,7 @@ export class Son {
   private c: AudioContext | null = null; private sortie!: GainNode; private ambiant!: GainNode; private filtreA = .7; private filtreB = .8; private bruit!: AudioBuffer; private b = new Map<string, AudioBuffer>(); private nappes = new Map<string, { g: GainNode; s: AudioBufferSourceNode }>(); private veut = new Map<string, [number, number]>([["nuit", [1, 1]]]); private n = 0; camera: PerspectiveCamera | null = null;
   /** Mode « moins forte » : les coups les plus durs baissent. */
   doux = false; private fichiers: readonly Bruit[];
-  constructor(plus = false) { this.fichiers = plus ? [...FICHIERS, ...FICHIERS2] : FICHIERS; }
+  constructor(plus: boolean | "colle" = false) { this.fichiers = plus ? [...FICHIERS, ...FICHIERS2, ...(plus === "colle" ? FICHIERS3 : [])] : FICHIERS; }
   demarrer(): void {
     if (this.c) { void this.c.resume(); return; } const A = window.AudioContext; if (!A) return; const c = this.c = new A(), l = c.createDynamicsCompressor(); l.threshold.value = -10; l.ratio.value = 6; l.connect(c.destination); // un limiteur : un sursaut ne dépasse jamais ce plafond
     this.sortie = c.createGain(); this.sortie.gain.value = this.filtreB; this.sortie.connect(l); this.ambiant = c.createGain(); this.ambiant.gain.value = this.filtreA; this.ambiant.connect(l);
@@ -45,6 +47,10 @@ export class Son {
   rebond(k: number, ou: Vector3): void { if (!this.camera) return; const e = this.camera.matrixWorld.elements, d = Math.hypot(ou.x - e[12]!, ou.z - e[14]!), a = k * Math.min(1, 5 / (d + 1)); this.note(118, .5 * a, .2, "sine", 54); this.frotte(900, .7, .22 * a, .07, 300); this.note(62, .22 * a, .5, "sine", 48, .03); }
   /** Une phrase qui sort d'un haut-parleur : on n'entend que le souffle et l'accord, le texte est à l'écran. */
   parole(i: number): void { [0, 1, 2].forEach((n) => this.note([196, 220, 262, 294, 330][i % 5]! * [1, 1.25, 1.5][n]!, .055, 2.6, "triangle", [196, 220, 262, 294, 330][i % 5]! * [1, 1.25, 1.5][n]!, n * .07, .25)); this.frotte(1700, .5, .03, 1.4, 1500, .2); }
+  /** Le petit air de M. Malice : sifflé, plus faible quand il est loin. */
+  siffler(ou: Vector3 | null = null, n = 9): void { let k = .06; if (ou && this.camera) { const e = this.camera.matrixWorld.elements; k *= Math.min(1, 6 / (Math.hypot(ou.x - e[12]!, ou.z - e[14]!) + 2)); } const air = [[784, .22], [988, .22], [1175, .4], [1047, .2], [988, .2], [880, .42], [988, .2], [784, .2], [659, .6]] as const; let t = 0; for (const [f, d] of air.slice(0, n)) { this.note(f * .985, k, d * 1.15, "sine", f, t, .04); this.frotte(f * 2, 9, k * .35, d, f * 2, .03, t); t += d; } }
+  /** Un coup de craie : le trait, puis le tac. */
+  craie(k = 1, ou: Vector3 | null = null): void { this.jouer(this.n++ % 2 ? "craie1" : "craie2", { vol: .5 * k, v: .9 + Math.random() * .25, ou }); }
   clic(): void { this.note(880, .04, .05, "square", 700); }
   cran(): void { this.frotte(2200, 3, .12, .05); this.note(210, .06, .05, "triangle", 120); }
   vibre(): void { for (const r of [0, .22]) this.note(150, .09, .16, "sawtooth", 146, r, .01); }

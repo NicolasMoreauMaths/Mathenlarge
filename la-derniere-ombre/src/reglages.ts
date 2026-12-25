@@ -1,7 +1,7 @@
 /** Réglages et partie en cours, gardés sur l'appareil. Rien n'est envoyé ailleurs. */
-export interface Reglages { ambiance: number; bruitages: number; lumiere: number; peur: "forte" | "douce"; avatar: number; camera: number; inverse: boolean; image: "auto" | "fine" | "legere"; reduit: boolean; lent: boolean }
+export interface Reglages { ambiance: number; bruitages: number; lumiere: number; peur: "forte" | "douce"; avatar: number; camera: number; inverse: boolean; image: "auto" | "fine" | "legere"; reduit: boolean; lent: boolean; /** Le capteur de mouvement du téléphone. */ capteur: boolean; /** « Ne bouge plus » et les touches à taper vite. */ reflexes: boolean }
 const CLE = "la-derniere-ombre", PARTIE = "la-derniere-ombre-nuit";
-export const defaut = (): Reglages => ({ ambiance: 75, bruitages: 80, lumiere: 50, peur: "forte", avatar: 0, camera: 50, inverse: false, image: "auto", reduit: matchMedia("(prefers-reduced-motion: reduce)").matches, lent: false });
+export const defaut = (): Reglages => ({ ambiance: 75, bruitages: 80, lumiere: 50, peur: "forte", avatar: 0, camera: 50, inverse: false, image: "auto", reduit: matchMedia("(prefers-reduced-motion: reduce)").matches, lent: false, capteur: true, reflexes: true });
 const lire = (cle: string): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(cle) ?? "{}"); return x && typeof x === "object" ? x as Record<string, unknown> : {}; } catch { return {}; } };
 const ecrire = (cle: string, x: unknown) => { try { if (x === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(x)); } catch { /* stockage refusé : on joue sans garder */ } };
 
@@ -13,6 +13,6 @@ export function nettoyer(x: Record<string, unknown>, d: Reglages): Reglages {
 export const charger = () => nettoyer(lire(CLE), defaut());
 export const garder = (r: Reglages) => ecrire(CLE, r);
 /** Chaque histoire garde sa partie à part. */
-export const CHAISE = "la-derniere-ombre-chaise";
+export const CHAISE = "la-derniere-ombre-chaise", COLLE = "la-derniere-ombre-colle";
 export const lirePartie = (cle = PARTIE) => lire(cle);
 export const garderPartie = (p: unknown, cle = PARTIE) => ecrire(cle, p);

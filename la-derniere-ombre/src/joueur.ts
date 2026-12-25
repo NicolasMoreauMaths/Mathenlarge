@@ -11,7 +11,7 @@ export class Joueur {
   readonly p = new THREE.Vector3(); readonly v = new THREE.Vector3(); cap = 0; haut = 0; distance = 0; regarde = 0; calme = false; quand: { pas?: (course: boolean) => void } = {}; private pas = 0; private phase = 0; private solides: Boite[]; private tremble = 0;
   constructor(solides: Boite[]) { this.solides = solides; }
   placer(x: number, z: number, cap = 0): void { this.p.set(x, 0, z); this.v.set(0, 0, 0); this.cap = cap; this.haut = 0; }
-  private libre(x: number, z: number): boolean { const b = boite(x, .1, z, LARGEUR, 1.6, LARGEUR); return !this.solides.some((s) => touche(b, s)); }
+  libre(x: number, z: number): boolean { const b = boite(x, .1, z, LARGEUR, 1.6, LARGEUR); return !this.solides.some((s) => touche(b, s)); }
   /** Petits pas de calcul : on ne traverse rien, même sur un appareil lent. */
   bouger(dt: number, ix: number, iz: number, course: boolean): void {
     const n = Math.max(1, Math.ceil(dt / .02)), q = dt / n, f = Math.hypot(ix, iz), vit = (course ? COURSE : MARCHE) * Math.min(1, f), a = this.cap + Math.atan2(-ix, iz), vx = f > .08 ? -Math.sin(a) * vit : 0, vz = f > .08 ? -Math.cos(a) * vit : 0;

@@ -1,7 +1,8 @@
-# La dernière ombre, et La chaise vide
+# La dernière ombre, La chaise vide et Heure de colle
 
-Un même collège, la nuit, et deux histoires : **La dernière ombre** (`index.html`, 3e, jeu d'horreur) et **La chaise vide**
-(`chaise-vide.html`, 4e et 3e, sur le harcèlement ; voir plus bas). On passe de l'une à l'autre par les deux affiches de l'accueil.
+Un même collège, la nuit, et trois histoires : **La dernière ombre** (`index.html`, 3e, jeu d'horreur), **La chaise vide**
+(`chaise-vide.html`, 4e et 3e, sur le harcèlement) et **Heure de colle** (`heure-de-colle.html`, 4e et 3e, cache-cache avec un faux prof à la craie).
+On passe de l'une à l'autre par les affiches de l'accueil.
 
 ## La dernière ombre
 
@@ -24,8 +25,8 @@ interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque ges
 
 La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
-**Sur le site :** les 3e ont la carte « La dernière ombre », et choisissent leur histoire dans le jeu. Les 4e ont la carte
-« La chaise vide » (affiche `la-chaise-vide-1.webp` et `-2.webp`) et ne voient pas le jeu d'horreur. À l'accueil (`ateliers.js`, affiche animée `ateliers-affiches/la-derniere-ombre-1.webp` à `-3.webp`).
+**Sur le site :** les 3e ont la carte « La dernière ombre », et choisissent leur histoire dans le jeu. Les 4e ont les cartes
+« La chaise vide » et « Heure de colle » (affiches `la-chaise-vide-1.webp`, `heure-de-colle-1.webp`, et `-2.webp`) et ne voient pas le jeu d'horreur. À l'accueil (`ateliers.js`, affiche animée `ateliers-affiches/la-derniere-ombre-1.webp` à `-3.webp`).
 Il n'apparaît qu'une fois la classe de 3e choisie (`apresChoix`). Le jeu ne passe pas par le cache du site (`sw.js`).
 Aucun suivi pour le professeur : le jeu est fait pour les élèves.
 
@@ -100,19 +101,51 @@ aucune insulte lisible, aucune image humiliante ; aucun sursaut pendant une scè
 trouver ; pas de solution miracle (c'est un adulte prévenu qui prend le relais) ; l'élève qui joue n'est jamais accordé au masculin ou au féminin.
 Le 3018 et « Quitter » sont toujours dans le téléphone, et un avertissement est affiché avant d'entrer. Rien n'est envoyé au professeur.
 
+## Heure de colle
+
+Une heure de colle pour un bonhomme dessiné au tableau : le billet, lu dès le début, dit le motif. À 17 h 59, l'heure s'arrête, et un prof à la craie,
+M. Malice, veut jouer à cache-cache. À la fin, on comprend qui il est : le dessin lui-même, qui ne voulait pas être effacé. Environ 35 minutes.
+
+| Énigme | Ce qu'on fait | Ce que ça travaille |
+|---|---|---|
+| La punition | additionner de 1 à 16, 18 ou 20 en assemblant des aimants | somme de Gauss |
+| Les trois cache-cache | prévoir la suite de nombres : combien de coups de craie avant qu'il arrive ? puis choisir une cachette | suites : double, retrait constant jusqu'aux négatifs, écart qui grandit |
+| Les neuf trousses | trouver la plus lourde en deux pesées | stratégie, partage en trois |
+| 1, 2, 3, soleil | traverser le hall ; il se retourne quand son nombre est premier | nombres premiers |
+| Le sac dans le noir | assez de jetons pour en avoir deux pareils à coup sûr | principe des tiroirs |
+| Le nombre secret | de 1 à 100 en sept essais ; il garde toujours le plus grand côté | dichotomie |
+| La dernière craie | jouer contre lui, une, deux ou trois craies | multiples de 4, stratégie gagnante |
+| Compter à son tour | choisir un pas pour arriver juste | division avec reste |
+| Les trois mots | un seul est faux | logique |
+
+**Se cacher.** Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet coûte un nombre connu de « coups de craie » (carnet, page Plan).
+Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Dans la cachette, on le voit passer par la fente.
+
+**Les réflexes** (`reflexes.ts`, `piles.ts`), que l'on peut couper dans les réglages :
+- « Ne bouge plus » : il écoute à la porte. Au clavier et à la souris, ne toucher à rien ; sur téléphone, l'appareil doit rester immobile (capteur de
+  mouvement ; il s'adapte dans un bus, et les iPhone demandent l'autorisation au moment d'entrer). Sans capteur, il suffit de ne pas toucher l'écran.
+- « Retiens la porte », « Rattrape » : des touches du clavier, ou des ronds sur l'écran.
+- Des piles de livres, d'assiettes, de cartons sur le chemin : les frôler les fait vaciller, les renverser coûte un coup de craie.
+
+**Quand il attrape**, un zoom lent sur son sourire, sans cri, puis un « Game over » au tableau noir qui dit pourquoi. On recommence le cache-cache quand on veut ;
+si la cachette était bonne et que l'on a seulement bougé, les nombres restent les mêmes.
+« Peur : moins forte » : ni sursaut, il se tient plus loin et compte deux fois moins vite. « Mouvements réduits » : pas de zoom.
+
+M. Malice est un vrai dessin à la craie, trait par trait (`dessin.ts`), dans trois versions qui alternent pour qu'il tremble. Ne pas accorder l'élève au masculin ou au féminin.
+
 ## Commandes
 
 ```bash
 npm install       # une seule fois
 npm run dev       # construit et sert le site : http://localhost:4178/la-derniere-ombre/
-npm run build     # reconstruit index.html et chaise-vide.html : à lancer après toute modification de src/
+npm run build     # reconstruit index.html, chaise-vide.html et heure-de-colle.html : à lancer après toute modification de src/
 npm run check     # typage et tests
 npm run banc      # page d'essai des effets, .tmp/index.html : Avant / Après, accès direct aux scènes (touches B et N)
 node src/scripts/build.ts --banc --autonome   # la même en un seul fichier, .tmp/la-derniere-ombre-essai.html
-node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html et .tmp/la-chaise-vide.html, qui s'ouvrent d'un double-clic
+node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html, .tmp/la-chaise-vide.html et .tmp/heure-de-colle.html, qui s'ouvrent d'un double-clic
 ```
 
-`index.html` et `chaise-vide.html` sont **fabriqués** : ne pas les modifier à la main. Ils ont besoin d'un serveur ; la version `--autonome`, non.
+`index.html`, `chaise-vide.html` et `heure-de-colle.html` sont **fabriqués** : ne pas les modifier à la main. Ils ont besoin d'un serveur ; la version `--autonome`, non.
 
 ## Où est quoi
 
@@ -138,7 +171,9 @@ node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html et .tmp/la-
 | `src/monde/pieces.ts` | les meubles et objets communs aux deux collèges |
 | `src/histoires.ts` | le choix de l'histoire, à l'accueil |
 | `src/chaise/` | La chaise vide : énigmes (`enigmes.ts`), tous les mots (`textes.ts`), cotes (`plan.ts`), décor (`lieu.ts`), énigmes à manipuler (`epreuves.ts`), élèves (`gens.ts`), couleurs, lumières, matin, déroulement (`jeu.ts`), page et styles |
+| `src/colle/` | Heure de colle : énigmes, tous les mots (`textes.ts`), cotes et cachettes (`plan.ts`), M. Malice (`dessin.ts`, `malice.ts`), réflexes et capteur (`reflexes.ts`), piles à ne pas renverser (`piles.ts`), décor, énigmes à manipuler, déroulement (`jeu.ts`), page et styles |
 | `habillage/` | papiers, coups de pinceau, matières du décor, touches, polices |
 | `atelier/objets.py`, `atelier/main.py`, `atelier/textures.py`, `atelier/alleger.ts` | fabriquent `modeles/objets.glb`, `modeles/main.glb`, `habillage/` et `src/icones.ts` à partir de ressources libres (voir `licences.txt`) |
 | `atelier/chaise.py`, `atelier/gestes.ts` | fabriquent `modeles/objets2.glb`, `modeles/gestes2.glb` et les avatars de La chaise vide |
+| `atelier/colle.py` | fabrique `modeles/objets3.glb`, les objets de Heure de colle |
 | `atelier/modeles.ts` | fabrique `modeles/` à partir des kits libres de Kenney (voir `licences.txt`) |
