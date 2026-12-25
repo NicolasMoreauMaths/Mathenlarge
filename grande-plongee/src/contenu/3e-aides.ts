@@ -116,6 +116,7 @@ const A: [string, string][] = [
   ["Si les côtés doublent, combien de petits triangles faut-il pour remplir le grand ?", "31.6"],
   ["En écriture scientifique, il n'y a qu'un seul chiffre avant la virgule, et ce n'est pas zéro.", "31.7 32.4 32.7"],
   ["Coupe la figure en deux morceaux que tu connais.", "32.3"],
+  ["La latitude dit si on est au nord ou au sud de l'équateur. La longitude, à l'est ou à l'ouest du méridien de Greenwich.", "32.5"],
   ["La puissance passe en premier. Et après ?", "32.6"],
 ];
 export const AIDES: Record<string, string> = Object.fromEntries(A.flatMap(([texte, l]) => l.split(" ").map((c) => { const [s, q] = c.split("."); return [`3e-${s!.padStart(2, "0")}-q${q}`, texte]; })));

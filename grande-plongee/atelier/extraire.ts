@@ -10,8 +10,6 @@ const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/
 export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html", "6e": "6emelestarterfinal.html", "2nde": "2ndelestarterfinal.html", "1ere": "1erelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
-  "3e-32-q5": "Paris : la réponse de la page a été corrigée (49° N ; 2° E) ; la question n'a pas encore d'aide ni de variante dans le jeu",
-  "4e-26-q9": "température : le graphique de la page a été corrigé (20 °C à 14 h) ; la question n'a pas encore d'aide ni de variante dans le jeu",
 };
 
 export function entre(texte: string, debut: string, fin: string): string {
