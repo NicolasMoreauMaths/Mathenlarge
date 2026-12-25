@@ -42,6 +42,14 @@ Tout est dans `moteur/ecran.js` :
 
 Pour essayer : `?direct` saute l'introduction, `?direct&zone=halle&etape=11&familier=flotin&jour=1&ou=0.4,-6` commence à Halle-Grain, `?direct&zone=route1&etape=4&familier=braisot&avec=flotin,pousselin&sac&vars=demo_vue,soigneuse_vue` commence sur la Route 1 avec trois Familiers, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo`, `revanche`, `demo`, `sauvage`, `brouilleur`, `marchand`, `revanche2` ou `anselme` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
 
+## Le premier Familier
+
+`moteur/premier.js`, textes et durées dans `contenu/partie.json` → `premier`. Un rideau de quelques secondes qu'on ne peut pas passer, aucun Familier sélectionné d'avance, puis une confirmation dont les boutons ne s'allument qu'après un instant. Ne pas revenir à un panneau posé à la place du dialogue : on choisissait sans le vouloir.
+
+## Les sons
+
+`moteur/sons.js`. L'iPhone ignore le volume d'une balise audio : les bruits passent toujours par Web Audio. Une musique coupée, ou quittée pour un combat, reprend où elle en était. Pas de bruit aigu ou métallique sur ce qui se répète (dialogues, boutons).
+
 ## Les duels
 
 Le premier duel contre Malo arrive juste après le choix du Familier. Au village, Malo propose ensuite une revanche chaque fois qu'on lui parle.

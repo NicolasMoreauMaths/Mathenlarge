@@ -19,6 +19,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Livre ouvert et livre fermé du carnet (2D Magic Book, opengameart.org) | OsAnimate | CC0 |
 | Bruitages (80 CC0 RPG SFX) | rubberduck | CC0 |
 | Bruits d'interface | netforge | CC0 |
+| Petits bruits des dialogues, des boutons et des erreurs (Interface Sounds) | Kenney | CC0 |
 | Crystal Cave, song18 (Grotte des Échos, opengameart.org) | cynicmusic | CC0 |
 | Remparts, tours, portes, catapultes et balistes de Montrempart, palais de glace et bûches de Givrepic (Castle Kit), chalets, neige, luge, flocon et bonhomme de neige (Holiday Kit) | Kenney | CC0 |
 | Barques de Mirelac, navires, quais, palmiers, tour, épave et caisses de Port-Sablier (Pirate Kit, Watercraft Kit) | Kenney | CC0 |
