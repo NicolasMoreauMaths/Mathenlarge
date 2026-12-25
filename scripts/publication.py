@@ -100,6 +100,13 @@ DOSSIERS_EXCLUS = {
     'effets-combos/src',
     'effets-combos/tests',
     'effets-combos/node_modules',
+    # La Grande Plongée : seul le jeu construit est publié (index.html, modeles/, images/,
+    # sons/, licences.txt), pas ses sources ni ses tests.
+    'grande-plongee/src',
+    'grande-plongee/tests',
+    'grande-plongee/atelier',
+    'grande-plongee/node_modules',
+    'grande-plongee/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -144,6 +151,10 @@ FICHIERS_EXCLUS = {
     'calculware/package-lock.json',
     'calculware/tsconfig.json',
     'calculware/.gitignore',
+    'grande-plongee/package.json',  # fabrication de La Grande Plongée
+    'grande-plongee/package-lock.json',
+    'grande-plongee/tsconfig.json',
+    'grande-plongee/.gitignore',
     'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
     'echecs-3d/package-lock.json',
     'echecs-3d/.gitignore',
