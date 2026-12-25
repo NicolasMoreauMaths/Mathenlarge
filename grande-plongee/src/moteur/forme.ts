@@ -4,16 +4,21 @@ import { estJuste } from "./correction.ts";
 import type { Brute } from "./questions.ts";
 
 /** Des cases à remplir. `html` : le texte fixe (maths entre $) et les cases, notées {0}, {1}… */
-export interface Cases { t: "cases"; html: string; n: number; tuiles?: string[]; moins?: boolean; virgule?: boolean; aide?: string; lire(v: string[]): string; juste: string[] }
+export interface Cases { t: "cases"; html: string; n: number; tuiles?: string[]; /** Étiquette → LaTeX, quand elle ne s'écrit pas en toutes lettres. */ dessin?: Record<string, string>; moins?: boolean; virgule?: boolean; /** Les réponses peuvent être échangées (deux solutions d'une équation). */ libre?: boolean; exact?: boolean; aide?: string; lire(v: string[]): string; juste: string[] }
 /** Des nombres à cocher, sur `col` colonnes. */
 export interface Coche { t: "coche"; valeurs: number[]; col: number; quoi: string; juste: string[] }
 /** Un produit que l'on fabrique facteur par facteur : les signes × se mettent tout seuls. */
 export interface Facteurs { t: "facteurs"; nombre: number; touches: number[]; juste: string[] }
 export type Forme = Cases | Coche | Facteurs;
+/** Une forme décrite par la question elle-même : des cases (`html`, avec {0}, {1}…), ou des nombres à cocher (`coche`). `juste` : la bonne réponse, case par case. */
+export interface Modele { juste: string[]; html?: string; tuiles?: string[]; dessin?: Record<string, string>; libre?: boolean; coche?: number[]; col?: number; quoi?: string }
+const dessiner = (m: Modele): Forme => m.coche
+  ? { t: "coche", valeurs: m.coche, col: m.col ?? m.coche.length, quoi: m.quoi ?? "tous ceux qui conviennent", juste: m.juste }
+  : C(m.html!, m.juste.length, m.juste, (v) => v.join(";"), { exact: true, moins: true, virgule: m.juste.some((x) => x.includes(",")), ...(m.tuiles ? { tuiles: m.tuiles } : {}), ...(m.dessin ? { dessin: m.dessin } : {}), ...(m.libre ? { libre: true } : {}) });
 
 const liste = (r: string): string[] => r.replace(/[()\sa-z]/gi, "").split(/;/), C = (h: string, n: number, juste: string[], lire: Cases["lire"], plus: Partial<Cases> = {}): Cases => ({ t: "cases", html: h, n, juste, lire, ...plus });
 export function forme(q: Brute): Forme | null {
-  if (q.qcm || !q.rep?.length) return null; const R = q.rep.map((r) => r.replace(/²/g, "^2").replace(/\s/g, "")), un = (x: RegExp) => R.find((r) => x.test(r)), e = q.e.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "); let r: string | undefined;
+  if (q.qcm || !q.rep?.length) return null; if (q.modele) return dessiner(q.modele); const R = q.rep.map((r) => r.replace(/²/g, "^2").replace(/\s/g, "")), un = (x: RegExp) => R.find((r) => x.test(r)), e = q.e.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "); let r: string | undefined;
   if ((r = un(/^10\^-?\d+$/)) && /puissance de \$?10/.test(e)) return C("<span class=\"puissance\">$10$<sup>{0}</sup></span>", 1, [r.slice(3)], ([a]) => `10^${a}`, { moins: true });
   if (/note-t-on|notation|avec trois lettres/.test(e)) {
     if ((r = un(/^[[(][a-z]{2}[\])]$/i))) { const l = r.slice(1, 3).toUpperCase(), o = l[1]! + l[0]!; return C("{0}{1}{2}", 3, [r[0]!, l, r[3]!], (v) => v.join(""), { tuiles: ["[", "(", ...[l, o].sort(), ")", "]"] }); }
@@ -52,7 +57,7 @@ export function forme(q: Brute): Forme | null {
 }
 /** Des solutions à trouver toutes, au milieu de leurs opposés et des calculs que l'on fait trop vite. */
 const solutions = (l: number[], juste: number[]): Coche => { const v = [...new Set(l.flatMap((x) => [-x, x]))].sort((a, b) => a - b); return { t: "coche", valeurs: v, col: v.length > 6 ? 4 : v.length, quoi: "la ou les solutions", juste: juste.map(String) }; };
-const valeur = (e: string): number => Number(e.replace(/[$\s]/g, "").match(/(?:poser|diviseursde)(\d+)/)?.[1] ?? 0);
+const valeur = (e: string): number => Number(e.replace(/[$\s]/g, "").match(/(?:poser|diviseursde|premiersde)(\d+)/)?.[1] ?? 0);
 
 /** Ce que l'élève a rempli, quelle que soit la forme. */
 export class Remplissage {
@@ -63,8 +68,10 @@ export class Remplissage {
   texte(): string { return this.f.t === "cases" ? this.f.lire(this.v) : this.f.t === "coche" ? [...this.v].sort((a, b) => Number(a) - Number(b)).join(";") : this.v.join("x"); }
   /** Les bons nombres, mais pas dans leurs cases (quotient et reste inversés) : le correcteur de la page ne regarde pas l'ordre. */
   private croise(): boolean { const f = this.f; return f.t === "cases" && !f.tuiles && f.n > 1 && this.v.some((x, i) => x !== f.juste[i]) && [...this.v].sort().join("|") === [...f.juste].sort().join("|"); }
+  /** Case par case : 04 vaut 4, et 3,70 vaut 3,7. */
+  private exactes(f: Cases): boolean { const net = (x: string) => (/^-?\d+(,\d+)?$/.test(x) ? String(Number(x.replace(",", "."))) : x), tri = (l: string[]) => (f.libre ? l.map(net).sort() : l.map(net)).join("|"); return tri(this.v) === tri(f.juste); }
   /** Pour des nombres à cocher, il les faut tous, et rien d'autre. */
-  bon(q: Brute): boolean { if (!q.juge && this.croise()) return false; return this.f.t === "coche" ? this.v.length === this.f.juste.length && this.f.juste.every((x) => this.v.includes(x)) : estJuste(q, this.texte()); }
+  bon(q: Brute): boolean { if (this.f.t === "cases" && this.f.exact) return this.exactes(this.f); if (!q.juge && this.croise()) return false; return this.f.t === "coche" ? this.v.length === this.f.juste.length && this.f.juste.every((x) => this.v.includes(x)) : estJuste(q, this.texte()); }
   /** Remplit d'un coup, comme le ferait un élève (essais automatiques). */
   remplir(l: string[]): void { l.forEach((x, i) => { if (this.f.t === "coche") this.cocher(x); else if (this.f.t === "cases" && this.f.tuiles) this.poser(x); else { if (this.f.t === "cases") this.viser(i); for (const c of x) this.taper(c); } }); }
   viser(i: number): void { this.ici = i; if (this.f.t === "cases" && this.f.tuiles) this.v[i] = ""; }

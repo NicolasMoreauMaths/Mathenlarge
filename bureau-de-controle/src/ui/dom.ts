@@ -4,6 +4,8 @@
 import katex from "katex";
 import { splitLatexText, splitRich } from "../content/latex.ts";
 import type { Line } from "../schemas/dossiers.ts";
+import { COLUMNS, ICONS, ROWS } from "./icons.ts";
+import type { IconName } from "./icons.ts";
 
 export type Child = Node | string | null | undefined | false | Child[];
 type Props = Record<string, string | number | boolean | null | undefined | ((e: never) => void)>;
@@ -32,8 +34,10 @@ function math(tex: string, output: "html" | "htmlAndMathml"): HTMLElement {
   return el;
 }
 
+/** Un signe entre deux petits morceaux de calcul : « 3 + 9 », « 7x = 21 ». */
+const CALC = /(?<=(?:^|[\s\u00a0(«])[^\s\u00a0]{1,7}) ([=+−×÷<>≠≈]) (?=[^\s\u00a0]{1,7}(?:[\s\u00a0]|$))/g;
 /** Espaces insécables : « 15 cm » et la ponctuation double ne se coupent pas en fin de ligne. */
-export const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+export const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(CALC, "\u00a0$1\u00a0");
 
 /** Énoncé ou explication : texte avec des maths entre $…$. */
 export const rich = (text: string): Child[] => splitRich(text).map((p) => {
@@ -41,11 +45,20 @@ export const rich = (text: string): Child[] => splitRich(text).map((p) => {
   try { return math(p.value, "htmlAndMathml"); } catch { return p.value; }
 });
 
+/** Un petit intitulé sur deux rangs, coupé au plus près du milieu. */
+function leadIn(text: string): HTMLElement {
+  const words = text.trim().replace(/ :$/, "\u00a0:").split(" "), size = (n: number) => words.slice(0, n).join(" ").length, half = size(words.length) / 2;
+  const cut = words.map((_, i) => i + 1).reduce((a, b) => (Math.abs(size(b) - half) < Math.abs(size(a) - half) ? b : a));
+  return h("span", { class: "lead-in" }, words.slice(0, cut).join(" "), h("br"), words.slice(cut).join(" "));
+}
+
 /** Ligne de copie : le LaTeX s'il existe, sinon le texte. */
 export function lineContent(line: Line): Child[] {
   if (!line.math_latex) return [line.text];
   try {
-    return splitLatexText(line.math_latex).map((p) => (p.math ? math(p.value, "html") : p.value));
+    return splitLatexText(line.math_latex).map((p, i, all) => (p.math ? math(p.value, "html")
+      // « Théorème de Pythagore : » s'écrit en petit, sur deux rangs : la place est pour le calcul
+      : i === 0 && all.length > 1 && p.value.length > 12 && /:\s*$/.test(p.value) ? leadIn(p.value) : p.value));
   } catch { return [line.text]; }
 }
 
@@ -89,18 +102,21 @@ export function confetti(el: HTMLElement): void {
   setTimeout(() => rain.remove(), 5200);
 }
 
+/** Une petite image, prise sur la planche images/icones.webp. */
+export function icon(name: IconName): HTMLElement {
+  const i = ICONS.indexOf(name), x = ((i % COLUMNS) / (COLUMNS - 1)) * 100, y = (Math.floor(i / COLUMNS) / (ROWS - 1)) * 100;
+  return h("i", { class: "icon", "aria-hidden": "true", style: `background-size:${COLUMNS * 100}% ${ROWS * 100}%;background-position:${x.toFixed(3)}% ${y.toFixed(3)}%` });
+}
+
 /** Petit bouton avec une image ; `label` est lu par les lecteurs d'écran. */
-export function iconButton(kind: "gear" | "sound", label: string, act: () => void): HTMLButtonElement {
-  const b = h("button", { class: `btn quiet icon ${kind}`, type: "button", "aria-label": label, title: label, onclick: act });
-  b.innerHTML = kind === "gear"
-    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9" stroke-width="3"/></g></svg>`
-    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="waves-on" d="M16 8.5q3 3.5 0 7M18.5 5.5q5.5 6.5 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="waves-off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-  return b;
+export function iconButton(kind: "home" | "rules" | "help" | "radio" | "sound" | "gear" | "menu", label: string, act: () => void): HTMLButtonElement {
+  return h("button", { class: `icon-btn ${kind}`, type: "button", "aria-label": label, title: label, onclick: act },
+    kind === "sound" ? [icon("sound"), icon("mute")] : icon(kind));
 }
 
 /** Fenêtre de dialogue. Le chrono s'arrête tant qu'il y en a une d'ouverte (voir main.ts). */
-export function dialog(title: string, body: Child[], buttons: { label: string; primary?: boolean; act?: () => void }[]): void {
-  const box = h("dialog", { class: "paper dialog", "aria-label": title, onclose: () => box.remove() },
+export function dialog(title: string, body: Child[], buttons: { label: string; primary?: boolean; act?: () => void }[], cls = ""): void {
+  const box = h("dialog", { class: `paper dialog ${cls}`, "aria-label": title, onclose: () => box.remove() },
     h("h2", {}, title), body,
     h("div", { class: "row" }, buttons.map((b) => h("button", { class: b.primary ? "btn primary" : "btn", onclick: () => { box.close(); b.act?.(); } }, b.label))));
   document.body.append(box);

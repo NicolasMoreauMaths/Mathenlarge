@@ -5,7 +5,7 @@ import { FaultCodeId, Id, PosInt, Text } from "./common.ts";
 
 /** Compteurs suivis d'une partie à l'autre, puis ceux de la partie en cours. */
 export const METRICS = ["right", "caught", "codes", "bonuses", "streak", "perfect_days", "strict_days", "endings", "goal", "souvenirs", "pieces", "balance"] as const;
-export const ICONS = ["stamp", "eye", "flame", "star", "hundred", "sign", "drawer", "lock", "ticket", "shelf", "bridge", "purse", "person", "glue", "mask", "magnifier", "potato", "leaf", "potion", "flag", "map", "crown"] as const;
+export const ICONS = ["stamp", "eye", "flame", "flames", "star", "hundred", "sign", "drawer", "lock", "ticket", "shelf", "bridge", "purse", "person", "glue", "mask", "magnifier", "potato", "leaf", "potion", "flag", "map", "crown"] as const;
 
 export const Achievement = z.strictObject({
   id: Id,

@@ -6,7 +6,7 @@ import type { StampResult } from "../schemas/save.ts";
 import type { Visitor, VisitorsFile } from "../schemas/visitors.ts";
 
 export type Mood = "neutral" | "happy" | "sad" | "shocked";
-export type Guest = { visitor: Visitor; arrive: string; approved: string; rejected: string; wronged: string; missed: string };
+export type Guest = { visitor: Visitor; arrive: string; approved: string; rejected: string; wronged: string; missed: string; /** la réplique d'arrivée est imposée par l'histoire */ fixed: boolean };
 
 /**
  * Les visiteurs d'une journée, dans l'ordre. `before` = nombre de copies des
@@ -25,7 +25,7 @@ export function castDay(file: VisitorsFile, o: { seed: string; day: number; coun
     const visitor = slot ? file.visitors.find((v) => v.id === slot.visitor)! : free[next++ % free.length]!;
     return {
       visitor, arrive: slot?.arrive ?? pick(visitor.arrive), approved: pick(visitor.approved), rejected: pick(visitor.rejected),
-      wronged: pick(file.wronged), missed: pick(file.missed),
+      wronged: pick(file.wronged), missed: pick(file.missed), fixed: !!slot,
     };
   });
 }

@@ -1,8 +1,8 @@
 # La Grande Plongée
 
-Réviser ses Starters en descendant au fond de la mer. Le jeu est rangé à côté de « Réviser plusieurs Starters à la fois » (6e, 5e, 4e et 3e, Le Starter, « Pour réviser ») et ne la remplace pas.
+Réviser ses Starters en descendant au fond de la mer. Le jeu est rangé à côté de « Réviser plusieurs Starters à la fois » (6e, 5e, 4e, 3e, 2nde et 1ère, Le Starter, « Pour réviser ») et ne la remplace pas.
 
-Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` pour la 5e, `6e.html` pour la 6e. La sauvegarde est commune : perles, atelier et journal du Narval se retrouvent d'une page à l'autre, mais chaque niveau a ses créatures et son choix de Starters. En 6e, certaines créatures portent un nom de 6e (`src/contenu/6e-creatures.ts`) : on n'y connaît ni Thalès ni les nombres premiers.
+Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` pour la 5e, `6e.html` pour la 6e, `2nde.html` pour la 2nde, `1ere.html` pour la 1ère. La sauvegarde est commune : perles, atelier et journal du Narval se retrouvent d'une page à l'autre, mais chaque niveau a ses créatures et son choix de Starters. En 6e, certaines créatures portent un nom de 6e (`src/contenu/6e-creatures.ts`) : on n'y connaît ni Thalès ni les nombres premiers.
 
 ## Le jeu en bref
 
@@ -22,14 +22,14 @@ Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` p
 
 ## Modifier
 
-`index.html`, `4e.html`, `5e.html` et `6e.html` sont construits : ne pas les modifier à la main. Il faut Node 22.18 ou plus.
+`index.html`, `4e.html`, `5e.html`, `6e.html`, `2nde.html` et `1ere.html` sont construits : ne pas les modifier à la main. Il faut Node 22.18 ou plus.
 
 ```
 npm ci
-npm run dev      # construit et sert sur http://localhost:4179/grande-plongee/ (4e : …/4e.html, 5e : …/5e.html, 6e : …/6e.html)
+npm run dev      # construit et sert sur http://localhost:4179/grande-plongee/ (4e : …/4e.html, 5e : …/5e.html, 6e : …/6e.html, 2nde : …/2nde.html, 1ère : …/1ere.html)
 npm run check    # types et tests
-npm run build    # construit index.html, 4e.html, 5e.html et 6e.html
-npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…, ../5e… et ../6emelestarterfinal.html
+npm run build    # construit index.html, 4e.html, 5e.html, 6e.html, 2nde.html et 1ere.html
+npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…, ../5e…, ../6e…, ../2nde… et ../1erelestarterfinal.html
 ```
 
 - **Une question change dans la page de révision** : `npm run extraire`, puis `npm run check` et `npm run build`. Un test échoue si le jeu et la page ne disent plus la même chose.
@@ -37,9 +37,11 @@ npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…
 - `src/ui/ecriture.ts` : la vraie écriture mathématique (réponse en cours de frappe, textes de la page) et les touches utiles à chaque question.
 - `src/moteur/` : règles du jeu, sans affichage. `src/monde/` : la 3D. `src/ui/` : panneaux et fiche de question.
 - `src/contenu/gardiens.ts`, `src/contenu/journal.ts`, `src/moteur/missions.ts` : textes des gardiens, pages du journal, missions.
-- `src/moteur/forme.ts` : la forme de réponse de chaque question (cases, étiquettes, nombres à cocher, facteurs), dessinée par `src/ui/cases.ts`. `src/contenu/3e-choix.ts`, `4e-choix.ts`, `5e-choix.ts` et `6e-choix.ts` : les propositions des réponses qui sont un mot ou une notation (la première est la bonne). En 4e, en 5e et en 6e, ce fichier dit aussi quelles questions à choix de la page se remplissent dans le jeu, et corrige quelques énoncés ou corrections pour le jeu seulement.
-- `src/contenu/variantes-communes.ts` : les variantes des questions identiques en 3e et en 4e ; `3e-variantes.ts`, `4e-variantes.ts`, `5e-variantes.ts` et `6e-variantes.ts` : celles d'un seul niveau.
+- `src/moteur/forme.ts` : la forme de réponse de chaque question (cases, étiquettes, nombres à cocher, facteurs), dessinée par `src/ui/cases.ts`. `src/contenu/3e-choix.ts`, `4e-choix.ts`, `5e-choix.ts`, `6e-choix.ts`, `2nde-choix.ts` et `1ere-choix.ts` : les propositions des réponses qui sont un mot ou une notation (la première est la bonne). Sauf en 3e, ce fichier dit aussi quelles questions à choix de la page se remplissent dans le jeu, et corrige quelques énoncés ou corrections pour le jeu seulement.
+- `src/contenu/variantes-communes.ts` : les variantes des questions identiques en 3e et en 4e ; `3e-variantes.ts`, `4e-variantes.ts`, `5e-variantes.ts`, `6e-variantes.ts`, `2nde-variantes.ts` et `1ere-variantes.ts` : celles d'un seul niveau.
 - `src/moteur/pince.ts` : découpe une réponse en morceaux et ajoute les pièges. `src/moteur/correction.ts` : le correcteur de la page, plus les produits de facteurs premiers écrits avec le signe × et les questions où plusieurs nombres conviennent (« donner un diviseur de… »).
 - `atelier/` : fabrication des modèles, des images et des icônes.
 
 Deux questions sont écartées du jeu : `3e-32-q5` (coordonnées de Paris), car la réponse attendue est à vérifier, et `4e-26-q9` (température supérieure à 20 °C), car la courbe s'arrête à 19 °C.
+- `src/contenu/2nde-outils.ts` : les figures de 2nde (courbes, tableaux de variations, boîte à moustaches, intervalles) et les réponses à compléter (vecteur en colonne, quartiles, droite). Les identifiants des questions de 2nde commencent par `2de-`.
+- `src/contenu/1ere-outils.ts` : les figures de 1ère (nuages de points, arbres pondérés, tableaux de signes et de variations, diagramme circulaire) et les réponses à compléter.

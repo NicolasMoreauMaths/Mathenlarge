@@ -10,7 +10,7 @@ function jouer(p: Plongee, juste: () => boolean, stop = 99) { const vues: string
 
 test(`${niveau} · toute plongée va jusqu'au bout, sans répéter une question, quel que soit le choix de Starters`, () => {
   for (let g = 1; g < 250; g++) { const starters = [...new Set([1 + (g % 32), 1 + ((g * 7) % 32), 1 + ((g * 13) % 32)])].slice(0, 1 + (g % 3)); const p = new Plongee(regl({ graine: g, starters })); const v = jouer(p, () => true);
-    assert.equal(new Set(v).size, v.length); assert.ok(v.every((id) => starters.some((s) => id.startsWith(`${niveau}-${String(s).padStart(2, "0")}-`)))); assert.equal(p.fait, p.total, `graine ${g}`); assert.equal(p.profondeur, 6000); assert.ok(v.length >= 8); }
+    assert.equal(new Set(v).size, v.length); assert.ok(v.every((id) => starters.some((s) => id.startsWith(`${niveau.replace("nde", "de")}-${String(s).padStart(2, "0")}-`)))); assert.equal(p.fait, p.total, `graine ${g}`); assert.equal(p.profondeur, 6000); assert.ok(v.length >= 8); }
 });
 test(`${niveau} · deux passages au choix, une surprise en chemin, un gardien au bout de chaque zone`, () => { for (let g = 1; g < 80; g++) { const p = new Plongee(regl({ graine: g, starters: [g % 32 + 1] })); while (p.phase === "choix") { assert.equal(p.choix.length, p.estGardien(p.fait) || p.surprise() ? 1 : 2); if (p.estGardien(p.fait)) assert.equal(p.choix[0]!.genre, "gardien"); p.choisir(0); while (dans(p)) p.repondre(true); } } });
 test(`${niveau} · plus on descend, plus les trésors valent`, () => { const p = new Plongee(regl()), v: number[] = []; while (p.phase === "choix") { const z = p.zone; v[z] = Math.max(v[z] ?? 0, p.choisir(0).valeur); while (dans(p)) p.repondre(true); } assert.deepEqual([...v].sort((a, b) => a - b), v); assert.equal(ZONES.length, 4); });
