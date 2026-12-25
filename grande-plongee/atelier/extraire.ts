@@ -1,16 +1,17 @@
 // Reprend les questions et le correcteur de la page « Réviser plusieurs Starters à la fois ».
 //   npm run extraire            (à relancer quand un Starter change)
-// Écrit src/contenu/3e.json, src/contenu/correcteur.js et src/contenu/figures.css. Rien n'est modifié dans la page d'origine.
+// Écrit, pour chaque niveau, src/contenu/3e.json et src/contenu/3e-figures.css, et une fois src/contenu/correcteur.js. Rien n'est modifié dans la page d'origine.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/contenu");
-const NIVEAUX: Record<string, string> = { "3e": "3emelestarterfinal.html" };
+export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
   "3e-32-q5": "Paris : la réponse attendue (45° N ; 5° E) est plus loin de la vraie position que la proposition (50° N ; 2° E)",
+  "4e-26-q9": "température : la courbe s'arrête à 19 °C à midi, elle n'atteint jamais les 20 °C demandés",
 };
 
 export function entre(texte: string, debut: string, fin: string): string {
@@ -37,11 +38,11 @@ function styles(html: string, contenu: string): string {
   }
   return sortie.join("\n") + "\n";
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [niveau, fichier] of Object.entries(NIVEAUX)) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [niveau, fichier] of Object.entries(PAGES)) {
   const { html, starters, correcteur } = lire(fichier);
   const donnees = starters.map((s) => ({ id: s.id, n: Number(/\d+/.exec(s.numero)![0]), questions: s.questions.filter((q) => !ECARTEES[q.id as string]).map(({ _src, ...q }) => q) }));
   writeFileSync(join(SORTIE, `${niveau}.json`), JSON.stringify(donnees));
-  writeFileSync(join(SORTIE, "correcteur.js"), `// Fichier fabriqué par atelier/extraire.ts : le correcteur de ${fichier}, tel quel. Ne pas le modifier ici.\n${correcteur}\nexport { isCorrect, compactNorm };\n`);
-  writeFileSync(join(SORTIE, "figures.css"), `/* Fichier fabriqué par atelier/extraire.ts : styles des figures de ${fichier}. */\n${styles(html, JSON.stringify(donnees))}`);
+  if (niveau === "3e") writeFileSync(join(SORTIE, "correcteur.js"), `// Fichier fabriqué par atelier/extraire.ts : le correcteur de ${fichier}, tel quel. Ne pas le modifier ici.\n${correcteur}\nexport { isCorrect, compactNorm };\n`);
+  writeFileSync(join(SORTIE, `${niveau}-figures.css`), `/* Fichier fabriqué par atelier/extraire.ts : styles des figures de ${fichier}. */\n${styles(html, JSON.stringify(donnees))}`);
   console.log(`✓ ${niveau} : ${donnees.length} Starters, ${donnees.reduce((n, s) => n + s.questions.length, 0)} questions`);
 }

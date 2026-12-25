@@ -1,6 +1,6 @@
 // Les réponses qui sont un mot, une notation ou une formule de tableur : on les choisit, on ne les tape pas.
 // La première proposition est la bonne. `selon` : la bonne dépend des nombres de la question, et l'ordre reste fixe.
-export type Choix = string[] | { selon: string[] };
+import type { Choix } from "../moteur/questions.ts";
 export const CHOIX: Record<string, Choix> = {
   "3e-01-q8": ["un carré", "un triangle équilatéral", "un pentagone régulier", "un hexagone régulier"],
   "3e-03-q2": { selon: ["Oui", "Non"] },

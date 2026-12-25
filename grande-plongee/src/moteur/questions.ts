@@ -1,25 +1,33 @@
 // Les questions vues par le jeu : nature de la réponse, thème, variante de nombres.
-import type { Choix } from "../contenu/3e-choix.ts";
 import { estJuste } from "./correction.ts";
 import type { Hasard } from "./hasard.ts";
 
-export interface Brute { id: string; t: string; e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; fc?: string; wide?: boolean; ordre?: boolean; boutons?: boolean; avant?: string; apres?: string }
+export interface Brute { id: string; t: string; e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; fc?: string; wide?: boolean; ordre?: boolean; boutons?: boolean; avant?: string; apres?: string; egales?: boolean; juge?: (reponse: string) => boolean }
+/** Les propositions d'une question : la première est la bonne. `selon` : la bonne dépend des nombres, et l'ordre reste fixe. */
+export type Choix = string[] | { selon: string[] };
 export interface Starter { id: string; n: number; questions: Brute[] }
 export interface Question extends Brute { starter: number; theme: string; famille: Famille; aide?: string; variante: boolean }
 export type Famille = "calcul" | "fractions" | "pourcentages" | "litteral" | "equations" | "fonctions" | "geometrie" | "mesures" | "stats" | "programme" | "reperage" | "proportion";
 export type Clavier = "nombre" | "maths" | "mots";
-export interface Niveau { id: string; nom: string; starters: Starter[]; aides: Record<string, string>; variantes: Record<string, (h: Hasard) => Pick<Brute, "e" | "a" | "d" | "rep" | "qcm">>; choix?: Record<string, Choix> }
+export interface Niveau { id: string; chapitre: string; starters: Starter[]; aides: Record<string, string>; variantes: Record<string, (h: Hasard) => Pick<Brute, "e" | "a" | "d" | "rep" | "qcm" | "f" | "juge">>; choix?: Record<string, Choix> }
 
 const FAMILLES: [RegExp, Famille, string][] = [
+  [/numération/i, "calcul", "Numération"], [/logique/i, "calcul", "Logique"],
   [/pourcent/i, "pourcentages", "Pourcentages"], [/fraction/i, "fractions", "Fractions"], [/probab/i, "stats", "Probabilités"], [/statist/i, "stats", "Statistiques"],
   [/inéqua|équation/i, "equations", "Équations"], [/fonction|lecture graph/i, "fonctions", "Fonctions"], [/scratch|algo|tableur/i, "programme", "Programmes"],
   [/littéral/i, "litteral", "Calcul avec des lettres"], [/repérage/i, "reperage", "Se repérer"], [/vitesse/i, "proportion", "Vitesse"], [/proportion|partage|ratio/i, "proportion", "Proportionnalité"],
-  [/trigo/i, "geometrie", "Trigonométrie"], [/pythagore/i, "geometrie", "Pythagore"], [/thal/i, "geometrie", "Thalès"], [/aire|périm|volume|conversion|grandeur|agrand/i, "mesures", "Longueurs, aires, durées"],
+  [/trigo/i, "geometrie", "Trigonométrie"], [/pythagore/i, "geometrie", "Pythagore"], [/thal/i, "geometrie", "Thalès"], [/aire|périm|volume|conversion|grandeur|agrand|durée|longueur/i, "mesures", "Longueurs, aires, durées"],
   [/puissance|scientif/i, "calcul", "Puissances"], [/divis|arithm/i, "calcul", "Diviseurs et nombres premiers"], [/relatif|signe/i, "calcul", "Nombres relatifs"],
-  [/géom|angle|symét|translat|rotat|homoth|cercle|segment|section/i, "geometrie", "Géométrie"],
+  [/géom|angle|symét|translat|rotat|homoth|cercle|segment|section|notation/i, "geometrie", "Géométrie"],
 ];
 export function famille(t: string): [Famille, string] { for (const [r, f, nom] of FAMILLES) if (r.test(t)) return [f, nom]; return ["calcul", "Calcul"]; }
 
+/** Ce que le jeu change à une question de la page : la façon de répondre, l'unité déjà écrite, jamais l'énoncé. */
+export type Adaptation = Partial<Pick<Brute, "rep" | "a" | "f" | "avant" | "apres" | "juge" | "qcm">>;
+/** Applique ces changements. Une réponse donnée ici remplace le QCM de la page ; les fractions égales sont acceptées, sauf s'il faut simplifier. */
+export function adapter(starters: Starter[], l: Record<string, Adaptation>): Starter[] {
+  return starters.map((s) => ({ ...s, questions: s.questions.map((q) => { const c = l[q.id], { qcm, ...sans } = q, r: Brute = c?.rep ? { ...sans, ...c } : { ...sans, ...(qcm ? { qcm } : {}), ...c }; return r.rep && !/simplifier|irréductible/i.test(q.e) ? { ...r, egales: true } : r; }) }));
+}
 export function preparer(q: Brute, starter: number, niveau: Niveau, h: Hasard, change: boolean): Question {
   const [f, theme] = famille(q.t), v = change ? niveau.variantes[q.id]?.(h) : undefined;
   const { d: _d, ...sans } = q;
@@ -29,7 +37,7 @@ const UNITES: Record<string, string> = { eleves: "élèves", cm2: "cm²", "cm^2"
 /** Ce qui est déjà écrit autour du champ : « x = », « triangle », l'unité. L'élève n'écrit que le nombre. */
 export function habit(q: Brute): { avant?: string; apres?: string } {
   const r = q.rep ?? []; if (q.qcm || !r.some((x) => /^-?\d+([.,]\d+)?$/.test(x))) return {};
-  const cherche = (m: RegExp) => r.map((x) => x.match(m)?.[1]).find(Boolean), a = cherche(/^([a-z])=/), f = cherche(/^(triangle|figure)\d/), u = cherche(/^-?\d+(?:[.,]\d+)?(%|°|€|[a-z][a-z/^23]*)$/);
+  const cherche = (m: RegExp) => r.map((x) => x.match(m)?.[1]).find(Boolean), a = cherche(/^([a-z])=/), f = cherche(/^(triangle|figure)\d/), u = cherche(/^-?\d+(?:[.,]\d+)?\s?(%|°C?|€|[a-z][a-z/^23²³]*)$/);
   if (a) return { avant: `$${a} =$` }; if (f) return { avant: f }; if (u) return { apres: UNITES[u] ?? u };
   return /€/.test(q.e) && /prix|coût|text\{ de \}/.test(q.e) && !/multiplier|pourcentage/.test(q.e) ? { apres: "€" } : {};
 }
