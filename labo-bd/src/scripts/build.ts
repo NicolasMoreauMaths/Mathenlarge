@@ -38,7 +38,8 @@ export async function buildGame(): Promise<{ kb: number; images: number }> {
   const styles = css.outputFiles[0]!.text.replace("__TITRE__", font("bangers/files/bangers-latin-400-normal.woff2")).replace("__TEXTE__", font("comic-neue/files/comic-neue-latin-700-normal.woff2"));
   const html = readFileSync(join(UI, "index.html"), "utf8").replace("/*__CSS__*/", () => styles).replace("/*__JS__*/", () => js.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script"));
   const files = walk(IMAGES).filter((f) => /\.(webp|png)$/.test(f)).sort(), names = files.map((f) => `./images/${f.slice(IMAGES.length + 1).replaceAll("\\", "/")}`), hash = createHash("sha1"); for (const f of files) hash.update(f.slice(IMAGES.length)).update(readFileSync(f));
-  const first = names.filter((n) => n.includes("/ui/") || n.endsWith("/toit.webp")), rest = names.filter((n) => !first.includes(n));
+  // Les tenues gagnées se chargent quand on les porte, puis restent dans le cache.
+  const first = names.filter((n) => n.includes("/ui/") || n.endsWith("/toit.webp")), rest = names.filter((n) => !first.includes(n) && !n.includes("/tenues/"));
   writeFileSync(join(ROOT, "index.html"), html);
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(UI, "sw.js"), "utf8").replace("__VERSION__", createHash("sha1").update(html).digest("hex").slice(0, 10)).replace("__IMAGES__", hash.digest("hex").slice(0, 10)).replace("__PREMIERES__", JSON.stringify(first)).replace("__SUITE__", JSON.stringify(rest)));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({

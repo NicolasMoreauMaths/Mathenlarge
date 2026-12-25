@@ -31,6 +31,10 @@ export type ArcRecord = z.infer<typeof ArcRecord>;
 export const ChallengeRecord = z.object({ wins: count, fails: count, best_blocks: z.number().int().min(1).nullable().catch(null) });
 export type ChallengeRecord = z.infer<typeof ChallengeRecord>;
 
+const worn = z.string().nullable().catch(null);
+export const Gear = z.object({ outfit: worn, trail: worn, shout: worn });
+export type Gear = z.infer<typeof Gear>;
+
 export const Settings = z.object({
   music: z.number().min(0).max(1), ambience: z.number().min(0).max(1), sfx: z.number().min(0).max(1), muted: z.boolean(),
   speed: z.number().positive(), reduced_motion: z.boolean().nullable(), snap_help: z.boolean(),
@@ -47,6 +51,9 @@ export const Profile = z.object({
   /** Défis relevés, par « scène~défi ». */
   challenges: z.record(z.string(), ChallengeRecord.nullable().catch(null)).catch({}),
   achievements: names,
+  /** Récompenses gagnées (« tenue/or »), et ce que l'élève porte. */
+  rewards: names,
+  gear: Gear.catch({ outfit: null, trail: null, shout: null }),
   /** Conseils du guide déjà montrés, et mots déjà rencontrés dans les scènes. */
   tips: names, words: names,
   /** Scènes commencées et pas finies. */

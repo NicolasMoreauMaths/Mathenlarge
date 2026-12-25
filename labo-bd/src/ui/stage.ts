@@ -5,7 +5,7 @@ import { toText } from "../engine/sandbox/values.ts";
 import type { Gag, PlayScene } from "../schemas/index.ts";
 import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
-import { boom, focus, ghost, puff, scatter, shake, shock, spark } from "./effects.ts";
+import { boom, focus, ghost, puff, scatter, shake, shock, spark, trail } from "./effects.ts";
 import { clamp, h, icon } from "./dom.ts";
 import { playGag, type Prank } from "./gags.ts";
 import type { Game } from "./game.ts";
@@ -55,7 +55,7 @@ export class StageView {
     for (const z of this.#scene.stage.zones) { const it = this.#zones.get(z.id)!, state = v.zones[z.id]!; if (it.state !== state) { it.state = state; const s = zoneSprite(this.#scene.id, z.id, state); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
     for (const p of this.#puppets) {
       const a = v.actors[p.id]!, dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
-      if (jump || calm || d < 0.4) { p.x = a.x; p.y = a.y; p.still += dt; p.rush = false; } else { const q = Math.min(1, (dt * (p.rush ? Math.max(700, d * 6) : Math.max(255, (d - 160) * 3))) / d), mx = dx * q, my = dy * q; p.x += mx; p.y += my; const was = p.walked; p.walked += Math.hypot(mx, my); if (p.person && Math.floor(was / 34) !== Math.floor(p.walked / 34)) { const c = this.#point(p.x, p.y); if (p.rush) ghost(this.#world, p.img, { x: (p.x - view.x_min) * this.#scale, y: (view.y_max - p.y) * this.#scale }); puff(this.#air, c.x - Math.sign(dx) * 12 * this.#scale, c.y - 3 * this.#scale, 24 * this.#scale, -Math.sign(dx) * 14 * this.#scale); } p.still = 0; if (Math.abs(dx) > 1 && Math.abs(a.direction) !== 90) p.face = dx < 0 ? -1 : 1; }
+      if (jump || calm || d < 0.4) { p.x = a.x; p.y = a.y; p.still += dt; p.rush = false; } else { const q = Math.min(1, (dt * (p.rush ? Math.max(700, d * 6) : Math.max(255, (d - 160) * 3))) / d), mx = dx * q, my = dy * q; p.x += mx; p.y += my; const was = p.walked; p.walked += Math.hypot(mx, my); if (p.person && Math.floor(was / 34) !== Math.floor(p.walked / 34)) { const c = this.#point(p.x, p.y); if (p.rush) ghost(this.#world, p.img, { x: (p.x - view.x_min) * this.#scale, y: (view.y_max - p.y) * this.#scale }); puff(this.#air, c.x - Math.sign(dx) * 12 * this.#scale, c.y - 3 * this.#scale, 24 * this.#scale, -Math.sign(dx) * 14 * this.#scale); if (p.sprite === "hero" && this.#g.gear.trail) trail(this.#air, c.x - Math.sign(dx) * 10 * this.#scale, c.y - 6 * this.#scale, 17 * this.#scale, -Math.sign(dx) * 22 * this.#scale, this.#g.gear.trail); } p.still = 0; if (Math.abs(dx) > 1 && Math.abs(a.direction) !== 90) p.face = dx < 0 ? -1 : 1; }
       if (a.direction < 0 && a.direction > -180) p.face = -1; else if (a.direction > 0 && a.direction < 180) p.face = 1;
       const said = play?.bubble(p.id) ?? (jump ? null : a.bubble), pose = p.still < 0.12 ? `pas${(Math.floor(p.walked / 13) % 4) + 1}` : said?.kind === "speech" ? "dit" : "debout";
       p.el.style.transform = `translate(${(p.x - view.x_min) * this.#scale}px, ${(view.y_max - p.y) * this.#scale}px)`; p.el.style.zIndex = String(100 + Math.round(view.y_max - p.y)); p.el.hidden = !a.visible;

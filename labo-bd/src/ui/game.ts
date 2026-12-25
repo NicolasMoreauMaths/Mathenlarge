@@ -2,10 +2,11 @@
 import type { Content } from "../content/types.ts";
 import { AudioEngine, followFocus } from "../engine/audio/audio-engine.ts";
 import { siteXp, unlockAchievements } from "../engine/achievements.ts";
+import { unlockRewards, worn, type Reward } from "../engine/rewards.ts";
 import { isDone, type Profile } from "../engine/profile.ts";
 import { browserStore, ProfileStorage } from "../engine/storage.ts";
 import type { Achievement, Arc, Cue, Hero, Scene, TipMoment } from "../schemas/index.ts";
-import { castFigure, ui } from "./art.ts";
+import { castFigure, dress, ui } from "./art.ts";
 import { pow } from "./bubbles.ts";
 import { Coach } from "./coach.ts";
 import { h, icon, tidyText, wait, type Kid } from "./dom.ts";
@@ -29,6 +30,8 @@ export class Game {
   constructor(content: Content) {
     this.content = content; this.store = new ProfileStorage(content, browserStore());
     const loaded = this.store.load(); this.profile = loaded.profile;
+    // Une partie d'avant le vestiaire reçoit tout de suite ce qu'elle a déjà mérité.
+    const due = unlockRewards(content, this.profile); if (due.unlocked.length) { this.profile = due.profile; this.store.save(this.profile); } this.#dress();
     this.audio = new AudioEngine(content.audio, this.profile.settings);
     this.coach = new Coach(this);
     document.body.append(this.#root, this.#wipe, this.#toasts);
@@ -39,6 +42,7 @@ export class Game {
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.applySettings());
     try { history.pushState(1, ""); addEventListener("popstate", () => { history.pushState(1, ""); if (this.#dialogs.length) this.closeDialog(); else this.#screen?.back?.(); }); } catch { /* page ouverte sans historique */ }
     this.applySettings();
+    if (due.unlocked.length) this.toast(`Le vestiaire vient d'ouvrir : ${due.unlocked.length === 1 ? "une récompense t'attend" : `${due.unlocked.length} récompenses t'attendent`}.`);
     if (loaded.status === "replaced") this.toast("Ta sauvegarde était illisible : une nouvelle partie commence. L'ancienne est gardée de côté.");
     if (!this.store.persistent) this.toast("Ce navigateur n'enregistre rien : ta progression s'effacera à la fermeture de la page.");
   }
@@ -48,11 +52,17 @@ export class Game {
   get calm(): boolean { return this.profile.settings.reduced_motion ?? matchMedia("(prefers-reduced-motion: reduce)").matches; }
   arcOf(scene: Scene): Arc { return this.content.arcs.find((a) => a.id === scene.arc_id)!; }
   isDone(scene: Scene): boolean { return isDone(this.profile, scene.id); }
-  save(p: Profile): void { this.profile = p; this.store.save(p); }
+  save(p: Profile): void { this.profile = p; this.store.save(p); this.#dress(); }
+  /** Ce que porte le héros. */
+  gear!: ReturnType<typeof worn>;
+  #dress(): void { this.gear = worn(this.content, this.profile); dress(this.hero.id, this.gear.outfit?.id ?? null); }
+  /** Récompenses tombées avec les derniers succès : le bilan les montre. */
+  gifts: Reward[] = [];
   /** Donne les succès gagnés, et l'XP du site quand le jeu y est. */
   award(): Achievement[] {
     const { profile, unlocked } = unlockAchievements(this.content, this.profile);
-    this.save(profile);
+    const prize = unlockRewards(this.content, profile); this.gifts = prize.unlocked;
+    this.save(prize.profile);
     if (unlocked.length) { const xp = window.mlXpAteliers?.crediter("labo-bd", siteXp(this.content, profile)) ?? 0; if (xp > 0) this.toast(`+${xp} XP sur Mathenlarge`); }
     return unlocked;
   }

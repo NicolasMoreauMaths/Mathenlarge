@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUTTON_LOOKS, castKey, neededPoses, poseFile, slug, STICKERS, SUPPORT_KINDS, TOOLS } from "../content/look.ts";
+import { BUTTON_LOOKS, castKey, neededPoses, outfitFile, outfitPoses, poseFile, slug, STICKERS, SUPPORT_KINDS, TOOLS } from "../content/look.ts";
 import { readRawContent } from "../content/load-node.ts";
 import { validateContent } from "../content/validate.ts";
 import { CONTENT_ICONS } from "../ui/icons.ts";
@@ -23,6 +23,11 @@ const PPM = 350, STAGE_PPM = 220, { panels: big, stage: small } = neededPoses(c)
 for (const [set, dir, ppm, into] of [[big, "persos", PPM, meta.cast], [small, "scene", STAGE_PPM, meta.stage]] as const) for (const id of set) {
   const [who, costume, pose] = id.split("|") as [string, string, string], key = castKey(who, costume, pose);
   jobs.push({ kind: dir === "persos" ? "heros" : "scene", file: poseFile(dir, id), run: async (p) => { const r = await p.evaluate((a: any) => (window as any).cast(...a), [who, costume, pose, ppm]), size = await p.evaluate(async (u: string) => { const i = new Image(); i.src = u; await i.decode(); return [i.width, i.height]; }, r.url); save(poseFile(dir, id), r.url); into[key] = [...size, ...r.foot, ...r.mouth]; } });
+}
+const doll = outfitPoses(c);
+for (const o of c.rewards.outfits) for (const [list, dir, ppm, into] of [[doll.panels, "persos", PPM, meta.cast], [doll.stage, "scene", STAGE_PPM, meta.stage]] as const) for (const id of list) {
+  const [who, costume, pose] = id.split("|") as [string, string, string], file = outfitFile(dir, o.id, id);
+  jobs.push({ kind: "tenues", file, run: async (p) => { const r = await p.evaluate((a: any) => (window as any).cast(...a), [who, costume, pose, ppm, o.dye]), size = await p.evaluate(async (u: string) => { const i = new Image(); i.src = u; await i.decode(); return [i.width, i.height]; }, r.url); save(file, r.url); into[`${o.id}/${castKey(who, costume, pose)}`] = [...size, ...r.foot, ...r.mouth]; } });
 }
 const prop = (name: string, into: Record<string, number[]> | null, key: string, ...args: unknown[]) => jobs.push({ kind: "objets", file: name, run: async (p) => { const r = await p.evaluate((a: any) => (window as any).prop(...a), args); save(name, r.url); if (into) into[key] = r.box; } });
 for (const s of scenes) {

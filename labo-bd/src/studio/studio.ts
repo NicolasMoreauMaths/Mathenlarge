@@ -1,7 +1,7 @@
 // Page ouverte par render.ts : expose les fabriques d'images.
 import * as THREE from "three";
 import { inked, trim, type Look } from "./ink.ts";
-import { figure } from "./cast.ts";
+import { figure, type Dye } from "./cast.ts";
 import { renderPlace } from "./places.ts";
 import * as props from "./props.ts";
 import { box, kitIndex, load } from "./kit.ts";
@@ -16,8 +16,8 @@ export function stageLights(scene: THREE.Scene, dir: [number, number, number] = 
 }
 const LOOK: Look = { shade: "#a79bc8", deep: "#4b3f78", dots: 5, line: 2.2 };
 export const CAST_LOOK: Look = { shade: "#b3a1cf", deep: "#5a4a8c", lit: "#fffaf0", dots: 4.2, line: 2.6, saturation: 1.12, steps: [0.2, 0.62] };
-async function portrait(who: string, costume: string, pose: string, ppm: number) {
-  const f = await figure(who, costume, pose), scene = new THREE.Scene(); scene.add(f.group); stageLights(scene, [-3.2, 5, 5], 2.3, 0.75, 2.2);
+async function portrait(who: string, costume: string, pose: string, ppm: number, dye?: Dye) {
+  const f = await figure(who, costume, pose, dye), scene = new THREE.Scene(); scene.add(f.group); stageLights(scene, [-3.2, 5, 5], 2.3, 0.75, 2.2);
   const W = 3, H = 3.3, dist = 9, cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(H / 2 / dist)), W / H, 0.1, 40); cam.position.set(0, 1.45, dist); cam.lookAt(0, 1.45, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   const c = inked(scene, cam, W * ppm, H * ppm, { ...CAST_LOOK, line: Math.max(1.3, CAST_LOOK.line! * ppm / 330), dots: Math.max(2.6, CAST_LOOK.dots! * ppm / 330) }), t = trim(c), at = (v: THREE.Vector3) => { const q = v.clone().project(cam); return [Math.round(((q.x + 1) / 2) * c.width - t.x), Math.round(((1 - q.y) / 2) * c.height - t.y)] as [number, number]; };
   return { canvas: t.canvas, foot: at(new THREE.Vector3(0, 0, 0)), mouth: at(f.mouth) };
@@ -63,10 +63,10 @@ Object.assign(window, {
     return out.join("\n");
   },
   /** Un personnage posé, vu de face, à `ppm` pixels par mètre. */
-  async cast(who: string, costume: string, pose: string, ppm: number) { const r = await portrait(who, costume, pose, ppm); return { url: png(r.canvas), foot: r.foot, mouth: r.mouth }; },
-  async castSheet(list: [string, string, string][], ppm: number, cols: number, W: number, H: number) {
+  async cast(who: string, costume: string, pose: string, ppm: number, dye?: Dye) { const r = await portrait(who, costume, pose, ppm, dye); return { url: png(r.canvas), foot: r.foot, mouth: r.mouth }; },
+  async castSheet(list: [string, string, string, Dye?][], ppm: number, cols: number, W: number, H: number) {
     const c = document.createElement("canvas"); c.width = cols * W; c.height = Math.ceil(list.length / cols) * H; const g = c.getContext("2d")!; g.fillStyle = "#e9dcc0"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000"; g.font = "13px sans-serif";
-    for (const [i, [w, k, p]] of list.entries()) { const x = (i % cols) * W, y = Math.floor(i / cols) * H; try { const r = await portrait(w, k, p, ppm); g.drawImage(r.canvas, x + W / 2 - r.foot[0], y + H - 22 - r.foot[1]); } catch (e) { console.error(w, k, p, (e as Error).stack!.slice(0, 300)); } g.fillText(`${w} · ${k} · ${p}`, x + 4, y + H - 5); }
+    for (const [i, [w, k, p, d]] of list.entries()) { const x = (i % cols) * W, y = Math.floor(i / cols) * H; try { const r = await portrait(w, k, p, ppm, d); g.drawImage(r.canvas, x + W / 2 - r.foot[0], y + H - 22 - r.foot[1]); } catch (e) { console.error(w, k, p, (e as Error).stack!.slice(0, 300)); } g.fillText(`${w} · ${k} · ${p}`, x + 4, y + H - 5); }
     return png(c);
   },
   async place(id: string, w: number, h: number) { return png(await renderPlace(id, w, h)); },

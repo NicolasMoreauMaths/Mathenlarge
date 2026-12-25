@@ -1,6 +1,6 @@
 // Vérifie toutes les banques de contenu : la forme (Zod), puis le sens (références, énigmes, scripts, progression).
 import type { z } from "zod";
-import { AchievementBank, Arc, AudioFile, Casting, GagBank, Guide, HERO_COSTUMES, knownAt, LEVELS, Opening, Palette, PARAM_TYPES, RANKS, Rules, SHAPES } from "../schemas/index.ts";
+import { AchievementBank, type AchievementCondition, Arc, AudioFile, Casting, GagBank, Guide, HERO_COSTUMES, knownAt, LEVELS, Opening, Palette, PARAM_TYPES, RANKS, RewardBank, Rules, SHAPES } from "../schemas/index.ts";
 import { listOps, ownScripts } from "./ast-tools.ts";
 import { checkAudio } from "./audio-check.ts";
 import { checkPlay } from "./play-check.ts";
@@ -31,10 +31,10 @@ export function validateContent(raw: RawContent): Report {
     return undefined;
   }
   const palette = parse(Palette, raw.palette, "block-palette.json"), casting = parse(Casting, raw.casting, "heroes.json");
-  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json"), audio = parse(AudioFile, raw.audio, "audio.json"), guide = parse(Guide, raw.guide, "guide.json"), gags = parse(GagBank, raw.gags, "gags.json"), opening = parse(Opening, raw.opening, "opening.json");
+  const bank = parse(AchievementBank, raw.achievements, "achievements.json"), rules = parse(Rules, raw.rules, "rules.json"), audio = parse(AudioFile, raw.audio, "audio.json"), guide = parse(Guide, raw.guide, "guide.json"), gags = parse(GagBank, raw.gags, "gags.json"), opening = parse(Opening, raw.opening, "opening.json"), rewards = parse(RewardBank, raw.rewards, "rewards.json");
   const arcs = raw.arcs.map((a) => ({ file: a.file, arc: parse(Arc, a.data, a.file) }));
-  if (!palette || !casting || !bank || !rules || !audio || !guide || !gags || !opening || arcs.some((a) => !a.arc)) return { ok: false, issues };
-  const content: Content = { palette, casting, achievements: bank.achievements, rules, audio, guide, gags: gags.gags, opening, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
+  if (!palette || !casting || !bank || !rules || !audio || !guide || !gags || !opening || !rewards || arcs.some((a) => !a.arc)) return { ok: false, issues };
+  const content: Content = { palette, casting, achievements: bank.achievements, rules, audio, guide, gags: gags.gags, opening, rewards, arcs: arcs.map((a) => a.arc!).sort((a, b) => a.order - b.order) };
 
   const unique = (ids: readonly string[], what: string, say: Say) => { for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) say(what, `identifiant en double : « ${id} »`); };
   checkPalette(palette, sayer("block-palette.json"));
@@ -43,11 +43,12 @@ export function validateContent(raw: RawContent): Report {
   for (const { file, arc } of arcs) checkArc(arc!, file);
   checkProgression();
   checkAchievements();
+  checkRewards();
   unique(guide.tips.map((t) => t.id), "tips", sayer("guide.json"));
   for (const t of guide.tips) if (!casting.cast.some((m) => m.id === t.who)) sayer("guide.json")(`tips › ${t.id}`, `personnage inconnu : « ${t.who} »`);
   checkShow(content, sayer);
   checkAudio(audio, content, sayer("audio.json"));
-  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
+  for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ["rewards.json", raw.rewards], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
   // Jouer les scènes n'a de sens que si tout ce qu'elles citent existe.
   if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) checkPlay(s, content, sayer(file, `${s.id} › `));
   return { ok: !issues.some((i) => i.level === "error"), issues, content };
@@ -128,10 +129,20 @@ export function validateContent(raw: RawContent): Report {
   }
 
   function checkAchievements(): void {
-    const say = sayer("achievements.json"), list = bank!.achievements, scenes = content.arcs.flatMap((a) => a.scenes);
+    const say = sayer("achievements.json"), list = bank!.achievements;
     unique(list.map((a) => a.id), "achievements", say);
     unique(list.map((a) => a.name), "noms", say);
-    const max: Partial<Record<(typeof list)[number]["condition"]["type"], number>> = {
+    checkGoals(list, "achievements", say);
+  }
+
+  function checkRewards(): void {
+    const say = sayer("rewards.json"), r = content.rewards;
+    for (const k of ["outfits", "trails", "shouts"] as const) { unique(r[k].map((x) => x.id), k, say); unique(r[k].map((x) => x.name), k, say); checkGoals(r[k], k, say); }
+  }
+  /** Un but plus grand que ce que le jeu contient ne serait jamais atteint. */
+  function checkGoals(list: readonly { id: string; condition: AchievementCondition }[], where: string, say: Say): void {
+    const scenes = content.arcs.flatMap((a) => a.scenes);
+    const max: Partial<Record<AchievementCondition["type"], number>> = {
       scenes_done: scenes.length, locks_first_try: scenes.length, fast_investigation: scenes.length, first_try: scenes.length, par_scripts: scenes.length, scene_ranks: scenes.length, rank_improved: scenes.length,
       decoys_found: scenes.flatMap((s) => s.escape_clues).filter((c) => c.decoy).length,
       sabotages_repaired: scenes.filter((s) => s.kind === "sabotage").length,
@@ -140,7 +151,7 @@ export function validateContent(raw: RawContent): Report {
     };
     for (const a of list) {
       const m = max[a.condition.type];
-      if ("count" in a.condition && m !== undefined && a.condition.count > m) say(`achievements › ${a.id}`, `impossible à obtenir : ${a.condition.count} demandés, ${m} au plus`);
+      if ("count" in a.condition && m !== undefined && a.condition.count > m) say(`${where} › ${a.id}`, `impossible à obtenir : ${a.condition.count} demandés, ${m} au plus`);
     }
   }
 

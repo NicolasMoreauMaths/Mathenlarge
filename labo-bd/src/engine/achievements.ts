@@ -6,7 +6,7 @@ import { bestRank, isDone, isWon, type Profile } from "./profile.ts";
 import { betterRank } from "./ranking.ts";
 
 /** Où en est l'élève. Le succès est gagné quand `value` atteint `goal`. */
-export function progressOf(c: Content, p: Profile, a: Achievement): { value: number; goal: number } {
+export function progressOf(c: Content, p: Profile, a: Pick<Achievement, "condition">): { value: number; goal: number } {
   const k = a.condition, scenes = c.arcs.flatMap((x) => x.scenes);
   const count = (f: (r: SceneRecord) => boolean, among = scenes) => among.filter((s) => { const r = p.scenes[s.id]; return r !== undefined && f(r); }).length;
   const sabotages = scenes.filter((s) => s.kind === "sabotage");
@@ -33,7 +33,7 @@ export function progressOf(c: Content, p: Profile, a: Achievement): { value: num
     case "heroes_played": return { value: new Set(Object.values(p.scenes).flatMap((r) => r.heroes).filter((h) => c.casting.heroes.some((x) => x.id === h))).size, goal: k.count };
   }
 }
-export const isEarned = (c: Content, p: Profile, a: Achievement): boolean => { const { value, goal } = progressOf(c, p, a); return value >= goal; };
+export const isEarned = (c: Content, p: Profile, a: Pick<Achievement, "condition">): boolean => { const { value, goal } = progressOf(c, p, a); return value >= goal; };
 
 /** Ajoute les succès qui viennent d'être gagnés. */
 export function unlockAchievements(c: Content, p: Profile): { profile: Profile; unlocked: Achievement[] } {

@@ -207,11 +207,35 @@ function aim(bone: THREE.Object3D, tip: THREE.Object3D, dir: V): void {
 }
 const spin = (bone: THREE.Object3D, axis: V, angle: number) => { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), angle).multiply(bone.getWorldQuaternion(new THREE.Quaternion())); bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); bone.updateMatrixWorld(true); };
 
+/** Teinture d'une tenue gagnée : chaque couleur du costume trouve sa place dans le dégradé d'après sa clarté ; ceintures et gants prennent la couleur vive. */
+export interface Dye { ramp: string[]; accent: string; pattern?: Tailor["pattern"] | undefined }
+type Rgb = [number, number, number];
+const rgb = (c: string): Rgb => { const n = parseInt(c.slice(1, 7).padEnd(6, "0"), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, full = (c: string) => (c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join("")}` : c);
+const far = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), light = (c: Rgb) => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255;
+function dyer(body: Body, dye: Dye): (c: Rgb) => Rgb {
+  const keep = [body.face.skin, body.paint.Skin, body.paint.Hair].filter((x) => x !== undefined).map((x) => rgb(full(x))), own = rgb(full(body.paint.Belt ?? body.tailor?.Skin?.parts?.at(-1)?.color ?? "#ff00ff")), ramp = dye.ramp.map((x) => rgb(x)), accent = rgb(dye.accent);
+  return (c) => { if (keep.some((k) => far(k, c) < 14) || light(c) < 0.1) return c; if (far(own, c) < 42) return accent; const t = Math.min(0.999, Math.max(0, (light(c) - 0.12) / 0.8)) * (ramp.length - 1), i = Math.floor(t), a = ramp[i]!, b = ramp[i + 1]!; return a.map((x, k) => Math.round(x + (b[k]! - x) * (t - i))) as Rgb; };
+}
+const hex = (c: Rgb) => `#${c.map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+/** Teint les pixels d'un dessin ; `was` : le même sans l'accessoire, dont les points inchangés sont laissés. */
+function dyePixels(c: HTMLCanvasElement, f: (c: Rgb) => Rgb, was?: HTMLCanvasElement): void {
+  const g = c.getContext("2d")!, d = g.getImageData(0, 0, c.width, c.height), q = d.data, w = was?.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 0; i < q.length; i += 4) { if (!q[i + 3] || (w && w[i] === q[i] && w[i + 1] === q[i + 1] && w[i + 2] === q[i + 2] && w[i + 3] === q[i + 3])) continue; const r = f([q[i]!, q[i + 1]!, q[i + 2]!]); q[i] = r[0]; q[i + 1] = r[1]; q[i + 2] = r[2]; }
+  g.putImageData(d, 0, 0);
+}
+function dyeBody(body: Body, dye: Dye): Body {
+  const f = dyer(body, dye), c = (x: string) => hex(f(rgb(full(x)))), sew = (t: Tailor, main: boolean): Tailor => ({ ...t, ...(t.parts ? { parts: t.parts.map((q) => ({ ...q, color: c(q.color) })) } : {}), ...(main && dye.pattern ? { pattern: dye.pattern } : t.pattern ? { pattern: { ...t.pattern, color: c(t.pattern.color), ...(t.pattern.color2 ? { color2: c(t.pattern.color2) } : {}) } } : {}) });
+  const cloth = Object.keys(body.paint).filter((k) => !["Skin", "Hair", "Face"].includes(k)), top = cloth.find((k) => ["Shirt", "Main"].includes(k)) ?? cloth[0]!, tailor: Record<string, Tailor> = Object.fromEntries(Object.entries(body.tailor ?? {}).map(([k, t]) => [k, sew(t, k === top)])); if (dye.pattern && !tailor[top]) tailor[top] = { pattern: dye.pattern };
+  const wear = body.wear, mask = body.face.paint;
+  return { ...body, ...(mask ? { face: { ...body.face, paint: (g: CanvasRenderingContext2D) => { mask(g); dyePixels(g.canvas, f); } } } : {}), paint: Object.fromEntries(Object.entries(body.paint).map(([k, x]) => [k, ["Skin", "Hair"].includes(k) ? x : c(x)])), tailor,
+    ...(wear ? { wear: (on, p, pose) => wear((bone, o) => { o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const tint = (y: THREE.Material) => { const n = (y as THREE.MeshStandardMaterial).clone(), k = n.map?.image as unknown; if (k instanceof HTMLCanvasElement) { dyePixels(k, f); n.map!.needsUpdate = true; } else if (n.color) n.color.set(c(`#${n.color.getHexString()}`)); n.userData = { ...y.userData }; return n; }; m.material = Array.isArray(m.material) ? m.material.map(tint) : tint(m.material); }); on(bone, o); }, p, pose) } : {}) };
+}
+
 export interface Figure { group: THREE.Group; /** Bouche, dans le repère du monde. */ mouth: THREE.Vector3; height: number }
-export async function figure(who: string, costume: string, pose: string): Promise<Figure> {
+export async function figure(who: string, costume: string, pose: string, dye?: Dye): Promise<Figure> {
   if (who === "croquis") return croquis(costume, pose);
   if (who === "rature") return rature(costume, pose);
-  const body = WARDROBE[who]?.[costume]; if (!body) throw new Error(`Costume sans dessin : ${who} / ${costume}`);
+  const plain = WARDROBE[who]?.[costume], body = plain && dye ? dyeBody(plain, dye) : plain; if (!body || !plain) throw new Error(`Costume sans dessin : ${who} / ${costume}`);
   const spec = POSE[pose]; if (!spec) throw new Error(`Pose sans dessin : ${pose}`);
   const { root } = await load(`animated-characters-pack/${body.model}`), b = box(root), top = body.model.startsWith("OldClassy") ? 1.18 : body.model === "Worker_Male" ? 1.03 : 1, k = (1.75 * top) / (b.max.y - b.min.y);
   root.scale.multiplyScalar(k); root.position.y -= b.min.y * k; const inner = new THREE.Group(); inner.add(root); inner.updateMatrixWorld(true);
@@ -223,7 +247,8 @@ export async function figure(who: string, costume: string, pose: string): Promis
     m.material = Array.isArray(m.material) ? m.material.map(dress) : dress(m.material);
   });
   const on = (bone: string, o: THREE.Object3D) => { inner.add(o); o.updateMatrixWorld(true); o.traverse((x) => { x.castShadow = x.receiveShadow = true; }); B(bone).attach(o); };
-  const face = facePatch(drawFace(body.face, spec), root, body.model); on("Head", face); face.castShadow = false;
+  const looks = drawFace(body.face, spec); if (dye && body.face.over) dyePixels(looks, dyer(plain, dye), drawFace({ ...body.face, over: () => {} }, spec));
+  const face = facePatch(looks, root, body.model); on("Head", face); face.castShadow = false;
   // Chaussures et mains : les modèles n'ont que des moignons.
   const parts = body.tailor?.Skin?.parts ?? [], shoe = parts.find((q) => (q.y1 ?? 9) <= 0.13)?.color ?? body.paint.Skin!, hand = parts.filter((q) => (q.y0 ?? 9) <= 0.4 && (q.x ?? 0) > 0.15).at(-1)?.color ?? body.paint.Skin!;
   for (const [s, x] of [["R", -1], ["L", 1]] as const) {

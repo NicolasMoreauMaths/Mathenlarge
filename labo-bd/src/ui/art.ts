@@ -11,8 +11,15 @@ export const ui = (id: string): string => image(`ui/${id}.webp`);
 /** Personnage en mètres : taille, pieds et bouche mesurés depuis le coin haut gauche de l'image. */
 export interface Figure { src: string; w: number; h: number; fx: number; fy: number; mx: number; my: number }
 const figure = (m: number[] | undefined, src: string, ppm: number): Figure => { const [w, h, fx, fy, mx, my] = (m ?? [1, 1, 0, 1, 0, 0]).map((x) => x / ppm) as [number, number, number, number, number, number]; return { src, w, h, fx, fy, mx, my }; };
-export function castFigure(who: string, costume: string, pose: string): Figure { const k = castKey(who, costume, pose); return figure(meta.cast[k], image(`persos/${k.replaceAll("/", "-")}.webp`), PPM); }
-export function stageFigure(who: string, costume: string, pose: string): Figure { const k = castKey(who, costume, pose); return figure(meta.stage[k], image(`scene/${k.replaceAll("/", "-")}.webp`), STAGE_PPM); }
+/** La tenue gagnée que porte le héros choisi : elle remplace son costume de héros partout, planches comprises. */
+let dressed: { who: string; outfit: string } | null = null;
+export const dress = (who: string, outfit: string | null): void => { dressed = outfit ? { who, outfit } : null; };
+function posed(list: Record<string, number[]>, dir: string, ppm: number, who: string, costume: string, pose: string, outfit?: string | null): Figure { const k = castKey(who, costume, pose), o = outfit === undefined && dressed?.who === who ? dressed.outfit : outfit, m = o ? list[`${o}/${k}`] : undefined, file = `${dir}/${k.replaceAll("/", "-")}.webp`; return m ? figure(m, image(`tenues/${o}/${file}`), ppm) : figure(list[k], image(file), ppm); }
+/** `outfit` : une tenue précise, ou `null` pour le costume d'origine ; sinon, celle qui est portée. */
+export const castFigure = (who: string, costume: string, pose: string, outfit?: string | null): Figure => posed(meta.cast, "persos", PPM, who, costume, pose, outfit);
+export const stageFigure = (who: string, costume: string, pose: string, outfit?: string | null): Figure => posed(meta.stage, "scene", STAGE_PPM, who, costume, pose, outfit);
+// Hors connexion, une tenue jamais portée n'est pas encore rangée : le costume d'origine prend sa place.
+addEventListener("error", (e) => { const i = e.target; if (i instanceof HTMLImageElement && i.src.includes("/images/tenues/")) i.src = i.src.replace(/\/tenues\/[^/]+/, ""); }, true);
 /** Un objet et son cadre, dans l'unité de la scène (pas). */
 export interface Sprite { src: string; x: number; y: number; w: number; h: number }
 const sprite = (m: number[] | undefined, src: string): Sprite => { const [x, y, w, h] = m ?? [0, 0, 0, 0]; return { src, x: x!, y: y!, w: w!, h: h! }; };
