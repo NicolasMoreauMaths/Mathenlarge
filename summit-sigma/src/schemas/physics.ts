@@ -13,6 +13,13 @@ export const Physics = z.strictObject({
   gravity: z.strictObject({ base: Pos, apex_factor: z.number().gt(0).max(1), apex_speed: Pos, max_fall: Pos, fast_fall: Pos, fast_fall_accel: Pos }),
   dash: z.strictObject({ speed: Pos, frames: PosInt, end_speed: Pos, end_up_factor: z.number().gt(0).max(1), cooldown_frames: PosInt, ground_refill_frames: PosInt, buffer_frames: Frames, jump_out_speed: Pos }),
   wall: z.strictObject({ slide_speed: Pos, slide_frames: PosInt, reach: PosInt, jump_push: Pos, jump_lock_frames: PosInt }),
+  /** Indulgence du compteur, en images : un bloc porte encore un peu après son nombre, un rayon ne tue pas dès sa première image. */
+  pulse: z.strictObject({ block_grace: Frames, beam_grace: Frames }),
+  /**
+   * S'agripper : tant qu'il reste de l'endurance (en images), on tient au mur, on monte ou on descend.
+   * Chaque image coûte 1 en tenant, « up_cost » en montant ; un saut depuis la prise coûte « jump_cost ». Le sol rend tout.
+   */
+  climb: z.strictObject({ stamina: PosInt, up_speed: Pos, down_speed: Pos, up_cost: z.number().min(1), jump_cost: Frames, tired_at: Frames, hop_x: Pos, hop_y: Pos }),
   corner_correction: z.strictObject({ jump_px: Frames, dash_px: Frames }),
   spikes: z.strictObject({ depth: PosInt, side_margin: Frames }),
   spring: z.strictObject({ normal: Pos, high: Pos, side_push: Pos, side_lift: Pos }),

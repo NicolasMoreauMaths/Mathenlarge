@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Id, PosInt, shortText } from "./common.ts";
 
-export const LAYERS = ["pad", "bass", "pulse", "arp", "bells", "choir", "drums"] as const;
+export const LAYERS = ["lead", "pad", "bass", "pulse", "arp", "bells", "choir", "drums"] as const;
 export const Layer = z.enum(LAYERS);
 export type Layer = z.infer<typeof Layer>;
 export const SCALES = { dorian: [0, 2, 3, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], "major-pentatonic": [0, 2, 4, 7, 9] } as const;
@@ -26,18 +26,18 @@ export const Instrument = z.strictObject({
 export type Instrument = z.infer<typeof Instrument>;
 
 /**
- * Une mesure : 16 pas, soit 4 battements du compteur. Un degré de la gamme compté depuis l'accord
+ * Une mesure : 16 pas, soit 4 temps de musique et 2 battements du compteur (la musique va deux fois plus vite que lui). Un degré de la gamme compté depuis l'accord
  * (0 fondamentale, 2 tierce, 4 quinte, 7 octave), « + » pour plusieurs notes, « - » pour tenir, « . » pour se taire.
  */
-export const STEPS = 16;
+export const STEPS = 16, STEPS_PER_BEAT = 8;
 const Bar = z.string().regex(/^(?:(?:-|\.|-?\d+(?:\+-?\d+)*)(?: |$)){16}$/, "une mesure fait 16 pas séparés par une espace");
 /** Percussion : x frappé, o frappé doucement, . silence. */
 const Hits = z.string().regex(/^[xo.]{16}$/, "16 pas : x, o ou .");
-export const DRUMS = ["kick", "snare", "hat", "rim"] as const;
+export const DRUMS = ["kick", "snare", "hat", "open", "rim"] as const;
 export type Drum = (typeof DRUMS)[number];
-const DrumBars = z.strictObject({ kick: z.array(Hits).min(1), snare: z.array(Hits).min(1), hat: z.array(Hits).min(1), rim: z.array(Hits).min(1) });
+const DrumBars = z.strictObject({ kick: z.array(Hits).min(1), snare: z.array(Hits).min(1), hat: z.array(Hits).min(1), open: z.array(Hits).min(1), rim: z.array(Hits).min(1) });
 
-const Voice = z.strictObject({ instrument: Id, octave: z.number().int().min(-2).max(4), bars: z.array(Bar).min(1).max(8) });
+const Voice = z.strictObject({ instrument: Id, octave: z.number().int().min(-2).max(4), bars: z.array(Bar).min(1).max(16) });
 export type Voice = z.infer<typeof Voice>;
 
 export const Track = z.strictObject({
@@ -59,7 +59,7 @@ export const Score = z.strictObject({
   root_midi: z.number().int().min(33).max(60),
   scale: z.enum(Object.keys(SCALES) as [keyof typeof SCALES, ...(keyof typeof SCALES)[]]),
   /** Couches ajoutées à mesure que l'on monte dans la face. */
-  layers: z.array(Layer).min(3),
+  layers: z.array(Layer).min(4),
   ambience: z.enum(AMBIENCES),
 });
 export type Score = z.infer<typeof Score>;
@@ -75,7 +75,7 @@ export type Ambience = z.infer<typeof Ambience>;
 
 /** Tout ce qui peut sonner en jeu. Chaque moment a son bruitage, ou null s'il se tait exprès. */
 export const CUES = [
-  "jump", "wall-jump", "land", "dash", "refill", "spring", "strip", "gate", "bubble-in", "bubble-out", "crumble", "door", "orb", "orb-negative", "shard", "berry", "berry-flown", "flip-up", "flip-down",
+  "jump", "wall-jump", "climb-jump", "grab", "tired", "land", "dash", "refill", "spring", "strip", "gate", "bubble-in", "bubble-out", "crumble", "door", "orb", "orb-negative", "shard", "berry", "berry-flown", "flip-up", "flip-down",
   "beat", "beat-warning", "death", "respawn", "room-cleared", "medal", "berry-kept", "face-cleared", "achievement", "exit",
   "menu-move", "menu-ok", "menu-back",
 ] as const;
@@ -92,7 +92,7 @@ export const AudioFile = z.strictObject({
     pump_gain: Gain, pump_ms: PosInt.max(1000), duck_gain: Gain,
   }),
   instruments: z.record(Id, Instrument),
-  drum_kit: z.strictObject({ kick: z.array(Sound).min(1), snare: z.array(Sound).min(1), hat: z.array(Sound).min(1), rim: z.array(Sound).min(1) }),
+  drum_kit: z.strictObject({ kick: z.array(Sound).min(1), snare: z.array(Sound).min(1), hat: z.array(Sound).min(1), open: z.array(Sound).min(1), rim: z.array(Sound).min(1) }),
   tracks: z.array(Track).min(1),
   menu: Score,
   ambiences: z.array(Ambience),

@@ -157,3 +157,49 @@ test("gauche et droite se valent au pixel près", () => {
   r.forEach((p, i) => { assert.equal(p.x - 150, 150 - l[i]!.x); assert.equal(p.y, l[i]!.y); });
   assert.ok(LEFT.h === -1);
 });
+
+// ── S'agripper ─────────────────────────────────────────────────────────────────
+const GRAB = key({ grab: true }), UP = key({ grab: true, v: -1 }), DOWN = key({ grab: true, v: 1 });
+/** Un mur de 8 cases en colonne 20, dont le haut est en ligne 6. Le grimpeur est à sa gauche. */
+const cliff = () => world({ entities: [{ kind: "block", id: "b", x: 20, y: 6, w: 3, h: 8 }] });
+
+test("prise : on tient au mur sans glisser, on monte, on descend ; lâcher fait tomber", () => {
+  const w = cliff(), s = place(w, 151, 90, { face: 1 });
+  const { events } = play(w, [[GRAB, 40]], s);
+  assert.deepEqual(kinds(events), ["grab"]); assert.equal(s.x, 152); assert.equal(s.y, 90); assert.equal(s.grip, 1);
+  play(w, [[UP, 20]], s); assert.equal(s.y, 90 - 15);
+  play(w, [[DOWN, 15]], s); assert.equal(s.y, 90 - 15 + 20);
+  const y = s.y; play(w, [[NONE, 20]], s); assert.ok(s.y > y + 8); assert.equal(s.grip, 0);
+});
+
+test("endurance : elle s'use, monter coûte le double, on finit par lâcher, et le sol rend tout", () => {
+  const w = cliff(), max = physics.climb.stamina, s = place(w, 152, 90, { face: 1 });
+  play(w, [[GRAB, 10]], s); assert.equal(s.stamina, max - 10);
+  play(w, [[UP, 5]], s); assert.equal(s.stamina, max - 20);
+  const { events } = play(w, [[GRAB, max]], s);
+  assert.ok(kinds(events).includes("tired")); assert.equal(s.grip, 0);
+  play(w, [[NONE, 90]], s); assert.ok(s.ground); assert.equal(s.stamina, max);
+});
+
+test("prise : en haut du mur, on passe le rebord tout seul", () => {
+  const w = cliff(), s = place(w, 152, 60, { face: 1 });
+  play(w, [[UP, 50], [NONE, 30]], s);
+  assert.ok(s.x > 156 && s.ground, `arrivé en (${s.x} ; ${s.y})`); assert.equal(s.y, 6 * 8 - 11);
+});
+
+test("saut depuis la prise : le long du mur il coûte cher, vers l'extérieur c'est un saut de mur", () => {
+  const w = cliff(), a = place(w, 152, 100, { face: 1 }), b = place(w, 152, 100, { face: 1 });
+  const up = play(w, [[GRAB, 3], [key({ grab: true, jump: true }), 12]], a);
+  assert.ok(kinds(up.events).includes("climb-jump")); assert.ok(a.y < 85); assert.equal(a.x, 152); assert.equal(a.stamina, physics.climb.stamina - 3 - physics.climb.jump_cost);
+  const out = play(w, [[GRAB, 3], [key({ grab: true, jump: true, h: -1 }), 6]], b);
+  assert.ok(kinds(out.events).includes("wall-jump")); assert.ok(b.x < 145);
+});
+
+test("prise : elle ne coupe pas la montée d'un saut, et marche aussi la tête en bas", () => {
+  const w = cliff(), s = place(w, 152, 100, { face: 1, vy: -100 });
+  play(w, [[GRAB, 2]], s); assert.equal(s.grip, 0);
+  const flat = world({ entities: [{ kind: "block", id: "b", x: 20, y: 4, w: 3, h: 10 }, { kind: "sign-field", id: "f", x: 1, y: 1, w: 38, h: 17, variable: "x", expr: { form: "canonical", k: -1, b: 0, c: -1 } }], frame: { col: 20, row: 11, unit: 2, show: "x" } });
+  const u = place(flat, 152, 60, { face: 1, g: -1 });
+  play(flat, [[GRAB, 5]], u); assert.equal(u.grip, 1); const y = u.y;
+  play(flat, [[key({ grab: true, v: 1 }), 8]], u); assert.ok(u.y > y, "monter, c'est s'éloigner du sol où l'on tombe");
+});

@@ -8,6 +8,7 @@
 // Le navigateur n'autorise le son qu'après un geste : appeler unlock() à chaque appui.
 
 import type { AudioFile, Cue, Drum, Instrument, Layer, Score, Sound, Track } from "../../schemas/audio.ts";
+import { STEPS_PER_BEAT } from "../../schemas/audio.ts";
 import { at as readStep, layersAt, midiHz, secondsPerStep, trackOf } from "./score.ts";
 
 export type AudioSettings = { music_volume: number; ambience_volume: number; sfx_volume: number; muted: boolean };
@@ -77,7 +78,7 @@ export class AudioEngine {
     const master = gain(s.muted || this.#away ? 0 : 1, limiter), music = gain(loudness(s.music_volume), master), duck = gain(mix.music_gain, music);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass"; filter.frequency.value = this.#waiting ? mix.waiting_hz : mix.open_hz; filter.connect(duck);
-    // Un seul écho pour toute la musique : trois quarts de battement, qui revient en s'éteignant.
+    // Un seul écho pour toute la musique : trois pas, qui revient en s'éteignant.
     const echo = ctx.createGain(), delay = ctx.createDelay(2), back = ctx.createGain();
     delay.delayTime.value = 0.42; back.gain.value = 0.38;
     echo.connect(delay); delay.connect(back); back.connect(delay); delay.connect(filter);
@@ -141,14 +142,18 @@ export class AudioEngine {
   }
   /**
    * Recale la musique sur le compteur : « frames » images restent avant le prochain battement du jeu.
-   * À appeler au premier geste, puis à chaque battement. Un écart inaudible est laissé tranquille.
+   * À appeler au premier geste, puis à chaque battement. Le morceau saute à la bonne place, comme sous les doigts d'un
+   * DJ, et le tempo ne trébuche pas : le décalage ne dépasse jamais un demi-pas (un vingtième de seconde).
    */
   sync(frames: number): void {
     const p = this.#playing, ctx = this.#ctx;
     if (!p || !ctx) return;
-    const sec = secondsPerStep(p.scene.score, this.#speed), beat = 4 * sec, wanted = ctx.currentTime + frames / 60 / this.#speed;
-    const mine = p.next + ((4 - (p.step % 4)) % 4) * sec, gap = wanted - mine, shift = gap - Math.round(gap / beat) * beat;
-    if (Math.abs(shift) > DRIFT) p.next += p.next + shift < ctx.currentTime ? shift + beat : shift;
+    const sec = secondsPerStep(p.scene.score, this.#speed), gap = (ctx.currentTime + frames / 60 / this.#speed - p.next) / sec, whole = Math.round(gap), late = (gap - whole) * sec;
+    const off = (((p.step + whole) % STEPS_PER_BEAT) + STEPS_PER_BEAT) % STEPS_PER_BEAT;
+    if (off) p.step += off <= p.step && off <= STEPS_PER_BEAT / 2 ? -off : STEPS_PER_BEAT - off;
+    if (Math.abs(late) <= DRIFT) return;
+    p.next += late;
+    if (p.next < ctx.currentTime) { p.next += sec; p.step++; }
   }
   get scene(): Scene | null { return this.#scene; }
   /** Pas suivant du morceau et instant prévu : pour les tests et l'affichage. */
@@ -182,8 +187,8 @@ export class AudioEngine {
       const sec = secondsPerStep(p.scene.score, this.#speed), { notes, hits } = readStep(p.track, p.scene.score, p.step, p.layers, p.scene.face), { mix, drum_kit, instruments } = this.#file;
       if (hits.some((h) => h.drum === "kick")) { p.body.gain.setValueAtTime(mix.pump_gain, p.next); p.body.gain.linearRampToValueAtTime(1, p.next + mix.pump_ms / 1000); }
       // La batterie et la basse d'abord : si les voix manquent, ce sont les ornements qui sautent.
-      for (const h of hits) this.#sounds(drum_kit[h.drum as Drum], p.out, p.next, h.soft ? 0.45 : 1, 1, h.drum === "hat" || h.drum === "rim");
-      for (const n of notes) this.#note(midiHz(n.midi), n.steps * sec, instruments[n.instrument]!, n.layer === "pad" || n.layer === "bass" || n.layer === "choir" ? p.body : p.out, p.next, n.layer !== "bass");
+      for (const h of hits) this.#sounds(drum_kit[h.drum as Drum], p.out, p.next, h.soft ? 0.45 : 1, 1, h.drum !== "kick" && h.drum !== "snare");
+      for (const n of notes) this.#note(midiHz(n.midi), n.steps * sec, instruments[n.instrument]!, n.layer === "pad" || n.layer === "bass" || n.layer === "choir" ? p.body : p.out, p.next, n.layer !== "bass" && n.layer !== "lead");
       p.step++;
       p.next += sec;
     }

@@ -29,7 +29,7 @@ export const MECHANICS = ["pulse", "sign", "vector", "mirror", "ratio", "charge"
 export const MechanicId = z.enum(MECHANICS);
 export type MechanicId = z.infer<typeof MechanicId>;
 
-export const TECHNIQUES = ["jump", "dash", "wall-jump", "dash-jump", "spring", "refill"] as const;
+export const TECHNIQUES = ["jump", "dash", "wall-jump", "climb", "dash-jump", "spring", "refill"] as const;
 export const Technique = z.enum(TECHNIQUES);
 
 export const MEDALS = ["argent", "or", "sigma"] as const;

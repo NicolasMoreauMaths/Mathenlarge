@@ -2,7 +2,7 @@
 
 import { COLS, ROWS, TILE } from "../schemas/common.ts";
 import { isOpen } from "./maths/charge.ts";
-import { count } from "./maths/pulse.ts";
+import { carries } from "./maths/pulse.ts";
 import type { Box, State, World } from "./types.ts";
 import { HEIGHT, WIDTH } from "./world.ts";
 
@@ -27,7 +27,7 @@ export function blocked(w: World, s: State, x: number, y: number): boolean {
   for (const b of w.strips) if (hit(b, x, y, bw, bh)) return true;
   // Ce qui apparaît sur le grimpeur reste traversable jusqu'à ce qu'il en sorte : jamais d'écrasement injuste.
   const now = (b: Box) => hit(b, x, y, bw, bh) && !hit(b, s.x, s.y, bw, bh);
-  if (w.pulse_blocks.length) { const n = count(w, s.t); for (const b of w.pulse_blocks) if (b.on[n] && now(b)) return true; }
+  for (const b of w.pulse_blocks) if (carries(w, b.on, s.t) && now(b)) return true;
   for (let i = 0; i < w.crumbles.length; i++) { const t = s.timers[w.refills.length + i]!; if ((t === 0 || t > w.rules.physics.crumble.respawn_frames) && now(w.crumbles[i]!)) return true; }
   for (const d of w.doors) if (!isOpen(w, s, d.e) && now(d)) return true;
   return false;

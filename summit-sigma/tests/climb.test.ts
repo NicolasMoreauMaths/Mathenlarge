@@ -130,9 +130,9 @@ test("fantôme : les touches gardées redonnent le même trajet, à l'image prè
   assert.equal(retrace(w, { ...record, keys: "??" }), null);
 });
 
-test("touches : écrire puis relire ne change rien, pour les 36 combinaisons", () => {
+test("touches : écrire puis relire ne change rien, pour les 72 combinaisons", () => {
   const all: Input[] = [];
-  for (const h of [-1, 0, 1] as const) for (const v of [-1, 0, 1] as const) for (const jump of [false, true]) for (const dash of [false, true]) for (let i = 0; i < 40; i += 13) all.push({ h, v, jump, dash });
+  for (const h of [-1, 0, 1] as const) for (const v of [-1, 0, 1] as const) for (const jump of [false, true]) for (const dash of [false, true]) for (const grab of [false, true]) for (let i = 0; i < 40; i += 13) all.push({ h, v, jump, dash, grab });
   const r = new Recorder(); for (const i of [...all, ...Array(80).fill(NONE)]) r.add(i);
   assert.deepEqual(readKeys(r.keys), [...all, ...Array(80).fill(NONE)]);
 });

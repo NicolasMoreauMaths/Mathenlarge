@@ -18,26 +18,32 @@ export type Result = { found: boolean; frames: number; dashes: number; nodes: nu
 
 /** Ce que l'état a déjà ramassé : éclats, cristaux, puis la fraise. */
 const BERRY = 1 << 29, got = (s: State): number => s.taken | (s.berry === "held" ? BERRY : 0);
-const NONE: Input = { h: 0, v: 0, jump: false, dash: false };
+const NONE: Input = { h: 0, v: 0, jump: false, dash: false, grab: false };
 const DIRS: [-1 | 0 | 1, -1 | 0 | 1][] = [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [1, 1], [0, 1], [-1, 1]];
 
-function moves(w: World, s: State, canDash: boolean): Move[] {
-  if (s.bubble >= 0) return s.bubble_wait > 0 ? [{ input: { ...NONE, dash: true }, frames: REACTION, press: true }, { input: NONE, frames: REACTION, press: false }] : [{ input: NONE, frames: REACTION, press: false }];
+function moves(w: World, s: State, canDash: boolean, canGrab: boolean): Move[] {
+  if (s.bubble >= 0) return s.bubble_wait > 0 ? [{ input: { ...NONE, dash: true, grab: false }, frames: REACTION, press: true }, { input: NONE, frames: REACTION, press: false }] : [{ input: NONE, frames: REACTION, press: false }];
   const out: Move[] = [];
   if (s.dash > 0) {
     out.push({ input: NONE, frames: Math.min(s.dash, REACTION), press: false });
-    if (s.coyote > 0 && s.dash_x !== 0 && s.dash_y * s.g >= 0) out.push({ input: { h: Math.sign(s.dash_x) as 1 | -1, v: 0, jump: true, dash: false }, frames: REACTION, press: true });
+    if (s.coyote > 0 && s.dash_x !== 0 && s.dash_y * s.g >= 0) out.push({ input: { h: Math.sign(s.dash_x) as 1 | -1, v: 0, jump: true, dash: false, grab: false }, frames: REACTION, press: true });
     return out;
   }
   const ground = stands(w, s), locked = hasMomentum(s);
   const wall = !ground && s.coyote === 0 && (wallNear(w, s, 1) || wallNear(w, s, -1));
   const strip = w.strips.length > 0 && locked;
   for (const h of strip ? ([0] as const) : ([1, -1, 0] as const)) {
-    out.push({ input: { h, v: 0, jump: false, dash: false }, frames: REACTION, press: false });
-    if (s.hold > 0 && s.spring_v === 0 && s.jump_held) out.push({ input: { h, v: 0, jump: true, dash: false }, frames: REACTION, press: false });
-    if (ground || s.coyote > 0 || wall) out.push({ input: { h, v: 0, jump: true, dash: false }, frames: REACTION, press: true });
+    out.push({ input: { h, v: 0, jump: false, dash: false, grab: false }, frames: REACTION, press: false });
+    if (s.hold > 0 && s.spring_v === 0 && s.jump_held) out.push({ input: { h, v: 0, jump: true, dash: false, grab: false }, frames: REACTION, press: false });
+    if (ground || s.coyote > 0 || wall) out.push({ input: { h, v: 0, jump: true, dash: false, grab: false }, frames: REACTION, press: true });
   }
-  if (canDash && s.dashes > 0 && s.dash_cooldown <= 0) for (const [h, v] of DIRS) if (!(ground && v === s.g)) out.push({ input: { h, v, jump: false, dash: true }, frames: REACTION, press: true });
+  // S'agripper : tenir, monter, ou sauter le long du mur.
+  const up = -s.g as 1 | -1, near = canGrab && s.stamina > 0 && !locked && s.lock === 0 && (s.grip !== 0 || s.vy * s.g >= 0) && (wallNear(w, s, 1) || wallNear(w, s, -1));
+  if (near) {
+    out.push({ input: { h: 0, v: up, jump: false, dash: false, grab: true }, frames: REACTION, press: false });
+    if (!ground) out.push({ input: { ...NONE, grab: true }, frames: REACTION, press: false }, { input: { h: 0, v: up, jump: true, dash: false, grab: true }, frames: REACTION, press: true });
+  }
+  if (canDash && s.dashes > 0 && s.dash_cooldown <= 0) for (const [h, v] of DIRS) if (!(ground && v === s.g)) out.push({ input: { h, v, jump: false, dash: true, grab: false }, frames: REACTION, press: true });
   return out;
 }
 
@@ -73,10 +79,10 @@ function flood(w: World, tx: number, ty: number): Float64Array {
   return d;
 }
 
-export type Options = { maxNodes?: number; weight?: number; noDash?: boolean; from?: State; toGoal?: boolean };
+export type Options = { maxNodes?: number; weight?: number; noDash?: boolean; noGrab?: boolean; from?: State; toGoal?: boolean };
 
 export function search(w: World, opt: Options = {}): Result {
-  const { maxNodes = 1_500_000, weight = 1.3, noDash = false, from, toGoal = false } = opt, room = w.room, ox = room.exit;
+  const { maxNodes = 1_500_000, weight = 1.3, noDash = false, noGrab = false, from, toGoal = false } = opt, room = w.room, ox = room.exit;
   const ex = ox.side === "right" ? W - 4 : ox.side === "left" ? 4 : ((ox.from + ox.to) / 2) * TILE;
   const ey = ox.side === "bottom" ? H - 4 : ox.side === "top" ? 4 : (ox.to - 1) * TILE + 4;
   const exitD = flood(w, ex, ey), targets: { bit: number; d: Float64Array }[] = [];
@@ -101,13 +107,13 @@ export function search(w: World, opt: Options = {}): Result {
     const e = `${got(s)}|${s.charge}|${s.kn}/${s.kd}|${s.bubble}|${s.gate}|${s.timers.map((t) => (t === 0 ? 0 : 1 + (t >> 4))).join(",")}`;
     let id = extra.get(e); if (id === undefined) { id = extra.size; extra.set(e, id); }
     // Sur une piste ralentie, 4 images font moins de 4 pixels : on garde alors la position exacte.
-    let n = hasMomentum(s) && s.kn / s.kd < 0.6 ? id * 4 + (s.x & 3) + 1 : id * 4;
+    let n = !w.strips.length ? id : hasMomentum(s) && s.kn / s.kd < 0.6 ? id * 5 + (s.x & 3) + 1 : id * 5;
     n = n * (w.cycle > 1 ? Math.ceil((w.cycle * w.beat) / 6) : 1) + (w.cycle > 1 ? Math.floor((s.t % (w.cycle * w.beat)) / 6) : 0);
     n = n * 110 + ((s.x + 8) >> 2); n = n * 60 + ((s.y + 20) >> 2);
     n = n * 26 + Math.round((s.vx + 370) / 30); n = n * 20 + Math.round((s.vy + 270) / 30);
     n = n * 3 + Math.min(2, s.dashes); n = n * 2 + (s.g + 1) / 2;
     n = n * 2 + (s.coyote > 0 ? 1 : 0); n = n * 3 + (s.dash > 0 ? 2 : s.dash_cooldown > 0 ? 1 : 0); n = n * 2 + (s.hold > 0 ? 1 : 0);
-    return n;
+    return n * 6 + (s.stamina >= w.rules.physics.climb.stamina ? 5 : Math.max(0, Math.floor(s.stamina / 60)));
   };
   const states: State[] = [from ? copyState(from) : spawn(w)], parent: number[] = [-1], how: (Move | null)[] = [null];
   const buckets: number[][] = []; let low = 0, waiting = 0;
@@ -119,7 +125,7 @@ export function search(w: World, opt: Options = {}): Result {
     while (!buckets[low]?.length) low++;
     const i = buckets[low]!.pop()!; waiting--; nodes++;
     const s = states[i]!;
-    for (const m of moves(w, s, !noDash)) {
+    for (const m of moves(w, s, !noDash, !noGrab)) {
       const c = run(w, s, m);
       if (c.dead || c.berry === "flown" || (c.out && w.berry && c.berry !== "held")) continue;
       if (c.out || (toGoal && c.berry === "held")) {

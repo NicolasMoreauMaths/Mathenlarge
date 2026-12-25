@@ -8,14 +8,14 @@ import { applyOp, holds } from "../maths/predicates.ts";
 import { blocked, fellOut, hit, inOpening, moveX, moveY, stands, wallNear } from "./collide.ts";
 import { isOpen, orbBit, shardBit, shardsLeft } from "./maths/charge.ts";
 import { imageOf } from "./maths/mirror.ts";
-import { count } from "./maths/pulse.ts";
+import { burns, count } from "./maths/pulse.ts";
 import { hasMomentum, loseMomentum, passGate, stripSpeed } from "./maths/ratio.ts";
 import { gravity } from "./maths/sign.ts";
 import type { DeathCause, GameEvent, Input, State, World } from "./types.ts";
 import { copyState, WIDTH } from "./world.ts";
 
 /** À augmenter dès que le mouvement change : les mesures du robot et les fantômes d'avant ne valent plus. */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 /** Fait avancer d'une image, sans toucher à l'état reçu. Les évènements de l'image sont ajoutés à « events ». */
 export function stepPhysics(w: World, state: State, input: Input, events?: GameEvent[]): State {
@@ -31,7 +31,7 @@ export function advance(w: World, s: State, input: Input, events?: GameEvent[]):
   const jump = input.jump && !s.jump_held, dash = input.dash && !s.dash_held;
   s.jump_held = input.jump; s.dash_held = input.dash;
   // Le temps attend le premier geste : lire la salle est gratuit.
-  if (s.t === 0 && !input.h && !jump && !dash) return;
+  if (s.t === 0 && !input.h && !jump && !dash && !(input.grab && input.v)) return;
   const x0 = s.x, y0 = s.y, open = events && w.doors.length ? w.doors.map((d) => isOpen(w, s, d.e)) : null;
   s.t++;
   if (events && w.cycle > 1 && s.t % w.beat === 0) events.push({ type: "beat", n: count(w, s.t) });
@@ -48,7 +48,9 @@ export function advance(w: World, s: State, input: Input, events?: GameEvent[]):
     onGround(w, s, events);
     startDash(w, s, input, events);
     if (input.h) s.face = input.h;
-    if (s.dash > 0) keepDashing(w, s, events); else run(w, s, input, dt, events);
+    if (s.dash > 0) keepDashing(w, s, events);
+    else if (!climb(w, s, input, events)) run(w, s, input, dt, events);
+    if (s.dash > 0) s.grip = 0;
     if (moveX(w, s, s.vx * dt)) { s.vx = 0; loseMomentum(s); if (s.dash > 0 && s.dash_y === 0) s.dash = 0; }
     if (moveY(w, s, s.vy * dt)) { s.vy = 0; s.hold = 0; s.spring_v = 0; }
   }
@@ -98,7 +100,7 @@ function onGround(w: World, s: State, events?: GameEvent[]): void {
   if (s.ground) {
     if (!was) events?.push({ type: "land", ...at(w, s) });
     // Une de plus : la première image dans le vide est déjà comptée.
-    s.coyote = p.jump.coyote_frames + 1; s.slide = p.wall.slide_frames; s.spring_v = 0; s.fall_cap = p.gravity.max_fall;
+    s.coyote = p.jump.coyote_frames + 1; s.slide = p.wall.slide_frames; s.stamina = p.climb.stamina; s.spring_v = 0; s.fall_cap = p.gravity.max_fall;
     if (s.refill_wait <= 0) refillDash(w, s);
     for (let i = 0; i < w.crumbles.length; i++) {
       const k = w.refills.length + i, c = w.crumbles[i]!;
@@ -146,6 +148,35 @@ function keepDashing(w: World, s: State, events?: GameEvent[]): void {
   }
 }
 
+/** Prise au mur : renvoie vrai si elle décide du mouvement de cette image. */
+function climb(w: World, s: State, input: Input, events?: GameEvent[]): boolean {
+  const p = w.rules.physics, c = p.climb, before = s.grip;
+  s.grip = 0;
+  // On s'agrippe en l'air ou au pied du mur, jamais en pleine montée d'un saut ou d'un ressort.
+  if (!input.grab || s.stamina <= 0 || hasMomentum(s) || s.lock > 0 || s.spring_v > 0 || (s.vy * s.g < 0 && !before)) return false;
+  const side = ([before || s.face, -(before || s.face)] as (1 | -1)[]).find((d) => wallNear(w, s, d));
+  if (!side || (s.ground && !(input.v === -s.g))) return false;
+  if (!before) events?.push({ type: "grab", ...at(w, s) });
+
+  if (s.jump_buffer > 0) {
+    // Vers l'extérieur : saut de mur ordinaire. Sinon, un saut le long du mur, payé en endurance.
+    if (input.h === -side) return false;
+    s.jump_buffer = 0; s.stamina -= c.jump_cost; s.vx = 0; s.vy = -s.g * p.jump.speed; s.hold = p.jump.hold_frames; s.spring_v = 0; s.coyote = 0;
+    events?.push({ type: "climb-jump", ...at(w, s) });
+    return true;
+  }
+  s.grip = side; s.face = side; s.hold = 0; s.coyote = 0;
+  // Se coller au mur : la portée est de quelques pixels.
+  if (!blocked(w, s, s.x + side, s.y)) moveX(w, s, side);
+  s.vx = 0;
+  const up = input.v === -s.g, down = input.v === s.g, had = s.stamina;
+  s.vy = up ? -s.g * c.up_speed : down ? s.g * c.down_speed : 0;
+  s.stamina -= up ? c.up_cost : down ? 0 : 1;
+  if (had > c.tired_at && s.stamina <= c.tired_at) events?.push({ type: "tired", ...at(w, s) });
+  // En haut du mur, une petite impulsion pour passer le rebord.
+  if (up && !blocked(w, s, s.x + side, s.y - s.g * 4)) { s.vx = side * c.hop_x; s.vy = -s.g * c.hop_y; s.grip = 0; s.lock = 8; s.lock_dir = side; }
+  return true;
+}
 const toward = (v: number, target: number, by: number): number => (v < target ? Math.min(target, v + by) : Math.max(target, v - by));
 
 function run(w: World, s: State, input: Input, dt: number, events?: GameEvent[]): void {
@@ -200,7 +231,7 @@ function danger(w: World, s: State, mx: number, my: number): DeathCause | null {
     if (!hit(k, s.x, s.y, bw, bh)) continue;
     if (!((k.dir === "up" && my < 0) || (k.dir === "down" && my > 0) || (k.dir === "left" && mx < 0) || (k.dir === "right" && mx > 0))) return "spikes";
   }
-  if (w.beams.length) { const n = count(w, s.t); for (const b of w.beams) if (b.on[n] && hit(b, s.x, s.y, bw, bh)) return "beam"; }
+  for (const b of w.beams) if (hit(b, s.x, s.y, bw, bh) && burns(w, b.on, s.t)) return "beam";
   if (w.echoes.length) { const q = imageOf(w, s.x + bw / 2, s.y + bh / 2); for (const b of w.echoes) if (hit(b, q.x - bw / 2, q.y - bh / 2, bw, bh)) return "echo"; }
   return null;
 }

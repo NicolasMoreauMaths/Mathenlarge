@@ -71,7 +71,7 @@ export function spawn(w: World): State {
   return {
     x: w.spawn.x, y: w.spawn.y, rx: 0, ry: 0, vx: 0, vy: 0, g: 1, face: w.room.entry.side === "right" ? -1 : 1, ground: true,
     coyote: 0, hold: 0, spring_v: 0, jump_buffer: 0, dash_buffer: 0, fall_cap: p.gravity.max_fall,
-    dash: 0, dash_x: 0, dash_y: 0, dashes: w.dashes, dash_cooldown: 0, refill_wait: 0, lock: 0, lock_dir: 0, slide: p.wall.slide_frames,
+    dash: 0, dash_x: 0, dash_y: 0, dashes: w.dashes, dash_cooldown: 0, refill_wait: 0, lock: 0, lock_dir: 0, slide: p.wall.slide_frames, stamina: p.climb.stamina, grip: 0,
     kn: 0, kd: 1, gate: -1, bubble: -1, bubble_wait: 0, travel: 0, jump_held: false, dash_held: false,
     t: 0, taken: 0, charge: w.room.charge_start ?? 0, timers: new Array<number>(w.refills.length + w.crumbles.length + w.bubbles.length).fill(0),
     berry: "there", dead: null, out: false, used: 0,

@@ -41,7 +41,7 @@ caught("aucune porte ne donne le bon élan", (d) => { d.obj("c4-a1", "arrivee").
 caught("porte à nombre impossible", (d) => { d.obj("c4-a4", "porte").opens.when = { type: "equals", value: 777 }; }, /aucun ordre de cristaux/);
 caught("porte ouverte au départ", (d) => { d.obj("c4-a4", "porte").opens.when = { type: "less", than: 100 }; }, /déjà ouverte/);
 caught("tirage qui vise un objet absent", (d) => { d.room("c1-a2").variants[1].set = { fantome: { x: 3 } }; }, /n'existe pas/);
-caught("tirage identique à un autre", (d) => { const v = d.room("c1-a2").variants; v[2].set = structuredClone(v[1].set); }, /identique à un autre/);
+caught("tirage identique à un autre", (d) => { const v = d.room("c1-a2").variants; v[2].set = structuredClone(v[1].set); delete v[2].pulse; }, /identique à un autre/);
 caught("médaille plus rapide que le robot", (d) => { d.room("c1-a2").medals = { argent: 9, or: 5, sigma: 1 }; }, /médaille Σ/);
 caught("salle changée depuis le passage du robot", (d) => { d.room("c1-a2").dashes = 1; d.room("c1-a2").techniques.push("dash"); }, /a changé depuis/);
 caught("mêmes touches pour tous les tirages", (d) => { d.robot.rooms["c1-a2"].replays = { ok: 12, total: 12 }; }, /ne changent rien/);
@@ -60,7 +60,7 @@ caught("étiquette à double sens", (d) => { d.berries.find((b) => b.id === "l-e
 caught("bruitage manquant", (d) => { d.audio.cues.dash = "pouet"; }, /« pouet » absent/);
 caught("mesure trop courte", (d) => { d.audio.tracks[0].voices.bass.bars[0] = "0 . 0 ."; }, /16 pas/);
 caught("chapitre sans morceau", (d) => { d.audio.tracks[1].id = "perdu"; }, /aucun morceau/);
-caught("musique sans rythme", (d) => { d.ch[1].audio.layers = ["pad", "bells", "choir"]; }, /endort/);
+caught("musique sans rythme", (d) => { d.ch[1].audio.layers = ["pad", "bells", "choir", "arp"]; }, /endort/);
 caught("palette illisible", (d) => { d.ch[0].theme.from.player = "#201A44"; }, /se détache mal/);
 caught("traversée des pics à grande vitesse", (d) => { d.physics.physics.dash.speed = 900; }, /passer à travers/);
 

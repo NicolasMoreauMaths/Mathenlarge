@@ -5,7 +5,7 @@ import { AudioEngine, followFocus } from "../src/engine/audio/audio-engine.ts";
 import { appearsNext, soundsOf } from "../src/engine/audio/cues.ts";
 import { at, degree, layersAt, midiHz, secondsPerStep } from "../src/engine/audio/score.ts";
 import { spawn } from "../src/engine/world.ts";
-import { STEPS } from "../src/schemas/audio.ts";
+import { STEPS, STEPS_PER_BEAT } from "../src/schemas/audio.ts";
 import { content, world } from "./outils.ts";
 
 const file = content.audio;
@@ -36,14 +36,15 @@ test("gammes : les degrés tombent juste, au-dessus et en dessous de l'octave", 
   assert.equal(midiHz(69), 440); assert.equal(midiHz(81), 880);
 });
 
-test("un battement du compteur fait exactement quatre pas de musique, dans chaque chapitre", () => {
-  for (const c of content.chapters) assert.ok(Math.abs(4 * secondsPerStep(c.audio) - c.audio.beat_frames / 60) < 1e-12);
+test("un battement du compteur fait exactement huit pas de musique, et ça avance : 135 temps par minute au moins", () => {
+  for (const s of [file.menu, ...content.chapters.map((c) => c.audio)]) assert.ok(60 / (4 * secondsPerStep(s)) >= 135);
+  for (const c of content.chapters) assert.ok(Math.abs(STEPS_PER_BEAT * secondsPerStep(c.audio) - c.audio.beat_frames / 60) < 1e-12);
 });
 
 test("les couches s'ajoutent en montant, et la fin de la face les a toutes", () => {
   for (const c of content.chapters) for (const f of c.faces) {
     const n = f.rooms.map((_, i) => layersAt(c.audio.layers, i, f.rooms.length).length);
-    assert.equal(n[0], 3); assert.equal(n.at(-1), c.audio.layers.length); n.forEach((v, i) => assert.ok(i === 0 || v >= n[i - 1]!));
+    assert.equal(n[0], 4); assert.deepEqual(layersAt(c.audio.layers, 0, f.rooms.length).slice(0, 3), ["drums", "bass", "lead"]); assert.equal(n.at(-1), c.audio.layers.length); n.forEach((v, i) => assert.ok(i === 0 || v >= n[i - 1]!));
   }
 });
 
@@ -59,14 +60,24 @@ test("chaque morceau joue vraiment, et les deux faces diffèrent", () => {
   }
 });
 
-test("la musique se recale sur le compteur, sans saut inutile", () => {
+test("la mélodie tombe juste : sur les temps forts, jamais un demi-ton contre l'accord", () => {
+  for (const t of file.tracks) {
+    const score = content.chapters.find((x) => x.id === t.id)?.audio ?? file.menu, bars = t.progression.length;
+    for (let step = 0; step < bars * STEPS; step += 4) for (const n of at(t, score, step, ["lead"], "a").notes) {
+      const chord = [0, 2, 4].map((d) => degree(score.scale, t.progression[Math.floor(step / STEPS)]! + d) % 12);
+      for (const c of chord) assert.ok(![1, 11].includes((((n.midi - score.root_midi - c) % 12) + 12) % 12), `${t.id}, mesure ${Math.floor(step / STEPS) + 1}, pas ${step % STEPS}`);
+    }
+  }
+});
+
+test("la musique se recale sur le compteur sans trébucher : un demi-pas au plus", () => {
   const { ctx, engine } = setup(); engine.play(scene()); engine.unlock();
-  const beat = chapter.audio.beat_frames / 60, sec = beat / 4;
+  const beat = chapter.audio.beat_frames / 60, sec = beat / STEPS_PER_BEAT;
   for (const frames of [42, 30, 11, 1]) {
-    ctx.currentTime += 0.37; engine.pump(); engine.sync(frames);
-    const { step, next } = engine.cursor!, mine = next + ((4 - (step % 4)) % 4) * sec, off = (mine - (ctx.currentTime + frames / 60)) / beat;
+    ctx.currentTime += 0.37; engine.pump(); const before = engine.cursor!.next; engine.sync(frames);
+    const { step, next } = engine.cursor!, mine = next + ((STEPS_PER_BEAT - (step % STEPS_PER_BEAT)) % STEPS_PER_BEAT) * sec, off = (mine - (ctx.currentTime + frames / 60)) / beat;
     assert.ok(Math.abs(off - Math.round(off)) < 0.02, `écart de ${off} battement`);
-    assert.ok(next >= ctx.currentTime);
+    assert.ok(next >= ctx.currentTime); const jolt = (next - before) / sec; assert.ok(Math.abs(jolt - Math.floor(jolt + 0.5)) * sec <= sec / 2 && next - before <= sec, `accroc de ${jolt} pas`);
     engine.sync(frames); assert.deepEqual(engine.cursor, { step, next });
   }
 });

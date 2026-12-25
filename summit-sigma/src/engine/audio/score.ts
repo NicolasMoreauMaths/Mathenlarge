@@ -1,7 +1,7 @@
 // Lecture des partitions : une mesure écrite en degrés de la gamme devient des notes datées.
 // Aucun son ici, seulement des nombres : tout se vérifie sans navigateur.
 
-import { DRUMS, SCALES, STEPS } from "../../schemas/audio.ts";
+import { DRUMS, SCALES, STEPS, STEPS_PER_BEAT } from "../../schemas/audio.ts";
 import type { AudioFile, Drum, Layer, Score, Track } from "../../schemas/audio.ts";
 
 /** Note prête à jouer : hauteur (69 = la à 440 Hz), longueur en pas. */
@@ -14,13 +14,12 @@ export function degree(scale: Score["scale"], d: number): number {
   const s = SCALES[scale], n = s.length, i = ((d % n) + n) % n;
   return s[i]! + 12 * ((d - i) / n);
 }
-/** Un battement du compteur fait 4 pas. */
-export const secondsPerStep = (score: Pick<Score, "beat_frames">, speed = 1): number => score.beat_frames / 60 / 4 / speed;
+export const secondsPerStep = (score: Pick<Score, "beat_frames">, speed = 1): number => score.beat_frames / 60 / STEPS_PER_BEAT / speed;
 
-/** Couches entendues dans une salle : trois au départ de la face, toutes avant le dernier tiers. */
+/** Couches entendues dans une salle : quatre au départ de la face (batterie, basse, mélodie…), toutes avant le dernier tiers. */
 export function layersAt(all: Layer[], index: number, rooms: number): Layer[] {
   const part = rooms > 1 ? Math.min(1, index / ((rooms - 1) * 0.65)) : 1;
-  return all.slice(0, 3 + Math.floor((all.length - 3) * part + 1e-9));
+  return all.slice(0, 4 + Math.floor((all.length - 4) * part + 1e-9));
 }
 
 /** Ce qui commence à ce pas, compté depuis le début du morceau. */

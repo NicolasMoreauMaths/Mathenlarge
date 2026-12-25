@@ -5,7 +5,7 @@ import { applyVariant } from "../src/content/resolve.ts";
 import { blocked } from "../src/engine/collide.ts";
 import { isOpen } from "../src/engine/maths/charge.ts";
 import { imageOf } from "../src/engine/maths/mirror.ts";
-import { count, forecast } from "../src/engine/maths/pulse.ts";
+import { burns, carries, count, forecast, upcoming } from "../src/engine/maths/pulse.ts";
 import { fieldValue, gravity } from "../src/engine/maths/sign.ts";
 import { buildWorld, spawn } from "../src/engine/world.ts";
 import { image, inverse } from "../src/maths/geometry.ts";
@@ -25,13 +25,13 @@ test("compteur : 1, 2, … cycle, puis 1 ; il change tous les « beat » images"
   assert.deepEqual(events.filter((e) => e.type === "beat").map((e) => (e.type === "beat" ? e.n : 0)), [6, 1, 2, 3]);
 });
 
-test("bloc du compteur : solide exactement quand son étiquette est vraie, dans toutes les salles", () => {
+test("bloc du compteur : solide quand son étiquette est vraie, plus un court instant de grâce, dans toutes les salles", () => {
   let seen = 0;
   for (const { name, room, w } of all) for (const b of w.pulse_blocks) {
     const e = room.entities.find((x) => x.id === b.id)!, s = place(w, -100, -100);
     if (e.kind !== "pulse-block") throw new Error(name);
     for (let n = 0; n < w.cycle; n++) {
-      s.t = n * w.beat + 3;
+      s.t = n * w.beat + physics.pulse.block_grace;
       // Seul dans un monde vide : rien d'autre ne peut bloquer.
       const alone = { ...w, solid: w.solid.map(() => 0), blocks: [], strips: [], crumbles: [], doors: [], pulse_blocks: [b] };
       assert.equal(blocked(alone, s, b.x + 1, b.y + 1), holds(e.when, count(w, s.t)), `${name} ${b.id} au battement ${count(w, s.t)}`);
@@ -41,9 +41,16 @@ test("bloc du compteur : solide exactement quand son étiquette est vraie, dans 
   assert.ok(seen > 500);
 });
 
+test("indulgence du compteur : un bloc porte encore un instant, un rayon laisse finir de passer, pas davantage", () => {
+  const { block_grace: more, beam_grace: less } = physics.pulse, w = world({ pulse: { cycle: 4, start: 1 } }, { beat: 40 }), on = [false, false, true, true, false];
+  assert.deepEqual([39, 40, 119, 120, 119 + more, 120 + more].map((t) => carries(w, on, t)), [false, true, true, true, true, false]);
+  assert.deepEqual([39, 40, 39 + less, 40 + less, 80, 119, 120].map((t) => burns(w, on, t)), [false, false, false, true, true, true, false]);
+  assert.deepEqual(upcoming(w, 85, 5), [3, 4, 1, 2, 3]);
+});
+
 test("un bloc qui apparaît sur le grimpeur ne l'écrase pas, et le retient dès qu'il en est sorti", () => {
-  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 5, y: 15, w: 2, h: 3, when: { type: "multiple", of: 2 } }] }, { beat: 10 }), s = spawn(w);
-  play(w, [[key({ h: 1 }), 2], [NONE, 12]], s);
+  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 5, y: 15, w: 2, h: 3, when: { type: "multiple", of: 2 } }] }, { beat: 20 }), s = spawn(w);
+  play(w, [[key({ h: 1 }), 2], [NONE, 22]], s);
   assert.equal(count(w, s.t), 2); assert.ok(!s.dead);
   assert.ok(!blocked(w, s, s.x + 1, s.y));
   s.x = 100;

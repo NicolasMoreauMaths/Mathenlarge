@@ -6,8 +6,8 @@ import type { ChargeOp } from "../schemas/maths.ts";
 import type { Physics } from "../schemas/physics.ts";
 
 /** Touches tenues pendant une image. Le moteur repère lui-même les appuis. */
-export type Input = { h: -1 | 0 | 1; v: -1 | 0 | 1; jump: boolean; dash: boolean };
-export const NO_INPUT: Input = { h: 0, v: 0, jump: false, dash: false };
+export type Input = { h: -1 | 0 | 1; v: -1 | 0 | 1; jump: boolean; dash: boolean; /** S'agripper au mur. */ grab: boolean };
+export const NO_INPUT: Input = { h: 0, v: 0, jump: false, dash: false, grab: false };
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Dir = "up" | "down" | "left" | "right";
@@ -43,6 +43,8 @@ export type State = {
   coyote: number; hold: number; spring_v: number; jump_buffer: number; dash_buffer: number; fall_cap: number;
   dash: number; dash_x: number; dash_y: number; dashes: number; dash_cooldown: number; refill_wait: number;
   lock: number; lock_dir: number; slide: number;
+  /** Endurance restante, et côté du mur tenu (0 : on ne tient rien). */
+  stamina: number; grip: -1 | 0 | 1;
   /** Élan exact, en fraction ; 0/1 hors d'une piste. */
   kn: number; kd: number; gate: number;
   /** Bulle occupée (−1 : aucune), attente restante, distance parcourue. */
@@ -63,7 +65,7 @@ export type DeathCause = "spikes" | "beam" | "echo" | "fall";
 
 /** Ce qui vient de se passer : l'écran et le son s'en servent, le moteur jamais. */
 export type GameEvent =
-  | { type: "jump" | "wall-jump" | "land" | "refill" | "spring" | "strip" | "bubble-in" | "bubble-out" | "crumble" | "door" | "berry" | "berry-flown" | "exit"; x: number; y: number }
+  | { type: "jump" | "wall-jump" | "climb-jump" | "grab" | "tired" | "land" | "refill" | "spring" | "strip" | "bubble-in" | "bubble-out" | "crumble" | "door" | "berry" | "berry-flown" | "exit"; x: number; y: number }
   | { type: "dash"; x: number; y: number; dx: number; dy: number }
   | { type: "flip"; x: number; y: number; g: 1 | -1 }
   | { type: "gate"; x: number; y: number; k: Frac }
