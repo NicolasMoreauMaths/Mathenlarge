@@ -16,13 +16,11 @@ import { berryPrint, roomPrint } from "../src/content/fingerprint.ts";
 import { DATA_DIR, readRawContent, ROBOT_FILE } from "../src/content/load-node.ts";
 import { applyVariant } from "../src/content/resolve.ts";
 import type { RobotBerry, RobotReport, RobotRoom } from "../src/content/types.ts";
-import { holds } from "../src/maths/predicates.ts";
 import { Chapter, type Room } from "../src/schemas/chapters.ts";
 import { CollectiblesFile } from "../src/schemas/collectibles.ts";
-import { TILE } from "../src/schemas/common.ts";
 import { PhysicsFile } from "../src/schemas/physics.ts";
-import { World } from "./physique.ts";
-import { fetchBerry, replay, search } from "./recherche.ts";
+import { world, without as remove } from "./monde.ts";
+import { fetchBerry, replay, search, write } from "./recherche.ts";
 
 const raw = readRawContent();
 const chapters = raw.chapters.map((c) => ({ file: c.file, data: Chapter.parse(c.data) }));
@@ -31,27 +29,26 @@ const rooms = new Map<string, { room: Room; beat: number }>();
 for (const c of chapters) for (const f of c.data.faces) for (const room of f.rooms) rooms.set(room.id, { room, beat: c.data.audio.beat_frames });
 
 function measureRoom(id: string): RobotRoom {
-  const { room, beat } = rooms.get(id)!, worlds = room.variants.map((v) => new World(applyVariant(room, v), physics, beat));
+  const { room, beat } = rooms.get(id)!, worlds = room.variants.map((v) => world(applyVariant(room, v), physics, beat));
   const best = worlds.map((w) => search(w));
   const replays = { ok: 0, total: 0 };
-  best.forEach((b, i) => { if (b.found) worlds.forEach((w, j) => { if (i !== j) { replays.total++; if (replay(w, b.moves)) replays.ok++; } }); });
+  best.forEach((b, i) => { if (b.found) worlds.forEach((w, j) => { if (i !== j) { replays.total++; if (replay(w, b.keys)) replays.ok++; } }); });
   const without: RobotRoom["without"] = {};
   for (const m of room.mechanics) {
-    const r = search(new World(applyVariant(room, room.variants[0]!), physics, beat, { [m]: true }), { maxNodes: 60_000, weight: 1.6 });
+    const r = search(remove(worlds[0]!, m), { maxNodes: 60_000, weight: 1.6 });
     without[m] = r.found ? "crossed" : r.capped ? "unknown" : "blocked";
   }
   const no_dash = room.dashes === 0 || worlds.every((w) => search(w, { noDash: true, weight: 1.6, maxNodes: 60_000 }).found);
-  return { print: roomPrint(room, physics, beat), variants: room.variants.map((v, i) => ({ id: v.id, frames: best[i]!.found ? best[i]!.frames : null, dashes: best[i]!.dashes })), replays, without, no_dash };
+  return { print: roomPrint(room, physics, beat), variants: room.variants.map((v, i) => ({ id: v.id, frames: best[i]!.found ? best[i]!.frames : null, dashes: best[i]!.dashes, keys: write(best[i]!.keys) })), replays, without, no_dash };
 }
 
 function measureBerry(id: string): RobotBerry {
-  const c = berries.find((b) => b.id === id)!, { room, beat } = rooms.get(c.room)!, cond = c.condition;
+  const c = berries.find((b) => b.id === id)!, { room, beat } = rooms.get(c.room)!;
   const variants = room.variants.map((v) => {
-    const w = new World(applyVariant(room, v), physics, beat), opt = { noDash: c.kind === "fraise-ailee", weight: 1.6 };
-    w.goal = { x: c.x * TILE, y: c.y * TILE, ok: (s, n) => !cond || holds(cond.when, cond.on === "beat" ? n : s.charge) };
+    const w = world(applyVariant(room, v), physics, beat, c), opt = { noDash: c.kind === "fraise-ailee", weight: 1.6 };
     let r = search(w, { ...opt, maxNodes: 350_000 });
     if (!r.found) r = fetchBerry(w, { ...opt, maxNodes: 80_000 });
-    return { id: v.id, frames: r.found ? r.frames : null };
+    return { id: v.id, frames: r.found ? r.frames : null, keys: write(r.keys) };
   });
   return { print: berryPrint(c, roomPrint(room, physics, beat)), variants };
 }

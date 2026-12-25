@@ -9,7 +9,7 @@ import { readRawContent } from "../src/content/load-node.ts";
 import { applyVariant } from "../src/content/resolve.ts";
 import { validateContent } from "../src/content/validate.ts";
 import { drawRoom } from "./dessin.ts";
-import { World } from "./physique.ts";
+import { world } from "./monde.ts";
 import { search } from "./recherche.ts";
 
 const out = resolve(process.argv[2] ?? join(import.meta.dirname, "..", ".tmp", "planches")), { content } = validateContent(readRawContent());
@@ -19,7 +19,7 @@ const { chromium } = createRequire(import.meta.url)("playwright") as { chromium:
 const browser = await chromium.launch();
 for (const c of content.chapters) {
   const figures = c.faces.flatMap((f) => f.rooms.map((room, i) => {
-    const live = applyVariant(room, room.variants[0]!), s = search(new World(live, content.physics.physics, c.audio.beat_frames));
+    const live = applyVariant(room, room.variants[0]!), s = search(world(live, content.physics.physics, c.audio.beat_frames));
     const pal = i >= f.rooms.length / 2 ? c.theme.to : c.theme.from, found = content.collectibles.filter((b) => b.room === room.id);
     return `<figure><figcaption><b>${f.id.toUpperCase()}${i + 1}. ${room.name}</b><span>${"●".repeat(Math.ceil(room.difficulty / 2))}${"○".repeat(5 - Math.ceil(room.difficulty / 2))}</span></figcaption>${drawRoom(live, pal, { path: s.path, berries: found })}<p>${room.notions.map((n) => `${n.level} · ${n.label}`).join(" — ") || "Prise en main"}</p></figure>`;
   }));

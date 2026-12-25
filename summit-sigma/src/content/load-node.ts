@@ -21,7 +21,7 @@ export function readRawContent(dir = DATA_DIR): RawContent {
   const chapters = join(dir, "chapters");
   return {
     physics: readJson(join(dir, "physics-presets.json")), collectibles: readJson(join(dir, "collectibles.json")),
-    achievements: readJson(join(dir, "achievements.json")), mechanics: readJson(join(dir, "mechanics.json")),
+    achievements: readJson(join(dir, "achievements.json")), mechanics: readJson(join(dir, "mechanics.json")), audio: readJson(join(dir, "audio.json")),
     chapters: readdirSync(chapters).filter((f) => f.endsWith(".json")).sort().map((f) => ({ file: `chapters/${f}`, data: readJson(join(chapters, f)) })),
     robot: existsSync(ROBOT_FILE) ? readJson(ROBOT_FILE) : null,
   };

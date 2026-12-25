@@ -11,7 +11,7 @@ import { exprLabel, signChanges } from "../src/maths/sign.ts";
 const T = 8, W = COLS * T, H = ROWS * T;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-export function drawRoom(room: Room, pal: Palette, extra: { path?: { x: number; y: number; g: number }[]; berries?: Collectible[] } = {}): string {
+export function drawRoom(room: Room, pal: Palette, extra: { path?: { x: number; y: number; g: number }[]; berries?: Collectible[]; /** Pour jouer : ni départ, ni solutions (zéros, plateformes cachées), sauf si les indices sont éclairés. */ play?: { hints: boolean } } = {}): string {
   const o: string[] = [], R = (x: number, y: number, w: number, h: number, a: string) => o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${a}/>`);
   const text = (x: number, y: number, s: string, size = 7, fill = pal.maths, anchor = "middle") => o.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="700" paint-order="stroke" stroke="${pal.sky_top}" stroke-width="1.6" stroke-linejoin="round">${esc(s)}</text>`);
   const spikes = (x: number, y: number, w: number, h: number, dir: string) => {
@@ -33,7 +33,7 @@ export function drawRoom(room: Room, pal: Palette, extra: { path?: { x: number; 
   for (const e of room.entities) if (e.kind === "sign-field" && f) {
     const horizontal = e.variable === "x", roots = signChanges(e.expr);
     R(e.x * T, e.y * T, e.w * T, e.h * T, `fill="${pal.maths}" opacity=".10" stroke="${pal.maths}" stroke-dasharray="2 2"`);
-    for (const r of roots) o.push(horizontal ? `<line x1="${px(r)}" x2="${px(r)}" y1="${e.y * T}" y2="${(e.y + e.h) * T}" stroke="${pal.maths}" stroke-dasharray="1 3" opacity=".9"/>` : `<line y1="${py(r)}" y2="${py(r)}" x1="${e.x * T}" x2="${(e.x + e.w) * T}" stroke="${pal.maths}" stroke-dasharray="1 3" opacity=".9"/>`);
+    if (!extra.play || extra.play.hints) for (const r of roots) o.push(horizontal ? `<line x1="${px(r)}" x2="${px(r)}" y1="${e.y * T}" y2="${(e.y + e.h) * T}" stroke="${pal.maths}" stroke-dasharray="1 3" opacity=".9"/>` : `<line y1="${py(r)}" y2="${py(r)}" x1="${e.x * T}" x2="${(e.x + e.w) * T}" stroke="${pal.maths}" stroke-dasharray="1 3" opacity=".9"/>`);
   }
   if (f && f.show === "both") {
     for (let c = f.col % f.unit; c <= COLS; c += f.unit) o.push(`<line x1="${c * T}" x2="${c * T}" y1="0" y2="${H}" stroke="#FFFFFF" opacity="${c === f.col ? 0.4 : 0.09}" stroke-width=".6"/>`);
@@ -59,7 +59,7 @@ export function drawRoom(room: Room, pal: Palette, extra: { path?: { x: number; 
     case "echo-hazard": R(e.x * T, e.y * T, e.w * T, e.h * T, `fill="none" stroke="${pal.danger}" stroke-dasharray="1.5 1.5"`); R(e.x * T, e.y * T, e.w * T, e.h * T, `fill="${pal.danger}" opacity=".2"`); break;
     case "shard": o.push(`<circle cx="${e.x * T}" cy="${e.y * T}" r="4" fill="${e.by === "image" ? "none" : pal.maths}" stroke="${pal.maths}" stroke-width="1.6"/>`); break;
     case "hidden-platform": {
-      R(e.x * T, e.y * T, e.w * T, e.h * T, `fill="none" stroke="#FFFFFF" opacity=".45" stroke-dasharray="1 2"`);
+      if (!extra.play || extra.play.hints) R(e.x * T, e.y * T, e.w * T, e.h * T, `fill="none" stroke="#FFFFFF" opacity=".45" stroke-dasharray="1 2"`);
       if (room.mirror && f) {
         const p = image(room.mirror, { x: (e.x - f.col) / f.unit, y: (f.row - e.y) / f.unit }), q = image(room.mirror, { x: (e.x + e.w - f.col) / f.unit, y: (f.row - e.y - e.h) / f.unit });
         R(Math.min(px(p.x), px(q.x)), Math.min(py(p.y), py(q.y)), Math.abs(px(p.x) - px(q.x)), Math.abs(py(p.y) - py(q.y)), `fill="${pal.maths}" opacity=".6"`);
@@ -88,7 +88,7 @@ export function drawRoom(room: Room, pal: Palette, extra: { path?: { x: number; 
   }
   if (extra.path?.length) o.push(`<polyline points="${extra.path.filter((_, i) => i % 2 === 0).map((p) => `${p.x + 4},${p.y + 5.5}`).join(" ")}" fill="none" stroke="${pal.player}" stroke-width="1.3" stroke-opacity=".85" stroke-dasharray="3 1.6"/>`);
   for (const b of extra.berries ?? []) { o.push(`<circle cx="${b.x * T}" cy="${b.y * T}" r="4.6" fill="${b.kind === "cristal" ? "#7DE3FF" : "#FF4F6D"}" stroke="#fff"/>`); if (b.kind === "fraise-ailee") text(b.x * T, b.y * T - 5, "ᐯ ᐯ", 5, "#FFFFFF"); if (b.condition) text(b.x * T, b.y * T - 6.5, predicateLabel(b.condition.when), 6.5, "#FFFFFF"); }
-  room.map.forEach((row, r) => { const c = row.indexOf("S"); if (c >= 0) { R(c * T, (r + 1) * T - 11, 8, 11, `fill="${pal.player}" rx="2"`); } });
-  if (room.charge_start !== null) text(room.map.findIndex((q) => q.includes("S")) >= 0 ? (room.map.find((q) => q.includes("S"))!.indexOf("S") + 0.5) * T : 10, (room.map.findIndex((q) => q.includes("S")) - 1) * T, `[${room.charge_start}]`, 7, "#FFFFFF");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Verdana, DejaVu Sans, sans-serif">${o.join("")}</svg>`;
+  if (!extra.play) room.map.forEach((row, r) => { const c = row.indexOf("S"); if (c >= 0) { R(c * T, (r + 1) * T - 11, 8, 11, `fill="${pal.player}" rx="2"`); } });
+  if (room.charge_start !== null && !extra.play) text(room.map.findIndex((q) => q.includes("S")) >= 0 ? (room.map.find((q) => q.includes("S"))!.indexOf("S") + 0.5) * T : 10, (room.map.findIndex((q) => q.includes("S")) - 1) * T, `[${room.charge_start}]`, 7, "#FFFFFF");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${extra.play ? ` width="${W * 4}" height="${H * 4}"` : ""} font-family="Verdana, DejaVu Sans, sans-serif">${o.join("")}</svg>`;
 }

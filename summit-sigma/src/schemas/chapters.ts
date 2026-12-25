@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Score } from "./audio.ts";
 import { COLS, Color, Id, Level, MechanicId, PosInt, ROWS, shortText, Technique } from "./common.ts";
 import { Entity } from "./entities.ts";
 import { PointTable, Transform, VectorTable } from "./maths.ts";
@@ -106,15 +107,7 @@ export const Chapter = z.strictObject({
     wind: z.number().min(-1).max(1),
     glow: z.number().min(0).max(1),
   }),
-  audio: z.strictObject({
-    /** Durée d'un battement en images (60 par seconde) : la musique et le compteur battent ensemble. */
-    beat_frames: z.number().int().min(18).max(60),
-    root_midi: z.number().int().min(33).max(60),
-    scale: z.enum(["dorian", "lydian", "phrygian", "aeolian", "mixolydian", "major-pentatonic"]),
-    /** Couches ajoutées à mesure que l'on monte dans la face. */
-    layers: z.array(z.enum(["pad", "bass", "pulse", "arp", "bells", "choir", "drums"])).min(3),
-    ambience: z.enum(["valley-wind", "snow-wind", "cave-drips", "storm"]),
-  }),
+  audio: Score,
   faces: z.array(Face).length(2),
 });
 export type Chapter = z.infer<typeof Chapter>;

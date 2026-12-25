@@ -8,10 +8,10 @@ import { contrast, reachableCharges, reachableRatios, validateContent } from "..
 const good = readRawContent();
 type Any = any;
 /** Copie des données, avec une faute. */
-const broken = (spoil: (d: { ch: Any[]; berries: Any[]; wins: Any[]; physics: Any; room: (id: string) => Any; obj: (room: string, id: string) => Any; robot: Any }) => void) => {
+const broken = (spoil: (d: { ch: Any[]; berries: Any[]; wins: Any[]; physics: Any; room: (id: string) => Any; obj: (room: string, id: string) => Any; robot: Any; audio: Any }) => void) => {
   const raw = structuredClone(good), ch = raw.chapters.map((c) => c.data) as Any[];
   const room = (id: string) => ch.flatMap((c) => c.faces.flatMap((f: Any) => f.rooms)).find((r) => r.id === id);
-  spoil({ ch, berries: (raw.collectibles as Any).collectibles, wins: (raw.achievements as Any).achievements, physics: raw.physics, room, obj: (r, id) => room(r).entities.find((e: Any) => e.id === id), robot: raw.robot });
+  spoil({ ch, berries: (raw.collectibles as Any).collectibles, wins: (raw.achievements as Any).achievements, physics: raw.physics, room, obj: (r, id) => room(r).entities.find((e: Any) => e.id === id), robot: raw.robot, audio: raw.audio });
   return validateContent(raw).issues.filter((i) => i.level === "error").map((i) => `${i.where} : ${i.message}`);
 };
 const caught = (name: string, spoil: Parameters<typeof broken>[0], expected: RegExp) => test(`faute : ${name}`, () => {
@@ -45,6 +45,7 @@ caught("tirage identique à un autre", (d) => { const v = d.room("c1-a2").varian
 caught("médaille plus rapide que le robot", (d) => { d.room("c1-a2").medals = { argent: 9, or: 5, sigma: 1 }; }, /médaille Σ/);
 caught("salle changée depuis le passage du robot", (d) => { d.room("c1-a2").dashes = 1; d.room("c1-a2").techniques.push("dash"); }, /a changé depuis/);
 caught("mêmes touches pour tous les tirages", (d) => { d.robot.rooms["c1-a2"].replays = { ok: 12, total: 12 }; }, /ne changent rien/);
+caught("touches du robot faussées", (d) => { const v = d.robot.rooms["c2-a3"].variants[1]; v.keys = v.keys.slice(0, -8); }, /ne franchissent plus/);
 caught("fraise dans la roche", (d) => { d.berries.find((b) => b.id === "un").y = 20; }, /dans la roche/);
 caught("fraise dans une salle inconnue", (d) => { d.berries[0].room = "c9-a9"; }, /n'existe pas/);
 caught("fraise ailée sans dash", (d) => { d.berries[0].room = "c1-a4"; }, /ne s'envolerait jamais/);
@@ -56,6 +57,10 @@ caught("chrono intenable", (d) => { d.wins.find((a) => a.id === "minute").condit
 caught("dashs trop comptés", (d) => { d.wins.find((a) => a.id === "zero-dash-gaspille").condition.max_dashes = 2; }, /dashs permis/);
 caught("succès automatique", (d) => { d.wins.find((a) => a.id === "les-pieds-seulement").condition.room = "c1-a2"; }, /automatique/);
 caught("étiquette à double sens", (d) => { d.berries.find((b) => b.id === "l-effeuille").condition.when = { type: "multiple", of: 2 }; }, /comme une multiplication/);
+caught("bruitage manquant", (d) => { d.audio.cues.dash = "pouet"; }, /« pouet » absent/);
+caught("mesure trop courte", (d) => { d.audio.tracks[0].voices.bass.bars[0] = "0 . 0 ."; }, /16 pas/);
+caught("chapitre sans morceau", (d) => { d.audio.tracks[1].id = "perdu"; }, /aucun morceau/);
+caught("musique sans rythme", (d) => { d.ch[1].audio.layers = ["pad", "bells", "choir"]; }, /endort/);
 caught("palette illisible", (d) => { d.ch[0].theme.from.player = "#201A44"; }, /se détache mal/);
 caught("traversée des pics à grande vitesse", (d) => { d.physics.physics.dash.speed = 900; }, /passer à travers/);
 

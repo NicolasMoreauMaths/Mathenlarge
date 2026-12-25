@@ -4,8 +4,14 @@ import type { z } from "zod";
 import { image, inverse, vectorValue } from "../maths/geometry.ts";
 import { applyOp, holds, predicateLabel } from "../maths/predicates.ts";
 import { ONE, type Frac, ratioLabel, ratioValue, same, times } from "../maths/ratio.ts";
+import { degree, midiHz } from "../engine/audio/score.ts";
+import { readKeys } from "../engine/replay.ts";
+import { advance } from "../engine/stepPhysics.ts";
+import type { State, World } from "../engine/types.ts";
+import { buildVariant, plainRules, spawn } from "../engine/world.ts";
 import { evalExpr, exprLabel, signChanges } from "../maths/sign.ts";
 import { AchievementsFile } from "../schemas/achievements.ts";
+import { AMBIENCES, AudioFile, CUES } from "../schemas/audio.ts";
 import { Chapter, type Opening, type Palette, type Room } from "../schemas/chapters.ts";
 import { type Collectible, CollectiblesFile } from "../schemas/collectibles.ts";
 import { COLS, MECHANICS, type MechanicId, ROWS } from "../schemas/common.ts";
@@ -45,6 +51,13 @@ export function reachableRatios(gates: EntityOf<"ratio-gate">[]): Frac[] {
 const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i]!, 0);
 export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
 
+/** État final après avoir rejoué des touches depuis le départ. */
+function climbAgain(w: World, keys: string): State | null {
+  const inputs = readKeys(keys), s = spawn(w);
+  for (const i of inputs ?? []) advance(w, s, i);
+  return inputs && s;
+}
+
 export function validateContent(raw: RawContent): Report {
   const issues: Issue[] = [];
   let checks = 0;
@@ -61,13 +74,13 @@ export function validateContent(raw: RawContent): Report {
 
   // ── 1. Forme ──
   const physicsFile = parse(PhysicsFile, raw.physics, "physics-presets.json"), berriesFile = parse(CollectiblesFile, raw.collectibles, "collectibles.json");
-  const successFile = parse(AchievementsFile, raw.achievements, "achievements.json"), mechanicsFile = parse(MechanicsFile, raw.mechanics, "mechanics.json");
+  const successFile = parse(AchievementsFile, raw.achievements, "achievements.json"), mechanicsFile = parse(MechanicsFile, raw.mechanics, "mechanics.json"), audio = parse(AudioFile, raw.audio, "audio.json");
   const parsed = raw.chapters.map((c) => ({ file: c.file, data: parse(Chapter, c.data, c.file) }));
   const robot = (raw.robot as RobotReport | null) ?? null;
-  if (!physicsFile || !berriesFile || !successFile || !mechanicsFile || parsed.some((c) => !c.data)) return { ok: false, issues, content: null, robot, checks };
+  if (!physicsFile || !berriesFile || !successFile || !mechanicsFile || !audio || parsed.some((c) => !c.data)) return { ok: false, issues, content: null, robot, checks };
   const chapters = parsed as { file: string; data: Chapter }[], { physics } = physicsFile;
   const berries = berriesFile.collectibles, achievements = successFile.achievements;
-  const content: Content = { physics: physicsFile, chapters: chapters.map((c) => c.data).sort((a, b) => a.order - b.order), collectibles: berries, achievements, mechanics: mechanicsFile.mechanics };
+  const content: Content = { physics: physicsFile, chapters: chapters.map((c) => c.data).sort((a, b) => a.order - b.order), collectibles: berries, achievements, mechanics: mechanicsFile.mechanics, audio };
 
   const unique = (file: string, what: string, list: string[]) => { const seen = new Set<string>(); for (const v of list) { check(!seen.has(v), file, v, `${what} en double`); seen.add(v); } };
 
@@ -210,6 +223,11 @@ export function validateContent(raw: RawContent): Report {
     if (!bad(!!r, "jamais franchie par le robot : lancer « npm run robot »")) return;
     if (!bad(r!.print === roomPrint(room, physics, chapter.audio.beat_frames), "la salle a changé depuis le passage du robot : relancer « npm run robot »")) return;
     for (const v of r!.variants) check(v.frames !== null, file, `${room.id}, tirage ${v.id}`, "le robot n'a pas trouvé de passage");
+    // Ses touches, rejouées ici sur le moteur du jeu : la preuve que la salle se franchit, avec chaque tirage.
+    for (const v of room.variants) {
+      const m = r!.variants.find((x) => x.id === v.id), s = m && climbAgain(buildVariant(room, v, plainRules(content.physics), chapter.audio.beat_frames), m.keys ?? "");
+      check(!!s?.out && s.t === m!.frames && s.used === m!.dashes, file, `${room.id}, tirage ${v.id}`, "les touches du robot ne franchissent plus la salle : relancer « npm run robot »");
+    }
     const slow = Math.max(...r!.variants.map((v) => v.frames ?? 0)) / physics.fps;
     bad(m.sigma >= slow * 1.1, `médaille Σ en ${m.sigma} s, alors que le robot met ${slow.toFixed(2)} s sur son tirage le plus lent`);
     if (used.length) {
@@ -368,6 +386,10 @@ export function validateContent(raw: RawContent): Report {
     if (!bad(r!.print === berryPrint(b, roomPrint(room, physics, chapter.audio.beat_frames)), "a changé depuis le passage du robot : relancer « npm run robot »")) return;
     const missed = r!.variants.filter((v) => v.frames === null).map((v) => v.id);
     bad(missed.length < r!.variants.length, "le robot ne l'a rapporté avec aucun tirage");
+    for (const m of r!.variants) if (m.frames !== null) {
+      const v = room.variants.find((x) => x.id === m.id), s = v && climbAgain(buildVariant(room, v, plainRules(content.physics), chapter.audio.beat_frames, b), m.keys ?? "");
+      bad(!!s?.out && s.berry === "held" && s.t === m.frames, `tirage ${m.id} : les touches du robot ne la rapportent plus, relancer « npm run robot »`);
+    }
     if (missed.length < r!.variants.length) bad(!missed.length, `le robot ne l'a pas rapporté avec le(s) tirage(s) ${missed.join(", ")}`, "warning");
   }
 
@@ -404,6 +426,31 @@ export function validateContent(raw: RawContent): Report {
       case "collectible": bad(berries.some((b) => b.id === c.id), `« ${c.id} » n'existe pas`); break;
       case "mechanic-streak": { const n = [...rooms.values()].filter((r) => r.room.mechanics.includes(c.mechanic)).length; bad(c.count <= n, `il n'y a que ${n} salles avec cette mécanique`); break; }
       case "all-variants": { const n = [...rooms.values()].filter((r) => r.room.variants.length > 1).length; bad(c.rooms <= n, `il n'y a que ${n} salles à plusieurs tirages`); break; }
+    }
+  }
+
+  // ── 8. Son ──
+  const SF = "audio.json", sfx = new Set(audio.sfx.map((s) => s.id));
+  unique(SF, "bruitage", audio.sfx.map((s) => s.id));
+  unique(SF, "morceau", audio.tracks.map((t) => t.id));
+  for (const c of CUES) { const id = audio.cues[c]; check(id === null || sfx.has(id), SF, c, `bruitage « ${id} » absent`); }
+  for (const a of AMBIENCES) check(audio.ambiences.filter((x) => x.id === a).length === 1, SF, a, "il faut une ambiance, et une seule");
+  for (const a of audio.ambiences) for (const g of a.grains) check(sfx.has(g.sfx) && g.every_min <= g.every_max && g.rate_min <= g.rate_max, SF, a.id, `son isolé « ${g.sfx} » absent ou intervalle à l'envers`);
+  const used = new Set([...Object.values(audio.cues), ...audio.ambiences.flatMap((a) => a.grains.map((g) => g.sfx))]);
+  for (const id of sfx) check(used.has(id), SF, id, "bruitage jamais joué", "warning");
+  for (const [id, score] of [["menu", audio.menu] as const, ...content.chapters.map((c) => [c.id, c.audio] as const)]) {
+    const t = audio.tracks.find((x) => x.id === id);
+    if (!check(!!t, SF, id, "aucun morceau pour ce chapitre")) continue;
+    check(new Set(score.layers).size === score.layers.length, SF, id, "couche citée deux fois");
+    check(score.layers.includes("bass") && score.layers.includes("drums"), SF, id, "sans basse ni batterie, la musique endort");
+    for (const l of score.layers) {
+      if (l === "drums") continue;
+      const v = t!.voices[l];
+      if (!check(!!v, SF, `${id}/${l}`, "couche annoncée, mais aucune note écrite") || !check(!!audio.instruments[v!.instrument], SF, `${id}/${l}`, `instrument « ${v!.instrument} » absent`)) continue;
+      const notes = v!.bars.flatMap((b) => b.split(" ").filter((x) => x !== "." && x !== "-").flatMap((x) => x.split("+").map(Number)));
+      check(notes.length > 0 && !v!.bars.some((b) => b.startsWith("-")), SF, `${id}/${l}`, "mesure vide, ou qui commence par une tenue");
+      const hz = t!.progression.flatMap((p) => notes.flatMap((n) => [0, t!.face_b.transpose].map((s) => midiHz(score.root_midi + s + 12 * v!.octave + degree(score.scale, p + n)))));
+      check(Math.min(...hz) >= 40 && Math.max(...hz) <= 5000, SF, `${id}/${l}`, `notes de ${Math.min(...hz).toFixed(0)} à ${Math.max(...hz).toFixed(0)} Hz : inaudible ou strident`);
     }
   }
 

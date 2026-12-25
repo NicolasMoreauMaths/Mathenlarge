@@ -1,0 +1,159 @@
+// Le mouvement : collisions, tolérances (coyote, mémoire d'appui, coins), dash, murs, déterminisme.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { blocked } from "../src/engine/collide.ts";
+import { stepPhysics } from "../src/engine/stepPhysics.ts";
+import type { Input } from "../src/engine/types.ts";
+import { spawn } from "../src/engine/world.ts";
+import { FLOOR, JUMP, key, kinds, LEFT, NONE, physics, place, play, RIGHT, world } from "./outils.ts";
+
+test("le temps attend le premier geste, et une touche déjà tenue n'en est pas un", () => {
+  const w = world(), s = { ...spawn(w), jump_held: true };
+  play(w, [[NONE, 50], [key({ v: 1 }), 20]], s);
+  assert.equal(s.t, 0);
+  const held = { ...spawn(w), jump_held: true };
+  play(w, [[JUMP, 40]], held);
+  assert.equal(held.t, 0);
+  play(w, [[NONE, 1], [JUMP, 1]], held);
+  assert.equal(held.t, 1);
+});
+
+test("stepPhysics ne touche pas à l'état reçu, et rend toujours le même résultat", () => {
+  const w = world({ entities: [{ kind: "refill", id: "r", x: 9, y: 16 }] }), s = place(w, 60, FLOOR, { vx: 90, dashes: 0 }), before = structuredClone(s);
+  const a = stepPhysics(w, s, RIGHT), b = stepPhysics(w, s, RIGHT);
+  assert.deepEqual(s, before);
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a, s);
+});
+
+test("collisions : jamais dans la roche, même à toute vitesse", () => {
+  // Touches désordonnées mais toujours les mêmes, dans une salle pleine d'obstacles.
+  const w = world({ entities: [{ kind: "block", id: "b", x: 20, y: 12, w: 1, h: 3 }, { kind: "spring", id: "s", x: 12, y: 17, dir: "up", power: "high" }] }, { cells: [[10, 14, "#"], [15, 17, "#"], [15, 16, "#"], [25, 13, "#"], [26, 13, "="], [27, 13, "="]], rules: { infinite_dash: true } });
+  let s = spawn(w), n = 12345;
+  for (let i = 0; i < 6000; i++) {
+    if (i % 7 === 0) n = (Math.imul(n, 1103515245) + 12345) >>> 0;
+    s = stepPhysics(w, s, key({ h: (((n >> 8) % 3) - 1) as Input["h"], v: (((n >> 12) % 3) - 1) as Input["v"], jump: (n >> 16) % 2 === 1, dash: (n >> 18) % 3 === 0 }));
+    if (s.out) { s = spawn(w); continue; }
+    assert.ok(!s.dead);
+    assert.ok(!blocked(w, s, s.x, s.y), `dans un mur à l'image ${i} (${s.x} ; ${s.y})`);
+    assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y));
+  }
+});
+
+test("saut : plus on appuie, plus on monte, et on retombe exactement au sol", () => {
+  const top = (hold: number) => { const { path, s } = play(world(), [[JUMP, hold], [NONE, 60]]); assert.equal(s.y, FLOOR); return FLOOR - Math.min(...path.map((p) => p.y)); };
+  const small = top(1), middle = top(6), big = top(20);
+  assert.ok(small < middle && middle < big, `${small} ${middle} ${big}`);
+  assert.ok(big >= 24 && big <= 32, `saut plein de ${big} px : les salles comptent sur 3 à 4 tuiles`);
+});
+
+test("coyote : on peut encore sauter quelques images après le bord, pas plus", () => {
+  // Trou à partir de la colonne 10 (x = 80).
+  const jumpAfter = (delay: number) => {
+    const w = world({}, { hole: [10, 30] }), s = spawn(w);
+    let left = 0;
+    for (let i = 1; i < 200 && left === 0; i++) { play(w, [[RIGHT, 1]], s); if (!s.ground) left = i; }
+    // On rejoue en appuyant à la « delay »-ième image dans le vide.
+    Object.assign(s, spawn(w));
+    const { events } = play(w, [[RIGHT, left + delay - 2], [key({ h: 1, jump: true }), 1]], s);
+    return kinds(events).includes("jump");
+  };
+  const last = physics.jump.coyote_frames;
+  assert.ok(jumpAfter(1) && jumpAfter(last));
+  assert.ok(!jumpAfter(last + 1) && !jumpAfter(last + 6));
+});
+
+test("mémoire d'appui : un saut demandé juste avant de toucher le sol part à l'atterrissage", () => {
+  const early = (frames: number) => {
+    const w = world(), fall = () => place(w, 100, FLOOR - 30, { vy: 100 });
+    const landing = play(w, [[NONE, 60]], fall()).path.findIndex((p) => p.y === FLOOR);
+    const { events } = play(w, [[NONE, landing + 1 - frames], [JUMP, 1], [NONE, frames + 4]], fall());
+    return kinds(events).includes("jump");
+  };
+  assert.ok(early(1) && early(physics.jump.buffer_frames));
+  assert.ok(!early(physics.jump.buffer_frames + 1));
+});
+
+test("dash : même longueur dans les quatre directions droites, une seule fois en l'air, rechargé au sol", () => {
+  const w = world(), run = (h: Input["h"], v: Input["v"]) => { const s = place(w, 150, 70); play(w, [[key({ h, v, dash: true }), physics.dash.frames]], s); return { dx: s.x - 150, dy: s.y - 70 }; };
+  const r = run(1, 0), l = run(-1, 0), u = run(0, -1), d = run(0, 1);
+  assert.equal(r.dx, -l.dx); assert.equal(r.dy, 0); assert.equal(d.dy, r.dx);
+  // Vers le haut, la dernière image est un peu freinée.
+  assert.ok(r.dx + u.dy >= 0 && r.dx + u.dy <= 1);
+  const diagonal = run(1, -1);
+  assert.ok(Math.abs(diagonal.dx + diagonal.dy) <= 1);
+  assert.ok(Math.abs(Math.hypot(diagonal.dx, diagonal.dy) - r.dx) <= 1.5);
+  const s = place(w, 150, 60);
+  assert.equal(kinds(play(w, [[key({ h: 1, dash: true }), 1], [NONE, 13], [key({ h: 1, dash: true }), 1]], s).events).filter((e) => e === "dash").length, 1);
+  play(w, [[NONE, 80]], s);
+  assert.equal(s.y, FLOOR); assert.equal(s.dashes, 1);
+});
+
+test("saut sorti d'un dash au sol : la vitesse est gardée", () => {
+  const s = spawn(world());
+  const { events } = play(world(), [[key({ h: 1, dash: true }), 4], [key({ h: 1, jump: true }), 1]], s);
+  assert.ok(kinds(events).includes("jump"));
+  assert.ok(s.vx >= physics.dash.jump_out_speed * 0.95);
+  play(world(), [[key({ h: 1, jump: true }), 8]], s);
+  assert.ok(s.vx > physics.run.max_speed * 1.5, `vitesse ${s.vx}`);
+});
+
+test("mur : on glisse doucement, et le saut repousse du bon côté", () => {
+  const w = world({}, { cells: Array.from({ length: 12 }, (_, i) => [20, 4 + i, "#"] as [number, number, string]) }), s = place(w, 152, 60, { vy: 60 });
+  play(w, [[RIGHT, 12]], s);
+  assert.equal(s.x, 152); assert.ok(s.vy < physics.wall.slide_speed * 2, `glisse à ${s.vy}`);
+  const { events } = play(w, [[key({ h: 1, jump: true }), 1]], s);
+  assert.deepEqual(kinds(events), ["wall-jump"]);
+  assert.equal(s.vx, -physics.wall.jump_push);
+  play(w, [[key({ h: 1, jump: true }), 6]], s);
+  assert.ok(s.x < 142, "on s'écarte du mur même en poussant vers lui");
+});
+
+test("coins : un saut qui accroche de peu un plafond se décale au lieu de s'arrêter", () => {
+  const up = (x: number) => { const w = world({}, { cells: [[20, 14, "#"], [21, 14, "#"]] }), s = place(w, x, FLOOR, { ground: true }); return Math.min(...play(w, [[JUMP, 16]], s).path.map((p) => p.y)); };
+  const free = up(100), nudge = physics.corner_correction.jump_px;
+  assert.equal(up(160 - 8 + nudge), free, "dépasse de 4 px : corrigé");
+  assert.ok(up(160 - 8 + nudge + 1) > free, "dépasse de 5 px : la tête cogne");
+});
+
+test("passerelle : traversée par en dessous, solide par en dessus", () => {
+  const w = world({}, { cells: [[12, 15, "="], [13, 15, "="]] }), s = place(w, 100, FLOOR, { ground: true });
+  play(w, [[JUMP, 14], [NONE, 60]], s);
+  assert.equal(s.y, 15 * 8 - 11); assert.ok(s.ground);
+});
+
+test("pics : mortels en arrivant dessus, pas en s'en éloignant ; la tolérance du profil les raccourcit", () => {
+  const cells: [number, number, string][] = [[12, 17, "^"]];
+  const fall = (r = {}) => play(world({}, { cells, rules: r }), [[NONE, 40]], place(world(), 96, 100)).s;
+  assert.equal(fall().dead, "spikes");
+  assert.equal(fall({ invulnerable: true }).dead, null);
+  const rise = place(world(), 96, 131, { vy: -200 });
+  play(world({}, { cells }), [[NONE, 1]], rise);
+  assert.equal(rise.dead, null);
+});
+
+test("chute hors de l'écran, et état figé après la mort", () => {
+  const w = world({}, { hole: [8, 30] }), { s, events } = play(w, [[RIGHT, 200]]);
+  assert.equal(s.dead, "fall");
+  assert.equal(events.filter((e) => e.type === "death").length, 1);
+  const t = s.t; play(w, [[RIGHT, 5]], s); assert.equal(s.t, t);
+});
+
+test("ressort, recharge et dalle qui s'effrite", () => {
+  const w = world({ entities: [{ kind: "spring", id: "s", x: 12, y: 17, dir: "up", power: "normal" }] }), s = place(w, 96, 100, { dashes: 0 });
+  const a = play(w, [[NONE, 60]], s);
+  assert.ok(kinds(a.events).includes("spring")); assert.equal(Math.max(s.dashes), 1);
+  assert.ok(Math.min(...a.path.map((p) => p.y)) < 90, "le ressort monte plus haut que le point de chute");
+  const r = world({ entities: [{ kind: "refill", id: "r", x: 12.5, y: 10 }] }), q = place(r, 96, 70, { dashes: 0 });
+  assert.ok(kinds(play(r, [[NONE, 10]], q).events).includes("refill")); assert.equal(q.dashes, 1);
+  const c = world({ entities: [{ kind: "crumble", id: "d", x: 12, y: 12, w: 2, h: 1 }] }), z = place(c, 98, 85, { vy: 10 });
+  play(c, [[NONE, 5]], z); assert.equal(z.y, 85);
+  play(c, [[NONE, physics.crumble.delay_frames + 6]], z); assert.ok(z.y > 86, "la dalle a lâché");
+});
+
+test("gauche et droite se valent au pixel près", () => {
+  const w = world(), go = (h: 1 | -1) => play(w, [[key({ h, jump: true }), 9], [key({ h }), 6], [key({ h, dash: true }), 10], [key({ h }), 20]], place(w, 150, FLOOR, { ground: true })).path;
+  const r = go(1), l = go(-1);
+  r.forEach((p, i) => { assert.equal(p.x - 150, 150 - l[i]!.x); assert.equal(p.y, l[i]!.y); });
+  assert.ok(LEFT.h === -1);
+});
