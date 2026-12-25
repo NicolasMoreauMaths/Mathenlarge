@@ -3,7 +3,7 @@
 //
 // À chaque instant, dans cet ordre : zones qui clignotent, effets retardés du décor, messages de l'essai, puis chaque script à son tour.
 // Un script rend la main après un déplacement, un tour de boucle ou une attente. Le détail des règles est dans LISEZMOI.md.
-import { isNode, type Effect, type Expr, type Given, type Rules, type Scene, type Script, type Stmt, type TestCase, type Trigger, type Zone } from "../../schemas/index.ts";
+import { isNode, type Effect, type Expr, type Given, type PlayScene, type Rules, type Script, type Stmt, type TestCase, type Trigger, type Zone } from "../../schemas/index.ts";
 import type { Notice } from "../../schemas/rules.ts";
 import { childRef } from "../blocks/refs.ts";
 import { applyEvent, cycleState, openingView, type SceneChange, type SceneEvent, type SceneView } from "./events.ts";
@@ -37,7 +37,7 @@ export class Sandbox {
   notice: Notice | null = null;
   over = false;
 
-  readonly #scene: Scene;
+  readonly #scene: Pick<PlayScene, "stage" | "validation_rules">;
   readonly #scripts: readonly Script[];
   readonly #limits: Rules["sandbox"];
   readonly #zones: Zone[];
@@ -51,7 +51,7 @@ export class Sandbox {
   #steps = 0;
   #reactionDepth = 0;
 
-  constructor(scene: Scene, scripts: readonly Script[], test: TestCase, rules: SandboxRules) {
+  constructor(scene: Pick<PlayScene, "stage" | "validation_rules">, scripts: readonly Script[], test: Pick<TestCase, "setup">, rules: SandboxRules) {
     const { setup } = test;
     this.#scene = scene;
     this.#scripts = scripts;
@@ -123,14 +123,14 @@ export class Sandbox {
         this.#emit({ type: "zone", zone: z.id, state });
         if (z.cycle.variable) this.#emit({ type: "variable", name: z.cycle.variable, value: state === "on" ? 1 : 0 });
       }
-      if (z.hazard && state === "on") for (const a of this.#programmable) if (inside(this.view.actors[a]!, z)) this.#block(z.blocked_text!, z.id, a);
+      if (z.hazard && state === "on") for (const a of this.#programmable) if (inside(this.view.actors[a]!, z)) this.#block(z.blocked_text!, z.gag, z.id, a);
     }
   }
 
-  #block(text: string, zone?: string, actor?: string): void {
+  #block(text: string, gag?: string, zone?: string, actor?: string): void {
     if (this.over) return;
     this.over = true;
-    this.#emit({ type: "blocked", text, ...(zone ? { zone } : {}), ...(actor ? { actor } : {}) });
+    this.#emit({ type: "blocked", text, ...(zone ? { zone } : {}), ...(actor ? { actor } : {}), ...(gag ? { gag } : {}) });
   }
 
   #holds(g: Given): boolean {
@@ -162,7 +162,7 @@ export class Sandbox {
         case "zone": if (this.view.zones[e.zone] !== e.state) this.#emit({ type: "zone", zone: e.zone, state: e.state }); break;
         case "costume": this.#dress(e.actor, e.costume); break;
         case "onomatopoeia": this.#emit({ type: "onomatopoeia", text: e.text }); break;
-        case "block": this.#block(e.text); break;
+        case "block": this.#block(e.text, e.gag, undefined, e.on); break;
       }
     }
   }
@@ -200,7 +200,7 @@ export class Sandbox {
       this.#react((t) => t.type === "touch" && t.actor === actor && t.zone === z.id);
       if (this.over) return;
     }
-    if (stop) this.#block(stop.z.blocked_text!, stop.z.id, actor);
+    if (stop) this.#block(stop.z.blocked_text!, stop.z.gag, stop.z.id, actor);
   }
 
   #touches(actor: string, target: string): boolean {

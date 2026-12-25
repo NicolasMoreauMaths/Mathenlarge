@@ -99,3 +99,13 @@ export function notReady(ast: Ast): { notice: Notice; holes: Hole[] } | null {
   if (holes.length) return { notice: "empty_slot", holes };
   return ast.scripts.some((s) => !s.locked && s.body.length) ? null : { notice: "nothing_to_run", holes };
 }
+
+/** Le bloc qui a tout fait rater : le dernier joué par l'élève avant l'arrêt. `null` quand rien n'a été arrêté : l'erreur est alors dans l'ensemble du script. */
+export function culprit(c: CaseResult, ast: Ast): string | null {
+  const own = new Set(ast.scripts.filter((s) => !s.locked).map((s) => s.id)), end = c.events.findIndex((e) => e.type === "blocked" || e.type === "notice"), stopped = end < 0 ? null : c.events[end]!;
+  if (!stopped) return null;
+  const before = c.events.slice(0, end), who = stopped.type === "blocked" ? stopped.actor : undefined;
+  const last = (actor?: string) => before.findLast((e) => e.type === "block" && own.has(e.script) && (actor === undefined || e.actor === actor));
+  const e = (who ? last(who) : undefined) ?? last();
+  return e?.type === "block" ? e.ref : null;
+}

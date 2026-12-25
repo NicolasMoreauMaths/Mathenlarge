@@ -7,6 +7,7 @@ import { button, h, tidyText } from "./dom.ts";
 import type { Game, Screen } from "./game.ts";
 import { heroScreen } from "./heroes.ts";
 import { muteButton, openMenu } from "./hud.ts";
+import { openingScreen } from "./opening.ts";
 import { playScene } from "./play.ts";
 import { trophiesScreen } from "./trophies.ts";
 
@@ -16,7 +17,7 @@ export function titleScreen(g: Game): Screen {
   // La partie à reprendre : une scène commencée, sinon la suite du dernier arc entamé.
   const all = g.content.arcs.flatMap((a) => a.scenes), draft = all.filter((s) => p.drafts[s.id]).at(-1), arc = [...g.content.arcs].reverse().find((a) => a.scenes.some((s) => p.scenes[s.id]?.done) && nextScene(p, a)), next = started ? draft ?? (arc ? nextScene(p, arc) : null) : null;
   const who = (id: string, costume: string, pose: string, cls: string) => { const f = castFigure(id, costume, pose); return h("img", { class: `vedette ${cls}`, src: f.src, alt: "", style: { "--h": f.h } }); };
-  const go = () => { g.cue("arc_start"); void g.go(started ? arcsScreen() : heroScreen, started ? {} : { word: "VLAN !" }); };
+  const go = () => { g.cue("arc_start"); void g.go(started ? arcsScreen() : openingScreen, started ? {} : { word: "VLAN !" }); };
   const el = h("main", { class: "ecran-titre", onpointermove: (e: PointerEvent) => { el.style.setProperty("--px", String(e.clientX / innerWidth - 0.5)); el.style.setProperty("--py", String(e.clientY / innerHeight - 0.5)); } },
     h("img", { class: "ciel", src: place("toit"), alt: "" }), h("i", { class: "rayons" }), h("i", { class: "ombre" }), pow("BOUM !", "splash", 4), pow("ZAP !", "eclair", 9), pow("VLAN !", "metal", 2), who("gommeur", "ombre", "en-garde", "geant"),
     h("div", { class: "equipe" }, who(others[1]!.id, "héros", "pointe", "p1"), who(others[2]!.id, "héros", "en-garde", "p2"), who(others[0]!.id, "héros", "vole", "p4"), who(g.hero.id, "héros", "victoire", "p3"), who("croquis", "allumé", "victoire", "p5")),

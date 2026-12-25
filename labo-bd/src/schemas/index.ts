@@ -11,4 +11,5 @@ export * from "./achievements.ts";
 export * from "./rules.ts";
 export * from "./guide.ts";
 export * from "./save.ts";
+export * from "./show.ts";
 export * from "./audio.ts";

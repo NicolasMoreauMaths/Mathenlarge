@@ -1,6 +1,6 @@
 // Tout ce qui se passe dans la scène est un évènement. L'état de la scène n'est rien d'autre que la somme de ces évènements :
 // le jeu peut donc rejouer, ralentir, avancer pas à pas ou revenir en arrière sans jamais diverger du résultat calculé.
-import type { Scene, TestCase } from "../../schemas/index.ts";
+import type { PlayScene, TestCase } from "../../schemas/index.ts";
 import type { Notice } from "../../schemas/rules.ts";
 import type { Value } from "./values.ts";
 
@@ -26,7 +26,7 @@ type Change =
   | { type: "touch"; actor: string; zone: string }
   | { type: "onomatopoeia"; text: string }
   /** Blocage scénarisé : la scène s'arrête net. `zone` : l'endroit où le personnage s'est fait prendre. */
-  | { type: "blocked"; text: string; zone?: string; actor?: string }
+  | { type: "blocked"; text: string; zone?: string; actor?: string; gag?: string }
   | { type: "notice"; notice: Notice; ref?: string }
   | { type: "end" };
 export type SceneEvent = Change & { at: number };
@@ -54,7 +54,7 @@ export function cycleState(cycle: { on: number; off: number; phase: number }, at
 }
 
 /** La scène avant le premier bloc. */
-export function openingView(scene: Scene, test: TestCase): SceneView {
+export function openingView(scene: Pick<PlayScene, "stage">, test: Pick<TestCase, "setup">): SceneView {
   const { stage } = scene, { setup } = test;
   const view: SceneView = {
     time: 0, answer: "", blocked: null, ended: false,

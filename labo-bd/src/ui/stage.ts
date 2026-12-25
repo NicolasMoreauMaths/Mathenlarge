@@ -2,21 +2,22 @@
 import type { SceneEvent, SceneView } from "../engine/sandbox/events.ts";
 import type { Playback } from "../engine/sandbox/playback.ts";
 import { toText } from "../engine/sandbox/values.ts";
-import type { Scene } from "../schemas/index.ts";
+import type { Gag, PlayScene } from "../schemas/index.ts";
 import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
 import { boom, focus, ghost, puff, scatter, shake, shock, spark } from "./effects.ts";
 import { clamp, h, icon } from "./dom.ts";
+import { playGag, type Prank } from "./gags.ts";
 import type { Game } from "./game.ts";
 
 interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageElement; arrow: HTMLElement; shadow: HTMLElement; x: number; y: number; face: 1 | -1; look: string; walked: number; still: number; bubble: { key: string; el: HTMLElement } | null; person: boolean; rush: boolean; mouth: { x: number; y: number }; height: number }
 
 export class StageView {
   readonly el: HTMLElement;
-  readonly #g: Game; readonly #scene: Scene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
-  readonly #view: Scene["stage"]["view"]; readonly #size: number; readonly #watch: ResizeObserver; #scale = 1; #last: SceneView; #shown = new Map<string, string>(); #turns: boolean;
+  readonly #g: Game; readonly #scene: PlayScene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
+  readonly #view: PlayScene["stage"]["view"]; readonly #size: number; readonly #watch: ResizeObserver; #scale = 1; #last: SceneView; #shown = new Map<string, string>(); #turns: boolean; #prank: Prank | null = null;
 
-  constructor(g: Game, scene: Scene, opening: SceneView) {
+  constructor(g: Game, scene: PlayScene, opening: SceneView) {
     this.#g = g; this.#scene = scene; this.#last = opening; const v = this.#view = scene.stage.view, decor = g.content.rules.backdrops.find((b) => b.id === scene.stage.backdrop)!; this.#size = decor.cast_scale ?? 1;
     this.#turns = scene.available_blocks.some((b) => b.startsWith("turn_") || b === "point_direction");
     const H = v.y_max - v.y_min, W = v.x_max - v.x_min, floor = decor.floor ?? 63, drawn = scene.stage.zones.map((z) => { const el = h("img", { class: `zone z-${z.kind}`, alt: "" }); this.#zones.set(z.id, { el, state: "" }); return el; });
@@ -33,12 +34,17 @@ export class StageView {
   #isPerson(sprite: string): boolean { return sprite === "hero" || this.#g.content.casting.cast.some((m) => m.id === sprite); }
   #u(n: number): string { return `calc(var(--u) * ${n})`; }
   clear(): void { this.#air.replaceChildren(); }
+  /** Le raté de dessin animé. Un clic sur la scène l'abrège. */
+  async prank(gag: Gag, actor?: string): Promise<void> {
+    if (this.#g.calm) return; this.#prank?.stop(); const p = this.#puppets.find((x) => x.id === actor) ?? this.#puppets.find((x) => x.sprite === "hero") ?? this.#puppets[0]!, c = this.#point(p.x, p.y); if (p.el.hidden) return;
+    const mine = this.#prank = playGag(gag, { el: p.el, img: p.img, height: p.height * this.#scale, unit: this.#scale, face: p.face, air: this.#air, stage: this.el, x: c.x, y: c.y }); const skip = () => mine.stop(); this.el.classList.add("en-gag"); this.el.addEventListener("pointerdown", skip); await mine.done; this.el.removeEventListener("pointerdown", skip);
+  }
   destroy(): void { this.#watch.disconnect(); }
   set grid(on: boolean) { this.el.classList.toggle("reperee", on); }
   #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
 
   /** Place tout le monde d'un coup, sans mouvement. */
-  snap(v: SceneView): void { this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
+  snap(v: SceneView): void { this.#prank?.stop(); this.el.classList.remove("en-gag"); this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
   /** À chaque image : rapproche les dessins de l'état calculé. */
   frame(play: Playback, dt: number): void { this.#last = play.view; this.#paint(dt, false, play); }
 

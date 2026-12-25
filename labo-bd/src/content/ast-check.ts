@@ -1,10 +1,11 @@
 // Vérifie un script contre la palette (cases, menus, emboîtements) et contre la scène (boîtes, messages, personnages…).
-import { isNode, knownAt, type Ast, type Block, type Expr, type Palette, type Param, type Scene, type Script, type Stmt } from "../schemas/index.ts";
+import { isNode, knownAt, type Ast, type Block, type Expr, type Palette, type Param, type PlayScene, type Scene, type Script, type Stmt } from "../schemas/index.ts";
 import type { Say } from "./types.ts";
 
 const EDGE = "bord";
 
-export interface AstContext { palette: Palette; scene: Scene; allowHoles: boolean }
+export interface AstContext { palette: Palette; /** Sans niveau (ouverture, atelier libre), tous les blocs de la palette conviennent. */
+  scene: Pick<PlayScene, "stage" | "available_blocks"> & { level?: Scene["level"] }; allowHoles: boolean }
 
 export function checkAst(ast: Ast, label: string, ctx: AstContext, say: Say): void {
   const { palette, scene, allowHoles } = ctx, { stage } = scene;
@@ -21,7 +22,7 @@ export function checkAst(ast: Ast, label: string, ctx: AstContext, say: Say): vo
     const def = blocks.get(op);
     if (!def) { say(where, `le bloc « ${op} » n'existe pas dans la palette`); return undefined; }
     if (!script.locked && !available.has(op)) say(where, `le bloc « ${op} » n'est pas proposé dans l'atelier de cette scène`);
-    if (!knownAt(def.level, scene.level)) say(where, `le bloc « ${op} » n'est vu qu'en ${def.level}`);
+    if (scene.level && !knownAt(def.level, scene.level)) say(where, `le bloc « ${op} » n'est vu qu'en ${def.level}`);
     return def;
   }
 

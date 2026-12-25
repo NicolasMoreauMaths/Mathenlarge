@@ -31,7 +31,9 @@ export const Zone = z.strictObject({
   cycle: z.strictObject({ on: z.number().positive(), off: z.number().positive(), phase: z.number().min(0), variable: Text.optional() }).optional(),
   /** Ce que dit la case quand le héros s'y fait prendre. */
   blocked_text: shortText(130).optional(),
-}).refine((z) => !z.hazard || z.blocked_text !== undefined, "une zone dangereuse a besoin de `blocked_text`");
+  /** Le raté de dessin animé qui va avec (voir gags.json). */
+  gag: Id.optional(),
+}).refine((z) => !z.hazard || (z.blocked_text !== undefined && z.gag !== undefined), "une zone dangereuse a besoin de `blocked_text` et de `gag`");
 export type Zone = z.infer<typeof Zone>;
 
 /** Une condition sur l'état de la scène. */
@@ -58,7 +60,7 @@ export const Effect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("costume"), actor: Id, costume: Text }),
   z.strictObject({ type: z.literal("onomatopoeia"), text: shortText(14) }),
   /** Blocage scénarisé : la scène s'arrête et explique ce qui s'est passé. */
-  z.strictObject({ type: z.literal("block"), text: shortText(170) }),
+  z.strictObject({ type: z.literal("block"), text: shortText(170), gag: Id, /** À qui il arrive ; par défaut, au héros. */ on: Id.optional() }),
 ]);
 export type Effect = z.infer<typeof Effect>;
 

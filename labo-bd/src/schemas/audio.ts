@@ -73,6 +73,7 @@ export const CUES = [
   "blocked", "logic_gap", "scene_win", "stamp", "rank_s", "achievement", "arc_start", "arc_fanfare",
 ] as const;
 export type Cue = (typeof CUES)[number];
+export const Cue = z.enum(CUES);
 /** Ce qui, pendant l'exécution, déclenche un son. Une zone cherche d'abord « door_off », puis « zone_off ». */
 export const EVENT_SOUNDS = ["block", "say", "thought", "costume", "message", "ask", "step", "jump", "variable", "list", "touch", "onomatopoeia", "blocked", "door_on", "door_off", "laser_on", "laser_off", "zone_on", "zone_off"] as const;
 export type EventSound = (typeof EVENT_SOUNDS)[number];

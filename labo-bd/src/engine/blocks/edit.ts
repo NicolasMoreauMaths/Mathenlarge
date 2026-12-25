@@ -2,10 +2,10 @@
 // Une seule règle décide de ce qui s'emboîte : le contrôleur de scripts, le même que celui du validateur.
 import { checkAst } from "../../content/ast-check.ts";
 import { readNumber } from "../../content/text.ts";
-import { isNode, type Ast, type Block, type Expr, type ExprNode, type Palette, type Param, type Scene, type Script, type Stmt } from "../../schemas/index.ts";
+import { isNode, type Ast, type Block, type Expr, type ExprNode, type Palette, type Param, type PlayScene, type Scene, type Script, type Stmt } from "../../schemas/index.ts";
 import { blockAt, childRef, findScript, pileAt, readRef, type PileRef } from "./refs.ts";
 
-export interface Bench { scene: Scene; palette: Palette }
+export interface Bench { scene: PlayScene; palette: Palette }
 /** Ce qu'on tient au bout du doigt : des blocs empilés, ou un bloc à poser dans une case. */
 export type Piece = { kind: "stack"; blocks: Stmt[] } | { kind: "value"; node: ExprNode };
 /** Où le poser : à un rang d'une pile, ou dans une case (« times », ou « condition », « a » pour une case dans une case). */

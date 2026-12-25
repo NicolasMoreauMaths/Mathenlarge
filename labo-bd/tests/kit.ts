@@ -48,7 +48,7 @@ export function bare(change: (s: Scene) => void = () => {}): Scene {
   return s;
 }
 export const play = (scripts: Script[], change?: (s: Scene) => void, setup: TestCase["setup"] = {}): Sandbox =>
-  new Sandbox(bare(change), scripts, { id: "essai-1", label: "…", setup, goals: [] }, content.rules).run();
+  new Sandbox(bare(change), scripts, { setup }, content.rules).run();
 /** Ce que vaut une expression, dite à voix haute. */
 export const spoken = (x: Expr): string => play([flag("hero", say(x))]).said[0]?.text ?? "";
 export const kinds = (box: Sandbox, ...types: string[]) => box.events.filter((x) => types.includes(x.type));
