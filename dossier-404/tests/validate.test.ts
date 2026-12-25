@@ -81,6 +81,7 @@ refuses("un meuble sans image", ([c]) => { c.rooms[0].objects[0].kind = "licorne
 refuses("un meuble d'une taille qui n'existe pas", ([c]) => { const o = c.rooms[0].objects.find((x: any) => !x.solid) ?? c.rooms[0].objects[0]; o.kind = "computer"; o.w = 1; o.h = 1; }, /taille 1x1.*tailles/);
 refuses("un sol inconnu", ([c]) => { c.rooms[0].look.floor = "floor_lave"; }, /floor_lave/);
 refuses("un personnage inconnu", ([c]) => { c.suspects[0].figure = "colonel"; }, /colonel/);
+refusesSetup("une ambiance inconnue", (r) => { r.cases[0].data.ambience.mood = "tropiques"; }, /ambience\.mood ambiance « tropiques » absente/);
 refusesSetup("une lumière sans meuble", (r) => { r.lights.soleil = { radius: 2, color: "#ffffff", height: 1 }; }, /lights\.json soleil/);
 refusesSetup("une porte sans image", (r) => { r.sprites.fixtures.door = "porte_perdue"; }, /porte_perdue/);
 

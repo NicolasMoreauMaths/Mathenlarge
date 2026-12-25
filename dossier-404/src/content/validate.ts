@@ -11,6 +11,7 @@ import { Level } from "../schemas/common.ts";
 import { Rules, Tools } from "../schemas/rules.ts";
 import { onWall } from "../schemas/room.ts";
 import { Settings } from "../schemas/save.ts";
+import { Moods } from "../schemas/moods.ts";
 import { Lights, Sprites } from "../schemas/sprites.ts";
 import { Guide } from "../schemas/guide.ts";
 import { Lessons } from "../schemas/lessons.ts";
@@ -28,8 +29,8 @@ import type { Pos } from "./grid.ts";
 import { figureProblems, mentions, sumProblems, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; replays: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown; lessons: unknown; voices: unknown; mystery: unknown; career: unknown };
-export type Content = { cases: Case[]; replays: Replay[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights; lessons: Lessons; voices: Voices; mystery: Mystery; career: Career };
+export type RawContent = { cases: { file: string; data: unknown }[]; replays: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown; moods: unknown; lessons: unknown; voices: unknown; mystery: unknown; career: unknown };
+export type Content = { cases: Case[]; replays: Replay[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights; moods: Moods; lessons: Lessons; voices: Voices; mystery: Mystery; career: Career };
 /** content : null s'il y a la moindre erreur */
 export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
@@ -251,7 +252,8 @@ export function validateContent(raw: RawContent): Report {
   const rules = parse(Rules, raw.rules, say("error", "rules.json")), settings = parse(Settings, raw.settings, say("error", "settings.json"));
   const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json")), texts = parse(Texts, raw.texts, say("error", "texts.json")), guide = parse(Guide, raw.guide, say("error", "guide.json"));
   guide?.forEach((g, i) => { if (guide.findIndex((x) => x.id === g.id) !== i) say("error", "guide.json")(g.id, "identifiant en double"); if (g.after === g.until) say("error", "guide.json")(g.id, "cette bulle ne se montrerait jamais"); });
-  const sprites = parse(Sprites, raw.sprites, say("error", "sprites.json")), lights = parse(Lights, raw.lights, say("error", "lights.json"));
+  const sprites = parse(Sprites, raw.sprites, say("error", "sprites.json")), lights = parse(Lights, raw.lights, say("error", "lights.json")), moods = parse(Moods, raw.moods, say("error", "moods.json"));
+  if (moods && !moods.cozy) say("error", "moods.json")("cozy", "ambiance absente : le bureau du joueur s'en sert");
   if (sprites) {
     const { fixtures: f, objects, textures } = sprites, error = say("error", "sprites.json");
     for (const t of [f.water, f.sill]) if (!(t in textures)) error("fixtures", `texture « ${t} » introuvable`);
@@ -265,6 +267,7 @@ export function validateContent(raw: RawContent): Report {
     cases.push(c);
     if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
     if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
+    if (moods && !moods[c.ambience.mood]) error("ambience.mood", `ambiance « ${c.ambience.mood} » absente de moods.json (au choix : ${Object.keys(moods).join(", ")})`);
     checkCase(c, tools, sprites, error, warn);
   }
   const replays: Replay[] = [];
@@ -299,5 +302,5 @@ export function validateContent(raw: RawContent): Report {
     if (k.count > max) error(a.id, `demande ${k.count} ${pages ? "page(s)" : "enquête(s)"}, il n'y en a que ${max}`);
   });
   const ok = !problems.some((p) => p.level === "error");
-  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights && lessons && voices && mystery && career ? { cases, replays, achievements, rules, settings, tools, audio, texts, guide, sprites, lights, lessons, voices, mystery, career } : null };
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights && moods && lessons && voices && mystery && career ? { cases, replays, achievements, rules, settings, tools, audio, texts, guide, sprites, lights, moods, lessons, voices, mystery, career } : null };
 }
