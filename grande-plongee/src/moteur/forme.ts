@@ -13,14 +13,19 @@ export type Forme = Cases | Coche | Facteurs;
 
 const liste = (r: string): string[] => r.replace(/[()\sa-z]/gi, "").split(/;/), C = (h: string, n: number, juste: string[], lire: Cases["lire"], plus: Partial<Cases> = {}): Cases => ({ t: "cases", html: h, n, juste, lire, ...plus });
 export function forme(q: Brute): Forme | null {
-  if (q.qcm || !q.rep?.length) return null; const R = q.rep.map((r) => r.replace(/²/g, "^2").replace(/\s/g, "")), un = (x: RegExp) => R.find((r) => x.test(r)), e = q.e.replace(/<[^>]*>/g, " "); let r: string | undefined;
+  if (q.qcm || !q.rep?.length) return null; const R = q.rep.map((r) => r.replace(/²/g, "^2").replace(/\s/g, "")), un = (x: RegExp) => R.find((r) => x.test(r)), e = q.e.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "); let r: string | undefined;
   if ((r = un(/^10\^-?\d+$/)) && /puissance de \$?10/.test(e)) return C("<span class=\"puissance\">$10$<sup>{0}</sup></span>", 1, [r.slice(3)], ([a]) => `10^${a}`, { moins: true });
   if ((r = un(/^\(-?[\d.,]+;-?[\d.,]+\)$/))) return C("$($ {0} <b>;</b> {1} $)$", 2, liste(r).map((x) => x.replace(".", ",")), ([a, b]) => `(${a};${b})`, { moins: true, virgule: true });
   if (/coordonnées/.test(e) && (r = un(/^-?\d+;-?\d+;-?\d+$/))) return C("$($ {0} <b>;</b> {1} <b>;</b> {2} $)$", 3, liste(r), (v) => v.join(";"), { moins: true });
-  if ((r = un(/^\d+h\d+$/))) return C(`{0} <b>h</b> {1}${/heure de départ/i.test(e) ? "" : " <b>min</b>"}`, 2, r.split("h"), ([h, m]) => `${Number(h)}h${m!.padStart(2, "0")}`);
+  if ((r = un(/^\d+h\d+$/))) return C(`{0} <b>h</b> {1}${/heure de départ|à quelle heure/i.test(e) ? "" : " <b>min</b>"}`, 2, r.split("h"), ([h, m]) => `${Number(h)}h${m!.padStart(2, "0")}`);
   if (/pointillés/.test(e) && /programme|tracer/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">répéter {0} fois,</span> <span class=\"bloc\">tourner de {1} degrés</span>", 2, liste(r), (v) => v.join(";"));
   if (/quartile/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">1<sup>er</sup> quartile : {0}</span> <span class=\"bloc\">3<sup>e</sup> quartile : {1}</span>", 2, liste(r), (v) => v.join(";"));
   if (/ratio/.test(e) && (r = un(/^\d+;\d+$/))) return C("{0} <b>et</b> {1}", 2, liste(r), (v) => v.join(";"));
+  if (/division euclidienne/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">quotient : {0}</span> <span class=\"bloc\">reste : {1}</span>", 2, liste(r), (v) => v.join(";"));
+  if (/ratio/.test(e) && (r = un(/^\d+:\d+$/))) return C("{0} <b>:</b> {1}", 2, r.split(":"), (v) => v.join(":"));
+  if (/ldots.*\\times.*\\ldots/.test(e) && (r = un(/^\d+x\d+$/))) return C("{0} $\\times$ {1}", 2, r.split("x"), (v) => v.join("x"));
+  const parmi = e.match(/parmi ((?:\d+, )+\d+)/); if (parmi && (r = un(/^\d+(;\d+)*$/))) { const v = parmi[1]!.split(", ").map(Number); return { t: "coche", valeurs: v, col: v.length, quoi: "tous ceux qui conviennent", juste: liste(r) }; }
+  if (/multiples de/.test(e) && (r = un(/^\d+(;\d+)+$/))) { const l = liste(r).map(Number), k = l[0]!, v = [...l]; for (const x of [k + 10, 2 * k + 1, 3 * k - 1, 4 * k + 2, 5 * k + 1, k + 1, 10 + 3 * k, 6 * k - 2, 7 * k + 1, 8 * k - 1]) if (v.length < 12 && x % k && !v.includes(x)) v.push(x); return { t: "coche", valeurs: v.sort((a, b) => a - b), col: 6, quoi: `les ${l.length} multiples de ${k}`, juste: l.map(String) }; }
   const k = Number(e.match(/x\^2 (?:=|-) (\d+)/)?.[1] ?? 0), n = Math.sqrt(k); if (/équation/.test(e) && k && Number.isInteger(n) && un(/^-\d+$/)) return solutions([n, 2 * n, k / 2, k], [-n, n]);
   const m = e.match(/\(x - (\d+)\)\(x \+ (\d+)\) = 0/); if (m) { const a = Number(m[1]), b = Number(m[2]); return solutions([a, b, a * b, a + b], [a, -b]); }
   if (/antécédent/.test(e) && (r = un(/^-?\d+;-?\d+$/))) return { t: "coche", valeurs: [-4, -3, -2, -1, 0, 1, 2, 3, 4, 16], col: 5, quoi: "le ou les antécédents", juste: liste(r) };
@@ -65,7 +70,7 @@ export class Remplissage {
     if (f.t === "coche") return;
     if (f.t === "facteurs") { if (/[2-9]/.test(c)) { if (this.v.length < 8) this.v.push(c); } else if (c === "1" && this.lettres === "1") { this.v.push("11"); this.lettres = ""; return; } else if (/[²^]/.test(c) && this.v.length) { this.v.push(this.v.at(-1)!); this.lettres = "^"; return; } this.lettres = c === "1" ? "1" : ""; return; }
     if (f.tuiles) { if (!/[a-z]/i.test(c)) return; this.lettres = (this.lettres + c.toUpperCase()).slice(-2); const [a, b] = this.lettres; const t = f.tuiles.find((x) => x === `${a}${b}` || x === `${b}${a}`); if (t && !this.v.includes(t)) { this.poser(t); this.lettres = ""; } return; }
-    if (/[;h\s]/i.test(c) || (c === ")" && f.n > 1)) { if (this.v[this.ici]) this.suivant(); return; }
+    if (/[;:h\sx×*]/i.test(c) || (c === ")" && f.n > 1)) { if (this.v[this.ici]) this.suivant(); return; }
     const v = this.v[this.ici]!; if (c === "-") { if (f.moins) this.v[this.ici] = v.startsWith("-") ? v.slice(1) : `-${v}`; return; }
     if (c === ",") { if (f.virgule && /\d$/.test(v) && !v.includes(",")) this.v[this.ici] = `${v},`; return; } if (/\d/.test(c) && v.length < 6) this.v[this.ici] = v + c;
   }

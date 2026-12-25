@@ -2,4 +2,5 @@
 import type { Niveau } from "../moteur/questions.ts";
 import { NIVEAU as troisieme } from "./3e.ts";
 import { NIVEAU as quatrieme } from "./4e.ts";
-export const NIVEAUX: Record<string, Niveau> = { "3e": troisieme, "4e": quatrieme };
+import { NIVEAU as cinquieme } from "./5e.ts";
+export const NIVEAUX: Record<string, Niveau> = { "3e": troisieme, "4e": quatrieme, "5e": cinquieme };

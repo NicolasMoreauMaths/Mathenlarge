@@ -88,23 +88,23 @@ export const coller = (h: string): string => h.split(/(<[^>]*>)/).map((x, i) => 
 export function mathiser(html: string): string {
   return html.split(PROTEGE).map((p, i) => { if (i % 2) return p;
     p = p.replace(/<span class="frac"><span class="n">([^<]*)<\/span><span class="d">([^<]*)<\/span><\/span>/g, `${F1}$1${F2}$2${F3}`).replace(/<var>([a-z])<\/var>/g, `${V}$1`).replace(/<span class="katex-hat" data-tex="([^"]*)"><\/span>/g, `${H1}$1${H2}`).replace(new RegExp(`((?:${V}[a-z])|[A-Z\\d)])<sup>(\\d+)</sup>`, "g"), "$1^$2").replace(/<b>([−-]?\d[\d ]*(?:,\d+)?)<\/b>/g, `${G1}$1${G2}`);
-    return p.split(/(<[^>]*>)/).map((x, k) => (k % 2 ? x : convertir(x))).join(""); }).join("").replace(new RegExp(`${H1}([^${H2}]*)${H2}`, "g"), "$$$1$$").replace(/\$(\d+)\$\s?h\s?\$(\d+)\$/g, '<span class="colle heure">$$$1$$ h $$$2$$</span>');
+    return p.split(/(<[^>]*>)/).map((x, k) => (k % 2 ? x : convertir(x))).join(""); }).join("").replace(new RegExp(`${H1}([^${H2}]*)${H2}`, "g"), "$$$1$$").replace(/([a-zà-ÿ]{3}) \$\+(?=[\d ])\s?(\d+)\$(?= [a-zà-ÿ]{3})/g, "$1&nbsp;+ $2").replace(/\$(\d+)\$\s?h\s?\$(\d+)\$/g, '<span class="colle heure">$$$1$$ h $$$2$$</span>');
 }
 
 // ─── Les touches utiles ───
 export interface Pave { chiffres: boolean; signes: string[] }
-const UNITE = /(?<=\d) ?(cm\^?[23²³]?|km\/?h?|cm|km|min|eleves|personnes|€|%|°C?|g)$/;
+const UNITE = /(?<=\d) ?([cmk]?m\^?[23²³]|cm\^?[23²³]?|km\/?h?|cm|km|min|eleves|personnes|€|%|°C?|g)$/;
 /** Le pavé propre à une question : les chiffres s'il en faut, et seulement les signes utiles. `null` : la réponse est un mot, il faut les lettres. */
 export function touches(q: Brute): Pave | null {
   const net = (r: string) => r.replace(UNITE, "").replace(/²/g, "^2").replace(/³/g, "^3").replace(/\./g, ","), R = (q.rep ?? []).map(net).filter((r) => !/[a-zà-ÿ]{3,}/i.test(r)); if (!R.length || (q.rep ?? []).some((r) => /[a-zà-ÿ]{4,}/i.test(r)) && !R.some((r) => /\d/.test(r))) return null;
   const tout = R.join("␟"), chaque = (x: RegExp) => R.every((r) => x.test(r)), un = (x: RegExp) => x.test(tout), s: string[] = [], tableur = un(/a2/), mets = (...l: string[]) => { for (const x of l) if (!s.includes(x)) s.push(x); };
   if (tableur) mets("=", "A", ...(un(/b2/) ? ["B"] : []), "*", "+"); else {
     // Les lettres : celles des points quand on écrit des longueurs, sinon l'inconnue.
-    const points = un(/[a-z]{2}\^2|[a-z]{2}\/|\[[a-z]{2}/), l = [...new Set(R.filter((r) => !R.some((o) => o !== r && !/[a-z]/.test(o)) || points).join("").match(/[a-z]/g) ?? [])].sort(), temps = chaque(/\d[h:]\d/); if (temps) mets("h");
+    const points = un(/=/) && un(/[a-z]{2}\^2/) || un(/[a-z]{2}\/|\[[a-z]{2}/), l = [...new Set(R.filter((r) => !R.some((o) => o !== r && !/[a-z]/.test(o)) || points).join("").match(/[a-z]/g) ?? [])].sort(), temps = chaque(/\d[h:]\d/); if (temps) mets("h");
     else if (points) mets(...l.map((x) => x.toUpperCase())); else if (l.length) mets(...l.filter((x) => !(x === "x" && un(/\d\*\d/))));
-    if (un(/\//)) mets("/"); if (un(/\^(?!2(?!\d))/)) mets("^"); else if (un(/\^2/) || (/actoris/.test(q.e) && /\^\{?2|<sup>2/.test(q.e)) || (!points && !temps && un(/[a-z]/) && l.includes("x") && !un(/\d\*\d/) && un(/[+-]/) && /éveloppe|implifi|éduire/.test(q.e))) mets(/actoris/.test(q.e) ? "( )²" : `${l.find((x) => tout.includes(`${x}^2`)) ?? "x"}²`);
+    if (un(/\//)) mets("/"); if (un(/\^(?!2(?!\d))/)) mets("^"); else if (un(/\^2/) || (/actoris/.test(q.e) && /\^\{?2|<sup>2/.test(q.e)) || (!points && !temps && un(/[a-z]/) && l.includes("x") && !un(/\d\*\d/) && un(/[+-]/) && /éveloppe|implifi|éduire/.test(q.e))) mets(/actoris/.test(q.e) && !q.id.startsWith("5e") ? "( )²" : `${l.find((x) => tout.includes(`${x}^2`)) ?? "x"}²`);
     if (un(/\d\*\d/)) mets("×"); if (points && !un(/\[/) || chaque(/=/)) mets("="); if (!temps && l.length && un(/\d|[+-]/) && !un(/\[/) && !un(/\d\*\d/) && !un(/=/) || un(/\^2\+/)) mets("+");
     if (un(/\[/)) mets("[", "]", "(", ")"); else if (un(/\(/)) mets("(", ")"); if (un(/\d[;,] ?-?\d+[;,]/) || un(/;/)) mets(";"); if (un(/[<>]/)) mets("<", ">", "=");
   }
-  return { chiffres: /\d/.test(tout.replace(/\^2/g, "")), signes: s };
+  return { chiffres: /\d/.test(tout.replace(/\^2/g, "")) || !un(/=/) && un(/[+-]/), signes: s };
 }
