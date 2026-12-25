@@ -42,6 +42,8 @@ export const Profile = z.object({
   scenes: z.record(z.string(), SceneRecord.nullable().catch(null)).catch({}),
   arcs: z.record(z.string(), ArcRecord.nullable().catch(null)).catch({}),
   achievements: names,
+  /** Conseils du guide déjà montrés, et mots déjà rencontrés dans les scènes. */
+  tips: names, words: names,
   /** Scènes commencées et pas finies. */
   drafts: z.record(z.string(), z.unknown()).catch({}),
 });

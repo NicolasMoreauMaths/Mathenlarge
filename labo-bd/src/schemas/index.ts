@@ -9,5 +9,6 @@ export * from "./rules-of-scene.ts";
 export * from "./arcs.ts";
 export * from "./achievements.ts";
 export * from "./rules.ts";
+export * from "./guide.ts";
 export * from "./save.ts";
 export * from "./audio.ts";

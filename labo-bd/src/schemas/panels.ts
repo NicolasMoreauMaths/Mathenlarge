@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Id, Pose, shortText } from "./common.ts";
+import { Id, Pose, shortText, Text } from "./common.ts";
 
 /** Celui qui parle : « hero » (le héros choisi) ou un membre du casting. « {hero} » dans un texte devient son nom. */
 export const Bubble = z.strictObject({
@@ -17,7 +17,7 @@ export const ComicPanel = z.strictObject({
   /** Place dans la planche : largeur en sixièmes et inclinaison du cadre. */
   layout: z.strictObject({ span: z.number().int().min(2).max(6), tilt: z.number().min(-3).max(3) }),
   shot: z.enum(["large", "moyen", "gros-plan", "plongée", "contre-plongée"]),
-  actors: z.array(z.strictObject({ who: Id, pose: Pose, x: z.number().min(0).max(100), flip: z.boolean().optional() })).max(4),
+  actors: z.array(z.strictObject({ who: Id, pose: Pose, x: z.number().min(0).max(100), flip: z.boolean().optional(), /** Par défaut : le costume porté au début de la scène, sinon le premier. */ costume: Text.optional() })).max(4),
   bubbles: z.array(Bubble).min(1).max(4),
   onomatopoeia: Onomatopoeia.optional(),
   /** Souvenir ou indice rappelé : la case passe en trame monochrome. */

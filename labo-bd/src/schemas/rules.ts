@@ -36,7 +36,13 @@ export const Rules = z.strictObject({
     defaults: z.strictObject({ music: Volume, ambience: Volume, sfx: Volume, muted: z.boolean(), speed: z.number().positive(), /** `null` : suivre le réglage de l'appareil. */ reduced_motion: z.boolean().nullable(), snap_help: z.boolean() }),
   }),
   /** Réserve de décors, d'objets et de pictogrammes à dessiner à l'étape 3. */
-  backdrops: z.array(z.strictObject({ id: Id, name: shortText(40), look: shortText(200) })).min(1),
+  backdrops: z.array(z.strictObject({
+    id: Id, name: shortText(40), look: shortText(200),
+    /** Taille des personnages dans la scène jouée (1 = taille normale), pour les décors vus de haut ou en coupe. */
+    cast_scale: z.number().min(0.3).max(1).optional(),
+    /** Haut du sol, en centièmes de la hauteur. Un personnage qui attend au-dessus est posé sur une estrade. 100 : tout est sol. */
+    floor: z.number().min(0).max(100).optional(),
+  })).min(1),
   props: z.array(z.strictObject({ id: Id, name: shortText(40), look: shortText(200), costumes: z.array(Text).min(1) })),
 });
 export type Rules = z.infer<typeof Rules>;

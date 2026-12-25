@@ -13,10 +13,12 @@ export interface Profile {
   scenes: Record<string, SceneRecord>;
   arcs: Record<string, ArcRecord>;
   achievements: string[];
+  tips: string[];
+  words: string[];
   drafts: Record<string, unknown>;
 }
 
-export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, achievements: [], drafts: {} });
+export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, achievements: [], tips: [], words: [], drafts: {} });
 const emptyScene = (): SceneRecord => SceneRecord.parse({});
 const emptyArc = (): ArcRecord => ArcRecord.parse({});
 
@@ -32,7 +34,7 @@ export function readProfile(c: Content, data: unknown): Profile | null {
   if (!r.success || typeof data !== "object" || data === null || !("scenes" in data)) return null;
   const p = r.data, known = <T>(rec: Record<string, T | null>) => Object.fromEntries(Object.entries(rec).filter((e): e is [string, T] => e[1] !== null));
   return {
-    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), achievements: [...new Set(p.achievements)], drafts: p.drafts,
+    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), achievements: [...new Set(p.achievements)], tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
     hero_id: c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id : null,
   };
 }

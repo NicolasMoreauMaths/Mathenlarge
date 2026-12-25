@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Ast } from "./ast.ts";
 import { EscapeClue, Unlock } from "./clues.ts";
-import { Id, Level, OpId, PosInt, shortText } from "./common.ts";
+import { Color, Id, Level, OpId, Pose, PosInt, shortText } from "./common.ts";
 import { ComicPanel, VerdictPanel } from "./panels.ts";
 import { ValidationRules } from "./rules-of-scene.ts";
 import { Stage } from "./stage.ts";
@@ -49,6 +49,8 @@ export const Arc = z.strictObject({
   subtitle: shortText(90),
   summary: shortText(320),
   adversary: Id,
+  /** La couverture de l'album : décor, couleur, et pose du héros face à son adversaire. */
+  cover: z.strictObject({ backdrop: Id, color: Color, hero_pose: Pose, adversary_pose: Pose }),
   /** Attendus de programmation travaillés dans l'arc. */
   skills: z.array(shortText(110)).min(2),
   scenes: z.array(Scene).min(5),

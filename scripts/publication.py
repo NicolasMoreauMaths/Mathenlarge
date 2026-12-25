@@ -107,8 +107,8 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
-    # Labo BD : Code-Héros : en cours de fabrication. Seul le jeu construit sera publié,
-    # pas ses sources ni ses tests (les banques contiennent les solutions).
+    # Labo BD : Code-Héros : seul le jeu construit est publié (index.html, sw.js, manifest.webmanifest,
+    # images/, licences.txt), pas ses sources ni ses tests (les banques contiennent les solutions).
     'labo-bd/src',
     'labo-bd/tests',
     'labo-bd/node_modules',

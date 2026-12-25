@@ -1,0 +1,103 @@
+// La scène jouée : elle ne décide de rien, elle montre l'état calculé par le bac à sable.
+import type { SceneEvent, SceneView } from "../engine/sandbox/events.ts";
+import type { Playback } from "../engine/sandbox/playback.ts";
+import { toText } from "../engine/sandbox/values.ts";
+import type { Scene } from "../schemas/index.ts";
+import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
+import { bubble, drawBubble, pow } from "./bubbles.ts";
+import { boom, focus, ghost, puff, scatter, shake, shock, spark } from "./effects.ts";
+import { clamp, h, icon } from "./dom.ts";
+import type { Game } from "./game.ts";
+
+interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageElement; arrow: HTMLElement; shadow: HTMLElement; x: number; y: number; face: 1 | -1; look: string; walked: number; still: number; bubble: { key: string; el: HTMLElement } | null; person: boolean; rush: boolean; mouth: { x: number; y: number }; height: number }
+
+export class StageView {
+  readonly el: HTMLElement;
+  readonly #g: Game; readonly #scene: Scene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
+  readonly #view: Scene["stage"]["view"]; readonly #size: number; readonly #watch: ResizeObserver; #scale = 1; #last: SceneView; #shown = new Map<string, string>(); #turns: boolean;
+
+  constructor(g: Game, scene: Scene, opening: SceneView) {
+    this.#g = g; this.#scene = scene; this.#last = opening; const v = this.#view = scene.stage.view, decor = g.content.rules.backdrops.find((b) => b.id === scene.stage.backdrop)!; this.#size = decor.cast_scale ?? 1;
+    this.#turns = scene.available_blocks.some((b) => b.startsWith("turn_") || b === "point_direction");
+    const H = v.y_max - v.y_min, W = v.x_max - v.x_min, floor = decor.floor ?? 63, drawn = scene.stage.zones.map((z) => { const el = h("img", { class: `zone z-${z.kind}`, alt: "" }); this.#zones.set(z.id, { el, state: "" }); return el; });
+    const steps = scene.stage.actors.filter((a) => a.visible && this.#isPerson(a.sprite) && floor < 100 && ((v.y_max - a.y) / H) * 100 < floor - 4).map((a) => { const s = propSprite("estrade", "neutre"); return h("img", { class: "estrade", src: s.src, alt: "", style: { left: this.#u(a.x - v.x_min + s.x), top: this.#u(v.y_max - a.y + s.y), width: this.#u(s.w) } }); });
+    for (const a of scene.stage.actors) { const img = h("img", { alt: g.nameOf(a.sprite === "hero" ? "hero" : a.sprite) }), arrow = h("i", { class: "cap" }, icon("arrow-fat-up")), shadow = h("i", { class: "ombre-sol" }), el = h("div", { class: "acteur" }, shadow, arrow, img); this.#puppets.push({ id: a.id, sprite: a.sprite, el, img, arrow, shadow, x: a.x, y: a.y, face: 1, look: "", walked: 0, still: 0, bubble: null, person: this.#isPerson(a.sprite), rush: false, mouth: { x: 0, y: 0 }, height: 0 }); }
+    const grid = h("div", { class: "grille", "aria-hidden": "true" }); for (let x = Math.ceil(v.x_min / v.grid) * v.grid; x <= v.x_max; x += v.grid) grid.append(h("i", { class: `v ${x === 0 ? "axe" : ""}`, style: { left: `${((x - v.x_min) / W) * 100}%` } }, h("small", null, String(x).replace("-", "−")))); for (let y = Math.ceil(v.y_min / v.grid) * v.grid; y <= v.y_max; y += v.grid) grid.append(h("i", { class: `h ${y === 0 ? "axe" : ""}`, style: { top: `${((v.y_max - y) / H) * 100}%` } }, h("small", null, String(y).replace("-", "−"))));
+    this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid);
+    this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
+    this.el = h("div", { class: "scene", "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#boxes, this.#air, read);
+    this.el.addEventListener("pointermove", (e) => { const r = this.#world.getBoundingClientRect(), x = Math.round(v.x_min + ((e.clientX - r.left) / r.width) * W), y = Math.round(v.y_max - ((e.clientY - r.top) / r.height) * H), inside = x >= v.x_min && x <= v.x_max && y >= v.y_min && y <= v.y_max; read.textContent = inside ? `x : ${String(x).replace("-", "−")}   y : ${String(y).replace("-", "−")}` : ""; });
+    this.el.addEventListener("pointerleave", () => { read.textContent = ""; });
+    this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(this.el); this.snap(opening);
+  }
+  #isPerson(sprite: string): boolean { return sprite === "hero" || this.#g.content.casting.cast.some((m) => m.id === sprite); }
+  #u(n: number): string { return `calc(var(--u) * ${n})`; }
+  clear(): void { this.#air.replaceChildren(); }
+  destroy(): void { this.#watch.disconnect(); }
+  set grid(on: boolean) { this.el.classList.toggle("reperee", on); }
+  #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
+
+  /** Place tout le monde d'un coup, sans mouvement. */
+  snap(v: SceneView): void { this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
+  /** À chaque image : rapproche les dessins de l'état calculé. */
+  frame(play: Playback, dt: number): void { this.#last = play.view; this.#paint(dt, false, play); }
+
+  #paint(dt: number, jump: boolean, play?: Playback): void {
+    const v = this.#last, view = this.#view, calm = this.#g.calm;
+    for (const z of this.#scene.stage.zones) { const it = this.#zones.get(z.id)!, state = v.zones[z.id]!; if (it.state !== state) { it.state = state; const s = zoneSprite(this.#scene.id, z.id, state); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
+    for (const p of this.#puppets) {
+      const a = v.actors[p.id]!, dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
+      if (jump || calm || d < 0.4) { p.x = a.x; p.y = a.y; p.still += dt; p.rush = false; } else { const q = Math.min(1, (dt * (p.rush ? Math.max(700, d * 6) : Math.max(255, (d - 160) * 3))) / d), mx = dx * q, my = dy * q; p.x += mx; p.y += my; const was = p.walked; p.walked += Math.hypot(mx, my); if (p.person && Math.floor(was / 34) !== Math.floor(p.walked / 34)) { const c = this.#point(p.x, p.y); if (p.rush) ghost(this.#world, p.img, { x: (p.x - view.x_min) * this.#scale, y: (view.y_max - p.y) * this.#scale }); puff(this.#air, c.x - Math.sign(dx) * 12 * this.#scale, c.y - 3 * this.#scale, 24 * this.#scale, -Math.sign(dx) * 14 * this.#scale); } p.still = 0; if (Math.abs(dx) > 1 && Math.abs(a.direction) !== 90) p.face = dx < 0 ? -1 : 1; }
+      if (a.direction < 0 && a.direction > -180) p.face = -1; else if (a.direction > 0 && a.direction < 180) p.face = 1;
+      const said = play?.bubble(p.id) ?? (jump ? null : a.bubble), pose = p.still < 0.12 ? `pas${(Math.floor(p.walked / 13) % 4) + 1}` : said?.kind === "speech" ? "dit" : "debout";
+      p.el.style.transform = `translate(${(p.x - view.x_min) * this.#scale}px, ${(view.y_max - p.y) * this.#scale}px)`; p.el.style.zIndex = String(100 + Math.round(view.y_max - p.y)); p.el.hidden = !a.visible;
+      const look = `${a.costume}/${pose}`;
+      if (p.look !== look) {
+        const change = p.look !== "" && !p.look.startsWith(`${a.costume}/`); p.look = look;
+        if (p.person) { const f = stageFigure(this.#g.who(p.sprite), a.costume, pose), m = 60 * this.#size; p.img.src = f.src; Object.assign(p.img.style, { left: this.#u(-f.fx * m), top: this.#u(-f.fy * m), width: this.#u(f.w * m), transformOrigin: `${(f.fx / f.w) * 100}% 100%` }); p.mouth = { x: (f.mx - f.fx) * m, y: (f.my - f.fy) * m }; p.height = f.fy * m; p.shadow.style.width = this.#u(46 * this.#size); }
+        else { const s = propSprite(p.sprite, a.costume); p.img.src = s.src; Object.assign(p.img.style, { left: this.#u(s.x), top: this.#u(s.y), width: this.#u(s.w) }); p.height = -s.y; p.mouth = { x: 0, y: s.y * 0.75 }; p.shadow.hidden = true; }
+        if (change) { p.el.classList.remove("change"); void p.el.offsetWidth; p.el.classList.add("change"); const c = this.#point(p.x, p.y); for (const [ox, oy, q] of [[-14, 14, 46], [15, 24, 52], [-4, 44, 58], [10, 60, 40]] as const) puff(this.#air, c.x + ox * this.#scale, c.y - oy * this.#scale, q * this.#scale, ox * this.#scale); spark(this.#air, c.x, c.y - 36 * this.#scale, 130 * this.#scale); }
+      }
+      if (p.person) p.img.style.scale = `${p.face} 1`;
+      p.arrow.hidden = !this.#turns || !this.#scene.stage.actors.find((x) => x.id === p.id)!.editable; p.arrow.style.rotate = `${a.direction}deg`;
+      this.#say(p, said);
+    }
+    this.#data(v, jump);
+  }
+  #say(p: Puppet, said: { text: string; kind: "speech" | "thought" } | null): void {
+    const key = said ? `${said.kind}:${said.text}` : "", W = this.el.clientWidth, H = this.el.clientHeight;
+    if (!said) { p.bubble?.el.remove(); p.bubble = null; return; }
+    if (p.bubble?.key !== key) { p.bubble?.el.remove(); const el = bubble(said.kind, this.#g.text(said.text)); el.classList.add("naissante"); p.bubble = { key, el }; this.el.append(el); }
+    const el = p.bubble.el, r = this.#world.getBoundingClientRect(), o = this.el.getBoundingClientRect(), k = this.#scale, bx = r.left - o.left + (p.x - this.#view.x_min) * k, by = r.top - o.top + (this.#view.y_max - p.y) * k, w = el.offsetWidth, t = el.offsetHeight, mx = bx + p.mouth.x * p.face * k, my = by + p.mouth.y * k;
+    let x = clamp(mx - w * 0.5, 6, W - w - 6), y = by - p.height * k - t - 16; if (y < 6) { y = 6; x = mx < W / 2 ? clamp(mx + 40 * k, 6, W - w - 6) : clamp(mx - 40 * k - w, 6, W - w - 6); }
+    // Deux bulles ne se recouvrent jamais.
+    for (const q of this.#puppets) if (q !== p && q.bubble && this.#puppets.indexOf(q) < this.#puppets.indexOf(p)) { const b = q.bubble.el, L = b.offsetLeft, T = b.offsetTop; if (x < L + b.offsetWidth + 6 && L < x + w + 6 && y < T + b.offsetHeight + 6 && T < y + t + 6) { const right = L + b.offsetWidth + 10, leftX = L - w - 10; if (mx > L + b.offsetWidth / 2 && right + w < W - 6) x = right; else if (leftX > 6) x = leftX; else y = T + b.offsetHeight + 10; } }
+    y = Math.min(y, H - t - 6); el.style.left = `${x}px`; el.style.top = `${y}px`;
+    const s = `${Math.round(mx - x)},${Math.round(my - y)},${w},${t}`; if (el.dataset.trait !== s) { el.dataset.trait = s; const sx = clamp(mx - x, 20, w - 20), sy = my > y + t ? t : t / 2, d = Math.hypot(mx - x - sx, my - y - sy) || 1, stop = Math.max(8, d - 11 * k); drawBubble(el, { x: sx + ((mx - x - sx) * stop) / d, y: sy + ((my - y - sy) * stop) / d }); }
+  }
+  #data(v: SceneView, jump: boolean): void {
+    const { variables, lists } = this.#scene.stage; if (!variables.length && !lists.length) return;
+    if (!this.#boxes.childElementCount) this.#boxes.append(...variables.map((x) => h("div", { class: "boite", "data-n": x.name, title: x.note }, h("span", null, x.name), h("b"))), ...lists.map((x) => h("div", { class: "boite liste", "data-n": x.name, title: x.note }, h("span", null, x.name), h("ol"))));
+    for (const el of this.#boxes.children as Iterable<HTMLElement & Element>) {
+      const n = (el as HTMLElement).dataset.n!, list = v.lists[n], text = list ? JSON.stringify(list) : toText(v.variables[n] ?? ""); if (this.#shown.get(n) === text) continue; this.#shown.set(n, text);
+      if (list) { const ol = el.querySelector("ol")!; ol.replaceChildren(...list.map((x, i) => h("li", null, h("small", null, String(i + 1)), h("b", null, toText(x))))); if (!list.length) ol.append(h("li", { class: "rien" }, "vide")); ol.lastElementChild?.scrollIntoView({ block: "nearest" }); } else el.querySelector("b")!.textContent = text === "" ? "vide" : text;
+      if (!jump) { el.classList.remove("saute"); void (el as HTMLElement).offsetWidth; el.classList.add("saute"); }
+    }
+  }
+  /** Les petits effets : messages qui partent, onomatopées, arrêt sur image. */
+  react(e: SceneEvent): void {
+    if (e.type === "move" && e.how === "jump") { const p = this.#puppets.find((x) => x.id === e.actor); if (p) p.rush = true; }
+    const at = (id: string | null | undefined) => { const p = this.#puppets.find((x) => x.id === id) ?? this.#puppets[0]!, r = this.#world.getBoundingClientRect(), o = this.el.getBoundingClientRect(); return { x: r.left - o.left + (p.x - this.#view.x_min) * this.#scale, y: r.top - o.top + (this.#view.y_max - p.y - p.height * 0.6) * this.#scale }; };
+    const put = (el: HTMLElement, x: number, y: number, ms: number) => { el.style.left = `${x}px`; el.style.top = `${y}px`; this.#air.append(el); setTimeout(() => el.remove(), ms); };
+    if (e.type === "message") { const p = at(this.#scene.starter_ast.scripts.find((s) => s.id === e.by)?.actor ?? e.by?.replace(/-[^-]+$/, "")); shock(this.#air, p.x, p.y, 260 * this.#scale); setTimeout(() => shock(this.#air, p.x, p.y, 380 * this.#scale, "#fff"), 130); put(h("div", { class: "onde" }, icon("flag"), h("b", null, e.message)), p.x, p.y, 1500); }
+    if (e.type === "onomatopoeia") { boom(this.#air, e.text, this.#style(e.text), this.el.clientWidth * 0.64, this.el.clientHeight * 0.3, this.#scale * 215, 1300); shake(this.#world); }
+    if (e.type === "ask") { const p = at(null); put(h("div", { class: "onde reponse-dite" }, h("small", null, e.question), h("b", null, e.answer)), Math.min(p.x, this.el.clientWidth * 0.6), Math.max(60, p.y), 2400); }
+    if (e.type === "touch" && this.#zones.has(e.zone)) { const z = this.#zones.get(e.zone)!.el; z.classList.remove("touche"); void z.offsetWidth; z.classList.add("touche"); }
+    if (e.type === "blocked") { this.el.classList.add("figee"); if (e.zone) this.#zones.get(e.zone)?.el.classList.add("touche"); const p = at(e.actor); focus(this.#air, p.x, p.y, 2600, "#b3122e"); shake(this.el, true); }
+  }
+  /** Le grand moment : la case explose avant le verdict. */
+  impact(text: string, style: string, won: boolean): void { this.clear(); const W = this.el.clientWidth, H = this.el.clientHeight; focus(this.#air, W / 2, H * 0.46, 1100, won ? "#fff" : "#b3122e"); boom(this.#air, text, style, W / 2, H * 0.46, Math.min(W * 0.72, H * 1.05), 1100); if (won) scatter(this.#air, W / 2, H * 0.46, 26, W * 0.46); shake(this.el, !won); }
+  #point(x: number, y: number): { x: number; y: number } { const v = this.#view, k = this.#scale; return { x: this.el.clientWidth / 2 + (x - (v.x_min + v.x_max) / 2) * k, y: this.el.clientHeight / 2 - (y - (v.y_min + v.y_max) / 2) * k }; }
+  #style(text: string): string { const all = [...Object.values(this.#scene.verdicts), ...this.#scene.comic_panels].flatMap((x) => (x.onomatopoeia ? [x.onomatopoeia] : [])); return all.find((x) => x.text === text)?.style ?? "splash"; }
+}
+export const boxIcon = (): HTMLImageElement => h("img", { src: ui("boite"), alt: "" });

@@ -3,17 +3,20 @@
 Escape game de programmation par blocs, de la 6e à la 3e, en bande dessinée. Jeu pour les élèves uniquement :
 ni mode enseignant, ni suivi.
 
-**État : étape 2 sur 3 (contenu et moteur). Il n'y a pas encore d'écran : rien n'est jouable.**
+**État : les trois étapes sont faites, le jeu est jouable.** Ouvrir `index.html` suffit, même sans serveur.
 
 1. Contenu en JSON, schémas Zod, `validate-lab.ts` ← fait
 2. Moteur de scripts, enquête, rangs, succès, sauvegarde, son, tests ← fait
-3. Interface
+3. Interface, images, version hors connexion ← fait
 
 ## Commandes
 
 | Commande | Effet |
 |---|---|
 | `npm run validate` | vérifie tout le contenu et joue chaque scène (`-- --details` : liste des scènes ; `-- --json`) |
+| `npm run build` | fabrique `index.html` (tout compris sauf les images), `sw.js` et `manifest.webmanifest` |
+| `npm run dev` | fabrique, puis sert le jeu sur http://localhost:4175 |
+| `npm run images` | refait les images à partir des modèles 3D (voir `src/studio/SOURCES.md`) |
 | `npm run check` | validation, types et tests |
 
 ## Où est quoi
@@ -32,14 +35,20 @@ ni mode enseignant, ni suivi.
   - `profile.ts`, `achievements.ts`, `storage.ts` : ce que le jeu retient, et la sauvegarde du navigateur ;
   - `audio/` : le son.
 
-## Pour brancher l'interface (étape 3)
+- `src/ui/` : l'affichage. Il lit les banques et n'écrit aucun texte de scène.
+  - `game.ts` : écran courant, sauvegarde, fenêtres, messages ; `title`, `heroes`, `arcs`, `comic`, `search`, `bench`, `summary`,
+    `trophies` : un fichier par écran ;
+  - `mesh.ts` et `page.ts` : les planches en cases biseautées ; `panel.ts` : une case (cadrage, personnages, bulles) ;
+  - `bubbles.ts` et `effects.ts` : bulles, onomatopées, éclats, nuages, ondes de choc. « Animations réduites » les coupe ;
+  - `stage.ts` : la scène jouée ; `blocks.ts` : le dessin des blocs.
+- `src/studio/` : la fabrique d'images (modèles 3D libres, éclairés et encrés). `src/scripts/build.ts` : la construction.
 
-1. `new ProfileStorage(content, browserStore()).load()` donne le profil ; `readDraft` rend une scène commencée, sinon `newSession`.
-2. Enquête : `openClue`, `tryGesture`, `notebook`, puis `answerLock`. Rappels : `nextHint`, `openHint`.
-3. Atelier : `toolbox` (réserve), `newPiece` ou `lift` (prendre), `spotsFor` (endroits à éclairer), `drop` (poser), `History`.
-4. `launch` rend le verdict et les évènements de chaque essai : les donner à `Playback` pour l'animation, et à `AudioEngine.playEvent`.
-5. Réussite : `recordScene`, puis `unlockAchievements`, puis `save`. Sur le site : `mlXpAteliers.crediter("labo-bd", siteXp(content, profil))`.
-6. Blocage : `recordBlocked`. Temps passé : `passTime`, seulement quand la page est visible.
+## Ce que fait l'affichage
+
+- Le moteur calcule la scène d'un coup ; `sandbox/pace.ts` étire ensuite l'enregistrement pour que chaque bloc se voie, sans changer l'ordre.
+- Le jeu construit ne contient pas les scripts solutions.
+- Les images se gardent en arrière-plan après la première visite : le jeu marche ensuite sans connexion.
+- XP du site : `mlXpAteliers.crediter("labo-bd", …)`, seulement si le script du site est présent.
 
 ## Choix pédagogiques
 
@@ -61,7 +70,7 @@ ni mode enseignant, ni suivi.
 - Garde-fous : durée maximale de la scène, nombre de blocs joués (`max_steps`), chaîne de messages ou d'appels qui se renvoient
   l'un l'autre (`message_depth`), division par 0. Chacun a son explication dans `rules.json` (`notices`).
 - Une boucle qui tourne encore à la fin n'est pas une faute si tous les buts sont atteints.
-- `solution_ast` sert à la vérification : à retirer du jeu construit.
+- `solution_ast` sert à la vérification : la construction le retire.
 
 ## Règles du jeu
 

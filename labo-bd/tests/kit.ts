@@ -37,7 +37,7 @@ export const ast = (...scripts: Script[]): Ast => ({ scripts });
 /** Une scène nue : un héros en (0, 0) tourné vers la droite, des boîtes a et b, une liste, deux messages. */
 export function bare(change: (s: Scene) => void = () => {}): Scene {
   const s = structuredClone(scene("5e-01"));
-  s.stage.actors = [{ ...s.stage.actors.find((a) => a.id === "hero")!, x: 0, y: 0, direction: 90 }, { ...s.stage.actors.find((a) => a.id === "hero")!, id: "ami", x: 100, y: 0, editable: false }];
+  s.stage.actors = [{ ...s.stage.actors.find((a) => a.id === "hero")!, x: 0, y: 0, direction: 90, costume: "civil" }, { ...s.stage.actors.find((a) => a.id === "hero")!, id: "ami", x: 100, y: 0, editable: false }];
   s.stage.zones = [];
   s.stage.reactions = [];
   s.stage.variables = [{ name: "a", initial: 0, note: "…" }, { name: "b", initial: 0, note: "…" }];

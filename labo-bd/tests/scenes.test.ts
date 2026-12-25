@@ -69,8 +69,8 @@ test("4e : attentes, logique et blocs personnalisés", () => {
 });
 
 test("3e : états, listes et synchronisation", () => {
-  wins("3e-01", "modulo", ast(on("console", "BOUTON", set("etat", op2("modulo", op2("add", v("etat"), 1), 3)))));
-  loses("3e-01", "sans retour à 0", ast(on("console", "BOUTON", add("etat"))));
+  wins("3e-01", "modulo", ast(on("console", "BOUTON", set("état", op2("modulo", op2("add", v("état"), 1), 3)))));
+  loses("3e-01", "sans retour à 0", ast(on("console", "BOUTON", add("état"))));
   wins("3e-02", "jusqu'à la fin de la liste", ast(flag("hero", set("i", 1), set("total", 0), until(gt(v("i"), len("codes")), [add("total", item(v("i"), "codes")), add("i")]), say(v("total")))));
   loses("3e-02", "i commence à 0", ast(flag("hero", set("i", 0), set("total", 0), repeat(len("codes"), [add("total", item(v("i"), "codes")), add("i")]), say(v("total")))));
   const rail = scene("3e-04").starter_ast.scripts.slice(0, 2);
