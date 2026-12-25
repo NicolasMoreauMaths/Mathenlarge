@@ -69,8 +69,9 @@ export const Lieux={
     // Des nappes de brume qui glissent (contenu/partie.json, « brumes ») : autour d'un trait, ou partout autour du regard. Elles s'effacent quand « si » devient faux.
     J.nappes=(J.Z.brumes||[]).map(b=>({b,la:true,v:this.vrai(b.si)?1:0,L:Array.from({length:b.nappes},(_,i)=>{const s=P.lueur(J.eff.fumee,0,0,b.taille*P.k,b.teinte||0xf2f5ff,0,'normal');s.zIndex=1e6;Object.assign(s,{a:al(0,1),b:al(0,1),f:al(0,9),v:al(.6,1.4),t:b.taille*P.k*al(.75,1.25)});s.width=s.height=s.t;s.scale.y*=.62;if(b.ligne){const[x0,y0,x1,y1]=b.ligne,k=(i+.5)/b.nappes,d=al(-1,1)*b.large,l=Math.hypot(x1-x0,y1-y0);s.x0=P.X(x0+(x1-x0)*k-(y1-y0)/l*d);s.y0=P.Y(y0+(y1-y0)*k+(x1-x0)/l*d,.8)}return s})}));
     // Les feux allumés par l'histoire : des flammes qui dansent, leur lueur, et des étincelles qui montent (contenu/partie.json, « feux »).
-    J.feux=(J.Z.feux||[]).map(q=>{const X=P.X(q.ou[0]),Y=P.Y(q.ou[1],q.pied||.2),h=q.haut*P.k,z=100+(P.K.nord-q.ou[1])*10+6,L=[];const g=P.lueur(J.eff.halo,X,Y-h*.3,h*5,0xff8a2e,.5);L.push([g,'g',0]);for(let i=0;i<7;i++){const s=P.lueur(J.eff.flame_05,X,Y,h,i<3?0xff6a1c:i<5?0xffa032:0xffe08a,1);s.anchor.set(.5,.88);L.push([s,'f',i])}for(let i=0;i<9;i++)L.push([P.lueur(J.eff.halo,X,Y,8,0xffc05a,1),'e',i]);for(const[s]of L)s.zIndex=z;return{...q,X,Y,h,L}});
+    J.feux=(J.Z.feux||[]).map(q=>this.feu(q));
     J.rayons=Array.from({length:V.rayons??7},(_,i,n=V.rayons??7)=>{const s=P.lueur(J.eff.faisceau,P.L*(.08+i*.91/n),P.H*al(.12,.7),1,0xffe2a8,0);s.width=al(150,320);s.height=al(1100,1700);s.rotation=.62;s.f=al(0,9);return s})},
+  feu(q){const P=J.P;const X=P.X(q.ou[0]),Y=P.Y(q.ou[1],q.pied||.2),h=q.haut*P.k,z=100+(P.K.nord-q.ou[1])*10+6,L=[];const g=P.lueur(J.eff.halo,X,Y-h*.3,h*5,0xff8a2e,.5);L.push([g,'g',0]);for(let i=0;i<7;i++){const s=P.lueur(J.eff.flame_05,X,Y,h,i<3?0xff6a1c:i<5?0xffa032:0xffe08a,1);s.anchor.set(.5,.88);L.push([s,'f',i])}for(let i=0;i<9;i++)L.push([P.lueur(J.eff.halo,X,Y,8,0xffc05a,1),'e',i]);for(const[s]of L)s.zIndex=z;return{...q,X,Y,h,L}},
   vivre(dt,t){this.saluer(t);const V=J.Z.lueurs||{},n=Math.max(1-J.jour,V.halos||0),P=J.P;
     for(const s of J.halos)s.alpha=n*(s.a*.9+.05*Math.sin(t*7+s.f)+.03*Math.sin(t*13+s.f*3));
     for(const s of J.lucioles){s.x=s.x0+Math.sin(t*s.v*.7+s.f)*70+Math.sin(t*.23+s.f)*50;s.y=s.y0+Math.cos(t*s.v*.6+s.f*2)*42;s.alpha=n*Math.max(0,Math.sin(t*s.v*1.6+s.f))}
@@ -87,7 +88,7 @@ export const Lieux={
   // Lumière reçue par un personnage, d'après la peinture du sol à cet endroit.
   teinte(a){const L=J.lum,[W,H]=[L.largeur,L.hauteur],P=J.P,u=Math.min(W-1.001,Math.max(0,P.X(a.x)/P.L*W-.5)),v=Math.min(H-1.001,Math.max(0,P.Y(a.y)/P.H*H-.5)),i=u|0,j=v|0,fx=u-i,fy=v-j,o=[0,0,0];
     for(let c=0;c<3;c++){const s=k=>{const g=(x,y)=>L[k][(y*W+x)*3+c];return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy};o[c]=(J.jour<1&&L.nuit?s('nuit')*(1-J.jour):0)+s('aube')*(L.nuit?J.jour:P.soir?J.jour+(1-J.jour)*[.55,.56,.8][c]:1)}
-    if(J.heros){const d=Math.hypot(a.x-J.heros.x,a.y-J.heros.y),l=Math.exp(-d*d/5)*J.lampe*(1-J.jour)*.42;o[0]+=l;o[1]+=l*.72;o[2]+=l*.4}if(P.soir)for(let c=0;c<3;c++)o[c]=o[c]*1.12+.1;for(let c=0;c<3;c++)o[c]=Math.min(1.14,o[c]);return o},
+    if(J.heros){const d=Math.hypot(a.x-J.heros.x,a.y-J.heros.y),l=Math.exp(-d*d/5)*J.lampe*(1-J.jour)*.42;o[0]+=l;o[1]+=l*.72;o[2]+=l*.4}if(J.foyer){const d=Math.hypot(a.x-J.foyer[0],a.y-J.foyer[1]),l=Math.exp(-d*d/3.5)*J.foyer[2]*(.12+.4*(1-J.jour));o[0]+=l;o[1]+=l*.62;o[2]+=l*.25}if(P.soir)for(let c=0;c<3;c++)o[c]=o[c]*1.12+.1;for(let c=0;c<3;c++)o[c]=Math.min(1.14,o[c]);return o},
   // La grande peinture n'existe pas pour tous les lieux (« grande » dans partie.json) : sinon, la normale.
   fin(nom){return J.finesse=='_g'&&!J.D.partie.zones[nom].grande?'':J.finesse},
   // Les personnages et les objets d'un lieu, au point où en est l'histoire.
