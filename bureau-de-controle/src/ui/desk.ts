@@ -71,6 +71,7 @@ export class Desk {
   readonly clock: HTMLElement | null;
   readonly opened: Promise<void>;
   private p: DeskProps;
+  private guided: boolean;
   private advice = h("div", { class: "postit", "aria-live": "polite" }, h("p"));
   private sheet = h("div", { class: "sheet-slot" });
   private zone = h("div", { class: "zone" });
@@ -128,6 +129,8 @@ export class Desk {
     o.el.append(...this.things.map((x) => x.el), this.thingSays, o.table, this.stamps, ...this.radio.parts, h("div", { class: "side" }, strip, h("div", { class: "gauges" }, this.clock, this.meter)), more, this.shade, this.printer);
     o.el.insertBefore(h("h1", { tabindex: "-1", class: "unseen" }, `${fill(t.common.day, { n: p.day })} · ${p.title}`), o.el.firstChild);
     o.loves = Object.fromEntries(content.visitors.visitors.map((v) => [v.portrait ?? v.id, v.loves]));
+    this.advice.dataset.change = content.texts.desk.change;
+    o.el.classList.toggle("guided", this.guided = p.day === 1);
     o.el.classList.toggle("timed", p.timed);
     o.onLayout.push(() => this.layout());
     o.followers.push((at, clear) => this.follow(at, clear));
@@ -165,12 +168,13 @@ export class Desk {
     const o = this.office;
     this.radio.replace(() => {
       const { w, h: height } = o.decor, k = o.k, narrow = o.narrow, a = o.point(-0.86, 0.5, 0.78, 0), b = o.point(-0.38, 0.5, 0.78, 0), z = (b.x - a.x) / 600;
-      const wide = narrow ? 200 : 330 * k, zt = wide / 600, open = o.el.classList.contains("marked");
-      // la fiche ouverte pousse la radio vers le bord
-      const right = open || narrow ? Math.max(62, w / 2 - (narrow ? 135 : 696 * k)) : Math.min((w / 2 - 316 * k) / 2 + wide / 2 + 20 * k, w / 2 - 340 * k);
+      const wide = o.radio, zt = wide / 600, tableY = o.low ? 78 : height - 430 * zt - (narrow ? 2 : 14 * k);
+      // sur grand écran, une longue fiche ouverte fait sortir la radio ; une courte lui laisse sa place
+      const pushed = !narrow && !o.mid && o.el.classList.contains("marked") && height / 2 - 408 * k + (110 + 65 * (this.task?.codes.length ?? 0)) * k > tableY + 40 * k;
+      const right = narrow ? Math.max((w - 236) / 2, wide + 20) - 10 : Math.min((w / 2 - 316 * k) / 2 + wide / 2 + 20 * k, w / 2 - 340 * k);
       const zm = Math.min(1, (w - 16) / 600, (height - 40) / 526);
       return {
-        desk: { x: (a.x + b.x) / 2 - 300 * z, y: a.y - 400 * z, z, r: 0 }, table: { x: o.mid ? -wide - 30 : right - wide, y: height - 430 * zt - (narrow ? 2 : 14 * k), z: zt, r: narrow ? -3 : -7 },
+        desk: { x: (a.x + b.x) / 2 - 300 * z, y: a.y - 400 * z, z, r: 0 }, table: { x: o.low ? this.stamps.offsetLeft + 112 - wide / 2 : o.mid || pushed ? -wide - 30 : right - wide, y: tableY, z: zt, r: narrow ? -3 : -7 },
         hand: { x: (w - 600 * zm) / 2, y: (height - 514 * zm) / 2, z: zm, r: 0 },
       };
     }, animate);
@@ -231,16 +235,28 @@ export class Desk {
     await a.finished.catch(() => {});
   }
   private rest(ms = 1): Promise<unknown> {
-    const { narrow, mid, k, centre: c, el, decor: { w, h: height } } = this.office, away = narrow || (mid && el.classList.contains("marked") && !el.classList.contains("ticked"));
+    const { narrow, low, mid, k, centre: c, el, decor: { w, h: height } } = this.office, away = narrow || low || (mid && el.classList.contains("marked") && !el.classList.contains("ticked"));
     return away ? Promise.all([this.move(this.highlighter, w + 40, height * 0.6, -30, ms), this.move(this.pen, w + 40, height * 0.75, -30, ms)])
       : Promise.all([this.move(this.highlighter, c + 395 * k, height / 2 - 12 * k, 7, ms), this.move(this.pen, c + 400 * k, height / 2 + 62 * k, -3, ms)]);
   }
-  private setFree(yes: boolean): void { this.free = yes; this.office.el.classList.toggle("free", yes); if (yes && !this.office.mid) this.radio.hint(); }
+  private setFree(yes: boolean): void { this.free = yes; this.office.el.classList.toggle("free", yes); }
   private say(text: string): void { this.advice.firstChild!.textContent = glue(text); this.advice.classList.toggle("empty", !text); }
+  /** Le petit papier jaune guide la première journée. Ensuite, il ne revient que si un tampon est refusé. */
   private advise(): void {
+    const label = this.reason && this.label(this.reason);
+    this.advice.classList.toggle("chosen", !this.guided && !!label);
+    if (!this.guided) { this.say(this.free && label && (this.office.narrow || this.office.mid) ? label : ""); return; }
     const t = this.p.content.texts.desk, touch = this.office.narrow || this.office.mid, required = this.task?.directive.reason_required;
-    this.say(!this.free ? "" : !this.line ? (this.office.narrow ? t.advice_read_touch : t.advice_read) : !this.reason ? (required ? t.advice_reason : t.advice_reason_free)
+    this.say(!this.free ? "" : !this.line ? (this.office.narrow || this.office.low ? t.advice_read_touch : t.advice_read) : !this.reason ? (required ? t.advice_reason : t.advice_reason_free)
       : fill(touch ? t.advice_reject_touch : t.advice_reject, { label: this.label(this.reason) }));
+  }
+  /** Le mode d'emploi de la radio, une fois : à côté d'elle, ou sur le petit papier s'il n'y a pas la place. */
+  private showRadio(): void {
+    const o = this.office;
+    if (!this.guided || (o.mid && !o.low)) return;
+    if (!o.narrow && !o.low) { this.radio.hint(); return; }
+    if (!this.p.status().done) return;
+    this.radio.hint((text) => { this.say(text); setTimeout(() => { if (!this.gone && this.free && !this.line) this.advise(); }, 5000); });
   }
   private label(code: string): string { return this.p.content.faultCodes[code]!.label; }
 
@@ -275,6 +291,11 @@ export class Desk {
     if (!o.el.classList.contains("marked")) {
       sound.effect("fiche", { pan: o.narrow ? 0 : o.mid ? 0.35 : -0.35 });
       if (!o.narrow && !o.mid) sound.effect("agrafe", { at: 0.42, pan: -0.25 });
+    }
+    if (o.narrow && !o.el.classList.contains("marked")) {
+      // la fiche monte par-dessus la copie : si elle cachait un calcul, la copie remonte d'autant
+      const top = this.papers.getBoundingClientRect().top, low = Math.max(...[...this.sheet.querySelectorAll(".tex")].map((x) => { const r = document.createRange(); r.selectNodeContents(x); return Math.max(...[...r.getClientRects()].map((q) => q.bottom)); }));
+      this.papers.style.setProperty("--lift", `${clamp(Math.round(low - top - this.form.offsetTop + 8), 0, Math.max(0, z.top - 64))}px`);
     }
     o.el.classList.add("marked");
     this.placeRadio(true);
@@ -357,6 +378,7 @@ export class Desk {
     await o.lean();
     this.setFree(true);
     this.advise();
+    this.showRadio();
     task.ready();
     o.soon(task.nextPortrait);
   }
@@ -418,6 +440,7 @@ export class Desk {
     return true;
   }
   private complain(text: string): void {
+    this.advice.classList.remove("chosen");
     sound.effect("non", { pan: 0.35 });
     this.say(text);
     if (!reducedMotion()) this.advice.animate(SHAKE, { duration: 90, iterations: 3 });

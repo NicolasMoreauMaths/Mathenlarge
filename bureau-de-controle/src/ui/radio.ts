@@ -20,7 +20,7 @@ export type Radio = {
   replace: (places: () => { desk: Place; table: Place; hand: Place }, animate?: boolean) => void;
   putDown: () => void;
   /** le mode d'emploi, dit une seule fois */
-  hint: () => void;
+  hint: (say?: (text: string) => void) => void;
   take: () => void;
   refresh: () => void;
   destroy: () => void;
@@ -129,7 +129,11 @@ export function createRadio(content: Content, settings: () => Settings, change: 
   let told = false, plays = false;
   sound.onRadio = () => { plays = true; };
   /** le mode d'emploi, une fois, quand l'élève a les mains libres : jamais par-dessus quelqu'un qui parle */
-  const hint = () => { if (plays && !told) { told = true; announce(window.matchMedia("(pointer: coarse)").matches ? t.hint_touch : t.hint); } };
+  const hint = (say?: (text: string) => void) => {
+    if (!plays || told) return;
+    told = true;
+    (say ?? announce)(window.matchMedia("(pointer: coarse)").matches ? t.hint_touch : t.hint);
+  };
   // le cadran éclairé bat doucement avec la musique
   let k = 0;
   (function beat() {

@@ -1,6 +1,6 @@
 // Service worker de Bureau de Contrôle des Maths : met le jeu en cache pour jouer hors
 // connexion. Portée limitée au dossier du jeu (chemins relatifs).
-const CACHE = "bureau-de-controle-00ec3fc5d4";
+const CACHE = "bureau-de-controle-28cba1fc7d";
 // Images et sons : gardés d'une version à l'autre, au fil de la partie.
 const ASSETS = "bureau-de-controle-images";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
