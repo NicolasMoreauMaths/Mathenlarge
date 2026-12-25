@@ -1,22 +1,19 @@
-// Le duel de répartie. La jauge est dans le monde : onze dalles gravées de −5 à +5, et les deux personnages qui avancent ou reculent dessus.
-import {$,el,UI,attendre,hasard,melanger,relatif,typo,ico} from './interface.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {Ecran} from './ecran.js';
+// Le duel de répartie, en gros plan : les deux visages face à face, le décor flou derrière. Celui qui a le dessus avance et grandit, l'autre recule vers le bord.
+// Au-dessus, une seule jauge partagée en deux couleurs, qu'ils se disputent. Elle va de −but (tout à Théodule) à +but (tout à Céleste).
+import {$,el,UI,attendre,hasard,melanger,typo,ico} from './interface.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {Ecran} from './ecran.js';
 const remplir=(t,v)=>typo(t.replace(/\{(\w+)(:M)?\}/g,(m,k,M)=>{const x=String(v[k]??m);return M?x[0].toUpperCase()+x.slice(1):x}));
 export async function duel(monde,D,{celeste,garde,sommeil}){
-  const R=D.reglages,pas=R.pas_dalle,[ox,oy]=R.ou,B=R.but,z=$('#repartie');let p=0,serie=0,piques=0,manches=0,passees=0;
-  const dalles=[];for(let i=-B;i<=B;i++)dalles.push(await monde.e.objet(`images/objets/dalle_${i}.webp`,ox+i*pas,oy,R.haut_dalle||1,{sol:true,pied:.5}));dalles.forEach(d=>d.m.u.uTeinte.set([1.02,1,1,0]));
-  const halo=monde.P.lueur(monde.troupe.ombre,monde.P.X(ox),monde.P.Y(oy),monde.P.k*1.9,0xffd070,0);halo.zIndex=1.6;halo.height*=.62;
-  const place=()=>[[ox+p*pas-.66,oy],[ox+p*pas+.66,oy]];
+  const R=D.reglages,[ox,oy]=R.ou,B=R.but,z=$('#repartie');let p=0,serie=0,piques=0,manches=0,passees=0;
   // --- l'habillage ---
-  z.innerHTML=`<img class="grand moi" alt=""><img class="grand eux" alt=""><div class="bulle papier"><div class="nom">Théodule</div><p></p></div><div class="consigne"></div><div class="repliques"></div><div class="souffle" hidden><i></i></div><button class="rond aide" aria-label="Un indice">${ico('question')}</button>`;
+  z.innerHTML=`<img class="grand moi" alt=""><img class="grand eux" alt=""><div class="bulle papier"><div class="nom">Théodule</div><p></p></div><div class="consigne"></div><div class="repliques"></div><div class="duo"><b class="n_moi">Céleste</b><div class="jauge"><i class="j_moi"></i><i class="j_eux"></i><span class="poing">${ico('chat-circle-text')}</span></div><b class="n_eux">Théodule</b></div><div class="souffle" hidden><i></i></div><button class="rond aide" aria-label="Un indice">${ico('question')}</button>`;
   const q=s=>z.querySelector(s),bulle=q('.bulle p'),nomB=q('.bulle .nom'),cons=q('.consigne'),reps=q('.repliques'),souffle=q('.souffle'),moi=q('.moi'),eux=q('.eux');
   const pose=(im,f)=>{f=`portraits/${f}.webp`;if(im.dataset.v!=f){im.dataset.v=f;im.src=f;im.classList.remove('saut');void im.offsetWidth;im.classList.add('saut')}};
   const parle=async(qui,t,ms)=>{q('.bulle').classList.toggle('a_moi',qui=='moi');nomB.textContent=qui=='moi'?'Céleste':'Théodule';z.classList.toggle('moi_parle',qui=='moi');bulle.textContent='';const l=Reglages.lettre*.8;t=typo(t);let i=0,saute=false;const s=()=>saute=true;z.addEventListener('pointerdown',s,{once:true});while(i<t.length&&l&&!saute){i+=1;bulle.textContent=t.slice(0,i);await attendre(l)}bulle.textContent=t;z.removeEventListener('pointerdown',s);
     if(ms!==0)await Promise.race([attendre(ms||900+t.length*42),new Promise(r=>setTimeout(()=>z.addEventListener('pointerdown',r,{once:true}),250))])};
-  const cadre=()=>{const tel=Ecran.telephone;monde.cadrer({x:ox,y:oy+.55,l:tel?14:Math.max(14,Ecran.l/Ecran.h*8),dy:tel?-.035:-.04})};
-  // --- avancer, reculer ---
-  const bouger=async n=>{const de=p;p=Math.max(-B,Math.min(B,p+n));const plus=el(`<div class="pas ${n>0?'bon':'mauvais'}">${relatif(n)}</div>`),et=UI.etiquette('',()=>[ox+(de+p)/2*pas,oy,1.9],'');et.e.append(plus);Sons.bruit(n>0?'niveau':'coup',.5,n>0?1:.8);
-    const[a,b]=place();await Promise.all([monde.marcher(celeste,[a],1.9),monde.marcher(garde,[b],1.9)]);celeste.vers(b[0]+1,oy);garde.vers(a[0]-1,oy);eclairer();await attendre(250);et.retirer()};
-  const eclairer=()=>{halo.position.set(monde.P.X(ox+p*pas),monde.P.Y(oy));halo.alpha=.2};
+  const cadre=()=>monde.cadrer({x:ox,y:oy+R.vise,m:Ecran.telephone?6.4:8});
+  // --- prendre le dessus, ou le perdre ---
+  const montrer=()=>{z.style.setProperty('--p',(p/B).toFixed(3))};
+  const bouger=async n=>{p=Math.max(-B,Math.min(B,p+n));if(n){Sons.bruit(n>0?'niveau':'rate',n>0?.4:.35);const[g,q_]=n>0?[moi,eux]:[eux,moi];z.classList.remove('gagne','perd');void z.offsetWidth;z.classList.add(n>0?'gagne':'perd');g.classList.remove('pousse');q_.classList.remove('recule');void g.offsetWidth;g.classList.add('pousse');q_.classList.add('recule')}montrer();await attendre(900);z.classList.remove('gagne','perd');moi.classList.remove('pousse','recule');eux.classList.remove('pousse','recule')};
   // --- le temps de répondre --- Rend {attendre une réponse, ou null si le temps est écoulé}
   const chrono=(promesse)=>{const s=manches<2?0:Reglages.chrono;if(!s){souffle.hidden=true;return promesse}souffle.hidden=false;const i=souffle.firstElementChild;i.style.transition='none';i.style.transform='scaleX(1)';void i.offsetWidth;i.style.transition=`transform ${s}s linear`;i.style.transform='scaleX(0)';let t;return Promise.race([promesse,new Promise(r=>t=setTimeout(()=>r(null),s*1000))]).then(v=>{clearTimeout(t);souffle.hidden=true;return v})};
   let indice='';q('.aide').onclick=async()=>{if(!indice)return;Sons.bruit('page',.4);cons.innerHTML=`<b>Indice :</b> ${indice}`;cons.classList.add('aidee')};
@@ -49,11 +46,9 @@ export async function duel(monde,D,{celeste,garde,sommeil}){
     const r=await choisir(b.choix.map(t=>({t:t+b.suite,x:t})));consigne('');if(r.x!=som[1]){const n=R.sommeil[(R.sommeil.findIndex(s=>s[0]==som[0])+1)%R.sommeil.length];pose(eux,'garde_fier');Sons.bruit('rate',.5);await parle('eux',remplir(b.rate_fraction,{h:som[0],x:r.x,h2:n[0]}));som=n;await bouger(-2);return false}
     Sons.bruit('juste',.6);pose(eux,'garde_touche');await parle('eux',remplir(b.fin,{F:som[1][0].toUpperCase()+som[1].slice(1)}));return true};
   // --- déroulement ---
-  z.hidden=false;document.body.classList.add('duel');cadre();const re=()=>cadre();addEventListener('resize',re);pose(moi,'celeste_calme');pose(eux,'garde_calme');q('.bulle').hidden=true;
-  for(const[i,d]of dalles.entries())setTimeout(()=>{d.m.u.uTeinte[3]=1;Sons.bruit('coup',.18,.7+i*.05)},i*60);
-  const[a,b]=place();await Promise.all([monde.marcher(celeste,monde.e.chemin([celeste.x,celeste.y],a),2.6),monde.marcher(garde,[b],2.2)]);celeste.vers(a[0]+1,oy);garde.vers(b[0]-1,oy);eclairer();q('.bulle').hidden=false;
+  z.hidden=false;document.body.classList.add('duel');cadre();const re=()=>cadre();addEventListener('resize',re);pose(moi,'celeste_calme');pose(eux,'garde_calme');q('.bulle').hidden=true;montrer();celeste.visible=garde.visible=false;z.classList.add('entre');await attendre(1100);z.classList.remove('entre');q('.bulle').hidden=false;
   for(;;){if(p>=B){if(await botte())break;continue}
     if(p<=-B){pose(eux,'garde_fier');await parle('eux',D.perdu[0]);z.hidden=true;await UI.dire('celeste:calme',D.perdu[1]);UI.fermerDialogue();z.hidden=false;p=0;serie=0;await bouger(0);passees++;continue}
     await manche()}
-  removeEventListener('resize',re);z.hidden=true;z.innerHTML='';document.body.classList.remove('duel');for(const d of dalles){d.m.visible=false}halo.destroy();return{piques,sommeil:som,passees};
+  removeEventListener('resize',re);z.hidden=true;z.innerHTML='';document.body.classList.remove('duel');celeste.visible=garde.visible=true;celeste.poser(ox-.75,oy);garde.poser(ox+.75,oy);celeste.vers(9,oy);garde.vers(-9,oy);return{piques,sommeil:som,passees};
 }

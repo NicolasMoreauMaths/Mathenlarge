@@ -1,5 +1,5 @@
 // joue l'infiltration : montre (une fois faux, puis juste), serrure (une fois au hasard, puis juste)
-export default async({p,photo,dodo,passer,err,ecran})=>{await p.evaluate(()=>{localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}')});await p.reload();await p.waitForSelector('body.pret');await p.evaluate(()=>jeu.montre.D.tic=.16);await p.click('#titre .actions button >> nth=1');let vu={},t0=Date.now(),mo=0,se=0;
+export default async({p,photo,dodo,passer,err,ecran})=>{await p.evaluate(()=>{localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}')});await p.reload();await p.waitForSelector('body.pret');await p.evaluate(()=>jeu.montre.D.tic=.16);await p.click('#titre .actions button >> nth=-1');let vu={},t0=Date.now(),mo=0,se=0;
 const une=async(k,ms=0)=>{if(vu[k])return;vu[k]=1;if(ms)await dodo(ms);await photo(k)};
 for(;Date.now()-t0<88000;){const e=await p.evaluate(()=>{const q=s=>document.querySelector(s);return{d:!q('#dialogue').hidden&&q('#dialogue').className,mo:!!q('.montre'),al:!!q('.montre .choix:not([hidden])'),se:!!q('.serrure'),occ:q('.serrure')&&jeu.occ,dedans:jeu.etat.dedans,libre:jeu.libre,txt:q('#dialogue p').textContent}});
  if(e.d){await une('dit'+(Object.keys(vu).length),0);await p.evaluate(()=>document.querySelector('#dialogue').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));await dodo(60);continue}

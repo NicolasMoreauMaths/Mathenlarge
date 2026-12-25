@@ -49,11 +49,16 @@ if humain and os.environ.get('COUCHE'):
     from couches import appliquer;appliquer(s,os.environ['COUCHE']);ech=P['personnages'][nom]['taille'];nom='c_'+os.environ['COUCHE'].replace(':','_')+('_t' if os.environ.get('PASSE')=='teinte' else '')
 elif humain:
     p=P['personnages'][nom];g={p['tete'][0]:(p['tete']+[None])[1]}
+    libres=[]
+    if 'coiffe' in p:
+        from coiffe import coiffer
+        _k,_o,libres=coiffer(p);g={_k.name:p['tete'][1],_o.name:p['tete'][1]}
     for m in('ArmLeft','ArmRight','Body','LegLeft','LegRight'): g[p['corps'][0]+'_'+m]=(p['corps']+[None])[1]
     for k in('cape','chapeau'):
         if k in p: g[p[k][0]]=(p[k]+[None])[1]
     for o in list(s.objects):
         if o.type=='MESH':
+            if o in libres:continue
             if o.name not in g: bpy.data.objects.remove(o);continue
             o.material_slots[0].material=matiere(o.material_slots[0].material,g[o.name])
             for f in o.data.polygons: f.use_smooth=True
@@ -69,7 +74,7 @@ arm.animation_data_create()
 for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
 vol=VOL if MONSTRE else .35 if not humain and 'Idle' not in bpy.data.actions else 0
 C=(290 if humain else 260 if MONSTRE else 210)*Z
-camera(s,0,0,0,C,C,PPM,z=.8 if humain else .7 if MONSTRE else .45)
+camera(s,0,0,0,C,C,PPM,z=float(os.environ.get('VISE','.8')) if humain else .7 if MONSTRE else .45)
 def cadrer(recale=False): # on ne calcule que la partie de l'image où se tient le monstre
     from bpy_extras.object_utils import world_to_camera_view as vue
     d=bpy.context.evaluated_depsgraph_get();xs=[];ys=[]

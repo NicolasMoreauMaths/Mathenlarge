@@ -51,7 +51,7 @@ if quoi=='persos':
         for f in sorted(glob.glob(dos+'/*.png')):
             g,d,i=re.match(r'(.*)_(\d)_(\d\d)\.png',os.path.basename(f)).groups();im=Image.open(f).convert('RGBA');hum=im.width==290;pied=(145,216.9) if hum else(105,145.4);a=np.asarray(im).astype(np.float32)/255;rgb,al=a[...,:3],a[...,3:];pr=peindre(rgb*al,2,.45,.5)
             m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.6))).astype(np.float32)[...,None]/255*.55;tot=al+m*(1-al);o=np.concatenate([np.clip((pr+np.array([.10,.07,.14])*m*(1-al))/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8));b=im.getchannel('A').point(lambda v:255 if v>6 else 0).getbbox();P.append((g,int(d),int(i),im.crop(b),b[0]-pied[0],b[1]-pied[1]))
-        W=min(2048,max(512,int(sum((p[3].width+2)*(p[3].height+2) for p in P)**.5*1.08)));P.sort(key=lambda p:-p[3].height);x=y=h=0;pos=[]
+        A_=sum((p[3].width+2)*(p[3].height+2) for p in P);W=min(2048 if A_<7.5e6 else 4000,max(512,int(A_**.5*1.04)));P.sort(key=lambda p:-p[3].height);x=y=h=0;pos=[]
         for p in P:
             if x+p[3].width+2>W:x=0;y+=h;h=0
             pos.append((x+1,y+1));x+=p[3].width+2;h=max(h,p[3].height+2)
@@ -61,7 +61,7 @@ if quoi=='persos':
         pl.save(J+f'persos/{n}.webp',quality=90,method=5,alpha_quality=95);hum=n not in('drone','robot');D[n]={'echelle':HUM if hum else 1,'large':.42 if hum else .5,'gestes':G};print(n,len(P),pl.size)
     json.dump(D,open(J+'persos/persos.json','w'),ensure_ascii=False,separators=(',',':'))
 if quoi=='portraits':
-    POSES={'celeste':{'calme':'Idle_0_00','fiere':'Interact_0_01','surprise':'Hit_A_0_01','touchee':'Hit_A_0_02'},'nael':{'calme':'Idle_7_00','inquiet':'Unarmed_Idle_0_01','surpris':'Hit_A_0_01'},'garde':{'calme':'Idle_7_00','fier':'Interact_0_01','surpris':'Hit_A_0_01','touche':'Hit_A_0_02'},'livreur':{'calme':'Idle_7_00'}}
+    POSES={'celeste':{'calme':'Idle_1_00','fiere':'Interact_1_01','surprise':'Hit_A_1_03','touchee':'Hit_A_1_02'},'nael':{'calme':'Idle_7_00','inquiet':'Unarmed_Idle_0_01','surpris':'Hit_A_0_01'},'garde':{'calme':'Idle_7_00','fier':'Interact_7_01','surpris':'Hit_A_7_01','touche':'Hit_A_7_02'},'livreur':{'calme':'Idle_7_00'}}
     for n,L in POSES.items():
         for p,f in L.items():
             g=S+f'/rendu/portraits/{n}/{f}.png'
