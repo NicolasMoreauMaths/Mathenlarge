@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { CHOIX } from "../src/contenu/3e-choix.ts";
+import { forme } from "../src/moteur/forme.ts";
 import assert from "node:assert/strict";
 import { Formule } from "../src/ui/formule.ts";
 import { NIVEAUX } from "../src/contenu/niveaux.ts";
@@ -19,7 +21,13 @@ test("exposants", () => { donne("x²+1", "x^2+1"); donne("x^2+1", "x^2+1"); donn
 test("une case vide se voit et empêche de valider", () => { assert.ok(ecrire("3/").incomplete); assert.ok(ecrire("/").incomplete); assert.ok(!ecrire("3/4").incomplete); assert.match(ecrire("3/").html(), /class="li ca d vi ici"/); });
 test("cliquer dans une case y place le curseur", () => { const f = ecrire("1+/3↓4"); f.placer([2, "n"], 1); f.taper("5"); f.placer([2, "d"], 0); f.taper("1"); f.placer([], 0); f.taper("2"); assert.equal(f.texte(), "21+35/14"); });
 test("se promener avec les flèches ne sort jamais de la réponse", () => { let g = 5; const h = () => (g = (g * 16807) % 2147483647); for (let k = 0; k < 400; k++) { const f = new Formule(), T = "0123x/^²+-()=,;←→↑↓⌫⌦ "; for (let i = 0; i < 40; i++) { const c = T[h() % T.length]!; (TOUCHES[c] ?? ((q: Formule) => q.taper(c)))(f); assert.ok(f.i >= 0 && f.i <= f.l.length); assert.match(f.html(), /class="cur"/); f.texte(); } } });
+test("les touches « x² » et « ( )² »", () => {
+  const f = new Formule(); for (const t of ["3", "x²", "+", "x"]) f.touche(t); f.touche("x²"); assert.equal(f.texte(), "3x^2+x^2");
+  const g = new Formule(); g.touche("( )²"); for (const t of ["x", "+", "7", ")"]) g.touche(t); assert.equal(g.texte(), "(x+7)^2"); g.touche("²"); assert.equal(g.texte(), "(x+7)^2");
+  const h = new Formule(); h.touche("( )²"); h.effacer(); assert.ok(h.vide);
+});
+test("« x2 » devient x², mais pas après un nombre ni dans un tableur", () => { assert.equal(ecrire("3x2-6x").texte(), "3x^2-6x"); assert.equal(ecrire("12").texte(), "12"); assert.equal(ecrire("2x+2").texte(), "2x+2"); assert.equal(ecrire("a2*b2", true).texte(), "a2*b2"); });
 test("toutes les réponses attendues peuvent s'écrire, et sont acceptées", () => {
   const S = NIVEAUX["3e"]!.starters.flatMap((s) => s.questions); let n = 0;
-  for (const q of S) { if (q.qcm) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > 230, String(n));
+  for (const q of S) { if (q.qcm || forme(q) || CHOIX[q.id]) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > 210, String(n));
 });

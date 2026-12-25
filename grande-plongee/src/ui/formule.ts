@@ -18,10 +18,19 @@ export class Formule {
   private taille(l: Ligne = this.racine): number { return l.reduce((n, x) => n + 1 + (x.t === "f" ? this.taille(x.n) + this.taille(x.d) : x.t === "e" ? this.taille(x.e) : 0), 0); }
 
   // ─── Écrire ───
+  /** Une touche du pavé. « x² » écrit l'inconnue au carré, ou élève au carré celle qu'on vient d'écrire ; « ( )² » prépare la parenthèse. */
+  touche(t: string): void {
+    if (t === "( )²") { if (this.taille() >= TROP) return; this.finirCase(); this.l.splice(this.i, 0, { t: "c", s: "(" }, { t: "c", s: ")" }, { t: "e", e: [{ t: "c", s: "2" }] }); this.i++; return; }
+    if (/^[a-z]²$/.test(t)) { this.finirCase(); if (!est(this.l[this.i - 1], t[0]!)) this.signe(t[0]!); if (this.l[this.i]?.t !== "e") this.signe("²"); return; } this.taper(t);
+  }
   taper(s: string): void { for (const c of s) this.signe(c); }
   private signe(c: string): void {
     if (this.taille() >= TROP) return; if (/\s/.test(c)) { this.sortir(); return; } if (c === "÷") c = "/"; if (c === "−" || c === "–") c = "-"; if (c === ".") c = ",";
+    // La parenthèse déjà refermée : on passe par-dessus au lieu d'en écrire une deuxième.
+    if (c === ")" && est(this.l[this.i], ")") && this.solde() === 0) { this.i++; return; } if (c === "²" && this.l[this.i]?.t === "e") { this.i++; return; }
     if (c === "²" || c === "³") { this.finirCase(); this.l.splice(this.i, 0, { t: "e", e: [{ t: "c", s: c === "²" ? "2" : "3" }] }); this.i++; return; }
+    // « x2 » tapé pour « x² » : juste après une inconnue, un 2 ne peut être que le carré.
+    const av = this.l[this.i - 1]; if (c === "2" && !this.tableur && av?.t === "c" && /[abnxy]/.test(av.s)) { this.signe("²"); return; }
     if (c === "^") { this.finirCase(); const e: Item = { t: "e", e: [] }; this.l.splice(this.i, 0, e); this.va(e.e, 0); return; }
     if (c === "/" && !this.tableur) { this.fraction(); return; }
     const p = this.parent();
@@ -31,6 +40,7 @@ export class Formule {
     const f = this.l[this.i - 1]; if (f?.t === "f" && (!f.n.length || !f.d.length)) { const v = f.n.length ? f.d : f.n; this.va(v, 0); this.signe(c); return; }
     this.l.splice(this.i, 0, { t: "c", s: c }); this.i++;
   }
+  private solde(): number { return this.l.reduce((n, x) => n + (est(x, "(") ? 1 : est(x, ")") ? -1 : 0), 0); }
   /** Vrai si une parenthèse est encore ouverte avant le curseur, dans cette case. */
   private ouverte(): boolean { let n = 0; for (const x of this.l.slice(0, this.i)) { if (est(x, "(")) n++; if (est(x, ")")) n--; } return n > 0; }
   private finirCase(): void { if (this.parent()?.ou === "e") this.sortir(); }
@@ -50,6 +60,7 @@ export class Formule {
   private colle(x?: Item): boolean { return !!x && (chiffre(x) || lettre(x) || est(x, ",") || x.t === "e"); }
   /** Efface à gauche du curseur. */
   effacer(): void {
+    if (est(this.l[this.i - 1], "(") && est(this.l[this.i], ")")) { this.l.splice(--this.i, this.l[this.i + 2]?.t === "e" ? 3 : 2); return; }
     if (this.i > 0) { const x = this.l[this.i - 1]!; if (x.t === "c" || (x.t === "e" && x.e.length < 2)) { this.l.splice(--this.i, 1); return; } const c = x.t === "e" ? x.e : x.d; this.va(c, c.length); if (c.length) this.effacer(); return; }
     const p = this.parent(); if (!p) return; if (p.ou === "e") { if (!this.l.length) p.ligne.splice(p.k, 1); this.va(p.ligne, p.k); return; }
     const f = p.item as { n: Ligne; d: Ligne }; if (p.ou === "d" && f.d.length) { this.va(f.n, f.n.length); return; } if (p.ou === "n" && f.n.length) { this.va(p.ligne, p.k); return; }

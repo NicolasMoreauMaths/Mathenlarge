@@ -79,9 +79,8 @@ export class Plongee {
     this.choix = this.h.melange(sortie);
   }
   private genre(q: Question, autre?: Genre): Genre {
-    if (q.qcm) return "bulles";
     const connue = this.reglage.creatures.includes(q.starter) || this.trouvees.includes(q.starter);
-    const l: [Genre, number][] = [["coffre", 2], ["creature", connue ? 1.2 : 4]]; if (entierVise(q) !== undefined) l.push(["regle", 3]); if (morceler(q)) l.push(["pince", 12]); if (chiffres(q)) l.push(["courant", 6]); if (valeurs(q, new Hasard(1))) l.push(["photo", 4.5]);
+    if (q.qcm && !q.boutons) return "bulles"; const l: [Genre, number][] = [["coffre", 2], ["creature", connue ? 1.2 : 4]]; if (q.qcm?.length === 4) l.push(["bulles", 2.5]); if (entierVise(q) !== undefined) l.push(["regle", 3]); if (morceler(q)) l.push(["pince", 12]); if (chiffres(q)) l.push(["courant", 6]); if (valeurs(q, new Hasard(1))) l.push(["photo", 4.5]);
     const L = l.map(([g, p]) => [g, (g === autre ? p * 0.25 : p) * (g === this.mission?.sorte ? 2.5 : 1) * (g === this.dernierGenre ? .06 : 1) / (1 + 1.5 * (this.vus.get(g) ?? 0))] as const); let t = this.h.suivant() * L.reduce((a, [, p]) => a + p, 0);
     for (const [g, p] of L) if ((t -= p) <= 0) return g;
     return "coffre";

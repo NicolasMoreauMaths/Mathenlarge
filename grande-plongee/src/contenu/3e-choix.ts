@@ -1,0 +1,32 @@
+// Les réponses qui sont un mot, une notation ou une formule de tableur : on les choisit, on ne les tape pas.
+// La première proposition est la bonne. `selon` : la bonne dépend des nombres de la question, et l'ordre reste fixe.
+export type Choix = string[] | { selon: string[] };
+export const CHOIX: Record<string, Choix> = {
+  "3e-01-q8": ["un carré", "un triangle équilatéral", "un pentagone régulier", "un hexagone régulier"],
+  "3e-03-q2": { selon: ["Oui", "Non"] },
+  "3e-04-q4": { selon: ["$<$", "$=$", "$>$"] },
+  "3e-05-q10": ["un parallélogramme", "un rectangle", "un losange", "un carré"],
+  "3e-06-q4": ["Leurs angles sont égaux deux à deux", "Leurs côtés sont égaux deux à deux", "Ils ont la même aire", "Ils ont chacun un angle droit"],
+  "3e-08-q10": ["Leurs longueurs sont proportionnelles", "Leurs côtés sont égaux deux à deux", "Ils ont le même périmètre", "Ils ont chacun un angle droit"],
+  "3e-09-q10": ["un rectangle", "un losange", "un carré"],
+  "3e-10-q3": { selon: ["positif", "négatif"] }, "3e-11-q7": { selon: ["positif", "négatif"] }, "3e-29-q4": { selon: ["positif", "négatif"] },
+  "3e-10-q10": ["Non, car les points ne sont pas alignés", "Non, car la courbe passe par l'origine", "Oui, car la courbe passe par l'origine", "Oui, car la courbe monte toujours"],
+  "3e-11-q3": { selon: ["$C$", "$D$", "$E$", "$F$"] },
+  "3e-11-q10": ["parallèles, car perpendiculaires à une même droite", "perpendiculaires, car il y a des angles droits", "sécantes, car elles coupent $(AB)$", "parallèles, car $AD = BC$"],
+  "3e-12-q8": ["Pas de solution", "$x = -\\sqrt{45}$", "$x = \\sqrt{45}$ ou<br>$x = -\\sqrt{45}$", "$x = -22{,}5$"],
+  "3e-17-q10": ["un losange", "un rectangle", "un carré"],
+  "3e-19-q6": ["Bravo !", "Dommage !", "7", "score"],
+  "3e-20-q5": ["Ils ont deux angles de même mesure", "Ils ont deux côtés de même longueur", "Ils ont la même aire", "Ils ont chacun un angle droit"],
+  "3e-20-q9": ["$[AB)$", "$(AB]$", "$[AB]$", "$(AB)$"],
+  "3e-20-q10": ["un carré", "un losange qui n'est pas un carré", "un rectangle qui n'est pas un carré"],
+  "3e-22-q5": ["un cylindre", "un cône", "une boule", "un prisme droit"],
+  "3e-22-q6": { selon: ["Vrai", "Faux"] }, "3e-22-q7": { selon: ["Vrai", "Faux"] },
+  "3e-22-q10": ["un hexagone régulier", "un carré", "un pentagone régulier", "un triangle équilatéral"],
+  "3e-23-q9": ["appartient à", "n'appartient pas à", "est parallèle à", "est égal à"],
+  "3e-24-q5": { selon: ["$\\cos$", "$\\sin$", "$\\tan$"] }, "3e-26-q4": { selon: ["$\\cos$", "$\\sin$", "$\\tan$"] }, "3e-31-q5": { selon: ["$\\cos$", "$\\sin$", "$\\tan$"] },
+  "3e-27-q7": ["$\\arctan$", "$\\arcsin$", "$\\arccos$", "$\\tan$"], "3e-29-q5": ["$\\arcsin$", "$\\arccos$", "$\\arctan$", "$\\sin$"],
+  "3e-25-q10": ["<code>=3*A2+1</code>", "<code>=3*1+1</code>", "<code>=3*x+1</code>", "<code>=3*B2+1</code>"], "3e-28-q8": ["<code>=A2*B2</code>", "<code>=3*12</code>", "<code>=A1*B1</code>", "<code>=A2+B2</code>"], "3e-31-q10": ["<code>=SOMME(B2:B8)</code>", "<code>=SOMME(B2;B8)</code>", "<code>=B2:B8</code>", "<code>SOMME(B2:B8)</code>"],
+  "3e-27-q10": ["une pyramide", "un cône", "un prisme droit", "un pavé droit"],
+  "3e-28-q1": ["affine, mais pas linéaire", "linéaire", "constante", "ni linéaire, ni affine"], "3e-28-q4": ["linéaire", "affine, mais pas linéaire", "constante", "ni linéaire, ni affine"], "3e-30-q5": ["linéaire", "affine, mais pas linéaire", "constante", "ni linéaire, ni affine"],
+  "3e-32-q1": ["un disque", "un rectangle", "un carré", "un triangle"],
+};
