@@ -25,6 +25,8 @@ export const Case = z.strictObject({
   ambience: z.strictObject({
     music_mood: MusicMood,
     weather: z.enum(["rain", "snow", "fog", "none"]).describe("ce que l'on voit par les fenêtres et dehors ; none : pas de fenêtre"),
+    mood: Id.describe("la lumière et le temps qu'il fait, parmi moods.json"),
+    beacon: z.strictObject({ x: z.number(), y: z.number(), radius: z.number().min(1).max(40) }).optional().describe("un phare qui tourne"),
     sounds: z.array(AmbienceSound).min(1).describe("dans les pièces qui n'ont pas les leurs"),
   }),
   briefing: z.array(Text).min(2).describe("le mot d'ouverture, paragraphe par paragraphe"),

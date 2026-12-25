@@ -14,7 +14,7 @@ function readJson(path: string): unknown {
 export function loadContent(): RawContent {
   const folder = (name: string) => readdirSync(join(DATA, name)).filter((f) => f.endsWith(".json")).sort().map((f) => ({ file: `${name}/${f}`, data: readJson(join(DATA, name, f)) }));
   const one = (name: string) => readJson(join(DATA, name + ".json"));
-  return { cases: folder("cases"), replays: folder("replays"), achievements: one("achievements"), rules: one("rules"), settings: one("settings"), tools: one("tools"), audio: one("audio"), texts: one("texts"), guide: one("guide"), sprites: one("sprites"), lights: one("lights"), lessons: one("lessons"), voices: one("voices"), mystery: one("mystery"), career: one("career") };
+  return { cases: folder("cases"), replays: folder("replays"), achievements: one("achievements"), rules: one("rules"), settings: one("settings"), tools: one("tools"), audio: one("audio"), texts: one("texts"), guide: one("guide"), sprites: one("sprites"), lights: one("lights"), moods: one("moods"), lessons: one("lessons"), voices: one("voices"), mystery: one("mystery"), career: one("career") };
 }
 /** Les images annoncées par sprites.json qui ne sont pas dans le dossier images/ */
 export function missingImages({ objects, textures, figures }: Sprites): string[] {
