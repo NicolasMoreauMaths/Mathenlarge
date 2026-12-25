@@ -1,5 +1,5 @@
 // Le déroulé des chapitres : chaque partie peut être reprise plus tard.
-import * as X from './texte.js';import * as Y from './texte1.js';import {enquete} from './carnet.js';import {clip,EN} from './recit.js';
+import * as X from './texte.js';import * as Y from './texte1.js';import * as Z3 from './texte3.js';import * as Z4 from './texte4.js';import {enquete} from './carnet.js';import {compte,tri} from './compte.js';import {roue} from './roue.js';import {clip,EN} from './recit.js';
 export function chapitres(J){const {P,S,$,montre,joue,sons,zoom,repondre,observer,phrase,defile}=J,F=P.faits,quai=(d,x)=>d?J.lieu('quai',x):0;
 const regle=()=>"<h3>Ce que j'ai compris dimanche</h3><table><tr><th>J'appuie (s)</th><td>2</td><td>4</td></tr><tr><th>Je recule (s)</th><td>30</td><td>60</td></tr></table><p>Si je relâche trop tôt ou trop tard, je rate le moment.</p>";
 const ch1=[
@@ -35,5 +35,31 @@ const ch2=[
  async d=>{await lac(d);sons.musique('guitare');await J.garde(enquete(P.classe));J.repos()},
  async d=>{await lac(d);sons.musique('guitare');await joue(X.DEFI);await convaincre()},
  async d=>{await lac(d);if(d)await joue([{cadre:'duo',ra:'sam',rs:'alix',d:.3}]);await joue(X.VAINCU);F.c2=await J.trancher('Le défendre|devant tout le monde','Garder|son secret',async c=>{await joue(X.FINS[c][F.confiance||'crois']);await joue(X.FINS.fin[c])})},
- async d=>{sons.musique('aube');if(F.c2=='A'){await J.lieu('hall','Mardi, 8 h');await joue(X.HALL)}else{await J.lieu('soir','Mardi, 20 h');await joue(X.SOIR);await J.discussion('Sam',[['vocal','']],null,null);if(P.photo)await zoom(P.photo,"Dimanche. C'était il y a deux jours.");await joue(X.SOIR2)}await joue(X.CASSETTE)}];
-return {1:{jour:'Dimanche',titre:'Trois euros',parts:ch1,bilan:()=>[Y.BILAN1[F.c1]]},2:{jour:'Lundi',titre:'Quatre minutes',parts:ch2,bilan:()=>[X.BILAN[F.groupe],X.BILAN[F.confiance],X.BILAN[F.c2]].filter(Boolean)}}}
+ async d=>{sons.musique('aube');if(F.c2=='A'){await J.lieu('hall','Mardi, 8 h');await joue(X.HALL)}else{await J.lieu('soir','Mardi, 7 h 30');await joue(X.SOIR);await J.discussion('Sam',[['vocal','']],null,null);if(P.photo)await zoom(P.photo,"Dimanche. C'était il y a deux jours.");await joue(X.SOIR2)}await joue(X.CASSETTE)}];
+// chapitre 3, mardi : la boîte de talons
+const c2=()=>F.c2||'B',gym=async d=>{if(d)await J.lieu('pluie','Mardi, 17 h');sons.musique('doute','pluie')};
+const ch3=[
+ async()=>{sons.musique('doute','pluie');await J.lieu('pluie','Mardi, 17 h');await joue(Z3.ARRIVEE(c2()));const L=[{id:'prix',t:'les prix',p:[.02,1.78,-4.3]},{id:'cahier',t:'le cahier',p:[1.5,.8,-2.65]},{id:'boite',t:'une boîte',p:[1.0,1.2,-2.4]},{id:'ines',t:'Inès',p:[.36,1.62,0]}],Z={prix:['prix.webp',"L'affiche de la tombola."],cahier:['cahier.webp',"Le cahier d'Inès."],boite:['talons.webp',"Les talons : le bout de ticket qu'on garde quand on en vend un."]};
+  await joue([{cadre:'large',ra:'loin',ri:'loin',d:.1}]);for(;;){const c=await observer(L);if(Z[c])await zoom(...Z[c]);await joue(Z3.VU[c]);if(L[0].vu&&L[1].vu&&L[2].vu)break}
+  await phrase(Z3.D_OU(P.classe));await joue([{cadre:'alix',ra:'bas',ha:'surpris',d:.3},{pense:1,x:"150 tickets, tous à 5 euros. Il y a quelque chose qui cloche."}]);for(;;){const r=await repondre(Z3.QUOI);await joue(Z3.QUOI_REP[r]);if(r=='adulte')break}},
+ async d=>{await gym(d);await J.garde(compte(P.classe));J.repos()},
+ async d=>{await gym(d);await joue(Z3.FERME);for(;;){const n=J.h()-1,r=await repondre(Z3.DEMANDE);if(r=='pari')break;await joue([...Z3.DEHORS[r],{d:.4}]);await defile(n,.9)}
+  await joue(Z3.PARI);await J.garde(tri(J.attendre));J.repos();await joue(Z3.JUSTE);await phrase(Z3.ECART)},
+ async d=>{await gym(d);await joue(Z3.AVEU(c2()));F.c3=await J.trancher("Le dire|à tout le monde","Lui laisser|jusqu'à jeudi",async c=>{await joue(Z3.FINS[c])})},
+ async d=>{if(F.c3=='A'){await gym(d);await joue([{cadre:'seule',ra:'bas',ha:'triste',d:.3}]);F.g3=await J.discussion(P.classe==3?'La 3e B':'La 4e B',Z3.GROUPE,[['stop',"Arrêtez. Elle s'est trompée."],['rien','Ne rien écrire']],Z3.GROUPE_REP);sons.musique('aube');await J.lieu('couloir','Mercredi, 8 h');await joue(Z3.COULOIR(c2()))}
+  else{sons.musique('aube');if(c2()=='A')await J.lieu('couloir','Mercredi, 8 h');else await J.lieu('lac','Mardi, 19 h');await joue(Z3.MENTIR[c2()])}await joue(Z3.CASSETTE)}];
+// chapitre 4, mercredi : la roue de Mado
+const foire=async d=>{S.roue.penche=1;if(d)await J.lieu('foire','Mercredi, 18 h 30');sons.musique('foire','foule')},Q=roue(J);
+const choisir=async(n,O,suite)=>{await joue([{cadre:'alix',ra:'bas',ha:'inquiet',d:.2},{pense:1,x:suite}]);for(;;){const i=J.h()-1,r=await repondre(O);if(r=='encore')return;await joue([...Z4.TROP_VITE[n],{d:.3}]);await defile(i,1)}};
+async function plaider(){const O=Z4.OBJECTIONS;for(let k=0;k<O.length;k++){const o=O[k];$('num').textContent=`Mado, objection ${k+1} sur ${O.length}`;montre('num',1);await joue([{cadre:'mado',q:'Mado',x:o.q,hm:'joueur',rm:'alix',ra:'mado'}]);
+  for(;;){const c=await J.main(Z4.CARTES,o.aide,o.q,{qui:'Mado',quoi:'Quoi lui répondre ?'});if(c==o.bon){sons.jouer('crayon-1');await joue(o.suite);break}const i=J.h()-1;await joue([{cadre:'alix',q:'Alix',x:Z4.CARTES[c].dit,ra:'mado',ha:'decide'},{cadre:'mado',q:'Mado',x:o.faux[c],hm:'joueur',rm:'alix'}]);await J.attendre(.2);await defile(i,.9)}}montre('num',0)}
+const ch4=[
+ async()=>{S.roue.penche=1;S.roue.a=45*3+8;sons.musique('foire','foule');await J.lieu('foire','Mercredi, 18 h 30');await joue(Z4.ARRIVEE(F.c3));const L=[{id:'roue',t:'la roue',p:[.92,1.95,-1.6]},{id:'lots',t:'les lots',p:[-.2,2.0,-2.4]},{id:'noe',t:'Noé',p:[.12,.98,.1]},{id:'mado',t:'Mado',p:[.86,1.12,-.35]}];
+  await joue([{cadre:'foire',ra:'roue',rn:'bas',rm:'alix',d:.1}]);for(;;){const c=await observer(L);await joue(Z4.VU[c]);if(L[0].vu&&L[2].vu)break}await joue(Z4.JOUE)},
+ async d=>{await foire(d);await Q.entrer(0);await Q.main();Q.dire('À ce rythme, je suis là toute la nuit. La bande peut aller plus vite.');await Q.bouton("Laisser filer jusqu'à 8");await Q.filer(8,2.6);await phrase(Z4.PROBA(P.classe));await Q.attendu(8);await J.attendre(1);Q.sortir();await choisir(8,Z4.CHOIX8,"Huit parties, zéro étoile. J'en attendais une.")},
+ async d=>{await foire(d);await Q.entrer(8);await Q.bouton("Laisser filer jusqu'à 40");await Q.filer(40,4);await Q.attendu(40);await J.attendre(1);Q.sortir();await choisir(40,Z4.CHOIX40,"Quarante parties, zéro étoile. J'en attendais cinq.");
+  await Q.entrer(40);await Q.bouton("Laisser filer jusqu'à 200");Q.montrerCourbe();const h=(a,b)=>a+Math.floor(Math.random()*(b-a));await Q.filer(200,8,[h(52,64),h(92,104),h(138,150),h(178,192)]);await Q.attendu(200);if(P.classe==3){await Q.bouton('Comparer avec des roues justes');await Q.juste()}await Q.lire(Z4.FREQ(P.classe));await J.attendre(1);Q.sortir();await joue(Z4.SUR)},
+ async d=>{await foire(d);if(d)await joue([{cadre:'foire',ra:'mado',rm:'alix',rn:'alix',d:.4}]);await plaider();await joue(Z4.AVEU);F.c4=await J.trancher('La signaler|à la mairie','La laisser|réparer sa roue',async c=>{await joue(Z4.FINS[c])})},
+ async()=>{if(F.c4=='A'){sons.musique('aube');await J.lieu('soir','Jeudi, 7 h');await joue(Z4.MATIN);sons.jouer('arret');await zoom('etoile.webp','Devant ma porte : la case gagnante.');await joue(Z4.MATIN2)}else{S.roue.penche=0;sons.musique('matin');await J.lieu('nuit','Mercredi, 21 h');await joue(Z4.NUIT);const g=await Q.libre();await joue(Z4.LIBRE[g?'oui':'non'])}await joue(Z4.CASSETTE)}];
+return {1:{jour:'Dimanche',titre:'Trois euros',parts:ch1,bilan:()=>[Y.BILAN1[F.c1]]},2:{jour:'Lundi',titre:'Quatre minutes',parts:ch2,bilan:()=>[X.BILAN[F.groupe],X.BILAN[F.confiance],X.BILAN[F.c2]].filter(Boolean)},
+ 3:{jour:'Mardi',titre:'Cent cinquante talons',parts:ch3,bilan:()=>[Z3.BILAN[F.c3=='A'?'A':'B'+c2()],F.c3=='A'?Z3.BILAN[F.g3]:0].filter(Boolean)},4:{jour:'Mercredi',titre:'Une chance sur huit',parts:ch4,bilan:()=>[Z4.BILAN[F.c4]]}}}
