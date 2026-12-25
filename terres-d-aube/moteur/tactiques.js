@@ -1,8 +1,8 @@
 // Les tactiques : une par type de Familier. Chacune se lance avec un petit défi de maths, joué dans la scène. Quand l'adversaire lance la sienne, le même défi permet de la déjouer.
 // Textes, effets, niveaux : contenu/tactiques.json. Les objets peints : atelier/tactiques.py.
 // Un geste = monter() (les objets), placer() (selon l'écran), juger() (rend [juste, nombres pour le texte]), montrer() (la bonne réponse, après une erreur).
-import * as T from '../lib/bibliotheques.js';import {el,fr,ico,frac} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';
-const pause=ms=>new Promise(r=>setTimeout(r,ms)),lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k,PI=Math.PI,de=L=>L[Math.random()*L.length|0],entre=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),melange=L=>{L=[...L];for(let i=L.length;i>1;){const j=Math.random()*i--|0;[L[i],L[j]]=[L[j],L[i]]}return L},egal=(a,b)=>Math.abs(a-b)<1e-6;
+import {Reglages} from './reglages.js';import * as T from '../lib/bibliotheques.js';import {el,fr,ico,frac} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';
+const pause=Reglages.pause,lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k,PI=Math.PI,de=L=>L[Math.random()*L.length|0],entre=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),melange=L=>{L=[...L];for(let i=L.length;i>1;){const j=Math.random()*i--|0;[L[i],L[j]]=[L[j],L[i]]}return L},egal=(a,b)=>Math.abs(a-b)<1e-6;
 // Jusqu'aux millièmes (fr() s'arrête aux centièmes).
 const num=v=>String(Math.round(v*1000)/1000).replace('.',',');
 const parties=L=>L.reduce((P,x)=>[...P,...P.map(p=>[...p,x])],[[]]),somme=L=>L.reduce((a,b)=>a+b,0);
@@ -171,5 +171,6 @@ class Etoiles extends Defi{
 }
 const GESTES={braises:Braises,source:Source,feuilles:Feuilles,foudre:Foudre,prisme:Prisme,mur:Mur,plumes:Plumes,etoiles:Etoiles};
 // Joue la tactique de a contre d. contre = c'est l'adversaire qui la lance : réussir, c'est la déjouer. Rend {ok, …nombres}.
-export async function defier(D,{a,d,contre=false,palier}){const TA=D.J.D.tactiques,t=TA.types[a.type],p=palier??TA.paliers.filter(n=>a.niv>=n).length;for(const n of['star_08','halo','flame_05','spark_05','magic_03'])D.J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
-  const g=D.defi=new GESTES[t.geste](D,{a,d,t,contre,palier:Math.min(2,p),type:a.type}),r=await g.jouer();r.fermer=async()=>{if(contre?!r.ok:r.ok){g.mot.style.opacity=0;await g.lancer(t.effet.sur=='lui'?a:d)}await g.fermer()};return r}
+// type, t, cible : pour s'en servir ailleurs que dans une tactique (moteur/chaines.js).
+export async function defier(D,{a,d,contre=false,palier,type=a.type,t=D.J.D.tactiques.types[type],cible}){const TA=D.J.D.tactiques,p=palier??TA.paliers.filter(n=>a.niv>=n).length;for(const n of['star_08','halo','flame_05','spark_05','magic_03'])D.J.eff[n]??=await T.Assets.load(`images/effets/${n}.webp`);
+  const g=D.defi=new GESTES[t.geste](D,{a,d,t,contre,palier:Math.min(2,p),type}),r=await g.jouer();r.fermer=async()=>{if(contre?!r.ok:r.ok){g.mot.style.opacity=0;await g.lancer(cible||(t.effet.sur=='lui'?a:d))}await g.fermer()};return r}

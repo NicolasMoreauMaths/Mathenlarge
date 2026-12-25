@@ -1,15 +1,16 @@
 // Les questions vues par le jeu : nature de la réponse, thème, variante de nombres.
 import { estJuste } from "./correction.ts";
+import type { Modele } from "./forme.ts";
 import type { Hasard } from "./hasard.ts";
 
-export interface Brute { id: string; t: string; e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; fc?: string; wide?: boolean; ordre?: boolean; boutons?: boolean; avant?: string; apres?: string; egales?: boolean; juge?: (reponse: string) => boolean }
+export interface Brute { id: string; t: string; e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; fc?: string; wide?: boolean; ordre?: boolean; boutons?: boolean; avant?: string; apres?: string; egales?: boolean; exact?: boolean; dec?: boolean; juge?: (reponse: string) => boolean; /** Les cases à remplir, les étiquettes ou les nombres à cocher, quand la question les donne elle-même. */ modele?: Modele }
 /** Les propositions d'une question : la première est la bonne. `selon` : la bonne dépend des nombres, et l'ordre reste fixe. */
 export type Choix = string[] | { selon: string[] };
 export interface Starter { id: string; n: number; questions: Brute[] }
 export interface Question extends Brute { starter: number; theme: string; famille: Famille; aide?: string; variante: boolean }
 export type Famille = "calcul" | "fractions" | "pourcentages" | "litteral" | "equations" | "fonctions" | "geometrie" | "mesures" | "stats" | "programme" | "reperage" | "proportion";
 export type Clavier = "nombre" | "maths" | "mots";
-export interface Niveau { id: string; chapitre: string; starters: Starter[]; aides: Record<string, string>; variantes: Record<string, (h: Hasard) => Pick<Brute, "e" | "a" | "d" | "rep" | "qcm" | "f" | "juge">>; choix?: Record<string, Choix> }
+export interface Niveau { id: string; chapitre: string; starters: Starter[]; aides: Record<string, string>; variantes: Record<string, (h: Hasard) => Pick<Brute, "e" | "a" | "d" | "rep" | "qcm" | "f" | "apres" | "juge" | "modele">>; choix?: Record<string, Choix>; themes?: Record<string, [Famille, string]>; creatures?: Record<number, [nom: string, texte: string]> }
 
 const FAMILLES: [RegExp, Famille, string][] = [
   [/numération|écriture décimale/i, "calcul", "Numération"], [/logique|vrai \/ faux/i, "calcul", "Logique"], [/euclid/i, "calcul", "Division"], [/multiples/i, "calcul", "Multiples"], [/échelle/i, "proportion", "Proportionnalité"],
@@ -20,16 +21,17 @@ const FAMILLES: [RegExp, Famille, string][] = [
   [/puissance|scientif/i, "calcul", "Puissances"], [/divis|arithm/i, "calcul", "Diviseurs et nombres premiers"], [/relatif|signe/i, "calcul", "Nombres relatifs"],
   [/géom|angle|symét|translat|rotat|homoth|cercle|segment|section|notation|solide|parallélo/i, "geometrie", "Géométrie"],
 ];
-export function famille(t: string): [Famille, string] { for (const [r, f, nom] of FAMILLES) if (r.test(t)) return [f, nom]; return ["calcul", "Calcul"]; }
+/** Famille et thème d'une question. `themes` : les noms propres à un niveau, quand un même mot y désigne autre chose. */
+export function famille(t: string, themes?: Niveau["themes"]): [Famille, string] { if (themes?.[t]) return themes[t]; for (const [r, f, nom] of FAMILLES) if (r.test(t)) return [f, nom]; return ["calcul", "Calcul"]; }
 
 /** Ce que le jeu change à une question de la page : la façon de répondre, l'unité déjà écrite, très rarement l'énoncé (un programme redessiné, une coquille). */
-export type Adaptation = Partial<Pick<Brute, "rep" | "e" | "a" | "f" | "avant" | "apres" | "juge" | "qcm">>;
+export type Adaptation = Partial<Pick<Brute, "d" | "rep" | "e" | "a" | "f" | "avant" | "apres" | "juge" | "qcm" | "modele">>;
 /** Applique ces changements. Une réponse donnée ici remplace le QCM de la page ; les fractions égales sont acceptées, sauf s'il faut simplifier. */
 export function adapter(starters: Starter[], l: Record<string, Adaptation>): Starter[] {
-  return starters.map((s) => ({ ...s, questions: s.questions.map((q) => { const c = l[q.id], { qcm, ...sans } = q, r: Brute = c?.rep ? { ...sans, ...c } : { ...sans, ...(qcm ? { qcm } : {}), ...c }; return r.rep && !/simplifier|irréductible/i.test(q.e) ? { ...r, egales: true } : r; }) }));
+  return starters.map((s) => ({ ...s, questions: s.questions.map((q) => { const c = l[q.id], { qcm, ...sans } = q, r: Brute = c?.rep ? { ...sans, ...c } : { ...sans, ...(qcm ? { qcm } : {}), ...c }; return r.rep && !q.exact && !/simplifier|irréductible/i.test(q.e) ? { ...r, egales: true } : r; }) }));
 }
 export function preparer(q: Brute, starter: number, niveau: Niveau, h: Hasard, change: boolean): Question {
-  const [f, theme] = famille(q.t), v = change ? niveau.variantes[q.id]?.(h) : undefined;
+  const [f, theme] = famille(q.t, niveau.themes), v = change ? niveau.variantes[q.id]?.(h) : undefined;
   const { d: _d, ...sans } = q;
   return choisir({ ...(v ? { ...sans, ...v } : q), ...habit(q), starter, theme, famille: f, variante: !!v, ...(niveau.aides[q.id] ? { aide: niveau.aides[q.id]! } : {}) }, niveau.choix?.[q.id]);
 }

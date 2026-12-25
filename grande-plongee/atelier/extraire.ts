@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/contenu");
-export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html" };
+export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html", "6e": "6emelestarterfinal.html", "2nde": "2ndelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
   "3e-32-q5": "Paris : la réponse attendue (45° N ; 5° E) est plus loin de la vraie position que la proposition (50° N ; 2° E)",
@@ -21,7 +21,7 @@ export function entre(texte: string, debut: string, fin: string): string {
 }
 export function lire(fichier: string) {
   const html = readFileSync(join(ICI, "../..", fichier), "utf8");
-  const source = entre(html, "const FIG = {", "const PROGRESS_KEY");
+  const source = entre(html, html.includes("const FIG = {") ? "const FIG = {" : "const STARTERS = [", "const PROGRESS_KEY");
   const starters = runInNewContext(`${source}\n;JSON.stringify(STARTERS.filter(s => !s.isVrac))`, { Math, document: { documentElement: {} } }) as string;
   const correcteur = entre(html, "function foldAccents(s){", "/* ============================================================\n   LANCEMENT / MOTEUR DU QUIZ");
   return { html, starters: JSON.parse(starters) as { id: string; numero: string; questions: Record<string, unknown>[] }[], correcteur };
@@ -29,7 +29,7 @@ export function lire(fichier: string) {
 /** Règles CSS de la page qui servent aux classes présentes dans les questions, limitées à la fiche du jeu. */
 function styles(html: string, contenu: string): string {
   const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
-  const classes = new Set([...contenu.matchAll(/class=\\?["']([^"'\\]+)/g)].flatMap((m) => m[1]!.split(/\s+/)).concat("qc-fig")), sortie: string[] = [];
+  const classes = new Set([...contenu.matchAll(/class=\\?["']([^"'\\]+)/g)].flatMap((m) => m[1]!.split(/\s+/)).concat("qc-fig", "val-table")), sortie: string[] = [];
   const vars = entre(css, ":root{", "}").slice(6);
   sortie.push(`.fiche{${vars.replace(/\s+/g, " ")}}`);
   for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {

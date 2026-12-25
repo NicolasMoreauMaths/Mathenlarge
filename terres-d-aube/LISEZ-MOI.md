@@ -42,6 +42,14 @@ Tout est dans `moteur/ecran.js` :
 
 Pour essayer : `?direct` saute l'introduction, `?direct&zone=halle&etape=11&familier=flotin&jour=1&ou=0.4,-6` commence à Halle-Grain, `?direct&zone=route1&etape=4&familier=braisot&avec=flotin,pousselin&sac&vars=demo_vue,soigneuse_vue` commence sur la Route 1 avec trois Familiers, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo`, `revanche`, `demo`, `sauvage`, `brouilleur`, `marchand`, `revanche2` ou `anselme` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
 
+## Le premier Familier
+
+`moteur/premier.js`, textes et durées dans `contenu/partie.json` → `premier`. Un rideau de quelques secondes qu'on ne peut pas passer, aucun Familier sélectionné d'avance, puis une confirmation dont les boutons ne s'allument qu'après un instant. Ne pas revenir à un panneau posé à la place du dialogue : on choisissait sans le vouloir.
+
+## Les sons
+
+`moteur/sons.js`. L'iPhone ignore le volume d'une balise audio : les bruits passent toujours par Web Audio. Une musique coupée, ou quittée pour un combat, reprend où elle en était. Pas de bruit aigu ou métallique sur ce qui se répète (dialogues, boutons).
+
 ## Les duels
 
 Le premier duel contre Malo arrive juste après le choix du Familier. Au village, Malo propose ensuite une revanche chaque fois qu'on lui parle.
@@ -126,7 +134,7 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 
 **Argent.** L'élève en gagne aux duels (`duels.json` → `prime`, en centièmes d'écu, une seule fois par duel) et en ramasse sur les chemins (`partie.json` → `tresors`). Il le dépense chez Gaspard, le colporteur, en payant avec de vraies pièces.
 
-**L'expérience.** Tous les Familiers de l'équipe reçoivent la même part, même ceux qui n'ont pas combattu et ceux qui sont à terre (`familiers.json` → `regles` → `experience` → `partage` : 1 = la même part, 0.5 = la moitié). L'équipe reste donc homogène, et les dresseurs sont réglés pour cela. À partir du niveau 22, il faut un peu plus d'expérience par niveau (`palier`). Aux niveaux 30 et 42, la meilleure attaque gagne en puissance (`renforts`). Le voyage doit se finir vers le niveau 52.
+**L'expérience.** Tous les Familiers de l'équipe reçoivent la même part, même ceux qui n'ont pas combattu et ceux qui sont à terre (`familiers.json` → `regles` → `experience` → `partage` : 1 = la même part, 0.5 = la moitié). L'équipe reste donc homogène, et les dresseurs sont réglés pour cela. Au refuge, un Familier ne gagne rien ; quand il revient dans l'équipe, il gagne 20 % d'expérience en plus par niveau de retard sur la moyenne des autres, 300 % au plus (`experience.retour`). Le bonus fond à mesure qu'il les rattrape, puis s'arrête. À partir du niveau 22, il faut un peu plus d'expérience par niveau (`palier`). Aux niveaux 30 et 42, la meilleure attaque gagne en puissance (`renforts`). Le voyage doit se finir vers le niveau 52.
 
 **Vérifier l'équilibre.** `node outils/equilibre.mjs 300` joue 300 fois toute l'aventure avec les vraies règles. Il compare trois élèves (compte juste, se trompe parfois, répond au hasard), avec 2, 5 ou 10 duels sauvages par chapitre. Résultat attendu : ceux qui comptent juste gagnent presque toujours. Ceux qui se trompent parfois gagnent la plupart des duels, mais les champions leur résistent (environ 60 à 90 % de réussite du premier coup). Ceux qui répondent au hasard perdent souvent contre les champions : ils doivent s'entraîner dans les hautes herbes, ou calculer pour de bon.
 
@@ -220,6 +228,24 @@ Le dernier chapitre (étapes 49 à 61). De jour, le Tournoi ; le soir, le banque
 - **Le public** (`duels.json` → `public`, `moteur/public.js`) : les spectateurs des gradins, dans le monde et pendant les duels du Tournoi. Leur planche est fabriquée par `outils/public.py` ; la relancer quand on ajoute des habitants.
 - **Le ciel** : de l'étape 0 à l'étape 60, l'heure de l'île suit l'histoire (`partie.json` → `ciel_fige`, `soir`). Ensuite, le bouton nuit ou aube revient.
 - **Le générique** : `partie.json` → `generique`.
+
+## L'Aubélion et la nuit revenue
+
+L'histoire tient dans une variable de `histoire.ink`, `aubelion` : 0 rien, 1 aperçu au bord du lac de Mirelac, 2 il suit l'élève, 3 capturé par Vesper, 4 libre.
+
+- **Avant** : des mèches dorées (`meche_or`) sont posées sur les routes (`partie.json` → `tresors`), Ysée en parle, et un premier rêve arrive dans la diligence de Givrepic (`partie.json` → `reves`, ordre `>>> reve nom`).
+- **La confiance** (`gestes.json` → `pattes`) : la symétrie du bassin de Lise, jouée avec lui. C'est le même jeu, seules les données changent (`"jeu": "bassin"`).
+- **La nuit** (`partie.json` → `nuit_noire`, `moteur/nuit.js`) : tant que `aubelion` vaut 3, il fait nuit dans tout le pays, le bouton du ciel disparaît, les sauvages gagnent `sauvages` niveaux (sauf sous terre : `dedans`), et chaque habitant dit une phrase inquiète, une seule fois (`mots`, rangés par passage de l'histoire). Un lieu sans peinture de nuit est assombri par le moteur ; pour les duels, `duels.json` → `nuits` dit quelles arènes ont leur propre nuit.
+- **Les chaînes** (`tactiques.json` → `regles` → `chaines`, `moteur/chaines.js`) : le dernier duel. On ne frappe pas l'Aubélion, on défait cinq chaînes, une par Emblème, avec les défis de maths des tactiques. Moins il en reste, moins il frappe fort. Une chaîne défaite le reste après une défaite, et les défis deviennent plus faciles au deuxième essai.
+- **Son image** : `outils/renard.py` et `outils/aubelion.sh` (un renard libre, remis aux proportions des Familiers).
+- **Pour essayer** : `?direct&zone=mirelac&etape=41&vars=aubelion:1&ou=-3,28.6&niveau=38&familier=flotin&jour=1`, ou `?duel=aubelion&etape=59&familier=flotin&niveau=54` pour le duel.
+- Une partie déjà plus loin que Mirelac n'est pas replongée dans la nuit : le Faussaire sort l'Aubélion au Sanctuaire, et le texte s'adapte.
+
+## La halte, le refuge, les réglages
+
+- **La halte** (`moteur/halte.js`, `partie.json` → `halte`) : poser le camp n'importe où dehors et soigner l'équipe, avec des braises que l'on regagne.
+- **Le refuge** (`moteur/refuge.js`, `partie.json` → `refuge`) : les Familiers qui ne sont pas dans l'équipe y vivent. Quand l'équipe est complète, une capture demande tout de suite qui prend la place de qui.
+- **Les réglages** (`moteur/reglages.js`, `partie.json` → `reglages`) : vitesse des dialogues, vitesse des combats, couleur du cadre des dialogues. Ils sont gardés sur l'appareil.
 
 ## La loupe des PV
 

@@ -157,6 +157,16 @@ VAR banquet_vu = false
 VAR malo_f_vu = false
 VAR gradins_vus = false
 VAR ines_t_vue = false
+// L'Aubélion : 0 rien, 1 aperçu au bord du lac, 2 il suit l'élève, 3 capturé (la nuit retombe), 4 libre.
+VAR aubelion = 0
+VAR lueur_vue = false
+VAR vesper_lac_la = false
+VAR reve_collines = false
+VAR reve_cage = false
+VAR faussaire_battu = false
+VAR chaines_vues = false
+VAR chaines_cassees = 0
+VAR chaines_essais = 0
 VAR urne_vue = false
 VAR remi_t_vu = false
 VAR octave_vu = false
@@ -323,6 +333,7 @@ Habitante : Le puits est presque vide. Il faut 1 verre d'eau par fleur, et pas u
 { etape > 3 && etape < 9: Ysée : Le voleur est monté vers le belvédère. Prends des forces chez la Soigneuse avant de l'affronter.}
 { etape >= 9 && etape < 14: Ysée : Tu as réveillé le soleil, {prenom}. Il manque encore des éclats, mais pour ce matin, profite de la lumière.}
 { etape >= 14 && etape < 21: Ysée : Halle-Grain, et maintenant la grotte ? Écoute bien, là-bas. Et recompte ce que dit l'écho.}
+{ etape >= 9 && etape < 41: Ysée : Si tu trouves des poils dorés sur la route, garde-les. Une vieille histoire raconte qu'une petite bête marche devant le soleil, chaque matin, pour lui montrer le chemin.}
 { etape >= 21 && etape < 34: Ysée : Vesper... Je connais ce nom. Elle calcule vite, et elle ment encore plus vite. Vérifie toujours avant de la croire.}
 { etape >= 34: Ysée : Malo m'a tout raconté. Le Tournoi avancé, et personne pour me dire pourquoi. Je n'aime pas ça. Continue, moi je cherche dans mes vieux registres.}
 -> END
@@ -1518,6 +1529,16 @@ Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je
     >>> voyager route3 0 -18.6 4
     -> arrivee_col
 }
+{ etape == 27 && not reve_collines:
+    ~ reve_collines = true
+    La diligence se balance. Tes yeux se ferment tout seuls...
+    >>> reve collines
+    Tu marches sur une colline. Devant toi trotte une petite bête dorée. À chacun de ses pas, l'herbe s'allume.
+    Derrière elle, très haut, le soleil suit. Comme un gros chien au bout d'une ficelle.
+    Elle se retourne. Elle te regarde longtemps. On dirait qu'elle veut te demander quelque chose.
+    >>> reve fin
+    Un cahot te réveille. Dehors, il neige.
+}
 >>> voyager givrepic 0 -18.4 0
 -> arrivee_givre
 
@@ -2225,16 +2246,88 @@ Alba : Mais personne n'est venu ! Personne, sauf... un monsieur très poli, la s
 Alba : Il voulait « vérifier » la Pierre, pour le Conseil. Il a recompté mes pétales trois fois. J'ai trouvé ça charmant.
 Un monsieur très poli, qui recompte tout trois fois, et qui vient de la part du Conseil...
 Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre quelque part, c'est là-bas. Va voir Nérine, au bout du quai : sa barque descend jusqu'à la mer !
+Alba : Oh. Attends. Tu as vu, au bord de l'eau, juste après le bassin de Lise ? Il y a une lumière. Et ça, ce n'est pas un reflet. Je les connais tous.
+~ aubelion = 1
 >>> plan jeu
->>> objectif sablier
+>>> objectif lueur
 >>> fin reflet
 -> END
 
 // =============== CHAPITRE 8 : PORT-SABLIER ===============
+=== lueur ===
+{ aubelion != 1: -> END }
+{ not lueur_vue:
+    ~ lueur_vue = true
+    >>> plan lueur
+    Au bord de l'eau, une petite bête boit. Elle est dorée, et le lac brille tout autour d'elle.
+    { reve_collines: C'est elle. C'est la petite bête de ton rêve. }
+    Elle t'entend. Elle recule d'un pas. Puis elle lève une patte, et elle te regarde.
+    Tu recules d'un pas, toi aussi. Tu lèves la main. Elle penche la tête : tu viens de faire son reflet !
+- else:
+    La petite bête est toujours là. Elle a poussé un éclat brillant du bout du museau. Elle t'attend.
+}
+>>> defi pattes
+{ not victoire:
+    Elle se couche au bord de l'eau, le menton sur les pattes. Elle a tout son temps.
+    >>> plan jeu
+    >>> reculer -3.4 28.6
+    -> END
+}
+>>> plan lueur
+Elle vient renifler ta main. Son ventre est chaud, comme une pierre au soleil. Dedans, quelque chose brille doucement.
+>>> trouvaille
+Lise : Un Aubélion ! Je croyais que c'était une histoire pour les enfants. On dit qu'il marche devant le soleil, chaque matin, pour lui montrer le chemin.
+Lise : Il ne suit jamais personne. Jamais. ... Enfin, jusqu'à aujourd'hui.
+~ aubelion = 2
+>>> actualiser
+>>> plan jeu
+>>> objectif quai_ensemble
+-> END
+
+=== vesper_lac ===
+{ aubelion != 2: -> END }
+>>> plan cage
+>>> reculer -1.0 7.7
+>>> devancer 0.6 8.8
+L'Aubélion trotte devant toi. Et puis il s'arrête. Ses oreilles se dressent. Il regarde un endroit où il n'y a personne.
+~ vesper_lac_la = true
+>>> surgir vesper
+Vesper : Bonjour, {prenom}. Ne bouge surtout pas. Tu fais ça très bien.
+Vesper : Dix nuits que je cours derrière lui. Dix ! Il ne se laisse approcher par personne. Et toi, tu lui montres trois cailloux, et il te suit comme un canard.
+Vesper : Je n'ai eu qu'à te suivre, toi.
+>>> capturer
+L'Aubélion pousse un tout petit cri. Il ne regarde pas la cage. Il ne regarde pas Vesper. Il te regarde.
+Vesper : Des barreaux d'ombre. Plus il brille, plus ils serrent. Mon patron sera ravi : avec les Pierres et lui, plus de matin sans sa permission.
+Vesper : Ne fais pas cette tête. Tu lui as appris une chose très utile. Il ne faut faire confiance à personne.
+>>> emporter
+~ aubelion = 3
+>>> plan nuit_lac
+>>> nuit
+Le soleil pâlit, comme une bougie qu'on couvre avec la main. Un oiseau s'arrête au milieu de sa chanson. Et il fait nuit.
+Pas seulement ici. Partout. Même dans les villages où tu avais ramené le jour.
+>>> actualiser
+>>> plan jeu
+Nérine : {prenom} ! J'ai tout vu, et je n'ai rien pu faire. Son bateau est déjà loin. Il file vers la mer.
+Nérine : Écoute-moi. Il t'a choisi, toi. Il te regardait parce qu'il sait que tu vas venir. Alors viens. Ma barque est prête.
+>>> soigner
+>>> objectif sablier
+>>> fin nuit
+-> END
+
 === nerine_barque ===
 // La barque de Nérine : elle relie Mirelac et Port-Sablier, dans les deux sens.
+// L'Aubélion d'abord : une partie commencée avant lui le rencontre aussi, tant qu'elle n'a pas quitté Mirelac.
+{ etape == 41 && aubelion < 2:
+    ~ aubelion = 1
+    >>> actualiser
+    Nérine : Ma barque est prête. Mais regarde, de l'autre côté du pont : il y a une lumière au bord de l'eau, au pied du Jardin. Ça fait une heure que mes poissons ne regardent plus que ça.
+    Nérine : Va voir ce que c'est. Je t'attends.
+    >>> objectif lueur
+    -> END
+}
+{ etape == 41 && aubelion == 2: -> vesper_lac }
 { etape == 41:
-    Nérine : Le bateau aux caisses est parti pour Port-Sablier. La rivière y va tout droit, et ma barque aussi. On le suit ?
+    Nérine : Le bateau aux caisses est parti pour Port-Sablier, et Vesper aussi. La rivière y va tout droit, et ma barque aussi. On les suit ?
 - else:
     Nérine : On redescend à Port-Sablier ? Assieds-toi au milieu. Et ne touche pas au seau.
 }
@@ -2275,7 +2368,7 @@ Nérine : Tu veux remonter à Mirelac ? La marée nous poussera.
 ~ etape = 42
 >>> actualiser
 >>> plan arrivee_port
-Derrière la dernière dune, d'un coup, la mer. Des mâts, des palmiers, des étals de toutes les couleurs. Et au milieu de la place, un sablier plus haut qu'une maison.
+{ aubelion == 3: Derrière la dernière dune, d'un coup, des lumières. Des mâts, des palmiers, des étals éclairés à la lanterne. On dirait que le port refuse d'aller se coucher. | Derrière la dernière dune, d'un coup, la mer. Des mâts, des palmiers, des étals de toutes les couleurs. } Et au milieu de la place, un sablier plus haut qu'une maison.
 Un panneau est planté dans le sable : « Port-Sablier. Ici, tout se mesure : les caisses, le vent, les heures. Même les siestes. »
 Et en dessous : « Toute caisse passe devant Bastide, le maître du port. Capitainerie, au sud, à gauche du grand sablier. » Voilà quelqu'un qui doit savoir où sont les caisses du Faussaire.
 >>> plan jeu
@@ -2409,6 +2502,7 @@ Bastide : Beau travail ! Je n'ai rien vu, j'ai seulement tout entendu. Viens, le
 Bastide : La vraie Pierre des Reflets, cachée au milieu des fausses ! Personne ne l'aurait trouvée. Sauf quelqu'un qui pèse tout.
 Bastide : Et ce billet ? « J'échangerai les autres Pierres moi-même, le jour du Tournoi, sur la Grande Balance. F. »
 Bastide : La Grande Balance... Elle est sur l'île du Sanctuaire. Le jour du Tournoi de l'Aube, on y pose les huit Pierres, et le soleil se lève pour tout le pays.
+{ aubelion == 3: Bastide : Et si, en plus, il tient l'Aubélion... Alors il n'y aura plus jamais de matin. C'est là-bas qu'il l'emmène. J'en mettrais ma balance à couper. }
 Bastide : S'il les remplace par des fausses ce jour-là, plus personne ne saura jamais compter juste. Il faut arriver avant lui !
 Nérine : Donne-moi la Pierre des Reflets. Je la ramène à Alba cette nuit, sous mes poissons. Personne ne fouille jamais sous mes poissons.
 Bastide : Et toi, il te faut un navire. Un seul va jusqu'au Sanctuaire : celui de Coralie. Elle est sur la jetée, à l'ouest. C'est aussi notre championne.
@@ -2464,7 +2558,7 @@ Coralie : À marée basse, on resterait plantés dessus comme un parasol. Va voi
 }
 { etape > 46:
     >>> soigner
-    Marine : L'eau est belle, aujourd'hui. Un bateau, une hauteur, une heure : tu as tout compris. Repose tes Familiers à l'ombre de ma tour.
+    Marine : { aubelion == 3: L'eau est belle, même la nuit. | L'eau est belle, aujourd'hui. } Un bateau, une hauteur, une heure : tu as tout compris. Repose tes Familiers à l'ombre de ma tour.
     -> END
 }
 { not marine_vue:
@@ -2968,6 +3062,7 @@ Du verre très pur. Et un maître verrier. Que peut-on bien vouloir fabriquer, e
 { dunes_vues: -> END }
 ~ dunes_vues = true
 >>> plan arrivee_dunes
+{ aubelion == 3: Vous glissez dans le noir. Nérine a posé une lanterne à l'avant, et personne ne parle. }
 La rivière s'élargit, et l'air sent le sel. Puis la barque frotte, racle, et s'arrête. Devant elle, un grand banc de sable ferme le passage.
 Nérine : La mer a encore déménagé la plage. À deux, on est trop lourds pour passer. Toute seule, je me faufile.
 Nérine : Descends ici, et suis la côte vers le sud. Port-Sablier est juste derrière les dunes. Je t'y retrouve !
@@ -3232,6 +3327,15 @@ Tes Familiers ont repris toutes leurs forces.
     Coralie : Pas de souci. Je recompte mes caisses, en attendant.
     -> END
 }
+{ etape == 49 && aubelion == 3 && not reve_cage:
+    ~ reve_cage = true
+    Le navire quitte le port. Tu t'assois contre un mât, et la mer te berce...
+    >>> reve cage
+    Il est là. Dans le noir, derrière des barreaux. Sa lumière est toute petite, comme une veilleuse.
+    Il a posé un éclat brillant devant lui. Il attend que quelqu'un pose l'autre.
+    >>> reve fin
+    Coralie : Terre ! ... Tu as dormi ? Tu serrais le poing très fort.
+}
 >>> voyager sanctuaire 0 -13.6 4
 { etape == 49: -> arrivee_ile }
 -> END
@@ -3260,8 +3364,9 @@ Coralie : Tu veux que je te ramène à Port-Sablier ?
 ~ etape = 50
 >>> actualiser
 >>> plan arrivee_ile
-Une île ronde, couverte de fleurs. Des tentes de toutes les couleurs, une arène, des bannières. Et tout en haut, une balance dorée, plus grande qu'une maison.
+{ aubelion == 3: Une île ronde, piquée de lumières. Des tentes, une arène, des torches partout. Et tout en haut, une balance dorée, plus grande qu'une maison. | Une île ronde, couverte de fleurs. Des tentes de toutes les couleurs, une arène, des bannières. Et tout en haut, une balance dorée, plus grande qu'une maison. }
 Malo : {prenom} ! Tu es là ! Tu as vu la foule ? Il y a des gens de Givrepic. Ils ont apporté des coussins. En neige.
+{ aubelion == 3: Malo : Les gens ont peur, mais ils sont venus quand même. Ysée dit que c'est ici que le jour doit revenir. Alors tout le monde attend. }
 Malo : On est quatre à avoir tous nos Emblèmes : toi, moi, Inès et Rémi. Il n'y aura qu'un seul nom sur le trophée.
 Malo : Va voir Octave, le héraut. C'est lui qui annonce tout. Il est au sautoir, à droite de l'arène. Tu ne peux pas le rater : son chapeau parle avant lui.
 >>> plan jeu
@@ -3492,7 +3597,7 @@ Les gradins se lèvent d'un seul coup. On crie ton nom jusque sur le navire de C
 Malo : Bon. La tarte, maintenant.
 >>> crepuscule
 >>> plan banquet
-Le soir tombe sur l'île. On allume les braseros. Sous les tentes, une longue table t'attend, et tous les champions sont là.
+{ aubelion == 3: On rajoute du bois dans les braseros. Pour un soir, plus personne ne regarde le ciel noir. | Le soir tombe sur l'île. On allume les braseros. } Sous les tentes, une longue table t'attend, et tous les champions sont là.
 >>> plan jeu
 >>> objectif banquet
 -> END
@@ -3544,7 +3649,7 @@ Solenne : C'est l'heure. Les huit Pierres sont sur les socles. Montez au Sanctua
 
 === solenne ===
 { etape < 57:
-    Solenne : Je suis Solenne, gardienne du Sanctuaire. On ne passe pas avant la nuit du Rite. Les Pierres dorment. Toi, va jouer.
+    Solenne : Je suis Solenne, gardienne du Sanctuaire. On ne passe pas avant l'heure du Rite. Les Pierres dorment. Toi, va jouer.
     -> END
 }
 { etape == 57: -> rite }
@@ -3590,6 +3695,7 @@ Anselme : Baissez d'un ton, jeune homme. On n'accuse pas un membre du Conseil su
     >>> plan rite
     Vesper : Bonsoir. J'adore les cérémonies. On ne regarde jamais derrière les colonnes.
     Vesper : Tu m'as battue dans la grotte. J'y ai repensé tous les soirs. Ça m'a donné des cernes, et une bien meilleure équipe.
+    { aubelion == 3: Vesper : Ton petit soleil ? Il est là, juste derrière. Il ne ronfle plus. Il attend quelqu'un, je crois. C'est attendrissant. }
 - else:
     Vesper : Toujours debout ? Tu commences à m'agacer. Pour de vrai, cette fois.
 }
@@ -3619,6 +3725,7 @@ Ysée : Laisse-la filer. Viens ici, je soigne ton équipe. Le plus dur est devan
 -> faussaire_rite
 
 === faussaire_rite ===
+{ faussaire_battu: -> aubelion_rite }
 { not faussaire_vu:
     >>> plan rite
     Anselme : Assez.
@@ -3648,9 +3755,56 @@ Ysée : Laisse-la filer. Viens ici, je soigne ton équipe. Le plus dur est devan
     >>> objectif faussaire
     -> END
 }
+~ faussaire_battu = true
+>>> soigner
+-> aubelion_rite
+
+=== aubelion_rite ===
+// Le dernier duel : on ne bat pas l'Aubélion, on le libère.
+{ not chaines_vues:
+    ~ chaines_vues = true
+    >>> plan rite
+    Le Faussaire recule. Son masque est de travers. Il pose la main sur un drap noir, derrière la Balance.
+    Faussaire : Tu calcules bien. Très bien, même. Mais il me reste une chose que personne n'a jamais su compter.
+    >>> plan cage
+    >>> cage 0.2 18.5
+    Il tire le drap. Une cage. Et dedans, une toute petite lumière.
+    { aubelion == 3: L'Aubélion. Il a maigri. Il te voit, et ses oreilles se lèvent. | C'est un Aubélion, la bête qui marche devant le soleil. Vesper l'a attrapé au bord d'un lac, et la nuit n'a plus voulu finir. }
+    Faussaire : Il ne voulait pas se battre. Alors je l'ai aidé à vouloir.
+    >>> ouvrir
+    La cage s'ouvre. Cinq chaînes en sortent, et chacune est faite de nombres. L'Aubélion avance. Ce n'est pas lui qui marche : ce sont elles.
+- else:
+    >>> cage 0.2 18.5
+    >>> ouvrir
+    Faussaire : Encore toi ? Il ne tient debout que par mes chaînes. Et mes chaînes tiennent bien.
+    { chaines_cassees > 0: Ysée : Ne l'écoute pas ! Celles que tu as défaites ne se sont pas refermées. Continue ! }
+}
+>>> objectif aubelion
+>>> proposer aubelion
+{ not accepte:
+    L'Aubélion gémit tout doucement. Il t'attend.
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+>>> combat aubelion
+{ not victoire:
+    ~ chaines_essais = chaines_essais + 1
+    Ysée : Reviens près de moi ! Prends ton temps. Une chaîne défaite, c'est pour toujours. Il en reste moins qu'avant.
+    >>> soigner
+    >>> plan jeu
+    -> END
+}
+~ aubelion = 4
 ~ etape = 60
 >>> soigner
 >>> objectif pierres
+>>> plan cage
+>>> liberer
+>>> actualiser
+L'Aubélion se secoue, comme un chien qui sort de l'eau. Des nombres tombent de son poil, et ils s'éteignent un par un.
+Il pourrait partir. Personne ne le retient plus. Il fait trois pas vers les colonnes. Il s'arrête. Et il revient s'asseoir à côté de toi.
+Malo : Il est... Il est resté. Il est resté tout seul !
 >>> plan rite
 Le masque tombe sur les pavés. Il fait un tout petit bruit. Dessous, il y a un vieux monsieur fatigué.
 >>> actualiser
@@ -3666,7 +3820,7 @@ Anselme : Reprenez-les. Elles sont lourdes. Elles l'ont toujours été.
 { not pierres_vues:
     ~ pierres_vues = true
     >>> plan rite
-    Solenne : La nuit devrait être finie depuis longtemps. Sans les Pierres, le soleil ne sait plus par où monter.
+    Solenne : La nuit devrait être finie depuis longtemps. L'Aubélion est libre, mais il est trop fatigué pour marcher seul devant le soleil. Il lui faut les Pierres.
     Solenne : Un nombre est gravé sur chacune. On les pose de la plus petite à la plus grande, de gauche à droite. C'est le dernier geste du Rite. Il est pour toi.
 - else:
     Solenne : Les Pierres sont tièdes. Elles t'attendent.
@@ -3687,10 +3841,10 @@ Anselme : Reprenez-les. Elles sont lourdes. Elles l'ont toujours été.
 La première lumière touche la Balance, puis les colonnes, puis ton visage. Sur la mer, on dirait que quelqu'un déroule un tapis d'or.
 Anselme : Il est à l'heure. À la seconde près. J'ai compté. ... Une seule fois.
 Ysée : Tu viendras au village, Anselme. J'ai une classe pleine d'enfants qui oublient les retenues. Il leur faut quelqu'un qui recompte.
-Malo : Eh ! Regardez, là ! Sur la Balance ! Il y a quelque chose qui bouge !
+Malo : Eh ! Regardez l'Aubélion ! Il marche devant ! Il a montré le chemin au soleil, et maintenant... il redescend !
 >>> rejoindre aubelion 52
-Une petite créature dorée descend du plateau. Elle a un soleil dans le ventre. Elle te regarde, elle bâille, et elle s'assoit sur ton pied.
-Solenne : Un Aubélion... On n'en voit un que quand quelqu'un le mérite. Moi, je n'en avais vu qu'en peinture.
+Il revient vers toi en trottant. Il pose un petit éclat brillant devant tes pieds. Puis il te regarde, il bâille, et il s'assoit sur ta chaussure.
+Solenne : Personne ne possède un Aubélion. C'est lui qui choisit avec qui il marche. En mille ans, je crois bien que tu es {fille:la première|le premier}.
 Malo : Et Vesper ? Elle court toujours !
 Ysée : Elle court. Mais maintenant, partout dans le pays, les gens savent compter. Il lui faudra courir longtemps.
 >>> generique

@@ -24,7 +24,7 @@ function decouper(s: string): Jeton[] {
   l.forEach((j, k) => { if (j.s === "x" && l[k - 1] && /nb|exp/.test(l[k - 1]!.t) && l[k + 1]?.t === "nb" && !l[k + 1]!.s.startsWith(",")) j.t = "op"; });
   return l;
 }
-const SIGNES: Record<string, string> = { "*": "\\times ", "×": "\\times ", x: "\\times ", "÷": "\\div ", ":": ":", "-": "-", "−": "-", "–": "-", "<": "<", ">": ">", "≤": "\\leqslant ", "≥": "\\geqslant ", "%": "\\,\\%", "°": "^{\\circ}", "€": "\\,\\text{€}", ";": "\\,;\\ ", "[": "[", "]": "]", "+": "+", "=": "=", ",": "{,}\\ ", ".": ".", "/": "/" };
+const SIGNES: Record<string, string> = { "*": "\\times ", "×": "\\times ", x: "\\times ", "÷": "\\div ", ":": ":", "-": "-", "−": "-", "–": "-", "<": "<", ">": ">", "≤": "\\leqslant ", "≥": "\\geqslant ", "%": "\\,\\%", "°": "^{\\circ}", "€": "\\,\\text{€}", ";": "\\,;\\ ", "[": "[", "]": "]", "+": "+", "=": "=", "⊥": "\\perp ", ",": "{,}\\ ", ".": ".", "/": "/" };
 /** LaTeX de ce que l'élève a tapé. `curseur` : position du curseur à dessiner, si on veut le voir. */
 export function saisieEnLatex(s: string, curseur = -1, tableur = false): string {
   const l = decouper(s); let vu = curseur < 0;
