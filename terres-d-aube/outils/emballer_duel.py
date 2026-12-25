@@ -16,7 +16,7 @@ if sys.argv[1]=='persos':
         for f in fs:
             g,i=re.match(r'(.*)_(\d\d)\.png',os.path.basename(f)).groups();g='Idle' if g=='Flying' else g;im=Image.open(f).convert('RGBA');C=im.width;pp=500 if fam else 360;z=.42+(C-850)/1000 if fam else .86;c=np.cos(np.radians({'habitante':30,'fruitiere':24,'boulanger':24,'crieur':24}.get(n,11)));pied=(C/2,C/2+z*c*pp)
             a=np.asarray(im).astype(np.float32)/255;al=a[...,3:];rgb=a[...,:3]
-            rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1) *TE;rgb=np.clip(rgb,0,1) # plus clair et plus vif : il se bat la nuit
+            ec=json.load(open(S+'/atelier/monstres.json')).get(n,{}).get('eclat',[1.12,.86]);rgb=np.clip(rgb*ec[0],0,1)**ec[1];l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1) *TE;rgb=np.clip(rgb,0,1) # plus clair et plus vif : il se bat la nuit
             pr=peindre(rgb*al,2,.4,.5)
             m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))).astype(np.float32)[...,None]/255*.6
             tot=al+m*(1-al);out=pr+np.array([.09,.06,.15])*m*(1-al);o=np.concatenate([np.clip(out/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8))

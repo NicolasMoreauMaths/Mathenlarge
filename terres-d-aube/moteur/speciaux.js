@@ -2,8 +2,8 @@
 //   pile  : la barre doit tomber exactement à 0. Trop fort, elle rebondit. L'élève dose lui-même la puissance.
 //   roue  : avant chaque coup, trois roues. L'élève choisit celle qui a le plus de chances de tomber sur l'or.
 //   compte: il faut gagner avant la tempête, en un nombre de coups compté. La même attaque deux fois de suite perd la moitié de sa puissance.
-import * as T from '../lib/bibliotheques.js';import {Regles as R} from './regles.js';import {el,fr,ico,frac,UI} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Defi} from './tactiques.js';
-const pause=ms=>new Promise(r=>setTimeout(r,ms)),lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k,PI=Math.PI,entre=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+import {Reglages} from './reglages.js';import * as T from '../lib/bibliotheques.js';import {Regles as R} from './regles.js';import {el,fr,ico,frac,UI} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {Defi} from './tactiques.js';
+const pause=Reglages.pause,lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k,PI=Math.PI,entre=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 export const Speciaux={
   // --- pile zéro ---
   // L'élève règle la puissance de son coup, de 0 à la puissance de l'attaque. Rend l'attaque dosée, ou null s'il revient en arrière.

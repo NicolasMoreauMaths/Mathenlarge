@@ -1,5 +1,5 @@
 // Tout ce qui se lit et se touche par-dessus le monde : dialogues, panneaux, calculs, équipe.
-import {Sons} from './sons.js';import {Ecran} from './ecran.js';
+import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {Ecran} from './ecran.js';
 const $=s=>document.querySelector(s);export const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 // Les espaces de la ponctuation française ne passent jamais à la ligne. « Nom : » en tête de réplique reste tel quel, le jeu s'en sert.
@@ -15,12 +15,14 @@ export const UI={
     d.hidden=false;d.classList.toggle('recit',!nom);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||'';
     p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
     this.suite=()=>{if(!fini)i=texte.length;else{passe?.()}};
-    while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&texte[i]==' '?150:17)}
-    vu.textContent=texte;reste.textContent='';fini=true;d.classList.add('pret');await new Promise(r=>passe=r);Sons.bruit('clic',.3,1.2);this.suite=null},
+    const l=Reglages.lettre;if(!l)i=texte.length;while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&texte[i]==' '?l*9:l)}
+    vu.textContent=texte;reste.textContent='';fini=true;d.classList.add('pret');await new Promise(r=>passe=r);Sons.bruit('dialogue',.16,.94+Math.random()*.12);this.suite=null},
   fermerDialogue(){$('#dialogue').hidden=true},
   // --- panneaux ---
   // place : 'cote' = à droite de la scène sur ordinateur, 'bas' = en bas sur téléphone
-  ouvrir(h,place=''){const p=$('#panneau');p.innerHTML='';const c=el(h);p.append(c);p.hidden=false;p.className=place;this.panneau=c;return c},
+  ouvrir(h,place=''){const p=$('#panneau');p.innerHTML='';const c=el(h);p.append(c);p.hidden=false;p.className=place;this.panneau=c;this.garde();return c},
+  // Un panneau qui vient de s'ouvrir ignore les appuis un court instant : un élève qui fait défiler un dialogue ne choisit rien sans le vouloir.
+  garde(){const p=$('#panneau'),n=this.nGarde=(this.nGarde||0)+1,stop=e=>{if(['Enter','NumpadEnter','Space'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}};p.classList.add('neuf');addEventListener('keydown',stop,true);setTimeout(()=>{removeEventListener('keydown',stop,true);if(n==this.nGarde)p.classList.remove('neuf')},400)},
   fermer(){$('#panneau').hidden=true;$('#panneau').innerHTML='';this.panneau=null},
   confirmer(h,boutons,place){return new Promise(r=>{const c=this.ouvrir(h,place);const ech=x=>{if(x.key=='Escape'){x.preventDefault();z.querySelector('.gros')?.click()}};addEventListener('keydown',ech);const z=el('<div class="rangee fin"></div>');boutons.forEach(([t,v,g],i)=>{const b=el(`<button class="${g?'gros':'simple'}">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);this.fermer();removeEventListener('keydown',ech);r(v)};z.append(b)});c.append(z);z.querySelector('.gros')?.focus({preventScroll:true})})},
   // Pavé numérique : renvoie true si la réponse est juste. essais = nombre d'essais (0 = illimité, avec bouton Plus tard)

@@ -5,6 +5,8 @@
 @font-face{font-family:Nunito;font-weight:200 1000;src:url(polices/nunito-latin-wght-normal.woff2) format('woff2');font-display:swap}
 :root{--encre:#43290f;--encre2:#7a5530;--creme:#fff1d6;--or:#ffc45c;--or2:#ff9a4a;--rouge:#c23b32;--vert:#3d8b3a;--bas:env(safe-area-inset-bottom,0px);--gauche:env(safe-area-inset-left,0px);--droite:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+/* Un doigt qui reste appuyé ne doit jamais ouvrir le menu d'image du téléphone, ni sélectionner du texte. */
+*{-webkit-touch-callout:none}img{-webkit-user-drag:none;pointer-events:none}
 html,body{height:100%;overflow:hidden;background:#0e1d4a;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 body{color:var(--creme);font:600 1.06rem/1.4 Nunito,system-ui,sans-serif}
 [hidden]{display:none!important}canvas{display:block}
@@ -74,7 +76,7 @@ input[type=text]{width:100%;font:600 1.3rem Fredoka;color:var(--encre);backgroun
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}.note{animation-duration:3.4s!important}}
 /* --- duel --- (places et tailles : ordinateur.css et telephone.css) */
 #duel{position:fixed;inset:0;z-index:4;pointer-events:none}#duel button,#duel .plaque{pointer-events:auto}
-body.duel #hud>*:not(#boutons),body.duel #b_ciel,body.duel #b_sac,body.duel #etiquettes,body.duel #touches,body.duel #action,body.duel #courir{display:none!important}
+body.duel #hud>*:not(#boutons),body.duel #b_ciel,body.duel #b_sac,body.duel #b_halte,body.duel #etiquettes,body.duel #touches,body.duel #action,body.duel #courir{display:none!important}
 .plaque{position:absolute;top:var(--ph,.7rem);width:var(--pl,24rem);transition:width .35s cubic-bezier(.3,.8,.3,1),opacity .3s;z-index:2}.plaque.moi{left:calc(var(--pb,.8rem) + var(--gauche))}.plaque.eux{right:calc(var(--pb,.8rem) + var(--droite))}.plaque.eteint{opacity:.55}
 #duel.vise .plaque:not(.cible){opacity:.35;pointer-events:none}#duel.vise .plaque.cible{width:var(--plc,38rem);touch-action:none;cursor:ew-resize}
 .plaque .haut{display:flex;align-items:center;gap:.5rem}.plaque .haut>b{font:600 1.25rem/1.1 Fredoka}.plaque .visee{margin-left:auto;display:flex;gap:.1rem;font-size:1.15rem;color:#c9a876}.visee .ico.on{color:#e8871e}.visee.pleine .ico{color:#f0a31c;animation:bat .7s infinite alternate}@keyframes bat{to{scale:1.25;filter:drop-shadow(0 0 .3rem #ffd45c)}}
@@ -354,3 +356,59 @@ body.meubler :is(#action,#courir,#touches,#objectif,#boutons){display:none!impor
 #miroir .fermer{position:absolute;right:calc(1rem + var(--droite));top:1rem}.fete{width:max-content;max-width:34%;text-wrap:balance;position:absolute;left:28%;top:62%;display:flex;align-items:center;gap:.6rem;font:600 2rem/1.2 Fredoka;color:#fff8e2;background:rgba(66,30,12,.92);border-radius:1rem;padding:.8rem 1.4rem;box-shadow:0 0 3rem rgba(255,190,80,.6);z-index:3;pointer-events:none;text-align:center}.fete .ico{color:var(--or)}
 /* salon : la recette et ses pastilles de couleur */
 .mini.recette.teinte div{flex-direction:column;align-items:flex-start;gap:.1rem}.mini.recette.teinte .dose{gap:.4rem;font-size:1.35rem}.mini.recette.teinte .dose b{color:var(--rouge)}.dose i{width:1.3rem;height:1.3rem;border-radius:50%;box-shadow:inset 0 -.15rem .25rem rgba(0,0,0,.25),0 0 0 2px #7a5530}.mini.recette .remise{color:var(--rouge);font-size:1.7rem}#geste:is([data-jeu=patron],[data-jeu=cuve],[data-jeu=addition]) .ajoute{display:none}#geste[data-jeu=patron] .prise{cursor:crosshair}
+
+/* --- le choix du premier Familier (moteur/premier.js) --- */
+@property --r{syntax:'<length>';inherits:false;initial-value:85vmax}
+#panneau.neuf{pointer-events:none}
+#premier{position:fixed;inset:0;z-index:12;overflow:hidden;overflow:clip;touch-action:none;user-select:none;color:var(--creme)}
+#premier .rideau{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#1b2c72,#070d2b 62%);--r:85vmax;-webkit-mask:radial-gradient(circle at 50% 46%,transparent var(--r),#000 calc(var(--r) + 3vmax));mask:radial-gradient(circle at 50% 46%,transparent var(--r),#000 calc(var(--r) + 3vmax));transition:--r .75s cubic-bezier(.6,.05,.3,1);pointer-events:none;z-index:3}
+#premier.clos .rideau{--r:-4vmax}
+#premier .annonce1{position:absolute;inset:0;display:grid;place-items:center;text-align:center;margin:0;padding:0 8%;font:600 clamp(1.7rem,4.2vw,3.4rem)/1.2 Fredoka;color:#ffe3a6;opacity:0;transform:translateY(.8rem);transition:opacity .45s,transform .45s;z-index:4;pointer-events:none}#premier .annonce1.la{opacity:1;transform:none}
+#premier header{position:absolute;left:0;right:0;top:calc(var(--ph,1.6rem) + env(safe-area-inset-top,0px));text-align:center;opacity:0;transition:opacity .4s;text-shadow:0 .1rem .6rem #04071c,0 0 .2rem #04071c;pointer-events:none}#premier.ouvert:not(.fini) header{opacity:1}#premier header h2{margin:0;font:600 clamp(1.5rem,3.4vw,2.7rem)/1.1 Fredoka;color:#ffe3a6}#premier header p{margin:.35rem 0 0;font:700 1.15rem/1.25 Nunito}
+#premier.fini .corps,#premier.fini .bande,#premier.clos .corps{display:none}
+#premier .qui{position:absolute;transform:translate(-50%,-100%);background:none;border:0;padding:0;cursor:pointer;border-radius:1.5rem}#premier .qui b{position:absolute;left:50%;top:calc(100% + .35rem);translate:-50%;font:600 1.3rem/1 Fredoka;color:var(--creme);text-shadow:0 .1rem .5rem #04071c,0 0 .2rem #04071c;padding:.35rem .8rem;border-radius:9rem;background:rgba(8,14,42,.55)}#premier .qui:focus-visible{outline:.22rem solid var(--or);outline-offset:.2rem}#premier .qui:disabled{cursor:default}
+#premier:not(.libre) .qui b,#premier .qui[aria-pressed=true] b{opacity:0}#premier .qui b{transition:opacity .3s}
+#premier .bande{position:absolute;left:calc(var(--gauche,0px) + 1rem);right:calc(var(--droite,0px) + 1rem);bottom:calc(var(--bas,0px) + 1.4rem);display:grid;justify-items:center}#premier .bande .carte{display:flex;align-items:center;gap:1.6rem;width:auto;max-width:min(64rem,100%);color:var(--encre)}#premier .bande h2{margin:0;font-size:1.6rem}#premier .bande p{margin:.25rem 0 0;font-size:1.12rem;line-height:1.3}#premier .fiche4 b{font-size:1.5rem}#premier .fiche4 small{font-size:.9rem}#premier .bande button{font-size:1.25rem}#premier .mots{flex:1;min-width:0;max-width:25rem}#premier .fiche4{gap:.9rem;margin:0}#premier .rangee{margin:0;flex-wrap:nowrap}#premier .bande button{white-space:nowrap}#premier .sur button{transition:opacity .35s,transform .12s}#premier .sur button:disabled{opacity:.25}#premier .sur button:focus-visible{outline:.2rem solid #1d80ff;outline-offset:.15rem}
+body.premier :is(#hud,#touches,#action,#courir,#etiquettes){display:none!important}
+
+/* --- le cadre des dialogues, au choix de l'élève (contenu/partie.json, « reglages ») --- */
+body[data-cadre=ocean]{--cadre-d:url(images/menus/cadre_ocean.svg);--ruban-d:url(images/menus/ruban_ocean.svg)}body[data-cadre=foret]{--cadre-d:url(images/menus/cadre_foret.svg);--ruban-d:url(images/menus/ruban_foret.svg)}body[data-cadre=rubis]{--cadre-d:url(images/menus/cadre_rubis.svg);--ruban-d:url(images/menus/ruban_rubis.svg)}body[data-cadre=lilas]{--cadre-d:url(images/menus/cadre_lilas.svg);--ruban-d:url(images/menus/ruban_lilas.svg)}body[data-cadre=or]{--cadre-d:url(images/menus/cadre_or.svg);--ruban-d:url(images/menus/ruban_or.svg)}body[data-cadre=nuit]{--cadre-d:url(images/menus/cadre_nuit.svg);--ruban-d:url(images/menus/ruban_nuit.svg)}
+#dialogue:not(.recit) .boite{border-image-source:var(--cadre-d,url(images/menus/panel_brown.svg))}#dialogue .nom{background-image:var(--ruban-d,url(images/menus/banner_classic_curtain.svg));text-shadow:0 1px 2px rgba(0,0,0,.45)}
+body[data-cadre=nuit] #dialogue:not(.recit) .boite{color:#f3ecff}body[data-cadre=nuit] #dialogue .suite img{filter:none}
+.cadres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem .3rem;margin-bottom:.2rem}.cadres button{display:grid;justify-items:center;gap:.1rem;font:600 .92rem/1.1 Fredoka;color:var(--encre);padding:.2rem .1rem;border-radius:.6rem}.cadres span{border:.5rem solid transparent;border-image:var(--cadre) 14 fill/.6rem;width:3.5rem;height:2.5rem;display:grid;place-items:center;font:600 1.05rem/1 Fredoka}.cadres .c_nuit{color:#f3ecff}.cadres [aria-pressed=true]{background:rgba(160,95,35,.22);box-shadow:inset 0 0 0 2px rgba(130,70,25,.5)}
+
+.attaque.membre:disabled{filter:grayscale(.7) brightness(.82);cursor:default}
+.cadres+h3{margin-top:.6rem!important}#carnet .fins{flex-wrap:wrap}
+
+/* la halte */
+#b_halte.appelle{animation:appelh .7s ease-in-out infinite alternate}@keyframes appelh{to{scale:1.22;filter:drop-shadow(0 0 .8rem #ffb04a)}}
+#touches.sans_halte span:has([src*=keyboard_h]){display:none}
+#panneau.halte{background:none!important}.carte.halte{position:relative}.halte h2{margin-bottom:.4rem}.camp{display:grid;gap:.45rem}
+.ami2{display:grid;grid-template-columns:3.2rem 1fr auto;gap:.6rem;align-items:center;padding:.3rem .6rem .3rem .35rem;border-radius:.7rem;background:rgba(150,96,44,.13);transition:background .4s}.ami2 img{width:3.2rem;height:3.2rem;object-fit:contain}.ami2>span{display:grid;gap:.2rem;min-width:0}.ami2 b{font:600 1.08rem/1.1 Fredoka;white-space:nowrap}.ami2 em{font:700 .78em Nunito;color:var(--encre2)}.ami2 .barre{height:.9rem;display:block}.ami2 .barre>i{border-width:.36rem}.ami2 .plein{transition:width .5s,clip-path .5s}.ami2 small{font:600 .95rem Fredoka;color:var(--encre2);min-width:4.2rem;text-align:right}.ami2 small b{font-size:1.15rem;color:var(--encre)}.ami2.ko img{filter:grayscale(1) opacity(.6)}.ami2.soin{background:rgba(110,190,110,.3)}
+.braises{display:flex;align-items:center;gap:.8rem;margin:.7rem 0 .5rem}.braises p{margin:0;font-size:1rem;line-height:1.25}.bocal{display:flex;gap:.15rem;flex:none}.bocal img{width:2.7rem;height:2.7rem;object-fit:contain;transition:filter .5s,scale .5s;filter:drop-shadow(0 0 .5rem #ff8a2ecc)}.bocal img.morte{filter:grayscale(1) opacity(.45);scale:.85}
+.halte .gros:disabled{filter:grayscale(.75) opacity(.6);cursor:default}
+/* le refuge */
+#refuge{position:fixed;inset:0;z-index:6;overflow:hidden}body.refuge :is(#hud,#touches,#action,#courir,#etiquettes,#objectif){display:none!important}#refuge .couche{position:absolute;left:0;top:0;width:0;height:0}#refuge .prise{left:0;top:0;cursor:grab;border-radius:1rem}#refuge.glisse,#refuge.glisse .prise{cursor:grabbing}
+#refuge .enseigne{width:calc(var(--ecart) - .5rem);max-width:13rem;pointer-events:none}#refuge .repos .enseigne{width:max-content;max-width:none}#refuge .fam:not(.repos) .enseigne{bottom:auto;top:calc(100% + .15rem)}#refuge .repos :is(.barre,small){display:none}#refuge .repos .enseigne{border:0;background:rgba(40,22,8,.72);border-radius:.6rem;padding:.1rem .5rem;container-type:normal;transition:opacity .25s}#refuge .repos .enseigne b{color:#fff;font-size:.98rem}#refuge .repos .enseigne em{color:#ffe2a8}
+#refuge .prise.choisi .enseigne{outline:.22rem solid var(--or);outline-offset:.1rem;border-radius:.6rem}#refuge .prise.vise .repos .enseigne{color:#fff}
+#refuge .libre{border:.22rem dashed #fff4d8;border-radius:50%;background:rgba(40,22,8,.35);color:#fff;font:600 1rem Fredoka;cursor:pointer;opacity:.85}#refuge .libre.vise,#refuge.attend_equipe .libre{border-color:var(--or);background:rgba(255,205,90,.35);opacity:1}
+#refuge.attend_equipe .fam:not(.repos) .enseigne,#refuge.attend_pre .repos .enseigne{animation:appelr .8s infinite alternate}@keyframes appelr{to{translate:-50% -.3rem;filter:drop-shadow(0 0 .6rem var(--or))}}
+#refuge .pages{position:absolute;right:calc(1rem + var(--droite));top:50%;translate:0 -50%;display:grid;justify-items:center;gap:.3rem}#refuge .pages[hidden]{display:none}#refuge .pages b{font:600 1.05rem Fredoka;color:#fff;text-shadow:0 1px 4px #000a}#refuge .mot{pointer-events:none}#refuge .mot .ico{vertical-align:-.12em;margin-left:.4rem}
+.carte.plein .qui{display:grid;gap:.4rem;margin:.6rem 0}.coup3{display:flex;align-items:center;gap:.6rem;justify-content:center;width:100%}.coup3 img{width:2.4rem;height:2.4rem;object-fit:contain;margin:-.4rem 0}
+.halte h2{min-height:2.2rem;display:flex;align-items:center}.halte>.xf{width:2.3rem;height:2.3rem}.plein .coup.ami>img{width:2.8rem;height:2.6rem;object-fit:contain;flex:none}body:has(#panneau.halte) #boutons{opacity:0;pointer-events:none}
+
+/* Un rêve : une peinture floue, l'Aubélion qui flotte, des grains de lumière (moteur/nuit.js) */
+#reve{position:fixed;inset:0;z-index:5;overflow:hidden;background:#0a0618;opacity:0;transition:opacity .9s}#reve.la{opacity:1}
+#reve .fond{position:absolute;inset:-6%;background:center/cover;filter:blur(9px) saturate(1.25) hue-rotate(-12deg) brightness(.92);animation:derive 16s ease-in-out infinite alternate}#reve::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 28%,#1a0b3ad9 92%)}
+#reve .soleil{position:absolute;left:50%;top:40%;width:min(90vh,80vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffe9a8f2 0,#ffc65a99 24%,#ff9a3c33 48%,transparent 68%);animation:respire 4.5s ease-in-out infinite}
+#reve .lui{position:absolute;left:50%;top:41%;height:min(52vh,30rem);translate:-50% -50%;animation:flotte_reve 5s ease-in-out infinite}#reve .lui img{height:100%;display:block;filter:drop-shadow(0 0 1.6rem #ffd87a)}
+#reve .grain{position:absolute;left:var(--x);bottom:-3%;width:.55rem;height:.55rem;border-radius:50%;background:#ffe9a8;box-shadow:0 0 .9rem .3rem #ffc65a88;animation:monte_reve var(--t) linear var(--d) infinite}
+#reve.captif .fond{filter:blur(10px) saturate(.45) hue-rotate(40deg) brightness(.26)}#reve.captif .soleil{width:min(56vh,60vw);opacity:.5;animation-duration:6.5s}#reve.captif .lui{height:min(45vh,26rem);top:47%}#reve.captif .lui img:first-child{filter:brightness(.92) saturate(.9) drop-shadow(0 0 1rem #ffb84a88)}#reve.captif .lui .cage{position:absolute;left:50%;top:50%;height:150%;translate:-50% -56%;filter:brightness(1.15) drop-shadow(0 0 1.2rem #7a3cff88)}#reve.captif .grain{opacity:.35}
+@keyframes respire{50%{scale:1.13}}@keyframes flotte_reve{50%{transform:translateY(-3%)}}@keyframes monte_reve{to{transform:translate(2rem,-112vh);opacity:0}}
+@media (prefers-reduced-motion:reduce){#reve *{animation:none}}
+/* L'Aubélion enchaîné (moteur/chaines.js) */
+.plaque.captif :is(.jauge,.pv,.visee){display:none}.chainons{display:flex;gap:.45rem;justify-content:center;padding:.15rem 0 .1rem}.chainons img{width:2.3rem;height:2.3rem;object-fit:contain;filter:drop-shadow(0 .1rem .15rem #0006);transition:.5s}.chainons img.cassee{filter:grayscale(1) brightness(1.4);opacity:.28;scale:.8}
+.ordres.chaines{width:min(74rem,calc(100% - 1.2rem));left:50%;right:auto;translate:-50% 0}.ordres.chaines .rangee{width:100%;gap:.5rem;align-items:center}.ordres.chaines .attaque{flex:1 1 0;min-width:0;min-height:4.6rem;padding:.1rem .15rem;gap:.45rem}.ordres.chaines .attaque span b{font-size:1.15rem}.ordres.chaines .attaque span small{font-size:.86rem;line-height:1.1}.ordres.chaines .attaque>img{width:2.7rem;height:2.7rem;object-fit:contain}
+
+/* Le bonus de celui qui revient du refuge. */
+.familier .elan{display:flex;gap:.45rem;align-items:center;margin-top:.45rem;padding:.3rem .6rem;border-radius:.5rem;background:#f6dfae;color:#7a4a12;font:700 .92rem/1.25 Nunito}
