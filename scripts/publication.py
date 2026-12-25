@@ -116,6 +116,13 @@ DOSSIERS_EXCLUS = {
     'summit-sigma/atelier',
     'summit-sigma/node_modules',
     'summit-sigma/.tmp',
+    # Treize nœuds n'est pas encore publié : retirer cette ligne le jour où le jeu sort.
+    'treize-noeuds',
+    'treize-noeuds/src',
+    'treize-noeuds/tests',
+    'treize-noeuds/atelier',
+    'treize-noeuds/node_modules',
+    'treize-noeuds/.tmp',
     # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
 }
@@ -170,6 +177,10 @@ FICHIERS_EXCLUS = {
     'summit-sigma/package-lock.json',
     'summit-sigma/tsconfig.json',
     'summit-sigma/.gitignore',
+    'treize-noeuds/package.json',  # fabrication de Treize nœuds
+    'treize-noeuds/package-lock.json',
+    'treize-noeuds/tsconfig.json',
+    'treize-noeuds/.gitignore',
     'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
     'echecs-3d/package-lock.json',
     'echecs-3d/.gitignore',
