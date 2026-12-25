@@ -2,7 +2,7 @@
 // tombent ou se cachent. L'arène les dessine, les place, et les range en grille lisible pour la correction.
 
 import { icon } from "../art.ts";
-import { clamp, h, replay } from "../dom.ts";
+import { clamp, h, press, replay } from "../dom.ts";
 import { Mechanic } from "./base.ts";
 import type { Deps } from "./base.ts";
 import { grade, kbd, longest, plate, spot, truths } from "./sign.ts";
@@ -111,7 +111,7 @@ export abstract class Arena extends Mechanic {
   }
   /** Bouton posé dans le décor. */
   protected button(label: string, cls: string, act: () => void): HTMLButtonElement {
-    const b = h("button", { type: "button", class: cls, onclick: () => { if (this.locked) return; this.begin(); replay(b, "hit"); act(); } }, label) as HTMLButtonElement;
+    const b = press(h("button", { type: "button", class: cls }, label), () => { if (this.locked) return; this.begin(); replay(b, "hit"); act(); });
     return b;
   }
 

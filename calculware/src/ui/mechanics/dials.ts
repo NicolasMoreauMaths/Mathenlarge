@@ -2,7 +2,7 @@
 
 import { formatNumber } from "../../engine/math/quantity.ts";
 import { icon } from "../art.ts";
-import { h, replay } from "../dom.ts";
+import { h, press, replay } from "../dom.ts";
 import { mathHtml } from "../math-text.ts";
 import { Arena } from "./arena.ts";
 import type { Deps } from "./base.ts";
@@ -16,7 +16,7 @@ export abstract class Composer extends Arena {
 
   constructor(d: Deps, cls: string, ok: string) {
     super(d, `composer ${cls}`, null, { labels: [] });
-    this.ok = h("button", { type: "button", class: "do-it", onclick: () => this.submit() }, d.t(ok)) as HTMLButtonElement;
+    this.ok = press(h("button", { type: "button", class: "do-it" }, d.t(ok)), () => this.submit());
   }
   /** La valeur a bougé : elle compte si le temps s'arrête. */
   protected set(v: number): void {

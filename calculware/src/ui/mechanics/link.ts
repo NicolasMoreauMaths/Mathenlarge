@@ -41,6 +41,8 @@ export class Link extends Mechanic {
       this.d.cue("ui_click");
     });
     this.el.addEventListener("pointermove", (e) => {
+      // Tiré ailleurs : c'était un nouveau fil, pas le deuxième bout de l'autre.
+      if (second && !this.locked && this.#under(e) !== second) { from = second; second = null; this.#hold(from); }
       if (!from || this.locked) return;
       moved = true; this.#finger = spot(this.el, e);
       const over = this.#under(e);

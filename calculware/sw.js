@@ -1,6 +1,6 @@
 // Service worker de CalculWare ! : met le jeu en cache pour jouer hors
 // connexion. Portée limitée au dossier du jeu (chemins relatifs).
-const CACHE = "calculware-68c4b251c4";
+const CACHE = "calculware-1254a6f6e3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

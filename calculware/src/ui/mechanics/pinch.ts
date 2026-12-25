@@ -1,6 +1,6 @@
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { SkinOf } from "../../schemas/scenes.ts";
-import { clamp, h, replay } from "../dom.ts";
+import { clamp, h, press, replay } from "../dom.ts";
 import { Arena } from "./arena.ts";
 import type { Spot } from "./arena.ts";
 import type { Deps } from "./base.ts";
@@ -21,9 +21,11 @@ export class Pinch extends Arena {
   constructor(d: Deps) {
     super(d, "pinch", null, { labels: [] });
     const { min, tick } = d.view.axis!;
-    this.#v = min + tick;
+    // Assez gros pour se voir, assez petit pour qu'il y ait un geste à faire.
+    const goal = d.solution.kind === "number" ? d.solution.value : min;
+    this.#v = min + tick * (Math.abs(goal - min - tick * 2) < tick * 1.1 ? 4 : 2);
     this.#art = this.prop((d.skin as SkinOf<"pinch">).item, "blow-up");
-    this.#ok = h("button", { type: "button", class: "do-it", onclick: () => this.#submit() }, d.t("gesture.combo_ok")) as HTMLButtonElement;
+    this.#ok = press(h("button", { type: "button", class: "do-it" }, d.t("gesture.combo_ok")), () => this.#submit());
     this.el.append(this.#ok);
     this.el.addEventListener("pointerdown", (e) => {
       if (this.locked || (e.target as Element).closest("button")) return;

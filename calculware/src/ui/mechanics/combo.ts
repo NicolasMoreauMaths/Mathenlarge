@@ -1,5 +1,5 @@
 import type { SkinOf } from "../../schemas/scenes.ts";
-import { h } from "../dom.ts";
+import { h, press } from "../dom.ts";
 import { wrap } from "./arena.ts";
 import type { Deps } from "./base.ts";
 import { Composer } from "./dials.ts";
@@ -32,7 +32,7 @@ export class Combo extends Composer {
       win.addEventListener("pointerup", (e) => { if (!from) return; if (!moved) { const r = win.getBoundingClientRect(); this.#turn(i, this.#spin[i]! + (e.clientY > r.top + r.height / 2 ? 1 : -1)); } from = null; });
       win.addEventListener("pointercancel", () => { from = null; });
       win.addEventListener("wheel", (e) => { e.preventDefault(); if (this.locked || Math.abs(e.deltaY) < 2) return; const now = performance.now(); if (now - this.#rolled < 55) return; this.#rolled = now; this.#turn(i, this.#spin[i]! + Math.sign(e.deltaY)); }, { passive: false });
-      return h("div", { class: "wheel-col" }, h("button", { type: "button", class: "nudge up", "aria-label": "−1", onclick: () => this.#turn(i, this.#spin[i]! - 1) }), win, h("button", { type: "button", class: "nudge down", "aria-label": "+1", onclick: () => this.#turn(i, this.#spin[i]! + 1) }));
+      return h("div", { class: "wheel-col" }, press(h("button", { type: "button", class: "nudge up", "aria-label": "−1" }), () => this.#turn(i, this.#spin[i]! - 1)), win, press(h("button", { type: "button", class: "nudge down", "aria-label": "+1" }), () => this.#turn(i, this.#spin[i]! + 1)));
     });
     this.el.append(h("div", { class: "combo-side" }, this.machine(skin.machine), d.view.unit ? h("i", { class: "unit" }, d.view.unit) : null), h("div", { class: "lock-body" }, ...this.#wheels), this.ok);
     this.#paint();

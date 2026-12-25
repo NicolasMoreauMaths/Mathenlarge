@@ -84,5 +84,5 @@ const now = () => {
   const { params } = p, rule = m.validator_rule;
   return { id, game: m.id, mechanic: m.mechanic_type, truth: solve(m, params), order: "over" in rule ? itemsOf(m, params, rule.over).map((x) => x.label) : [] };
 };
-Object.assign(window, { essai: { now, games: games.map((g) => ({ id: g.id, mechanic: g.mechanic_type, levels: LEVELS.filter((l) => content.presets.some((p) => p.microgame_id === g.id && p.level === l)) })), start: (id: string, full: boolean, lv: Level = "6e") => { fast = full; level = lv; start(id); } } });
+Object.assign(window, { essai: { now, content, games: games.map((g) => ({ id: g.id, mechanic: g.mechanic_type, levels: LEVELS.filter((l) => content.presets.some((p) => p.microgame_id === g.id && p.level === l)) })), start: (id: string, full: boolean, lv: Level = "6e") => { fast = full; level = lv; start(id); } } });
 app.go(menu, { wipe: false });

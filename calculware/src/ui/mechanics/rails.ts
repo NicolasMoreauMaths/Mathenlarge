@@ -23,6 +23,8 @@ export class Rails extends Arena {
   #leg = 0;
   #k = 0;
   #fast = false;
+  /** Où est le train. */
+  #at: Spot = { x: 0, y: 0 };
   #end = false;
 
   constructor(d: Deps) {
@@ -32,14 +34,24 @@ export class Rails extends Arena {
     const bit = () => +(Math.random() < 0.5);
     do this.#set = [bit(), bit(), bit()]; while (this.#station(n) === goal);
     this.#train = this.prop(skin.train, "train");
-    // Dès que le doigt se pose : après, le train est passé et c'est lui qui se trouve dessous.
-    this.#levers = [0, 1, 2].slice(0, 3).map((k) => { const b = h("button", { type: "button", class: "switch", onpointerdown: () => this.#flip(k), onclick: (e: MouseEvent) => { if (!e.detail) this.#flip(k); } }, h("i"), h("kbd", {}, String(k + 1))) as HTMLButtonElement; return b; });
+    // Le clic ne sert qu'aux aides à la navigation : au doigt et à la souris, c'est #press qui décide.
+    this.#levers = [0, 1, 2].map((k) => h("button", { type: "button", class: "switch", onclick: (e: MouseEvent) => { if (!e.detail && !(e as PointerEvent).pointerType) this.#flip(k); } }, h("i"), h("kbd", {}, String(k + 1))) as HTMLButtonElement);
     if (n === 3) this.#levers[1]!.hidden = true;
     this.el.append(...this.#levers);
-    this.#train.addEventListener("pointerdown", () => { if (!this.locked) { this.#fast = true; this.begin(); this.d.cue("bounce"); } });
+    // Dès que le doigt se pose : après, le train est passé et c'est lui qui se trouve dessous.
+    this.el.addEventListener("pointerdown", (e) => this.#press(this.at(e)));
   }
   /** À trois gares, la voie du haut est directe. */
   #station(n: number): number { const [a, b, c] = this.#set; return n === 3 ? (a ? 1 + c : 0) : a * 2 + (a ? c : b); }
+  /** Un doigt est large : sur un aiguillage, c'est lui ; à côté, c'est ce qu'il y a de plus proche. */
+  #press(p: Spot): void {
+    if (this.locked) return;
+    const { a, b, c } = this.#nodes, away = (q: Spot) => Math.hypot(p.x - q.x, p.y - q.y), r = this.#levers[0]!.offsetWidth / 2;
+    const [k, gap] = [a, b, c].map((q, i) => [i, this.#levers[i]!.hidden || this.#leg > (i ? 1 : 0) ? Infinity : away(q)] as const).reduce((m, x) => (x[1] < m[1] ? x : m));
+    const train = away(this.#at);
+    if (gap <= r || (gap < train && gap < r * 1.7)) this.#flip(k);
+    else if (train < Math.max(this.#train.offsetWidth * 0.7, 44)) { this.#fast = true; this.begin(); this.d.cue("bounce"); }
+  }
   #flip(k: number): void {
     if (this.locked || this.#leg > (k ? 1 : 0)) return;
     this.begin();
@@ -81,7 +93,8 @@ export class Rails extends Arena {
     const l = this.#legs()[Math.min(this.#leg, 2)]!, t = Math.min(1, this.#k), m = (l.from.x + l.to.x) / 2, u = 1 - t;
     const at = (p: number, q: number, r: number, s: number) => u ** 3 * p + 3 * u * u * t * q + 3 * u * t * t * r + t ** 3 * s;
     const dx = 3 * u * u * (m - l.from.x) + 3 * t * t * (l.to.x - m), dy = 6 * u * t * (l.to.y - l.from.y), a = Math.atan2(dy, dx || 1) * 180 / Math.PI;
-    this.pose(this.#train, at(l.from.x, m, m, l.to.x), at(l.from.y, l.from.y, l.to.y, l.to.y), `rotate(${this.d.view.mirror ? -a : a}deg)${this.d.view.mirror ? " scaleX(-1)" : ""}`);
+    this.#at = { x: at(l.from.x, m, m, l.to.x), y: at(l.from.y, l.from.y, l.to.y, l.to.y) };
+    this.pose(this.#train, this.#at.x, this.#at.y, `rotate(${this.d.view.mirror ? -a : a}deg)${this.d.view.mirror ? " scaleX(-1)" : ""}`);
   }
   tick(dt: number): void {
     if (this.locked || !this.w || this.#end) return;
