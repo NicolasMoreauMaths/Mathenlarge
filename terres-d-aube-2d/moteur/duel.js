@@ -61,7 +61,7 @@ export class Duel{
   jeton(cl,html,x,y){const e=el(`<div class="jeton ${cl}">${html}</div>`);e.X=x;e.Y=y;e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;this.z.querySelector('.jetons').append(e);return e}
   glisse(e,x,y,d,arc=0){const x0=e.X,y0=e.Y;return J.anime(d,k=>{const q=lisser(k);e.X=mel(x0,x,q);e.Y=mel(y0,y,q)-Math.sin(q*Math.PI)*arc;e.style.transform=`translate(${e.X}px,${e.Y}px) translate(-50%,-50%)`})}
   pop(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
-  poserJetons(a,d,c,cache=false){this.oterJetons();const s=a===this.moi?1:-1,x=a.a.x0,X=d.a.x0,y=this.orbeY,t=J.D.fam.types[c.at.type],w=X-x;
+  poserJetons(a,d,c,cache=false){this.oterJetons();const bas=Math.max(0,...[...this.z.querySelectorAll('.plaque')].map(p=>Ecran.point({clientX:0,clientY:p.getBoundingClientRect().bottom})[1]))+Ecran.h*.115,s=a===this.moi?1:-1,x=a.a.x0,X=d.a.x0,y=Math.max(this.orbeY,bas),t=J.D.fam.types[c.at.type],w=X-x;
     const A=c.armure||c.givre,j=this.j={p:this.jeton('puiss',`<i style="--c:${t.couleur}">${ico(t.icone)}</i><b>${fr(c.p)}</b><small>Puissance</small>`,x,y),
       a:this.jeton('att',`<b>+ ${fr(c.att)}</b><small>Attaque</small>`,x-s*this.H*.62,y+this.H*.34),o:c.mar||a.maree?this.jeton('att maree',`<b>${cache?'+ ?':'+ '+fr(c.mar)}</b><small>Marée</small>`,x-s*this.H*.62,y-this.H*.3):null,
       m:this.jeton('anneau'+(c.m>1?' fort':c.m<1?' faible':''),`<b>${mult(c.m)}</b><small>${c.at.type=='Neutre'?'Neutre':c.at.type+' → '+d.type}</small>`,x+w*(A?.36:.46),y),

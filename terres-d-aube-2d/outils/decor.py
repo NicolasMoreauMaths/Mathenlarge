@@ -473,6 +473,8 @@ for m in D['massifs']:
     for i in range(m['colonnes']):
         for j in range(m['rangees']):
             dx,dy=tourner(i*m['pas'][0],j*m['pas'][1],m['tourne']);poser(m['fleur'],m['de'][0]+dx,m['de'][1]+dy,rng.uniform(0,360),m['echelle']*rng.uniform(.88,1.12),0,m.get('cat'))
+if D.get('navire') and AR.get('navire',{}) is not None: # un navire entier (navire.py)
+    import navire;navire.batir(s,{**D['navire'],**AR.get('navire',{})},PIECES,poser,lin,OBST,LAMPES)
 # --- plantes semées ---
 def dans_maison(x,y,mg):
     for m in D['maisons']:
@@ -539,6 +541,7 @@ for x,y,d,q,dq,xx,ti,de_ in zip(xs,ys,dd,bz,dmt,ex,tirage,dens):
     TOUF.append((x,y,rng.uniform(0,2*np.pi),rng.uniform(*g['echelle'])*(1 if d>.8 else .75)))
 # Les touffes d'herbe sont fondues en 48 objets : des milliers d'objets séparés seraient trop lents.
 def fondre(TOUF,modele,cat):
+    if not len(TOUF):return # en pleine mer, pas d'herbe
     TOUF=np.array(TOUF)
     for o,m in PIECES[modele]:
         me=o.data;nv,nl,npo=len(me.vertices),len(me.loops),len(me.polygons);co=np.empty(nv*3);me.vertices.foreach_get('co',co);co=co.reshape(-1,3)@np.array(m)[:3,:3].T+np.array(m)[:3,3]

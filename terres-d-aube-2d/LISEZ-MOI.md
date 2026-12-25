@@ -279,6 +279,12 @@ On les parcourt à pied la première fois ; ensuite la diligence, la luge et la 
 - **La grande balance du duel** (`duels.json` → `balance`) : les plateaux et le fléau sont trois images mobiles. La balance penche du côté du Familier à qui il reste la plus grande part de ses PV.
 - **Les poids** (`duels.json` → `anselme` → `reglages` → `poids`) : à chaque coup reçu, la Défense de son Familier monte d'autant, quatre fois au plus. Un coup visé juste fait tomber tous les poids.
 
+### Le navire de Coralie, son arène
+
+- **Le navire** (`contenu/zones/navire/carte.json` → `navire`) est construit par `outils/navire.py` : coque, pont, dunette, mât, barre. `outils/navire.sh objets | arenes | carte` refait toutes ses images.
+- **À la barre** (`gestes.json` → `barre`) : un ordre de route donne un angle et une distance. `a` est l'angle en degrés (positif = tribord, négatif = bâbord), `km` la distance, `sablier` les kilomètres faits pendant un sablier. À la dernière traversée, `recifs` et `but` remplacent les ordres : l'élève choisit sa route.
+- **Après un changement**, lancer `node outils/barre.mjs` : il vérifie que chaque ordre reste dans la mer, et que la traversée libre a des solutions (mais jamais en ligne droite).
+
 ## Le lien de démonstration
 
 Le lien n'accepte que 512 fichiers. `outils/lien.py <copie du jeu>` range les petites images sur quelques planches WebP, et `lien.js` les découpe au démarrage. Sur le site, rien de tout cela n'est utile : on dépose le dossier tel quel.

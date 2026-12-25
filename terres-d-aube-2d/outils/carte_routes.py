@@ -34,7 +34,7 @@ ecrire('route3',{**VIDE,"nom":"Col des Brumes","sous":"Là où l'on se perd à t
 "vegetation":{**V,"graine":29,"isoles":[["Pine_2",-16.6,-12.4,.85],["Pine_3",15.6,-9.6,.85],["Pine_1",4.6,-15.6,.8],["Pine_4",15.4,6.6,.85],["Pine_2",-14.8,20.6,.8],["Pine_5",6.0,33.8,.8],["Pine_3",-7.0,32.6,.85]],"sapins":{**V['sapins'],"nombre":170},"rochers":{**V['rochers'],"nombre":46},"cailloux":{**V['cailloux'],"nombre":150}},
 "arenes":{"_lisez-moi":"Décors des duels et du défi, photographiés par outils/arene.py.","ciels":{"aube":{"degrade":[[0,"#eef0f6"],[.07,"#dfe6f4"],[.22,"#bcd0ee"],[.6,"#86a8dc"]],"nuage":"#ffffff","nuages":1,"clarte":1}},
  "col":{"oeil":[1.6,-22.6,3.3],"vise":[-2.6,-8.0,.2],"angle":52,"oter":[[2.0,-18.4],[1.8,-16.0],[3.2,-19.0]],"vide":[[-.6,-15.6,5.4]]},
- "tour":{"oeil":[-4.8,21.6,3.4],"vise":[8.6,29.4,1.4],"angle":52,"oter":[[6.6,23.2],[9.2,22.2],[9.6,22.7],[-1.6,28.0],[7.6,28.8],[12.4,22.8]],"vide":[[1.0,22.6,6],[4.4,24.6,5]]},
+ "tour":{"oeil":[-4.8,21.6,3.4],"vise":[8.6,29.4,1.4],"angle":52,"oter":[[6.6,23.2],[9.2,22.2],[9.6,22.7],[-1.6,28.0],[7.6,28.8],[12.4,22.8],[3.8,29.4]],"vide":[[1.0,22.6,6],[4.4,24.6,5]]},
  "vallee":{"oeil":[0,8,95],"vise":[0,8.01,0],"angle":21,"oter":[],"vide":[]}},
 "ambiances":{"aube":{**GI['ambiances']['aube'],"ciel":["#b4ccf4",1.15],"soleil":["#fff0dc",2.4,-42,42,6],"exposition":-.28}}})
 
@@ -64,7 +64,7 @@ ecrire('route4',{**VIDE,"nom":"Forêt des Lucioles","sous":"Ici, la nuit ne fini
  "sous_bois":{"oeil":[4.4,-20.4,3.0],"vise":[-3.2,-6.0,.4],"angle":52,"oter":[[4.0,-15.6],[3.8,-17.0],[4.6,-19.0]],"vide":[[.6,-14.4,5]]},
  "pierres":{"oeil":[7.0,6.2,3.5],"vise":[9.8,18.6,.8],"angle":54,"oter":[list(rond(9.4,14.6,4.3,a)) for a in(214,322)],"vide":[[8.6,11.6,5]]},
  "danse":{"oeil":[-2,-2.5,3.6],"vise":[-2,14,4.2],"angle":56,"objets":[["Pine_3",.6,47,0,1.1,0],["Pine_1",-2.4,48,60,1.2,0],["Pine_4",3.4,46,120,1.1,0],["Pine_2",-.7,43.5,40,1.1,0],["Pine_5",1.9,44.5,200,1.0,0]],"oter":[[-3.6,7.0],[-.4,-1.0]],"sans_planchers":True,"vide":[[-2,9,9.5]]}},
-"fermetures":{"_lisez-moi":"La barrière du pont, peinte à part (AVEC=barriere) puis posée en calque.","barriere":{"objets":[["Barriere",-2.0,.7,0,1.9,0]]}},
+"fermetures":{"_lisez-moi":"La barrière du pont, peinte à part (AVEC=barriere) puis posée en calque.","barriere":{"objets":[["Barriere",-2.0,.7,90,1.9,0]]}},
 "eau_calme":.7,
 "ambiances":{"aube":{"ciel":["#5a8cf0",.62],"soleil":["#9fc4ff",1.7,236,50,3],"lampes":1.0,"feuilles":.03,"fenetres":9,"cristaux":1.0,"exposition":.42}}})
 

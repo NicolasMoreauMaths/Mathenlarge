@@ -125,6 +125,9 @@ VAR yann_vu = false
 VAR nour_vue = false
 VAR malo_port_battu = false
 VAR malo_port_vu = false
+VAR navire_vu = false
+VAR capitaine_dit = false
+VAR cercle_trouve = false
 VAR duel_coralie_vu = false
 VAR carte_vue = false
 VAR marine_vue = false
@@ -2463,29 +2466,103 @@ Coralie : La route est prête. Il reste une chose. Au Sanctuaire, on n'entre pas
 -> coralie_duel
 
 === coralie_duel ===
+{ not navire_vu:
+    Coralie : Mon arène à moi, elle flotte ! On ne se bat pas au port. On se bat là où la marée est la plus forte.
+- else:
+    Coralie : Le navire est prêt. Et moi, je suis née prête.
+}
+>>> proposer bord
+{ not accepte:
+    Coralie : Va te reposer chez Safia ou à la tour. Je ne pars pas sans toi.
+    -> END
+}
+{ not navire_vu:
+    Coralie : Larguez les amarres ! Et que quelqu'un ramène mon thé.
+}
+>>> voyager navire 2.6 -1.9 4.7
+{ not navire_vu: -> navire_large }
+-> END
+
+=== navire_large ===
+~ navire_vu = true
+>>> plan pont
+Le port a disparu. Autour du navire, il n'y a plus que la mer, et le bois qui craque.
+Coralie : Bienvenue sur ma maison. Fais le tour, si tu veux. Et viens me voir quand tu as trouvé l'équilibre.
+>>> plan jeu
+>>> objectif navire
+-> END
+
+=== barre_navire ===
+>>> plan barre
+La grande barre est encore chaude. Coralie ne la lâche pas souvent.
+>>> proposer barre
+{ not accepte:
+    >>> plan jeu
+    >>> reculer 0 2.4
+    -> END
+}
+>>> defi barre
+{ not victoire:
+    >>> plan jeu
+    >>> reculer 0 2.4
+    -> END
+}
+~ cercle_trouve = true
+>>> plan pont
+L'ancre descend. Tout autour du navire, l'eau se met à tourner, lentement, comme si elle respirait.
+Coralie : Le Cercle des marées. Tu nous y as menés sans une rayure, {prenom}. Viens me voir. Tu l'as mérité, ton duel.
+>>> plan jeu
+>>> objectif duel_coralie
+-> END
+
+=== coralie_navire ===
+{ not capitaine_dit:
+    ~ capitaine_dit = true
+    >>> plan capitaine
+    Coralie : Je me bats au Cercle des marées. C'est un endroit au large où l'eau monte et descend plus vite qu'ailleurs.
+    Coralie : Le problème, c'est la brume. Et mon timonier. C'est lui qui tient la barre, d'habitude. Il a le mal de mer.
+    Coralie : Ne ris pas. Ça arrive. Alors c'est toi qui vas nous y conduire.
+    >>> plan barre
+    Coralie : La barre est là, devant ma cabine. Je te lirai les ordres de route.
+    >>> plan jeu
+    >>> objectif barre
+    -> END
+}
+{ not cercle_trouve:
+    Coralie : La barre t'attend, devant ma cabine. Moi, je surveille l'horizon. Enfin, la brume.
+    >>> objectif barre
+    -> END
+}
+>>> plan capitaine
 { not duel_coralie_vu:
     ~ duel_coralie_vu = true
-    Coralie : Monte à bord ! Mes Familiers se battent avec la marée. Elle monte, ils frappent plus fort. Elle descend, ils se calment.
+    Coralie : Mes Familiers se battent avec la marée. Elle monte, ils frappent plus fort. Elle descend, ils se calment.
     Coralie : Alors regarde bien la perche, à côté d'eux. Si tu sais où sera la prochaine vague, tu sais te garder.
 - else:
     Coralie : La mer est bonne, et moi aussi. On remet ça ?
 }
 >>> proposer coralie
 { not accepte:
-    Coralie : Va te reposer chez Safia ou à la tour. Je ne pars pas sans toi.
+    Coralie : Prends ton temps. L'ancre tient bien.
+    >>> plan jeu
     -> END
 }
+>>> soigner
 >>> combat coralie
 { not victoire:
     Coralie : La mer t'a eu ! Elle m'a eue souvent, moi aussi. Regarde la perche : elle dit si l'eau monte ou descend.
     >>> soigner
+    >>> plan jeu
     -> END
 }
 ~ etape = 49
 >>> soigner
->>> plan jetee
+>>> plan capitaine
 Coralie : Tu n'as pas bu la tasse une seule fois ! Voilà l'Emblème de la Marée. Il est un peu mouillé. C'est normal.
 >>> donner embleme_maree 1
+Coralie : Cap sur le port. Cette fois, c'est moi qui barre.
+>>> voyager sablier -14.2 -1.4 1.5
+>>> plan jetee
 Coralie : Prochain arrêt : l'île du Sanctuaire. Le Tournoi, la Grande Balance, les huit Pierres... et ton monsieur F.
 Coralie : On lève l'ancre dès que tout le monde est à bord. Prépare ton équipe. Là-bas, il n'y aura que les meilleurs.
 >>> plan jeu
