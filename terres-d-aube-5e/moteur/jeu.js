@@ -1,6 +1,6 @@
 // Le jeu : l'image, les commandes, les lieux et leurs habitants, la partie gardée. L'histoire est dans chapitre1.js (et cour.js pour la suite déjà jouable).
 import * as T from '../lib/bibliotheques.js';import {Ecran} from './ecran.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {UI,$,el,attendre,hasard,ico,typo} from './interface.js';
-import {Monde} from './monde.js';import {Pas} from './pas.js';import {Vie} from './vie.js';
+import {Monde} from './monde.js';import {Pas} from './pas.js';import {Vie} from './vie.js';import {boussole} from './boussole.js';
 const lire=f=>fetch(`contenu/${f}.json`).then(r=>r.json()),tactile=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('tactile',tactile);
 const [PA,TX,RE,IN,SO]=await Promise.all(['partie','textes','repartie','infiltration','sons'].map(lire));
 Sons.preparer(SO);Reglages.preparer(PA.reglages);UI.noms=PA.noms;const H=TX.titres;$('#titre h1').textContent=H.nom;$('#titre .sur').textContent=H.sur;$('#titre .sous').textContent=PA.seul?H.sous_nael:H.sous;$('#titre .essai').textContent=PA.seul?H.essai_nael:H.essai;
@@ -32,7 +32,7 @@ function diriger(dt){const h=M.heros,c=allure();let x=0,y=0,f=1,suit=null;for(co
 const marques={};function marque(){const e=M.e;return marques[e.nom]?.destroyed===false?marques[e.nom]:marques[e.nom]=(()=>{const m=e.P.lueur(M.troupe.ombre,0,0,e.P.k*1.1,e.qui=='nael'?0x9ff2ff:0xffe2a0,0);m.height*=.7;m.zIndex=2;return m})()}
 // --- ce que l'on peut faire ici ---
 // Un point de quête porte une balise. S'il est dans un autre lieu, la balise se pose sur la porte qui y mène. Le reste (parler, caresser, entrer) se propose sans balise.
-let points=[];const porteVers=n=>M.e.portes?.find(p=>p.vers==n);
+let points=[],B=null;const porteVers=n=>B?.porteVers(n);
 const point=o=>{o.lieu??=M.ici;o.et=o.discret?{retirer(){}}:UI.etiquette('<i></i>',()=>{if(o.lieu==M.ici)return[o.a?.x??o.x,o.a?.y??o.y,o.z||1.7];const p=porteVers(o.lieu);return p?[p.x,p.y,p.z||2]:[0,0,-99]},'balise');points.push(o);return new Promise(r=>o.fait=r)};const effacer=()=>{points.forEach(o=>o.et.retirer());points=[];montrerAction(null)};
 const montrerAction=o=>{if(action===o)return;action=o;const b=$('#action');b.hidden=!o;if(o)b.querySelector('span').textContent=o.texte};
 $('#action').onclick=()=>{const o=action;if(!o||!libre)return;Sons.bruit('clic',.4);M.heros.route=null;pas.arreter();M.heros.vers(o.a?.x??o.x,o.a?.y??o.y);if(o.agir)o.agir();else o.fait(o)};
@@ -45,8 +45,8 @@ const noir=async on=>{document.body.classList.toggle('noir',on);await attendre(4
 // La liste de ce que l'on a appris ou trouvé, en haut à gauche. L : [texte, fait ?] ou les indices entendus.
 const carnet=L=>{const c=$('#carnet');c.hidden=!L;if(L)c.innerHTML=typeof L[0]=='object'?L.map(([t,f])=>`<li class="${f?'su':''}">${f?ico('check-circle')+' ':''}${typo(t)}</li>`).join(''):[0,1,2].map(i=>`<li class="${L[i]?'su':''}">${L[i]||`Indice ${i+1} : à écouter`}</li>`).join('')};
 // --- les lieux ---
-const J={app,M,PA,TX,RE,IN,etat,pas,tactile,lire,jouer,parler,aller,choisir,point,effacer,noir,carnet,baisser,images:[],boucle:null,S:{},crochets:{},causer:async()=>{},vrai:k=>k!='ch2'||J.S.chapitre==2,get libre(){return libre},get bas(){return bas}};
-const prets={};const musique=n=>Sons.musique(PA.musiques[n]?.[M.E[n].soir?1:0]||PA.musiques[n]?.[0]||'titre');
+const J={app,M,PA,TX,RE,IN,etat,pas,tactile,lire,jouer,parler,aller,choisir,point,effacer,noir,carnet,baisser,images:[],boucle:null,S:{},crochets:{},causer:async()=>{},vrai:k=>k!='ch2'||J.S.chapitre==2,get points(){return points},get libre(){return libre},get bas(){return bas}};
+J.boussole=B=boussole(J);const prets={};const musique=n=>Sons.musique(PA.musiques[n]?.[M.E[n].soir?1:0]||PA.musiques[n]?.[0]||'titre');
 // sur téléphone, on ne garde que les lieux du héros que l'on joue ; ailleurs, on prépare déjà la pièce voisine
 const voisins=()=>{if(Ecran.telephone)for(const k in M.E)if(M.E[k].qui!=M.e.qui&&!J.gardes?.includes(k)){M.oublier(k);delete prets[k]}for(const p of M.e.portes||[])setTimeout(()=>J.lieu(p.vers).catch(()=>{}),1500)};
 // Prépare un lieu : la peinture, le héros, les habitants, les portes.
