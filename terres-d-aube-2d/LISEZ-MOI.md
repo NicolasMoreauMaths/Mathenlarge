@@ -124,7 +124,7 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 
 **L'expérience.** Tous les Familiers de l'équipe reçoivent la même part, même ceux qui n'ont pas combattu et ceux qui sont à terre (`familiers.json` → `regles` → `experience` → `partage` : 1 = la même part, 0.5 = la moitié). L'équipe reste donc homogène, et les dresseurs sont réglés pour cela. À partir du niveau 22, il faut un peu plus d'expérience par niveau (`palier`). Aux niveaux 30 et 42, la meilleure attaque gagne en puissance (`renforts`). Le voyage doit se finir vers le niveau 52.
 
-**Vérifier l'équilibre.** `node outils/equilibre.mjs 300` joue 300 fois toute l'aventure avec les vraies règles. Il compare trois élèves (compte juste, se trompe parfois, répond au hasard), avec 2, 5 ou 10 duels sauvages par chapitre. Résultat attendu : ceux qui comptent juste gagnent presque toujours. Ceux qui répondent au hasard et s'entraînent peu gagnent entre 80 et 95 % des grands duels, avec deux à trois fois plus de potions et des duels plus longs.
+**Vérifier l'équilibre.** `node outils/equilibre.mjs 300` joue 300 fois toute l'aventure avec les vraies règles. Il compare trois élèves (compte juste, se trompe parfois, répond au hasard), avec 2, 5 ou 10 duels sauvages par chapitre. Résultat attendu : ceux qui comptent juste gagnent presque toujours. Ceux qui se trompent parfois gagnent la plupart des duels, mais les champions leur résistent (environ 60 à 90 % de réussite du premier coup). Ceux qui répondent au hasard perdent souvent contre les champions : ils doivent s'entraîner dans les hautes herbes, ou calculer pour de bon.
 
 | Pour changer… | Fichier |
 |---|---|
@@ -134,6 +134,33 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 | Les prix et les effets des objets | `contenu/partie.json` → `objets` |
 | Les objets à ramasser | `contenu/partie.json` → `zones` → `tresors` |
 | Les niveaux des Familiers sauvages | `contenu/partie.json` → `zones` → `sauvages` |
+
+## Les tactiques et la stratégie
+
+À partir du niveau 10, chaque Familier apprend une **tactique** : un troisième bouton, deux fois par duel. L'élève ne lit pas un calcul, il fait un geste. Les adversaires s'en servent aussi : il faut alors déjouer leur tactique avec le même geste.
+
+| Type | Geste | Notion | Effet |
+|---|---|---|---|
+| Flamme | Choisir les braises qui font exactement la somme | sommes, décimaux | brûle à chaque tour |
+| Onde | Remplir la source jusqu'à la bonne hauteur | fraction d'une quantité | rend des PV |
+| Sève | Cueillir les feuilles qui conviennent | multiples et diviseurs | prend des PV à chaque tour |
+| Éclair | Ouvrir l'angle de l'éclair, puis vérifier au rapporteur | estimer un angle | fait perdre un tour |
+| Cristal | Remplir le disque avec les bons éclats | fractions, équivalences | renvoie le prochain coup |
+| Roche | Bâtir un mur en rangées complètes | division euclidienne, diviseurs | double la Défense |
+| Vent | Toucher les plumes de la plus petite à la plus grande | comparer des décimaux et des fractions | double l'Attaque |
+| Ombre | Allumer le reflet de chaque étoile | symétrie axiale | enlève la Défense |
+
+La difficulté monte avec le niveau du Familier (`paliers` de `contenu/tactiques.json`). Une erreur montre la bonne réponse. Tous les textes sont dans `contenu/tactiques.json`, les gestes dans `moteur/tactiques.js`.
+
+**Les adversaires réfléchissent** (`moteur/regles.js` → `relais`, `interet`) : ils rappellent un Familier en danger si un autre s'en sort mieux. Ceux qui attendent sont affichés sous leur plaque, avec leur type. Réglages par duel : `changes` (rappels permis, 2 par défaut), `tactiques` (par Familier, 1 par défaut), `sansTactique`.
+
+**Trois règles spéciales** (`duels.json` → `regle`, `moteur/speciaux.js`) :
+
+- `pile` : il faut tomber exactement à 0 PV. L'élève dose la puissance de son attaque. Un coup trop fort rebondit.
+- `roue` : avant chaque coup, choisir la roue qui a le plus de chances de s'arrêter sur l'or.
+- `compte` : `coups` attaques pour gagner. La même attaque deux fois de suite perd la moitié de sa puissance, et le coup visé compte double : il faut faire un plan.
+
+**Quatorze dresseurs facultatifs** attendent au bord des chemins, un ou deux par lieu. Ils ne bloquent jamais l'histoire. Ceux à règle spéciale acceptent de rejouer. Les perdre soigne quand même l'équipe.
 
 ## La Route 2
 

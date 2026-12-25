@@ -3,7 +3,7 @@ import os
 from commun import *
 import numpy as np
 from mathutils import Matrix
-NOMS=('cheminee','horloge','image_','guirlande','couverture','cles','caisse','miroir','etagere','cloison','corde_','ardoise_','feuille')
+NOMS=('cheminee','horloge','image_','guirlande','couverture','cles','caisse','miroir','etagere','cloison','corde_','ardoise_','feuille','mannequin','portechapeaux','rouleaux','miroir_pied','cuve','bobines','echevettes','rideau')
 def lier(g):globals().update({k:g[k] for k in('mat','forme','chaine','poser','LAMPES','OBST','s')})
 BRIQUE=S+'/src/medieval_village_megakitstandard/Textures/T_UnevenBrick_BaseColor.png'
 def boite(ou,t,m,b=.02,cat=5):o=forme(bpy.ops.mesh.primitive_cube_add,m,lisse=False,biseau=b,cat=cat,size=1,location=ou);o.scale=t;return o
@@ -101,3 +101,78 @@ def ardoise_(q):
     for dx,dz,a,b in((0,h/2,l+.14,.09),(0,-h/2,l+.14,.09),(-l/2,0,.09,h),(l/2,0,.09,h)):boite((x+dx,y-.05,z+dz),(a,.09,b),mat('planche0'),.02)
 def feuille(q): # une grande feuille de papier, à plat ou au mur
     x,y,z=q['ou'];l,h=q['taille'];o=boite((x,y,z),(l,h,.012) if q.get('plat') else (l,.012,h),mat('papier',q.get('couleur','#dccaa4'),.95),0);o.rotation_euler=(0,0,math.radians(q.get('tourne',0)))
+
+# --- le salon : mannequins, chapeaux, tissus, teintures ---
+_K={}
+def _kay(noms): # les vêtements des personnages (KayKit), sans leur squelette
+    if not _K:
+        av=set(s.objects);bpy.ops.import_scene.gltf(filepath=S+'/src/glb/humains.glb');bpy.context.view_layer.update()
+        for o in [o for o in s.objects if o not in av]:
+            if o.type=='MESH':_K[o.name.split('.')[0]]=(o.data.copy(),o.matrix_world.copy())
+        for o in [o for o in s.objects if o not in av]:bpy.data.objects.remove(o)
+    return [(n,*_K[n]) for n in noms]
+def _teint(d,coul,nom): # la même matière, dans une autre couleur
+    m=d.materials[0].copy();m.name=nom;d.materials[0]=m;t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');l=b.inputs['Base Color'].links
+    if not l:return
+    a=l[0].from_socket;g=t.nodes.new('ShaderNodeRGBToBW');x=t.nodes.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;x.inputs[7].default_value=(*[min(1,c*3.2) for c in lin(coul)],1);t.links.new(a,g.inputs[0]);t.links.new(g.outputs[0],x.inputs[6]);t.links.new(x.outputs[2],b.inputs['Base Color'])
+def _mettre(noms,x,y,z,e,r,coul=None):
+    for n,d,m in _kay(noms):
+        d=d.copy();c=coul.get(n.split('_')[1],coul.get('')) if coul else None
+        if c:_teint(d,c,'habit_%s_%s'%(n,c))
+        o=bpy.data.objects.new(n,d);o.matrix_world=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(e,4)@m;s.collection.objects.link(o);o.pass_index=5
+        for f in d.polygons:f.use_smooth=True
+def mannequin(q):
+    """Un buste sur pied qui porte une tenue. ou, tenue (Mage, Knight…), cape, couleurs {Body, Cape}."""
+    x,y=q['ou'];e=q.get('taille',.84);b,la=mat('planche1'),mat('laiton');z=.42;t=q['tenue'];forme(bpy.ops.mesh.primitive_cylinder_add,b,biseau=.03,vertices=32,radius=.3,depth=.08,location=(x,y,.04));forme(bpy.ops.mesh.primitive_cylinder_add,la,radius=.035,depth=.6,location=(x,y,.34))
+    _mettre([t+'_Body']+([q['cape']+'_Cape'] if q.get('cape') else []),x,y,z-.35*e,e,q.get('tourne',0),q.get('couleurs'))
+    h=z-.35*e+q.get('cou',1.02)*e;forme(bpy.ops.mesh.primitive_cylinder_add,mat('toile','#d9c3a0',.9),biseau=.03,radius=.09,depth=.2,location=(x,y,h));forme(bpy.ops.mesh.primitive_uv_sphere_add,b,radius=.075,location=(x,y,h+.15))
+def portechapeaux(q):
+    """Une planche à champignons de bois, et des chapeaux posés dessus. chapeaux : [pièce, x, couleur]."""
+    y=q['y'];z=q['z'];x0,x1=q['x'];b=mat('planche1');boite(((x0+x1)/2,y-.22,z),(x1-x0,.46,.07),b,.02)
+    for x in(x0+.2,x1-.2):boite((x,y-.16,z-.16),(.08,.3,.26),b,.02)
+    for n,x,c in q['chapeaux']:
+        _K or _kay([]);d,m=_K[n];P=np.array([m@v.co for v in d.vertices]);e=q.get('taille',.62);forme(bpy.ops.mesh.primitive_uv_sphere_add,mat('toile','#d9c3a0',.9),radius=.17,location=(x,y-.26,z+.17));_mettre([n],x,y-.26-e*(P[:,1].min()+P[:,1].max())/2,z+.05-e*P[:,2].min(),e,0,{'':c,n.split('_')[1]:c} if c else None)
+def rouleaux(q):
+    """Un casier de rouleaux de tissu. ou = [x, y du mur], colonnes, lignes, couleurs."""
+    x,y=q['ou'];n,l=q['colonnes'],q['lignes'];p=.34;b=mat('planche1');W=n*p+.12;z0=q.get('z',.12);H=l*p+.12
+    boite((x,y-.04,z0+H/2),(W,.05,H),mat('planche2'),.01)
+    for k in(-1,1):boite((x+k*W/2,y-.34,z0+H/2),(.08,.68,H+.1),b,.02)
+    for k in range(l+1):boite((x,y-.34,z0+k*p+.03),(W,.66,.05),b,.012)
+    C=q['couleurs'];rng=np.random.default_rng(4)
+    for i in range(n):
+        for j in range(l):
+            c=C[(i*3+j*5)%len(C)];X=x-W/2+.06+(i+.5)*p;Z=z0+j*p+.05+.145;r=.14;f=rng.uniform(0,.1)
+            forme(bpy.ops.mesh.primitive_cylinder_add,mat('drap'+c,c,.92),biseau=.02,vertices=32,radius=r,depth=.62,location=(X,y-.4-f,Z),rotation=(math.pi/2,0,0))
+            for a in(.105,.07):forme(bpy.ops.mesh.primitive_torus_add,mat('drapf'+c,c,.95),major_radius=a,minor_radius=.012,major_segments=32,location=(X,y-.715-f,Z),rotation=(math.pi/2,0,0))
+            forme(bpy.ops.mesh.primitive_cylinder_add,mat('planche0'),radius=.035,depth=.68,location=(X,y-.41-f,Z),rotation=(math.pi/2,0,0))
+def miroir_pied(q):
+    """Un grand miroir ovale sur pied."""
+    x,y=q['ou'];h=q.get('haut',2.1);la=mat('laiton');b=mat('planche1');a=math.radians(q.get('tourne',0));g=mat('miroir','#cfe3ee',.08,.9);c=Vector((x,y,h*.55));R=Matrix.Rotation(a,4,'Z')@Matrix.Rotation(math.radians(-8),4,'X')
+    def pose(o,v,e=(1,1,1)):o.matrix_world=Matrix.Translation(c)@R@Matrix.Translation(v)@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Diagonal((*e,1))
+    pose(forme(bpy.ops.mesh.primitive_cylinder_add,g,vertices=64,radius=.5,depth=.03),(0,0,0),(1,h*.86,1));pose(forme(bpy.ops.mesh.primitive_torus_add,la,major_radius=.51,minor_radius=.05,major_segments=64),(0,0,0),(1,h*.86,1));pose(forme(bpy.ops.mesh.primitive_cylinder_add,b,vertices=64,radius=.5,depth=.04),(0,.04,0),(1,h*.86,1))
+    for k in(-1,1):
+        d=R@Vector((k*.62,0,0));d.z=0;boite((c.x+d.x,c.y+d.y,h*.32),(.08,.08,h*.64),b,.02);o=boite((c.x+d.x,c.y+d.y,.05),(.1,.7,.09),b,.03);o.rotation_euler[2]=a;forme(bpy.ops.mesh.primitive_uv_sphere_add,la,radius=.07,location=(c.x+d.x,c.y+d.y,h*.66))
+def cuve(q):
+    """Une cuve de teinture : le baquet du paquet, rempli d'un bain de couleur."""
+    x,y=q['ou'];r=q.get('rayon',.5);h=q.get('haut',.72);b=mat('planche0');n=18
+    for i in range(n):
+        a=2*math.pi*i/n;o=boite((x+r*math.cos(a),y+r*math.sin(a),h/2),(.07,2*r*math.pi/n*1.02,h),mat('planche%d'%(i%3)),.015);o.rotation_euler[2]=a
+    for z in(.14,h-.16):forme(bpy.ops.mesh.primitive_torus_add,mat('fer_','#5a5560',.5,.6),major_radius=r+.045,minor_radius=.022,major_segments=48,location=(x,y,z))
+    m=mat('bain'+q['couleur'],q['couleur'],.18);forme(bpy.ops.mesh.primitive_cylinder_add,m,vertices=48,radius=r-.02,depth=.04,location=(x,y,h-.13));OBST.append((x,y,r+.05))
+    if q.get('tissu'): # une étoffe qui trempe, le bout sur le bord
+        o=boite((x+r*.55,y-.02,h-.02),(.5,.42,.05),mat('drap'+q['tissu'],q['tissu'],.92),.02);o.rotation_euler[1]=math.radians(-24);boite((x+r+.09,y-.02,h-.24),(.05,.42,.5),mat('drap'+q['tissu'],q['tissu'],.92),.02)
+def bobines(q): # des bobines de fil en rang : ou [x, y, z], couleurs
+    x,y,z=q['ou']
+    for i,c in enumerate(q['couleurs']):
+        X=x+i*.17;forme(bpy.ops.mesh.primitive_cylinder_add,mat('drap'+c,c,.9),radius=.055,depth=.13,location=(X,y,z+.09))
+        for d in(.02,.165):forme(bpy.ops.mesh.primitive_cylinder_add,mat('planche2'),biseau=.008,radius=.07,depth=.025,location=(X,y,z+d))
+def echevettes(q): # des écheveaux de laine teinte qui sèchent, pendus à une barre : x0, x1, y, z
+    x0,x1=q['x'];y,z=q['y'],q['z'];o=forme(bpy.ops.mesh.primitive_cylinder_add,mat('planche1'),radius=.035,depth=x1-x0,location=((x0+x1)/2,y,z),rotation=(0,math.pi/2,0));n=len(q['couleurs'])
+    for i,c in enumerate(q['couleurs']):
+        X=x0+(i+.5)*(x1-x0)/n
+        for k in(-.05,0,.05):o=forme(bpy.ops.mesh.primitive_torus_add,mat('drap'+c,c,.95),major_radius=.13,minor_radius=.045,major_segments=32,minor_segments=10,location=(X+k*.6,y-abs(k)*.4,z-.27),rotation=(math.pi/2,0,0));o.scale=(.62,2.3,1)
+def rideau(q): # le rideau de la cabine d'essayage : ou [x, y], large, haut, couleur
+    x,y=q['ou'];l,h=q['large'],q['haut'];import bmesh;n=60;b=bmesh.new();V=[[b.verts.new((x-l/2+l*i/n,y+.07*math.sin(i*2*math.pi*7/n)*(1 if z else 1.35),z*h+.06)) for z in(0,1)] for i in range(n+1)]
+    for i in range(n):b.faces.new((V[i][0],V[i+1][0],V[i+1][1],V[i][1]))
+    me=bpy.data.meshes.new('rideau');b.to_mesh(me);me.materials.append(mat('drap'+q['couleur'],q['couleur'],.92));o=bpy.data.objects.new('rideau',me);s.collection.objects.link(o);o.pass_index=5;[setattr(f,'use_smooth',True) for f in me.polygons];v=o.modifiers.new('e','SOLIDIFY');v.thickness=.03
+    forme(bpy.ops.mesh.primitive_cylinder_add,mat('laiton'),radius=.03,depth=l+.3,location=(x,y,h+.08),rotation=(0,math.pi/2,0))

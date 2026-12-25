@@ -10,7 +10,7 @@ P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json')
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
 # Garçon : un roux soutenu, bien distinct de la peau.
 P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
-for _f in('gens_halle','gens_route2','gens_grotte','gens_montrempart','gens_givrepic','gens_mirelac','gens_sablier','gens_sanctuaire','gens_routes','gens_maisons'):
+for _f in('gens_halle','gens_route2','gens_grotte','gens_montrempart','gens_givrepic','gens_mirelac','gens_sablier','gens_sanctuaire','gens_routes','gens_maisons','gens_defis'):
     _g=json.load(open(S+f'/atelier/{_f}.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g.get('familiers',{}))
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=40
@@ -45,7 +45,9 @@ if MONSTRE:
     arm,ECH,VOL=monstre(s,MONSTRE,teinter)
 arm=next(o for o in s.objects if o.type=='ARMATURE');rac=arm
 while rac.parent: rac=rac.parent
-if humain:
+if humain and os.environ.get('COUCHE'):
+    from couches import appliquer;appliquer(s,os.environ['COUCHE']);ech=P['personnages'][nom]['taille'];nom='c_'+os.environ['COUCHE'].replace(':','_')+('_t' if os.environ.get('PASSE')=='teinte' else '')
+elif humain:
     p=P['personnages'][nom];g={p['tete'][0]:(p['tete']+[None])[1]}
     for m in('ArmLeft','ArmRight','Body','LegLeft','LegRight'): g[p['corps'][0]+'_'+m]=(p['corps']+[None])[1]
     for k in('cape','chapeau'):
@@ -87,7 +89,7 @@ def cadrer(recale=False): # on ne calcule que la partie de l'image où se tient 
     if min(xs)<0 or max(xs)>1 or min(ys)<0 or max(ys)>1:print('DEBORDE',s.render.filepath[-30:],[round(v,2) for v in(min(xs),max(xs),min(ys),max(ys))],flush=True)
 soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
 D=S+('/rendu/persos/' if Z==1 else '/rendu/portraits/')+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
-s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
+os.environ.get('PASSE')=='teinte' and setattr(s.cycles,'samples',6);os.environ.get('PASSE')=='teinte' and setattr(s.cycles,'use_denoising',False);s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
 for geste,n,dirs in gestes:
     foulee=None
     if humain and geste=='Running_A':

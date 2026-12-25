@@ -9,7 +9,7 @@ export class Carnet{
 
   // --- où je suis, où je vais ---
   chemin(g,d){const J=this.J,o=J.D.partie.objectifs[J.obj],K=J.carte.cadre,ici=(x,y)=>`left:${(x-K.ouest)/(K.est-K.ouest)*100}%;top:${(K.nord-y)/(K.nord-K.sud)*100}%`,b=o&&o.zone==J.zone?o.ou:o&&J.Z.passages.find(p=>p.vers==o.zone)?.ou;
-    g.innerHTML=`<h3>${J.Z.nom}</h3><div class="plan"><img src="peintures/${J.zone}/plan.webp" alt="Plan du lieu"><i class="jesuis" style="${ici(J.heros.x,J.heros.y)}"><img src="portraits/${J.fille?'heros_fille':'heros_garcon'}.webp" alt="Je suis ici"></i>${b?`<i class="jevais" style="${ici(...b)}"></i>`:''}</div>`;
+    g.innerHTML=`<h3>${J.Z.nom}</h3><div class="plan"><img src="peintures/${J.zone}/plan.webp" alt="Plan du lieu"><i class="jesuis" style="${ici(J.heros.x,J.heros.y)}"><img src="${J.visageHeros(false)}" alt="Je suis ici"></i>${b?`<i class="jevais" style="${ici(...b)}"></i>`:''}</div>`;
     const L=J.D.partie.carnet.journal.filter(l=>Lieux.vrai(l.si));d.innerHTML=`<h3>Où aller</h3><p class="fort">${o?o.texte+'.':J.D.partie.carnet.libre}</p><h3>Ce qui s'est passé</h3><ul class="journal">${L.slice(-6).map(l=>`<li>${l.texte}</li>`).join('')||`<li>${J.D.partie.carnet.debut}</li>`}</ul>`}
   // --- les Familiers rencontrés ---
   familiers(g,d){const J=this.J,T=J.D.partie.carnet.album,F=J.D.fam.familiers,ids=Object.keys(F),n=ids.filter(i=>J.rencontres[i]==2).length;g.innerHTML=`<h3>Familiers <small>${n} ${n>1?'amis':'ami'} sur ${ids.length}</small></h3><div class="album">${ids.map(i=>{const r=J.rencontres[i]||0;return`<button data-i="${i}" class="r${r}${r&&F[i].nom.length>9?' long':''}" aria-label="${r?F[i].nom:'Pas encore rencontré'}"><img src="portraits/${i}.webp" alt=""><span>${r?F[i].nom:'?'}</span></button>`}).join('')}</div>`;

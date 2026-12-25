@@ -101,6 +101,34 @@ VAR fanchon_vue = false
 VAR dunes_brouilleur_battu = false
 VAR rosa_battue = false
 VAR rosa_vue = false
+VAR lila_battu = false
+VAR lila_vu = false
+VAR basile_battu = false
+VAR basile_vu = false
+VAR odette_battu = false
+VAR odette_vu = false
+VAR titouan_battu = false
+VAR titouan_vu = false
+VAR colette_battu = false
+VAR colette_vu = false
+VAR nassim_battu = false
+VAR nassim_vu = false
+VAR edmond_battu = false
+VAR edmond_vu = false
+VAR runa_battu = false
+VAR runa_vu = false
+VAR violette_battu = false
+VAR violette_vu = false
+VAR hector_battu = false
+VAR hector_vu = false
+VAR suzon_battu = false
+VAR suzon_vu = false
+VAR idris_battu = false
+VAR idris_vu = false
+VAR maelle_battu = false
+VAR maelle_vu = false
+VAR jonas_battu = false
+VAR jonas_vu = false
 VAR zaki_battu = false
 VAR caravane_partie = false
 VAR zaki_vu = false
@@ -3677,4 +3705,434 @@ Sorel : { etape < 61: Je mange, je pense. Je pense, je mange. Ça avance. | Le v
 === soin_ile ===
 >>> soigner
 Soigneuse : Voilà, tes Familiers sont tout neufs. Entre deux duels, passe toujours par ma tente. L'eau vient de la source, et la caresse vient de moi.
+-> END
+
+// --- les dresseurs facultatifs (maj_defis.py) ---
+
+=== lila ===
+{ not lila_vu:
+    ~ lila_vu = true
+    Lila : Oh, tu as un vrai Familier ! Moi aussi, je suis dresseuse. Depuis ce matin.
+}
+{ lila_battu:
+    Lila : Un jour, j'aurai quatre Familiers. Et l'arbre en aura un aussi.
+    >>> soigner
+    -> END
+}
+Lila : Tu veux bien faire un duel contre moi ? Je suis presque sûre de connaître les règles.
+>>> proposer lila
+{ not accepte:
+    Lila : D'accord. Je continue de m'entraîner contre cet arbre, alors.
+    -> END
+}
+>>> combat lila
+{ victoire:
+    { not lila_battu:
+        ~ lila_battu = true
+        Lila : J'ai perdu ! C'était trop bien ! Tiens, maman m'en avait donné une en trop.
+        >>> donner potion 1
+    - else:
+        Lila : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Lila : J'ai gagné ? J'ai gagné ! L'arbre va être fier de moi. Viens, je soigne tes Familiers.
+}
+>>> soigner
+-> END
+
+=== basile ===
+{ not basile_vu:
+    ~ basile_vu = true
+    Basile : Approchez, approchez ! La Roue de Basile ! On perd, on gagne, mais on ne s'ennuie jamais !
+}
+{ basile_battu:
+    Basile : Une grande roue impressionne. Mais c'est la part d'or qui compte. Encore un tour ?
+- else:
+    Basile : Un duel à la roue, ça te tente ? Avant chaque coup, tu choisis ta roue. Il faut avoir l'œil !
+}
+>>> proposer basile
+{ not accepte:
+    Basile : Reviens quand tu veux. La roue tourne, mais elle ne s'en va pas !
+    -> END
+}
+>>> combat basile
+{ victoire:
+    { not basile_battu:
+        ~ basile_battu = true
+        Basile : Quel œil ! Tu sais lire une roue avant qu'elle tourne. Voilà ton lot !
+        >>> donner super_potion 1
+    - else:
+        Basile : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Basile : La maison gagne cette fois. Allez, je soigne tes Familiers, c'est offert par la maison.
+}
+>>> soigner
+-> END
+
+=== odette ===
+{ not odette_vu:
+    ~ odette_vu = true
+    Odette : Tiens, quelqu'un qui marche vite. Moi, je réfléchis longtemps, et je marche après.
+}
+{ odette_battu:
+    Odette : Quand un Familier atteint le niveau 10, il apprend une tactique. Garde-la pour le bon moment.
+    >>> soigner
+    -> END
+}
+Odette : Mes Familiers connaissent tous une tactique. Saurais-tu les déjouer ?
+>>> proposer odette
+{ not accepte:
+    Odette : Prends ton temps. C'est d'ailleurs tout mon conseil.
+    -> END
+}
+>>> combat odette
+{ victoire:
+    { not odette_battu:
+        ~ odette_battu = true
+        Odette : Tu as déjoué mes tours un par un. C'est du beau travail.
+        >>> donner super_potion 1
+    - else:
+        Odette : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Odette : Une tactique bien placée vaut trois coups pressés. Laisse-moi soigner tout ce monde.
+}
+>>> soigner
+-> END
+
+=== titouan ===
+{ not titouan_vu:
+    ~ titouan_vu = true
+    Titouan : Chut ! J'entraîne mes Familiers à changer de place dans le noir. On est presque au point.
+}
+{ titouan_battu:
+    Titouan : Regarde qui attend derrière l'adversaire. Tu sauras qui il va appeler.
+    >>> soigner
+    -> END
+}
+Titouan : Quatre Familiers, et aucun ne reste en danger ! Tu veux voir comment on tourne ?
+>>> proposer titouan
+{ not accepte:
+    Titouan : Pas grave. On va répéter encore un peu.
+    -> END
+}
+>>> combat titouan
+{ victoire:
+    { not titouan_battu:
+        ~ titouan_battu = true
+        Titouan : Tu as deviné qui allait sortir à chaque fois ! Comment tu fais ?
+        >>> donner super_potion 1
+    - else:
+        Titouan : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Titouan : On a tourné plus vite que toi ! Viens, je m'occupe de tes Familiers.
+}
+>>> soigner
+-> END
+
+=== colette ===
+{ not colette_vu:
+    ~ colette_vu = true
+    Colette : Halte ! ... Pardon, c'est l'habitude. Je garde ce sablier depuis onze ans.
+}
+{ colette_battu:
+    Colette : Compter les coups avant de frapper, c'est déjà gagner. On retourne le sablier ?
+- else:
+    Colette : Mon Lièvréclair prépare une tempête. Tu auras quelques coups pour l'arrêter, pas un de plus. Tu te sens de taille ?
+}
+>>> proposer colette
+{ not accepte:
+    Colette : C'est sage. Le sablier et moi, on ne bouge pas.
+    -> END
+}
+>>> combat colette
+{ victoire:
+    { not colette_battu:
+        ~ colette_battu = true
+        Colette : Au dernier grain ! Voilà ce que j'appelle un plan.
+        >>> donner tiers 1
+    - else:
+        Colette : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Colette : Le temps passe vite, hein ? Je soigne tes Familiers, et on recommence quand tu veux.
+}
+>>> soigner
+-> END
+
+=== nassim ===
+{ not nassim_vu:
+    ~ nassim_vu = true
+    Nassim : Zéro. C'est mon nombre préféré. Il est rond, il est calme, et personne ne le vise jamais.
+}
+{ nassim_battu:
+    Nassim : Un coup trop fort, et la barre rebondit. Le plus dur, c'est l'avant-dernier coup. On rejoue ?
+- else:
+    Nassim : Chez moi, il faut arriver à zéro. Exactement. Tu veux essayer ?
+}
+>>> proposer nassim
+{ not accepte:
+    Nassim : Je comprends. Le zéro fait un peu peur, au début.
+    -> END
+}
+>>> combat nassim
+{ victoire:
+    { not nassim_battu:
+        ~ nassim_battu = true
+        Nassim : Zéro pile. C'est magnifique. J'en ai presque les larmes aux yeux.
+        >>> donner super_potion 1
+    - else:
+        Nassim : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Nassim : Tu y étais presque. Presque zéro, c'est encore quelque chose. Viens, je te soigne.
+}
+>>> soigner
+-> END
+
+=== edmond ===
+{ not edmond_vu:
+    ~ edmond_vu = true
+    Edmond : Ouf ! Monter ce col en armure, quelle idée. Mais je ne l'enlève jamais, elle est coincée.
+}
+{ edmond_battu:
+    Edmond : Une armure ne laisse passer que des paquets entiers. Un coup qui tombe pile, et elle se brise.
+    >>> soigner
+    -> END
+}
+Edmond : Mes Familiers aussi sont en armure. Un petit duel, le temps que je reprenne mon souffle ?
+>>> proposer edmond
+{ not accepte:
+    Edmond : Tu as raison, repose-toi. Moi aussi, je me repose.
+    -> END
+}
+>>> combat edmond
+{ victoire:
+    { not edmond_battu:
+        ~ edmond_battu = true
+        Edmond : Mon armure n'a pas une bosse, et pourtant j'ai perdu. C'est un comble !
+        >>> donner super_potion 1
+    - else:
+        Edmond : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Edmond : Solide, hein ? Attends, je soigne tes Familiers. Si j'arrive à me baisser.
+}
+>>> soigner
+-> END
+
+=== runa ===
+{ not runa_vu:
+    ~ runa_vu = true
+    Runa : Je dors dehors, je mange dehors, et je gagne mes duels dehors. Tu as froid, toi ?
+}
+{ runa_battu:
+    Runa : La soupe est bonne. Elle est froide, mais elle est bonne.
+    >>> soigner
+    -> END
+}
+Runa : Bouge un peu, ça va te réchauffer ! Quatre contre toi, ça te va ?
+>>> proposer runa
+{ not accepte:
+    Runa : Brrr, je vois. Reviens quand tu auras chaud.
+    -> END
+}
+>>> combat runa
+{ victoire:
+    { not runa_battu:
+        ~ runa_battu = true
+        Runa : Bon. C'est moi qui fais la soupe, alors.
+        >>> donner super_potion 1
+    - else:
+        Runa : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Runa : Tu feras la soupe ! ... Je plaisante. Je soigne tes Familiers d'abord.
+}
+>>> soigner
+-> END
+
+=== violette ===
+{ not violette_vu:
+    ~ violette_vu = true
+    Violette : Ne bouge plus ! Il y a deux moi. Une seule est vraie. ... Non, je te taquine, je suis toute seule.
+}
+{ violette_battu:
+    Violette : Compte les pas jusqu'au miroir. Le vrai est aussi loin, de l'autre côté.
+    >>> soigner
+    -> END
+}
+Violette : Mes Familiers, eux, se cachent vraiment derrière leur reflet. Tu les trouveras ?
+>>> proposer violette
+{ not accepte:
+    Violette : Tant pis. Mon reflet jouera avec moi.
+    -> END
+}
+>>> combat violette
+{ victoire:
+    { not violette_battu:
+        ~ violette_battu = true
+        Violette : Tu as l'œil ! Même mon reflet a l'air vexé.
+        >>> donner super_potion 1
+    - else:
+        Violette : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Violette : Tu as tapé dans le vide, comme tout le monde. Allez, je soigne tes Familiers.
+}
+>>> soigner
+-> END
+
+=== hector ===
+{ not hector_vu:
+    ~ hector_vu = true
+    Hector : Basile ? C'est mon frère ! Lui, il a pris les petites roues. Moi, j'ai pris les difficiles.
+}
+{ hector_battu:
+    Hector : Pour comparer deux roues, imagine qu'elles ont le même nombre de parts. Un autre tour ?
+- else:
+    Hector : Mes roues sont pleines de pièges. Tu crois que tu sauras choisir la bonne ?
+}
+>>> proposer hector
+{ not accepte:
+    Hector : Je le dirai à Basile. Il va bien rire.
+    -> END
+}
+>>> combat hector
+{ victoire:
+    { not hector_battu:
+        ~ hector_battu = true
+        Hector : Incroyable ! Même Basile se trompe avec celles-là. Surtout Basile, d'ailleurs.
+        >>> donner tiers 1
+    - else:
+        Hector : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Hector : Mes roues ne pardonnent pas. Mes potions, si : je soigne tes Familiers.
+}
+>>> soigner
+-> END
+
+=== suzon ===
+{ not suzon_vu:
+    ~ suzon_vu = true
+    Suzon : Attention où tu mets les pieds, je trie mes poids ! Un gros, un petit, un gros...
+}
+{ suzon_battu:
+    Suzon : Un gros, un petit, un gros... Zut, j'ai perdu le compte.
+    >>> soigner
+    -> END
+}
+Suzon : Chaque coup que mes Familiers reçoivent les rend plus lourds. Tu veux essayer de les bousculer ?
+>>> proposer suzon
+{ not accepte:
+    Suzon : Alors aide-moi à trier ! Non ? Bon.
+    -> END
+}
+>>> combat suzon
+{ victoire:
+    { not suzon_battu:
+        ~ suzon_battu = true
+        Suzon : Tout est par terre ! Je vais devoir tout trier encore une fois...
+        >>> donner super_potion 1
+    - else:
+        Suzon : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Suzon : Trop lourds pour toi ! Viens, je te soigne. Et je te prête un petit poids pour t'entraîner.
+}
+>>> soigner
+-> END
+
+=== idris ===
+{ not idris_vu:
+    ~ idris_vu = true
+    Idris : Assieds-toi. Regarde le sable tomber de ma main. Le dernier grain, voilà ce qui m'intéresse.
+}
+{ idris_battu:
+    Idris : Avant de frapper, demande-toi où tu veux être au coup suivant. On rejoue ?
+- else:
+    Idris : Je joue à pile zéro, comme mon ami Nassim. Mais mes Familiers sont plus coriaces. On joue ?
+}
+>>> proposer idris
+{ not accepte:
+    Idris : Le sable ne va nulle part. Reviens quand tu veux.
+    -> END
+}
+>>> combat idris
+{ victoire:
+    { not idris_battu:
+        ~ idris_battu = true
+        Idris : Le dernier grain est tombé juste où il fallait. Bravo.
+        >>> donner tiers 1
+    - else:
+        Idris : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Idris : Le vent a tourné. Laisse-moi soigner tes Familiers, puis recommence.
+}
+>>> soigner
+-> END
+
+=== maelle ===
+{ not maelle_vu:
+    ~ maelle_vu = true
+    Maëlle : La mer monte, la mer descend. Moi, je reste, et je gagne des duels entre les deux.
+}
+{ maelle_battu:
+    Maëlle : La marée monte trois fois, puis elle redescend trois fois. Toujours pareil.
+    >>> soigner
+    -> END
+}
+Maëlle : Mes Familiers suivent la marée. Tu sauras lire les vagues ?
+>>> proposer maelle
+{ not accepte:
+    Maëlle : Pas de souci. La prochaine vague arrive dans six heures.
+    -> END
+}
+>>> combat maelle
+{ victoire:
+    { not maelle_battu:
+        ~ maelle_battu = true
+        Maëlle : Tu as frappé juste quand la mer était basse. Malin !
+        >>> donner super_potion 1
+    - else:
+        Maëlle : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Maëlle : La vague t'a eu ! Je soigne tes Familiers, et on les fait sécher.
+}
+>>> soigner
+-> END
+
+=== jonas ===
+{ not jonas_vu:
+    ~ jonas_vu = true
+    Jonas : J'ai traversé onze tempêtes. La douzième, je l'ai apprivoisée. Elle dort dans mon Dracotempête.
+}
+{ jonas_battu:
+    Jonas : Garde ta plus belle attaque pour le bon moment. C'est vrai aussi en mer. On remet ça ?
+- else:
+    Jonas : Si tu l'arrêtes avant qu'elle se réveille, je te tire mon chapeau. Et je n'aime pas le tirer. On y va ?
+}
+>>> proposer jonas
+{ not accepte:
+    Jonas : C'est ce que disent les gens raisonnables. Ils vivent vieux.
+    -> END
+}
+>>> combat jonas
+{ victoire:
+    { not jonas_battu:
+        ~ jonas_battu = true
+        Jonas : Chapeau. Voilà, c'est fait. Je le remets, j'ai froid aux oreilles.
+        >>> donner tiers 1
+    - else:
+        Jonas : Encore gagné ! On ne t'arrête plus.
+    }
+- else:
+    Jonas : Personne ne l'arrête du premier coup. Je soigne tes Familiers, et tu réessaies.
+}
+>>> soigner
 -> END
