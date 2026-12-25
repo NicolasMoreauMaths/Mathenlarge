@@ -1,5 +1,5 @@
 // Tout ce qui se lit et se touche par-dessus le monde : dialogues, panneaux, calculs, équipe.
-import {Sons} from './sons.js';import {Ecran} from './ecran.js';
+import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {Ecran} from './ecran.js';
 const $=s=>document.querySelector(s);export const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 // Les espaces de la ponctuation française ne passent jamais à la ligne. « Nom : » en tête de réplique reste tel quel, le jeu s'en sert.
@@ -15,7 +15,7 @@ export const UI={
     d.hidden=false;d.classList.toggle('recit',!nom);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||'';
     p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
     this.suite=()=>{if(!fini)i=texte.length;else{passe?.()}};
-    while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&texte[i]==' '?150:17)}
+    const l=Reglages.lettre;if(!l)i=texte.length;while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&texte[i]==' '?l*9:l)}
     vu.textContent=texte;reste.textContent='';fini=true;d.classList.add('pret');await new Promise(r=>passe=r);Sons.bruit('dialogue',.16,.94+Math.random()*.12);this.suite=null},
   fermerDialogue(){$('#dialogue').hidden=true},
   // --- panneaux ---
