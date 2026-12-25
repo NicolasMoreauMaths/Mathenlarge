@@ -31,6 +31,7 @@ export function runTally(run: RunState): Tally {
     daily: run.daily ? 1 : 0,
   };
   t[`victory@${run.level}`] = victory;
+  if (run.deckId) t[`victory@${run.deckId}`] = victory;
   for (const [theme, v] of Object.entries(s.byTheme)) t[`theme_ok@${theme}`] = v.ok;
   return t;
 }
@@ -55,6 +56,9 @@ function withRun(career: Tally, run: RunState, finished: boolean, score: number)
     add(out, `runs@${run.level}`, 1);
     add(out, "wins", t.victory ?? 0);
     add(out, `wins@${run.level}`, t.victory ?? 0);
+    if (run.deckId) { add(out, `runs@${run.deckId}`, 1); add(out, `wins@${run.deckId}`, t.victory ?? 0); }
+    // une victoire ouvre la relecture suivante de ce deck
+    if (run.deckId && t.victory) { raise(out, `reread@${run.deckId}`, (run.reread ?? 0) + 1); raise(out, "best_reread", run.reread ?? 0); }
     if (run.daily) { add(out, "daily_runs", 1); add(out, "daily_wins", t.victory ?? 0); raise(out, "best_score", score); }
   }
   return out;
@@ -72,7 +76,7 @@ export function commitRun(career: Tally, run: RunState, score = 0): Tally {
 
 export type ProgressContext = { career: Tally; run: Tally | null };
 
-const keyOf = (c: ConditionLeaf): string => c.stat + (c.theme ? `@${c.theme}` : "") + (c.level ? `@${c.level}` : "");
+const keyOf = (c: ConditionLeaf): string => c.stat + (c.theme ? `@${c.theme}` : "") + (c.level ? `@${c.level}` : "") + (c.deck ? `@${c.deck}` : "");
 
 export function statValue(c: ConditionLeaf, ctx: ProgressContext): number {
   return (c.scope === "run" ? ctx.run : ctx.career)?.[keyOf(c)] ?? 0;

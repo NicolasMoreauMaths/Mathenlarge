@@ -456,19 +456,19 @@ function qMul(){
 /* ================= 3. Division ================= */
 function divSteps(a,b,c,d){
   return [{
-    html(){ return `<div class="slab"><span class="n">1</span>Diviser par une fraction = multiplier par son <b>inverse</b>. Retourne la 2ème fraction</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">÷</span><span class="big">${fr(c,d)}</span><span class="op">=</span><span class="big">${fr(a,b)}</span><span class="op">×</span>${fracInput('di')}</div>`; },
+    html(){ return `<div class="slab"><span class="n">1</span>Remplace la division par une multiplication</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">÷</span><span class="big">${fr(c,d)}</span><span class="op">=</span><span class="big">${fr(a,b)}</span><span class="op">×</span>${fracInput('di')}</div>`; },
     check(){ const x=val('din'), y=val('did'); if(x===null||y===null) return null; if(x===d&&y===c){ mark(['din','did'],'ok'); return {ok:true}; } mark(['din','did'],'ko');
       if (x===c&&y===d) return {ok:false, why:`Il faut <b>retourner</b> ${fr(c,d)} : son inverse est ${fr(d,c)}.`};
       if (x===b&&y===a) return {ok:false, why:`C'est la <b>deuxième</b> fraction (celle par laquelle on divise) qu'on retourne, pas la première.`};
       return {ok:false, why:`L'inverse de ${fr(c,d)} est ${fr(d,c)}.`}; },
-    empty:'Complète l’inverse.', hint(){ return `${fr('a','b')} ÷ ${fr('c','d')} = ${fr('a','b')} × ${fr('d','c')}`; },
+    empty:'Complète l’inverse.', hint(){ return `Diviser par une fraction, c'est multiplier par son <b>inverse</b>. Comment obtient-on l'inverse d'une fraction ?`; },
     solve(){ setv('din',d); setv('did',c); mark(['din','did'],'ok'); }
   },{
-    html(){ return `<div class="slab"><span class="n">2</span>Multiplie : numérateurs entre eux, dénominateurs entre eux</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">×</span><span class="big">${fr(d,c)}</span><span class="op">=</span><span class="big">${fr(`${a} × ${d}`,`${b} × ${c}`)}</span><span class="op">=</span>${fracInput('dr')}</div>`; },
+    html(){ return `<div class="slab"><span class="n">2</span>Calcule cette multiplication</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">×</span><span class="big">${fr(d,c)}</span><span class="op">=</span>${fracInput('dr')}</div>`; },
     check(){ const x=val('drn'), y=val('drd'); if(x===null||y===null||y===0) return null; if(x*b*c===y*a*d){ mark(['drn','drd'],'ok'); return {ok:true}; } mark(['drn','drd'],'ko');
       if (x*b*d===y*a*c) return {ok:false, why:`Tu as multiplié par ${fr(c,d)} au lieu de son inverse ${fr(d,c)}.`};
       return {ok:false, why:`${a} × ${d} = ${a*d} et ${b} × ${c} = ${b*c}.`}; },
-    empty:'Complète la fraction.', hint(){ return `${a} × ${d} en haut, ${b} × ${c} en bas.`; },
+    empty:'Complète la fraction.', hint(){ return `On multiplie les numérateurs entre eux, puis les dénominateurs entre eux.`; },
     solve(){ setv('drn',a*d); setv('drd',b*c); mark(['drn','drd'],'ok'); }
   }];
 }
@@ -556,11 +556,11 @@ function qMix(op){
     steps:[{
       html(){ return `<div class="slab"><span class="n">1</span>Trouve le plus petit multiple commun de ${b} et ${d}</div><div class="rowc"><span class="fixed">Dénominateur commun :</span>${numBox('lc')}</div>`; },
       check(){ const v=val('lc'); if(v===null||v===0) return null; if(v%b===0&&v%d===0&&v<=400){ D=v; mark(['lc'],'ok'); return {ok:true}; } mark(['lc'],'ko'); return {ok:false, why: v===b+d?`On n'additionne pas les dénominateurs : il faut un multiple commun de ${b} et ${d}.`:`${v} n'est pas un multiple commun de ${b} et ${d}.`}; },
-      empty:'Écris un nombre.', hint(){ return `Liste les multiples de ${b} et de ${d} : le premier en commun est ${L}.`; }, solve(){ D=L; setv('lc',L); mark(['lc'],'ok'); }
+      empty:'Écris un nombre.', hint(){ return `Écris les premiers multiples de ${b}, puis ceux de ${d}. Quel est le premier nombre présent dans les deux listes ?`; }, solve(){ D=L; setv('lc',L); mark(['lc'],'ok'); }
     },{
       html(){ return `<div class="slab"><span class="n">2</span>Convertis chaque fraction au dénominateur ${D}</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span>${fracInput('x1',null,D)}<span style="width:12px"></span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('x2',null,D)}</div>`; },
       check(){ const x=val('x1n'), y=val('x2n'); if(x===null||y===null) return null; const o1=x===a*D/b, o2=y===c*D/d; mark(['x1n'],o1?'ok':'ko'); mark(['x2n'],o2?'ok':'ko'); if(o1&&o2) return {ok:true}; return {ok:false, why:`${!o1?`${fr(a,b)} = ${fr(`${a} × ${D/b}`,`${b} × ${D/b}`)} = ${fr(a*D/b,D)}. `:''}${!o2?`${fr(c,d)} = ${fr(`${c} × ${D/d}`,`${d} × ${D/d}`)} = ${fr(c*D/d,D)}.`:''}`}; },
-      empty:'Complète les numérateurs.', hint(){ return `On multiplie numérateur et dénominateur par le même nombre : ${D} ÷ ${b} = ${D/b} ; ${D} ÷ ${d} = ${D/d}.`; },
+      empty:'Complète les numérateurs.', hint(){ return `On multiplie numérateur et dénominateur par le même nombre. Par combien passe-t-on de ${b} à ${D} ? Et de ${d} à ${D} ?`; },
       solve(){ setv('x1n',a*D/b); setv('x2n',c*D/d); mark(['x1n','x2n'],'ok'); }
     },{
       html(){ const A=a*D/b, C=c*D/d; return `<div class="slab"><span class="n">3</span>${op==='+'?'Additionne':'Soustrais'} les numérateurs, garde le dénominateur commun</div><div class="rowc"><span class="big">${fr(A,D)}</span><span class="op">${op}</span><span class="big">${fr(C,D)}</span><span class="op">=</span><span class="big">${fr(`${A} ${op} ${C}`,D)}</span><span class="op">=</span>${fracInput('x3')}</div>`; },

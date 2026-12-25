@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="light">
 <head>
+<script src="curseur.js" defer></script>
+<script src="xp-ateliers.js"></script>
 <script src="largeur-mobile.js" defer></script>
 <link rel="manifest" href="manifest.json">
 <meta charset="UTF-8">
@@ -883,9 +885,89 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
   #screen-lecon .lecon-actions{flex-wrap:nowrap;gap:6px}#screen-lecon .lecon-actions .btn{flex:1 1 0;min-width:0;padding:10px 5px;font-size:.8rem}#screen-lecon #lecon-suite{flex-grow:1.4}
   #lboard{--lsq:clamp(30px,min(calc((100vw - 64px)/8),calc((100vh - 400px)/8)),62px)}}
 @supports (height:100svh){@media (max-width:600px){#lboard{--lsq:clamp(30px,min(calc((100vw - 64px)/8),calc((100svh - 400px)/8)),62px)}}}
+/* Téléphone couché, l'accueil : le titre à gauche, les façons de jouer à droite */
+@media (max-height:500px) and (orientation:landscape){
+  body:has(#screen-menu:not([style*="none"])) header{padding-top:5px;padding-bottom:5px}
+  #screen-menu:not([style*="none"]){display:grid!important;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:0 20px;align-items:start}
+  .club-hero{grid-template-columns:1fr;gap:4px;margin:0;position:sticky;top:64px}
+  .club-title{font-size:1.65rem;margin:6px 0} .club-tag{font-size:.85rem;line-height:1.4}
+  .club-kicker{font-size:.66rem;letter-spacing:.08em}
+  .club-scene{height:120px;margin:0} .club-board{--cb:14px;padding:4px} .club-halo{width:180px;height:90px}
+  .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+  .mode-card{min-height:0;padding:15px 14px 11px;border-radius:16px;gap:2px}
+  .mode-card h2{font-size:1.08rem;max-width:72%;margin:0} .mode-card p{max-width:100%;font-size:.78rem;line-height:1.35;margin:2px 0 0}
+  .mode-kicker{margin:0;font-size:.64rem}
+  .mode-art{height:46px;width:74px;top:13px;right:6px} .mode-art img,.mode-duo .mode-art .ma-1,.mode-duo .mode-art .ma-2{height:42px} .mode-art .ma-2{height:34px} .mode-art .ma-1,.mode-duo .mode-art .ma-1{right:30px}
+  .mode-foot{padding-top:7px} .mode-chip{font-size:.68rem;padding:3px 8px} .mode-go{font-size:.82rem;padding:7px 12px}
+  .mode-ecole{display:block;padding:15px 14px 11px} .mode-ecole .ecole-parade{display:none} .mode-ecole .ecole-corps{display:flex;flex-direction:column;gap:2px;padding:0;max-width:none}
+  .btn-retour-flottant{padding:9px 14px}
+  .club-astuce,.club-credit{grid-column:1/-1}
+}
+@media (max-height:340px) and (orientation:landscape){
+  .club-scene{display:none}
+}
+/* Icônes et médailles */
+.ic{width:1.25em;height:1.25em;vertical-align:-.27em;flex:none;fill:currentColor;color:var(--accent)}
+.copy>.ic,summary>.ic{margin-right:.4em} .btn>.ic{margin-right:0}
+@media (max-width:600px){#screen-lecon .lecon-actions .btn,#screen-puzzle .lecon-actions .btn:not(#pz-next){flex-direction:column;gap:2px;padding-inline:4px}}
+.btn.primary .ic,.icon-btn .ic{color:inherit} .icon-btn .ic{width:1.35em;height:1.35em}
+#toast .ic,#status .ic,#pz-msg .ic,.lecon-fb .ic,.hint .ic,.mode-chip .ic,.pw-s .ic,.bdg-serie .ic,#rematch-title .ic,#lobby-hint .ic{margin-right:.35em}
+#pz-msg .ic,.lecon-fb .ic{color:inherit}
+.pavatar .ic{width:20px;height:20px;color:#f0d6a8;vertical-align:0} .pavatar img{width:25px;height:25px;display:block} .pavatar:has(img){background:linear-gradient(145deg,#f3e2c0,#c99f63)}
+.med{display:inline-block;width:var(--t,104px);height:var(--t,104px);vertical-align:middle;background:url(deco/echecs-medailles.webp) no-repeat;background-size:800% auto;background-position:var(--x) var(--y);filter:drop-shadow(0 3px 5px rgba(50,25,8,.32))}
+.bdg-serie{flex-basis:100%;font-size:1rem} #ec-badges{gap:12px 8px!important;align-items:flex-start!important;justify-content:center;width:min(92vw,910px);margin-inline:calc(50% - min(46vw,455px))} #ec-badges .bdg{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;text-align:center;font-size:.77rem;line-height:1.25;color:var(--muted)}
+#ec-badges .bdg.ok{color:var(--text);font-weight:600} #ec-badges .bdg:not(.ok) .med{opacity:.72}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
+<link rel="stylesheet" href="echecs-3d/pont.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><!-- Icônes : Phosphor (phosphoricons.com), licence MIT, texte dans echecs-3d/licences.txt -->
+<symbol id="ic-lune" viewBox="0 0 256 256"><g fill="currentColor"><path d="M227.89 147.89A96 96 0 1 1 108.11 28.11a96.09 96.09 0 0 0 119.78 119.78" opacity=".2"/><path d="M233.54 142.23a8 8 0 0 0-8-2a88.08 88.08 0 0 1-109.8-109.8a8 8 0 0 0-10-10a104.84 104.84 0 0 0-52.91 37A104 104 0 0 0 136 224a103.1 103.1 0 0 0 62.52-20.88a104.84 104.84 0 0 0 37-52.91a8 8 0 0 0-1.98-7.98m-44.64 48.11A88 88 0 0 1 65.66 67.11a89 89 0 0 1 31.4-26A106 106 0 0 0 96 56a104.11 104.11 0 0 0 104 104a106 106 0 0 0 14.92-1.06a89 89 0 0 1-26.02 31.4"/></g></symbol>
+<symbol id="ic-soleil" viewBox="0 0 256 256"><g fill="currentColor"><path d="M184 128a56 56 0 1 1-56-56a56 56 0 0 1 56 56" opacity=".2"/><path d="M120 40V16a8 8 0 0 1 16 0v24a8 8 0 0 1-16 0m72 88a64 64 0 1 1-64-64a64.07 64.07 0 0 1 64 64m-16 0a48 48 0 1 0-48 48a48.05 48.05 0 0 0 48-48M58.34 69.66a8 8 0 0 0 11.32-11.32l-16-16a8 8 0 0 0-11.32 11.32Zm0 116.68l-16 16a8 8 0 0 0 11.32 11.32l16-16a8 8 0 0 0-11.32-11.32M192 72a8 8 0 0 0 5.66-2.34l16-16a8 8 0 0 0-11.32-11.32l-16 16A8 8 0 0 0 192 72m5.66 114.34a8 8 0 0 0-11.32 11.32l16 16a8 8 0 0 0 11.32-11.32ZM48 128a8 8 0 0 0-8-8H16a8 8 0 0 0 0 16h24a8 8 0 0 0 8-8m80 80a8 8 0 0 0-8 8v24a8 8 0 0 0 16 0v-24a8 8 0 0 0-8-8m112-88h-24a8 8 0 0 0 0 16h24a8 8 0 0 0 0-16"/></g></symbol>
+<symbol id="ic-son" viewBox="0 0 256 256"><g fill="currentColor"><path d="M80 88v80H32a8 8 0 0 1-8-8V96a8 8 0 0 1 8-8Z" opacity=".2"/><path d="M155.51 24.81a8 8 0 0 0-8.42.88L77.25 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224V32a8 8 0 0 0-4.49-7.19M32 96h40v64H32Zm112 111.64l-56-43.55V91.91l56-43.55Zm54-106.08a40 40 0 0 1 0 52.88a8 8 0 0 1-12-10.58a24 24 0 0 0 0-31.72a8 8 0 0 1 12-10.58M248 128a79.9 79.9 0 0 1-20.37 53.34a8 8 0 0 1-11.92-10.67a64 64 0 0 0 0-85.33a8 8 0 1 1 11.92-10.67A79.83 79.83 0 0 1 248 128"/></g></symbol>
+<symbol id="ic-muet" viewBox="0 0 256 256"><g fill="currentColor"><path d="M80 88v80H32a8 8 0 0 1-8-8V96a8 8 0 0 1 8-8Z" opacity=".2"/><path d="M53.92 34.62a8 8 0 1 0-11.84 10.76L73.55 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224v-48.91l42.08 46.29a8 8 0 1 0 11.84-10.76ZM32 96h40v64H32Zm112 111.64l-56-43.55v-68.2l56 61.6Zm42-63.77a24 24 0 0 0 0-31.72a8 8 0 1 1 12-10.57a40 40 0 0 1 0 52.88a8 8 0 0 1-12-10.59m-80.16-76a8 8 0 0 1 1.4-11.23l39.85-31A8 8 0 0 1 160 32v74.83a8 8 0 0 1-16 0V48.36l-26.94 21a8 8 0 0 1-11.22-1.45ZM248 128a79.9 79.9 0 0 1-20.37 53.34a8 8 0 0 1-11.92-10.67a64 64 0 0 0 0-85.33a8 8 0 1 1 11.92-10.67A79.83 79.83 0 0 1 248 128"/></g></symbol>
+<symbol id="ic-plus" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 128a96 96 0 1 1-96-96a96 96 0 0 1 96 96" opacity=".2"/><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 192a88 88 0 1 1 88-88a88.1 88.1 0 0 1-88 88m48-88a8 8 0 0 1-8 8h-32v32a8 8 0 0 1-16 0v-32H88a8 8 0 0 1 0-16h32V88a8 8 0 0 1 16 0v32h32a8 8 0 0 1 8 8"/></g></symbol>
+<symbol id="ic-cle" viewBox="0 0 256 256"><g fill="currentColor"><path d="M232 98.36c-1.27 38.56-33.33 69.64-71.91 69.64a71.7 71.7 0 0 1-26.92-5.17L120 176H96v24H72v24H40a8 8 0 0 1-8-8v-28.69a8 8 0 0 1 2.34-5.65l58.83-58.83A71.7 71.7 0 0 1 88 95.91c0-38.58 31.08-70.64 69.64-71.87A72 72 0 0 1 232 98.36" opacity=".2"/><path d="M216.57 39.43a80 80 0 0 0-132.66 81.35L28.69 176A15.86 15.86 0 0 0 24 187.31V216a16 16 0 0 0 16 16h32a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 5.66-2.34l9.56-9.57A79.7 79.7 0 0 0 160 176h.1a80 80 0 0 0 56.47-136.57M224 98.1c-1.09 34.09-29.75 61.86-63.89 61.9H160a63.7 63.7 0 0 1-23.65-4.51a8 8 0 0 0-8.84 1.68L116.69 168H96a8 8 0 0 0-8 8v16H72a8 8 0 0 0-8 8v16H40v-28.69l58.83-58.82a8 8 0 0 0 1.68-8.84A63.7 63.7 0 0 1 96 95.92c0-34.14 27.81-62.8 61.9-63.89A64 64 0 0 1 224 98.1M192 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol>
+<symbol id="ic-copier" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216 40v128h-48V88H88V40Z" opacity=".2"/><path d="M216 32H88a8 8 0 0 0-8 8v40H40a8 8 0 0 0-8 8v128a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-40h40a8 8 0 0 0 8-8V40a8 8 0 0 0-8-8m-56 176H48V96h112Zm48-48h-32V88a8 8 0 0 0-8-8H96V48h112Z"/></g></symbol>
+<symbol id="ic-coche" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 128a96 96 0 1 1-96-96a96 96 0 0 1 96 96" opacity=".2"/><path d="M173.66 98.34a8 8 0 0 1 0 11.32l-56 56a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 0M232 128A104 104 0 1 1 128 24a104.11 104.11 0 0 1 104 104m-16 0a88 88 0 1 0-88 88a88.1 88.1 0 0 0 88-88"/></g></symbol>
+<symbol id="ic-indice" viewBox="0 0 256 256"><g fill="currentColor"><path d="M208 104a79.86 79.86 0 0 1-30.59 62.92A24.29 24.29 0 0 0 168 186v6a8 8 0 0 1-8 8H96a8 8 0 0 1-8-8v-6a24.11 24.11 0 0 0-9.3-19A79.87 79.87 0 0 1 48 104.45C47.76 61.09 82.72 25 126.07 24A80 80 0 0 1 208 104" opacity=".2"/><path d="M176 232a8 8 0 0 1-8 8H88a8 8 0 0 1 0-16h80a8 8 0 0 1 8 8m40-128a87.55 87.55 0 0 1-33.64 69.21A16.24 16.24 0 0 0 176 186v6a16 16 0 0 1-16 16H96a16 16 0 0 1-16-16v-6a16 16 0 0 0-6.23-12.66A87.59 87.59 0 0 1 40 104.49C39.74 56.83 78.26 17.14 125.88 16A88 88 0 0 1 216 104m-16 0a72 72 0 0 0-73.74-72c-39 .92-70.47 33.39-70.26 72.39a71.65 71.65 0 0 0 27.64 56.3A32 32 0 0 1 96 186v6h64v-6a32.15 32.15 0 0 1 12.47-25.35A71.65 71.65 0 0 0 200 104m-16.11-9.34a57.6 57.6 0 0 0-46.56-46.55a8 8 0 0 0-2.66 15.78c16.57 2.79 30.63 16.85 33.44 33.45A8 8 0 0 0 176 104a9 9 0 0 0 1.35-.11a8 8 0 0 0 6.54-9.23"/></g></symbol>
+<symbol id="ic-refaire" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216 128a88 88 0 1 1-88-88a88 88 0 0 1 88 88" opacity=".2"/><path d="M224 128a96 96 0 0 1-94.71 96H128a95.38 95.38 0 0 1-65.9-26.2a8 8 0 0 1 11-11.63a80 80 0 1 0-1.67-114.78a3 3 0 0 1-.26.25L44.59 96H72a8 8 0 0 1 0 16H24a8 8 0 0 1-8-8V56a8 8 0 0 1 16 0v29.8L60.25 60A96 96 0 0 1 224 128"/></g></symbol>
+<symbol id="ic-solution" viewBox="0 0 256 256"><g fill="currentColor"><path d="M128 56c-80 0-112 72-112 72s32 72 112 72s112-72 112-72s-32-72-112-72m0 112a40 40 0 1 1 40-40a40 40 0 0 1-40 40" opacity=".2"/><path d="M247.31 124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57 61.26 162.88 48 128 48S61.43 61.26 36.34 86.35C17.51 105.18 9 124 8.69 124.76a8 8 0 0 0 0 6.5c.35.79 8.82 19.57 27.65 38.4C61.43 194.74 93.12 208 128 208s66.57-13.26 91.66-38.34c18.83-18.83 27.3-37.61 27.65-38.4a8 8 0 0 0 0-6.5M128 192c-30.78 0-57.67-11.19-79.93-33.25A133.5 133.5 0 0 1 25 128a133.3 133.3 0 0 1 23.07-30.75C70.33 75.19 97.22 64 128 64s57.67 11.19 79.93 33.25A133.5 133.5 0 0 1 231.05 128c-7.21 13.46-38.62 64-103.05 64m0-112a48 48 0 1 0 48 48a48.05 48.05 0 0 0-48-48m0 80a32 32 0 1 1 32-32a32 32 0 0 1-32 32"/></g></symbol>
+<symbol id="ic-jouer" viewBox="0 0 256 256"><path fill="currentColor" d="M240 128a15.74 15.74 0 0 1-7.6 13.51L88.32 229.65a16 16 0 0 1-16.2.3A15.86 15.86 0 0 1 64 216.13V39.87a15.86 15.86 0 0 1 8.12-13.82a16 16 0 0 1 16.2.3l144.08 88.14A15.74 15.74 0 0 1 240 128"/></symbol>
+<symbol id="ic-annuler" viewBox="0 0 256 256"><g fill="currentColor"><path d="M80 40v96L32 88Z" opacity=".2"/><path d="M168 80H88V40a8 8 0 0 0-13.66-5.66l-48 48a8 8 0 0 0 0 11.32l48 48A8 8 0 0 0 88 136V96h80a48 48 0 0 1 0 96H80a8 8 0 0 0 0 16h88a64 64 0 0 0 0-128m-96 36.69L43.31 88L72 59.31Z"/></g></symbol>
+<symbol id="ic-reglages" viewBox="0 0 256 256"><g fill="currentColor"><path d="m230.1 108.76l-31.85-18.14c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.6 104.6 0 0 0 162 32l-32 17.89h-4L94 32a104.6 104.6 0 0 0-34.11 19.25l-.16 36c-.7 1.12-1.37 2.26-2 3.41l-31.84 18.1a99.2 99.2 0 0 0 0 38.46l31.85 18.14c.64 1.16 1.31 2.29 2 3.41l.12 36A104.6 104.6 0 0 0 94 224l32-17.87h4L162 224a104.6 104.6 0 0 0 34.08-19.25l.16-36c.7-1.12 1.37-2.26 2-3.41l31.84-18.1a99.2 99.2 0 0 0 .02-38.48M128 168a40 40 0 1 1 40-40a40 40 0 0 1-40 40" opacity=".2"/><path d="M128 80a48 48 0 1 0 48 48a48.05 48.05 0 0 0-48-48m0 80a32 32 0 1 1 32-32a32 32 0 0 1-32 32m109.94-52.79a8 8 0 0 0-3.89-5.4l-29.83-17l-.12-33.62a8 8 0 0 0-2.83-6.08a111.9 111.9 0 0 0-36.72-20.67a8 8 0 0 0-6.46.59L128 41.85L97.88 25a8 8 0 0 0-6.47-.6a111.9 111.9 0 0 0-36.68 20.75a8 8 0 0 0-2.83 6.07l-.15 33.65l-29.83 17a8 8 0 0 0-3.89 5.4a106.5 106.5 0 0 0 0 41.56a8 8 0 0 0 3.89 5.4l29.83 17l.12 33.63a8 8 0 0 0 2.83 6.08a111.9 111.9 0 0 0 36.72 20.67a8 8 0 0 0 6.46-.59L128 214.15L158.12 231a7.9 7.9 0 0 0 3.9 1a8.1 8.1 0 0 0 2.57-.42a112.1 112.1 0 0 0 36.68-20.73a8 8 0 0 0 2.83-6.07l.15-33.65l29.83-17a8 8 0 0 0 3.89-5.4a106.5 106.5 0 0 0-.03-41.52m-15 34.91l-28.57 16.25a8 8 0 0 0-3 3c-.58 1-1.19 2.06-1.81 3.06a7.94 7.94 0 0 0-1.22 4.21l-.15 32.25a95.9 95.9 0 0 1-25.37 14.3L134 199.13a8 8 0 0 0-3.91-1h-3.83a8.1 8.1 0 0 0-4.1 1l-28.84 16.1A96 96 0 0 1 67.88 201l-.11-32.2a8 8 0 0 0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.1 8.1 0 0 0-3-3.06l-28.6-16.29a90.5 90.5 0 0 1 0-28.26l28.52-16.28a8 8 0 0 0 3-3c.58-1 1.19-2.06 1.81-3.06a7.94 7.94 0 0 0 1.22-4.21l.15-32.25a95.9 95.9 0 0 1 25.37-14.3L122 56.87a8 8 0 0 0 4.1 1h3.64a8 8 0 0 0 4.1-1l28.84-16.1A96 96 0 0 1 188.12 55l.11 32.2a8 8 0 0 0 1.22 4.22c.62 1 1.23 2 1.8 3.06a8.1 8.1 0 0 0 3 3.06l28.6 16.29a90.5 90.5 0 0 1 .05 28.29Z"/></g></symbol>
+<symbol id="ic-loupe" viewBox="0 0 256 256"><g fill="currentColor"><path d="M192 112a80 80 0 1 1-80-80a80 80 0 0 1 80 80" opacity=".2"/><path d="m229.66 218.34l-50.06-50.06a88.21 88.21 0 1 0-11.32 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72"/></g></symbol>
+<symbol id="ic-drapeau" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 56v120c-64 55.43-112-55.43-176 0V56c64-55.43 112 55.43 176 0" opacity=".2"/><path d="M42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41c16.4 8.11 34.06 16.85 53 16.85c13.93 0 28.54-4.75 43.82-18a8 8 0 0 0 2.76-6V56a8 8 0 0 0-13.27-6c-28 24.23-51.72 12.49-79.21-1.12C111.07 34.76 78.78 18.79 42.76 50M216 172.25c-26.79 21.16-49.87 9.74-76.45-3.41c-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16 49.87-9.75 76.45 3.4c25 12.35 52.82 26.13 83.55 8.4Z"/></g></symbol>
+<symbol id="ic-sortir" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 56v144a16 16 0 0 1-16 16H48V40h160a16 16 0 0 1 16 16" opacity=".2"/><path d="M120 216a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8h64a8 8 0 0 1 0 16H56v160h56a8 8 0 0 1 8 8m109.66-93.66l-40-40a8 8 0 0 0-11.32 11.32L204.69 120H112a8 8 0 0 0 0 16h92.69l-26.35 26.34a8 8 0 0 0 11.32 11.32l40-40a8 8 0 0 0 0-11.32"/></g></symbol>
+<symbol id="ic-revanche" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 64v64a64 64 0 0 1-64 64H32v-64a64 64 0 0 1 64-64Z" opacity=".2"/><path d="M24 128a72.08 72.08 0 0 1 72-72h108.69l-10.35-10.34a8 8 0 0 1 11.32-11.32l24 24a8 8 0 0 1 0 11.32l-24 24a8 8 0 0 1-11.32-11.32L204.69 72H96a56.06 56.06 0 0 0-56 56a8 8 0 0 1-16 0m200-8a8 8 0 0 0-8 8a56.06 56.06 0 0 1-56 56H51.31l10.35-10.34a8 8 0 0 0-11.32-11.32l-24 24a8 8 0 0 0 0 11.32l24 24a8 8 0 0 0 11.32-11.32L51.31 200H160a72.08 72.08 0 0 0 72-72a8 8 0 0 0-8-8"/></g></symbol>
+<symbol id="ic-retourner" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216 128a88 88 0 1 1-88-88a88 88 0 0 1 88 88" opacity=".2"/><path d="M224 48v48a8 8 0 0 1-8 8h-48a8 8 0 0 1 0-16h28.69l-14.63-14.63a79.56 79.56 0 0 0-56.13-23.43h-.45a79.52 79.52 0 0 0-55.89 22.77a8 8 0 0 1-11.18-11.44a96 96 0 0 1 135 .79L208 76.69V48a8 8 0 0 1 16 0m-37.59 135.29a80 80 0 0 1-112.47-.66L59.31 168H88a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8v48a8 8 0 0 0 16 0v-28.69l14.63 14.63A95.43 95.43 0 0 0 130 222.06h.53a95.36 95.36 0 0 0 67.07-27.33a8 8 0 0 0-11.18-11.44Z"/></g></symbol>
+<symbol id="ic-monter" viewBox="0 0 256 256"><path fill="currentColor" d="M231.39 123.06A8 8 0 0 1 224 128h-40v80a16 16 0 0 1-16 16H88a16 16 0 0 1-16-16v-80H32a8 8 0 0 1-5.66-13.66l96-96a8 8 0 0 1 11.32 0l96 96a8 8 0 0 1 1.73 8.72"/></symbol>
+<symbol id="ic-fermer" viewBox="0 0 256 256"><path fill="currentColor" d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128L47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></symbol>
+<symbol id="ic-alerte" viewBox="0 0 256 256"><g fill="currentColor"><path d="M215.46 216H40.54c-12.62 0-20.54-13.21-14.41-23.91l87.46-151.87c6.3-11 22.52-11 28.82 0l87.46 151.87c6.13 10.7-1.79 23.91-14.41 23.91" opacity=".2"/><path d="M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2a7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol>
+<symbol id="ic-tuto" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216.86 207.57a28 28 0 0 1-24.66-7.77L150.09 152H172a51.94 51.94 0 0 0 51.2-61l16.36 84.17a28 28 0 0 1-22.7 32.4" opacity=".2"/><path d="M176 112h-24a8 8 0 0 1 0-16h24a8 8 0 0 1 0 16m-72-16h-8v-8a8 8 0 0 0-16 0v8h-8a8 8 0 0 0 0 16h8v8a8 8 0 0 0 16 0v-8h8a8 8 0 0 0 0-16m137.48 104.65a36 36 0 0 1-54.94 4.81c-.12-.12-.24-.24-.35-.37L146.48 160h-37l-39.67 45.09l-.35.37A36.08 36.08 0 0 1 44 216a36 36 0 0 1-35.44-42.25a.7.7 0 0 1 0-.14l16.37-84.09A59.88 59.88 0 0 1 83.89 40H172a60.08 60.08 0 0 1 59 49.25v.18l16.37 84.17a.7.7 0 0 1 0 .14a35.74 35.74 0 0 1-5.89 26.91M172 144a44 44 0 0 0 0-88H83.89a43.9 43.9 0 0 0-43.21 36.37v.13L24.3 176.59A20 20 0 0 0 58 194.3l41.92-47.59a8 8 0 0 1 6-2.71Zm59.7 32.59l-8.74-45A60 60 0 0 1 172 160h-4.2l30.2 34.31a20.09 20.09 0 0 0 17.46 5.39a20 20 0 0 0 16.23-23.11Z"/></g></symbol>
+<symbol id="ic-disquette" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216 83.31V208a8 8 0 0 1-8 8h-32v-64a8 8 0 0 0-8-8H88a8 8 0 0 0-8 8v64H48a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h124.69a8 8 0 0 1 5.65 2.34l35.32 35.32a8 8 0 0 1 2.34 5.65" opacity=".2"/><path d="M219.31 72L184 36.69A15.86 15.86 0 0 0 172.69 32H48a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V83.31A15.86 15.86 0 0 0 219.31 72M168 208H88v-56h80Zm40 0h-24v-56a16 16 0 0 0-16-16H88a16 16 0 0 0-16 16v56H48V48h124.69L208 83.31ZM160 72a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h56a8 8 0 0 1 8 8"/></g></symbol>
+<symbol id="ic-dossier" viewBox="0 0 256 256"><g fill="currentColor"><path d="M208 88v24H69.77a8 8 0 0 0-7.59 5.47L32 208V64a8 8 0 0 1 8-8h53.33a8 8 0 0 1 4.8 1.6L128 80h72a8 8 0 0 1 8 8" opacity=".2"/><path d="M245 110.64a16 16 0 0 0-13-6.64h-16V88a16 16 0 0 0-16-16h-69.33l-27.73-20.8a16.14 16.14 0 0 0-9.6-3.2H40a16 16 0 0 0-16 16v144a8 8 0 0 0 8 8h179.1a8 8 0 0 0 7.59-5.47l28.49-85.47a16.05 16.05 0 0 0-2.18-14.42M93.34 64l29.86 22.4A8 8 0 0 0 128 88h72v16H69.77a16 16 0 0 0-15.18 10.94L40 158.7V64Zm112 136H43.1l26.67-80H232Z"/></g></symbol>
+<symbol id="ic-poubelle" viewBox="0 0 256 256"><g fill="currentColor"><path d="M200 56v152a8 8 0 0 1-8 8H64a8 8 0 0 1-8-8V56Z" opacity=".2"/><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16M96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Zm-80-104v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0m48 0v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0"/></g></symbol>
+<symbol id="ic-bilan" viewBox="0 0 256 256"><g fill="currentColor"><path d="M208 40v168h-56V40Z" opacity=".2"/><path d="M224 200h-8V40a8 8 0 0 0-8-8h-56a8 8 0 0 0-8 8v40H96a8 8 0 0 0-8 8v40H48a8 8 0 0 0-8 8v64h-8a8 8 0 0 0 0 16h192a8 8 0 0 0 0-16M160 48h40v152h-40Zm-56 48h40v104h-40Zm-48 48h32v56H56Z"/></g></symbol>
+<symbol id="ic-boussole" viewBox="0 0 256 256"><g fill="currentColor"><path d="M128 32a96 96 0 1 0 96 96a96 96 0 0 0-96-96m16 112l-64 32l32-64l64-32Z" opacity=".2"/><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 192a88 88 0 1 1 88-88a88.1 88.1 0 0 1-88 88m44.42-143.16l-64 32a8.05 8.05 0 0 0-3.58 3.58l-32 64A8 8 0 0 0 80 184a8.1 8.1 0 0 0 3.58-.84l64-32a8.05 8.05 0 0 0 3.58-3.58l32-64a8 8 0 0 0-10.74-10.74M138 138l-40.11 20.11L118 118l40.15-20.07Z"/></g></symbol>
+<symbol id="ic-appareil" viewBox="0 0 256 256"><g fill="currentColor"><path d="M192 56v144H64V56Z" opacity=".2"/><path d="M176 16H80a24 24 0 0 0-24 24v176a24 24 0 0 0 24 24h96a24 24 0 0 0 24-24V40a24 24 0 0 0-24-24M72 64h112v128H72Zm8-32h96a8 8 0 0 1 8 8v8H72v-8a8 8 0 0 1 8-8m96 192H80a8 8 0 0 1-8-8v-8h112v8a8 8 0 0 1-8 8"/></g></symbol>
+<symbol id="ic-importer" viewBox="0 0 256 256"><g fill="currentColor"><path d="M216 48v160H40V48a16 16 0 0 1 16-16h144a16 16 0 0 1 16 16" opacity=".2"/><path d="M224 144v64a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-64a8 8 0 0 1 16 0v56h160v-56a8 8 0 0 1 16 0m-101.66 5.66a8 8 0 0 0 11.32 0l40-40a8 8 0 0 0-11.32-11.32L136 124.69V32a8 8 0 0 0-16 0v92.69L93.66 98.34a8 8 0 0 0-11.32 11.32Z"/></g></symbol>
+<symbol id="ic-imprimer" viewBox="0 0 256 256"><g fill="currentColor"><path d="M232 96v80h-40v-24H64v24H24V96c0-8.84 7.76-16 17.33-16h173.34c9.57 0 17.33 7.16 17.33 16" opacity=".2"/><path d="M214.67 72H200V40a8 8 0 0 0-8-8H64a8 8 0 0 0-8 8v32H41.33C27.36 72 16 82.77 16 96v80a8 8 0 0 0 8 8h32v32a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-32h32a8 8 0 0 0 8-8V96c0-13.23-11.36-24-25.33-24M72 48h112v24H72Zm112 160H72v-48h112Zm40-40h-24v-16a8 8 0 0 0-8-8H64a8 8 0 0 0-8 8v16H32V96c0-4.41 4.19-8 9.33-8h173.34c5.14 0 9.33 3.59 9.33 8Zm-24-52a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol>
+<symbol id="ic-etoile" viewBox="0 0 256 256"><path fill="currentColor" d="m234.29 114.85l-45 38.83L203 211.75a16.4 16.4 0 0 1-24.5 17.82L128 198.49l-50.53 31.08A16.4 16.4 0 0 1 53 211.75l13.76-58.07l-45-38.83A16.46 16.46 0 0 1 31.08 86l59-4.76l22.76-55.08a16.36 16.36 0 0 1 30.27 0l22.75 55.08l59 4.76a16.46 16.46 0 0 1 9.37 28.86Z"/></symbol>
+<symbol id="ic-flamme" viewBox="0 0 256 256"><g fill="currentColor"><path d="M208 144a80 80 0 0 1-160 0c0-30.57 14.42-58.26 31-80l33 32l26.27-72C159.86 41.92 208 88.15 208 144" opacity=".2"/><path d="M183.89 153.34a57.6 57.6 0 0 1-46.56 46.55a9 9 0 0 1-1.33.11a8 8 0 0 1-1.32-15.89c16.57-2.79 30.63-16.85 33.44-33.45a8 8 0 0 1 15.78 2.68ZM216 144a88 88 0 0 1-176 0c0-27.92 11-56.47 32.66-84.85a8 8 0 0 1 11.93-.89l24.12 23.41l22-60.41a8 8 0 0 1 12.63-3.41C165.21 36 216 84.55 216 144m-16 0c0-46.09-35.79-85.92-58.21-106.33l-22.27 61.07a8 8 0 0 1-13.09 3L80.06 76.16C64.09 99.21 56 122 56 144a72 72 0 0 0 144 0"/></g></symbol>
+<symbol id="ic-erreur" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 128a96 96 0 1 1-96-96a96 96 0 0 1 96 96" opacity=".2"/><path d="M165.66 101.66L139.31 128l26.35 26.34a8 8 0 0 1-11.32 11.32L128 139.31l-26.34 26.35a8 8 0 0 1-11.32-11.32L116.69 128l-26.35-26.34a8 8 0 0 1 11.32-11.32L128 116.69l26.34-26.35a8 8 0 0 1 11.32 11.32M232 128A104 104 0 1 1 128 24a104.11 104.11 0 0 1 104 104m-16 0a88 88 0 1 0-88 88a88.1 88.1 0 0 0 88-88"/></g></symbol>
+<symbol id="ic-debut" viewBox="0 0 256 256"><path fill="currentColor" d="M208 47.88v160.24a16 16 0 0 1-24.43 13.43L64 146.77V216a8 8 0 0 1-16 0V40a8 8 0 0 1 16 0v69.23l119.57-74.78A15.95 15.95 0 0 1 208 47.88"/></symbol>
+<symbol id="ic-fin" viewBox="0 0 256 256"><path fill="currentColor" d="M208 40v176a8 8 0 0 1-16 0v-69.23L72.43 221.55A15.95 15.95 0 0 1 48 208.12V47.88a15.95 15.95 0 0 1 24.43-13.43L192 109.23V40a8 8 0 0 1 16 0"/></symbol>
+<symbol id="ic-avant" viewBox="0 0 256 256"><path fill="currentColor" d="M168 48v160a8 8 0 0 1-13.66 5.66l-80-80a8 8 0 0 1 0-11.32l80-80A8 8 0 0 1 168 48"/></symbol>
+<symbol id="ic-apres" viewBox="0 0 256 256"><path fill="currentColor" d="m181.66 133.66l-80 80A8 8 0 0 1 88 208V48a8 8 0 0 1 13.66-5.66l80 80a8 8 0 0 1 0 11.32"/></symbol>
+<symbol id="ic-arrivee" viewBox="0 0 256 256"><g fill="currentColor"><path d="M224 56v60c-19.89 17.23-38.23 18.39-56 13.48v-60c17.76 4.91 36.11 3.75 56-13.48m-120 46.52v-60C86.24 37.61 67.89 38.77 48 56v60c19.89-17.22 38.23-18.39 56-13.48v60c21.62 6 42.38 21 64 27v-60c-21.62-6-42.38-21-64-27" opacity=".2"/><path d="M227.32 48.75a8 8 0 0 0-8.56 1.25c-28 24.22-51.72 12.48-79.21-1.13C111.07 34.76 78.78 18.79 42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41c28.49 14.09 60.77 30.06 96.79-1.13a8 8 0 0 0 2.76-6V56a8 8 0 0 0-4.68-7.25M216 71.6v40.65c-14 11.06-27 13.22-40 10.88V79.34a60.05 60.05 0 0 0 40-7.74m-56 3.76v43c-6.66-2.67-13.43-6-20.45-9.48c-8.82-4.37-18-8.91-27.55-12.18v-43c6.66 2.66 13.43 6 20.45 9.48c8.82 4.37 18.01 8.91 27.55 12.18M96 48.91v43.78a60.06 60.06 0 0 0-40 7.75V59.78c14-11.06 27-13.21 40-10.87M86.58 152A60.06 60.06 0 0 0 56 160.43v-40.65c14-11.06 27-13.22 40-10.88v43.8a65.6 65.6 0 0 0-9.42-.7m25.42 4.67v-43c6.66 2.66 13.43 6 20.45 9.48c8.82 4.37 18 8.9 27.55 12.17v43c-6.66-2.67-13.43-6-20.45-9.48c-8.82-4.37-18.01-8.9-27.55-12.17m64 26.45v-43.8a65.6 65.6 0 0 0 9.42.72a60.1 60.1 0 0 0 30.58-8.47v40.68c-14 11.06-27 13.21-40 10.87"/></g></symbol>
+<symbol id="ic-fete" viewBox="0 0 256 256"><g fill="currentColor"><path d="m58.89 154.89l42.22 42.22l-50.63 18.4a7.79 7.79 0 0 1-10-10Zm138.82-4.72l-91.88-91.88A7.79 7.79 0 0 0 93 61.14l-14.9 41l75.82 75.82l41-14.9a7.79 7.79 0 0 0 2.79-12.89" opacity=".2"/><path d="M111.49 52.63a15.8 15.8 0 0 0-26 5.77L33 202.78A15.83 15.83 0 0 0 47.76 224a16 16 0 0 0 5.46-1l144.37-52.5a15.8 15.8 0 0 0 5.78-26Zm-8.33 135.21l-35-35l13.16-36.21l58.05 58.05Zm-55 20l14-38.41l24.45 24.45ZM156 168.64L87.36 100l13-35.87l91.43 91.43ZM160 72a37.8 37.8 0 0 1 3.84-15.58C169.14 45.83 179.14 40 192 40c6.7 0 11-2.29 13.65-7.21a22 22 0 0 0 2.35-8.85a8 8 0 0 1 16 .06c0 12.86-8.52 32-32 32c-6.7 0-11 2.29-13.65 7.21a22 22 0 0 0-2.35 8.85a8 8 0 0 1-16-.06m-24-32V16a8 8 0 0 1 16 0v24a8 8 0 0 1-16 0m101.66 82.34a8 8 0 1 1-11.32 11.31l-16-16a8 8 0 0 1 11.32-11.32Zm4.87-42.75l-24 8a8 8 0 0 1-5.06-15.18l24-8a8 8 0 0 1 5.06 15.18"/></g></symbol>
+<symbol id="ic-medaille" viewBox="0 0 256 256"><g fill="currentColor"><path d="M176 96a48 48 0 1 1-48-48a48 48 0 0 1 48 48" opacity=".2"/><path d="M216 96a88 88 0 1 0-144 67.83V240a8 8 0 0 0 11.58 7.16L128 225l44.43 22.21a8.1 8.1 0 0 0 3.57.79a8 8 0 0 0 8-8v-76.17A87.85 87.85 0 0 0 216 96M56 96a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72m112 131.06l-36.43-18.21a8 8 0 0 0-7.16 0L88 227.06v-52.69a87.89 87.89 0 0 0 80 0ZM128 152a56 56 0 1 0-56-56a56.06 56.06 0 0 0 56 56m0-96a40 40 0 1 1-40 40a40 40 0 0 1 40-40"/></g></symbol>
+<symbol id="ic-robot" viewBox="0 0 256 256"><g fill="currentColor"><path d="M200 56H56a24 24 0 0 0-24 24v112a24 24 0 0 0 24 24h144a24 24 0 0 0 24-24V80a24 24 0 0 0-24-24m-36 128H92a20 20 0 0 1 0-40h72a20 20 0 0 1 0 40" opacity=".2"/><path d="M200 48h-64V16a8 8 0 0 0-16 0v32H56a32 32 0 0 0-32 32v112a32 32 0 0 0 32 32h144a32 32 0 0 0 32-32V80a32 32 0 0 0-32-32m16 144a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V80a16 16 0 0 1 16-16h144a16 16 0 0 1 16 16ZM72 108a12 12 0 1 1 12 12a12 12 0 0 1-12-12m88 0a12 12 0 1 1 12 12a12 12 0 0 1-12-12m4 28H92a28 28 0 0 0 0 56h72a28 28 0 0 0 0-56m-24 16v24h-24v-24Zm-60 12a12 12 0 0 1 12-12h8v24h-8a12 12 0 0 1-12-12m84 12h-8v-24h8a12 12 0 0 1 0 24"/></g></symbol>
+<symbol id="ic-eleve" viewBox="0 0 256 256"><g fill="currentColor"><path d="m224 64l-96 32l-96-32l96-32Z" opacity=".2"/><path d="m226.53 56.41l-96-32a8 8 0 0 0-5.06 0l-96 32a8 8 0 0 0-5.4 6.75A5 5 0 0 0 24 64v80a8 8 0 0 0 16 0V75.1l33.59 11.19a64 64 0 0 0 20.65 88.05c-18 7.06-33.56 19.83-44.94 37.29a8 8 0 1 0 13.4 8.74C77.77 197.25 101.57 184 128 184s50.23 13.25 65.3 36.37a8 8 0 0 0 13.4-8.74c-11.38-17.46-27-30.23-44.94-37.29a64 64 0 0 0 20.65-88l44.12-14.7a8 8 0 0 0 0-15.18ZM176 120a48 48 0 1 1-86.65-28.45l36.12 12a8 8 0 0 0 5.06 0l36.12-12A47.9 47.9 0 0 1 176 120m-48-32.43L57.3 64L128 40.43L198.7 64Z"/></g></symbol>
+<symbol id="ic-joueur" viewBox="0 0 256 256"><g fill="currentColor"><path d="M192 96a64 64 0 1 1-64-64a64 64 0 0 1 64 64" opacity=".2"/><path d="M230.92 212c-15.23-26.33-38.7-45.21-66.09-54.16a72 72 0 1 0-73.66 0c-27.39 8.94-50.86 27.82-66.09 54.16a8 8 0 1 0 13.85 8c18.84-32.56 52.14-52 89.07-52s70.23 19.44 89.07 52a8 8 0 1 0 13.85-8M72 96a56 56 0 1 1 56 56a56.06 56.06 0 0 1-56-56"/></g></symbol>
+</svg>
 
 <header>
   <div class="brand">
@@ -900,7 +982,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
       <div class="dot loading" id="edot"></div>
       <span id="elabel">Chargement…</span>
     </div>
-    <button class="icon-btn" id="theme-btn" title="Thème clair / sombre">🌙</button>
+    <button class="icon-btn" id="theme-btn" title="Thème clair / sombre"><svg class="ic" aria-hidden="true"><use href="#ic-lune"/></svg></button>
   </div>
 </header>
 
@@ -968,7 +1050,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
       </div>
       <button type="button" class="astuce-btn" id="astuce-next">Un autre conseil</button>
     </div>
-    <p class="club-credit">Pièces « Staunty » de lichess.org par sadsnake1 — licence CC BY-NC-SA 4.0</p>
+    <p class="club-credit">Pièces « Staunty » de lichess.org par sadsnake1 — licence CC BY-NC-SA 4.0<br>En 3D : pièces de marbre et cavaliers « A Beautiful Game », ASWF / MaterialX et Ed Mackey, d'après Moeen et Mujtaba Sayed — licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, allégées et retouchées ; pièces de bois « Chess Set 1 », rehcub (CC0) ; plateau, KillGorack (CC0) ; three.js (MIT). <a href="echecs-3d/licences.txt" target="_blank" rel="noopener">Détails</a><br>Médailles d'après les dessins de Lorc, Delapouite et contributeurs, <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> — licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a>, mises en relief ; icônes Phosphor (MIT)</p>
   </div>
 
   <!-- ░░░ LOBBY EN LIGNE ░░░ -->
@@ -979,13 +1061,13 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
         <h3>Jouer à deux, en ligne</h3>
 
         <div id="lobby-choice">
-          <button class="btn primary block" id="btn-create" style="margin-bottom:10px">➕ Créer une partie</button>
+          <button class="btn primary block" id="btn-create" style="margin-bottom:10px"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg>Créer une partie</button>
           <div class="divider">ou</div>
           <div class="field">
             <label for="join-code">Rejoindre avec un code</label>
             <input type="text" id="join-code" maxlength="5" placeholder="ABCD" autocomplete="off">
           </div>
-          <button class="btn block" id="btn-join">🔑 Rejoindre</button>
+          <button class="btn block" id="btn-join"><svg class="ic" aria-hidden="true"><use href="#ic-cle"/></svg>Rejoindre</button>
           <p class="hint" id="lobby-hint" style="margin-top:14px"></p>
         </div>
 
@@ -993,7 +1075,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
           <p class="hint" style="text-align:center;margin-bottom:6px">Partage ce code avec ton camarade :</p>
           <div class="roomcode-box">
             <div class="code" id="room-code">----</div>
-            <div class="copy" id="copy-code">📋 Copier le code</div>
+            <div class="copy" id="copy-code"><svg class="ic" aria-hidden="true"><use href="#ic-copier"/></svg>Copier le code</div>
           </div>
           <p class="hint" style="text-align:center" id="waiting-msg">En attente du second joueur…</p>
           <button class="btn ghost block" id="btn-cancel-room" style="margin-top:12px">Annuler</button>
@@ -1033,8 +1115,8 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
           <p class="lecon-fb" id="lecon-fb" aria-live="polite"></p>
         </div>
         <div class="lecon-actions">
-          <button class="btn" id="lecon-indice">💡 Indice</button>
-          <button class="btn" id="lecon-reset">↺ Recommencer</button>
+          <button class="btn" id="lecon-indice"><svg class="ic" aria-hidden="true"><use href="#ic-indice"/></svg>Indice</button>
+          <button class="btn" id="lecon-reset"><svg class="ic" aria-hidden="true"><use href="#ic-refaire"/></svg>Recommencer</button>
           <button class="btn primary" id="lecon-suite" hidden>Continuer →</button>
         </div>
         <div class="lecon-regle"><span class="lecon-regle-t">À retenir</span><p id="lecon-regle"></p></div>
@@ -1049,7 +1131,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
     <div class="lecon-cote">
       <div class="lecon-consigne"><p id="pz-info"></p><p id="pz-msg" class="hint"></p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><span class="mode-chip" id="pz-elo"></span><span class="mode-chip" id="pz-n"></span><span class="mode-chip" id="pz-s"></span></div>
-      <div class="lecon-actions"><button class="btn" id="pz-hint">💡 Indice</button><button class="btn" id="pz-sol">🏳 Solution</button><button class="btn primary" id="pz-next">Puzzle suivant →</button></div>
+      <div class="lecon-actions"><button class="btn" id="pz-hint"><svg class="ic" aria-hidden="true"><use href="#ic-indice"/></svg>Indice</button><button class="btn" id="pz-sol"><svg class="ic" aria-hidden="true"><use href="#ic-solution"/></svg>Solution</button><button class="btn primary" id="pz-next">Puzzle suivant →</button></div>
     </div></div></div>
 
   <div id="screen-game" style="display:none">
@@ -1057,7 +1139,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
     <div class="app">
       <div class="board-col">
         <div class="pbar" id="pbar-top">
-          <div class="pname"><span class="pavatar" id="avatar-top">🤖</span><span id="name-top">Ordinateur</span></div>
+          <div class="pname"><span class="pavatar" id="avatar-top"><svg class="ic" aria-hidden="true"><use href="#ic-robot"/></svg></span><span id="name-top">Ordinateur</span></div>
           <div class="pright"><div class="caps" id="cap-top"></div><div class="clock" id="clock-top">10:00</div></div>
         </div>
         <div class="board-wrap">
@@ -1065,7 +1147,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
           <div id="ghost" class="drag-ghost" style="display:none"></div>
         </div>
         <div class="pbar active" id="pbar-bot">
-          <div class="pname"><span class="pavatar" id="avatar-bot">🎓</span><span id="name-bot">Toi</span></div>
+          <div class="pname"><span class="pavatar" id="avatar-bot"><svg class="ic" aria-hidden="true"><use href="#ic-eleve"/></svg></span><span id="name-bot">Toi</span></div>
           <div class="pright"><div class="caps" id="cap-bot"></div><div class="clock" id="clock-bot">10:00</div></div>
         </div>
       </div>
@@ -1075,14 +1157,14 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
         <div class="card" id="card-partie">
           <h3>Partie</h3>
           <div class="actions">
-            <button class="btn primary block" id="btn-new">▶ Nouvelle partie</button>
-            <button class="btn block" id="btn-undo" disabled>↩ Annuler</button>
-            <button class="btn block" id="btn-hint">💡 Indice</button>
-            <button class="btn block" id="btn-regl">⚙ Réglages</button>
-            <button class="btn block" id="btn-analyse">🔍 Analyser la partie</button>
+            <button class="btn primary block" id="btn-new"><svg class="ic" aria-hidden="true"><use href="#ic-jouer"/></svg>Nouvelle partie</button>
+            <button class="btn block" id="btn-undo" disabled><svg class="ic" aria-hidden="true"><use href="#ic-annuler"/></svg>Annuler</button>
+            <button class="btn block" id="btn-hint"><svg class="ic" aria-hidden="true"><use href="#ic-indice"/></svg>Indice</button>
+            <button class="btn block" id="btn-regl"><svg class="ic" aria-hidden="true"><use href="#ic-reglages"/></svg>Réglages</button>
+            <button class="btn block" id="btn-analyse"><svg class="ic" aria-hidden="true"><use href="#ic-loupe"/></svg>Analyser la partie</button>
             <label id="alerte-lab" class="hint" style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:4px 2px"><input type="checkbox" id="alerte-chk" checked> Prévenir quand une pièce est en prise</label>
-            <button class="btn block" id="btn-resign" disabled>🏳 Abandonner</button>
-            <button class="btn ghost block" id="btn-menu">↖ Changer de mode</button>
+            <button class="btn block" id="btn-resign" disabled><svg class="ic" aria-hidden="true"><use href="#ic-drapeau"/></svg>Abandonner</button>
+            <button class="btn ghost block" id="btn-menu"><svg class="ic" aria-hidden="true"><use href="#ic-sortir"/></svg>Changer de mode</button>
             <div class="thinking" id="thinking"><div class="tdots"><span></span><span></span><span></span></div> L'ordinateur réfléchit…</div>
           </div>
         </div>
@@ -1091,7 +1173,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
 
         <!-- Revanche (en ligne) -->
         <div class="card" id="rematch-banner">
-          <h3 id="rematch-title">🔁 Revanche</h3>
+          <h3 id="rematch-title"><svg class="ic" aria-hidden="true"><use href="#ic-revanche"/></svg>Revanche</h3>
           <div id="rematch-body" class="actions"></div>
         </div>
 
@@ -1108,7 +1190,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
 <!-- Fin de partie -->
 <div class="overlay" id="modal-end">
   <div class="modal">
-    <div class="big" id="end-emoji">🏆</div>
+    <div class="big" id="end-emoji"></div>
     <h2 id="end-title"></h2>
     <p id="end-body"></p>
     <div class="mbts" id="end-buttons"></div>
@@ -1151,7 +1233,7 @@ body.ec-jeu .wrap{max-width:none;padding:10px 14px}
         <div class="card" id="card-plateau"><h3>Plateau</h3>
           <select id="theme-sel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;margin-bottom:8px">
             <option value="classique">Couleurs classiques</option><option value="vert">Vert</option><option value="bleu">Bleu</option><option value="bois">Bois clair</option></select>
-          <button class="btn block" id="btn-flip">🔄 Retourner le plateau</button></div>
+          <button class="btn block" id="btn-flip"><svg class="ic" aria-hidden="true"><use href="#ic-retourner"/></svg>Retourner le plateau</button></div>
     </div>
     <div class="mbts" id="regl-b"></div>
   </div>
@@ -1218,7 +1300,7 @@ const INIT=['bR','bN','bB','bQ','bK','bB','bN','bR','bP','bP','bP','bP','bP','bP
 let board=[],turn='w',gameOn=false,playerColor='w';
 let selSq=null,legalDests=[];
 let castling={wK:true,wQ:true,bK:true,bQ:true};
-let ep=null,history=[],capW=[],capB=[];
+let ep=null,coupsJoues=[],capW=[],capB=[];
 let sfLevel=1,sfBusy=false;
 let clockW=600,clockB=600,tickId=null;
 let mode='solo';           // 'solo' | 'online'
@@ -1307,7 +1389,7 @@ function toFEN(){
   let cr=''; if(castling.wK)cr+='K'; if(castling.wQ)cr+='Q'; if(castling.bK)cr+='k'; if(castling.bQ)cr+='q';
   f+=' '+(cr||'-');
   const fl='abcdefgh';
-  f+=' '+(ep!==null?fl[file(ep)]+(8-rank(ep)):'-')+' 0 '+(Math.floor(history.length/2)+1);
+  f+=' '+(ep!==null?fl[file(ep)]+(8-rank(ep)):'-')+' 0 '+(Math.floor(coupsJoues.length/2)+1);
   return f;
 }
 
@@ -1433,8 +1515,8 @@ function askSF(n,cb,siAnnule){
 function render(){
   const el=document.getElementById('board'); el.innerHTML='';
   const fl='abcdefgh',rk='87654321',flip=playerColor==='b';
-  const lastFrom=history.length?history[history.length-1].from:-1;
-  const lastTo=history.length?history[history.length-1].to:-1;
+  const lastFrom=coupsJoues.length?coupsJoues[coupsJoues.length-1].from:-1;
+  const lastTo=coupsJoues.length?coupsJoues[coupsJoues.length-1].to:-1;
   const checkKing=gameOn&&inCheck(board,turn)?kingPos(board,turn):-1;
   for(let vi=0;vi<64;vi++){
     const r=flip?7-Math.floor(vi/8):Math.floor(vi/8), f=flip?7-(vi%8):vi%8, i=idx(r,f);
@@ -1451,7 +1533,7 @@ function render(){
     el.appendChild(sq);
   }
   // Un nouveau coup vient d'être joué (sans glisser-déposer) : la pièce glisse de sa case de départ
-  if(history.length>(render._n||0) && !render._sansAnim && lastTo>=0){
+  if(coupsJoues.length>(render._n||0) && !render._sansAnim && lastTo>=0){
     const pc=el.querySelector(`.piece[data-i="${lastTo}"]`);
     const a=el.querySelector(`.sq[data-i="${lastFrom}"]`), b=el.querySelector(`.sq[data-i="${lastTo}"]`);
     if(pc&&a&&b&&pc.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1460,19 +1542,19 @@ function render(){
                  {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
   }
-  render._n=history.length; render._sansAnim=false;
+  render._n=coupsJoues.length; render._sansAnim=false;
   renderMovelist(); updateCaps(); updateClocks(); updateBars();
 }
 // Notation française pour l'affichage : C(avalier) F(ou) T(our) D(ame) R(oi)
 const enFrancais=an=>String(an).replace(/[NBRQK]/g,c=>({N:'C',B:'F',R:'T',Q:'D',K:'R'})[c]);
 function renderMovelist(){
   const el=document.getElementById('movelist');
-  if(!history.length){el.innerHTML='<span class="empty">Aucun coup joué</span>';return;}
+  if(!coupsJoues.length){el.innerHTML='<span class="empty">Aucun coup joué</span>';return;}
   let h='';
-  for(let i=0;i<history.length;i+=2){
-    const n=i/2+1,wm=history[i],bm=history[i+1];
-    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===history.length-1?' mcur':''}">${enFrancais(wm.an)}</span>`;
-    if(bm)h+=`<span class="mb${i+1===history.length-1?' mcur':''}">${enFrancais(bm.an)}</span>`;
+  for(let i=0;i<coupsJoues.length;i+=2){
+    const n=i/2+1,wm=coupsJoues[i],bm=coupsJoues[i+1];
+    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===coupsJoues.length-1?' mcur':''}">${enFrancais(wm.an)}</span>`;
+    if(bm)h+=`<span class="mb${i+1===coupsJoues.length-1?' mcur':''}">${enFrancais(bm.an)}</span>`;
     h+='</div>';
   }
   el.innerHTML=h; el.scrollTop=el.scrollHeight;
@@ -1497,11 +1579,18 @@ function updateClocks(){
 function updateBars(){
   document.body.classList.toggle('partie-on',gameOn);
   const myTurn=turn===playerColor;
-  if(mode==='local')[['top',opp(playerColor)],['bot',playerColor]].forEach(([z,c])=>{ document.getElementById('name-'+z).textContent=c==='w'?'Blancs':'Noirs'; document.getElementById('avatar-'+z).textContent=c==='w'?'⚪':'⚫'; });
+  if(mode==='local')[['top',opp(playerColor)],['bot',playerColor]].forEach(([z,c])=>{ document.getElementById('name-'+z).textContent=c==='w'?'Blancs':'Noirs'; document.getElementById('avatar-'+z).innerHTML=`<img src="${IMG[c+'K']}" alt="">`; });
   document.getElementById('pbar-bot').className='pbar'+(gameOn&&myTurn?' active':'');
   document.getElementById('pbar-top').className='pbar'+(gameOn&&!myTurn?' active':'');
 }
-function setStatus(msg,type=''){ const el=document.getElementById('status'); el.textContent=msg; el.className=type; }
+/* Icônes (Phosphor, voir le début de la page) et médailles (deco/echecs-medailles.webp).
+   ic('nom') donne le code d'une icône ; poseTexte affiche un simple texte où [[nom]] devient une icône. */
+const MEDAILLES='etoile-or livre-or club-or coupe-or diamant-or flamme-or fusee-or diplome-or etoile-bois livre-bois club-bois coupe-bois diamant-bois flamme-bois fusee-bois diplome-bois sablier-or drapeau-or boussole-or puzzle-or roi-argent mains-argent sablier-argent drapeau-argent prise-argent arrivee-argent reussi-argent'.split(' ');
+addEventListener('load',()=>setTimeout(()=>{ new Image().src='deco/echecs-medailles.webp'; },4000));   // les médailles d'avance, pour qu'elles soient là même sans Internet
+function ic(n){ return '<svg class="ic" aria-hidden="true"><use href="#ic-'+n+'"/></svg>'; }
+function med(n,taille){ const i=MEDAILLES.indexOf(n); return '<span class="med" aria-hidden="true" style="--x:'+(i%8*100/7)+'%;--y:'+((i>>3)*100/3)+'%'+(taille?';--t:'+taille+'px':'')+'"></span>'; }
+function poseTexte(el,t){ el.textContent=''; String(t).split(/\[\[([a-z]+)\]\]/).forEach((x,i)=>{ if(i%2)el.insertAdjacentHTML('beforeend',ic(x)); else if(x)el.append(x); }); }
+function setStatus(msg,type=''){ const el=document.getElementById('status'); poseTexte(el,msg); el.className=type; }
 function setThinking(v){ sfBusy=v; document.getElementById('thinking').className='thinking'+(v?' show':''); }
 
 /* ════════════════════════════════════════════════════════════════
@@ -1511,14 +1600,14 @@ let PARTIE_ID=0;
 function resetBoardState(){
   PARTIE_ID++;
   board=[...INIT]; turn='w'; selSq=null; legalDests=[];
-  castling={wK:true,wQ:true,bK:true,bQ:true}; ep=null; history=[]; capW=[]; capB=[];
+  castling={wK:true,wQ:true,bK:true,bQ:true}; ep=null; coupsJoues=[]; capW=[]; capB=[];
   clockW=600; clockB=600;
 }
 function startClock(){
   if(tickId)clearInterval(tickId);
   tickId=setInterval(()=>{
     if(!gameOn)return;
-    if(mode==='solo'&&!history.length)return;  // la pendule part au premier coup : on peut régler niveau et couleur
+    if(mode==='solo'&&!coupsJoues.length)return;  // la pendule part au premier coup : on peut régler niveau et couleur
     if(mode==='solo'&&sfBusy)return;          // on ne décompte pas pendant la réflexion du moteur
     if(mode==='online'){ onlineTick(); return; }
     if(turn==='w')clockW=Math.max(0,clockW-1); else clockB=Math.max(0,clockB-1);
@@ -1540,7 +1629,7 @@ function execMove(from,to,promo,local=true){
   const an=toAN(board,from,to,promo,ep,castling);
   const res=applyMove(board,from,to,ep,castling,promo);
   if(capSq){ if(movingColor==='w')capW.push(capSq); else capB.push(capSq); }
-  history.push({from,to,an,promo:promo||null});
+  coupsJoues.push({from,to,an,promo:promo||null});
   board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
   selSq=null; legalDests=[];
   render();
@@ -1593,25 +1682,25 @@ function endGame(winner,reason){
 
   const iWon = winner===playerColor;
   let emoji,title,body;
-  if(reason==='checkmate'){ emoji=iWon?'🏆':'😔'; title=iWon?'Échec et mat — gagné !':'Échec et mat'; body=iWon?'Bravo, tu as maté le roi adverse !':'L\'adversaire t\'a mis échec et mat.'; }
-  else if(reason==='stalemate'){ emoji='🤝'; title='Pat — partie nulle'; body='Le joueur au trait n\'a aucun coup légal, sans être en échec.'; }
-  else if(reason==='material'){ emoji='🤝'; title='Nulle'; body='Matériel insuffisant pour mater.'; }
-  else if(reason==='flag'){ emoji=iWon?'⏰':'⏰'; title=iWon?'Temps — gagné !':'Temps écoulé'; body=iWon?'L\'adversaire a dépassé le temps.':'Tu as dépassé le temps imparti.'; }
-  else if(reason==='resign'){ emoji=iWon?'🏳️':'🏳️'; title=iWon?'Abandon adverse — gagné !':'Abandon'; body=iWon?'L\'adversaire a abandonné.':'Tu as abandonné la partie.'; }
-  else if(reason==='opp-left'){ emoji='🔌'; title='Partie interrompue'; body='La connexion entre les deux joueurs a été perdue trop longtemps.'; }
-  else { emoji='🏁'; title='Fin de partie'; body=''; }
+  if(reason==='checkmate'){ emoji=iWon?'coupe-or':'roi-argent'; title=iWon?'Échec et mat — gagné !':'Échec et mat'; body=iWon?'Bravo, tu as maté le roi adverse !':'L\'adversaire t\'a mis échec et mat.'; }
+  else if(reason==='stalemate'){ emoji='mains-argent'; title='Pat — partie nulle'; body='Le joueur au trait n\'a aucun coup légal, sans être en échec.'; }
+  else if(reason==='material'){ emoji='mains-argent'; title='Nulle'; body='Matériel insuffisant pour mater.'; }
+  else if(reason==='flag'){ emoji=iWon?'sablier-or':'sablier-argent'; title=iWon?'Temps — gagné !':'Temps écoulé'; body=iWon?'L\'adversaire a dépassé le temps.':'Tu as dépassé le temps imparti.'; }
+  else if(reason==='resign'){ emoji=iWon?'drapeau-or':'drapeau-argent'; title=iWon?'Abandon adverse — gagné !':'Abandon'; body=iWon?'L\'adversaire a abandonné.':'Tu as abandonné la partie.'; }
+  else if(reason==='opp-left'){ emoji='prise-argent'; title='Partie interrompue'; body='La connexion entre les deux joueurs a été perdue trop longtemps.'; }
+  else { emoji='arrivee-argent'; title='Fin de partie'; body=''; }
 
-  document.getElementById('end-emoji').textContent=emoji;
+  document.getElementById('end-emoji').innerHTML=med(emoji);
   document.getElementById('end-title').textContent=title;
   document.getElementById('end-body').textContent=body;
 
   const btns=document.getElementById('end-buttons');
   if(mode==='solo'){
-    btns.innerHTML=(iWon&&sfLevel<20?'<button class="btn primary" onclick="closeEnd();niveauPlus()">⬆ Niveau '+(sfLevel+1)+'</button>':'')+`<button class="btn${iWon&&sfLevel<20?'':' primary'}" onclick="closeEnd();startSolo()">▶ Rejouer</button>
-                    <button class="btn" onclick="closeEnd()">✕ Fermer</button>`;
+    btns.innerHTML=(iWon&&sfLevel<20?'<button class="btn primary" onclick="closeEnd();niveauPlus()">'+ic('monter')+'Niveau '+(sfLevel+1)+'</button>':'')+`<button class="btn${iWon&&sfLevel<20?'':' primary'}" onclick="closeEnd();startSolo()">${ic('jouer')}Rejouer</button>
+                    <button class="btn" onclick="closeEnd()">${ic('fermer')}Fermer</button>`;
   } else {
-    btns.innerHTML=`<button class="btn primary" onclick="closeEnd();offerRematch()">🔁 Proposer une revanche</button>
-                    <button class="btn" onclick="closeEnd()">✕ Fermer</button>`;
+    btns.innerHTML=`<button class="btn primary" onclick="closeEnd();offerRematch()">${ic('revanche')}Proposer une revanche</button>
+                    <button class="btn" onclick="closeEnd()">${ic('fermer')}Fermer</button>`;
     showRematchBanner();
   }
   document.getElementById('modal-end').classList.add('show');
@@ -1619,9 +1708,16 @@ function endGame(winner,reason){
 function closeEnd(){ document.getElementById('modal-end').classList.remove('show'); }
 
 /* ── interactions plateau ── */
+/* Une pièce touchée alors que rien ne peut bouger : on dit pourquoi, au lieu d'un échiquier qui ne répond pas. */
+function ditBlocage(i){
+  if(!board[i]||document.querySelector('.overlay.show'))return;
+  if(!gameOn){ if(mode==='online'||coupsJoues.length)toast('Cette partie est finie.'+(mode==='online'?'':' Touche « Nouvelle partie » pour rejouer.')); else ouvreRegl(true); }
+  else if(HINT_BUSY)toast('Je cherche ton indice : encore un instant.');
+  else if(turn!==playerColor&&col(board[i])===playerColor)toast(mode==='solo'?'C\'est à l\'ordinateur de jouer.':'C\'est à ton adversaire de jouer.');
+}
 function onSqClick(e){
-  if(!inputAllowed())return;
   const i=parseInt(e.currentTarget.dataset.i);
+  if(!inputAllowed())return ditBlocage(i);
   if(selSq===null){
     if(board[i]&&col(board[i])===playerColor){ selSq=i; legalDests=legalMoves(board,i,playerColor,ep,castling); render(); }
   } else {
@@ -1651,8 +1747,8 @@ document.getElementById('modal-promo').addEventListener('click',e=>{ if(e.target
 function undoMove(){
   if(mode!=='solo'||!gameOn||sfBusy)return;
   if(soloPasCommence())return toast('Aucun coup à annuler.');
-  const cnt=(turn===playerColor&&history.length>=2)?2:1;
-  const replay=history.slice(0,history.length-cnt);
+  const cnt=(turn===playerColor&&coupsJoues.length>=2)?2:1;
+  const replay=coupsJoues.slice(0,coupsJoues.length-cnt);
   const savedClockW=clockW, savedClockB=clockB; // garde les horloges (avant reset)
   resetBoardState();
   for(const m of replay){
@@ -1660,7 +1756,7 @@ function undoMove(){
     const cap=board[m.to]||(typ(board[m.from])==='P'&&m.to===ep?board[m.to+(col(board[m.from])==='w'?8:-8)]:null);
     if(cap){ if(movingColor==='w')capW.push(cap); else capB.push(cap); }
     const res=applyMove(board,m.from,m.to,ep,castling,m.promo||null);
-    history.push(m); board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
+    coupsJoues.push(m); board=res.board; ep=res.ep; castling=res.cas; turn=opp(turn);
   }
   clockW=savedClockW; clockB=savedClockB;
   render(); setStatus('Coup annulé — à toi !','info'); gardePartie(); if(soloPasCommence())oubliePartie();
@@ -1709,7 +1805,8 @@ document.body.appendChild(document.getElementById('ghost'));
 // Souris, doigt et stylet passent par les mêmes événements « pointer ». Le plateau capture le pointeur :
 // startDrag redessine les cases, et sans capture les mouvements du doigt seraient perdus avec la pièce effacée.
 boardEl.addEventListener('pointerdown',e=>{
-  if(drag.active||e.button>0)return;
+  if(e.button>0)return;
+  if(drag.active){ if(!e.isPrimary)return; endDrag(-1,-1); }   // le geste d'avant n'a jamais été relâché : on l'oublie
   const p=e.target.closest('.piece'); if(!p)return;
   startDrag(parseInt(p.dataset.i),e.clientX,e.clientY);
   if(!drag.active)return;
@@ -1724,11 +1821,11 @@ document.addEventListener('pointercancel',e=>{ if(drag.active&&e.pointerId===dra
    7. MODE SOLO
    ════════════════════════════════════════════════════════════════ */
 // Le joueur n'a encore rien joué : changer de couleur ou de pendule relance la partie sans rien perdre
-function soloPasCommence(){ return mode==='solo'&&gameOn&&history.length<(playerColor==='b'?2:1); }
+function soloPasCommence(){ return mode==='solo'&&gameOn&&coupsJoues.length<(playerColor==='b'?2:1); }
 function niveauPlus(){ const s=document.getElementById('lvl-slider'); s.value=Math.min(20,sfLevel+1); s.dispatchEvent(new Event('input')); startSolo(); }
 /* La partie contre l'ordinateur est gardée après chaque coup : page rechargée ou menu, on la retrouve. */
 const PARTIE_CLE='echecs-partie';
-function gardePartie(){ if(mode==='solo'&&gameOn&&!soloPasCommence())try{ localStorage.setItem(PARTIE_CLE,JSON.stringify({m:history.map(m=>[m.from,m.to,m.promo||'']),c:playerColor,n:sfLevel,w:clockW,b:clockB})); }catch(e){} }
+function gardePartie(){ if(mode==='solo'&&gameOn&&!soloPasCommence())try{ localStorage.setItem(PARTIE_CLE,JSON.stringify({m:coupsJoues.map(m=>[m.from,m.to,m.promo||'']),c:playerColor,n:sfLevel,w:clockW,b:clockB})); }catch(e){} }
 function oubliePartie(){ if(mode==='solo')try{ localStorage.removeItem(PARTIE_CLE); }catch(e){} }
 function reprendsPartie(){ let g=null; try{ g=JSON.parse(localStorage.getItem(PARTIE_CLE)); }catch(e){}
   if(!g||!Array.isArray(g.m)||g.m.length<2||(g.c!=='w'&&g.c!=='b'))return false;
@@ -1739,7 +1836,7 @@ function reprendsPartie(){ let g=null; try{ g=JSON.parse(localStorage.getItem(PA
   if(!allLegal(P.b,t,P.ep,P.cas).length)return false;
   const s=document.getElementById('lvl-slider'); s.value=g.n||1; s.dispatchEvent(new Event('input'));
   startSolo(g.c);
-  board=P.b; ep=P.ep; castling=P.cas; turn=t; history=H; capW=cw; capB=cb; clockW=Math.max(1,+g.w||600); clockB=Math.max(1,+g.b||600);
+  board=P.b; ep=P.ep; castling=P.cas; turn=t; coupsJoues=H; capW=cw; capB=cb; clockW=Math.max(1,+g.w||600); clockB=Math.max(1,+g.b||600);
   render._sansAnim=true; render(); setStatus(turn===playerColor?'Partie reprise — à toi de jouer !':'Partie reprise…','info');
   if(turn!==playerColor)setTimeout(botMove,400);
   return true; }
@@ -1750,9 +1847,9 @@ function startSolo(coul){
   const cc=document.querySelector('.col-btn.on').dataset.col;
   playerColor = coul ? coul : cc==='random' ? (Math.random()<.5?'w':'b') : (cc==='white'?'w':'b');
   const oppIsTop=true;
-  document.getElementById('avatar-top').textContent='🤖';
+  document.getElementById('avatar-top').innerHTML=ic('robot');
   document.getElementById('name-top').textContent='Ordinateur · N'+sfLevel;
-  document.getElementById('avatar-bot').textContent='🎓';
+  document.getElementById('avatar-bot').innerHTML=ic('eleve');
   document.getElementById('name-bot').textContent='Toi';
   gameOn=true;
   document.getElementById('btn-undo').disabled=false;
@@ -1781,7 +1878,7 @@ const ATTENTE_S=45;   // temps laissé à un joueur déconnecté pour revenir
 function genCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)]; return s; }
 
 function fbUnavailableMsg(){
-  document.getElementById('lobby-hint').innerHTML='⚠️ Le jeu en ligne est injoignable : pas d\'Internet, ou un réseau qui le bloque. Recharge la page pour réessayer. Tout le reste du club fonctionne.';
+  document.getElementById('lobby-hint').innerHTML=ic('alerte')+'Le jeu en ligne est injoignable : pas d\'Internet, ou un réseau qui le bloque. Recharge la page pour réessayer. Tout le reste du club fonctionne.';
   document.getElementById('btn-create').disabled=true;
   document.getElementById('btn-join').disabled=true;
 }
@@ -1904,8 +2001,8 @@ function ensureOnlineGameStarted(v){
     setStatus(playerColor==='w'?'À toi de jouer !':'Au tour de l\'adversaire…','info');
     document.getElementById('btn-undo').style.display='none';
     document.getElementById('btn-resign').disabled=false;
-    document.getElementById('avatar-top').textContent='🧑';
-    document.getElementById('avatar-bot').textContent='🧑';
+    document.getElementById('avatar-top').innerHTML=ic('joueur');
+    document.getElementById('avatar-bot').innerHTML=ic('eleve');
     document.getElementById('name-top').textContent='Adversaire ('+(opp(myOnlineColor)==='w'?'Blancs':'Noirs')+')';
     document.getElementById('name-bot').textContent='Toi ('+(myOnlineColor==='w'?'Blancs':'Noirs')+')';
     hideRematchBanner();
@@ -1919,12 +2016,12 @@ function syncFromRoom(v){
   const rMoves=movesObjToArray(v.moves);
   lastTsLocal=v.lastTs||lastTsLocal;
   // appliquer les coups manquants
-  while(gameOn&&rMoves.length>history.length){
-    const deja=history.length;
-    const m=rMoves[history.length];
+  while(gameOn&&rMoves.length>coupsJoues.length){
+    const deja=coupsJoues.length;
+    const m=rMoves[coupsJoues.length];
     // execMove utilise les variables globales ; local=false (ne pas re-pousser)
     execMoveSilentApply(m);
-    if(history.length===deja)break;   // coup refusé : ne pas tourner en rond
+    if(coupsJoues.length===deja)break;   // coup refusé : ne pas tourner en rond
   }
   // horloges de référence
   if(v.clocks){ clockW=v.clocks.w; clockB=v.clocks.b; }
@@ -1962,7 +2059,7 @@ function pushOnlineMove(){
   const elapsed=(now-lastTsLocal)/1000;
   if(mover==='w')clockW=Math.max(0,clockW-elapsed); else clockB=Math.max(0,clockB-elapsed);
   lastTsLocal=now;
-  const movesObj={}; history.forEach((m,i)=>{ movesObj[i]={from:m.from,to:m.to,promo:m.promo||null}; });
+  const movesObj={}; coupsJoues.forEach((m,i)=>{ movesObj[i]={from:m.from,to:m.to,promo:m.promo||null}; });
   roomRef.update({ moves:movesObj, turn, clocks:{w:Math.round(clockW),b:Math.round(clockB)}, lastTs:now });
 }
 function pushOnlineResult(winner,reason){
@@ -2001,12 +2098,12 @@ function handleRematchState(v){
       body.innerHTML='<p class="hint">Proposition envoyée. En attente de l\'adversaire…</p>';
     } else {
       body.innerHTML='<p class="hint">L\'adversaire propose une revanche (couleurs inversées).</p>'+
-        '<button class="btn primary block" onclick="acceptRematch()">✅ Accepter</button>';
+        '<button class="btn primary block" onclick="acceptRematch()">'+ic('coche')+'Accepter</button>';
     }
   } else {
     // pas (ou plus) de proposition
     if(banner.classList.contains('show')){
-      body.innerHTML='<button class="btn primary block" onclick="offerRematch()">🔁 Proposer une revanche</button>';
+      body.innerHTML='<button class="btn primary block" onclick="offerRematch()">'+ic('revanche')+'Proposer une revanche</button>';
     }
   }
 }
@@ -2014,7 +2111,7 @@ function showRematchBanner(){
   if(mode!=='online')return;
   const banner=document.getElementById('rematch-banner'), body=document.getElementById('rematch-body');
   banner.classList.add('show');
-  body.innerHTML='<button class="btn primary block" onclick="offerRematch()">🔁 Proposer une revanche</button>';
+  body.innerHTML='<button class="btn primary block" onclick="offerRematch()">'+ic('revanche')+'Proposer une revanche</button>';
 }
 function hideRematchBanner(){ document.getElementById('rematch-banner').classList.remove('show'); }
 
@@ -2038,6 +2135,8 @@ function showGameScreen(m){
 function goMenu(){
   closeEnd(); fermeRegl(); document.getElementById('modal-promo').classList.remove('show'); document.body.classList.remove('ec-jeu');
   if(mode==='online'){ if(gameOn)pushOnlineResult(opp(playerColor),'resign'); try{sessionStorage.removeItem('chess-room');}catch(e){} if(roomRef){ roomRef.child('presence/'+myUid).remove().catch(()=>{}); } detachRoom(); }
+  else if(roomRef){   // salle d'attente quittée : sinon, un camarade qui arrive plus tard remplacerait la partie en cours
+    try{sessionStorage.removeItem('chess-room');}catch(e){} if(!roomVal||roomVal.status==='waiting')roomRef.remove().catch(()=>{}); detachRoom(); }
   gameOn=false; if(tickId)clearInterval(tickId);
   document.getElementById('screen-game').style.display='none';
   document.getElementById('screen-lobby').style.display='none';
@@ -2058,7 +2157,7 @@ document.getElementById('lobby-back').addEventListener('click',goMenu);
 document.getElementById('btn-create').addEventListener('click',createRoom);
 document.getElementById('btn-join').addEventListener('click',joinRoom);
 document.getElementById('btn-cancel-room').addEventListener('click',cancelRoom);
-document.getElementById('copy-code').addEventListener('click',()=>{ navigator.clipboard?.writeText(roomCode).then(()=>{ document.getElementById('copy-code').textContent='✅ Copié !'; setTimeout(()=>document.getElementById('copy-code').textContent='📋 Copier le code',1500); }); });
+document.getElementById('copy-code').addEventListener('click',()=>{ navigator.clipboard?.writeText(roomCode).then(()=>{ document.getElementById('copy-code').innerHTML=ic('coche')+'Copié !'; setTimeout(()=>document.getElementById('copy-code').innerHTML=ic('copier')+'Copier le code',1500); }); });
 
 document.getElementById('btn-new').addEventListener('click',()=>{ if(mode==='online'){ offerRematch(); } else ouvreRegl(true); });
 /* Fenêtre de réglages. neuve = on prépare une partie ; sinon, simples réglages pendant le jeu. */
@@ -2067,20 +2166,20 @@ function ouvreRegl(neuve){
   const solo=mode==='solo', g=id=>document.getElementById(id), voir=(id,v)=>g(id).style.display=v?'block':'none';
   let garde=0; if(neuve&&solo&&!gameOn)try{ garde=JSON.parse(localStorage.getItem(PARTIE_CLE)).m.length; }catch(e){}
   g('regl-t').textContent=neuve?'Nouvelle partie':'Réglages';
-  g('regl-p').textContent=neuve?(gameOn&&!soloPasCommence()&&history.length?'La partie en cours sera remplacée.':solo?'Contre l\'ordinateur':'À deux, sur le même écran'):'Le niveau change dès le prochain coup de l\'ordinateur.';
+  g('regl-p').textContent=neuve?(gameOn&&!soloPasCommence()&&coupsJoues.length?'La partie en cours sera remplacée.':solo?'Contre l\'ordinateur':'À deux, sur le même écran'):'Le niveau change dès le prochain coup de l\'ordinateur.';
   voir('regl-p',neuve||solo); voir('card-level',solo); voir('card-color',neuve&&solo); voir('card-cad',neuve); voir('card-plateau',!neuve);
   const bs=g('regl-b'); bs.innerHTML='';
-  const bouton=(t,c,f)=>{ const b=document.createElement('button'); b.className='btn '+c; b.textContent=t; b.onclick=()=>{ fermeRegl(); f(); }; bs.appendChild(b); return b; };
+  const bouton=(t,c,f)=>{ const b=document.createElement('button'); b.className='btn '+c; poseTexte(b,t); b.onclick=()=>{ fermeRegl(); f(); }; bs.appendChild(b); return b; };
   let premier;
-  if(neuve){ if(garde>=2)premier=bouton('↩ Reprendre ma partie','primary',()=>{ if(!reprendsPartie())startSolo(); });
-    const j=bouton('▶ Jouer',garde>=2?'':'primary',()=>solo?startSolo():startLocal()); premier=premier||j;
-    bouton('Annuler','ghost',()=>{ if(solo&&!gameOn&&!history.length)goMenu(); }); }
+  if(neuve){ if(garde>=2)premier=bouton('[[annuler]]Reprendre ma partie','primary',()=>{ if(!reprendsPartie())startSolo(); });
+    const j=bouton('[[jouer]]Jouer',garde>=2?'':'primary',()=>solo?startSolo():startLocal()); premier=premier||j;
+    bouton('Annuler','ghost',()=>{ if(solo&&!gameOn&&!coupsJoues.length)goMenu(); }); }
   else premier=bouton('Fermer','primary',()=>{});
   g('modal-regl').classList.add('show'); premier.focus({preventScroll:true}); }
 document.getElementById('btn-regl').addEventListener('click',()=>ouvreRegl(false));
 document.getElementById('btn-undo').addEventListener('click',undoMove);
 document.getElementById('btn-resign').addEventListener('click',()=>{
-  if(!gameOn||(history.length>=2&&!confirm('Abandonner cette partie ?'))||!gameOn)return;
+  if(!gameOn||(coupsJoues.length>=2&&!confirm('Abandonner cette partie ?'))||!gameOn)return;
   if(mode==='online'){ pushOnlineResult(opp(playerColor),'resign'); endGame(opp(playerColor),'resign'); }
   else endGame(opp(playerColor),'resign');
 });
@@ -2120,7 +2219,7 @@ try{ const c=document.querySelector('.col-btn[data-col="'+(localStorage.getItem(
 (function(){
   const btn=document.getElementById('theme-btn');
   const saved=localStorage.getItem('echecs-theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-  function apply(t){ document.documentElement.setAttribute('data-theme',t); btn.textContent=t==='dark'?'☀️':'🌙'; localStorage.setItem('echecs-theme',t); }
+  function apply(t){ document.documentElement.setAttribute('data-theme',t); btn.innerHTML=ic(t==='dark'?'soleil':'lune'); localStorage.setItem('echecs-theme',t); }
   apply(saved);
   btn.addEventListener('click',()=>apply(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'));
 })();
@@ -2571,6 +2670,15 @@ function ecEtat(c,k){
   return(k===0||ecEt(ch.defis[k-1].id)>0)?'dispo':'verrou';
 }
 const ec$=id=>document.getElementById(id);
+/* XP sur Mathenlarge (xp-ateliers.js), chaque réussite une seule fois : défis de l'école, puzzles, victoires contre l'ordinateur */
+const XP_PUZZLES=[[10,10],[50,25],[100,50]], XP_NIVEAUX=[[1,10],[5,25],[10,50],[15,50],[20,50]];
+const ecXP=o=>window.mlXpAteliers?mlXpAteliers.crediter('echecs',o):0, ecPlusXP=n=>n?' +'+n+' XP':'';
+function ecXPEcole(){ const o={}, n=(ecSauve.pz&&ecSauve.pz.n)||0;
+  ECOLE.forEach(c=>c.defis.forEach(d=>{ if(ecEt(d.id)>0)o['defi-'+d.id]=d.boss?25:10; }));
+  XP_PUZZLES.forEach(([k,x])=>{ if(n>=k)o['puzzles-'+k]=x; });
+  return ecXP(o); }
+/* une victoire au niveau 10 vaut aussi pour les paliers 1 et 5 */
+function ecXPVictoire(niv){ const o={}; XP_NIVEAUX.forEach(([k,x])=>{ if(niv>=k)o['ordi-'+k]=x; }); return ecXP(o); }
 
 /* ── Navigation ── */
 function ecMontrer(qui){
@@ -2666,7 +2774,7 @@ function ecOuvrir(c,k){
   ecMontrer('lecon');
   ecEtape(0);
 }
-function ecFb(txt,cl){ const f=ec$('lecon-fb'); f.className='lecon-fb'+(cl?' '+cl:''); f.textContent=txt||''; }
+function ecFb(txt,cl){ const f=ec$('lecon-fb'); f.className='lecon-fb'+(cl?' '+cl:''); poseTexte(f,txt||''); }
 function ecPas(){
   const tot=EC.node.etapes.length;
   ec$('lecon-pas').innerHTML=EC.node.etapes.map((_,j)=>`<i class="${j<EC.i?'fait':j===EC.i?'cur':''}"></i>`).join('');
@@ -2777,7 +2885,7 @@ function ecReussi(){
   const bd=ec$('lboard'); bd.classList.remove('ec-bravo'); void bd.offsetWidth; bd.classList.add('ec-bravo');
   ec$('lecon-indice').hidden=true;
   const der=EC.i===EC.node.etapes.length-1;
-  const montre=()=>{ ec$('lecon-reset').hidden=true; const s=ec$('lecon-suite'); s.hidden=false; s.textContent=der?'Voir mes étoiles ★':'Étape suivante →'; s.focus({preventScroll:true}); };
+  const montre=()=>{ ec$('lecon-reset').hidden=true; const s=ec$('lecon-suite'); s.hidden=false; s.textContent=der?'Voir mes étoiles':'Étape suivante →'; s.focus({preventScroll:true}); };
   if(st.reponse) ecApres(()=>ecNoir(ecCoup(st.reponse),montre),750); else montre();
 }
 function ecSuivant(){
@@ -2791,13 +2899,14 @@ function ecBilan(){
   ec$('ec-bilan-et').innerHTML=[1,2,3].map(x=>`<i class="${x<=n?'on':''}" style="animation-delay:${.15+x*.22}s">★</i>`).join('');
   ec$('ec-bilan-t').textContent=n===3?'Parfait !':n===2?'Bien joué !':'Défi réussi !';
   let p=EC.err===0?'Aucune erreur : trois étoiles !':`${EC.err} erreur${EC.err>1?'s':''} ou indice${EC.err>1?'s':''}.`+(n<3?' Rejoue ce défi pour décrocher les trois étoiles.':'');
+  p+=ecPlusXP(ecXPEcole());
   if(avant&&n<=avant)p+=` Ton record reste de ${avant} étoile${avant>1?'s':''}.`;
   if(avantBoss&&EC.c<ECOLE.length-1)p+=` Nouveau chemin ouvert : « ${ECOLE[EC.c+1].nom} » !`;
   if(avantBoss&&EC.c===ECOLE.length-1)p+=' Tu as terminé tous les chemins de l\'école. Bravo, champion !';
   ec$('ec-bilan-p').textContent=p;
   const bt=ec$('ec-bilan-b'); bt.innerHTML='';
-  const ajout=(txt,cl,fn)=>{ const b=document.createElement('button'); b.className='btn '+cl; b.textContent=txt; b.onclick=()=>{ ec$('modal-ecole').classList.remove('show'); fn(); }; bt.appendChild(b); };
-  ajout('↺ Rejouer','',()=>ecOuvrir(EC.c,EC.k));
+  const ajout=(txt,cl,fn)=>{ const b=document.createElement('button'); b.className='btn '+cl; poseTexte(b,txt); b.onclick=()=>{ ec$('modal-ecole').classList.remove('show'); fn(); }; bt.appendChild(b); };
+  ajout('[[refaire]]Rejouer','',()=>ecOuvrir(EC.c,EC.k));
   // défi suivant : le prochain dans ce chemin, sinon le premier du chemin suivant
   let nc=EC.c, nk=EC.k+1; if(nk>=ECOLE[nc].defis.length){ nc++; nk=0; }
   if(nc<ECOLE.length&&ecEtat(nc,nk)!=='verrou') ajout('Défi suivant →','primary',()=>ecOuvrir(nc,nk));
@@ -2884,14 +2993,14 @@ function snd(t){ if(!SND_ON)return; try{ AC=AC||new(window.AudioContext||window.
     case 'win': [523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.3,'triangle',.2)); tone(1047,.46,.5,'sine',.14); break;
     case 'end': tone(392,0,.2,'triangle',.18); tone(330,.18,.2,'triangle',.18); tone(262,.36,.4,'triangle',.18); break;
     default: tone(330,0,.1,'sine',.2); } }catch(e){} }
-(function(){ const b=document.createElement('button'); b.className='icon-btn'; b.title='Sons'; b.textContent=SND_ON?'🔊':'🔇';
-  b.onclick=()=>{ SND_ON=!SND_ON; b.textContent=SND_ON?'🔊':'🔇'; try{localStorage.setItem('echecs-son',SND_ON?'1':'0');}catch(e){} snd('ok'); };
+(function(){ const b=document.createElement('button'); b.className='icon-btn'; b.title='Sons'; b.innerHTML=ic(SND_ON?'son':'muet');
+  b.onclick=()=>{ SND_ON=!SND_ON; b.innerHTML=ic(SND_ON?'son':'muet'); try{localStorage.setItem('echecs-son',SND_ON?'1':'0');}catch(e){} snd('ok'); };
   const t=document.getElementById('theme-btn'); t.parentNode.insertBefore(b,t); })();
 /* Répétition et règle des 50 coups : recomptées depuis le début (justes même après « Annuler ») */
 function compteNulles(){ let P={b:[...INIT],ep:null,cas:{wK:true,wQ:true,bK:true,bQ:true}}, hm=0, t='w', k=''; const vus={};
   const cle=()=>P.b.join(',')+t+JSON.stringify(P.cas)+(P.ep!==null&&allLegal(P.b,t,P.ep,P.cas).some(m=>m.to===P.ep&&typ(P.b[m.from])==='P')?P.ep:'');
   vus[cle()]=1;
-  for(const m of history){ hm=(P.b[m.to]||typ(P.b[m.from])==='P')?0:hm+1; P=ecJouer(P,m); t=opp(t); k=cle(); vus[k]=(vus[k]||0)+1; }
+  for(const m of coupsJoues){ hm=(P.b[m.to]||typ(P.b[m.from])==='P')?0:hm+1; P=ecJouer(P,m); t=opp(t); k=cle(); vus[k]=(vus[k]||0)+1; }
   return {rep:vus[k]||0,hm}; }
 const _em=execMove;
 execMove=function(from,to,promo,local){
@@ -2905,16 +3014,17 @@ execMove=function(from,to,promo,local){
 const _eg=endGame;
 endGame=function(w,r){ const was=gameOn; _eg(w,r); if(!was&&r!=='opp-left')return; snd(mode==='solo'&&w===playerColor?'win':'end');
   const T=document.getElementById('end-title'),B=document.getElementById('end-body'),E=document.getElementById('end-emoji');
-  if(r==='rep'){E.textContent='🤝';T.textContent='Nulle par répétition';B.textContent='La même position est apparue trois fois.';}
-  else if(r==='fifty'){E.textContent='🤝';T.textContent='Règle des 50 coups';B.textContent='Aucune prise ni coup de pion depuis 50 coups : partie nulle.';}
-  else if(mode==='local'&&['checkmate','flag','resign'].includes(r)){E.textContent='🏆';T.textContent=(w==='w'?'Les Blancs':'Les Noirs')+' gagnent !';B.textContent={checkmate:'Échec et mat !',flag:'Au temps.',resign:"L'adversaire a abandonné."}[r];}
-  if(mode==='local')document.getElementById('end-buttons').innerHTML='<button class="btn primary" onclick="closeEnd();startLocal()">▶ Rejouer</button><button class="btn" onclick="closeEnd()">✕ Fermer</button>';
+  if(r==='rep'){E.innerHTML=med('mains-argent');T.textContent='Nulle par répétition';B.textContent='La même position est apparue trois fois.';}
+  else if(r==='fifty'){E.innerHTML=med('mains-argent');T.textContent='Règle des 50 coups';B.textContent='Aucune prise ni coup de pion depuis 50 coups : partie nulle.';}
+  else if(mode==='local'&&['checkmate','flag','resign'].includes(r)){E.innerHTML=med('coupe-or');T.textContent=(w==='w'?'Les Blancs':'Les Noirs')+' gagnent !';B.textContent={checkmate:'Échec et mat !',flag:'Au temps.',resign:"L'adversaire a abandonné."}[r];}
+  if(mode==='solo'&&w===playerColor&&(r==='checkmate'||r==='flag'))B.textContent+=ecPlusXP(ecXPVictoire(+sfLevel));
+  if(mode==='local')document.getElementById('end-buttons').innerHTML='<button class="btn primary" onclick="closeEnd();startLocal()">'+ic('jouer')+'Rejouer</button><button class="btn" onclick="closeEnd()">'+ic('fermer')+'Fermer</button>';
 };
 const _ia=inputAllowed; inputAllowed=function(){ return mode==='local'?gameOn:_ia(); };
 function startLocal(){
   mode='local'; showGameScreen('local'); resetBoardState(); playerColor='w';
-  document.getElementById('avatar-top').textContent='👥'; document.getElementById('name-top').textContent='Face à face';
-  document.getElementById('avatar-bot').textContent='♟'; document.getElementById('name-bot').textContent='Même écran';
+  document.getElementById('avatar-top').innerHTML=ic('joueur'); document.getElementById('name-top').textContent='Face à face';
+  document.getElementById('avatar-bot').innerHTML=ic('joueur'); document.getElementById('name-bot').textContent='Même écran';
   gameOn=true; document.getElementById('btn-resign').disabled=false; setThinking(false);
   startClock(); render(); setStatus('Aux Blancs de jouer','info');
 }
@@ -2926,12 +3036,12 @@ const _er=ecReussi; ecReussi=function(){ snd('ok'); return _er.apply(this,argume
 const TUTO_CLE='echecs-tuto';
 const TUTO_PAS=[
  {t:"Bienvenue à l'école !",m:"Je te montre comment ça marche en quelques secondes. Tu peux passer le tuto quand tu veux."},
- {s:'#lboard',t:"L'échiquier",m:"Touche une pièce : des points montrent où elle peut aller. Touche la case, ou glisse la pièce."},
+ {s:'#screen-lecon .board-wrap',t:"L'échiquier",m:"Touche une pièce : des points montrent où elle peut aller. Touche la case, ou glisse la pièce."},
  {s:'.lecon-consigne',t:"Ta mission",m:"Ici, on t'explique ce qu'il faut faire. Les étoiles ★ à ramasser apparaissent sur l'échiquier."},
  {s:'#lecon-indice',t:"Un coup de pouce",m:"Bloqué ? L'indice éclaire la bonne case. Attention : il compte comme une erreur."},
  {s:'#lecon-reset',t:"Un faux pas ?",m:"Recommence l'exercice autant de fois que tu veux."},
  {s:'.lecon-regle',t:"À retenir",m:"La règle de la leçon. Relis-la quand tu veux."},
- {t:"C'est parti !",m:"Chaque défi rapporte jusqu'à 3 étoiles ★. Pour revoir ce tuto : le bouton « 🎮 Tuto »."}
+ {t:"C'est parti !",m:"Chaque défi rapporte jusqu'à 3 étoiles ★. Pour revoir ce tuto : le bouton « Tuto »."}
 ];
 let tutoL=[],tutoI=0;
 function tutoNettoie(){ ['tuto-ov','tuto-spot','tuto-pop'].forEach(id=>{const e=document.getElementById(id); if(e)e.remove();}); window.removeEventListener('resize',tutoPos); document.removeEventListener('keydown',tutoKey); }
@@ -2948,7 +3058,7 @@ function tutoStart(){
 function tutoShow(){
   const p=tutoL[tutoI],pop=document.getElementById('tuto-pop'); if(!pop)return;
   pop.querySelector('.tp-n').textContent='Tuto · '+(tutoI+1)+' / '+tutoL.length; pop.querySelector('h4').textContent=p.t; pop.querySelector('p').textContent=p.m;
-  document.getElementById('tp-next').textContent=tutoI>=tutoL.length-1?'Terminer ✓':'Suivant →';
+  document.getElementById('tp-next').textContent=tutoI>=tutoL.length-1?'Terminer':'Suivant →';
   const el=p.s&&document.querySelector(p.s); if(el)el.scrollIntoView({block:'center'}); setTimeout(tutoPos,60);
 }
 function tutoPos(){
@@ -2962,12 +3072,12 @@ function tutoPos(){
   pop.style.left=Math.max(12,Math.min(left,vw-w-12))+'px'; pop.style.top=Math.max(12,top)+'px';
 }
 const _eo=ecOuvrir; ecOuvrir=function(c,k){ _eo(c,k); let v=null; try{v=localStorage.getItem(TUTO_CLE);}catch(e){} if(!v)setTimeout(tutoStart,450); };
-(function(){ const b=document.createElement('button'); b.className='btn'; b.id='lecon-tuto'; b.textContent='🎮 Tuto'; b.onclick=tutoStart;
+(function(){ const b=document.createElement('button'); b.className='btn'; b.id='lecon-tuto'; b.innerHTML=ic('tuto')+'Tuto'; b.onclick=tutoStart;
   const a=document.querySelector('.lecon-actions'); a.insertBefore(b,document.getElementById('lecon-suite')); })();
 
 /* ════ AJOUTS 2 : retour arrière, pendule, sauvegarde ════ */
 let ND=0,POP=false;
-function navPush(q){ if(POP||(window.history.state&&window.history.state.s===q))return; window.history.pushState({s:q,d:++ND},''); }
+function navPush(q){ if(POP||(window.history.state&&window.history.state.s===q))return; try{ window.history.pushState({s:q,d:ND+1},''); ND++; }catch(e){ console.warn('Retour arrière indisponible :',e); } }   // une extension du navigateur peut faire échouer cet appel : la partie doit démarrer quand même
 const _ecm=ecMontrer; ecMontrer=function(q){
   if(!POP&&q==='ecole'&&window.history.state&&window.history.state.s==='lecon'){ _ecm(q); window.history.back(); return; }
   _ecm(q); if(q==='ecole'||q==='lecon')navPush(q); };
@@ -2982,7 +3092,7 @@ const _rb2=resetBoardState; resetBoardState=function(){ _rb2(); if(mode!=='onlin
 (function(){ const sel=document.getElementById('cad-sel'); sel.value=String(CAD);
   sel.onchange=()=>{ CAD=+sel.value; try{localStorage.setItem('echecs-cad',CAD);}catch(e){} }; })();
 
-document.querySelector('.ec-hero').insertAdjacentHTML('beforeend','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="ec-sauve">💾 Enregistrer ma progression</button><button class="btn" id="ec-charge">📂 Reprendre ma progression</button><button class="btn ghost" id="ec-zero">🗑 Tout remettre à zéro</button></div>');
+document.querySelector('.ec-hero').insertAdjacentHTML('beforeend','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="ec-sauve">'+ic('disquette')+'Enregistrer ma progression</button><button class="btn" id="ec-charge">'+ic('dossier')+'Reprendre ma progression</button><button class="btn ghost" id="ec-zero">'+ic('poubelle')+'Tout remettre à zéro</button></div>');
 const ecStocke=()=>{ try{localStorage.setItem(EC_CLE,JSON.stringify(ecSauve));}catch(e){} miroir(); };
 ec$('ec-sauve').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(ecSauve)],{type:'application/json'})); a.download='progression-echecs.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500); toast('Fichier enregistré dans tes téléchargements.'); };
 ec$('ec-charge').onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
@@ -2992,7 +3102,7 @@ ec$('ec-zero').onclick=()=>{ if(confirm('Effacer toutes les étoiles ? Cette act
 /* ════ AJOUTS 3 : indice du moteur + alerte « pièce en prise » ════ */
 let HINT=null,toastT=null;
 function toast(msg){ let t=document.getElementById('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
-  t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),4200); }
+  poseTexte(t,msg); t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),4200); }
 const _rd=render; render=function(){ _rd.apply(this,arguments);
   if(HINT)[HINT.from,HINT.to].forEach(i=>{ const q=document.querySelector('#board .sq[data-i="'+i+'"]'); if(q)q.classList.add('hl-indice'); }); };
 const _sg2=showGameScreen; showGameScreen=function(m){ _sg2(m); const so=m==='solo';
@@ -3004,19 +3114,23 @@ document.getElementById('btn-hint').onclick=function(){
   if(mode!=='solo'||!gameOn||!inputAllowed())return toast("L'indice n'est disponible que pendant ton tour.");
   if(!sfReady)return toast("Le moteur se charge encore : réessaie dans un instant.");
   if(!sf)return toast("L'indice a besoin du moteur Stockfish, qui n'a pas pu être chargé.");
-  const n=history.length, id=PARTIE_ID;
+  const n=coupsJoues.length, id=PARTIE_ID;
   let secours=null;
-  const fin=()=>{ clearTimeout(secours); HINT_BUSY=false; b.disabled=false; b.textContent='💡 Indice'; };
-  HINT_BUSY=true; b.disabled=true; b.textContent='💡 Je cherche…';
+  const fin=()=>{ clearTimeout(secours); HINT_BUSY=false; b.disabled=false; b.innerHTML=ic('indice')+'Indice'; };
+  HINT_BUSY=true; b.disabled=true; b.innerHTML=ic('indice')+'Je cherche…';
   secours=setTimeout(()=>{ if(HINT_BUSY)sfAnnule(); },5000);   // moteur muet : on débloque quand même
   sfGo(['setoption name UCI_LimitStrength value false','setoption name Skill Level value 20','position fen '+toFEN(),'go depth 10 movetime 700'],mv=>{
     fin();
-    if(!mv||mv==='(none)'||id!==PARTIE_ID||history.length!==n||!gameOn)return;
+    if(!mv||mv==='(none)'||id!==PARTIE_ID||coupsJoues.length!==n||!gameOn)return;
     const f='abcdefgh',r='87654321', from=idx(r.indexOf(mv[1]),f.indexOf(mv[0])), to=idx(r.indexOf(mv[3]),f.indexOf(mv[2]));
-    HINT={from,to}; render(); const x=rvSuite({b:board,ep,cas:castling},turn,[mv])[0]; setStatus('💡 Indice : '+(x?rvLegende(x,playerColor).replace(/<[^>]*>/g,'').replace('Tu joues ',''):mv),'info'); },fin);
+    HINT={from,to}; render(); const x=rvSuite({b:board,ep,cas:castling},turn,[mv])[0]; setStatus('[[indice]]Indice : '+(x?rvLegende(x,playerColor).replace(/<[^>]*>/g,'').replace('Tu joues ',''):mv),'info'); },fin);
 };
 /* Pendant la recherche de l'indice, on attend sa réponse avant de jouer (moins d'une seconde). */
 const _iaH=inputAllowed; inputAllowed=function(){ return !HINT_BUSY&&_iaH(); };
+/* Une nouvelle partie repart toujours libre : ni indice en attente, ni pièce restée « en main ». */
+const _rbH=resetBoardState; resetBoardState=function(){
+  if(HINT_BUSY){ sfAnnule(); HINT_BUSY=false; const b=document.getElementById('btn-hint'); b.disabled=false; b.innerHTML=ic('indice')+'Indice'; }
+  drag.active=false; drag.from=-1; document.getElementById('ghost').style.display='none'; _rbH(); };
 
 /* Pièces de la couleur c attaquées et mal défendues (pas assez protégées, ou attaquées par moins cher) */
 function enPrise(b,c){
@@ -3037,7 +3151,7 @@ execMove=function(from,to,promo,local){
   if(check&&gameOn){
     const neuf=enPrise(board,playerColor).filter(q=>q===to||!avant.includes(q));
     if(neuf.length){ const q=neuf.sort((x,y)=>EC_VAL[typ(board[y])]-EC_VAL[typ(board[x])])[0];
-      toast('⚠️ Attention : '+(ecFem(board[q])?'ta ':'ton ')+EC_NOM[typ(board[q])]+' en '+ecCase(q)+' peut être '+(ecFem(board[q])?'prise':'pris')+'. Tu peux annuler avec « ↩ Annuler ».'); snd('bad'); }
+      toast('[[alerte]]Attention : '+(ecFem(board[q])?'ta ':'ton ')+EC_NOM[typ(board[q])]+' en '+ecCase(q)+' peut être '+(ecFem(board[q])?'prise':'pris')+'. Tu peux annuler avec « Annuler ».'); snd('bad'); }
   }
 };
 
@@ -3046,44 +3160,44 @@ const trois=()=>ECOLE.reduce((a,c)=>a+c.defis.filter(d=>ecEt(d.id)===3).length,0
 function serie(){ const j=new Set(ecSauve.j||[]),f=x=>x.toLocaleDateString('sv'); let n=0,d=new Date();
   if(!j.has(f(d)))d.setDate(d.getDate()-1); while(j.has(f(d))){ n++; d.setDate(d.getDate()-1); } return n; }
 const BADGES=[
- ['🌟','Première étoile',()=>ecTotal()>=1],
- ['📘','Apprenti : 10 ★',()=>ecTotal()>=10],
- ['🏫','Joueur de club : 30 ★',()=>ecTotal()>=30],
- ['🏆','À mi-chemin : 50 % des ★',()=>ecTotal()>=ecMax()/2],
- ['💎','Perfectionniste : 5 défis à 3 ★',()=>trois()>=5],
- ['🔥','Série de 3 jours',()=>serie()>=3],
- ['🚀','Série de 7 jours',()=>serie()>=7],
- ['🎓','Diplômé : tout à 3 ★',()=>ecTotal()===ecMax()]];
+ ['etoile','Première étoile',()=>ecTotal()>=1],
+ ['livre','Apprenti : 10 ★',()=>ecTotal()>=10],
+ ['club','Joueur de club : 30 ★',()=>ecTotal()>=30],
+ ['coupe','À mi-chemin : 50 % des ★',()=>ecTotal()>=ecMax()/2],
+ ['diamant','Perfectionniste : 5 défis à 3 ★',()=>trois()>=5],
+ ['flamme','Série de 3 jours',()=>serie()>=3],
+ ['fusee','Série de 7 jours',()=>serie()>=7],
+ ['diplome','Diplômé : tout à 3 ★',()=>ecTotal()===ecMax()]];
 const badgesOk=()=>BADGES.filter(b=>b[2]()).map(b=>b[1]);
 function badgesRender(){ const n=serie();
-  ec$('ec-badges').innerHTML='<b style="margin-right:4px">🔥 Série : '+n+' jour'+(n>1?'s':'')+'</b>'+BADGES.map(b=>'<span style="padding:5px 10px;border-radius:999px;font-size:.78rem;border:1px solid var(--border);'+(b[2]()?'background:var(--accent-soft);font-weight:600':'opacity:.45;filter:grayscale(1)')+'">'+b[0]+' '+b[1]+'</span>').join(''); }
+  ec$('ec-badges').innerHTML='<b class="bdg-serie">'+ic('flamme')+'Série : '+n+' jour'+(n>1?'s':'')+'</b>'+BADGES.map(b=>{ const ok=b[2](); return '<span class="bdg'+(ok?' ok':'')+'">'+med(b[0]+(ok?'-or':'-bois'),58)+'<span>'+b[1].replace(/ (?=[★%])/g,'\u00a0')+(ok?'':'<i class="sr"> (pas encore gagné)</i>')+'</span></span>'; }).join(''); }
 const _ecc=ecCarte; ecCarte=function(){ _ecc.apply(this,arguments); badgesRender(); };
 const _eb=ecBilan; ecBilan=function(){
   const av=badgesOk(); _eb.apply(this,arguments);
   const j=ecSauve.j=ecSauve.j||[], t=new Date().toLocaleDateString('sv'); if(!j.includes(t)){ j.push(t); if(j.length>400)j.shift(); }
   ecStocke(); const nv=badgesOk().filter(x=>!av.includes(x)||false);
-  if(!av.length||nv.length){ const neuf=badgesOk().filter(x=>!av.includes(x)); if(neuf.length)toast('🏅 Nouveau badge : '+neuf.join(' · ')); } };
+  if(!av.length||nv.length){ const neuf=badgesOk().filter(x=>!av.includes(x)); if(neuf.length)toast('[[medaille]]Nouveau badge : '+neuf.join(' · ')); } };
 function bilanOuvre(){
   const rows=ECOLE.map((c,k)=>'<tr><td colspan="2" style="padding-top:8px"><b>'+c.nom+'</b></td><td style="padding-top:8px"><b>'+ecEtChemin(k)+' / '+c.defis.length*3+'</b></td></tr>'
     +c.defis.map(d=>'<tr><td></td><td>'+d.nom+'</td><td>'+'★'.repeat(ecEt(d.id))+'☆'.repeat(3-ecEt(d.id))+'</td></tr>').join('')).join('');
   const ov=document.createElement('div'); ov.id='bilan-ov'; ov.className='overlay show';
-  ov.innerHTML='<div class="modal" style="max-width:520px;width:100%;max-height:88vh;overflow:auto;text-align:left"><h2 style="margin-bottom:6px">Bilan de progression</h2><p class="hint" style="margin-bottom:10px">Étoiles : '+ecTotal()+' / '+ecMax()+' · Série : '+serie()+' j · Badges : '+badgesOk().length+' / '+BADGES.length+'</p><table style="width:100%;border-collapse:collapse;font-size:.88rem">'+rows+'</table><div class="mbts" style="margin-top:14px"><button class="btn primary" onclick="window.print()">🖨 Imprimer</button><button class="btn" onclick="document.getElementById(\'bilan-ov\').remove()">Fermer</button></div></div>';
+  ov.innerHTML='<div class="modal" style="max-width:520px;width:100%;max-height:88vh;overflow:auto;text-align:left"><h2 style="margin-bottom:6px">Bilan de progression</h2><p class="hint" style="margin-bottom:10px">Étoiles : '+ecTotal()+' / '+ecMax()+' · Série : '+serie()+' j · Badges : '+badgesOk().length+' / '+BADGES.length+'</p><table style="width:100%;border-collapse:collapse;font-size:.88rem">'+rows+'</table><div class="mbts" style="margin-top:14px"><button class="btn primary" onclick="window.print()">'+ic('imprimer')+'Imprimer</button><button class="btn" onclick="document.getElementById(\'bilan-ov\').remove()">Fermer</button></div></div>';
   document.body.appendChild(ov); }
-document.querySelector('.ec-hero').insertAdjacentHTML('beforeend','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="ec-bilan">📊 Bilan de progression</button></div><div id="ec-badges" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px"></div>');
+document.querySelector('.ec-hero').insertAdjacentHTML('beforeend','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="ec-bilan">'+ic('bilan')+'Bilan de progression</button></div><div id="ec-badges" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px"></div>');
 ec$('ec-bilan').onclick=bilanOuvre;
 
 /* ════ AJOUTS 5 : analyse après la partie (Stockfish) ════ */
 let ANA=null;
 const _sg3=showGameScreen; showGameScreen=function(m){ _sg3(m); document.getElementById('btn-analyse').style.display='flex'; };
 const _eg5=endGame; endGame=function(w,r){ const was=gameOn; _eg5(w,r);
-  if(was&&history.length>=2)document.getElementById('end-buttons').insertAdjacentHTML('afterbegin','<button class="btn" onclick="closeEnd();analyse()">🔍 Analyser</button>'); };
+  if(was&&coupsJoues.length>=2)document.getElementById('end-buttons').insertAdjacentHTML('afterbegin','<button class="btn" onclick="closeEnd();analyse()">'+ic('loupe')+'Analyser</button>'); };
 document.getElementById('btn-analyse').onclick=()=>analyse();
 function anaFerme(){ if(ANA){ ANA.stop=true; if(ANA.off)ANA.off(); } const o=document.getElementById('ana-ov'); if(o)o.remove(); }
 function analyse(){
   if(gameOn)return toast("Termine la partie (ou abandonne) avant de l'analyser.");
   if(!sfReady)return toast("Le moteur se charge encore : réessaie dans un instant.");
   if(!sf)return toast("L'analyse a besoin du moteur Stockfish, qui n'a pas pu être chargé.");
-  const H=history.slice(), n=H.length; if(n<2)return toast('La partie est trop courte pour être analysée.');
+  const H=coupsJoues.slice(), n=H.length; if(n<2)return toast('La partie est trop courte pour être analysée.');
   anaFerme(); ANA={stop:false};
   const A=ANA, ov=document.createElement('div'); ov.id='ana-ov'; ov.className='overlay show';
   ov.innerHTML='<div class="modal" style="max-width:520px;width:100%;max-height:88vh;overflow:auto;text-align:left"><h2 style="margin-bottom:6px">Analyse de la partie</h2><div id="ana-body"><p class="hint" id="ana-prog">Préparation…</p></div><div class="mbts" style="margin-top:14px"><button class="btn" id="ana-x">Fermer</button></div></div>';
@@ -3153,13 +3267,13 @@ function testOuvre(){
   function fin(){
     let niv=ECOLE.length; for(let i=0;i<T.length;i++){ if(!rep[i]){ niv=Math.min(niv,T[i].c); } }
     const ok=rep.filter(Boolean).length, tout=niv>=ECOLE.length, cible=Math.min(niv,ECOLE.length-1);
-    ov.innerHTML='<div class="modal" style="max-width:480px;width:100%"><div class="big">'+(tout?'🏆':'🧭')+'</div><h2>'+ok+' / '+T.length+' bonnes réponses</h2><p style="margin:8px 0 14px">'+(tout?"Excellent ! Tu connais déjà tout le programme : tu peux tout ouvrir et viser les 3 étoiles.":niv===0?"Commence par le tout début : « "+ECOLE[0].nom+" ».":"Tu peux commencer au chemin « "+ECOLE[cible].nom+" ». Les chemins d'avant ne sont pas bloqués.")+'</p><div class="mbts"><button class="btn primary" id="test-ok">'+(niv===0&&!tout?'Compris':'Ouvrir jusqu\'à ce chemin')+'</button><button class="btn" id="test-no">Garder mon parcours</button></div></div>';
+    ov.innerHTML='<div class="modal" style="max-width:480px;width:100%"><div class="big">'+med(tout?'coupe-or':'boussole-or')+'</div><h2>'+ok+' / '+T.length+' bonnes réponses</h2><p style="margin:8px 0 14px">'+(tout?"Excellent ! Tu connais déjà tout le programme : tu peux tout ouvrir et viser les 3 étoiles.":niv===0?"Commence par le tout début : « "+ECOLE[0].nom+" ».":"Tu peux commencer au chemin « "+ECOLE[cible].nom+" ». Les chemins d'avant ne sont pas bloqués.")+'</p><div class="mbts"><button class="btn primary" id="test-ok">'+(niv===0&&!tout?'Compris':'Ouvrir jusqu\'à ce chemin')+'</button><button class="btn" id="test-no">Garder mon parcours</button></div></div>';
     ov.querySelector('#test-ok').onclick=()=>{ if(niv>0||tout){ ecSauve.niv=cible; ecStocke(); ecCarte(); ecMajAccueil(); toast('Chemins ouverts jusqu\'à « '+ECOLE[cible].nom+' ».'); } ferme(); };
     ov.querySelector('#test-no').onclick=ferme;
   }
   show();
 }
-ec$('ec-bilan').insertAdjacentHTML('beforebegin','<button class="btn" id="ec-test">🧭 Test de niveau</button>');
+ec$('ec-bilan').insertAdjacentHTML('beforebegin','<button class="btn" id="ec-test">'+ic('boussole')+'Test de niveau</button>');
 ec$('ec-test').onclick=testOuvre;
 
 /* ════ AJOUTS 7 : thèmes de plateau, retourner, hors ligne ════ */
@@ -3184,10 +3298,10 @@ function restaure(){ if(!ecVide())return;
     r.onsuccess=()=>{ try{ const g=r.result.transaction('k').objectStore('k').get('p'); g.onsuccess=()=>{ if(g.result&&ecVide()){ const o=JSON.parse(g.result); if(o&&o.s){ ecSauve=o; ecStocke(); ecCarte(); ecMajAccueil(); } } }; }catch(e){} }; }catch(e){} }
 restaure();
 (function(){ const bs=['ec-sauve','ec-charge','ec-zero'].map(ec$), p=bs[0].parentNode, d=document.createElement('details'); d.style.marginTop='10px';
-  d.innerHTML='<summary style="cursor:pointer;font-size:.85rem;opacity:.8">📱 Changer d\'appareil · remise à zéro</summary><p class="hint" style="margin:8px 0">Ta progression est enregistrée automatiquement sur cet appareil. Ces boutons servent seulement à la transférer sur un autre appareil.</p><div class="dv" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
+  d.innerHTML='<summary style="cursor:pointer;font-size:.85rem;opacity:.8">'+ic('appareil')+'Changer d\'appareil · remise à zéro</summary><p class="hint" style="margin:8px 0">Ta progression est enregistrée automatiquement sur cet appareil. Ces boutons servent seulement à la transférer sur un autre appareil.</p><div class="dv" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
   bs.forEach(b=>d.querySelector('.dv').appendChild(b)); p.parentNode.replaceChild(d,p);
   let ok=false; try{ localStorage.setItem('echecs-test','1'); ok=localStorage.getItem('echecs-test')==='1'; localStorage.removeItem('echecs-test'); }catch(e){}
-  d.insertAdjacentHTML('afterend','<p class="hint" id="ec-stock" style="margin-top:8px">'+(ok?'💾 Ta progression est enregistrée automatiquement sur cet appareil.':'⚠️ Ce navigateur bloque la sauvegarde automatique (navigation privée, aperçu ou fichier local). Ouvre le jeu depuis son adresse web dans un navigateur normal.')+'</p>'); })();
+  d.insertAdjacentHTML('afterend','<p class="hint" id="ec-stock" style="margin-top:8px">'+(ok?ic('disquette')+'Ta progression est enregistrée automatiquement sur cet appareil.':ic('alerte')+'Ce navigateur bloque la sauvegarde automatique (navigation privée, aperçu ou fichier local). Ouvre le jeu depuis son adresse web dans un navigateur normal.')+'</p>'); })();
 
 /* Les puzzles (PUZZLES) sont dans echecs-puzzles.js, chargé avant ce script. */
 const PZ_BASE=PUZZLES.length;
@@ -3197,8 +3311,8 @@ const pzSq=u=>idx(8-u[1],'abcdefgh'.indexOf(u[0])), pzUci=u=>({from:pzSq(u.slice
 function pzPos(fen){ const [pl,tr,ca,ep]=fen.split(' '), b=Array(64).fill(null); let r=0,f=0;
   for(const ch of pl){ if(ch==='/'){r++;f=0;} else if(/\d/.test(ch))f+=+ch; else{ b[r*8+f]=(ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase(); f++; } }
   return {b,ep:ep&&ep!=='-'?pzSq(ep):null,cas:{wK:ca.includes('K'),wQ:ca.includes('Q'),bK:ca.includes('k'),bQ:ca.includes('q')}}; }
-function pzMsg(t,c){ const e=ec$('pz-msg'); e.textContent=t; e.style.color=c==='err'?'var(--danger)':c==='ok'?'var(--accent)':''; }
-function pzStats(){ const s=pzSt(); ec$('pz-elo').textContent='⭐ Niveau '+s.e; ec$('pz-n').textContent='✅ '+s.n+' réussis'; ec$('pz-s').textContent='🔥 Série '+s.s; }
+function pzMsg(t,c){ const e=ec$('pz-msg'); poseTexte(e,t); e.style.color=c==='err'?'var(--danger)':c==='ok'?'var(--accent)':''; }
+function pzStats(){ const s=pzSt(); poseTexte(ec$('pz-elo'),'[[etoile]]Niveau '+s.e); poseTexte(ec$('pz-n'),'[[coche]]'+s.n+' réussis'); poseTexte(ec$('pz-s'),'[[flamme]]Série '+s.s); }
 function pzDessine(){
   const el=ec$('pzboard'), b=PZ.P.b, flip=PZ.col==='b'; el.innerHTML='';
   const kw=kingPos(b,'w'), kb=kingPos(b,'b'), chk=[kw>=0&&inCheck(b,'w')?kw:-1,kb>=0&&inCheck(b,'b')?kb:-1];
@@ -3230,15 +3344,15 @@ function pzJoue(m){
   const b=PZ.P.b, s=pzUci(PZ.sol[PZ.i]); let ok=s.from===m.from&&s.to===m.to;
   m.promo=ok&&s.promo?s.promo:(typ(b[m.from])==='P'&&(rank(m.to)===0||rank(m.to)===7)?'Q':null);
   const np=ecJouer(PZ.P,m); if(!ok&&ecMat(np,opp(PZ.col)))ok=true; PZ.sel=null; PZ.dests=[];
-  if(!ok){ PZ.bad=m.to; snd('bad'); const pc=np.b[m.to], prise=enPrise(np.b,PZ.col).includes(m.to)?' '+(ecFem(pc)?'Ta ':'Ton ')+EC_NOM[typ(pc)]+' en '+ecCase(m.to)+' pourrait être '+(ecFem(pc)?'prise.':'pris.'):''; if(!PZ.noted){ const d=pzNote(0); pzMsg('✗ Ce n\'est pas le meilleur coup ('+d+').'+prise+' Réessaie !','err'); } else pzMsg('✗ Ce n\'est pas le meilleur coup.'+prise+' Réessaie !','err');
+  if(!ok){ PZ.bad=m.to; snd('bad'); const pc=np.b[m.to], prise=enPrise(np.b,PZ.col).includes(m.to)?' '+(ecFem(pc)?'Ta ':'Ton ')+EC_NOM[typ(pc)]+' en '+ecCase(m.to)+' pourrait être '+(ecFem(pc)?'prise.':'pris.'):''; if(!PZ.noted){ const d=pzNote(0); pzMsg('[[erreur]]Ce n\'est pas le meilleur coup ('+d+').'+prise+' Réessaie !','err'); } else pzMsg('[[erreur]]Ce n\'est pas le meilleur coup.'+prise+' Réessaie !','err');
     pzDessine(); setTimeout(()=>{ if(PZ){ PZ.bad=null; pzDessine(); } },700); return; }
   PZ.P=np; PZ.last=m; snd(b[m.to]?'cap':'move'); PZ.i++; PZ.hint=null;
   if(PZ.i>=PZ.sol.length||ecMat(PZ.P,opp(PZ.col))){ PZ.fini=true; const echec=PZ.noted, d=pzNote(PZ.aide?.5:1); snd('win'); setTimeout(()=>pzWin(d,echec),500);
-    pzMsg(echec?'Résolu ! (avec une erreur : niveau inchangé)':'🎉 Puzzle réussi ! '+(d>=0?'+':'')+d+(PZ.aide?' (avec un indice)':''),'ok'); pzDessine(); return; }
+    pzMsg(echec?'Résolu ! (avec une erreur : niveau inchangé)':'[[fete]]Puzzle réussi ! '+(d>=0?'+':'')+d+(PZ.aide?' (avec un indice)':'')+ecPlusXP(ecXPEcole()),'ok'); pzDessine(); return; }
   pzDessine(); PZ.attente=true; const z=PZ;
-  setTimeout(()=>{ if(PZ!==z)return; const o=pzUci(PZ.sol[PZ.i]); PZ.P=ecJouer(PZ.P,o); PZ.last=o; PZ.i++; PZ.attente=false; snd('move'); pzMsg('✓ Bien ! Continue…','ok'); pzDessine(); },550); }
+  setTimeout(()=>{ if(PZ!==z)return; const o=pzUci(PZ.sol[PZ.i]); PZ.P=ecJouer(PZ.P,o); PZ.last=o; PZ.i++; PZ.attente=false; snd('move'); pzMsg('[[coche]]Bien ! Continue…','ok'); pzDessine(); },550); }
 ec$('pz-hint').onclick=()=>{ if(!PZ||PZ.fini||PZ.attente)return; const s=pzUci(PZ.sol[PZ.i]); PZ.aide=true; PZ.sel=null; PZ.dests=[];
-  PZ.hint=PZ.hint&&PZ.hint.length===1?[s.from,s.to]:[s.from]; pzMsg(PZ.hint.length===1?'💡 Cette pièce est la bonne. Où doit-elle aller ?':'💡 Voilà le coup.'); pzDessine(); };
+  PZ.hint=PZ.hint&&PZ.hint.length===1?[s.from,s.to]:[s.from]; pzMsg(PZ.hint.length===1?'[[indice]]Cette pièce est la bonne. Où doit-elle aller ?':'[[indice]]Voilà le coup.'); pzDessine(); };
 ec$('pz-sol').onclick=()=>{ if(!PZ||PZ.fini||PZ.attente)return; pzNote(0); PZ.fini=true; PZ.sel=null; PZ.dests=[]; PZ.hint=null; let k=PZ.i; const z=PZ;
   const pas=()=>{ if(PZ!==z||k>=PZ.sol.length)return; const u=pzUci(PZ.sol[k]); PZ.P=ecJouer(PZ.P,u); PZ.last=u; k++; snd('move'); pzDessine(); setTimeout(pas,750); };
   pzMsg('Voici la solution. Observe bien chaque coup !'); pas(); };
@@ -3248,6 +3362,7 @@ function startPuzzles(){
   ['screen-menu','screen-lobby','screen-game','screen-ecole','screen-lecon'].forEach(id=>ec$(id).style.display='none');
   ec$('screen-puzzle').style.display='block'; document.body.classList.add('ec-ecole'); window.scrollTo(0,0); navPush('puzzle'); pzCharge(); }
 ec$('card-puzzle').addEventListener('click',startPuzzles);
+ecXPEcole();   // ce qui a été réussi avant compte aussi
 
 /* ════ AJOUTS 9 : import de la base Lichess + filtre par thème ════ */
 const TH_FR={mate:'Mat',gain:'Gain de matériel',mateIn1:'Mat en 1',mateIn2:'Mat en 2',mateIn3:'Mat en 3',fork:'Fourchette',pin:'Clouage',skewer:'Enfilade',hangingPiece:'Pièce en prise',discoveredAttack:'Attaque à la découverte',sacrifice:'Sacrifice',backRankMate:'Mat du couloir',smotheredMate:'Mat à l\'étouffée',promotion:'Promotion',endgame:'Finale',middlegame:'Milieu de partie',opening:'Ouverture',short:'Court',long:'Long'};
@@ -3272,7 +3387,7 @@ function pzCharge(){
   pzMsg('Trouve le meilleur coup.'); pzStats(); pzDessine(); }
 ec$('pz-hint').parentNode.insertAdjacentHTML('afterend','<div style="margin-top:10px"><label class="hint">Thème : <select id="pz-filtre" style="padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit"><option value="tous">Tous</option><option value="mat">Mats</option><option value="gain">Gain de matériel</option>'
   +['mateIn1','mateIn2','fork','pin','skewer','hangingPiece','discoveredAttack','sacrifice','backRankMate','smotheredMate','promotion','endgame','opening','middlegame'].map(k=>'<option value="'+k+'">'+TH_FR[k]+'</option>').join('')+'</select></label></div>'
-  +'<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">📥 Importer la base de puzzles Lichess</summary><p class="hint" style="margin:8px 0">Choisis un fichier CSV de la base ouverte Lichess (database.lichess.org). Jusqu\'à 4000 puzzles sont gardés sur cet appareil.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pz-import">Choisir le fichier CSV</button><button class="btn ghost" id="pz-oubli">Retirer les puzzles importés</button></div></details>');
+  +'<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">'+ic('importer')+'Importer la base de puzzles Lichess</summary><p class="hint" style="margin:8px 0">Choisis un fichier CSV de la base ouverte Lichess (database.lichess.org). Jusqu\'à 4000 puzzles sont gardés sur cet appareil.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pz-import">Choisir le fichier CSV</button><button class="btn ghost" id="pz-oubli">Retirer les puzzles importés</button></div></details>');
 ec$('pz-filtre').onchange=()=>pzCharge();
 function pzIdb(fn){ try{ const r=indexedDB.open('echecs',1); r.onupgradeneeded=()=>r.result.createObjectStore('k'); r.onsuccess=()=>{ try{ fn(r.result.transaction('k','readwrite').objectStore('k')); }catch(e){} }; }catch(e){} }
 pzIdb(st=>{ const g=st.get('pzimp'); g.onsuccess=()=>{ if(g.result){ try{ const a=JSON.parse(g.result); if(PUZZLES.length===PZ_BASE)PUZZLES=PUZZLES.concat(a); }catch(e){} } }; });
@@ -3289,8 +3404,8 @@ ec$('pz-oubli').onclick=()=>{ PUZZLES=PUZZLES.slice(0,PZ_BASE); pzIdb(st=>st.del
 function pzWinHide(){ const w=ec$('pz-win'); if(w){ w.classList.remove('show'); w.querySelectorAll('.pw-c').forEach(c=>c.remove()); } }
 function pzWin(d,echec){
   if(!PZ||!PZ.fini)return; const w=ec$('pz-win'), s=pzSt();
-  w.innerHTML='<div class="pw-big">'+(echec?'✅':'🎉')+'</div><h3>'+(echec?'Résolu !':'Puzzle réussi !')+'</h3><div class="pw-d">'+(d>0?'+':d<0?'':'±')+d+'</div>'
-    +'<div class="pw-s">Niveau '+s.e+' · 🔥 série '+s.s+' · '+s.n+' réussis</div>'+(echec?'<div class="pw-s">Avec une erreur : le niveau ne monte pas.</div>':PZ.aide?'<div class="pw-s">Avec un indice : points réduits.</div>':'')
+  w.innerHTML='<div class="pw-big">'+med(echec?'reussi-argent':'puzzle-or',84)+'</div><h3>'+(echec?'Résolu !':'Puzzle réussi !')+'</h3><div class="pw-d">'+(d>0?'+':d<0?'':'±')+d+'</div>'
+    +'<div class="pw-s">Niveau '+s.e+' · '+ic('flamme')+'série '+s.s+' · '+s.n+' réussis</div>'+(echec?'<div class="pw-s">Avec une erreur : le niveau ne monte pas.</div>':PZ.aide?'<div class="pw-s">Avec un indice : points réduits.</div>':'')
     +'<div class="pw-b"><button class="btn" id="pw-voir">Revoir</button><button class="btn primary" id="pw-next">Puzzle suivant →</button></div>';
   if(!echec&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<22;i++){ const c=document.createElement('i'); c.className='pw-c'; c.style.left=(Math.random()*100)+'%'; c.style.background=['#e0b04a','#4caf7a','#4a90d9','#d9534f','#b07ad9'][i%5]; c.style.animationDelay=(Math.random()*.35)+'s'; w.appendChild(c); }
   w.classList.add('show'); ec$('pw-voir').onclick=pzWinHide; ec$('pw-next').onclick=()=>pzCharge(); }
@@ -3444,9 +3559,9 @@ function revueOuvre(H,n,W,best,bs,PV,VER){
   const compte=[pl(nb(3),'grosse erreur'),pl(nb(2),'erreur'),pl(nb(1),'petite imprécision')].filter(Boolean).join(' · ');
   document.getElementById('ana-body').innerHTML='<div class="rv"><div class="rv-left"><div class="rv-gauge"><div class="rv-gw" id="rv-gw"></div><span class="rv-gl" id="rv-gl"></span></div><div class="rv-bw"><div id="rv-board"></div><svg id="rv-arr" viewBox="0 0 8 8"></svg></div></div>'
    +'<div class="rv-right"><div class="rv-card" id="rv-card" aria-live="polite"></div>'
-   +'<div class="rv-ctl"><button class="btn" id="rv-first" aria-label="Début">⏮</button><button class="btn" id="rv-prev" aria-label="Coup précédent">◀</button><span id="rv-pos" class="hint" style="align-self:center;min-width:54px;text-align:center"></span><button class="btn" id="rv-next" aria-label="Coup suivant">▶</button><button class="btn" id="rv-last" aria-label="Fin">⏭</button></div>'
+   +'<div class="rv-ctl"><button class="btn" id="rv-first" aria-label="Début">'+ic('debut')+'</button><button class="btn" id="rv-prev" aria-label="Coup précédent">'+ic('avant')+'</button><span id="rv-pos" class="hint" style="align-self:center;min-width:54px;text-align:center"></span><button class="btn" id="rv-next" aria-label="Coup suivant">'+ic('apres')+'</button><button class="btn" id="rv-last" aria-label="Fin">'+ic('fin')+'</button></div>'
    +'<div><b>Bilan</b><p class="hint" style="margin:4px 0 8px">Qualité de '+(mode!=='local'?'tes coups':'vos coups')+' : <b>'+qual+' %</b>'+(compte?' · '+compte:'')+'</p>'
-   +(cles.length?'<div class="hint" style="margin-bottom:6px">Moments à revoir (touche pour voir) :</div><div class="rv-km">'+cles.map(x=>'<button class="btn" data-i="'+x.i+'"><span style="color:'+LAB[x.lv][1]+'">●</span> Coup '+(Math.floor(x.i/2)+1)+' · '+x.an+' — '+LAB[x.lv][0]+'</button>').join('')+'</div>':'<p style="margin:0">🎉 Aucune erreur importante : belle partie !</p>')+'</div></div></div>';
+   +(cles.length?'<div class="hint" style="margin-bottom:6px">Moments à revoir (touche pour voir) :</div><div class="rv-km">'+cles.map(x=>'<button class="btn" data-i="'+x.i+'"><span style="color:'+LAB[x.lv][1]+'">●</span> Coup '+(Math.floor(x.i/2)+1)+' · '+x.an+' — '+LAB[x.lv][0]+'</button>').join('')+'</div>':'<p style="margin:0">'+ic('fete')+'Aucune erreur importante : belle partie !</p>')+'</div></div></div>';
   const ov=document.getElementById('ana-ov'); ov.querySelector('.modal').style.maxWidth='880px';
   /* R.k = coup de la partie ; R.sc = suite affichée (null, 'mal' ou 'bien') ; R.j = coup de cette suite */
   const R={k:0,sc:null,j:0,t:null}, pos=i=>{ const a=flip?63-i:i; return [a%8+.5,Math.floor(a/8)+.5]; };
@@ -3455,7 +3570,7 @@ function revueOuvre(H,n,W,best,bs,PV,VER){
   const stop=()=>{ clearInterval(R.t); R.t=null; };
   const suite=(x,S,pas,mover)=>{ const mal=R.sc==='mal';
     return '<div class="rv-suite" style="--c:'+(mal?ROUGE:VERT)+'"><b>'+(mal?'Le problème':'Le meilleur coup')+'</b><div class="rv-chips">'+S.map((s,j)=>'<button class="rv-chip'+(j===R.j?' on':'')+'" data-j="'+j+'">'+s.an+'</button>').join('')+'</div><p>'+rvLegende(pas,mover)+'</p></div>'
-      +'<div class="rv-bas">'+(mal||x.clair?'<button class="btn rv-voir" data-s="'+(mal?'bien':'mal')+'" style="--c:'+(mal?VERT:ROUGE)+'">'+(mal?'▶ Voir le meilleur coup':'▶ Voir le problème')+'</button>':'')+'<button class="btn" id="rv-ret">↩ Explication</button></div>'; };
+      +'<div class="rv-bas">'+(mal||x.clair?'<button class="btn rv-voir" data-s="'+(mal?'bien':'mal')+'" style="--c:'+(mal?VERT:ROUGE)+'">'+ic('jouer')+(mal?'Voir le meilleur coup':'Voir le problème')+'</button>':'')+'<button class="btn" id="rv-ret">'+ic('annuler')+'Explication</button></div>'; };
   function draw(){
     const x=R.k>0?info[R.k-1]:null, S=R.sc&&x?x[R.sc]:null, pas=S?S[R.j]:null, B=pas?pas.P:bs[R.k], dern=pas||(x?H[R.k-1]:null), el=document.getElementById('rv-board'); el.innerHTML='';
     const kw=kingPos(B.b,'w'), kb=kingPos(B.b,'b'), chk=[kw>=0&&inCheck(B.b,'w')?kw:-1,kb>=0&&inCheck(B.b,'b')?kb:-1];
@@ -3469,13 +3584,13 @@ function revueOuvre(H,n,W,best,bs,PV,VER){
     gw.style.height=(frac*100)+'%'; gw.style.top=blancHaut?'0':'auto'; gw.style.bottom=blancHaut?'auto':'0';
     const blancMene=v>=0, enBas=blancMene!==blancHaut; gl.textContent=Math.abs(v)>=1000?'Mat':(Math.abs(v)/100).toFixed(1).replace('.',','); gl.style.color=blancMene?'#222':'#eee'; gl.style.top=enBas?'auto':'3px'; gl.style.bottom=enBas?'3px':'auto';
     const card=document.getElementById('rv-card'), av=Math.abs(v), mot=av<40?'Position équilibrée.':(av<150?'Léger avantage':av<400?'Net avantage':'Avantage décisif')+' aux '+(v>=0?'Blancs':'Noirs')+'.';
-    if(!x)card.innerHTML='<b>Position de départ</b><p class="hint" style="margin:6px 0 0">Avance avec ▶ (ou les flèches du clavier) pour revoir la partie coup par coup. La jauge à gauche montre qui est en train de gagner.</p><p class="hint" style="margin:8px 0 0">'+mot+'</p>';
+    if(!x)card.innerHTML='<b>Position de départ</b><p class="hint" style="margin:6px 0 0">Avance avec '+ic('apres')+' (ou les flèches du clavier) pour revoir la partie coup par coup. La jauge à gauche montre qui est en train de gagner.</p><p class="hint" style="margin:8px 0 0">'+mot+'</p>';
     else{ const mover=side(R.k-1), num=Math.floor((R.k-1)/2)+1;
       let h='<div class="hint">Coup '+num+' · '+(mover==='w'?'Blancs':'Noirs')+(mode!=='local'?(mien?' (toi)':(mode==='solo'?' (ordinateur)':' (adversaire)')):'')+'</div><div style="font-size:1.15rem;font-weight:700;margin:2px 0 6px">'+x.an+'</div>';
       if(mien){ const L=x.top?['Meilleur coup !','#2f8a50']:LAB[x.lv]; h+='<span class="rv-tag" style="background:'+L[1]+'">'+L[0]+'</span>';
         if(S)h+=suite(x,S,pas,mover);   // pendant la démonstration : seulement la suite, l'échiquier reste visible
-        else if(faute)h+='<p style="margin:8px 0 4px">'+x.pb+'</p>'+(!x.clair?'':'<button class="btn rv-voir" data-s="mal" style="--c:'+ROUGE+'">▶ Voir le problème</button>')
-          +'<p style="margin:10px 0 4px">Le meilleur coup était <b>'+x.bsan+'</b> : '+x.mieux+'</p><button class="btn rv-voir" data-s="bien" style="--c:'+VERT+'">▶ Voir le meilleur coup</button>';
+        else if(faute)h+='<p style="margin:8px 0 4px">'+x.pb+'</p>'+(!x.clair?'':'<button class="btn rv-voir" data-s="mal" style="--c:'+ROUGE+'">'+ic('jouer')+'Voir le problème</button>')
+          +'<p style="margin:10px 0 4px">Le meilleur coup était <b>'+x.bsan+'</b> : '+x.mieux+'</p><button class="btn rv-voir" data-s="bien" style="--c:'+VERT+'">'+ic('jouer')+'Voir le meilleur coup</button>';
         else h+='<p class="hint" style="margin:8px 0 0">'+(x.top?"C'est le coup que choisit l'ordinateur.":'Un bon coup, continue comme ça.')+'</p>'; }
       else h+='<p class="hint" style="margin-top:6px">'+(x.lv>=2?"Ici l'adversaire s'est trompé : profites-en !":"Coup de l'adversaire.")+'</p>';
       if(!S)h+='<p class="hint" style="margin:8px 0 0">'+mot+'</p>';
@@ -3499,8 +3614,10 @@ function revueOuvre(H,n,W,best,bs,PV,VER){
 const _eg13=endGame; endGame=function(w,r){ const was=gameOn; _eg13(w,r);
   if(!was&&r!=='opp-left')return;
   const t=document.getElementById('toast'); if(t)t.classList.remove('show');
-  setStatus('🏁 Partie terminée : '+document.getElementById('end-title').textContent,'info'); };
+  setStatus('[[arrivee]]Partie terminée : '+document.getElementById('end-title').textContent,'info'); };
 const _sgS=startSolo; startSolo=function(){ HINT=null; _sgS.apply(this,arguments); };
 </script>
+<!-- Vue 3D (echecs-3d/) : boutons « À plat / 3D ». La 3D elle-même n'est téléchargée que si l'élève la choisit. -->
+<script src="echecs-3d/pont.js"></script>
 </body>
 </html>

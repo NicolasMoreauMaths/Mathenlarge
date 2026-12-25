@@ -23,7 +23,7 @@ const fs = require('fs'), path = require('path');
     await p.goto(base + '/dm-prof.html?verrou=1'); await p.waitForSelector('#melVerrou');
     await p.waitForTimeout(500);
     ok(await visibles(p) === 0, 'sans mot de passe : seul l\'écran de verrouillage est visible');
-    ok(!vus.some(u => /corrige|contenu\.js/.test(u)), 'sans mot de passe : ni le devoir ni le corrigé ne sont téléchargés');
+    ok(!vus.some(u => /-corrige\.js|contenu\.js/.test(u)), 'sans mot de passe : ni le devoir ni le corrigé ne sont téléchargés');
     ok(await p.evaluate(() => !window.__prof), 'sans mot de passe : l\'espace de correction n\'a pas démarré');
     const taille = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#mvMot')).fontSize));
     ok(taille >= 16 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'champ lisible (' + taille + ' px), aucun débordement');
@@ -40,12 +40,13 @@ const fs = require('fs'), path = require('path');
     await p.fill('#mvMot', '  ' + MOT_ESSAI + ' '); await p.keyboard.press('Enter');
     await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
     ok(await p.locator('#melVerrou').count() === 0 && await p.evaluate(() => !!window.__prof), 'bon mot de passe (espaces autour ignorés) : l\'espace de correction s\'ouvre');
-    ok(vus.some(u => /corrige/.test(u)), 'le corrigé n\'est téléchargé qu\'à ce moment-là');
+    ok(vus.some(u => /-corrige\.js/.test(u)), 'le corrigé n\'est téléchargé qu\'à ce moment-là');
 
     await p.goto(base + '/dm-prof.html?verrou=1'); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
     ok(await p.locator('#melVerrou').count() === 0, '« Rester connecté » : à la visite suivante, pas de mot de passe à retaper');
-    await p.goto(base + '/prof.html?verrou=1'); await p.waitForURL(/dm-prof\.html/); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
-    ok(true, 'adresse courte /prof : même accès');
+    await p.goto(base + '/prof.html?verrou=1&dm=dm1_3eme_2027'); await p.waitForURL(/dm-prof\.html/); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
+    ok(true, 'adresse courte /prof avec un devoir : espace de correction, même accès');
+    await p.goto(base + '/prof.html'); await p.waitForURL(/espace-prof\.html/); ok(true, 'adresse courte /prof : espace professeur commun');
 
     // ── L'ancienne page de correction (copies de 2026) est protégée par le même mot de passe ──
     await p.goto(base + '/3emedm1-prof-2026.html?verrou=1'); await p.waitForLoadState('load'); await p.waitForTimeout(400);

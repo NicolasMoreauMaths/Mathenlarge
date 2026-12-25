@@ -456,11 +456,13 @@ function travailPourEnvoi2(){
   delete t.retour;
   c.adresse = vide(c.adresse) ? '' : MASQUE_ADRESSE; c.tel = masquerTel(c.tel); c.email = masquerEmail(c.email);
   Object.keys(t.lettre || {}).forEach(k => { if (typeof t.lettre[k] === 'string') t.lettre[k] = masquerTexte(t.lettre[k], S.p2.cv); });
-  return t;
+  return MCVFB.masquerNoms(t); // ni prénom ni nom en ligne
 }
 // Travail de la partie 2 récupéré en ligne (autre ordinateur) : on enlève les valeurs masquées,
 // en reprenant si possible les vraies valeurs gardées sur cet ordinateur.
 function demasquer(t, local){
+  t = MCVFB.remettreNoms(t, local && local.cv);
+  ['prenom', 'nom'].forEach(k => { if (t.cv && /^\[(prénom|nom)\]$/i.test(t.cv[k] || '')) t.cv[k] = ''; });
   const c = t.cv || {}, lc = local && local.cv || {};
   ['adresse', 'tel', 'email'].forEach(k => { if (String(c[k] || '').includes('•')) c[k] = String(lc[k] || '').includes('•') ? '' : (lc[k] || ''); });
   const L = t.lettre || {}, LL = local && local.lettre || {};
@@ -606,10 +608,12 @@ function afficher(){
   surRedim = null; app.oninput = null;
   if (S && S.partie === 2 && !(S.partie2 && S.partie2.debloquee)) S.partie = 1; // partie 2 reverrouillée par le professeur
   if (S && S.partie === 2 && !S.p2) S.p2 = etatP2();
+  // repris sur un autre ordinateur : les [prénom] et [nom] de la lettre se remplissent dès que l'élève a réécrit son nom dans son CV
+  if (S && S.p2 && S.p2.cv) S.p2 = MCVFB.remettreNoms(S.p2, S.p2.cv);
   majT();
   dessinerEtapes();
   const q = $('#qui');
-  if (S){ q.classList.remove('cache'); q.textContent = Store.mode === 'essai' ? 'Mode essai' : `${Store.doc.prenom} ${Store.doc.nom ? Store.doc.nom[0] + '.' : ''}`; q.title = Store.mode === 'essai' ? '' : 'Code : ' + Store.code; }
+  if (S){ q.classList.remove('cache'); q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.doc.prenom ? `${Store.doc.prenom} ${Store.doc.nom ? Store.doc.nom[0] + '.' : ''}` : '🔑 ' + Store.code; q.title = Store.mode === 'essai' ? '' : 'Code : ' + Store.code; }
   $('#reset-essai').classList.toggle('cache', !(S && Store.mode === 'essai'));
   const f = { accueil: vueAccueil, tirage: vueTirage, dossier: vueDossier, projet: vueProjet, modeles: vueModeles, cv: vueCV, lettre: vueLettre, envoi: vueEnvoi,
     attente: p2() ? vueAttente2 : vueAttente };
@@ -638,7 +642,7 @@ function vueAccueil(){
       <div><b>✉️</b>Rédige sa lettre de motivation</div>
       <div><b>🔓</b>Débloque la partie 2&nbsp;: ton propre CV</div>
     </div>
-    <p style="text-align:center;margin-top:26px"><a href="mission-cv-prof.html" style="color:rgba(255,255,255,.45);font-size:.85rem;text-decoration:none">👩‍🏫 Espace professeur</a></p></section>`;
+    <p style="text-align:center;margin-top:26px"><a href="espace-prof.html" style="color:rgba(255,255,255,.45);font-size:.85rem;text-decoration:none">👩‍🏫 Espace professeur</a></p></section>`;
   $('#go-essai').onclick = () => demarrer('essai', 'ESSAI');
   const go = async () => {
     const c = MCVFB.normaliserCode($('#code').value), m = $('#msg-code'), b = $('#go-code');
@@ -1340,7 +1344,7 @@ function vueEnvoi(){
   app.querySelectorAll('[data-aller2]').forEach(b => b.onclick = () => aller(b.dataset.aller2));
   $('#imprimer').onclick = imprimer;
   $('#envoyer').onclick = () => {
-    const v = modale(`<h2>📨 Envoyer le dossier ?</h2><p>${p2() ? 'Ton CV et ta lettre de motivation vont être envoyés à ton professeur (sans ta photo, avec tes coordonnées masquées).' : `Le CV et la lettre de motivation de ${esc(perso().prenom)} vont être envoyés à ton professeur.`} Tu ne pourras plus les modifier ensuite.</p>
+    const v = modale(`<h2>📨 Envoyer le dossier ?</h2><p>${p2() ? 'Ton CV et ta lettre de motivation vont être envoyés à ton professeur (sans ta photo ni ton nom, avec tes coordonnées masquées).' : `Le CV et la lettre de motivation de ${esc(perso().prenom)} vont être envoyés à ton professeur.`} Tu ne pourras plus les modifier ensuite.</p>
       ${Store.mode === 'essai' ? '<p><b>Mode essai :</b> rien n’est vraiment envoyé, ton travail reste sur cet ordinateur.</p>' : ''}
       <div class="actions"><button class="btn fantome" data-fermer>Pas encore</button><button class="btn or" id="ok-envoi">Oui, j’envoie !</button></div>`);
     v.querySelector('#ok-envoi').onclick = async () => {
@@ -1431,7 +1435,7 @@ function vueProjet(){
       ${ch('adresse', 'Adresse de l’entreprise', 'Numéro et rue')}
       <div class="grille2">${ch('cp', 'Code postal', '')}${ch('ville', 'Ville', '')}</div>
       <label class="ch">Pourquoi cette entreprise et ce métier ? (tes idées pour la lettre)<textarea data-pj="pourquoi" rows="3" placeholder="Ex. J’aime le contact avec les gens, je veux savoir comment on prépare les médicaments, elle est près de chez moi…">${esc(pj.pourquoi || '')}</textarea></label>
-      <div class="prive">🔒 Dans cette partie, ta photo et tes coordonnées personnelles (adresse, téléphone, e-mail) restent sur cet ordinateur : elles apparaissent sur ton CV imprimé, mais ne sont pas envoyées à ton professeur.</div>
+      <div class="prive">🔒 Dans cette partie, ta photo, ton nom et tes coordonnées personnelles (adresse, téléphone, e-mail) restent sur cet ordinateur : ils apparaissent sur ton CV imprimé, mais ne sont pas envoyés. Sur un autre ordinateur, il faudra les réécrire.</div>
       <div class="msg" id="msg-projet" style="color:var(--rose);font-weight:700;min-height:1.2em"></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn or" id="vers-modeles2">Choisir mon modèle de CV →</button></div>
     </div>

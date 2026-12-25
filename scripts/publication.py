@@ -54,6 +54,13 @@ DOSSIERS_EXCLUS = {
     'click-maths/tests',
     'click-maths/atelier',
     'click-maths/node_modules',
+    # La dernière ombre : le jeu construit (index.html), ses modèles, ses sons et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'la-derniere-ombre/src',
+    'la-derniere-ombre/tests',
+    'la-derniere-ombre/atelier',
+    'la-derniere-ombre/node_modules',
+    'la-derniere-ombre/.tmp',
     # Après la tempête : le jeu construit (index.html), ses images et licences.txt, pas ses
     # sources, ses tests ni son atelier.
     'apres-la-tempete/src',
@@ -61,6 +68,45 @@ DOSSIERS_EXCLUS = {
     'apres-la-tempete/atelier',
     'apres-la-tempete/node_modules',
     'apres-la-tempete/.tmp',
+    # La cantine des monstres : la page, ses images, ses sons, ses polices et licences.txt,
+    # pas ses tests ni son atelier.
+    'cantine-des-monstres/tests',
+    'cantine-des-monstres/atelier',
+    # Chantier de la cabane (4ème, réciproque de Pythagore) : les images, pas l'atelier 3D.
+    'chantier-cabane/atelier',
+    # La ville grise (4ème, proportionnalité) : les images et le script, pas l'atelier 3D.
+    'ville-grise/atelier',
+    # Le parc d'attractions (4ème, calcul littéral partie 2) : les images et les scripts, pas l'atelier 3D.
+    'parc-attractions/atelier',
+    # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
+    # (les audits contiennent les réponses).
+    'espresso-et-equations/src',
+    'espresso-et-equations/tests',
+    'espresso-et-equations/atelier',
+    'espresso-et-equations/node_modules',
+    # CalculWare ! : en cours de fabrication. Seul le jeu construit sera publié,
+    # pas ses sources ni ses tests (les banques contiennent les réponses).
+    'calculware/src',
+    'calculware/tests',
+    'calculware/node_modules',
+    # Vue 3D de l'atelier Échecs : vue3d.js, pont.js, pont.css, les modèles, les images et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'echecs-3d/src',
+    'echecs-3d/tests',
+    'echecs-3d/atelier',
+    'echecs-3d/node_modules',
+    'echecs-3d/.tmp',
+    # Effets des combos du Cube et de la Cordée : effets.js et licences.txt, pas les sources ni les tests.
+    'effets-combos/src',
+    'effets-combos/tests',
+    'effets-combos/node_modules',
+    # La Grande Plongée : seul le jeu construit est publié (index.html, modeles/, images/,
+    # sons/, licences.txt), pas ses sources ni ses tests.
+    'grande-plongee/src',
+    'grande-plongee/tests',
+    'grande-plongee/atelier',
+    'grande-plongee/node_modules',
+    'grande-plongee/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -89,10 +135,33 @@ FICHIERS_EXCLUS = {
     'dossier-404/package-lock.json',
     'dossier-404/tsconfig.json',
     'dossier-404/.gitignore',
+    'la-derniere-ombre/package.json',  # fabrication de La dernière ombre
+    'la-derniere-ombre/package-lock.json',
+    'la-derniere-ombre/tsconfig.json',
+    'la-derniere-ombre/.gitignore',
     'apres-la-tempete/package.json',  # fabrication d'Après la tempête
     'apres-la-tempete/package-lock.json',
     'apres-la-tempete/tsconfig.json',
     'apres-la-tempete/.gitignore',
+    'espresso-et-equations/package.json',  # fabrication d'Espresso & Équations
+    'espresso-et-equations/package-lock.json',
+    'espresso-et-equations/tsconfig.json',
+    'espresso-et-equations/.gitignore',
+    'calculware/package.json',  # fabrication de CalculWare !
+    'calculware/package-lock.json',
+    'calculware/tsconfig.json',
+    'calculware/.gitignore',
+    'grande-plongee/package.json',  # fabrication de La Grande Plongée
+    'grande-plongee/package-lock.json',
+    'grande-plongee/tsconfig.json',
+    'grande-plongee/.gitignore',
+    'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
+    'echecs-3d/package-lock.json',
+    'echecs-3d/.gitignore',
+    'echecs-3d/LISEZMOI.md',
+    'effets-combos/package.json',  # fabrication des effets de combo
+    'effets-combos/package-lock.json',
+    'effets-combos/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
@@ -120,6 +189,10 @@ INDISPENSABLES = [
 # ──────────────────────────────────────────────────────────────────────────
 
 
+# Fin de nom jamais publiée : un corrigé de devoir maison serait lisible par les élèves avant la date limite.
+FIN_DE_NOM_EXCLUE = '-corrige.js'
+
+
 def est_publie(rel):
     """Vrai si le fichier (chemin depuis la racine, avec des /) est publié."""
     rel = rel.replace(os.sep, '/')
@@ -129,7 +202,7 @@ def est_publie(rel):
     for i in range(1, len(morceaux)):
         if '/'.join(morceaux[:i]) in DOSSIERS_EXCLUS or morceaux[i - 1] in NOMS_DE_DOSSIERS_EXCLUS:
             return False
-    if rel in FICHIERS_EXCLUS:
+    if rel in FICHIERS_EXCLUS or rel.endswith(FIN_DE_NOM_EXCLUE):
         return False
     return os.path.splitext(rel)[1].lower() not in EXTENSIONS_EXCLUES
 

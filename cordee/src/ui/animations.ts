@@ -40,7 +40,7 @@ export function verifierDeblocages(): void {
 }
 
 /** Petit texte qui jaillit d'une carte ou d'un compagnon ; renvoie son centre à l'écran */
-export function flotter(el: Element | null | undefined, texte: string, classe: string, rang = 0, force = 1): [number, number] | null {
+export function flotter(el: Element | null | undefined, texte: string, classe: string, rang = 0, force = 1, ms = A.flottant): [number, number] | null {
   if (!el) return null;
   const r = el.getBoundingClientRect(), d = document.createElement("div");
   d.className = "flot " + classe;
@@ -50,7 +50,8 @@ export function flotter(el: Element | null | undefined, texte: string, classe: s
   const bord = d.offsetWidth / 2 + 6, x = Math.min(innerWidth - bord, Math.max(bord, r.left + r.width / 2));
   const haut = el.classList.contains("compagnon") ? r.top + r.height * 0.9 : r.top + 14, y = Math.max(60, haut - rang * d.offsetHeight * 0.8);
   d.style.left = x + "px"; d.style.top = y + "px";
-  setTimeout(() => { d.remove(); }, A.flottant);
+  if (ms !== A.flottant) d.style.animationDuration = ms + "ms";
+  setTimeout(() => { d.remove(); }, ms);
   return [x, y];
 }
 

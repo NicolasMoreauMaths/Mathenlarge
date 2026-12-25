@@ -23,13 +23,14 @@
   .calcul{grid-template-columns:minmax(0,1fr) 1.75fr;gap:8px;padding:2px 0 8px}
   .calc-nom .deuxieme{display:inline-block}
   .calc-nom .deuxieme + small{display:inline-block;margin:0 0 0 5px;padding:0 6px;font-size:.66rem;vertical-align:.1em}
+  .calc-nom:has(.deuxieme){font-size:1.08rem;line-height:1} /* un nom double tient sur trois lignes au lieu de quatre */
   .explication.deux{font-size:.86rem;line-height:1.28}
   .calc-case{gap:4px}
   .calc-case span{font-size:1.5rem}
   .calc-case small{font-size:.68rem}
   /* la plus grande carte possible, en largeur comme en hauteur ; --pris : ce que prend le reste de l'écran */
   .main{--pris:436px;--lh:calc((100vh - var(--pris))/2.8);--cw:min(78px,calc((100vw - 24px - (var(--cols,4) - 1)*9px)/var(--cols,4)),max(54px,var(--lh)));display:grid;grid-template-columns:repeat(var(--cols,4),var(--cw));gap:9px}
-  .defi-etape:not([hidden]) ~ #vueJeu .main{--pris:492px}
+  .defi-etape:not([hidden]) ~ #vueJeu .main{--pris:550px}
   .main .carte.sel{transform:translateY(-8px) rotate(-1.5deg)}
   .main-zone{padding-top:12px}
   .actions{padding-top:18px}
@@ -43,9 +44,40 @@
   .jouees:not(.vide) + .explication{display:none}
   .explication{font-size:.9rem;line-height:1.34}
   .main{--pris:412px}
-  .defi-etape:not([hidden]) ~ #vueJeu .main{--pris:474px}
+  .defi-etape:not([hidden]) ~ #vueJeu .main{--pris:500px}
   .actions{padding-top:15px}
   .actions .btn{padding:10px 4px}
+}
+/* téléphone debout : les cartes jouées prennent la place vraiment libre entre l'équipe et le calcul (rival, météo, petit écran…) */
+@supports (width:1cqh){
+  @media (max-width:860px) and (min-height:521px){
+    .zone-jeu{container-type:size}
+    .jouees{--cw:clamp(44px,calc((100cqh - 68px)/1.4),min(64px,17vw))}
+    /* trop peu de place pour les deux : pendant le calcul, l'explication laisse la place aux cartes */
+    @container (max-height:128px){
+      .jouees{--cw:clamp(36px,calc((100cqh - 6px)/1.4),min(64px,17vw))}
+      .jouees:not(.vide) + .explication{display:none}
+    }
+  }
+  @media (max-width:860px) and (min-height:521px) and (max-height:740px){
+    .jouees{--cw:clamp(36px,calc((100cqh - 6px)/1.4),min(64px,17vw))}
+  }
+}
+/* petits téléphones : quand la règle du rival a une note du moment, la note suffit (toucher le rival montre toute la règle) */
+@media (max-width:860px) and (min-height:521px) and (max-height:700px){
+  .defi-texte > span:has(+ .defi-note){display:none}
+}
+/* tout petits téléphones (320 × 568) */
+@media (max-width:340px) and (min-height:521px){
+  .calc-nom,.calc-nom:has(.deuxieme){font-size:1rem;overflow-wrap:anywhere}
+  .explication,.explication.deux{font-size:.8rem;line-height:1.22}
+}
+@media (max-width:860px) and (min-height:521px) and (max-height:600px){
+  .main,.defi-etape:not([hidden]) ~ #vueJeu .main{--lh:42px;--cw:max(42px,var(--lh))}
+  .defi-etape{margin-top:5px;padding:3px 8px;font-size:.78rem;line-height:1.18}
+  body[data-vue="jeu"] .equipe-zone{margin-top:6px;--kh:46px;min-height:48px}
+  .calcul{padding-bottom:4px}
+  .actions{padding-top:12px}
 }
 /* téléphone couché : le score et l'équipe à gauche, une seule rangée de cartes */
 @media (max-height:520px) and (orientation:landscape){
@@ -53,15 +85,16 @@
   .pastille-btn,.retour{height:36px}
   body[data-vue="jeu"] #ecranJeu{display:grid;grid-template-columns:minmax(130px,20%) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:6px 16px;padding:12px 14px 8px}
   .score{grid-template-columns:1fr}
-  .score .objectif{text-align:left;grid-row:1}
+  .score .objectif{text-align:left;grid-row:1;white-space:nowrap}
   .jauge{grid-column:1}
   .defi-etape{margin:0;padding:5px 8px;font-size:.78rem}
   .defi-etape .medaillon{display:none}
   body[data-vue="jeu"] .equipe-zone{grid-row:3;margin:0;padding:0;position:static;--kw:40px;--kh:46px}
   body[data-vue="jeu"] .equipe{flex-wrap:wrap}
+  body[data-vue="jeu"] .equipe.six{--kw:38px;gap:5px} /* trois par rangée : toute l'équipe tient */
   #ecranJeu{position:relative}
   body[data-vue="jeu"] #ecranJeu{--pw:25px}
-  .pioche-btn{right:auto;left:calc(max(130px,20%) - 24px);top:12px}
+  .pioche-btn{right:calc(118px + env(safe-area-inset-right));top:-42px} /* sur la planche, près du son : à côté du score, il cachait la fin de l'objectif */
   .pioche-btn span{font-size:.8rem;min-width:24px;padding:0 4px;border-width:2px}
   #vueJeu{grid-column:2;grid-row:1/4}
   .jouees{--cw:52px}

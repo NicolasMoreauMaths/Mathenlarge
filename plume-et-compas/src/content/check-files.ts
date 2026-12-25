@@ -11,6 +11,7 @@ export function citedDrawings(c: Content): [string, string][] {
   const settings = c.ui.settings.groups.flatMap((g) => g.items);
   return [
     ...Object.values(c.cards).map((x): [string, string] => [x.art, `carte ${x.id}`]),
+    ...c.decks.flatMap((x): [string, string][] => [[x.icon, `deck ${x.id}`], [x.hero, `deck ${x.id}`]]),
     ...Object.values(c.relics).map((x): [string, string] => [x.art, `objet ${x.id}`]),
     ...Object.values(c.statuses).map((x): [string, string] => [x.icon, `état ${x.id}`]),
     ...Object.values(c.enemies).map((x): [string, string] => [x.art, `ennemi ${x.id}`]),
@@ -18,6 +19,9 @@ export function citedDrawings(c: Content): [string, string][] {
     ...c.rules.themes.map((x): [string, string] => [x.icon, `thème ${x.id}`]),
     ...c.texts.help.map((x): [string, string] => [x.icon, `aide « ${x.title} »`]),
     ...c.achievements.map((x): [string, string] => [x.icon, `succès ${x.id}`]),
+    ...Object.values(c.supplies).map((x): [string, string] => [x.art, `objet à usage unique ${x.id}`]),
+    [c.rereads.gentle.icon, "coup de pouce"],
+    ...c.rereads.levels.map((x): [string, string] => [x.icon, `relecture ${x.id}`]),
     ...c.daily.modifiers.map((x): [string, string] => [x.icon, `modificateur ${x.id}`]),
     ...settings.flatMap((x): [string, string][] => (x.icon ? [[x.icon, `réglage ${x.id}`]] : [])),
   ];

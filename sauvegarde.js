@@ -25,6 +25,9 @@
    que si la page n'a pas changé depuis : sinon elles pourraient tomber dans les
    mauvaises cases. Leçons et starters, projetés en classe : 7 jours.
 
+   Ateliers (ateliers.js) : ne PAS y mettre ce script. Chaque jeu garde lui-même
+   sa partie, sans limite de durée : un élève la retrouve l'année suivante.
+
    Exerciseurs à séries de questions (chrono, glisser-déposer…) : voir plutôt
    reprise-serie.js.
    ═══════════════════════════════════════════════════════════════ */

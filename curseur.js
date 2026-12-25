@@ -10,6 +10,7 @@
 
    À placer dans <head> :
    <script src="curseur.js" defer></script>
+   (dans un jeu rangé dans un dossier : ../curseur.js)
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -17,83 +18,69 @@
 
   var CLE = 'mathenlarge_curseur';
   // Seuils d'XP des grades G → S : doivent rester égaux aux « next » de XP_RANKS dans index.html
-  var SEUILS = [100, 350, 900, 2000, 4000, 5500, 8500];
+  var SEUILS = [100, 400, 1200, 3000, 6000, 9500, 14000];
+  // Grade obtenu avec les seuils d'avant (voir xp-ateliers.js) : il reste acquis
+  var ANCIENS_SEUILS = [100, 350, 900, 2000, 4000, 5500, 8500];
 
   function rangActuel() {
-    var xp = 0;
-    try { xp = parseInt(localStorage.getItem('mathenlarge_xp_total')) || 0; } catch (e) {}
-    for (var i = 0; i < SEUILS.length; i++) if (xp < SEUILS[i]) return i;
-    return SEUILS.length;
+    var xp = 0, acquis = null, rang = 0;
+    try {
+      xp = parseInt(localStorage.getItem('mathenlarge_xp_total')) || 0;
+      acquis = localStorage.getItem('mathenlarge_rang_acquis');
+    } catch (e) {}
+    var seuils = acquis === null ? ANCIENS_SEUILS : SEUILS;   // pas encore passé par l'accueil depuis le changement
+    while (rang < seuils.length && xp >= seuils[rang]) rang++;
+    return Math.max(rang, Math.min(SEUILS.length, parseInt(acquis) || 0));
   }
   function estDecembre() { return new Date().getMonth() === 11; }
 
-  /* ---------- Dessins (SVG 32×32) ---------- */
-  function url(svg, x, y, repli) {
-    return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>" + svg + '</svg>') + '") ' + x + ' ' + y + ', ' + repli;
+  /* ---------- Images ----------
+     Objets 3D « Fluent Emoji » (Microsoft), flèche, main et étincelles de Kenney :
+     ressources libres, voir deco/LICENCES.md. Rien n'est téléchargé tant que
+     l'élève n'a pas choisi un curseur ou un effet. */
+  var ici = document.currentScript && document.currentScript.src;
+  var DECO = ici ? new URL('deco/', ici).href : 'deco/';
+
+  // Curseur en 40 px, avec une image deux fois plus fine pour les écrans précis
+  function url(nom, x, y, repli) {
+    var u1 = 'url("' + DECO + 'curseurs/' + nom + '.png")', fin = ' ' + x + ' ' + y + ', ' + repli;
+    var net = 'image-set(' + u1 + ' 1x, url("' + DECO + 'curseurs/' + nom + '@2x.png") 2x)' + fin;
+    var ok = window.CSS && CSS.supports && CSS.supports('cursor', net);
+    return ok ? net : u1 + fin;
   }
-  var A = 'M3 2 L3 24 L9 18.5 L13 27 L17 25.2 L13 16.8 L21 16.8 Z';
-  function fleche(c, trait, point) {
-    return "<path d='" + A + "' fill='" + c + "' stroke='" + (trait || 'white') + "' stroke-width='1.8' stroke-linejoin='round'/>" +
-      (point ? "<circle cx='25' cy='7' r='4' fill='" + point + "' stroke='white' stroke-width='1.5'/>" : '');
-  }
-  function crayon(c, motif, gomme) {
-    return "<g transform='translate(2 2) rotate(45)'><polygon points='0,0 9,-4.5 9,4.5' fill='#f6d7a7' stroke='#2d2d3a' stroke-width='1'/>" +
-      "<polygon points='0,0 3.2,-1.6 3.2,1.6' fill='#2d2d3a'/><rect x='9' y='-4.5' width='22' height='9' fill='" + c + "'/>" + (motif || '') +
-      "<rect x='9' y='-4.5' width='22' height='9' fill='none' stroke='#2d2d3a' stroke-width='1'/>" +
-      "<rect x='31' y='-4.5' width='3.5' height='9' fill='#bbb' stroke='#2d2d3a' stroke-width='1'/>" +
-      "<rect x='34.5' y='-4.5' width='4' height='9' rx='1.5' fill='" + (gomme || '#f49ac1') + "' stroke='#2d2d3a' stroke-width='1'/></g>";
-  }
-  function rayures(c) {
-    return [11, 17, 23, 29].map(function (x) { return "<polygon points='" + x + ',-4.5 ' + (x + 3) + ',-4.5 ' + x + ',4.5 ' + (x - 3) + ",4.5' fill='" + c + "'/>"; }).join('');
-  }
-  var BRILLANT = "<rect x='9' y='-3' width='22' height='1.6' fill='white' opacity='.55'/><path d='M14 1.5 l1 -1 l1 1 l-1 1 Z M22 -1 l1 -1 l1 1 l-1 1 Z M27 2 l.8 -.8 l.8 .8 l-.8 .8 Z' fill='white'/>";
-  var ARC = ['#e8734a', '#d4a017', '#5cba7d', '#3b9fd4', '#7c5cbf'].map(function (c, i) { return "<rect x='" + (9 + i * 4.4) + "' y='-4.5' width='4.4' height='9' fill='" + c + "'/>"; }).join('');
 
   /* ---------- Catalogue ----------
-     rang : grade minimal (0 = G Apprenti … 7 = S Légende) ; saison : seulement en décembre */
+     rang : grade minimal (0 = G Apprenti … 7 = S Légende) ; saison : seulement en décembre
+     pt : le point qui clique, dans l'image de 40 px. Chaque pointeur a deux images :
+     <id>.png et <id>-clic.png (sur ce qui se clique). */
   var POINTEURS = [
-    { id: 'classique', nom: 'Classique', rang: 0, svg: fleche('white', '#2d2d3a') },
-    { id: 'fleche', nom: 'Flèche Mathenlarge', rang: 0, svg: fleche('#7c5cbf'), survol: fleche('#e8734a', 'white', '#7c5cbf'), pt: [3, 2] },
-    { id: 'cr-orange', nom: 'Crayon orange', rang: 0, svg: crayon('#e8734a') },
-    { id: 'cr-bleu', nom: 'Crayon bleu', rang: 1, svg: crayon('#3b9fd4') },
-    { id: 'cr-vert', nom: 'Crayon vert', rang: 2, svg: crayon('#5cba7d') },
-    { id: 'bulle', nom: 'Bulle discrète', rang: 3, svg: "<circle cx='16' cy='16' r='9' fill='none' stroke='#7c5cbf' stroke-width='2.2'/><circle cx='16' cy='16' r='2.6' fill='#7c5cbf'/>" },
-    { id: 'cr-rose', nom: 'Crayon framboise', rang: 3, svg: crayon('#c2447a') },
-    { id: 'cr-arc', nom: 'Crayon arc-en-ciel', rang: 4, svg: crayon('#e8734a', ARC) },
-    { id: 'cr-or', nom: 'Crayon doré', rang: 5, svg: crayon('#f2b705', BRILLANT, '#fff3c4') },
-    { id: 'cr-amethyste', nom: 'Crayon améthyste', rang: 6, svg: crayon('#9b59d6', BRILLANT, '#e6d4ff') },
-    { id: 'cr-legende', nom: 'Crayon légendaire', rang: 7, svg: crayon('#ff9f43', rayures('#ffd36b') + BRILLANT, '#fff3c4') },
-    { id: 'cr-noel', nom: 'Sucre d’orge', saison: true, svg: crayon('#ffffff', rayures('#d62f3a'), '#2e8b57') }
+    { id: 'classique', nom: 'Classique', rang: 0 },
+    { id: 'fleche', nom: 'Flèche Mathenlarge', rang: 0, pt: [4, 3], ptClic: [11, 2] },
+    { id: 'cr-orange', nom: 'Crayon orange', rang: 0, pt: [2, 2] },
+    { id: 'cr-bleu', nom: 'Crayon bleu', rang: 1, pt: [2, 2] },
+    { id: 'cr-vert', nom: 'Crayon vert', rang: 2, pt: [2, 2] },
+    { id: 'bulle', nom: 'Bulle de savon', rang: 3 },
+    { id: 'cr-rose', nom: 'Crayon framboise', rang: 3, pt: [2, 2] },
+    { id: 'cr-arc', nom: 'Crayon arc-en-ciel', rang: 4, pt: [2, 2] },
+    { id: 'cr-or', nom: 'Stylo doré', rang: 5, pt: [2, 2] },
+    { id: 'cr-amethyste', nom: 'Plume améthyste', rang: 6, pt: [2, 2] },
+    { id: 'cr-legende', nom: 'Baguette légendaire', rang: 7, pt: [11, 12] },
+    { id: 'cr-noel', nom: 'Sucre d’orge', saison: true, pt: [3, 6] }
   ];
-  POINTEURS.forEach(function (p) {
-    if (p.id.indexOf('cr-') === 0) {
-      p.pt = [2, 2];
-      // sur ce qui se clique, le crayon passe au violet (à l'or pour les crayons précieux)
-      p.survol = p.rang >= 5 ? crayon('#ffcf33', BRILLANT, '#fff3c4') : crayon('#7c5cbf');
-    }
-  });
 
+  /* Traînées et clics : « bande » est une image de n vignettes carrées côte à côte.
+     t : taille (min, max) ; g : gravité ; vr : rotation ; ms : durée. */
   var TRAINEES = [
-    { id: 'aucune', nom: 'Aucune', rang: 0, svg: "<path d='M8 24 L24 8' stroke='#aaa' stroke-width='2.5' stroke-linecap='round'/>" },
-    { id: 'symboles', nom: 'Symboles', rang: 2,
-      svg: "<text x='3' y='14' font-size='13' font-weight='800' fill='#e8734a'>π</text><text x='15' y='22' font-size='13' font-weight='800' fill='#3b9fd4'>+</text><text x='7' y='30' font-size='12' font-weight='800' fill='#5cba7d'>×</text>",
-      sym: ['+', '−', '×', '÷', 'π', '√', '=', '%', '²', '∞'], col: ['#e8734a', '#3b9fd4', '#d4a017', '#5cba7d', '#c2447a', '#1f9c8c', '#7c5cbf'] },
-    { id: 'chiffres', nom: 'Chiffres', rang: 4,
-      svg: "<text x='3' y='15' font-size='13' font-weight='800' fill='#2f80ed'>3</text><text x='14' y='23' font-size='13' font-weight='800' fill='#22b573'>7</text><text x='22' y='13' font-size='11' font-weight='800' fill='#e8734a'>1</text>",
-      sym: '0123456789'.split(''), col: ['#2f80ed', '#22b573', '#e8734a', '#9b59d6'] },
-    { id: 'etoiles', nom: 'Poussière d’or', rang: 7,
-      svg: "<text x='4' y='16' font-size='14' fill='#f2b705'>✦</text><text x='16' y='26' font-size='11' fill='#ff9f43'>✦</text><text x='19' y='12' font-size='8' fill='#f2b705'>✦</text>",
-      sym: ['✦', '✧', '★', '·'], col: ['#f2b705', '#ff9f43', '#ffd36b'] },
-    { id: 'flocons', nom: 'Flocons', saison: true,
-      svg: "<text x='4' y='17' font-size='14' fill='#3b9fd4'>❄</text><text x='17' y='27' font-size='10' fill='#7fc4ee'>❄</text>",
-      sym: ['❄', '❅', '❆'], col: ['#3b9fd4', '#7fc4ee', '#a9d8f5'] }
+    { id: 'aucune', nom: 'Aucune', rang: 0 },
+    { id: 'symboles', nom: 'Symboles', rang: 2, bande: 'symboles', n: 9, t: [17, 25], g: 60, vr: 2.4, ms: 900 },
+    { id: 'chiffres', nom: 'Chiffres', rang: 4, bande: 'chiffres', n: 10, t: [18, 25], g: 90, vr: 2, ms: 900 },
+    { id: 'etoiles', nom: 'Poussière d’or', rang: 7, bande: 'etoiles', n: 4, t: [12, 27], g: 34, vr: 1.8, ms: 1000, dense: true },
+    { id: 'flocons', nom: 'Flocons', saison: true, bande: 'flocons', n: 3, t: [13, 25], g: 26, vr: 1.6, ms: 1250 }
   ];
   var CLICS = [
-    { id: 'rien', nom: 'Rien', rang: 0, svg: "<circle cx='16' cy='16' r='4' fill='#aaa'/>" },
-    { id: 'eclat', nom: 'Éclat de symboles', rang: 1,
-      svg: "<g font-size='10' font-weight='800'><text x='12' y='9' fill='#e8734a'>+</text><text x='22' y='19' fill='#3b9fd4'>×</text><text x='12' y='29' fill='#5cba7d'>÷</text><text x='2' y='19' fill='#c2447a'>π</text></g><circle cx='16' cy='16' r='2.5' fill='#7c5cbf'/>" },
-    { id: 'feu', nom: 'Feu d’artifice', rang: 5,
-      svg: "<g stroke-width='2.2' stroke-linecap='round'><path d='M16 16 L16 4' stroke='#f2b705'/><path d='M16 16 L27 11' stroke='#e8734a'/><path d='M16 16 L24 26' stroke='#7c5cbf'/><path d='M16 16 L7 26' stroke='#3b9fd4'/><path d='M16 16 L5 11' stroke='#5cba7d'/></g>" }
+    { id: 'rien', nom: 'Rien', rang: 0 },
+    { id: 'eclat', nom: 'Éclat de symboles', rang: 1, bande: 'symboles', n: 9 },
+    { id: 'feu', nom: 'Feu d’artifice', rang: 5, bande: 'feu', n: 12 }
   ];
   var LISTES = { ptr: POINTEURS, trail: TRAINEES, click: CLICS };
   var DEFAUT = { ptr: 'classique', trail: 'aucune', click: 'rien' };
@@ -120,13 +107,14 @@
     'html.mel-cur .mel-d{cursor:var(--mel-c)!important}' +
     'html.mel-bulle,html.mel-bulle .mel-p,html.mel-bulle .mel-d{cursor:none!important}' +
     'html:is(.mel-cur,.mel-bulle) :is(input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea,[contenteditable=true],[contenteditable=""]){cursor:text}' +
-    '#mel-dot,#mel-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483001;border-radius:50%;display:none}' +
+    '#mel-calque{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;z-index:2147483000;display:block}' +
+    '#mel-dot,#mel-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:1;border-radius:50%;display:none}' +
     '#mel-dot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:#7c5cbf}' +
-    '#mel-ring{width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #7c5cbf;transition:width .2s,height .2s,margin .2s,background .2s}' +
-    '#mel-ring.mel-big{width:32px;height:32px;margin:-16px 0 0 -16px;background:rgba(124,92,191,.16)}' +
-    '#mel-ring.mel-down{width:18px;height:18px;margin:-9px 0 0 -9px}' +
+    '#mel-ring{width:34px;height:34px;margin:-17px 0 0 -17px;background:url("' + DECO + 'objets/bulle.webp") center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(80,50,140,.45));transition:width .2s,height .2s,margin .2s}' +
+    '#mel-ring.mel-big{width:46px;height:46px;margin:-23px 0 0 -23px}' +
+    '#mel-ring.mel-down{width:24px;height:24px;margin:-12px 0 0 -12px}' +
     'html.mel-bulle.mel-bv #mel-dot,html.mel-bulle.mel-bv #mel-ring{display:block}' +
-    '.mel-fx{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000;font-weight:800;font-family:Nunito,system-ui,sans-serif;line-height:1;will-change:transform,opacity}' +
+    '#mel-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}' +
     '@media (pointer:coarse){#mel-dot,#mel-ring{display:none!important}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -136,22 +124,59 @@
   var reduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   var dot = null, ring = null;
 
+  /* ---------- Calque ----------
+     Tout ce qu'on dessine est dans un seul calque, posé par-dessus la page. Une fenêtre
+     modale (<dialog>) ou un élément en plein écran passe au-dessus de tout, même du plus
+     grand z-index : le calque y monte alors à son tour (popover), après eux. */
+  var calque = null, dessusConnus = [], dessusVu = 0;
+  var PEUT_MONTER = 'showPopover' in HTMLElement.prototype;
+  function leCalque() {
+    if (!calque && document.body) {
+      calque = document.createElement('div'); calque.id = 'mel-calque'; calque.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(calque);
+    }
+    return calque;
+  }
+  function monter() {
+    var now = performance.now();
+    if (!calque || now - dessusVu < 60) return;
+    dessusVu = now;
+    var liste = [], plein = document.fullscreenElement || document.webkitFullscreenElement;
+    try { liste = [].slice.call(document.querySelectorAll('dialog:modal,[popover]:popover-open')); }
+    catch (e) { liste = [].slice.call(document.querySelectorAll('dialog[open]')); }
+    if (plein) liste.push(plein);
+    liste = liste.filter(function (e) { return e !== calque; });
+    var nouveau = liste.some(function (e) { return dessusConnus.indexOf(e) < 0; });
+    dessusConnus = liste;
+    if (!PEUT_MONTER) {   // navigateur ancien : la bulle serait cachée derrière, on rend le vrai curseur
+      if (choix.ptr === 'bulle') html.classList.toggle('mel-bulle', !liste.length);
+      return;
+    }
+    try {
+      if ((nouveau || !liste.length) && calque.matches(':popover-open')) calque.hidePopover();
+      if (nouveau) { calque.setAttribute('popover', 'manual'); calque.showPopover(); }
+      else if (!liste.length) calque.removeAttribute('popover');
+    } catch (e) {}
+  }
+  document.addEventListener('close', function () { dessusConnus = []; }, true);   // une fenêtre fermée peut se rouvrir
+
   function appliquer() {
     var p = trouve('ptr', choix.ptr);
     var img = p.id !== 'classique' && p.id !== 'bulle';
     html.classList.toggle('mel-cur', img);
     html.classList.toggle('mel-bulle', p.id === 'bulle');
     if (img) {
-      html.style.setProperty('--mel-c', url(p.svg, p.pt[0], p.pt[1], 'auto'));
-      html.style.setProperty('--mel-cp', url(p.survol, p.pt[0], p.pt[1], 'pointer'));
+      html.style.setProperty('--mel-c', url(p.id, p.pt[0], p.pt[1], 'auto'));
+      var pc = p.ptClic || p.pt;
+      html.style.setProperty('--mel-cp', url(p.id + '-clic', pc[0], pc[1], 'pointer'));
     } else {
       html.style.removeProperty('--mel-c');
       html.style.removeProperty('--mel-cp');
     }
-    if (p.id === 'bulle' && !dot && document.body) {
+    if (p.id === 'bulle' && !dot && leCalque()) {
       ring = document.createElement('div'); ring.id = 'mel-ring';
       dot = document.createElement('div'); dot.id = 'mel-dot';
-      document.body.appendChild(ring); document.body.appendChild(dot);
+      calque.appendChild(ring); calque.appendChild(dot);
       boucle();
     }
   }
@@ -161,9 +186,7 @@
      « survol » du curseur ; la flèche par défaut prend le curseur choisi ;
      tous les autres (texte, glisser, viseur…) restent tels que la page les a prévus. */
   var mx = -100, my = -100, rx = -100, ry = -100;
-  document.addEventListener('pointerover', function (e) {
-    if (e.pointerType !== 'mouse') return;
-    var t = e.target;
+  function survol(t) {
     if (!t || t.nodeType !== 1) return;
     if (html.classList.contains('mel-cur') || html.classList.contains('mel-bulle')) {
       if (!t.classList.contains('mel-p') && !t.classList.contains('mel-d')) {
@@ -175,8 +198,12 @@
     if (ring) {
       ring.classList.toggle('mel-big', !!(t.closest && t.closest('.mel-p')));
       // la bulle ne s'affiche que là où le vrai curseur est caché (pas sur les champs de texte, etc.)
-      html.classList.toggle('mel-bv', getComputedStyle(t).cursor === 'none');
+      html.classList.toggle('mel-bv', !document.pointerLockElement && getComputedStyle(t).cursor === 'none');
     }
+  }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    monter(); survol(e.target);
   }, true);
   document.addEventListener('pointerleave', function () { html.classList.remove('mel-bv'); });
 
@@ -195,49 +222,133 @@
     if (window.crypto && crypto.getRandomValues) { crypto.getRandomValues(tampon); return tampon[0] / 4294967296; }
     return (performance.now() * 9301 + 49297) % 233280 / 233280;
   }
-  function hasard(a) { return a[Math.floor(alea() * a.length)]; }
-  function lancer(x, y, dx, dy, ms, taille, sym, col) {
-    if (!document.body || !document.body.animate) return;
-    var s = document.createElement('span');
-    s.className = 'mel-fx'; s.setAttribute('aria-hidden', 'true');
-    s.textContent = hasard(sym); s.style.color = hasard(col); s.style.fontSize = taille + 'px';
-    document.body.appendChild(s);
-    s.animate([
-      { transform: 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(1)', opacity: 1 },
-      { transform: 'translate(' + (x + dx) + 'px,' + (y + dy) + 'px) translate(-50%,-50%) scale(.45) rotate(' + dx * 3 + 'deg)', opacity: 0 }
-    ], { duration: ms, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = function () { s.remove(); };
+  function entre(a, b) { return a + alea() * (b - a); }
+
+  /* Tous les objets sont dessinés sur un seul canevas, posé par-dessus la page et
+     transparent aux clics. Il ne tourne que tant qu'il reste quelque chose à l'écran. */
+  var toile = null, ctx = null, objets = [], boucleFx = 0, avant = 0, dpr = 1, bandes = {}, MAX = 140;
+  function bande(nom) {
+    if (!bandes[nom]) { bandes[nom] = new Image(); bandes[nom].src = DECO + 'effets/' + nom + '.webp'; }
+    return bandes[nom];
+  }
+  function tailler() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    toile.width = innerWidth * dpr; toile.height = innerHeight * dpr;
+  }
+  function preparer() {
+    if (toile || !leCalque()) return;
+    toile = document.createElement('canvas'); toile.id = 'mel-fx'; toile.setAttribute('aria-hidden', 'true');
+    ctx = toile.getContext('2d');
+    calque.appendChild(toile); tailler();
+    window.addEventListener('resize', tailler);
+  }
+  // o : { b: bande, k: vignette, x, y, vx, vy, g, t: taille, r, vr, ms, frein }
+  function lancer(o) {
+    preparer();
+    if (!ctx) return;
+    if (objets.length >= MAX) objets.shift();
+    o.age = 0; objets.push(o);
+    if (!boucleFx) { avant = performance.now(); boucleFx = requestAnimationFrame(animer); }
+  }
+  function animer(now) {
+    var dt = Math.min(0.05, (now - avant) / 1000); avant = now;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, toile.width, toile.height);
+    objets = objets.filter(function (o) { o.age += dt * 1000; return o.age < o.ms; });
+    objets.forEach(function (o) {
+      var f = Math.exp(-(o.frein || 0) * dt), im = bande(o.b), c = im.naturalHeight;
+      o.vx *= f; o.vy = o.vy * f + o.g * dt;
+      o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.vr * dt;
+      if (!c) return;
+      var u = o.age / o.ms;
+      // l'objet surgit (un peu trop grand), reste net, puis rétrécit en s'effaçant
+      var e = u < 0.12 ? 0.4 + u / 0.12 * 0.75 : u < 0.22 ? 1.15 - (u - 0.12) * 1.5 : 1 - Math.pow((u - 0.22) / 0.78, 2) * 0.55;
+      var T = o.t * e;
+      ctx.globalAlpha = u < 0.5 ? 1 : 1 - Math.pow((u - 0.5) / 0.5, 1.6);
+      ctx.setTransform(dpr, 0, 0, dpr, o.x * dpr, o.y * dpr); ctx.rotate(o.r);
+      ctx.drawImage(im, o.k * c, 0, c, c, -T / 2, -T / 2, T, T);
+    });
+    ctx.globalAlpha = 1;
+    boucleFx = objets.length ? requestAnimationFrame(animer) : 0;
   }
 
-  var dernier = 0, lx = 0, ly = 0;
+  /* Une page redessine souvent ses boutons au survol ou au clic : le nouveau bouton, sous un
+     pointeur immobile, n'a pas encore le curseur choisi. On revérifie juste après. */
+  var attente = 0;
+  function revoir() {
+    if (!html.classList.contains('mel-cur') && !ring) return;
+    clearTimeout(attente);
+    attente = setTimeout(function () { monter(); survol(document.elementFromPoint(mx, my)); }, 150);
+  }
+  // Écouté « en capture » : un jeu qui garde un geste pour lui n'arrête pas les effets
+  var dernier = 0, lx = 0, ly = 0, tour = 0, revu = 0;
   document.addEventListener('pointermove', function (e) {
+    if (document.pointerLockElement) return;   // jeu en 3D : la souris tourne la tête, il n'y a pas de pointeur
     var souris = e.pointerType === 'mouse';
+    monter();
     if (souris) {
+      if (performance.now() - revu > 200) { revu = performance.now(); survol(e.target); }
+      revoir();
       mx = e.clientX; my = e.clientY;
       if (dot) dot.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
     }
     var t = trouve('trail', choix.trail);
-    if (!t.sym || reduit.matches) return;
+    if (!t.bande || reduit.matches) return;
     var x = e.clientX, y = e.clientY, now = performance.now();
-    if (now - dernier < 45 || Math.hypot(x - lx, y - ly) < 14) return;
+    if (now - dernier < (t.dense ? 26 : 42) || Math.hypot(x - lx, y - ly) < (t.dense ? 11 : 19)) return;
     dernier = now; lx = x; ly = y;
-    // au doigt, les symboles naissent juste au-dessus du doigt pour rester visibles
-    if (souris) lancer(x + 12, y + 16, (alea() - 0.5) * 20, 16 + alea() * 14, 700, 13 + alea() * 6, t.sym, t.col);
-    else lancer(x, y - 34, (alea() - 0.5) * 24, -(14 + alea() * 14), 700, 15 + alea() * 6, t.sym, t.col);
-  }, { passive: true });
+    // les vignettes défilent dans l'ordre : deux voisines ne se ressemblent jamais
+    var k = tour++ % t.n;
+    // à la souris, derrière le pointeur ; au doigt, juste au-dessus pour rester visible
+    lancer({ b: t.bande, k: k, x: x + (souris ? 20 : 0) + entre(-5, 5), y: y + (souris ? 26 : -36) + entre(-5, 5),
+      vx: entre(-24, 24), vy: souris ? entre(-4, 18) : -entre(20, 46), g: souris ? t.g : t.g * 0.4,
+      t: entre(t.t[0], t.t[1]) * (souris ? 1 : 1.15), r: entre(-0.5, 0.5), vr: entre(-t.vr, t.vr), ms: t.ms * entre(0.85, 1.15) });
+  }, { passive: true, capture: true });
 
   document.addEventListener('pointerdown', function (e) {
+    if (document.pointerLockElement) return;
+    monter();
     if (ring) ring.classList.add('mel-down');
-    if (reduit.matches || choix.click === 'rien') return;
-    var x = e.clientX, y = e.clientY, i, a, d;
-    if (choix.click === 'eclat') {
-      var S = TRAINEES[1];
-      for (i = 0; i < 8; i++) { a = i / 8 * Math.PI * 2 + alea() * 0.4; d = 34 + alea() * 26; lancer(x, y, Math.cos(a) * d, Math.sin(a) * d, 600, 16 + alea() * 8, S.sym, S.col); }
+    var c = trouve('click', choix.click);
+    if (!c.bande || reduit.matches) return;
+    var x = e.clientX, y = e.clientY, i, a, v;
+    if (c.id === 'eclat') {
+      for (i = 0; i < 9; i++) {
+        a = i / 9 * Math.PI * 2 + entre(-0.2, 0.2); v = entre(210, 330);
+        lancer({ b: c.bande, k: i, x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 190, frein: 4, t: entre(20, 29), r: entre(-0.6, 0.6), vr: entre(-4, 4), ms: entre(700, 900) });
+      }
     } else {
-      var col = ['#f2b705', '#e8734a', '#7c5cbf', '#3b9fd4', '#5cba7d', '#c2447a'];
-      for (i = 0; i < 16; i++) { a = i / 16 * Math.PI * 2; d = 55 + alea() * 30; lancer(x, y, Math.cos(a) * d, Math.sin(a) * d + 12, 850, 11 + alea() * 6, ['✦', '•', '★'], col); }
+      // un éclat central, une couronne d'étincelles rapides et une couronne d'étoiles
+      lancer({ b: c.bande, k: 6, x: x, y: y, vx: 0, vy: 0, g: 0, t: 96, r: 0, vr: 1.5, ms: 380 });
+      for (i = 0; i < 14; i++) {
+        a = i / 14 * Math.PI * 2; v = entre(420, 520);
+        lancer({ b: c.bande, k: 6 + i % 6, x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 130, frein: 4, t: entre(26, 38), r: a, vr: entre(-2, 2), ms: entre(800, 1050) });
+      }
+      for (i = 0; i < 12; i++) {
+        a = (i + 0.5) / 12 * Math.PI * 2; v = entre(230, 330);
+        lancer({ b: c.bande, k: i % 6, x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 210, frein: 3.4, t: entre(16, 26), r: a, vr: entre(-5, 5), ms: entre(850, 1150) });
+      }
     }
-  }, { passive: true });
-  document.addEventListener('pointerup', function () { if (ring) ring.classList.remove('mel-down'); });
+  }, { passive: true, capture: true });
+  document.addEventListener('pointerup', function (e) {
+    if (ring) ring.classList.remove('mel-down');
+    if (e.pointerType === 'mouse') revoir();
+  }, true);
+
+  // Les images de l'effet choisi sont chargées d'avance : le premier geste est déjà joli
+  function precharger() {
+    if (reduit.matches) return;
+    ['trail', 'click'].forEach(function (g) { var o = trouve(g, choix[g]); if (o.bande) bande(o.bande); });
+  }
+
+  // Petit dessin des cartes de « Ma déco »
+  function apercu(type, o) {
+    var f = type === 'ptr' ? (o.id === 'bulle' ? 'objets/bulle.webp' : o.pt ? 'curseurs/' + o.id + '@2x.png' : '') : (o.bande ? 'effets/apercu-' + o.id + '.webp' : '');
+    if (f) return '<img src="' + DECO + f + '" width="44" height="44" alt="" loading="lazy">';
+    return '<svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">' + (type === 'ptr'
+      ? '<path d="M8 4v20l5.2-4.6 3.4 7.6 3.5-1.5-3.4-7.5h6.9z" fill="#fff" stroke="#2d2d3a" stroke-width="1.6" stroke-linejoin="round"/>'
+      : '<circle cx="16" cy="16" r="10" fill="none" stroke="#a9a5b8" stroke-width="2.4"/><path d="M9 23 23 9" stroke="#a9a5b8" stroke-width="2.4"/>') + '</svg>';
+  }
 
   /* ---------- API pour « Ma déco » ---------- */
   window.mlCurseurs = {
@@ -245,16 +356,18 @@
     noms: { ptr: 'Pointeur', trail: 'Traînée', click: 'Au clic' },
     get: function () { return { ptr: choix.ptr, trail: choix.trail, click: choix.click }; },
     debloque: debloque,
+    apercu: apercu,
     set: function (type, id) {
       var o = trouve(type, id);
       if (!o || !debloque(o)) return false;
       choix[type] = id;
       try { localStorage.setItem(CLE, JSON.stringify(choix)); } catch (e) {}
-      appliquer();
+      appliquer(); precharger();
       return true;
     }
   };
 
+  precharger();
   appliquer();   // pose le curseur sur <html> tout de suite
   if (!document.body) document.addEventListener('DOMContentLoaded', appliquer);   // la bulle a besoin du <body>
 })();

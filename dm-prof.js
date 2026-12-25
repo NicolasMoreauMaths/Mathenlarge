@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 var DM = window.MelDM, DEVOIRS = window.MEL_DEVOIRS || [], DEVOIR = null;
-var CLE_DEVOIR = 'mel_dm_prof_devoir';
+var CLE_DEVOIR = 'mel_dm_prof_devoir', CORRIGES = window.MelCorriges;
 
 /* ══════════ 0. QUEL DEVOIR ? ══════════
    Dans l'ordre : celui de la copie reçue par mail (lien #c=…), celui de l'adresse (?dm=…),
@@ -45,14 +45,29 @@ if (!window.MelAcces) throw new Error('dm-prof-acces.js doit être chargé avant
 window.MelAcces.ouvert.then(choisirDevoir).then(function (dv) {
   if (!dv) throw new Error('aucun devoir dans dm-liste.js');
   DEVOIR = dv;
-  return chargerScript(dv.contenu).then(function () { return chargerScript(dv.corrige); });
+  return chargerScript(dv.contenu).then(function () { return CORRIGES.trouver(dv); }).then(CORRIGES.executer);
 }).then(function () {
   if (!DM.defini || DM.ID !== DEVOIR.id || !DM.corrigeCharge) throw new Error('le devoir « ' + DEVOIR.id + ' » ne correspond pas à ses fichiers');
   try { localStorage.setItem(CLE_DEVOIR, DEVOIR.id); } catch (e) {}
   lancer();
 }).catch(function (e) {
+  if (DEVOIR && e && (e.code === 'connexion' || e.code === 'absent')) return corrigeManquant(e.code);
   document.getElementById('vue').innerHTML = '<div class="vide carte"><h2>Le devoir n\'a pas pu être chargé</h2><p>' + String(e && e.message || e).replace(/[<&]/g, '') + '</p><p>Vérifiez votre connexion, puis rechargez la page.</p></div>';
 });
+
+/* Le corrigé n'est ni sur le site ni sur cet appareil : on se connecte pour le retrouver, ou on le dépose. */
+function corrigeManquant(quoi) {
+  var z = document.getElementById('vue'), nom = DEVOIR.nom + ' de ' + DEVOIR.niveau, emu = /[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '';
+  z.innerHTML = quoi === 'connexion'
+    ? '<div class="vide carte"><h2>Connectez-vous pour ouvrir le ' + nom + '</h2><p>Son corrigé est à l\'abri dans votre base : il faut être connecté à Mon espace pour le lire sur cet appareil.</p><p><a class="btn fort" href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DEVOIR.id + emu + location.hash) + emu + '">Se connecter à Mon espace</a></p></div>'
+    : '<div class="vide carte"><h2>Le corrigé du ' + nom + ' n\'est pas encore déposé</h2><p>Choisissez son fichier (il se termine par « -corrige.js »). Les élèves ne pourront le lire qu\'après la date limite.</p><p><button class="btn fort" type="button">Déposer le corrigé…</button></p><input type="file" accept=".js" hidden><p class="petit" role="alert"></p></div>';
+  var f = z.querySelector('input'); if (!f) return;
+  z.querySelector('button').onclick = function () { f.click(); };
+  f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(DEVOIR, j); }).then(function () { location.reload(); }, function (e) { f.value = ''; z.querySelector('[role=alert]').textContent = '⚠ ' + soucisDepot(e); }); };
+}
+function soucisDepot(e) {
+  return e && e.code === 'fichier' ? 'Ce fichier n\'est pas un corrigé, ou il est abîmé.' : e && e.code === 'permission-denied' ? 'Firebase a refusé : publiez les nouvelles règles, puis réessayez.' : 'Internet ne répond pas. Réessayez dans un moment.';
+}
 
 /* ═══════════════════════ L'APPLICATION ═══════════════════════ */
 function lancer() {
@@ -153,9 +168,9 @@ function ecrireCopie(c) {
 }
 var aSauver = {}, minuterieSauve = null, attenteDepuis = 0;
 function sauver(c) {
-  c.cor.maj = Date.now(); CACHE.delete(c);
+  c.cor.maj = Math.max(Date.now(), (c.cor.sync || 0) + 1); CACHE.delete(c);   /* une horloge en retard ne doit pas bloquer le partage */
   if (c.dm === DM.ID) c.cor.taux = analyse(c).taux;
-  aSauver[c.id] = c;
+  aSauver[c.id] = c; partagerBientot();
   /* 0,35 s après la dernière frappe, et au moins une fois par seconde pendant une longue saisie */
   if (!attenteDepuis) attenteDepuis = Date.now();
   clearTimeout(minuterieSauve); minuterieSauve = setTimeout(vider, Math.max(0, Math.min(350, attenteDepuis + 1000 - Date.now())));
@@ -163,7 +178,7 @@ function sauver(c) {
 function vider() {
   clearTimeout(minuterieSauve); attenteDepuis = 0;
   Object.keys(aSauver).forEach(function (id) { secoursNoter(aSauver[id]); ecrireCopie(aSauver[id]); });
-  aSauver = {};
+  aSauver = {}; majRendre();
 }
 window.addEventListener('pagehide', vider);
 document.addEventListener('visibilitychange', function () { if (document.hidden) vider(); });
@@ -221,50 +236,14 @@ function fusionnerListes(L) {
   return ajout;
 }
 /* ── Liste de classe lue dans un fichier CSV (export de Pronote, d'un tableur, de l'ENT…) ── */
-/* Les exports sont en UTF-8 ou, souvent, dans l'ancien codage de Windows : on essaie l'un puis l'autre. */
-function decoder(tampon) {
-  var u = new Uint8Array(tampon);
-  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u);
-  if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(u);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u); }
-  catch (e) { return new TextDecoder('windows-1252').decode(u); }
-}
-/* Un fichier CSV → un tableau de lignes ; séparateur « ; », tabulation ou « , » reconnu seul, guillemets compris. */
-function lireCSV(texte) {
-  texte = String(texte || '').replace(/^\uFEFF/, '');
-  var debut = texte.split(/\r\n|\n|\r/).slice(0, 6).join('\n').replace(/"[^"]*"/g, ''), sep = null, max = 0;
-  [';', '\t', ','].forEach(function (s) { var n = debut.split(s).length - 1; if (n > max) { max = n; sep = s; } });
-  var rangs = [], rang = [], cell = '', q = false, ferme = function () { rang.push(cell.trim()); cell = ''; };
-  var finLigne = function () { ferme(); if (rang.some(function (x) { return x !== ''; })) rangs.push(rang); rang = []; };
-  for (var i = 0; i < texte.length; i++) {
-    var ch = texte[i];
-    if (q) { if (ch !== '"') cell += ch; else if (texte[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-    else if (ch === '"' && cell.trim() === '') { q = true; cell = ''; }
-    else if (sep && ch === sep) ferme();
-    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texte[i + 1] === '\n') i++; finLigne(); }
-    else cell += ch;
-  }
-  finLigne();
-  return rangs;
-}
-/* Repère les colonnes « Nom », « Prénom » (ou une seule colonne « Élève ») et « Classe » d'après la ligne de titres.
-   Rend { classes: { '3e A': [{ n, p }], '': [élèves sans classe] }, total }. */
+/* Le fichier lui-même est lu par listes-csv.js, commun avec l'espace professeur. */
+/* Rend { classes: { '3e A': [{ n, p }], '': [élèves sans classe] }, total }. */
 function listesDepuisCSV(texte) {
-  var rangs = lireCSV(texte), par = {}, vus = {}, total = 0;
-  if (!rangs.length) return { classes: {}, total: 0 };
-  var iNom = -1, iPrenom = -1, iEleve = -1, iClasse = -1;
-  rangs[0].map(function (x) { return DM.norm(x); }).forEach(function (x, i) {
-    if (/^prenom/.test(x)) { if (iPrenom < 0) iPrenom = i; }
-    else if (/^(eleves?( |$)|nom et prenom|nom prenom|nom de l'eleve|identite)/.test(x)) { if (iEleve < 0) iEleve = i; }
-    else if (/^nom( |$)/.test(x)) { if (iNom < 0) iNom = i; }
-    else if (/^(classe|division)/.test(x)) { if (iClasse < 0) iClasse = i; }
-  });
-  var titres = iNom >= 0 || iEleve >= 0;
-  if (!titres) { if (rangs[0].length >= 2) { iNom = 0; iPrenom = 1; } else iEleve = 0; }
-  rangs.slice(titres ? 1 : 0).forEach(function (r) {
-    var el = iNom >= 0 && iPrenom >= 0 ? { n: propre(r[iNom]), p: propre(r[iPrenom]) } : lireListe(r[iNom >= 0 ? iNom : iEleve] || '')[0];
+  var par = {}, vus = {}, total = 0;
+  LISTES_CSV.lignes(texte).forEach(function (r) {
+    var el = r.entier == null ? { n: propre(r.n), p: propre(r.p) } : lireListe(r.entier)[0];
     if (!el || !el.n || !cleNom(el.n, el.p)) return;
-    var cl = iClasse >= 0 && r[iClasse] ? classeNorm(r[iClasse]) : '';
+    var cl = r.classe ? classeNorm(r.classe) : '';
     if (cl === '?') cl = '';
     var k = cl + '|' + cleNom(el.n, el.p); if (vus[k]) return; vus[k] = 1;
     (par[cl] = par[cl] || []).push(el); total++;
@@ -281,13 +260,9 @@ function avisListe(texte, bon) {
 }
 function importerListeFichier(fichier) {
   if (!fichier) return;
-  var pasCSV = '« ' + fichier.name + ' » n\'est pas un fichier CSV. Dans Pronote ou dans votre tableur, exportez la liste au format CSV — ou copiez les cellules et collez-les dans la liste.';
-  if (/\.(xlsx?|xlsm|ods|numbers|pdf|docx?|odt)$/i.test(fichier.name)) { avisListe(pasCSV); return; }
-  fichier.arrayBuffer().then(function (tampon) {
-    var u = new Uint8Array(tampon);
-    if ((u[0] === 0x50 && u[1] === 0x4B) || (u[0] === 0x25 && u[1] === 0x50)) { avisListe(pasCSV); return; }
-    var r = listesDepuisCSV(decoder(tampon)), nommees = Object.keys(r.classes).filter(Boolean).sort();
-    if (!r.total) { avisListe('Aucun élève reconnu dans « ' + fichier.name + ' ». Le fichier doit contenir une colonne « Nom » et une colonne « Prénom » (ou une seule colonne « Élève »), avec un élève par ligne.'); return; }
+  LISTES_CSV.lire(fichier).then(function (texte) {
+    var r = listesDepuisCSV(texte), nommees = Object.keys(r.classes).filter(Boolean).sort();
+    if (!r.total) { avisListe(LISTES_CSV.VIDE(fichier.name)); return; }
     if (nommees.length >= 2) { choisirListesLues(r, nommees, fichier.name); return; }
     /* une seule classe (ou pas de colonne « Classe ») : la liste est versée dans la boîte, à vérifier puis enregistrer */
     var L = trierListe((r.classes[nommees[0]] || []).concat(nommees.length ? [] : r.classes[''] || []));
@@ -297,7 +272,7 @@ function importerListeFichier(fichier) {
     majInfoListe();
     avisListe('📄 ' + L.length + ' élève' + (L.length > 1 ? 's lus' : ' lu') + ' dans « ' + fichier.name + ' »' + (nommees[0] ? ' (classe ' + nommees[0] + ')' : '') + '. Vérifiez' + ($('#listeClasse').value.trim() ? '' : ', indiquez la classe') + ', puis enregistrez.', true);
     if (!$('#listeClasse').value.trim()) $('#listeClasse').focus();
-  }, function () { avisListe('Impossible de lire « ' + fichier.name + ' ».'); });
+  }).catch(function (e) { avisListe(e.message); });
 }
 /* Le fichier contient plusieurs classes : on choisit lesquelles enregistrer. */
 function choisirListesLues(r, nommees, nomFichier) {
@@ -344,7 +319,7 @@ function proche(a, b) {
 }
 /* Rapproche la liste d'une classe et les copies reçues pour le devoir affiché. */
 function pointage(cl) {
-  var liste = LISTES[cl]; if (!liste || !liste.length) return null;
+  var liste = LISTES[cl] && LISTES[cl].length ? LISTES[cl] : ESPACE.listes[cl]; if (!liste || !liste.length) return null;
   var toutes = dernieres(), libres = toutes.filter(function (c) { return c.c === cl; });
   var lignes = liste.map(function (el) { return { el: el, c: null, approx: false, ailleurs: null }; });
   lignes.forEach(function (x) {
@@ -375,7 +350,7 @@ function carteRendus() {
     if (!pt) { if (cl !== '?') sans.push(cl); return; }
     var nb = pt.lignes.length, manq = pt.manquants, rendu = nb - manq.length, approx = pt.lignes.filter(function (x) { return x.approx; });
     h += '<div class="rendus" data-classe="' + esc(cl) + '"><div class="rendus-t"><span><b>' + esc(cl) + '</b> — ' + rendu + ' devoir' + (rendu > 1 ? 's rendus' : ' rendu') + ' sur ' + nb + ' élève' + (nb > 1 ? 's' : '') + '</span>' +
-      '<span class="sep"></span><button class="btn" data-liste="' + esc(cl) + '">Modifier la liste</button></div>';
+      '<span class="sep"></span>' + (LISTES[cl] && LISTES[cl].length ? '<button class="btn" data-liste="' + esc(cl) + '">Modifier la liste</button>' : '') + '</div>';
     if (!manq.length) h += '<p class="rendus-ok">✅ Tous les élèves de la liste ont rendu leur devoir.</p>';
     else h += '<p class="rendus-manq"><b>' + manq.length + ' élève' + (manq.length > 1 ? 's n\'ont' : ' n\'a') + ' pas rendu :</b> ' +
       manq.map(function (x) { return '<span class="absent-n">' + esc(nomListe(x.el)) + (x.ailleurs ? ' <button class="btn mini" data-ouvrir="' + x.ailleurs._h + '">une copie à ce nom en ' + esc(x.ailleurs.c) + '</button>' : '') + '</span>'; }).join('') +
@@ -621,7 +596,7 @@ function versions(c) { return E.copies.filter(function (x) { return x.eleve === 
    et une classe qui a rendu une copie de ce devoir est toujours concernée. */
 function duNiveau(cl) { var n = /\d/.exec((DEVOIR && DEVOIR.niveau) || ''), c = /^\s*(\d)/.exec(cl || ''); return !n || !c || n[0] === c[1]; }
 function classeConcernee(cl) { return duNiveau(cl) || E.copies.some(function (c) { return c.c === cl; }); }
-function classes() { var s = {}; dernieres().forEach(function (c) { s[c.c] = 1; }); Object.keys(LISTES).forEach(function (cl) { if (LISTES[cl].length && classeConcernee(cl)) s[cl] = 1; }); return Object.keys(s).sort(); }
+function classes() { var s = {}; dernieres().forEach(function (c) { s[c.c] = 1; }); Object.keys(LISTES).forEach(function (cl) { if (LISTES[cl].length && classeConcernee(cl)) s[cl] = 1; }); Object.keys(ESPACE.listes).forEach(function (cl) { if (classeConcernee(cl)) s[cl] = 1; }); return Object.keys(s).sort(); }
 function visibles() {
   var L = dernieres().filter(function (c) { return !E.classe || c.c === E.classe; });
   if (E.cherche) { var x = DM.norm(E.cherche); L = L.filter(function (c) { return DM.norm(c.n + ' ' + c.p).indexOf(x) >= 0; }); }
@@ -647,7 +622,7 @@ function pairesVisibles(L) { return ressemblances().paires.filter(function (p) {
 
 /* ══════════ 4. VUE « CLASSE » ══════════ */
 function vueClasse() {
-  if (!E.copies.length) return accueilVide() + carteRendus();
+  if (!E.copies.length) return carteLigne() + accueilVide() + carteRendus();
   var L = visibles(), tous = dernieres().filter(function (c) { return !E.classe || c.c === E.classe; });
   var fini = tous.filter(function (c) { return c.cor.statut === 't'; }).length;
   var retard = tous.filter(function (c) { return analyse(c).retard; }).length;
@@ -668,7 +643,7 @@ function vueClasse() {
     '<div class="chiffre" data-vue="bilan" style="cursor:pointer" title="Voir le détail dans le bilan"><b>' + pairesVisibles(tous).length + '</b><span>paire' + (pairesVisibles(tous).length > 1 ? 's' : '') + ' de copies qui se ressemblent</span></div></div>';
   if (E.copies.length && (!E.sauvegarde || Date.now() - E.sauvegarde > 7 * 864e5))
     h += '<div class="carte petit" style="margin-bottom:.8rem;border-color:var(--gold)">💾 Les copies et vos corrections sont enregistrées dans ce navigateur, sur cet appareil. ' + (E.sauvegarde ? 'Dernière sauvegarde téléchargée le ' + dateCourte(new Date(E.sauvegarde).toISOString()) + '.' : 'Aucune sauvegarde n\'a encore été téléchargée.') + ' <button class="btn" data-a="sauvegarde">Télécharger une sauvegarde</button></div>';
-  h += carteRendus();
+  h += carteLigne() + carteRendus();
   h += '<div class="outils"><input type="search" id="cherche" placeholder="Chercher un élève…" value="' + esc(E.cherche) + '" aria-label="Chercher un élève">' +
     '<span class="sep"></span><button class="btn fort" data-a="remise" title="Donner à chaque élève le lien de sa copie corrigée">📤 Rendre les copies</button><button class="btn" data-a="pronote" title="Copier les niveaux de compétences pour les coller dans Pronote">📋 Copier vers Pronote</button><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
   var th = function (k, t) { return '<th data-tri="' + k + '"' + (E.tri === k ? ' class="tri"' : '') + '>' + t + '</th>'; };
@@ -694,7 +669,7 @@ function vueClasse() {
 }
 function accueilVide() {
   return '<div class="vide carte"><h2>Aucune copie pour l\'instant</h2>' +
-    '<p>Quand un élève envoie son devoir, vous recevez un mail avec un lien. Cliquez sur ce lien : la copie s\'ajoute ici toute seule.</p>' +
+    '<p>Les copies faites avec le code personnel arrivent ici toutes seules.</p><p>Pour un élève sans code, vous recevez un mail avec un lien : cliquez dessus, et la copie s\'ajoute ici.</p>' +
     '<p>Vous pouvez aussi coller plusieurs liens d\'un coup, ou déposer des fichiers, dans l\'onglet « Import · sauvegarde ».</p>' +
     '<div class="btns"><button class="btn fort" data-a="demo">Essayer avec 5 copies d\'exemple</button><button class="btn" data-vue="donnees">Importer des copies</button></div></div>';
 }
@@ -789,7 +764,7 @@ function coteHTML(c) {
     '<p class="petit" style="margin:.45rem 0"><b>' + pct(a.taux) + '</b> de réussite · ✓ ' + a.nb.ok + ' · ± ' + a.nb.part + ' · ✗ ' + a.nb.ko + ' · ∅ ' + a.nb.nf +
     (a.nb.lire ? ' · <b style="color:#7c3aed">' + a.nb.lire + ' à lire</b>' : '') + '</p>' +
     '<div class="ligne-b">' + Object.keys(STATUTS).map(function (s) { return '<button class="btn' + (c.cor.statut === s ? ' fort' : '') + '" data-statut="' + s + '">' + STATUTS[s] + '</button>'; }).join('') + '</div>' +
-    '<div class="ligne-b"><button class="btn vert" data-a="terminer" style="flex:1">✓ Terminer et passer à la suivante</button></div></div>';
+    '<div class="ligne-b"><button class="btn vert" data-a="terminer" style="flex:1">✓ Terminer et passer à la suivante</button></div><div id="zoneRendre">' + zoneRendre(c) + '</div></div>';
   /* Compétences */
   var avant = anterieurs(c);
   h += '<div class="carte"><h3>Compétences</h3>';
@@ -828,6 +803,14 @@ function coteHTML(c) {
   h += '<div class="ligne-b"><button class="btn" data-a="fiche">🖨 Fiche de retour</button><button class="btn" data-a="retour" title="Lien à transmettre à l\'élève : il ouvre sa copie corrigée complète">🔗 Copier le lien de la copie corrigée</button><button class="btn" data-a="voirEleve" title="Voir la copie corrigée comme l\'élève la verra">👁 Voir comme l\'élève</button><button class="btn danger" data-a="supprimer">Supprimer</button></div></div>';
   return h;
 }
+/* Rendre cette copie sans passer par la liste : seulement si l'élève a un code. */
+function zoneRendre(c) {
+  if (!codeDe(c)) return '';
+  if (REMISE && REMISE.encours) return '<p class="petit rendue">Envoi…</p>';
+  if (c.cor.ligne && aJour(c)) return '<p class="petit rendue">✓ <b>Rendue.</b> L\'élève voit cette correction avec son code.</p>';
+  return '<div class="ligne-b"><button class="btn fort" data-a="rendreUne" style="flex:1">📤 ' + (c.cor.ligne ? 'Rendre la correction modifiée' : 'Terminer et rendre à l\'élève') + '</button></div>';
+}
+function majRendre() { var z = $('#zoneRendre'), c = z && courante(); if (!c) return; var h = zoneRendre(c); if (z._h !== h) { z._h = h; z.innerHTML = h; } }
 function rafraichirCote() {
   var c = courante(), z = $('#cote'); if (!c || !z) return;
   var appr = $('#appr'), actifAppr = document.activeElement === appr, pos = appr ? appr.selectionStart : 0, haut = z.scrollTop;
@@ -1083,10 +1066,28 @@ function vueDonnees() {
     '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici, et elle est protégée par votre mot de passe.</p>' +
     '<div class="remise-b"><button class="btn" data-a="verrouiller">🔒 Verrouiller cet appareil</button></div>' +
     '<p class="petit muet" style="margin-top:.4rem">À utiliser sur un appareil partagé : le mot de passe sera redemandé à la prochaine ouverture. Vos copies restent enregistrées.</p></div>' +
+    carteCorriges() +
     (DEVOIR.archive ? '<div class="carte"><h3>Copies d\'une année passée</h3><p class="petit muet" style="margin-bottom:.6rem">Ce devoir a été refait. Les copies reçues avec son ancienne version, et leurs corrections, restent dans l\'ancienne page de correction, sur ce navigateur.</p>' +
       '<div class="ligne-b"><a class="btn" href="' + esc(DEVOIR.archive.page) + '">' + esc(DEVOIR.archive.nom) + ' →</a></div></div>' : '') +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
     '<div class="ligne-b"><button class="btn" data-a="demo">Ajouter 5 copies d\'exemple</button><button class="btn"' + (nbDemo ? '' : ' disabled') + ' data-a="demoOter">Retirer les copies d\'exemple</button><button class="btn danger" data-a="toutEffacer">Tout effacer…</button></div></div></div>';
+}
+/* Où en est chaque corrigé (dm-corriges.js) */
+function carteCorriges() {
+  var quand = function (id) { return new Date(CORRIGES.ouverture(id)).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  var dit = { ok: function (dv) { return dv.corrige ? '🟠 copié dans votre base, mais encore lisible sur le site' : '🔒 à l\'abri, ouvert aux élèves le ' + quand(dv.id); },
+    absent: function () { return '⚠ pas encore déposé'; }, regles: function () { return '⚠ refusé par Firebase : publiez les nouvelles règles'; }, panne: function () { return '⚠ pas vérifié : le service en ligne ne répond pas'; },
+    '': function () { return ESPACE.etat === 'non' ? 'connectez-vous à Mon espace pour vérifier' : 'vérification…'; } };
+  return '<div class="carte" id="carteCorriges"><h3>Corrigés</h3><p class="petit muet" style="margin-bottom:.6rem">Rangés dans votre base Firebase : les élèves ne peuvent les lire qu\'une fois la date limite passée.</p><div class="corriges-l">' +
+    DEVOIRS.map(function (dv) { var e = CORRIGES.etat(dv.id);
+      return '<div data-corrige="' + dv.id + '"><b>' + esc(dv.nom + ' · ' + dv.niveau) + '</b> <span class="muet">' + dit[e](dv) + '</span>' + (e === 'ok' ? '<button class="btn" data-corrige-copie="' + dv.id + '">⬇ Copie</button>' : '') +
+        (!dv.corrige && (e === 'ok' || e === 'absent') ? '<button class="btn" data-corrige-depot="' + dv.id + '">' + (e === 'ok' ? 'Remplacer…' : 'Déposer…') + '</button>' : '') + '</div>'; }).join('') + '</div></div>';
+}
+function repeindreCorriges() { var z = $('#carteCorriges'); if (z) z.outerHTML = carteCorriges(); }
+function deposerCorrige(id) {
+  var f = document.createElement('input'); f.type = 'file'; f.accept = '.js';
+  f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(devoirDe(id), j); }).then(function () { repeindreCorriges(); toast(id === DM.ID ? 'Corrigé déposé. Rechargez la page pour l\'utiliser.' : 'Corrigé déposé.'); }, function (e) { toast(soucisDepot(e)); }); };
+  f.click();
 }
 function majInfoStock() {
   var z = $('#infoStock'); if (!z || !navigator.storage || !navigator.storage.estimate) return;
@@ -1148,11 +1149,13 @@ function pageEleve() {
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   return new URL(DM.PAGE_ELEVE, local ? location.href : DM.PAGE_PROF).href;
 }
-function lienRetour(c) {
+function objetRetour(c) {
   var a = analyse(c), m = {};
   DM.QUESTIONS.forEach(function (q) { if (a.q[q.id].eff) m[q.id] = a.q[q.id].eff; });
-  var o = { d: DM.ID, v: 2, n: c.n, p: c.p, c: c.c, t: c.t, r: c.r, ae: c.ae, m: m, com: c.cor.com, comp: c.cor.comp, appr: c.cor.appr };
-  return degonfler(JSON.stringify(o)).then(function (b) { return pageEleve() + '#retour=' + b; });
+  return { d: DM.ID, v: 2, n: c.n, p: c.p, c: c.c, t: c.t, r: c.r, ae: c.ae, m: m, com: c.cor.com, comp: c.cor.comp, appr: c.cor.appr };
+}
+function lienRetour(c) {
+  return degonfler(JSON.stringify(objetRetour(c))).then(function (b) { return pageEleve() + '#retour=' + b; });
 }
 /* Le panneau « Rendre les copies » : un lien par élève, à copier ou à partager, avec le pointage de ce qui est remis. */
 /* ══════════ Copier vers Pronote ══════════
@@ -1227,7 +1230,7 @@ function ouvrirRemise() {
   var L = visibles().slice().sort(function (a, b) { return (a.c + ' ' + nomAff(a)).localeCompare(b.c + ' ' + nomAff(b), 'fr'); });
   var finies = L.filter(function (c) { return c.cor.statut === 't'; });
   Promise.all(finies.map(lienRetour)).then(function (liens) {
-    REMISE = { L: L, liens: {}, message: REMISE ? REMISE.message : false };
+    REMISE = { L: L, liens: {}, message: REMISE ? REMISE.message : false, encours: false, souci: '' };
     finies.forEach(function (c, i) { REMISE.liens[c._h] = liens[i]; });
     peindreRemise();
   });
@@ -1235,18 +1238,23 @@ function ouvrirRemise() {
 function peindreRemise() {
   var R = REMISE, finies = R.L.filter(function (c) { return R.liens[c._h]; }), reste = R.L.filter(function (c) { return !R.liens[c._h]; });
   var remis = finies.filter(function (c) { return c.cor.rendu; }).length, partage = !!navigator.share;
-  var h = '<p>Chaque élève reçoit <b>son lien personnel</b>. En l\'ouvrant — sur son téléphone ou sur n\'importe quel appareil — il retrouve sa copie corrigée complète : ses réponses, vos évaluations, vos commentaires, votre appréciation et, une fois la date limite passée, le corrigé.</p>';
+  var avec = finies.filter(codeDe), aRendre = avec.filter(function (c) { return !aJour(c); }), sans = finies.length - avec.length;
+  var h = '<p>L\'élève retrouve sa copie corrigée complète : ses réponses, vos évaluations, vos commentaires, votre appréciation et, une fois la date limite passée, le corrigé.</p>';
+  if (avec.length) h += '<div class="remise-ligne"><p>' + (aRendre.length ? '<b>' + aRendre.length + ' copie' + (aRendre.length > 1 ? 's sont prêtes' : ' est prête') + '.</b> Chaque élève verra la sienne en entrant son code dans le devoir. Aucun nom ne part en ligne : si vous avez écrit son prénom dans un commentaire, il est retiré.' : '<b>✓ Toutes les copies terminées sont en ligne.</b> Chaque élève voit la sienne en entrant son code dans le devoir.') + '</p>' +
+    (aRendre.length ? '<button class="btn fort" data-remise="tout"' + (R.encours ? ' disabled' : '') + '>📤 ' + (aRendre.length > 1 ? 'Rendre les ' + aRendre.length + ' copies' : 'Rendre cette copie') + '</button>' : '') + (R.souci ? '<p class="remise-souci" role="alert">' + esc(R.souci) + '</p>' : '') + '</div>';
+  if (sans) h += '<p>' + (avec.length ? 'Pour les élèves sans code' : 'Chaque élève reçoit <b>son lien personnel</b>') + (avec.length ? ', donnez à chacun <b>son lien personnel</b>.' : ' : il l\'ouvre sur son téléphone ou sur n\'importe quel appareil.') + '</p>';
   if (!finies.length) h += '<p class="remise-vide">Aucune correction n\'est encore marquée « Terminée » : les liens ne sont créés que pour les copies terminées.</p>';
   else {
-    h += '<div class="remise-outils"><span class="remise-nb" id="remiseNb"><b>' + remis + ' / ' + finies.length + '</b> copie' + (finies.length > 1 ? 's remises' : ' remise') + '</span><span class="sep"></span>' +
+    h += '<div class="remise-outils"><span class="remise-nb" id="remiseNb"><b>' + remis + ' / ' + finies.length + '</b> copie' + (finies.length > 1 ? 's remises' : ' remise') + '</span><span class="sep"></span>' + (!sans ? '</div>' :
       '<label class="petit"><input type="checkbox" id="remiseMsg"' + (R.message ? ' checked' : '') + '> ajouter une phrase d\'accompagnement</label>' +
-      '<button class="btn" data-a="liens" title="Un tableau « élève + lien » pour un publipostage">⬇ Tous les liens (tableau)</button></div>';
+      '<button class="btn" data-a="liens" title="Un tableau « élève + lien » pour un publipostage">⬇ Tous les liens (tableau)</button></div>');
     h += '<div class="remise-liste">' + finies.map(function (c) {
       return '<div class="remise-l' + (c.cor.rendu ? ' fait' : '') + '" data-h="' + c._h + '"><div class="remise-n"><b>' + esc(nomAff(c)) + '</b> <small>' + esc(c.c) + '</small>' +
-        '<span class="remise-etat">' + (c.cor.rendu ? '✓ remise le ' + dateCourte(new Date(c.cor.rendu).toISOString()) : '') + '</span></div>' +
+        '<span class="remise-etat">' + (c.cor.rendu ? '✓ remise le ' + dateCourte(new Date(c.cor.rendu).toISOString()) : '') + (codeDe(c) && c.cor.ligne && !aJour(c) ? ' · modifiée depuis' : '') + '</span></div>' +
         '<div class="remise-b"><a class="btn" target="_blank" rel="noopener" href="' + esc(R.liens[c._h]) + '" title="Voir la copie corrigée comme l\'élève la verra">👁 Aperçu</a>' +
+        (codeDe(c) ? (aJour(c) ? '<button class="btn" data-remise="retirer">Ne plus la montrer</button></div></div>' : '<button class="btn fort" data-remise="rendre"' + (R.encours ? ' disabled' : '') + '>' + (c.cor.ligne ? 'Mettre à jour' : 'Rendre') + '</button></div></div>') :
         '<button class="btn fort" data-remise="copier">Copier le lien</button>' + (partage ? '<button class="btn" data-remise="partager">Partager…</button>' : '') +
-        '<button class="btn coche" data-remise="coche" aria-pressed="' + (c.cor.rendu ? 'true' : 'false') + '" title="Marquer comme remise / non remise" aria-label="Copie remise">✓</button></div></div>';
+        '<button class="btn coche" data-remise="coche" aria-pressed="' + (c.cor.rendu ? 'true' : 'false') + '" title="Marquer comme remise / non remise" aria-label="Copie remise">✓</button></div></div>');
     }).join('') + '</div>';
   }
   if (reste.length) h += '<p class="petit muet remise-reste">Correction non terminée (pas encore de lien) : ' + reste.map(function (c) { return '<button class="btn mini" data-ouvrir="' + c._h + '">' + esc(nomAff(c)) + '</button>'; }).join(' ') + '</p>';
@@ -1263,6 +1271,205 @@ function marquerRemise(c, oui) {
   sauver(c);
   if ($('#dlg.remise')) peindreRemise();
 }
+/* ══════════ 10 bis. LES COPIES FAITES AVEC LE CODE PERSONNEL ══════════
+   La base ne connaît que des codes ; les noms viennent de cet ordinateur (espace-prof-noms.js, rempli dans « Mon espace »).
+   Une copie reçue est rangée ici comme les autres. La copie corrigée repart sous le code, sans aucun nom. */
+var ESPACE = { etat: '', eleves: {}, listes: {}, lus: {} }, ECARTEES = [], FB = window.MCVFB || null;
+var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0,   /* copie à ouvrir dès qu'elle est là : lien du mail */
+    eleveAttendu = (/[?&]eleve=([A-Za-z0-9-]{4,30})/.exec(location.search) || [])[1] || '';
+function carteLigne() {
+  if (ESPACE.etat === 'ok') return '<p class="ligne-etat">☁️ Les copies faites avec le code personnel arrivent ici toutes seules' + (CORR.etat === 'ok' ? ', et vos corrections vous suivent sur tous vos appareils' : '') + '.' +
+    (Object.keys(ESPACE.eleves).length && !Object.keys(ESPACE.listes).length ? ' Cet appareil n\'affiche que les codes : la liste des noms est sur votre ordinateur.' : '') + '</p>' +
+    (CORR.etat === 'regles' ? '<div class="carte ligne-etat non">⚠ Vos corrections restent sur cet appareil : pour les retrouver ailleurs, publiez les nouvelles règles Firebase.</div>' : '');
+  if (ESPACE.etat === 'non') return '<div class="carte ligne-etat non">🔑 Pour recevoir les copies faites avec le code personnel, <a href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DM.ID + (EMU ? '&emulateur=1' : '') + (attendue ? '#copie=' + attendue : '')) + (EMU ? '&emulateur=1' : '') + '">connectez-vous à Mon espace</a>. Vous reviendrez ici ensuite.</div>';
+  if (ESPACE.etat === 'panne') return '<div class="carte ligne-etat non">⚠ Les copies faites avec le code ne peuvent pas arriver pour l\'instant : le service en ligne ne répond pas. Rechargez la page plus tard. Les copies déjà reçues sont bien là.</div>';
+  return '';
+}
+function entier(v, max) { v = Math.round(+v); return v > 0 ? Math.min(v, max) : 0; }
+/* Ce texte vient de l'ordinateur de l'élève : on ne garde que ce qui est attendu. */
+function copieEnLigne(id, j) {
+  var o = null; try { o = JSON.parse(j); } catch (e) {}
+  var c = o && typeof o === 'object' && o.c; if (!c || typeof c !== 'object' || !c.r || typeof c.r !== 'object' || isNaN(Date.parse(c.t))) return null;
+  var n = { d: id, t: new Date(c.t).toISOString(), e: entier(c.e, 9) || 1, r: {}, ae: {}, k: {}, tr: {}, ph: [] }, tr = c.tr && typeof c.tr === 'object' ? c.tr : {};
+  Object.keys(c.r).slice(0, 300).forEach(function (k) { if (/^[A-Za-z0-9_]{1,16}$/.test(k) && typeof c.r[k] === 'string') n.r[k] = c.r[k].slice(0, 6000); });
+  DM.COMPETENCES_TOUTES.forEach(function (k) { var v = entier((c.ae || {})[k.k], 4); if (v) n.ae[k.k] = v; });
+  Object.keys(c.k && typeof c.k === 'object' ? c.k : {}).slice(0, 20).forEach(function (k) { if (/^[A-Za-z0-9_-]{1,24}$/.test(k)) n.k[k] = String(c.k[k]).slice(0, 200); });
+  ['o', 's', 'a'].forEach(function (k) { n.tr[k] = entier(tr[k], 1e11); });
+  n.tr.h = [entier((tr.h || [])[0], 1e7), entier((tr.h || [])[1], 1e9)]; n.tr.e = {}; n.tr.f = {};
+  Object.keys(tr.e && typeof tr.e === 'object' ? tr.e : {}).slice(0, 40).forEach(function (k) { if (/^\d{1,2}$/.test(k)) n.tr.e[k] = entier(tr.e[k], 1e7); });
+  Object.keys(tr.f && typeof tr.f === 'object' ? tr.f : {}).slice(0, 100).forEach(function (k) { if (/^[A-Za-z0-9_]{1,16}$/.test(k) && Array.isArray(tr.f[k])) n.tr.f[k] = [0, 1, 2, 3, 4].map(function (i) { return entier(tr.f[k][i], 1e7); }); });
+  var ph = c.ph === 1 ? o.ph : Array.isArray(c.ph) ? c.ph[0] : null;
+  if (typeof ph === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(ph)) n.ph = [ph];
+  return n;
+}
+function marqueEcartee(c) { return c.code + '|' + c.dm + '|' + c.t; }
+function ecarter(L) { L = L.filter(function (c) { return c.code; }); if (L.length) { ECARTEES = ECARTEES.concat(L.map(marqueEcartee)); reglageEcrire('ecartees', ECARTEES); } }
+function recevoir(L) {
+  var ajout = [], retouche = false; ESPACE.eleves = {}; ESPACE.listes = {};
+  L.forEach(function (x) {
+    ESPACE.eleves[x.code] = x; x.cl = x.classe ? classeNorm(x.classe) : '?';
+    if (x.classe && x.n) (ESPACE.listes[x.cl] = ESPACE.listes[x.cl] || []).push({ n: x.n, p: x.p });
+    DEVOIRS.forEach(function (dv) {
+      var f = x.dm[dv.id]; if (!f || typeof f.j !== 'string') return;
+      var cle = x.code + '|' + dv.id, vu = f.n + '|' + x.n + '|' + x.p + '|' + x.cl; if (ESPACE.lus[cle] === vu) return; ESPACE.lus[cle] = vu;
+      var o = copieEnLigne(dv.id, f.j); if (!o || ECARTEES.indexOf(x.code + '|' + dv.id + '|' + o.t) >= 0) return;
+      o.n = x.n || x.code; o.p = x.n ? x.p : ''; o.c = x.cl;
+      var c = versCopie(o), rayon = dv.id === DM.ID ? E.copies : AUTRES; c.code = x.code;
+      var deja = rayon.filter(function (y) { return y.id === c.id || (y.code === x.code && y.t === c.t); })[0];
+      if (deja) { if (deja.code !== x.code || (x.n && deja.eleve !== c.eleve)) { deja.code = x.code; if (x.n) { deja.n = c.n; deja.p = c.p; deja.c = c.c; deja.eleve = c.eleve; Object.keys(deja.cor.com).forEach(function (k) { deja.cor.com[k] = devoiler(deja.cor.com[k], deja); }); deja.cor.appr = devoiler(deja.cor.appr, deja); } bdMettre(deja); retouche = true; } return; }
+      rayon.push(c); bdMettre(c); ajout.push(c);
+    });
+  });
+  Object.keys(ESPACE.listes).forEach(function (cl) { trierListe(ESPACE.listes[cl]); });
+  var ici = ajout.filter(function (c) { return c.dm === DM.ID; }), premier = ESPACE.etat !== 'ok'; ESPACE.etat = 'ok';
+  if (ajout.length || retouche) oublierRessemblances();
+  if (ici.length) toast(ici.length === 1 ? 'Copie reçue : ' + nomAff(ici[0]) + '.' : ici.length + ' copies reçues.');
+  else if (ajout.length) toast(ajout.length + ' copie' + (ajout.length > 1 ? 's reçues' : ' reçue') + ' pour un autre devoir.');
+  recevoirCorrections();
+  if (ouvrirAttendue() || ouvrirAttendu()) return;
+  majRendre();
+  if (ajout.length || retouche || premier) { peindreTitre(); var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
+}
+function brancherEnLigne() {
+  if (!FB) return;
+  var arret = null, arretC = null, poser = function (e) { if (ESPACE.etat === e) return; ESPACE.etat = e; if (ouvrirAttendu()) return; if (E.vue === 'classe' && !$('#dlg')) rendre(); };
+  FB.surEtatProf(function (u, prof) {
+    if (arret) { arret(); arret = null; } if (arretC) { arretC(); arretC = null; }
+    if (!u || !prof) { ESPACE.eleves = {}; CORR.etat = ''; CORR.docs = {}; return poser('non'); }
+    CORRIGES.ranger().then(function (L) { repeindreCorriges(); if (L.indexOf(DM.ID) >= 0) toast('Le corrigé a changé : rechargez la page pour l\'utiliser.'); });
+    arret = FB.ecouterDevoirs(recevoir, function () { poser('panne'); });
+    arretC = FB.ecouterCorrections(function (o) { var premier = CORR.etat !== 'ok'; CORR.docs = o; CORR.etat = 'ok'; recevoirCorrections(); if (premier) repeindreClasse(); },
+      function (e) { CORR.etat = e && e.code === 'permission-denied' ? 'regles' : ''; repeindreClasse(); });
+  }).catch(function () { poser('panne'); });
+}
+/* Le code d'une copie. Pour une copie reçue par mail : l'élève de même nom et de même classe, s'il n'y en a qu'un. */
+function codeDe(c) {
+  if (ESPACE.etat !== 'ok' || c.demo) return '';
+  if (c.code && ESPACE.eleves[c.code]) return c.code;
+  var k = cleNom(c.n, c.p), L = Object.keys(ESPACE.eleves).filter(function (x) { var e = ESPACE.eleves[x]; return e.n && e.cl === c.c && cleNom(e.n, e.p) === k; });
+  return L.length === 1 ? L[0] : '';
+}
+/* ── Les corrections d'un appareil à l'autre ──
+   Chaque correction part, peu après la dernière saisie, dans une case que seul le professeur peut lire. « maj » est l'heure de la
+   dernière saisie, « cor.sync » celle de la dernière version commune : la plus récente l'emporte. Si les deux appareils ont
+   avancé chacun de leur côté, on réunit les deux corrections au lieu d'en perdre une. */
+var CORR = { etat: '', docs: {}, minuterie: null, enRoute: {} };
+function cleCorr(c) { return c.dm + '_' + Date.parse(c.t); }
+function repeindreClasse() { var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
+function corrPourEnvoi(c) {
+  var o = JSON.parse(JSON.stringify(c.cor)); delete o.sync;
+  Object.keys(o.com).forEach(function (k) { o.com[k] = voiler(o.com[k], c); }); o.appr = voiler(o.appr, c); return JSON.stringify(o);
+}
+function corrRecue(c, x) {
+  var o = null; try { o = JSON.parse(x.j); } catch (e) {} if (!o || typeof o !== 'object') return null;
+  ['m', 'com', 'comp'].forEach(function (k) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; });
+  Object.keys(o.com).forEach(function (k) { o.com[k] = devoiler(String(o.com[k]), c); }); o.appr = devoiler(String(o.appr || ''), c); if (!STATUTS[o.statut]) o.statut = 'a';
+  return o;
+}
+function reunir(neuve, vieille) {
+  var o = JSON.parse(JSON.stringify(neuve));
+  ['m', 'com', 'comp'].forEach(function (k) { Object.keys(vieille[k]).forEach(function (q) { if (!o[k][q]) o[k][q] = vieille[k][q]; }); });
+  if (!o.appr.trim()) o.appr = vieille.appr; return o;
+}
+function recevoirCorrections() {
+  if (CORR.etat !== 'ok' || ESPACE.etat !== 'ok') return;
+  var change = [], act = document.activeElement, saisie = act && /^(INPUT|TEXTAREA)$/.test(act.tagName) && act.closest('#vue');
+  E.copies.concat(AUTRES).forEach(function (c) {
+    var k = codeDe(c), x = k && (CORR.docs[k] || {})[cleCorr(c)]; if (!x || typeof x.j !== 'string' || !(x.maj > (c.cor.sync || 0))) return;
+    if (x.maj === c.cor.maj) { c.cor.sync = x.maj; ecrireCopie(c); return; }
+    if (saisie && c.dm === DM.ID) return;   /* une phrase est en train d'être écrite : on attend qu'elle soit finie */
+    var o = corrRecue(c, x); if (!o) return;
+    var ici = c.cor.maj || 0, seul = ici > (c.cor.sync || 0);   /* « seul » : cet appareil a une correction pas encore partagée */
+    if (seul) { o = x.maj > ici ? reunir(o, c.cor) : reunir(c.cor, o); o.maj = Math.max(Date.now(), x.maj + 1); } else o.maj = x.maj;
+    o.sync = x.maj; delete aSauver[c.id]; c.cor = o; CACHE.delete(c); ecrireCopie(c); if (c.dm === DM.ID) change.push(c);
+  });
+  partagerBientot(400);
+  if (!change.length) return;
+  if ($('#dlg.remise')) ouvrirRemise(); else if (!$('#dlg') && !$('#compare') && (E.vue !== 'copie' || change.indexOf(courante()) >= 0)) { var y = window.scrollY; rendre(); window.scrollTo(0, y); }
+}
+document.addEventListener('focusout', function () { setTimeout(recevoirCorrections, 50); });
+function partagerBientot(ms) { if (CORR.etat !== 'ok') return; clearTimeout(CORR.minuterie); CORR.minuterie = setTimeout(partager, ms || 2500); }
+function partager() {
+  clearTimeout(CORR.minuterie); if (CORR.etat !== 'ok' || ESPACE.etat !== 'ok') return;
+  var lots = {};
+  E.copies.concat(AUTRES).forEach(function (c) {
+    if (!c.cor.maj || c.cor.maj <= (c.cor.sync || 0) || CORR.enRoute[c.id] === c.cor.maj) return;
+    var k = codeDe(c); if (k) (lots[k] = lots[k] || []).push(c);
+  });
+  Object.keys(lots).forEach(function (k) {
+    var champs = {}, connu = {}, vus = lots[k].map(function (c) { var maj = c.cor.maj; CORR.enRoute[c.id] = maj; champs[cleCorr(c)] = { j: corrPourEnvoi(c), maj: maj }; connu[cleCorr(c)] = c.cor.sync || 0; return [c, maj]; });
+    var fini = function () { vus.forEach(function (v) { if (CORR.enRoute[v[0].id] === v[1]) delete CORR.enRoute[v[0].id]; }); };
+    FB.poserCorrections(k, champs, connu).then(function () { fini(); vus.forEach(function (v) { if (v[1] > (v[0].cor.sync || 0)) { v[0].cor.sync = v[1]; ecrireCopie(v[0]); } }); }, function (e) {
+      fini(); if (e.code === 'depasse') { setTimeout(recevoirCorrections, 300); return; }
+      if (window.console) console.warn(e); partagerBientot(15000);   /* pas d'Internet : on réessaie */
+    });
+  });
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) partager(); });
+window.addEventListener('online', function () { partagerBientot(500); });
+/* Le lien du mail mène droit à la copie : « #copie=<heure d'envoi> » */
+function ouvrirAttendue() {
+  if (!attendue || !E.copies) return false;
+  var c = E.copies.filter(function (x) { return Date.parse(x.t) === attendue; })[0];
+  if (!c) { if (ESPACE.etat === 'ok') { attendue = 0; toast('Cette copie n\'est plus là.'); } return false; }
+  attendue = 0; montrerCopie(c); return true;
+}
+function montrerCopie(c) { oterDlg(); peindreTitre(); if (E.classe && E.classe !== c.c) E.classe = ''; E.cherche = ''; E.id = c.id; E.qFocus = 0; aller('copie'); }
+/* Depuis la liste des élèves de Mon espace : « ?eleve=<code> » ouvre sa dernière copie. */
+function ouvrirEleve(code) { eleveAttendu = code; if (!ouvrirAttendu()) rendre(); }
+function ouvrirAttendu() {
+  if (!eleveAttendu || !E.copies || (ESPACE.etat !== 'ok' && ESPACE.etat !== 'panne')) return false;
+  var L = E.copies.filter(function (x) { return x.code === eleveAttendu || codeDe(x) === eleveAttendu; }).sort(function (a, b) { return Date.parse(b.t) - Date.parse(a.t); });
+  eleveAttendu = ''; if (!L.length) { toast('Sa copie n\'est pas sur cet appareil.'); aller('classe'); return true; }
+  montrerCopie(L[0]); return true;
+}
+function lireAttendue() {
+  var m = /^#copie=(\d{10,15})$/.exec(location.hash); if (!m) return;
+  attendue = +m[1]; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+/* Le prénom et le nom ne partent jamais en ligne : ils deviennent « ‹L.› » et « ‹M…› », que l'ordinateur retraduit s'il connaît l'élève. */
+function voiler(t, c) {
+  t = String(t || ''); if (c.code && c.n === c.code) return t;
+  [[c.p, 0], [c.n, 1], [String(c.n || '').toUpperCase(), 1], [propreNom(c.n), 1]].forEach(function (v) {
+    var m = v[0]; if (!m || m.length < 2) return;
+    t = t.replace(new RegExp('(^|[^\\p{L}‹])' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\p{L})', 'gu'), function (_, a) { return a + '‹' + m.charAt(0).toUpperCase() + (v[1] ? '…›' : '.›'); });
+  });
+  return t;
+}
+function devoiler(t, c) { return c.code && c.n === c.code ? t : t.replace(/‹\p{L}\.›/gu, c.p || c.n).replace(/‹\p{L}…›/gu, c.n); }
+/* Pour l'élève : « Bravo Léa ! » devient « Bravo ! », « Léa, … » commence sans son prénom, sinon il reste l'initiale. */
+function sansNom(t, c) {
+  var x = '‹(\\p{L})[.…]›';
+  return voiler(t, c).replace(new RegExp('(^|[.!?…]\\s+|\\n)' + x + '\\s*[,:]\\s*(\\S)', 'gu'), function (_, a, i, b) { return a + b.toUpperCase(); })
+    .replace(new RegExp(',?\\s+' + x + '(?=\\s*(?:[,.!?…;:]|$))', 'gu'), '').replace(new RegExp(x, 'gu'), '$1.');
+}
+function propreNom(n) { return String(n || '').toLowerCase().replace(/(^|[^a-zà-öø-ÿ])([a-zà-öø-ÿ])/g, function (_, a, b) { return a + b.toUpperCase(); }); }
+function retourEnLigne(c) {
+  var o = objetRetour(c), com = {}; delete o.n; delete o.p; delete o.c;
+  Object.keys(o.com || {}).forEach(function (k) { com[k] = sansNom(o.com[k], c); }); o.com = com; o.appr = sansNom(o.appr, c);
+  return JSON.stringify(o);
+}
+function empreinte(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length; }
+function aJour(c) { return !!c.cor.ligne && c.cor.ligne === empreinte(retourEnLigne(c)); }
+function rendreEnLigne(L) {
+  if (!REMISE) REMISE = { L: [], liens: {}, message: false, encours: false, souci: '' };
+  if (REMISE.encours) return; REMISE.encours = true; REMISE.souci = ''; if ($('#dlg.remise')) peindreRemise(); else majRendre();
+  var fait = 0;
+  L.reduce(function (suite, c) {
+    return suite.then(function () {
+      var j = retourEnLigne(c), m = {}; m['dmRetour.' + DM.ID] = { j: j, t: c.t, le: FB.horodatage() };
+      return delai(FB.majEleve(codeDe(c), m)).then(function () { c.cor.rendu = Date.now(); c.cor.ligne = empreinte(j); sauver(c); fait++; });
+    });
+  }, Promise.resolve()).then(function () { toast(fait > 1 ? fait + ' copies rendues.' : 'Copie rendue.'); }, soucieux).then(finRemise);
+}
+function retirerEnLigne(c) {
+  var m = {}; m['dmRetour.' + DM.ID] = FB.effacerChamp(); REMISE.souci = '';
+  delai(FB.majEleve(codeDe(c), m)).then(function () { delete c.cor.rendu; delete c.cor.ligne; sauver(c); }, soucieux).then(finRemise);
+}
+/* Sans Internet, Firebase attend sans rien dire : au bout de 15 s, on le signale. */
+function delai(p) { return Promise.race([p, new Promise(function (ok, ko) { setTimeout(function () { ko(new Error('lent')); }, 15000); })]); }
+function soucieux(e) { if (window.console) console.warn(e); REMISE.souci = e && e.code === 'permission-denied' ? 'Firebase a refusé. Reconnectez-vous dans Mon espace, puis réessayez.' : 'Internet ne répond pas. Les copies marquées d\'un ✓ sont bien parties ; réessayez pour les autres.'; }
+function finRemise() { REMISE.encours = false; if ($('#dlg.remise')) peindreRemise(); else if (E.vue === 'classe') rendre(); else { rafraichirCote(); if (REMISE.souci) toast('⚠ ' + REMISE.souci); } }
 /* Un tableau « élève + lien de retour » pour toutes les corrections terminées de la classe affichée. */
 function exporterLiens() {
   var tous = visibles(), L = tous.filter(function (c) { return c.cor.statut === 't'; }), reste = tous.length - L.length;
@@ -1325,6 +1532,8 @@ document.addEventListener('click', function (e) {
   if ((x = t.closest('[data-compare]'))) { var hs = x.dataset.compare.split(','); ouvrirComparaison(copie(hs[0]), copie(hs[1])); return; }
   if (t.id === 'compare' || t.closest('[data-a="fermerCompare"]')) { fermerComparaison(); return; }
   if ((x = t.closest('[data-ouvrir]'))) { fermerComparaison(); oterDlg(); E.id = copie(x.dataset.ouvrir).id; E.qFocus = 0; aller('copie'); return; }
+  if ((x = t.closest('[data-corrige-copie]'))) { telecharger(devoirDe(x.dataset.corrigeCopie).contenu.replace(/^.*\//, '').replace('-contenu', '-corrige'), CORRIGES.texte(x.dataset.corrigeCopie), 'text/javascript'); return; }
+  if ((x = t.closest('[data-corrige-depot]'))) { deposerCorrige(x.dataset.corrigeDepot); return; }
   if ((x = t.closest('[data-liste]'))) { ouvrirListe(x.dataset.liste); return; }
   if ((x = t.closest('[data-pn-col]'))) { copierPronote(x.dataset.pnCol); return; }
   if ((x = t.closest('[data-absents]'))) {
@@ -1333,8 +1542,11 @@ document.addEventListener('click', function (e) {
     return;
   }
   if ((x = t.closest('[data-autre-dm]'))) { changerDevoir(x.dataset.autreDm, '', x.dataset.copie); return; }
+  if ((x = t.closest('[data-remise]')) && x.dataset.remise === 'tout') { rendreEnLigne(REMISE.L.filter(function (c) { return REMISE.liens[c._h] && codeDe(c) && !aJour(c); })); return; }
   if ((x = t.closest('[data-remise]'))) {
     var cR = copie(x.closest('.remise-l').dataset.h), quoi = x.dataset.remise;
+    if (quoi === 'rendre') { rendreEnLigne([cR]); return; }
+    if (quoi === 'retirer') { retirerEnLigne(cR); return; }
     if (quoi === 'coche') marquerRemise(cR, !cR.cor.rendu);
     else if (quoi === 'copier') { copierTexte(texteRemise(cR), 'Lien de ' + nomAff(cR) + ' copié.'); marquerRemise(cR, true); }
     else if (quoi === 'partager') navigator.share({ title: 'Copie corrigée — ' + DM.TITRE_COURT, text: 'Bonjour' + (cR.p ? ' ' + cR.p : '') + ', voici ta copie corrigée du ' + DM.TITRE_COURT + ' :', url: REMISE.liens[cR._h] }).then(function () { marquerRemise(cR, true); }, function () {});
@@ -1372,6 +1584,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'versBilan') window.scrollTo({ top: $('#cote').getBoundingClientRect().top + window.scrollY - $('.barre').offsetHeight - 8, behavior: 'smooth' });
   else if (a === 'prec') allerCopie(-1);
   else if (a === 'suiv') allerCopie(1);
+  else if (a === 'rendreUne' && c) { c.cor.statut = 't'; sauver(c); rendreEnLigne([c]); }
   else if (a === 'terminer' && c) { c.cor.statut = 't'; sauver(c); vider(); toast('Copie de ' + nomAff(c) + ' terminée.'); allerCopie(1); }
   else if (a === 'suggestions' && c) {
     var an = analyse(c); DM.COMPETENCES.forEach(function (k) { if (!c.cor.comp[k.k] && an.comp[k.k].sug) c.cor.comp[k.k] = an.comp[k.k].sug; });
@@ -1402,7 +1615,7 @@ document.addEventListener('click', function (e) {
   }
   else if (a === 'supprimer' && c) {
     if (!window.confirm('Supprimer définitivement la copie de ' + nomAff(c) + ' et sa correction ?')) return;
-    E.copies.splice(E.copies.indexOf(c), 1); delete aSauver[c.id]; bdOter(c.id); E.id = null; oublierRessemblances(); aller('classe');
+    ecarter([c]); E.copies.splice(E.copies.indexOf(c), 1); delete aSauver[c.id]; bdOter(c.id); E.id = null; oublierRessemblances(); aller('classe');
   }
   else if (a === 'qprec') allerQuestion(-1);
   else if (a === 'qsuiv') allerQuestion(1);
@@ -1417,10 +1630,11 @@ document.addEventListener('click', function (e) {
   else if (a === 'importerTexte') extraire($('#zoneColler').value).then(function (o) { var r = importer(o); bilanImport(r); if (r.ajout) aller('classe'); });
   else if (a === 'choisirFichiers') $('#fichiers').click();
   else if (a === 'demo') { var r = importer(copiesExemple()); bilanImport(r); aller('classe'); }
-  else if (a === 'verrouiller') { window.MelAcces.verrouiller(); }
+  else if (a === 'verrouiller') { CORRIGES.oublier(); window.MelAcces.verrouiller(); }
   else if (a === 'demoOter') { E.copies.filter(function (cc) { return cc.demo; }).forEach(function (cc) { bdOter(cc.id); delete aSauver[cc.id]; }); E.copies = E.copies.filter(function (cc) { return !cc.demo; }); E.id = null; oublierRessemblances(); toast('Copies d\'exemple retirées.'); rendre(); }
   else if (a === 'toutEffacer') {
     if (window.prompt('Cette action supprime TOUTES les copies et toutes vos corrections de ce devoir.\nPour confirmer, tapez EFFACER') !== 'EFFACER') return;
+    ecarter(E.copies);
     E.copies.forEach(function (cc) { bdOter(cc.id); }); E.copies = []; aSauver = {}; E.id = null; oublierRessemblances(); toast('Tout a été effacé.'); aller('classe');
   }
   else if (a === 'banque') { E.banque = $('#banqueEdit').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 40); reglageEcrire('banque', E.banque); toast('Commentaires rapides enregistrés.'); }
@@ -1507,6 +1721,7 @@ window.addEventListener('afterprint', function () { $('#impression').innerHTML =
 
 /* ══════════ 13. DÉMARRAGE ══════════ */
 function lireAdresse() {
+  lireAttendue();
   var h = location.hash;
   if (!/^#[cj]=/.test(h)) return Promise.resolve(null);
   return extraire(h).then(function (o) {
@@ -1518,7 +1733,7 @@ function lireAdresse() {
     return r;
   });
 }
-function changerDevoir(id, suite, idCopie) { vider(); location.href = location.pathname + '?dm=' + encodeURIComponent(id) + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || ''); }
+function changerDevoir(id, suite, idCopie) { vider(); var vers = location.pathname + '?dm=' + encodeURIComponent(id) + (/[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '') + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || ''); if (window.MelCadre) location.replace(vers); else location.href = vers; }
 /* Le titre et, s'il y a plusieurs devoirs, la liste pour passer de l'un à l'autre. */
 function peindreTitre() {
   $('#titreDM').textContent = DM.TITRE_COURT + ' · ' + DM.NIVEAU_COURT;
@@ -1532,13 +1747,14 @@ function peindreTitre() {
   }).join('');
 }
 ouvrirBD().then(function (ok) {
-  return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes'), reglageLire('pronote')]);
+  return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes'), reglageLire('pronote'), reglageLire('ecartees')]);
 }).then(function (res) {
   secoursReprendre(res[0] || []);
   (res[0] || []).forEach(function (c) { (c.dm === DM.ID ? E.copies : AUTRES).push(adopter(c)); });
   if (Array.isArray(res[1]) && res[1].length) E.banque = res[1];
   E.sauvegarde = res[2] || 0;
   if (res[4] && typeof res[4] === 'object') LISTES = res[4];
+  if (Array.isArray(res[6])) ECARTEES = res[6];
   if (res[5] && Array.isArray(res[5].codes) && res[5].codes.length === 4) PRONOTE = { codes: res[5].codes.map(String), ne: String(res[5].ne == null ? 'N' : res[5].ne), nr: String(res[5].nr == null ? 'N' : res[5].nr) };
   peindreTitre();
   if (!res[3]) toast('⚠ Ce navigateur refuse d\'enregistrer les copies (navigation privée ?). Elles seront perdues à la fermeture.');
@@ -1551,9 +1767,10 @@ ouvrirBD().then(function (ok) {
   if (voulue) { voulue = decodeURIComponent(voulue[1]); if (E.copies.some(function (c) { return c.id === voulue; })) { E.id = voulue; E.vue = 'copie'; } }
   if (r && r.derniere) { bilanImport(r); E.id = r.derniere.id; E.vue = 'copie'; }
   else if (r) bilanImport(r);
-  rendre();
+  if (!ouvrirAttendue()) rendre();
+  brancherEnLigne();
 });
-window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
+window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { ouvrirAttendue(); if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
+window.__prof = { devoir: function () { return DM.ID; }, ouvrirEleve: ouvrirEleve, liste: function () { oterDlg(); aller('classe'); }, etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();

@@ -231,6 +231,18 @@ test("la validation refuse un succès mal construit, un son sans source et un r�
   assert.ok(errors(r).some((m) => m.includes("bruitage inconnu")));
 
   r = clone();
+  r.audio.decks = { [r.decks.decks[0].id]: { "hit.enemy": "fantome" } };
+  assert.ok(errors(r).some((m) => m.includes("bruitage inconnu")), "un son propre à un personnage doit exister");
+
+  r = clone();
+  r.audio.enemies = { fantome: { "boss.enter": r.audio.sounds[0].id } };
+  assert.ok(errors(r).some((m) => m.includes("identifiant inconnu")), "un son propre à un monstre cite un vrai monstre");
+
+  r = clone();
+  r.audio.sounds[0].source = [r.audio.sources[0].id, "inconnue"];
+  assert.ok(errors(r).some((m) => m.includes("source inconnue")), "un son mélangé cite toutes ses sources");
+
+  r = clone();
   delete r.audio.cues["quiz.correct"];
   assert.ok(errors(r).length > 0, "chaque moment du jeu doit être associé à un son ou à null");
 

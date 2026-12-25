@@ -16,10 +16,11 @@ export const RUN_STATS = [
 /** Ce que le moteur sait mesurer sur TOUTES les parties terminées (plus celle en cours). */
 export const CAREER_STATS = [
   "runs", "wins", "correct", "hinted", "wrong", "answers", "combats", "elites", "bosses", "rooms", "theme_ok",
-  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "daily_streak", "best_daily_streak", "daily_days",
+  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "best_reread", "daily_streak", "best_daily_streak", "daily_days",
+  "foes_met", "foes_beaten",
 ] as const;
 export const SCOPES = ["run", "career"] as const;
-/** Statistiques que l'on peut restreindre à un niveau de classe. */
+/** Statistiques que l'on peut restreindre à un niveau de classe, ou à un deck. */
 export const LEVEL_STATS: Record<(typeof SCOPES)[number], readonly string[]> = { run: ["victory"], career: ["runs", "wins"] };
 
 const Leaf = z.strictObject({
@@ -28,13 +29,15 @@ const Leaf = z.strictObject({
   min: z.number().optional(),
   max: z.number().optional(),
   level: Level.optional(),
+  deck: Id.optional(),
   theme: Id.optional(),
 }).superRefine((c, ctx) => {
   const known: readonly string[] = c.scope === "run" ? RUN_STATS : CAREER_STATS;
   if (!known.includes(c.stat)) ctx.addIssue({ code: "custom", message: `statistique inconnue pour « ${c.scope} » : ${c.stat} (connues : ${known.join(", ")})` });
   if (c.min === undefined && c.max === undefined) ctx.addIssue({ code: "custom", message: "indiquer min et/ou max" });
   if ((c.stat === "theme_ok") !== (c.theme !== undefined)) ctx.addIssue({ code: "custom", message: "« theme » va avec la statistique theme_ok (et seulement elle)" });
-  if (c.level !== undefined && !LEVEL_STATS[c.scope].includes(c.stat)) ctx.addIssue({ code: "custom", message: `« level » n'est possible qu'avec : ${LEVEL_STATS[c.scope].join(", ")}` });
+  if ((c.level ?? c.deck) !== undefined && !LEVEL_STATS[c.scope].includes(c.stat)) ctx.addIssue({ code: "custom", message: `« level » et « deck » ne sont possibles qu'avec : ${LEVEL_STATS[c.scope].join(", ")}` });
+  if (c.level !== undefined && c.deck !== undefined) ctx.addIssue({ code: "custom", message: "choisir « level » OU « deck »" });
 });
 export type ConditionLeaf = z.infer<typeof Leaf>;
 export type Condition = ConditionLeaf | { all: Condition[] } | { any: Condition[] };

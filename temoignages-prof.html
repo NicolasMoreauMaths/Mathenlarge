@@ -4,6 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
+<script src="espace-cadre.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Témoignages de lycéens — Espace professeur | Mathenlarge</title>
@@ -27,6 +28,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .barre .logo{font-family:var(--fD);font-size:1.2rem;font-weight:700}.barre .logo b{color:var(--or)}
 .barre .moi{margin-left:auto;font-size:.85rem;opacity:.8}
 .barre a{color:#fff;font-weight:700;font-size:.85rem;text-decoration:none;opacity:.85}
+.barre a.mon-espace{background:#FFF3CC;color:#141B2F;opacity:1;font-weight:800;border-radius:99px;padding:8px 16px;white-space:nowrap}.barre a.mon-espace:hover{background:#fff}
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:none;font-weight:800;background:var(--violet);color:#fff}
 .btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.btn.sec:hover{background:#F6F7FB;filter:none}
@@ -61,14 +63,15 @@ label.ch textarea{font-weight:500;resize:vertical;min-height:64px}
 </head>
 <body>
 <header class="barre">
-  <div class="logo">🎤 Témoignages <b>de lycéens</b> · espace professeur</div>
+  <a class="mon-espace" href="espace-prof.html">← Mon espace</a>
+  <div class="logo">🎤 Témoignages <b>de lycéens</b></div>
   <a href="lycees-autour.html" target="_blank" rel="noopener">Page élève ↗</a>
-  <a href="mission-cv-prof.html">Mission CV (codes élèves)</a>
   <span class="moi" id="moi"></span>
   <button class="btn petit sec cache" id="deco">Se déconnecter</button>
 </header>
 <div id="app"><p style="padding:40px;color:#5D667A">Chargement…</p></div>
 
+<script src="espace-prof-noms.js"></script>
 <script src="mission-cv-firebase.js"></script>
 <script src="lycees-autour-donnees.js"></script>
 <script>
@@ -76,7 +79,7 @@ label.ch textarea{font-weight:500;resize:vertical;min-height:64px}
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LYCEES = window.LYCEES || [];
+const LYCEES = window.LYCEES || [], NOMS_ELEVES = window.NOMS;
 const NOMS = Object.fromEntries(LYCEES.map(l => [l.id, l]));
 /* Mêmes questions et classes que dans lycees-autour.html. */
 const QUESTIONS = [
@@ -110,7 +113,8 @@ function vueConnexion(){
 function auteur(code){
   if (!(code in eleves)){ eleves[code] = null; MCVFB.eleveOuvrir(code).then(e => { eleves[code] = e || false; dessiner(); }).catch(() => { eleves[code] = false; }); }
   const e = eleves[code], c = e && classes.find(x => x.id === e.classe);
-  return e ? `${esc(e.prenom)} ${esc(e.nom)}${c ? ' (' + esc(c.nom) + ')' : ''}` : e === false ? 'élève supprimé' : '…';
+  const l = NOMS_ELEVES.eleve(code); // le nom vient de cet ordinateur, jamais d'Internet
+  return e ? `${l ? esc(l.p) + ' ' + esc(l.n) : e.nom || e.prenom ? esc(e.prenom) + ' ' + esc(e.nom) : 'élève sans nom sur cet ordinateur'}${c ? ' (' + esc(c.nom) + ')' : ''}` : e === false ? 'élève supprimé' : '…';
 }
 
 function formulaire(t, id){

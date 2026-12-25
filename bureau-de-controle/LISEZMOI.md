@@ -42,7 +42,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | `src/data/visitors.json` | visiteurs, répliques, rendez-vous, objets à acheter |
 | `src/data/household.json` | budget du soir : famille, dépenses, évènements, conséquences |
 | `src/data/story.json` | histoire : intro, gazette, courrier, rencontres, objectifs, fins, épilogue |
-| `src/data/achievements.json` | succès |
+| `src/data/achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -67,6 +67,10 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 - **`directive_tags`** : les codes que la copie permet de contrôler, même si elle est juste. Une copie
   juste sort dès qu'une de ses étiquettes est active ; une copie fausse, seulement si son erreur l'est.
 - **`text`** doit se lire seul. **`math_latex`** (facultatif, sans `$`) est affiché à sa place.
+- **Équations : méthode des flèches.** Le terme à supprimer est entouré avec son signe (`\\boxed{+7}` dans `math_latex`) ;
+  la ligne suivante porte l'opération des deux flèches (`op_left`, `op_right`) et le résultat, sans ligne « 3x = 22 − 7 » :
+  `{ "id": "l2", "text": "3x = 15", "math_latex": "\\boxed{3}x = 15", "op_left": "−7", "op_right": "−7" }`.
+  Les deux flèches ne diffèrent que sur la ligne fautive. Une ligne de développement n'a pas de flèches.
 - **`prompt` et `explanation`** : pour une vraie fraction, écrire les maths entre `$` :
   `Calcule $\\dfrac{3}{10} + \\dfrac{1}{6}$.` Un LaTeX illisible est signalé par le vérificateur.
 - **`student_alias`** : toujours anonyme, au format `Copie #A-14`. Un vrai nom est refusé.
@@ -104,7 +108,8 @@ npm run bank -- import mes-copies.csv
 npm run bank -- export nombres-5e             # exemple rempli, ou banque à retoucher
 ```
 
-Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour à la ligne (`||` écrit une vraie barre, pour un tableau en LaTeX). Les en-têtes
+Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour à la ligne (`||` écrit une vraie barre, pour un tableau en LaTeX). Pour les
+équations, la colonne `flèches` donne une case par ligne : vide, `−7`, ou `−7 ; +7` si la droite diffère. Les en-têtes
 français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
 peuvent rester vides. À la moindre erreur, rien n'est écrit.
 
@@ -148,7 +153,7 @@ quotas, le barème ou les dépenses changent.
 ## Sons et réglages
 
 Bruitages et musiques sont fabriqués par le navigateur (`src/ui/sound.ts`) : aucun fichier audio. Rien ne sonne avant
-le premier clic. Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
+le premier clic, sauf si le navigateur le permet dès l'ouverture (`../son-au-lancement.js`). Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
 
 ## Visiteurs, répliques et objets
 

@@ -56,7 +56,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     if (p?.garde) { const g = p.garde; run.paquet = run.paquet.filter((c) => ctx.critere(g, c.n)); }
     if (p?.copies) for (let n = de; n <= a; n++) if (est(p.copies.nombre, n)) for (let i = 0; i < p.copies.nb; i++) refuge.ajouterCarte(run, n);
     if (p?.pieces) run.pieces += p.pieces;
-    if (p?.compagnon) run.compagnons.push(creerCompagnon(tirer(contenu.compagnons.filter((c) => c.rarete === p.compagnon), rng).id));
+    if (p?.compagnon) run.compagnons.push(creerCompagnon(tirer(contenu.compagnons.filter((c) => c.rarete === p.compagnon && refuge.proposable(run, c)), rng).id));
     if (p?.ameliorees) { const b = p.ameliorees; melanger(run.paquet, rng).slice(0, b.length).forEach((c, i) => { c.bonus = b[i]!; }); }
     return run;
   }
@@ -68,6 +68,8 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
       if (!run.niveaux[c]) run.niveaux[c] = 1;
       if (!run.stats.joues[c]) run.stats.joues[c] = 0;
     }
+    // un compteur ne vaut jamais moins que son départ actuel (Euler commençait à ×1)
+    for (const c of run.compagnons ?? []) { const k = COMPAGNONS[c.id]?.compteur; if (k && !(c.x! >= k.depart)) c.x = k.depart; }
     if (run.manche && !run.manche.tailleMainMax) run.manche.tailleMainMax = run.manche.tailleMain;
     if (run.refuge && !run.refuge.fins) run.refuge.fins = run.refuge.compagnons.map(() => null);
     return run;
@@ -109,11 +111,11 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
   function demarrerEtape(run: Partie, rng?: Rng | null): Manche {
     const rival = rivalDe(run, run.etape), meteo = rival ? null : meteoDe(run, run.etape);
     const a = (rival ? RIVAUX[rival]!.regles : meteo ? METEOS[meteo]!.regles : {}), diff = DIFFICULTES[run.difficulte]!;
-    const echanges = a.echangesFixes ?? partie.echanges + diff.echanges + sommePassifs(run, "echanges") + (a.echanges ?? 0);
-    const pleine = Math.max(partie.mainMinimum, partie.tailleMain + sommePassifs(run, "main") + (a.pousse ? 0 : a.main ?? 0));
+    const echanges = a.echangesFixes ?? partie.echanges + diff.echanges + sommePassifs(run, "echanges", a.endort) + (a.echanges ?? 0);
+    const pleine = Math.max(partie.mainMinimum, partie.tailleMain + sommePassifs(run, "main", a.endort) + (a.pousse ? 0 : a.main ?? 0));
     run.manche = {
       rival, meteo, objectif: objectifDe(run, run.etape), score: 0,
-      cordees: Math.max(1, partie.cordees + sommePassifs(run, "cordees") + (a.cordees ?? 0)), echanges: Math.max(0, echanges),
+      cordees: Math.max(1, partie.cordees + sommePassifs(run, "cordees", a.endort) + (a.cordees ?? 0)), echanges: Math.max(0, echanges),
       tailleMain: a.pousse ? Math.max(partie.mainMinimum, pleine + (a.main ?? 0)) : pleine, tailleMainMax: pleine,
       maxCartes: a.maxCartes || partie.maxJouees, indices: diff.indices, numero: 0, typesJoues: [], dernierType: null, echangesFaits: 0, tri: true,
       pioche: melanger(run.paquet.map((c) => c.uid), rng ?? rngPour(run, "pioche" + run.etape)), main: [],
@@ -121,6 +123,15 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     piocher(run);
     run.phase = "jeu";
     return run.manche;
+  }
+
+  /** Ce que l'équipe apporte dès le début de l'étape (déjà compté) : « Hypatie : +1 échange » */
+  function bonusDeDepart(run: Partie): { i: number; quoi: "main" | "cordees" | "echanges"; n: number }[] {
+    const a = rivalActif(run);
+    return run.compagnons.flatMap((_, i) => {
+      const p = i === 0 && a.endort ? null : effectif(run.compagnons, i)?.def.passif;
+      return (["main", "cordees", "echanges"] as const).flatMap((quoi) => (p?.[quoi] && !(quoi === "echanges" && a.echangesFixes != null) ? [{ i, quoi, n: p[quoi] }] : []));
+    });
   }
 
   /** null si la sélection peut être jouée, sinon la raison */
@@ -142,6 +153,13 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     return top;
   }
 
+  /** Fait grandir les compagnons à compteur réveillés ; renvoie leurs places */
+  function faireGrandir(run: Partie, quand: "finEtape" | "nouvelleCordee"): number[] {
+    const places = run.compagnons.flatMap((c, i) => (COMPAGNONS[c.id]!.compteur?.quand === quand && !(i === 0 && rivalActif(run).endort) ? [i] : []));
+    for (const i of places) grandir(run.compagnons[i]!);
+    return places;
+  }
+
   /** Les cartes marquent dans l'ordre de « uids » */
   function jouer(run: Partie, uids: number[], rng?: Rng | null): Meilleure | null {
     if (refusDeJouer(run, uids)) return null;
@@ -160,7 +178,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     run.stats.cordees++;
     run.stats.total += total;
     if (!run.stats.meilleure || total > run.stats.meilleure.total) run.stats.meilleure = { total, nom: best.nom, ...(best.double && { double: best.double.nom }), cartes: best.cand.cartes.map((c) => c.n) };
-    if (best.premiereFois) run.compagnons.forEach((c, i) => { if (COMPAGNONS[c.id]!.compteur?.quand === "nouvelleCordee" && !(i === 0 && a.endort)) grandir(c); });
+    best.grandis = best.premiereFois ? faireGrandir(run, "nouvelleCordee") : [];
     retirerDeLaMain(m, uids);
     if (a.mainNeuve) { m.pioche = m.pioche.concat(m.main); m.main = []; }
     if (a.demiVie) m.tailleMain = Math.max(Math.min(partie.mainMinimumDemiVie, m.tailleMain), m.tailleMain - 1);
@@ -198,6 +216,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     const interets = Math.min(i.max, Math.floor(run.pieces / i.tranche) * i.pieces);
     ajouter(T("gains.interets", i), interets);
     run.compagnons.forEach((c, q) => {
+      if (q === 0 && rivalActif(run).endort) return;
       const a = effectif(run.compagnons, q), nom = COMPAGNONS[c.id]!.nom;
       for (const e of a?.def.effets ?? []) if (e.quand === "finEtape") ajouter(nom, montant(e.pieces, { pieces: run.pieces, interets, echanges_restants: m.echanges, x: a!.etat.x }));
       const fin = c.fin ? FINITIONS[c.fin] : null;
@@ -210,10 +229,10 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
   function terminerEtape(run: Partie, rng?: Rng | null) {
     const rec = recompenses(run), notes: string[] = [], g = rng ?? rngPour(run, "apres" + run.etape), rival = run.manche!.rival;
     run.pieces += rec.total;
-    for (const c of run.compagnons) {
-      const d = COMPAGNONS[c.id]!;
-      if (d.compteur?.quand === "finEtape") grandir(c);
-      for (const e of d.effets ?? []) {
+    const grandis = faireGrandir(run, "finEtape");
+    run.compagnons.forEach((_, i) => {
+      if (i === 0 && rivalActif(run).endort) return;
+      for (const e of effectif(run.compagnons, i)?.def.effets ?? []) {
         if (e.quand !== "finEtape" || !e.ameliore) continue;
         const libres: Carte[] = run.paquet.filter((x) => !x.bonus);
         if (!libres.length) continue;
@@ -221,12 +240,12 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
         x.bonus = e.ameliore;
         if (e.note) notes.push(gabarit(e.note, { n: x.n }));
       }
-    }
+    });
     if (rival && !run.stats.rivaux.includes(rival)) run.stats.rivaux.push(rival);
     if (run.etape === NB_ETAPES - 1) run.victoire = true;
     run.phase = "bilan";
     run.refuge = refuge.genererRefuge(run, rng);
-    return { ...rec, notes };
+    return { ...rec, notes, grandis };
   }
 
   function etapeSuivante(run: Partie): void {
@@ -237,7 +256,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
   }
 
   return {
-    codeAleatoire, normaliserCode, codeDuJour, nouvellePartie, migrer, trierMain, placerCarte, rangerMain, demarrerEtape, refusDeJouer, utiliserIndice,
+    codeAleatoire, normaliserCode, codeDuJour, nouvellePartie, migrer, trierMain, placerCarte, rangerMain, demarrerEtape, bonusDeDepart, refusDeJouer, utiliserIndice,
     jouer, echanger, etatManche, recompenses, terminerEtape, etapeSuivante,
   };
 }

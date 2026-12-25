@@ -1,0 +1,138 @@
+// ============================================
+//   ateliers.js — La liste des ateliers de l'accueil
+//
+//   AJOUTER UN ATELIER : ajouter une ligne dans ATELIERS, à la place voulue
+//   (l'ordre de la liste est l'ordre d'affichage), et déposer son image dans
+//   ateliers-affiches/ (640 × 740 px, .webp, le sujet plutôt vers le bas : le
+//   titre se pose en haut). Pour une affiche animée, voir ateliers-affiches.js.
+//
+//   nom, phrase  : ce que l'élève lit sur la carte
+//   url          : la page du jeu
+//   affiche      : le nom de l'image, sans « .webp », ou de l'affiche animée
+//   classes      : les classes concernées ; TOUTES si le jeu va à tout le monde
+//   special      : (facultatif) étiquette dorée, ex. 'Spécial 3e'
+//   coeur        : (facultatif) true pour un coup de cœur : grande affiche, en
+//                  tête de l'étagère. En garder deux ou trois au plus.
+//   nouveau      : (facultatif) true pour l'étiquette « Nouveau »
+//   apresChoix   : (facultatif) true : visible seulement une fois la classe
+//                  choisie (jeu d'horreur : pas de 6e qui tombe dessus)
+//
+//   Un jeu lié à un chapitre n'est PAS un atelier : il se range dans data.js.
+// ============================================
+(function () {
+    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc'];
+    var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
+
+    window.ATELIERS = [
+        { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
+        { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
+        // Les deux autres histoires de La dernière ombre. Les 3e les choisissent aussi dans le jeu.
+        { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },
+        { nom: 'Heure de colle', phrase: 'Trouve sa règle, puis cache-toi avant que M. Malice arrive.', url: 'la-derniere-ombre/heure-de-colle.html', affiche: 'heure-de-colle', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true, nouveau: true },
+        { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
+        { nom: 'CalculWare !', phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
+        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
+        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', affiche: 'geometrie', classes: COLLEGE },
+        { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
+        { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
+        { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', affiche: 'cordee', classes: COLLEGE, coeur: true },
+        { nom: "Click'Maths", phrase: 'Clique, calcule juste et passe en classe supérieure.', url: 'click-maths.html', affiche: 'click-maths', classes: COLLEGE },
+        { nom: 'La Pause Maths', phrase: 'Relève les défis et allume les étoiles de ton ciel.', url: 'pause-maths-defis.html', affiche: 'pause-maths', classes: ['4eme', '3eme'] },
+        { nom: 'Échecs', phrase: 'Des leçons pour débuter et 20 niveaux.', url: 'jeu_echecs.html', affiche: 'echecs', classes: TOUTES },
+        { nom: 'Le Cube', phrase: 'Tutoriel, mode rythme et défi du jour.', url: 'jeu_cube.html', affiche: 'cube', classes: TOUTES }
+    ];
+
+    // ============================================
+    //   Classe choisie par l'élève
+    //   <html data-classe="3eme"> : ateliers.css n'affiche plus que ce niveau.
+    //   <html data-vue="ateliers"> : la salle des ateliers (adresse #ateliers).
+    //   Ce fichier est lu dans le <head> : la page s'affiche directement au bon niveau.
+    //   Lien direct pour une classe : mathenlarge.fr/?classe=3e
+    // ============================================
+    var CLE = 'mathenlarge_classe';
+    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
+    var racine = document.documentElement;
+
+    function normaliser(texte) {
+        var t = String(texte || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        var m = /^([3-6])e(me)?$/.exec(t);
+        if (m) return m[1] + 'eme';
+        if (/^2n?de?$/.test(t)) return '2nde';
+        if (/^1(re|ere|erestc)$/.test(t)) return '1erestc';
+        return '';
+    }
+    function poser(niv) {
+        if (COURTS[niv]) racine.setAttribute('data-classe', niv);
+        else racine.removeAttribute('data-classe');
+    }
+    function poserVue() {
+        if (location.hash === '#ateliers') racine.setAttribute('data-vue', 'ateliers');
+        else racine.removeAttribute('data-vue');
+    }
+
+    window.mlClasse = {
+        cle: CLE,
+        courts: COURTS,
+        actuelle: function () { return racine.getAttribute('data-classe') || ''; },
+        poser: poser,
+        poserVue: poserVue,
+        // Retenue le temps de la visite seulement : voir retourDansLeSite()
+        retenir: function (niv) {
+            try { if (COURTS[niv]) sessionStorage.setItem(CLE, niv); else sessionStorage.removeItem(CLE); } catch (e) {}
+        }
+    };
+
+    // ============================================
+    //   Ateliers déjà lancés sur cet appareil : { adresse: date du dernier lancement }
+    //   Les derniers passent en tête avec « Continuer » (chaque jeu garde lui-même la partie).
+    // ============================================
+    var CLE_LANCES = 'mathenlarge_ateliers_lances';
+    function lances() {
+        try { return JSON.parse(localStorage.getItem(CLE_LANCES)) || {}; } catch (e) { return {}; }
+    }
+    window.mlAteliers = {
+        noter: function (url) {
+            var l = lances();
+            l[url] = Date.now();
+            try { localStorage.setItem(CLE_LANCES, JSON.stringify(l)); } catch (e) {}
+        },
+        // Les ateliers d'une classe ('' = tout voir), dans l'ordre d'affichage :
+        // les deux derniers lancés, les coups de cœur, puis la liste
+        pour: function (niv) {
+            var l = lances();
+            var liste = window.ATELIERS.filter(function (a) { return niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix; });
+            var repris = liste.filter(function (a) { return l[a.url]; })
+                .sort(function (a, b) { return l[b.url] - l[a.url]; }).slice(0, 2);
+            var autres = liste.filter(function (a) { return repris.indexOf(a) < 0; });
+            return repris.map(function (a) { return { atelier: a, repris: true }; })
+                .concat(autres.filter(function (a) { return a.coeur; }), autres.filter(function (a) { return !a.coeur; }))
+                .map(function (x) { return x.atelier ? x : { atelier: x, repris: false }; });
+        }
+    };
+
+    // Par défaut, l'accueil montre toutes les classes. La classe choisie n'est gardée
+    // que si l'élève revient d'une page du site (un jeu, un exercice…), pas s'il ouvre
+    // ou recharge l'accueil.
+    function retourDansLeSite() {
+        var nav = performance.getEntriesByType('navigation')[0];
+        var type = nav ? nav.type : 'navigate';
+        return type === 'back_forward' || (type === 'navigate' && document.referrer.indexOf(location.origin + '/') === 0);
+    }
+
+    var demandee = '';
+    try {
+        var params = new URLSearchParams(location.search);
+        if (params.has('classe')) {
+            demandee = normaliser(params.get('classe'));
+            params.delete('classe');
+            var reste = params.toString();
+            history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + location.hash);
+            if (demandee) window.mlClasse.retenir(demandee);
+        }
+        localStorage.removeItem(CLE);   // ancienne version : la classe restait d'une visite à l'autre
+        if (!demandee && retourDansLeSite()) demandee = normaliser(sessionStorage.getItem(CLE));
+        if (!demandee) window.mlClasse.retenir('');
+    } catch (e) {}
+    poser(demandee);
+    poserVue();
+})();

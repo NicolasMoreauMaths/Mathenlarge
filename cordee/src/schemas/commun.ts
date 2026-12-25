@@ -32,7 +32,7 @@ export type CritereNombre = z.infer<typeof CritereNombre>;
 /** Toutes les conditions indiquées doivent être vraies en même temps. */
 export const Condition = z.strictObject({
   nombre: CritereNombre.optional().describe("le nombre de la carte"),
-  cordee: z.union([Id, z.array(Id).min(1)]).optional().describe("le type de la cordée jouée"),
+  cordee: z.union([Id, z.array(Id).min(1)]).optional().describe("un des types que forment les cartes de la cordée, même si un autre donne le barème"),
   cartes: z.union([EntierPositif, Bornes]).optional().describe("le nombre de cartes de la cordée"),
   formule: Formule.optional(),
   chance: Part.optional().describe("0.5 : une chance sur deux"),

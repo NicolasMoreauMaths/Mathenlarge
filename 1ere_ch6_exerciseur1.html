@@ -252,6 +252,7 @@ table.t.pick.locked td.c{pointer-events:none}
   .topbar .ttl small{font-size:.6rem!important;letter-spacing:.03em!important}
 }
 </style>
+<link rel="stylesheet" href="coup-de-pouce.css">
 </head>
 <body>
 
@@ -508,6 +509,7 @@ $('#corrBtn').addEventListener('click', () => {
 $('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
 $('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
 document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
   if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
   if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
   e.preventDefault();
@@ -693,7 +695,7 @@ const MODES = [
   {
     id: 'racine', title: 'Exposant 1/n', sub: 'a^(1/2) et a^(1/3) dans les cas « ronds ».', n: 10,
     gen() { const n = pick([2, 3]); const a = n === 2 ? pick([4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144]) : pick([8, 27, 64, 125, 216]); return { n, a, ans: Math.round(Math.pow(a, 1 / n)), _label: `${a}^(1/${n})` }; },
-    render(q, w) { w.innerHTML = `<p class="prompt">Que vaut ${pw(q.a, '1/' + q.n)} ?</p><p class="note" style="text-align:center">Cherche le nombre positif dont le ${q.n === 2 ? 'carré' : 'cube'} vaut ${q.a}.</p><div class="row"><span class="lab">${pw(q.a, '1/' + q.n)} =</span>${I('rc')}</div>`; },
+    render(q, w) { w.innerHTML = `<p class="prompt">Que vaut ${pw(q.a, '1/' + q.n)} ?</p><div class="row"><span class="lab">${pw(q.a, '1/' + q.n)} =</span>${I('rc')}</div><details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Un exposant de la forme 1/<i>n</i> annule la puissance <i>n</i>. Quelle question peux-tu alors te poser ?</div></details>`; },
     check(q) {
       const v = val('rc'); if (mk('rc', near(v, q.ans))) return { s: 'ok', msg: this.expl(q) };
       return { s: 'no', msg: v != null && near(v, q.a / q.n) ? `L'exposant 1/${q.n} ne veut pas dire « diviser par ${q.n} » : cherche un nombre qui, ${q.n === 2 ? 'au carré' : 'au cube'}, redonne ${q.a}.` : v != null ? `${fmt(v)}<sup>${q.n}</sup> = ${fmt(Math.pow(v, q.n))}, pas ${q.a}. Essaie un autre nombre.` : 'Donne un nombre.' };
@@ -704,7 +706,7 @@ const MODES = [
   {
     id: 'tauxMoyen', calc: true, title: 'Taux d\'évolution moyen', sub: 'Répartir un coefficient sur plusieurs périodes.', n: 8,
     gen() { const k = pick([1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.8, 2, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9]), n = rnd(2, 6); const c = Math.pow(k, 1 / n); return { k, n, c, t: c - 1, ctx: pick(CTX_TAUX[k < 1 ? 'dec' : 'inc'])(k, n), _label: `k = ${fmt(k)} en ${n} périodes` }; },
-    render(q, w) { w.innerHTML = `<div class="ctx">${q.ctx}</div><div class="chain">${Array.from({ length: q.n }, () => '<span class="b">× (1 + <i>t</i>)</span>').join(' ')} <span>= × ${fmt(q.k)}</span></div>`; addStep('Étape 1 · Coefficient multiplicateur par période', `<p class="note">On pose (1 + <i>t</i>)<sup>${q.n}</sup> = ${fmt(q.k)}, on isole 1 + <i>t</i> = ${pw(q.k, '1/' + q.n)}. Calculatrice (🔢 ci-dessous) : ${fmt(q.k)}, touche x<sup>y</sup>, puis 1, touche <sup>a</sup>⁄<sub>b</sub>, ${q.n}, et =.</p><div class="row"><span class="lab">1 + <i>t</i> ≈</span>${I('tc', '', 'w')}</div>`); },
+    render(q, w) { w.innerHTML = `<div class="ctx">${q.ctx}</div><div class="chain">${Array.from({ length: q.n }, () => '<span class="b">× (1 + <i>t</i>)</span>').join(' ')} <span>= × ${fmt(q.k)}</span></div>`; addStep('Étape 1 · Coefficient multiplicateur par période', `<div class="row"><span class="lab">1 + <i>t</i> ≈</span>${I('tc', '', 'w')}</div><details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Le même coefficient est appliqué plusieurs fois : quelle puissance de (1 + <i>t</i>) apparaît ? Quel exposant permet d'annuler cette puissance ?<br>À la calculatrice (🔢 ci-dessous), un exposant s'écrit avec la touche x<sup>y</sup> et une fraction avec la touche <sup>a</sup>⁄<sub>b</sub>.</div></details>`); },
     check(q) {
       if (stepCount() === 1) {
         const v = val('tc');

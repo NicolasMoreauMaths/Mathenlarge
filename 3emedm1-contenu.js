@@ -7,7 +7,7 @@
    l'espace de correction (dm-prof.html), comme les autres devoirs.
 
    Les réponses attendues ne sont PAS dans ce fichier : elles sont dans
-   3emedm1-corrige.js, que la page élève ne charge qu'après la date limite.
+   la base du professeur, qui ne les ouvre aux élèves qu'à la date limite (dm-corriges.js).
    ══════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -141,7 +141,6 @@ DM.definir({
      Date limite = fin de la première semaine de la rentrée (le jeudi 11 novembre est férié). */
   DEADLINE: '2027-11-12T20:00:00+01:00',   /* ← la SEULE ligne à changer pour déplacer la date limite */
   PAGE_ELEVE: '3emedm1-eleve.html',
-  CORRIGE: '3emedm1-corrige.js',
   FICHIER: 'DM1',                /* début du nom des fichiers téléchargés */
   PHOTO_AIDE: 'par exemple tes calculs au brouillon',
 

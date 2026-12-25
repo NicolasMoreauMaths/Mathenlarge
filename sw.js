@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v287';
+const CACHE_NAME = 'mathenlarge-v337';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -16,6 +16,8 @@ const URLS_TO_CACHE = [
   "retravailler.html",
   "onglets-reviser.js",
   "margot.webp",
+  "margot-animee.js",
+  "deco/margot/expressions.webp",
   "brevet-mobile.js",
   "largeur-mobile.js",
   "saisie-maths.js",
@@ -24,7 +26,16 @@ const URLS_TO_CACHE = [
   "katex/contrib/auto-render.min.js",
   "atelier-geo.css",
   "atelier-geo.js",
+  "orientation.js",
   "data.js",
+  "ateliers.js",
+  "xp-ateliers.js",
+  "garder-partie.js",
+  "son-au-lancement.js",
+  "ateliers.css",
+  "coup-de-pouce.css",
+  "ateliers-affiches.js",
+  "ateliers-affiches.css",
   "imprimer.js",
   "indices.js",
   "sauvegarde.js",
@@ -33,7 +44,9 @@ const URLS_TO_CACHE = [
   "confort.js",
   "traduction.js",
   "curseur.js",
+  "decos-animees.js",
   "corrections.js",
+  "fiche-theme.js",
   "logo-saison.js",
   "logo/mathenlarge.svg",
   "logo/mathenlarge-entete.svg"
@@ -182,6 +195,14 @@ self.addEventListener('fetch', event => {
   // Ses 700 images seraient redemandées une à une à chaque partie, ses musiques sont lues par
   // morceaux, et ses scripts portent déjà un numéro de version.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
+  // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
+  // La Grande Plongée (dossier grande-plongee/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/grande-plongee/')) return;
+  // Espresso & Équations (dossier espresso-et-equations/) : pareil, il a son propre cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
+  // CalculWare ! (dossier calculware/) : pareil, il a son propre cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.
@@ -192,6 +213,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(policeGoogle(event.request, url));
     return;
   }
+  // Travaux en ligne des élèves (Firebase) : toujours lus directement, jamais par ce cache.
+  if (url.hostname.endsWith('.googleapis.com')) return;
 
   if (isNetworkFirst(url.pathname)) {
     // Network First : réseau en priorité, cache en fallback

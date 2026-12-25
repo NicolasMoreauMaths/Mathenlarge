@@ -6,6 +6,7 @@ import type { TextKey } from "../app.ts";
 import { isTouch } from "../device.ts";
 import { h } from "../dom.ts";
 import { icon } from "../icons.ts";
+import { onSite } from "../site.ts";
 import { listenTo, speak, voiceOffer } from "../voice.ts";
 import { openCase } from "./play.ts";
 import { showTitle } from "./title.ts";
@@ -34,7 +35,7 @@ export function openAchievements(): void {
   sheet("achievements", T("achievements.title"), [h("h2", {}, T("achievements.title")), h("p", { class: "lead" }, T("achievements.count", { n: won.length, total: achievements.length })),
     h("ul", { class: "medals" }, achievements.map((a) => {
       const done = won.includes(a.id), { value, target } = achievementProgress(a, game.progress, cases);
-      return h("li", { class: done ? "done" : "" }, h("span", { class: "medal" }, icon(a.icon)), h("div", {}, h("h3", {}, a.name), h("p", {}, a.description),
+      return h("li", { class: done ? "done" : "" }, h("span", { class: "medal" }, icon(a.icon)), h("div", {}, h("h3", {}, a.name), h("p", {}, a.description, onSite() && h("b", {}, ` ${T("achievements.site_xp", { n: a.site_xp })}`)),
         done ? h("p", { class: "tag" }, icon("check"), T("achievements.done")) : h("p", { class: "gauge" }, h("progress", { max: target, value, "aria-label": a.name }), T("achievements.progress", { value, target }))));
     }))]);
 }
@@ -50,12 +51,12 @@ export function openSettings(): void {
     const out = h("output", {}, Math.round(game.settings[key] * 100) + " %");
     return h("label", { class: "row" }, h("span", {}, T(label)), h("input", { type: "range", min, max, step, value: game.settings[key], oninput: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); out.textContent = Math.round(v * 100) + "\u00a0%"; game.changeSettings({ [key]: v }); }, onchange: () => { if (key !== "move_sensitivity") game.cue("click"); } }), out);
   };
-  const check = (key: "muted" | "read_aloud" | "typewriter" | "reduced_motion" | "minimap", label: TextKey) => h("label", { class: "row check" }, h("span", {}, T(label)), h("input", { type: "checkbox", role: "switch", checked: game.settings[key] ?? false, onchange: (e: Event) => game.changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }));
+  const check = (key: "muted" | "read_aloud" | "typewriter" | "reduced_motion" | "effects" | "minimap", label: TextKey) => h("label", { class: "row check" }, h("span", {}, T(label)), h("input", { type: "checkbox", role: "switch", checked: key === "effects" ? game.settings.effects !== false : game.settings[key] ?? false, onchange: (e: Event) => game.changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }));
   const pick = <K extends "text_speed" | "controls">(key: K, label: TextKey, options: Settings[K][]) => h("fieldset", { class: "row" }, h("legend", {}, T(label)), h("div", { class: "segments" }, options.map((o) => h("label", {}, h("input", { type: "radio", name: key, value: o, checked: game.settings[key] === o, onchange: () => game.changeSettings({ [key]: o }) }), h("span", {}, T(`settings.${o}`))))));
   sheet("settings", T("settings.title"), [h("h2", {}, T("settings.title")), ...(game.investigation ? [h("button", { type: "button", class: "btn small leave", onclick: leave }, icon("back"), T("hud.leave"))] : []),
     h("div", { class: "settings-grid" },
       h("section", {}, h("h3", {}, T("settings.sound")), range("music_volume", "settings.music", 0, 1, 0.05), range("ambience_volume", "settings.ambience", 0, 1, 0.05), range("sfx_volume", "settings.sfx", 0, 1, 0.05), check("muted", "settings.muted"), check("read_aloud", "settings.read_aloud"), h("p", { class: "aside no-voice" }, T("settings.no_voice"))),
-      h("section", {}, h("h3", {}, T("settings.display")), check("typewriter", "settings.typewriter"), pick("text_speed", "settings.text_speed", ["slow", "normal", "fast"]), check("reduced_motion", "settings.reduced_motion"), check("minimap", "settings.minimap")),
+      h("section", {}, h("h3", {}, T("settings.display")), check("typewriter", "settings.typewriter"), pick("text_speed", "settings.text_speed", ["slow", "normal", "fast"]), check("reduced_motion", "settings.reduced_motion"), check("effects", "settings.effects"), check("minimap", "settings.minimap")),
       h("section", {}, h("h3", {}, T("settings.moves")), !isTouch() && pick("controls", "settings.controls", ["both", "keyboard", "pointer"]), range("move_sensitivity", "settings.sensitivity", 0.5, 1.5, 0.1)),
       h("section", {}, h("h3", {}, T("settings.data")), game.save.persistent && h("p", { class: "aside" }, T("settings.auto")), game.investigation && h("button", { type: "button", class: "btn small ghostly", onclick: () => confirmReplay(inv().case.id) }, T("closing.replay")), h("button", { type: "button", class: "btn small danger", onclick: () => confirm(T("settings.reset"), T("settings.reset_text"), T("settings.reset_confirm"), () => { game.resetProgress(); showTitle(); toast("plain", h("p", {}, T("settings.reset_done"))); }) }, T("settings.reset"))),
     ),

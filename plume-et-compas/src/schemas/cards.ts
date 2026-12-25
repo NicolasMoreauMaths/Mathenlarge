@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CardRarity, CardType, Id, NonNegInt, Text } from "./common.ts";
 import { CombatEffect } from "./effects.ts";
 
-export const CARD_KEYWORDS = ["exhaust", "ethereal", "innate", "retain", "unplayable"] as const;
+export const CARD_KEYWORDS = ["exhaust", "ethereal", "innate", "retain", "unplayable", /** se joue avec toute l'encre restante (son effet spend_energy la dépense) */ "all_energy"] as const;
 export const CardKeyword = z.enum(CARD_KEYWORDS);
 
 export const CardTargeting = z.enum(["enemy", "all_enemies", "self", "none"]);
@@ -24,6 +24,10 @@ export const CardDef = z.strictObject({
   target: CardTargeting,
   /** Étiquettes pédagogiques : désignent les banques d'exercices tirées quand la carte est jouée. */
   tags: z.array(Id),
+  /** Deck auquel la carte est réservée (voir decks.json) ; absent : tous les decks peuvent la trouver. */
+  deck: Id.optional(),
+  /** façon de jouer à laquelle la carte appartient, parmi celles de son deck (decks.json, styles) */
+  style: Id.optional(),
   effects: z.array(CombatEffect),
   /** Effets bonus appliqués seulement en cas de bonne réponse (« Combo Précision »). */
   combo: z.array(CombatEffect).optional(),

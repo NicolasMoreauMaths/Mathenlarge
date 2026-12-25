@@ -3,6 +3,7 @@ import { mettreEnPage } from "../engine/ecriture.ts";
 import { remplir } from "../engine/formule.ts";
 import { depuisCode, versCode } from "../engine/sauvegarde.ts";
 import { $, P, defis, R, blocMethode, contenu, illustrer, image, message, poser, reponseEcrite, t } from "./contexte.ts";
+import { crediterSucces, surLeSite } from "./site.ts";
 import { bruit } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
@@ -20,7 +21,7 @@ function afficherSucces(): void {
   $("ach").textContent = t("carnet.succes_total", { n: P.s.ach.length, total: contenu.succes.length });
   $("achl").innerHTML = contenu.succes.map((x) => {
     const gagne = P.s.ach.includes(x.place);
-    return `<div class="ach${gagne ? " on" : ""}"><img src="${image("medaille")}" alt="${t(gagne ? "carnet.succes_gagne" : "carnet.succes_cache")}" loading="lazy" width="320" height="320"><b>${x.nom}</b><small>${x.description}</small></div>`;
+    return `<div class="ach${gagne ? " on" : ""}"><img src="${image("medaille")}" alt="${t(gagne ? "carnet.succes_gagne" : "carnet.succes_cache")}" loading="lazy" width="320" height="320"><b>${x.nom}</b><small>${x.description}</small>${surLeSite() ? `<small><b>${t("carnet.succes_xp", { n: x.xpSite })}</b></small>` : ""}</div>`;
   }).join("");
 }
 export function afficherErreurs(): void {
@@ -34,10 +35,11 @@ export function afficherCarnet(): void { afficherCompetences(); afficherSucces()
 
 /** Appelé en continu : annonce les succès qui viennent d'être obtenus */
 export function surveillerSucces(): void {
-  const { noms, etoiles } = P.verifierSucces();
+  const avant = P.s.ach.length, { noms, etoiles } = P.verifierSucces();
   if (!noms.length && !etoiles) return;
   bruit("succes");
-  message([noms.length ? t("message.succes", { noms: noms.join(", ") }) : "", etoiles ? t("message.etoiles", { n: etoiles }) : ""].filter(Boolean).join(" · "));
+  const xp = crediterSucces(P.s.ach.slice(avant));
+  message([noms.length ? t("message.succes", { noms: noms.join(", ") }) : "", etoiles ? t("message.etoiles", { n: etoiles }) : "", xp ? t("carnet.succes_xp", { n: xp }) : ""].filter(Boolean).join(" · "));
   afficherSucces(); afficherCompetences(); enregistrer();
 }
 

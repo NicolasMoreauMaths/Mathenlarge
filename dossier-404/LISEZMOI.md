@@ -31,7 +31,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/voices.json` | la lecture à voix haute : voix préférées, façon de dire les symboles et les unités |
 | `src/data/mystery.json` | les pages du dossier 404 : dans quelle enquête, derrière quel objet, et combien il en faut pour la dernière enquête |
 | `src/data/career.json` | les points, les grades, le bureau du joueur, ses décors et ses souvenirs |
-| `src/data/achievements.json` | les succès et leurs conditions |
+| `src/data/achievements.json` | les succès et leurs conditions (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `src/data/rules.json` | l'équilibrage : vitesses, pénalités, limites des rangs, accusation |
 | `src/data/audio.json` | les recettes des musiques, ambiances et bruitages (aucun fichier son) |
 | `src/data/settings.json` | les réglages de départ du joueur |
@@ -39,6 +39,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/texts.json` | tous les mots de l'interface |
 | `src/data/guide.json` | les bulles d'aide de la toute première partie, dans l'ordre |
 | `src/data/lights.json` | les meubles qui éclairent, et comment |
+| `src/data/moods.json` | les ambiances : lumière du dehors, brouillard, pluie, neige, orage, lune, lucioles, lampe de poche. Chaque enquête en choisit une (`ambience.mood`) |
 | `src/data/sprites.json` | la liste des images, écrite par l'atelier : ne pas la modifier à la main |
 | `src/schemas/` | la forme exacte de chaque fichier, champ par champ |
 | `src/content/` | lecture, calculs et vérifications |
@@ -70,6 +71,13 @@ Pour ajouter une image, il faut Python avec `bpy` (Blender), Pillow et numpy, et
 2. lancer `objets.py`, `personnages.py` ou `textures.py` (l'usage est en tête de chaque fichier) ;
 3. lancer `manifeste.py`, qui range les images et met `sprites.json` à jour ;
 4. si l'objet sert de souvenir, lancer `vignettes.py`, qui le recadre pour l'accueil et le bilan.
+
+## Les lumières
+
+`world/ambience.ts` confie le décor à la carte graphique (WebGL 2), qui y ajoute les lampes et leurs ombres, la météo et la lampe de poche.
+Le jeu garde son dessin simple, sans ces effets, dans trois cas : l'appareil n'a pas WebGL 2, il est trop lent (`adapt` dans `world/view.ts`),
+ou le joueur a décoché « Lumières, ombres et météo » dans les réglages.
+La lampe de poche suit la souris, ou le regard du détective au clavier et au doigt. Touche F ou bouton en haut à droite pour l'éteindre.
 
 ## Les règles
 

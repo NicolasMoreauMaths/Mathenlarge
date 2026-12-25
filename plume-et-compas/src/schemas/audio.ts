@@ -15,6 +15,12 @@ export const CUES = [
   "enemy.move", "enemy.death", "gold", "relic.gain", "relic.trigger", "shop.buy", "rest",
   "screen.map", "screen.room", "screen.combat", "act.intro", "run.start", "run.victory", "run.defeat",
   "achievement", "daily.record",
+  "legend.play", "hit.reflect", "ink.drip", "boss.enter", "boss.special", "boss.fall",
+  "elite.enter", "elite.blow", "combo.up", "combo.max",
+  "attack.bite", "attack.throw", "attack.punch", "attack.jump", "attack.roll", "attack.slide", "attack.fall", "attack.whip",
+  "attack.slash", "attack.beam", "attack.cloud", "attack.wave", "attack.void", "attack.bang", "attack.zap",
+  "supply.use", "reward.flip", "reward.rare", "reward.legend", "card.copy", "map.path", "lock.open", "lock.stuck", "ink.flood",
+  "card.erase", "ink.pour", "points.join",
 ] as const;
 export type Cue = (typeof CUES)[number];
 
@@ -40,11 +46,18 @@ export const AudioFile = z.strictObject({
     volume: Volume,
     /** légère variation de hauteur à chaque lecture : [min, max], 1 = inchangé */
     pitch: z.tuple([z.number().min(0.5).max(2), z.number().min(0.5).max(2)]).optional(),
-    source: Id,
+    /** un mélange (src/assets/sons/sons.py) cite toutes ses sources */
+    source: z.union([Id, z.array(Id).min(1)]),
   })).min(1),
   music: z.array(z.strictObject({ id: Id, file: FileName, volume: Volume, source: Id })).min(1),
   /** moment → bruitage (null = silence voulu) */
   cues: z.record(z.enum(CUES), Id.nullable()),
+  /** mêmes moments, mais un autre bruitage pour un deck (d'après son id)… */
+  decks: z.record(Id, z.partialRecord(z.enum(CUES), Id)),
+  /** … ou pour un monstre */
+  enemies: z.record(Id, z.partialRecord(z.enum(CUES), Id)),
+  /** … ou pour un objet, gardé ou à usage unique */
+  items: z.record(Id, z.partialRecord(z.enum(CUES), Id)).default({}),
   /** première règle qui convient ; sans « act », la règle vaut pour tous les chapitres */
   scenes: z.array(z.strictObject({ scene: z.enum(SCENES), act: PosInt.optional(), music: Id.nullable() })).min(1),
 });

@@ -20,12 +20,13 @@
 /* Scripts communs à toutes les pages, chargés d'ici pour ne pas avoir à modifier chaque page :
    - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
    - navigation-fiches.js : petite barre en bas des fiches (activité suivante, retour au chapitre) ;
-   - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie. */
+   - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie ;
+   - orientation.js : l'appli reste verticale sur téléphone, sauf si l'élève tient à jouer couché. */
 (function () {
   try {
     var moi = document.currentScript && document.currentScript.src;
     if (!moi) return;
-    ['confort.js', 'navigation-fiches.js', 'traduction.js'].forEach(function (nom) {
+    ['confort.js', 'navigation-fiches.js', 'traduction.js', 'orientation.js'].forEach(function (nom) {
       var s = document.createElement('script');
       s.src = moi.replace(/largeur-mobile\.js(\?.*)?$/, nom);
       (document.head || document.documentElement).appendChild(s);
@@ -84,6 +85,40 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
     else demarrer();
+  } catch (e) {}
+})();
+
+/* Leçons, bouton « Afficher toutes les corrections » : tout ouvrir d'un coup figeait la page
+   (jusqu'à une seconde et demie sur un téléphone lent, à cause des formules). Les corrections
+   proches de l'écran s'ouvrent tout de suite, les suivantes une par une, image après image. */
+(function () {
+  try {
+    var attente = [], prevu = 0;
+    function suivante() {
+      prevu = 0;
+      if (!attente.length) return;
+      attente.shift().classList.remove('mel-attend');
+      if (attente.length) prevu = requestAnimationFrame(suivante);
+    }
+    function toutes() { while (attente.length) attente.shift().classList.remove('mel-attend'); }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('button[onclick*="showAll"]');
+      if (!b) return;
+      toutes();
+      if (!document.getElementById('mel-attend')) {
+        var s = document.createElement('style');
+        s.id = 'mel-attend';
+        s.textContent = '.corr-body.mel-attend{display:none!important}';
+        document.head.appendChild(s);
+      }
+      var limite = innerHeight * 1.5;
+      attente = Array.prototype.filter.call(document.querySelectorAll('.corr-body'), function (c) {
+        return !c.offsetHeight && c.parentElement.getBoundingClientRect().top > limite;
+      });
+      attente.forEach(function (c) { c.classList.add('mel-attend'); });
+      if (attente.length && !prevu) prevu = requestAnimationFrame(function () { prevu = requestAnimationFrame(suivante); });
+    }, true);
+    window.addEventListener('beforeprint', toutes);   // à l'impression, tout est là d'un coup
   } catch (e) {}
 })();
 

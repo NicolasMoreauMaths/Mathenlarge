@@ -4,6 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
+<script src="espace-cadre.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Mission CV — Espace professeur | Mathenlarge</title>
@@ -27,6 +28,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .barre .logo{font-family:var(--fD);font-size:1.2rem;font-weight:700}.barre .logo b{color:var(--or)}
 .barre .moi{margin-left:auto;font-size:.85rem;opacity:.8}
 .barre a{color:#fff;font-weight:700;font-size:.85rem;text-decoration:none;opacity:.85}
+.barre a.mon-espace{background:#FFF3CC;color:#141B2F;opacity:1;font-weight:800;border-radius:99px;padding:8px 16px;white-space:nowrap}.barre a.mon-espace:hover{background:#fff}
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:none;font-weight:800;background:var(--violet);color:#fff}
 .btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.btn.sec:hover{background:#F6F7FB;filter:none}
@@ -111,13 +113,7 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
 .boite .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;z-index:200}
 
-/* Impression des codes */
 #impression{display:none}
-.feuille-codes{display:grid;grid-template-columns:1fr 1fr;gap:0;width:190mm}
-.ticket{border:1px dashed #999;padding:5mm 6mm;height:37mm;font-family:Arial,sans-serif;break-inside:avoid;display:flex;flex-direction:column;justify-content:space-between}
-.ticket .t1{font-size:9pt;color:#555}.ticket .t2{font-size:13pt;font-weight:bold}
-.ticket .t3{font-family:Consolas,monospace;font-size:17pt;font-weight:bold;letter-spacing:1px}
-.ticket .t4{font-size:8pt;color:#555}
 @media print{
   @page{size:A4;margin:10mm}
   body{background:#fff}
@@ -133,7 +129,8 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
 </head>
 <body>
 <header class="barre">
-  <div class="logo">🎯 Mission <b>CV</b> · espace professeur</div>
+  <a class="mon-espace" href="espace-prof.html" id="vers-espace">← Mon espace</a>
+  <div class="logo">🎯 Mission <b>CV</b></div>
   <a href="mission-cv.html" target="_blank" rel="noopener">Page élève ↗</a>
   <a href="temoignages-prof.html">🎤 Témoignages lycéens</a>
   <span class="moi" id="moi"></span>
@@ -144,6 +141,7 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
 
 <script src="mission-cv-modeles.js"></script>
 <script src="mission-cv-personnages.js"></script>
+<script src="espace-prof-noms.js"></script>
 <script src="mission-cv-firebase.js"></script>
 <script>
 (function(){
@@ -172,7 +170,11 @@ const ETAPES2 = { projet: 'Choix du projet', modeles: 'Choix du modèle', cv: 'R
 const TYPES2 = { stage: '🔎 Stage d’observation de 3e', job: '☀️ Petit job', alternance: '🛠️ Apprentissage', spontanee: '✉️ Candidature spontanée' };
 const ETAPES = { tirage: 'Choix du personnage', dossier: 'Lecture de l’histoire', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
 
-let classes = [], classeActive = null, eleves = [], eleveOuvert = null, codeEnChangement = null;
+/* Venu de l'espace professeur : ?classe=…&eleve=CODE ouvre directement le dossier */
+const demande = Object.fromEntries(new URLSearchParams(location.search)), EMU = MCVFB.EMULATEUR ? 'emulateur=1' : '';
+const ESPACE = code => 'espace-prof.html?' + [EMU, classeActive && 'classe=' + encodeURIComponent(classeActive), code && 'eleve=' + encodeURIComponent(code)].filter(Boolean).join('&');
+let voulu = null;
+let classes = [], classeActive = null, eleves = [], eleveOuvert = null;
 let stopClasses = null, stopEleves = null, tri = { col: 'nom', sens: 1 };
 
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
@@ -182,13 +184,6 @@ function modale(html){
   v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-fermer]')) v.remove(); });
   document.body.appendChild(v); const f = v.querySelector('input,textarea'); if (f) f.focus();
   return v;
-}
-function confirmer(titre, texte, libelle, danger){
-  return new Promise(ok => {
-    const v = modale(`<h2>${titre}</h2><p>${texte}</p><div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn ${danger ? 'danger' : ''}" id="ok">${libelle}</button></div>`);
-    v.querySelector('#ok').onclick = () => { v.remove(); ok(true); };
-    v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-fermer]')) ok(false); });
-  });
 }
 function erreur(e){ console.error(e); toast(e && e.code === 'permission-denied' ? 'Action refusée par les règles de sécurité.' : 'Erreur : ' + (e && e.message || e)); }
 
@@ -248,28 +243,19 @@ function vueConnexion(msg){
 /* ═════════ Classes ═════════ */
 function vuePrincipale(){
   app.innerHTML = `<div class="principal"><aside class="cote"><h2>Mes classes</h2><div id="liste-classes"></div>
-    <button class="btn petit" id="n-classe" style="margin-top:10px;width:100%;justify-content:center">＋ Nouvelle classe</button></aside>
+    <p style="margin-top:14px;font-size:.85rem;color:var(--muted)">Les classes, les élèves et leurs codes se gèrent dans <a href="${ESPACE()}">l’espace professeur</a>.</p></aside>
     <main class="contenu" id="contenu"></main></div>`;
-  $('#n-classe').onclick = nouvelleClasse;
   if (stopClasses) stopClasses();
   stopClasses = MCVFB.ecouterClasses(cs => {
     classes = cs; dessinerClasses();
     if (classeActive && !classes.some(c => c.id === classeActive)) classeActive = null;
-    if (!classeActive && classes.length) ouvrirClasse(classes[0].id);
-    if (!classes.length) $('#contenu').innerHTML = `<div class="vide"><h2>Bienvenue !</h2><p style="margin:10px 0 16px">Commence par créer une classe, puis ajoute tes élèves : chacun recevra un code personnel et trois cartes de personnages.</p><button class="btn" id="n2">＋ Créer ma première classe</button></div>`,
-      $('#n2').onclick = nouvelleClasse;
+    if (!classeActive && classes.length){ const v = classes.find(c => c.id === demande.classe); voulu = demande.eleve; ouvrirClasse((v || classes[0]).id); }
+    if (!classes.length) $('#contenu').innerHTML = `<div class="vide"><h2>Aucune classe</h2><p style="margin:10px 0 16px">Créez vos classes et vos codes dans l’espace professeur.</p><a class="btn" style="text-decoration:none" href="${ESPACE()}">Ouvrir l’espace professeur</a></div>`;
   }, erreur);
 }
 function dessinerClasses(){
   $('#liste-classes').innerHTML = classes.map(c => `<button class="classe-lien ${c.id === classeActive ? 'actif' : ''}" data-c="${c.id}">${esc(c.nom)}</button>`).join('') || '<p style="color:var(--muted);font-size:.9rem">Aucune classe.</p>';
   $('#liste-classes').querySelectorAll('[data-c]').forEach(b => b.onclick = () => ouvrirClasse(b.dataset.c));
-}
-function nouvelleClasse(){
-  const v = modale(`<h2>Nouvelle classe</h2><label class="ch">Nom de la classe<input id="nom-c" placeholder="Ex. 4e B" maxlength="40"></label>
-    <div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn" id="ok">Créer</button></div>`);
-  const go = async () => { const n = v.querySelector('#nom-c').value.trim(); if (!n) return;
-    try{ const r = await MCVFB.creerClasse(n); v.remove(); classeActive = r.id; } catch(e){ erreur(e); } };
-  v.querySelector('#ok').onclick = go; v.querySelector('#nom-c').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 function ouvrirClasse(id){
   classeActive = id; eleveOuvert = null; dessinerClasses();
@@ -277,10 +263,11 @@ function ouvrirClasse(id){
   $('#contenu').innerHTML = '<p style="color:var(--muted)">Chargement des élèves…</p>';
   stopEleves = MCVFB.ecouterEleves(id, es => {
     eleves = es;
+    if (voulu){ const v = voulu; voulu = null; if (eleves.some(x => x.code === v)) return ouvrirEleve(v); }
     if (eleveOuvert){
       const e = eleves.find(x => x.code === eleveOuvert);
       if (e) majDossierLive(e);
-      else if (eleveOuvert !== codeEnChangement){ eleveOuvert = null; vueClasse(); } // sinon : changement de code en cours
+      else { eleveOuvert = null; vueClasse(); }
     }
     else vueClasse();
   }, erreur);
@@ -294,9 +281,7 @@ function vueClasse(){
     const x = v(a), y = v(b); return (x > y ? 1 : x < y ? -1 : 0) * tri.sens;
   });
   $('#contenu').innerHTML = `<div class="titre"><h1>${esc(c.nom)}</h1>
-      <button class="btn" id="aj">＋ Ajouter des élèves</button>
-      <button class="btn sec" id="imp" ${eleves.length ? '' : 'disabled'}>🖨️ Imprimer les codes</button>
-      <button class="btn sec" id="ren">✏️ Renommer</button><button class="btn sec" id="sup">🗑️ Supprimer</button></div>
+      <a class="btn sec" style="text-decoration:none" href="${ESPACE()}">Gérer la classe et les codes</a></div>
     <div class="stats"><div class="stat"><b>${eleves.length}</b><span>élèves</span></div>
       <div class="stat"><b>${n(1) + n(2)}</b><span>en cours</span></div><div class="stat"><b>${n(3) + eleves.filter(e => statut2(e).k === 3).length}</b><span>dossiers à évaluer</span></div>
       <div class="stat"><b>${n(4)}</b><span>évalués</span></div><div class="stat"><b>${eleves.filter(e => statut2(e).k === 4).length}</b><span>parties 2 évaluées</span></div></div>
@@ -308,64 +293,12 @@ function vueClasse(){
           <td><span class="pastille ${s.c}">${esc(s.t)}</span></td><td>${note(e)}</td>
           <td>${(s2 => `<span class="pastille ${s2.c}">${esc(s2.t)}</span>${note2(e) ? ' ' + note2(e) : ''}`)(statut2(e))}</td>
           <td>${(so => `<span class="pastille ${so.c}">${esc(so.t)}</span>`)(statutOral(e))}</td></tr>`; }).join('')}</tbody></table>`
-      : `<div class="vide"><p style="margin-bottom:14px">Aucun élève dans cette classe pour l’instant.</p><button class="btn" id="aj2">＋ Ajouter des élèves</button></div>`}`;
-  $('#aj').onclick = ajouterEleves; const a2 = $('#aj2'); if (a2) a2.onclick = ajouterEleves;
-  $('#imp').onclick = imprimerCodes;
-  $('#ren').onclick = () => {
-    const v = modale(`<h2>Renommer la classe</h2><label class="ch">Nom<input id="nom-c" value="${esc(c.nom)}" maxlength="40"></label>
-      <div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn" id="ok">Enregistrer</button></div>`);
-    v.querySelector('#ok').onclick = async () => { const n2 = v.querySelector('#nom-c').value.trim(); if (!n2) return; try{ await MCVFB.renommerClasse(c.id, n2); v.remove(); }catch(e){ erreur(e); } };
-  };
-  $('#sup').onclick = () => {
-    const v = modale(`<h2>Supprimer « ${esc(c.nom)} » ?</h2><p>La classe et <b>tous les dossiers de ses ${eleves.length} élèves</b> seront définitivement effacés. Pour confirmer, tape le nom de la classe.</p>
-      <label class="ch">Nom de la classe<input id="conf"></label><div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn danger" id="ok" disabled>Supprimer définitivement</button></div>`);
-    const i = v.querySelector('#conf'), b = v.querySelector('#ok');
-    i.oninput = () => b.disabled = i.value.trim() !== c.nom;
-    b.onclick = async () => { b.disabled = true; try{ await MCVFB.supprimerClasse(c.id); v.remove(); classeActive = null; toast('Classe supprimée.'); }catch(e){ erreur(e); } };
-  };
+      : `<div class="vide"><p style="margin-bottom:14px">Aucun élève dans cette classe pour l’instant.</p></div>`}`;
   $('#contenu').querySelectorAll('th[data-t]').forEach(th => th.onclick = () => { tri = { col: th.dataset.t, sens: tri.col === th.dataset.t ? -tri.sens : 1 }; vueClasse(); });
   $('#contenu').querySelectorAll('tr.ligne').forEach(tr => {
     tr.onclick = () => ouvrirEleve(tr.dataset.e);
     tr.onkeydown = ev => { if (ev.key === 'Enter') ouvrirEleve(tr.dataset.e); };
   });
-}
-
-/* Ajout d'élèves : « Prénom Nom » ou « NOM Prénom » (export Pronote), un par ligne */
-function lireNoms(texte){
-  return texte.split(/\r?\n/).map(l => l.replace(/[;,\t]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).map(l => {
-    const m = l.split(' ');
-    if (m.length === 1) return { prenom: m[0], nom: '' };
-    const maj = w => w.length > 1 && w === w.toUpperCase() && /[A-ZÀ-Ý]/.test(w);
-    if (maj(m[0]) && !maj(m[m.length - 1])){ // NOM Prénom
-      let k = 0; while (k < m.length - 1 && maj(m[k])) k++;
-      return { nom: cap(m.slice(0, k).join(' ')), prenom: m.slice(k).join(' ') };
-    }
-    return { prenom: m[0], nom: cap(m.slice(1).join(' ')) };
-  });
-}
-function cap(s){ return s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()); }
-function ajouterEleves(){
-  const v = modale(`<h2>Ajouter des élèves</h2><p>Un élève par ligne : « Prénom Nom », ou « NOM Prénom » (copié depuis Pronote). Chaque élève reçoit un code personnel et trois cartes : une de chaque difficulté, en répartissant les personnages dans la classe.</p>
-    <label class="ch">Élèves<textarea id="noms" rows="10" placeholder="Léa Martin&#10;DUPONT Hugo"></textarea></label>
-    <div id="apercu-noms" style="font-size:.85rem;color:var(--muted)"></div>
-    <div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn" id="ok" disabled>Créer les codes</button></div>`);
-  const t = v.querySelector('#noms'), b = v.querySelector('#ok');
-  t.oninput = () => { const L = lireNoms(t.value); b.disabled = !L.length;
-    v.querySelector('#apercu-noms').innerHTML = L.length ? `${L.length} élève${L.length > 1 ? 's' : ''} : ` + L.slice(0, 6).map(e => `<b>${esc(e.prenom)}</b> ${esc(e.nom)}`).join(', ') + (L.length > 6 ? '…' : '') : ''; };
-  b.onclick = async () => {
-    const L = lireNoms(t.value); if (!L.length) return;
-    if (L.length > 60){ toast('60 élèves au maximum à la fois.'); return; }
-    b.disabled = true; b.textContent = 'Création…';
-    try{ await MCVFB.ajouterEleves(classeActive, L, PERSOS, eleves.map(e => e.tirage || [])); v.remove(); toast(`${L.length} code${L.length > 1 ? 's' : ''} créé${L.length > 1 ? 's' : ''}.`); }
-    catch(e){ b.disabled = false; b.textContent = 'Créer les codes'; erreur(e); }
-  };
-}
-function imprimerCodes(){
-  const c = classes.find(x => x.id === classeActive);
-  const L = eleves.slice().sort((a, b) => (a.nom + a.prenom).localeCompare(b.nom + b.prenom, 'fr'));
-  $('#impression').innerHTML = `<div class="feuille-codes">${L.map(e => `<div class="ticket"><div class="t1">Mission CV · ${esc(c.nom)} · mathenlarge.fr/mission-cv.html</div>
-    <div class="t2">${esc(e.prenom)} ${esc(e.nom)}</div><div class="t3">${esc(e.code)}</div><div class="t4">Code personnel : ne le donne à personne.</div></div>`).join('')}</div>`;
-  window.print();
 }
 
 /* ═════════ Dossier d'un élève ═════════ */
@@ -400,24 +333,13 @@ function enteteEleve(e){
   const s = statut(e), s2 = statut2(e);
   return `<div class="dossier-tete"><button class="btn sec petit" id="retour">← ${esc((classes.find(c => c.id === classeActive) || {}).nom || 'Classe')}</button>
       <h1>${esc(e.prenom)} ${esc(e.nom)}</h1><span class="code">${esc(e.code)}</span>
-      <span style="margin-left:auto"></span>${e.oral ? `<a class="btn sec petit" style="text-decoration:none" href="${lienOral(e)}" target="_blank" rel="noopener" title="Voir la présentation préparée dans Mission Oral">🎤 Son oral</a>` : ''}<button class="btn sec petit" id="nv-code">🔑 Nouveau code</button><button class="btn sec petit" id="sup-e">🗑️ Supprimer</button></div>
+      <span style="margin-left:auto"></span>${e.oral ? `<a class="btn sec petit" style="text-decoration:none" href="${lienOral(e)}" target="_blank" rel="noopener" title="Voir la présentation préparée dans Mission Oral">🎤 Son oral</a>` : ''}<a class="btn sec petit" style="text-decoration:none" href="${ESPACE(e.code)}">Voir sa fiche complète</a></div>
     <div class="parties"><button data-partie="1" class="${partieVue === 1 ? 'sel' : ''}">Partie 1 · personnage — ${esc(s.t)}${note(e) ? ' · ' + note(e) : ''}</button>
       <button data-partie="2" class="${partieVue === 2 ? 'sel' : ''}">Partie 2 · son propre CV — ${esc(s2.t)}${note2(e) ? ' · ' + note2(e) : ''}</button></div>`;
 }
 function brancherEntete(e){
   $('#retour').onclick = () => { eleveOuvert = null; vueClasse(); };
   $('#contenu').querySelectorAll('[data-partie]').forEach(b => b.onclick = () => { partieVue = +b.dataset.partie; brouillonEval = null; vueEleve(e); });
-  $('#nv-code').onclick = async () => {
-    if (!await confirmer('Nouveau code ?', `L’ancien code <b>${esc(e.code)}</b> ne fonctionnera plus. Le travail de l’élève est conservé.`, 'Changer le code')) return;
-    codeEnChangement = e.code;
-    try{ const nv = await MCVFB.changerCode(e.code); eleveOuvert = nv; const n = eleves.find(x => x.code === nv); if (n) vueEleve(n); toast('Nouveau code : ' + nv); }
-    catch(er){ erreur(er); }
-    finally{ codeEnChangement = null; }
-  };
-  $('#sup-e').onclick = async () => {
-    if (!await confirmer('Supprimer cet élève ?', `Le dossier de ${esc(e.prenom)} ${esc(e.nom)} sera définitivement effacé.`, 'Supprimer', true)) return;
-    try{ eleveOuvert = null; await MCVFB.supprimerEleve(e.code); toast('Élève supprimé.'); }catch(er){ erreur(er); }
-  };
 }
 function vueEleve(e){
   if (partieVue === 2) return vueEleve2(e);
@@ -505,7 +427,7 @@ function vueEleve2(e){
       ${t && t.modele ? `<div class="carte"><h2>${envoye ? 'CV et lettre envoyés' : 'Travail en cours (aperçu en direct)'}</h2>
         <div class="docs"><div class="doc"><h3>CV</h3><div class="zone" data-zoom="cv" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderCV(cvEleve2(t), t.modele)}</div></div>
           <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(lettreDe(t))}</div></div></div>
-        <div class="masque">🔒 La photo et les coordonnées personnelles (adresse, téléphone, e-mail) restent sur l’ordinateur de l’élève : tu n’en vois qu’une version masquée. Elles figurent sur le CV qu’il imprime.</div>
+        <div class="masque">🔒 La photo et les coordonnées personnelles (adresse, téléphone, e-mail) restent sur l’ordinateur de l’élève : tu n’en vois qu’une version masquée. Son nom ne passe pas en ligne non plus : il vient de ta liste. Elles figurent sur le CV qu’il imprime.</div>
         <div style="margin-top:10px"><button class="btn sec petit" id="impr-doss2">🖨️ Imprimer CV + lettre (version masquée)</button></div></div>` : ''}
       ${bilan ? `<div class="carte"><h2>Vérifications automatiques au moment de l’envoi</h2>
         <p style="margin-bottom:8px">Jauge du CV : <b>${bilan.jauge} %</b> · étapes de lettre validées : <b>${(bilan.lettre || []).filter(x => x.ok).length} / ${(bilan.lettre || []).length}</b> · photo : <b>${bilan.photo ? 'oui' : 'non'}</b></p>

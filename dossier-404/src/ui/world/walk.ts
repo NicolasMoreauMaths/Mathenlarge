@@ -20,13 +20,17 @@ export type Walk = {
   act: (t: Target) => void;
   tick: (seconds: number) => SceneEvent[];
   /** ce qui change dans l'image selon l'écran */
-  look: () => Omit<Frame, "seconds" | "near" | "calm">;
+  look: () => Omit<Frame, "seconds" | "near" | "calm" | "effects" | "torch">;
   /** après chaque image */
   after?: (paused: boolean) => void;
   onroom?: () => void;
 };
 let now: Walk | null = null, view: View | null = null, near: Target | null = null, ready = false, last = 0, loop = 0, odd = 0, steering = false, shown = "";
 let stick: [number, number] = [0, 0];
+// La lampe de poche : elle suit la souris, sinon le regard du détective
+let torch = true, angle = Math.PI / 2, aim: { x: number; y: number } | null = null;
+const FACE = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
+const effects = () => game.settings.effects !== false;
 const held = new Set<string>();
 
 /** Les éléments communs aux deux écrans, à placer dans la page avant d'appeler startWalk */
@@ -44,8 +48,11 @@ export function startWalk(w: Walk): void {
   controls($<HTMLCanvasElement>("stage"));
   last = performance.now(); loop = requestAnimationFrame(frame);
 }
-export function stopWalk(): void { cancelAnimationFrame(loop); now = null; view = null; near = null; ready = false; shown = ""; held.clear(); stick = [0, 0]; }
+export function stopWalk(): void { cancelAnimationFrame(loop); view?.close(); now = null; view = null; aim = null; near = null; ready = false; shown = ""; held.clear(); stick = [0, 0]; }
 export const shake = (id: string): void => view?.shake(id);
+/** null : pas de lampe ici */
+export const torchLit = (): boolean | null => (view?.dark && view.lit ? torch : null);
+export function toggleTorch(): void { if (torchLit() !== null) { torch = !torch; game.cue("click"); } }
 export const walking = (): boolean => now !== null;
 
 /** Souris : cliquer pour aller, maintenir pour être suivi, molette pour le zoom. Doigt : voir device.ts. */
@@ -56,6 +63,7 @@ function controls(stage: HTMLCanvasElement): void {
   const go = (x: number, y: number) => { const { scene } = now!, t = view!.pick(scene, x, y); if (!t || !scene.approach(t)) scene.walkTo(view!.toMap(x, y)); return !!t; };
   stage.addEventListener("pointerdown", (e) => { if (e.button || !mouse(e)) return; if (go(at(e).x, at(e).y)) return; down = { x: e.clientX, y: e.clientY }; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") aim = at(e);
     if (!view || !mouse(e)) return;
     const p = at(e);
     if (down) { if (e.timeStamp - again > 160 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) { again = e.timeStamp; now!.scene.walkTo(view.toMap(p.x, p.y)); } return; }
@@ -87,7 +95,10 @@ function frame(time: number): void {
   }
   if (now !== w) return; // on vient de changer d'écran
   near = sheetOpen() ? null : scene.nearby();
-  view.draw(scene, { ...w.look(), seconds, near, calm: calm() });
+  if (!paused) view.adapt(seconds);
+  const me = scene.player, to = aim && view.toMap(aim.x, aim.y), want = to && Math.hypot(to.x - me.x, to.y - me.y) > 0.4 ? Math.atan2(to.y - me.y, to.x - me.x) : FACE[me.facing];
+  angle += Math.atan2(Math.sin(want - angle), Math.cos(want - angle)) * (calm() ? 1 : 1 - Math.exp(-11 * seconds));
+  view.draw(scene, { ...w.look(), seconds, near, calm: calm(), effects: effects(), torch: view.dark && torch ? angle : null });
   prompt(); w.after?.(paused);
 }
 function prompt(): void {

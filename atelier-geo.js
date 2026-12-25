@@ -138,6 +138,14 @@ const KEY=()=>'atelierGeo.'+CFG.id;
 function loadProg(){try{return JSON.parse(localStorage.getItem(KEY()))||{}}catch(_){return{}}}
 function saveProg(p){try{localStorage.setItem(KEY(),JSON.stringify(p))}catch(_){}}
 function loadCur(){try{const c=JSON.parse(localStorage.getItem(KEY()+'.cur'));if(c&&c.ex&&Date.now()-c.t<3*864e5)return c;}catch(_){}return null;}
+/* XP sur Mathenlarge (xp-ateliers.js) : chaque niveau réussi compte une fois, même s'il l'a été avant */
+const XP_NIVEAU=10;
+function crediterXP(){
+  if(!window.mlXpAteliers)return 0;
+  const pr=loadProg(),o={};
+  CFG.levels.forEach((L0,i)=>{if(!L0.free&&(pr['n'+(i+1)]||{}).best>0)o[CFG.id+'-n'+(i+1)]=XP_NIVEAU;});
+  return mlXpAteliers.crediter('geometrie',o);
+}
 let saveT=0;
 function saveCur(inWork){
   clearTimeout(saveT);
@@ -850,6 +858,7 @@ function validate(){
     const pr=loadProg(),k='n'+S.ex.level;pr[k]=pr[k]||{best:0,done:0};pr[k].best=Math.max(pr[k].best,stars);pr[k].done++;saveProg(pr);
     const msg=pick(['Bravo !','Parfait !','Excellent travail !','Superbe construction !']);
     let txt=CFG.successMsg?CFG.successMsg(S.ex,v):'Ta construction est juste.';
+    const xp=crediterXP();if(xp)txt+=` <b>+${xp} XP</b>`;
     setFb('ok',msg,txt,stars);
     if(inQuest()){questDone(stars);
       $('#fb [role=status]').insertAdjacentHTML('beforeend',`<a class="fb-quete" href="${QUETE}#c${QM.ch}">📜 Mission accomplie ! Retour à la quête →</a>`);}
@@ -926,6 +935,7 @@ function setFb(type,title,msg,stars){
   fb.className='fb '+type;
   fb.innerHTML=`<div class="av" aria-hidden="true">${MG}</div><div role="status"><b>${title}</b><p>${msg}</p>${stars?`<div class="st" aria-label="${stars} étoile${stars>1?'s':''} sur 3">${'<i>★</i>'.repeat(stars)}${'★'.repeat(3-stars)}</div>`:''}</div><button class="x" aria-label="Fermer">✕</button>`;
   fb.querySelector('.x').onclick=()=>setFb(null);
+  vivante(fb.querySelector('.av img'),{ok:'contente',bad:'encourage',hint:'pensive'}[type]);
   fb.style.animation='none';void fb.offsetWidth;fb.style.animation='';
 }
 function confetti(){
@@ -1030,7 +1040,7 @@ function buildUI(){
   /* barre collante de l’accueil : une ombre apparaît dès qu’on fait défiler */
   const hm=$('#home'),hmt=hm.querySelector('.hm-top');hm.addEventListener('scroll',()=>hmt.classList.toggle('sc',hm.scrollTop>4),{passive:true});
   /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
-  const small=matchMedia('(max-width:900px)');
+  const small=matchMedia('(max-width:900px),(max-height:500px) and (orientation:landscape)');
   stage.addEventListener('pointerdown',()=>{const f=$('#fb');if(small.matches&&!f.classList.contains('hidden'))f.classList.add('mini');});
   $('#fb').addEventListener('click',e=>{const f=$('#fb');if(f.classList.contains('mini')){e.stopPropagation();f.classList.remove('mini');}});
   $('#zIn').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),1.25);};
@@ -1111,10 +1121,11 @@ function openLevel(lv){
 }
 function goHome(){saveCur(false);$('#work').classList.add('hidden');$('#home').classList.remove('hidden');renderHome();closeModal();setFb(null);}
 function renderHome(){
+  crediterXP();
   const pr=loadProg();
   $('#levels').innerHTML=CFG.levels.map((L0,i)=>{
     const l=i+1,p=pr['n'+l]||{best:0,done:0};
-    const prog=L0.free?`<span>Pas de validation : tu explores</span>`:`<span class="stars" aria-label="Meilleur score : ${p.best} sur 3">${'<i>★</i>'.repeat(p.best)}${'★'.repeat(3-p.best)}</span><span>${p.done?'Réussi '+p.done+' fois':'Pas encore fait'}</span>`;
+    const prog=L0.free?`<span>Pas de validation : tu explores</span>`:`<span class="stars" aria-label="Meilleur score : ${p.best} sur 3">${'<i>★</i>'.repeat(p.best)}${'★'.repeat(3-p.best)}</span><span>${p.done?'Réussi '+p.done+' fois':'Pas encore fait'+(window.mlXpAteliers?' · +'+XP_NIVEAU+' XP':'')}</span>`;
     return `<button class="lvl" style="--c:${L0.col}" data-open="${l}">${L0.cls?`<span class="cls">${L0.cls}</span>`:''}<div class="lvl-top"><div class="pic"><svg viewBox="0 0 50 50" fill="none" aria-hidden="true">${L0.pic||''}</svg></div><div><span class="num">${L0.free?'Exploration':'Niveau '+l}</span><b>${L0.name}</b><small>${L0.desc}</small></div></div><div class="prog">${prog}</div></button>`;
   }).join('');
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openLevel(+b.dataset.open));
@@ -1127,6 +1138,8 @@ function renderHome(){
 
 /* ═══════════════ AIDE ═══════════════ */
 const MG='<img src="margot.webp" alt="" width="64" height="64" decoding="async" draggable="false">';
+/* Margot réagit à la réponse (margot-animee.js) ; sans ce fichier, l’image reste fixe */
+function vivante(img,h){if(img&&window.Margot)Margot.anime(img,{regard:true}).humeur(h||'calme',h==='contente'?6000:h==='encourage'?4500:0);}
 const HB=n=>`<span class="hb">${ico(n)}</span>`;
 function openHelp(first){
   const h=CFG.help||{};
@@ -1178,6 +1191,7 @@ function tuBuild(){
     <div class="tu-head"><span class="tu-av" aria-hidden="true">${MG}</span><span class="tu-step"></span><button class="tu-x" title="Quitter le tuto" aria-label="Quitter le tuto">✕</button></div>
     <h3 id="tuT"></h3><div class="tu-body"></div><div class="tu-do"></div><div class="tu-btns"></div><div class="tu-dots"></div></div>`;
   document.body.appendChild(tuEl);
+  vivante(tuEl.querySelector('.tu-av img'));
   tuEl.querySelector('.tu-x').onclick=()=>endTuto(false);
   document.addEventListener('keydown',e=>{if(TU&&e.key==='Escape'){e.stopPropagation();endTuto(false);}},true);
   addEventListener('resize',()=>{if(TU)tuPlace();});

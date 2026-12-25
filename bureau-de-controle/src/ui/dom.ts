@@ -49,6 +49,25 @@ export function lineContent(line: Line): Child[] {
   } catch { return [line.text]; }
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+/** Une flèche courbe, bombée vers l'extérieur de l'équation. */
+function curvedArrow(side: "left" | "right"): SVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 20 48");
+  for (const d of side === "left" ? ["M17 2C2 14 2 34 15 45", "M7.5 43.5L15.5 45.5L15.5 37"] : ["M3 2C18 14 18 34 5 45", "M12.5 43.5L4.5 45.5L4.5 37"]) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/** Méthode des flèches : l'opération faite sur chaque membre, de part et d'autre de l'équation. */
+export function arrows(left: string, right: string): HTMLElement {
+  const op = (text: string) => { try { return math(text, "html"); } catch { return text; } };
+  return h("span", { class: "arrows" }, h("span", { class: "op" }, op(left)), curvedArrow("left"), h("span", { class: "gap" }), curvedArrow("right"), h("span", { class: "op" }, op(right)));
+}
+
 export const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm");
 
 export function download(name: string, text: string): void {

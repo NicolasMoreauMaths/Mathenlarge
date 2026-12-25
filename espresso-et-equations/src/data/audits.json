@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "audits": [
+    {
+      "id": "marge_article", "title": "Ce que rapporte une vente", "notion": "Soustraction de décimaux", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "lowest_margin",
+      "givens": [
+        { "key": "prix", "fact": "item_price", "label": "Prix de vente", "unit": "€", "decimals": 2 },
+        { "key": "cout", "fact": "item_cost", "label": "Coût des ingrédients", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Parmi tes articles, c'est celui-ci qui te rapporte le moins à chaque vente : {item_name}. Tu le vends {prix} € et ses ingrédients coûtent {cout} €.",
+      "question": "Combien d'euros gardes-tu sur chaque vente de cet article, une fois les ingrédients payés ?",
+      "answer": { "calc": "prix - cout", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "prix + cout", "feedback": "Tu as ajouté les deux sommes. Le client te donne le prix de vente, et c'est toi qui paies les ingrédients avec cet argent." }],
+      "hint": "Le client paie le prix de vente. Une partie de cet argent sert à racheter les ingrédients : que reste-t-il ?",
+      "explanation": ["Marge unitaire = prix de vente − coût des ingrédients.", "{prix} − {cout} = {= prix - cout | 2} €."],
+      "terms": ["marge_unitaire", "cout_variable"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "marge_totale", "title": "La vedette du jour", "notion": "Proportionnalité", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "best_seller",
+      "givens": [
+        { "key": "prix", "fact": "item_price", "label": "Prix de vente", "unit": "€", "decimals": 2 },
+        { "key": "cout", "fact": "item_cost", "label": "Coût des ingrédients", "unit": "€", "decimals": 2 },
+        { "key": "ventes", "fact": "item_sold", "label": "Nombre de ventes", "unit": "ventes", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Ton article le plus vendu aujourd'hui : {item_name}, avec {ventes} ventes. Chacune est encaissée {prix} € et coûte {cout} € d'ingrédients.",
+      "question": "Combien cet article t'a-t-il rapporté en tout aujourd'hui, une fois ses ingrédients payés ?",
+      "answer": { "calc": "(prix - cout) * ventes", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0.01 },
+      "mistakes": [
+        { "calc": "prix * ventes", "feedback": "C'est le chiffre d'affaires de cet article : tout l'argent encaissé. Il faut encore retirer le coût des ingrédients." },
+        { "calc": "prix - cout", "feedback": "C'est la marge d'une seule vente. Il y en a eu {ventes}." }
+      ],
+      "hint": "Cherche d'abord ce que rapporte une seule vente. Puis pense à toutes les ventes de la journée.",
+      "explanation": ["Une vente rapporte {prix} − {cout} = {= prix - cout | 2} €.", "Pour {ventes} ventes : {= prix - cout | 2} × {ventes} = {= (prix - cout) * ventes | 2} €."],
+      "terms": ["marge_unitaire", "chiffre_affaires"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "commande_trois_jours", "title": "La bonne commande", "notion": "Proportionnalité et division", "min_level": 1,
+      "trigger": { "type": "indicator", "indicator": "stockout_lost_percent", "op": "above", "value": 5 }, "focus": "to_reorder",
+      "givens": [
+        { "key": "par_jour", "fact": "ingredient_daily", "label": "Quantité nécessaire pour un jour (environ)", "unit": "{ingredient_unit}", "decimals": -1 },
+        { "key": "lot", "fact": "ingredient_pack", "label": "Quantité dans un lot", "unit": "{ingredient_unit}", "decimals": 0 }
+      ],
+      "params": { "jours": 3 },
+      "situation": "Des clients sont repartis parce qu'il manquait des produits. Ingrédient à surveiller : {ingredient_name}. Il t'en faut environ {par_jour} {ingredient_unit} par jour. Il est vendu par lots de {lot} {ingredient_unit} ({pack_name}).",
+      "question": "En partant d'un stock vide, combien de lots faut-il commander pour tenir {jours} jours ?",
+      "answer": { "calc": "par_jour * jours / lot", "unit": "lots", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "par_jour / lot", "feedback": "Avec cette commande, tu tiens une seule journée. Il faut prévoir {jours} jours." }
+      ],
+      "hint": "Trouve d'abord la quantité totale pour {jours} jours. Ensuite, demande-toi combien de lots entiers la contiennent.",
+      "explanation": ["Pour {jours} jours : {par_jour} × {jours} = {= par_jour * jours | 0} {ingredient_unit}.", "{= par_jour * jours | 0} ÷ {lot} ≈ {= par_jour * jours / lot | 2}.", "On n'achète que des lots entiers, et il ne faut pas en manquer : on arrondit à l'entier supérieur."],
+      "terms": ["rupture_stock", "lot"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "part_gaspillee", "title": "La poubelle déborde", "notion": "Calculer un pourcentage", "min_level": 1,
+      "trigger": { "type": "indicator", "indicator": "waste_percent", "op": "above", "value": 20 }, "focus": "most_wasted",
+      "givens": [
+        { "key": "utilise", "fact": "used_cost", "label": "Ingrédients utilisés", "unit": "€", "decimals": 0 },
+        { "key": "jete", "fact": "wasted_cost", "label": "Ingrédients jetés", "unit": "€", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Aujourd'hui, tu as utilisé {utilise} € d'ingrédients et tu en as jeté {jete} €. Ce qui part le plus à la poubelle : {ingredient_name}.",
+      "question": "Quel pourcentage de la valeur totale de ces ingrédients as-tu jeté ? Arrondis à l'unité.",
+      "answer": { "calc": "jete * 100 / (utilise + jete)", "unit": "%", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "jete * 100 / utilise", "feedback": "Tu as comparé ce qui est jeté à ce qui est utilisé. Le total, ce sont les ingrédients utilisés et les ingrédients jetés." }
+      ],
+      "hint": "Le total représente 100 %. De quoi est fait ce total ? Un tableau de proportionnalité peut t'aider.",
+      "explanation": ["Total des ingrédients : {utilise} + {jete} = {= utilise + jete | 0} €. Ce total représente 100 %.", "Part jetée : {jete} × 100 ÷ {= utilise + jete | 0} ≈ {= jete * 100 / (utilise + jete) | 0} %.", "Pour en jeter moins, commande de plus petites quantités des produits qui se gardent peu de temps."],
+      "terms": ["gaspillage", "peremption"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "jours_de_caisse", "title": "La caisse se vide", "notion": "Division et arrondi", "min_level": 1,
+      "trigger": { "type": "indicator", "indicator": "cash_days", "op": "below", "value": 2.5 }, "focus": "none",
+      "givens": [
+        { "key": "caisse", "fact": "cash", "label": "Argent en caisse", "unit": "€", "decimals": 0 },
+        { "key": "fixes", "fact": "fixed_costs", "label": "Coûts fixes d'une journée", "unit": "€", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Il reste {caisse} € dans la caisse. Chaque jour, tu dois payer {fixes} € de coûts fixes, même sans aucun client.",
+      "question": "Si plus personne ne venait, combien de jours complets pourrais-tu payer ces coûts fixes ?",
+      "answer": { "calc": "caisse / fixes", "unit": "jour(s)", "decimals": 0, "rounding": "down", "tolerance": 0 },
+      "mistakes": [{ "calc": "caisse - fixes", "feedback": "C'est ce qui reste dans la caisse après un seul jour. On cherche combien de fois {fixes} € tiennent dans {caisse} €." }],
+      "hint": "Imagine que tu paies jour après jour avec l'argent de la caisse. Combien de fois peux-tu payer en entier ?",
+      "explanation": ["{caisse} ÷ {fixes} ≈ {= caisse / fixes | 2}.", "Un jour payé à moitié n'est pas payé : on garde seulement les jours complets, donc on arrondit à l'entier inférieur."],
+      "terms": ["tresorerie", "cout_fixe"], "reward": { "cash": 15, "reputation": 1 }
+    },
+    {
+      "id": "seuil_rentabilite", "title": "Le seuil de rentabilité", "notion": "Équation et division", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "fixes", "fact": "fixed_costs", "label": "Coûts fixes d'une journée", "unit": "€", "decimals": 0 },
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Chaque vente te rapporte en moyenne {marge} €, ingrédients payés. Chaque jour, il faut aussi payer {fixes} € de coûts fixes.",
+      "question": "À partir de combien de ventes dans la journée ne perds-tu plus d'argent ?",
+      "answer": { "calc": "fixes / marge", "unit": "ventes", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [{ "calc": "fixes * marge", "feedback": "Tu as multiplié. On cherche plutôt combien de marges de {marge} € il faut réunir pour atteindre {fixes} €." }],
+      "hint": "Appelle x le nombre de ventes. Que rapportent x ventes ? À quelle somme veux-tu arriver ?",
+      "explanation": ["Pour x ventes, tu gagnes {marge} × x euros. On veut couvrir les coûts fixes : {marge} × x = {fixes}.", "x = {fixes} ÷ {marge} ≈ {= fixes / marge | 2}.", "On ne fait pas une partie de vente : on arrondit à l'entier supérieur."],
+      "terms": ["seuil_rentabilite", "cout_fixe", "marge_unitaire"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "remise_marge", "title": "Une remise de 15 % ?", "notion": "Pourcentage de réduction", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "best_seller",
+      "givens": [
+        { "key": "prix", "fact": "item_price", "label": "Prix de vente", "unit": "€", "decimals": 2 },
+        { "key": "cout", "fact": "item_cost", "label": "Coût des ingrédients", "unit": "€", "decimals": 2 }
+      ],
+      "params": { "remise": 15 },
+      "situation": "Tu envisages une remise de {remise} % sur ton article le plus vendu : {item_name}. Il est à {prix} € et ses ingrédients coûtent {cout} €.",
+      "question": "Avec cette remise, combien gardes-tu sur chaque vente, ingrédients payés ? Arrondis au centime.",
+      "answer": { "calc": "prix * (100 - remise) / 100 - cout", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0.01 },
+      "mistakes": [
+        { "calc": "(prix - cout) * (100 - remise) / 100", "feedback": "Tu as baissé la marge de {remise} %. Or la remise porte sur le prix, et le coût des ingrédients, lui, ne baisse pas." },
+        { "calc": "prix * (100 - remise) / 100", "feedback": "C'est le nouveau prix de vente. Il reste à payer les ingrédients." }
+      ],
+      "hint": "Commence par le nouveau prix. Après la remise, quel pourcentage du prix le client paie-t-il ? Ensuite, pense aux ingrédients.",
+      "explanation": ["Après la remise, le client paie 100 − {remise} = {= 100 - remise | 0} % du prix.", "Nouveau prix : {= 100 - remise | 0} × {prix} ÷ 100 ≈ {= prix * (100 - remise) / 100 | 2} €.", "Nouvelle marge : {= prix * (100 - remise) / 100 | 2} − {cout} ≈ {= prix * (100 - remise) / 100 - cout | 2} €, au lieu de {= prix - cout | 2} €."],
+      "terms": ["remise", "marge_unitaire"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "remise_ventes", "title": "Une remise, ça se rattrape", "notion": "Pourcentages et division", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "best_seller",
+      "givens": [
+        { "key": "prix", "fact": "item_price", "label": "Prix de vente", "unit": "€", "decimals": 2 },
+        { "key": "cout", "fact": "item_cost", "label": "Coût des ingrédients", "unit": "€", "decimals": 2 },
+        { "key": "ventes", "fact": "item_sold", "label": "Ventes d'aujourd'hui", "unit": "ventes", "decimals": 0 }
+      ],
+      "params": { "remise": 20 },
+      "situation": "Ton article vedette : {item_name}. Aujourd'hui, {ventes} ventes à {prix} €, pour {cout} € d'ingrédients chacune. Tu penses à une remise de {remise} %.",
+      "question": "Combien de ventes te faudrait-il avec la remise pour gagner au moins autant qu'aujourd'hui sur cet article ?",
+      "answer": { "calc": "(prix - cout) * ventes / (prix * (100 - remise) / 100 - cout)", "unit": "ventes", "decimals": 0, "rounding": "up", "tolerance": 1 },
+      "mistakes": [
+        { "calc": "ventes * (100 + remise) / 100", "feedback": "{remise} % de ventes en plus ne suffisent pas : chaque vente rapporte moins, car les ingrédients coûtent toujours aussi cher." }
+      ],
+      "hint": "Compare deux journées. Combien gagnes-tu aujourd'hui sur cet article ? Et combien rapporte une seule vente avec la remise ?",
+      "explanation": ["Aujourd'hui : ({prix} − {cout}) × {ventes} = {= (prix - cout) * ventes | 2} €.", "Avec la remise, une vente rapporte {= prix * (100 - remise) / 100 | 2} − {cout} = {= prix * (100 - remise) / 100 - cout | 2} €.", "{= (prix - cout) * ventes | 2} ÷ {= prix * (100 - remise) / 100 - cout | 2} ≈ {= (prix - cout) * ventes / (prix * (100 - remise) / 100 - cout) | 2}, qu'on arrondit à l'entier supérieur.", "Moralité : une remise doit attirer beaucoup de monde pour être intéressante."],
+      "terms": ["remise", "marge_unitaire"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "taux_de_marge", "title": "Une marge trop maigre", "notion": "Calculer un pourcentage", "min_level": 2,
+      "trigger": { "type": "indicator", "indicator": "margin_rate_percent", "op": "below", "value": 75 }, "focus": "lowest_margin",
+      "givens": [
+        { "key": "prix", "fact": "item_price", "label": "Prix de vente", "unit": "€", "decimals": 2 },
+        { "key": "cout", "fact": "item_cost", "label": "Coût des ingrédients", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Tes ingrédients avalent une grosse part de tes ventes. Article à surveiller : {item_name}, vendu {prix} € pour {cout} € d'ingrédients.",
+      "question": "Quel pourcentage du prix de vente gardes-tu, une fois les ingrédients payés ? Arrondis à l'unité.",
+      "answer": { "calc": "(prix - cout) * 100 / prix", "unit": "%", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "cout * 100 / prix", "feedback": "C'est la part du prix qui part dans les ingrédients. On cherche celle que tu gardes." },
+        { "calc": "(prix - cout) * 100 / cout", "feedback": "Tu as comparé la marge au coût des ingrédients. Ici, c'est le prix de vente qui représente 100 %." }
+      ],
+      "hint": "Le prix de vente représente 100 %. Quelle somme gardes-tu sur ce prix ?",
+      "explanation": ["Marge : {prix} − {cout} = {= prix - cout | 2} €.", "Le prix de vente représente 100 %. Taux de marge : {= prix - cout | 2} × 100 ÷ {prix} ≈ {= (prix - cout) * 100 / prix | 0} %."],
+      "terms": ["taux_marge", "marge_unitaire"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "taux_de_hausse", "title": "Le fournisseur a la main lourde", "notion": "Pourcentage d'évolution", "min_level": 2,
+      "trigger": { "type": "indicator", "indicator": "ingredient_rise_percent", "op": "above", "value": 15 }, "focus": "biggest_rise",
+      "givens": [
+        { "key": "avant", "fact": "pack_cost_before", "label": "Prix du lot au début", "unit": "€", "decimals": 2 },
+        { "key": "maintenant", "fact": "pack_cost_now", "label": "Prix du lot aujourd'hui", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Un ingrédient a beaucoup augmenté : {ingredient_name}. Le lot ({pack_name}) coûtait {avant} € au début. Il coûte maintenant {maintenant} €.",
+      "question": "De quel pourcentage son prix a-t-il augmenté depuis le début ? Arrondis à l'unité.",
+      "answer": { "calc": "(maintenant - avant) * 100 / avant", "unit": "%", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "maintenant - avant", "feedback": "C'est la hausse en euros. On cherche ce qu'elle représente en pourcentage du prix de départ." },
+        { "calc": "(maintenant - avant) * 100 / maintenant", "feedback": "Tu as comparé la hausse au nouveau prix. C'est le prix de départ qui représente 100 %." }
+      ],
+      "hint": "Quel prix représente 100 % : l'ancien ou le nouveau ? Et de combien d'euros a-t-il augmenté ?",
+      "explanation": ["Hausse en euros : {maintenant} − {avant} = {= maintenant - avant | 2} €.", "Le prix de départ, {avant} €, représente 100 %. Hausse : {= maintenant - avant | 2} × 100 ÷ {avant} ≈ {= (maintenant - avant) * 100 / avant | 0} %.", "Si tes prix de vente n'ont pas bougé, c'est ta marge qui a payé cette hausse."],
+      "terms": ["inflation", "fournisseur"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "fonction_benefice", "title": "La fonction bénéfice", "notion": "Image par une fonction affine", "min_level": 3,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 2 },
+        { "key": "fixes", "fact": "fixed_costs", "label": "Coûts fixes d'une journée", "unit": "€", "decimals": 0 }
+      ],
+      "params": { "ventes": 250 },
+      "situation": "Une vente rapporte en moyenne {marge} € et les coûts fixes sont de {fixes} € par jour. Pour x ventes, le bénéfice est donné par la fonction affine B(x) = {marge}x − {fixes}.",
+      "question": "Calcule B({ventes}), le bénéfice en euros d'une journée à {ventes} ventes.",
+      "answer": { "calc": "marge * ventes - fixes", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0.01 },
+      "mistakes": [
+        { "calc": "marge * ventes", "feedback": "C'est ce que rapportent les ventes. Il manque le terme constant de la fonction : les coûts fixes à retirer." },
+        { "calc": "marge * ventes + fixes", "feedback": "Attention au signe : les coûts fixes sont une dépense, on les retire." }
+      ],
+      "hint": "Remplace x par le nombre de ventes, puis respecte les priorités de calcul.",
+      "explanation": ["On remplace x par {ventes} : B({ventes}) = {marge} × {ventes} − {fixes}.", "{marge} × {ventes} = {= marge * ventes | 2}, puis {= marge * ventes | 2} − {fixes} = {= marge * ventes - fixes | 2} €.", "Si ce nombre est négatif, la journée se termine sur une perte."],
+      "terms": ["benefice", "cout_fixe"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "objectif_benefice", "title": "Objectif : 100 € de bénéfice", "notion": "Antécédent et équation", "min_level": 3,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 2 },
+        { "key": "fixes", "fact": "fixed_costs", "label": "Coûts fixes d'une journée", "unit": "€", "decimals": 0 }
+      ],
+      "params": { "objectif": 100 },
+      "situation": "Pour x ventes dans la journée, ton bénéfice est B(x) = {marge}x − {fixes}. Tu vises {objectif} € de bénéfice.",
+      "question": "Combien de ventes faut-il au minimum pour atteindre cet objectif ?",
+      "answer": { "calc": "(objectif + fixes) / marge", "unit": "ventes", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "objectif / marge", "feedback": "Tu as oublié les coûts fixes : il faut d'abord les payer, puis gagner {objectif} € de plus." },
+        { "calc": "fixes / marge", "feedback": "C'est le seuil de rentabilité : à ce moment-là, ton bénéfice est de 0 €, pas de {objectif} €." }
+      ],
+      "hint": "On connaît B(x) et on cherche x. Quelle équation peux-tu écrire ?",
+      "explanation": ["On résout {marge}x − {fixes} = {objectif}.", "{marge}x = {objectif} + {fixes} = {= objectif + fixes | 0}, donc x = {= objectif + fixes | 0} ÷ {marge} ≈ {= (objectif + fixes) / marge | 2}.", "Il faut au moins cette quantité de ventes : on arrondit à l'entier supérieur."],
+      "terms": ["benefice", "seuil_rentabilite"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "clients_apres_hausse", "title": "Et si tout augmentait de 10 % ?", "notion": "Pourcentages et fonction affine", "min_level": 3,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "clients", "fact": "customers", "label": "Clients d'aujourd'hui", "unit": "clients", "decimals": 0 },
+        { "key": "e", "fact": "elasticity", "label": "Élasticité-prix", "unit": "", "decimals": 1 }
+      ],
+      "params": { "hausse": 10 },
+      "situation": "{clients} clients sont venus aujourd'hui. Dans ce quartier, l'élasticité-prix est de {e} : quand les prix montent de 1 %, l'affluence baisse de {e} %.",
+      "question": "Si tu augmentes tous tes prix de {hausse} %, combien de clients peux-tu attendre ? Arrondis à l'unité.",
+      "answer": { "calc": "clients * (100 - e * hausse) / 100", "unit": "clients", "decimals": 0, "rounding": "nearest", "tolerance": 1 },
+      "mistakes": [
+        { "calc": "clients * (100 - hausse) / 100", "feedback": "Tu as retiré {hausse} % des clients. Avec une élasticité de {e}, l'affluence baisse plus fort que les prix ne montent." },
+        { "calc": "clients * e * hausse / 100", "feedback": "C'est le nombre de clients perdus. On cherche ceux qui viennent encore." }
+      ],
+      "hint": "Commence par le pourcentage de clients perdus. Une hausse de 1 % en fait perdre {e} % : et une hausse de {hausse} % ?",
+      "explanation": ["Baisse de l'affluence : {e} × {hausse} = {= e * hausse | 0} %.", "Il reste 100 − {= e * hausse | 0} = {= 100 - e * hausse | 0} % des clients.", "{= 100 - e * hausse | 0} × {clients} ÷ 100 ≈ {= clients * (100 - e * hausse) / 100 | 0} clients."],
+      "terms": ["elasticite", "affluence"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "capacite_du_rush", "title": "La file s'allonge", "notion": "Durées et division", "min_level": 3,
+      "trigger": { "type": "indicator", "indicator": "queue_lost_percent", "op": "above", "value": 8 }, "focus": "none",
+      "givens": [
+        { "key": "duree", "fact": "rush_minutes", "label": "Durée de l'heure de pointe", "unit": "min", "decimals": 0 },
+        { "key": "preparation", "fact": "avg_prep_sec", "label": "Temps moyen par client", "unit": "s", "decimals": 0 }
+      ],
+      "params": { "secondes": 60 },
+      "situation": "Des clients sont repartis sans attendre leur tour. Aux heures de pointe, tu sers pendant {duree} minutes et chaque client te prend en moyenne {preparation} secondes.",
+      "question": "Combien de clients peux-tu servir au maximum pendant ces {duree} minutes ?",
+      "answer": { "calc": "duree * secondes / preparation", "unit": "clients", "decimals": 0, "rounding": "down", "tolerance": 0 },
+      "mistakes": [{ "calc": "duree / preparation", "feedback": "Attention aux unités : la durée est en minutes et le temps par client en secondes." }],
+      "hint": "Mets d'abord les deux durées dans la même unité.",
+      "explanation": ["{duree} min = {duree} × {secondes} = {= duree * secondes | 0} s.", "{= duree * secondes | 0} ÷ {preparation} ≈ {= duree * secondes / preparation | 2}.", "Un client servi à moitié ne compte pas : on arrondit à l'entier inférieur.", "Pour en servir plus : préparer plus vite, être deux, ou monter un peu les prix pour raccourcir la file."],
+      "terms": ["capacite", "satisfaction"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "commande_stock_restant", "title": "Commander juste ce qu'il faut", "notion": "Problème à étapes", "min_level": 3,
+      "trigger": { "type": "indicator", "indicator": "stockout_lost_percent", "op": "above", "value": 5 }, "focus": "to_reorder",
+      "givens": [
+        { "key": "par_jour", "fact": "ingredient_daily", "label": "Quantité nécessaire pour un jour (environ)", "unit": "{ingredient_unit}", "decimals": -1 },
+        { "key": "stock", "fact": "ingredient_stock", "label": "Quantité en stock (environ)", "unit": "{ingredient_unit}", "decimals": -1 },
+        { "key": "lot", "fact": "ingredient_pack", "label": "Quantité dans un lot", "unit": "{ingredient_unit}", "decimals": 0 }
+      ],
+      "params": { "jours": 3 },
+      "situation": "Le livreur ne passe que tous les {jours} jours. Ingrédient à surveiller : {ingredient_name}. Il t'en faut environ {par_jour} {ingredient_unit} par jour et il t'en reste environ {stock}. Un lot en contient {lot} ({pack_name}).",
+      "question": "Combien de lots dois-tu commander pour tenir {jours} jours avec ce qu'il te reste ?",
+      "answer": { "calc": "(par_jour * jours - stock) / lot", "unit": "lots", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [{ "calc": "par_jour * jours / lot", "feedback": "Tu as oublié ce qu'il te reste en stock : tu vas en acheter trop." }],
+      "hint": "De combien as-tu besoin en tout ? Quelle quantité as-tu déjà ? Il ne reste qu'à trouver les lots qui complètent.",
+      "explanation": ["Besoin total : {par_jour} × {jours} = {= par_jour * jours | 0} {ingredient_unit}.", "Il en manque {= par_jour * jours | 0} − {stock} = {= par_jour * jours - stock | 0} {ingredient_unit}.", "{= par_jour * jours - stock | 0} ÷ {lot} ≈ {= (par_jour * jours - stock) / lot | 2}, qu'on arrondit à l'entier supérieur."],
+      "terms": ["stock", "rupture_stock", "lot"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "clients_en_plus", "title": "Un achat qui attire", "notion": "Appliquer un pourcentage", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "clients", "fact": "customers", "label": "Clients venus aujourd'hui", "unit": "clients", "decimals": 0 },
+        { "key": "hausse", "fact": "upgrade_customers_percent", "label": "Clients en plus", "unit": "%", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Tu regardes un achat possible : « {upgrade_name} ». Il attirerait {hausse} % de clients en plus. Aujourd'hui, {clients} clients sont venus.",
+      "question": "Combien de clients de plus viendraient dans une journée comme celle-ci ? Arrondis à l'unité.",
+      "answer": { "calc": "clients * hausse / 100", "unit": "clients", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "clients * (100 + hausse) / 100", "feedback": "C'est le nombre total de clients. On cherche seulement ceux qui viennent en plus." }],
+      "hint": "Commence par chercher 10 % de tes clients. Comment passer ensuite à {hausse} % ?",
+      "explanation": ["{hausse} % de {clients} clients : {clients} × {hausse} ÷ 100 = {= clients * hausse / 100 | 2}.", "À l'unité près, cela fait {= clients * hausse / 100 | 0} clients de plus."],
+      "terms": ["investissement"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "salaires_ventes", "title": "Payer l'équipe", "notion": "Division et arrondi à l'entier supérieur", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "salaires", "fact": "wages", "label": "Salaires de la journée", "unit": "€", "decimals": 0 },
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Ce soir, tu verses {salaires} € de salaires. En moyenne, chaque vente te rapporte {marge} €, une fois les ingrédients payés.",
+      "question": "Combien de ventes faut-il, au minimum, pour payer ces salaires ?",
+      "answer": { "calc": "salaires / marge", "unit": "ventes", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [{ "calc": "salaires * marge", "feedback": "Tu as multiplié. On cherche plutôt combien de fois {marge} € tiennent dans {salaires} €." }],
+      "hint": "Une vente apporte {marge} €. Combien de ventes faut-il réunir pour arriver à la somme à verser ?",
+      "explanation": ["{salaires} ÷ {marge} ≈ {= salaires / marge | 2}.", "On ne fait pas une partie de vente : on arrondit à l'entier supérieur. À partir de là, l'équipe a payé ses salaires."],
+      "terms": ["salaire", "masse_salariale", "marge_unitaire"], "reward": { "cash": 15, "reputation": 2 }
+    },
+    {
+      "id": "part_salaires", "title": "La part des salaires", "notion": "Calculer un pourcentage", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "salaires", "fact": "wages", "label": "Salaires de la journée", "unit": "€", "decimals": 0 },
+        { "key": "ventes", "fact": "revenue", "label": "Chiffre d'affaires de la journée", "unit": "€", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Aujourd'hui, les clients ont dépensé {ventes} € au café. Sur cette somme, {salaires} € paient les salaires.",
+      "question": "Quel pourcentage du chiffre d'affaires part dans les salaires ? Arrondis à l'unité.",
+      "answer": { "calc": "salaires * 100 / ventes", "unit": "%", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "ventes / salaires", "feedback": "Tu as cherché combien de fois les salaires tiennent dans le chiffre d'affaires. On veut leur part, sur 100 €." }, { "calc": "(ventes - salaires) * 100 / ventes", "feedback": "C'est la part qui reste après les salaires. On cherche celle des salaires." }],
+      "hint": "Le chiffre d'affaires représente 100 %. Pour 100 € de ventes, combien d'euros iraient aux salaires ?",
+      "explanation": ["Le chiffre d'affaires représente 100 %.", "{salaires} × 100 ÷ {ventes} ≈ {= salaires * 100 / ventes | 0} %."],
+      "terms": ["masse_salariale", "chiffre_affaires"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "achat_rentable", "title": "Est-ce que ça vaut le coup ?", "notion": "Problème à étapes et pourcentage", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "cout", "fact": "upgrade_cost", "label": "Prix de l'achat", "unit": "€", "decimals": 0 },
+        { "key": "hausse", "fact": "upgrade_customers_percent", "label": "Ventes en plus", "unit": "%", "decimals": 0 },
+        { "key": "frais", "fact": "upgrade_daily", "label": "Frais en plus par jour", "unit": "€", "decimals": 0 },
+        { "key": "ventes", "fact": "sold", "label": "Ventes d'aujourd'hui", "unit": "ventes", "decimals": -1 },
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 1 }
+      ],
+      "params": {},
+      "situation": "Achat à l'étude : « {upgrade_name} », pour {cout} €. Tu fais environ {ventes} ventes par jour, à {marge} € de marge. Cet achat apporterait {hausse} % de ventes en plus, mais coûterait {frais} € de plus chaque jour.",
+      "question": "Combien d'euros cet achat te rapporterait-il de plus chaque jour, une fois les frais payés ?",
+      "answer": { "calc": "ventes * hausse / 100 * marge - frais", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "ventes * hausse / 100 * marge", "feedback": "Tu as oublié les frais de {frais} € à payer chaque jour." }, { "calc": "ventes * marge - frais", "feedback": "Tu as compté toutes tes ventes. Seules les ventes en plus viennent de cet achat." }],
+      "hint": "Procède par étapes : combien de ventes en plus par jour ? Que rapportent-elles ? Que reste-t-il après les frais du jour ?",
+      "explanation": ["Ventes en plus : {ventes} × {hausse} ÷ 100 = {= ventes * hausse / 100 | 2} par jour.", "Gain par jour : {= ventes * hausse / 100 | 2} × {marge} − {frais} = {= ventes * hausse / 100 * marge - frais | 2} €.", "À ce rythme, les {cout} € seraient remboursés en {= cout / (ventes * hausse / 100 * marge - frais) | 1} jours environ. S'il reste plus de jours que ça, l'achat vaut le coup."],
+      "terms": ["investissement", "marge_unitaire", "cout_fixe"], "reward": { "cash": 25, "reputation": 2 }
+    }
+  ]
+}

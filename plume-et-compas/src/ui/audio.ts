@@ -1,7 +1,7 @@
 // Lecture des sons. Ce fichier ne connaît aucun son : il joue ce
 // qu'audio.json associe au MOMENT signalé (cue) ou à l'AMBIANCE (scene).
 // Rien n'est chargé tant que le joueur n'a pas activé le son, et rien ne
-// joue avant son premier geste (règle des navigateurs).
+// joue avant que le navigateur l'autorise (à l'ouverture ou au premier geste).
 
 import type { Cue, Scene } from "../schemas/audio.ts";
 import { app } from "./app.ts";
@@ -79,9 +79,11 @@ function play(file: string, volume: number, rate: number): void {
 const active = (): boolean => on("sound") && unlocked && !document.hidden;
 
 /** Signale un moment du jeu ; les données décident du bruitage (ou du silence). */
-export function cue(name: Cue): void {
+/** `who` : le monstre ou l'objet qui a peut-être le sien. */
+export function cue(name: Cue, who?: string): void {
   if (!active()) return;
-  const id = app.content.audio.cues[name];
+  const a = app.content.audio, deck = app.view === "game" ? app.run?.deckId : undefined;
+  const id = (who && (a.enemies[who] ?? a.items[who])?.[name]) ?? (deck && a.decks[deck]?.[name]) ?? a.cues[name];
   const def = id ? app.content.audio.sounds.find((s) => s.id === id) : undefined;
   const volume = fraction("sfx_volume");
   if (!def || volume <= 0) return;
@@ -149,6 +151,8 @@ export function initAudio(): void {
   const unlock = (): void => { unlocked = true; if (on("sound")) refresh(); };
   document.addEventListener("pointerdown", unlock, true);
   document.addEventListener("keydown", unlock, true);
+  // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js)
+  (window as { mlSonAuLancement?: (demarrer: () => void) => void }).mlSonAuLancement?.(unlock);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) for (const t of tracks) t.el.pause();
     else refresh();

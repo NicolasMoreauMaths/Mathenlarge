@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MODELS } from "../models/index.ts";
 import type { Content, RawContent } from "./types.ts";
 import { validateContent } from "./validate.ts";
 
@@ -22,6 +23,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
   const files = readdirSync(bankDir).filter((f) => f.endsWith(".json")).sort();
   return {
     rules: readJson(join(dataDir, "rules.json")),
+    decks: readJson(join(dataDir, "decks.json")),
     cards: readJson(join(dataDir, "cards.json")),
     relics: readJson(join(dataDir, "relics.json")),
     statuses: readJson(join(dataDir, "statuses.json")),
@@ -32,13 +34,16 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     audio: readJson(join(dataDir, "audio.json")),
     achievements: readJson(join(dataDir, "achievements.json")),
     daily: readJson(join(dataDir, "daily.json")),
+    guide: readJson(join(dataDir, "guide.json")),
+    rereads: readJson(join(dataDir, "rereads.json")),
+    supplies: readJson(join(dataDir, "supplies.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }
 
 /** Charge le contenu vérifié ; lève une erreur lisible s'il est invalide. */
 export function loadContent(dataDir = DATA_DIR): Content {
-  const report = validateContent(readRawContent(dataDir));
+  const report = validateContent(readRawContent(dataDir), dataDir === DATA_DIR ? MODELS : []); // un dossier d'essai n'a pas de modèles
   if (!report.content) {
     const first = report.issues.filter((i) => i.level === "error").slice(0, 5)
       .map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");

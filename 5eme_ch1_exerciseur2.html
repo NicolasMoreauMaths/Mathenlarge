@@ -458,8 +458,8 @@ function qGarnir(i){
         return {ok:false, why}; },
       empty:'Garnis au moins une part.',
       testWrong(){ on.clear(); host.querySelectorAll('.part').forEach(g=>g.classList.remove('on')); const w = need===1?2:need-1; host.querySelectorAll('.part').forEach((g,j)=>{ if(j<w){ on.add(j); g.classList.add('on'); } }); },
-      hint(){ if (n!==d){ host.innerHTML = pizzaSVG(shape,n,on,{inter:true,groups:d}); bindPaint(host,on,upd); return `<div class="ht">J'ai tracé les ${d} grandes parts</div>Chaque ${fr(1,d)} contient <b>${n/d}</b> petites parts. Il te faut ${num} grande${num>1?'s':''} part${num>1?'s':''}.`; }
-        return `<div class="ht">Le numérateur</div>La pizza est coupée en ${d} : garnis <b>${num}</b> part${num>1?'s':''}.`; },
+      hint(){ if (n!==d){ host.innerHTML = pizzaSVG(shape,n,on,{inter:true,groups:d}); bindPaint(host,on,upd); return `<div class="ht">J'ai tracé les ${d} grandes parts</div>Chaque ${fr(1,d)} contient <b>${n/d}</b> petites parts. Combien de grandes parts te faut-il ?`; }
+        return `<div class="ht">Le numérateur</div>La pizza est déjà coupée. Quel nombre de la fraction dit combien de parts garnir ?`; },
       solve(){ host.innerHTML = pizzaSVG(shape,n,on,{groups:n!==d?d:0}); showCorrect(host,need); on.clear(); for(let j=0;j<need;j++) on.add(j);  upd(); }
     }],
     corr: n===d ? `${fr(num,d)} : la pizza est coupée en ${d} parts égales, on en garnit <b>${num}</b>.` : `${fr(num,d)} = ${fr(need,n)} : chaque ${fr(1,d)} correspond à ${n/d} parts, donc on garnit ${num} × ${n/d} = <b>${need}</b> parts sur ${n}.`
@@ -483,7 +483,7 @@ function qDecoupe(i){
       empty:'Utilise + pour couper la pizza.',
       testWrong(){ n = d+1; draw(); },
       retry(){ setTimeout(()=>{ if(!S.lock){ n=1; draw(); } },700); },
-      hint(){ return `<div class="ht">Le dénominateur dit comment couper</div>${fr(num,d)} : on partage la pizza en <b>${d}</b> parts égales.`; },
+      hint(){ return `<div class="ht">Le dénominateur dit comment couper</div>Dans ${fr(num,d)}, quel nombre est le dénominateur ?`; },
       solve(){ n=d; need=num; draw(); }
     },{
       html(){ return peel(shape, pizzaSVG(shape,n,on,{inter:true})) + `<p class="count" id="cnt2">Parts garnies : <b>0</b> / ${n}</p>`; },
@@ -491,7 +491,7 @@ function qDecoupe(i){
       check(){ if(on.size===0) return null; if(on.size===need) return {ok:true}; return {ok:false, why:`Tu en as garni ${on.size}. ${fr(num,d)}${n!==d?` = ${fr(need,n)}`:''} : il faut <b>${need}</b> part${need>1?'s':''} sur ${n}.`}; },
       empty:'Garnis au moins une part.',
       testWrong(){ const w=need===1?2:need-1; on.clear(); host.querySelectorAll('.part').forEach((g,j)=>{ g.classList.toggle('on',j<w); if(j<w) on.add(j); }); },
-      hint(){ return `Garnis <b>${need}</b> part${need>1?'s':''}.`; },
+      hint(){ return `Le numérateur dit combien de parts garnir.`; },
       solve(){ showCorrect(host,need); on.clear(); for(let j=0;j<need;j++) on.add(j);  upd(); }
     }],
     corr:`On coupe en <b>${d}</b> parts égales (le dénominateur) et on en garnit <b>${num}</b> (le numérateur). Couper en ${2*d} et garnir ${2*num} marche aussi : ${fr(num,d)} = ${fr(2*num,2*d)}.`

@@ -3,17 +3,17 @@
    CONTENU DU DEVOIR : réglages, compétences, planches et questions.
 
    Ce fichier sert de MODÈLE pour un nouveau devoir. Pour en créer un :
-     1. copier ce fichier, « 3emedm2-corrige.js » et « 3emedm2-eleve.html »
+     1. copier ce fichier et « 3emedm2-eleve.html »
         sous un nouveau nom, puis y changer les réglages et les questions ;
      2. dans la page, l'énoncé est du HTML ordinaire : chaque réponse
         attendue est un simple <div data-q="identifiant"></div> ;
      3. ajouter le devoir dans « dm-liste.js » (pour l'espace de correction)
         et dans « data.js » (pour le menu du site).
    Tout le reste (clavier, sauvegarde, envoi, correction, retour à l'élève)
-   vient du moteur commun : dm-moteur.js, dm-eleve.js, dm-eleve.css, dm-prof.html.
+   vient du moteur commun : dm-moteur.js, compte-eleve.js, dm-eleve.js, dm-eleve.css, dm-prof.html.
 
    Les réponses attendues ne sont PAS dans ce fichier : elles sont dans
-   3emedm2-corrige.js, que la page élève ne charge qu'après la date limite.
+   la base du professeur, qui ne les ouvre aux élèves qu'à la date limite (dm-corriges.js).
    ══════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -162,7 +162,6 @@ DM.definir({
      Date limite = fin de la première semaine de la rentrée. */
   DEADLINE: '2027-02-26T20:00:00+01:00',   /* ← la SEULE ligne à changer pour déplacer la date limite */
   PAGE_ELEVE: '3emedm2-eleve.html',
-  CORRIGE: '3emedm2-corrige.js',
   FICHIER: 'DM2',                /* début du nom des fichiers téléchargés */
   PHOTO_AIDE: 'par exemple tes recherches de l\'exercice 3',
 

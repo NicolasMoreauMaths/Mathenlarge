@@ -6,7 +6,7 @@
    dm-eleve.css, dm-prof.html) : voir 3emedm2-contenu.js, qui sert de modèle.
 
    Les réponses attendues ne sont PAS dans ce fichier : elles sont dans
-   4emedm1-corrige.js, que la page élève ne charge qu'après la date limite.
+   la base du professeur, qui ne les ouvre aux élèves qu'à la date limite (dm-corriges.js).
    ══════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -129,7 +129,6 @@ DM.definir({
      Date limite = fin de la première semaine de la rentrée. */
   DEADLINE: '2027-02-26T20:00:00+01:00',   /* ← la SEULE ligne à changer pour déplacer la date limite */
   PAGE_ELEVE: '4emedm1-eleve.html',
-  CORRIGE: '4emedm1-corrige.js',
   FICHIER: 'DM1_4e',             /* début du nom des fichiers téléchargés */
   PHOTO_AIDE: 'par exemple tes calculs au brouillon',
 

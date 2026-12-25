@@ -13,6 +13,8 @@ export const RoomType = z.enum(ROOM_TYPES);
 export type RoomType = z.infer<typeof RoomType>;
 
 const cardRarityWeights = weights(["common", "uncommon", "rare"] as const);
+/** Les cartes légendaires ne se gagnent que contre un boss : aucun autre tirage n'a de poids pour elles. */
+const bossRarityWeights = weights(["common", "uncommon", "rare", "legendary"] as const);
 
 export const Rules = z.strictObject({
   version: z.literal(1),
@@ -26,8 +28,6 @@ export const Rules = z.strictObject({
     hand_size: PosInt,
     max_hand_size: PosInt,
     gold: NonNegInt,
-    starting_deck: z.array(z.strictObject({ card: Id, count: PosInt })).min(1),
-    starting_relics: z.array(Id),
   }),
   quiz: z.strictObject({
     /** types de cartes qui déclenchent une question */
@@ -46,6 +46,8 @@ export const Rules = z.strictObject({
     difficulty: z.array(z.strictObject({ act: PosInt, normal: IntRange, elite: IntRange, boss: IntRange, event: IntRange })).min(1),
     /** après N erreurs d'affilée, on propose plus facile (jamais bloquant) */
     adaptive: z.strictObject({ ease_after_wrong: PosInt, ease_by: PosInt }),
+    /** calculatrice proposée : toujours pour ces étiquettes, et pour ces thèmes dès qu'un calcul de la correction est lourd */
+    calculator: z.strictObject({ themes: z.array(Id), tags: z.array(Id), /** étiquettes où déplacer la virgule est justement le travail demandé */ except: z.array(Id) }).default({ themes: [], tags: [], except: [] }),
   }),
   affinity: z.strictObject({ weak_multiplier: z.number().min(1), resist_multiplier: z.number().min(0).max(1) }),
   acts: z.array(z.strictObject({ id: PosInt, name: Text, subtitle: Text, rows: PosInt.min(3), background: Id })).min(1),
@@ -61,7 +63,11 @@ export const Rules = z.strictObject({
   rewards: z.strictObject({
     gold: z.strictObject({ normal: IntRange, elite: IntRange, boss: IntRange }),
     card_choices: PosInt,
-    card_rarity: z.strictObject({ normal: cardRarityWeights, elite: cardRarityWeights, boss: cardRarityWeights, shop: cardRarityWeights }),
+    /** parmi les cartes proposées (récompenses, papeterie), combien sont d'office propres au deck choisi */
+    own_deck_cards: NonNegInt,
+    /** une carte d'une façon de jouer déjà commencée (2 cartes ou plus dans le deck) sort {style_weight} fois plus souvent */
+    style_weight: PosInt.default(1),
+    card_rarity: z.strictObject({ normal: cardRarityWeights, elite: cardRarityWeights, boss: bossRarityWeights, shop: cardRarityWeights }),
     relic_rarity: weights(["common", "uncommon", "rare"] as const),
     boss_relic_choices: PosInt,
     boss_heal_percent: NonNegInt.max(100),
@@ -73,6 +79,16 @@ export const Rules = z.strictObject({
     relic_prices: z.strictObject({ common: IntRange, uncommon: IntRange, rare: IntRange, shop: IntRange }),
     remove_price: PosInt,
     remove_price_step: NonNegInt,
+  }),
+  /** objets à usage unique : places, chance d'en trouver après un combat (en %), papeterie */
+  supplies: z.strictObject({
+    slots: PosInt.max(5),
+    drop_percent: z.strictObject({ normal: NonNegInt.max(100), elite: NonNegInt.max(100), boss: NonNegInt.max(100) }),
+    rarity: weights(["common", "uncommon", "rare"] as const),
+    shop_slots: NonNegInt.max(4),
+    /** un objet ne ressort pas parmi les {no_repeat} suivants */
+    no_repeat: NonNegInt.default(0),
+    prices: z.strictObject({ common: IntRange, uncommon: IntRange, rare: IntRange }),
   }),
   campfire: z.strictObject({ heal_percent: PosInt.max(100) }),
   /** Seuils utilisés par validate-banks. */

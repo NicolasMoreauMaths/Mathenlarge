@@ -4,8 +4,11 @@
    d'impression épurée (fond blanc, sans menus, boutons ni décor).
    - « Leçon seule »        : imprime sans les corrections
    - « Avec les corrections » : déplie toutes les corrections avant d'imprimer
-   Ctrl+P (impression du navigateur) donne aussi la version épurée,
-   en laissant les corrections telles que la page les prévoit.
+   Ctrl+P (impression du navigateur) donne aussi la version épurée :
+   une leçon s'imprime en entier, même les étapes pas encore dévoilées ;
+   une feuille d'exercices s'imprime sans ses corrections.
+   Contenu dévoilé petit à petit : voir ETAPES et CORRIGES plus bas. Une page
+   peut aussi écouter « mel:imprimer » (detail.complet) et « mel:imprime-fini ».
    Utilisation : <script src="imprimer.js" defer></script>
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -58,6 +61,8 @@
     'html.mel-print .header h1,html.mel-print header h1{font-size:18pt!important;}',
     /* Tout ce qui sert à naviguer ou à cliquer disparaît */
     'html.mel-print nav,html.mel-print button,html.mel-print .controls-bar,html.mel-print .ctrl-bar,html.mel-print .phase-nav,html.mel-print .progress-bar,html.mel-print .menu-btn,html.mel-print .btn-retour-flottant,html.mel-print .mel-print-wrap,html.mel-print .mel-hide-print,html.mel-print .reset-bar-btn,html.mel-print .guided-ctrls,html.mel-print .score-card,html.mel-print .quiz-score,html.mel-print .sommaire,html.mel-print .zoom-arrow,html.mel-print .zoom-arrow-down,html.mel-print #calc-fab,html.mel-print #calc-panel{display:none!important;}',
+    /* Les nombres à surligner font partie de l'énoncé : ils restent */
+    'html.mel-print button.marq{display:inline!important;border:0!important;background:none!important;padding:0!important;}',
     /* Retours « Bravo / Essaie encore » et indices : inutiles sur papier */
     'html.mel-print .fb,html.mel-print .feedback,html.mel-print .quiz-feedback,html.mel-print .quiz-fb,html.mel-print .hint-box,html.mel-print .hint-text,html.mel-print .hint-content{display:none!important;}',
     /* Contenu en plusieurs étapes / phases : tout est affiché */
@@ -87,6 +92,12 @@
     'html.mel-print .mel-hide-cours{display:none!important;}',
     /* Mode « avec corrections » : on les déplie toutes */
     'html.mel-print.mel-corr .corr-body,html.mel-print.mel-corr .correction,html.mel-print.mel-corr .corrige{display:block!important;max-height:none!important;height:auto!important;opacity:1!important;overflow:visible!important;visibility:visible!important;}',
+    'html.mel-print.mel-corr .corr{height:auto!important;opacity:1!important;overflow:visible!important;}',
+    'html.mel-print.mel-nocorr .corr,html.mel-print.mel-nocorr .qcm-expl{display:none!important;}',
+    /* Questions repliées (« FAQ ») : la question est un bouton, il faut la garder */
+    'html.mel-print .faq-btn{display:block!important;background:none!important;border:none!important;padding:.4em .8em 0!important;font-weight:700!important;color:#000!important;text-align:left!important;}html.mel-print .faq-icon{display:none!important;}html.mel-print .faq-body{display:block!important;border:none!important;padding:0 .8em .4em!important;}',
+    /* Exemple à compléter : les lignes pointillées se voient sur le papier */
+    'html.mel-print .pas .cahier{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}',
     'html.mel-print.mel-corr .corr-body{padding:.6em .9em!important;border-left:3px solid #555!important;}',
     '}'
   ].join('\n');
@@ -99,11 +110,69 @@
   /* ---------- Préparation / remise en état ---------- */
   var mode = null;          // 'nocorr' | 'corr' | null (Ctrl+P)
   var prepared = false;
-  var openedByUs = false;
-  var darkened = [];
-  var opened = [];          // <details> ouverts pour l'impression
   var kept = [];
   var BLOCKS = '.card,.block,.ex-block,.exo-block,.carte,.method-box,.formula-box,.solution-box,.def-box,.prop-box,.corr-body,svg,img,figure,table,tr,li';
+
+  /* ---------- Contenu que la page ne montre que petit à petit ----------
+     [ce qui est caché, classe à ajouter (« + ») ou à retirer (« - »)],
+     ou l'attribut qui le cache (« hidden », ou « style » pour display:none).
+     Tout est remis en place après l'impression (voir « retiens »). */
+  var ETAPES = [            // les parties d'une page : toujours imprimées
+    ['.step', '+active'], ['.section-body', '+open'], ['div.sb', '+open'],
+    ['section.H,#s1.H,#s2.H,#s3.H', '-H'], ['section.panel[hidden],.stepblock[hidden]', 'hidden'],
+    ['.step div[id^="ex1"],.step div[id^="s5"]', 'style']
+  ];
+  var CORRIGES = [          // les réponses : seulement « avec les corrections »
+    ['.corr', '+show'], ['.quiz-expl', '+show'], ['.qcm-expl', '+show'], ['.pcard-detail', '+open'],
+    ['#osResult[hidden]', 'hidden']
+  ];
+
+  function devoile(liste) {
+    liste.forEach(function (l) {
+      document.querySelectorAll(l[0]).forEach(function (el) {
+        if (l[1] === 'hidden') el.hidden = false;
+        else if (l[1] === 'style') el.style.display = '';
+        else if (l[0] === '.corr' || getComputedStyle(el).display === 'none') {
+          el.classList.toggle(l[1].slice(1), l[1].charAt(0) === '+');
+        }
+      });
+    });
+  }
+  /* Exemples « Étape suivante » (blocs .pas) : tout écrits, ou tout à compléter */
+  var PAS = '.pas[data-n]';
+  function exemples(complets) {
+    document.querySelectorAll(PAS).forEach(function (b) {
+      b.classList.remove('anime');
+      b.classList.toggle('lance', complets);
+      b.querySelectorAll('[data-e],[data-b]').forEach(function (x) { x.classList.toggle('vu', complets); });
+    });
+  }
+
+  /* Mémoire de la page : tout ce qui change d'aspect pendant l'impression est
+     noté, puis remis dans l'ordre inverse. Ce que l'élève ou le professeur avait
+     déjà ouvert le reste donc (hideAll() refermerait tout). */
+  var memoire = null, notes = [], textes = [];
+  function retiens() {
+    notes = [];
+    textes = [].map.call(document.querySelectorAll('button'), function (b) { return [b, b.innerHTML]; });
+    memoire = new MutationObserver(function (l) { notes = notes.concat(l); });
+    memoire.observe(document.body, { subtree: true, attributes: true, attributeOldValue: true,
+      attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'disabled'] });
+  }
+  function remets() {
+    if (!memoire) return;
+    notes = notes.concat(memoire.takeRecords());
+    memoire.disconnect();
+    memoire = null;
+    for (var i = notes.length - 1; i >= 0; i--) {
+      var n = notes[i];
+      if (n.target.closest('.mel-print-wrap')) continue;
+      if (n.oldValue === null) n.target.removeAttribute(n.attributeName);
+      else n.target.setAttribute(n.attributeName, n.oldValue);
+    }
+    textes.forEach(function (t) { if (t[0].innerHTML !== t[1]) t[0].innerHTML = t[1]; });
+    notes = []; textes = [];
+  }
 
   /* Un petit bloc (moins d'un tiers de page environ) n'est jamais coupé en deux.
      Les grands peuvent l'être : sinon ils partent entiers à la page suivante
@@ -146,7 +215,6 @@
       if (!hasText && t !== 'INPUT') continue;
       if (luminance(getComputedStyle(el).color) > 0.82) {
         el.classList.add('mel-force-dark');
-        darkened.push(el);
       }
     }
   }
@@ -160,26 +228,46 @@
     document.body.appendChild(f);
   }
 
+  /* Certaines pages n'écrivent les formules d'un bloc qu'à son ouverture */
+  function formules() {
+    if (!window.renderMathInElement) return;
+    var opts = { delimiters: [{ left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }], throwOnError: false };
+    /* global katexOpts */
+    try { if (typeof katexOpts === 'object') opts = katexOpts; } catch (e) {}
+    document.querySelectorAll('.faq-body,.corr,.quiz-expl,.qcm-expl,.corr-body,.correction,.step,section.H,section.panel').forEach(function (el) {
+      if (/\\\(|\\\[/.test(el.textContent)) { try { window.renderMathInElement(el, opts); } catch (e) {} }
+    });
+  }
+
+  function signale(nom, detail) {
+    document.dispatchEvent(new CustomEvent(nom, { detail: detail || {} }));
+  }
+
   function prepare() {
     if (prepared) return;
     prepared = true;
+    retiens();
+    if (!mode && isLecon) mode = 'corr';   // Ctrl+P sur une leçon : tout est imprimé
     ROOT.classList.add('mel-print');
+    devoile(ETAPES);
+    if (mode) exemples(mode !== 'nocorr');
     if (mode === 'nocorr' || mode === 'cours') ROOT.classList.add('mel-nocorr');
     if (mode === 'cours') {
       ROOT.classList.add('mel-cours');
-      exerciseBlocks().forEach(function (el) { el.classList.add('mel-hide-cours'); hidden.push(el); });
+      exerciseBlocks().forEach(function (el) { el.classList.add('mel-hide-cours'); });
     }
     if (mode === 'corr') {
       ROOT.classList.add('mel-corr');
+      devoile(CORRIGES);
       /* La fonction « Tout afficher » de la page déplie aussi les
          corrections intégrées et y affiche les formules. */
-      if (typeof window.showAll === 'function') {
-        try { window.showAll(); openedByUs = true; } catch (e) {}
+      if (typeof window.showAll === 'function' && !document.querySelector('.exercise .correction')) {
+        try { window.showAll(); } catch (e) {}
       }
-      document.querySelectorAll('details:not([open])').forEach(function (d) {
-        d.open = true; opened.push(d);
-      });
+      document.querySelectorAll('details:not([open])').forEach(function (d) { d.open = true; });
     }
+    formules();
+    signale('mel:imprimer', { complet: mode === 'corr' || mode === 'cours' });
     addFooter();
     fixLightText();
     markSmallBlocks();
@@ -188,18 +276,8 @@
   function restore() {
     if (!prepared) return;
     prepared = false;
-    if (openedByUs && typeof window.hideAll === 'function') {
-      try { window.hideAll(); } catch (e) {}
-    }
-    openedByUs = false;
-    opened.forEach(function (d) { d.open = false; });
-    opened = [];
-    darkened.forEach(function (el) { el.classList.remove('mel-force-dark'); });
-    darkened = [];
-    kept.forEach(function (el) { el.classList.remove('mel-keep'); });
-    kept = [];
-    hidden.forEach(function (el) { el.classList.remove('mel-hide-cours'); });
-    hidden = [];
+    signale('mel:imprime-fini');
+    remets();
     ROOT.classList.remove('mel-print', 'mel-nocorr', 'mel-corr', 'mel-cours');
     mode = null;
   }
@@ -215,8 +293,17 @@
     setTimeout(function () {
       markSmallBlocks();   /* mesure une fois les corrections dépliées */
       window.print();
-      /* Certains navigateurs mobiles n'envoient pas « afterprint » */
-      setTimeout(restore, 1500);
+      /* Certains navigateurs mobiles n'envoient pas « afterprint » et préparent
+         l'aperçu après coup : la page reste dépliée jusqu'au retour de l'élève. */
+      setTimeout(function () {
+        if (!prepared) return;
+        var retour = function () {
+          ['pointerdown', 'keydown', 'focus'].forEach(function (e) { window.removeEventListener(e, retour, true); });
+          restore();
+        };
+        ['pointerdown', 'keydown', 'focus'].forEach(function (e) { window.addEventListener(e, retour, true); });
+        setTimeout(retour, 60000);
+      }, 1500);
     }, 120);
   }
 
@@ -226,7 +313,6 @@
 
   /* Blocs d'exercices d'une leçon : repérés par leur étiquette
      (« Exercice », « À toi », « Entraîne-toi », « Quiz »…) */
-  var hidden = [];
   var MOT_EXO = /^(exercices?|à toi|a toi|entra[iî]ne|quiz|mini[- ]?quiz|bonus|d[ée]fi|teste[- ]toi|applique|auto[- ]?[ée]valuation|je m'entra[iî]ne|je m.exerce|exerce[- ]toi|challenge)\b/i;
   var CONTENEUR = '.block,.card,.ex-block,.exo-block,.exo,.exercise,.exercice,.carte,.box,.quiz-block,.quiz,[class*="block"],[class*="card"]';
   function exerciseBlocks() {
@@ -249,7 +335,7 @@
   var isLecon = /_lecon/i.test(location.pathname);
 
   function hasCorrections() {
-    return !!document.querySelector('.corr-body,.correction,.corrige,.revealed-ans,.quiz-expl,details');
+    return !!document.querySelector('.corr-body,.correction,.corrige,.revealed-ans,.quiz-expl,details,.corr,.qcm-expl,' + PAS);
   }
 
   function buildButton() {
@@ -267,6 +353,10 @@
 
     var avecCours = isLecon && exerciseBlocks().length > 0;
     var avecCorr = hasCorrections();
+    var avecPas = isLecon && !!document.querySelector(PAS);
+    function bouton(m, titre, aide) {
+      return '<button type="button" role="menuitem" data-m="' + m + '">' + titre + '<small>' + aide + '</small></button>';
+    }
     if (!avecCorr && !avecCours) {
       btn.addEventListener('click', function () { printWith('nocorr'); });
     } else {
@@ -278,9 +368,11 @@
       menu.setAttribute('aria-label', 'Imprimer');
       menu.innerHTML =
         '<div class="mel-print-title" aria-hidden="true">🖨️ Imprimer</div>' +
-        (avecCours ? '<button type="button" role="menuitem" data-m="cours">📘 Fiche de cours<small>L\'essentiel à retenir, sans les exercices</small></button>' : '') +
-        '<button type="button" role="menuitem" data-m="nocorr">📄 ' + (avecCours ? 'Leçon complète' : 'Sans les corrections') + '<small>' + (avecCours ? 'Avec les exercices, sans leurs corrections' : 'Pour réviser ou s\'entraîner sur papier') + '</small></button>' +
-        (avecCorr ? '<button type="button" role="menuitem" data-m="corr">✅ Avec les corrections<small>Tout, corrections dépliées</small></button>' : '');
+        (avecCours ? bouton('cours', '📘 Fiche de cours', 'L\'essentiel à retenir, sans les exercices') : '') +
+        bouton('nocorr', '📄 ' + (avecPas ? 'Leçon à compléter' : avecCours ? 'Leçon complète' : 'Sans les corrections'),
+          avecPas ? 'Les exemples restent à remplir à la main' : avecCours ? 'Avec les exercices, sans leurs corrections' : 'Pour réviser ou s\'entraîner sur papier') +
+        (avecCorr ? bouton('corr', avecPas ? '✅ Leçon complète' : '✅ Avec les corrections',
+          avecPas ? 'Tout est écrit, exemples et corrections compris' : 'Tout, corrections dépliées') : '');
       wrap.appendChild(menu);
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -301,8 +393,10 @@
       else if (mq.addListener) mq.addListener(placeButton);
     }
     /* La calculatrice peut s'ajouter après le bouton : on revérifie */
-    window.addEventListener('load', function () { placeButton(); setTimeout(placeButton, 1500); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeButton);
+    /* (sans refermer le menu si on vient de l'ouvrir) */
+    function replacer() { if (!wrap.classList.contains('open')) placeButton(); }
+    window.addEventListener('load', function () { replacer(); setTimeout(replacer, 1500); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(replacer);
   }
 
   /* Ordinateur : bouton flottant en bas à droite (ajouté à la fin du body).

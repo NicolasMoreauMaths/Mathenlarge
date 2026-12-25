@@ -31,7 +31,7 @@ const FORM_LABELS: Record<string, string> = {
   any: "indifférente", integer: "nombre entier", decimal: "écriture décimale", fraction: "fraction", irreducible: "fraction irréductible",
   expanded: "développée et réduite", factored: "factorisée",
 };
-const TYPE_LABELS: Record<string, string> = { qcm: "QCM", numeric: "Nombre à saisir", expression: "Expression littérale" };
+const TYPE_LABELS: Record<string, string> = { qcm: "QCM", numeric: "Nombre à saisir", expression: "Expression littérale", figure: "Réponse sur la figure" };
 
 const builtinIds = (): Set<string> => new Set(builtin.banks.flatMap((b) => ((b.data as BankFile).exercises ?? []).map((e) => e.id)));
 const themes = (): string[] => app.content.rules.themes.map((t) => t.id);
@@ -45,7 +45,7 @@ function saveBanks(banks: CustomBank[]): void {
 function emptyDraft(): Draft {
   return {
     theme: themes()[0] ?? "", level: app.profile.level ?? app.content.rules.levels[0]!.id, difficulty: "2", type: "numeric", prompt: "", choices: "", answer: "",
-    tolerance: "", unit: "", answer_form: "any", hint: "", solution_steps: "", tags: "",
+    tolerance: "", unit: "", answer_form: "any", hint: "", solution_steps: "", tags: "", extra: "",
   };
 }
 
@@ -59,6 +59,8 @@ function draftToExercise(d: Draft, id: string): Record<string, unknown> {
   };
   if (d.type === "qcm") ex.choices = lines(d.choices!);
   if (d.type === "numeric" && d.tolerance!.trim()) ex.tolerance = Number(d.tolerance!.trim().replace(",", "."));
+  // tableaux et figures ne s'écrivent pas ici : on garde ceux de l'exercice importé
+  if (d.extra) Object.assign(ex, JSON.parse(d.extra));
   if (d.type !== "qcm" && d.unit!.trim()) ex.unit = d.unit!.trim();
   if (d.type !== "qcm" && d.answer_form && d.answer_form !== "any") ex.answer_form = d.answer_form;
   return ex;
@@ -69,6 +71,7 @@ function exerciseToDraft(ex: Exercise): Draft {
     theme: ex.theme, level: ex.level, difficulty: String(ex.difficulty), type: ex.type, prompt: ex.prompt, choices: (ex.choices ?? []).join("\n"),
     answer: String(ex.answer).replace(".", ex.type === "numeric" ? "," : "."), tolerance: ex.tolerance !== undefined ? String(ex.tolerance).replace(".", ",") : "",
     unit: ex.unit ?? "", answer_form: ex.answer_form ?? "any", hint: ex.hint, solution_steps: ex.solution_steps.join("\n"), tags: ex.tags.join(", "),
+    extra: JSON.stringify({ table: ex.table, solution_table: ex.solution_table, figure: ex.figure, accept: ex.accept }),
   };
 }
 
@@ -163,7 +166,7 @@ function writeTab(): string {
     `<form class="ex-form" onsubmit="return false">` +
     `<div class="f-row">${field("theme", "Thème", `<select name="theme">${rules.themes.map((t) => opt(t.id, t.label, d.theme!)).join("")}</select>`)}` +
     `${field("level", "Niveau", `<select name="level">${rules.levels.map((l) => opt(l.id, l.label, d.level!)).join("")}</select>`)}</div>` +
-    `<div class="f-row">${field("type", "Type", `<select name="type" data-rerender>${Object.entries(TYPE_LABELS).map(([k, v]) => opt(k, v, d.type!)).join("")}</select>`)}` +
+    `<div class="f-row">${field("type", "Type", `<select name="type" data-rerender>${Object.entries(TYPE_LABELS).filter(([k]) => k !== "figure" || d.type === "figure").map(([k, v]) => opt(k, v, d.type!)).join("")}</select>`)}` +
     `${field("difficulty", "Difficulté", `<select name="difficulty">${[1, 2, 3, 4, 5].map((n) => opt(String(n), `${n} ${"●".repeat(n)}`, d.difficulty!)).join("")}</select>`)}</div>` +
     field("prompt", "Énoncé", text("prompt", 3, "Calcule : $3/4 + 1/8$")) +
     (d.type === "qcm" ? field("choices", "Propositions (une par ligne, 2 à 6)", text("choices", 4, "$7/8$\n$4/12$\n$1/2$\n$4/8$")) : "") +

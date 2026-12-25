@@ -1,17 +1,28 @@
 rules_version = '2';
-// Règles Firestore du projet Firebase « Mission CV ».
+// Règles Firestore du projet Firebase « Mission CV » : l'espace professeur commun
+// (espace-prof.html), Mission CV, Mission Oral et « Objectif passeport ».
 // À coller dans la console Firebase : Firestore Database → Règles → Publier.
 //
 // Principe :
 //  - le professeur se connecte avec e-mail + mot de passe ; il est reconnu
 //    parce qu'un document /profs/{son UID} existe (créé à la main dans la console) ;
 //  - chaque élève a un document /eleves/{code} ; le code personnel, impossible
-//    à deviner, sert de clé. L'élève (connexion anonyme) peut lire SON document
-//    s'il connaît le code, mais jamais lister les autres ;
+//    à deviner, sert de clé. L'élève peut lire SON document s'il connaît le code,
+//    mais jamais lister les autres. Ces documents ne contiennent aucun nom : la liste
+//    « code → nom » reste sur l'ordinateur du professeur (espace-prof-noms.js) ;
 //  - l'élève ne peut modifier que son travail, plus rien après l'envoi,
 //    et ne peut ni se noter ni débloquer lui-même la partie 2.
 //  - « oral » : la présentation de l'activité Mission Oral (mission-oral.html),
 //    que l'élève peut modifier à tout moment (rien n'est envoyé ni noté).
+//  - « passeport » et « pause » : la progression d'« Objectif passeport » et de la Pause Maths
+//    (compte-eleve.js), rangée en texte. L'élève n'a pas besoin de connexion anonyme pour ces champs : trente ordinateurs
+//    d'une même salle en créeraient trop d'un coup, et le code suffit. Le numéro n doit
+//    augmenter à chaque enregistrement : une ancienne page restée ouverte n'écrase rien.
+//  - « dm » : les devoirs maison, brouillon et copie rendue, un par devoir. « dmRetour » : la
+//    copie corrigée ; seul le professeur l'écrit, l'élève la lit avec son code.
+//  - « corrections » : le travail de correction en cours, réservé au professeur, pour qu'il
+//    le retrouve sur son ordinateur et sur son téléphone.
+//  - « corriges » : le corrigé de chaque devoir maison, fermé aux élèves jusqu'à la date limite.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -41,9 +52,30 @@ service cloud.firestore {
           || request.resource.data.get(p, {}).get('statut', '') in ['brouillon', 'envoye'];
       }
 
-      allow get: if request.auth != null;
+      // Une progression rangée en texte : le numéro n doit augmenter à chaque enregistrement
+      function tranche(p, avant, max) {
+        return p is map && p.keys().hasOnly(['j', 'n', 's', 'le'])
+          && p.j is string && p.j.size() <= max && p.s is string && p.s.size() <= 40
+          && p.n is int && p.n > avant && p.le == request.time;
+      }
+      function activiteValide(champ) {
+        return tranche(request.resource.data[champ], resource.data.get(champ, {}).get('n', 0), 60000);
+      }
+      // Devoirs maison : un seul devoir modifié à la fois, celui que nomme « dmQui »
+      function devoirValide() {
+        let id = request.resource.data.get('dmQui', '');
+        let avant = resource.data.get('dm', {});
+        let apres = request.resource.data.get('dm', {});
+        return id is string && id.matches('^dm[0-9a-z_]{3,30}$')
+          && apres.keys().size() <= 8 && apres.diff(avant).affectedKeys().hasOnly([id])
+          && tranche(apres[id], avant.get(id, {}).get('n', 0), 120000);
+      }
+
+      allow get: if true;
       allow list, create, delete: if estProf();
-      allow update: if estProf() || (
+      allow update: if estProf() || (cles().hasOnly(['passeport']) && activiteValide('passeport'))
+        || (cles().hasOnly(['pause']) && activiteValide('pause'))
+        || (cles().hasOnly(['dm', 'dmQui']) && devoirValide()) || (
         request.auth != null
         && cles().hasOnly(['travail1', 'p1', 'travail2', 'p2', 'oral', 'maj'])
         && statutValide('p1') && statutValide('p2')
@@ -53,6 +85,16 @@ service cloud.firestore {
         && (!cles().hasAny(['travail2', 'p2'])
             || (resource.data.get('p2Debloquee', false) == true && statut('p2') != 'envoye'))
       );
+    }
+
+    match /corrections/{code} {
+      allow read, write: if estProf();
+    }
+
+    // Corrigé d'un devoir : personne d'autre que le professeur avant l'heure « ouvre », tout le monde ensuite
+    match /corriges/{devoir} {
+      allow get: if estProf() || resource.data.ouvre <= request.time;
+      allow list, write: if estProf();
     }
 
     match /temoignages/{id} {

@@ -6,7 +6,7 @@ import type { ModuleEquipe } from "./equipe.ts";
 import type { ModuleParcours } from "./parcours.ts";
 import type { Env } from "./formule.ts";
 import type { Rng } from "./hasard.ts";
-import type { Candidate, Carte, EtapeCalcul, Meilleure, Partie, Resultat } from "./types.ts";
+import type { Candidate, Carte, EtapeCalcul, EtatCompagnon, Meilleure, Partie, Resultat } from "./types.ts";
 
 type Gain = { dp: number; dc: number; xc: number; pieces: number };
 /** Mémoire des bons ordres, pendant la recherche de la meilleure main */
@@ -86,7 +86,7 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     /** Les nombres utilisables dans les formules des compagnons (liste dans LISEZMOI.md) */
     const env: Env = {
       est: ctx.est, rang_dans: ctx.rang_dans, rng: rng ?? null,
-      cordee: cand.combo, nb_cartes: k, ns, ordre: ordre.map((c) => c.n), somme: ns.reduce((s, n) => s + n, 0), diviseur: cand.info.n ?? 0,
+      cordee: cand.combo, types: cand.types, nb_cartes: k, ns, ordre: ordre.map((c) => c.n), somme: ns.reduce((s, n) => s + n, 0), diviseur: cand.diviseur ?? cand.info.n ?? 0,
       niveau, nb_jouees: nbJouees, numero: m.numero + 1, restantes: m.cordees - 1, nb_types_joues: m.typesJoues.length, echanges_faits: m.echangesFaits || 0,
       duel: !!m.rival, pieces: run.pieces, nb_compagnons: comps.length, max_compagnons: partie.maxCompagnons,
       nb_de_rarete: (rarete: string) => comps.filter((c) => COMPAGNONS[c.id]!.rarete === rarete).length,
@@ -121,10 +121,11 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
       if (ecartee || estNeutralisee(run, c)) { etapes.push({ t: "neutre", uid: c.uid, points, coef }); return; }
       const bonus = c.bonus && !rival.sansBonus ? BONUS_CARTE[c.bonus] : null;
       env.n = c.n; env.rang = idx + 1; env.amelioree = !!bonus;
-      let fois = 1;
-      for (const a of actifs) for (const e of a?.def.effets ?? []) if (e.quand === "carte" && e.rejoue && remplie(e.si, env)) fois += e.rejoue;
-      for (let f = 0; f < fois; f++) {
-        appliquer({ dp: c.n + (bonus?.points ?? 0), dc: bonus?.coef ?? 0, xc: bonus?.fois ?? 0, pieces: bonus?.pieces ?? 0 }, { t: "carte", uid: c.uid, n: c.n, rejoue: f > 0 });
+      const encore: number[] = []; // les places des compagnons qui font marquer la carte une fois de plus
+      actifs.forEach((a, i) => { for (const e of a?.def.effets ?? []) if (e.quand === "carte" && e.rejoue && remplie(e.si, env)) for (let q = 0; q < e.rejoue; q++) encore.push(i); });
+      for (let f = 0; f <= encore.length; f++) {
+        const i = encore[f - 1];
+        appliquer({ dp: c.n + (bonus?.points ?? 0), dc: bonus?.coef ?? 0, xc: bonus?.fois ?? 0, pieces: bonus?.pieces ?? 0 }, { t: "carte", uid: c.uid, n: c.n, rejoue: f > 0, ...(i != null && { i, id: actifs[i]!.def.id }) });
         for (let j = 0; j < comps.length; j++) agir(j, "carte", { t: "comp", uid: c.uid });
       }
     });
@@ -203,7 +204,9 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     }
     let best: { cand: Candidate; res: Resultat } | null = null;
     for (const cd of cands) {
-      const double = chercherDouble(run, cd, cands);
+      const double = chercherDouble(run, cd, cands), formes = cands.filter((c) => c.cartes === cd.cartes);
+      cd.types = formes.map((c) => c.combo);
+      cd.diviseur = formes.find((c) => c.info.n != null)?.info.n ?? 0;
       if (double) cd.double = double;
       cd.ordre = cartes.filter((c) => cd.cartes.includes(c));
       let res = evaluer(run, cd, cartes.length, null, reste);
@@ -255,6 +258,28 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     };
   }
 
-  return { CORDEES, estNeutralisee, compagnonActif, evaluer, meilleure, tailleRefusee, meilleureMain };
+  /** Où en est chaque compagnon avec la cordée retenue (best) et les cartes choisies (uids), avant de la jouer */
+  function etatsEquipe(run: Partie, best: Meilleure | null, uids: number[]): EtatCompagnon[] {
+    const places = (r: Resultat | null) => new Set(r?.etapes.flatMap((e) => (e.i != null && !e.fin ? [e.i] : [])));
+    const reste = run.manche?.main.filter((u) => !uids.includes(u)).map((u) => carte(run, u)!);
+    // le hasard n'est pas joué d'avance : on regarde seulement ce qu'il donnerait si tout réussissait
+    const surs = places(best?.res ?? null), chanceux = places(best && evaluer(run, best.cand, uids.length, () => 0, reste));
+    return run.compagnons.map((_, i): EtatCompagnon => {
+      if (i === 0 && rivalActif(run).endort) return { etat: "endormi" };
+      const a = effectif(run.compagnons, i);
+      if (!a) return { etat: "personne" };
+      const effets = (a.def.effets ?? []).flatMap((e) => (e.quand === "finEtape" ? [] : [e])), p = a.def.passif;
+      if (!effets.length) return { etat: a.def.effets ? "fin" : p?.main || p?.cordees || p?.echanges ? "depart" : "refuge" };
+      if (!best) return { etat: "attend" };
+      if (surs.has(i)) return { etat: "agit" };
+      if (chanceux.has(i)) return { etat: "peut_etre" };
+      const { si } = effets[0]!, env = { ...globales, cordee: best.cand.combo, types: best.cand.types, nb_cartes: best.cand.cartes.length };
+      if (si?.cordee && !remplie({ cordee: si.cordee }, env)) return { etat: "muet", manque: "cordee" };
+      if (si?.cartes && !remplie({ cartes: si.cartes }, env)) return { etat: "muet", manque: "cartes" };
+      return { etat: "muet", manque: si?.nombre ? "nombre" : "condition" };
+    });
+  }
+
+  return { CORDEES, estNeutralisee, compagnonActif, etatsEquipe, evaluer, meilleure, tailleRefusee, meilleureMain };
 }
 export type ModuleCalcul = ReturnType<typeof moduleCalcul>;

@@ -72,7 +72,7 @@ export async function buildGame(): Promise<number> {
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(UI, "sw.js"), "utf8").replace("__VERSION__", createHash("sha1").update(html).digest("hex").slice(0, 10)));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
     name: title, short_name: short_title, description: tagline, lang: "fr",
-    start_url: "./index.html", scope: "./", display: "standalone", background_color: "#2c332e", theme_color: "#2c332e",
+    start_url: "./index.html", scope: "./", display: "standalone", orientation: "portrait", background_color: "#2c332e", theme_color: "#2c332e",
     icons: [
       { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },

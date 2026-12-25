@@ -126,7 +126,7 @@ const Store = {
   async pousser() {
     if (!this.enAttente || !S) return;
     this.enAttente = false;
-    try { await MCVFB.eleveMaj(this.code, { oral: JSON.parse(JSON.stringify(S)) }); indiquer('ligne'); }
+    try { await MCVFB.eleveMaj(this.code, { oral: MCVFB.masquerOral(JSON.parse(JSON.stringify(S))) }); indiquer('ligne'); }
     catch (e) {
       if (e && e.code === 'permission-denied') { this.refus = true; indiquer('seul'); return; }
       this.enAttente = true; indiquer('horsligne'); clearTimeout(this.minuterie); this.minuterie = setTimeout(() => this.pousser(), 15000);
@@ -192,14 +192,17 @@ function masquerTexte(t, cv) {
   r = r.replace(/(\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/g, masquerTel);
   return r;
 }
+/* En ligne, le nom est remplacé par [prénom] et [nom] : on le remet dès qu'on le connaît, sur cet ordinateur. */
+const MARQUE = /^\[(prénom|nom)\]$/i, sansMarque = v => MARQUE.test(v || '') ? '' : v || '';
+const avecNom = x => MCVFB.remettreNoms(x, S.moi);
 function cvPourDiapo() {
-  const c = Object.assign({ titreExp: 'Expériences et activités' }, CVD.cv);
+  const c = Object.assign({ titreExp: 'Expériences et activités' }, avecNom(CVD.cv));
   if (S.docs.masquer) { c.adresse = vide(c.adresse) ? '' : '•••'; c.tel = masquerTel(c.tel); c.email = masquerEmail(c.email); }
   if (CVD.photo && !c.sansPhoto) c.photoURL = CVD.photo; else if (!c.photoURL) c.sansPhoto = true;
   return c;
 }
 function lettrePourDiapo() {
-  const L = CVD.lettre, R = {};
+  const L = avecNom(CVD.lettre), R = {};
   ['expediteur', 'destinataire', 'lieuDate', 'objet', 'appel', 'vous', 'moi', 'nous', 'conclusion', 'politesse', 'signature'].forEach(k => {
     R[k] = S.docs.masquer && typeof L[k] === 'string' ? masquerTexte(L[k], CVD.cv) : L[k]; });
   return R;
@@ -210,8 +213,8 @@ const lettreDispo = () => !!(CVD && CVD.lettrePrete && S.docs.lettre);
 /* Au premier lancement : on reprend ce qu'on sait déjà (nom donné par le professeur, CV). */
 function preremplir() {
   const d = Store.doc || {}, c = CVD && CVD.cv || {}, m = S.moi;
-  if (vide(m.prenom)) m.prenom = d.prenom || c.prenom || '';
-  if (vide(m.nom)) m.nom = d.nom || c.nom || '';
+  if (vide(m.prenom)) m.prenom = d.prenom || sansMarque(c.prenom);
+  if (vide(m.nom)) m.nom = d.nom || sansMarque(c.nom);
   if (!m.accord && CVD && CVD.accord) m.accord = CVD.accord;
   const f = (c.formations || []).find(x => /coll[eè]ge/i.test(x.etablissement || ''));
   if (f) { if (vide(m.college)) m.college = net(f.etablissement); if (vide(m.ville)) m.ville = net(f.ville); }
@@ -239,7 +242,7 @@ const duCV = k => (CVD && CVD.cv[k] || []).map(net).filter(Boolean);
 
 const ETAPES = [
   { id: 'moi', t: 'Moi', titre: 'Qui es-tu ?', diapos: ['titre', 'sommaire', 'moi'],
-    intro: 'On commence par le plus simple : toi. Réponds aux questions, et regarde tes premières diapos apparaître à droite.',
+    intro: 'On commence par le plus simple : toi. Réponds aux questions, et regarde tes premières diapos apparaître à droite. Ton nom et ta classe restent sur cet ordinateur : si tu en changes, tu les réécriras.',
     champs: () => [
       { type: 'rang', champs: [
         { type: 'texte', k: 'moi.prenom', l: 'Ton prénom', max: 30, req: rTexte('moi.prenom', 'Indique ton prénom.') },
@@ -694,10 +697,11 @@ function modale(html) {
   document.body.appendChild(v); return v;
 }
 function afficher() {
+  if (S && (S.moi.prenom || S.moi.nom)) S = avecNom(S);
   dessinerEtapes();
   const q = $('#qui');
   if (S) { q.classList.remove('cache');
-    q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.mode === 'lecture' ? 'Lecture seule' : `${Store.doc.prenom || ''} ${Store.doc.nom ? Store.doc.nom[0] + '.' : ''}`;
+    q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.mode === 'lecture' ? 'Lecture seule' : S.moi.prenom ? `${S.moi.prenom} ${S.moi.nom ? S.moi.nom[0] + '.' : ''}` : Store.code;
     q.title = Store.mode === 'classe' ? 'Code : ' + Store.code : ''; }
   if (!S) return vueAccueil();
   if (S.etape === 'final' || Store.mode === 'lecture') return vueFinale();
@@ -726,7 +730,7 @@ function vueAccueil() {
       <div><b>💼</b>Présente un métier que tu as découvert</div>
       <div><b>🎤</b>Lance ton diaporama et entraîne-toi</div>
     </div>
-    <p style="text-align:center;margin-top:26px"><a href="mission-cv-prof.html" style="color:rgba(255,255,255,.45);font-size:.85rem;text-decoration:none">👩‍🏫 Espace professeur</a></p></section>`;
+    <p style="text-align:center;margin-top:26px"><a href="espace-prof.html" style="color:rgba(255,255,255,.45);font-size:.85rem;text-decoration:none">👩‍🏫 Espace professeur</a></p></section>`;
   $('#go-essai').onclick = () => demarrer('essai', 'ESSAI', null);
   const go = async () => {
     const c = MCVFB.normaliserCode($('#code').value), m = $('#msg-code'), b = $('#go-code');
@@ -750,6 +754,8 @@ function demarrer(mode, code, doc) {
   const candidats = [local, distant].filter(x => x && x.v === 1).sort((a, b) => (b.majLocal || 0) - (a.majLocal || 0));
   const neuf = !candidats.length;
   S = fusion(etatNeuf(), candidats[0]);
+  const ici = local && local.moi || {}, d0 = doc || {}, cv0 = mode === 'lecture' ? {} : ((lireJSON(CLE_CV + code) || {}).p2 || {}).cv || {};
+  ['prenom', 'nom', 'classe'].forEach(k => { S.moi[k] = sansMarque(S.moi[k]) || sansMarque(ici[k]) || (k === 'classe' ? d0.nomClasse || '' : sansMarque(cv0[k]) || d0[k] || ''); });
   if (!ETAPES.some(e => e.id === S.etape)) S.etape = 'moi';
   if (neuf && mode !== 'lecture') { // chaque élève part d'un style différent (il le changera à la fin s'il veut)
     const tirer = L => L[Math.floor(Math.random() * L.length)][0];
@@ -1423,6 +1429,9 @@ MCV.installer();
   app.innerHTML = '<p style="padding:40px">Chargement de la présentation…</p>';
   try {
     const doc = await MCVFB.eleveOuvrir(decodeURIComponent(m[1]));
+    // Le nom vient de l'ordinateur du professeur, jamais d'Internet
+    await new Promise(ok => { const s = document.createElement('script'); s.src = 'espace-prof-noms.js'; s.onload = s.onerror = ok; document.head.append(s); });
+    if (doc && window.NOMS && await NOMS.pret) { const l = NOMS.eleve(doc.code); if (l) { doc.prenom = l.p; doc.nom = l.n; } doc.nomClasse = NOMS.classe(doc.classe) || ''; }
     if (!doc) { app.innerHTML = '<p style="padding:40px">Code inconnu.</p>'; return; }
     if (!doc.oral) { app.innerHTML = `<p style="padding:40px">${esc(doc.prenom || 'Cet élève')} n’a pas encore commencé sa présentation (ou elle n’est enregistrée que sur son ordinateur).</p>`; return; }
     demarrer('lecture', doc.code, doc);

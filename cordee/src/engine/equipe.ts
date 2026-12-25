@@ -49,9 +49,10 @@ export function moduleEquipe({ contenu, gabarit }: Contexte) {
     return { def: COMPAGNONS[v.id]!, etat: v, copie: true };
   }
 
-  function sommePassifs(run: Partie, cle: keyof Passif): number {
+  /** endort : le compagnon le plus à gauche ne compte pas (défi d'un rival) */
+  function sommePassifs(run: Partie, cle: keyof Passif, endort = false): number {
     let s = 0;
-    run.compagnons.forEach((_, i) => { s += effectif(run.compagnons, i)?.def.passif?.[cle] ?? 0; });
+    run.compagnons.forEach((_, i) => { if (i || !endort) s += effectif(run.compagnons, i)?.def.passif?.[cle] ?? 0; });
     return s + (PAQUETS[run.depart]?.passif?.[cle] ?? 0);
   }
 

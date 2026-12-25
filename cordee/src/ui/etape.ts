@@ -1,9 +1,11 @@
 // L'écran de jeu pendant une étape : panneau, équipe, main, aperçu, cordée jouée.
 import { D, E, M, R, nb, t, typo, remplirTexte } from "./contexte.ts";
-import { compter, glisser, rects, suspendreAnnonces, verifierDeblocages } from "./animations.ts";
+import { compter, flotter, glisser, rects, suspendreAnnonces, verifierDeblocages } from "./animations.ts";
 import { cartesAnnotees, guideActif, htmlCarte, htmlCompagnon, medaillonRival } from "./briques.ts";
 import { etapeGagnee, finDePartie } from "./bilan.ts";
-import { annoncerCordee, annoncerDouble, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
+import { chargerGrandsEffets, grandsEffets } from "./effets-plus.ts";
+import { enGrand } from "./particules.ts";
+import { annoncerCordee, annoncerDouble, attiser, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
 import type { Gain } from "./moments.ts";
 import { prechargerPaysage } from "./montagne.ts";
 import { nomTouchable } from "./definition.ts";
@@ -129,6 +131,34 @@ const raisons = (b: Meilleure): string => b.explication + (b.double ? " " + t("a
 function nomEtNiveau(best: Meilleure): string { return `${nomTouchable(best.double ? M.CORDEES[best.cand.combo]!.nom : best.nom, best.cand.combo)}${best.double ? ` <span class="deuxieme">${t("jeu.deuxieme_nom", { nom: nomTouchable(M.CORDEES[best.double.combo]!.nom, best.double.combo) })}</span>` : ""} <small>${t("jeu.niveau_cordee", { n: best.niveau })}</small>`; }
 const nombres = (cartes: { n: number }[]) => cartes.map((c) => c.n);
 
+/** Les cartes choisies et ce qu'elles donneraient : ce que regardent la bulle et la lueur des compagnons */
+export function apercuCourant(): [Meilleure | null, number[]] {
+  const ordre = selOrdonnee();
+  return [ordre.length ? M.meilleure(E.run!, ordre) : null, ordre];
+}
+/** Les compagnons qui vont agir avec les cartes choisies s'allument (sans dire combien ils rapportent) */
+function majLueurs(best: Meilleure | null, uids: number[]): void {
+  const etats = best && !E.occupe ? M.etatsEquipe(E.run!, best, uids) : [];
+  for (const el of tous("#equipe .compagnon[data-slot]")) {
+    const etat = etats[+el.dataset.slot!]?.etat;
+    el.classList.toggle("va-agir", etat === "agit");
+    el.classList.toggle("peut-agir", etat === "peut_etre");
+  }
+}
+/** Au début de l'étape : ce que l'équipe apporte déjà (« +1 échange ») jaillit de chaque compagnon concerné */
+export async function annoncerDepart(): Promise<void> {
+  const run = E.run!, m = run.manche, rangs: Record<number, number> = {};
+  await pause(A.depart.attente);
+  for (const { i, quoi, n } of M.bonusDeDepart(run)) {
+    if (E.run !== run || run.manche !== m || E.occupe || !$("modale").hidden) return;
+    const el = $("equipe").children[i];
+    rejouerAnim(el, "agit");
+    flotter(el, t("depart." + quoi, { n }), "depart", (rangs[i] = (rangs[i] ?? -1) + 1), 1, A.depart.duree);
+    son("coef");
+    await pause(A.depart.entre);
+  }
+}
+
 export function majApercu(message?: string | null): void {
   const run = E.run!, m = run.manche!, noir = !!M.rivalActif(run).aveugle, ordre = selOrdonnee();
   const best = ordre.length ? M.meilleure(run, ordre) : null, refus = M.refusDeJouer(run, ordre), raison = raisonRefus(refus);
@@ -140,6 +170,7 @@ export function majApercu(message?: string | null): void {
     el.classList.remove("indique");
     el.setAttribute("aria-pressed", String(choisie));
   }
+  majLueurs(noir ? null : best, ordre);
   let texte: string;
   if (!best) {
     $("calcNom").textContent = t("commun.rien");
@@ -195,6 +226,8 @@ export function afficherManche(nouvelles = false): void {
   E.sel = [];
   E.mainAffichee = E.run!.manche!.main.slice();
   viderZone();
+  chargerGrandsEffets();
+  grandsEffets()?.vider();
   majPanneau(); majEquipe();
   void prechargerPaysage(document.body.dataset.decor!); // la montagne, pour la fin de l'étape
   dessinerMain(nouvelles ? E.mainAffichee : null);
@@ -203,7 +236,7 @@ export function afficherManche(nouvelles = false): void {
 
 /* ── Jouer une cordée ── */
 async function animerCalcul(best: Meilleure): Promise<void> {
-  const { etapes } = best.res, duree = A.calcul.find((x) => etapes.length > x.plusDe)!.ms;
+  const { etapes } = best.res, { objectif } = E.run!.manche!, duree = A.calcul.find((x) => etapes.length > x.plusDe)!.ms;
   let ton = 0, avant = { points: 0, coef: 0 };
   for (const e of etapes) {
     const elCarte = e.uid != null ? document.querySelector(`${e.t === "main" ? LA_MAIN : LES_JOUEES}[data-uid="${e.uid}"]`) : null;
@@ -227,8 +260,13 @@ async function animerCalcul(best: Meilleure): Promise<void> {
       gains(cri, false);
     } else if (e.t === "neutre") {
       rejouerAnim(elCarte, "secoue"); son("neutre");
+      if (elCarte) enGrand((g) => { g.fumer(elCarte); });
     } else if (e.t === "carte") {
       rejouerAnim(elCarte, "marque-coup");
+      if (e.i != null) { // c'est un compagnon qui fait marquer la carte une fois de plus : on le montre
+        const elC = $("equipe").children[e.i]!;
+        rejouerAnim(elC, "agit"); flotter(elC, t("jeu.rejoue"), "encore");
+      }
       if (elCarte) courirSurLaCorde(elCarte);
       gains(elCarte, true);
       son("carte", ton++); son("envol");
@@ -242,6 +280,7 @@ async function animerCalcul(best: Meilleure): Promise<void> {
     }
     await pause(vol);
     if (e.t !== "base") poserCalcul(e.points, e.coef, e.points !== avant.points, e.coef !== avant.coef);
+    attiser((e.points * e.coef) / objectif);
     avant = e;
     await pause(e.t === "neutre" ? duree * A.partCarteNeutre : duree - vol);
   }
@@ -263,6 +302,7 @@ export async function jouerSelection(): Promise<void> {
   const uids = selOrdonnee(), m = run.manche!, scoreAvant = m.score;
   const top = M.meilleureMain(run); // ce que la main permettait de mieux (pour le guide)
   E.sel = [];
+  majLueurs(null, []);
   const avant = rects(LA_MAIN);
   const best = M.jouer(run, uids);
   if (!best) { E.occupe = false; suspendreAnnonces(false); majApercu(); return; }
@@ -300,7 +340,11 @@ export async function jouerSelection(): Promise<void> {
   await frapperTotal(t("jeu.total", { total: res.total }), gros, m.score / m.objectif);
   await compter($("scoreVal"), scoreAvant, m.score, calme ? A.compteurCalme : A.compteur);
   majScore(m.score);
-  await pause(A.apresCompteur);
+  for (const i of best.grandis ?? []) {
+    const c = run.compagnons[i]!, el = $("equipe").children[i];
+    rejouerAnim(el, "agit"); flotter(el, t("jeu.progresse", { n: M.COMPAGNONS[c.id]!.compteur!.ajoute }), "depart", 0, 1, A.depart.duree); son("coef");
+  }
+  await pause(best.grandis?.length ? A.depart.duree / 2 : A.apresCompteur);
   for (const el of tous(LES_JOUEES)) el.classList.add("sort");
   await pause(A.sortie);
   viderZone();

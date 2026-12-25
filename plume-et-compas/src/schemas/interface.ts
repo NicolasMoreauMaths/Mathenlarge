@@ -4,7 +4,7 @@
 // défaut et regroupements vivent dans interface.json.
 
 import { z } from "zod";
-import { Text } from "./common.ts";
+import { Id, PosInt, Text } from "./common.ts";
 import { MODIFIER_KINDS, RANKS } from "./progress.ts";
 
 /** Réglages que l'interface sait appliquer, et leur forme. */
@@ -13,6 +13,7 @@ export const SETTING_KINDS = {
   music_volume: "range",
   sfx_volume: "range",
   reduce_motion: "toggle",
+  effects: "choice",
   auto_continue: "toggle",
   reset_progress: "action",
 } as const;
@@ -24,6 +25,8 @@ export const Setting = z.discriminatedUnion("type", [
   z.strictObject({ ...Base, type: z.literal("toggle"), default: z.boolean() }),
   z.strictObject({ ...Base, type: z.literal("range"), min: z.number().int(), max: z.number().int(), default: z.number().int() })
     .refine((s) => s.min < s.max && s.default >= s.min && s.default <= s.max, "attendu : min < max, et default entre les deux"),
+  z.strictObject({ ...Base, type: z.literal("choice"), options: z.array(z.strictObject({ id: Id, label: Text })).min(2), default: Id })
+    .refine((s) => s.options.some((o) => o.id === s.default), "default : une des options"),
   z.strictObject({ ...Base, type: z.literal("action"), button: Text, confirm: Text, yes: Text, done: Text }),
 ]);
 export type Setting = z.infer<typeof Setting>;
@@ -32,22 +35,38 @@ export const Interface = z.strictObject({
   version: z.literal(1),
   /** lien « retour au site » ; null si le jeu est installé seul (ENT, clé USB…) */
   home: z.strictObject({ url: Text, label: Text, hint: Text, menu: Text }).nullable(),
-  menu: z.strictObject({ daily: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
+  menu: z.strictObject({ daily: Text, book: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
   settings: z.strictObject({
     title: Text,
     groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
     credits: z.strictObject({ title: Text, text: Text, line: Text }),
+    /** auteurs des dessins repris d'ailleurs (mêmes lignes que les crédits sonores) */
+    drawing_credits: z.strictObject({
+      title: Text, text: Text,
+      sources: z.array(z.strictObject({ id: Id, title: Text, author: Text, license: Text, url: z.url() })).min(1),
+    }),
   }),
+  /** pendant une grande scène d'effets */
+  effects: z.strictObject({ skip: Text }),
   achievements: z.strictObject({
     title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
     secret_name: Text, secret_text: Text,
     ranks: z.record(z.enum(RANKS), Text),
+    /** XP gagnée sur Mathenlarge pour chaque succès, une seule fois (../xp-ateliers.js) */
+    site_xp: z.record(z.enum(RANKS), PosInt), site_lead: Text, site_gain: Text, site_each: Text,
+  }),
+  /** carnet des monstres */
+  book: z.strictObject({
+    title: Text, lead: Text, count: Text, unknown: Text, weak: Text, advice: Text, no_weak: Text, met: Text, beaten: Text, never_beaten: Text,
+    moves: Text, moves_hidden: Text, first: Text, fresh: Text,
   }),
   daily: z.strictObject({
     title: Text, lead: Text, code: Text, start: Text, retry: Text, replace: Text,
     best: Text, none: Text, todo: Text, points: Text, levels: Text, today: Text, streak: Text, week: Text, score: Text, record: Text, done: Text,
     kinds: z.record(z.enum(MODIFIER_KINDS), Text),
   }),
+  /** choix du deck au début d'une partie */
+  decks: z.strictObject({ title: Text, lead: Text, styles: Text, styles_lead: Text, cards: Text, relic: Text, more: Text, own: Text, daily: Text, legendary: Text, legendary_text: Text }),
   glossary: z.strictObject({ title: Text, lead: Text, also: Text }),
 });
 export type Interface = z.infer<typeof Interface>;

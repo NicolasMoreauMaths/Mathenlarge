@@ -44,9 +44,14 @@ export type CombatEvent =
   | { t: "energy"; amount: number }
   | { t: "gold"; amount: number }
   | { t: "add_card"; id: string; to: string }
+  | { t: "exhaust"; uid: number; id: string }
+  | { t: "spend"; what: "energy" | string; amount: number }
   | { t: "enemy_move"; uid: number; move: string }
   | { t: "death"; uid: number }
   | { t: "relic"; id: string }
+  | { t: "supply"; id: string }
+  | { t: "replay"; id: string }
+  | { t: "take_back"; id: string }
   | { t: "end"; result: "won" | "lost" };
 
 export type CombatPhase = "player" | "enemy" | "won" | "lost";
@@ -69,6 +74,10 @@ export type CombatState = {
   streak: number;
   /** compteurs des déclencheurs « toutes les N fois » */
   counters: Record<string, number>;
+  /** carte en train d'être jouée : combien de fois elle agit en plus, et si elle revient en main (posé par un état) */
+  playing?: { replays: number; back: boolean };
+  /** cartes jouées depuis le début du tour (absent dans les parties enregistrées par une version plus ancienne) */
+  played?: number;
   /** pièces gagnées pendant le combat */
   gold: number;
   nextUid: number;
@@ -163,6 +172,31 @@ export function quizModifiers(content: Content, relics: string[]): QuizModifiers
   };
 }
 
+/** L'état qui rend gratuit le prochain indice, s'il y en a un (antisèche). */
+export const freeHint = (state: CombatState, content: Content): string | null =>
+  Object.keys(state.player.statuses).find((id) => content.statuses[id]?.free_hint && state.player.statuses[id]!.stacks > 0) ?? null;
+/** L'issue qui compte : avec un indice gratuit, une réponse juste vaut comme sans indice. */
+export const countedOutcome = (state: CombatState, content: Content, outcome: QuizOutcome): QuizOutcome =>
+  outcome === "hinted" && freeHint(state, content) ? "correct" : outcome;
+
+/** Les états que quelque chose empêche de s'user sur les ennemis (tant que le joueur porte l'état qui les fige). */
+export const frozenStatuses = (state: CombatState, content: Content): Set<string> =>
+  new Set(Object.keys(state.player.statuses).flatMap((id) => content.statuses[id]?.freeze ?? []));
+
+/** L'état du joueur qui ferait agir la carte deux fois, ou la rendrait, si la réponse était celle-là ; pour l'annoncer. */
+export function foresee(state: CombatState, content: Content, outcome: QuizOutcome): { status: string; type: "replay" | "take_back" } | null {
+  const on = outcome === "correct" ? "answer_correct" : outcome === "wrong" ? "answer_wrong" : null;
+  if (!on) return null;
+  for (const id of Object.keys(state.player.statuses)) {
+    for (const [i, trig] of (content.statuses[id]?.triggers ?? []).entries()) {
+      const e = trig.effects.find((x) => x.type === "replay" || x.type === "take_back");
+      if (trig.on !== on || !e) continue;
+      if (conditionHolds(state, `status:player:${id}:${i}`, trig, {}, on === "answer_correct" ? state.streak + 1 : 0)) return { status: id, type: e.type as "replay" | "take_back" };
+    }
+  }
+  return null;
+}
+
 /** Affinité notionnelle d'un ennemi face aux étiquettes d'une carte. */
 export function affinityOf(content: Content, enemyId: string, tags: string[]): "weak" | "resist" | null {
   const a = content.enemies[enemyId]?.affinities;
@@ -206,6 +240,22 @@ export function computeDamage(content: Content, state: CombatState, base: number
   }
   return { amount: Math.max(0, round(dmg * mul)), affinity };
 }
+
+/** Ce que le bonus d'une carte ajoute en ce moment (« +1 par bonne réponse d'affilée »…). */
+export function bonusOf(state: CombatState, e: CombatEffect, target?: Ref): number {
+  if (!("bonus" in e) || !e.bonus) return 0;
+  const b = e.bonus;
+  const n = b.per === "streak" ? state.streak
+    : b.per === "block" ? state.player.block
+    : b.per === "played" ? state.played ?? 0
+    : b.per === "energy" ? state.player.energy
+    : b.per === "exhausted" ? state.exhaust.length
+    : (b.on === "target" ? (target === undefined ? undefined : fighter(state, target)) : state.player)?.statuses[b.status!]?.stacks ?? 0;
+  return Math.min(b.max, Math.floor(n / (b.every ?? 1)) * b.amount);
+}
+/** Les effets d'une carte, bonus ajoutés : la carte vaut ce qu'elle affiche quand on la joue. */
+const withBonus = (state: CombatState, effects: CombatEffect[], target?: Ref): CombatEffect[] =>
+  effects.map((e) => ("bonus" in e && e.bonus ? { ...e, amount: e.amount + bonusOf(state, e, target) } : e));
 
 /** Blocage obtenu après modificateurs. */
 export function computeBlock(content: Content, state: CombatState, base: number, target: Ref, scale = 1): number {
@@ -368,12 +418,19 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
           state.log.push({ t: "energy", amount: e.amount * times });
         }
         break;
+      case "cleanse":
+        for (const t of resolveTargets(state, e.target, ctx)) {
+          for (const [id, st] of Object.entries({ ...fighter(state, t)?.statuses })) {
+            if (content.statuses[id]?.kind === "debuff") applyStatus(state, content, t, id, -st.stacks);
+          }
+        }
+        break;
       case "gold":
         state.gold += e.amount;
         state.log.push({ t: "gold", amount: e.amount });
         break;
       case "add_card":
-        for (let i = 0; i < (e.count ?? 1); i++) {
+        for (let i = 0; i < (e.count ?? 1) * times; i++) {
           const inst: CardInstance = { uid: state.nextUid++, id: e.card, upgraded: false };
           if (e.to === "hand" && state.hand.length < content.rules.player.max_hand_size) state.hand.push(inst);
           else if (e.to === "draw") state.draw.splice(nextInt(state.rng, 0, state.draw.length), 0, inst);
@@ -381,8 +438,35 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
           state.log.push({ t: "add_card", id: e.card, to: e.to });
         }
         break;
+      case "exhaust_hand":
+        for (let i = 0; i < e.amount && state.hand.length && !over(state); i++) {
+          const c = state.hand.shift()!;
+          state.log.push({ t: "exhaust", uid: c.uid, id: c.id });
+          exile(state, content, c);
+        }
+        break;
+      case "spend_energy": {
+        const n = state.player.energy;
+        state.player.energy = 0;
+        if (n > 0) state.log.push({ t: "spend", what: "energy", amount: n });
+        break;
+      }
+      case "spend_status": {
+        const n = state.player.statuses[e.status]?.stacks ?? 0;
+        delete state.player.statuses[e.status];
+        if (n > 0) state.log.push({ t: "spend", what: e.status, amount: n });
+        break;
+      }
+      case "replay": if (state.playing) state.playing.replays++; break;
+      case "take_back": if (state.playing) state.playing.back = true; break;
     }
   }
+}
+
+/** Une carte quitte le combat. */
+function exile(state: CombatState, content: Content, card: CardInstance): void {
+  state.exhaust.push(card);
+  if (!over(state)) fire(state, content, "card_exhausted", { cardType: content.cards[card.id]?.type });
 }
 
 // ── Déclencheurs (reliques et états) ──────────────────────────────────────
@@ -394,12 +478,22 @@ type TriggerDef = NonNullable<StatusDef["triggers"]>[number];
 /** Événements propres à un combattant (les autres concernent le joueur). */
 const OWNED: ReadonlySet<string> = new Set(["turn_start", "turn_end", "attacked"]);
 
-function conditionMet(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo): boolean {
+/** Tout sauf « toutes les N fois », qui demande de compter. */
+function conditionHolds(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo, streak = state.streak): boolean {
   const w = trig.when;
   if (!w) return true;
+  if (w.streak_every !== undefined && (streak === 0 || streak % w.streak_every !== 0)) return false;
+  if (w.once_per_turn && state.counters[`${key}:turn`] === state.turn) return false;
   if (w.turn !== undefined && state.turn !== w.turn) return false;
   if (w.card_type !== undefined && info.cardType !== w.card_type) return false;
   if (w.tag !== undefined && !info.tags?.includes(w.tag)) return false;
+  return true;
+}
+function conditionMet(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo): boolean {
+  if (!conditionHolds(state, key, trig, info)) return false;
+  const w = trig.when;
+  if (!w) return true;
+  if (w.once_per_turn) state.counters[`${key}:turn`] = state.turn;
   if (w.every !== undefined) {
     const n = (state.counters[key] ?? 0) + 1;
     state.counters[key] = n;
@@ -448,9 +542,10 @@ function applyEffectsEvenIfOver(state: CombatState, content: Content, effects: C
 function decay(state: CombatState, content: Content, ref: Ref, at: "turn_start" | "turn_end" | "round_end"): void {
   const f = fighter(state, ref);
   if (!f) return;
+  const frozen = ref === "player" ? null : frozenStatuses(state, content);
   for (const [id, st] of Object.entries(f.statuses)) {
     const d = content.statuses[id]?.decay;
-    if (!d || d.at !== at) continue;
+    if (!d || d.at !== at || frozen?.has(id)) continue;
     if (st.fresh) { delete st.fresh; continue; }
     const left = d.amount === "all" ? 0 : st.stacks - d.amount;
     if (left <= 0) delete f.statuses[id];
@@ -515,6 +610,8 @@ export type CombatSetup = {
   maxHp: number;
   streak: number;
   rng: RngState;
+  /** ce que la relecture en cours donne aux adversaires */
+  foes?: { hpFactor: number; statuses: { status: string; stacks: number }[] };
 };
 
 export function startCombat(content: Content, setup: CombatSetup): CombatState {
@@ -538,9 +635,9 @@ export function startCombat(content: Content, setup: CombatSetup): CombatState {
   setup.enemies.forEach((id, i) => {
     const def = content.enemies[id];
     if (!def) throw new Error(`ennemi inconnu : ${id}`);
-    const hp = nextInt(rng, def.hp.min, def.hp.max);
+    const hp = Math.round(nextInt(rng, def.hp.min, def.hp.max) * (setup.foes?.hpFactor ?? 1));
     const enemy: EnemyState = { uid: i + 1, id, hp, maxHp: hp, block: 0, statuses: {}, history: [], next: "" };
-    for (const s of def.start_statuses ?? []) enemy.statuses[s.status] = { stacks: s.stacks };
+    for (const s of [...(def.start_statuses ?? []), ...(setup.foes?.statuses ?? [])]) enemy.statuses[s.status] = { stacks: (enemy.statuses[s.status]?.stacks ?? 0) + s.stacks };
     state.enemies.push(enemy);
     chooseNextMove(state, content, enemy);
   });
@@ -553,7 +650,9 @@ function beginPlayerTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
   state.turn++;
   state.phase = "player";
-  state.player.block = 0;
+  state.played = 0;
+  // au premier tour, on garde le blocage donné par les reliques de début de combat
+  if (state.turn > 1 && !Object.keys(state.player.statuses).some((id) => content.statuses[id]?.keep_block)) state.player.block = 0;
   state.player.energy = relicStat(content, state.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   state.log.push({ t: "turn", turn: state.turn });
   fire(state, content, "turn_start", { owner: "player" });
@@ -592,8 +691,13 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
     target = alive[0]!.uid;
   }
   const quiz = needsQuiz(content, card.def);
+  const free = outcome === "hinted" ? freeHint(state, content) : null;
+  if (free) { applyStatus(state, content, "player", free, -1); outcome = "correct"; }
   const res = resolveQuiz(content.rules, state.streak, quiz ? outcome : "none", quizModifiers(content, state.relics));
   if (quiz && outcome === "none") throw new Error("cette carte pose une question : issue attendue (correct, hinted ou wrong)");
+
+  // bonus lus AVANT que la réponse ne change quoi que ce soit : la carte vaut ce qu'elle affichait
+  const effects = withBonus(state, card.effects, target), combo = withBonus(state, card.combo, target);
 
   state.player.energy -= card.cost;
   state.hand.splice(state.hand.indexOf(inst), 1);
@@ -601,24 +705,48 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
   state.log.push({ t: "card", uid, id: inst.id, outcome: res.outcome, multiplier: res.multiplier, label: res.label, streak: res.streak });
 
   const info: TriggerInfo = { target, cardType: card.def.type, tags: card.def.tags };
+  const playing = (state.playing = { replays: 0, back: false });
   if (res.outcome === "correct") fire(state, content, "answer_correct", info);
   if (res.outcome === "wrong") fire(state, content, "answer_wrong", info);
+  delete state.playing;
+  if (playing.back) {
+    state.player.energy += card.cost;
+    state.hand.push(inst);
+    state.log.push({ t: "take_back", id: inst.id });
+    checkEnd(state, content);
+    return res;
+  }
 
   const ctx: EffectContext = {
     source: "player", target, scale: res.multiplier, attack: true,
     tags: card.def.tags, allowWeak: res.outcome !== "wrong", stacks: 1,
   };
-  applyEffects(state, content, card.effects, ctx);
-  if (res.combo) applyEffects(state, content, card.combo, ctx);
+  for (let i = 0; i <= playing.replays && !over(state); i++) {
+    if (i > 0) state.log.push({ t: "replay", id: inst.id });
+    applyEffects(state, content, effects, ctx);
+    if (res.combo) applyEffects(state, content, combo, ctx);
+  }
+  state.played = (state.played ?? 0) + 1;
   if (!over(state)) fire(state, content, "card_played", info);
 
   // où va la carte : un Pouvoir reste en jeu (il quitte les piles), sinon défausse ou exil
   if (card.def.type !== "power") {
-    if (card.keywords.has("exhaust")) state.exhaust.push(inst);
+    if (card.keywords.has("exhaust")) exile(state, content, inst);
     else state.discard.push(inst);
   }
   checkEnd(state, content);
   return res;
+}
+
+/** Utilise un objet à usage unique : ni encre, ni question. Ses effets sont fixes (les états ne changent pas ses dégâts). */
+export function playSupply(state: CombatState, content: Content, id: string, targetUid?: number): void {
+  const def = content.supplies[id];
+  if (!def || state.phase !== "player") throw new Error("objet inutilisable");
+  const target = def.target !== "enemy" ? undefined : targetUid ?? (livingEnemies(state).length === 1 ? livingEnemies(state)[0]!.uid : undefined);
+  if (def.target === "enemy" && (target === undefined || !isAlive(fighter(state, target)))) throw new Error("objet inutilisable (target)");
+  state.log.push({ t: "supply", id });
+  applyEffects(state, content, def.effects, { source: "player", target, scale: 1, attack: false, tags: [], allowWeak: false, stacks: 1 });
+  checkEnd(state, content);
 }
 
 /** Fin du tour du joueur, puis tour des ennemis, puis début du tour suivant. */
@@ -629,13 +757,16 @@ export function endTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
 
   const kept: CardInstance[] = [];
+  const gone: CardInstance[] = [];
   for (const c of state.hand) {
     const k = resolveCard(content, c).keywords;
     if (k.has("retain")) kept.push(c);
-    else if (k.has("ethereal")) state.exhaust.push(c);
+    else if (k.has("ethereal")) gone.push(c);
     else state.discard.push(c);
   }
   state.hand = kept;
+  for (const c of gone) exile(state, content, c);
+  if (over(state)) return;
 
   state.phase = "enemy";
   for (const enemy of [...state.enemies]) {

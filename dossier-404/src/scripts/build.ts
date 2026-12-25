@@ -35,6 +35,8 @@ export async function buildPage(): Promise<string> {
   return readFileSync(join(UI, "page.html"), "utf8")
     .replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Page construite : ne pas la modifier ici. Les sources sont dans dossier-404/src (voir LISEZMOI.md). -->")
     .replace(/\{\{([A-Za-z0-9_.]+)\}\}/g, (_, key: string) => { const t = content.texts[key]; if (!t) throw new Error(`texte « ${key} » introuvable dans texts.json`); return attribute(t); })
+    // l'écran du téléphone reste vertical : script commun à tout le site, recopié ici pour garder un seul fichier
+    .replace("/*__ORIENTATION__*/", () => readFileSync(join(UI, "../../../orientation.js"), "utf8").trim())
     .replace("/*__CSS__*/", () => css.outputFiles[0]!.text).replace("/*__JS__*/", () => js.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script"));
 }
 async function write(): Promise<void> {

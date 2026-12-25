@@ -2,7 +2,9 @@
 // données, dessins et police compris), plus le manifeste et le service worker
 // de la PWA. Aucun serveur ni connexion n'est nécessaire pour jouer.
 //
-//   node src/scripts/build.ts            construit ./index.html
+// Les effets de combat sont à part, dans effets.js, chargé une fois le jeu affiché.
+//
+//   node src/scripts/build.ts            construit ./index.html et ./effets.js
 //   node src/scripts/build.ts --serve    construit, puis sert le dossier sur http://localhost:4173
 //                                        (reconstruit à chaque rechargement de la page)
 
@@ -15,7 +17,9 @@ import { build } from "esbuild";
 import type { Plugin } from "esbuild";
 import { checkFiles, drawingNames } from "../content/check-files.ts";
 import { DATA_DIR, readJson, readRawContent } from "../content/load-node.ts";
+import { MODELS } from "../models/index.ts";
 import { validateContent } from "../content/validate.ts";
+import { jsxgraph } from "./jsxgraph.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SRC = join(ROOT, "src");
@@ -31,7 +35,7 @@ function readSvgs(dir: string): Record<string, string> {
 }
 
 /** Modules virtuels : le contenu du jeu et les dessins sont injectés à la construction. */
-const virtual: Plugin = {
+export const virtual: Plugin = {
   name: "plume-virtual",
   setup(b) {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
@@ -44,13 +48,27 @@ const virtual: Plugin = {
       if (a.path === "virtual:assets") {
         return { contents: JSON.stringify({ ...readSvgs(join(ASSETS, "enemies")), ...readSvgs(join(ASSETS, "icons")) }), loader: "json" };
       }
+      // réponses toutes faites de l'essai (build-essai.ts, qui remplace ce module) : rien dans le jeu
+      if (a.path === "virtual:essai") return { contents: "export const essai = null;", loader: "js" };
       return null;
     });
   },
 };
 
-export async function buildGame(): Promise<{ bytes: number; warnings: number }> {
-  const report = validateContent(readRawContent(DATA_DIR));
+const licence = (nom: string, url: string, ...fichier: string[]): string => `${nom} — ${url}\n${readFileSync(join(ROOT, "node_modules", ...fichier), "utf8").trim()}\n`;
+
+/** Les effets de combat (PixiJS et ses images), dans leur propre fichier : le jeu s'ouvre sans les attendre. */
+export async function buildEffets(): Promise<string> {
+  const js = (await build({
+    entryPoints: [join(SRC, "ui", "spectacle", "entree.ts")],
+    bundle: true, minify: true, write: false, format: "iife", target: "es2022", legalComments: "none", logLevel: "warning",
+    loader: { ".webp": "dataurl", ".css": "text", ".svg": "text" },
+  })).outputFiles[0]!.text;
+  return `/*! ${licence("PixiJS", "https://pixijs.com", "pixi.js", "LICENSE")}*/\n${js}`;
+}
+
+export async function buildGame(): Promise<{ bytes: number; effets: number; warnings: number }> {
+  const report = validateContent(readRawContent(DATA_DIR), MODELS);
   if (!report.content) {
     const first = report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");
     throw new Error(`Contenu invalide, construction annulée (voir « npm run validate ») :\n${first}`);
@@ -61,12 +79,18 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
   const broken = files.filter((x) => x.level === "error");
   if (broken.length) throw new Error(`Fichiers manquants, construction annulée :\n${broken.map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n")}`);
 
+  const effets = await buildEffets();
+  writeFileSync(join(ROOT, "effets.js"), effets);
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
     bundle: true, minify: true, write: false, format: "iife", target: "es2020",
-    plugins: [virtual], legalComments: "none", logLevel: "warning",
+    plugins: [virtual, jsxgraph], define: { __ESSAI__: "false", __EFFETS__: JSON.stringify(`effets.js?v=${createHash("sha1").update(effets).digest("hex").slice(0, 10)}`) }, legalComments: "none", logLevel: "warning",
+    // l'analyseur de formules de JSXGraph s'appuie sur eval ; le jeu ne s'en sert pas
+    logOverride: { "direct-eval": "silent" },
   });
-  const js = result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
+  // La licence MIT de JSXGraph demande que sa mention accompagne le code livré.
+  const notice = `/*! ${licence("JSXGraph", "https://jsxgraph.org", "jsxgraph", "LICENSE.MIT")}*/\n`;
+  const js = notice + result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
   const css = (await build({
     entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],
@@ -94,7 +118,7 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
       { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   }, null, 2) + "\n");
-  return { bytes: Buffer.byteLength(html), warnings: report.issues.filter((i) => i.level === "warning").length };
+  return { bytes: Buffer.byteLength(html), effets: Buffer.byteLength(effets), warnings: report.issues.filter((i) => i.level === "warning").length };
 }
 
 const MIME: Record<string, string> = {
@@ -105,8 +129,8 @@ const MIME: Record<string, string> = {
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
   const serve = process.argv.includes("--serve");
   try {
-    const { bytes } = await buildGame();
-    console.log(`✓ index.html construit (${Math.round(bytes / 1024)} Ko), sw.js, manifest.webmanifest`);
+    const { bytes, effets } = await buildGame();
+    console.log(`✓ index.html construit (${Math.round(bytes / 1024)} Ko), effets.js (${Math.round(effets / 1024)} Ko), sw.js, manifest.webmanifest`);
   } catch (e) {
     console.error((e as Error).message);
     if (!serve) process.exit(1);

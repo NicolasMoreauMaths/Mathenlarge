@@ -1,22 +1,30 @@
 // Écrans du jeu : chaque fonction fabrique le HTML d'un écran à partir de
 // l'état de la partie et des données. Aucune règle ni contenu de jeu ici.
 
-import { affinityOf, canPlay, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
+import { affinityOf, canPlay, frozenStatuses, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
-import { currentStreak, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
+import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
-import { eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { bookChapters, bookTally } from "../engine/book.ts";
+import { asks } from "../schemas/events.ts";
+import type { EnemyDef } from "../schemas/enemies.ts";
+import { exerciseById } from "../engine/models.ts";
+import { campfireHeal, copyableCards, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { rereadLevels, rereadOpen } from "../engine/rereads.ts";
+import type { RereadLevel } from "../schemas/rereads.ts";
 import type { RunState } from "../engine/run.ts";
 import { app } from "./app.ts";
+import type { DeckDef } from "../schemas/decks.ts";
 import type { Setting } from "../schemas/interface.ts";
 import { RANKS } from "../schemas/progress.ts";
 import type { Achievement } from "../schemas/progress.ts";
-import { cardHtml, cardNotes, fmt, moveLines, notesFor, runEffectChips, statusText } from "./describe.ts";
+import { cardHtml, cardNotes, fmt, moveLines, moveText, notesFor, runEffectChips, statusText } from "./describe.ts";
 import { progressContext, today } from "./meta.ts";
-import { on, pref } from "./prefs.ts";
+import { onSite } from "./site.ts";
+import { on, pref, settingDef } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
-import { answerHtml, mathText } from "./mathview.ts";
+import { answerHtml, mathText, tableHtml } from "./mathview.ts";
 import { store } from "./store.ts";
 
 const C = () => app.content;
@@ -38,6 +46,16 @@ function soundRow(): string {
   const m = C().ui.menu;
   const v = on("sound");
   return `<button type="button" class="btn big sound-row ${v ? "on" : ""}" data-act="sound" aria-pressed="${v}">${icon(v ? "ui-son" : "ui-son-coupe")}<span>${esc(v ? m.sound_on : m.sound_off)}</span></button>`;
+}
+
+/** Les options d'un réglage, côte à côte. */
+function choiceButtons(it: Extract<Setting, { type: "choice" }>): string {
+  return `<span class="seg" role="group" aria-label="${esc(it.label)}">${it.options.map((o) => `<button type="button" data-act="choose" data-arg="${it.id}:${o.id}" aria-pressed="${pref(it.id) === o.id}">${esc(o.label)}</button>`).join("")}</span>`;
+}
+/** Le réglage des effets, dans le menu Pause. */
+function effectsRow(): string {
+  const it = settingDef("effects");
+  return it?.type === "choice" ? `<div class="set-row choice"><span class="set-text"><b>${esc(it.label)}</b></span>${choiceButtons(it)}</div>` : "";
 }
 
 function soundButton(): string {
@@ -69,6 +87,7 @@ export function titleScreen(): string {
     btn("nav", `${icon("room-combat")}Nouvelle partie`, saved ? "big" : "primary big", "new") +
     btn("nav", `${icon("card-calendrier")}${esc(ui.menu.daily)}<small>${esc(dailyNote)}</small>`, `big daily ${entry ? "done" : ""}`, "daily") +
     `<div class="tiles">` +
+    tile("book", "ui-carnet", ui.menu.book, fmt(ui.book.count, { n: bookTally(app.progress.book, C()).foes_met ?? 0, total: Object.keys(C().enemies).length })) +
     tile("help", "ui-indice", ui.menu.help) +
     tile("achievements", "ui-trophee", ui.menu.achievements, fmt(ui.achievements.count, { n: got, total: achievements.length })) +
     tile("settings", "ui-reglages", ui.menu.settings) +
@@ -79,15 +98,72 @@ export function titleScreen(): string {
   );
 }
 
+/** Le deck choisi sur l'écran « Nouvelle partie » (à défaut : le dernier joué, sinon le premier de la liste). */
+export function chosenDeck(): DeckDef {
+  const { decks } = C();
+  return decks.find((d) => d.id === (app.newDeck ?? app.profile.deck)) ?? decks[0]!;
+}
+
+/** Relecture la plus haute ouverte pour ce deck, et celle choisie sur l'écran « Nouvelle partie » (la dernière ouverte par défaut). */
+export const openReread = (deck: string): number => rereadOpen(app.progress.career, C(), deck);
+/** « Coup de pouce » : la première lecture, en plus doux. */
+export const chosenGentle = (): boolean => app.newGentle ?? app.profile.gentle ?? false;
+export const chosenReread = (deck: string): number => chosenGentle() ? 0 : Math.min(app.newReread ?? openReread(deck), openReread(deck));
+export const rereadName = (n: number): string => (n ? fmt(C().rereads.texts.level, { n }) : C().rereads.texts.first);
+const ruleCard = (l: RereadLevel, i: number): string => `<article class="mod reread-rule">${icon(l.icon)}<div><small>${esc(rereadName(i + 1))}</small><b>${esc(l.name)}</b><p>${esc(l.text)}</p></div></article>`;
+/** Les règles d'une relecture, la plus récente en premier. */
+export const rereadRules = (n: number): string => (n ? `<div class="mods compact">${rereadLevels(C(), n).map(ruleCard).reverse().join("")}</div>` : `<p class="lead small">${esc(C().rereads.texts.none)}</p>`);
+
+/** L'interrupteur « Coup de pouce ». */
+function gentlePicker(): string {
+  const { gentle: g, texts: t } = C().rereads, on = chosenGentle();
+  return `<button type="button" class="mod gentle ${on ? "on" : ""}" data-act="gentle" aria-pressed="${on}">${icon(g.icon)}<span><b>${esc(g.name)}<em>${esc(on ? t.gentle_on : t.gentle_off)}</em></b><span class="p">${esc(g.text)}</span></span></button>`;
+}
+
+function rereadPicker(deck: DeckDef): string {
+  const t = C().rereads.texts, max = C().rereads.levels.length;
+  const open = openReread(deck.id), n = chosenReread(deck.id);
+  const head = `<h2>${icon("ui-relecture")}${esc(t.title)}</h2>`;
+  if (!open) return `<section class="reread closed">${head}<p class="lead small">${esc(fmt(t.closed, { deck: deck.name }))}</p></section>`;
+  const steps = Array.from({ length: max + 1 }, (_, i) =>
+    `<button type="button" class="re-step ${i === n ? "on" : ""}" data-act="reread" data-arg="${i}" aria-pressed="${i === n}" aria-label="${esc(rereadName(i))}" ${i > open ? "disabled" : ""}>${i > open ? icon("ui-cadenas") : i || icon("ui-deck")}</button>`).join("");
+  return (
+    `<section class="reread" style="--deck:${deck.color}">${head}<p class="lead small">${esc(t.lead)}</p><div class="re-steps">${steps}</div>` +
+    `<h3>${esc(rereadName(n))}</h3>${rereadRules(n)}<p class="lead small">${esc(n && n === open ? (n === max ? t.last : fmt(t.next, { n })) : "")}</p></section>`
+  );
+}
+
+/** Quelques dessins des cartes d'une façon de jouer. */
+const styleArts = (deck: string, style: string): string => Object.values(C().cards).filter((c) => c.deck === deck && c.style === style).slice(0, 5).map((c) => icon(c.art)).join("");
+/** Ce que contient un deck : façon de jouer, objet et cartes de départ. */
+function deckDetails(d: DeckDef): string {
+  const { cards, relics, ui } = C();
+  const own = Object.values(cards).filter((c) => c.deck === d.id && c.rarity !== "starter" && c.rarity !== "legendary").length;
+  const legend = Object.values(cards).find((c) => c.deck === d.id && c.rarity === "legendary");
+  return (
+    `<section class="deck-details" style="--deck:${d.color}"><p>${esc(d.description)}</p>` +
+    (d.styles.length ? `<div class="deck-styles"><h3>${esc(ui.decks.styles)}</h3><ul>${d.styles.map((s) => `<li><b>${esc(s.name)}</b><span>${esc(s.text)}</span><span class="style-arts" aria-hidden="true">${styleArts(d.id, s.id)}</span></li>`).join("")}</ul><p class="lead small">${esc(ui.decks.styles_lead)}</p></div>` : "") +
+    `<div class="deck-start"><div><h3>${esc(ui.decks.cards)}</h3><div class="deck-cards">${d.starting_deck.map((x) => `<span class="deck-card">${cardHtml(C(), { id: x.card, upgraded: false }, { cls: "mini" })}<b>×${x.count}</b></span>`).join("")}</div></div>` +
+    `<div><h3>${esc(ui.decks.relic)}</h3>${d.starting_relics.filter((r) => relics[r]).map((r) => relicRow(r)).join("")}<p class="lead small">${esc(fmt(ui.decks.more, { n: own }))}</p>` +
+    (legend ? `<div class="deck-legend">${cardHtml(C(), { id: legend.id, upgraded: false }, { cls: "mid" })}<div><h3>${icon("ui-legende")}${esc(ui.decks.legendary)}</h3><p class="lead small">${esc(ui.decks.legendary_text)}</p></div></div>` : "") +
+    `</div></div></section>`
+  );
+}
+
 export function newScreen(): string {
   const { rules, texts } = C();
+  const { decks, ui } = C();
   const level = app.newLevel ?? app.profile.level;
+  const deck = chosenDeck();
   return (
-    `<main class="page paper">${backBar("Nouvelle partie")}` +
+    `<main class="page paper new-run">${backBar("Nouvelle partie")}` +
     `<p class="lead">${esc(texts.intro)}</p>` +
-    `<h2>Ta classe</h2><div class="levels">` +
+    `<div class="classe"><h2>Ta classe</h2><div class="levels">` +
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
-    `</div>` +
+    `</div>${gentlePicker()}</div>` +
+    `<h2>${esc(ui.decks.title)}</h2><p class="lead small">${esc(ui.decks.lead)}</p><div class="decks">` +
+    decks.map((d) => `<button type="button" class="deck-pick ${deck.id === d.id ? "on" : ""}" style="--deck:${d.color}" data-act="pickdeck" data-arg="${d.id}" aria-pressed="${deck.id === d.id}"><span class="sprite">${art(d.hero)}</span>${openReread(d.id) ? `<em class="re-badge">${icon("ui-relecture")}${openReread(d.id)}</em>` : ""}<b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("") +
+    `</div>${rereadPicker(deck)}${deckDetails(deck)}` +
     `<details class="seed"><summary>Jouer la même partie que tes camarades</summary>` +
     `<label for="seed">Code de partie (facultatif) : le même code donne la même carte et les mêmes ennemis.</label>` +
     `<input id="seed" type="text" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. PLUME7"></details>` +
@@ -101,7 +177,9 @@ export function helpScreen(): string {
   const q = rules.quiz;
   return (
     `<main class="page paper">${backBar("Comment jouer")}` +
-    texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") +
+    `<section class="guide-again"><span class="sprite">${art(chosenDeck().hero)}</span><div><p>${esc(C().guide.offer.text)}</p>${btn("training", `${icon("room-combat")}${esc(C().guide.replay)}`, "primary")}</div></section>` +
+    `<details class="help-brief"><summary>${esc(C().guide.brief)}</summary>` +
+    texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") + `</details>` +
     `<h2>Combo Précision</h2>${tiersList()}` +
     `<h2>Les salles</h2>${legendList()}` +
     `<h2>${esc(C().ui.glossary.title)}</h2><p class="lead small">${esc(C().ui.glossary.lead)}</p>${glossaryList()}` +
@@ -136,15 +214,17 @@ export function settingsScreen(): string {
       const v = Number(pref(it.id));
       return `<label class="set-row range ${sound ? "" : "dim"}">${head}<input type="range" min="${it.min}" max="${it.max}" step="1" value="${v}" data-pref="${it.id}"><output>${v}</output></label>`;
     }
+    if (it.type === "choice") return `<div class="set-row choice">${head}${choiceButtons(it)}</div>`;
     return `<div class="set-row action">${head}${btn("askaction", esc(it.button), "ghost small danger", it.id)}</div>`;
   };
-  const credit = (x: (typeof audio.sources)[number]) =>
+  const credit = (x: { title: string; author: string; license: string; url: string }) =>
     `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fmt(s.credits.line, { title: x.title, author: x.author, license: x.license }))}</a></li>`;
   return (
     `<main class="page paper settings">${backBar(s.title)}` +
     (app.notice ? `<p class="notice" role="status">${icon("ui-ok")}${esc(app.notice)}</p>` : "") +
     s.groups.map((g) => `<section class="set-group"><h2>${esc(g.label)}</h2>${g.items.map(row).join("")}</section>`).join("") +
     `<section class="set-group credits"><h2>${esc(s.credits.title)}</h2><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></section>` +
+    `<section class="set-group credits"><h2>${esc(s.drawing_credits.title)}</h2><p class="lead small">${esc(s.drawing_credits.text)}</p><ul>${s.drawing_credits.sources.map(credit).join("")}</ul></section>` +
     (ui.home ? `<p class="page-foot">${homeLink("site-link", "")}</p>` : "") +
     `</main>`
   );
@@ -173,13 +253,55 @@ export function achievementsScreen(): string {
     const list = achievements.filter((a) => a.rank === rank);
     if (!list.length) return "";
     const n = list.filter((a) => app.progress.earned[a.id]).length;
-    return `<section class="ach-group rank-${rank}"><h2>${esc(t.ranks[rank])} <small>${esc(fmt(t.count, { n, total: list.length }))}</small></h2><ul class="ach-list">${list.map((a) => achievementItem(a, true)).join("")}</ul></section>`;
+    return `<section class="ach-group rank-${rank}"><h2>${esc(t.ranks[rank])} <small>${esc(fmt(t.count, { n, total: list.length }))}${onSite() ? ` · ${esc(fmt(t.site_each, { n: t.site_xp[rank] }))}` : ""}</small></h2><ul class="ach-list">${list.map((a) => achievementItem(a, true)).join("")}</ul></section>`;
   }).join("");
   return (
     `<main class="page paper achievements">${backBar(t.title)}` +
-    `<p class="lead">${esc(t.lead)}</p>` +
+    `<p class="lead">${esc(t.lead)}${onSite() ? ` ${esc(t.site_lead)}` : ""}</p>` +
     `<div class="ach-total">${icon("ui-trophee")}<b>${esc(fmt(t.count, { n: got, total: achievements.length }))}</b><span class="meter"><i style="width:${Math.round((got / achievements.length) * 100)}%"></i></span></div>` +
     groups + `</main>`
+  );
+}
+
+// ── Carnet des monstres ───────────────────────────────────────────────────
+
+/** Une vignette : silhouette tant que le monstre n'a pas été croisé, puis portrait et point faible. */
+function foeTile(def: EnemyDef): string {
+  const t = C().ui.book, r = app.progress.book[def.id];
+  if (!r?.met) return `<li><div class="foe-tile unknown" aria-label="${esc(t.unknown)}"><span class="sprite">${art(def.art)}</span><b>???</b></div></li>`;
+  const weak = def.affinities.weak.map((th) => `<span class="aff-weak" style="--theme:${themeOf(th)?.color}" ${tip(`${t.weak} : ${themeOf(th)?.label ?? th}`)}>${icon(themeOf(th)?.icon ?? "", "th")}</span>`).join("");
+  return `<li><button type="button" class="foe-tile tier-${def.tier} ${r.beaten ? "beaten" : ""}" data-act="modal" data-arg="foe:${def.id}"><span class="sprite">${art(def.art)}</span><b>${esc(def.name)}</b><span class="foe-tags">${weak}${r.beaten ? icon("ui-ok", "done") : ""}</span></button></li>`;
+}
+
+export function bookScreen(): string {
+  const { ui, rules, enemies } = C();
+  const t = ui.book, book = app.progress.book, all = Object.keys(enemies).length, met = bookTally(book, C()).foes_met ?? 0;
+  return (
+    `<main class="page paper achievements book">${backBar(t.title)}<p class="lead">${esc(t.lead)}</p>` +
+    `<div class="ach-total">${icon("ui-carnet")}<b>${esc(fmt(t.count, { n: met, total: all }))}</b><span class="meter"><i style="width:${Math.round((met / all) * 100)}%"></i></span></div>` +
+    bookChapters(C()).map(({ act, foes }) => {
+      const n = foes.filter((e) => book[e.id]?.met).length;
+      return `<section class="ach-group"><h2>${esc(rules.acts.find((a) => a.id === act)!.name)} <small>${esc(fmt(t.count, { n, total: foes.length }))}</small></h2><ul class="foes">${foes.map(foeTile).join("")}</ul></section>`;
+    }).join("") + `</main>`
+  );
+}
+
+/** La page d'un monstre : portrait, histoire, point faible ; ses attaques une fois battu. */
+function foePage(def: EnemyDef): string {
+  const content = C(), t = content.ui.book, r = app.progress.book[def.id];
+  if (!r) return "";
+  const act = bookChapters(content).find((c) => c.foes.includes(def))!.act;
+  const aff = (kind: "weak" | "resist") => def.affinities[kind].map((th) =>
+    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}">${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(kind === "weak" ? t.weak : content.texts.affinities.resist.label)} : ${esc(themeOf(th)?.label ?? th)}</b> — ${esc(kind === "weak" ? t.advice : content.texts.affinities.resist.text)}</span></li>`).join("");
+  const moves = Object.values(def.moves);
+  return (
+    `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
+    `<p class="chips"><span class="chip">${esc(fmt(t.first, { n: act }))}</span><span class="chip">${esc(content.texts.tiers[def.tier])}</span><span class="chip">${def.hp.min === def.hp.max ? def.hp.min : `${def.hp.min} à ${def.hp.max}`} PV</span><span class="chip ${r.beaten ? "good" : ""}">${esc(fmt(t.met, { n: r.met }))} · ${esc(r.beaten ? fmt(t.beaten, { n: r.beaten }) : t.never_beaten)}</span></p>` +
+    `<ul class="legend">${aff("weak") || `<li><span>${esc(t.no_weak)}</span></li>`}${aff("resist")}</ul>` +
+    `<h3>${esc(t.moves)}</h3>` +
+    (r.beaten
+      ? `<ul class="legend moves foe-moves">${moves.map((m) => `<li><span><b>${esc(m.name)}</b> ${moveText(content, m.effects)}</span></li>`).join("")}</ul>${notesFor(content, moves.flatMap((m) => m.effects))}`
+      : `<p class="lead small">${esc(t.moves_hidden)}</p>`)
   );
 }
 
@@ -195,6 +317,10 @@ function modifierCard(id: string): string {
   const m = daily.modifiers.find((x) => x.id === id);
   if (!m) return "";
   return `<article class="mod kind-${m.kind}">${icon(m.icon)}<div><small>${esc(ui.daily.kinds[m.kind])}</small><b>${esc(m.name)}</b><p>${esc(m.description)}</p><p class="chips">${runEffectChips(C(), m.effects)}</p></div></article>`;
+}
+
+function dailyDeckCard(d: DeckDef): string {
+  return `<article class="mod deck-day" style="--deck:${d.color}"><span class="sprite">${art(d.hero)}</span><div><small>${esc(d.style)}</small><b>${esc(d.name)}</b><p>${esc(d.description)}</p></div></article>`;
 }
 
 export function dailyScreen(): string {
@@ -213,6 +339,7 @@ export function dailyScreen(): string {
     `<p class="day">${icon("card-calendrier")}<b>${esc(frDate(day, { weekday: "long", day: "numeric", month: "long" }))}</b><span class="chip">${esc(t.code)} : ${esc(dailySeed(daily, day))}</span></p>` +
     `<p class="lead">${esc(t.lead)}</p>` +
     `<h2>${esc(t.today)}</h2><div class="mods">${dailyModifiers(daily, day).map((m) => modifierCard(m.id)).join("")}</div>` +
+    `<h2>${esc(ui.decks.daily)}</h2>${dailyDeckCard(dailyDeck(daily, C().decks, day))}` +
     `<h2>${esc(t.levels)}</h2><div class="levels">` +
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
     `</div>` +
@@ -237,7 +364,7 @@ function hud(run: RunState): string {
     `<span class="hud-stat gold">${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<button type="button" class="hud-relics" data-act="modal" data-arg="relics" aria-label="Objets">${shown.map((r) => `<span data-relic="${r}">${icon(C().relics[r]?.art ?? "")}</span>`).join("")}${run.relics.length > shown.length ? `<small>+${run.relics.length - shown.length}</small>` : ""}</button>` +
     `<button type="button" class="hud-btn deck" data-act="modal" data-arg="deck" aria-label="Deck">${icon("ui-deck")}<b>${run.deck.length}</b></button>` +
-    `</header>`
+    `</header>` + (run.screen.kind === "combat" ? "" : `<div class="pockets">${pocketsLabel()}${itemsBar(run, true)}</div>`)
   );
 }
 
@@ -257,7 +384,8 @@ function hudWide(run: RunState, hp: number): string {
     `<span class="hud-stat hp" data-hud="hp" ${tip("Tes points de vie")}>${icon("ui-coeur")}<b>${hp}</b>/${run.maxHp}</span>` +
     `<span class="hud-stat gold" ${tip("Tes pièces")}>${icon("ui-piece")}<b>${run.gold}</b></span>` +
     `<div class="hud-relics">${relics}</div>` +
-    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)} · code ${esc(run.seed)}</small></span>` +
+    (run.screen.kind === "combat" ? "" : `<div class="pockets">${pocketsLabel()}${itemsBar(run, true)}</div>`) +
+    `<span class="hud-where"><b>Chapitre ${run.act} · ${esc(act.name)}</b><small>page ${row} sur ${run.map.rows + 1} · niveau ${esc(run.level)}${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : run.gentle ? ` · ${esc(C().rereads.gentle.name.toLowerCase())}` : ""} · code ${esc(run.seed)}</small></span>` +
     (run.screen.kind === "map" ? "" : `<button type="button" class="hud-btn text" data-act="modal" data-arg="map">${icon("ui-carte")}Carte</button>`) +
     `<button type="button" class="hud-btn text deck" data-act="modal" data-arg="deck">${icon("ui-deck")}Deck <b>${run.deck.length}</b></button>` +
     `</header>`
@@ -332,7 +460,7 @@ function mapCanvas(run: RunState, o: { horizontal: boolean; readonly?: boolean }
       const done = visited.has(n.id) && visited.has(to);
       const live = run.position === n.id && open.has(to);
       const cx = (a.x + b.x) / 2 + (o.horizontal ? 0 : jitter(n.id + to, 16)), cy = (a.y + b.y) / 2 + (o.horizontal ? jitter(n.id + to, 22) : 0);
-      edges += `<path class="${done ? "done" : live ? "live" : ""}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`;
+      edges += `<path data-lien="${n.id}>${to}" class="${done ? "done" : live ? "live" : ""}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`;
     }
   }
   const nodes = Object.values(map.nodes).map((n) => {
@@ -389,18 +517,18 @@ export function mapScreen(run: RunState): string {
 
 // ── Combat ────────────────────────────────────────────────────────────────
 
-function statusBadges(f: Fighter): string {
+function statusBadges(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} — ${statusText(C(), id, s.stacks)}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
+    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} — ${statusText(C(), id, s.stacks, frozen?.has(id))}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
   }).join("");
 }
 
 /** Les états d'un combattant, en toutes lettres. */
-function statusLines(f: Fighter): string {
+function statusLines(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
+    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks, frozen?.has(id)))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
   }).join("");
 }
 
@@ -445,7 +573,7 @@ function enemyHtml(combat: CombatState, e: EnemyState, targeting: boolean): stri
     (targeting && isWide() ? `<kbd class="key-hint">${order}</kbd>` : "") +
     `<span class="sprite">${art(def.art)}</span>` +
     `<span class="e-name">${esc(def.name)}</span>${bar(e)}` +
-    `<span class="e-tags">${aff}${statusBadges(e)}</span>` +
+    `<span class="e-tags">${aff}${statusBadges(e, frozenStatuses(combat, C()))}</span>` +
     `</button>`
   );
 }
@@ -455,6 +583,24 @@ export function nextBonus(combat: CombatState): { label: string; multiplier: num
   return { label: r.label, multiplier: r.multiplier };
 }
 
+const pocketsLabel = (): string => `<button type="button" class="pockets-label" data-act="modal" data-arg="relics">${esc(C().texts.supplies.title)}</button>`;
+/** Les poches : une case par place, à toucher pour lire l'objet et l'utiliser. En combat, rien tant qu'elles sont vides ; ailleurs (`always`), on voit aussi les places libres. */
+function itemsBar(run: RunState, always = false): string {
+  if (!run.supplies.length && !always) return "";
+  const t = C().texts.supplies;
+  return `<div class="items" role="group" aria-label="${esc(t.title)}">${Array.from({ length: C().rules.supplies.slots }, (_, i) => {
+    const s = C().supplies[run.supplies[i] ?? ""];
+    return s
+      ? `<button type="button" class="item ${app.aim === i ? "on" : ""}" data-act="modal" data-arg="supply:${i}" aria-label="${esc(s.name)}" ${tip(`${s.name} — ${s.description}`)}>${icon(s.art)}</button>`
+      : `<span class="item" aria-label="${esc(t.slot)}" title="${esc(t.slot)}"></span>`;
+  }).join("")}</div>`;
+}
+function supplyRow(id: string, extra = ""): string {
+  const s = C().supplies[id];
+  return s ? `<div class="relic-row supply">${icon(s.art, "relic-ico")}<div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${notesFor(C(), s.effects, new Set([s.id]))}</div>${extra}</div>` : "";
+}
+const pocketRows = (run: RunState): string => run.supplies.map((s) => supplyRow(s)).join("") || `<p class="lead small">${esc(C().texts.supplies.empty)}</p>`;
+
 export function combatScreen(run: RunState, combat: CombatState): string {
   const content = C();
   const act = actOf(run);
@@ -462,20 +608,28 @@ export function combatScreen(run: RunState, combat: CombatState): string {
   const sel = selInst ? resolveCard(content, selInst) : null;
   const alive = combat.enemies.filter((e) => e.hp > 0);
   const playable = selInst ? canPlay(combat, content, selInst.uid) : null;
-  const needsTarget = !!sel && sel.def.target === "enemy" && alive.length > 1 && !!playable?.ok;
+  const aimed = app.aim !== null ? content.supplies[run.supplies[app.aim] ?? ""] : undefined;
+  const needsTarget = !!aimed || !!sel && sel.def.target === "enemy" && alive.length > 1 && !!playable?.ok;
   const maxEnergy = relicStat(content, combat.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   const bonus = nextBonus(combat);
   const n = combat.hand.length;
+  // la carte choisie en efface d'autres : on montre lesquelles
+  const erases = (sel?.effects ?? []).reduce((k, e) => k + (e.type === "exhaust_hand" ? e.amount : 0), 0);
+  const doomed = new Set(combat.hand.filter((c) => c.uid !== app.sel).slice(0, erases).map((c) => c.uid));
   const hand = combat.hand.map((c, i) => {
     const ok = canPlay(combat, content, c.uid).ok;
     const mid = (n - 1) / 2;
     return cardHtml(content, c, {
-      combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""}`,
-      attrs: `role="button" tabindex="0" data-act="card" data-arg="${c.uid}" data-uid="${c.uid}" data-key="${i < 9 ? i + 1 : i === 9 ? 0 : ""}"`,
+      combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""} ${doomed.has(c.uid) ? "doomed" : ""}`,
+      attrs: `role="button" tabindex="0" data-act="card" data-card="${c.id}" data-arg="${c.uid}" data-uid="${c.uid}" data-key="${i < 9 ? i + 1 : i === 9 ? 0 : ""}"`,
       style: `--i:${i};--r:${((i - mid) * (n > 6 ? 2.2 : 3.2)).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 1.6 * 2.4).toFixed(1)}px`,
     });
   }).join("");
   let focus = "";
+  if (aimed) {
+    focus = `<div class="focus" role="dialog" aria-label="${esc(aimed.name)}"><span class="sprite item-art aim-art">${icon(aimed.art)}</span><div class="focus-side"><div class="focus-info"><b class="focus-name">${icon(aimed.art)}${esc(aimed.name)}</b></div>` +
+      `<div class="focus-acts"><p class="aim">${icon("status-vulnerable")}${esc(content.texts.supplies.aim)}</p>${btn("unaim", `Annuler${isWide() ? "<kbd>Échap</kbd>" : ""}`, "ghost small")}</div></div></div>`;
+  }
   if (selInst && sel) {
     const why = playable && !playable.ok ? (playable.reason === "energy" ? "Pas assez d'encre pour cette carte." : playable.reason === "unplayable" ? content.texts.keywords.unplayable.text : "") : "";
     const hintAff = sel.def.tags.length && alive.length
@@ -487,7 +641,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     focus =
       `<div class="focus" role="dialog" aria-label="${esc(sel.name)}">` +
       (isWide() ? "" : cardHtml(content, selInst, { combat, cls: "big" })) +
-      `<div class="focus-side"><div class="focus-info">${isWide() ? `<b class="focus-name">${esc(sel.name)}</b>` : cardNotes(content, selInst)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
+      `<div class="focus-side"><div class="focus-info">${isWide() ? `<b class="focus-name">${esc(sel.name)}</b>` : cardNotes(content, selInst, true)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
       `<div class="focus-acts">${action}${btn("card", `Annuler${isWide() ? "<kbd>Échap</kbd>" : ""}`, "ghost small", String(selInst.uid))}</div>` +
       `</div></div>`;
   }
@@ -509,20 +663,20 @@ export function combatScreen(run: RunState, combat: CombatState): string {
         `<article class="foe-card tier-${def.tier}"><header><b>${esc(def.name)}</b><span>${e.hp}/${e.maxHp} PV${e.block > 0 ? ` · blocage ${e.block}` : ""}</span></header>` +
         `<p class="foe-move"><i>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} :</i> <b>${esc(it.name)}</b></p>` +
         `<ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
-        `<ul class="legend">${affinityLines(e.id, true)}${statusLines(e)}</ul></article>`
+        `<ul class="legend">${affinityLines(e.id, true)}${statusLines(e, frozenStatuses(combat, content))}</ul></article>`
       );
     }).join("");
     return (
       `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}<div class="desk">` +
       `<aside class="panel left">` +
-      (selInst && sel ? `<section class="sel-card"><h2>Carte choisie</h2><b class="sel-name">${esc(sel.name)}</b>${cardNotes(content, selInst) || `<p class="muted">${esc(content.texts.card_types[sel.def.type])}</p>`}</section>` : "") +
+      (selInst && sel ? `<section class="sel-card"><h2>Carte choisie</h2><b class="sel-name">${esc(sel.name)}</b>${cardNotes(content, selInst, true) || `<p class="muted">${esc(content.texts.card_types[sel.def.type])}</p>`}</section>` : "") +
       `<section><h2>Combo Précision</h2>${streak}${tiersList(bonus.label)}</section>` +
       `<section><h2>Tes états</h2><ul class="legend">${mine || `<li><span class="muted">Aucun état en cours.</span></li>`}</ul></section>` +
       `<section><h2>Tes objets</h2>${combat.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
       `</aside>` +
       `<section class="arena">` +
-      `<div class="stage"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
-      `<span class="sprite">${art("hero")}</span>${heroInfo}</button>${enemies}</div>` +
+      itemsBar(run) + `<div class="stage"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
+      `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${enemies}</div>` +
       `<div class="focus-slot">${focus}</div>` +
       `<section class="controls"><div class="ctl-side">${energy}${pile("draw", "ui-deck", "Pioche")}</div>${handHtml}` +
       `<div class="ctl-side right">${endTurn}<div class="piles">${pile("discard", "ui-defausse", "Défausse")}${combat.exhaust.length ? pile("exhaust", "ui-exil", "Sorties du combat") : ""}</div></div></section>` +
@@ -533,9 +687,9 @@ export function combatScreen(run: RunState, combat: CombatState): string {
   }
   return (
     `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}` +
-    `<section class="arena">${enemies}` +
+    `<section class="arena">${itemsBar(run)}${enemies}` +
     `<div class="hero-row"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
-    `<span class="sprite">${art("hero")}</span>${heroInfo}</button>${streak}</div>` +
+    `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${streak}</div>` +
     `</section>` +
     `<section class="controls">${energy}${pile("draw", "ui-deck", "Pioche")}${pile("discard", "ui-defausse", "Défausse")}` +
     (combat.exhaust.length ? pile("exhaust", "ui-exil", "Cartes sorties du combat") : "") + endTurn +
@@ -557,7 +711,8 @@ export function rewardScreen(run: RunState): string {
   return roomFrame(run,
     `<h1 class="room-title">${icon("ui-ok")}${s.tier === "boss" ? "Chapitre terminé !" : "Erreurs corrigées !"}</h1>` +
     `<p class="loot">${icon("ui-piece")}<b>+${s.gold}</b> pièces</p>` +
-    s.relics.map((r) => relicRow(r)).join("") +
+    (s.relics.length ? `<h3 class="cited">${esc(C().texts.supplies.elite)}</h3>` : "") + s.relics.map((r) => relicRow(r)).join("") +
+    (s.supply ? `<h3 class="cited">${esc(C().texts.supplies.found)}</h3>${supplyRow(s.supply)}` : "") +
     `<p class="room-text">${run.stats.correct + run.stats.hinted} bonne${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} réponse${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} depuis le début · série en cours : ${run.streak}</p>` +
     btn("proceed", `${icon("ui-fleche")}Continuer`, "primary big wide"), "narrow");
 }
@@ -577,12 +732,13 @@ export function eventScreen(run: RunState): string {
       const te = C().texts.events;
       const chips = (o: (typeof c.outcomes)[number]) => (o.effects.length ? runEffectChips(C(), o.effects) : `<span class="chip">${esc(te.nothing)}</span>`);
       const line = (label: string, list: typeof c.outcomes) => `<span class="outcome">${label ? `<i>${esc(label)}</i>` : ""}${list.map(chips).join(`<i>${esc(te.or)}</i>`)}</span>`;
-      const preview = c.quiz
+      const preview = asks(c)
         ? line(te.correct, c.outcomes.filter((o) => o.when === "correct")) + line(te.wrong, c.outcomes.filter((o) => o.when === "wrong"))
         : line("", c.outcomes);
       return `<button type="button" class="choice-btn" data-act="event" data-arg="${i}" ${ok ? "" : "disabled"}><b>${esc(c.label)}</b>` +
         (c.requires?.gold ? `<span class="chip ${ok ? "" : "bad"}">${icon("ui-piece")}${esc(fmt(ok ? te.cost : te.too_poor, { n: c.requires.gold }))}</span>` : "") +
         (c.quiz ? `<span class="chip ask">${icon(th?.icon ?? "ui-indice")}${esc(te.question)}${th ? ` · ${esc(th.short)}` : ""}</span>` : "") +
+        (c.code ? `<span class="chip ask">${icon("ui-cadenas")}${esc(te.code)}</span>` : "") +
         preview + `</button>`;
     }).join("") + `</div>`;
   }
@@ -599,6 +755,7 @@ export function shopScreen(run: RunState): string {
       ? `<div class="card sold-slot"></div>`
       : `<div class="shop-item">${cardHtml(C(), { id: it.id, upgraded: false }, { cls: "shop-card", attrs: `role="button" tabindex="0" data-act="shopcard" data-arg="${i}"` })}<span class="price ${run.gold >= it.price ? "" : "no"}">${icon("ui-piece")}${it.price}</span></div>`).join("")}</div>` +
     `<div class="shop-rows">` + s.relics.map((it, i) => it.sold ? "" : relicRow(it.id, btn("buyrelic", `${icon("ui-piece")}${it.price}`, `small ${run.gold >= it.price ? "primary" : ""}`, String(i), run.gold >= it.price ? "" : "disabled"))).join("") +
+    s.supplies.map((it, i) => it.sold ? "" : supplyRow(it.id, btn("buysupply", `${icon("ui-piece")}${it.price}`, `small ${run.gold >= it.price ? "primary" : ""}`, String(i), run.gold >= it.price ? "" : "disabled"))).join("") +
     `<div class="relic-row">${icon("card-gomme", "relic-ico")}<div><b>${esc(t.remove.label)}</b><p>${esc(t.remove.text)}</p></div>` +
     btn("shopremove", s.removed ? "Fait" : `${icon("ui-piece")}${s.removePrice}`, `small ${!s.removed && run.gold >= s.removePrice ? "primary" : ""}`, "", !s.removed && run.gold >= s.removePrice && removableCards(run).length ? "" : "disabled") + `</div></div>` +
     btn("proceed", `${icon("ui-fleche")}Quitter la papeterie`, "big wide"), "shop");
@@ -607,7 +764,7 @@ export function shopScreen(run: RunState): string {
 export function campfireScreen(run: RunState): string {
   if (run.screen.kind !== "campfire") return "";
   const t = C().texts.campfire;
-  const percent = relicStat(C(), run.relics, "campfire_heal_percent", C().rules.campfire.heal_percent);
+  const percent = campfireHeal(run, C());
   const healed = Math.min(run.maxHp - run.hp, Math.round((run.maxHp * percent) / 100));
   const canRevise = upgradableCards(run, C()).length > 0;
   const done = run.screen.done;
@@ -634,17 +791,18 @@ export function endScreen(run: RunState): string {
     const b = st.byTheme[t.id]!;
     return `<li style="--theme:${t.color}">${icon(t.icon)}<span>${esc(t.short)}</span><span class="meter"><i style="width:${Math.round((b.ok / b.total) * 100)}%"></i></span><b>${b.ok}/${b.total}</b></li>`;
   }).join("");
-  const missed = [...st.missed].reverse().slice(0, 8).map((id) => C().exercises.find((x) => x.id === id)).filter((x) => !!x).map((ex) =>
-    `<details class="review"><summary>${mathText(ex.prompt)}</summary><p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p><ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
+  const missed = [...st.missed].reverse().slice(0, 8).map((id) => exerciseById(C(), id)).filter((x) => !!x).map((ex) =>
+    `<details class="review"><summary>${mathText(ex.prompt)}</summary>${ex.table ? tableHtml(ex.table) : ""}${ex.figure ? `<div data-figure="${esc(ex.id)}"></div>` : ""}<p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p>${ex.solution_table ? tableHtml(ex.solution_table) : ""}<ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
   return (
     `<main class="page paper end ${won ? "won" : "lost"}"><div class="end-main">` +
-    `<div class="end-art">${won ? art("hero") : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
+    `<div class="end-art">${won ? art(deckOfRun(run, C()).hero) : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
     `<h1 class="logo small">${esc(e.label)}</h1><p class="lead">${esc(e.text)}</p>` +
+    (won ? rereadNews(run) : "") +
     `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
     `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
     `<li><b>${st.combats}</b><span>combats gagnés</span></li><li><b>${run.act}/${rules.acts.length}</b><span>chapitre</span></li><li><b>${esc(run.seed)}</b><span>code de partie</span></li></ul>` +
     recapHtml(run) +
-    `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
+    `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", app.recap.opened ? `${icon("ui-relecture")}${esc(C().rereads.texts.go)}` : `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
     (themes || missed ? `<div class="end-side">` +
       (themes ? `<h2>Par thème</h2><ul class="by-theme">${themes}</ul>` : "") +
       (missed ? `<h2>À revoir</h2><p class="lead small">Touche une question pour voir sa correction.</p>${missed}` : "") + `</div>` : "") +
@@ -653,6 +811,15 @@ export function endScreen(run: RunState): string {
 }
 
 /** Ce que la partie a rapporté : score du défi du jour, succès obtenus. */
+/** Bilan d'une victoire : la relecture qu'elle vient d'ouvrir. */
+function rereadNews(run: RunState): string {
+  const { texts: t, levels } = C().rereads;
+  const deck = deckOfRun(run, C()).name;
+  const n = app.recap.opened;
+  if (n) return `<section class="reread news"><h2>${icon("ui-relecture")}${esc(fmt(t.opened, { n, deck }))}</h2><p class="lead small">${esc(t.opened_text)}</p>${ruleCard(levels[n - 1]!, n - 1)}</section>`;
+  return run.reread === levels.length ? `<section class="reread news"><h2>${icon("ui-trophee")}${esc(fmt(t.master, { deck }))}</h2></section>` : "";
+}
+
 function recapHtml(run: RunState): string {
   const { ui, achievements } = C();
   const r = app.recap;
@@ -662,7 +829,8 @@ function recapHtml(run: RunState): string {
       `<ul class="score-lines">${r.score.lines.map((l) => `<li><span>${esc(l.label)}</span><i>${l.value}</i><b>${l.points > 0 ? "+" : ""}${l.points}</b></li>`).join("")}</ul></section>`
     : "";
   const earned = achievements.filter((a) => r.earned.includes(a.id));
-  return score + (earned.length ? `<section class="earned"><h2>${icon("ui-trophee")}${esc(ui.achievements.earned)}</h2><ul class="ach-list compact">${earned.map((a) => achievementItem(a, false)).join("")}</ul></section>` : "");
+  const met = r.met.length ? `<section class="earned"><h2>${icon("ui-carnet")}${esc(ui.book.fresh)}</h2><ul class="foes compact">${r.met.map((id) => foeTile(C().enemies[id]!)).join("")}</ul></section>` : "";
+  return score + met + (earned.length ? `<section class="earned"><h2>${icon("ui-trophee")}${esc(ui.achievements.earned)}</h2><ul class="ach-list compact">${earned.map((a) => achievementItem(a, false)).join("")}</ul></section>` : "");
 }
 
 // ── Choix en attente (carte à prendre, à améliorer, à retirer, objet) ─────
@@ -672,7 +840,8 @@ export function pendingSheet(run: RunState): string {
   if (!p) return "";
   const content = C();
   if (p.kind === "card_reward") {
-    return `<div class="sheet-wrap"><div class="sheet pending"><h2>Choisis une carte</h2><p class="lead small">Elle rejoint ton deck pour le reste de la partie.</p>` +
+    const legend = p.cards.some((c) => content.cards[c.id]?.rarity === "legendary");
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>${legend ? `${icon("ui-legende")}${esc(content.texts.legendary.offer)}` : "Choisis une carte"}</h2><p class="lead small">${legend ? esc(content.texts.legendary.offer_text) : "Elle rejoint ton deck pour le reste de la partie."}</p>` +
       `<div class="offer">${p.cards.map((c, i) => `<div class="offer-item">${cardHtml(content, c, { cls: `mid ${app.pick === i ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${i}"` })}</div>`).join("")}</div>` +
       (app.pick !== null && p.cards[app.pick] ? cardNotes(content, p.cards[app.pick]!) : "") +
       `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", "Prendre", "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
@@ -682,15 +851,21 @@ export function pendingSheet(run: RunState): string {
       p.relics.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${relicRow(r)}</button>`).join("") +
       `<div class="q-actions">${btn("pending", "Prendre", "primary wide", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
   }
-  const upgrade = p.kind === "upgrade_card";
-  const list = upgrade ? upgradableCards(run, content) : removableCards(run);
+  if (p.kind === "supply") {
+    const t = content.texts.supplies;
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>${esc(t.full)}</h2>${supplyRow(p.supply)}<p class="lead small">${esc(fmt(t.full_text, { n: content.rules.supplies.slots }))}</p>` +
+      run.supplies.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${supplyRow(r)}</button>`).join("") +
+      `<div class="q-actions">${btn("pending", esc(t.leave), "ghost", "skip")}${btn("pending", esc(t.swap), "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
+  }
+  const upgrade = p.kind === "upgrade_card", copy = p.kind === "copy_card";
+  const list = upgrade ? upgradableCards(run, content) : copy ? copyableCards(run, content) : removableCards(run);
   const chosen = list.find((c) => c.uid === app.pick);
-  return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : "Quelle carte retirer ?"}</h2>` +
+  return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : copy ? "Quelle carte copier ?" : "Quelle carte retirer ?"}</h2>` +
     (chosen
       ? `<div class="compare">${cardHtml(content, chosen, { cls: "mid" })}${upgrade ? `${icon("ui-fleche")}${cardHtml(content, { id: chosen.id, upgraded: true }, { cls: "mid" })}` : ""}</div>${cardNotes(content, upgrade ? { id: chosen.id, upgraded: true } : chosen)}`
-      : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
+      : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : copy ? "Tu auras cette carte en double : elle reviendra plus souvent dans ta main." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
     `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: `mini ${app.pick === c.uid ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${c.uid}"` })).join("")}</div>` +
-    `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
+    `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : copy ? "Copier" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
 }
 
 // ── Fenêtres d'information ────────────────────────────────────────────────
@@ -707,8 +882,15 @@ export function modalHtml(run: RunState | null): string {
     return `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: "mini" })).join("")}</div>${cited ? `<h3 class="cited">${esc(content.ui.glossary.title)}</h3>${cited}` : ""}`;
   };
   const byName = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => content.cards[a.id]!.name.localeCompare(content.cards[b.id]!.name, "fr"));
+  // une page du carnet : se lit aussi hors partie
+  if (m.k === "foe") { const def = content.enemies[m.id]; return def ? wrap(def.name, foePage(def), "tall") : ""; }
   if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary", m.arg ?? "")}</div></div></div>`;
   if (m.k === "legend") return wrap("Légende", legendList());
+  if (m.k === "guide_offer" || m.k === "guide_done") {
+    const g = m.k === "guide_offer" ? content.guide.offer : content.guide.done;
+    const acts = "yes" in g ? btn("guideno", esc(g.no), "ghost") + btn("guideyes", esc(g.yes), "primary") : btn("guidedone", `${icon("ui-fleche")}${esc(g.ok)}`, "primary wide");
+    return `<div class="sheet-wrap"><div class="sheet info guide-sheet" role="dialog" aria-modal="true" aria-label="${esc(g.title)}"><span class="sprite">${art(chosenDeck().hero)}</span><h2>${esc(g.title)}</h2><p class="lead">${esc(g.text)}</p><div class="q-actions">${acts}</div></div></div>`;
+  }
   if (!run) return "";
   const combat = run.screen.kind === "combat" ? run.screen.combat : null;
   switch (m.k) {
@@ -717,14 +899,25 @@ export function modalHtml(run: RunState | null): string {
       return `<div class="sheet-wrap act-intro" data-act="close"><div class="act-card"><small>Chapitre ${run.act}</small><h1 class="logo small">${esc(act.name)}</h1><p>${esc(act.subtitle)}</p>${btn("close", "Tourner la page", "primary")}</div></div>`;
     }
     case "menu":
-      return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
-        btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
+      if (app.training) return wrap("Pause", `<div class="choices-list">${btn("close", "Reprendre", "primary big")}${soundRow()}${effectsRow()}${btn("guideskip", esc(content.guide.skip), "big ghost")}</div>`);
+      return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b>${run.reread ? ` · ${esc(rereadName(run.reread).toLowerCase())}` : ""}</p><div class="choices-list">` +
+        btn("close", "Reprendre", "primary big") + soundRow() + effectsRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
+        (run.gentle ? `<h3 class="cited">${esc(C().rereads.gentle.name)}</h3><p class="lead small">${esc(C().rereads.gentle.text)}</p>` : "") +
+        (run.reread ? `<h3 class="cited">${esc(C().rereads.texts.rules)}</h3>${rereadRules(run.reread)}` : "") +
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
     case "map": return wrap(`Chapitre ${run.act} · ${actOf(run).name}`, mapCanvas(run, { horizontal: isWide(), readonly: true }) + legendList(), "tall map-modal");
-    case "deck": return wrap(`Ton deck (${run.deck.length} cartes)`, cards(byName(run.deck)), "tall");
-    case "relics": return wrap("Tes objets", run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`, "tall");
+    case "deck": return wrap(`${deckOfRun(run, content).name} (${run.deck.length} cartes)`, `<p class="lead small">${esc(deckOfRun(run, content).description)}</p>` + cards(byName(run.deck)), "tall");
+    case "supply": {
+      const id = run.supplies[m.i];
+      const s = id ? content.supplies[id] : undefined;
+      if (!s) return "";
+      const t = content.texts.supplies;
+      return wrap(s.name, `<div class="enemy-card"><span class="sprite item-art">${icon(s.art)}</span><p class="lead">${esc(s.description)}</p></div>${notesFor(content, s.effects, new Set([s.id]))}<p class="lead small">${esc(combat ? t.lead : t.later)}</p>` +
+        `<div class="q-actions">${btn("dropsupply", esc(t.drop), "ghost", String(m.i))}${combat ? btn("usesupply", `${icon("ui-ok")}${esc(t.use)}`, "primary", String(m.i)) : ""}</div>`);
+    }
+    case "relics": return wrap("Tes objets", (run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`) + `<h3 class="cited">${esc(content.texts.supplies.title)}</h3>` + pocketRows(run), "tall");
     case "pile": {
       if (!combat) return "";
       const title = m.which === "draw" ? "Pioche (dans le désordre)" : m.which === "discard" ? "Défausse" : "Cartes sorties du combat";
@@ -743,7 +936,7 @@ export function modalHtml(run: RunState | null): string {
       const def = content.enemies[e.id]!;
       const it = intentOf(combat, content, e);
       const affs = affinityLines(e.id);
-      const sts = statusLines(e);
+      const sts = statusLines(e, frozenStatuses(combat, content));
       return wrap(def.name, `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
         `<h3>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} : ${esc(it.name)}</h3><ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
         `<ul class="legend">${affs}${sts}</ul>`, "tall");
