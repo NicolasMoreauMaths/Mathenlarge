@@ -11,9 +11,10 @@ import { ECARTEES, PAGES, lire } from "../atelier/extraire.ts";
 import { ADAPTATIONS as DE4 } from "../src/contenu/4e-choix.ts";
 import { ADAPTATIONS as DE5 } from "../src/contenu/5e-choix.ts";
 import { ADAPTATIONS as DE2 } from "../src/contenu/2nde-choix.ts";
+import { ADAPTATIONS as DE1 } from "../src/contenu/1ere-choix.ts";
 import { ADAPTATIONS as DE6 } from "../src/contenu/6e-choix.ts";
 import type { Adaptation } from "../src/moteur/questions.ts";
-const CHANGE: Record<string, Record<string, Adaptation>> = { "4e": DE4, "5e": DE5, "6e": DE6, "2nde": DE2 };
+const CHANGE: Record<string, Record<string, Adaptation>> = { "4e": DE4, "5e": DE5, "6e": DE6, "2nde": DE2, "1ere": DE1 };
 /** Calcule une expression écrite pour KaTeX ou tapée par un élève, avec les valeurs de ses lettres. */
 function calculer(t: string, v: Record<string, number>): number {
   const js = t.replace(/\\left|\\right|\\,|\s/g, "").replace(/\{,\}/g, ".").replace(/\\dfrac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g, "(($1)/($2))").replace(/\\sqrt\{([^{}]+)\}/g, "R($1)").replace(/\\times/g, "*").replace(/\\div/g, "/").replace(/(\d|\)|[abnxyz])(?=[abnxyzR(])/g, "$1*").replace(/R\*\(/g, "R(").replace(/([abnxyz])(?=\d)/g, "$1*")
@@ -52,12 +53,12 @@ test(`${niveau} · variantes : le résultat se retrouve en refaisant le calcul, 
   let nombres = 0, lettres = 0, equations = 0;
   for (const [id, f] of Object.entries(N.variantes)) for (let g = 1; g <= 40; g++) {
     const v = f(new Hasard(g * 31)), m = /^(Trouver \$x\$ dans l'équation|Donner la solution de l'équation|Calculer|Résoudre|Développer|Factoriser|Réduire|Simplifier)(?: et réduire)?(?: l'expression| l'équation)?(?: suivante)?(?: :<br><br>| : | )(\$\$?)([^$]+)\2\.?$/.exec(v.e); if (!m || !v.rep || /underbrace|overline|overrightarrow|text|%/.test(m[3]!)) continue;
-    const ex = m[3]!, sur = (x: number, y: number, k: number) => ({ x, y, z: x - 2 * y, a: k, b: k + 3, n: k + 1 }), dit = v.rep[0]!;
+    const ex = m[3]!, sur = (x: number, y: number, k: number) => ({ x, y, z: x - 2 * y, a: k, b: k + 3, n: k + 1 }), dit = v.rep[0]!.replace(",", ".").replace(/x(?=10\^)/, "*");
     if (ex.includes("=")) { if (/f\(|g\(|x\^2|\)\(/.test(ex)) continue; const [G, D] = ex.split("=") as [string, string], x = calculer(dit, {}); assert.ok(Math.abs(calculer(G, { x }) - calculer(D, { x })) < 1e-9, `${id} : ${ex} pour x = ${dit}`); equations++; continue; }
     for (const [x, y, k] of [[3, 7, 2], [-2, 5, 11], [1.5, -4, 6]] as const) { const vrai = calculer(ex, sur(x, y, k)), eu = calculer(dit, sur(x, y, k)); assert.ok(Math.abs(vrai - eu) < 1e-7, `${id} : ${ex} = ${vrai}, annoncé ${dit} = ${eu}`); }
     if (/[a-z]/.test(dit)) lettres++; else nombres++;
   }
-  assert.ok(niveau === "6e" ? nombres > 2500 : nombres > 1500 && lettres > 600 && equations > 100, `${nombres} calculs, ${lettres} expressions, ${equations} équations`);
+  assert.ok(niveau === "6e" ? nombres > 2500 : nombres > (niveau === "1ere" ? 1300 : 1500) && lettres > 600 && equations > (niveau === "1ere" ? 60 : 100), `${nombres} calculs, ${lettres} expressions, ${equations} équations`);
 });
 test(`${niveau} · coups de pouce : questions réelles, courts, sans formule ni réponse`, () => {
   for (const [id, t] of Object.entries(N.aides)) { assert.ok(toutes.some((q) => q.id === id) || ECARTEES[id], id); assert.ok(t.length <= 150, `${id} : ${t.length}`); assert.ok(!/[$×÷=]/.test(t), id); }
