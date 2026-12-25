@@ -107,6 +107,11 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
+    # Labo BD : Code-Héros : seul le jeu construit est publié (index.html, sw.js, manifest.webmanifest,
+    # images/, licences.txt), pas ses sources ni ses tests (les banques contiennent les solutions).
+    'labo-bd/src',
+    'labo-bd/tests',
+    'labo-bd/node_modules',
     # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
 }
@@ -157,6 +162,10 @@ FICHIERS_EXCLUS = {
     'grande-plongee/package-lock.json',
     'grande-plongee/tsconfig.json',
     'grande-plongee/.gitignore',
+    'labo-bd/package.json',  # fabrication de Labo BD : Code-Héros
+    'labo-bd/package-lock.json',
+    'labo-bd/tsconfig.json',
+    'labo-bd/.gitignore',
     'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
     'echecs-3d/package-lock.json',
     'echecs-3d/.gitignore',

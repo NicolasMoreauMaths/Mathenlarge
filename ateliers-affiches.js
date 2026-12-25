@@ -87,6 +87,15 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'labo-bd': {
+            titre: '<img class="t-labo" src="ateliers-affiches/labo-bd-titre.webp" alt="Labo BD : Code-Héros" decoding="async" draggable="false">',
+            // Le Gommeur commence à effacer Pixelle ; le script s'assemble, se lance, et fait ce qu'il dit
+            scene: '<span class="lb-page"><span class="lb-case haut">' + img('labo-bd-toit.webp', 'lb-toit') + '<i class="lb-rayons"></i>' + img('labo-bd-gommeur.webp', 'lb-gommeur') + '</span>'
+                + '<span class="lb-case bas"><i class="lb-points"></i></span><i class="lb-trait"></i>'
+                + '<span class="lb-blocs">' + repeter(3, function (i) { return img('labo-bd-bloc-' + (i + 1) + '.webp', 'b' + (i + 1)); }) + '</span>'
+                + '<span class="lb-pixelle">' + ['surprise', 'gommee', 'vole', 'gagne'].map(function (p) { return img('labo-bd-' + p + '.webp', p); }).join('') + '</span>'
+                + img('labo-bd-boum.webp', 'lb-boum') + '</span>'
+        },
         'geometrie': {
             titre: '<span class="t-geo">L\'Atelier <em>de géométrie</em></span>',
             // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés

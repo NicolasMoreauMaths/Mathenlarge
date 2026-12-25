@@ -1,0 +1,101 @@
+# Labo BD : Code-Héros
+
+Escape game de programmation par blocs, de la 6e à la 3e, en bande dessinée. Jeu pour les élèves uniquement :
+ni mode enseignant, ni suivi.
+
+**État : le jeu est complet et jouable.** Ouvrir `index.html` suffit, même sans serveur.
+Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
+
+1. Contenu en JSON, schémas Zod, `validate-lab.ts` ← fait
+2. Moteur de scripts, enquête, rangs, succès, sauvegarde, son, tests ← fait
+3. Interface, images, version hors connexion ← fait
+
+## Commandes
+
+| Commande | Effet |
+|---|---|
+| `npm run validate` | vérifie tout le contenu et joue chaque scène (`-- --details` : liste des scènes ; `-- --json`) |
+| `npm run build` | fabrique `index.html` (tout compris sauf les images), `sw.js` et `manifest.webmanifest` |
+| `npm run dev` | fabrique, puis sert le jeu sur http://localhost:4175 |
+| `npm run images` | refait les images à partir des modèles 3D (voir `src/studio/SOURCES.md`) |
+| `npm run check` | validation, types et tests |
+
+## Où est quoi
+
+- `src/data/` : tout le contenu. Aucun texte de jeu ne s'écrit ailleurs.
+  - `block-palette.json` : 8 familles de blocs, formes, ports, cases ; `heroes.json` : héros et autres personnages ;
+  - `arcs/` : une classe par fichier (planches, indices et façons de les fouiller, scripts, défis) ; `achievements.json` : succès ;
+  - `audio.json` : morceaux, ambiances, jingles et bruitages, en notes et en couches de son (aucun fichier audio) ;
+  - `gags.json` : ce qui arrive aux personnages quand un script rate ;
+  - `opening.json` : la première minute de jeu ;
+  - `rewards.json` : tenues, sillages et cris du vestiaire, et ce qu'il faut réussir pour les avoir ;
+  - `studio.json` : ce que propose l'atelier libre ;
+  - `rules.json` : barème des rangs, nombres permis par classe, réglages du bac à sable, décors et objets à dessiner.
+- `src/schemas/` : la forme de chaque banque. `src/content/` : les vérifications de sens.
+- `src/engine/` : le moteur, sans rien d'affiché. Les états sont de simples objets, jamais modifiés sur place.
+  - `sandbox/` : `sandbox.ts` joue les scripts et note chaque changement comme un évènement ; `playback.ts` relit ces évènements
+    (en continu, pas à pas, retour en arrière) ;
+  - `judge.ts` : joue tous les essais et rend le verdict ; `blocks/edit.ts` : prendre, poser, remplir une case, annuler ;
+  - `investigation.ts`, `session.ts`, `ranking.ts` : l'enquête, le déroulé d'une scène, le rang ;
+  - `profile.ts`, `achievements.ts`, `storage.ts` : ce que le jeu retient, et la sauvegarde du navigateur ;
+  - `audio/` : le son.
+
+- `src/ui/` : l'affichage. Il lit les banques et n'écrit aucun texte de scène.
+  - `game.ts` : écran courant, sauvegarde, fenêtres, messages ; `title`, `heroes`, `arcs`, `comic`, `search`, `bench`, `summary`,
+    `trophies` : un fichier par écran ;
+  - `mesh.ts` et `page.ts` : les planches en cases biseautées ; `panel.ts` : une case (cadrage, personnages, bulles) ;
+  - `bubbles.ts` et `effects.ts` : bulles, onomatopées, éclats, nuages, ondes de choc. « Animations réduites » les coupe ;
+  - `stage.ts` : la scène jouée ; `blocks.ts` : le dessin des blocs.
+  - `editor.ts` : l'éditeur de blocs, commun à l'atelier (`bench.ts`) et à l'atelier libre (`studio.ts`) ; `board.ts` : la planche de
+    l'élève, dessinée puis enregistrée en image ; `wardrobe.ts` : le vestiaire ; `noir.ts` : l'album sombre.
+- `src/studio/` : la fabrique d'images (modèles 3D libres, éclairés et encrés). `src/scripts/build.ts` : la construction.
+
+## Ce que fait l'affichage
+
+- Le moteur calcule la scène d'un coup ; `sandbox/pace.ts` étire ensuite l'enregistrement pour que chaque bloc se voie, sans changer l'ordre.
+- Le jeu construit ne contient pas les scripts solutions.
+- Les images se gardent en arrière-plan après la première visite : le jeu marche ensuite sans connexion.
+- XP du site : `mlXpAteliers.crediter("labo-bd", …)`, si le script du site est présent. Les succès sont redéclarés à chaque
+  lancement ; le site ne paie chacun qu'une fois.
+- Sur iPhone et iPad, hors de l'appli, `../xp-ateliers.js` affiche de lui-même le message « Pour garder ta partie ».
+
+## Choix pédagogiques
+
+- Une variable est appelée « boîte » dans les textes, comme en classe.
+- En 6e, l'origine du repère est dans le coin : aucun nombre négatif. Le repère complet de Scratch arrive en 5e.
+- Chaque mot de spécialité est expliqué dans la scène où il apparaît (`new_words`), puis rangé dans un lexique.
+- Le premier rappel est gratuit, les suivants coûtent des points de rang. Aucun ne donne la réponse du verrou (vérifié).
+- Dès la 5e, la plupart des scènes sont jouées avec plusieurs valeurs : écrire la réponse « en dur » ne suffit pas.
+
+## Règles du bac à sable
+
+- Un personnage est un point (ses pieds). `avancer`, `ajouter à x/y` et `glisser` touchent tout ce qui est sur le trajet ;
+  `aller à` se téléporte.
+- Une porte ou une machine `on` est fermée ou active. Une zone `hazard` allumée arrête la scène avec `blocked_text`.
+- Pour un évènement, seule la première réaction dont les conditions sont remplies se joue. Les effets retardés passent
+  avant les scripts du même instant.
+- Chaque tour de boucle et chaque déplacement dure un `tick`. Les textes se comparent sans majuscules, accents ni ponctuation.
+- `par_block_count` compte les chapeaux et les blocs empilés, pas les blocs posés dans une case ni les scripts verrouillés.
+- Garde-fous : durée maximale de la scène, nombre de blocs joués (`max_steps`), chaîne de messages ou d'appels qui se renvoient
+  l'un l'autre (`message_depth`), division par 0. Chacun a son explication dans `rules.json` (`notices`).
+- Une boucle qui tourne encore à la fin n'est pas une faute si tous les buts sont atteints.
+- `solution_ast` sert à la vérification : la construction le retire.
+
+## Règles du jeu
+
+- Une case vide ou un atelier sans bloc empêche le lancement, sans compter comme un essai. Relancer le même script raté non plus.
+- Le verrou ne s'ouvre qu'une fois les indices utiles lus ; une mauvaise réponse répétée ne compte qu'une fois.
+- Les quatre arcs sont ouverts dès le départ ; dans un arc, les scènes s'ouvrent l'une après l'autre.
+- L'enquête d'une scène déjà réussie peut être passée, mais ne donne alors aucun succès d'enquête.
+- Rejouer garde toujours le meilleur résultat. Le rang d'un arc est la moyenne de ses scènes.
+- La sauvegarde n'expire jamais. Un champ abîmé reprend sa valeur de départ sans entraîner les autres.
+
+## Défis, récompenses, atelier libre, album sombre
+
+- **Défis** (`challenges` de chaque scène) : une scène réussie se rejoue avec une contrainte. Un défi ne change jamais le rang.
+- **Récompenses** : toutes s'obtiennent en jouant un seul album, car un élève joue surtout celui de sa classe (testé).
+- **Atelier libre** : douze planches au plus, gardées dans la partie, même après « Tout recommencer ». Quand le jeu est ouvert sans
+  serveur, le navigateur refuse d'enregistrer l'image : le bouton passe par l'impression, donc le PDF.
+- **Album sombre** (`noir` d'un arc, seulement en 3e) : `erased` dit combien de coups de gomme portent les personnages à chaque scène,
+  `crosses` les planches que le Gommeur traverse, `visits` son rythme dans l'atelier. Un bloc gommé reste dans le script : il faut
+  cliquer dessus avant de lancer. Ni la note ni les essais n'en dépendent, et il ne vient pas pendant un défi.
