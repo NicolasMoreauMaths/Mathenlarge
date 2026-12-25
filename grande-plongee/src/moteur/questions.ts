@@ -12,18 +12,18 @@ export type Clavier = "nombre" | "maths" | "mots";
 export interface Niveau { id: string; chapitre: string; starters: Starter[]; aides: Record<string, string>; variantes: Record<string, (h: Hasard) => Pick<Brute, "e" | "a" | "d" | "rep" | "qcm" | "f" | "juge">>; choix?: Record<string, Choix> }
 
 const FAMILLES: [RegExp, Famille, string][] = [
-  [/numération/i, "calcul", "Numération"], [/logique/i, "calcul", "Logique"],
+  [/numération|écriture décimale/i, "calcul", "Numération"], [/logique|vrai \/ faux/i, "calcul", "Logique"], [/euclid/i, "calcul", "Division"], [/multiples/i, "calcul", "Multiples"], [/échelle/i, "proportion", "Proportionnalité"],
   [/pourcent/i, "pourcentages", "Pourcentages"], [/fraction/i, "fractions", "Fractions"], [/probab/i, "stats", "Probabilités"], [/statist/i, "stats", "Statistiques"],
-  [/inéqua|équation/i, "equations", "Équations"], [/fonction|lecture graph/i, "fonctions", "Fonctions"], [/scratch|algo|tableur/i, "programme", "Programmes"],
+  [/inéqua|équation/i, "equations", "Équations"], [/fonction/i, "fonctions", "Fonctions"], [/lecture graph/i, "fonctions", "Lecture graphique"], [/scratch|algo|tableur|programmation/i, "programme", "Programmes"],
   [/littéral/i, "litteral", "Calcul avec des lettres"], [/repérage/i, "reperage", "Se repérer"], [/vitesse/i, "proportion", "Vitesse"], [/proportion|partage|ratio/i, "proportion", "Proportionnalité"],
-  [/trigo/i, "geometrie", "Trigonométrie"], [/pythagore/i, "geometrie", "Pythagore"], [/thal/i, "geometrie", "Thalès"], [/aire|périm|volume|conversion|grandeur|agrand|durée|longueur/i, "mesures", "Longueurs, aires, durées"],
+  [/trigo/i, "geometrie", "Trigonométrie"], [/pythagore/i, "geometrie", "Pythagore"], [/thal/i, "geometrie", "Thalès"], [/grandeur/i, "mesures", "Grandeurs et mesures"], [/\baires?\b|périm|volume|formule|conversion|agrand|durée|longueur/i, "mesures", "Longueurs, aires, durées"],
   [/puissance|scientif/i, "calcul", "Puissances"], [/divis|arithm/i, "calcul", "Diviseurs et nombres premiers"], [/relatif|signe/i, "calcul", "Nombres relatifs"],
-  [/géom|angle|symét|translat|rotat|homoth|cercle|segment|section|notation/i, "geometrie", "Géométrie"],
+  [/géom|angle|symét|translat|rotat|homoth|cercle|segment|section|notation|solide|parallélo/i, "geometrie", "Géométrie"],
 ];
 export function famille(t: string): [Famille, string] { for (const [r, f, nom] of FAMILLES) if (r.test(t)) return [f, nom]; return ["calcul", "Calcul"]; }
 
-/** Ce que le jeu change à une question de la page : la façon de répondre, l'unité déjà écrite, jamais l'énoncé. */
-export type Adaptation = Partial<Pick<Brute, "rep" | "a" | "f" | "avant" | "apres" | "juge" | "qcm">>;
+/** Ce que le jeu change à une question de la page : la façon de répondre, l'unité déjà écrite, très rarement l'énoncé (un programme redessiné, une coquille). */
+export type Adaptation = Partial<Pick<Brute, "rep" | "e" | "a" | "f" | "avant" | "apres" | "juge" | "qcm">>;
 /** Applique ces changements. Une réponse donnée ici remplace le QCM de la page ; les fractions égales sont acceptées, sauf s'il faut simplifier. */
 export function adapter(starters: Starter[], l: Record<string, Adaptation>): Starter[] {
   return starters.map((s) => ({ ...s, questions: s.questions.map((q) => { const c = l[q.id], { qcm, ...sans } = q, r: Brute = c?.rep ? { ...sans, ...c } : { ...sans, ...(qcm ? { qcm } : {}), ...c }; return r.rep && !/simplifier|irréductible/i.test(q.e) ? { ...r, egales: true } : r; }) }));
@@ -33,7 +33,7 @@ export function preparer(q: Brute, starter: number, niveau: Niveau, h: Hasard, c
   const { d: _d, ...sans } = q;
   return choisir({ ...(v ? { ...sans, ...v } : q), ...habit(q), starter, theme, famille: f, variante: !!v, ...(niveau.aides[q.id] ? { aide: niveau.aides[q.id]! } : {}) }, niveau.choix?.[q.id]);
 }
-const UNITES: Record<string, string> = { eleves: "élèves", cm2: "cm²", "cm^2": "cm²", cm3: "cm³", "cm^3": "cm³", kmh: "km/h", heures: "h" };
+const UNITES: Record<string, string> = { eleves: "élèves", cm2: "cm²", mm2: "mm²", "cm^2": "cm²", cm3: "cm³", "cm^3": "cm³", kmh: "km/h", heures: "h" };
 /** Ce qui est déjà écrit autour du champ : « x = », « triangle », l'unité. L'élève n'écrit que le nombre. */
 export function habit(q: Brute): { avant?: string; apres?: string } {
   const r = q.rep ?? []; if (q.qcm || !r.some((x) => /^-?\d+([.,]\d+)?$/.test(x))) return {};

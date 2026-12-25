@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/contenu");
-export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html" };
+export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
   "3e-32-q5": "Paris : la réponse attendue (45° N ; 5° E) est plus loin de la vraie position que la proposition (50° N ; 2° E)",

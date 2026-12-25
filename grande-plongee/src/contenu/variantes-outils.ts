@@ -36,7 +36,7 @@ export const plusmoins = (l: number[]): Variante => { const P = l.filter((x) => 
 export const pourcent = (h: Hasard, liste: [number, number, string][], de: string, u: string): Variante => { const [t, div, mot] = h.parmi(liste); const base = div * h.entier(3, 12) * (h.vrai() ? 1 : 10); return val(`Calculer $${t}\\,\\%$ de $${n(base)}$${de && ` ${de}`}.`, (base * t) / 100, `$${t}\\,\\%$, c'est ${mot} : $${n(base)} \\div ${div}$`, u); };
 export const prix = (h: Hasard, sens: 1 | -1): Variante => { const b = h.entier(3, 19) * 5, q = b / 10; return val(`Un article à $${n(b)}$ € ${sens > 0 ? "augmente" : "diminue"} de $10\\,\\%$. Quel est son nouveau prix ?`, b + sens * q, `$10\\,\\%$ de $${n(b)}$ : $${n(q)}$ €<br>$${n(b)} ${s(sens * q)}$`, "€"); };
 /** Un prix : « 2,40 », jamais « 2,4 ». */
-const euros = (x: number): string => (Number.isInteger(r(x)) ? n(x) : r(x).toFixed(2).replace(".", "{,}"));
+export const euros = (x: number): string => (Number.isInteger(r(x)) ? n(x) : r(x).toFixed(2).replace(".", "{,}"));
 export const unite = (h: Hasard, objet: string, un: string, prixs: number[]): Variante => { const u = h.parmi(prixs), a = h.entier(2, 6), b = h.sauf(2, 7, a); return val(`$${a}$ ${objet} coûtent $${euros(a * u)}$ €. Combien coûtent $${b}$ ${objet} ?`, b * u, `$1$ ${un} : $${euros(a * u)} \\div ${a} = ${euros(u)}$ €<br>$${b} \\times ${euros(u)}$`, "€", euros(b * u)); };
 export const ratio = (h: Hasard, liste: number[][], quoi: string): Variante => { const l = h.parmi(liste), S = l.reduce((a, b) => a + b, 0), k = h.entier(2, 6), R = l.map((x) => x * k); return { e: `Partager $${S * k}$ ${quoi} dans le ratio $${l.join(" : ")}$.`, a: `$${l.join(" + ")} = ${S}$ parts<br>$${S * k} \\div ${S} = ${k}$ par part<br>$${R.map((x) => gras(n(x))).join("$ ; $")}$`, rep: [R.join(";")] }; };
 export const distance = (h: Hasard, minutes: number, div: number, mot: string): Variante => { const v = div * h.entier(Math.ceil(24 / div), Math.floor(110 / div)); return val(`Un véhicule roule en moyenne à $${v}$ km/h. Quelle distance parcourt-il en $${minutes}$ min ?`, v / div, `$${minutes}$ min, c'est ${mot}.<br>$${v} \\div ${div}$`, "km"); };
@@ -72,3 +72,5 @@ export const zero = (h: Hasard): Variante => { const a = h.entier(1, 9), b = h.s
 export const identifiants = <T,>(niveau: string, v: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(v).map(([c, f]) => { const [st, q] = c.split("."); return [`${niveau}-${st!.padStart(2, "0")}-q${q}`, f]; }));
 /** Accepte tous les diviseurs de n, sauf 1 et lui-même. */
 export const diviseur = (n: number) => (s: string): boolean => /^\d+$/.test(s) && Number(s) > 1 && Number(s) < n && n % Number(s) === 0;
+/** Accepte tous les produits de deux entiers égaux à n : « 3x7 », « 7x3 », « 1x21 ». */
+export const produitDe = (n: number) => (s: string): boolean => { const m = /^(\d+)[x×](\d+)$/.exec(s); return !!m && Number(m[1]) * Number(m[2]) === n; };

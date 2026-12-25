@@ -1,4 +1,4 @@
-// Construit une page par niveau : index.html (3e) et 4e.html (code et styles compris ; modèles, images et sons restent à côté).
+// Construit une page par niveau : index.html (3e), 4e.html et 5e.html (code et styles compris ; modèles, images et sons restent à côté).
 // Chaque page n'embarque que les questions de son niveau : « #niveau » et « #figures » désignent ses fichiers.
 //   npm run build            construit la page
 //   npm run dev              construit, puis sert le site sur http://localhost:4179/grande-plongee/
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { build, type Plugin } from "esbuild";
 import { icone } from "../ui/icones.ts";
 const SRC = join(dirname(fileURLToPath(import.meta.url)), ".."), JEU = join(SRC, ".."), SITE = join(JEU, ".."), essai = process.argv.includes("--essai");
-const PAGES: [string, string][] = [["3e", "index.html"], ["4e", "4e.html"]];
+const PAGES: [string, string][] = [["3e", "index.html"], ["4e", "4e.html"], ["5e", "5e.html"]];
 const commun = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning", charset: "utf8" } as const;
 async function construire(niveau: string, fichier: string): Promise<void> {
 const choix: Plugin = { name: "niveau", setup(b) { b.onResolve({ filter: /^#(niveau|figures)$/ }, (a) => ({ path: join(SRC, "contenu", a.path === "#niveau" ? `${niveau}.ts` : `${niveau}-figures.css`) })); } };

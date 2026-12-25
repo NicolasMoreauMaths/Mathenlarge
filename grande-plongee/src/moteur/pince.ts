@@ -12,6 +12,7 @@ export function morceler(q: Brute): Kit | null {
   if (/^([a-z]{2}\/[a-z]{2}=){2}[a-z]{2}\/[a-z]{2}$/.test(r0)) { const f = r0.toUpperCase().split("="), [a, b, c] = f.map((x) => x.split("/")) as [string[], string[], string[]]; return { bons: [f[0]!, "=", f[1]!, "=", f[2]!], pieges: [`${a[0]}/${b[1]}`, `${b[1]}/${b[0]}`, `${c[0]}/${a[1]}`] }; }
   if (/^[a-z]{2}²=[a-z]{2}²\+[a-z]{2}²$/.test(r0)) { const l = r0.toUpperCase().match(/[A-Z]{2}²|[=+]/g)!; return { bons: l, pieges: [l[0]!.slice(0, 2), l[2]!.slice(0, 2), "×"] }; }
   if (/^\[[a-z]{2}\)$/.test(r0)) { const p = r0.slice(1, 3).toUpperCase(); return { bons: ["[", p, ")"], pieges: ["(", "]", p[1]! + p[0]!] }; }
+  const m = r0.match(/^(\d+)x(\d+)$/); if (m && q.juge) { const a = Number(m[1]), b = Number(m[2]); return { bons: [m[1]!, "×", m[2]!], pieges: [...new Set([String(a + 1), String(b + 1), String(b - 1), "+"])].filter((x) => x !== m[1] && x !== m[2]) }; }
   return litteral(q, r0);
 }
 /** 36 = 2² × 3² : les nombres non premiers sont les pièges. */
