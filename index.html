@@ -1758,6 +1758,10 @@
         .install-dessin.ligne svg { width: 20px; height: 20px; }
         [data-theme="dark"] .install-dessin { background: #2c2c2e; color: #4da3ff; border-color: rgba(255,255,255,0.14); }
         [data-theme="dark"] .install-dessin.ligne { color: #f2f2f7; }
+        .install-avant { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,184,0,0.16); font-size: 0.86rem; font-weight: 600; color: var(--text); line-height: 1.4; }
+        .install-avant[hidden] { display: none; }
+        .install-avant strong { display: block; font-size: 0.92rem; font-weight: 800; }
+        .install-avant button { display: block; margin-top: 10px; padding: 11px 16px; border: none; border-radius: 12px; background: var(--primary); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
         .install-fin { margin: 16px 0 0; text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
         @media (max-width: 520px) {
             .install-etape { flex-wrap: wrap; }
@@ -6092,6 +6096,12 @@ ${clone.outerHTML}
                     <p class="bug-modal-sub">Sur iPhone ou iPad, en 3 étapes</p>
                 </div>
             </div>
+            <!-- L'appli a sa propre mémoire : sans ce code, elle s'ouvre vide -->
+            <div class="install-avant" id="installAvant" hidden>
+                <strong>Tu as déjà joué ici&nbsp;?</strong>
+                Crée d'abord un code, et note-le : l'appli s'ouvre sans ta progression.
+                <button type="button" id="installCode">Créer mon code</button>
+            </div>
             <ol class="install-etapes">
                 <li class="install-etape">
                     <span class="install-num" aria-hidden="true">1</span>
@@ -6117,7 +6127,8 @@ ${clone.outerHTML}
                     <span class="install-dessin" aria-hidden="true">Ajouter</span>
                 </li>
             </ol>
-            <p class="install-fin">Et voilà : Mathenlarge est avec tes autres applis&nbsp;!</p>
+            <p class="install-fin">Et voilà : Mathenlarge est avec tes autres applis&nbsp;! Joue toujours depuis l'appli.</p>
+            <p class="install-fin" id="installApres" hidden>Pour retrouver ta progression dans l'appli : <strong>Paramètres</strong>, <strong>Changer d'appareil</strong>, puis <strong>J'arrive sur cet appareil</strong> et tape ton code.</p>
         </div>
     </div>
 
@@ -6223,10 +6234,13 @@ ${clone.outerHTML}
         var installDirecte = !iOS && typeof navigator.install === 'function';
 
         // ── Aide iPhone / iPad ──
-        var retour = null;
+        var retour = null, venuDUnJeu = false;
         function ouvrirAide() {
             retour = document.getElementById('confortBtn');
             if (window.MelConfort) MelConfort.fermer(true);
+            var joue = venuDUnJeu;
+            try { joue = joue || +localStorage.getItem('mathenlarge_xp_total') > 0 || !!localStorage.getItem('mathenlarge_ateliers_lances'); } catch (e) {}
+            document.getElementById('installAvant').hidden = document.getElementById('installApres').hidden = !joue;
             aide.classList.add('active');
             setTimeout(function () { document.getElementById('installAideFermer').focus(); }, 80);   // la fenêtre doit d'abord être visible
         }
@@ -6237,6 +6251,7 @@ ${clone.outerHTML}
         }
         aide.addEventListener('click', function (e) { if (e.target === aide) fermerAide(); });
         document.getElementById('installAideFermer').addEventListener('click', fermerAide);
+        document.getElementById('installCode').addEventListener('click', function () { if (window.ouvrirTransfert) window.ouvrirTransfert(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerAide(); });
 
         function fini() { noter(true); invite = null; cacher(); }
@@ -6277,7 +6292,15 @@ ${clone.outerHTML}
         });
         window.addEventListener('appinstalled', fini);
 
-        if (iOS) montrer();
+        if (iOS) {
+            montrer();
+            // Arrivée par le message d'un atelier (garder-partie.js) : l'aide s'ouvre tout de suite
+            if (/[?&]installer\b/.test(location.search)) {
+                venuDUnJeu = true;
+                history.replaceState(history.state, '', location.pathname + location.hash);
+                ouvrirAide();
+            }
+        }
         else if (installDirecte && !lire()) {
             // Si le navigateur sait dire que l'appli est déjà installée, on ne montre pas la ligne.
             var deja = navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps() : Promise.resolve([]);

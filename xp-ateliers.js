@@ -19,6 +19,7 @@
 
    Il demande enfin au navigateur de garder les données du site : la partie
    d'un atelier doit suivre l'élève d'une année à l'autre (de la 5e à la 3e).
+   Sur iPhone et iPad, cela ne suffit pas : garder-partie.js y propose l'appli.
 
    Le nombre d'XP de chaque succès est écrit dans les données du jeu.
    À placer dans <head>, sans defer (le jeu s'en sert dès son démarrage) :
@@ -47,6 +48,17 @@
   try {
     if (navigator.storage && navigator.storage.persist && !/Firefox\//.test(navigator.userAgent)) {
       navigator.storage.persisted().then(function (deja) { return deja || navigator.storage.persist(); }).catch(function () {});
+    }
+  } catch (e) {}
+
+  // iPhone ou iPad, hors de l'appli : proposer de l'installer (voir garder-partie.js)
+  try {
+    var ua = navigator.userAgent, script = document.currentScript;
+    var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (iOS && script && window.parent === window && navigator.standalone !== true && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
+      var plus = document.createElement('script');
+      plus.src = new URL('garder-partie.js', script.src).href;
+      document.head.appendChild(plus);
     }
   } catch (e) {}
 
