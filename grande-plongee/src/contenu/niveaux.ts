@@ -1,7 +1,5 @@
-// Les niveaux du jeu. Pour en ajouter un : l'extraire (atelier/extraire.ts), écrire ses variantes et ses coups de pouce, puis l'inscrire ici.
-import type { Niveau, Starter } from "../moteur/questions.ts";
-import troisieme from "./3e.json" with { type: "json" };
-import { CHOIX } from "./3e-choix.ts";
-import { AIDES } from "./3e-aides.ts";
-import { VARIANTES } from "./3e-variantes.ts";
-export const NIVEAUX: Record<string, Niveau> = { "3e": { id: "3e", nom: "Troisième", starters: troisieme as Starter[], aides: AIDES, variantes: VARIANTES, choix: CHOIX } };
+// Tous les niveaux du jeu, pour les tests. Chaque page n'embarque que le sien : voir src/scripts/build.ts.
+import type { Niveau } from "../moteur/questions.ts";
+import { NIVEAU as troisieme } from "./3e.ts";
+import { NIVEAU as quatrieme } from "./4e.ts";
+export const NIVEAUX: Record<string, Niveau> = { "3e": troisieme, "4e": quatrieme };

@@ -17,15 +17,15 @@ export function forme(q: Brute): Forme | null {
   if ((r = un(/^10\^-?\d+$/)) && /puissance de \$?10/.test(e)) return C("<span class=\"puissance\">$10$<sup>{0}</sup></span>", 1, [r.slice(3)], ([a]) => `10^${a}`, { moins: true });
   if ((r = un(/^\(-?[\d.,]+;-?[\d.,]+\)$/))) return C("$($ {0} <b>;</b> {1} $)$", 2, liste(r).map((x) => x.replace(".", ",")), ([a, b]) => `(${a};${b})`, { moins: true, virgule: true });
   if (/coordonnées/.test(e) && (r = un(/^-?\d+;-?\d+;-?\d+$/))) return C("$($ {0} <b>;</b> {1} <b>;</b> {2} $)$", 3, liste(r), (v) => v.join(";"), { moins: true });
-  if ((r = un(/^\d+h\d+$/))) return C("{0} <b>h</b> {1} <b>min</b>", 2, r.split("h"), ([h, m]) => `${Number(h)}h${m!.padStart(2, "0")}`);
-  if (/pointillés/.test(e) && /programme/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">répéter {0} fois,</span> <span class=\"bloc\">tourner de {1} degrés</span>", 2, liste(r), (v) => v.join(";"));
+  if ((r = un(/^\d+h\d+$/))) return C(`{0} <b>h</b> {1}${/heure de départ/i.test(e) ? "" : " <b>min</b>"}`, 2, r.split("h"), ([h, m]) => `${Number(h)}h${m!.padStart(2, "0")}`);
+  if (/pointillés/.test(e) && /programme|tracer/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">répéter {0} fois,</span> <span class=\"bloc\">tourner de {1} degrés</span>", 2, liste(r), (v) => v.join(";"));
   if (/quartile/.test(e) && (r = un(/^\d+;\d+$/))) return C("<span class=\"bloc\">1<sup>er</sup> quartile : {0}</span> <span class=\"bloc\">3<sup>e</sup> quartile : {1}</span>", 2, liste(r), (v) => v.join(";"));
   if (/ratio/.test(e) && (r = un(/^\d+;\d+$/))) return C("{0} <b>et</b> {1}", 2, liste(r), (v) => v.join(";"));
   const k = Number(e.match(/x\^2 (?:=|-) (\d+)/)?.[1] ?? 0), n = Math.sqrt(k); if (/équation/.test(e) && k && Number.isInteger(n) && un(/^-\d+$/)) return solutions([n, 2 * n, k / 2, k], [-n, n]);
   const m = e.match(/\(x - (\d+)\)\(x \+ (\d+)\) = 0/); if (m) { const a = Number(m[1]), b = Number(m[2]); return solutions([a, b, a * b, a + b], [a, -b]); }
   if (/antécédent/.test(e) && (r = un(/^-?\d+;-?\d+$/))) return { t: "coche", valeurs: [-4, -3, -2, -1, 0, 1, 2, 3, 4, 16], col: 5, quoi: "le ou les antécédents", juste: liste(r) };
   if (/ratio/.test(e) && (r = un(/^\d+;\d+;\d+$/))) return C("{0} <b>;</b> {1} <b>;</b> {2}", 3, liste(r), (v) => v.join(";"));
-  if ((r = un(/^carre\d+$/))) return C("carré {0}", 1, [r.slice(5)], ([a]) => a!);
+  if ((r = un(/^(carre|triangle|figure)\d+$/))) return C(`${r.replace(/\d+/, "").replace("carre", "carré")} {0}`, 1, [r.replace(/\D+/, "")], ([a]) => a!);
   if ((r = un(/^[a-z]{2}\^2=[a-z]{2}\^2\+[a-z]{2}\^2$/))) { const l = r.toUpperCase().match(/[A-Z]{2}/g)!; return C("{0}<sup>$2$</sup> $=$ {1}<sup>$2$</sup> $+$ {2}<sup>$2$</sup>", 3, l, ([a, b, c]) => `${a}^2=${b}^2+${c}^2`, { tuiles: [...l].sort() }); }
   if ((r = un(/^([a-z]{2}\/[a-z]{2}=){2}[a-z]{2}\/[a-z]{2}$/))) { const l = r.toUpperCase().match(/[A-Z]{2}/g)!, f = (i: number) => `<span class="frac-c">{${i}}<u></u>{${i + 1}}</span>`; return C(`${f(0)} $=$ ${f(2)} $=$ ${f(4)}`, 6, l, (v) => `${v[0]}/${v[1]}=${v[2]}/${v[3]}=${v[4]}/${v[5]}`, { tuiles: [...l].sort() }); }
   if (/facteurs premiers/.test(e)) { const l: number[] = []; for (let v = valeur(e), d = 2; v > 1; ) if (v % d) d++; else { l.push(d); v /= d; } return { t: "facteurs", nombre: valeur(e), touches: [2, 3, 4, 5, 6, 7, 9, 11], juste: l.map(String) }; }

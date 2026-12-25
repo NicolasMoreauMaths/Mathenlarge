@@ -6,7 +6,7 @@ import { coller, enMots, mathiser, saisieEnLatex, touches } from "./ecriture.ts"
 import { Formule } from "./formule.ts";
 import { grille, rempli as remplissageEnHtml, touchesForme } from "./cases.ts";
 import { icone } from "./icones.ts";
-import { loupes } from "./loupe.ts";
+import { loupes, placerLoupe } from "./loupe.ts";
 
 export const $ = <E extends HTMLElement = HTMLElement>(s: string): E => document.querySelector<E>(s)!;
 declare const renderMathInElement: ((e: HTMLElement, o: object) => void) | undefined; declare const katex: { render(t: string, e: Element, o: object): void } | undefined;
@@ -18,8 +18,8 @@ export function maths(e: HTMLElement): void {
 }
 /** Réduit la figure d'une correction pour qu'elle tienne dans la fiche, sans devenir illisible. */
 function ajusterCorrection(): void { const f = $("#q-suite .fiche"), g = f.querySelector<HTMLElement>("svg:not(svg svg),img"); if (!g || g.closest(".katex")) return; g.style.maxHeight = ""; const trop = f.scrollHeight - f.clientHeight, h = g.getBoundingClientRect().height; if (trop > 0 && h > 120) g.style.maxHeight = `${Math.max(120, h - trop - 2)}px`; if (g instanceof HTMLImageElement && !g.complete) g.onload = ajusterCorrection; }
-/** Pas de « ? » ou de « : » tout seul au début d'une ligne. */
-function insecables(e: HTMLElement): void { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode as Text; if (!n.parentElement?.closest(".katex,svg,style")) n.data = n.data.replace(/ ([?!:;»%€])/g, "\u00a0$1"); } }
+/** Pas de « ? » ni de « : » tout seul au début d'une ligne, ni de coupure dans « lui-même ». */
+function insecables(e: HTMLElement): void { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode as Text; if (!n.parentElement?.closest(".katex,svg,style")) n.data = n.data.replace(/ ([?!:;»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(?<=[a-zà-ÿ])-(?=[a-zà-ÿ])/gi, "\u2060-\u2060"); } }
 export interface Reponse { juste: boolean; donnee: string; choix: number; /** La réponse déjà mise en forme. */ dessin?: string }
 export interface Roue { v: number | null; etat: "" | "bon" | "faux" }
 export interface Pose { question: Question; valeur: number; entete?: string; aides: number; roues?: Roue[]; mode: "saisie" | "qcm" | "regle" | "pince" | "courant" | "photo"; pris?(): string; relacher?(): void; propositions?: { html: string; juste: boolean }[]; prendreAide(): boolean; lire?(): number; bouger?(d: number): void }
@@ -42,7 +42,11 @@ function pave(): void {
   const s = document.createElement("div"), n = besoin.signes.length + 1; s.className = `signes${besoin.chiffres ? "" : " seuls"}`; s.style.setProperty("--c", String(besoin.chiffres ? Math.max(1, Math.ceil(n / 4)) : Math.min(5, n))); const rang = besoin.signes.map(touche), col = besoin.chiffres ? Math.max(1, Math.ceil(n / 4)) : 99; rang.splice(col - 1, 0, touche("effacer")); s.append(...rang); p.append(s);
 }
 /** Une figure trop haute rétrécit juste assez pour que tout l'énoncé se voie d'un coup. */
-function ajuster(): void { const f = $("#question>.fiche"), g = f.querySelector<HTMLElement>(".qc-fig>svg,img"), e = $("#q-enonce"); e.style.zoom = ""; if (f.scrollWidth > f.clientWidth + 1) e.style.zoom = String(Math.max(.68, (f.clientWidth - 4) / f.scrollWidth)); if (!g) return; g.style.maxHeight = ""; for (let i = 0; i < 6; i++) { const trop = f.scrollHeight - f.clientHeight, h = g.getBoundingClientRect().height, min = innerHeight < 700 ? 72 : 96; if (trop <= 0 || h <= min) break; g.style.maxHeight = `${Math.max(min, h - trop - 2)}px`; } if (g instanceof HTMLImageElement && !g.complete) g.onload = ajuster; }
+function ajuster(): void { const f = $("#question>.fiche"), g = f.querySelector<HTMLElement>(".qc-fig>svg,img"), e = $("#q-enonce"), Q = $("#q-qcm"), bloc = f.querySelector<HTMLElement>(".scratch,.scratch-wrap,table"); e.style.zoom = "";
+  // Des propositions trop larges ou coupées en trois lignes passent l'une sous l'autre.
+  if (!Q.hidden) { Q.classList.remove("serre"); Q.classList.toggle("serre", [...Q.querySelectorAll("button")].some((b) => b.scrollWidth > b.clientWidth + 1 || b.querySelector("span")!.getBoundingClientRect().right > b.getBoundingClientRect().right - 9 || b.querySelector("span")!.getClientRects().length > 2)); }
+  if (bloc) { bloc.style.zoom = ""; const trop = f.scrollHeight - f.clientHeight, h = bloc.getBoundingClientRect().height; if (trop > 0) bloc.style.zoom = String(Math.max(.8, (h - trop - 2) / h)); }
+  if (f.scrollWidth > f.clientWidth + 1) e.style.zoom = String(Math.max(.68, (f.clientWidth - 4) / f.scrollWidth)); if (!g) { placerLoupe(f); return; } g.style.maxHeight = ""; for (let i = 0; i < 6; i++) { const trop = f.scrollHeight - f.clientHeight, h = g.getBoundingClientRect().height, min = innerHeight < 700 ? 72 : 96; if (trop <= 0 || h <= min) break; g.style.maxHeight = `${Math.max(min, h - trop - 2)}px`; } if (g instanceof HTMLImageElement && !g.complete) g.onload = ajuster; placerLoupe(f); }
 /** Redessine la réponse en vraies mathématiques, avec le curseur dans sa case. */
 function dessiner(): void {
   if (mot || courant?.mode !== "saisie") return; if (cases) { dessinerCases(cases); return; } const b = $("#q-maths"), r = b.querySelector<HTMLElement>(".ligne")!, ici = document.activeElement === capte() || petit(); b.classList.toggle("ici", ici); r.innerHTML = fixes[0] + formule.html(ici) + fixes[1];
@@ -111,7 +115,7 @@ export function brancher(clic: () => void): void {
 export function corriger(q: Question, r: Reponse, o: { titre: string; note?: string; bouton?: string; seule?: Promise<unknown> }): Promise<void> {
   const s = $("#q-suite"); s.hidden = false; $("#question").classList.add("corrige"); s.classList.toggle("juste", r.juste); $("#q-form").hidden = true; $("#question>.fiche").hidden = r.juste; s.querySelector("h2")!.textContent = o.titre;
   const toi = s.querySelector<HTMLElement>(".toi")!; toi.hidden = r.juste; toi.innerHTML = "Ta réponse : "; const b = document.createElement("b"); if (r.dessin) b.innerHTML = r.dessin; else if (r.choix >= 0) b.innerHTML = coller(mathiser(r.donnee)); else if (enMots(r.donnee) || typeof katex === "undefined") b.textContent = r.donnee; else katex.render(saisieEnLatex(r.donnee, -1, tableur()), b, { throwOnError: false, strict: false, trust: true }); const av = r.choix < 0 && !r.dessin && !r.donnee.includes("="); if (av && q.avant) toi.append(`${q.avant} `); toi.append(b); if (av && q.apres) toi.append(`${/[%°]/.test(q.apres) && q.apres === "°" ? "" : "\u00a0"}${q.apres}`); maths(toi);
-  const c = $("#q-correction"); c.innerHTML = coller(mathiser(q.a)) + (q.d ? `<div style="margin-top:.4em;font-size:.94em;color:var(--muted)">${coller(mathiser(q.d))}</div>` : ""); maths(c); insecables(c); const n = s.querySelector<HTMLElement>(".note")!; n.textContent = o.note ?? ""; n.hidden = !o.note; s.querySelector(".fiche")!.scrollTop = 0; loupes(s.querySelector<HTMLElement>(".fiche")!); ajuster(); ajusterCorrection();
+  const c = $("#q-correction"); c.innerHTML = coller(mathiser(q.a)) + (q.d ? `<div style="margin-top:.4em;font-size:.94em;color:var(--muted)">${coller(mathiser(q.d))}</div>` : ""); maths(c); insecables(c); const n = s.querySelector<HTMLElement>(".note")!; n.textContent = o.note ?? ""; n.hidden = !o.note; s.querySelector(".fiche")!.scrollTop = 0; loupes(s.querySelector<HTMLElement>(".fiche")!); ajuster(); ajusterCorrection(); requestAnimationFrame(() => { ajuster(); ajusterCorrection(); }); // les roues et la note changent encore la place disponible
   const bt = $<HTMLButtonElement>("#b-suite"); bt.hidden = !!o.seule; bt.querySelector("span")!.textContent = o.bouton ?? "Compris"; if (o.seule) return o.seule.then(() => {}); bt.focus({ preventScroll: true });
   return new Promise((ok) => { bt.onclick = () => { bt.onclick = null; ok(); }; });
 }

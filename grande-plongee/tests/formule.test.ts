@@ -1,5 +1,4 @@
 import { test } from "node:test";
-import { CHOIX } from "../src/contenu/3e-choix.ts";
 import { forme } from "../src/moteur/forme.ts";
 import assert from "node:assert/strict";
 import { Formule } from "../src/ui/formule.ts";
@@ -28,6 +27,6 @@ test("les touches « x² » et « ( )² »", () => {
 });
 test("« x2 » devient x², mais pas après un nombre ni dans un tableur", () => { assert.equal(ecrire("3x2-6x").texte(), "3x^2-6x"); assert.equal(ecrire("12").texte(), "12"); assert.equal(ecrire("2x+2").texte(), "2x+2"); assert.equal(ecrire("a2*b2", true).texte(), "a2*b2"); });
 test("toutes les réponses attendues peuvent s'écrire, et sont acceptées", () => {
-  const S = NIVEAUX["3e"]!.starters.flatMap((s) => s.questions); let n = 0;
-  for (const q of S) { if (q.qcm || forme(q) || CHOIX[q.id]) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > 210, String(n));
+  for (const N of Object.values(NIVEAUX)) { const S = N.starters.flatMap((s) => s.questions); let n = 0;
+  for (const q of S) { if (q.qcm || forme(q) || N.choix?.[q.id]) continue; const r = q.rep![0]!; if (/[a-zà-ÿ]{4,}/i.test(r) && !/\d/.test(r)) continue; const f = ecrire(r, /formule/i.test(q.e)); n++; assert.ok(estJuste(q, f.texte()), `${q.id} : ${r} devient ${f.texte()}`); if (/^-?\d+\/\d+$/.test(r)) { const [a, b] = r.replace("-", "").split("/"); assert.ok(estJuste(q, ecrire(`${r[0] === "-" ? "-" : ""}/↓${b}↑${a}`).texte()), r); } } assert.ok(n > 210, String(n)); }
 });

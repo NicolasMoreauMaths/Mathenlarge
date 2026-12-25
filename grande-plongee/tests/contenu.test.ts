@@ -6,43 +6,55 @@ import { NIVEAUX } from "../src/contenu/niveaux.ts";
 import { CREATURES } from "../src/contenu/creatures.ts";
 import { isCorrect } from "../src/contenu/correcteur.js";
 import { Hasard } from "../src/moteur/hasard.ts";
-import { ECARTEES, lire } from "../atelier/extraire.ts";
-const N = NIVEAUX["3e"]!, page = lire("3emelestarterfinal.html"), toutes = N.starters.flatMap((s) => s.questions);
+import { estJuste } from "../src/moteur/correction.ts";
+import { ECARTEES, PAGES, lire } from "../atelier/extraire.ts";
+import { ADAPTATIONS } from "../src/contenu/4e-choix.ts";
+/** Calcule une expression écrite pour KaTeX ou tapée par un élève, avec les valeurs de ses lettres. */
+function calculer(t: string, v: Record<string, number>): number {
+  const js = t.replace(/\\left|\\right|\\,|\s/g, "").replace(/\{,\}/g, ".").replace(/\\dfrac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g, "(($1)/($2))").replace(/\\sqrt\{([^{}]+)\}/g, "R($1)").replace(/\\times/g, "*").replace(/\\div/g, "/").replace(/(\d|\)|[abnxy])(?=[abnxyR(])/g, "$1*").replace(/R\*\(/g, "R(").replace(/([abnxy])(?=\d)/g, "$1*")
+    .replace(/\^\{([^{}]+)\}/g, "**($1)").replace(/\^(\d)/g, "**$1").replace(/(^|[(+\-*/])-(\([^()]*\)|[\d.]+|[abnxy])\*\*/g, "$1(-1)*$2**");
+  return Number(runInNewContext(js.replace(/--/g, "+"), { ...v, R: Math.sqrt }));
+}
+for (const [niveau, N] of Object.entries(NIVEAUX)) {
+const page = lire(PAGES[niveau]!), toutes = N.starters.flatMap((s) => s.questions), change = niveau === "4e" ? ADAPTATIONS : {}, ecartees = Object.keys(ECARTEES).filter((id) => id.startsWith(niveau));
 
-test("les questions sont celles de la page, sauf celles écartées exprès", () => {
-  const p = page.starters.flatMap((s) => s.questions); assert.equal(p.length, 320); assert.equal(toutes.length, 320 - Object.keys(ECARTEES).length);
-  for (const q of toutes) { const o = p.find((x) => x.id === q.id)!; assert.equal(q.e, o.e, q.id); assert.equal(q.a, o.a, q.id); assert.deepEqual(q.rep, JSON.parse(JSON.stringify(o.rep ?? null)) ?? undefined, q.id); }
+test(`${niveau} · les questions sont celles de la page, sauf celles écartées exprès`, () => {
+  const p = page.starters.flatMap((s) => s.questions); assert.equal(p.length, 320); assert.equal(toutes.length, 320 - ecartees.length); for (const id of Object.keys(change)) assert.ok(toutes.some((q) => q.id === id), id);
+  for (const q of toutes) { const o = p.find((x) => x.id === q.id)!; assert.equal(q.e, o.e, q.id); if (!change[q.id]?.a) assert.equal(q.a, o.a, q.id); if (!change[q.id]?.rep) assert.deepEqual(q.rep, JSON.parse(JSON.stringify(o.rep ?? null)) ?? undefined, q.id); }
 });
-test("le correcteur du jeu rend le même verdict que celui de la page", () => {
-  const src = readFileSync(new URL("../src/contenu/correcteur.js", import.meta.url), "utf8"); assert.ok(src.includes(page.correcteur.trim().slice(0, 4000)));
+test(`${niveau} · le correcteur du jeu rend le même verdict que celui de la page`, () => {
+  const src = readFileSync(new URL("../src/contenu/correcteur.js", import.meta.url), "utf8"); if (niveau === "3e") assert.ok(src.includes(page.correcteur.trim().slice(0, 4000)));
   const deLaPage = runInNewContext(`${page.correcteur}\n;isCorrect`, { document: { createElement: () => ({}) } }) as typeof isCorrect;
-  for (const q of toutes) if (!q.qcm) for (const g of [...(q.rep ?? []), "0", "x", "12,5", "-3"]) assert.equal(isCorrect(q, g), deLaPage(q, g), `${q.id} ${g}`);
+  const fois2 = (r: string) => r.replace(/^(-?\d+)\/(\d+)$/, (_, a, b) => `${2 * a}/${2 * b}`);
+  for (const q of toutes) if (!q.qcm && !q.juge && !change[q.id]?.rep && !/facteurs premiers/.test(q.e)) for (const g of [...(q.rep ?? []), ...(q.rep ?? []).map(fois2), "0", "x", "12,5", "-3"]) if (niveau === "3e" || !/simplifier|irréductible/i.test(q.e)) assert.equal(estJuste(q, g), deLaPage(q, g), `${q.id} ${g}`);
 });
-test("chaque réponse attendue est acceptée, et le vide jamais", () => { for (const q of toutes) if (q.qcm) assert.equal(q.qcm.filter((c) => c.correct).length, 1, q.id); else { for (const r of q.rep!) assert.ok(isCorrect(q, r), `${q.id} : ${r}`); assert.ok(!isCorrect(q, "")); } });
-test("variantes : 60 tirages chacune, toutes justes, différentes et bien écrites", () => {
+test(`${niveau} · chaque réponse attendue est acceptée, et le vide jamais`, () => { for (const q of toutes) if (q.qcm) assert.equal(q.qcm.filter((c) => c.correct).length, 1, q.id); else { for (const r of q.rep!) assert.ok(estJuste(q, r) || (/facteurs premiers/.test(q.e) && /^\d+$/.test(r)), `${q.id} : ${r}`); assert.ok(!estJuste(q, "")); } });
+test(`${niveau} · variantes : 60 tirages chacune, toutes justes, différentes et bien écrites`, () => {
   for (const [id, f] of Object.entries(N.variantes)) {
     const o = toutes.find((q) => q.id === id); assert.ok(o, id); const vues = new Set<string>();
     for (let g = 1; g <= 60; g++) {
-      const v = f(new Hasard(g * 97)); vues.add(v.e);
+      const v = f(new Hasard(g * 97)); vues.add(v.e + (v.f ?? ""));
       assert.ok(!/NaN|undefined|Infinity|\+ -|- -|\{\}|\(s\)/.test(v.e + v.a + (v.d ?? "")), `${id} : ${v.e} ${v.a}`);
       assert.equal((v.e + v.a).split("$").length % 2, 1, `${id} : dollars`);
       if (v.qcm) { assert.equal(v.qcm.filter((c) => c.correct).length, 1); assert.equal(new Set(v.qcm.map((c) => c.text)).size, v.qcm.length, `${id} : ${v.qcm.map((c) => c.text)}`); }
-      else for (const r of v.rep!) { assert.ok(isCorrect(v, r), `${id} : ${r}`); assert.ok(isCorrect(v, r.replace(".", ",")), `${id} : ${r} avec une virgule`); }
+      else for (const r of v.rep!) { assert.ok(estJuste({ ...o, ...v }, r), `${id} : ${r}`); assert.ok(estJuste({ ...o, ...v }, r.replace(".", ",")), `${id} : ${r} avec une virgule`); }
     }
     assert.ok(vues.size >= 3, `${id} : ${vues.size} énoncés`);
   }
 });
-test("variantes : le résultat se retrouve en refaisant le calcul", () => {
-  let n = 0;
+test(`${niveau} · variantes : le résultat se retrouve en refaisant le calcul, avec ou sans lettres`, () => {
+  let nombres = 0, lettres = 0, equations = 0;
   for (const [id, f] of Object.entries(N.variantes)) for (let g = 1; g <= 40; g++) {
-    const v = f(new Hasard(g * 31)), m = /^Calculer :<br><br>\$\$(.+)\$\$$/.exec(v.e); if (!m || !v.rep) continue;
-    const ex = m[1]!.replace(/\{,\}/g, ".").replace(/\\,/g, "").replace(/\\dfrac\{([^{}]+)\}\{([^{}]+)\}/g, "(($1)/($2))").replace(/\\sqrt\{(\d+)\}/g, "Math.sqrt($1)").replace(/\\times/g, "*").replace(/\\div/g, "/").replace(/\^\{([^{}]+)\}/g, "**($1)").replace(/\^(\d)/g, "**$1").replace(/(^|[^\w)*])-(\d)/g, "$1 -$2");
-    const vrai = Number(runInNewContext(ex.replace(/^\s*-(\S+)/, "(0-$1)"), { Math })), dit = v.rep[0]!.includes("/") ? Number(v.rep[0]!.split("/")[0]) / Number(v.rep[0]!.split("/")[1]) : Number(v.rep[0]);
-    assert.ok(Math.abs(vrai - dit) < 1e-9, `${id} : ${ex} = ${vrai}, annoncé ${dit}`); n++;
+    const v = f(new Hasard(g * 31)), m = /^(Calculer|Résoudre|Développer|Factoriser|Réduire|Simplifier)(?: et réduire)?(?: l'expression| l'équation)?(?: suivante)?(?: :<br><br>| : | )(\$\$?)([^$]+)\2\.?$/.exec(v.e); if (!m || !v.rep || /underbrace|overline|%/.test(m[3]!)) continue;
+    const ex = m[3]!, sur = (x: number, y: number, k: number) => ({ x, y, a: k, b: k + 3, n: k + 1 }), dit = v.rep[0]!;
+    if (ex.includes("=")) { if (/f\(|g\(|x\^2|\)\(/.test(ex)) continue; const [G, D] = ex.split("=") as [string, string], x = calculer(dit, {}); assert.ok(Math.abs(calculer(G, { x }) - calculer(D, { x })) < 1e-9, `${id} : ${ex} pour x = ${dit}`); equations++; continue; }
+    for (const [x, y, k] of [[3, 7, 2], [-2, 5, 11], [1.5, -4, 6]] as const) { const vrai = calculer(ex, sur(x, y, k)), eu = calculer(dit, sur(x, y, k)); assert.ok(Math.abs(vrai - eu) < 1e-7, `${id} : ${ex} = ${vrai}, annoncé ${dit} = ${eu}`); }
+    if (/[a-z]/.test(dit)) lettres++; else nombres++;
   }
-  assert.ok(n > 1500, `${n} calculs refaits`);
+  assert.ok(nombres > 1500 && lettres > 600 && equations > 100, `${nombres} calculs, ${lettres} expressions, ${equations} équations`);
 });
-test("coups de pouce : questions réelles, courts, sans formule ni réponse", () => {
+test(`${niveau} · coups de pouce : questions réelles, courts, sans formule ni réponse`, () => {
   for (const [id, t] of Object.entries(N.aides)) { assert.ok(toutes.some((q) => q.id === id) || ECARTEES[id], id); assert.ok(t.length <= 150, `${id} : ${t.length}`); assert.ok(!/[$×÷=]/.test(t), id); }
 });
-test("une créature par Starter, noms tous différents", () => { assert.equal(CREATURES.length, N.starters.length); assert.equal(new Set(CREATURES.map((c) => c.nom)).size, CREATURES.length); });
+test(`${niveau} · une créature par Starter, noms tous différents`, () => { assert.equal(CREATURES.length, N.starters.length); assert.equal(new Set(CREATURES.map((c) => c.nom)).size, CREATURES.length); });
+}

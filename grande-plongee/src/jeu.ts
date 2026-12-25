@@ -3,7 +3,7 @@ import { isCorrect } from "./contenu/correcteur.js";
 import { CREATURES } from "./contenu/creatures.ts";
 import { GARDIENS } from "./contenu/gardiens.ts";
 import { JOURNAL, pageTrouvee } from "./contenu/journal.ts";
-import { NIVEAUX } from "./contenu/niveaux.ts";
+import { NIVEAU } from "#niveau";
 import { Monde, type Cadre } from "./monde/monde.ts";
 import { Plongee, ZONES, type Genre, type Rencontre } from "./moteur/plongee.ts";
 import type { Mission } from "./moteur/missions.ts";
@@ -21,12 +21,12 @@ import { $, assembler, brancher, choisirProposition, corriger, enAttente, maths,
 import { brancherLoupe, fermerLoupe, loupeOuverte } from "./ui/loupe.ts";
 declare const katex: { render(t: string, e: Element, o: object): void } | undefined; declare const __ESSAI__: boolean; declare const __RES__: string;
 
-const NIVEAU = NIVEAUX["3e"]!, stock = (() => { try { return localStorage; } catch { return undefined; } })();
+const stock = (() => { try { return localStorage; } catch { return undefined; } })();
 const carnet = new Carnet(stock), P = carnet.partie, son = new Son(__RES__), monde = new Monde($<HTMLCanvasElement>("#toile"));
 const cle = NIVEAU.id, creatures = () => (P.creatures[cle] ??= []), perle = '<img src="images/perle.webp" alt="perles">', pl = (n: number, m: string) => `${n} ${m}${n > 1 ? "s" : ""}`, milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 let ecran: "port" | "choix" | "question" | "trajet" | "fin" = "port", p: Plongee | null = null, pause = false, abandon = false;
-/** La page du site d'où l'on vient : le chapitre « Le Starter » de 3e. */
-const SITE = `${__ESSAI__ ? "../" : ""}../index.html?chapitre=3eme:Le%20Starter`;
+/** La page du site d'où l'on vient : le chapitre « Le Starter » du niveau. */
+const SITE = `${__ESSAI__ ? "../" : ""}../index.html?chapitre=${NIVEAU.chapitre}:Le%20Starter`;
 const airMax = () => 5 + P.ameliorations.air, aidesMax = () => 3 + P.ameliorations.aide;
 
 // ─── Place libre et étiquettes ───
@@ -86,7 +86,7 @@ function ouvrir(html: string): void { menu.innerHTML = html; menu.hidden = false
 const avoir = () => `<div class="avoir"><span>${perle}<b>${milliers(P.perles)}</b></span></div>`, fermer = `<button type="button" class="rond" data-a="port" aria-label="Fermer">${icone("fermer")}</button>`;
 function port(): void {
   ecran = "port"; p = null; $("#hud").hidden = true; $("#choix").hidden = true; ranger(); taire(); etiqueter([]); monde.peindre(PEINTURES.find((x) => x.id === P.peinture)!.couleur); void son.musique("port");
-  ouvrir(`<div class="accueil"><h1><small>Réviser les Starters de 3<sup>e</sup></small>La Grande<br>Plongée</h1>${P.plongees ? `<div class="avoir"><span>${perle}<b>${milliers(P.perles)}</b></span><span>Record : <b>${milliers(P.record)} m</b></span></div>` : ""}
+  ouvrir(`<div class="accueil"><h1><small>Réviser les Starters de ${NIVEAU.id.slice(0, -1)}<sup>e</sup></small>La Grande<br>Plongée</h1>${P.plongees ? `<div class="avoir"><span>${perle}<b>${milliers(P.perles)}</b></span><span>Record : <b>${milliers(P.record)} m</b></span></div>` : ""}
     <button type="button" class="bouton orange grand" data-a="starters" autofocus>${icone("descendre")}Plonger</button>
     <div class="rang"><button type="button" class="bouton" data-a="album">${icone("carnet")}Album</button><button type="button" class="bouton" data-a="atelier">${icone("atelier")}Atelier</button><button type="button" class="bouton" data-a="reglages">${icone("reglages")}Réglages</button></div>
     <div class="rang"><a class="bouton sable petit" href="${SITE}">${icone("site")}Retour au site</a></div></div>`);

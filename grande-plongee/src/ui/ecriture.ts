@@ -88,12 +88,12 @@ export const coller = (h: string): string => h.split(/(<[^>]*>)/).map((x, i) => 
 export function mathiser(html: string): string {
   return html.split(PROTEGE).map((p, i) => { if (i % 2) return p;
     p = p.replace(/<span class="frac"><span class="n">([^<]*)<\/span><span class="d">([^<]*)<\/span><\/span>/g, `${F1}$1${F2}$2${F3}`).replace(/<var>([a-z])<\/var>/g, `${V}$1`).replace(/<span class="katex-hat" data-tex="([^"]*)"><\/span>/g, `${H1}$1${H2}`).replace(new RegExp(`((?:${V}[a-z])|[A-Z\\d)])<sup>(\\d+)</sup>`, "g"), "$1^$2").replace(/<b>([−-]?\d[\d ]*(?:,\d+)?)<\/b>/g, `${G1}$1${G2}`);
-    return p.split(/(<[^>]*>)/).map((x, k) => (k % 2 ? x : convertir(x))).join(""); }).join("").replace(new RegExp(`${H1}([^${H2}]*)${H2}`, "g"), "$$$1$$");
+    return p.split(/(<[^>]*>)/).map((x, k) => (k % 2 ? x : convertir(x))).join(""); }).join("").replace(new RegExp(`${H1}([^${H2}]*)${H2}`, "g"), "$$$1$$").replace(/\$(\d+)\$\s?h\s?\$(\d+)\$/g, '<span class="colle heure">$$$1$$ h $$$2$$</span>');
 }
 
 // ─── Les touches utiles ───
 export interface Pave { chiffres: boolean; signes: string[] }
-const UNITE = /(?<=\d)(cm\^?[23²³]?|km\/?h?|cm|km|min|eleves|personnes|€|%|°|g)$/;
+const UNITE = /(?<=\d) ?(cm\^?[23²³]?|km\/?h?|cm|km|min|eleves|personnes|€|%|°C?|g)$/;
 /** Le pavé propre à une question : les chiffres s'il en faut, et seulement les signes utiles. `null` : la réponse est un mot, il faut les lettres. */
 export function touches(q: Brute): Pave | null {
   const net = (r: string) => r.replace(UNITE, "").replace(/²/g, "^2").replace(/³/g, "^3").replace(/\./g, ","), R = (q.rep ?? []).map(net).filter((r) => !/[a-zà-ÿ]{3,}/i.test(r)); if (!R.length || (q.rep ?? []).some((r) => /[a-zà-ÿ]{4,}/i.test(r)) && !R.some((r) => /\d/.test(r))) return null;
