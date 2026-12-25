@@ -4,6 +4,7 @@ Escape game de programmation par blocs, de la 6e à la 3e, en bande dessinée. J
 ni mode enseignant, ni suivi.
 
 **État : le jeu est complet et jouable.** Ouvrir `index.html` suffit, même sans serveur.
+Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
 1. Contenu en JSON, schémas Zod, `validate-lab.ts` ← fait
 2. Moteur de scripts, enquête, rangs, succès, sauvegarde, son, tests ← fait
