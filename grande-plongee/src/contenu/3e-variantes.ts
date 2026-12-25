@@ -65,7 +65,7 @@ const remarquable = (h: Hasard): Variante => { const a = h.entier(2, 9); return 
 const carre = (h: Hasard, sg: 1 | -1): Variante => { const a = h.entier(2, 9); return eq("Développer", `(x ${s(sg * a)})^2`, poly(1, 2 * sg * a, a * a), `$x^2 ${sg > 0 ? "+" : "-"} 2 \\times x \\times ${a} + ${a}^2$ `); };
 const decimalFraction = (h: Hasard, l: [string, number, number][]): Variante => { const [t, a, b] = h.parmi(l); return { e: `Écrire $${t}$ sous la forme d'une fraction.`, a: `$${t} = ${gras(fr(a, b))}$`, rep: [`${a}/${b}`, ...[10, 100].filter((k) => k % b === 0 && k !== b).map((k) => `${(a * k) / b}/${k}`)] }; };
 const DF: [string, number, number][] = [["0{,}25", 1, 4], ["0{,}75", 3, 4], ["0{,}5", 1, 2], ["0{,}2", 1, 5], ["0{,}4", 2, 5], ["0{,}6", 3, 5], ["0{,}8", 4, 5], ["0{,}3", 3, 10], ["0{,}7", 7, 10]];
-const zero = (h: Hasard): Variante => { const a = h.entier(1, 9), b = h.sauf(1, 9, a); return { e: `Donner une solution de l'équation :<br><br>$$(x - ${a})(x + ${b}) = 0$$`, a: `Un produit est nul si l'un de ses facteurs est nul.<br>$x = ${gras(String(a))}$ ou $x = ${gras(String(-b))}$`, rep: [String(a), String(-b), `${a};${-b}`] }; };
+const zero = (h: Hasard): Variante => { const a = h.entier(1, 9), b = h.sauf(1, 9, a); return { e: `Quelles sont les solutions de l'équation :<br><br>$$(x - ${a})(x + ${b}) = 0$$`, a: `Un produit est nul si l'un de ses facteurs est nul.<br>$x = ${gras(String(a))}$ ou $x = ${gras(String(-b))}$`, rep: [String(a), String(-b), `${a};${-b}`] }; };
 
 const V: Record<string, Fabrique> = {
   "1.1": (h) => decimalFraction(h, DF), "1.2": developper,
@@ -133,7 +133,7 @@ const V: Record<string, Fabrique> = {
   "14.8": (h) => { const a = h.entier(2, 6); return calc(`10^{${a}}`, 10 ** a, "", `Un $1$ suivi de $${a}$ zéros.`); },
   "14.9": (h) => { const a = h.entier(11, 69) / 10; return val(`Un cercle a pour rayon $${n(a)}$ cm.<br>Quel est son diamètre ?`, r(2 * a), `$2 \\times ${n(a)}$`, "cm"); },
   "15.1": (h) => image(h, "f", false), "15.2": (h) => unite(h, "stylos", "stylo", [1.5, 2.5, 1.2]),
-  "15.3": (h) => { const a = h.entier(2, 12); return { e: `Donner une solution de l'équation :<br><br>$$x^2 = ${a * a}$$`, a: `$x = ${gras(String(a))}$ ou $x = ${gras(String(-a))}$`, rep: [String(a), String(-a), `${a};${-a}`] }; },
+  "15.3": (h) => { const a = h.entier(2, 12); return { e: `Résoudre l'équation :<br><br>$$x^2 = ${a * a}$$`, a: `$x = ${gras(String(a))}$ ou $x = ${gras(String(-a))}$`, rep: [String(a), String(-a), `${a};${-a}`] }; },
   "15.4": (h) => priorite(h, true), "15.6": (h) => mettre(h, -1), "15.7": (h) => mediane(h, 4), "15.8": (h) => antecedent(h, "g"), "15.9": (h) => ratio(h, [[2, 5], [1, 4], [3, 4], [2, 3]], "élèves"),
   "16.2": (h) => image(h, "h", true),
   "16.3": (h) => { const d = h.entier(3, 12); return val(`Un véhicule parcourt $${3 * d}$ km en $45$ min.<br>Quelle distance parcourt-il en $15$ min ?`, d, `$15$ min, c'est trois fois moins : $${3 * d} \\div 3$`, "km"); },
@@ -152,7 +152,7 @@ const V: Record<string, Fabrique> = {
   "19.7": (h) => { const b = h.entier(1, 5), k = h.entier(2, 5), x = -h.entier(2, 7); return val(`Soit $g(x) = (x - ${b}) \\times ${k}$.<br>Calculer l'image de $${x}$ par $g$.`, (x - b) * k, `$(${x} - ${b}) \\times ${k} = ${x - b} \\times ${k}$`); },
   "19.8": (h) => { const [a, b, c, d] = [-h.entier(1, 8), h.entier(2, 5), -h.entier(2, 5), h.sauf(-6, 6, 0)]; return calc(`${a} + ${b} \\times (${c}) ${s(d)}`, a + b * c + d, `= ${a} + (${b * c}) ${s(d)}`, "La multiplication est prioritaire."); },
   "19.9": (h) => { const d = h.entier(4, 9), q = h.entier(3, 9), t = h.entier(1, d - 1); return val(`Quel est le reste de la division euclidienne de $${d * q + t}$ par $${d}$ ?`, t, `$${d * q + t} = ${d} \\times ${q} + ${t}$`); },
-  "20.1": minutes, "20.2": (h) => { const a = h.entier(2, 12); return { e: `Donner une solution de l'équation :<br><br>$$x^2 - ${a * a} = 0$$`, a: `$x^2 = ${a * a}$<br>$x = ${gras(String(a))}$ ou $x = ${gras(String(-a))}$`, rep: [String(a), String(-a), `${a};${-a}`] }; },
+  "20.1": minutes, "20.2": (h) => { const a = h.entier(2, 12); return { e: `Quelles sont les solutions de l'équation :<br><br>$$x^2 - ${a * a} = 0$$`, a: `$x^2 = ${a * a}$<br>$x = ${gras(String(a))}$ ou $x = ${gras(String(-a))}$`, rep: [String(a), String(-a), `${a};${-a}`] }; },
   "20.3": (h) => { const [m, k] = h.parmi([[15, 4], [20, 3], [30, 2], [10, 6]] as const), d = h.entier(5, 25); return val(`Un véhicule parcourt en moyenne $${d}$ km en $${m}$ min. Quelle est sa vitesse moyenne en km/h ?`, k * d, `$60$ min $= ${k} \\times ${m}$ min<br>$${k} \\times ${d}$`, "km/h"); },
   "20.7": (h) => prix(h, -1), "20.8": (h) => { const a = h.entier(1101, 9899) / 100, k = h.parmi([10, 100, 1000]); return calc(`${n(a)} \\times ${n(k)}`, r(a * k)); },
   "21.1": (h) => reduire(h, h.entier(2, 9), false), "21.2": (h) => { const a = h.entier(11, 98) / 10; return { e: `Convertir en mètres :<br><br>$$${n(a)} \\text{ km}$$`, a: `$${n(a)} \\times 1\\,000 = ${gras(n(r(a * 1000)))}$ m`, rep: [brut(a * 1000)] }; }, "21.3": remarquable,

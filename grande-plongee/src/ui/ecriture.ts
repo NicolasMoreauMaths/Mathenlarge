@@ -61,7 +61,7 @@ export function saisieEnLatex(s: string, curseur = -1, tableur = false): string 
 export const enMots = (s: string): boolean => /[a-zà-ÿ]{4,}/i.test(s) && !/[=+*/^]/.test(s);
 
 // ─── Les textes écrits à plat ───
-const PROTEGE = /(<svg[\s\S]*?<\/svg>|<style[\s\S]*?<\/style>|<table[\s\S]*?<\/table>|\$\$[\s\S]*?\$\$|\$[^$]*\$)/, F1 = "\uE001", F2 = "\uE002", F3 = "\uE003", V = "\uE004", G1 = "\uE005", G2 = "\uE006", H1 = "\uE007", H2 = "\uE008";
+const PROTEGE = /(<code>[\s\S]*?<\/code>|<svg[\s\S]*?<\/svg>|<style[\s\S]*?<\/style>|<table[\s\S]*?<\/table>|\$\$[\s\S]*?\$\$|\$[^$]*\$)/, F1 = "\uE001", F2 = "\uE002", F3 = "\uE003", V = "\uE004", G1 = "\uE005", G2 = "\uE006", H1 = "\uE007", H2 = "\uE008";
 const NB = "\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?", ATOME = `(?:${NB})(?:\\s?%|°)?|${V}[a-z]|[A-Z]{1,3}(?![a-zà-ÿ'’])|${F1}[^${F2}]*${F2}[^${F3}]*${F3}|${H1}[^${H2}]*${H2}|${G1}[^${G2}]*${G2}|²|³|\\^\\d+|[()]`, OPER = "[+−×÷=/≠<>≤≥;]";
 const JETON = new RegExp(`(${ATOME})|(${OPER})`, "y");
 function convertir(t: string): string {
@@ -102,7 +102,7 @@ export function touches(q: Brute): Pave | null {
     // Les lettres : celles des points quand on écrit des longueurs, sinon l'inconnue.
     const points = un(/[a-z]{2}\^2|[a-z]{2}\/|\[[a-z]{2}/), l = [...new Set(R.filter((r) => !R.some((o) => o !== r && !/[a-z]/.test(o)) || points).join("").match(/[a-z]/g) ?? [])].sort(), temps = chaque(/\d[h:]\d/); if (temps) mets("h");
     else if (points) mets(...l.map((x) => x.toUpperCase())); else if (l.length) mets(...l.filter((x) => !(x === "x" && un(/\d\*\d/))));
-    if (un(/\//)) mets("/"); if (un(/\^(?!2(?!\d))/)) mets("^"); else if (un(/\^2/) || (!points && !temps && un(/[a-z]/) && l.includes("x") && !un(/\d\*\d/) && un(/[+-]/) && /éveloppe|implifi|éduire/.test(q.e))) mets("²");
+    if (un(/\//)) mets("/"); if (un(/\^(?!2(?!\d))/)) mets("^"); else if (un(/\^2/) || (/actoris/.test(q.e) && /\^\{?2|<sup>2/.test(q.e)) || (!points && !temps && un(/[a-z]/) && l.includes("x") && !un(/\d\*\d/) && un(/[+-]/) && /éveloppe|implifi|éduire/.test(q.e))) mets(/actoris/.test(q.e) ? "( )²" : `${l.find((x) => tout.includes(`${x}^2`)) ?? "x"}²`);
     if (un(/\d\*\d/)) mets("×"); if (points && !un(/\[/) || chaque(/=/)) mets("="); if (!temps && l.length && un(/\d|[+-]/) && !un(/\[/) && !un(/\d\*\d/) && !un(/=/) || un(/\^2\+/)) mets("+");
     if (un(/\[/)) mets("[", "]", "(", ")"); else if (un(/\(/)) mets("(", ")"); if (un(/\d[;,] ?-?\d+[;,]/) || un(/;/)) mets(";"); if (un(/[<>]/)) mets("<", ">", "=");
   }

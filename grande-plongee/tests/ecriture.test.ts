@@ -1,4 +1,7 @@
-import assert from "node:assert/strict"; import { createRequire } from "node:module"; import { test } from "node:test";
+import assert from "node:assert/strict"; import { CHOIX } from "../src/contenu/3e-choix.ts";
+import { forme } from "../src/moteur/forme.ts";
+import { choisir } from "../src/moteur/questions.ts";
+import { createRequire } from "node:module"; import { test } from "node:test";
 import { isCorrect } from "../src/contenu/correcteur.js"; import { NIVEAUX } from "../src/contenu/niveaux.ts"; import { Hasard } from "../src/moteur/hasard.ts"; import { enMots, mathiser, saisieEnLatex, touches } from "../src/ui/ecriture.ts";
 const katex = createRequire(import.meta.url)("../../katex/katex.min.js") as { renderToString(t: string, o: object): string };
 const N = NIVEAUX["3e"]!, Q = N.starters.flatMap((s) => s.questions), rendre = (t: string) => katex.renderToString(t, { throwOnError: true, strict: false, trust: true });
@@ -17,8 +20,8 @@ test("tous les textes du jeu s'écrivent sans erreur, et plus rien n'est écrit 
   for (const t of textes) { const m = mathiser(t); assert.doesNotMatch(m, /[\uE000-\uE00F]/, m); for (const x of m.replace(/<svg[\s\S]*?<\/svg>/g, "").match(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g) ?? []) rendre(x.replace(/^\$+|\$+$/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); const reste = m.replace(/<svg[\s\S]*?<\/svg>|<table[\s\S]*?<\/table>|\$\$[\s\S]*?\$\$|\$[^$]*\$|<[^>]*>/g, " "); if (!/\*|SOMME/.test(reste)) assert.doesNotMatch(reste, /\d\s*[÷×/]\s*\d|\d\s*[+−]\s*\d/, reste); }
 });
 test("chaque réponse attendue se tape avec le pavé proposé, qui reste petit", () => {
-  for (const q of Q) { if (q.qcm || !q.rep) continue; const p = touches(q); if (!p) { assert.ok(q.rep.some((r) => /[a-zé]{3,}/i.test(r)), q.id); continue; } assert.ok(p.signes.length <= 8, `${q.id} ${p.signes}`);
-    const l = new Set([...(p.chiffres ? "0123456789,-" : ""), ...p.signes]), ecrit = (r: string) => r.replace(/\./g, ",").replace(/\*/g, l.has("*") ? "*" : "×").replace(/\^2/g, l.has("²") ? "²" : "^2").replace(/[a-z]/g, (c) => (l.has(c) ? c : c.toUpperCase()));
+  for (const q0 of Q) { const q = choisir(q0, CHOIX[q0.id]); if (q.qcm || !q.rep || forme(q)) continue; const p = touches(q); if (!p) { assert.ok(q.rep.some((r) => /[a-zé]{3,}/i.test(r)), q.id); continue; } assert.ok(p.signes.length <= 8, `${q.id} ${p.signes}`);
+    const l = new Set([...(p.chiffres ? "0123456789,-" : ""), ...p.signes.flatMap((x) => (x === "( )²" ? ["(", ")", "²"] : [...x]))]), ecrit = (r: string) => r.replace(/\./g, ",").replace(/\*/g, l.has("*") ? "*" : "×").replace(/\^2/g, l.has("²") ? "²" : "^2").replace(/[a-z]/g, (c) => (l.has(c) ? c : c.toUpperCase()));
     assert.ok(q.rep.some((r) => { const t = ecrit(r); return [...t].every((c) => l.has(c)) && isCorrect(q, t); }), `${q.id} : ${q.rep.slice(0, 4)} avec ${[...l].join(" ")}`); }
 });
 test("un mot reste un mot", () => { assert.ok(enMots("losange")); assert.ok(!enMots("3x+5")); });

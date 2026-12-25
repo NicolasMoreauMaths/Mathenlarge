@@ -1,10 +1,11 @@
 // Les réponses à attraper en jouant : les chiffres emportés par le courant, et les poissons qui portent chacun un nombre.
 // Rien d'affiché ici. Les mauvaises valeurs viennent des erreurs habituelles : signe oublié, rang décalé, nombres de l'énoncé mal combinés.
 import { estJuste } from "./correction.ts";
+import { forme } from "./forme.ts";
 import type { Hasard } from "./hasard.ts";
 import type { Brute } from "./questions.ts";
 
-const NOMBRE = /^-?\d+(?:[.,]\d+)?$/, ecrit = (v: number): string => String(Math.round(v * 1000) / 1000).replace(".", ","), net = (q: Brute): string | undefined => (q.qcm ? undefined : q.rep?.[0]?.replace(/\s|%$/g, "").replace(".", ","));
+const NOMBRE = /^-?\d+(?:[.,]\d+)?$/, ecrit = (v: number): string => String(Math.round(v * 1000) / 1000).replace(".", ","), net = (q: Brute): string | undefined => (q.qcm || forme(q) ? undefined : q.rep?.[0]?.replace(/\s|%$/g, "").replace(".", ","));
 /** Les signes à attraper un par un pour écrire la réponse. */
 export function chiffres(q: Brute): string[] | null { const r = net(q); return r && NOMBRE.test(r) && r.length >= 2 && r.length <= 5 && estJuste(q, r) ? [...r] : null; }
 /** Ce que le courant emporte : les signes de la réponse et d'autres, sept en tout, sans dire lesquels servent. */
