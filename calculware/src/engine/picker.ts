@@ -80,14 +80,21 @@ function weave(out: Microgame[], signature: (m: Microgame) => boolean, before: n
 }
 
 /** Un sac neuf : d'abord les mini-jeux jamais rencontrés, puis ceux que l'on n'a pas vus depuis longtemps.
- *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage. */
+ *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage,
+ *  et un geste ne revient pas tant qu'un autre attend son tour. */
 function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[], house: House | null): string[] {
   const age = (m: Microgame) => (!known.includes(m.id) ? 0 : recent.includes(m.id) ? 2 : 1);
   const left = shuffle(rng, pool).sort((a, b) => age(a) - age(b)), out: Microgame[] = [];
+  // À quel moment chaque geste est passé pour la dernière fois : avant ce sac (négatif), ou dedans.
+  const turn = new Map<string, number>(), gestureOf = new Map(pool.map((m) => [m.id, m.mechanic_type]));
+  recent.forEach((id, i) => { const g = gestureOf.get(id); if (g) turn.set(g, i - recent.length); });
+  const waited = (m: Microgame) => turn.get(m.mechanic_type) ?? -Infinity;
   while (left.length) {
     const prev = out.at(-1) ?? last, same = age(left[0]!);
     const near = left.filter((m) => age(m) === same), other = near.filter((m) => m.mechanic_type !== prev?.mechanic_type && m.id !== prev?.id);
-    const next = other.find((m) => m.character_id !== prev?.character_id) ?? other[0] ?? left.find((m) => m.mechanic_type !== prev?.mechanic_type) ?? left.find((m) => m.id !== prev?.id) ?? left[0]!;
+    const elsewhere = other.filter((m) => m.character_id !== prev?.character_id), among = elsewhere.length ? elsewhere : other;
+    const next = among.reduce<Microgame | undefined>((best, m) => (best && waited(best) <= waited(m) ? best : m), undefined) ?? left.find((m) => m.mechanic_type !== prev?.mechanic_type) ?? left.find((m) => m.id !== prev?.id) ?? left[0]!;
+    turn.set(next.mechanic_type, out.length);
     out.push(next);
     left.splice(left.indexOf(next), 1);
   }

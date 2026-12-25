@@ -27,9 +27,12 @@ import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
 /** Gestes qui se jouent aussi en penchant l'appareil. */
-const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane"];
+const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane", "land", "pour", "level"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
+/** Le même délai quand une question en remplace une autre sans rideau (boss, rafale), et quand le rideau vient de s'ouvrir. */
+const SETTLE_MS = 450, CURTAIN_MS = 200;
+const TOUCHES = ["pointerdown", "pointerup", "pointercancel", "click", "contextmenu"] as const;
 
 export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null; avatars: Avatar[] };
 
@@ -57,6 +60,10 @@ class Play implements Screen {
   #last = 0;
   #closePause: (() => void) | null = null;
   #dead = false;
+  /** Doigts et boutons enfoncés, ceux qui l'étaient déjà quand la question est arrivée, et l'heure où elle écoute. */
+  #down = new Set<number>();
+  #stale = new Set<number>();
+  #listens = 0;
 
   #scene = h("div", { class: "play-scene" });
   #lives = h("div", { class: "lives" });
@@ -90,7 +97,8 @@ class Play implements Screen {
     this.#curtain.addEventListener("click", () => this.#skip());
     this.el.addEventListener("click", (e) => { if (!(e.target as Element).closest(".pause, .curtain") && this.#s.stage.id !== "playing") this.#skip(); });
     document.addEventListener("visibilitychange", this.#hidden);
-    app.tilt.onshake = () => { if (this.#s.stage.id === "playing" && !this.#s.paused) this.#show?.shake(); };
+    for (const type of TOUCHES) window.addEventListener(type, this.#filter as EventListener, { capture: true });
+    app.tilt.onshake = () => { if (this.#s.stage.id === "playing" && !this.#s.paused && !this.#mech?.shake()) this.#show?.shake(); };
   }
 
   shown(): void {
@@ -106,7 +114,18 @@ class Play implements Screen {
     this.#show?.destroy();
     this.#app.tilt.onshake = null;
     document.removeEventListener("visibilitychange", this.#hidden);
+    for (const type of TOUCHES) window.removeEventListener(type, this.#filter as EventListener, { capture: true });
   }
+  /** Un appui commencé sur la question d'avant, ou lancé pendant que la suivante arrive, ne répond jamais à sa place. */
+  #filter = (e: PointerEvent): void => {
+    const inside = this.#cabinet.contains(e.target as Node);
+    if (e.type === "pointerdown") {
+      this.#down.add(e.pointerId);
+      if (inside && performance.now() < this.#listens) this.#stale.add(e.pointerId); else this.#stale.delete(e.pointerId);
+    } else if (e.type !== "click" && e.type !== "contextmenu") this.#down.delete(e.pointerId);
+    // Le « click » suit le relâchement : l'appui reste écarté jusqu'au prochain.
+    if (inside && this.#stale.has(e.pointerId)) { e.stopPropagation(); e.preventDefault(); }
+  };
   back = (): void => this.pause();
   #hidden = (): void => { if (document.hidden) this.pause(); };
 
@@ -115,6 +134,7 @@ class Play implements Screen {
     if (this.#s.stage.id === "playing") {
       // Un bouton qui a le focus garde sa barre d'espace, mais pas les chiffres ni Entrée.
       if (e.repeat && (e.key === "Enter" || e.key === " ")) return true;
+      if (performance.now() < this.#listens) return true;
       return this.#mech?.key(e.key) ?? false;
     }
     if ((e.key === "Enter" || e.key === " ") && !e.repeat) { this.#skip(); return true; }
@@ -333,7 +353,7 @@ class Play implements Screen {
           special ? h("div", { class: "house-call" }, special) : null,
           fresh || boss ? h("div", { class: "how" }, icon("main"), h("span", {}, boss && guests ? t("play.boss_plan", { n: guests }) : this.#app.say(mg.gesture_hint))) : null,
           // La première fois, la farce s'explique ; ensuite son nom suffit.
-          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.tilt.live && SHAKEABLE.includes(x.type) ? h("small", {}, t("gesture.shake")) : this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, this.#app.say(x.description)))))) : null,
+          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.tilt.live && SHAKEABLE.includes(x.type) ? h("small", {}, t("gesture.shake_off")) : this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, this.#app.say(x.description)))))) : null,
           p.lives !== null && !pranks.length ? h("div", { class: "cart-lives" }, ...Array.from({ length: Math.min(p.lives, 7) }, () => icon("coeur"))) : null,
           relay ? h("div", { class: "ready" }, t("relay.ready")) : null)));
   }
@@ -365,6 +385,8 @@ class Play implements Screen {
     const { content, t, cue } = this.#app, s = this.#s, view = viewOf(content, s), { mg, preset } = asked(content, s);
     const fresh = !this.#known.has(mg.id);
     this.#known.add(mg.id);
+    this.#listens = performance.now() + (s.current.index ? SETTLE_MS : CURTAIN_MS);
+    for (const id of this.#down) this.#stale.add(id);
     this.#mech?.destroy();
     this.#bust?.mood(mg.is_boss ? "defi" : "calme");
     this.#banner.className = "banner";
@@ -378,7 +400,7 @@ class Play implements Screen {
     this.#mech.el.classList.toggle("mirror", view.mirror);
     this.#cabinet.dataset.mechanic = mg.mechanic_type;
     this.#cabinet.dataset.preset = preset.id;
-    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh ? [h("div", { class: `demo ${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`), this.#app.tilt.live && LEANS.includes(mg.mechanic_type) ? h("span", { class: "tilt-tip" }, t("gesture.tilt")) : null))] : []));
+    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh ? [h("div", { class: `demo of-${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`), this.#app.tilt.live && LEANS.includes(mg.mechanic_type) ? h("span", { class: "tilt-tip" }, t("gesture.tilt")) : null))] : []));
     if (s.current.pranks.length) {
       this.#show ??= new PrankShow(s.current.pranks.map((id) => prankOf(content, id)), { cabinet: this.#cabinet, banner: this.#banner, page: this.el, gesture: mg.mechanic_type, calm: this.#app.calm, art: (id) => content.scenes.pranks[id]!, ads: content.texts.ads, shoo: () => cue("cut") });
       this.#show.mount(mg.mechanic_type);
@@ -386,6 +408,7 @@ class Play implements Screen {
     }
     this.#mech.measure();
     this.#app.tilt.center();
+    this.#app.tilt.calm = mg.mechanic_type === "shake" ? 260 : 700;
   }
   /** Le joueur a trouvé le geste : la main de démonstration s'en va. */
   #helped(): void { this.#cabinet.querySelector(".demo")?.remove(); }
