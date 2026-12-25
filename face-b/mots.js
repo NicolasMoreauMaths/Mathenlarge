@@ -1,0 +1,6 @@
+// Les mots qu'on peut toucher dans les répliques. Ils se rangent ensuite dans le carnet.
+export const MOTS=[
+ ['passerelle','Un petit pont où l’on passe seulement à pied.'],['baladeur','L’ancêtre du téléphone pour la musique : un petit appareil qui lit des cassettes, avec un casque.'],['cassette','Un boîtier avec une bande dedans. Le son est enregistré sur la bande, d’un côté puis de l’autre : la face A et la face B.'],
+ ['retardateur','La photo se prend toute seule, quelques secondes après avoir appuyé. On a le temps de se placer.'],['intuition','Quand on sent quelque chose sans pouvoir l’expliquer.'],['tombola','Un jeu où l’on achète des tickets. On tire au sort, et certains tickets gagnent un lot.'],
+ ['caisse','La boîte où l’on range l’argent des ventes.'],['de rangement','Chargé de ranger la salle, à son tour.'],['la direction','Le principal et son adjoint, les responsables du collège.'],['cross','Une course à pied dans la nature. Ici, celle du collège : 2 km.'],
+ ['validait','Il passait son ticket dans la machine du bus, qui imprime l’heure dessus.'],['validé','Passé dans la machine du bus, qui imprime l’heure dessus.'],['écarté du collège','Il n’a pas le droit de venir en cours pendant quelques jours.'],['éclaircir','Comprendre ce qui s’est vraiment passé.']];
