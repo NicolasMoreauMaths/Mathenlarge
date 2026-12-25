@@ -15,6 +15,7 @@ import type { Game, Screen, ScreenMaker } from "./game.ts";
 import { boom, centre, focus, overlay, scatter } from "./effects.ts";
 import { hintButton, stopwatch } from "./hints.ts";
 import { openWords, topBar } from "./hud.ts";
+import { prowler, type Prowler } from "./noir.ts";
 import { keep } from "./play.ts";
 import { StageView } from "./stage.ts";
 import { challengeWonScreen, summaryScreen } from "./summary.ts";
@@ -23,14 +24,15 @@ import { bans } from "./challenges.ts";
 /** `trial` : la scène est un défi tiré de `of`. */
 export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c: Challenge }): ScreenMaker => (g: Game): Screen => {
   let s = start; const arc = g.arcOf(scene), beginner = Object.keys(g.profile.scenes).length === 0, words = g.content.rules.challenges;
-  g.audio.setMood("workshop"); g.audio.playBackdrop(scene.stage.backdrop);
-  const stop = stopwatch((t) => { if (mode === "ecrire") s = passTime(s, t); });
+  g.darken(arc); g.audio.setMood("workshop"); g.audio.playBackdrop(scene.stage.backdrop);
+  const stop = stopwatch((t) => { ghost?.tick(); if (mode === "ecrire") s = passTime(s, t); });
   let mode: "ecrire" | "jouer" = "ecrire";
   const stage = new StageView(g, scene, openingView(scene, scene.validation_rules.cases[0]!));
   const coords = scene.available_blocks.some((b) => ["go_to_xy", "glide_to_xy", "change_x", "change_y", "x_position", "y_position"].includes(b)); stage.grid = coords;
 
   // ── Le script ──
-  const ed = blockEditor(g, { scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: trial?.c.max_blocks, par: scene.par_block_count, beginner }), { plan, tabs, reserve } = ed;
+  const ed = blockEditor(g, { scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: trial?.c.max_blocks, par: scene.par_block_count, beginner, painted: () => ghost?.painted() }), { plan, tabs, reserve } = ed;
+  const ghost: Prowler | null = g.dark?.noir && !trial ? prowler(g, g.dark.noir, { plan, ast: () => ed.now, free: () => mode === "ecrire" && !ed.holding }) : null; stage.rubs = Math.min(3, s.failed_attempts);
 
   // ── La scène jouée ──
   let play: Playback | null = null, attempt: Attempt | null = null, shown = 0, summary: Summary | null = null, paused = false, raf = 0, last = 0;
@@ -41,7 +43,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const own = () => ed.now.scripts.filter((x) => !x.locked).map((x) => x.id);
 
   function begin(): void {
-    if (mode === "jouer") return; if (ed.holding) ed.putBack(true); (document.activeElement as HTMLElement | null)?.blur?.(); s = withScript(s, ed.now); const r = launch(scene, s, g.content.rules);
+    if (mode === "jouer" || ghost?.stuck()) return; if (ed.holding) ed.putBack(true); (document.activeElement as HTMLElement | null)?.blur?.(); s = withScript(s, ed.now); const r = launch(scene, s, g.content.rules);
     if (!r.ready) { g.cue("block_bad"); g.toast(g.content.rules.notices[r.notice], { cls: "alerte" }); ed.showHoles(r.holes); return; }
     s = r.session; attempt = r.attempt; summary = r.summary; if (attempt.outcome === "blocked" && !trial) g.save(recordBlocked(g.profile, scene.id)); if (!summary) keep(g, s);
     ed.choose(null); mode = "jouer"; el.dataset.mode = "jouer"; g.coach.hide(); g.audio.setMood("run"); g.cue("run_start"); trials.hidden = attempt.cases.length < 2;
@@ -68,7 +70,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
       await (fall ?? tumble(undefined, c.events.findLast((e) => e.type === "block")?.actor)); if (mode !== "jouer" || play !== tape || !verdict.hidden) return;
     }
     const v = scene.verdicts[outcome], lines = g.hero.lines[outcome], text = v.bubbles[0]!, costume = play.view.actors[scene.stage.actors.find((x) => x.sprite === "hero")?.id ?? ""]?.costume ?? "héros", bang = pow(v.onomatopoeia.text, v.onomatopoeia.style, 4);
-    g.cue(outcome === "success" ? "scene_win" : outcome === "blocked" ? "blocked" : "logic_gap");
+    if (outcome === "success") stage.whole = true; g.cue(outcome === "success" ? "scene_win" : outcome === "blocked" ? "blocked" : "logic_gap");
     const say = bubble(text.kind === "caption" ? "speech" : text.kind, g.text(text.text)), who = text.who ?? "hero", member = scene.stage.actors.find((x) => x.sprite === who), look = who === "hero" ? costume : (member && play.view.actors[member.id]?.costume) ?? g.content.casting.cast.find((m) => m.id === who)!.costumes[0]!.id, face = g.face(who, look, who !== "hero" ? "parle" : outcome === "success" ? "victoire" : outcome === "blocked" ? "surpris" : "réfléchit");
     const why = outcome === "success" ? [] : [...new Set([c.blocked_text, c.notice && g.content.rules.notices[c.notice], ...(c.blocked_text ? [] : c.feedback.slice(0, 2)), ...(c.outcome === "success" || !c.blocked_text ? a.structure.slice(0, 1) : [])].filter((x): x is string => !!x))].slice(0, 3);
     const failed = a.cases.filter((x) => x.outcome !== "success").length;
@@ -84,7 +86,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     cancelAnimationFrame(raf); play = null; mode = "ecrire"; el.dataset.mode = "ecrire"; verdict.hidden = true; g.audio.setMood("workshop"); g.cue("page_turn");
     // Réussie mais pas validée par le bilan : l'élève préfère retoucher son script.
     if (s.phase === "done") { s = { ...s, phase: "workshop" }; keep(g, s); }
-    stage.dark = false; if (trial?.c.twist === "un-coup" && attempt?.outcome !== "success") wipe(words.wiped); stage.snap(openingView(scene, scene.validation_rules.cases[attempt?.shown ?? 0]!)); lights(); ed.paint();
+    stage.rubs = Math.min(3, s.failed_attempts); stage.whole = false; stage.dark = false; if (trial?.c.twist === "un-coup" && attempt?.outcome !== "success") wipe(words.wiped); stage.snap(openingView(scene, scene.validation_rules.cases[attempt?.shown ?? 0]!)); lights(); ed.paint();
   }
 
   // ── Les gênes d'un défi ──
@@ -101,7 +103,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   gridButton.classList.add("btn-repere"); frame.append(gridButton); trials.hidden = true;
   function recall(): void { g.cue("page_turn"); const facts = scene.escape_clues.flatMap((c) => c.reveals.map((f) => ({ c, f }))).filter(({ c }) => s.skipped || s.investigation.opened.includes(c.id)); g.dialog(h("div", { class: "feuille petite rappel" }, h("h2", null, h("img", { src: ui("carnet"), alt: "" }), "Mon carnet"), h("p", { class: "mission-rappel" }, h("b", null, "Mission : "), g.text(scene.unlock.mission)), h("ul", null, facts.map(({ c, f }) => h("li", null, h("small", null, c.name), h("p", null, g.text(f.evidence.replace(/\s*[|/]\s+/g, " · "))))))), { label: "Carnet" }); }
 
-  return { el, back, leave: () => { cancelAnimationFrame(raf); clearInterval(tick); stop(); ed.close(); stage.destroy(); if (s.phase === "workshop") { s = withScript(s, ed.now); keep(g, s); } },
+  return { el, back, leave: () => { cancelAnimationFrame(raf); clearInterval(tick); stop(); ghost?.close(); ed.close(); stage.destroy(); if (s.phase === "workshop") { s = withScript(s, ed.now); keep(g, s); } },
     ready: () => { void document.fonts.ready.then(() => { ed.open(); g.tip("bench"); if (coords) g.tip("coordinates"); }); },
     key: (e) => {
       const k = e.key, ctrl = e.ctrlKey || e.metaKey; if (ctrl && k === "Enter") { begin(); return true; }

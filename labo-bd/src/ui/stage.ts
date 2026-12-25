@@ -6,6 +6,7 @@ import type { Gag, PlayScene } from "../schemas/index.ts";
 import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
 import { boom, focus, ghost, puff, scatter, shake, shock, spark, trail } from "./effects.ts";
+import { rub, rubbed } from "./noir.ts";
 import { clamp, h, icon } from "./dom.ts";
 import { playGag, type Prank } from "./gags.ts";
 import type { Game } from "./game.ts";
@@ -33,6 +34,10 @@ export class StageView {
   }
   #isPerson(sprite: string): boolean { return sprite === "hero" || this.#g.content.casting.cast.some((m) => m.id === sprite); }
   #u(n: number): string { return `calc(var(--u) * ${n})`; }
+  /** Coups de gomme en plus : un par raté. */
+  rubs = 0; #whole = false;
+  /** Une scène réussie redessine tout le monde ; sinon la gomme revient. */
+  set whole(on: boolean) { this.#whole = on; for (const p of this.#puppets) if (p.person) rub(p.img, on ? 0 : rubbed(this.#g, this.#scene, p.sprite, this.rubs), this.#puppets.indexOf(p) + 3); }
   clear(): void { this.#air.replaceChildren(); }
   /** Le raté de dessin animé. Un clic sur la scène l'abrège. */
   async prank(gag: Gag, actor?: string): Promise<void> {
@@ -72,7 +77,7 @@ export class StageView {
       const look = `${a.costume}/${pose}`;
       if (p.look !== look) {
         const change = p.look !== "" && !p.look.startsWith(`${a.costume}/`); p.look = look;
-        if (p.person) { const f = stageFigure(this.#g.who(p.sprite), a.costume, pose), m = 60 * this.#size; p.img.src = f.src; Object.assign(p.img.style, { left: this.#u(-f.fx * m), top: this.#u(-f.fy * m), width: this.#u(f.w * m), transformOrigin: `${(f.fx / f.w) * 100}% 100%` }); p.mouth = { x: (f.mx - f.fx) * m, y: (f.my - f.fy) * m }; p.height = f.fy * m; p.shadow.style.width = this.#u(46 * this.#size); }
+        if (p.person) { const f = stageFigure(this.#g.who(p.sprite), a.costume, pose), m = 60 * this.#size; p.img.src = f.src; rub(p.img, this.#whole ? 0 : rubbed(this.#g, this.#scene, p.sprite, this.rubs), this.#puppets.indexOf(p) + 3); Object.assign(p.img.style, { left: this.#u(-f.fx * m), top: this.#u(-f.fy * m), width: this.#u(f.w * m), transformOrigin: `${(f.fx / f.w) * 100}% 100%` }); p.mouth = { x: (f.mx - f.fx) * m, y: (f.my - f.fy) * m }; p.height = f.fy * m; p.shadow.style.width = this.#u(46 * this.#size); }
         else { const s = propSprite(p.sprite, a.costume); p.img.src = s.src; Object.assign(p.img.style, { left: this.#u(s.x), top: this.#u(s.y), width: this.#u(s.w) }); p.height = -s.y; p.mouth = { x: 0, y: s.y * 0.75 }; p.shadow.hidden = true; }
         if (change) { p.el.classList.remove("change"); void p.el.offsetWidth; p.el.classList.add("change"); const c = this.#point(p.x, p.y); for (const [ox, oy, q] of [[-14, 14, 46], [15, 24, 52], [-4, 44, 58], [10, 60, 40]] as const) puff(this.#air, c.x + ox * this.#scale, c.y - oy * this.#scale, q * this.#scale, ox * this.#scale); spark(this.#air, c.x, c.y - 36 * this.#scale, 130 * this.#scale); }
       }

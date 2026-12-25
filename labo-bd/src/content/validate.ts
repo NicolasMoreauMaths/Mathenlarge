@@ -106,6 +106,12 @@ export function validateContent(raw: RawContent): Report {
     if (LEVELS[arc.order - 1] !== arc.level) say("order", `l'arc ${arc.order} devrait être celui de ${LEVELS[arc.order - 1] ?? "?"}`);
     if (!casting!.cast.some((m) => m.id === arc.adversary)) say("adversary", `personnage inconnu : « ${arc.adversary} »`);
     for (const k of ["enquête", "création", "sabotage"] as const) if (!arc.scenes.some((s) => s.kind === k)) say("scenes", `il manque une scène de type « ${k} »`);
+    const n = arc.noir; if (n) {
+      const man = casting!.cast.find((m) => m.id === n.prowler.who), known = (id: string) => id === "hero" || casting!.cast.some((m) => m.id === id) || rules!.props.some((p) => p.id === id);
+      if (!man?.costumes.some((k) => k.id === n.prowler.costume)) say("noir › prowler", "personnage ou costume inconnu"); if (!arc.scenes.some((s) => s.id === n.crosses[0]) || n.crosses.some((id) => !arc.scenes.some((s) => s.id === id))) say("noir › crosses", "scène inconnue dans cet arc");
+      for (const id of n.spared) if (!known(id)) say("noir › spared", `personnage inconnu : « ${id} »`); if (n.erased.length !== arc.scenes.length) say("noir › erased", "il faut un nombre par scène"); if (n.erased.some((x, i) => i > 0 && x < n.erased[i - 1]!)) say("noir › erased", "la gomme avance : les nombres ne diminuent pas");
+      if (n.visits.warning < 6) say("noir › visits", "laisse au moins 6 secondes pour le chasser");
+    }
     checkPanels(arc.finale_panels, "finale_panels", content, say);
     for (const s of arc.scenes) {
       if (s.arc_id !== arc.id || s.level !== arc.level) say(s.id, "arc_id ou level ne correspond pas à l'arc");

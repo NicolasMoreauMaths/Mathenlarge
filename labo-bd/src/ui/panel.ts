@@ -14,9 +14,11 @@ const SHOTS: Record<ComicPanel["shot"], { zoom: number; x: number; y: number; me
 };
 export function panelImages(g: Game, p: ComicPanel, scene: Scene | null): string[] { return [place(p.backdrop), ...p.actors.map((a) => castFigure(g.who(a.who), panelCostume(g.content.casting, scene, a), a.pose).src)]; }
 
+import { rub, rubbed } from "./noir.ts";
 export function comicPanel(g: Game, p: ComicPanel, scene: Scene | null, seed = 1): { el: HTMLElement; over: HTMLElement; layout: (poly?: Point[]) => void } {
   const shot = SHOTS[p.shot], back = h("img", { class: "fond", src: place(p.backdrop), alt: "", style: { "object-position": `${shot.x}% ${shot.y}%`, transform: `scale(${shot.zoom})`, "transform-origin": `${shot.x}% ${shot.y}%` } });
   const actors = p.actors.map((a) => { const f = castFigure(g.who(a.who), panelCostume(g.content.casting, scene, a), a.pose); return { a, f, el: h("img", { class: "perso", src: f.src, alt: g.nameOf(a.who), style: { "--sens": a.flip ? -1 : 1 } }) }; });
+  actors.forEach(({ a, el: img }, i) => rub(img, rubbed(g, scene, a.who), seed * 7 + i));
   const bubbles = p.bubbles.map((b) => ({ b, el: bubble(b.kind, g.text(b.text)) })), boom = p.onomatopoeia ? pow(p.onomatopoeia.text, p.onomatopoeia.style, seed) : null;
   const inner = h("div", { class: "dedans" }, back, h("i", { class: "trame" }), actors.map((x) => x.el));
   const el = h("section", { class: `case ${p.flashback ? "souvenir" : ""} plan-${p.shot}` }, inner), over = h("div", { class: "dessus-case" }, boom, bubbles.map((x) => x.el)); let poly: Point[] = [];

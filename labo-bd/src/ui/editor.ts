@@ -20,6 +20,8 @@ export interface EditorOptions {
   changed: (ast: Ast) => void;
   /** Rend les blocs du début. Sans cette fonction, le bouton n'existe pas. */
   reset?: () => Ast;
+  /** Le script vient d'être redessiné. */
+  painted?: () => void;
   max?: number; par?: number; beginner?: boolean;
 }
 export type Editor = ReturnType<typeof blockEditor>;
@@ -40,7 +42,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
     const v = view(), mine = history.now.scripts.filter((x) => x.actor === actor), scroll = [plan.scrollLeft, plan.scrollTop];
     plan.replaceChildren(...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools);
     tabs.replaceChildren(...(editable().length > 1 || history.now.scripts.some((x) => x.locked) ? bench.scene.stage.actors.filter((a) => a.editable || history.now.scripts.some((x) => x.actor === a.id)).map((a) => { const on = a.id === actor, n = history.now.scripts.filter((x) => x.actor === a.id).length, person = a.sprite === "hero" || g.content.casting.cast.some((m) => m.id === a.sprite); return h("button", { type: "button", role: "tab", class: "onglet", "aria-selected": String(on), onclick: () => { if (hand) putBack(); actor = a.id; chosen = null; g.cue("ui_click"); shelve(); paint(); } }, person && g.face(a.sprite === "hero" ? "hero" : a.sprite, a.costume, "neutre"), h("span", null, g.text(a.name)), h("small", null, String(n))); }) : [h("h2", null, g.text(`Script : ${bench.scene.stage.actors.find((a) => a.id === actor)!.name}`))]));
-    plan.scrollTo(scroll[0]!, scroll[1]!); fitPlan(); if (hand) light(); choose(chosen); state(); blame();
+    plan.scrollTo(scroll[0]!, scroll[1]!); fitPlan(); if (hand) light(); choose(chosen); state(); blame(); o.painted?.();
   }
   /** Marque le bloc qui a tout fait rater, jusqu'à ce que l'élève change son script. */
   function blame(): void { for (const b of plan.querySelectorAll<HTMLElement>(".coupable")) { b.classList.remove("coupable"); b.querySelector(".faute")?.remove(); } const b = guilty && plan.querySelector<HTMLElement>(`[data-ref="${guilty}"]`); if (b) { b.classList.add("coupable"); (b.querySelector(":scope > .mots") ?? b).append(h("span", { class: "faute" }, "Ça casse ici")); } }

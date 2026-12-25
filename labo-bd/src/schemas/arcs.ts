@@ -2,8 +2,8 @@ import { z } from "zod";
 import { Ast } from "./ast.ts";
 import { Challenge } from "./challenges.ts";
 import { EscapeClue, Unlock } from "./clues.ts";
-import { Color, Id, Level, OpId, Pose, PosInt, shortText } from "./common.ts";
-import { ComicPanel, VerdictPanel } from "./panels.ts";
+import { Color, Id, Level, OpId, Pose, PosInt, shortText, Text } from "./common.ts";
+import { ComicPanel, Onomatopoeia, VerdictPanel } from "./panels.ts";
 import { ValidationRules } from "./rules-of-scene.ts";
 import { Stage } from "./stage.ts";
 
@@ -48,6 +48,22 @@ export type Scene = z.infer<typeof Scene>;
 /** Ce qu'il faut pour jouer un script sur une scène, sans enquête ni énigme : l'ouverture et l'atelier libre s'en servent aussi. */
 export type PlayScene = Pick<Scene, "id" | "stage" | "available_blocks" | "starter_ast" | "validation_rules" | "verdicts" | "comic_panels">;
 
+/** Un album sombre : encre noire, papier blanc, taches rouges, et un rôdeur qui gomme les héros scène après scène. */
+export const Noir = z.strictObject({
+  /** Qui rôde, et dans quelle attitude. */
+  prowler: z.strictObject({ who: Id, costume: Text, pose: Pose }),
+  /** Morceaux déjà gommés sur les personnages, scène par scène (12 au plus). Un raté en ajoute un. */
+  erased: z.array(z.number().int().min(0).max(12)),
+  /** Ceux que la gomme n'atteint pas. */
+  spared: z.array(Id),
+  /** Scènes dont il traverse les planches. */
+  crosses: z.array(Id),
+  /** Dans l'atelier : première visite, écart entre deux, et temps pour le chasser, en secondes. Il ne touche jamais au résultat. */
+  visits: z.strictObject({ first: PosInt, every: PosInt, warning: PosInt, max: PosInt }),
+  lines: z.strictObject({ arrives: shortText(110), chased: z.array(shortText(60)).min(1), rubbed: shortText(130), redrawn: shortText(80), not_ready: shortText(130) }),
+  cry: Onomatopoeia,
+});
+export type Noir = z.infer<typeof Noir>;
 export const Arc = z.strictObject({
   id: Id,
   order: PosInt,
@@ -60,6 +76,7 @@ export const Arc = z.strictObject({
   cover: z.strictObject({ backdrop: Id, color: Color, hero_pose: Pose, adversary_pose: Pose }),
   /** Attendus de programmation travaillés dans l'arc. */
   skills: z.array(shortText(110)).min(2),
+  noir: Noir.optional(),
   scenes: z.array(Scene).min(5),
   finale_panels: z.array(ComicPanel).min(2),
 });

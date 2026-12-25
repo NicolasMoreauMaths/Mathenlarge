@@ -9,6 +9,7 @@ import type { Achievement, Arc, Cue, Hero, Scene, TipMoment } from "../schemas/i
 import { castFigure, dress, ui } from "./art.ts";
 import { pow } from "./bubbles.ts";
 import { Coach } from "./coach.ts";
+import { inkFilter } from "./noir.ts";
 import { h, icon, tidyText, wait, type Kid } from "./dom.ts";
 
 export interface Screen { el: HTMLElement; /** Après l'affichage : c'est le moment de mesurer. */ ready?: () => void; leave?: () => void; key?: (e: KeyboardEvent) => boolean | void; /** Bouton « retour » de l'appareil. */ back?: () => void }
@@ -34,7 +35,7 @@ export class Game {
     const due = unlockRewards(content, this.profile); if (due.unlocked.length) { this.profile = due.profile; this.store.save(this.profile); } this.#dress();
     this.audio = new AudioEngine(content.audio, this.profile.settings);
     this.coach = new Coach(this);
-    document.body.append(this.#root, this.#wipe, this.#toasts);
+    document.body.append(inkFilter(), this.#root, this.#wipe, this.#toasts);
     const wake = () => { if (this.audio.unlock()) for (const t of ["pointerdown", "keydown"]) removeEventListener(t, wake, true); };
     for (const t of ["pointerdown", "keydown"]) addEventListener(t, wake, true);
     followFocus(this.audio);
@@ -53,6 +54,9 @@ export class Game {
   arcOf(scene: Scene): Arc { return this.content.arcs.find((a) => a.id === scene.arc_id)!; }
   isDone(scene: Scene): boolean { return isDone(this.profile, scene.id); }
   save(p: Profile): void { this.profile = p; this.store.save(p); this.#dress(); }
+  /** L'album sombre qu'on est en train de lire, s'il y en a un. */
+  dark: Arc | null = null;
+  darken(arc: Arc | null): void { this.dark = arc?.noir ? arc : null; document.documentElement.classList.toggle("noir", this.dark !== null); }
   /** Ce que porte le héros. */
   gear!: ReturnType<typeof worn>;
   #dress(): void { this.gear = worn(this.content, this.profile); dress(this.hero.id, this.gear.outfit?.id ?? null); }
@@ -79,7 +83,7 @@ export class Game {
     const turn = ++this.#turn, calm = this.calm;
     this.coach.hide(); while (this.#dialogs.length) this.closeDialog();
     if (!o.quick && this.#screen) { this.#wipe.replaceChildren(h("i"), h("i"), h("i"), h("i"), h("i"), ...(o.word ? [h("div", { class: "mot" }, pow(o.word, "splash", o.word.length))] : [])); this.#wipe.className = "ferme"; if (o.word) this.cue("splash"); else this.cue("page_turn"); await wait(calm ? 90 : o.word ? 620 : 330); if (turn !== this.#turn) return; }
-    this.#screen?.leave?.();
+    this.#screen?.leave?.(); this.darken(null);
     const s = this.#screen = make(this);
     this.#root.replaceChildren(s.el);
     s.ready?.();

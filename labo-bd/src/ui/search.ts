@@ -17,7 +17,7 @@ import { bubble, drawBubble, pow } from "./bubbles.ts";
 export const searchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Game): Screen => {
   let s = start; const arc = g.arcOf(scene), costume = scene.stage.actors.find((a) => a.sprite === "hero")?.costume ?? "héros";
   const set = (n: Session) => { s = n; keep(g, s); };
-  g.audio.setMood("investigation"); g.audio.playBackdrop(scene.search_backdrop);
+  g.darken(g.arcOf(scene)); g.audio.setMood("investigation"); g.audio.playBackdrop(scene.search_backdrop);
   void preload([...new Set(scene.escape_clues.map((c) => support(c.kind)))]);
   const stop = stopwatch((t) => { s = passTime(s, t); });
 
