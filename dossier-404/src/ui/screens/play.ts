@@ -8,7 +8,7 @@ import { buzz, isPhone } from "../device.ts";
 import { coach } from "../guide.ts";
 import { icon } from "../icons.ts";
 import type { Mark } from "../world/view.ts";
-import { shake, stageParts, startWalk, stopWalk, walkKey } from "../world/walk.ts";
+import { shake, stageParts, startWalk, stopWalk, toggleTorch, torchLit, walkKey } from "../world/walk.ts";
 import { openAccuse, openClosing } from "./ending.ts";
 import { openEvidence, openFound } from "./evidence.ts";
 import { speak } from "../voice.ts";
@@ -26,7 +26,7 @@ export function openCase(id: string, replay = false): void {
   startWalk({
     plan: v.case, scene: game.scene!, act, tick: (seconds) => game.tick(seconds), onroom: enter, look,
     verb: (t) => (t.kind === "suspect" ? { word: "hud.talk", icon: "talk" } : { word: "hud.inspect", icon: "magnifier" }),
-    after: (paused) => { moveDots(); if (!paused) bubble?.update(); bubble?.el.classList.toggle("away", paused); },
+    after: (paused) => { moveDots(); moveTorch(); if (!paused) bubble?.update(); bubble?.el.classList.toggle("away", paused); },
   });
   if (!game.save.persistent) toast("plain", h("p", {}, T("hud.saved_off")));
   if (v.state.closed) openClosing(refresh); else if (fresh) openBriefing();
@@ -37,7 +37,7 @@ function build(): void {
   const c = inv().case; bubble = coach("map");
   const { stage, parts, veil } = stageParts("hud.stage");
   fill($("play"), stage,
-    h("header", { class: "hud-top" }, h("button", { type: "button", class: "round", "aria-label": T("hud.menu"), title: T("hud.menu"), onclick: openSettings }, icon("menu")), h("div", { class: "place" }, h("small", {}, c.title), h("strong", { id: "room", "aria-live": "polite" })), h("button", { type: "button", class: "round", id: "mute", onclick: () => game.changeSettings({ muted: !game.settings.muted }) })),
+    h("header", { class: "hud-top" }, h("button", { type: "button", class: "round", "aria-label": T("hud.menu"), title: T("hud.menu"), onclick: openSettings }, icon("menu")), h("div", { class: "place" }, h("small", {}, c.title), h("strong", { id: "room", "aria-live": "polite" })), h("button", { type: "button", class: "round", id: "torch", hidden: true, onclick: toggleTorch }, icon("torch")), h("button", { type: "button", class: "round", id: "mute", onclick: () => game.changeSettings({ muted: !game.settings.muted }) })),
     h("button", { type: "button", id: "map", class: "minimap", title: T("hud.map"), "aria-label": T("hud.map"), onclick: openMap }),
     ...parts,
     bubble.el, h("div", { id: "caption", role: "status", hidden: true }),
@@ -124,6 +124,13 @@ function look() {
     glint: (o: RoomObject) => { const id = o.clue_id ?? o.item_id; return id ? !inv().has(id) : o.id === hidden; },
   };
 }
+let shownTorch: boolean | null | undefined;
+function moveTorch(): void {
+  const lit = torchLit(), b = $("torch");
+  if (lit === shownTorch && b.hidden === (lit === null)) return;
+  shownTorch = lit; b.hidden = lit === null; b.setAttribute("aria-pressed", String(!!lit));
+  const label = T(lit ? "hud.torch_off" : "hud.torch_on"); b.setAttribute("aria-label", label); b.title = `${label} (F)`;
+}
 function moveDots(): void {
   const { player, suspects, room_id } = game.scene!, map = $("map");
   if (map.hidden) return;
@@ -140,6 +147,7 @@ export function listen(): void {
     if (e.code === "KeyC") openNotebook(refresh);
     else if (e.code === "KeyQ") accuse(); // la touche A d'un clavier français
     else if (e.key.toLowerCase() === "m") openMap();
+    else if (e.code === "KeyF") toggleTorch();
     else if (/^Digit[1-9]$/.test(e.code)) { const it = inv().evidence()[Number(e.code[5]) - 1]; if (it) openEvidence(it.id); }
     else if (e.code === "Escape") { e.preventDefault(); openSettings(); } // sinon la même touche referme aussitôt la fenêtre
   });

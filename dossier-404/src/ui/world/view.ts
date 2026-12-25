@@ -9,9 +9,12 @@ import { content } from "../app.ts";
 import { figureImage, image, objectImage, spot } from "../images.ts";
 import { Pen, shade, speck } from "./pen.ts";
 import type { Ctx } from "./pen.ts";
+import type { Mood } from "../../schemas/moods.ts";
+import { Ambience } from "./ambience.ts";
+import type { Light } from "./ambience.ts";
 
 export type Mark = "new" | "talk" | "done";
-export type Frame = { seconds: number; near: Target | null; glint: (o: RoomObject) => boolean; mark: (suspectId: string) => Mark; visited: (roomId: string) => boolean; calm: boolean; zoom: number; /** part de la largeur cachée par un panneau à droite */ shift: number; /** part de la hauteur cachée par un panneau en bas */ lift: number; /** lampe éteinte par le joueur */ off: (o: RoomObject) => boolean };
+export type Frame = { seconds: number; near: Target | null; glint: (o: RoomObject) => boolean; mark: (suspectId: string) => Mark; visited: (roomId: string) => boolean; calm: boolean; zoom: number; /** part de la largeur cachée par un panneau à droite */ shift: number; /** part de la hauteur cachée par un panneau en bas */ lift: number; /** lampe éteinte par le joueur */ off: (o: RoomObject) => boolean; /** lumières, ombres et météo */ effects: boolean; /** lampe de poche : direction visée, ou null */ torch: number | null };
 type Thing = { kind: string; x: number; y: number; w: number; h: number };
 const { sheet, fixtures } = content.sprites, FACE = 96; // points par case dans les textures
 
@@ -20,9 +23,18 @@ const canvasOf = (w: number, h: number) => { const c = document.createElement("c
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
 
+/** Cet appareil ne suit pas : plus de lumières jusqu'à la fin de la visite */
+let weak = false;
+
 export class View {
   readonly canvas: HTMLCanvasElement;
-  readonly #c: Ctx;
+  /** là où l'on dessine : l'écran, ou une feuille transparente que les lumières reprennent */
+  #c: Ctx;
+  readonly #screen: Ctx;
+  readonly #back = canvasOf(1, 1);
+  #amb: Ambience | null = null;
+  #effects = false;
+  #panes: { x: number; y: number }[] = [];
   readonly #case: Plan;
   readonly #size: { w: number; h: number };
   readonly #reveal = new Map<string, number>();
@@ -35,10 +47,11 @@ export class View {
   #cam: { x: number; y: number; zoom: number } | null = null;
   #steps = new Map<string, { x: number; y: number; d: number }>();
   #time = 0;
+  readonly #mood: Mood;
   #zoom = 1;
 
   constructor(canvas: HTMLCanvasElement, c: Plan) {
-    this.canvas = canvas; this.#c = canvas.getContext("2d", { alpha: false })!; this.#case = c;
+    this.canvas = canvas; this.#c = this.#screen = canvas.getContext("2d", { alpha: false })!; this.#case = c; this.#mood = content.moods[c.ambience.mood]!;
     this.#size = { w: Math.max(...c.rooms.map((r) => r.x + r.w)) + 1, h: Math.max(...c.rooms.map((r) => r.y + r.h)) + 1 };
     this.resize();
   }
@@ -52,26 +65,27 @@ export class View {
     this.#cell = Math.min(96, Math.max(44, Math.min(w / (w < 700 ? 7.6 : 17), h / (h < 500 ? 6.4 : 9.6))));
     // Le décor tient dans environ douze millions de points, même sur un petit appareil
     const unit = Math.round(Math.min(this.#cell * this.#dpr, 120, Math.sqrt(12e6 / (this.#size.w * this.#size.h))));
-    if (unit !== this.#unit) { this.#unit = unit; this.#paint(); }
-    this.#pace = { n: 0, time: 0, slow: 0, before: 0, done: this.#dpr <= 1 };
+    if (unit !== this.#unit) { this.#unit = unit; this.#paint(); this.#amb?.floor(this.#floor); }
+    this.#pace = { n: 0, time: 0, slow: 0, before: 0, done: false, weak: 0 };
   }
-  #pace = { n: 0, time: 0, slow: 0, before: 0, done: false };
+  #pace = { n: 0, time: 0, slow: 0, before: 0, done: false, weak: 0 };
   /** Appareil trop lent : l'image est dessinée un peu moins fine, pour rester fluide. Si cela n'y change rien
-   *  (téléphone en économie d'énergie, limité à 30 images par seconde), la finesse d'origine revient. */
+   *  (téléphone en économie d'énergie, limité à 30 images par seconde), la finesse d'origine revient.
+   *  Les lumières supportent une image plus grossière ; si cela rame encore, le jeu revient au dessin simple. */
   adapt(seconds: number): void {
-    const p = this.#pace;
-    if (p.done || seconds >= 0.1) return;
+    const p = this.#pace, rich = this.lit, least = rich ? 0.6 : 1;
+    if (p.done || (seconds >= 0.1 && !rich)) return;
     p.n++; p.time += seconds;
     if (p.time < 1.5) return;
-    const mean = p.time / p.n; p.n = p.time = 0;
+    const mean = p.time / p.n, full = Math.min(2, window.devicePixelRatio || 1); p.n = p.time = 0;
+    if (rich && mean > 0.045 && (p.before ? mean > p.before * 0.9 : this.#dpr <= least)) { if (++p.weak > 1 || p.before) { weak = true; this.#fine(full); this.#pace = { ...p, before: 0, slow: 0, done: full <= 1 }; return; } }
     if (p.before) {
-      if (mean > p.before * 0.9) { this.#fine(Math.min(2, window.devicePixelRatio || 1)); p.done = true; return; }
+      if (mean > p.before * 0.9) { this.#fine(full); p.done = true; return; }
       p.before = 0;
     }
     p.slow = mean > 0.028 ? p.slow + 1 : 0;
-    if (p.slow < 2) return;
-    p.slow = 0; p.before = mean; this.#fine(Math.max(1, this.#dpr * 0.75));
-    if (this.#dpr <= 1) p.done = true;
+    if (p.slow < 2 || this.#dpr <= least) return;
+    p.slow = 0; p.before = mean; this.#fine(Math.max(least, this.#dpr * 0.75));
   }
   #fine(dpr: number): void {
     this.#dpr = dpr; this.canvas.width = Math.round(this.canvas.clientWidth * dpr); this.canvas.height = Math.round(this.canvas.clientHeight * dpr);
@@ -80,7 +94,7 @@ export class View {
   /** Assemble le sol, les murs, les portes et tout ce qui ne dépasse pas ; à refaire quand les images sont arrivées */
   #paint(): void {
     const { w, h } = this.#size, u = this.#unit, { rooms, ambience } = this.#case;
-    this.#floor = canvasOf(w * u, h * u); this.#sconces = [];
+    this.#floor = canvasOf(w * u, h * u); this.#sconces = []; this.#panes = [];
     const c = this.#floor.getContext("2d")!, p = new Pen(c);
     c.scale(u, u); c.imageSmoothingQuality = "high";
     p.rect(0, 0, w, h, shade(rooms[0]!.look.dark, -0.45));
@@ -97,7 +111,7 @@ export class View {
       const covered = south.objects.some((o) => (o.solid || onWall(o.kind)) && o.y === south.y && x >= o.x && x < o.x + o.w), beside = this.#isDoor(x - 1, y) || this.#isDoor(x + 1, y);
       if (covered || beside || south.outdoor || (x - south.x) % 3 !== 1) continue;
       const thing = { kind: ambience.weather === "none" ? fixtures.sconce : fixtures.window, x, y: y + 1, w: 1, h: 1 };
-      if (thing.kind === fixtures.sconce) this.#sconces.push(thing);
+      if (thing.kind === fixtures.sconce) this.#sconces.push(thing); else this.#panes.push({ x, y: y + 1 });
       this.#put(c, thing);
     }
     for (const r of rooms) {
@@ -123,7 +137,16 @@ export class View {
     else { c.fillStyle = "rgba(245,233,206,.12)"; c.fillRect(o.x + 0.1, o.y + 0.1, o.w - 0.2, o.h - 0.2); }
   }
   /** À appeler quand les images sont prêtes */
-  repaint(): void { this.#paint(); }
+  repaint(): void {
+    this.#paint();
+    if (!this.#amb && !weak) try { this.#amb = new Ambience(this.#case, this.#size, this.#mood, this.#panes, (o) => -(spot(o)?.[1] ?? -0.5) - 0.2); } catch (e) { console.warn(e); }
+    this.#amb?.floor(this.#floor);
+  }
+  /** Les lumières sont-elles affichées ? */
+  get lit(): boolean { return this.#effects && !weak && !!this.#amb && !this.#amb.lost; }
+  /** Un lieu où le détective sort sa lampe de poche */
+  get dark(): boolean { return this.#mood.torch; }
+  close(): void { this.#amb?.close(); this.#amb = null; }
 
   #roomAt(x: number, y: number): Room | undefined { return this.#case.rooms.find((r) => inside({ x, y }, r)); }
   #isDoor(x: number, y: number): boolean { return this.#case.rooms.some((r) => r.doors.some((d) => d.x === x && d.y === y)); }
@@ -162,15 +185,18 @@ export class View {
   draw(scene: Scene, f: Frame): void {
     if (!f.calm) this.#time += f.seconds;
     this.#follow(scene, f);
-    const c = this.#c, o = this.#origin(), t = this.#time, p = new Pen(c);
+    this.#effects = f.effects;
+    const rich = this.lit ? this.#amb : null, wide = this.canvas.clientWidth, high = this.canvas.clientHeight;
+    if (rich) { if (this.#back.width !== this.canvas.width || this.#back.height !== this.canvas.height) { this.#back.width = this.canvas.width; this.#back.height = this.canvas.height; } this.#c = this.#back.getContext("2d")!; } else this.#c = this.#screen;
+    let c = this.#c; const o = this.#origin(), t = this.#time; let p = new Pen(c);
     c.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0);
-    c.fillStyle = shade(this.#case.rooms[0]!.look.dark, -0.6); c.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
+    if (rich) c.clearRect(0, 0, wide, high); else { c.fillStyle = shade(this.#case.rooms[0]!.look.dark, -0.6); c.fillRect(0, 0, wide, high); }
     c.translate(o.x, o.y); c.scale(o.k, o.k);
-    c.drawImage(this.#floor, 0, 0, this.#size.w, this.#size.h);
+    if (!rich) c.drawImage(this.#floor, 0, 0, this.#size.w, this.#size.h);
     const { player } = scene;
     // Halo du joueur, au sol
-    const halo = c.createRadialGradient(player.x, player.y, 0.1, player.x, player.y, 1.5); halo.addColorStop(0, "rgba(255,205,120,.30)"); halo.addColorStop(1, "rgba(255,205,120,0)"); p.oval(player.x, player.y, 1.5, 1.1, halo);
-    if (f.near) this.#outline(p, scene, f.near, t);
+    if (!rich) { const halo = c.createRadialGradient(player.x, player.y, 0.1, player.x, player.y, 1.5); halo.addColorStop(0, "rgba(255,205,120,.30)"); halo.addColorStop(1, "rgba(255,205,120,0)"); p.oval(player.x, player.y, 1.5, 1.1, halo); }
+    if (f.near && !rich) this.#outline(p, scene, f.near, t);
     // Du fond vers l'avant
     const things: { y: number; paint: () => void }[] = [], left = -o.x / o.k - 1, top = -o.y / o.k - 1, right = left + this.canvas.clientWidth / o.k + 2, bottom = top + this.canvas.clientHeight / o.k + 3;
     for (const r of this.#case.rooms) {
@@ -187,9 +213,17 @@ export class View {
     for (const s of scene.suspects) person(s.id, this.#case.suspects.find((x) => x.id === s.id)!.figure, s);
     person("", undefined, player);
     for (const x of things.sort((a, b) => a.y - b.y)) x.paint();
-    this.#lights(scene, f, o, t);
-    this.#weather(scene, p, t);
-    if (!f.calm) this.#dust(p, scene, t);
+    if (rich) {
+      this.#shine(scene, f, o, t, rich);
+      this.#c = c = this.#screen; p = new Pen(c);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(rich.canvas, 0, 0); c.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0); c.translate(o.x, o.y); c.scale(o.k, o.k);
+      for (const b of this.#bugs(scene, t)) { const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, 0.14); g.addColorStop(0, `rgba(240,255,170,${b.a})`); g.addColorStop(0.3, `rgba(200,240,110,${b.a * 0.5})`); g.addColorStop(1, "rgba(180,230,90,0)"); p.oval(b.x, b.y, 0.14, 0.14, g); }
+      if (f.near) this.#outline(p, scene, f.near, t);
+    } else {
+      this.#lights(scene, f, o, t);
+      this.#weather(scene, p, t);
+      if (!f.calm) this.#dust(p, scene, t);
+    }
     for (const r of this.#case.rooms) if (r.id === scene.room_id) for (const x of r.objects) if (f.glint(x)) this.#glint(p, x, t);
     for (const s of scene.suspects) if ((this.#reveal.get(s.room_id) ?? 0) > 0.4 && s.room_id === scene.room_id) this.#bubble(p, s.x, s.y - 1.5 + (f.calm ? 0 : Math.sin(t * 2 + s.x) * 0.03), f.mark(s.id));
   }
@@ -228,6 +262,35 @@ export class View {
     if (mark === "talk") for (const d of [-0.11, 0, 0.11]) p.oval(x + d, y - 0.03, 0.032, 0.032, ink);
     if (mark === "done") p.line([x - 0.09, y - 0.03, x - 0.02, y + 0.05, x + 0.11, y - 0.1], "#2f6b4c", 0.05);
     if (mark === "new") { p.line([x, y - 0.13, x, y - 0.02], ink, 0.055); p.oval(x, y + 0.07, 0.034, 0.034, ink); }
+  }
+
+  /** Les lucioles du jardin */
+  #bugs(scene: Scene, t: number): { x: number; y: number; a: number }[] {
+    const r = this.#case.rooms.find((x) => x.id === scene.room_id)!;
+    if (!r.outdoor || !this.#mood.fireflies) return [];
+    return Array.from({ length: this.#mood.fireflies }, (_, i) => ({ x: r.x + 0.5 + speck(i, 31) * (r.w - 1) + Math.sin(t * (0.3 + speck(i, 32) * 0.3) + i) * 1.1, y: r.y + 0.5 + speck(i, 33) * (r.h - 1) + Math.cos(t * (0.25 + speck(i, 34) * 0.3) + i * 2) * 0.7, a: Math.max(0, Math.sin(t * (0.7 + speck(i, 35) * 0.6) + i * 2.4)) ** 0.7 }));
+  }
+  /** Un double éclair doux toutes les douze secondes environ ; aucun si le joueur demande moins d'animations */
+  #flash(t: number): number { const s = (t + 7) % 12; return Math.exp(-s * 5) * 0.75 + (s > 0.55 ? Math.exp(-(s - 0.55) * 2.4) * 0.5 : 0); }
+  #shine(scene: Scene, f: Frame, o: { x: number; y: number; k: number }, t: number, amb: Ambience): void {
+    const M = this.#mood, lights: Light[] = [], vec = (hex: string) => rgb(hex).split(",").map((v) => (Number(v) / 255) ** 1.25) as [number, number, number];
+    for (const r of this.#case.rooms) {
+      const to = r.id === scene.room_id ? 1 : f.visited(r.id) ? 0.42 : 0.03, now = this.#reveal.get(r.id) ?? to, v = now + (to - now) * (f.calm ? 1 : 1 - Math.exp(-4 * f.seconds)); this.#reveal.set(r.id, v);
+      if (v < 0.04) continue;
+      for (const x of [...r.objects.filter((x) => !f.off(x)), ...this.#sconces.filter((x) => inside(x, r))]) {
+        const g = content.lights[x.kind]; if (!g) continue;
+        const live = g.flicker && !f.calm ? 0.86 + Math.sin(t * 9 + x.x) * 0.07 + Math.sin(t * 23 + x.y) * 0.05 + Math.sin(t * 3.1 + x.x * 3) * 0.05 : 1;
+        lights.push({ x: x.x + x.w / 2, y: x.y + x.h - 0.35 - g.height * 0.55, r: g.radius * 1.75, color: vec(g.color), a: 1.25 * live, skip: Math.max(x.w, x.h) / 2 + 0.25, bulb: 0.75 * live, up: g.height * 0.5 });
+      }
+      if (!r.outdoor) for (let i = 0, n = Math.max(1, Math.round(r.w / 8)); i < n; i++) lights.push({ x: r.x + (r.w * (i + 0.5)) / n, y: r.y + r.h * 0.45, r: Math.max(6, r.w * 0.75), color: [1, 0.72, 0.42], a: 0.42, skip: 9 });
+    }
+    const me = scene.player;
+    if (f.torch !== null) lights.push({ x: me.x + Math.cos(f.torch) * 0.2, y: me.y - 0.15 + Math.sin(f.torch) * 0.2, r: 8.5, color: [1, 0.93, 0.76], a: 1.5, skip: 0.45, dir: f.torch, cone: 0.86 });
+    lights.push({ x: me.x, y: me.y - 0.2, r: 3, color: [1, 0.82, 0.58], a: f.torch === null ? 0.75 : 0.5, skip: 0.6 });
+    const { beacon } = this.#case.ambience;
+    if (beacon) lights.push({ x: beacon.x, y: beacon.y, r: beacon.radius, color: [1, 0.95, 0.78], a: 2.6, skip: 1.2, dir: f.calm ? 2.4 : t * 0.55, cone: 0.955, bulb: 1 });
+    for (const b of this.#bugs(scene, t)) lights.push({ x: b.x, y: b.y, r: 1.4, color: [0.8, 0.9, 0.4], a: b.a * 0.32, skip: 9 });
+    amb.render(this.#back, { x: o.x, y: o.y, k: o.k, dpr: this.#dpr, w: this.canvas.clientWidth, h: this.canvas.clientHeight }, { t, lights, people: [me, ...scene.suspects], reveal: (id) => this.#reveal.get(id) ?? 0, me, flash: M.storm && !f.calm ? this.#flash(t) : 0, calm: f.calm });
   }
 
   /** Une carte de lumière à faible résolution, multipliée au décor : sombre partout, chaude près des lampes */
