@@ -31,6 +31,20 @@ const produit = (h: Hasard, nb: number): Variante => { const l = Array.from({ le
 const scientifique = (texte: string, m: number, k: number): Variante => { const E = (x: number, e: number) => `$${n(r(x))} \\times 10^{${e}}$`; return { e: `Donner l'écriture scientifique de $${texte}$.`, a: `$${gras(`${n(m)} \\times 10^{${k}}`)}$`, qcm: [{ text: E(m, k), correct: true }, { text: E(m * 10, k - 1) }, { text: E(m, -k) }, { text: E(m / 10, k + 1) }] }; };
 const mantisse = (h: Hasard) => h.entier(1, 9) + h.entier(11, 99) / 100;
 
+/** La courbe de 26.9 avec d'autres relevés : la température cherchée est sur une ligne du quadrillage et n'est atteinte qu'une fois. */
+const temperature = (h: Hasard): Variante => {
+  const H = [6, 8, 10, 12, 14, 16], [T, i] = h.parmi([[10, 1], [10, 2], [10, 3], [10, 4], [15, 1], [15, 2], [15, 3], [15, 4], [20, 3], [20, 4]] as const), v = Array<number>(6).fill(T);
+  const haut = Math.min(5, Math.floor((25 - T) / (5 - i))), bas = Math.min(6, Math.floor((T - 1) / i));
+  for (let k = i + 1; k < 6; k++) v[k] = v[k - 1]! + h.entier(2, haut);
+  for (let k = i - 1; k >= 0; k--) v[k] = v[k + 1]! - h.entier(2, bas);
+  const x = (k: number) => 90 + 50 * k, y = (t: number) => 220 - 8 * t, mot = (a: number, b: number, ancre: string, t: string | number, plus = "") => `<text x="${a}" y="${b}" style="font-size:10px;text-anchor:${ancre}"${plus}>${t}</text>`;
+  const axeY = [0, 5, 10, 15, 20, 25].map((t) => (t ? `<line x1="46" y1="${y(t)}" x2="370" y2="${y(t)}" class="grid-line"/>` : "") + mot(38, y(t) + 4, "end", t)).join("");
+  const axeX = H.map((u, k) => `<line x1="${x(k)}" y1="220" x2="${x(k)}" y2="225" class="stroke"/>${mot(x(k), 240, "middle", `${u}h`)}`).join("");
+  const courbe = `<polyline fill="none" stroke="var(--brique)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${v.map((t, k) => `${x(k)},${y(t)}`).join(" ")}"/>${v.map((t, k) => `<circle cx="${x(k)}" cy="${y(t)}" r="3.5" fill="var(--brique)"/>`).join("")}`;
+  const f = `<svg viewBox="0 0 380 260" xmlns="http://www.w3.org/2000/svg" style="height:auto;width:100%;max-width:640px;display:block;margin:.4rem auto"><path d="M50 20V220H370" class="stroke" style="stroke-width:1.4"/>${axeY}${axeX}${mot(210, 256, "middle", "Heure", ' class="it"')}${mot(14, 120, "middle", "°C", ' class="it" transform="rotate(-90,14,120)"')}${courbe}</svg>`;
+  return { e: `D'après le graphique, à quelle heure la température atteint-elle $${T}$ °C ?`, f, a: `On lit : la courbe atteint $${T}$ °C à $${gras(`${H[i]}\\text{ h}`)}$.`, rep: [String(H[i])] };
+};
+
 const V: Record<string, Fabrique> = {
   "1.3": (h) => { const a = h.entier(5, 19), b = h.sauf(3, 19, a); return calc(`-${a} + ${b}`, b - a); },
   "1.4": (h) => moyenne(h, 4),
@@ -121,6 +135,7 @@ const V: Record<string, Fabrique> = {
   "26.5": (h) => premiers(h, [42, 70, 30, 66, 105, 63, 110]),
   "26.7": (h) => { const k = h.entier(2, 4), a = k + h.entier(1, 4), b = h.entier(1, 9), c = h.entier(1, 5); return { e: `Développer et réduire : $${a}x + ${b} - ${k}(x + ${c})$.`, a: `$${a}x + ${b} - ${k}x - ${k * c} = ${gras(aff(a - k, b - k * c))}$`, rep: [net(aff(a - k, b - k * c))] }; },
   "26.8": (h) => depart(h, "Léa"),
+  "26.9": temperature,
   "27.1": (h) => { const [t, d, mot] = h.parmi([[50, 2, "la moitié"], [25, 4, "un quart"], [10, 10, "un dixième"], [20, 5, "un cinquième"]] as const), b = d * 10 * h.entier(1, 6), q = b / d; return val(`Un objet passe de $${b}$ € à $${b + q}$ €. Pourcentage d'augmentation ?`, t, `Augmentation : $${b + q} - ${b} = ${q}$ €, c'est ${mot} de $${b}$ €.`, "%"); },
   "27.2": (h) => { const d = h.entier(5, 30); return val(`$${3 * d}$ km en $45$ min. Distance en $15$ min ?`, d, `$45 \\div 3 = 15$, donc $${3 * d} \\div 3$`, "km"); },
   "27.3": (h) => { const d = h.entier(5, 30); return val(`$${3 * d}$ km en $45$ min. Vitesse moyenne en km/h ?`, 4 * d, `$${d}$ km en $15$ min.<br>$${d} \\times 4$`, "km/h"); },
