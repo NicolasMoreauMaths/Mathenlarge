@@ -26,7 +26,7 @@ export function rubble(page: HTMLElement): { el: HTMLElement; stop: () => void }
   heap.flat.solid({ x: wide / 2, y: -1, w: wide * 3, h: 2, mass: 0 });
   const from = { x: wide * (w > hh ? 0.37 : 0.5), y: 5 };
   for (let i = 0; i < 16; i++) {
-    const shell = i % 2 === 0, size = shell ? 0.5 + (i % 3) * 0.16 : 0.95, piece = h("div", { class: shell ? "chip" : "scrap", style: `width:${size * u}px;height:${size * u}px` }, shell ? null : icon(SCRAP[(i >> 1) % SCRAP.length]!));
+    const shell = i % 2 === 0, size = shell ? 0.5 + (i % 3) * 0.16 : 0.95, piece = h("div", { class: shell ? "shard" : "scrap", style: `width:${size * u}px;height:${size * u}px` }, shell ? null : icon(SCRAP[(i >> 1) % SCRAP.length]!));
     el.append(piece);
     const t = heap.add({ x: from.x, y: from.y, w: size, h: size, round: !shell, mass: 1, el: piece, bounce: 0.42, angle: i }), a = Math.PI * (0.12 + 0.76 * (i / 15));
     // Les débris ne se cognent pas entre eux : ils partent tous du même point.
