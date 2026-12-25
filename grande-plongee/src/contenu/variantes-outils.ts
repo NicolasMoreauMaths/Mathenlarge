@@ -2,7 +2,7 @@
 // Aucune question n'est écrite ici : voir variantes-communes.ts, 3e-variantes.ts et 4e-variantes.ts.
 import type { Hasard } from "../moteur/hasard.ts";
 
-export interface Variante { e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; juge?: (reponse: string) => boolean }
+export interface Variante { e: string; a: string; d?: string; rep?: string[]; qcm?: { text: string; correct?: boolean }[]; f?: string; apres?: string; juge?: (reponse: string) => boolean }
 export type Fabrique = (h: Hasard) => Variante;
 
 /** Écriture française d'un nombre, dans une formule : 3.5 → 3{,}5 et 12000 → 12\,000 */

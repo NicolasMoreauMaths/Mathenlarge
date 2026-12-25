@@ -11,6 +11,7 @@ export function valeurProduit(s: string): number | undefined {
 const fraction = (s: string): [number, number] | undefined => { const m = s.replace(/[\s\u00a0\u202f]/g, "").replace(/−/g, "-").match(/^(-?\d+)\/(\d+)$/); return m && Number(m[2]) ? [Number(m[1]), Number(m[2])] : undefined; };
 export function estJuste(q: Brute, s: string): boolean {
   if (q.juge) return q.juge(s.trim());
+  if (q.dec && /[/:]/.test(s)) return false; // on attend un nombre, pas le calcul recopié (7/2 pour 7 ÷ 2)
   if (/facteurs premiers/i.test(q.e) && q.rep?.length) { const but = valeurProduit(q.rep[0]!); if (but !== undefined) return valeurProduit(s) === but; }
   if (isCorrect(q, s)) return true; const f = q.egales ? fraction(s) : undefined;
   return !!f && !!q.rep?.some((r) => { const g = fraction(r); return g && f[0] * g[1] === g[0] * f[1]; });
