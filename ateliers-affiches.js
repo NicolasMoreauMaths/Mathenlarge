@@ -107,10 +107,17 @@
                 + '<span class="do-perso p2">' + img('dossier-404-detective-calm.webp') + '</span>'
         },
         'bureau-de-controle': {
-            scene: '<span class="bu-guichet"><span class="bu-visiteur v1">' + img('bureau-visiteur-2.svg') + '</span><span class="bu-visiteur v2">' + img('bureau-visiteur-5.svg') + '</span></span>'
-                + '<span class="bu-comptoir"></span>'
-                + '<span class="bu-copie c1"><i></i><i></i><i></i><b class="ok">VALIDÉ</b></span><span class="bu-copie c2"><i></i><i></i><i></i><b class="non">REFUSÉ</b></span>'
-                + '<svg class="bu-tampon" viewBox="0 0 60 70" aria-hidden="true"><path d="M22 34Q14 8 30 6Q46 8 38 34Z" fill="#8a4f2a"/><path d="M12 34H48V46H12Z" fill="#c58b1a"/><path d="M6 46H54V60H6Z" fill="#39413f"/><path d="M26 13Q23 20 25 28" class="reflet"/></svg>'
+            // Le chat oublie de distribuer sur le 3 ; la copie du robot est juste
+            titre: '<span class="t-bureau">Bureau de Contrôle des Maths</span>',
+            scene: '<span class="bu-scene">' + img('bureau-guichet.webp', 'bu-fond')
+                + '<span class="bu-vitre">' + [['v1', 'chat'], ['v2', 'robot']].map(function (v) {
+                    return '<span class="bu-visiteur ' + v[0] + '">' + img('bureau-' + v[1] + '-attend.webp', 'attend') + img('bureau-' + v[1] + '-reagit.webp', 'reagit') + '</span>';
+                }).join('') + '</span>'
+                + [['c1', '4(x + 3)', '<i></i>= 4x + 3', 'refuse'], ['c2', '5(x + 2)', '= 5x + 10', 'valide']].map(function (c) {
+                    return '<span class="bu-copie ' + c[0] + '">' + img('bureau-dossier.webp', 'papier') + '<b>' + c[1] + '</b><b>' + c[2] + '</b>'
+                        + img('bureau-marque-' + c[3] + '.webp', 'marque') + (c[0] === 'c1' ? img('bureau-surligneur.webp', 'feutre') : '') + '</span>';
+                }).join('')
+                + img('bureau-tampon-valide.webp', 'bu-tampon oui') + img('bureau-tampon-refuse.webp', 'bu-tampon non') + '</span>'
         },
         'click-maths': {
             scene: img('click-maths-jour.webp', 'cl-jour') + img('click-maths-nuit.webp', 'cl-nuit')
