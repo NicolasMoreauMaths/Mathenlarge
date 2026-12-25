@@ -107,6 +107,13 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
+    # Summit Σ : en cours de fabrication. Seul le jeu construit sera publié,
+    # pas ses sources, ses tests ni son atelier (le robot qui vérifie les salles).
+    'summit-sigma/src',
+    'summit-sigma/tests',
+    'summit-sigma/atelier',
+    'summit-sigma/node_modules',
+    'summit-sigma/.tmp',
     # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
 }
@@ -157,6 +164,10 @@ FICHIERS_EXCLUS = {
     'grande-plongee/package-lock.json',
     'grande-plongee/tsconfig.json',
     'grande-plongee/.gitignore',
+    'summit-sigma/package.json',  # fabrication de Summit Σ
+    'summit-sigma/package-lock.json',
+    'summit-sigma/tsconfig.json',
+    'summit-sigma/.gitignore',
     'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
     'echecs-3d/package-lock.json',
     'echecs-3d/.gitignore',
