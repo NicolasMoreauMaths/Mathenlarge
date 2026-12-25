@@ -135,7 +135,7 @@
         "derivation": { "op": "product", "facts": ["marches", "droite"] },
         "also_needed": ["haut"],
         "wrong": "La grille reste fermée. Combien de marches ? Combien de pas vers la droite pour chacune ?",
-        "mission": "Il reste 3 marches jusqu'au palier : 40 pas à droite, puis 30 vers le haut, à chaque fois. La première est déjà écrite."
+        "mission": "Monte les marches qui te séparent du palier."
       },
       "stage": {
         "backdrop": "escalier",
@@ -167,16 +167,7 @@
         ]
       },
       "available_blocks": ["when_flag", "change_x", "change_y"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "change_x", "args": { "dx": 40 } }, { "op": "change_y", "args": { "dy": 30 } }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -207,10 +198,7 @@
             ]
           }
         ],
-        "structure": [
-          { "type": "requires", "any_of": ["change_x"], "min": 3, "feedback": "Trois marches : il faut trois fois « ajouter à x »." },
-          { "type": "requires", "any_of": ["change_y"], "min": 3, "feedback": "Trois marches : il faut trois fois « ajouter à y »." }
-        ]
+        "structure": [{ "type": "requires", "any_of": ["change_y"], "min": 1, "feedback": "Une marche, ça avance et ça monte." }]
       },
       "graduated_hints": [
         {
@@ -219,13 +207,13 @@
           "text": "Il te faut la taille d'une marche et le nombre de marches. Une des deux informations se cache dans la poussière.",
           "cost": 0
         },
-        { "tier": 2, "about": "méthode", "text": "Le script de départ monte déjà une marche. Lance-le : combien en reste-t-il ?", "cost": 4 },
         {
-          "tier": 3,
-          "about": "script",
-          "text": "Recopie les deux blocs de la première marche, puis encore une fois. Même ordre, mêmes nombres.",
-          "cost": 8
-        }
+          "tier": 2,
+          "about": "méthode",
+          "text": "Commence par une seule marche : quels blocs te font aller à droite, puis monter ? Lance la scène pour vérifier.",
+          "cost": 4
+        },
+        { "tier": 3, "about": "script", "text": "Une marche, c'est deux blocs. Combien de fois faut-il la refaire ?", "cost": 8 }
       ],
       "par_block_count": 7,
       "gags": ["banane", "trappe"],
@@ -247,10 +235,10 @@
         {
           "id": "six-marches",
           "title": "Six marches d'un coup",
-          "text": "Tu repars d'en bas : 6 marches ! Croquis te prête la boucle « répéter ». Avec elle, une seule marche suffit.",
+          "text": "Tu repars d'en bas : 6 marches ! Croquis te prête un bloc tout neuf pour économiser tes forces.",
           "ban": [],
           "lend": ["repeat"],
-          "max_blocks": 4,
+          "max_blocks": 5,
           "patch": { "actors": { "hero": { "x": -200, "y": -120 } } },
           "solution_ast": {
             "scripts": [
@@ -272,7 +260,7 @@
         {
           "id": "marche-et-tourne",
           "title": "Marche et tourne",
-          "text": "Reprends l'escalier d'en bas : 6 marches ! Croquis te prête la boucle, mais « ajouter à x » et « ajouter à y » sont confisqués. Six blocs en tout.",
+          "text": "Reprends l'escalier d'en bas : 6 marches ! Croquis te prête la boucle, mais « ajouter à x » et « ajouter à y » sont confisqués.",
           "ban": ["change_x", "change_y"],
           "lend": ["repeat", "move_steps", "turn_left", "turn_right"],
           "max_blocks": 6,
@@ -381,9 +369,15 @@
             "type": "shake",
             "hits": 5,
             "noise": "BONG !",
-            "hidden_text": "Mode d'emploi : tourner la manivelle, puis demander la LIVRAISON."
+            "hidden_text": "Un tour de manivelle ? Envoyez MANIVELLE. Tout est payé ? Alors demandez la LIVRAISON."
           },
-          "reveals": [{ "id": "livraison", "value": "LIVRAISON", "evidence": "tourner la manivelle, puis demander la LIVRAISON" }]
+          "reveals": [
+            {
+              "id": "livraison",
+              "value": "LIVRAISON",
+              "evidence": "Un tour de manivelle ? Envoyez MANIVELLE. Tout est payé ? Alors demandez la LIVRAISON."
+            }
+          ]
         }
       ],
       "unlock": {
@@ -393,7 +387,7 @@
         "derivation": { "op": "quotient", "facts": ["prix", "par-tour"] },
         "also_needed": ["livraison"],
         "wrong": "Le distributeur fait « tss ». Combien de fois 2 jetons pour arriver au prix ?",
-        "mission": "Un tour de manivelle est déjà écrit. Fais-en 6 avec la boucle « répéter », puis envoie le message LIVRAISON."
+        "mission": "Paie la cape au prix exact, puis fais-la livrer."
       },
       "stage": {
         "backdrop": "atelier-gadgets",
@@ -435,12 +429,7 @@
       "available_blocks": ["when_flag", "repeat", "broadcast", "wait"],
       "starter_ast": {
         "scripts": [
-          {
-            "id": "hero-principal",
-            "actor": "hero",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "broadcast", "args": { "message": "MANIVELLE" } }, { "op": "wait", "args": { "seconds": 1 } }]
-          },
+          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] },
           {
             "id": "distributeur",
             "actor": "hero",
@@ -457,11 +446,7 @@
             "actor": "hero",
             "hat": { "op": "when_flag" },
             "body": [
-              {
-                "op": "repeat",
-                "args": { "times": 6 },
-                "body": [{ "op": "broadcast", "args": { "message": "MANIVELLE" } }, { "op": "wait", "args": { "seconds": 1 } }]
-              },
+              { "op": "repeat", "args": { "times": 6 }, "body": [{ "op": "broadcast", "args": { "message": "MANIVELLE" } }] },
               { "op": "broadcast", "args": { "message": "LIVRAISON" } }
             ]
           },
@@ -494,12 +479,7 @@
           }
         ],
         "structure": [
-          {
-            "type": "nested",
-            "inside": "repeat",
-            "any_of": ["broadcast"],
-            "feedback": "Un tour de manivelle se répète : ses blocs vont dans le creux de la boucle."
-          }
+          { "type": "max_blocks", "count": 5, "feedback": "Ton script est trop long : 5 blocs au plus. Regarde bien, quelque chose s'y répète." }
         ]
       },
       "graduated_hints": [
@@ -512,17 +492,17 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "La boucle a un creux, comme une bouche : tout ce qu'elle avale est rejoué à chaque tour. Que doit-elle avaler ?",
+          "text": "Commence par un seul tour de manivelle, et lance la scène. Quel bloc permet de le refaire sans le recopier ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Place « répéter » autour des deux blocs déjà écrits et règle le nombre de tours. La LIVRAISON vient après, en dehors du creux.",
+          "text": "Le creux de « répéter » contient ce qui revient à chaque tour. La livraison, elle, ne se demande qu'une fois : dedans ou dehors ?",
           "cost": 8
         }
       ],
-      "par_block_count": 5,
+      "par_block_count": 4,
       "gags": ["enclume", "sieste"],
       "verdicts": {
         "success": {
@@ -549,13 +529,6 @@
           "solution_ast": {
             "scripts": [
               {
-                "id": "distributeur",
-                "actor": "hero",
-                "hat": { "op": "when_receive", "args": { "message": "MANIVELLE" } },
-                "locked": true,
-                "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }]
-              },
-              {
                 "id": "defi",
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
@@ -574,6 +547,13 @@
                   { "op": "wait", "args": { "seconds": 1 } },
                   { "op": "broadcast", "args": { "message": "LIVRAISON" } }
                 ]
+              },
+              {
+                "id": "distributeur",
+                "actor": "hero",
+                "hat": { "op": "when_receive", "args": { "message": "MANIVELLE" } },
+                "locked": true,
+                "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }]
               }
             ]
           }
@@ -582,7 +562,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Compter les jetons",
-          "text": "Le distributeur garde les jetons de la veille. Vide la boîte « jetons », fais 6 tours qui ajoutent 2 jetons chacun, puis envoie LIVRAISON.",
+          "text": "Plus de manivelle ! La boîte « jetons » est à toi, avec les jetons de la veille dedans. Mets-y le prix exact, 2 jetons à la fois, puis demande la LIVRAISON.",
           "ban": [],
           "structure": [
             {
@@ -813,7 +793,7 @@
         "derivation": { "op": "product", "facts": ["neuf", "trois"] },
         "also_needed": ["repeter", "entrez"],
         "wrong": "Le portique sourit bêtement. Relis le calcul du registre.",
-        "mission": "Le portique demande déjà le numéro du badge. Fais-lui répéter la réponse à voix haute, puis dire « Entrez ! »."
+        "mission": "Apprends la politesse au portique : il accueille chaque visiteur comme sur la pancarte."
       },
       "stage": {
         "backdrop": "portique",
@@ -869,16 +849,7 @@
         ]
       },
       "available_blocks": ["when_flag", "ask", "answer", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "portique-principal",
-            "actor": "portique",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "ask", "args": { "question": "Numéro de badge ?" } }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "portique-principal", "actor": "portique", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -951,13 +922,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le portique ne connaît pas le badge à l'avance. Quel bloc rond contient ce que le visiteur a répondu ?",
+          "text": "Le portique ne devine pas le numéro du badge : il doit le demander. Quel bloc rond garde ce que le visiteur a répondu ?",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Prends « dire », puis dépose le bloc rond « réponse » dans la case du texte. Ajoute un second « dire » pour l'invitation.",
+          "text": "Une question, puis deux phrases. L'une des deux change à chaque visiteur : elle a besoin du bloc rond « réponse ».",
           "cost": 8
         }
       ],
@@ -981,7 +952,7 @@
         {
           "id": "dur-d-oreille",
           "title": "Croquis est dur d'oreille",
-          "text": "Le portique doit répéter le numéro 3 fois avant de dire « Entrez ! ». Croquis te prête la boucle : cinq blocs au plus.",
+          "text": "Le portique doit répéter le numéro 3 fois avant de dire « Entrez ! ». Croquis te prête la boucle.",
           "ban": [],
           "lend": ["repeat"],
           "max_blocks": 5,
@@ -1040,7 +1011,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le portique qui dit non",
-          "text": "Le portique devient sévère. Il demande le numéro du badge. Si c'est 27, il dit « Entrez ! ». Sinon, il dit « Halte ! ».",
+          "text": "Le portique devient sévère. Au badge 27, il dit « Entrez ! ». À tous les autres, il dit « Halte ! ».",
           "ban": [],
           "structure": [
             {
@@ -1051,16 +1022,7 @@
             },
             { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "La condition doit regarder la réponse du visiteur." }
           ],
-          "starter_ast": {
-            "scripts": [
-              {
-                "id": "portique-principal",
-                "actor": "portique",
-                "hat": { "op": "when_flag" },
-                "body": [{ "op": "ask", "args": { "question": "Numéro de badge ?" } }]
-              }
-            ]
-          },
+          "starter_ast": { "scripts": [{ "id": "portique-principal", "actor": "portique", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
               {
@@ -1196,16 +1158,7 @@
           ]
         },
         "available_blocks": ["when_flag", "ask", "answer", "if", "if_else", "equals", "say_for", "say"],
-        "starter_ast": {
-          "scripts": [
-            {
-              "id": "portique-principal",
-              "actor": "portique",
-              "hat": { "op": "when_flag" },
-              "body": [{ "op": "ask", "args": { "question": "Numéro de badge ?" } }]
-            }
-          ]
-        },
+        "starter_ast": { "scripts": [{ "id": "portique-principal", "actor": "portique", "hat": { "op": "when_flag" }, "body": [] }] },
         "time_limit": 15,
         "cases": [
           {
@@ -1340,15 +1293,9 @@
           "kind": "objet",
           "name": "Ruban sur une caisse",
           "hotspot": { "x": 72, "y": 36, "w": 18, "h": 22 },
-          "text": "« J'ai changé un nombre, et j'ai glissé dans la boucle un bloc qui devait rester après. M. »",
+          "text": "« J'ai changé deux petites choses. Trois fois rien ! Bon courage. M. »",
           "interaction": { "type": "inspect" },
-          "reveals": [
-            {
-              "id": "aveu",
-              "value": "changé un nombre",
-              "evidence": "J'ai changé un nombre, et j'ai glissé dans la boucle un bloc qui devait rester après."
-            }
-          ]
+          "reveals": [{ "id": "aveu", "value": "deux petites choses", "evidence": "J'ai changé deux petites choses." }]
         }
       ],
       "unlock": {
@@ -1358,7 +1305,7 @@
         "derivation": { "op": "quotient", "facts": ["distance", "pas-par-tour"] },
         "also_needed": ["aveu"],
         "wrong": "Le tapis grince. Combien de fois 30 pas dans la distance ?",
-        "mission": "Répare le script : 8 tours pour amener la caisse au quai, et elle ne s'ouvre qu'une fois arrivée."
+        "mission": "La caisse doit s'ouvrir au quai : pas avant, pas après. Répare le script."
       },
       "stage": {
         "backdrop": "tapis-roulant",
@@ -1486,7 +1433,12 @@
         ]
       },
       "graduated_hints": [
-        { "tier": 1, "about": "enquête", "text": "Calcule le bon nombre de tours. Le ruban avoue le reste : cherche ce qui a bougé.", "cost": 0 },
+        {
+          "tier": 1,
+          "about": "enquête",
+          "text": "Calcule le nombre de tours pour arriver au quai. Puis lance le script : que fait la caisse, et à quel moment ?",
+          "cost": 0
+        },
         {
           "tier": 2,
           "about": "méthode",
@@ -1496,7 +1448,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Règle « répéter » sur le nombre du cadenas, puis sors le bloc du costume : il se place sous la boucle.",
+          "text": "Deux choses à réparer : un nombre, et la place d'un bloc. La caisse doit-elle s'ouvrir à chaque tour ?",
           "cost": 8
         }
       ],
@@ -1542,7 +1494,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Le compteur de tours",
-          "text": "Le tapis doit compter ses tours dans la boîte « tours ». Vide-la avant la boucle, fais 8 tours, et ajoute 1 à chaque tour.",
+          "text": "Le tapis doit amener la caisse au quai et compter ses tours dans la boîte « tours ». Répare le script.",
           "ban": [],
           "structure": [
             {
@@ -1728,7 +1680,7 @@
         ],
         "new_words": [],
         "graduated_hints": [
-          { "tier": 1, "about": "enquête", "text": "Calcule le bon nombre de tours. Le ruban avoue le reste : cherche ce qui a bougé.", "cost": 0 },
+          { "tier": 1, "about": "enquête", "text": "Calcule le bon nombre de tours. Puis lance le script et regarde la boîte « tours ».", "cost": 0 },
           {
             "tier": 2,
             "about": "méthode",
@@ -1821,15 +1773,9 @@
             "step": 0.5,
             "target": 97.5,
             "unit": "MHz",
-            "hidden_text": "Demander la pression, puis annoncer le nombre de tours de vanne."
+            "hidden_text": "Le boîtier ne devine rien. Donnez-lui la pression, et il annonce le nombre de tours de vanne."
           },
-          "reveals": [
-            {
-              "id": "consigne",
-              "value": "annoncer le nombre de tours",
-              "evidence": "Demander la pression, puis annoncer le nombre de tours de vanne."
-            }
-          ]
+          "reveals": [{ "id": "consigne", "value": "annonce le nombre de tours", "evidence": "il annonce le nombre de tours de vanne" }]
         }
       ],
       "unlock": {
@@ -1839,7 +1785,7 @@
         "derivation": { "op": "product", "facts": ["ce-soir", "par-unite"] },
         "also_needed": ["change", "consigne"],
         "wrong": "La cuve tremble. Combien de tours pour chaque unité de pression ?",
-        "mission": "Le boîtier demande déjà la pression. Fais-lui dire le nombre de tours de vanne : 2 fois la réponse."
+        "mission": "Programme le boîtier : chaque soir, il annonce le bon nombre de tours de vanne."
       },
       "stage": {
         "backdrop": "chaufferie",
@@ -1895,16 +1841,7 @@
         ]
       },
       "available_blocks": ["when_flag", "ask", "answer", "add", "subtract", "multiply", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          {
-            "id": "boitier-principal",
-            "actor": "boitier",
-            "hat": { "op": "when_flag" },
-            "body": [{ "op": "ask", "args": { "question": "Quelle est la pression ?" } }]
-          }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "boitier-principal", "actor": "boitier", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -1984,13 +1921,13 @@
         {
           "tier": 2,
           "about": "méthode",
-          "text": "Le nombre à dire change à chaque pression. Il faut un calcul qui contient la réponse, pas un nombre tout fait.",
+          "text": "La pression change tous les soirs : le boîtier doit d'abord la demander. Ensuite, le nombre à dire se calcule.",
           "cost": 4
         },
         {
           "tier": 3,
           "about": "script",
-          "text": "Mets le bloc vert de la multiplication dans la case de « dire ». D'un côté la réponse, de l'autre le nombre du manomètre.",
+          "text": "Un bloc vert se glisse dans la case de « dire ». Lequel des trois fait le calcul du manomètre ?",
           "cost": 8
         }
       ],
@@ -2266,7 +2203,7 @@
         "derivation": { "op": "quotient", "facts": ["tour", "coins"] },
         "also_needed": ["cote", "sens"],
         "wrong": "Le projecteur t'éblouit. Un tour complet, partagé entre les coins : combien pour chacun ?",
-        "mission": "Fais le tour de la terrasse et reviens au départ : 120 pas par côté, 90 degrés vers la gauche ↺ à chaque coin."
+        "mission": "Fais le tour de la terrasse et reviens à ta place."
       },
       "stage": {
         "backdrop": "terrasse",
@@ -2369,19 +2306,13 @@
           }
         ],
         "structure": [
-          { "type": "nested", "inside": "repeat", "any_of": ["move_steps"], "feedback": "Les côtés se ressemblent tous : avancer va dans la boucle." },
-          {
-            "type": "nested",
-            "inside": "repeat",
-            "any_of": ["turn_left", "turn_right"],
-            "feedback": "On tourne à chaque coin : ce bloc va aussi dans la boucle."
-          }
+          { "type": "max_blocks", "count": 5, "feedback": "Ton script est trop long : 5 blocs au plus. Regarde bien, quelque chose s'y répète." }
         ]
       },
       "graduated_hints": [
         { "tier": 1, "about": "enquête", "text": "Le plan parle du côté, le carnet parle des coins, et la flèche se lit à la lampe.", "cost": 0 },
         { "tier": 2, "about": "méthode", "text": "Marche en vrai autour d'une table : que fais-tu à chaque côté, puis à chaque coin ?", "cost": 4 },
-        { "tier": 3, "about": "script", "text": "La boucle a un tour par côté du carré. Dans son creux, il y a deux blocs.", "cost": 8 }
+        { "tier": 3, "about": "script", "text": "Un tour de boucle, c'est un côté et un coin. Combien y en a-t-il dans un carré ?", "cost": 8 }
       ],
       "par_block_count": 4,
       "gags": ["decor", "brique"],
@@ -2403,7 +2334,7 @@
         {
           "id": "ronde-a-l-envers",
           "title": "La ronde à l'envers",
-          "text": "Il fait nuit, et tu regardes vers le haut. Fais le tour dans l'autre sens : nord-ouest, nord-est, sud-est, puis retour au départ.",
+          "text": "Il fait nuit, et tu regardes vers le haut. Fais la ronde dans l'autre sens, et reviens à ta place.",
           "ban": ["turn_left"],
           "max_blocks": 4,
           "twist": "noir",
@@ -2538,7 +2469,7 @@
         "derivation": { "op": "read", "fact": "matricule" },
         "also_needed": ["file", "table"],
         "wrong": "Les robots avancent toujours. Chaque nombre du bordereau est une lettre.",
-        "mission": "Interroge les 5 robots. Après chaque réponse, dis le vrai matricule : la réponse moins 8."
+        "mission": "Retrouve le vrai matricule de chaque robot de la file."
       },
       "stage": {
         "backdrop": "portique",
@@ -2600,11 +2531,7 @@
         "reactions": []
       },
       "available_blocks": ["when_flag", "repeat", "ask", "answer", "add", "subtract", "multiply", "say_for"],
-      "starter_ast": {
-        "scripts": [
-          { "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [{ "op": "ask", "args": { "question": "Matricule ?" } }] }
-        ]
-      },
+      "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
       "solution_ast": {
         "scripts": [
           {
@@ -2666,8 +2593,7 @@
           }
         ],
         "structure": [
-          { "type": "nested", "inside": "repeat", "any_of": ["ask"], "feedback": "Il y a 5 robots : la question se pose à chaque tour." },
-          { "type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Chaque robot a son numéro : le calcul doit utiliser la réponse." }
+          { "type": "max_blocks", "count": 6, "feedback": "Ton script est trop long : 6 blocs au plus. Regarde bien, quelque chose s'y répète." }
         ]
       },
       "graduated_hints": [
@@ -2681,7 +2607,7 @@
         {
           "tier": 3,
           "about": "script",
-          "text": "Dans la boucle : « demander », puis « dire » avec une soustraction dans sa case. À gauche la réponse, à droite le nombre du cadenas.",
+          "text": "Le vrai matricule se calcule à partir de la réponse. Le calcul se glisse dans la case de « dire ».",
           "cost": 8
         }
       ],
@@ -2731,7 +2657,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Les voleurs de ciel",
-          "text": "Les robots de matricule 8 sont les voleurs. Interroge les 5 robots, compte les voleurs dans la boîte « suspects », puis dis ce total une seule fois.",
+          "text": "Tous les robots de matricule 8 sont des voleurs. Interroge les 5 robots, puis annonce combien de voleurs se cachent dans la file. La boîte « suspects » peut t'aider.",
           "ban": [],
           "structure": [
             {
@@ -2747,16 +2673,7 @@
               "feedback": "Avant de compter, il faut choisir la première valeur de la boîte."
             }
           ],
-          "starter_ast": {
-            "scripts": [
-              {
-                "id": "hero-principal",
-                "actor": "hero",
-                "hat": { "op": "when_flag" },
-                "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "ask", "args": { "question": "Matricule ?" } }] }]
-              }
-            ]
-          },
+          "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
               {
@@ -2936,16 +2853,7 @@
           "say",
           "say_for"
         ],
-        "starter_ast": {
-          "scripts": [
-            {
-              "id": "hero-principal",
-              "actor": "hero",
-              "hat": { "op": "when_flag" },
-              "body": [{ "op": "repeat", "args": { "times": 5 }, "body": [{ "op": "ask", "args": { "question": "Matricule ?" } }] }]
-            }
-          ]
-        },
+        "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
         "time_limit": 15,
         "cases": [
           {

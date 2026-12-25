@@ -64,7 +64,7 @@ test("4e : attentes, logique et blocs personnalisés", () => {
   wins("4e-03+", "« si » imbriqués", ast(flag("hero", ife(eq(v("badge"), 1), [ife(eq(v("alarme"), 1), [sayf("On attend")], [send("OUVRIR")])], [sayf("On attend")]))));
   wins("4e-04+", "sans boucle", ast(define("hero", "saut", [], dy(60), dx(80), dy(-60)), flag("hero", call("saut"), dx(40), call("saut"), dx(40), call("saut"), dx(40))));
   loses("4e-04+", "sans sauter", ast(define("hero", "saut", [], dx(80)), flag("hero", repeat(3, [call("saut"), dx(40)]))));
-  loses("4e-06+", "sans vider la boîte", ast(scene("4e-06+").starter_ast.scripts[0]!, flag("hero", b("wait_until", { condition: eq(v("rondes"), 3) }), move(380)), on("hero", "RONDE", add("rondes"))));
+  loses("4e-06+", "sans vider la boîte", ast(scene("4e-06+").starter_ast.scripts.find((x) => x.locked)!, flag("hero", b("wait_until", { condition: eq(v("rondes"), 3) }), move(380)), on("hero", "RONDE", add("rondes"))));
   wins("4e-07+", "répéter 5 fois", ast(flag("hero", set("cadran", 0), repeat(5, [add("cadran", 2)]), ife(and(eq(v("cadran"), 10), eq(v("alarme"), 0)), [send("OUVRIR")], [sayf("On recule !")]))));
 });
 
@@ -73,22 +73,22 @@ test("3e : états, listes et synchronisation", () => {
   loses("3e-01", "sans retour à 0", ast(on("console", "BOUTON", add("état"))));
   wins("3e-02+", "jusqu'à la fin de la liste", ast(flag("hero", set("i", 1), set("total", 0), until(gt(v("i"), len("codes")), [add("total", item(v("i"), "codes")), add("i")]), say(v("total")))));
   loses("3e-02+", "i commence à 0", ast(flag("hero", set("i", 0), set("total", 0), repeat(len("codes"), [add("total", item(v("i"), "codes")), add("i")]), say(v("total")))));
-  const rail = scene("3e-04+").starter_ast.scripts.slice(0, 2);
+  const rail = scene("3e-04+").starter_ast.scripts.filter((x) => x.locked);
   loses("3e-04+", "sans attendre", ast(...rail, flag("hero", send("PORTE A"), send("PORTE B"), sayf("Tout est ouvert !"))));
   loses("3e-04+", "ordre inverse", ast(...rail, flag("hero", sendWait("PORTE B"), sendWait("PORTE A"), sayf("Tout est ouvert !"))));
-  const team = scene("3e-07+").starter_ast.scripts.slice(0, 2);
+  const team = scene("3e-07+").starter_ast.scripts.filter((x) => x.locked);
   const last = (s: typeof send) => ast(...team, flag("hero", set("i", 1), repeat(len("ordres"), [ife(eq(item(v("i"), "ordres"), "encre"), [s("DESSINER")], [s("PROTÉGER")]), add("i")]), say("Achille")));
   wins("3e-07+", "répéter longueur", last(sendWait));
   loses("3e-07+", "sans attendre", last(send));
 });
 
 // ── L'histoire principale, au niveau de chaque classe ──
-const to = (target: string) => b("glide_to", { target }), hop = [dy(60), dx(80), dy(-60), dx(40)];
+const to = (target: string) => b("glide_to", { target });
 test("histoire : réparer un sabotage à moitié ne suffit jamais", () => {
   const lines = { q: sayf("Qui a gommé le ciel ?"), m: send("QUESTION"), w: wait(2), go: sayf("Alors, on y va !") }, robot = scene("6e-06").starter_ast.scripts.find((x) => x.locked)!;
   repairs("6e-06", 2, (x, y) => ast(flag("hero", ...(x ? [lines.q, lines.m] : [lines.m, lines.q]), ...(y ? [lines.w, lines.go] : [lines.go, lines.w])), robot));
   repairs("5e-04", 2, (x, y) => ast(flag("caisse", repeat(x ? 8 : 10, [dx(30), ...(y ? [] : [costume("ouverte")])]), ...(y ? [costume("ouverte")] : []))));
-  repairs("4e-05", 2, (x, y) => ast(flag("hero", set("longueur", 60), repeat(3, [move(x ? v("longueur") : 60), right, (y ? add : set)("longueur", 40)]))));
+  repairs("4e-05", 1, (x) => ast(flag("hero", set("longueur", 60), repeat(3, [move(v("longueur")), right, (x ? add : set)("longueur", 40)]))));
   repairs("4e-07", 3, (x, y, z) => { const yes = [send("OUVRIR")], no = [sayf("On recule !")]; return ast(flag("hero", ...(x ? [set("cadran", 0)] : []), repeat(y ? 5 : 4, [add("cadran", 2)]), ife(eq(v("alarme"), 0), z ? yes : no, z ? no : yes))); });
   repairs("3e-06", 3, (x, y, z) => ast(flag("hero", ...(x ? [set("alertes", 0)] : []), repeat(4, [...(x ? [] : [set("alertes", 0)]), ask, iff(eq(answer, 1), [(y ? add : set)("alertes", 1)])]), ife(gt(v("alertes"), z ? 1 : 2), [send("VERROU")], [sayf("Fausse alerte")]))));
 });
@@ -104,15 +104,17 @@ test("histoire : les erreurs qu'un élève fera vraiment échouent, et les autre
   loses("5e-01", "une marche de trop", ast(flag("hero", ...Array.from({ length: 4 }, () => [dx(40), dy(30)]).flat())));
   const [crank] = scene("5e-02").starter_ast.scripts.filter((x) => x.locked);
   loses("5e-02", "livraison dans la boucle", ast(flag("hero", repeat(6, [send("MANIVELLE"), wait(1), send("LIVRAISON")])), crank!));
-  loses("5e-02", "sans pause, la machine redémarre à chaque tour", ast(flag("hero", repeat(6, [send("MANIVELLE")]), send("LIVRAISON")), crank!));
+  wins("5e-02", "avec une pause à chaque tour", ast(flag("hero", repeat(6, [send("MANIVELLE"), wait(1)]), send("LIVRAISON")), crank!));
   loses("5e-03", "numéro écrit d'avance", ast(flag("portique", ask, sayf("27"), sayf("Entrez !"))));
   loses("5e-05", "résultat écrit d'avance", ast(flag("boitier", ask, sayf("14"))));
   loses("5e-07", "un seul robot", ast(flag("hero", ask, sayf(op2("subtract", answer, 8)))));
-  wins("4e-01", "bondir puis attendre", ast(flag("hero", repeat(4, [move(80), wait(2)]))));
   loses("4e-01", "d'un trait", ast(flag("hero", wait(2), move(320))));
+  loses("4e-01", "deux rayons à la fois", ast(flag("hero", repeat(2, [wait(2), move(160)]))));
   loses("4e-02", "distance écrite d'avance", ast(flag("hero", ask, move(200), sayf("TOC TOC"))));
   loses("4e-03", "à l'envers", ast(flag("hero", ife(eq(v("badge"), 1), [sayf("On attend")], [send("OUVRIR")]))));
-  loses("4e-04", "sans vider la boîte", ast(flag("hero", repeat(3, [...hop, add("sauts")]), sayf(v("sauts")))));
+  const [course] = scene("4e-04").starter_ast.scripts.filter((x) => x.locked);
+  loses("4e-04", "sans vider la boîte", ast(course!, on("hero", "SAUT", add("sauts"))));
+  loses("4e-04", "sans compter", ast(course!, flag("hero", set("sauts", 3))));
   const [brutus] = scene("4e-06").starter_ast.scripts.filter((x) => x.locked);
   loses("4e-06", "à la deuxième ronde", ast(brutus!, flag("hero", set("rondes", 0)), on("hero", "RONDE", add("rondes"), iff(eq(v("rondes"), 2), [move(380)]))));
   loses("3e-02", "sans vider la boîte", ast(flag("hero", repeat(3, [ask, add("total", answer)]), say(v("total")))));

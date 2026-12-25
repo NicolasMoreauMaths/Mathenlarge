@@ -20,7 +20,7 @@ export function challengeScene(of: Scene, c: Challenge, words: Rules["challenges
     ...scene, id: challengeId(scene, c), title: c.title, kind: "création", sabotages: [],
     stage: { ...stage, actors: stage.actors.map((a) => ({ ...a, ...c.patch?.actors?.[a.id] })), zones: stage.zones.map((z) => ({ ...z, ...c.patch?.zones?.[z.id] })) },
     available_blocks: [...scene.available_blocks.filter((b) => !c.ban.includes(b)), ...(c.lend ?? [])],
-    starter_ast: c.starter_ast ?? { scripts: [...scene.starter_ast.scripts.filter((s) => s.locked), hat] },
+    starter_ast: c.starter_ast ?? { scripts: [hat, ...scene.starter_ast.scripts.filter((s) => s.locked)] },
     solution_ast: c.solution_ast,
     unlock: { ...scene.unlock, mission: c.text },
     validation_rules: { ...scene.validation_rules, cases: c.cases ?? scene.validation_rules.cases, structure },

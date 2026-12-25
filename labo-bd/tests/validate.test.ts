@@ -37,8 +37,16 @@ test("scripts : bloc inconnu, trop avancé, mal emboîté, case vide, boîte ine
   assert.match(errorsAfter((b) => { b.scene("6e-01").available_blocks.push("repeat"); }), /n'est vu qu'en 5e/);
   assert.match(errorsAfter((b) => { body(b, "4e-03")[0].args.condition = { op: "variable", args: { variable: "badge" } }; }), /attend un bloc pointu/);
   assert.match(errorsAfter((b) => { body(b, "5e-06")[0].args.times = null; }), /case vide/);
-  assert.match(errorsAfter((b) => { b.scene("4e-04").solution_ast.scripts[0].body[0].args.variable = "bonbons"; }), /« bonbons » : inconnu/);
+  assert.match(errorsAfter((b) => { b.scene("4e-04").solution_ast.scripts[1].body[0].args.variable = "bonbons"; }), /« bonbons » : inconnu/);
   assert.match(errorsAfter((b) => { delete body(b, "4e-03")[0].else; }), /il manque le creux « sinon »/);
+});
+
+test("la mission donne le but, pas la recette, et l'élève part d'un script vide", () => {
+  const mission = (id: string, text: string) => errorsAfter((b) => { b.scene(id).unlock.mission = text; });
+  assert.match(mission("4e-01", "Répète 4 fois : attendre 2 secondes, puis avancer de 80 pas."), /dicte la solution \(4, 2, 80\)/);
+  assert.match(mission("4e-03", "Si le badge vaut 1, envoie OUVRIR. Sinon, dis « On attend »."), /dicte la solution/);
+  assert.match(mission("6e-04", "Allume les trois lampes. ".repeat(6)), /les détails sont dans les indices/);
+  assert.match(errorsAfter((b) => { const s = b.scene("5e-03"); s.starter_ast.scripts[0].body = [s.solution_ast.scripts[0].body[0]]; }), /un bout du programme est déjà écrit/);
 });
 
 test("boucles sans fin repérées dans les scripts sabotés", () => {
@@ -51,7 +59,7 @@ test("boucles sans fin repérées dans les scripts sabotés", () => {
 
 test("règles, rang, couleurs et succès", () => {
   assert.match(errorsAfter((b) => { b.scene("5e-01").par_block_count = 3; }), /rang de propreté/);
-  assert.match(errorsAfter((b) => { b.scene("5e-01").validation_rules.structure[1].min = 9; }), /ne respecte pas la règle/);
+  assert.match(errorsAfter((b) => { b.scene("5e-01").validation_rules.structure[0].min = 9; }), /ne respecte pas la règle/);
   assert.match(errorsAfter((b) => { b.scene("5e-01").graduated_hints[0].cost = 2; }), /premier rappel est gratuit/);
   assert.match(errorsAfter((b) => { b.palette.families[0].color = "#1B4F9C"; }), /contraste/);
   assert.match(errorsAfter((b) => { b.achievements.achievements.find((a: Bank) => a.id === "anti-sabotage").condition.count = 40; }), /impossible à obtenir/);

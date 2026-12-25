@@ -6,6 +6,7 @@ import { checkAudio } from "./audio-check.ts";
 import { checkPlay } from "./play-check.ts";
 import { checkChallenges } from "./challenge-check.ts";
 import { checkPanels, checkScene } from "./scene-check.ts";
+import { checkMission } from "./mission-check.ts";
 import { checkShow } from "./show-check.ts";
 import { checkStudio } from "./studio-check.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
@@ -117,6 +118,7 @@ export function validateContent(raw: RawContent): Report {
       if (s.arc_id !== arc.id || s.level !== arc.level) say(s.id, "arc_id ou level ne correspond pas à l'arc");
       checkScene(s, content, sayer(file, `${s.id} › `));
       checkChallenges(s, content, sayer(file, `${s.id} › `));
+      checkMission(s, sayer(file, `${s.id} › `));
     }
   }
 
