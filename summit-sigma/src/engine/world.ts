@@ -16,10 +16,10 @@ const box = (e: { x: number; y: number; w: number; h: number }): Box => ({ x: e.
 export const plainRules = (file: PhysicsFile): Rules => ({ physics: file.physics, spike_forgiveness: 0, extra_dash: 0, infinite_dash: false, invulnerable: false });
 
 /** Prépare une salle déjà passée par son tirage. */
-export function buildWorld(room: Room, rules: Rules, beat: number, berry: Collectible | null = null): World {
+export function buildWorld(room: Room, rules: Rules, berry: Collectible | null = null): World {
   const p = rules.physics, m = p.spikes.side_margin, d = Math.max(1, p.spikes.depth - rules.spike_forgiveness);
   const w: World = {
-    room, rules, beat, cycle: room.pulse?.cycle ?? 1, first: room.pulse?.start ?? 1, dashes: room.dashes + rules.extra_dash, spawn: { x: 0, y: 0 }, exit: room.exit,
+    room, rules, cycle: room.pulse?.cycle ?? 1, first: room.pulse?.start ?? 1, dashes: room.dashes + rules.extra_dash, spawn: { x: 0, y: 0 }, exit: room.exit,
     solid: new Uint8Array(COLS * ROWS), one_way: new Uint8Array(COLS * ROWS), spikes: [], blocks: [], pulse_blocks: [], beams: [], crumbles: [], doors: [], fields: [], springs: [], refills: [],
     bubbles: [], echoes: [], shards: [], strips: [], gates: [], orbs: [], berry,
   };
@@ -63,7 +63,7 @@ export function buildWorld(room: Room, rules: Rules, beat: number, berry: Collec
   }
   return w;
 }
-export const buildVariant = (room: Room, variant: Variant, rules: Rules, beat: number, berry: Collectible | null = null): World => buildWorld(applyVariant(room, variant), rules, beat, berry);
+export const buildVariant = (room: Room, variant: Variant, rules: Rules, berry: Collectible | null = null): World => buildWorld(applyVariant(room, variant), rules, berry);
 
 /** Le grimpeur au départ de la salle, immobile, le temps à zéro. */
 export function spawn(w: World): State {

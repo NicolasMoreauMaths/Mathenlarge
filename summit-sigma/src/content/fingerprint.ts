@@ -11,8 +11,8 @@ function hash(text: string): string {
 }
 
 /** Tout ce qui change la façon de franchir la salle ; ni son nom, ni ses médailles. */
-export function roomPrint(room: Room, physics: Physics, beat: number): string {
+export function roomPrint(room: Room, physics: Physics): string {
   const { name: _n, intent: _i, hint: _h, notions: _o, difficulty: _d, techniques: _t, medals: _m, ...play } = room;
-  return hash(JSON.stringify([ENGINE_VERSION, play, physics, beat]));
+  return hash(JSON.stringify([ENGINE_VERSION, play, physics]));
 }
 export const berryPrint = (c: Collectible, room: string): string => hash(JSON.stringify([c.kind, c.x, c.y, c.condition, room]));

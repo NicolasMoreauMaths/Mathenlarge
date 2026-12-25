@@ -145,7 +145,8 @@ export function validateContent(raw: RawContent): Report {
   // ── 4. Salles ──
   for (const { c, f } of faces) f.rooms.forEach((room, i) => {
     const next = f.rooms[i + 1];
-    if (next) check(FACING[room.exit.side] === next.entry.side && room.exit.from === next.entry.from && room.exit.to === next.entry.to, rooms.get(room.id)!.file, room.id, `sa sortie (${room.exit.side} ${room.exit.from}–${room.exit.to}) ne tombe pas en face de l'entrée de ${next.id} (${next.entry.side} ${next.entry.from}–${next.entry.to})`);
+    // La caméra glisse d'une ouverture à l'autre, même quand elles ne sont pas à la même hauteur : il faut seulement qu'elles se fassent face.
+    if (next) check(FACING[room.exit.side] === next.entry.side && room.exit.to - room.exit.from === next.entry.to - next.entry.from, rooms.get(room.id)!.file, room.id, `sa sortie (${room.exit.side} ${room.exit.from}–${room.exit.to}) ne fait pas face à l'entrée de ${next.id} (${next.entry.side} ${next.entry.from}–${next.entry.to})`);
     if (next) check(next.difficulty >= room.difficulty - 2, rooms.get(room.id)!.file, next.id, `difficulté ${next.difficulty} juste après ${room.difficulty} : la courbe retombe`, "warning");
     checkRoom(room, c, rooms.get(room.id)!.file);
   });
@@ -221,11 +222,11 @@ export function validateContent(raw: RawContent): Report {
     // Mesures du robot
     const r = robot?.rooms[room.id];
     if (!bad(!!r, "jamais franchie par le robot : lancer « npm run robot »")) return;
-    if (!bad(r!.print === roomPrint(room, physics, chapter.audio.beat_frames), "la salle a changé depuis le passage du robot : relancer « npm run robot »")) return;
+    if (!bad(r!.print === roomPrint(room, physics), "la salle a changé depuis le passage du robot : relancer « npm run robot »")) return;
     for (const v of r!.variants) check(v.frames !== null, file, `${room.id}, tirage ${v.id}`, "le robot n'a pas trouvé de passage");
     // Ses touches, rejouées ici sur le moteur du jeu : la preuve que la salle se franchit, avec chaque tirage.
     for (const v of room.variants) {
-      const m = r!.variants.find((x) => x.id === v.id), s = m && climbAgain(buildVariant(room, v, plainRules(content.physics), chapter.audio.beat_frames), m.keys ?? "");
+      const m = r!.variants.find((x) => x.id === v.id), s = m && climbAgain(buildVariant(room, v, plainRules(content.physics)), m.keys ?? "");
       check(!!s?.out && s.t === m!.frames && s.used === m!.dashes, file, `${room.id}, tirage ${v.id}`, "les touches du robot ne franchissent plus la salle : relancer « npm run robot »");
     }
     const slow = Math.max(...r!.variants.map((v) => v.frames ?? 0)) / physics.fps;
@@ -371,7 +372,7 @@ export function validateContent(raw: RawContent): Report {
     if (b.kind === "fraise-ailee") bad(room.dashes > 0, "fraise ailée dans une salle sans dash : elle ne s'envolerait jamais");
     for (const v of room.variants) {
       const live = applyVariant(room, v), when: Predicate | undefined = b.condition?.when;
-      if (b.condition?.on === "beat") {
+      if (b.condition?.on === "count") {
         if (!bad(live.pulse !== null, "condition sur le battement dans une salle sans compteur")) break;
         const on = Array.from({ length: live.pulse!.cycle }, (_, i) => i + 1).filter((n) => holds(when!, n)).length;
         bad(on > 0 && on < live.pulse!.cycle, `tirage ${v.id} : ${predicateLabel(when!)} n'est jamais vrai, ou l'est toujours`);
@@ -383,11 +384,11 @@ export function validateContent(raw: RawContent): Report {
     }
     const r = robot?.collectibles[b.id];
     if (!bad(!!r, "jamais cueilli par le robot : lancer « npm run robot »")) return;
-    if (!bad(r!.print === berryPrint(b, roomPrint(room, physics, chapter.audio.beat_frames)), "a changé depuis le passage du robot : relancer « npm run robot »")) return;
+    if (!bad(r!.print === berryPrint(b, roomPrint(room, physics)), "a changé depuis le passage du robot : relancer « npm run robot »")) return;
     const missed = r!.variants.filter((v) => v.frames === null).map((v) => v.id);
     bad(missed.length < r!.variants.length, "le robot ne l'a rapporté avec aucun tirage");
     for (const m of r!.variants) if (m.frames !== null) {
-      const v = room.variants.find((x) => x.id === m.id), s = v && climbAgain(buildVariant(room, v, plainRules(content.physics), chapter.audio.beat_frames, b), m.keys ?? "");
+      const v = room.variants.find((x) => x.id === m.id), s = v && climbAgain(buildVariant(room, v, plainRules(content.physics), b), m.keys ?? "");
       bad(!!s?.out && s.berry === "held" && s.t === m.frames, `tirage ${m.id} : les touches du robot ne la rapportent plus, relancer « npm run robot »`);
     }
     if (missed.length < r!.variants.length) bad(!missed.length, `le robot ne l'a pas rapporté avec le(s) tirage(s) ${missed.join(", ")}`, "warning");

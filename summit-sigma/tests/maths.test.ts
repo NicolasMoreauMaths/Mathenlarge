@@ -5,7 +5,7 @@ import { applyVariant } from "../src/content/resolve.ts";
 import { blocked } from "../src/engine/collide.ts";
 import { isOpen } from "../src/engine/maths/charge.ts";
 import { imageOf } from "../src/engine/maths/mirror.ts";
-import { burns, carries, count, forecast, upcoming } from "../src/engine/maths/pulse.ts";
+import { active, count, forecast, truthTable } from "../src/engine/maths/pulse.ts";
 import { fieldValue, gravity } from "../src/engine/maths/sign.ts";
 import { buildWorld, spawn } from "../src/engine/world.ts";
 import { image, inverse } from "../src/maths/geometry.ts";
@@ -16,54 +16,53 @@ import type { Transform } from "../src/schemas/maths.ts";
 import { content, FLOOR, JUMP, key, kinds, NONE, physics, place, play, RIGHT, rules, world } from "./outils.ts";
 
 /** Toutes les salles du jeu, avec tous leurs tirages. */
-const all = content.chapters.flatMap((c) => c.faces.flatMap((f) => f.rooms.flatMap((r) => r.variants.map((v) => { const room = applyVariant(r, v); return { name: `${r.id}/${v.id}`, room, w: buildWorld(room, rules(), c.audio.beat_frames) }; }))));
+const all = content.chapters.flatMap((c) => c.faces.flatMap((f) => f.rooms.flatMap((r) => r.variants.map((v) => { const room = applyVariant(r, v); return { name: `${r.id}/${v.id}`, room, w: buildWorld(room, rules()) }; }))));
 
-test("compteur : 1, 2, … cycle, puis 1 ; il change tous les « beat » images", () => {
-  const w = world({ pulse: { cycle: 6, start: 5 } }, { beat: 30 });
-  assert.deepEqual([0, 29, 30, 59, 60, 90, 210].map((t) => count(w, t)), [5, 5, 6, 6, 1, 2, 6]);
-  const { events } = play(w, [[RIGHT, 1], [NONE, 119]]);
-  assert.deepEqual(events.filter((e) => e.type === "beat").map((e) => (e.type === "beat" ? e.n : 0)), [6, 1, 2, 3]);
+test("nombre du renard : il part de « start », gagne 1 à chaque dash, et repart à 1 au bout de la série", () => {
+  const w = world({ pulse: { cycle: 6, start: 5 } });
+  assert.deepEqual([0, 1, 2, 3, 7].map((used) => count(w, used)), [5, 6, 1, 2, 6]);
+  // Attendre, courir et sauter ne changent rien : on réfléchit autant qu'on veut.
+  const { events, s } = play(w, [[RIGHT, 1], [NONE, 200], [JUMP, 5], [NONE, 60]]);
+  assert.ok(!events.some((e) => e.type === "count")); assert.equal(s.used, 0);
+  const dash = play(w, [[RIGHT, 1], [key({ h: 1, dash: true }), 3], [NONE, 60], [key({ h: -1, dash: true }), 3], [NONE, 60]]);
+  assert.deepEqual(dash.events.filter((e) => e.type === "count").map((e) => (e as { n: number }).n), [6, 1]);
 });
 
-test("bloc du compteur : solide quand son étiquette est vraie, plus un court instant de grâce, dans toutes les salles", () => {
+test("bloc à nombre : solide exactement quand ce qui est écrit dessus est vrai, dans toutes les salles", () => {
   let seen = 0;
   for (const { name, room, w } of all) for (const b of w.pulse_blocks) {
     const e = room.entities.find((x) => x.id === b.id)!, s = place(w, -100, -100);
     if (e.kind !== "pulse-block") throw new Error(name);
-    for (let n = 0; n < w.cycle; n++) {
-      s.t = n * w.beat + physics.pulse.block_grace;
-      // Seul dans un monde vide : rien d'autre ne peut bloquer.
-      const alone = { ...w, solid: w.solid.map(() => 0), blocks: [], strips: [], crumbles: [], doors: [], pulse_blocks: [b] };
-      assert.equal(blocked(alone, s, b.x + 1, b.y + 1), holds(e.when, count(w, s.t)), `${name} ${b.id} au battement ${count(w, s.t)}`);
-      seen++;
-    }
+    // Seul dans un monde vide : rien d'autre ne peut bloquer.
+    const alone = { ...w, solid: w.solid.map(() => 0) as unknown as Uint8Array, blocks: [], strips: [], crumbles: [], doors: [], pulse_blocks: [b] };
+    for (s.used = 0; s.used < w.cycle; s.used++) { assert.equal(blocked(alone, s, b.x + 1, b.y + 1), holds(e.when, count(w, s.used)), `${name} ${b.id} pour ${count(w, s.used)}`); seen++; }
   }
-  assert.ok(seen > 500);
+  assert.ok(seen > 400, `${seen}`);
 });
 
-test("indulgence du compteur : un bloc porte encore un instant, un rayon laisse finir de passer, pas davantage", () => {
-  const { block_grace: more, beam_grace: less } = physics.pulse, w = world({ pulse: { cycle: 4, start: 1 } }, { beat: 40 }), on = [false, false, true, true, false];
-  assert.deepEqual([39, 40, 119, 120, 119 + more, 120 + more].map((t) => carries(w, on, t)), [false, true, true, true, true, false]);
-  assert.deepEqual([39, 40, 39 + less, 40 + less, 80, 119, 120].map((t) => burns(w, on, t)), [false, false, false, true, true, true, false]);
-  assert.deepEqual(upcoming(w, 85, 5), [3, 4, 1, 2, 3]);
+test("un dash en vol crée le sol sous les pieds, et un rayon s'éteint de la même façon", () => {
+  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-beam", id: "r", x: 9, y: 15, w: 1, h: 3, when: { type: "equals", value: 1 } }] });
+  assert.equal(play(w, [[RIGHT, 60]]).s.dead, "beam");
+  assert.equal(play(w, [[RIGHT, 2], [key({ h: 1, dash: true }), 12], [RIGHT, 30]]).s.dead, null);
+  const gap = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 9, y: 18, w: 6, h: 1, when: { type: "multiple", of: 2 } }] }, { hole: [8, 16] });
+  assert.ok(play(gap, [[RIGHT, 70]]).s.dead); assert.ok(!play(gap, [[RIGHT, 6], [key({ h: 1, dash: true }), 12], [NONE, 60]]).s.dead);
 });
 
-test("un bloc qui apparaît sur le grimpeur ne l'écrase pas, et le retient dès qu'il en est sorti", () => {
-  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 5, y: 15, w: 2, h: 3, when: { type: "multiple", of: 2 } }] }, { beat: 20 }), s = spawn(w);
-  play(w, [[key({ h: 1 }), 2], [NONE, 22]], s);
-  assert.equal(count(w, s.t), 2); assert.ok(!s.dead);
-  assert.ok(!blocked(w, s, s.x + 1, s.y));
-  s.x = 100;
-  assert.ok(blocked(w, s, 50, s.y));
+test("un bloc qui apparaît sur le renard ne l'écrase pas, et le retient dès qu'il en est sorti", () => {
+  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 5, y: 15, w: 2, h: 3, when: { type: "multiple", of: 2 } }] }), s = spawn(w);
+  play(w, [[RIGHT, 2], [NONE, 10]], s); s.used = 1;
+  assert.equal(count(w, s.used), 2); assert.ok(!s.dead); assert.ok(!blocked(w, s, s.x + 1, s.y));
+  s.x = 100; assert.ok(blocked(w, s, 50, s.y));
 });
 
-test("prévision : le liseré annonce le bon instant", () => {
-  for (const { name, w } of all) for (const b of [...w.pulse_blocks, ...w.beams]) for (const t of [0, 7, w.beat * 2 + 5]) {
-    const f = forecast(w, b.on, t);
-    assert.equal(f.active, b.on[count(w, t)]);
+test("prévision : elle annonce dans combien de dashs un bloc change", () => {
+  assert.deepEqual(truthTable({ type: "multiple", of: 3 }, 6), [false, false, false, true, false, false, true]);
+  for (const { name, w } of all) for (const b of [...w.pulse_blocks, ...w.beams]) for (const used of [0, 1, 4]) {
+    const f = forecast(w, b.on, used);
+    assert.equal(f.active, active(w, b.on, used));
     if (f.in === null) continue;
-    assert.equal(b.on[count(w, t + f.in - 1)], f.active, name);
-    assert.equal(b.on[count(w, t + f.in)], !f.active, name);
+    assert.equal(active(w, b.on, used + f.in - 1), f.active, name);
+    assert.equal(active(w, b.on, used + f.in), !f.active, name);
   }
 });
 

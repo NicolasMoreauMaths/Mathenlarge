@@ -13,7 +13,7 @@ import type { Input } from "../src/engine/types.ts";
 import { buildVariant } from "../src/engine/world.ts";
 import { content, key, NONE, robot, RIGHT } from "./outils.ts";
 
-const A1: FaceRef = { chapter: "val-des-battements", face: "a" };
+const A1: FaceRef = { chapter: "val-des-multiples", face: "a" };
 const fresh = (): Profile => newProfile(content);
 const rooms = content.chapters.flatMap((c) => c.faces.flatMap((f) => f.rooms));
 const clearAll = (p: Profile, f: FaceRef): Profile => { for (const r of content.chapters.find((c) => c.id === f.chapter)!.faces.find((x) => x.id === f.face)!.rooms) roomOf(p, r.id).clears = 1; return p; };
@@ -123,7 +123,7 @@ test("fantôme : les touches gardées redonnent le même trajet, à l'image prè
   let record = null;
   for (const i of readKeys(robot.rooms[room.id]!.variants[0]!.keys)!) { const s = c.state, e = c.tick(i); trail.push({ x: s.x, y: s.y }); for (const x of e) if (x.type === "room-cleared") record = x.result.record; }
   assert.ok(record);
-  const w = buildVariant(room, room.variants.find((v) => v.id === record.variant)!, rulesFor(content.physics, record.profile, NO_ASSIST), content.chapters[0]!.audio.beat_frames);
+  const w = buildVariant(room, room.variants.find((v) => v.id === record.variant)!, rulesFor(content.physics, record.profile, NO_ASSIST));
   assert.deepEqual(retrace(w, record)!.map(({ x, y }) => ({ x, y })), trail);
   assert.ok(record.keys.length < 400);
   assert.equal(retrace(w, { ...record, engine: 0 }), null);
@@ -152,11 +152,14 @@ test("aides : dash en plus, dash infini, invulnérable, nombres fixes ; elles se
   assert.ok(c.world.rules.infinite_dash);
 });
 
-test("indices : après quelques morts en Cordée courte, jamais d'office ailleurs", () => {
-  const p = fresh(), c = new Climb(content, p, A1), short = content.physics.profiles.find((x) => x.reveal_after_deaths !== null)!;
-  assert.ok(!c.hints); c.deaths_here = 50; assert.ok(!c.hints);
-  p.settings.difficulty = short.id; assert.ok(c.hints);
-  c.deaths_here = short.reveal_after_deaths! - 1; assert.ok(!c.hints);
+test("indices : après quelques morts, plus tôt en Cordée courte, jamais d'office en Solo intégral", () => {
+  const p = fresh(), c = new Climb(content, p, A1), after = content.physics.profiles.map((x) => x.reveal_after_deaths);
+  for (const x of content.physics.profiles) {
+    p.settings.difficulty = x.id; c.deaths_here = 0; assert.ok(!c.hints, x.id);
+    if (x.reveal_after_deaths === null) { c.deaths_here = 500; assert.ok(!c.hints, x.id); continue; }
+    c.deaths_here = x.reveal_after_deaths - 1; assert.ok(!c.hints, x.id); c.deaths_here++; assert.ok(c.hints, x.id);
+  }
+  assert.ok(after.includes(null) && after.some((n) => n !== null));
 });
 
 test("déblocages : salle après salle, chapitre après chapitre, et les faces B avec des trouvailles", () => {

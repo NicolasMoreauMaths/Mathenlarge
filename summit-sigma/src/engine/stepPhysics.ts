@@ -8,14 +8,14 @@ import { applyOp, holds } from "../maths/predicates.ts";
 import { blocked, fellOut, hit, inOpening, moveX, moveY, stands, wallNear } from "./collide.ts";
 import { isOpen, orbBit, shardBit, shardsLeft } from "./maths/charge.ts";
 import { imageOf } from "./maths/mirror.ts";
-import { burns, count } from "./maths/pulse.ts";
+import { active, count } from "./maths/pulse.ts";
 import { hasMomentum, loseMomentum, passGate, stripSpeed } from "./maths/ratio.ts";
 import { gravity } from "./maths/sign.ts";
 import type { DeathCause, GameEvent, Input, State, World } from "./types.ts";
 import { copyState, WIDTH } from "./world.ts";
 
 /** À augmenter dès que le mouvement change : les mesures du robot et les fantômes d'avant ne valent plus. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 /** Fait avancer d'une image, sans toucher à l'état reçu. Les évènements de l'image sont ajoutés à « events ». */
 export function stepPhysics(w: World, state: State, input: Input, events?: GameEvent[]): State {
@@ -34,7 +34,6 @@ export function advance(w: World, s: State, input: Input, events?: GameEvent[]):
   if (s.t === 0 && !input.h && !jump && !dash && !(input.grab && input.v)) return;
   const x0 = s.x, y0 = s.y, open = events && w.doors.length ? w.doors.map((d) => isOpen(w, s, d.e)) : null;
   s.t++;
-  if (events && w.cycle > 1 && s.t % w.beat === 0) events.push({ type: "beat", n: count(w, s.t) });
   for (let i = 0; i < s.timers.length; i++) if (s.timers[i]! > 0) s.timers[i]!--;
   // Un appui un peu trop tôt est gardé quelques images.
   if (jump) s.jump_buffer = p.jump.buffer_frames + 1;
@@ -133,6 +132,7 @@ function startDash(w: World, s: State, input: Input, events?: GameEvent[]): void
   s.hold = 0; s.spring_v = 0; s.lock = 0; s.rx = 0; s.ry = 0;
   loseMomentum(s);
   events?.push({ type: "dash", ...at(w, s), dx, dy });
+  if (w.cycle > 1) events?.push({ type: "count", ...at(w, s), n: count(w, s.used) });
 }
 
 function keepDashing(w: World, s: State, events?: GameEvent[]): void {
@@ -231,7 +231,7 @@ function danger(w: World, s: State, mx: number, my: number): DeathCause | null {
     if (!hit(k, s.x, s.y, bw, bh)) continue;
     if (!((k.dir === "up" && my < 0) || (k.dir === "down" && my > 0) || (k.dir === "left" && mx < 0) || (k.dir === "right" && mx > 0))) return "spikes";
   }
-  for (const b of w.beams) if (hit(b, s.x, s.y, bw, bh) && burns(w, b.on, s.t)) return "beam";
+  for (const b of w.beams) if (hit(b, s.x, s.y, bw, bh) && active(w, b.on, s.used)) return "beam";
   if (w.echoes.length) { const q = imageOf(w, s.x + bw / 2, s.y + bh / 2); for (const b of w.echoes) if (hit(b, q.x - bw / 2, q.y - bh / 2, bw, bh)) return "echo"; }
   return null;
 }
@@ -261,7 +261,7 @@ function touch(w: World, s: State, events?: GameEvent[]): void {
   if (w.berry && s.berry === "there") {
     const b = w.berry, q = { x: b.x * 8, y: b.y * 8 };
     if (b.kind === "fraise-ailee" && s.used > 0) { s.berry = "flown"; events?.push({ type: "berry-flown", ...q }); }
-    else if (near(q, p.shard.radius) && (!b.condition || holds(b.condition.when, b.condition.on === "beat" ? count(w, s.t) : s.charge))) { s.berry = "held"; events?.push({ type: "berry", ...q }); }
+    else if (near(q, p.shard.radius) && (!b.condition || holds(b.condition.when, b.condition.on === "count" ? count(w, s.used) : s.charge))) { s.berry = "held"; events?.push({ type: "berry", ...q }); }
   }
   for (let i = 0; i < w.refills.length; i++) {
     const full = Math.max(1, w.dashes), r = w.refills[i]!;
@@ -284,7 +284,8 @@ function touch(w: World, s: State, events?: GameEvent[]): void {
     const up = q.e.dir === "up";
     if (up ? !(s.vy >= 0 && hit({ x: q.x, y: q.y + 3, w: 8, h: 5 }, s.x, s.y, bw, bh)) : !hit({ x: q.x + (q.e.dir === "right" ? 0 : 4), y: q.y - 4, w: 4, h: 16 }, s.x, s.y, bw, bh)) continue;
     s.dash = 0; s.coyote = 0;
-    refillDash(w, s);
+    // En plein élan, le tremplin transforme le dash en vol : seul le coefficient décide où l'on retombe.
+    if (up && hasMomentum(s)) s.dashes = 0; else refillDash(w, s);
     if (up) { s.vy = -p.spring[q.e.power]; s.hold = p.jump.hold_frames; s.spring_v = p.spring[q.e.power]; }
     else { s.vx = (q.e.dir === "right" ? 1 : -1) * p.spring.side_push; s.vy = -p.spring.side_lift; s.hold = 4; s.spring_v = p.spring.side_lift; loseMomentum(s); }
     events?.push({ type: "spring", x: q.x + 4, y: q.y + 4 });

@@ -49,19 +49,19 @@ export class Climb {
   /** Bilan depuis le départ. Les dashs comptés sont ceux des essais réussis. */
   frames = 0; deaths = 0; dashes = 0; assisted = false;
   readonly #full: boolean;
-  readonly #beat: number;
   #recorder = new Recorder();
   #held = 0;
   /** Une aide a-t-elle servi pendant cet essai ? */
   #helped = false;
   #last: Input = NO_INPUT;
 
-  constructor(content: Content, profile: Profile, at: FaceRef, room?: string) {
-    const { chapter, face } = faceOf(content, at), open = reachable(content, profile, at);
+  /** « free » : version d'essai, toutes les salles sont ouvertes. */
+  constructor(content: Content, profile: Profile, at: FaceRef, room?: string, free = false) {
+    const { chapter, face } = faceOf(content, at), open = free ? face.rooms : reachable(content, profile, at);
     this.index = room === undefined ? 0 : face.rooms.findIndex((r) => r.id === room);
     if (!open.includes(face.rooms[this.index]!)) throw new Error(`salle fermée ou inconnue « ${room ?? faceKey(at)} »`);
     this.content = content; this.profile = profile; this.at = { chapter: at.chapter, face: at.face }; this.rooms = face.rooms;
-    this.#beat = chapter.audio.beat_frames; this.#full = this.index === 0;
+    this.#full = this.index === 0;
     this.#enter();
   }
 
@@ -107,7 +107,7 @@ export class Climb {
   }
   #build(): World {
     const s = this.profile.settings, berry = this.content.collectibles.find((b) => b.room === this.room.id) ?? null;
-    return buildVariant(this.room, this.room.variants[this.variant]!, rulesFor(this.content.physics, s.difficulty, s.assist), this.#beat, berry);
+    return buildVariant(this.room, this.room.variants[this.variant]!, rulesFor(this.content.physics, s.difficulty, s.assist), berry);
   }
   #place(): void {
     this.world = this.#build();

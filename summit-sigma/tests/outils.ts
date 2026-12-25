@@ -28,8 +28,8 @@ export function room(over: Record<string, unknown> = {}, cells: [number, number,
     entities: [], variants: [{ id: "a", set: {} }], medals: { argent: 3, or: 2, sigma: 1 }, ...over,
   });
 }
-export const world = (over: Record<string, unknown> = {}, opt: { cells?: [number, number, string][]; hole?: [number, number]; rules?: Partial<Rules>; beat?: number; berry?: Collectible } = {}): World =>
-  buildWorld(room(over, opt.cells, opt.hole ?? null), rules(opt.rules), opt.beat ?? 30, opt.berry ?? null);
+export const world = (over: Record<string, unknown> = {}, opt: { cells?: [number, number, string][]; hole?: [number, number]; rules?: Partial<Rules>; berry?: Collectible } = {}): World =>
+  buildWorld(room(over, opt.cells, opt.hole ?? null), rules(opt.rules), opt.berry ?? null);
 
 /** Joue des touches : [touches, nombre d'images], … Renvoie l'état et tout ce qui s'est passé. */
 export function play(w: World, script: [Input, number][], from: State = spawn(w)): { s: State; events: GameEvent[]; path: { x: number; y: number }[] } {

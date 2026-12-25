@@ -2,26 +2,21 @@ import { holds } from "../../maths/predicates.ts";
 import type { Predicate } from "../../schemas/maths.ts";
 import type { World } from "../types.ts";
 
-/** Numéro du battement à l'image t : de « start » jusqu'à « cycle », puis de nouveau 1. */
-export const count = (w: World, t: number): number => (w.cycle === 1 ? 1 : ((Math.floor(t / w.beat) + w.first - 1) % w.cycle) + 1);
+// Le compteur : le nombre du grimpeur augmente de 1 à chaque dash. Rien d'autre ne le change, surtout pas le temps :
+// on peut rester immobile et réfléchir aussi longtemps qu'on veut.
 
-/** Les « n » prochains numéros, à commencer par celui de maintenant : la frise que lit le joueur. */
-export const upcoming = (w: World, t: number, n: number): number[] => Array.from({ length: n }, (_, k) => count(w, t + k * w.beat));
+/** Nombre du grimpeur après « used » dashs : de « start » jusqu'à « cycle », puis de nouveau 1. */
+export const count = (w: World, used: number): number => (w.cycle === 1 ? 1 : ((used + w.first - 1) % w.cycle) + 1);
 
-/** Vrai ou faux pour chaque numéro de battement (l'indice 0 ne sert pas). */
+/** Vrai ou faux pour chaque nombre du compteur (l'indice 0 ne sert pas). */
 export const truthTable = (when: Predicate, cycle: number): boolean[] => Array.from({ length: cycle + 1 }, (_, n) => n > 0 && holds(when, n));
 
-/** Le bloc porte-t-il ? Pendant son nombre, et un court instant après : on ne tombe jamais pour un cheveu. */
-export const carries = (w: World, on: boolean[], t: number): boolean => on[count(w, t)]! || (t % w.beat < w.rules.physics.pulse.block_grace && t >= w.beat && on[count(w, t - w.beat)]!);
-/** Le rayon tue-t-il ? Pendant son nombre, sauf au tout début : on peut finir de passer. */
-export const burns = (w: World, on: boolean[], t: number): boolean => on[count(w, t)]! && (t % w.beat >= w.rules.physics.pulse.beam_grace || t < w.beat || on[count(w, t - w.beat)]!);
+/** L'objet est-il actif pour le nombre du moment ? Un bloc actif porte, un rayon actif tue. */
+export const active = (w: World, on: boolean[], used: number): boolean => on[count(w, used)]!;
 
-/**
- * Pour prévenir le joueur à l'avance : l'objet est-il actif, et dans combien d'images cela change-t-il ?
- * « in » vaut null si cela ne change jamais.
- */
-export function forecast(w: World, on: boolean[], t: number): { active: boolean; in: number | null } {
-  const active = on[count(w, t)]!, left = w.beat - (t % w.beat);
-  for (let k = 1; k <= w.cycle; k++) if (on[count(w, t + k * w.beat)] !== active) return { active, in: left + (k - 1) * w.beat };
-  return { active, in: null };
+/** L'objet est-il actif, et au bout de combien de dashs cela change-t-il ? « in » vaut null si cela ne change jamais. */
+export function forecast(w: World, on: boolean[], used: number): { active: boolean; in: number | null } {
+  const now = active(w, on, used);
+  for (let k = 1; k <= w.cycle; k++) if (active(w, on, used + k) !== now) return { active: now, in: k };
+  return { active: now, in: null };
 }

@@ -15,7 +15,7 @@ export const Collectible = z.strictObject({
   ...point,
   /** Pour un cristal : condition sur le battement en cours ou sur la charge portée. */
   condition: z.discriminatedUnion("on", [
-    z.strictObject({ on: z.literal("beat"), when: Predicate }),
+    z.strictObject({ on: z.literal("count"), when: Predicate }),
     z.strictObject({ on: z.literal("charge"), when: Predicate }),
   ]).nullable(),
   /** Ce que demande le détour (note de conception, jamais affichée). */

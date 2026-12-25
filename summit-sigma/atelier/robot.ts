@@ -26,13 +26,13 @@ import { fetchBerry, replay, search, write } from "./recherche.ts";
 const raw = readRawContent();
 const chapters = raw.chapters.map((c) => ({ file: c.file, data: Chapter.parse(c.data) }));
 const physics = PhysicsFile.parse(raw.physics).physics, berries = CollectiblesFile.parse(raw.collectibles).collectibles;
-const rooms = new Map<string, { room: Room; beat: number }>();
-for (const c of chapters) for (const f of c.data.faces) for (const room of f.rooms) rooms.set(room.id, { room, beat: c.data.audio.beat_frames });
+const rooms = new Map<string, Room>();
+for (const c of chapters) for (const f of c.data.faces) for (const room of f.rooms) rooms.set(room.id, room);
 
 /** D'abord avec toutes les prises, sinon sans grimper : moins de choix, donc une recherche plus profonde. */
 const tryHard = (w: World) => { const r = search(w, { maxNodes: 700_000 }); if (r.found) return r; const q = search(w, { noGrab: true, maxNodes: 700_000 }); return q.found ? q : search(w, { noGrab: true, weight: 2.4 }); };
 function measureRoom(id: string): RobotRoom {
-  const { room, beat } = rooms.get(id)!, worlds = room.variants.map((v) => world(applyVariant(room, v), physics, beat));
+  const room = rooms.get(id)!, worlds = room.variants.map((v) => world(applyVariant(room, v), physics));
   const best = worlds.map((w) => tryHard(w));
   const replays = { ok: 0, total: 0 };
   best.forEach((b, i) => { if (b.found) worlds.forEach((w, j) => { if (i !== j) { replays.total++; if (replay(w, b.keys)) replays.ok++; } }); });
@@ -42,13 +42,13 @@ function measureRoom(id: string): RobotRoom {
     without[m] = r.found ? "crossed" : r.capped ? "unknown" : "blocked";
   }
   const no_dash = room.dashes === 0 || worlds.every((w) => search(w, { noDash: true, weight: 1.6, maxNodes: 60_000 }).found);
-  return { print: roomPrint(room, physics, beat), variants: room.variants.map((v, i) => ({ id: v.id, frames: best[i]!.found ? best[i]!.frames : null, dashes: best[i]!.dashes, keys: write(best[i]!.keys) })), replays, without, no_dash };
+  return { print: roomPrint(room, physics), variants: room.variants.map((v, i) => ({ id: v.id, frames: best[i]!.found ? best[i]!.frames : null, dashes: best[i]!.dashes, keys: write(best[i]!.keys) })), replays, without, no_dash };
 }
 
 function measureBerry(id: string): RobotBerry {
-  const c = berries.find((b) => b.id === id)!, { room, beat } = rooms.get(c.room)!;
+  const c = berries.find((b) => b.id === id)!, room = rooms.get(c.room)!;
   const variants = room.variants.map((v) => {
-    const w = world(applyVariant(room, v), physics, beat, c), opt = { noDash: c.kind === "fraise-ailee", weight: 1.6 };
+    const w = world(applyVariant(room, v), physics, c), opt = { noDash: c.kind === "fraise-ailee", weight: 1.6 };
     let r = search(w, { ...opt, maxNodes: 350_000 });
     if (!r.found) r = search(w, { ...opt, noGrab: true, maxNodes: 350_000 });
     if (!r.found) r = fetchBerry(w, { ...opt, maxNodes: 80_000 });
@@ -56,7 +56,7 @@ function measureBerry(id: string): RobotBerry {
     if (!r.found) r = search(w, { ...opt, weight: 2.4, noGrab: true, maxNodes: 900_000 });
     return { id: v.id, frames: r.found ? r.frames : null, keys: write(r.keys) };
   });
-  return { print: berryPrint(c, roomPrint(room, physics, beat)), variants };
+  return { print: berryPrint(c, roomPrint(room, physics)), variants };
 }
 
 const args = process.argv.slice(2);
@@ -68,15 +68,15 @@ if (args[0] === "--un") {
   const report: RobotReport = { rooms: {}, collectibles: {} };
   const jobs: { kind: "salle" | "fraise"; id: string }[] = [];
   const wanted = (id: string, fresh: boolean) => (names.length ? names.includes(id) : all || !fresh);
-  for (const [id, { room, beat }] of rooms) {
+  for (const [id, room] of rooms) {
     const o = old.rooms[id];
     if (o) report.rooms[id] = o;
-    if (wanted(id, o?.print === roomPrint(room, physics, beat))) jobs.push({ kind: "salle", id });
+    if (wanted(id, o?.print === roomPrint(room, physics))) jobs.push({ kind: "salle", id });
   }
   for (const c of berries) {
     const o = old.collectibles[c.id], at = rooms.get(c.room)!;
     if (o) report.collectibles[c.id] = o;
-    if (wanted(c.id, o?.print === berryPrint(c, roomPrint(at.room, physics, at.beat)))) jobs.push({ kind: "fraise", id: c.id });
+    if (wanted(c.id, o?.print === berryPrint(c, roomPrint(at, physics)))) jobs.push({ kind: "fraise", id: c.id });
   }
   const sorted = <T>(o: Record<string, T>) => Object.keys(o).sort().map((k) => `    ${JSON.stringify(k)}: ${JSON.stringify(o[k])}`).join(",\n");
   /** Écrit après chaque mesure : un passage interrompu garde ce qu'il a déjà trouvé. */

@@ -18,8 +18,8 @@ export type Rules = { physics: Physics; spike_forgiveness: number; extra_dash: n
 /** Une salle prête à jouer, en pixels. Ne change jamais pendant l'essai : tout ce qui bouge est dans State. */
 export type World = {
   room: Room; rules: Rules;
-  /** Durée d'un battement en images, et longueur du tour du compteur (1 = pas de compteur). */
-  beat: number; cycle: number; first: number;
+  /** Longueur du tour du compteur (1 = pas de compteur) et nombre de départ. */
+  cycle: number; first: number;
   dashes: number; spawn: { x: number; y: number }; exit: Opening;
   solid: Uint8Array; one_way: Uint8Array;
   spikes: (Box & { dir: Dir })[]; blocks: Box[];
@@ -71,5 +71,6 @@ export type GameEvent =
   | { type: "gate"; x: number; y: number; k: Frac }
   | { type: "orb"; x: number; y: number; charge: number; refills: boolean }
   | { type: "shard"; x: number; y: number; left: number }
-  | { type: "beat"; n: number }
+  /** Un dash vient de faire avancer le compteur. */
+  | { type: "count"; x: number; y: number; n: number }
   | { type: "death"; x: number; y: number; cause: DeathCause };

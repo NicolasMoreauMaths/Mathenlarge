@@ -1,8 +1,8 @@
-// Le son, sans navigateur : partitions, mise en mesure avec le compteur, limites de voix, coupure hors focus.
+// Le son, sans navigateur : partitions, limites de voix, coupure hors focus.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AudioEngine, followFocus } from "../src/engine/audio/audio-engine.ts";
-import { appearsNext, soundsOf } from "../src/engine/audio/cues.ts";
+import { appeared, soundsOf } from "../src/engine/audio/cues.ts";
 import { at, degree, layersAt, midiHz, secondsPerStep } from "../src/engine/audio/score.ts";
 import { spawn } from "../src/engine/world.ts";
 import { STEPS, STEPS_PER_BEAT } from "../src/schemas/audio.ts";
@@ -36,7 +36,7 @@ test("gammes : les degrés tombent juste, au-dessus et en dessous de l'octave", 
   assert.equal(midiHz(69), 440); assert.equal(midiHz(81), 880);
 });
 
-test("un battement du compteur fait exactement huit pas de musique, et ça avance : 135 temps par minute au moins", () => {
+test("une mesure fait exactement huit pas, et ça avance : 135 temps par minute au moins", () => {
   for (const s of [file.menu, ...content.chapters.map((c) => c.audio)]) assert.ok(60 / (4 * secondsPerStep(s)) >= 135);
   for (const c of content.chapters) assert.ok(Math.abs(STEPS_PER_BEAT * secondsPerStep(c.audio) - c.audio.beat_frames / 60) < 1e-12);
 });
@@ -70,18 +70,6 @@ test("la mélodie tombe juste : sur les temps forts, jamais un demi-ton contre l
   }
 });
 
-test("la musique se recale sur le compteur sans trébucher : un demi-pas au plus", () => {
-  const { ctx, engine } = setup(); engine.play(scene()); engine.unlock();
-  const beat = chapter.audio.beat_frames / 60, sec = beat / STEPS_PER_BEAT;
-  for (const frames of [42, 30, 11, 1]) {
-    ctx.currentTime += 0.37; engine.pump(); const before = engine.cursor!.next; engine.sync(frames);
-    const { step, next } = engine.cursor!, mine = next + ((STEPS_PER_BEAT - (step % STEPS_PER_BEAT)) % STEPS_PER_BEAT) * sec, off = (mine - (ctx.currentTime + frames / 60)) / beat;
-    assert.ok(Math.abs(off - Math.round(off)) < 0.02, `écart de ${off} battement`);
-    assert.ok(next >= ctx.currentTime); const jolt = (next - before) / sec; assert.ok(Math.abs(jolt - Math.floor(jolt + 0.5)) * sec <= sec / 2 && next - before <= sec, `accroc de ${jolt} pas`);
-    engine.sync(frames); assert.deepEqual(engine.cursor, { step, next });
-  }
-});
-
 test("jamais plus de voix que la limite, même en pleine cohue", () => {
   const { ctx, engine } = setup(); engine.play(scene()); engine.unlock();
   for (let i = 0; i < 300; i++) {
@@ -112,7 +100,7 @@ test("muet ou hors focus : rien n'est programmé, et tout s'endort", async () =>
 
 test("le son attend un geste, et un appareil muet n'arrête pas le jeu", () => {
   const { engine } = setup(); engine.play(scene()); assert.ok(!engine.cue("jump"));
-  const none = new AudioEngine(file, settings, () => { throw new Error("interdit"); }); assert.ok(!none.unlock()); assert.ok(!none.cue("jump")); none.setWaiting(true); none.sync(4); none.playMenu();
+  const none = new AudioEngine(file, settings, () => { throw new Error("interdit"); }); assert.ok(!none.unlock()); assert.ok(!none.cue("jump")); none.setWaiting(true); none.playMenu();
 });
 
 test("suivi du focus : branché puis débranché", () => {
@@ -122,10 +110,11 @@ test("suivi du focus : branché puis débranché", () => {
   off(); assert.deepEqual(Object.keys(on), []);
 });
 
-test("la hauteur des sons dit quelque chose : ×3/2 sonne une quinte, le battement monte avant un bloc", () => {
-  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 20, y: 12, w: 2, h: 1, when: { type: "multiple", of: 3 } }] }, { beat: 30 }), s = { ...spawn(w), t: 30 };
+test("la hauteur des sons dit quelque chose : ×3/2 sonne une quinte, le dash qui crée un bloc monte d'un ton", () => {
+  const w = world({ pulse: { cycle: 4, start: 1 }, entities: [{ kind: "pulse-block", id: "b", x: 20, y: 12, w: 2, h: 1, when: { type: "multiple", of: 3 } }] }), s = { ...spawn(w), used: 2 };
   assert.deepEqual(soundsOf({ type: "gate", x: 0, y: 0, k: { num: 3, den: 2 } }, w, s), [{ cue: "gate", rate: 1.5 }]);
-  assert.ok(appearsNext(w, 30)); assert.ok(!appearsNext(w, 0)); assert.ok(!appearsNext(w, 60));
-  assert.deepEqual(soundsOf({ type: "beat", n: 2 }, w, s), [{ cue: "beat-warning", rate: 9 / 8 }]);
+  assert.ok(appeared(w, 2)); assert.ok(!appeared(w, 0)); assert.ok(!appeared(w, 1)); assert.ok(!appeared(w, 3));
+  assert.deepEqual(soundsOf({ type: "count", x: 0, y: 0, n: 3 }, w, s), [{ cue: "count-on", rate: 9 / 8 }]);
+  assert.deepEqual(soundsOf({ type: "count", x: 0, y: 0, n: 2 }, w, { ...s, used: 1 }), [{ cue: "count", rate: 1 }]);
   assert.equal(soundsOf({ type: "orb", x: 0, y: 0, charge: -3, refills: true }, w, s)[0]!.cue, "orb-negative");
 });

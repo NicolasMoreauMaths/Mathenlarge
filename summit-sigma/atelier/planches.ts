@@ -19,7 +19,7 @@ const { chromium } = createRequire(import.meta.url)("playwright") as { chromium:
 const browser = await chromium.launch();
 for (const c of content.chapters) {
   const figures = c.faces.flatMap((f) => f.rooms.map((room, i) => {
-    const live = applyVariant(room, room.variants[0]!), s = search(world(live, content.physics.physics, c.audio.beat_frames));
+    const live = applyVariant(room, room.variants[0]!), s = search(world(live, content.physics.physics));
     const pal = i >= f.rooms.length / 2 ? c.theme.to : c.theme.from, found = content.collectibles.filter((b) => b.room === room.id);
     return `<figure><figcaption><b>${f.id.toUpperCase()}${i + 1}. ${room.name}</b><span>${"●".repeat(Math.ceil(room.difficulty / 2))}${"○".repeat(5 - Math.ceil(room.difficulty / 2))}</span></figcaption>${drawRoom(live, pal, { path: s.path, berries: found })}<p>${room.notions.map((n) => `${n.level} · ${n.label}`).join(" — ") || "Prise en main"}</p></figure>`;
   }));

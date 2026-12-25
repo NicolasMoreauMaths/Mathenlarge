@@ -38,6 +38,20 @@ export function predicateLabel(p: Predicate): string {
   }
 }
 
+/** Le même en toutes lettres : ce que le joueur lit à l'arrêt, sur un bloc ou un rayon. */
+export function predicateWords(p: Predicate): string {
+  switch (p.type) {
+    case "multiple": return p.of === 2 ? "pair" : `multiple de ${p.of}`;
+    case "divisor": return `divise ${p.of}`;
+    case "remainder": return p.by === 2 ? (p.remainder ? "impair" : "pair") : p.remainder ? `reste ${p.remainder} par ${p.by}` : `multiple de ${p.by}`;
+    case "prime": return "premier";
+    case "square": return "carré";
+    case "equals": return minus(p.value);
+    case "greater": return `plus que ${minus(p.than)}`;
+    case "less": return p.than === 0 ? "négatif" : `moins que ${minus(p.than)}`;
+  }
+}
+
 export function applyOp(op: ChargeOp, n: number): number {
   switch (op.type) {
     case "add": return n + op.value;

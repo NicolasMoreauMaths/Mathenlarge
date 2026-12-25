@@ -8,7 +8,6 @@
 // Le navigateur n'autorise le son qu'après un geste : appeler unlock() à chaque appui.
 
 import type { AudioFile, Cue, Drum, Instrument, Layer, Score, Sound, Track } from "../../schemas/audio.ts";
-import { STEPS_PER_BEAT } from "../../schemas/audio.ts";
 import { at as readStep, layersAt, midiHz, secondsPerStep, trackOf } from "./score.ts";
 
 export type AudioSettings = { music_volume: number; ambience_volume: number; sfx_volume: number; muted: boolean };
@@ -20,8 +19,6 @@ export type Scene = { track: string; score: Score; face: "a" | "b"; index: numbe
 
 /** Les notes sont programmées un peu en avance : un ralentissement de l'affichage ne casse pas le rythme. */
 const LOOKAHEAD = 0.12, PUMP_MS = 30, FADE = 0.06;
-/** Écart toléré entre la musique et le compteur avant de la recaler. */
-const DRIFT = 0.012;
 
 type Voice = { stop: (at: number) => void; starts: number; ends: number; minor: boolean };
 type Nodes = Record<"master" | "music" | "duck" | "ambience" | "sfx", GainNode> & { filter: BiquadFilterNode; echo: GainNode; noise: AudioBuffer };
@@ -131,7 +128,7 @@ export class AudioEngine {
     this.#stop();
     if (scene) this.#start(scene);
   }
-  /** Vitesse du jeu choisie dans les aides : la musique ralentit avec les battements. */
+  /** Vitesse du jeu choisie dans les aides : la musique ralentit avec lui. */
   setSpeed(speed: number): void { this.#speed = speed; this.#tuneEcho(); }
   /** Avant le premier geste, le temps est arrêté : la musique s'étouffe. Elle s'ouvre dès que le joueur bouge. */
   setWaiting(waiting: boolean): void {
@@ -139,21 +136,6 @@ export class AudioEngine {
     this.#waiting = waiting;
     const m = this.#file.mix;
     if (this.#nodes) this.#glide(this.#nodes.filter.frequency, waiting ? m.waiting_hz : m.open_hz, m.open_ms / 1000);
-  }
-  /**
-   * Recale la musique sur le compteur : « frames » images restent avant le prochain battement du jeu.
-   * À appeler au premier geste, puis à chaque battement. Le morceau saute à la bonne place, comme sous les doigts d'un
-   * DJ, et le tempo ne trébuche pas : le décalage ne dépasse jamais un demi-pas (un vingtième de seconde).
-   */
-  sync(frames: number): void {
-    const p = this.#playing, ctx = this.#ctx;
-    if (!p || !ctx) return;
-    const sec = secondsPerStep(p.scene.score, this.#speed), gap = (ctx.currentTime + frames / 60 / this.#speed - p.next) / sec, whole = Math.round(gap), late = (gap - whole) * sec;
-    const off = (((p.step + whole) % STEPS_PER_BEAT) + STEPS_PER_BEAT) % STEPS_PER_BEAT;
-    if (off) p.step += off <= p.step && off <= STEPS_PER_BEAT / 2 ? -off : STEPS_PER_BEAT - off;
-    if (Math.abs(late) <= DRIFT) return;
-    p.next += late;
-    if (p.next < ctx.currentTime) { p.next += sec; p.step++; }
   }
   get scene(): Scene | null { return this.#scene; }
   /** Pas suivant du morceau et instant prévu : pour les tests et l'affichage. */

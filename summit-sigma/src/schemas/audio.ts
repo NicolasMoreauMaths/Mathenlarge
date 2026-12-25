@@ -76,7 +76,7 @@ export type Ambience = z.infer<typeof Ambience>;
 /** Tout ce qui peut sonner en jeu. Chaque moment a son bruitage, ou null s'il se tait exprès. */
 export const CUES = [
   "jump", "wall-jump", "climb-jump", "grab", "tired", "land", "dash", "refill", "spring", "strip", "gate", "bubble-in", "bubble-out", "crumble", "door", "orb", "orb-negative", "shard", "berry", "berry-flown", "flip-up", "flip-down",
-  "beat", "beat-warning", "death", "respawn", "room-cleared", "medal", "berry-kept", "face-cleared", "achievement", "exit",
+  "count", "count-on", "death", "respawn", "room-cleared", "medal", "berry-kept", "face-cleared", "achievement", "exit",
   "menu-move", "menu-ok", "menu-back",
 ] as const;
 export type Cue = (typeof CUES)[number];

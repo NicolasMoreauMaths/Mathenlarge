@@ -7,8 +7,8 @@ import type { Physics } from "../src/schemas/physics.ts";
 import type { World } from "../src/engine/types.ts";
 import { buildWorld } from "../src/engine/world.ts";
 
-export const world = (room: Room, physics: Physics, beat: number, berry: Collectible | null = null): World =>
-  buildWorld(room, { physics, spike_forgiveness: 0, extra_dash: 0, infinite_dash: false, invulnerable: false }, beat, berry);
+export const world = (room: Room, physics: Physics, berry: Collectible | null = null): World =>
+  buildWorld(room, { physics, spike_forgiveness: 0, extra_dash: 0, infinite_dash: false, invulnerable: false }, berry);
 
 /** Contre-épreuve : la même salle sans une mécanique. Est-elle encore franchissable ? */
 export function without(w: World, m: MechanicId): World {

@@ -108,7 +108,7 @@ export function search(w: World, opt: Options = {}): Result {
     let id = extra.get(e); if (id === undefined) { id = extra.size; extra.set(e, id); }
     // Sur une piste ralentie, 4 images font moins de 4 pixels : on garde alors la position exacte.
     let n = !w.strips.length ? id : hasMomentum(s) && s.kn / s.kd < 0.6 ? id * 5 + (s.x & 3) + 1 : id * 5;
-    n = n * (w.cycle > 1 ? Math.ceil((w.cycle * w.beat) / 6) : 1) + (w.cycle > 1 ? Math.floor((s.t % (w.cycle * w.beat)) / 6) : 0);
+    n = n * w.cycle + (s.used % w.cycle);
     n = n * 110 + ((s.x + 8) >> 2); n = n * 60 + ((s.y + 20) >> 2);
     n = n * 26 + Math.round((s.vx + 370) / 30); n = n * 20 + Math.round((s.vy + 270) / 30);
     n = n * 3 + Math.min(2, s.dashes); n = n * 2 + (s.g + 1) / 2;
@@ -147,23 +147,12 @@ export function search(w: World, opt: Options = {}): Result {
   return { found: false, frames: 0, dashes: 0, nodes, capped: waiting > 0, path: [], charge: 0, keys: [], end: null };
 }
 
-/** Va chercher la fraise (« w.berry »), puis ressort vivant : deux recherches bout à bout, avec plusieurs instants de cueillette. */
+/** Va chercher la fraise (« w.berry »), puis ressort vivant : deux recherches bout à bout. */
 export function fetchBerry(w: World, opt: Options = {}): Result {
-  let nodes = 0, capped = false, last: Result | null = null;
-  const beats = w.cycle > 1 ? Math.min(w.cycle, 12) : 1;
-  for (let k = 0; k < beats; k++) {
-    // Compteur : on essaie aussi de partir plus tard, en attendant k battements sur place.
-    const s0 = spawn(w), pause: Input[] = [];
-    // Le temps ne démarre qu'au premier geste : un pas d'une image, puis on attend.
-    for (let i = 0; i < k * w.beat && !s0.dead; i++) { const key = i === 0 ? { ...NONE, h: s0.face } : NONE; pause.push(key); advance(w, s0, key); }
-    const go = search(w, { ...opt, from: s0, toGoal: true });
-    nodes += go.nodes; capped ||= go.capped; last = go;
-    if (!go.found || !go.end) continue;
-    const back = go.end.out ? null : search(w, { ...opt, from: go.end });
-    if (back) { nodes += back.nodes; capped ||= back.capped; if (!back.found) { last = back; continue; } }
-    return { ...(back ?? go), nodes, capped: false, frames: k * w.beat + go.frames + (back?.frames ?? 0), path: [...go.path, ...(back?.path ?? [])], keys: [...pause, ...go.keys, ...(back?.keys ?? [])] };
-  }
-  return { ...last!, found: false, nodes, capped };
+  const go = search(w, { ...opt, toGoal: true });
+  if (!go.found || !go.end || go.end.out) return go;
+  const back = search(w, { ...opt, from: go.end });
+  return { ...back, nodes: go.nodes + back.nodes, frames: go.frames + back.frames, path: [...go.path, ...back.path], keys: [...go.keys, ...back.keys] };
 }
 
 /** Rejoue les mêmes touches dans un autre monde : sert à vérifier que changer les nombres change la salle. */

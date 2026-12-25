@@ -109,6 +109,8 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/.tmp',
     # Summit Σ : en cours de fabrication. Seul le jeu construit sera publié,
     # pas ses sources, ses tests ni son atelier (le robot qui vérifie les salles).
+    # Summit Σ n'est pas encore publié : retirer cette ligne le jour où le jeu sort.
+    'summit-sigma',
     'summit-sigma/src',
     'summit-sigma/tests',
     'summit-sigma/atelier',
