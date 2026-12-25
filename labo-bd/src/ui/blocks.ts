@@ -4,7 +4,7 @@ import { toText } from "../engine/sandbox/values.ts";
 import { isNode, type Ast, type Block, type Expr, type Param, type Script, type Stmt } from "../schemas/index.ts";
 import { h, icon, svg, type Kid } from "./dom.ts";
 
-export interface BlockView { bench: Bench; ast: Ast; script: Pick<Script, "actor" | "hat">; /** Faux dans la réserve : rien ne se modifie. */ live: boolean; text: (s: string) => string; change?: (ref: string, slot: string[], value: string) => boolean; /** Sur téléphone : ouvre une grande fiche pour remplir une case. */ fill?: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => void }
+export interface BlockView { bench: Bench; ast: Ast; script: Pick<Script, "actor" | "hat">; /** Faux dans la réserve : rien ne se modifie. */ live: boolean; text: (s: string) => string; change?: (ref: string, slot: string[], value: string) => boolean; /** Sur téléphone : ouvre une grande fiche pour remplir une case. */ fill?: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => void; /** Sur téléphone : le bouton qui ouvre la liste des choix. */ choose?: (name: string, now: string, choices: { value: string; label: string }[], done: (v: string) => void) => HTMLElement }
 const def = (v: BlockView, op: string): Block => v.bench.palette.blocks.find((b) => b.op === op)!;
 const shape = () => svg("svg", { class: "forme", "aria-hidden": "true" }, svg("path", {}));
 const colors = (v: BlockView, d: Block) => { const f = v.bench.palette.families.find((x) => x.id === d.family)!; return { "--c": f.color, "--b": f.border, "--t": f.text }; };
@@ -20,12 +20,13 @@ function slot(v: BlockView, p: Param | null, e: Expr | undefined, ref: string, p
     if (!v.live) return h("span", { class: `champ ${type === "number" ? "rond" : ""} ${hole ? "trou" : ""}` }, shown(e) || "\u2003");
     const input = h("input", { type: "text", class: `champ ${type === "number" ? "rond" : ""} ${hole ? "trou" : ""}`, value: shown(e), inputmode: type === "number" && v.bench.scene.stage.view.x_min >= 0 ? "decimal" : "text", autocomplete: "off", spellcheck: "false", "aria-label": hole ? "case vide" : name, "data-spot": spot });
     const fit = () => { input.style.width = `calc(${Math.max(1.2, input.value.length) * 0.9}ch + 1.3em)`; }; fit(); input.addEventListener("input", () => { fit(); input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); });
-    input.addEventListener("focus", () => input.select()); input.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === "Escape") { if (k.key === "Escape") input.value = shown(e); input.blur(); } k.stopPropagation(); });
+    input.addEventListener("focus", () => { if (!input.readOnly) input.select(); }); input.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === "Escape") { if (k.key === "Escape") input.value = shown(e); input.blur(); } k.stopPropagation(); });
     input.addEventListener("change", () => { if (v.change && !v.change(ref, path, input.value)) { input.value = shown(e); fit(); input.classList.remove("tremble"); void input.offsetWidth; input.classList.add("tremble"); } else input.classList.toggle("trou", input.value.trim() === "" && type === "number"); }); v.fill?.(input, name, type === "number", v.bench.scene.stage.view.x_min < 0 || type === "number"); return input;
   }
   const options = p ? menuChoices(v.bench, v.script, p, v.ast) : [], label = options.find((o) => String(o.value) === shown(e))?.label ?? shown(e);
   if (!v.live || options.length < 2 && type !== "direction") return h("span", { class: "menu-bloc" }, v.text(label));
   const free = type === "direction" && !options.some((o) => String(o.value) === shown(e)) && shown(e) !== "";
+  if (v.choose) return h("span", { class: "menu-bloc" }, v.choose(name, shown(e), [...(free ? [{ value: shown(e), label: `${shown(e)}°` }] : []), ...options.map((q) => ({ value: String(q.value), label: v.text(q.label) }))], (x) => v.change?.(ref, path, x)), icon("caret-down"));
   const size = Math.max(1, (free ? `${shown(e)}°` : label).length) * 0.9;
   return h("span", { class: "menu-bloc" }, h("select", { "aria-label": name, style: { width: `calc(${size}ch + 1.6em)` }, onchange: (x: Event) => v.change?.(ref, path, (x.target as HTMLSelectElement).value) }, free && h("option", { value: shown(e), selected: true }, `${shown(e)}°`), options.map((o) => h("option", { value: String(o.value), selected: String(o.value) === shown(e) }, v.text(o.label)))), icon("caret-down"));
 }

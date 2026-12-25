@@ -8,7 +8,9 @@ import { drawBlocks, fitBlocks, pieceView, sampleView, scriptView, type BlockVie
 import { button, clamp, h, icon, iconButton, plural, tidyText } from "./dom.ts";
 import { centre, overlay, puff, spark } from "./effects.ts";
 import type { Game } from "./game.ts";
-import { bigField, phone } from "./phone.ts";
+import { bigChoice, bigField } from "./pad.ts";
+import { byFinger, phone } from "./phone.ts";
+import { stopPan } from "./touch.ts";
 
 interface Hand { piece: Piece; /** Le script d'avant, pour tout remettre en place. */ before: Ast; from: "reserve" | "etabli"; spots: Spot[] }
 export interface EditorOptions {
@@ -28,12 +30,17 @@ export interface EditorOptions {
 export type Editor = ReturnType<typeof blockEditor>;
 
 export function blockEditor(g: Game, o: EditorOptions) {
-  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner; let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, posing = false, guilty: string | null = null;
+  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner; let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, posing = false, guilty: string | null = null, held: HTMLElement | null = null, grabbing = false;
   const editable = () => bench.scene.stage.actors.filter((a) => a.editable); let actor = history.now.scripts.find((x) => !x.locked)?.actor ?? editable()[0]!.id;
 
   // ── Le script ──
   const view = (): BlockView => ({ bench, ast: history.now, script: history.now.scripts.find((x) => x.actor === actor && !x.locked) ?? ({ actor, hat: { op: "when_flag" } } as Script), live: true, text: (t) => g.text(t), change: (ref, slot, v) => { const n = setValue(bench, history.now, ref, slot, v); if (!n) { g.cue("block_bad"); g.toast(/[a-zà-ÿ]/i.test(v) ? "Cette case attend un nombre." : "Cette valeur ne va pas dans cette case."); return false; } g.cue("block_snap"); commit(n, false); return true; },
-    ...(phone ? { fill: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => bigField(input, { label: /^[a-z]/.test(label) ? `Que mettre dans cette case ?` : label, number, negative, tick: () => g.cue("dial_tick"), dialog: (el, name) => g.dialog(el, { label: name, cls: "haut", bare: true }), done: (v) => { input.value = v; input.dispatchEvent(new Event("change")); if (input.value === v) { input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); } paint(); } }) } : {}) });
+    ...(phone ? {
+      fill: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => bigField(input, { ...sheet(label, "Que mettre dans cette case ?"), number, negative, done: (v) => { input.value = v; input.dispatchEvent(new Event("change")); if (input.value === v) input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); paint(); } }),
+      choose: (name: string, now: string, choices: { value: string; label: string }[], done: (v: string) => void) => bigChoice(name, now, choices, { ...sheet(name, "Que choisir ici ?"), done: (v) => { done(v); paint(); } }),
+    } : {}) });
+  /** La fiche d'une case, sur téléphone. Un nom de réglage en minuscules ne dit rien à l'élève : on pose une question. */
+  const sheet = (name: string, question: string) => ({ label: /^[a-z]/.test(name) ? question : name, tick: () => g.cue("dial_tick"), dialog: (el: HTMLElement, label: string) => g.dialog(el, { label, cls: "haut", bare: true }) });
   const plan = h("div", { class: "plan", "data-tip": "script" }), tabs = h("div", { class: "onglets", role: "tablist", "aria-label": "Personnages à programmer" }), shelf = h("div", { class: "rayon" }), help = h("p", { class: "aide" }), tools = h("div", { class: "outils", hidden: true, role: "toolbar", "aria-label": "Bloc choisi" });
   const undo = iconButton("arrow-counter-clockwise", "Annuler", () => { if (history.canUndo) { g.cue("block_pick"); commit(history.undo(), true, true); } }, { key: "Ctrl+Z" }), redo = iconButton("arrow-clockwise", "Rétablir", () => { if (history.canRedo) { g.cue("block_pick"); commit(history.redo(), true, true); } }, { key: "Ctrl+Y" });
   const again = button("Recommencer", () => { commit(o.reset!(), true); g.toast("Ton script est revenu au début. Tu peux encore annuler."); }, { title: "Remettre le script comme au début", icon: "eraser", cls: "plat" }), counter = h("span", { class: "compte" });
@@ -42,15 +49,30 @@ export function blockEditor(g: Game, o: EditorOptions) {
   function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = early; again.hidden = early || !o.reset; const n = countBlocks(history.now); counter.textContent = o.max ? `${n} / ${plural(o.max, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!o.max && n > o.max); if (o.par) counter.title = `Référence : ${o.par}`; if (n && !hand && !posing && (moved || !beginner)) g.tip("placed"); }
   function paint(): void {
     const v = view(), mine = history.now.scripts.filter((x) => x.actor === actor), scroll = [plan.scrollLeft, plan.scrollTop];
-    plan.replaceChildren(...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools);
+    const fresh = [...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools];
+    // Le bloc sous le doigt reste dans la page, caché, jusqu'à ce qu'on le lâche : sans lui, le téléphone couperait le geste.
+    const old = held && [...plan.children].find((c) => c.contains(held)); for (const c of [...plan.children]) if (c !== old) c.remove(); plan.prepend(...fresh);
+    if (old) { old.classList.add("ancien"); for (const x of [old, ...old.querySelectorAll("*")]) for (const k of ["ref", "spot", "value", "hat", "script", "pile"]) x.removeAttribute(`data-${k}`); }
     tabs.replaceChildren(...(editable().length > 1 || history.now.scripts.some((x) => x.locked) ? bench.scene.stage.actors.filter((a) => a.editable || history.now.scripts.some((x) => x.actor === a.id)).map((a) => { const on = a.id === actor, n = history.now.scripts.filter((x) => x.actor === a.id).length, person = a.sprite === "hero" || g.content.casting.cast.some((m) => m.id === a.sprite); return h("button", { type: "button", role: "tab", class: "onglet", "aria-selected": String(on), onclick: () => { if (hand) putBack(); actor = a.id; chosen = null; g.cue("ui_click"); shelve(); paint(); } }, person && g.face(a.sprite === "hero" ? "hero" : a.sprite, a.costume, "neutre"), h("span", null, g.text(a.name)), h("small", null, String(n))); }) : [h("h2", null, g.text(`Script : ${bench.scene.stage.actors.find((a) => a.id === actor)!.name}`))]));
-    plan.scrollTo(scroll[0]!, scroll[1]!); fitPlan(); if (hand) light(); choose(chosen); state(); blame(); o.painted?.();
+    plan.scrollTo(scroll[0]!, scroll[1]!); fitPlan(); if (hand) light(); choose(chosen); state(); blame(); track(); o.painted?.();
   }
   /** Marque le bloc qui a tout fait rater, jusqu'à ce que l'élève change son script. */
   function blame(): void { for (const b of plan.querySelectorAll<HTMLElement>(".coupable")) { b.classList.remove("coupable"); b.querySelector(".faute")?.remove(); } const b = guilty && plan.querySelector<HTMLElement>(`[data-ref="${guilty}"]`); if (b) { b.classList.add("coupable"); (b.querySelector(":scope > .mots") ?? b).append(h("span", { class: "faute" }, "Ça casse ici")); } }
   /** Un très long bloc fait d'abord maigrir la réserve et la scène, puis le texte. */
-  function fitPlan(): void { if (phone) { fitBlocks(plan, 0.88); return; } const wide = plan.closest(".contenu"); if (!fitBlocks(plan) && wide && !wide.classList.contains("large")) { wide.classList.add("large"); fitBlocks(plan, 0.64); } else if (wide?.classList.contains("large")) fitBlocks(plan, 0.64); }
-  plan.addEventListener("mesure", () => fitPlan());
+  function fitPlan(): void { if (phone) { fitBlocks(plan, 0.68); return; } const wide = plan.closest(".contenu"); if (!fitBlocks(plan) && wide && !wide.classList.contains("large")) { wide.classList.add("large"); fitBlocks(plan, 0.64); } else if (wide?.classList.contains("large")) fitBlocks(plan, 0.64); }
+  plan.addEventListener("mesure", () => { fitPlan(); track(); });
+
+  // ── L'ascenseur ──
+  // Au doigt, toucher un bloc l'attrape. Un long script se parcourt donc par le fond, ou par cette poignée.
+  const thumb = h("i"), rail = h("div", { class: "ascenseur", hidden: true, "aria-hidden": "true" }, thumb);
+  function track(): void {
+    if (!byFinger || !plan.parentElement) return; if (!rail.isConnected) plan.after(rail); const long = plan.scrollHeight - plan.clientHeight; rail.hidden = long < 8 || !plan.clientHeight; plan.classList.toggle("long", !rail.hidden); if (rail.hidden) return;
+    rail.style.top = `${plan.offsetTop}px`; rail.style.height = `${plan.clientHeight}px`; const k = Math.max(0.22, plan.clientHeight / plan.scrollHeight); thumb.style.height = `${k * 100}%`; thumb.style.top = `${(plan.scrollTop / long) * (1 - k) * 100}%`;
+  }
+  if (byFinger) {
+    plan.addEventListener("scroll", track, { passive: true });
+    rail.addEventListener("pointerdown", (e) => { e.preventDefault(); rail.setPointerCapture(e.pointerId); const y0 = e.clientY, room = rail.clientHeight - thumb.offsetHeight, r = thumb.getBoundingClientRect(), long = plan.scrollHeight - plan.clientHeight; if (e.clientY < r.top || e.clientY > r.bottom) plan.scrollTop = ((e.clientY - rail.getBoundingClientRect().top - thumb.offsetHeight / 2) / room) * long; const from = plan.scrollTop; const move = (m: PointerEvent) => { plan.scrollTop = from + ((m.clientY - y0) / room) * long; }; const end = () => { rail.removeEventListener("pointermove", move); rail.removeEventListener("pointerup", end); rail.removeEventListener("pointercancel", end); }; rail.addEventListener("pointermove", move); rail.addEventListener("pointerup", end); rail.addEventListener("pointercancel", end); });
+  }
 
   // ── La réserve ──
   /** Dans la réserve, les blocs rétrécissent tous ensemble ; sur téléphone, seulement ceux qui dépassent. */
@@ -89,51 +111,56 @@ export function blockEditor(g: Game, o: EditorOptions) {
     const at = q.kind === "pile" ? plan.querySelector<HTMLElement>(`[data-ref="${[q.pile.script, ...q.pile.path, q.index].join("/")}"]`) : plan.querySelector<HTMLElement>(`[data-value="${CSS.escape(spotRef(q))}"]`); at?.classList.add("pose"); if (at) { const c = (at.querySelector(".mots") ?? at).getBoundingClientRect(); spark(overlay(), c.left + 4, c.top + c.height / 2, 78); spark(overlay(), c.right - 2, c.top + c.height / 2, 54, "eclair"); } at?.scrollIntoView({ block: "nearest", inline: "nearest" });
     // Une case vide dans le bloc posé : on y met le curseur, c'est la suite logique.
     const hole = at?.querySelector<HTMLInputElement>("input.trou") ?? at?.querySelector<HTMLInputElement>("input"); if (hole && x.from === "reserve" && matchMedia("(hover: hover)").matches) hole.focus({ preventScroll: true }); else if (q.kind === "pile") at?.focus({ preventScroll: true });
-    for (const e of plan.querySelectorAll("[data-tip=slots]")) e.removeAttribute("data-tip"); (at?.querySelector<HTMLElement>("select, input"))?.setAttribute("data-tip", "slots");
-    if (x.from === "reserve" && at) { if (at.querySelector("select")) g.tip("menu"); else if (hole) g.tip("slot"); } g.tip("placed");
+    for (const e of plan.querySelectorAll("[data-tip=slots]")) e.removeAttribute("data-tip"); (at?.querySelector<HTMLElement>("select, input, .liste"))?.setAttribute("data-tip", "slots");
+    if (x.from === "reserve" && at) { if (at.querySelector("select, .liste")) g.tip("menu"); else if (hole) g.tip("slot"); } g.tip("placed");
   }
   function putBack(quiet = false): void { if (!hand) return; history.now = hand.before; hand = null; o.root().classList.remove("en-main"); if (!quiet) g.cue("block_bad"); paint(); help.textContent = ""; }
   function remove(ref: string, alone = true): void { const r = lift(history.now, ref, alone), was = plan.querySelector(`[data-ref="${ref}"] > .mots`); if (r) { if (was) { const c = centre(was); puff(overlay(), c.x, c.y, 90); } g.cue("block_trash"); chosen = null; moved = true; commit(r.ast, true); } }
 
   // ── Glisser-déposer ──
-  function grab(e: PointerEvent, make: () => Source | null, origin: HTMLElement): void {
-    if (e.button !== 0 || o.busy()) return; const x0 = e.clientX, y0 = e.clientY, box = origin.getBoundingClientRect(), touch = e.pointerType !== "mouse", inShelf = shelf.contains(origin); let drag: { ghost: HTMLElement; places: { spot: Spot; r: DOMRect; el: HTMLElement }[]; hot: Spot | null } | null = null, dead = false, src: Source | null = null, ghostHat = false;
+  /** `field` : le doigt s'est posé sur une case ou un menu du bloc. S'il ne bouge pas, c'est la case qu'il touche. */
+  function grab(e: PointerEvent, make: () => Source | null, origin: HTMLElement, field = false): void {
+    if (e.button !== 0 || o.busy() || grabbing || !e.isPrimary) return; grabbing = true; let last = e, raf = 0; const x0 = e.clientX, y0 = e.clientY, box = origin.getBoundingClientRect(), touch = e.pointerType !== "mouse", inShelf = shelf.contains(origin); let drag: { ghost: HTMLElement; places: { spot: Spot; r: DOMRect; el: HTMLElement }[]; hot: Spot | null } | null = null, dead = false, src: Source | null = null, ghostHat = false;
     const begin = () => {
-      src = make(); if (!src) { dead = true; return; } if (hand) putBack(true); g.coach.hide(); chosen = null; const v = view(); ghostHat = src.kind === "hat";
+      src = make(); if (!src) { dead = true; return; } stopPan(); if (plan.contains(origin)) held = origin; if (hand) putBack(true); g.coach.hide(); chosen = null; const v = view(); ghostHat = src.kind === "hat";
       const ghost = h("div", { class: "fantome" }, src.kind === "hat" ? sampleView(v, src.def, src.given) : pieceView(v, src.piece)); document.body.append(ghost); drawBlocks(ghost); g.cue("block_pick");
-      if (src.kind === "piece") { hold(src, history.now); paint(); help.textContent = meaning(src.piece); } drag = { ghost, places: [], hot: null }; measure();
+      if (src.kind === "piece") { hold(src, history.now); paint(); help.textContent = meaning(src.piece); } drag = { ghost, places: [], hot: null }; measure(); raf = requestAnimationFrame(edges); o.root().classList.add("glisse");
     };
+    /** Près du haut ou du bas du script, il défile tout seul, même si le doigt ne bouge plus. */
+    const edges = () => { if (!drag) return; raf = requestAnimationFrame(edges); const p = plan.getBoundingClientRect(), edge = Math.min(40, p.height / 5), y = last.clientY, was = plan.scrollTop; if (last.clientX < p.left || last.clientX > p.right) return; if (y > p.bottom - edge && y < p.bottom + 40) plan.scrollTop += 6; else if (y < p.top + edge && y > p.top - 40) plan.scrollTop -= 6; if (plan.scrollTop !== was) { measure(); move(last); } };
     const measure = () => { if (drag && hand) drag.places = hand.spots.flatMap((spot) => { const q = plan.querySelector<HTMLElement>(`[data-spot="${CSS.escape(spotRef(spot))}"]`); return q ? [{ spot, el: q, r: q.getBoundingClientRect() }] : []; }); };
     const move = (m: PointerEvent) => {
-      if (m.pointerId !== e.pointerId || dead) return; const dx = m.clientX - x0, dy = m.clientY - y0;
+      if (m.pointerId !== e.pointerId || dead) return; last = m; const dx = m.clientX - x0, dy = m.clientY - y0;
       if (!drag) { // Au doigt, un geste vertical dans la réserve fait défiler ; un geste de côté prend le bloc.
         if (Math.hypot(dx, dy) < (touch ? 9 : 5)) return; if (touch && inShelf && shelf.scrollHeight > shelf.clientHeight + 4 && Math.abs(dy) > Math.abs(dx) * 1.3) { dead = true; end(m); return; } begin(); if (!drag) return; }
       m.preventDefault(); const { ghost, places } = drag!, left = m.clientX - Math.min(x0 - box.left, ghost.offsetWidth - 10), top = m.clientY - Math.min(y0 - box.top, 26) - (touch ? 34 : 0); ghost.style.transform = `translate(${left}px, ${top}px)`;
-      const p = plan.getBoundingClientRect(), edge = 40; if (m.clientX > p.left && m.clientX < p.right) { if (m.clientY > p.bottom - edge && m.clientY < p.bottom + 30) { plan.scrollTop += 9; measure(); } else if (m.clientY < p.top + edge && m.clientY > p.top - 30) { plan.scrollTop -= 9; measure(); } }
       const reach = g.profile.settings.snap_help ? 120 : 42, value = hand?.piece.kind === "value"; let best: (typeof places)[number] | null = null, score = reach;
-      for (const q of places) { const X = value ? clamp(m.clientX, q.r.left, q.r.right) : q.r.left, Y = value ? clamp(m.clientY - (touch ? 34 : 0), q.r.top, q.r.bottom) : q.r.top, d = value ? Math.hypot(m.clientX - X, m.clientY - (touch ? 34 : 0) - Y) + (q.r.width > 90 ? 4 : 0) : Math.hypot((left - X) * 0.45, top - Y); if (d < score) { score = d; best = q; } }
+      // Le doigt sur la réserve : on range ou on jette, on ne pose pas.
+      if (!over(m, reserve)) for (const q of places) { const X = value ? clamp(m.clientX, q.r.left, q.r.right) : q.r.left, Y = value ? clamp(m.clientY - (touch ? 34 : 0), q.r.top, q.r.bottom) : q.r.top, d = value ? Math.hypot(m.clientX - X, m.clientY - (touch ? 34 : 0) - Y) + (q.r.width > 90 ? 4 : 0) : Math.hypot((left - X) * 0.45, top - Y); if (d < score) { score = d; best = q; } }
       if (drag!.hot !== (best?.spot ?? null)) { plan.querySelector(".chaud")?.classList.remove("chaud"); best?.el.classList.add("chaud"); drag!.hot = best?.spot ?? null; }
       o.root().classList.toggle("jette", hand?.from === "etabli" && !best && over(m, reserve)); plan.classList.toggle("accueille", ghostHat && over(m, plan));
     };
     const over = (m: PointerEvent, z: Element) => { const r = z.getBoundingClientRect(); return m.clientX > r.left && m.clientX < r.right && m.clientY > r.top && m.clientY < r.bottom; };
     const end = (m: PointerEvent) => {
-      if (m.pointerId !== e.pointerId) return; for (const [t, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]] as const) removeEventListener(t, f as EventListener); removeEventListener("touchmove", block);
-      o.root().classList.remove("jette"); plan.classList.remove("accueille");
-      if (!drag) { if (!dead && m.type === "pointerup") click(); return; } drag.ghost.remove(); const cancelled = m.type === "pointercancel";
+      if (m.pointerId !== e.pointerId) return; grabbing = false; held = null; cancelAnimationFrame(raf); for (const [t, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]] as const) removeEventListener(t, f as EventListener); removeEventListener("touchmove", block);
+      o.root().classList.remove("jette", "glisse"); plan.classList.remove("accueille");
+      if (!drag) { if (!dead && !field && m.type === "pointerup") click(); return; } drag.ghost.remove(); const late = performance.now() + 300; addEventListener("click", (c) => { if (performance.now() < late) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true }); const cancelled = m.type === "pointercancel";
       if (src?.kind === "hat") { if (!cancelled && over(m, plan)) hat(src.def); else g.cue("block_bad"); }
       else if (drag.hot && !cancelled) put(drag.hot);
       else if (hand?.from === "etabli" && !cancelled && over(m, reserve)) { const r = history.now, b = hand.before; hand = null; o.root().classList.remove("en-main"); history.now = b; g.cue("block_trash"); for (const q of [-30, 0, 30]) puff(overlay(), m.clientX + q, m.clientY - Math.abs(q) / 2, 70, q); moved = true; commit(r, true); shelve(); }
       else { const was = hand?.from; putBack(); help.textContent = was === "etabli" ? "Le bloc est revenu à sa place. Pour le jeter, lâche-le sur la réserve." : "Lâche le bloc près d'un endroit allumé."; }
     };
     const click = () => { if (inShelf) pick(make()!); else { const ref = origin.dataset.ref ?? null; g.cue("ui_click"); choose(ref === chosen ? null : ref); } };
-    const block = (t: TouchEvent) => { if (drag) t.preventDefault(); };
+    const block = (t: TouchEvent) => { if (drag && t.cancelable) t.preventDefault(); };
     addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end); addEventListener("touchmove", block, { passive: false });
   }
   plan.addEventListener("pointerdown", (e) => {
-    const t = e.target as Element; if (t.closest("input,select,.outils,.possible") || t.closest(".verrou")) return; if (hand) { putBack(); return; }
+    const t = e.target as Element, touch = e.pointerType !== "mouse", field = !!t.closest("input,select,.liste"); if (field && !touch || t.closest(".outils,.possible,.verrou")) return;
+    // Au doigt, un bloc en main ne se lâche que sur un vrai appui : faire défiler le script le garde.
+    if (hand) { if (!touch) { putBack(); return; } const up = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; removeEventListener("pointerup", up); removeEventListener("pointercancel", up); if (m.type === "pointerup" && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9) putBack(); }; addEventListener("pointerup", up); addEventListener("pointercancel", up); return; }
     const value = t.closest<HTMLElement>("[data-value]"), stack = t.closest<HTMLElement>("[data-ref]"), hatEl = t.closest<HTMLElement>("[data-hat]");
-    if (value && plan.contains(value) && (!stack || stack.contains(value))) { e.preventDefault(); const [ref, slot] = value.dataset.value!.split("#"); grab(e, () => { const r = liftValue(bench, history.now, ref!, slot!.split(".")); return r && { kind: "piece", ...r, from: "etabli" }; }, value); }
-    else if (stack) { e.preventDefault(); stack.focus({ preventScroll: true }); grab(e, () => { const r = lift(history.now, stack.dataset.ref!); return r && { kind: "piece", ...r, from: "etabli" }; }, stack); }
+    if (value && plan.contains(value) && (!stack || stack.contains(value))) { if (!field) e.preventDefault(); const [ref, slot] = value.dataset.value!.split("#"); grab(e, () => { const r = liftValue(bench, history.now, ref!, slot!.split(".")); return r && { kind: "piece", ...r, from: "etabli" }; }, value, field); }
+    else if (stack) { if (!field) { e.preventDefault(); stack.focus({ preventScroll: true }); } grab(e, () => { const r = lift(history.now, stack.dataset.ref!); return r && { kind: "piece", ...r, from: "etabli" }; }, stack, field); }
     else choose(hatEl ? hatEl.dataset.hat! : null);
   });
   /** Un bloc choisi montre ses outils : déplacer, copier, retirer. */
@@ -145,7 +172,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
   }
 
   const reserve = h("aside", { class: "reserve", "data-tip": "toolbox" }, h("div", { class: "corbeille" }, h("img", { src: ui("corbeille"), alt: "" }), "Lâche ici pour jeter"), shelf, help), bar = h("footer", { class: "actions" }, counter, undo, redo, again);
-  const watch = new ResizeObserver(() => { fitPlan(); fitShelf(); });
+  const watch = new ResizeObserver(() => { fitPlan(); fitShelf(); track(); });
   /** Allume les blocs en train de se jouer. */
   function lights(lit: ReadonlySet<string>): void {
     plan.querySelectorAll(".joue").forEach((b) => { if (!lit.has((b as HTMLElement).dataset.ref!)) b.classList.remove("joue"); });

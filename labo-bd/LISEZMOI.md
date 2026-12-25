@@ -67,7 +67,7 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 - le script de départ est vide (juste le chapeau), sauf quand la scène demande de **réparer** un script saboté ;
 - même règle pour les défis et les hors-série.
 
-Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet ».
+Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
 Les coordonnées se lisent sur le repère, on ne les dicte pas.
 

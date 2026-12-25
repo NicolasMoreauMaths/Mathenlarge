@@ -13,7 +13,8 @@ import { openWords, topBar } from "./hud.ts";
 import { keep } from "./play.ts";
 import { centre, overlay, scatter, shock } from "./effects.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
-import { bigField, byFinger, phone } from "./phone.ts";
+import { bigField } from "./pad.ts";
+import { byFinger, phone } from "./phone.ts";
 
 export const searchScreen = (scene: Scene, start: Session): ScreenMaker => (g: Game): Screen => {
   let s = start; const arc = g.arcOf(scene), costume = scene.stage.actors.find((a) => a.sprite === "hero")?.costume ?? "héros";
