@@ -273,6 +273,34 @@ On les parcourt à pied la première fois ; ensuite la diligence, la luge et la 
 
 `outils/interieur.py` compose une pièce comme une maison de poupée : le mur du fond de face, les côtés vus par la tranche, le devant ouvert. La pièce est décrite dans `contenu/zones/<lieu>/carte.json` : `sols`, `murs`, `cotes`, `objets`, `lampes` (torches et bougies), `jours` (la lumière des fenêtres), `marche` (les rectangles où l'on peut marcher).
 
+### Les maisons, les coffrets de Fanchon, la chambre
+
+On entre librement dans douze maisons (l'étiquette avec une petite porte), plus la chambre de l'élève, au fond de chez lui. Rien n'y est obligatoire, et l'histoire n'en dépend pas.
+
+- **Un coffret par maison.** Son code se trouve dans la pièce : on s'approche de ce qui porte un œil, on lit un papier ou on regarde un objet de près, puis on règle les anneaux de la serrure. Les indices trouvés restent affichés à côté du coffret ; ceux qui manquent y sont marqués « ? ». L'énigme est toujours une chose à observer avant d'être un calcul :
+
+| Maison | Ce que l'on fait |
+|---|---|
+| Chez toi | compter chaises, tonneaux et vases, puis deux petits calculs |
+| Jeanne | lire l'horloge arrêtée, ajouter les durées de la recette |
+| Ysée | réunir les fioles rouges, en convertissant L, dL, cL et mL |
+| Fanchon | compter des caisses dont certaines sont cachées, puis multiplier |
+| Le fournil | additionner des prix à virgule, rendre la monnaie |
+| L'auberge | quatre énigmes sur les nombres (pair, tables, double) pour quatre chambres |
+| La forge | le nombre qui est dans la table de 9, dans celle de 5, pair ou impair, entre deux bornes |
+| Le refuge | refaire un chemin à l'envers |
+| Aput | la part de deux couleurs dans une couverture, en fractions les plus simples |
+| Firmin | la couleur du 43e lampion d'une guirlande qui se répète |
+| Tim | finir des chiffres par symétrie |
+| La capitainerie | mesurer un trajet sur une carte, avec une échelle |
+
+- **Trois variantes par coffret**, tirées à la première visite et gardées dans la partie : deux voisins n'ont pas forcément le même code. Quelques erreurs courantes ont leur propre phrase (`pieges`).
+- **Un meuble dans chaque coffret**, envoyé dans la chambre. Fanchon, l'ébéniste (la grange de Bourg-Aurore), dit où chercher le suivant, vend d'autres meubles, et garde une surprise pour ceux qui ouvrent les douze.
+- **La chambre** : bouton « Aménager » (touche C). On glisse un meuble du plateau vers la pièce, on le tourne (R), on le range (Suppr). Les petits objets se posent sur les tables. Les Familiers du refuge s'y promènent, les Emblèmes gagnés sont sur l'étagère, et le lit soigne l'équipe.
+- Contenu : `outils/ecrire_maisons.py` écrit `contenu/maisons.json` et refuse un code faux (il refait chaque calcul). Dialogues : `outils/maisons.ink`. Moteur : `moteur/maisons.js`, `moteur/gestes/coffre.js`, `moteur/chambre.js`, `moteur/dessins.js` (aiguilles, demi-chiffres, carte).
+- Images : `outils/carte_maisons.py` (les pièces), `toutes_maisons.sh` (peintures et gros plans), `meubles_chambre.py` (les meubles sous leurs quatre côtés), `coffret.py`, `anneau.py`, `gens13.sh`.
+- Une maison n'a qu'une peinture, celle du jour : la nuit, le moteur l'assombrit et laisse briller les lampes.
+
 ### La salle des poids, l'arène d'Anselme
 
 - **La machine à grain** (`gestes.json` → `roues`) : trois roues versent des kilos, des dixièmes et des centièmes. Dix mesures se changent en une plus grande. Les nombres sont en centièmes (305 = 3,05 kg). Après une erreur, l'ardoise change : `choix` contient les nombres suivants. `crans` limite le nombre de crans.

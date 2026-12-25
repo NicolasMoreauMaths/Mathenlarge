@@ -2,7 +2,7 @@
 import {Ecran} from './ecran.js';import * as T from '../lib/bibliotheques.js';
 const V=`in vec2 aPosition;out vec2 vP;out vec2 vQ;uniform mat3 uProjectionMatrix;uniform mat3 uWorldTransformMatrix;uniform mat3 uTransformMatrix;uniform vec4 uRect;
 void main(){vQ=aPosition;vP=uRect.xy+aPosition*uRect.zw;gl_Position=vec4((uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(vP,1.)).xy,0.,1.);}`;
-const COMMUN=`precision highp float;in vec2 vP;in vec2 vQ;out vec4 finalColor;uniform vec4 uRect;uniform float uTemps;uniform float uJour;uniform vec2 uMonde;uniform sampler2D uDonnees;
+const COMMUN=`precision highp float;in vec2 vP;in vec2 vQ;out vec4 finalColor;uniform vec4 uRect;uniform float uTemps;uniform float uJour;uniform vec2 uMonde;uniform float uSoir;uniform sampler2D uDonnees;
 vec2 vent(vec2 p,float f){return vec2(sin(uTemps*1.15+p.x*.006+p.y*.004)+.5*sin(uTemps*2.4+p.x*.021-p.y*.017),.45*cos(uTemps*1.5+p.y*.012+p.x*.009))*f*2.1;}`;
 // Le village : deux peintures (nuit, aube) que l'on fond l'une dans l'autre ; vent, vagues et lanterne par-dessus.
 const F_FOND=COMMUN+`uniform sampler2D uNuit;uniform sampler2D uAube;uniform vec3 uLanterne;uniform vec4 uCarte;
@@ -11,6 +11,8 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 void main(){vec4 d=texture(uDonnees,(vP-uCarte.xy)/uCarte.zw);float t=uTemps,eau=smoothstep(.02,.06,d.b),loin=max(0.,(d.b-.06)/.94);
   vec2 o=vent(vP,d.g)+eau*vec2(sin(vP.y*.045+t*1.1)+sin(vP.y*.1-t*.8+vP.x*.02),.8*sin(vP.x*.035+t*.9))*(1.2+2.4*loin);
   vec2 q=vQ+o/uRect.zw;vec3 N=texture(uNuit,q).rgb;vec4 a4=texture(uAube,q);float al=a4.a;vec3 A=a4.rgb/max(al,.004);
+  // une maison n'a qu'une peinture : le soir, on l'assombrit, et ce qui est chaud reste éclairé
+  N=mix(N,N*vec3(.36,.40,.66)+N*vec3(.30,.17,.05)*smoothstep(.25,.7,N.r),uSoir);
   float chaud=max(0.,N.r-N.b);N+=N*chaud*.16*(sin(t*7.+vP.x*.01)*.5+sin(t*11.3+vP.y*.013)*.5);
   vec2 e=(vP-uLanterne.xy)*vec2(1.,1.35);float l=exp(-dot(e,e)/(2.*150.*150.))*uLanterne.z;
   N+=A*vec3(1.,.66,.34)*l*.85;
@@ -32,9 +34,10 @@ const geo=()=>new T.Geometry({attributes:{aPosition:{buffer:new Float32Array([0,
 export class Peintre{
   constructor(app,nom,K,nuit=true){this.app=app;this.nuit=nuit;this.nom=nom;this.T=K.tuiles||[2,1];this.K=K;this.k=K.points_par_metre;this.s=Math.SQRT1_2;this.L=(K.est-K.ouest)*this.k;this.H=Math.round((K.nord-K.sud)*this.k*this.s);
     this.monde=new T.Container();this.monde.sortableChildren=true;app.stage.addChild(this.monde);
-    this.com=new T.UniformGroup({uTemps:{value:0,type:'f32'},uJour:{value:0,type:'f32'},uMonde:{value:new Float32Array([this.L,this.H]),type:'vec2<f32>'}});this.geo=geo();
+    this.com=new T.UniformGroup({uTemps:{value:0,type:'f32'},uJour:{value:0,type:'f32'},uMonde:{value:new Float32Array([this.L,this.H]),type:'vec2<f32>'},uSoir:{value:0,type:'f32'}});this.geo=geo();
     this.pFond=T.GlProgram.from({vertex:V,fragment:F_FOND,name:'fond'});this.pImage=T.GlProgram.from({vertex:V,fragment:F_IMAGE,name:'image'});this.vue={x:0,y:0,z:1}}
   // mètres → points de la peinture
+  set soir(v){this.com.uniforms.uSoir=v?1:0;this._soir=v}get soir(){return this._soir}
   X(x){return(x-this.K.ouest)*this.k}Y(y,z=0){return this.H-(y-this.K.sud+z)*this.s*this.k}
   profondeur(y){return(y-this.K.sud+3)/(this.K.nord-this.K.sud+3)*.98}
   // nuit = false : un lieu où il fait toujours jour, il n'a qu'une peinture.

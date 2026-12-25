@@ -36,6 +36,9 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Icônes | Phosphor | MIT |
 | Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
 | PixiJS, pixi-filters, inkjs, PathFinding.js | leurs auteurs | MIT |
+| Fauteuils, lits à étage, tables, tapis, lampes et plantes des maisons (Furniture Kit) | Kenney | CC0 |
+| Pains, croissant, tarte, gâteau et muffin du fournil (Baked Goods Set) | Isa Lousberg, Tiny Treats | CC0 |
+| Poêle en fonte (Cast Iron Stove, opengameart.org) | Firefly in the Dusk | CC0 |
 | Mouton des enclos (Farm Animals) | Quaternius | CC0 |
 | Musique de la descente en luge : « As fast as you can » | Centurion_of_war (OpenGameArt) | CC0 |
 | Musique des enclos et de la pêche : « Bamboo Blitz » | Tsorthan Grove (OpenGameArt) | CC0 |
