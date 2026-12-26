@@ -32,7 +32,7 @@ $('toile').addEventListener('click',passer);$('dit').addEventListener('click',pa
 addEventListener('pointermove',e=>{if(e.pointerType=='mouse'){S.souris.x=e.clientX/innerWidth*2-1;S.souris.y=1-e.clientY/innerHeight*2}});
 addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key==' '||e.key=='Enter'))return;if((e.key==' '||e.key=='Enter'||e.key=='ArrowRight')&&mode=='lecture'){e.preventDefault();passer()}const k=e.key.toLowerCase();if(!$('choix').classList.contains('off')&&(k=='a'||k=='b'))$(k.toUpperCase()).click()});
 // deux ou trois répliques au choix
-const repondre=o=>garde(new Promise(r=>{const D=$('reponses');D.textContent='';for(const [k,x] of o){const b=el('button','rep',x);b.onclick=()=>{montre('reponses',0);sons.jouer('crayon-1');r(k)};D.append(b)}montre('reponses',1)}));
+const repondre=(o,doc)=>garde(new Promise(r=>{const D=$('reponses');D.textContent='';if(doc){const b=el('button','doc'),i=el('img');i.src=doc[0]+'.webp';i.alt=doc[1];b.append(i,el('span','','regarder'));b.onclick=()=>zoom(doc[0]+'.webp',doc[1]);D.append(b)}for(const [k,x] of o){const b=el('button','rep',x);b.onclick=()=>{montre('reponses',0);sons.jouer('crayon-1');r(k)};D.append(b)}montre('reponses',1)}));
 // regarder autour de soi : des points écrits à la main sur l'image
 const observer=L=>garde(new Promise(r=>{mode='observe';points=L.map(o=>{const b=el('button','pt'+(o.vu?' vu':''));b.append(el('i'),el('span','',o.t));b.onclick=()=>{o.vu=1;for(const p of points)p.e.remove();points=[];sons.jouer('crayon-3');r(o.id)};$('points').append(b);return {p:o.p,e:b}})}));
 let lacher=null;const presser=e=>{e?.preventDefault?.();if(!lacher||tient)return;tient=true;appui=0;mode=genre;$('k7').classList.add('tient');sons.envers(1)};
@@ -41,6 +41,7 @@ addEventListener('keydown',e=>{if(e.key==' '&&lacher&&!e.repeat)presser(e);else 
 $('ind').onclick=()=>{$('indt').classList.toggle('off')};
 const appuyer=async()=>{const s=await garde(new Promise(r=>{appui=0;lacher=()=>{if(!tient)return;tient=false;r(appui)}}));lacher=null;$('k7').classList.remove('tient');sons.envers(0);return s};
 const zero=()=>{$('compteur').firstChild.textContent='0,0'};
+$('plan').onclick=()=>{if(document.querySelector('#filplan .bout:not(.fini)'))return;const i=$('plan').querySelector('img');zoom(i.getAttribute('src'),i.alt)};
 const papiers=(g,d,i)=>{for(const [n,x] of [['regle',g],['ecoute',d]]){$(n).textContent='';$(n).style.display=x?'':'none';if(typeof x=='string')$(n).innerHTML=x.replace(/ ([:?!;])/g,'\u00a0$1');else if(x)$(n).append(x)}$('ind').style.display=i?'':'none';$('indt').textContent=i||'';$('indt').classList.add('off');$('avis').textContent='';zero()};
 // première fois : on garde le bouton appuyé, et le monde recule
 async function reflexe(i,s){evt=i;recul=s*15;genre='appui';auto=s;papiers(null,null,null);montre('k7',1);const vue=EN.c;for(;;){const a=await appuyer();if(a>=s-.01)break;mode='attente';EN.c=vue;t=vue.duree;zero();$('avis').textContent='Encore. Garde le bouton appuyé.'}auto=0;montre('k7',0);sons.jouer('k7f',.6);hist.length=Math.max(1,i+1);evt=-1;mode='attente'}
@@ -59,7 +60,7 @@ async function essais(depart){genre='essai';auto=0;base=depart;S.heure(base);con
   $('compteur').firstChild.textContent=s;S.heure(base-s*15);if(faits.some(f=>f[0]==s)){$('avis').textContent=`${s} s, je l'ai déjà essayé. Je prends une autre durée.`;await attendre(1.6);S.heure(base);continue}
   $('avis').textContent='';const D=$('ecoute');D.textContent='';D.style.display='';const c=el('span','case'),l=el('p','grand');const e=el('span','insec');e.append(c,' s.');l.append(`En appuyant ${s} s, j'ai reculé de `,e);const av=el('p','avis');D.append(el('h3','','Le réveil'),el('p','',`Avant : ${heureT(base)}`),el('p','',`Après : ${heureT(base-s*15)}`),l,av);$('k7').classList.add('note');
   await garde(ouvrir([{e:c,bon:s*15,non:{[s*15-60]:'Regarde aussi les minutes.',[60-s*15]:'De quelle heure à quelle heure ? Compte le temps qui passe entre les deux.',[s*15+40]:'Une minute, c’est 60 secondes, pas 100.',[s]:'Ça, c’est la durée d’appui.'},sinon:'Combien de secondes entre ces deux heures ?'}],D,av));$('k7').classList.remove('note');faits.push([s,s*15]);$('regle').textContent='';$('regle').append(table());D.style.display='none';S.heure(base);mode='attente'}
- montre('k7',0)}
+ montre('k7',0);return table()}
 $('main');
 // un grand choix : on peut voir les deux faces, puis en garder une
 async function trancher(a,b,suite){sons.musique('choix');marque=hist.length-1;const vu={};const mettre=(i,x)=>{const s=$(i).lastElementChild;s.textContent='';x.split('|').forEach((y,k)=>{if(k)s.append(el('br'));s.append(y)})};mettre('A',a);mettre('B',b);
