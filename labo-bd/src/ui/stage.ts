@@ -14,6 +14,10 @@ import type { Game } from "./game.ts";
 interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageElement; arrow: HTMLElement; shadow: HTMLElement; x: number; y: number; face: 1 | -1; look: string; walked: number; still: number; bubble: { key: string; el: HTMLElement } | null; person: boolean; rush: boolean; mouth: { x: number; y: number }; height: number }
 
 type Pin = { el: HTMLElement; x: HTMLElement; y: HTMLElement; at: string };
+type Track = NonNullable<PlayScene["stage"]["tracks"]>[number];
+/** Une piste graduée et ses curseurs : le personnage programmé (`moi`), ses buts (`but`), l'objet qu'on déplace (`objet`). */
+type Lane = { t: Track; el: HTMLElement; min: number; len: number; dir: 1 | -1; zero: number; riders: Map<string, { el: HTMLElement; n: HTMLElement }> };
+const minus = (n: number): string => String(Math.round(n)).replace("-", "−");
 export class StageView {
   readonly el: HTMLElement;
   readonly #g: Game; readonly #scene: PlayScene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
@@ -31,11 +35,22 @@ export class StageView {
     for (const p of this.#puppets) if (scene.stage.actors.find((a) => a.id === p.id)!.editable) this.#marks.set(p.id, this.#mark("moi"));
     for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#place(this.#mark("but"), z.x, z.y);
     this.#probe = this.#mark("doigt"); this.#probe.el.hidden = true;
-    this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid, this.#pins);
+    // Les pistes graduées : la distance se lit dans le décor. Avec elles, pas de repère à deux axes.
+    const lanes = h("div", { class: "voies", "aria-hidden": "true" });
+    for (const t of scene.stage.tracks ?? []) {
+      const min = Math.min(t.from, t.to), len = Math.abs(t.to - t.from), dir = t.to > t.from ? 1 : -1, zero = t.zero ?? t.from, along = t.axis === "x";
+      const el = h("div", { class: `voie p-${t.look} p-${t.axis}`, style: along ? { left: `${((min - v.x_min) / W) * 100}%`, width: `${(len / W) * 100}%`, top: `${((v.y_max - t.at) / H) * 100}%` } : { left: `${((t.at - v.x_min) / W) * 100}%`, top: `${((v.y_max - min - len) / H) * 100}%`, height: `${(len / H) * 100}%` } });
+      for (let c = zero + Math.ceil((min - zero) / t.step) * t.step; c <= min + len + 0.01; c += t.step) { const n = (c - zero) * dir, big = Math.round(n) % t.label === 0; el.append(h("i", { class: `t ${big ? "grand" : ""} ${n === 0 ? "zero" : ""}`, style: { "--p": `${(along ? (c - min) / len : (min + len - c) / len) * 100}%` } }, big ? h("small", null, minus(n)) : null)); }
+      if (t.name) el.append(h("em", { class: dir > 0 === along ? "au-bout" : "au-debut" }, t.name));
+      const lane: Lane = { t, el, min, len, dir, zero, riders: new Map() }; this.#lanes.push(lane); lanes.append(el);
+      for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#ride(lane, `but:${z.id}`, "but", z.x, z.y, (along ? z.h : z.w) / 2 + 34, false);
+    }
+    this.#world = h("div", { class: "monde" }, lanes, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid, this.#pins);
     this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
-    this.el = h("div", { class: "scene", "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
+    this.el = h("div", { class: `scene ${this.#lanes.length ? "a-pistes" : ""}`, "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
     // Pointer un endroit donne ses coordonnées : la souris en passant, le doigt en touchant (au pas de 10, un doigt n'est pas une pointe).
     let fade = 0; const point = (e: PointerEvent, held: boolean) => {
+      if (this.#lanes.length) return;
       const r = this.#world.getBoundingClientRect(), snap = e.pointerType === "mouse" ? 1 : 10, x = Math.round((v.x_min + ((e.clientX - r.left) / r.width) * W) / snap) * snap, y = Math.round((v.y_max - ((e.clientY - r.top) / r.height) * H) / snap) * snap, inside = x >= v.x_min && x <= v.x_max && y >= v.y_min && y <= v.y_max;
       read.textContent = inside ? `x : ${String(x).replace("-", "−")}   y : ${String(y).replace("-", "−")}` : ""; this.#probe.el.hidden = !inside; if (inside) this.#place(this.#probe, x, y);
       clearTimeout(fade); if (held) fade = window.setTimeout(() => { read.textContent = ""; this.#probe.el.hidden = true; }, 4000);
@@ -43,6 +58,13 @@ export class StageView {
     this.el.addEventListener("pointermove", (e) => point(e, e.pointerType !== "mouse")); this.el.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") point(e, true); });
     this.el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { read.textContent = ""; this.#probe.el.hidden = true; } });
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(this.el); this.snap(opening);
+  }
+  readonly #lanes: Lane[] = [];
+  /** Pose (ou déplace) un curseur sur une piste, si l'endroit est bien dessus. `told` : le curseur dit son nombre. */
+  #ride(l: Lane, key: string, kind: "moi" | "autre" | "but" | "objet", x: number, y: number, reach: number, told: boolean, shown = true): void {
+    const along = l.t.axis === "x", c = along ? x : y, off = Math.abs((along ? y : x) - l.t.at), on = shown && (off <= reach || (!!l.t.far && kind !== "but")) && c >= l.min - 0.5 && c <= l.min + l.len + 0.5; let r = l.riders.get(key);
+    if (!r) { if (!on) return; const n = h("small"); r = { el: h("b", { class: `curseur c-${kind}` }, n), n }; l.riders.set(key, r); l.el.append(r.el); }
+    r.el.hidden = !on; if (!on) return; r.el.style.setProperty("--p", `${(along ? (c - l.min) / l.len : (l.min + l.len - c) / l.len) * 100}%`); const said = told ? minus((c - l.zero) * l.dir) : ""; if (r.n.textContent !== said) r.n.textContent = said;
   }
   readonly #pins = h("div", { class: "jalons", "aria-hidden": "true" }); readonly #marks = new Map<string, Pin>(); #probe!: Pin;
   #mark(kind: "moi" | "but" | "doigt"): Pin { const x = h("small", { class: "sur-x" }), y = h("small", { class: "sur-y" }), el = h("div", { class: `jalon j-${kind}` }, h("i", { class: "fil-v" }), h("i", { class: "fil-h" }), h("b"), x, y); this.#pins.append(el); return { el, x, y, at: "" }; }
@@ -72,7 +94,7 @@ export class StageView {
   /** Accroche un bouton à un endroit de la scène. `w`, `h` : sa taille, en pas. */
   pin(el: HTMLElement, x: number, y: number, w: number, height = w): void { const v = this.#view; Object.assign(el.style, { left: this.#u(x - v.x_min), top: this.#u(v.y_max - y), width: this.#u(w), height: this.#u(height) }); if (el.parentElement !== this.#world) this.#world.append(el); }
   /** Une zone vient de changer de place : on la redessine. */
-  moved(id: string): void { this.#zones.get(id)!.state = ""; this.#paint(0, true); }
+  moved(id: string): void { this.#zones.get(id)!.state = ""; this.#paint(0, true); const z = this.#scene.stage.zones.find((x) => x.id === id)!; for (const l of this.#lanes) this.#ride(l, `objet:${id}`, "objet", z.x, z.y, (l.t.axis === "x" ? z.h : z.w) / 2 + 34, true); }
   /** Un grand mot au-dessus de la scène. */
   shout(text: string): void { boom(this.#air, text, "eclair", this.el.clientWidth / 2, this.el.clientHeight * 0.4, this.#scale * 230, 900); shake(this.#world); }
   /** Des empreintes de pas le long d'un trajet : le pied gauche, le pied droit, et le talon derrière. */
@@ -84,7 +106,9 @@ export class StageView {
   /** Tout noir, sauf autour du héros. */
   set dark(on: boolean) { this.#night.hidden = !on; }
   destroy(): void { this.#watch.disconnect(); }
-  set grid(on: boolean) { this.el.classList.toggle("reperee", on); }
+  set grid(on: boolean) { this.el.classList.toggle("reperee", on && !this.#lanes.length); }
+  /** La scène a ses pistes graduées : le repère à deux axes n'a rien à y faire. */
+  get tracked(): boolean { return this.#lanes.length > 0; }
   #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
 
   /** Place tout le monde d'un coup, sans mouvement. */
@@ -111,7 +135,7 @@ export class StageView {
       if (a.direction < 0 && a.direction > -180) p.face = -1; else if (a.direction > 0 && a.direction < 180) p.face = 1;
       const said = play ? play.bubble(p.id) : jump ? null : a.bubble, pose = p.still < 0.12 ? `pas${(Math.floor(p.walked / 13) % 4) + 1}` : said?.kind === "speech" ? "dit" : "debout";
       p.el.style.transform = `translate(${(p.x - view.x_min) * this.#scale}px, ${(view.y_max - p.y) * this.#scale}px)`; p.el.style.zIndex = String(100 + Math.round(view.y_max - p.y)); p.el.hidden = !a.visible;
-      const pin = this.#marks.get(p.id); if (pin) { pin.el.hidden = !a.visible; this.#place(pin, p.x, p.y); }
+      const pin = this.#marks.get(p.id); if (pin) { pin.el.hidden = !a.visible; this.#place(pin, p.x, p.y); } for (const l of this.#lanes) if (pin || l.t.follow?.includes(p.id)) this.#ride(l, `moi:${p.id}`, pin ? "moi" : "autre", p.x, p.y, 34, true, a.visible);
       const look = `${a.costume}/${pose}`;
       if (p.look !== look) {
         const change = p.look !== "" && !p.look.startsWith(`${a.costume}/`); p.look = look;

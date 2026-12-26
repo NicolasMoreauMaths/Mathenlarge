@@ -34,7 +34,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const stop = stopwatch((t) => { ghost?.tick(); if (mode === "ecrire") s = passTime(s, t); });
   let mode: "ecrire" | "jouer" = "ecrire";
   const stage = new StageView(g, scene, openingView(scene, scene.validation_rules.cases[0]!));
-  const coords = scene.available_blocks.some((b) => ["go_to_xy", "glide_to_xy", "change_x", "change_y", "x_position", "y_position"].includes(b)); stage.grid = coords || !!sketch?.k.grid;
+  const coords = scene.available_blocks.some((b) => ["go_to_xy", "glide_to_xy", "change_x", "change_y", "x_position", "y_position"].includes(b)); stage.grid = sketch ? !!sketch.k.grid : coords;
 
   // ── La façon de jouer d'une esquisse ──
   const k = sketch?.k, game = k?.game, desk = !!k && hasDesk(k), stages = k ? stepsOf(k) : 1, stepAt = sketch?.step ?? stages - 1, warm = k?.warmups?.[stepAt];
@@ -142,7 +142,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     const corner = h("button", { type: "button", class: "btn b-jaune round agrandir", "aria-label": "Voir la scène en grand", onclick: (e: Event) => { e.stopPropagation(); big(!el.classList.contains("en-grand")); } }, icon("corners-out")), big = (on: boolean) => { if (on === el.classList.contains("en-grand")) return; el.classList.toggle("en-grand", on); corner.replaceChildren(icon(on ? "corners-in" : "corners-out")); g.cue("ui_click"); };
     if (!desk) zoom = big; frame.append(corner); /* Sur une table de jeu, la scène a parfois des cibles à toucher : là, seul le bouton agrandit. */ if (!desk) frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial?.c.hors_serie && !sketch) mission.addEventListener("click", (e) => { if (!(e.target as Element).closest(".btn")) recall(); });
   }
-  gridButton.classList.add("btn-repere"); frame.append(gridButton, board); trials.hidden = true;
+  gridButton.classList.add("btn-repere"); gridButton.hidden = stage.tracked || arc.level === "6e"; frame.append(gridButton, board); trials.hidden = true;
   /** La mission ne donne que le but : tout ce qu'on sait est ici, réponse du cadenas comprise. */
   function recall(): void {
     g.cue("page_turn"); const known = scene.escape_clues.filter((c) => c.reveals.length && (s.skipped || trial || s.investigation.opened.includes(c.id)));
@@ -150,7 +150,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   }
 
   return { el, back, leave: () => { cancelAnimationFrame(raf); reel.stop(); clearInterval(tick); stop(); ghost?.close(); ed.close(); stage.destroy(); g.coach.hush = []; if (s.phase === "workshop") { s = withScript(s, ed.now); keep(g, s); } },
-    ready: () => { void document.fonts.ready.then(() => { fitText(mission, mission.querySelector(":scope > div")!); g.coach.hush = [...(k?.hush ?? []), ...(desk ? ["run", "fail"] as const : [])]; ed.open(); const tips = () => { if (film0 && (!s.failed_attempts || game?.type === "détective")) { setTimeout(showFilm, 500); return; } if (desk) return; g.tip("bench"); if (!sketch && !trial) g.tip("recall"); if (coords) g.tip("coordinates"); }; 
+    ready: () => { void document.fonts.ready.then(() => { fitText(mission, mission.querySelector(":scope > div")!); g.coach.hush = [...(k?.hush ?? []), ...(desk ? ["run", "fail"] as const : [])]; ed.open(); const tips = () => { if (film0 && (!s.failed_attempts || game?.type === "détective")) { setTimeout(showFilm, 500); return; } if (desk) return; g.tip("bench"); if (!sketch && !trial) g.tip("recall"); if (stage.tracked) g.tip("tracks"); else if (sketch ? sketch.k.grid : coords) g.tip("coordinates"); }; 
       // Une façon de jouer jamais vue s'explique d'abord. Un bloc nouveau arrive comme un pouvoir, à la dernière étape s'il y en a plusieurs.
       const first = k && !isSketched(g.profile, sketch!.of, k) && !s.failed_attempts, rules = () => { if (first && isNewGame(g, k) && (stages === 1 || stepAt === 0)) presentGame(g, scene, k, tips, false); else tips(); }, power = () => { if (k?.new_block && !warm && (first || stages > 1) && !s.failed_attempts) presentPower(g, scene, k, rules); else rules(); };
       if (k?.twist && !warm && stages > 1 && !s.failed_attempts) presentTwist(g, k, power); else power(); }); },
