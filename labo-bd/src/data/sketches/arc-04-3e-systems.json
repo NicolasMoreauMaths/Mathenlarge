@@ -9,6 +9,7 @@
       "stage": {
         "backdrop": "poste-securite",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Le visiteur"},
         "actors": [
           {
             "id": "brutus",
@@ -308,6 +309,7 @@
       "stage": {
         "backdrop": "hall-dalles",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "Le prénom ?"},
         "actors": [
           {
             "id": "hero",
@@ -639,7 +641,7 @@
       "id": "grande-cascade",
       "game": {"type": "câbler"},
       "title": "La grande cascade",
-      "mission": "L'alerte réveille Brutus et Croquis en même temps. Phylactère, elle, attend de voir le phare. Branche tout !",
+      "mission": "L'alerte réveille Brutus et Croquis ensemble. Phylactère, elle, attend le phare. Branche ces trois scripts.",
       "new_block": "when_receive",
       "idea": "Un seul message peut réveiller plusieurs scripts à la fois : tous ceux qui l'attendent.",
       "stage": {
@@ -1920,6 +1922,7 @@
       "stage": {
         "backdrop": "rail",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Au péage", "question": "Combien de roues ?"},
         "actors": [
           {
             "id": "croquis",
@@ -2339,6 +2342,7 @@
       "stage": {
         "backdrop": "vestiaire",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "Quel jour est-on ?"},
         "actors": [
           {
             "id": "croquis",
@@ -2571,6 +2575,182 @@
   ],
   "3e-04-nacelles": [
     {
+      "id": "ampoule-antenne",
+      "game": {"type": "programmer"},
+      "title": "L'ampoule de l'antenne",
+      "mission": "Chaque nuit, une autre ampoule grille. Croquis grimpe jusqu'à elle, où qu'elle soit.",
+      "new_block": "repeat_until",
+      "idea": "« Répéter jusqu'à » ne compte pas les tours : il continue jusqu'à ce que sa condition devienne vraie.",
+      "warmups": [
+        {
+          "mission": "Une ampoule a grillé sur l'antenne, 5 barreaux plus haut. Fais grimper Croquis jusqu'à elle.",
+          "cheer": "Cinq barreaux, pile sur l'ampoule. Facile, quand on sait où elle est.",
+          "solution_ast": {
+            "scripts": [
+              {
+                "id": "croquis-script",
+                "actor": "croquis",
+                "hat": {"op": "when_flag"},
+                "body": [{"op": "repeat", "args": {"times": 5}, "body": [{"op": "call_block", "args": {"block": "grimper d'un barreau"}}]}]
+              },
+              {
+                "id": "croquis-barreau",
+                "actor": "croquis",
+                "hat": {"op": "define_block", "args": {"block": "grimper d'un barreau"}},
+                "body": [{"op": "change_y", "args": {"dy": 24}}],
+                "locked": true
+              }
+            ]
+          },
+          "validation_rules": {
+            "time_limit": 30,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "Cette nuit : 5 barreaux plus haut",
+                "setup": {"zones": {"ampoule": {"y": 20}}},
+                "goals": [{"type": "in_zone", "actor": "croquis", "zone": "ampoule", "feedback": "Croquis ne s'est pas arrêté sur l'ampoule. Recompte les barreaux."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["call_block"], "min": 1, "feedback": "Croquis doit grimper, barreau après barreau."}]
+          },
+          "hints": ["Un bloc « grimper d'un barreau » fait monter d'un seul barreau. Il en faut cinq : tu connais un bloc qui évite de les empiler."]
+        }
+      ],
+      "twist": {
+        "who": "miss-meli-melo",
+        "text": "Chaque nuit, je dévisserai une autre ampoule. Plus haut, plus bas : surprise ! Compte donc tes barreaux, maintenant.",
+        "word": "SURPRISE !"
+      },
+      "late": ["repeat_until", "touching"],
+      "stage": {
+        "backdrop": "tour-antenne",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 72,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -110,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {
+            "id": "ampoule",
+            "name": "Ampoule grillée",
+            "art": "6e-05-croquis/ampoule",
+            "kind": "lamp",
+            "x": 72,
+            "y": 20,
+            "w": 60,
+            "h": 40,
+            "state": "off",
+            "hazard": false
+          }
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "change",
+            "when": {"type": "touch", "actor": "croquis", "zone": "ampoule"},
+            "do": [{"type": "zone", "zone": "ampoule", "state": "on"}, {"type": "onomatopoeia", "text": "DING !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "repeat", "call_block", "repeat_until", "touching"],
+      "starter_ast": {
+        "scripts": [
+          {"id": "croquis-script", "actor": "croquis", "hat": {"op": "when_flag"}, "body": []},
+          {
+            "id": "croquis-barreau",
+            "actor": "croquis",
+            "hat": {"op": "define_block", "args": {"block": "grimper d'un barreau"}},
+            "body": [{"op": "change_y", "args": {"dy": 24}}],
+            "locked": true
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat_until",
+                "args": {"condition": {"op": "touching", "args": {"target": "ampoule"}}},
+                "body": [{"op": "call_block", "args": {"block": "grimper d'un barreau"}}]
+              }
+            ]
+          },
+          {
+            "id": "croquis-barreau",
+            "actor": "croquis",
+            "hat": {"op": "define_block", "args": {"block": "grimper d'un barreau"}},
+            "body": [{"op": "change_y", "args": {"dy": 24}}],
+            "locked": true
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Cette nuit : l'ampoule du milieu",
+            "setup": {"zones": {"ampoule": {"y": 20}}},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "ampoule", "feedback": "Croquis ne s'est pas arrêté sur l'ampoule. Où est-elle, cette nuit ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Une autre nuit : une ampoule du bas",
+            "setup": {"zones": {"ampoule": {"y": -52}}},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "ampoule", "feedback": "L'ampoule grillée était plus bas, et Croquis l'a dépassée sans s'arrêter."}]
+          },
+          {
+            "id": "essai-3",
+            "label": "Encore une autre : tout en haut",
+            "setup": {"zones": {"ampoule": {"y": 116}}},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "ampoule", "feedback": "L'ampoule grillée était plus haut : Croquis s'est arrêté avant."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat_until"], "min": 1, "feedback": "Un nombre de barreaux fixé d'avance ne marche qu'une seule nuit."}]
+      },
+      "hints": [
+        "Ton nouveau pouvoir ne compte pas les tours : il attend qu'une condition devienne vraie. Laquelle, ici ?",
+        "Le capteur « touche … ? » se glisse dans la case pointue. Choisis bien ce que Croquis doit toucher."
+      ],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Ampoule changée. Je précise que j'ai le vertige."}],
+          "onomatopoeia": {"text": "DING !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Mauvais barreau. Et il y a du vent, ici."}], "onomatopoeia": {"text": "OUPS !", "style": "souffle"}}
+      }
+    },
+    {
       "id": "stop",
       "game": {
         "type": "stopper",
@@ -2623,7 +2803,6 @@
       },
       "title": "Stop !",
       "mission": "Arrête la caisse de pétards sur le tapis vert. Plus loin, il y a un laser...",
-      "new_block": "repeat_until",
       "idea": "« Répéter jusqu'à » surveille la condition à chaque tour. Un capteur est plus rapide que nous.",
       "stage": {
         "backdrop": "couloir-laser",
@@ -3454,6 +3633,7 @@
       "stage": {
         "backdrop": "atelier-gadgets",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Le client", "question": "Ton nom ?"},
         "actors": [
           {
             "id": "croquis",
@@ -3663,6 +3843,7 @@
       "stage": {
         "backdrop": "rail",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "On est arrivés ?"},
         "actors": [
           {
             "id": "rature",
@@ -3921,7 +4102,7 @@
       "grid": true,
       "punchline": {"gag": "cage", "on": "gommeur"},
       "stage": {
-        "backdrop": "tour-antenne",
+        "backdrop": "terrasse",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
         "actors": [
           {
@@ -4027,6 +4208,7 @@
       "stage": {
         "backdrop": "quai-listes",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "À quel nombre je pense ?"},
         "actors": [
           {
             "id": "hero",

@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { applyEvent } from "../src/engine/sandbox/events.ts";
+import { applyEvent, openingView } from "../src/engine/sandbox/events.ts";
+import { pace } from "../src/engine/sandbox/pace.ts";
 import { Playback } from "../src/engine/sandbox/playback.ts";
 import { judge } from "../src/engine/judge.ts";
 import type { Scene, Zone } from "../src/schemas/index.ts";
@@ -90,6 +91,16 @@ test("demander : une réponse par question, puis plus rien", () => {
   assert.deepEqual(play([flag("hero", ask, set("a", answer), ask, set("b", answer))], undefined, { answers: [27] }).view.variables, { a: "27", b: "" });
 });
 
+test("demander : on voit la question, puis la réponse, et qui parle ; un essai qui déplace le décor le montre déplacé", () => {
+  const scene = allScenes.find((s) => s.id === "4e-02-couloir-noir")!, cases = scene.validation_rules.cases;
+  const run = judge(scene, scene.solution_ast, content.rules).cases[1]!, tape = pace({ opening: run.opening, events: run.events }), asks = tape.events.filter((x) => x.type === "ask");
+  assert.equal(asks.length, 1); const a = asks[0]!; assert.ok(a.type === "ask" && a.nth === 0 && a.until !== null && a.until > a.at + 1, "la question reste à l'écran le temps d'être lue");
+  const v = openingView(scene, cases[1]!); for (const x of tape.events) { if (x.at > a.at) break; applyEvent(v, x); }
+  assert.deepEqual([v.asked?.actor, v.asked?.question, v.asked?.answer], ["hero", "Combien de dalles ?", "2"]);
+  assert.equal(scene.stage.reply?.by, "interphone"); assert.ok(scene.stage.actors.some((x) => x.id === "interphone" && x.visible), "celui qui répond est sur la scène");
+  // La porte n'est pas au même endroit selon la nuit : la vue d'ouverture la place là où l'essai la met.
+  assert.deepEqual(cases.map((c) => openingView(scene, c).spots.porte!.x), [0, -120, 160]);
+});
 test("blocs personnalisés : paramètres, et « stop » qui n'arrête que le bloc", () => {
   const box = play([define("hero", "pas", ["n"], iff(gt(e("param", { param: "n" }), 50), [stop]), move(e("param", { param: "n" }))), flag("hero", call("pas", 20), call("pas", 60), call("pas", 30))]);
   assert.deepEqual(hero(box), [50, 0]);

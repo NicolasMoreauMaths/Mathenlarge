@@ -18,7 +18,8 @@ type Change =
   | { type: "visible"; actor: string; visible: boolean }
   /** `until` : moment où la bulle s'efface ; `null` : elle reste. */
   | { type: "say"; actor: string; text: string; bubble: "speech" | "thought"; until: number | null; by: "script" | "scenery" }
-  | { type: "ask"; actor: string; question: string; answer: string }
+  /** `nth` : rang de la question dans l'essai (0, 1, 2…). `until` : moment où la question et sa réponse s'effacent de la scène (posé par `pace`). */
+  | { type: "ask"; actor: string; question: string; answer: string; nth: number; until: number | null }
   | { type: "variable"; name: string; value: number | string }
   | { type: "list"; name: string; items: (number | string)[] }
   | { type: "message"; message: string; by: string | null }
@@ -40,9 +41,13 @@ export interface SceneView {
   time: number;
   actors: Record<string, ActorView>;
   zones: Record<string, "on" | "off">;
+  /** Où est chaque zone pendant cet essai : un essai peut en déplacer (la porte qui change de place chaque nuit). */
+  spots: Record<string, { x: number; y: number }>;
   variables: Record<string, number | string>;
   lists: Record<string, (number | string)[]>;
   answer: Value;
+  /** La dernière question posée, pour la montrer dans la scène : qui demande, et ce qu'on lui répond. */
+  asked: { actor: string; question: string; answer: string; nth: number; at: number; until: number | null } | null;
   blocked: string | null;
   ended: boolean;
 }
@@ -57,8 +62,9 @@ export function cycleState(cycle: { on: number; off: number; phase: number }, at
 export function openingView(scene: Pick<PlayScene, "stage">, test: Pick<TestCase, "setup">): SceneView {
   const { stage } = scene, { setup } = test;
   const view: SceneView = {
-    time: 0, answer: "", blocked: null, ended: false,
+    time: 0, answer: "", asked: null, blocked: null, ended: false,
     actors: Object.fromEntries(stage.actors.map((a) => [a.id, { x: a.x, y: a.y, direction: a.direction, costume: a.costume, visible: a.visible, bubble: null }])),
+    spots: Object.fromEntries(stage.zones.map((z) => [z.id, { x: setup.zones?.[z.id]?.x ?? z.x, y: setup.zones?.[z.id]?.y ?? z.y }])),
     zones: Object.fromEntries(stage.zones.map((z) => [z.id, z.cycle ? cycleState({ ...z.cycle, phase: setup.zones?.[z.id]?.phase ?? z.cycle.phase }, 0) : z.state])),
     variables: Object.fromEntries(stage.variables.map((v) => [v.name, setup.variables?.[v.name] ?? v.initial])),
     lists: Object.fromEntries(stage.lists.map((l) => [l.name, [...(setup.lists?.[l.name] ?? l.initial)]])),
@@ -77,7 +83,7 @@ export function applyEvent(view: SceneView, e: SceneEvent): void {
     case "visible": view.actors[e.actor]!.visible = e.visible; break;
     // Dire un texte vide efface la bulle, comme dans Scratch.
     case "say": view.actors[e.actor]!.bubble = e.text === "" ? null : { text: e.text, kind: e.bubble, until: e.until }; break;
-    case "ask": view.answer = e.answer; break;
+    case "ask": view.answer = e.answer; view.asked = { actor: e.actor, question: e.question, answer: e.answer, nth: e.nth, at: e.at, until: e.until }; break;
     case "variable": view.variables[e.name] = e.value; break;
     case "list": view.lists[e.name] = [...e.items]; break;
     case "zone": view.zones[e.zone] = e.state; break;

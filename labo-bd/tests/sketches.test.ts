@@ -187,6 +187,16 @@ test("la boucle arrive par le besoin : là où elle est nouvelle, un niveau en �
   }
   assert.ok(seen >= 2);
 });
+test("« ajouter à » en 4e et « répéter jusqu'à » en 3e arrivent aussi par le besoin : une étape à la main, puis l'outil", () => {
+  for (const [level, op] of [["4e", "change_variable"], ["3e", "repeat_until"]] as const) {
+    const arc = content.arcs.find((a) => a.level === level)!, first = arc.scenes.flatMap((s) => s.sketches).find((k) => JSON.stringify([k.solution_ast, k.starter_ast]).includes(`"op":"${op}"`))!;
+    assert.equal(first.new_block, op, `${level} : « ${first.title} »`); assert.ok(first.warmups && first.twist && first.late?.includes(op), `${level} : « ${first.title} » utilise « ${op} » sans l'avoir amené`);
+    // L'étape à la main n'a qu'un essai ; le niveau lui-même en a plusieurs, que la solution de l'étape ne passe pas tous.
+    assert.equal(first.warmups!.at(-1)!.validation_rules.cases.length, 1); assert.ok(first.validation_rules.cases.length >= 3);
+    const of = arc.scenes.find((s) => s.sketches.includes(first))!, last = sketchScene(of, first), old = judge(last, first.warmups!.at(-1)!.solution_ast, content.rules);
+    assert.ok(old.cases.some((c) => c.outcome !== "success"), `${first.id} : la réponse de l'étape d'avant suffit encore`);
+  }
+});
 test("chaque bloc nouveau a son nom de pouvoir, et le contrôle refuse les étapes bancales", () => {
   for (const { k } of all) if (k.new_block) assert.ok(content.rules.sketches.powers[k.new_block], k.new_block);
   type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), lvl = (x: Bank) => (x.scene("5e-02") as any).sketches[0];

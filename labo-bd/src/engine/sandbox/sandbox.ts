@@ -45,6 +45,7 @@ export class Sandbox {
   readonly #zones: Zone[];
   readonly #programmable: Set<string>;
   readonly #answers: (number | string)[];
+  #asked = 0;
   readonly #incoming: { at: number; message: string }[];
   #delayed: { at: number; do: readonly Effect[] }[] = [];
   #threads: Thread[] = [];
@@ -373,7 +374,7 @@ export class Sandbox {
         if (args.what === "tout") for (const h of this.#threads) h.done = true;
         return true;
       // Capteurs et boîtes
-      case "ask": this.#emit({ type: "ask", actor, question: toText(v("question")), answer: String(this.#answers.shift() ?? "") }); yield; return false;
+      case "ask": this.#emit({ type: "ask", actor, question: toText(v("question")), answer: String(this.#answers.shift() ?? ""), nth: this.#asked++, until: null }); yield; return false;
       case "set_variable": case "change_variable": {
         const name = String(args.variable), old = this.view.variables[name];
         if (old === undefined) return false;
