@@ -47,7 +47,8 @@ une zone de jeu où des étiquettes bougent, avec son décor, son clavier et son
 - **Téléphone et ordinateur ne se jouent pas toujours pareil.** Sur téléphone : secouer, pencher, écarter deux doigts,
   taper deux réponses à la fois, trier avec les deux pouces, balayer. Sur ordinateur, le même jeu a son geste de souris et
   ses touches, et sa consigne est écrite à part (`texts.json` › `gesture`, `{ "touch", "mouse" }`).
-  Tout reste jouable au doigt si le capteur est absent ou refusé.
+  Tout reste jouable au doigt si le capteur est absent ou refusé. La question « Bouger le téléphone ? » est posée une fois, à la foire ;
+  tant que le capteur ne répond pas, aucune consigne ne parle de pencher ou de secouer.
 - **Le clavier suffit** pour tous ces gestes : chiffres, flèches, Espace, Entrée.
 - **Un appui en trop ne compte pas** (`play.ts`) : ce qui est pressé pendant qu'une question arrive ne touche jamais la suivante.
 - **La bille** (`roll`) ne bouge que si on appuie ou si on penche : le temps de lire la consigne ne coûte rien.

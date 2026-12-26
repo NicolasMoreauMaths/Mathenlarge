@@ -30,6 +30,7 @@ export const stall = (opts: { art: string[]; name: string; text?: string; main: 
 
 export const hub = (app: App): Screen => {
   const { content, t, profile } = app, { menu } = content.scenes, back = () => hub(app);
+  setTimeout(() => app.offerTilt(), 400);
   const colors: Record<Mode, [string, string]> = { story: ["#FF5A36", "#FFD23F"], mixtape: ["#6A00F4", "#C6FF00"], free: ["#00A6A6", "#FF9AC4"], training: ["#0B7A75", "#FFB703"], relay: ["#0077FF", "#FFE94E"], daily: ["#D6006C", "#FFD23F"] };
   const open: Record<Mode, () => Screen> = {
     story: () => story(app), mixtape: () => setup(app, { mode: "mixtape", target: { kind: "all" } }, back),

@@ -15,7 +15,7 @@ export class Scroll extends Arena {
   constructor(d: Deps) {
     const skin = d.skin as SkinOf<"scroll">;
     super(d, "scroll", skin.item);
-    this.#pos = Math.floor(Math.random() * this.toks.length);
+    this.#pos = this.elsewhere();
     this.stage.append(this.#lens);
     this.follow({
       down: (p) => { this.#last = { y: p.y, t: performance.now() }; this.#v = 0; this.#far = 0; },
