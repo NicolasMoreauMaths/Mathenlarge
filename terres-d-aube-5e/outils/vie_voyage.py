@@ -55,4 +55,26 @@ E_={"_lisez-moi":"Voir contenu/vie/aurore.json. Après l'écluse de la Compagnie
 "vols":[{"qui":"oiseau","n":8,"y":[-12,16],"haut":7,"vitesse":5.5,"toutes":[6,14],"ecart":.9}],
 "fumees":[{"ou":[22.6,15.4,5.4],"alpha":.34,"haut":3,"taille":.9,"vie":6},{"ou":[30.7,15.6,5.4],"alpha":.34,"haut":3,"taille":.9,"vie":6}],
 "lucioles":{"n":14,"zone":[-12,6,14,13],"teinte":"0xd8ffb0"}}
-for n,o in(('vive3',V),('echasses3',E_)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')
+LG={"_lisez-moi":"Voir contenu/vie/aurore.json. La ligne de Montrempart, sous la première neige : la halte de Halle-Grain, le Col et son garde, le quai de Montrempart.",
+"gens":[
+ {"id":"hippolyte","qui":"hippolyte","ou":[-27.6,-9.0],"dir":0,"gestes":["Interact"],"parle":"hippolyte","r":2.0},
+ {"id":"bertille","qui":"bertille","ou":[-23.8,-10.6],"dir":0,"gestes":["Interact"],"parle":"bertille","r":1.9,"bloque":False},
+ {"id":"mathurin","qui":"mathurin","ou":[-14.4,5.6],"dir":0,"gestes":["Interact"],"parle":"mathurin","r":2.0},
+ {"id":"manoeuvre","qui":"ouvrier","vitesse":1.1,"trajet":[[-31.6,-9.8,3],[-22.6,-9.7,2,0],[-26,-7.6,1]],"salut":["Trois caisses de lampes pour Montrempart. Il paraît qu'ils en manquent, là-haut. En plein jour.","On a posé ces rails cet été. Je connais chaque traverse par son prénom."]},
+ {"id":"voyageuse","qui":"villageoise_a","ou":[-21.6,-8.6],"dir":0,"gestes":["Interact"],"r":1.8,"salut":["J'attends le train du soir. Je suis en avance. Je suis toujours en avance.","Avant, pour voir ma fille à Montrempart, je partais la veille."]},
+ {"id":"honorine","qui":"villageoise_c","ou":[29.6,16.3],"dir":0,"gestes":["Interact"],"r":1.9,"salut":["Mon frère garde le Col. Il parle peu. Mais ses poules pondent bien.","Le train a changé la ville. On a du charbon. Et de la suie sur le linge."]},
+ {"id":"gamin","qui":"enfant_b","course":1,"boucle":1,"vitesse":2.6,"taille":.85,"trajet":[[23.6,15.4,.5],[32.6,15.4,.4],[28.2,16.9,0]],"salut":["Je compte les wagons ! Aujourd'hui : un. C'est mon record."]}],
+"bavards":[{"entre":["hippolyte","manoeuvre"],"pres":12,"ensemble":5,"lignes":[[[1,"Chef, la pendule retarde."],[0,"La pendule ne retarde pas. C'est le soleil qui avance."]],[[0,"Départ dans onze minutes."],[1,"Vous avez dit ça il y a douze minutes."],[0,"Et j'avais raison il y a douze minutes."]]]}],
+"betes":[
+ {"id":"ancien","qui":"ancien","ou":[-34.6,-7.4],"suit":1,"cote":1.4,"parle":"ancien_ligne","r":1.5},
+ {"id":"tison","qui":"chameche","ou":[-33.0,-8.6],"suit":1,"taille":.9,"cote":.9,"caresse":["Il sent le charbon. Il est très fier de son odeur.","Il a regardé la locomotive. Longtemps. Il a trouvé plus chaud que lui."],"cri":"chat","ton":1.7,"r":1.3},
+ {"qui":"givrot","n":3,"ou":[-2.6,6.6],"rayon":2.2,"repos":4,"caresse":["Il regarde passer les trains. Il n'en a encore rattrapé aucun."]},
+ {"qui":"lievreclair","n":2,"ou":[16.6,-6.2],"rayon":2.4,"repos":3,"vitesse":1.4,"peur":1.5,"caresse":["Blanc sur blanc. On ne voit que ses oreilles."]},
+ {"qui":"frimousson","n":2,"ou":[-14.6,-15.6],"rayon":1.6,"repos":5,"caresse":["Il glisse sur le rail. Il recommence."]},
+ {"qui":"chien","ou":[-29.4,-6.9],"rayon":1.6,"vitesse":1.5,"repos":4,"caresse":["Ouaf !","Le chien de la gare. Il aboie à l'heure."]},
+ {"qui":"chat2","ou":[24.2,15.9],"rayon":.9,"repos":8,"caresse":["Miaou.","Le chat du quai. Il dort sur la caisse la plus chaude."],"cri":"chat"},
+ {"qui":"poule","n":3,"ou":[-6.6,6.8],"rayon":1.4,"repos":3,"caresse":["Cot.","Une poule du Col. Elle pond des œufs très calmes."],"cri":"poule"}],
+"vols":[{"qui":"oiseau","n":6,"y":[-14,16],"haut":7,"vitesse":5.5,"toutes":[8,18],"ecart":.9},{"qui":"aigle","n":1,"y":[2,18],"haut":9,"vitesse":3.2,"toutes":[24,48]}],
+"fumees":[{"ou":[-9.4,5.4,3.0],"alpha":.3,"haut":2.6,"taille":.8,"vie":6}],
+"poussieres":[{"n":150,"zone":[-36,-20,36,22],"teinte":"0xffffff","alpha":.8}]}
+for n,o in(('vive3',V),('echasses3',E_),('ligne5',LG)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')

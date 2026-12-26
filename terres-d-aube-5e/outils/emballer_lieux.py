@@ -3,7 +3,7 @@
 import sys,json,os;S='/atelier';sys.path[:0]=[S+'/atelier',S+'/cinq']
 import numpy as np;from PIL import Image;from scipy.ndimage import gaussian_filter,distance_transform_edt
 from peinture import peindre
-import OpenEXR;import murs as MU
+import OpenEXR,shutil;import murs as MU
 J=S+'/essai5/';Image.MAX_IMAGE_PIXELS=None
 # lieu : peintures (état du jeu -> rendu), points par mètre, points par mètre dans le jeu, ambiance claire ?
 L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nuit_110'},110,'nuit'),
@@ -13,7 +13,7 @@ L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nu
    'givrepic5':({'aube':'givrepic5_aube_80','coupe':'givrepic5_soir_80'},80,'jour'),'givre':({'aube':'givre_nuit_80'},80,'nuit'),'m_ruine':({'aube':'m_ruine_aube_100'},100,'nuit'),
    'machine5':({'aube':'machine5_aube_100','coupe':'machine5_soir_100'},100,'jour'),'chiffres':({'aube':'chiffres_nuit_100'},100,'nuit'),'m_galerie':({'aube':'m_galerie_aube_100'},100,'nuit'),
    'navire6':({'aube':'navire6_aube_80'},80,'nuit'),'ile6':({'aube':'ile6_aube_80','coupe':'ile6_soir_80'},80,'jour'),'sommet6':({'aube':'sommet6_nuit_80'},80,'nuit'),
-   'vive3':({'aube':'vive3_aube_80'},80,'jour'),'echasses3':({'aube':'echasses3_aube_80'},80,'jour')}
+   'vive3':({'aube':'vive3_aube_80'},80,'jour'),'echasses3':({'aube':'echasses3_aube_80'},80,'jour'),'ligne5':({'aube':'ligne5_aube_80'},80,'jour')}
 PONT=1.5 # le navire : tout se passe sur le pont ; on compte les y à cette hauteur-là, et l'on n'a plus à y penser
 def pont6(K,pas=.25): # le pont du navire, relevé à la main
     murs=[[-4.7,6.1,-2.6,9],[-2.5,3.1,-.75,5.6],[-4.4,2,-3.1,3.2],[-4.55,4.5,-4.1,4.9],[4.1,4.5,4.55,4.9],[-4.2,-3.1,-3.7,-2.6],[3.7,-3.1,4.2,-2.6],[2.9,5.3,4.7,9],[-.55,5.9,.55,6.5],[-2.5,-7.2,-1,-5.6],[1.4,-6.9,2.6,-5.7]];G=[]
@@ -24,6 +24,9 @@ def pont6(K,pas=.25): # le pont du navire, relevé à la main
 def mauve(a): # aucun jaune chez Naël : les pierres et le bois beiges virent au mauve
     M,m=a.max(-1),a.min(-1);s=(M-m)/np.maximum(M,1e-4);r,g,b=a[...,0],a[...,1],a[...,2];w=np.clip((r-b)/np.maximum(M,.02)*7,0,1)*np.clip((g-b)/np.maximum(M,.02)*9,0,1);l=(a@np.array([.3,.59,.11],np.float32))[...,None];return a+(l*np.array([.86,.88,1.32],np.float32)*.86-a)*w[...,None]
 for n in sys.argv[1:]:
+    for f_ in('carte.json','plan.json'): # la copie de travail suit la carte quand on l'a refaite
+        a_,b_=S+f'/jeu/contenu/zones/{n}/'+f_,S+f'/cinq/zones/{n}/'+f_
+        if os.path.exists(a_) and os.path.exists(b_) and os.path.getmtime(a_)>os.path.getmtime(b_):shutil.copy(a_,b_)
     P,PPM,am=L[n];z=S+f'/cinq/zones/{n}/' if os.path.exists(S+f'/cinq/zones/{n}') else S+f'/jeu/contenu/zones/{n}/';V=json.load(open(z+'carte.json'));PL=json.load(open(z+'plan.json'));K=dict(V['cadre']);NC,NR=K.get('tuiles',[2,1]) if n!='aurore' else(2,1);K['tuiles']=[NC,NR];K['points_par_metre']=PPM
     D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);W,H=round((K['est']-K['ouest'])*PPM),round((K['nord']-K['sud'])*PPM*2**-.5);lum={}
     for q,f in P.items():
