@@ -75,7 +75,7 @@ Les coordonnées se lisent sur le repère, on ne les dicte pas.
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 74 en tout.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 129 en tout (29 en 6e, 35 en 5e, 33 en 4e, 32 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -108,7 +108,7 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 | `duel` | son script doit battre l'autre à chaque manche |
 | `stopper` | il arrête une machine à la main, puis choisit le capteur qui le fait mieux que lui |
 
-- `content/sketch-check.ts` refuse : deux fois le même lieu dans un album, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
+- `content/sketch-check.ts` refuse : un lieu qui revient trop tôt, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
   les mêmes blocs, deux blocs nouveaux d'un coup, une mission qui dicte la solution, et une grande scène qui demande un bloc jamais rencontré avant.
 - `ui/desk.ts` et `ui/tables.ts` : les tables de jeu qui remplacent l'éditeur. Leur calcul (réponses d'une machine, questions, images d'une planche)
   est dans `engine/tables.ts`, sans écran. `programmer`, `imiter`, `réparer`, `duo`, `régler`, `inventer`, `dessiner`, `dépanner`, `assembler` et `duel` gardent
@@ -132,8 +132,23 @@ faire un geste une fois, puis deux, avec un bloc tout prêt. Avant la dernière 
   peut plus l'écrire.
 - Le contrôle du contenu rejoue chaque étape, refuse une réponse qui suffirait déjà pour l'étape suivante et une solution qui ne tient pas dans le
   stock. Un test vérifie que la première boucle d'un album arrive toujours par un niveau en étapes.
+- `late` : les blocs qui n'entrent dans la réserve qu'à la dernière étape, avec le pouvoir (le « = » arrive avec le « si … sinon », pas avant).
 - **Nouveau pouvoir.** Tout bloc nouveau s'annonce au milieu de l'écran : le bloc, un nom et une phrase (`rules.json` › `sketches.powers`), puis
   « Je le prends ! ». Un bloc sans nom de pouvoir est refusé.
+
+**Jamais un pouvoir à chaque niveau.** Un album se déroule ainsi : on découvre une idée en jouant, le pouvoir arrive, le niveau suivant s'en
+sert tout de suite, l'élève le pose lui-même, puis vient la grande scène. Entre deux pouvoirs, des niveaux « respiration » reprennent ce qu'on
+sait déjà sous une autre forme. `content/sketch-check.ts` le contrôle (`BREATH`, `FAR`, `VISITS`, `HANDS`) :
+
+- après un pouvoir, le niveau suivant (ou la grande scène) doit s'en servir, et il faut au moins 2 niveaux avant le pouvoir d'après ;
+- un seul bloc à poser pour la première fois par niveau, sauf ceux qui n'ont aucun sens l'un sans l'autre (`TEAMS`). Un bloc lu, réglé ou piloté
+  à la télécommande ne compte pas comme posé : seuls `programmer`, `imiter`, `duo`, `dessiner`, `inventer` et `duel` font poser les blocs ;
+- une grande scène ne fait poser que des blocs que l'élève a déjà posés lui-même dans un niveau ;
+- les blocs d'une même famille (`KIN` : « + », « − », « * » ; « = », « > », « < » ; les deux virages ; « ou », « et ») ne font qu'un pouvoir ;
+- un décor sert 2 fois au plus dans un album, à 8 niveaux d'écart au moins.
+
+À la télécommande (`piloter`, `poursuivre`, `viser`), la scène s'arrête avec le joueur : seuls les scripts qu'un message vient de réveiller ont le
+temps de finir.
 
 **On ne réussit pas au hasard.** Quand une réponse se choisit parmi quelques-unes, une erreur coûte un nouveau départ, différent :
 
