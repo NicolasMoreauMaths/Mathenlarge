@@ -10,6 +10,10 @@ import { checkScene } from "./scene-check.ts";
 import type { Content, Say } from "./types.ts";
 
 const MAX_BLOCKS = 8, MAX_GIVEN = 2, MIN_GAMES = 0.5;
+/** Le rythme d'un album : un pouvoir, puis au moins `BREATH` niveaux pour s'en servir avant le suivant. Un décor ne revient que `FAR` niveaux plus loin, et `VISITS` fois au plus. */
+const BREATH = 2, FAR = 8, VISITS = 2;
+/** Ici, l'élève pose lui-même les blocs, un par un : c'est là qu'un bloc s'apprend vraiment. */
+const HANDS = new Set(["programmer", "imiter", "duo", "dessiner", "inventer", "duel"]);
 const opsOf = (ast: Ast): string[] => [...new Set(listOps(ownScripts(ast)).map((o) => o.op))].filter((op) => op !== "when_flag");
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** Ce script est écrit d'avance, parce que c'est lui qu'on lit, qu'on répare ou qu'on règle. */
@@ -17,11 +21,22 @@ const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fa
 /** Le script donné est déjà le bon : c'est ce qu'on en fait qui compte. */
 const GIVEN = new Set(["piège", "crocheter", "ranger", "calculer", "aiguiller"]);
 /** Ces blocs n'ont aucun sens l'un sans l'autre : ensemble, ils ne font qu'une nouveauté. Le premier donne son nom à la fiche. */
-const TESTS = ["equals", "greater", "less"], TEAMS = [["ask", "answer"], ["if", ...TESTS], ["if_else", ...TESTS], ["repeat_until", "touching", ...TESTS], ["when_receive", "broadcast"], ["set_variable", "variable", "change_variable"], ["change_variable", "variable"], ["define_block", "call_block"]];
+const TESTS = ["equals", "greater", "less"], KIN = [TESTS, ["add", "subtract", "multiply", "divide"], ["turn_left", "turn_right"], ["or", "and"]], TEAMS = [["ask", "answer"], ["if", ...TESTS], ["if_else", ...TESTS], ["repeat_until", "touching", ...TESTS], ["when_receive", "broadcast"], ["set_variable", "variable", "change_variable"], ["change_variable", "variable"], ["define_block", "call_block"]];
+
+/** Les blocs de la même famille se posent et se lisent pareil : en connaître un, c'est les connaître tous (« = », « > », « < » ; « + », « − », « × » ; les deux virages ; « ou » et « et »). */
+const kin = (set: Set<string>): void => { for (const f of KIN) if (f.some((op) => set.has(op))) for (const op of f) set.add(op); /* Qui connaît « si … sinon » connaît « si » : c'est le même bloc, avec un creux de moins. */ if (set.has("if_else")) set.add("if"); };
+/** Les blocs que l'élève doit poser lui-même : ceux de la solution qui ne sont pas déjà dans le script de départ. */
+function toWrite(solution: Ast, starter: Ast): string[] {
+  const n = new Map<string, number>(); for (const { op } of listOps(ownScripts(solution))) n.set(op, (n.get(op) ?? 0) + 1); for (const { op } of listOps(ownScripts(starter))) n.set(op, (n.get(op) ?? 0) - 1);
+  return [...n].filter(([op, k]) => k > 0 && op !== "when_flag").map(([op]) => op);
+}
+
+/** Se servir d'un pouvoir, c'est poser son bloc, ou un de ceux qui vont avec lui (appeler un bloc qu'on a défini, envoyer le message qu'un chapeau attend). */
+const uses = (ast: Ast, op: string): boolean => { const mates = new Set([op, ...TEAMS.filter((t) => t[0] === op).flat().filter((x) => !TESTS.includes(x))]); return opsOf(ast).some((x) => mates.has(x)); };
 
 export function checkSketches(arc: Arc, c: Content, say: Say): void {
   if (!arc.scenes.some((s) => s.sketches.length)) return;
-  const known = new Set<string>(c.rules.sketches.basics[arc.level] ?? []), met = (ast: Ast): string[] => opsOf(ast).filter((op) => !known.has(op)), places = new Map<string, string>(), plays = new Map<string, string>(), all = arc.scenes.flatMap((s) => s.sketches); let before: Sketch | null = null;
+  const known = new Set<string>(c.rules.sketches.basics[arc.level] ?? []), met = (ast: Ast): string[] => opsOf(ast).filter((op) => !known.has(op)), places = new Map<string, { title: string; at: number; n: number }>(), plays = new Map<string, string>(), all = arc.scenes.flatMap((s) => s.sketches), written = new Set<string>(known); type Power = { op: string; title: string } | null; let before: Sketch | null = null, level = 0, breath = BREATH, power = null as Power, owed = null as Power;
   const drawn = new Map<string, Zone>(c.arcs.flatMap((a) => a.scenes).flatMap((s) => drawnZones(s).map((z) => [`${s.id}/${z.id}`, z] as const)));
   for (const s of arc.scenes) {
     if (new Set(s.sketches.map((k) => k.id)).size !== s.sketches.length) say(`${s.id} › sketches`, "identifiant d'esquisse en double");
@@ -31,14 +46,21 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       const relay: Say = (where, message, level) => { if (GIVEN.has(g.type) && where === "starter_ast") return; if (staged && /« (call|define)_block »/.test(message)) return; /* La boîte à rythmes règle elle-même ses demi-secondes. */ if (g.type === "rythmer" && message.includes("0.5")) return; /* Une esquisse n'a pas d'enquête : le verrou est celui de la grande scène. */ if (message.includes("la réponse du verrou")) return; say(`${at} › ${where}`, message, level); };
       checkScene(play, c, relay);
       // Un niveau en étapes : chaque échauffement se réussit, sans le bloc nouveau, et la dernière étape tient dans le stock.
-      k.warmups?.forEach((w, i) => { checkScene(sketchScene(s, k, i), c, (where, message, level) => relay(`étape ${i + 1} › ${where}`, message, level)); if (k.new_block && opsOf(w.solution_ast).includes(k.new_block)) say(at, `étape ${i + 1} : le bloc nouveau n'arrive qu'à la dernière étape`); });
+      k.warmups?.forEach((w, i) => { checkScene(sketchScene(s, k, i), c, (where, message, level) => { /* Le rang de propreté est celui de la dernière étape. */ if (!message.includes("trop généreux")) relay(`étape ${i + 1} › ${where}`, message, level); }); if (k.new_block && opsOf(w.solution_ast).includes(k.new_block)) say(at, `étape ${i + 1} : le bloc nouveau n'arrive qu'à la dernière étape`); });
       if (staged && (g.type !== "programmer" || !ownScripts(k.starter_ast).every((x) => !x.body.length))) say(at, "un niveau en étapes se programme, en partant d'un script vide");
       if ((k.twist || k.stock) && !staged) say(at, "`twist` et `stock` demandent des étapes (`warmups`)");
+      if (k.late && (!staged || k.late.some((b) => !k.available_blocks.includes(b)))) say(at, "`late` nomme des blocs de la réserve, dans un niveau en étapes");
       if (k.twist && !c.casting.cast.some((m) => m.id === k.twist!.who)) say(at, `personnage inconnu : « ${k.twist.who} »`);
       for (const [key, n] of Object.entries(k.stock ?? {})) { const need = used(k.solution_ast, key); if (!need || need > n) say(at, `stock de « ${key} » : la solution en pose ${need}, il en reste ${n}`); }
 
       // Deux niveaux ne se ressemblent jamais.
-      const twin = places.get(k.stage.backdrop); if (twin) say(at, `même lieu que « ${twin} » : change de décor`); places.set(k.stage.backdrop, k.title);
+      const twin = places.get(k.stage.backdrop); if (twin && (level - twin.at < FAR || twin.n >= VISITS)) say(at, `même lieu que « ${twin.title} » : ${twin.n >= VISITS ? `ce décor a déjà servi ${VISITS} fois` : `un décor ne revient que ${FAR} niveaux plus loin`}`); places.set(k.stage.backdrop, { title: k.title, at: level, n: (twin?.n ?? 0) + 1 });
+      // Le rythme : jamais un pouvoir à chaque niveau, et le niveau d'après s'en sert tout de suite.
+      if (owed && !uses(k.solution_ast, owed.op)) say(at, `« ${owed.title} » vient de donner « ${owed.op} » : ce niveau doit s'en servir`);
+      if (k.new_block && power && breath < BREATH) say(at, `« ${power.title} » vient de donner un pouvoir : laisse au moins ${BREATH} niveaux pour s'en servir avant « ${k.new_block} »`);
+      owed = k.new_block ? { op: k.new_block, title: k.title } : null; if (owed) { power = owed; breath = 0; } else breath++; level++;
+      // On ne pose jamais deux nouveautés d'un coup : un bloc lu ou manipulé avant ne compte pas comme posé.
+      if (HANDS.has(g.type)) { const first = toWrite(k.solution_ast, k.starter_ast).filter((op) => !written.has(op) && !(staged && op === "call_block")); if (first.length > 1 && !TEAMS.some((t) => first.every((op) => t.includes(op)))) say(at, `${first.length} blocs à poser pour la première fois (${first.join(", ")}) : un seul à la fois`); for (const op of first) written.add(op); kin(written); }
       if (before?.game.type === g.type) say(at, `même façon de jouer que juste avant (« ${before.title} »)`); before = k;
       const recipe = `${g.type}${k.validation_rules.cases[0]!.goals.some((x) => x.type === "meets") ? " qui bouge" : ""}:${opsOf(k.solution_ast).sort().join()}`, copy = plays.get(recipe); if (copy) say(at, `se joue comme « ${copy} », avec les mêmes blocs`); plays.set(recipe, k.title);
 
@@ -50,8 +72,7 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
         if (k.new_block && !fresh.includes(k.new_block)) say(at, `« ${k.new_block} » n'est pas nouveau, ou ne sert pas`);
         if (k.new_block && !c.rules.sketches.powers[k.new_block]) say(at, `« ${k.new_block} » arrive comme un pouvoir : il lui faut un nom et une phrase dans \`rules.sketches.powers\``);
         for (const op of opsOf(k.solution_ast)) if (!(staged && op === "call_block")) known.add(op);
-        // « = », « > » et « < » se lisent de la même façon : en connaître un, c'est les connaître tous.
-        if (TESTS.some((op) => known.has(op))) for (const op of TESTS) known.add(op);
+        kin(known);
       } else if (k.new_block) say(at, "une télécommande ne présente pas de bloc nouveau");
       if (!isRemote(k) && !["câbler", "fabriquer", "inventer"].includes(g.type) && countBlocks(k.solution_ast) > MAX_BLOCKS) say(at, `plus de ${MAX_BLOCKS} blocs : une esquisse reste courte`);
       const given = givenAway(k.mission, k.solution_ast); if (given.length > MAX_GIVEN) say(at, `la mission dicte la solution (${given.join(", ")})`);
@@ -94,7 +115,10 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
     }
     const jump = met(s.solution_ast);
     if (jump.length) say(`${s.id} › sketches`, `la grande scène demande un bloc jamais vu : ${jump.join(", ")}`);
-    for (const op of opsOf(s.solution_ast)) known.add(op);
+    if (owed && !uses(s.solution_ast, owed.op)) say(`${s.id} › sketches`, `« ${owed.title} » vient de donner « ${owed.op} » : la grande scène doit s'en servir, ou un niveau avant elle`); owed = null; breath++; level++;
+    const raw = toWrite(s.solution_ast, s.starter_ast).filter((op) => !written.has(op) && known.has(op));
+    if (raw.length) say(`${s.id} › sketches`, `la grande scène fait poser un bloc que l'élève n'a jamais posé lui-même : ${raw.join(", ")}`);
+    for (const op of opsOf(s.solution_ast)) { known.add(op); written.add(op); } kin(known); kin(written);
   }
   const games = new Set(all.map((k) => k.game.type)).size; if (games < all.length * MIN_GAMES) say("sketches", `${games} façons de jouer pour ${all.length} esquisses : les élèves vont se lasser`);
 }

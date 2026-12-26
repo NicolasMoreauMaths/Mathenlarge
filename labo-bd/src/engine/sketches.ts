@@ -12,7 +12,7 @@ export function sketchScene(of: Scene, k: Sketch, step: number = stepsOf(k) - 1)
   return {
     ...of, id: sketchId(of, k), title: k.title, kind: "création", sabotages: [], new_words: [], sketches: [], challenges: [], gags: of.gags,
     // Pendant l'échauffement, le bloc nouveau n'est pas encore là : il arrive à la dernière étape.
-    stage: structuredClone(k.stage), available_blocks: w ? k.available_blocks.filter((b) => b !== k.new_block) : k.available_blocks, starter_ast: k.starter_ast, solution_ast: solution, unlock: { ...of.unlock, mission: w?.mission ?? k.mission },
+    stage: structuredClone(k.stage), available_blocks: w ? k.available_blocks.filter((b) => b !== k.new_block && !k.late?.includes(b)) : k.available_blocks, starter_ast: k.starter_ast, solution_ast: solution, unlock: { ...of.unlock, mission: w?.mission ?? k.mission },
     // À la télécommande, le temps ne passe que pendant un appui.
     validation_rules: { ...structuredClone(rules), ...(isRemote(k) ? { stops_with_player: true } : {}) }, par_block_count: k.par_block_count,
     graduated_hints: (w?.hints ?? k.hints).map((text, i) => ({ tier: i + 1, about: "méthode", text, cost: i })),

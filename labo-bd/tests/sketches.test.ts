@@ -27,7 +27,12 @@ test("chaque album prépare toutes ses scènes, sans jamais refaire deux fois le
   const only = (list: unknown[], what: string) => assert.equal(new Set(list).size, list.length, what);
   for (const arc of content.arcs) {
     const mine = all.filter((x) => arc.scenes.includes(x.of)), games = mine.map((x) => x.k.game.type); for (const s of arc.scenes) assert.ok(s.sketches.length, s.id);
-    assert.ok(mine.length >= 15, arc.id); only(mine.map((x) => x.k.stage.backdrop), "un lieu différent à chaque fois"); assert.ok(new Set(games).size >= 11, `${arc.id} : pas assez de façons de jouer`);
+    assert.ok(mine.length >= 28, `${arc.id} : de quoi travailler toute une année`); assert.ok(new Set(games).size >= 14, `${arc.id} : pas assez de façons de jouer`);
+    // Un décor ne revient qu'une fois, et bien plus tard.
+    const places = mine.map((x) => x.k.stage.backdrop); places.forEach((p, i) => { const before = places.slice(0, i).lastIndexOf(p); assert.ok(places.filter((q) => q === p).length <= 2, `${arc.id} : ${p} sert trop souvent`); if (before >= 0) assert.ok(i - before >= 6, `${mine[i]!.k.id} : même lieu que ${mine[before]!.k.id}`); });
+    // Jamais un pouvoir à chaque niveau : après un bloc nouveau, au moins deux niveaux pour s'en servir.
+    const powers = mine.flatMap((x, i) => (x.k.new_block ? [i] : [])); for (let i = 1; i < powers.length; i++) { const gap = powers[i]! - powers[i - 1]! - 1 + (mine[powers[i]!]!.of === mine[powers[i - 1]!]!.of ? 0 : 1); assert.ok(gap >= 2, `${mine[powers[i]!]!.k.id} : un pouvoir trop tôt après ${mine[powers[i - 1]!]!.k.id}`); }
+    assert.ok(powers.length * 3 <= mine.length, `${arc.id} : trop de pouvoirs pour si peu de niveaux`);
     for (let i = 1; i < games.length; i++) assert.notEqual(games[i], games[i - 1], mine[i]!.k.title);
   }
   only(all.map((x) => x.k.title), "titres"); only(all.map((x) => x.k.idea), "idées"); only(all.map((x) => x.k.id), "noms");
@@ -85,11 +90,15 @@ test("une partie d'avant les esquisses garde ses scènes ouvertes, et la sauvega
 
 test("le contrôle du contenu refuse les redites et les esquisses abîmées", () => {
   type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), at = (x: Bank, id: string, i = 0) => (x.scene(id) as any).sketches[i];
-  says((x) => { at(x, "6e-02", 3).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 1)), id: "bis" }); }, /même façon de jouer que juste avant/);
+  says((x) => { at(x, "6e-02", 3).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 3)), id: "bis" }); }, /même façon de jouer que juste avant/);
   says((x) => { const k = at(x, "6e-01", 3); k.game = { type: "programmer" }; }, /se joue comme « Premier mot »/);
   says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 3); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
   says((x) => { delete at(x, "6e-01", 1).new_block; }, /annonce-le/); says((x) => { at(x, "6e-02").stage.zones[0].w = 90; }, /garder la taille/); says((x) => { at(x, "6e-01").stage.zones[0].art = "6e-01-kiosque/tresor"; }, /pas dessiné|dessiné nulle part/);
-  says((x) => { at(x, "6e-02").game.x = 120; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 1).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
+  says((x) => { at(x, "6e-02").game.x = 120; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 2).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
+  // Le rythme : un pouvoir sert tout de suite, le suivant attend, l'élève pose chaque bloc avant la grande scène, et un décor ne revient pas trois fois.
+  says((x) => { (x.scene("6e-02") as any).sketches.splice(1, 2); }, /laisse au moins 2 niveaux pour s'en servir avant « point_direction »/); says((x) => { (x.scene("6e-03") as any).sketches.splice(1, 1); }, /vient de donner « switch_costume » : ce niveau doit s'en servir/);
+  says((x) => { (x.scene("5e-02") as any).sketches.splice(5, 1); }, /n'a jamais posé lui-même : say_for/); says((x) => { at(x, "5e-07", 4).stage.backdrop = "toit"; }, /ce décor a déjà servi 2 fois/);
+  says((x) => { at(x, "3e-01", 2).late = ["repeat"]; }, /`late` nomme des blocs de la réserve/);
 });
 
 test("plier et déplier : la boucle ne prend que ce qui se répète vraiment", () => {
@@ -145,15 +154,15 @@ test("un niveau en étapes : le bloc nouveau n'arrive qu'à la fin, et chaque é
     const n = stepsOf(k), scenes = Array.from({ length: n }, (_, i) => sketchScene(of, k, i)), answers = [...k.warmups!.map((w) => w.solution_ast), k.solution_ast];
     scenes.forEach((s, i) => {
       assert.equal(judge(s, answers[i]!, content.rules).outcome, "success", `${k.id}, étape ${i + 1}`); if (i) assert.notEqual(judge(s, answers[i - 1]!, content.rules).outcome, "success", `${k.id} : l'étape ${i} suffit pour l'étape ${i + 1}`);
-      assert.equal(s.available_blocks.includes(k.new_block!), i === n - 1, `${k.id} : le bloc nouveau à l'étape ${i + 1}`); assert.equal(s.id, sketchId(of, k)); assert.equal(s.unlock.mission, i === n - 1 ? k.mission : k.warmups![i]!.mission);
+      for (const op of [k.new_block, ...(k.late ?? [])]) if (op) assert.equal(s.available_blocks.includes(op), i === n - 1, `${k.id} : « ${op} » à l'étape ${i + 1}`); assert.equal(s.id, sketchId(of, k)); assert.equal(s.unlock.mission, i === n - 1 ? k.mission : k.warmups![i]!.mission);
     });
     assert.deepEqual(sketchScene(of, k), scenes.at(-1), "sans numéro d'étape, la scène est celle du niveau");
     // Le stock oblige à changer d'idée : il reste moins de blocs qu'à l'étape d'avant, et bien moins que de gestes à faire.
-    for (const [key, left] of Object.entries(k.stock!)) { assert.equal(used(k.solution_ast, key), left); assert.ok(used(k.warmups!.at(-1)!.solution_ast, key) > left, `${k.id} : le stock ne gêne personne`); }
+    assert.ok(k.twist && content.casting.cast.some((m) => m.id === k.twist!.who)); if (!k.stock) continue;
+    for (const [key, left] of Object.entries(k.stock)) { assert.equal(used(k.solution_ast, key), left); assert.ok(used(k.warmups!.at(-1)!.solution_ast, key) > left, `${k.id} : le stock ne gêne personne`); }
     // Le script plat, celui qu'on écrirait sans boucle, atteint le but : seul le stock l'interdit, pas le juge.
     const own = k.solution_ast.scripts.find((x) => !x.locked)!, loop = own.body.find((x) => x.op === "repeat")!, flat = { scripts: k.solution_ast.scripts.map((x) => (x === own ? { ...x, body: unfold(own.body, own.body.indexOf(loop)) } : x)) };
-    assert.ok(used(flat, Object.keys(k.stock!)[0]!) > Object.values(k.stock!)[0]!); assert.ok(judge(scenes.at(-1)!, flat, content.rules).cases.every((c) => c.outcome === "success"));
-    assert.ok(k.twist && content.casting.cast.some((m) => m.id === k.twist!.who));
+    assert.ok(used(flat, Object.keys(k.stock)[0]!) > Object.values(k.stock)[0]!); assert.ok(judge(scenes.at(-1)!, flat, content.rules).cases.every((c) => c.outcome === "success"));
   }
 });
 test("la boucle arrive par le besoin : là où elle est nouvelle, un niveau en étapes passe avant tout autre", () => {

@@ -92,6 +92,8 @@ export const Sketch = z.strictObject({
   punchline: z.strictObject({ gag: Id, on: Id }).optional(),
   /** Un niveau en étapes : ces petits buts d'abord, sans le bloc nouveau. La dernière étape, c'est le niveau lui-même. */
   warmups: z.array(Warmup).min(1).max(3).optional(),
+  /** Dans un niveau en étapes : les blocs qui n'arrivent qu'à la dernière étape, avec le pouvoir (ses tests, par exemple). */
+  late: z.array(OpId).optional(),
   /** Le coup de théâtre juste avant la dernière étape : le script est vidé, et quelqu'un s'en vante. */
   twist: z.strictObject({ who: Id, text: shortText(130), word: shortText(14) }).optional(),
   /** À la dernière étape, des blocs comptés : combien il en reste. La clé est un bloc, ou le nom d'un bloc fabriqué. */
