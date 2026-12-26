@@ -10,7 +10,7 @@ import { checkSketches } from "./sketch-check.ts";
 import { checkMission } from "./mission-check.ts";
 import { checkShow } from "./show-check.ts";
 import { checkStudio } from "./studio-check.ts";
-import { sketchScene } from "../engine/sketches.ts";
+import { sketchScene, solvedScene } from "../engine/sketches.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
 
 const MIN_CONTRAST = 7;
@@ -55,7 +55,7 @@ export function validateContent(raw: RawContent): Report {
   checkAudio(audio, content, sayer("audio.json"));
   for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ["rewards.json", raw.rewards], ["studio.json", raw.studio], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
   // Jouer les scènes n'a de sens que si tout ce qu'elles citent existe.
-  if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) for (const x of [s, ...s.sketches.map((k) => sketchScene(s, k))]) checkPlay(x, content, sayer(file, `${x.id} › `));
+  if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) for (const x of [s, ...s.sketches.map((k) => sketchScene(s, k))]) checkPlay(x, content, sayer(file, `${x.id} › `), s.sketches.filter((k) => sketchScene(s, k).id === x.id).map((k) => solvedScene(s, k))[0]);
   return { ok: !issues.some((i) => i.level === "error"), issues, content };
 
   function checkPalette(p: Palette, say: Say): void {

@@ -7,7 +7,7 @@ import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
 import { boom, focus, ghost, puff, scatter, shake, shock, spark, trail } from "./effects.ts";
 import { rub, rubbed } from "./noir.ts";
-import { clamp, h, icon } from "./dom.ts";
+import { clamp, h, icon, svg } from "./dom.ts";
 import { playGag, type Prank } from "./gags.ts";
 import type { Game } from "./game.ts";
 
@@ -54,6 +54,18 @@ export class StageView {
   under(clientX: number, clientY: number): string | null { const c = this.locate(clientX, clientY); return [...this.#puppets].filter((p) => !p.el.hidden && Math.abs(p.x - c.x) < Math.max(22, p.height * 0.32) && c.y > p.y - 14 && c.y < p.y + p.height + 8).sort((a, b) => a.y - b.y || Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0]?.id ?? null; }
   /** Entoure le personnage choisi. */
   mark(id: string | null): void { for (const p of this.#puppets) p.el.classList.toggle("choisi", p.id === id); }
+  /** Accroche un bouton à un endroit de la scène. `w`, `h` : sa taille, en pas. */
+  pin(el: HTMLElement, x: number, y: number, w: number, height = w): void { const v = this.#view; Object.assign(el.style, { left: this.#u(x - v.x_min), top: this.#u(v.y_max - y), width: this.#u(w), height: this.#u(height) }); if (el.parentElement !== this.#world) this.#world.append(el); }
+  /** Une zone vient de changer de place : on la redessine. */
+  moved(id: string): void { this.#zones.get(id)!.state = ""; this.#paint(0, true); }
+  /** Un grand mot au-dessus de la scène. */
+  shout(text: string): void { boom(this.#air, text, "eclair", this.el.clientWidth / 2, this.el.clientHeight * 0.4, this.#scale * 230, 900); shake(this.#world); }
+  /** Des empreintes de pas le long d'un trajet : le pied gauche, le pied droit, et le talon derrière. */
+  tracks(points: readonly (readonly [number, number])[]): void {
+    const v = this.#view, foot = "M0,-9C5,-9 6,-3 4,1L-3,1C-6,-3 -5,-9 0,-9ZM-3,4H3.5C4.5,9 2,10.5 0,10.5S-4,9 -3,4Z", box = svg("svg", { class: "empreintes", viewBox: `${v.x_min} ${-v.y_max} ${v.x_max - v.x_min} ${v.y_max - v.y_min}`, "aria-hidden": "true" }); let left = false;
+    points.slice(1).forEach((b, i) => { const a = points[i]!, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 20)), ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d, turn = (Math.atan2(ux, uy) * 180) / Math.PI; for (let k = 1; k <= n; k++) { left = !left; const side = left ? -7 : 7, q = (d * (k - 0.5)) / n; box.append(svg("path", { d: foot, transform: `translate(${a[0] + ux * q + uy * side} ${-(a[1] + uy * q - ux * side)}) rotate(${turn})` })); } });
+    this.#world.querySelector(".empreintes")?.remove(); this.#world.prepend(box);
+  }
   /** Tout noir, sauf autour du héros. */
   set dark(on: boolean) { this.#night.hidden = !on; }
   destroy(): void { this.#watch.disconnect(); }
@@ -67,7 +79,7 @@ export class StageView {
 
   #paint(dt: number, jump: boolean, play?: Playback): void {
     const v = this.#last, view = this.#view, calm = this.#g.calm;
-    for (const z of this.#scene.stage.zones) { const it = this.#zones.get(z.id)!, state = v.zones[z.id]!; if (it.state !== state) { it.state = state; const s = zoneSprite(this.#scene.id, z.id, state); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
+    for (const z of this.#scene.stage.zones) { const it = this.#zones.get(z.id)!, state = v.zones[z.id]!; if (it.state !== state) { it.state = state; const s = zoneSprite(this.#scene.id, z.id, state, z.art); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
     for (const p of this.#puppets) {
       const a = v.actors[p.id]!, dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
       if (jump || calm || d < 0.4) { p.x = a.x; p.y = a.y; p.still += dt; p.rush = false; } else { const q = Math.min(1, (dt * (p.rush ? Math.max(700, d * 6) : Math.max(255, (d - 160) * 3))) / d), mx = dx * q, my = dy * q; p.x += mx; p.y += my; const was = p.walked; p.walked += Math.hypot(mx, my); if (p.person && Math.floor(was / 34) !== Math.floor(p.walked / 34)) { const c = this.#point(p.x, p.y); if (p.rush) ghost(this.#world, p.img, { x: (p.x - view.x_min) * this.#scale, y: (view.y_max - p.y) * this.#scale }); puff(this.#air, c.x - Math.sign(dx) * 12 * this.#scale, c.y - 3 * this.#scale, 24 * this.#scale, -Math.sign(dx) * 14 * this.#scale); if (p.sprite === "hero" && this.#g.gear.trail) trail(this.#air, c.x - Math.sign(dx) * 10 * this.#scale, c.y - 6 * this.#scale, 17 * this.#scale, -Math.sign(dx) * 22 * this.#scale, this.#g.gear.trail); } p.still = 0; if (Math.abs(dx) > 1 && Math.abs(a.direction) !== 90) p.face = dx < 0 ? -1 : 1; }

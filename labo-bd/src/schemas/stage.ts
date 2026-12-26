@@ -23,6 +23,8 @@ export type StageActor = z.infer<typeof StageActor>;
 export const Zone = z.strictObject({
   id: Id,
   name: shortText(30),
+  /** Dessin emprunté à une autre scène : « scène/zone ». */
+  art: z.string().regex(/^[^/]+\/[^/]+$/).optional(),
   kind: z.enum(["goal", "door", "laser", "wall", "ink", "lamp", "button", "screen", "machine", "floor"]),
   x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive(),
   state: z.enum(["on", "off"]),

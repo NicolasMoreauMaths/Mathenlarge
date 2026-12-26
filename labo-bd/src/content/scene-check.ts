@@ -148,6 +148,9 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
 
   function checkGoal(g: Goal, at: string): void {
     if ("actor" in g) need.actor(g.actor, at);
+    if (g.type === "mirrors") need.actor(g.model, at);
+    if (g.type === "meets") need.actor(g.other, at);
+    if (g.type === "dialogue") for (const a of g.actors) need.actor(a, at);
     if (g.type === "in_zone" || g.type === "zone") need.zone(g.zone, at);
     if (g.type === "touched_in_order") for (const z of g.zones) need.zone(z, at);
     if (g.type === "said_in_order") for (const l of g.lines) need.actor(l.actor, at);

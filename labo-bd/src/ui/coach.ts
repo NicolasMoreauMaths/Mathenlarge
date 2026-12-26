@@ -30,6 +30,8 @@ export class Coach {
   #show(tip: Tip): void {
     const g = this.#g, seek = () => (tip.target ? [...document.querySelectorAll<HTMLElement>(`[data-tip~="${tip.target}"]`)].filter((e) => e.getClientRects().length).at(0) ?? null : null);
     if (tip.target && !seek()) { this.#next(); return; }
+    // Une fiche est ouverte par-dessus : le conseil attend qu'on la ferme.
+    const sheets = document.querySelectorAll("[role=dialog]"), sheet = sheets[sheets.length - 1]; if (sheet && !sheet.contains(seek())) { this.#queue.unshift(tip); this.#next(); return; }
     g.save({ ...g.profile, tips: [...g.profile.tips, tip.id] });
     const left = this.#queue.length, costume = g.content.casting.cast.find((m) => m.id === tip.who)!.costumes, look = tip.who === "croquis" ? "allumé" : costume[0]!.id;
     const el = h("div", { class: "conseil", role: "status" }, g.face(tip.who, look, "parle"), h("div", null, h("b", null, g.nameOf(tip.who)), h("p", null, g.text((phone && tip.phone) || tip.text)), button(left ? "Suite" : "Compris !", () => { g.cue("ui_click"); this.#next(); }, { look: "jaune", title: left ? `Encore ${plural(left, "conseil")}` : undefined })));

@@ -1,0 +1,138 @@
+// Les tables de jeu des esquisses : la télécommande, l'intrus à barrer, le piège à poser, les suspects, la poursuite.
+// Chacune remplace l'éditeur de blocs dans l'atelier. Le script, lui, reste un vrai script : on le voit s'écrire et se jouer.
+import { menuChoices } from "../engine/blocks/edit.ts";
+import { chase, judge } from "../engine/judge.ts";
+import { pressed, putTrap, without } from "../engine/sketches.ts";
+import type { Hole } from "../engine/judge.ts";
+import type { Ast, Scene, Script, Sketch, SketchGame, Stmt } from "../schemas/index.ts";
+import { tool } from "./art.ts";
+import { fitBlocks, scriptView, type BlockView } from "./blocks.ts";
+import { button, clamp, h, icon, tidyText, type Kid } from "./dom.ts";
+import { centre, overlay, puff } from "./effects.ts";
+import type { Game } from "./game.ts";
+import { byFinger, phone } from "./phone.ts";
+import type { Reel } from "./reel.ts";
+import type { StageView } from "./stage.ts";
+
+/** Ce que l'atelier attend d'un éditeur, quel qu'il soit. */
+export interface Desk {
+  plan: HTMLElement; tabs: HTMLElement; reserve: HTMLElement; bar: HTMLElement;
+  readonly now: Ast; actor: string; readonly holding: boolean; readonly chosen: string | null; guilty: string | null;
+  paint(): void; shelve(): void; choose(ref: string | null): void; putBack(quiet?: boolean): void; showHoles(holes: readonly Hole[]): void;
+  lights(lit: ReadonlySet<string>): void; restart(ast: Ast): void; key(e: KeyboardEvent): boolean | void; open(): void; close(): void;
+}
+export interface DeskOptions {
+  scene: Scene; sketch: Sketch; ast: Ast; stage: StageView; reel: Reel;
+  busy: () => boolean; changed: (ast: Ast) => void;
+  /** Le but est atteint pendant qu'on pilote : la scène se rejoue en entier. */
+  won: () => void;
+  /** Le gag d'un obstacle. */
+  gag: (id: string | undefined, actor?: string) => Promise<void>;
+}
+const DESKS = new Set<SketchGame["type"]>(["piloter", "poursuivre", "intrus", "piège", "détective"]);
+export const hasDesk = (k: Pick<Sketch, "game">): boolean => DESKS.has(k.game.type);
+
+export function sketchDesk(g: Game, o: DeskOptions): Desk {
+  const { scene, stage, reel } = o, game = o.sketch.game, bench = { scene, palette: g.content.palette }, own = (a: Ast): Script => a.scripts.find((s) => !s.locked)!, actor = own(scene.starter_ast).actor, first = scene.stage.actors.find((a) => a.id === actor)!;
+  const plan = h("div", { class: "plan", "data-tip": "script" }), tabs = h("div", { class: "onglets" }), reserve = h("aside", { class: "reserve telecommande" }), bar = h("footer", { class: "actions" });
+  const same = (a: Ast, b: Ast) => JSON.stringify(own(a)) === JSON.stringify(own(b));
+  let ast = o.ast, watch: ResizeObserver | null = null;
+  const view = (a: Ast): BlockView => ({ bench, ast: a, script: own(a), live: false, refs: true, text: (t) => g.text(t) });
+  const script = (a: Ast) => scriptView(view(a), own(a));
+  const fit = () => { const cards = plan.querySelectorAll<HTMLElement>(".suspect"); if (cards.length) cards.forEach((c) => fitBlocks(c, 0.55)); else fitBlocks(plan, 0.62); };
+  const set = (a: Ast) => { ast = a; o.changed(a); };
+  const title = (t: Kid) => tabs.replaceChildren(h("h2", null, t));
+  title(g.text(`Script : ${first.name}`));
+
+  const base: Omit<Desk, "now"> = {
+    plan, tabs, reserve, bar, actor, holding: false, chosen: null, guilty: null,
+    paint: () => { plan.replaceChildren(script(ast)); fit(); }, shelve: () => {}, choose: () => {}, putBack: () => {}, showHoles: () => {}, restart: (a) => { ast = a; },
+    lights: (lit) => {
+      plan.querySelectorAll<HTMLElement>(".joue").forEach((b) => { if (!lit.has(b.dataset.ref!)) b.classList.remove("joue"); });
+      for (const r of lit) { const b = plan.querySelector<HTMLElement>(`[data-ref="${r}"]`); if (!b || b.classList.contains("joue")) continue; b.classList.add("joue"); const q = b.getBoundingClientRect(), p = plan.getBoundingClientRect(); if (q.top < p.top || q.bottom > p.bottom - 8) plan.scrollTop += q.top - p.top - p.height / 2; }
+    },
+    key: () => {}, open: () => { desk.paint(); watch = new ResizeObserver(fit); watch.observe(plan); }, close: () => { watch?.disconnect(); reel.stop(); },
+  };
+  // `guilty` reste vide : montrer le bloc fautif donnerait la réponse.
+  const desk: Desk = Object.defineProperties({ ...base } as Desk, { now: { get: () => ast }, guilty: { get: () => null, set: () => {} } });
+
+  // ── Au volant : chaque ordre s'ajoute au script et se joue aussitôt ──
+  if (game.type === "piloter" || game.type === "poursuivre") {
+    const chasing = game.type === "poursuivre", most = game.most ?? 60, mine = new Set([own(scene.starter_ast).id]), goal = scene.validation_rules.cases[0]!.goals.find((x) => x.type === "meets"), record = (a: Ast) => judge(scene, a, g.content.rules).cases[0]!; let shut = false;
+    const again = button("Recommencer", () => { if (shut) return; g.cue("block_trash"); start(); }, { icon: "eraser", cls: "plat" }), back = button("Effacer le dernier", () => { const body = own(ast).body; if (shut || o.busy() || !body.length) return; g.cue("rub"); set(without(ast, body.length - 1)); desk.paint(); }, { icon: "backspace", cls: "effacer" }), score = h("div", { class: "tours", role: "status" });
+    const empty = scene.starter_ast; bar.append(...(chasing ? [score, again] : [again]));
+    const start = () => { set(empty); desk.paint(); };
+    const state = () => { const n = own(ast).body.length; back.disabled = again.disabled = !n; if (!goal) return; const c = record(ast), hits = n ? chase(c.opening, c.events, goal.actor, goal.other) : 0; score.replaceChildren(h("span", null, Array.from({ length: goal.times }, (_, i) => h("i", { class: i < hits ? "plein" : "" }, icon("lightning")))), h("small", null, `Tour ${n}/${most}`)); };
+    desk.paint = () => { base.paint(); state(); plan.scrollTop = plan.scrollHeight; if (!o.busy()) reel.settle(record(ast)); };
+    const press = (key: Stmt, el: HTMLElement) => {
+      if (shut || o.busy()) return; reel.finish(); if (shut) return; const before = ast, n = own(ast).body.length; if (n >= most) return;
+      g.cue("dial_tick"); el.classList.remove("appui"); void el.offsetWidth; el.classList.add("appui"); set(pressed(ast, key)); base.paint(); state(); plan.scrollTop = plan.scrollHeight; plan.querySelector(`[data-ref="${own(ast).id}/${n}"]`)?.classList.add("pose"); g.cue("block_snap");
+      const c = record(ast), hits = goal ? chase(c.opening, c.events, goal.actor, goal.other) : 0, trap = c.events.find((e) => e.type === "blocked");
+      reel.play(c, { skip: n, scripts: mine, done: () => {
+        if (trap?.type === "blocked") { shut = true; void o.gag(trap.gag, trap.actor).then(() => { shut = false; if (o.busy()) return; g.toast(trap.text, { cls: "alerte" }); set(before); desk.paint(); }); return; }
+        if (hits) { stage.shout(["PAF !", "PIF !", "POUF !"][(hits - 1) % 3]!); g.cue("thump"); }
+        if (c.outcome === "success") { shut = true; setTimeout(() => { shut = false; if (o.busy()) return; g.toast(g.content.rules.sketches.written); o.won(); }, g.calm ? 200 : 900); }
+        else if (own(ast).body.length >= most) { g.cue("block_bad"); g.toast(g.content.rules.sketches.lost, { cls: "alerte" }); start(); }
+      } });
+    };
+    const keys = game.keys.map((key, i) => {
+      const words = blockWords(key);
+      // En course-poursuite, on touche directement le lieu, sur la scène.
+      if (chasing) { const z = scene.stage.zones.find((x) => x.id === key.args?.target)!, el: HTMLButtonElement = h("button", { type: "button", class: "cible", "aria-label": words, onclick: (e: Event) => { e.stopPropagation(); press(key, el); } }); stage.pin(el, z.x, z.y, Math.max(z.w, z.h) + 34); return el; }
+      const el: HTMLButtonElement = h("button", { type: "button", class: "touche-tele", style: { "--touche": `url(${tool(`touche-${i % 5}` as "touche-0")})` }, title: `Touche ${i + 1}`, onclick: () => press(key, el) }, h("i", null, pictogram(key)), h("span", null, tidyText(words))); return el;
+    });
+    if (!chasing) reserve.append(h("h2", null, h("img", { src: tool("robot"), alt: "" }), "Télécommande"), h("div", { class: "boitier-tele" }, keys), back);
+    desk.key = (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = Number(e.key); if (k >= 1 && k <= keys.length) { keys[k - 1]!.click(); return true; } if (e.key === "Backspace" && !chasing) { back.click(); return true; } };
+  }
+
+  // ── L'intrus : un bloc à barrer ──
+  if (game.type === "intrus") {
+    const full = scene.starter_ast, n = own(full).body.length; let out: number | null = [...Array(n).keys()].find((i) => same(without(full, i), o.ast)) ?? null;
+    const mark = () => { plan.querySelectorAll<HTMLElement>("[data-ref]").forEach((b, i) => { b.classList.toggle("raye", i === out); b.setAttribute("aria-pressed", String(i === out)); }); bar.replaceChildren(h("p", null, icon(out === null ? "hand-pointing" : "eraser"), out === null ? "Touche un bloc pour le barrer." : "Bloc barré. Touche-le encore pour le remettre.")); };
+    const strike = (i: number) => { if (o.busy()) return; out = out === i ? null : i; g.cue(out === null ? "block_pick" : "rub"); set(without(full, out)); mark(); const b = plan.querySelectorAll<HTMLElement>("[data-ref]")[i]; if (b && out !== null) { const c = centre(b); puff(overlay(), c.x, c.y, 80); } };
+    desk.paint = () => { plan.replaceChildren(script(full)); fit(); mark(); };
+    // Une fois un bloc barré, les autres changent de numéro.
+    desk.lights = (lit) => base.lights(new Set([...lit].map((r) => { const [id, i] = r.split("/"); return out !== null && Number(i) >= out ? `${id}/${Number(i) + 1}` : r; })));
+    plan.classList.add("a-barrer");
+    plan.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-ref]"); if (b) strike(Number(b.dataset.ref!.split("/")[1])); });
+    plan.addEventListener("keydown", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-ref]"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); strike(Number(b.dataset.ref!.split("/")[1])); } });
+  }
+
+  // ── Le piège : un objet à poser sur la scène ──
+  if (game.type === "piège") {
+    const z = scene.stage.zones.find((x) => x.id === game.zone)!, v = scene.stage.view, STEP = 20, el = h("button", { type: "button", class: "piege-libre", "aria-label": `${z.name} : déplace-la avec les flèches` }, h("i", { "aria-hidden": "true" }, icon("fleches")));
+    const place = (x: number, y: number) => { const X = clamp(Math.round(x / STEP) * STEP, v.x_min + z.w / 2, v.x_max - z.w / 2), Y = clamp(Math.round(y / STEP) * STEP, v.y_min + z.h / 2 + 5, v.y_max - z.h / 2 - 5); if (X === z.x && Y === z.y) return; putTrap(scene, z.id, X, Y); stage.moved(z.id); stage.pin(el, X, Y, z.w + 26, z.h + 26); g.cue("dial_tick"); };
+    stage.pin(el, z.x, z.y, z.w + 26, z.h + 26);
+    el.addEventListener("pointerdown", (e) => {
+      if (o.busy() || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add("tenu"); g.cue("block_pick"); const a = stage.locate(e.clientX, e.clientY), dx = z.x - a.x, dy = z.y - a.y;
+      const move = (m: PointerEvent) => { const p = stage.locate(m.clientX, m.clientY); place(p.x + dx, p.y + dy); }, end = () => { el.classList.remove("tenu"); g.cue("block_snap"); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); };
+      el.addEventListener("pointermove", move); el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    });
+    el.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d || o.busy()) return; e.preventDefault(); e.stopPropagation(); place(z.x + d[0]! * STEP, z.y + d[1]! * STEP); });
+    bar.append(h("p", null, icon("hand-pointing"), byFinger ? "Fais glisser la flaque sur la scène." : "Attrape la flaque et pose-la sur la scène."));
+  }
+
+  // ── L'enquête : trois scripts, un coupable ──
+  if (game.type === "détective") {
+    const letters = "ABC", out = new Set<number>(); let pick = game.scripts.findIndex((a) => same(a, o.ast));
+    plan.classList.add("suspects"); title("Les trois suspects");
+    const choose = (i: number) => { if (o.busy()) return; pick = i; g.cue("block_snap"); set(game.scripts[i]!); mark(); };
+    const cards = game.scripts.map((a, i) => h("section", { class: "suspect", role: "radio", tabindex: 0, "aria-label": `Script ${letters[i]}`, onclick: () => choose(i), onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(i); } } }, h("h3", null, letters[i]!, h("small", null, "Innocent")), script(a)));
+    const mark = () => { cards.forEach((c, i) => { c.setAttribute("aria-checked", String(i === pick)); c.classList.toggle("vu", i === Math.max(0, pick)); c.classList.toggle("innocent", out.has(i)); }); fit(); bar.replaceChildren(h("p", null, icon(pick < 0 ? "hand-pointing" : "magnifying-glass"), pick < 0 ? phone ? "Touche A, B ou C pour lire et accuser." : "Touche le script que tu soupçonnes." : `Tu accuses le script ${letters[pick]}. Lance la scène pour vérifier.`)); };
+    desk.paint = () => { if (!plan.childElementCount) plan.replaceChildren(...cards); fit(); mark(); };
+    desk.lights = (lit) => cards.forEach((c, i) => c.querySelectorAll<HTMLElement>("[data-ref]").forEach((b) => b.classList.toggle("joue", i === pick && lit.has(b.dataset.ref!))));
+    desk.key = (e) => { const i = letters.toLowerCase().indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && !e.ctrlKey && !e.metaKey) { choose(i); return true; } };
+    Object.defineProperty(desk, "guilty", { get: () => null, set: () => { if (pick >= 0) out.add(pick); } });
+  }
+  return desk;
+
+  /** Le bloc écrit en mots : « avancer de 80 pas ». */
+  function blockWords(s: Stmt): string {
+    const d = bench.palette.blocks.find((b) => b.op === s.op)!;
+    return d.label.replace(/\{([a-z_]+)\}/g, (_, n: string) => { const p = d.params.find((x) => x.name === n)!, v = String(s.args?.[n] ?? ""), c = menuChoices(bench, own(scene.starter_ast), p, scene.starter_ast).find((x) => String(x.value) === v); return p.type === "text" && !c ? `« ${v} »` : (p.type === "direction" ? /\((.+)\)/.exec(c?.label ?? "")?.[1] : c?.label) ?? v; }).replace(/\s+/g, " ").replace("à vers", "vers").trim();
+  }
+  function pictogram(s: Stmt): SVGElement {
+    if (s.op !== "point_direction") return icon(({ move_steps: "footprints", say_for: "chat-circle-text" } as const)[s.op as "move_steps"] ?? "play");
+    const el = icon("arrow-fat-up"); el.style.rotate = `${Number(s.args?.degrees)}deg`; return el;
+  }
+}

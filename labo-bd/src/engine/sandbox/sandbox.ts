@@ -93,6 +93,7 @@ export class Sandbox {
     }
     this.#threads = this.#threads.filter((h) => !h.done);
     if (!this.over && !this.#threads.length && !this.#incoming.length && !this.#delayed.length) this.over = true;
+    if (!this.over && this.#scene.validation_rules.stops_with_player && !this.#delayed.length && !this.#threads.some((h) => !h.script.locked)) this.over = true;
     if (!this.over && this.#now >= this.#scene.validation_rules.time_limit - EPS) {
       this.over = true;
       if (this.#threads.some((h) => !h.script.locked)) this.notice = "time_up";

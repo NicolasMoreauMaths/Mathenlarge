@@ -4,10 +4,12 @@ import { toText } from "../engine/sandbox/values.ts";
 import { isNode, type Ast, type Block, type Expr, type Param, type Script, type Stmt } from "../schemas/index.ts";
 import { h, icon, svg, type Kid } from "./dom.ts";
 
-export interface BlockView { bench: Bench; ast: Ast; script: Pick<Script, "actor" | "hat">; /** Faux dans la réserve : rien ne se modifie. */ live: boolean; text: (s: string) => string; change?: (ref: string, slot: string[], value: string) => boolean; /** Sur téléphone : ouvre une grande fiche pour remplir une case. */ fill?: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => void; /** Sur téléphone : le bouton qui ouvre la liste des choix. */ choose?: (name: string, now: string, choices: { value: string; label: string }[], done: (v: string) => void) => HTMLElement }
+export interface BlockView { bench: Bench; ast: Ast; script: Pick<Script, "actor" | "hat">; /** Faux dans la réserve : rien ne se modifie. */ live: boolean; /** Un script qu'on ne modifie pas, mais dont on montre ou touche les blocs. */ refs?: boolean; text: (s: string) => string; change?: (ref: string, slot: string[], value: string) => boolean; /** Sur téléphone : ouvre une grande fiche pour remplir une case. */ fill?: (input: HTMLInputElement, label: string, number: boolean, negative: boolean) => void; /** Sur téléphone : le bouton qui ouvre la liste des choix. */ choose?: (name: string, now: string, choices: { value: string; label: string }[], done: (v: string) => void) => HTMLElement }
 const def = (v: BlockView, op: string): Block => v.bench.palette.blocks.find((b) => b.op === op)!;
 const shape = () => svg("svg", { class: "forme", "aria-hidden": "true" }, svg("path", {}));
 const colors = (v: BlockView, d: Block) => { const f = v.bench.palette.families.find((x) => x.id === d.family)!; return { "--c": f.color, "--b": f.border, "--t": f.text }; };
+/** Mesure les phrases tapées : une case à leur taille laisse plus de place au script, surtout sur téléphone. */
+const ruler = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d"); if (ruler) ruler.font = "700 100px Texte";
 const shown = (e: Expr | undefined): string => (e === null || e === undefined || isNode(e) ? "" : toText(e));
 
 function slot(v: BlockView, p: Param | null, e: Expr | undefined, ref: string, path: string[]): HTMLElement {
@@ -19,7 +21,7 @@ function slot(v: BlockView, p: Param | null, e: Expr | undefined, ref: string, p
     const hole = e === null || e === undefined;
     if (!v.live) return h("span", { class: `champ ${type === "number" ? "rond" : ""} ${hole ? "trou" : ""}` }, shown(e) || "\u2003");
     const input = h("input", { type: "text", class: `champ ${type === "number" ? "rond" : ""} ${hole ? "trou" : ""}`, value: shown(e), inputmode: type === "number" && v.bench.scene.stage.view.x_min >= 0 ? "decimal" : "text", autocomplete: "off", spellcheck: "false", "aria-label": hole ? "case vide" : name, "data-spot": spot });
-    const fit = () => { input.style.width = `calc(${Math.max(1.2, input.value.length) * 0.9}ch + 1.3em)`; }; fit(); input.addEventListener("input", () => { fit(); input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); });
+    const fit = () => { input.style.width = type === "number" || !ruler ? `calc(${Math.max(1.2, input.value.length) * 0.9}ch + 1.3em)` : `${(ruler.measureText(input.value).width / 100 + 1.25).toFixed(2)}em`; }; fit(); input.addEventListener("blur", () => setTimeout(fit)); input.addEventListener("input", () => { fit(); input.dispatchEvent(new CustomEvent("mesure", { bubbles: true })); });
     input.addEventListener("focus", () => { if (!input.readOnly) input.select(); }); input.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === "Escape") { if (k.key === "Escape") input.value = shown(e); input.blur(); } k.stopPropagation(); });
     input.addEventListener("change", () => { if (v.change && !v.change(ref, path, input.value)) { input.value = shown(e); fit(); input.classList.remove("tremble"); void input.offsetWidth; input.classList.add("tremble"); } else input.classList.toggle("trou", input.value.trim() === "" && type === "number"); }); v.fill?.(input, name, type === "number", v.bench.scene.stage.view.x_min < 0 || type === "number"); return input;
   }
@@ -45,7 +47,7 @@ function valueBlock(v: BlockView, n: Stmt, ref: string, path: string[]): HTMLEle
 const gap = (v: BlockView, pile: string, i: number): HTMLElement | null => (v.live ? h("i", { class: "fente", "data-spot": `${pile}@${i}` }) : null);
 export function stackBlock(v: BlockView, s: Stmt, ref: string): HTMLElement {
   const d = def(v, s.op), [head, mid] = d.shape === "c_else" ? d.label.split("…") : [d.label, null], call = s.call_args?.map((e, i) => { const params = v.ast.scripts.find((x) => x.hat.op === "define_block" && x.hat.args?.block === s.args?.block)?.hat.params ?? []; return [h("small", null, params[i] ?? ""), slot(v, null, e, ref, [String(i)])]; });
-  return h("div", { class: `b s f-${d.shape}`, style: colors(v, d), "data-ref": v.live ? ref : null, "data-op": s.op, tabindex: v.live ? 0 : null }, shape(), h("div", { class: "mots tete" }, words(v, d, s, ref, [], head!.trim()), call),
+  return h("div", { class: `b s f-${d.shape}`, style: colors(v, d), "data-ref": v.live || v.refs ? ref : null, "data-op": s.op, tabindex: v.live || v.refs ? 0 : null }, shape(), h("div", { class: "mots tete" }, words(v, d, s, ref, [], head!.trim()), call),
     s.body && pileOf(v, s.body, `${ref}/body`, "creux"), mid && h("div", { class: "mots milieu" }, mid.trim()), s.else && pileOf(v, s.else, `${ref}/else`, "creux"), s.body && h("div", { class: "pied" }, s.op !== "forever" && ["repeat", "repeat_until"].includes(s.op) ? icon("arrow-u-up-left") : null));
 }
 /** `ref` : nom de la pile (« script », ou « script/0/body »). */
