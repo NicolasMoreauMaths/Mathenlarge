@@ -24,6 +24,7 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 
 - `src/data/` : tout le contenu. Aucun texte de jeu ne s'écrit ailleurs.
   - `block-palette.json` : 8 familles de blocs, formes, ports, cases ; `heroes.json` : héros et autres personnages ;
+  - `sketches/` : les esquisses, niveaux courts qui préparent les grandes scènes ;
   - `arcs/` : une classe par fichier (planches, indices et façons de les fouiller, scripts, défis) ; `achievements.json` : succès ;
   - `audio.json` : morceaux, ambiances, jingles et bruitages, en notes et en couches de son (aucun fichier audio) ;
   - `gags.json` : ce qui arrive aux personnages quand un script rate ;
@@ -70,6 +71,37 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
 Les coordonnées se lisent sur le repère, on ne les dicte pas.
+
+## Esquisses
+
+Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Pour l'instant, seul l'album de 6e en a.
+
+**Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
+
+| Façon de jouer | Ce que fait l'élève |
+| --- | --- |
+| `piloter` | il appuie sur des touches, le script s'écrit tout seul |
+| `programmer` | il écrit le script à partir de rien |
+| `intrus` | il barre le bloc de trop |
+| `piège` | il lit le script et pose un objet là où le personnage s'arrêtera |
+| `détective` | il retrouve le bon script parmi trois, d'après des traces ou un film |
+| `imiter` | il regarde un numéro, puis programme le même |
+| `réparer` | il remet les blocs dans l'ordre |
+| `duo` | il programme deux personnages à la fois |
+| `régler` | il ne change que les nombres |
+| `inventer` | pas de bonne réponse : il invente |
+| `poursuivre` | tour par tour, il devine où l'autre va aller |
+
+- `content/sketch-check.ts` refuse : deux fois le même lieu dans un album, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
+  les mêmes blocs, deux blocs nouveaux d'un coup, une mission qui dicte la solution, et une grande scène qui demande un bloc jamais rencontré avant.
+- `ui/desk.ts` : les tables de jeu qui remplacent l'éditeur (`piloter`, `poursuivre`, `intrus`, `piège`, `détective`). Les autres gardent
+  `ui/editor.ts`, avec `touch` (tout, l'ordre seulement, les nombres seulement) et `secret` (le script du modèle à imiter). `ui/reel.ts` joue un film
+  ou un seul bloc sans quitter l'atelier.
+- La règle de chaque façon de jouer est dans `rules.json` (`sketches.games`). Elle s'affiche la première fois, puis avec le bouton « ? ».
+- Une zone peut emprunter son dessin à n'importe quelle grande scène (`art`), à la même taille. Aucune image à refaire.
+- `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
+- Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
 
 ## Téléphone
 

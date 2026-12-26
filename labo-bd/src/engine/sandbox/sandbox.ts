@@ -32,6 +32,8 @@ export class Sandbox {
   readonly view: SceneView;
   /** Répliques dites par les scripts (pas celles du décor), messages envoyés et zones touchées pour la première fois, dans l'ordre. */
   readonly said: Line[] = [];
+  /** Ce que dit le décor, à part : l'élève ne l'a pas programmé. */
+  readonly replies: Line[] = [];
   readonly messages: string[] = [];
   readonly touched: Record<string, string[]> = {};
   notice: Notice | null = null;
@@ -91,6 +93,7 @@ export class Sandbox {
     }
     this.#threads = this.#threads.filter((h) => !h.done);
     if (!this.over && !this.#threads.length && !this.#incoming.length && !this.#delayed.length) this.over = true;
+    if (!this.over && this.#scene.validation_rules.stops_with_player && !this.#delayed.length && !this.#threads.some((h) => !h.script.locked)) this.over = true;
     if (!this.over && this.#now >= this.#scene.validation_rules.time_limit - EPS) {
       this.over = true;
       if (this.#threads.some((h) => !h.script.locked)) this.notice = "time_up";
@@ -158,7 +161,7 @@ export class Sandbox {
     for (const e of list) {
       if (this.over) return;
       switch (e.type) {
-        case "say": this.#emit({ type: "say", actor: e.actor, text: e.text, bubble: "speech", until: tidy(this.#now + this.#limits.scenery_bubble), by: "scenery" }); break;
+        case "say": this.#emit({ type: "say", actor: e.actor, text: e.text, bubble: "speech", until: tidy(this.#now + this.#limits.scenery_bubble), by: "scenery" }); this.replies.push({ actor: e.actor, text: e.text, at: this.#now, end: this.#now + this.#limits.scenery_bubble }); break;
         case "zone": if (this.view.zones[e.zone] !== e.state) this.#emit({ type: "zone", zone: e.zone, state: e.state }); break;
         case "costume": this.#dress(e.actor, e.costume); break;
         case "onomatopoeia": this.#emit({ type: "onomatopoeia", text: e.text }); break;

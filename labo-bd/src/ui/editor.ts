@@ -26,11 +26,17 @@ export interface EditorOptions {
   /** Le script vient d'être redessiné. */
   painted?: () => void;
   max?: number; par?: number; beginner?: boolean;
+  /** Un seul script : le chapeau ne revient dans la réserve que si l'élève l'a retiré. */
+  oneHat?: boolean;
+  /** Ce qu'on a le droit de faire : tout, seulement changer l'ordre des blocs, ou seulement remplir les cases. */
+  touch?: "all" | "order" | "values";
+  /** Un personnage dont le script reste secret. */
+  secret?: string;
 }
 export type Editor = ReturnType<typeof blockEditor>;
 
 export function blockEditor(g: Game, o: EditorOptions) {
-  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner; let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, posing = false, guilty: string | null = null, held: HTMLElement | null = null, grabbing = false;
+  const bench: Bench = { scene: o.scene, palette: g.content.palette }, beginner = !!o.beginner, rights = o.touch ?? "all", others = () => history.now.scripts.filter((x) => x.locked && x.actor !== o.secret); let history = new History(o.ast), hand: Hand | null = null, chosen: string | null = null, moved = false, posing = false, guilty: string | null = null, held: HTMLElement | null = null, grabbing = false;
   const editable = () => bench.scene.stage.actors.filter((a) => a.editable); let actor = history.now.scripts.find((x) => !x.locked)?.actor ?? editable()[0]!.id;
 
   // ── Le script ──
@@ -46,14 +52,14 @@ export function blockEditor(g: Game, o: EditorOptions) {
   const again = button("Recommencer", () => { commit(o.reset!(), true); g.toast("Ton script est revenu au début. Tu peux encore annuler."); }, { title: "Remettre le script comme au début", icon: "eraser", cls: "plat" }), counter = h("span", { class: "compte" });
 
   function commit(ast: Ast, redraw: boolean, still = false): void { if (guilty) { guilty = null; blame(); } if (!still) history.push(ast); o.changed(history.now); if (redraw) paint(); else state(); }
-  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = early; again.hidden = early || !o.reset; const n = countBlocks(history.now); counter.textContent = o.max ? `${n} / ${plural(o.max, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!o.max && n > o.max); if (o.par) counter.title = `Référence : ${o.par}`; if (n && !hand && !posing && (moved || !beginner)) g.tip("placed"); }
+  function state(): void { undo.disabled = !history.canUndo; redo.disabled = !history.canRedo; const early = beginner && !moved && !history.canUndo; undo.hidden = redo.hidden = early; again.hidden = early || !o.reset; const n = countBlocks(history.now); counter.textContent = o.max ? `${n} / ${plural(o.max, "bloc")}` : plural(n, "bloc"); counter.classList.toggle("trop", !!o.max && n > o.max); if (o.par) counter.title = `Référence : ${o.par}`; if (n && !hand && !posing && moved) g.tip("placed"); }
   function paint(): void {
     const v = view(), mine = history.now.scripts.filter((x) => x.actor === actor), scroll = [plan.scrollLeft, plan.scrollTop];
     const fresh = [...(mine.length ? mine.map((x) => scriptView(v, x)) : [h("p", { class: "vide-plan" }, icon("drapeau"), g.text("Aucun script ici. Commence par poser un chapeau : il dit quand le script démarre."))]), tools];
     // Le bloc sous le doigt reste dans la page, caché, jusqu'à ce qu'on le lâche : sans lui, le téléphone couperait le geste.
     const old = held && [...plan.children].find((c) => c.contains(held)); for (const c of [...plan.children]) if (c !== old) c.remove(); plan.prepend(...fresh);
     if (old) { old.classList.add("ancien"); for (const x of [old, ...old.querySelectorAll("*")]) for (const k of ["ref", "spot", "value", "hat", "script", "pile"]) x.removeAttribute(`data-${k}`); }
-    tabs.replaceChildren(...(editable().length > 1 || history.now.scripts.some((x) => x.locked) ? bench.scene.stage.actors.filter((a) => a.editable || history.now.scripts.some((x) => x.actor === a.id)).map((a) => { const on = a.id === actor, n = history.now.scripts.filter((x) => x.actor === a.id).length, person = a.sprite === "hero" || g.content.casting.cast.some((m) => m.id === a.sprite); return h("button", { type: "button", role: "tab", class: "onglet", "aria-selected": String(on), onclick: () => { if (hand) putBack(); actor = a.id; chosen = null; g.cue("ui_click"); shelve(); paint(); } }, person && g.face(a.sprite === "hero" ? "hero" : a.sprite, a.costume, "neutre"), h("span", null, g.text(a.name)), h("small", null, String(n))); }) : [h("h2", null, g.text(`Script : ${bench.scene.stage.actors.find((a) => a.id === actor)!.name}`))]));
+    tabs.replaceChildren(...(editable().length > 1 || others().length ? bench.scene.stage.actors.filter((a) => a.editable || others().some((x) => x.actor === a.id)).map((a) => { const on = a.id === actor, n = history.now.scripts.filter((x) => x.actor === a.id).length, person = a.sprite === "hero" || g.content.casting.cast.some((m) => m.id === a.sprite); return h("button", { type: "button", role: "tab", class: "onglet", "aria-selected": String(on), onclick: () => { if (hand) putBack(); actor = a.id; chosen = null; g.cue("ui_click"); shelve(); paint(); } }, person && g.face(a.sprite === "hero" ? "hero" : a.sprite, a.costume, "neutre"), h("span", null, g.text(a.name)), h("small", null, String(n))); }) : [h("h2", null, g.text(`Script : ${bench.scene.stage.actors.find((a) => a.id === actor)!.name}`))]));
     plan.scrollTo(scroll[0]!, scroll[1]!); fitPlan(); if (hand) light(); choose(chosen); state(); blame(); track(); o.painted?.();
   }
   /** Marque le bloc qui a tout fait rater, jusqu'à ce que l'élève change son script. */
@@ -81,7 +87,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
   const meaning = (p: Piece): string => { const op = p.kind === "value" ? p.node.op : p.blocks[0]!.op; return tidyText(g.content.palette.blocks.find((b) => b.op === op)!.help); };
   function shelve(): void {
     const v = view(), own = history.now.scripts.find((x) => x.actor === actor && !x.locked);
-    const families = toolbox(bench, own ?? { actor, hat: { op: "when_flag" } }, history.now).map((f) => ({ ...f, blocks: f.blocks.filter((b) => b.def.op !== "define_block" && !(b.def.op === "call_block" && b.given.block === "undefined")) })).filter((f) => f.blocks.length);
+    const families = toolbox(bench, own ?? { actor, hat: { op: "when_flag" } }, history.now).map((f) => ({ ...f, blocks: f.blocks.filter((b) => !(o.oneHat && own && b.def.shape === "hat") && b.def.op !== "define_block" && !(b.def.op === "call_block" && b.given.block === "undefined")) })).filter((f) => f.blocks.length);
     shelf.replaceChildren(...families.map((f) => { const fam = g.content.palette.families.find((x) => x.id === f.family)!; return h("section", { style: { "--c": fam.color, "--b": fam.border } }, h("h3", { title: fam.description }, icon(fam.icon as "fleches"), fam.name), f.blocks.map(({ def, given }) => { const el = h("div", { class: "article", role: "button", tabindex: 0, "aria-label": `${tidyText(def.label.replace(/[{}]/g, ""))}. ${def.help}` }, sampleView(v, def, given)); const explain = () => { help.textContent = tidyText(def.help); }; el.addEventListener("pointerenter", explain); el.addEventListener("focus", explain); el.addEventListener("pointerdown", (e) => grab(e, () => fromShelf(def, given), el)); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(fromShelf(def, given), true); } }); return el; })); }));
     help.textContent = matchMedia("(hover: hover)").matches ? "Passe sur un bloc pour savoir ce qu'il fait." : "Touche un bloc pour savoir ce qu'il fait."; fitShelf();
   }
@@ -120,7 +126,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
   // ── Glisser-déposer ──
   /** `field` : le doigt s'est posé sur une case ou un menu du bloc. S'il ne bouge pas, c'est la case qu'il touche. */
   function grab(e: PointerEvent, make: () => Source | null, origin: HTMLElement, field = false): void {
-    if (e.button !== 0 || o.busy() || grabbing || !e.isPrimary) return; grabbing = true; let last = e, raf = 0; const x0 = e.clientX, y0 = e.clientY, box = origin.getBoundingClientRect(), touch = e.pointerType !== "mouse", inShelf = shelf.contains(origin); let drag: { ghost: HTMLElement; places: { spot: Spot; r: DOMRect; el: HTMLElement }[]; hot: Spot | null } | null = null, dead = false, src: Source | null = null, ghostHat = false;
+    if (e.button !== 0 || o.busy() || grabbing || !e.isPrimary || rights === "values") return; grabbing = true; let last = e, raf = 0; const x0 = e.clientX, y0 = e.clientY, box = origin.getBoundingClientRect(), touch = e.pointerType !== "mouse", inShelf = shelf.contains(origin); let drag: { ghost: HTMLElement; places: { spot: Spot; r: DOMRect; el: HTMLElement }[]; hot: Spot | null } | null = null, dead = false, src: Source | null = null, ghostHat = false;
     const begin = () => {
       src = make(); if (!src) { dead = true; return; } stopPan(); if (plan.contains(origin)) held = origin; if (hand) putBack(true); g.coach.hide(); chosen = null; const v = view(); ghostHat = src.kind === "hat";
       const ghost = h("div", { class: "fantome" }, src.kind === "hat" ? sampleView(v, src.def, src.given) : pieceView(v, src.piece)); document.body.append(ghost); drawBlocks(ghost); g.cue("block_pick");
@@ -160,14 +166,14 @@ export function blockEditor(g: Game, o: EditorOptions) {
     if (hand) { if (!touch) { putBack(); return; } const up = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; removeEventListener("pointerup", up); removeEventListener("pointercancel", up); if (m.type === "pointerup" && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9) putBack(); }; addEventListener("pointerup", up); addEventListener("pointercancel", up); return; }
     const value = t.closest<HTMLElement>("[data-value]"), stack = t.closest<HTMLElement>("[data-ref]"), hatEl = t.closest<HTMLElement>("[data-hat]");
     if (value && plan.contains(value) && (!stack || stack.contains(value))) { if (!field) e.preventDefault(); const [ref, slot] = value.dataset.value!.split("#"); grab(e, () => { const r = liftValue(bench, history.now, ref!, slot!.split(".")); return r && { kind: "piece", ...r, from: "etabli" }; }, value, field); }
-    else if (stack) { if (!field) { e.preventDefault(); stack.focus({ preventScroll: true }); } grab(e, () => { const r = lift(history.now, stack.dataset.ref!); return r && { kind: "piece", ...r, from: "etabli" }; }, stack, field); }
+    else if (stack) { if (!field) { e.preventDefault(); stack.focus({ preventScroll: true }); } grab(e, () => { const r = lift(history.now, stack.dataset.ref!, rights === "order"); return r && { kind: "piece", ...r, from: "etabli" }; }, stack, field); }
     else choose(hatEl ? hatEl.dataset.hat! : null);
   });
   /** Un bloc choisi montre ses outils : déplacer, copier, retirer. */
   function choose(ref: string | null): void {
-    plan.querySelector(".choisi")?.classList.remove("choisi"); chosen = ref; const b = ref ? plan.querySelector<HTMLElement>(`[data-ref="${ref}"],[data-hat="${ref}"]`) : null; tools.hidden = !b || !!hand || o.busy(); if (!b || tools.hidden) { chosen = null; return; } b.classList.add("choisi"); tools.classList.remove("serre");
+    plan.querySelector(".choisi")?.classList.remove("choisi"); chosen = ref; const b = ref ? plan.querySelector<HTMLElement>(`[data-ref="${ref}"],[data-hat="${ref}"]`) : null; tools.hidden = !b || !!hand || o.busy() || rights !== "all" && (rights === "values" || b.dataset.hat !== undefined); if (!b || tools.hidden) { chosen = null; return; } b.classList.add("choisi"); tools.classList.remove("serre");
     const isHat = b.dataset.hat !== undefined, script = history.now.scripts.find((x) => x.id === ref!.split("/")[0])!; if (isHat && (script.hat.op === "define_block" || script.locked)) { tools.hidden = true; return; }
-    tools.replaceChildren(...(isHat ? [button("Retirer le script", () => { const n = removeScript(bench, history.now, ref!); if (n) { g.cue("block_trash"); chosen = null; commit(n, true); shelve(); } }, { icon: "trash", look: "rouge" })] : [button("Déplacer", () => { const r = lift(history.now, ref!, true); if (r) pick({ kind: "piece", ...r, from: "etabli" }); }, { icon: "hand-pointing", look: "jaune", title: "Déplacer ce bloc seul" }), button("Copier", () => { const r = lift(history.now, ref!, true); if (r) pick({ kind: "piece", piece: r.piece, ast: history.now, from: "reserve" }); }, { icon: "copy", key: "D" }), button("Retirer", () => remove(ref!), { icon: "trash", look: "rouge", key: "Suppr" })]));
+    tools.replaceChildren(...(isHat ? [button("Retirer le script", () => { const n = removeScript(bench, history.now, ref!); if (n) { g.cue("block_trash"); chosen = null; commit(n, true); shelve(); } }, { icon: "trash", look: "rouge" })] : [button("Déplacer", () => { const r = lift(history.now, ref!, true); if (r) pick({ kind: "piece", ...r, from: "etabli" }); }, { icon: "hand-pointing", look: "jaune", title: "Déplacer ce bloc seul" }), ...(rights === "order" ? [] : [button("Copier", () => { const r = lift(history.now, ref!, true); if (r) pick({ kind: "piece", piece: r.piece, ast: history.now, from: "reserve" }); }, { icon: "copy", key: "D" }), button("Retirer", () => remove(ref!), { icon: "trash", look: "rouge", key: "Suppr" })])]));
     const p = plan.getBoundingClientRect(), r = (b.querySelector(":scope > .mots") ?? b).getBoundingClientRect(); if (r.right - p.left + 14 + tools.offsetWidth > plan.clientWidth) tools.classList.add("serre"); tools.style.left = `${clamp(r.right - p.left + plan.scrollLeft + 12, 4, Math.max(4, plan.scrollLeft + plan.clientWidth - tools.offsetWidth - 6))}px`; let y = r.top - p.top + plan.scrollTop + r.height / 2 - tools.offsetHeight / 2; if (r.right - p.left + 12 + tools.offsetWidth > plan.clientWidth) y = r.top - p.top + plan.scrollTop - tools.offsetHeight - 6; tools.style.top = `${Math.max(plan.scrollTop + 2, y)}px`;
   }
 
@@ -176,7 +182,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
   /** Allume les blocs en train de se jouer. */
   function lights(lit: ReadonlySet<string>): void {
     plan.querySelectorAll(".joue").forEach((b) => { if (!lit.has((b as HTMLElement).dataset.ref!)) b.classList.remove("joue"); });
-    for (const r of lit) { let b = plan.querySelector<HTMLElement>(`[data-ref="${r}"]`); if (!b && lit.size === 1) { const a = history.now.scripts.find((x) => x.id === r.split("/")[0])?.actor; if (a && a !== actor) { actor = a; paint(); b = plan.querySelector(`[data-ref="${r}"]`); } } if (b && !b.classList.contains("joue")) { b.classList.add("joue"); const q = b.getBoundingClientRect(), p = plan.getBoundingClientRect(); if (q.top < p.top || q.top > p.bottom - 40) plan.scrollTop += q.top - p.top - p.height / 3; } }
+    for (const r of lit) { let b = plan.querySelector<HTMLElement>(`[data-ref="${r}"]`); if (!b && lit.size === 1) { const a = history.now.scripts.find((x) => x.id === r.split("/")[0])?.actor; if (a && a !== actor && a !== o.secret) { actor = a; paint(); b = plan.querySelector(`[data-ref="${r}"]`); } } if (b && !b.classList.contains("joue")) { b.classList.add("joue"); const q = b.getBoundingClientRect(), p = plan.getBoundingClientRect(); if (q.top < p.top || q.top > p.bottom - 40) plan.scrollTop += q.top - p.top - p.height / 3; } }
   }
   /** Montre les cases restées vides. */
   function showHoles(holes: readonly Hole[]): void {
@@ -188,6 +194,7 @@ export function blockEditor(g: Game, o: EditorOptions) {
     if (ctrl && k.toLowerCase() === "z") { (e.shiftKey ? redo : undo).click(); return true; } if (ctrl && k.toLowerCase() === "y") { redo.click(); return true; } if (ctrl || e.altKey) return;
     if (k === "Escape" && (hand || chosen)) { if (hand) putBack(); else choose(null); return true; }
     const at = (e.target as HTMLElement).closest?.<HTMLElement>("[data-ref]"), ref = at?.dataset.ref ?? chosen; if (!ref || o.busy()) return;
+    if (rights !== "all" && (k === "Delete" || k === "Backspace" || k.toLowerCase() === "d")) return;
     if ((k === "Delete" || k === "Backspace") && ref.includes("/")) { remove(ref); return true; } if (at && (k === "Enter" || k === " ")) { choose(ref); (tools.querySelector("button") as HTMLElement | null)?.focus(); return true; } if (k.toLowerCase() === "d" && ref.includes("/")) { choose(ref); (tools.children[1] as HTMLElement).click(); return true; }
     if (at && (k === "ArrowDown" || k === "ArrowUp")) { const all = [...plan.querySelectorAll<HTMLElement>("[data-ref]")]; all[clamp(all.indexOf(at) + (k === "ArrowDown" ? 1 : -1), 0, all.length - 1)]!.focus(); return true; }
   }

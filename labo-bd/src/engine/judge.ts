@@ -5,13 +5,13 @@ import type { Notice } from "../schemas/rules.ts";
 import { childRef } from "./blocks/refs.ts";
 import { Sandbox, type SandboxRules } from "./sandbox/sandbox.ts";
 import type { SceneEvent, SceneView } from "./sandbox/events.ts";
-import { same } from "./sandbox/values.ts";
+import { same, toText } from "./sandbox/values.ts";
 
 /** Réussite, blocage scénarisé (le héros s'est fait prendre) ou écart de logique (rien ne l'arrête, mais le but n'est pas atteint). */
 export type Outcome = "success" | "blocked" | "logic_gap";
-/** Distance permise autour d'un point à atteindre. */
 /** Deux bulles qui se chevauchent d'un battement (un script démarré par un message part un peu après) se suivent quand même. */
 const OVERLAP = 0.12;
+/** Distance permise autour d'un point à atteindre. */
 const POSITION_MARGIN = 2;
 
 export interface CaseResult {
@@ -35,14 +35,55 @@ export interface Attempt {
   shown: number;
 }
 
+/** Les virages d'un trajet, départ et arrivée compris. Avancer deux fois tout droit ne fait qu'un trait. */
+export function pathOf(from: { x: number; y: number }, events: readonly SceneEvent[], actor: string): [number, number][] {
+  const out: [number, number][] = [[from.x, from.y]];
+  for (const e of events) if (e.type === "move" && e.actor === actor) {
+    const a = out.at(-2), b = out.at(-1)!; if (Math.hypot(e.x - b[0], e.y - b[1]) < 0.5) continue;
+    const straight = a && Math.abs((b[0] - a[0]) * (e.y - b[1]) - (b[1] - a[1]) * (e.x - b[0])) < 1 && (b[0] - a[0]) * (e.x - b[0]) + (b[1] - a[1]) * (e.y - b[1]) > 0;
+    if (straight) out.pop(); out.push([e.x, e.y]);
+  }
+  return out;
+}
+/** Combien de blocs de suite, en comptant depuis la fin, `actor` a terminés au même endroit que `other`. */
+export function chase(opening: SceneView, events: readonly SceneEvent[], actor: string, other: string): number {
+  const at = structuredClone(opening.actors); let hits = 0, started = false, due: { time: number; x: number; y: number } | null = null;
+  // À l'instant où `actor` finit un bloc, `other` peut finir le sien juste après : on compare quand cet instant est passé.
+  const check = () => { if (due) hits = Math.hypot(due.x - at[other]!.x, due.y - at[other]!.y) <= POSITION_MARGIN ? hits + 1 : 0; due = null; };
+  for (const e of events) {
+    if (due && e.at > due.time + 1e-6) check();
+    if (e.type === "move") Object.assign(at[e.actor]!, { x: e.x, y: e.y });
+    if ((e.type === "block" || e.type === "script_end") && e.actor === actor) { if (started) due = { time: e.at, x: at[actor]!.x, y: at[actor]!.y }; started = true; }
+  }
+  check(); return hits;
+}
+/** Le numéro d'un personnage : ce qu'il a fait et dit, dans l'ordre, sans les durées. */
+function deeds(events: readonly SceneEvent[], actor: string): string[] {
+  const out: string[] = [], add = (s: string) => { if (out.at(-1) !== s) out.push(s); };
+  for (const e of events) if ("actor" in e && e.actor === actor) {
+    if (e.type === "say" && e.by === "script" && e.text) out.push(`dit ${toText(e.text).toLowerCase().replace(/[\s!?.…,]+/g, " ").trim()}`);
+    else if (e.type === "costume") add(`porte ${e.costume}`); else if (e.type === "turn") add(`regarde ${e.direction}`); else if (e.type === "visible") add(e.visible ? "apparaît" : "disparaît"); else if (e.type === "move") add("bouge");
+  }
+  return out;
+}
+
 function reached(g: Goal, box: Sandbox): boolean {
   const { view, said, messages } = box, zone = (id: string) => box.zones.find((z) => z.id === id)!;
   const has = (l: { actor: string; text: string }, x: { actor: string; text: string }) => l.actor === x.actor && same(l.text, x.text);
   const sameList = (a: readonly (string | number)[], b: readonly (string | number)[]) => a.length === b.length && a.every((x, i) => same(x, b[i]!));
   switch (g.type) {
     case "said": return said.some((l) => has(l, g));
+    case "spoke": return new Set(said.filter((l) => l.actor === g.actor).map((l) => toText(l.text).toLowerCase().trim())).size >= (g.min ?? 1);
     case "not_said": return !said.some((l) => has(l, g));
-    case "said_in_order": return said.length === g.lines.length && said.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= said[i - 1]!.end - OVERLAP));
+    case "said_in_order": {
+      // Une réponse du décor ne compte que si le dialogue attendu la contient : on ne doit pas lui couper la parole.
+      const lines = [...said, ...box.replies.filter((l) => g.lines.some((x) => x.actor === l.actor))].sort((a, b) => a.at - b.at);
+      return lines.length === g.lines.length && lines.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= lines[i - 1]!.end - OVERLAP));
+    }
+    case "dialogue": { const l = said.filter((x) => g.actors.includes(x.actor)); return l.length >= g.min && l.every((x, i) => i === 0 || (x.actor !== l[i - 1]!.actor && x.at >= l[i - 1]!.end - OVERLAP)); }
+    case "path": { const p = pathOf(box.opening.actors[g.actor]!, box.events, g.actor); return p.length === g.points.length && p.every((q, i) => Math.hypot(q[0] - g.points[i]![0], q[1] - g.points[i]![1]) <= POSITION_MARGIN); }
+    case "meets": return chase(box.opening, box.events, g.actor, g.other) >= g.times;
+    case "mirrors": return JSON.stringify(deeds(box.events, g.actor)) === JSON.stringify(deeds(box.events, g.model));
     case "in_zone": { const a = view.actors[g.actor]!, z = zone(g.zone); return Math.abs(a.x - z.x) <= z.w / 2 + 1e-6 && Math.abs(a.y - z.y) <= z.h / 2 + 1e-6; }
     case "position": { const a = view.actors[g.actor]!; return Math.hypot(a.x - g.x, a.y - g.y) <= POSITION_MARGIN; }
     case "touched_in_order": return sameList(box.touched[g.actor]!.filter((z) => g.zones.includes(z)), g.zones);

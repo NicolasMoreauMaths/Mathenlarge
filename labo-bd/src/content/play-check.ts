@@ -3,9 +3,10 @@ import { judge, notReady } from "../engine/judge.ts";
 import type { Scene } from "../schemas/index.ts";
 import type { Content, Say } from "./types.ts";
 
-export function checkPlay(scene: Scene, c: Content, say: Say): void {
+/** `solved` : la même scène une fois le piège bien posé, quand il y en a un. */
+export function checkPlay(scene: Scene, c: Content, say: Say, solved: Scene = scene): void {
   const run = (key: "solution_ast" | "starter_ast") => {
-    try { return judge(scene, scene[key], c.rules); } catch (e) { say(key, `le bac à sable s'arrête : ${(e as Error).message}`); return undefined; }
+    try { return judge(key === "solution_ast" ? solved : scene, scene[key], c.rules); } catch (e) { say(key, `le bac à sable s'arrête : ${(e as Error).message}`); return undefined; }
   };
   const solution = run("solution_ast");
   if (notReady(scene.solution_ast)) say("solution_ast", "la solution n'est pas prête à être lancée");

@@ -1,6 +1,6 @@
 // Ce que le jeu retient d'un élève. Rien ici ne parle au navigateur (voir storage.ts), et rien n'est modifié sur place.
 import type { Content } from "../content/types.ts";
-import { ArcRecord, ChallengeRecord, type Creation, type Gear, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, type Arc, type Rank, type Scene } from "../schemas/index.ts";
+import { ArcRecord, ChallengeRecord, type Creation, type Gear, Profile as SavedProfile, SAVE_VERSION, SceneRecord, SessionSave, Settings, SketchRecord, type Arc, type Rank, type Scene } from "../schemas/index.ts";
 import { problems } from "./blocks/edit.ts";
 import { readCreations } from "./studio.ts";
 import { betterRank, rankOf, scoreArc } from "./ranking.ts";
@@ -14,6 +14,7 @@ export interface Profile {
   scenes: Record<string, SceneRecord>;
   arcs: Record<string, ArcRecord>;
   challenges: Record<string, ChallengeRecord>;
+  sketches: Record<string, SketchRecord>;
   achievements: string[];
   rewards: string[];
   creations: Creation[];
@@ -24,7 +25,7 @@ export interface Profile {
 }
 
 export const BARE: Gear = { outfit: null, trail: null, shout: null };
-export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, challenges: {}, achievements: [], rewards: [], creations: [], gear: { ...BARE }, tips: [], words: [], drafts: {} });
+export const newProfile = (c: Content, seed: number): Profile => ({ version: SAVE_VERSION, seed, hero_id: null, settings: { ...c.rules.settings.defaults }, scenes: {}, arcs: {}, challenges: {}, sketches: {}, achievements: [], rewards: [], creations: [], gear: { ...BARE }, tips: [], words: [], drafts: {} });
 const emptyScene = (): SceneRecord => SceneRecord.parse({});
 const emptyArc = (): ArcRecord => ArcRecord.parse({});
 
@@ -40,7 +41,7 @@ export function readProfile(c: Content, data: unknown): Profile | null {
   if (!r.success || typeof data !== "object" || data === null || !("scenes" in data)) return null;
   const p = r.data, known = <T>(rec: Record<string, T | null>) => Object.fromEntries(Object.entries(rec).filter((e): e is [string, T] => e[1] !== null));
   return {
-    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), challenges: known(p.challenges), achievements: [...new Set(p.achievements)], rewards: [...new Set(p.rewards)], gear: p.gear, creations: readCreations(c, p.creations, c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id! : c.casting.heroes[0]!.id), tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
+    version: SAVE_VERSION, seed: p.seed, settings: readSettings(c, p.settings), scenes: known(p.scenes), arcs: known(p.arcs), challenges: known(p.challenges), sketches: known(p.sketches), achievements: [...new Set(p.achievements)], rewards: [...new Set(p.rewards)], gear: p.gear, creations: readCreations(c, p.creations, c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id! : c.casting.heroes[0]!.id), tips: [...new Set(p.tips)], words: [...new Set(p.words)], drafts: p.drafts,
     hero_id: c.casting.heroes.some((h) => h.id === p.hero_id) ? p.hero_id : null,
   };
 }
@@ -108,6 +109,12 @@ export const isWon = (p: Profile, challengeId: string): boolean => (p.challenges
 export function recordChallenge(p: Profile, id: string, s: Summary): Profile {
   const old = p.challenges[id] ?? ChallengeRecord.parse({}), { [id]: _, ...drafts } = p.drafts;
   return { ...p, drafts, challenges: { ...p.challenges, [id]: { wins: old.wins + 1, fails: old.fails + s.failed_attempts, best_blocks: Math.min(old.best_blocks ?? Infinity, s.blocks) } } };
+}
+
+/** Note une esquisse réussie. Elle ne donne ni rang ni points. */
+export function recordSketch(p: Profile, id: string, s: Summary): Profile {
+  const old = p.sketches[id] ?? SketchRecord.parse({}), { [id]: _, ...drafts } = p.drafts;
+  return { ...p, drafts, sketches: { ...p.sketches, [id]: { wins: old.wins + 1, fails: old.fails + s.failed_attempts, first_try: old.first_try || (old.wins === 0 && s.first_try) } } };
 }
 
 /** Note un blocage tout de suite : l'élève peut quitter la scène avant de la réussir. */

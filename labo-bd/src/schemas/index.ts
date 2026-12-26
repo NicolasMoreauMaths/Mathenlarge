@@ -6,6 +6,7 @@ export * from "./panels.ts";
 export * from "./clues.ts";
 export * from "./stage.ts";
 export * from "./rules-of-scene.ts";
+export * from "./sketches.ts";
 export * from "./arcs.ts";
 export * from "./achievements.ts";
 export * from "./rules.ts";

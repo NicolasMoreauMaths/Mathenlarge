@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ChallengeWords } from "./challenges.ts";
+import { SketchWords } from "./sketches.ts";
 import { Id, Level, RANKS, Rank, shortText, Text } from "./common.ts";
 
 /** Les situations qui arrêtent un script ou empêchent de le lancer, quelle que soit la scène. */
@@ -49,6 +50,7 @@ export const Rules = z.strictObject({
     floor: z.number().min(0).max(100).optional(),
   })).min(1),
   challenges: ChallengeWords,
+  sketches: SketchWords,
   props: z.array(z.strictObject({ id: Id, name: shortText(40), look: shortText(200), costumes: z.array(Text).min(1) })),
 });
 export type Rules = z.infer<typeof Rules>;

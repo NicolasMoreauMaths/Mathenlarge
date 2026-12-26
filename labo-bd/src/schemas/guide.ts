@@ -4,7 +4,7 @@ import { NewWord } from "./arcs.ts";
 import { GESTURE_TYPES, type GestureType } from "./clues.ts";
 
 /** Les moments du jeu où un conseil peut apparaître. */
-export const TIP_MOMENTS = ["arcs", "comic", "search", "clue", "gesture", "notebook", "lock", "bench", "hand", "slot", "menu", "placed", "run", "fail", "coordinates", "boxes"] as const;
+export const TIP_MOMENTS = ["arcs", "comic", "search", "clue", "gesture", "notebook", "lock", "bench", "hand", "slot", "menu", "placed", "run", "fail", "coordinates", "boxes", "recall"] as const;
 export type TipMoment = (typeof TIP_MOMENTS)[number];
 /** Ce qu'un conseil montre du doigt à l'écran. */
 export const TIP_TARGETS = ["arc", "next-panel", "clue", "gesture", "notebook", "lock", "toolbox", "script", "spots", "launch", "stage", "hint", "boxes", "slots", "mission", "grid", "verdict"] as const;

@@ -52,6 +52,7 @@ export function unmetConstraints(ast: Ast, rules: readonly Constraint[]): Constr
         const around = r.inside === "repeat" ? ["repeat", "repeat_until", "forever"] : [r.inside];
         return !ops.some((o) => r.any_of.includes(o.op) && o.inside.some((i) => around.includes(i)));
       }
+      case "variety": return new Set(ops.filter((o) => !scripts.some((s) => s.hat.op === o.op)).map((o) => o.op)).size < r.kinds;
       case "max_blocks": return countBlocks(ast) > r.count;
       case "custom_block": {
         const definitions = scripts.filter((s) => s.hat.op === "define_block" && s.body.length > 0);

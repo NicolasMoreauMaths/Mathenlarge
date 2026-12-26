@@ -144,10 +144,13 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
   }
   // Une scène réussie à coup sûr sans rien faire n'aurait pas de sens.
   const shape = rules.structure.filter((r) => r.type !== "max_blocks"); // Un script vide n'est jamais trop long.
-  if (shape.length && unmetConstraints(scene.starter_ast, shape).length === 0 && scene.kind !== "sabotage") say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
+  if (shape.length && unmetConstraints(scene.starter_ast, shape).length === 0 && ownScripts(scene.starter_ast).every((s) => !s.body.length)) say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
 
   function checkGoal(g: Goal, at: string): void {
     if ("actor" in g) need.actor(g.actor, at);
+    if (g.type === "mirrors") need.actor(g.model, at);
+    if (g.type === "meets") need.actor(g.other, at);
+    if (g.type === "dialogue") for (const a of g.actors) need.actor(a, at);
     if (g.type === "in_zone" || g.type === "zone") need.zone(g.zone, at);
     if (g.type === "touched_in_order") for (const z of g.zones) need.zone(z, at);
     if (g.type === "said_in_order") for (const l of g.lines) need.actor(l.actor, at);
