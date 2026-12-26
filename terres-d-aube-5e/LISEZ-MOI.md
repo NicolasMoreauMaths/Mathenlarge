@@ -24,5 +24,5 @@ Chapitre 1, « L'anniversaire » (une demi-heure), chapitre 2, « Même adresse 
 - `moteur/boussole.js` : la boussole. Son aiguille montre l'objectif, ou la porte à prendre s'il est ailleurs ; la toucher (ou la touche B) éclaire le chemin.
 - `outils/paquet.py` : livre le jeu en peu de fichiers (tout le code en un, tous les textes en un, les bruits courts en un, les icônes dans la page). C'est cette version que montre l'essai en ligne, limité à 512 fichiers.
 - `peintures/` : les lieux. Les fichiers en `_l` sont pour les téléphones, `donnees` dit ce qui cache les personnages.
-- `outils/` : fabrication des images (Blender) et parcours automatiques ; `/atelier` y désigne le dossier de travail. `outils/verifier.py` contrôle les maths des deux scènes, `outils/essais/e5_tirages.mjs` celles du chapitre 1, `outils/essais/e5_fil.mjs` joue le chapitre tout seul.
+- `outils/` : fabrication des images (Blender) et parcours automatiques ; `/atelier` y désigne le dossier de travail. `outils/verifier.py` contrôle les maths des deux scènes, `outils/essais/e5_tirages.mjs` celles du chapitre 1, `outils/essais/e5_fil.mjs` joue les chapitres 1 et 2 tout seul.
 - Sources et licences : `CREDITS.md`.

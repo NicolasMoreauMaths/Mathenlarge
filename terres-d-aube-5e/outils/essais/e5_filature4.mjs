@@ -1,0 +1,6 @@
+// la filature, jouée par un robot qui s'arrête au « ! » (SUR=0 : trop lent)
+export default async({p,photo,dodo})=>{await p.evaluate(async()=>{const j=window.jeu,J=j.J;J.S.chapitre=4;document.querySelector('#titre').hidden=true;await J.entrer('verriere',[.2,-6.4],0);const e=j.M.e,C=j.C4.C;const m=await import('./moteur/filature.js');e.tison.pierre=0;J.muet=true;J.jouer(true);window.T=[];const a=e.tison,h=j.M.heros;let der='';window.fini=0;
+ m.filature(J,C.filature,C.lieux.verriere.route,{tison:a}).then(n=>window.fini=['ok',n]);const E=j.epreuve();let t=0,rate=0;
+ J.images.push(dt=>{t+=dt;const s=E.etat(),al=document.querySelector('.oeil4 b')?.textContent;if(s!=der){T.push([+t.toFixed(1),s,+a.x.toFixed(1),+a.y.toFixed(1),+Math.hypot(h.x-a.x,h.y-a.y).toFixed(1)]);der=s}
+  const d=Math.hypot(h.x-a.x,h.y-a.y);if(s=='va'&&al!='!'||!rate&&s=='regarde'){if(s=='regarde'&&E.pris())rate=1;if(d>2.2&&!h.route){const q=e.chemin([h.x,h.y],[a.x,a.y]);j.M.marcher(h,q.slice(0,1),2.4)}}else if(h.route&&s!='attend'){h.route=null;h.jouer(h.repos)}if(s=='attend'&&!h.route)j.M.marcher(h,e.chemin([h.x,h.y],[a.x,a.y]).slice(0,1),2.4)})});
+ for(let i=0;i<48;i++){await dodo(900);if([6,14,24].includes(i))await photo('t'+i);if(await p.evaluate(()=>window.fini))break}console.log(JSON.stringify(await p.evaluate(()=>[window.fini,T])))}
