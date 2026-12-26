@@ -13,6 +13,8 @@ const key = (k: string, press: (k: string) => void, face: Node | string = k, cls
 export function bigField(input: HTMLInputElement, o: Asking & { number: boolean; negative?: boolean; done: (v: string) => void }): void {
   if (!phone) return; input.readOnly = true; input.inputMode = "none"; const most = input.maxLength > 0 ? input.maxLength : o.number ? 8 : 40;
   input.addEventListener("click", (e) => {
+    // Un bloc en main : toucher la case, c'est l'y poser, pas ouvrir le clavier.
+    if (input.classList.contains("possible")) return;
     e.stopPropagation(); let close = () => {}, v = input.value, fresh = v !== "", capital = !v, signs = /^-?\d+([.,]\d+)?$/.test(v); // Une case qui contient un nombre s'ouvre sur les chiffres.
    
     // Le texte déjà là est surligné : la première touche le remplace. Le toucher permet de le compléter.
