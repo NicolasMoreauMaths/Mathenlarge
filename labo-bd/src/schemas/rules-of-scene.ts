@@ -15,8 +15,8 @@ export const Goal = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("said_in_order"), lines: z.array(z.strictObject({ actor: Id, text: Text })).min(2), feedback: Feedback }),
   /** Une vraie conversation : ces deux-là parlent chacun leur tour, sans se couper, avec au moins `min` répliques. */
   z.strictObject({ type: z.literal("dialogue"), actors: z.tuple([Id, Id]), min: PosInt, feedback: Feedback }),
-  /** Exactement ce trajet, virage par virage. */
-  z.strictObject({ type: z.literal("path"), actor: Id, points: z.array(z.tuple([z.number(), z.number()])).min(2), feedback: Feedback }),
+  /** Exactement ce trajet, virage par virage. `drawing` : seul le dessin compte, peu importe par où l'on commence et dans quel sens on tourne. */
+  z.strictObject({ type: z.literal("path"), actor: Id, points: z.array(z.tuple([z.number(), z.number()])).min(2), drawing: z.boolean().optional(), feedback: Feedback }),
   /** Une poursuite : `actor` retombe sur `other` à la fin de ses `times` derniers blocs. */
   z.strictObject({ type: z.literal("meets"), actor: Id, other: Id, times: PosInt.default(1), feedback: Feedback }),
   /** Le même numéro qu'un autre personnage : mêmes gestes, mêmes mots, même ordre. */

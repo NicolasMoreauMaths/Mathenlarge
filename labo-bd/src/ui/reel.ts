@@ -1,5 +1,6 @@
 // Une petite projection sur la scène, sans quitter l'atelier : un film à revoir, un numéro à imiter, un ordre donné à la télécommande.
 import type { SceneEvent } from "../engine/sandbox/events.ts";
+import { still } from "../engine/tables.ts";
 import { pace } from "../engine/sandbox/pace.ts";
 import { Playback, type Recording } from "../engine/sandbox/playback.ts";
 import { clamp } from "./dom.ts";
@@ -33,6 +34,8 @@ export class Reel {
   finish(): void { const p = this.#play; if (!p) return; p.seek(p.duration); this.#stage.snap(p.view); this.#end(); }
   stop(): void { cancelAnimationFrame(this.#raf); this.#play = null; this.#done = null; this.#o.lights?.(new Set()); }
   #end(): void { const f = this.#done; this.stop(); f?.(); }
+  /** Montre la scène juste avant l'évènement numéro `i` d'un enregistrement déjà étiré. */
+  freeze(tape: Recording, i: number): void { this.stop(); this.#stage.hold(still(tape, i)); }
   /** Montre la scène telle qu'elle est à la fin d'un enregistrement. */
   settle(tape: Recording): void { this.stop(); const p = new Playback(pace(tape)); p.seek(p.duration); this.#stage.snap(p.view); }
 }

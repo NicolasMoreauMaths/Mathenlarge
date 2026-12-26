@@ -1,0 +1,2172 @@
+{
+  "3e-01-etats": [
+    {
+      "id": "gobelets",
+      "game": {"type": "calculer"},
+      "title": "Le tour des gobelets",
+      "mission": "Papi échange les jetons de deux gobelets, et en glisse un en douce. Suis-les sans te faire avoir !",
+      "new_block": "set_variable",
+      "idea": "Pour échanger deux boîtes, il en faut une troisième. Sinon, on écrase la première valeur.",
+      "stage": {
+        "backdrop": "rue-kiosque",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": -40,
+            "y": -100,
+            "direction": 90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 130,
+            "y": -100,
+            "direction": -90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "gauche", "initial": 7, "note": "Les jetons sous le gobelet de gauche."},
+          {"name": "droite", "initial": 2, "note": "Les jetons sous le gobelet de droite."},
+          {"name": "manche", "initial": 0, "note": "La cachette secrète de Papi."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "set_variable", "change_variable", "variable"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "manche", "value": {"op": "variable", "args": {"variable": "gauche"}}}},
+              {"op": "set_variable", "args": {"variable": "gauche", "value": {"op": "variable", "args": {"variable": "droite"}}}},
+              {"op": "set_variable", "args": {"variable": "droite", "value": {"op": "variable", "args": {"variable": "manche"}}}},
+              {"op": "change_variable", "args": {"delta": 1, "variable": "droite"}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "manche", "value": {"op": "variable", "args": {"variable": "gauche"}}}},
+              {"op": "set_variable", "args": {"variable": "gauche", "value": {"op": "variable", "args": {"variable": "droite"}}}},
+              {"op": "set_variable", "args": {"variable": "droite", "value": {"op": "variable", "args": {"variable": "manche"}}}},
+              {"op": "change_variable", "args": {"delta": 1, "variable": "droite"}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {"type": "variable", "name": "gauche", "equals": 2, "feedback": "Les jetons ne sont pas au bon endroit."},
+              {"type": "variable", "name": "droite", "equals": 8, "feedback": "Il manque un jeton à droite."}
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 3, "feedback": "L'échange est incomplet."}]
+      },
+      "hints": [
+        "« Mettre gauche à droite » copie le contenu de « droite » dans « gauche ». L'ancien contenu de « gauche » disparaît.",
+        "Avant de répondre, regarde les trois boîtes en haut de la scène."
+      ],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Tu as l'œil, toi ! Je t'offre une BD."}], "onomatopoeia": {"text": "HOP !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Et hop, perdu ! On rejoue ?"}], "onomatopoeia": {"text": "ABRACADABRA !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "grande-cascade",
+      "game": {"type": "câbler"},
+      "title": "La grande cascade",
+      "mission": "L'alerte réveille Brutus et Croquis en même temps. Phylactère, lui, attend de voir le phare.",
+      "new_block": "when_receive",
+      "idea": "Un seul message peut réveiller plusieurs scripts à la fois : tous ceux qui l'attendent.",
+      "stage": {
+        "backdrop": "tour-antenne",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -190,
+            "y": -100,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": -70,
+            "y": -100,
+            "direction": 90,
+            "costume": "pause",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 60,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "phylactere",
+            "name": "Phylactère",
+            "sprite": "phylactere",
+            "x": 190,
+            "y": -100,
+            "direction": -90,
+            "costume": "terrain",
+            "costumes": ["bureau", "terrain"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": ["ALERTE", "SIRÈNE", "PHARE", "RENFORTS"],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "when_receive", "broadcast", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "say_for", "args": {"text": "Intrus sur le toit !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
+          },
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_receive", "args": {"message": null}},
+            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Où sont mes chaussures ?", "seconds": 2}}]
+          },
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_receive", "args": {"message": null}},
+            "body": [{"op": "say_for", "args": {"text": "Je monte !", "seconds": 2}}, {"op": "broadcast", "args": {"message": "PHARE"}}]
+          },
+          {
+            "id": "phylactere-script",
+            "actor": "phylactere",
+            "hat": {"op": "when_receive", "args": {"message": null}},
+            "body": [{"op": "broadcast", "args": {"message": "RENFORTS"}}, {"op": "say_for", "args": {"text": "On arrive !", "seconds": 2}}]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "say_for", "args": {"text": "Intrus sur le toit !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
+          },
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_receive", "args": {"message": "ALERTE"}},
+            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Où sont mes chaussures ?", "seconds": 2}}]
+          },
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_receive", "args": {"message": "ALERTE"}},
+            "body": [{"op": "say_for", "args": {"text": "Je monte !", "seconds": 2}}, {"op": "broadcast", "args": {"message": "PHARE"}}]
+          },
+          {
+            "id": "phylactere-script",
+            "actor": "phylactere",
+            "hat": {"op": "when_receive", "args": {"message": "PHARE"}},
+            "body": [{"op": "broadcast", "args": {"message": "RENFORTS"}}, {"op": "say_for", "args": {"text": "On arrive !", "seconds": 2}}]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 25,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "messages_in_order",
+                "messages": ["ALERTE", "SIRÈNE", "PHARE", "RENFORTS"],
+                "feedback": "La cascade part dans le mauvais ordre. Qui s'est réveillé trop tôt, ou trop tard ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["when_receive"], "min": 3, "feedback": "Il manque quelqu'un à l'écoute."}]
+      },
+      "hints": [
+        "Rien n'oblige à brancher toutes les prises. Et une même prise peut servir deux fois.",
+        "Pour chaque personnage, demande-toi quel message il guette, d'après la mission."
+      ],
+      "par_block_count": 12,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Trouvées ! Elles étaient à mes pieds."}],
+          "onomatopoeia": {"text": "PIN PON !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Zzz... Hein ? Déjà ?"}], "onomatopoeia": {"text": "PIN... PON...", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "fantome",
+      "game": {
+        "type": "détective",
+        "clue": "film",
+        "scripts": [
+          {
+            "scripts": [
+              {
+                "id": "rature-script",
+                "actor": "rature",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "coup", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 4},
+                    "body": [
+                      {"op": "change_variable", "args": {"delta": 1, "variable": "coup"}},
+                      {
+                        "op": "if",
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "coup"}}, "b": 2}}},
+                        "body": [{"op": "say_for", "args": {"text": "BOUH !", "seconds": 1}}]
+                      },
+                      {"op": "say_for", "args": {"text": "Toc !", "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "rature-script",
+                "actor": "rature",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "coup", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 4},
+                    "body": [
+                      {"op": "change_variable", "args": {"delta": 1, "variable": "coup"}},
+                      {
+                        "op": "if",
+                        "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "coup"}}, "b": 2}}},
+                        "body": [{"op": "say_for", "args": {"text": "BOUH !", "seconds": 1}}]
+                      },
+                      {"op": "say_for", "args": {"text": "Toc !", "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "rature-script",
+                "actor": "rature",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "coup", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 4},
+                    "body": [
+                      {"op": "change_variable", "args": {"delta": 1, "variable": "coup"}},
+                      {
+                        "op": "if",
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "coup"}}, "b": 3}}},
+                        "body": [{"op": "say_for", "args": {"text": "BOUH !", "seconds": 1}}]
+                      },
+                      {"op": "say_for", "args": {"text": "Toc !", "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "answer": 2
+      },
+      "title": "Le fantôme du casier",
+      "mission": "Quelqu'un tape dans un casier, et hurle au mauvais moment. Quel script fait ça ?",
+      "new_block": "if",
+      "idea": "Avec un compteur et un « si », une boucle peut faire une exception.",
+      "punchline": {"gag": "poudre", "on": "rature"},
+      "stage": {
+        "backdrop": "vestiaire",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -140,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "rature",
+            "name": "Fantôme",
+            "sprite": "rature",
+            "x": 90,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "alerte"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "coup", "initial": 0, "note": "Le numéro du coup en cours."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "set_variable", "change_variable", "repeat", "if", "equals", "greater", "variable", "say_for"],
+      "starter_ast": {"scripts": [{"id": "rature-script", "actor": "rature", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "rature-script",
+            "actor": "rature",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "coup", "value": 0}},
+              {
+                "op": "repeat",
+                "args": {"times": 4},
+                "body": [
+                  {"op": "change_variable", "args": {"delta": 1, "variable": "coup"}},
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "coup"}}, "b": 3}}},
+                    "body": [{"op": "say_for", "args": {"text": "BOUH !", "seconds": 1}}]
+                  },
+                  {"op": "say_for", "args": {"text": "Toc !", "seconds": 1}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "rature", "text": "Toc !"},
+                  {"actor": "rature", "text": "Toc !"},
+                  {"actor": "rature", "text": "BOUH !"},
+                  {"actor": "rature", "text": "Toc !"},
+                  {"actor": "rature", "text": "Toc !"}
+                ],
+                "feedback": "Ce n'est pas ce qu'on a entendu. Combien de coups avant le cri ? Et combien de cris ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["if"], "min": 1, "feedback": "Il y a un cri de temps en temps."}]
+      },
+      "hints": ["Compte les « Toc ! » avant le cri.", "Le cri vient-il avant ou après le coup du même tour ?"],
+      "par_block_count": 7,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "rature", "text": "D'accord, d'accord, je sors."}], "onomatopoeia": {"text": "BOUH !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Bouuuuh... je ne suis pas là..."}], "onomatopoeia": {"text": "TOC !", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-02-bordereau": [
+    {
+      "id": "tirelire",
+      "game": {
+        "type": "interroger",
+        "machine": {
+          "scripts": [
+            {
+              "id": "console-script",
+              "actor": "console",
+              "hat": {"op": "when_flag"},
+              "body": [
+                {"op": "set_variable", "args": {"variable": "total", "value": 0}},
+                {
+                  "op": "repeat",
+                  "args": {"times": 5},
+                  "body": [
+                    {"op": "ask", "args": {"question": "Combien ?"}},
+                    {"op": "change_variable", "args": {"delta": {"op": "answer"}, "variable": "total"}},
+                    {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 1}}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "scripts": [
+          {
+            "scripts": [
+              {
+                "id": "console-script",
+                "actor": "console",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "total", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 5},
+                    "body": [
+                      {"op": "ask", "args": {"question": "Combien ?"}},
+                      {"op": "set_variable", "args": {"variable": "total", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
+                      {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "console-script",
+                "actor": "console",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "total", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 5},
+                    "body": [
+                      {"op": "ask", "args": {"question": "Combien ?"}},
+                      {"op": "change_variable", "args": {"delta": {"op": "answer"}, "variable": "total"}},
+                      {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "console-script",
+                "actor": "console",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "set_variable", "args": {"variable": "total", "value": 0}},
+                  {
+                    "op": "repeat",
+                    "args": {"times": 5},
+                    "body": [
+                      {"op": "ask", "args": {"question": "Combien ?"}},
+                      {"op": "change_variable", "args": {"delta": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}, "variable": "total"}},
+                      {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 1}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "title": "La tirelire qui se souvient",
+      "mission": "Cette machine a de la mémoire. Nourris-la, regarde ses réponses, et trouve son script.",
+      "idea": "Une boîte qui grandit à chaque tour garde la trace de tout ce qui est passé. C'est un cumul.",
+      "stage": {
+        "backdrop": "cave",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "console",
+            "name": "Tirelire",
+            "sprite": "console",
+            "x": 50,
+            "y": -100,
+            "direction": -90,
+            "costume": "neutre",
+            "costumes": ["neutre"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "total", "initial": 0, "note": "Ce que la machine garde en mémoire."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "set_variable", "change_variable", "repeat", "ask", "answer", "multiply", "variable", "say_for"],
+      "starter_ast": {"scripts": [{"id": "console-script", "actor": "console", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "total", "value": 0}},
+              {
+                "op": "repeat",
+                "args": {"times": 5},
+                "body": [
+                  {"op": "ask", "args": {"question": "Combien ?"}},
+                  {"op": "change_variable", "args": {"delta": {"op": "answer"}, "variable": "total"}},
+                  {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 1}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 40,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Elle avale 3, 5, 2, 0 et 4",
+            "setup": {"answers": [3, 5, 2, 0, 4]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "console", "text": "3"},
+                  {"actor": "console", "text": "8"},
+                  {"actor": "console", "text": "10"},
+                  {"actor": "console", "text": "10"},
+                  {"actor": "console", "text": "14"}
+                ],
+                "feedback": "Ta tirelire ne dit pas la même chose que la vraie. Donne deux fois le même nombre pour voir."
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Elle avale 10, 10, 1, 1 et 1",
+            "setup": {"answers": [10, 10, 1, 1, 1]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "console", "text": "10"},
+                  {"actor": "console", "text": "20"},
+                  {"actor": "console", "text": "21"},
+                  {"actor": "console", "text": "22"},
+                  {"actor": "console", "text": "23"}
+                ],
+                "feedback": "Ta tirelire ne dit pas la même chose que la vraie. Donne deux fois le même nombre pour voir."
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["change_variable"], "min": 1, "feedback": "Ta tirelire n'a aucune mémoire."}]
+      },
+      "hints": ["Donne-lui 5, puis encore 5. Le résultat change-t-il ?", "Et si tu lui donnes 0 ?"],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Elle a tout retenu. Même mon goûter."}], "onomatopoeia": {"text": "CLING !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Cette machine se moque de moi."}], "onomatopoeia": {"text": "GLOUPS !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "trieuse",
+      "game": {"type": "assembler"},
+      "title": "La couturière automatique",
+      "mission": "Au-dessus de 160 cm, grande cape, sinon petite. À la fin, elle annonce combien de grandes en tout.",
+      "new_block": "if_else",
+      "idea": "Compter seulement dans un des deux chemins, c'est compter ce qui nous intéresse.",
+      "stage": {
+        "backdrop": "gymnase",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 60,
+            "y": -100,
+            "direction": -90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": -60,
+            "y": -100,
+            "direction": 90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "grandes", "initial": 0, "note": "Le nombre de grandes capes déjà cousues."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "ask", "answer", "if_else", "greater", "change_variable", "variable", "say_for"],
+      "kit": [
+        {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "grandes"}}, "seconds": 2}},
+        {"op": "change_variable", "args": {"delta": 1, "variable": "grandes"}},
+        {"op": "if_else", "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 160}}}, "body": [], "else": []},
+        {"op": "say_for", "args": {"text": "Petite cape !", "seconds": 1}},
+        {"op": "repeat", "args": {"times": 3}, "body": []},
+        {"op": "say_for", "args": {"text": "Grande cape !", "seconds": 1}},
+        {"op": "ask", "args": {"question": "Ta taille ?"}}
+      ],
+      "starter_ast": {"scripts": [{"id": "croquis-script", "actor": "croquis", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 3},
+                "body": [
+                  {"op": "ask", "args": {"question": "Ta taille ?"}},
+                  {
+                    "op": "if_else",
+                    "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 160}}},
+                    "body": [{"op": "say_for", "args": {"text": "Grande cape !", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 1, "variable": "grandes"}}],
+                    "else": [{"op": "say_for", "args": {"text": "Petite cape !", "seconds": 1}}]
+                  }
+                ]
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "grandes"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "172, 158 et 181 cm",
+            "setup": {"answers": [172, 158, 181]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "Grande cape !"},
+                  {"actor": "croquis", "text": "Petite cape !"},
+                  {"actor": "croquis", "text": "Grande cape !"},
+                  {"actor": "croquis", "text": "2"}
+                ],
+                "feedback": "Ce n'est pas la bonne série d'annonces. À quel moment faut-il compter, et à quel moment faut-il conclure ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "150, 160 et 149 cm",
+            "setup": {"answers": [150, 160, 149]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "Petite cape !"},
+                  {"actor": "croquis", "text": "Petite cape !"},
+                  {"actor": "croquis", "text": "Petite cape !"},
+                  {"actor": "croquis", "text": "0"}
+                ],
+                "feedback": "Ici, personne ne dépasse 160 cm. Que devrait dire la machine à la fin ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["if_else"], "min": 1, "feedback": "Il manque le choix de la cape."}]
+      },
+      "hints": [
+        "Qu'est-ce qui se fait pour chaque personne ? Qu'est-ce qui ne se fait qu'une fois ?",
+        "Le compteur ne doit bouger que pour les grandes capes. Dans quel creux va-t-il ?"
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Elle me gratte un peu dans le cou."}], "onomatopoeia": {"text": "ZIP ZIP !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Je flotte dedans, non ?"}], "onomatopoeia": {"text": "CRAC !", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-03-intrus": [
+    {
+      "id": "tri-colis",
+      "game": {"type": "aiguiller", "who": "caisse", "routes": ["rebut", "camion"]},
+      "title": "Le tri des colis",
+      "mission": "La trieuse est tombée en panne au pire moment. Lis la règle, et trie les colis à la main !",
+      "new_block": "or",
+      "idea": "« Ou » est vrai dès qu'une des deux conditions est vraie. Il n'est faux que si les deux sont fausses.",
+      "punchline": {"gag": "brique", "on": "hero"},
+      "stage": {
+        "backdrop": "tapis-roulant",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "caisse",
+            "name": "Colis",
+            "sprite": "caisse",
+            "x": 0,
+            "y": -120,
+            "direction": 90,
+            "costume": "fermée",
+            "costumes": ["fermée", "ouverte"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 90,
+            "y": -130,
+            "direction": -90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {"id": "rebut", "name": "Le broyeur", "art": "5e-04-tapis/broyeur", "kind": "machine", "x": 190, "y": -100, "w": 50, "h": 80, "state": "off", "hazard": false},
+          {"id": "camion", "name": "Le camion", "art": "3e-04-nacelles/sortie", "kind": "floor", "x": -180, "y": -70, "w": 100, "h": 60, "state": "off", "hazard": false}
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "if_else", "or", "less", "greater", "glide_to"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "caisse-script",
+            "actor": "caisse",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Quel poids ?"}},
+              {
+                "op": "if_else",
+                "args": {
+                  "condition": {"op": "or", "args": {"a": {"op": "less", "args": {"a": {"op": "answer"}, "b": 5}}, "b": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 20}}}}
+                },
+                "body": [{"op": "glide_to", "args": {"target": "rebut"}}],
+                "else": [{"op": "glide_to", "args": {"target": "camion"}}]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "caisse-script",
+            "actor": "caisse",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Quel poids ?"}},
+              {
+                "op": "if_else",
+                "args": {
+                  "condition": {"op": "or", "args": {"a": {"op": "less", "args": {"a": {"op": "answer"}, "b": 5}}, "b": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 20}}}}
+                },
+                "body": [{"op": "glide_to", "args": {"target": "rebut"}}],
+                "else": [{"op": "glide_to", "args": {"target": "camion"}}]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Un colis de 12 kg",
+            "setup": {"answers": [12]},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "camion",
+                "feedback": "Avec 12, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Un colis de 3 kg",
+            "setup": {"answers": [3]},
+            "goals": [{"type": "in_zone", "actor": "caisse", "zone": "rebut", "feedback": "Avec 3, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."}]
+          },
+          {
+            "id": "essai-3",
+            "label": "Un colis de 28 kg",
+            "setup": {"answers": [28]},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "rebut",
+                "feedback": "Avec 28, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."
+              }
+            ]
+          },
+          {
+            "id": "essai-4",
+            "label": "Un colis de 20 kg",
+            "setup": {"answers": [20]},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "camion",
+                "feedback": "Avec 20, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."
+              }
+            ]
+          },
+          {
+            "id": "essai-5",
+            "label": "Un colis de 5 kg",
+            "setup": {"answers": [5]},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "camion",
+                "feedback": "Avec 5, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."
+              }
+            ]
+          },
+          {
+            "id": "essai-6",
+            "label": "Un colis de 4 kg",
+            "setup": {"answers": [4]},
+            "goals": [{"type": "in_zone", "actor": "caisse", "zone": "rebut", "feedback": "Avec 4, au moins une des deux conditions est-elle vraie ? « Ou » n'en demande qu'une."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["or"], "min": 1, "feedback": "La règle a disparu."}]
+      },
+      "hints": ["Vérifie la première condition. Si elle est vraie, inutile de regarder l'autre.", "20 est-il plus grand que 20 ? 5 est-il plus petit que 5 ?"],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Et un broyeur qui a bien mangé, un !"}], "onomatopoeia": {"text": "CROUNCH !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "C'était le cadeau de Papi, ça ?!"}], "onomatopoeia": {"text": "CROUNCH...", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "portier",
+      "game": {"type": "crocheter", "answers": [14]},
+      "title": "Le portier logicien",
+      "mission": "Brutus a appris la logique, et il adore ça. Trouve le nombre qui satisfait toutes ses conditions !",
+      "new_block": "and",
+      "idea": "« Et » n'est vrai que si les deux conditions sont vraies en même temps.",
+      "stage": {
+        "backdrop": "sas",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": -20,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [{"id": "sas", "name": "Porte", "art": "4e-03-sas/sas", "kind": "door", "x": 110, "y": -60, "w": 60, "h": 160, "state": "on", "hazard": false}],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "ouvre",
+            "when": {"type": "said", "actor": "brutus", "text": "Logique. Passe."},
+            "do": [{"type": "zone", "zone": "sas", "state": "off"}, {"type": "onomatopoeia", "text": "CLONK !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "if", "and", "greater", "less", "equals", "multiply", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {
+                "op": "if",
+                "args": {
+                  "condition": {"op": "and", "args": {"a": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 10}}, "b": {"op": "less", "args": {"a": {"op": "answer"}, "b": 20}}}}
+                },
+                "body": [
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}, "b": 196}}},
+                    "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {
+                "op": "if",
+                "args": {
+                  "condition": {"op": "and", "args": {"a": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 10}}, "b": {"op": "less", "args": {"a": {"op": "answer"}, "b": 20}}}}
+                },
+                "body": [
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}, "b": 196}}},
+                    "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "zone", "zone": "sas", "state": "off", "feedback": "Brutus fait non de la tête. Quelle condition est fausse avec ton nombre ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["and"], "min": 1, "feedback": "Brutus ne vérifie plus rien."}]
+      },
+      "hints": [
+        "Le « et » laisse passer une dizaine de nombres. Lesquels ?",
+        "La deuxième condition parle d'un nombre multiplié par lui-même. Essaie avec 12 : c'est trop, ou pas assez ?"
+      ],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "196, c'est aussi mon nombre de siestes par an."}],
+          "onomatopoeia": {"text": "CLONK !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Raisonnement refusé."}], "onomatopoeia": {"text": "TSS TSS...", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-04-nacelles": [
+    {
+      "id": "stop",
+      "game": {
+        "type": "stopper",
+        "who": "caisse",
+        "zone": "tapis",
+        "axis": "x",
+        "speeds": [170, 290, 460],
+        "scripts": [
+          {
+            "scripts": [
+              {
+                "id": "caisse-script",
+                "actor": "caisse",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "repeat", "args": {"times": 26}, "body": [{"op": "move_steps", "args": {"steps": 10}}]},
+                  {"op": "say_for", "args": {"text": "Arrêtée.", "seconds": 1}}
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "caisse-script",
+                "actor": "caisse",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "repeat_until", "args": {"condition": {"op": "touching", "args": {"target": "tapis"}}}, "body": [{"op": "move_steps", "args": {"steps": 10}}]},
+                  {"op": "say_for", "args": {"text": "Arrêtée.", "seconds": 1}}
+                ]
+              }
+            ]
+          },
+          {
+            "scripts": [
+              {
+                "id": "caisse-script",
+                "actor": "caisse",
+                "hat": {"op": "when_flag"},
+                "body": [
+                  {"op": "repeat_until", "args": {"condition": {"op": "touching", "args": {"target": "laser"}}}, "body": [{"op": "move_steps", "args": {"steps": 10}}]},
+                  {"op": "say_for", "args": {"text": "Arrêtée.", "seconds": 1}}
+                ]
+              }
+            ]
+          }
+        ],
+        "answer": 1
+      },
+      "title": "Stop !",
+      "mission": "Arrête la caisse de pétards sur le tapis vert. Plus loin, il y a un laser...",
+      "new_block": "repeat_until",
+      "idea": "« Répéter jusqu'à » surveille la condition à chaque tour. Un capteur est plus rapide que nous.",
+      "stage": {
+        "backdrop": "couloir-laser",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "caisse",
+            "name": "Caisse de pétards",
+            "sprite": "caisse",
+            "x": -200,
+            "y": -100,
+            "direction": 90,
+            "costume": "fermée",
+            "costumes": ["fermée", "ouverte"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -120,
+            "y": -140,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 60, "y": -100, "w": 50, "h": 40, "state": "off", "hazard": false},
+          {
+            "id": "laser",
+            "name": "Laser",
+            "art": "4e-01-laser/rayon",
+            "kind": "laser",
+            "x": 180,
+            "y": -60,
+            "w": 20,
+            "h": 160,
+            "state": "on",
+            "hazard": true,
+            "blocked_text": "Des pétards dans un laser. Le plafond n'est plus là.",
+            "gag": "choc"
+          }
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "repeat_until", "touching", "move_steps", "say_for"],
+      "starter_ast": {"scripts": [{"id": "caisse-script", "actor": "caisse", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "caisse-script",
+            "actor": "caisse",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "repeat_until", "args": {"condition": {"op": "touching", "args": {"target": "tapis"}}}, "body": [{"op": "move_steps", "args": {"steps": 10}}]},
+              {"op": "say_for", "args": {"text": "Arrêtée.", "seconds": 1}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le tapis est à sa place",
+            "setup": {"zones": {"tapis": {"x": 60}}},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "tapis",
+                "feedback": "La caisse ne s'est pas arrêtée sur le tapis. Ton capteur regarde-t-il la bonne chose ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Quelqu'un a rapproché le tapis",
+            "setup": {"zones": {"tapis": {"x": -60}}},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "tapis",
+                "feedback": "La caisse ne s'est pas arrêtée sur le tapis. Ton capteur regarde-t-il la bonne chose ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Quelqu'un a éloigné le tapis",
+            "setup": {"zones": {"tapis": {"x": 110}}},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "caisse",
+                "zone": "tapis",
+                "feedback": "La caisse ne s'est pas arrêtée sur le tapis. Ton capteur regarde-t-il la bonne chose ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat_until"], "min": 1, "feedback": "Rien ne surveille la caisse."}]
+      },
+      "hints": ["Un nombre de tours fixé d'avance, ça marche si rien ne bouge. Et si on déplace le tapis ?"],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Personne ne respire."}], "onomatopoeia": {"text": "CRIIIC !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Tous aux abris !"}], "onomatopoeia": {"text": "BADABOUM !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "sables",
+      "game": {"type": "piège", "zone": "bouton", "x": 0, "y": -20},
+      "title": "Les sables mouvants",
+      "mission": "Croquis grimpe jusqu'à toucher le bouton, puis finit son numéro. Où mettre le bouton ?",
+      "idea": "Pour savoir d'où partir, on peut lire un script à l'envers, depuis l'arrivée.",
+      "grid": true,
+      "stage": {
+        "backdrop": "terrasse",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -200,
+            "y": -120,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 180,
+            "y": -120,
+            "direction": -90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {"id": "badge", "name": "Badge", "art": "6e-02-dalles/badge", "kind": "goal", "x": 80, "y": 40, "w": 40, "h": 40, "state": "off", "hazard": false},
+          {"id": "bouton", "name": "Bouton", "art": "3e-04-nacelles/bouton-a", "kind": "button", "x": -120, "y": 120, "w": 20, "h": 40, "state": "on", "hazard": false}
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat_until", "touching", "change_x", "change_y"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat_until",
+                "args": {"condition": {"op": "touching", "args": {"target": "bouton"}}},
+                "body": [{"op": "change_x", "args": {"dx": 40}}, {"op": "change_y", "args": {"dy": 20}}]
+              },
+              {"op": "change_x", "args": {"dx": 80}},
+              {"op": "change_y", "args": {"dy": 60}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat_until",
+                "args": {"condition": {"op": "touching", "args": {"target": "bouton"}}},
+                "body": [{"op": "change_x", "args": {"dx": 40}}, {"op": "change_y", "args": {"dy": 20}}]
+              },
+              {"op": "change_x", "args": {"dx": 80}},
+              {"op": "change_y", "args": {"dy": 60}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "croquis",
+                "zone": "badge",
+                "feedback": "Croquis n'a pas fini sur le badge. Où devait-il être juste avant ses deux derniers blocs ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat_until"], "min": 1, "feedback": "Croquis ne s'arrête jamais."}]
+      },
+      "hints": ["Pars du badge, et annule les deux derniers blocs. Où arrives-tu ?", "Vérifie que Croquis passe bien par là : refais son trajet pas à pas depuis le départ."],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Atterrissage parfait. J'exige un dix."}], "onomatopoeia": {"text": "TADAM !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "C'était prévu. Presque."}], "onomatopoeia": {"text": "SPLAF !", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-05-decodeur": [
+    {
+      "id": "machine-danser",
+      "game": {"type": "fabriquer", "block": "danser"},
+      "title": "La machine à danser",
+      "mission": "Le même pas de danse revient partout, mais jamais de suite. Fais-en un bloc, et raccourcis le script !",
+      "new_block": "define_block",
+      "idea": "Un bloc à soi, on l'écrit une fois et on l'appelle partout. Une boucle ne sait pas faire ça.",
+      "stage": {
+        "backdrop": "hall-labo",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 0,
+            "y": -100,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 180,
+            "y": -100,
+            "direction": -90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "change_x", "change_y", "define_block", "call_block"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "change_y", "args": {"dy": 40}},
+              {"op": "change_x", "args": {"dx": 20}},
+              {"op": "change_x", "args": {"dx": -20}},
+              {"op": "change_y", "args": {"dy": -40}},
+              {"op": "change_x", "args": {"dx": 80}},
+              {"op": "change_y", "args": {"dy": 40}},
+              {"op": "change_x", "args": {"dx": 20}},
+              {"op": "change_x", "args": {"dx": -20}},
+              {"op": "change_y", "args": {"dy": -40}},
+              {"op": "change_x", "args": {"dx": -160}},
+              {"op": "change_y", "args": {"dy": 40}},
+              {"op": "change_x", "args": {"dx": 20}},
+              {"op": "change_x", "args": {"dx": -20}},
+              {"op": "change_y", "args": {"dy": -40}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "call_block", "args": {"block": "danser"}},
+              {"op": "change_x", "args": {"dx": 80}},
+              {"op": "call_block", "args": {"block": "danser"}},
+              {"op": "change_x", "args": {"dx": -160}},
+              {"op": "call_block", "args": {"block": "danser"}}
+            ]
+          },
+          {
+            "id": "hero-danser",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "danser"}},
+            "body": [
+              {"op": "change_y", "args": {"dy": 40}},
+              {"op": "change_x", "args": {"dx": 20}},
+              {"op": "change_x", "args": {"dx": -20}},
+              {"op": "change_y", "args": {"dy": -40}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "position", "actor": "hero", "x": -80, "y": -100, "feedback": "La danse ne finit pas au bon endroit."}]
+          }
+        ],
+        "structure": [{"type": "max_blocks", "count": 11, "feedback": "Le script est encore trop long : il reste un pas de danse à remplacer."}]
+      },
+      "hints": ["Le pas de danse commence toujours pareil : le héros saute.", "Où finit le motif ? Quand il est revenu exactement là où il avait sauté."],
+      "par_block_count": 11,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Et moi, tu me l'apprends ?"}], "onomatopoeia": {"text": "BOOGIE !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "C'est long, comme chorégraphie."}], "onomatopoeia": {"text": "OUF !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "mot-cache",
+      "game": {"type": "crocheter", "letters": true, "answers": ["BALLE"]},
+      "title": "Le mot qui ouvre tout",
+      "mission": "Le coffre ne donne pas son mot de passe, mais son script te dit comment il le vérifie.",
+      "new_block": "letter_of",
+      "idea": "Un script peut examiner un mot lettre par lettre, chacune avec son numéro.",
+      "stage": {
+        "backdrop": "bureau-gommeur",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -170,
+            "y": -100,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "console",
+            "name": "Serrure bavarde",
+            "sprite": "console",
+            "x": -20,
+            "y": -100,
+            "direction": 90,
+            "costume": "neutre",
+            "costumes": ["neutre"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [{"id": "coffre", "name": "Coffre", "art": "4e-07-coffre/coffre", "kind": "door", "x": 140, "y": -60, "w": 100, "h": 100, "state": "on", "hazard": false}],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "ouvre",
+            "when": {"type": "said", "actor": "console", "text": "Quel joli mot !"},
+            "do": [{"type": "zone", "zone": "coffre", "state": "off"}, {"type": "onomatopoeia", "text": "CLONK !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "if", "equals", "letter_of", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Un mot ?"}},
+              {
+                "op": "if",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 1, "text": {"op": "answer"}}}, "b": "B"}}},
+                "body": [
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 4, "text": {"op": "answer"}}}, "b": "L"}}},
+                    "body": [
+                      {
+                        "op": "if",
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 5, "text": {"op": "answer"}}}, "b": "E"}}},
+                        "body": [{"op": "say_for", "args": {"text": "Quel joli mot !", "seconds": 2}}]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Un mot ?"}},
+              {
+                "op": "if",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 1, "text": {"op": "answer"}}}, "b": "B"}}},
+                "body": [
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 4, "text": {"op": "answer"}}}, "b": "L"}}},
+                    "body": [
+                      {
+                        "op": "if",
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "letter_of", "args": {"index": 5, "text": {"op": "answer"}}}, "b": "E"}}},
+                        "body": [{"op": "say_for", "args": {"text": "Quel joli mot !", "seconds": 2}}]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "zone", "zone": "coffre", "state": "off", "feedback": "Le coffre n'aime pas ce mot. Vérifie-le lettre par lettre, comme lui."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["letter_of"], "min": 1, "feedback": "La serrure ne lit plus le mot."}]
+      },
+      "hints": ["Écris cinq cases vides sur un brouillon, et remplis ce que le script t'apprend.", "Il reste deux cases libres, au milieu. Plusieurs mots marchent !"],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Dedans : un dictionnaire. Évidemment."}], "onomatopoeia": {"text": "CLONK !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Bon, le dictionnaire commence par A..."}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "fenetre",
+      "game": {"type": "dessiner", "pen": "hero"},
+      "title": "La fenêtre",
+      "mission": "Le bloc « carré » est déjà fabriqué. Sers-t'en pour dessiner toute la fenêtre.",
+      "idea": "Une fois un bloc fabriqué, on ne pense plus à ce qu'il contient : on construit avec.",
+      "grid": true,
+      "stage": {
+        "backdrop": "derniere-case",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 0,
+            "y": 0,
+            "direction": 0,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "call_block", "turn_right", "turn_left", "move_steps"],
+      "starter_ast": {
+        "scripts": [
+          {"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []},
+          {
+            "id": "hero-carre",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "carré"}},
+            "body": [{"op": "repeat", "args": {"times": 4}, "body": [{"op": "move_steps", "args": {"steps": 80}}, {"op": "turn_right", "args": {"degrees": 90}}]}],
+            "locked": true
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": 4}, "body": [{"op": "call_block", "args": {"block": "carré"}}, {"op": "turn_right", "args": {"degrees": 90}}]}]
+          },
+          {
+            "id": "hero-carre",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "carré"}},
+            "body": [{"op": "repeat", "args": {"times": 4}, "body": [{"op": "move_steps", "args": {"steps": 80}}, {"op": "turn_right", "args": {"degrees": 90}}]}],
+            "locked": true
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "path",
+                "actor": "hero",
+                "drawing": true,
+                "points": [
+                  [0, 0],
+                  [0, 80],
+                  [80, 80],
+                  [80, 0],
+                  [0, 0],
+                  [80, 0],
+                  [80, -80],
+                  [0, -80],
+                  [0, 0],
+                  [0, -80],
+                  [-80, -80],
+                  [-80, 0],
+                  [0, 0],
+                  [-80, 0],
+                  [-80, 80],
+                  [0, 80],
+                  [0, 0]
+                ],
+                "feedback": "Ta fenêtre ne suit pas les pointillés. Que faut-il faire entre deux carreaux ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["call_block"], "min": 1, "feedback": "Tu as un bloc « carré » tout prêt : autant s'en servir."}]
+      },
+      "hints": [
+        "Dessine un seul carreau, et regarde où tu es à la fin, et dans quelle direction.",
+        "Tous les carreaux ont un coin en commun, au milieu. Entre deux carreaux, on ne fait que pivoter."
+      ],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Double vitrage, garanti dix ans."}], "onomatopoeia": {"text": "SCRITCH !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Il y a comme un courant d'air."}], "onomatopoeia": {"text": "GRIBOUILLIS !", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-06-poste-securite": [
+    {
+      "id": "sonde",
+      "game": {"type": "dépanner"},
+      "title": "La sonde endormie",
+      "mission": "Au-dessus de 30 degrés, c'est une alerte. Mais cette sonde en laisse passer !",
+      "idea": "Pour coincer une panne, on cherche une valeur où le script se trompe, et on suit son chemin.",
+      "stage": {
+        "backdrop": "conduits",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -60,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "console",
+            "name": "Sonde",
+            "sprite": "console",
+            "x": 50,
+            "y": -80,
+            "direction": -90,
+            "costume": "neutre",
+            "costumes": ["neutre"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "alertes", "initial": 0, "note": "Le nombre de températures trop hautes."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "set_variable", "repeat", "ask", "answer", "if", "greater", "change_variable", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "alertes", "value": 0}},
+              {
+                "op": "repeat",
+                "args": {"times": 5},
+                "body": [
+                  {"op": "ask", "args": {"question": "Température ?"}},
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 40}}},
+                    "body": [{"op": "change_variable", "args": {"delta": 1, "variable": "alertes"}}]
+                  }
+                ]
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "alertes"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "set_variable", "args": {"variable": "alertes", "value": 0}},
+              {
+                "op": "repeat",
+                "args": {"times": 5},
+                "body": [
+                  {"op": "ask", "args": {"question": "Température ?"}},
+                  {
+                    "op": "if",
+                    "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 30}}},
+                    "body": [{"op": "change_variable", "args": {"delta": 1, "variable": "alertes"}}]
+                  }
+                ]
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "alertes"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Relevé du matin",
+            "setup": {"answers": [25, 35, 50, 31, 12]},
+            "goals": [{"type": "said", "actor": "console", "text": "3", "feedback": "Le compte est faux. Parmi 25, 35, 50, 31, 12, combien dépassent 30 ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Relevé du soir",
+            "setup": {"answers": [29, 30, 33, 45, 38]},
+            "goals": [{"type": "said", "actor": "console", "text": "3", "feedback": "Le compte est faux. Parmi 29, 30, 33, 45, 38, combien dépassent 30 ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["if"], "min": 1, "feedback": "La sonde ne trie plus rien."}]
+      },
+      "hints": ["Lance la scène, et surveille la boîte. Pour quelle température aurait-elle dû bouger ?"],
+      "par_block_count": 7,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ouf, on a failli finir en nuggets."}], "onomatopoeia": {"text": "BIP BIP !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Il fait chaud, ici, non ?"}], "onomatopoeia": {"text": "PSCHHH !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "douze-jetons",
+      "game": {"type": "duel", "rival": "miss"},
+      "title": "Les douze jetons",
+      "mission": "12 jetons. Miss commence, on en prend 1, 2 ou 3 à tour de rôle. Le dernier jeton gagne. Bats-la toujours !",
+      "idea": "Une stratégie gagnante ne dépend pas de la chance : elle répond à tout ce que fait l'autre.",
+      "punchline": {"gag": "cage", "on": "miss"},
+      "stage": {
+        "backdrop": "couloir-noir",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -110,
+            "y": -100,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "miss",
+            "name": "Miss Méli-Mélo",
+            "sprite": "miss-meli-melo",
+            "x": 110,
+            "y": -100,
+            "direction": -90,
+            "costume": "sabotage",
+            "costumes": ["sabotage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "ask", "answer", "add", "subtract", "say_for"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 3},
+                "body": [
+                  {"op": "ask", "args": {"question": "Combien prends-tu, Miss ?"}},
+                  {"op": "say_for", "args": {"text": {"op": "subtract", "args": {"a": 4, "b": {"op": "answer"}}}, "seconds": 2}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Manche 1",
+            "setup": {"answers": [1, 2, 3]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "hero", "text": "3"}, {"actor": "hero", "text": "2"}, {"actor": "hero", "text": "1"}],
+                "feedback": "Miss a pris le dernier jeton. Combien veux-tu qu'il en reste quand c'est à elle de jouer ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Manche 2",
+            "setup": {"answers": [3, 3, 3]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "hero", "text": "1"}, {"actor": "hero", "text": "1"}, {"actor": "hero", "text": "1"}],
+                "feedback": "Miss a pris le dernier jeton. Combien veux-tu qu'il en reste quand c'est à elle de jouer ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Manche 3",
+            "setup": {"answers": [2, 1, 2]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "hero", "text": "2"}, {"actor": "hero", "text": "3"}, {"actor": "hero", "text": "2"}],
+                "feedback": "Miss a pris le dernier jeton. Combien veux-tu qu'il en reste quand c'est à elle de jouer ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-4",
+            "label": "Manche 4",
+            "setup": {"answers": [1, 1, 1]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "hero", "text": "3"}, {"actor": "hero", "text": "3"}, {"actor": "hero", "text": "3"}],
+                "feedback": "Miss a pris le dernier jeton. Combien veux-tu qu'il en reste quand c'est à elle de jouer ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Tu joues sans écouter ce que Miss a pris."}]
+      },
+      "hints": [
+        "Commence par la fin. S'il reste 4 jetons et que c'est à elle, peut-elle gagner ?",
+        "Il en faut 4 après ton dernier tour, 8 après celui d'avant... De combien le tas doit-il baisser à chaque tour ?"
+      ],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "Tricheur ! Tu réfléchis !"}], "onomatopoeia": {"text": "PAF !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "Le dernier est pour moi, mon chou !"}], "onomatopoeia": {"text": "HA HA !", "style": "souffle"}}
+      }
+    }
+  ],
+  "3e-07-derniere-case": [
+    {
+      "id": "devine",
+      "game": {"type": "programmer"},
+      "title": "Devine à quoi je pense",
+      "mission": "Fais deviner le secret à Papi : après chaque essai, envoie-lui le bon message, jusqu'à GAGNÉ.",
+      "idea": "« Répéter jusqu'à » est fait pour ça : on ne sait pas d'avance combien d'essais il faudra.",
+      "stage": {
+        "backdrop": "quai-listes",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -90,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 90,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "secret", "initial": 42, "note": "Le nombre à faire deviner."}],
+        "lists": [],
+        "messages": ["PLUS", "MOINS", "GAGNÉ"],
+        "reactions": [
+          {"id": "plus", "when": {"type": "message", "message": "PLUS"}, "do": [{"type": "say", "actor": "papi", "text": "Ah, c'est plus..."}]},
+          {"id": "moins", "when": {"type": "message", "message": "MOINS"}, "do": [{"type": "say", "actor": "papi", "text": "Ah, c'est moins..."}]},
+          {"id": "ok", "when": {"type": "message", "message": "GAGNÉ"}, "do": [{"type": "say", "actor": "papi", "text": "Je l'avais sur le bout de la langue !"}]}
+        ]
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "repeat_until", "if_else", "equals", "less", "greater", "variable", "broadcast"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "À quel nombre je pense ?"}},
+              {
+                "op": "repeat_until",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": {"op": "variable", "args": {"variable": "secret"}}}}},
+                "body": [
+                  {
+                    "op": "if_else",
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "answer"}, "b": {"op": "variable", "args": {"variable": "secret"}}}}},
+                    "body": [{"op": "broadcast", "args": {"message": "PLUS"}}],
+                    "else": [{"op": "broadcast", "args": {"message": "MOINS"}}]
+                  },
+                  {"op": "ask", "args": {"question": "Essaie encore !"}}
+                ]
+              },
+              {"op": "broadcast", "args": {"message": "GAGNÉ"}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 40,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le secret est 42",
+            "setup": {"variables": {"secret": 42}, "answers": [50, 20, 42]},
+            "goals": [
+              {
+                "type": "messages_in_order",
+                "messages": ["MOINS", "PLUS", "GAGNÉ"],
+                "feedback": "Les messages ne correspondent pas aux essais. Compare chaque réponse avec le secret."
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Le secret est 7",
+            "setup": {"variables": {"secret": 7}, "answers": [3, 5, 6, 7]},
+            "goals": [
+              {
+                "type": "messages_in_order",
+                "messages": ["PLUS", "PLUS", "PLUS", "GAGNÉ"],
+                "feedback": "Les messages ne correspondent pas aux essais. Compare chaque réponse avec le secret."
+              }
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Le secret est 18",
+            "setup": {"variables": {"secret": 18}, "answers": [18]},
+            "goals": [
+              {"type": "message_count", "message": "GAGNÉ", "count": 1, "feedback": "Papi trouve du premier coup : il faut le féliciter, et c'est tout."},
+              {"type": "message_count", "message": "PLUS", "count": 0, "feedback": "Papi trouve du premier coup : il faut le féliciter, et c'est tout."},
+              {"type": "message_count", "message": "MOINS", "count": 0, "feedback": "Papi trouve du premier coup : il faut le féliciter, et c'est tout."}
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat_until"], "min": 1, "feedback": "Combien d'essais faudra-t-il à Papi ? On ne peut pas le savoir d'avance."}]
+      },
+      "hints": [
+        "Que faut-il faire une seule fois, au tout début ? Et une seule fois, à la toute fin ?",
+        "Dans la boucle : on compare, on envoie un message, puis on redemande.",
+        "Que se passe-t-il si Papi trouve du premier coup ?"
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Facile. C'est mon âge."}], "onomatopoeia": {"text": "EURÊKA !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Tu me fais tourner en bourrique !"}], "onomatopoeia": {"text": "GRMBL !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "ta-planche",
+      "game": {"type": "inventer"},
+      "title": "Ta planche à toi",
+      "mission": "Dernier entraînement : invente une petite scène, avec au moins cinq blocs différents et trois répliques.",
+      "idea": "Tu connais tous ces blocs. Maintenant, c'est toi l'auteur.",
+      "punchline": {"gag": "confettis", "on": "hero"},
+      "stage": {
+        "backdrop": "toit",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -120,
+            "y": -120,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "miss",
+            "name": "Miss Méli-Mélo",
+            "sprite": "miss-meli-melo",
+            "x": 120,
+            "y": -120,
+            "direction": -90,
+            "costume": "sabotage",
+            "costumes": ["sabotage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": ["SURPRISE", "FIN"],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "say_for", "wait", "switch_costume", "change_x", "change_y", "repeat", "ask", "answer", "if_else", "equals", "when_receive", "broadcast"],
+      "starter_ast": {
+        "scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}, {"id": "miss-script", "actor": "miss", "hat": {"op": "when_flag"}, "body": []}]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "Rends la gomme !", "seconds": 2}},
+              {"op": "repeat", "args": {"times": 3}, "body": [{"op": "change_x", "args": {"dx": 40}}]},
+              {"op": "broadcast", "args": {"message": "SURPRISE"}}
+            ]
+          },
+          {
+            "id": "miss-script",
+            "actor": "miss",
+            "hat": {"op": "when_receive", "args": {"message": "SURPRISE"}},
+            "body": [
+              {"op": "say_for", "args": {"text": "Jamais !", "seconds": 2}},
+              {"op": "change_y", "args": {"dy": 60}},
+              {"op": "say_for", "args": {"text": "Oh, un pigeon.", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 60,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {"type": "spoke", "actor": "hero", "feedback": "Trop silencieux : ton héros doit parler."},
+              {"type": "spoke", "actor": "miss", "min": 2, "feedback": "Miss Méli-Mélo n'a presque rien à dire. Donne-lui deux répliques."}
+            ]
+          }
+        ],
+        "structure": [{"type": "variety", "kinds": 5, "feedback": "Il faut au moins cinq blocs différents. Fouille dans la réserve !"}]
+      },
+      "hints": ["Commence par l'histoire : qui veut quoi ? Qu'est-ce qui l'en empêche ?", "Un message permet de déclencher la réaction de l'autre au bon moment."],
+      "par_block_count": 9,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "C'est moi, la vraie star."}], "onomatopoeia": {"text": "BRAVO !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "Il manque du drame, là-dedans."}], "onomatopoeia": {"text": "BOF...", "style": "souffle"}}
+      }
+    }
+  ]
+}

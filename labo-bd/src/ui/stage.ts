@@ -73,11 +73,21 @@ export class StageView {
   #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
 
   /** Place tout le monde d'un coup, sans mouvement. */
-  snap(v: SceneView): void { this.#prank?.stop(); this.el.classList.remove("en-gag"); this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
+  snap(v: SceneView): void { this.#held = null; if (this.#ink) { this.#ink.points = []; this.#ink.line.setAttribute("points", ""); } this.#prank?.stop(); this.el.classList.remove("en-gag"); this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
+  #held: Playback | null = null; #ink: { actor: string; line: SVGElement; points: string[] } | null = null;
+  /** Une image fixe, bulles comprises : elle reste en place même si la page change de taille. */
+  hold(p: Playback): void { this.snap(p.view); this.#held = p; this.#paint(0, true, p); }
+  /** Déplace un personnage à la main, sans script : un numéro en direct. */
+  drift(id: string, x: number, y: number): void { const p = this.#puppets.find((q) => q.id === id)!; this.#held = null; this.#last = { ...this.#last, actors: { ...this.#last.actors, [id]: { ...this.#last.actors[id]!, x, y } } }; p.walked += Math.hypot(x - p.x, y - p.y); p.still = x === p.x && y === p.y ? 9 : 0; this.#paint(0, true); }
+  /** Le dessin à repasser, en pointillé, et la plume de `pen` qui trace en marchant. */
+  sketch(points: readonly (readonly [number, number])[], pen: string): void {
+    const v = this.#view, d = points.map(([x, y]) => `${x},${-y}`).join(" "), line = svg("polyline", { class: "trait" }), [a, b] = [points[0]!, points[1]!], turn = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
+    this.#world.prepend(svg("svg", { class: "esquisse-trait", viewBox: `${v.x_min} ${-v.y_max} ${v.x_max - v.x_min} ${v.y_max - v.y_min}`, "aria-hidden": "true" }, svg("polyline", { class: "modele", points: d }), line, svg("path", { class: "depart", d: "M0,-15L9,5L0,0L-9,5Z", transform: `translate(${a[0]} ${-a[1]}) rotate(${turn})` }))); this.#ink = { actor: pen, line, points: [] };
+  }
   /** À chaque image : rapproche les dessins de l'état calculé. */
   frame(play: Playback, dt: number): void { this.#last = play.view; this.#paint(dt, false, play); }
 
-  #paint(dt: number, jump: boolean, play?: Playback): void {
+  #paint(dt: number, jump: boolean, play: Playback | undefined = this.#held ?? undefined): void {
     const v = this.#last, view = this.#view, calm = this.#g.calm;
     for (const z of this.#scene.stage.zones) { const it = this.#zones.get(z.id)!, state = v.zones[z.id]!; if (it.state !== state) { it.state = state; const s = zoneSprite(this.#scene.id, z.id, state, z.art); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
     for (const p of this.#puppets) {
@@ -93,7 +103,7 @@ export class StageView {
         else { const s = propSprite(p.sprite, a.costume); p.img.src = s.src; Object.assign(p.img.style, { left: this.#u(s.x), top: this.#u(s.y), width: this.#u(s.w) }); p.height = -s.y; p.mouth = { x: 0, y: s.y * 0.75 }; p.shadow.hidden = true; }
         if (change) { p.el.classList.remove("change"); void p.el.offsetWidth; p.el.classList.add("change"); const c = this.#point(p.x, p.y); for (const [ox, oy, q] of [[-14, 14, 46], [15, 24, 52], [-4, 44, 58], [10, 60, 40]] as const) puff(this.#air, c.x + ox * this.#scale, c.y - oy * this.#scale, q * this.#scale, ox * this.#scale); spark(this.#air, c.x, c.y - 36 * this.#scale, 130 * this.#scale); }
       }
-      if (p.person) p.img.style.scale = `${p.face} 1`;
+      if (p.person) p.img.style.scale = `${p.face} 1`; if (this.#ink?.actor === p.id && !this.#held) { const q = `${Math.round(p.x * 10) / 10},${Math.round(-p.y * 10) / 10}`; if (this.#ink.points.at(-1) !== q) { this.#ink.points.push(q); this.#ink.line.setAttribute("points", this.#ink.points.join(" ")); } }
       p.arrow.hidden = !this.#turns || !this.#scene.stage.actors.find((x) => x.id === p.id)!.editable; p.arrow.style.rotate = `${a.direction}deg`;
       this.#say(p, said);
     }

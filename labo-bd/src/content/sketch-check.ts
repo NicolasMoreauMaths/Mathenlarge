@@ -1,5 +1,7 @@
 // Vérifie les esquisses : une nouveauté à la fois, des objets déjà dessinés, et surtout des niveaux vraiment différents les uns des autres.
-import { isRemote, sketchScene, without } from "../engine/sketches.ts";
+import { changes, fold, isRemote, pieces, sketchScene, unfold, without } from "../engine/sketches.ts";
+import { playCase } from "../engine/judge.ts";
+import { filmed } from "../engine/tables.ts";
 import type { Arc, Ast, Scene, Sketch, Zone } from "../schemas/index.ts";
 import { countBlocks, listOps, ownScripts } from "./ast-tools.ts";
 import { drawnZones, TOOLS, zoneArt } from "./look.ts";
@@ -11,34 +13,40 @@ const MAX_BLOCKS = 8, MAX_GIVEN = 2, MIN_GAMES = 0.5;
 const opsOf = (ast: Ast): string[] => [...new Set(listOps(ownScripts(ast)).map((o) => o.op))].filter((op) => op !== "when_flag");
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** Ce script est écrit d'avance, parce que c'est lui qu'on lit, qu'on répare ou qu'on règle. */
-const WRITTEN = new Set(["réparer", "régler", "intrus", "piège"]);
+const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fabriquer", "crocheter", "dépanner", "ranger", "calculer", "aiguiller", "câbler"]);
+/** Le script donné est déjà le bon : c'est ce qu'on en fait qui compte. */
+const GIVEN = new Set(["piège", "crocheter", "ranger", "calculer", "aiguiller"]);
+/** Ces blocs n'ont aucun sens l'un sans l'autre : ensemble, ils ne font qu'une nouveauté. Le premier donne son nom à la fiche. */
+const TESTS = ["equals", "greater", "less"], TEAMS = [["ask", "answer"], ["if", ...TESTS], ["if_else", ...TESTS], ["repeat_until", "touching", ...TESTS], ["when_receive", "broadcast"], ["set_variable", "variable", "change_variable"], ["change_variable", "variable"], ["define_block", "call_block"]];
 
 export function checkSketches(arc: Arc, c: Content, say: Say): void {
   if (!arc.scenes.some((s) => s.sketches.length)) return;
-  const known = new Set<string>(), met = (ast: Ast): string[] => opsOf(ast).filter((op) => !known.has(op)), places = new Map<string, string>(), plays = new Map<string, string>(), all = arc.scenes.flatMap((s) => s.sketches); let before: Sketch | null = null;
+  const known = new Set<string>(c.rules.sketches.basics[arc.level] ?? []), met = (ast: Ast): string[] => opsOf(ast).filter((op) => !known.has(op)), places = new Map<string, string>(), plays = new Map<string, string>(), all = arc.scenes.flatMap((s) => s.sketches); let before: Sketch | null = null;
   const drawn = new Map<string, Zone>(c.arcs.flatMap((a) => a.scenes).flatMap((s) => drawnZones(s).map((z) => [`${s.id}/${z.id}`, z] as const)));
   for (const s of arc.scenes) {
     if (new Set(s.sketches.map((k) => k.id)).size !== s.sketches.length) say(`${s.id} › sketches`, "identifiant d'esquisse en double");
     for (const k of s.sketches) {
       const at = `${s.id} › sketches › ${k.id}`, play: Scene = sketchScene(s, k), fresh = met(k.solution_ast), g = k.game;
-      // Dans un piège, le script est donné : c'est l'objet qui n'est pas à sa place.
-      checkScene(play, c, (where, message, level) => { if (g.type === "piège" && where === "starter_ast") return; say(`${at} › ${where}`, message, level); });
+      checkScene(play, c, (where, message, level) => { if (GIVEN.has(g.type) && where === "starter_ast") return; /* La boîte à rythmes règle elle-même ses demi-secondes. */ if (g.type === "rythmer" && message.includes("0.5")) return; /* Une esquisse n'a pas d'enquête : le verrou est celui de la grande scène. */ if (message.includes("la réponse du verrou")) return; say(`${at} › ${where}`, message, level); });
 
       // Deux niveaux ne se ressemblent jamais.
       const twin = places.get(k.stage.backdrop); if (twin) say(at, `même lieu que « ${twin} » : change de décor`); places.set(k.stage.backdrop, k.title);
       if (before?.game.type === g.type) say(at, `même façon de jouer que juste avant (« ${before.title} »)`); before = k;
-      const recipe = `${g.type}:${opsOf(k.solution_ast).sort().join()}`, copy = plays.get(recipe); if (copy) say(at, `se joue comme « ${copy} », avec les mêmes blocs`); plays.set(recipe, k.title);
+      const recipe = `${g.type}${k.validation_rules.cases[0]!.goals.some((x) => x.type === "meets") ? " qui bouge" : ""}:${opsOf(k.solution_ast).sort().join()}`, copy = plays.get(recipe); if (copy) say(at, `se joue comme « ${copy} », avec les mêmes blocs`); plays.set(recipe, k.title);
 
       // Une seule nouveauté à la fois. À la télécommande, on essaie sans rien assembler : ces blocs restent à apprendre.
       if (!isRemote(k)) {
-        if (fresh.length > 1) say(at, `${fresh.length} blocs nouveaux d'un coup (${fresh.join(", ")}) : un seul par esquisse`);
-        if (fresh.length && k.new_block !== fresh[0]) say(at, `« ${fresh[0]} » est nouveau ici : annonce-le dans \`new_block\``);
+        const team = TEAMS.find((t) => fresh.every((op) => t.includes(op)) && fresh.includes(t[0]!)), lead = fresh.length > 1 ? team?.[0] : fresh[0];
+        if (fresh.length > 1 && !team) say(at, `${fresh.length} blocs nouveaux d'un coup (${fresh.join(", ")}) : un seul par esquisse`);
+        if (lead && k.new_block !== lead) say(at, `« ${lead} » est nouveau ici : annonce-le dans \`new_block\``);
         if (k.new_block && !fresh.includes(k.new_block)) say(at, `« ${k.new_block} » n'est pas nouveau, ou ne sert pas`);
         for (const op of opsOf(k.solution_ast)) known.add(op);
+        // « = », « > » et « < » se lisent de la même façon : en connaître un, c'est les connaître tous.
+        if (TESTS.some((op) => known.has(op))) for (const op of TESTS) known.add(op);
       } else if (k.new_block) say(at, "une télécommande ne présente pas de bloc nouveau");
-      if (!isRemote(k) && countBlocks(k.solution_ast) > MAX_BLOCKS) say(at, `plus de ${MAX_BLOCKS} blocs : une esquisse reste courte`);
+      if (!isRemote(k) && !["câbler", "fabriquer", "inventer"].includes(g.type) && countBlocks(k.solution_ast) > MAX_BLOCKS) say(at, `plus de ${MAX_BLOCKS} blocs : une esquisse reste courte`);
       const given = givenAway(k.mission, k.solution_ast); if (given.length > MAX_GIVEN) say(at, `la mission dicte la solution (${given.join(", ")})`);
-      if (WRITTEN.has(g.type) !== ownScripts(k.starter_ast).some((x) => x.body.length)) say(at, WRITTEN.has(g.type) ? "il manque le script à lire" : "un bout du programme est déjà écrit");
+      if (g.type !== "stopper" && WRITTEN.has(g.type) !== ownScripts(k.starter_ast).some((x) => x.body.length)) say(at, WRITTEN.has(g.type) ? "il manque le script à lire" : "un bout du programme est déjà écrit");
 
       // Chaque façon de jouer tient ses promesses.
       if (!(c.rules.sketches.games[g.type] && (TOOLS as readonly string[]).includes(c.rules.sketches.games[g.type].art))) say(at, `dessin inconnu pour « ${g.type} »`);
@@ -51,6 +59,24 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       if ((g.type === "piloter" || g.type === "poursuivre") && (body(k.solution_ast).some((x) => !g.keys.some((y) => same(x, y))) || body(k.solution_ast).length > (g.most ?? 60))) say(at, "la solution ne se joue pas avec cette télécommande");
       if (g.type === "détective" && (!same(g.scripts[g.answer], k.solution_ast) || new Set(g.scripts.map((x) => JSON.stringify(x))).size < 3)) say(at, "il faut trois scripts différents, dont la solution");
       if (g.type === "détective" && g.clue === "traces" && !k.validation_rules.cases[0]!.goals.some((x) => x.type === "path")) say(at, "des traces demandent un but « path »");
+      const plan = k.validation_rules, one = plan.cases[0]!, most = plan.structure.find((x) => x.type === "max_blocks")?.count;
+      if (g.type === "piloter" && g.film && !same(g.film, k.solution_ast)) say(at, "le film n'est pas la solution");
+      if (g.type === "viser" && body(k.solution_ast).some((x) => x.op !== "go_to_xy" || Object.values(x.args!).some((n) => Number(n) % g.step))) say(at, `chaque tir tombe sur un multiple de ${g.step}`);
+      if (g.type === "plier" || g.type === "fabriquer") { if (!most || countBlocks(k.starter_ast) <= most) say(at, "le script de départ doit dépasser `max_blocks`"); if (one.goals.length && playCase({ ...play, starter_ast: k.starter_ast }, k.starter_ast, one, c.rules).outcome !== "success") say(at, "le script long doit déjà marcher : il est seulement trop long"); }
+      if (g.type === "plier") { const own = body(k.solution_ast), at0 = own.findIndex((x) => x.op === "repeat"), flatBody = unfold(own, at0), L = own[at0]?.body?.length ?? 0; if (!same(flatBody, body(k.starter_ast)) || !same(fold(flatBody, at0, at0 + L - 1, Number(own[at0]?.args?.times)), own)) say(at, "la solution n'est pas le script de départ replié"); }
+      if (g.type === "rythmer" && !(k.solution_ast.scripts.some((x) => x.locked && x.actor === g.model) && one.goals.some((x) => x.type === "mirrors") && body(k.solution_ast)[0]?.body?.length === g.beats)) say(at, "il manque le script du modèle, le but « mirrors », ou un temps du motif");
+      if (g.type === "interroger" && (!same(g.machine, k.solution_ast) || (g.scripts ? !g.scripts.some((x) => same(x, k.solution_ast)) : !g.steps) || plan.cases.length < 2)) say(at, "la machine doit être la solution, avec au moins deux essais cachés");
+      if (g.type === "crocheter" && (!same(k.starter_ast, k.solution_ast) || g.answers.length !== listOps(ownScripts(k.solution_ast)).filter((x) => x.op === "ask").length)) say(at, "une réponse par question, et un script qui ne change pas");
+      if (g.type === "dessiner" && !one.goals.some((x) => x.type === "path" && x.drawing && x.actor === g.pen)) say(at, "un dessin demande un but « path » avec `drawing` pour la plume");
+      if (g.type === "dépanner" && changes(k.starter_ast, k.solution_ast) !== 1) say(at, "une seule case doit être fausse");
+      const sorted = (x: readonly unknown[]) => x.map((y) => JSON.stringify(y)).sort();
+      if ((g.type === "assembler") !== !!k.kit || k.kit && (!same(sorted(k.kit), sorted(pieces(k.solution_ast))) || same(k.kit, pieces(k.solution_ast)))) say(at, "`kit` contient les pièces de la solution, dans un autre ordre");
+      if (g.type === "ranger") { const seen = filmed(play, k.starter_ast, g.frames, c.rules); if (new Set(seen).size !== g.frames.length) say(at, "deux images sont pareilles"); if (g.frames.some((x, i) => i > 0 && x <= g.frames[i - 1]!)) say(at, "les images se donnent dans l'ordre du script"); }
+      if (GIVEN.has(g.type) && !same(k.starter_ast, k.solution_ast)) say(at, "le script donné doit être la solution");
+      if (g.type === "aiguiller") { const ends = plan.cases.map((x) => x.goals.find((y) => y.type === "in_zone" && y.actor === g.who && g.routes.includes(y.zone))); if (ends.some((x) => !x) || new Set(ends.map((x) => (x as { zone: string }).zone)).size !== g.routes.length) say(at, "chaque essai mène à une route, et chaque route sert"); }
+      if (g.type === "câbler" && !ownScripts(k.starter_ast).some((x) => x.hat.op === "when_receive" && x.hat.args?.message === null)) say(at, "il manque des chapeaux à brancher");
+      if (g.type === "duel" && plan.cases.length < 3) say(at, "un duel se joue en trois manches au moins");
+      if (g.type === "stopper" && !same(g.scripts[g.answer], k.solution_ast)) say(at, "un des capteurs doit être la solution");
       for (const id of [g.type === "piège" ? g.zone : null, k.night]) if (id && !k.stage.zones.some((z) => z.id === id)) say(at, `zone absente : « ${id} »`);
       if (k.punchline && !(c.gags.some((x) => x.id === k.punchline!.gag) && k.stage.actors.some((a) => a.id === k.punchline!.on))) say(at, "chute inconnue");
       for (const z of k.stage.zones) { const own = drawn.get(z.art ?? `${s.id}/${zoneArt(z.id)}`); if (!own) say(at, `« ${z.id} » n'est dessiné nulle part`); else if (own.w !== z.w || own.h !== z.h) say(at, `« ${z.id} » doit garder la taille de son dessin (${own.w} × ${own.h})`); }

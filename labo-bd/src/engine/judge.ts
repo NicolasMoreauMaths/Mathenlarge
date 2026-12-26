@@ -45,24 +45,34 @@ export function pathOf(from: { x: number; y: number }, events: readonly SceneEve
   }
   return out;
 }
+/** Deux tracés laissent-ils le même dessin ? On ne regarde que l'encre : ni le sens, ni le point de départ, ni les repasses. */
+export function sameInk(a: readonly (readonly [number, number])[], b: readonly (readonly [number, number])[]): boolean {
+  const far = ([x, y]: readonly [number, number], line: typeof a) => !line.slice(1).some((q, i) => { const p = line[i]!, dx = q[0] - p[0], dy = q[1] - p[1], t = Math.min(1, Math.max(0, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy) <= POSITION_MARGIN; });
+  const covers = (line: typeof a, other: typeof a) => line.length > 1 && line.slice(1).every((q, i) => { const p = line[i]!, n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4)); return Array.from({ length: n + 1 }, (_, k) => k / n).every((t) => !far([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], other)); });
+  return covers(a, b) && covers(b, a);
+}
 /** Combien de blocs de suite, en comptant depuis la fin, `actor` a terminés au même endroit que `other`. */
 export function chase(opening: SceneView, events: readonly SceneEvent[], actor: string, other: string): number {
-  const at = structuredClone(opening.actors); let hits = 0, started = false, due: { time: number; x: number; y: number } | null = null;
+  const at = structuredClone(opening.actors); let hits = 0, started = false, jumped = false, due: { time: number; x: number; y: number } | null = null;
   // À l'instant où `actor` finit un bloc, `other` peut finir le sien juste après : on compare quand cet instant est passé.
   const check = () => { if (due) hits = Math.hypot(due.x - at[other]!.x, due.y - at[other]!.y) <= POSITION_MARGIN ? hits + 1 : 0; due = null; };
   for (const e of events) {
     if (due && e.at > due.time + 1e-6) check();
     if (e.type === "move") Object.assign(at[e.actor]!, { x: e.x, y: e.y });
-    if ((e.type === "block" || e.type === "script_end") && e.actor === actor) { if (started) due = { time: e.at, x: at[actor]!.x, y: at[actor]!.y }; started = true; }
+    // Un saut est déjà fini à l'instant où il part : on n'attend pas le bloc suivant.
+    if (e.type === "move" && e.actor === actor && e.how === "jump") { due = { time: e.at, x: e.x, y: e.y }; jumped = true; }
+    if ((e.type === "block" || e.type === "script_end") && e.actor === actor) { if (jumped) jumped = false; else if (started) due = { time: e.at, x: at[actor]!.x, y: at[actor]!.y }; started = true; }
   }
   check(); return hits;
 }
-/** Le numéro d'un personnage : ce qu'il a fait et dit, dans l'ordre, sans les durées. */
-function deeds(events: readonly SceneEvent[], actor: string): string[] {
-  const out: string[] = [], add = (s: string) => { if (out.at(-1) !== s) out.push(s); };
+/** Le numéro d'un personnage : ce qu'il a fait et dit, dans l'ordre, sans les durées. Deux trajets de suite dans la même direction n'en font qu'un. */
+function deeds(from: { x: number; y: number }, events: readonly SceneEvent[], actor: string): string[] {
+  const out: string[] = [], add = (s: string) => { if (out.at(-1) !== s) out.push(s); }; let { x, y } = from, way: [number, number] | null = null;
+  const step = (nx: number, ny: number) => { const dx = nx - x, dy = ny - y; x = nx; y = ny; if (Math.hypot(dx, dy) < 0.5) return; if (way && Math.abs(way[0] * dy - way[1] * dx) < 1 && way[0] * dx + way[1] * dy > 0) { way = [way[0] + dx, way[1] + dy]; out.pop(); } else way = [dx, dy]; out.push(`bouge ${Math.round(way[0])} ${Math.round(way[1])}`); };
   for (const e of events) if ("actor" in e && e.actor === actor) {
+    if (e.type === "move") { step(e.x, e.y); continue; } if (["say", "costume", "turn", "visible"].includes(e.type)) way = null;
     if (e.type === "say" && e.by === "script" && e.text) out.push(`dit ${toText(e.text).toLowerCase().replace(/[\s!?.…,]+/g, " ").trim()}`);
-    else if (e.type === "costume") add(`porte ${e.costume}`); else if (e.type === "turn") add(`regarde ${e.direction}`); else if (e.type === "visible") add(e.visible ? "apparaît" : "disparaît"); else if (e.type === "move") add("bouge");
+    else if (e.type === "costume") add(`porte ${e.costume}`); else if (e.type === "turn") add(`regarde ${e.direction}`); else if (e.type === "visible") add(e.visible ? "apparaît" : "disparaît");
   }
   return out;
 }
@@ -81,9 +91,9 @@ function reached(g: Goal, box: Sandbox): boolean {
       return lines.length === g.lines.length && lines.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= lines[i - 1]!.end - OVERLAP));
     }
     case "dialogue": { const l = said.filter((x) => g.actors.includes(x.actor)); return l.length >= g.min && l.every((x, i) => i === 0 || (x.actor !== l[i - 1]!.actor && x.at >= l[i - 1]!.end - OVERLAP)); }
-    case "path": { const p = pathOf(box.opening.actors[g.actor]!, box.events, g.actor); return p.length === g.points.length && p.every((q, i) => Math.hypot(q[0] - g.points[i]![0], q[1] - g.points[i]![1]) <= POSITION_MARGIN); }
+    case "path": { const p = pathOf(box.opening.actors[g.actor]!, box.events, g.actor); if (g.drawing) return sameInk(p, g.points); return p.length === g.points.length && p.every((q, i) => Math.hypot(q[0] - g.points[i]![0], q[1] - g.points[i]![1]) <= POSITION_MARGIN); }
     case "meets": return chase(box.opening, box.events, g.actor, g.other) >= g.times;
-    case "mirrors": return JSON.stringify(deeds(box.events, g.actor)) === JSON.stringify(deeds(box.events, g.model));
+    case "mirrors": return JSON.stringify(deeds(box.opening.actors[g.actor]!, box.events, g.actor)) === JSON.stringify(deeds(box.opening.actors[g.model]!, box.events, g.model));
     case "in_zone": { const a = view.actors[g.actor]!, z = zone(g.zone); return Math.abs(a.x - z.x) <= z.w / 2 + 1e-6 && Math.abs(a.y - z.y) <= z.h / 2 + 1e-6; }
     case "position": { const a = view.actors[g.actor]!; return Math.hypot(a.x - g.x, a.y - g.y) <= POSITION_MARGIN; }
     case "touched_in_order": return sameList(box.touched[g.actor]!.filter((z) => g.zones.includes(z)), g.zones);

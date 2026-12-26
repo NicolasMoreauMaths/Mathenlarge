@@ -70,7 +70,7 @@ export const CUES = [
   "rub", "static", "safe_near", "safe_drop", "thump", "gear", "flow", "plug", "weight", "drawer", "flap", "note_0", "note_1", "note_2", "note_3", "note_4",
   "block_pick", "block_snap", "block_bad", "block_trash", "run_start", "block_tick",
   "say", "think", "costume", "message", "ask", "step", "box_change", "touch", "door_open", "door_close", "zap", "machine", "splash",
-  "blocked", "logic_gap", "scene_win", "stamp", "rank_s", "achievement", "arc_start", "arc_fanfare",
+  "blocked", "logic_gap", "scene_win", "stamp", "rank_s", "achievement", "arc_start", "arc_fanfare", "drum_kick", "drum_snare", "drum_hat",
 ] as const;
 export type Cue = (typeof CUES)[number];
 export const Cue = z.enum(CUES);
