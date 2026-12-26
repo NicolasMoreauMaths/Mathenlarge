@@ -72,7 +72,10 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       for (const [key, n] of Object.entries(k.stock ?? {})) { const need = used(k.solution_ast, key); if (!need || need > n) say(at, `stock de « ${key} » : la solution en pose ${need}, il en reste ${n}`); }
 
       // Deux niveaux ne se ressemblent jamais.
-      const twin = places.get(k.stage.backdrop); if (twin && (level - twin.at < FAR || twin.n >= VISITS)) say(at, `même lieu que « ${twin.title} » : ${twin.n >= VISITS ? `ce décor a déjà servi ${VISITS} fois` : `un décor ne revient que ${FAR} niveaux plus loin`}`); places.set(k.stage.backdrop, { title: k.title, at: level, n: (twin?.n ?? 0) + 1 });
+      const twin = places.get(k.stage.backdrop); const draws = k.validation_rules.cases[0]?.goals.some((x) => x.type === "path" && x.drawing);
+      if (draws && !c.rules.backdrops.find((b) => b.id === k.stage.backdrop)?.from_above) say(at, "on trace une figure en marchant sur un sol vu de haut (`from_above`) : dans un décor vu de côté, le personnage s'envolerait le long du mur");
+      if (k.sequel) { if (!twin || level - twin.at !== 1) say(at, "`sequel` : la suite se joue dans le lieu du niveau juste avant"); places.set(k.stage.backdrop, { ...twin!, at: level }); }
+      else if (twin && (level - twin.at < FAR || twin.n >= VISITS)) say(at, `même lieu que « ${twin.title} » : ${twin.n >= VISITS ? `ce décor a déjà servi ${VISITS} fois` : `un décor ne revient que ${FAR} niveaux plus loin`}`); if (!k.sequel) places.set(k.stage.backdrop, { title: k.title, at: level, n: (twin?.n ?? 0) + 1 });
       // Le rythme : jamais un pouvoir à chaque niveau, et le niveau d'après s'en sert tout de suite.
       if (owed && !uses(k.solution_ast, owed.op)) say(at, `« ${owed.title} » vient de donner « ${owed.op} » : ce niveau doit s'en servir`);
       if (k.new_block && power && breath < BREATH) say(at, `« ${power.title} » vient de donner un pouvoir : laisse au moins ${BREATH} niveaux pour s'en servir avant « ${k.new_block} »`);

@@ -51,6 +51,7 @@ export class StageView {
     // Le marquage passe sur ce qui est à plat (tapis, flaque) et sous ce qui est debout (porte, machine).
     const flat = (i: number) => ["floor", "ink"].includes(scene.stage.zones[i]!.kind);
     this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => flat(i)), lanes, drawn.filter((_, i) => !flat(i)), steps, tops, this.#puppets.map((p) => p.el), grid, this.#pins);
+    if (scene.stage.inked?.length) this.#world.prepend(svg("svg", { class: "esquisse-trait deja", viewBox: `${v.x_min} ${-v.y_max} ${v.x_max - v.x_min} ${v.y_max - v.y_min}`, "aria-hidden": "true" }, ...scene.stage.inked.map((line) => svg("polyline", { class: "trait", points: line.map(([x, y]) => `${x},${-y}`).join(" ") }))));
     this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
     this.el = h("div", { class: `scene ${this.#lanes.length ? "a-pistes" : ""}`, "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
     // Pointer un endroit donne ses coordonnées : la souris en passant, le doigt en touchant (au pas de 10, un doigt n'est pas une pointe).

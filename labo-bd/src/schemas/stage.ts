@@ -118,5 +118,7 @@ export const Stage = z.strictObject({
   reply: z.strictObject({ by: z.union([Id, z.array(Id).min(1).max(6)]).optional(), voice: shortText(34).optional(), /** La question déjà écrite dans le bloc « demander » de la réserve. Elle ne change rien au résultat : elle dit à qui on parle. */ question: shortText(40).optional() }).refine((r) => !(r.by !== undefined && r.voice !== undefined), "`reply` : `by` ou `voice`, pas les deux").optional(),
   /** Les pistes graduées. Quand il y en a, la scène ne montre pas le repère à deux axes. */
   tracks: z.array(Track).max(4).optional(),
+  /** Des traits déjà tracés au sol avant que la scène commence : ce qu'un niveau d'avant a dessiné, et qui reste. */
+  inked: z.array(z.array(z.tuple([z.number(), z.number()])).min(2)).max(6).optional(),
 });
 export type Stage = z.infer<typeof Stage>;

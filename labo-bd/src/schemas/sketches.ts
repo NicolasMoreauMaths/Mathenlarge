@@ -94,6 +94,8 @@ export const Sketch = z.strictObject({
   night: Id.optional(),
   /** La chute du gag, une fois le niveau réussi. */
   punchline: z.strictObject({ gag: Id, on: Id }).optional(),
+  /** La suite du niveau d'avant : même lieu, et ce qui y a été tracé reste (`stage.inked`). */
+  sequel: z.boolean().optional(),
   /** Un niveau en étapes : ces petits buts d'abord, sans le bloc nouveau. La dernière étape, c'est le niveau lui-même. */
   warmups: z.array(Warmup).min(1).max(3).optional(),
   /** Dans un niveau en étapes : les blocs qui n'arrivent qu'à la dernière étape, avec le pouvoir (ses tests, par exemple). */

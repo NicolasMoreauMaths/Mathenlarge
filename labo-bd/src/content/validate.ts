@@ -103,7 +103,7 @@ export function validateContent(raw: RawContent): Report {
     for (const l of LEVELS) if (!rules!.numbers.some((n) => n.level === l)) say("numbers", `classe manquante : ${l}`);
     unique(rules!.backdrops.map((b) => b.id), "backdrops", say);
     unique(rules!.props.map((b) => b.id), "props", say);
-    const used = new Set(content.arcs.flatMap((a) => [...a.finale_panels.map((p) => p.backdrop), ...a.scenes.flatMap((s) => [s.search_backdrop, s.stage.backdrop, ...s.comic_panels.map((p) => p.backdrop)])]));
+    const used = new Set(content.arcs.flatMap((a) => [...a.finale_panels.map((p) => p.backdrop), ...a.scenes.flatMap((s) => [s.search_backdrop, s.stage.backdrop, ...s.comic_panels.map((p) => p.backdrop), ...s.sketches.map((k) => k.stage.backdrop)])]));
     for (const b of rules!.backdrops) if (!used.has(b.id)) say(`backdrops › ${b.id}`, "décor jamais utilisé", "warning");
   }
 

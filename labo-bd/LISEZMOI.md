@@ -267,6 +267,21 @@ En géométrie, même marche : on pivote d'abord à la télécommande, on compl�
 n'est pas l'angle du coin), et seulement ensuite on écrit seul une figure qui n'est pas régulière. Un niveau qui a un but `path` avec
 `drawing` montre ses pointillés, quelle que soit sa façon de jouer.
 
+### Une scène qui tient debout
+
+Un personnage ne s'envole pas le long d'un mur pour tracer un carré. On trace donc toujours **au sol, vu de haut** : les décors marqués
+`from_above` dans `rules.json › backdrops` (hall en dalles, terrasse, toit d'immeuble, parking, cour pavée, planche à dessin). Le contrôle
+refuse un but `path` avec `drawing` dans un décor vu de côté. Même règle de bon sens pour tout niveau où quelqu'un se déplace librement
+vers le haut et vers le bas : soit le décor est vu de haut, soit l'histoire dit pourquoi il monte (un monte-charge, un escalier, une
+antenne, un robot qui vole).
+
+Deux niveaux peuvent se suivre dans le même lieu quand le second continue le premier : `sequel: true` sur le second, et `stage.inked`
+pour laisser à l'écran ce que le premier a tracé (le carré du logo reste peint pendant qu'on lui ajoute son triangle). Chaque figure a son
+histoire à elle : un logo sur un toit, une place de parking, une case de BD sur la planche à dessin, un terrain de jeu dans la cour.
+
+Les quatre derniers décors sont montés sans aucun modèle téléchargé (`studio/places.ts`) : `LABO_MODELES=un-dossier-vide npm run images
+-- --manque` suffit pour en ajouter un.
+
 C'est la marche des fiches de cours : je repère, j'observe, je complète, je corrige, puis j'écris. Pour ajouter une idée à un album, écrire
 donc au moins trois niveaux, dans cet ordre, et pas dans le même décor ni avec la même façon de jouer.
 
