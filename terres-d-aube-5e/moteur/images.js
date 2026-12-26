@@ -29,8 +29,12 @@ void main(){vec4 d=texture(uDonnees,(vP-uCarte.xy)/uCarte.zw);float t=uTemps,eau
   c+=eau*(ec*mix(vec3(.24,.33,.52),vec3(.72,.68,.6),uJour)+ecl*mix(vec3(.10,.17,.30),vec3(.80,.56,.28),uJour)*(.35+.65*loin));
   finalColor=vec4(c*al,al);}`;
 // Un personnage : caché point par point par ce qui se trouve devant lui, et éclairé par l'endroit où il est.
-const F_IMAGE=COMMUN+`uniform sampler2D uTex;uniform vec4 uCadre;uniform vec2 uAtlas;uniform vec4 uTeinte;uniform float uPied;uniform float uFantome;uniform float uEclat;
-void main(){vec4 c=texture(uTex,(uCadre.xy+vQ*uCadre.zw)/uAtlas);vec2 u=vP/uMonde;float f=texture(uDonnees,u).g;float r=devant(texture(uDonnees,(vP+vent(vP,f))/uMonde));
+const F_IMAGE=COMMUN+`uniform sampler2D uTex;uniform vec4 uCadre;uniform vec2 uAtlas;uniform vec4 uTeinte;uniform float uPied;uniform float uFantome;uniform float uEclat;uniform float uPierre;
+float hp(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float np(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hp(i),hp(i+vec2(1,0)),f.x),mix(hp(i+vec2(0,1)),hp(i+vec2(1,1)),f.x),f.y);}
+void main(){vec4 c=texture(uTex,(uCadre.xy+vQ*uCadre.zw)/uAtlas);
+  // endormi : une petite statue, le gris de la pierre, du givre sur ce qui regarde le ciel. La couleur revient par le bas quand il se réveille.
+  if(uPierre>.001){vec2 q=vQ*uCadre.zw;float g=dot(c.rgb,vec3(.3,.59,.11)),gr=np(q*.35)*.6+np(q*.9)*.4,m=smoothstep(-.12,.12,uPierre*1.24-.12-(vQ.y)+.18*(gr-.5)*step(.02,1.-uPierre));vec4 h=texture(uTex,(uCadre.xy+clamp(vQ-vec2(0.,5./uCadre.w),0.,1.)*uCadre.zw)/uAtlas);float s=(1.-h.a)*c.a*smoothstep(.95,.3,vQ.y);vec3 st=(vec3(.36,.40,.50)*c.a*.42+g*vec3(.72,.77,.88)*.72)*(.84+.3*gr)+vec3(.55,.62,.72)*s*.8;c.rgb=mix(c.rgb,st,m);}vec2 u=vP/uMonde;float f=texture(uDonnees,u).g;float r=devant(texture(uDonnees,(vP+vent(vP,f))/uMonde));
   float cache=1.-smoothstep(uPied-.004,uPied-.0015,r);c*=uTeinte.a;vec3 k=mix(c.rgb*uTeinte.rgb,vec3(1.,.97,.86)*c.a,uEclat);
   finalColor=mix(vec4(k,c.a),vec4(vec3(.26,.30,.42)*c.a+k*.25,c.a)*uFantome,cache);}`;
 // La lumière d'un drone : un éventail posé au sol. Elle ne monte pas sur ce qui est debout.
@@ -57,7 +61,7 @@ export class Peintre{
   // Un morceau du lieu dans un autre état (un pont cassé), posé sur la peinture. Il a ses propres données : l'eau y bouge aussi.
   calque(tex,don,[x0,y0,x1,y1]){const R=[this.X(x0),this.Y(y1),this.X(x1)-this.X(x0),this.Y(y0)-this.Y(y1)],u=new T.UniformGroup({uRect:{value:new Float32Array(R),type:'vec4<f32>'},uLanterne:{value:new Float32Array(3),type:'vec3<f32>'},uCarte:{value:new Float32Array(R),type:'vec4<f32>'}});
     const m=new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.pFond,resources:{com:this.com,loc:u,uNuit:tex.source,sNuit:tex.source.style,uAube:tex.source,uDonnees:don.source}})});m.zIndex=1;m.u=u.uniforms;this.monde.addChild(m);return m}
-  image(tex,fantome=0){const u=new T.UniformGroup({uRect:{value:new Float32Array(4),type:'vec4<f32>'},uCadre:{value:new Float32Array([0,0,tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec4<f32>'},uAtlas:{value:new Float32Array([tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec2<f32>'},uTeinte:{value:new Float32Array([1,1,1,1]),type:'vec4<f32>'},uPied:{value:0,type:'f32'},uFantome:{value:fantome,type:'f32'},uEclat:{value:0,type:'f32'}});
+  image(tex,fantome=0){const u=new T.UniformGroup({uRect:{value:new Float32Array(4),type:'vec4<f32>'},uCadre:{value:new Float32Array([0,0,tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec4<f32>'},uAtlas:{value:new Float32Array([tex.source.pixelWidth,tex.source.pixelHeight]),type:'vec2<f32>'},uTeinte:{value:new Float32Array([1,1,1,1]),type:'vec4<f32>'},uPied:{value:0,type:'f32'},uFantome:{value:fantome,type:'f32'},uEclat:{value:0,type:'f32'},uPierre:{value:0,type:'f32'}});
     const m=new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.pImage,resources:{com:this.com,loc:u,uTex:tex.source,uDonnees:this.donnees.source}})});m.u=u.uniforms;this.monde.addChild(m);return m}
   // n rayons ; maj(points) reçoit [x,y] en mètres : le sommet, puis le bout de chaque rayon.
   cone(n,couleur){this.pCone??=T.GlProgram.from({vertex:V_CONE,fragment:F_CONE,name:'cone'});const pos=new Float32Array((n+1)*2),lo=new Float32Array(n+1),ix=[];for(let i=1;i<n;i++)ix.push(0,i,i+1);

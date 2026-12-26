@@ -69,7 +69,7 @@ if g0[0]:r_=jouer(g0[0]);s.frame_set(int(r_[0]))
 bpy.context.view_layer.update();a,b=boite();k=C['haut']/(b[2]-a[2]);T=Matrix.Rotation(math.radians(C.get('tourne',0)),4,'Z')@Matrix.Scale(k,4)@Matrix.Translation((-(a[0]+b[0])/2,-(a[1]+b[1])/2,-a[2]))
 for o in [o for o in s.objects if o.parent is None and o is not piv]:o.parent=piv;o.matrix_parent_inverse=Matrix()
 base=T.copy()
-C_=C.get('toile',210);camera(s,0,0,0,C_,C_,100,z=.45);soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
+C_=C.get('toile',210);camera(s,0,0,0,C_,C_,C.get('ppm',100),z=.45);soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
 D=S+'/rendu/persos5/'+nom;os.makedirs(D,exist_ok=True);r=s.render;r.image_settings.file_format='PNG';r.image_settings.color_mode='RGBA';r.film_transparent=True;s.cycles.samples=int(os.environ.get('ECHANT','14'));r.use_persistent_data=True;r.threads_mode='FIXED';r.threads=int(os.environ.get('FILS','1'))
 for g,(act,n,di) in G.items():
     fr=jouer(act) if act else (0,0)
@@ -77,7 +77,7 @@ for g,(act,n,di) in G.items():
     for d in('07' if ap else di):
         for i in range(1 if ap else n):
             f=fr[0]+(fr[1]-fr[0])*i/n;s.frame_set(int(f),subframe=f%1);z=C.get('vole',0)
-            piv.matrix_world=Matrix.Translation((0,0,z))@Matrix.Rotation(math.radians(45*int(d)),4,'Z')@base;bpy.context.view_layer.update()
+            piv.matrix_world=Matrix.Translation((0,0,z))@Matrix.Rotation(math.radians(C.get('penche',0)),4,'X')@Matrix.Rotation(math.radians(45*int(d)),4,'Z')@base;bpy.context.view_layer.update()
             if not act and g=='Walk':piv.matrix_world=Matrix.Translation((0,0,.035*abs(math.sin(math.pi*i/n*2))))@Matrix.Rotation(math.radians(45*int(d)+9*math.sin(2*math.pi*i/n)),4,'Z')@base
             r.filepath=f'{D}/{g}_{d}_{i:02d}.png';bpy.ops.render.render(write_still=True)
 print('FAIT',nom)

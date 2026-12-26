@@ -11,7 +11,7 @@ export class Vie{
       if(g.trajet){a.k=g.trajet.indexOf(p);a.sens=1;a.att=entre(0,2);a.patience=2;this.passants.push(a)}else{if(g.bloque!==false){a.bloc={on:!g.cache,r:[g.ou[0]-.24,g.ou[1]-.18,g.ou[0]+.24,g.ou[1]+.18]};ep.bloque.push(a.bloc)}a.prochain=entre(3,9);this.postes.push(a)}
       if(g.parle)this.libres.push({get x(){return a.x},get y(){return a.y},r:g.r||1.7,a,texte:g.action||'Parler',si:()=>a.visible&&!a.occupe,agir:()=>this.causer(a,g)})}
     for(const b of D.betes||[])for(let i=0;i<(b.n||1);i++){const q=b.rayon||0,ou=b.ou,a=await M.acteur(N,this.qui(Array.isArray(b.qui)?b.qui[i%b.qui.length]:b.qui),ou[0],ou[1],{taille:(b.taille||1)*(b.n>1?entre(.9,1.1):1)});if(b.n>1)for(let k=0;k<12;k++){const x=ou[0]+entre(-q,q),y=ou[1]+entre(-q,q);if(ep.libre(x,y)){a.poser(x,y);a.px=x;a.py=y;break}}
-      a.d=b;a.dir=a.vise=b.dir??Math.random()*8;a.att=entre(.5,4);a.rythme=b.dort?.4:1;if(b.id)this.gens[b.id]=a;this.betes.push(a);if(b.parle)this.libres.push({get x(){return a.x},get y(){return a.y},r:b.r||1.5,a,texte:'Parler',si:()=>a.visible&&!a.occupe,agir:()=>this.causer(a,b)});if(b.caresse)this.libres.push({get x(){return a.x},get y(){return a.y},r:b.r||1.25,a,texte:b.action||'Caresser',si:()=>a.visible&&!a.occupe,agir:()=>this.caresser(a,b)})}
+      a.d=b;a.dir=a.vise=b.dir??Math.random()*8;a.att=entre(.5,4);a.rythme=b.dort?.4:1;if(b.pierre&&!this.J.reveilles?.includes(b.id)){a.pierre=1;a.t=.01}if(b.id)this.gens[b.id]=a;this.betes.push(a);if(b.parle)this.libres.push({get x(){return a.x},get y(){return a.y},r:b.r||1.5,a,texte:'Parler',si:()=>a.visible&&!a.occupe,agir:()=>this.causer(a,b)});if(b.caresse)this.libres.push({get x(){return a.x},get y(){return a.y},r:b.r||1.25,a,texte:b.action||'Caresser',si:()=>a.visible&&!a.occupe&&!(a.pierre>0),agir:()=>this.caresser(a,b)})}
     for(const v of D.vols||[]){const L=[];for(let i=0;i<v.n;i++){const a=await M.acteur(N,v.qui,0,0,{taille:v.taille||1});a.ciel=true;a.visible=false;a.t=Math.random()*3;L.push(a)}this.vols.push({v,L,att:entre(1,v.toutes[1]*.6)})}
     await this.effets();ep.maj_.push(this.pas_=dt=>this.maj(dt))}
   // --- parler, caresser ---
@@ -32,7 +32,7 @@ export class Vie{
     if(a.salue>0)a.salue-=dt;if(g.salut&&!a.salue&&d<2.6&&J_libre(this.J)){a.salue=26+Math.random()*20;this.dire(a,hasard(g.salut))}}
   poste(a,dt,h){const g=a.d;if(a.occupe||!a.visible||a.route)return;const d=h?loin(a,h.x,h.y):99;if(g.regarde!==false)a.vise=d<2.3?capV(a,h):g.dir??0;if(g.gestes&&(a.prochain-=dt)<=0){a.prochain=entre(5,12);if(!a.fige)a.une(hasard(g.gestes))}
     if(a.salue>0)a.salue-=dt;if(g.salut&&!(a.salue>0)&&d<3.4&&J_libre(this.J)&&!this.enCours){a.salue=30+Math.random()*20;this.dire(a,hasard(g.salut))}}
-  bete(a,dt,h){const b=a.d,ep=this.ep;if(a.occupe||!a.visible)return;if(b.suit){this.suivre(a,dt,h);return}const d=h?loin(a,h.x,h.y):99,v=b.vitesse||.8;
+  bete(a,dt,h){const b=a.d,ep=this.ep;if(a.occupe||!a.visible||a.pierre>0)return;if(b.suit){this.suivre(a,dt,h);return}const d=h?loin(a,h.x,h.y):99,v=b.vitesse||.8;
     if(b.dort)return;
     if(b.peur&&d<b.peur&&h.visible&&(!a.fuit||!a.route)){// fuir : à l'opposé, ou de côté si c'est bouché
       const g0=Math.atan2(a.y-h.y,a.x-h.x);let m=null,s=-9;for(let i=0;i<9;i++){const g=g0+(i-4)*.42,L=b.fuite||2.6;for(const q of[L,L*.5]){const x=a.x+Math.cos(g)*q,y=a.y+Math.sin(g)*q;if(this.dans(b,x,y)&&ep.libre(x,y)&&ep.ligne([a.x,a.y],[x,y])){const n=Math.hypot(x-h.x,y-h.y)-Math.abs(i-4)*.12;if(n>s){s=n;m=[x,y]}break}}}

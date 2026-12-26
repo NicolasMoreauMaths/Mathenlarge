@@ -1,0 +1,33 @@
+// Flocon, le robot déneigeur : il fait exactement ce qu'on lui dit, rien de plus. On écrit son programme (avance, tourne, répète, jusqu'au mur), il l'exécute dans la cour. contenu/chapitre4.json, « flocon ».
+import {el,UI,attendre,typo,ico} from './interface.js';import {Sons} from './sons.js';import {cote,pose} from './cote.js';import {Ecran} from './ecran.js';
+const DX=[0,1,0,-1],DY=[1,0,-1,0]; // nord, est, sud, ouest
+export async function flocon(M,D,{robot}){const e=M.e,[ox,oy]=D.coin,c=D.case,S=cote({titre:D.titre,classe:'prog4'}),XY=(i,j)=>[ox+(i+.5)*c,oy+(j+.5)*c],T=D.mots;let choses=[],rates=0;
+  M.cadrer({x:ox+3.5*c,y:oy+3*c+.4,m:Ecran.telephone?15.6:14.6,dx:Ecran.telephone?-.225:-.17});
+  const liste=el('<div class="liste4"></div>'),boite=el('<div class="blocs4"></div>'),reste=el('<small class="reste4"></small>');S.ici.append(boite,liste,reste);
+  let prog,ici,niveau,fige=false,etat;
+  const nb=L=>L.reduce((s,b)=>s+1+(b.dans?nb(b.dans):0),0);
+  const nom=b=>b.g=='A'?T.avance:b.g=='G'?T.gauche:b.g=='D'?T.droite:b.g=='R'?`${T.repete} <button class="fois">${b.n=='n'?'<i class="lx">n</i>':b.n}</button> ${T.fois}`:T.mur;
+  const dessiner=()=>{const f=(L,z)=>{for(const b of L){b.e=el(`<div class="bloc4 b_${b.g}"><span>${nom(b)}</span><button class="ote" aria-label="Enlever">${ico('x')}</button></div>`);z.append(b.e);b.e.querySelector('.ote').onclick=v=>{v.stopPropagation();if(fige)return;Sons.bruit('clic',.3,.8);L.splice(L.indexOf(b),1);if(ici==b.dans||!dedans(prog,ici))ici=prog;dessiner()};
+      const n=b.e.querySelector('.fois');if(n)n.onclick=v=>{v.stopPropagation();if(fige)return;const V=niveau.nombres;b.n=V[(V.indexOf(b.n)+1)%V.length];Sons.bruit('clic',.3,1.2);dessiner()};
+      if(b.dans){const d=el('<div class="dans4"></div>');b.e.append(d);if(ici==b.dans)b.e.classList.add('ouvert');f(b.dans,d);if(ici==b.dans)d.append(el(`<em>${T.ici}</em>`));const ouvre=v=>{v.stopPropagation();if(fige)return;ici=ici==b.dans?prog:b.dans;Sons.bruit('clic',.3);dessiner()};b.e.firstElementChild.onclick=ouvre;d.onclick=ouvre}}};liste.innerHTML='';f(prog,liste);if(ici==prog)liste.append(el(`<em>${T.ici}</em>`));liste.scrollTop=liste.scrollHeight;
+    const q=niveau.blocs-nb(prog);reste.innerHTML=typo(UI.remplir(T.reste,{q,s:q>1?'s':''}));for(const b of boite.children)b.disabled=q<=0||fige;S.q('.go').disabled=!prog.length||fige};
+  const dedans=(L,x)=>L===x||L.some(b=>b.dans&&dedans(b.dans,x));
+  const ajouter=g=>{if(fige||nb(prog)>=niveau.blocs)return;const b={g};if(g=='R'){b.n=niveau.nombres[0];b.dans=[]}if(g=='J')b.dans=[];ici.push(b);if(b.dans)ici=b.dans;Sons.bruit('objet',.3,1.3);dessiner()};
+  // --- la cour --- une carte par essai : le programme doit marcher dans chacune
+  const vider=()=>{for(const o of choses){const i=e.choses.indexOf(o);if(i>=0)e.choses.splice(i,1);o.m.destroy()}choses=[]};
+  const poserCour=async C=>{vider();const K={n:C.n,mur:new Set(),neige:{},but:null};const L=[...C.plan].reverse();for(let j=0;j<L.length;j++)for(let i=0;i<L[j].length;i++){const k=L[j][i],[x,y]=XY(i,j),id=i+','+j;if(k=='#'){K.mur.add(id);const o=await e.objet('images/objets/glace_nuit.webp',x,y-c*.32,c*1.12,{pied:.9});choses.push(o)}else if(k=='S'){K.x=i;K.y=j}else if(k=='.'||k=='G'){const o=await e.objet(`images/objets/neige_nuit.webp`,x,y-c*.06,c*.46,{pied:.62,sol:true});K.neige[id]=o;choses.push(o);if(k=='G'){K.but=id;const b=await e.objet('images/objets/dormeur.webp',x,y-c*.12,1.15,{pied:.9});K.dormeur=b;choses.push(b)}}}
+    K.d=C.vers;robot.route=null;robot.poser(...XY(K.x,K.y));robot.px=robot.x;robot.py=robot.y;robot.vise=robot.dir=[4,2,0,6][K.d];return K};
+  const libre=(K,i,j)=>i>=0&&j>=0&&i<D.large&&j<D.haut&&!K.mur.has(i+','+j);
+  const vite=()=>window.jeu?.presse?15:1;
+  // rend 'but', 'mur', 'fin' ou 'boucle'
+  const executer=async K=>{let pas=0;const un=async L=>{for(const b of L){if(++pas>160)return'boucle';b.e.classList.add('actif');
+      if(b.g=='A'){const i=K.x+DX[K.d],j=K.y+DY[K.d];if(!libre(K,i,j)){b.e.classList.add('bute');const[x,y]=XY(K.x,K.y);await M.marcher(robot,[[x+DX[K.d]*.3,y+DY[K.d]*.3]],3*vite(),'Walk');Sons.bruit('coup',.4,.7);robot.une('Hit_A');await M.marcher(robot,[[x,y]],3,'Walk');return'mur'}K.x=i;K.y=j;const o=K.neige[i+','+j];await M.marcher(robot,[XY(i,j)],3.2*vite(),'Walk');if(o?.m.visible){o.m.visible=false;Sons.bruit('page',.2,1.6)}if(K.but==i+','+j){b.e.classList.remove('actif');return'but'}}
+      else if(b.g=='G'||b.g=='D'){K.d=(K.d+(b.g=='D'?1:3))%4;robot.vise=[4,2,0,6][K.d];Sons.bruit('clic',.2,.8);await attendre(260/vite())}
+      else if(b.g=='R'){const N=b.n=='n'?K.n:b.n;for(let k=0;k<N;k++){const f=b.e.querySelector('.fois');f.dataset.tour=`${k+1}/${N}`;const r=await un(b.dans);if(r)return b.e.classList.remove('actif'),r;if(!b.dans.length)break}}
+      else{let k=0;while(libre(K,K.x+DX[K.d],K.y+DY[K.d])){const r=await un(b.dans);if(r)return b.e.classList.remove('actif'),r;if(++k>40||!b.dans.length)return'boucle'}}
+      b.e.classList.remove('actif')}};return await un(prog)||'fin'};
+  for(const[k,N]of D.niveaux.entries()){niveau=N;prog=[];ici=prog;S.titre(N.titre);S.indices(N.indices);boite.innerHTML='';for(const g of N.avec){const b=el(`<button class="simple b_${g}">${g=='R'?T.repete+'…':g=='A'?T.avance:g=='G'?T.gauche:g=='D'?T.droite:T.mur}</button>`);b.onclick=()=>ajouter(g);boite.append(b)}
+    let K=await poserCour(N.cours[0]);const val=el('<div class="mission4"></div>');if(N.cours[0].n){S.ici.prepend(val);val.innerHTML=`<span><i class="lx">n</i> = <b>${K.n}</b></span>`}S.texte(N.texte);for(;;){fige=false;S.go(T.lancer);dessiner();window.jeu&&(window.jeu.epreuve=()=>({genre:'flocon',niveau:k,ecrire:L=>{prog=L;ici=prog;dessiner()},N}));await new Promise(r=>{const g=S.q('.go');g.hidden=false;g.textContent=T.lancer;g.onclick=()=>{Sons.bruit('clic',.4);r()}});fige=true;dessiner();let r,q=0;for(;q<N.cours.length;q++){if(q||K.sale){K=await poserCour(N.cours[q]);if(K.n)val.innerHTML=`<span><i class="lx">n</i> = <b>${K.n}</b></span>`;if(q){S.texte(N.autre||T.autre,{n:K.n});await pose(900)}}K.sale=true;await attendre(250/vite());r=await executer(K);if(r!='but')break;Sons.bruit('juste',.45);if(q<N.cours.length-1)await pose(700)}
+      if(r=='but'){robot.une('Danse');Sons.bruit('niveau',.4);S.texte(N.bravo);await S.bouton('Continuer');val.remove();break}
+      rates++;Sons.bruit('rate',.5);S.texte(q?N.rate_autre||T.rate_autre:N['rate_'+r]||T[r=='mur'?'bute':r],{n:K.n});await S.bouton(T.corriger);liste.querySelectorAll('.actif,.bute').forEach(b=>b.classList.remove('actif','bute'));K=await poserCour(N.cours[0]);if(K.n)val.innerHTML=`<span><i class="lx">n</i> = <b>${K.n}</b></span>`}}
+  vider();S.fermer();return rates}

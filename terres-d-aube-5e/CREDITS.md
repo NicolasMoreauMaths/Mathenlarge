@@ -39,3 +39,5 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Chiffon de Mamina (Ultimate House Interior Pack), sacs de lest, panier et cordes de la montgolfière, couteau, rochers (Fantasy Props MegaKit, Stylized Nature MegaKit) | Quaternius | CC0 |
 | Roue des vannes (Fantasy Town Kit) | Kenney | CC0 |
 | Boussole (Seadogs Compass, Poly Haven ; cadran refait) | Benny Weimer | CC0 |
+| Écharpe de Tison et couverture (textures Knitted Fleece et Wool Boucle, Poly Haven) | colormass, Rico Cilliers | CC0 |
+| Cheminée (texture Rock Face 03, Poly Haven) | Dario Barresi, Rico Cilliers | CC0 |

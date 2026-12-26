@@ -16,12 +16,14 @@ export class Acteur{
   jouer(g){const G=this.D.gestes[g];if(this.g===g||!G)return;const A=this.D.gestes[this.g];this.t=A?.metres&&G.metres?this.t/A.duree%1*G.duree:0;if(A&&!!A.bas!=!!G.bas)this.haut=G.bas?1.22:.8;this.g=g}
   // Joue un geste une fois, puis revient au repos.
   une(g){if(!this.D.gestes[g])return Promise.resolve();this.g=null;this.jouer(g);this.fige=true;return new Promise(r=>setTimeout(()=>{this.fige=false;this.jouer(this.repos);r()},this.D.gestes[g].duree*1000))}
+  // Un Familier endormi redevient vivant : la pierre fond de bas en haut.
+  eveiller(ms=1800){const t0=performance.now();return new Promise(r=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.pierre=1-k;if(k<1&&!this.mort)requestAnimationFrame(f);else{this.pierre=0;r()}};f()})}
   tourner(vx,vy){this.vise=cap(vx,vy)}
   vers(x,y){this.vise=cap(x-this.x,y-this.y)}
   detruire(){for(const m of[this.m,this.o]){const s=m.shader;m.destroy();s?.destroy()}this.mort=true}
   poser(x,y,z=0){this.x=x;this.y=y;this.z=z}
   // pas : longueur parcourue depuis la dernière image ; les pieds suivent la vitesse réelle.
-  maj(dt,pas,jour,teinte){if(this.mort)return;const G=this.D.gestes[this.g],P=this.P;dt*=this.rythme||1;this.t+=G.metres?Math.max(pas/G.metres,dt*.35)*G.duree:dt;
+  maj(dt,pas,jour,teinte){if(this.mort)return;const G=this.D.gestes[this.g],P=this.P;dt*=this.rythme||1;if(this.pierre>0)dt=0;this.m.u.uPierre=this.pierre||0;this.t+=G.metres?Math.max(pas/G.metres,dt*.35)*G.duree:dt;
     // le corps tourne vite et sans à-coup ; l'angle dessiné ne change que s'il est nettement plus proche
     const e0=ecart(this.vise,this.dir);this.dir=(this.dir+e0*(1-Math.exp(-dt*16))+8)%8;let a=this.angle,m=a!=null&&G.images[a]?Math.abs(ecart(a,this.dir))-.08:9;for(const k of G.angles){const q=Math.abs(ecart(k,this.dir));if(q<m){m=q;a=k}}this.angle=a;
     this.haut+=(1-this.haut)*(1-Math.exp(-dt*14));
