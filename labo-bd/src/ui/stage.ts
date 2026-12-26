@@ -16,7 +16,7 @@ interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageEl
 type Pin = { el: HTMLElement; x: HTMLElement; y: HTMLElement; at: string };
 type Track = NonNullable<PlayScene["stage"]["tracks"]>[number];
 /** Une piste graduée et ses curseurs : le personnage programmé (`moi`), ses buts (`but`), l'objet qu'on déplace (`objet`). */
-type Lane = { t: Track; el: HTMLElement; top: HTMLElement; min: number; len: number; dir: 1 | -1; zero: number; riders: Map<string, { el: HTMLElement; n: HTMLElement; wire: HTMLElement }> };
+type Lane = { t: Track; el: HTMLElement; top: HTMLElement; min: number; len: number; dir: 1 | -1; zero: number; riders: Map<string, { el: HTMLElement; n: HTMLElement; wire: HTMLElement; trail?: HTMLElement; home?: number }> };
 const minus = (n: number): string => String(Math.round(n)).replace("-", "−");
 export class StageView {
   readonly el: HTMLElement;
@@ -36,13 +36,14 @@ export class StageView {
     for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#place(this.#mark("but"), z.x, z.y);
     this.#probe = this.#mark("doigt"); this.#probe.el.hidden = true;
     // Les pistes graduées : la distance se lit dans le décor, sur un marquage qui a l'air d'en faire partie. Avec elles, pas de repère à deux axes.
+    // Le marquage est peint au sol, sous les portes et les machines ; ses traits et ses nombres passent devant elles, pour rester lisibles.
     const lanes = h("div", { class: "voies", "aria-hidden": "true" }), tops = h("div", { class: "voies", "aria-hidden": "true" }), skin = decor.track ?? { skin: "peinture", paint: "#ffffff", ink: "#17121f" };
     for (const t of scene.stage.tracks ?? []) {
       const min = Math.min(t.from, t.to), len = Math.abs(t.to - t.from), dir = t.to > t.from ? 1 : -1, zero = t.zero ?? t.from, along = t.axis === "x";
       const box = { ...(along ? { left: `${((min - v.x_min) / W) * 100}%`, width: `${(len / W) * 100}%`, top: `${((v.y_max - t.at) / H) * 100}%` } : { left: `${((t.at - v.x_min) / W) * 100}%`, top: `${((v.y_max - min - len) / H) * 100}%`, height: `${(len / H) * 100}%` }), "--paint": skin.paint, "--ink": skin.ink, "--s": String(this.#size) };
       const cls = `voie p-${t.look} p-${t.axis} h-${skin.skin} ${dir > 0 ? "pos-a" : "pos-b"}`, el = h("div", { class: cls, style: box }, h("i", { class: "marquage" })), top = h("div", { class: `${cls} haut`, style: box });
-      for (let c = zero + Math.ceil((min - zero) / t.step) * t.step; c <= min + len + 0.01; c += t.step) { const n = (c - zero) * dir, big = Math.round(n) % t.label === 0; el.append(h("i", { class: `t ${big ? "grand" : ""} ${n === 0 ? "zero" : ""}`, style: { "--p": `${(along ? (c - min) / len : (min + len - c) / len) * 100}%` } }, big ? h("small", null, minus(n)) : null)); }
-      if (t.name && t.look === "droite") el.append(h("em", null, t.name));
+      for (let c = zero + Math.ceil((min - zero) / t.step) * t.step; c <= min + len + 0.01; c += t.step) { const n = (c - zero) * dir, big = Math.round(n) % t.label === 0; top.append(h("i", { class: `t ${big ? "grand" : ""} ${n === 0 ? "zero" : ""}`, style: { "--p": `${(along ? (c - min) / len : (min + len - c) / len) * 100}%` } }, big ? h("small", null, minus(n)) : null)); }
+      if (t.name && t.look === "droite") top.append(h("em", null, t.name));
       const lane: Lane = { t, el, top, min, len, dir, zero, riders: new Map() }; this.#lanes.push(lane); lanes.append(el); tops.append(top);
       for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#ride(lane, `but:${z.id}`, "but", z.x, z.y, (along ? z.h : z.w) / 2 + 34, false);
       // Le socle : le rond coloré sous les pieds dit quel point du personnage compte.
@@ -73,6 +74,12 @@ export class StageView {
     // Loin de la piste, un fil pointillé relie le curseur à ce qu'il suit.
     const far = off > 14 ? (along ? (gap > 0 ? "f-haut" : "f-bas") : gap > 0 ? "f-droite" : "f-gauche") : ""; if (r.wire.className !== `fil ${far}`) r.wire.className = `fil ${far}`; if (far) r.wire.style.setProperty("--off", String(Math.round(off)));
     const said = told ? minus((c - l.zero) * l.dir) : ""; if (r.n.textContent !== said) r.n.textContent = said;
+    // Le sillage : le trajet de celui qu'on programme reste peint sur la piste, du départ jusqu'à l'endroit où il est. Après un raté, on compare soi-même avec l'anneau.
+    if (kind !== "moi") return; const start = this.#scene.stage.actors.find((a) => `moi:${a.id}` === key);
+    if (!r.trail && start) { r.trail = h("i", { class: "sillage", hidden: true }); r.home = along ? start.x : start.y; l.el.append(r.trail); }
+    // De retour au départ, le sillage du dernier essai reste, pâli, avec un rond en pointillé là où l'on s'était arrêté : il ne s'efface qu'au trajet suivant.
+    if (r.trail) { const a = Math.max(l.min, Math.min(c, r.home!)), b = Math.min(l.min + l.len, Math.max(c, r.home!)), w = Math.max(0, b - a), back = w < 2; r.trail.classList.toggle("ancien", back && !r.trail.hidden); if (back) return;
+      r.trail.hidden = false; r.trail.classList.toggle("recul", c < r.home!); r.trail.style.setProperty("--a", `${(along ? (a - l.min) / l.len : (l.min + l.len - b) / l.len) * 100}%`); r.trail.style.setProperty("--w", `${(w / l.len) * 100}%`); }
   }
   readonly #pins = h("div", { class: "jalons", "aria-hidden": "true" }); readonly #marks = new Map<string, Pin>(); #probe!: Pin;
   #mark(kind: "moi" | "but" | "doigt"): Pin { const x = h("small", { class: "sur-x" }), y = h("small", { class: "sur-y" }), el = h("div", { class: `jalon j-${kind}` }, h("i", { class: "fil-v" }), h("i", { class: "fil-h" }), h("b"), x, y); this.#pins.append(el); return { el, x, y, at: "" }; }

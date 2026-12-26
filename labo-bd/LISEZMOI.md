@@ -94,10 +94,15 @@ Chaque personnage suivi a donc un **socle** de couleur sous les pieds, comme un 
 imiter), et un trait net en travers du marquage, à l'aplomb du socle, avec son étiquette (« 150 pas »). Le but est un **anneau rose** de la
 même taille, posé sur le marquage : il s'agit d'amener le socle dans l'anneau. L'anneau est muet, c'est à l'élève de lire la graduation.
 Loin de la piste (`far`, ou une règle verticale à côté), un fil pointillé relie le personnage à son trait.
+Le marquage est peint au sol, sous les portes et les machines ; ses traits et ses nombres passent devant elles, pour rester lisibles. Quand un
+objet haut occupe toute la place (la cuve du « Grand plongeon »), la piste se pose au premier plan, réglée `far`.
+**Le sillage.** Le trajet de celui qu'on programme reste peint en jaune sur la piste, du départ à l'arrêt. Après un raté, l'élève compare
+lui-même avec l'anneau : rien n'écrit l'écart. De retour au départ, le dernier trajet reste en pointillé jusqu'au suivant.
 `follow` donne un socle et un trait au modèle à imiter ; deux droites réglées `far` font les deux axes d'un repère, sans le quadrillage.
 Le contrôle du contenu refuse un personnage qui flotte un peu au-dessus d'une piste : il est posé dessus, ou nettement ailleurs. Il refuse aussi
 un personnage posé à moins de 30 unités du bord, que le cadre couperait en deux. Sur téléphone, la scène de l'éditeur est une vignette : les nombres
-de la piste n'y descendent jamais sous une taille lisible, et le bouton qui agrandit la scène monte dans le coin pour ne pas cacher l'arrivée.
+de la piste n'y descendent jamais sous une taille lisible, et le bouton qui agrandit la scène monte dans le coin pour ne pas cacher l'arrivée. Un niveau à
+piste s'ouvre scène en grand pendant deux ou trois secondes, puis elle se range (sauf avec les animations réduites) ; la toucher la garde ouverte.
 Le piège se glisse le long d'une piste (`along`, `step`) et le viseur peut ne régler qu'un axe (`axis`).
 
 La progression suit toujours le même chemin, du concret vers l'abstrait, **une seule difficulté nouvelle à la fois** :
@@ -107,6 +112,10 @@ La progression suit toujours le même chemin, du concret vers l'abstrait, **une 
 - **5e** (droite graduée avec les relatifs, puis repère du plan) : la place x sur une droite, « ajouter à x » dans les deux sens, la droite y,
   les deux droites ensemble, et seulement ensuite le plan quadrillé (`grid`), de 50 en 50.
 - **4e et 3e** : le repère est acquis, mais un ruban suffit dès qu'un seul axe sert.
+
+Les grandes scènes de fin de chapitre suivent la même règle (`stage.tracks` dans `arcs/`) : l'escalier, le tapis et la ronde en 5e, les lasers,
+le couloir noir et la troisième ronde en 4e ont leur ruban. Trois n'en ont pas, exprès : le compteur de sauts (le trajet est déjà écrit), les
+conduits (un trajet en spirale, donné par le plan) et les nacelles (la distance doit rester inconnue : c'est tout l'intérêt du « répéter jusqu'à »).
 
 Même règle pour les calculs : ajouter (une machine à deviner, puis un script à écrire), multiplier, deux calculs à la suite, et bien plus tard
 « réponse × réponse ». Un bloc de calcul peut avoir sa fiche de pouvoir (`new_block`) même après un autre de la même famille.
