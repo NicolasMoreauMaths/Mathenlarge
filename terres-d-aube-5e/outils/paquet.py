@@ -34,6 +34,7 @@ for d in sorted(glob.glob(P+'peintures/*/')):
         F=sorted(f for f in glob.glob(d+'*.webp') if re.fullmatch(r'(aube|coupe)_\d+'+fin+r'\.webp',os.path.basename(f)))
         if not F:continue
         with open(d+'tuiles'+fin+'.bin','wb') as o:
+            o.write(b'TUILES DE TERRES D AUBE\n'.ljust(32,b'\0')) # un en-tête, pour que le fichier ne soit pas pris pour une image
             for f in F:b=open(f,'rb').read();TU[n][os.path.basename(f)[:-5]]=[o.tell(),len(b)];o.write(b);os.remove(f)
 h=h.replace('<script>window.ICONES=','<script>window.TUILES='+json.dumps(TU,separators=(',',':'))+';window.ICONES=')
 for x,f in((js,'moteur/jeu.js'),(css,'style.css'),(h,'index.html')):
