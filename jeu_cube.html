@@ -274,6 +274,7 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.0
 .formule-nom{display:flex;align-items:baseline;gap:9px;margin:12px 0 0;font-family:'DM Mono',monospace;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .formule-nom small{color:var(--doux);text-transform:none;letter-spacing:0;font-size:.78rem}
 .coach .cachee{font-size:.86rem;color:var(--doux);font-style:italic}
+.coach .cachee{margin-bottom:12px}
 .cherche{display:flex;align-items:center;gap:10px;margin:10px 0 12px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--trait);color:var(--doux);font-size:.9rem}
 .cherche span{flex:1;min-width:0} .cherche .bt{min-height:40px;padding:8px 14px;flex:0 0 auto}
 .methode{margin-top:14px;padding-top:12px;border-top:1px solid var(--trait)}
@@ -420,6 +421,11 @@ details.etape .contenu b{color:var(--texte)}
   .onglets button{padding:9px 10px;font-size:.88rem}
   .rond{width:38px;height:38px}
   .barre{gap:5px;padding-left:7px;padding-right:7px}
+}
+/* le flou derrière les cartes est recalculé à chaque image du décor : trop lourd pour un téléphone */
+@media (max-width:860px),(pointer:coarse){
+  .barre,.carte,.tuile,.tuto-bandeau{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .barre{background:rgba(14,12,34,.82)}
 }
 @media (max-width:860px) and (max-height:640px){ .scene{height:44vh} .jeu[data-mode="guide"] .scene{height:42vh} .touche{height:44px} }
 /* ── Téléphone couché : le cube prend toute la hauteur à gauche, le panneau passe à droite ── */
@@ -573,7 +579,7 @@ details.etape .contenu b{color:var(--texte)}
             <li><span><b>Fais glisser ton doigt sur une case</b> : toute sa rangée suit ton doigt.</span></li>
             <li><span>Ou bien <b>touche une case</b>, puis <b>une flèche</b> sous le cube.</span></li>
           </ol>
-          <p style="margin-top:9px">Pour regarder le cube sous un autre angle, glisse ton doigt <b>à côté du cube</b>. Sans case choisie, les flèches tournent le cube entier.</p>
+          <p style="margin-top:9px">Pour regarder le cube sous un autre angle, glisse ton doigt <b>à côté du cube</b>, ou pose un deuxième doigt. Sans case choisie, les flèches tournent le cube entier.</p>
           <p class="clavier" id="aideClavLibre" style="margin-top:9px"></p>
         </div>
         <div class="chiffres">
@@ -1082,20 +1088,29 @@ function Vue(cv){ this.cv=cv; this.c=cv.getContext('2d'); this.etat=cubeNeuf(); 
   this.ressort=false; this.rappel=false; this.manege=0; this.w=0; this.h=0; this.zoom=1; this.surTouche=null; this.glisse=null; this.survol=null; this.couche=null; this.suitSouris=null;
   this.punch=0; this.pouls=0; this.flash=null; this.etincelles=[]; this.pops=[]; this.aura=null; this.rougeur=0;
   var me=this;
-  cv.addEventListener('pointerdown',function(e){ if(me.fige) return; var r0=cv.getBoundingClientRect(), sous=me.surGlisse&&REGL.glisse!=='vue'?me.caseSous(e.clientX-r0.left,e.clientY-r0.top):null;
-    me.glisse={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,bouge:false,id:e.pointerId,cas:sous?{p:sous.p.slice(),n:sous.n.slice()}:null,tire:false}; if(!sous) me.rappel=false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  /* Au doigt (ou à la souris). Sur une case : sa rangée suit le doigt, puis se cale au quart de tour le plus proche quand on lâche.
+     À côté du cube, ou dès qu'un deuxième doigt se pose : c'est le cube entier qui pivote. */
+  cv.addEventListener('pointerdown',function(e){ if(me.fige) return; var g0=me.glisse;
+    if(g0){ if(e.pointerId!==g0.id){ me.lache(g0,0); g0.cas=null; g0.bouge=true; g0.x0=g0.x; g0.y0=g0.y; g0.t=[]; } return; }
+    var r0=cv.getBoundingClientRect(), sous=me.surPrise&&REGL.glisse!=='vue'?me.caseSous(e.clientX-r0.left,e.clientY-r0.top):null;
+    me.glisse={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,bouge:false,id:e.pointerId,cas:sous?{p:sous.p.slice(),n:sous.n.slice()}:null,sens:null,main:null,t:[[e.timeStamp,e.clientX,e.clientY]]}; if(!sous) me.rappel=false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointerleave',function(){ me.survol=null; });
   cv.addEventListener('pointermove',function(e){ var g=me.glisse;
     if(!g&&me.suitSouris&&e.pointerType==='mouse'){ var rs=cv.getBoundingClientRect(), cs=me.caseSous(e.clientX-rs.left,e.clientY-rs.top); me.survol=cs?{p:cs.p.slice(),n:cs.n.slice()}:null; }
     if(!g||g.id!==e.pointerId) return;
-    if(!g.bouge&&Math.abs(e.clientX-g.x0)+Math.abs(e.clientY-g.y0)>9) g.bouge=true;
-    if(g.cas){ var gx=e.clientX-g.x0, gy=e.clientY-g.y0; if(!g.tire&&gx*gx+gy*gy>324){ g.tire=true; var nomG=me.versOu(g.cas,gx,gy); if(nomG) me.surGlisse(g.cas,nomG); } }
+    var gx=e.clientX-g.x0, gy=e.clientY-g.y0;
+    if(!g.bouge&&Math.abs(gx)+Math.abs(gy)>9) g.bouge=true;
+    g.t.push([e.timeStamp,e.clientX,e.clientY]); if(g.t.length>6) g.t.shift();
+    if(g.cas){ if(!g.sens&&gx*gx+gy*gy>121) g.sens=me.versOu(g.cas,gx,gy); if(g.sens) me.tire(g,gx,gy); }
     else if(g.bouge){ me.lacet+=(e.clientX-g.x)*.009; me.tangage=Math.max(-1.25,Math.min(1.25,me.tangage+(e.clientY-g.y)*.009)); }
     g.x=e.clientX; g.y=e.clientY; });
-  var fin=function(e){ var g=me.glisse; if(!g||g.id!==e.pointerId) return; me.glisse=null;
-    if(g.cas&&g.bouge){ }
-    else if(g.bouge){ if(me.ressort) me.rappel=true; }
-    else if(e.type==='pointerup'&&me.surTouche){ var r=cv.getBoundingClientRect(); me.surTouche(me.caseSous(e.clientX-r.left,e.clientY-r.top)); } };
+  var fin=function(e){ var g=me.glisse; if(!g||g.id!==e.pointerId) return; me.glisse=null; var leve=e.type==='pointerup';
+    /* la vitesse du doigt au moment où il se lève (pixels par milliseconde) */
+    var a=g.t[0], b=g.t[g.t.length-1], dt=a&&b&&e.timeStamp-b[0]<70?Math.max(8,b[0]-a[0]):0, vx=dt?(b[1]-a[1])/dt:0, vy=dt?(b[2]-a[2])/dt:0;
+    if(g.cas&&g.bouge){ if(!g.sens) return; var S=g.sens, th=S.ang||0, v=vx*S.ux+vy*S.uy, q=leve&&(Math.abs(th)>.55||(Math.abs(th)>.12&&v*th>0&&Math.abs(v)>.3))?(th>0?1:-1):0;
+      if(g.main) me.lache(g,q); else if(q&&me.surGlisse) me.surGlisse(q>0?S.nom:inverse(S.nom)); }
+    else if(g.bouge){ if(leve&&me.surPivot) me.surPivot(e.clientX-g.x0,e.clientY-g.y0,vx,vy); if(me.ressort) me.rappel=true; }
+    else if(leve&&me.surTouche){ var r=cv.getBoundingClientRect(); me.surTouche(me.caseSous(e.clientX-r.left,e.clientY-r.top)); } };
   cv.addEventListener('pointerup',fin); cv.addEventListener('pointercancel',fin);
 }
 Vue.prototype={
@@ -1104,6 +1119,7 @@ Vue.prototype={
     return true; },
   /* met un geste dans la file : m = {a,l,d}, o = {duree, fin, doux} */
   jouer:function(m,o){ o=o||{}; this.file.push({a:m.a,l:m.l,d:m.d,duree:o.duree||210,fin:o.fin,doux:o.doux,muet:o.muet,eclat:o.eclat}); },
+  eclatMain:function(A){ this.flash={a:A.a,l:A.l,c:[255,255,255],f:.42,t0:performance.now(),d:A.duree+190}; if(!Fx.calme) this.gerbe(A.a,A.l,'255,255,255',5,.42); },
   vider:function(){ this.file=[]; this.anim=null; },
   occupe:function(){ return !!this.anim||this.file.length>0; },
   camera:function(){ var cl=Math.cos(this.lacet), sl=Math.sin(this.lacet), ct=Math.cos(this.tangage), st=Math.sin(this.tangage);
@@ -1171,7 +1187,18 @@ Vue.prototype={
   versOu:function(s,dx,dy){ if(!this.proj) return null; var n=s.n, ax=n[0]?0:n[1]?1:2, c0=[s.p[0]+n[0]*.5,s.p[1]+n[1]*.5,s.p[2]+n[2]*.5], o=this.proj(c0), mieux=null, sc=0;
     for(var k=0;k<4;k++){ var dv=unite((ax+1+(k>>1))%3,k&1?-1:1), q=this.proj([c0[0]+dv[0]*.5,c0[1]+dv[1]*.5,c0[2]+dv[2]*.5]), ex=q[0]-o[0], ey=q[1]-o[1], L=Math.sqrt(ex*ex+ey*ey)||1, v=(ex*dx+ey*dy)/L;
       if(v>sc){ sc=v; mieux=dv; } }
-    if(!mieux) return null; var w=vectoriel(n,mieux), a=w[0]?0:w[1]?1:2; return nomDe(a,[s.p[a]],w[a]); },
+    if(!mieux) return null; var w=vectoriel(n,mieux), a=w[0]?0:w[1]?1:2, b=this.proj([c0[0]+mieux[0]*.5,c0[1]+mieux[1]*.5,c0[2]+mieux[2]*.5]), bx=b[0]-o[0], by=b[1]-o[1], lg=Math.sqrt(bx*bx+by*by)||1;
+    /* ux, uy : le sens à l'écran ; pas : les pixels à parcourir pour tourner d'un radian (la case est à 1,5 de l'axe) */
+    return {a:a,l:[s.p[a]],d:w[a],nom:nomDe(a,[s.p[a]],w[a]),ux:bx/lg,uy:by/lg,pas:Math.max(22,lg*2)*1.5,ang:0}; },
+  /* la rangée tenue suit le doigt, d'un quart de tour au plus dans chaque sens */
+  tire:function(g,gx,gy){ var S=g.sens, M=Math.PI/2; S.ang=Math.max(-M,Math.min(M,(gx*S.ux+gy*S.uy)/S.pas));
+    if(g.main){ if(this.anim===g.main) g.main.cible=S.ang; return; }
+    /* un geste finit de tourner : la rangée partira juste après */
+    if(this.occupe()||!this.surPrise()) return;
+    g.main=this.anim={a:S.a,l:S.l,d:S.d,nom:S.nom,tenu:true,ang:0,cible:S.ang}; this.axe=S.a; },
+  /* le doigt lâche : q = 1 ou -1 pour finir le quart de tour, 0 pour revenir */
+  lache:function(g,q){ var A=g.main; if(!A||this.anim!==A) return; g.main=null; var me=this, but=q*Math.PI/2, nom=q<0?inverse(A.nom):A.nom;
+    A.tenu=false; A.de=A.ang; A.vers=but; A.q=q; A.t0=performance.now(); A.duree=70+Math.abs(but-A.ang)*85; if(q){ A.fin=function(){ me.surLache(nom); }; Son.clic(); this.eclatMain(A); } },
   /* la case du cube sous le point (x, y) du canvas, ou null */
   caseSous:function(x,y){ for(var i=this.zones.length-1;i>=0;i--){ var q=this.zones[i].q, dedans=true, sens=0;
       for(var k=0;k<4;k++){ var A=q[k], B=q[(k+1)%4], z=(B[0]-A[0])*(y-A[1])-(B[1]-A[1])*(x-A[0]); if(z!==0){ if(sens===0) sens=z>0?1:-1; else if((z>0?1:-1)!==sens){ dedans=false; break; } } }
@@ -1240,13 +1267,19 @@ Vue.prototype={
       if(m.eclat){ this.flash={a:m.a,l:m.l,c:m.eclat.c,f:m.eclat.f,t0:t,d:m.duree+190}; if(m.eclat.g) this.gerbe(m.a,m.l,m.eclat.c.join(),m.eclat.g,m.eclat.f); } }
     var ang=0;
     if(this.anim){ var k=(t-this.anim.t0)/this.anim.duree;
-      if(k>=1){ var A=this.anim; tourner(this.etat,A.a,A.l,A.d); this.anim=null; if(A.fin) A.fin(); if(this.file.length){ this.pas(t); return; } }
+      if(this.anim.tenu){ this.anim.ang+=(this.anim.cible-this.anim.ang)*.55; ang=this.anim.ang*this.anim.d; }
+      else if(this.anim.vers!=null&&k<1){ ang=(this.anim.de+(this.anim.vers-this.anim.de)*(1-Math.pow(1-Math.max(0,k),2)))*this.anim.d; }
+      else if(k>=1){ var A=this.anim; if(A.vers==null) tourner(this.etat,A.a,A.l,A.d); else if(A.q) tourner(this.etat,A.a,A.l,A.d*A.q); this.anim=null; if(A.fin) A.fin(); if(this.file.length){ this.pas(t); return; } }
       else { var q=this.anim.doux?1-Math.pow(1-k,3):(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2); ang=q*this.anim.d*Math.PI/2; } }
     this.angle=this.anim?ang:null;
     if(this.manege) this.lacet+=this.manege;
     if(this.rappel){ this.lacet+=(LACET0-this.lacet)*.16; this.tangage+=(TANG0-this.tangage)*.16; if(Math.abs(this.lacet-LACET0)+Math.abs(this.tangage-TANG0)<.004){ this.lacet=LACET0; this.tangage=TANG0; this.rappel=false; } }
     this.punch*=.86; if(this.punch<.004) this.punch=0; this.rougeur*=.88; if(this.rougeur<.01) this.rougeur=0;
     this.flashK=0; if(this.flash){ var fa=(t-this.flash.t0)/this.flash.d; if(fa>=1) this.flash=null; else this.flashK=this.flash.f*(1-fa)*(1-fa)*.66; }
+    /* rien n'a bougé depuis un moment : l'image déjà dessinée reste, inutile de fatiguer le téléphone */
+    var vif=this.anim||this.manege||this.rappel||this.punch||this.pouls||this.flash||this.rougeur||this.aura||this.sel||this.indice||this.couche||this.survol||this.etincelles.length||this.pops.length||this.confettis.length;
+    if(vif||this.vuEtat!==this.etat||this.vuPeau!==PEAU||this.vuL!==this.lacet||this.vuT!==this.tangage||this.vuW!==this.cv.width||this.vuH!==this.cv.height){ this.vuEtat=this.etat; this.vuPeau=PEAU; this.vuL=this.lacet; this.vuT=this.tangage; this.vuW=this.cv.width; this.vuH=this.cv.height; this.finVif=t+300; }
+    else if(t>this.finVif) return;
     c.setTransform(this.d,0,0,this.d,0,0); c.clearRect(0,0,this.w,this.h); this.camera(); this.zones=[];
     if(this.aura){ var am=Math.min(this.w,this.h), ag=c.createRadialGradient(this.w/2,this.h/2,am*.12,this.w/2,this.h/2,am*(.56+.05*this.pouls));
       ag.addColorStop(0,'rgba('+this.aura+','+(.34+.3*this.pouls)+')'); ag.addColorStop(1,'rgba('+this.aura+',0)'); c.fillStyle=ag; c.fillRect(0,0,this.w,this.h); }
@@ -1471,7 +1504,7 @@ function majAideClavier(){ var T=Touches.t, dirs=kbd('versG')+' '+kbd('versB')+'
   $('aideClavRythme').innerHTML=typo('Au clavier : '+dirs+', ou '+kbd('ryG')+' '+kbd('ryB')+' '+kbd('ryH')+' '+kbd('ryD')+'.'); }
 function majPad(){ var c=vue.couche, t;
   if(c) t='Face <b>'+c.k.toUpperCase()+'</b> ('+NOMFACE[c.k]+') choisie : '+FACES[c.k].map(function(n){ return '<b>'+nomTouche(Touches.t['vers'+GESTES[n][2].toUpperCase()])+'</b>'; }).join(' et ')+' la font tourner. Échap pour la lâcher.';
-  else t=vue.sel?'<b>Case choisie</b> : les flèches déplacent sa rangée.':'Glisse sur une case pour tourner sa rangée. Les flèches tournent <b>tout le cube</b>.';
+  else t=vue.sel?'<b>Case choisie</b> : les flèches déplacent sa rangée.':'Glisse <b>sur une case</b> : sa rangée tourne. Glisse <b>à côté</b> : tout le cube tourne.';
   $('legende').innerHTML=typo(t); }
 /* au clavier : la lettre d'une face la choisit (comme sur les étiquettes des gestes), une flèche la fait tourner */
 function choisirFace(k){ if(bloque||mode==='rythme') return; Son.init(); Guide.auto=null; vue.sel=null; var m=mvt(FACES[k][0]);
@@ -1486,7 +1519,15 @@ function fleche(sens){ if(mode==='rythme'){ Rythme.frappe(SENS[sens]); return; }
     /* si un geste est en cours, la case choisie reste au même endroit : on rejoue le même sens */
     coup(nomDe(g.a,g.l,g.d),{main:true}); }
   else coup(ENTIER[sens],{main:true}); }
-vue.surGlisse=function(e,nom){ if(mode==='rythme'||bloque) return; Son.init(); Guide.auto=null; if(vue.sel){ vue.sel=null; majPad(); } coup(nom,{main:true}); };
+/* au doigt : le début d'une prise (faux si on ne peut pas jouer maintenant), le geste fini, et le geste lancé pendant qu'un autre tourne encore */
+vue.surPrise=function(){ if(mode==='rythme'||bloque) return false; Son.init(); Guide.auto=null; vue.couche=null; vue.sel=null; majPad(); return true; };
+vue.surLache=function(nom){ Fx.energie=Math.min(1,Fx.energie+.07); apresCoup(nom,{main:true}); };
+vue.surGlisse=function(nom){ if(vue.surPrise()) coup(nom,{main:true}); };
+/* glisser à côté du cube, là où la vue revient toujours de face : un vrai glissement tourne le cube entier, comme les flèches */
+function pivotTourne(){ return vue.ressort&&(!Hors.type||Hors.type==='etape'||(Hors.type==='tuto'&&TUTO[Tuto.i].a==='rotation')); }
+vue.surPivot=function(dx,dy,vx,vy){ if(mode==='rythme'||bloque||!pivotTourne()) return; var h=Math.abs(dx)>=Math.abs(dy), d=h?dx:dy, v=h?vx:vy;
+  if(Math.abs(d)<60&&!(Math.abs(d)>24&&v*d>0&&Math.abs(v)>.35)) return;
+  if(!vue.surPrise()) return; var nom=ENTIER[h?(d<0?'g':'d'):(d<0?'h':'b')]; coup(nom,{main:true}); if(h&&Math.abs(d)>260) coup(nom,{main:true}); };
 vue.surTouche=function(e){ if(mode==='rythme'||bloque) return; Son.init(); Guide.auto=null; vue.couche=null;
   if(!e||(vue.sel&&vue.sel.p.join()===e.p.join()&&vue.sel.n.join()===e.n.join())){ vue.sel=null; } else { vue.sel={p:e.p.slice(),n:e.n.slice()}; Son.tic(); }
   majPad(); };
@@ -1644,7 +1685,8 @@ var Guide={ plan:[], auto:null, fleches:true, cherche:false, revele:'', etapeVue
       if(it.f&&FORM[it.f]) h+='<div class="formule-nom"><span>'+FORM[it.f][0]+'</span>'+(it.k?'<small>'+it.k+(it.k===1?'<sup>re</sup>':'<sup>e</sup>')+' fois</small>':'')+'</div>';
       if(cache) h+='<div class="cherche"><span>'+(it.f?'À toi de retrouver les gestes de la formule.':'À toi de trouver le geste.')+'</span><button class="bt" data-a="indice">Un indice</button></div>';
       else { h+='<div class="geste">'+typo(G[3]+(groupe[0][1]>1?', deux fois':'')+'.')+'</div>';
-        h+='<div class="puces">'+groupe.map(function(q,j){ return puce(q[0],q[1],j===0?'suivant':''); }).join('')+'</div>'; }
+        h+='<div class="puces">'+groupe.map(function(q,j){ return puce(q[0],q[1],j===0?'suivant':''); }).join('')+'</div>';
+        if(estRotation(it.m)) h+='<p class="cachee">'+typo('Glisse ton doigt <b>à côté du cube</b>, dans le sens de la flèche. Les boutons sous le cube marchent aussi.')+'</p>'; }
       vue.indice=mode==='guide'?{a:m.a,l:m.l,d:m.d,coul:TEINTE[G[2]],sombre:this.fleches&&!cache,sansFleche:!this.fleches||cache,fois:it.paire===1?2:1,v:it.v||null,b:it.b||null}:null; }
     $('coachTexte').innerHTML=h; $('coachBoutons').hidden=fini; $('coachSuite').hidden=fini; $('coachMelange').hidden=!fini; $('btMelangeG').hidden=fini;
     $('coachReste').textContent=fini?'':'encore '+P.length+' geste'+(P.length>1?'s':'');
@@ -2281,7 +2323,7 @@ var Feuille={ id:null, retour:null,
     h+=reglage('Son','Musique et bruitages.',choix('son',[['oui','Activé'],['non','Coupé']],Son.muet?'non':'oui'));
     h+=reglage('Effets visuels','« Calmes » retire les secousses, les flashs et les rayons.',choix('fx',[['fond','À fond'],['calme','Calmes']],Fx.calme?'calme':'fond'));
     h+=reglage('Vitesse des gestes','La vitesse à laquelle le cube tourne en modes libre et guidé.',choix('vitesse',[['lente','Lente'],['normale','Normale'],['rapide','Rapide']],REGL.vitesse));
-    h+=reglage('Glisser sur une case','Ce que fait ton doigt quand il glisse sur le cube. À côté du cube, il fait toujours pivoter la vue.',choix('glisse',[['rangee','Tourne la rangée'],['vue','Pivote la vue']],REGL.glisse));
+    h+=reglage('Glisser sur une case','Ce que fait ton doigt quand il glisse sur le cube. À côté du cube, ou avec un deuxième doigt, il fait toujours pivoter le cube entier.',choix('glisse',[['rangee','Tourne la rangée'],['vue','Pivote la vue']],REGL.glisse));
     h+=reglage('Repères sur les cases','Un symbole par couleur, pour mieux les distinguer.',choix('reperes',[['non','Non'],['oui','Oui']],REGL.reperes?'oui':'non'));
     if(navigator.vibrate) h+=reglage('Vibrations','Une petite vibration sur les flèches du mode rythme.',choix('vib',[['oui','Oui'],['non','Non']],REGL.vib?'oui':'non'));
     h+=reglage('Game over en mode rythme','Avec le game over, une barre de vie se vide à chaque flèche manquée. Sans, le morceau va toujours jusqu\'au bout.',choix('echec',[['oui','Avec'],['non','Sans']],REGL.echec));
@@ -2349,7 +2391,7 @@ var TUTO=[
  {t:'L\'autre façon : les flèches',x:'Tu peux aussi jouer en deux temps. <b>Touche une case</b>, sans glisser : elle s\'allume, et quatre petites flèches apparaissent autour d\'elle.',a:'case'},
  {t:'Choisis une flèche',x:'Sous le cube, il y a quatre grandes flèches. <b>Touches-en une</b> : la rangée de ta case part dans ce sens.',a:'geste',pad:1},
  {t:'Et on revient',x:'Ta case est restée allumée au même endroit : <b>touche la flèche opposée</b> pour remettre le cube en ordre.',a:'resolu',pad:1,annule:1},
- {t:'Tourner le cube entier',x:'<b>Touche la case allumée</b> pour l\'éteindre. Sans case choisie, les grandes flèches tournent le cube entier, sans rien mélanger. <b>Essaie une flèche.</b>',a:'rotation',pad:1},
+ {t:'Tourner le cube entier',x:'Pose ton doigt <b>à côté du cube</b> et glisse franchement : le cube entier tourne, sans rien mélanger. <b>Essaie !</b> Quand aucune case n\'est allumée, les grandes flèches font pareil.',a:'rotation',pad:1},
  {t:'Lire un geste',x:'Pour noter un geste, on écrit <b>une lettre</b> (la face qui tourne) et <b>une flèche</b> (le sens). Par exemple :',puces:['R','U'],y:'<b>D ↑</b> : la face de <b>D</b>roite monte. <b>H ←</b> : l\'étage du <b>H</b>aut part à gauche.',a:'suivant'},
  {t:'À toi : D ↑',x:'Sur la face de devant, pose ton doigt sur une case de la <b>colonne de droite</b> et glisse <b>vers le haut</b>.',puces:['R'],a:'R'},
  {t:'Puis H ←',x:'Sur la face de devant, pose ton doigt sur une case de la <b>rangée du haut</b> et glisse <b>vers la gauche</b>.',puces:['U'],a:'U'},
@@ -2362,7 +2404,7 @@ var TUTO=[
 var Tuto={ i:0, err:0, P:null, ref:[0,0],
   lance:function(){ Son.init(); Hors.entre('tuto','libre'); vue.etat=cubeNeuf(); vue.lacet=LACET0; vue.tangage=TANG0; vue.ressort=true; this.va(0); },
   va:function(i){ var S=TUTO[i]; this.i=i; this.err=0; this.P=S.plan?S.plan.slice():null; this.ref=[vue.lacet,vue.tangage]; jeu.dataset.tp=S.pad?'oui':'';
-    if(S.a==='case') vue.sel=null; vue.indice=null; this.montre(); this.affiche(); majPad(); if(i) Son.tic();
+    if(S.a==='case'||S.a==='rotation') vue.sel=null; vue.indice=null; this.montre(); this.affiche(); majPad(); if(i) Son.tic();
     if(S.a==='fin'){ jeu.dataset.tp=''; memo.tuto=true; vue.sel=null; vue.confetti(120); Son.fanfare(); feu(); sauver(); Succes.verifie(); majTuiles(); } },
   montre:function(){ var S=TUTO[this.i], n=this.P?this.P[0]:(this.err>=2&&GESTES[S.a]?S.a:null); if(!n) return; var m=mvt(n); vue.indice={a:m.a,l:m.l,d:m.d,coul:TEINTE[GESTES[n][2]],sombre:true}; },
   pas:function(){ var S=TUTO[this.i]; if(S.a==='glisse'){ if(Math.abs(vue.lacet-this.ref[0])+Math.abs(vue.tangage-this.ref[1])>.5) this.va(this.i+1); } else if(S.a==='case'){ if(vue.sel) this.va(this.i+1); } },
@@ -2371,7 +2413,7 @@ var Tuto={ i:0, err:0, P:null, ref:[0,0],
     if(o.annule){ this.montre(); return; }
     if(a==='fin') return;
     if(a==='geste'){ if(!rot) this.va(this.i+1); else bulle(S.pad?'Touche d\'abord une case, puis une flèche.':'Pose ton doigt sur une case du cube, puis glisse.',2400); }
-    else if(a==='rotation'){ if(rot) this.va(this.i+1); else this.faux('Éteins d\'abord la case : touche-la une fois.',nom); }
+    else if(a==='rotation'){ if(rot) this.va(this.i+1); else this.faux('Pas sur une case : pose ton doigt à côté du cube, puis glisse.',nom); }
     else if(a==='coach'){ if(nom===this.P[0]){ this.P.shift(); Fx.coup('98,224,138',.6); if(!this.P.length) this.va(this.i+1); else this.montre(); } else this.faux(rot?'Touche d\'abord une case de la rangée fléchée.':'Regarde bien les flèches dessinées sur le cube.',nom); }
     else if(GESTES[a]){ if(nom===a){ Fx.coup('98,224,138',.7); vue.punch=.6; this.va(this.i+1); } else this.faux(rot?'Touche d\'abord une case : on veut tourner une seule rangée.':'Ça, c\'était « '+GESTES[nom][0]+' '+GESTES[nom][1]+' ». On réessaie !',nom); }
     else if(!rot) this.faux(a==='suivant'?'Lis d\'abord l\'explication, puis touche « Suivant ».':a==='glisse'?'Pas sur le cube : pose ton doigt à côté, dans le vide.':'Sans glisser : touche simplement une case.',nom); },
@@ -2397,7 +2439,11 @@ Fx.init(); Fx.calme=memo.calme!=null?!!memo.calme:!!(window.matchMedia&&window.m
 if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); coups=memo.coups||0; chrono.cumul=memo.temps||0; melangeFait=!!memo.melange&&!estResolu(vue.etat); Panache.pts=Panache.vu=Panache.cible=memo.pts||0; $('grosScore').textContent=milliers(Panache.pts); }catch(e){ vue.etat=cubeNeuf(); } }
 Touches.charge(); majAideClavier(); Guide.cherche=!!memo.cherche; $('optCherche').checked=Guide.cherche; Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord(); majTuiles(); Succes.site(SUCCES.filter(function(S){ return memo.succes[S.id]; })); Succes.verifie();
 setInterval(function(){ if(enJeu&&mode!=='rythme'&&chrono.marche) $('temps').textContent=tempsTxt(tempsEcoule()); },500);
-(function boucle(t){ requestAnimationFrame(boucle); Fx.pas(t); if(!accueil.hidden) vitrine.pas(t); if(Feuille.id&&!$('demoCadre').hidden) demo.pas(t); if(Hors.type==='tuto') Tuto.pas();
+/* Pendant que l'élève fait défiler le texte, le décor et le cube immobile gardent leur image : tout le téléphone est pour le défilement. */
+var defile=-1e4; if(matchMedia('(pointer:coarse)').matches) [document.querySelector('.panneau'),accueil].forEach(function(z){ z.addEventListener('scroll',function(){ defile=performance.now(); },{passive:true}); });
+(function boucle(t){ requestAnimationFrame(boucle);
+  if(performance.now()-defile<180&&!Feuille.id&&(enJeu?mode!=='rythme'&&!vue.occupe()&&!vue.glisse&&!vue.rappel&&!vue.confettis.length&&!Fx.ondes.length&&Fx.secousse<.4:true)) return;
+  Fx.pas(t); if(!accueil.hidden) vitrine.pas(t); if(Feuille.id&&!$('demoCadre').hidden) demo.pas(t); if(Hors.type==='tuto') Tuto.pas();
   if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); Plus.pas(t); } })(performance.now());
 window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Plus:Plus,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
 </script>
