@@ -29,7 +29,7 @@ test("chaque album prépare toutes ses scènes, sans jamais refaire deux fois le
     const mine = all.filter((x) => arc.scenes.includes(x.of)), games = mine.map((x) => x.k.game.type); for (const s of arc.scenes) assert.ok(s.sketches.length, s.id);
     assert.ok(mine.length >= 28, `${arc.id} : de quoi travailler toute une année`); assert.ok(new Set(games).size >= 14, `${arc.id} : pas assez de façons de jouer`);
     // Un décor ne revient qu'une fois, et bien plus tard.
-    const places = mine.map((x) => x.k.stage.backdrop); places.forEach((p, i) => { const before = places.slice(0, i).lastIndexOf(p); assert.ok(places.filter((q) => q === p).length <= 2, `${arc.id} : ${p} sert trop souvent`); if (before >= 0) assert.ok(i - before >= 6, `${mine[i]!.k.id} : même lieu que ${mine[before]!.k.id}`); });
+    const places = mine.filter((x) => !x.k.sequel).map((x) => x.k.stage.backdrop), mine2 = mine.filter((x) => !x.k.sequel); places.forEach((p, i) => { const before = places.slice(0, i).lastIndexOf(p); assert.ok(places.filter((q) => q === p).length <= 2, `${arc.id} : ${p} sert trop souvent`); if (before >= 0) assert.ok(i - before >= 6, `${mine2[i]!.k.id} : même lieu que ${mine2[before]!.k.id}`); });
     // Jamais un pouvoir à chaque niveau : après un bloc nouveau, au moins deux niveaux pour s'en servir.
     const powers = mine.flatMap((x, i) => (x.k.new_block ? [i] : [])); for (let i = 1; i < powers.length; i++) { const gap = powers[i]! - powers[i - 1]! - 1 + (mine[powers[i]!]!.of === mine[powers[i - 1]!]!.of ? 0 : 1); assert.ok(gap >= 2, `${mine[powers[i]!]!.k.id} : un pouvoir trop tôt après ${mine[powers[i - 1]!]!.k.id}`); }
     assert.ok(powers.length * 3 <= mine.length, `${arc.id} : trop de pouvoirs pour si peu de niveaux`);
@@ -204,4 +204,37 @@ test("chaque bloc nouveau a son nom de pouvoir, et le contrôle refuse les étap
   says((x) => { const k = lvl(x); k.warmups[1].solution_ast = structuredClone(k.solution_ast); }, /n'arrive qu'à la dernière étape/); says((x) => { const k = lvl(x), own = k.solution_ast.scripts[0]; own.body = [own.body[0].body[0], ...own.body]; }, /stock de « un bond »/);
   says((x) => { lvl(x).twist.who = "personne"; }, /personnage inconnu/); says((x) => { lvl(x).warmups[0].validation_rules.cases[0].goals[0].zone = "drapeau-2"; }, /étape 1/);
   const shippedLvl = shipped(content).arcs.flatMap((a) => a.scenes).flatMap((s) => s.sketches).find((k) => k.warmups)!; assert.ok(shippedLvl.warmups!.every((w) => !w.solution_ast.scripts.length), "les solutions des étapes ne partent pas avec le jeu");
+});
+
+test("l'échelle : une idée se lit, se complète, puis s'écrit seul, dans chaque album", async () => {
+  const { notionsOf, VALUE_IN, CALC_IN, BOX_LOOP, SCRIPTS } = await import("../src/content/ladder-check.ts");
+  type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), drop = (x: Bank, scene: string, ...ids: string[]) => { const s = x.scene(scene) as any; s.sketches = s.sketches.filter((k: any) => !ids.includes(k.id)); };
+  // Un geste n'est pas un bloc : glisser « réponse » dans « dire », c'est une idée à part entière.
+  const of = (id: string) => notionsOf(all.find((x) => x.k.id === id)!.k.solution_ast, true);
+  assert.ok(of("talkie").has(VALUE_IN) && !of("talkie").has(CALC_IN)); assert.ok(of("pourboire").has(CALC_IN)); assert.ok(of("pompes").has(BOX_LOOP)); assert.ok(of("chacun-sa-croix").has(SCRIPTS));
+  // Chaque album a ses niveaux « il manque une case », et aucun ne demande autre chose que de remplir des cases.
+  for (const arc of content.arcs.slice(1)) assert.ok(all.some((x) => arc.scenes.includes(x.of) && x.k.game.type === "compléter"), arc.id);
+  for (const { k } of all) if (k.game.type === "compléter") assert.ok(JSON.stringify(k.starter_ast).includes("null") && !JSON.stringify(k.solution_ast).includes("null"), k.id);
+  // Sans le barreau du milieu, le contrôle refuse le niveau d'écriture qui suit.
+  says((x) => drop(x, "4e-02", "pourboire"), /code-tournant : l'élève doit écrire seul un calcul glissé dans une case, sans l'avoir complété avant/);
+  says((x) => drop(x, "4e-03", "tableau-score"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir complété avant/);
+  says((x) => drop(x, "4e-03", "tableau-score", "guichet-musee"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir lu ni complété avant/);
+  says((x) => drop(x, "5e-01", "chacun-sa-croix"), /danse-crabe : l'élève doit écrire seul deux scripts à la fois/);
+  says((x) => drop(x, "3e-02", "pompes"), /decollage : l'élève doit écrire seul une boîte qui change dans une boucle/);
+  // Un niveau en étapes amène lui-même son idée ; redevenu un niveau ordinaire, il en demande deux d'un coup.
+  says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "echo"); delete k.warmups; delete k.twist; delete k.late; }, /echo : deux idées à écrire pour la première fois dans le même niveau/);
+  // « La case vide » : rien d'autre ne change entre le départ et la solution.
+  says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "haut-parleur"); k.starter_ast.scripts[0].body[0].args.question = "Qui ?"; }, /une à trois cases vides, et rien d'autre ne change/);
+});
+
+test("on trace une figure sur un sol vu de haut, jamais le long d'un mur", () => {
+  type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), pick = (x: Bank, scene: string, id: string) => (x.scene(scene) as any).sketches.find((k: any) => k.id === id);
+  const above = new Set(content.rules.backdrops.filter((b) => b.from_above).map((b) => b.id)); let n = 0;
+  for (const { k } of all) if (k.validation_rules.cases[0]!.goals.some((g) => g.type === "path" && g.drawing)) { n++; assert.ok(above.has(k.stage.backdrop), `${k.id} : ${k.stage.backdrop}`); }
+  assert.ok(n >= 7, "des tracés dans chaque album");
+  says((x) => { pick(x, "4e-05", "cadre").stage.backdrop = "escalier"; }, /cadre : on trace une figure en marchant sur un sol vu de haut/);
+  // La suite garde le lieu, et ce qui y a été peint ; ailleurs, c'est une redite.
+  const next = all.find((x) => x.k.id === "panneau-danger")!.k; assert.ok(next.sequel && next.stage.inked?.length === 1);
+  says((x) => { delete pick(x, "4e-05", "panneau-danger").sequel; }, /même lieu que « Le logo sur le toit »/);
+  says((x) => { pick(x, "4e-05", "plan-conduit").sequel = true; }, /`sequel` : la suite se joue dans le lieu du niveau juste avant/);
 });

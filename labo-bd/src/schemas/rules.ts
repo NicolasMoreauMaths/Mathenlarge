@@ -51,6 +51,8 @@ export const Rules = z.strictObject({
     /** Haut du sol, en centièmes de la hauteur. Un personnage qui attend au-dessus est posé sur une estrade. 100 : tout est sol. */
     floor: z.number().min(0).max(100).optional(),
     /** L'habillage des pistes graduées dans ce décor : un marquage qui a l'air d'en faire partie. `paint` : sa couleur, `ink` : celle des nombres. */
+    /** Un sol vu de haut, bien droit : on peut y tracer des figures en marchant. */
+    from_above: z.boolean().optional(),
     track: z.strictObject({ skin: z.enum(TRACK_SKINS), paint: z.string().regex(/^#[0-9a-f]{6}$/), ink: z.string().regex(/^#[0-9a-f]{6}$/) }).optional(),
   })).min(1),
   challenges: ChallengeWords,
