@@ -96,7 +96,7 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
       const words = blockWords(key);
       // En course-poursuite, on touche directement le lieu, sur la scène.
       if (chasing) { const z = scene.stage.zones.find((x) => x.id === key.args?.target)!, el: HTMLButtonElement = h("button", { type: "button", class: "cible", "aria-label": words, onclick: (e: Event) => { e.stopPropagation(); press(key, el); } }); stage.pin(el, z.x, z.y, Math.max(z.w, z.h) + 34); return el; }
-      const el: HTMLButtonElement = h("button", { type: "button", class: "touche-tele", style: { "--touche": `url(${tool(`touche-${i % 5}` as "touche-0")})` }, title: `Touche ${i + 1}`, onclick: () => press(key, el) }, h("i", null, pictogram(key)), h("span", null, tidyText(words))); return el;
+      const el: HTMLButtonElement = h("button", { type: "button", class: "touche-tele", style: { "--touche": `url(${tool(`touche-${i % 5}` as "touche-0")})` }, title: `Touche ${i + 1}`, "aria-label": words, onclick: () => press(key, el) }, h("i", null, pictogram(key)), h("span", null, tidyText(key.op === "broadcast" ? String(key.args?.message) : words))); return el;
     });
     if (game.type === "piloter") reserve.append(h("h2", null, h("img", { src: tool("robot"), alt: "" }), "Télécommande"), h("div", { class: "boitier-tele" }, keys), back);
     if (!aiming) desk.key = (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = Number(e.key); if (k >= 1 && k <= keys.length) { keys[k - 1]!.click(); return true; } if (e.key === "Backspace" && !chasing) { back.click(); return true; } };

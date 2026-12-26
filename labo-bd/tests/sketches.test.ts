@@ -1,10 +1,12 @@
 // Les esquisses : jamais deux fois le même niveau, une nouveauté à la fois, et plusieurs bonnes réponses acceptées.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chase, judge, pathOf } from "../src/engine/judge.ts";
+import { chase, judge, pathOf, playCase, sameInk } from "../src/engine/judge.ts";
 import { newProfile, readProfile, recordSketch, saveDraft, readDraft, type Profile } from "../src/engine/profile.ts";
 import { launch, newSession, withScript, type Session, type Summary } from "../src/engine/session.ts";
-import { isRemote, isSketchOpen, nextSketch, pressed, putTrap, sketchId, sketchScene, solvedScene, without } from "../src/engine/sketches.ts";
+import { bundle, changes, fold, isRemote, isSketchOpen, leftOver, nextSketch, pieces, pressed, putAnswers, putTrap, sketchId, sketchScene, solvedScene, unfold, without } from "../src/engine/sketches.ts";
+import { filmed, interrogate, quizOf, still } from "../src/engine/tables.ts";
+import { shipped } from "../src/scripts/build.ts";
 import type { Ast, Scene } from "../src/schemas/index.ts";
 import { errorsAfter } from "./broken.ts";
 import { allScenes, ast, b, content, costume, flag, move, sayf, wait } from "./kit.ts";
@@ -16,14 +18,20 @@ const duo = (a: Parameters<typeof flag>[1][], other: string, c: Parameters<typeo
 const summary = (id: string, failed_attempts = 0): Summary => { const { of, k } = get(id), s = solvedScene(of, k), n = newSession(s, "pixelle", 1), q: Session = { ...n, phase: "workshop", failed_attempts, investigation: { ...n.investigation, unlocked: true } }, r = launch(s, withScript(q, k.solution_ast), content.rules); return (r.ready && r.summary) || assert.fail(id); };
 const done = (p: Profile, id: string, fails = 0) => recordSketch(p, sketchId(get(id).of, get(id).k), summary(id, fails));
 
+/** Le script est déjà juste : c'est la réponse de l'élève qui compte. */
+const READ = new Set(["crocheter", "ranger", "calculer", "aiguiller"]);
 /** Le script du décor reste en place : on ne remplace que celui de l'élève. */
 const among = (id: string, ...x: Parameters<typeof flag>[1][]): Ast => ({ scripts: get(id).k.starter_ast.scripts.map((s) => (s.locked ? s : { ...s, body: x as never })) });
 
-test("l'album de 6e prépare chacune de ses scènes, sans jamais refaire deux fois le même niveau", () => {
-  const album = content.arcs[0]!, games = all.map((x) => x.k.game.type); for (const s of album.scenes) assert.ok(s.sketches.length, s.id);
-  assert.ok(all.length >= 15); assert.equal(new Set(all.map((x) => x.k.title)).size, all.length); assert.equal(new Set(all.map((x) => x.k.stage.backdrop)).size, all.length, "un lieu différent à chaque fois");
-  assert.ok(new Set(games).size >= 11); for (let i = 1; i < games.length; i++) assert.notEqual(games[i], games[i - 1], all[i]!.k.title);
-  assert.equal(new Set(all.map((x) => x.k.idea)).size, all.length); assert.ok(isRemote(all[0]!.k), "on commence par jouer, pas par assembler"); assert.equal(all[1]!.k.par_block_count, 2, "puis un seul bloc à poser");
+test("chaque album prépare toutes ses scènes, sans jamais refaire deux fois le même niveau", () => {
+  const only = (list: unknown[], what: string) => assert.equal(new Set(list).size, list.length, what);
+  for (const arc of content.arcs) {
+    const mine = all.filter((x) => arc.scenes.includes(x.of)), games = mine.map((x) => x.k.game.type); for (const s of arc.scenes) assert.ok(s.sketches.length, s.id);
+    assert.ok(mine.length >= 15, arc.id); only(mine.map((x) => x.k.stage.backdrop), "un lieu différent à chaque fois"); assert.ok(new Set(games).size >= 11, `${arc.id} : pas assez de façons de jouer`);
+    for (let i = 1; i < games.length; i++) assert.notEqual(games[i], games[i - 1], mine[i]!.k.title);
+  }
+  only(all.map((x) => x.k.title), "titres"); only(all.map((x) => x.k.idea), "idées"); only(all.map((x) => x.k.id), "noms");
+  assert.ok(isRemote(all[0]!.k), "on commence par jouer, pas par assembler"); assert.equal(all[1]!.k.par_block_count, 2, "puis un seul bloc à poser");
 });
 
 test("plusieurs bonnes façons de réussir une esquisse", () => {
@@ -41,7 +49,7 @@ test("les erreurs attendues ratent, avec une explication", () => {
   const cry = sayf("SURPRISE !"), open = costume("ouverte"); loses("anniversaire", among("anniversaire", cry, open, wait(3)), among("anniversaire", open, wait(3), cry), among("anniversaire", wait(3), cry, open)); wins("anniversaire", among("anniversaire", wait(3), open, cry));
   loses("deux-boutons", hero(fly("bouton-a")), duo([fly("bouton-a")], "phylactere", [fly("bouton-a")])); loses("concert", hero(wait(2), sayf("LAAA !", 1), wait(4), sayf("LAAA !", 1)), hero(wait(1), sayf("LAAA !", 1), wait(4), sayf("LAAA !", 1)));
   loses("la-blague", duo([sayf("Toc toc !"), sayf("C'est moi !")], "croquis", [sayf("Qui est là ?")]), hero(sayf("Un"), sayf("Deux"), sayf("Trois")));
-  for (const { s, k } of all) { const a = judge(s, k.starter_ast, content.rules); assert.notEqual(a.outcome, "success", k.id); assert.ok(a.structure.length || a.cases[0]!.feedback.length || a.cases[0]!.blocked_text, `${k.id} : raté sans explication`); }
+  for (const { s, k } of all.filter((x) => !READ.has(x.k.game.type))) { const a = judge(s, k.starter_ast, content.rules); assert.notEqual(a.outcome, "success", k.id); assert.ok(a.structure.length || a.cases[0]!.feedback.length || a.cases[0]!.blocked_text, `${k.id} : raté sans explication`); }
 });
 
 test("intrus, suspects, piège : une seule réponse est la bonne", () => {
@@ -81,5 +89,52 @@ test("le contrôle du contenu refuse les redites et les esquisses abîmées", ()
   says((x) => { const k = at(x, "6e-01", 3); k.game = { type: "programmer" }; }, /se joue comme « Premier mot »/);
   says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 3); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
   says((x) => { delete at(x, "6e-01", 1).new_block; }, /annonce-le/); says((x) => { at(x, "6e-02").stage.zones[0].w = 90; }, /garder la taille/); says((x) => { at(x, "6e-01").stage.zones[0].art = "6e-01-kiosque/tresor"; }, /pas dessiné|dessiné nulle part/);
-  says((x) => { at(x, "6e-02").game.x = 120; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07").game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
+  says((x) => { at(x, "6e-02").game.x = 120; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 1).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
+});
+
+test("plier et déplier : la boucle ne prend que ce qui se répète vraiment", () => {
+  const x = [move(10), wait(1), move(10), wait(1), move(10)]; assert.deepEqual(fold(x, 0, 1, 2), [b("repeat", { times: 2 }, { body: [move(10), wait(1)] }), move(10)]); assert.equal(fold(x, 0, 1, 3), null); assert.equal(fold(x, 0, 1, 1), null); assert.deepEqual(unfold(fold(x, 0, 1, 2)!, 0), x);
+  const a = get("machine-danser").k.starter_ast, made = bundle(a, 0, 3, "danser")!; assert.equal(judge(get("machine-danser").s, made, content.rules).outcome, "success"); assert.notEqual(result("machine-danser", bundle(a, 0, 1, "danser")!), "success", "un motif trop court ne raccourcit pas assez"); assert.equal(bundle(a, 0, 4, "danser"), null, "ce motif-là ne revient pas");
+});
+
+test("en kit : la boîte se vide pièce par pièce, et chaque ordre faux se voit", () => {
+  for (const { k } of all) if (k.game.type === "assembler") { assert.equal(leftOver(k.kit!, k.starter_ast).length, k.kit!.length, k.id); assert.equal(leftOver(k.kit!, k.solution_ast).length, 0, k.id); assert.equal(pieces(k.solution_ast).length, k.kit!.length, k.id); }
+  wins("colis-en-kit", among("colis-en-kit", wait(4), move(160), move(160), sayf("Livraison !"))); loses("colis-en-kit", among("colis-en-kit", move(160), move(160), wait(4), sayf("Livraison !")), among("colis-en-kit", move(160), wait(4), sayf("Livraison !"), move(160)));
+});
+
+test("une panne : une seule case à changer, jamais plus", () => {
+  for (const { k } of all) if (k.game.type === "dépanner") assert.equal(changes(k.starter_ast, k.solution_ast), 1, k.id);
+  assert.equal(changes(hero(move(10)), hero(move(20))), 1); assert.equal(changes(hero(move(10), wait(1)), hero(move(20), wait(2))), 2); assert.equal(changes(hero(move(10)), hero(wait(10))), null);
+});
+
+test("les machines répondent, et un seul suspect répond comme elles", () => {
+  const { s, k } = get("tirelire"), g = k.game; assert.ok(g.type === "interroger" && g.scripts); assert.deepEqual([[3], [3, 5], [3, 5, 2]].map((x) => interrogate(s, g.machine, x, content.rules).out), ["3", "8", "10"], "elle se souvient"); assert.ok(interrogate(s, g.machine, [3, 5], content.rules).skip > 0);
+  for (const x of all) { const q = x.k.game; if ((q.type === "interroger" || q.type === "stopper") && q.scripts) assert.equal(q.scripts.filter((a) => judge(x.s, a, content.rules).outcome === "success").length, 1, x.k.id); }
+});
+
+test("serrures : la bonne réponse ouvre, les autres non, et elle ne part pas avec le jeu", () => {
+  const opens = (id: string, v: string | number) => { const { of, k } = get(id), t = sketchScene(of, k); putAnswers(t, [v]); return judge(t, k.starter_ast, content.rules).outcome === "success"; };
+  assert.deepEqual([...Array(41).keys()].filter((n) => opens("portier", n)), [14]); for (const w of ["BALLE", "BELLE", "BULLE"]) assert.ok(opens("mot-cache", w), `${w} convient aussi`); for (const w of ["TABLE", "BOIRE", "BAL"]) assert.ok(!opens("mot-cache", w), w);
+  for (const { k, s, of } of all) if (k.game.type === "crocheter") { assert.equal(judge(solvedScene(of, k), k.starter_ast, content.rules).outcome, "success", k.id); assert.notEqual(judge(s, k.starter_ast, content.rules).outcome, "success", `${k.id} s'ouvre tout seul`); }
+  for (const a of shipped(content).arcs) for (const x of a.scenes) for (const k of x.sketches) { assert.equal(k.solution_ast.scripts.length, 0); if (k.game.type === "crocheter") assert.deepEqual(k.game.answers, []); if (k.game.type === "piège") assert.deepEqual([k.game.x, k.game.y], [0, 0]); }
+});
+
+test("jouer l'ordinateur : une question par calcul, et la scène ne montre jamais la réponse d'avance", () => {
+  for (const { s, k } of all) if (k.game.type === "calculer") {
+    const c = playCase(s, k.solution_ast, s.validation_rules.cases[0]!, content.rules), tape = { opening: c.opening, events: c.events }, list = quizOf(k.solution_ast, c.events, c.opening.variables as Record<string, string | number>); assert.ok(list.length >= 3 && list.length <= 9, `${k.id} : ${list.length} questions`);
+    for (const q of list) if (q.kind === "box") assert.equal(String(still(tape, q.at).view.variables[q.name]), q.old, `${k.id} : la boîte ${q.name} montre déjà la réponse`);
+  }
+});
+
+test("planches en vrac : deux cases ne sont jamais pareilles", () => { for (const { s, k } of all) if (k.game.type === "ranger") { const f = filmed(s, k.solution_ast, k.game.frames, content.rules); assert.equal(new Set(f).size, f.length, k.id); } });
+
+test("un dessin se juge à l'encre, pas au sens du trait", () => {
+  const L: [number, number][] = [[0, 0], [0, 80], [80, 80]]; assert.ok(sameInk(L, [...L].reverse())); assert.ok(sameInk([[0, 0], [0, 80], [0, 0], [0, 80], [80, 80]], L), "repasser ne gêne pas"); assert.ok(!sameInk(L.slice(0, 2), L) && !sameInk([...L, [80, 0]], L)); assert.ok(!sameInk([[0, 0]], L));
+  wins("initiale", hero(move(80), move(80), look(180), move(200), look(90), move(160))); loses("initiale", hero(move(160), look(180), move(200)), hero(look(180), move(200)));
+  const { k } = get("fenetre"), other = structuredClone(k.solution_ast); for (const x of other.scripts) if (!x.locked) x.body = [b("repeat", { times: 4 }, { body: [b("call_block", { block: "carré" }), b("turn_left", { degrees: 90 })] })]; assert.equal(result("fenetre", other), "success", "tourner à gauche donne la même fenêtre");
+});
+
+test("tri, duel et devinette : la règle tient pour tous les cas, pas seulement le premier", () => {
+  for (const id of ["tri-colis", "le-tri", "douze-jetons", "pierre-feuille", "devine", "sonde", "trieuse"]) assert.ok(get(id).s.validation_rules.cases.length >= 2, id);
+  const say = (n: number) => sayf(String(n)), nim = (x: Parameters<typeof flag>[1]) => hero(b("repeat", { times: 3 }, { body: [b("ask", { question: "?" }), x] })); loses("douze-jetons", nim(say(1)), nim(say(3)), nim(b("say_for", { text: { op: "answer" }, seconds: 1 })));
 });

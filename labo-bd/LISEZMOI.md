@@ -75,7 +75,7 @@ Les coordonnées se lisent sur le repère, on ne les dicte pas.
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Pour l'instant, seul l'album de 6e en a.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 72 en tout.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -92,14 +92,33 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 | `régler` | il ne change que les nombres |
 | `inventer` | pas de bonne réponse : il invente |
 | `poursuivre` | tour par tour, il devine où l'autre va aller |
+| `viser` | il règle x et y, et tire |
+| `plier` | il replie dans une boucle ce qui se répète |
+| `fabriquer` | il range un motif dans un bloc à lui |
+| `rythmer` | il compose une boucle de batterie, à l'oreille |
+| `interroger` | il donne des nombres à une machine et devine son calcul ou son script |
+| `crocheter` | il lit le script d'une serrure et trouve ce qu'elle attend |
+| `calculer` | il joue l'ordinateur : il dit ce que devient chaque boîte |
+| `aiguiller` | il lit une règle et trie les arrivants à la main |
+| `câbler` | il relie chaque message au script qui l'attend |
+| `ranger` | il remet les cases d'une planche dans l'ordre du script |
+| `dessiner` | il programme une plume pour repasser sur les pointillés |
+| `dépanner` | tout est écrit, une seule case est fausse |
+| `assembler` | il remonte un script en pièces détachées (`kit`) |
+| `duel` | son script doit battre l'autre à chaque manche |
+| `stopper` | il arrête une machine à la main, puis choisit le capteur qui le fait mieux que lui |
 
 - `content/sketch-check.ts` refuse : deux fois le même lieu dans un album, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
   les mêmes blocs, deux blocs nouveaux d'un coup, une mission qui dicte la solution, et une grande scène qui demande un bloc jamais rencontré avant.
-- `ui/desk.ts` : les tables de jeu qui remplacent l'éditeur (`piloter`, `poursuivre`, `intrus`, `piège`, `détective`). Les autres gardent
+- `ui/desk.ts` et `ui/tables.ts` : les tables de jeu qui remplacent l'éditeur. Leur calcul (réponses d'une machine, questions, images d'une planche)
+  est dans `engine/tables.ts`, sans écran. `programmer`, `imiter`, `réparer`, `duo`, `régler`, `inventer`, `dessiner`, `dépanner`, `assembler` et `duel` gardent
   `ui/editor.ts`, avec `touch` (tout, l'ordre seulement, les nombres seulement) et `secret` (le script du modèle à imiter). `ui/reel.ts` joue un film
   ou un seul bloc sans quitter l'atelier.
 - La règle de chaque façon de jouer est dans `rules.json` (`sketches.games`). Elle s'affiche la première fois, puis avec le bouton « ? ».
 - Une zone peut emprunter son dessin à n'importe quelle grande scène (`art`), à la même taille. Aucune image à refaire.
+- Un dessin (`path` avec `drawing`) se juge à l'encre : le sens du trait et le point de départ sont libres. Un piège doit pardonner une demi-dalle d'écart.
+- Les réponses (`solution_ast`, place d'un piège, clé d'une serrure) ne partent pas dans la page publiée (`shipped`).
+- `audio.json` › `words` : les mots qui ont leur propre bruit quand on les dit (« POUM ! »).
 - `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
 - Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
 

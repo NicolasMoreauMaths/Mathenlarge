@@ -94,6 +94,8 @@ export const AudioFile = z.strictObject({
   drum_kit: z.strictObject({ kick: Layers, snare: Layers, clap: Layers, hat: Layers, open: Layers }),
   cues: z.record(z.enum(CUES), z.strictObject({ kind: z.enum(["jingle", "sfx"]), id: Id })),
   events: z.partialRecord(z.enum(EVENT_SOUNDS), z.enum(CUES)),
+  /** Des mots qui ont leur propre bruit quand un personnage les dit, avec ou sans « ! ». */
+  words: z.record(z.string().regex(/^[A-ZÀ-Ü]+$/), z.enum(CUES)),
   /** Fond sonore de chaque décor. */
   backdrops: z.record(Id, Id),
   themes: z.array(Theme).min(1), jingles: z.array(Jingle).min(1), sfx: z.array(Sfx).min(1), ambiences: z.array(Ambience).min(1),
