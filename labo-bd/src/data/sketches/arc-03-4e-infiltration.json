@@ -763,6 +763,7 @@
       "stage": {
         "backdrop": "salle-code",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Phylactère, dans l'oreillette", "question": "Chef, le mot de passe ?"},
         "actors": [
           {
             "id": "hero",
@@ -1076,6 +1077,7 @@
       "stage": {
         "backdrop": "bureau-gommeur",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "Quel nombre affiche le digicode ?"},
         "actors": [
           {
             "id": "hero",
@@ -1179,6 +1181,7 @@
       "stage": {
         "backdrop": "rail",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Le groupe suivant"},
         "actors": [
           {
             "id": "croquis",
@@ -1283,7 +1286,10 @@
       "hints": ["Le nombre de voyageurs s'affiche sur la scène. Remplace « réponse » par ce nombre, puis fais le calcul."],
       "par_block_count": 4,
       "verdicts": {
-        "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Billets vendus ! Le train, lui, aura du retard."}], "onomatopoeia": {"text": "DING !", "style": "eclair"}},
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Billets vendus ! Le train, lui, aura du retard."}],
+          "onomatopoeia": {"text": "DING !", "style": "eclair"}
+        },
         "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "À ce prix-là, ils iront à pied."}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
       },
       "new_block": "multiply"
@@ -1297,6 +1303,7 @@
       "stage": {
         "backdrop": "atelier-gadgets",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"question": "Combien de skateboards ?"},
         "actors": [
           {
             "id": "croquis",
@@ -1537,6 +1544,7 @@
       "stage": {
         "backdrop": "hall-labo",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Derrière la porte", "question": "Le mot de passe ?"},
         "actors": [
           {
             "id": "croquis",
@@ -1789,6 +1797,7 @@
       "stage": {
         "backdrop": "vestiaire",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Celui qui passe"},
         "actors": [
           {
             "id": "portique",
@@ -2133,11 +2142,126 @@
       }
     },
     {
+      "id": "beignets",
+      "game": {"type": "programmer"},
+      "title": "Les beignets de Brutus",
+      "mission": "La boîte « beignets » change chaque jour. Brutus en avale 2 de plus, puis annonce son total.",
+      "new_block": "change_variable",
+      "idea": "« Ajouter à » part de ce que la boîte contient déjà : le même script marche tous les jours.",
+      "warmups": [
+        {
+          "mission": "Brutus a déjà mangé 4 beignets ce matin. Il en avale 2 de plus, puis annonce son total.",
+          "cheer": "Le compte est bon. Mais c'est toi qui as fait l'addition, pas Brutus.",
+          "solution_ast": {"scripts": [{"id": "brutus-script", "actor": "brutus", "hat": {"op": "when_flag"}, "body": [{"op": "say_for", "args": {"text": "6", "seconds": 2}}]}]},
+          "validation_rules": {
+            "time_limit": 20,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "Ce matin : déjà 4 beignets",
+                "setup": {"variables": {"beignets": 4}},
+                "goals": [{"type": "said", "actor": "brutus", "text": "6", "feedback": "Ce n'est pas le bon total. Combien en avait-il déjà mangé, et combien en plus ?"}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["say_for"], "min": 1, "feedback": "Brutus doit annoncer son total."}]
+          },
+          "hints": ["La boîte « beignets », en haut de la scène, dit combien il en a déjà mangé. Le total, c'est toi qui le calcules."]
+        }
+      ],
+      "twist": {"who": "brutus-cadenas", "text": "Demain, j'en aurai déjà mangé 9. Après-demain, un seul, promis. Tu réécris mon script tous les matins ?", "word": "ET DEMAIN ?"},
+      "late": ["change_variable", "variable"],
+      "stage": {
+        "backdrop": "quai-listes",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 40,
+            "y": -100,
+            "direction": -90,
+            "costume": "pause",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "beignets", "initial": 4, "note": "Les beignets que Brutus a déjà mangés aujourd'hui."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "say_for", "change_variable", "variable"],
+      "starter_ast": {"scripts": [{"id": "brutus-script", "actor": "brutus", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "change_variable", "args": {"variable": "beignets", "delta": 2}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "beignets"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Aujourd'hui : déjà 4 beignets",
+            "setup": {"variables": {"beignets": 4}},
+            "goals": [{"type": "said", "actor": "brutus", "text": "6", "feedback": "Aujourd'hui, le total n'est pas bon. Que contient la boîte après les 2 beignets ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Demain : déjà 9 beignets",
+            "setup": {"variables": {"beignets": 9}},
+            "goals": [{"type": "said", "actor": "brutus", "text": "11", "feedback": "Demain, Brutus en aura mangé 9 avant d'arriver : il annonce un nombre appris par cœur !"}]
+          },
+          {
+            "id": "essai-3",
+            "label": "Après-demain : un seul",
+            "setup": {"variables": {"beignets": 1}},
+            "goals": [{"type": "said", "actor": "brutus", "text": "3", "feedback": "Après-demain, la boîte ne contient que 1 au départ. Le total annoncé est faux."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["change_variable"], "min": 1, "feedback": "La boîte n'a pas bougé : les 2 beignets de plus n'y sont pas."}]
+      },
+      "hints": ["Ton nouveau pouvoir change ce que la boîte contient. De combien, ici ?", "Pour annoncer le total, n'écris pas un nombre : un bloc rond sait lire la boîte."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Le compte est juste tous les jours. Demain, j'arrête. Enfin, après-demain."}],
+          "onomatopoeia": {"text": "MIAM !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Ce total est faux. Et j'ai encore faim."}],
+          "onomatopoeia": {"text": "BURP !", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "cerveau",
       "game": {"type": "calculer"},
       "title": "Dans la tête de Croquis",
       "mission": "Croquis surveille le trésor pendant que Rature se sert. Dis ce que la boîte contient à chaque étape.",
-      "new_block": "change_variable",
       "idea": "« Ajouter à » part de ce qu'il y a déjà dans la boîte. Avec un nombre négatif, on enlève.",
       "stage": {
         "backdrop": "cave",
@@ -2236,9 +2360,9 @@
     },
     {
       "id": "recette",
-      "game": {"type": "programmer"},
+      "game": {"type": "dépanner"},
       "title": "La recette du jour",
-      "mission": "Papi a vendu pour 15 €, puis Rature lui a chipé 8 €. Mets la boîte « caisse » à jour, et annonce le total !",
+      "mission": "Papi a vendu pour 15 €, puis Rature lui a chipé 8 €. Sa caisse annonce trop : une seule case est fausse !",
       "idea": "« Ajouter à » part de ce que la boîte contient déjà. Avec un nombre négatif, on enlève.",
       "stage": {
         "backdrop": "rue-kiosque",
@@ -2288,7 +2412,20 @@
         "reactions": []
       },
       "available_blocks": ["when_flag", "change_variable", "variable", "say_for"],
-      "starter_ast": {"scripts": [{"id": "papi-script", "actor": "papi", "hat": {"op": "when_flag"}, "body": []}]},
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "change_variable", "args": {"delta": 15, "variable": "caisse"}},
+              {"op": "change_variable", "args": {"delta": 8, "variable": "caisse"}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "caisse"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
       "solution_ast": {
         "scripts": [
           {
@@ -2311,7 +2448,7 @@
             "label": "La scène telle qu'elle est",
             "setup": {},
             "goals": [
-              {"type": "variable", "name": "caisse", "equals": 27, "feedback": "Le compte n'y est pas. Pars de ce que la boîte contient déjà, puis ajoute et enlève."},
+              {"type": "variable", "name": "caisse", "equals": 27, "feedback": "Le compte n'y est pas. Suis la boîte « caisse » bloc après bloc : où déraille-t-elle ?"},
               {"type": "said", "actor": "papi", "text": "27", "feedback": "Papi n'a pas annoncé ce qu'il reste dans sa caisse."}
             ]
           }
@@ -2322,8 +2459,8 @@
         ]
       },
       "hints": [
-        "« Ajouter à » part de ce qu'il y a déjà dans la boîte : regarde-la, en haut de la scène.",
-        "Pour enlever, ajoute un nombre négatif : tape le signe « − » avant le nombre."
+        "Lance la scène, et suis la boîte « caisse », en haut : après quel bloc le compte déraille-t-il ?",
+        "Quand on te chipe de l'argent, la boîte doit baisser. Quel nombre fait baisser, avec « ajouter » ?"
       ],
       "par_block_count": 4,
       "verdicts": {
@@ -2841,7 +2978,7 @@
       "id": "reaction-chaine",
       "game": {"type": "câbler"},
       "title": "La machine à goûter",
-      "mission": "La bille part de {hero}, passe par Croquis, puis Rature, et réveille Papi. Branche tout !",
+      "mission": "La bille part de {hero}, passe par Croquis, puis Rature, et réveille Papi. Branche ces trois scripts.",
       "new_block": "when_receive",
       "idea": "« Envoyer » lance un message. « Quand je reçois » attend ce message-là, et aucun autre.",
       "punchline": {"gag": "ressort", "on": "rature"},

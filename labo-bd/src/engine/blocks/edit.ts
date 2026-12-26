@@ -45,7 +45,7 @@ export function menuChoices({ scene }: Bench, script: Pick<Script, "actor" | "ha
 export function newPiece(bench: Bench, op: string, script: Pick<Script, "actor" | "hat">, ast: Ast, given: Record<string, Expr> = {}): Piece {
   const def = definition(bench, op);
   if (!def || def.shape === "hat") throw new Error(`« ${op} » n'est pas un bloc à poser`);
-  const args = Object.fromEntries(def.params.map((p) => [p.name, given[p.name] ?? p.default ?? menuChoices(bench, script, p, ast)[0]?.value ?? null]));
+  const args = Object.fromEntries(def.params.map((p) => [p.name, given[p.name] ?? (op === "ask" && p.name === "question" ? bench.scene.stage.reply?.question : undefined) ?? p.default ?? menuChoices(bench, script, p, ast)[0]?.value ?? null]));
   const base = { op, ...(def.params.length ? { args } : {}) };
   if (def.shape === "reporter" || def.shape === "boolean") return { kind: "value", node: base };
   const custom = op === "call_block" ? ast.scripts.find((s) => s.actor === script.actor && s.hat.op === "define_block" && s.hat.args?.block === args.block)?.hat.params ?? [] : [];

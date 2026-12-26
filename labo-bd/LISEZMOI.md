@@ -17,7 +17,7 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 | `npm run validate` | vérifie tout le contenu et joue chaque scène (`-- --details` : liste des scènes ; `-- --json`) |
 | `npm run build` | fabrique `index.html` (tout compris sauf les images), `sw.js` et `manifest.webmanifest` |
 | `npm run dev` | fabrique, puis sert le jeu sur http://localhost:4175 |
-| `npm run images` | refait les images à partir des modèles 3D (voir `src/studio/SOURCES.md`) |
+| `npm run images` | refait les images à partir des modèles 3D (voir `src/studio/SOURCES.md`). Un objet dessiné en code (`rules.json` › `props`, `studio/props.ts`) n'a pas besoin des modèles : `LABO_MODELES=<dossier vide> npm run images -- --manque` fabrique les seules images absentes |
 | `npm run check` | validation, types et tests |
 
 ## Où est quoi
@@ -62,6 +62,22 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 - La musique part dès l'ouverture quand le navigateur le permet (`../son-au-lancement.js`, le même script que les autres ateliers : c'est le cas
   quand on arrive par un clic depuis le site). Sinon, elle attend le premier appui ou la première touche.
 
+## Ce que l'atelier montre doit dire la même chose que la consigne
+
+- **Demander.** Une question a toujours quelqu'un pour y répondre, et on le voit : celui qui demande dit la question dans une bulle, puis la
+  réponse sort de la bouche de celui qui répond. `stage.reply` dit qui : `by` (un personnage ou une machine de la scène, ou plusieurs qui
+  répondent chacun leur tour), ou `voice` (quelqu'un qu'on ne voit pas : sa bulle arrive du bord, avec son nom). Sans rien, c'est le premier autre
+  personnage visible. `reply.question` est la question déjà écrite sur le bloc « demander » de la réserve. Le contrôle refuse une scène qui
+  pose une question sans personne pour répondre. Une machine se dessine dans `studio/props.ts` (l'interphone, par exemple).
+- **Un essai qui change le décor se voit.** Chaque zone est dessinée là où l'essai la met (`SceneView.spots`), son anneau et son jalon sur
+  la piste aussi. Dans l'atelier, quand les essais ne partent pas du même décor (une porte déplacée, une boîte qui ne contient pas la même
+  chose), ils défilent tout seuls avec leur nom (« 2/3 Une autre nuit : 2 dalles ») : on voit ce qui change avant d'écrire. Toucher l'étiquette
+  passe au suivant. En animations réduites, rien ne défile.
+- **Le carnet.** Sans lui, on ne peut pas écrire le script. Sur ordinateur, il reste ouvert sous le script (un volet qu'on peut replier). Sur
+  téléphone, il s'ouvre tout seul en arrivant dans l'atelier, son bouton porte son nom et bat tant qu'on ne l'a pas ouvert. Après un raté, le
+  verdict propose « Relire mon carnet ».
+- **Câbler.** Le script du drapeau ne se branche pas : il est grisé, étiqueté « Départ », et le dit si on essaie.
+
 ## Écrire une mission
 
 L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`npm run validate`) :
@@ -70,7 +86,7 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 - le script de départ est vide (juste le chapeau), sauf quand la scène demande de **réparer** un script saboté ;
 - même règle pour les défis et les hors-série.
 
-Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
+Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier, dans le carnet (voir plus haut) : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
 Les distances et les coordonnées se lisent sur la scène (piste graduée, ruban, droite graduée ou repère), on ne les dicte pas.
 
@@ -123,7 +139,7 @@ Même règle pour les calculs : ajouter (une machine à deviner, puis un script 
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 138 en tout (30 en 6e, 40 en 5e, 36 en 4e, 32 en 3e), de quoi travailler un album sur une année entière.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 140 en tout (30 en 6e, 40 en 5e, 37 en 4e, 33 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -181,6 +197,10 @@ faire un geste une fois, puis deux, avec un bloc tout prêt. Avant la dernière 
   peut plus l'écrire.
 - Le contrôle du contenu rejoue chaque étape, refuse une réponse qui suffirait déjà pour l'étape suivante et une solution qui ne tient pas dans le
   stock. Un test vérifie que la première boucle d'un album arrive toujours par un niveau en étapes.
+- Trois notions arrivent ainsi. La **boucle** (5e, 4e) : le geste une fois, deux fois, puis quinze avec un seul bloc. **« Ajouter à »** (4e,
+  « Les beignets de Brutus ») : l'élève fait l'addition lui-même, puis la boîte change tous les jours et son nombre appris par cœur ne tient plus.
+  **« Répéter jusqu'à »** (3e, « L'ampoule de l'antenne ») : il compte les barreaux, puis l'ampoule change de place chaque nuit. Un test vérifie
+  les trois, et que la réponse de l'étape à la main ne passe plus à la dernière.
 - `late` : les blocs qui n'entrent dans la réserve qu'à la dernière étape, avec le pouvoir (le « = » arrive avec le « si … sinon », pas avant).
 - **Nouveau pouvoir.** Tout bloc nouveau s'annonce au milieu de l'écran : le bloc, un nom et une phrase (`rules.json` › `sketches.powers`), puis
   « Je le prends ! ». Un bloc sans nom de pouvoir est refusé.

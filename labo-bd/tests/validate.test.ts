@@ -17,6 +17,11 @@ test("identifiants en double et arc manquant", () => {
   assert.match(errorsAfter((b) => { b.arcs.pop(); }), /3e : il faut un arc/);
 });
 
+test("demander : il faut quelqu'un pour répondre", () => {
+  assert.match(errorsAfter((b) => { delete b.scene("3e-02").stage.reply; }), /personne n'est là pour répondre/);
+  assert.match(errorsAfter((b) => { b.scene("4e-02").stage.reply.by = "fantome"; }), /personnage absent de la scène : « fantome »/);
+  assert.match(errorsAfter((b) => { b.scene("4e-02").stage.reply.voice = "Une voix"; }), /`by` ou `voice`, pas les deux/);
+});
 test("champ inconnu ou manquant", () => {
   assert.match(errorsAfter((b) => { b.scene("5e-01").professeur = true; }), /Unrecognized key/);
   assert.match(errorsAfter((b) => { delete b.scene("5e-01").unlock; }), /unlock/);

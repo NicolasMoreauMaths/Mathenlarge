@@ -111,6 +111,11 @@ export const Stage = z.strictObject({
   lists: z.array(z.strictObject({ name: shortText(24), initial: z.array(Value), note: shortText(110) })),
   messages: z.array(shortText(24)),
   reactions: z.array(Reaction),
+  /**
+   * Qui répond au bloc « demander » : `by`, un personnage ou une machine de la scène (plusieurs : chacun son tour) ;
+   * `voice`, quelqu'un qu'on ne voit pas (« Phylactère, dans l'oreillette »). Sans rien : le premier autre personnage visible.
+   */
+  reply: z.strictObject({ by: z.union([Id, z.array(Id).min(1).max(6)]).optional(), voice: shortText(34).optional(), /** La question déjà écrite dans le bloc « demander » de la réserve. Elle ne change rien au résultat : elle dit à qui on parle. */ question: shortText(40).optional() }).refine((r) => !(r.by !== undefined && r.voice !== undefined), "`reply` : `by` ou `voice`, pas les deux").optional(),
   /** Les pistes graduées. Quand il y en a, la scène ne montre pas le repère à deux axes. */
   tracks: z.array(Track).max(4).optional(),
 });

@@ -38,6 +38,10 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
     message: (m: string, at: string) => messages.has(m) || say(at, `message absent de la scène : « ${m} »`),
     costume: (id: string, k: string, at: string) => actors.get(id)?.costumes.includes(k) || say(at, `« ${id} » n'a pas le costume « ${k} »`),
   };
+  // « demander » : on doit voir d'où vient la réponse. Quelqu'un de la scène, ou une voix nommée.
+  for (const id of [stage.reply?.by ?? []].flat()) need.actor(id, "stage › reply");
+  const asking = scene.available_blocks.includes("ask") || JSON.stringify([scene.starter_ast, scene.solution_ast]).includes('"op":"ask"');
+  if (asking && !stage.reply?.voice && !stage.reply?.by && stage.actors.filter((a) => a.visible).length < 2) say("stage › reply", "la scène pose une question, mais personne n'est là pour répondre : ajoute `reply` (un personnage, une machine ou une voix)");
 
   checkPanels(scene.comic_panels, "comic_panels", c, say);
   for (const [k, v] of Object.entries(scene.verdicts)) checkBubbles(v.bubbles, `verdicts › ${k}`, c, say);
