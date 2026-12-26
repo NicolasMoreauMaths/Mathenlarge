@@ -31,6 +31,7 @@
         { nom: 'Heure de colle', phrase: 'Trouve sa règle, puis cache-toi avant que M. Malice arrive.', url: 'la-derniere-ombre/heure-de-colle.html', affiche: 'heure-de-colle', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true, nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
         { nom: 'CalculWare !', phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
+        { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Labo BD : Code-Héros', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
         { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', affiche: 'geometrie', classes: COLLEGE },

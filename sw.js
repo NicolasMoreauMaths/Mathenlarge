@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v346';
+const CACHE_NAME = 'mathenlarge-v347';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -205,6 +205,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
   // Labo BD : Code-Héros (dossier labo-bd/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/labo-bd/')) return;
+  // Face B (dossier face-b/) : ses décors 3D et ses voix sont trop lourds pour ce cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/face-b/')) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.
