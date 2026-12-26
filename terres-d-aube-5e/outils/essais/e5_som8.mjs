@@ -1,0 +1,2 @@
+// le sommet avec les huit Pierres sur leurs socles
+export default async({p,photo,dodo})=>{await p.evaluate(async()=>{document.querySelector('#titre').hidden=true;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin',chapitre:8});jeu.C1.connaitre();await jeu.C8.essai.sommet([0,12.9],8);jeu.M.heros.visible=true;jeu.M.cadrer({x:0,y:19.5,m:17},true)});await dodo(1800);await photo('pierres');await p.evaluate(()=>jeu.M.cadrer({x:0,y:21,m:11},true));await dodo(900);await photo('pres')};

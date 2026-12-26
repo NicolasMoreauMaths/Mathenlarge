@@ -1,0 +1,7 @@
+// joue chaque épreuve du chapitre 8, une fois faux puis juste, en photographiant : LISTE="calque,gue" ; RATER=0 : tout juste du premier coup
+export default async({p,photo,dodo})=>{await p.evaluate(()=>{document.querySelector('#titre').hidden=true;document.querySelector('#hud').hidden=false;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin'})});
+const rater=process.env.RATER!='0';
+for(const n of(process.env.LISTE||'calque,gue,relais,tringle,signes,mosaique').split(',')){await p.evaluate(async n=>{const m=await import('/moteur/symetrie.js'),C=await jeu.J.lire('chapitre8');window.jeu.epreuve=null;window.fini8=false;m[n](C,async()=>console.log('ALERTE')).then(r=>{window.fini8=true;console.log('FINI '+n+' ratés '+r)}).catch(e=>console.error('VUE '+e.stack))},n);
+  const vus={};let k=0;for(let i=0;i<90;i++){await dodo(350);const e=await p.evaluate(()=>{if(window.fini8)return'fin';const b=document.querySelector('#outil .rangee button.gros:not(.go)');if(b){const t=b.textContent;b.click();return'b:'+t}const g=jeu.epreuve?.();return g?'e:'+g.genre:'-'});
+    if(e=='fin')break;if(e[0]=='b'){await dodo(250);continue}if(e[0]!='e')continue;const g=e.slice(2),j=!rater||!!vus[g];vus[g]=1;if(k<14)await photo(`${n}_${k}_${g}_avant`);
+    await p.evaluate(j=>jeu.epreuve().donner(j),j);await dodo(300);await p.evaluate(()=>{const g=document.querySelector('#outil .go');if(g&&!g.hidden&&!g.disabled)g.click()});await dodo(g=='signes8'?2300:900);if(k<14)await photo(`${n}_${k}_${g}_${j?'juste':'faux'}`);k++}}};

@@ -44,7 +44,7 @@ export class Vie{
   dans(b,x,y){if(b.zone)return x>b.zone[0]&&x<b.zone[2]&&y>b.zone[1]&&y<b.zone[3];return Math.hypot(x-b.ou[0],y-b.ou[1])<=(b.rayon||1)}
   // Un compagnon qui suit, à sa façon : il traîne, puis rattrape. a.reste : il attend là où on l'a laissé.
   suivre(a,dt,h){if(a.reste){if(a.route)a.route=null;a.jouer('Idle');a.vers(h.x,h.y);return}const d=loin(a,h.x,h.y);a.calc=(a.calc||0)-dt;if(d>9){const p=this.derriere(h,a.d.cote);a.poser(...p);a.px=a.x;a.py=a.y;a.route=null;return}
-    if(d>1.35&&a.calc<=0){a.calc=.22;const L=this.ep.chemin([a.x,a.y],this.derriere(h,a.d.cote));if(L.length){a.route=L;a.geste=a.D.gestes.Walk?'Walk':'Walking_A';a.vitesse=Math.min(6,1.4+d*1.25)}}else if(d<1.05&&a.route){a.route=null;a.jouer('Idle')}if(!a.route)a.vise=capV(a,h)}
+    if(d>1.35&&a.calc<=0){a.calc=.22;const L=this.ep.chemin([a.x,a.y],this.derriere(h,a.d.cote));if(L.length){a.route=L;a.geste=a.D.gestes.Walk?'Walk':'Walking_A';a.vitesse=Math.min(a.d.vmax||6,1.4+d*1.25)}}else if(d<1.05&&a.route){a.route=null;a.jouer('Idle')}if(!a.route)a.vise=capV(a,h)}
   derriere(h,cote=0){for(const k of[.8+(cote?.35:0),.5,0]){const g=h.dir*Math.PI/4+cote,x=h.x-Math.sin(g)*k,y=h.y+Math.cos(g)*k;if(this.ep.libre(x,y))return[x,y]}return[h.x,h.y]}
   // Des oiseaux, ou des drones, passent dans le ciel.
   vol(g,dt){const{v,L}=g,K=this.ep.P.K;if(!g.va){if((g.att-=dt)>0)return;g.va=true;const s=Math.random()<.5?1:-1,y=entre(...v.y),x=s>0?K.ouest-3:K.est+3,inc=entre(-.16,.16);g.s=s;g.inc=inc;L.forEach((a,i)=>{const r=Math.ceil(i/2),c=i%2?1:-1;a.poser(x-s*r*(v.ecart||1.1)-s*entre(0,.4),y+c*r*(v.ecart||1.1)*.7,v.haut+entre(-.3,.3));a.px=a.x;a.py=a.y;a.visible=true;a.tourner(s,inc);a.dir=a.vise});if(v.cri&&J_libre(this.J))Sons.bruit(v.cri,v.fort||.12,v.ton||1)}
