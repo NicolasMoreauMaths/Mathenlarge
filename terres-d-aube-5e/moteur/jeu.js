@@ -1,7 +1,8 @@
 // Le jeu : l'image, les commandes, les lieux et leurs habitants, la partie gardée. L'histoire est dans chapitre1.js (et cour.js pour la suite déjà jouable).
 import * as T from '../lib/bibliotheques.js';import {Ecran} from './ecran.js';import {Sons} from './sons.js';import {Reglages} from './reglages.js';import {UI,$,el,attendre,hasard,ico,typo} from './interface.js';
 import {Monde} from './monde.js';import {Pas} from './pas.js';import {Vie} from './vie.js';import {boussole} from './boussole.js';
-const lire=f=>fetch(`contenu/${f}.json`).then(r=>r.json()),tactile=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('tactile',tactile);
+// CONTENU : tous les textes en un seul fichier, quand le jeu est livré en paquet (outils/paquet.py)
+const lire=f=>Promise.resolve(window.CONTENU).then(C=>C?.[f]?structuredClone(C[f]):fetch(`contenu/${f}.json`).then(r=>r.json())),tactile=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('tactile',tactile);
 const [PA,TX,RE,IN,SO]=await Promise.all(['partie','textes','repartie','infiltration','sons'].map(lire));
 Sons.preparer(SO);Reglages.preparer(PA.reglages);UI.noms=PA.noms;const H=TX.titres;$('#titre h1').textContent=H.nom;$('#titre .sur').textContent=H.sur;$('#titre .sous').textContent=PA.seul?H.sous_nael:H.sous;$('#titre .essai').textContent=PA.seul?H.essai_nael:H.essai;
 const app=new T.Application();await app.init({background:'#070b20',resolution:Math.min(devicePixelRatio||1,Ecran.telephone?2:1.5),autoDensity:true,antialias:false,width:Ecran.l,height:Ecran.h,preference:'webgl'});$('#vue').append(app.canvas);Ecran.quand=()=>{app.renderer.resize(Ecran.l,Ecran.h)};
