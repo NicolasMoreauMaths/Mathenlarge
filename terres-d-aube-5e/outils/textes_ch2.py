@@ -179,7 +179,8 @@ celeste:surprise| C'est le même endroit. Naël, on habite au MÊME ENDROIT.
 nael:surpris| Mais je ne te vois pas.
 celeste:calme| Moi non plus.
 nael:inquiet| Il fait jour, chez toi. Ici, il fait nuit. Au même endroit, à la même heure. Ça ne va pas.
-celeste:fiere| Il y a un banc, à côté de l'arbre. Demain, on s'assoit dessus. Tous les deux, en même temps. On verra bien.
+celeste:fiere| Demain, c'est grand marché à Halle-Grain. Il y a un banc, devant la fontaine. On s'assoit dessus. Tous les deux, en même temps. On verra bien.
+nael:inquiet| Un banc devant une fontaine… Je vais chercher.
 nael:calme| Et si je te rentre dedans ?
 celeste:fiere| Alors on saura.
 ''',

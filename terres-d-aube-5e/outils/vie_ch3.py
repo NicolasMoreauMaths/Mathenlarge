@@ -1,0 +1,50 @@
+# Ecrit contenu/vie/halle5.json et contenu/vie/verriere.json
+import json;S='/atelier/essai5/contenu/vie/'
+H={"_lisez-moi":"Voir contenu/vie/aurore.json.",
+"gens":[
+ {"id":"vieux_malo","qui":"vieux_malo","ou":[12.7,-14.7],"dir":7,"gestes":["Interact"],"parle":"malo","r":1.9},
+ {"id":"prosper","qui":"prosper","ou":[.42,-4.62],"dir":0,"geste":"Assis","regarde":False,"parle":"prosper","r":1.9,"salut":["Quatre cent douze… quatre cent treize…","Complet. Ce banc est complet."]},
+ {"id":"gisele","qui":"gisele","ou":[4.5,-6.6],"dir":7,"gestes":["Interact"],"parle":"gisele","r":1.8,"salut":["Du fromage ! Il ne mord pas ! Enfin, pas celui-là."]},
+ {"id":"perrine","qui":"perrine","ou":[2.9,-7.7],"dir":0,"gestes":["Interact"],"parle":"perrine","r":1.8,"salut":["Citrouilles ! Toutes rondes ! Presque toutes !"]},
+ {"id":"ambroise","qui":"ambroise","ou":[-4.3,-3.6],"dir":1,"gestes":["Interact"],"parle":"ambroise","r":1.8,"salut":["Pain chaud ! Enfin, tiède."]},
+ {"id":"blaise","qui":"blaise","ou":[3.7,.9],"dir":0,"gestes":["Cheer","Interact"],"parle":"blaise","r":1.8,"salut":["Je sens que tu vas t'approcher !","Je vois… une fontaine. Elle est juste derrière moi."]},
+ {"id":"flane_a","qui":"villageoise_a","vitesse":1.3,"trajet":[[1.6,-15.2,1],[.2,-9.4,.5],[-2.6,-5.8,3,6],[-3.2,-.6,2,7],[-1.6,5.8,2]],"salut":["C'est fou, ce monde !","Tu as vu les prix des lampes ?"]},
+ {"id":"flane_b","qui":"villageois_b","vitesse":1.2,"trajet":[[3.6,4.2,3,1],[3.2,-2.6,2],[3.4,-5.4,3,1],[.4,-7.0,1]],"salut":["Je ne regarde que les fromages. Avec les yeux.","Pardon, pardon."]},
+ {"id":"flane_c","qui":"villageoise_c","vitesse":1.35,"trajet":[[8.0,-15.2,2],[2.6,-14.6,.5],[.4,-10.6,1],[-3.0,-5.0,3,5]],"salut":["J'ai perdu mon panier. Non. Il est à mon bras."]},
+ {"id":"tom","qui":"enfant_a","course":1,"boucle":1,"vitesse":3.2,"taille":.85,"trajet":[[2.4,-2.4,.3],[-2.4,-2.2,0],[-2.6,3.0,.6],[.2,4.2,0],[2.8,3.2,.4]],"salut":["Trois tours de fontaine ! Encore douze !"]},
+ {"id":"jeanne","qui":"enfant_b","ou":[-1.2,6.2],"dir":0,"taille":.85,"gestes":["Cheer"],"salut":["Il compte ses tours. Moi, je triche pour lui."]}],
+"bavards":[
+ {"entre":["gisele","perrine"],"pres":7,"lignes":[[[0,"Combien, tes citrouilles ?"],[1,"Trois pièces. Ou deux, si tu la portes toi-même."]],[[1,"Il fait nuit de plus en plus tôt."],[0,"C'est l'automne."],[1,"L'automne, c'était il y a trois mois, Gisèle."]],[[0,"Prosper n'a pas bougé depuis ce matin."],[1,"Il compte."],[0,"Il compte quoi ?"],[1,"Ses comptes."]]]},
+ {"entre":["tom","jeanne"],"pres":7,"ensemble":6,"lignes":[[[1,"Neuf ! Dix ! Quatorze !"],[0,"Et onze ?"],[1,"Tu courais trop vite pour onze."]],[[0,"On fait un vœu, dans la fontaine ?"],[1,"J'ai qu'une pièce."],[0,"Alors un petit vœu."]]]},
+ {"entre":["ambroise","flane_a"],"pres":7,"ensemble":4,"lignes":[[[1,"Il est de ce matin, le pain ?"],[0,"Il est d'aujourd'hui. Le matin, lui, était en retard."]]]},
+ {"entre":["blaise","flane_b"],"pres":7,"ensemble":4.5,"lignes":[[[0,"Je vois un grand voyage…"],[1,"J'habite juste là."],[0,"… un petit voyage."]]]}],
+"betes":[
+ {"id":"ancien","qui":"ancien","ou":[-.6,-17.0],"suit":1,"cote":1.4,"parle":"ancien","r":1.5},
+ {"qui":"chien","ou":[-1.6,-12.0],"rayon":2.6,"vitesse":1.5,"repos":3,"caresse":["Ouaf !","Il a volé un fromage. Il en est fier."]},
+ {"qui":"chat","ou":[-1.9,-8.6],"rayon":1.2,"repos":7,"caresse":["Rrrr…","Il surveille le poisson. Il n'y a pas de poisson."],"cri":"chat"},
+ {"qui":"chat2","ou":[7.4,-9.4],"rayon":1.6,"repos":7,"caresse":["Miaou.","Elle sent le fromage."],"cri":"chat"},
+ {"qui":"poule","n":4,"ou":[4.6,-12.0],"rayon":2.4,"repos":2,"gestes":["Picore"],"peur":1.3,"cri":"poule"},
+ {"qui":["pousselin","petalou"],"n":3,"ou":[8.6,-11.4],"rayon":1.8,"repos":4,"caresse":["Il compte les citrouilles. Il s'arrête à deux.","Il roule sur le dos, exprès."]},
+ {"qui":"flotin","ou":[-2.6,1.9],"rayon":.9,"repos":5,"caresse":["Il attend que quelqu'un le remette dans la fontaine."]},
+ {"qui":"lievreclair","n":2,"ou":[6.0,-11.6],"rayon":1.8,"repos":4,"vitesse":1.2,"peur":1.3,"caresse":["Ses oreilles captent sûrement la radio."]},
+ {"qui":"cheval","ou":[-1.0,9.2],"rayon":1.1,"repos":9,"caresse":["Il a tiré la charrette jusqu'ici. Il pense déjà au retour."]}],
+"vols":[{"qui":"oiseau","n":7,"y":[-12,14],"haut":7,"vitesse":5.5,"toutes":[7,15],"ecart":.9},{"qui":"aigle","n":1,"y":[2,18],"haut":8.5,"vitesse":3.2,"toutes":[22,44]}],
+"fumees":[{"ou":[11.9,8.91,10.4],"alpha":.4,"haut":3.2,"taille":1.1,"vie":6},{"ou":[16.73,-6.06,10.4],"alpha":.38,"haut":3.2,"taille":1.1,"vie":6},{"ou":[-13.69,-5.19,6.1],"alpha":.35,"haut":3,"taille":.9,"vie":6}],
+"helices":[{"ou":[-20.2,8.1,4.7],"r":2.04,"vitesse":1.4}],
+"feuilles":{"n":26,"zone":[-18,-15,20,14],"teintes":["0xd9483b","0xf07a4a","0xffc27a","0xa8d86a"]},
+"lucioles":{"n":26,"zone":[-16,-16,18,12],"teinte":"0xffe9a0"},
+"lueurs":[{"ou":[x,y,2.9],"teinte":"0xffc070","taille":3.3,"alpha":.5,"rythme":"soir"} for x,y in((-3.4,-6.2),(3.4,-6.0),(8.4,-12.6),(-2.6,-7.4),(2.6,-7.4),(-3.0,7.2),(3.0,7.2),(8.2,1.6))]}
+V={"_lisez-moi":"Voir contenu/vie/fonds.json. Personne n'a le droit d'entrer : il n'y a que Ronce, le robot jardinier, et de petites bêtes.",
+"gens":[{"id":"ronce","qui":"ronce","ou":[3.4,-14.2],"dir":0,"gestes":["Oui","Non","Danse"],"parle":"ronce","r":1.7,"action":"Parler"}],
+"betes":[
+ {"qui":"rat","n":2,"ou":[-6.4,-14.9],"rayon":1.4,"repos":3,"vitesse":1.4,"peur":1.6,"cri":"rat"},
+ {"qui":"rat","n":2,"ou":[14.6,-1.2],"rayon":1.6,"repos":3,"vitesse":1.4,"peur":1.6},
+ {"qui":"chat2","ou":[-3.0,-7.6],"rayon":1.0,"repos":9,"caresse":["Miaou.","Elle est entrée sans crocheter. Elle ne dira pas comment."],"cri":"chat"},
+ {"qui":"oiseau","ou":[2.6,4.6],"rayon":1.4,"repos":4,"vitesse":1.1,"peur":1.8},
+ {"qui":"oiseau","ou":[-2.2,-9.0],"rayon":1.6,"repos":4,"vitesse":1.1,"peur":1.8}],
+"vols":[{"qui":"oiseau","n":3,"y":[-6,12],"haut":5.6,"vitesse":4,"toutes":[14,30],"ecart":.9}],
+"lucioles":{"n":46,"zone":[-18,-15,18,16],"teinte":"0xa8ffe0","toujours":1},
+"etincelles":[{"ou":[-18.0,11.6,1.6],"toutes":[7,16],"n":7,"teinte":"0x9fd8ff"},{"ou":[16.9,13.5,1.6],"toutes":[8,18],"n":7,"teinte":"0xff9ad8"}],
+"lueurs":[{"ou":[0,8.9,4.5],"teinte":"0x59d8ff","taille":8,"alpha":.22,"rythme":"neon"},{"ou":[.4,-16.2,3.4],"teinte":"0x59d8ff","taille":6,"alpha":.24},{"ou":[1.7,-3.55,1.4],"teinte":"0xff5fc4","taille":2.2,"alpha":.35,"rythme":"neon"},{"ou":[-6.4,-3.7,1],"teinte":"0x59d8ff","taille":2.6,"alpha":.35}],
+"poussieres":[{"n":34,"zone":[-17,-14,0,10],"teinte":"0xbfe8ff","alpha":.45},{"n":34,"zone":[0,-14,17,12],"teinte":"0xd9c0ff","alpha":.45}]}
+json.dump(H,open(S+'halle5.json','w'),ensure_ascii=False,indent=1);json.dump(V,open(S+'verriere.json','w'),ensure_ascii=False,indent=1);print('vie ch3',len(H['gens']),len(H['betes']),len(V['betes']))

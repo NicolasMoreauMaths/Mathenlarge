@@ -15,14 +15,14 @@ export class Veille{
     // Debout, on court et on s'entend.
     const court=!!(this.bruyant&&this.active&&J.libre&&!J.bas&&J.M.ici==Z.nom&&J.pas.vitesse>1.5);if(court&&(this.tap-=dt)<=0){this.tap=.3;Sons.bruit((this.pied=!this.pied)?'foulee1':'foulee2',.5,.94+Math.random()*.12);this.onde(h.x,h.y,B.rayon)}
     // Chaque drone doute avant d'être sûr : il s'arrête, tourne la tête, sa lumière rougit. Sorti de la lumière, on est oublié.
-    this.vu=0;for(const d of this.L){if(d.ronde)d.alerte=court&&Math.hypot(d.x-h.x,d.y-h.y)<B.rayon?B.memoire:Math.max(0,(d.alerte||0)-dt);
-      const v=this.active&&J.libre&&!this.repere&&d.guette(d)&&d.lampe.voit(d,h),pres=v?1.5-Math.min(1,Math.hypot(d.x-h.x,d.y-h.y)/V.loin)*.8:0;d.doute=Math.max(0,Math.min(1,(d.doute||0)+(v?dt/V.temps*pres*(J.bas?V.accroupi:1):this.repere?0:d.alerte?(d.doute<.35?dt*1.6:-dt*.4):-dt*1.1)));d.lampe.teinter(d.doute);
+    const patience=1+.25*Math.max(0,Math.min(4,(this.fois||0)-2));this.vu=0;for(const d of this.L){if(d.ronde)d.alerte=court&&Math.hypot(d.x-h.x,d.y-h.y)<B.rayon?B.memoire:Math.max(0,(d.alerte||0)-dt);
+      const v=this.active&&J.libre&&!this.repere&&d.guette(d)&&d.lampe.voit(d,h),pres=v?1.5-Math.min(1,Math.hypot(d.x-h.x,d.y-h.y)/V.loin)*.8:0;d.doute=Math.max(0,Math.min(1,(d.doute||0)+(v?dt/V.temps*pres/patience*(J.bas?V.accroupi:1):this.repere?0:d.alerte?(d.doute<.35?dt*1.6:-dt*.4):-dt*1.1)));d.lampe.teinter(d.doute);
       if(d.doute>.05&&!d.oeil){d.oeil=UI.etiquette('<b>?</b>',()=>[d.x,d.y,1.5],'doute');Sons.bruit('objet',.3,1.7)}else if(d.oeil&&d.doute<=.01){d.oeil.retirer();d.oeil=null}
       if(d.oeil){d.oeil.e.style.setProperty('--p',d.doute);if(d.doute>=1)d.oeil.e.firstElementChild.textContent='!'}this.vu=Math.max(this.vu,d.doute);if(d.doute>=1&&!this.repere)this.attraper(d)}
     $('#alerte').style.opacity=this.active?this.vu*.85:0;
     for(const o of this.ronds)if(o.visible){o.t+=dt/.55;if(o.t>=1)o.visible=false;o.scale.set(.3+(o.R-.3)*o.t);o.alpha=(1-o.t)*.8}}
   // Le bruit d'un pas : un cercle qui s'élargit au sol, jusqu'où il s'entend.
   onde(x,y,R){const P=this.ep.P;let o=this.ronds.find(o=>!o.visible);if(!o){o=new T.Graphics().ellipse(0,0,P.k,P.k*P.s).stroke({width:3,color:0xffb3dc});o.blendMode='add';o.zIndex=3;P.monde.addChild(o);this.ronds.push(o)}o.position.set(P.X(x),P.Y(y));o.R=R;o.t=0;o.visible=true}
-  // Pris : on revient au dernier abri.
-  async attraper(d){this.repere=true;const J=this.J,h=this.h;J.jouer(false);Sons.bruit('coup',.6,.7);h.vers(d.x,d.y);h.une('Hit_A');await attendre(500);await UI.dire('midi',hasard(this.D.voix));UI.fermerDialogue();await J.noir(true);h.poser(...this.abri);h.px=h.x;h.py=h.y;J.M.saute=true;for(const v of this.L){v.doute=0;if(v.ronde&&this.bruyant)v.ronde.loinDe(...this.abri)}$('#alerte').style.opacity=0;await attendre(250);await J.noir(false);this.repere=false;if(this.retour){const r=this.retour;this.retour=null;r()}else J.jouer(true)}
+  // Pris : on revient au dernier abri. Au-delà de deux fois de suite, les drones mettent un peu plus longtemps à être sûrs.
+  async attraper(d){this.repere=true;this.fois=(this.fois||0)+1;const J=this.J,h=this.h;J.jouer(false);Sons.bruit('coup',.6,.7);h.vers(d.x,d.y);h.une('Hit_A');await attendre(500);await UI.dire('midi',hasard(this.D.voix));UI.fermerDialogue();await J.noir(true);h.poser(...this.abri);h.px=h.x;h.py=h.y;J.M.saute=true;for(const v of this.L){v.doute=0;if(v.ronde&&this.bruyant)v.ronde.loinDe(...this.abri)}$('#alerte').style.opacity=0;await attendre(250);await J.noir(false);this.repere=false;if(this.retour){const r=this.retour;this.retour=null;r()}else J.jouer(true)}
 }

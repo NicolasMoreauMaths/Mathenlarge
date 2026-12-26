@@ -16,7 +16,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Cadenas à molettes (Dial Padlock Asset, opengameart.org) | AlexanderZotov | CC0 |
 | Cadres et boutons (UI Pack Sci-fi, UI Pack Adventure), touches (Input Prompts), bruits d'interface, bruits de pas (RPG Audio) | Kenney | CC0 |
 | Quartier bas et village : immeubles, routes, ruines et épaves (Retro Urban Kit, City Kit Industrial et Roads, Car Kit, Survival Kit, Mini Arcade, Train Kit, Watercraft Kit, Pirate Kit), maisons et château (Fantasy Town Kit, Castle Kit), meubles et vieille radio (Furniture Kit), œufs et cerises (Food Kit), fumées et étincelles (Particle Pack) | Kenney | CC0 |
-| Chats, chien, cheval, vache, aigle et oiseaux (Farm Animals, Animated Animals), robot KO-7 (Animated Robot), piles, lampes, antenne et caisses (Ultimate Space Kit), assiette (Fantasy Props MegaKit) | Quaternius | CC0 |
+| Chats, chien, cheval, vache, aigle et oiseaux (Farm Animals, Animated Animals), robots KO-7 et Ronce (Animated Robot), piles, lampes, antenne et caisses (Ultimate Space Kit), assiette (Fantasy Props MegaKit) | Quaternius | CC0 |
 | Familiers (Cute Animated Monsters, Ultimate Monsters), repris du premier jeu | Quaternius | CC0 |
 | Poules et coq (Chicken Animated, Rooster Animated, opengameart.org) | Čestmír Dammer | CC0 |
 | Rats (Rat Pack, opengameart.org) | overactiongamestudio | CC0 |
@@ -34,4 +34,8 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Icônes | Phosphor | MIT |
 | Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
 | PixiJS, PathFinding.js | leurs auteurs | MIT |
+| Mousse du banc et rochers moussus de la falaise (textures Moss Wood et Mossy Rock, Poly Haven) | Rob Tuytel | CC0 |
+| Bois du banc neuf (texture Wood Table Worn, Poly Haven) | Dimitrios Savva, Rico Cilliers | CC0 |
+| Chiffon de Mamina (Ultimate House Interior Pack), sacs de lest, panier et cordes de la montgolfière, couteau, rochers (Fantasy Props MegaKit, Stylized Nature MegaKit) | Quaternius | CC0 |
+| Roue des vannes (Fantasy Town Kit) | Kenney | CC0 |
 | Boussole (Seadogs Compass, Poly Haven ; cadran refait) | Benny Weimer | CC0 |
