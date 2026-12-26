@@ -37,6 +37,8 @@
   /* ---------- Style ---------- */
   var st = document.createElement('style');
   st.textContent = [
+    /* téléphone, Starters de 1re : leur grille est prévue pour moins de boutons ; en rangée, ils passent à la ligne */
+    '@media (max-width:520px){.console .console-row:first-child{display:flex}}',
     /* chrono en grand : il remplit la fenêtre, plein écran ou non, et suit sa taille */
     'html.st-grand{overflow:hidden}',
     'html.st-grand #fsView{display:flex;z-index:2147483000;overflow:hidden;gap:min(30px,3.4vh);padding:min(24px,3vh) 16px}',
