@@ -49,6 +49,13 @@
                 + repeter(7, function (i) { return '<i class="ta-lueur" style="left:' + (i * 37 + 11) % 92 + '%;bottom:' + ((i * 23) % 34 + 8) + '%;--i:' + i + '"></i>'; })
                 + '<span class="ta-groupe">' + img('terres-d-aube-braisot.webp', 'ta-fam f1') + img('terres-d-aube-pousselin.webp', 'ta-fam f3') + img('terres-d-aube-flotin.webp', 'ta-fam f2') + '</span>'
         },
+        'face-b': {
+            titre: '<span class="t-faceb">Face <em>B</em></span>',
+            // Alix et Sam au bord du lac ; la cassette tourne, puis tout se rembobine un instant
+            scene: '<span class="fb-cadre">' + img('face-b.webp') + '</span><i class="fb-bandes"></i>'
+                + '<span class="fb-retour"><i></i><i></i></span>'
+                + '<span class="fb-k7"><span class="fb-etiq"><b>B</b><i></i><i></i></span><span class="fb-vitre"><i class="fb-bobine g"></i><i class="fb-ruban"></i><i class="fb-bobine d"></i></span><i class="fb-pied"></i></span>'
+        },
         'la-derniere-ombre': {
             titre: '<span class="t-ombre">La dernière <br>ombre</span>',
             // 1 : au fond du couloir ; 2 : noir complet, ses yeux clignent ; 3 : la lumière revient, elle est tout près
