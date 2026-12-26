@@ -171,13 +171,17 @@ function checkEvidence(c: Case, error: Say): void {
 }
 
 function checkSolution(c: Case, error: Say): void {
-  const { culprit_id, method_clue_id, key_contradiction_statement_id, final_explanation } = c.solution, where = "solution";
+  const { culprit_id, method_clue_id, key_contradiction_statement_id, other_method_clue_ids = [], other_statement_ids = [], final_explanation } = c.solution, where = "solution";
   const culprit = c.suspects.find((s) => s.id === culprit_id);
-  if (!c.clues.some((x) => x.id === method_clue_id)) error(where, `preuve « ${method_clue_id} » introuvable`);
+  const methods = [method_clue_id, ...other_method_clue_ids], keys = [key_contradiction_statement_id, ...other_statement_ids];
+  for (const id of methods) if (!c.clues.some((x) => x.id === id)) error(where, `preuve « ${id} » introuvable`);
+  if (new Set([...methods, ...keys]).size < methods.length + keys.length) error(where, "une réponse acceptée est écrite deux fois");
   if (!culprit) return error(where, `suspect « ${culprit_id} » introuvable`);
-  const key = culprit.statements.find((s) => s.id === key_contradiction_statement_id);
-  if (!key) error(where, `« ${key_contradiction_statement_id} » n'est pas une déclaration de « ${culprit_id} »`);
-  else if (!key.is_contradictory) error(where, "la déclaration clé n'est pas contradictoire");
+  for (const id of keys) {
+    const key = culprit.statements.find((s) => s.id === id);
+    if (!key) error(where, `« ${id} » n'est pas une déclaration de « ${culprit_id} »`);
+    else if (!key.is_contradictory) error(where, `la déclaration clé « ${id} » n'est pas contradictoire`);
+  }
   if (!final_explanation.includes(culprit.name)) error(where, "l'explication finale ne nomme pas le coupable");
 }
 

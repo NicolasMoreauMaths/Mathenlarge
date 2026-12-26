@@ -6,7 +6,7 @@ import type { Change, Replay } from "../schemas/replay.ts";
 type Json = string | number | boolean | null | undefined | Json[] | { [k: string]: Json };
 type Table = { [k: string]: Json };
 /** Ces champs ne sont jamais lus par le joueur : on n'y touche pas */
-const FIXED = /^(?:id|type|style|from|to|figure|icon|voice|.*_id|statements)$/;
+const FIXED = /^(?:id|type|style|from|to|figure|icon|voice|.*_ids?|statements)$/;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Remplace tout d'un seul coup : un nombre déjà changé ne l'est pas une deuxième fois. « used » reçoit ce qui a servi. */
