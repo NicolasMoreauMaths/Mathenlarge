@@ -41,14 +41,16 @@ export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, 
   const truth = solve(mg, params), told = `${preset.correction.answer} ${preset.correction.trap}`;
   // Une étiquette dont parle la correction passe avant les autres.
   const first = (labels: string[]) => shuffle(rng, labels).sort((a, b) => +told.includes(b) - +told.includes(a));
+  /** Entre bonnes réponses, celle dont parle la seconde phrase : sinon elle expliquerait un calcul qu'on n'a pas vu. */
+  const explained = (labels: string[]) => shuffle(rng, labels).sort((a, b) => +preset.correction.trap.includes(b) - +preset.correction.trap.includes(a));
   let keep: string[];
   if (rule.check === "pick_all" && truth.kind === "labels") {
-    const good = shuffle(rng, truth.labels).slice(0, 1 + Math.floor(random(rng) * Math.min(d.questions.max_good ?? Infinity, room - 1)));
+    const good = explained(truth.labels).slice(0, 1 + Math.floor(random(rng) * Math.min(d.questions.max_good ?? Infinity, room - 1)));
     keep = [...good, ...first(all.filter((l) => !truth.labels.includes(l))).slice(0, room - good.length)];
   } else if (rule.check === "bins" && truth.kind === "bins") {
     // Au moins une étiquette par côté. Une carte de plus : on ne les voit qu'une par une.
-    const bins = truth.bins.map((b) => shuffle(rng, b));
-    keep = [...bins.flatMap((b) => b.slice(0, 1)), ...shuffle(rng, bins.flatMap((b) => b.slice(1)))].slice(0, Math.max(Math.min(room + 1, affordable), bins.length));
+    const bins = truth.bins.map(explained);
+    keep = [...bins.flatMap((b) => b.slice(0, 1)), ...explained(bins.flatMap((b) => b.slice(1)))].slice(0, Math.max(Math.min(room + 1, affordable), bins.length));
   } else if (rule.check === "sum_to" && truth.kind === "labels") {
     keep = [...truth.labels, ...shuffle(rng, all.filter((l) => !truth.labels.includes(l))).slice(0, Math.max(1, room + 1 - truth.labels.length))];
   } else keep = shuffle(rng, all).slice(0, room);

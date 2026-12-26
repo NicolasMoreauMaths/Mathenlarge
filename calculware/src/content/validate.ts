@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { FormulaError, evaluate, parseFormula } from "../engine/math/expr.ts";
 import type { Env } from "../engine/math/expr.ts";
+import { leapsTo } from "../engine/effort.ts";
 import { parseQuantity, same } from "../engine/math/quantity.ts";
 import { PROBE, itemsOf, solve, solveEquation, sumsTo, toEnv, truthOf, xOf } from "../engine/math/solve.ts";
 import { fill, holesOf } from "../engine/math/template.ts";
@@ -24,7 +25,7 @@ import { ModifiersFile } from "../schemas/modifiers.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
 import { Rules } from "../schemas/rules.ts";
 import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
-import { judge } from "../engine/judge.ts";
+import { THROWN, judge } from "../engine/judge.ts";
 import { guestSeconds } from "../engine/tempo.ts";
 import { guestsOf, openCharacters, openPresets, playable } from "../engine/picker.ts";
 import { averageCapsules, averageFriends, storyRuns } from "./capsules.ts";
@@ -136,7 +137,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
   }
   const formulas: [string, string, boolean][] = mg.param_schema.constraints.map((c, i) => [`constraints[${i}]`, c.formula, false]);
   for (const [k, v] of Object.entries(rule)) if (["expected", "where", "by", "bin", "target", "x", "y"].includes(k)) formulas.push([`validator_rule.${k}`, v, true]);
-  for (const [k, v] of Object.entries(mg.view)) if (["min", "max", "tick", "rows", "cols"].includes(k)) formulas.push([`view.${k}`, v as string, false]);
+  for (const [k, v] of Object.entries(mg.view)) if (["min", "max", "tick", "rows", "cols", "step", "from"].includes(k)) formulas.push([`view.${k}`, v as string, false]);
   for (const [where, src, onItem] of formulas) {
     try {
       const unknown = variablesOf(src).filter((v) => !names.has(v) && !(onItem && itemNames.includes(v)));
@@ -153,6 +154,22 @@ function checkMicrogame(mg: Microgame, say: Say): void {
 }
 
 // ── Un lot : réponse, tolérance, hasard, correction ────────────────────────────
+
+/** Réponse à composer sur un instrument : elle doit y tenir, et s'atteindre en quelques gestes. */
+function checkCount(mg: Microgame, n: number, env: Env, err: Say): void {
+  const v = mg.view;
+  if (v.mechanic_type === "combo" || v.mechanic_type === "abacus") {
+    const size = v.mechanic_type === "combo" ? v.digits : v.rods;
+    if (!Number.isInteger(n) || n < 1 || n >= 10 ** size) err("expected", `${n} ne s'écrit pas avec ${size} chiffres`);
+  } else if (v.mechanic_type === "crank") {
+    const quarters = n / evaluate(v.step, env);
+    if (!Number.isInteger(quarters) || quarters < 2 || quarters > 14) err("expected", `${n} demande ${quarters} quarts de tour (entre 2 et 14 attendus)`);
+  } else if (v.mechanic_type === "steps") {
+    const from = evaluate(v.from, env), [min, max] = [evaluate(v.min, env), evaluate(v.max, env)], leaps = leapsTo(n - from, v.jumps);
+    if (n < min || n > max || from < min || from > max) err("view", `de ${from} à ${n} : on sort de la droite graduée [${min} ; ${max}]`);
+    if (leaps === null || leaps < 2 || leaps > 8) err("expected", `de ${from} à ${n} : ${leaps ?? "impossible"} bonds (entre 2 et 8 attendus)`);
+  }
+}
 
 /** Probabilité de réussir en répondant au hasard. */
 function luck(mg: Microgame, p: Preset, range: number, toleranceMult: number): number {
@@ -246,7 +263,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       }
     } else if (rule.check === "pairs" && (sol.bins.some((b) => b.length !== 1) || new Set(sol.bins.flat()).size !== sol.bins.length || (p.params[rule.with] as unknown[]).length !== sol.bins.length)) {
       err("params", "chaque étiquette de gauche doit avoir une seule amie à droite, et aucune ne reste seule");
-    } else if ((mg.mechanic_type === "swipe" || mg.mechanic_type === "crane") && sol.bins.some((b) => !b.length)) {
+    } else if (THROWN.includes(mg.mechanic_type) && sol.bins.some((b) => !b.length)) {
       err("params", "il faut au moins une carte de chaque côté");
     } else if (!Array.isArray(p.expected) || p.expected.length !== sol.bins.length || !sol.bins.every((b, i) => Array.isArray(p.expected) && Array.isArray((p.expected as string[][])[i]) && sameLabels(b, (p.expected as string[][])[i]!, false))) {
       err("expected", `le calcul donne ${sol.bins.map((b) => `[${b.join(", ")}]`).join(" ")}`);
@@ -271,6 +288,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       if (!Number.isInteger(p.expected)) err("expected", "le pavé numérique n'accepte que des entiers");
       if (p.expected < 0 && !(mg.view.mechanic_type === "keypad_fast" && mg.view.allow_negative)) err("expected", "réponse négative, mais le pavé n'a pas de touche « − »");
     }
+    if (typeof p.expected === "number") checkCount(mg, p.expected, env, err);
     if (mg.view.mechanic_type === "tap_count" && typeof p.expected === "number" && (!Number.isInteger(p.expected) || p.expected < 2 || p.expected > rules.playability.max_taps)) err("expected", `entre 2 et ${rules.playability.max_taps} coups attendus`);
     if (mg.view.mechanic_type === "paint" && typeof p.expected === "number") {
       const [rows, cols] = [evaluate(mg.view.rows, env), evaluate(mg.view.cols, env)];
@@ -305,7 +323,7 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
     if (sol.kind === "point") for (const v of [sol.at.x, sol.at.y]) if (!mentions(answer, v)) err("correction.answer", `la bonne valeur (${v}) n'apparaît pas dans « ${answer} »`);
     if (rule.check === "pairs" && sol.kind === "bins") itemsOf(mg, p.params, rule.over).forEach((it, i) => { if (!["=", "→"].some((s) => answer.includes(`${it.label} ${s} ${sol.bins[i]![0]}`))) err("correction.answer", `« ${it.label} = ${sol.bins[i]![0]} » manque dans « ${answer} »`); });
     if (sol.kind === "bins" && claims) { if (!sol.bins.some((b) => b.every((label) => answer.includes(lhs(label))))) err("correction.answer", `ni les affirmations vraies ni les fausses ne sont toutes dans « ${answer} »`); }
-    else if (sol.kind === "bins" && (mg.view.mechanic_type === "swipe" || mg.view.mechanic_type === "crane")) sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
+    else if (sol.kind === "bins" && THROWN.includes(mg.mechanic_type)) sol.bins.forEach((b) => b.forEach((label) => { if (!answer.includes(label)) err("correction.answer", `« ${label} » manque dans « ${answer} »`); }));
     if (sol.kind === "bins" && mg.view.mechanic_type === "drag_sort") {
       const slots = mg.view.slots;
       sol.bins.forEach((b, i) => b.forEach((label) => { if (!answer.includes(`${label} ${slots[i]}`)) err("correction.answer", `« ${label} ${slots[i]} » manque dans « ${answer} »`); }));

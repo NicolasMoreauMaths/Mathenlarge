@@ -43,7 +43,7 @@ const schemaFor = (content: Content, seed: number) => {
     settings: z.object({
       music_volume: Volume.catch(d.music_volume), sfx_volume: Volume.catch(d.sfx_volume), muted: z.boolean().catch(d.muted),
       tempo_cap: oneOf(tempo.cap_choices, d.tempo_cap), correction: oneOf(correction.choices, d.correction),
-      gimmicks: z.boolean().catch(d.gimmicks), pranks: z.boolean().catch(d.pranks), visual_aids: z.boolean().catch(d.visual_aids), tilt: z.boolean().catch(d.tilt),
+      gimmicks: z.boolean().catch(d.gimmicks), pranks: z.boolean().catch(d.pranks), visual_aids: z.boolean().catch(d.visual_aids), tilt: z.boolean().catch(d.tilt), tilt_offered: z.boolean().catch(d.tilt_offered),
       reduced_motion: z.enum(["system", "on", "off"]).catch(d.reduced_motion),
     }).catch({ ...d }),
     /** Classe choisie ; null : pas encore demandée. */

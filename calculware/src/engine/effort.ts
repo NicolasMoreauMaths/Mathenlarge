@@ -6,7 +6,8 @@
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Rules } from "../schemas/rules.ts";
 import { formatNumber } from "./math/quantity.ts";
-import { solve } from "./math/solve.ts";
+import { evaluate } from "./math/expr.ts";
+import { solve, toEnv } from "./math/solve.ts";
 import { fill } from "./math/template.ts";
 
 type Raw = string | { label: string };
@@ -17,6 +18,17 @@ const simple = (text: string): boolean => (text.match(/\d[\d\s,]*/g) ?? []).ever
   const digits = n.replace(/\D/g, "").replace(/^0+|0+$/g, "");
   return digits.length <= 1 || ["11", "12", "15", "25"].includes(digits);
 });
+
+/** Le plus petit nombre de bonds pour avancer de « gap » ; null : on n'y arrive pas en 12 bonds. */
+export function leapsTo(gap: number, jumps: number[]): number | null {
+  let edge = [0];
+  const seen = new Set(edge);
+  for (let n = 0; n <= 12; n++) {
+    if (edge.includes(gap)) return n;
+    edge = edge.flatMap((x) => jumps.map((j) => x + j)).filter((x) => Math.abs(x) <= Math.abs(gap) + 20 && !seen.has(x) && !!seen.add(x));
+  }
+  return null;
+}
 
 const seenIn = new WeakMap<Rules, Map<string, number>>();
 /** Secondes pour lire et juger ce qui est écrit : un nombre, un calcul, une puissance, une fraction… */
@@ -73,6 +85,9 @@ export function neededSeconds(mg: Microgame, params: Record<string, unknown>, ti
   const steps = truth.kind === "labels" ? truth.labels.length : truth.kind === "bins" ? truth.bins.flat().length
     : truth.kind === "point" ? 0
     : mg.mechanic_type === "tap_count" || mg.mechanic_type === "paint" ? truth.value
+    // Un geste par quart de tour ; un par bond ; un par molette ou par tige.
+    : mg.view.mechanic_type === "crank" ? truth.value / evaluate(mg.view.step, toEnv(mg, params)) + 1
+    : mg.view.mechanic_type === "steps" ? (leapsTo(truth.value - evaluate(mg.view.from, toEnv(mg, params)), mg.view.jumps) ?? 8) + 1
     : rule.check === "exact_number" ? formatNumber(truth.value).replace(/\s/g, "").length + 1 : 0;
   return think + look + gesture.base + gesture.per_step * steps;
 }

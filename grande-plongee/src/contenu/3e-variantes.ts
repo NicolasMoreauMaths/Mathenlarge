@@ -1,6 +1,23 @@
 // Variantes propres aux Starters de 3e (celles partagées avec la 4e sont dans variantes-communes.ts).
-import { n, r, brut, s, pgcd, fr, gras, frac, cx, aff, eq, calc, val, pourcent, prix, moyenne, mediane, etendue, divise, image, antecedent, equation, equation2, inequation, mettre, mettrex, reduire, puissances, priorite, table, signeProduit, remarquable, carre, zero, identifiants, type Fabrique } from "./variantes-outils.ts";
+import type { Hasard } from "../moteur/hasard.ts";
+import { n, r, brut, s, pgcd, fr, gras, frac, cx, aff, eq, calc, val, pourcent, prix, moyenne, mediane, etendue, divise, image, antecedent, equation, equation2, inequation, mettre, mettrex, reduire, puissances, priorite, table, signeProduit, remarquable, carre, zero, identifiants, type Fabrique, type Variante } from "./variantes-outils.ts";
 import { COMMUNES } from "./variantes-communes.ts";
+
+/** Des points faciles à situer sur le globe de la question 32.5, tous au croisement de deux lignes tracées : latitude, longitude, lieu. */
+const LIEUX: [lat: number, lon: number, lieu: string][] = [
+  [20, 30, "en Afrique"], [-20, 30, "en Afrique"], [-20, -60, "en Amérique"], [40, 90, "en Asie"],
+  [40, -30, "dans l'océan Atlantique"], [20, -30, "dans l'océan Atlantique"], [0, 60, "dans l'océan Indien"], [-20, 60, "dans l'océan Indien"],
+];
+/** Le même globe que la question de départ, lu dans l'autre sens : des coordonnées vers le lieu. */
+const surLeGlobe = (h: Hasard): Variante => {
+  const [lat, lon, lieu] = h.parmi(LIEUX), NS = lat ? `${Math.abs(lat)}°\\text{${lat > 0 ? "N" : "S"}}` : "0°", EO = `${Math.abs(lon)}°\\text{${lon > 0 ? "E" : "O"}}`;
+  const autres = h.melange([...new Set(LIEUX.map((l) => l[2]))].filter((l) => l !== lieu)).slice(0, 3);
+  return {
+    e: `D'après le globe terrestre ci-dessous, où se trouve le point de latitude $${NS}$ et de longitude $${EO}$ ?`,
+    a: `Latitude $${NS}$ : ${lat ? `au ${lat > 0 ? "nord" : "sud"} de l'équateur` : "sur l'équateur"}.<br>Longitude $${EO}$ : à l'${lon > 0 ? "est" : "ouest"} du méridien de Greenwich.<br>Les deux lignes se croisent <b>${lieu}</b>.`,
+    qcm: [{ text: lieu, correct: true }, ...autres.map((text) => ({ text }))],
+  };
+};
 
 const V: Record<string, Fabrique> = {
   "1.3": (h) => { const a = h.entier(21, 89) / 10, b = h.entier(11, 69) / 10; return a === b ? calc(`-${n(a)} + ${n(b)}`, 0) : calc(`-${n(a)} + ${n(b)}`, r(b - a)); },
@@ -78,6 +95,7 @@ const V: Record<string, Fabrique> = {
   "30.9": (h) => { const a = h.entier(2, 9); return eq("Factoriser", `x^2 + ${2 * a}x + ${a * a}`, `(x + ${a})^2`); },
   "31.3": (h) => image(h, "f", true),
   "31.9": (h) => carre(h, -1),
+  "32.5": surLeGlobe,
   "32.9": (h) => { const [a, b] = h.parmi([[4, 2], [2, 3], [3, 2], [5, 2], [2, 4], [7, 2]] as const); return { e: `Calculer :<br><br>$$${a}^{-${b}}$$`, a: `$\\dfrac{1}{${a}^${b}} = ${gras(fr(1, a ** b))}$`, rep: [`1/${a ** b}`] }; },
 };
 export const VARIANTES = identifiants("3e", { ...COMMUNES, ...V });

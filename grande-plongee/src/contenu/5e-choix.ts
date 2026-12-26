@@ -36,12 +36,12 @@ const REPONSES: Record<string, string[]> = {
   "22.7": ["5(x+2)"], "23.7": ["x(x+9)"], "25.7": ["3x(x+5)"], "26.6": ["9x(x-3)"],
   "29.1": ["5", "-5"],
   // Les unités sont déjà écrites : la réponse n'est plus que le nombre.
-  "25.3": ["600"], "17.2": ["1000"], "11.7": ["2"],
+  "25.3": ["6"], "17.2": ["1000"], "11.7": ["2"],
 };
 /** Ce qui est déjà écrit autour du champ, quand la page ne le dit pas dans ses réponses. */
 const AUTOUR: [avant: string, apres: string, cles: string][] = [
   ["$x =$", "", "20.1 20.3 20.6 20.9 23.2 23.6 24.1 27.1 27.9 28.4 28.7 29.4"], ["$x =$", "g", "16.3 17.7"], ["$x =$", "cm", "26.7"], ["$a =$", "", "17.5 18.5 19.4 21.2"],
-  ["", "cm", "1.5 25.3"], ["", "km", "3.3 6.4"], ["", "g", "17.2"], ["", "€", "8.3 12.8 18.2"], ["", "%", "9.9 21.7 24.7"], ["", "mm²", "26.4"], ["", "km/h", "24.6 25.9"], ["", "m", "24.9"], ["", "min", "18.6 19.8"],
+  ["", "cm", "1.5"], ["", "km", "3.3 6.4"], ["", "g", "17.2"], ["", "€", "8.3 12.8 18.2"], ["", "%", "9.9 21.7 24.7"], ["", "mm²", "26.4"], ["", "km/h", "24.6 25.9"], ["", "m", "24.9 25.3"], ["", "min", "18.6 19.8"],
   ["", "fraises", "4.9"], ["", "bananes", "5.6"], ["", "pommes", "11.7"], ["", "élèves", "29.10"], ["", "faces", "32.1"], ["", "arêtes", "32.9"],
 ];
 const L: Record<string, Adaptation> = {};
@@ -53,14 +53,9 @@ for (const [avant, apres, cles] of AUTOUR) for (const c of cles.split(" ")) chan
 change("1.1", { juge: produitDe(21) }); change("4.8", { juge: produitDe(14) });
 
 const dePage = (cle: string) => { const [st, q] = cle.split("."); return (brut as { n: number; questions: { id: string; e: string; a: string; f?: string; qcm?: { text: string; correct?: boolean }[] }[] }[]).find((s) => s.n === Number(st))!.questions.find((x) => x.id.endsWith(`-q${q}`))!; };
-// Ces deux barres montrent le calcul terminé, réponse comprise : elles passent dans la correction.
-for (const c of ["24.2", "28.9"]) { const q = dePage(c); change(c, { f: "", a: `${q.a}<div class="qc-fig fig-lg">${q.f}</div>` }); }
-// Les deux mauvaises propositions se croisent, et leurs numéros se superposaient.
-change("30.10", { f: dePage("30.10").f!.replace("0 0 300 220", "0 18 320 200").replace('x="256" y="200" text-anchor="end" class="it"', 'x="262" y="196" class="it"').replace('x="8" y="45" class="it"', 'x="46" y="32" class="it"') });
 change("16.9", { qcm: dePage("16.9").qcm!.map((x) => ({ ...x, text: x.text.replace(/« | »/g, (g) => g.replace(" ", "\u00a0")).replace(" !", "\u00a0!") })) });
 change("28.1", { e: "Léo arrive au travail à <b>7&nbsp;h&nbsp;48</b>, après <b>0,75&nbsp;h</b> de trajet. À quelle heure est-il parti&nbsp;?" });
 change("1.1", { e: "Compléter les pointillés par des nombres entiers :<br><br>$$21 = \\ldots \\times \\ldots$$" });
-change("20.10", { f: dePage("20.10").f!.replace('x="372" y="115"', 'x="392" y="136"').replace('x="358" y="115"', 'x="326" y="98"') });
 // Programmes et tableau dont la page a perdu les couleurs : mêmes textes, avec les blocs des autres questions.
 const bloc = (genre: string, t: string) => `<div class="scratch-block ${genre}">${t}</div>`, v = (t: string) => `<span class="val">${t}</span>`, dans = (l: string[]) => `<div style="margin-left:14px">${l.join("")}</div>`, programme = (...l: string[]) => `<div class="scratch-wrap">${l.join("")}</div>`;
 change("22.10", { e: "Quelle valeur affiche ce programme si on prend <b>5</b> comme valeur de départ ?", f: programme(bloc("event", "Quand ⚑ est cliqué"), bloc("sensing", "demander une valeur et attendre"), bloc("data", `mettre ${v("x")} à ${v("réponse")}`), bloc("data", `mettre ${v("résultat")} à ${v("x × 3 − 4")}`), bloc("looks", `dire ${v("résultat")}`)) });

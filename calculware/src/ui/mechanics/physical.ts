@@ -88,11 +88,13 @@ export abstract class PhysicalMechanic extends Mechanic {
     const p = spot(this.el, e);
     return { x: this.flip * (p.x - this.ox) / this.u, y: (this.oy - p.y) / this.u };
   }
+  /** Vitesse du monde : celle du jeu, sauf pour ce qui se dirige à la main. */
+  protected get pace(): number { return this.d.view.speed; }
   tick(dt: number): void { this.#run(dt); }
   after(dt: number): void { this.#run(dt); }
   #run(dt: number): void {
     if (!this.w) return;
-    this.flat.run(dt * this.d.view.speed, (s) => this.each(s));
+    this.flat.run(dt * this.pace, (s) => this.each(s));
     this.settle();
     this.paint();
   }

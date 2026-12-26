@@ -43,6 +43,7 @@ refuses("une donnée que l'on ne peut pas lire sur la preuve", ([c]) => { by(c.c
 refuses("une figure dessinée avec un angle faux", ([, c]) => { by(c.clues, "schema_alarme").inspect_view.points.C.at = [30, 60]; }, /schema_alarme angle en/);
 refuses("une valeur qui n'est pas sur la courbe", ([, , c]) => { by(c.clues, "courbe_radar").math_data.distance_60.graph.y = 12; }, /pas sur la courbe/);
 refuses("une preuve enfermée avec sa propre clé", ([c]) => { const o = by(c.rooms.flatMap((r: any) => r.objects), "palmier"), k = by(c.rooms.flatMap((r: any) => r.objects), "mallette"); delete o.item_id; k.item_id = "petite_cle"; by(c.items, "petite_cle").room_id = "vestiaire"; }, /facture_baguette le joueur ne peut jamais/);
+refuses("une autre preuve acceptée qui n'existe pas", ([c]) => { c.solution.other_method_clue_ids = ["fantome"]; }, /solution.*introuvable/);
 refuses("une déclaration clé qui n'est pas celle du coupable", ([c]) => { c.solution.key_contradiction_statement_id = "capucine_tarte"; }, /solution.*pas une déclaration/);
 refuses("un niveau oublié", (cases) => { for (const c of cases) if (c.level_label === "3e") { c.level_label = "4e"; c.stars = 3; } }, /aucune enquête de 3e/);
 refuses("un succès impossible", (_, a) => { a.find((x) => x.id === "fin_limier_6e").condition.count = 9; }, /fin_limier_6e.*que 6/);

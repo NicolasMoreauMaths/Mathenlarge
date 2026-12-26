@@ -14,8 +14,9 @@ test(`${niveau} · pince : un piège à la place d'un bon morceau, ou un morceau
   for (const q of S) { const k = morceler(q); if (!k) continue; k.bons.forEach((bon, i) => { for (const p of [...k.pieges, ""]) if (p !== bon) { const s = [...k.bons.slice(0, i), p, ...k.bons.slice(i + 1)].join(""); assert.ok(!estJuste(q, s), `${q.id} accepte ${s}`); } }); }
 });
 test(`${niveau} · facteurs premiers : on recalcule le produit`, () => {
-  if (!/[56]e/.test(niveau)) for (const s of ["2²×3", "2^2x3", "2×2×3", "3×2²", "12=2²×3"]) assert.ok(estJuste(Q(`${niveau}-30-q1`), s), s); if (!/[56]e/.test(niveau)) for (const s of ["4×3", "2×3", "2²×3²", "12"]) assert.ok(!estJuste(Q(`${niveau}-30-q1`), s), s);
-  if (/[56]e/.test(niveau)) return;
+  if (!/[56]e|2nde|1ere/.test(niveau)) for (const s of ["2²×3", "2^2x3", "2×2×3", "3×2²", "12=2²×3"]) assert.ok(estJuste(Q(`${niveau}-30-q1`), s), s); if (!/[56]e|2nde|1ere/.test(niveau)) for (const s of ["4×3", "2×3", "2²×3²", "12"]) assert.ok(!estJuste(Q(`${niveau}-30-q1`), s), s);
+  if (niveau === "2nde") for (const s of ["2²×3×5", "5×3×2×2"]) assert.ok(estJuste(Q("2de-02-q9"), s) && !estJuste(Q("2de-02-q9"), "4×3×5"), s);
+  if (/[56]e|2nde|1ere/.test(niveau)) return;
   assert.ok(!estJuste(Q(`${niveau}-20-q4`), "2×3")); assert.ok(!estJuste(Q(`${niveau}-20-q4`), "2²×3")); assert.ok(estJuste(Q(`${niveau}-20-q4`), "3²×2²"));
   for (const q of S) if (/facteurs premiers/i.test(q.e)) for (const r of q.rep ?? []) assert.ok(estJuste(q, r) || /^\d+$/.test(r), `${q.id} ${r}`);
 });

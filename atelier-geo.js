@@ -1246,7 +1246,7 @@ function startTuto(){
   tuEl.classList.remove('hidden');tuEl.classList.add('center','wait');
   tuEl.querySelector('.tu-pop').style.visibility='hidden';
   openLevel(lv);
-  const loop=()=>{if(!TU)return;tuTick();TU.raf=requestAnimationFrame(loop);};loop();
+  const loop=()=>{if(!TU)return;tuTick();if(TU)TU.raf=requestAnimationFrame(loop);};loop();
 }
 function tuTick(){
   if(!TU.ready){

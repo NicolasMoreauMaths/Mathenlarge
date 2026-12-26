@@ -119,7 +119,7 @@ Pour ajouter une enquête, il faut donc aussi une page dans `mystery.json`, un s
 
 ## La lecture à voix haute
 
-Le jeu utilise les voix déjà installées sur l'appareil : aucun fichier son. Elle se choisit dans l'ordre de mission ou dans les réglages.
+Coupée au départ, elle se choisit dans les réglages. Le jeu utilise les voix du navigateur : aucun fichier son. Il prend d'abord les voix naturelles (`natural` dans `voices.json`), dont certaines demandent une connexion, puis les voix de l'appareil. Le meilleur résultat est avec Edge ou Chrome.
 Chaque suspect a sa voix (`voice` : grave ou aiguë, hauteur, vitesse). Sans voix française, rien ne s'affiche et le jeu ne change pas.
 
 ## Les bulles des premiers pas

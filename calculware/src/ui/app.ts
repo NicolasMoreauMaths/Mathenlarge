@@ -158,6 +158,15 @@ export class App {
     return close;
   }
 
+  /** Une seule fois, sur un téléphone : sans cette question, on penche l'appareil et rien ne bouge. */
+  offerTilt(): void {
+    const { settings } = this.profile;
+    if (!Tilt.possible || settings.tilt || settings.tilt_offered) return;
+    this.update({ ...this.profile, settings: { ...settings, tilt_offered: true } });
+    const close = this.dialog(h("div", { class: "tilt-offer" }, icon("telephone-penche"), h("h2", {}, `${this.t("set.tilt")} ?`), h("p", {}, this.t("set.tilt_help")),
+      h("div", { class: "row" }, this.button(this.t("set.tilt_yes"), async () => { await this.setTilt(true); close(); }, { cls: "go", focus: true }), this.button(this.t("set.tilt_later"), () => close()))));
+  }
+
   // ── Morceaux communs ──
   button(label: string, onclick: () => void, opts: { cls?: string; art?: string; focus?: boolean; disabled?: boolean } = {}): HTMLButtonElement {
     return h("button", { type: "button", class: `btn ${opts.cls ?? ""}`, onclick, disabled: opts.disabled, "data-focus": opts.focus }, opts.art ? icon(opts.art) : null, h("span", {}, label));

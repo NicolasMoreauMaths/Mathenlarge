@@ -115,7 +115,8 @@
     '#mel-ring.mel-down{width:24px;height:24px;margin:-12px 0 0 -12px}' +
     'html.mel-bulle.mel-bv #mel-dot,html.mel-bulle.mel-bv #mel-ring{display:block}' +
     '#mel-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}' +
-    '@media (pointer:coarse){#mel-dot,#mel-ring{display:none!important}}';
+    '@media (pointer:coarse){#mel-dot,#mel-ring{display:none!important}}' +
+    '@media print{#mel-calque{display:none!important}}';   // jamais d'effet figé sur une fiche imprimée
   var style = document.createElement('style');
   style.textContent = css;
   (document.head || document.documentElement).appendChild(style);

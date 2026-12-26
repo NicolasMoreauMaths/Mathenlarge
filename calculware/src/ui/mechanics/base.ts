@@ -50,6 +50,8 @@ export abstract class Mechanic {
   after(_dt: number): void {}
   /** L'appareil penche, de −1 (à gauche) à 1 (à droite), et de −1 (vers nous) à 1 (vers le fond). Seuls les gestes qui se penchent s'en servent. */
   tilt(_side: number, _forth: number): void {}
+  /** L'appareil a été secoué. Vrai si ce geste s'en sert. */
+  shake(): boolean { return false; }
   /** Touche du clavier ; renvoie vrai si elle a servi. */
   key(_key: string): boolean { return false; }
   lock(): void { this.locked = true; this.el.classList.add("locked"); }

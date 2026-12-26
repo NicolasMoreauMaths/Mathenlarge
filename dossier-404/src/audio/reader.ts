@@ -33,9 +33,10 @@ export class Reader {
   get available(): boolean { return this.#french().length > 0; }
   get reading(): string | null { return this.#now?.part.text ?? null; }
 
-  /** La voix de l'appareil qui convient le mieux : celles qui marchent sans connexion d'abord, puis le bon timbre */
+  #natural(v: SpeechSynthesisVoice): boolean { return this.#data.natural.some((n) => v.name.includes(n)); }
+  /** La voix de l'appareil qui convient le mieux : les plus naturelles d'abord, puis celles qui marchent sans connexion, puis le bon timbre */
   #pick(timbre: Voice["timbre"]): SpeechSynthesisVoice | undefined {
-    const { names, lang } = this.#data, rank = (v: SpeechSynthesisVoice) => { const i = names[timbre].findIndex((n) => v.name.includes(n)), other = names[timbre === "low" ? "high" : "low"].some((n) => v.name.includes(n)); return (v.localService ? 0 : 1000) + (i >= 0 ? i : other ? 200 : 100) + (v.lang.replace("_", "-") === lang ? 0 : 50); };
+    const { names, lang } = this.#data, offline = typeof navigator !== "undefined" && navigator.onLine === false, rank = (v: SpeechSynthesisVoice) => { const i = names[timbre].findIndex((n) => v.name.includes(n)), other = names[timbre === "low" ? "high" : "low"].some((n) => v.name.includes(n)); return (this.#natural(v) ? 0 : 2000) + (v.localService ? 0 : offline ? 9000 : 1000) + (i >= 0 ? i : other ? 200 : 100) + (v.lang.replace("_", "-") === lang ? 0 : 50); };
     return this.#french().sort((a, b) => rank(a) - rank(b))[0];
   }
   /** Lit un texte ; « after » : à la suite de ce qui est déjà en train d'être lu */
@@ -58,7 +59,7 @@ export class Reader {
     if (!part) { this.#now = null; if (before !== null) this.onchange(null); return; }
     const u = this.#utter(part.said), v = this.#pick(part.voice.timbre), now = { part, u };
     if (v) u.voice = v;
-    u.lang = v?.lang.replace("_", "-") ?? this.#data.lang; u.pitch = part.voice.pitch; u.rate = part.voice.rate;
+    u.lang = v?.lang.replace("_", "-") ?? this.#data.lang; u.pitch = v && this.#natural(v) ? 1 + (part.voice.pitch - 1) * this.#data.natural_pitch : part.voice.pitch; u.rate = part.voice.rate;
     u.onend = u.onerror = () => { if (this.#now === now) this.#next(); };
     this.#now = now;
     if (before !== part.text) this.onchange(part.text);

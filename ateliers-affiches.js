@@ -49,6 +49,13 @@
                 + repeter(7, function (i) { return '<i class="ta-lueur" style="left:' + (i * 37 + 11) % 92 + '%;bottom:' + ((i * 23) % 34 + 8) + '%;--i:' + i + '"></i>'; })
                 + '<span class="ta-groupe">' + img('terres-d-aube-braisot.webp', 'ta-fam f1') + img('terres-d-aube-pousselin.webp', 'ta-fam f3') + img('terres-d-aube-flotin.webp', 'ta-fam f2') + '</span>'
         },
+        'face-b': {
+            titre: '<span class="t-faceb">Face <em>B</em></span>',
+            // Alix et Sam au bord du lac ; la cassette tourne, puis tout se rembobine un instant
+            scene: '<span class="fb-cadre">' + img('face-b.webp') + '</span><i class="fb-bandes"></i>'
+                + '<span class="fb-retour"><i></i><i></i></span>'
+                + '<span class="fb-k7"><span class="fb-etiq"><b>B</b><i></i><i></i></span><span class="fb-vitre"><i class="fb-bobine g"></i><i class="fb-ruban"></i><i class="fb-bobine d"></i></span><i class="fb-pied"></i></span>'
+        },
         'la-derniere-ombre': {
             titre: '<span class="t-ombre">La dernière <br>ombre</span>',
             // 1 : au fond du couloir ; 2 : noir complet, ses yeux clignent ; 3 : la lumière revient, elle est tout près
@@ -87,6 +94,15 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'labo-bd': {
+            titre: '<img class="t-labo" src="ateliers-affiches/labo-bd-titre.webp" alt="Labo BD : Code-Héros" decoding="async" draggable="false">',
+            // Le Gommeur commence à effacer Pixelle ; le script s'assemble, se lance, et fait ce qu'il dit
+            scene: '<span class="lb-page"><span class="lb-case haut">' + img('labo-bd-toit.webp', 'lb-toit') + '<i class="lb-rayons"></i>' + img('labo-bd-gommeur.webp', 'lb-gommeur') + '</span>'
+                + '<span class="lb-case bas"><i class="lb-points"></i></span><i class="lb-trait"></i>'
+                + '<span class="lb-blocs">' + repeter(3, function (i) { return img('labo-bd-bloc-' + (i + 1) + '.webp', 'b' + (i + 1)); }) + '</span>'
+                + '<span class="lb-pixelle">' + ['surprise', 'gommee', 'vole', 'gagne'].map(function (p) { return img('labo-bd-' + p + '.webp', p); }).join('') + '</span>'
+                + img('labo-bd-boum.webp', 'lb-boum') + '</span>'
+        },
         'geometrie': {
             titre: '<span class="t-geo">L\'Atelier <em>de géométrie</em></span>',
             // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés
@@ -107,10 +123,17 @@
                 + '<span class="do-perso p2">' + img('dossier-404-detective-calm.webp') + '</span>'
         },
         'bureau-de-controle': {
-            scene: '<span class="bu-guichet"><span class="bu-visiteur v1">' + img('bureau-visiteur-2.svg') + '</span><span class="bu-visiteur v2">' + img('bureau-visiteur-5.svg') + '</span></span>'
-                + '<span class="bu-comptoir"></span>'
-                + '<span class="bu-copie c1"><i></i><i></i><i></i><b class="ok">VALIDÉ</b></span><span class="bu-copie c2"><i></i><i></i><i></i><b class="non">REFUSÉ</b></span>'
-                + '<svg class="bu-tampon" viewBox="0 0 60 70" aria-hidden="true"><path d="M22 34Q14 8 30 6Q46 8 38 34Z" fill="#8a4f2a"/><path d="M12 34H48V46H12Z" fill="#c58b1a"/><path d="M6 46H54V60H6Z" fill="#39413f"/><path d="M26 13Q23 20 25 28" class="reflet"/></svg>'
+            // Le chat oublie de distribuer sur le 3 ; la copie du robot est juste
+            titre: '<span class="t-bureau">Bureau de Contrôle des Maths</span>',
+            scene: '<span class="bu-scene">' + img('bureau-guichet.webp', 'bu-fond')
+                + '<span class="bu-vitre">' + [['v1', 'chat'], ['v2', 'robot']].map(function (v) {
+                    return '<span class="bu-visiteur ' + v[0] + '">' + img('bureau-' + v[1] + '-attend.webp', 'attend') + img('bureau-' + v[1] + '-reagit.webp', 'reagit') + '</span>';
+                }).join('') + '</span>'
+                + [['c1', '4(x + 3)', '<i></i>= 4x + 3', 'refuse'], ['c2', '5(x + 2)', '= 5x + 10', 'valide']].map(function (c) {
+                    return '<span class="bu-copie ' + c[0] + '">' + img('bureau-dossier.webp', 'papier') + '<b>' + c[1] + '</b><b>' + c[2] + '</b>'
+                        + img('bureau-marque-' + c[3] + '.webp', 'marque') + (c[0] === 'c1' ? img('bureau-surligneur.webp', 'feutre') : '') + '</span>';
+                }).join('')
+                + img('bureau-tampon-valide.webp', 'bu-tampon oui') + img('bureau-tampon-refuse.webp', 'bu-tampon non') + '</span>'
         },
         'click-maths': {
             scene: img('click-maths-jour.webp', 'cl-jour') + img('click-maths-nuit.webp', 'cl-nuit')

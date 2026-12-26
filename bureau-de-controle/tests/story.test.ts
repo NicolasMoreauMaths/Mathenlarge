@@ -5,23 +5,24 @@ import { validateContent } from "../src/content/validate.ts";
 import { closeDay, newCareer, openDay, rewind } from "../src/engine/career.ts";
 import { eveningOf, remaining, settleEvening } from "../src/engine/evening.ts";
 import { recordDay, recordEnding, recordStamp, unlock } from "../src/engine/profile.ts";
-import { choose, encounterNow, morningOf, optionsOf, outcomeOf, progressOf } from "../src/engine/story.ts";
+import { choose, encounterNow, morningOf, optionsOf, outcomeOf, progressOf, memoriesOf, memoryOf } from "../src/engine/story.ts";
 import { createStore } from "../src/engine/store.ts";
 import { AchievementsFile } from "../src/schemas/achievements.ts";
 import type { Career } from "../src/schemas/save.ts";
-import { newProfile, newSettings } from "../src/schemas/save.ts";
+import { newProfile, newSettings, StoryState } from "../src/schemas/save.ts";
+import { COLUMNS, ROWS } from "../src/ui/memories.ts";
 import { StoryFile } from "../src/schemas/story.ts";
 import { expire, fakeContent, perfect, play, withToday, wrong } from "./helpers.ts";
 
 const base = fakeContent();
-const meet = (id: string, extra: object) => ({ id, day: 1, who: "ami", says: "…", document: { title: "t", lines: ["l"] }, choices: [{ label: "bof", reply: "ok" }], ...extra });
+const meet = (id: string, extra: object) => ({ id, title: id, day: 1, who: "ami", says: "…", document: { title: "t", lines: ["l"] }, choices: [{ label: "bof", reply: "ok", memory: "bof" }], ...extra });
 const story = StoryFile.parse({
-  ...base.story, goal: { ...base.story.goal, count: 2 }, returning: "revenu", people: [{ id: "ami", name: "Ami", look: { skin: "#aabbcc", top_color: "#112233" } }],
+  ...base.story, goal: { ...base.story.goal, count: 2 }, returning: "revenu", people: [{ id: "ami", name: "Ami" }],
   mornings: [{ day: 2, min_rate: 50, headline: "bien", text: "t" }, { day: 2, headline: "mal", text: "t" }], briefs: ["a", "b", "c", "d"],
   encounters: [
-    meet("don", { before: 2, choices: [{ label: "donner", money: -8, pieces: 2, sets: ["genereux"], reply: "merci" }, { label: "non", reply: "tant pis" }] }),
+    meet("don", { before: 2, choices: [{ label: "donner", money: -8, pieces: 2, sets: ["genereux"], reply: "merci", memory: "tu as donné" }, { label: "non", reply: "tant pis", memory: "tu as gardé" }] }),
     meet("un", { before: 3, draw: "d" }), meet("deux", { before: 3, draw: "d" }),
-    meet("retour", { needs: ["genereux"], choices: [{ label: "adieu", clears: ["genereux"], sets: ["parti"], reply: "adieu" }] }),
+    meet("retour", { needs: ["genereux"], choices: [{ label: "adieu", clears: ["genereux"], sets: ["parti"], reply: "adieu", memory: "parti" }] }),
   ],
   endings: [
     { id: "gagne", title: "g", picture: "train", text: "t", hint: "h", project: "done", min_goal: 1 },
@@ -48,6 +49,22 @@ test("rencontre : à sa place, une seule fois, et ses effets comptent", () => {
   const { summary } = closeDay(content, c);
   assert.deepEqual([summary.extra, summary.balance_after], [-8, summary.net - 8]);
   assert.equal(encounterNow(content, withToday(work(start(), 1), expire)), null, "temps écoulé : les rencontres prévues entre deux copies sont perdues");
+});
+
+test("souvenirs : une photo par rencontre, celle du choix fait", () => {
+  const c = meetAll(work(start(), 1), 1), all = memoriesOf(content, c);
+  assert.deepEqual(all.map((m) => [m.id, m.text, m.cell]), [["don", "tu as gardé", 1]]);
+  assert.equal(memoriesOf(content, meetAll(work(start(), 1)))[0]!.cell, 0);
+  // les choix suivants viennent après, dans l'ordre du fichier
+  assert.equal(memoryOf(content, story.encounters[3]!, 0)!.cell, 4);
+  assert.equal(memoryOf(content, story.encounters[3]!, 7), null);
+  // une partie commencée avant les souvenirs garde ses rencontres, sans photo
+  const { choices: _, ...old } = c.story, back = StoryState.parse(old);
+  assert.deepEqual([back.met, back.choices, memoriesOf(content, { ...c, story: back })], [["don"], {}, []]);
+  // repartir d'un matin déjà joué enlève les photos prises depuis
+  const done = settle(closeDay(content, meetAll(work(c, 9))).career);
+  assert.ok(memoriesOf(content, done).length > 0);
+  assert.deepEqual(memoriesOf(content, rewind(done, 1)), []);
 });
 
 test("rencontre : un choix trop cher est refusé, et jamais de rencontre à l'entraînement", () => {
@@ -143,4 +160,9 @@ test("contenu livré : chaque fin et chaque succès caché est accessible", () =
   assert.equal(real.story.endings.length, 8);
   // chaque journée garde au moins une rencontre, quels que soient les choix
   for (const d of real.directives) assert.ok(real.story.encounters.some((e) => e.day === d.day && !e.needs.length && e.min_rate === undefined), `jour ${d.day}`);
+});
+
+test("souvenirs : la planche de photos a une case par choix", () => {
+  const { encounters } = StoryFile.parse(readRawContent().story);
+  assert.equal(encounters.flatMap((e) => e.choices).length, COLUMNS * ROWS);
 });

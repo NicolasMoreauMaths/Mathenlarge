@@ -6,7 +6,9 @@ const Ids = z.array(z.string()), RankName = z.enum(["S", "A", "B", "C"]);
 
 /** Réglages (les valeurs de départ sont dans src/data/settings.json) */
 export const Settings = z.strictObject({
-  /** Absent des sauvegardes d'avant la lecture à voix haute : alors, non */
+  /** Lecture à voix haute ; absent des sauvegardes d'avant : alors, non */
+  voices: z.optional(z.boolean()),
+  /** Ancien réglage de la lecture, encore présent dans des sauvegardes : il n'est plus lu, la voix est donc coupée pour tout le monde */
   read_aloud: z.optional(z.boolean()),
   music_volume: Level, ambience_volume: Level, sfx_volume: Level,
   muted: z.boolean(),

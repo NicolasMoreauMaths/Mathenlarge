@@ -68,11 +68,21 @@ export function choose(content: Content, c: Career, e: Encounter, choice: Choice
     ...c,
     current: { ...c.current, extra: c.current.extra + choice.money },
     story: {
-      ...c.story, met: [...met, e.id], extra: extra + choice.pieces,
+      ...c.story, met: [...met, e.id], choices: { ...c.story.choices, [e.id]: e.choices.indexOf(choice) }, extra: extra + choice.pieces,
       flags: [...flags.filter((f) => !choice.clears.includes(f) && !choice.sets.includes(f)), ...choice.sets],
     },
   };
 }
+
+/** Une photo du tableau de souvenirs ; `cell` : sa place sur la planche, une image par choix dans l'ordre de story.json. */
+export type Memory = { id: string; title: string; day: number; text: string; cell: number };
+export function memoryOf(content: Content, e: Encounter, n: number): Memory | null {
+  const { encounters } = content.story, choice = e.choices[n];
+  return choice ? { id: e.id, title: e.title, day: e.day, text: choice.memory, cell: encounters.slice(0, encounters.indexOf(e)).reduce((k, x) => k + x.choices.length, n) } : null;
+}
+/** Les souvenirs de la partie, dans l'ordre des rencontres. */
+export const memoriesOf = (content: Content, c: Career): Memory[] =>
+  c.story.met.flatMap((id) => { const e = content.story.encounters.find((x) => x.id === id), n = c.story.choices[id]; return (e && n !== undefined && memoryOf(content, e, n)) || []; });
 
 export type Morning = { day: number; front: StoryFile["mornings"][number] | null; letter: string | null; briefs: string[] };
 

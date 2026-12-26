@@ -111,6 +111,16 @@ test("accuser demande assez de contradictions, et chaque accusation ratée compt
   assert.equal(game.hint("firmin_ronde").code, "no_more_hints");
 });
 
+test("une autre preuve ou un autre mensonge tout aussi juste suffit pour accuser, dans chaque enquête", () => {
+  for (const { id, solution: s } of content.cases) for (const method_clue_id of [s.method_clue_id, ...(s.other_method_clue_ids ?? [])]) for (const statement_id of [s.key_contradiction_statement_id, ...(s.other_statement_ids ?? [])]) {
+    const { game } = newGame(); openCase(game, id);
+    const inv = game.investigation!;
+    for (const c of inv.case.clues) inv.state.evidence.push(c.id);
+    for (const x of inv.statements.keys()) inv.state.judged[x] = "found";
+    assert.equal(game.accuse({ culprit_id: s.culprit_id, method_clue_id, statement_id }).code, "solved", `${id} : ${method_clue_id}, ${statement_id}`);
+  }
+});
+
 test("lecture des réponses tapées", () => {
   const read = (t: string, u: string) => { const r = parseAnswer(t, u, content.tools); return r.ok ? r.value : r.why; };
   const cases: [string, string, number | string][] = [

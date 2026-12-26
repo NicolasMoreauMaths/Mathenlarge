@@ -14,6 +14,8 @@ export const Voices = z.strictObject({
   lang: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/),
   narrator: Voice,
   names: z.strictObject({ low: z.array(Text), high: z.array(Text) }).describe("noms des voix françaises connues, les préférées d'abord"),
+  natural: z.array(Text).describe("mots qui signalent une voix naturelle dans son nom : elle passe avant les voix robotiques"),
+  natural_pitch: z.number().min(0).max(1).describe("part de la hauteur du personnage gardée par une voix naturelle ; 0 : jamais déformée"),
   music_level: z.number().min(0).max(1).describe("volume de la musique et de l'ambiance pendant la lecture"),
   spoken: z.array(z.strictObject({ find: pattern, say: z.string() })).describe("comment dire les symboles et les unités ; appliqué dans l'ordre"),
 });

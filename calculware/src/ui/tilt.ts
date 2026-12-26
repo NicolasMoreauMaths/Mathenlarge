@@ -8,7 +8,7 @@ type Ask = { requestPermission?: () => Promise<"granted" | "denied"> };
 /** Penché de tant de degrés : à fond. En dessous du repos, on ne bouge pas. */
 const FULL_DEG = 24, REST_DEG = 3;
 /** Force d'une secousse (m/s²), et temps où une deuxième doit suivre la première. */
-const SHAKE_FORCE = 13, PAIR_MS = 600, CALM_MS = 700;
+const SHAKE_FORCE = 13, PAIR_MS = 600;
 const RAD = Math.PI / 180;
 
 /** De combien l'écran penche vers la droite, en degrés, quel que soit le sens où l'on tient l'appareil. */
@@ -32,6 +32,8 @@ export const handheld = (agent: string, touchPoints: number): boolean => /Androi
 export class Tilt {
   /** Appelé à chaque vraie secousse. */
   onshake: (() => void) | null = null;
+  /** Temps de repos entre deux secousses, en ms : court quand le geste du jeu est justement de secouer. */
+  calm = 700;
   #on = false;
   /** Mesure actuelle et position de repos : [de côté, d'avant en arrière]. */
   #now: [number, number] | null = null;
@@ -84,7 +86,7 @@ export class Tilt {
     const a = e.acceleration;
     if (a?.x == null || Math.hypot(a.x, a.y ?? 0, a.z ?? 0) < SHAKE_FORCE) return;
     const now = performance.now();
-    if (now - this.#last < CALM_MS || now - this.#jolt < 60) return;
+    if (now - this.#last < this.calm || now - this.#jolt < 60) return;
     if (now - this.#jolt > PAIR_MS) { this.#jolt = now; return; }
     this.#last = now; this.#jolt = 0;
     this.onshake?.();

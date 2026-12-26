@@ -73,6 +73,10 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["tenue impossible à gagner", (r) => { r.characters.characters[0].friend.outfits[0].level = 6; }, /tenue impossible à gagner/],
   ["amitié interminable", (r) => { r.rules.friendship.levels[4].points = 900; }, /meilleur ami de tout le monde/],
   ["avatar d'un ami inconnu", (r) => { r.avatars.avatars.find((a: Any) => a.condition?.type === "friend_of").condition.character_id = "wario"; }, /personnage ou niveau d'amitié inconnu/],
+  ["cadenas trop court pour la réponse", (r) => { microgame(r, "lou-antivol").param_schema.fields.p.max = 400; preset(r, "lou-antivol-01").params.p = 400; preset(r, "lou-antivol-01").expected = 100; }, /ne s'écrit pas avec 2 chiffres/],
+  ["manivelle à tourner sans fin", (r) => { microgame(r, "lou-treuil").param_schema.fields.s.min = 1; preset(r, "lou-treuil-01").params.s = 1; }, /30 quarts de tour/],
+  ["bonds qui ne tombent pas juste", (r) => { microgame(r, "sacha-bonds").view.jumps = [20, -20]; }, /impossible bonds/],
+  ["toboggan avec un côté vide", (r) => { const p = preset(r, "tartine-toboggan-01"); p.params.choix = ["6/3", "8/2", "9/3"]; p.expected = [["6/3", "8/2", "9/3"], []]; }, /tartine-toboggan-01/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];
 for (const [name, damage, expected] of DAMAGES) test(`refuse : ${name}`, () => assert.match(errorsAfter(damage), expected));

@@ -35,7 +35,12 @@ export const Case = z.strictObject({
   suspects: z.array(Suspect).min(2),
   clues: z.array(Clue).min(2),
   items: z.array(Item),
-  solution: z.strictObject({ culprit_id: Id, method_clue_id: Id, key_contradiction_statement_id: Id, final_explanation: Text }),
+  solution: z.strictObject({
+    culprit_id: Id, method_clue_id: Id, key_contradiction_statement_id: Id,
+    other_method_clue_ids: z.array(Id).min(1).optional().describe("d'autres preuves qui montrent tout aussi bien la méthode : elles sont acceptées aussi"),
+    other_statement_ids: z.array(Id).min(1).optional().describe("d'autres mensonges du coupable qui le trahissent tout aussi bien : ils sont acceptés aussi"),
+    final_explanation: Text,
+  }),
 }).refine((c) => STARS[c.level_label] === c.stars, "le nombre d'étoiles ne correspond pas au niveau (6e : 1, 5e : 2, 4e : 3, 3e : 4)")
   .superRefine((c, check) => { for (const [k, n] of Object.entries(LEAST[c.format]) as [keyof typeof WORDS, number][]) if (c[k].length < n) check.addIssue({ code: "custom", path: [k], message: `il en faut au moins ${n} (${WORDS[k]}) dans une enquête « ${c.format} »` }); });
 export type Case = z.infer<typeof Case>;

@@ -163,6 +163,8 @@ export const Rules = z.strictObject({
     visual_aids: z.boolean(),
     /** Jouer aussi en penchant et en secouant l'appareil. */
     tilt: z.boolean(),
+    /** La question « jouer en bougeant le téléphone ? » a déjà été posée. */
+    tilt_offered: z.boolean(),
   }),
   /** Temps qu'il faut au joueur : le chrono ne descend jamais en dessous (src/engine/effort.ts). */
   playability: z.strictObject({

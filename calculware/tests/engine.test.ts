@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { judge } from "../src/engine/judge.ts";
 import { itemsOf } from "../src/engine/math/solve.ts";
 import { activate, addable } from "../src/engine/modifiers.ts";
-import { microgameOf, openPresets, openCharacters, playable, presetOf } from "../src/engine/picker.ts";
+import { leapsTo } from "../src/engine/effort.ts";
+import { microgameOf, nextMicrogame, openPresets, openCharacters, playable, presetOf } from "../src/engine/picker.ts";
 import { random, rngFrom, shuffle } from "../src/engine/rng.ts";
 import { viewOf } from "../src/engine/round-view.ts";
 import { houseText, startRun } from "../src/engine/run.ts";
@@ -513,4 +514,38 @@ test("pile de caisses : elle ne cède que si une caisse en écrase une plus lég
   assert.equal(verdict(b, a), "wrong");
   assert.equal(verdict(a, b, c), "incomplete");
   assert.equal(verdict(a, b, c, d), "right");
+});
+
+test("deux à la fois : la bonne paire, une mauvaise paire, une seule main", () => {
+  const mg = microgameOf(content, "tartine-duo"), p = presetOf(content, "tartine-duo-01");
+  const verdict = (...labels: string[]) => judge(mg, p, { kind: "labels", labels });
+  assert.equal(verdict("1/4"), "incomplete");
+  assert.equal(verdict("3/4", "1/4"), "right");
+  assert.equal(verdict("1/4", "1/2"), "wrong");
+});
+
+test("ce qui est lâché ne se reprend pas : une seule étiquette mal placée suffit", () => {
+  const drop = microgameOf(content, "tartine-toboggan"), d = presetOf(content, "tartine-toboggan-01");
+  assert.equal(judge(drop, d, { kind: "bins", bins: [["6/3"], []] }), "incomplete");
+  assert.equal(judge(drop, d, { kind: "bins", bins: [["7/2"], []] }), "wrong");
+  const line = microgameOf(content, "tartine-guirlande"), l = presetOf(content, "tartine-guirlande-01");
+  assert.equal(judge(line, l, { kind: "labels", labels: ["1/5"] }), "incomplete");
+  assert.equal(judge(line, l, { kind: "labels", labels: ["2/5"] }), "wrong");
+});
+
+test("compter les bonds : le chemin le plus court, ou aucun", () => {
+  assert.equal(leapsTo(50, [20, 5, -5]), 4);
+  assert.equal(leapsTo(-3, [1, -1]), 3);
+  assert.equal(leapsTo(0, [2]), 0);
+  assert.equal(leapsTo(3, [2, -2]), null);
+});
+
+test("les gestes tournent : aucun ne revient avant que la plupart des autres soient passés", () => {
+  for (const level of ["6e", "3e"] as const) for (const seed of ["a", "b", "c"]) {
+    const pool = playable(content, { kind: "all" }, level), rng = rngFrom(seed), kinds = new Set(pool.map((m) => m.mechanic_type)).size, seen: string[] = [];
+    let bag: string[] = [], last: string | null = null;
+    for (let i = 0; i < 50; i++) { const n = nextMicrogame(content, rng, bag, pool, last); bag = n.bag; last = n.mg.id; seen.push(n.mg.mechanic_type); }
+    assert.ok(kinds >= 55, `${kinds} gestes en ${level}`);
+    assert.equal(new Set(seen.slice(0, 40)).size, 40, `${level}, ${seed} : ${seen.join(" ")}`);
+  }
 });

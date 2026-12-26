@@ -204,10 +204,14 @@ input[type=range]{accent-color:var(--c);width:100%}
 .scene{margin:0 0 18px}
 .scene:empty{display:none}
 .etape{border-radius:18px;padding:18px 18px 16px;background:rgba(0,0,0,.14);border:1px solid var(--bord);margin-bottom:12px}
-.etape.faite{padding:10px 16px;background:rgba(255,214,107,.05);border-color:rgba(255,214,107,.25);color:var(--doux);font-size:.92rem}
-.etape.faite b.t{color:var(--or)}
-.recap{margin-top:6px;display:grid;gap:3px;font-size:.9rem;color:var(--texte)}
+.etape.faite{padding:14px 18px;background:rgba(255,214,107,.05);border-color:rgba(255,214,107,.25)}
+.etape.faite .etape-titre{color:var(--or)}
+.etape.faite .contexte{font-size:.98rem;margin-bottom:10px}
+.etape.faite .visuel{margin:6px 0 12px}
+.etape.faite input:disabled,.etape.faite button:disabled{opacity:1;cursor:default}
+.recap{display:grid;gap:5px;font-size:.98rem;color:var(--texte)}
 .recap b{color:var(--ok);font-weight:700}
+.etape{scroll-margin-top:12px}
 .etape.neuve{animation:neuve .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes neuve{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .etape-titre{font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--c);font-weight:700;margin-bottom:6px}
@@ -376,7 +380,7 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   main{padding:8px 12px 24px}
   .defi{padding:18px 14px}
   .etape{padding:14px 12px 12px}
-  .etape.faite{padding:10px 12px}
+  .etape.faite{padding:12px}
   .q{padding:10px 10px}
   header{gap:8px;padding:10px 12px}
   .pills{width:100%;gap:6px}
@@ -2900,7 +2904,7 @@ function afficherArbre(){
 function ouvrirDefi(id){
   const d=defi(id), b=branche(d.branche); couleur(b.id); etat.branche=d.branche;
   if(etat.connecte && etat.br[etat.niveau]!==d.branche){ etat.br[etat.niveau]=d.branche; enregistrer(); }
-  etat.d=d; etat.ctx={ etape:0, erreurs:0, indices:0, debut:Date.now(), errEtape:0, reponses:[], entrainement: !d.chrono && fait(id) };
+  etat.d=d; etat.ctx={ etape:0, erreurs:0, indices:0, debut:Date.now(), errEtape:0, entrainement: !d.chrono && fait(id) };
   etat.E = d.generer ? [{ ...d.etapes[0], questions:d.generer() }] : d.etapes;
   $("sousDefi").textContent=`${b.cst} · ${b.nom}${d.boss?" · Défi final":""}`; $("titreDefi").textContent=d.titre;
   const rec=etat.etoiles[id]||0;
@@ -2921,14 +2925,29 @@ function ouvrirDefi(id){
   montrer("eDefi");
 }
 function fmt(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+/* Étape réussie : elle reste affichée EN ENTIER (consigne, figure, programme, tableau…), car les étapes suivantes s'en servent.
+   Seules les cases de réponse sont remplacées par les réponses données ; ce qui vient d'être validé ne peut plus être modifié. */
+function figerEtape(div){
+  const ctx=etat.ctx, e=etat.E[ctx.etape];
+  const rec=(e.questions||[]).map((q,i)=>{ if(q.info) return `<div>${q.label}</div>`;
+    const v=$("r"+i).value; return `<div>${q.label} <b>${q.choix ? q.choix[q.bonne] : q.expr ? enTex(v) : q.ineg ? joliIneg(v) : v.trim()+(q.unite?" "+q.unite:"")}</b></div>`; });
+  if(e.prof) rec.push(`<div>${e.prof}</div>`,"<div>Rédaction <b>validée par le professeur ✓</b></div>");
+  div.className="etape faite";
+  div.querySelector(".etape-titre").innerHTML=`✓ Étape ${ctx.etape+1}${e.titre?" · "+e.titre:""}`;
+  const ind=$("zoneIndice"); if(ind.style.display==="block") ind.removeAttribute("id"); else ind.remove();   // un indice demandé reste lisible
+  div.querySelectorAll(".questions,.aide-saisie,.actions,.valprof,.msg,.msg-dem").forEach(x=>x.remove());
+  if(rec.length){ const b=document.createElement("div"); b.className="recap"; b.innerHTML=rec.join(""); div.appendChild(b); maths(b); }
+  const zi=$("interactif"); if(!zi) return;
+  zi.removeAttribute("id");
+  if(!ctx.inter) return;   // simple outil d'observation (curseur, programme à lancer) : il reste utilisable
+  zi.querySelectorAll("input.slot,.tabval input,.dg-borne,.dg-b").forEach(x=>x.disabled=true);
+  const eff=zi.querySelector(".effacer"); if(eff){   // quadrillage et repère : la figure validée ne bouge plus
+    zi.querySelector("svg").style.pointerEvents="none"; eff.style.display="none";
+    zi.querySelectorAll(".nb,.nb+span").forEach(x=>x.style.display="none"); const n=zi.querySelector(".nbp"); if(n) n.parentNode.style.display="none"; }
+}
 function afficherEtapes(nouvelle){
   const d=etat.d, ctx=etat.ctx, z=$("etapes");
   if($("frise")) [...$("frise").children].forEach((s,i)=>{ s.className = i<ctx.etape?"ok":i===ctx.etape?"en":""; });
-  z.innerHTML="";
-  etat.E.forEach((e,i)=>{ if(i<ctx.etape && etat.E.length>1){ const div=document.createElement("div"); div.className="etape faite";
-    const rec=(ctx.reponses[i]||[]).map(r=>`<div>${r.label} <b>${r.html}</b></div>`).join("");
-    div.innerHTML=`<b class="t">✓ Étape ${i+1}</b> · ${e.titre||""}${rec?`<div class="recap">${rec}</div>`:""}`; z.appendChild(div); } });
-  maths(z);
   const e=etat.E[ctx.etape]; ctx.errEtape=0;
   const div=document.createElement("div"); div.className="etape"+(nouvelle?" neuve":"");
   let h="";
@@ -2972,7 +2991,7 @@ function afficherEtapes(nouvelle){
       if(empreinte($("inVP").value)===EMPREINTE_PROF){ ctx.valideProf=true; etapeReussie(); }
       else { m.className="msg ko"; m.textContent=$("inVP").value.trim() ? "Code incorrect." : "Le professeur doit taper son code pour valider."; } };
     $("btnVP").onclick=go; $("inVP").addEventListener("keydown",ev=>{ if(ev.key==="Enter") go(); }); }
-  if(nouvelle) setTimeout(()=>div.scrollIntoView({behavior:"smooth",block:"center"}),150);
+  if(nouvelle) setTimeout(()=>div.scrollIntoView({behavior:"smooth",block: div.offsetHeight>innerHeight*.85 ? "start" : "center"}),150);
 }
 function valider(){
   const e=etat.E[etat.ctx.etape]; let ok=true, nbFaux=0;
@@ -3008,15 +3027,8 @@ const joliIneg = v => String(v).trim().replace(/\s+/g," ").replace(/>=|=>/g,"≥
 function enTex(v){ return "\\("+preparer(v).replace(/\*/g,"\\times ").replace(/\^(\d+)/g,"^{$1}").replace(/\./g,"{,}")+"\\)"; }
 function etapeReussie(){
   const d=etat.d, ctx=etat.ctx, e=etat.E[ctx.etape];
-  ctx.reponses[ctx.etape]=(e.questions||[]).map((q,i)=>{ const inp=$("r"+i); if(q.info||!inp) return null;
-    return { label:q.label, html: q.choix ? q.choix[q.bonne] : q.expr ? enTex(inp.value) : q.ineg ? joliIneg(inp.value) : inp.value.trim()+(q.unite?" "+q.unite:"") }; }).filter(Boolean);
-  if(e.prof) ctx.reponses[ctx.etape]=[{ label:"Rédaction", html:"validée par le professeur ✓" }];
-  if(e.interactif && e.interactif.type==="fonction" && e.interactif.mode==="tableau") ctx.reponses[ctx.etape]=[{ label:"Tableau", html:"complété ✓" }];
-  if(e.interactif && e.interactif.type==="fonction" && e.interactif.mode==="points") ctx.reponses[ctx.etape]=[{ label:"Points", html:"placés ✓" }];
-  if(e.interactif && e.interactif.type==="droite") ctx.reponses[ctx.etape]=[{ label:"Droite graduée", html:"✓" }];
-  const slots=[...document.querySelectorAll("#interactif input.slot")];
-  if(slots.length && !(e.questions||[]).length) ctx.reponses[ctx.etape]=[{ label:"Cases du programme :", html:slots.map(i=>i.value).join(" ; ") }];
   if(e.apres) e.apres(ctx);
+  if(ctx.etape+1<etat.E.length) figerEtape($("etapes").lastElementChild);
   ctx.etape++;
   if(ctx.etape>=etat.E.length) return setTimeout(()=>reussir(d), d.scene==="coffre"?1200:0);
   const r=$("etapes").getBoundingClientRect();

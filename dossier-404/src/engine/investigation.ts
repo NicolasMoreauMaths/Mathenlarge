@@ -154,7 +154,7 @@ export class Investigation {
     if (!this.accusation().ready || !this.contradictions().solved.includes(a.statement_id) || !this.has(a.method_clue_id)) return { code: "not_ready" };
     const { solution } = this.case, accused = this.case.suspects.find((s) => s.id === a.culprit_id);
     if (!accused) throw new Error(`suspect « ${a.culprit_id} » inconnu`);
-    const culprit_ok = a.culprit_id === solution.culprit_id, method_ok = a.method_clue_id === solution.method_clue_id, statement_ok = a.statement_id === solution.key_contradiction_statement_id;
+    const culprit_ok = a.culprit_id === solution.culprit_id, method_ok = [solution.method_clue_id, ...(solution.other_method_clue_ids ?? [])].includes(a.method_clue_id), statement_ok = [solution.key_contradiction_statement_id, ...(solution.other_statement_ids ?? [])].includes(a.statement_id);
     if (!culprit_ok || !method_ok || !statement_ok) {
       if (add(this.state.tried, `!${a.culprit_id}|${a.method_clue_id}|${a.statement_id}`)) this.state.errors.accusation++;
       // L'aveu du coupable n'est montré qu'avec une accusation complète

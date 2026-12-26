@@ -12,7 +12,7 @@ Toutes ces images viennent de ressources libres (usage gratuit, y compris sur un
 | [Space Backgrounds in 4k](https://opengameart.org/content/assets-free-space-backgrounds-in-4k) | Wenrexa | CC0 | `fonds/galaxie-*`, `fonds/etoiles-*` |
 | [Underwater scene](https://opengameart.org/content/underwater-scene-loopable) | OpenGameArt | CC0 | `fonds/ocean-*` |
 | [game-icons.net](https://game-icons.net) | Lorc, Delapouite et les contributeurs | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr) | dessins de `echecs-medailles.webp`, mis en relief et rendus en 3D pour Mathenlarge |
-| [Phosphor Icons](https://phosphoricons.com) | Phosphor Icons | MIT (texte dans `echecs-3d/licences.txt`) | icônes des boutons de l'atelier Échecs (`jeu_echecs.html`) |
+| [Phosphor Icons](https://phosphoricons.com) | Phosphor Icons | MIT (texte dans `echecs-3d/licences.txt`) | icônes de l'accueil (`index.html`), du panneau « Paramètres » (`confort.js`, `traduction.js`) et des boutons de l'atelier Échecs (`jeu_echecs.html`) |
 
 Les cinq solides (`tetraedre`, `cube`, `octaedre`, `dodecaedre`, `icosaedre`) ont été rendus en 3D pour Mathenlarge.
 Les couleurs de certaines images ont été modifiées.

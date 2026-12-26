@@ -25,3 +25,18 @@ export function replay(el: Element, cls: string): void {
   void (el as HTMLElement).offsetWidth;
   el.classList.add(cls);
 }
+
+/** Bouton qui répond dès qu'on le relâche. Juste après un geste rapide, un téléphone n'envoie pas de « click » pour l'appui suivant. */
+export function press<T extends HTMLElement>(el: T, act: () => void): T {
+  let finger: number | null = null, done = false;
+  el.addEventListener("pointerdown", (e) => { finger = e.button ? null : e.pointerId; done = false; });
+  el.addEventListener("pointercancel", () => { finger = null; });
+  el.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    if (el.contains(document.elementFromPoint(e.clientX, e.clientY))) { done = true; act(); }
+  });
+  // Clavier et aides à la navigation : il n'y a que le « click ».
+  el.addEventListener("click", (e) => { if (done && e.detail) { done = false; return; } act(); });
+  return el;
+}

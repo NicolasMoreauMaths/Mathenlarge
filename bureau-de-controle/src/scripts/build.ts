@@ -61,7 +61,7 @@ export async function buildGame(): Promise<number> {
   const common = { bundle: true, minify: true, write: false, logLevel: "warning", legalComments: "none" } as const;
   const [js, css] = await Promise.all([
     build({ ...common, entryPoints: [join(UI, "main.ts")], format: "iife", target: "es2020", plugins: [content, frenchOnly] }),
-    build({ ...common, entryPoints: [join(UI, "styles.css")], loader: { ".woff2": "dataurl" }, plugins: [lightKatex] }),
+    build({ ...common, entryPoints: [join(UI, "styles.css")], loader: { ".woff2": "dataurl" }, external: ["images/*"], plugins: [lightKatex] }),
   ]);
   const { title, short_title, tagline } = report.content.texts;
   const html = readFileSync(join(UI, "index.html"), "utf8")
@@ -72,7 +72,7 @@ export async function buildGame(): Promise<number> {
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(UI, "sw.js"), "utf8").replace("__VERSION__", createHash("sha1").update(html).digest("hex").slice(0, 10)));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
     name: title, short_name: short_title, description: tagline, lang: "fr",
-    start_url: "./index.html", scope: "./", display: "standalone", orientation: "portrait", background_color: "#2c332e", theme_color: "#2c332e",
+    start_url: "./index.html", scope: "./", display: "standalone", orientation: "portrait", background_color: "#3d2a1c", theme_color: "#3d2a1c",
     icons: [
       { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -83,7 +83,7 @@ export async function buildGame(): Promise<number> {
 }
 
 const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png", ".txt": "text/plain; charset=utf-8",
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".txt": "text/plain; charset=utf-8",
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {

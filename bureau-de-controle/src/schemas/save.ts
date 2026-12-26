@@ -75,8 +75,8 @@ export const HomeState = z.strictObject({
   /** dépense → nombre de soirs de suite sans la payer */
   unpaid: z.record(Id, PosInt),
   debt: NonNegInt,
-  /** objets achetés, dans l'ordre */
-  souvenirs: z.array(z.enum(SOUVENIRS)),
+  /** objets achetés, dans l'ordre ; l'ancienne radio est devenue une photo depuis que chaque guichet a la sienne */
+  souvenirs: z.array(z.preprocess((k) => (k === "radio" ? "photo" : k), z.enum(SOUVENIRS))),
   /** objets de l'objectif déjà achetés (voir goal dans story.json) */
   goal: NonNegInt.default(0),
 });
@@ -88,13 +88,15 @@ export const StoryState = z.strictObject({
   flags: z.array(Id),
   /** rencontres déjà faites */
   met: z.array(Id),
+  /** rencontre → numéro du choix fait, pour les photos du tableau (vide dans les parties d'avant) */
+  choices: z.record(Id, NonNegInt).default({}),
   /** pièces du chantier gagnées ou perdues par des choix */
   extra: z.number().int(),
   /** nombre de retours en arrière : les copies et les surprises changent à chaque essai */
   tries: NonNegInt,
 });
 export type StoryState = z.infer<typeof StoryState>;
-export const newStory = (): StoryState => ({ flags: [], met: [], extra: 0, tries: 0 });
+export const newStory = (): StoryState => ({ flags: [], met: [], choices: {}, extra: 0, tries: 0 });
 
 /** Ce que le joueur décide de payer un soir, en plus de l'obligatoire. */
 export type EveningChoice = { expenses: string[]; souvenirs: HomeState["souvenirs"]; /** objets de l'objectif */ goal?: number };
@@ -151,6 +153,8 @@ export const Settings = z.strictObject({
   version: z.literal(1),
   effects: Percent, music: Percent, muted: z.boolean(), voices: z.boolean(),
   motion: z.boolean(), large_text: z.boolean(),
+  /** la radio du poste : numéro de station, et marche ou arrêt */
+  station: NonNegInt.default(0), radio: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof Settings>;
-export const newSettings = (): Settings => ({ version: 1, effects: 60, music: 30, muted: false, voices: true, motion: true, large_text: false });
+export const newSettings = (): Settings => ({ version: 1, effects: 60, music: 50, muted: false, voices: true, motion: true, large_text: false, station: 0, radio: true });

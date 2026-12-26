@@ -11,12 +11,15 @@ import { grade, kbd, plate, truths } from "./sign.ts";
 const BALL = 0.62, HOLE = 0.95;
 const SPOTS = [{ x: -4.95, y: 2.4 }, { x: 4.95, y: 2.4 }, { x: -4.95, y: -2.4 }, { x: 4.95, y: -2.4 }];
 const THREE = [SPOTS[0]!, SPOTS[1]!, { x: 0, y: -2.5 }];
-/** Poussée du plateau penché à fond (u/s²), et inclinaison dessinée (degrés). */
-const PUSH = 27, LEAN_DEG = 13;
-/** Le doigt penche à fond dès qu'il est à tant d'unités du milieu. */
-const REACH = 2.4;
-/** Un trou attire une bille qui passe tout près, et la prend si elle ne va pas trop vite. */
-const LURE = 1.45, LURE_PUSH = 34, TOO_FAST = 15;
+/** Poussée du plateau penché à fond (u/s²), inclinaison dessinée (degrés), et part de vitesse que la bille perd chaque seconde.
+ *  Ensemble, elles donnent la vitesse de croisière : 13 / 2,3, soit 5,6 u/s. On a le temps de corriger sa route. */
+const PUSH = 13, LEAN_DEG = 13, DRAG = 2.3;
+/** La bille va vers le doigt : à fond s'il est à plus de tant d'unités d'elle, de plus en plus doucement en approchant. */
+const REACH = 1.8;
+/** Plateau relâché : elle s'arrête vite. */
+const BRAKE = 5;
+/** Un trou attire une bille qui passe tout près. */
+const LURE = 1.2, LURE_PUSH = 9;
 
 type Hole = { label: string; el: HTMLElement; x: number; y: number };
 
@@ -32,6 +35,8 @@ export class Roll extends PhysicalMechanic {
   #inside: number | null = null;
   #sink = 0;
   #said = false;
+  /** Où le doigt appuie, dans le monde. */
+  #finger: { x: number; y: number } | null = null;
 
   constructor(d: Deps) {
     super(d, "roll", 0, true);
@@ -52,26 +57,20 @@ export class Roll extends PhysicalMechanic {
     for (const s of [-1, 1]) { this.flat.solid({ x: 0, y: s * (HIGH / 2 + 0.65), w: WIDE + 4, h: 2, ...edge }); this.flat.solid({ x: s * (WIDE / 2 + 0.65), y: 0, w: 2, h: HIGH + 4, ...edge }); }
     for (const y of n <= 3 ? [2.65] : [2.65, -2.65]) this.put({ x: 0, y, w: 1.5, h: 1.5, round: true, mass: 0, bounce: 0.9 }, "bumper", sprite(skin.bumper));
     this.#ball = this.put({ x: 0, y: 0, w: BALL * 2, h: BALL * 2, round: true, mass: 1, bounce: 0.42 }, "ball", sprite(skin.ball));
-    this.#ball.body.linearDamping = 0.3;
+    this.#ball.body.linearDamping = 0;
     this.#ball.body.angularDamping = 1;
     onHit(this.#ball.body, (_, force) => { if (force > 2.5) this.d.cue("bounce"); });
 
-    let from: { x: number; y: number } | null = null;
-    const follow = (e: PointerEvent) => { const p = this.where(e); this.begin(); this.#push(p.x / REACH, p.y / REACH); };
-    this.el.addEventListener("pointerdown", (e) => { this.el.setPointerCapture(e.pointerId); from = { x: -999, y: 0 }; follow(e); });
-    this.el.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") { if (e.buttons) follow(e); return; }
-      // Une souris déjà posée quelque part ne penche rien tant qu'on ne l'a pas vraiment bougée.
-      from ??= { x: e.clientX, y: e.clientY };
-      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 14) return;
-      from = { x: -999, y: 0 };
-      follow(e);
-    });
-    const flat = (e: PointerEvent) => { if (e.pointerType !== "mouse") this.#push(0, 0); };
+    // Rien ne bouge tant qu'on n'appuie pas : on a le temps de lire. À la souris comme au doigt.
+    this.el.addEventListener("pointerdown", (e) => { if (this.locked) return; this.el.setPointerCapture(e.pointerId); this.begin(); this.#finger = this.where(e); });
+    this.el.addEventListener("pointermove", (e) => { if (this.#finger) this.#finger = this.where(e); });
+    const flat = () => { this.#finger = null; this.#push(0, 0); };
     this.el.addEventListener("pointerup", flat);
     this.el.addEventListener("pointercancel", flat);
     window.addEventListener("keyup", this.#keyup);
   }
+  /** On doit pouvoir la diriger : elle ne s'emballe pas quand la partie accélère. */
+  protected get pace(): number { return Math.min(1.15, this.d.view.speed); }
   protected get ground(): HTMLElement { return this.#board; }
   protected get home(): { x: number; y: number } { return { x: WIDE / 2 * this.u, y: HIGH / 2 * this.u }; }
   protected layout(): void {
@@ -82,7 +81,7 @@ export class Roll extends PhysicalMechanic {
 
   // ── Pencher ──
   #push(x: number, y: number): void { if (this.locked) return; const far = Math.max(1, Math.hypot(x, y)); this.#want = { x: x / far, y: y / far }; }
-  tilt(side: number, forth: number): void { if (!this.#keys.size && (this.#leant || Math.hypot(side, forth) > 0.08)) { this.#leant = true; this.#push(this.flip * side * 1.3, forth * 1.3); } }
+  tilt(side: number, forth: number): void { if (!this.#keys.size && !this.#finger && (this.#leant || Math.hypot(side, forth) > 0.08)) { this.#leant = true; this.#push(this.flip * side * 1.3, forth * 1.3); } }
   /** Le téléphone a déjà servi à pencher : à plat, il remet aussi le plateau à plat. */
   #leant = false;
   #steer(): void {
@@ -106,12 +105,14 @@ export class Roll extends PhysicalMechanic {
       b.velocity.set((p.x - b.position.x) * 16, (p.y - b.position.y) * 16, 0);
       return;
     }
-    b.velocity.x += this.#lean.x * PUSH * dt; b.velocity.y += this.#lean.y * PUSH * dt;
+    if (this.#finger) this.#push((this.#finger.x - b.position.x) / REACH, (this.#finger.y - b.position.y) / REACH);
+    const idle = !this.#want.x && !this.#want.y, slow = Math.max(0, 1 - (idle ? BRAKE : DRAG) * dt);
+    b.velocity.x = (b.velocity.x + this.#lean.x * PUSH * dt) * slow; b.velocity.y = (b.velocity.y + this.#lean.y * PUSH * dt) * slow;
     b.angularVelocity.z = -b.velocity.x / BALL * 0.8;
     this.#holes.forEach((p, i) => {
-      const dx = p.x - b.position.x, dy = p.y - b.position.y, far = Math.hypot(dx, dy), speed = b.velocity.length();
-      if (far < HOLE * 0.72 && speed < TOO_FAST) { this.#inside = i; return; }
-      if (far < LURE && speed < TOO_FAST) { b.velocity.x += dx / far * LURE_PUSH * dt; b.velocity.y += dy / far * LURE_PUSH * dt; }
+      const dx = p.x - b.position.x, dy = p.y - b.position.y, far = Math.hypot(dx, dy);
+      if (far < HOLE * 0.72) { this.#inside = i; return; }
+      if (far < LURE) { b.velocity.x += dx / far * LURE_PUSH * dt; b.velocity.y += dy / far * LURE_PUSH * dt; }
     });
   }
   protected settle(): void {
