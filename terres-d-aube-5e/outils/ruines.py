@@ -35,6 +35,10 @@ def ouvrir(p):
 PIECES={}
 def charger(n,q):
     f,h,r=q[0],q[1],q[2];op=q[3] if len(q)>3 else {};av=set(s.objects);p=fichier(f);ouvrir(p);ne=[o for o in s.objects if o not in av];bpy.context.view_layer.update()
+    if op.get('debout'): # une roue dressée face au sud
+        for o in ne:
+            if o.parent is None:o.matrix_world=Matrix.Rotation(math.radians(90),4,'X')@o.matrix_world
+        bpy.context.view_layer.update()
     M=[o for o in ne if o.type=='MESH' and not o.name.startswith('Icosphere')];P=np.array([o.matrix_world@Vector(c) for o in M for c in o.bound_box]);a,b=P.min(0),P.max(0)
     T=Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(op['echelle'] if 'echelle' in op else h/max(1e-6,b[2]-a[2]),4)@Matrix.Translation((-(a[0]+b[0])/2,-(a[1]+b[1])/2,-a[2]))
     if op.get('bas'):T=Matrix.Diagonal((1,1,op['bas'],1))@T # un rayonnage bas : même largeur, moins haut
@@ -87,7 +91,7 @@ def charger(n,q):
             r_=sl.material and sl.material.get('remplace')
             if r_:sl.material=bpy.data.materials[r_]
         if op.get('matiere'):
-            z={'acier':lambda:peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1),'acier_s':lambda:peinte('acier_s','hp_01.png',.6,.34,0,'#3f4870',.5,1),'lino':lambda:peinte('lino','hp_04.png',.5,.55,.35,'#7d80b0',.6,.9),'plinthe':lambda:peinte('plinthe','hp_01.png',.5,.4,0,'#7a4f8e',.6,1),'vitre':lambda:neon('vitre',lin('#16224e'),.55),'pierre':lambda:peinte('vieille_pierre',BRIQUE,.31,.8,.45,'#7f8cb8'),'pierre_claire':lambda:peinte('vieille_pierre_c',BRIQUE,.31,1.0,.3,'#8c9ac8'),'statue':lambda:peinte('statue_verdie','hp_01.png',.5,1.2,0,'#6f9a96'),'fer':lambda:peinte('fer','hp_01.png',.5,.8,0,'#4a5478',.4,1,.5),'bois':lambda:peinte('bois_mort','hp_01.png',.5,.9,.3,'#6a6070')}[op['matiere']]()
+            z={'glace':lambda:peinte('glace_n','hp_04.png',.3,1.7,.1,'#8fc2ff',.14,.85),'neige':lambda:peinte('neige_n','hp_01.png',.35,1.6,0,'#c2cdf4',.8,.9),'rondin':lambda:peinte('rondin_n','hp_01.png',.5,.8,.25,'#5b5f92',.8,.9),'acier':lambda:peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1),'acier_s':lambda:peinte('acier_s','hp_01.png',.6,.34,0,'#3f4870',.5,1),'lino':lambda:peinte('lino','hp_04.png',.5,.55,.35,'#7d80b0',.6,.9),'plinthe':lambda:peinte('plinthe','hp_01.png',.5,.4,0,'#7a4f8e',.6,1),'vitre':lambda:neon('vitre',lin('#16224e'),.55),'pierre':lambda:peinte('vieille_pierre',BRIQUE,.31,.8,.45,'#7f8cb8'),'pierre_claire':lambda:peinte('vieille_pierre_c',BRIQUE,.31,1.0,.3,'#8c9ac8'),'statue':lambda:peinte('statue_verdie','hp_01.png',.5,1.2,0,'#6f9a96'),'fer':lambda:peinte('fer','hp_01.png',.5,.8,0,'#4a5478',.4,1,.5),'bois':lambda:peinte('bois_mort','hp_01.png',.5,.9,.3,'#6a6070')}[op['matiere']]()
             o.data=o.data.copy();o.data.materials.clear();o.data.materials.append(z)
             for f_ in o.data.polygons:f_.material_index=0
     PIECES[n]=[(o,T@o.matrix_world.copy()) for o in M]
@@ -116,18 +120,50 @@ if D.get('maisons'):
         else:h.inputs['Color'].default_value=b.inputs['Base Color'].default_value
         x=N.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=.75;L.new(h.outputs[0],x.inputs[6]);x.inputs[7].default_value=(*lin('#8390cc'),1);L.new(x.outputs[2],b.inputs['Base Color'])
         if not b.inputs['Alpha'].links:b.inputs['Alpha'].default_value=1
+    # PLANS_RUINES : les maisons montées pièce par pièce (mêmes plans que atelier/decor.py)
+    KIT=S+'/src/medieval_village_megakitstandard/glTF/';PM={}
+    def piece(n):
+        if n not in PM:
+            f=next(p+n+'.gltf' for p in(KIT,S+'/src/fantasy_props_megakitstandard/Exports/glTF/') if os.path.exists(p+n+'.gltf'));av=set(s.objects);bpy.ops.import_scene.gltf(filepath=f);bpy.context.view_layer.update();PM[n]=[(c,c.matrix_world.copy()) for c in s.objects if c not in av and c.type=='MESH' and not c.name.startswith('Icosphere')]
+        return PM[n]
+    def monter(m):
+        P_=[];E_=m['etages'];Lx,Lz=len(E_[0]['avant'])*2,len(E_[0]['gauche'])*2
+        for i,e in enumerate(E_):
+            y=i*3.
+            if m.get('ouvert'):
+                for u in np.linspace(-1,1,len(e['avant'])//2+1):P_+=[('Corner_Exterior_Wood',u*Lx/2,y,k*Lz/2,0) for k in(-1,1)]
+                for u in np.linspace(-1,1,len(e['gauche'])//2+1)[1:-1]:P_+=[('Corner_Exterior_Wood',k*Lx/2,y,u*Lz/2,0) for k in(-1,1)]
+                continue
+            B_=f"Wall_{e['mur']}_"
+            for su,cx,cz,r in((e['avant'],0,Lz/2,0),(e['arriere'],0,-Lz/2,180),(e['droite'],Lx/2,0,90),(e['gauche'],-Lx/2,0,-90)):
+                a_=math.radians(r)
+                for k,c_ in enumerate(su):
+                    u=(k-(len(su)-1)/2)*2;x_,z_=cx+math.cos(a_)*u,cz-math.sin(a_)*u;q=lambda n:P_.append((n,x_,y,z_,r))
+                    if c_=='p':q(B_+'Door_Round');q('DoorFrame_Round_WoodDark')
+                    elif c_=='F':q(B_+'Window_Wide_Round');q('Window_Wide_Round1')
+                    elif c_=='f':q(B_+'Window_Thin_Round');q('Window_Thin_Round1')
+                    elif c_ in'db':q(B_+('Straight_L' if c_=='d' else 'Straight_R') if e['mur']=='Plaster' else B_+'Straight')
+                    else:q(B_+('Straight_Base' if e['mur']=='Plaster' else 'Straight'))
+            P_+=[('Corner_Exterior_Wood',a*Lx/2,y,b_*Lz/2,0) for a in(-1,1) for b_ in(-1,1)]
+        h_=len(E_)*3;P_.append((m['toit'],0,h_,0,0))
+        if m.get('pignon'):P_+=[(m['pignon'],0,h_,Lz/2,0),(m['pignon'],0,h_,-Lz/2,180)]
+        return[(o,Matrix.Translation((x,-z,y))@Matrix.Rotation(math.radians(r),4,'Z')@mt) for n,x,y,z,r in P_ for o,mt in list(piece(n))]
+    MONTEES={n:monter(m) for n,m in D.get('plans_maisons',{}).items() if n in{m['modele'] for m in D['maisons']}}
     for m in D['maisons']: # modele, ou, tourne, trous (part du toit tombée), murs (part des murs tombée)
-        R=RA[m['modele']];T=Matrix.Translation((*m['ou'],0))@Matrix.Rotation(math.radians(m['tourne']),4,'Z')@Matrix.Translation(-R.matrix_world.translation)
-        for o in [R]+list(R.children_recursive):
+        T0=Matrix.Translation((*m['ou'],0))@Matrix.Rotation(math.radians(m['tourne']),4,'Z')
+        if m['modele'] in MONTEES:L_=[(o,T0@mt) for o,mt in MONTEES[m['modele']]]
+        else:R=RA[m['modele']];T=T0@Matrix.Translation(-R.matrix_world.translation);L_=[(o,T@o.matrix_world) for o in [R]+list(R.children_recursive)]
+        for o,MT in L_:
             if o.type!='MESH':continue
             for sl in o.material_slots:
                 if sl.material:ruiner(sl.material,m.get('vif',.5),m.get('clair',.62))
-            me=o.data.copy();me.transform(T@o.matrix_world);TU=[('oof' in k.name or 'ile' in k.name) for k in me.materials]or[False];import bmesh;bm=bmesh.new();bm.from_mesh(me);sup=[]
+            me=o.data.copy();me.transform(MT);TU=[('oof' in k.name or 'ile' in k.name) for k in me.materials]or[False];import bmesh;bm=bmesh.new();bm.from_mesh(me);sup=[]
             for f in bm.faces:
-                c=f.calc_center_median();v=noise.noise(c*.38+Vector((m['ou'][0],7,3)))*.95+.5+noise.noise(c*2.1)*.12;tu=TU[min(f.material_index,len(TU)-1)] and c.z>2.6
+                c=f.calc_center_median();v=noise.noise(c*.38+Vector((m['ou'][0],7,3)))*.95+.5+noise.noise(c*2.1)*.12;tu=TU[min(f.material_index,len(TU)-1)] and c.z>2.6 or c.z>m.get('tout',99)
                 if v<(m['trous'] if tu else m.get('murs',0)*min(1,max(0,(c.z-1.4)/2.4))):sup.append(f)
             print('TROUS',m['modele'],o.name,len(sup),len(bm.faces)) if sup else 0;bmesh.ops.delete(bm,geom=sup,context='FACES');bm.to_mesh(me);bm.free();c_=bpy.data.objects.new('ruine',me);s.collection.objects.link(c_);c_.pass_index=5
-    for o in ne:s.collection.objects.unlink(o) if o.name in s.collection.objects else None
+    for o in ne+[o for L_ in PM.values() for o,_ in L_]:
+        for c in list(o.users_collection):c.objects.unlink(o)
 MATS={'cyan':CYAN,'rose':ROSE,'violet':VIOLET,'bleu':BLEU,'blanc':lin('#cfe0ff'),'tiede':lin('#ffb08a')}
 def tuyau(P,ep,mat,idx=5): # câble ou tube : une courbe épaisse
     c=bpy.data.curves.new('cable','CURVE');c.dimensions='3D';c.bevel_depth=ep;c.bevel_resolution=2;sp=c.splines.new('POLY');sp.points.add(len(P)-1)
@@ -141,7 +177,7 @@ def sol(nom,x0,y0,x1,y1,z,mat,idx=1):
 def mouille(z,a=.46,b=.56,sec=.62,eau=.05):
     N,L=z.node_tree.nodes,z.node_tree.links;b_=N['Principled BSDF'];no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.3;no.inputs['Detail'].default_value=4;g=N.new('ShaderNodeNewGeometry');L.new(g.outputs['Position'],no.inputs['Vector']);cr=N.new('ShaderNodeMapRange');L.new(no.outputs[0],cr.inputs[0]);cr.inputs[1].default_value=a;cr.inputs[2].default_value=b;cr.inputs[3].default_value=sec;cr.inputs[4].default_value=eau;L.new(cr.outputs[0],b_.inputs['Roughness']);b_.inputs['Specular IOR Level'].default_value=.7
 SO=D.get('sol',{})
-pave=peinte('sol',BRIQUE,SO.get('maille',.2),SO.get('clair',.75),SO.get('vif',.25),SO.get('teinte','#5d6796'),.5,1);mouille(pave)
+pave=peinte('sol',SO.get('image') or BRIQUE,SO.get('maille',.2),SO.get('clair',.75),SO.get('vif',.25),SO.get('teinte','#5d6796'),SO.get('rug',.5),1);SO.get('sec') or mouille(pave)
 TR=D.get('fosses',[]) # canaux : le sol s'y creuse
 if D.get('interieur'):sol('sol',X0-30,Y0-30,X1+30,Y1+60,-1.2,peinte('vide','hp_01.png',.35,.05,0,'#0b0d1c',1,1),0)
 elif not TR:sol('sol',X0-30,Y0-30,X1+30,Y1+60,0,pave)
@@ -152,7 +188,7 @@ else:
     e=bpy.data.materials.new('eau');e.use_nodes=True;bb=e.node_tree.nodes['Principled BSDF'];bb.inputs['Base Color'].default_value=(*lin(f.get('eau','#0c2a4a')),1);bb.inputs['Roughness'].default_value=.07;bb.inputs['Emission Color'].default_value=(*lin(f.get('lueur','#1b7f9c')),1);bb.inputs['Emission Strength'].default_value=f.get('force',.35)
     N,L=e.node_tree.nodes,e.node_tree.links;no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.25;L.new(no.outputs[0],bu.inputs['Height']);L.new(bu.outputs[0],bb.inputs['Normal']);sol('eau',X0-30,a,X1+30,b,p,e)
 for q in D.get('nappes',[]): # bandes d'asphalte, de dalles : [x0,y0,x1,y1,matière,hauteur]
-    m={'asphalte':lambda:peinte('asphalte','hp_01.png',.35,.42,0,'#4c5580',.5,1),'beton':lambda:peinte('beton','hp_01.png',.35,.8,0,'#6a74a0',.6,1),'terre':lambda:peinte('terre','hp_01.png',.5,.5,.2,'#4a4a66',.9,1)}[q[4]]()
+    m={'asphalte':lambda:peinte('asphalte','hp_01.png',.35,.42,0,'#4c5580',.5,1),'beton':lambda:peinte('beton','hp_01.png',.35,.8,0,'#6a74a0',.6,1),'terre':lambda:peinte('terre','hp_01.png',.5,.5,.2,'#4a4a66',.9,1),'verglas':lambda:peinte('verglas','hp_01.png',.4,.8,0,'#5f86d8',.12,.9),'pave':lambda:peinte('pave_n',BRIQUE,.24,.8,.3,'#646ea2',.5,1)}[q[4]]()
     if not m.get('m'):m['m']=1;mouille(m,.48,.6,.7,.08)
     sol('nappe',*q[:4],q[5] if len(q)>5 else .012,m)
 for d in D.get('dalles',[]):
@@ -185,7 +221,21 @@ for t in D.get('enseignes',[]): # texte en tubes de néon : [texte,x,y,z,taille,
 for a in D.get('anneaux',[]): # [x,y,z,rayon,épaisseur,couleur,force]
     bpy.ops.mesh.primitive_torus_add(major_radius=a[3],minor_radius=a[4],major_segments=48,minor_segments=8,location=a[:3],rotation=(math.pi/2,0,0));o=bpy.context.object;o.data.materials.append(neon(f'a_{a[5]}_{a[6]}',MATS[a[5]],a[6]));o.pass_index=5
 for b in D.get('boites',[]): # blocs simples : [x0,y0,z0,x1,y1,z1,matière]
-    boite(*b[:6],idx=b[7] if len(b)>7 else 5,mat={'beton':lambda:peinte('beton_b','hp_01.png',.35,.75,0,'#737da8',.7,1),'nuit':lambda:peinte('nuit','hp_01.png',.35,.3,0,'#262e52',.5,1),'acier':lambda:peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1),'acier_s':lambda:peinte('acier_s','hp_01.png',.6,.34,0,'#3f4870',.5,1),'lino':lambda:peinte('lino','hp_04.png',.5,.55,.35,'#7d80b0',.6,.9),'plinthe':lambda:peinte('plinthe','hp_01.png',.5,.4,0,'#7a4f8e',.6,1),'vitre':lambda:neon('vitre',lin('#16224e'),.55),'pierre':lambda:peinte('vieille_pierre',BRIQUE,.31,.8,.45,'#7f8cb8')}[b[6]]())
+    boite(*b[:6],idx=b[7] if len(b)>7 else 5,mat={'glace':lambda:peinte('glace_n','hp_04.png',.3,1.7,.1,'#8fc2ff',.14,.85),'neige':lambda:peinte('neige_n','hp_01.png',.35,1.6,0,'#c2cdf4',.8,.9),'rondin':lambda:peinte('rondin_n','hp_01.png',.5,.8,.25,'#5b5f92',.8,.9),'beton':lambda:peinte('beton_b','hp_01.png',.35,.75,0,'#737da8',.7,1),'nuit':lambda:peinte('nuit','hp_01.png',.35,.3,0,'#262e52',.5,1),'acier':lambda:peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1),'acier_s':lambda:peinte('acier_s','hp_01.png',.6,.34,0,'#3f4870',.5,1),'lino':lambda:peinte('lino','hp_04.png',.5,.55,.35,'#7d80b0',.6,.9),'plinthe':lambda:peinte('plinthe','hp_01.png',.5,.4,0,'#7a4f8e',.6,1),'vitre':lambda:neon('vitre',lin('#16224e'),.55),'pierre':lambda:peinte('vieille_pierre',BRIQUE,.31,.8,.45,'#7f8cb8')}[b[6]]())
+for x,y,z,r_,h,nv,c in D.get('colonnes',[]): # une colonne de verre cerclée, et la lumière qui reste au fond
+    v=bpy.data.materials.get('verre_c')
+    if not v:v=bpy.data.materials.new('verre_c');v.use_nodes=True;b=v.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*lin('#a9c4ff'),1);b.inputs['Transmission Weight'].default_value=.95;b.inputs['Roughness'].default_value=.12;b.inputs['IOR'].default_value=1.1
+    def cyl(r,h_,z_,m):bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=r,depth=h_,location=(x,y,z_));o=bpy.context.object;o.data.materials.append(m);o.pass_index=5
+    cyl(r_,h,z+h/2,v);nv and cyl(r_*.86,h*nv,z+h*nv/2,neon('col_'+c,MATS[c],3))
+    for k in(0,.5,1):cyl(r_*1.12,.12 if k==.5 else .22,z+h*k,peinte('fer','hp_01.png',.5,.8,0,'#4a5478',.4,1,.5))
+for x,y,r_,h in D.get('socles',[]): # un socle rond de vieille pierre
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r_,depth=h,location=(x,y,h/2));o=bpy.context.object;o.data.materials.append(peinte('vieille_pierre',BRIQUE,.31,.8,.45,'#7f8cb8'));o.pass_index=1
+    for k in(1,.78):bpy.ops.mesh.primitive_torus_add(major_radius=r_*k,minor_radius=.04,major_segments=72,location=(x,y,h));o=bpy.context.object;o.data.materials.append(neon('n_cyan',CYAN,5) if k<1 else peinte('fer','hp_01.png',.5,.8,0,'#4a5478',.4,1,.5));o.pass_index=1
+AC=[]
+for x0,y0,z0,x1,y1,z1,fl,ep in D.get('arceaux',[]): # une serre : des arcs d'un mur à l'autre [de, à, flèche, épaisseur]
+    P=[[x0+(x1-x0)*t/40,y0+(y1-y0)*t/40,z0+(z1-z0)*t/40+fl*(1-(2*t/40-1)**2)] for t in range(41)];AC.append((x0,x1,z0,fl));tuyau(P,ep,peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1))
+for u,ya,yb,ep in D.get('pannes',[]):
+    x0,x1,z0,fl=AC[0];x=(x0+x1)/2+u*(x1-x0)/2;tuyau([[x,ya,z0+fl*(1-u*u)],[x,yb,z0+fl*(1-u*u)]],ep,peinte('acier','hp_01.png',.6,.62,0,'#5f6c9c',.55,1))
 for x,y,z_,c,f in D['lampes']:lampe(x,y,z_,MATS[c],f)
 AM=D.get('ambiance',{});soleil(s,lin(AM.get('lune','#8fa6ff')),AM.get('force_lune',1.25),-118,52,.4);fond(s,lin(AM.get('ciel','#3a4a92')),AM.get('force_ciel',.95))
 if quoi=='plan':

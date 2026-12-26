@@ -41,3 +41,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Boussole (Seadogs Compass, Poly Haven ; cadran refait) | Benny Weimer | CC0 |
 | Écharpe de Tison et couverture (textures Knitted Fleece et Wool Boucle, Poly Haven) | colormass, Rico Cilliers | CC0 |
 | Cheminée (texture Rock Face 03, Poly Haven) | Dario Barresi, Rico Cilliers | CC0 |
+| Atelier du Soleil-machine : machines, tuyaux, grue, passerelles, tapis roulant, caisses, engrenages (Factory Kit) | Kenney | CC0 |
+| Cristaux (Simple 3D crystals, opengameart.org) | rubberduck | CC0 |
+| Bois des ardoises et de la bascule (texture Weathered Planks, Poly Haven) | Dario Barresi, Dimitrios Savva | CC0 |
+| Lumière qu'on verse (Bubble Sound Effects, opengameart.org) | bmaczero | CC0 |

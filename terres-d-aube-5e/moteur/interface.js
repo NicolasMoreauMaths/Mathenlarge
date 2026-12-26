@@ -10,7 +10,7 @@ export const melanger=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.fl
 export const UI={etiq:[],epoque:'usine',
   // --- dialogue ---   qui = « celeste:fiere ». Celui qui est à l'autre époque parle dans la radio.
   async dire(qui,texte,{nom,vite}={}){const[n,pose]=qui.split(':'),d=$('#dialogue'),p=d.querySelector('p'),im=d.querySelector('.portrait'),loin=n=='nael'&&this.epoque=='usine'||n=='celeste'&&this.epoque=='zenith'||n=='midi'||n=='voix'||n==this.lointain;texte=typo(texte);
-    d.classList.toggle('visage',!!pose);d.classList.toggle('radio',loin);d.classList.toggle('droite',n=='nael'||n!='celeste'&&this.epoque=='usine');if(pose){const f=`portraits/${this.alias?.[n]||n}_${pose}.webp`;if(im.dataset.v!=f){im.dataset.v=f;im.src=f;im.style.animation='none';void im.offsetWidth;im.style.animation=''}}
+    d.classList.toggle('visage',!!pose);d.classList.toggle('radio',loin&&!(n=='midi'&&pose));d.classList.toggle('droite',n=='nael'||n!='celeste'&&this.epoque=='usine');if(pose){const f=`portraits/${this.alias?.[n]||n}_${pose}.webp`;if(im.dataset.v!=f){im.dataset.v=f;im.src=f;im.style.animation='none';void im.offsetWidth;im.style.animation=''}}
     if(loin&&!this.liaison){this.liaison=true;Sons.bruit('radio',.22)}d.hidden=false;d.classList.toggle('recit',!n);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||this.nom?.(n)||this.noms?.[n]||n||'';
     p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
     this.suite=()=>{if(!fini)i=texte.length;else passe?.()};const l=Reglages.lettre;if(!l)i=texte.length;

@@ -1,4 +1,4 @@
-import sys,glob;from PIL import Image
-F=[];[F.extend(sorted(glob.glob(a))) for a in sys.argv[2:]];n=int(sys.argv[1]);I=[Image.open(f).convert('RGB') for f in F];w=1500//n;I=[i.resize((w,round(w*i.height/i.width))) for i in I];h=I[0].height;o=Image.new('RGB',(w*n,h*((len(I)+n-1)//n)))
-for k,i in enumerate(I):o.paste(i,(k%n*w,k//n*h))
-o.save('/atelier/rendu/v.jpg',quality=85)
+# planche.py <sortie> <colonnes> <largeur> images... : assemble des photos pour les regarder d'un coup
+import sys;from PIL import Image;o,c,w,*F=sys.argv[1:];c=int(c);w=int(w);I=[Image.open(f).convert('RGB') for f in F];I=[i.resize((w,round(i.height*w/i.width))) for i in I];h=max(i.height for i in I);P=Image.new('RGB',(c*w,h*-(-len(I)//c)))
+for k,i in enumerate(I):P.paste(i,(k%c*w,k//c*h))
+P.save(o,quality=84)

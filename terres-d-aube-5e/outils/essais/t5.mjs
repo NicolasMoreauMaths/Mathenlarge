@@ -5,7 +5,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 const err=[];p.on('pageerror',e=>err.push('PAGE '+e.stack?.slice(0,400)));p.on('console',m=>{if(m.type()=='error'&&!(process.env.SANSP&&/404/.test(m.text())))err.push('CONSOLE '+m.text().slice(0,300))});p.on('response',r=>{if(r.status()>=400&&!(process.env.SANSP&&/portraits/.test(r.url())))err.push(r.status()+' '+r.url())});
 let n=0;const photo=async t=>{await p.screenshot({path:`${S}${ecran}_${etape}_${String(n++).padStart(2,'0')}_${t}.jpg`,type:'jpeg',quality:80});};const dodo=ms=>p.waitForTimeout(ms);
 await p.goto((process.env.BASE||'http://localhost:8765')+'/index.html');await p.waitForSelector('body.pret',{timeout:60000}).catch(()=>err.push('jamais prêt'));
-const fini=async()=>{console.log(ecran,etape,n+' photos',err.length?err.slice(0,6).join('\n'):'sans erreur');await b.close();process.exit()};setTimeout(async()=>{await photo('fin').catch(()=>{});console.log('TEMPS ÉCOULÉ');await fini()},95000);
+const fini=async()=>{console.log(ecran,etape,n+' photos',err.length?err.slice(0,6).join('\n'):'sans erreur');await b.close();process.exit()};setTimeout(async()=>{await photo('fin').catch(()=>{});console.log('TEMPS ÉCOULÉ');await fini()},+(process.env.COUPE||95)*1000);
 const passer=async(max=40)=>{for(let i=0;i<max;i++){if(await p.evaluate(()=>document.querySelector('#dialogue').hidden))return i;await p.evaluate(()=>window.jeu?.UI?.suite?.());await dodo(40)}};
 export const o={p,photo,dodo,passer,err,ecran,etape};
 if(err.length)await fini();
