@@ -1,0 +1,163 @@
+
+/* ===== La télébenne des Cimes et la piste de luge (moteur/cimes.js, benne.js, luge.js) ===== */
+/* --- des lignes à trous : on touche un trou, le pavé y écrit --- */
+.trous4{display:grid;gap:.55rem;justify-items:center;width:100%}
+.ligne4{margin:0 0 1.1rem;display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center;justify-content:center;font:600 1.5rem/1.2 Fredoka;color:var(--encre)}
+.ligne4>span{display:inline-flex;align-items:center;gap:.4rem;font-size:1.05rem;font-weight:500}
+.ligne4 i[data-k]{position:relative;display:inline-grid;place-items:center;min-width:3.1rem;height:2.6rem;padding:0 .3rem;border-radius:.5rem;font-style:normal;background:rgba(255,255,255,.7);color:#3a2410;box-shadow:inset 0 0 0 2px rgba(120,80,40,.45);cursor:pointer}
+.ligne4 i.vise{box-shadow:inset 0 0 0 3px #d8822b,0 0 .6rem rgba(216,130,43,.6);background:#fff7e2}
+.ligne4 i.plein{background:#fff}
+.ligne4 i[data-l]::after{content:attr(data-l);position:absolute;left:50%;top:100%;translate:-50% .12rem;font:500 .72rem/1.05 Fredoka;color:var(--encre2);white-space:normal;width:4.6em;text-align:center}
+.trous4.fige .ligne4 i{cursor:default;box-shadow:inset 0 0 0 2px rgba(120,80,40,.3)}
+.fige{pointer-events:none}
+/* --- le quai : le tas de sacs, les bennes qui partent, le registre --- */
+.quai4 .poste4{width:min(31rem,46vw)}
+.quai_b{display:grid;gap:.55rem;justify-items:center;width:100%;margin:.4rem 0}
+.charbon4{display:flex;flex-wrap:wrap;gap:0 .05rem;justify-content:center;max-width:29rem;padding:.3rem .5rem;border-radius:.7rem;background:rgba(120,80,40,.14)}
+.charbon4:empty,.bennes4:empty{display:none}
+.charbon4 img{height:2.1rem;filter:brightness(.5) saturate(.45);transition:opacity .4s,translate .4s,scale .4s}
+.charbon4 img.parti{opacity:.13;scale:.8}
+.bennes4{display:flex;flex-wrap:wrap;gap:.2rem;justify-content:center}
+.b4{position:relative;display:grid;animation:monte .3s}
+.b4 img{height:3.3rem}
+.b4 b{position:absolute;left:50%;bottom:.1rem;translate:-50%;padding:.02rem .35rem;border-radius:.4rem;background:#fff4dc;color:#4a3520;font:600 .85rem/1.2 Fredoka}
+.reg4{display:grid;gap:.35rem;width:100%}
+.lig4{display:block;width:100%;padding:.5rem .7rem;border-radius:.5rem;background:#fff4dc;color:#4a3520;font:600 1.15rem/1.25 Fredoka;text-align:center;cursor:pointer;border:0;box-shadow:inset 0 0 0 2px rgba(120,80,40,.35)}
+.lig4:hover{box-shadow:inset 0 0 0 3px #d8822b}
+.lig4.juste4{box-shadow:inset 0 0 0 3px #2f7d3c}.lig4.juste4::after{content:'';display:inline-block;width:1.2rem;height:1.2rem;margin-left:.5rem;vertical-align:-.2rem;background:url(images/icones/check-circle.svg) center/contain no-repeat}
+.lig4.faux4{box-shadow:inset 0 0 0 3px #b8402e;text-decoration:line-through;text-decoration-color:#b8402e;text-decoration-thickness:.14rem}
+/* --- l'établi de la bâchière : des patrons que l'on plie pour de bon --- */
+.etabli3{position:relative;display:grid;place-items:center;padding:1.1rem;border-radius:1rem;background:linear-gradient(rgba(34,18,6,.5),rgba(34,18,6,.5)),url(images/objets/planches.webp) 0 0/9rem;box-shadow:inset 0 0 0 .3rem rgba(40,24,10,.55),inset 0 0 2.4rem rgba(20,10,0,.55),0 .5rem 1rem rgba(10,6,20,.45)}
+.etabli3.trio3{grid-template-columns:repeat(3,auto);gap:.7rem;padding:.8rem}.etabli3.trio3.duo3{grid-template-columns:repeat(2,auto)}.trio3.duo3 .morceau3:nth-child(3){grid-column:1/3;justify-self:center}
+.scene3{position:relative;perspective:1100px;--pli:0;flex:none}
+.net3{position:absolute;inset:0;transform-style:preserve-3d;transform:translate(calc(var(--pli)*var(--dx,0px)),calc(var(--pli)*var(--dy,0px))) rotateX(calc(var(--pli)*57deg)) rotateZ(calc(var(--pli)*-27deg))}
+.face3{position:absolute;transform-style:preserve-3d;--o:0;--voile:transparent;--motif:none;
+  background:var(--motif),linear-gradient(var(--voile),var(--voile)),linear-gradient(rgb(30 14 0/calc(var(--pli)*var(--o))),rgb(30 14 0/calc(var(--pli)*var(--o)))),url(images/objets/toile.webp) 0 0/9rem;box-shadow:inset 0 0 0 1.5px rgba(70,44,20,.7)}
+.c_e{transform-origin:0 50%;transform:rotateY(calc(var(--pli)*-90deg));--o:.3}
+.c_o{transform-origin:100% 50%;transform:rotateY(calc(var(--pli)*90deg));--o:.12}
+.c_s{transform-origin:50% 0;transform:rotateX(calc(var(--pli)*90deg));--o:.38}
+.c_n{transform-origin:50% 100%;transform:rotateX(calc(var(--pli)*-90deg));--o:.2}
+.face3[class*=c_] .face3[class*=c_]{--o:.04}
+.face3.seule3{box-shadow:inset 0 0 0 2px #b8402e}
+.face3.neuve3{box-shadow:inset 0 0 0 3px #d8822b;cursor:pointer;--voile:rgba(255,200,110,.3)}
+.face3.mal3{--voile:rgba(215,60,45,.5);box-shadow:inset 0 0 0 3px #b8402e}
+.face3.paire0{--voile:rgba(60,120,220,.36);--motif:repeating-linear-gradient(45deg,rgba(20,40,110,.3) 0 3px,transparent 3px 11px)}
+.face3.paire1{--voile:rgba(70,170,90,.36);--motif:repeating-linear-gradient(0deg,rgba(20,80,30,.3) 0 3px,transparent 3px 11px)}
+.face3.paire2{--voile:rgba(230,150,50,.4);--motif:radial-gradient(circle at 5px 5px,rgba(120,60,0,.4) 2.2px,transparent 2.8px) 0 0/12px 12px}
+.scene3.clos3{filter:drop-shadow(0 0 .7rem rgba(140,235,130,.85))}
+.scene3.ouvert3{filter:drop-shadow(0 0 .7rem rgba(240,90,60,.85))}
+.mes3{position:absolute;z-index:2;padding:.05rem .3rem;border-radius:.3rem;background:rgba(255,244,220,.92);color:#4a3520;font:600 .82rem/1.2 Fredoka;white-space:nowrap;pointer-events:none;opacity:calc(1 - var(--pli)*1.6)}
+.mes3.m_n{left:50%;top:.2rem;translate:-50%}
+.mes3.m_o{left:.2rem;top:50%;translate:0 -50%}
+.trio3 .mes3{font-size:.68rem;padding:0 .2rem}
+.morceau3{display:grid;place-items:center;padding:.45rem;border-radius:.7rem;border:0;background:rgba(20,10,0,.28);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,235,200,.18)}
+.morceau3.choisi{background:rgba(255,220,150,.28);box-shadow:inset 0 0 0 3px #ffcf7a,0 0 .8rem rgba(255,200,110,.6)}
+.trio3.fige .morceau3:not(.choisi){opacity:.3}
+/* la face qui manque : les agrafes où l'on peut coudre, les trois pièces */
+.agrafe3{position:absolute;z-index:3;width:2.3rem;height:2.3rem;translate:-50% -50%;border-radius:50%;border:0;padding:0;background:url(images/icones/plus.svg) center/55% no-repeat,url(images/menus/round_brown_dark.svg) center/contain no-repeat;cursor:pointer;filter:drop-shadow(0 .15rem .25rem rgba(0,0,0,.5));animation:bat3 1.1s ease-in-out infinite alternate}
+.agrafe3[hidden]{display:none}
+.agrafe3.a_n{translate:-50% -105%}.agrafe3.a_s{translate:-50% 5%}.agrafe3.a_e{translate:5% -50%}.agrafe3.a_o{translate:-105% -50%}
+@keyframes bat3{to{scale:1.14}}
+.face_b{display:grid;gap:.55rem;justify-items:center;width:100%;margin:.4rem 0}
+.bouts3{display:flex;gap:.45rem;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+.bouts3:empty{display:none}
+.bout3{display:grid;justify-items:center;gap:.25rem;padding:.4rem .5rem;border-radius:.6rem;border:0;background:rgba(120,80,40,.16);cursor:grab;touch-action:none;box-shadow:inset 0 0 0 2px rgba(120,80,40,.3)}
+.bout3 i{display:block;background:url(images/objets/toile.webp) 0 0/9rem;box-shadow:inset 0 0 0 1.5px rgba(70,44,20,.7)}
+.bout3 span{font:600 .86rem/1.1 Fredoka;color:var(--encre)}
+.bout3.prise{box-shadow:inset 0 0 0 3px #d8822b,0 0 .6rem rgba(216,130,43,.6);background:#fff1d0}
+.bout3.parti{opacity:.25}
+/* le cylindre : une bande de lames, deux disques */
+.lame3{position:absolute;transform-style:preserve-3d;transform-origin:0 50%;background:linear-gradient(90deg,rgb(30 14 0/calc(var(--pli)*.26)),rgb(30 14 0/0) 45%,rgb(30 14 0/0) 60%,rgb(30 14 0/calc(var(--pli)*.16))),url(images/objets/toile.webp) 0 0/9rem;box-shadow:inset 0 2px 0 rgba(70,44,20,.7),inset 0 -2px 0 rgba(70,44,20,.7)}
+.lame3 .lame3{transform:rotateY(calc(var(--pli)*-15deg))}
+.lame3.deborde3{background:linear-gradient(rgba(215,60,45,.55),rgba(215,60,45,.55)),url(images/objets/toile.webp) 0 0/9rem}
+.disque3{position:absolute;border-radius:50%;transform-style:preserve-3d;background:linear-gradient(rgb(30 14 0/calc(var(--pli)*.2)),rgb(30 14 0/calc(var(--pli)*.2))),url(images/objets/toile.webp) 0 0/9rem;box-shadow:inset 0 0 0 2px rgba(70,44,20,.7)}
+.disque3.d_n{transform-origin:50% 100%;transform:rotateX(calc(var(--pli)*-90deg))}
+.disque3.d_s{transform-origin:50% 0;transform:rotateX(calc(var(--pli)*90deg))}
+.cyl3 .net3{transform:translate(calc(var(--pli)*var(--dx,0px)),calc(var(--pli)*var(--dy,0px))) rotateX(calc(var(--pli)*52deg)) rotateZ(calc(var(--pli)*-38deg))}
+.mes3.c_long{text-align:center;background:none;color:#fff4dc;border-top:2px solid #fff4dc;border-radius:0;padding-top:.15rem;font-size:1rem;text-shadow:0 1px 2px #000}
+.mes3.c_haut{display:grid;place-items:center end;translate:-100%;background:none;color:#fff4dc;border-right:2px solid #fff4dc;border-radius:0;padding-right:.3rem;font-size:.9rem;text-shadow:0 1px 2px #000}
+.mes3.c_dia{translate:-50% -50%}
+.mes3.fond3{display:none}
+/* --- le carnet de la pisteuse --- */
+.carnet4 .poste4{width:min(32rem,47vw)}
+.carnet_b{display:grid;gap:.6rem;justify-items:center;width:100%;margin:.4rem 0}
+.gros4{display:flex;gap:.5rem;justify-content:center}
+.chiffre4{width:3.6rem;height:4.2rem;border-radius:.4rem;border:0;background:#fffdf6;color:#3a2410;font:600 2.6rem/1 Fredoka;cursor:pointer;box-shadow:inset 0 0 0 3px #7a5a3c,0 .2rem .3rem rgba(10,6,20,.35);animation:bat3 1s ease-in-out infinite alternate}
+.chiffre4.pris{animation:none;opacity:.4;translate:0 .3rem;cursor:default}
+.gros4.seul4b{padding:.25rem 1.2rem;border-radius:.4rem;background:#fffdf6;color:#3a2410;font:600 2.5rem/1.15 Fredoka;box-shadow:inset 0 0 0 3px #7a5a3c}
+.calcul4{margin:0;min-height:1.6em;font:600 1.5rem/1.2 Fredoka;color:var(--encre)}
+.calcul4 b{padding:0 .4rem;border-radius:.4rem;background:#fff4dc;color:#4a3520}
+.cotes4{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;width:100%}
+.zone4{display:flex;flex-wrap:wrap;gap:.3rem;align-content:flex-start;justify-content:center;min-height:6.4rem;padding:.35rem;border-radius:.7rem;background:rgba(255,255,255,.35);box-shadow:inset 0 0 0 2px rgba(120,80,40,.35);cursor:pointer}
+.zone4 h3{flex:0 0 100%;margin:0;font:600 .95rem/1.2 Fredoka;color:var(--encre);text-align:center}
+.zone4.sure{background:rgba(190,225,170,.4)}
+.zone4.molle{background:rgba(190,205,235,.5)}
+.numeros4{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;min-height:2.7rem}
+.planche4{position:relative;min-width:4.3rem;padding:.4rem .6rem;border-radius:.4rem;border:0;background:#fffdf6;color:#3a2410;font:600 1.3rem/1.1 Fredoka;cursor:pointer;touch-action:none;box-shadow:inset 0 0 0 2.5px #7a5a3c,0 .15rem .25rem rgba(10,6,20,.35)}
+.planche4 small{font-size:.75rem;font-weight:500}
+.planche4.prise{background:#ffe2a6;box-shadow:inset 0 0 0 3px #d8822b,0 0 .7rem rgba(255,190,90,.9);translate:0 -.15rem}
+.planche4.juste4{box-shadow:inset 0 0 0 3px #2f7d3c}
+.planche4.faux4{box-shadow:inset 0 0 0 3px #b8402e;background:#ffd9d0}
+.planche4.juste4::after,.planche4.faux4::after{content:'';position:absolute;right:-.35rem;top:-.4rem;width:1.15rem;height:1.15rem;border-radius:50%;background:#fff url(images/icones/check-circle.svg) center/100% no-repeat}
+.planche4.faux4::after{background:#fff url(images/icones/x.svg) center/70% no-repeat;box-shadow:0 0 0 2px #b8402e}
+.choix4 .planche4{min-width:5rem;padding:.55rem .7rem;font-size:1.45rem}
+/* --- la benne : ce que l'on a sous les yeux pendant la traversée --- */
+#benne4,#luge4{position:fixed;inset:0;z-index:4;pointer-events:none;transition:opacity .3s}
+#benne4[hidden],#luge4[hidden]{display:none}
+#hud.off~#benne4,body.monde4 #benne4,body.seul4 #benne4,#hud.off~#luge4,body.monde4 #luge4,body.seul4 #luge4{opacity:0}
+.msg4{position:absolute;left:50%;top:calc(4.6rem + var(--dessus));translate:-50%;margin:0;padding:.35rem 1rem;border-radius:1.2rem;background:rgba(40,26,14,.8);color:#ffe9bd;font:600 1.15rem/1.2 Fredoka;white-space:nowrap;box-shadow:0 .3rem .6rem rgba(10,6,20,.4)}
+.msg4:empty{display:none}
+#benne4.alerte4 .msg4{background:#b8402e;color:#fff;animation:bat3 .35s ease-in-out infinite alternate}
+.bal4{position:absolute;left:calc(1rem + var(--gauche));bottom:calc(1rem + var(--bas));display:grid;gap:.2rem;padding:.4rem .7rem .5rem;border-radius:.8rem;background:rgba(40,26,14,.78);color:#ffe9bd;font:500 .85rem/1.1 Fredoka;box-shadow:0 .3rem .6rem rgba(10,6,20,.4)}
+.bal4 i{display:block;width:9.5rem;height:1rem;background:url(images/menus/progress_transparent.svg) center/100% 100% no-repeat;overflow:hidden;border-radius:.5rem}
+.bal4 b{display:block;height:100%;width:0;background:url(images/menus/progress_blue.svg) left/9.5rem 100% no-repeat}
+#benne4.fort4 .bal4 b{background-image:url(images/menus/progress_red.svg)}
+.mani4,.frein4{position:absolute;right:calc(1.3rem + var(--droite));bottom:calc(1.3rem + var(--bas));pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:0;cursor:pointer}
+.mani4{width:6.2rem;height:6.2rem;padding:0;border-radius:50%;background:url(images/menus/round_brown_dark.svg) center/contain no-repeat;color:#ffe9bd;font-size:2.7rem;display:grid;place-items:center;filter:drop-shadow(0 .3rem .5rem rgba(10,6,20,.5))}
+#benne4.tenu4 .mani4{scale:.94;filter:drop-shadow(0 0 .8rem #ffcf7a)}
+#benne4.tenu4 .mani4>*{animation:tourne4 .8s linear infinite}
+@keyframes tourne4{to{rotate:360deg}}
+/* --- la luge : la règle du jour, les trois numéros qui viennent, la poudreuse, la corde --- */
+#luge4{display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto 1fr;justify-content:center;align-items:start;gap:.5rem;padding-top:calc(.6rem + var(--dessus))}
+.consigne4{display:grid;justify-items:center;padding:.3rem .9rem .4rem;border-radius:.8rem;background:rgba(40,26,14,.82);color:#ffe9bd;box-shadow:0 .3rem .6rem rgba(10,6,20,.4)}
+.consigne4 small{font:500 .78rem/1.2 Fredoka;opacity:.85}
+.consigne4 b{font:600 1.3rem/1.15 Fredoka}
+.trois4{display:flex;gap:.3rem;padding:.3rem;border-radius:.8rem;background:rgba(40,26,14,.5)}
+.trois4 i{min-width:4.6rem;padding:.3rem .5rem;border-radius:.4rem;background:#fffdf6;color:#3a2410;font:600 1.45rem/1.15 Fredoka;font-style:normal;text-align:center;box-shadow:inset 0 0 0 2.5px #7a5a3c}
+#luge4.vide4 .trois4{visibility:hidden}
+.neige4{display:flex;gap:.15rem;align-items:center;padding:.25rem .5rem;border-radius:.8rem;background:rgba(40,26,14,.82);box-shadow:0 .3rem .6rem rgba(10,6,20,.4)}
+.neige4 span{width:2rem;height:2rem;background:url(images/objets/neige_tas.webp) center/contain no-repeat;opacity:.22;filter:grayscale(1);transition:opacity .3s,scale .3s}
+.neige4 span.pleine{opacity:1;filter:none;scale:1.15}
+#luge4.toile4 .neige4::after{content:'';width:1.9rem;height:1.9rem;margin-left:.3rem;border-radius:.35rem;background:url(images/objets/toile.webp) center/4rem;box-shadow:inset 0 0 0 2px #ffe9bd}
+.dit4{grid-column:1/4;justify-self:center;margin:0;padding:.3rem 1rem;border-radius:1.2rem;background:rgba(40,26,14,.85);color:#ffe9bd;font:600 1.1rem/1.2 Fredoka;opacity:0;transition:opacity .25s}
+.dit4.vu{opacity:1}
+.dit4.juste4{background:#2f7d3c;color:#fff}.dit4.faux4{background:#b8402e;color:#fff}.dit4.toile{background:#8a6a3c;color:#fff}
+.frein4{min-width:7rem;height:5.2rem;padding:0 1.1rem;border-radius:1.2rem;background:url(images/menus/button_red.svg) center/100% 100% no-repeat;color:#fff;font:600 1.35rem/1 Fredoka;filter:drop-shadow(0 .3rem .5rem rgba(10,6,20,.5))}
+#luge4.serre4 .frein4{scale:.93;filter:drop-shadow(0 0 .8rem #ffcf7a) brightness(1.15)}
+.num_planche4 b{display:block;min-width:3.2em;text-align:center;font:600 clamp(.72rem,3.1vh,1.45rem)/1 Fredoka;color:#3a2410}
+.num_planche4.juste4 b{padding:.1em .3em;border-radius:.3em;background:#2f7d3c;color:#fff}
+.num_planche4.faux4 b{padding:.1em .3em;border-radius:.3em;background:#b8402e;color:#fff;text-decoration:line-through}
+.num_planche4.passe b{opacity:.45}
+@media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:600px){
+  .quai4 .poste4,.carnet4 .poste4{width:min(25rem,56vw)}
+  .ligne4{font-size:1.15rem;margin-bottom:.9rem}.ligne4 i[data-k]{min-width:2.5rem;height:2rem}.ligne4>span{font-size:.88rem}
+  .charbon4 img{height:1.25rem}.b4 img{height:2.1rem}.b4 b{font-size:.7rem}
+  .lig4{font-size:.95rem;padding:.3rem .5rem}
+  .etabli3{padding:.5rem}.etabli3.trio3{gap:.35rem;padding:.4rem}.morceau3{padding:.25rem}
+  .agrafe3{width:2rem;height:2rem}
+  .bout3{padding:.25rem .35rem}.bout3 span{font-size:.74rem}
+  .chiffre4{width:2.8rem;height:3.1rem;font-size:1.9rem}.gros4.seul4b{font-size:1.8rem}.calcul4{font-size:1.15rem}
+  .zone4{min-height:4.6rem}.zone4 h3{font-size:.8rem}
+  .planche4{min-width:3.4rem;padding:.3rem .4rem;font-size:1.02rem}.choix4 .planche4{min-width:3.8rem;padding:.4rem .5rem;font-size:1.15rem}
+  .msg4{top:calc(3.3rem + var(--dessus));font-size:.92rem}
+  .bal4 i{width:7rem}.bal4 b{background-size:7rem 100%}
+  .mani4{width:5.4rem;height:5.4rem;font-size:2.3rem}
+  #luge4{padding-top:calc(.3rem + var(--dessus));gap:.3rem}
+  .consigne4 b{font-size:1rem}.consigne4 small{font-size:.66rem}.trois4 i{min-width:3.5rem;font-size:1.1rem;padding:.2rem .35rem}.neige4 span{width:1.5rem;height:1.5rem}
+  .dit4{font-size:.9rem}.frein4{min-width:6rem;height:4.6rem;font-size:1.15rem}
+}
+/* sur la piste, la luge est en haut de l'écran : les notes d'aide descendent en bas à gauche pour ne pas la cacher */
+body:has(#luge4:not([hidden])) #notes{top:auto;bottom:.8rem;justify-items:start;left:calc(1rem + var(--gauche))}
+/* test des couleurs : la bonne et la mauvaise porte se distinguent aussi par un signe, pas seulement par le vert et le rouge */
+.num_planche4.juste4 b::after,.num_planche4.faux4 b::after{content:'';display:inline-block;width:.85em;height:.85em;margin-left:.22em;vertical-align:-.08em;background:#fff;-webkit-mask:url(images/icones/check-circle.svg) center/contain no-repeat;mask:url(images/icones/check-circle.svg) center/contain no-repeat}
+.num_planche4.faux4 b::after{-webkit-mask:url(images/icones/x.svg) center/contain no-repeat;mask:url(images/icones/x.svg) center/contain no-repeat}

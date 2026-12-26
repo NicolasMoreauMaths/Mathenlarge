@@ -31,7 +31,7 @@ nael:calme| J'ai déjà compté. Trois cent douze, rien qu'au niveau moins six.
 # ---------------------------------------------------------------- 2. Givrepic
 'arrivee':'''
 ancien:fier| Givrepic. La dernière fois, il y avait un village, un glacier, et personne pour me vendre des gaufres.
-celeste:surprise| Et maintenant, il y a une file d'attente pour la luge.
+celeste:surprise| Et maintenant, il y a une file d'attente pour la luge. Je comprends pourquoi.
 ancien:calme| Ne me regarde pas. Je l'ai descendue avant qu'elle soit à la mode.
 | Tison saute dans la neige. Il disparaît. Il ressort plus loin, très fier de lui.
 celeste:calme| On cherche qui, exactement ?

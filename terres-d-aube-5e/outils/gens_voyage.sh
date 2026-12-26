@@ -7,4 +7,5 @@ if [ "$1" = portraits ]; then export ELEV=14 ZOOM=4 ECHANT=20; printf '%s\n' "no
 if [ "$1" = solene ]; then ELEV=26 ECHANT=14 un solene Idle:8:01234567 Walking_A:12:01234567 Interact:12:01234567; ELEV=14 ZOOM=4 ECHANT=20 un solene Idle:1:7 Interact:3:7; fi # SEUL : un personnage ajouté après coup
 if [ "$1" = ligne ]; then for q in bertille hippolyte mathurin; do ELEV=26 ECHANT=14 un $q Idle:8:01234567 Walking_A:12:01234567 Interact:12:01234567; ELEV=14 ZOOM=4 ECHANT=20 un $q Idle:1:7 Interact:3:7; done; fi # les gens de la ligne de Montrempart
 if [ "$1" = toits ]; then for q in moineau sidoine tonin; do ELEV=26 ECHANT=14 un $q Idle:8:01234567 Walking_A:12:01234567 Interact:12:01234567; ELEV=14 ZOOM=4 ECHANT=20 un $q Idle:1:7 Interact:3:7; done; ELEV=26 ECHANT=14 un nael Saut:4:0246; fi # les Perchés des toits de Zénith, et Naël pendu à la poulie
+if [ "$1" = cimes ]; then for q in armel clotilde yuka pia; do ELEV=26 ECHANT=14 un $q Idle:8:01234567 Walking_A:12:01234567 Interact:12:01234567; ELEV=14 ZOOM=4 ECHANT=20 un $q Idle:1:7 Interact:3:7; done; fi # les gens de la télébenne des Cimes
 echo TOUT

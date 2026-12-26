@@ -95,4 +95,36 @@ TO={"_lisez-moi":"Ce qui vit sur les toits de Zénith. Même forme que les autre
 "fumees":[{"ou":[-7.5,-3.9,7.6],"teinte":"0x9fc8ff","alpha":.22,"haut":2.6,"taille":.9},{"ou":[1.9,7.8,2.6],"teinte":"0x9fb0ff","alpha":.16,"haut":1.8,"taille":.6}],
 "lueurs":[{"ou":[-25.3,-7.2,1.2],"teinte":"0xff5fa8","taille":4.4,"alpha":.2,"rythme":"neon"},{"ou":[-18,-2.2,3.2],"teinte":"0x2fe0ff","taille":4.6,"alpha":.2},{"ou":[31.2,9.0,2.6],"teinte":"0xff3f7a","taille":5.5,"alpha":.24,"rythme":"neon"},{"ou":[18.3,.2,1.4],"teinte":"0x2fe0ff","taille":3.6,"alpha":.2,"rythme":"neon"},{"ou":[1.2,7.4,1.6],"teinte":"0x8a7bff","taille":5,"alpha":.16}],
 "lucioles":{"n":22,"zone":[-34,-16,34,10],"teinte":"0x7ff2ff","toujours":1}}
-for n,o in(('vive3',V),('echasses3',E_),('ligne5',LG),('toits5',TO)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')
+# ---- la télébenne des Cimes et la piste de luge (chapitre 4, Céleste) ----
+CI={"_lisez-moi":"Ce qui vit à la télébenne des Cimes : la gare d'en bas, le Pas-du-Vent, le col. Même forme que les autres fichiers de contenu/vie.",
+"gens":[
+ {"id":"armel","qui":"armel","ou":[-22.2,-10.6],"dir":1,"gestes":["Interact"],"parle":"armel","r":2.0},
+ {"id":"pia","qui":"pia","ou":[-24.4,-11.6],"dir":1,"gestes":["Interact"],"parle":"pia","r":1.6},
+ {"id":"clotilde","qui":"clotilde","ou":[.6,1.2],"dir":7,"gestes":["Interact"],"parle":"clotilde","r":2.0},
+ {"id":"yuka","qui":"yuka","ou":[27.0,3.4],"dir":7,"gestes":["Interact"],"parle":"yuka","r":2.0},
+ {"id":"marchande","qui":"villageoise_a","ou":[-21.8,-12.5],"dir":0,"gestes":["Interact"],"r":1.7,"salut":["Je monte vendre mes fromages au marché de Givrepic. S'ils arrivent entiers.","La benne ? J'ai le vertige. Je ferme les yeux et je compte jusqu'à mille."]},
+ {"id":"berger","qui":"villageois_b","ou":[-19.9,-12.4],"dir":7,"gestes":["Interact"],"r":1.7,"salut":["Avant l'avalanche, on mettait deux jours par le sentier. Je ne le regrette pas. Mes genoux non plus.","Quand le vent tombe, on entend chanter le câble."]},
+ {"id":"gamin","qui":"enfant_b","course":1,"boucle":1,"vitesse":2.4,"taille":.85,"trajet":[[-27.6,-13.2,.6],[-24.6,-14.6,.4],[-26.8,-10.8,0]],"salut":["Je compte les bennes ! Aujourd'hui : zéro. Il y a trop de vent."]},
+ {"id":"lugeuse","qui":"lugeur_a","ou":[23.0,-1.6],"dir":1,"r":1.7,"salut":["Je remonte ma luge pour la quatrième fois. Yuka a encore changé les numéros.","Le secret, c'est de freiner avant la porte. Pas après."]},
+ {"id":"luron","qui":"lugeur_b","vitesse":1.2,"trajet":[[30.6,1.6,3,6],[27.8,6.4,2],[24.6,3.6,2,2]],"salut":["Là-haut, on voit jusqu'à la mer. Enfin, on voit du blanc. Mais derrière, il y a la mer."]}],
+"bavards":[{"entre":["marchande","berger"],"pres":5,"lignes":[[[0,"Vous croyez qu'elle tient, cette caisse ?"],[1,"Elle tient depuis trente ans."],[0,"Justement."]],[[1,"Il paraît qu'en ville, ils veulent mettre une machine à la place d'Armel."],[0,"Une machine qui râle autant ? Impossible."]]]}],
+"betes":[
+ {"id":"ancien","qui":"ancien","ou":[-26.0,-18.2],"suit":1,"cote":1.4,"parle":"ancien_cimes","r":1.5},
+ {"id":"tison","qui":"chameche","ou":[-24.2,-18.6],"suit":1,"taille":.9,"cote":.9,"caresse":["Il a les moustaches pleines de givre. Il les fait fondre une par une.","Il regarde le ravin. Il recule d'un pas. Il fait semblant de rien."],"cri":"chat","ton":1.7,"r":1.3},
+ {"qui":"givrot","n":3,"ou":[-29.6,-7.6],"rayon":2.2,"repos":4,"caresse":["Il dort sur le sentier fermé. Lui, l'avalanche ne le dérange pas."]},
+ {"qui":"lievreclair","n":2,"ou":[30.6,5.6],"rayon":2.4,"repos":3,"vitesse":1.4,"peur":1.5,"caresse":["Blanc sur blanc. On ne voit que ses oreilles."]},
+ {"qui":"frimousson","n":2,"ou":[-2.6,3.4],"rayon":1.2,"repos":5,"caresse":["Il vit au Pas-du-Vent. Il n'a jamais vu un jour sans vent."]},
+ {"qui":"chien","ou":[-25.4,-8.4],"rayon":1.6,"vitesse":1.4,"repos":4,"caresse":["Le chien d'Armel. Il aboie quand une benne arrive. Aujourd'hui, il s'ennuie."],"cri":"chien"}],
+"vols":[{"qui":"oiseau","n":5,"y":[-16,10],"haut":9,"vitesse":5.5,"toutes":[9,20],"ecart":.9},{"qui":"aigle","n":1,"y":[-14,8],"haut":6,"vitesse":3.4,"toutes":[14,30]}],
+"fumees":[{"ou":[-26.2,-5.2,3.4],"alpha":.36,"haut":3.0,"taille":.9,"vie":6},{"ou":[-.2,-.2,.5],"alpha":.3,"haut":2.4,"taille":.7,"vie":5},{"ou":[24.3,8.0,3.3],"alpha":.36,"haut":3.0,"taille":.9,"vie":6}],
+"poussieres":[{"n":170,"zone":[-36,-22,36,21],"teinte":"0xffffff","alpha":.8}],
+"lueurs":[{"ou":[-.2,-.2,.6],"teinte":"0xffa45a","taille":3.2,"alpha":.42}]}
+PT={"_lisez-moi":"Ce qui vit le long de la piste de luge de Givrepic.",
+"gens":[{"id":"yuka","qui":"yuka","ou":[-6.4,58.4],"dir":1,"gestes":["Interact"],"parle":"yuka","r":2.0},
+ {"id":"spectateur","qui":"lugeur_b","ou":[7.4,-63.6],"dir":7,"gestes":["Interact"],"r":1.7,"salut":["Bien descendu ! Enfin, je crois. J'avais de la neige dans les yeux."]},
+ {"id":"spectatrice","qui":"villageoise_c","ou":[-7.6,-64.4],"dir":1,"gestes":["Interact"],"r":1.7,"salut":["Mon fils est en haut. Il descend quand il aura compris la règle du jour. Ça fait une heure."]}],
+"bavards":[],
+"betes":[{"id":"ancien","qui":"ancien","ou":[1.6,57.0],"suit":1,"cote":1.4,"parle":"ancien_cimes","r":1.5},{"id":"tison","qui":"chameche","ou":[-1.2,57.2],"suit":1,"taille":.9,"cote":.9,"caresse":["Il a de la neige jusqu'aux oreilles. Il en redemande."],"cri":"chat","ton":1.7,"r":1.3},{"qui":"givrot","n":2,"ou":[7.6,34.6],"rayon":1.4,"repos":4,"caresse":["Il regarde passer les luges. Il compte les chutes."]},{"qui":"lievreclair","n":2,"ou":[-8.2,-12.6],"rayon":1.6,"repos":3,"vitesse":1.4,"peur":1.5,"caresse":["Il traverse la piste entre deux luges. Toujours."]},{"qui":"frimousson","n":2,"ou":[8.0,-44.6],"rayon":1.4,"repos":5,"caresse":["Il glisse sur le ventre. Sans luge."]}],
+"vols":[{"qui":"oiseau","n":5,"y":[-60,50],"haut":8,"vitesse":5.5,"toutes":[9,20],"ecart":.9}],
+"poussieres":[{"n":150,"zone":[-13,-72,13,62],"teinte":"0xffffff","alpha":.8}]}
+for n,o in(('vive3',V),('echasses3',E_),('ligne5',LG),('toits5',TO),('cimes4',CI),('piste4',PT)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')

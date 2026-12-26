@@ -37,6 +37,20 @@ for d in sorted(glob.glob(P+'peintures/*/')):
             o.write(b'TUILES DE TERRES D AUBE\n'.ljust(32,b'\0')) # un en-tête, pour que le fichier ne soit pas pris pour une image
             for f in F:b=open(f,'rb').read();TU[n][os.path.basename(f)[:-5]]=[o.tell(),len(b)];o.write(b);os.remove(f)
 h=h.replace('<script>window.ICONES=','<script>window.TUILES='+json.dumps(TU,separators=(',',':'))+';window.ICONES=')
+# les portraits : un seul fichier, que la page lit avant les textes ; le code demande PORTRAIT(nom) au lieu d'une adresse
+PO={os.path.basename(f)[:-5]:b64(f) for f in sorted(glob.glob(P+'portraits/*.webp'))}
+for f in glob.glob(P+'portraits/*.webp'):os.remove(f)
+json.dump(PO,open(P+'portraits/tous.json','w'),separators=(',',':'))
+n0=js.count('portraits/')
+js=re.sub(r"""=(["'])portraits/((?:\w|\$\{[^{}]*\})+)\.webp\1""",lambda m:'="${PORTRAIT(`'+m[2]+'`)}"',js) # dans une balise écrite dans un texte à trous
+js=re.sub(r"""(["'])portraits/(\w+)\.webp\1""",lambda m:'PORTRAIT("'+m[2]+'")',js)
+js=re.sub(r'portraits/((?:\w|\$\{[^{}]*\})+)\.webp',lambda m:'${PORTRAIT(`'+m[1]+'`)}',js)
+assert 'portraits/' not in js,re.search(r'.{60}portraits/.{60}',js)
+print(n0,'adresses de portraits remplacées,',len(PO),'portraits réunis')
+a1="<script>window.ICONES=";assert h.count('<script>window.TUILES=')==1
+h=h.replace('<script>window.TUILES=',"<script>window.PORTRAITS={};window.PORTRAIT=n=>window.PORTRAITS[n]||'portraits/'+n+'.webp';window.PORTRAITS_PRETS=fetch('portraits/tous.json').then(r=>r.json()).then(B=>{for(const n in B)window.PORTRAITS[n]='data:image/webp;base64,'+B[n]});window.TUILES=")
+a2="window.CONTENU=fetch('contenu/tout.json').then(r=>r.json())";assert h.count(a2)==1
+h=h.replace(a2,"window.CONTENU=Promise.all([fetch('contenu/tout.json').then(r=>r.json()),window.PORTRAITS_PRETS]).then(x=>x[0])")
 for x,f in((js,'moteur/jeu.js'),(css,'style.css'),(h,'index.html')):
     assert not re.search(r'images/(icones|menus)/',x),(f,re.search(r'.{80}images/(icones|menus)/.{60}',x))
     open(P+f,'w').write(x)

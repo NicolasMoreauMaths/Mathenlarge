@@ -13,7 +13,7 @@ L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nu
    'givrepic5':({'aube':'givrepic5_aube_80','coupe':'givrepic5_soir_80'},80,'jour'),'givre':({'aube':'givre_nuit_80'},80,'nuit'),'m_ruine':({'aube':'m_ruine_aube_100'},100,'nuit'),
    'machine5':({'aube':'machine5_aube_100','coupe':'machine5_soir_100'},100,'jour'),'chiffres':({'aube':'chiffres_nuit_100'},100,'nuit'),'m_galerie':({'aube':'m_galerie_aube_100'},100,'nuit'),
    'navire6':({'aube':'navire6_aube_80'},80,'nuit'),'ile6':({'aube':'ile6_aube_80','coupe':'ile6_soir_80'},80,'jour'),'sommet6':({'aube':'sommet6_nuit_80'},80,'nuit'),
-   'vive3':({'aube':'vive3_aube_80'},80,'jour'),'echasses3':({'aube':'echasses3_aube_80'},80,'jour'),'ligne5':({'aube':'ligne5_aube_80'},80,'jour'),'toits5':({'aube':'toits5_nuit_80'},80,'nuit')}
+   'vive3':({'aube':'vive3_aube_80'},80,'jour'),'echasses3':({'aube':'echasses3_aube_80'},80,'jour'),'ligne5':({'aube':'ligne5_aube_80'},80,'jour'),'toits5':({'aube':'toits5_nuit_80'},80,'nuit'),'cimes4':({'aube':'cimes4_aube_80'},80,'jour'),'piste4':({'aube':'piste4_aube_80'},80,'jour')}
 PONT=1.5 # le navire : tout se passe sur le pont ; on compte les y à cette hauteur-là, et l'on n'a plus à y penser
 def pont6(K,pas=.25): # le pont du navire, relevé à la main
     murs=[[-4.7,6.1,-2.6,9],[-2.5,3.1,-.75,5.6],[-4.4,2,-3.1,3.2],[-4.55,4.5,-4.1,4.9],[4.1,4.5,4.55,4.9],[-4.2,-3.1,-3.7,-2.6],[3.7,-3.1,4.2,-2.6],[2.9,5.3,4.7,9],[-.55,5.9,.55,6.5],[-2.5,-7.2,-1,-5.6],[1.4,-6.9,2.6,-5.7]];G=[]
@@ -79,5 +79,5 @@ for n in sys.argv[1:]:
             y=K['sud']+(j+.5)*PL['pas']
             if r[1]-.3<y<r[3]+.3:l=mu['grille'][j];mu['grille'][j]=''.join('0' if r[0]-.3<K['ouest']+(i+.5)*PL['pas']<r[2]+.3 else c for i,c in enumerate(l))
     plan={'pas':PL['pas'],**mu}
-    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_' or n in('machine5','chiffres'),**({'vue':1.32} if n in('machine5','chiffres') else {}),**({'qui':'celeste'} if n in('grotte5','halle5','givrepic5','machine5','m_galerie','navire6','ile6','vive3','echasses3') else {}),'plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
+    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_' or n in('machine5','chiffres'),**({'vue':1.32} if n in('machine5','chiffres') else {}),**({'qui':'celeste'} if n in('grotte5','halle5','givrepic5','machine5','m_galerie','navire6','ile6','vive3','echasses3','cimes4','piste4') else {}),'plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     print(n,W,H,len(mu['murs']),'murs',{f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},flush=True)

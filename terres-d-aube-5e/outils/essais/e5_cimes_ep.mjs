@@ -1,0 +1,9 @@
+// les épreuves des Cimes, une par une, sans le voyage : EP=voir|morceaux|couture|tambour|charger|file|registre|somme|tri|neuf|tout ; RATER=1
+export default async({p,photo,dodo,err})=>{const EP=(process.env.EP||'voir').split(','),RATER=+(process.env.RATER||0);
+await p.evaluate(()=>{document.querySelector('#titre').hidden=true;document.querySelector('#hud').hidden=false;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,chapitre:4});jeu.presse=false});
+for(const ep of EP){await p.evaluate(async ep=>{const m=await import('./moteur/cimes.js'),C=await jeu.J.lire('cimes4'),D=['charger','file','registre'].includes(ep)?C.quai:['voir','morceaux','couture','tambour'].includes(ep)?C.bache:C.piste;window._fini=false;m[ep](D).then(()=>window._fini=true).catch(e=>console.error('EP '+e.stack))},ep);
+ const F={};let der='';for(let i=0;i<140;i++){await dodo(450);const r=await p.evaluate(([F,RATER])=>{if(window._fini)return{fini:1};const q=s=>document.querySelector(s),b=[...document.querySelectorAll('.poste4 .rangee button')].find(b=>!b.hidden&&/Continuer|Un autre chargement|D'autres morceaux|D'autres portes/.test(b.textContent)),e=jeu.epreuve?.(),o={g:e?.genre,t:q('.poste4 .texte')?.textContent.slice(0,90)};
+   if(b){o.b=b.textContent;return o}return o},[F,RATER]);
+  if(r.fini)break;const k=JSON.stringify(r);if(k!=der){der=k;console.log(ep,r.g||'',r.b||'','|',r.t||'');await photo(ep)}
+  await dodo(250);const a=await p.evaluate(([F,RATER])=>{const b=[...document.querySelectorAll('.poste4 .rangee button')].find(b=>!b.hidden&&/Continuer|Un autre chargement|D'autres morceaux|D'autres portes/.test(b.textContent)),e=jeu.epreuve?.();if(b){b.click();return 'clic'}if(e){const g=e.genre;if(RATER&&!window['_r'+g]&&!['remplir','voir','somme'].includes(g)){window['_r'+g]=1;e.rater();return 'rate'}e.resoudre();return 'resolu'}},[F,RATER]);
+  if(a=='resolu'||a=='rate'){await dodo(700);await photo(ep+'_'+a);await dodo(1700);await photo(ep+'_'+a+'2')}}}};
