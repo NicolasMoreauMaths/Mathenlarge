@@ -16,7 +16,7 @@ interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageEl
 type Pin = { el: HTMLElement; x: HTMLElement; y: HTMLElement; at: string };
 type Track = NonNullable<PlayScene["stage"]["tracks"]>[number];
 /** Une piste graduée et ses curseurs : le personnage programmé (`moi`), ses buts (`but`), l'objet qu'on déplace (`objet`). */
-type Lane = { t: Track; el: HTMLElement; min: number; len: number; dir: 1 | -1; zero: number; riders: Map<string, { el: HTMLElement; n: HTMLElement }> };
+type Lane = { t: Track; el: HTMLElement; top: HTMLElement; min: number; len: number; dir: 1 | -1; zero: number; riders: Map<string, { el: HTMLElement; n: HTMLElement; wire: HTMLElement }> };
 const minus = (n: number): string => String(Math.round(n)).replace("-", "−");
 export class StageView {
   readonly el: HTMLElement;
@@ -35,17 +35,22 @@ export class StageView {
     for (const p of this.#puppets) if (scene.stage.actors.find((a) => a.id === p.id)!.editable) this.#marks.set(p.id, this.#mark("moi"));
     for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#place(this.#mark("but"), z.x, z.y);
     this.#probe = this.#mark("doigt"); this.#probe.el.hidden = true;
-    // Les pistes graduées : la distance se lit dans le décor. Avec elles, pas de repère à deux axes.
-    const lanes = h("div", { class: "voies", "aria-hidden": "true" });
+    // Les pistes graduées : la distance se lit dans le décor, sur un marquage qui a l'air d'en faire partie. Avec elles, pas de repère à deux axes.
+    const lanes = h("div", { class: "voies", "aria-hidden": "true" }), tops = h("div", { class: "voies", "aria-hidden": "true" }), skin = decor.track ?? { skin: "peinture", paint: "#ffffff", ink: "#17121f" };
     for (const t of scene.stage.tracks ?? []) {
       const min = Math.min(t.from, t.to), len = Math.abs(t.to - t.from), dir = t.to > t.from ? 1 : -1, zero = t.zero ?? t.from, along = t.axis === "x";
-      const el = h("div", { class: `voie p-${t.look} p-${t.axis}`, style: along ? { left: `${((min - v.x_min) / W) * 100}%`, width: `${(len / W) * 100}%`, top: `${((v.y_max - t.at) / H) * 100}%` } : { left: `${((t.at - v.x_min) / W) * 100}%`, top: `${((v.y_max - min - len) / H) * 100}%`, height: `${(len / H) * 100}%` } });
+      const box = { ...(along ? { left: `${((min - v.x_min) / W) * 100}%`, width: `${(len / W) * 100}%`, top: `${((v.y_max - t.at) / H) * 100}%` } : { left: `${((t.at - v.x_min) / W) * 100}%`, top: `${((v.y_max - min - len) / H) * 100}%`, height: `${(len / H) * 100}%` }), "--paint": skin.paint, "--ink": skin.ink, "--s": String(this.#size) };
+      const cls = `voie p-${t.look} p-${t.axis} h-${skin.skin} ${dir > 0 ? "pos-a" : "pos-b"}`, el = h("div", { class: cls, style: box }, h("i", { class: "marquage" })), top = h("div", { class: `${cls} haut`, style: box });
       for (let c = zero + Math.ceil((min - zero) / t.step) * t.step; c <= min + len + 0.01; c += t.step) { const n = (c - zero) * dir, big = Math.round(n) % t.label === 0; el.append(h("i", { class: `t ${big ? "grand" : ""} ${n === 0 ? "zero" : ""}`, style: { "--p": `${(along ? (c - min) / len : (min + len - c) / len) * 100}%` } }, big ? h("small", null, minus(n)) : null)); }
-      if (t.name) el.append(h("em", { class: dir > 0 === along ? "au-bout" : "au-debut" }, t.name));
-      const lane: Lane = { t, el, min, len, dir, zero, riders: new Map() }; this.#lanes.push(lane); lanes.append(el);
+      if (t.name && t.look === "droite") el.append(h("em", null, t.name));
+      const lane: Lane = { t, el, top, min, len, dir, zero, riders: new Map() }; this.#lanes.push(lane); lanes.append(el); tops.append(top);
       for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#ride(lane, `but:${z.id}`, "but", z.x, z.y, (along ? z.h : z.w) / 2 + 34, false);
+      // Le socle : le rond coloré sous les pieds dit quel point du personnage compte.
+      for (const p of this.#puppets) { const mine = scene.stage.actors.find((a) => a.id === p.id)!.editable; if (mine || t.follow?.includes(p.id)) p.el.classList.add("suivi", mine ? "s-moi" : "s-autre"); }
     }
-    this.#world = h("div", { class: "monde" }, lanes, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid, this.#pins);
+    // Le marquage passe sur ce qui est à plat (tapis, flaque) et sous ce qui est debout (porte, machine).
+    const flat = (i: number) => ["floor", "ink"].includes(scene.stage.zones[i]!.kind);
+    this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => flat(i)), lanes, drawn.filter((_, i) => !flat(i)), steps, tops, this.#puppets.map((p) => p.el), grid, this.#pins);
     this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
     this.el = h("div", { class: `scene ${this.#lanes.length ? "a-pistes" : ""}`, "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
     // Pointer un endroit donne ses coordonnées : la souris en passant, le doigt en touchant (au pas de 10, un doigt n'est pas une pointe).
@@ -62,9 +67,12 @@ export class StageView {
   readonly #lanes: Lane[] = [];
   /** Pose (ou déplace) un curseur sur une piste, si l'endroit est bien dessus. `told` : le curseur dit son nombre. */
   #ride(l: Lane, key: string, kind: "moi" | "autre" | "but" | "objet", x: number, y: number, reach: number, told: boolean, shown = true): void {
-    const along = l.t.axis === "x", c = along ? x : y, off = Math.abs((along ? y : x) - l.t.at), on = shown && (off <= reach || (!!l.t.far && kind !== "but")) && c >= l.min - 0.5 && c <= l.min + l.len + 0.5; let r = l.riders.get(key);
-    if (!r) { if (!on) return; const n = h("small"); r = { el: h("b", { class: `curseur c-${kind}` }, n), n }; l.riders.set(key, r); l.el.append(r.el); }
-    r.el.hidden = !on; if (!on) return; r.el.style.setProperty("--p", `${(along ? (c - l.min) / l.len : (l.min + l.len - c) / l.len) * 100}%`); const said = told ? minus((c - l.zero) * l.dir) : ""; if (r.n.textContent !== said) r.n.textContent = said;
+    const along = l.t.axis === "x", c = along ? x : y, gap = (along ? y : x) - l.t.at, off = Math.abs(gap), on = shown && (off <= reach || (!!l.t.far && kind !== "but")) && c >= l.min - 0.5 && c <= l.min + l.len + 0.5; let r = l.riders.get(key);
+    if (!r) { if (!on) return; const n = h("small", l.t.look !== "droite" && l.t.name ? { "data-u": l.t.name } : null), wire = h("i", { class: "fil" }); r = { el: h("b", { class: `curseur c-${kind}` }, wire, kind === "but" && along ? h("i", { class: "anneau" }) : null, n), n, wire }; l.riders.set(key, r); l.top.append(r.el); }
+    r.el.hidden = !on; if (!on) return; r.el.style.setProperty("--p", `${(along ? (c - l.min) / l.len : (l.min + l.len - c) / l.len) * 100}%`);
+    // Loin de la piste, un fil pointillé relie le curseur à ce qu'il suit.
+    const far = off > 14 ? (along ? (gap > 0 ? "f-haut" : "f-bas") : gap > 0 ? "f-droite" : "f-gauche") : ""; if (r.wire.className !== `fil ${far}`) r.wire.className = `fil ${far}`; if (far) r.wire.style.setProperty("--off", String(Math.round(off)));
+    const said = told ? minus((c - l.zero) * l.dir) : ""; if (r.n.textContent !== said) r.n.textContent = said;
   }
   readonly #pins = h("div", { class: "jalons", "aria-hidden": "true" }); readonly #marks = new Map<string, Pin>(); #probe!: Pin;
   #mark(kind: "moi" | "but" | "doigt"): Pin { const x = h("small", { class: "sur-x" }), y = h("small", { class: "sur-y" }), el = h("div", { class: `jalon j-${kind}` }, h("i", { class: "fil-v" }), h("i", { class: "fil-h" }), h("b"), x, y); this.#pins.append(el); return { el, x, y, at: "" }; }
@@ -120,6 +128,7 @@ export class StageView {
   drift(id: string, x: number, y: number): void { const p = this.#puppets.find((q) => q.id === id)!; this.#held = null; this.#last = { ...this.#last, actors: { ...this.#last.actors, [id]: { ...this.#last.actors[id]!, x, y } } }; p.walked += Math.hypot(x - p.x, y - p.y); p.still = x === p.x && y === p.y ? 9 : 0; this.#paint(0, true); }
   /** Le dessin à repasser, en pointillé, et la plume de `pen` qui trace en marchant. */
   sketch(points: readonly (readonly [number, number])[], pen: string): void {
+    this.#world.querySelectorAll(".estrade").forEach((e) => e.remove()); // on dessine sur une page : personne n'a besoin d'une estrade
     const v = this.#view, d = points.map(([x, y]) => `${x},${-y}`).join(" "), line = svg("polyline", { class: "trait" }), [a, b] = [points[0]!, points[1]!], turn = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
     this.#world.prepend(svg("svg", { class: "esquisse-trait", viewBox: `${v.x_min} ${-v.y_max} ${v.x_max - v.x_min} ${v.y_max - v.y_min}`, "aria-hidden": "true" }, svg("polyline", { class: "modele", points: d }), line, svg("path", { class: "depart", d: "M0,-15L9,5L0,0L-9,5Z", transform: `translate(${a[0]} ${-a[1]}) rotate(${turn})` }))); this.#ink = { actor: pen, line, points: [] };
   }
@@ -140,7 +149,7 @@ export class StageView {
       if (p.look !== look) {
         const change = p.look !== "" && !p.look.startsWith(`${a.costume}/`); p.look = look;
         if (p.person) { const f = stageFigure(this.#g.who(p.sprite), a.costume, pose), m = 60 * this.#size; p.img.src = f.src; rub(p.img, this.#whole ? 0 : rubbed(this.#g, this.#scene, p.sprite, this.rubs), this.#puppets.indexOf(p) + 3); Object.assign(p.img.style, { left: this.#u(-f.fx * m), top: this.#u(-f.fy * m), width: this.#u(f.w * m), transformOrigin: `${(f.fx / f.w) * 100}% 100%` }); p.mouth = { x: (f.mx - f.fx) * m, y: (f.my - f.fy) * m }; p.height = f.fy * m; p.shadow.style.width = this.#u(46 * this.#size); }
-        else { const s = propSprite(p.sprite, a.costume); p.img.src = s.src; Object.assign(p.img.style, { left: this.#u(s.x), top: this.#u(s.y), width: this.#u(s.w) }); p.height = -s.y; p.mouth = { x: 0, y: s.y * 0.75 }; p.shadow.hidden = true; }
+        else { const s = propSprite(p.sprite, a.costume); p.img.src = s.src; Object.assign(p.img.style, { left: this.#u(s.x), top: this.#u(s.y), width: this.#u(s.w) }); p.height = -s.y; p.mouth = { x: 0, y: s.y * 0.75 }; p.shadow.hidden = !p.el.classList.contains("suivi"); p.shadow.style.width = this.#u(46 * this.#size); }
         if (change) { p.el.classList.remove("change"); void p.el.offsetWidth; p.el.classList.add("change"); const c = this.#point(p.x, p.y); for (const [ox, oy, q] of [[-14, 14, 46], [15, 24, 52], [-4, 44, 58], [10, 60, 40]] as const) puff(this.#air, c.x + ox * this.#scale, c.y - oy * this.#scale, q * this.#scale, ox * this.#scale); spark(this.#air, c.x, c.y - 36 * this.#scale, 130 * this.#scale); }
       }
       if (p.person) p.img.style.scale = `${p.face} 1`; if (this.#ink?.actor === p.id && !this.#held) { const q = `${Math.round(p.x * 10) / 10},${Math.round(-p.y * 10) / 10}`; if (this.#ink.points.at(-1) !== q) { this.#ink.points.push(q); this.#ink.line.setAttribute("points", this.#ink.points.join(" ")); } }

@@ -10,7 +10,9 @@ import type { Game } from "./game.ts";
 
 /** Le filtre d'encre : tout passe en gris, sauf ce qui est vraiment rouge. */
 export const inkFilter = (): SVGElement => svg("svg", { width: 0, height: 0, style: "position:absolute", "aria-hidden": "true" }, svg("filter", { id: "encre-noire", "color-interpolation-filters": "sRGB", x: "0%", y: "0%", width: "100%", height: "100%" },
-  svg("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: ".42 .72 .16 0 -.1 .4 .72 .16 0 -.1 .42 .72 .2 0 -.09 0 0 0 1 0", result: "gris" }), svg("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: ".86 0 0 0 0 0 .1 0 0 .02 0 .1 0 0 .08 4.4 -4.6 -1.5 0 -1.1", result: "rouge" }), svg("feComposite", { in: "rouge", in2: "SourceGraphic", operator: "in", result: "sang" }), svg("feMerge", {}, svg("feMergeNode", { in: "gris" }), svg("feMergeNode", { in: "sang" }))));
+  svg("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: ".42 .72 .16 0 -.1 .4 .72 .16 0 -.1 .42 .72 .2 0 -.09 0 0 0 1 0", result: "gris" }), svg("feColorMatrix", { in: "SourceGraphic", type: "matrix", values: ".86 0 0 0 0 0 .1 0 0 .02 0 .1 0 0 .08 4.4 -4.6 -1.5 0 -1.1", result: "rouge" }), svg("feComposite", { in: "rouge", in2: "SourceGraphic", operator: "in", result: "sang" }), svg("feMerge", {}, svg("feMergeNode", { in: "gris" }), svg("feMergeNode", { in: "sang" }))),
+  // Le trait à la main des pistes à la craie ou au crayon : il tremble un peu.
+  svg("filter", { id: "trait-main", x: "-2%", y: "-40%", width: "104%", height: "180%" }, svg("feTurbulence", { type: "fractalNoise", baseFrequency: "0.07", numOctaves: 1, seed: 7, result: "grain" }), svg("feDisplacementMap", { in: "SourceGraphic", in2: "grain", scale: 2.4, xChannelSelector: "R", yChannelSelector: "G" })));
 
 const dice = (seed: number) => () => ((seed = (seed * 16807 + 11) % 2147483647) % 1000) / 1000;
 /** Où la gomme passe, dans l'ordre : d'abord les bords, le visage en dernier. En % du dessin. */

@@ -47,6 +47,8 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       checkScene(play, c, relay);
       // Les maths restent sous ce que l'élève sait déjà : pas de repère du plan avant de l'avoir appris, et des pistes qu'on peut lire.
       const lanes = k.stage.tracks ?? [], view = k.stage.view;
+      // Un personnage posé trop près du bord est coupé en deux par le cadre (un sprite fait une soixantaine d'unités de large).
+      for (const a of k.stage.actors) if (a.visible && (a.sprite === "hero" || c.casting.cast.some((m) => m.id === a.sprite)) && (a.x < view.x_min + 30 || a.x > view.x_max - 30)) say(`${at} › stage › actors › ${a.id}`, "personnage coupé par le bord de l'image : rentre-le d'au moins 30 unités");
       if (k.grid && arc.level === "6e") say(at, "pas de repère à deux axes en 6e : la distance se lit sur une piste graduée (`stage.tracks`)");
       if (k.grid && lanes.length) say(at, "un repère et des pistes graduées en même temps : garde l'un ou l'autre");
       if (k.grid && arc.level === "5e" && !(axes.has("x") && axes.has("y"))) say(at, "le repère du plan arrive après une droite graduée pour x, puis une pour y");
@@ -57,6 +59,8 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
         if (Math.min(t.from, t.to) < lo || Math.max(t.from, t.to) > hi || t.at < alo || t.at > ahi) say(where, "piste hors du cadre");
         if (arc.level === "6e" && (t.look === "droite" || (t.zero ?? t.from) !== t.from)) say(where, "en 6e, une piste part de zéro : pas de nombre négatif");
         for (const id of t.follow ?? []) if (!k.stage.actors.some((a) => a.id === id)) say(where, `personnage « ${id} » absent de la scène`);
+        // Un personnage qui flotte un peu au-dessus de la piste : on ne sait plus s'il est dessus. (Quand on dessine, la règle est posée à côté du tracé.)
+        if (t.axis === "x" && k.game.type !== "dessiner") for (const a of k.stage.actors) if (a.visible && a.x >= Math.min(t.from, t.to) - 40 && a.x <= Math.max(t.from, t.to) + 40 && a.y - t.at > 12 && a.y - t.at <= 45) say(where, `« ${a.id} » flotte au-dessus de la piste : pose-le dessus (y = ${t.at}), ou nettement ailleurs`);
         if (t.look === "droite") axes.add(t.axis);
       }
       // Un niveau en étapes : chaque échauffement se réussit, sans le bloc nouveau, et la dernière étape tient dans le stock.
