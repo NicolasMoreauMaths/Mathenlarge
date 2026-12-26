@@ -33,7 +33,7 @@ export class Land extends Arena {
     const n = this.toks.length;
     this.resize(Math.min(this.hgt * 0.22, this.w / n * 0.72), this.w / n * 0.98);
     this.el.style.setProperty("--soil", `${this.hgt * 0.16}px`);
-    this.#x ||= this.w / 2;
+    this.#x ||= this.w * (this.elsewhere() + 0.5) / n;
     this.toks.forEach((t) => this.settle(t, this.w * (t.i + 0.5) / n, this.hgt - this.s * 0.72));
     this.#draw();
   }

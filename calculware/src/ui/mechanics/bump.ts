@@ -36,7 +36,7 @@ export class Bump extends Arena {
     this.el.style.setProperty("--fs", `${this.font(this.w / n * 0.8, Math.max(24, Math.min(this.hgt * 0.1, 60)))}px`);
     this.el.style.setProperty("--bw", `${this.w / n * 0.9}px`);
     this.el.style.setProperty("--soil", `${this.hgt * 0.13}px`);
-    this.#x ||= this.w / 2;
+    this.#x ||= this.w * (this.elsewhere() + 0.5) / n;
     this.toks.forEach((t) => this.put(t, this.w * (t.i + 0.5) / n, this.#roof));
     this.#draw();
   }

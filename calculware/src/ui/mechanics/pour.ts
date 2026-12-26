@@ -35,7 +35,7 @@ export class Pour extends Arena {
     this.follow({ down: (p) => { this.#from = p; }, move: (p, held) => { if (held && this.#from) this.#hand = clamp((this.#from.x - p.x + Math.max(0, p.y - this.#from.y)) / Math.min(170, this.w * 0.24), 0, 1); }, up: () => { this.#from = null; this.#hand = 0; } });
     window.addEventListener("keyup", this.#stop);
   }
-  tilt(side: number): void { this.#lean = clamp(-(this.d.view.mirror ? -side : side) * 1.5, 0, 1); }
+  tilt(side: number): void { this.#lean = clamp(Math.abs(side) * 1.5, 0, 1); }
   tick(dt: number): void {
     if (this.locked || !this.w) return;
     const { min, max, tick } = this.d.view.axis!, want = Math.max(this.#hand, this.#lean, this.#keys ? 0.6 : 0);

@@ -67,7 +67,7 @@ test("à la souris, aucune consigne ne parle de doigt, de téléphone ni de seco
   const mouse = (x: ByDevice) => (typeof x === "string" ? x : x.mouse);
   const { ui, tutorial } = content.texts;
   // Les seuls textes qui en parlent ne s'affichent qu'une fois les capteurs d'un téléphone vraiment en marche.
-  const sensors = ["set.tilt", "set.tilt_help", "set.tilt_no", "gesture.tilt", "gesture.shake_off"];
+  const sensors = ["set.tilt", "set.tilt_help", "set.tilt_no", "gesture.tilt", "gesture.shake_too", "gesture.shake_off"];
   const said = [...content.microgames.flatMap((m) => [m.gesture_hint, m.reverse?.gesture_hint ?? ""]), ...content.pranks.map((p) => p.description), ...tutorial.map((s) => s.text), ...Object.entries(ui).filter(([k]) => !sensors.includes(k)).map(([, v]) => v)].map(mouse);
   assert.deepEqual(said.filter((s) => /doigt|téléphone|secou|penche/i.test(s)), []);
   assert.deepEqual(content.microgames.map((m) => m.verb_call).filter((v) => /SECOU|PENCH|SHAKE/.test(v)), []);

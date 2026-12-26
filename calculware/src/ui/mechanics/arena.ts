@@ -83,6 +83,11 @@ export abstract class Arena extends Mechanic {
     this.d.cue("piece_drop");
     this.d.answer({ kind: "labels", labels: [...this.picked] });
   }
+  /** Où commencer : jamais sur une bonne réponse, sinon elle s'allume avant qu'on ait cherché. */
+  protected elsewhere(): number {
+    const good = truths(this.d), wrong = this.toks.filter((t) => !good.includes(t.label));
+    return (wrong[Math.floor(Math.random() * wrong.length)] ?? this.toks[0]!).i;
+  }
   protected nearest(p: Spot, reach: number, among = this.left): Tok | null {
     let best: Tok | null = null, gap = reach;
     for (const t of among) { const far = Math.hypot(t.x - p.x, (t.y - p.y) * 1.1); if (far < gap) { gap = far; best = t; } }
