@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MISTAKES } from "../engine/mistakes.ts";
 import { Ast } from "./ast.ts";
 import { Challenge } from "./challenges.ts";
 import { EscapeClue, Unlock } from "./clues.ts";
@@ -37,6 +38,8 @@ export const Scene = z.strictObject({
   available_blocks: z.array(OpId).min(1),
   starter_ast: Ast,
   solution_ast: Ast,
+  /** Calculé à la fabrication du jeu, jamais écrit à la main : les empreintes des erreurs classiques, à la place de la solution. */
+  slips: z.strictObject({ known: z.record(z.string(), z.enum(MISTAKES)), bags: z.record(z.string(), z.tuple([z.string(), z.string()])) }).optional(),
   /** Ce que la saboteuse a déréglé, montré seulement après la réussite. */
   sabotages: z.array(z.strictObject({ id: Id, what: shortText(170) })),
   validation_rules: ValidationRules,

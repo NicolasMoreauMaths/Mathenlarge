@@ -267,6 +267,20 @@ En géométrie, même marche : on pivote d'abord à la télécommande, on compl�
 n'est pas l'angle du coin), et seulement ensuite on écrit seul une figure qui n'est pas régulière. Un niveau qui a un but `path` avec
 `drawing` montre ses pointillés, quelle que soit sa façon de jouer.
 
+### Les erreurs classiques
+
+Quand un script raté est la solution à un détail près, Croquis dit **pourquoi** c'est une erreur, dans le verdict, avant la phrase du but
+manqué : signe oublié (« ajouter à x » positif va toujours à droite), nombre d'arrivée écrit à la place du chemin à faire, angle du coin
+au lieu de l'angle dont on pivote, un tour de boucle en trop ou en moins, gauche et droite inversées, x pris pour y, mot tapé à la place du
+bloc rond, bons blocs dans le mauvais ordre, bloc sorti de la boucle. Les phrases sont dans `rules.json › mistakes` ; la détection est dans
+`engine/mistakes.ts` et vaut pour tous les niveaux et toutes les grandes scènes, sans rien écrire niveau par niveau.
+
+Les solutions ne partent toujours pas avec le jeu : à la fabrication, `slipsOf` calcule les empreintes (illisibles) de chaque variante
+fautive, et c'est elles qui voyagent (`slips`, jamais écrit à la main).
+
+Dans le même esprit, le contrôle refuse un personnage tourné vers la gauche dont le script ajoute un nombre négatif à x : on lirait
+« ajouter 50 » comme « avancer de 50 ». Il regarde à droite, et il recule.
+
 ### Une scène qui tient debout
 
 Un personnage ne s'envole pas le long d'un mur pour tracer un carré. On trace donc toujours **au sol, vu de haut** : les décors marqués

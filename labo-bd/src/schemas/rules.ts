@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MISTAKES, type Mistake } from "../engine/mistakes.ts";
 import { ChallengeWords } from "./challenges.ts";
 import { SketchWords } from "./sketches.ts";
 import { Id, Level, RANKS, Rank, shortText, Text } from "./common.ts";
@@ -37,6 +38,8 @@ export const Rules = z.strictObject({
     help_after: z.number().positive(),
   }),
   /** Ce qu'on explique quand un script s'arrête pour une raison qui ne dépend pas de la scène. */
+  /** Les erreurs classiques : ce qu'on explique quand on en reconnaît une, et qui l'explique. */
+  mistakes: z.strictObject({ who: Id, texts: z.strictObject(Object.fromEntries(MISTAKES.map((n) => [n, shortText(190)])) as Record<Mistake, z.ZodString>) }),
   notices: z.strictObject(Object.fromEntries(NOTICES.map((n) => [n, shortText(190)])) as Record<Notice, z.ZodString>),
   settings: z.strictObject({
     /** Vitesses proposées : 1 = temps réel de la scène. */

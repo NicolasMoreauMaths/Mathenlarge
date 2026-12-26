@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MISTAKES } from "../engine/mistakes.ts";
 import { Ast, Stmt } from "./ast.ts";
 import { Cue } from "./audio.ts";
 import { Id, OpId, PosInt, shortText } from "./common.ts";
@@ -111,6 +112,8 @@ export const Sketch = z.strictObject({
   kit: z.array(Stmt).optional(),
   starter_ast: Ast,
   solution_ast: Ast,
+  /** Calculé à la fabrication du jeu, jamais écrit à la main : les empreintes des erreurs classiques, à la place de la solution. */
+  slips: z.strictObject({ known: z.record(z.string(), z.enum(MISTAKES)), bags: z.record(z.string(), z.tuple([z.string(), z.string()])) }).optional(),
   validation_rules: ValidationRules,
   hints: z.array(shortText(190)).min(1).max(3),
   par_block_count: PosInt,

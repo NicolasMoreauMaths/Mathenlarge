@@ -71,6 +71,8 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       if (k.twist && !c.casting.cast.some((m) => m.id === k.twist!.who)) say(at, `personnage inconnu : « ${k.twist.who} »`);
       for (const [key, n] of Object.entries(k.stock ?? {})) { const need = used(k.solution_ast, key); if (!need || need > n) say(at, `stock de « ${key} » : la solution en pose ${need}, il en reste ${n}`); }
 
+      // Qui glisse vers la gauche avec « ajouter à x » regarde à droite : tourné vers la gauche, « ajouter 50 » se lirait « avancer de 50 ».
+      for (const s of k.solution_ast.scripts) { const who = k.stage.actors.find((a) => a.id === s.actor); if (who?.visible && who.direction !== 90 && JSON.stringify(s.body).match(/"op":"change_x","args":\{"dx":-/)) say(at, `« ${who.name} » regarde vers la gauche et son script ajoute un nombre négatif à x : on croirait qu'un nombre positif le fait avancer. Tourne-le vers la droite`); }
       // Deux niveaux ne se ressemblent jamais.
       const twin = places.get(k.stage.backdrop); const draws = k.validation_rules.cases[0]?.goals.some((x) => x.type === "path" && x.drawing);
       if (draws && !c.rules.backdrops.find((b) => b.id === k.stage.backdrop)?.from_above) say(at, "on trace une figure en marchant sur un sol vu de haut (`from_above`) : dans un décor vu de côté, le personnage s'envolerait le long du mur");
