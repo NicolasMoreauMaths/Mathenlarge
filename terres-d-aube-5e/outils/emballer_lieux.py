@@ -11,14 +11,22 @@ L={'fonds':({'aube':'fonds_nuit_80'},80,'nuit'),'m_mamina':({'aube':'m_mamina_nu
    'grotte5':({'aube':'grotte5_aube_80','coupe':'grotte5_soir_80'},80,'nuit'),'metro':({'aube':'metro_aube_80','coupe':'metro_soir_80'},80,'nuit'),
    'halle5':({'aube':'halle5_aube_80','coupe':'halle5_soir_80'},80,'jour'),'verriere':({'aube':'verriere_nuit_80'},80,'nuit'),
    'givrepic5':({'aube':'givrepic5_aube_80','coupe':'givrepic5_soir_80'},80,'jour'),'givre':({'aube':'givre_nuit_80'},80,'nuit'),'m_ruine':({'aube':'m_ruine_aube_100'},100,'nuit'),
-   'machine5':({'aube':'machine5_aube_100','coupe':'machine5_soir_100'},100,'jour'),'chiffres':({'aube':'chiffres_nuit_100'},100,'nuit'),'m_galerie':({'aube':'m_galerie_aube_100'},100,'nuit')}
+   'machine5':({'aube':'machine5_aube_100','coupe':'machine5_soir_100'},100,'jour'),'chiffres':({'aube':'chiffres_nuit_100'},100,'nuit'),'m_galerie':({'aube':'m_galerie_aube_100'},100,'nuit'),
+   'navire6':({'aube':'navire6_aube_80'},80,'nuit'),'ile6':({'aube':'ile6_aube_80','coupe':'ile6_soir_80'},80,'jour'),'sommet6':({'aube':'sommet6_nuit_80'},80,'nuit')}
+PONT=1.5 # le navire : tout se passe sur le pont ; on compte les y à cette hauteur-là, et l'on n'a plus à y penser
+def pont6(K,pas=.25): # le pont du navire, relevé à la main
+    murs=[[-4.7,6.1,-2.6,9],[-2.5,3.1,-.75,5.6],[-4.4,2,-3.1,3.2],[-4.55,4.5,-4.1,4.9],[4.1,4.5,4.55,4.9],[-4.2,-3.1,-3.7,-2.6],[3.7,-3.1,4.2,-2.6],[2.9,5.3,4.7,9],[-.55,5.9,.55,6.5],[-2.5,-7.2,-1,-5.6],[1.4,-6.9,2.6,-5.7]];G=[]
+    for j in range(round((K['nord']-K['sud'])/pas)):
+        y=K['sud']+(j+.5)*pas;q=4.55 if y>-4 else 4.55*max(0,1-(max(0,-4-y)/5.0)**1.7);G.append(''.join('1' if abs(K['ouest']+(i+.5)*pas)<q and y<8.4 and not any(a-.3<K['ouest']+(i+.5)*pas<c+.3 and b-.3<y<d+.3 for a,b,c,d in murs) else '0' for i in range(round((K['est']-K['ouest'])/pas))))
+    bord=[[-6,-10,-4.9,9],[4.9,-10,6,9],[-6,8.7,6,10]]+[[s*(4.55*(1-((k+1)/10)**1.7))-(1.2 if s<0 else 0),-4-(k+1)*.5,s*(4.55*(1-((k+1)/10)**1.7))+(1.2 if s>0 else 0),-4-k*.5] for k in range(10) for s in(-1,1)]
+    return {'pas':pas,'rayon':.3,'grille':G,'murs':murs+bord,'caches':[]}
 def mauve(a): # aucun jaune chez Naël : les pierres et le bois beiges virent au mauve
     M,m=a.max(-1),a.min(-1);s=(M-m)/np.maximum(M,1e-4);r,g,b=a[...,0],a[...,1],a[...,2];w=np.clip((r-b)/np.maximum(M,.02)*7,0,1)*np.clip((g-b)/np.maximum(M,.02)*9,0,1);l=(a@np.array([.3,.59,.11],np.float32))[...,None];return a+(l*np.array([.86,.88,1.32],np.float32)*.86-a)*w[...,None]
 for n in sys.argv[1:]:
     P,PPM,am=L[n];z=S+f'/cinq/zones/{n}/' if os.path.exists(S+f'/cinq/zones/{n}') else S+f'/jeu/contenu/zones/{n}/';V=json.load(open(z+'carte.json'));PL=json.load(open(z+'plan.json'));K=dict(V['cadre']);NC,NR=K.get('tuiles',[2,1]) if n!='aurore' else(2,1);K['tuiles']=[NC,NR];K['points_par_metre']=PPM
     D=J+'peintures/'+n+'/';os.makedirs(D,exist_ok=True);W,H=round((K['est']-K['ouest'])*PPM),round((K['nord']-K['sud'])*PPM*2**-.5);lum={}
     for q,f in P.items():
-        clair=am=='jour';g_=S+f'/rendu/decor/{f}.png';g_=g_ if os.path.exists(g_) else S+'/rendu/decor/'+{'grotte5':'grotte5_aube_20','metro':'metro_aube_24','verriere':'verriere_nuit_20','givrepic5':'givrepic5_aube_20','givre':'givre_nuit_20','m_ruine':'m_ruine_aube_40','machine5':'machine5_aube_40','chiffres':'chiffres_nuit_40','m_galerie':'m_galerie_aube_34'}[n]+'.png';i_=Image.open(g_).convert('RGB').resize((W,H));c_=S+f'/rendu/decor/{f}_0.515_0.462.png';(n=='grotte5' and os.path.exists(c_) and i_.paste(Image.open(c_).convert('RGB'),(round(.515*W),round((1-.645)*H))));a=np.asarray(i_).astype(np.float32)/255;a=mauve(a) if n in('metro','verriere','givre','m_ruine','chiffres') else a;a=peindre(a,2,.45,.55) if clair else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
+        clair=am=='jour';g_=S+f'/rendu/decor/{f}.png';g_=g_ if os.path.exists(g_) else S+'/rendu/decor/'+{'grotte5':'grotte5_aube_20','metro':'metro_aube_24','verriere':'verriere_nuit_20','givrepic5':'givrepic5_aube_20','givre':'givre_nuit_20','m_ruine':'m_ruine_aube_40','machine5':'machine5_aube_40','chiffres':'chiffres_nuit_40','m_galerie':'m_galerie_aube_34','navire6':'navire6_aube_26','ile6':'ile6_soir_24' if q=='coupe' else 'ile6_aube_24','sommet6':'sommet6_nuit_22'}[n]+'.png';i_=Image.open(g_).convert('RGB').resize((W,H));c_=S+f'/rendu/decor/{f}_0.515_0.462.png';(n=='grotte5' and os.path.exists(c_) and i_.paste(Image.open(c_).convert('RGB'),(round(.515*W),round((1-.645)*H))));a=np.asarray(i_).astype(np.float32)/255;a=mauve(a) if n in('metro','verriere','givre','m_ruine','chiffres','sommet6') else a;a=peindre(a,2,.45,.55) if clair else peindre(a,2,.3,.6);lu=(a@np.array([.3,.59,.11],np.float32))[...,None]
         if clair:a=a+np.array([.055,.05,.13] if q=='aube' else [.04,.03,.12],np.float32)*(1-lu)**4;a=a*(1+(np.array([1.05,1.01,.94],np.float32)-1)*lu);a=lu+(a-lu)*1.06
         else:a=a+np.array([.012,.02,.055],np.float32)*(1-lu)**4;a=np.clip(a,0,1)**(.86 if n in('fonds','verriere') else .95)
         a=np.clip(a,0,1);im=Image.fromarray((a*255+.5).astype(np.uint8))
@@ -44,7 +52,7 @@ for n in sys.argv[1:]:
     try:mat=np.rint(un(g('Material Index'))).astype(int)
     except StopIteration:mat=idx*0
     if n=='aurore':idx=np.where((idx==5)&(mat==3),3,idx)
-    ii=distance_transform_edt(vide,return_distances=False,return_indices=True);pos=pos[tuple(ii)];idx=idx[tuple(ii)];X,Y,Z=pos[...,0],pos[...,1],pos[...,2]
+    ii=distance_transform_edt(vide,return_distances=False,return_indices=True);pos=pos[tuple(ii)];idx=idx[tuple(ii)];X,Y,Z=pos[...,0],pos[...,1],pos[...,2];Y,Z=(Y+PONT,Z-PONT) if n=='navire6' else (Y,Z)
     R=np.clip((Y-K['sud']+3)/(K['nord']-K['sud']+3)*.98,0,.98);R=np.where(np.isin(idx,(1,2,4))|(idx==0)|(Z<.12),1,R);G=R*0;B=R
     if n=='aurore':
         G=gaussian_filter(np.where(idx==3,np.clip((Z-.3)/3,.15,1),np.where(idx==4,.35*np.clip(Z/.3,0,1),np.where(idx==6,.8*np.clip(Z/.7,0,1),0))),2.)
@@ -52,12 +60,14 @@ for n in sys.argv[1:]:
         m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=np.where((idx==5)|(idx==3),0,gaussian_filter(B,.8))
     Image.fromarray((np.stack([R,G,B],-1)*255+.5).astype(np.uint8)).save(D+'donnees.webp',lossless=True,quality=100,method=5)
     MU.S=S
+    if n=='navire6':PL=pont6(K)
     # les murs : rectangles exacts si la carte les donne, sinon les cases de la grille
+    if n=='navire6':mu={k:v for k,v in PL.items() if k!='pas'}
     dossier=S+f'/cinq/zones/{n}'
     if not os.path.exists(dossier):os.makedirs(dossier);[json.dump(o,open(dossier+'/'+f,'w')) for o,f in((V,'carte.json'),(PL,'plan.json'))]
     q=V.get('marche')
     if isinstance(q,list):o=json.loads(json.dumps(V));o['marche']={'ouest':K['ouest']-1,'est':K['est']+1,'sud':K['sud']-1,'nord':K['nord']+1};json.dump(o,open(dossier+'/carte.json','w'))
-    mu=MU.murs(n)
+    mu=mu if n=='navire6' else MU.murs(n)
     # ce que la carte avait oublié d'arrêter : des rochers au fond de la mer
     for r in {'fonds':[[27.9,-14,31,-12.2],[24.9,-10.4,26.1,-9.4],[31.3,4,32.4,5],[32.4,-8.4,35.2,-6.6],[30.2,17.8,32.4,19],[31.6,16.4,33.4,17.6],[34.4,13.2,35.6,14]]}.get(n,[]):
         mu['murs'].append(r)
@@ -65,5 +75,5 @@ for n in sys.argv[1:]:
             y=K['sud']+(j+.5)*PL['pas']
             if r[1]-.3<y<r[3]+.3:l=mu['grille'][j];mu['grille'][j]=''.join('0' if r[0]-.3<K['ouest']+(i+.5)*PL['pas']<r[2]+.3 else c for i,c in enumerate(l))
     plan={'pas':PL['pas'],**mu}
-    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_' or n in('machine5','chiffres'),**({'vue':1.32} if n in('machine5','chiffres') else {}),**({'qui':'celeste'} if n in('grotte5','halle5','givrepic5','machine5','m_galerie') else {}),'plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
+    json.dump({'_lisez-moi':'Fabriqué par outils/emballer_lieux.py : le cadre du lieu, où l’on marche, la lumière reçue.','carte':{'cadre':K},'nuit':'coupe' in P,'eau':n=='aurore','interieur':n[:2]=='m_' or n in('machine5','chiffres'),**({'vue':1.32} if n in('machine5','chiffres') else {}),**({'qui':'celeste'} if n in('grotte5','halle5','givrepic5','machine5','m_galerie','navire6','ile6') else {}),'plan':plan,'lumiere':lum['aube'],**({'lumiere_soir':lum['coupe']} if 'coupe' in lum else {})},open(J+f'contenu/lieux/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     print(n,W,H,len(mu['murs']),'murs',{f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},flush=True)
