@@ -179,7 +179,7 @@ def mouille(z,a=.46,b=.56,sec=.62,eau=.05):
 SO=D.get('sol',{})
 pave=peinte('sol',SO.get('image') or BRIQUE,SO.get('maille',.2),SO.get('clair',.75),SO.get('vif',.25),SO.get('teinte','#5d6796'),SO.get('rug',.5),1);SO.get('sec') or mouille(pave)
 TR=D.get('fosses',[]) # canaux : le sol s'y creuse
-if D.get('interieur'):sol('sol',X0-30,Y0-30,X1+30,Y1+60,-1.2,peinte('vide','hp_01.png',.35,.05,0,'#0b0d1c',1,1),0)
+if D.get('interieur'):sol('sol',X0-30,Y0-30,X1+30,Y1+60,D.get('fond',-1.2),peinte('vide','hp_01.png',.35,.05,0,'#0b0d1c',1,1),0)
 elif not TR:sol('sol',X0-30,Y0-30,X1+30,Y1+60,0,pave)
 else:
     f=TR[0];a,b,p=f['de'],f['a'],f['fond'];sol('s1',X0-30,Y0-30,X1+30,a,0,pave);sol('s2',X0-30,b,X1+30,Y1+60,0,pave);berge=peinte('berge',BRIQUE,.31,.7,.3,'#66709c')

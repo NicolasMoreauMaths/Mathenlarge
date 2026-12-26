@@ -10,7 +10,7 @@ P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json')
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
 # Garçon : un roux soutenu, bien distinct de la peau.
 P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
-for _f in('gens_halle','gens_route2','gens_grotte','gens_montrempart','gens_givrepic','gens_mirelac','gens_sablier','gens_sanctuaire','gens_routes','gens_maisons','gens_defis','gens_cinq'):
+for _f in('gens_halle','gens_route2','gens_grotte','gens_montrempart','gens_givrepic','gens_mirelac','gens_sablier','gens_sanctuaire','gens_routes','gens_maisons','gens_defis','gens_cinq','gens_aube5','gens_ch3','gens_ch4','gens_ch5','gens_voyage'):
     _g=json.load(open(S+f'/atelier/{_f}.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g.get('familiers',{}))
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=int(os.environ.get('ECHANT','40'))
@@ -95,6 +95,7 @@ def cadrer(recale=False): # on ne calcule que la partie de l'image où se tient 
 soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
 D=S+('/rendu/persos/' if Z==1 else '/rendu/portraits/')+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
 os.environ.get('PASSE')=='teinte' and setattr(s.cycles,'samples',6);os.environ.get('PASSE')=='teinte' and setattr(s.cycles,'use_denoising',False);s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
+REPORTS={'Grimpe':'Push_Loop','Pend':'Pistol_Aim_Up','Saut':'Jump_Loop','Vise':'Pistol_Aim_Neutral','Tire':'Pistol_Shoot','Elan':'Jump_Start','Pose':'Jump_Land'}
 for geste,n,dirs in gestes:
     foulee=None
     if humain and geste=='Running_A':
@@ -103,6 +104,12 @@ for geste,n,dirs in gestes:
     elif humain and geste in('Accroupi','Accroupi_Idle'):
         from accroupi import reporter
         foulee=reporter(arm,s,'Crouch_Fwd_Loop' if geste=='Accroupi' else 'Crouch_Idle_Loop',int(n),ampleur=1.9 if geste=='Accroupi' else 1)
+    elif humain and geste=='Assis':
+        from accroupi import reporter
+        foulee=reporter(arm,s,'Sitting_Idle_Loop',int(n),ampleur=1)
+    elif humain and geste in REPORTS: # les gestes des toits : grimper à l'échelle, se pendre à la poulie, sauter, viser
+        from accroupi import reporter
+        foulee=reporter(arm,s,REPORTS[geste],int(n),ampleur=1)
     else:a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
     # « 16 » : seize angles, tous les 22,5 degrés (0, 0.5, 1, …) ; sinon une suite de chiffres, un par huitième de tour
     for d in([f'{k/2:g}' for k in range(16)] if dirs=='16' else dirs.split(',') if ',' in dirs else dirs):

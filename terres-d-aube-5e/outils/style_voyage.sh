@@ -1,5 +1,5 @@
 #!/bin/bash
 # recolle le style des voyages à la fin de style.css
 cd "$(dirname "$0")/.."; python3 - <<'P'
-f='essai5/style.css';t=open(f).read();i=t.find('\n/* ===== Voyages');t=(t[:i] if i>0 else t.rstrip('\n'))+open('cinq/style_voyage.css').read()+open('cinq/style_train.css').read();open(f,'w').write(t)
+f='essai5/style.css';t=open(f).read();i=t.find('\n/* ===== Voyages');t=(t[:i] if i>0 else t.rstrip('\n'))+open('cinq/style_voyage.css').read()+open('cinq/style_train.css').read()+open('cinq/style_toits.css').read();open(f,'w').write(t)
 P

@@ -77,4 +77,22 @@ LG={"_lisez-moi":"Voir contenu/vie/aurore.json. La ligne de Montrempart, sous la
 "vols":[{"qui":"oiseau","n":6,"y":[-14,16],"haut":7,"vitesse":5.5,"toutes":[8,18],"ecart":.9},{"qui":"aigle","n":1,"y":[2,18],"haut":9,"vitesse":3.2,"toutes":[24,48]}],
 "fumees":[{"ou":[-9.4,5.4,3.0],"alpha":.3,"haut":2.6,"taille":.8,"vie":6}],
 "poussieres":[{"n":150,"zone":[-36,-20,36,22],"teinte":"0xffffff","alpha":.8}]}
-for n,o in(('vive3',V),('echasses3',E_),('ligne5',LG)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')
+# --- les toits de Zénith (le voyage de Naël, chapitre 5) : les Perchés, leurs chats, les pigeons, les drones au loin ---
+TO={"_lisez-moi":"Ce qui vit sur les toits de Zénith. Même forme que les autres fichiers de contenu/vie.",
+"gens":[{"id":"moineau","qui":"moineau","ou":[-21.4,-4.6],"dir":1,"gestes":["Interact"],"taille":.92,"parle":"moineau"},
+ {"id":"sidoine","qui":"sidoine","ou":[-27.6,-3.6],"dir":0,"gestes":["Interact"],"parle":"sidoine"},
+ {"id":"tonin","qui":"tonin","ou":[17.0,-1.3],"dir":7,"gestes":["Interact"],"parle":"tonin"},
+ {"id":"veilleuse","qui":"passant_z2","ou":[-23.6,-8.3],"dir":7,"salut":["Chut. C'est l'heure de mon feuilleton. Ça fait onze ans que c'est l'heure.","En bas, ils ont le même écran. Mais nous, on a du vent."]},
+ {"id":"porteur","qui":"passant_z3","vitesse":1.3,"trajet":[[-31.6,-10.6,3,0],[-26.4,-12.6,1],[-23.8,-11.0,4,2],[-29.2,-8.6,2]],"salut":["Regarde où tu marches. Ici, le trottoir fait treize mètres de haut.","Les drones ne montent pas. Ils ont peur des pigeons. Enfin, on dit ça."]},
+ {"id":"guetteur","qui":"passant_z1","ou":[-13.4,-9.6],"dir":3,"salut":["Je surveille l'avenue. Trois projecteurs. Ils tournent, ils tournent. Ils n'ont jamais rien trouvé.","Si tu vois Tonin, dis-lui que son mât penche."]}],
+"bavards":[{"entre":["veilleuse","porteur"],"pres":5,"lignes":[[[1,"Sidoine dit que les tomates sont en avance."],[0,"En avance sur quoi ? Il n'y a plus de saisons."],[1,"Justement. Ça l'inquiète."]],[[0,"Tu redescendrais, toi ?"],[1,"Pour quoi faire ? En bas, il est minuit."],[0,"Ici aussi."],[1,"Oui, mais ici, on le voit mieux."]]]}],
+"betes":[{"qui":"chat2","ou":[.4,6.2],"dir":1,"dort":1,"caresse":["Rrrr…","Il dort contre la roue. La rouille est tiède : il a dû dormir là tous les jours de sa vie."],"cri":"chat"},
+ {"id":"chat","qui":"chat","ou":[-29.6,-12.4],"rayon":2.6,"caresse":["Miaou.","Un chat de gouttière. Sauf qu'ici, la gouttière, c'est tout le pays."],"repos":6,"cri":"chat"},
+ {"qui":"oiseau","ou":[-10.6,-10.4],"n":4,"rayon":2.2,"peur":2.6,"vitesse":1.1,"elan":4.2,"repos":3,"cri":"oiseau","fort":.1},
+ {"qui":"oiseau","ou":[9.6,7.2],"n":3,"rayon":2.0,"peur":2.6,"vitesse":1.1,"elan":4.2,"repos":3,"cri":"oiseau","fort":.1},
+ {"qui":"oiseau","ou":[15.4,-10.6],"n":3,"rayon":1.6,"peur":2.4,"vitesse":1.1,"elan":4.2,"repos":3,"cri":"oiseau","fort":.1}],
+"vols":[{"qui":"drone","n":2,"y":[10,20],"haut":9,"vitesse":5,"toutes":[11,24],"ecart":2.4},{"qui":"oiseau","n":5,"y":[-14,8],"haut":6,"vitesse":6.5,"toutes":[9,22],"ecart":.9}],
+"fumees":[{"ou":[-7.5,-3.9,7.6],"teinte":"0x9fc8ff","alpha":.22,"haut":2.6,"taille":.9},{"ou":[1.9,7.8,2.6],"teinte":"0x9fb0ff","alpha":.16,"haut":1.8,"taille":.6}],
+"lueurs":[{"ou":[-25.3,-7.2,1.2],"teinte":"0xff5fa8","taille":4.4,"alpha":.2,"rythme":"neon"},{"ou":[-18,-2.2,3.2],"teinte":"0x2fe0ff","taille":4.6,"alpha":.2},{"ou":[31.2,9.0,2.6],"teinte":"0xff3f7a","taille":5.5,"alpha":.24,"rythme":"neon"},{"ou":[18.3,.2,1.4],"teinte":"0x2fe0ff","taille":3.6,"alpha":.2,"rythme":"neon"},{"ou":[1.2,7.4,1.6],"teinte":"0x8a7bff","taille":5,"alpha":.16}],
+"lucioles":{"n":22,"zone":[-34,-16,34,10],"teinte":"0x7ff2ff","toujours":1}}
+for n,o in(('vive3',V),('echasses3',E_),('ligne5',LG),('toits5',TO)):json.dump(o,open(S+n+'.json','w'),ensure_ascii=False,separators=(',',':'));print(n,len(o['gens']),'gens',len(o['betes']),'betes')

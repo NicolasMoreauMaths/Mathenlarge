@@ -5,7 +5,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Quoi | Auteur | Licence |
 |---|---|---|
 | Personnages (KayKit Adventurers) | Kay Lousberg | CC0 |
-| Gestes accroupis de Naël (Universal Animation Library) | Quaternius | CC0 |
+| Gestes accroupis et saut de Naël (Universal Animation Library) | Quaternius | CC0 |
 | Queue-de-cheval de Céleste (« Ponytail Hair Chibi 3DM », opengameart.org ; ajustée à sa tête, recolorée) | Chloe Wolfe | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Lunettes de Céleste (« Steampunk goggles », opengameart.org) | Scribe | CC0 |
 | Remparts, tours et portes (Castle Kit), chalets, neige et braseros (Holiday Kit), immeubles (City Kit Commercial), machines (Space Station Kit) | Kenney | CC0 |
@@ -47,5 +47,6 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Lumière qu'on verse (Bubble Sound Effects, opengameart.org) | bmaczero | CC0 |
 | Voyage sur la Vive : moulin, quais, étals, charrettes et piliers (Fantasy Town Kit), murs de l'écluse (Castle Kit), roches, barques et bouées (Pirate Kit), péniches (Watercraft Kit), rails et wagons du chantier (Train Kit) | Kenney | CC0 |
 | Voyage en train : locomotive, tender, wagons et voie (Train Kit), abris, tours à eau et tonneaux (Pirate Kit), lampes, bancs et poteaux (Fantasy Town Kit), rempart et tours de Montrempart (Castle Kit), pelle du foyer (Graveyard Kit) | Kenney | CC0 |
+| Toits de Zénith : épave de la Bleue et sa voie (Train Kit), caisses (Survival Kit), immeubles, antennes et ruines du quartier bas (mêmes kits que Zénith) ; planches du monte-charge (texture Weathered Planks, Poly Haven) | Kenney ; Dario Barresi, Dimitrios Savva | CC0 |
 | Poissons de la rivière (Animated Fish) | Quaternius | CC0 |
 | Rondins du radeau, perche et fer des cercles (textures Brown Mud Dry et Metal Plate, Poly Haven) | Rob Tuytel | CC0 |
