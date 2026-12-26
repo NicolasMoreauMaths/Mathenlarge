@@ -238,3 +238,28 @@ test("on trace une figure sur un sol vu de haut, jamais le long d'un mur", () =>
   says((x) => { delete pick(x, "4e-05", "panneau-danger").sequel; }, /même lieu que « Le logo sur le toit »/);
   says((x) => { pick(x, "4e-05", "plan-conduit").sequel = true; }, /`sequel` : la suite se joue dans le lieu du niveau juste avant/);
 });
+
+test("une erreur classique est reconnue, et expliquée par quelqu'un", async () => {
+  const { diagnose, MISTAKES } = await import("../src/engine/mistakes.ts"); const pick = (id: string) => structuredClone(all.find((x) => x.k.id === id)!.k) as any, seen = new Set<string>();
+  const check = (id: string, change: (ast: any, k: any) => void, want: string | null) => { const k = pick(id), ast = structuredClone(k.solution_ast); change(ast, k); const got = diagnose(k, ast, k.game?.type === "ranger"); assert.equal(got, want, id); if (got) seen.add(got); };
+  // La solution, elle, ne se fait jamais reprendre.
+  for (const { k } of all) assert.equal(diagnose(k as any, k.solution_ast), null, k.id);
+  check("chacun-sa-croix", (a) => { a.scripts[1].body[0].args.dx = 200; }, "sign_x");
+  check("chacun-sa-croix", (a) => { a.scripts[1].body[0].args.dx = 50; }, "arrival");
+  check("chacun-sa-croix", (a) => { a.scripts[0].body[0].args.dx = 100; }, "arrival");
+  check("chacun-sa-croix", (a) => { a.scripts[0].body[0].args.dx = 300; }, null);
+  check("panneau-danger", (a) => { a.scripts[0].body[0].body[1].args.degrees = 60; }, "corner");
+  check("panneau-danger", (a) => { a.scripts[0].body[0].args.times = 4; }, "count");
+  check("panneau-danger", (a) => { a.scripts[0].body[0].body[1].op = "turn_left"; }, "mirror");
+  check("panneau-danger", (a) => { a.scripts[0].body[0].body.reverse(); }, "order");
+  check("panneau-danger", (a) => { a.scripts[0].body.push(a.scripts[0].body[0].body.pop()); }, "out_of_loop");
+  check("monte-charge", (a) => { const b = a.scripts[0].body.find((x: any) => x.op === "change_y"); b.args.dy = -b.args.dy; }, "sign_y");
+  check("monte-charge", (a) => { a.scripts[0].body.find((x: any) => x.op === "change_y").op = "change_x"; a.scripts[0].body.forEach((x: any) => { if (x.args?.dy !== undefined && x.op === "change_x") { x.args = { dx: x.args.dy }; } }); }, "axis");
+  check("haut-parleur", (a) => { const walk = (b: any[]): boolean => b.some((x) => { for (const k of Object.keys(x.args ?? {})) if (x.args[k]?.op === "answer") { x.args[k] = "réponse"; return true; } return walk(x.body ?? []); }); assert.ok(walk(a.scripts[0].body)); }, "word");
+  for (const m of ["sign_x", "sign_y", "axis", "arrival", "corner", "count", "mirror", "word", "order", "out_of_loop"]) assert.ok(seen.has(m), m);
+  assert.equal(Object.keys(content.rules.mistakes.texts).length, MISTAKES.length); assert.ok(content.casting.cast.some((m) => m.id === content.rules.mistakes.who));
+  assert.match(errorsAfter((x) => { ((x.scene("5e-01-escalier") as any).sketches.find((k: any) => k.id === "chacun-sa-croix").stage.actors.find((a: any) => a.id === "rature")).direction = -90; }), /regarde vers la gauche et son script ajoute un nombre négatif/);
+  // Les solutions ne partent pas avec le jeu : seules des empreintes illisibles voyagent, et elles suffisent.
+  const { shipped } = await import("../src/scripts/build.ts"); const sent = shipped(content).arcs.flatMap((a) => a.scenes.flatMap((s) => s.sketches)).find((k) => k.id === "panneau-danger")! as any;
+  assert.equal(sent.solution_ast.scripts.length, 0); assert.equal(diagnose(sent, sent.starter_ast), "corner"); assert.ok(!JSON.stringify(sent.slips).includes("120"));
+});
