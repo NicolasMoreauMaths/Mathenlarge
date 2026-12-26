@@ -1,5 +1,5 @@
 // L'atelier de blocs, puis la scène jouée à côté du script : on voit chaque bloc s'allumer pendant que le héros obéit.
-import { openingView } from "../engine/sandbox/events.ts";
+import { openingView, type SceneEvent } from "../engine/sandbox/events.ts";
 import { pace } from "../engine/sandbox/pace.ts";
 import { Playback } from "../engine/sandbox/playback.ts";
 import { launch, passTime, resetScript, withScript, type Session, type Summary } from "../engine/session.ts";
@@ -11,7 +11,7 @@ import type { Challenge, Scene, Sketch } from "../schemas/index.ts";
 import { arcScreen } from "./arcs.ts";
 import { place, tool, ui } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
-import { button, clamp, h, icon, iconButton, steps, tidyText } from "./dom.ts";
+import { button, clamp, h, icon, iconButton, steps, tidyText, wait } from "./dom.ts";
 import { hasDesk, sketchDesk, type Desk } from "./desk.ts";
 import { blockEditor } from "./editor.ts";
 import type { Game, Screen, ScreenMaker } from "./game.ts";
@@ -38,16 +38,20 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
 
   // ── La façon de jouer d'une esquisse ──
   const k = sketch?.k, game = k?.game, desk = !!k && hasDesk(k);
-  const reel = new Reel(stage, { speed: () => g.profile.settings.speed, react: (e) => { stage.react(e); g.audio.playEvent(e, scene.stage.zones); }, lights: (lit) => { if (mode === "ecrire" && desk) ed.lights(lit); } });
+  const reel = new Reel(stage, { speed: () => g.profile.settings.speed, react: (e) => react0(e), lights: (lit) => { if (mode === "ecrire" && desk) ed.lights(lit); } });
   /** Le film à revoir : le coupable en action, ou le numéro à imiter. */
-  const film = game?.type === "détective" && game.clue === "film" ? game.scripts[game.answer]! : game?.type === "imiter" ? scene.starter_ast : null;
+  const film = game?.type === "détective" && game.clue === "film" ? game.scripts[game.answer]! : game?.type === "imiter" || game?.type === "rythmer" ? scene.starter_ast : game?.type === "piloter" ? game.film ?? null : null;
   const showFilm = () => { if (!film || mode !== "ecrire") return; g.cue("ui_click"); g.coach.hide(); zoom?.(true); el.classList.add("en-film"); const c = judge(scene, film, g.content.rules).cases[0]!; reel.play(c, { done: () => setTimeout(() => { if (mode !== "ecrire" || reel.busy) return; el.classList.remove("en-film"); zoom?.(false); stage.snap(openingView(scene, scene.validation_rules.cases[0]!)); }, 700) }); };
+  if (game?.type === "dessiner") for (const x of scene.validation_rules.cases[0]!.goals) if (x.type === "path") stage.sketch(x.points, game.pen);
+  // On n'entend rien d'autre que la boucle à retrouver.
+  if (game?.type === "rythmer") g.audio.playTheme(null);
+  const react0 = (e: SceneEvent) => { stage.react(e); const drum = game?.type === "rythmer" && e.type === "say" ? game.sounds.find((x) => x.word === e.text) : undefined; if (drum) { if (drum.cue) g.cue(drum.cue); } else g.audio.playEvent(e, scene.stage.zones); };
   if (game?.type === "détective" && game.clue === "traces") for (const x of scene.validation_rules.cases[0]!.goals) if (x.type === "path") stage.tracks(x.points);
   let zoom: ((on: boolean) => void) | null = null;
 
   // ── Le script ──
   const limit = scene.validation_rules.structure.find((r) => r.type === "max_blocks")?.count;
-  const ed: Desk = desk ? sketchDesk(g, { scene, sketch: k!, ast: s.ast, stage, reel, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, won: () => begin(), gag: (id, actor) => tumble(id, actor) }) : blockEditor(g, { touch: game?.type === "réparer" ? "order" : game?.type === "régler" ? "values" : "all", secret: game?.type === "imiter" ? game.model : undefined, scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: limit, par: scene.par_block_count, beginner, oneHat: !!sketch, painted: () => ghost?.painted() });
+  const ed: Desk = desk ? sketchDesk(g, { scene, sketch: k!, ast: s.ast, stage, reel, failed: s.failed_attempts, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, won: () => begin(), gag: (id, actor) => tumble(id, actor) }) : blockEditor(g, { touch: game?.type === "réparer" ? "order" : game?.type === "régler" || game?.type === "dépanner" ? "values" : "all", kit: game?.type === "assembler" ? k!.kit : undefined, broken: game?.type === "dépanner" ? k!.starter_ast : undefined, secret: game?.type === "imiter" ? game.model : undefined, scene, ast: s.ast, root: () => el, busy: () => mode !== "ecrire", changed: (ast) => { s = withScript(s, ast); keep(g, s); }, reset: () => resetScript(scene, s).ast, max: limit, par: scene.par_block_count, beginner, oneHat: !!sketch, painted: () => ghost?.painted() });
   const { plan, tabs, reserve } = ed;
   const ghost: Prowler | null = g.dark?.noir && !trial && !sketch ? prowler(g, g.dark.noir, { plan, ast: () => ed.now, show: (a) => { ed.actor = a; ed.shelve(); ed.paint(); }, free: () => mode === "ecrire" && !ed.holding }) : null; stage.rubs = Math.min(3, s.failed_attempts);
 
@@ -60,19 +64,22 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const own = () => ed.now.scripts.filter((x) => !x.locked).map((x) => x.id);
 
   function begin(): void {
-    if (mode === "jouer" || ghost?.stuck()) return; if (game?.type === "détective" && !game.scripts.some((a) => JSON.stringify(a.scripts) === JSON.stringify(ed.now.scripts))) { g.cue("block_bad"); g.toast("Choisis d'abord un suspect.", { cls: "alerte" }); return; } reel.stop(); el.classList.remove("en-film"); zoom?.(false); if (ed.holding) ed.putBack(true); (document.activeElement as HTMLElement | null)?.blur?.(); s = withScript(s, ed.now); const r = launch(scene, s, g.content.rules);
+    if (mode === "jouer" || ghost?.stuck()) return; if (game?.type === "détective" && !game.scripts.some((a) => JSON.stringify(a.scripts) === JSON.stringify(ed.now.scripts))) { g.cue("block_bad"); g.toast("Choisis d'abord un suspect.", { cls: "alerte" }); return; } const lacks = ed.ready?.(); if (lacks) { g.cue("block_bad"); g.toast(tidyText(lacks), { cls: "alerte" }); return; } reel.stop(); el.classList.remove("en-film"); zoom?.(false); if (ed.holding) ed.putBack(true); (document.activeElement as HTMLElement | null)?.blur?.(); s = withScript(s, ed.now); const r = launch(scene, s, g.content.rules);
     if (!r.ready) { g.cue("block_bad"); g.toast(g.content.rules.notices[r.notice], { cls: "alerte" }); ed.showHoles(r.holes); return; }
     s = r.session; attempt = r.attempt; summary = r.summary; if (attempt.outcome === "blocked" && !trial && !sketch) g.save(recordBlocked(g.profile, scene.id)); if (!summary) keep(g, s);
     ed.choose(null); mode = "jouer"; el.dataset.mode = "jouer"; g.coach.hide(); g.audio.setMood("run"); g.cue("run_start"); trials.hidden = attempt.cases.length < 2;
-    stage.dark = trial?.c.twist === "noir" || !!k?.night; show(attempt.shown, true); g.tip("run"); if (scene.stage.variables.length) g.tip("boxes");
+    stage.dark = trial?.c.twist === "noir" || !!k?.night; if (rival) { wins = 0; losses = 0; round = 0; scores(); } show(rival ? 0 : attempt.shown, true); g.tip("run"); if (scene.stage.variables.length) g.tip("boxes");
   }
+  // ── Le duel : les manches s'enchaînent, et le score monte ──
+  const rival = game?.type === "duel" ? scene.stage.actors.find((a) => a.id === game.rival)! : null, board = h("div", { class: "score-duel", hidden: true, role: "status" }); let wins = 0, losses = 0, round = -1;
+  function scores(): void { if (!rival) return; board.hidden = false; const face = (who: string, costume: string) => g.face(who, costume, "neutre"), h0 = scene.stage.actors.find((a) => a.sprite === "hero"); board.replaceChildren(face("hero", h0?.costume ?? "héros"), h("b", { class: "gagne" }, String(wins)), h("i", null, "–"), h("b", null, String(losses)), face(rival.sprite, rival.costume)); }
   function show(i: number, opening = false): void {
     shown = i; fall = null; ending = false; const c = attempt!.cases[i]!; play = new Playback(pace({ opening: c.opening, events: c.events })); verdict.hidden = true; stage.snap(play.view); if (k?.night) stage.dark = play.view.zones[k.night] !== "on"; clock.value = "0"; lights(); pause(false); trials.replaceChildren(...attempt!.cases.map((x, k) => h("button", { type: "button", role: "tab", class: `essai ${x.outcome}`, "aria-selected": String(k === i), title: x.label, onclick: () => { g.cue("ui_click"); show(k); } }, icon(x.outcome === "success" ? "check" : "x"), phone ? h("b", null, String(k + 1)) : null, h("span", null, !phone && attempt!.cases.length > 3 ? String(k + 1) : tidyText(x.label)))));
     if (opening) requestAnimationFrame(() => { const W = frame.clientWidth, H = frame.clientHeight; if (g.calm) return; focus(stage.el, W / 2, H / 2, 850, "#fff"); const cry = g.gear.shout?.word ?? g.content.rewards.none.word; boom(frame, cry.text, cry.style, W / 2, H / 2, Math.min(W * 0.66, H), 850); });
     cancelAnimationFrame(raf); last = performance.now() + (opening && !g.calm ? 750 : 0); raf = requestAnimationFrame(loop);
   }
   function loop(now: number): void { if (!play || mode !== "jouer") return; const dt = clamp((now - last) / 1000, 0, 0.1); if (now > last) { last = now; if (!paused && !play.done) { for (const e of play.advance(dt * g.profile.settings.speed)) react(e); lights(); if (play.done) halt.replaceChildren(icon("arrow-counter-clockwise")); if (play.done) setTimeout(() => void finish(), g.calm ? 150 : fall ? 60 : 750 / Math.max(1, g.profile.settings.speed)); } stage.frame(play, dt * Math.max(1, g.profile.settings.speed)); clock.value = String(play.duration ? (play.time / play.duration) * 1000 : 1000); } raf = requestAnimationFrame(loop); }
-  const react = (e: Parameters<StageView["react"]>[0]) => { if (e.type === "zone" && e.zone === k?.night) stage.dark = e.state === "off"; stage.react(e); g.audio.playEvent(e, scene.stage.zones); if (e.type === "blocked") fall = tumble(e.gag, e.actor); };
+  const react = (e: Parameters<StageView["react"]>[0]) => { if (e.type === "zone" && e.zone === k?.night) stage.dark = e.state === "off"; react0(e); if (e.type === "blocked") fall = tumble(e.gag, e.actor); };
   // ── Les ratés ──
   let fall: Promise<void> | null = null, ending = false;
   /** Joue un raté : celui du piège, sinon le suivant dans la liste de la scène. */
@@ -80,7 +87,9 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   function pause(on: boolean): void { paused = on; halt.replaceChildren(icon(on ? "play" : "pause")); halt.title = on ? "Reprendre (Espace)" : "Pause (Espace)"; halt.setAttribute("aria-label", on ? "Reprendre" : "Pause"); }
   const lights = () => ed.lights(new Set(play ? [...play.current.values()] : []));
   async function finish(): Promise<void> {
-    if (mode !== "jouer" || !verdict.hidden || !play?.done || ending) return; ending = true; const tape = play, a = attempt!, c = a.cases[shown]!, outcome = a.outcome === "success" ? "success" : c.outcome === "success" ? (a.structure.length && shown === a.shown ? "logic_gap" : "ok") : c.outcome;
+    if (mode !== "jouer" || !verdict.hidden || !play?.done || ending) return; ending = true;
+    if (rival && round >= 0) { const won = attempt!.cases[shown]!.outcome === "success", mine = play; if (won) wins++; else losses++; scores(); g.cue(won ? "gesture_ok" : "blocked"); boom(frame, won ? "UN POINT !" : "RATÉ !", won ? "eclair" : "souffle", frame.clientWidth / 2, frame.clientHeight * 0.4, Math.min(frame.clientWidth * 0.5, frame.clientHeight), 800); await wait(g.calm ? 300 : 1000); if (mode !== "jouer" || play !== mine) return; if (round < attempt!.cases.length - 1) { round++; show(round); return; } round = -1; shown = attempt!.shown; }
+    const tape = play, a = attempt!, c = a.cases[shown]!, outcome = a.outcome === "success" ? "success" : c.outcome === "success" ? (a.structure.length && shown === a.shown ? "logic_gap" : "ok") : c.outcome;
     if (outcome === "ok") { const bad = a.cases.findIndex((x) => x.outcome !== "success"); verdict.replaceChildren(h("p", { class: "gros" }, "Cet essai-là fonctionne."), h("p", null, bad >= 0 ? `Mais pas « ${g.text(a.cases[bad]!.label)} ». Un bon script marche à tous les coups.` : g.text(a.structure[0] ?? "")), h("div", { class: "boutons" }, bad >= 0 && button("Voir l'essai raté", () => show(bad), { look: "jaune", icon: "eye" }), button("Corriger mon script", () => edit(), { look: "bleu", icon: "wrench" }))); verdict.className = "verdict gap"; verdict.hidden = false; return; }
     if (outcome !== "success") {
       const bad = culprit(c, s.ast), at = bad && ed.now.scripts.find((x) => x.id === bad.split("/")[0])?.actor; ed.guilty = bad; if (at && at !== ed.actor) { ed.actor = at; ed.paint(); } plan.querySelector(".coupable")?.scrollIntoView({ block: "nearest" });
@@ -108,7 +117,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     if (trial) { g.save(recordChallenge(g.profile, scene.id, summary!)); const got = g.award(); void g.go(challengeWonScreen(trial.of, trial.c, summary!, got), { word: "RELEVÉ !" }); return; }
     const r = recordScene(g.content, g.profile, summary!); g.save(r.profile); const won = g.award(); void g.go(summaryScreen(scene, summary!, r, won), { word: "FIN !" }); }
   function edit(): void {
-    cancelAnimationFrame(raf); play = null; mode = "ecrire"; el.dataset.mode = "ecrire"; verdict.hidden = true; g.audio.setMood("workshop"); g.cue("page_turn");
+    cancelAnimationFrame(raf); play = null; mode = "ecrire"; el.dataset.mode = "ecrire"; verdict.hidden = true; g.audio.setMood("workshop"); g.cue("page_turn"); board.hidden = true; round = -1;
     // Réussie mais pas validée par le bilan : l'élève préfère retoucher son script.
     if (s.phase === "done") { s = { ...s, phase: "workshop" }; if (!sketch) keep(g, s); }
     stage.rubs = Math.min(3, s.failed_attempts); stage.whole = false; stage.dark = false; if (trial?.c.twist === "un-coup" && attempt?.outcome !== "success") wipe(words.wiped); stage.snap(openingView(scene, scene.validation_rules.cases[attempt?.shown ?? 0]!)); lights(); ed.paint();
@@ -124,14 +133,14 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   const back = () => { if (mode === "jouer") edit(); else void g.go(arcScreen(arc)); };
   const gridButton = iconButton("map-trifold", "Montrer le repère", () => { stage.grid = !stage.el.classList.contains("reperee"); g.cue("ui_click"); }); gridButton.addEventListener("click", (e) => e.stopPropagation());
   const el = h("main", { class: "ecran-atelier avec-barre", "data-mode": "ecrire", "data-jeu": game?.type ?? null, style: { "--decor": `url(${place(scene.stage.backdrop)})` } }, topBar(g, { back: { label: "Retour", go: back }, title: tidyText(scene.title), sub: sketch ? sketchSteps(g, sketch.of, sketch.k) : trial ? tidyText(`${trial.c.hors_serie ? words.hors_serie : "Défi"} · ${trial.of.title}`) : steps("atelier"), right: sketch ? [iconButton("question", "Comment jouer ?", () => presentGame(g, scene, sketch.k)), !phone && iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); }, true)] : trial ? [timer, !trial.c.hors_serie && iconButton("notebook", "Mon carnet", () => recall()), !phone && iconButton("book-open", "Lexique", () => openWords(g)), trial.c.id === "hors-serie" && hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); }, true)] : [iconButton("notebook", "Mon carnet", () => recall(), { tip: "notebook" }), !phone && iconButton("book-open", "Lexique", () => openWords(g)), hintButton(g, scene, () => s, (n) => { s = n; keep(g, s); })] }),
-    h("div", { class: "contenu" }, reserve, h("section", { class: "etabli" }, h("header", null, tabs), plan, ed.bar), h("section", { class: "vue" }, frame, verdict, trials, controls, mission)));
+    h("div", { class: "contenu" }, reserve, h("section", { class: "etabli" }, h("header", null, tabs), plan, ed.bar), h("section", { class: "vue" }, ed.board, frame, verdict, trials, controls, mission)));
   // Sur téléphone, la petite scène s'agrandit d'un toucher, et la mission s'ouvre en grand.
-  if (film) frame.append(button(game!.type === "imiter" ? "Revoir le numéro" : "Revoir le film", (e) => { e.stopPropagation(); showFilm(); }, { look: "jaune", icon: "film-strip", cls: "btn-film" }));
+  if (film) frame.append(button(game!.type === "imiter" ? "Revoir le numéro" : game!.type === "détective" ? "Revoir le film" : "Réécouter", (e) => { e.stopPropagation(); showFilm(); }, { look: "jaune", icon: "film-strip", cls: "btn-film" }));
   if (phone && !desk) {
     const corner = h("button", { type: "button", class: "btn b-jaune round agrandir", "aria-label": "Voir la scène en grand", onclick: (e: Event) => { e.stopPropagation(); big(!el.classList.contains("en-grand")); } }, icon("corners-out")), big = (on: boolean) => { if (on === el.classList.contains("en-grand")) return; el.classList.toggle("en-grand", on); corner.replaceChildren(icon(on ? "corners-in" : "corners-out")); g.cue("ui_click"); };
     zoom = big; frame.append(corner); frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial?.c.hors_serie && !sketch) mission.addEventListener("click", (e) => { if (!(e.target as Element).closest(".btn")) recall(); });
   }
-  gridButton.classList.add("btn-repere"); frame.append(gridButton); trials.hidden = true;
+  gridButton.classList.add("btn-repere"); frame.append(gridButton, board); trials.hidden = true;
   /** La mission ne donne que le but : tout ce qu'on sait est ici, réponse du cadenas comprise. */
   function recall(): void {
     g.cue("page_turn"); const known = scene.escape_clues.filter((c) => c.reveals.length && (s.skipped || trial || s.investigation.opened.includes(c.id)));

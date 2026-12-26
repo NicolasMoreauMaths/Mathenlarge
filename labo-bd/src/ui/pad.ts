@@ -13,7 +13,8 @@ const key = (k: string, press: (k: string) => void, face: Node | string = k, cls
 export function bigField(input: HTMLInputElement, o: Asking & { number: boolean; negative?: boolean; done: (v: string) => void }): void {
   if (!phone) return; input.readOnly = true; input.inputMode = "none"; const most = input.maxLength > 0 ? input.maxLength : o.number ? 8 : 40;
   input.addEventListener("click", (e) => {
-    e.stopPropagation(); let close = () => {}, v = input.value, fresh = v !== "", capital = !v, signs = false;
+    e.stopPropagation(); let close = () => {}, v = input.value, fresh = v !== "", capital = !v, signs = /^-?\d+([.,]\d+)?$/.test(v); // Une case qui contient un nombre s'ouvre sur les chiffres.
+   
     // Le texte déjà là est surligné : la première touche le remplace. Le toucher permet de le compléter.
     const field = h("div", { class: "grand-champ", role: "textbox", tabindex: 0, autofocus: true, "aria-label": o.label, onclick: () => { fresh = false; show(); }, onkeydown: (k: KeyboardEvent) => { if (k.key === "Enter") { k.preventDefault(); ok(); } else if (k.key === "Backspace") type("⌫"); else if (k.key.length === 1 && !k.ctrlKey && !k.metaKey) { k.preventDefault(); if (!o.number || /[\d,.-]/.test(k.key)) type(k.key === "." && o.number ? "," : k.key === "-" && o.number ? "−" : k.key); } if (k.key !== "Escape") k.stopPropagation(); } });
     const show = () => { field.replaceChildren(h("span", { class: fresh ? "surligne" : "" }, v), h("i", { class: "curseur" })); field.scrollTop = field.scrollHeight; };
