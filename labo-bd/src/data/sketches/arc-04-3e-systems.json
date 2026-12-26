@@ -1210,6 +1210,115 @@
       }
     },
     {
+      "id": "frigo",
+      "game": {"type": "compléter"},
+      "title": "Le frigo du Labo",
+      "mission": "Au-dessus de 8 degrés, le frigo doit sonner. Sa condition a deux cases vides : complète-les !",
+      "idea": "Une condition compare deux choses : ici, le contenu d'une boîte et un nombre. Vrai, ou faux.",
+      "stage": {
+        "backdrop": "hall-labo",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "console",
+            "name": "Frigo",
+            "sprite": "console",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "neutre",
+            "costumes": ["neutre"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "température", "initial": 12, "note": "La température dans le frigo, en degrés."},
+          {"name": "yaourts", "initial": 15, "note": "Le nombre de yaourts dans le frigo."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "if", "greater", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "if",
+                "args": {"condition": {"op": "greater", "args": {"a": null, "b": null}}},
+                "body": [{"op": "say_for", "args": {"text": "BIP BIP !", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "console-script",
+            "actor": "console",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "if",
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "température"}}, "b": 8}}},
+                "body": [{"op": "say_for", "args": {"text": "BIP BIP !", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Porte ouverte : 12 degrés",
+            "setup": {"variables": {"température": 12, "yaourts": 15}},
+            "goals": [{"type": "said", "actor": "console", "text": "BIP BIP !", "feedback": "Il fait 12 degrés dans le frigo, et il ne sonne pas !"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Porte fermée : 4 degrés",
+            "setup": {"variables": {"température": 4, "yaourts": 15}},
+            "goals": [
+              {
+                "type": "not_said",
+                "actor": "console",
+                "text": "BIP BIP !",
+                "feedback": "Il ne fait que 4 degrés : le frigo sonne pour rien. Regarde-t-il la bonne boîte ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["variable"], "min": 1, "feedback": "La température change : elle ne peut pas être écrite dans la case."}]
+      },
+      "hints": ["Deux boîtes dans la réserve. Laquelle dit s'il fait trop chaud ?", "À gauche du signe « > », ce qu'on surveille. À droite, la limite à ne pas dépasser."],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "phylactere", "text": "Les yaourts vous remercient."}], "onomatopoeia": {"text": "BIP BIP !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "phylactere", "text": "Je sonne, je sonne pas, je sais plus."}], "onomatopoeia": {"text": "BLOP ?", "style": "souffle"}}
+      }
+    },
+    {
       "id": "mensonges",
       "game": {"type": "duel", "rival": "rature"},
       "title": "Le détecteur de mensonges",
@@ -1349,6 +1458,104 @@
     }
   ],
   "3e-02-bordereau": [
+    {
+      "id": "pompes",
+      "game": {"type": "compléter"},
+      "title": "Les pompes de Brutus",
+      "mission": "Brutus enchaîne 4 séries de pompes. À la fin, il doit en annoncer 20. Il manque une case !",
+      "idea": "Dans une boucle, « ajouter à » repasse à chaque tour : la boîte grossit un peu plus à chaque fois.",
+      "stage": {
+        "backdrop": "portique",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "pompes", "initial": 0, "note": "Le nombre de pompes que Brutus a faites."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "change_variable", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 4},
+                "body": [{"op": "say_for", "args": {"text": "HAN !", "seconds": 1}}, {"op": "change_variable", "args": {"delta": null, "variable": "pompes"}}]
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "pompes"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 4},
+                "body": [{"op": "say_for", "args": {"text": "HAN !", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 5, "variable": "pompes"}}]
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "pompes"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {"variables": {"pompes": 0}},
+            "goals": [{"type": "said", "actor": "brutus", "text": "20", "feedback": "Brutus n'annonce pas 20 pompes. De combien la boîte grossit-elle à chaque tour ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["change_variable"], "min": 1, "feedback": "La boîte ne change plus."}]
+      },
+      "hints": ["La boîte part de 0, et le bloc « ajouter » est joué quatre fois.", "Quatre fois le même nombre pour arriver à 20 : lequel ?"],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Vingt. Je ne sens plus mes bras. Je n'ai pas de bras."}],
+          "onomatopoeia": {"text": "HAN !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Ça ne fait pas le compte, chef."}], "onomatopoeia": {"text": "PFFF...", "style": "souffle"}}
+      }
+    },
     {
       "id": "decollage",
       "game": {"type": "programmer"},
@@ -2331,6 +2538,135 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Et un broyeur qui a bien mangé, un !"}], "onomatopoeia": {"text": "CROUNCH !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "C'était le cadeau de Papi, ça ?!"}], "onomatopoeia": {"text": "CROUNCH...", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "manege",
+      "game": {"type": "compléter"},
+      "title": "La fusée de Papi",
+      "mission": "La fusée est gratuite pour les moins de 6 ans, ou si on a un ticket. Sinon, c'est 2 €. Complète la condition !",
+      "idea": "« ou » réunit deux conditions : il suffit que l'une des deux soit vraie.",
+      "stage": {
+        "backdrop": "rue-kiosque",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "âge", "initial": 11, "note": "L'âge de l'enfant qui se présente."},
+          {"name": "tickets", "initial": 1, "note": "Le nombre de tickets que l'enfant a en poche."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "if_else", "or", "less", "greater", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "if_else",
+                "args": {
+                  "condition": {
+                    "op": "or",
+                    "args": {"a": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "âge"}}, "b": 6}}, "b": {"op": "greater", "args": {"a": null, "b": null}}}
+                  }
+                },
+                "body": [{"op": "say_for", "args": {"text": "En voiture !", "seconds": 2}}],
+                "else": [{"op": "say_for", "args": {"text": "Ça fera 2 €.", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "if_else",
+                "args": {
+                  "condition": {
+                    "op": "or",
+                    "args": {
+                      "a": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "âge"}}, "b": 6}},
+                      "b": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "tickets"}}, "b": 0}}
+                    }
+                  }
+                },
+                "body": [{"op": "say_for", "args": {"text": "En voiture !", "seconds": 2}}],
+                "else": [{"op": "say_for", "args": {"text": "Ça fera 2 €.", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "11 ans, et 1 ticket",
+            "setup": {"variables": {"âge": 11, "tickets": 1}},
+            "goals": [{"type": "said", "actor": "papi", "text": "En voiture !", "feedback": "À 11 ans, ce n'est plus gratuit. Mais cet enfant a un ticket !"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "4 ans, aucun ticket",
+            "setup": {"variables": {"âge": 4, "tickets": 0}},
+            "goals": [{"type": "said", "actor": "papi", "text": "En voiture !", "feedback": "À 4 ans, c'est gratuit, même sans ticket."}]
+          },
+          {
+            "id": "essai-3",
+            "label": "11 ans, aucun ticket",
+            "setup": {"variables": {"âge": 11, "tickets": 0}},
+            "goals": [{"type": "said", "actor": "papi", "text": "Ça fera 2 €.", "feedback": "11 ans et pas de ticket : là, il faut payer."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["or"], "min": 1, "feedback": "Il y a deux façons de monter gratuitement : il faut les deux conditions."}]
+      },
+      "hints": ["La première condition est déjà écrite. La seconde parle des tickets.", "« Avoir un ticket », c'est en avoir plus de combien ?"],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Attachez vos ceintures. Enfin, la ficelle."}],
+          "onomatopoeia": {"text": "ZOUUU !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Hé ! On ne monte pas comme ça dans ma fusée."}],
+          "onomatopoeia": {"text": "TUT TUT !", "style": "souffle"}
+        }
       }
     },
     {

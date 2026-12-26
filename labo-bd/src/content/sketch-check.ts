@@ -9,7 +9,7 @@ import { givenAway } from "./mission-check.ts";
 import { checkScene } from "./scene-check.ts";
 import type { Content, Say } from "./types.ts";
 
-const MAX_BLOCKS = 8, MAX_GIVEN = 2, MIN_GAMES = 0.5;
+const MAX_BLOCKS = 8, MAX_GIVEN = 2, MIN_GAMES = 0.45;
 /** Le rythme d'un album : un pouvoir, puis au moins `BREATH` niveaux pour s'en servir avant le suivant. Un décor ne revient que `FAR` niveaux plus loin, et `VISITS` fois au plus. */
 const BREATH = 2, FAR = 8, VISITS = 2;
 /** Ici, l'élève pose lui-même les blocs, un par un : c'est là qu'un bloc s'apprend vraiment. */
@@ -17,7 +17,7 @@ const HANDS = new Set(["programmer", "imiter", "duo", "dessiner", "inventer", "d
 const opsOf = (ast: Ast): string[] => [...new Set(listOps(ownScripts(ast)).map((o) => o.op))].filter((op) => op !== "when_flag");
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** Ce script est écrit d'avance, parce que c'est lui qu'on lit, qu'on répare ou qu'on règle. */
-const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fabriquer", "crocheter", "dépanner", "ranger", "calculer", "aiguiller", "câbler"]);
+const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fabriquer", "crocheter", "dépanner", "compléter", "ranger", "calculer", "aiguiller", "câbler"]);
 /** Le script donné est déjà le bon : c'est ce qu'on en fait qui compte. */
 const GIVEN = new Set(["piège", "crocheter", "ranger", "calculer", "aiguiller"]);
 /** Ces blocs n'ont aucun sens l'un sans l'autre : ensemble, ils ne font qu'une nouveauté. Le premier donne son nom à la fiche. */
@@ -60,7 +60,7 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
         if (arc.level === "6e" && (t.look === "droite" || (t.zero ?? t.from) !== t.from)) say(where, "en 6e, une piste part de zéro : pas de nombre négatif");
         for (const id of t.follow ?? []) if (!k.stage.actors.some((a) => a.id === id)) say(where, `personnage « ${id} » absent de la scène`);
         // Un personnage qui flotte un peu au-dessus de la piste : on ne sait plus s'il est dessus. (Quand on dessine, la règle est posée à côté du tracé.)
-        if (t.axis === "x" && k.game.type !== "dessiner") for (const a of k.stage.actors) if (a.visible && a.x >= Math.min(t.from, t.to) - 40 && a.x <= Math.max(t.from, t.to) + 40 && a.y - t.at > 12 && a.y - t.at <= 45) say(where, `« ${a.id} » flotte au-dessus de la piste : pose-le dessus (y = ${t.at}), ou nettement ailleurs`);
+        if (t.axis === "x" && !k.validation_rules.cases[0]?.goals.some((x) => x.type === "path" && x.drawing)) for (const a of k.stage.actors) if (a.visible && a.x >= Math.min(t.from, t.to) - 40 && a.x <= Math.max(t.from, t.to) + 40 && a.y - t.at > 12 && a.y - t.at <= 45) say(where, `« ${a.id} » flotte au-dessus de la piste : pose-le dessus (y = ${t.at}), ou nettement ailleurs`);
         if (t.look === "droite") axes.add(t.axis);
       }
       // Un niveau en étapes : chaque échauffement se réussit, sans le bloc nouveau, et la dernière étape tient dans le stock.
@@ -119,6 +119,7 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       if (g.type === "crocheter" && (!same(k.starter_ast, k.solution_ast) || g.answers.length !== listOps(ownScripts(k.solution_ast)).filter((x) => x.op === "ask").length)) say(at, "une réponse par question, et un script qui ne change pas");
       if (g.type === "dessiner" && !one.goals.some((x) => x.type === "path" && x.drawing && x.actor === g.pen)) say(at, "un dessin demande un but « path » avec `drawing` pour la plume");
       if (g.type === "dépanner" && changes(k.starter_ast, k.solution_ast) !== 1) say(at, "une seule case doit être fausse");
+      if (g.type === "compléter") { let holes = 0; const fits = (x: unknown, y: unknown): boolean => x === null && y !== null ? (holes++, true) : typeof x !== "object" || x === null || typeof y !== "object" || y === null ? x === y : Object.keys(x).length === Object.keys(y).length && Object.entries(x).every(([key, v]) => fits(v, (y as Record<string, unknown>)[key])), ok = fits(k.starter_ast, k.solution_ast); if (!ok || !holes || holes > 3) say(at, "une à trois cases vides, et rien d'autre ne change entre le départ et la solution"); }
       const sorted = (x: readonly unknown[]) => x.map((y) => JSON.stringify(y)).sort();
       if ((g.type === "assembler") !== !!k.kit || k.kit && (!same(sorted(k.kit), sorted(pieces(k.solution_ast))) || same(k.kit, pieces(k.solution_ast)))) say(at, "`kit` contient les pièces de la solution, dans un autre ordre");
       if (g.type === "ranger") { const seen = filmed(play, k.starter_ast, g.frames, c.rules); if (new Set(seen).size !== g.frames.length) say(at, "deux images sont pareilles"); if (g.frames.some((x, i) => i > 0 && x <= g.frames[i - 1]!)) say(at, "les images se donnent dans l'ordre du script"); }

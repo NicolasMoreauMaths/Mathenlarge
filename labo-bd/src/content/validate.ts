@@ -7,6 +7,7 @@ import { checkPlay } from "./play-check.ts";
 import { checkChallenges } from "./challenge-check.ts";
 import { checkPanels, checkScene } from "./scene-check.ts";
 import { checkSketches } from "./sketch-check.ts";
+import { checkLadder } from "./ladder-check.ts";
 import { checkMission } from "./mission-check.ts";
 import { checkShow } from "./show-check.ts";
 import { checkStudio } from "./studio-check.ts";
@@ -126,6 +127,7 @@ export function validateContent(raw: RawContent): Report {
       checkMission(s, sayer(file, `${s.id} › `));
     }
     checkSketches(arc, content, sayer(file));
+    checkLadder(arc, content, sayer(file));
   }
 
   function checkProgression(): void {

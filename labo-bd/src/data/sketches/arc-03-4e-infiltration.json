@@ -755,11 +755,121 @@
       }
     },
     {
+      "id": "talkie",
+      "game": {"type": "compléter"},
+      "title": "Le talkie-walkie",
+      "mission": "Croquis sert de talkie-walkie : il demande le message, puis le répète à l'autre bout. Il manque une case !",
+      "idea": "« réponse » garde ce qu'on vient de taper. Ce bloc rond se glisse là où l'on aurait écrit le mot.",
+      "stage": {
+        "backdrop": "toit",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Quel message ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "ask", "args": {"question": "Quel message ?"}}, {"op": "say_for", "args": {"text": null, "seconds": 2}}]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "ask", "args": {"question": "Quel message ?"}}, {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Tu lui dis « La voie est libre »",
+            "setup": {"answers": ["La voie est libre"]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "La voie est libre", "feedback": "Croquis n'a pas répété ton message : « La voie est libre »."}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Tu lui dis « Repli ! »",
+            "setup": {"answers": ["Repli !"]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "Repli !", "feedback": "Cette fois, le message était « Repli ! ». Croquis répète toujours la même chose !"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Croquis ne connaît pas le message d'avance : il ne peut pas être écrit dans la case."}]
+      },
+      "hints": ["Regarde la réserve : un seul bloc, tout rond. Il a la forme de la case.", "Attrape-le, et lâche-le sur la case vide du bloc « dire »."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Message transmis. À vous les studios."}], "onomatopoeia": {"text": "KRRR !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Krrr... je répète : krrr."}], "onomatopoeia": {"text": "KRRR ?", "style": "souffle"}}
+      }
+    },
+    {
       "id": "oreillette",
       "game": {"type": "programmer"},
       "title": "L'oreillette",
-      "mission": "Phylactère te souffle le mot de passe du jour dans l'oreillette. Répète-le à Brutus, quel qu'il soit !",
+      "mission": "Le mot de passe change chaque jour. Demande-le à Phylactère dans l'oreillette, puis répète-le à Brutus.",
       "idea": "Ce qu'on tape se range dans « réponse ». Le script s'en sert sans le connaître à l'avance.",
+      "warmups": [
+        {
+          "mission": "Aujourd'hui, le mot de passe est « tournesol ». Dis-le à Brutus.",
+          "cheer": "Brutus te laisse passer. Aujourd'hui, du moins.",
+          "solution_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "say_for", "args": {"text": "tournesol", "seconds": 2}}]}]},
+          "validation_rules": {
+            "time_limit": 20,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "Lundi : le mot est « tournesol »",
+                "setup": {},
+                "goals": [{"type": "said", "actor": "hero", "text": "tournesol", "feedback": "Brutus attendait « tournesol », lettre pour lettre."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["say_for"], "min": 1, "feedback": "Il faut dire le mot de passe à Brutus."}]
+          },
+          "hints": ["Un seul bloc suffit. Écris le mot dans sa case, sans faute."]
+        }
+      ],
+      "twist": {"who": "brutus-cadenas", "text": "Demain, le mot de passe change. Et après-demain aussi. Tu comptes réécrire ton script tous les matins ?", "word": "ET DEMAIN ?"},
+      "late": ["ask", "answer"],
       "stage": {
         "backdrop": "salle-code",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
@@ -834,8 +944,8 @@
         "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Tu dis toujours la même chose, alors que le mot de passe change chaque jour."}]
       },
       "hints": [
-        "Tu ne connais pas le mot à l'avance. Avec quel bloc peux-tu le demander ?",
-        "Ce qu'on te souffle se range dans le bloc rond « réponse ». Glisse-le dans une case blanche."
+        "Tu ne connais plus le mot à l'avance : demande-le d'abord à Phylactère.",
+        "Ce qu'elle te souffle est rangé dans le bloc rond « réponse ». Glisse-le dans la case du bloc « dire »."
       ],
       "par_block_count": 3,
       "verdicts": {
@@ -1069,6 +1179,103 @@
       }
     },
     {
+      "id": "pourboire",
+      "game": {"type": "compléter"},
+      "title": "Le pourboire de Papi",
+      "mission": "Papi demande le prix de l'addition, puis annonce le total avec 2 € de pourboire. Il manque une case !",
+      "idea": "Un bloc rond se glisse aussi dans un calcul. L'ordinateur le remplace par le nombre tapé, puis il calcule.",
+      "stage": {
+        "backdrop": "cave",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "L'addition ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "add", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "ask", "args": {"question": "L'addition ?"}}, {"op": "say_for", "args": {"text": {"op": "add", "args": {"a": null, "b": 2}}, "seconds": 2}}]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "L'addition ?"}},
+              {"op": "say_for", "args": {"text": {"op": "add", "args": {"a": {"op": "answer"}, "b": 2}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Une addition de 7 €",
+            "setup": {"answers": [7]},
+            "goals": [{"type": "said", "actor": "papi", "text": "9", "feedback": "7 € d'addition et 2 € de pourboire : combien Papi doit-il annoncer ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Une addition de 30 €",
+            "setup": {"answers": [30]},
+            "goals": [{"type": "said", "actor": "papi", "text": "32", "feedback": "Avec une addition de 30 €, le total devrait changer. Papi annonce toujours la même somme !"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "L'addition change à chaque table : elle ne peut pas être écrite dans la case."}]
+      },
+      "hints": [
+        "Le calcul vert est déjà posé : addition + pourboire. Il lui manque le prix de l'addition.",
+        "Ce prix, on vient de le dire à Papi. Dans quel bloc rond est-il rangé ?"
+      ],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Et 2 € pour le service. Le service, c'est moi."}],
+          "onomatopoeia": {"text": "CLING !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Ça fera... une certaine somme."}], "onomatopoeia": {"text": "HMM ?", "style": "souffle"}}
+      }
+    },
+    {
       "id": "code-tournant",
       "game": {"type": "programmer"},
       "title": "Le digicode qui change",
@@ -1168,6 +1375,102 @@
           "onomatopoeia": {"text": "CLIC !", "style": "eclair"}
         },
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Mauvais code. Ça clignote rouge."}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "marelle",
+      "game": {"type": "compléter"},
+      "title": "La marelle du couloir",
+      "mission": "On tape un nombre de cases, et Rature avance d'autant sur la marelle. Mais combien de pas mesure une case ?",
+      "new_block": "multiply",
+      "idea": "Un calcul se glisse aussi dans « avancer ». Ici : le nombre de cases, multiplié par la longueur d'une case.",
+      "stage": {
+        "backdrop": "couloir-laser",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Combien de cases ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -200,
+            "y": 0,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "rature",
+            "name": "Rature",
+            "sprite": "rature",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "veille",
+            "costumes": ["veille", "alerte"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [{"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 50, "y": -100, "w": 50, "h": 40, "state": "off", "hazard": false}],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [],
+        "tracks": [{"look": "ruban", "axis": "x", "at": -100, "from": -150, "to": 150, "step": 50, "label": 50, "zero": -150, "name": "pas"}]
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "multiply", "move_steps"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "rature-script",
+            "actor": "rature",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de cases ?"}},
+              {"op": "move_steps", "args": {"steps": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": null}}}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "rature-script",
+            "actor": "rature",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de cases ?"}},
+              {"op": "move_steps", "args": {"steps": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 50}}}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le tapis est à 4 cases",
+            "setup": {"answers": [4], "zones": {"tapis": {"x": 50}}},
+            "goals": [{"type": "in_zone", "actor": "rature", "zone": "tapis", "feedback": "Rature n'est pas sur le tapis. Combien de pas mesure une case de la marelle ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Le tapis est à 2 cases",
+            "setup": {"answers": [2], "zones": {"tapis": {"x": -50}}},
+            "goals": [{"type": "in_zone", "actor": "rature", "zone": "tapis", "feedback": "Avec 2 cases, Rature devait s'arrêter plus tôt. Vérifie la longueur d'une case."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["multiply"], "min": 1, "feedback": "Le calcul a disparu."}]
+      },
+      "hints": ["Regarde le ruban au sol : combien de pas entre deux traits ?", "Écris ce nombre dans la case vide du calcul."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Cloche-pied, cloche-pied, et hop."}], "onomatopoeia": {"text": "HOP LÀ !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Je suis où, là ? Sur la ligne ?"}], "onomatopoeia": {"text": "OUPS !", "style": "souffle"}}
       }
     }
   ],
@@ -1291,8 +1594,7 @@
           "onomatopoeia": {"text": "DING !", "style": "eclair"}
         },
         "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "À ce prix-là, ils iront à pied."}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
-      },
-      "new_block": "multiply"
+      }
     },
     {
       "id": "atelier-skate",
@@ -1926,11 +2228,243 @@
       }
     },
     {
+      "id": "guichet-musee",
+      "game": {"type": "calculer"},
+      "title": "Le guichet du musée",
+      "mission": "Brutus tient le guichet du musée. Fais son travail : annonce ce qu'il dit, bloc après bloc.",
+      "new_block": "variable",
+      "idea": "Une boîte a un nom et un contenu. Quand le script rencontre son bloc rond, il lit ce qu'il y a dedans.",
+      "stage": {
+        "backdrop": "hall-dalles",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "visiteurs", "initial": 7, "note": "Le nombre de visiteurs entrés ce matin."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "variable", "multiply", "add", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "visiteurs"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "visiteurs"}}, "b": 2}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": {"op": "add", "args": {"a": {"op": "variable", "args": {"variable": "visiteurs"}}, "b": 3}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "visiteurs"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "visiteurs"}}, "b": 2}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": {"op": "add", "args": {"a": {"op": "variable", "args": {"variable": "visiteurs"}}, "b": 3}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "7 visiteurs, 2 € l'entrée, et 3 gardiens",
+            "setup": {"variables": {"visiteurs": 7}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "brutus", "text": "7"}, {"actor": "brutus", "text": "14"}, {"actor": "brutus", "text": "10"}],
+                "feedback": "Ce n'est pas ce que Brutus annonce. Que contient la boîte « visiteurs » ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["variable"], "min": 1, "feedback": "La boîte a disparu du script."}]
+      },
+      "hints": [
+        "La boîte orange « visiteurs » est affichée en haut de la scène, avec son contenu.",
+        "Dans le script, remplace le bloc rond orange par ce que la boîte contient. Puis calcule."
+      ],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Sept visiteurs. Quatorze euros. Zéro sourire."}],
+          "onomatopoeia": {"text": "DING !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Recompte. Moi, je ne sais pas compter."}],
+          "onomatopoeia": {"text": "HEIN ?", "style": "souffle"}
+        }
+      }
+    },
+    {
+      "id": "tableau-score",
+      "game": {"type": "compléter"},
+      "title": "Le tableau d'affichage",
+      "mission": "Croquis annonce le score : les Visiteurs, puis les Locaux. Glisse la bonne boîte dans chaque case vide !",
+      "idea": "Chaque boîte a son nom. Le bloc rond d'une boîte se glisse dans une case, comme « réponse ».",
+      "stage": {
+        "backdrop": "salle-planches",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "locaux", "initial": 3, "note": "Les points de l'équipe des Locaux."},
+          {"name": "visiteurs", "initial": 5, "note": "Les points de l'équipe des Visiteurs."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "Visiteurs :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": null, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Locaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": null, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "Visiteurs :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "visiteurs"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Locaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "locaux"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Mi-temps : Locaux 3, Visiteurs 5",
+            "setup": {"variables": {"locaux": 3, "visiteurs": 5}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "Visiteurs :"},
+                  {"actor": "croquis", "text": "5"},
+                  {"actor": "croquis", "text": "Locaux :"},
+                  {"actor": "croquis", "text": "3"}
+                ],
+                "feedback": "À la mi-temps, les Visiteurs ont 5 et les Locaux 3. Croquis a-t-il lu la bonne boîte au bon moment ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Fin du match : Locaux 8, Visiteurs 6",
+            "setup": {"variables": {"locaux": 8, "visiteurs": 6}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "Visiteurs :"},
+                  {"actor": "croquis", "text": "6"},
+                  {"actor": "croquis", "text": "Locaux :"},
+                  {"actor": "croquis", "text": "8"}
+                ],
+                "feedback": "À la fin du match, le score a changé : Visiteurs 6, Locaux 8. Croquis annonce des nombres appris par cœur !"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["variable"], "min": 2, "feedback": "Le score change pendant le match : il ne peut pas être écrit dans les cases."}]
+      },
+      "hints": ["Dans la réserve, il y a un bloc rond par boîte. Lis bien leurs noms.", "Après « Visiteurs : », Croquis doit lire la boîte des Visiteurs."],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Et c'est la fin du match ! Je n'ai rien compris aux règles."}],
+          "onomatopoeia": {"text": "BUUUT !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Le score est de... quelque chose à autre chose."}],
+          "onomatopoeia": {"text": "TUUUT ?", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "batterie",
       "game": {"type": "programmer"},
       "title": "Le concert de Croquis",
       "mission": "La boîte « batterie » dit ce qu'il lui reste. Au-dessus de 20, Croquis monte sur scène. Sinon, il se recharge.",
-      "new_block": "variable",
       "idea": "Une boîte a un nom et un contenu. Le script lit ce qu'il y a dedans au moment où il passe.",
       "stage": {
         "backdrop": "tour-antenne",
@@ -2021,7 +2555,10 @@
           {"type": "requires", "any_of": ["variable"], "min": 1, "feedback": "Croquis ne regarde pas sa batterie."}
         ]
       },
-      "hints": ["La condition compare deux choses : le contenu de la boîte, et un nombre.", "Teste les deux essais. Le même script doit marcher pour les deux."],
+      "hints": [
+        "Il y a deux situations : il faut un bloc qui choisit.",
+        "Pour comparer la batterie à 20, glisse le bloc rond de la boîte dans la condition, comme au tableau d'affichage."
+      ],
       "par_block_count": 4,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Ce soir, je suis chargé à bloc !"}], "onomatopoeia": {"text": "YEAH !", "style": "eclair"}},
@@ -3252,11 +3789,206 @@
   ],
   "4e-05-conduits": [
     {
-      "id": "panneau-danger",
-      "game": {"type": "dessiner", "pen": "hero"},
-      "title": "Le panneau « danger »",
-      "mission": "Repasse sur le triangle pour prévenir les visiteurs. Attention à l'angle : il est traître !",
+      "id": "slalom",
+      "game": {
+        "type": "piloter",
+        "keys": [{"op": "move_steps", "args": {"steps": 80}}, {"op": "turn_left", "args": {"degrees": 90}}, {"op": "turn_right", "args": {"degrees": 90}}],
+        "most": 24
+      },
+      "title": "Le slalom des lasers",
+      "mission": "Pilote {hero} jusqu'à la trappe sans toucher un laser. Attention : sa droite n'est pas toujours la tienne !",
+      "idea": "« Tourner à droite », c'est la droite du personnage. Quand il regarde vers le bas, tout s'inverse pour toi.",
+      "stage": {
+        "backdrop": "rail",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -180,
+            "y": -120,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [
+          {
+            "id": "rayon-1",
+            "name": "Laser du bas",
+            "art": "4e-01-laser/rayon",
+            "kind": "laser",
+            "x": -60,
+            "y": -100,
+            "w": 20,
+            "h": 160,
+            "state": "on",
+            "hazard": true,
+            "blocked_text": "Un laser t'a repéré ! Toute la sécurité rapplique.",
+            "gag": "sirene"
+          },
+          {
+            "id": "rayon-2",
+            "name": "Laser du haut",
+            "art": "4e-01-laser/rayon",
+            "kind": "laser",
+            "x": 60,
+            "y": 80,
+            "w": 20,
+            "h": 160,
+            "state": "on",
+            "hazard": true,
+            "blocked_text": "Un laser t'a repéré ! Toute la sécurité rapplique.",
+            "gag": "sirene"
+          },
+          {"id": "sortie", "name": "Trappe", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 140, "y": 40, "w": 30, "h": 40, "state": "off", "hazard": false}
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "file",
+            "when": {"type": "touch", "actor": "hero", "zone": "sortie"},
+            "do": [{"type": "zone", "zone": "sortie", "state": "on"}, {"type": "onomatopoeia", "text": "ZIP !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "move_steps", "turn_left", "turn_right"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "turn_left", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "turn_right", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "turn_right", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "turn_left", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "turn_left", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 40,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "{hero} n'a pas atteint la trappe."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "{hero} n'a pas bougé."}]
+      },
+      "hints": [
+        "Un laser barre le bas, l'autre barre le haut. Par où passer pour chacun ?",
+        "La flèche jaune montre où {hero} regarde. Tourner ne fait pas avancer : on pivote, puis on repart."
+      ],
+      "par_block_count": 14,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Pas un poil de roussi."}], "onomatopoeia": {"text": "ZIP !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ça sent le poil grillé, non ?"}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "cadre",
+      "game": {"type": "compléter"},
+      "title": "Le cadre vide",
+      "mission": "Le tableau a disparu ! Retrace son cadre, un carré, en suivant les pointillés. Il manque deux cases.",
       "new_block": "turn_right",
+      "idea": "Autant de tours de boucle que de côtés. Et à chaque coin, le même quart de tour.",
+      "stage": {
+        "backdrop": "escalier",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -80,
+            "y": -80,
+            "direction": 0,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [],
+        "tracks": [{"look": "ruban", "axis": "x", "at": -100, "from": -80, "to": 80, "step": 40, "label": 80, "zero": -80, "name": "pas"}]
+      },
+      "available_blocks": ["when_flag", "repeat", "move_steps", "turn_right"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": null}, "body": [{"op": "move_steps", "args": {"steps": 160}}, {"op": "turn_right", "args": {"degrees": null}}]}]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": 4}, "body": [{"op": "move_steps", "args": {"steps": 160}}, {"op": "turn_right", "args": {"degrees": 90}}]}]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "path",
+                "actor": "hero",
+                "drawing": true,
+                "points": [[-80, -80], [-80, 80], [80, 80], [80, -80], [-80, -80]],
+                "feedback": "Le tracé quitte les pointillés, ou s'arrête trop tôt. Combien de côtés, et quel angle à chaque coin ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["turn_right"], "min": 1, "feedback": "Sans tourner, pas de carré."}]
+      },
+      "hints": ["Combien de côtés a un carré ? C'est le nombre de tours de la boucle.", "Le coin d'un carré ressemble au coin d'une feuille. De combien de degrés pivote-t-on ?"],
+      "par_block_count": 4,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Un cadre parfait. Il ne manque que le tableau."}], "onomatopoeia": {"text": "CLAC !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "C'est moderne. Très moderne."}], "onomatopoeia": {"text": "HUM...", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "panneau-danger",
+      "game": {"type": "dépanner"},
+      "title": "Le panneau « danger »",
+      "mission": "Ce script devait tracer un panneau triangle. Lance-le, regarde où ça dérape : une seule case est fausse.",
       "idea": "On tourne de l'angle entre la direction où l'on va et la nouvelle, pas de l'angle du coin.",
       "stage": {
         "backdrop": "derniere-case",
@@ -3283,7 +4015,16 @@
         "tracks": [{"look": "ruban", "axis": "x", "at": -115, "from": -100, "to": 100, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "repeat", "move_steps", "turn_right", "turn_left"],
-      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": 3}, "body": [{"op": "move_steps", "args": {"steps": 200}}, {"op": "turn_right", "args": {"degrees": 60}}]}]
+          }
+        ]
+      },
       "solution_ast": {
         "scripts": [
           {
@@ -3315,13 +4056,96 @@
         "structure": [{"type": "requires", "any_of": ["turn_right"], "min": 1, "feedback": "Sans tourner, pas de triangle."}]
       },
       "hints": [
-        "Le coin du triangle mesure 60 degrés. Mais toi, tu arrives, et tu dois presque faire demi-tour.",
+        "Le coin du triangle mesure 60 degrés. Et pourtant, en tournant de 60, le tracé s'échappe. Regarde bien dans quel sens.",
         "Imagine que tu continues tout droit après le coin. De combien faut-il pivoter pour revenir sur le trait ?"
       ],
       "par_block_count": 4,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ça pique, mais c'est propre."}], "onomatopoeia": {"text": "SCRITCH !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "On dirait un mille-pattes."}], "onomatopoeia": {"text": "GRIBOUILLIS !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "plan-conduit",
+      "game": {"type": "dessiner", "pen": "hero"},
+      "title": "Le plan du conduit",
+      "mission": "Le plan du conduit s'est effacé. Il s'enroule comme un escargot : repasse dessus, côté après côté.",
+      "idea": "Une figure qui n'est pas régulière ne se range pas dans une boucle : chaque côté a sa longueur.",
+      "stage": {
+        "backdrop": "conduits",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -80,
+            "y": -80,
+            "direction": 0,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [],
+        "tracks": [
+          {"look": "ruban", "axis": "x", "at": -100, "from": -80, "to": 80, "step": 40, "label": 80, "zero": -80, "name": "pas"},
+          {"look": "ruban", "axis": "y", "at": -110, "from": -80, "to": 80, "step": 40, "label": 80, "zero": -80}
+        ]
+      },
+      "available_blocks": ["when_flag", "move_steps", "turn_right"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "move_steps", "args": {"steps": 160}},
+              {"op": "turn_right", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "turn_right", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "turn_right", "args": {"degrees": 90}},
+              {"op": "move_steps", "args": {"steps": 40}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {
+                "type": "path",
+                "actor": "hero",
+                "drawing": true,
+                "points": [[-80, -80], [-80, 80], [40, 80], [40, 0], [0, 0]],
+                "feedback": "Ton tracé quitte les pointillés. Quel côté est trop long, ou trop court ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["turn_right"], "min": 1, "feedback": "Sans tourner, on ne dessine qu'un trait."}]
+      },
+      "hints": [
+        "Avance côté après côté, et lance souvent. Les rubans donnent les longueurs.",
+        "Regarde les côtés l'un après l'autre : de combien raccourcissent-ils à chaque fois ?"
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Par ici la sortie. Enfin, je crois."}], "onomatopoeia": {"text": "SCRITCH !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ce conduit-là mène dans le mur."}], "onomatopoeia": {"text": "GRIBOUILLIS !", "style": "souffle"}}
       }
     },
     {
@@ -3472,123 +4296,6 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Beau travail. Où est l'araignée ?"}], "onomatopoeia": {"text": "CRISSS !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ce n'est pas la bonne bestiole."}], "onomatopoeia": {"text": "HMM ?", "style": "souffle"}}
-      }
-    },
-    {
-      "id": "slalom",
-      "game": {
-        "type": "piloter",
-        "keys": [{"op": "move_steps", "args": {"steps": 80}}, {"op": "turn_left", "args": {"degrees": 90}}, {"op": "turn_right", "args": {"degrees": 90}}],
-        "most": 24
-      },
-      "title": "Le slalom des lasers",
-      "mission": "Pilote {hero} jusqu'à la trappe sans toucher un laser. Attention : sa droite n'est pas toujours la tienne !",
-      "idea": "« Tourner à droite », c'est la droite du personnage. Quand il regarde vers le bas, tout s'inverse pour toi.",
-      "stage": {
-        "backdrop": "rail",
-        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
-        "actors": [
-          {
-            "id": "hero",
-            "name": "{hero}",
-            "sprite": "hero",
-            "x": -180,
-            "y": -120,
-            "direction": 90,
-            "costume": "camouflage",
-            "costumes": ["civil", "héros", "camouflage"],
-            "visible": true,
-            "editable": true
-          }
-        ],
-        "zones": [
-          {
-            "id": "rayon-1",
-            "name": "Laser du bas",
-            "art": "4e-01-laser/rayon",
-            "kind": "laser",
-            "x": -60,
-            "y": -100,
-            "w": 20,
-            "h": 160,
-            "state": "on",
-            "hazard": true,
-            "blocked_text": "Un laser t'a repéré ! Toute la sécurité rapplique.",
-            "gag": "sirene"
-          },
-          {
-            "id": "rayon-2",
-            "name": "Laser du haut",
-            "art": "4e-01-laser/rayon",
-            "kind": "laser",
-            "x": 60,
-            "y": 80,
-            "w": 20,
-            "h": 160,
-            "state": "on",
-            "hazard": true,
-            "blocked_text": "Un laser t'a repéré ! Toute la sécurité rapplique.",
-            "gag": "sirene"
-          },
-          {"id": "sortie", "name": "Trappe", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 140, "y": 40, "w": 30, "h": 40, "state": "off", "hazard": false}
-        ],
-        "variables": [],
-        "lists": [],
-        "messages": [],
-        "reactions": [
-          {
-            "id": "file",
-            "when": {"type": "touch", "actor": "hero", "zone": "sortie"},
-            "do": [{"type": "zone", "zone": "sortie", "state": "on"}, {"type": "onomatopoeia", "text": "ZIP !"}]
-          }
-        ]
-      },
-      "available_blocks": ["when_flag", "move_steps", "turn_left", "turn_right"],
-      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
-      "solution_ast": {
-        "scripts": [
-          {
-            "id": "hero-script",
-            "actor": "hero",
-            "hat": {"op": "when_flag"},
-            "body": [
-              {"op": "turn_left", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "turn_right", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "turn_right", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "turn_left", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "turn_left", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}}
-            ]
-          }
-        ]
-      },
-      "validation_rules": {
-        "time_limit": 40,
-        "cases": [
-          {
-            "id": "essai-1",
-            "label": "La scène telle qu'elle est",
-            "setup": {},
-            "goals": [{"type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "{hero} n'a pas atteint la trappe."}]
-          }
-        ],
-        "structure": [{"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "{hero} n'a pas bougé."}]
-      },
-      "hints": [
-        "Un laser barre le bas, l'autre barre le haut. Par où passer pour chacun ?",
-        "La flèche jaune montre où {hero} regarde. Tourner ne fait pas avancer : on pivote, puis on repart."
-      ],
-      "par_block_count": 14,
-      "verdicts": {
-        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Pas un poil de roussi."}], "onomatopoeia": {"text": "ZIP !", "style": "eclair"}},
-        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Ça sent le poil grillé, non ?"}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
       }
     }
   ],

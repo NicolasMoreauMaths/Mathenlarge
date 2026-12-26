@@ -139,7 +139,7 @@ Même règle pour les calculs : ajouter (une machine à deviner, puis un script 
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 140 en tout (30 en 6e, 40 en 5e, 37 en 4e, 33 en 3e), de quoi travailler un album sur une année entière.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 154 en tout (30 en 6e, 44 en 5e, 44 en 4e, 36 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -168,6 +168,7 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 | `ranger` | il remet les cases d'une planche dans l'ordre du script |
 | `dessiner` | il programme une plume pour repasser sur les pointillés |
 | `dépanner` | tout est écrit, une seule case est fausse |
+| `compléter` | tout est écrit, sauf une à trois cases vides : il y glisse le bon bloc rond, ou y écrit le bon nombre |
 | `assembler` | il remonte un script en pièces détachées (`kit`) |
 | `duel` | son script doit battre l'autre à chaque manche |
 | `stopper` | il arrête une machine à la main, puis choisit le capteur qui le fait mieux que lui |
@@ -175,8 +176,8 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 - `content/sketch-check.ts` refuse : un lieu qui revient trop tôt, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
   les mêmes blocs, deux blocs nouveaux d'un coup, une mission qui dicte la solution, et une grande scène qui demande un bloc jamais rencontré avant.
 - `ui/desk.ts` et `ui/tables.ts` : les tables de jeu qui remplacent l'éditeur. Leur calcul (réponses d'une machine, questions, images d'une planche)
-  est dans `engine/tables.ts`, sans écran. `programmer`, `imiter`, `réparer`, `duo`, `régler`, `inventer`, `dessiner`, `dépanner`, `assembler` et `duel` gardent
-  `ui/editor.ts`, avec `touch` (tout, l'ordre seulement, les nombres seulement) et `secret` (le script du modèle à imiter). `ui/reel.ts` joue un film
+  est dans `engine/tables.ts`, sans écran. `programmer`, `imiter`, `réparer`, `duo`, `régler`, `inventer`, `dessiner`, `dépanner`, `compléter`, `assembler` et `duel` gardent
+  `ui/editor.ts`, avec `touch` (tout, l'ordre seulement, les nombres seulement, les cases vides seulement) et `secret` (le script du modèle à imiter). `ui/reel.ts` joue un film
   ou un seul bloc sans quitter l'atelier.
 - La règle de chaque façon de jouer est dans `rules.json` (`sketches.games`). Elle s'affiche la première fois, puis avec le bouton « ? ».
 - Une zone peut emprunter son dessin à n'importe quelle grande scène (`art`), à la même taille. Aucune image à refaire.
@@ -243,6 +244,31 @@ temps de finir.
 - Les gestes d'enquête (`ui/gestures.css`) sont mesurés en `rem` ; la construction les multiplie par `--g`, que le téléphone réduit
   quand un mécanisme déborde. Même chose pour `vw` et `vh`, qui passent par `--vw` et `--vh`.
 - Toutes les feuilles partagent les mêmes noms de classes : avant d'en créer une, vérifier qu'elle n'existe pas ailleurs.
+
+## L'échelle : lire, compléter, puis écrire
+
+Une nouveauté, ce n'est pas seulement un bloc. C'est aussi un **geste** (glisser un bloc rond dans une case) ou une **idée** (une boîte qui
+change dans une boucle). Compter les blocs nouveaux ne suffit donc pas : un niveau peut ne montrer aucun bloc nouveau et demander quand même
+trois choses jamais faites. `content/ladder-check.ts` suit ces idées une par une, dans chaque album :
+
+- les blocs qui structurent : la boucle, « répéter jusqu'à », le « si », « demander », la boîte, les messages, un bloc à soi, le virage ;
+- les gestes : un bloc rond glissé dans une case, un calcul glissé dans une case, une condition glissée dans un bloc, deux conditions réunies ;
+- les montages : une boîte qui change dans une boucle, un « si » dans une boucle, une boucle dans une boucle, un « si » dans un « si »,
+  deux scripts à la fois.
+
+Avant qu'un niveau demande à l'élève d'**écrire seul** une de ces idées (`programmer`, `imiter`, `duo`, `dessiner`, `inventer`, `duel`),
+un niveau d'avant la lui a fait **lire** (un script à suivre, à deviner, à jouer à la place de l'ordinateur) et un autre la lui a fait
+**compléter** (`compléter`, `régler`, `dépanner`, `réparer`, `assembler`, `plier`, `fabriquer`, `intrus`, `câbler`). Sinon le contrôle
+refuse le contenu. Il refuse aussi deux idées écrites pour la première fois dans le même niveau, et une grande scène qui demande une idée
+jamais écrite dans un niveau. Seules exceptions : ce qui va forcément ensemble (un « si » et sa condition, un message et ses deux scripts),
+les blocs de `rules.sketches.basics`, et les niveaux en étapes, qui amènent eux-mêmes leur idée par le besoin.
+
+En géométrie, même marche : on pivote d'abord à la télécommande, on complète un carré, on corrige un triangle (l'angle dont on tourne
+n'est pas l'angle du coin), et seulement ensuite on écrit seul une figure qui n'est pas régulière. Un niveau qui a un but `path` avec
+`drawing` montre ses pointillés, quelle que soit sa façon de jouer.
+
+C'est la marche des fiches de cours : je repère, j'observe, je complète, je corrige, puis j'écris. Pour ajouter une idée à un album, écrire
+donc au moins trois niveaux, dans cet ordre, et pas dans le même décor ni avec la même façon de jouer.
 
 ## Choix pédagogiques
 

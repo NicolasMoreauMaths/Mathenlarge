@@ -205,3 +205,24 @@ test("chaque bloc nouveau a son nom de pouvoir, et le contrôle refuse les étap
   says((x) => { lvl(x).twist.who = "personne"; }, /personnage inconnu/); says((x) => { lvl(x).warmups[0].validation_rules.cases[0].goals[0].zone = "drapeau-2"; }, /étape 1/);
   const shippedLvl = shipped(content).arcs.flatMap((a) => a.scenes).flatMap((s) => s.sketches).find((k) => k.warmups)!; assert.ok(shippedLvl.warmups!.every((w) => !w.solution_ast.scripts.length), "les solutions des étapes ne partent pas avec le jeu");
 });
+
+test("l'échelle : une idée se lit, se complète, puis s'écrit seul, dans chaque album", async () => {
+  const { notionsOf, VALUE_IN, CALC_IN, BOX_LOOP, SCRIPTS } = await import("../src/content/ladder-check.ts");
+  type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), drop = (x: Bank, scene: string, ...ids: string[]) => { const s = x.scene(scene) as any; s.sketches = s.sketches.filter((k: any) => !ids.includes(k.id)); };
+  // Un geste n'est pas un bloc : glisser « réponse » dans « dire », c'est une idée à part entière.
+  const of = (id: string) => notionsOf(all.find((x) => x.k.id === id)!.k.solution_ast, true);
+  assert.ok(of("talkie").has(VALUE_IN) && !of("talkie").has(CALC_IN)); assert.ok(of("pourboire").has(CALC_IN)); assert.ok(of("pompes").has(BOX_LOOP)); assert.ok(of("chacun-sa-croix").has(SCRIPTS));
+  // Chaque album a ses niveaux « il manque une case », et aucun ne demande autre chose que de remplir des cases.
+  for (const arc of content.arcs.slice(1)) assert.ok(all.some((x) => arc.scenes.includes(x.of) && x.k.game.type === "compléter"), arc.id);
+  for (const { k } of all) if (k.game.type === "compléter") assert.ok(JSON.stringify(k.starter_ast).includes("null") && !JSON.stringify(k.solution_ast).includes("null"), k.id);
+  // Sans le barreau du milieu, le contrôle refuse le niveau d'écriture qui suit.
+  says((x) => drop(x, "4e-02", "pourboire"), /code-tournant : l'élève doit écrire seul un calcul glissé dans une case, sans l'avoir complété avant/);
+  says((x) => drop(x, "4e-03", "tableau-score"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir complété avant/);
+  says((x) => drop(x, "4e-03", "tableau-score", "guichet-musee"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir lu ni complété avant/);
+  says((x) => drop(x, "5e-01", "chacun-sa-croix"), /danse-crabe : l'élève doit écrire seul deux scripts à la fois/);
+  says((x) => drop(x, "3e-02", "pompes"), /decollage : l'élève doit écrire seul une boîte qui change dans une boucle/);
+  // Un niveau en étapes amène lui-même son idée ; redevenu un niveau ordinaire, il en demande deux d'un coup.
+  says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "echo"); delete k.warmups; delete k.twist; delete k.late; }, /echo : deux idées à écrire pour la première fois dans le même niveau/);
+  // « La case vide » : rien d'autre ne change entre le départ et la solution.
+  says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "haut-parleur"); k.starter_ast.scripts[0].body[0].args.question = "Qui ?"; }, /une à trois cases vides, et rien d'autre ne change/);
+});

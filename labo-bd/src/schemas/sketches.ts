@@ -51,6 +51,8 @@ export const SketchGame = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("dessiner"), pen: Id }),
   /** Une seule case est fausse, et on n'a le droit d'en changer qu'une. */
   z.strictObject({ type: z.literal("dépanner") }),
+  /** Le script est écrit, mais des cases sont vides : on y glisse le bon bloc rond, ou on y écrit le nombre. Les blocs ne bougent pas. */
+  z.strictObject({ type: z.literal("compléter") }),
   /** Un script en pièces détachées : chaque pièce ne sert qu'une fois, et toutes sont réglées. */
   z.strictObject({ type: z.literal("assembler") }),
   /** Des images de la scène en vrac, à ranger d'après le script. `frames` : après combien de blocs chaque image est prise. */
