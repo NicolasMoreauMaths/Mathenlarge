@@ -51,3 +51,5 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Télébenne des Cimes et piste de Givrepic : luges, chalets, neige et sapins enneigés (Holiday Kit), tente, bâche tendue, établi, feu, coffres, seaux, bois et tour de guet (Survival Kit), rempart de glace (Castle Kit) ; pins (Stylized Nature MegaKit) | Kenney ; Quaternius | CC0 |
 | Poissons de la rivière (Animated Fish) | Quaternius | CC0 |
 | Rondins du radeau, perche et fer des cercles (textures Brown Mud Dry et Metal Plate, Poly Haven) | Rob Tuytel | CC0 |
+| Chapitre 6 : navire de Coralie, barques et tonneaux (Pirate Kit) ; machines, tuyaux, grue et pistons de la Grande Balance (Factory Kit) ; colonnes, bordures et statue du sommet interdit (Mini Arena) ; wagon du funiculaire (Train Kit) ; île du Sanctuaire reprise du premier jeu | Kenney | CC0 |
+| Fer des rails et des miroirs, terre et croûte de la vieille plaque (textures Rusty Metal 02, Metal Plate, Brown Mud et Brown Mud Dry, Poly Haven) | Rob Tuytel | CC0 |
