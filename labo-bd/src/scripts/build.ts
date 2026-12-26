@@ -20,7 +20,7 @@ const font = (path: string) => `data:font/woff2;base64,${readFileSync(join(MODUL
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
 /** Le contenu tel qu'il part dans le jeu : sans les solutions. */
-export function shipped(c: Content): Content { return { ...c, arcs: c.arcs.map((a) => ({ ...a, scenes: a.scenes.map((s) => ({ ...s, solution_ast: { scripts: [] }, sketches: s.sketches.map((x) => ({ ...x, solution_ast: { scripts: [] }, game: x.game.type === "piège" ? { ...x.game, x: 0, y: 0 } : x.game.type === "crocheter" ? { ...x.game, answers: [] } : x.game })), challenges: s.challenges.map((x) => ({ ...x, solution_ast: { scripts: [] } })) })) })) }; }
+export function shipped(c: Content): Content { return { ...c, arcs: c.arcs.map((a) => ({ ...a, scenes: a.scenes.map((s) => ({ ...s, solution_ast: { scripts: [] }, sketches: s.sketches.map((x) => ({ ...x, solution_ast: { scripts: [] }, ...(x.warmups ? { warmups: x.warmups.map((w) => ({ ...w, solution_ast: { scripts: [] } })) } : {}), game: x.game.type === "piège" ? { ...x.game, x: 0, y: 0 } : x.game.type === "crocheter" ? { ...x.game, answers: [] } : x.game })), challenges: s.challenges.map((x) => ({ ...x, solution_ast: { scripts: [] } })) })) })) }; }
 function readIcons(): Record<string, string> {
   return Object.fromEntries([...new Set([...Object.values(CONTENT_ICONS), ...UI_ICONS])].map((n) => [n, [...readFileSync(join(MODULES, "@phosphor-icons/core/assets/fill", `${n}-fill.svg`), "utf8").matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(" ")]));
 }

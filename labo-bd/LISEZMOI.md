@@ -75,7 +75,7 @@ Les coordonnées se lisent sur le repère, on ne les dicte pas.
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 72 en tout.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 74 en tout.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -93,8 +93,8 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 | `inventer` | pas de bonne réponse : il invente |
 | `poursuivre` | tour par tour, il devine où l'autre va aller |
 | `viser` | il règle x et y, et tire |
-| `plier` | il replie dans une boucle ce qui se répète |
-| `fabriquer` | il range un motif dans un bloc à lui |
+| `plier` | il range dans une boucle les blocs qui reviennent plusieurs fois de suite |
+| `fabriquer` | il range un groupe de blocs qui revient à plusieurs endroits dans un bloc à lui |
 | `rythmer` | il compose une boucle de batterie, à l'oreille |
 | `interroger` | il donne des nombres à une machine et devine son calcul ou son script |
 | `crocheter` | il lit le script d'une serrure et trouve ce qu'elle attend |
@@ -121,6 +121,30 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 - `audio.json` › `words` : les mots qui ont leur propre bruit quand on les dit (« POUM ! »).
 - `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
 - Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
+
+**Une notion nouvelle arrive par le besoin.** La boucle n'est pas annoncée : l'élève en ressent le manque. Un niveau en étapes (`warmups`) lui fait
+faire un geste une fois, puis deux, avec un bloc tout prêt. Avant la dernière étape, le méchant vole ses blocs (`twist`) : il n'en reste qu'un
+(`stock`), et il faut refaire le geste quinze fois. C'est là que le bloc nouveau arrive (`new_block`).
+
+- `warmups` : une à trois étapes d'échauffement, chacune avec sa mission, sa solution, ses règles et ses indices. La dernière étape est le niveau
+  lui-même. Le bloc nouveau n'est jamais dans la réserve avant elle, et le script de l'étape d'avant est gardé, sauf après un `twist`.
+- `stock` : le nombre de blocs que la réserve donne encore à la dernière étape. Le juge n'y est pour rien : le script long réussirait, mais on ne
+  peut plus l'écrire.
+- Le contrôle du contenu rejoue chaque étape, refuse une réponse qui suffirait déjà pour l'étape suivante et une solution qui ne tient pas dans le
+  stock. Un test vérifie que la première boucle d'un album arrive toujours par un niveau en étapes.
+- **Nouveau pouvoir.** Tout bloc nouveau s'annonce au milieu de l'écran : le bloc, un nom et une phrase (`rules.json` › `sketches.powers`), puis
+  « Je le prends ! ». Un bloc sans nom de pouvoir est refusé.
+
+**On ne réussit pas au hasard.** Quand une réponse se choisit parmi quelques-unes, une erreur coûte un nouveau départ, différent :
+
+- `détective`, `interroger` (à scripts) : deux enquêtes de suite. Le coupable de la première est tiré au sort, celui de la seconde est la réponse
+  du niveau. Les cartes sont remélangées, et l'indice (traces, film, réponses de la machine) est recalculé pour le coupable du moment.
+- `aiguiller` : toute la file sans une erreur, sinon elle repart, remélangée. `ranger` : aucun décompte des cases bien placées, et les cases se
+  remélangent. `stopper` : un mauvais capteur renvoie au bouton. `calculer` : une réponse à choisir fausse renvoie au premier bloc.
+- `plier` dit pourquoi un pliage est refusé : les blocs reviennent, mais plus loin ; pas autant de fois ; ou rien ne se répète. Sa règle montre un
+  petit exemple, avant et après.
+- `intrus`, `réparer`, `assembler`, `câbler`, `dépanner`, `viser` et `piège` gardent leurs essais libres : chaque essai se voit dans la scène, et
+  c'est ainsi qu'on cherche une panne.
 
 ## Téléphone
 

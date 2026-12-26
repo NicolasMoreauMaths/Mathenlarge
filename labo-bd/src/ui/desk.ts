@@ -1,7 +1,7 @@
 // Les tables de jeu des esquisses : la télécommande, l'intrus à barrer, le piège à poser, les suspects, la poursuite.
 // Chacune remplace l'éditeur de blocs dans l'atelier. Le script, lui, reste un vrai script : on le voit s'écrire et se jouer.
 import { menuChoices } from "../engine/blocks/edit.ts";
-import { chase, judge } from "../engine/judge.ts";
+import { chase, judge, pathOf, playCase } from "../engine/judge.ts";
 import { pressed, putTrap, without } from "../engine/sketches.ts";
 import type { Hole } from "../engine/judge.ts";
 import type { Ast, Scene, Script, Sketch, SketchGame, Stmt } from "../schemas/index.ts";
@@ -13,7 +13,7 @@ import type { Game } from "./game.ts";
 import { byFinger, phone } from "./phone.ts";
 import type { Reel } from "./reel.ts";
 import type { StageView } from "./stage.ts";
-import { dialOf, TABLES } from "./tables.ts";
+import { dialOf, suspects, TABLES } from "./tables.ts";
 
 /** Ce que l'atelier attend d'un éditeur, quel qu'il soit. */
 export interface Desk {
@@ -25,6 +25,10 @@ export interface Desk {
   ready?: () => string | null;
   /** Remplace la scène tant qu'on n'a pas lancé. */
   board?: HTMLElement;
+  /** La table répond elle-même à ce lancement : la scène ne se joue pas. */
+  launch?: () => boolean;
+  /** Le film à revoir en ce moment, quand il change d'une manche à l'autre. */
+  film?: () => Ast | null;
 }
 export interface DeskOptions {
   scene: Scene; sketch: Sketch; ast: Ast; stage: StageView; reel: Reel;
@@ -33,6 +37,8 @@ export interface DeskOptions {
   failed: number;
   /** Le but est atteint pendant qu'on pilote : la scène se rejoue en entier. */
   won: () => void;
+  /** Montre le film du moment. */
+  replay?: () => void;
   /** Le gag d'un obstacle. */
   gag: (id: string | undefined, actor?: string) => Promise<void>;
 }
@@ -62,7 +68,8 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
   };
   // `guilty` reste vide : montrer le bloc fautif donnerait la réponse.
   const desk: Desk = Object.defineProperties({ ...base } as Desk, { now: { get: () => ast }, guilty: { configurable: true, get: () => null, set: () => {} } });
-  (TABLES[game.type] as ((t: Parameters<NonNullable<typeof TABLES.plier>>[0], game: SketchGame) => void) | undefined)?.({ g, o, desk, own, actor, name: first.name, script, fit, set, title, lights: base.lights }, game);
+  const table = { g, o, desk, own, actor, name: first.name, script, fit, set, title, lights: base.lights }; let film: Ast | null = null;
+  (TABLES[game.type] as ((t: Parameters<NonNullable<typeof TABLES.plier>>[0], game: SketchGame) => void) | undefined)?.(table, game);
 
   // ── Au volant : chaque ordre s'ajoute au script et se joue aussitôt ──
   if (game.type === "piloter" || game.type === "poursuivre" || game.type === "viser") {
@@ -131,15 +138,11 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
 
   // ── L'enquête : trois scripts, un coupable ──
   if (game.type === "détective") {
-    const letters = "ABC", out = new Set<number>(); let pick = game.scripts.findIndex((a) => same(a, o.ast));
-    plan.classList.add("suspects"); title("Les trois suspects");
-    const choose = (i: number) => { if (o.busy()) return; pick = i; g.cue("block_snap"); set(game.scripts[i]!); mark(); };
-    const cards = game.scripts.map((a, i) => h("section", { class: "suspect", role: "radio", tabindex: 0, "aria-label": `Script ${letters[i]}`, onclick: () => choose(i), onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(i); } } }, h("h3", null, letters[i]!, h("small", null, "Innocent")), script(a)));
-    const mark = () => { cards.forEach((c, i) => { c.setAttribute("aria-checked", String(i === pick)); c.classList.toggle("vu", i === Math.max(0, pick)); c.classList.toggle("innocent", out.has(i)); }); fit(); bar.replaceChildren(h("p", null, icon(pick < 0 ? "hand-pointing" : "magnifying-glass"), pick < 0 ? phone ? "Touche A, B ou C pour lire et accuser." : "Touche le script que tu soupçonnes." : `Tu accuses le script ${letters[pick]}. Lance la scène pour vérifier.`)); };
-    desk.paint = () => { if (!plan.childElementCount) plan.replaceChildren(...cards); fit(); mark(); };
-    desk.lights = (lit) => cards.forEach((c, i) => c.querySelectorAll<HTMLElement>("[data-ref]").forEach((b) => b.classList.toggle("joue", i === pick && lit.has(b.dataset.ref!))));
-    desk.key = (e) => { const i = letters.toLowerCase().indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && !e.ctrlKey && !e.metaKey) { choose(i); return true; } };
-    Object.defineProperty(desk, "guilty", { get: () => null, set: () => { if (pick >= 0) out.add(pick); } });
+    // L'indice change avec le coupable : ses traces de pas, ou son film.
+    const trail = scene.validation_rules.cases[0]!.goals.find((x) => x.type === "path");
+    suspects(table, game.scripts, game.answer, { title: "Les trois suspects", ask: phone ? "Touche A, B ou C pour lire et accuser." : "Touche le script que tu soupçonnes.", chosen: (l) => `Tu accuses le script ${l}. Lance la scène pour vérifier.`,
+      clue: (culprit, again) => { film = culprit; if (game.clue === "traces" && trail?.type === "path") { const c = playCase(scene, culprit, scene.validation_rules.cases[0]!, g.content.rules); stage.tracks(pathOf(c.opening.actors[trail.actor]!, c.events, trail.actor)); } else if (again) setTimeout(() => o.replay?.(), g.calm ? 300 : 900); } });
+    desk.film = () => film;
   }
   return desk;
 

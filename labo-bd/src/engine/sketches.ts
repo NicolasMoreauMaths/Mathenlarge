@@ -4,16 +4,23 @@ import { isDone, type Profile } from "./profile.ts";
 
 /** Le « ~ » relie l'esquisse à sa scène, comme pour un défi. */
 export const sketchId = (of: Pick<Scene, "id">, k: Pick<Sketch, "id">): string => `${of.id}~esquisse-${k.id}`;
-export function sketchScene(of: Scene, k: Sketch): Scene {
+/** Un niveau en étapes compte ses échauffements, puis lui-même. */
+export const stepsOf = (k: Pick<Sketch, "warmups">): number => (k.warmups?.length ?? 0) + 1;
+/** La scène d'une esquisse. `step` : une de ses étapes ; sans lui, la dernière, qui est le niveau lui-même. */
+export function sketchScene(of: Scene, k: Sketch, step: number = stepsOf(k) - 1): Scene {
+  const w = k.warmups?.[step], solution = w?.solution_ast ?? k.solution_ast, rules = w?.validation_rules ?? k.validation_rules;
   return {
     ...of, id: sketchId(of, k), title: k.title, kind: "création", sabotages: [], new_words: [], sketches: [], challenges: [], gags: of.gags,
-    stage: structuredClone(k.stage), available_blocks: k.available_blocks, starter_ast: k.starter_ast, solution_ast: k.solution_ast, unlock: { ...of.unlock, mission: k.mission },
+    // Pendant l'échauffement, le bloc nouveau n'est pas encore là : il arrive à la dernière étape.
+    stage: structuredClone(k.stage), available_blocks: w ? k.available_blocks.filter((b) => b !== k.new_block) : k.available_blocks, starter_ast: k.starter_ast, solution_ast: solution, unlock: { ...of.unlock, mission: w?.mission ?? k.mission },
     // À la télécommande, le temps ne passe que pendant un appui.
-    validation_rules: { ...structuredClone(k.validation_rules), ...(isRemote(k) ? { stops_with_player: true } : {}) }, par_block_count: k.par_block_count,
-    graduated_hints: k.hints.map((text, i) => ({ tier: i + 1, about: "méthode", text, cost: i })),
+    validation_rules: { ...structuredClone(rules), ...(isRemote(k) ? { stops_with_player: true } : {}) }, par_block_count: k.par_block_count,
+    graduated_hints: (w?.hints ?? k.hints).map((text, i) => ({ tier: i + 1, about: "méthode", text, cost: i })),
     verdicts: { success: k.verdicts.success, blocked: k.verdicts.missed, logic_gap: k.verdicts.missed },
   };
 }
+/** Combien de blocs comptés sont déjà posés. `key` : un bloc, ou le nom d'un bloc fabriqué. */
+export function used(ast: Ast, key: string): number { const count = (body: readonly Stmt[]): number => body.reduce((n, x) => n + (x.op === key || x.op === "call_block" && x.args?.block === key ? 1 : 0) + count(x.body ?? []) + count(x.else ?? []), 0); return ast.scripts.filter((x) => !x.locked).reduce((n, x) => n + count(x.body), 0); }
 export const isRemote = (k: Pick<Sketch, "game">): boolean => ["piloter", "poursuivre", "viser"].includes(k.game.type);
 /** Pose l'objet d'un piège quelque part. Modifie la scène, qui n'appartient qu'à ce niveau. */
 export function putTrap(scene: Scene, zone: string, x: number, y: number): void { Object.assign(scene.stage.zones.find((z) => z.id === zone)!, { x, y }); }

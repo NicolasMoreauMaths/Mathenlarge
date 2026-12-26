@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { chase, judge, pathOf, playCase, sameInk } from "../src/engine/judge.ts";
 import { newProfile, readProfile, recordSketch, saveDraft, readDraft, type Profile } from "../src/engine/profile.ts";
 import { launch, newSession, withScript, type Session, type Summary } from "../src/engine/session.ts";
-import { bundle, changes, fold, isRemote, isSketchOpen, leftOver, nextSketch, pieces, pressed, putAnswers, putTrap, sketchId, sketchScene, solvedScene, unfold, without } from "../src/engine/sketches.ts";
+import { bundle, changes, fold, isRemote, isSketchOpen, leftOver, nextSketch, pieces, pressed, putAnswers, putTrap, sketchId, sketchScene, solvedScene, stepsOf, unfold, used, without } from "../src/engine/sketches.ts";
 import { filmed, interrogate, quizOf, still } from "../src/engine/tables.ts";
 import { shipped } from "../src/scripts/build.ts";
 import type { Ast, Scene } from "../src/schemas/index.ts";
@@ -137,4 +137,38 @@ test("un dessin se juge à l'encre, pas au sens du trait", () => {
 test("tri, duel et devinette : la règle tient pour tous les cas, pas seulement le premier", () => {
   for (const id of ["tri-colis", "le-tri", "douze-jetons", "pierre-feuille", "devine", "sonde", "trieuse"]) assert.ok(get(id).s.validation_rules.cases.length >= 2, id);
   const say = (n: number) => sayf(String(n)), nim = (x: Parameters<typeof flag>[1]) => hero(b("repeat", { times: 3 }, { body: [b("ask", { question: "?" }), x] })); loses("douze-jetons", nim(say(1)), nim(say(3)), nim(b("say_for", { text: { op: "answer" }, seconds: 1 })));
+});
+
+test("un niveau en étapes : le bloc nouveau n'arrive qu'à la fin, et chaque étape demande plus que celle d'avant", () => {
+  const staged = all.filter((x) => x.k.warmups); assert.ok(staged.length >= 2, "au moins deux niveaux en étapes");
+  for (const { of, k } of staged) {
+    const n = stepsOf(k), scenes = Array.from({ length: n }, (_, i) => sketchScene(of, k, i)), answers = [...k.warmups!.map((w) => w.solution_ast), k.solution_ast];
+    scenes.forEach((s, i) => {
+      assert.equal(judge(s, answers[i]!, content.rules).outcome, "success", `${k.id}, étape ${i + 1}`); if (i) assert.notEqual(judge(s, answers[i - 1]!, content.rules).outcome, "success", `${k.id} : l'étape ${i} suffit pour l'étape ${i + 1}`);
+      assert.equal(s.available_blocks.includes(k.new_block!), i === n - 1, `${k.id} : le bloc nouveau à l'étape ${i + 1}`); assert.equal(s.id, sketchId(of, k)); assert.equal(s.unlock.mission, i === n - 1 ? k.mission : k.warmups![i]!.mission);
+    });
+    assert.deepEqual(sketchScene(of, k), scenes.at(-1), "sans numéro d'étape, la scène est celle du niveau");
+    // Le stock oblige à changer d'idée : il reste moins de blocs qu'à l'étape d'avant, et bien moins que de gestes à faire.
+    for (const [key, left] of Object.entries(k.stock!)) { assert.equal(used(k.solution_ast, key), left); assert.ok(used(k.warmups!.at(-1)!.solution_ast, key) > left, `${k.id} : le stock ne gêne personne`); }
+    // Le script plat, celui qu'on écrirait sans boucle, atteint le but : seul le stock l'interdit, pas le juge.
+    const own = k.solution_ast.scripts.find((x) => !x.locked)!, loop = own.body.find((x) => x.op === "repeat")!, flat = { scripts: k.solution_ast.scripts.map((x) => (x === own ? { ...x, body: unfold(own.body, own.body.indexOf(loop)) } : x)) };
+    assert.ok(used(flat, Object.keys(k.stock!)[0]!) > Object.values(k.stock!)[0]!); assert.ok(judge(scenes.at(-1)!, flat, content.rules).cases.every((c) => c.outcome === "success"));
+    assert.ok(k.twist && content.casting.cast.some((m) => m.id === k.twist!.who));
+  }
+});
+test("la boucle arrive par le besoin : là où elle est nouvelle, un niveau en étapes passe avant tout autre", () => {
+  let seen = 0;
+  for (const arc of content.arcs) {
+    const first = arc.scenes.flatMap((s) => s.sketches).find((k) => JSON.stringify(k.solution_ast).includes('"op":"repeat"')); if (!first || (content.rules.sketches.basics[arc.level] ?? []).includes("repeat")) continue;
+    seen++; assert.equal(first.new_block, "repeat", arc.id); assert.ok(first.warmups && first.twist && first.stock, `${arc.id} : « ${first.title} » utilise une boucle sans l'avoir amenée`);
+  }
+  assert.ok(seen >= 2);
+});
+test("chaque bloc nouveau a son nom de pouvoir, et le contrôle refuse les étapes bancales", () => {
+  for (const { k } of all) if (k.new_block) assert.ok(content.rules.sketches.powers[k.new_block], k.new_block);
+  type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), lvl = (x: Bank) => (x.scene("5e-02") as any).sketches[0];
+  says((x) => { delete x.rules.sketches.powers.repeat; }, /arrive comme un pouvoir/); says((x) => { delete lvl(x).warmups; }, /demandent des étapes/);
+  says((x) => { const k = lvl(x); k.warmups[1].solution_ast = structuredClone(k.solution_ast); }, /n'arrive qu'à la dernière étape/); says((x) => { const k = lvl(x), own = k.solution_ast.scripts[0]; own.body = [own.body[0].body[0], ...own.body]; }, /stock de « un bond »/);
+  says((x) => { lvl(x).twist.who = "personne"; }, /personnage inconnu/); says((x) => { lvl(x).warmups[0].validation_rules.cases[0].goals[0].zone = "drapeau-2"; }, /étape 1/);
+  const shippedLvl = shipped(content).arcs.flatMap((a) => a.scenes).flatMap((s) => s.sketches).find((k) => k.warmups)!; assert.ok(shippedLvl.warmups!.every((w) => !w.solution_ast.scripts.length), "les solutions des étapes ne partent pas avec le jeu");
 });
