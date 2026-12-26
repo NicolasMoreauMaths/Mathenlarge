@@ -59,14 +59,18 @@ function folding(t: Table, block: string | null): void {
     const n = countBlocks(desk.now), one = pick && pick[0] === pick[1] ? body()[pick[0]] : null; size.textContent = `${n} / ${plural(most, "bloc")}`; size.classList.toggle("trop", n > most);
     desk.plan.querySelectorAll<HTMLElement>(`[data-script="${id}"] > .tronc > .s`).forEach((b, i) => { const on = !!pick && i >= pick[0] && i <= pick[1]; b.classList.toggle("motif", on); b.classList.toggle("motif-debut", on && i === pick![0]); b.classList.toggle("motif-fin", on && i === pick![1]); });
     const again = countBlocks(desk.now) !== countBlocks(start) && button("Tout déplier", () => { g.cue("block_trash"); swap(structuredClone(start)); }, { icon: "arrow-counter-clockwise", cls: "plat" });
-    desk.bar.replaceChildren(...[size, !pick ? h("p", null, icon("hand-pointing"), "Touche le début du motif.") : one?.op === "repeat" && !block ? button("Déplier cette boucle", () => { g.cue("block_trash"); swap(unfold(body(), pick![0])); }, { icon: "arrows-clockwise", look: "jaune" })
-      : h("div", { class: "pliage" }, block ? button(tidyText(`Fabriquer « ${block} »`), make, { icon: "wrench", look: "jaune" }) : [dialOf({ label: "Nombre de tours", min: 2, max: 12, value: times, tick: () => g.cue("dial_tick"), changed: (n) => { times = n; } }).el, h("span", null, "fois"), button("Plier", make, { icon: "corners-in", look: "jaune" })]), again].filter((x): x is HTMLElement => !!x));
+    desk.bar.replaceChildren(...[size, !pick ? h("p", null, icon(n <= most && again ? "check-circle" : "hand-pointing"), n <= most && again ? "Ça tient ! Lance la scène pour vérifier que rien n'a changé." : block ? "Touche le premier bloc du groupe qui revient." : "Cherche des blocs qui reviennent de suite. Touche le premier.") : one?.op === "repeat" && !block ? button("Déplier cette boucle", () => { g.cue("block_trash"); swap(unfold(body(), pick![0])); }, { icon: "arrows-clockwise", look: "jaune" })
+      : h("div", { class: "pliage" }, block ? button(tidyText(`Fabriquer « ${block} »`), make, { icon: "wrench", look: "jaune" }) : [dialOf({ label: "Nombre de tours", min: 2, max: 12, value: times, tick: () => g.cue("dial_tick"), changed: (n) => { times = n; } }).el, h("span", null, phone ? "fois" : "fois de suite"), button("Plier", make, { icon: "corners-in", look: "jaune" })]), again].filter((x): x is HTMLElement => !!x));
   };
   const miss = (text: string) => { g.cue("block_bad"); g.toast(text, { cls: "alerte" }); desk.plan.querySelectorAll(".motif").forEach((b) => { b.classList.remove("tremble"); void (b as HTMLElement).offsetWidth; b.classList.add("tremble"); }); };
   function make(): void {
     const [a, b] = pick!; if (o.busy()) return;
     if (block) { if (desk.now.scripts.some((s) => s.hat.op === "define_block")) { miss("Tu as déjà fabriqué ce bloc. Déplie tout pour en faire un autre."); return; } if (a === b) { miss("Un bloc tout seul ? Choisis un morceau plus long : touche son début, puis sa fin."); return; } const r = bundle(desk.now, a, b, block); if (!r) { miss("Ce morceau ne revient nulle part ailleurs. Cherche encore."); return; } g.cue("stamp"); swap(r); flash("call_block"); return; }
-    const r = fold(body(), a, b, times); if (!r) { miss(`Ce motif ne revient pas ${times} fois de suite. Relis ce qui vient juste après lui.`); return; }
+    const r = fold(body(), a, b, times); if (!r) {
+      // Le piège classique : des blocs qui reviennent, mais plus loin. Une boucle ne répète que ce qui se suit.
+      const all = body(), L = b - a + 1, motif = JSON.stringify(all.slice(a, b + 1)), next = JSON.stringify(all.slice(b + 1, b + 1 + L)) === motif, later = all.some((_, i) => i > b + 1 && JSON.stringify(all.slice(i, i + L)) === motif);
+      const these = L === 1 ? "Ce bloc revient" : "Ces blocs reviennent";
+      miss(next ? `${these} bien juste après, mais pas ${times} fois de suite. Recompte.` : later ? `${these}, mais plus loin : il y a autre chose entre deux. Une boucle répète sans rien entre. Agrandis ton groupe !` : `Juste après ${L === 1 ? "ce bloc" : "ces blocs"}, le script ne refait pas la même chose. Compare bloc par bloc.`); return; }
     g.cue("stamp"); swap(r); flash("repeat");
   }
   const flash = (op: string) => { for (const b of desk.plan.querySelectorAll<HTMLElement>(`[data-op="${op}"]`)) { b.classList.add("pose"); const c = centre(b); spark(overlay(), c.x, c.y, 110); } };
@@ -92,19 +96,19 @@ function rhythm(t: Table, game: Play<"rythmer">): void {
 // ── La boîte noire ──
 const SIGNS = [["add", "+"], ["subtract", "−"], ["multiply", "×"]] as const;
 function blackBox(t: Table, game: Play<"interroger">): void {
-  const { g, o, desk, own, set } = t, id = own(o.scene.starter_ast).id, memory = !!game.scripts, laps = Number(own(game.machine).body.find((s) => s.op === "repeat")?.args?.times ?? 9), seen: string[] = [], log = h("ol", { class: "journal", "aria-live": "polite" }), field = h("output", { class: "ecran-table" }), palette = own(game.machine).body[0]!; let v = "", asking = false;
+  const { g, o, desk, own, set } = t, id = own(o.scene.starter_ast).id, memory = !!game.scripts; let machine = game.machine; const laps = Number(own(game.machine).body.find((s) => s.op === "repeat")?.args?.times ?? 9), seen: string[] = [], log = h("ol", { class: "journal", "aria-live": "polite" }), field = h("output", { class: "ecran-table" }), palette = own(game.machine).body[0]!; let v = "", asking = false;
   const show = () => { field.replaceChildren(h("span", null, v || " "), h("i", { class: "curseur" })); };
   const press = (k: string) => { if (o.busy()) return; g.cue("dial_tick"); v = typed(v, k, 3); show(); };
   const test = () => {
     if (o.busy() || asking) return; if (v === "" || v === "−") { g.cue("block_bad"); g.toast("Tape d'abord un nombre.", { cls: "alerte" }); return; }
     if (memory && seen.length >= laps) { seen.length = 0; log.replaceChildren(); g.toast("La machine a tout oublié : on repart de zéro."); }
-    const n = String(num(v)); seen.push(n); asking = true; const { out, tape, skip } = interrogate(o.scene, game.machine, memory ? seen : [n], g.content.rules); v = ""; show(); g.cue("machine");
+    const n = String(num(v)); seen.push(n); asking = true; const { out, tape, skip } = interrogate(o.scene, machine, memory ? seen : [n], g.content.rules); v = ""; show(); g.cue("machine");
     const row = h("li", null, h("b", null, minus(n)), icon("arrow-right"), h("b", { class: "sorti" }, "?")); log.append(row); log.scrollTop = log.scrollHeight;
     o.reel.play(tape, { ...(memory && skip ? { skip } : {}), scripts: new Set([id]), done: () => { asking = false; row.querySelector(".sorti")!.textContent = minus(out); row.classList.add("neuf"); g.cue("gesture_ok"); } });
   };
   desk.reserve.className = "reserve pupitre"; desk.reserve.append(h("h2", null, h("img", { src: tool("tiroir"), alt: "" }), "Tes essais"), log, field, keypad({ negative: true, press, ok: { label: "Essayer", act: test } })); show();
   desk.key = (e) => { if (hidden(e) || o.busy()) return; if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { test(); return true; } const k = physical(e, false, true); if (k) { press(k); return true; } };
-  if (game.scripts) { suspects(t, game.scripts, "Trois scripts possibles", "Quel script fait ça ? Teste, puis choisis."); return; }
+  if (game.scripts) { suspects(t, game.scripts, game.scripts.findIndex((a) => JSON.stringify(a) === JSON.stringify(game.machine)), { title: "Trois scripts possibles", ask: "Quel script est caché dans la machine ? Teste-la, puis choisis.", chosen: (l) => `Tu as choisi le script ${l}. Lance pour vérifier.`, clue: (c, again) => { machine = c; seen.length = 0; log.replaceChildren(); if (again) o.stage.snap(openingView(o.scene, o.scene.validation_rules.cases[0]!)); } }); return; }
 
   // L'idée de l'élève : une opération et un nombre par étape.
   const from = (own(desk.now).body[1]?.args?.text ?? null) as Expr, back: { op: string; by: number | "réponse" }[] = []; for (let e = from; isNode(e) && e.op !== "answer"; e = e.args!.a ?? null) back.unshift({ op: e.op, by: isNode(e.args!.b ?? null) ? "réponse" : Number(e.args!.b ?? 0) });
@@ -120,16 +124,42 @@ function blackBox(t: Table, game: Play<"interroger">): void {
   desk.ready = () => (steps.some((s) => !s.op) ? "Règle d'abord ton calcul : une opération et un nombre." : null);
 }
 
-/** Trois scripts côte à côte : un seul est le bon. */
-function suspects(t: Table, scripts: readonly Ast[], name: string, ask: string): void {
-  const { g, o, desk, own, set } = t, letters = "ABC", out = new Set<number>(), twin = (a: Ast, b: Ast) => JSON.stringify(own(a)) === JSON.stringify(own(b)); let pick = scripts.findIndex((a) => twin(a, desk.now));
-  desk.plan.classList.add("suspects"); t.title(name);
-  const choose = (i: number) => { if (o.busy()) return; pick = i; g.cue("block_snap"); set(scripts[i]!); mark(); };
-  const cards = scripts.map((a, i) => h("section", { class: "suspect", role: "radio", tabindex: 0, "aria-label": `Script ${letters[i]}`, onclick: () => choose(i), onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(i); } } }, h("h3", null, letters[i]!, h("small", null, "Raté")), t.script(a)));
-  const mark = () => { cards.forEach((c, i) => { c.setAttribute("aria-checked", String(i === pick)); c.classList.toggle("vu", i === Math.max(0, pick)); c.classList.toggle("innocent", out.has(i)); }); t.fit(); desk.bar.replaceChildren(h("p", null, icon(pick < 0 ? "hand-pointing" : "magnifying-glass"), pick < 0 ? ask : `Tu as choisi le script ${letters[pick]}. Lance pour vérifier.`)); };
-  desk.paint = () => { if (!desk.plan.contains(cards[0]!)) desk.plan.replaceChildren(...cards); mark(); };
-  desk.lights = (lit) => { if (o.busy()) cards.forEach((c, i) => c.querySelectorAll<HTMLElement>("[data-ref]").forEach((b) => b.classList.toggle("joue", i === pick && lit.has(b.dataset.ref!)))); };
-  desk.ready = () => (scripts.some((a) => twin(a, desk.now)) ? null : "Choisis d'abord un script : A, B ou C."); Object.defineProperty(desk, "guilty", { configurable: true, get: () => null, set: () => { if (pick >= 0) out.add(pick); } });
+/** Pour les robots d'essai seulement : ils laissent ce mot dans la mémoire du navigateur, et la table leur dit alors où est quoi. */
+const probe = typeof localStorage !== "undefined" && !!localStorage.getItem("test");
+const turned = <T,>(a: readonly T[]): T[] => [...a.slice(1), a[0]!];
+const shuffled = <T,>(all: readonly T[]): T[] => { const a = [...all]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k]!, a[i]!]; } return a; };
+/**
+ * Trois scripts côte à côte, un seul coupable. On ne gagne pas en accusant au hasard : il y a plusieurs enquêtes de suite, le coupable change
+ * de l'une à l'autre, les scripts changent de place, et une seule erreur fait tout recommencer. La dernière enquête est celle du niveau : c'est
+ * elle que la scène vérifie. `clue` montre l'indice laissé par le coupable du moment.
+ */
+export function suspects(t: Table, scripts: readonly Ast[], answer: number, w: { title: string; ask: string; chosen: (letter: string) => string; rounds?: number; clue?: (culprit: Ast, again: boolean) => void; failed?: () => void }): void {
+  const { g, o, desk, set } = t, words = g.content.rules.sketches.slips, letters = "ABC", rounds = w.rounds ?? 2, others = scripts.map((_, i) => i).filter((i) => i !== answer);
+  let round = 0, culprit = answer, order: number[] = [], pick = -1, cards: HTMLElement[] = [], stale = false;
+  const dots = h("div", { class: "fil-ordi", "aria-hidden": "true" }, Array.from({ length: rounds }, () => h("i")));
+  const choose = (k: number) => { if (o.busy()) return; pick = k; g.cue("block_snap"); set(scripts[k]!); mark(); };
+  const mark = () => {
+    cards.forEach((c, at) => { c.setAttribute("aria-checked", String(order[at] === pick)); c.classList.toggle("vu", pick < 0 ? at === 0 : order[at] === pick); }); t.fit(); [...dots.children].forEach((x, i) => x.classList.toggle("plein", i < round));
+    desk.bar.replaceChildren(...(rounds > 1 ? [h("b", { class: "manche" }, `${round + 1}/${rounds}`), dots] : []), h("p", null, icon(pick < 0 ? "hand-pointing" : "magnifying-glass"), pick < 0 ? w.ask : w.chosen(letters[order.indexOf(pick)]!)));
+  };
+  /** Une nouvelle enquête : un coupable, et des scripts rangés autrement. */
+  function open(again: boolean): void {
+    // Après une erreur, le coupable n'est jamais le même qu'à l'enquête d'avant.
+    const free = others.filter((i) => !again || i !== culprit), from = free.length ? free : others; culprit = round === rounds - 1 ? answer : from[Math.floor(Math.random() * from.length)]!; const before = order.join(); order = shuffled(scripts.map((_, i) => i)); if (again && order.join() === before) order = turned(order); pick = -1; if (probe) desk.plan.dataset.coupable = String(culprit); set(o.scene.starter_ast);
+    cards = order.map((k, at) => h("section", { class: "suspect", role: "radio", tabindex: 0, "data-k": probe ? k : null, "aria-label": `Script ${letters[at]}`, onclick: () => choose(k), onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(k); } } }, h("h3", null, letters[at]!), t.script(scripts[k]!)));
+    desk.plan.replaceChildren(...cards); w.clue?.(scripts[culprit]!, again); mark();
+  }
+  desk.paint = () => { desk.plan.classList.add("suspects"); t.title(w.title); if (stale) { stale = false; open(true); return; } if (!cards.length) open(false); else { if (!desk.plan.contains(cards[0]!)) desk.plan.replaceChildren(...cards); mark(); } };
+  desk.lights = (lit) => { if (o.busy()) cards.forEach((c, at) => c.querySelectorAll<HTMLElement>("[data-ref]").forEach((b) => b.classList.toggle("joue", order[at] === pick && lit.has(b.dataset.ref!)))); };
+  desk.ready = () => (pick < 0 ? "Choisis d'abord un script : A, B ou C." : null);
+  // Avant la dernière enquête, c'est la table qui répond : la scène, elle, ne connaît que le coupable du niveau.
+  desk.launch = () => {
+    if (round === rounds - 1) return false; const right = pick === culprit; g.cue(right ? "gesture_ok" : "block_bad");
+    if (right) { o.stage.shout("BIEN VU !"); round++; } else round = 0; g.toast(tidyText(right ? words.twice : words.again), { cls: right ? "" : "alerte", ms: 5200 }); open(true); return true;
+  };
+  const key = desk.key; desk.key = (e) => { const i = letters.toLowerCase().indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && i < order.length && !e.ctrlKey && !e.metaKey && !hidden(e) && !o.busy()) { choose(order[i]!); return true; } return key(e); };
+  // Une accusation ratée à la dernière enquête : on reprend tout, avec un autre coupable.
+  Object.defineProperty(desk, "guilty", { configurable: true, get: () => null, set: () => { round = 0; stale = true; w.failed?.(); } });
 }
 
 // ── La serrure ──
@@ -152,7 +182,9 @@ function computer(t: Table): void {
   const pad = keypad({ negative: true, press, ok: { label: "Valider", act: () => { if (v && v !== "−") say(String(num(v))); } } }), two = [true, false].map((b) => button(b ? "Vrai" : "Faux", () => say(b), { look: b ? "vert" : "rouge", big: true })), names = choices.map((x) => button(tidyText(x), () => say(x), { look: "jaune", big: true }));
   function say(a: string | boolean): void {
     const q = quiz[i]; if (!q || o.busy() || rest) return; const ok = typeof a === "boolean" || typeof q.answer === "boolean" ? a === q.answer : alike(a, q.answer);
-    if (!ok) { g.cue("block_bad"); v = ""; show(); zone.classList.remove("tremble"); void zone.offsetWidth; zone.classList.add("tremble"); g.toast(tidyText(q.kind === "test" ? words.test : q.kind === "say" ? words.say : op(q.ref) === "set_variable" ? words.set : words.change), { cls: "alerte" }); return; }
+    if (!ok) { g.cue("block_bad"); v = ""; show(); zone.classList.remove("tremble"); void zone.offsetWidth; zone.classList.add("tremble"); const guess = q.kind === "test" || wordy, why = q.kind === "test" ? words.test : q.kind === "say" ? words.say : op(q.ref) === "set_variable" ? words.set : words.change;
+      // Une réponse à choisir se devine : une erreur, et on reprend au premier bloc. Un nombre à taper, lui, se retente.
+      g.toast(tidyText(guess && i > 0 ? `${why} ${words.first}` : why), { cls: "alerte", ms: 5600 }); if (guess && i > 0) { i = 0; [...trail.children].forEach((x) => x.classList.remove("plein")); next(); } return; }
     g.cue("gesture_ok"); const b = desk.plan.querySelector(`[data-ref="${q.ref}"] > .mots`); if (b) { const p = centre(b); spark(overlay(), p.x, p.y, 90, "eclair"); } trail.children[i]!.classList.add("plein"); i++; v = "";
     if (i < quiz.length) next(); else { rest = true; desk.lights(new Set()); setTimeout(() => { if (o.busy()) return; g.toast(words.done); o.won(); i = 0; rest = false; [...trail.children].forEach((x) => x.classList.remove("plein")); }, g.calm ? 200 : 700); }
   }
@@ -168,14 +200,14 @@ function computer(t: Table): void {
 
 // ── Le tri ──
 function sorter(t: Table, game: Play<"aiguiller">): void {
-  const { g, o, desk } = t, cases = o.scene.validation_rules.cases, ast = o.scene.starter_ast; let line = cases.map((_, i) => i), moving = false; const label = h("b", { class: "arrivant" }), left = h("div", { class: "fil-ordi", "aria-hidden": "true" }, cases.map(() => h("i")));
+  const { g, o, desk } = t, words = g.content.rules.sketches.slips, cases = o.scene.validation_rules.cases, ast = o.scene.starter_ast; let line = cases.map((_, i) => i), moving = false; const label = h("b", { class: "arrivant" }), left = h("div", { class: "fil-ordi", "aria-hidden": "true" }, cases.map(() => h("i")));
   desk.bar.append(label, left);
   const pins = game.routes.map((id) => { const z = o.scene.stage.zones.find((x) => x.id === id)!, el: HTMLButtonElement = h("button", { type: "button", class: "cible route", "aria-label": `Envoyer vers : ${z.name}`, onclick: (e: Event) => { e.stopPropagation(); send(id, el); } }); o.stage.pin(el, z.x, z.y, z.w + 34, z.h + 34); return el; });
   const show = () => { const c = cases[line[0]!]!; label.textContent = g.text(c.label); label.classList.remove("neuf"); void label.offsetWidth; label.classList.add("neuf"); o.stage.snap(openingView(o.scene, c)); [...left.children].forEach((x, i) => x.classList.toggle("plein", i < cases.length - line.length)); };
   function send(id: string, el: HTMLElement): void {
     if (o.busy() || moving) return; const c = cases[line[0]!]!, goal = c.goals.find((x) => x.type === "in_zone" && x.actor === game.who)!, right = goal.type === "in_zone" && goal.zone === id; moving = true; g.cue("dial_tick"); el.classList.remove("appui"); void el.offsetWidth; el.classList.add("appui"); el.classList.add(right ? "juste" : "faux");
     const r = playCase(o.scene, ast, c, g.content.rules);
-    o.reel.play(r, { done: () => { el.classList.remove("juste", "faux"); if (right) { g.cue("gesture_ok"); o.stage.shout(["OUI !", "PILE !", "TOC !", "BIEN VU !"][line.length % 4]!); line = line.slice(1); } else { g.cue("block_bad"); g.toast(tidyText(g.text(goal.feedback)), { cls: "alerte", ms: 5200 }); line = [...line.slice(1), line[0]!]; }
+    o.reel.play(r, { done: () => { el.classList.remove("juste", "faux"); if (right) { g.cue("gesture_ok"); o.stage.shout(["OUI !", "PILE !", "TOC !", "BIEN VU !"][line.length % 4]!); line = line.slice(1); } else { g.cue("block_bad"); const begun = line.length < cases.length; g.toast(tidyText(begun ? `${g.text(goal.feedback)} ${words.line}` : g.text(goal.feedback)), { cls: "alerte", ms: 5600 }); line = shuffled(cases.map((_, i) => i)); if (line[0] === cases.indexOf(c)) line = turned(line); }
       setTimeout(() => { moving = false; if (o.busy()) return; if (line.length) show(); else { line = cases.map((_, i) => i); o.won(); } }, g.calm ? 200 : right ? 750 : 1500); } });
   }
   desk.paint = () => { desk.plan.replaceChildren(t.script(ast)); t.fit(); if (!o.busy()) { moving = false; show(); } };
@@ -217,15 +249,16 @@ function cables(t: Table): void {
 function strip(t: Table, game: Play<"ranger">): void {
   const { g, o, desk } = t, words = g.content.rules.sketches.slips, ast = o.scene.starter_ast, c = judge(o.scene, ast, g.content.rules).cases[0]!, tape = pace({ opening: c.opening, events: c.events }), n = game.frames.length, order: number[] = [];
   // Un mélange qui ne laisse aucune image à sa place, toujours le même pour ce joueur.
-  const turn = 1 + (g.profile.seed % (n - 1)), mixed = Array.from({ length: n }, (_, i) => (i + turn) % n); if (n > 3 && g.profile.seed % 2) [mixed[0], mixed[2]] = [mixed[2]!, mixed[0]!];
+  const turn = 1 + (g.profile.seed % (n - 1)); let mixed = Array.from({ length: n }, (_, i) => (i + turn) % n); if (n > 3 && g.profile.seed % 2) [mixed[0], mixed[2]] = [mixed[2]!, mixed[0]!];
   const views = momentsOf(ast, tape, game.frames).map((i) => { const p = still(tape, i), s = new StageView(g, o.scene, p.view); s.grid = false; return { s, p }; });
-  const cards = mixed.map((k) => h("button", { type: "button", class: "case-vrac", "aria-label": "Une case de la planche", onclick: () => { if (o.busy() || rest) return; const i = order.indexOf(k); if (i >= 0) { order.splice(i, 1); g.cue("block_trash"); } else { order.push(k); g.cue("page_turn"); } mark(); if (order.length === n) check(); } }, views[k]!.s.el, h("b"))); let rest = false;
-  const mark = () => { cards.forEach((el, i) => { const at = order.indexOf(mixed[i]!); el.classList.toggle("placee", at >= 0); el.querySelector(":scope > b")!.textContent = at < 0 ? "" : String(at + 1); }); desk.bar.replaceChildren(h("p", null, icon("hand-pointing"), order.length ? `Et la case n° ${Math.min(n, order.length + 1)} ?` : "Quelle case arrive en premier ?")); };
+  const cards = views.map((_, k) => h("button", { type: "button", class: "case-vrac", "data-k": probe ? k : null, "aria-label": "Une case de la planche", onclick: () => { if (o.busy() || rest) return; const i = order.indexOf(k); if (i >= 0) { order.splice(i, 1); g.cue("block_trash"); } else { order.push(k); g.cue("page_turn"); } mark(); if (order.length === n) check(); } }, views[k]!.s.el, h("b"))); let rest = false;
+  const mark = () => { cards.forEach((el, k) => { const at = order.indexOf(k); el.classList.toggle("placee", at >= 0); el.querySelector(":scope > b")!.textContent = at < 0 ? "" : String(at + 1); }); desk.bar.replaceChildren(h("p", null, icon("hand-pointing"), order.length ? `Et la case n° ${Math.min(n, order.length + 1)} ?` : "Quelle case arrive en premier ?")); };
   const check = () => {
     rest = true; const good = order.filter((k, i) => k === i).length; if (good === n) { g.cue("gesture_ok"); setTimeout(() => { if (o.busy()) return; g.toast(words.strip); order.length = 0; rest = false; o.won(); }, g.calm ? 200 : 800); return; }
-    g.cue("block_bad"); g.toast(good ? `${plural(good, "case")} à la bonne place sur ${n}. Relis le script, et recommence.` : "Aucune case n'est à sa place. Reprends le script depuis le début.", { cls: "alerte" }); setTimeout(() => { order.length = 0; rest = false; mark(); }, g.calm ? 300 : 1100);
+    // On ne dit pas combien de cases sont bien placées, et elles changent de place : sinon, on finirait par trouver sans lire le script.
+    g.cue("block_bad"); g.toast(tidyText(words.order), { cls: "alerte", ms: 5600 }); setTimeout(() => { order.length = 0; rest = false; for (let tries = 0; tries < 30; tries++) { mixed = shuffled(mixed); if (!mixed.some((k, i) => k === i)) break; } if (mixed.some((k, i) => k === i)) mixed = turned(Array.from({ length: n }, (_, i) => i)); deal(); mark(); }, g.calm ? 300 : 1100);
   };
-  desk.board = h("div", { class: "planche-vrac", style: { "--cases": n } }, cards); desk.paint = () => { desk.plan.replaceChildren(t.script(ast)); t.fit(); mark(); requestAnimationFrame(() => views.forEach(({ s, p }) => s.hold(p))); };
+  const board = h("div", { class: "planche-vrac", style: { "--cases": n } }), deal = () => board.replaceChildren(...mixed.map((k) => cards[k]!)); deal(); desk.board = board; desk.paint = () => { desk.plan.replaceChildren(t.script(ast)); t.fit(); mark(); requestAnimationFrame(() => views.forEach(({ s, p }) => s.hold(p))); };
   const close = desk.close; desk.close = () => { close(); views.forEach(({ s }) => s.destroy()); };
 }
 
@@ -247,7 +280,9 @@ function stopIt(t: Table, game: Play<"stopper">): void {
     setTimeout(() => { if (o.busy()) return; if ((last && good) || fails >= (last ? 2 : 3)) { sensor = true; g.toast(tidyText(good ? words.lucky : words.tired), { ms: 5600 }); o.stage.snap(openingView(o.scene, o.scene.validation_rules.cases[0]!)); desk.paint(); } else rest(); }, g.calm ? 300 : 1100);
   }
   const root = () => desk.plan.closest(".ecran-atelier"), manual = () => { desk.reserve.replaceChildren(h("h2", null, "Arrête-le !"), info, text, red); desk.plan.replaceChildren(t.script(blank)); t.fit(); desk.bar.replaceChildren(h("p", null, icon("hand-pointing"), phone ? "Le capteur, c'est ton doigt." : "Clique, ou appuie sur Espace.")); label(); };
-  let choosing = false; desk.reserve.className = "reserve pupitre stoppeur";
-  desk.paint = () => { root()?.classList.toggle("a-lancer", sensor); if (!sensor) { manual(); rest(); return; } if (!choosing) { choosing = true; suspects(t, game.scripts, "Trois capteurs", "Quel capteur arrête la machine au bon endroit ?"); const cards = desk.paint; desk.paint = () => { root()?.classList.add("a-lancer"); cards(); }; } desk.paint(); };
+  let cards: (() => void) | null = null; desk.reserve.className = "reserve pupitre stoppeur"; const name = desk.tabs.firstElementChild?.textContent ?? "";
+  // Un mauvais capteur ne s'élimine pas en essayant les deux autres : on reprend le bouton en main, pour bien regarder où il faut s'arrêter.
+  const paint = () => { root()?.classList.toggle("a-lancer", sensor); if (!sensor) { desk.plan.classList.remove("suspects"); t.title(name); manual(); rest(); return; } if (!cards) { suspects(t, game.scripts, game.answer, { title: "Trois capteurs", ask: "Quel capteur arrête la machine au bon endroit ?", chosen: (l) => `Tu as choisi le capteur ${l}. Lance pour vérifier.`, rounds: 1, failed: () => { sensor = false; round = 0; fails = 0; g.toast(tidyText(words.sensor), { cls: "alerte", ms: 5600 }); } }); cards = desk.paint; desk.paint = paint; } cards(); };
+  desk.paint = paint;
   desk.key = (e) => { if ((e.key === " " || e.key === "Enter") && !sensor && !o.busy() && !hidden(e)) { if (!e.repeat) hit(); return true; } }; const close = desk.close; desk.close = () => { live = false; cancelAnimationFrame(raf); close(); };
 }

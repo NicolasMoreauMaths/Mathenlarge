@@ -107,7 +107,7 @@
       "idea": "« Ajouter à x » décale de côté. Avec un nombre négatif, on part vers la gauche.",
       "grid": true,
       "stage": {
-        "backdrop": "gymnase",
+        "backdrop": "portique",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
         "actors": [
           {
@@ -317,12 +317,221 @@
   ],
   "5e-02-distributeur": [
     {
+      "id": "echauffement",
+      "game": {"type": "programmer"},
+      "title": "L'échauffement",
+      "mission": "Le tapis vert est à 15 bonds, et il ne te reste qu'un seul bloc « un bond ». Trouve une solution !",
+      "new_block": "repeat",
+      "idea": "Pour refaire 15 fois la même chose, pas besoin de 15 blocs : une boucle, et un seul bloc dedans.",
+      "warmups": [
+        {
+          "mission": "Échauffement ! Fais faire un bond à {hero}, jusqu'au premier drapeau.",
+          "cheer": "Un bond, un bloc. Jusque-là, tout va bien !",
+          "solution_ast": {
+            "scripts": [
+              {"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "call_block", "args": {"block": "un bond"}}]},
+              {
+                "id": "hero-bond",
+                "actor": "hero",
+                "hat": {"op": "define_block", "args": {"block": "un bond"}},
+                "body": [{"op": "change_y", "args": {"dy": 40}}, {"op": "change_x", "args": {"dx": 28}}, {"op": "change_y", "args": {"dy": -40}}],
+                "locked": true
+              }
+            ]
+          },
+          "validation_rules": {
+            "time_limit": 30,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "La scène telle qu'elle est",
+                "setup": {},
+                "goals": [{"type": "in_zone", "actor": "hero", "zone": "drapeau-1", "feedback": "{hero} ne s'arrête pas sur le premier drapeau."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["call_block"], "min": 1, "feedback": "Il faut au moins un bond."}]
+          },
+          "hints": ["Le bloc « un bond » attend dans la réserve. Accroche-le sous le chapeau jaune, puis lance la scène."]
+        },
+        {
+          "mission": "Encore ! Deux bonds, jusqu'au deuxième drapeau.",
+          "cheer": "Deux bonds, deux blocs. Et s'il en fallait quinze ?",
+          "solution_ast": {
+            "scripts": [
+              {
+                "id": "hero-script",
+                "actor": "hero",
+                "hat": {"op": "when_flag"},
+                "body": [{"op": "call_block", "args": {"block": "un bond"}}, {"op": "call_block", "args": {"block": "un bond"}}]
+              },
+              {
+                "id": "hero-bond",
+                "actor": "hero",
+                "hat": {"op": "define_block", "args": {"block": "un bond"}},
+                "body": [{"op": "change_y", "args": {"dy": 40}}, {"op": "change_x", "args": {"dx": 28}}, {"op": "change_y", "args": {"dy": -40}}],
+                "locked": true
+              }
+            ]
+          },
+          "validation_rules": {
+            "time_limit": 30,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "La scène telle qu'elle est",
+                "setup": {},
+                "goals": [{"type": "in_zone", "actor": "hero", "zone": "drapeau-2", "feedback": "{hero} ne s'arrête pas sur le deuxième drapeau."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["call_block"], "min": 2, "feedback": "Un bloc fait un seul bond."}]
+          },
+          "hints": ["Un bloc « un bond » fait un seul bond. Il t'en faut un deuxième, juste dessous."]
+        }
+      ],
+      "twist": {"who": "rature", "text": "Quinze bonds jusqu'au tapis ? Hi hi ! J'ai chipé tes blocs « un bond ». Il ne t'en reste qu'un !", "word": "CHIPÉ !"},
+      "stock": {"un bond": 1},
+      "stage": {
+        "backdrop": "gymnase",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -210,
+            "y": -100,
+            "direction": 90,
+            "costume": "héros",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -232,
+            "y": -40,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "rature",
+            "name": "Rature",
+            "sprite": "rature",
+            "x": 150,
+            "y": -30,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "alerte"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {
+            "id": "drapeau-1",
+            "name": "Premier drapeau",
+            "art": "5e-06-ronde/depart",
+            "kind": "floor",
+            "x": -182,
+            "y": -100,
+            "w": 30,
+            "h": 30,
+            "state": "off",
+            "hazard": false
+          },
+          {
+            "id": "drapeau-2",
+            "name": "Deuxième drapeau",
+            "art": "5e-06-ronde/depart",
+            "kind": "floor",
+            "x": -154,
+            "y": -100,
+            "w": 30,
+            "h": 30,
+            "state": "off",
+            "hazard": false
+          },
+          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "goal", "x": 210, "y": -100, "w": 50, "h": 40, "state": "off", "hazard": false}
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {"id": "plante-1", "when": {"type": "touch", "actor": "hero", "zone": "drapeau-1"}, "do": [{"type": "zone", "zone": "drapeau-1", "state": "on"}]},
+          {"id": "plante-2", "when": {"type": "touch", "actor": "hero", "zone": "drapeau-2"}, "do": [{"type": "zone", "zone": "drapeau-2", "state": "on"}]},
+          {
+            "id": "arrive",
+            "when": {"type": "touch", "actor": "hero", "zone": "tapis"},
+            "do": [{"type": "zone", "zone": "tapis", "state": "on"}, {"type": "onomatopoeia", "text": "BRAVO !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "call_block", "repeat"],
+      "starter_ast": {
+        "scripts": [
+          {"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []},
+          {
+            "id": "hero-bond",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "un bond"}},
+            "body": [{"op": "change_y", "args": {"dy": 40}}, {"op": "change_x", "args": {"dx": 28}}, {"op": "change_y", "args": {"dy": -40}}],
+            "locked": true
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": 15}, "body": [{"op": "call_block", "args": {"block": "un bond"}}]}]
+          },
+          {
+            "id": "hero-bond",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "un bond"}},
+            "body": [{"op": "change_y", "args": {"dy": 40}}, {"op": "change_x", "args": {"dx": 28}}, {"op": "change_y", "args": {"dy": -40}}],
+            "locked": true
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "in_zone", "actor": "hero", "zone": "tapis", "feedback": "{hero} ne s'arrête pas sur le tapis vert. Recompte les bonds."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat"], "min": 1, "feedback": "Avec un seul bloc « un bond », il faut ton nouveau pouvoir."}]
+      },
+      "hints": ["Ton nouveau pouvoir a une mâchoire. Que peux-tu glisser dedans ?", "Le nombre écrit sur la boucle, c'est le nombre de fois où ses blocs se rejouent."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Quinze bonds, un seul bloc. Rature en est verte !"}],
+          "onomatopoeia": {"text": "BOING !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "croquis", "text": "Pas tout à fait. Regarde où {hero} s'arrête."}],
+          "onomatopoeia": {"text": "OUPS !", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "quatre-haies",
       "game": {"type": "plier"},
       "title": "Quatre haies",
-      "mission": "La mémoire de Croquis est presque pleine ! Fais tenir sa course dans moins de blocs.",
-      "new_block": "repeat",
-      "idea": "Quand un motif revient plusieurs fois de suite, on l'écrit une seule fois, dans une boucle.",
+      "mission": "La mémoire de Croquis est presque pleine ! Range ce qui se répète dans une boucle, sans changer sa course.",
+      "idea": "Quand les mêmes blocs reviennent plusieurs fois de suite, on les écrit une seule fois, dans une boucle.",
       "stage": {
         "backdrop": "salle-machines",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
@@ -458,9 +667,12 @@
             "goals": [{"type": "in_zone", "actor": "croquis", "zone": "arrivee", "feedback": "Croquis n'a pas fini sa course."}]
           }
         ],
-        "structure": [{"type": "max_blocks", "count": 6, "feedback": "La mémoire déborde encore. Il reste un motif à replier."}]
+        "structure": [{"type": "max_blocks", "count": 6, "feedback": "La mémoire déborde encore. Il reste des blocs qui se répètent."}]
       },
-      "hints": ["Lis le script à voix haute. Au bout de combien de blocs dis-tu la même chose ?", "Le tout premier bloc, c'est l'élan : il ne revient pas."],
+      "hints": [
+        "Lis le script à voix haute. Au bout de combien de blocs te remets-tu à dire la même chose ?",
+        "Le tout premier bloc, c'est l'élan : il n'arrive qu'une fois. La boucle commence juste après."
+      ],
       "par_block_count": 6,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Et hop, et hop, et hop, et hop !"}], "onomatopoeia": {"text": "BOING !", "style": "eclair"}},
@@ -477,7 +689,7 @@
         "sounds": [{"word": "POUM", "cue": "drum_kick"}, {"word": "TCHAC", "cue": "drum_snare"}, {"word": "TSS", "cue": "drum_hat"}, {"word": "...", "cue": null}]
       },
       "title": "Boîte à rythmes",
-      "mission": "Croquis joue de la batterie. Écoute sa boucle, retrouve-la, et compte les tours.",
+      "mission": "Croquis joue de la batterie. Écoute le morceau qu'il répète, refais-le, et compte combien de fois il le joue.",
       "new_block": "say_for",
       "idea": "Un morceau de musique, c'est souvent une petite boucle qui tourne.",
       "stage": {
@@ -2023,7 +2235,7 @@
       "id": "attrape",
       "game": {"type": "viser", "step": 40, "most": 14},
       "title": "Attrape Miss Méli-Mélo !",
-      "mission": "Elle saute dès que tu sautes, toujours dans le même ordre. Tombe sur elle 2 fois de suite !",
+      "mission": "Miss Méli-Mélo saute dès que tu sautes, toujours dans le même ordre. Tombe sur elle 2 fois de suite !",
       "idea": "Repérer une boucle permet de prévoir la suite.",
       "grid": true,
       "punchline": {"gag": "cage", "on": "miss"},

@@ -11,6 +11,7 @@ import { checkMission } from "./mission-check.ts";
 import { checkShow } from "./show-check.ts";
 import { checkStudio } from "./studio-check.ts";
 import { sketchScene, solvedScene } from "../engine/sketches.ts";
+import { judge } from "../engine/judge.ts";
 import type { Content, Issue, RawContent, Report, Say } from "./types.ts";
 
 const MIN_CONTRAST = 7;
@@ -55,7 +56,9 @@ export function validateContent(raw: RawContent): Report {
   checkAudio(audio, content, sayer("audio.json"));
   for (const [file, data] of [["heroes.json", raw.casting], ["achievements.json", raw.achievements], ["block-palette.json", raw.palette], ["rules.json", raw.rules], ["audio.json", raw.audio], ["guide.json", raw.guide], ["gags.json", raw.gags], ["opening.json", raw.opening], ["rewards.json", raw.rewards], ["studio.json", raw.studio], ...raw.arcs.map((a) => [a.file, a.data] as const)] as const) checkTexts(data, sayer(file));
   // Jouer les scènes n'a de sens que si tout ce qu'elles citent existe.
-  if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) { checkPlay(s, content, sayer(file, `${s.id} › `)); for (const k of s.sketches) { const x = sketchScene(s, k); checkPlay(x, content, sayer(file, `${x.id} › `), solvedScene(s, k), ["ranger", "calculer", "aiguiller"].includes(k.game.type)); } }
+  if (!issues.some((i) => i.level === "error")) for (const { file, arc } of arcs) for (const s of arc!.scenes) { checkPlay(s, content, sayer(file, `${s.id} › `)); for (const k of s.sketches) { const x = sketchScene(s, k); checkPlay(x, content, sayer(file, `${x.id} › `), solvedScene(s, k), ["ranger", "calculer", "aiguiller"].includes(k.game.type));
+    // Un niveau en étapes : chacune se réussit, et la réponse d'une étape ne suffit jamais pour la suivante.
+    const answers = [...(k.warmups ?? []).map((w) => w.solution_ast), k.solution_ast]; k.warmups?.forEach((_, i) => { const w = sketchScene(s, k, i), say = sayer(file, `${x.id} › étape ${i + 1} › `); checkPlay(w, content, say); if (judge(sketchScene(s, k, i + 1), answers[i]!, content.rules).outcome === "success") say("solution_ast", "cette réponse réussit déjà l'étape suivante"); }); } }
   return { ok: !issues.some((i) => i.level === "error"), issues, content };
 
   function checkPalette(p: Palette, say: Say): void {
@@ -174,7 +177,7 @@ export function validateContent(raw: RawContent): Report {
       if (/[^\s«?!.…(]\s?[?!]/.test(node) && /[\p{L}\d»)][?!;]/u.test(node)) say(path, `espace manquante avant la ponctuation : « ${node} »`, "warning");
       if ((node.match(/«/g)?.length ?? 0) !== (node.match(/»/g)?.length ?? 0)) say(path, `guillemets mal fermés : « ${node} »`, "warning");
       if (/ {2}|’/.test(node)) say(path, `double espace ou apostrophe courbe : « ${node} »`, "warning");
-      if (!path.startsWith("blocks") && !(path.startsWith("challenges.") && /\{n\}/.test(node)) && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
+      if (!path.startsWith("blocks") && !(path.startsWith("challenges.") && /\{n\}/.test(node)) && !(path === "sketches.step" && !/\{(?![in]\})/.test(node)) && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
     } else if (Array.isArray(node)) node.forEach((x, i) => checkTexts(x, say, `${path}[${i}]`));
     else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) checkTexts(v, say, path ? `${path}.${k}` : k);
   }

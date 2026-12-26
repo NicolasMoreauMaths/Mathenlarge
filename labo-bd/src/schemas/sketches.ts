@@ -69,6 +69,10 @@ export type GameType = SketchGame["type"];
 export const GAME_TYPES = SketchGame.options.map((o) => o.shape.type.value) as GameType[];
 
 /** Une esquisse : un niveau court avant une grande scène. Une petite situation, un geste, et c'est joué. */
+/** Une étape d'échauffement : le même décor, avec un but plus petit. Le script se garde d'une étape à l'autre. */
+export const Warmup = z.strictObject({ mission: shortText(110), /** Dit quand l'étape est réussie. */ cheer: shortText(130), solution_ast: Ast, validation_rules: ValidationRules, hints: z.array(shortText(190)).min(1).max(3) });
+export type Warmup = z.infer<typeof Warmup>;
+
 export const Sketch = z.strictObject({
   id: Id,
   game: SketchGame,
@@ -86,6 +90,12 @@ export const Sketch = z.strictObject({
   night: Id.optional(),
   /** La chute du gag, une fois le niveau réussi. */
   punchline: z.strictObject({ gag: Id, on: Id }).optional(),
+  /** Un niveau en étapes : ces petits buts d'abord, sans le bloc nouveau. La dernière étape, c'est le niveau lui-même. */
+  warmups: z.array(Warmup).min(1).max(3).optional(),
+  /** Le coup de théâtre juste avant la dernière étape : le script est vidé, et quelqu'un s'en vante. */
+  twist: z.strictObject({ who: Id, text: shortText(130), word: shortText(14) }).optional(),
+  /** À la dernière étape, des blocs comptés : combien il en reste. La clé est un bloc, ou le nom d'un bloc fabriqué. */
+  stock: z.record(z.string(), PosInt).optional(),
   /** Une zone reprend un objet déjà dessiné pour n'importe quelle grande scène (`art`), à la même taille. */
   stage: Stage,
   available_blocks: z.array(OpId).min(1),
@@ -106,7 +116,11 @@ export const GameWords = z.strictObject({ name: shortText(24), art: Id, how: sho
 export const SketchWords = z.strictObject({
   name: shortText(20), names: shortText(20), big: shortText(30),
   games: z.record(z.enum(GAME_TYPES as [GameType, ...GameType[]]), GameWords),
-  /** Blocs des années d'avant, à ne pas réapprendre dans un album. */ basics: z.partialRecord(z.enum(["6e", "5e", "4e", "3e"]), z.array(OpId)), new_block: shortText(24), remember: shortText(20), chapter: shortText(120), locked: shortText(60), written: shortText(120), lost: shortText(110),
+  /** Blocs des années d'avant, à ne pas réapprendre dans un album. */ basics: z.partialRecord(z.enum(["6e", "5e", "4e", "3e"]), z.array(OpId)), new_block: shortText(24),
+  /** Un bloc nouveau arrive comme un pouvoir : son nom de pouvoir, et ce qu'il permet, en une phrase. */
+  power: shortText(24), take: shortText(24), powers: z.partialRecord(OpId, z.strictObject({ name: shortText(26), text: shortText(120) })),
+  /** Un niveau en étapes. `{i}` et `{n}` : l'étape et leur nombre. */ step: shortText(24), next_step: shortText(24), stolen: shortText(60), /** Ce que fait un bloc tout prêt, dont on ne montre pas la définition. */ gesture: shortText(80), /** Le titre du petit exemple d'une règle du jeu. */ example: shortText(24), remember: shortText(20), chapter: shortText(120), locked: shortText(60), written: shortText(120), lost: shortText(110),
   /** Ce que disent les tables de jeu quand on se trompe, ou quand on a fini. */
-  slips: z.strictObject({ set: shortText(130), change: shortText(130), test: shortText(130), say: shortText(130), done: shortText(130), strip: shortText(130), tired: shortText(130), lucky: shortText(130) }),
+  slips: z.strictObject({ set: shortText(130), change: shortText(130), test: shortText(130), say: shortText(130), done: shortText(130), strip: shortText(130), tired: shortText(130), lucky: shortText(130),
+    /** Contre le hasard : une erreur fait recommencer, et la table dit pourquoi. */ again: shortText(130), twice: shortText(130), first: shortText(60), line: shortText(80), order: shortText(130), sensor: shortText(130) }),
 });

@@ -4,7 +4,7 @@
       "id": "planche-renversee",
       "game": {"type": "ranger", "frames": [1, 2, 3, 4, 6]},
       "title": "La planche renversée",
-      "mission": "Le dessinateur a tout fait tomber ! Remets les cases dans l'ordre, d'après le script.",
+      "mission": "Le dessinateur a tout fait tomber ! Suis le script, bloc après bloc, pour retrouver l'ordre des cases.",
       "idea": "Lire un script, c'est se faire le film dans la tête avant de le lancer.",
       "stage": {
         "backdrop": "salle-planches",
@@ -96,12 +96,194 @@
       }
     },
     {
+      "id": "conduit",
+      "game": {"type": "programmer"},
+      "title": "Dans le conduit",
+      "mission": "La sortie est à 12 crans, et il ne te reste qu'un seul bloc « ramper ». À toi de trouver comment faire !",
+      "new_block": "repeat",
+      "idea": "Une boucle rejoue ses blocs autant de fois qu'on veut : douze crans, un seul bloc.",
+      "warmups": [
+        {
+          "mission": "Chut ! Rampe d'un cran dans le conduit, jusqu'à la première grille.",
+          "cheer": "Un cran, un bloc. Pas un bruit.",
+          "solution_ast": {
+            "scripts": [
+              {"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "call_block", "args": {"block": "ramper d'un cran"}}]},
+              {
+                "id": "hero-cran",
+                "actor": "hero",
+                "hat": {"op": "define_block", "args": {"block": "ramper d'un cran"}},
+                "body": [{"op": "change_y", "args": {"dy": 24}}],
+                "locked": true
+              }
+            ]
+          },
+          "validation_rules": {
+            "time_limit": 30,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "La scène telle qu'elle est",
+                "setup": {},
+                "goals": [{"type": "in_zone", "actor": "hero", "zone": "grille-1", "feedback": "{hero} ne s'arrête pas sur la première grille."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["call_block"], "min": 1, "feedback": "Il faut ramper au moins une fois."}]
+          },
+          "hints": ["Le bloc « ramper d'un cran » attend dans la réserve. Accroche-le sous le chapeau jaune, puis lance la scène."]
+        },
+        {
+          "mission": "Encore un effort : deux crans, jusqu'à la deuxième grille.",
+          "cheer": "Deux crans, deux blocs. Et s'il en fallait douze ?",
+          "solution_ast": {
+            "scripts": [
+              {
+                "id": "hero-script",
+                "actor": "hero",
+                "hat": {"op": "when_flag"},
+                "body": [{"op": "call_block", "args": {"block": "ramper d'un cran"}}, {"op": "call_block", "args": {"block": "ramper d'un cran"}}]
+              },
+              {
+                "id": "hero-cran",
+                "actor": "hero",
+                "hat": {"op": "define_block", "args": {"block": "ramper d'un cran"}},
+                "body": [{"op": "change_y", "args": {"dy": 24}}],
+                "locked": true
+              }
+            ]
+          },
+          "validation_rules": {
+            "time_limit": 30,
+            "cases": [
+              {
+                "id": "essai-1",
+                "label": "La scène telle qu'elle est",
+                "setup": {},
+                "goals": [{"type": "in_zone", "actor": "hero", "zone": "grille-2", "feedback": "{hero} ne s'arrête pas sur la deuxième grille."}]
+              }
+            ],
+            "structure": [{"type": "requires", "any_of": ["call_block"], "min": 2, "feedback": "Un bloc ne fait ramper que d'un cran."}]
+          },
+          "hints": ["Un bloc fait ramper d'un seul cran. Il t'en faut un deuxième, juste dessous."]
+        }
+      ],
+      "twist": {"who": "miss-meli-melo", "text": "Douze crans jusqu'à la sortie ? Dommage : j'ai emporté tes blocs « ramper ». Il t'en reste un !", "word": "VOLÉ !"},
+      "stock": {"ramper d'un cran": 1},
+      "stage": {
+        "backdrop": "conduits",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 0,
+            "y": -156,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [
+          {
+            "id": "grille-1",
+            "name": "Première grille",
+            "art": "4e-05-conduits/bureau",
+            "kind": "floor",
+            "x": 0,
+            "y": -132,
+            "w": 30,
+            "h": 30,
+            "state": "off",
+            "hazard": false
+          },
+          {
+            "id": "grille-2",
+            "name": "Deuxième grille",
+            "art": "4e-05-conduits/bureau",
+            "kind": "floor",
+            "x": 0,
+            "y": -108,
+            "w": 30,
+            "h": 30,
+            "state": "off",
+            "hazard": false
+          },
+          {"id": "sortie", "name": "Sortie", "art": "6e-04-toits/etoile", "kind": "goal", "x": 0, "y": 132, "w": 40, "h": 40, "state": "off", "hazard": false}
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {"id": "passe-1", "when": {"type": "touch", "actor": "hero", "zone": "grille-1"}, "do": [{"type": "zone", "zone": "grille-1", "state": "on"}]},
+          {"id": "passe-2", "when": {"type": "touch", "actor": "hero", "zone": "grille-2"}, "do": [{"type": "zone", "zone": "grille-2", "state": "on"}]},
+          {
+            "id": "dehors",
+            "when": {"type": "touch", "actor": "hero", "zone": "sortie"},
+            "do": [{"type": "zone", "zone": "sortie", "state": "on"}, {"type": "onomatopoeia", "text": "DEHORS !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "call_block", "repeat"],
+      "starter_ast": {
+        "scripts": [
+          {"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []},
+          {
+            "id": "hero-cran",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "ramper d'un cran"}},
+            "body": [{"op": "change_y", "args": {"dy": 24}}],
+            "locked": true
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "repeat", "args": {"times": 12}, "body": [{"op": "call_block", "args": {"block": "ramper d'un cran"}}]}]
+          },
+          {
+            "id": "hero-cran",
+            "actor": "hero",
+            "hat": {"op": "define_block", "args": {"block": "ramper d'un cran"}},
+            "body": [{"op": "change_y", "args": {"dy": 24}}],
+            "locked": true
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "in_zone", "actor": "hero", "zone": "sortie", "feedback": "{hero} ne s'arrête pas sur la sortie. Recompte les crans."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat"], "min": 1, "feedback": "Avec un seul bloc « ramper », il faut ton nouveau pouvoir."}]
+      },
+      "hints": ["Ton nouveau pouvoir a une mâchoire. Que peux-tu glisser dedans ?", "Le nombre écrit sur la boucle, c'est le nombre de fois où ses blocs se rejouent."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "hero", "text": "Douze crans, un seul bloc. Même pas mal aux genoux !"}],
+          "onomatopoeia": {"text": "DEHORS !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Coincé ! Ce n'est pas encore la sortie."}], "onomatopoeia": {"text": "BONK !", "style": "souffle"}}
+      }
+    },
+    {
       "id": "message-micro",
       "game": {"type": "plier"},
       "title": "Le message microscopique",
-      "mission": "Ce signal doit tenir sur un timbre ! Replie le script, sans changer le clignotement.",
-      "new_block": "repeat",
-      "idea": "Le motif d'une boucle peut contenir deux fois le même bloc : on cherche où tout recommence.",
+      "mission": "Ce signal doit tenir sur un timbre ! Range ce qui se répète dans une boucle, sans changer le clignotement.",
+      "idea": "Dans une boucle, le même bloc peut servir deux fois. On cherche l'endroit où tout recommence pareil.",
       "stage": {
         "backdrop": "quai-listes",
         "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
@@ -196,7 +378,10 @@
         ],
         "structure": [{"type": "max_blocks", "count": 7, "feedback": "Ça ne tient pas encore sur le timbre."}]
       },
-      "hints": ["Pour savoir où s'arrête le motif, cherche le bloc où Croquis se rallume."],
+      "hints": [
+        "Un bloc qui revient ne suffit pas : cherche l'endroit où toute la suite recommence, bloc pour bloc.",
+        "Lis le script à voix haute. À quel moment te remets-tu à dire exactement la même chose ?"
+      ],
       "par_block_count": 7,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Reçu cinq sur cinq !"}], "onomatopoeia": {"text": "BIP BIP !", "style": "eclair"}},
@@ -568,7 +753,7 @@
       "id": "batterie",
       "game": {"type": "programmer"},
       "title": "Le concert de Croquis",
-      "mission": "Au-dessus de 20, Croquis peut monter sur scène. Sinon, il doit vite aller se recharger.",
+      "mission": "La boîte « batterie » dit ce qu'il lui reste. Au-dessus de 20, Croquis monte sur scène. Sinon, il se recharge.",
       "new_block": "variable",
       "idea": "Une boîte a un nom et un contenu. Le script lit ce qu'il y a dedans au moment où il passe.",
       "stage": {

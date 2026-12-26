@@ -1,5 +1,5 @@
 // Vérifie les esquisses : une nouveauté à la fois, des objets déjà dessinés, et surtout des niveaux vraiment différents les uns des autres.
-import { changes, fold, isRemote, pieces, sketchScene, unfold, without } from "../engine/sketches.ts";
+import { changes, fold, isRemote, pieces, sketchScene, stepsOf, unfold, used, without } from "../engine/sketches.ts";
 import { playCase } from "../engine/judge.ts";
 import { filmed } from "../engine/tables.ts";
 import type { Arc, Ast, Scene, Sketch, Zone } from "../schemas/index.ts";
@@ -26,8 +26,16 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
   for (const s of arc.scenes) {
     if (new Set(s.sketches.map((k) => k.id)).size !== s.sketches.length) say(`${s.id} › sketches`, "identifiant d'esquisse en double");
     for (const k of s.sketches) {
-      const at = `${s.id} › sketches › ${k.id}`, play: Scene = sketchScene(s, k), fresh = met(k.solution_ast), g = k.game;
-      checkScene(play, c, (where, message, level) => { if (GIVEN.has(g.type) && where === "starter_ast") return; /* La boîte à rythmes règle elle-même ses demi-secondes. */ if (g.type === "rythmer" && message.includes("0.5")) return; /* Une esquisse n'a pas d'enquête : le verrou est celui de la grande scène. */ if (message.includes("la réponse du verrou")) return; say(`${at} › ${where}`, message, level); });
+      // Un bloc déjà fabriqué, dont on ne voit pas la définition, n'est pas un bloc à apprendre : c'est un geste du niveau.
+      const staged = stepsOf(k) > 1, at = `${s.id} › sketches › ${k.id}`, play: Scene = sketchScene(s, k), fresh = met(k.solution_ast).filter((op) => !(staged && op === "call_block")), g = k.game;
+      const relay: Say = (where, message, level) => { if (GIVEN.has(g.type) && where === "starter_ast") return; if (staged && /« (call|define)_block »/.test(message)) return; /* La boîte à rythmes règle elle-même ses demi-secondes. */ if (g.type === "rythmer" && message.includes("0.5")) return; /* Une esquisse n'a pas d'enquête : le verrou est celui de la grande scène. */ if (message.includes("la réponse du verrou")) return; say(`${at} › ${where}`, message, level); };
+      checkScene(play, c, relay);
+      // Un niveau en étapes : chaque échauffement se réussit, sans le bloc nouveau, et la dernière étape tient dans le stock.
+      k.warmups?.forEach((w, i) => { checkScene(sketchScene(s, k, i), c, (where, message, level) => relay(`étape ${i + 1} › ${where}`, message, level)); if (k.new_block && opsOf(w.solution_ast).includes(k.new_block)) say(at, `étape ${i + 1} : le bloc nouveau n'arrive qu'à la dernière étape`); });
+      if (staged && (g.type !== "programmer" || !ownScripts(k.starter_ast).every((x) => !x.body.length))) say(at, "un niveau en étapes se programme, en partant d'un script vide");
+      if ((k.twist || k.stock) && !staged) say(at, "`twist` et `stock` demandent des étapes (`warmups`)");
+      if (k.twist && !c.casting.cast.some((m) => m.id === k.twist!.who)) say(at, `personnage inconnu : « ${k.twist.who} »`);
+      for (const [key, n] of Object.entries(k.stock ?? {})) { const need = used(k.solution_ast, key); if (!need || need > n) say(at, `stock de « ${key} » : la solution en pose ${need}, il en reste ${n}`); }
 
       // Deux niveaux ne se ressemblent jamais.
       const twin = places.get(k.stage.backdrop); if (twin) say(at, `même lieu que « ${twin} » : change de décor`); places.set(k.stage.backdrop, k.title);
@@ -40,7 +48,8 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
         if (fresh.length > 1 && !team) say(at, `${fresh.length} blocs nouveaux d'un coup (${fresh.join(", ")}) : un seul par esquisse`);
         if (lead && k.new_block !== lead) say(at, `« ${lead} » est nouveau ici : annonce-le dans \`new_block\``);
         if (k.new_block && !fresh.includes(k.new_block)) say(at, `« ${k.new_block} » n'est pas nouveau, ou ne sert pas`);
-        for (const op of opsOf(k.solution_ast)) known.add(op);
+        if (k.new_block && !c.rules.sketches.powers[k.new_block]) say(at, `« ${k.new_block} » arrive comme un pouvoir : il lui faut un nom et une phrase dans \`rules.sketches.powers\``);
+        for (const op of opsOf(k.solution_ast)) if (!(staged && op === "call_block")) known.add(op);
         // « = », « > » et « < » se lisent de la même façon : en connaître un, c'est les connaître tous.
         if (TESTS.some((op) => known.has(op))) for (const op of TESTS) known.add(op);
       } else if (k.new_block) say(at, "une télécommande ne présente pas de bloc nouveau");
@@ -58,6 +67,8 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       if (g.type === "imiter" && !(k.solution_ast.scripts.some((x) => x.locked && x.actor === g.model) && k.validation_rules.cases[0]!.goals.some((x) => x.type === "mirrors"))) say(at, "il manque le script du modèle, ou le but « mirrors »");
       if ((g.type === "piloter" || g.type === "poursuivre") && (body(k.solution_ast).some((x) => !g.keys.some((y) => same(x, y))) || body(k.solution_ast).length > (g.most ?? 60))) say(at, "la solution ne se joue pas avec cette télécommande");
       if (g.type === "détective" && (!same(g.scripts[g.answer], k.solution_ast) || new Set(g.scripts.map((x) => JSON.stringify(x))).size < 3)) say(at, "il faut trois scripts différents, dont la solution");
+      // Le coupable change d'une enquête à l'autre : chacun des trois scripts doit laisser un indice qu'on ne confond pas avec celui d'un autre.
+      if (g.type === "détective") { const shown = g.scripts.map((a) => JSON.stringify(playCase({ ...play, starter_ast: a }, a, k.validation_rules.cases[0]!, c.rules).events.filter((e) => e.type !== "block" && e.type !== "test").map((e) => ({ ...e, ref: undefined, script: undefined })))); if (new Set(shown).size < g.scripts.length) say(at, "deux suspects laissent le même indice"); }
       if (g.type === "détective" && g.clue === "traces" && !k.validation_rules.cases[0]!.goals.some((x) => x.type === "path")) say(at, "des traces demandent un but « path »");
       const plan = k.validation_rules, one = plan.cases[0]!, most = plan.structure.find((x) => x.type === "max_blocks")?.count;
       if (g.type === "piloter" && g.film && !same(g.film, k.solution_ast)) say(at, "le film n'est pas la solution");
