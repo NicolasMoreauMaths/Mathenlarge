@@ -52,4 +52,5 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Poissons de la rivière (Animated Fish) | Quaternius | CC0 |
 | Rondins du radeau, perche et fer des cercles (textures Brown Mud Dry et Metal Plate, Poly Haven) | Rob Tuytel | CC0 |
 | Chapitre 6 : navire de Coralie, barques et tonneaux (Pirate Kit) ; machines, tuyaux, grue et pistons de la Grande Balance (Factory Kit) ; colonnes, bordures et statue du sommet interdit (Mini Arena) ; wagon du funiculaire (Train Kit) ; île du Sanctuaire reprise du premier jeu | Kenney | CC0 |
+| Chapitre 7 : quai, pontons, barques, voiliers, tonneaux, palmiers, pavillon et phare en quatre étages de Port-Sablier (Pirate Kit) ; bateaux de pêche, remorqueur et balises (Watercraft Kit) ; le même port à sec, avec les immeubles et les ruines du quartier bas déjà cités | Kenney | CC0 |
 | Fer des rails et des miroirs, terre et croûte de la vieille plaque (textures Rusty Metal 02, Metal Plate, Brown Mud et Brown Mud Dry, Poly Haven) | Rob Tuytel | CC0 |

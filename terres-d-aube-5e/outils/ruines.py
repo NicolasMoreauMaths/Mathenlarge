@@ -188,8 +188,8 @@ else:
     e=bpy.data.materials.new('eau');e.use_nodes=True;bb=e.node_tree.nodes['Principled BSDF'];bb.inputs['Base Color'].default_value=(*lin(f.get('eau','#0c2a4a')),1);bb.inputs['Roughness'].default_value=.07;bb.inputs['Emission Color'].default_value=(*lin(f.get('lueur','#1b7f9c')),1);bb.inputs['Emission Strength'].default_value=f.get('force',.35)
     N,L=e.node_tree.nodes,e.node_tree.links;no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;bu=N.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.25;L.new(no.outputs[0],bu.inputs['Height']);L.new(bu.outputs[0],bb.inputs['Normal']);sol('eau',X0-30,a,X1+30,b,p,e)
 for q in D.get('nappes',[]): # bandes d'asphalte, de dalles : [x0,y0,x1,y1,matière,hauteur]
-    m={'asphalte':lambda:peinte('asphalte','hp_01.png',.35,.42,0,'#4c5580',.5,1),'beton':lambda:peinte('beton','hp_01.png',.35,.8,0,'#6a74a0',.6,1),'terre':lambda:peinte('terre','hp_01.png',.5,.5,.2,'#4a4a66',.9,1),'verglas':lambda:peinte('verglas','hp_01.png',.4,.8,0,'#5f86d8',.12,.9),'pave':lambda:peinte('pave_n',BRIQUE,.24,.8,.3,'#646ea2',.5,1)}[q[4]]()
-    if not m.get('m'):m['m']=1;mouille(m,.48,.6,.7,.08)
+    m={'vase':lambda:peinte('vase',S+'/ch6/src/brown_mud_dry.jpg',.16,1.15,.3,'#8a92c0',.92,1),'planches':lambda:peinte('planches_n','hp_01.png',.5,1.0,.2,'#77719a',.85,1),'asphalte':lambda:peinte('asphalte','hp_01.png',.35,.42,0,'#4c5580',.5,1),'beton':lambda:peinte('beton','hp_01.png',.35,.8,0,'#6a74a0',.6,1),'terre':lambda:peinte('terre','hp_01.png',.5,.5,.2,'#4a4a66',.9,1),'verglas':lambda:peinte('verglas','hp_01.png',.4,.8,0,'#5f86d8',.12,.9),'pave':lambda:peinte('pave_n',BRIQUE,.24,.8,.3,'#646ea2',.5,1)}[q[4]]()
+    if not m.get('m') and q[4] not in('vase','planches'):m['m']=1;mouille(m,.48,.6,.7,.08)
     sol('nappe',*q[:4],q[5] if len(q)>5 else .012,m)
 for d in D.get('dalles',[]):
     n,x0,y0,nx,ny,pas=d[:6];trous=d[6] if len(d)>6 else 0

@@ -49,7 +49,7 @@ D["causeries"]={"malo6":[L([o+":calme","Un bateau, c'est comme une dispute. Il f
  "robot6":[L(["","Le robot balaie. Il balaie le même mètre carré depuis onze ans. Il est très propre."])],
  "ambroise6":[L(["ambroise:calme","Je fais du pain quand même. Les gens ont besoin d'une odeur de matin."])],
  "prosper6":[L(["prosper:calme","Garde le banc. Je te le laisse. Je peux compter debout, pour une fois."])]}
-D["fin"]={"titre":"Fin du chapitre 6","jours":"jour","celeste":"avant la grande nuit, chez Céleste","nael":"de lumière, chez Naël","nombre":0,"texte":"Il n'y a plus rien à compter. La grande nuit est tombée, et la dernière lampe de Zénith s'est éteinte. Mais la radio marche encore. <b>À suivre : Mamina.</b>"}
+D["fin"]={"titre":"Fin du chapitre 6","jours":"jour","celeste":"avant la grande nuit, chez Céleste","nael":"de lumière, chez Naël","nombre":0,"texte":"Il n'y a plus rien à compter. La grande nuit est tombée, et la dernière lampe de Zénith s'est éteinte. Mais la radio marche encore. <b>À suivre : Soixante ans.</b>"}
 # --- les épreuves ---
 PH={"A":"de la Pointe","B":"du Moulin","C":"du Cap","D":"du Nord","E":"des Brumes"}
 D["point"]={"titre":"Où est le bateau ?","valider":"On est là","refaire":"Un autre relevé","regle":"Phare {n}","phares":PH,"la":"Tu nous mets ici. Mais Malo voit de l'eau partout, et pas ce qui est dessiné autour.","loin":"Le bateau ne tient pas sur la carte.","jamais":"Les deux règles ne se croisent jamais du côté de la mer : {x}° + {y}° font déjà {t}°.",
