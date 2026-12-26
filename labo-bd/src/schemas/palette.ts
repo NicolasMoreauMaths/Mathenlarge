@@ -52,7 +52,10 @@ export const Block = z.strictObject({
   shape: Shape,
   /** Le texte du bloc, comme dans Scratch : « avancer de {steps} pas ». */
   label: shortText(80),
+  /** La classe où le programme officiel l'introduit. */
   level: Level,
+  /** Hors programme au collège : jamais dans l'histoire principale, seulement dans les hors-série et l'atelier libre. */
+  bonus: z.boolean().optional(),
   params: z.array(Param),
   /** Ce que rend un bloc rond. */
   returns: z.enum(["number", "text", "any", "boolean"]).optional(),

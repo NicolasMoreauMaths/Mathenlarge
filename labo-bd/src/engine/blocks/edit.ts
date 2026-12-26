@@ -16,7 +16,8 @@ const definition = ({ palette }: Bench, op: string): Block | undefined => palett
 /** Ce qui cloche dans un script en cours d'écriture ; les cases vides sont permises. */
 export function problems(bench: Bench, ast: Ast): string[] {
   const out: string[] = [];
-  checkAst(ast, "atelier", { ...bench, allowHoles: true }, (where, message) => { out.push(`${where} : ${message}`); });
+  // Le niveau des blocs se contrôle dans le contenu : ici, la réserve de la scène fait foi (un hors-série prête des blocs plus avancés).
+  checkAst(ast, "atelier", { palette: bench.palette, scene: { stage: bench.scene.stage, available_blocks: bench.scene.available_blocks }, allowHoles: true }, (where, message) => { out.push(`${where} : ${message}`); });
   return out;
 }
 const accepted = (bench: Bench, ast: Ast): Ast | null => (problems(bench, ast).length ? null : ast);

@@ -5,7 +5,7 @@ import type { Recording } from "./playback.ts";
 
 /** Durée d'un bloc à l'écran, pas parcourus par seconde, et durée ajoutée au plus à une scène. */
 export interface Pace { block: number; steps: number; most: number }
-export const PACE: Pace = { block: 0.55, steps: 240, most: 26 };
+export const PACE: Pace = { block: 0.5, steps: 240, most: 26 };
 
 export function pace(tape: Recording, p: Pace = PACE): Recording {
   const stretch = (factor: number): { events: SceneEvent[]; added: number } => {

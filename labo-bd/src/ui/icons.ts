@@ -10,6 +10,6 @@ export const UI_ICONS = [
   "speaker-high", "speaker-slash", "house", "play", "pause", "skip-forward", "skip-back", "stop", "arrow-left", "arrow-right", "arrow-counter-clockwise", "arrow-clockwise", "arrow-u-up-left",
   "x", "check", "lightbulb", "trash", "book-open", "trophy", "lock-key", "star", "magnifying-glass", "flashlight", "hand-pointing", "translate", "question", "arrows-clockwise", "eye", "notebook", "copy", "flag", "warning", "map-trifold",
   "users-three", "arrow-fat-up", "arrow-fat-down", "caret-up", "caret-down", "info", "backspace", "corners-out", "corners-in", "footprints", "list-numbers", "package", "wrench", "gear-six",
-  "sword", "moon", "eraser", "prohibit", "puzzle-piece", "timer", "camera", "image", "t-shirt", "sparkle", "megaphone", "paint-brush", "download-simple", "plus", "floppy-disk", "person", "tree", "chat-circle-text", "lightning", "shuffle",
+  "sword", "moon", "eraser", "prohibit", "puzzle-piece", "timer", "camera", "image", "t-shirt", "sparkle", "film-strip", "megaphone", "paint-brush", "download-simple", "plus", "floppy-disk", "person", "tree", "chat-circle-text", "lightning", "shuffle", "device-mobile",
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];

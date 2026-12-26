@@ -8,6 +8,7 @@ import { boom, scatter, shard, spark, trail } from "./effects.ts";
 import type { Game, Screen, ScreenMaker } from "./game.ts";
 import { topBar } from "./hud.ts";
 import { comicPage } from "./page.ts";
+import { tall } from "./phone.ts";
 
 /** Portrait dans une tenue donnée. */
 function bust(g: Game, outfit: string | null): HTMLElement { const f = castFigure(g.hero.id, "héros", "neutre", outfit); return h("img", { src: f.src, alt: "", loading: "lazy", style: { "--h": f.h } }); }
@@ -38,10 +39,10 @@ export const wardrobeScreen = (back?: () => void): ScreenMaker => (g: Game): Scr
   };
   const paint = () => { for (const t of tiles) { const on = (g.profile.gear[t.slot] && owns(g.profile, t.slot, g.profile.gear[t.slot]!) ? g.profile.gear[t.slot] : null) === t.id; t.el.setAttribute("aria-checked", String(on)); } if (!seen) { seen = true; pose("neutre"); } };
   const shelves = SLOTS.map((slot) => { const list = all.filter((r) => r.slot === slot), got = list.filter((r) => owns(g.profile, slot, r.item.id)).length; return h("section", { class: `etagere e-${slot}`, role: "radiogroup", "aria-label": bank.shelves[slot] }, h("h2", null, bank.shelves[slot], h("small", null, `${got} sur ${list.length}`)), h("div", { class: "rangee" }, tile(slot, null), list.map((r) => tile(slot, r)))); });
-  const total = all.filter((r) => owns(g.profile, r.slot, r.item.id)).length, page = comicPage([{ el: h("div", { class: "cabine" }, h("img", { class: "lieu", src: place("vestiaire"), alt: "" }), h("i", { class: "rayons" }), h("i", { class: "socle" }), doll), over: h("div", { class: "dessus-cabine" }, air, label) }, { el: h("div", { class: "etageres" }, shelves) }], () => matchMedia("(max-aspect-ratio: 1/1)").matches ? { lines: [[0, 0], [36, 32], [100, 100]], cuts: [[], []] } : { lines: [[0, 0], [100, 100]], cuts: [[[36, 29]]] }, { cls: "vestiaire" });
+  const total = all.filter((r) => owns(g.profile, r.slot, r.item.id)).length, page = comicPage([{ el: h("div", { class: "cabine" }, h("img", { class: "lieu", src: place("vestiaire"), alt: "" }), h("i", { class: "rayons" }), h("i", { class: "socle" }), doll), over: h("div", { class: "dessus-cabine" }, air, label) }, { el: h("div", { class: "etageres" }, shelves) }], () => tall() ? { lines: [[0, 0], [36, 32], [100, 100]], cuts: [[], []] } : { lines: [[0, 0], [100, 100]], cuts: [[[36, 29]]] }, { cls: "vestiaire" });
   const el = h("main", { class: "ecran-vestiaire avec-barre", style: { "--decor": `url(${place("vestiaire")})` } }, topBar(g, { back: { label: "Retour", go: leave }, title: tidyText(bank.title), sub: `${total} récompenses sur ${all.length}` }), h("div", { class: "contenu" }, page.el));
   for (const m of document.querySelectorAll("#messages .message")) m.remove();
-  paint(); tell(g.hero.name, bank.intro, "Clique sur une pièce pour l'essayer.");
+  paint(); tell(g.hero.name, bank.intro, "Touche une pièce pour l'essayer.");
   const breeze = setInterval(() => { const t = g.gear.trail, c = spot(); if (t && !document.hidden) trail(air, c.x - air.clientWidth * 0.12, c.y - 10, air.clientWidth * 0.075, -air.clientWidth * 0.2, t, 1); }, 170);
   return { el, back: leave, leave: () => { clearInterval(breeze); clearTimeout(calmDown); page.watch.disconnect(); }, key: (e) => {
     const i = tiles.findIndex((t) => t.el === document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i >= 0 && d) { const mates = tiles.filter((t) => t.slot === tiles[i]!.slot), k = mates.indexOf(tiles[i]!); mates[(k + d + mates.length) % mates.length]!.el.focus(); return true; }

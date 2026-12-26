@@ -21,7 +21,7 @@ class Halt extends Error {
 }
 
 type Run = Generator<void, boolean>;
-interface Thread { script: Script; run: Run; done: boolean; /** Longueur de la chaîne de messages qui a mené ici. */ depth: number }
+interface Thread { script: Script; run: Run; done: boolean; /** Réveillé, mais pas encore joué. */ fresh: boolean; /** Longueur de la chaîne de messages qui a mené ici. */ depth: number }
 interface Frame { thread: Thread; actor: string; params: Record<string, Value>; /** Blocs personnalisés en cours, l'un dans l'autre. */ calls: number; ref: string }
 export interface Line { actor: string; text: string; at: number; end: number }
 export type SandboxRules = Pick<Rules, "sandbox">;
@@ -32,6 +32,8 @@ export class Sandbox {
   readonly view: SceneView;
   /** Répliques dites par les scripts (pas celles du décor), messages envoyés et zones touchées pour la première fois, dans l'ordre. */
   readonly said: Line[] = [];
+  /** Ce que dit le décor, à part : l'élève ne l'a pas programmé. */
+  readonly replies: Line[] = [];
   readonly messages: string[] = [];
   readonly touched: Record<string, string[]> = {};
   notice: Notice | null = null;
@@ -81,8 +83,8 @@ export class Sandbox {
       this.#blink();
       for (const d of this.#due()) this.#effects(d.do);
       while (!this.over && this.#incoming.length && this.#incoming[0]!.at <= this.#now + EPS) this.#send(this.#incoming.shift()!.message, null, 0);
-      // Un script réveillé à cet instant commence au suivant.
-      for (const h of [...this.#threads]) if (!this.over && !h.done && h.run.next().done) this.#finish(h);
+      // Un script réveillé à cet instant commence au suivant, avant les autres : comme dans Scratch, renvoyer le même message n'empêche pas son premier bloc d'être joué.
+      for (const h of [...this.#threads.filter((x) => x.fresh), ...this.#threads.filter((x) => !x.fresh)]) if (!this.over && !h.done) { h.fresh = false; if (h.run.next().done) this.#finish(h); }
     } catch (e) {
       if (!(e instanceof Halt)) throw e;
       this.#emit({ type: "notice", notice: e.notice });
@@ -91,6 +93,8 @@ export class Sandbox {
     }
     this.#threads = this.#threads.filter((h) => !h.done);
     if (!this.over && !this.#threads.length && !this.#incoming.length && !this.#delayed.length) this.over = true;
+    // À la télécommande, la scène s'arrête avec le joueur : on laisse seulement finir ceux qu'un message vient de réveiller.
+    if (!this.over && this.#scene.validation_rules.stops_with_player && !this.#delayed.length && !this.#threads.some((h) => !h.script.locked || h.script.hat.op === "when_receive")) this.over = true;
     if (!this.over && this.#now >= this.#scene.validation_rules.time_limit - EPS) {
       this.over = true;
       if (this.#threads.some((h) => !h.script.locked)) this.notice = "time_up";
@@ -158,10 +162,11 @@ export class Sandbox {
     for (const e of list) {
       if (this.over) return;
       switch (e.type) {
-        case "say": this.#emit({ type: "say", actor: e.actor, text: e.text, bubble: "speech", until: tidy(this.#now + this.#limits.scenery_bubble), by: "scenery" }); break;
+        case "say": this.#emit({ type: "say", actor: e.actor, text: e.text, bubble: "speech", until: tidy(this.#now + this.#limits.scenery_bubble), by: "scenery" }); this.replies.push({ actor: e.actor, text: e.text, at: this.#now, end: this.#now + this.#limits.scenery_bubble }); break;
         case "zone": if (this.view.zones[e.zone] !== e.state) this.#emit({ type: "zone", zone: e.zone, state: e.state }); break;
         case "costume": this.#dress(e.actor, e.costume); break;
         case "onomatopoeia": this.#emit({ type: "onomatopoeia", text: e.text }); break;
+        case "variable": this.#emit({ type: "variable", name: e.name, value: tidy(toNumber(this.view.variables[e.name] ?? 0) + e.change) }); break;
         case "block": this.#block(e.text, e.gag, undefined, e.on); break;
       }
     }
@@ -215,7 +220,7 @@ export class Sandbox {
   // ── Les scripts ──────────────────────────────────────────────────────────────
 
   #start(script: Script, depth: number): Thread {
-    const thread: Thread = { script, done: false, depth, run: undefined as unknown as Run };
+    const thread: Thread = { script, done: false, fresh: true, depth, run: undefined as unknown as Run };
     thread.run = this.#play(script.body, { thread, actor: script.actor, params: {}, calls: 0, ref: script.id });
     this.#threads.push(thread);
     return thread;
@@ -266,6 +271,7 @@ export class Sandbox {
       case "or": return v("a") === true || v("b") === true;
       case "not": return v("a") !== true;
       case "join": return toText(v("a")) + toText(v("b"));
+      case "letter_of": return [...toText(v("text"))][Math.floor(n("index")) - 1] ?? "";
       case "list_item": return this.view.lists[name("list")]?.[Math.floor(n("index")) - 1] ?? "";
       case "list_length": return this.view.lists[name("list")]?.length ?? 0;
       case "list_contains": { const x = v("value"); return (this.view.lists[name("list")] ?? []).some((y) => same(x, y)); }
@@ -273,6 +279,8 @@ export class Sandbox {
     }
   }
 
+  /** Où se trouve un lieu (son centre) ou un personnage. */
+  #placeOf(id: string | undefined): { x: number; y: number } | undefined { const q = id === undefined ? undefined : this.#zones.find((z) => z.id === id) ?? this.view.actors[id]; return q && { x: q.x, y: q.y }; }
   #count(): void { if (++this.#steps > this.#limits.max_steps) throw new Halt("too_many_steps"); }
 
   *#pause(seconds: number): Generator<void, void> {
@@ -309,8 +317,9 @@ export class Sandbox {
       case "change_x": this.#travel(actor, { x: me.x + n("dx"), y: me.y }, "step"); yield; return false;
       case "change_y": this.#travel(actor, { x: me.x, y: me.y + n("dy") }, "step"); yield; return false;
       case "go_to_xy": this.#travel(actor, { x: n("x"), y: n("y") }, "jump"); yield; return false;
-      case "glide_to_xy": {
-        const from = { x: me.x, y: me.y }, to = { x: n("x"), y: n("y") }, seconds = n("seconds"), start = this.#now;
+      case "glide_to": case "glide_to_xy": {
+        const place = s.op === "glide_to" ? this.#placeOf(pick("target")) : undefined; if (s.op === "glide_to" && !place) return false;
+        const from = { x: me.x, y: me.y }, to = place ?? { x: n("x"), y: n("y") }, seconds = place ? 1 : n("seconds"), start = this.#now;
         while (this.#now - start < seconds - EPS) {
           yield;
           if (this.over || f.thread.done) return true;

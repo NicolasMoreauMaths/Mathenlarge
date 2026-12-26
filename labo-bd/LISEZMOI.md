@@ -24,6 +24,7 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 
 - `src/data/` : tout le contenu. Aucun texte de jeu ne s'écrit ailleurs.
   - `block-palette.json` : 8 familles de blocs, formes, ports, cases ; `heroes.json` : héros et autres personnages ;
+  - `sketches/` : les esquisses, niveaux courts qui préparent les grandes scènes ;
   - `arcs/` : une classe par fichier (planches, indices et façons de les fouiller, scripts, défis) ; `achievements.json` : succès ;
   - `audio.json` : morceaux, ambiances, jingles et bruitages, en notes et en couches de son (aucun fichier audio) ;
   - `gags.json` : ce qui arrive aux personnages quand un script rate ;
@@ -59,7 +60,138 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
   lancement ; le site ne paie chacun qu'une fois.
 - Sur iPhone et iPad, hors de l'appli, `../xp-ateliers.js` affiche de lui-même le message « Pour garder ta partie ».
 
+## Écrire une mission
+
+L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`npm run validate`) :
+
+- une mission dit le **but**, jamais la recette : 110 caractères au plus, et pas plus de deux valeurs de la solution ;
+- le script de départ est vide (juste le chapeau), sauf quand la scène demande de **réparer** un script saboté ;
+- même règle pour les défis et les hors-série.
+
+Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
+Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
+Les coordonnées se lisent sur le repère, on ne les dicte pas.
+
+## Esquisses
+
+Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 129 en tout (29 en 6e, 35 en 5e, 33 en 4e, 32 en 3e), de quoi travailler un album sur une année entière.
+
+**Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
+
+| Façon de jouer | Ce que fait l'élève |
+| --- | --- |
+| `piloter` | il appuie sur des touches, le script s'écrit tout seul |
+| `programmer` | il écrit le script à partir de rien |
+| `intrus` | il barre le bloc de trop |
+| `piège` | il lit le script et pose un objet là où le personnage s'arrêtera |
+| `détective` | il retrouve le bon script parmi trois, d'après des traces ou un film |
+| `imiter` | il regarde un numéro, puis programme le même |
+| `réparer` | il remet les blocs dans l'ordre |
+| `duo` | il programme deux personnages à la fois |
+| `régler` | il ne change que les nombres |
+| `inventer` | pas de bonne réponse : il invente |
+| `poursuivre` | tour par tour, il devine où l'autre va aller |
+| `viser` | il règle x et y, et tire |
+| `plier` | il range dans une boucle les blocs qui reviennent plusieurs fois de suite |
+| `fabriquer` | il range un groupe de blocs qui revient à plusieurs endroits dans un bloc à lui |
+| `rythmer` | il compose une boucle de batterie, à l'oreille |
+| `interroger` | il donne des nombres à une machine et devine son calcul ou son script |
+| `crocheter` | il lit le script d'une serrure et trouve ce qu'elle attend |
+| `calculer` | il joue l'ordinateur : il dit ce que devient chaque boîte |
+| `aiguiller` | il lit une règle et trie les arrivants à la main |
+| `câbler` | il relie chaque message au script qui l'attend |
+| `ranger` | il remet les cases d'une planche dans l'ordre du script |
+| `dessiner` | il programme une plume pour repasser sur les pointillés |
+| `dépanner` | tout est écrit, une seule case est fausse |
+| `assembler` | il remonte un script en pièces détachées (`kit`) |
+| `duel` | son script doit battre l'autre à chaque manche |
+| `stopper` | il arrête une machine à la main, puis choisit le capteur qui le fait mieux que lui |
+
+- `content/sketch-check.ts` refuse : un lieu qui revient trop tôt, la même façon de jouer deux fois de suite, deux niveaux de même façon avec
+  les mêmes blocs, deux blocs nouveaux d'un coup, une mission qui dicte la solution, et une grande scène qui demande un bloc jamais rencontré avant.
+- `ui/desk.ts` et `ui/tables.ts` : les tables de jeu qui remplacent l'éditeur. Leur calcul (réponses d'une machine, questions, images d'une planche)
+  est dans `engine/tables.ts`, sans écran. `programmer`, `imiter`, `réparer`, `duo`, `régler`, `inventer`, `dessiner`, `dépanner`, `assembler` et `duel` gardent
+  `ui/editor.ts`, avec `touch` (tout, l'ordre seulement, les nombres seulement) et `secret` (le script du modèle à imiter). `ui/reel.ts` joue un film
+  ou un seul bloc sans quitter l'atelier.
+- La règle de chaque façon de jouer est dans `rules.json` (`sketches.games`). Elle s'affiche la première fois, puis avec le bouton « ? ».
+- Une zone peut emprunter son dessin à n'importe quelle grande scène (`art`), à la même taille. Aucune image à refaire.
+- Un dessin (`path` avec `drawing`) se juge à l'encre : le sens du trait et le point de départ sont libres. Un piège doit pardonner une demi-dalle d'écart.
+- Les réponses (`solution_ast`, place d'un piège, clé d'une serrure) ne partent pas dans la page publiée (`shipped`).
+- `audio.json` › `words` : les mots qui ont leur propre bruit quand on les dit (« POUM ! »).
+- `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
+- Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
+
+**Une notion nouvelle arrive par le besoin.** La boucle n'est pas annoncée : l'élève en ressent le manque. Un niveau en étapes (`warmups`) lui fait
+faire un geste une fois, puis deux, avec un bloc tout prêt. Avant la dernière étape, le méchant vole ses blocs (`twist`) : il n'en reste qu'un
+(`stock`), et il faut refaire le geste quinze fois. C'est là que le bloc nouveau arrive (`new_block`).
+
+- `warmups` : une à trois étapes d'échauffement, chacune avec sa mission, sa solution, ses règles et ses indices. La dernière étape est le niveau
+  lui-même. Le bloc nouveau n'est jamais dans la réserve avant elle, et le script de l'étape d'avant est gardé, sauf après un `twist`.
+- `stock` : le nombre de blocs que la réserve donne encore à la dernière étape. Le juge n'y est pour rien : le script long réussirait, mais on ne
+  peut plus l'écrire.
+- Le contrôle du contenu rejoue chaque étape, refuse une réponse qui suffirait déjà pour l'étape suivante et une solution qui ne tient pas dans le
+  stock. Un test vérifie que la première boucle d'un album arrive toujours par un niveau en étapes.
+- `late` : les blocs qui n'entrent dans la réserve qu'à la dernière étape, avec le pouvoir (le « = » arrive avec le « si … sinon », pas avant).
+- **Nouveau pouvoir.** Tout bloc nouveau s'annonce au milieu de l'écran : le bloc, un nom et une phrase (`rules.json` › `sketches.powers`), puis
+  « Je le prends ! ». Un bloc sans nom de pouvoir est refusé.
+
+**Jamais un pouvoir à chaque niveau.** Un album se déroule ainsi : on découvre une idée en jouant, le pouvoir arrive, le niveau suivant s'en
+sert tout de suite, l'élève le pose lui-même, puis vient la grande scène. Entre deux pouvoirs, des niveaux « respiration » reprennent ce qu'on
+sait déjà sous une autre forme. `content/sketch-check.ts` le contrôle (`BREATH`, `FAR`, `VISITS`, `HANDS`) :
+
+- après un pouvoir, le niveau suivant (ou la grande scène) doit s'en servir, et il faut au moins 2 niveaux avant le pouvoir d'après ;
+- un seul bloc à poser pour la première fois par niveau, sauf ceux qui n'ont aucun sens l'un sans l'autre (`TEAMS`). Un bloc lu, réglé ou piloté
+  à la télécommande ne compte pas comme posé : seuls `programmer`, `imiter`, `duo`, `dessiner`, `inventer` et `duel` font poser les blocs ;
+- une grande scène ne fait poser que des blocs que l'élève a déjà posés lui-même dans un niveau ;
+- les blocs d'une même famille (`KIN` : « + », « − », « * » ; « = », « > », « < » ; les deux virages ; « ou », « et ») ne font qu'un pouvoir ;
+- un décor sert 2 fois au plus dans un album, à 8 niveaux d'écart au moins.
+
+À la télécommande (`piloter`, `poursuivre`, `viser`), la scène s'arrête avec le joueur : seuls les scripts qu'un message vient de réveiller ont le
+temps de finir.
+
+**On ne réussit pas au hasard.** Quand une réponse se choisit parmi quelques-unes, une erreur coûte un nouveau départ, différent :
+
+- `détective`, `interroger` (à scripts) : deux enquêtes de suite. Le coupable de la première est tiré au sort, celui de la seconde est la réponse
+  du niveau. Les cartes sont remélangées, et l'indice (traces, film, réponses de la machine) est recalculé pour le coupable du moment.
+- `aiguiller` : toute la file sans une erreur, sinon elle repart, remélangée. `ranger` : aucun décompte des cases bien placées, et les cases se
+  remélangent. `stopper` : un mauvais capteur renvoie au bouton. `calculer` : une réponse à choisir fausse renvoie au premier bloc.
+- `plier` dit pourquoi un pliage est refusé : les blocs reviennent, mais plus loin ; pas autant de fois ; ou rien ne se répète. Sa règle montre un
+  petit exemple, avant et après.
+- `intrus`, `réparer`, `assembler`, `câbler`, `dépanner`, `viser` et `piège` gardent leurs essais libres : chaque essai se voit dans la scène, et
+  c'est ainsi qu'on cherche une panne.
+
+## Téléphone
+
+- Un téléphone (tactile, petit côté de 600 px au plus) reçoit la classe `tel` et une mise en page à part, `ui/phone.css`. L'ordinateur
+  et la tablette n'en voient rien. Dans les autres feuilles, une règle « écran étroit » doit exclure le téléphone.
+- L'encadré de mission s'ajuste seul (`fitText`) : le texte rétrécit un peu, puis défile. `text-size-adjust: 100%` empêche Safari de
+  grossir les textes quand le téléphone est couché : ne pas le retirer.
+- On y joue toujours couché : `ui/phone.ts` affiche « Tourne ton téléphone », et peut coucher la page si la rotation est bloquée.
+- Page couchée par le jeu : le navigateur fait défiler selon le bord du téléphone, donc de travers. `ui/touch.ts` fait défiler et bouge les curseurs à sa place. Il relit les règles `touch-action` des feuilles de style : une nouvelle zone qui défile n'a rien à déclarer.
+- Aucun clavier ni menu du système : `ui/pad.ts` fournit le pavé, le clavier et la liste des choix. Un nouveau champ de texte passe par `bigField`, un nouveau menu par `bigChoice`.
+- Déplacer un bloc : on l'attrape par toute sa surface visible, même sur une case. Le fond du script et sa poignée le font défiler. Le bloc sous le doigt reste dans la page (classe `ancien`) jusqu'au lâcher, sinon le téléphone coupe le geste.
+- Les gestes d'enquête (`ui/gestures.css`) sont mesurés en `rem` ; la construction les multiplie par `--g`, que le téléphone réduit
+  quand un mécanisme déborde. Même chose pour `vw` et `vh`, qui passent par `--vw` et `--vh`.
+- Toutes les feuilles partagent les mêmes noms de classes : avant d'en créer une, vérifier qu'elle n'existe pas ailleurs.
+
 ## Choix pédagogiques
+
+- L'histoire principale reste au programme de la classe, et chaque nouveauté de l'année arrive après quelques scènes de révision.
+  Ce qui dépasse le programme va dans un **hors-série** (défi `hors-serie`), facultatif et annoncé comme tel.
+- **Niveau visé par classe.** Référence : les « attendus de fin d'année » d'Éduscol (mathématiques, « Écrire, mettre au point, exécuter
+  un programme ») et les programmes des cycles 3 et 4. Quand les deux diffèrent, on retient l'année la plus tardive.
+
+  | Classe | Dans l'histoire | Pas encore |
+  |---|---|---|
+  | 6e | suite d'instructions, déplacements, remettre dans l'ordre | boucle, message, calcul |
+  | 5e | « répéter … fois », demander et utiliser la réponse, un calcul | message, « si », modifier une boîte |
+  | 4e | « si », « si/sinon », boîtes, réagir à un message (à partir de la scène 4) | « et », « ou », bloc personnalisé |
+  | 3e | conditions composées, « répéter jusqu'à », bloc personnalisé, plusieurs scripts | listes |
+
+  Avant la 4e, on *dit* un mot et le décor répond (réaction `said`) : aucun « envoyer à tous ». Les tests vérifient ces limites,
+  la longueur des solutions (6e : 5 blocs au plus ; 3e : 9) et que plusieurs bonnes façons d'écrire sont acceptées.
+- En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.
 - En 6e, l'origine du repère est dans le coin : aucun nombre négatif. Le repère complet de Scratch arrive en 5e.

@@ -48,9 +48,9 @@ test("une sauvegarde d'avant les défis se relit sans rien perdre", () => {
 test("le contrôle du contenu voit les défis abîmés", () => {
   type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0];
   const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what);
-  says((b) => { b.scene("6e-02").challenges[0].ban = ["repeat"]; }, /la scène ne le propose pas/);
+  says((b) => { b.scene("6e-02").challenges[0].ban = ["repeat", "wait"]; }, /la scène ne le propose pas/);
   says((b) => { b.scene("6e-02").challenges[0].solution_ast.scripts[0].body.pop(); }, /la solution ne réussit pas/);
-  says((b) => { const s = b.scene("5e-04"); delete s.challenges[0].cases; }, /l'ancienne solution réussit déjà|la solution ne réussit pas/);
+  says((b) => { const s = b.scene("4e-04"); delete s.challenges[0].cases; }, /l'ancienne solution réussit déjà|la solution ne réussit pas/);
   says((b) => { delete b.scene("6e-03").challenges[0].seconds; }, /chrono/);
-  says((b) => { b.scene("6e-04").challenges[0].patch.zones.mars = { x: 1 }; }, /zone absente/);
+  says((b) => { b.scene("6e-04").challenges[0].patch = { zones: { mars: { x: 1 } } }; }, /zone absente/);
 });

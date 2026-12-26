@@ -4,7 +4,8 @@ import { Challenge } from "./challenges.ts";
 import { EscapeClue, Unlock } from "./clues.ts";
 import { Color, Id, Level, OpId, Pose, PosInt, shortText, Text } from "./common.ts";
 import { ComicPanel, Onomatopoeia, VerdictPanel } from "./panels.ts";
-import { ValidationRules } from "./rules-of-scene.ts";
+import { TestCase, ValidationRules } from "./rules-of-scene.ts";
+import { Sketch } from "./sketches.ts";
 import { Stage } from "./stage.ts";
 
 /** Rappel gradué : le premier est gratuit, les suivants pèsent un peu sur le rang. */
@@ -12,6 +13,9 @@ export const Hint = z.strictObject({ tier: PosInt, about: z.enum(["enquête", "m
 export type Hint = z.infer<typeof Hint>;
 
 export const NewWord = z.strictObject({ word: shortText(30), meaning: shortText(200) });
+
+/** Le décor des épisodes hors-série d'une scène : tout ce qui change quand la mission dépasse le programme de la classe. */
+export const HorsSerie = z.strictObject({ stage: Stage, available_blocks: z.array(OpId).min(1), starter_ast: Ast, time_limit: z.number().positive().max(60), cases: z.array(TestCase).min(1), new_words: z.array(NewWord), graduated_hints: z.array(Hint).min(1) });
 
 export const Scene = z.strictObject({
   id: Id,
@@ -43,6 +47,9 @@ export const Scene = z.strictObject({
   verdicts: z.strictObject({ success: VerdictPanel, blocked: VerdictPanel, logic_gap: VerdictPanel }),
   /** Ce qu'on peut encore y faire une fois qu'elle est réussie. */
   challenges: z.array(Challenge).min(1),
+  hors_serie: HorsSerie.optional(),
+  /** Niveaux courts à faire juste avant : ils amènent, un par un, tout ce que la scène demande. */
+  sketches: z.array(Sketch).default([]),
 });
 export type Scene = z.infer<typeof Scene>;
 /** Ce qu'il faut pour jouer un script sur une scène, sans enquête ni énigme : l'ouverture et l'atelier libre s'en servent aussi. */

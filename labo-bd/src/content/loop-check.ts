@@ -3,7 +3,7 @@ import { isNode, type Ast, type Expr, type Scene, type Script, type Stmt } from 
 import { walkBody } from "./ast-tools.ts";
 import type { Say } from "./types.ts";
 
-const MOVES = ["move_steps", "go_to_xy", "glide_to_xy", "change_x", "change_y"];
+const MOVES = ["move_steps", "go_to_xy", "glide_to_xy", "glide_to", "change_x", "change_y"];
 const COMPARE: Record<string, (a: number, b: number) => boolean> = { equals: (a, b) => a === b, greater: (a, b) => a > b, less: (a, b) => a < b };
 const MAX_TURNS = 10_000;
 

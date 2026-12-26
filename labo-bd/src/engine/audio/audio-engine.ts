@@ -430,6 +430,7 @@ export class AudioEngine {
 
 /** Quel son pour cet évènement ? Une porte et un laser ont le leur, les autres zones un son commun. */
 export function cueOf(file: AudioFile, e: SceneEvent, zones: readonly Zone[] = []): Cue | null {
+  const word = e.type === "say" ? file.words[e.text.replace(/\s*!$/, "")] : undefined; if (word) return word;
   const { events } = file, get = (k: string): Cue | null => events[k as EventSound] ?? null;
   switch (e.type) {
     case "zone": return get(`${zones.find((z) => z.id === e.zone)?.kind}_${e.state}`) ?? get(`zone_${e.state}`);

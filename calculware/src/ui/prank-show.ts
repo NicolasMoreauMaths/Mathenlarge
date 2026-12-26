@@ -28,8 +28,8 @@ type Act = { el?: HTMLElement; tick?: (t: number, dt: number, part: number) => v
 /** Farces que l'on chasse en secouant l'appareil. */
 export const SHAKEABLE: Prank["type"][] = ["cat_paw", "paint_splat", "fog", "popups", "snow", "rain"];
 
-/** Ces gestes-là suivent le doigt sans jamais valider : essuyer et jouer vont ensemble. */
-const STEERS: Gesture[] = ["catch", "drive", "roll"];
+/** Ces gestes-là dirigent ou règlent quelque chose, sans jamais valider d'un appui : essuyer et jouer vont ensemble. */
+const STEERS: Gesture[] = ["catch", "drive", "roll", "maze", "snake", "land", "level", "bump", "cross", "rails", "crank", "scroll", "pinch", "combo", "abacus"];
 const smooth = (x: number) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 
 export class PrankShow {

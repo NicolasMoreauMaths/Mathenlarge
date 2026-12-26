@@ -69,6 +69,13 @@ export function notebook(scene: Scene, inv: Investigation): (Fact & { clue: stri
     .map((f) => ({ ...f, clue: c.id })));
 }
 
+/** Ce qu'un indice résolu apprend, en entier : c'est ce que l'élève relit dans son carnet pendant qu'il programme. */
+export function noteOf(c: EscapeClue): string {
+  const i = c.interaction;
+  if (i.type === "decode") return `${c.text} → ${i.plain}`;
+  return "hidden_text" in i ? i.hidden_text : i.type === "flip" ? i.back_text : i.type === "assemble" ? i.pieces.join(" ") : c.text;
+}
+
 /** Les informations sans lesquelles on ne peut ni ouvrir le verrou, ni écrire le script. */
 export function missingFacts(scene: Scene, inv: Investigation): string[] {
   const known = new Set(notebook(scene, inv).map((f) => f.id));

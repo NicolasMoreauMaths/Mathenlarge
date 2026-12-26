@@ -7,8 +7,8 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 200 micro-jeux dont 7 boss, joués avec 29 gestes différents,
-2 845 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 322 micro-jeux dont 7 boss, joués avec 66 gestes différents,
+4 615 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
 boss battu, un défi du jour, le même pour toute une classe, et un profil avec 51 avatars et un carnet de tampons,
 et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 
@@ -35,6 +35,24 @@ En mode Histoire, chaque personnage change la façon de jouer (`house_rule` dans
 Sur un chapitre, la tranche nette et la rafale servent au moins deux fois avant le boss, quel que soit le tirage
 (`picker.ts` › `weave`). Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
 ou les animations réduites.
+
+## Les gestes
+
+66 gestes : on vise, on pilote, on esquive, on attrape au vol ; on manipule aussi (boulier, cadenas,
+manivelle, carte à gratter), on cherche, on trie, on trace. Presque tous les gestes récents partent de `mechanics/arena.ts` :
+une zone de jeu où des étiquettes bougent, avec son décor, son clavier et son écran de correction.
+
+- **Un geste ne revient pas tant qu'un autre attend son tour** (`picker.ts`) : les 40 premières manches d'une longue partie
+  se jouent de 40 façons différentes.
+- **Téléphone et ordinateur ne se jouent pas toujours pareil.** Sur téléphone : secouer, pencher, écarter deux doigts,
+  taper deux réponses à la fois, trier avec les deux pouces, balayer. Sur ordinateur, le même jeu a son geste de souris et
+  ses touches, et sa consigne est écrite à part (`texts.json` › `gesture`, `{ "touch", "mouse" }`).
+  Tout reste jouable au doigt si le capteur est absent ou refusé. La question « Bouger le téléphone ? » est posée une fois, à la foire ;
+  tant que le capteur ne répond pas, aucune consigne ne parle de pencher ou de secouer.
+- **Le clavier suffit** pour tous ces gestes : chiffres, flèches, Espace, Entrée.
+- **Un appui en trop ne compte pas** (`play.ts`) : ce qui est pressé pendant qu'une question arrive ne touche jamais la suivante.
+- **La bille** (`roll`) ne bouge que si on appuie ou si on penche : le temps de lire la consigne ne coûte rien.
+- **Les fils** (`link`) se nouent quand on relâche, ou d'un clic sur chaque bout.
 
 ## Les objets qui ont un vrai poids
 
@@ -159,6 +177,7 @@ il signale toute erreur en français.
 
 - identifiants uniques et références entre fichiers ;
 - chaque réponse, recalculée par la règle du micro-jeu ; aucune division par zéro ;
+- réponse qui tient sur l'instrument (molettes, tiges, tours de manivelle, bonds) ;
 - une seule bonne réponse quand il en faut une, au moins un piège, jamais déjà rangé au départ ;
 - tolérance assez large pour un doigt, sans accepter la graduation voisine ;
 - moins d'une chance sur trois environ de réussir au hasard ;
@@ -204,11 +223,11 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
 | `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, défi du jour, profil, capsules, musée, jukebox, réglages |
-| `mechanics/` | les 29 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts` |
+| `mechanics/` | les 66 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts`, les étiquettes en mouvement par `arena.ts` |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
 | `avatar.ts` | l'avatar du joueur et le tampon du jour |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
-| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or), `places.css` (la question qui change de place), `physique.css` (gestes physiques) et `profil.css` |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or), `places.css` (la question qui change de place), `physique.css` (gestes physiques), `aventure.css` (gestes partis de `arena.ts`) et `profil.css` |
 | `physics/` | le poids des objets (cannon-es) : un monde à plat de 13 × 8 unités, le même partout, à pas de temps fixe ; il montre, le moteur juge |
 | `tilt.ts` | pencher et secouer l'appareil |
 

@@ -14,10 +14,10 @@ export const boardMesh = (i: number, narrow: boolean): Mesh => narrow ? { lines:
 /** La couverture d'un album : une case par scène. */
 export const coverMesh = (i: number): Mesh => i % 2 ? { lines: [[0, 0], [27, 35], [73, 66], [100, 100]], cuts: [[[44, 54]], [[54, 44]], [[32, 37], [69, 63]]] } : { lines: [[0, 0], [36, 26], [66, 74], [100, 100]], cuts: [[[58, 46]], [[44, 55]], [[37, 31], [64, 70]]] };
 /** Une planche d'histoire : les largeurs viennent des données, le biais des traits alterne. */
-export function storyMesh(rows: readonly (readonly number[])[], seed: number): Mesh {
+export function storyMesh(rows: readonly (readonly number[])[], seed: number, /** Biais des traits, en % de la largeur : plus petit dans une longue bande. */ lean = 4.4): Mesh {
   const n = rows.length, tall = rows.map((r) => (r.length === 1 ? 1.06 : 1)), all = tall.reduce((a, b) => a + b, 0); let y = 0;
   const lines: Point[] = [[0, 0]]; tall.slice(0, -1).forEach((t, k) => { y += (t / all) * 100; const d = (seed + k) % 2 ? 5 : -5; lines.push([y - d, y + d]); }); lines.push([100, 100]); void n;
-  return { lines, cuts: rows.map((r, k) => { const sum = r.reduce((a, b) => a + b, 0); let x = 0; return r.slice(0, -1).map((w, q) => { x += (w / sum) * 100; const d = (seed + k + q) % 2 ? 4.4 : -4.4; return [x - d, x + d] as Point; }); }) };
+  return { lines, cuts: rows.map((r, k) => { const sum = r.reduce((a, b) => a + b, 0); let x = 0; return r.slice(0, -1).map((w, q) => { x += (w / sum) * 100; const d = (seed + k + q) % 2 ? lean : -lean; return [x - d, x + d] as Point; }); }) };
 }
 
 /** Les cases, dans l'ordre de lecture, en % de la page. Avec `left`, la première est la colonne de gauche. */

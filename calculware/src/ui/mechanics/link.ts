@@ -29,17 +29,20 @@ export class Link extends Mechanic {
     this.#ends = [col(d.view.choices, 0, skin.left_art), col(d.view.partners, 1, skin.right_art)];
     this.#svg.setAttribute("aria-hidden", "true");
     this.el.append(...this.#ends.map((c, i) => h("div", { class: `col c${i}` }, ...c.map((e) => e.el))), this.#svg);
-    let from: End | null = null, moved = false;
+    /** second : l'autre bout, touché après le premier. Le fil se noue au relâchement, comme quand on tire. */
+    let from: End | null = null, second: End | null = null, moved = false;
     this.el.addEventListener("pointerdown", (e) => {
       const end = this.#under(e);
       if (this.locked || !end || end.to) return;
       this.el.setPointerCapture(e.pointerId);
       moved = false;
-      if (this.#held && this.#held.side !== end.side) { const a = this.#held; this.#hold(null); this.#join(a, end); return; }
+      if (this.#held && this.#held.side !== end.side) { second = end; end.el.classList.add("near"); return; }
       from = end; this.#hold(end);
       this.d.cue("ui_click");
     });
     this.el.addEventListener("pointermove", (e) => {
+      // Tiré ailleurs : c'était un nouveau fil, pas le deuxième bout de l'autre.
+      if (second && !this.locked && this.#under(e) !== second) { from = second; second = null; this.#hold(from); }
       if (!from || this.locked) return;
       moved = true; this.#finger = spot(this.el, e);
       const over = this.#under(e);
@@ -47,13 +50,19 @@ export class Link extends Mechanic {
       this.#draw();
     });
     this.el.addEventListener("pointerup", (e) => {
+      if (second) {
+        const a = this.#held, b = second;
+        second = null; b.el.classList.remove("near");
+        if (a && !this.locked && this.#under(e) === b) { this.#hold(null); this.#join(a, b); }
+        return;
+      }
       if (!from) return;
       const a = from, b = moved ? this.#under(e) : null;
       from = null; this.#finger = null;
       for (const x of this.#ends.flat()) x.el.classList.remove("near");
       if (b && b.side !== a.side && !b.to && !this.locked) { this.#hold(null); this.#join(a, b); } else this.#draw();
     });
-    this.el.addEventListener("pointercancel", () => { from = null; this.#finger = null; this.#draw(); });
+    this.el.addEventListener("pointercancel", () => { second?.el.classList.remove("near"); from = second = null; this.#finger = null; this.#draw(); });
   }
   protected layout(): void { this.#svg.setAttribute("viewBox", `0 0 ${this.w} ${this.hgt}`); this.#draw(); }
   #under(e: PointerEvent): End | null { const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest(".plug"); return this.#ends.flat().find((x) => x.el === hit) ?? null; }
