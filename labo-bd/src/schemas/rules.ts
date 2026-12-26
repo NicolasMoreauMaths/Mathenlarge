@@ -4,6 +4,8 @@ import { SketchWords } from "./sketches.ts";
 import { Id, Level, RANKS, Rank, shortText, Text } from "./common.ts";
 
 /** Les situations qui arrêtent un script ou empêchent de le lancer, quelle que soit la scène. */
+/** Les habillages de piste : peinture au sol, craie, néon, métal riveté, trait de crayon, couloir de course. */
+export const TRACK_SKINS = ["peinture", "craie", "neon", "metal", "crayon", "tartan"] as const;
 export const NOTICES = ["nothing_to_run", "empty_slot", "time_up", "too_many_steps", "message_echo", "call_echo", "divide_by_zero"] as const;
 export type Notice = (typeof NOTICES)[number];
 const Volume = z.number().min(0).max(1);
@@ -48,6 +50,8 @@ export const Rules = z.strictObject({
     cast_scale: z.number().min(0.3).max(1).optional(),
     /** Haut du sol, en centièmes de la hauteur. Un personnage qui attend au-dessus est posé sur une estrade. 100 : tout est sol. */
     floor: z.number().min(0).max(100).optional(),
+    /** L'habillage des pistes graduées dans ce décor : un marquage qui a l'air d'en faire partie. `paint` : sa couleur, `ink` : celle des nombres. */
+    track: z.strictObject({ skin: z.enum(TRACK_SKINS), paint: z.string().regex(/^#[0-9a-f]{6}$/), ink: z.string().regex(/^#[0-9a-f]{6}$/) }).optional(),
   })).min(1),
   challenges: ChallengeWords,
   sketches: SketchWords,

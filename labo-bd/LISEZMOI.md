@@ -59,6 +59,8 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 - XP du site : `mlXpAteliers.crediter("labo-bd", …)`, si le script du site est présent. Les succès sont redéclarés à chaque
   lancement ; le site ne paie chacun qu'une fois.
 - Sur iPhone et iPad, hors de l'appli, `../xp-ateliers.js` affiche de lui-même le message « Pour garder ta partie ».
+- La musique part dès l'ouverture quand le navigateur le permet (`../son-au-lancement.js`, le même script que les autres ateliers : c'est le cas
+  quand on arrive par un clic depuis le site). Sinon, elle attend le premier appui ou la première touche.
 
 ## Écrire une mission
 
@@ -79,12 +81,28 @@ et la mesure est posée **dans le décor**, là où il en a besoin (`stage.track
 
 | `look` | ce qu'on voit | où |
 | --- | --- | --- |
-| `piste` | un couloir de course gradué en pas, qui part des pieds du personnage | les premiers niveaux de 6e |
-| `ruban` | un mètre ruban, à plat ou debout, qui mesure **un** trajet à partir de son départ | 6e, puis partout où seule une distance compte |
-| `droite` | une droite graduée avec son zéro et ses nombres négatifs (`zero`) | 5e : x seul, puis y seul, puis les deux |
+| `piste`, `ruban` | une bande graduée qui mesure **un** trajet à partir de son départ, à plat ou debout | 6e, puis partout où seule une distance compte |
+| `droite` | une droite graduée avec sa flèche, son zéro et ses nombres négatifs (`zero`) | 5e : x seul, puis y seul, puis les deux |
 
-Un curseur suit le personnage programmé et dit son nombre ; `follow` en donne un au modèle à imiter, `far` le garde même loin de la piste
-(deux droites ainsi réglées font les deux axes d'un repère, sans le quadrillage). Les buts ont un curseur muet : c'est à l'élève de lire.
+**La piste fait partie du décor.** Ce n'est pas une règle posée par-dessus l'image : c'est un marquage sous les pieds des personnages, dans
+l'ambiance du lieu. Chaque décor choisit le sien (`rules.json` › `backdrops` › `track`) : `peinture` au sol (quai, couloir, hall), `neon`
+(couloirs sombres, poste de sécurité), `craie` (toits, rue), `metal` (chaufferie, conduits, atelier), `crayon` (la page blanche) ou `tartan`
+(le couloir de course du gymnase), avec sa couleur (`paint`) et la couleur qui garde les nombres lisibles (`ink`).
+
+**Quel point du personnage compte ?** Un personnage a une épaisseur : on ne sait pas d'instinct si « être sur 300 », c'est son nez ou son dos.
+Chaque personnage suivi a donc un **socle** de couleur sous les pieds, comme un pion (jaune : celui qu'on programme, blanc : le modèle à
+imiter), et un trait net en travers du marquage, à l'aplomb du socle, avec son étiquette (« 150 pas »). Le but est un **anneau rose** de la
+même taille, posé sur le marquage : il s'agit d'amener le socle dans l'anneau. L'anneau est muet, c'est à l'élève de lire la graduation.
+Loin de la piste (`far`, ou une règle verticale à côté), un fil pointillé relie le personnage à son trait.
+Le marquage est peint au sol, sous les portes et les machines ; ses traits et ses nombres passent devant elles, pour rester lisibles. Quand un
+objet haut occupe toute la place (la cuve du « Grand plongeon »), la piste se pose au premier plan, réglée `far`.
+**Le sillage.** Le trajet de celui qu'on programme reste peint en jaune sur la piste, du départ à l'arrêt. Après un raté, l'élève compare
+lui-même avec l'anneau : rien n'écrit l'écart. De retour au départ, le dernier trajet reste en pointillé jusqu'au suivant.
+`follow` donne un socle et un trait au modèle à imiter ; deux droites réglées `far` font les deux axes d'un repère, sans le quadrillage.
+Le contrôle du contenu refuse un personnage qui flotte un peu au-dessus d'une piste : il est posé dessus, ou nettement ailleurs. Il refuse aussi
+un personnage posé à moins de 30 unités du bord, que le cadre couperait en deux. Sur téléphone, la scène de l'éditeur est une vignette : les nombres
+de la piste n'y descendent jamais sous une taille lisible, et le bouton qui agrandit la scène monte dans le coin pour ne pas cacher l'arrivée. Un niveau à
+piste s'ouvre scène en grand pendant deux ou trois secondes, puis elle se range (sauf avec les animations réduites) ; la toucher la garde ouverte.
 Le piège se glisse le long d'une piste (`along`, `step`) et le viseur peut ne régler qu'un axe (`axis`).
 
 La progression suit toujours le même chemin, du concret vers l'abstrait, **une seule difficulté nouvelle à la fois** :
@@ -94,6 +112,10 @@ La progression suit toujours le même chemin, du concret vers l'abstrait, **une 
 - **5e** (droite graduée avec les relatifs, puis repère du plan) : la place x sur une droite, « ajouter à x » dans les deux sens, la droite y,
   les deux droites ensemble, et seulement ensuite le plan quadrillé (`grid`), de 50 en 50.
 - **4e et 3e** : le repère est acquis, mais un ruban suffit dès qu'un seul axe sert.
+
+Les grandes scènes de fin de chapitre suivent la même règle (`stage.tracks` dans `arcs/`) : l'escalier, le tapis et la ronde en 5e, les lasers,
+le couloir noir et la troisième ronde en 4e ont leur ruban. Trois n'en ont pas, exprès : le compteur de sauts (le trajet est déjà écrit), les
+conduits (un trajet en spirale, donné par le plan) et les nacelles (la distance doit rester inconnue : c'est tout l'intérêt du « répéter jusqu'à »).
 
 Même règle pour les calculs : ajouter (une machine à deviner, puis un script à écrire), multiplier, deux calculs à la suite, et bien plus tard
 « réponse × réponse ». Un bloc de calcul peut avoir sa fiche de pouvoir (`new_block`) même après un autre de la même famille.

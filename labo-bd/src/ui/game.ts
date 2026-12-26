@@ -38,6 +38,8 @@ export class Game {
     document.body.append(inkFilter(), this.#root, this.#wipe, this.#toasts);
     const wake = () => { if (this.audio.unlock()) for (const t of ["pointerdown", "keydown"]) removeEventListener(t, wake, true); };
     for (const t of ["pointerdown", "keydown"]) addEventListener(t, wake, true);
+    // Ou dès l'ouverture, si le navigateur le permet (../son-au-lancement.js) ; le premier appui reste le filet de sécurité.
+    (window as { mlSonAuLancement?: (start: () => void) => void }).mlSonAuLancement?.(wake);
     followFocus(this.audio);
     addEventListener("keydown", (e) => this.#key(e));
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.applySettings());
