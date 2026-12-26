@@ -14,7 +14,7 @@ addEventListener('keydown',e=>{if(e.code=='KeyM')$('#b_son').click();if((e.code=
 const vue=$('#vue');vue.addEventListener('pointerdown',e=>{if(!libre||e.button)return;e.preventDefault();vue.setPointerCapture(e.pointerId);const p=Ecran.point(e);tenu={p0:p,p,t:performance.now(),tac:e.pointerType!='mouse'}});vue.addEventListener('pointermove',e=>{if(tenu)tenu.p=Ecran.point(e)});
 const pas=new Pas(M);
 // Un appui bref : le héros va jusqu'au point touché. Un appui long : il suit, et s'arrête quand on lâche.
-const lacher=()=>{if(!tenu)return;const t=tenu;tenu=null;main?.remove();main=null;if(!libre)return;if(performance.now()-t.t<230&&Math.hypot(t.p[0]-t.p0[0],t.p[1]-t.p0[1])<14)pas.aller(M.P.sol(...t.p))};vue.addEventListener('pointerup',lacher);vue.addEventListener('pointercancel',lacher);
+const lacher=()=>{if(!tenu)return;const t=tenu;tenu=null;main?.remove();main=null;if(!libre||J.pilote)return;if(performance.now()-t.t<230&&Math.hypot(t.p[0]-t.p0[0],t.p[1]-t.p0[1])<14)pas.aller(M.P.sol(...t.p))};vue.addEventListener('pointerup',lacher);vue.addEventListener('pointercancel',lacher);
 // Debout ou accroupi : deux allures (contenu/partie.json, « heros »).
 let bas=false;const allure=()=>{const c=PA.heros[M.heros.nom];return bas&&c.accroupi||c};
 const baisser=(on,bruit)=>{const h=M.heros;bas=on;if(h){h.repos=allure().repos||'Idle';if(!h.fige&&!h.route)h.jouer(h.repos)}const b=$('#b_allure');b.querySelector('span').textContent=on?'Se lever':'S\'accroupir';b.querySelector('.ico').style.setProperty('--i',`url(images/icones/${on?'person-simple-run':'arrow-fat-down'}.svg)`);if(bruit)Sons.bruit('foulee1',.3,on?.8:1.15)};
@@ -25,6 +25,7 @@ function diriger(dt){const h=M.heros,c=allure();let x=0,y=0,f=1,suit=null;for(co
       // le doigt part loin : la manette le suit, on n'a jamais à revenir en arrière
       if(d>56){const e=(d-56)/d;tenu.p0=[tenu.p0[0]+dx*e,tenu.p0[1]+dy*e];main.style.translate=`${tenu.p0[0]}px ${tenu.p0[1]}px`}}}
     else suit=M.P.sol(...tenu.p)}
+  if(J.pilote){J.pilote(dt,x||y?[x,y,f]:null,suit);return} // un voyage : les mêmes commandes conduisent le radeau (voyage.js)
   if(h.route&&!x&&!y&&!suit){pas.arreter();M.regard=null;return}h.route=null;pas.maj(dt,x||y?[x,y,f]:null,suit,c);
   // la caméra prend un peu d'avance du côté où l'on va
   M.regard=[pas.vx*.32,pas.vy*.32];

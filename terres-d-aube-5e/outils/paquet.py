@@ -26,6 +26,16 @@ B={}
 for f in glob.glob(P+'sons/*.mp3'):
     if os.path.getsize(f)<40000:B[os.path.basename(f)[:-4]]=b64(f);os.remove(f)
 json.dump(B,open(P+'sons/bruits.json','w'))
+# les tuiles de chaque peinture : un fichier par lieu et par qualité (le moteur les découpe, images.js)
+TU={}
+for d in sorted(glob.glob(P+'peintures/*/')):
+    n=os.path.basename(d[:-1]);TU[n]={}
+    for fin in('','_l'):
+        F=sorted(f for f in glob.glob(d+'*.webp') if re.fullmatch(r'(aube|coupe)_\d+'+fin+r'\.webp',os.path.basename(f)))
+        if not F:continue
+        with open(d+'tuiles'+fin+'.bin','wb') as o:
+            for f in F:b=open(f,'rb').read();TU[n][os.path.basename(f)[:-5]]=[o.tell(),len(b)];o.write(b);os.remove(f)
+h=h.replace('<script>window.ICONES=','<script>window.TUILES='+json.dumps(TU,separators=(',',':'))+';window.ICONES=')
 for x,f in((js,'moteur/jeu.js'),(css,'style.css'),(h,'index.html')):
     assert not re.search(r'images/(icones|menus)/',x),(f,re.search(r'.{80}images/(icones|menus)/.{60}',x))
     open(P+f,'w').write(x)

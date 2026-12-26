@@ -37,7 +37,7 @@ export class Monde{
   retirer(a){a.detruire();a.ep.gens=a.ep.gens.filter(b=>b!==a)}
   // Un acteur suit un chemin. Rend la main à l'arrivée.
   marcher(a,L,v=2.4,geste='Walking_A'){if(a===a.ep.heros){const R=[];let d=[a.x,a.y];for(const p of L){const V=a.ep.chemin(d,p);R.push(...(V.length?V:[p]));d=p}L=R}a.route=L.map(p=>[...p]);a.vitesse=v;a.geste=geste;return new Promise(r=>a.fini=r)}
-  aHauteur(){return this.e.C.interieur?(Ecran.telephone?7.6:8.8)*(this.e.C.vue||1):this.large?(Ecran.telephone?11.4:13.6):Ecran.telephone?9.6:11.2} // mètres de sol visibles de haut en bas
+  aHauteur(){return this.e.C.interieur?(Ecran.telephone?7.6:8.8)*(this.e.C.vue||1):this.large?(Ecran.telephone?11.4:13.6)*(this.large===true?1:this.large):Ecran.telephone?9.6:11.2} // mètres de sol visibles de haut en bas
   zoom(m){return Ecran.h/(m*this.P.k*this.P.s)}
   // cadre : {x,y,m} en mètres (m = hauteur visible, l = largeur visible), dx dy : décalage en part d'écran
   cadrer(c,vite=false){this.fixe=c;if(vite)this.saute=true}

@@ -45,3 +45,6 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Cristaux (Simple 3D crystals, opengameart.org) | rubberduck | CC0 |
 | Bois des ardoises et de la bascule (texture Weathered Planks, Poly Haven) | Dario Barresi, Dimitrios Savva | CC0 |
 | Lumière qu'on verse (Bubble Sound Effects, opengameart.org) | bmaczero | CC0 |
+| Voyage sur la Vive : moulin, quais, étals, charrettes et piliers (Fantasy Town Kit), murs de l'écluse (Castle Kit), roches, barques et bouées (Pirate Kit), péniches (Watercraft Kit), rails et wagons du chantier (Train Kit) | Kenney | CC0 |
+| Poissons de la rivière (Animated Fish) | Quaternius | CC0 |
+| Rondins du radeau, perche et fer des cercles (textures Brown Mud Dry et Metal Plate, Poly Haven) | Rob Tuytel | CC0 |
