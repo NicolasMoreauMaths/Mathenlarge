@@ -70,12 +70,38 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 
 Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
-Les coordonnées se lisent sur le repère, on ne les dicte pas.
+Les distances et les coordonnées se lisent sur la scène (piste graduée, ruban, droite graduée ou repère), on ne les dicte pas.
+
+## Pistes graduées
+
+Un élève qui apprend un bloc ne doit pas, en plus, déchiffrer un repère. Les maths d'un niveau restent donc en dessous de ce qu'il sait déjà faire,
+et la mesure est posée **dans le décor**, là où il en a besoin (`stage.tracks`, schéma `Track`) :
+
+| `look` | ce qu'on voit | où |
+| --- | --- | --- |
+| `piste` | un couloir de course gradué en pas, qui part des pieds du personnage | les premiers niveaux de 6e |
+| `ruban` | un mètre ruban, à plat ou debout, qui mesure **un** trajet à partir de son départ | 6e, puis partout où seule une distance compte |
+| `droite` | une droite graduée avec son zéro et ses nombres négatifs (`zero`) | 5e : x seul, puis y seul, puis les deux |
+
+Un curseur suit le personnage programmé et dit son nombre ; `follow` en donne un au modèle à imiter, `far` le garde même loin de la piste
+(deux droites ainsi réglées font les deux axes d'un repère, sans le quadrillage). Les buts ont un curseur muet : c'est à l'élève de lire.
+Le piège se glisse le long d'une piste (`along`, `step`) et le viseur peut ne régler qu'un axe (`axis`).
+
+La progression suit toujours le même chemin, du concret vers l'abstrait, **une seule difficulté nouvelle à la fois** :
+
+- **6e** (ni repère, ni nombre négatif : seule la demi-droite graduée est au programme) : on pilote sur la piste, on lit un nombre dessus,
+  on ajoute deux trajets, on mesure un écart quand on ne part pas de zéro, puis un ruban debout et un ruban à plat. Tous les nombres sont ronds.
+- **5e** (droite graduée avec les relatifs, puis repère du plan) : la place x sur une droite, « ajouter à x » dans les deux sens, la droite y,
+  les deux droites ensemble, et seulement ensuite le plan quadrillé (`grid`), de 50 en 50.
+- **4e et 3e** : le repère est acquis, mais un ruban suffit dès qu'un seul axe sert.
+
+Même règle pour les calculs : ajouter (une machine à deviner, puis un script à écrire), multiplier, deux calculs à la suite, et bien plus tard
+« réponse × réponse ». Un bloc de calcul peut avoir sa fiche de pouvoir (`new_block`) même après un autre de la même famille.
 
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 129 en tout (29 en 6e, 35 en 5e, 33 en 4e, 32 en 3e), de quoi travailler un album sur une année entière.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 138 en tout (30 en 6e, 40 en 5e, 36 en 4e, 32 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -118,6 +144,7 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 - Une zone peut emprunter son dessin à n'importe quelle grande scène (`art`), à la même taille. Aucune image à refaire.
 - Un dessin (`path` avec `drawing`) se juge à l'encre : le sens du trait et le point de départ sont libres. Un piège doit pardonner une demi-dalle d'écart.
 - Les réponses (`solution_ast`, place d'un piège, clé d'une serrure) ne partent pas dans la page publiée (`shipped`).
+- `stage.tracks` : les pistes graduées d'une scène (voir « Pistes graduées »). `grid` n'affiche le repère à deux axes que si le niveau le demande.
 - `audio.json` › `words` : les mots qui ont leur propre bruit quand on les dit (« POUM ! »).
 - `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
 - Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
@@ -194,7 +221,7 @@ temps de finir.
 - En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.
-- En 6e, l'origine du repère est dans le coin : aucun nombre négatif. Le repère complet de Scratch arrive en 5e.
+- En 6e, aucun repère et aucun nombre négatif : les distances se lisent sur une piste graduée (voir « Pistes graduées »). Le repère complet de Scratch arrive en 5e, une droite graduée après l'autre.
 - Chaque mot de spécialité est expliqué dans la scène où il apparaît (`new_words`), puis rangé dans un lexique.
 - Le premier rappel est gratuit, les suivants coûtent des points de rang. Aucun ne donne la réponse du verrou (vérifié).
 - Dès la 5e, la plupart des scènes sont jouées avec plusieurs valeurs : écrire la réponse « en dur » ne suffit pas.

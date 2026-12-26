@@ -94,10 +94,10 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
       } });
     };
     if (game.type === "viser") {
-      const step = game.step, v = scene.stage.view, tick = () => g.cue("dial_tick"), X = dialOf({ label: "x", min: v.x_min, max: v.x_max, step, value: 0, tick, changed: () => {} }), Y = dialOf({ label: "y", min: v.y_min, max: v.y_max, step, value: 0, tick, changed: () => {} });
+      const step = game.step, v = scene.stage.view, tick = () => g.cue("dial_tick"), me = scene.stage.actors.find((q) => q.id === own(scene.starter_ast).actor)!, X = dialOf({ label: "x", min: v.x_min, max: v.x_max, step, value: game.axis === "y" ? me.x : 0, tick, changed: () => {} }), Y = dialOf({ label: "y", min: v.y_min, max: v.y_max, step, value: game.axis === "x" ? me.y : 0, tick, changed: () => {} });
       const fire: HTMLButtonElement = h("button", { type: "button", class: "gros-stop feu", onclick: () => press({ op: "go_to_xy", args: { x: X.value, y: Y.value } }, fire) }, h("b", null, "Feu !"));
-      reserve.className = "reserve pupitre canon"; reserve.append(h("h2", null, h("img", { src: tool("faisceau"), alt: "" }), "Le viseur"), h("div", { class: "axes-tir" }, h("label", null, h("b", null, "x"), X.el), h("label", null, h("b", null, "y"), Y.el)), fire);
-      desk.key = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || o.busy()) return; const d = { ArrowLeft: [X, -1], ArrowRight: [X, 1], ArrowUp: [Y, 1], ArrowDown: [Y, -1] }[e.key] as [typeof X, 1 | -1] | undefined; if (d) { d[0].turn(d[1]); return true; } if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { if (!e.repeat) fire.click(); return true; } };
+      reserve.className = "reserve pupitre canon"; reserve.append(h("h2", null, h("img", { src: tool("faisceau"), alt: "" }), "Le viseur"), h("div", { class: "axes-tir" }, game.axis === "y" ? null : h("label", null, h("b", null, "x"), X.el), game.axis === "x" ? null : h("label", null, h("b", null, "y"), Y.el)), fire);
+      desk.key = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || o.busy()) return; const d = { ArrowLeft: [X, -1], ArrowRight: [X, 1], ArrowUp: [Y, 1], ArrowDown: [Y, -1] }[e.key] as [typeof X, 1 | -1] | undefined; if (d && d[0] === (game.axis === "x" ? Y : game.axis === "y" ? X : null)) return true; if (d) { d[0].turn(d[1]); return true; } if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { if (!e.repeat) fire.click(); return true; } };
     }
     const keys = (game.type === "viser" ? [] : game.keys).map((key, i) => {
       const words = blockWords(key);
@@ -124,9 +124,9 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
 
   // ── Le piège : un objet à poser sur la scène ──
   if (game.type === "piège") {
-    const z = scene.stage.zones.find((x) => x.id === game.zone)!, v = scene.stage.view, STEP = 20, el = h("button", { type: "button", class: "piege-libre", "aria-label": `${z.name} : déplace-la avec les flèches` }, h("i", { "aria-hidden": "true" }, icon("fleches")));
-    const place = (x: number, y: number) => { const X = clamp(Math.round(x / STEP) * STEP, v.x_min + z.w / 2, v.x_max - z.w / 2), Y = clamp(Math.round(y / STEP) * STEP, v.y_min + z.h / 2 + 5, v.y_max - z.h / 2 - 5); if (X === z.x && Y === z.y) return; putTrap(scene, z.id, X, Y); stage.moved(z.id); stage.pin(el, X, Y, z.w + 26, z.h + 26); g.cue("dial_tick"); };
-    stage.pin(el, z.x, z.y, z.w + 26, z.h + 26);
+    const z = scene.stage.zones.find((x) => x.id === game.zone)!, v = scene.stage.view, STEP = game.step, home = { x: z.x, y: z.y }, el = h("button", { type: "button", class: "piege-libre", "aria-label": `${z.name} : déplace-la avec les flèches` }, h("i", { "aria-hidden": "true" }, icon("fleches")));
+    const place = (x: number, y: number) => { const X = game.along === "y" ? home.x : clamp(Math.round(x / STEP) * STEP, v.x_min + z.w / 2, v.x_max - z.w / 2), Y = game.along === "x" ? home.y : clamp(Math.round(y / STEP) * STEP, v.y_min + z.h / 2 + 5, v.y_max - z.h / 2 - 5); if (X === z.x && Y === z.y) return; putTrap(scene, z.id, X, Y); stage.moved(z.id); stage.pin(el, X, Y, z.w + 26, z.h + 26); g.cue("dial_tick"); };
+    stage.pin(el, z.x, z.y, z.w + 26, z.h + 26); stage.moved(z.id);
     el.addEventListener("pointerdown", (e) => {
       if (o.busy() || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add("tenu"); g.cue("block_pick"); const a = stage.locate(e.clientX, e.clientY), dx = z.x - a.x, dy = z.y - a.y;
       const move = (m: PointerEvent) => { const p = stage.locate(m.clientX, m.clientY); place(p.x + dx, p.y + dy); }, end = () => { el.classList.remove("tenu"); g.cue("block_snap"); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); };

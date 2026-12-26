@@ -79,6 +79,27 @@ export const Reaction = z.strictObject({
 });
 export type Reaction = z.infer<typeof Reaction>;
 
+/**
+ * Une piste graduée posée dans le décor : une distance se lit dessus, sans repère.
+ * `piste` : un couloir de course ; `ruban` : un mètre déroulé ; `droite` : la droite graduée des maths.
+ * Elle va de `from` à `to` le long de `axis`, à la hauteur (ou à l'abscisse) `at`. Le 0 est en `zero` (par défaut au départ, `from`).
+ */
+export const Track = z.strictObject({
+  look: z.enum(["piste", "ruban", "droite"]),
+  axis: z.enum(["x", "y"]),
+  at: z.number(), from: z.number(), to: z.number(),
+  zero: z.number().optional(),
+  /** Un trait tous les `step`, un nombre tous les `label`. */
+  step: z.number().positive(), label: z.number().positive(),
+  /** Le mot écrit au bout : « pas », « x »… */
+  name: shortText(10).optional(),
+  /** Les personnages (en plus de celui qu'on programme) dont la place se lit sur la piste : le modèle à imiter, par exemple. */
+  follow: z.array(Id).max(3).optional(),
+  /** Le curseur suit le personnage même de loin : deux pistes ainsi réglées font les deux axes d'un repère, sans le quadrillage. */
+  far: z.boolean().optional(),
+});
+export type Track = z.infer<typeof Track>;
+
 export const Stage = z.strictObject({
   backdrop: Id,
   /** Le repère affiché. En 6e, l'origine est dans le coin : aucun nombre négatif. */
@@ -90,5 +111,7 @@ export const Stage = z.strictObject({
   lists: z.array(z.strictObject({ name: shortText(24), initial: z.array(Value), note: shortText(110) })),
   messages: z.array(shortText(24)),
   reactions: z.array(Reaction),
+  /** Les pistes graduées. Quand il y en a, la scène ne montre pas le repère à deux axes. */
+  tracks: z.array(Track).max(4).optional(),
 });
 export type Stage = z.infer<typeof Stage>;

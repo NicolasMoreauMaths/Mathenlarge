@@ -41,7 +41,7 @@ test("chaque album prépare toutes ses scènes, sans jamais refaire deux fois le
 
 test("plusieurs bonnes façons de réussir une esquisse", () => {
   wins("premier-mot", hero(sayf("Salut !")), hero(sayf("Bonjour !"), sayf("Ça va ?"))); wins("discours", hero(sayf("Un"), sayf("Deux"), sayf("Trois"), sayf("Quatre")));
-  wins("panne-de-courant", hero(move(110), look(90), move(310)), hero(move(60), move(60), look(90), move(160), move(160)));
+  wins("panne-de-courant", hero(move(140), look(90), move(340)), hero(move(75), move(75), look(90), move(175), move(175)));
   wins("soleil", hero(wait(1), wait(1), wait(1), move(360)), hero(wait(5), move(350))); wins("reflet", among("reflet", costume("camouflage"), sayf("coucou", 1), costume("héros")));
   wins("deux-boutons", duo([fly("bouton-b")], "phylactere", [fly("bouton-a")]), duo([wait(2), fly("bouton-a")], "phylactere", [fly("bouton-b")]));
   wins("la-blague", duo([sayf("Toc toc !"), wait(2), sayf("C'est moi !")], "croquis", [wait(2), sayf("Qui est là ?")]), duo([wait(3), sayf("Quoi ?", 1), wait(2), sayf("Ah.")], "croquis", [sayf("Tu sais quoi ?", 3), wait(1), sayf("Rien.", 2)]));
@@ -90,15 +90,29 @@ test("une partie d'avant les esquisses garde ses scènes ouvertes, et la sauvega
 
 test("le contrôle du contenu refuse les redites et les esquisses abîmées", () => {
   type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), at = (x: Bank, id: string, i = 0) => (x.scene(id) as any).sketches[i];
-  says((x) => { at(x, "6e-02", 3).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 3)), id: "bis" }); }, /même façon de jouer que juste avant/);
+  says((x) => { at(x, "6e-02", 4).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 4)), id: "bis" }); }, /même façon de jouer que juste avant/);
   says((x) => { const k = at(x, "6e-01", 3); k.game = { type: "programmer" }; }, /se joue comme « Premier mot »/);
-  says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 3); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
+  says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 4); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
   says((x) => { delete at(x, "6e-01", 1).new_block; }, /annonce-le/); says((x) => { at(x, "6e-02").stage.zones[0].w = 90; }, /garder la taille/); says((x) => { at(x, "6e-01").stage.zones[0].art = "6e-01-kiosque/tresor"; }, /pas dessiné|dessiné nulle part/);
-  says((x) => { at(x, "6e-02").game.x = 120; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 2).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
+  says((x) => { at(x, "6e-02", 1).game.x = 110; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 2).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
   // Le rythme : un pouvoir sert tout de suite, le suivant attend, l'élève pose chaque bloc avant la grande scène, et un décor ne revient pas trois fois.
-  says((x) => { (x.scene("6e-02") as any).sketches.splice(1, 2); }, /laisse au moins 2 niveaux pour s'en servir avant « point_direction »/); says((x) => { (x.scene("6e-03") as any).sketches.splice(1, 1); }, /vient de donner « switch_costume » : ce niveau doit s'en servir/);
+  says((x) => { (x.scene("6e-02") as any).sketches.splice(1, 3); }, /laisse au moins 2 niveaux pour s'en servir avant « point_direction »/); says((x) => { (x.scene("6e-03") as any).sketches.splice(1, 1); }, /vient de donner « switch_costume » : ce niveau doit s'en servir/);
   says((x) => { (x.scene("5e-02") as any).sketches.splice(5, 1); }, /n'a jamais posé lui-même : say_for/); says((x) => { at(x, "5e-07", 4).stage.backdrop = "toit"; }, /ce décor a déjà servi 2 fois/);
   says((x) => { at(x, "3e-01", 2).late = ["repeat"]; }, /`late` nomme des blocs de la réserve/);
+});
+
+test("les maths passent après le bloc : pistes graduées lisibles, pas de repère avant de l'avoir appris", () => {
+  const opsOf = (x: unknown): string[] => (JSON.stringify(x).match(/"op":"([a-z_]+)"/g) ?? []).map((m) => m.slice(6, -1));
+  type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), at = (x: Bank, id: string, i = 0) => (x.scene(id) as any).sketches[i];
+  for (const { s, k } of all) { if (s.id.startsWith("6e")) { assert.ok(!k.grid, `${k.id} : pas de repère en 6e`); for (const op of opsOf(k.solution_ast)) assert.ok(!["go_to_xy", "change_x", "change_y"].includes(op), `${k.id} : ${op}`); } for (const t of k.stage.tracks ?? []) assert.equal(Math.abs(t.to - t.from) % t.step, 0, k.id); }
+  const first = all.filter(({ s }) => s.id.startsWith("5e")).map(({ k }) => k), plane = first.findIndex((k) => k.grid), lane = (axis: string) => first.findIndex((k) => (k.stage.tracks ?? []).some((t) => t.look === "droite" && t.axis === axis));
+  assert.ok(lane("x") >= 0 && lane("x") < lane("y") && lane("y") < plane, "5e : x, puis y, puis le plan");
+  says((x) => { at(x, "6e-02").grid = true; delete at(x, "6e-02").stage.tracks; }, /pas de repère à deux axes en 6e/); says((x) => { at(x, "6e-02").stage.tracks[0].to = 425; }, /nombre entier de graduations/);
+  says((x) => { at(x, "6e-02").stage.tracks[0].zero = 240; }, /pas de nombre négatif/); says((x) => { at(x, "5e-01", 4).grid = true; delete at(x, "5e-01", 4).stage.tracks; }, /arrive après une droite graduée/);
+  says((x) => { at(x, "5e-01", 1).stage.tracks[0].follow = ["personne"]; }, /absent de la scène/);
+  // L'addition s'apprend avant la multiplication, et « réponse × réponse » ne vient qu'après deux calculs à la suite.
+  for (const level of ["5e", "4e"]) { const ops = all.filter(({ s }) => s.id.startsWith(level)).map(({ k }) => opsOf(k.solution_ast)); assert.ok(ops.findIndex((o) => o.includes("add")) < ops.findIndex((o) => o.includes("multiply")), `${level} : ajouter d'abord`); }
+  const fourth = all.filter(({ s }) => s.id.startsWith("4e")).map(({ k }) => k.id); assert.ok(fourth.indexOf("machine-a-sous") < fourth.indexOf("folle-chaudiere") && fourth.indexOf("atelier-skate") < fourth.indexOf("machine-a-sous"));
 });
 
 test("plier et déplier : la boucle ne prend que ce qui se répète vraiment", () => {
@@ -139,7 +153,7 @@ test("planches en vrac : deux cases ne sont jamais pareilles", () => { for (cons
 
 test("un dessin se juge à l'encre, pas au sens du trait", () => {
   const L: [number, number][] = [[0, 0], [0, 80], [80, 80]]; assert.ok(sameInk(L, [...L].reverse())); assert.ok(sameInk([[0, 0], [0, 80], [0, 0], [0, 80], [80, 80]], L), "repasser ne gêne pas"); assert.ok(!sameInk(L.slice(0, 2), L) && !sameInk([...L, [80, 0]], L)); assert.ok(!sameInk([[0, 0]], L));
-  wins("initiale", hero(move(80), move(80), look(180), move(200), look(90), move(160))); loses("initiale", hero(move(160), look(180), move(200)), hero(look(180), move(200)));
+  wins("initiale", hero(move(100), move(100), look(180), move(200), look(90), move(200))); loses("initiale", hero(move(200), look(180), move(200)), hero(look(180), move(200)));
   const { k } = get("fenetre"), other = structuredClone(k.solution_ast); for (const x of other.scripts) if (!x.locked) x.body = [b("repeat", { times: 4 }, { body: [b("call_block", { block: "carré" }), b("turn_left", { degrees: 90 })] })]; assert.equal(result("fenetre", other), "success", "tourner à gauche donne la même fenêtre");
 });
 

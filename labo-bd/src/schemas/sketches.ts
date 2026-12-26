@@ -30,11 +30,13 @@ export const SketchGame = z.discriminatedUnion("type", [
   /** Barrer le bloc de trop : `at` est sa place dans le script de départ. */
   z.strictObject({ type: z.literal("intrus"), at: Index }),
   /** Le script est écrit : on place l'objet `zone` là où il faut. `x`, `y` : une bonne place. */
-  z.strictObject({ type: z.literal("piège"), zone: Id, x: z.number(), y: z.number() }),
+  /** `along` : l'objet ne glisse que le long d'un axe (une piste). `step` : le cran du glissement. */
+  z.strictObject({ type: z.literal("piège"), zone: Id, x: z.number(), y: z.number(), along: z.enum(["x", "y"]).optional(), step: PosInt.default(20) }),
   /** Retrouver le script d'après ses traces au sol, ou d'après un film. */
   z.strictObject({ type: z.literal("détective"), clue: z.enum(["traces", "film"]), scripts: z.array(Ast).length(3), answer: Index.max(2) }),
   /** Régler x et y, puis tirer : chaque tir réussi écrit « aller à x y ». Si la cible bouge (but « meets »), tous les tirs comptent. */
-  z.strictObject({ type: z.literal("viser"), step: PosInt.default(20), most: PosInt.optional() }),
+  /** `axis` : on ne vise que le long d'un axe, l'autre coordonnée reste celle du personnage. */
+  z.strictObject({ type: z.literal("viser"), step: PosInt.default(20), most: PosInt.optional(), axis: z.enum(["x", "y"]).optional() }),
   /** Un script trop long : on choisit le motif qui se répète, et on le replie dans une boucle. */
   z.strictObject({ type: z.literal("plier") }),
   /** Un motif revient à plusieurs endroits : on en fait un bloc tout neuf, nommé `block`. */

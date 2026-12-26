@@ -2,7 +2,7 @@
   "6e-01-kiosque": [
     {
       "id": "robot-perdu",
-      "game": {"type": "piloter", "keys": [{"op": "move_steps", "args": {"steps": 80}}, {"op": "say_for", "args": {"text": "AU REVOIR !", "seconds": 2}}]},
+      "game": {"type": "piloter", "keys": [{"op": "move_steps", "args": {"steps": 100}}, {"op": "say_for", "args": {"text": "AU REVOIR !", "seconds": 2}}]},
       "title": "Le robot perdu",
       "mission": "Ce robot s'est perdu. Conduis-le jusqu'à la sortie, puis fais-lui dire au revoir.",
       "idea": "Un bloc, c'est un ordre. Un script, c'est une suite d'ordres.",
@@ -14,7 +14,7 @@
             "id": "rature",
             "name": "Rature",
             "sprite": "rature",
-            "x": 80,
+            "x": 40,
             "y": 80,
             "direction": 90,
             "costume": "veille",
@@ -26,8 +26,8 @@
             "id": "hero",
             "name": "{hero}",
             "sprite": "hero",
-            "x": 30,
-            "y": 80,
+            "x": 250,
+            "y": 170,
             "direction": 90,
             "costume": "civil",
             "costumes": ["civil", "héros", "camouflage"],
@@ -35,7 +35,7 @@
             "editable": false
           }
         ],
-        "zones": [{"id": "sortie", "name": "Sortie", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 400, "y": 90, "w": 30, "h": 40, "state": "off", "hazard": false}],
+        "zones": [{"id": "sortie", "name": "Sortie", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 440, "y": 90, "w": 30, "h": 40, "state": "off", "hazard": false}],
         "variables": [],
         "lists": [],
         "messages": [],
@@ -47,7 +47,8 @@
             "do": [{"type": "zone", "zone": "sortie", "state": "on"}, {"type": "onomatopoeia", "text": "CLAC !"}]
           },
           {"id": "trop-tot", "when": {"type": "said_any", "actor": "rature"}, "do": [{"type": "say", "actor": "hero", "text": "Déjà ? Tu n'es pas arrivé !"}]}
-        ]
+        ],
+        "tracks": [{"look": "piste", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps", "say_for"],
       "starter_ast": {"scripts": [{"id": "rature-script", "actor": "rature", "hat": {"op": "when_flag"}, "body": []}]},
@@ -58,10 +59,10 @@
             "actor": "rature",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
-              {"op": "move_steps", "args": {"steps": 80}},
+              {"op": "move_steps", "args": {"steps": 100}},
+              {"op": "move_steps", "args": {"steps": 100}},
+              {"op": "move_steps", "args": {"steps": 100}},
+              {"op": "move_steps", "args": {"steps": 100}},
               {"op": "say_for", "args": {"text": "AU REVOIR !", "seconds": 2}}
             ]
           }
@@ -424,13 +425,89 @@
   ],
   "6e-02-dalles": [
     {
-      "id": "piege-a-rature",
-      "game": {"type": "piège", "zone": "flaque", "x": 280, "y": 180},
-      "title": "Le piège à Rature",
-      "mission": "Voici le script de Rature. Mets la flaque d'encre pile là où elle va s'arrêter.",
+      "id": "dernier-metro",
+      "game": {"type": "programmer"},
+      "title": "Le dernier métro",
+      "mission": "Le train va partir ! Cours d'une seule traite jusqu'à sa porte, et pas plus loin.",
       "new_block": "move_steps",
-      "idea": "« Avancer » compte en pas. Ici, chaque dalle mesure 40 pas.",
-      "grid": true,
+      "idea": "Le nombre de pas se lit sur la piste : d'où tu pars, et jusqu'où tu vas.",
+      "stage": {
+        "backdrop": "rail",
+        "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 40,
+            "y": 80,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [
+          {"id": "porte", "name": "Porte du train", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 340, "y": 90, "w": 30, "h": 40, "state": "off", "hazard": false},
+          {
+            "id": "vide",
+            "name": "Bout du quai",
+            "art": "6e-01-kiosque/trappe",
+            "kind": "door",
+            "x": 440,
+            "y": 70,
+            "w": 60,
+            "h": 20,
+            "state": "on",
+            "hazard": true,
+            "blocked_text": "Trop loin ! Tu as couru jusqu'au bout du quai. Et même un peu après.",
+            "gag": "trappe"
+          }
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "monte",
+            "when": {"type": "touch", "actor": "hero", "zone": "porte"},
+            "do": [{"type": "zone", "zone": "porte", "state": "on"}, {"type": "onomatopoeia", "text": "TCHOU !"}]
+          }
+        ],
+        "tracks": [{"look": "piste", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
+      },
+      "available_blocks": ["when_flag", "move_steps"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": [{"op": "move_steps", "args": {"steps": 300}}]}]},
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "in_zone", "actor": "hero", "zone": "porte", "feedback": "Tu n'es pas devant la porte du train. Sur quel nombre de la piste se trouve-t-elle ?"}]
+          }
+        ],
+        "structure": [
+          {"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "Ton héros n'a pas bougé."},
+          {"type": "max_blocks", "count": 2, "feedback": "D'une seule traite : un seul bloc « avancer » suffit."}
+        ]
+      },
+      "hints": ["Le quai est gradué comme une piste de course. Sur quel nombre se trouve la porte du train ?", "Touche le nombre du bloc « avancer » : tu peux le changer."],
+      "par_block_count": 2,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Juste à temps ! Je n'ai même pas transpiré."}], "onomatopoeia": {"text": "TCHOU !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Le train est parti. Avec mon goûter dedans."}], "onomatopoeia": {"text": "RATÉ !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "piege-a-rature",
+      "game": {"type": "piège", "zone": "flaque", "x": 310, "y": 180, "along": "x", "step": 50},
+      "title": "Le piège à Rature",
+      "mission": "Voici le script de Rature. Glisse la flaque d'encre pile là où elle va s'arrêter.",
+      "idea": "Deux trajets à la suite s'ajoutent : on repart de là où on s'est arrêté.",
       "punchline": {"gag": "encre", "on": "rature"},
       "stage": {
         "backdrop": "hall-dalles",
@@ -440,7 +517,7 @@
             "id": "rature",
             "name": "Rature",
             "sprite": "rature",
-            "x": 80,
+            "x": 60,
             "y": 180,
             "direction": 90,
             "costume": "veille",
@@ -461,11 +538,12 @@
             "editable": false
           }
         ],
-        "zones": [{"id": "flaque", "name": "Flaque d'encre", "kind": "ink", "x": 400, "y": 300, "w": 80, "h": 50, "state": "on", "hazard": false}],
+        "zones": [{"id": "flaque", "name": "Flaque d'encre", "kind": "ink", "x": 410, "y": 180, "w": 80, "h": 50, "state": "on", "hazard": false}],
         "variables": [],
         "lists": [],
         "messages": [],
-        "reactions": []
+        "reactions": [],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 180, "from": 60, "to": 410, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps", "say_for"],
       "starter_ast": {
@@ -475,9 +553,9 @@
             "actor": "rature",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 100}},
               {"op": "say_for", "args": {"text": "Où est ce héros ?", "seconds": 2}},
-              {"op": "move_steps", "args": {"steps": 80}}
+              {"op": "move_steps", "args": {"steps": 150}}
             ]
           }
         ]
@@ -489,9 +567,9 @@
             "actor": "rature",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 100}},
               {"op": "say_for", "args": {"text": "Où est ce héros ?", "seconds": 2}},
-              {"op": "move_steps", "args": {"steps": 80}}
+              {"op": "move_steps", "args": {"steps": 150}}
             ]
           }
         ]
@@ -503,14 +581,14 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {},
-            "goals": [{"type": "in_zone", "actor": "rature", "zone": "flaque", "feedback": "Rature ne s'est pas arrêtée dans la flaque. Compte ses pas depuis le départ."}]
+            "goals": [{"type": "in_zone", "actor": "rature", "zone": "flaque", "feedback": "Rature ne s'est pas arrêtée dans la flaque. Suis ses deux trajets sur le ruban."}]
           }
         ],
         "structure": [{"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "Rature ne bouge pas."}]
       },
       "hints": [
-        "Rature avance, parle, puis avance encore. Où est-elle après son premier trajet ?",
-        "Les nombres au bord du quadrillage comptent les pas. Pars de là où elle se trouve."
+        "Rature avance, parle, puis avance encore. Sur quel nombre du ruban est-elle après son premier trajet ?",
+        "Son deuxième trajet repart de là où elle s'est arrêtée. Où arrive-t-elle ?"
       ],
       "par_block_count": 4,
       "verdicts": {
@@ -519,121 +597,11 @@
       }
     },
     {
-      "id": "sous-les-projecteurs",
-      "game": {"type": "programmer"},
-      "title": "Sous les projecteurs",
-      "mission": "Ce soir, la star, c'est toi ! Avance pile sur le tapis vert, puis salue ton public.",
-      "idea": "On peut enchaîner des blocs différents : on avance d'abord, on parle ensuite.",
-      "grid": true,
-      "stage": {
-        "backdrop": "portique",
-        "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
-        "actors": [
-          {
-            "id": "hero",
-            "name": "{hero}",
-            "sprite": "hero",
-            "x": 60,
-            "y": 80,
-            "direction": 90,
-            "costume": "civil",
-            "costumes": ["civil", "héros", "camouflage"],
-            "visible": true,
-            "editable": true
-          }
-        ],
-        "zones": [
-          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 300, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
-          {
-            "id": "projecteur",
-            "name": "Projecteur",
-            "art": "6e-05-croquis/ampoule",
-            "kind": "lamp",
-            "x": 300,
-            "y": 220,
-            "w": 60,
-            "h": 40,
-            "state": "off",
-            "hazard": false
-          },
-          {
-            "id": "fosse",
-            "name": "Fosse d'orchestre",
-            "art": "6e-01-kiosque/trappe",
-            "kind": "door",
-            "x": 410,
-            "y": 70,
-            "w": 60,
-            "h": 20,
-            "state": "on",
-            "hazard": true,
-            "blocked_text": "PATATRAS ! Trop loin : tu es tombé dans la fosse d'orchestre.",
-            "gag": "trappe"
-          }
-        ],
-        "variables": [],
-        "lists": [],
-        "messages": [],
-        "reactions": [
-          {
-            "id": "bravo",
-            "when": {"type": "said_any", "actor": "hero"},
-            "given": [{"type": "in_zone", "actor": "hero", "zone": "tapis"}],
-            "do": [{"type": "zone", "zone": "projecteur", "state": "on"}, {"type": "onomatopoeia", "text": "CLAP CLAP !"}]
-          },
-          {"id": "noir", "when": {"type": "said_any", "actor": "hero"}, "do": [{"type": "onomatopoeia", "text": "... ?"}]}
-        ]
-      },
-      "available_blocks": ["when_flag", "move_steps", "say_for"],
-      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
-      "solution_ast": {
-        "scripts": [
-          {
-            "id": "hero-script",
-            "actor": "hero",
-            "hat": {"op": "when_flag"},
-            "body": [{"op": "move_steps", "args": {"steps": 240}}, {"op": "say_for", "args": {"text": "Bonsoir !", "seconds": 2}}]
-          }
-        ]
-      },
-      "validation_rules": {
-        "time_limit": 20,
-        "cases": [
-          {
-            "id": "essai-1",
-            "label": "La scène telle qu'elle est",
-            "setup": {},
-            "goals": [
-              {"type": "in_zone", "actor": "hero", "zone": "tapis", "feedback": "Tu n'es pas sur le tapis vert. Compte les dalles !"},
-              {"type": "zone", "zone": "projecteur", "state": "on", "feedback": "Le projecteur n'éclaire que le tapis vert : il faut saluer une fois dessus."}
-            ]
-          }
-        ],
-        "structure": [
-          {"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "Ton héros n'a pas bougé."},
-          {"type": "requires", "any_of": ["say_for"], "min": 1, "feedback": "Une star qui ne dit rien ? Salue ton public !"}
-        ]
-      },
-      "hints": [
-        "Chaque dalle du quadrillage mesure 40 pas. Combien de dalles jusqu'au tapis vert ?",
-        "Si tu salues avant d'avancer, tu salues dans le noir. Quel bloc poser en premier ?"
-      ],
-      "par_block_count": 3,
-      "verdicts": {
-        "success": {
-          "bubbles": [{"kind": "speech", "who": "hero", "text": "Merci, merci ! Pas de photos, s'il vous plaît."}],
-          "onomatopoeia": {"text": "CLAP CLAP !", "style": "eclair"}
-        },
-        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "J'ai salué un mur. Il n'a pas applaudi."}], "onomatopoeia": {"text": "COUAC !", "style": "souffle"}}
-      }
-    },
-    {
       "id": "pas-de-loup",
       "game": {"type": "imiter", "model": "rature"},
       "title": "À pas de loup",
       "mission": "Rature avance à pas de loup. Observe-la bien, puis écris le script qui fait exactement pareil !",
       "idea": "Avant d'écrire, on observe : combien de pas, quels mots, et dans quel ordre.",
-      "grid": true,
       "stage": {
         "backdrop": "escalier",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -667,7 +635,11 @@
         "variables": [],
         "lists": [],
         "messages": [],
-        "reactions": []
+        "reactions": [],
+        "tracks": [
+          {"look": "ruban", "axis": "x", "at": 220, "from": 60, "to": 410, "step": 50, "label": 100, "follow": ["rature"]},
+          {"look": "ruban", "axis": "x", "at": 80, "from": 60, "to": 410, "step": 50, "label": 100, "name": "pas"}
+        ]
       },
       "available_blocks": ["when_flag", "move_steps", "say_for"],
       "starter_ast": {
@@ -678,7 +650,7 @@
             "actor": "rature",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "say_for", "args": {"text": "Chut...", "seconds": 2}},
               {"op": "move_steps", "args": {"steps": 200}},
               {"op": "say_for", "args": {"text": "Gagné !", "seconds": 2}}
@@ -694,7 +666,7 @@
             "actor": "hero",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "say_for", "args": {"text": "Chut...", "seconds": 2}},
               {"op": "move_steps", "args": {"steps": 200}},
               {"op": "say_for", "args": {"text": "Gagné !", "seconds": 2}}
@@ -705,7 +677,7 @@
             "actor": "rature",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "say_for", "args": {"text": "Chut...", "seconds": 2}},
               {"op": "move_steps", "args": {"steps": 200}},
               {"op": "say_for", "args": {"text": "Gagné !", "seconds": 2}}
@@ -735,12 +707,118 @@
       },
       "hints": [
         "Note ce que fait Rature, dans l'ordre : elle avance, elle parle... et ensuite ?",
-        "Le quadrillage donne les distances : une dalle, c'est 40 pas. Compte les dalles de chaque trajet."
+        "Regarde son ruban : sur quel nombre s'arrête-t-elle la première fois ? Et la deuxième ? Combien de pas entre les deux ?"
       ],
       "par_block_count": 5,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Arrête de me suivre ! C'est gênant."}], "onomatopoeia": {"text": "PSST !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Raté. Moi, je marche avec élégance."}], "onomatopoeia": {"text": "HI HI !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "sous-les-projecteurs",
+      "game": {"type": "programmer"},
+      "title": "Sous les projecteurs",
+      "mission": "Ce soir, la star, c'est toi ! Avance pile sur le tapis vert, puis salue ton public.",
+      "idea": "On ne part pas toujours de zéro : ce qui compte, c'est l'écart entre le départ et l'arrivée.",
+      "stage": {
+        "backdrop": "portique",
+        "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 140,
+            "y": 80,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [
+          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 340, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
+          {
+            "id": "projecteur",
+            "name": "Projecteur",
+            "art": "6e-05-croquis/ampoule",
+            "kind": "lamp",
+            "x": 340,
+            "y": 220,
+            "w": 60,
+            "h": 40,
+            "state": "off",
+            "hazard": false
+          },
+          {
+            "id": "fosse",
+            "name": "Fosse d'orchestre",
+            "art": "6e-01-kiosque/trappe",
+            "kind": "door",
+            "x": 440,
+            "y": 70,
+            "w": 60,
+            "h": 20,
+            "state": "on",
+            "hazard": true,
+            "blocked_text": "PATATRAS ! Trop loin : tu es tombé dans la fosse d'orchestre.",
+            "gag": "trappe"
+          }
+        ],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "bravo",
+            "when": {"type": "said_any", "actor": "hero"},
+            "given": [{"type": "in_zone", "actor": "hero", "zone": "tapis"}],
+            "do": [{"type": "zone", "zone": "projecteur", "state": "on"}, {"type": "onomatopoeia", "text": "CLAP CLAP !"}]
+          },
+          {"id": "noir", "when": {"type": "said_any", "actor": "hero"}, "do": [{"type": "onomatopoeia", "text": "... ?"}]}
+        ],
+        "tracks": [{"look": "piste", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
+      },
+      "available_blocks": ["when_flag", "move_steps", "say_for"],
+      "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "hero-script",
+            "actor": "hero",
+            "hat": {"op": "when_flag"},
+            "body": [{"op": "move_steps", "args": {"steps": 200}}, {"op": "say_for", "args": {"text": "Bonsoir !", "seconds": 2}}]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [
+              {"type": "in_zone", "actor": "hero", "zone": "tapis", "feedback": "Tu n'es pas sur le tapis vert. Regarde la piste : d'où pars-tu ?"},
+              {"type": "zone", "zone": "projecteur", "state": "on", "feedback": "Le projecteur n'éclaire que le tapis vert : il faut saluer une fois dessus."}
+            ]
+          }
+        ],
+        "structure": [
+          {"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "Ton héros n'a pas bougé."},
+          {"type": "requires", "any_of": ["say_for"], "min": 1, "feedback": "Une star qui ne dit rien ? Salue ton public !"}
+        ]
+      },
+      "hints": ["Regarde la piste : sur quel nombre es-tu au départ ? Et le tapis vert ?", "Tu ne pars pas de zéro. Compte seulement les pas qui te séparent du tapis."],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "hero", "text": "Merci, merci ! Pas de photos, s'il vous plaît."}],
+          "onomatopoeia": {"text": "CLAP CLAP !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "J'ai salué un mur. Il n'a pas applaudi."}], "onomatopoeia": {"text": "COUAC !", "style": "souffle"}}
       }
     },
     {
@@ -922,7 +1000,6 @@
       "mission": "Trois robots, un seul a marché dans l'encre. Lequel a laissé ces traces ?",
       "new_block": "point_direction",
       "idea": "Un trajet se lit morceau par morceau : de quel côté, puis de combien de pas.",
-      "grid": true,
       "stage": {
         "backdrop": "terrasse",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -1012,7 +1089,6 @@
       "title": "Panne de courant",
       "mission": "Tout va s'éteindre ! Va d'abord appuyer sur le bouton, puis sors par la porte.",
       "idea": "Un trajet se découpe en morceaux. Entre deux, on s'oriente.",
-      "grid": true,
       "night": "bouton",
       "stage": {
         "backdrop": "couloir-noir",
@@ -1022,7 +1098,7 @@
             "id": "hero",
             "name": "{hero}",
             "sprite": "hero",
-            "x": 200,
+            "x": 230,
             "y": 80,
             "direction": -90,
             "costume": "civil",
@@ -1044,7 +1120,7 @@
             "state": "off",
             "hazard": false
           },
-          {"id": "porte", "name": "Porte", "art": "4e-02-couloir-noir/porte", "kind": "door", "x": 400, "y": 120, "w": 20, "h": 120, "state": "on", "hazard": false}
+          {"id": "porte", "name": "Porte", "art": "4e-02-couloir-noir/porte", "kind": "door", "x": 430, "y": 120, "w": 20, "h": 120, "state": "on", "hazard": false}
         ],
         "variables": [],
         "lists": [],
@@ -1066,7 +1142,8 @@
             "when": {"type": "touch", "actor": "hero", "zone": "porte"},
             "do": [{"type": "block", "text": "Sans courant, la porte reste fermée. Tu l'as trouvée avec le nez.", "gag": "porte"}]
           }
-        ]
+        ],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 80, "to": 430, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "point_direction", "move_steps"],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
@@ -1076,7 +1153,7 @@
             "id": "hero-script",
             "actor": "hero",
             "hat": {"op": "when_flag"},
-            "body": [{"op": "move_steps", "args": {"steps": 120}}, {"op": "point_direction", "args": {"degrees": 90}}, {"op": "move_steps", "args": {"steps": 320}}]
+            "body": [{"op": "move_steps", "args": {"steps": 150}}, {"op": "point_direction", "args": {"degrees": 90}}, {"op": "move_steps", "args": {"steps": 350}}]
           }
         ]
       },
@@ -1089,7 +1166,7 @@
             "setup": {},
             "goals": [
               {"type": "zone", "zone": "bouton", "state": "on", "feedback": "Le bouton n'a pas été touché."},
-              {"type": "in_zone", "actor": "hero", "zone": "porte", "feedback": "Tu n'es pas à la porte. Compte les pas à partir du bouton."}
+              {"type": "in_zone", "actor": "hero", "zone": "porte", "feedback": "Tu n'es pas à la porte. Lis le ruban à partir du bouton."}
             ]
           }
         ],
@@ -1097,7 +1174,7 @@
       },
       "hints": [
         "Au départ, ton héros regarde déjà vers le bouton. Et après, vers où doit-il regarder ?",
-        "Les nombres en bas de l'image donnent les distances. Fais un trajet, lance, puis ajoute l'autre."
+        "Le ruban au sol compte les pas. Sur quel nombre es-tu ? Et le bouton ? Et la porte ?"
       ],
       "par_block_count": 4,
       "verdicts": {
@@ -1216,7 +1293,6 @@
       "title": "Tenue correcte exigée",
       "mission": "Ce soir, Brutus ne laisse entrer que les héros en tenue. Change-toi, puis file jusqu'à la porte !",
       "idea": "Un costume se met avant d'en avoir besoin : là encore, l'ordre des blocs compte.",
-      "grid": true,
       "stage": {
         "backdrop": "couloir-laser",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -1225,7 +1301,7 @@
             "id": "hero",
             "name": "{hero}",
             "sprite": "hero",
-            "x": 60,
+            "x": 50,
             "y": 80,
             "direction": 90,
             "costume": "civil",
@@ -1279,7 +1355,8 @@
             "when": {"type": "touch", "actor": "hero", "zone": "porte"},
             "do": [{"type": "block", "text": "« On n'entre pas habillé comme ça. » Brutus t'a raccompagné dehors.", "gag": "porte"}]
           }
-        ]
+        ],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 50, "to": 450, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "switch_costume", "move_steps", "say_for"],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
@@ -1289,7 +1366,7 @@
             "id": "hero-script",
             "actor": "hero",
             "hat": {"op": "when_flag"},
-            "body": [{"op": "switch_costume", "args": {"costume": "héros"}}, {"op": "move_steps", "args": {"steps": 340}}]
+            "body": [{"op": "switch_costume", "args": {"costume": "héros"}}, {"op": "move_steps", "args": {"steps": 350}}]
           }
         ]
       },
@@ -1324,7 +1401,6 @@
       "title": "La lettre géante",
       "mission": "Dessine un C géant, comme « Code-Héros », en marchant sur les pointillés.",
       "idea": "Un dessin, c'est une suite de directions et de longueurs.",
-      "grid": true,
       "stage": {
         "backdrop": "derniere-case",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -1333,7 +1409,7 @@
             "id": "hero",
             "name": "{hero}",
             "sprite": "hero",
-            "x": 320,
+            "x": 360,
             "y": 260,
             "direction": -90,
             "costume": "civil",
@@ -1346,7 +1422,12 @@
         "variables": [],
         "lists": [],
         "messages": [],
-        "reactions": []
+        "reactions": [],
+        "tracks": [
+          {"look": "ruban", "axis": "x", "at": 260, "from": 360, "to": 160, "step": 50, "label": 100},
+          {"look": "ruban", "axis": "y", "at": 136, "from": 260, "to": 60, "step": 50, "label": 100},
+          {"look": "ruban", "axis": "x", "at": 60, "from": 160, "to": 360, "step": 50, "label": 100, "name": "pas"}
+        ]
       },
       "available_blocks": ["when_flag", "move_steps", "point_direction"],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
@@ -1357,11 +1438,11 @@
             "actor": "hero",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 160}},
+              {"op": "move_steps", "args": {"steps": 200}},
               {"op": "point_direction", "args": {"degrees": 180}},
               {"op": "move_steps", "args": {"steps": 200}},
               {"op": "point_direction", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 160}}
+              {"op": "move_steps", "args": {"steps": 200}}
             ]
           }
         ]
@@ -1378,7 +1459,7 @@
                 "type": "path",
                 "actor": "hero",
                 "drawing": true,
-                "points": [[320, 260], [160, 260], [160, 60], [320, 60]],
+                "points": [[360, 260], [160, 260], [160, 60], [360, 60]],
                 "feedback": "Ton trait ne suit pas les pointillés. À quel moment est-ce qu'il s'en va ?"
               }
             ]
@@ -1386,7 +1467,7 @@
         ],
         "structure": [{"type": "requires", "any_of": ["move_steps"], "min": 1, "feedback": "Ton héros n'a pas bougé."}]
       },
-      "hints": ["La flèche jaune montre d'où tu pars, et dans quel sens tu regardes déjà.", "Une case du quadrillage mesure 40 pas. Combien de cases pour le premier trait ?"],
+      "hints": ["La flèche jaune montre d'où tu pars, et dans quel sens tu regardes déjà.", "Chaque trait a son ruban. Combien de pas mesure le premier ?"],
       "par_block_count": 6,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "C comme Champion !"}], "onomatopoeia": {"text": "SCRITCH !", "style": "eclair"}},
@@ -1400,7 +1481,6 @@
       "mission": "Brutus garde la porte, mais il s'endort au bout de 3 secondes. Passe sans qu'il te voie !",
       "new_block": "wait",
       "idea": "« Attendre » met ton script en pause. Autour de toi, la scène continue.",
-      "grid": true,
       "stage": {
         "backdrop": "sas",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -1409,7 +1489,7 @@
             "id": "hero",
             "name": "{hero}",
             "sprite": "hero",
-            "x": 60,
+            "x": 50,
             "y": 80,
             "direction": 90,
             "costume": "camouflage",
@@ -1443,7 +1523,7 @@
             "state": "off",
             "hazard": false
           },
-          {"id": "bureau", "name": "Porte", "art": "4e-06-pause-cafe/bureau", "kind": "goal", "x": 420, "y": 90, "w": 40, "h": 60, "state": "off", "hazard": false}
+          {"id": "bureau", "name": "Porte", "art": "4e-06-pause-cafe/bureau", "kind": "goal", "x": 400, "y": 90, "w": 40, "h": 60, "state": "off", "hazard": false}
         ],
         "variables": [],
         "lists": [],
@@ -1462,7 +1542,8 @@
             "do": [{"type": "block", "text": "« SOLEIL ! » Brutus avait les yeux grands ouverts.", "gag": "sirene"}]
           },
           {"id": "passe", "when": {"type": "touch", "actor": "hero", "zone": "bureau"}, "do": [{"type": "zone", "zone": "bureau", "state": "on"}]}
-        ]
+        ],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 50, "to": 450, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps", "wait"],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
@@ -1472,7 +1553,7 @@
             "id": "hero-script",
             "actor": "hero",
             "hat": {"op": "when_flag"},
-            "body": [{"op": "wait", "args": {"seconds": 3}}, {"op": "move_steps", "args": {"steps": 360}}]
+            "body": [{"op": "wait", "args": {"seconds": 3}}, {"op": "move_steps", "args": {"steps": 350}}]
           }
         ]
       },
@@ -1483,12 +1564,12 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {"events": [{"at": 3, "message": "SIESTE"}, {"at": 8, "message": "RÉVEIL"}]},
-            "goals": [{"type": "in_zone", "actor": "hero", "zone": "bureau", "feedback": "Tu n'es pas à la porte. Compte les pas sur le quadrillage."}]
+            "goals": [{"type": "in_zone", "actor": "hero", "zone": "bureau", "feedback": "Tu n'es pas à la porte. Lis la distance sur le ruban."}]
           }
         ],
         "structure": [{"type": "requires", "any_of": ["wait"], "min": 1, "feedback": "Brutus est réveillé au départ : il faut patienter."}]
       },
-      "hints": ["Si tu pars tout de suite, que voit Brutus ? Un bloc orange te fait patienter.", "Les nombres en bas de l'image te donnent la distance jusqu'à la porte."],
+      "hints": ["Si tu pars tout de suite, que voit Brutus ? Un bloc orange te fait patienter.", "Le ruban au sol te donne la distance jusqu'à la porte."],
       "par_block_count": 3,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Un vrai fantôme."}], "onomatopoeia": {"text": "CHUT...", "style": "eclair"}},
@@ -2449,7 +2530,6 @@
       "title": "Le livreur en kit",
       "mission": "Le script du livreur est en morceaux ! Il doit passer la barrière, et livrer sur le tapis vert.",
       "idea": "L'ordre change tout : attendre avant la barrière, ce n'est pas attendre après.",
-      "grid": true,
       "stage": {
         "backdrop": "tapis-roulant",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -2494,7 +2574,7 @@
             "blocked_text": "La barrière était fermée. Ton nez s'en souviendra.",
             "gag": "splaf"
           },
-          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 360, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
+          {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 340, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
           {"id": "ampoule", "name": "Sonnette", "art": "6e-05-croquis/ampoule", "kind": "lamp", "x": 420, "y": 240, "w": 60, "h": 40, "state": "off", "hazard": false}
         ],
         "variables": [],
@@ -2517,14 +2597,15 @@
             "when": {"type": "said", "actor": "hero", "text": "Livraison !"},
             "do": [{"type": "say", "actor": "papi", "text": "C'est pour qui ? Je n'entends rien !"}]
           }
-        ]
+        ],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps", "wait", "say_for", "switch_costume"],
       "kit": [
         {"op": "say_for", "args": {"text": "Livraison !", "seconds": 2}},
-        {"op": "move_steps", "args": {"steps": 160}},
+        {"op": "move_steps", "args": {"steps": 150}},
         {"op": "wait", "args": {"seconds": 4}},
-        {"op": "move_steps", "args": {"steps": 160}}
+        {"op": "move_steps", "args": {"steps": 150}}
       ],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
       "solution_ast": {
@@ -2534,9 +2615,9 @@
             "actor": "hero",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 160}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "wait", "args": {"seconds": 4}},
-              {"op": "move_steps", "args": {"steps": 160}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "say_for", "args": {"text": "Livraison !", "seconds": 2}}
             ]
           }
@@ -2777,11 +2858,10 @@
   "6e-07-signal": [
     {
       "id": "drone",
-      "game": {"type": "piège", "zone": "tapis", "x": 200, "y": 160},
+      "game": {"type": "piège", "zone": "tapis", "x": 300, "y": 80},
       "title": "Le drone de Croquis",
       "mission": "Croquis vole en suivant son script, sans réfléchir. Pose le tapis vert pile là où il va atterrir !",
       "idea": "Pour savoir où finit un script, on le suit bloc après bloc, sans en sauter un seul.",
-      "grid": true,
       "stage": {
         "backdrop": "toit",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -2812,13 +2892,17 @@
           }
         ],
         "zones": [
-          {"id": "lune", "name": "Lampe Lune", "art": "6e-04-toits/lune", "kind": "lamp", "x": 120, "y": 280, "w": 40, "h": 40, "state": "off", "hazard": false},
+          {"id": "lune", "name": "Lampe Lune", "art": "6e-04-toits/lune", "kind": "lamp", "x": 150, "y": 280, "w": 40, "h": 40, "state": "off", "hazard": false},
           {"id": "tapis", "name": "Tapis vert", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 400, "y": 200, "w": 50, "h": 40, "state": "on", "hazard": false}
         ],
         "variables": [],
         "lists": [],
         "messages": [],
-        "reactions": [{"id": "l", "when": {"type": "touch", "actor": "croquis", "zone": "lune"}, "do": [{"type": "zone", "zone": "lune", "state": "on"}]}]
+        "reactions": [{"id": "l", "when": {"type": "touch", "actor": "croquis", "zone": "lune"}, "do": [{"type": "zone", "zone": "lune", "state": "on"}]}],
+        "tracks": [
+          {"look": "ruban", "axis": "y", "at": 112, "from": 280, "to": 80, "step": 50, "label": 100},
+          {"look": "ruban", "axis": "x", "at": 80, "from": 150, "to": 450, "step": 50, "label": 100, "name": "pas"}
+        ]
       },
       "available_blocks": ["when_flag", "glide_to", "point_direction", "move_steps"],
       "starter_ast": {
@@ -2830,9 +2914,9 @@
             "body": [
               {"op": "glide_to", "args": {"target": "lune"}},
               {"op": "point_direction", "args": {"degrees": 180}},
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 200}},
               {"op": "point_direction", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}}
+              {"op": "move_steps", "args": {"steps": 150}}
             ]
           }
         ]
@@ -2846,9 +2930,9 @@
             "body": [
               {"op": "glide_to", "args": {"target": "lune"}},
               {"op": "point_direction", "args": {"degrees": 180}},
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 200}},
               {"op": "point_direction", "args": {"degrees": 90}},
-              {"op": "move_steps", "args": {"steps": 80}}
+              {"op": "move_steps", "args": {"steps": 150}}
             ]
           }
         ]
@@ -2867,7 +2951,7 @@
       },
       "hints": [
         "Croquis vole d'abord jusqu'à la lampe. De là, vers où se tourne-t-il ?",
-        "Sur le bloc « s'orienter », la flèche montre la direction. Ensuite, compte les pas sur le quadrillage."
+        "Un ruban pend sous la lampe, un autre est posé sur le toit. Suis chaque trajet sur le sien."
       ],
       "par_block_count": 6,
       "verdicts": {
@@ -2884,7 +2968,6 @@
       "title": "Une seule case",
       "mission": "Un jet de vapeur barre la route. Le script est presque bon : une seule case est fausse !",
       "idea": "Avant de tout refaire, on cherche la petite erreur. Souvent, il n'y en a qu'une.",
-      "grid": true,
       "stage": {
         "backdrop": "chaufferie",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
@@ -2917,7 +3000,7 @@
             "blocked_text": "Pshhh ! Te voilà cuit à la vapeur, comme un brocoli.",
             "gag": "sirene"
           },
-          {"id": "vanne", "name": "Vanne", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 400, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
+          {"id": "vanne", "name": "Vanne", "art": "4e-01-laser/tapis-vert", "kind": "floor", "x": 390, "y": 80, "w": 50, "h": 40, "state": "off", "hazard": false},
           {"id": "ampoule", "name": "Voyant", "art": "6e-05-croquis/ampoule", "kind": "lamp", "x": 300, "y": 260, "w": 60, "h": 40, "state": "off", "hazard": false}
         ],
         "variables": [],
@@ -2935,7 +3018,8 @@
             "given": [{"type": "in_zone", "actor": "hero", "zone": "vanne"}],
             "do": [{"type": "zone", "zone": "ampoule", "state": "on"}, {"type": "onomatopoeia", "text": "CLONK !"}]
           }
-        ]
+        ],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps", "wait", "say_for"],
       "starter_ast": {
@@ -2945,9 +3029,9 @@
             "actor": "hero",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "wait", "args": {"seconds": 1}},
-              {"op": "move_steps", "args": {"steps": 240}},
+              {"op": "move_steps", "args": {"steps": 200}},
               {"op": "say_for", "args": {"text": "Vanne fermée !", "seconds": 2}}
             ]
           }
@@ -2960,9 +3044,9 @@
             "actor": "hero",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "move_steps", "args": {"steps": 120}},
+              {"op": "move_steps", "args": {"steps": 150}},
               {"op": "wait", "args": {"seconds": 4}},
-              {"op": "move_steps", "args": {"steps": 240}},
+              {"op": "move_steps", "args": {"steps": 200}},
               {"op": "say_for", "args": {"text": "Vanne fermée !", "seconds": 2}}
             ]
           }
