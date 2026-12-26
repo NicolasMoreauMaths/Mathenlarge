@@ -13,6 +13,7 @@ import type { Game } from "./game.ts";
 
 interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageElement; arrow: HTMLElement; shadow: HTMLElement; x: number; y: number; face: 1 | -1; look: string; walked: number; still: number; bubble: { key: string; el: HTMLElement } | null; person: boolean; rush: boolean; mouth: { x: number; y: number }; height: number }
 
+type Pin = { el: HTMLElement; x: HTMLElement; y: HTMLElement; at: string };
 export class StageView {
   readonly el: HTMLElement;
   readonly #g: Game; readonly #scene: PlayScene; readonly #world: HTMLElement; readonly #air: HTMLElement; readonly #boxes: HTMLElement; readonly #zones = new Map<string, { el: HTMLImageElement; state: string }>(); readonly #puppets: Puppet[] = [];
@@ -25,13 +26,27 @@ export class StageView {
     const steps = scene.stage.actors.filter((a) => a.visible && this.#isPerson(a.sprite) && floor < 100 && ((v.y_max - a.y) / H) * 100 < floor - 4).map((a) => { const s = propSprite("estrade", "neutre"); return h("img", { class: "estrade", src: s.src, alt: "", style: { left: this.#u(a.x - v.x_min + s.x), top: this.#u(v.y_max - a.y + s.y), width: this.#u(s.w) } }); });
     for (const a of scene.stage.actors) { const img = h("img", { alt: g.nameOf(a.sprite === "hero" ? "hero" : a.sprite) }), arrow = h("i", { class: "cap" }, icon("arrow-fat-up")), shadow = h("i", { class: "ombre-sol" }), el = h("div", { class: "acteur" }, shadow, arrow, img); this.#puppets.push({ id: a.id, sprite: a.sprite, el, img, arrow, shadow, x: a.x, y: a.y, face: 1, look: "", walked: 0, still: 0, bubble: null, person: this.#isPerson(a.sprite), rush: false, mouth: { x: 0, y: 0 }, height: 0 }); }
     const grid = h("div", { class: "grille", "aria-hidden": "true" }); for (let x = Math.ceil(v.x_min / v.grid) * v.grid; x <= v.x_max; x += v.grid) grid.append(h("i", { class: `v ${x === 0 ? "axe" : ""}`, style: { left: `${((x - v.x_min) / W) * 100}%` } }, h("small", null, String(x).replace("-", "−")))); for (let y = Math.ceil(v.y_min / v.grid) * v.grid; y <= v.y_max; y += v.grid) grid.append(h("i", { class: `h ${y === 0 ? "axe" : ""}`, style: { top: `${((v.y_max - y) / H) * 100}%` } }, h("small", null, String(y).replace("-", "−"))));
-    this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid);
+    // Le repère : la place du personnage programmé et celle de ses cibles se lisent sur les deux axes, sans compter les carreaux à l'œil.
+    const aims = new Set(scene.validation_rules.cases.flatMap((k) => k.goals).flatMap((x) => (x.type === "in_zone" || x.type === "zone" ? [x.zone] : x.type === "touched_in_order" ? x.zones : [])));
+    for (const p of this.#puppets) if (scene.stage.actors.find((a) => a.id === p.id)!.editable) this.#marks.set(p.id, this.#mark("moi"));
+    for (const z of scene.stage.zones) if (aims.has(z.id) && !z.hazard) this.#place(this.#mark("but"), z.x, z.y);
+    this.#probe = this.#mark("doigt"); this.#probe.el.hidden = true;
+    this.#world = h("div", { class: "monde" }, drawn.filter((_, i) => !["ink", "floor", "goal", "lamp"].includes(scene.stage.zones[i]!.kind) || true), steps, this.#puppets.map((p) => p.el), grid, this.#pins);
     this.#air = h("div", { class: "air" }); this.#boxes = h("div", { class: "boites", "data-tip": "boxes" }); const read = h("output", { class: "lecture", "aria-hidden": "true" });
     this.el = h("div", { class: "scene", "data-tip": "stage grid" }, h("img", { class: "fond", src: place(scene.stage.backdrop), alt: "" }), this.#world, this.#night, this.#boxes, this.#air, read);
-    this.el.addEventListener("pointermove", (e) => { const r = this.#world.getBoundingClientRect(), x = Math.round(v.x_min + ((e.clientX - r.left) / r.width) * W), y = Math.round(v.y_max - ((e.clientY - r.top) / r.height) * H), inside = x >= v.x_min && x <= v.x_max && y >= v.y_min && y <= v.y_max; read.textContent = inside ? `x : ${String(x).replace("-", "−")}   y : ${String(y).replace("-", "−")}` : ""; });
-    this.el.addEventListener("pointerleave", () => { read.textContent = ""; });
+    // Pointer un endroit donne ses coordonnées : la souris en passant, le doigt en touchant (au pas de 10, un doigt n'est pas une pointe).
+    let fade = 0; const point = (e: PointerEvent, held: boolean) => {
+      const r = this.#world.getBoundingClientRect(), snap = e.pointerType === "mouse" ? 1 : 10, x = Math.round((v.x_min + ((e.clientX - r.left) / r.width) * W) / snap) * snap, y = Math.round((v.y_max - ((e.clientY - r.top) / r.height) * H) / snap) * snap, inside = x >= v.x_min && x <= v.x_max && y >= v.y_min && y <= v.y_max;
+      read.textContent = inside ? `x : ${String(x).replace("-", "−")}   y : ${String(y).replace("-", "−")}` : ""; this.#probe.el.hidden = !inside; if (inside) this.#place(this.#probe, x, y);
+      clearTimeout(fade); if (held) fade = window.setTimeout(() => { read.textContent = ""; this.#probe.el.hidden = true; }, 4000);
+    };
+    this.el.addEventListener("pointermove", (e) => point(e, e.pointerType !== "mouse")); this.el.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") point(e, true); });
+    this.el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { read.textContent = ""; this.#probe.el.hidden = true; } });
     this.#watch = new ResizeObserver(() => this.#fit()); this.#watch.observe(this.el); this.snap(opening);
   }
+  readonly #pins = h("div", { class: "jalons", "aria-hidden": "true" }); readonly #marks = new Map<string, Pin>(); #probe!: Pin;
+  #mark(kind: "moi" | "but" | "doigt"): Pin { const x = h("small", { class: "sur-x" }), y = h("small", { class: "sur-y" }), el = h("div", { class: `jalon j-${kind}` }, h("i", { class: "fil-v" }), h("i", { class: "fil-h" }), h("b"), x, y); this.#pins.append(el); return { el, x, y, at: "" }; }
+  #place(m: Pin, x: number, y: number): void { const v = this.#view, at = `${Math.round(x)},${Math.round(y)}`; m.el.style.setProperty("--x", `${((x - v.x_min) / (v.x_max - v.x_min)) * 100}%`); m.el.style.setProperty("--y", `${((v.y_max - y) / (v.y_max - v.y_min)) * 100}%`); if (m.at === at) return; m.at = at; m.x.textContent = String(Math.round(x)).replace("-", "−"); m.y.textContent = String(Math.round(y)).replace("-", "−"); }
   #isPerson(sprite: string): boolean { return sprite === "hero" || this.#g.content.casting.cast.some((m) => m.id === sprite); }
   #u(n: number): string { return `calc(var(--u) * ${n})`; }
   /** Coups de gomme en plus : un par raté. */
@@ -96,6 +111,7 @@ export class StageView {
       if (a.direction < 0 && a.direction > -180) p.face = -1; else if (a.direction > 0 && a.direction < 180) p.face = 1;
       const said = play ? play.bubble(p.id) : jump ? null : a.bubble, pose = p.still < 0.12 ? `pas${(Math.floor(p.walked / 13) % 4) + 1}` : said?.kind === "speech" ? "dit" : "debout";
       p.el.style.transform = `translate(${(p.x - view.x_min) * this.#scale}px, ${(view.y_max - p.y) * this.#scale}px)`; p.el.style.zIndex = String(100 + Math.round(view.y_max - p.y)); p.el.hidden = !a.visible;
+      const pin = this.#marks.get(p.id); if (pin) { pin.el.hidden = !a.visible; this.#place(pin, p.x, p.y); }
       const look = `${a.costume}/${pose}`;
       if (p.look !== look) {
         const change = p.look !== "" && !p.look.startsWith(`${a.costume}/`); p.look = look;

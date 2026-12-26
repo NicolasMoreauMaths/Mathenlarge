@@ -138,9 +138,9 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     h("div", { class: "contenu" }, reserve, h("section", { class: "etabli" }, h("header", null, tabs), plan, ed.bar), h("section", { class: "vue" }, ed.board, frame, verdict, trials, controls, mission)));
   // Sur téléphone, la petite scène s'agrandit d'un toucher, et la mission s'ouvre en grand.
   if (film0) frame.append(button(game!.type === "imiter" ? "Revoir le numéro" : game!.type === "détective" ? "Revoir le film" : "Réécouter", (e) => { e.stopPropagation(); showFilm(); }, { look: "jaune", icon: "film-strip", cls: "btn-film" }));
-  if (phone && !desk) {
+  if (phone) {
     const corner = h("button", { type: "button", class: "btn b-jaune round agrandir", "aria-label": "Voir la scène en grand", onclick: (e: Event) => { e.stopPropagation(); big(!el.classList.contains("en-grand")); } }, icon("corners-out")), big = (on: boolean) => { if (on === el.classList.contains("en-grand")) return; el.classList.toggle("en-grand", on); corner.replaceChildren(icon(on ? "corners-in" : "corners-out")); g.cue("ui_click"); };
-    zoom = big; frame.append(corner); frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial?.c.hors_serie && !sketch) mission.addEventListener("click", (e) => { if (!(e.target as Element).closest(".btn")) recall(); });
+    if (!desk) zoom = big; frame.append(corner); /* Sur une table de jeu, la scène a parfois des cibles à toucher : là, seul le bouton agrandit. */ if (!desk) frame.addEventListener("click", () => { if (mode === "ecrire" && !el.classList.contains("en-grand")) big(true); }); run.addEventListener("click", () => { if (el.classList.contains("en-grand")) big(false); }, true); if (!trial?.c.hors_serie && !sketch) mission.addEventListener("click", (e) => { if (!(e.target as Element).closest(".btn")) recall(); });
   }
   gridButton.classList.add("btn-repere"); frame.append(gridButton, board); trials.hidden = true;
   /** La mission ne donne que le but : tout ce qu'on sait est ici, réponse du cadenas comprise. */
