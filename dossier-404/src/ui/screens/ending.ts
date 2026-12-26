@@ -1,33 +1,42 @@
 // L'accusation, puis le bilan de l'affaire.
 import type { Accusation } from "../../engine/investigation.ts";
 import { notionReport } from "../../engine/notions.ts";
+import type { Clue } from "../../schemas/evidence.ts";
+import type { Statement } from "../../schemas/statement.ts";
 import { compare, content, game, inv, sheet, T } from "../app.ts";
-import { card } from "../documents.ts";
+import { card, documentOf } from "../documents.ts";
 import { fill, h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import type { IconName } from "../icons.ts";
 import { souvenirUrl } from "../images.ts";
 import { portrait } from "../portrait.ts";
 import { listenTo, speak } from "../voice.ts";
+import { openEvidence } from "./evidence.ts";
 import { confirmReplay } from "./menus.ts";
 import { openOffice } from "./office.ts";
 import { showTitle } from "./title.ts";
 
+/** Ce que dit le suspect, face à ce que donne le calcul */
+const versus = (x: Statement) => { const { claim, actual } = compare(x); return h("span", { class: "versus" }, claim, h("b", {}, "≠"), actual); };
+
 export function openAccuse(after: () => void): void {
   document.querySelector(".toast.ready")?.remove();
   const { case: c, state } = inv(), pick: Partial<Accusation> = {}, message = h("div", { class: "message", role: "status" });
-  const choice = <K extends keyof Accusation>(key: K, id: string, b: HTMLButtonElement) => {
+  const choice = <K extends keyof Accusation>(key: K, id: string, b: HTMLButtonElement, then: () => void = () => {}) => {
     b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => { pick[key] = id; fill(message); for (const x of b.parentElement!.children) x.setAttribute("aria-pressed", String(x === b)); });
+    b.addEventListener("click", () => { pick[key] = id; fill(message); for (const x of b.parentElement!.children) x.setAttribute("aria-pressed", String(x === b)); then(); });
     return b;
   };
+  // La preuve choisie reste affichée : on juge le document, pas seulement son nom
+  const proof = h("div", { class: "slot" }, h("p", {}, T("accuse.see_proof")));
+  const look = (x: Clue) => { game.cue("page"); proof.classList.add("filled"); fill(proof, documentOf(x), h("button", { type: "button", class: "btn small ghostly", onclick: () => openEvidence(x.id) }, icon("zoom"), T("accuse.enlarge"))); };
   const solved = inv().contradictions().solved.map((id) => inv().statements.get(id)!);
   const s = sheet("accuse", T("accuse.title"), [
     h("h2", {}, T("accuse.title")), h("p", { class: "lead" }, T("accuse.intro")),
     h("div", { class: "accuse-grid" },
       h("section", {}, h("h3", {}, T("accuse.who")), h("div", { class: "picks people" }, c.suspects.map((x) => choice("culprit_id", x.id, h("button", { type: "button", class: "pick" }, portrait(x), h("span", {}, x.name)))))),
-      h("section", {}, h("h3", {}, T("accuse.how")), h("div", { class: "picks" }, c.clues.filter((x) => state.evidence.includes(x.id)).map((x) => choice("method_clue_id", x.id, card(x))))),
-      h("section", {}, h("h3", {}, T("accuse.why")), h("div", { class: "picks quotes" }, solved.map((x) => choice("statement_id", x.statement.id, h("button", { type: "button", class: "pick quote" }, h("b", {}, x.suspect.name), h("q", {}, x.statement.text))))))),
+      h("section", {}, h("h3", {}, T("accuse.how")), h("div", { class: "picks" }, c.clues.filter((x) => state.evidence.includes(x.id)).map((x) => choice("method_clue_id", x.id, card(x), () => look(x)))), proof),
+      h("section", {}, h("h3", {}, T("accuse.why")), h("div", { class: "picks quotes" }, solved.map((x) => choice("statement_id", x.statement.id, h("button", { type: "button", class: "pick quote" }, h("b", {}, x.suspect.name), h("q", {}, x.statement.text), versus(x.statement))))))),
     message,
     h("button", { type: "button", class: "btn big", onclick: () => {
       if (!pick.culprit_id || !pick.method_clue_id || !pick.statement_id) { fill(message, h("p", { class: "note info" }, T("accuse.incomplete"))); return; }
@@ -73,7 +82,7 @@ export function openClosing(after: () => void, impact = false): void {
     h("section", { class: "story" }, h("h3", {}, T("closing.story")), h("div", { class: "reaction" }, portrait(culprit, "caught"), h("div", {}, h("p", { class: "eyebrow" }, culprit.name), h("div", { class: "said" }, h("p", {}, culprit.if_accused), listenTo(culprit.if_accused, culprit)))), h("div", { class: "said" }, h("p", {}, c.solution.final_explanation), listenTo(c.solution.final_explanation))),
     notions(),
     career(c.id, () => s.close()),
-    h("section", {}, h("h3", {}, T("closing.list")), h("ul", { class: "recap" }, lies.map(({ statement: x, suspect }) => h("li", { class: k.solved.includes(x.id) ? "" : "missed" }, h("b", {}, suspect.name), h("q", {}, x.text), k.solved.includes(x.id) ? h("span", { class: "versus" }, compare(x).claim, h("b", {}, "≠"), compare(x).actual) : h("span", { class: "tag" }, T("closing.not_lifted")))))),
+    h("section", {}, h("h3", {}, T("closing.list")), h("ul", { class: "recap" }, lies.map(({ statement: x, suspect }) => h("li", { class: k.solved.includes(x.id) ? "" : "missed" }, h("b", {}, suspect.name), h("q", {}, x.text), k.solved.includes(x.id) ? versus(x) : h("span", { class: "tag" }, T("closing.not_lifted")))))),
     h("footer", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => { s.close(); showTitle(); } }, T("closing.others")), h("button", { type: "button", class: "btn ghostly", onclick: () => confirmReplay(c.id) }, T("closing.replay")), h("button", { type: "button", class: "btn ghostly", onclick: () => s.close() }, T("closing.stay"))),
   ], { music: "closing", onclose: after });
   if (impact) { speak(culprit.if_accused, culprit); speak(c.solution.final_explanation); }

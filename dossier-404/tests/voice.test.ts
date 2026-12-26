@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Reader, sentences, spoken } from "../src/audio/reader.ts";
 import { DATA } from "../src/content/load.ts";
 import { notionReport } from "../src/engine/notions.ts";
-import { content, explore, newGame, solve } from "./helpers.ts";
+import { content, explore, memory, newGame, solve } from "./helpers.ts";
 
 const say = (t: string) => spoken(t, content.voices.spoken);
 test("les symboles et les unités sont dits en toutes lettres", () => {
@@ -37,11 +37,25 @@ function fake(voices: [string, string, boolean][]) {
 }
 const low = { timbre: "low", pitch: 0.8, rate: 1 } as const, high = { timbre: "high", pitch: 1.2, rate: 1 } as const;
 test("la voix choisie est française, sur l'appareil d'abord, et du bon timbre", () => {
-  const f = fake([["Samantha", "en-US", true], ["Google français", "fr-FR", false], ["Amélie", "fr-CA", true], ["Microsoft Hortense", "fr_FR", true], ["Thomas", "fr-FR", true]]);
+  const f = fake([["Samantha", "en-US", true], ["Voix en ligne", "fr-FR", false], ["Amélie", "fr-CA", true], ["Microsoft Hortense", "fr_FR", true], ["Thomas", "fr-FR", true]]);
   f.reader.say("Un.", low); f.reader.say("Deux.", high);
   assert.deepEqual(f.said.map((u) => [u.voice.name, u.pitch]), [["Thomas", 0.8], ["Microsoft Hortense", 1.2]]);
   const only = fake([["Google français", "fr-FR", false]]);
   only.reader.say("Un.", low); assert.equal(only.said[0].voice.name, "Google français", "à défaut, celle qui existe");
+});
+test("une voix naturelle passe avant les voix robotiques, et sa hauteur est à peine changée", () => {
+  const f = fake([["Microsoft Paul", "fr-FR", true], ["Google français", "fr-FR", false], ["Microsoft Henri Online (Natural)", "fr-FR", false], ["Microsoft Denise Online (Natural)", "fr-FR", false]]);
+  f.reader.say("Un.", low); f.reader.say("Deux.", high);
+  assert.deepEqual(f.said.map((u) => u.voice.name), ["Microsoft Henri Online (Natural)", "Microsoft Denise Online (Natural)"]);
+  assert.ok(f.said[0].pitch > 0.9 && f.said[0].pitch < 1 && f.said[1].pitch > 1 && f.said[1].pitch < 1.1);
+});
+test("les voix sont coupées au départ, même si on les avait choisies avant ; les autres réglages restent", () => {
+  assert.equal(content.settings.voices, false);
+  const store = memory(), { game } = newGame(store); game.changeSettings({ music_volume: 0.2 });
+  const [key, old] = [...store.data].find(([k]) => k.endsWith("settings"))!;
+  store.data.set(key, JSON.stringify({ ...JSON.parse(old), voices: undefined, read_aloud: true }));
+  const again = newGame(store).game;
+  assert.deepEqual([!!again.settings.voices, again.settings.music_volume], [false, 0.2]);
 });
 test("sans voix française, le jeu reste muet et ne plante pas", () => {
   const f = fake([["Samantha", "en-US", true]]);
