@@ -8,9 +8,12 @@ export class Coach {
   readonly #g: Game;
   #queue: Tip[] = [];
   #now: { tip: Tip; el: HTMLElement; ring: HTMLElement | null; stop: () => void } | null = null;
+  /** Conseils à garder pour plus tard : ce niveau n'en a pas besoin. */
+  hush: readonly TipMoment[] = [];
   constructor(g: Game) { this.#g = g; }
 
   moment(when: TipMoment): void {
+    if (this.hush.includes(when)) return;
     const p = this.#g.profile, fresh = this.#g.content.guide.tips.filter((t) => t.when === when && !p.tips.includes(t.id) && !this.#queue.includes(t) && this.#now?.tip !== t);
     if (!fresh.length) return;
     this.#queue.push(...fresh);

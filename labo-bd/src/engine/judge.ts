@@ -41,8 +41,13 @@ function reached(g: Goal, box: Sandbox): boolean {
   const sameList = (a: readonly (string | number)[], b: readonly (string | number)[]) => a.length === b.length && a.every((x, i) => same(x, b[i]!));
   switch (g.type) {
     case "said": return said.some((l) => has(l, g));
+    case "spoke": return said.some((l) => l.actor === g.actor);
     case "not_said": return !said.some((l) => has(l, g));
-    case "said_in_order": return said.length === g.lines.length && said.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= said[i - 1]!.end - OVERLAP));
+    case "said_in_order": {
+      // Une réponse du décor ne compte que si le dialogue attendu la contient : on ne doit pas lui couper la parole.
+      const lines = [...said, ...box.replies.filter((l) => g.lines.some((x) => x.actor === l.actor))].sort((a, b) => a.at - b.at);
+      return lines.length === g.lines.length && lines.every((l, i) => has(l, g.lines[i]!) && (i === 0 || l.at >= lines[i - 1]!.end - OVERLAP));
+    }
     case "in_zone": { const a = view.actors[g.actor]!, z = zone(g.zone); return Math.abs(a.x - z.x) <= z.w / 2 + 1e-6 && Math.abs(a.y - z.y) <= z.h / 2 + 1e-6; }
     case "position": { const a = view.actors[g.actor]!; return Math.hypot(a.x - g.x, a.y - g.y) <= POSITION_MARGIN; }
     case "touched_in_order": return sameList(box.touched[g.actor]!.filter((z) => g.zones.includes(z)), g.zones);

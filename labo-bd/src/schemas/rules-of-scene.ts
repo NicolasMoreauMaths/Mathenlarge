@@ -8,6 +8,8 @@ const Feedback = shortText(170);
 /** Ce qui doit être vrai quand la scène s'arrête. */
 export const Goal = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("said"), actor: Id, text: Text, feedback: Feedback }),
+  /** Il a parlé, peu importe ce qu'il a dit. */
+  z.strictObject({ type: z.literal("spoke"), actor: Id, feedback: Feedback }),
   z.strictObject({ type: z.literal("not_said"), actor: Id, text: Text, feedback: Feedback }),
   /** Exactement ces répliques, chacune commençant après la fin de la précédente : deux bulles en même temps ne comptent pas. */
   z.strictObject({ type: z.literal("said_in_order"), lines: z.array(z.strictObject({ actor: Id, text: Text })).min(2), feedback: Feedback }),

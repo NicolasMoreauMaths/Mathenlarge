@@ -144,7 +144,7 @@ export function checkScene(scene: Scene, c: Content, say: Say, beyond = false): 
   }
   // Une scène réussie à coup sûr sans rien faire n'aurait pas de sens.
   const shape = rules.structure.filter((r) => r.type !== "max_blocks"); // Un script vide n'est jamais trop long.
-  if (shape.length && unmetConstraints(scene.starter_ast, shape).length === 0 && scene.kind !== "sabotage") say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
+  if (shape.length && unmetConstraints(scene.starter_ast, shape).length === 0 && ownScripts(scene.starter_ast).every((s) => !s.body.length)) say("starter_ast", "le script de départ respecte déjà toute la structure demandée", "warning");
 
   function checkGoal(g: Goal, at: string): void {
     if ("actor" in g) need.actor(g.actor, at);

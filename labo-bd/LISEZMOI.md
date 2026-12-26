@@ -24,6 +24,7 @@ Il est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-
 
 - `src/data/` : tout le contenu. Aucun texte de jeu ne s'écrit ailleurs.
   - `block-palette.json` : 8 familles de blocs, formes, ports, cases ; `heroes.json` : héros et autres personnages ;
+  - `sketches/` : les esquisses, niveaux courts qui préparent les grandes scènes ;
   - `arcs/` : une classe par fichier (planches, indices et façons de les fouiller, scripts, défis) ; `achievements.json` : succès ;
   - `audio.json` : morceaux, ambiances, jingles et bruitages, en notes et en couches de son (aucun fichier audio) ;
   - `gags.json` : ce qui arrive aux personnages quand un script rate ;
@@ -70,6 +71,19 @@ L'élève programme, pas nous. `content/mission-check.ts` refuse ce qui suit (`n
 Les nombres et les mots utiles se trouvent pendant l'enquête. Ils restent sous la main dans l'atelier avec le bouton « Mon carnet » de la barre, et lui seul : pas de doublon sur la mission.
 Quand une scène impose un nombre de blocs (`max_blocks`), la pastille « N blocs au plus » et le compteur l'affichent : inutile de l'écrire.
 Les coordonnées se lisent sur le repère, on ne les dicte pas.
+
+## Esquisses
+
+Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
+les idées qu'elle demande. Pas d'histoire ni d'enquête : une mission, l'atelier, puis le niveau suivant. Pour l'instant, seul l'album de 6e en a.
+
+- Trois genres : `découvrir` (une seule nouveauté), `refaire` (la même, ailleurs ; facultatif si la découverte est réussie du premier coup),
+  `mélanger` (avec ce qu'on sait déjà).
+- `content/sketch-check.ts` refuse deux blocs nouveaux d'un coup, plus de 5 blocs, une mission qui dicte la solution, et une grande scène qui
+  demande un bloc jamais rencontré avant dans l'album.
+- Les zones reprennent des objets déjà dessinés pour la grande scène : même nom, même taille, autre place. Aucune image à refaire.
+- `idea` est l'unique chose à retenir, affichée à la réussite. `hush` repousse un conseil du guide au niveau suivant.
+- Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
 
 ## Téléphone
 

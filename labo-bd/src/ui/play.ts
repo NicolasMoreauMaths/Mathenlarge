@@ -2,7 +2,8 @@
 import { dropDraft, readDraft, saveDraft } from "../engine/profile.ts";
 import { newSession, type Session } from "../engine/session.ts";
 import { challengeScene } from "../engine/challenges.ts";
-import type { Challenge, Scene } from "../schemas/index.ts";
+import { sketchScene } from "../engine/sketches.ts";
+import type { Challenge, Scene, Sketch } from "../schemas/index.ts";
 import { benchScreen } from "./bench.ts";
 import { comicScreen } from "./comic.ts";
 import type { Game } from "./game.ts";
@@ -12,6 +13,11 @@ import { searchScreen } from "./search.ts";
 export function playChallenge(g: Game, of: Scene, c: Challenge): void {
   const scene = challengeScene(of, c, g.content.rules.challenges), begun = readDraft(g.content, g.profile, scene), fresh = newSession(scene, g.hero.id, g.profile.seed);
   learn(g, c.hors_serie ? scene : of); g.audio.playArc(of.arc_id); void g.go(benchScreen(scene, begun ? { ...begun, hero_id: g.hero.id } : { ...fresh, phase: "workshop", investigation: { ...fresh.investigation, unlocked: true } }, { of, c }), { word: "DÉFI !" });
+}
+/** Une esquisse : droit à l'atelier. On reprend le script commencé, s'il y en a un. */
+export function playSketch(g: Game, of: Scene, k: Sketch): void {
+  const scene = sketchScene(of, k), begun = readDraft(g.content, g.profile, scene), fresh = newSession(scene, g.hero.id, g.profile.seed);
+  learn(g, of); g.audio.playArc(of.arc_id); void g.go(benchScreen(scene, begun ? { ...begun, hero_id: g.hero.id } : { ...fresh, phase: "workshop", investigation: { ...fresh.investigation, unlocked: true } }, undefined, { of, k }), { word: "ESQUISSE !" });
 }
 /** Les mots d'une scène entrent dans le lexique dès qu'on la joue. */
 function learn(g: Game, scene: Scene): void { const fresh = scene.new_words.map((w) => w.word).filter((w) => !g.profile.words.includes(w)); if (fresh.length) g.save({ ...g.profile, words: [...g.profile.words, ...fresh] }); }

@@ -17,7 +17,7 @@ export function challengeScene(of: Scene, c: Challenge, words: Rules["challenges
   const { stage } = scene, hat: Script = { id: "defi", actor: stage.actors.find((a) => a.editable)!.id, hat: { op: "when_flag" }, body: [] };
   const structure: Constraint[] = [...(c.structure ?? []), ...(c.max_blocks ? [{ type: "max_blocks" as const, count: c.max_blocks, feedback: words.too_long.replaceAll("{n}", String(c.max_blocks)) }] : [])];
   return {
-    ...scene, id: challengeId(scene, c), title: c.title, kind: "création", sabotages: [],
+    ...scene, id: challengeId(scene, c), title: c.title, kind: "création", sabotages: [], sketches: [],
     stage: { ...stage, actors: stage.actors.map((a) => ({ ...a, ...c.patch?.actors?.[a.id] })), zones: stage.zones.map((z) => ({ ...z, ...c.patch?.zones?.[z.id] })) },
     available_blocks: [...scene.available_blocks.filter((b) => !c.ban.includes(b)), ...(c.lend ?? [])],
     starter_ast: c.starter_ast ?? { scripts: [hat, ...scene.starter_ast.scripts.filter((s) => s.locked)] },

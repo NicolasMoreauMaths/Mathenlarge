@@ -31,6 +31,10 @@ export type ArcRecord = z.infer<typeof ArcRecord>;
 export const ChallengeRecord = z.object({ wins: count, fails: count, best_blocks: z.number().int().min(1).nullable().catch(null) });
 export type ChallengeRecord = z.infer<typeof ChallengeRecord>;
 
+/** Une esquisse : réussites, lancements ratés, et si la première réussite est venue du premier coup. */
+export const SketchRecord = z.object({ wins: count, fails: count, first_try: flag });
+export type SketchRecord = z.infer<typeof SketchRecord>;
+
 const worn = z.string().nullable().catch(null);
 export const Gear = z.object({ outfit: worn, trail: worn, shout: worn });
 export type Gear = z.infer<typeof Gear>;
@@ -50,6 +54,7 @@ export const Profile = z.object({
   arcs: z.record(z.string(), ArcRecord.nullable().catch(null)).catch({}),
   /** Défis relevés, par « scène~défi ». */
   challenges: z.record(z.string(), ChallengeRecord.nullable().catch(null)).catch({}),
+  sketches: z.record(z.string(), SketchRecord.nullable().catch(null)).catch({}),
   achievements: names,
   /** Planches de l'atelier libre, relues une par une (voir studio.ts). */
   creations: z.unknown().optional(),
