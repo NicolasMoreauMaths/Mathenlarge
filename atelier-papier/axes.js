@@ -39,7 +39,7 @@ function axes(o){
   if(x.className==='pli'){barre();b.dit('On plie…');await pli(ang,1500);if(bon(ang)){if(!E.t.includes(ang))E.t.push(ang);b.dit('Les deux parties se superposent : ce pli est un axe de symétrie.','oui')}else b.dit('Les deux parties ne se superposent pas : ce pli n\'est pas un axe.','non')}
   else{const q=x.dataset.q==='∞'?'∞':+x.dataset.q,juste=q===f.r;E.rep=q;trace();barre();b.dit(juste?'Bonne réponse ! Regarde les plis.':'Ce n\'est pas ça. Regarde les plis.',juste?'oui':'non');await attend(500);
    if(f.piege&&(!juste||!f.ax.length)){await pli(f.piege[0],1300);b.dit(f.piege[1],juste?'oui':'non');await attend(900)}
-   for(const a of f.ax){if(!E.t.includes(a)||!juste){await pli(a,500);if(!E.t.includes(a))E.t.push(a);trace()}}
+   for(const[k,a]of f.ax.entries()){if(!E.t.includes(a)||!juste){if(k<4)await pli(a,250);if(!E.t.includes(a))E.t.push(a);trace()}}
    accueil();if(!juste)$('.dit',b.s).className='dit';if(eta.every(x=>x.rep!==null)){const n=eta.filter((x,k)=>x.rep===F[k].r&&!x.vu).length;b.retient(eta);b.valide(n===F.length);setTimeout(()=>b.dit(n===F.length?'Toutes tes réponses sont justes ! La correction est affichée.':`${n} réponse${n>1?'s':''} juste${n>1?'s':''} sur ${F.length}. Un point rouge signale les autres.`,n===F.length?'oui':''),calme?0:1600)}else b.retient(eta)}
   occupe=false;trace();barre()};
  let g=false;const vise=e=>{const r=svg.getBoundingClientRect(),a=Math.atan2(r.top+r.height/2-e.clientY,e.clientX-r.left-r.width/2)*180/Math.PI;ang=((Math.round(a/15)*15)%180+180)%180;trace()};

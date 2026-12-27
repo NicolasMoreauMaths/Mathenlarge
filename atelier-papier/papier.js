@@ -28,7 +28,7 @@ async function plie(hote,W,H,a,d,s,dessous,dessus,fond,pause=1500){
  hote.append(A,B);const f=$('.feuille',hote);f.style.visibility='hidden';let dos=false;
  const va=k=>{const g=k*180*s;B.style.transform=`rotate3d(${d.x},${d.y},0,${-g}deg)`;B.style.filter=`brightness(${1-.28*Math.sin(k*Math.PI)})`;
   if((k>.5)!==dos){dos=k>.5;$('svg',B).innerHTML=dessus(dos)}B.style.opacity=k>.5?1-.3*(k-.5)*2:1};
- va(0);await anime(1100,va);await attend(calme?1500:pause);await anime(800,k=>va(1-k));A.remove();B.remove();f.style.visibility=''}
+ const vite=pause<500;va(0);await anime(vite?450:1100,va);await attend(calme?1500:pause);await anime(vite?300:800,k=>va(1-k));A.remove();B.remove();f.style.visibility=''}
 
 /* le demi-tour : un calque, épinglé en O, tourne de 180 degrés */
 async function tourne(hote,W,H,O,dessin){
