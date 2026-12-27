@@ -68,7 +68,7 @@ function gen(level,ctx){
   if(L.circle)f=Atelier.makeCircle({W,H,map,k,name:'I',sample,r:()=>rndi(Math.abs(k)>1?7:12,Math.abs(k)>1?12:18)});
   else f=Atelier.makeFig({W,H,n:L.n,map,sepImg:4,minD:Math.abs(k)<1?20:14,minSeg:Math.abs(k)<1?30:16,okPt:P=>dist(P,ex.O)>10,
     poly:Math.abs(k)<1?{side:22,area:500}:{side:11,area:150,amin:30},sample,
-    });
+    ok:pts=>pts.every((P,i)=>pts.every((Q,j)=>j<=i||Atelier.geo.distDroite(Q,ex.O,P)>3))});
   if(!f)return null;
   return Object.assign(ex,f);
 }
@@ -123,6 +123,8 @@ Atelier.start({
   classes:['3e'],instruments:['ruler','cmp'],
   heroSVG:`<circle cx="34" cy="118" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="20" y="138" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M34 118L190 22M34 118L196 92M34 118L120 4" stroke="#9aa7b8" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M76 92L88 64 106 100z" fill="#fbd5e6" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="transform-origin:34px 118px;animation:zoom2 3s ease-in-out infinite alternate"><path d="M76 92L88 64 106 100z" fill="#fff" fill-opacity=".55" stroke="#1f2937" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/></g><style>@keyframes zoom2{0%,15%{transform:scale(1);opacity:.2}70%,100%{transform:scale(2);opacity:1}}</style>`,
   tipInstr:'La règle trace la droite qui passe par O et mesure les distances depuis O ; le compas reporte les longueurs.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  attendu:(ex,q)=>({lignes:[{fam:'Droite tracée par O et par',pt:q.src.label,nom:`la droite (O${q.src.label})`,outil:`pose la règle sur O et sur ${q.src.label}`,p:ex.O,d:sub(q.src,ex.O)}],dist:`la longueur O${q.label}, à calculer à partir de O${q.src.label},`}),
   levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
   image:(ex,P)=>hom(ex,P),freeBtn:'Voir l’image',
   successMsg:ex=>`Ta figure est l’image exacte de la figure de départ par l’homothétie de rapport ${kTxt(ex.k)} : ${Math.abs(ex.k)>1?'un agrandissement':Math.abs(ex.k)<1?'une réduction':'une figure de même taille'}${ex.k<0?', renversée de l’autre côté de O':''}.`,
@@ -132,6 +134,7 @@ Atelier.start({
     intro:'<p>Une homothétie, c’est un <b>agrandissement</b> ou une <b>réduction</b> à partir d’un point O, comme une photo que l’on zoome.</p><p>Chaque point M part de O en <b>ligne droite</b> : son image M′ est sur la droite (OM), et la distance à O est <b>multipliée par k</b>, le rapport.</p>',
     key:(ex,H)=>({pts:[ex.O],g:tuP(H,ex.O),title:'Le centre O et le rapport k',
       text:`Le point rouge <b>O</b> est le <b>centre</b> de l’homothétie. Ici le rapport est <b>k = ${String(ex.k).replace('.',',')}</b> : ton point doit être ${ex.k>0?'du même côté de O, ':''}<b>${String(Math.abs(ex.k)).replace('.',',')} fois plus loin</b> de O.`}),
+    etapes:()=>'<ol style="margin:6px 0 6px 18px"><li>Règle : pose-la sur <b>O</b> et sur <b>A</b>, puis trace la droite avec ✎.</li><li>Lis la longueur OA et calcule OA′.</li><li>Mets le 0 de la règle sur O et place <b>A′</b> à la bonne graduation.</li></ol>',
     instrWhy:'La <b>règle</b> sert à tracer la droite (OM) et à mesurer les distances.',
     recap:'<p>M′ est l’image de M par l’homothétie de centre O et de rapport k quand M′ est sur la droite (OM) et <b>OM′ = |k| × OM</b>.</p><p>Si k &gt; 0, M′ est du même côté que M ; si k &lt; 0, de l’autre côté de O.</p>'},
   help:{

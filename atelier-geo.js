@@ -31,6 +31,7 @@ const projLine=(P,a,d)=>add(a,mul(d,dot(sub(P,a),d)));
 /* rotation « à l'écran » : sens inverse des aiguilles d'une montre pour th>0 (l'axe y de l'écran descend) */
 const rotS=(v,th)=>{const c=Math.cos(th*D),s=Math.sin(th*D);return V(v.x*c+v.y*s,-v.x*s+v.y*c);};
 const rotAround=(P,O,th)=>add(O,rotS(sub(P,O),th));
+const distDroite=(P,a,b)=>Math.abs(crs(norm(sub(b,a)),sub(P,a)));
 function distSeg(P,a,b){const ab=sub(b,a),L2=dot(ab,ab);if(L2<1e-9)return dist(P,a);const t=clamp(dot(sub(P,a),ab)/L2,0,1);return dist(P,add(a,mul(ab,t)));}
 function projSeg(P,a,b){const ab=sub(b,a),L2=dot(ab,ab);if(L2<1e-9)return a;const t=clamp(dot(sub(P,a),ab)/L2,0,1);return add(a,mul(ab,t));}
 function onArc(A,P){if(A.sw>=359.5)return true;const a=angOf(sub(P,V(A.cx,A.cy)));const rel=((a-A.a0)%360+360)%360;return rel<=A.sw+1.2||rel>=358.8;}
@@ -152,7 +153,7 @@ function saveCur(inWork){
   if((TU&&TU.lv)||(tutoEx&&S.ex===tutoEx))return;
   saveT=setTimeout(()=>{try{
     if(!S.ex){return;}
-    localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:inWork!==false&&!$('#work').classList.contains('hidden'),t:Date.now()}));
+    localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,mes:S.mes||undefined,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:inWork!==false&&!$('#work').classList.contains('hidden'),t:Date.now()}));
   }catch(_){}},120);
 }
 function hasWork(c){const o=c&&c.objs;return !!(o&&(o.pts.length||o.segs.length||o.lines.length||o.arcs.length));}
@@ -239,7 +240,7 @@ const proAt=(g,t,R)=>add(g.O,add(mul(g.u,R*Math.cos(t*D)),mul(g.v,R*Math.sin(t*D
 const sqOff2=()=>S.ins.sq.flip?90:-90;
 
 /* ═══════════════ AIMANTATION ═══════════════ */
-const snapR=()=>(coarse?24:13)/S.view.s;
+const snapR=()=>(coarse?21:13)/S.view.s;
 function nearestPt(w,R,filter){let best=null,bd=R;for(const q of snapPoints()){if(filter&&!filter(q))continue;const d=dist(w,q);if(d<bd){bd=d;best=q;}}return best;}
 function instrEdges(){
   const arr=[];
@@ -264,8 +265,11 @@ function snapPt(w,lock){
     if(lock.grad){const t=Math.round(dot(sub(P,lock.p),lock.d));P=add(lock.p,mul(lock.d,t));return{x:P.x,y:P.y,kind:'edge',label:fmt(Math.abs(t))+' cm',edge:lock};}
     return{x:P.x,y:P.y,kind:'edge',label:'le long de l’'+lock.who,edge:lock};
   }
-  const q=nearestPt(w,R);
+  let q=nearestPt(w,R);
   const edges=instrEdges();
+  /* au doigt, l'aimant des points est large : si le doigt vise nettement une graduation, elle passe avant un point voisin */
+  if(q&&coarse){const dq=dist(w,q);if(dq>R*.38&&edges.some(e=>{if(!e.grad)return false;const t=dot(sub(w,e.p),e.d);return t>e.t0&&t<e.t1&&Math.abs(dot(sub(w,e.p),e.n))<dq*.45;}))q=null;
+    else if(dq>R*.38&&S.ins.pro.on){const g=proG(),t=proAngle(g,w);if(t>-2&&t<182&&Math.abs(dist(w,g.O)-S.dim.pr)<dq*.45)return proSnap(w,R)||q;}}
   if(q){
     const r={x:q.x,y:q.y,kind:q.kind,label:q.name};
     for(const e of edges){if(Math.abs(crs(e.d,sub(q,e.p)))<.4){r.edge=e;break;}}
@@ -298,7 +302,7 @@ function lockSnap(raw,legOffs,key,mode){
       const dO=Math.abs(crs(d,sub(O,Ln.a)));
       if(dO>(locked?R*2.4:R))return;
       if(!Ln.inf){const t=dot(sub(O,Ln.a),d),Ll=dist(Ln.a,Ln.b);if(t<-30||t>Ll+30)return;}
-      const sc=dO/R+df/30-(locked?2:0);
+      const sc=dO/R+df/30-(locked?1:0);
       if(!best||sc<best.sc)best={sc,Ln,d,la,li,off,legA};
     });
   }
@@ -313,6 +317,13 @@ function lockSnap(raw,legOffs,key,mode){
   if(snapQ)On=snapQ.F;
   S[key]={id:Ln.id,leg:li};
   return{pose:{x:On.x,y:On.y,a:tgt-off},info:{line:Ln,leg:li,Q:snapQ&&!snapQ.onLine?snapQ.Q:null,onPt:snapQ&&snapQ.onLine?snapQ.Q:null,onAxis:!!Ln.hl}};
+}
+/* l'origine de l'instrument est posée sur un point, et la droite voisine passe seulement à côté : c'est le point qui compte */
+function pointAvant(raw,r,key){
+  if(!r.info)return r;
+  const O=V(raw.x,raw.y),q=nearestPt(O,snapR()),La=r.info.line,d=norm(sub(La.b,La.a));
+  if(!q||Math.abs(crs(d,sub(q,La.a)))<=.3||dist(q,O)>=.6*Math.abs(crs(d,sub(O,La.a))))return r;
+  S[key]=null;return{pose:raw,info:null};
 }
 function angleCands(O){
   const c=[];
@@ -477,7 +488,9 @@ function renderMarks(){
     v.circ.forEach(c=>{if(c.label){const P=add(V(c.cx,c.cy),mul(norm(V(-.75,-.66)),c.r+px(12)));g+=textAt(P,c.label,C_OK,18);}});
     v.lines.forEach(l=>{if(l.label){const [a,b]=clipLine(l.p,l.d);const P=add(add(b,mul(sub(a,b),.08)),mul(V(-l.d.y,l.d.x),px(14)));g+=textAt(P,l.label,C_OK,18);}});
   } else if(ck){
-    ck.found.forEach(i=>{const q=v.T[i];g+=`<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${px(12)}" fill="none" stroke="${C_OK}" stroke-width="${px(2.4)}"/>`;});
+    /* vert : point juste et construit ; orange pointillé : à revoir (à côté, ou posé à l'œil) */
+    const tour=(q,ok)=>`<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${px(ok?12:13)}" fill="none" stroke="${ok?C_OK:'#d97706'}" stroke-width="${px(2.4)}" ${ok?'':`stroke-dasharray="${px(4)} ${px(3)}"`}/>`;
+    ck.found.forEach(i=>{g+=tour(v.T[i],!(ck.oeil&&ck.oeil.has(i)));});
     ck.near.forEach(n=>{g+=`<circle cx="${f2(n.p.x)}" cy="${f2(n.p.y)}" r="${px(13)}" fill="none" stroke="#d97706" stroke-width="${px(2.4)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;});
   }
   L.marks.innerHTML=g;
@@ -607,22 +620,32 @@ function proSVG(){
   g+=`<line x1="${-Re}" y1="0" x2="${Re}" y2="0" stroke="${lk?(info.onAxis?C_HL:C_OK):'#6b0f3a'}" stroke-width="${px(lk?3:1.4)}"/>`;
   g+=`<path d="M0 ${f2(-px(7))}V${f2(px(7))}" stroke="#6b0f3a" stroke-width="${px(1.6)}"/><circle cx="0" cy="0" r="${px(4.5)}" fill="none" stroke="#6b0f3a" stroke-width="${px(1.4)}"/>`;
   /* lectures : demi-droites issues du centre passant par un point */
-  const gg=proG();
+  const gg=proG(),pris=[toS(add(gg.O,mul(gg.u,Re+hr*1.9)))];let lect='';
   for(const q of snapPoints()){
     if(q.kind!=='point'&&q.kind!=='inter')continue;
     const dq=dist(q,gg.O);if(dq<4||dq>R*2.6)continue;
     const t=proAngle(gg,q);if(t<-.5||t>180.5)continue;
-    const tt=clamp(t,0,180),a=at(tt,R),b=at(tt,R+px(10)),lb=at(tt,R+px(24));
+    const tt=clamp(t,0,180),a=at(tt,R),b=at(tt,R+px(10));
     g+=`<line x1="${f2(a.x)}" y1="${f2(a.y)}" x2="${f2(b.x)}" y2="${f2(b.y)}" stroke="${C_AC}" stroke-width="${px(2.4)}"/>`;
     const r1=Math.round(tt);
-    g+=`<text x="${f2(lb.x)}" y="${f2(lb.y)}" font-size="${f2(px(12.5))}" font-weight="800" fill="${C_AC}" text-anchor="middle" dominant-baseline="central" font-family="DM Sans,sans-serif" ${halo('#fff')}>${q.name&&q.name!=='intersection'?q.name+' : ':''}${r1}° | ${180-r1}°</text>`;
+    const txt=(q.name&&q.name!=='intersection'?q.name+' : ':'')+`${r1}° | ${180-r1}°`,lb=placeLecture(d=>proAt(gg,tt,R+px(d)),txt.length*3.6,pris);
+    lect+=`<text x="${f2(lb.x)}" y="${f2(lb.y)}" font-size="${f2(px(12.5))}" font-weight="800" fill="${C_AC}" text-anchor="middle" dominant-baseline="central" font-family="DM Sans,sans-serif" ${halo('#fff')}>${txt}</text>`;
   }
   if(S.pSnapPt)g+=`<circle cx="0" cy="0" r="${px(9)}" fill="none" stroke="${C_AC}" stroke-width="${px(2.5)}"/>`;
   g+=handle(0,sy*R*.55,'p-move','move','#be185d');
   g+=handle(-R*.42,sy*R*.2,'p-flip','flip','#be185d',.8);
   g+=`<line x1="${Re}" y1="0" x2="${f2(Re+hr*1.1)}" y2="0" stroke="#be185d" stroke-width="${px(3)}"/>`;
   g+=handle(Re+hr*1.9,0,'p-rot','rot','#be185d');
-  return g+'</g>';
+  return g+'</g>'+lect;
+}
+/* une lecture d'angle reste entière et lisible : ni coupée par le bord, ni sous les boutons de zoom, ni sur une autre lecture ou sur la poignée */
+function placeLecture(ou,demi,pris){
+  const sz=stageSize(),z=$('.zoom'),zw=z?z.offsetWidth+14:0,zh=z?z.offsetHeight+22:0;let p=null;
+  for(const d of [24,41,58,75,-30]){
+    p=toS(ou(d));p.y=clamp(p.y,12,sz.h-12);p.x=clamp(p.x,demi+5,sz.w-demi-5-(p.y<zh?zw:0));
+    if(!pris.some((q,i)=>Math.abs(q.y-p.y)<(i?15:HR()+9)&&Math.abs(q.x-p.x)<demi+(q.demi||HR())+3))break;
+  }
+  pris.push({x:p.x,y:p.y,demi});return toW(p);
 }
 function renderInstr(){
   let g='';
@@ -648,11 +671,12 @@ function renderOver(){
 
 /* ═══════════════ OBJETS ÉLÈVE ═══════════════ */
 function pushHist(){S.hist.push(JSON.stringify(S.objs));if(S.hist.length>120)S.hist.shift();S.redo=[];}
-function changed(){S.ver++;S.check=null;updateUI();requestRender(true);saveCur();}
-function addPoint(p){if(S.objs.pts.some(q=>dist(q,p)<.3))return;pushHist();S.objs.pts.push({id:uid(),x:p.x,y:p.y});changed();}
-function addSeg(a,b){pushHist();S.objs.segs.push({id:uid(),a:V(a.x,a.y),b:V(b.x,b.y)});changed();}
+function changed(){S.ver++;S.check=null;if(S.ex)noteEdges();updateUI();requestRender(true);saveCur();}
+function addPoint(p){if(S.objs.pts.some(q=>dist(q,p)<.3))return;pushHist();S.objs.pts.push(Object.assign({id:uid(),x:p.x,y:p.y},prov(p)));changed();}
+function addSeg(a,b,e){pushHist();S.objs.segs.push({id:uid(),a:Object.assign(V(a.x,a.y),prov(a)),b:Object.assign(V(b.x,b.y),prov(b)),e:e?1:0});
+  const R=reperes();if([a,b].every(p=>R.some(q=>dist(q,p)<.05)))noteLen(dist(a,b));changed();}
 function addLine(a,b){pushHist();S.objs.lines.push({id:uid(),a,b});changed();}
-function addArc(A){pushHist();S.objs.arcs.push(Object.assign({id:uid()},A));changed();}
+function addArc(A){pushHist();S.objs.arcs.push(Object.assign({id:uid()},S.mes?{n:S.mes.length}:null,A));changed();}
 function eraseAt(w){
   const R=snapR();let best=null,bd=R;
   const test=(d,k,i)=>{if(d<bd){bd=d;best={k,i};}};
@@ -725,7 +749,8 @@ function onMove(e){
     case 'gomme':eraseAt(w);break;
     case 'r-move':{
       const raw={x:w.x-act.off.x,y:w.y-act.off.y,a:I.ruler.a};
-      const r=lockSnap(raw,[0],'rLock','on');let pose=r.pose;S.rSnapPt=null;
+      const r=pointAvant(raw,lockSnap(raw,[0],'rLock','on'),'rLock');S.rSnapPt=null;
+      let pose=r.pose;
       if(!r.info){const q=nearestPt(V(raw.x,raw.y),snapR());if(q){pose={...raw,x:q.x,y:q.y};S.rSnapPt=q;}}
       else if(r.info&&nearestPt(V(pose.x,pose.y),.3))S.rSnapPt=V(pose.x,pose.y);
       if(!r.info&&!S.rSnapPt){
@@ -747,7 +772,7 @@ function onMove(e){
     case 's-rot':{const O=V(I.sq.x,I.sq.y);let a=angOf(sub(w,O))-act.off;a=snapAng(a,angleCands(O),[0,sqOff2()],3);I.sq.a=a;S.sqInfo=null;S.sqLock=null;break;}
     case 'p-move':{
       const raw={x:w.x-act.off.x,y:w.y-act.off.y,a:I.pro.a};
-      const r=lockSnap(raw,[0],'pLock','on');let pose=r.pose;S.pSnapPt=null;
+      const r=pointAvant(raw,lockSnap(raw,[0],'pLock','on'),'pLock');let pose=r.pose;S.pSnapPt=null;
       if(!r.info){const q=nearestPt(V(raw.x,raw.y),snapR());if(q){pose={...raw,x:q.x,y:q.y};S.pSnapPt=q;}}
       else if(nearestPt(V(pose.x,pose.y),.3))S.pSnapPt=V(pose.x,pose.y);
       Object.assign(I.pro,pose);S.pInfo=r.info;break;}
@@ -768,7 +793,7 @@ function onUp(e){
   const a=act;act=null;const I=S.ins;
   switch(a.type){
     case 'point':if(a.snap)addPoint(a.snap);break;
-    case 'trait':if(a.a&&a.b&&dist(a.a,a.b)>Math.max(px(8),.8))addSeg(a.a,a.b);break;
+    case 'trait':if(a.a&&a.b&&dist(a.a,a.b)>Math.max(px(8),.8))addSeg(a.a,a.b,!!a.lock);break;
     case 'r-pen':if(!a.moved){const g=rulerG();addLine(add(g.O,mul(g.u,-4)),add(g.O,mul(g.u,S.dim.rl+4)));}break;
     case 's-pen1':if(!a.moved){const g=sqG();addLine(g.O,add(g.O,mul(g.u,S.dim.s1)));}break;
     case 's-pen2':if(!a.moved){const g=sqG();addLine(g.O,add(g.O,mul(g.v,S.dim.s2)));}break;
@@ -776,6 +801,7 @@ function onUp(e){
     case 'p-flip':if(!a.moved){I.pro.flip=!I.pro.flip;}break;
     case 'c-head':if(a.mx-a.mn>2){addArc({cx:I.cmp.cx,cy:I.cmp.cy,r:I.cmp.r,a0:I.cmp.a-a.cum+a.mn,sw:Math.min(360,a.mx-a.mn)});}break;
   }
+  if(/^[rs]-/.test(a.type))noteEdges();else if(/^c-p/.test(a.type))noteCompass();
   S.cSnapPt=null;S.rSnapPt=null;S.sqSnapPt=null;S.pSnapPt=null;
   if(e.pointerType!=='mouse')hover=null;
   requestRender(true);
@@ -794,6 +820,8 @@ function onKey(e){
 
 /* ═══════════════ VALIDATION ═══════════════ */
 const TOL=1.6,NEAR=5;
+/* arrondis au millimètre qui s'additionnent : une construction juste peut tomber un peu plus loin ; tolE est alors élargi (voir evaluate) */
+let tolE=TOL;
 function covered(A,B,tol){
   const AB=sub(B,A),Ll=len(AB);if(Ll<1e-6)return true;const d=mul(AB,1/Ll),iv=[];
   for(const s of S.objs.segs){
@@ -809,7 +837,7 @@ function circleCovered(c){
   const iv=[];let nearArc=null;
   for(const A of S.objs.arcs){
     const dc=dist(V(A.cx,A.cy),V(c.cx,c.cy)),dr=Math.abs(A.r-c.r);
-    if(dc<=TOL&&dr<=TOL){let a=((A.a0%360)+360)%360;const b=a+Math.min(360,A.sw);iv.push([a,b]);if(b>360)iv.push([0,b-360]);}
+    if(dc<=tolE&&dr<=tolE){let a=((A.a0%360)+360)%360;const b=a+Math.min(360,A.sw);iv.push([a,b]);if(b>360)iv.push([0,b-360]);}
     else if(dc<=NEAR&&dr<=NEAR)nearArc=A;
   }
   iv.sort((a,b)=>a[0]-b[0]);let tot=0,cs=-1,ce=-1;
@@ -823,8 +851,8 @@ function lineCovered(l){
   for(const s of S.objs.segs.concat(S.objs.lines)){
     const e1=Math.abs(crs(d,sub(s.a,l.p))),e2=Math.abs(crs(d,sub(s.b,l.p)));
     const Lg=dist(s.a,s.b);
-    if(e1<=TOL&&e2<=TOL){
-      if(l.through){const t0=dot(sub(l.through,l.p),d),t1=dot(sub(s.a,l.p),d),t2=dot(sub(s.b,l.p),d);if(t0<Math.min(t1,t2)-TOL||t0>Math.max(t1,t2)+TOL)continue;}
+    if(e1<=tolE&&e2<=tolE){
+      if(l.through){const t0=dot(sub(l.through,l.p),d),t1=dot(sub(s.a,l.p),d),t2=dot(sub(s.b,l.p),d);if(t0<Math.min(t1,t2)-tolE||t0>Math.max(t1,t2)+tolE)continue;}
       best=Math.max(best,Lg);
     } else if(e1<=NEAR*1.6&&e2<=NEAR*1.6&&Lg>10)near=true;
   }
@@ -833,8 +861,8 @@ function lineCovered(l){
 function evalVariant(v){
   const pool=[...S.objs.pts];S.objs.segs.forEach(s=>pool.push(s.a,s.b));
   const found=new Set(),near=[],missing=[];
-  v.T.forEach((q,i)=>{let bd=1e9,bp=null;pool.forEach(p=>{const d=dist(p,q);if(d<bd){bd=d;bp=p;}});if(bd<=TOL)found.add(i);else if(bd<=NEAR)near.push({i,p:bp});else missing.push(i);});
-  const missEdges=[];v.req.forEach((s,k)=>{if(!covered(s.a,s.b,TOL))missEdges.push(k);});
+  v.T.forEach((q,i)=>{let bd=1e9,bp=null;pool.forEach(p=>{const d=dist(p,q);if(d<bd){bd=d;bp=p;}});if(bd<=tolE)found.add(i);else if(bd<=NEAR)near.push({i,p:bp});else missing.push(i);});
+  const missEdges=[];v.req.forEach((s,k)=>{if(!covered(s.a,s.b,tolE))missEdges.push(k);});
   const circ=v.circ.map(circleCovered),lns=v.lines.map(lineCovered);
   const missCirc=[];circ.forEach((c,k)=>{if(!c.ok)missCirc.push(k);});
   const missLines=[];lns.forEach((c,k)=>{if(!c.ok)missLines.push(k);});
@@ -843,16 +871,217 @@ function evalVariant(v){
   return{found,near,missing,missEdges,missCirc,missLines,circ,lns,ok,score};
 }
 function evaluate(){
+  tolE=TOL;
   let best=null,bi=0;
   S.ex.variants.forEach((v,i)=>{const r=evalVariant(v);if(!best||(r.ok&&!best.ok)||(r.ok===best.ok&&r.score>best.score)){best=r;bi=i;}});
-  S.vi=bi;return best;
+  S.vi=bi;
+  if(best.near.length&&S.ex.ang==null&&S.ex.al==null){
+    const v=S.ex.variants[bi],K=construire();
+    if(best.near.every(({i,p})=>dist(p,v.T[i])<=2.6&&K.pi.some(P=>!P.donne&&P.fort&&dist(P,p)<.4))){tolE=2.6;best=evalVariant(v);best.large=true;}
+  }
+  return best;
 }
+/* ═══════════════ LA MÉTHODE : D'OÙ VIENT CHAQUE TRACÉ ? ═══════════════
+   La figure finale ne suffit pas : chaque point demandé doit venir d'une construction. On ne compare pas à UNE méthode :
+   on regarde quels tracés sont « construits », puis si deux d'entre eux (ou un tracé et une mesure) fixent le point.
+   - Un trait est construit s'il passe par deux points connus, ou si un instrument l'a tracé perpendiculaire ou parallèle
+     à un trait connu, en passant par un point connu, ou s'il suit un angle marqué au rapporteur.
+   - Un arc est construit si sa pointe est sur un point connu. Pour fixer un point demandé, son écartement doit aussi venir
+     d'une longueur donnée ou mesurée.
+   - Un point est construit s'il est à l'intersection de deux tracés construits, ou à une graduation, le long d'un tracé construit.
+   Les instruments s'aimantent exactement : un tracé fait à l'œil se reconnaît donc à son écart. Dans le doute, on accepte :
+   un ancien dessin, enregistré avant ce contrôle, n'a pas ces renseignements et n'est jamais refusé pour cela. */
+const EPS=.35,ANG=.0032; /* mm ; sinus d'environ 0,18° */
+/* ce que l'élève a mesuré avec un instrument (longueurs en mm) ; null : ancien dessin, on ne sait pas */
+function noteLen(l){if(S.mes&&l>2&&!S.mes.some(x=>Math.abs(x-l)<.15))S.mes.push(f2(l));}
+/* les points sur lesquels on peut prendre une mesure : pas ceux que l'élève a posés à l'œil */
+function reperes(){
+  const oeil=[];const v=p=>{if(p.k==='free'||p.k==='on')oeil.push(p);};
+  S.objs.pts.forEach(v);S.objs.segs.forEach(s=>{v(s.a);v(s.b);});
+  return snapPoints().filter(q=>!oeil.some(p=>dist(p,q)<.05));
+}
+function noteEdges(){
+  const I=S.ins,ed=[];
+  if(I.ruler.on){const g=rulerG();ed.push([g.O,g.u,S.dim.rl]);}
+  if(I.sq.on){const g=sqG();ed.push([g.O,g.u,S.dim.s1]);}
+  for(const [O,u,Lg] of ed){
+    const ts=[];for(const q of reperes())if(Math.abs(crs(u,sub(q,O)))<.6)ts.push(dot(sub(q,O),u));
+    for(const Ln of lines()){const d=sub(Ln.b,Ln.a),den=crs(u,d);if(Math.abs(den)<1e-6)continue;const t=crs(sub(Ln.a,O),d)/den,P=add(O,mul(u,t));if(Ln.inf||distSeg(P,Ln.a,Ln.b)<.6)ts.push(t);}
+    const on=ts.filter(t=>t>-1&&t<Lg+1);
+    on.forEach((a,i)=>on.slice(i+1).forEach(b=>noteLen(Math.abs(a-b))));
+  }
+}
+function noteCompass(){const C=S.ins.cmp,c=V(C.cx,C.cy),P=add(c,mul(dirA(C.a),C.r));const R=reperes();if([c,P].every(X=>R.some(q=>dist(q,X)<.4)))noteLen(C.r);}
+/* les bords d'instruments qui passent par un point au moment où on le pose, et le rapporteur s'il est dessus */
+function prov(s){
+  const o={k:s.kind||'free'},v=[];
+  if(S.mes)o.n=S.mes.length; /* nombre de mesures déjà faites : une graduation prise au hasard ne se justifie pas elle-même */
+  if(S.ins.ruler.on){const g=rulerG(),t=dot(sub(s,g.O),g.u);if(Math.abs(crs(g.u,sub(s,g.O)))<.4&&t>-1&&t<S.dim.rl+1)v.push([g.O.x,g.O.y,g.u.x,g.u.y,1]);}
+  if(S.ins.sq.on){const g=sqG();
+    for(const [d,Lg,gr] of [[g.u,S.dim.s1,1],[g.v,S.dim.s2,0]]){const t=dot(sub(s,g.O),d);if(Math.abs(crs(d,sub(s,g.O)))<.4&&t>-1&&t<Lg+1)v.push([g.O.x,g.O.y,d.x,d.y,gr]);}}
+  if(v.length)o.v=v.map(a=>a.map((n,i)=>i<2?f2(n):Math.round(n*1e6)/1e6));
+  if(S.ins.pro.on){const g=proG();if(Math.abs(dist(s,g.O)-S.dim.pr)<.4)o.pro=[f2(g.O.x),f2(g.O.y),S.ins.pro.a];}
+  return o;
+}
+/* toutes les données exactes que la consigne fournit (longueurs en mm) */
+const donnees=ex=>[ex.a,ex.b,ex.c,ex.bc].filter(x=>typeof x==='number');
+function construire(){
+  const ex=S.ex,gs=givenSnap(),mode=CFG.mesure?CFG.mesure(ex):'toutes';
+  const pi=[],li=[],ar=[],kF=Math.abs(ex.k||1),dat=donnees(ex);
+  const near=(P,e)=>pi.find(q=>dist(q,P)<(e||EPS));
+  const addP=(P,o)=>{const q=near(P,.12);if(q){if(o.fort&&!q.fort){q.fort=true;return true;}if(o.angle&&!q.angle){q.angle=true;return true;}return false;}if(pi.length>700)return false;pi.push(Object.assign({x:P.x,y:P.y},o));return true;};
+  ex.G.pts.forEach(p=>addP(p,{donne:1,fort:true,nom:p.label}));(gs.pts||[]).forEach(p=>addP(p,{donne:1,fort:true,nom:p.label}));
+  ex.G.circles.forEach(c=>addP(V(c.cx,c.cy),{donne:1,fort:true,nom:c.center}));
+  const nDon=pi.length;
+  const addL=(p,d,o)=>{li.push(Object.assign({p,d:norm(d),new:true},o));};
+  (gs.lines||[]).forEach(l=>addL(l.a,sub(l.b,l.a),{donne:1}));
+  ex.G.edges.forEach(([i,j])=>addL(ex.G.pts[i],sub(ex.G.pts[j],ex.G.pts[i]),{donne:1}));
+  ex.G.circles.forEach(c=>ar.push({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360,mes:true,new:true,donne:1}));
+  /* candidats de l'élève */
+  const ends=[];S.objs.pts.forEach(p=>ends.push(p));S.objs.segs.forEach(s=>ends.push(s.a,s.b));
+  const cand=[];
+  S.objs.lines.forEach(s=>cand.push({p:s.a,d:norm(sub(s.b,s.a)),inst:true,src:s,a:s.a,b:s.b}));
+  S.objs.segs.forEach(s=>{if(dist(s.a,s.b)>.5)cand.push({p:s.a,d:norm(sub(s.b,s.a)),inst:!s.a.k||!!s.e||s.b.k==='edge'&&s.a.k==='edge',src:s,a:s.a,b:s.b});});
+  ends.forEach(P=>(P.v||[]).forEach(v=>{const p=V(v[0],v[1]),d=norm(V(v[2],v[3]));
+    if(!cand.some(c=>c.virt&&dist(c.p,p)<.05&&Math.abs(crs(c.d,d))<1e-4))cand.push({p,d,inst:true,virt:true});}));
+  const onL=(l,P,e)=>Math.abs(crs(l.d,sub(P,l.p)))<(e||EPS);
+  const okLen=(r,moities,n)=>{
+    if(!S.mes)return true;
+    const mes=n==null?S.mes:S.mes.slice(0,n);
+    if(moities)return mes.concat(dat).some(m=>Math.abs(r-m/2)<1.1);
+    if(dat.some(m=>Math.abs(r-m)<1.6))return true; /* un millimètre d'écart est une imprécision, pas un hasard */
+    if(mes.some(m=>[1,kF,2,.5].some(f=>Math.abs(r-m*f)<1.6)))return true;
+    return false;
+  };
+  /* l'écartement est pris sur la figure : entre deux points sûrs, ou de la pointe à un point sûr */
+  const exact=(r,c)=>{const F=pi.filter(q=>q.fort).slice(0,60);return F.some((p,i)=>Math.abs(dist(p,c)-r)<.06||F.some((q,j)=>j>i&&Math.abs(dist(p,q)-r)<.06));};
+  const croise=(A,B)=>{
+    let r=[];const la='d' in A,lb='d' in B;
+    const LL=l=>({a:sub(l.p,mul(l.d,900)),b:add(l.p,mul(l.d,900))});
+    if(la&&lb){const den=crs(A.d,B.d);if(Math.abs(den)<.03)return;r=[add(A.p,mul(A.d,crs(sub(B.p,A.p),B.d)/den))];}
+    else if(la)r=lineCirc(LL(A),B);else if(lb)r=lineCirc(LL(B),A);else r=circCirc(A,B);
+    /* deux arcs de même écartement, même choisi au hasard, donnent un point sûr de la médiatrice */
+    const fort=(la||A.mes)&&(lb||B.mes)||!la&&!lb&&Math.abs(A.r-B.r)<.2;
+    r.forEach(P=>{if(inBoard(P,ex.board.w,ex.board.h,-60))addP(P,{fort,par:[A,B]});});
+  };
+  let bouge=true;
+  for(let t=0;t<14&&bouge;t++){
+    bouge=false;
+    /* intersections nouvelles */
+    const all=li.concat(ar);
+    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(all[i].new||all[j].new)croise(all[i],all[j]);
+    all.forEach(o=>o.new=false);
+    /* marques du rapporteur */
+    ends.forEach(P=>{if(!P.pro||P.proOk)return;const C=near(V(P.pro[0],P.pro[1]));if(!C)return;const b=dirA(P.pro[2]);
+      const base=pi.some(q=>dist(q,C)>4&&Math.abs(crs(b,norm(sub(q,C))))<ANG)||li.some(l=>onL(l,C)&&Math.abs(crs(l.d,b))<ANG);
+      if(base){P.proOk=true;P.angle=true;addP(P,{fort:false,angle:true});addL(C,sub(P,C),{angle:C,virt:true});bouge=true;}});
+    /* traits */
+    cand.forEach(c=>{
+      if(c.ok)return;
+      const on=pi.filter(q=>(q.fort||q.angle)&&onL(c,q));
+      /* sous l'instrument, deux points sûrs ; pour un trait tiré à main levée d'un point à l'autre, ses deux bouts */
+      const dessous=q=>{if(c.virt)return true;const t=dot(sub(q,c.a),c.d),l=dot(sub(c.b,c.a),c.d);return t>-6&&t<l+6;};
+      let ok=c.inst?on.some((q,i)=>dessous(q)&&on.some((r,j)=>j>i&&dist(q,r)>5&&dessous(r))):[c.a,c.b].every(e=>on.some(q=>dist(q,e)<EPS));
+      /* un instrument posé à un millimètre près sur un point de l'énoncé et un autre point sûr : c'est une pose honnête, on l'accepte */
+      if(!ok&&c.inst){const pr=pi.filter(q=>(q.donne||q.fort)&&onL(c,q,1.3));ok=pr.some(q=>q.donne&&pr.some(r=>dist(q,r)>12));}
+      if(!ok&&c.inst){
+        if(!c.dir){
+          const lie=d=>Math.abs(crs(d,c.d))<ANG||Math.abs(dot(d,c.d))<ANG;
+          c.dir=li.some(l=>lie(l.d))||cand.some(o=>o!==c&&o.dir&&!o.ok&&lie(o.d))||on.some(P=>pi.some(q=>(q.donne||q.fort)&&dist(q,P)>5&&lie(norm(sub(q,P)))));
+          if(c.dir)bouge=true;
+        }
+        ok=c.dir&&(on.length>0||pi.some(q=>(q.donne||q.fort)&&onL(c,q,1.2)));
+      }
+      if(ok){c.ok=true;li.push(Object.assign(c,{new:true}));bouge=true;}
+    });
+    /* arcs */
+    S.objs.arcs.forEach(A=>{
+      let R=ar.find(x=>x.src===A);if(R&&R.mes)return;
+      const c=V(A.cx,A.cy);
+      if(!R){
+        const C=near(c);
+        /* pointe sur un point quelconque d'une droite donnée (l'axe), crayon sur un point connu : valable aussi */
+        const surD=!C&&li.some(l=>l.donne&&onL(l,c,.06))&&pi.some(q=>Math.abs(dist(q,c)-A.r)<.06);
+        if(!C&&!surD)return;
+        R={cx:A.cx,cy:A.cy,r:A.r,a0:A.a0,sw:A.sw,src:A,C,new:true,mes:false};if(surD)R.mes=true;ar.push(R);bouge=true;
+      }
+      if(!R.mes&&(exact(A.r,c)||okLen(A.r,false,A.n))){R.mes=true;R.new=true;bouge=true;}
+    });
+    /* points posés à une graduation, le long d'un tracé construit */
+    if(mode!=='aucune')ends.forEach(P=>{
+      if(P.mesOk)return;
+      const vs=(P.v||[]).filter(v=>v[4]);if(P.k&&!vs.length)return;
+      const ls=P.k?li.filter(l=>onL(l,P)&&vs.some(v=>Math.abs(crs(l.d,V(v[2],v[3])))<ANG)):li.filter(l=>onL(l,P));
+      if(ls.some(l=>!P.k||pi.some(Z=>dist(Z,P)>1.5&&onL(l,Z)&&okLen(dist(Z,P),mode==='moities',P.n)))){P.mesOk=true;if(addP(P,{fort:true,mes:true}))bouge=true;}
+    });
+  }
+  ends.forEach(P=>{delete P.mesOk;delete P.proOk;delete P.angle;});
+  return{pi,li:li.concat(cand.filter(c=>!c.ok).map(c=>Object.assign(c,{non:true}))),ar,ends,nDon};
+}
+/* Le bilan : quels points et quelles droites demandés sont construits, ce qui est déjà reconnu, et ce qui manque */
+function bilanMethode(v){
+  const K=construire(),ex=S.ex,okL=K.li.filter(l=>!l.non),nonL=K.li.filter(l=>l.non&&!l.virt);
+  const colle=(l,w,e,a)=>Math.abs(crs(l.d,w.d))<(a||ANG*3)&&Math.abs(crs(w.d,sub(l.p,w.p)))<(e||.6);
+  const att=v.T.map((q,i)=>Object.assign({lignes:[],dist:''},CFG.attendu?CFG.attendu(ex,q,i,v):{}));
+  const lgn=v.lines.map((l,i)=>Object.assign({nom:l.name,outil:''},CFG.attenduLigne?CFG.attenduLigne(ex,l,i):{},{p:l.p,d:norm(l.d)}));
+  const manque=[],points=[],vus=new Map();
+  const vu=(fam,pt)=>{if(!vus.has(fam))vus.set(fam,new Set());if(pt)vus.get(fam).add(pt);};
+  const estReq=c=>c.src&&v.req.some(s=>distSeg(c.a,s.a,s.b)<NEAR&&distSeg(c.b,s.a,s.b)<NEAR);
+  const aLoeil=W=>nonL.find(c=>!estReq(c)&&dist(c.a,c.b)>8&&Math.abs(crs(c.d,norm(W.d)))<.16&&Math.abs(crs(norm(W.d),sub(mid(c.a,c.b),W.p)))<5);
+  const M1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  att.forEach(A=>A.lignes.forEach(W=>{if(okL.some(l=>!l.donne&&!l.virt&&colle(l,{p:W.p,d:norm(W.d)})))vu(W.fam,W.pt);}));
+  lgn.forEach(W=>{if(okL.some(l=>!l.donne&&!l.virt&&colle(l,W)))vu(M1(W.nom));});
+  K.ar.forEach(a=>{if(a.donne||!a.mes&&!/^(med|circ)$/.test(ex.kind||''))return;const C=a.C&&K.pi.slice(0,K.nDon).find(q=>dist(q,a.C)<EPS);if(C&&C.nom)vu('Arc de centre',C.nom);else vu('Arc de cercle au compas');});
+  K.ends.forEach(P=>{if(P.pro){const C=K.pi.slice(0,K.nDon).find(q=>dist(q,V(P.pro[0],P.pro[1]))<EPS);if(C&&C.nom&&okL.some(l=>l.angle&&dist(l.angle,C)<.5))vu('Angle mesuré au rapporteur en',C.nom);}});
+  v.T.forEach((q,i)=>{
+    const cs=K.ends.filter(P=>dist(P,q)<=tolE);if(!cs.length)return;
+    if(K.pi.some(P=>!P.donne&&P.fort&&dist(P,q)<=tolE&&cs.some(c=>dist(c,P)<=1.7))){points.push(q.label);return;}
+    const A=att[i],nom=q.label||'Le point',par=okL.filter(l=>Math.abs(crs(l.d,sub(q,l.p)))<1.2&&!(l.donne&&!A.surDonne));
+    const oeil=A.lignes.find(W=>!okL.some(l=>colle(l,{p:W.p,d:norm(W.d)}))&&aLoeil(W));
+    const arcs=K.ar.filter(a=>!a.donne&&Math.abs(dist(V(a.cx,a.cy),q)-a.r)<tolE),bons=arcs.filter(a=>a.mes),
+      perdu=S.objs.arcs.find(a=>Math.abs(dist(V(a.cx,a.cy),q)-a.r)<tolE&&!K.ar.some(x=>x.src===a));
+    const W0=A.lignes.find(W=>!okL.some(l=>colle(l,{p:W.p,d:norm(W.d)})));
+    const croisees=par.some((l,i)=>par.some((n,j)=>j>i&&Math.abs(crs(l.d,n.d))>.12));
+    let m='';
+    if(oeil)m=`${M1(oeil.nom)} est tracée à l’œil : ${oeil.outil}.`;
+    else if(perdu&&!bons.length)m='La pointe de ton compas n’est pas posée exactement sur un point : elle doit s’aimanter dessus.';
+    else if(croisees||par.length&&bons.length)m=`${nom} doit être posé exactement au croisement de tes tracés : l’outil Point s’aimante sur l’intersection.`;
+    else if(par.length&&A.lignes.length>1)m=`${nom} est bien sur un tracé construit, mais une seule droite ne suffit pas : il manque ${W0?W0.nom:'un deuxième tracé'}.`;
+    else if(par.length&&arcs.length)m=`L’écartement de ton compas est pris au hasard : mesure d’abord ${A.dist||'la longueur dont tu as besoin'}.`;
+    else if(par.length)m=`${nom} est sur ${par[0].donne?'la bonne droite':'une droite bien construite'}, mais tu l’as placé à l’œil le long du trait. ${A.dist?`Il reste à prendre ${A.dist} avec la règle ou le compas.`:'Il manque un deuxième tracé pour le fixer.'}`;
+    else if(bons.length&&arcs.length>bons.length)m=`Un arc est juste, mais l’écartement de l’autre est pris au hasard : mesure-le d’abord sur la figure ou à la règle.`;
+    else if(bons.length)m=`Un arc est juste, mais il ne suffit pas pour fixer ${nom} : il manque un deuxième tracé.`;
+    else if(arcs.length)m=`L’écartement de ton compas est pris au hasard : mesure d’abord ${A.dist||'la longueur dont tu as besoin'}.`;
+    else m=`${nom} est placé à l’œil : aucun tracé fait avec un instrument n’y mène.${A.oeil?' '+A.oeil:W0?` On ne voit pas ${W0.nom}, par exemple.`:''}`;
+    manque.push({i,nom,m,type:'pt'});
+  });
+  lgn.forEach((W,i)=>{
+    if(!lineCovered(v.lines[i]).ok)return;
+    if(okL.some(l=>!l.donne&&!l.virt&&colle(l,W,tolE,.06)))return;
+    manque.push({i,nom:W.nom,type:'line',m:W.oeil||`${M1(W.nom)} est tracée à l’œil. ${W.outil}`});
+  });
+  return{ok:!manque.length,manque,points,vus};
+}
+/* La liste « Étapes reconnues », tenue à jour pendant le travail ; un point demandé n'y entre qu'après « Valider » */
+let etVer=-1,etCk=null;
+function majEtapes(){
+  const box=$('#cEt');if(!box)return;
+  if(isFree()||!S.ex){box.innerHTML='';box.classList.add('hidden');return;}
+  if(etVer===S.ver&&etCk===S.check&&box.innerHTML)return;
+  etVer=S.ver;etCk=S.check;box.classList.remove('hidden');
+  evaluate();const B=bilanMethode(VAR()),l=[...B.vus].map(([f,s])=>s.size?`${f} ${/ et$/.test(f)&&s.size>1?[...s].join(', '):joinFr([...s])}`:f);
+  if((S.check||S.solved)&&B.points.length)l.push(`${B.points.length>1?'Points construits':'Point construit'} : ${joinFr(B.points)}`);
+  box.innerHTML=l.length?`<b>Étapes reconnues</b>${l.map(x=>`<span class="et">${x}</span>`).join('')}`:'<b class="vide">Margot regarde aussi ta méthode : construis avec tes instruments, pas à l’œil.</b>';
+}
+
 const joinFr=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
 function validate(){
   if(isFree()){if(CFG.image){S.showSym=!S.showSym;updateUI();requestRender(true);}return;}
+  if(S.solved&&inQuest()){location.href=`${QUETE}#c${QM.ch}`;return;}
   if(S.solved||S.corr){newExercise();return;}
-  S.attempts++;const r=evaluate();S.check=r;S.hint=null;const v=VAR();
-  if(r.ok){
+  S.attempts++;const r=evaluate();S.check=r;S.hint=null;const v=VAR(),B=bilanMethode(v);
+  r.oeil=new Set(B.manque.filter(m=>m.type==='pt').map(m=>m.i));
+  if(r.ok&&B.ok){
     S.solved=true;
     const stars=S.hintsUsed===0&&S.attempts===1?3:(S.hintsUsed<=1&&S.attempts<=2?2:1);
     const pr=loadProg(),k='n'+S.ex.level;pr[k]=pr[k]||{best:0,done:0};pr[k].best=Math.max(pr[k].best,stars);pr[k].done++;saveProg(pr);
@@ -861,8 +1090,11 @@ function validate(){
     const xp=crediterXP();if(xp)txt+=` <b>+${xp} XP</b>`;
     setFb('ok',msg,txt,stars);
     if(inQuest()){questDone(stars);
-      $('#fb [role=status]').insertAdjacentHTML('beforeend',`<a class="fb-quete" href="${QUETE}#c${QM.ch}">📜 Mission accomplie ! Retour à la quête →</a>`);}
+      $('#fb [role=status] p').insertAdjacentHTML('beforeend',' <b>Mission accomplie !</b> La suite t’attend dans la quête.');}
     confetti();
+  } else if(r.ok){
+    const p=B.manque[0],pareil=B.manque.slice(1).filter(x=>x.type===p.type).map(x=>x.nom);
+    setFb('bad','Figure juste, méthode à revoir',`${p.m}${pareil.length?` Même remarque pour ${joinFr(pareil)}.`:''}`);
   } else {
     const parts=[];
     const good=[...r.found].map(i=>v.T[i].label).filter(Boolean);
@@ -912,6 +1144,7 @@ function hint(){
     if(k==='circ'&&r.missCirc.length){tgt={kind:'circ',i:r.missCirc[0]};break;}
     if(k==='line'&&r.missLines.length){tgt={kind:'line',i:r.missLines[0]};break;}
   }
+  if(!tgt){const p=bilanMethode(v).manque[0];if(p)tgt={kind:p.type,i:p.i};}
   if(!tgt){setFb('hint','Tout semble prêt','Appuie sur « Valider » pour vérifier ta construction.');return;}
   const same=S.hint&&S.hint.kind===tgt.kind&&S.hint.i===tgt.i;
   const maxStep=tgt.kind==='pt'?(CFG.hintSteps||3):2;
@@ -937,6 +1170,7 @@ function setFb(type,title,msg,stars){
   fb.querySelector('.x').onclick=()=>setFb(null);
   vivante(fb.querySelector('.av img'),{ok:'contente',bad:'encourage',hint:'pensive'}[type]);
   fb.style.animation='none';void fb.offsetWidth;fb.style.animation='';
+  if(!matchMedia('(max-width:900px),(max-height:500px)').matches)fb.scrollIntoView({block:'nearest'});
 }
 function confetti(){
   const box=$('#confetti'),cols=['#e4572e','#2563eb','#2b8a3e','#f2a91e','#7c3aed','#ec4899'];
@@ -974,7 +1208,7 @@ function buildDOM(){
     <div class="tips">
       <div class="tip"><b>📐 Les vrais instruments</b>${CFG.tipInstr||'Règle, équerre, compas : ils s’utilisent comme sur ta table, et s’aimantent sur les points et les droites.'}</div>
       <div class="tip"><b>✏️ Tracé précis</b>Les points s’aimantent sur les graduations, les points existants et les intersections. Une bulle t’indique où tu es.</div>
-      <div class="tip"><b><img class="mg-i" src="margot.webp" alt="" width="20" height="20"> Margot t’aide</b>Valide ta construction : Margot te dit ce qui va et ce qui ne va pas, et te donne des indices pas à pas.</div>
+      <div class="tip"><b><img class="mg-i" src="margot.webp" alt="" width="20" height="20"> Margot t’aide</b>Margot vérifie ta figure <b>et ta méthode</b> : un point placé à l’œil ne compte pas. Elle te dit ce qui va, ce qui manque, et te donne des indices pas à pas.</div>
     </div>
     <div class="others"><span>Les autres ateliers :</span>${others}</div>
   </div>
@@ -1006,7 +1240,7 @@ function buildDOM(){
       <div class="bubble hidden" id="bubble"></div>
       <div class="confetti" id="confetti"></div>
     </div>
-    <div class="cons"><div class="card"><span class="k" id="cK">Niveau 1</span><p id="cTxt"></p><button class="how" id="bHow"><span>Méthode et outils</span><span class="sh">Méthode</span></button></div></div>
+    <div class="cons"><div class="card"><span class="k" id="cK">Niveau 1</span><p id="cTxt"></p><div class="ets hidden" id="cEt" aria-live="polite"></div><button class="how" id="bHow"><span>Méthode et outils</span><span class="sh">Méthode</span></button></div></div>
     <div class="tools"><div><div class="grp-h">Tracer</div><div class="tgrid" id="tGrid"></div><div class="igrid" id="iGrid" style="--ni:${CFG.instruments.length}"></div></div></div>
     <div class="act">
       <div class="act-grid">
@@ -1044,7 +1278,7 @@ function buildUI(){
   /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
   const small=matchMedia('(max-width:900px),(max-height:500px) and (orientation:landscape)');
   stage.addEventListener('pointerdown',()=>{const f=$('#fb');if(small.matches&&!f.classList.contains('hidden'))f.classList.add('mini');});
-  $('#fb').addEventListener('click',e=>{const f=$('#fb');if(f.classList.contains('mini')){e.stopPropagation();f.classList.remove('mini');}});
+  $('#fb').addEventListener('click',e=>{const f=$('#fb');if(f.classList.contains('mini')){e.stopPropagation();f.classList.remove('mini');}else if(small.matches&&!e.target.closest('a,button')&&!(TU&&TU.steps))f.classList.add('mini');});
   $('#zIn').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),1.25);};
   $('#zOut').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),.8);};
   $('#zFit').onclick=fit;
@@ -1082,12 +1316,14 @@ function updateUI(){
   document.querySelectorAll('[data-lv]').forEach(b=>b.classList.toggle('on',+b.dataset.lv===lv));
   const bv=$('#bVal');bv.classList.remove('next','sym');bv.disabled=false;
   if(free){bv.classList.add('sym');if(CFG.image)bv.innerHTML=ico('mirror')+(S.showSym?'Cacher l’image':(CFG.freeBtn||'Voir l’image'));else{bv.innerHTML=ico('pen')+'Feuille libre';bv.disabled=true;}}
+  else if(S.solved&&inQuest()){bv.classList.add('next');bv.innerHTML=ico('arrow')+'Retour à la quête';}
   else if(S.solved||S.corr){bv.classList.add('next');bv.innerHTML=ico('arrow')+'Exercice suivant';}
   else bv.innerHTML=ico('check')+'Valider';
   $('#bHint').disabled=free||S.solved||S.corr;
   $('#bCorr').disabled=free||S.solved||S.corr||S.attempts<1;
   $('#bCorr').title=S.attempts<1?'Valide au moins une fois ta construction avant de voir la correction':'Voir la correction';
   $('#bUndo').disabled=!S.hist.length;
+  majEtapes();
 }
 function dimsFor(portrait){return portrait?{rl:90,rh:16,s1:55,s2:36,sm:7,cl:45,pr:38}:{rl:120,rh:19,s1:70,s2:46,sm:8,cl:55,pr:46};}
 function resetState(){
@@ -1102,13 +1338,13 @@ function newExercise(){
   S.dim=dimsFor(portrait);
   let ex=null;for(let i=0;i<6&&!ex;i++)ex=genExercise(S.level,portrait);
   if(!ex){console.error('Atelier : exercice impossible à générer');if(S.ex)return;goHome();return;}
-  S.ex=ex;S.objs={pts:[],segs:[],lines:[],arcs:[]};
+  S.ex=ex;S.objs={pts:[],segs:[],lines:[],arcs:[]};S.mes=[];
   S.hintsUsed=0;S.attempts=0;S.solved=false;resetState();
   setFb(null);fit();updateUI();saveCur();
   if(!CFG.tuto)try{if(!localStorage.getItem('atelierGeo.seenHelp.'+CFG.id)){localStorage.setItem('atelierGeo.seenHelp.'+CFG.id,'1');openHelp(true);}}catch(_){}
 }
 function restore(c){
-  S.level=c.level;S.ex=c.ex;S.objs=c.objs;S.hintsUsed=c.hintsUsed||0;S.attempts=c.attempts||0;S.solved=!!c.solved;
+  S.level=c.level;S.ex=c.ex;S.objs=c.objs;S.mes=c.mes||(hasWork(c)?null:[]);S.hintsUsed=c.hintsUsed||0;S.attempts=c.attempts||0;S.solved=!!c.solved;
   S.dim=dimsFor(c.ex.board.h>c.ex.board.w);resetState();
   S.tool=isFree()?'trait':'move';
   $('#home').classList.add('hidden');$('#work').classList.remove('hidden');
@@ -1227,12 +1463,12 @@ function tuSteps(){
       body:INSTR_TUTO()[ins]+' <br><small>Pour le ranger, reclique sur son bouton. Molette ou deux doigts : zoom.</small>',next:'J’ai compris',enter:()=>{if(!S.ins[ins].on)toggleInstr(ins);setTimeout(()=>{if(TU&&TU.steps[TU.i].id==='insUse')tuNudgeInstr(ins);},140);}},
     {id:'hint',el:'#bHint',title:'Margot t’aide',body:'Si tu ne sais pas par où commencer, demande un indice. Chaque indice est un peu plus précis que le précédent.',
       act:'Clique sur <b>« Indice »</b>.',wait:()=>S.hintsUsed>0},
-    {id:'hintRead',el:'#fb',avoid:['#bHint'],title:'Lis l’indice',body:'L’indice s’écrit ici, et Margot dessine des repères en orange sur ta feuille. Tu peux redemander un indice pour aller plus loin : le troisième te montre la position exacte.<br><small>Chaque indice coûte une étoile… mais là, on s’entraîne !</small>',next:'Suivant'},
-    {id:'tool',el:'[data-tool="point"]',title:'L’outil Point',body:'Pour placer un point, choisis l’outil <b>Point</b>. Il s’aimante sur les graduations des instruments, les points et les intersections.',
+    {id:'hintRead',el:'#fb',avoid:['#bHint'],title:'Lis l’indice',body:'L’indice s’écrit ici, et Margot dessine des repères en orange sur ta feuille. Tu peux redemander un indice pour aller plus loin : le troisième te montre où le point doit tomber. À toi de le <b>construire</b> avec tes instruments.<br><small>Chaque indice coûte une étoile… mais là, on s’entraîne !</small>',next:'Suivant'},
+    {id:'tool',el:'[data-tool="point"]',title:'L’outil Point',body:'Pour placer un point, choisis l’outil <b>Point</b>. Il s’aimante sur les graduations des instruments, les points et les intersections. Un point posé à l’œil ne compte pas : fais d’abord tes tracés.',
       act:'Choisis l’outil <b>Point</b>.',wait:()=>S.tool==='point'},
-    {id:'place',el:'#stage',avoid:['#bUndo','#bVal','#fb'],figW:6,insW:1,title:'À toi de construire !',body:T.place?T.place(S.ex):`Construis ${tgtTxt} en suivant l’indice. Une bulle te dit où ton point s’accroche. Tu t’es trompé ? Le bouton <b>↶</b> annule.`,
-      act:T.place?null:`Place ${tgtTxt} en suivant l’indice (<b>↶ Annuler</b> si tu te trompes).`,base:()=>S.objs.pts.length,wait:T.place?null:(b)=>S.objs.pts.length>b,next:T.place?'C’est fait':null,skip:'Je n’y arrive pas'},
-    {id:'val',el:'#bVal',avoid:['#fb'],title:'Vérifie ta construction',body:'Quand tu penses avoir fini, Margot vérifie ta figure.',act:'Clique sur <b>« Valider »</b>.',
+    {id:'place',el:'#stage',avoid:['#bUndo','#bVal','#fb'],figW:6,insW:1,title:'À toi de construire !',body:T.place?T.place(S.ex):`${T.etapes?T.etapes(S.ex):''}Une bulle te dit où ton point s’accroche. Tu t’es trompé ? Le bouton <b>↶</b> annule.`,
+      act:T.place?null:`Fais ces tracés, puis place ${tgtTxt}.`,base:()=>S.objs.pts.length,wait:T.place?null:(b)=>S.objs.pts.length>b,next:T.place?'C’est fait':null,skip:'Je n’y arrive pas'},
+    {id:'val',el:'#bVal',avoid:['#fb'],title:'Vérifie ta construction',body:'Quand tu penses avoir fini, Margot vérifie ta figure et ta méthode.',act:'Clique sur <b>« Valider »</b>.',
       base:()=>S.attempts,wait:(b)=>S.attempts>b?(S.solved?'fin':'retry'):false},
     {id:'retry',el:'#fb',avoid:['#bVal','#bUndo','#bHint','#bCorr'],title:'Pas encore… c’est normal !',body:'Lis le message de Margot : il te dit ce qui ne va pas. Corrige avec <b>↶</b> ou la gomme, redemande un indice si besoin, puis valide à nouveau. Le bouton <b>Correction</b> montre la construction complète.',
       act:'Corrige puis clique sur <b>« Valider »</b>.',wait:()=>S.solved||S.corr?'fin':false},
@@ -1284,7 +1520,9 @@ function tuGo(k){
   const b=tuEl.querySelector('.tu-btns');let h='';
   if(s.fin){
     const nx=CFG.levels[TU.lv]&&!CFG.levels[TU.lv].free;
-    h=(nx?`<button class="tu-b pri" data-a="next">Niveau ${TU.lv+1} : ${CFG.levels[TU.lv].name} →</button>`:'')+`<button class="tu-b ${nx?'':'pri'}" data-a="end">Terminer le tuto</button>`;
+    /* tuto lancé depuis la quête : on enchaîne sur la mission, pas sur le niveau 2 */
+    if(QM)h=`<button class="tu-b pri" data-a="mission">Commencer la mission →</button>`;
+    else h=(nx?`<button class="tu-b pri" data-a="next">Niveau ${TU.lv+1} : ${CFG.levels[TU.lv].name} →</button>`:'')+`<button class="tu-b ${nx?'':'pri'}" data-a="end">Terminer le tuto</button>`;
   } else {
     if(s.skip)h+=`<button class="tu-b ghost" data-a="skip">${s.skip}</button>`;
     else if(s.wait)h+=`<button class="tu-b ghost" data-a="skip">Passer</button>`;
@@ -1297,6 +1535,7 @@ function tuGo(k){
     if(a==='go')tuGo(i+1);
     else if(a==='skip'){if(s.id==='place'){showCorrection();tuGo('fin');}else if(s.id==='val'||s.id==='retry'){if(!S.solved)showCorrection();tuGo('fin');}else tuGo(i+1);}
     else if(a==='next'){const n=TU.lv+1;endTuto(true);openLevel(n);}
+    else if(a==='mission'){endTuto(true);openLevel(QM.level);}
     else if(a==='end')endTuto(true);
   });
   if(S.ex)$('#lTuto')&&($('#lTuto').innerHTML=s.g?s.g():'');
@@ -1387,6 +1626,7 @@ function tuNudgeInstr(ins){
 }
 function endTuto(done){
   if(!TU)return;cancelAnimationFrame(TU.raf);
+  if(!done&&QM&&!S.solved&&!S.corr)tutoEx=null; /* tuto fermé en route pendant la quête : l'exercice devient la mission */
   if(done)tutoSet('done');else if(tutoState()!=='done')tutoSet('later');
   TU=null;tuEl.classList.add('hidden');
   const l=$('#lTuto');if(l)l.innerHTML='';
@@ -1441,7 +1681,7 @@ function start(cfg){
     const s=stageSize();if(s.w<10||s.h<10)return;
     if(!lastSz||Math.abs(s.w-lastSz.w)/lastSz.w>.12||Math.abs(s.h-lastSz.h)/lastSz.h>.12){lastSz=s;fit();}else requestRender(true);
   }).observe(stage);
-  window.addEventListener('pagehide',()=>{if(S.ex&&!(TU&&TU.lv)&&!(tutoEx&&S.ex===tutoEx)){clearTimeout(saveT);try{localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:!$('#work').classList.contains('hidden'),t:Date.now()}));}catch(_){}}});
+  window.addEventListener('pagehide',()=>{if(S.ex&&!(TU&&TU.lv)&&!(tutoEx&&S.ex===tutoEx)){clearTimeout(saveT);try{localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,mes:S.mes||undefined,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:!$('#work').classList.contains('hidden'),t:Date.now()}));}catch(_){}}});
   /* ?niveau=N : ouvre directement un niveau ; sinon, reprise après un rechargement */
   const q=new URLSearchParams(location.search),nv=parseInt(q.get('niveau'),10),c=loadCur();
   if(nv>=1&&nv<=CFG.levels.length){
@@ -1501,10 +1741,10 @@ function makeCircle(o){
 /* API publique */
 window.Atelier={
   start,
-  geo:{D,V,add,sub,mul,dot,crs,len,dist,norm,dirA,angOf,wrap180,rnd,rndi,pick,clamp,fmt,fmtN,f2,PR,mid,centroid,projLine,rotS,rotAround,distSeg,projSeg,vAngle,inBoard,polyArea,nicePoly,sortAround,segX},
+  geo:{D,V,add,sub,mul,dot,crs,len,dist,norm,dirA,angOf,wrap180,rnd,rndi,pick,clamp,fmt,fmtN,f2,PR,mid,centroid,projLine,rotS,rotAround,distDroite,distSeg,projSeg,vAngle,inBoard,polyArea,nicePoly,sortAround,segX},
   makeFig,makeCircle,
   catalog:CATALOG,hub:HUB,logo:LOGO,
   /* outils de test (utilisés par les tests automatiques) */
-  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered,rulerG,toS,get dim(){return S.dim;}}
+  _t:{construire,bilanMethode,noteEdges,noteLen,startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered,rulerG,toS,get dim(){return S.dim;}}
 };
 })();

@@ -69,6 +69,8 @@ function gen(level,ctx){
   for(let t=0;t<400;t++){
     const E=V(rnd(10,W-10),rnd(10,H-10)),F=add(E,u);
     if(!inBoard(F,W,H,10))continue;
+    /* la méthode du parallélogramme doit être faisable et précise : E à portée de compas de chaque point, parallélogramme pas trop plat */
+    if(f&&f.variants[0].T.some(q=>{const P=q.src,e=dist(E,P),h=Atelier.geo.distDroite(P,E,F);return e>(ctx.portrait?74:93)||h<12||h/e<.36;}))continue;
     const ok=obst.every(o=>distSeg(o,E,F)>(o.r||0)+11)&&segs.every(([a,b])=>distSeg(E,a,b)>9&&distSeg(F,a,b)>9&&distSeg(mul(add(E,F),.5),a,b)>9);
     if(!ok)continue;
     ex.E=E;ex.F=F;return f?Object.assign(ex,f):ex;
@@ -135,6 +137,9 @@ Atelier.start({
   classes:['4e · 3e'],instruments:['ruler','sq','cmp'],
   heroSVG:`<path d="M30 110L62 92" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/><path d="M66 90l-10 1 5 7z" fill="#e11d48"/><text x="22" y="124" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#e11d48">E</text><text x="68" y="88" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#e11d48">F</text><path d="M46 70L70 30 96 64z" fill="#cfdcfb" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="animation:slide 3s ease-in-out infinite alternate"><path d="M46 70L70 30 96 64z" fill="#fff" fill-opacity=".6" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><style>@keyframes slide{0%,15%{transform:translate(0,0);opacity:.2}70%,100%{transform:translate(88px,-48px);opacity:1}}</style>`,
   tipInstr:'Le compas reporte les longueurs : la méthode du parallélogramme suffit pour construire chaque image.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  attendu:(ex,q)=>({lignes:[{fam:'Parallèle à (EF) passant par',pt:q.src.label,nom:`la parallèle à (EF) passant par ${q.src.label}`,outil:'il faut la règle et l’équerre pour une parallèle',p:q.src,d:sub(ex.F,ex.E)}],dist:'la longueur dont tu as besoin',
+    oeil:'Quels tracés, au compas ou à l’équerre, permettent de le trouver ?'}),
   levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
   image:(ex,P)=>tr(ex,P),freeBtn:'Voir l’image',legendGiven:'figure de départ',
   successMsg:()=>'Ta figure est l’image exacte de la figure de départ : elle a glissé comme de E vers F.',
@@ -144,6 +149,7 @@ Atelier.start({
     intro:'<p>Une translation, c’est un <b>glissement</b> : toute la figure glisse, sans tourner, dans la <b>même direction</b>, le <b>même sens</b> et sur la <b>même longueur</b>.</p><p>Ce glissement est donné par une flèche, de E vers F : chaque point M glisse exactement comme E glisse jusqu’à F.</p>',
     key:(ex,H)=>({pts:[ex.E,ex.F],g:tuL(H,ex.E,ex.F),title:'La flèche de E vers F',
       text:'La flèche rouge va de <b>E</b> vers <b>F</b> : c’est le glissement à appliquer. Même <b>direction</b>, même <b>sens</b>, même <b>longueur</b> pour tous les points.'}),
+    etapes:()=>'<ol style="margin:6px 0 6px 18px"><li>Compas : prends la longueur EF, puis trace un arc de centre <b>A</b>.</li><li>Compas : prends la longueur EA, puis trace un arc de centre <b>F</b>, du même côté.</li><li>Place <b>A′</b> au croisement des deux arcs (outil Point).</li></ol>',
     instrWhy:'Pour reproduire exactement ce glissement, on construit un <b>parallélogramme</b> avec le <b>compas</b>.',
     recap:'<p>M′ est l’image de M par la translation qui transforme E en F quand <b>EFM′M est un parallélogramme</b>.</p><p>Les flèches de E vers F et de M vers M′ ont même direction, même sens et même longueur.</p>'},
   help:{

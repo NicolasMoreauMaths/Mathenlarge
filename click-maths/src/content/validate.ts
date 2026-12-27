@@ -2,6 +2,7 @@
 // puis des centaines de questions tirées au hasard dans chaque modèle. Aucun accès au disque ici.
 import type { z } from "zod";
 import { mettreEnPageLigne } from "../engine/ecriture.ts";
+import { lireFleches } from "../engine/fleches.ts";
 import { formule, usageFormule, usageTexte } from "../engine/formule.ts";
 import type { Usage } from "../engine/formule.ts";
 import { generateur } from "../engine/hasard.ts";
@@ -104,6 +105,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
       }
       verifFormule(e.si, noms, fichier, ou);
       if ("texte" in e) { verifTexte(e.texte, noms, fichier, ou); continue; }
+      if ("fleches" in e) { for (const x of [...e.fleches.eq, ...e.fleches.ops]) verifTexte(x, noms, fichier, ou); continue; }
       const m = parId.get(e.methode);
       servies.add(e.methode);
       if (!m) { erreur(fichier, ou, `méthode « ${e.methode} » introuvable dans methodes.json`); continue; }
@@ -167,6 +169,8 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
         else if (/\d\.\d/.test([x.enonce, ...x.methode].join(" "))) non(`« ${x.enonce} » : un nombre est écrit avec un point au lieu d'une virgule (utiliser nb(…))`);
         else if (M.juger(x.reponse.startsWith("facto:") ? formule("joindre(facteurs(n), '×')")({ n: +x.reponse.slice(6) }) : x.reponse.startsWith("pow:") ? x.reponse.slice(4).replace(":", "^") : x.reponse, x.reponse, x.enonce) !== true) non(`« ${x.enonce} » : la réponse « ${x.reponse} » n'est pas acceptée par le jeu`);
         else if (!x.methode.length) non(`« ${x.enonce} » : la méthode est vide`);
+        else if (/des deux côtés/.test(x.methode.join(" "))) non(`« ${x.enonce} » : une équation s'explique avec la méthode des flèches, pas « des deux côtés »`);
+        else if (x.methode.some((l) => lireFleches(l)?.some((r) => r.egalite.length !== 2))) non(`« ${x.enonce} » : chaque ligne de la méthode des flèches doit avoir un seul signe =`);
         else if (!conclut(x.methode, x.reponse)) non(`« ${x.enonce} » : la méthode n'aboutit pas à la réponse « ${x.reponse} »`);
       } catch (e) { non((e as Error).message); }
     }

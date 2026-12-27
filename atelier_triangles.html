@@ -106,6 +106,8 @@ function gen(level,ctx){
     } else {
       const bc=rndi(25,ctx.portrait?52:50);Cs=[add(B,mul(n,bc)),sub(B,mul(n,bc))];Object.assign(ex,{bc});
     }
+    /* C contre le bord du rapporteur : le point s’aimanterait sur le repère de l’angle */
+    if(L.kind==='2L1A'||L.kind==='1L2A'){const R=ctx.portrait?38:46,m=ctx.portrait?7:3.4;if(Math.abs(dist(A,Cs[0])-R)<m||L.kind==='1L2A'&&Math.abs(dist(B,Cs[0])-R)<m)return null;}
     const vs=variantsC(ctx,A,B,Cs);if(!vs)return null;
     ex.variants=vs;return ex;
   }
@@ -232,6 +234,22 @@ Atelier.start({
   classes:['6e · 5e'],instruments:['ruler','sq','cmp','pro'],
   heroSVG:`<path d="M28 124H172" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><path d="M28 124L84 34 172 124" stroke="#1f2937" stroke-width="3" fill="none" stroke-linejoin="round" stroke-dasharray="260" style="animation:drawT 3.2s ease-in-out infinite alternate"/><path d="M54 52a76 76 0 0 1 52-10M74 22a106 106 0 0 1 50 24" stroke="#7c3aed" stroke-width="2.2" fill="none"/><circle cx="84" cy="34" r="4" fill="#e4572e"/><text x="16" y="142" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">A</text><text x="174" y="142" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">B</text><text x="78" y="24" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1f2937">C</text><style>@keyframes drawT{0%,15%{stroke-dashoffset:260}70%,100%{stroke-dashoffset:0}}</style>`,
   tipInstr:'Compas pour les longueurs, rapporteur pour les angles, équerre pour les angles droits : chaque instrument s’aimante sur les points et les droites.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  mesure:ex=>({'3L':'aucune','1L2A':'aucune',haut:'aucune',med:'moities',circ:'moities'})[ex.kind]||'toutes',
+  attendu(ex,q){
+    const [A,B,C]=ex.G.pts,pr=(P,Q)=>{const d=sub(Q,P);return V(-d.y,d.x);};
+    const demi=(S,n)=>({fam:'Demi-droite construite à partir de',pt:n,nom:`la demi-droite issue de ${n}`,outil:'mesure l’angle avec le rapporteur',p:S,d:sub(q,S)});
+    switch(ex.kind){
+      case '3L':return{dist:'les longueurs de l’énoncé',oeil:'Quel instrument donne tous les points à une même distance de A ?'};
+      case '2L1A':return{lignes:[demi(A,'A')],dist:'la longueur AC'};
+      case '1L2A':return{lignes:[demi(A,'A'),demi(B,'B')]};
+      case 'rect':return{lignes:[{fam:'Perpendiculaire à (AB) passant par',pt:'B',nom:'la perpendiculaire à (AB) passant par B',outil:'pose l’équerre sur (AB)',p:B,d:pr(A,B)}],dist:'la longueur BC'};
+      case 'haut':return{surDonne:true,lignes:[{fam:'Perpendiculaire à (BC) passant par',pt:'A',nom:'la perpendiculaire à (BC) passant par A',outil:'pose l’équerre sur (BC)',p:A,d:pr(B,C)}]};
+      case 'circ':return{oeil:'Quelles droites se coupent au centre de ce cercle ?',lignes:[[A,B,'[AB]'],[B,C,'[BC]'],[A,C,'[AC]']].map(([P,Q,n])=>({fam:'Médiatrice de',pt:n,nom:`la médiatrice de ${n}`,outil:'construis-la au compas, ou avec le milieu et l’équerre',p:mid(P,Q),d:pr(P,Q)}))};
+    }
+    return{};
+  },
+  attenduLigne:()=>({nom:'la médiatrice de [AB]',outil:'Il te faut deux points sûrs, construits au compas, ou bien le milieu de [AB] et un angle droit fait à l’équerre.'}),
   levels:LEVELS,gen,consigne,pointHint,lineHint,circHint,correction,
   successMsg:(ex)=>({'3L':'Ton triangle a exactement les trois longueurs demandées.','2L1A':'Ton triangle a les bonnes longueurs et le bon angle.','1L2A':'Ton triangle a le bon côté et les deux bons angles.','rect':'Ton triangle est bien rectangle en B, avec les bonnes longueurs.','med':'Ta droite est bien la médiatrice de [AB] : elle est perpendiculaire à [AB] et passe par son milieu.','haut':'[AH] est bien la hauteur issue de A : elle est perpendiculaire à (BC).','circ':'Ton cercle passe exactement par A, B et C : c’est le cercle circonscrit.'})[ex.kind],
   corrText:(ex)=>({'3L':'Deux arcs de cercle : l’un de centre A et de rayon AC, l’autre de centre B et de rayon BC. C est à leur intersection (il y a deux solutions symétriques par rapport à (AB)).','2L1A':'L’angle mesuré au rapporteur depuis [AB], puis la longueur AC reportée sur la demi-droite.','1L2A':'Les deux angles mesurés au rapporteur, en A et en B : C est à l’intersection des deux demi-droites.','rect':'La perpendiculaire à (AB) en B (équerre), puis la longueur BC reportée au compas.','med':'Deux arcs de même rayon de centre A et deux de centre B : la médiatrice passe par leurs deux points d’intersection.','haut':'La perpendiculaire à (BC) passant par A : elle coupe (BC) en H.','circ':'Les médiatrices des côtés se coupent en O, centre du cercle circonscrit, qui passe par les trois sommets.'})[ex.kind],

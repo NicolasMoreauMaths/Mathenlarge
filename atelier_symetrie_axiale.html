@@ -70,7 +70,9 @@ function gen(level,ctx){
     const straddle=L.n===5;
     f=Atelier.makeFig({W,H,n:L.n,map,diag:straddle?[[0,2]]:[],sepImg:straddle?15:10,
       sample:()=>{let dd=straddle?rnd(-dmax,dmax):side*rnd(13,dmax);if(straddle&&Math.abs(dd)<7)dd=dd<0?-9:9;return add(add(ex.axis.p,mul(d,rnd(-along,along))),mul(nr,dd));},
-      ok:straddle?(pts)=>{const sd=pts.map(P=>dot(sub(P,ex.axis.p),nr));return sd.some(v=>v>7)&&sd.some(v=>v<-7);}:null});
+      /* deux perpendiculaires trop proches se confondraient sous l’équerre */
+      ok:pts=>{const sd=pts.map(P=>dot(sub(P,ex.axis.p),nr)),pd=pts.map(P=>dot(sub(P,ex.axis.p),d));
+        return pd.every((a,i)=>pd.every((b,j)=>j<=i||Math.abs(a-b)>4.2))&&(!straddle||sd.some(v=>v>7)&&sd.some(v=>v<-7));}});
   }
   if(!f)return null;
   return Object.assign(ex,f);
@@ -132,6 +134,8 @@ Atelier.start({
   classes:['6e · 5e · 4e · 3e'],instruments:['ruler','sq','cmp'],
   heroSVG:`<defs><g id="halfB"><path d="M100 52 C 86 24, 52 14, 36 30 C 22 46, 40 70, 70 74 C 44 80, 34 104, 50 118 C 66 130, 90 112, 100 92 Z" fill="#fbcfb8" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><path d="M100 40 L 88 18" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="46" r="7" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><circle cx="62" cy="102" r="5" fill="#fff" stroke="#2563eb" stroke-width="2.5"/></g></defs><use href="#halfB"/><g class="mirror-anim"><use href="#halfB" transform="matrix(-1 0 0 1 200 0)" opacity=".95"/></g><line x1="100" y1="4" x2="100" y2="146" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="7 5"/><text x="106" y="144" font-family="Fraunces,serif" font-style="italic" font-size="14" fill="#e11d48">(d)</text>`,
   tipInstr:'L’équerre se colle sur la droite (d) et glisse le long, la règle mesure, le compas reporte les longueurs.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  attendu:(ex,q)=>({lignes:[{fam:'Perpendiculaire à (d) passant par',pt:q.src.label,nom:`la perpendiculaire à (d) passant par ${q.src.label}`,outil:'pose l’équerre sur (d)',p:q.src,d:V(-ex.axis.d.y,ex.axis.d.x)}],dist:`la distance entre ${q.src.label} et (d)`}),
   levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
   image:(ex,P)=>reflect(ex,P),freeBtn:'Voir le symétrique',
   successMsg:()=>'Ta figure est exactement symétrique de la figure de départ par rapport à (d).',
@@ -141,6 +145,7 @@ Atelier.start({
     intro:'<p>Imagine que la droite <b>(d)</b> est un <b>miroir</b>, ou la pliure d’une feuille : si tu plies la feuille le long de (d), chaque point vient se poser exactement sur son <b>symétrique</b>.</p><p>Le symétrique A′ d’un point A est donc <b>de l’autre côté</b> de (d), <b>à la même distance</b>, sur la <b>perpendiculaire</b> à (d) qui passe par A.</p>',
     key:(ex,H)=>{const P=ex.G.pts[0],F=projLine(P,ex.axis.p,ex.axis.d),[a,b]=H.clipLine(ex.axis.p,ex.axis.d);return{pts:[add(F,mul(ex.axis.d,28)),add(F,mul(ex.axis.d,-28)),P],g:tuL(H,a,b)+tuP(H,F),title:'L’axe de symétrie (d)',
       text:'La droite rouge <b>(d)</b> est l’<b>axe de symétrie</b> : c’est le miroir. Ton point et son symétrique seront de part et d’autre de (d), à la même distance.'};},
+    etapes:()=>'<ol style="margin:6px 0 6px 18px"><li>Équerre : pose un côté sur (d), fais-la glisser jusqu’à <b>A</b>, puis trace avec ✎. Retourne-la pour tracer aussi de l’autre côté de (d).</li><li>Règle ou compas : prends la distance de A à (d) et reporte-la de l’autre côté.</li><li>Place <b>A′</b> avec l’outil Point.</li></ol>',
     instrWhy:'Pour aller « tout droit » vers le miroir, il faut une <b>perpendiculaire</b> à (d) : c’est le travail de l’équerre.',
     recap:'<p>A′ est le symétrique de A par rapport à (d) quand <b>(d) est la médiatrice de [AA′]</b> :</p><p>[AA′] est <b>perpendiculaire</b> à (d), et A et A′ sont <b>à la même distance</b> de (d).</p>'},
   help:{
