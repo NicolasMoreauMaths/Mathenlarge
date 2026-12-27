@@ -63,6 +63,8 @@ export const Audit = z.strictObject({
     z.strictObject({ type: z.literal("indicator"), indicator: z.enum(INDICATORS), op: z.enum(["below", "above"]), value: z.number() }),
   ]),
   focus: z.enum(FOCUS),
+  /** la question n'est posée que si ces données valent l'un de ces nombres (ex. des pourcentages simples en 6e) */
+  only: z.partialRecord(FactName, z.array(z.number()).min(1)).optional(),
   /** valeurs montrées à l'élève, arrondies (decimals -1 : à la dizaine) ; tous les calculs partent de ces valeurs arrondies */
   givens: z.array(z.strictObject({ key: Id, fact: FactName, label: Text.max(70), unit: z.string().max(20), decimals: z.number().int().min(-1).max(2) })).min(1),
   /** nombres choisis par l'audit (une remise de 15 %, 3 jours…) */

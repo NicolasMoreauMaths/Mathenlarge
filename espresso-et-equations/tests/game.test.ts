@@ -60,7 +60,7 @@ test("audits : jours prévus par le scénario, questions tirées des vrais chiff
 });
 
 test("alerte gaspillage au-dessus de 20 % ; prime si c'est juste, explication sinon, et la partie continue", () => {
-  const e = calm((c) => { for (const s of c.scenarios) s.starting_cash = 5000; }), first = e.startRun("quartier", "a"), s = day(e, first, { orders: { ...plenty(e, first), croissants: 20 } }), r = s.history[0]!, q = s.pending_audit!;
+  const e = calm((c) => { for (const s of c.scenarios) s.starting_cash = 5000; }), first = e.startRun("inflation", "a"), s = day(e, first, { orders: { ...plenty(e, first), croissants: 20 } }), r = s.history[0]!, q = s.pending_audit!;
   assert.ok(r.waste_percent > 20);
   assert.equal(q.id, "part_gaspillee");
   near(q.answer.value, r.waste_percent, 1.5);
@@ -72,6 +72,19 @@ test("alerte gaspillage au-dessus de 20 % ; prime si c'est juste, explication si
   assert.equal(unrounded.result.feedback, e.content.rules.audits.rounding_feedback);
   assert.deepEqual(e.checkDecisions(bad.state, e.defaultDecisions(bad.state)), []);
   assert.equal(day(e, bad.state).history.length, 2);
+});
+
+test("café 6e/5e : la poubelle se compte en euros, et les pourcentages tombent juste", () => {
+  const e = calm((c) => { for (const s of c.scenarios) s.starting_cash = 5000; }), first = e.startRun("quartier", "a"), s = day(e, first, { orders: { ...plenty(e, first), croissants: 20 } }), q = s.pending_audit!;
+  assert.equal(q.id, "gaspillage_cinq_jours"); assert.equal(q.answer.value, Math.round(s.history[0]!.wasted_cost) * 5);
+  assert.equal(e.answerAudit(s, q.mistakes[0]!.value).result.feedback, q.mistakes[0]!.feedback);
+  // Même en achetant l'enseigne, la question ne passe jamais à la terrasse (15 %)
+  const only = calm((c) => { for (const x of c.scenarios) { x.starting_cash = 5000; x.audit_days = [1]; x.audits = ["clients_en_plus"]; } });
+  for (const seed of ["a", "b", "c", "d"]) {
+    const start = only.startRun("quartier", seed), plain = day(only, start, { orders: plenty(only, start) }), ask = plain.pending_audit!;
+    assert.equal(parseFrench(ask.givens[0]!.value)! % 10, 0); assert.equal(ask.givens[1]!.value, "10"); assert.ok(Number.isInteger(ask.answer.exact), String(ask.answer.exact));
+    assert.equal(day(only, start, { orders: plenty(only, start), buy_upgrades: ["enseigne"] }).pending_audit, null);
+  }
 });
 
 test("réponse tapée à la française", () => {
