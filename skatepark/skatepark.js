@@ -73,6 +73,7 @@ function Fiche(opt){
   }
   $('#recommencer').addEventListener('click', () => { etat = {garde:{}}; $$('.piece').forEach(p => p.remove()); Q.forEach(q => ouvre(q, false)); progression(); opt.depart([], etat.garde, 0); retient(); scrollTo(0, 0); });
   const n = progression(); opt.depart(reussies(), etat.garde, n); retient();
+  addEventListener('visuels', () => { opt.depart(reussies(), etat.garde, reussies().length); retient(); });   // visuels réaffichés (fiche-theme.js)
   return Q;
 }
 

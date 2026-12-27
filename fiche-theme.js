@@ -19,8 +19,9 @@
      <body data-visuels="#ciel,.piece"> donne la liste des décors à cacher (jamais
      une figure utile à l'énoncé) ; le bouton se place avant l'exercice 1. Une fois masqués : plus de décor, plus d'animation, la correction
      reste ouverte et la page ne défile plus toute seule. Le choix est retenu et
-     vaut pour toutes les fiches (localStorage mel_visuels). Une fois réaffiché, le
-     décor montre toutes les réussites. La classe .sans-visuels sur <body> sert à
+     vaut pour toutes les fiches (localStorage mel_visuels). Le passage se fait en
+     fondu, sans recharger la page (enDouceur) ; au retour, l'événement « visuels »
+     demande au thème de redessiner son décor avec toutes les réussites. La classe .sans-visuels sur <body> sert à
      la mise en page de chaque thème.
 
    • « Ce qu'il faut savoir »  la première section avant l'exercice 1 est repliée à
@@ -94,6 +95,29 @@ if (savoir) {
   ajouteBouton(b); regle(true);
   b.addEventListener('click', () => regle(!savoir.classList.contains('savoir-replie')));
 }
+/* Passe d'un affichage à l'autre en douceur : le texte glisse à sa nouvelle place, le décor apparaît en fondu.
+   repere (le bouton touché) reste sous le doigt, sauf en haut de page, où l'on voit arriver l'en-tête. Sans animation si l'appareil le demande ou si le navigateur ne sait pas faire. */
+let fondu = null;
+function enDouceur(change, repere) {
+  const applique = () => {
+    const html = document.documentElement, y = repere.getBoundingClientRect().top, haut = scrollY < 5; html.style.overflowAnchor = 'none';
+    change(); dispatchEvent(new Event('resize')); scrollTo({top: haut ? 0 : scrollY + repere.getBoundingClientRect().top - y, behavior: 'instant'}); html.style.overflowAnchor = '';
+  };
+  if (fondu) fondu.skipTransition();
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return applique();
+  let noms = [];
+  const oublie = () => { noms.forEach(e => { e.style.viewTransitionName = ''; }); noms = []; };
+  const blocs = [...document.querySelectorAll('.barre,.outils-fiche,.savoir,.mode,.bascule,.question,.enonce,.ardoise,h1,h2'), ...[...document.body.children].filter(e => getComputedStyle(e).position === 'fixed')];   // les boutons flottants restent devant
+  const nomme = L => { L.forEach(e => { const r = e.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < innerHeight && !noms.some(n => n.contains(e))) { e.style.viewTransitionName = 'bloc-' + blocs.indexOf(e); noms.push(e); } }); };
+  nomme(blocs);
+  const f = fondu = document.startViewTransition(async () => {
+    oublie(); applique(); nomme(blocs);
+    const vues = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight; });
+    await Promise.race([Promise.all(vues.map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 400))]);   // les images sont prêtes avant de paraître
+  });
+  f.ready.catch(() => {}); f.finished.finally(() => { if (fondu === f) { fondu = null; oublie(); } });
+}
+document.head.insertAdjacentHTML('beforeend', '<style>::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.3,0,.2,1)}::view-transition-old(*),::view-transition-new(*){width:100%;height:100%;object-fit:none;object-position:left top}</style>');
 /* Masquer ou afficher les visuels */
 const masques = () => document.body.classList.contains('sans-visuels');
 (function () {
@@ -105,9 +129,7 @@ const masques = () => document.body.classList.contains('sans-visuels');
   ajouteBouton(b); dit(); b.className = 'b-visuels';
   b.addEventListener('click', () => {
     const cache = !masques(); try { localStorage.setItem(CLE, cache ? 'non' : 'oui'); } catch (e) {}
-    if (!cache && lit() === 'oui') return location.reload();   // le décor se redessine avec toutes les réussites
-    const y = b.getBoundingClientRect().top; document.body.classList.toggle('sans-visuels', cache); dit();
-    scrollBy({top: b.getBoundingClientRect().top - y, behavior: 'instant'}); dispatchEvent(new Event('resize'));   // le bouton reste sous le doigt
+    enDouceur(() => { document.body.classList.toggle('sans-visuels', cache); dit(); if (!cache) { document.querySelectorAll('.piece').forEach(p => p.remove()); dispatchEvent(new Event('visuels')); } }, b);   // « visuels » : le thème redessine son décor avec toutes les réussites
   });
 })();
 
@@ -158,5 +180,5 @@ function releve(q, fin) {
   }, calme ? 0 : 280);
 }
 
-Object.assign(window, {choisit, releve});
+Object.assign(window, {choisit, releve, enDouceur});
 })();

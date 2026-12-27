@@ -50,7 +50,7 @@ function installe(d, etat){
     [[moins,-1],[plus,1]].forEach(([b, e]) => b.addEventListener('click', () => { n[cle] = n[cle].map((x, j) => j===i ? Math.max(1, Math.min(MAX, x+e)) : x); J[cle].coupe(n[cle]); dit(); }));
     return {moins, plus, s};
   });
-  const cache = bouton('lien', 'Masquer les visuels'); cache.addEventListener('click', () => visuels(false));
+  const cache = bouton('lien', 'Masquer les visuels'); cache.addEventListener('click', () => change(d.nextElementSibling || d.parentElement));
   outil.append(avis, cache); d.append(cadre, outil);
 
   function dit(){
@@ -86,6 +86,7 @@ function visuels(oui){
   $$('.bascule').forEach(b => b.textContent = oui ? 'Masquer les visuels' : 'Afficher les visuels');
   try{ localStorage.setItem(CLE_VISUELS, oui ? 'oui' : 'non'); }catch(e){}
 }
+const change = b => enDouceur(() => visuels(document.body.classList.contains('sans-visuels')), b);   // fondu, sans saut (fiche-theme.js)
 
 window.Fiche = opt => {
   const Q = $$('.question'), T = Q.length;
@@ -125,8 +126,8 @@ window.Fiche = opt => {
   progression();
 
   const P = $$('.parcelle'); if(!P.length) return;
-  P.forEach(d => { const b = bouton('lien bascule', ''); b.addEventListener('click', () => visuels(document.body.classList.contains('sans-visuels'))); const a = document.createElement('p'); a.className = 'rouvre'; a.append(b); d.before(a); });
-  $('#visuels').addEventListener('click', () => visuels(document.body.classList.contains('sans-visuels')));
+  P.forEach(d => { const b = bouton('lien bascule', ''); b.addEventListener('click', () => change(b)); const a = document.createElement('p'); a.className = 'rouvre'; a.append(b); d.before(a); });
+  $('#visuels').addEventListener('click', () => change($('#visuels')));
   visuels(voir!=='non');
   Promise.race([document.fonts.load('20px "Bree Serif"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => P.forEach(d => installe(d, etat)));   // les étiquettes des scènes sont écrites avec cette police
 };

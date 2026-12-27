@@ -57,6 +57,7 @@ function Caserne(opt){
   }
   $('#recommencer').addEventListener('click', () => { etat = {}; $$('.piece').forEach(p => p.remove()); Q.forEach(q => ouvre(q, false)); progression(); opt.depart([], 0, T); scrollTo(0, 0); });
   const n = progression(); opt.depart(reussies(), n, T);
+  addEventListener('visuels', () => opt.depart(reussies(), reussies().length, T));   // visuels réaffichés (fiche-theme.js)
   maths(document.body);
   /* une formule reste sur la même ligne que le point, la virgule ou l'unité qui la suit */
   $$('.katex').forEach(k => { const h = k.parentElement, t = h.nextSibling, m = t && t.nodeType===3 && /^(?:\u00a0(?:cm|km|m|[;:?!])|[.,)])/.exec(t.data);

@@ -70,6 +70,7 @@ function Station(opt){
   }
   $('#recommencer').addEventListener('click', () => { etat = {garde:{}}; $$('.piece').forEach(p => p.remove()); Q.forEach(q => ouvre(q, false)); progression(); opt.depart([], etat.garde, 0); retient(); scrollTo(0, 0); });
   const n = progression(); opt.depart(reussies(), etat.garde, n); retient();
+  addEventListener('visuels', () => { opt.depart(reussies(), etat.garde, reussies().length); retient(); });   // visuels réaffichés (fiche-theme.js)
   if(window.renderMathInElement) renderMathInElement(document.body, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false});
   /* une formule reste sur la même ligne que le point, la virgule ou l'unité qui la suit */
   $$('.katex').forEach(k => { const h = k.parentElement, t = h.nextSibling, m = t && t.nodeType===3 && /^(?:[\u00a0 ](?:°C|m\b|[;:?!])|[.,)])/.exec(t.data);
