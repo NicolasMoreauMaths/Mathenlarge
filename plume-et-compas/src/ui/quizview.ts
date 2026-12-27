@@ -7,7 +7,7 @@ import { checkAnswer, goodWheels, parseNumeric } from "../engine/math/check.ts";
 import { tryParse, variablesOf } from "../engine/math/expr.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
 import { $, esc, icon, isWide, num, reducedMotion } from "./dom.ts";
-import { answerHtml, exprHtml, mathText, promptHtml, tableHtml } from "./mathview.ts";
+import { answerHtml, draftHtml, exprHtml, mathText, promptHtml, tableHtml } from "./mathview.ts";
 import { fmt } from "./describe.ts";
 import { needsCalculator } from "../engine/math/calculator.ts";
 import { openCalculator } from "./calculator.ts";
@@ -90,9 +90,9 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     const low = ex.type === "numeric" && (ex.figure || ex.table) && !isWide();
     const rows = (low ? [["7", "8", "9", "/", "⌫"], ["4", "5", "6", "−", ","], ["1", "2", "3", "0"]] : [
       ["7", "8", "9", "⌫"], ["4", "5", "6", "−"], ["1", "2", "3", "/"], ["0", ",", ...(ex.type === "expression" ? ["(", ")"] : ["", ""])],
-    ]).map((r) => r.map((k) => (k === "" ? "<span></span>" : k === "⌫" ? key("back", icon("ui-effacer"), "fn") : k === "/" ? key("/", '<span class="m-frac"><span>a</span><span>b</span></span>', "op") : k === "−" ? key("-", "−", "op") : key(k, k, /\d/.test(k) ? "" : "op"))).join(""));
+    ]).map((r) => r.map((k) => (k === "" ? "<span></span>" : k === "⌫" ? key("back", icon("ui-effacer"), "fn") : k === "/" ? key("/", '<span class="m-frac"><span><i>a</i></span><span><i>b</i></span></span>', "op") : k === "−" ? key("-", "−", "op") : key(k, k, /\d/.test(k) ? "" : "op"))).join(""));
     const extra = ex.type === "expression"
-      ? `<div class="keys keys-x">${letters.map((l) => key(l, `<i>${l}</i>`, "var")).join("")}${key("+", "+", "op")}${key("*", "×", "op")}${key("²", "x²", "op")}${key("^", "<span>x<sup>n</sup></span>", "op")}</div>`
+      ? `<div class="keys keys-x">${letters.map((l) => key(l, `<i>${l}</i>`, "var")).join("")}${key("+", "+", "op")}${key("*", "×", "op")}${key("²", "<span><i>x</i><sup>2</sup></span>", "op")}${key("^", "<span><i>x</i><sup><i>n</i></sup></span>", "op")}</div>`
       : "";
     return `${extra}<div class="keys${low ? " low" : ""}">${rows.join("")}</div>`;
   };
@@ -111,7 +111,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (ex.type === "qcm") {
       return `<div class="choices">${choices.map((c, i) => `<button type="button" class="choice ${input === c ? "on" : ""}" data-choice="${i}">${mathText(c)}</button>`).join("")}</div>`;
     }
-    const shown = input ? (tryParse(input) ? exprHtml(input) : `<span class="m">${esc(input.replace(/\*/g, "×").replace(/-/g, "−"))}</span>`) : '<span class="ph">Ta réponse</span>';
+    const shown = input ? draftHtml(input) : '<span class="ph">Ta réponse</span>';
     return `<div class="answer"><div class="field" data-field>${shown}<span class="caret"></span></div>${ex.unit ? `<span class="unit">${esc(ex.unit)}</span>` : ""}</div>`;
   };
 
