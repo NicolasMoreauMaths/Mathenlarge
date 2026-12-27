@@ -11,7 +11,7 @@ L'histoire complète (chapitres 1 à 9), en images peintes d'avance, et trois mi
 
 **Le lien avec le site** (`moteur/site.js`, réglages dans `contenu/partie.json` → `mathenlarge`) : chaque réussite (emblème, coffret, poisson, médaille, enclos, album, retour de l'aube) rapporte de l'XP une seule fois, grâce à `../xp-ateliers.js`. La partie est rangée sous `aube2d_partie` ; celle de l'ancien jeu (`terres-aube-proto-v1`) n'est jamais effacée. Ne pas renommer ces clés, ni les emblèmes (`grain`, `rempart`, `givre`, `reflet`, `maree`).
 
-**Images et sons** (`moteur/depot.js`) : `persos/`, `peintures/` et `sons/` sont servis par un second dépôt, `mathenlarge-aube` (dossier `6e/`), pour alléger mathenlarge.fr. Une image refaite ici doit donc être copiée là-bas aussi. Tout nouveau chargement passe par `depot('persos/…')`.
+**Images et sons** (`moteur/depot.js`) : `persos/`, `peintures/` et `sons/` ne sont plus dans ce dépôt. Ils sont dans le dépôt public `NicolasMoreauMaths/mathenlarge-aube` (dossier `6e/`, et `5e/` pour Le Dernier Matin), pour que mathenlarge.fr reste sous la limite de GitHub. Les chemins `persos/…`, `peintures/…` et `sons/…` cités plus bas sont donc à lire là-bas, et une image refaite se range là-bas. Tout chargement passe par `depot('persos/…')`. Si ce dépôt ne répond pas, le jeu l'écrit sur l'écran de chargement et réessaie tout seul.
 
 **Publication** : `scripts/publication.py` laisse de côté `outils/` et `contenu/histoire.ink`.
 
