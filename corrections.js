@@ -629,7 +629,8 @@
 
     /* 2. Fiches qui gardent elles-mêmes l'état de chaque question : « .question » des feuilles
        à thème (ok / revoir), blocs « #q1-2 » (ok / vue : correction ouverte avant d'avoir réussi) */
-    l = S('.question').filter(function (q) { return q.querySelector('.b-corr'); });
+    //    (« .repere » : préparation sans « J'ai réussi », comme « Repère les deux triangles » en Thalès)
+    l = S('.question:not(.repere)').filter(function (q) { return q.querySelector('.b-corr'); });
     if (!l.length) l = S('[id^="q"]').filter(function (q) { return /^q\d+-\d+$/.test(q.id) && q.querySelector('.b-corr'); });
     if (l.length) {
       recopier(l.map(function (q) { return q.id; }), function () {

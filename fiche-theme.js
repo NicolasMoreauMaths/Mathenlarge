@@ -15,6 +15,18 @@
    • Arrivée depuis « Retravailler » (adresse en #cq-q1-1) : la question
      est montrée, avec une phrase qui dit quoi faire.
 
+   • « Masquer les visuels »  pour l'élève qui veut seulement faire ses exercices.
+     <body data-visuels="#ciel,.piece"> donne la liste des décors à cacher (jamais
+     une figure utile à l'énoncé) ; le bouton se place avant l'exercice 1. Une fois masqués : plus de décor, plus d'animation, la correction
+     reste ouverte et la page ne défile plus toute seule. Le choix est retenu et
+     vaut pour toutes les fiches (localStorage mel_visuels). Le passage se fait en
+     fondu, sans recharger la page (enDouceur) ; au retour, l'événement « visuels »
+     demande au thème de redessiner son décor avec toutes les réussites. La classe .sans-visuels sur <body> sert à
+     la mise en page de chaque thème.
+
+   • « Ce qu'il faut savoir »  la première section avant l'exercice 1 est repliée à
+     l'ouverture de la page ; un bouton la déplie. Elle est toujours imprimée.
+
    Dans la page : <body data-cq="non">, puis avant le script de la fiche
    <script src="fiche-theme.js"></script> et, en fin de page,
    <script src="corrections.js" defer></script> (pour la mémoire commune).
@@ -25,7 +37,7 @@
 /* L'énoncé en une ligne, pour la page « Retravailler » (les formules restent en LaTeX) */
 function resume(q) {
   const c = q.cloneNode(true);
-  c.querySelectorAll('.num,.indice,.indice2,.correction,.actions,.piece,.refais,table,svg,canvas,button,style,script,.scratch,.aide-graphe').forEach(x => x.remove());
+  c.querySelectorAll('.num,.indice,.indice2,.correction,.actions,.piece,.refais,table,svg,canvas,button,style,script,.scratch,.aide-graphe,.tampon,.essai,.tri,.verif,.sortilege').forEach(x => x.remove());
   c.querySelectorAll('.katex').forEach(k => { const t = k.querySelector('annotation'); k.replaceWith(t ? '\\('+t.textContent+'\\)' : k.textContent); });
   c.querySelectorAll('ol.abc').forEach(ol => [...ol.children].forEach((li, i) => li.prepend('abcdefgh'[i]+') ')));
   c.querySelectorAll('p,li,div,td,h3,figcaption,br').forEach(e => e.after(' '));
@@ -59,7 +71,70 @@ function vise() {
 document.head.insertAdjacentHTML('beforeend', '<style>@media print{.refais{display:none!important}}html.mel-print .refais{display:none!important}</style>');
 addEventListener('load', vise); addEventListener('hashchange', vise);
 
+/* ── Les boutons placés avant l'exercice 1 ── */
+const ex1 = document.getElementById('ex1');
+const savoir = ex1 && [...document.querySelectorAll('.savoir,.rappel,.rappel2,section')].find(s => s !== ex1 && !s.contains(ex1) && !s.closest('.decor') && ex1.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING);
+function ajouteBouton(b) {
+  let z = document.querySelector('.outils-fiche');
+  if (!z) {
+    z = document.createElement('div'); z.className = 'outils-fiche';
+    const toit = savoir && savoir.closest('.batiment') && document.querySelector('.entete');   // la caserne : pas de bouton entre le toit et l'étage
+    if (toit) toit.append(z); else (savoir || ex1).before(z);
+    document.head.insertAdjacentHTML('beforeend', `<style>.outils-fiche{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.4rem;position:relative;z-index:2}.entete>.outils-fiche{margin:1.4rem 0 0}
+      .outils-fiche button{font-family:inherit;font-size:1rem;font-weight:700;line-height:1.3;min-height:44px;padding:.5rem 1rem;border-radius:9px;border:2px solid #1c2b45;background:#fff;color:#1c2b45;cursor:pointer}
+      .outils-fiche button:hover{background:#e9eef7}@media(max-width:480px){.outils-fiche{gap:.45rem}.outils-fiche button{font-size:.88rem;padding:.5rem .6rem;white-space:nowrap}}@media screen{.savoir-replie{display:none!important}}@media print{.outils-fiche{display:none!important}}</style>`);
+  }
+  b.type = 'button'; z.append(b);
+}
+/* « Ce qu'il faut savoir » : replié au départ, l'élève le déplie s'il en a besoin */
+if (savoir) {
+  const b = document.createElement('button'), regle = plie => {
+    savoir.classList.toggle('savoir-replie', plie); b.setAttribute('aria-expanded', !plie);
+    b.textContent = plie ? 'Voir ce qu\'il faut savoir' : 'Masquer le rappel'; dispatchEvent(new Event('resize'));
+  };
+  ajouteBouton(b); regle(true);
+  b.addEventListener('click', () => regle(!savoir.classList.contains('savoir-replie')));
+}
+/* Passe d'un affichage à l'autre en douceur : le texte glisse à sa nouvelle place, le décor apparaît en fondu.
+   repere (le bouton touché) reste sous le doigt, sauf en haut de page, où l'on voit arriver l'en-tête. Sans animation si l'appareil le demande ou si le navigateur ne sait pas faire. */
+let fondu = null;
+function enDouceur(change, repere) {
+  const applique = () => {
+    const html = document.documentElement, y = repere.getBoundingClientRect().top, haut = scrollY < 5; html.style.overflowAnchor = 'none';
+    change(); dispatchEvent(new Event('resize')); scrollTo({top: haut ? 0 : scrollY + repere.getBoundingClientRect().top - y, behavior: 'instant'}); html.style.overflowAnchor = '';
+  };
+  if (fondu) fondu.skipTransition();
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return applique();
+  let noms = [];
+  const oublie = () => { noms.forEach(e => { e.style.viewTransitionName = ''; }); noms = []; };
+  const blocs = [...document.querySelectorAll('.barre,.outils-fiche,.savoir,.mode,.bascule,.question,.enonce,.ardoise,h1,h2'), ...[...document.body.children].filter(e => getComputedStyle(e).position === 'fixed')];   // les boutons flottants restent devant
+  const nomme = L => { L.forEach(e => { const r = e.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < innerHeight && !noms.some(n => n.contains(e))) { e.style.viewTransitionName = 'bloc-' + blocs.indexOf(e); noms.push(e); } }); };
+  nomme(blocs);
+  const f = fondu = document.startViewTransition(async () => {
+    oublie(); applique(); nomme(blocs);
+    const vues = [...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight; });
+    await Promise.race([Promise.all(vues.map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 400))]);   // les images sont prêtes avant de paraître
+  });
+  f.ready.catch(() => {}); f.finished.finally(() => { if (fondu === f) { fondu = null; oublie(); } });
+}
+document.head.insertAdjacentHTML('beforeend', '<style>::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.3,0,.2,1)}::view-transition-old(*),::view-transition-new(*){width:100%;height:100%;object-fit:none;object-position:left top}</style>');
+/* Masquer ou afficher les visuels */
+const masques = () => document.body.classList.contains('sans-visuels');
+(function () {
+  const liste = document.body.dataset.visuels; if (!liste) return;
+  const CLE = 'mel_visuels', lit = () => { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
+  document.head.insertAdjacentHTML('beforeend', `<style>.sans-visuels :is(${liste},.piece){display:none!important}</style>`);
+  document.body.classList.toggle('sans-visuels', lit() === 'non');
+  const b = document.createElement('button'), dit = () => { b.textContent = masques() ? 'Afficher les visuels' : 'Masquer les visuels'; };
+  ajouteBouton(b); dit(); b.className = 'b-visuels';
+  b.addEventListener('click', () => {
+    const cache = !masques(); try { localStorage.setItem(CLE, cache ? 'non' : 'oui'); } catch (e) {}
+    enDouceur(() => { document.body.classList.toggle('sans-visuels', cache); dit(); if (!cache) { document.querySelectorAll('.piece').forEach(p => p.remove()); dispatchEvent(new Event('visuels')); } }, b);   // « visuels » : le thème redessine son décor avec toutes les réussites
+  });
+})();
+
 function releve(q, fin) {
+  if (masques()) return;                                   // la correction reste ouverte et rien ne bouge
   const c = q.querySelector('.correction'), html = document.documentElement, bouton = q.querySelector('.b-corr');
   if (!c || c.dataset.releve || !c.offsetHeight) return;
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -105,5 +180,5 @@ function releve(q, fin) {
   }, calme ? 0 : 280);
 }
 
-Object.assign(window, {choisit, releve});
+Object.assign(window, {choisit, releve, enDouceur});
 })();

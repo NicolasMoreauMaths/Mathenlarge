@@ -83,6 +83,24 @@ DOSSIERS_EXCLUS = {
     'parc-attractions/atelier',
     # Le chantier de l'aire de jeux (3ème, réciproque de Thalès) : les images et les scripts, pas l'atelier 3D.
     'aire-de-jeux/atelier',
+    # La caserne (4ème, théorème de Pythagore) : les images et les scripts, pas l'atelier 3D.
+    'caserne/atelier',
+    # La station polaire (4ème, nombres relatifs) : les images et les scripts, pas l'atelier 3D.
+    'station-polaire/atelier',
+    # Le skatepark miniature (4ème, périmètres, aires et volumes) : les images et les scripts, pas l'atelier 3D.
+    'skatepark/atelier',
+    # L'atelier de papier (4ème, symétries) : les images et les scripts, pas l'atelier 3D.
+    'atelier-papier/atelier',
+    # Le plateau télé (4ème, probabilités) : l'image et les scripts, pas l'atelier 3D.
+    'plateau-tele/atelier',
+    # Le jardin partagé (3ème, fractions) : les images et les scripts, pas l'atelier 3D.
+    'jardin-partage/atelier',
+    # La séance (3ème, théorème de Thalès) : les images, les vidéos et le script, pas l'atelier 3D.
+    'seance/atelier',
+    # Jour de marché (3ème, proportionnalité) : les images et les scripts, pas l'atelier 3D.
+    'jour-de-marche/atelier',
+    # L'Écho du collège (3ème, statistiques) : les images et les scripts, pas l'atelier 3D.
+    'journal-college/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
