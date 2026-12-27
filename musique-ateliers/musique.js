@@ -1,12 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════
    musique-ateliers/musique.js — Mathenlarge
    La musique d'ouverture du Cube, des Échecs, de La Pause Maths et de
-   l'Atelier de géométrie : elle démarre à l'ouverture si le navigateur le
+   l'Atelier de géométrie. Au Cube et en géométrie, elle démarre à l'ouverture si le navigateur le
    permet (son-au-lancement.js), sinon au premier geste, tourne en boucle,
    se tait quand l'onglet est caché, et se coupe avec un bouton.
 
    Dans <head>, après son-au-lancement.js :
      <script src="musique-ateliers/musique.js" data-atelier="cube"></script>
+   La Pause Maths et les Échecs ajoutent  data-depart="coupee"  : là, rien ne joue à l'arrivée,
+   c'est l'élève qui allume la musique s'il en veut (son choix est ensuite gardé d'une visite à l'autre).
    Un bouton pour la couper, autant qu'on veut :
      <button type="button" data-musique></button>
      (créé plus tard par un script : mlMusique.lier(bouton))
@@ -36,7 +38,9 @@
   var dossier = script.src.replace(/[^\/]*$/, '');
   var active = true, suspendue = false, partie = false, muette = false, remettre = null;
   var ctx = null, sortie = null, son = null, octets = null, t0 = -1, depart = 0, minuterie = 0, boutons = [];
-  try { active = localStorage.getItem(CLE) !== '0'; } catch (e) {}
+  var coupee = script.dataset.depart === 'coupee';   // muette tant que l'élève ne l'a pas demandée
+  active = !coupee;
+  try { var choix = localStorage.getItem(CLE); if (choix !== null) active = choix !== '0'; } catch (e) {}
 
   function telecharger() {
     if (!octets) octets = fetch(dossier + M.f).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -87,13 +91,13 @@
 
   var NOTE = '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>';
   function dessiner() {
-    var allumee = active && !muette, texte = !allumee ? 'Remettre la musique' : joue() ? 'Couper la musique' : 'Lancer la musique';
+    var allumee = active && !muette, texte = !allumee ? (coupee ? 'Musique coupée : appuie pour l\'écouter' : 'Remettre la musique') : joue() ? 'Couper la musique' : 'Lancer la musique';
     boutons.forEach(function (b) {
       if (b.title === texte) return;
       b.setAttribute('aria-label', texte); b.title = texte;
       b.classList.toggle('musique-coupee', !allumee);
       b.innerHTML = '<svg class="ml-note" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        NOTE + (allumee ? '' : '<path d="M3 3l18 18"/>') + '</svg>' + (b.dataset.musique ? '<span class="l">' + b.dataset.musique + '</span>' : '');
+        NOTE + (allumee ? '' : '<path d="M3 3l18 18"/>') + '</svg>' + (b.dataset.musique ? '<span class="l">' + b.dataset.musique + (coupee ? allumee ? ' en marche' : ' coupée' : '') + '</span>' : '');
     });
   }
   function choisir(oui) {
