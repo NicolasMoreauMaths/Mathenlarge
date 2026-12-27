@@ -146,8 +146,8 @@
     const q = new URLSearchParams(u.split('?')[1] || ''), c = q.get('classe'), e = q.get('eleve'); if (q.get('revenir')) { aller({ vue: RUBRIQUE[E.vue] || 'eleves', e: E.vue === 'cv' ? E.e : null }); return true; }
     if (c && c !== E.cl && E.C.some(x => x.id === c)) ouvrirClasse(c); aller({ vue: 'eleves', e }); return true;
   }
-  window.__espace = { suivre, revenir: p => ({ 'mission-cv-prof.html': 'Retour à l’élève', 'passeport-prof.html': 'Tests EDUCFI' })[p] || '' };
-  let vueVue = '';
+  window.__espace = { suivre, connecte: () => profOk, revenir: p => ({ 'mission-cv-prof.html': 'Retour à l’élève', 'passeport-prof.html': 'Tests EDUCFI' })[p] || '' };
+  let vueVue = '', profOk = false; // profOk : compte reconnu par Firebase ; les pages affichées ici ne redemandent pas le mot de passe (dm-prof-acces.js)
   function rendre() {
     const cadre = pageDe(E.vue); if (E.vue !== vueVue) { vueVue = E.vue; const o = $(`.onglet[data-vue=${RUBRIQUE[E.vue] || E.vue}]`); if (o) setTimeout(() => { const z = $('#onglets'); z.scrollTo({ left: o.offsetLeft - z.offsetLeft - (z.clientWidth - o.offsetWidth) / 2 }); }); } /* téléphone : l'onglet ouvert reste visible */ document.body.classList.toggle('cadre-ouvert', !!cadre && !!E.C);
     if (cadre && E.C) {
@@ -264,13 +264,15 @@
     $('.entree form').onsubmit = async ev => { ev.preventDefault(); const b = $('.entree .fort'); b.disabled = true; dit('Connexion…', ''); try { await FB.profConnexion($('#em').value.trim(), $('#mp').value); } catch (e) { b.disabled = false; const c = e.code || ''; dit(/invalid|wrong|user-not-found|credential/.test(c) ? 'Adresse ou mot de passe incorrect.' : /too-many/.test(c) ? 'Trop d’essais : attendez quelques minutes.' : 'Connexion impossible. Vérifiez Internet, puis réessayez.', 'ko'); } };
     $('#oubli').onclick = async () => { const m = $('#em').value.trim(); if (!m) return dit('Écrivez d’abord votre adresse e-mail.', 'ko'); try { await FB.profReinitMdp(m); dit('Un mail vient de partir pour choisir un nouveau mot de passe.', 'ok'); } catch (e) { dit('L’envoi n’a pas marché.', 'ko'); } };
   }
-  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); if (arretT) arretT(); if (arretM) arretM(); arretC = arretE = arretK = arretT = arretM = null; E.tem = 0; E.q = ''; RDV.arreter(); SECOURS.arreter(); E.cor = {}; E.tous = null; };
+  const arreter = () => { profOk = false; if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); if (arretT) arretT(); if (arretM) arretM(); arretC = arretE = arretK = arretT = arretM = null; E.tem = 0; E.q = ''; RDV.arreter(); SECOURS.arreter(); E.cor = {}; E.tous = null; };
   const retenir = oui => { try { if (oui) localStorage.setItem('mel_espace_ouvert', '1'); else localStorage.removeItem('mel_espace_ouvert'); } catch (e) {} };
-  $('#deco').onclick = () => { arreter(); fermerCadres(); retenir(false); FB.profDeconnexion(); };
+  /* L'accès aux devoirs maison et les corrigés gardés sur cet appareil partent avec la déconnexion (les copies restent) */
+  const oublierIci = () => { try { sessionStorage.removeItem('mel_prof_acces'); Object.keys(localStorage).filter(k => k === 'mel_prof_acces' || k.startsWith('mel_corrige:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+  $('#deco').onclick = () => { arreter(); fermerCadres(); retenir(false); oublierIci(); FB.profDeconnexion(); };
   FB.surEtatProf(async (u, prof) => {
     arreter(); if (!u) { fermerCadres(); retenir(false); return connexion(); } $('#deco').hidden = false;
     if (!prof) { $('#vue').innerHTML = `<section class="carte entree"><h1>Compte non reconnu</h1><p>Le compte ${esc(u.email)} n’est pas déclaré comme professeur. Dans la console Firebase, collection <b>profs</b>, créez un document qui porte cet identifiant :</p><p style="margin-top:.6rem"><span class="code-e">${esc(u.uid)}</span></p></section>`; return; }
-    retenir(true);
+    retenir(true); profOk = true;
     if (!await NOMS.pret) dire('⚠ Ce navigateur refuse d’enregistrer (navigation privée ?). Les noms ne peuvent pas être gardés.');
     $('#onglets').hidden = false; const q = new URLSearchParams(location.search), garde = history.state && history.state.v ? history.state : null; let voulue = garde ? garde.c : q.get('classe'); try { voulue = voulue || sessionStorage.getItem('mel_prof_classe'); } catch (e) {} if (garde) Object.assign(E, { vue: garde.v, e: garde.e, page: garde.p }); else {
       if (q.get('eleve')) E.e = q.get('eleve'); let [p, h = ''] = (q.get('page') || q.get('retour') || '').split('#'); h = h ? '#' + h : /^#(copie|c|j)=/.test(location.hash) ? location.hash : '';
