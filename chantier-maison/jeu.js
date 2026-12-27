@@ -8,11 +8,11 @@ const nn = n => String(n).padStart(2, '0'), img = (t, n) => `chantier-maison/${t
 const doux = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const CLE = 'chantier-maison';
 /* ─── partie en cours ─── clous[n] : pour chaque question du chantier n, 1 = trouvée du premier coup, 0 = après une erreur */
-const neuve = plan => ({ v:2, plan, fini:0, n:0, k:0, clous:{}, pose:[] });
+const neuve = plan => ({ v:3, plan, fini:0, n:0, k:0, clous:{}, pose:[] });
 let P;
 try { P = JSON.parse(localStorage.getItem(CLE)); } catch (e) {}
-if (P && P.v === 1) Object.assign(P, { v:2, k:0, pose:[] });   // avant les questions de rédaction : on reprend au début du chantier en cours
-if (!P || P.v !== 2 || !PLANS[P.plan] || !Array.isArray(P.pose)) P = neuve(Math.floor(Math.random() * PLANS.length));
+if (P && (P.v === 1 || P.v === 2)) Object.assign(P, { v:3, k:0, pose:[] });   // avant les questions de rédaction : on reprend au début du chantier en cours
+if (!P || P.v !== 3 || !PLANS[P.plan] || !Array.isArray(P.pose)) P = neuve(Math.floor(Math.random() * PLANS.length));
 const garde = () => { try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) {} };
 let CH = chantiers(P.plan);
 const total = CH.reduce((s, c) => s + c.q.length, 0);
@@ -115,8 +115,8 @@ function ouvre(n) {
   ecran('chantier'); question();
 }
 function note(i, sec) {
-  const d = document.createElement('div'); d.className = 'ligne' + (sec ? '' : ' neuve'); const z = CH[cur.n].q[i]; if (z.propre) $$('#carnet .brouillon').forEach(e => e.remove());
-  if (z.brouillon) d.classList.add('brouillon'); d.innerHTML = z.cor; $('#carnet').appendChild(d); $('#cahier').hidden = false;
+  const d = document.createElement('div'); d.className = 'ligne' + (sec ? '' : ' neuve'); const z = CH[cur.n].q[i]; const av = i && CH[cur.n].q[i - 1].part;
+  if (z.part && av && z.part !== 'd' && !(z.part === 'a' && av === 'd')) d.classList.add('colle'); if (z.part === 'd') d.classList.add('colle'); d.innerHTML = z.cor; $('#carnet').appendChild(d); $('#cahier').hidden = false;
 }
 const melange = (t, g) => t.map((o, i) => [((i + 1) * 7919 + g * 104729) % 1009, o]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const lit = s => { s = (s || '').replace(/[\s\u202f]/g, '').replace(/€|m|²/g, '').replace(',', '.'); return /^\d+(\.\d*)?$|^\.\d+$/.test(s) ? parseFloat(s) : NaN; };
@@ -130,9 +130,9 @@ function question() {
   $('#schema').innerHTML = plan(c.fig(cur.k));
   $('#clous').innerHTML = c.q.map((_, i) => `<i class="${i < cur.k ? (cur.clous[i] ? 'or' : 'gris') : i === cur.k ? 'ici' : ''}"></i>`).join('');
   $('#clous').setAttribute('aria-label', `Question ${cur.k + 1} sur ${c.q.length}`);
-  let h = `<p class="q">${q.q}</p>`; const place = q.t === 'place'; $('#schema').classList.toggle('libre', place); document.body.classList.toggle('redige', place);
+  let h = `<p class="q">${q.q}</p>`; const place = q.t === 'place'; $('#schema').classList.toggle('libre', place && !(q.voir && innerHeight >= 700)); document.body.classList.toggle('redige', place);
   if (place) {
-    h += `<p class="arr">Touche une étiquette : elle va dans la case orange. Touche-la encore pour la reprendre.</p><div class="modele ${q.bloc ? 'bloc' : ''}">${q.modele.replace(/\{\{(\d+)\}\}([.,]?)/g, '<span class="nw"><span class="case" data-c="$1"></span>$2</span>')}</div><div class="banque ${q.bloc ? 'bloc' : ''}"></div><button type="button" class="bt plein" id="ok">Vérifier</button>`;
+    h += `${cur.n < 2 && (!cur.k || c.q[cur.k - 1].t !== 'place') || P.fini <= cur.n && c.q.findIndex(z => z.t === 'place') === cur.k ? '<p class="arr">Touche une étiquette : elle va dans la case orange. Touche-la encore pour la reprendre.</p>' : ''}<div class="modele ${q.bloc ? 'bloc' : ''}">${q.modele.replace(/\{\{(\d+)\}\}([.,]?)/g, '<span class="nw"><span class="case" data-c="$1"></span>$2</span>')}</div><div class="banque ${q.bloc ? 'bloc' : ''}"></div><button type="button" class="bt plein" id="ok">Vérifier</button>`;
   } else if (q.t === 'choix') {
     q._o = q.ordre === false ? q.opts : melange(q.opts, cur.n * 5 + cur.k);
     h += `<div class="choix ${q.cotes ? 'cotes' : ''}">${q._o.map((o, i) => `<button type="button" data-i="${i}">${o[0]}</button>`).join('')}</div>`;
@@ -166,8 +166,9 @@ function etiquettes(q) {
   const tout = melange(q.places.map(p => [p[0], '']).concat(q.intrus), cur.n * 3 + 1);
   tout.forEach(([t, m]) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'etq'; e._t = t; e._m = m; e.innerHTML = `<span>${t}</span>${q.bloc ? '<i class="poignee" aria-hidden="true"></i>' : ''}`; B.appendChild(e); saisir(e); });
   const libre = i => { for (let k = 0; k < C.length; k++) { const j = (i + k) % C.length; if (!C[j].firstChild) return j; } return -1; };
+  const haut = () => innerWidth > 900 ? 80 : $('#schema').classList.contains('libre') ? 70 : $('#schema').getBoundingClientRect().bottom + 6;
   // la case à remplir reste visible au-dessus des étiquettes
-  const peins = suis => { C.forEach((c, i) => c.classList.toggle('ici', i === vise && !c.firstChild)); if (suis === 1 && C[vise]) requestAnimationFrame(() => { const z = C[vise].getBoundingClientRect(), bas = Math.min(innerHeight, B.getBoundingClientRect().top) - 12, d = z.bottom > bas ? z.bottom - bas + 30 : z.top < 80 ? z.top - 100 : 0; if (d) scrollBy({ top:d, behavior:doux ? 'smooth' : 'auto' }); }); };
+  const peins = suis => { C.forEach((c, i) => c.classList.toggle('ici', i === vise && !c.firstChild)); if (suis === 1 && C[vise]) requestAnimationFrame(() => { const z = C[vise].getBoundingClientRect(), bas = Math.min(innerHeight, B.getBoundingClientRect().top) - 12, d = z.bottom > bas ? z.bottom - bas + 30 : z.top < haut() ? z.top - haut() - 20 : 0; if (d) scrollBy({ top:d, behavior:doux ? 'smooth' : 'auto' }); }); };
   const pose = (e, i) => { const c = C[i]; if (c.firstChild && c.firstChild !== e) B.appendChild(c.firstChild); c.appendChild(e); e.classList.remove('non'); vise = libre(i); peins(1); };
   const reprend = e => { const i = C.indexOf(e.parentNode); B.appendChild(e); e.classList.remove('non'); vise = i; peins(); };
   const touche = e => { if (e.classList.contains('oui')) return; e.parentNode === B ? vise >= 0 && pose(e, vise) : reprend(e); };
@@ -185,11 +186,11 @@ function etiquettes(q) {
         if (w.type === 'pointerup') { const i = pres(w.clientX, w.clientY); if (i >= 0) pose(e, i); else if (e.parentNode !== B) reprend(e); } setTimeout(() => { glisse = false; }, 0); };
       addEventListener('pointermove', va, { passive:false }); addEventListener('pointerup', fin); addEventListener('pointercancel', fin); };
   }
-  if (innerWidth <= 900) setTimeout(() => { const z = $('#carte').getBoundingClientRect(); scrollBy({ top:z.top - 68, behavior:doux ? 'smooth' : 'auto' }); }, 60);
+  if (innerWidth <= 900) setTimeout(() => { const z = $('#carte').getBoundingClientRect(); scrollBy({ top:z.top - ($('#schema').classList.contains('libre') ? 68 : 68 + $('#schema').offsetHeight), behavior:doux ? 'smooth' : 'auto' }); }, 60);
   $('#ok').onclick = () => {
     if (C.some(c => !c.firstChild)) return dit('info', 'Il reste des cases vides.');
     let msg = '', faux = [];
-    C.forEach((c, i) => { const e = c.firstChild, g = q.places[i][1], ok = q.places.some(p => p[1] === g && p[0] === e._t); if (ok) { e.classList.add('oui'); return; } faux.push(e); if (e._m && !msg) msg = e._m; });
+    C.forEach((c, i) => { const e = c.firstChild, g = q.places[i][1], ok = q.places.some(p => p[1] === g && p[0] === e._t); if (ok) { e.classList.add('oui'); return; } faux.push(e); const m = e._m || (q.places.find(p => p[0] === e._t) || [])[2]; if (m && !msg) msg = m; });
     if (!faux.length) return reussi();
     faux.forEach(e => { B.appendChild(e); e.classList.add('non'); }); vise = libre(0); peins();
     rate(msg || (faux.length > 1 ? `Les étiquettes vertes sont bien placées. Les autres sont à changer de place : relis ta rédaction à voix haute.` : `Une seule étiquette ne va pas. Relis ta rédaction à voix haute.`));
@@ -226,14 +227,14 @@ function reussi(donne) {
   const c = CH[cur.n], prem = !donne && !cur.essais; cur.clous[cur.k] = prem ? 1 : 0;
   const i = cur.k++; note(i);
   $('#tete').innerHTML = BASILE[donne ? 'explique' : 'content'];
-  if (c.q[i].t === 'place') { $('.banque').remove(); $('#carte .arr').remove(); if (donne) $('.modele').remove(); }
+  if (c.q[i].t === 'place') { $('.banque').remove(); if ($('#carte .arr')) $('#carte .arr').remove(); if (donne) $('.modele').remove(); }
   $$('#carte button, #carte input').forEach(e => { e.disabled = true; }); $('#carte .aides').remove(); $('#indice').hidden = true; if ($('#ok')) $('#ok').remove();
   if (!(cur.n < P.fini)) { P.n = cur.n; P.k = cur.k; P.pose = cur.clous.slice(); }
   const fin = cur.k === c.q.length;
   if (fin) { const av = P.clous[cur.n]; if (!av || cur.clous.reduce((a, b) => a + b, 0) > av.reduce((a, b) => a + b, 0)) P.clous[cur.n] = cur.clous.slice(); if (cur.n === P.fini) { P.fini++; P.k = 0; P.n = P.fini; P.pose = []; } }
   garde();
   $('#schema').innerHTML = plan(c.fig(cur.k));
-  dit(donne ? 'info' : 'oui', `${donne ? 'Voici la correction. Lis-la bien dans le carnet, tu en auras encore besoin.' : `<b>${BRAVO[(cur.n + i) % 5]}</b> C'est noté dans le carnet.`}`);
+  dit(donne ? 'info' : 'oui', `${donne ? 'Voici la correction. Lis-la bien dans le carnet, tu en auras encore besoin.' : `<b>${BRAVO[(cur.n + i) % 5]}</b> ${c.q[i].juste || "C'est noté dans le carnet."}`}`);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'bt plein'; b.id = 'suite'; b.innerHTML = (fin ? 'Voir le chantier avancer' : 'Continuer') + IC['arrow-right'];
   b.onclick = () => { cur.passe = false; if (fin) avance(); else { $$('.ligne.neuve').forEach(e => e.classList.remove('neuve')); question(); const r = $('#carte').getBoundingClientRect(); const haut = innerWidth < 900 && !$('#schema').classList.contains('libre') ? $('#schema').getBoundingClientRect().height + 70 : 76; if (r.top < haut || r.top > innerHeight * .6) scrollBy({ top:r.top - haut, behavior:doux ? 'smooth' : 'auto' }); } };
   $('#carte').appendChild(b); b.focus({ preventScroll:true }); montre(b);

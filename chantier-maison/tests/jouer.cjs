@@ -5,7 +5,7 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport:{ width:+W, height:+H }, hasTouch:+W < 900 }), pb = []; let n = 0; p.setDefaultTimeout(5000);
   p.on('pageerror', e => pb.push('JS : ' + e.message)); p.on('response', r => r.status() >= 400 && !/favicon/.test(r.url()) && pb.push('404 : ' + r.url()));
-  await p.addInitScript(([m, d]) => { if (!localStorage.getItem('chantier-maison')) localStorage.setItem('chantier-maison', JSON.stringify({ v:2, plan:m, fini:d, n:d, k:0, clous:{}, pose:[] })); }, [+mai, de - 1]);
+  await p.addInitScript(([m, d]) => { if (!localStorage.getItem('chantier-maison')) localStorage.setItem('chantier-maison', JSON.stringify({ v:3, plan:m, fini:d, n:d, k:0, clous:{}, pose:[] })); }, [+mai, de - 1]);
   const url = `http://localhost:${srv.address().port}/4eme_ch11_exerciseur3.html`; await p.goto(url); await p.waitForTimeout(400);
   const photo = async nom => { const d = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (d > 0) pb.push(`déborde de ${d}px : ${nom}`); if (cap) { await p.waitForTimeout(250); await p.screenshot({ path:`${cap}/${nom}.png` }); } };
   await photo('00-accueil'); await p.click('#go');
@@ -15,10 +15,10 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
     for (let k = 0; k < Q.length; k++) { const q = Q[k]; n++;
       if (q.t === 'choix') { // une erreur d'abord dans les chantiers pairs
         const T = p.locator('#carte .choix button'), i = await T.evaluateAll((e, h) => { const d = document.createElement('i'); d.innerHTML = h; return e.findIndex(x => x.innerHTML === d.innerHTML); }, q.bon);
-        if (c % 2) { await T.nth((i + 1) % 3).click(); if (!(await p.locator('.avis.non').innerText()).trim()) pb.push('erreur muette'); }
+        if (c % 2) { await T.nth((i + 1) % await T.count()).click(); if (!(await p.locator('.avis.non').innerText()).trim()) pb.push('erreur muette'); }
         await T.nth(i).click();
       } else if (q.t === 'place') {
-        const nom = `${String(c + 1).padStart(2, '0')}-redaction`, pose = async (t, i) => { await p.locator('.case').nth(i).click({ position:{ x:5, y:5 } }); const j = await p.locator('.banque .etq').evaluateAll((e, t) => e.findIndex(x => x._t === t), t); if (j < 0) return pb.push('étiquette absente'); await p.locator('.banque .etq').nth(j).click({ position:{ x:20, y:12 } }); };
+        const nom = `${String(c + 1).padStart(2, '0')}-redaction-${k + 1}`, pose = async (t, i) => { await p.locator('.case').nth(i).click({ position:{ x:5, y:5 } }); const j = await p.locator('.banque .etq').evaluateAll((e, t) => e.findIndex(x => x._t === t), t); if (j < 0) return pb.push('étiquette absente'); await p.locator('.banque .etq').nth(j).click({ position:{ x:20, y:12 } }); };
         await photo(nom);
         if (c % 2) { // les étiquettes dans l'ordre inverse, avec un intrus
           const F = [...q.pl].reverse(); if (q.int.length) F[0] = q.int[0]; for (let j = 0; j < F.length; j++) await pose(F[j], j);
