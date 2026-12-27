@@ -71,7 +71,7 @@
     const A = [], N = E.anciens, sans = E.L.filter(e => !e.connu && !e.enLigne).length;
     if (N && (N.eleves.length || N.classes.length)) A.push(`<div class="avis grave"><p><b>Des noms sont encore en ligne</b> (${N.eleves.length} élève${pl(N.eleves.length)}), dans des dossiers créés avant ce changement. Ce bouton les range sur cet ordinateur, puis les retire d’Internet. Les codes et les travaux ne changent pas.</p><button class="btn fort" data-a="retirer">Retirer les noms d’Internet</button></div>`);
     if (sans) A.push(`<div class="avis"><p><b>${sans} élève${pl(sans)} sans nom sur cet ordinateur.</b> Ouvrez votre fichier de sauvegarde pour retrouver les noms.</p><button class="btn fort" data-a="ouvrir">Ouvrir ma sauvegarde</button></div>`);
-    A.push(SECOURS.avis());
+    A.push(ANNEE.avis(), SECOURS.avis());
     return A.join('');
   };
   /* ── À faire, toutes classes confondues : le plus ancien d'abord ── */
@@ -85,7 +85,7 @@
     return `<section class="a-faire" aria-label="À faire">${B.length ? `<h2>À faire</h2>${B.join('')}` : '<p>✓ <b>Tout est à jour.</b> Rien à corriger ni à évaluer.</p>'}</section>`;
   }
   const barreC = () => `<div class="classes" role="group" aria-label="Classe">${E.C.map(c => `<button class="btn" data-c="${esc(c.id)}" aria-pressed="${c.id === E.cl}">${esc(c.nom)}</button>`).join('')}</div>`;
-  const menuC = L => `<section class="carte menu-c" aria-label="Gérer la classe"><div><h3>Les élèves</h3><button class="btn" data-a="ajouter">＋ Ajouter des élèves</button><button class="btn" data-a="etiquettes" ${L.length ? '' : 'disabled'}>🖨 Étiquettes pour les élèves</button><button class="btn" data-a="liste" ${L.length ? '' : 'disabled'}>🖨 Ma liste des codes</button></div><div><h3>Cette classe</h3><button class="btn" data-a="renommer">Renommer la classe</button><button class="btn danger" data-a="supclasse">Supprimer la classe</button></div><div><h3>Une autre classe</h3><button class="btn" data-a="nclasse">＋ Nouvelle classe</button><button class="btn" data-a="csv">📄 Importer un fichier CSV</button></div></section>`;
+  const menuC = L => `<section class="carte menu-c" aria-label="Gérer la classe"><div><h3>Les élèves</h3><button class="btn" data-a="ajouter">＋ Ajouter des élèves</button><button class="btn" data-a="etiquettes" ${L.length ? '' : 'disabled'}>🖨 Étiquettes pour les élèves</button><button class="btn" data-a="liste" ${L.length ? '' : 'disabled'}>🖨 Ma liste des codes</button></div><div><h3>Cette classe</h3><button class="btn" data-a="renommer">Renommer la classe</button><button class="btn danger" data-a="supclasse">Supprimer la classe</button></div><div><h3>Une autre classe</h3><button class="btn" data-a="nclasse">＋ Nouvelle classe</button><button class="btn" data-a="csv">📄 Importer un fichier CSV</button><button class="btn" data-a="annee">Nouvelle année scolaire</button></div></section>`;
   const codesPetit = () => `<p class="codes-p" title="À écrire au tableau : il ouvre le test officiel dans « Objectif passeport ». Il change chaque jour.">Code du jour du test EDUCFI : <span><b>${O.code(20)}</b> pour 20 questions</span> <span><b>${O.code(10)}</b> pour 10 questions</span></p>`;
   const codesJ = () => `<section class="carte codes"><p><b>Code du jour</b>, à écrire au tableau : il ouvre le test officiel dans « Objectif passeport ». Choisissez la version à 20 ou à 10 questions. Il change chaque jour.</p><div><b>${O.code(20)}</b><small>20 questions</small></div><div><b>${O.code(10)}</b><small>10 questions</small></div></section>`;
   function vueEleves() {
@@ -111,7 +111,8 @@
   }
   const vueDonnees = () => avis() + `<section class="carte"><h2>La liste des noms</h2><p>Elle est gardée sur cet ordinateur seulement : ${NOMS.nombre()} nom${pl(NOMS.nombre())}. En ligne, il n’y a que les codes et les travaux. La sauvegarde contient <b>toutes vos classes</b> dans un seul fichier.</p><p style="margin-top:.5rem">${NOMS.dateSauve() ? `Dernière sauvegarde : ${new Date(NOMS.dateSauve()).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Aucune sauvegarde pour l’instant.'} Si vous changez d’ordinateur, ou si vous videz votre navigateur, ouvrez ce fichier ici : les noms reviennent.</p>${SECOURS.carteAuto()}<div class="ligne-a">${SECOURS.boutonsAuto()}<button class="btn" data-a="sauver" ${NOMS.nombre() ? '' : 'disabled'}>Télécharger la sauvegarde</button><button class="btn" data-a="ouvrir">Ouvrir une sauvegarde</button></div></section>
     ${SECOURS.carteCorbeille()}
-    <section class="carte"><h2>Fin d’année</h2><p>Efface toutes les classes, tous les codes et tous les travaux en ligne, ainsi que la liste des noms de cet ordinateur. Tout passe d’abord par la corbeille. Les copies reçues par mail ne sont pas concernées.</p><p style="margin-top:.5rem"><b>La progression des ateliers</b> est aussi effacée en ligne, mais elle reste sur l’appareil de chaque élève. À la rentrée, l’élève y tape son nouveau code (Paramètres → Changer d’appareil) : il remplace l’ancien, et sa partie continue. Prévenez-les avant l’été de ne pas vider leur appareil.</p><div class="ligne-a"><button class="btn danger" data-a="toutefface">Tout effacer…</button></div></section>`;
+    <section class="carte"><h2>Nouvelle année scolaire</h2><p>À la rentrée, donnez vos nouvelles listes de classe. Les élèves déjà connus passent dans leur nouvelle classe et <b>gardent leur code</b>. Les nouveaux en reçoivent un. Ceux qui ne sont plus dans vos listes vont dans la corbeille.</p><p style="margin-top:.5rem">Vous n’avez rien à effacer en juin.</p><div class="ligne-a"><button class="btn fort" data-a="annee">Nouvelle année scolaire</button></div></section>
+    <section class="carte"><h2>Tout effacer</h2><p>Met dans la corbeille toutes les classes, tous les codes et tous les travaux en ligne, avec la liste des noms. À la rentrée suivante, aucun élève ne serait reconnu. Les copies reçues par mail ne sont pas concernées.</p><div class="ligne-a"><button class="btn danger" data-a="toutefface">Tout effacer…</button></div></section>`;
   /* ── Les autres pages, dans l'espace ──
      Une page par rubrique, gardée ouverte quand on passe à une autre : on la retrouve comme on l'avait laissée. */
   const CADRES = { 'dm-prof.html': 'devoirs', 'temoignages-prof.html': 'temoignages', 'mission-cv-prof.html': 'cv', 'passeport-prof.html': 'parmail' }, RUBRIQUE = { cv: 'eleves', parmail: 'tests' }, cadres = {};
@@ -181,7 +182,9 @@
       });
     });
   }
+  const etiquettes = L => imprimer(`<div class="etiq">${L.map(e => `<div><small>Ton code pour mathenlarge.fr · ${esc(e.classe)}</small><b>${esc(e.prenom)} ${esc(e.nom)}</b><strong>${esc(e.code)}</strong><small>Le même pour toutes les activités : Devoirs maison, Pause Maths, Objectif passeport, Mission CV… Ne le donne à personne.</small></div>`).join('')}</div>`);
   const A = {
+    annee: () => ANNEE.ouvrir(),
     csv: () => choisirCSV(async f => { try { choisirClasses(await lireFichier(f), f.name, await listesDM()); } catch (e) { boite(`<h2>Fichier non reconnu</h2><p>${esc(e.message)}</p><div class="fin-b"><button type="button" class="btn" data-non>Fermer</button></div>`); } }),
     nclasse: () => boite(`<form><h2>Nouvelle classe</h2><label class="champ">Nom de la classe<input id="nc" maxlength="30" placeholder="4e B" autocomplete="off"></label>${FIN('Créer')}</form>`, b => { $('form', b).onsubmit = agir(async () => { const n = NOMS.propre($('#nc', b).value, 30); if (!n) throw new Error('Écrivez le nom de la classe.'); const r = await FB.creerClasse(n); b.close(); E.vue = 'eleves'; ouvrirClasse(r.id); }); }),
     renommer: () => boite(`<form><h2>Renommer la classe</h2><label class="champ">Nom de la classe<input id="nc" maxlength="30" value="${esc(classe().nom)}" autocomplete="off"></label>${FIN('Enregistrer')}</form>`, b => { $('form', b).onsubmit = agir(async () => { const n = NOMS.propre($('#nc', b).value, 30); if (!n) throw new Error('Écrivez le nom de la classe.'); await FB.renommerClasse(E.cl, n); b.close(); }); }),
@@ -200,7 +203,7 @@
         });
       });
     },
-    etiquettes: () => imprimer(`<div class="etiq">${tri(E.L).map(e => `<div><small>Ton code pour mathenlarge.fr · ${esc(classe().nom)}</small><b>${esc(e.prenom)} ${esc(e.nom)}</b><strong>${esc(e.code)}</strong><small>Le même pour toutes les activités : Devoirs maison, Pause Maths, Objectif passeport, Mission CV… Ne le donne à personne.</small></div>`).join('')}</div>`),
+    etiquettes: () => etiquettes(tri(E.L).map(e => ({ ...e, classe: classe().nom }))),
     liste: () => {
       const J = []; for (let i = 0; J.length < 10; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (d.getDay()) J.push(d); }
       imprimer(`<div class="liste-codes"><h1>${esc(classe().nom)} : codes des élèves</h1><p>À garder pour vous. Imprimé le ${new Date().toLocaleDateString('fr-FR')}.</p><ul>${tri(E.L).map(e => `<li><span>${esc(nomT(e))}</span><b>${esc(e.code)}</b></li>`).join('')}</ul><h2>Codes du jour du test officiel (Objectif passeport)</h2><table style="margin-top:2mm"><thead><tr><th>Jour</th><th>20 questions</th><th>10 questions</th></tr></thead><tbody>${J.map(d => `<tr><td>${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</td><td>${O.code(20, d)}</td><td>${O.code(10, d)}</td></tr>`).join('')}</tbody></table></div>`);
@@ -238,6 +241,8 @@
   });
   $('#fichier').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const n = await NOMS.importer(await f.text()); await NOMS.sauvee(NOMS.change()); dire(`${n} nom${pl(n)} retrouvé${pl(n)}.`); } catch (x) { souci(x); } };
   NOMS.suivre(() => rendre());
+
+  const ANNEE = window.ESPACE_ANNEE({ $, $$, esc, FB, K, boite, agir, dire, souci, nomT, lireNoms, lireFichier, etiquettes, SECOURS, PERSOS, tous: () => E.tous, classes: () => E.C || [], ouvrir: id => { E.vue = 'eleves'; if (E.C.some(c => c.id === id)) ouvrirClasse(id); } });
 
   /* ── Connexion ── */
   function connexion() {

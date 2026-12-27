@@ -207,7 +207,7 @@
     return jeter('tout', [...C], (await db.collection('classes').get(S)).docs.map(d => d.id), avance);
   }
   /* rappel(lots, sûr) ; sûr : la liste vient bien du serveur */
-  function ecouterCorbeille(rappel, erreur) { return db.collection('corbeille').onSnapshot(s => rappel(s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, type: x.type, codes: x.codes || [], classes: x.classes || [], le: x.le ? x.le.toMillis() : 0 }; }).sort((a, b) => b.le - a.le), !s.metadata.fromCache), erreur); }
+  function ecouterCorbeille(rappel, erreur) { return db.collection('corbeille').onSnapshot(s => rappel(s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, type: x.type, codes: x.codes || [], classes: x.classes || [], passes: x.passes || [], le: x.le ? x.le.toMillis() : 0 }; }).sort((a, b) => b.le - a.le), !s.metadata.fromCache), erreur); }
   /* Remet chaque document à sa place ; ce qui existe déjà en ligne n'est jamais remplacé. Si la classe d'un élève n'existe plus, elle est recréée. */
   async function restaurerCorbeille(id, avance) {
     const lot = lotCorbeille(id), m = await lot.get({ source: 'server' }); if (!m.exists) throw new Error('Ce lot n’est plus dans la corbeille.');
@@ -217,11 +217,44 @@
       K.forEach((k, i) => { if (!k.exists) return; if (!V[i].exists) T.set(db.doc(chemins[i]), k.data()); T.delete(k.ref); }); if (c && !c.exists) T.set(c.ref, { cree: horodatage() }); return { e, la: !!e };
     });
     for (const c of classes) await remettre(['classes/' + c]);
+    if (m.data().type === 'annee') await annulerAnnee(lot, m.data(), remettre);
     await parPaquets(codes, async c => { const r = await remettre(cheminsDe(c)); if (r.la) { n++; recreees.add(r.e); } }, avance);
     await NOMS.ramener(id, [...recreees]); await lot.delete(); return n;
   }
+  /* ─────────── Nouvelle année scolaire (espace-prof-annee.js) ───────────
+     plan : { depuis, anciennes: [classes], partis: [codes], classes: [{ nom, crees: [{ nom, prenom }], passes: [{ code, nom, prenom, corrige, dm: [devoirs à garder] }] }] }
+     Le lot de la corbeille est écrit en premier, avec tout ce qui va changer : même arrêtée en route, l'opération s'annule d'un clic. */
+  const rdvDe = c => ['rdvDemandes/' + c, 'rdvSuivi/' + c];
+  async function nouvelleAnnee(plan, persos, avance) {
+    const lot = db.collection('corbeille').doc(), vus = new Set(), code = () => { let c; do { c = nouveauCode(); } while (vus.has(c)); vus.add(c); return c; };
+    const C = plan.classes.map(c => ({ ...c, id: db.collection('classes').doc().id, codes: c.crees.map(code) })), passes = C.flatMap(c => c.passes.map(p => ({ ...p, vers: c.id })));
+    try { await lot.set({ le: horodatage(), type: 'annee', codes: plan.partis, classes: plan.anciennes, passes: passes.map(p => p.code), nouvelles: C.map(c => c.id), crees: C.flatMap(c => c.codes) }); } catch (e) { throw e.code === 'permission-denied' ? new Error('Rien n’a changé : Firebase a refusé. Les règles de sécurité sont-elles publiées ?') : e; }
+    try {
+      const crees = [], n = C.length + passes.length + plan.partis.length; let i = 0; const pas = () => avance && avance(++i, n);
+      for (const c of C) { await NOMS.poserClasse(c.id, c.nom); await db.collection('classes').doc(c.id).set({ cree: horodatage() }); if (c.crees.length) crees.push(...(await ajouterEleves(c.id, c.crees, persos, [], c.codes)).map(e => ({ code: e.code, nom: e.nom, prenom: e.prenom, classe: c.nom }))); pas(); }
+      await parPaquets(passes, async p => { await passer(lot, p, plan.depuis); pas(); });
+      const noms = passes.filter(p => p.corrige); if (noms.length) await NOMS.poserEleves(noms.map(p => ({ code: p.code, n: p.nom, p: p.prenom })));
+      await parPaquets(plan.partis, async c => { await deplacer(lot, cheminsDe(c)); pas(); });
+      for (const c of plan.anciennes) await deplacer(lot, ['classes/' + c]);
+      await NOMS.jeter(lot.id, plan.partis, plan.anciennes); return { lot: lot.id, crees, classe: C[0].id };
+    } catch (e) { throw Object.assign(new Error(e.message || String(e)), { lot: lot.id }); }
+  }
+  /* Un élève reconnu : sa nouvelle classe, le même code. Ses devoirs et sa demande de rendez-vous de l'an dernier vont dans le lot. */
+  const passer = (lot, p, depuis) => db.runTransaction(async T => {
+    const r = db.collection('eleves').doc(p.code), [s, d, u] = await Promise.all([r, ...rdvDe(p.code).map(x => db.doc(x))].map(x => T.get(x))); if (!s.exists) return; const x = s.data(), garde = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => p.dm.includes(k)));
+    const avant = { classe: x.classe }, ch = { classe: p.vers }; ['dm', 'dmRetour'].forEach(k => { if (x[k]) { avant[k] = x[k]; ch[k] = garde(x[k]); } });
+    T.set(copieDe(lot, 'retour/' + p.code), avant); T.update(r, ch); if (d.exists && !(d.data().le && d.data().le.toMillis() >= depuis)) [d, u].forEach(y => { if (y.exists) { T.set(copieDe(lot, y.ref.path), y.data()); T.delete(y.ref); } });
+  });
+  /* Tout redevient comme avant. Les classes et les codes créés vont à leur tour dans la corbeille : du travail a pu y être fait. */
+  async function annulerAnnee(lot, m, remettre) {
+    await parPaquets(m.passes, async c => {
+      await db.runTransaction(async T => { const k = copieDe(lot, 'retour/' + c), r = db.collection('eleves').doc(c), [a, s] = [await T.get(k), await T.get(r)]; if (!a.exists) return; const x = a.data(); if (s.exists) { const ch = { classe: x.classe }; ['dm', 'dmRetour'].forEach(q => { if (x[q]) ch[q] = { ...x[q], ...(s.data()[q] || {}) }; }); T.update(r, ch); } T.delete(k); }); await remettre(rdvDe(c));
+    });
+    const crees = new Set(m.crees), vides = [], la = []; for (const c of m.nouvelles) { const L = await codesDe(c); la.push(...L.filter(x => crees.has(x))); if (L.every(x => crees.has(x))) vides.push(c); }
+    if (la.length) await jeter('annule', la, vides); else for (const c of vides) { await db.collection('classes').doc(c).delete(); await NOMS.oterClasse(c, []); }
+  }
   async function purgerCorbeille(e) {
-    const lot = lotCorbeille(e.id), P = [...e.codes.flatMap(cheminsDe), ...e.classes.map(c => 'classes/' + c)];
+    const lot = lotCorbeille(e.id), P = [...e.codes.flatMap(cheminsDe), ...e.classes.map(c => 'classes/' + c), ...(e.passes || []).flatMap(c => ['retour/' + c, ...rdvDe(c)])];
     for (let i = 0; i < P.length; i += 400) { const b = db.batch(); P.slice(i, i + 400).forEach(p => b.delete(copieDe(lot, p))); await b.commit(); }
     await lot.delete(); await NOMS.oublier(e.id);
   }
@@ -241,12 +274,12 @@
     if (e.travail2) e.travail2 = remettreNoms(e.travail2, l ? { prenom: l.p, nom: l.n } : x);
     return e;
   }
-  async function ajouterEleves(classe, liste, persos, tiragesExistants) {
+  async function ajouterEleves(classe, liste, persos, tiragesExistants, codes) { // codes : déjà choisis (nouvelle année)
     const deja = tiragesExistants.slice();
     const lot = db.batch(), crees = [];
     for (const e of liste) {
       let code;
-      do { code = nouveauCode(); } while (crees.some(c => c.code === code));
+      if (codes) code = codes[crees.length]; else do { code = nouveauCode(); } while (crees.some(c => c.code === code));
       const tirage = tirerCartes(persos, deja); deja.push(tirage);
       const doc = { classe, tirage, cree: horodatage(), p2Debloquee: false };
       lot.set(db.collection('eleves').doc(code), doc);
@@ -382,7 +415,7 @@
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
     ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, lireCorriges, poserCorrige, ajouterEleves, majEleve, supprimerEleve, changerCode,
-    ecouterCorbeille, restaurerCorbeille, purgerCorbeille, parties,
+    nouvelleAnnee, ecouterCorbeille, restaurerCorbeille, purgerCorbeille, parties,
     ecouterRdv, fixerRdv, demanderCreneaux, rdvFait, supprimerRdv,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
