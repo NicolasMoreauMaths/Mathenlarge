@@ -101,11 +101,7 @@
         return l;
     }
     window.mlAteliers = {
-        noter: function (url) {
-            var l = lances();
-            l[nette(url)] = Date.now();
-            try { localStorage.setItem(CLE_LANCES, JSON.stringify(l)); } catch (e) {}
-        },
+        noter: function (url) { window.mlXpAteliers.noter(nette(url)); },   // xp-ateliers.js, chargé juste avant
         // Les ateliers d'une classe ('' = tout voir), dans l'ordre d'affichage :
         // les deux derniers lancés, les coups de cœur, puis la liste
         pour: function (niv) {

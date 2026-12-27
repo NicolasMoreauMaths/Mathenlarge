@@ -62,17 +62,42 @@
     }
   } catch (e) {}
 
-  // Ce jeu passe en tête de l'accueil (« Continuer »), même ouvert par son icône, un favori ou une autre page que l'accueil.
-  // Mêmes clé et adresses que mlAteliers.noter (ateliers.js).
+  // Les derniers jeux ouverts, pour « Continuer » en tête de l'accueil : { adresse: date }, lu par ateliers.js.
+  // Mémoire du navigateur pleine : un nouveau jeu ne pouvait plus s'ajouter. On n'en garde donc que quelques-uns,
+  // puis on oublie les réponses de la page la plus ancienne (comme sauvegarde.js), jusqu'à ce que cela tienne.
+  var LANCES = 'mathenlarge_ateliers_lances';
+  function noter(url) {
+    try {
+      var l = {}, t = Date.now();
+      try { l = JSON.parse(localStorage.getItem(LANCES)) || {}; } catch (e) {}
+      Object.keys(l).forEach(function (u) { if (l[u] >= t) l[u] = t - 1; });   // horloge du téléphone changée : sinon ce jeu resterait devant
+      delete l[url]; delete l[url + 'index.html'];
+      var autres = Object.keys(l).sort(function (a, b) { return l[b] - l[a]; });
+      for (var n = 7; n >= 0; n -= n > 1 ? 6 : 1) {
+        var x = {}; x[url] = t; autres.slice(0, n).forEach(function (u) { x[u] = l[u]; });
+        if (ecrire(x)) return;
+      }
+      for (var essai = 0; essai < 20 && oublierUnePage(); essai++) if (ecrire(x)) return;
+    } catch (e) {}
+  }
+  function ecrire(x) { try { localStorage.setItem(LANCES, JSON.stringify(x)); return true; } catch (e) { return false; } }
+  function oublierUnePage() {
+    var vieille = null, date = Infinity;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i), d = 0;
+      if (!/^mel-(save|serie):/.test(k)) continue;
+      try { var o = JSON.parse(localStorage.getItem(k)); d = o.maj || o.t || 0; } catch (e) {}
+      if (d < date) { date = d; vieille = k; }
+    }
+    if (vieille) localStorage.removeItem(vieille);
+    return !!vieille;
+  }
+  // Un jeu se note lui-même en s'ouvrant : même par une icône, un favori ou une autre page que l'accueil
   try {
     var moi = document.currentScript, racine = moi && new URL('.', moi.src).href, page = location.origin + location.pathname;
     if (racine && window.parent === window && page.indexOf(racine) === 0) {
       var nom = page.slice(racine.length).replace(/index\.html$/, '');
-      if (nom) {
-        var lances = JSON.parse(localStorage.getItem('mathenlarge_ateliers_lances')) || {};
-        lances[nom] = Date.now();
-        localStorage.setItem('mathenlarge_ateliers_lances', JSON.stringify(lances));
-      }
+      if (nom) noter(nom);
     }
   } catch (e) {}
 
@@ -89,6 +114,7 @@
 
   window.mlXpAteliers = {
     anciensSeuils: ANCIENS_SEUILS,
+    noter: noter,
     crediter: function (jeu, succes) {
       try {
         var comptes = {}, gain = 0;
