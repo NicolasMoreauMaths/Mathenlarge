@@ -21,7 +21,8 @@ export class Glide extends Arena {
   #truth: number | null = null;
 
   constructor(d: Deps) {
-    super(d, "glider", null, { labels: [] });
+    // Un nombre ne se lit pas de droite à gauche : ce geste garde toujours la vue normale.
+    super({ ...d, view: { ...d.view, mirror: false } }, "glider", null, { labels: [] });
     this.#skin = d.skin as SkinOf<"glide">;
     const [whole, part = ""] = String(this.#n).split(".");
     this.#digits = [...whole!].map((c, i) => ({ d: c, rank: whole!.length - 1 - i })).concat([...part].map((c, i) => ({ d: c, rank: -1 - i })));

@@ -139,6 +139,19 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   pilot: ["point"],
   unload: ["exact_number"],
   tug: ["sum_to"],
+  wheel: ["within_tolerance"],
+  bag: ["exact_number"],
+  cube: ["exact_number"],
+  flip: ["pick_all"],
+  streak: ["exact_number"],
+  bet: ["pick_one"],
+  axle: ["pick_one"],
+  rain: ["within_tolerance"],
+  hoist: ["within_tolerance"],
+  grow: ["within_tolerance"],
+  swivel: ["within_tolerance"],
+  ray: ["within_tolerance"],
+  tear: ["exact_number"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -255,10 +268,34 @@ export const View = z.discriminatedUnion("mechanic_type", [
   /** À gauche la caisse et « a » poids ; à droite « b » poids. */
   z.strictObject({ mechanic_type: z.literal("unload"), a: Formula, b: Formula, unit: Template.nullable() }),
   z.strictObject({ mechanic_type: z.literal("tug") }),
+  // Le hasard : on règle une chance, on la compare, on la retrouve dans des résultats.
+  /** Une roue dont on ouvre le secteur gagnant : la réponse est une part du tour, de 0 à 1. */
+  z.strictObject({ mechanic_type: z.literal("wheel"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
+  /** a boules gagnantes, b boules de l'autre couleur : on en sort jusqu'à la bonne chance. */
+  z.strictObject({ mechanic_type: z.literal("bag"), a: Formula, b: Formula }),
+  /** Un dé vierge : combien de faces portent la gommette ? */
+  z.strictObject({ mechanic_type: z.literal("cube"), unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("flip") }),
+  /** Le tableau des sommes de deux dés à « size » faces : la réponse est le nombre de cases de la diagonale barrée. */
+  z.strictObject({ mechanic_type: z.literal("streak"), size: z.number().int().min(4).max(6) }),
+  /** Les étiquettes sont des chances « a/b », dessinées sans leur nombre. */
+  z.strictObject({ mechanic_type: z.literal("bet") }),
+  /** a : fois où c'est tombé sur la couleur gagnante ; b : nombre de tirages. */
+  z.strictObject({ mechanic_type: z.literal("axle"), a: Formula, b: Formula }),
+  z.strictObject({ mechanic_type: z.literal("rain"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("hoist"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  /** Homothétie de centre O : la réponse est le rapport. */
+  z.strictObject({ mechanic_type: z.literal("grow"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
+  /** Rotation : la réponse est la position finale, de 0 à 360 dans le sens horaire. « turn » : l'angle demandé, négatif en sens anti-horaire. */
+  z.strictObject({ mechanic_type: z.literal("swivel"), min: Formula, max: Formula, tick: Formula, turn: Formula, unit: Template.nullable() }),
+  /** Droite passant par l'origine : la réponse est sa hauteur au-dessus de « a ». */
+  z.strictObject({ mechanic_type: z.literal("ray"), min: Formula, max: Formula, tick: Formula, a: Formula, other_max: Formula, other_tick: Formula, x_name: shortText(14), y_name: shortText(14), unit: Template.nullable() }),
+  /** Une bande de « a » coupons pareils : combien en part-il ? */
+  z.strictObject({ mechanic_type: z.literal("tear"), a: Formula }),
 ]);
 
 /** Les clés d'une vue qui sont des formules : vérifiées par le contrôle du contenu, calculées pour l'écran. */
-export const VIEW_FORMULAS = ["min", "max", "tick", "rows", "cols", "step", "from", "major", "a", "b", "c", "width", "height", "number", "other_min", "other_max", "other_tick"];
+export const VIEW_FORMULAS = ["min", "max", "tick", "rows", "cols", "step", "from", "major", "a", "b", "c", "width", "height", "number", "turn", "other_min", "other_max", "other_tick"];
 
 /** Ce que « guide » peut valoir : dessiné par-dessus le quadrillage. */
 export const GRID_GUIDES = ["axe-horizontal", "axe-vertical", "centre", "aucun"] as const;

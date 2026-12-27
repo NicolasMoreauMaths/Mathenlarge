@@ -89,7 +89,9 @@ export function neededSeconds(mg: Microgame, params: Record<string, unknown>, ti
     : mg.view.mechanic_type === "crank" ? truth.value / evaluate(mg.view.step, toEnv(mg, params)) + 1
     // Un coup de couteau pour deux parts ; un étage à la fois ; un poids retiré de chaque côté.
     : mg.mechanic_type === "share" ? truth.value / 2 + 1
-    : mg.mechanic_type === "frame" || mg.mechanic_type === "glide" ? 1
+    // Une boule sortie, une gommette collée, puis on valide.
+    : mg.mechanic_type === "bag" || mg.mechanic_type === "cube" ? truth.value + 1
+    : ["frame", "glide", "streak", "tear"].includes(mg.mechanic_type) ? 1
     : mg.view.mechanic_type === "lift" ? Math.abs(truth.value - evaluate(mg.view.from, toEnv(mg, params)))
     : mg.view.mechanic_type === "unload" ? 2 * evaluate(mg.view.a, toEnv(mg, params)) + 1
     : mg.view.mechanic_type === "steps" ? (leapsTo(truth.value - evaluate(mg.view.from, toEnv(mg, params)), mg.view.jumps) ?? 8) + 1

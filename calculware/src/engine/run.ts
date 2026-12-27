@@ -301,7 +301,7 @@ function showQuestion(c: Content, s: RunState): void {
   const spec = mg.param_schema.fields[rule.over]!;
   // Points d'une carte et bâtons d'un diagramme restent à leur place.
   // En rythme, les nombres défilent dans l'ordre.
-  if (mg.mechanic_type === "beat" || (spec.type === "list" && (spec.of === "point" || spec.of === "bar"))) { cur.choices = labels; return; }
+  if (mg.mechanic_type === "beat" || mg.mechanic_type === "flip" || (spec.type === "list" && (spec.of === "point" || spec.of === "bar"))) { cur.choices = labels; return; }
   // Rangées à franchir : on mélange chaque rangée, jamais l'ordre des rangées.
   if ("row" in mg.view) { const { row } = mg.view; for (let i = 0; i < labels.length; i += row) cur.choices.push(...shuffle(s.rng, labels.slice(i, i + row))); return; }
   const truth = solve(mg, preset.params);

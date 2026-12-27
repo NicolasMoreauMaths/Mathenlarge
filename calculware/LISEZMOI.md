@@ -7,8 +7,8 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 376 micro-jeux dont 7 boss, joués avec 86 gestes différents,
-5 281 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 420 micro-jeux dont 7 boss, joués avec 99 gestes différents,
+6 047 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
 boss battu, un défi du jour, le même pour toute une classe, et un profil avec 51 avatars et un carnet de tampons,
 et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 
@@ -40,7 +40,7 @@ ou les animations réduites.
 
 ## Les gestes
 
-86 gestes : on vise, on pilote, on esquive, on attrape au vol ; on manipule aussi (boulier, cadenas,
+99 gestes : on vise, on pilote, on esquive, on attrape au vol ; on manipule aussi (boulier, cadenas,
 manivelle, carte à gratter), on cherche, on trie, on trace. Presque tous les gestes récents partent de `mechanics/arena.ts` :
 une zone de jeu où des étiquettes bougent, avec son décor, son clavier et son écran de correction.
 
@@ -56,6 +56,11 @@ une zone de jeu où des étiquettes bougent, avec son décor, son clavier et son
   communicants, luge, ascenseur, partage, cadre, miroir, loupe, tableau des unités, mélange, rythme, volet, aviateur,
   colis, tir à la corde) : le pont tient ou tombe, le mélange prend sa couleur. Ceux qui se tiennent sur un axe partent de
   `mechanics/track.ts`.
+- **Le hasard sert pour ce qu'il est** (roue, sac, dé en volume, faces à retourner, tableau de deux dés, paris, roue à
+  retrouver, pluie de boules, mât de 0 à 1) : on règle une chance, on la compare, on la retrouve dans des résultats.
+  Le tirage ne décide jamais du verdict : il le montre. La pluie de boules est tirée au sort, tout près du nombre attendu.
+- **Chaque geste a au moins deux micro-jeux dans chaque classe** où il apparaît, et chaque personnage au moins 50 gestes
+  de la 5e à la 3e (`tests/questions.test.ts` le vérifie).
 - **Le clavier suffit** pour tous ces gestes : chiffres, flèches, Espace, Entrée.
 - **Un appui en trop ne compte pas** (`play.ts`) : ce qui est pressé pendant qu'une question arrive ne touche jamais la suivante.
 - **La bille** (`roll`) ne bouge que si on appuie ou si on penche : le temps de lire la consigne ne coûte rien.

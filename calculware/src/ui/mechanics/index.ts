@@ -84,6 +84,19 @@ import { Rescue } from "./rescue.ts";
 import { Ride } from "./ride.ts";
 import { Share } from "./share.ts";
 import { Tug } from "./tug.ts";
+import { Axle } from "./axle.ts";
+import { Bag } from "./bag.ts";
+import { Bet } from "./bet.ts";
+import { Cube } from "./cube.ts";
+import { Flip } from "./flip.ts";
+import { Grow } from "./grow.ts";
+import { Hoist } from "./hoist.ts";
+import { Rain } from "./rain.ts";
+import { Ray } from "./ray.ts";
+import { Streak } from "./streak.ts";
+import { Swivel } from "./swivel.ts";
+import { Tear } from "./tear.ts";
+import { Wheel } from "./wheel.ts";
 import { Unload } from "./unload.ts";
 import { Zoom } from "./zoom.ts";
 
@@ -94,6 +107,7 @@ const GESTURES: Record<MechanicType, new (d: Deps) => Mechanic> = {
   sling: Sling, roll: Roll, stack: Stack, knock: Knock, balance: Balance, crane: Crane, pull: Pull, rope: Rope, catapult: Catapult,
   fish: Fish, cannon: Cannon, maze: Maze, scratch: Scratch, memory: Memory, shell: Shell, combo: Combo, abacus: Abacus, stamp: Stamp, trace: Trace, snake: Snake, flap: Flap, bump: Bump, kick: Kick, dart: Dart, vacuum: Vacuum, rails: Rails, crank: Crank, search: Search, cross: Cross, invaders: Invaders, orbit: Orbit, land: Land, laser: Laser, chute: Chute, dig: Dig, lasso: Lasso, swing: Swing, photo: Photo, steps: Steps, shake: Shake, pour: Pour, pinch: Pinch, level: Level, duo: Duo, thumbs: Thumbs, scroll: Scroll,
   rescue: Rescue, hammer: Hammer, curling: Curling, bridge: Bridge, lap: Lap, pivot: Pivot, leveler: Leveler, ride: Ride, lift: Lift, share: Share, frame: Frame, mirror: Mirror, zoom: Zoom, glide: Glide, mix: Mix, beat: Beat, flash: Flash, pilot: Pilot, unload: Unload, tug: Tug,
+  wheel: Wheel, bag: Bag, cube: Cube, flip: Flip, streak: Streak, bet: Bet, axle: Axle, rain: Rain, hoist: Hoist, grow: Grow, swivel: Swivel, ray: Ray, tear: Tear,
 };
 export const createMechanic = (d: Deps): Mechanic => new GESTURES[d.view.microgame.mechanic_type](d);
 export type { Deps, Mechanic };

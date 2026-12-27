@@ -19,7 +19,7 @@ import { stall } from "../ui/screens/hub.ts";
 import { play } from "../ui/screens/play.ts";
 import { Tilt } from "../ui/tilt.ts";
 
-const NEW: Mechanic[] = ["rescue","hammer","curling","bridge","lap","pivot","leveler","ride","lift","share","frame","mirror","zoom","glide","mix","beat","flash","pilot","unload","tug"];
+const NEW: Mechanic[] = ["rescue","hammer","curling","bridge","lap","pivot","leveler","ride","lift","share","frame","mirror","zoom","glide","mix","beat","flash","pilot","unload","tug","wheel","bag","cube","flip","streak","bet","axle","rain","hoist","grow","swivel","ray","tear"];
 /** Tempo au plus fort du jeu. */
 const FULL = 1.6;
 

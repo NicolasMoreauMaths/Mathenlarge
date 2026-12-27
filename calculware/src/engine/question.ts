@@ -28,8 +28,8 @@ export const itemCount = (mg: Microgame, params: Record<string, unknown>): numbe
 /** Enlève des étiquettes d'une question trop chargée. Il reste toujours de quoi répondre, et de quoi se tromper. */
 export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, depth: number, rules: Rules): Record<string, unknown> {
   const rule = mg.validator_rule, { params } = preset;
-  // Tir à la corde : enlever un tireur changerait l'équilibre. En rythme : la suite des nombres ne se troue pas.
-  if (mg.mechanic_type === "tug" || mg.mechanic_type === "beat") return params;
+  // Tir à la corde : enlever un tireur changerait l'équilibre. En rythme : la suite des nombres ne se troue pas. Un dé garde toutes ses faces.
+  if (["tug", "beat", "flip"].includes(mg.mechanic_type)) return params;
   if (!("over" in rule) || rule.check === "pick_one" || "row" in mg.view) return params;
   const spec = mg.param_schema.fields[rule.over]!;
   // Une liste dessinée sur la figure (carte, diagramme) ne se coupe pas.

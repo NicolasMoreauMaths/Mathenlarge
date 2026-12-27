@@ -144,6 +144,19 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("pilot"), hero: Art, trail: Color, map: Color, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("unload"), box: Art, weight: Art, ground: Color, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("tug"), puller: Art, left: Color, right: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("wheel"), prize: Art, win: Color, lose: Color, rim: Color, stand: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("bag"), win: Color, lose: Color, cloth: Color, string: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("cube"), sticker: Art, die: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("flip"), back: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("streak"), board: Color, first: Color, second: Color, chosen: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("bet"), chip: Art, win: Color, lose: Color, cloth: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("axle"), win: Color, lose: Color, stand: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("rain"), win: Color, lose: Color, wall: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("hoist"), flag: Art, mast: Color, sea: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("grow"), sail: Color, image: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("swivel"), hero: Art, ground: Color, trail: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("ray"), hero: Art, beam: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("tear"), item: Art, paper: Color, gone: Color, tint: Color }),
 ]);
 export type Skin = z.infer<typeof Skin>;
 export type SkinOf<M extends (typeof MECHANICS)[number]> = Extract<Skin, { mechanic_type: M }>;

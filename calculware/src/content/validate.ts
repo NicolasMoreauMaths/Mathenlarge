@@ -173,6 +173,16 @@ function checkCount(mg: Microgame, n: number, env: Env, err: Say): void {
     const [from, min, max] = [evaluate(v.from, env), evaluate(v.min, env), evaluate(v.max, env)];
     if (n < min || n > max || from < min || from > max || max - min > 12) err("view", `de ${from} à ${n} : l'immeuble va de ${min} à ${max}`);
     if (n === from) err("expected", "la cabine est déjà au bon étage");
+  } else if (v.mechanic_type === "bag") {
+    const a = evaluate(v.a, env), b = evaluate(v.b, env);
+    if (a < 1 || a + b > 14 || !Number.isInteger(n) || n < 1 || n > b || n > 7) err("view", `sortir ${n} boules sur ${b} (sac de ${a + b}) : 14 boules et 7 sorties au plus`);
+  } else if (v.mechanic_type === "cube") {
+    if (!Number.isInteger(n) || n < 1 || n > 6) err("expected", `${n} faces : un dé en a 6`);
+  } else if (v.mechanic_type === "streak") {
+    if (!Number.isInteger(n) || n < 1 || n > v.size) err("expected", `aucune somme n'apparaît ${n} fois`);
+  } else if (v.mechanic_type === "tear") {
+    const a = evaluate(v.a, env);
+    if (a < 3 || a > 12 || !Number.isInteger(n) || n < 1 || n >= a) err("expected", `${n} coupons sur ${a} : hors de la bande`);
   } else if (v.mechanic_type === "frame") {
     const [rows, cols] = [evaluate(v.rows, env), evaluate(v.cols, env)];
     let ways = 0;

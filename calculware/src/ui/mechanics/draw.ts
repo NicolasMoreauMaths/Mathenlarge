@@ -23,3 +23,15 @@ export const grip = (x: number, y: number, r: number, axis: "x" | "y" | "turn") 
 };
 export const tickMark = (x: number, y: number, size: number) => place("coche", x, y, size);
 export const defs = (s: string) => `<defs>${s}</defs>`;
+/** Une part de disque. Les angles se comptent en tours, depuis le haut, dans le sens des aiguilles d'une montre. */
+export const wedge = (cx: number, cy: number, r: number, from: number, to: number): string => {
+  if (to - from >= 1 - 1e-9) return `M${cx - r} ${cy}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+  const p = (t: number) => `${(cx + Math.sin(t * 2 * Math.PI) * r).toFixed(1)} ${(cy - Math.cos(t * 2 * Math.PI) * r).toFixed(1)}`;
+  return `M${cx} ${cy}L${p(from)}A${r} ${r} 0 ${to - from > 0.5 ? 1 : 0} 1 ${p(to)}Z`;
+};
+/** Une roue de loterie : « a » secteurs gagnants, côte à côte, sur « b ». */
+export const lotteryWheel = (cx: number, cy: number, r: number, a: number, b: number, win: string, lose: string, turn = 0): string => {
+  let out = `<circle cx="${cx}" cy="${cy + r * 0.07}" r="${r * 1.06}" fill="${INK}"/><g transform="rotate(${turn * 360} ${cx} ${cy})">`;
+  for (let i = 0; i < b; i++) out += `<path d="${wedge(cx, cy, r, i / b, (i + 1) / b)}" fill="${i < a ? win : lose}" ${ink(Math.min(5, r * 0.06))}/>`;
+  return `${out}</g><circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="#fff" ${ink(Math.min(5, r * 0.06))}/>`;
+};
