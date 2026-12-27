@@ -30,7 +30,7 @@ npm run check                  # validation + typage + tests
 | `decor.json` | nom du café, sols, murs, comptoirs, mobilier (gratuits) et objets : prix (`price`) et bonus permanents (`effect`, `more_effects`) |
 | `radio.json` | stations : nom, style, fichier de `sons/radio/`, crédit |
 | `events.json` | évènements (météo, pannes, pénurie…) |
-| `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications. `calculator: false` : calcul mental ou posé, sans calculatrice |
+| `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications. `calculator: false` : calcul mental ou posé, sans calculatrice. `only` : la question n'est posée que pour ces valeurs (10, 20, 25 ou 50 % en 6e/5e) |
 | `achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `glossary.json` | lexique : chaque mot de spécialité, avec un exemple |
 | `guide.json` | conseils de Tante Odette : le jour (`day`) ou l'étape du chemin (`after`), ce qu'ils montrent et le geste attendu (`until`). `replaces` : conseil propre à un kiosque, à la place du conseil commun. `lock` : le reste de l'écran attend ce geste |

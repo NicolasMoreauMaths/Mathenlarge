@@ -75,6 +75,7 @@ export function chooseAudit(state: RunState, c: AuditContext): { filled: FilledA
     const data = facts(state, c, audit.focus);
     // Une donnée nulle ou négative (stock vide, vente à perte, caisse à découvert) rendrait la question absurde : on passe à la suivante.
     if (!data || audit.givens.some((g) => !(round(data.facts[g.fact], g.decimals) > 0))) continue;
+    if (Object.entries(audit.only ?? {}).some(([fact, values]) => !values!.includes(data.facts[fact as keyof Facts]))) continue;
     try {
       const filled = fillAudit(audit, data.facts, data.names);
       if (filled.answer.value > 0) return { filled, alert: !milestone };

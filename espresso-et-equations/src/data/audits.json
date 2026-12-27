@@ -59,7 +59,26 @@
       "terms": ["rupture_stock", "lot"], "reward": { "cash": 10, "reputation": 2 }
     },
     {
-      "id": "part_gaspillee", "title": "La poubelle déborde", "notion": "Calculer un pourcentage", "min_level": 1,
+      "id": "gaspillage_cinq_jours", "title": "La poubelle déborde", "notion": "Multiplication et proportionnalité", "min_level": 1,
+      "trigger": { "type": "indicator", "indicator": "waste_percent", "op": "above", "value": 20 }, "focus": "most_wasted",
+      "givens": [
+        { "key": "jete", "fact": "wasted_cost", "label": "Ingrédients jetés aujourd'hui", "unit": "€", "decimals": 0 }
+      ],
+      "params": { "jours": 5 },
+      "situation": "Aujourd'hui, tu as jeté {jete} € d'ingrédients. Ce qui part le plus à la poubelle : {ingredient_name}.",
+      "question": "Si tu en jetais autant chaque jour, combien d'euros perdrais-tu en {jours} jours ?",
+      "answer": { "calc": "jete * jours", "unit": "€", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [
+        { "calc": "jete + jours", "feedback": "Tu as ajouté des euros et des jours. Chaque jour, c'est la même somme qui part à la poubelle : elle se répète {jours} fois." },
+        { "calc": "jete * (jours - 1)", "feedback": "Il manque une journée : la somme jetée se répète pendant {jours} jours." }
+      ],
+      "hint": "Imagine la poubelle au bout d'un jour, puis de deux jours. Qu'est-ce qui se répète chaque jour ?",
+      "explanation": ["Chaque jour, tu perds {jete} €. En {jours} jours : {jours} × {jete} = {= jete * jours | 0} €.", "Pour en jeter moins, commande de plus petites quantités des produits qui se gardent peu de temps."],
+      "calculator": false,
+      "terms": ["gaspillage", "peremption"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "part_gaspillee", "title": "La poubelle déborde", "notion": "Calculer un pourcentage", "min_level": 2,
       "trigger": { "type": "indicator", "indicator": "waste_percent", "op": "above", "value": 20 }, "focus": "most_wasted",
       "givens": [
         { "key": "utilise", "fact": "used_cost", "label": "Ingrédients utilisés", "unit": "€", "decimals": 0 },
@@ -289,17 +308,18 @@
     {
       "id": "clients_en_plus", "title": "Un achat qui attire", "notion": "Appliquer un pourcentage", "min_level": 1,
       "trigger": { "type": "milestone" }, "focus": "none",
+      "only": { "upgrade_customers_percent": [10, 20, 25, 50] },
       "givens": [
-        { "key": "clients", "fact": "customers", "label": "Clients venus aujourd'hui", "unit": "clients", "decimals": 0 },
+        { "key": "clients", "fact": "customers", "label": "Clients venus aujourd'hui, environ", "unit": "clients", "decimals": -1 },
         { "key": "hausse", "fact": "upgrade_customers_percent", "label": "Clients en plus", "unit": "%", "decimals": 0 }
       ],
       "params": {},
-      "situation": "Tu regardes un achat possible : « {upgrade_name} ». Il attirerait {hausse} % de clients en plus. Aujourd'hui, {clients} clients sont venus.",
-      "question": "Combien de clients de plus viendraient dans une journée comme celle-ci ? Arrondis à l'unité.",
+      "situation": "Tu regardes un achat possible : « {upgrade_name} ». Il attirerait {hausse} % de clients en plus. Aujourd'hui, environ {clients} clients sont venus.",
+      "question": "Combien de clients de plus viendraient dans une journée comme celle-ci ?",
       "answer": { "calc": "clients * hausse / 100", "unit": "clients", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
-      "mistakes": [{ "calc": "clients * (100 + hausse) / 100", "feedback": "C'est le nombre total de clients. On cherche seulement ceux qui viennent en plus." }],
-      "hint": "Commence par chercher 10 % de tes clients. Comment passer ensuite à {hausse} % ?",
-      "explanation": ["{hausse} % de {clients} clients : {clients} × {hausse} ÷ 100 = {= clients * hausse / 100 | 2}.", "À l'unité près, cela fait {= clients * hausse / 100 | 0} clients de plus."],
+      "mistakes": [{ "calc": "clients * (100 + hausse) / 100", "feedback": "C'est le nombre total de clients. On cherche seulement ceux qui viennent en plus." }, { "calc": "hausse", "feedback": "{hausse} %, ce n'est pas {hausse} clients : c'est {hausse} clients en plus pour 100 clients. Et toi, tu en as eu environ {clients}." }],
+      "hint": "Que veut dire « {hausse} % », mot à mot ? Imagine d'abord ce que cela donnerait avec 100 clients, puis pense à ton café.",
+      "explanation": ["{hausse} % veut dire {hausse} pour 100. Pour 100 clients, {hausse} viendraient en plus, donc pour 10 clients, dix fois moins : {= hausse / 10 | 1}.", "{clients} clients, c'est {= clients / 10 | 0} fois 10 clients : {= clients / 10 | 0} × {= hausse / 10 | 1} = {= clients * hausse / 100 | 1} clients de plus."],
       "calculator": false,
       "terms": ["investissement"], "reward": { "cash": 10, "reputation": 2 }
     },
