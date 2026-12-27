@@ -3235,6 +3235,15 @@
     }));
     // Retour par la flèche du navigateur : la page gardée en mémoire est remise à jour
     window.addEventListener('pageshow', (e) => { if (e.persisted) dessinerAteliers(); });
+    // Jeu ouvert dans une autre fenêtre ou une appli : l'accueil, resté ouvert derrière, se remet dans l'ordre au retour
+    const remettreEnOrdre = () => {
+        if (document.hidden) return;
+        const voulu = mlAteliers.pour(mlClasse.actuelle()).map(x => x.atelier.url + x.repris).join();
+        const affiche = [...atListe.querySelectorAll('.at-carte')].map(c => c.getAttribute('href') + !!c.querySelector('.repris')).join();
+        if (affiche && voulu !== affiche) dessinerAteliers();
+    };
+    document.addEventListener('visibilitychange', remettreEnOrdre);
+    ['focus', 'storage'].forEach(type => window.addEventListener(type, remettreEnOrdre));
     window.addEventListener('resize', majFleches);
     atFleches.addEventListener('click', (e) => {
         const b = e.target.closest('.at-fleche');
