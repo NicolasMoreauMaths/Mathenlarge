@@ -79,6 +79,9 @@ Le jeu garde son dessin simple, sans ces effets, dans trois cas : l'appareil n'a
 ou le joueur a décoché « Lumières, ombres et météo » dans les réglages.
 La lampe de poche suit la souris, ou le regard du détective au clavier et au doigt. Touche F ou bouton en haut à droite pour l'éteindre.
 
+Chaque passage entre deux lieux a sa veilleuse et deux flèches dorées (`#arrows` dans `world/view.ts`), plus vives tant que le lieu d'en face n'est pas visité.
+De près, ou sous la souris, une étiquette dit où il mène (`ways` dans `world/walk.ts`) ; on peut la toucher pour y aller. Aucun passage n'est jamais verrouillé.
+
 ## Les règles
 
 - **Confronter** : présenter une preuve **et** taper la valeur calculée. Une valeur illisible, une mauvaise unité ou un essai

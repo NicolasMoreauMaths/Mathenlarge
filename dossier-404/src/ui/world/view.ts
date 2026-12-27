@@ -16,6 +16,8 @@ import type { Light } from "./ambience.ts";
 export type Mark = "new" | "talk" | "done";
 export type Frame = { seconds: number; near: Target | null; glint: (o: RoomObject) => boolean; mark: (suspectId: string) => Mark; visited: (roomId: string) => boolean; calm: boolean; zoom: number; /** part de la largeur cachée par un panneau à droite */ shift: number; /** part de la hauteur cachée par un panneau en bas */ lift: number; /** lampe éteinte par le joueur */ off: (o: RoomObject) => boolean; /** lumières, ombres et météo */ effects: boolean; /** lampe de poche : direction visée, ou null */ torch: number | null };
 type Thing = { kind: string; x: number; y: number; w: number; h: number };
+/** Un passage entre deux lieux : sa case, les deux lieux, et son sens (upright : on le franchit du nord au sud) */
+export type Way = { x: number; y: number; rooms: [string, string]; upright: boolean };
 const { sheet, fixtures } = content.sprites, FACE = 96; // points par case dans les textures
 
 const MARGIN = 2, LIGHT = 14; // cases de vide autour du plan ; points de la carte de lumière par case
@@ -49,10 +51,13 @@ export class View {
   #time = 0;
   readonly #mood: Mood;
   #zoom = 1;
+  /** Les passages du plan, une fois chacun */
+  readonly ways: Way[] = [];
 
   constructor(canvas: HTMLCanvasElement, c: Plan) {
     this.canvas = canvas; this.#c = this.#screen = canvas.getContext("2d", { alpha: false })!; this.#case = c; this.#mood = content.moods[c.ambience.mood]!;
     this.#size = { w: Math.max(...c.rooms.map((r) => r.x + r.w)) + 1, h: Math.max(...c.rooms.map((r) => r.y + r.h)) + 1 };
+    for (const r of c.rooms) for (const d of r.doors) if (!this.ways.some((w) => w.x === d.x && w.y === d.y)) this.ways.push({ x: d.x, y: d.y, rooms: [r.id, d.to_room_id], upright: !!this.#roomAt(d.x, d.y - 1) });
     this.resize();
   }
   /** Molette ou pincement ; 1 : la vue normale */
@@ -119,7 +124,7 @@ export class View {
       const fall = (x: number, y: number, w: number, h: number, dx: number, dy: number, a: number) => { const g = c.createLinearGradient(dx < 0 ? x + w : x, y, dx < 0 ? x + w + dx : x + dx, y + dy); g.addColorStop(0, `rgba(8,5,10,${a})`); g.addColorStop(1, "rgba(8,5,10,0)"); p.rect(x, y, w, h, g); };
       if (!r.outdoor) { fall(r.x, r.y, r.w, 0.7, 0, 0.7, 0.5); fall(r.x, r.y, 0.4, r.h, 0.4, 0, 0.4); fall(r.x + r.w - 0.3, r.y, 0.3, r.h, -0.3, 0, 0.3); }
       for (const o of [...r.decor, ...r.objects.filter((o) => !o.solid)]) this.#put(c, o);
-      for (const d of r.doors) { this.#tile(c, `textures/${fixtures.sill}`, d.x, d.y, 1, 1); p.rect(d.x, d.y, 1, 1, "rgba(20,10,14,.38)"); }
+      for (const d of r.doors) { this.#tile(c, `textures/${fixtures.sill}`, d.x, d.y, 1, 1); p.rect(d.x, d.y, 1, 1, "rgba(20,10,14,.2)"); }
     }
   }
   /** Répète une texture sur un rectangle */
@@ -166,6 +171,17 @@ export class View {
     const over = (o: RoomObject, rise: number) => m.x >= o.x && m.x < o.x + o.w && m.y >= o.y - rise && m.y < o.y + o.h;
     const hit = objects.find((o) => o.solid && over(o, 0)) ?? objects.find((o) => o.solid && over(o, 0.9)) ?? objects.find((o) => onWall(o.kind) && over({ ...o, y: o.y - 1 }, 0)) ?? null;
     return hit && { kind: "object", id: hit.id };
+  }
+
+  /** Le passage sous le pointeur. La zone déborde de la case : le cadre, le mur au-dessus, un peu de sol de chaque côté. */
+  pickWay(px: number, py: number): Way | null {
+    const m = this.toMap(px, py);
+    return this.ways.find((d) => m.x >= d.x - 0.35 && m.x < d.x + 1.35 && m.y >= d.y - (d.upright ? 0.8 : 0.5) && m.y < d.y + 1.35) ?? null;
+  }
+  /** De quel côté du passage se trouve ce lieu : le pas à faire pour y entrer depuis la case du passage */
+  side(d: Way, roomId: string): { x: number; y: number } {
+    const r = this.#case.rooms.find((x) => x.id === roomId)!;
+    return d.upright ? { x: 0, y: r.y > d.y ? 1 : -1 } : { x: r.x > d.x ? 1 : -1, y: 0 };
   }
 
   #follow(scene: Scene, f: Frame): void {
@@ -224,6 +240,7 @@ export class View {
       this.#weather(scene, p, t);
       if (!f.calm) this.#dust(p, scene, t);
     }
+    this.#arrows(p, scene, f, t);
     for (const r of this.#case.rooms) if (r.id === scene.room_id) for (const x of r.objects) if (f.glint(x)) this.#glint(p, x, t);
     for (const s of scene.suspects) if ((this.#reveal.get(s.room_id) ?? 0) > 0.4 && s.room_id === scene.room_id) this.#bubble(p, s.x, s.y - 1.5 + (f.calm ? 0 : Math.sin(t * 2 + s.x) * 0.03), f.mark(s.id));
   }
@@ -247,6 +264,26 @@ export class View {
     if (near.kind === "suspect") { const s = scene.suspects.find((x) => x.id === near.id)!; c.strokeStyle = "#ffcf7a"; c.lineWidth = 0.05; c.beginPath(); c.ellipse(s.x, s.y + 0.22, 0.4, 0.19, 0, 0, 7); c.stroke(); }
     else { const o = this.#case.rooms.flatMap((r) => r.objects).find((x) => x.id === near.id)!; if (onWall(o.kind)) p.frame(o.x + 0.02, o.y - 0.97, o.w - 0.04, 0.86, "#ffcf7a", 0.05, 0.06); else p.frame(o.x - 0.04, o.y - 0.04, o.w + 0.08, o.h + 0.08, "#ffcf7a", 0.06, 0.12); }
     c.restore();
+  }
+  /** Le souffle lent de la veilleuse d'un passage, de 0 à 1 */
+  #breath(d: Way, t: number, calm: boolean): number { return calm ? 0.6 : (Math.sin(t * 2.1 + d.x + d.y) + 1) / 2; }
+  /** Deux chevrons dorés sur le seuil de chaque passage du lieu où l'on est : ils montrent par où l'on sort.
+   *  Ils brillent plus fort tant que le lieu d'en face n'a pas été visité. */
+  #arrows(p: Pen, scene: Scene, f: Frame, t: number): void {
+    const { c } = p;
+    for (const d of this.ways) {
+      if (!d.rooms.includes(scene.room_id) || (this.#reveal.get(scene.room_id) ?? 0) < 0.5) continue;
+      const to = d.rooms.find((id) => id !== scene.room_id)!, out = this.side(d, to), k = this.#breath(d, t, f.calm), fresh = !f.visited(to);
+      // les chevrons s'effacent sous les pieds de celui qui passe : il marche dessus, pas dessous
+      const under = Math.min(1, Math.max(0, Math.min(...[scene.player, ...scene.suspects].map((a) => Math.hypot(a.x - d.x - 0.5, a.y - 0.4 - d.y - 0.5))) - 0.6) * 2);
+      if (!under) continue;
+      c.save(); c.globalAlpha = (fresh ? 0.62 + k * 0.38 : 0.4 + k * 0.25) * under; c.shadowColor = "#ffb450"; c.shadowBlur = (fresh ? 12 : 7) * this.#dpr;
+      for (const i of [0, 1]) {
+        const s = -0.2 + i * 0.3 + (f.calm ? 0 : k * 0.07), x = d.x + 0.5 + out.x * s, y = d.y + 0.5 + out.y * s, a = 0.21, b = 0.13;
+        p.line([x - out.y * a - out.x * b, y - out.x * a - out.y * b, x + out.x * b, y + out.y * b, x + out.y * a - out.x * b, y + out.x * a - out.y * b], i ? "#ffe2a6" : "#ffcf7a", 0.075);
+      }
+      c.restore();
+    }
   }
   #glint(p: Pen, o: RoomObject, t: number): void {
     const x = o.x + o.w / 2, y = o.y - (o.solid ? 0.35 : -0.3), { c } = p;
@@ -284,6 +321,11 @@ export class View {
       }
       if (!r.outdoor) for (let i = 0, n = Math.max(1, Math.round(r.w / 8)); i < n; i++) lights.push({ x: r.x + (r.w * (i + 0.5)) / n, y: r.y + r.h * 0.45, r: Math.max(6, r.w * 0.75), color: [1, 0.72, 0.42], a: 0.42, skip: 9 });
     }
+    // Une veilleuse chaude dans chaque passage : sa lumière s'étale sur le sol des deux côtés
+    for (const d of this.ways) {
+      const v = Math.max(...d.rooms.map((id) => this.#reveal.get(id) ?? 0)), k = 0.82 + this.#breath(d, t, f.calm) * 0.3;
+      if (v > 0.2) lights.push({ x: d.x + 0.5, y: d.y + 0.5, r: 3.4, color: [1, 0.72, 0.4], a: 1.15 * k * Math.min(1, v + 0.25), skip: 0.05, bulb: 0.3 * k * v });
+    }
     const me = scene.player;
     if (f.torch !== null) lights.push({ x: me.x + Math.cos(f.torch) * 0.2, y: me.y - 0.15 + Math.sin(f.torch) * 0.2, r: 8.5, color: [1, 0.93, 0.76], a: 1.5, skip: 0.45, dir: f.torch, cone: 0.86 });
     lights.push({ x: me.x, y: me.y - 0.2, r: 3, color: [1, 0.82, 0.58], a: f.torch === null ? 0.75 : 0.5, skip: 0.6 });
@@ -315,6 +357,8 @@ export class View {
       for (const x of [...r.objects.filter((x) => !f.off(x)), ...this.#sconces.filter((x) => inside(x, r))]) { const g = content.lights[x.kind]; if (g) glow(x.x + x.w / 2, x.y + x.h - 0.4 - g.height, g.radius, rgb(g.color), 0.85 * (g.flicker && !f.calm ? 0.86 + Math.sin(t * 9 + x.x) * 0.06 + Math.sin(t * 23) * 0.05 : 1)); }
       c.restore();
     }
+    for (const d of this.ways) { const v = Math.max(...d.rooms.map((id) => this.#reveal.get(id) ?? 0)); if (v > 0.2) { c.globalAlpha = Math.min(1, v + 0.2); glow(d.x + 0.5, d.y + 0.5, 1.9, "255,196,120", 0.62 + this.#breath(d, t, f.calm) * 0.22); } }
+    c.globalAlpha = 1;
     glow(scene.player.x, scene.player.y - 0.4, 3, "255,214,150", 0.5);
     const m = this.#c;
     m.save(); m.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0); m.globalCompositeOperation = "multiply"; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = "high"; m.drawImage(L, 0, 0, w, h, 0, 0, (w / LIGHT) * o.k, (h / LIGHT) * o.k); m.restore();
