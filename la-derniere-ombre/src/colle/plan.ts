@@ -57,6 +57,8 @@ export const TABLES = [[-10.6, -.4], [-8.5, -.4], [-6.4, -.4], [-10.6, 1.3], [-8
 export const FOUILLES: Record<NomLieu, readonly [number, number, number]> = { classe: [-10.4, 1.6, -3.9], cantine: [-12.6, 1.1, -26.9], gymnase: [-27.5, 1, -38.3], profs: [5.3, .7, -17.2], cdi: [13.3, 1.4, -31.3] };
 export const AUTRES = ["cantine", "gymnase", "profs", "cdi"] as const;
 
+/** La pièce où il faut aller, marquée sur le plan du carnet. */
+export const BUTS: Partial<Record<Etape, NomPiece>> = { punition: "classe", trousses: "labo", cache2: "gymnase", sac: "reserve", profs: "profs", notice: "profs", cache3: "cdi", duel: "hall", compter: "hall", dessin: "classe", fin: "classe" };
 /** Où l'on reprend, étape par étape : x, z, cap (0 : on regarde vers le fond). */
 export const REPRISES: Record<Etape, readonly [number, number, number]> = {
   billet: [-8.5, 3.9, 0], punition: [-8.5, 2.2, 0], cache1: [-5.6, .45, -1.57], trousses: [0, -11.6, 0], cache2: [-3.6, -15.2, -1.57], sac: [-21.5, -24.4, 0], profs: [-20, -31.4, -1.57], notice: [3.4, -19, 0], cache3: [5.4, -30.6, -1.4], duel: [5.6, -31.3, 1.4],

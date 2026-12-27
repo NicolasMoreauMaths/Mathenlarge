@@ -4,11 +4,11 @@ import { images, objet } from "../monde/modeles.ts";
 import { Chantier, GRAS, MAIN, borne, doux, lueur, toile, v } from "../monde/outils.ts";
 import { traits, peindre, griser, POSES } from "./dessin.ts";
 import type { P2 } from "./dessin.ts";
-import { CENT, CRAIES, ESSAIS, chiffres, compteDe, peser, repondre } from "./enigmes.ts";
+import { CENT, CRAIES, ESSAIS, MANCHES, chiffres, compteDe, departCompte, peser, repondre } from "./enigmes.ts";
 import type { Compte, Couleur, Pesee, Tirage } from "./enigmes.ts";
 import { Ardoise } from "./malice.ts";
 import { ARMOIRE, BALANCE, COFFRE, DESSIN, DUEL, MURC, TABLEAU } from "./plan.ts";
-import { etiquetteSac } from "./textes.ts";
+import { COMPTE_MUR, etiquetteSac, reponseSecret } from "./textes.ts";
 
 const D = Math.PI / 2, BLANC = "#f6f4ea"; export const TEINTES: Record<Couleur, number> = { rouge: 0xd2362a, bleu: 0x2f6fd0, jaune: 0xf0bd2e, vert: 0x2f9a55, violet: 0x8a4ac0 };
 /** Un mot à la craie, sur un petit plan transparent. */
@@ -148,7 +148,7 @@ export class Secret extends Clavier {
   remettre(): void { this.essais = []; this.vitre.vider(); this.refuser(); }
   get nombre(): number { return Number(this.saisie); }
   /** Il répond à la craie, sur la vitre. */
-  proposer(x: number, fin: () => void): "grand" | "petit" | "juste" { this.essais.push(x); const n = this.essais.length, r = repondre(this.essais).r.at(-1)!; this.saisie = ""; this.appuyer("C"); this.vitre.ecrire(`${x} : ${r === "juste" ? "c'est ça." : `plus ${r}`}`, .05, .1 + (n - 1) * .142, .125, { vite: 1.5, fin, couleur: r === "juste" ? "#ffe08a" : undefined }); return r; }
+  proposer(x: number, fin: () => void): "grand" | "petit" | "juste" { this.essais.push(x); const n = this.essais.length, r = repondre(this.essais).r.at(-1)!; this.saisie = ""; this.appuyer("C"); this.vitre.ecrire(reponseSecret(r, x), .05, .1 + (n - 1) * .142, .125, { vite: 1.5, large: .82, fin, couleur: r === "juste" ? "#ffe08a" : undefined }); return r; }
   get reste(): number { return ESSAIS - this.essais.length; }
   prendreCle(): void { this.cle.visible = this.quoi.visible = false; }
   override image(dt: number): void { super.image(dt); this.vitre.image(dt); const k = this.portes[0]!.userData.k = (this.portes[0]!.userData.k as number ?? 0) + (this.ouvert - (this.portes[0]!.userData.k as number ?? 0)) * Math.min(1, dt * 3); this.portes.forEach((g, i) => { g.rotation.y = (i ? 1 : -1) * k * 1.9; }); this.vitre.objet.visible = k < .05; }
@@ -156,26 +156,27 @@ export class Secret extends Clavier {
 
 /* ── Le duel des craies ── */
 export class Duel extends Epreuve<Tirage> {
-  readonly cadre = { x: 0, y: .52, l: 2.45, h: 1.75 }; reste = CRAIES; choix = 0; private craies: THREE.Object3D[] = []; private vers: THREE.Vector3[] = []; private qui: (0 | 1 | 2)[] = []; pris = [0, 0]; change: (() => void) | null = null;
+  readonly cadre = { x: 0, y: .52, l: 2.45, h: 1.75 }; /** La manche en cours : 0, 1 ou 2. */ manche = 0; /** Ce que l'élève a laissé sur la table après chacun de ses tours. */ laisse: number[] = []; reste = CRAIES; choix = 0; private craies: THREE.Object3D[] = []; private vers: THREE.Vector3[] = []; private qui: (0 | 1 | 2)[] = []; pris = [0, 0]; change: (() => void) | null = null;
   constructor() { super(DUEL[0], DUEL[1], DUEL[2], 0); for (let i = 0; i < CRAIES; i++) { const o = objet("craie", 0, 0, 0, [1.7, 1.7, 1.7]); this.groupe.add(o); this.craies.push(o); this.vers.push(v(0, 0, 0)); this.cible(.106, .34, (i - 10) * .104, .1, .08, { i }); } this.plan = .05; }
   installer(): void { this.remettre(); }
-  remettre(): void { this.reste = CRAIES; this.choix = 0; this.pris = [0, 0]; this.qui = Array(CRAIES).fill(0); this.placer(); this.change?.(); }
-  private placer(): void { this.craies.forEach((_, i) => { const q = this.qui[i]!; if (!q) this.vers[i]!.set((i - 10) * .104, i >= this.reste - this.choix && i < this.reste ? .1 : 0, .05); }); }
+  get total(): number { return MANCHES[this.manche] ?? CRAIES; } /** La première craie de la rangée, qui reste au milieu de la table. */ private get a(): number { return Math.floor((CRAIES - this.total) / 2); }
+  remettre(): void { this.reste = this.total; this.laisse = []; this.craies.forEach((o, i) => { o.visible = i < this.total; }); this.choix = 0; this.pris = [0, 0]; this.qui = Array(CRAIES).fill(0); this.placer(); this.change?.(); }
+  private placer(): void { this.craies.forEach((_, i) => { const q = this.qui[i]!; if (!q) this.vers[i]!.set((i + this.a - 10) * .104, i >= this.reste - this.choix && i < this.reste ? .1 : 0, .05); }); }
   choisir(n: number): void { this.choix = Math.min(n, this.reste); this.placer(); this.quand.cran?.(); this.change?.(); }
-  override toucher(o: THREE.Object3D): void { const i = o.userData.i as number, n = this.reste - i; if (n >= 1 && n <= 3) this.choisir(n === this.choix ? 0 : n); }
+  override toucher(o: THREE.Object3D): void { const i = o.userData.i as number - this.a, n = this.reste - i; if (n >= 1 && n <= 3) this.choisir(n === this.choix ? 0 : n); }
   /** Les craies prises se rangent devant celui qui les a prises. */
-  prendre(n: number, qui: 1 | 2): void { for (let k = 0; k < n; k++) { const i = this.reste - 1 - k, j = this.pris[qui - 1]!++; this.qui[i] = qui; this.vers[i]!.set(qui === 1 ? -1 + j * .06 : 1 - j * .06, 0, qui === 1 ? .21 : -.2); } this.reste -= n; this.choix = 0; this.placer(); this.change?.(); }
+  prendre(n: number, qui: 1 | 2): void { for (let k = 0; k < n; k++) { const i = this.reste - 1 - k, j = this.pris[qui - 1]!++; this.qui[i] = qui; this.vers[i]!.set(qui === 1 ? -1 + j * .06 : 1 - j * .06, 0, qui === 1 ? .21 : -.2); } this.reste -= n; if (qui === 1) this.laisse.push(this.reste); this.choix = 0; this.placer(); this.change?.(); }
   override image(dt: number): void { this.craies.forEach((c, i) => { c.position.lerp(this.vers[i]!, Math.min(1, dt * 7)); c.rotation.x += ((this.qui[i] ? -D * .96 : 0) - c.rotation.x) * Math.min(1, dt * 6); if (this.qui[i]) c.position.y = Math.max(.02, c.position.y); }); }
 }
 
 /* ── À toi de compter ── */
 export class Compteur extends Epreuve<Tirage> {
-  readonly cadre = { x: 0, y: 0, l: 4.3, h: 1.6 }; ajout = 10; private c: Compte = { depart: 5 }; readonly mur = new Ardoise(4.2, 1.5, 260); occupe = false; frappe: ((n: number) => void) | null = null;
+  readonly cadre = { x: 0, y: 0, l: 4.3, h: 1.6 }; ajout = 10; private c: Compte = { depart: 8 }; readonly mur = new Ardoise(4.2, 1.5, 260); occupe = false; frappe: ((n: number) => void) | null = null;
   constructor() { super(MURC[0], MURC[1], MURC[2], 0); this.mur.ombre = true; this.groupe.add(this.mur.objet); this.cible(4.2, 1.5, 0, 0, .05, {}); }
   installer(t: Tirage): void { this.c = t.compte; this.ajout = 10; this.occupe = false; this.remettre(); }
-  remettre(): void { this.mur.vider(); this.occupe = false; this.mur.ecrire(`Je pars de ${this.c.depart}. J'arrive à ${CENT} ou plus.`, .15, .2, .2, { aussitot: true, large: 3.9 }); }
+  remettre(): void { this.mur.vider(); this.occupe = false; this.mur.ecrire(COMPTE_MUR[0], .15, .19, .19, { aussitot: true, large: 3.9 }); this.mur.ecrire(COMPTE_MUR[1], .15, .42, .19, { aussitot: true, large: 3.9 }); this.mur.ecrire(`${departCompte(this.c)}`, .15, .82, .3, { aussitot: true }); }
   regler(n: number): void { this.ajout = borne(Math.round(n), 1, 99); this.quand.cran?.(); }
   /** Les coups de craie, un par un. */
-  compter(fin: (n: number) => void): void { this.remettre(); this.occupe = true; const l = compteDe(this.c, this.ajout), larges: [number, number][] = []; let x = .15, y = .62; x += this.mur.ecrire(`${l[0]}`, x, y, .27, { vite: 2.2 }) + .02; l.slice(1).forEach((n, i) => { const der = i === l.length - 2; if (x > 3.6) { x = .6; y += .38; } larges.push([x, y]); const w = this.mur.ecrire(`, ${n}`, x, y, .27, { vite: 2, attend: .55, couleur: n >= CENT ? "#ffd98a" : undefined, fin: () => { this.frappe?.(i + 1); if (der) { this.occupe = false; fin(i + 1); } } }); x += w + .02; }); }
+  compter(fin: (n: number) => void): void { this.remettre(); this.occupe = true; const l = compteDe(this.c, this.ajout); let x = .15; const y = .82; x += this.mur.ecrire(`${l[0]}`, x, y, .3, { aussitot: true }) + .02; l.slice(1).forEach((n, i) => { const der = i === l.length - 2; const w = this.mur.ecrire(`, ${n}`, x, y, .3, { vite: 2, attend: .55, couleur: !der ? undefined : n === CENT ? "#ffd98a" : "#ffb3a2", fin: () => { this.frappe?.(i + 1); if (der) { this.occupe = false; fin(n); } } }); x += w + .02; }); }
   override image(dt: number): void { this.mur.image(dt); }
 }

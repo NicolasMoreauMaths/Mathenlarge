@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as E from "../src/colle/enigmes.ts";
 import { DEPARTS_SOLEIL, premier } from "../src/colle/enigmes.ts";
 import { agitation, bruitDe, cibles } from "../src/colle/reflexes.ts";
-import { aides, annonce, bilan, CACHETTES, indices, lignes, objectifs, papier, phrase, pourquoiVu, rateeTrousse, ratees, recouvert, regle, VUS } from "../src/colle/textes.ts";
+import { aides, annonce, bilan, CACHETTES, indices, lignes, objectifs, papier, phrase, pourquoiFaux, pourquoiVu, rateeCadenas, rateeCompter, rateeSecret, rateeTrousse, reponseSecret, ratees, recouvert, regle, VUS } from "../src/colle/textes.ts";
 import type { NomPapier } from "../src/colle/textes.ts";
 
 const hasard = (g: number) => () => (g = (g * 16807) % 2147483647) / 2147483647, N = 200, tous = Array.from({ length: N }, (_, i) => E.tirer(hasard(i * 7919 + 11))), CACHES: E.NomCache[] = [1, 2, 3];
@@ -36,7 +36,10 @@ test("le duel : laisser un multiple de 4 gagne toujours, et il profite de la moi
   const h = hasard(5); for (let i = 0; i < 100; i++) { let r = E.CRAIES; for (;;) { r -= r % 4; if (!r) break; const c = E.coup(h, r); assert.ok(c >= 1 && c <= 3 && c <= r); r -= c; assert.ok(r > 0); } }
   for (let r = 1; r < 22; r++) if (r % 4) assert.equal((r - E.coup(h, r)) % 4, 0);
 });
-test("à toi de compter : l'exemple donne de 24 à 31, et il y a toujours plusieurs réponses", () => { assert.deepEqual(E.solutions({ depart: 5 }), [24, 25, 26, 27, 28, 29, 30, 31]); assert.deepEqual(E.compteDe({ depart: 5 }, 24), [5, 29, 53, 77, 101]); for (const t of tous) assert.ok(E.solutions(t.compte).length >= 5); });
+test("à toi de compter : une seule réponse, qui tombe pile sur 100 au quatrième coup, même dans une partie commencée avant", () => {
+  assert.deepEqual(E.solutions({ depart: 12 }), [22]); assert.deepEqual(E.compteDe({ depart: 12 }, 22), [12, 34, 56, 78, 100]); for (const d of [3, 4, 5, 6, 7, 8]) assert.equal(E.solutions({ depart: d }).length, 1); for (const t of tous) assert.equal(E.solutions(t.compte).length, 1);
+  const t = { ...tous[0]!, compte: { depart: 12 } }; assert.match(rateeCompter(t, 25), /partais de 0/); assert.match(rateeCompter(t, 20), /manque 8/); assert.match(rateeCompter(t, 30), /32 de trop/);
+});
 test("les trois mots : seule la B12 en a exactement un faux, et un autre lieu va avec les trois", () => { assert.ok(E.motsBons([{ g: "ni", a: "cdi", b: "gymnase" }, { g: "ou", a: "cdi", b: "cantine" }, { g: "ou", a: "cantine", b: "classe" }])); assert.ok(E.TRIOS.length > 20); for (const t of tous) { assert.ok(E.motsBons(t.mots)); assert.deepEqual(E.LIEUX.filter((l) => E.faux(t.mots, l) === 1), ["classe"]); } });
 test("une partie abîmée est refusée", () => { for (const t of tous) assert.ok(E.tirageValide(JSON.parse(JSON.stringify(t)))); for (const x of [null, {}, { ...tous[0], fin: 21 }, { ...tous[0], lourde: 12 }, { ...tous[0], mots: [] }]) assert.ok(!E.tirageValide(x)); });
 test("les textes : tout est écrit, trois indices courts, aucune réponse dans les indices, personne n'est accordé", () => {
@@ -60,9 +63,15 @@ test("les réflexes : une main qui tient son téléphone ne s'entend pas, une ma
 
 test("quand il trouve l'élève : le tableau dit ce qui s'est passé et l'erreur probable, jamais la règle", () => {
   const D: E.Suite = { g: "double", a: 2, seuil: 100 }, G: E.Suite = { g: "grandit", a: 3, seuil: 100 }, M: E.Suite = { g: "moins", a: 60, pas: 9, seuil: 0 };
-  for (const s of [D, G, M]) for (let p = 1; p < 20; p++) for (const [r, c] of [["pres", 1], ["loin", -1], ["souffle", 2]] as const) { const t = pourquoiVu(r, s, p, c); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); assert.equal(t.includes("Ta prévision était juste"), p === E.arrivee(s)); }
-  assert.match(pourquoiVu("loin", D, E.piege(D)!, -1), /ajouté le même nombre/); assert.match(pourquoiVu("pres", G, E.piege(G)!, 1), /doublé/); assert.match(pourquoiVu("souffle", M, E.arrivee(M) - 1, 3), /dernier nombre/);
+  for (const s of [D, G, M]) for (const [r, c] of [["pres", 1], ["loin", -1], ["loin", 5]] as const) { const t = pourquoiVu(r, s, c); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); }
+  for (const s of [D, G, M]) for (let i = 0; i < E.arrivee(s); i++) for (const x of [-9, 3, 40, 77, 300]) { const mes = Array.from({ length: i }, (_, k) => E.nombre(s, 4 + k)); const t = pourquoiFaux(s, i, [...mes, x]); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); }
+  assert.match(pourquoiFaux(D, 0, [24]), /encore ajouté 8/); assert.match(pourquoiFaux(G, 0, [42]), /doublé/); assert.match(pourquoiFaux(M, 3, [24, 15, 6, 3]), /signe/); assert.match(pourquoiFaux(D, 1, [32, 62]), /seulement ce calcul/);
 });
 test("les trousses : ouvrir trop tôt est dit autrement que rater une déduction", () => {
   const p1 = { g: [0, 1, 2], d: [3, 4, 5], r: -1 as const }; assert.match(rateeTrousse([p1], 7), /trousse 8 n'était pas la bonne/); assert.match(rateeTrousse([p1], 1), /3 trousses pouvaient/); assert.match(rateeTrousse([], 1), /Sans pesée, 9/);
 });
+test("le carnet : la liste s'arrête quand il arrive, et une seule liste est juste", () => { for (const t of tous) for (const n of CACHES) { const s = t.caches[n].suite, N = E.arrivee(s), l = Array.from({ length: N }, (_, i) => E.nombre(s, 4 + i)); assert.equal(E.premierFaux(s, l), -1); assert.ok(E.arrive(s, l.at(-1)) && !E.arrive(s, l.at(-2))); assert.equal(E.premierFaux(s, [...l.slice(0, -1), l.at(-1)! + 1]), N - 1); } });
+test("le sac change après une erreur : le nombre de couleurs n'est plus le même", () => { const h = hasard(9); for (const t of tous) { let c = t.sac; for (let k = 0; k < 4; k++) { const a = E.autreSac(h, c); assert.notEqual(a.jetons.length, c.jetons.length); assert.ok(E.tirageValide({ ...t, sac: a })); c = a; } } });
+test("1, 2, 3, soleil : il compte de deux en deux, jamais premier au départ, avec de quoi avancer", () => { for (const d of DEPARTS_SOLEIL) { const t = { soleil: d }; let n = E.premierSoleil(t); assert.ok(n % 2 && !premier(n)); let libres = 0, stops = 0; for (let i = 0; i < 12; i++) { if (premier(n)) stops++; else libres++; n = E.suivantSoleil(n, t); assert.ok(n < 100); } assert.ok(libres >= 5 && stops >= 3, `${d} ${libres} ${stops}`); } });
+test("le nombre secret et le cadenas : les erreurs sont expliquées sans ambiguïté", () => { assert.equal(reponseSecret("grand", 50), "Plus grand que 50."); assert.match(rateeSecret([50, 60, 70, 80, 90, 95, 97]), /restait encore/); assert.match(rateeSecret([50, 60, 60, 80, 90, 95, 97]), /essai 60 n'avait éliminé aucun/); assert.match(rateeCadenas(20, 420), /deux fois/); assert.match(rateeCadenas(20, 21), /une seule paire/); assert.match(rateeCadenas(20, 190), /oublié 20/); });
+test("le duel : trois manches, chacune gagnable en laissant un multiple de 4", () => { for (const m of E.MANCHES) assert.ok(m % 4); });
