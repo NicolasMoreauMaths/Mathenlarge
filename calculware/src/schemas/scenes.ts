@@ -194,7 +194,6 @@ export const TextsFile = z.strictObject({
   booms: z.strictObject({ time_up: z.array(Text).min(1), wrong: z.array(Text).min(1) }),
   /** Fausses publicités de la farce du même nom. */
   ads: z.array(z.strictObject({ title: Text, text: Text, art: Art })).min(3),
-  credits: z.array(z.strictObject({ what: Text, by: Text, license: Text, url: z.url() })).min(1),
 });
 export type Texts = z.infer<typeof TextsFile>;
 export type Ad = Texts["ads"][number];

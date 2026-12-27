@@ -34,7 +34,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `effets.json` | étincelles, traînées lumineuses, emballement des points, `paliers` des flammes (part de l'objectif que rapporte la cordée) |
 | `audio.json` | fichiers des bruitages et des musiques, volumes, et qui joue quand (`moments`, `ambiances`) |
 | `sons.json` | petites notes jouées en plus des bruitages : chacune est une liste de notes |
-| `credits.json` | auteurs et licences des images, sons, musiques et police (affichés dans le menu) |
+| `credits.json` | auteurs et licences des images, sons, musiques et police (affichés sur `credits.html` : reporter tout ajout dans `credits-sources/cordee.txt`) |
 | `dessins/*.json` | visages des mathématiciens et des rivaux, icônes |
 
 La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`.

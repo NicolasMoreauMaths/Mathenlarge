@@ -279,7 +279,7 @@ function plan(){ if(Hors.type==='histoire') quitteNiveau(); if(enJeu) versAccuei
   HISTOIRE.chapitres.slice().reverse().forEach(function(C){ var ouvert=suivant&&suivant.ch===C||fait(C.niveaux[0]), fini=finiCh(C), et=C.id===8?ETAGE[5]:C.id===4?ETAGE[4]:C.id===3?ETAGE[1]:'';
     if(et) h+='<li class="hi-palier">'+et+'</li>';
     h+='<li class="'+(fini?'fini':ouvert?'ouvert':'ferme')+'"><b><small>Chapitre '+C.id+'</small>'+C.nom+'</b><span>'+C.but+'</span><div class="hi-fen">'+C.niveaux.map(function(N){ var f=fait(N), s=N===suivant; return '<button data-niveau="'+N.id+'" class="'+(f?'lit':s?'ici':'')+(N.epreuve?' ep':'')+'"'+(f||s?'':' disabled')+' aria-label="'+N.nom.replace(/"/g,'')+(f?' (réussi)':s?'':' (pas encore ouvert)')+'" title="'+N.nom+'"></button>'; }).join('')+'</div></li>'; });
-  h+='</ol><p class="hi-credits">Décors : kits 3D de Kenney (CC0). Personnages : « Adventurer » de Lisa Wischofsky, par DiceBear (CC BY 4.0).</p></div>';
+  h+='</ol></div>';
   montre(h,'plan',M.n===0?'orage':suivant?suivant.ch.fond:'fete'); var b=E.querySelector('.plein'); if(b) b.focus({preventScroll:true}); }
 function dessinCarnet(m){ return '<div class="dessin">'+dessin(m)+'</div>'; }
 function carnet(retour){ var ferme=H.actif&&!H.fini&&H.N&&H.N.epreuve, h='<div class="hi-carnet"><header><h2>Le carnet de Lou</h2><button class="bt" data-h="'+(retour?'fermeCarnet':'plan')+'">Fermer</button></header>';

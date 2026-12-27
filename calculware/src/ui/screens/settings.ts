@@ -58,8 +58,7 @@ export const settings = (app: App): Screen => {
         toggle("pranks", t("set.pranks"), t("set.pranks_help")), tilt()),
       group(t("set.display"), toggle("gimmicks", t("set.gimmicks"), t("set.gimmicks_help")), toggle("visual_aids", t("set.aids"), t("set.aids_help")),
         options("motion", t("set.motion"), [{ id: "system" as const, label: t("set.motion_system") }, { id: "on" as const, label: t("set.motion_on") }, { id: "off" as const, label: t("set.motion_off") }], s.reduced_motion, (reduced_motion) => set({ reduced_motion }))),
-      group(t("set.save"), app.storage.persistent ? null : h("p", { class: "warn" }, t("set.not_saved")), h("div", { class: "row left" }, app.button(t("tuto.title"), () => app.go(() => tutorial(app, () => settings(app))), {}), app.button(t("set.reset_keep"), () => reset(true), { cls: "quiet" }), app.button(t("set.reset_all"), () => reset(false), { cls: "quiet" })), done ? h("p", { role: "status" }, t("set.done")) : null),
-      group(t("set.credits"), h("ul", { class: "credits" }, ...texts.credits.map((c) => h("li", {}, h("b", {}, c.what), h("span", {}, c.by), h("a", { href: c.url, target: "_blank", rel: "noopener" }, c.license))))));
+      group(t("set.save"), app.storage.persistent ? null : h("p", { class: "warn" }, t("set.not_saved")), h("div", { class: "row left" }, app.button(t("tuto.title"), () => app.go(() => tutorial(app, () => settings(app))), {}), app.button(t("set.reset_keep"), () => reset(true), { cls: "quiet" }), app.button(t("set.reset_all"), () => reset(false), { cls: "quiet" })), done ? h("p", { role: "status" }, t("set.done")) : null));
   };
   render();
   return { theme: content.audio.screens.title, back, el: h("main", { class: "screen in-place settings" }, placeOf(app, "settings"), app.bar(t("set.title"), back, false), body) };

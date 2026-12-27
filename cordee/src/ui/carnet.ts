@@ -88,20 +88,12 @@ export function ouvrirMenu(): void {
     option(t("menu.vitesse"), "vitesse", !!profil.vite) + option(t("menu.guide"), "guide", profil.guide) + option(t("menu.definitions"), "definitions", !!profil.definitions) +
     (enJeu && cartesAnnotees() ? `<div class="encart legende">${t("jeu.reperes")}</div>` : "") +
     (run ? `<div class="encart sac">${htmlSac(run)}${run.classe ? " · " + nomClasse(run.classe) : ""}<br>${run.defi ? t("menu.defi") : `${t("menu.code", { code: run.code })}<br><small>${tt("menu.code_aide")}</small>`}</div>` : "") +
-    `<div class="fenetre-pied colonne">${b("passeport", `${D.icone("tampon")} ${t("passeport.titre")}`)}${b("regles", t("menu.regles"))}${run ? b("titre", t("menu.titre_garder")) + b("abandonner", t("menu.abandonner"), "fantome") : ""}` +
-    `<button class="lien" type="button" data-action="credits">${t("credits.titre")}</button></div>`, { garde: true });
+    `<div class="fenetre-pied colonne">${b("passeport", `${D.icone("tampon")} ${t("passeport.titre")}`)}${b("regles", t("menu.regles"))}${run ? b("titre", t("menu.titre_garder")) + b("abandonner", t("menu.abandonner"), "fantome") : ""}</div>`, { garde: true });
 }
 export function changerVolume(quoi: Reglage, n: number): void {
   if (n < 0 || n > NIVEAU_MAX) return;
   reglerNiveau(quoi, n); sauverProfil(); ouvrirMenu();
   if (quoi === "bruitages") son("select");
-}
-/** Les images, les musiques et les sons viennent d'artistes qui les partagent : on les cite tous */
-export function ouvrirCredits(): void {
-  const { sources } = M.contenu.credits, sortes = [...new Set(sources.map((s) => s.pour))];
-  ouvrir(`<h2>${t("credits.titre")}</h2><p>${tt("credits.texte")}</p>` + sortes.map((pour) => `<h3>${t("credits." + pour)}</h3><ul class="credits">${sources.filter((s) => s.pour === pour).map((s) =>
-    `<li><a href="${s.url}" target="_blank" rel="noopener">${s.titre}</a> — ${s.auteur} <small>${s.licence}</small></li>`).join("")}</ul>`).join("") +
-    `<div class="fenetre-pied"><button class="btn second" type="button" data-action="menu">${t("menu.titre")}</button></div>`);
 }
 export function demanderAbandon(): void {
   ouvrir(`<h2>${t("menu.abandon_titre")}</h2><p>${tt("menu.abandon_texte")}</p><div class="fenetre-pied"><button class="btn fantome" type="button" data-action="fermer">${t("menu.abandon_non")}</button>` +
