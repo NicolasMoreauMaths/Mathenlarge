@@ -1,0 +1,2 @@
+// le duel à trois moments : jauge au milieu, presque gagnée, presque perdue (lancé directement)
+export default async({p,photo,dodo})=>{for(const v of[0,.6,-.6]){if(!v){await p.evaluate(()=>{jeu.lancer(jeu.essaiDuel)});await p.waitForSelector('.bout',{timeout:20000});await dodo(900)}await p.evaluate(v=>document.querySelector('#repartie').style.setProperty('--p',v),v);await dodo(1100);await photo('jauge'+v)}await p.locator('.bout').first().click();await dodo(700);await photo('faute')}

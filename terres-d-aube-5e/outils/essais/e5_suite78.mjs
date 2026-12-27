@@ -1,0 +1,5 @@
+// de la carte de fin du chapitre 7 au début du chapitre 8
+export default async({p,photo,dodo})=>{await p.evaluate(()=>{const S=jeu.J.S;Object.assign(S,{prenom:'Lina',fille:true,familier:'flotin',chapitre:7,meche7:1,boite7:1,pierres7:1,mer7:2,cassette7:'berceuse',radio:1,grille:1,grand:1,boussole:1,dispute:2,aveu:1,nuit6:1,calme6:1,funi6:1,garde6:1,etape:'7_fin'});jeu.J.garder()});
+await p.reload();await p.waitForSelector('body.pret',{timeout:40000});await p.evaluate(()=>[...document.querySelectorAll('#titre button')].find(b=>b.offsetParent&&b.textContent.trim().startsWith('Reprendre'))?.click());await p.waitForSelector('.bilan_fin',{timeout:20000});await dodo(500);await photo('fin7');
+console.log('boutons',await p.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim()).join(' | ')));
+await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim()=='Chapitre 8')?.click());await dodo(6000);await photo('debut8');console.log(await p.evaluate(()=>jeu.J.S.etape+' '+jeu.M.ici+' ch '+jeu.J.S.chapitre+' nuit6 '+document.body.classList.contains('nuit6')))};

@@ -1,0 +1,29 @@
+// Une épreuve du chapitre 4, seule.  EP=barriere|bataille|foire|dormeur0..2|flocon|couverture|rythme|porte|cachette|filature
+const EP=process.env.EP||'barriere';
+const LIEU={barriere:['givrepic5',-10,-15],bataille:['givrepic5',9,-17.9],foire:['givrepic5',-6,10.9],flocon:['givre',-4.2,-12.4],couverture:['givre',-.6,1],rythme:['verriere',.4,-5.6],porte:['fonds',16.6,2.4],cachette:['m_ruine',2.2,5.2],filature:['verriere',.2,-6.4]};
+export default async({p,photo,dodo})=>{const base=EP.replace(/\d$/,''),k=+(EP.match(/\d$/)?.[0]||0),[l,x,y]=LIEU[base]||['givre',3,-9];
+ await p.evaluate(async([l,x,y,base,k,P])=>{const j=window.jeu,J=j.J;j.presse=+(P||0);J.S.prenom='Alex';J.S.fille=true;J.S.chapitre=4;document.querySelector('#titre').hidden=true;await J.entrer(l,[x,y],4);J.jouer(false);const m=await import('./moteur/'+base+'.js'),C=j.C4.C,M=j.M,e=M.e;let r;
+  if(base=='barriere')r=m.barriere(M,C.barriere);if(base=='bataille')r=m.bataille(M,C.bataille,{celeste:M.heros,enfants:['mila','oscar','anouk'].map(n=>{const a=e.vie.gens[n];a.occupe=true;return a})});if(base=='foire')r=m.foire(C.foire);
+  if(base=='dormeur'){const d=C.lieux.givre.dormeurs[k];M.heros.poser(d.ou[0]-1.3,d.ou[1]-.4);r=m.dormeur(M,C.dormeurs,{acteur:e.dormeurs[k],famille:d.famille,texte:C.dormeur_textes[k],eveiller:()=>e.dormeurs[k].eveiller(1500)})}
+  if(base=='flocon'){const f=e.vie.gens.flocon;f.occupe=true;r=m.flocon(M,C.flocon,{robot:f})}if(base=='couverture')r=m.couverture(C.couverture);if(base=='rythme')r=m.rythme(M,C.rythme,{acteur:e.tison});if(base=='porte')r=m.porte(C.porte);if(base=='cachette')r=m.cachette(C.cachette);
+  if(base=='filature'){e.tison.pierre=0;J.jouer(true);J.muet=true;r=m.filature(J,C.filature,C.lieux.verriere.route,{tison:e.tison})}
+  window.fini=null;r.then(v=>window.fini=['ok',v],x=>window.fini=['ERREUR',x.stack])},[l,x,y,base,k,process.env.PRESSE]);await dodo(1200);await photo('debut');let n=0;
+ // un tour de joueur automatique ; mode : une première réponse fausse, puis juste
+ const SOL=[['A','A','G','A','A','A','D','A'],[[6,'A'],'G',[5,'A']],[[5,'A','G','A','D']],[['J','A'],'G',['J','A']],[[4,['n','A'],'G']]];const vus={};
+ for(let i=0;i<400;i++){const f=await p.evaluate(()=>window.fini);if(f){console.log(EP,JSON.stringify(f));break}
+  const s=await p.evaluate(async([SOL,i])=>{const q=s=>document.querySelector('#outil '+s),clic=b=>{b?.click();return 1},b=[...document.querySelectorAll('#outil .rangee .gros:not(.go)')].find(b=>b.offsetParent);if(b){const t=b.textContent;clic(b);return'bouton '+t}
+   const E=window.jeu.epreuve?.();if(!E)return'';const go=q('.go'),w=window.w4??={};const texte=q('.texte')?.textContent.slice(0,40);const rate=k=>{const d=k in w;w[k]=1;return!d};const cle=E.genre+(texte||'');
+   if(E.genre=='pave'){if(!E.v.e.isConnected)return'';const mal=rate('pave');E.v.poser(mal?E.r+1:E.r);if(go.disabled||go.hidden)return'';clic(go);return'pavé '+(mal?'faux':E.r)}
+   if(E.genre=='regle'){if(!E.t.e.isConnected||go.hidden)return'';const mal=rate('regle');E.r.forEach((v,i)=>E.t.poser(i,{v:mal?v+1-i:v,t:''+v}));if(go.disabled)return'';clic(go);return'règle '+(mal?'fausse':'')}
+   if(E.genre=='bataille'){if(!document.querySelector('.ardoise4'))return'';const mal=rate('bat');E.tirer(!mal);return'tir '+(mal?'raté':'')}
+   if(E.genre=='foire'){if(!w.f){w.f=1;E.accuser(false);return'accuse sans tourner'}for(let k=0;k<3;k++)if(E.etat[k].n<150){await E.jouer(k,50);return'tourne '+k}const mal=rate('foire');E.accuser(!mal);return'accuse '+(mal?'faux':'')}
+   if(E.genre=='chuchote'){if(!E.v.e.isConnected)return'';if(E.L.length<3){E.v.poser([0,1,3,2][E.L.length]);if(go.disabled)return'';clic(go);return'chuchote'}E.sait();return'sait'}
+   if(E.genre=='ecrits'){if(go.hidden||!E.C[0].e.isConnected||E.C.some(c=>c.on))return'';const mal=rate('ecr');E.C.filter(c=>mal?!c.ok:c.ok).forEach(c=>c.e.click());clic(go);return'plaques '+(mal?'fausses':'')}
+   if(E.genre=='flocon'){if(go.hidden||!q('.liste4')||go.disabled&&q('.blocs4 button')?.disabled)return'';const f=L=>L.map(b=>typeof b=='string'?{g:b}:b[0]=='J'?{g:'J',dans:f(b.slice(1))}:{g:'R',n:b[0],dans:f(b.slice(1))}),mal=rate('flo'+E.niveau);E.ecrire(f(mal?['A','A','A','A','A','A','A']:SOL[E.niveau]).slice(0,E.N.blocs));clic(go);return'programme '+E.niveau+(mal?' faux':'')}
+   if(E.genre=='couv'||E.genre=='cotes'){if(go.hidden)return'';const R=E.genre=='couv'?[E.A,E.B]:[E.H,E.P,E.Q],mal=rate(q('h2').textContent);R.forEach((r,i)=>r.poser(E.r[i]+(mal&&i?-1:0)));clic(go);q('input').oninput();return'couverture '+(mal?'fausse':'')}
+   if(E.genre=='porte'){if(go.hidden&&!E.E.verdict)return'';const mal=rate(q('h2').textContent);if(E.E.verdict){if(!q('.toujours4 button').onclick)return'';E.verdict(mal?'une':'toujours')}else{E.R.poser(E.sol[0]+(mal?1:0));clic(go)}return'porte '+(mal?'fausse':'')}
+   if(E.genre=='cachette'){if(!w.c){w.c=1;E.voir('nael');return'mur de Naël'}if(w.c==1){w.c=2;E.voir('celeste');return'mur de Céleste'}const L=[3,2,22,17,...E.sol],n=L[w.c-2]??E.sol[0];if(go.disabled)E.choisir(n);if(go.disabled)return'';w.c++;clic(go);return'pierre '+n}
+   if(E.genre=='rythme'){if(q('.toc4')?.disabled)return'';const d=ms=>new Promise(r=>setTimeout(r,ms)),mal=rate('ry');for(const k of mal?[1]:[0,0,0,1]){E.bas();await d(k?700:90);E.haut();await d(160)}return'rythme '+(mal?'faux':'')}
+   if(E.genre=='filature'){const h=window.jeu.M.heros,a=E.a,s=E.etat();if(s=='va'&&Math.hypot(h.x-a.x,h.y-a.y)>4&&!h.route)window.jeu.M.marcher(h,h.ep.chemin([h.x,h.y],[a.x,a.y]).slice(0,1),2.2);if(s=='regarde'&&i>14){h.route=null;h.jouer(h.repos)}return''}},[SOL,i]).catch(e=>'ERR '+e.message.slice(0,200));
+  if(s){const c=s.replace(/\d+$/,'');vus[c]=(vus[c]||0)+1;if(vus[c]<3){await dodo(/tir|programme/.test(s)?900:250);await photo(s.replace(/[^\wéàèç]+/g,'_').slice(0,26))}}await dodo(EP=='filature'?90:260)}
+ console.log(JSON.stringify(vus))};

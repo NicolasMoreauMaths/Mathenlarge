@@ -1,0 +1,6 @@
+// le menu « Plus loin dans l'histoire » : tous les boutons tiennent, et le dernier lance le chapitre 6
+export default async({p,photo,dodo})=>{await p.evaluate(()=>[...document.querySelectorAll('#titre button')].find(b=>b.offsetParent&&/loin/i.test(b.textContent))?.click());await dodo(900);await photo('menu');
+console.log(await p.evaluate(()=>JSON.stringify([...document.querySelectorAll('button')].filter(b=>b.offsetParent&&/Chapitre/.test(b.textContent)).map(b=>{const r=b.getBoundingClientRect();return[b.textContent.trim(),Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]}))+' écran '+innerWidth+'x'+innerHeight));
+await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim()=='Chapitre 6')?.click());await dodo(1200);
+for(let i=0;i<6;i++){const b=await p.evaluate(()=>{const b=[...document.querySelectorAll('#panneau button,.choix_vie button,.carte button')].find(b=>b.offsetParent);if(b){const t=b.textContent.trim();b.click();return t}return null});if(!b)break;console.log('bouton',b);await dodo(900)}
+await dodo(7000);await photo('apres');console.log(await p.evaluate(()=>jeu.J.S.etape+' '+jeu.M.ici+' ch '+jeu.J.S.chapitre))}

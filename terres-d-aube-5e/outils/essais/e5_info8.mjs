@@ -1,0 +1,2 @@
+// ce que savent faire les acteurs du chapitre 8, et une photo du banc
+export default async({p,photo,dodo})=>{const r=await p.evaluate(async()=>{document.querySelector('#titre').hidden=true;await jeu.J.entrer('aube8',[3.6,-.6],0);const o={};for(const n of['nael','mamina','chameche','aubelion','celeste50']){const a=await jeu.M.acteur('aube8',n,30,30);o[n]=Object.keys(a.D.gestes).join(' ')}jeu.M.heros.visible=true;jeu.M.cadrer({x:3.4,y:1.2,m:8},true);return o});console.log(JSON.stringify(r,null,1).slice(0,1500));await dodo(1500);await photo('banc')};

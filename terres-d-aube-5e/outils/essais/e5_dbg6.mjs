@@ -1,0 +1,3 @@
+// état d'un habitant de l'île au début d'une étape du chapitre 6 : ETAPE=6_helene QUI=helene
+export default async({p,photo,dodo})=>{await p.evaluate(e=>{document.querySelector('#titre').hidden=true;jeu.sauter=true;jeu.C6.suite(e)},process.env.ETAPE||'6_helene');await dodo(6000);
+console.log(await p.evaluate(q=>{const a=jeu.M.e.vie.gens[q];return JSON.stringify({ici:jeu.M.ici,g:a.g,repos:a.repos,occupe:a.occupe,fige:a.fige,route:!!a.route,ch:jeu.J.S.chapitre,calme:jeu.J.S.calme6,gestes:Object.keys(a.D.gestes)})},process.env.QUI||'helene'));await p.evaluate(()=>{jeu.M.cadrer({x:1.6,y:14.6,m:7},true);document.querySelector('#notes').innerHTML=''});await dodo(900);await photo('dbg')}

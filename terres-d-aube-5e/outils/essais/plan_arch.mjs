@@ -1,0 +1,8 @@
+// plan des archives vu en entier : murs, rondes, cercles d'écoute
+import {createRequire} from 'module';const {chromium}=createRequire('/')('playwright');const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:1366,height:900}});await p.goto('http://localhost:8765/index.html');await p.waitForSelector('body.pret');
+await p.evaluate(()=>{const j=window.jeu,M=j.M;document.querySelector('#titre').hidden=true;j.etat.dedans=true;M.aller('zenith');M.E.zenith.porte.ouvrir(true);j.nael.poser(0,5.6);M.cadrer({x:-1.2,y:12,m:17},true);const e=M.E.zenith;const c=document.createElement('canvas');window.sur=c;c.width=1366;c.height=900;c.style.cssText='position:fixed;inset:0;z-index:99;pointer-events:none';document.body.append(c)});
+await p.waitForTimeout(2500);await p.screenshot({path:'rendu/arch_nu.jpg',type:'jpeg',quality:80});
+await p.evaluate(()=>{const j=window.jeu,M=j.M,e=M.E.zenith,P=e.P,g=window.sur.getContext('2d'),S=(x,y)=>P.ecran(P.X(x),P.Y(y));for(let y=4.5;y<19;y+=.1)for(let x=-14;x<13;x+=.1){const[a,b]=S(x,y);const mur=e.murs.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3]),li=e.libre(x,y);g.fillStyle=mur?'rgba(255,60,60,.5)':li?'rgba(60,255,90,.28)':'rgba(255,220,0,.4)';const[a2,b2]=S(x+.1,y-.1);g.fillRect(a,b,a2-a+.5,b2-b+.5)}
+j.IN.rondes.forEach((r,i)=>{g.strokeStyle=['#0ff','#f0f','#fff'][i];g.lineWidth=4;g.beginPath();r.points.forEach((q,k)=>g[k?'lineTo':'moveTo'](...S(...q)));if(r.boucle)g.closePath();g.stroke()});j.IN.robots.forEach(r=>{const[a,b]=S(...r.ou),[c]=S(r.ou[0]+2.5,r.ou[1]);g.strokeStyle='#ff0';g.beginPath();g.arc(a,b,c-a,0,7);g.stroke()})});
+await p.screenshot({path:'rendu/arch_plan.jpg',type:'jpeg',quality:80});await b.close()

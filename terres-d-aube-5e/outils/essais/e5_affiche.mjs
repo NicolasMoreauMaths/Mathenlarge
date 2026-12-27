@@ -1,0 +1,4 @@
+// les deux fonds de l'affiche du site : les Bas-Fonds la nuit (fonds) et au dernier matin (aube8), même cadrage, sans personne ni boutons
+export default async({p,photo,dodo})=>{const C=(process.env.OU||'2,2,17').split(',').map(Number);
+for(const L of['fonds','aube8']){await p.evaluate(async([L,C])=>{document.querySelector('#titre').hidden=true;for(const s of['#hud','#boutons','#notes','#etiquettes'])document.querySelector(s).style.display='none';await jeu.J.entrer(L,[C[0],C[1]],0);jeu.M.heros.visible=false;if(jeu.M.troupe?.ombre)jeu.M.troupe.ombre.visible=false;
+  for(const a of[...jeu.M.e.gens,...jeu.M.e.vie.betes]){a.visible=false;if(a.ombre)a.ombre.visible=false}jeu.M.cadrer({x:C[0],y:C[1],m:C[2]},true);document.querySelector('#vue').style.filter=L=='aube8'?'brightness(1.06) saturate(1.08)':''},[L,C]);await dodo(2500);await photo(L)}};

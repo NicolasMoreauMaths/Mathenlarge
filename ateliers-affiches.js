@@ -49,6 +49,13 @@
                 + repeter(7, function (i) { return '<i class="ta-lueur" style="left:' + (i * 37 + 11) % 92 + '%;bottom:' + ((i * 23) % 34 + 8) + '%;--i:' + i + '"></i>'; })
                 + '<span class="ta-groupe">' + img('terres-d-aube-braisot.webp', 'ta-fam f1') + img('terres-d-aube-pousselin.webp', 'ta-fam f3') + img('terres-d-aube-flotin.webp', 'ta-fam f2') + '</span>'
         },
+        'terres-d-aube-5e': {
+            titre: '<span class="t-aube t-matin"><small>Terres d\'Aube</small>Le Dernier <br>Matin</span>',
+            // Les Bas-Fonds la nuit, puis au dernier matin : la même peinture du jeu. Céleste et Naël, la radio entre eux.
+            scene: '<span class="dm-cadre">' + img('dernier-matin-nuit.webp') + img('dernier-matin-matin.webp', 'dm-jour') + '<i class="dm-soleil"></i></span>'
+                + repeter(6, function (i) { return '<i class="dm-lueur" style="left:' + (i * 41 + 9) % 90 + '%;bottom:' + ((i * 29) % 38 + 30) + '%;--i:' + i + '"></i>'; })
+                + '<span class="dm-groupe">' + img('dernier-matin-celeste.webp', 'dm-perso p1') + img('dernier-matin-nael.webp', 'dm-perso p2') + img('dernier-matin-radio.webp', 'dm-radio') + '</span>'
+        },
         'face-b': {
             titre: '<span class="t-faceb">Face <em>B</em></span>',
             // Alix et Sam au bord du lac ; la cassette tourne, puis tout se rembobine un instant
