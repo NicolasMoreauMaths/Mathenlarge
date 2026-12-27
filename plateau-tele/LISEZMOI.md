@@ -20,7 +20,8 @@ chaque énoncé, une petite scène 3D permet de faire des essais, si l'élève e
 
 ## Reconstruire les scènes
 
-Dans un dossier à part, contenant une copie de `atelier/essais.js` :
+Le moteur 3D (chargement par petites étapes, animations légères pour les téléphones) est commun aux probabilités et aux fractions : `theme-commun/atelier/moteur3d.js`. S'il change, reconstruire les deux.
 
-    npm i three@0.170.0 esbuild
-    npx esbuild essais.js --bundle --minify --format=iife --outfile=…/plateau-tele/essais.js
+Installer three.js et esbuild dans un dossier à part (`npm i three@0.170.0 esbuild`), puis, depuis la racine du site :
+
+    NODE_PATH=…/node_modules …/node_modules/.bin/esbuild plateau-tele/atelier/essais.js --bundle --minify --format=iife --outfile=plateau-tele/essais.js
