@@ -472,7 +472,7 @@ function exile(state: CombatState, content: Content, card: CardInstance): void {
 // ── Déclencheurs (reliques et états) ──────────────────────────────────────
 
 type TriggerName = NonNullable<StatusDef["triggers"]>[number]["on"];
-type TriggerInfo = { owner?: Ref; attacker?: Ref; target?: Ref; cardType?: string; tags?: string[] };
+type TriggerInfo = { owner?: Ref; attacker?: Ref; target?: Ref; cardType?: string; tags?: string[]; givesBlock?: boolean };
 type TriggerDef = NonNullable<StatusDef["triggers"]>[number];
 
 /** Événements propres à un combattant (les autres concernent le joueur). */
@@ -486,6 +486,7 @@ function conditionHolds(state: CombatState, key: string, trig: TriggerDef, info:
   if (w.once_per_turn && state.counters[`${key}:turn`] === state.turn) return false;
   if (w.turn !== undefined && state.turn !== w.turn) return false;
   if (w.card_type !== undefined && info.cardType !== w.card_type) return false;
+  if (w.gives_block !== undefined && w.gives_block !== !!info.givesBlock) return false;
   if (w.tag !== undefined && !info.tags?.includes(w.tag)) return false;
   return true;
 }
@@ -704,7 +705,7 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
   state.streak = res.streak;
   state.log.push({ t: "card", uid, id: inst.id, outcome: res.outcome, multiplier: res.multiplier, label: res.label, streak: res.streak });
 
-  const info: TriggerInfo = { target, cardType: card.def.type, tags: card.def.tags };
+  const info: TriggerInfo = { target, cardType: card.def.type, tags: card.def.tags, givesBlock: effects.some((e) => e.type === "block") };
   const playing = (state.playing = { replays: 0, back: false });
   if (res.outcome === "correct") fire(state, content, "answer_correct", info);
   if (res.outcome === "wrong") fire(state, content, "answer_wrong", info);
