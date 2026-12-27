@@ -330,7 +330,7 @@ function chargerMoteur() {
 const SOUCIS = {
   forme: "Un code personnel ressemble à SIRIUS-2735-KT : un mot, 4 chiffres, 2 lettres.",
   inconnu: "Ce code n'existe pas. Vérifie-le, ou demande-le à ton professeur.",
-  ferme: "Ce code ne marche plus. Demande ton nouveau code à ton professeur : ta partie est toujours sur cet appareil.",
+  ferme: "Ton ancien code ne marche plus. Ta partie est toujours sur cet appareil.",
   refus: "La sauvegarde par code personnel n'est pas encore ouverte. Utilise le code de transfert en attendant.",
   quota: "Trop de monde enregistre en même temps. Réessaie dans un moment.",
   place: "Cet appareil n'a plus assez de place. Rien n'a été changé.",
@@ -360,7 +360,7 @@ function vuePerso(vue, dire) {
 
   function accueil() {
     if (!S) return;
-    if (S.etat()) return branche();
+    if (S.etat()) return S.situation() === "ferme" ? nouveau() : branche();
     vue.innerHTML = `
       <p>C'est le code donné par ton professeur, le même que pour la Pause Maths et les devoirs maison. Tape-le une fois sur chaque appareil : ta progression s'enregistre toute seule.</p>
       <label>Mon code<input class="tr-champ" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SIRIUS-2735-KT"></label>
@@ -409,12 +409,34 @@ function vuePerso(vue, dire) {
     $("button").onclick = go; $("input").onkeydown = e => { if (e.key === "Enter") go(); }; $("input").focus();
   }
 
+  // Nouvelle année, nouveau code : il remplace l'ancien sur cet appareil, et la partie d'ici passe sous le nouveau
+  function nouveau() {
+    const ancien = S.etat().c, ferme = S.situation() === "ferme";
+    vue.innerHTML = `
+      <p>${ferme ? `Ton ancien code <strong>${ancien}</strong> ne marche plus, mais <strong>ta partie est toujours sur cet appareil</strong>. ` : ""}Tape le nouveau code donné par ton professeur. Il remplacera ${ferme ? "l'ancien" : `<strong>${ancien}</strong>`} pour de bon, et tu gardes toute ta partie.</p>
+      <label>Mon nouveau code<input class="tr-champ" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SIRIUS-2735-KT"></label>
+      <button class="tr-btn" type="button" data-a="remplacer">Remplacer mon code</button>
+      ${ferme ? `<button class="tr-btn tr-clair" type="button" data-a="sans">Je n'ai pas de nouveau code<small>Ma partie reste ici. Pour changer d'appareil : le code de transfert</small></button>`
+        : `<button class="tr-btn tr-clair" type="button" data-a="retour">Retour</button>`}`;
+    const go = agir("Recherche…", async () => {
+      const r = await S.chercher($("input").value); dire("");
+      if (r.code === ancien) return dire("C'est déjà ton code actuel.", "tr-err"), vue.querySelectorAll("button").forEach(b => b.disabled = false);
+      // Déjà une partie sous ce nouveau code (commencée sur un autre appareil) : l'élève choisit
+      if (r.enLigne) return choisir(r);
+      await S.garderIci(r.code); branche(); dire("C'est fait ! Ton nouveau code remplace l'ancien, avec toute ta partie.", "tr-ok");
+    });
+    $("[data-a=remplacer]").onclick = go; $("input").onkeydown = e => { if (e.key === "Enter") go(); };
+    if (ferme) $("[data-a=sans]").onclick = () => { S.oublier(); vue.closest("dialog").querySelector('[data-mode="transfert"]').click(); dire("Ta partie reste sur cet appareil. Pour la mettre sur un autre, crée un code de transfert ici.", "tr-ok"); };
+    else $("[data-a=retour]").onclick = () => { dire(""); branche(); };
+  }
+
   function branche() {
     const E = S.etat();
     vue.innerHTML = `
       <div class="tr-moncode">${E.c}</div>
       <p data-a="etat"></p>
       <button class="tr-btn" type="button" data-a="sauver">Enregistrer maintenant</button>
+      <button class="tr-btn tr-clair" type="button" data-a="nouveau">J'ai un nouveau code<small>Nouvelle année : il remplace celui-ci, je garde ma partie</small></button>
       <button class="tr-btn tr-clair" type="button" data-a="partir">Ce n'est pas mon ordinateur<small>Tout enregistrer en ligne, puis effacer ma partie d'ici</small></button>
       <button class="tr-btn tr-clair" type="button" data-a="changer">Ne plus utiliser ce code ici<small>Ma partie reste sur cet appareil</small></button>`;
     const ecrire = () => {
@@ -423,6 +445,7 @@ function vuePerso(vue, dire) {
     };
     S.suivre(ecrire); ecrire();
     $("[data-a=sauver]").onclick = agir("Enregistrement…", async () => { await S.enregistrer(true); branche(); dire("C'est enregistré !", "tr-ok"); });
+    $("[data-a=nouveau]").onclick = () => { dire(""); nouveau(); };
     $("[data-a=partir]").onclick = () => { if (confirm("Ta partie va être enregistrée en ligne, puis effacée de cet ordinateur. Tu la retrouveras avec ton code. On y va ?")) agir("Enregistrement…", () => S.quitterEtEffacer())(); };
     $("[data-a=changer]").onclick = agir("Un instant…", async () => {
       try { await S.debrancher(); } catch (e) { if (S.situation() !== "ferme") throw e; S.oublier(); }
@@ -431,7 +454,7 @@ function vuePerso(vue, dire) {
   }
 
   chargerMoteur().then(m => { S = m; if (!vue.innerHTML) accueil(); }, () => dire(SOUCIS.reseau, "tr-err"));
-  return { accueil, choisir };
+  return { accueil, choisir, nouveau };
 }
 
 let dialogue = null;
@@ -449,7 +472,7 @@ if (localStorage.getItem("mel_sauvegarde")) {
     if (r) { ouvrirTransfert(); dialogue.perso.choisir(r); }
   }).catch(e => {
     console.warn(e);
-    if (e && e.type === "ferme") { ouvrirTransfert(); dialogue.querySelector(".tr-msg").textContent = SOUCIS.ferme; dialogue.querySelector(".tr-msg").className = "tr-msg tr-err"; }
+    if (e && e.type === "ferme") { ouvrirTransfert(); dialogue.perso.nouveau(); }
   });
 }
 
