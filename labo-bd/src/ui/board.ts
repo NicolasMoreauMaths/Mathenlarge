@@ -103,7 +103,7 @@ export function drawBoard(canvas: HTMLCanvasElement, g: Game, x: Creation, zoom 
   c.save(); c.translate(margin - 6, 18); c.rotate(-0.008); for (const [d, fill] of [[7, INK], [0, "#ffc928"]] as const) { c.fillStyle = fill; c.beginPath(); c.moveTo(d, 6 + d); c.lineTo(tw + d, d - 2); c.lineTo(tw - 20 + d, 90 + d); c.lineTo(12 + d, 86 + d); c.closePath(); c.fill(); if (!d) { c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); } }
   c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = INK; c.fillText(name, 36, 53); c.restore();
   boardCells(g, x).forEach((poly, i) => { const p = x.photos[i]; if (p) drawPhoto(c, g, p, poly, i + 3); });
-  c.font = "700 17px Texte"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = "#5b5070"; c.fillText("Dessiné avec Labo BD : Code-Héros", w - margin, h - 15);
+  c.font = "700 17px Texte"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = "#5b5070"; c.fillText("Dessiné avec BD Lab !", w - margin, h - 15);
 }
 /** L'image de la planche. `null` quand le navigateur l'interdit (jeu ouvert depuis un fichier). */
 export function boardImage(g: Game, x: Creation): Promise<Blob | null> { const canvas = document.createElement("canvas"); drawBoard(canvas, g, x, 1.5); return new Promise((done) => { try { canvas.toBlob(done, "image/png"); } catch { done(null); } }); }

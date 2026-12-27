@@ -1,6 +1,7 @@
 // Fabrique les questions et leurs corrections à partir des modèles de src/data/questions/ et de src/data/methodes.json.
 import type { Contenu } from "../content/types.ts";
 import type { Etape, Methode, Question } from "../schemas/savoir.ts";
+import { ecrireFleches } from "./fleches.ts";
 import { formule, remplir } from "./formule.ts";
 import type { Env } from "./formule.ts";
 import { tirerSelonPoids } from "./hasard.ts";
@@ -27,6 +28,7 @@ export function creerQuestions(contenu: Pick<Contenu, "questions" | "methodes" |
       if ("cas" in e) return lignes(e.cas.find((c) => c.si == null || formule(c.si)(env))?.etapes ?? [], env);
       if (e.si != null && !formule(e.si)(env)) return [];
       if ("texte" in e) return [remplir(e.texte, env)];
+      if ("fleches" in e) return [ecrireFleches(e.fleches.eq.map((x) => remplir(x, env)), e.fleches.ops.map((x) => remplir(x, env)))];
       return appliquer(methodes.get(e.methode), e.methode, e.avec, env);
     });
   }

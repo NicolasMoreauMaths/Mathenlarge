@@ -15,11 +15,13 @@ export const Directive = z.strictObject({
   time_limit_sec: PosInt.optional(),
   /** vrai : pour refuser une copie, l'élève doit choisir un motif */
   reason_required: z.boolean(),
+  /** vrai : un refus doit montrer la bonne ligne ET la bonne erreur ; au premier faux pas, l'élève regarde une deuxième fois */
+  second_look: z.boolean().default(false),
   /** gain pour chaque verdict juste (copie validée ou refusée à bon escient) */
   reward_per_valid: NonNegInt,
   /** amende pour chaque verdict faux, écrite en positif (5 = on perd 5) */
   penalty_per_error: NonNegInt,
-  /** prime en plus quand le motif ET la ligne surlignée sont les bons */
+  /** prime en plus quand le motif ET la ligne surlignée sont les bons ; un refus à la mauvaise ligne rapporte la moitié du gain */
   bonus_exact_reason: NonNegInt,
 });
 export type Directive = z.infer<typeof Directive>;

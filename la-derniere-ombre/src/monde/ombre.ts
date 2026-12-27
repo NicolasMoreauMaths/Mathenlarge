@@ -37,6 +37,9 @@ export class Ombre {
   montrerYeux(oui: boolean): void { this.yeux.visible = oui; }
   /** Ne garder que ce qui dépasse d'une hauteur (le bord d'une fenêtre). */
   couper(y: number | null): void { this.matiere.clippingPlanes = y === null ? null : [new THREE.Plane(v(0, 1, 0), -y)]; this.matiere.needsUpdate = true; }
+  /** On ne la voit plus : il ne reste que son ombre, au sol. */
+  silhouette(oui: boolean): void { this.matiere.colorWrite = this.matiere.depthWrite = !oui; this.matiere.needsUpdate = true; this.seule = oui; if (oui) this.montrerYeux(false); }
+  private seule = false;
   sourit(oui: boolean): void { this.sourire.visible = oui; }
   /** L'élève la voit-il ? Dans le champ, et rien devant. */
   vue(c: THREE.PerspectiveCamera, solides: readonly Boite[], marge = 1): boolean {

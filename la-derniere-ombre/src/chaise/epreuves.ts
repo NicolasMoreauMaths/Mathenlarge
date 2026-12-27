@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { heure } from "../enigmes.ts";
-import { Clavier, Epreuve, afficheur, etiquette, fleche, matiereDe } from "../monde/epreuves.ts";
+import { Epreuve, afficheur, etiquette, fleche, matiereDe } from "../monde/epreuves.ts";
 import { images, objet } from "../monde/modeles.ts";
 import { Chantier, GRAS, MAIN, POLICE, borne, lueur, v } from "../monde/outils.ts";
-import { CRANS, DEBUT, FIN, LETTRES, PAS, PRENOMS, TRAITS, arrets, grandes, heures, phrase, ppcm, visible } from "./enigmes.ts";
-import type { Lettre, Prenom, Tirage } from "./enigmes.ts";
+import { CRANS, DEBUT, FIN, LETTRES, PAS, PLACES, PRENOMS, TEMOINS, TERRAIN, arrets, bonnesTables, carafesDe, carre, fautive, heures, phrase, ppcm } from "./enigmes.ts";
+import type { Lettre, Places, Point, Prenom, Tirage } from "./enigmes.ts";
 import { casierNoe } from "./plan.ts";
 import { BROUILLONS, COURTS, ZONES } from "./textes.ts";
 
@@ -22,7 +22,7 @@ export class PlanClasse extends Epreuve<Tirage> {
     PRENOMS.forEach((n, i) => { const m = this.plaque(CASE.l, CASE.h, 0, 0, .02); this.peindre(m, 400, 160, (c, L, H) => { etiquette(c, L, H, "note"); c.font = `104px ${MAIN}`; c.fillText(n, L / 2, H * .54); }); m.castShadow = true; m.position.copy(bac(i)); this.noms.push({ n, m, table: 0, tenu: false }); const k = this.cible(CASE.l + .1, CASE.h + .03, 0, 0, .05, { nom: i }); m.userData.cible = k; }); this.plan = .06;
   }
   installer(t: Tirage): void {
-    this.juste0 = t.plan.places; this.fini = false; this.choisi = -1; for (const x of this.noms) { x.table = 0; x.tenu = false; } this.noms.forEach((x, i) => x.m.position.copy(bac(i)));
+    this.juste0 = t.plan.places; this.regles = t.plan; this.fini = false; this.choisi = -1; for (const x of this.noms) { x.table = 0; x.tenu = false; } this.noms.forEach((x, i) => x.m.position.copy(bac(i)));
     this.peindre(this.tableau, 1530, 396, (c, L, H) => {
       c.drawImage(images.get("ardoise")!, 0, 0, L, H); c.fillStyle = "rgba(8,16,13,.62)"; c.fillRect(0, 0, L, H); const X = (x: number) => (x / 5.1 + .5) * L, Y = (y: number) => (.5 - y / 1.32) * H; c.strokeStyle = c.fillStyle = "rgba(232,235,223,.88)"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 3; c.font = `30px ${MAIN}`; c.fillText("DEVANT : LE TABLEAU", X(CX + .06), Y(.56)); c.beginPath(); c.moveTo(X(CX - .9), Y(.49)); c.lineTo(X(CX + 1), Y(.49)); c.stroke();
       c.setLineDash([12, 8]); c.lineWidth = 2.5; for (let n = 1; n <= 6; n++) { const p = place(n); c.strokeRect(X(p.x - CASE.l / 2), Y(p.y + CASE.h / 2), CASE.l / 5.1 * L, CASE.h / 1.32 * H); c.font = `46px ${GRAS}`; c.fillText(String(n), X(p.x - CASE.l / 2 - .07), Y(p.y)); } c.setLineDash([]); c.globalAlpha = .5; c.beginPath(); c.moveTo(X(CX - 1), Y(-.12)); c.lineTo(X(CX + 1.08), Y(-.12)); c.stroke(); c.globalAlpha = 1;
@@ -31,6 +31,9 @@ export class PlanClasse extends Epreuve<Tirage> {
   }
   get placees(): number { return this.noms.filter((x) => x.table).length; }
   get juste(): boolean { return this.noms.every((x) => x.table === this.juste0?.[x.n]); }
+  private regles!: Tirage["plan"];
+  /** La première phrase du tableau que ce placement contredit. */
+  get contredite(): string { const r = fautive(this.regles, Object.fromEntries(this.noms.map((x) => [x.n, x.table])) as Places); return r ? phrase(r) : ""; }
   resoudre(): void { for (const x of this.noms) x.table = this.juste0![x.n]; this.fini = true; }
   /** Pose un prénom sur une table ; s'il y en avait un, les deux échangent leur place. table 0 : retour en bas. */
   mettre(i: number, table: number): void { const x = this.noms[i]!, y = this.noms.find((q) => q !== x && q.table === table && table); if (y) y.table = x.table; x.table = table; this.choisi = -1; this.quand.cran?.(); }
@@ -45,14 +48,14 @@ export class PlanClasse extends Epreuve<Tirage> {
   }
 }
 
-/* ── 2. Le cadran rouillé du casier et ses trois molettes ── */
+/* ── 2. Le cadran du casier : l'aiguille suit la molette que l'on règle, une molette par arrêt ── */
 export class Cadran extends Epreuve<Tirage> {
-  readonly cadre = { x: 0, y: -.02, l: .5, h: .6 }; valeurs = [0, 0, 0]; private code: readonly number[] = [0, 0, 0]; private nombres: Plaque[] = []; private marques: ReturnType<typeof eclat>[] = []; choisie = 0; private depart = { i: -1, y: 0, v: 0, d: 0, t: 0, bouge: false };
+  readonly cadre = { x: 0, y: -.02, l: .5, h: .6 }; valeurs = [0, 0, 0]; private code: readonly number[] = [0, 0, 0]; private aiguille = new THREE.Group(); private nombres: Plaque[] = []; private marques: ReturnType<typeof eclat>[] = []; choisie = 0; private depart = { i: -1, y: 0, v: 0, d: 0, t: 0, bouge: false };
   constructor() {
-    super(casierNoe.x - .228, 1.3, casierNoe.z, -D); const laiton = matiereDe(objet("cadenas_corps"), "laiton")!, c = new Chantier([]), o = { solide: false, r: .008 }; c.bloc(0, -.3, .008, .42, .56, .016, "fonce", o); c.bloc(0, -.255, .02, .38, .15, .02, "fer", o); this.groupe.add(c.finir()); const socle = new THREE.Mesh(new THREE.CylinderGeometry(.155, .165, .03, 48).rotateX(D), laiton); socle.position.set(0, .08, .02); socle.castShadow = true; this.groupe.add(socle);
+    super(casierNoe.x - .228, 1.3, casierNoe.z, -D); const laiton = matiereDe(objet("cadenas_corps"), "laiton")!, c = new Chantier([]), o = { solide: false, r: .008 }; c.bloc(0, -.3, .008, .42, .56, .016, "fonce", o); c.bloc(0, -.29, .02, .38, .185, .02, "fer", o); this.groupe.add(c.finir()); const socle = new THREE.Mesh(new THREE.CylinderGeometry(.155, .165, .03, 48).rotateX(D), laiton); socle.position.set(0, .08, .02); socle.castShadow = true; this.groupe.add(socle);
     const f = new THREE.Mesh(new THREE.CircleGeometry(.148, 64), new THREE.MeshStandardMaterial({ roughness: .8, metalness: .2 })); f.position.set(0, .08, .0365); f.receiveShadow = true; this.groupe.add(f); this.peindre(f as unknown as Plaque, 512, 512, (k) => { k.fillStyle = "#c9b58c"; k.fillRect(0, 0, 512, 512); k.globalAlpha = .55; k.globalCompositeOperation = "multiply"; k.drawImage(images.get("carton")!, 0, 0, 512, 512); k.globalAlpha = .7; const r = k.createRadialGradient(330, 360, 20, 300, 330, 250); r.addColorStop(0, "#7a3413"); r.addColorStop(1, "rgba(122,52,19,0)"); k.fillStyle = r; k.fillRect(0, 0, 512, 512); k.globalAlpha = 1; k.globalCompositeOperation = "source-over"; k.translate(256, 256); k.fillStyle = "#1b1812"; k.textAlign = "center"; k.textBaseline = "middle"; for (let i = 0; i < CRANS; i++) { k.save(); k.rotate(i * Math.PI * 2 / CRANS); k.fillRect(-2, -250, i % 5 ? 3 : 5, i % 5 ? 18 : 30); if (!(i % 5)) { k.font = `40px ${GRAS}`; k.fillText(String(i), 0, -192); } k.restore(); } });
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .04, 28).rotateX(D), laiton); b.position.set(0, .08, .055); b.castShadow = true; this.groupe.add(b); const a = new Chantier([]); a.bloc(0, .078, .078, .014, .06, .012, "rouge", o); this.groupe.add(a.finir());
-    for (let i = 0; i < 3; i++) { const x = (i - 1) * .118, m = eclat(.112, .13, 0xffd98a); m.position.set(x, -.18, .031); this.groupe.add(m); this.marques.push(m); const n = this.plaque(.09, .072, x, -.18, .034); this.nombres.push(n); this.cible(.112, .075, x, -.18, .05, { i, d: 0 }); for (const s of [1, -1]) { const p = this.plaque(.044, .028, x, -.18 + s * .054, .034, true); this.peindre(p, 66, 42, (k, L, H) => { k.translate(L / 2, H / 2); k.rotate(-s * D); k.translate(-H / 2, -L / 2); fleche(1)(k, H, L); }); this.cible(.112, .06, x, -.18 + s * .066, .052, { i, d: s }); } } this.plan = .05;
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .04, 28).rotateX(D), laiton); b.position.set(0, .08, .055); b.castShadow = true; this.groupe.add(b); const a = new Chantier([]); a.bloc(0, -.012, .078, .014, .132, .012, "rouge", o); this.aiguille.add(a.finir()); this.aiguille.position.y = .08; this.groupe.add(this.aiguille);
+    for (let i = 0; i < 3; i++) { const x = (i - 1) * .118, m = eclat(.112, .13, 0xffd98a); m.position.set(x, -.18, .031); this.groupe.add(m); this.marques.push(m); const n = this.plaque(.09, .072, x, -.18, .034); this.nombres.push(n); { const e = this.plaque(.108, .026, x, -.268, .034, true); this.peindre(e, 324, 78, (k, L, H) => { k.fillStyle = "#f3ead0"; k.font = `58px ${GRAS}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(`${i ? `${i + 1}e` : "1er"} arrêt`, L / 2, H * .54, L); }); } this.cible(.112, .075, x, -.18, .05, { i, d: 0 }); for (const s of [1, -1]) { const p = this.plaque(.044, .028, x, -.18 + s * .054, .034, true); this.peindre(p, 66, 42, (k, L, H) => { k.translate(L / 2, H / 2); k.rotate(-s * D); k.translate(-H / 2, -L / 2); fleche(1)(k, H, L); }); this.cible(.112, .06, x, -.18 + s * .066, .052, { i, d: s }); } } this.plan = .05;
   }
   installer(t: Tirage): void { this.code = arrets(t.cadran); this.valeurs = [0, 0, 0]; this.choisie = 0; this.nombres.forEach((_, i) => this.ecrire(i)); }
   private ecrire(i: number): void { this.peindre(this.nombres[i]!, 180, 144, (c, L, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#8d8872"); g.addColorStop(.5, "#f3ead0"); g.addColorStop(1, "#8d8872"); c.fillStyle = g; c.fillRect(0, 0, L, H); c.fillStyle = "#1b1812"; c.font = `96px ${GRAS}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(this.valeurs[i]), L / 2, H * .54); }); }
@@ -62,34 +65,75 @@ export class Cadran extends Epreuve<Tirage> {
   override tirer(p: THREE.Vector3): void { const q = this.depart; if (q.i < 0) return; const n = Math.round((p.y - q.y) / .011); if (Math.abs(n) > 1) { q.bouge = true; q.d = 0; } if (q.bouge && q.v + n !== this.valeurs[q.i]) this.regler(q.i, q.v + n); }
   override lacher(): void { this.depart.i = -1; }
   get juste(): boolean { return this.valeurs.every((x, i) => x === this.code[i]); }
-  override image(dt: number): void { const q = this.depart; if (q.i >= 0 && q.d && (q.t += dt) > .4) { q.t -= .075; this.tourner(q.i, q.d); } this.marques.forEach((m, i) => (m.material.opacity = i === this.choisie ? .5 : 0)); }
+  /** Le premier arrêt faux (0, 1 ou 2), ou -1. */ get faux(): number { return this.valeurs.findIndex((x, i) => x !== this.code[i]); }
+  override image(dt: number): void { const q = this.depart; if (q.i >= 0 && q.d && (q.t += dt) > .4) { q.t -= .075; this.tourner(q.i, q.d); } { let e = -this.valeurs[this.choisie]! / CRANS * Math.PI * 2 - this.aiguille.rotation.z; e = Math.atan2(Math.sin(e), Math.cos(e)); this.aiguille.rotation.z += e * Math.min(1, dt * 12); } this.marques.forEach((m, i) => (m.material.opacity = i === this.choisie ? .5 : 0)); }
 }
 
-/* ── 3. Le plan de la salle, à la cantine : un levier par table ── */
+/* ── 3. Le plan de la salle, à la cantine : un levier par table, trois tailles ── */
+const MIEL = 0xd98a2c;
 export class PlanSalle extends Epreuve<Tirage> {
-  readonly cadre = { x: 0, y: 0, l: 2.02, h: 1.42 }; six = Array<boolean>(6).fill(false); nombre = 6; private attendu = 0; private tables: { g: THREE.Group; bouts: THREE.Object3D[]; levier: THREE.Object3D; mot: Plaque; k: number; aura: ReturnType<typeof eclat> }[] = []; change: ((i: number, six: boolean) => void) | null = null;
+  readonly cadre = { x: 0, y: 0, l: 2.02, h: 1.42 }; tailles = Array<number>(6).fill(0); nombre = 6; private tables: { g: THREE.Group; bouts: THREE.Object3D[]; milieux: THREE.Object3D[]; carafes: THREE.Object3D[]; levier: THREE.Object3D; mot: Plaque; k: number; aura: ReturnType<typeof eclat> }[] = []; private t!: Tirage; change: ((i: number, taille: number) => void) | null = null;
   constructor() {
-    super(-10.6, 1.55, -36.53, 0); const c = new Chantier([]), o = { solide: false, r: .012 }; c.bloc(0, -.72, -.02, 2.08, 1.46, .06, "bois2", o); c.bloc(0, -.66, .012, 1.96, 1.34, .02, "ardoise", o); this.groupe.add(c.finir()); const t = this.plaque(1.8, .15, 0, .57, .03); this.peindre(t, 900, 75, (k, L, H) => { k.fillStyle = "#e8ebdf"; k.font = `56px ${MAIN}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText("Combien de places à chaque table ?", L / 2, H / 2); });
-    for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .64, y = i < 3 ? .24 : -.36, g = new THREE.Group(), a = eclat(.6, .56, 0xffcf8a); a.position.z = .026; g.add(a); const b = new Chantier([]); b.bloc(0, .03, .05, .3, .14, .035, "creme", o); g.add(b.finir()); const rond = (px: number, py: number) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, .03, 24).rotateX(D), new THREE.MeshStandardMaterial({ color: [0x3f7fb5, 0xd98a2c, 0x3f8f63][i % 3]!, roughness: .5 })); q.position.set(px, py, .045); q.castShadow = true; g.add(q); return q; }; for (const s of [-.08, .08]) for (const q of [.225, -.025]) rond(s, q); const bouts = [-1, 1].map((s) => { const q = rond(s * .1, .1); q.userData.s = s; return q; }), l = objet("inter_bascule", .17, -.165, .04, [1.1, 1.1, .9]); g.add(objet("inter_plaque", .17, -.16, .034, [1.1, 1.1, .9]), l); g.position.set(x, y, 0); this.groupe.add(g); const m = this.plaque(.3, .12, x - .1, y - .17, .034, true); this.cible(.62, .58, x, y, .12, { i }); this.tables.push({ g, bouts, levier: l, mot: m, k: 0, aura: a }); } this.plan = .06;
+    super(-10.6, 1.55, -36.53, 0); const c = new Chantier([]), o = { solide: false, r: .012 }; c.bloc(0, -.72, -.02, 2.08, 1.46, .06, "bois2", o); c.bloc(0, -.66, .012, 1.96, 1.34, .02, "ardoise", o); this.groupe.add(c.finir()); const t = this.plaque(1.8, .13, 0, .575, .03); this.peindre(t, 900, 65, (k, L, H) => { k.fillStyle = "#e8ebdf"; k.font = `52px ${MAIN}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText("Combien de places à chaque table ?", L / 2, H / 2); });
+    for (let i = 0; i < 6; i++) {
+      const x = (i % 3 - 1) * .64, y = i < 3 ? .24 : -.36, g = new THREE.Group(), a = eclat(.6, .56, 0xffcf8a); a.position.z = .026; g.add(a); const b = new Chantier([]); b.bloc(0, .03, .05, .3, .14, .035, "creme", o); g.add(b.finir());
+      const rond = (px: number, py: number, r = .038, k = [0x3f7fb5, MIEL, 0x3f8f63][i % 3]!, z = .045) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .03, 24).rotateX(D), new THREE.MeshStandardMaterial({ color: k, roughness: .5 })); q.position.set(px, py, z); q.castShadow = true; g.add(q); return q; };
+      for (const s of [-.1, .1]) for (const q of [.225, -.025]) rond(s, q); const bouts = [-1, 1].map((s) => { const q = rond(s * .1, .1); q.userData.s = s; return q; }), milieux = [.225, -.025].map((q) => rond(0, q)), carafes = [-1, 1].map((s) => { const q = rond(s * .045, .1, .026, 0x9fdcff, .09); q.userData.s = s; (q.material as THREE.MeshStandardMaterial).emissive.setHex(0x2b5c78); return q; }), l = objet("inter_bascule", .21, -.165, .04, [1.1, 1.1, .9]);
+      g.add(objet("inter_plaque", .21, -.16, .034, [1.1, 1.1, .9]), l); g.position.set(x, y, 0); this.groupe.add(g); const m = this.plaque(.42, .14, x - .06, y - .17, .034, true); this.cible(.62, .58, x, y, .12, { i }); this.tables.push({ g, bouts, milieux, carafes, levier: l, mot: m, k: 0, aura: a });
+    } this.plan = .06;
   }
-  installer(t: Tirage): void { this.nombre = t.cantine.tables; this.attendu = grandes(t.cantine)!; this.six.fill(false); this.tables.forEach((x, i) => { x.g.visible = x.mot.visible = i < this.nombre; this.cibles[i]!.position.z = i < this.nombre ? .12 : -5; this.ecrire(i); this.change?.(i, false); }); }
-  private ecrire(i: number): void { this.peindre(this.tables[i]!.mot, 300, 120, (c, L, H) => { c.fillStyle = "#f3ead0"; c.font = `64px ${GRAS}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(this.six[i] ? "6" : "4", L * .2, H / 2); c.font = `50px ${MAIN}`; c.fillText("places", L * .64, H * .52); }); }
-  basculer(i: number, oui = !this.six[i]): void { if (i >= this.nombre) return; this.six[i] = oui; this.ecrire(i); this.change?.(i, oui); this.quand.cran?.(); }
-  resoudre(): void { for (let i = 0; i < this.nombre; i++) this.basculer(i, i % 2 === 0 ? i / 2 < this.attendu : (i - 1) / 2 + Math.ceil(this.nombre / 2) < this.attendu); }
+  installer(t: Tirage): void { this.t = t; this.nombre = t.cantine.tables; this.tailles.fill(0); this.tables.forEach((x, i) => { x.g.visible = x.mot.visible = i < this.nombre; this.cibles[i]!.position.z = i < this.nombre ? .12 : -5; this.ecrire(i); this.change?.(i, 0); }); }
+  private ecrire(i: number): void { this.peindre(this.tables[i]!.mot, 420, 140, (c, L, H) => { c.fillStyle = "#f3ead0"; c.font = `92px ${GRAS}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(PLACES[this.tailles[i]!]), L * .16, H / 2); c.font = `72px ${MAIN}`; c.fillText("places", L * .56, H * .52); }); }
+  /** Le levier a trois crans : 4, 6, 8, puis de nouveau 4. */
+  basculer(i: number, n = (this.tailles[i]! + 1) % 3): void { if (i >= this.nombre) return; this.tailles[i] = n; this.ecrire(i); this.change?.(i, n); this.quand.cran?.(); }
+  resoudre(): void { const [, b, c] = bonnesTables(this.t.cantine)[0]!; for (let i = 0; i < this.nombre; i++) this.basculer(i, i < c ? 2 : i < b + c ? 1 : 0); }
   override toucher(o: THREE.Object3D): void { this.basculer(o.userData.i as number); }
-  /** Places en trop (ou en moins) par rapport au nombre d'élèves. */
-  get ecart(): number { return 2 * (this.six.slice(0, this.nombre).filter(Boolean).length - this.attendu); }
-  override image(dt: number): void { this.tables.forEach((t, i) => { t.k += borne((this.six[i] ? 1 : 0) - t.k, -dt * 5, dt * 5); for (const q of t.bouts) { q.position.x = (q.userData.s as number) * (.1 + .11 * t.k); q.visible = t.k > .02; } t.levier.scale.y = 1.1 * (Math.cos(t.k * Math.PI) || .001); t.aura.material.opacity = .13 * t.k; }); }
+  private get compte(): number[] { return [0, 1, 2].map((n) => this.tailles.slice(0, this.nombre).filter((x) => x === n).length); }
+  /** Ce que donnent les tables choisies. */
+  get places(): number { return this.compte.reduce((s, n, i) => s + n * PLACES[i]!, 0); } get carafes(): number { return carafesDe(this.compte); } get juste(): boolean { return this.places === this.t.cantine.eleves && this.carafes === this.t.cantine.carafes; }
+  override image(dt: number): void { this.tables.forEach((t, i) => { t.k += borne(this.tailles[i]! - t.k, -dt * 5, dt * 5); const a = borne(t.k, 0, 1), b = borne(t.k - 1, 0, 1); for (const q of t.bouts) { q.position.x = (q.userData.s as number) * (.1 + .11 * a); q.visible = a > .02; } for (const q of t.milieux) { q.visible = b > .02; q.scale.setScalar(.3 + .7 * b); } t.carafes.forEach((q, n) => { q.visible = !n || a > .5; q.position.x = a > .5 ? (q.userData.s as number) * .045 : 0; }); t.levier.scale.y = 1.1 * (Math.cos(t.k * D) || .001); t.aura.material.opacity = .08 * t.k; }); }
 }
 
-/* ── 4. Le tableau des scores et le clavier de la réserve ── */
-const SEG: Record<string, readonly (readonly [number, number])[]> = { a: [[0, 0], [1, 0]], b: [[1, 0], [1, 1]], c: [[1, 1], [1, 2]], d: [[0, 2], [1, 2]], e: [[0, 1], [0, 2]], f: [[0, 0], [0, 1]], g: [[0, 1], [1, 1]] };
-/** Quatre chiffres à sept traits, tels que le tableau abîmé les montre. */
-export function peindreScore(c: Toile, code: readonly number[], x: number, y: number, h: number, repare = false): void {
-  const u = h / 2, pas = u * 1.62; code.forEach((n, i) => { for (const t of "abcdefg") { const [[ax, ay], [bx, by]] = SEG[t] as [[number, number], [number, number]], casse = t === "b" || t === "f", oui = repare ? TRAITS[n]!.includes(t) : visible(n).includes(t), X = x + i * pas, m = u * .12, dx = Math.sign(bx - ax) * m, dy = Math.sign(by - ay) * m; c.lineCap = "round"; c.lineWidth = u * .17; c.strokeStyle = oui ? "#ff5a3c" : casse && !repare ? "#1d0f0d" : "#2c1310"; c.shadowColor = "#ff3b2a"; c.shadowBlur = oui ? u * .2 : 0; c.beginPath(); c.moveTo(X + ax * u + dx, y + ay * u + dy); c.lineTo(X + bx * u - dx, y + by * u - dy); c.stroke(); } }); c.shadowBlur = 0;
+/* ── 4. Le plan du gymnase : trois témoins, un compas, une croix ── */
+const CASE_T = .107, TX = -TERRAIN.l * CASE_T / 2, TY = -.565, surPlan = (p: Point) => v(TX + p[0] * CASE_T, TY + p[1] * CASE_T, 0), ENCRE = [0xc8442a, 0x1f66b0, 0x1d7f47] as const;
+export const ENCRES = ENCRE.map((k) => `#${k.toString(16).padStart(6, "0")}`);
+/** Du plan au vrai sol du gymnase : le haut du plan, c'est le mur où il est accroché. */
+export const auSol = ([x, y]: Point) => v(-19 - x, 0, -36.4 + y);
+export class Terrain extends Epreuve<Tirage> {
+  readonly cadre = { x: 0, y: .02, l: 1.92, h: 1.4 }; rayons = [0, 0, 0]; croix: Point | null = null; choisi = 0; entendus = [false, false, false]; private T!: Tirage["temoins"]; private carte: Plaque; private cercles: THREE.Mesh[] = []; private pions: THREE.Group[] = []; private noms: Plaque[] = []; private rond: ReturnType<typeof eclat>; private marque = new THREE.Group(); private glisse: { i: number; croix: boolean; bouge: boolean } | null = null; private branche: THREE.Mesh;
+  constructor() {
+    super(-19.4, 1.6, -23.03, Math.PI); const c = new Chantier([]), o = { solide: false, r: .012 }; c.bloc(0, -.73, -.03, 2, 1.5, .05, "bois2", o); this.groupe.add(c.finir()); this.carte = this.plaque(1.92, 1.42, 0, .02, .024); this.carte.receiveShadow = true;
+    this.peindre(this.carte, 1536, 1136, (k, L, H) => {
+      k.drawImage(images.get("page")!, 0, 0, L, H); const X = (x: number) => (x / 1.92 + .5) * L, Y = (y: number) => (.5 - (y - .02) / 1.42) * H, a = surPlan([0, 0]), b = surPlan([TERRAIN.l, TERRAIN.h]); k.fillStyle = "rgba(210,150,80,.2)"; k.fillRect(X(a.x), Y(b.y), X(b.x) - X(a.x), Y(a.y) - Y(b.y)); k.lineWidth = 2; k.strokeStyle = "rgba(40,50,70,.42)"; k.beginPath();
+      for (let x = 0; x <= TERRAIN.l; x++) { const q = X(surPlan([x, 0]).x); k.moveTo(q, Y(a.y)); k.lineTo(q, Y(b.y)); } for (let y = 0; y <= TERRAIN.h; y++) { const q = Y(surPlan([0, y]).y); k.moveTo(X(a.x), q); k.lineTo(X(b.x), q); } k.stroke(); k.strokeStyle = "#26221a"; k.lineWidth = 7; k.strokeRect(X(a.x), Y(b.y), X(b.x) - X(a.x), Y(a.y) - Y(b.y));
+      k.fillStyle = "#26221a"; k.textAlign = "center"; k.textBaseline = "middle"; k.font = `64px ${MAIN}`; k.fillText("Le terrain. 1 carreau = 1 mètre", L / 2, 46); k.font = `58px ${MAIN}`; k.fillText("gradins", L / 2, (Y(a.y) + H) / 2); for (const [t, x, s] of [["porte", X(a.x) - 34, -1], ["panier", X(b.x) + 34, 1]] as const) { k.save(); k.translate(x, H / 2); k.rotate(s * D); k.fillText(t, 0, 0); k.restore(); } k.fillStyle = "#26221a"; k.fillRect(X(surPlan([1.9, 0]).x), Y(b.y) - 12, X(surPlan([3.1, 0]).x) - X(surPlan([1.9, 0]).x), 16);
+    });
+    TEMOINS.forEach((n, i) => {
+      const s = 160, g = new THREE.BufferGeometry(), p = new Float32Array(s * 18); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const l = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ENCRE[i], side: THREE.DoubleSide, transparent: true, opacity: .95, toneMapped: false })); l.frustumCulled = false; l.position.z = .034; this.groupe.add(l); this.cercles.push(l);
+      const q = new THREE.Group(), d = new THREE.Mesh(new THREE.CylinderGeometry(.026, .032, .03, 24).rotateX(D), new THREE.MeshStandardMaterial({ color: ENCRE[i], roughness: .45 })); d.position.z = .04; d.castShadow = true; q.add(d); this.groupe.add(q); this.pions.push(q); const m = this.plaque(.25, .095, 0, 0, .036, true); this.peindre(m, 300, 114, (k, L, H) => { k.fillStyle = "#fbf6e6"; k.beginPath(); k.roundRect(3, 3, L - 6, H - 6, 22); k.fill(); k.strokeStyle = k.fillStyle = ENCRES[i]!; k.lineWidth = 6; k.stroke(); k.textAlign = "center"; k.textBaseline = "middle"; k.font = `84px ${MAIN}`; k.fillText(n, L / 2, H * .54); }); this.noms.push(m); this.cible(.13, .13, 0, 0, .06, { i });
+    });
+    this.rond = eclat(.13, .13, 0xffb84d); this.rond.geometry = new THREE.RingGeometry(.036, .052, 32) as unknown as THREE.PlaneGeometry; this.rond.material.blending = THREE.NormalBlending; this.groupe.add(this.rond); { const m = new THREE.MeshBasicMaterial({ color: 0x15120d, toneMapped: false }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.085, .015), m); b.rotation.z = s * Math.PI / 4; this.marque.add(b); } this.marque.position.z = .05; this.groupe.add(this.marque); this.branche = new THREE.Mesh(new THREE.PlaneGeometry(1, .008), new THREE.MeshBasicMaterial({ color: 0x4d4538, transparent: true, opacity: .8 })); this.branche.position.z = .033; this.groupe.add(this.branche); } this.plan = .04;
+  }
+  installer(t: Tirage): void { this.T = t.temoins; this.rayons = [0, 0, 0]; this.croix = null; this.choisi = 0; t.temoins.ou.forEach((p, i) => { const a = surPlan(p); this.pions[i]!.position.set(a.x, a.y, 0); this.noms[i]!.position.set(borne(a.x, TX + .1, -TX - .1), a.y + (p[1] > 8 ? -.088 : .088), .045); this.cibles[i]!.position.set(a.x, a.y, .06); this.tracer(i); }); }
+  /** Le trait du compas : tout ce qui est à cette distance du témoin. */
+  private tracer(i: number): void {
+    const p = this.cercles[i]!.geometry.getAttribute("position"), r = this.rayons[i]! * CASE_T, a = surPlan(this.T.ou[i]!), b = surPlan([TERRAIN.l, TERRAIN.h]), s = p.count / 6, pt = (q: number, e: number): [number, number] => { const t = q / s * Math.PI * 2; return [a.x + Math.cos(t) * (r + e), a.y + Math.sin(t) * (r + e)]; };
+    for (let k = 0; k < s; k++) { const [x, y] = pt(k + .5, 0), la = r > 0 && x > TX && x < b.x && y > TY && y < b.y, A = pt(k, -.005), B = pt(k + 1.03, -.005), C = pt(k + 1.03, .005), E = pt(k, .005); [A, B, C, A, C, E].forEach((q, n) => p.setXYZ(k * 6 + n, la ? q[0] : 9, la ? q[1] : 9, 0)); } p.needsUpdate = true;
+  }
+  ouvrirCompas(d: number, i = this.choisi): void { this.choisi = i; const n = borne(this.rayons[i]! + d, 0, 16); if (n !== this.rayons[i]) { this.rayons[i] = n; this.tracer(i); } this.quand.cran?.(); }
+  choisir(i: number): void { this.choisi = (i + 3) % 3; this.quand.cran?.(); }
+  poserCroix(p: Point): void { const q: Point = [borne(Math.round(p[0]), 0, TERRAIN.l), borne(Math.round(p[1]), 0, TERRAIN.h)]; if (this.croix?.[0] === q[0] && this.croix[1] === q[1]) return; this.croix = q; this.quand.cran?.(); }
+  private carreau(p: THREE.Vector3): Point { return [(p.x - TX) / CASE_T, (p.y - TY) / CASE_T]; }
+  override saisir(o: THREE.Object3D | null, p: THREE.Vector3): boolean { const i = o?.userData.i as number | undefined, [x, y] = this.carreau(p); if (i !== undefined) { this.glisse = { i, croix: false, bouge: false }; this.choisi = i; return true; } if (x < -.4 || x > TERRAIN.l + .4 || y < -.4 || y > TERRAIN.h + .4) return false; this.glisse = { i: -1, croix: true, bouge: true }; this.poserCroix([x, y]); return true; }
+  override tirer(p: THREE.Vector3): void { const g = this.glisse; if (!g) return; const q = this.carreau(p); if (g.croix) { this.poserCroix(q); return; } const r = Math.sqrt(carre(this.T.ou[g.i]!, q)); if (r > .8) g.bouge = true; if (g.bouge) { const n = borne(Math.round(r), 0, 16); if (n !== this.rayons[g.i]) this.ouvrirCompas(n - this.rayons[g.i]!, g.i); } }
+  override toucher(o: THREE.Object3D): void { this.choisir(o.userData.i as number); }
+  override lacher(): void { this.glisse = null; }
+  /** Le premier témoin qui n'est pas d'accord avec la croix, et dans quel sens. */
+  get desaccord(): { i: number; trop: "près" | "loin" } | null { const c = this.croix; if (!c) return null; for (let i = 0; i < 3; i++) { const e = carre(this.T.ou[i]!, c) - carre(this.T.ou[i]!, this.T.cle); if (e) return { i, trop: e < 0 ? "près" : "loin" }; } return null; }
+  get juste(): boolean { return !!this.croix && !this.desaccord; }
+  resoudre(): void { this.croix = this.T.cle; for (let i = 0; i < 3; i++) this.ouvrirCompas(Math.sqrt(carre(this.T.ou[i]!, this.T.cle)) - this.rayons[i]!, i); }
+  override image(dt: number): void { const a = surPlan(this.T.ou[this.choisi]!), r = this.rayons[this.choisi]! * CASE_T; this.rond.position.set(a.x, a.y, .03); this.rond.material.opacity = .85; this.marque.visible = !!this.croix; if (this.croix) { const c = surPlan(this.croix); this.marque.position.lerp(c.setZ(.05), Math.min(1, dt * 20)); } this.branche.visible = r > 0; const k = a.x + r > -TX ? -1 : 1; this.branche.scale.x = Math.max(.001, r); this.branche.position.set(a.x + k * r / 2, a.y, .033); }
 }
-export const svgScore = (code: readonly number[]) => `<svg class="score" viewBox="0 0 252 84" role="img" aria-label="Le tableau des scores, avec ses traits cassés">${code.map((n, i) => [..."abcdefg"].map((t) => { const [[ax, ay], [bx, by]] = SEG[t] as [[number, number], [number, number]], X = 14 + i * 62, oui = visible(n).includes(t), dx = Math.sign(bx - ax) * 5, dy = Math.sign(by - ay) * 5; return t === "b" || t === "f" ? `<path class="casse" d="M${X + ax * 34 + dx} ${8 + ay * 34 + dy}L${X + bx * 34 - dx} ${8 + by * 34 - dy}"/>` : `<path class="${oui ? "oui" : "non"}" d="M${X + ax * 34 + dx} ${8 + ay * 34 + dy}L${X + bx * 34 - dx} ${8 + by * 34 - dy}"/>`; }).join("")).join("")}</svg>`;
-export class Digicode extends Clavier { constructor() { super(-20.2, 1.42, -23.03, Math.PI); } poserCode(t: Tirage): void { this.preparer(t.score.code.join(""), (c) => { c.font = `58px ${GRAS}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("RÉSERVE", 250, 80); }); } }
 
 /* ── 5. La frise de la soirée, au CDI ── */
 const DEMI = 1.24, xDe = (m: number) => ((m - DEBUT) / (FIN - DEBUT) * 2 - 1) * DEMI, yDe = (i: number) => .4 - i * .255, BANDE = { l: .74, h: .215 };
@@ -109,6 +153,8 @@ export class Frise extends Epreuve<Tirage> {
   override lacher(): void { this.tient = null; }
   get touchees(): boolean { return LETTRES.some((l) => l !== "R" && this.temps[l] !== DEBUT); }
   get juste(): boolean { return LETTRES.every((l) => this.temps[l] === this.bonnes[l]); }
+  /** La première bande mal placée. */
+  get fausse(): Lettre | null { const t = this.temps; if (t.P !== this.bonnes.P) return "P"; return (["A", "L", "E"] as const).find((l) => t[l] !== this.bonnes[l]) ?? null; }
   /** Une fois juste, les bandes se rangent dans l'ordre de la soirée. */
   ranger(): void { this.rangee = true; this.ordre = [...LETTRES]; }
   override image(dt: number): void { for (const [l, b] of this.bandes) { const e = Math.min(1, dt * (this.tient?.l === l ? 24 : this.rangee ? 3 : 14)); b.x += (xDe(this.temps[l]) - b.x) * e; b.y += (yDe(this.ordre.indexOf(l)) - b.y) * e; const x = borne(b.x, -1.24, 1.24); b.m.position.set(x, b.y, this.tient?.l === l ? .06 : .03); b.fil.position.set(b.x, (.6 + b.y) / 2, .012); b.fil.scale.y = Math.max(.01, .6 - b.y); b.fil.visible = l === "R" || this.temps[l] !== DEBUT; b.aura.position.set(x, b.y, .02); b.aura.material.opacity = l === this.choisie && !this.rangee ? .75 : 0; b.cible.position.set(x, b.y, .06); } }
@@ -155,7 +201,7 @@ export class Micro extends Epreuve<Tirage> {
   arriver(): void { for (const x of this.voyants) { x.k = 1; x.but = 0; } }
   allumer(oui: boolean): void { for (const x of this.voyants) x.but = oui ? 1 : 0; }
   regler(n: number): void { if (this.essai) return; const x = borne(Math.round(n), 1, 99); if (x !== this.valeur) { this.valeur = x; for (const q of this.voyants) q.but = 0; this.quand.cran?.(); } }
-  get occupe(): boolean { return !!this.essai; } get juste(): boolean { return this.valeur === this.attendu; } resoudre(): void { this.regler(this.attendu); }
+  get occupe(): boolean { return !!this.essai; } get juste(): boolean { return this.valeur === this.attendu; } /** Les zones éteintes à cette seconde. */ get sourdes(): number[] { return [0, 1, 2].filter((i) => this.valeur % this.t[i]!); } resoudre(): void { this.regler(this.attendu); }
   /** Le temps défile jusqu'au nombre choisi : on voit chaque zone s'allumer à son rythme. */
   essayer(fin: () => void): void { this.essai = { t: 0, n: 0, fin }; }
   override saisir(_o: THREE.Object3D | null, p: THREE.Vector3): boolean { const x = p.x - .14, y = p.y + .13; if (this.essai || Math.hypot(x, y) > .2) return false; this.tient = { a: Math.atan2(x, y), v: this.valeur }; return true; }

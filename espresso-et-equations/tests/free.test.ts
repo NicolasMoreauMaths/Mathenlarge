@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { weekOf } from "../src/engine/dashboard.ts";
 import { managerDraft } from "../src/engine/automation.ts";
-import { cafeToKeep, campaignOf, delegate, openGame, playDay, startGame, submitAudit } from "../src/engine/session.ts";
+import { cafeToKeep, campaignOf, delegate, openGame, playDay, openCafe, submitAudit } from "../src/engine/session.ts";
 import { SAVE_KEY, loadGame, newSave } from "../src/engine/storage.ts";
 import type { Engine } from "../src/engine/engine.ts";
 import { Save } from "../src/schemas/index.ts";
@@ -12,7 +12,7 @@ import { CAFES, calm, day, engine, near } from "./helpers.ts";
 const answer = (e: Engine, save: Save): Save => (save.run!.pending_audit ? submitAudit(e, save, save.run!.pending_audit.answer.value).save : save);
 /** Une journée jouée avec soin : mêmes prix, commande juste, audit rempli */
 const live = (e: Engine, save: Save): Save => answer(e, playDay(e, save, { ...managerDraft(e, save.run!), away: false }).save);
-function finish(e: Engine, id: string, save = newSave()): Save { save = startGame(e, save, id, "libre"); while (save.run!.status === "running") save = live(e, save); return save; }
+function finish(e: Engine, id: string, save = newSave()): Save { save = openCafe(e, save, id, "libre"); while (save.run!.status === "running") save = live(e, save); return save; }
 
 for (const sc of CAFES) test(`${sc.title} : en mode libre, le café tient 60 jours de plus, avec des surprises et des audits`, () => {
   let save = finish(engine, sc.id); const end = save.run!, rank = save.profile.best[sc.id]; assert.equal(end.status, "finished");
@@ -54,22 +54,22 @@ test("mode libre : la caisse vide est renflouée, et cela se sait dans le quarti
 
 test("plusieurs cafés : on ne perd ni celui du mode libre, ni le scénario en cours", () => {
   let save = finish(engine, "quartier"); const mine = save.run!;
-  save = startGame(engine, save, "inflation", "b"); assert.equal(save.aside.length, 1); assert.ok(save.aside[0]!.free, "le café fini est gardé tout seul");
+  save = openCafe(engine, save, "inflation", "b"); assert.equal(save.aside.length, 1); assert.ok(save.aside[0]!.free, "le café fini est gardé tout seul");
   save = live(engine, save); const going = save.run!;
-  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(engine, save), going);
+  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(engine, save, "inflation")!.run, going);
   save = live(engine, save); save = openGame(engine, save, "inflation", "campaign"); assert.deepEqual(save.run, going); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   // Rejouer le même scénario garde l'ancien café tant qu'on ne choisit pas de le remplacer
-  save = finish(engine, "quartier", save); assert.equal(campaignOf(engine, save), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
+  save = finish(engine, "quartier", save); assert.equal(campaignOf(engine, save, "quartier"), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(save.aside.filter((r) => r.scenario_id === "quartier").length, 0);
   // Une faillite ne se garde pas
-  let bad = startGame(engine, newSave(), "quartier", "z"); while (bad.run!.status === "running") bad = answer(engine, playDay(engine, bad, { ...engine.defaultDecisions(bad.run!), off_menu: [...engine.scenarioOf(bad.run!).recipes] }).save);
-  assert.equal(bad.run!.status, "bankrupt"); assert.equal(cafeToKeep(bad, "quartier"), null); assert.equal(startGame(engine, bad, "rush", "y").aside.length, 0); assert.throws(() => openGame(engine, bad, "quartier", "free"));
+  let bad = openCafe(engine, newSave(), "quartier", "z"); while (bad.run!.status === "running") bad = answer(engine, playDay(engine, bad, { ...engine.defaultDecisions(bad.run!), off_menu: [...engine.scenarioOf(bad.run!).recipes] }).save);
+  assert.equal(bad.run!.status, "bankrupt"); assert.equal(cafeToKeep(bad, "quartier"), null); assert.equal(openCafe(engine, bad, "rush", "y").aside.length, 0); assert.throws(() => openGame(engine, bad, "quartier", "free"));
 });
 
 test("mode libre : la gérante sait toujours tenir le café, et une vieille sauvegarde reste lisible", () => {
   const e = calm((c) => { for (const s of c.scenarios) { s.threads = []; s.audits = s.audits.slice(0, 1); } c.rules.free_mode.audit_every_days = 1000; c.rules.audits.min_days_between_alerts = 1000; });
   let save = openGame(e, finish(e, "grand_cafe"), "grand_cafe", "free"); save = { ...save, run: { ...save.run!, cash: 5000, staff: [{ id: "elise", level: 1 }] } };
   const r = delegate(e, save, 5); assert.ok(r.to >= r.from); assert.equal(r.save.run!.status, "running"); assert.ok(r.save.run!.accounts);
-  const old = JSON.parse(JSON.stringify(startGame(engine, newSave(), "quartier", "o"))); delete old.aside; delete old.run.free;
+  const old = JSON.parse(JSON.stringify(openCafe(engine, newSave(), "quartier", "o"))); delete old.aside; delete old.run.free;
   const back = loadGame({ getItem: () => JSON.stringify(old), setItem() {}, removeItem() {} }, engine); assert.equal(back.run!.day, 1); assert.deepEqual([back.aside, back.run!.free], [[], null]);
 });

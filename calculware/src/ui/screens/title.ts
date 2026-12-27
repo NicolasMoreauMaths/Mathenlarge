@@ -9,7 +9,8 @@ import { hub } from "./hub.ts";
 export const titleScreen = (app: App): Screen => {
   const { content, t } = app;
   const start = () => { if (app.profile.level === null) app.go(() => levelScreen(app)); else app.go(() => hub(app)); };
-  const [first, ...rest] = content.texts.title.replace(/ !$/, "\u00A0!").split(/(?=Ware)/);
+  // Le titre sur deux lignes : on coupe avant la dernière majuscule (Press' / Maths).
+  const [first, ...rest] = content.texts.title.split(/(?=\p{Lu}[^\p{Lu}]*$)/u);
   const crowd = h("div", { class: "crowd" }, ...content.characters.map((c, i) => h("div", { class: "crowd-one", style: `--i:${i}` }, app.bust(c.id, (["joie", "malice", "triomphe", "malice", "joie", "calme"] as const)[i % 6]).el)));
   return {
     theme: content.audio.screens.title,

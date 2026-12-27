@@ -1,4 +1,4 @@
-// Vérifie tout le contenu de CalculWare !
+// Vérifie tout le contenu de Press'Maths
 //
 //   node src/scripts/validate-ware.ts             rapport lisible
 //   node src/scripts/validate-ware.ts --details   ajoute le temps de chaque micro-jeu et les textes non relus
@@ -76,7 +76,7 @@ const errors = report.issues.filter((i) => i.level === "error"), warnings = repo
 if (json) {
   console.log(JSON.stringify({ ok: report.ok, errors, warnings, timings: report.timings, capsules: report.capsules, relations: report.relations }, null, 2));
 } else {
-  console.log(bold("CalculWare ! — vérification du contenu"));
+  console.log(bold("Press'Maths — vérification du contenu"));
   printStats(report);
   printIssues("Erreurs", errors, red);
   printIssues("Avertissements", warnings, yellow);

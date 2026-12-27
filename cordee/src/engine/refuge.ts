@@ -65,6 +65,9 @@ export function moduleRefuge({ contenu, gabarit }: Contexte, cordees: ModuleCord
     return { ...tirerOffres(run, rng ?? rngPour(run, "refuge" + run.etape)), relance: prix.relance, question: questions.genererQuestion(run, rng) };
   }
 
+  /** Le gardien change de question : après un retour au camp, on connaît déjà la réponse à la première */
+  function autreQuestion(run: Partie, cle: string): void { if (run.refuge) run.refuge.question = questions.genererQuestion(run, rngPour(run, "question" + run.etape + "." + cle)); }
+
   /** Prix de la prochaine relance (0 si un compagnon l'offre) */
   function prixRelance(run: Partie): number {
     const r = run.refuge;
@@ -161,7 +164,7 @@ export function moduleRefuge({ contenu, gabarit }: Contexte, cordees: ModuleCord
   }
 
   return {
-    OUTILS, ajouterCarte, proposable, genererRefuge, prixRelance, relancer, prixCompagnon, acheterCompagnon, prixRevente, vendreCompagnon, placerCompagnon, deplacerCompagnon,
+    OUTILS, ajouterCarte, proposable, genererRefuge, autreQuestion, prixRelance, relancer, prixCompagnon, acheterCompagnon, prixRevente, vendreCompagnon, placerCompagnon, deplacerCompagnon,
     prixFiche, acheterFiche, prixOutil, acheterOutil,
   };
 }

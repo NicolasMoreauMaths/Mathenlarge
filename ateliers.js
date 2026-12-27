@@ -24,16 +24,16 @@
     var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
 
     window.ATELIERS = [
-        { nom: "Terres d'Aube", phrase: "Lie-toi à des Familiers et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
-        { nom: "Terres d'Aube : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true },
+        { nom: "L'Aube enfouie", phrase: "Lie-toi à des Familiers et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
+        { nom: "L'Aube enfouie : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true },
         { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
         // Les deux autres histoires de La dernière ombre. Les 3e les choisissent aussi dans le jeu.
         { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },
         { nom: 'Heure de colle', phrase: 'Trouve sa règle, puis cache-toi avant que M. Malice arrive.', url: 'la-derniere-ombre/heure-de-colle.html', affiche: 'heure-de-colle', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true, nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
-        { nom: 'CalculWare !', phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
+        { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
-        { nom: 'Labo BD : Code-Héros', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
+        { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
         { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', affiche: 'geometrie', classes: COLLEGE },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },

@@ -1,12 +1,13 @@
 // Le héros habillé comme on veut : une tête coiffée, une tenue, une cape, un chapeau. Chaque pièce est une planche en gris neutre ; on la colore, puis on superpose le tout.
 // Pièces, couleurs et prix : contenu/tenues.json. Images : persos/tenues (fabriquées par outils/tenues.sh puis outils/emballer_tenues.py).
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';
-const GRIS=.6,C='persos/tenues/',cache={},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const image=u=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>x(new Error('image absente : '+u));i.src=u});
+const GRIS=.6,C=()=>depot('persos/tenues/'),cache={},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const image=u=>new Promise((r,x)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>x(new Error('image absente : '+u));i.src=u});
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 // Les pièces portées, de l'arrière vers l'avant. De dos, la cape passe devant le corps.
 const pieces=t=>[t.cape&&{n:'cape_'+t.cape,c:[t.cape_couleur]},{n:'corps_'+t.corps,c:[t.corps_couleur,t.peau]},{n:'tete_'+t.coiffure,c:[t.cheveux,t.peau]},t.chapeau&&{n:'chapeau_'+t.chapeau,c:[t.chapeau_couleur]}].filter(Boolean);
-async function piece({n,c},suf){const D=cache[n]??=fetch(C+n+'.json').then(r=>r.json()),[d,a,z]=await Promise.all([D,image(C+n+suf+'.webp'),image(C+n+suf+'_t.webp')]),w=a.width,h=a.height,k=toile(w,h),x=k.getContext('2d',{willReadFrequently:true});
+async function piece({n,c},suf){const D=cache[n]??=fetch(C()+n+'.json').then(r=>r.json()),[d,a,z]=await Promise.all([D,image(C()+n+suf+'.webp'),image(C()+n+suf+'_t.webp')]),w=a.width,h=a.height,k=toile(w,h),x=k.getContext('2d',{willReadFrequently:true});
   x.drawImage(z,0,0,w,h);const m=x.getImageData(0,0,w,h).data;x.clearRect(0,0,w,h);x.drawImage(a,0,0);const I=x.getImageData(0,0,w,h),p=I.data,A=rgb(c[0]||'#999999'),B=rgb(c[1]||'#999999');
   for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const u=m[i]/255,v=m[i+1]/255,s=u+v;if(s<.06)continue;const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)/255/GRIS,e=l>1?(l-1)*.55:0,f=l>1?1:l,q=s>1?1/s:1;for(let j=0;j<3;j++){const a=A[j]*f+(255-A[j])*e,b=B[j]*f+(255-B[j])*e;p[i+j]=p[i+j]*(1-Math.min(1,s))+a*u*q+b*v*q}}
   x.putImageData(I,0,0);return{k,d}}

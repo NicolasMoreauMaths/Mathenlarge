@@ -27,7 +27,7 @@
             "name": "Croquis",
             "sprite": "croquis",
             "x": -205,
-            "y": -130,
+            "y": -120,
             "direction": 90,
             "costume": "allumé",
             "costumes": ["éteint", "allumé", "bouclier"],
@@ -60,7 +60,7 @@
             "do": [{"type": "zone", "zone": "soleil", "state": "on"}, {"type": "onomatopoeia", "text": "PATABOUM !"}]
           }
         ],
-        "tracks": [{"look": "droite", "axis": "x", "at": -120, "from": -200, "to": 200, "step": 50, "label": 100, "zero": 0, "name": "x"}]
+        "tracks": [{"look": "droite", "axis": "x", "at": -120, "from": -150, "to": 200, "step": 50, "label": 100, "zero": 0, "name": "x"}]
       },
       "available_blocks": ["when_flag", "go_to_xy"],
       "starter_ast": {"scripts": [{"id": "hero-script", "actor": "hero", "hat": {"op": "when_flag"}, "body": []}]},
@@ -222,8 +222,8 @@
           }
         ],
         "zones": [
-          {"id": "badge", "name": "Badge", "art": "6e-02-dalles/badge", "kind": "goal", "x": -100, "y": -100, "w": 40, "h": 40, "state": "off", "hazard": false},
-          {"id": "porte", "name": "Porte", "art": "6e-03-vestiaire/porte", "kind": "door", "x": 200, "y": -60, "w": 30, "h": 120, "state": "on", "hazard": false}
+          {"id": "badge", "name": "Badge", "art": "6e-02-dalles/badge", "kind": "goal", "x": -100, "y": -80, "w": 40, "h": 40, "state": "off", "hazard": false},
+          {"id": "porte", "name": "Porte", "art": "6e-03-vestiaire/porte", "kind": "door", "x": 200, "y": -45, "w": 30, "h": 120, "state": "on", "hazard": false}
         ],
         "variables": [],
         "lists": [],
@@ -837,7 +837,7 @@
         "messages": [],
         "reactions": [],
         "tracks": [
-          {"look": "droite", "axis": "x", "at": -100, "from": -50, "to": 150, "step": 50, "label": 100, "zero": 0, "name": "x", "follow": ["croquis"], "far": true},
+          {"look": "droite", "axis": "x", "at": -100, "from": 0, "to": 150, "step": 50, "label": 100, "zero": 0, "name": "x", "follow": ["croquis"], "far": true},
           {"look": "droite", "axis": "y", "at": -80, "from": -100, "to": 50, "step": 50, "label": 100, "zero": 0, "name": "y", "follow": ["croquis"], "far": true}
         ]
       },
@@ -1622,6 +1622,125 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Ce soir, on joue au Zénith !"}], "onomatopoeia": {"text": "TCHAC !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Tu as perdu le rythme... moi aussi."}], "onomatopoeia": {"text": "POUET !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "gym-de-brutus",
+      "game": {
+        "type": "repérer",
+        "finds": [
+          {"ask": "Quel bloc fait tout recommencer trois fois ?", "at": ["brutus-script/1"], "why": "Cherche le bloc qui a une mâchoire. Touche-le sur son nombre."},
+          {
+            "ask": "Le premier tour commence. Quel bloc est joué en premier dans la boucle ?",
+            "at": ["brutus-script/1/body/0"],
+            "why": "Regarde dans la mâchoire de la boucle, tout en haut."
+          },
+          {
+            "ask": "Brutus dit « Ouf ! » pour la première fois. Quel bloc est joué juste après ?",
+            "at": ["brutus-script/1/body/0", "brutus-script/1"],
+            "why": "Un tour est fini, mais il en reste. Où repart l'ordinateur ?"
+          },
+          {"ask": "Le troisième « Ouf ! » est dit. Quel bloc est joué juste après ?", "at": ["brutus-script/2"], "why": "Compte les tours déjà faits. En reste-t-il un ?"}
+        ]
+      },
+      "title": "La gym de Brutus",
+      "mission": "Brutus fait ses trois sauts du matin. Lis son script, et réponds en touchant le bon bloc.",
+      "idea": "À la fin d'un tour, l'ordinateur remonte en haut de la boucle. Après le dernier tour, il continue en dessous.",
+      "stage": {
+        "backdrop": "vestiaire",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 40,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "change_y", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "En forme !", "seconds": 1}},
+              {
+                "op": "repeat",
+                "args": {"times": 3},
+                "body": [{"op": "change_y", "args": {"dy": 50}}, {"op": "change_y", "args": {"dy": -50}}, {"op": "say_for", "args": {"text": "Ouf !", "seconds": 1}}]
+              },
+              {"op": "say_for", "args": {"text": "À la douche !", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "En forme !", "seconds": 1}},
+              {
+                "op": "repeat",
+                "args": {"times": 3},
+                "body": [{"op": "change_y", "args": {"dy": 50}}, {"op": "change_y", "args": {"dy": -50}}, {"op": "say_for", "args": {"text": "Ouf !", "seconds": 1}}]
+              },
+              {"op": "say_for", "args": {"text": "À la douche !", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "said", "actor": "brutus", "text": "À la douche !", "feedback": "Brutus n'a pas fini sa gym."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["repeat"], "min": 1, "feedback": "La boucle a disparu."}]
+      },
+      "hints": [
+        "Pose ton doigt sur le premier bloc et suis le script. Arrivé en bas de la boucle, demande-toi s'il reste un tour.",
+        "Ce qui est dans la mâchoire se joue trois fois. Ce qui est dehors, une seule fois."
+      ],
+      "par_block_count": 7,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Trois sauts ! Je suis bon pour une semaine de repos."}],
+          "onomatopoeia": {"text": "POUF !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Recompte. Moi, je souffle."}], "onomatopoeia": {"text": "PFFF...", "style": "souffle"}}
       }
     },
     {
@@ -4131,7 +4250,7 @@
             "name": "{hero}",
             "sprite": "hero",
             "x": -60,
-            "y": -100,
+            "y": -76,
             "direction": 90,
             "costume": "civil",
             "costumes": ["civil", "héros", "camouflage"],
@@ -4144,7 +4263,7 @@
         "lists": [],
         "messages": [],
         "reactions": [],
-        "tracks": [{"look": "ruban", "axis": "x", "at": -120, "from": -60, "to": 60, "step": 40, "label": 40, "zero": -60, "name": "pas"}]
+        "tracks": [{"look": "ruban", "axis": "x", "at": -96, "from": -60, "to": 60, "step": 40, "label": 40, "zero": -60, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "repeat", "move_steps", "turn_left"],
       "starter_ast": {
@@ -4179,7 +4298,7 @@
                 "type": "path",
                 "actor": "hero",
                 "drawing": true,
-                "points": [[-60, -100], [60, -100], [60, 20], [-60, 20], [-60, -100]],
+                "points": [[-60, -76], [60, -76], [60, 44], [-60, 44], [-60, -76]],
                 "feedback": "Le tracé quitte les pointillés. Regarde un coin du carré : de combien faut-il pivoter ?"
               }
             ]

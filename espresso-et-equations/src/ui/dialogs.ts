@@ -1,7 +1,8 @@
 // Les fenêtres : réglages, lexique, succès, objectifs, présentation d'un scénario. <dialog> gère le clavier et la touche Échap.
 import { rankGoals, weekOf } from "../engine/dashboard.ts";
 import { threadsOf } from "../engine/story.ts";
-import type { RunState, Scenario, Settings, Term } from "../schemas/index.ts";
+import { kioskFor } from "../engine/session.ts";
+import type { Scenario, Settings, Term } from "../schemas/index.ts";
 import { goalText } from "./morning.ts";
 import type { App } from "./app.ts";
 import { eur, h, percent, pic, plural, portrait, signed } from "./dom.ts";
@@ -41,20 +42,19 @@ export function createDialogs(app: App) {
     if (sc.prologue) return void open("etoile", "Tes objectifs", [h("p", { class: "mission" }, sc.mission), unit]);
     open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), unit, h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
       h("table", { class: "goals" }, h("thead", null, h("tr", null, ["Rang", "Bénéfice net", "Clients servis", "Gaspillage"].map((x) => h("th", { scope: "col" }, x)))), h("tbody", null, rankGoals(engine, run).map((g) => h("tr", null, h("th", { scope: "row" }, pic(`rang-${g.rank}`, "", `Rang ${g.rank}`)), ok(`${eur(g.profit)} ou plus`, g.profitOk), ok(`${percent(g.satisfaction)} ou plus`, run.history.length > 0 && g.satisfactionOk), ok(`${percent(g.waste)} ou moins`, run.history.length > 0 && g.wasteOk))))),
-      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux et des formations, plus les primes d'audit et l'argent des rencontres.")]);
+      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux, des formations et de la déco, plus les primes d'audit et l'argent des rencontres."),
+      h("p", { class: "quiet" }, `Pour le rang, ce que ta déco a rapporté en plus de son prix compte jusqu'à ${eur(engine.summarize(run).decorCap)}. Le reste est à toi, mais le rang juge ta façon de tenir le café.`)]);
   }
   function confirm(title: string, text: string, yes: string, act: () => void, no = "Annuler") {
     const d = open("alerte", title, [h("p", null, text), h("div", { class: "row" }, h("button", { type: "button", class: `btn ${no === "Annuler" ? "creme" : "vert"}`, "data-dialog": "no", on: { click: () => d.close() } }, no), h("button", { type: "button", class: "btn brique", on: { click: () => { document.querySelectorAll("dialog").forEach((x) => x.close()); act(); } } }, yes))], "small");
   }
+  /** Avant de commencer une histoire : le café qu'on vise, et le kiosque par lequel on passe d'abord */
   function intro(sc: Scenario) {
+    const kiosk = kioskFor(app.engine, sc.id), egg = app.save.profile.nest_egg, first = kiosk && !egg;
     open("logo", sc.title, [h("p", { class: "lead" }, sc.intro), h("p", { class: "mission" }, pic("etoile"), sc.mission),
-      h("ul", { class: "intro-facts" }, [["pieces", `${eur(sc.starting_cash)} en caisse`], ...(app.save.profile.nest_egg ? [["caisse", `+ ${eur(app.save.profile.nest_egg)} gagnés au kiosque`]] : []), ["loyer", `${eur(sc.fixed_costs.rent)} de loyer par jour`], ["calendrier", plural(sc.duration_days, "jour")]].map(([i, t]) => h("li", null, pic(i!), t!))),
-      h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-start": sc.id, on: { click: () => app.start(sc.id) } }, "Prendre les clés"))]);
-  }
-  /** Revenir au kiosque du début : le café en cours attend à côté */
-  function kiosk(sc: Scenario, going: RunState | null) {
-    open("espresso", sc.title, [h("p", { class: "lead" }, sc.intro), going && h("p", { class: "mission" }, pic("caisse"), h("span", null, `Ta partie « ${app.engine.scenarioOf(going).title} » (jour ${going.day}) reste enregistrée : tu la retrouveras ici avec « Reprendre ».`)),
-      h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-start": sc.id, on: { click: () => app.start(sc.id) } }, "Commencer"))]);
+      h("ul", { class: "intro-facts" }, [...(first ? [["espresso", `D'abord, ${plural(kiosk.duration_days, "petite journée", "petites journées")} au kiosque`]] : []), ["pieces", first ? `Au café : ${eur(sc.starting_cash)} en caisse, plus ce que tu gagnes au kiosque` : `${eur(sc.starting_cash)} en caisse`], ...(egg ? [["caisse", `+ ${eur(egg)} gagnés au kiosque`]] : []), ["loyer", `${eur(sc.fixed_costs.rent)} de loyer par jour`], ["calendrier", `${plural(sc.duration_days, "jour")} au café`]].map(([i, t]) => h("li", null, pic(i!), t!))),
+      first && h("p", { class: "quiet" }, kiosk.intro),
+      h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-start": sc.id, on: { click: () => app.start(sc.id) } }, first ? "Aller au kiosque" : "Prendre les clés"))]);
   }
   /** La radio du comptoir : une station par ambiance, et les deux volumes */
   function radio() {
@@ -81,10 +81,6 @@ export function createDialogs(app: App) {
     const { engine, run } = app, list = threadsOf(content.story, engine.scenarioOf(run), run);
     open("histoires", "Le carnet de rencontres", h("ul", { class: "threads" }, list.map((t) => h("li", { class: t.finished ? "done" : "" }, portrait(faceOf(t.thread.icon, t.finished ? "joie" : "calme"), "thread-face"), h("div", null, h("strong", null, t.thread.title), t.scenes.length === 0 ? h("p", null, t.thread.teaser) : h("ol", null, t.scenes.map((x) => h("li", null, h("small", null, `Jour ${x.day}`), h("b", null, x.scene.title), h("span", null, `Toi : ${x.choice.text}`)))), t.ending ? h("p", { class: "thread-end" }, t.ending) : t.scenes.length > 0 && h("p", { class: "quiet" }, "À suivre…"))))), "wide");
   }
-  function locked(id: string) {
-    const x = content.decor.items.find((i) => i.id === id)!, a = content.achievements.find((y) => y.id === x.unlock_id)!;
-    open("cadenas", x.name, [h("p", null, x.text), h("p", { class: "mission" }, pic("succes"), h("span", null, `Se débloque avec le succès « ${a.title} » : ${a.text}`))], "small");
-  }
   function settings() {
     const s = () => app.save.settings, playing = app.phase !== "title" && app.save.run, leaves = playing && app.phase !== "party";
     const toggle = (id: keyof Settings, title: string, text: string, on: boolean, act: (v: boolean) => void) => { const box = h("input", { type: "checkbox", role: "switch", id: `set-${id}`, checked: on, on: { change: () => act(box.checked) } }); return h("li", null, h("label", { for: `set-${id}` }, h("strong", null, title), h("span", null, text)), box); };
@@ -100,6 +96,6 @@ export function createDialogs(app: App) {
       h("div", { class: "row" }, leaves && h("button", { type: "button", class: "btn bois", on: { click: () => { d.close(); app.toTitle(); } } }, "Tous les cafés"), h("button", { type: "button", class: "btn brique", on: { click: () => confirm("Tout effacer ?", "Ta partie, ta décoration, tes records et tes succès seront effacés pour toujours.", "Tout effacer", () => app.reset()) } }, "Effacer ma sauvegarde")),
       h("p", { class: "quiet" }, "La partie s'enregistre toute seule après chaque journée, sur cet appareil. ", h("a", { href: "licences.txt", target: "_blank", rel: "noopener" }, "Crédits des images et des musiques")) ]);
   }
-  return { open, term, lexicon, achievements, goals, confirm, intro, kiosk, settings, radio, stories, locked, home };
+  return { open, term, lexicon, achievements, goals, confirm, intro, settings, radio, stories, home };
 }
 export type Dialogs = ReturnType<typeof createDialogs>;

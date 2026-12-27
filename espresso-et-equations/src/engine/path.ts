@@ -33,3 +33,9 @@ export function goalDuring(goal: PathGoal, sold: number, items: Readonly<Record<
   const now = goal.now + (goal.step.goal.recipe_id ? (items[goal.step.goal.recipe_id] ?? 0) : sold);
   return { now, percent: Math.min(100, (now / goal.value) * 100), reached: now >= goal.value };
 }
+
+/** Les conseils d'un scénario : les siens, ceux qui valent partout, et, pour un kiosque qui reprend ceux d'un autre (guide_from), ceux qu'il ne remplace pas */
+export function guideFor<S extends { id: string; scenario_id?: string | undefined; replaces?: string | undefined }>(steps: readonly S[], sc: Pick<Scenario, "id" | "prologue">): S[] {
+  const from = sc.prologue?.guide_from, replaced = new Set(steps.filter((s) => s.scenario_id === sc.id).flatMap((s) => s.replaces ?? []));
+  return steps.filter((s) => !s.scenario_id || s.scenario_id === sc.id || (!!from && s.scenario_id === from && !replaced.has(s.id)));
+}

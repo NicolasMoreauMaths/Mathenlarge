@@ -12,7 +12,7 @@ export function expect(e: Engine, s: RunState, d: Decisions, day = s.day): Expec
   const sc = e.scenarioOf(s), menu = e.menuOf(s), { customers, weights } = e.demand(s, d, day), on = menu.filter((r) => !d.off_menu.includes(r.id)), all = menu.reduce((t, r) => t + weights[r.id]!, 0), wish = on.reduce((t, r) => t + weights[r.id]!, 0);
   if (!wish || !all) return { customers: Math.round(customers), served: 0, items: {}, slots: [] };
   const { hands, prep } = e.service(s, d), pace = on.reduce((t, r) => t + prep(r) * weights[r.id]!, 0) / wish, here = customers * (wish / all);
-  const slots = sc.service.slots.map((x) => ({ id: x.id, arrivals: (here * x.customers_percent) / 100, capacity: ((minutes(x.to) - minutes(x.from) + sc.service.patience_minutes) * 60 * hands) / pace }));
+  const slots = sc.service.slots.map((x) => ({ id: x.id, arrivals: (here * x.customers_percent) / 100, capacity: ((minutes(x.to) - minutes(x.from) + e.patienceOf(s, e.setupAfter(s, d))) * 60 * hands) / pace }));
   const served = slots.reduce((t, x) => t + Math.min(x.arrivals, x.capacity), 0);
   return { customers: Math.round(customers), served: Math.round(served), items: Object.fromEntries(on.map((r) => [r.id, (served * weights[r.id]!) / wish])), slots };
 }
@@ -44,8 +44,8 @@ export const managerDraft = (e: Engine, s: RunState): Decisions => { const d = {
 export function accountsOf(s: RunState) {
   if (!s.accounts) return null;
   const { from, to } = s.accounts, days = s.history.filter((d) => d.day >= from && d.day <= to), before = s.history.filter((d) => d.day < from).slice(-days.length), mean = (l: typeof days) => sum(l, (d) => d.profit) / l.length;
-  const revenue = cents(sum(days, (d) => d.revenue)), profit = cents(sum(days, (d) => d.profit)), costs = cents(revenue - profit), exact = profit / days.length;
-  return { from, to, days, revenue, costs, profit, exact, average: round(exact, 0), before: before.length ? { days: before.length, average: round(mean(before), 0) } : null };
+  const tips = cents(sum(days, (d) => d.tips)), revenue = cents(sum(days, (d) => d.revenue) + tips), profit = cents(sum(days, (d) => d.profit)), costs = cents(revenue - profit), exact = profit / days.length;
+  return { from, to, days, /** ventes, pourboires compris */ revenue, tips, costs, profit, exact, average: round(exact, 0), before: before.length ? { days: before.length, average: round(mean(before), 0) } : null };
 }
 export type AccountsSlip = "total" | "costs" | "rounding" | "sign";
 export function checkAccounts(a: NonNullable<ReturnType<typeof accountsOf>>, typed: number): { right: boolean; slip: AccountsSlip | null } {

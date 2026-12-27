@@ -6,6 +6,8 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="son-au-lancement.js"></script>
+<script src="musique-ateliers/musique.js" data-atelier="geometrie"></script>
 <title>Atelier de géométrie : symétrie centrale — collège | Mathenlarge</title>
 <!-- seo-auto:start -->
 <link rel="canonical" href="https://mathenlarge.fr/atelier_symetrie_centrale.html">
@@ -65,7 +67,7 @@ function gen(level,ctx){
   else f=Atelier.makeFig({W,H,n:L.n,map,sepImg:12,
       okPt:P=>dist(P,ex.O)>12,
       sample:()=>{const a=ex.side==null?(ex.side=rnd(0,360)):ex.side;return add(ex.O,mul(dirA(a+rnd(-55,55)),rnd(14,52)));},
-      ok:(pts,imgs)=>{/* la figure et son image ne se chevauchent pas */const c1=centroid(pts),c2=centroid(imgs);return dist(c1,c2)>30;}});
+      ok:(pts,imgs)=>{/* la figure et son image ne se chevauchent pas */const c1=centroid(pts),c2=centroid(imgs);return dist(c1,c2)>30&&pts.every((P,i)=>pts.every((Q,j)=>j<=i||Atelier.geo.distDroite(Q,ex.O,P)>3.5));}});
   if(!f)return null;
   delete ex.side;
   return Object.assign(ex,f);
@@ -122,6 +124,8 @@ Atelier.start({
   classes:['5e · 4e · 3e'],instruments:['ruler','sq','cmp'],
   heroSVG:`<g><path d="M34 40L84 26 92 66 48 78z" fill="#bfe9e2" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/></g><g style="transform-origin:100px 75px;animation:rot180 3.6s ease-in-out infinite alternate"><path d="M34 40L84 26 92 66 48 78z" fill="#ffffff" fill-opacity=".55" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><path d="M34 40L166 110M84 26L116 124" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="100" cy="75" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="108" y="70" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><style>@keyframes rot180{0%,15%{transform:rotate(0deg);opacity:.2}70%,100%{transform:rotate(180deg);opacity:1}}</style>`,
   tipInstr:'La règle trace la droite qui passe par un point et par O, le compas reporte la longueur de l’autre côté de O.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  attendu:(ex,q)=>({lignes:[{fam:'Droite tracée par O et par',pt:q.src.label,nom:`la droite (${q.src.label}O)`,outil:`pose la règle sur ${q.src.label} et sur O`,p:ex.O,d:sub(q.src,ex.O)}],dist:`la longueur ${q.src.label}O`}),
   levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
   image:(ex,P)=>sym(ex,P),freeBtn:'Voir le symétrique',legendGiven:'figure de départ',
   successMsg:()=>'Ta figure est exactement symétrique de la figure de départ par rapport au point O : elle a fait un demi-tour autour de O.',
@@ -131,6 +135,7 @@ Atelier.start({
     intro:'<p>Une symétrie centrale, c’est un <b>demi-tour</b> autour d’un point O, comme une roue qui tourne de 180°.</p><p>Le symétrique A′ d’un point A est sur la droite (AO), <b>de l’autre côté de O</b>, <b>à la même distance</b> : O est le <b>milieu</b> de [AA′].</p>',
     key:(ex,H)=>({pts:[ex.O],g:tuP(H,ex.O),title:'Le centre de symétrie O',
       text:'Le point rouge <b>O</b> est le <b>centre de symétrie</b> : c’est autour de lui que la figure fait son demi-tour. Il sera le milieu de chaque segment qui relie un point à son symétrique.'}),
+    etapes:()=>'<ol style="margin:6px 0 6px 18px"><li>Règle : pose-la sur <b>A</b> et sur <b>O</b>, puis trace la droite avec ✎.</li><li>Règle ou compas : prends la longueur AO et reporte-la de l’autre côté de O.</li><li>Place <b>A′</b> avec l’outil Point.</li></ol>',
     instrWhy:'Pour reporter la longueur AO de l’autre côté de O, le plus précis est le <b>compas</b>.',
     recap:'<p>A′ est le symétrique de A par rapport à O quand <b>O est le milieu de [AA′]</b> :</p><p>A, O et A′ sont <b>alignés</b>, et <b>OA′ = OA</b>.</p>'},
   help:{

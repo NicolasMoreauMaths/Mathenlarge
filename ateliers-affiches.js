@@ -43,14 +43,14 @@
                 + repeter(6, function (i) { return '<i class="co-braise" style="--i:' + i + '"></i>'; })
         },
         'terres-d-aube': {
-            titre: '<span class="t-aube">Terres <br>d\'Aube</span>',
+            titre: '<span class="t-aube">L\'Aube <br>enfouie</span>',
             // La nuit, puis le jour qui se lève sur la mer : la même peinture du jeu, à deux heures différentes
             scene: '<span class="ta-cadre">' + img('terres-d-aube-nuit.webp', 'ta-nuit') + img('terres-d-aube-aube.webp', 'ta-jour') + '<i class="ta-soleil"></i></span>'
                 + repeter(7, function (i) { return '<i class="ta-lueur" style="left:' + (i * 37 + 11) % 92 + '%;bottom:' + ((i * 23) % 34 + 8) + '%;--i:' + i + '"></i>'; })
                 + '<span class="ta-groupe">' + img('terres-d-aube-braisot.webp', 'ta-fam f1') + img('terres-d-aube-pousselin.webp', 'ta-fam f3') + img('terres-d-aube-flotin.webp', 'ta-fam f2') + '</span>'
         },
         'terres-d-aube-5e': {
-            titre: '<span class="t-aube t-matin"><small>Terres d\'Aube</small>Le Dernier <br>Matin</span>',
+            titre: '<span class="t-aube t-matin"><small>L\'Aube enfouie</small>Le Dernier <br>Matin</span>',
             // Les Bas-Fonds la nuit, puis au dernier matin : la même peinture du jeu. Céleste et Naël, la radio entre eux.
             scene: '<span class="dm-cadre">' + img('dernier-matin-nuit.webp') + img('dernier-matin-matin.webp', 'dm-jour') + '<i class="dm-soleil"></i></span>'
                 + repeter(6, function (i) { return '<i class="dm-lueur" style="left:' + (i * 41 + 9) % 90 + '%;bottom:' + ((i * 29) % 38 + 30) + '%;--i:' + i + '"></i>'; })
@@ -93,7 +93,7 @@
                 + repeter(3, function (i) { return '<i class="es-piece" style="--i:' + i + '">' + img('espresso-piece.webp') + '</i>'; }) + '</span></span>'
         },
         'calculware': {
-            titre: '<span class="t-ware"><span>Calcul</span><span>Ware !</span></span>',
+            titre: '<span class="t-ware"><span>Press\'</span><span>Maths</span></span>',
             // Quatre manches de 2,5 s : la question tombe, la mèche brûle, la réponse claque et le forain suivant arrive
             scene: [['nitro', '8 × 7 = ?', '56'], ['lou', 'Angle droit ?', '90°'], ['sacha', '25 % de 80 ?', '20'], ['hector', '2 kg en g ?', '2 000 g']].map(function (m, i) {
                 return '<span class="cw-manche ' + m[0] + '" style="--i:' + i + '"><i class="cw-fond"></i><i class="cw-rayons"></i>'
@@ -102,7 +102,7 @@
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
         'labo-bd': {
-            titre: '<img class="t-labo" src="ateliers-affiches/labo-bd-titre.webp" alt="Labo BD : Code-Héros" decoding="async" draggable="false">',
+            titre: '<img class="t-labo" src="ateliers-affiches/labo-bd-titre.webp" alt="BD Lab !" decoding="async" draggable="false">',
             // Le Gommeur commence à effacer Pixelle ; le script s'assemble, se lance, et fait ce qu'il dit
             scene: '<span class="lb-page"><span class="lb-case haut">' + img('labo-bd-toit.webp', 'lb-toit') + '<i class="lb-rayons"></i>' + img('labo-bd-gommeur.webp', 'lb-gommeur') + '</span>'
                 + '<span class="lb-case bas"><i class="lb-points"></i></span><i class="lb-trait"></i>'

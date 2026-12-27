@@ -54,8 +54,9 @@ test("équations livrées : méthode des flèches partout", () => {
   const list = validateContent(readRawContent()).content!.dossiers.filter((d) => d.theme === "equations");
   assert.ok(list.length > 0);
   for (const d of list) d.lines.forEach((l, i) => {
-    // seul un développement passe d'une ligne à l'autre sans flèches
-    if (i > 0 && !d.lines[i - 1]!.text.includes("(")) assert.ok(l.op_left, `${d.id} ${l.id} : flèches attendues`);
+    // seuls un développement, une réduction (même membre de droite) et un produit nul passent d'une ligne à l'autre sans flèches
+    const equation = (x?: string) => !!x && / = /.test(x) && x.includes("x") && !x.includes(" ou ");
+    if (equation(l.text) && equation(d.lines[i - 1]?.text) && !d.lines[i - 1]!.text.includes("(") && l.text.split(" = ")[1] !== d.lines[i - 1]!.text.split(" = ")[1]) assert.ok(l.op_left, `${d.id} ${l.id} : flèches attendues`);
     if (d.lines[i + 1]?.op_left) assert.match(l.math_latex ?? "", /\\boxed\{/, `${d.id} ${l.id} : terme à entourer`);
   });
 });

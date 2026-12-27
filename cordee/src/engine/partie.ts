@@ -49,6 +49,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
       stats: { joues, meilleure: null, cordees: 0, total: 0, questions: 0, bonnes: 0, indices: 0, rivaux: [] },
       phase: "intro", manche: null, refuge: null, victoire: false, meteo: true,
     };
+    if (run.defi) run.facteur = defiDuJour.objectifX[run.classe ?? ""] ?? 1;
     const { de, a } = partie.cartes;
     for (let n = de; n <= a; n++) refuge.ajouterCarte(run, n);
     run.rivaux = tirerRivaux(rngPour(run, "rivaux"));
@@ -117,7 +118,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
       rival, meteo, objectif: objectifDe(run, run.etape), score: 0,
       cordees: Math.max(1, partie.cordees + sommePassifs(run, "cordees", a.endort) + (a.cordees ?? 0)), echanges: Math.max(0, echanges),
       tailleMain: a.pousse ? Math.max(partie.mainMinimum, pleine + (a.main ?? 0)) : pleine, tailleMainMax: pleine,
-      maxCartes: a.maxCartes || partie.maxJouees, indices: diff.indices, numero: 0, typesJoues: [], dernierType: null, echangesFaits: 0, tri: true,
+      maxCartes: a.maxCartes || partie.maxJouees, indices: run.facteur == null ? diff.indices : defiDuJour.indices, numero: 0, typesJoues: [], dernierType: null, echangesFaits: 0, tri: true,
       pioche: melanger(run.paquet.map((c) => c.uid), rng ?? rngPour(run, "pioche" + run.etape)), main: [],
     };
     piocher(run);
@@ -245,7 +246,26 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     if (run.etape === NB_ETAPES - 1) run.victoire = true;
     run.phase = "bilan";
     run.refuge = refuge.genererRefuge(run, rng);
+    poserCamp(run);
     return { ...rec, notes, grandis };
+  }
+
+  /* ── Le camp du défi du jour ── */
+  /** Une ascension complète est longue : à chaque sommet conquis, on garde la partie telle qu'elle est au refuge. */
+  function poserCamp(run: Partie): void {
+    if (!run.defi || !infoEtape(run.etape).sommet) return;
+    if (run.victoire) { run.camp = null; return; }
+    const { camp: _, ...reste } = run;
+    run.camp = JSON.parse(JSON.stringify(reste)) as Partie;
+  }
+  /** Après une chute : la partie telle qu'elle était au dernier camp (null s'il n'y en a pas) */
+  function retourAuCamp(run: Partie): Partie | null {
+    if (!run.camp) return null;
+    const neuf = migrer(JSON.parse(JSON.stringify(run.camp)) as Partie)!;
+    neuf.camp = run.camp;
+    neuf.retours = (run.retours ?? 0) + 1;
+    refuge.autreQuestion(neuf, "camp" + neuf.retours);
+    return neuf;
   }
 
   function etapeSuivante(run: Partie): void {
@@ -257,6 +277,6 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
 
   return {
     codeAleatoire, normaliserCode, codeDuJour, nouvellePartie, migrer, trierMain, placerCarte, rangerMain, demarrerEtape, bonusDeDepart, refusDeJouer, utiliserIndice,
-    jouer, echanger, etatManche, recompenses, terminerEtape, etapeSuivante,
+    jouer, echanger, etatManche, recompenses, terminerEtape, etapeSuivante, retourAuCamp,
   };
 }

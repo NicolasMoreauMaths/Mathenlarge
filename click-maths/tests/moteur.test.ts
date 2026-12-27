@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculer, remplir } from "../src/engine/formule.ts";
+import { dessinerFleches, ecrireFleches, lireFleches } from "../src/engine/fleches.ts";
 import { generateur } from "../src/engine/hasard.ts";
 import { completer, depuisCode, versCode } from "../src/engine/sauvegarde.ts";
 import { contenu, copie, nouveauJeu, taper } from "./outils.ts";
@@ -151,4 +152,21 @@ test("variété : au brevet, chaque amélioration de la classe passe une fois av
   const { partie, defis } = nouveauJeu(8), d = defis.commencer("brevet"), n = partie.ordre.filter(partie.deLaClasse).length;
   while (defis.repondre(d, taper(d.question.reponse)) && d.posees < d.total) defis.poser(d);
   const debut = d.places.slice(0, n); assert.equal(new Set(debut).size, debut.length);
+});
+
+test("méthode des flèches : terme entouré avec son signe, opération de chaque côté, ligne vide supprimée", () => {
+  const l = ecrireFleches(["3x [[+7]] = 22", "[[3]]x = 15", "x = 5"], ["−7", "÷3"]), html = dessinerFleches(l)!;
+  assert.deepEqual(lireFleches(l)!.map((x) => x.op), ["", "−7", "÷3"]);
+  assert.match(html, /<b class="ent">\+7<\/b>/);
+  assert.equal(html.match(/−7<\/span>/g)!.length, 2);
+  assert.equal(lireFleches(ecrireFleches(["x [[+2]] = 5", "x = 3", "x = 3"], ["−2", ""]))!.length, 2);
+  assert.equal(dessinerFleches("On calcule."), null);
+});
+test("toute équation est expliquée avec des flèches, et une ancienne sauvegarde garde ses corrections", () => {
+  const { questions } = nouveauJeu(), rng = generateur(4);
+  for (const theme of ["4e-equations", "3e-equations"]) for (const niveau of [0, 1, 2]) for (const q of questions.questionsDe(theme, niveau)) {
+    if (q.id !== "carre") assert.ok(questions.poser(q, niveau, rng).methode.some((l) => lireFleches(l)), `${theme} / ${q.id}`);
+  }
+  const s = completer({ mist: [{ t: "Équations", q: "x + 3 = 5", a: "2", m: ["On enlève 3 des deux côtés : x = 2."] }] }, contenu, 0);
+  assert.equal(s.mist[0]!.m![0], "On enlève 3 des deux côtés : x = 2.");
 });

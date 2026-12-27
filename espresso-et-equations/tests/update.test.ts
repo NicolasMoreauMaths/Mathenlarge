@@ -4,14 +4,14 @@ import { test } from "node:test";
 import { autoOrders } from "../src/engine/automation.ts";
 import { ledger, pantry } from "../src/engine/dashboard.ts";
 import type { Engine } from "../src/engine/engine.ts";
-import { openGame, playDay, startGame, submitAudit } from "../src/engine/session.ts";
+import { openCafe, openGame, playDay, submitAudit } from "../src/engine/session.ts";
 import { loadGame, newSave } from "../src/engine/storage.ts";
 import type { Save } from "../src/schemas/index.ts";
 import { CAFES, engine, engineWith } from "./helpers.ts";
 
 const play = (e: Engine, s: Save): Save => { if (s.run!.pending_audit) s = submitAudit(e, s, -1).save; if (s.run!.status !== "running") return s; const d = e.defaultDecisions(s.run!); return playDay(e, s, { ...d, orders: autoOrders(e, s.run!, d) }).save; };
 const reopen = (e: Engine, s: Save) => loadGame({ getItem: () => JSON.stringify(s), setItem() {}, removeItem() {} }, e);
-const go = (id: string, days: number, zen = true) => { let s = startGame(engine, { ...newSave(), settings: { ...newSave().settings, zen } }, id, "maj"); for (let i = 0; i < days; i++) s = play(engine, s); return s; };
+const go = (id: string, days: number, zen = true) => { let s = openCafe(engine, { ...newSave(), settings: { ...newSave().settings, zen } }, id, "maj"); for (let i = 0; i < days; i++) s = play(engine, s); return s; };
 
 for (const { id, title } of CAFES) {
   const before = go(id, 6), at = before.run!, spare = engine.content.recipes.find((r) => !engine.scenarioOf(at).recipes.includes(r.id)), gone = engine.scenarioOf(at).recipes.at(-1)!;

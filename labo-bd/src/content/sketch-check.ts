@@ -1,5 +1,6 @@
 // Vérifie les esquisses : une nouveauté à la fois, des objets déjà dessinés, et surtout des niveaux vraiment différents les uns des autres.
 import { changes, fold, isRemote, pieces, sketchScene, stepsOf, unfold, used, without } from "../engine/sketches.ts";
+import { blockAt } from "../engine/blocks/refs.ts";
 import { playCase } from "../engine/judge.ts";
 import { filmed } from "../engine/tables.ts";
 import type { Arc, Ast, Scene, Sketch, Zone } from "../schemas/index.ts";
@@ -17,9 +18,9 @@ const HANDS = new Set(["programmer", "imiter", "duo", "dessiner", "inventer", "d
 const opsOf = (ast: Ast): string[] => [...new Set(listOps(ownScripts(ast)).map((o) => o.op))].filter((op) => op !== "when_flag");
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** Ce script est écrit d'avance, parce que c'est lui qu'on lit, qu'on répare ou qu'on règle. */
-const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fabriquer", "crocheter", "dépanner", "compléter", "ranger", "calculer", "aiguiller", "câbler"]);
+const WRITTEN = new Set(["réparer", "régler", "intrus", "piège", "plier", "fabriquer", "crocheter", "dépanner", "compléter", "ranger", "calculer", "repérer", "aiguiller", "câbler"]);
 /** Le script donné est déjà le bon : c'est ce qu'on en fait qui compte. */
-const GIVEN = new Set(["piège", "crocheter", "ranger", "calculer", "aiguiller"]);
+const GIVEN = new Set(["piège", "crocheter", "ranger", "calculer", "repérer", "aiguiller"]);
 /** Ces blocs n'ont aucun sens l'un sans l'autre : ensemble, ils ne font qu'une nouveauté. Le premier donne son nom à la fiche. */
 const TESTS = ["equals", "greater", "less"], KIN = [TESTS, ["add", "subtract", "multiply", "divide"], ["turn_left", "turn_right"], ["or", "and"]], TEAMS = [["ask", "answer"], ["if", ...TESTS], ["if_else", ...TESTS], ["repeat_until", "touching", ...TESTS], ["when_receive", "broadcast"], ["set_variable", "variable", "change_variable"], ["change_variable", "variable"], ["define_block", "call_block"]];
 
@@ -128,6 +129,7 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       const sorted = (x: readonly unknown[]) => x.map((y) => JSON.stringify(y)).sort();
       if ((g.type === "assembler") !== !!k.kit || k.kit && (!same(sorted(k.kit), sorted(pieces(k.solution_ast))) || same(k.kit, pieces(k.solution_ast)))) say(at, "`kit` contient les pièces de la solution, dans un autre ordre");
       if (g.type === "ranger") { const seen = filmed(play, k.starter_ast, g.frames, c.rules); if (new Set(seen).size !== g.frames.length) say(at, "deux images sont pareilles"); if (g.frames.some((x, i) => i > 0 && x <= g.frames[i - 1]!)) say(at, "les images se donnent dans l'ordre du script"); }
+      if (g.type === "repérer") { for (const f of g.finds) for (const ref of f.at) if (!blockAt(k.starter_ast, ref)) say(at, `« ${ref} » ne désigne aucun bloc du script`); if (g.finds.some((f, i) => i > 0 && same(f.at, g.finds[i - 1]!.at))) say(at, "deux questions de suite ont la même réponse"); if (g.film && same(g.film, k.solution_ast)) say(at, "le film d'avant doit montrer un autre script"); }
       if (GIVEN.has(g.type) && !same(k.starter_ast, k.solution_ast)) say(at, "le script donné doit être la solution");
       if (g.type === "aiguiller") { const ends = plan.cases.map((x) => x.goals.find((y) => y.type === "in_zone" && y.actor === g.who && g.routes.includes(y.zone))); if (ends.some((x) => !x) || new Set(ends.map((x) => (x as { zone: string }).zone)).size !== g.routes.length) say(at, "chaque essai mène à une route, et chaque route sert"); }
       if (g.type === "câbler" && !ownScripts(k.starter_ast).some((x) => x.hat.op === "when_receive" && x.hat.args?.message === null)) say(at, "il manque des chapeaux à brancher");

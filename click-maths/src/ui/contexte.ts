@@ -1,6 +1,7 @@
 // Ce que tous les écrans partagent : le moteur, les textes et quelques raccourcis.
 import contenu from "virtual:content";
 import { ecrireReponse, mettreEnPageLigne } from "../engine/ecriture.ts";
+import { dessinerFleches } from "../engine/fleches.ts";
 import { creerMoteur } from "../engine/moteur.ts";
 
 export const { partie: P, questions, bulletin, bureau, defis, textes } = creerMoteur(contenu);
@@ -34,9 +35,17 @@ export function points(n: number): string {
   return n < 10 ? court(n, 1) : court(Math.floor(n), 0);
 }
 export const reponseEcrite = (a: string) => ecrireReponse(a, (valeur, puissance) => t("defi.puissance", { valeur, puissance }));
-/** La méthode, mise en page (rien si la question vient d'une ancienne sauvegarde) */
+/** La méthode, mise en page (rien si la question vient d'une ancienne sauvegarde). Deux équations à la suite se mettent côte à côte s'il y a la place. */
 export function blocMethode(lignes: string[] | undefined): string {
-  return lignes?.length ? `<div class="me"><b>${t("defi.methode")}</b>${lignes.map((l) => `<p>${mettreEnPageLigne(l)}</p>`).join("")}</div>` : "";
+  if (!lignes?.length) return "";
+  let html = "", dessins = "";
+  const ranger = () => { if (dessins) html += `<div class="equations">${dessins}</div>`; dessins = ""; };
+  for (const l of lignes) {
+    const dessin = dessinerFleches(l);
+    if (dessin) dessins += dessin; else { ranger(); html += `<p>${mettreEnPageLigne(l)}</p>`; }
+  }
+  ranger();
+  return `<div class="me"><b>${t("defi.methode")}</b>${html}</div>`;
 }
 
 let minuterie = 0;

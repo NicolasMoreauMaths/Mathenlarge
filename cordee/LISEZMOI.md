@@ -27,7 +27,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `compagnons.json` | les 90 compagnons : rareté, effet, histoire |
 | `rivaux.json`, `meteos.json`, `paquets.json`, `refuge.json` | défis, météo, paquets de départ, prix et outils |
 | `reglages.json` | équilibrage : objectifs, nombre de cordées et d'échanges, difficultés, durées, raccourcis |
-| `progression.json` | altitude, rangs, étoiles, quêtes, succès (`xpSite` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
+| `progression.json` | altitude, rangs, étoiles, quêtes, succès (`xpSite` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`), `passeport` : mentions et tampons du défi du jour, `anciens` tampons, tampons spéciaux |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `aide.json` | tutoriel, règles, astuces |
 | `decors.json` | paysages des massifs (plans, sentier, couleurs), table de jeu, familles de cartes, personnages |
@@ -70,6 +70,16 @@ Les compagnons, eux, regardent **tous** les types que forment les cartes de la c
 Dans `cordees.json`, `implique` liste les types qui vont de soi (une Chaîne est toujours faite de Diviseurs) : ils ne
 donnent pas de double cordée. Un test vérifie que cette liste est exacte. `enBref` est la raison courte affichée pour le deuxième type.
 
+## Le défi du jour
+
+Une ascension complète par jour, la même pour toute une classe : mêmes cartes et mêmes rivaux partout, objectifs multipliés par
+`defiDuJour.objectifX` selon la classe, un seul indice par étape (`defiDuJour.indices`, `reglages.json`).
+Le tampon ne se gagne qu'au sommet. Un **camp** est gardé après chaque sommet de massif (`camp` dans la partie) : une chute y ramène,
+au refuge, avec les mêmes pièces et une autre question ; `retours` compte ces retours.
+Au sommet, chaque `mention` gagnée (`progression.json`) donne un plus beau tampon ; le meilleur de la journée est gardé.
+Les week-ends sont en bonus : sans tampon, ils ne coupent ni les séries, ni les semaines, ni les mois.
+Jusqu'au 27 décembre 2026, une étape suffisait : un résultat enregistré sans `complet` garde son tampon de l'époque (`anciens`).
+
 ## Images, musiques et bruitages
 
 - **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
@@ -77,6 +87,7 @@ donnent pas de double cordée. Un test vérifie que cette liste est exacte. `enB
 - **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé de l'`approche` et du `chemin` dans `decors.json`. Pour un massif, une sixième image, `vignette`, montre sur la carte du parcours la partie du paysage décrite par `vignettes`.
 - **Régler la montée** : chaque point du `chemin` dit comment on y arrive (`"par": "saut"` ou `"escalade"`, sinon en marchant) ; `"camp": true` marque l'arrêt entre deux étapes. Les durées sont dans `reglages.json` (`montee`).
 - **Changer un personnage** : une planche par personnage dans `images/personnages/`, une case par pose, dans l'ordre de `poses` (`decors.json`, `personnages`). `animations` dit quelles poses s'enchaînent, et à quel rythme. Les mathématiciens ont un corps `homme` ou `femme`, colorié à leur teinte, sous leur propre visage.
+- **Changer un tampon du passeport** : les dessins sont dans `src/scripts/tampons/tampons.html` ; `node src/scripts/tampons/tampons.mjs` refait `images/tampons/` (il faut Playwright, et Python avec Pillow). Un tampon spécial (`paliers`) porte l'`id` du succès qui va avec.
 - **Ajouter l'auteur** dans `credits.json`. N'utiliser que des ressources dont la licence permet la publication.
 
 `npm run validate` signale un fichier absent, et un fichier présent que rien n'utilise.
@@ -129,13 +140,14 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/engine/` | les règles du jeu, sans affichage |
 | `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
 | `src/ui/montagne.ts`, `chemin.ts`, `personnages.ts` | la montagne, le sentier, les grimpeurs animés |
+| `src/engine/passeport.ts`, `src/ui/passeport.ts` | le passeport des refuges : un tampon par jour où le défi du jour est gravi jusqu'au sommet (voir « Le défi du jour »). Tout se recalcule à partir de `jour` (profil) : rien d'autre n'est enregistré |
 | `src/ui/particules.ts`, `moments.ts` | les étincelles, les temps forts |
 | `src/ui/effets-plus.ts` | demande les grands effets (flammes, éclairs) de `../effets-combos/`, partagés avec Le Cube. Après les avoir reconstruits, relancer ici `npm run build` : la page contient leur numéro de version |
 | `src/ui/definition.ts` | l'encadré qui explique une cordée quand on touche son nom (option du menu, éteinte au départ) |
 | `src/ui/survol.ts` | à la souris, la bulle d'un compagnon, d'une carte améliorée, d'un nom de cordée ou d'un bouton (`data-bulle`, textes dans `survol`) |
 | `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
 | `src/scripts/` | `valider.ts`, `construire.ts` |
-| `tests/` | tests (`node --test`), dont un par compagnon (`compagnons.test.ts` : à compléter quand on en ajoute un), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |
+| `tests/` | tests (`node --test`), dont un par compagnon (`compagnons.test.ts` : à compléter quand on en ajoute un), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes, 1 profil d'avant le passeport |
 
 Téléphone (`style-telephone.css`) : tout tient dans l'écran, la main est sur deux rangées. Ordinateur
 (`style-ordinateur.css`) : le défi à gauche, l'équipe à droite, la main en éventail. Un appareil réglé sur

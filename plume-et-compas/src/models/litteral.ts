@@ -453,7 +453,7 @@ add("probleme-age", ["mise-en-equation", "probleme", "equations"], { "4e": 5, "3
   const k = d.int(2, 4), x = d.int(8, 15), tot = (k + 1) * x, [w, who] = d.pick([["le double", "Sa cousine"], ["le triple", "Sa mère"], ["le quadruple", "Sa grand-mère"]].map((v, i) => [v[0]!, v[1]!, i + 2] as const).filter((v) => v[2] === k)) as readonly [string, string, number];
   const name = d.pick(["Léa", "Inès", "Jade", "Zoé"]);
   return {
-    type: "numeric", prompt: `${name} a $x$ ans. ${who} a ${w} de son âge. À elles deux, elles ont ${tot} ans. Quel est l'âge de ${name} ?`, answer: x, unit: "ans",
+    type: "numeric", prompt: `${name} a $x$ ans. ${who} a ${w} de son âge. À elles deux, elles ont ${tot} ans. Quel âge a ${name} ?`, answer: x, unit: "ans",
     hint: "Écris les deux âges avec la lettre x. Que vaut leur somme ?",
     solution_steps: [`Les deux âges sont $x$ et $${k}x$ : $x + ${k}x = ${tot}$.`, `$${k + 1}x = ${tot}$ : on divise les deux membres par ${k + 1}.`, `$x = ${x}$ : ${name} a ${x} ans.`],
   };
@@ -481,8 +481,8 @@ add("deux-tarifs", ["mise-en-equation", "probleme"], { "3e": 5 }, (d) => {
   const a = d.int(2, 6), c = a + d.int(1, 4), x = d.int(3, 15), diff = (c - a) * x, e = d.int(0, 3) * 5, b = e + diff;
   const [place, unit] = d.pick([["salles d'escalade", "séances"], ["piscines", "entrées"], ["cinémas", "séances"], ["salles de jeux", "parties"]] as const);
   return {
-    type: "numeric", prompt: `Deux ${place} : la première demande ${b} € d'inscription puis ${a} € par ${unit.slice(0, -1)} ; la seconde ${e ? `${e} € d'inscription puis` : ""} ${c} € par ${unit.slice(0, -1)}. Pour combien de ${unit} paie-t-on le même prix ?`.replace(/ {2,}/g, " ").replace("la seconde " + c, "la seconde seulement " + c), answer: x,
-    hint: `Appelle x le nombre de ${unit}. Écris les deux prix, puis cherche quand ils sont égaux.`,
+    type: "numeric", prompt: `Deux ${place} : la première demande ${b} € d'inscription puis ${a} € par ${unit.slice(0, -1)} ; la seconde ${e ? `${e} € d'inscription puis` : ""} ${c} € par ${unit.slice(0, -1)}. Pour combien ${/^[aeéiou]/.test(unit) ? "d'" : "de "}${unit} paie-t-on le même prix ?`.replace(/ {2,}/g, " ").replace("la seconde " + c, "la seconde seulement " + c), answer: x,
+    hint: `Appelle x le nombre ${/^[aeéiou]/.test(unit) ? "d'" : "de "}${unit}. Écris les deux prix, puis cherche quand ils sont égaux.`,
     solution_steps: [`$${lin(a, b)} = ${lin(c, e)}$.`, `On enlève $${mono(a)}$ aux deux membres : $${b} = ${lin(c - a, e)}$.`, ...(e ? [`On supprime ${circled(e)} : $${diff} = ${mono(c - a)}$.`] : []), `$x = ${x}$ : le prix est le même pour ${x} ${unit}, soit ${a * x + b} €.`],
   };
 });

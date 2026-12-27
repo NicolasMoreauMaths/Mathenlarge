@@ -15,7 +15,7 @@ export const Reglages = z.strictObject({
     indices: EntierNaturel, annote: z.boolean(), guide: z.boolean(),
   })).min(1),
   parDefaut: z.strictObject({ difficulte: Id, paquet: Id }),
-  defiDuJour: z.strictObject({ difficulte: Id, paquet: Id, prefixe: z.string().regex(/^[A-Z]{4}$/, "quatre majuscules") }),
+  defiDuJour: z.strictObject({ difficulte: Id, paquet: Id, prefixe: z.string().regex(/^[A-Z]{4}$/, "quatre majuscules"), indices: EntierNaturel.describe("indices par étape"), objectifX: z.record(Id, z.number().positive()).describe("les objectifs du défi, adaptés à chaque classe : 0.5 les divise par deux") }),
   parcours: z.strictObject({
     objectifs: z.array(EntierPositif).min(1),
     etapes: z.array(z.strictObject({ id: Id, nom: Texte, franchi: Texte, lieu: Texte, pieces: EntierPositif, meteo: z.literal(true).optional(), duel: z.literal(true).optional() })).min(1),
@@ -41,6 +41,7 @@ export const Reglages = z.strictObject({
     duel: z.strictObject({ duree: Ms, choc: Ms }).describe("l'entrée du rival"),
    
     annonce: Ms, annonceSortie: Ms, annoncesMax: EntierPositif, flottant: Ms, depart: z.strictObject({ attente: Ms, entre: Ms, duree: Ms }).describe("ce que l'équipe apporte au début d'une étape"), glisse: Ms, confettis: Ms,
+    tampon: z.strictObject({ attente: Ms, frappe: Ms.describe("du haut de sa course jusqu'au papier"), entre: Ms.describe("avant un tampon spécial, s'il y en a un") }).describe("le gardien tamponne le passeport après un défi du jour"),
   }),
   touches: z.strictObject({ echanger: Touche, indice: Touche, loupe: Touche }).describe("raccourcis du clavier (1 à 9 et Entrée sont fixes)"),
   accueil: z.strictObject({ cartes: z.array(EntierPositif).min(1), compagnons: EntierPositif, eventail: EntierPositif.describe("largeur, en pixels, des éventails de cartes qui présentent les paquets") }).describe("décor de l'écran titre"),

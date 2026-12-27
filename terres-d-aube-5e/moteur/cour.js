@@ -1,4 +1,5 @@
 // La cour de la forteresse, à soixante ans d'écart : le duel de Céleste, puis l'infiltration de Naël (plus tard dans l'histoire).
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,hasard,ico,typo} from './interface.js';
 import {duel} from './repartie.js';import {Montre} from './montre.js';import {serrure} from './serrure.js';import {cadenas,digicode} from './codes.js';import {Veille} from './veille.js';
 export async function preparerCour(J,av=()=>{}){
@@ -6,7 +7,7 @@ const{M,PA,RE,IN,etat,pas,tactile,aller,jouer,point,effacer,garderPoint}=J,TX={.
 await M.charger('usine',p=>av(p*.5));await M.charger('zenith',p=>av(.5+p*.5));const U=M.E.usine,Z=M.E.zenith;
 // --- les gens et les choses des deux époques ---
 const celeste=U.heros??=await M.acteur('usine','celeste',.4,-7.6),garde=await M.acteur('usine','garde',0,2.7),lubin=await M.acteur('usine','livreur',.2,4.3);const nael=Z.heros??=await M.acteur('zenith','nael',.3,-8.4,{fantome:.3});celeste.repos=nael.repos='Idle';
-const calquePorte=async e=>{const t=await T.Assets.load(`peintures/${e.nom}/porte.webp`),K=e.P,b=[.42,.42,.58,.70],s=new T.Sprite(t);s.position.set(b[0]*K.L,(1-b[3])*K.H);s.width=(b[2]-b[0])*K.L;s.height=(b[3]-b[1])*K.H;s.zIndex=1;K.monde.addChild(s);const v={on:true,r:[-1.4,3.4,1.4,5.2]};e.bloque.push(v);return e.porte={s,a:1,ouvrir(vite){v.on=false;if(vite||!e.porte.a){e.porte.a=0;return}Sons.bruit('porte',.7);const t0=performance.now(),i=setInterval(()=>{e.porte.a=Math.max(0,1-(performance.now()-t0)/900);if(!e.porte.a)clearInterval(i)},30)},fermer(){v.on=true;e.porte.a=1}}};
+const calquePorte=async e=>{const t=await T.Assets.load(depot(`peintures/${e.nom}/porte.webp`)),K=e.P,b=[.42,.42,.58,.70],s=new T.Sprite(t);s.position.set(b[0]*K.L,(1-b[3])*K.H);s.width=(b[2]-b[0])*K.L;s.height=(b[3]-b[1])*K.H;s.zIndex=1;K.monde.addChild(s);const v={on:true,r:[-1.4,3.4,1.4,5.2]};e.bloque.push(v);return e.porte={s,a:1,ouvrir(vite){v.on=false;if(vite||!e.porte.a){e.porte.a=0;return}Sons.bruit('porte',.7);const t0=performance.now(),i=setInterval(()=>{e.porte.a=Math.max(0,1-(performance.now()-t0)/900);if(!e.porte.a)clearInterval(i)},30)},fermer(){v.on=true;e.porte.a=1}}};
 await calquePorte(U);await calquePorte(Z);
 const COFFRE=[10.2,13.4],cofU=await U.objet('images/objets/coffre.webp',...COFFRE,1.0),cofZ=await Z.objet('images/objets/coffre_vieux.webp',...COFFRE,1.0);for(const e of[U,Z])e.bloque.push({on:true,r:[COFFRE[0]-.75,COFFRE[1]-.45,COFFRE[0]+.75,COFFRE[1]+.55]});
 const plans=await U.objet('images/objets/plans.webp',-3.5,14.55,.42,{pied:2.6});plans.m.u.uPied=0;

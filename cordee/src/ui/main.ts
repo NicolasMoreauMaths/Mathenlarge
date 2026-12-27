@@ -7,7 +7,7 @@ import { installerCommandes } from "./commandes.ts";
 import { installerGlisser } from "./deplacer.ts";
 import { afficherManche } from "./etape.ts";
 import { $, fermer, fermerFiche } from "./page.ts";
-import { evenement, quetes } from "./progression.ts";
+import { evenement, quetes, rattraperPasseport } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
 import { profil } from "./sauvegarde.ts";
 import { crediterAnciens } from "./site.ts";
@@ -31,6 +31,7 @@ installerGlisser();
 presenterEquipe();
 ecran("titre");
 crediterAnciens();
+rattraperPasseport();
 // le reste des images, une fois la page affichée
 window.addEventListener("load", () => { chargerEffets(); prechargerCartes(); });
 

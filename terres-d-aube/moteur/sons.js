@@ -1,14 +1,15 @@
 // Musiques et bruitages, d'après contenu/sons.json.
 // L'iPhone et l'iPad ignorent le volume d'une balise <audio> : tout y sortirait à fond. Les bruits passent donc par le mélangeur du navigateur
 // (Web Audio), et là-bas les musiques aussi. Ailleurs, une musique reste une simple balise, lue au fur et à mesure.
+import {depot} from './depot.js';
 let D,actif=true,avec={musiques:true,bruitages:true},mus=null,nomMus='',fond=null,ctx=null;const tampons={},reprise={}; // reprise : où chaque musique s'est arrêtée, pour ne pas la rejouer du début
 const muet=(()=>{try{const a=new Audio();a.volume=.5;return a.volume!==.5}catch{return false}})();
 const melangeur=()=>{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A()}if(ctx.state!='running')ctx.resume().catch(()=>{});return ctx};
-const tampon=f=>tampons[f]??=fetch('sons/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((o,n)=>ctx.decodeAudioData(b,o,n))).catch(()=>{delete tampons[f];return null});
+const tampon=f=>tampons[f]??=fetch(depot('sons/'+f+'.mp3')).then(r=>r.arrayBuffer()).then(b=>new Promise((o,n)=>ctx.decodeAudioData(b,o,n))).catch(()=>{delete tampons[f];return null});
 // Le navigateur n'autorise le son qu'après un geste : on le réveille au premier, et les bruits les plus courants sont alors déjà prêts.
 for(const g of['pointerup','touchend','keydown'])addEventListener(g,()=>{const neuf=!ctx;if(melangeur()&&neuf&&D)for(const n of['clic','dialogue','page','juste','rate'])tampon(D.bruits[n])},{passive:true,capture:true});
 // Une piste longue, dont le volume se règle partout.
-function piste(f,boucle){const a=new Audio('sons/'+f+'.mp3');a.loop=boucle;let g=null,v=0;if(muet&&melangeur())try{g=ctx.createGain();g.gain.value=0;ctx.createMediaElementSource(a).connect(g).connect(ctx.destination)}catch{g=null}
+function piste(f,boucle){const a=new Audio();a.crossOrigin='anonymous';a.src=depot('sons/'+f+'.mp3');a.loop=boucle;let g=null,v=0;if(muet&&melangeur())try{g=ctx.createGain();g.gain.value=0;ctx.createMediaElementSource(a).connect(g).connect(ctx.destination)}catch{g=null}
   return{jouer(){if(g)melangeur();return a.play().catch(()=>{})},pause(){a.pause()},get ou(){return a.currentTime},set ou(t){if(a.readyState)a.currentTime=t;else a.addEventListener('loadedmetadata',()=>a.currentTime=t,{once:true})},get volume(){return v},set volume(x){v=Math.max(0,Math.min(1,x));if(g)g.gain.value=v;else a.volume=v}}}
 export const Sons={
   preparer(d){D=d;try{actif=localStorage.getItem('aube3d_son')!=='non';for(const k in avec)avec[k]=localStorage.getItem('aube2d_'+k)!=='non'}catch{}},

@@ -1,5 +1,6 @@
 // Un lieu (le village, la Route 1…) : sa peinture, sa grille de marche, ses habitants, ses Familiers sauvages, ses lueurs.
 // La carte vient de contenu/zones/<lieu>/, les habitants et les passages de contenu/partie.json.
+import {depot} from './depot.js';
 import {Tenue} from './tenue.js';import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {UI} from './interface.js';import {Equipe} from './equipe.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';import {public_} from './public.js';import {Maisons} from './maisons.js';import {Nuit} from './nuit.js';
 const lire=n=>fetch('contenu/zones/'+n+'.json').then(r=>{if(!r.ok)throw Error(n);return r.json()}),al=(a,b)=>a+Math.random()*(b-a),pris=l=>l[Math.random()*l.length|0];
 let J;
@@ -96,5 +97,5 @@ export const Lieux={
   choses(Z){return[...(Z.obstacles||[]).map(o=>`images/manip/${o.image}.webp`),...(Z.calques||[]).flatMap(c=>[c.image,c.image+'_donnees'].map(n=>`images/calques/${n}.webp`))]},
   // Demande à l'avance tout ce que montrera le lieu voisin, pendant que le joueur se promène : le passage est presque immédiat.
   flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);const Z=J.D.partie.zones[nom],P=new Set([...this.gens(Z),...Object.values(Z.sauvages?.herbes||{}).flat()]);
-    for(const u of[...['carte','plan','lumiere'].map(f=>`contenu/zones/${nom}/${f}.json`),...Peintre.fichiers(nom,this.fin(nom),Z.tuiles||[2,1],Z.nuit!==false),...[...P].filter(n=>!J.troupe.tex[n]).map(n=>`persos/${n}.webp`),...this.choses(Z)])fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}
+    for(const u of[...['carte','plan','lumiere'].map(f=>`contenu/zones/${nom}/${f}.json`),...Peintre.fichiers(nom,this.fin(nom),Z.tuiles||[2,1],Z.nuit!==false),...[...P].filter(n=>!J.troupe.tex[n]).map(n=>depot(`persos/${n}.webp`)),...this.choses(Z)])fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}
 };

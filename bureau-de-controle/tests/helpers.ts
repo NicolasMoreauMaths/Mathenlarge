@@ -21,7 +21,7 @@ export function copy(id: string, level: Level, code: string | null, tags = [code
 
 const day = (n: number, codes: string[], extra: Partial<Directive> = {}): Directive => ({
   day: n, title: "titre", briefing: "consigne", active_fault_codes: codes, dossier_count: 5,
-  reason_required: false, reward_per_valid: 10, penalty_per_error: 4, bonus_exact_reason: 3, ...extra,
+  reason_required: false, second_look: false, reward_per_valid: 10, penalty_per_error: 4, bonus_exact_reason: 3, ...extra,
 });
 
 /** Jour 1 : RED. Jour 2 : + BLUE et GREEN (GREEN n'existe qu'en 3e), motif obligatoire, 60 s. */
@@ -57,7 +57,7 @@ export function fakeContent(): Content {
 export const perfect = (d: Dossier): StampInput =>
   d.is_valid ? { stamp: "approve" } : { stamp: "reject", reason: d.fault_code, line_id: d.fault_line_id };
 /** Le mauvais tampon. */
-export const wrong = (d: Dossier, reason: string): StampInput => (d.is_valid ? { stamp: "reject", reason } : { stamp: "approve" });
+export const wrong = (d: Dossier, reason: string): StampInput => (d.is_valid ? { stamp: "reject", reason, line_id: d.lines[0]!.id } : { stamp: "approve" });
 
 /** Joue la journée jusqu'au bout (ou `limit` copies) avec une stratégie. */
 export function play(content: Content, state: DayState, strategy: (d: Dossier) => StampInput, limit = Infinity): DayState {

@@ -21,7 +21,7 @@ import { activate, effectsOf } from "./modifiers.ts";
 import { difficultyOf, drawPranks, drawStaging, prankOf, stagingOf } from "./pranks.ts";
 import { askedOf, correctionOf, itemCount, lighten } from "./question.ts";
 import type { Asked } from "./question.ts";
-import { drawGuests, drawPresets, microgameOf, nextMicrogame, nextPreset, openBosses, playable, presetOf } from "./picker.ts";
+import { dailyPool, drawGuests, drawPresets, microgameOf, nextMicrogame, nextPreset, openBosses, playable, presetOf } from "./picker.ts";
 import type { Target } from "./picker.ts";
 import { pick, rngFrom, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
@@ -44,6 +44,8 @@ export type RunConfig = {
   visual_aids: boolean;
   /** Défi du jour : le jour (AAAA-MM-JJ) si cet essai compte ; null pour toute autre partie. */
   day: string | null;
+  /** Défi du jour : numéro du jour, pour faire tourner les gestes d'un jour à l'autre. */
+  turn_of_day?: number;
   /** Micro-jeux déjà rencontrés : les autres ont une annonce plus longue. */
   seen: string[];
   /** Micro-jeux des dernières parties : ils passent après les autres. */
@@ -87,6 +89,8 @@ export type Current = {
 
 export type RoundRecord = {
   type: "round"; mode: Mode; day: string | null; level: Level; player: 0 | 1; round: number; character_id: string; microgame_id: string; is_boss: boolean;
+  /** Mini-jeux empruntés par un boss : leurs gestes viennent de passer. */
+  guests: string[];
   won: boolean; timeout: boolean; perfect: boolean; time_left_ratio: number; pace: number; streak: number; points: number;
   lives_left: number | null; modifiers: string[]; difficulty: string; pranks: string[];
   /** Règle de la maison qui vient de jouer, et son nombre (points, secondes…). */
@@ -213,11 +217,13 @@ function chooseMicrogame(c: Content, s: RunState): Microgame {
   if (due !== null && s.since_boss >= due) {
     if (target.kind === "character") return microgameOf(c, c.characters.find((x) => x.id === target.id)!.boss_microgame_id);
     const open = openBosses(c, level, target);
+    if (s.config.turn_of_day !== undefined) return open[s.config.turn_of_day % open.length]!;
     return pick(s.rng, open.length > 1 ? open.filter((m) => m.id !== s.current.microgame_id) : open);
   }
   const rule = houseRule(c, s.config), signature = rule?.type === "clean_cut" ? (m: Microgame) => m.validator_rule.check === "within_tolerance" : rule?.type === "burst" ? (m: Microgame) => m.phases > 1 : null;
   const [known, recent] = c.rules.modes[mode].same_for_all ? [[], []] : [s.seen, s.config.recent];
-  const next = nextMicrogame(c, s.rng, s.bag, playable(c, target, level), s.current.microgame_id || null, known, recent, signature && due ? { signature, before: due } : null);
+  const day = s.config.turn_of_day, pool = day === undefined || due === null ? playable(c, target, level) : dailyPool(c, level, day, due);
+  const next = nextMicrogame(c, s.rng, s.bag, pool, s.current.microgame_id || null, known, recent, signature && due ? { signature, before: due } : null);
   s.bag = next.bag;
   return next.mg;
 }
@@ -245,7 +251,7 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   // En relais, l'effort monte avec les tours de chaque joueur, pas avec le total.
   const depth = relay ? Math.ceil(s.round / 2) : s.round;
   const presets = owed ? [presetOf(c, owed.preset)] : drawPresets(c, s.rng, mg, level, depth, diff.questions.tier_from_round, s.used, sameTier);
-  const guests = mg.is_boss ? drawGuests(c, s.rng, mg, level, c.rules.modes[mode].same_for_all ? [] : s.seen) : [];
+  const guests = mg.is_boss ? drawGuests(c, s.rng, mg, level, c.rules.modes[mode].same_for_all ? c.microgames.map((m) => m.id) : s.seen, s.used.map((id) => presetOf(c, id).microgame_id)) : [];
   const invited = guests.map((g) => nextPreset(c, s.rng, g, level, depth, diff.questions.tier_from_round, { used: s.used }));
   // Boss : les épreuves surprises d'abord, sa propre question pour finir.
   const games = [...guests, ...presets.map(() => mg)], asks = [...invited, ...presets];
@@ -294,7 +300,8 @@ function showQuestion(c: Content, s: RunState): void {
   const labels = itemsOf(mg, preset.params, rule.over).map((it) => it.label);
   const spec = mg.param_schema.fields[rule.over]!;
   // Points d'une carte et bâtons d'un diagramme restent à leur place.
-  if (spec.type === "list" && (spec.of === "point" || spec.of === "bar")) { cur.choices = labels; return; }
+  // En rythme, les nombres défilent dans l'ordre.
+  if (mg.mechanic_type === "beat" || mg.mechanic_type === "flip" || (spec.type === "list" && (spec.of === "point" || spec.of === "bar"))) { cur.choices = labels; return; }
   // Rangées à franchir : on mélange chaque rangée, jamais l'ordre des rangées.
   if ("row" in mg.view) { const { row } = mg.view; for (let i = 0; i < labels.length; i += row) cur.choices.push(...shuffle(s.rng, labels.slice(i, i + row))); return; }
   const truth = solve(mg, preset.params);
@@ -376,7 +383,7 @@ function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, 
   s.won_last = won;
   s.since_boss = mg.is_boss ? (won || !c.rules.modes[s.config.mode].boss_retry ? 0 : s.since_boss) : s.since_boss + 1;
   effects.push({
-    type: "round", mode: s.config.mode, day: s.config.day, level: s.config.level, player: s.turn, round: s.round, character_id: mg.character_id, microgame_id: mg.id, is_boss: mg.is_boss,
+    type: "round", mode: s.config.mode, day: s.config.day, level: s.config.level, player: s.turn, round: s.round, character_id: mg.character_id, microgame_id: mg.id, is_boss: mg.is_boss, guests: s.current.games.filter((id) => id !== mg.id),
     won, timeout: timeout && !won, perfect: won && s.current.errors === 0, time_left_ratio: ratio, pace: s.pace, streak: p.streak, points, lives_left: p.lives, modifiers: s.config.modifiers, difficulty: s.config.difficulty, pranks: s.current.pranks, house,
   });
   effects.push({ type: "cue", cue: won ? (mg.is_boss ? "boss_win" : "round_win") : timeout ? "time_up" : "round_fail" });

@@ -1,5 +1,6 @@
 // La nuit revenue : quand Vesper met l'Aubélion en cage, le jour s'éteint dans tout le pays, même là où l'on n'a qu'une peinture de jour.
 // Les Familiers sauvages y sont plus forts, les habitants s'inquiètent. Textes et réglages : contenu/partie.json → nuit_noire, reves.
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Lieux} from './lieux.js';import {Equipe} from './equipe.js';import {UI,el} from './interface.js';import {Sons} from './sons.js';import {cap} from './acteurs.js';
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),lisser=k=>k*k*(3-2*k);let J;
 export const Nuit={
@@ -49,6 +50,6 @@ export const Nuit={
     // Un rêve en plein écran : une peinture floue, et une image qui flotte. « reve fin » le referme.
     reve:async n=>{UI.fermerDialogue();const z=document.querySelector('#reve');if(n=='fin'){if(!z)return;z.classList.remove('la');await pause(900);z.remove();Sons.musique(J.Z.musique);return}
       const R=J.D.partie.reves[n],e=el(`<div id="reve" class="${R.cage?'captif':''}"><div class="fond"></div><i class="soleil"></i><div class="lui"><img src="portraits/grand/aubelion.webp" alt="">${R.cage?'<img class="cage" src="images/manip/ombre_reve.webp" alt="">':''}</div>${Array.from({length:16},(_,i)=>`<i class="grain" style="--x:${Math.random()*100}%;--d:${(-i*.7).toFixed(1)}s;--t:${(7+Math.random()*6).toFixed(1)}s"></i>`).join('')}</div>`);
-      z?.remove();const im=new Image();im.src=`peintures/duel/${R.fond}_aube${J.finesse}.webp`;await Promise.race([im.decode().catch(()=>{}),pause(3500)]);e.querySelector('.fond').style.backgroundImage=`url(${im.src})`;document.body.append(e);void e.offsetWidth;e.classList.add('la');Sons.musique(R.musique||'aube');await pause(1300)}
+      z?.remove();const im=new Image();im.src=depot(`peintures/duel/${R.fond}_aube${J.finesse}.webp`);await Promise.race([im.decode().catch(()=>{}),pause(3500)]);e.querySelector('.fond').style.backgroundImage=`url(${im.src})`;document.body.append(e);void e.offsetWidth;e.classList.add('la');Sons.musique(R.musique||'aube');await pause(1300)}
   }
 };

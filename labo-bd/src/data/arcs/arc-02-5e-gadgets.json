@@ -539,23 +539,10 @@
         {
           "id": "hors-serie",
           "hors_serie": true,
-          "title": "Compter les jetons",
-          "text": "Plus de manivelle ! La boîte « jetons » est à toi, avec les jetons de la veille dedans. Mets-y le prix exact, 2 jetons à la fois, puis demande la LIVRAISON.",
+          "title": "La boucle dans la boucle",
+          "text": "Fais tes 6 tours. Mais tous les 3 tours, la manivelle se coince : dis CLIC pour la débloquer. À la fin, demande la LIVRAISON.",
           "ban": [],
-          "structure": [
-            {
-              "type": "requires",
-              "any_of": ["set_variable"],
-              "min": 1,
-              "feedback": "La boîte n'est pas vide au départ : il faut choisir sa première valeur."
-            },
-            {
-              "type": "nested",
-              "inside": "repeat",
-              "any_of": ["change_variable"],
-              "feedback": "Chaque tour de manivelle ajoute des jetons : ce bloc va dans la boucle."
-            }
-          ],
+          "max_blocks": 6,
           "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
           "solution_ast": {
             "scripts": [
@@ -564,9 +551,15 @@
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "jetons", "value": 0 } },
-                  { "op": "repeat", "args": { "times": 6 }, "body": [{ "op": "change_variable", "args": { "delta": 2, "variable": "jetons" } }] },
-                  { "op": "broadcast", "args": { "message": "LIVRAISON" } }
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "repeat", "args": { "times": 3 }, "body": [{ "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } }] },
+                      { "op": "say_for", "args": { "text": "CLIC", "seconds": 1 } }
+                    ]
+                  },
+                  { "op": "say_for", "args": { "text": "LIVRAISON", "seconds": 2 } }
                 ]
               }
             ]
@@ -575,12 +568,27 @@
         {
           "id": "trois-blocs",
           "hors_serie": true,
-          "title": "Trois blocs, une cape",
-          "text": "La manivelle est cassée : plus de boucle. Obtiens la cape avec trois blocs en tout.",
-          "ban": ["repeat"],
-          "max_blocks": 3,
+          "title": "Coincée dès le départ",
+          "text": "Cette fois, la manivelle est déjà coincée quand tu arrives ! Fais quand même tes 6 tours, puis demande la LIVRAISON.",
+          "ban": [],
+          "max_blocks": 6,
           "twist": "chrono",
-          "seconds": 120,
+          "seconds": 150,
+          "cases": [
+            {
+              "id": "essai-1",
+              "label": "La manivelle est coincée",
+              "setup": { "variables": { "tours libres": 0 } },
+              "goals": [
+                {
+                  "type": "zone",
+                  "zone": "vitre",
+                  "state": "off",
+                  "feedback": "La vitre est fermée. As-tu payé le prix exact, puis demandé la livraison ?"
+                }
+              ]
+            }
+          ],
           "solution_ast": {
             "scripts": [
               {
@@ -588,8 +596,15 @@
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "jetons", "value": 12 } },
-                  { "op": "broadcast", "args": { "message": "LIVRAISON" } }
+                  {
+                    "op": "repeat",
+                    "args": { "times": 2 },
+                    "body": [
+                      { "op": "say_for", "args": { "text": "CLIC", "seconds": 1 } },
+                      { "op": "repeat", "args": { "times": 3 }, "body": [{ "op": "say_for", "args": { "text": "TOURNE", "seconds": 1 } }] }
+                    ]
+                  },
+                  { "op": "say_for", "args": { "text": "LIVRAISON", "seconds": 2 } }
                 ]
               }
             ]
@@ -614,76 +629,91 @@
               "editable": true
             }
           ],
-          "zones": [
-            { "id": "vitre", "name": "Vitre du distributeur", "kind": "door", "x": 100, "y": 0, "w": 100, "h": 160, "state": "on", "hazard": false }
+          "zones": [{ "id": "vitre", "name": "Vitre du distributeur", "kind": "door", "x": 100, "y": 0, "w": 100, "h": 160, "state": "on", "hazard": false }],
+          "variables": [
+            { "name": "jetons", "initial": 0, "note": "Les jetons comptés par le distributeur. C'est lui qui la remplit." },
+            { "name": "tours libres", "initial": 3, "note": "Combien de tours la manivelle peut encore faire avant de se coincer." }
           ],
-          "variables": [{ "name": "jetons", "initial": 5, "note": "Les jetons déjà avalés par le distributeur." }],
           "lists": [],
-          "messages": ["LIVRAISON"],
+          "messages": [],
           "reactions": [
             {
+              "id": "coince",
+              "when": { "type": "said", "actor": "hero", "text": "TOURNE" },
+              "given": [{ "type": "variable", "name": "tours libres", "equals": 0 }],
+              "do": [{ "type": "block", "text": "La manivelle est coincée ! Elle ne fait pas plus de 3 tours sans un CLIC.", "gag": "ressort" }]
+            },
+            {
+              "id": "tour",
+              "when": { "type": "said", "actor": "hero", "text": "TOURNE" },
+              "do": [{ "type": "variable", "name": "jetons", "change": 2 }, { "type": "variable", "name": "tours libres", "change": -1 }]
+            },
+            {
+              "id": "clic",
+              "when": { "type": "said", "actor": "hero", "text": "CLIC" },
+              "given": [{ "type": "variable", "name": "tours libres", "equals": 0 }],
+              "do": [{ "type": "variable", "name": "tours libres", "change": 3 }, { "type": "onomatopoeia", "text": "CLIC !" }]
+            },
+            {
+              "id": "casse",
+              "when": { "type": "said", "actor": "hero", "text": "CLIC" },
+              "do": [
+                {
+                  "type": "block",
+                  "text": "Elle n'était pas coincée ! À force de dire CLIC pour rien, la manivelle t'est restée dans la main.",
+                  "gag": "ressort"
+                }
+              ]
+            },
+            {
               "id": "livre",
-              "when": { "type": "message", "message": "LIVRAISON" },
+              "when": { "type": "said", "actor": "hero", "text": "LIVRAISON" },
               "given": [{ "type": "variable", "name": "jetons", "equals": 12 }],
               "do": [{ "type": "zone", "zone": "vitre", "state": "off" }, { "type": "onomatopoeia", "text": "CLONG !" }]
             },
             {
               "id": "refuse",
-              "when": { "type": "message", "message": "LIVRAISON" },
+              "when": { "type": "said", "actor": "hero", "text": "LIVRAISON" },
               "do": [{ "type": "block", "text": "Le distributeur voulait 12 jetons, ni plus ni moins. Il avale tout et ricane.", "gag": "ressort" }]
             }
           ]
         },
-        "available_blocks": ["when_flag", "set_variable", "change_variable", "variable", "repeat", "multiply", "divide", "broadcast", "say_for"],
+        "available_blocks": ["when_flag", "repeat", "say_for"],
         "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
-        "time_limit": 15,
+        "time_limit": 20,
         "cases": [
           {
             "id": "essai-1",
-            "label": "Il restait 5 jetons",
+            "label": "Une manivelle toute neuve",
             "setup": {},
-            "goals": [
-              { "type": "variable", "name": "jetons", "equals": 12, "feedback": "La boîte « jetons » ne contient pas le prix de la cape." },
-              { "type": "zone", "zone": "vitre", "state": "off", "feedback": "La vitre est fermée. As-tu demandé la livraison ?" }
-            ]
-          },
-          {
-            "id": "essai-2",
-            "label": "Il restait 3 jetons",
-            "setup": { "variables": { "jetons": 3 } },
             "goals": [
               {
                 "type": "zone",
                 "zone": "vitre",
                 "state": "off",
-                "feedback": "Avec un autre reste de jetons, ça ne marche plus. Que faut-il faire avant de compter ?"
+                "feedback": "La vitre est fermée. As-tu payé le prix exact, puis demandé la livraison ?"
               }
             ]
           }
         ],
-        "new_words": [
-          {
-            "word": "Message LIVRAISON",
-            "meaning": "Un signal silencieux, envoyé avec « envoyer à tous ». Le distributeur l'attend pour ouvrir la vitre."
-          }
-        ],
+        "new_words": [],
         "graduated_hints": [
           {
             "tier": 1,
             "about": "enquête",
-            "text": "Le prix, l'effet de la manivelle et l'état de la boîte : chaque objet te donne une seule de ces informations.",
+            "text": "Le prix de la cape n'a pas changé, et un tour vaut toujours 2 jetons. Seule la manivelle est devenue capricieuse.",
             "cost": 0
           },
           {
             "tier": 2,
             "about": "méthode",
-            "text": "« Mettre » remplace ce que contient la boîte, « ajouter » s'ajoute à ce qu'elle contient déjà. Lequel sert avant la boucle ?",
+            "text": "Écris d'abord sur un brouillon tout ce qu'il faut dire, dans l'ordre. Quel morceau revient deux fois ?",
             "cost": 4
           },
           {
             "tier": 3,
             "about": "script",
-            "text": "Avant la boucle : vider la boîte. Dans la boucle : ajouter les jetons d'un tour. Après la boucle : demander la livraison.",
+            "text": "Dans le morceau qui revient, un mot se répète déjà. Une boucle a le droit de contenir une autre boucle.",
             "cost": 8
           }
         ]
@@ -1479,21 +1509,15 @@
         {
           "id": "hors-serie",
           "hors_serie": true,
-          "title": "Le compteur de tours",
-          "text": "Le tapis doit amener la caisse au quai et compter ses tours dans la boîte « tours ». Répare le script.",
+          "title": "Aller-retour",
+          "text": "La caisse va au quai, s'ouvre, puis revient à son point de départ. Deux erreurs se cachent dans le script : répare-le.",
           "ban": [],
           "structure": [
             {
               "type": "nested",
               "inside": "repeat",
               "any_of": ["change_x"],
-              "feedback": "La caisse avance à chaque tour : ce bloc reste dans la boucle."
-            },
-            {
-              "type": "nested",
-              "inside": "repeat",
-              "any_of": ["change_variable"],
-              "feedback": "On compte un tour à chaque tour : ce bloc reste dans la boucle."
+              "feedback": "La caisse avance petit à petit : ce bloc reste dans la boucle."
             }
           ],
           "starter_ast": {
@@ -1503,15 +1527,9 @@
                 "actor": "caisse",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  {
-                    "op": "repeat",
-                    "args": { "times": 10 },
-                    "body": [
-                      { "op": "set_variable", "args": { "variable": "tours", "value": 0 } },
-                      { "op": "change_x", "args": { "dx": 30 } },
-                      { "op": "change_variable", "args": { "delta": 1, "variable": "tours" } }
-                    ]
-                  }
+                  { "op": "repeat", "args": { "times": 10 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] },
+                  { "op": "switch_costume", "args": { "costume": "ouverte" } },
+                  { "op": "repeat", "args": { "times": 8 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] }
                 ]
               }
             ]
@@ -1523,12 +1541,9 @@
                 "actor": "caisse",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "tours", "value": 0 } },
-                  {
-                    "op": "repeat",
-                    "args": { "times": 8 },
-                    "body": [{ "op": "change_x", "args": { "dx": 30 } }, { "op": "change_variable", "args": { "delta": 1, "variable": "tours" } }]
-                  }
+                  { "op": "repeat", "args": { "times": 8 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] },
+                  { "op": "switch_costume", "args": { "costume": "ouverte" } },
+                  { "op": "repeat", "args": { "times": 8 }, "body": [{ "op": "change_x", "args": { "dx": -30 } }] }
                 ]
               }
             ]
@@ -1537,25 +1552,10 @@
         {
           "id": "quatre-tours",
           "hors_serie": true,
-          "title": "Quatre tours, pas plus",
-          "text": "Le moteur chauffe. Amène la caisse au quai en quatre tours seulement, et compte-les dans la boîte « tours ».",
+          "title": "Retour express",
+          "text": "À vide, la caisse peut rentrer d'un seul coup. Fais l'aller, l'ouverture et le retour avec très peu de blocs.",
           "ban": [],
-          "cases": [
-            {
-              "id": "essai-1",
-              "label": "Le tapis démarre",
-              "setup": {},
-              "goals": [
-                {
-                  "type": "in_zone",
-                  "actor": "caisse",
-                  "zone": "quai",
-                  "feedback": "La caisse n'est pas au quai. De combien avance-t-elle à chaque tour ?"
-                },
-                { "type": "variable", "name": "tours", "equals": 4, "feedback": "Le compteur doit afficher quatre tours." }
-              ]
-            }
-          ],
+          "max_blocks": 5,
           "solution_ast": {
             "scripts": [
               {
@@ -1563,12 +1563,9 @@
                 "actor": "caisse",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "tours", "value": 0 } },
-                  {
-                    "op": "repeat",
-                    "args": { "times": 4 },
-                    "body": [{ "op": "change_x", "args": { "dx": 60 } }, { "op": "change_variable", "args": { "delta": 1, "variable": "tours" } }]
-                  }
+                  { "op": "repeat", "args": { "times": 8 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] },
+                  { "op": "switch_costume", "args": { "costume": "ouverte" } },
+                  { "op": "change_x", "args": { "dx": -240 } }
                 ]
               }
             ]
@@ -1579,6 +1576,7 @@
         "stage": {
           "backdrop": "tapis-roulant",
           "view": { "x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40 },
+          "tracks": [{ "look": "ruban", "axis": "x", "at": -20, "from": -120, "to": 120, "step": 30, "label": 60 }],
           "actors": [
             {
               "id": "caisse",
@@ -1621,12 +1619,31 @@
               "gag": "confettis"
             }
           ],
-          "variables": [{ "name": "tours", "initial": 4, "note": "Le nombre de tours déjà faits par le tapis." }],
+          "variables": [],
           "lists": [],
           "messages": [],
-          "reactions": []
+          "reactions": [
+            {
+              "id": "bien-ouverte",
+              "when": { "type": "costume", "actor": "caisse", "costume": "ouverte" },
+              "given": [{ "type": "in_zone", "actor": "caisse", "zone": "quai" }],
+              "do": [{ "type": "zone", "zone": "quai", "state": "on" }, { "type": "onomatopoeia", "text": "CLAC !" }]
+            },
+            {
+              "id": "ouverte-en-route",
+              "when": { "type": "costume", "actor": "caisse", "costume": "ouverte" },
+              "do": [
+                {
+                  "type": "block",
+                  "text": "La caisse s'est ouverte en pleine course. Les planches s'envolent dans toute l'usine.",
+                  "gag": "confettis",
+                  "on": "caisse"
+                }
+              ]
+            }
+          ]
         },
-        "available_blocks": ["when_flag", "repeat", "change_x", "set_variable", "change_variable", "variable", "wait"],
+        "available_blocks": ["when_flag", "repeat", "change_x", "switch_costume", "wait"],
         "starter_ast": {
           "scripts": [
             {
@@ -1634,49 +1651,54 @@
               "actor": "caisse",
               "hat": { "op": "when_flag" },
               "body": [
-                {
-                  "op": "repeat",
-                  "args": { "times": 10 },
-                  "body": [
-                    { "op": "set_variable", "args": { "variable": "tours", "value": 0 } },
-                    { "op": "change_x", "args": { "dx": 30 } },
-                    { "op": "change_variable", "args": { "delta": 1, "variable": "tours" } }
-                  ]
-                }
+                { "op": "repeat", "args": { "times": 10 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] },
+                { "op": "switch_costume", "args": { "costume": "ouverte" } },
+                { "op": "repeat", "args": { "times": 8 }, "body": [{ "op": "change_x", "args": { "dx": 30 } }] }
               ]
             }
           ]
         },
-        "time_limit": 15,
+        "time_limit": 20,
         "cases": [
           {
             "id": "essai-1",
-            "label": "La scène telle qu'elle est",
+            "label": "L'aller, puis le retour",
             "setup": {},
             "goals": [
-              { "type": "in_zone", "actor": "caisse", "zone": "quai", "feedback": "La caisse n'est pas au quai. Combien de tours fait-elle ?" },
               {
-                "type": "variable",
-                "name": "tours",
-                "equals": 8,
-                "feedback": "Le compteur ne donne pas le vrai nombre de tours. Quand le remets-tu à zéro ?"
+                "type": "zone",
+                "zone": "quai",
+                "state": "on",
+                "feedback": "La caisse ne s'est pas ouverte au quai. Combien de tours pour y arriver ?"
+              },
+              {
+                "type": "position",
+                "actor": "caisse",
+                "x": -120,
+                "y": -20,
+                "feedback": "La caisse n'est pas revenue à son départ. De quel côté doit-elle repartir ?"
               }
             ]
           }
         ],
         "new_words": [],
         "graduated_hints": [
-          { "tier": 1, "about": "enquête", "text": "Calcule le bon nombre de tours. Puis lance le script et regarde la boîte « tours ».", "cost": 0 },
+          {
+            "tier": 1,
+            "about": "enquête",
+            "text": "La distance jusqu'au quai et l'avance de chaque tour n'ont pas changé. Calcule le nombre de tours de l'aller.",
+            "cost": 0
+          },
           {
             "tier": 2,
             "about": "méthode",
-            "text": "Un bloc placé avant la boucle est joué une seule fois. Dans la boucle, il est joué à chaque tour. Lequel est mal rangé ?",
+            "text": "Le script a trois parties : l'aller, l'ouverture, le retour. Vérifie-les l'une après l'autre.",
             "cost": 4
           },
           {
             "tier": 3,
             "about": "script",
-            "text": "Regarde la boîte « tours » pendant l'exécution : à quel moment retombe-t-elle à zéro ?",
+            "text": "« Ajouter à x » un nombre positif, c'est toujours aller vers la droite. Et pour revenir ?",
             "cost": 8
           }
         ]
@@ -2670,7 +2692,7 @@
           "id": "hors-serie",
           "hors_serie": true,
           "title": "Les voleurs de ciel",
-          "text": "Tous les robots de matricule 8 sont des voleurs. Interroge les 5 robots, puis annonce combien de voleurs se cachent dans la file. La boîte « suspects » peut t'aider.",
+          "text": "Tous les robots de matricule 8 sont des voleurs. Interroge les 5 robots : dis « Voleur ! » aux matricules 8, et « Passez ! » aux autres.",
           "ban": [],
           "structure": [
             {
@@ -2678,12 +2700,6 @@
               "inside": "repeat",
               "any_of": ["if", "if_else"],
               "feedback": "Chaque robot doit être vérifié : la condition va dans la boucle."
-            },
-            {
-              "type": "requires",
-              "any_of": ["set_variable"],
-              "min": 1,
-              "feedback": "Avant de compter, il faut choisir la première valeur de la boîte."
             }
           ],
           "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
@@ -2694,20 +2710,19 @@
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "suspects", "value": 0 } },
                   {
                     "op": "repeat",
                     "args": { "times": 5 },
                     "body": [
                       { "op": "ask", "args": { "question": "Matricule ?" } },
                       {
-                        "op": "if",
+                        "op": "if_else",
                         "args": { "condition": { "op": "equals", "args": { "a": { "op": "answer" }, "b": 8 } } },
-                        "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "suspects" } }]
+                        "body": [{ "op": "say_for", "args": { "text": "Voleur !", "seconds": 1 } }],
+                        "else": [{ "op": "say_for", "args": { "text": "Passez !", "seconds": 1 } }]
                       }
                     ]
-                  },
-                  { "op": "say", "args": { "text": { "op": "variable", "args": { "variable": "suspects" } } } }
+                  }
                 ]
               }
             ]
@@ -2717,7 +2732,7 @@
           "id": "au-dessus-de-cinq",
           "hors_serie": true,
           "title": "Au-dessus de cinq",
-          "text": "Le bloc « égal » a disparu, et la consigne a changé : compte les robots dont le matricule est plus grand que 5.",
+          "text": "Le bloc « égal » a disparu, et la consigne a changé : « Voleur ! » pour les matricules plus grands que 5, « Passez ! » pour les autres.",
           "ban": ["equals"],
           "twist": "un-coup",
           "cases": [
@@ -2727,12 +2742,16 @@
               "setup": { "answers": [6, 9, 5, 12, 2] },
               "goals": [
                 {
-                  "type": "variable",
-                  "name": "suspects",
-                  "equals": 3,
-                  "feedback": "Le compte est faux pour cette file. Quels matricules sont au-dessus de 5 ?"
-                },
-                { "type": "said", "actor": "hero", "text": "3", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                  "type": "said_in_order",
+                  "lines": [
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Passez !" },
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Passez !" }
+                  ],
+                  "feedback": "Une annonce est fausse, ou il en manque une. Et le matricule 5 : est-il plus grand que 5 ?"
+                }
               ]
             },
             {
@@ -2741,12 +2760,16 @@
               "setup": { "answers": [1, 2, 3, 4, 5] },
               "goals": [
                 {
-                  "type": "variable",
-                  "name": "suspects",
-                  "equals": 0,
-                  "feedback": "Le compte est faux pour cette file. Quels matricules sont au-dessus de 5 ?"
-                },
-                { "type": "said", "actor": "hero", "text": "0", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                  "type": "said_in_order",
+                  "lines": [
+                    { "actor": "hero", "text": "Passez !" },
+                    { "actor": "hero", "text": "Passez !" },
+                    { "actor": "hero", "text": "Passez !" },
+                    { "actor": "hero", "text": "Passez !" },
+                    { "actor": "hero", "text": "Passez !" }
+                  ],
+                  "feedback": "Une annonce est fausse, ou il en manque une. Et le matricule 5 : est-il plus grand que 5 ?"
+                }
               ]
             },
             {
@@ -2755,12 +2778,16 @@
               "setup": { "answers": [7, 6, 8, 10, 99] },
               "goals": [
                 {
-                  "type": "variable",
-                  "name": "suspects",
-                  "equals": 5,
-                  "feedback": "Le compte est faux pour cette file. Quels matricules sont au-dessus de 5 ?"
-                },
-                { "type": "said", "actor": "hero", "text": "5", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                  "type": "said_in_order",
+                  "lines": [
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Voleur !" },
+                    { "actor": "hero", "text": "Voleur !" }
+                  ],
+                  "feedback": "Une annonce est fausse, ou il en manque une. Et le matricule 5 : est-il plus grand que 5 ?"
+                }
               ]
             }
           ],
@@ -2771,20 +2798,19 @@
                 "actor": "hero",
                 "hat": { "op": "when_flag" },
                 "body": [
-                  { "op": "set_variable", "args": { "variable": "suspects", "value": 0 } },
                   {
                     "op": "repeat",
                     "args": { "times": 5 },
                     "body": [
                       { "op": "ask", "args": { "question": "Matricule ?" } },
                       {
-                        "op": "if",
+                        "op": "if_else",
                         "args": { "condition": { "op": "greater", "args": { "a": { "op": "answer" }, "b": 5 } } },
-                        "body": [{ "op": "change_variable", "args": { "delta": 1, "variable": "suspects" } }]
+                        "body": [{ "op": "say_for", "args": { "text": "Voleur !", "seconds": 1 } }],
+                        "else": [{ "op": "say_for", "args": { "text": "Passez !", "seconds": 1 } }]
                       }
                     ]
-                  },
-                  { "op": "say", "args": { "text": { "op": "variable", "args": { "variable": "suspects" } } } }
+                  }
                 ]
               }
             ]
@@ -2794,7 +2820,8 @@
       "hors_serie": {
         "stage": {
           "backdrop": "portique",
-          "view": { "x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40 }, "reply": { "by": ["rature-1", "rature-2", "rature-3", "rature-4", "rature-5"] },
+          "view": { "x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40 },
+          "reply": { "by": ["rature-1", "rature-2", "rature-3", "rature-4", "rature-5"] },
           "actors": [
             {
               "id": "hero",
@@ -2870,28 +2897,14 @@
             }
           ],
           "zones": [],
-          "variables": [{ "name": "suspects", "initial": 2, "note": "Le nombre de voleurs repérés." }],
+          "variables": [],
           "lists": [],
           "messages": [],
           "reactions": []
         },
-        "available_blocks": [
-          "when_flag",
-          "repeat",
-          "ask",
-          "answer",
-          "if",
-          "if_else",
-          "equals",
-          "greater",
-          "set_variable",
-          "change_variable",
-          "variable",
-          "say",
-          "say_for"
-        ],
+        "available_blocks": ["when_flag", "repeat", "ask", "answer", "if", "if_else", "equals", "greater", "less", "say_for"],
         "starter_ast": { "scripts": [{ "id": "hero-principal", "actor": "hero", "hat": { "op": "when_flag" }, "body": [] }] },
-        "time_limit": 15,
+        "time_limit": 30,
         "cases": [
           {
             "id": "essai-1",
@@ -2899,12 +2912,16 @@
             "setup": { "answers": [8, 3, 8, 8, 1] },
             "goals": [
               {
-                "type": "variable",
-                "name": "suspects",
-                "equals": 3,
-                "feedback": "Le compte est faux pour cette file. Que contient la boîte avant le premier robot ?"
-              },
-              { "type": "said", "actor": "hero", "text": "3", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                "type": "said_in_order",
+                "lines": [
+                  { "actor": "hero", "text": "Voleur !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Voleur !" },
+                  { "actor": "hero", "text": "Voleur !" },
+                  { "actor": "hero", "text": "Passez !" }
+                ],
+                "feedback": "Une annonce est fausse, ou il en manque une. Compare chaque matricule avec 8."
+              }
             ]
           },
           {
@@ -2913,12 +2930,16 @@
             "setup": { "answers": [2, 4, 6, 9, 7] },
             "goals": [
               {
-                "type": "variable",
-                "name": "suspects",
-                "equals": 0,
-                "feedback": "Le compte est faux pour cette file. Que contient la boîte avant le premier robot ?"
-              },
-              { "type": "said", "actor": "hero", "text": "0", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                "type": "said_in_order",
+                "lines": [
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Passez !" }
+                ],
+                "feedback": "Une annonce est fausse, ou il en manque une. Compare chaque matricule avec 8."
+              }
             ]
           },
           {
@@ -2927,28 +2948,32 @@
             "setup": { "answers": [8, 88, 18, 8, 80] },
             "goals": [
               {
-                "type": "variable",
-                "name": "suspects",
-                "equals": 2,
-                "feedback": "Le compte est faux pour cette file. Que contient la boîte avant le premier robot ?"
-              },
-              { "type": "said", "actor": "hero", "text": "2", "feedback": "Il faut annoncer ce que contient la boîte « suspects »." }
+                "type": "said_in_order",
+                "lines": [
+                  { "actor": "hero", "text": "Voleur !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Passez !" },
+                  { "actor": "hero", "text": "Voleur !" },
+                  { "actor": "hero", "text": "Passez !" }
+                ],
+                "feedback": "Une annonce est fausse, ou il en manque une. Compare chaque matricule avec 8."
+              }
             ]
           }
         ],
         "new_words": [],
         "graduated_hints": [
-          { "tier": 1, "about": "enquête", "text": "Le bordereau est codé, mais la clé du code est accrochée au mur.", "cost": 0 },
           {
-            "tier": 2,
-            "about": "méthode",
-            "text": "À chaque tour : une question, une vérification, et peut-être un suspect de plus. Que faut-il faire avant ? Et après ?",
-            "cost": 4
+            "tier": 1,
+            "about": "enquête",
+            "text": "La file compte toujours 5 robots, et chacun donne son matricule quand on le lui demande.",
+            "cost": 0
           },
+          { "tier": 2, "about": "méthode", "text": "Pour un seul robot : une question, une vérification, une annonce. Et pour les cinq ?", "cost": 4 },
           {
             "tier": 3,
             "about": "script",
-            "text": "La boîte « suspects » apparaît trois fois : vidée au début, augmentée dans la condition, annoncée après la boucle.",
+            "text": "« si, sinon » choisit entre les deux annonces. Il se glisse dans la boucle, juste après la question.",
             "cost": 8
           }
         ]

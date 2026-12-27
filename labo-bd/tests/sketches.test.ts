@@ -19,7 +19,7 @@ const summary = (id: string, failed_attempts = 0): Summary => { const { of, k } 
 const done = (p: Profile, id: string, fails = 0) => recordSketch(p, sketchId(get(id).of, get(id).k), summary(id, fails));
 
 /** Le script est déjà juste : c'est la réponse de l'élève qui compte. */
-const READ = new Set(["crocheter", "ranger", "calculer", "aiguiller"]);
+const READ = new Set(["crocheter", "ranger", "calculer", "repérer", "aiguiller"]);
 /** Le script du décor reste en place : on ne remplace que celui de l'élève. */
 const among = (id: string, ...x: Parameters<typeof flag>[1][]): Ast => ({ scripts: get(id).k.starter_ast.scripts.map((s) => (s.locked ? s : { ...s, body: x as never })) });
 
@@ -81,6 +81,18 @@ test("les niveaux s'ouvrent l'un après l'autre, sans rang ni points", () => {
   for (const k of of.sketches) p = done(p, k.id, 1); assert.equal(nextSketch(p, of), null, "la grande scène est prête"); assert.deepEqual([p.scenes, p.arcs], [{}, {}], "ni rang ni points");
 });
 
+test("un niveau ajouté plus haut ne fait reculer personne", () => {
+  const of = allScenes.find((x) => x.sketches.some((k) => k.id === "commande-brutus"))!, i = of.sketches.findIndex((k) => k.id === "commande-brutus"); let p = newProfile(content, 1);
+  for (const [j, k] of of.sketches.entries()) if (j !== i && j <= i + 1) p = done(p, k.id); assert.equal(nextSketch(p, of), of.sketches[i + 2], "on continue là où on en était"); assert.ok(isSketchOpen(p, of, of.sketches[i]!), "et le niveau nouveau est ouvert"); assert.ok(!isSketchOpen(p, of, of.sketches[i + 3]!));
+  for (const [j, k] of of.sketches.entries()) if (j !== i) p = done(p, k.id); assert.equal(nextSketch(p, of), null, "la grande scène ne se referme pas");
+});
+
+test("montrer le bon bloc : chaque réponse existe, le script marche déjà, et le film d'avant montre le problème", () => {
+  const mine = all.filter((x) => x.k.game.type === "repérer"); assert.deepEqual([...new Set(mine.map((x) => x.of.id.slice(0, 2)))], ["6e", "5e", "4e", "3e"], "un barreau « reconnaître » dans chaque album");
+  for (const { s, k } of mine) { assert.equal(judge(s, k.starter_ast, content.rules).outcome, "success", k.id); if (k.game.type === "repérer" && k.game.film) assert.notEqual(judge(s, k.game.film, content.rules).outcome, "success", k.id); }
+  assert.match(errorsAfter((x) => { const k = (x.scene("4e-03") as any).sketches.find((y: any) => y.id === "commande-brutus"); k.game.finds[0].at = ["croquis-script/12"]; }), /ne désigne aucun bloc/);
+});
+
 test("une partie d'avant les esquisses garde ses scènes ouvertes, et la sauvegarde retient les nouvelles", () => {
   const of = allScenes[1]!, { sketches: _, ...old } = newProfile(content, 3), p = readProfile(content, { ...old, scenes: { [of.id]: { done: true } } })!;
   assert.deepEqual(p.sketches, {}); assert.equal(nextSketch(p, of), null); assert.equal(nextSketch(saveDraft(newProfile(content, 1), newSession(of, "pixelle", 1)), of), null, "scène commencée");
@@ -90,14 +102,14 @@ test("une partie d'avant les esquisses garde ses scènes ouvertes, et la sauvega
 
 test("le contrôle du contenu refuse les redites et les esquisses abîmées", () => {
   type Bank = Parameters<Parameters<typeof errorsAfter>[0]>[0]; const says = (change: (b: Bank) => void, what: RegExp) => assert.match(errorsAfter(change), what), at = (x: Bank, id: string, i = 0) => (x.scene(id) as any).sketches[i];
-  says((x) => { at(x, "6e-02", 4).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 4)), id: "bis" }); }, /même façon de jouer que juste avant/);
+  says((x) => { at(x, "6e-02", 5).stage.backdrop = "hall-dalles"; }, /même lieu que « Le piège à Rature »/); says((x) => { (x.scene("6e-01") as any).sketches.splice(0, 0, { ...structuredClone(at(x, "6e-02", 5)), id: "bis" }); }, /même façon de jouer que juste avant/);
   says((x) => { const k = at(x, "6e-01", 3); k.game = { type: "programmer" }; }, /se joue comme « Premier mot »/);
-  says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 4); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
+  says((x) => { (x.scene("6e-02") as any).sketches.splice(0, 5); }, /2 blocs nouveaux d'un coup/); says((x) => { (x.scene("6e-04") as any).sketches = []; }, /la grande scène demande un bloc jamais vu : glide_to/);
   says((x) => { delete at(x, "6e-01", 1).new_block; }, /annonce-le/); says((x) => { at(x, "6e-02").stage.zones[0].w = 90; }, /garder la taille/); says((x) => { at(x, "6e-01").stage.zones[0].art = "6e-01-kiosque/tresor"; }, /pas dessiné|dessiné nulle part/);
   says((x) => { at(x, "6e-02", 1).game.x = 110; }, /la solution échoue/); says((x) => { at(x, "6e-01", 2).game.at = 0; }, /sans l'intrus n'est pas la solution/); says((x) => { at(x, "6e-07", 2).game.keys.length = 2; }, /ne se joue pas avec cette télécommande/);
   // Le rythme : un pouvoir sert tout de suite, le suivant attend, l'élève pose chaque bloc avant la grande scène, et un décor ne revient pas trois fois.
-  says((x) => { (x.scene("6e-02") as any).sketches.splice(1, 3); }, /laisse au moins 2 niveaux pour s'en servir avant « point_direction »/); says((x) => { (x.scene("6e-03") as any).sketches.splice(1, 1); }, /vient de donner « switch_costume » : ce niveau doit s'en servir/);
-  says((x) => { (x.scene("5e-02") as any).sketches.splice(5, 1); }, /n'a jamais posé lui-même : say_for/); says((x) => { at(x, "5e-07", 4).stage.backdrop = "toit"; }, /ce décor a déjà servi 2 fois/);
+  says((x) => { (x.scene("6e-02") as any).sketches.splice(1, 4); }, /laisse au moins 2 niveaux pour s'en servir avant « point_direction »/); says((x) => { (x.scene("6e-03") as any).sketches.splice(1, 1); }, /vient de donner « switch_costume » : ce niveau doit s'en servir/);
+  says((x) => { (x.scene("5e-02") as any).sketches.splice(6, 1); }, /n'a jamais posé lui-même : say_for/); says((x) => { at(x, "5e-07", 4).stage.backdrop = "toit"; }, /ce décor a déjà servi 2 fois/);
   says((x) => { at(x, "3e-01", 2).late = ["repeat"]; }, /`late` nomme des blocs de la réserve/);
 });
 
@@ -218,8 +230,13 @@ test("l'échelle : une idée se lit, se complète, puis s'écrit seul, dans chaq
   // Sans le barreau du milieu, le contrôle refuse le niveau d'écriture qui suit.
   says((x) => drop(x, "4e-02", "pourboire"), /code-tournant : l'élève doit écrire seul un calcul glissé dans une case, sans l'avoir complété avant/);
   says((x) => drop(x, "4e-03", "tableau-score"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir complété avant/);
-  says((x) => drop(x, "4e-03", "tableau-score", "guichet-musee"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir lu ni complété avant/);
+  says((x) => drop(x, "4e-03", "tableau-score", "guichet-musee", "commande-brutus"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir lu ni complété avant/);
   says((x) => drop(x, "5e-01", "chacun-sa-croix"), /danse-crabe : l'élève doit écrire seul deux scripts à la fois/);
+  // Le programme de calcul à boîtes : « réponse » n'est jamais la seule boîte. On lit (la balance, le porteur), on complète (le pressing, le compte-marches), puis on écrit (la billetterie).
+  says((x) => { drop(x, "4e-06", "pressing"); drop(x, "4e-07", "podometre"); }, /billetterie : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir complété avant/);
+  says((x) => { drop(x, "4e-04", "balance"); drop(x, "4e-06", "garde-difficile", "bagages", "pressing"); drop(x, "4e-07", "podometre", "coffre-bavard"); }, /billetterie : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir lu ni complété avant/);
+  says((x) => { drop(x, "3e-02", "programme-brutus"); drop(x, "3e-03", "tour-magie"); }, /planche-geante : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir complété avant/);
+  for (const arc of content.arcs.slice(2)) { const mixed = all.filter((x) => arc.scenes.includes(x.of) && /"op":"ask"/.test(JSON.stringify(x.k.solution_ast)) && /"op":"(set|change)_variable"/.test(JSON.stringify(x.k.solution_ast))); assert.ok(mixed.length >= 5, `${arc.id} : ${mixed.length} niveaux où une boîte range ce qu'on fait de la réponse`); }
   says((x) => drop(x, "3e-02", "pompes"), /decollage : l'élève doit écrire seul une boîte qui change dans une boucle/);
   // Un niveau en étapes amène lui-même son idée ; redevenu un niveau ordinaire, il en demande deux d'un coup.
   says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "echo"); delete k.warmups; delete k.twist; delete k.late; }, /echo : deux idées à écrire pour la première fois dans le même niveau/);
@@ -256,7 +273,24 @@ test("une erreur classique est reconnue, et expliquée par quelqu'un", async () 
   check("monte-charge", (a) => { const b = a.scripts[0].body.find((x: any) => x.op === "change_y"); b.args.dy = -b.args.dy; }, "sign_y");
   check("monte-charge", (a) => { a.scripts[0].body.find((x: any) => x.op === "change_y").op = "change_x"; a.scripts[0].body.forEach((x: any) => { if (x.args?.dy !== undefined && x.op === "change_x") { x.args = { dx: x.args.dy }; } }); }, "axis");
   check("haut-parleur", (a) => { const walk = (b: any[]): boolean => b.some((x) => { for (const k of Object.keys(x.args ?? {})) if (x.args[k]?.op === "answer") { x.args[k] = "réponse"; return true; } return walk(x.body ?? []); }); assert.ok(walk(a.scripts[0].body)); }, "word");
-  for (const m of ["sign_x", "sign_y", "axis", "arrival", "corner", "count", "mirror", "word", "order", "out_of_loop"]) assert.ok(seen.has(m), m);
+  // Les boîtes d'un programme de calcul : lire la boîte de départ à la place de celle du résultat, ou vider la boîte avec « mettre ».
+  check("billetterie", (a) => { a.scripts[0].body[3].args.text = { op: "answer" }; }, "other_box");
+  check("pressing", (a) => { a.scripts[0].body[4].args.text = { op: "variable", args: { variable: "capes" } }; }, "other_box");
+  check("tour-magie", (a) => { a.scripts[0].body[3].args.value.args.b = { op: "variable", args: { variable: "résultat" } }; }, "other_box");
+  check("billetterie", (a) => { const x = a.scripts[0].body[2]; x.op = "set_variable"; x.args = { variable: "prix", value: 3 }; }, "erase");
+  // Conditions, choix, calculs, messages : les erreurs qui reviennent le plus en 4e et en 3e.
+  const find = (list: any[], op: string): any => { for (const x of list) { if (x.op === op) return x; const y = find([...(x.body ?? []), ...(x.else ?? [])], op); if (y) return y; } }, part = (e: any, op: string): any => (!e || typeof e !== "object" ? null : e.op === op ? e : Object.values(e.args ?? {}).map((x) => part(x, op)).find(Boolean));
+  check("batterie", (a) => { part(find(a.scripts[0].body, "if_else").args.condition, "greater").op = "less"; }, "compare");
+  check("batterie", (a) => { part(find(a.scripts[0].body, "if_else").args.condition, "greater").args.b = 21; }, "limit");
+  check("batterie", (a) => { const x = find(a.scripts[0].body, "if_else"); [x.body, x.else] = [x.else, x.body]; }, "branches");
+  check("code-miroir", (a) => { const c = part(a.scripts[0].body[1].args.text, "subtract"); c.args = { a: c.args.b, b: c.args.a }; }, "backwards");
+  check("code-miroir", (a) => { part(a.scripts[0].body[1].args.text, "subtract").op = "add"; }, "operation");
+  check("planche-geante", (a) => { a.scripts[0].body.pop(); }, "silent");
+  check("devine", (a) => { find(a.scripts[0].body, "broadcast").args.message = "MOINS"; }, "wrong_message");
+  { const k = pick("tri-colis"), ast = structuredClone(k.solution_ast), x = part(find(ast.scripts[0].body, "if_else").args.condition, "or"); x.op = "and"; assert.equal(diagnose(k, ast), "logic"); seen.add("logic"); }
+  { const s = allScenes.find((x) => x.id.startsWith("4e-07"))!, ast = structuredClone(s.solution_ast); ast.scripts[0]!.body.shift(); assert.equal(diagnose(s, ast), "no_reset"); seen.add("no_reset"); }
+  check("dernier-metro", (a) => { const x = find(a.scripts[0].body, "move_steps"); x.args.steps = -x.args.steps; }, "sign_steps");
+  for (const m of MISTAKES) assert.ok(seen.has(m), m);
   assert.equal(Object.keys(content.rules.mistakes.texts).length, MISTAKES.length); assert.ok(content.casting.cast.some((m) => m.id === content.rules.mistakes.who));
   assert.match(errorsAfter((x) => { ((x.scene("5e-01-escalier") as any).sketches.find((k: any) => k.id === "chacun-sa-croix").stage.actors.find((a: any) => a.id === "rature")).direction = -90; }), /regarde vers la gauche et son script ajoute un nombre négatif/);
   // Les solutions ne partent pas avec le jeu : seules des empreintes illisibles voyagent, et elles suffisent.

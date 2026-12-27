@@ -16,7 +16,7 @@ export const RUN_STATS = [
 /** Ce que le moteur sait mesurer sur TOUTES les parties terminées (plus celle en cours). */
 export const CAREER_STATS = [
   "runs", "wins", "correct", "hinted", "wrong", "answers", "combats", "elites", "bosses", "rooms", "theme_ok",
-  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "best_reread", "daily_streak", "best_daily_streak", "daily_days",
+  "daily_runs", "daily_wins", "best_streak", "best_act", "best_score", "best_reread", "daily_streak", "best_daily_streak", "daily_days", "daily_seals", "daily_full_months",
   "foes_met", "foes_beaten",
 ] as const;
 export const SCOPES = ["run", "career"] as const;
@@ -84,7 +84,11 @@ export const Daily = z.strictObject({
   modifiers: z.array(DailyModifier).min(1),
   /** barème : score = somme des points × statistique de la partie */
   scoring: z.array(z.strictObject({ stat: z.enum(RUN_STATS).exclude(["theme_ok"]), points: z.number(), label: Text })).min(1),
-  /** nombre de jours gardés dans l'historique (sur l'appareil de l'élève) */
+  /** nombre de jours gardés dans l'historique des scores (sur l'appareil de l'élève) */
   history_days: PosInt.max(60),
+  /** tampon du jour : `min_good` bonnes réponses dans la partie du jour ; gagnée, elle donne le cachet de cire. Dessins de chacun. */
+  stamp: z.strictObject({ min_good: PosInt, art: z.strictObject({ done: z.string(), won: z.string() }) }),
+  /** tampons spéciaux du carnet : chacun se pose quand son succès est obtenu */
+  milestones: z.array(z.strictObject({ achievement: Id, stamp: z.string() })).min(1),
 });
 export type Daily = z.infer<typeof Daily>;

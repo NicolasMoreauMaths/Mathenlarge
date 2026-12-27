@@ -1,5 +1,5 @@
 import { heure } from "../enigmes.ts";
-import { arrets, codes, grandes, heures, phrase, ppcm, PRENOMS } from "./enigmes.ts";
+import { CARAFES, PLACES, PRENOMS, TEMOINS, arrets, bonnesTables, distances, heures, phrase, ppcm, temoignage } from "./enigmes.ts";
 import type { Etape, Lettre, Tirage } from "./enigmes.ts";
 
 // Tous les mots de « La chaise vide ». Le scénario a été validé tel quel : ne pas changer les phrases de Noé, de l'inconnu et de l'écran calme sans accord.
@@ -10,7 +10,7 @@ export const objectifs: Record<Etape, string> = {
   casier: "Ouvre le casier de Noé avec son vieux mot",
   cantine: "À la cantine, trouve une place pour tout le monde",
   plateau: "Un plateau est resté tout seul. Agis.",
-  gymnase: "Au gymnase, trouve le code de la réserve",
+  gymnase: "Au gymnase, retrouve la clé de la réserve",
   panier: "Le sac de Noé est en haut du panier. Agis.",
   cdi: "Au CDI, remets les cinq messages dans l'ordre",
   epaule: "Dans le hall, quelqu'un porte tes vêtements. Agis.",
@@ -35,6 +35,8 @@ export const sms = {
   plateau: [I("28. Personne n'est oublié. Il reste un plateau tout seul.")],
   cle: [I("La clé du gymnase. C'est la porte au fond de la cantine.")],
   gymnase: [M("Il a cherché son sac pendant une heure. J'ai dit que je ne savais pas."), I("Tu savais."), M("J'avais peur que ça tombe sur moi."), I("Je sais. C'est normal d'avoir peur. Lui, il était seul avec la sienne.")],
+  temoins: [I("Ils ont entendu tomber la clé. Personne ne leur a rien demandé."), I("Va les voir, un par un.")],
+  ensemble: [M("Ils savaient tous quelque chose."), I("Un seul ne suffit pas. À trois, si. Va au plan, à côté de la réserve.")],
   panier: [I("La manivelle ! Elle fait descendre le panier.")],
   sac: [I("Son carnet, et sa carte du CDI. Le CDI est en face de la cantine, de l'autre côté du hall.")],
   cdi: [I("Ces messages ont tous été écrits le même soir. Remets la soirée dans l'ordre.")],
@@ -58,19 +60,24 @@ export const BROUILLONS: Record<Lettre, string> = { P: "Pourquoi tu n'es pas ven
 export const COURTS: Record<Lettre, string> = { P: "Pourquoi…", A: "Attends…", R: "Rien de tout ça…", L: "Le groupe…", E: "Est-ce que…" };
 export const duree = (m: number) => (m < 60 ? `${m} minutes` : m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m / 60} h`);
 export function regleHeure(l: Lettre, T: Tirage): string {
-  const s = T.soiree; switch (l) { case "P": return `écrit ${duree(s.avant)} avant « Rien de tout ça… »`; case "A": return "écrit pile au milieu, entre « Pourquoi… » et « Rien de tout ça… »"; case "R": return `écrit à ${heure(s.r)}`; case "L": return `écrit ${duree(s.apres)} après « Rien de tout ça… »`; case "E": return "écrit après « Rien de tout ça… », avec une attente deux fois plus longue que pour « Le groupe… »"; }
+  const s = T.soiree; switch (l) { case "P": return `écrit ${duree(s.avant)} avant « Rien de tout ça… »`; case "A": return "écrit pile au milieu, entre « Pourquoi… » et « Rien de tout ça… »"; case "R": return `écrit à ${heure(s.r)}`; case "L": return `écrit ${duree(s.apres)} après « Rien de tout ça… »`; case "E": return "entre « Rien de tout ça… » et ce message, deux fois plus de temps qu'entre « Rien de tout ça… » et « Le groupe… »"; }
 }
 
-/** Après une erreur : ce qui se voit d'abord, une question ensuite. */
-export const ratees: Record<string, string> = {
-  plan: "Un prénom n'est pas à sa place. As-tu relu les cinq phrases une par une ?",
-  casier: "Le casier reste fermé. Es-tu reparti du bon nombre à chaque étape ?",
-  cantineTrop: "Une chaise reste vide. As-tu compté tout le monde ?",
-  cantinePeu: "Quelqu'un reste debout. As-tu compté tout le monde ?",
-  score: "La réserve reste fermée. Ton code respecte-t-il aussi le mot du gardien ?",
-  brouillons: "Une bande n'est pas à la bonne heure. Avant ou après « Rien de tout ça… » ?",
-  passe: "Mot de passe refusé. Lis la première lettre de chaque message, dans l'ordre de la soirée.",
-  micro: "Une zone n'a rien entendu. Laquelle n'était pas allumée ?",
+/** Après une erreur : ce qui ne va pas dans la réponse de l'élève, et pourquoi. Jamais la bonne réponse. */
+export const ratees = {
+  plan: (p: string) => `Relis cette phrase : « ${p} » Sur ton plan, ce n'est pas le cas.`,
+  casier: (i: number, n: number, T: Tirage) => { const { a, b } = T.cadran, y = arrets(T.cadran)[1]; return i < 1 ? "Le casier reste fermé. Le 1er arrêt n'est pas bon : pars de 0, puis avance." : i > 1 ? "Les deux premiers arrêts sont bons, pas le 3e. Repars du 2e arrêt. Et après 39, on retombe sur 0." : n === b - a ? "Le 1er arrêt est bon, pas le 2e. Tu as reculé plus loin que 0, et ce cadran n'a pas de nombres négatifs : juste avant 0, il y a 39." : Math.abs(n - y) === 1 ? "Le 1er arrêt est bon. Au 2e, tu es à un cran près : en reculant de 1 depuis 0, on arrive sur 39, pas sur 40." : "Le 1er arrêt est bon, pas le 2e. Pars du 1er arrêt, et recule. Juste avant 0, il y a 39."; },
+  cantine: (places: number, carafes: number, T: Tirage) => (places < T.cantine.eleves ? `Quelqu'un reste debout : tes tables font ${places} places. As-tu compté tout le monde ?` : places > T.cantine.eleves ? `Une chaise reste vide : tes tables font ${places} places. Combien êtes-vous en tout ?` : `Tout le monde est assis. Mais avec ces tables, il faudrait ${carafes} carafes, et le chef en a ${T.cantine.carafes}. Trouve une autre façon d'asseoir tout le monde.`),
+  terrain: (i: number, trop: "près" | "loin") => (i === 0 ? `Rien ici. Ta croix est trop ${trop} d'Aya. Avec le compas, tu vois tous les endroits à la bonne distance d'elle.` : i === 1 ? `Rien ici. Aya est d'accord, mais ta croix est trop ${trop} de Hugo. Relis sa phrase : sa distance dépend de celle d'Aya.` : `Rien ici. Aya et Hugo sont d'accord, mais ta croix est trop ${trop} de Sacha. Deux témoins ne suffisent pas : il y a un autre endroit possible.`),
+  brouillons: (l: Lettre, t: Record<Lettre, number>, T: Tirage) => {
+    const e = (a: Lettre, b: Lettre) => duree(Math.abs(t[a] - t[b])), sens = (a: number) => (a < 0 ? "avant" : "après"), soixante = Math.abs(t[l] - heures(T.soiree)[l]) === 40 ? " Attention : une heure, c'est 60 minutes, pas 100." : "";
+    if (l === "A") return `Sur ta frise, « Attends… » est à ${e("A", "P")} de « Pourquoi… » et à ${e("A", "R")} de « Rien… ». Au milieu, ce serait la même durée des deux côtés.`;
+    if (l === "E" && t.E === t.L + 2 * T.soiree.apres) return "Pour « Est-ce que… », la durée se compte à partir de « Rien de tout ça… », pas à partir de « Le groupe… ».";
+    if (l === "E") return `Sur ta frise, il y a ${e("R", "L")} entre « Rien… » et « Le groupe… », et ${e("R", "E")} entre « Rien… » et « Est-ce que… ». Ce n'est pas le double.`;
+    return t[l] === t.R ? `« ${COURTS[l].replace("…", "")}… » ne peut pas être à la même heure que « Rien de tout ça… ».` : `Sur ta frise, « ${COURTS[l]} » est ${e(l, "R")} ${sens(t[l] - t.R)} « Rien de tout ça… ». Ce n'est pas ce que dit le papier.${soixante}`;
+  },
+  passe: () => "Mot de passe refusé. Lis la première lettre de chaque message, dans l'ordre de la soirée.",
+  micro: (n: number, z: readonly number[], T: Tirage) => `À la seconde ${n}, ${z.map((i) => ZONES[i]).join(" et ")} : voyant éteint. ${n} n'est pas dans la table de ${z.map((i) => T.micro[i]).join(", ni dans celle de ")}.`,
 };
 export const recouvert = "Plus aucun son. Le Silence recouvre tout. Respire, puis reprends l'énigme : les nombres n'ont pas changé.";
 export const ZONES = ["la cour", "les couloirs", "les salles"] as const;
@@ -80,15 +87,15 @@ export function indices(T: Tirage): Partial<Record<Etape, readonly string[]>> {
   return {
     classe: ["Commence par les élèves dont la place dépend d'un autre.", `${f.a} est juste devant ${f.b}. À quelles tables peuvent-ils être, tous les deux ?`, `Essaie ${d.b} aux tables 1, 2, puis 3. Où irait ${d.a} à chaque fois ?`],
     casier: ["Avance, puis recule, en partant toujours de l'endroit où tu t'es arrêté.", "Que se passe-t-il quand tu recules plus loin que 0 ?", "Juste avant 0, il y a 39. Continue de reculer à partir de là."],
-    cantine: ["Commence avec des petites tables partout. Combien d'élèves sont assis ?", "Combien de places gagnes-tu quand une petite table devient grande ?", "Relis la liste au mur, même ce qui est rayé."],
-    gymnase: ["Dessine un 8 avec ses sept traits, puis efface les deux traits cassés.", "Fais pareil avec les autres chiffres. Lesquels se ressemblent ?", "Écris tous les codes possibles. Comment reconnaît-on un nombre divisible par 3 ?"],
+    cantine: ["Relis la liste au mur, même ce qui est rayé. Combien êtes-vous en tout ?", "Oublie d'abord les carafes. Cherche toutes les façons d'asseoir tout le monde : il y en a plusieurs.", "Pour chaque façon, compte les carafes. Une seule utilise tout ce que le chef a préparé."],
+    gymnase: ["Trois élèves sont debout sur le terrain. Approche-toi de chacun et pose-lui la question.", "Tous les endroits à la même distance d'une personne forment un cercle autour d'elle. C'est ce que trace le compas.", "Trouve d'abord la distance de chaque témoin, en mètres. La clé est là où les trois cercles se croisent."],
     cdi: ["Une seule heure est donnée. Pars d'elle.", "Une heure, c'est 60 minutes. Recule ou avance en deux petites étapes.", "Pour le milieu, cherche la durée totale, puis partage-la en deux."],
-    micro: ["Écris les secondes où s'allume le voyant des salles.", "Dans ta liste, lesquelles vont aussi avec les couloirs ?", "Garde la première qui va avec les trois voyants."],
-    chaise: ["Quelque chose ne va pas au fond de la classe.", "Approche-toi de la chaise renversée.", "Vise-la, puis relève-la."],
-    couloir: ["Cherche la lumière, dans le couloir.", "Une feuille est scotchée sur un casier, à droite.", "Approche-toi, puis arrache-la."],
-    plateau: ["Quelqu'un mange loin des autres.", "Son plateau est sous la lampe, au fond à droite.", "Prends-le, puis pose-le à la grande table du milieu."],
-    panier: ["Le panier est trop haut pour toi.", "La manivelle est dans la réserve, contre le mur.", "Prends-la, puis tourne-la sous le panier."],
-    epaule: ["Ils te tournent tous le dos, dans le hall.", "L'un d'eux est au milieu, dans la lumière.", "Approche-toi de lui, puis pose la main sur son épaule."],
+    micro: ["Écris les secondes où s'allume le voyant le plus lent.", "Dans ta liste, lesquelles sont aussi dans la table d'un deuxième voyant ?", "Garde la première qui va avec les trois voyants."],
+    chaise: ["Quelque chose ne va pas au fond de la classe.", "Approche-toi de la chaise renversée.", "Vise-la, puis maintiens le geste jusqu'à ce qu'elle soit debout."],
+    couloir: ["Cherche la lumière, dans le couloir.", "Une feuille est scotchée sur un casier, à droite.", "Approche-toi, puis maintiens le geste jusqu'à ce qu'elle se décolle."],
+    plateau: ["Quelqu'un mange loin des autres.", "Son plateau est sous la lampe, au fond à droite.", "Prends-le, puis pose-le à la table éclairée, avec les autres."],
+    panier: ["Le panier est trop haut pour toi.", "La manivelle est dans la réserve, contre le mur.", "Prends-la, va au boîtier rouge à gauche du panier, puis tourne sans lâcher."],
+    epaule: ["Ils te tournent tous le dos, dans le hall.", "L'un d'eux est au milieu, dans la lumière.", "Approche-toi, et garde la main sur son épaule."],
     marche: ["Le Silence recule quand on parle.", "Avance vers lui, au bout du hall.", "Continue : tu ne peux pas perdre."],
     message: ["Aucun message ne fait perdre. Essaie.", "Lis la réponse de Noé. De quoi a-t-il besoin ?", "Dis-lui que tu as vu, et qu'il n'est pas seul."],
     matin: ["Le jour est levé. Sors dans la cour.", "Noé est devant la grille, au bout de l'allée.", "Va jusqu'à lui."],
@@ -101,13 +108,13 @@ export const aides: Record<string, Aide> = {
   bouger: { titre: "Se déplacer", clavier: "<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou les flèches pour marcher, la souris pour regarder.", doigt: "Pouce gauche pour marcher, pouce droit pour regarder." },
   but: { titre: "Une place est vide dans ta classe", clavier: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, vise-le, puis appuie sur <kbd>E</kbd> ou clique.", doigt: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, puis touche le bouton qui apparaît." },
   plan: { titre: "Le plan de classe", clavier: "Fais glisser chaque prénom sur une table, ou clique un prénom puis une table. Les cinq phrases sont écrites à droite.", doigt: "Fais glisser chaque prénom sur une table, ou touche un prénom puis une table. Les cinq phrases sont écrites à droite." },
-  geste: { titre: "Quelque chose ne va pas dans cette scène", clavier: "Approche-toi et agis." },
+  geste: { titre: "Quelque chose ne va pas dans cette scène", clavier: "Approche-toi, puis garde <kbd>E</kbd> ou le clic enfoncé jusqu'au bout du geste. Si tu attends sans rien faire, le Silence s'approche. Il recule dès que tu agis.", doigt: "Approche-toi, puis garde le doigt sur le bouton jusqu'au bout du geste. Si tu attends sans rien faire, le Silence s'approche. Il recule dès que tu agis." },
   sons: { titre: "Écoute : la pluie s'est arrêtée", clavier: "Quand il n'y aura plus aucun son, il sera là. Un geste ou une bonne réponse fait revenir les sons." },
   telephone: { titre: "Ton téléphone garde tout", clavier: "Appuie sur <kbd>T</kbd> : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme.", doigt: "Touche « Téléphone » : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme." },
   couleur: { titre: "Les couleurs reviennent", clavier: "Quand quelqu'un agit, un Muet retrouve son visage. Et le collège retrouve ses couleurs, un morceau à la fois." },
-  casier: { titre: "Un cadran rouillé", clavier: "Il ne tourne plus. Trouve les trois nombres dans ta tête ou sur ton brouillon, puis règle les trois molettes avec les flèches.", doigt: "Il ne tourne plus. Trouve les trois nombres dans ta tête ou sur ton brouillon, puis règle les trois molettes avec les flèches." },
-  tables: { titre: "Des tables de 4 ou de 6", clavier: "Clique le levier d'une table pour changer son nombre de places. Quand tout le monde a une chaise, appelle les élèves.", doigt: "Touche le levier d'une table pour changer son nombre de places. Quand tout le monde a une chaise, appelle les élèves." },
-  score: { titre: "La réserve", clavier: "C'est la petite pièce où l'on range le matériel de sport. Son code est affiché sur le tableau des scores, mais il est abîmé." },
+  casier: { titre: "Trois arrêts à trouver", clavier: "Suis le mot de Noé dans ta tête ou sur ton brouillon. À chaque fois que tu t'arrêtes, tu tombes sur un nombre du cadran : règle-le sur la molette de cet arrêt.", doigt: "Suis le mot de Noé dans ta tête ou sur ton brouillon. À chaque fois que tu t'arrêtes, tu tombes sur un nombre du cadran : règle-le sur la molette de cet arrêt." },
+  tables: { titre: "Des tables de 4, 6 ou 8", clavier: "Clique une table pour changer son nombre de places. Les ronds bleus au milieu sont ses carafes d'eau. Quand tout va avec la liste, appelle les élèves.", doigt: "Touche une table pour changer son nombre de places. Les ronds bleus au milieu sont ses carafes d'eau. Quand tout va avec la liste, appelle les élèves." },
+  terrain: { titre: "Où est tombée la clé ?", clavier: "Clique un témoin, puis règle son compas : le cercle montre tous les endroits à cette distance de lui. Clique ensuite sur le quadrillage pour poser ta croix.", doigt: "Touche un témoin, puis règle son compas : le cercle montre tous les endroits à cette distance de lui. Touche ensuite le quadrillage pour poser ta croix." },
   frise: { titre: "La frise de la soirée", clavier: "Fais glisser chaque bande sur la bonne heure. Au clavier : les flèches déplacent la bande choisie.", doigt: "Fais glisser chaque bande sur la bonne heure, ou choisis une bande et sers-toi des flèches." },
   micro: { titre: "Trois voyants viennent de s'allumer ensemble", clavier: "Chacun se rallume à son rythme, écrit dessous. Règle le bouton sur la prochaine seconde où les trois s'allumeront en même temps." },
   marche: { titre: "Avance vers lui", clavier: "Cette fois, on ne fuit pas. Marche vers le Silence : à chaque pas, le collège t'entend." },
@@ -115,15 +122,16 @@ export const aides: Record<string, Aide> = {
 
 /* ── Les papiers ── */
 export interface Papier { titre: string; html: string; genre?: "manuscrit" | "machine" | "photo" | "violet" | "carton" | "feuille-vieille" }
-export type NomPapier = "plan" | "mot" | "casier" | "liste" | "gardien" | "carnet" | "brouillons" | "notice";
+export type NomPapier = "plan" | "mot" | "casier" | "liste" | "gardien" | "temoins" | "carnet" | "brouillons" | "notice";
 export const NOMS_LISTE = ["Aya", "Hugo", "Lina", "Sacha", "Yanis", "Zoé"];
 export function papier(n: NomPapier, T: Tirage): Papier {
   switch (n) {
     case "plan": return { titre: "Plan de classe, B12", html: `<p>Premier rang : tables 1, 2, 3. Juste derrière : tables 4, 5, 6.</p><ul>${T.plan.regles.map((r) => `<li>${phrase(r)}</li>`).join("")}</ul>`, genre: "machine" };
     case "mot": return { titre: "Un vieux mot de Noé, en 6e", html: `<p>Le code de mon casier, si un jour j'oublie.</p><p class="gros">Pars de 0.<br>Avance de ${T.cadran.a}.<br>Recule de ${T.cadran.b}.<br>Avance de ${T.cadran.c}.</p><p>Note chaque nombre où tu t'arrêtes. Le cadran va de 0 à 39 : après 39, on retombe sur 0.</p>`, genre: "manuscrit" };
     case "casier": return { titre: "La BD de Noé", html: `<img id="img-bd" src="chaise/bd.webp" alt="Une bande dessinée au crayon : deux élèves avec des capes traversent la cour du collège, côte à côte"><p>Les deux héros, c'est lui et toi.</p>`, genre: "photo" };
-    case "liste": return { titre: "Cantine : la liste au mur", html: `<p class="gros">Aujourd'hui : ${T.cantine.eleves - 1} élèves</p><p><s>+ 1 : Noé</s></p><p>${T.cantine.tables} tables, de 4 ou 6 places chacune.</p><p><b>Tout le monde assis, aucune chaise vide.</b> Le chef</p>`, genre: "feuille-vieille" };
-    case "gardien": return { titre: "Mot du gardien", html: `<p>Le code de la réserve est affiché sur le tableau des scores. Mais le tableau est abîmé.</p><p class="gros">Sur chaque chiffre, les deux petits traits verticaux du haut ne s'allument plus.</p><p class="gros">Le code est divisible par 3.</p>`, genre: "manuscrit" };
+    case "liste": return { titre: "Cantine : la liste au mur", html: `<p class="gros">Aujourd'hui : ${T.cantine.eleves - 1} élèves</p><p><s>+ 1 : Noé</s></p><p>${T.cantine.tables} tables, de ${PLACES[0]}, ${PLACES[1]} ou ${PLACES[2]} places.</p><p><b>Tout le monde assis, aucune chaise vide.</b></p><p>Eau : ${CARAFES[0]} carafe pour une table de 4, ${CARAFES[1]} pour une table de 6 ou de 8.</p><p><b>${T.cantine.carafes} carafes prêtes, toutes à poser.</b> Le chef</p>`, genre: "feuille-vieille" };
+    case "gardien": return { titre: "Mot du gardien", html: `<p>La clé de la réserve (la pièce où l'on range le matériel) est tombée quelque part sur le terrain. Dans le noir, je ne la retrouve pas.</p><p class="gros">Trois élèves étaient là : Aya, Hugo et Sacha.</p><p>Ils n'ont rien voulu me dire. Demande-leur, toi. Puis cherche l'endroit sur le plan, de l'autre côté de la porte.</p>`, genre: "manuscrit" };
+    case "temoins": return { titre: "Ce que disent les témoins", html: `<ul>${TEMOINS.map((n, i) => `<li data-t="${i}"><b>${n}</b> : ${temoignage(T.temoins, i)}</li>`).join("")}</ul>`, genre: "manuscrit" };
     case "carnet": return { titre: "Le carnet de Noé", html: `<p>Des dessins, partout. Le gymnase vu d'en haut. Le chat du voisin. Ta vieille trousse.</p><p class="gros">À la dernière page : une classe entière, dessinée au crayon. 28 élèves. Il n'a oublié personne.</p>`, genre: "carton" };
     case "brouillons": return { titre: "Cinq messages jamais envoyés", html: `<ul>${T.soiree.melange.map((l) => `<li><b>« ${BROUILLONS[l]} »</b><br>${regleHeure(l, T)}</li>`).join("")}</ul>`, genre: "machine" };
     case "notice": return { titre: "Notice du micro", html: `<p>Chaque voyant montre quand sa zone écoute.</p><ul>${T.micro.map((s, i) => `<li>${ZONES[i]} : toutes les <b>${s} secondes</b></li>`).join("")}</ul><p>Les trois viennent de s'allumer ensemble. Règle le bouton, de 1 à 99, sur la prochaine seconde où ils s'allumeront tous les trois.</p>`, genre: "machine" };
@@ -132,12 +140,12 @@ export function papier(n: NomPapier, T: Tirage): Papier {
 
 /* ── À la fin : les solutions expliquées, si l'élève veut les revoir ── */
 export function bilan(T: Tirage): { titre: string; html: string }[] {
-  const [x, y, z] = arrets(T.cadran), k = grandes(T.cantine)!, c = T.cantine, h = heures(T.soiree), p = T.plan, m = ppcm(T.micro), liste = codes(T.score).sort((a, b) => a - b), j = (t: readonly (string | number)[]) => t.join(", ");
+  const [x, y, z] = arrets(T.cadran), k = bonnesTables(T.cantine)[0]!, c = T.cantine, h = heures(T.soiree), p = T.plan, m = ppcm(T.micro), d = distances(T.temoins), t = T.temoins;
   return [
     { titre: "Le plan de classe", html: `${[...PRENOMS].sort((a, b) => p.places[a] - p.places[b]).map((n) => `${n} : table ${p.places[n]}`).join(", ")}. La table <b>${p.vide}</b> reste vide : c'est celle de Noé.` },
     { titre: "Le cadran du casier", html: `De 0, on avance de ${T.cadran.a} : <b>${x}</b>. On recule de ${T.cadran.b} en repassant par 0 : <b>${y}</b>. On avance de ${T.cadran.c} : <b>${z}</b>.` },
-    { titre: "Les tables de la cantine", html: `Ils sont <b>${c.eleves}</b>, avec le nom rayé. ${c.tables} tables de 4 font ${4 * c.tables} places : il en manque ${c.eleves - 4 * c.tables}. Une grande table en ajoute 2, donc il en faut <b>${k}</b>. Avec ${c.eleves - 1} élèves, c'était impossible : le nombre de places est toujours pair.` },
-    { titre: "Le tableau des scores", html: `Les codes possibles : ${j(liste)}. Un nombre est divisible par 3 quand la somme de ses chiffres l'est : il ne reste que <b>${T.score.code.join("")}</b>.` },
+    { titre: "Les tables de la cantine", html: `Vous êtes <b>${c.eleves}</b>, avec le nom rayé. Avec ${c.eleves - 1}, c'était impossible : 4, 6 et 8 sont pairs, donc le nombre de places l'est toujours. Il y a plusieurs façons de faire ${c.eleves} places avec ${c.tables} tables, mais une seule prend ${c.carafes} carafes : ${["de 4", "de 6", "de 8"].map((x, i) => (k[i] ? `<b>${k[i]} table${k[i]! > 1 ? "s" : ""} ${x}</b>` : "")).filter(Boolean).join(", ")}.` },
+    { titre: "Les trois témoins", html: `Aya est à ${d[0]} m de la clé, Hugo à ${d[1]} m, Sacha à ${d[2]} m. Les cercles d'Aya et de Hugo se croisent à deux endroits ; celui de Sacha n'en garde qu'un. On peut le vérifier avec le théorème de Pythagore : de la clé à Aya, il y a ${Math.abs(t.cle[0] - t.ou[0][0])} carreaux d'un côté et ${Math.abs(t.cle[1] - t.ou[0][1])} de l'autre, et ${Math.abs(t.cle[0] - t.ou[0][0])}² + ${Math.abs(t.cle[1] - t.ou[0][1])}² = ${d[0]! ** 2} = ${d[0]}².` },
     { titre: "Les cinq messages", html: `${heure(h.P)}, ${heure(h.A)}, ${heure(h.R)}, ${heure(h.L)}, ${heure(h.E)}. Dans l'ordre, les premières lettres écrivent <b>PARLE</b>.` },
     { titre: "Le micro", html: `On cherche le premier nombre qui est à la fois dans les tables de ${T.micro[0]}, de ${T.micro[1]} et de ${T.micro[2]} : c'est <b>${m}</b>.` },
   ];

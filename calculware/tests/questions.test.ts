@@ -9,6 +9,7 @@ import { forget, askedOf, correctionOf, itemCount, lighten, roomFor, speaksOf } 
 import { rngFrom } from "../src/engine/rng.ts";
 import { asked, startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
+import { playable } from "../src/engine/picker.ts";
 import { neededFor } from "../src/engine/tempo.ts";
 import { viewOf } from "../src/engine/round-view.ts";
 import { sideTilt } from "../src/ui/tilt.ts";
@@ -148,4 +149,23 @@ test("pencher à droite se lit pareil dans tous les sens où l'on tient l'appare
   assert.ok(sideTilt(-20, 0, 270) > 19 && sideTilt(20, 0, 270) < -19);
   assert.ok(sideTilt(0, -20, 180) > 19);
   for (const b of [-180, -90, 0, 89, 90, 180]) for (const g of [-90, 0, 90]) assert.ok(Number.isFinite(sideTilt(b, g, 0)));
+});
+
+test("dans chaque classe : deux micro-jeux au moins par geste, et cinquante gestes par personnage dès la 5e", () => {
+  for (const level of ["6e", "5e", "4e", "3e"] as const) {
+    const games = playable(content, { kind: "all" }, level), byGesture = new Map<string, number>(), byHero = new Map<string, Set<string>>();
+    for (const m of games) {
+      byGesture.set(m.mechanic_type, (byGesture.get(m.mechanic_type) ?? 0) + 1);
+      byHero.set(m.character_id, (byHero.get(m.character_id) ?? new Set()).add(m.mechanic_type));
+    }
+    for (const [gesture, n] of byGesture) assert.ok(n >= 2, `${gesture} : un seul micro-jeu en ${level}`);
+    if (level !== "6e") for (const [hero, gestures] of byHero) assert.ok(gestures.size >= 50, `${hero} : ${gestures.size} gestes en ${level}`);
+  }
+});
+
+test("retrouver la roue : une seule fréquence est proche, les autres sont franchement loin", () => {
+  for (const p of content.presets.filter((q) => mgOf(q.microgame_id).mechanic_type === "axle")) {
+    const { r, n } = p.params as { r: number; n: number }, gaps = itemsOf(mgOf(p.microgame_id), p.params, "roues").map((w) => Math.abs((w.env.value as number) - r / n)).sort((a, b) => a - b);
+    assert.ok(gaps[0]! < 0.03 && gaps[1]! > 0.12, `${p.id} : ${gaps}`);
+  }
 });

@@ -33,12 +33,13 @@ test("visiteurs : un rendez-vous fixe est à sa place, une seule fois", () => {
 });
 
 test("réactions : en mode strict, elles ne dépendent que du tampon", () => {
-  const g = cast()[0]!;
+  const g = cast()[0]!, fault_code = "VALID_COPY";
   for (const stamp of ["approve", "reject"] as const) {
-    assert.deepEqual(reaction(g, { stamp, correct: true }, true), reaction(g, { stamp, correct: false }, true));
-    assert.notDeepEqual(reaction(g, { stamp, correct: true }, false), reaction(g, { stamp, correct: false }, false));
+    assert.deepEqual(reaction(g, { stamp, correct: true, fault_code }, true), reaction(g, { stamp, correct: false, fault_code }, true));
+    assert.notDeepEqual(reaction(g, { stamp, correct: true, fault_code }, false), reaction(g, { stamp, correct: false, fault_code }, false));
   }
-  assert.equal(reaction(g, { stamp: "reject", correct: false }, false).text, "injuste");
+  assert.equal(reaction(g, { stamp: "reject", correct: false, fault_code }, false).text, "injuste");
+  assert.equal(reaction(g, { stamp: "reject", correct: false, fault_code: "RED" }, false).text, g.rejected, "bien refusée, mauvaise ligne : le visiteur n'a rien à redire");
 });
 
 test("visitors.json : rendez-vous impossibles et répliques trop longues signalés", () => {

@@ -5,10 +5,12 @@ import type { Engine } from "../engine/engine.ts";
 import { autoOrders, morningDraft } from "../engine/automation.ts";
 import { forecast, pantry } from "../engine/dashboard.ts";
 import { freshOf, goalDuring } from "../engine/path.ts";
-import { mustStartSmall, cafeOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, openGame, playDay, startGame, submitAccounts, submitAudit } from "../engine/session.ts";
+import { cafeOf, campaignOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, openGame, playDay, startGame, submitAccounts, submitAudit, takeKeys } from "../engine/session.ts";
 import { loadGame, resetGame, saveGame } from "../engine/storage.ts";
 import type { AuditResult } from "../engine/audits.ts";
 import type { Achievement, Cafe, DayReport, Decisions, Feature, FilledAudit, RunState, Save, Scene, Settings, Tab } from "../schemas/index.ts";
+import { newCalc } from "./calculator.ts";
+import type { Calc } from "./calculator.ts";
 import { createAudio } from "./audio.ts";
 import type { AudioKit } from "./audio.ts";
 import { createDialogs } from "./dialogs.ts";
@@ -19,7 +21,7 @@ import { openWorkshop } from "./workshop.ts";
 import { eur, h, int, percent, pic, reducedMotion } from "./dom.ts";
 import { createGuide } from "./guide.ts";
 import { TABS, desk, goalLine, hud, news } from "./morning.ts";
-import { auditSheet, endScreen, eveningTicket, keepPhoto, polaroid } from "./reports.ts";
+import { auditCalc, auditSheet, endScreen, eveningTicket, keepPhoto, polaroid } from "./reports.ts";
 import { createStage } from "./stage.ts";
 import type { Look, Stage, Tick } from "./stage.ts";
 import { playScene } from "./story.ts";
@@ -39,12 +41,14 @@ export type App = {
   /** la partie telle qu'elle était ce matin : c'est elle qu'on montre pendant le service, pour ne pas dévoiler le bilan */
   before: RunState | null;
   /** la réponse tapée, l'indice ouvert et la correction de l'audit affiché */
-  audit: { typed: string; hint: boolean; filled: FilledAudit | null; result: AuditResult | null; error: string };
+  audit: { typed: string; hint: boolean; filled: FilledAudit | null; result: AuditResult | null; error: string; calc: Calc };
   /** la photo de la soirée de fin */
   photo: HTMLCanvasElement | null;
   readonly run: RunState; readonly last: DayReport;
-  keep(save?: Save): void; term(id: string): void; /** le chemin l'a-t-il ouvert ? */ revealed(feature: Feature): boolean; /** ce que coûte cet article reste à découvrir dans l'atelier recette */ secret(recipeId: string): boolean; /** le kiosque du début, pas le café */ small(): boolean; /** le kiosque vient d'être fini : les cafés s'ouvrent sous les yeux du joueur */ graduated: boolean; tabs(): typeof TABS;
-  start(scenarioId: string): void; resume(scenarioId: string, kind: "campaign" | "free"): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; accounts(): void; checkAccounts(typed: number): ReturnType<typeof submitAccounts>; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(sure?: boolean): Promise<void>; speed(n: number): void; skip(): void;
+  keep(save?: Save): void; term(id: string): void; /** le chemin l'a-t-il ouvert ? */ revealed(feature: Feature): boolean; /** ce que coûte cet article reste à découvrir dans l'atelier recette */ secret(recipeId: string): boolean; /** au kiosque, pas au café */ small(): boolean; tabs(): typeof TABS;
+  /** la journée est en pause : le temps, les clients et les bruits de la salle attendent */
+  paused: boolean;
+  /** une nouvelle histoire : elle commence par le kiosque de ce café */ start(cafeId: string): void; resume(cafeId: string, kind: "campaign" | "free"): void; /** le kiosque est fini : on prend les clés du café */ keys(cafeId: string): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; /** acheter un objet de décoration ce matin, ou annuler */ buyDecor(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; accounts(): void; checkAccounts(typed: number): ReturnType<typeof submitAccounts>; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(sure?: boolean): Promise<void>; speed(n: number): void; /** met la journée en pause, ou la relance à la même vitesse */ pause(on?: boolean): void; skip(): void;
   afterEvening(): void; answer(value: number): void; afterAudit(): void; change(patch: Partial<Settings>): void; reset(): void; markSeen(ids: string[]): void; render(): void;
 };
 const $ = (id: string) => document.getElementById(id)!;
@@ -53,11 +57,12 @@ export function createApp(content: Content): App {
   const engine = createEngine(content), root = $("app"), saved = { getItem: (k: string) => localStorage.getItem(k), setItem: (k: string, v: string) => localStorage.setItem(k, v), removeItem: (k: string) => localStorage.removeItem(k) }, first = loadGame(saved, engine);
   const stage = createStage($("stage") as HTMLCanvasElement, cafeOf(engine, first)), audio: AudioKit = createAudio(() => app.save.settings, content.radio, () => { stage.set({ music: audio.playing() }); hotspots(); document.dispatchEvent(new CustomEvent("radio")); });
   const store = saved;
-  let warned = false, speed = 1;
+  let warned = false;
+  const seed = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   const app: App = {
     engine, stage, audio, save: first, manual: false, phase: "title", tab: "menu", photo: null, draft: null as unknown as Decisions, dialogs: null as unknown as Dialogs, before: null, render,
-    audit: { typed: "", hint: false, filled: null, result: null, error: "" },
+    audit: { typed: "", hint: false, filled: null, result: null, error: "", calc: newCalc() },
     get run(): RunState { if (!app.save.run) throw new Error("Aucune partie en cours."); return app.save.run; },
     get last(): DayReport { return app.run.history.at(-1)!; },
 
@@ -67,24 +72,26 @@ export function createApp(content: Content): App {
     },
     term: (id) => app.dialogs.term(id),
     secret: (id) => app.phase === "morning" && guide.secret(guideContext()!, id),
-    small: () => (app.phase === "title" ? mustStartSmall(engine, app.save) : engine.scenarioOf(app.run).place === "kiosque"), graduated: false,
+    small: () => app.phase !== "title" && !!app.save.run && engine.scenarioOf(app.run).place === "kiosque", paused: false,
     revealed: (feature) => engine.opened(app.run).features.includes(feature) && (feature !== "team" || engine.scenarioOf(app.run).staff.length > 0),
     tabs: () => TABS.filter((t) => t.id === "menu" || app.revealed(t.id)),
 
     // ─── Partie ───
-    start(scenarioId: string) {
-      app.keep(startGame(engine, app.save, scenarioId, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`));
-      stage.clear(); audio.play("click"); app.graduated = false; const hello = engine.scenarioOf(app.run).prologue;
+    start(cafeId: string) {
+      app.keep(startGame(engine, app.save, cafeId, seed()));
+      stage.clear(); audio.play("click"); const hello = engine.scenarioOf(app.run).prologue;
       morning(hello ? { title: engine.scenarioOf(app.run).title, small: "Bienvenue", lines: hello.welcome, choices: [], last: hello.welcome_last } : undefined);
     },
-    resume(scenarioId, kind) {
-      app.keep(openGame(engine, app.save, scenarioId, kind)); app.graduated = false; const { run } = app; audio.play("click"); stage.clear();
+    keys(cafeId: string) { const now = campaignOf(engine, app.save, cafeId); if (now?.stage !== "keys") return; app.keep(openGame(engine, app.save, cafeId, "campaign")); audio.play("click"); farewell(app.run); },
+    resume(cafeId, kind) {
+      app.keep(openGame(engine, app.save, cafeId, kind)); const { run } = app; audio.play("click"); stage.clear();
       if (run.free?.since === run.day) { const words = engine.party(run, cafeOf(engine, app.save).name).free; morning({ title: "Le mode libre", small: "Ton café continue", lines: words, choices: [], last: "J'ouvre !" }); }
       else if (run.history.length) go("evening"); else morning();
     } /* le dernier ticket sert de rappel, même si la page a été fermée en plein service */,
     toTitle() { stage.clear(); go("title"); },
     choose(change: (d: Decisions) => void) { change(app.draft); reorder(); render(); },
     order(change: (d: Decisions) => void) { change(app.draft); app.manual = true; render(); },
+    buyDecor(id: string) { const chosen = app.draft.buy_decor.includes(id); audio.play(chosen ? "click" : "register"); app.choose((d) => { d.buy_decor = chosen ? d.buy_decor.filter((x) => x !== id) : [...d.buy_decor, id]; }); },
     buy(id: string) {
       const chosen = app.draft.buy_upgrades.includes(id), big = content.upgrades.find((u) => u.id === id)!.kind === "extension";
       audio.play(chosen ? "click" : big ? "tools" : "register"); app.choose((d) => { d.buy_upgrades = chosen ? d.buy_upgrades.filter((x) => x !== id) : [...d.buy_upgrades, id]; });
@@ -98,7 +105,7 @@ export function createApp(content: Content): App {
     },
     accounts() { const a = app.run.accounts; if (a) showAccounts(a.from, a.to, null); },
     checkAccounts(typed: number) { const r = submitAccounts(app.save, typed); app.keep(r.save); if (r.done) render(); return r; },
-    decorate(patch) { app.keep(changeCafe(engine, app.save, patch)); stage.set({ cafe: cafeOf(engine, app.save) }); audio.play(patch.name != null ? "page" : "pose"); render(); },
+    decorate(patch) { app.keep(changeCafe(engine, app.save, patch)); stage.set({ cafe: cafeOf(engine, app.save) }); if (patch.items) reorder(); audio.play(patch.name != null ? "page" : "pose"); render(); },
     setTab(t: Tab) { if (t === app.tab) return; app.tab = t; audio.play("click"); document.querySelector(".desk-scroll")?.scrollTo(0, 0); render(); },
     async open(sure = false) {
       const problems = engine.checkDecisions(app.run, app.draft);
@@ -110,14 +117,16 @@ export function createApp(content: Content): App {
       app.before = app.run;
       app.keep({ ...save, profile: { ...save.profile, seen: [...save.profile.seen, ...seen] } });
       go("service", { events }); audio.play("door"); setTimeout(() => audio.play("steam"), 500);
-      if (app.save.settings.speed === "animated") { await stage.loading; speed = 1; const doing = stage.play(app.last, speed, tick, (kind) => {
+      // La vitesse choisie reste d'un jour à l'autre : elle est dans les réglages, et c'est là que le bouton allumé et la salle la lisent tous les deux
+      if (app.save.settings.speed === "animated") { await stage.loading; const doing = stage.play(app.last, app.save.settings.pace, tick, (kind) => {
         const luck = Math.random(); if (kind === "sale") { audio.play("coin"); if (luck < 0.14) setTimeout(() => audio.play("steam"), 200); else if (luck < 0.22) setTimeout(() => audio.play("stir"), 300); } else if (kind === "enter" && luck < 0.2) audio.play("bell"); else if (kind === "cup") audio.play("cup"); else if (kind === "lost" && luck < 0.3) audio.play("alert");
       }); await doing; }
       if (app.phase !== "service") return; // le joueur est reparti au menu
       go("evening", { events }); audio.play("register"); celebrate(unlocked);
     },
-    speed(n: number) { speed = n; stage.speed(n); audio.play("click"); live(); },
-    skip() { stage.skip(); },
+    speed(n: number) { if (n !== 1 && n !== 2 && n !== 4) return; app.keep(changeSettings(app.save, { pace: n })); stage.speed(n); audio.play("click"); if (app.paused) app.pause(false); else live(); },
+    pause(on = !app.paused) { if (app.phase !== "service" || on === app.paused) return; app.paused = on; stage.pause(on); audio.play(on ? "close" : "open"); live(); },
+    skip() { unpause(); stage.skip(); },
     afterEvening() { audio.play("page"); const scene = engine.sceneNow(app.run, "evening"), then = () => { if (app.run.pending_audit) openAudit(); else next(); }; if (scene) tellScene(scene, then); else then(); },
     answer(value: number) {
       const { save, unlocked, result } = submitAudit(engine, app.save, value);
@@ -128,11 +137,13 @@ export function createApp(content: Content): App {
     reset() { app.keep(resetGame(store)); stage.clear(); go("title"); },
     markSeen(ids: string[]) { app.keep({ ...app.save, profile: { ...app.save.profile, seen: [...new Set([...app.save.profile.seen, ...ids])] } }); render(); },
   };
-  const next = () => { if (app.run.status === "running") morning(); else if (engine.scenarioOf(app.run).prologue) farewell(); else if (app.run.status === "finished") party(); else { app.photo = null; go("end"); audio.play("wrong"); } };
-  /** Le dernier soir du kiosque : la tante confie ses clés, et les quatre cafés s'ouvrent */
-  function farewell() {
-    const { prologue: p, title } = engine.scenarioOf(app.run), m = engine.summarize(app.run); guide.hide(); talking = true; audio.play("fanfare");
-    playScene(app, { title, small: "Le dernier soir", lines: p!.farewell.map((l) => ({ ...l, text: l.text.replace("{clients}", int(m.sold)).replace("{benefice}", eur(m.netProfit)) })), choices: [], last: p!.farewell_last }, () => {}, () => { talking = false; app.graduated = true; app.toTitle(); audio.play("fanfare"); });
+  const next = () => { if (app.run.status === "running") morning(); else if (engine.scenarioOf(app.run).prologue) farewell(app.run); else if (app.run.status === "finished") party(); else { app.photo = null; go("end"); audio.play("wrong"); } };
+  /** Le dernier soir du kiosque : on reçoit les clés, et le café ouvre le lendemain avec l'argent gagné. Si la page se ferme avant, la carte du café propose « Prendre les clés ». */
+  function farewell(kiosk: RunState) {
+    const { prologue: p, title } = engine.scenarioOf(kiosk), m = engine.summarize(kiosk); guide.hide(); talking = true; audio.play("fanfare");
+    playScene(app, { title, small: "Le dernier soir", lines: p!.farewell.map((l) => ({ ...l, text: l.text.replace("{clients}", int(m.sold)).replace("{benefice}", eur(m.netProfit)) })), choices: [], last: p!.farewell_last }, () => {}, () => {
+      talking = false; app.keep(takeKeys(engine, app.save, p!.leads_to, seed())); stage.clear(); audio.play("fanfare"); morning();
+    });
   }
   /** Le dernier soir : la fête dans le café, la photo, puis le grand bilan */
   function party() {
@@ -161,14 +172,14 @@ export function createApp(content: Content): App {
   /** Ce que montre la salle */
   function setStage(extra: Partial<Look> = {}) {
     const { save, phase } = app, run = save.run, playing = phase !== "title" && !!run, setup = playing ? (phase === "morning" && app.draft ? engine.setupAfter(run, app.draft) : run) : null, wide = innerWidth > 800 && innerHeight > 500 && !(innerWidth <= 1100 && innerHeight > innerWidth);
-    stage.set({ upgrades: setup ? setup.upgrades : app.small() ? [] : content.upgrades.map((u) => u.id), staff: setup ? setup.staff.map((x) => x.id) : app.small() ? [] : content.staff.map((x) => x.id), cast: playing ? engine.cast(run) : app.small() ? [] : TITLE_CAST, cafe: cafeOf(engine, save), place: app.small() ? "kiosque" : "salle", vacant: playing && engine.scenarioOf(run).upgrades.includes("grande_salle"),
+    stage.set({ upgrades: setup ? setup.upgrades : app.small() ? [] : content.upgrades.map((u) => u.id), staff: setup ? setup.staff.map((x) => x.id) : app.small() ? [] : content.staff.map((x) => x.id), cast: playing ? engine.cast(run) : app.small() ? [] : TITLE_CAST, cafe: ((c) => (playing && phase === "morning" && app.draft?.buy_decor.length ? { ...c, items: [...c.items, ...app.draft.buy_decor] } : c))(cafeOf(engine, save)), place: app.small() ? "kiosque" : "salle", vacant: playing && engine.scenarioOf(run).upgrades.includes("grande_salle"),
       party: null, mood: phase === "party" || phase === "evening" || phase === "audit" || phase === "end" ? "evening" : "day", crowd: phase === "title", pad: phase === "title" && wide ? [Math.min(128, innerHeight * 0.14), 0, Math.max(230, innerHeight - (document.querySelector(".scenarios")?.getBoundingClientRect().top ?? innerHeight * 0.62) - 24), 0] : [0, 0, 0, 0], ...extra });
   }
-  function openAudit() { app.audit = { typed: "", hint: false, filled: app.run.pending_audit, result: null, error: "" }; go("audit"); audio.play("alert"); }
+  function openAudit() { app.audit = { typed: "", hint: false, filled: app.run.pending_audit, result: null, error: "", calc: newCalc() }; go("audit"); audio.play("alert"); }
 
   function go(phase: Phase, { events }: { events?: string[] } = {}) {
     if (phase === "title") { document.querySelectorAll(".scene, .workshop").forEach((x) => x.remove()); talking = false; } // on peut quitter en pleine scène, depuis les réglages
-    if (phase === "service") clearBoard();
+    unpause(); if (phase === "service") clearBoard();
     app.phase = phase; root.dataset.phase = phase; root.dataset.place = app.small() ? "kiosque" : "salle";
     const run = app.save.run, playing = phase !== "title" && run;
     audio.radio(phase !== "end"); setStage({ events: events ?? (playing && phase === "morning" ? engine.eventsOn(run).map((e) => e.id) : []) });
@@ -188,7 +199,8 @@ export function createApp(content: Content): App {
     const p = app.phase, playing = !!app.save.run && p !== "title";
     if (playing && p === "morning") setStage();
     $("hud").replaceChildren(...(playing && p !== "party" ? hud(app) : []));
-    $("side").replaceChildren(...(p === "morning" ? (app.revealed("news") ? [news(app)] : []) : p === "service" ? [liveBoard()] : []));
+    const calc = playing ? auditCalc(app) : null; root.toggleAttribute("data-calc", !!calc);
+    $("side").replaceChildren(...(calc ? [calc] : p === "morning" ? (app.revealed("news") ? [news(app)] : []) : p === "service" ? [liveBoard()] : []));
     $("desk").replaceChildren(...(p === "morning" ? desk(app) : p === "evening" ? eveningTicket(app) : p === "audit" ? auditSheet(app) : []));
     $("page").replaceChildren(...(p === "title" ? titleScreen(app) : p === "end" ? endScreen(app) : []));
     if (p === "title") setStage();
@@ -220,7 +232,16 @@ export function createApp(content: Content): App {
     return h("section", { class: "live", "aria-label": "La journée en cours" }, h("p", { class: "live-slot" }, out.slot, h("span", { class: "live-bar" }, out.bar)),
       h("dl", null, h("div", null, pic("pieces"), h("dt", null, "En caisse aujourd'hui"), h("dd", null, out.revenue)), h("div", null, pic("sourire"), h("dt", null, "Clients servis"), h("dd", null, out.sold)), h("div", null, pic("perte"), h("dt", null, "Clients repartis"), h("dd", null, out.lost))), out.items, out.speeds);
   }
-  function live() { out.speeds.replaceChildren(...[1, 2, 4].map((n) => h("button", { type: "button", class: `btn small ${n === speed ? "cuivre" : "creme"}`, "aria-pressed": n === speed, on: { click: () => app.speed(n) } }, `×${n}`)), h("button", { type: "button", class: "btn small vert", "data-key": "skip", on: { click: () => app.skip() } }, "Voir le bilan")); }
+  /** Les boutons disent toujours vrai : la vitesse allumée est celle des réglages, que la salle suit ; en pause, c'est le bouton pause qui est allumé, et la vitesse reste marquée pour la reprise */
+  function live() {
+    const { pace } = app.save.settings, on = app.paused;
+    out.speeds.replaceChildren(h("button", { type: "button", class: `btn small pause ${on ? "cuivre" : "creme"}`, "aria-pressed": on, "data-key": "pause", "aria-label": on ? "Reprendre la journée" : "Mettre la journée en pause", title: on ? "Reprendre (Espace)" : "Pause (Espace)", on: { click: () => app.pause() } }, h("i", { class: on ? "ico-play" : "ico-pause", "aria-hidden": "true" })),
+      ...([1, 2, 4] as const).map((n) => h("button", { type: "button", class: `btn small ${n === pace && !on ? "cuivre" : n === pace ? "creme kept" : "creme"}`, "aria-pressed": n === pace && !on, "data-key": `pace-${n}`, "aria-label": `Vitesse ×${n}`, on: { click: () => app.speed(n) } }, `×${n}`)),
+      h("button", { type: "button", class: "btn small vert", "data-key": "skip", on: { click: () => app.skip() } }, "Voir le bilan"));
+    veil.hidden = !on;
+  }
+  const veil = h("button", { type: "button", class: "pause-veil", hidden: true, "aria-label": "La journée est en pause. Reprendre", on: { click: () => app.pause(false) } }, h("strong", null, "Pause"), h("small", null, "Touche ici pour reprendre")); $("spots").after(veil);
+  function unpause() { if (!app.paused) return; app.paused = false; stage.pause(false); veil.hidden = true; }
   /** L'objectif avance sous les yeux du joueur, vente après vente */
   let cheered = false;
   function chase(t: Tick) {
@@ -252,11 +273,16 @@ export function createApp(content: Content): App {
     if (e.key !== "Escape" || e.repeat || e.defaultPrevented || document.querySelector("dialog[open], .novelty") || (app.phase === "party" && !document.querySelector(".scene"))) return;
     e.preventDefault(); app.dialogs.settings();
   });
-  // Au clavier : 1 à 6 pour les onglets, O pour ouvrir, R pour la radio, 1 2 4 pour la vitesse pendant la journée
+  // Au clavier : 1 à 6 pour les onglets, O pour ouvrir, R pour la radio ; pendant la journée, 1 2 4 pour la vitesse, Espace ou P pour la pause
+  const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || talking || guide.locked() || !!document.querySelector("dialog[open]") || !!(e.target as HTMLElement).matches?.("input, textarea");
+  // Espace sur un bouton le « clique » au relâchement : pendant la journée, Espace ne fait que la pause, quel que soit le bouton qui a le focus
+  addEventListener("keyup", (e) => { if (e.key === " " && app.phase === "service" && !typing(e)) e.preventDefault(); });
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || talking || guide.locked() || document.querySelector("dialog[open]") || (e.target as HTMLElement).matches?.("input")) return;
+    if (typing(e)) return;
     const k = e.key.toLowerCase(), n = Number(k);
-    if (app.phase === "morning" && n >= 1 && app.tabs()[n - 1]) app.setTab(app.tabs()[n - 1]!.id); else if (app.phase === "morning" && k === "o") void app.open(); else if (app.phase === "service" && [1, 2, 4].includes(n)) app.speed(n); else if (k === "r" && app.phase !== "title") app.dialogs.radio(); else return;
+    if (app.phase === "service" && (k === " " || k === "p")) { if (!e.repeat) app.pause(); }
+    else if (k === " ") return;
+    else if (app.phase === "morning" && n >= 1 && app.tabs()[n - 1]) app.setTab(app.tabs()[n - 1]!.id); else if (app.phase === "morning" && k === "o") void app.open(); else if (app.phase === "service" && [1, 2, 4].includes(n)) app.speed(n); else if (k === "r" && app.phase !== "title") app.dialogs.radio(); else return;
     e.preventDefault();
   });
   creditSite(content.achievements.filter((a) => app.save.profile.achievements.includes(a.id))); // les succès déjà gagnés comptent aussi

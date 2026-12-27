@@ -9,10 +9,13 @@ export const EFFECT_TYPES = [
   "shelf_life_days",      // journées de conservation en plus pour tous les ingrédients
   "reputation_per_day",   // points de réputation gagnés chaque soir
   "ingredient_cost_percent", // évolution du prix de tous les lots
+  "patience_minutes",     // minutes d'attente en plus que les clients acceptent à la fin d'un créneau
+  "tips_percent",         // pourboires : part du chiffre d'affaires laissée en plus par les clients
+  "audit_reward_percent", // évolution des primes du comptable
 ] as const;
 /** Pour chaque effet, le signe qui en fait une amélioration */
 export const GOOD_SIGN: Record<(typeof EFFECT_TYPES)[number], 1 | -1> = {
-  prep_time_percent: -1, customers_percent: 1, energy_cost_percent: -1, capacity_percent: 1, shelf_life_days: 1, reputation_per_day: 1, ingredient_cost_percent: -1,
+  prep_time_percent: -1, customers_percent: 1, energy_cost_percent: -1, capacity_percent: 1, shelf_life_days: 1, reputation_per_day: 1, ingredient_cost_percent: -1, patience_minutes: 1, tips_percent: 1, audit_reward_percent: 1,
 };
 
 export const Effect = z.strictObject({ type: z.enum(EFFECT_TYPES), value: z.number().gt(-100).max(200).refine((n) => n !== 0, "un effet nul ne sert à rien") });

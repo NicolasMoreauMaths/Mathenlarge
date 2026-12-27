@@ -79,6 +79,9 @@ Le jeu garde son dessin simple, sans ces effets, dans trois cas : l'appareil n'a
 ou le joueur a décoché « Lumières, ombres et météo » dans les réglages.
 La lampe de poche suit la souris, ou le regard du détective au clavier et au doigt. Touche F ou bouton en haut à droite pour l'éteindre.
 
+Chaque passage entre deux lieux a sa veilleuse et deux flèches dorées (`#arrows` dans `world/view.ts`), plus vives tant que le lieu d'en face n'est pas visité.
+De près, ou sous la souris, une étiquette dit où il mène (`ways` dans `world/walk.ts`) ; on peut la toucher pour y aller. Aucun passage n'est jamais verrouillé.
+
 ## Les règles
 
 - **Confronter** : présenter une preuve **et** taper la valeur calculée. Une valeur illisible, une mauvaise unité ou un essai
@@ -147,10 +150,11 @@ Une déclaration contient son calcul. Le suspect affirme « `actual` `relation` 
 
 Le validateur refait le calcul et refuse un mensonge qui dit vrai, une vérité fausse, un indice qui donne la réponse,
 une donnée absente de la preuve, une figure qui n'est pas à l'échelle ou une preuve inaccessible.
+Il refuse aussi un calcul que l'on peut éviter : la réponse ne doit être écrite ni dans une déclaration vraie (donner une borne, « plus de 15 »), ni sur la preuve.
 Il ne juge pas la qualité d'un texte : relis-le.
 
 Dans un calcul : `+ - * / ^`, parenthèses, `preuve.valeur`, `h(20, 50)` pour 20 h 50, `sqrt`, `cos`, `sin`, `tan` (en degrés), `pi`,
-`mean` et `median`. Une heure est comptée en minutes depuis minuit.
+`mean`, `median`, `pgcd` et `plus_petit_diviseur`. Une heure est comptée en minutes depuis minuit.
 Si le résultat ne tombe pas juste, `"answer_decimals": 1` demande au joueur un arrondi au dixième.
 
 **Ne pas changer un `id` une fois le jeu en ligne** : il sera enregistré dans les sauvegardes.

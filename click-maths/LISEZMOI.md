@@ -70,6 +70,10 @@ autorise souvent qu'après le premier clic (dès l'ouverture quand on arrive du 
 - `methode` : des phrases, des méthodes de `methodes.json`, ou des cas :
   `{ "cas": [ { "si": "a > 10", "etapes": ["…"] }, { "etapes": ["…"] } ] }`.
 
+- une équation se résout avec **la méthode des flèches** des leçons (terme à supprimer entouré avec son signe entre `[[ ]]`, même opération sur les
+  deux membres, écrite de chaque côté) : `{ "fleches": { "eq": ["3x [[+7]] = 22", "[[3]]x = 15", "x = 5"], "ops": ["−7", "÷3"] } }`.
+  Le dessin est fait par `src/engine/fleches.ts`. Une opération vide disparaît avec la ligne qui la suit. La validation refuse « des deux côtés ».
+
 Pour que l'élève ne revoie pas toujours la même question, chaque thème a **au moins 4 types de questions par niveau** (la validation le vérifie),
 et le jeu évite les deux derniers types posés sur ce thème, sauf pour un rattrapage (`ECART` dans `src/engine/questions.ts`). Les 12 derniers
 énoncés d'un thème sont aussi évités. Dans le défi du jour et le brevet, chaque objet passe une fois avant de revenir.

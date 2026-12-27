@@ -313,6 +313,8 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       else if (daily.draw[kind] > 0 && n < daily.draw[kind] + 2) warn("daily.json", "draw", `peu de variété : ${n} modificateur(s) « ${kind} »`);
     }
     for (const d of findDuplicates(daily.scoring, (l) => l.stat)) err("daily.json", "scoring", `statistique comptée deux fois : ${d}`);
+    for (const d of findDuplicates(daily.milestones, (m) => m.achievement)) err("daily.json", "milestones", `succès cité deux fois : ${d}`);
+    if (achievementsFile) for (const m of daily.milestones) if (!achievementsFile.achievements.some((a) => a.id === m.achievement)) err("daily.json", "milestones", `succès inconnu : « ${m.achievement} »`);
   }
 
   // ── sons ──

@@ -14,14 +14,21 @@ téléphone qui sert de lampe, les messages de Lina, et l'Ombre, que le bruit at
 |---|---|---|
 | Le cadenas | trois dessins valent trois chiffres, une ligne manque au tableau, l'étiquette donne l'ordre des quatre molettes | déduction, petites équations sans le dire |
 | Le casier | trois papiers éliminent des numéros parmi 36, que l'on barre à la craie sur les portes | multiples, parité, tri d'informations |
-| Les disjoncteurs | lever 4 interrupteurs sur 8 pour un total exact | calcul mental, ajustement |
+| Le groupe de secours | choisir ce que l'on allume (12 ampoules de 40 W…) sans dépasser une puissance maximale | produits, comparaison, optimisation |
 | L'horloge | trouver la prochaine sonnerie après minuit | durées |
-| Les bidons | obtenir la bonne quantité d'eau avec deux bidons sans traits | recherche, soustractions répétées |
-| Le message du mur | compter les absents, puis reculer chaque lettre | codage par décalage |
-| La grille | quatre dessins cachés, quatre calculs, un ordre | système de déductions |
+| La colonne d'eau | deux essais d'une pompe : combien de litres pour que la lampe, qui flotte, arrive juste au bord ? | fonction affine (accroissements, piège de la proportionnalité) |
+| Le message du mur | chaque lettre est devenue « rang × 4 + absents » : revenir du nombre à la lettre | image et antécédent, programme de calcul à l'envers |
+| La grille | quatre dessins cachés, quatre calculs différents, un ordre | équation, carré, puissance, plus grand diviseur commun |
 
 Tout est tiré au hasard à chaque partie, avec une seule solution (vérifiée par les tests). Tout se manipule : molettes,
-interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque geste existe aussi en boutons ou au clavier.
+interrupteurs, aiguilles, molette de la pompe, touches à lettres. Chaque geste existe aussi en boutons ou au clavier. Une calculatrice s'ouvre à côté des énigmes qui en demandent une.
+
+Dès le premier dessin trouvé, l'Ombre suit l'élève pour de vrai, dans ses pas : la lampe violette cherche, la blanche la repousse.
+Il y a deux fins : partir par la dernière porte, ou se retourner et répondre. Les fins vues sont gardées (`la-derniere-ombre-fins`).
+
+Une partie commencée avant un changement d'énigme se reprend au même endroit : seules les énigmes remplacées sont tirées à nouveau (`rajeunir`, dans `src/enigmes.ts`).
+
+L'ambiance sonore des trois histoires démarre dès l'accueil si le navigateur le permet (`../son-au-lancement.js`), sinon au premier geste.
 
 La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
@@ -42,7 +49,7 @@ Aucun suivi pour le professeur : le jeu est fait pour les élèves.
 ## Le téléphone
 
 C'est lui qui remplace tous les menus. L'élève le tient en main ; à l'ouverture (`T`, `Échap` ou le bouton), il monte
-devant les yeux et le jeu attend. Messages, papiers photographiés, brouillon où l'on écrit au doigt ou à la souris, aide, réglages, quitter : tout est dedans.
+devant les yeux et le jeu attend. Messages, papiers photographiés, plan du collège, brouillon où l'on écrit au doigt ou à la souris, aide, réglages, quitter : tout est dedans.
 L'écran est un trou dans l'image 3D, à travers lequel on voit une vraie page (`#telephone`), déformée pour suivre le
 modèle : le texte reste net, les boutons sont de vrais boutons. Le fond d'écran est une photo prise dans le jeu ; à chaque
 étape, l'Ombre s'y rapproche.
@@ -85,8 +92,8 @@ pièce par pièce ; à la fin il fait jour, tout le monde se retourne, et Noé n
 |---|---|---|
 | Le plan de classe | remettre cinq prénoms à leur table | déduction |
 | Le casier de Noé | suivre sur un cadran de 0 à 39 | nombres relatifs, tour complet |
-| La cantine | des tables de 4 ou de 6, aucune chaise vide | mise en équation, essais organisés |
-| Le tableau d'affichage | retrouver les chiffres dont des traits sont éteints | déduction, divisibilité par 3 |
+| La cantine | des tables de 4, 6 ou 8 : aucune chaise vide, et toutes les carafes posées | mise en équation, essais organisés |
+| Les trois témoins | interroger trois élèves, puis croiser leurs distances au compas sur le plan du gymnase | cercle, ensemble des points à une distance donnée |
 | La frise de la soirée | placer cinq messages à la bonne heure | durées, avant et après |
 | Le micro | trouver la seconde où trois voyants s'allument ensemble | multiples communs |
 
@@ -95,6 +102,12 @@ Rayon de lune sur la chaise, néons, projecteurs du gymnase, lampe du CDI, puis 
 
 **Le Silence** remplace l'Ombre : trois sons (la pluie, l'horloge, les pas) s'éteignent un à un quand on se trompe. Au troisième, tout se tait, et on
 reprend l'énigme avec les mêmes nombres. « Peur : moins forte » et les mouvements réduits y sont respectés.
+Devant une scène où il faut agir, attendre (24 s, puis 40 s) éteint aussi des sons et fait approcher le Silence, sans jamais attraper personne.
+
+**Les gestes se tiennent.** Relever la chaise, arracher la feuille, demander à un témoin, poser la main, tourner la manivelle : on garde la touche ou le
+doigt jusqu'au bout. Une flèche près de l'objectif montre la direction après 14 s sans avancer.
+
+**Anciennes parties.** `completer()` (`src/chaise/enigmes.ts`) ajoute les carafes et les témoins à une partie commencée avant leur arrivée.
 
 **Ce que l'histoire s'interdit**, à garder si on la modifie : Noé n'est jamais un fantôme, un monstre ou un vengeur ; aucune allusion au suicide ;
 aucune insulte lisible, aucune image humiliante ; aucun sursaut pendant une scène de harcèlement ; aucun calcul sur la souffrance ; pas de coupable à
@@ -109,17 +122,24 @@ M. Malice, veut jouer à cache-cache. À la fin, on comprend qui il est : le des
 | Énigme | Ce qu'on fait | Ce que ça travaille |
 |---|---|---|
 | La punition | additionner de 1 à 16, 18 ou 20 en assemblant des aimants | somme de Gauss |
-| Les trois cache-cache | prévoir la suite de nombres : combien de coups de craie avant qu'il arrive ? puis choisir une cachette | suites : double, retrait constant jusqu'aux négatifs, écart qui grandit |
-| Les neuf trousses | trouver la plus lourde en deux pesées | stratégie, partage en trois |
-| 1, 2, 3, soleil | traverser le hall ; il se retourne quand son nombre est premier | nombres premiers |
-| Le sac dans le noir | assez de jetons pour en avoir deux pareils à coup sûr | principe des tiroirs |
+| Les trois cache-cache | trouver la règle de ses nombres, écrire les suivants jusqu'à ce qu'il arrive, puis choisir une cachette | suites : double, retrait constant jusqu'aux négatifs, écart qui grandit |
+| Les neuf trousses | en salle de sciences, le battant de la cloche est caché dans une trousse d'élève : trouver la plus lourde en deux pesées | stratégie, partage en trois |
+| 1, 2, 3, soleil | traverser le hall vers la cantine ; il compte de deux en deux (nombres impairs) et se retourne quand son nombre est premier | nombres premiers |
+| Le sac dans le noir | assez de jetons pour en avoir deux pareils à coup sûr ; après « trop », le nombre de couleurs change | principe des tiroirs |
 | Le nombre secret | de 1 à 100 en sept essais ; il garde toujours le plus grand côté | dichotomie |
-| La dernière craie | jouer contre lui, une, deux ou trois craies | multiples de 4, stratégie gagnante |
-| Compter à son tour | choisir un pas pour arriver juste | division avec reste |
+| La dernière craie | jouer contre lui, une, deux ou trois craies ; trois manches, à 6, 11 et 21 craies | multiples de 4, stratégie gagnante |
+| Compter à son tour | choisir ce qu'on ajoute à chaque coup pour tomber pile sur 100 au quatrième | équation : départ + 4 × pas = 100 |
 | Les trois mots | un seul est faux | logique |
 
-**Se cacher.** Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet coûte un nombre connu de « coups de craie » (carnet, page Plan).
-Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Dans la cachette, on le voit passer par la fente.
+**Se cacher.** On apprend d'abord sans danger, sous le bureau de la B12 (étape `cache1`, fait `essai`) : rond au sol et signe à la craie, bouton « Se cacher »,
+fente, « ne bouge plus », sortie. Ensuite, sa suite de nombres reste affichée en haut de l'écran (`#suite`), et la ligne de craie au sol ne se passe
+qu'une fois la cachette préparée dans le carnet, page Plan : l'élève écrit les nombres suivants (pavé ou clavier) jusqu'à dépasser la limite, puis choisit une
+cachette. Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet coûte un nombre connu de « coups de craie » (même page). Il fouille les
+cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Pendant le trajet, il écrit ses vrais nombres à côté de ceux de l'élève : au
+premier qui diffère, retour à la ligne de craie avec l'explication, sans « Game over ». Dans la cachette, le premier bruit est pardonné, pas le second.
+
+**Les trousses.** Neuf trousses sur les trois paillasses, à ramasser puis à peser. Une trousse n'est la bonne que si les pesées ne laissent plus qu'elle :
+en ouvrir une au hasard fait toujours remettre le battant ailleurs.
 
 **Les réflexes** (`reflexes.ts`, `piles.ts`), que l'on peut couper dans les réglages :
 - « Ne bouge plus » : il écoute à la porte. Au clavier et à la souris, ne toucher à rien ; sur téléphone, l'appareil doit rester immobile (capteur de
@@ -128,7 +148,7 @@ Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on 
 - Des piles de livres, d'assiettes, de cartons sur le chemin : les frôler les fait vaciller, les renverser coûte un coup de craie.
 
 **Quand il attrape**, un zoom lent sur son sourire, sans cri, puis un « Game over » au tableau noir qui dit pourquoi. On recommence le cache-cache quand on veut ;
-si la cachette était bonne et que l'on a seulement bougé, les nombres restent les mêmes.
+si les nombres et la cachette étaient bons et que l'on a seulement bougé, les nombres restent les mêmes. Sinon il en change, et l'erreur est expliquée.
 « Peur : moins forte » : ni sursaut, il se tient plus loin et compte deux fois moins vite. « Mouvements réduits » : pas de zoom.
 
 M. Malice est un vrai dessin à la craie, trait par trait (`dessin.ts`), dans trois versions qui alternent pour qu'il tremble. Ne pas accorder l'élève au masculin ou au féminin.

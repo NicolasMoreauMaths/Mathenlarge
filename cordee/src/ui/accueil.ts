@@ -7,6 +7,7 @@ import { htmlCarte } from "./briques.ts";
 import { PETIT, montrerMontagne, montrerTable, peupler } from "./montagne.ts";
 import { eventail } from "./parcours.ts";
 import { $, fermer, ouvrir, vue } from "./page.ts";
+import { defiEnCours, etapesFranchies, htmlBoutonPasseport, htmlPas, nomTampon, passeport, resteAGravir } from "./passeport.ts";
 import { htmlChoixClasse, htmlQuetes, htmlRang, nomClasse } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
 import { oublierPartie, partieGardee, profil, sauverProfil } from "./sauvegarde.ts";
@@ -30,12 +31,13 @@ function texteEtape(numero: number): string {
   return t("commun.ou", { massif: info.nomMassif, etape: info.nomEtape });
 }
 export function majTitre(): void {
-  const s = partieGardee(), jour = profil.jour[M.codeDuJour()], r = profil.record, { questions } = R.entrainement;
+  const s = partieGardee(), r = profil.record, { questions } = R.entrainement;
   $("btnReprendre").hidden = !s;
-  if (s) $("reprendreInfo").textContent = t("accueil.reprendre_info", { lieu: texteEtape(s.etape), niveau: M.DIFFICULTES[s.difficulte]!.nom, pieces: s.pieces });
+  if (s) $("reprendreInfo").textContent = t("accueil.reprendre_info", { lieu: texteEtape(s.etape), niveau: s.defi ? t("bilan.defi") : M.DIFFICULTES[s.difficulte]!.nom, pieces: s.pieces });
   $("btnNouvelle").className = s ? "btn second" : "btn";
   const double = (icone: string, texte: string, info: string) => `<span>${D.icone(icone)} ${texte}</span><small>${info}</small>`;
-  $("btnDefi").innerHTML = double("calendrier", t("accueil.defi"), jour ? t("accueil.defi_fait", jour) : t("accueil.defi_info"));
+  $("btnDefi").innerHTML = double("calendrier", t("accueil.defi"), infoDefi());
+  $("btnPasseport").innerHTML = htmlBoutonPasseport();
   $("btnEntr").innerHTML = double("question", t("commun.entrainement_titre"), profil.classe ? t("accueil.entrainement_classe", { questions, classe: nomClasse(profil.classe) }) : t("accueil.entrainement_info", { questions }));
   $("titreRang").innerHTML = htmlRang();
   $("quetes").innerHTML = htmlQuetes();
@@ -122,14 +124,33 @@ export function nouvelle(): void { if (profil.tuto) ouvrirNouvelle(); else ouvri
 export function passerTuto(): void { if (!profil.tuto) { profil.tuto = true; sauverProfil(); } }
 
 /* ── Défi du jour ── */
+function tamponDuJour() { return passeport().parJour[M.codeDuJour().slice(R.defiDuJour.prefixe.length)]; }
+/** Sous le bouton « Défi du jour » : le tampon, ou ce qu'il reste à gravir */
+function infoDefi(): string {
+  const tampon = tamponDuJour(), run = defiEnCours();
+  if (run) return t("accueil.defi_en_cours", { reste: resteAGravir() });
+  if (tampon) return t("accueil.defi_tamponne", { nom: nomTampon(tampon) });
+  return profil.jour[M.codeDuJour()]?.etapes ? t("accueil.defi_essaye", { reste: resteAGravir() }) : t("accueil.defi_info");
+}
 function dateDuJour(): string { try { return new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); } catch { return ""; } }
-export function ouvrirDefi(): void {
+/** neuf : l'élève veut recommencer depuis le début, même si un défi est en cours */
+export function ouvrirDefi(neuf = false, garde = false): void {
   passerTuto();
-  const deja = profil.jour[M.codeDuJour()];
-  ouvrir(`<div class="sur-titre">${dateDuJour()}</div><h2>${D.icone("calendrier")} ${t("defi.titre")}</h2><p>${tt("defi.texte", { niveau: M.DIFFICULTES[R.defiDuJour.difficulte]!.nom })}</p>` +
-    (deja ? `<div class="encart sac">${t("defi.deja", { n: deja.etapes })}</div>` : "") + htmlRemplace(partieGardee()) + htmlPied("lancer-defi", t("defi.relever")));
+  const run = neuf ? null : defiEnCours(), jour = profil.jour[M.codeDuJour()], tampon = tamponDuJour(), autre = partieGardee();
+  const tete = `<div class="sur-titre">${dateDuJour()}</div><h2>${D.icone("calendrier")} ${t("defi.titre")}</h2>`;
+  if (run) {
+    const n = etapesFranchies(run);
+    ouvrir(`${tete}<p>${tt("defi.en_cours", { n, reste: M.NB_ETAPES - n, classe: run.classe ? nomClasse(run.classe) : "" })}</p>${htmlPas(n)}` +
+      (run.retours ? `<p class="astuce-ligne">${tt("defi.au_camp", { n: run.retours })}</p>` : "") +
+      `<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="defi-debut">${t("defi.recommencer")}</button><button class="btn" type="button" data-action="repartir">${t("defi.reprendre")}</button></div>`);
+    return;
+  }
+  const { classe } = profil;
+  ouvrir(`${tete}<p>${tt("defi.texte")}</p>${htmlPas(0)}<p>${tt(tampon ? (tampon.mentions ? "defi.tampon_fait" : "defi.tampon_ancien") : "defi.tampon")}</p>${htmlChoixClasse(classe, "defi-classe", true)}` +
+    (jour?.etapes && !tampon ? `<div class="encart sac">${t("defi.deja", { n: jour.etapes })}</div>` : "") + htmlRemplace(autre) + htmlPied("lancer-defi", t(classe ? "defi.relever" : "defi.choisis_classe"), !classe), { garde });
 }
 export function lancerDefi(): void {
+  if (!profil.classe) { ouvrirDefi(true); return; }
   fermer();
   demarrer({ difficulte: R.defiDuJour.difficulte, depart: R.defiDuJour.paquet, code: M.codeDuJour(), defi: "jour", classe: profil.classe });
 }

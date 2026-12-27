@@ -32,7 +32,7 @@ export type Look = { upgrades: readonly string[]; events: readonly string[]; moo
 
 export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   const ctx = canvas.getContext("2d")!, images = new Map<string, HTMLImageElement | HTMLCanvasElement>(), rng = createRng("salle", "decor"), back = document.createElement("canvas"), bctx = back.getContext("2d")!;
-  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, place: "salle", music: false, party: null, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, held = false, dusk = 0, backKey = "", quiet = 0.4;
+  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, place: "salle", music: false, party: null, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, held = false, paused = false, dusk = 0, backKey = "", quiet = 0.4;
   let shot: number[] = [28, 28, 1644, 1272], guests: Guest[] = [], floats: Float[] = [], taken = new Set<number>(), nextWalker = 1, nextNote = 0, nextHeart = 3, nextCode = 5, steam: { x: number; y: number; age: number; r: number }[] = [], dust: { x: number; y: number; vx: number; vy: number; age: number; r: number }[] = [], still = false;
   /** Quand chaque objet est apparu : un achat tombe en place, au lieu de surgir */
   const born = new Map<string, { at: number; seen: number }>(); let frameNo = 0;
@@ -110,7 +110,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       const key = [view.k, view.dx, view.dy, back.width, "kiosque"].join("|"); if (key === backKey) return;
       moving = false; bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, back.width, back.height); bctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy); bctx.imageSmoothingQuality = "high"; layer("quartier", bctx); layer("kiosque-fond", bctx); backKey = moving ? "" : key; return;
     }
-    const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, c.name, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
+    const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque", "diplome"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, c.name, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
     for (const n of ["quartier", "fond", ...room, ...(big ? ["aile", ...room.map((r) => `aile-${r}`)] : []), "panneau", ...items.map((i) => `d-${i}`), has("isolation") && "am-isolation", has("terrasse") && "terrasse", look.vacant && !big && "a-louer"]) if (n && born.has(n)) born.get(n)!.seen = frameNo;
     if (key === backKey) return;
     moving = false; bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, back.width, back.height); bctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy); bctx.imageSmoothingQuality = "high";
@@ -135,7 +135,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       weather(); evening(); bubbles(); return;
     }
     for (const p of behind) if (hired(p.who)) worker(p); worker(you);
-    layer(`comptoir-${c.counter}`); layer(has("machine_rapide") ? "machine-rapide" : "machine"); if (has("vitrine_froide")) layer("am-vitrine_froide"); if (has("carte_fidelite")) layer("am-carte_fidelite"); layer("radio");
+    layer(`comptoir-${c.counter}`); layer(has("machine_rapide") ? "machine-rapide" : "machine"); if (has("vitrine_froide")) layer("am-vitrine_froide"); if (has("carte_fidelite")) layer("am-carte_fidelite"); if (c.items.includes("bocal")) layer("d-bocal"); layer("radio");
     vapour();
     const inside: { z: number; go: () => void }[] = [], outside: { z: number; go: () => void }[] = [];
     TABLES.forEach((t, k) => {
@@ -338,7 +338,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     steam = steam.filter((c) => (c.age += dt * 0.7) < 1);
   }
   let serving = 0;
-  function frame(now: number) { raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !canvas.clientWidth) return; if (!held) update(dt); draw(); }
+  function frame(now: number) { raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !canvas.clientWidth) return; if (!held && !paused) update(dt); draw(); }
   function finish() { const d = day; if (!d) return; day = null; empty(); d.done(); }
   /** Plus de service : ceux qui sont encore dans la file ou à la porte s'en vont */
   const empty = () => { for (const g of guests) if (g.mode === "queue" || g.mode === "arrive") { g.told = true; g.bubble = null; leave(g); } };
@@ -386,8 +386,10 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       floats = []; view = { k, dx: w / 2 - ((x0 + x1) / 2) * k, dy: hgt / 2 - ((y0 + y1) / 2) * k }; backKey = ""; draw();
       const c = out.getContext("2d")!; c.fillStyle = "#24160e"; c.fillRect(0, 0, w, hgt); c.drawImage(canvas, 0, 0); resize(); return out;
     },
-    /** Le jeu est en pause : tout s'arrête sur place dans la salle, et la journée attend */
+    /** Une fenêtre est ouverte par-dessus la salle : tout s'arrête sur place, et la journée attend */
     hold(on: boolean) { held = on; },
+    /** Le joueur a mis la journée en pause : indépendant des fenêtres, qui peuvent s'ouvrir et se fermer sans relancer la journée */
+    pause(on: boolean) { paused = on; },
     speed(n: number) { if (day) day.speed = n; },
     skip: finish,
     playing: () => !!day,

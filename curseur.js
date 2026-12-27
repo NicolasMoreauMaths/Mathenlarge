@@ -14,6 +14,17 @@
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // Progression enregistrée sous le code personnel de l'élève, s'il l'a tapé (voir sauvegarde-code.js)
+  try {
+    var ici = document.currentScript;
+    if (ici && !window.MelSauvegarde && !window.melSauvegardeDemandee && !/prof/.test(location.pathname) && localStorage.getItem('mel_sauvegarde')) {
+      window.melSauvegardeDemandee = true;
+      var enLigne = document.createElement('script');
+      enLigne.src = new URL('sauvegarde-code.js', ici.src).href;
+      document.head.appendChild(enLigne);
+    }
+  } catch (e) {}
+
   if (window.mlCurseurs) return;
 
   var CLE = 'mathenlarge_curseur';

@@ -3,6 +3,7 @@
 //   cordee-partie-v2 : l'ascension en cours
 //   cordee-profil-v1 : réglages, records, rencontres, paquets débloqués, quêtes, succès
 import { E, M, R } from "./contexte.ts";
+import type { DefiDuJour } from "../engine/passeport.ts";
 import type { Partie, Quete } from "../engine/types.ts";
 
 const CLE_PARTIE = "cordee-partie-v2", CLE_PROFIL = "cordee-profil-v1";
@@ -27,7 +28,7 @@ export type Profil = {
   /** « paquet|niveau » → sommet final atteint */
   succes: Record<string, boolean>;
   /** code du défi du jour → meilleur résultat */
-  jour: Record<string, { etapes: number }>;
+  jour: Record<string, DefiDuJour>;
   /** l'« altitude » : mètres gravis, toutes parties confondues */
   xp: number;
   notions: Record<string, { vues: number; justes: number }>;

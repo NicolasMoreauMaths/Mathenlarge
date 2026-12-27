@@ -24,6 +24,8 @@ export type Partie = {
     cordees: number; total: number; questions: number; bonnes: number; indices: number; rivaux: string[]; parfaites?: number;
   };
   phase: "intro" | "jeu" | "bilan" | "refuge"; manche: Manche | null; refuge: EtatRefuge | null; victoire: boolean; meteo: boolean;
+  /** défi du jour seulement. facteur : objectifs adaptés à la classe ; camp : la partie telle qu'elle était au dernier sommet conquis ; retours : combien de fois l'élève en est reparti */
+  facteur?: number; camp?: Partie | null; retours?: number;
   /** champs ajoutés par l'interface */
   [autre: string]: unknown;
 };
@@ -58,4 +60,8 @@ export type ResumeSucces = {
   types: number; cordees: number; parfaites: number; rivaux: string[]; victoires: number; niveaux_gagnes: string[]; etape_max: number; paquets_gagnes: number;
   pieces: number; bonnes: number; etoiles_max: number; notions_etoilees: number; recrues: string[]; raretes: string[]; meteos: number; paquets: number;
   quetes: number; trios: number; serie: number; defis: number; rang: number;
+  /** jours où au moins une étape du défi a été franchie, avec ou sans tampon */
+  defis_entames: number;
+  /** le passeport des défis du jour : semaines complètes, mois complets, défis gravis jusqu'en haut */
+  semaines_defi: number; mois_defi: number; sommets_defi: number;
 };

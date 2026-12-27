@@ -1745,7 +1745,7 @@
           },
           {
             "id": "console",
-            "name": "Antenne brouilleuse",
+            "name": "Machine à sous",
             "sprite": "console",
             "x": 60,
             "y": -100,
@@ -2228,11 +2228,174 @@
       }
     },
     {
+      "id": "commande-brutus",
+      "game": {
+        "type": "repérer",
+        "finds": [
+          {
+            "ask": "Brutus répond 3. Quel bloc range ce 3 dans la boîte « seaux » ?",
+            "at": ["croquis-script/1"],
+            "why": "Deux blocs parlent de la boîte « seaux » : l'un écrit dedans, l'autre la lit."
+          },
+          {
+            "ask": "À partir de quel bloc « réponse » ne vaut-elle plus 3 ?",
+            "at": ["croquis-script/2"],
+            "why": "« réponse » ne garde que la dernière chose tapée. Quand Brutus tape-t-il autre chose ?"
+          },
+          {
+            "ask": "Quel bloc fait dire 3 à Croquis, alors que « réponse » a changé ?",
+            "at": ["croquis-script/4"],
+            "why": "Le 3 n'est plus dans « réponse ». Où est-il resté à l'abri ?"
+          },
+          {"ask": "Quel bloc lui fait dire 8 ?", "at": ["croquis-script/6"], "why": "8, c'est la dernière chose que Brutus a tapée. Quel bloc rond la contient ?"}
+        ],
+        "film": {
+          "scripts": [
+            {
+              "id": "croquis-hier",
+              "actor": "croquis",
+              "hat": {"op": "when_flag"},
+              "body": [
+                {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+                {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+                {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+                {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}},
+                {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+                {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+              ]
+            }
+          ]
+        }
+      },
+      "title": "La commande de Brutus",
+      "mission": "Hier, Croquis annonçait 8 seaux au lieu de 3 ! Aujourd'hui, il a une boîte. Montre les bons blocs.",
+      "new_block": "set_variable",
+      "hush": ["boxes"],
+      "idea": "« réponse » oublie tout à chaque question. Une boîte garde sa valeur, tant qu'on n'y range rien d'autre.",
+      "stage": {
+        "backdrop": "chaufferie",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "brutus"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -180,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -50,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 100,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "seaux", "initial": 0, "note": "Le nombre de seaux d'encre commandés par Brutus."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+              {"op": "set_variable", "args": {"variable": "seaux", "value": {"op": "answer"}}},
+              {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+              {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "seaux"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+              {"op": "set_variable", "args": {"variable": "seaux", "value": {"op": "answer"}}},
+              {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+              {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "seaux"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "3 seaux et 8 boulons",
+            "setup": {"answers": [3, 8]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "croquis", "text": "Seaux :"}, {"actor": "croquis", "text": "3"}, {"actor": "croquis", "text": "Boulons :"}, {"actor": "croquis", "text": "8"}],
+                "feedback": "La commande est encore mélangée."
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "Rien ne garde la première réponse."}]
+      },
+      "hints": [
+        "Suis le script, et note à chaque bloc ce que valent « réponse » et la boîte « seaux ».",
+        "« Mettre » écrit dans la boîte. Le bloc rond qui porte son nom lit ce qu'elle contient."
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "3 seaux, 8 boulons. Tu as pris des vitamines, toi."}],
+          "onomatopoeia": {"text": "CLONG !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Hier, on m'a livré 8 seaux. Mes chaussettes sont bleues."}],
+          "onomatopoeia": {"text": "SPLASH !", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "guichet-musee",
       "game": {"type": "calculer"},
       "title": "Le guichet du musée",
       "mission": "Brutus tient le guichet du musée. Fais son travail : annonce ce qu'il dit, bloc après bloc.",
-      "new_block": "variable",
       "idea": "Une boîte a un nom et un contenu. Quand le script rencontre son bloc rond, il lit ce qu'il y a dedans.",
       "stage": {
         "backdrop": "hall-dalles",
@@ -3130,7 +3293,6 @@
       "game": {"type": "réparer"},
       "title": "Le compteur de pigeons",
       "mission": "Il compte encore les pigeons d'hier ! Remets les blocs en ordre pour ne compter que ceux du jour.",
-      "new_block": "set_variable",
       "idea": "« Mettre à » jette l'ancien contenu. C'est le premier geste quand on commence à compter.",
       "stage": {
         "backdrop": "toit",
@@ -3315,6 +3477,131 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "150 ? Mon record tient toujours. Ouf."}], "onomatopoeia": {"text": "TILT !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Hé ! Tu joues avec MES points !"}], "onomatopoeia": {"text": "HEP !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "balance",
+      "game": {"type": "calculer"},
+      "title": "La balance du quai",
+      "mission": "La balance du quai est en panne. Fais son travail : dis ce que la boîte « total » contient après chaque bloc.",
+      "idea": "« réponse » garde ce qu'on vient de taper. La boîte « total », elle, garde le calcul en cours, étape après étape.",
+      "stage": {
+        "backdrop": "tapis-roulant",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "papi"},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -40,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 90,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -180,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "total", "initial": 0, "note": "Le poids à charger, en kilos : le colis, sa caisse de 10 kg et son cadenas de 5 kg."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat", "ask", "answer", "add", "set_variable", "change_variable", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 2},
+                "body": [
+                  {"op": "ask", "args": {"question": "Combien pèse le colis ?"}},
+                  {"op": "set_variable", "args": {"variable": "total", "value": {"op": "add", "args": {"a": {"op": "answer"}, "b": 10}}}},
+                  {"op": "change_variable", "args": {"delta": 5, "variable": "total"}},
+                  {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 2}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat",
+                "args": {"times": 2},
+                "body": [
+                  {"op": "ask", "args": {"question": "Combien pèse le colis ?"}},
+                  {"op": "set_variable", "args": {"variable": "total", "value": {"op": "add", "args": {"a": {"op": "answer"}, "b": 10}}}},
+                  {"op": "change_variable", "args": {"delta": 5, "variable": "total"}},
+                  {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "total"}}, "seconds": 2}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Deux colis : 20 kg, puis 50 kg",
+            "setup": {"answers": [20, 50]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "croquis", "text": "35"}, {"actor": "croquis", "text": "65"}],
+                "feedback": "Les poids annoncés ne sont pas justes. Suis la boîte « total », bloc après bloc."
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "La boîte « total » ne sert plus."}]
+      },
+      "hints": [
+        "Papi donne le poids du colis dans sa bulle. Remplace « réponse » par ce nombre, puis fais le calcul.",
+        "« Mettre » vide la boîte avant d'y ranger. « Ajouter » part de ce qu'elle contient déjà."
+      ],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "65 kilos ! Il y a un piano, là-dedans ?"}], "onomatopoeia": {"text": "DING !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "À ce poids-là, mon camion s'envole."}], "onomatopoeia": {"text": "HEIN ?", "style": "souffle"}}
       }
     },
     {
@@ -3710,7 +3997,7 @@
             "name": "Laser",
             "art": "4e-01-laser/rayon",
             "kind": "laser",
-            "x": 50,
+            "x": 78,
             "y": -60,
             "w": 20,
             "h": 160,
@@ -3909,7 +4196,7 @@
       "id": "cadre",
       "game": {"type": "compléter"},
       "title": "Le logo sur le toit",
-      "mission": "Peins sur le toit le logo des Code-Héros. D'abord son carré : il manque deux cases.",
+      "mission": "Peins sur le toit le logo du BD Lab. D'abord son carré : il manque deux cases.",
       "new_block": "turn_right",
       "idea": "Autant de tours de boucle que de côtés. Et à chaque coin, le même quart de tour.",
       "stage": {
@@ -4310,9 +4597,9 @@
   "4e-06-pause-cafe": [
     {
       "id": "garde-difficile",
-      "game": {"type": "crocheter", "answers": [6]},
+      "game": {"type": "crocheter", "answers": [9]},
       "title": "Le garde difficile",
-      "mission": "Brutus ouvre si le nombre de sucres lui convient. Et il est vraiment difficile...",
+      "mission": "Brutus compte ses sucres dans une boîte, et il est difficile. Combien par tasse faut-il lui proposer ?",
       "idea": "Un « si » dans un « si » : il faut que les deux conditions soient vraies.",
       "stage": {
         "backdrop": "poste-securite",
@@ -4344,7 +4631,7 @@
           }
         ],
         "zones": [{"id": "grille", "name": "Grille", "art": "3e-06-poste-securite/grille", "kind": "door", "x": 130, "y": -30, "w": 40, "h": 200, "state": "on", "hazard": false}],
-        "variables": [],
+        "variables": [{"name": "sucres", "initial": 0, "note": "Tous les sucres que Brutus va croquer aujourd'hui."}],
         "lists": [],
         "messages": [],
         "reactions": [
@@ -4355,7 +4642,7 @@
           }
         ]
       },
-      "available_blocks": ["when_flag", "ask", "answer", "if", "greater", "less", "multiply", "say_for"],
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "variable", "if", "greater", "less", "multiply", "say_for"],
       "starter_ast": {
         "scripts": [
           {
@@ -4363,14 +4650,16 @@
             "actor": "brutus",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "ask", "args": {"question": "Combien de sucres ?"}},
+              {"op": "ask", "args": {"question": "Combien de sucres par tasse ?"}},
+              {"op": "set_variable", "args": {"variable": "sucres", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 4}}}},
+              {"op": "change_variable", "args": {"delta": 6, "variable": "sucres"}},
               {
                 "op": "if",
-                "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 5}}},
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 40}}},
                 "body": [
                   {
                     "op": "if",
-                    "args": {"condition": {"op": "less", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 3}}, "b": 20}}},
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 45}}},
                     "body": [{"op": "say_for", "args": {"text": "Parfait, passe.", "seconds": 2}}]
                   }
                 ]
@@ -4386,14 +4675,16 @@
             "actor": "brutus",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "ask", "args": {"question": "Combien de sucres ?"}},
+              {"op": "ask", "args": {"question": "Combien de sucres par tasse ?"}},
+              {"op": "set_variable", "args": {"variable": "sucres", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 4}}}},
+              {"op": "change_variable", "args": {"delta": 6, "variable": "sucres"}},
               {
                 "op": "if",
-                "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 5}}},
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 40}}},
                 "body": [
                   {
                     "op": "if",
-                    "args": {"condition": {"op": "less", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 3}}, "b": 20}}},
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 45}}},
                     "body": [{"op": "say_for", "args": {"text": "Parfait, passe.", "seconds": 2}}]
                   }
                 ]
@@ -4409,15 +4700,25 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {},
-            "goals": [{"type": "zone", "zone": "grille", "state": "off", "feedback": "Brutus n'a pas bougé. Laquelle des deux conditions est fausse ?"}]
+            "goals": [
+              {
+                "type": "zone",
+                "zone": "grille",
+                "state": "off",
+                "feedback": "Brutus n'a pas bougé. Que contenait la boîte « sucres » quand il a vérifié : trop, ou pas assez ?"
+              }
+            ]
           }
         ],
         "structure": [{"type": "requires", "any_of": ["if"], "min": 1, "feedback": "Brutus ne vérifie plus rien."}]
       },
-      "hints": ["Commence par le premier « si ». Quels nombres le passent ?", "Parmi ceux-là, multiplie le plus petit par 3. Est-ce que ça passe ? Et le suivant ?"],
-      "par_block_count": 5,
+      "hints": [
+        "Lis les deux « si » : entre quels nombres doit se trouver la boîte « sucres » ?",
+        "Essaie avec 5 sucres par tasse, et calcule la boîte étape par étape. C'est trop, ou pas assez ?"
+      ],
+      "par_block_count": 7,
       "verdicts": {
-        "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Six sucres. Mon dentiste te remercie."}], "onomatopoeia": {"text": "CLAC !", "style": "eclair"}},
+        "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "42 sucres. Mon dentiste te remercie."}], "onomatopoeia": {"text": "CLAC !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Beurk. Recommence."}], "onomatopoeia": {"text": "POUAH !", "style": "souffle"}}
       }
     },
@@ -4560,6 +4861,170 @@
       }
     },
     {
+      "id": "bagages",
+      "game": {"type": "aiguiller", "who": "croquis", "routes": ["sortie", "quai"]},
+      "title": "Le porteur de valises",
+      "mission": "Croquis porte les valises des voyageurs. Lis sa règle, et envoie-le du bon côté à chaque fois !",
+      "idea": "Une boîte garde le nombre tapé, une autre le résultat du calcul. Le « si » regarde la boîte du résultat.",
+      "stage": {
+        "backdrop": "rail",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"voice": "Le voyageur suivant"},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 0,
+            "y": -110,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 75,
+            "y": -150,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -60,
+            "y": -150,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [
+          {"id": "quai", "name": "La nacelle", "art": "5e-04-tapis/quai", "kind": "floor", "x": 180, "y": -85, "w": 30, "h": 50, "state": "off", "hazard": false},
+          {
+            "id": "sortie",
+            "name": "La sortie : le camion",
+            "art": "4e-04-bloc-saut/sortie",
+            "kind": "floor",
+            "x": -180,
+            "y": -90,
+            "w": 30,
+            "h": 40,
+            "state": "off",
+            "hazard": false
+          }
+        ],
+        "variables": [
+          {"name": "valises", "initial": 0, "note": "Le nombre de valises du voyageur."},
+          {"name": "poids", "initial": 0, "note": "Le poids de ses valises, en kilos. Une valise pèse 10 kg."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "variable", "multiply", "if_else", "greater", "glide_to"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de valises ?"}},
+              {"op": "set_variable", "args": {"variable": "valises", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "poids", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "valises"}}, "b": 10}}}
+              },
+              {
+                "op": "if_else",
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "poids"}}, "b": 30}}},
+                "body": [{"op": "glide_to", "args": {"target": "sortie"}}],
+                "else": [{"op": "glide_to", "args": {"target": "quai"}}]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de valises ?"}},
+              {"op": "set_variable", "args": {"variable": "valises", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "poids", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "valises"}}, "b": 10}}}
+              },
+              {
+                "op": "if_else",
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "poids"}}, "b": 30}}},
+                "body": [{"op": "glide_to", "args": {"target": "sortie"}}],
+                "else": [{"op": "glide_to", "args": {"target": "quai"}}]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Ce voyageur a 2 valises",
+            "setup": {"answers": [2]},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "quai", "feedback": "2 valises : que contient la boîte « poids » ? Et 20 > 30, est-ce vrai ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Ce voyageur a 5 valises",
+            "setup": {"answers": [5]},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "sortie", "feedback": "5 valises : que contient la boîte « poids » ? Et 50 > 30, est-ce vrai ?"}]
+          },
+          {
+            "id": "essai-3",
+            "label": "Ce voyageur a 3 valises",
+            "setup": {"answers": [3]},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "quai", "feedback": "3 valises : que contient la boîte « poids » ? Et 30 > 30, est-ce vrai ?"}]
+          },
+          {
+            "id": "essai-4",
+            "label": "Ce voyageur a 4 valises",
+            "setup": {"answers": [4]},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "sortie", "feedback": "4 valises : que contient la boîte « poids » ? Et 40 > 30, est-ce vrai ?"}]
+          },
+          {
+            "id": "essai-5",
+            "label": "Ce voyageur a 1 valise",
+            "setup": {"answers": [1]},
+            "goals": [{"type": "in_zone", "actor": "croquis", "zone": "quai", "feedback": "1 valise : que contient la boîte « poids » ? Et 10 > 30, est-ce vrai ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["if_else"], "min": 1, "feedback": "La règle a disparu."}]
+      },
+      "hints": ["Fais le calcul du script pour ce voyageur : que contient la boîte « poids » ?", "30 est-il plus grand que 30 ?"],
+      "par_block_count": 7,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Pas une valise de travers. Tu veux ma place ?"}],
+          "onomatopoeia": {"text": "TCHOU !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Hé ! La nacelle penche !"}], "onomatopoeia": {"text": "CRAC !", "style": "souffle"}}
+      }
+    },
+    {
       "id": "folle-chaudiere",
       "game": {
         "type": "interroger",
@@ -4658,6 +5123,109 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Refroidie !"}], "onomatopoeia": {"text": "PSCHHH !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Tout le monde à couvert !"}], "onomatopoeia": {"text": "GLOUGLOU !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "pressing",
+      "game": {"type": "compléter"},
+      "title": "Le pressing des héros",
+      "mission": "Papi tient le pressing. Son tarif est dans le script : glisse la bonne boîte dans chaque case vide !",
+      "idea": "Chaque étape range son résultat dans une boîte. À la fin, on lit la boîte du résultat, pas celle du départ.",
+      "stage": {
+        "backdrop": "vestiaire",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Combien de capes ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 110,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "capes", "initial": 0, "note": "Le nombre de capes à laver."}, {"name": "prix", "initial": 0, "note": "Le prix à payer, en euros."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "multiply", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de capes ?"}},
+              {"op": "set_variable", "args": {"variable": "capes", "value": {"op": "answer"}}},
+              {"op": "set_variable", "args": {"variable": "prix", "value": {"op": "multiply", "args": {"a": null, "b": 3}}}},
+              {"op": "change_variable", "args": {"delta": 2, "variable": "prix"}},
+              {"op": "say_for", "args": {"text": null, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de capes ?"}},
+              {"op": "set_variable", "args": {"variable": "capes", "value": {"op": "answer"}}},
+              {"op": "set_variable", "args": {"variable": "prix", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "capes"}}, "b": 3}}}},
+              {"op": "change_variable", "args": {"delta": 2, "variable": "prix"}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "prix"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "4 capes à laver",
+            "setup": {"answers": [4]},
+            "goals": [{"type": "said", "actor": "papi", "text": "14", "feedback": "4 capes à 3 €, plus 2 € de cintre : Papi n'annonce pas le bon prix. Quelle boîte lit-il ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "10 capes à laver",
+            "setup": {"answers": [10]},
+            "goals": [{"type": "said", "actor": "papi", "text": "32", "feedback": "10 capes à 3 €, plus 2 € de cintre : Papi n'annonce pas le bon prix. Quelle boîte lit-il ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["variable"], "min": 1, "feedback": "Le prix change à chaque client : il se lit dans une boîte."}]
+      },
+      "hints": [
+        "Lance la scène, et suis les deux boîtes, en haut. Laquelle contient le nombre de capes ?",
+        "À la fin, Papi annonce ce qu'il faut payer. Dans quelle boîte est-ce rangé ?"
+      ],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Propres comme des cases neuves !"}], "onomatopoeia": {"text": "PSCHITT !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "À ce prix-là, je lave à la main."}], "onomatopoeia": {"text": "HEIN ?", "style": "souffle"}}
       }
     },
     {
@@ -4934,6 +5502,136 @@
       }
     },
     {
+      "id": "podometre",
+      "game": {"type": "intrus", "at": 3},
+      "title": "Le compte-marches",
+      "mission": "Pour 3 étages, Brutus annonce 8 marches au lieu de 65 ! Trouve le bloc de trop, et barre-le.",
+      "idea": "« Mettre » vide la boîte avant d'y ranger. Un « mettre » de trop, et le résultat de l'étape d'avant est perdu.",
+      "stage": {
+        "backdrop": "escalier",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Combien d'étages ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 60,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "étages", "initial": 0, "note": "Le nombre d'étages à monter."},
+          {"name": "marches", "initial": 0, "note": "Les marches à monter : 20 par étage, plus les 5 du perron."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "multiply", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien d'étages ?"}},
+              {"op": "set_variable", "args": {"variable": "étages", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "marches", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "étages"}}, "b": 20}}}
+              },
+              {"op": "set_variable", "args": {"variable": "marches", "value": {"op": "variable", "args": {"variable": "étages"}}}},
+              {"op": "change_variable", "args": {"delta": 5, "variable": "marches"}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "marches"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien d'étages ?"}},
+              {"op": "set_variable", "args": {"variable": "étages", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "marches", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "étages"}}, "b": 20}}}
+              },
+              {"op": "change_variable", "args": {"delta": 5, "variable": "marches"}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "marches"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "3 étages à monter",
+            "setup": {"answers": [3]},
+            "goals": [
+              {
+                "type": "said",
+                "actor": "brutus",
+                "text": "65",
+                "feedback": "Pour 3 étages, il faut 65 marches. Suis la boîte « marches » : après quel bloc le compte est-il perdu ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "10 étages à monter",
+            "setup": {"answers": [10]},
+            "goals": [
+              {
+                "type": "said",
+                "actor": "brutus",
+                "text": "205",
+                "feedback": "Pour 10 étages, il faut 205 marches. Suis la boîte « marches » : après quel bloc le compte est-il perdu ?"
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["change_variable"], "min": 1, "feedback": "Les 5 marches du perron ont disparu."}]
+      },
+      "hints": [
+        "Lance la scène, et suis la boîte « marches », en haut. Juste après quel bloc son contenu devient-il trop petit ?",
+        "Un bloc range dans « marches » autre chose que des marches."
+      ],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "65 marches. Je prends l'ascenseur."}], "onomatopoeia": {"text": "OUF !", "style": "eclair"}},
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Avec ce compte-là, je m'arrête entre deux étages."}],
+          "onomatopoeia": {"text": "HEIN ?", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "coffre-bavard",
       "game": {
         "type": "interroger",
@@ -4949,9 +5647,10 @@
                   "args": {"times": 5},
                   "body": [
                     {"op": "ask", "args": {"question": "Un nombre ?"}},
+                    {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                     {
                       "op": "if_else",
-                      "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                      "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                       "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                       "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                     }
@@ -4974,9 +5673,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -4998,9 +5698,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "less", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -5022,9 +5723,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -5069,12 +5771,12 @@
           }
         ],
         "zones": [],
-        "variables": [],
+        "variables": [{"name": "double", "initial": 0, "note": "Le double du dernier nombre donné au coffre."}],
         "lists": [],
         "messages": [],
         "reactions": []
       },
-      "available_blocks": ["when_flag", "repeat", "ask", "answer", "if_else", "greater", "less", "equals", "say_for"],
+      "available_blocks": ["when_flag", "repeat", "ask", "answer", "set_variable", "variable", "multiply", "if_else", "greater", "less", "equals", "say_for"],
       "starter_ast": {"scripts": [{"id": "console-script", "actor": "console", "hat": {"op": "when_flag"}, "body": []}]},
       "solution_ast": {
         "scripts": [
@@ -5088,9 +5790,10 @@
                 "args": {"times": 5},
                 "body": [
                   {"op": "ask", "args": {"question": "Un nombre ?"}},
+                  {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                   {
                     "op": "if_else",
-                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                     "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                     "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                   }
@@ -5142,11 +5845,142 @@
         ],
         "structure": [{"type": "requires", "any_of": ["if_else"], "min": 1, "feedback": "Il y a un choix dans ce coffre."}]
       },
-      "hints": ["Essaie un petit nombre, puis un grand. Quels scripts peux-tu déjà éliminer ?", "Un seul nombre ne fait pas répondre les trois scripts de la même façon. Lequel ?"],
-      "par_block_count": 6,
+      "hints": [
+        "Le script ne compare pas ton nombre, mais son double. Essaie un petit nombre, puis un grand.",
+        "Un seul nombre ne fait pas répondre les trois scripts de la même façon. Quel double cherches-tu ?"
+      ],
+      "par_block_count": 7,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "OUVERT ! Il contient... un autre coffre."}], "onomatopoeia": {"text": "CLONK !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Il répond n'importe quoi, ou c'est moi ?"}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "billetterie",
+      "game": {"type": "programmer"},
+      "title": "La billetterie",
+      "mission": "4 € par visiteur, plus 3 € pour le plan. Range le montant dans sa boîte, étape par étape, puis annonce-le !",
+      "idea": "Un programme de calcul : on demande un nombre, une boîte garde le résultat de chaque étape, puis on la lit.",
+      "stage": {
+        "backdrop": "portique",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "papi", "question": "Combien de visiteurs ?"},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -30,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 130,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -170,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "prix", "initial": 0, "note": "Le prix à payer, en euros. C'est cette boîte que la caisse enregistre."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "variable", "add", "multiply", "say_for"],
+      "starter_ast": {"scripts": [{"id": "croquis-script", "actor": "croquis", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de visiteurs ?"}},
+              {"op": "set_variable", "args": {"variable": "prix", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 4}}}},
+              {"op": "change_variable", "args": {"delta": 3, "variable": "prix"}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "prix"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Un groupe de 2 visiteurs",
+            "setup": {"answers": [2]},
+            "goals": [
+              {"type": "variable", "name": "prix", "equals": 11, "feedback": "2 visiteurs : la caisse lit la boîte « prix », et elle ne contient pas le bon montant."},
+              {"type": "said", "actor": "croquis", "text": "11", "feedback": "2 visiteurs : Croquis n'a pas annoncé ce que contient la boîte « prix »."}
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Un groupe de 5 visiteurs",
+            "setup": {"answers": [5]},
+            "goals": [
+              {"type": "variable", "name": "prix", "equals": 23, "feedback": "5 visiteurs : la caisse lit la boîte « prix », et elle ne contient pas le bon montant."},
+              {"type": "said", "actor": "croquis", "text": "23", "feedback": "5 visiteurs : Croquis n'a pas annoncé ce que contient la boîte « prix »."}
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Un groupe de 10 visiteurs",
+            "setup": {"answers": [10]},
+            "goals": [
+              {"type": "variable", "name": "prix", "equals": 43, "feedback": "10 visiteurs : la caisse lit la boîte « prix », et elle ne contient pas le bon montant."},
+              {"type": "said", "actor": "croquis", "text": "43", "feedback": "10 visiteurs : Croquis n'a pas annoncé ce que contient la boîte « prix »."}
+            ]
+          }
+        ],
+        "structure": [
+          {"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Le prix ne dépend plus du nombre de visiteurs."},
+          {
+            "type": "requires",
+            "any_of": ["set_variable"],
+            "min": 1,
+            "feedback": "La boîte « prix » garde le prix du groupe d'avant : range d'abord dedans le prix des billets."
+          }
+        ]
+      },
+      "hints": [
+        "Commence par ranger dans « prix » le prix des billets : un calcul avec « réponse ».",
+        "Le plan s'ajoute ensuite à ce que la boîte contient déjà. Puis Croquis lit la boîte."
+      ],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "43 euros ? Je garde le plan en souvenir."}],
+          "onomatopoeia": {"text": "DING !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "La caisse et toi, vous n'êtes pas d'accord."}],
+          "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}
+        }
       }
     },
     {

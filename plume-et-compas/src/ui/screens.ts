@@ -4,7 +4,7 @@
 import { affinityOf, canPlay, frozenStatuses, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
-import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
+import { dailyDeck, dailyModifiers, dailySeed, shiftDate, stampStats } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
 import { bookChapters, bookTally } from "../engine/book.ts";
 import { asks } from "../schemas/events.ts";
@@ -25,6 +25,7 @@ import { onSite } from "./site.ts";
 import { on, pref, settingDef } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
 import { answerHtml, mathText, tableHtml } from "./mathview.ts";
+import { dayStamp, frDate, stampButton, stampNews, stampsScreen } from "./stamps.ts";
 import { store } from "./store.ts";
 
 const C = () => app.content;
@@ -71,7 +72,7 @@ export function titleScreen(): string {
   const cast = Object.values(C().enemies).filter((e) => e.tier !== "boss").slice(0, isWide() ? 6 : 3);
   const day = today();
   const entry = app.progress.daily.days[day];
-  const streak = currentStreak(app.progress.daily, day);
+  const streak = stampStats(app.progress.daily, day).streak;
   const dailyNote = entry ? `${ui.daily.done} · ${fmt(ui.daily.points, { n: entry.score })}` : streak > 1 ? `${ui.daily.todo} · ${fmt(ui.daily.streak, { n: streak })}` : ui.daily.todo;
   const got = achievements.filter((a) => app.progress.earned[a.id]).length;
   const tile = (view: string, ico: string, label: string, note = "") =>
@@ -85,7 +86,7 @@ export function titleScreen(): string {
     `<nav class="title-nav">` +
     (saved ? btn("resume", `${icon("ui-fleche")}Reprendre<small>${esc(saved.level)} · ${esc(actOf(saved).name)}</small>`, "primary big") : "") +
     btn("nav", `${icon("room-combat")}Nouvelle partie`, saved ? "big" : "primary big", "new") +
-    btn("nav", `${icon("card-calendrier")}${esc(ui.menu.daily)}<small>${esc(dailyNote)}</small>`, `big daily ${entry ? "done" : ""}`, "daily") +
+    `<div class="daily-row">` + btn("nav", `${icon("card-calendrier")}${esc(ui.menu.daily)}<small>${esc(dailyNote)}</small>`, `big daily ${entry ? "done" : ""}`, "daily") + stampButton() + `</div>` +
     `<div class="tiles">` +
     tile("book", "ui-carnet", ui.menu.book, fmt(ui.book.count, { n: bookTally(app.progress.book, C()).foes_met ?? 0, total: Object.keys(C().enemies).length })) +
     tile("help", "ui-indice", ui.menu.help) +
@@ -195,7 +196,7 @@ function backBar(title: string): string {
 function glossaryList(): string {
   const content = C();
   return `<ul class="legend glossary">${Object.values(content.statuses).map((d) =>
-    `<li class="st-${d.kind}">${icon(d.icon)}<span><b>${esc(d.name)}</b> — ${esc(statusText(content, d.id, 1))}</span></li>`).join("")}</ul>`;
+    `<li class="st-${d.kind}">${icon(d.icon)}<span><b>${esc(d.name)}</b> : ${esc(statusText(content, d.id, 1))}</span></li>`).join("")}</ul>`;
 }
 
 // ── Paramètres ────────────────────────────────────────────────────────────
@@ -263,6 +264,9 @@ export function achievementsScreen(): string {
   );
 }
 
+/** Le carnet de tampons du défi du jour (stamps.ts). */
+export const stampsPage = (): string => stampsScreen(backBar(C().ui.stamps.title));
+
 // ── Carnet des monstres ───────────────────────────────────────────────────
 
 /** Une vignette : silhouette tant que le monstre n'a pas été croisé, puis portrait et point faible. */
@@ -292,7 +296,7 @@ function foePage(def: EnemyDef): string {
   if (!r) return "";
   const act = bookChapters(content).find((c) => c.foes.includes(def))!.act;
   const aff = (kind: "weak" | "resist") => def.affinities[kind].map((th) =>
-    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}">${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(kind === "weak" ? t.weak : content.texts.affinities.resist.label)} : ${esc(themeOf(th)?.label ?? th)}</b> — ${esc(kind === "weak" ? t.advice : content.texts.affinities.resist.text)}</span></li>`).join("");
+    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}">${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(kind === "weak" ? t.weak : content.texts.affinities.resist.label)} : ${esc(themeOf(th)?.label ?? th)}</b>. ${esc(kind === "weak" ? t.advice : content.texts.affinities.resist.text)}</span></li>`).join("");
   const moves = Object.values(def.moves);
   return (
     `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
@@ -306,11 +310,6 @@ function foePage(def: EnemyDef): string {
 }
 
 // ── Défi du jour ──────────────────────────────────────────────────────────
-
-const frDate = (date: string, opts: Intl.DateTimeFormatOptions): string => {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(y!, m! - 1, d!).toLocaleDateString("fr-FR", opts);
-};
 
 function modifierCard(id: string): string {
   const { daily, ui } = C();
@@ -329,10 +328,10 @@ export function dailyScreen(): string {
   const day = today();
   const state = app.progress.daily;
   const entry = state.days[day];
-  const streak = currentStreak(state, day);
+  const streak = stampStats(state, day).streak;
   const level = app.newLevel ?? app.profile.level;
   const week = Array.from({ length: 7 }, (_, i) => shiftDate(day, i - 6)).map((d) =>
-    `<li class="${state.days[d] ? "done" : ""} ${d === day ? "today" : ""}"><span>${esc(frDate(d, { weekday: "narrow" }).toUpperCase())}</span>${state.days[d] ? icon("ui-ok") : "<i></i>"}</li>`).join("");
+    `<li class="${state.stamps[d] ? "done" : ""} ${d === day ? "today" : ""}"><span>${esc(frDate(d, { weekday: "narrow" }).toUpperCase())}</span>${state.stamps[d] ? dayStamp(state.stamps[d], d) : "<i></i>"}</li>`).join("");
   const saved = app.run && app.run.screen.kind !== "victory" && app.run.screen.kind !== "defeat" ? app.run : store.loadRun();
   return (
     `<main class="page paper daily">${backBar(t.title)}` +
@@ -345,6 +344,7 @@ export function dailyScreen(): string {
     `</div>` +
     `<section class="daily-state"><div class="best"><small>${esc(t.best)}</small><b>${entry ? esc(fmt(t.points, { n: entry.score })) : "—"}</b>${entry ? "" : `<span>${esc(t.none)}</span>`}</div>` +
     `<div class="week"><small>${esc(t.week)}${streak > 0 ? ` · ${esc(fmt(t.streak, { n: streak }))}` : ""}</small><ul>${week}</ul></div></section>` +
+    `<p class="stamp-rule">${dayStamp(state.stamps[day] ?? "done", "regle")}<span>${esc(fmt(ui.stamps.rule, { n: daily.stamp.min_good }))}</span>${btn("nav", esc(ui.stamps.open), "small", "stamps")}</p>` +
     (saved && saved.daily?.date !== day ? `<p class="lead small warn">${esc(t.replace)}</p>` : "") +
     btn("startdaily", `${icon("ui-fleche")}${esc(entry ? t.retry : t.start)}`, "primary big wide", "", level ? "" : "disabled") +
     `</main>`
@@ -376,7 +376,7 @@ function hudWide(run: RunState, hp: number): string {
   const row = run.position ? run.map.nodes[run.position]?.row ?? 0 : 0;
   const relics = run.relics.map((r) => {
     const def = C().relics[r];
-    return `<button type="button" class="hud-relic" data-act="modal" data-arg="relics" data-relic="${r}" ${tip(`${def?.name ?? r} — ${def?.description ?? ""}`)} aria-label="${esc(def?.name ?? r)}">${icon(def?.art ?? "")}</button>`;
+    return `<button type="button" class="hud-relic" data-act="modal" data-arg="relics" data-relic="${r}" ${tip(`${def?.name ?? r} : ${def?.description ?? ""}`)} aria-label="${esc(def?.name ?? r)}">${icon(def?.art ?? "")}</button>`;
   }).join("");
   return (
     `<header class="hud">` +
@@ -469,7 +469,7 @@ function mapCanvas(run: RunState, o: { horizontal: boolean; readonly?: boolean }
     const room = C().texts.rooms[n.type];
     const top = o.horizontal ? `${((p.y / H) * 100).toFixed(2)}%` : `${p.y.toFixed(0)}px`;
     return `<button type="button" class="node n-${n.type} ${state}" style="left:${((p.x / W) * 100).toFixed(2)}%;top:${top}" ${o.readonly ? "" : `data-act="node" data-arg="${n.id}"`} ${open.has(n.id) ? "" : "disabled"} ` +
-      `${tip(`${room.label} — ${room.text}`)} aria-label="${esc(room.label)}${state === "visited" ? " (déjà visitée)" : ""}">${icon(`room-${n.type}`)}</button>`;
+      `${tip(`${room.label} : ${room.text}`)} aria-label="${esc(room.label)}${state === "visited" ? " (déjà visitée)" : ""}">${icon(`room-${n.type}`)}</button>`;
   }).join("");
   return (
     `<div class="map paper ${o.horizontal ? "horizontal" : ""}" ${o.horizontal ? "" : `style="height:${H}px"`}>` +
@@ -480,7 +480,7 @@ function mapCanvas(run: RunState, o: { horizontal: boolean; readonly?: boolean }
 }
 
 function legendList(): string {
-  return `<ul class="legend">${Object.entries(C().texts.rooms).map(([k, r]) => `<li>${icon(`room-${k}`)}<span><b>${esc(r.label)}</b> — ${esc(r.text)}</span></li>`).join("")}</ul>`;
+  return `<ul class="legend">${Object.entries(C().texts.rooms).map(([k, r]) => `<li>${icon(`room-${k}`)}<span><b>${esc(r.label)}</b> : ${esc(r.text)}</span></li>`).join("")}</ul>`;
 }
 
 /** Les paliers du Combo Précision ; `active` = libellé du palier qui s'appliquera à la prochaine bonne réponse. */
@@ -520,7 +520,7 @@ export function mapScreen(run: RunState): string {
 function statusBadges(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} — ${statusText(C(), id, s.stacks, frozen?.has(id))}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
+    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} : ${statusText(C(), id, s.stacks, frozen?.has(id))}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
   }).join("");
 }
 
@@ -528,7 +528,7 @@ function statusBadges(f: Fighter, frozen?: ReadonlySet<string>): string {
 function statusLines(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks, frozen?.has(id)))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
+    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> : ${esc(statusText(C(), id, s.stacks, frozen?.has(id)))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
   }).join("");
 }
 
@@ -546,7 +546,7 @@ function affinityLines(enemyId: string, short = false): string {
   const def = C().enemies[enemyId]!;
   const t = C().texts.affinities;
   const line = (kind: "weak" | "resist", th: string) =>
-    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}" ${short ? tip(t[kind].text) : ""}>${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(t[kind].label)} : ${esc(themeOf(th)?.label ?? th)}</b>${short ? "" : ` — ${esc(t[kind].text)}`}</span></li>`;
+    `<li class="aff-${kind}" style="--theme:${themeOf(th)?.color}" ${short ? tip(t[kind].text) : ""}>${icon(themeOf(th)?.icon ?? "", "th")}<span><b>${esc(t[kind].label)} : ${esc(themeOf(th)?.label ?? th)}</b>${short ? "" : `. ${esc(t[kind].text)}`}</span></li>`;
   return [...def.affinities.weak.map((th) => line("weak", th)), ...def.affinities.resist.map((th) => line("resist", th))].join("");
 }
 
@@ -591,7 +591,7 @@ function itemsBar(run: RunState, always = false): string {
   return `<div class="items" role="group" aria-label="${esc(t.title)}">${Array.from({ length: C().rules.supplies.slots }, (_, i) => {
     const s = C().supplies[run.supplies[i] ?? ""];
     return s
-      ? `<button type="button" class="item ${app.aim === i ? "on" : ""}" data-act="modal" data-arg="supply:${i}" aria-label="${esc(s.name)}" ${tip(`${s.name} — ${s.description}`)}>${icon(s.art)}</button>`
+      ? `<button type="button" class="item ${app.aim === i ? "on" : ""}" data-act="modal" data-arg="supply:${i}" aria-label="${esc(s.name)}" ${tip(`${s.name} : ${s.description}`)}>${icon(s.art)}</button>`
       : `<span class="item" aria-label="${esc(t.slot)}" title="${esc(t.slot)}"></span>`;
   }).join("")}</div>`;
 }
@@ -801,6 +801,7 @@ export function endScreen(run: RunState): string {
     `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
     `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
     `<li><b>${st.combats}</b><span>combats gagnés</span></li><li><b>${run.act}/${rules.acts.length}</b><span>chapitre</span></li><li><b>${esc(run.seed)}</b><span>code de partie</span></li></ul>` +
+    (run.daily ? stampNews(run.daily.date, st.correct + st.hinted) : "") +
     recapHtml(run) +
     `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", app.recap.opened ? `${icon("ui-relecture")}${esc(C().rereads.texts.go)}` : `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
     (themes || missed ? `<div class="end-side">` +
@@ -927,8 +928,8 @@ export function modalHtml(run: RunState | null): string {
       if (!combat) return "";
       const sts = statusLines(combat.player);
       const b = nextBonus(combat);
-      return wrap("Toi", `<ul class="legend">${sts || "<li><span>Aucun état en cours.</span></li>"}<li>${icon("ui-serie")}<span><b>Série : ${combat.streak}</b> — prochaine bonne réponse : ${esc(b.label)}, effet ×${num(b.multiplier)}.</span></li>` +
-        `<li>${icon("ui-bouclier")}<span><b>Blocage</b> — absorbe les dégâts, puis disparaît au début de ton tour.</span></li></ul>`);
+      return wrap("Toi", `<ul class="legend">${sts || "<li><span>Aucun état en cours.</span></li>"}<li>${icon("ui-serie")}<span><b>Série : ${combat.streak}</b>. Prochaine bonne réponse : ${esc(b.label)}, effet ×${num(b.multiplier)}.</span></li>` +
+        `<li>${icon("ui-bouclier")}<span><b>Blocage</b> : absorbe les dégâts, puis disparaît au début de ton tour.</span></li></ul>`);
     }
     case "enemy": {
       const e = combat?.enemies.find((x) => x.uid === m.uid);

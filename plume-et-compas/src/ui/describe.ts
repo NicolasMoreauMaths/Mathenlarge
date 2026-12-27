@@ -111,14 +111,14 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   // sans cette ligne, une amélioration qui ne baisse que le coût passe inaperçue : le texte de la carte est le même
   if (card.cost < card.def.cost) notes.push(`<p class="cheaper">${icon("ui-encre")}<b>${esc(fmt(texts.cheaper, { n: card.cost, old: card.def.cost }))}</b></p>`);
   const legendary = card.def.rarity === "legendary";
-  if (legendary && !inCombat) notes.push(`<p class="legend-note">${icon("ui-legende")}<span><b>${esc(texts.rarities.legendary)}</b> — ${esc(texts.legendary.note)}</span></p>`);
+  if (legendary && !inCombat) notes.push(`<p class="legend-note">${icon("ui-legende")}<span><b>${esc(texts.rarities.legendary)}</b> : ${esc(texts.legendary.note)}</span></p>`);
   if (needsQuiz(content, card.def)) {
     const themes = rules.themes.filter((t) => card.def.tags.includes(t.id)).map((t) => t.label).join(", ");
-    notes.push(`<p>${icon("ui-indice")}<span><b>${esc(texts.quiz.asks)}</b> — ${esc(themes)}</span></p>`);
+    notes.push(`<p>${icon("ui-indice")}<span><b>${esc(texts.quiz.asks)}</b> : ${esc(themes)}</span></p>`);
   }
   for (const k of card.keywords) {
     const t = texts.keywords[k as keyof typeof texts.keywords];
-    notes.push(`<p><span><b>${esc(t.label)}</b> — ${esc(t.text)}</span></p>`);
+    notes.push(`<p><span><b>${esc(t.label)}</b> : ${esc(t.text)}</span></p>`);
   }
   for (const e of [...card.effects, ...card.combo]) {
     if ("bonus" in e && e.bonus) notes.push(`<p>${icon("ui-serie")}<span>${fmt(esc(texts.effects.bonus_note), { bonus: bonusHtml(content, e.bonus), max: e.bonus.max })}</span></p>`);
@@ -129,7 +129,7 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   // en combat, savoir à quel deck la carte est réservée ne sert plus à rien
   const deck = card.def.deck && !inCombat ? content.decks.find((d) => d.id === card.def.deck) : undefined;
   const style = deck?.styles.find((s) => s.id === card.def.style);
-  if (style) notes.push(`<p>${icon("ui-deck")}<span><b>${esc(fmt(texts.card_style, { style: style.name }))}</b> — ${esc(style.text)}</span></p>`);
+  if (style) notes.push(`<p>${icon("ui-deck")}<span><b>${esc(fmt(texts.card_style, { style: style.name }))}</b>. ${esc(style.text)}</span></p>`);
   if (deck) notes.push(`<p>${icon(deck.icon)}<span>${esc(fmt(content.ui.decks.own, { deck: deck.name }))}</span></p>`);
   return notes.length ? `<div class="notes">${notes.join("")}</div>` : "";
 }
@@ -139,7 +139,7 @@ function addedNote(content: Content, id: string): string[] {
   const c = content.cards[id];
   if (!c) return [];
   const kw = (c.keywords ?? []).map((k) => content.texts.keywords[k].label).join(", ");
-  return [`<p>${icon(c.art)}<span><b>${esc(c.name)}</b> — ${c.effects.map((e) => effectHtml(content, e, "card")).join(" ")}${kw ? ` ${esc(kw)}.` : ""}</span></p>`];
+  return [`<p>${icon(c.art)}<span><b>${esc(c.name)}</b> : ${c.effects.map((e) => effectHtml(content, e, "card")).join(" ")}${kw ? ` ${esc(kw)}.` : ""}</span></p>`];
 }
 
 /** États cités par des effets, et ceux que ces états déclenchent à leur tour (un état peut en donner un autre). */
@@ -163,7 +163,7 @@ export function citedStatuses(content: Content, effects: readonly CombatEffect[]
 export function statusNotes(content: Content, effects: readonly CombatEffect[], skip: ReadonlySet<string> = new Set()): string[] {
   return citedStatuses(content, effects).filter(([id]) => !skip.has(id) && content.statuses[id]).map(([id, stacks]) => {
     const def = content.statuses[id]!;
-    return `<p>${icon(def.icon)}<span><b>${esc(def.name)}</b> — ${esc(statusText(content, id, stacks))}</span></p>`;
+    return `<p>${icon(def.icon)}<span><b>${esc(def.name)}</b> : ${esc(statusText(content, id, stacks))}</span></p>`;
   });
 }
 

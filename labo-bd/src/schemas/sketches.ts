@@ -60,6 +60,8 @@ export const SketchGame = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("ranger"), frames: z.array(Index).min(3).max(6) }),
   /** Faire le travail de l'ordinateur : dire ce que devient chaque boîte, ce qui est vrai, ce qui sera dit. */
   z.strictObject({ type: z.literal("calculer") }),
+  /** Montrer du doigt : chaque question se répond en touchant un bloc du script (`at` : les blocs justes). `film` : ce qui s'est passé avant, avec un autre script. */
+  z.strictObject({ type: z.literal("repérer"), finds: z.array(z.strictObject({ ask: shortText(110), at: z.array(z.string()).min(1), /** Dit après une erreur : où regarder, jamais la réponse. */ why: shortText(130) })).min(3).max(5), film: Ast.optional() }),
   /** Être le « si … sinon » : envoyer `who` au bon endroit, essai après essai. */
   z.strictObject({ type: z.literal("aiguiller"), who: Id, routes: z.array(Id).min(2).max(3) }),
   /** Relier les messages envoyés aux chapeaux qui les attendent. */
@@ -132,6 +134,6 @@ export const SketchWords = z.strictObject({
   power: shortText(24), take: shortText(24), powers: z.partialRecord(OpId, z.strictObject({ name: shortText(26), text: shortText(120) })),
   /** Un niveau en étapes. `{i}` et `{n}` : l'étape et leur nombre. */ step: shortText(24), next_step: shortText(24), stolen: shortText(60), /** Ce que fait un bloc tout prêt, dont on ne montre pas la définition. */ gesture: shortText(80), /** Le titre du petit exemple d'une règle du jeu. */ example: shortText(24), remember: shortText(20), chapter: shortText(120), locked: shortText(60), written: shortText(120), lost: shortText(110),
   /** Ce que disent les tables de jeu quand on se trompe, ou quand on a fini. */
-  slips: z.strictObject({ set: shortText(130), change: shortText(130), test: shortText(130), say: shortText(130), done: shortText(130), strip: shortText(130), tired: shortText(130), lucky: shortText(130),
-    /** Contre le hasard : une erreur fait recommencer, et la table dit pourquoi. */ again: shortText(130), twice: shortText(130), first: shortText(60), line: shortText(80), order: shortText(130), sensor: shortText(130) }),
+  slips: z.strictObject({ set: shortText(130), change: shortText(130), test: shortText(130), say: shortText(130), say_box: shortText(130), machine_again: shortText(130), machine_twice: shortText(130), done: shortText(130), strip: shortText(130), tired: shortText(130), lucky: shortText(130),
+    /** Contre le hasard : une erreur fait recommencer, et la table dit pourquoi. */ again: shortText(130), twice: shortText(130), first: shortText(60), line: shortText(80), order: shortText(130), sensor: shortText(130), restart: shortText(60), found: shortText(130) }),
 });

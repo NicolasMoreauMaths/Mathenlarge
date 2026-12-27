@@ -241,6 +241,25 @@ Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence
 | `supply-sandwich.svg` | 1F96A, sandwich |
 | `supply-trompette.svg` | 1F3BA, trumpet |
 
+## Tampons du carnet (`src/assets/icons/tampon-*.svg`)
+
+Le dessin au trait (version noire) d'OpenMoji 17.0, posé dans un cadre de tampon tracé pour le jeu et teinté
+à l'encre par la page. Partagés sous la même licence, CC BY-SA 4.0.
+
+| Fichier | Dessin OpenMoji d'origine |
+|---|---|
+| `tampon-jour.svg` | 1FAB6, feather |
+| `tampon-cire.svg` | 2712, black nib |
+| `tampon-palier-premier.svg` | 1F4AE, white flower |
+| `tampon-palier-3-jours.svg` | 26A1, high voltage |
+| `tampon-palier-7.svg`, `tampon-palier-30.svg` | 2B50, star |
+| `tampon-palier-semaine.svg` | 1F525, fire |
+| `tampon-palier-cire.svg` | 1F3C6, trophy |
+| `tampon-palier-mois.svg` | 1F5D3, spiral calendar |
+| `tampon-palier-100.svg` | 1F4AF, hundred points ; 1F451, crown |
+
+`ui-tampon.svg` et `ui-cachet.svg` (le tampon encreur et le sceau à cacheter) ont été dessinés pour le jeu.
+
 ## Figures des questions
 
 Les droites graduées, repères, angles, figures et diagrammes des questions sont tracés dans le jeu par

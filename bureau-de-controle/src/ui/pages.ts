@@ -3,6 +3,7 @@
 import type { Content } from "../content/types.ts";
 import { isCareerOver } from "../engine/career.ts";
 import { activeCodes, freshCodes } from "../engine/eligibility.ts";
+import { isHalf } from "../engine/verdict.ts";
 import { LEVELS } from "../schemas/common.ts";
 import type { Level } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
@@ -112,17 +113,21 @@ export function briefingPage(content: Content, career: Career, directive: Direct
   const limit = career.mode === "zen" ? undefined : directive.time_limit_sec;
   const row = (label: string, value: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
   const money = (n: number) => fill(t.common.money, { n: signed(n, true) });
+  const news = codes.filter(isNew), known = codes.filter((c) => !isNew(c));
+  const rules = (list: string[]) => h("ul", { class: `rule-list ${list.length > 6 ? "many" : ""}` }, list.map((c) => ruleCard(content, c, isNew(c), career.level)));
   return place("wide", "salle", h("div", { class: "speaker" }, portrait("cheffe"), says(b.chief, directive.briefing)),
     paper("briefing",
       h("header", {}, h("p", { class: "typed" }, fill(b.title, { n: directive.day })), h("h1", { tabindex: "-1" }, directive.title)),
       directive.day !== career.next_day && h("p", { class: "notice" }, b.training),
       h("section", {}, h("h2", {}, b.rules),
-        h("ul", { class: `rule-list ${codes.length > 6 ? "many" : ""}` }, [...codes].sort((x, y) => Number(isNew(y)) - Number(isNew(x))).map((c) => ruleCard(content, c, isNew(c), career.level)))),
+        rules(news.length ? news : codes),
+        // les règles déjà vues, à portée de main : sur téléphone, dix-neuf fiches repoussaient le bouton trop loin
+        news.length > 0 && known.length > 0 && h("details", { class: "known-rules" }, h("summary", {}, fill(b.known, { n: known.length })), rules(known))),
       h("footer", {}, h("dl", { class: "order" },
         row(b.count, String(directive.dossier_count)),
         row(b.time, limit ? fill(b.minutes, { n: String(Math.round(limit / 6) / 10).replace(".", ",") }) : b.no_time),
         row(b.reason, directive.reason_required ? b.reason_required : b.reason_free),
-        row(b.pay_right, money(directive.reward_per_valid)), row(b.pay_wrong, money(-directive.penalty_per_error)), row(b.pay_bonus, money(directive.bonus_exact_reason))),
+        row(b.pay_right, money(directive.reward_per_valid)), row(b.pay_half, money(Math.floor(directive.reward_per_valid / 2))), row(b.pay_wrong, money(-directive.penalty_per_error)), row(b.pay_bonus, money(directive.bonus_exact_reason))),
         button(b.open, open, "primary big"))));
 }
 
@@ -146,7 +151,7 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
       const sheet = copySheet(content, d);
       markSheet(content, sheet, d, r);
       return h("details", { class: "correction", open: !r.correct },
-        h("summary", {}, h("span", { class: "alias" }, d.student_alias), stampMark(content, r.stamp), h("span", { class: r.correct ? "yes" : "no" }, r.correct ? k.judged_right : k.judged_wrong)),
+        h("summary", {}, h("span", { class: "alias" }, d.student_alias), stampMark(content, r.stamp), h("span", { class: r.correct ? "yes" : "no" }, r.correct ? k.judged_right : isHalf(r) ? k.judged_half : k.judged_wrong)),
         sheet, h("p", { class: "explain" }, !d.is_valid && h("strong", {}, `${content.faultCodes[d.fault_code]!.label}. `), rich(d.explanation)));
     }),
   ], [{ label: t.common.close, primary: true }], "large-dialog");

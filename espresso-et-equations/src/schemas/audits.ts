@@ -76,6 +76,8 @@ export const Audit = z.strictObject({
   hint: Text.max(240),
   /** {donnee} cite une valeur ; {= calcul | 2} affiche un résultat avec 2 décimales */
   explanation: z.array(Text.max(260)).min(1).max(5),
+  /** la calculatrice du comptable est proposée. false : le calcul se fait de tête ou posé (c'est ce que la question fait travailler) */
+  calculator: z.boolean(),
   /** mots du lexique utiles à la question */
   terms: z.array(Id),
   reward: z.strictObject({ cash: Euros, reputation: PosInt }),

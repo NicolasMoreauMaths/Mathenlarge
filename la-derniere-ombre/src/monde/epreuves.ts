@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import { codeCadenas, codeSortie, geste } from "../enigmes.ts";
-import type { Geste, Tirage } from "../enigmes.ts";
+import { LITRES_MAX, codeCadenas, codeSortie, demande, hauteur, manques, nombres, rang } from "../enigmes.ts";
+import type { Besoin, Tirage } from "../enigmes.ts";
 import { peindreDessin } from "../dessins.ts";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { fondre, images, objet } from "./modeles.ts";
 import { Chantier, GRAS, MAIN, POLICE, borne, doux, lueur, toile, v } from "./outils.ts";
 
@@ -12,7 +11,7 @@ export abstract class Epreuve<S = Tirage> {
   /** Ce que la caméra doit cadrer : centre local, largeur, hauteur. */
   abstract readonly cadre: { x: number; y: number; l: number; h: number };
   /** Plan local dans lequel on fait glisser. */
-  plan = .05; cibles: THREE.Object3D[] = []; quand: { cran?: () => void; geste?: (g: Geste) => void } = {};
+  plan = .05; cibles: THREE.Object3D[] = []; quand: { cran?: () => void } = {};
   constructor(x: number, y: number, z: number, cap: number) { this.groupe.position.set(x, y, z); this.groupe.rotation.y = cap; }
   abstract installer(t: S): void;
   toucher(_o: THREE.Object3D, _p: THREE.Vector3): void {}
@@ -58,31 +57,35 @@ export class Cadenas extends Epreuve {
   }
 }
 
-/* ── 3. Le tableau des disjoncteurs ── */
+/* ── 3. Le tableau électrique : huit appareils, et un groupe de secours qui ne peut pas tout ── */
 export class Tableau extends Epreuve {
-  readonly cadre = { x: .06, y: .02, l: 1.8, h: 1.4 }; leves = Array<boolean>(8).fill(false); valeurs: number[] = []; attendu = 0; private leviers: THREE.Object3D[] = []; private diodes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = []; private noms: ReturnType<Epreuve["plaque"]>[] = []; private titre: ReturnType<Epreuve["plaque"]>; private grand = new THREE.Group(); abaisse = 0;
+  readonly cadre = { x: .06, y: .02, l: 1.76, h: 1.36 }; leves = Array<boolean>(8).fill(false); private d!: Tirage["disj"]; private leviers: THREE.Object3D[] = []; private diodes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = []; private noms: ReturnType<Epreuve["plaque"]>[] = []; private titre: ReturnType<Epreuve["plaque"]>; private grand = new THREE.Group(); abaisse = 0;
   constructor() {
-    super(6.3, 1.45, -19, -Math.PI / 2); this.groupe.add(objet("coffret", .06, .02, 0)); const c = new Chantier([]), o = { solide: false }; for (const s of [-1, 1]) c.bloc(.06, .02 + s * .66 - .02, .03, 1.76, .04, .07, "fer", { ...o, r: .008 }), c.bloc(.06 + s * .86, -.66, .03, .04, 1.36, .07, "fer", { ...o, r: .008 }); c.bloc(.67, -.46, .03, .24, .72, .03, "fonce", { ...o, r: .006 }); this.groupe.add(c.finir());
-    this.titre = this.plaque(1.5, .28, .06, .46, .066, true); const fixes: THREE.Object3D[] = [];
+    super(6.3, 1.45, -19, -Math.PI / 2); this.groupe.add(objet("coffret", .06, .02, 0)); const c = new Chantier([]), o = { solide: false }; for (const s of [-1, 1]) c.bloc(.06, .02 + s * .66 - .02, .03, 1.76, .04, .07, "fer", { ...o, r: .008 }), c.bloc(.06 + s * .86, -.66, .03, .04, 1.36, .07, "fer", { ...o, r: .008 }); c.bloc(.7, -.46, .03, .24, .72, .03, "fonce", { ...o, r: .006 }); this.groupe.add(c.finir());
+    this.titre = this.plaque(1.6, .19, .06, .56, .066, true); const fixes: THREE.Object3D[] = [];
+    for (const [x, t] of [[-.42, "COULOIR"], [.18, "HALL"]] as const) { const m = this.plaque(.5, .085, x, .395, .05); this.peindre(m, 500, 85, (k, L, H) => { k.fillStyle = "#2f5650"; k.fillRect(0, 0, L, H); k.fillStyle = "#e6dcc3"; k.font = `56px ${GRAS}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(t, L / 2, H * .54); }); }
     for (let i = 0; i < 8; i++) {
-      const x = -.57 + (i % 4) * .29, y = i < 4 ? .06 : -.38; this.noms.push(this.plaque(.21, .09, x, y + .195, .05)); fixes.push(objet("inter_plaque", x, y, .055, [1.15, 1.15, .9])); const g = objet("inter_bascule", x, y - .005, .055, [1.15, 1.15, .9]); this.groupe.add(g); this.leviers.push(g);
-      const d = new THREE.Mesh(new THREE.SphereGeometry(.013, 12, 8), new THREE.MeshBasicMaterial({ color: 0x401512, toneMapped: false })); d.position.set(x + .09, y + .07, .056); this.groupe.add(d); this.diodes.push(d); this.cible(.28, .42, x, y + .03, .16, { i });
+      const x = i < 4 ? -.68 : -.08, y = [.235, .03, -.175, -.47][i % 4]!, k = [1, .8, .9] as const; this.noms.push(this.plaque(.4, .175, x + .29, y, .05)); fixes.push(objet("inter_plaque", x, y + .008, .055, k)); const g = objet("inter_bascule", x, y + .004, .055, k); this.groupe.add(g); this.leviers.push(g);
+      const d = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 8), new THREE.MeshBasicMaterial({ color: 0x401512, toneMapped: false })); d.position.set(x + .068, y + .06, .056); this.groupe.add(d); this.diodes.push(d); this.cible(.58, .2, x + .21, y, .16, { i });
     } this.groupe.add(fondre(fixes));
-    { this.grand.add(objet("levier")); this.grand.position.set(.67, -.12, .1); this.groupe.add(this.grand); const t = this.plaque(.24, .07, .67, .28, .05); this.peindre(t, 240, 70, (q, L, H) => { etiquette(q, L, H, "note"); q.font = `36px ${GRAS}`; q.fillText("COURANT", 120, 38); }); this.cible(.3, .8, .67, -.1, .24, { levier: true }); }
+    { this.grand.add(objet("levier")); this.grand.position.set(.7, -.12, .1); this.groupe.add(this.grand); const t = this.plaque(.24, .07, .7, .28, .05); this.peindre(t, 240, 70, (q, L, H) => { etiquette(q, L, H, "note"); q.font = `36px ${GRAS}`; q.fillText("COURANT", 120, 38); }); this.cible(.3, .8, .7, -.1, .24, { levier: true }); }
   }
   installer(t: Tirage): void {
-    this.valeurs = t.disj.valeurs; this.attendu = t.disj.cible; this.leves.fill(false); this.abaisse = 0;
-    this.noms.forEach((m, i) => this.peindre(m, 240, 100, (c, L, H) => { etiquette(c, L, H); c.font = `66px ${GRAS}`; c.fillText(`${this.valeurs[i]} A`, 120, 54); }));
-    this.peindre(this.titre, 900, 168, (c, L, H) => { afficheur(c, L, H); c.fillStyle = "#6dffa0"; c.textAlign = "center"; c.font = `74px ${POLICE}`; c.fillText(`IL FAUT ${this.attendu} A`, 450, 78); c.font = `44px ${POLICE}`; c.fillText("avec 4 interrupteurs levés", 450, 138); });
+    const d = this.d = t.disj; this.leves.fill(false); this.abaisse = 0; const l = [...d.couloir.map((e) => [e.nom, `${e.n} × ${e.w} W`]), ["Grande porte", `${d.porte} W`], ...d.hall.map((e) => [e.nom, `${e.n} × ${e.w} W`]), ["Horloge", `${d.horloge} W`]];
+    this.noms.forEach((m, i) => this.peindre(m, 480, 210, (c, L, H) => { etiquette(c, L, H); c.font = `${i === 3 ? 54 : 60}px ${GRAS}`; c.fillText(l[i]![0]!, L / 2, 62); c.font = `84px ${GRAS}`; c.fillText(l[i]![1]!, L / 2, 148, L * .92); }));
+    this.peindre(this.titre, 1280, 152, (c, L, H) => { afficheur(c, L, H); c.fillStyle = "#6dffa0"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `82px ${POLICE}`; c.fillText(`GROUPE DE SECOURS : ${d.max} W AU MAXIMUM`, L / 2, H * .55, L * .94); });
   }
   basculer(i: number): void { this.leves[i] = !this.leves[i]; this.quand.cran?.(); }
   override toucher(o: THREE.Object3D): void { if (o.userData.levier) this.valider?.(); else this.basculer(o.userData.i as number); }
   valider: (() => void) | null = null;
   get nombre(): number { return this.leves.filter(Boolean).length; }
-  get total(): number { return this.valeurs.reduce((a, x, i) => a + (this.leves[i] ? x : 0), 0); }
-  get juste(): boolean { return this.nombre === 4 && this.total === this.attendu; }
+  get total(): number { return demande(this.d, this.leves); }
+  get manque(): Besoin[] { return manques(this.leves); }
+  /** Deux éclairages allumés au même endroit : l'un des deux ne sert à rien. */
+  get double(): boolean { const n = (a: number) => this.leves.slice(a, a + 3).filter(Boolean).length; return n(0) > 1 || n(4) > 1; }
+  get juste(): boolean { return !this.manque.length && this.total <= this.d.max; }
   sauter(): void { this.leves.fill(false); this.abaisse = 0; }
-  override image(dt: number): void { this.leviers.forEach((l, i) => { const but = this.leves[i] ? 1 : 0, k = l.userData.k = (l.userData.k ?? 0) + (but - (l.userData.k ?? 0)) * Math.min(1, dt * 18); l.scale.y = 1.15 * (Math.cos(k * Math.PI) || .001); this.diodes[i]!.material.color.setHex(this.leves[i] ? 0x5dff8a : 0x401512); }); const q = this.grand.userData.k = (this.grand.userData.k ?? 0) + (this.abaisse - (this.grand.userData.k ?? 0)) * Math.min(1, dt * 9); this.grand.rotation.x = .42 + q * 2.3; }
+  override image(dt: number): void { this.leviers.forEach((l, i) => { const but = this.leves[i] ? 1 : 0, k = l.userData.k = (l.userData.k ?? 0) + (but - (l.userData.k ?? 0)) * Math.min(1, dt * 18); l.scale.y = .8 * (Math.cos(k * Math.PI) || .001); this.diodes[i]!.material.color.setHex(this.leves[i] ? 0x5dff8a : 0x401512); }); const q = this.grand.userData.k = (this.grand.userData.k ?? 0) + (this.abaisse - (this.grand.userData.k ?? 0)) * Math.min(1, dt * 9); this.grand.rotation.x = .42 + q * 2.3; }
 }
 
 /* ── 4. L'horloge du hall ── */
@@ -110,71 +113,83 @@ export class Horloge extends Epreuve {
   override image(dt: number): void { let e = this.minutes - this.vue % 720; e = ((e + 1080) % 720) - 360; this.vue += e * Math.min(1, dt * 14); this.grande.rotation.z = -this.vue * Math.PI / 30; this.petite.rotation.z = -this.vue * Math.PI / 360; }
 }
 
-/* ── 5. Les bidons, le robinet, l'évier et la balance ── */
-interface Bidon { g: THREE.Group; eau: THREE.Object3D; surface: THREE.Mesh; corps: THREE.Object3D; niveau: THREE.Plane; cap: number; x: number; nom: ReturnType<Epreuve["plaque"]>; vue: number }
-const LARGE = .25, LITRE = .062;
-export class Paillasse extends Epreuve {
-  readonly cadre = { x: -.02, y: .46, l: 2.6, h: 1.36 }; etat: [number, number] = [0, 0]; private b!: Tirage["bidons"]; private bidons: Bidon[] = []; private balance: ReturnType<Epreuve["plaque"]>; private filet: THREE.Mesh; private vitre: THREE.Group; lampe: THREE.Object3D; private anim: { t: number; d: number; qui: number; vers: THREE.Vector3; penche: number; milieu: () => void; fait: boolean; coule: boolean } | null = null; private tient = -1; private main = v(0, 0, 0); poids: number | null = null; ouverte = 0; pesee: ((kg: number) => void) | null = null; private balanceT = "";
-  readonly lieux = { robinet: v(-.98, 0, .12), evier: v(-1.02, 0, 0), balance: v(.93, .15, -.02) };
+/* ── 5. La colonne d'eau, sa règle, la pompe et la lampe qui flotte ── */
+const SOCLE = .06, CM = .01;
+export class Colonne extends Epreuve {
+  readonly cadre = { x: .16, y: .52, l: 1.66, h: 1.26 }; litres = 0; /** Hauteur de l'eau, en centimètres. */ niveau = 0; vide = false; /** La lampe est en haut, à portée de main. */ arrivee = false; lampe: THREE.Object3D; fini: ((sens: -1 | 0 | 1) => void) | null = null;
+  private p!: Tirage["pompe"]; private anim: { t: number; vers: number; sens: -1 | 0 | 1; dit: boolean } | null = null; private eau: THREE.Mesh; private surface: THREE.Mesh; private verre: THREE.Mesh; private col: THREE.Mesh; private galets = new THREE.Group(); private regle: ReturnType<Epreuve["plaque"]>; private fente: ReturnType<Epreuve["plaque"]>; private nappe: THREE.Mesh; private flaque: THREE.Mesh; private etincelles: THREE.Mesh[] = []; private temoin: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private roue = new THREE.Group(); private bouton: THREE.Mesh; private ecran: ReturnType<Epreuve["plaque"]>; private depart: { a: number; l: number } | null = null; private temps = 0; private X = .3;
   constructor() {
-    super(-12.4, .87, -36.12, 0); const c = new Chantier([]), o = { solide: false }; this.groupe.add(objet("robinet", -.98, .02, -.12, 1.25), objet("balance", .93, 0, 0, [1, .9, 1]), objet("armoire", .93, .76, -.36, [.88, .56, .7])); c.bloc(.93, .735, -.36, .7, .03, .3, "fer", { ...o, r: .006 }); this.groupe.add(c.finir());
-    this.balance = this.plaque(.2, .073, .93, .066, .262, true); this.balance.rotation.x = -.3; this.afficher("0 kg");
-    this.vitre = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(.64, .39, .01), new THREE.MeshStandardMaterial({ color: 0xa8d0d0, transparent: true, opacity: .24, roughness: .1 })); m.position.x = .32; this.vitre.add(m, objet("bidon_bouchon", .6, -.12, .02, [.12, .2, .12])); this.vitre.position.set(.61, .97, -.225); this.groupe.add(this.vitre);
-    { this.lampe = objet("lampe", .93, .83, -.34, 1.15, .5); const h = lueur(0x8a4dff, .6, .5); h.position.set(-.14, .02, .04); this.lampe.add(h); this.groupe.add(this.lampe); }
-    this.filet = new THREE.Mesh(new THREE.CylinderGeometry(.016, .02, 1, 10), new THREE.MeshBasicMaterial({ color: 0x8fd4f5, transparent: true, opacity: .75 })); this.filet.visible = false; this.groupe.add(this.filet);
-    for (const [i, x] of [-.3, .22].entries()) {
-      const g = new THREE.Group(), eau = objet("bidon"), niveau = new THREE.Plane(v(0, -1, 0), 0), bleu = new THREE.MeshStandardMaterial({ color: 0x3aa0d8, emissive: 0x1c5f88, emissiveIntensity: .5, roughness: .2, clippingPlanes: [niveau], side: THREE.DoubleSide }); eau.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.material = bleu; m.castShadow = false; } });
-      const surface = new THREE.Mesh(new RoundedBoxGeometry(LARGE * .9, .002, LARGE * .9, 3, .001), new THREE.MeshBasicMaterial({ color: 0xaee6ff })); g.add(eau, surface); g.position.set(x, 0, 0); this.groupe.add(g); const corps = new THREE.Group(); corps.add(objet("bidon"), objet("bidon_bouchon")); g.add(corps);
-      this.bidons.push({ g, eau, surface, corps, niveau, cap: 1, x, nom: this.plaque(.15, .09, 0, 0, 0), vue: 0 }); g.add(this.bidons[i]!.nom); this.cible(.34, .7, x, .3, .2, { bidon: i });
-    }
-    this.cible(.5, .95, -.95, .45, .16, { lieu: "robinet" }); this.cible(.56, .5, .93, .2, .16, { lieu: "balance" }); this.plan = .1;
+    super(-12.4, .87, -36.12, 0); const X = this.X, c = new Chantier([]), o = { solide: false }; this.groupe.add(objet("robinet", -.98, .02, -.12, 1.25));
+    c.bloc(-.42, 0, -.02, .42, .5, .3, "bas", { ...o, r: .02 }); c.bloc(-.42, .5, -.02, .46, .03, .34, "fer", { ...o, r: .01 }); c.bloc(-.42, .02, .135, .34, .02, .01, "fonce", { ...o, r: 0 }); for (const [x, l] of [[-.76, .28], [0, .44]] as const) c.bloc(x, .06, -.02, l, .05, .05, "fonce", { ...o, r: .02 }); c.bloc(X, 0, 0, .34, .05, .34, "fonce", { ...o, r: .015 });
+    c.bloc(.84, 0, .06, .34, .045, .09, "blanc", { ...o, r: .012 }); for (let i = 0; i < 3; i++) c.bloc(.74 + i * .1, .045, .06, .055, .006, .055, "fonce", { ...o, r: .002 }); c.bloc(.76, .045, .06, .05, .05, .05, "noir", { ...o, r: .01 }); c.bloc(.96, .06, -.27, .02, .02, .6, "noir", { ...o, r: .005 }); c.bloc(X + .2, .05, -.03, .02, 1.02, .02, "fer", { ...o, r: .004 }); this.groupe.add(c.finir());
+    this.temoin = new THREE.Mesh(new THREE.BoxGeometry(.03, .012, .03), new THREE.MeshBasicMaterial({ color: 0xff4a34, toneMapped: false })); this.temoin.position.set(.985, .05, .06); this.groupe.add(this.temoin);
+    const bleu = new THREE.MeshStandardMaterial({ color: 0x3aa0d8, emissive: 0x1c5f88, emissiveIntensity: .5, roughness: .15, transparent: true, opacity: .62, depthWrite: false }), rond = (r0: number, r1: number, ouvert = false) => new THREE.CylinderGeometry(r0, r1, 1, 40, 1, ouvert).translate(0, .5, 0);
+    this.eau = new THREE.Mesh(rond(.96, .96), bleu); this.eau.renderOrder = 1; this.surface = new THREE.Mesh(new THREE.CircleGeometry(.96, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xaee6ff, transparent: true, opacity: .55, depthWrite: false })); this.surface.renderOrder = 2;
+    this.verre = new THREE.Mesh(rond(1, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfe9ec, transparent: true, opacity: .2, roughness: .06, side: THREE.DoubleSide, depthWrite: false })); this.verre.renderOrder = 3; this.col = new THREE.Mesh(new THREE.TorusGeometry(1, .09, 10, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b9498, roughness: .35, metalness: .7 }));
+    this.nappe = new THREE.Mesh(rond(1.05, 1.05, true), new THREE.MeshBasicMaterial({ color: 0x8fd4f5, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); this.nappe.renderOrder = 4; this.flaque = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c6f94, transparent: true, opacity: .55, roughness: .05, depthWrite: false })); this.flaque.position.set(X + .22, .004, .12);
+    for (const m of [this.eau, this.surface, this.verre, this.col, this.nappe]) { m.position.set(X, SOCLE, 0); } this.groupe.add(this.eau, this.surface, this.verre, this.col, this.nappe, this.flaque, this.galets); this.galets.position.set(X, SOCLE, 0);
+    { const g = new THREE.DodecahedronGeometry(1), m = [0x6a6257, 0x4d4a45, 0x857a69].map((k) => new THREE.MeshStandardMaterial({ color: k, roughness: .9 })); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .07 * Math.sqrt(i / 26), b = new THREE.Mesh(g, m[i % 3]!); b.position.set(Math.cos(a) * r, .008 + (i % 4) * .005, Math.sin(a) * r); b.scale.set(.014, .009, .013); b.rotation.y = a; this.galets.add(b); } }
+    this.regle = this.plaque(.13, 1, X + .2, .5, .002); this.fente = this.plaque(.06, .05, X, .1, .1); this.fente.material.transparent = true; this.fente.renderOrder = 5; this.peindre(this.fente, 120, 100, (k) => { k.strokeStyle = "rgba(10,16,18,.9)"; k.lineWidth = 5; k.beginPath(); k.moveTo(4, 40); k.lineTo(34, 52); k.lineTo(56, 40); k.lineTo(84, 58); k.lineTo(116, 46); k.moveTo(56, 40); k.lineTo(64, 14); k.moveTo(84, 58); k.lineTo(78, 92); k.stroke(); });
+    this.lampe = objet("lampe", X, .3, 0, 1, 0); this.lampe.rotation.z = Math.PI / 2; const h = lueur(0x8a4dff, .42, .5); this.lampe.add(h); this.groupe.add(this.lampe);
+    for (let i = 0; i < 7; i++) { const e = new THREE.Mesh(new THREE.BoxGeometry(.05, .006, .006), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd27a : 0xff9a3c, toneMapped: false })); e.visible = false; this.groupe.add(e); this.etincelles.push(e); }
+    this.ecran = this.plaque(.3, .11, -.42, .41, .136, true); { const t = this.plaque(.34, .05, -.42, .318, .134); this.peindre(t, 680, 100, (k, L, H) => { etiquette(k, L, H, "note"); k.font = `58px ${GRAS}`; k.fillText("LITRES À POMPER", L / 2, H * .54, L * .92); }); }
+    { const r = new THREE.Mesh(new THREE.CylinderGeometry(.095, .1, .04, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a3034, roughness: .5, metalness: .4 })); this.roue.add(r); for (let i = 0; i < 20; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.006, .016, .044), new THREE.MeshStandardMaterial({ color: 0x15191b })); m.position.set(Math.sin(i * Math.PI / 10) * .098, Math.cos(i * Math.PI / 10) * .098, 0); m.rotation.z = -i * Math.PI / 10; this.roue.add(m); } const b = new THREE.Mesh(new THREE.BoxGeometry(.014, .06, .01), new THREE.MeshBasicMaterial({ color: 0xf3ead0, toneMapped: false })); b.position.set(0, .055, .022); this.roue.add(b); this.roue.position.set(-.42, .18, .15); this.groupe.add(this.roue); }
+    for (const s of [-1, 1]) { const f = this.plaque(.045, .06, -.42 + s * .155, .18, .14, true); this.peindre(f, 45, 60, fleche(s)); this.cible(.09, .2, -.42 + s * .165, .18, .19, { pas: s }); }
+    this.bouton = new THREE.Mesh(new THREE.CylinderGeometry(.035, .038, .03, 28).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc02a20, roughness: .4, emissive: 0x601008 })); this.bouton.position.set(-.42, .045, .15); this.groupe.add(this.bouton); this.cible(.2, .1, -.42, .045, .19, { pompe: true }); this.cible(.24, .24, -.42, .185, .18, { roue: true }); this.plan = .17;
   }
-  /** La hauteur du plastique, pour que le bidon soit plein juste sous son bouchon. */
-  private haut(cap: number): number { return cap * LITRE / .84; }
+  valider: (() => void) | null = null;
   installer(t: Tirage): void {
-    this.b = t.bidons; this.etat = [0, 0]; this.anim = null; this.poids = null; this.ouverte = 0; this.lampe.visible = true; this.afficher("0 kg");
-    this.bidons.forEach((b, i) => { b.cap = i ? t.bidons.petit : t.bidons.grand; b.vue = 0; b.g.position.set(b.x, 0, 0); b.g.rotation.z = 0; { const h = this.haut(b.cap); b.corps.scale.set(LARGE, h, LARGE); b.eau.scale.set(LARGE * .93, h * .97, LARGE * .93); b.eau.position.y = .006; } b.nom.position.set(0, .075, LARGE / 2 + .006); this.peindre(b.nom, 170, 100, (c, L, H) => { etiquette(c, L, H); c.font = `68px ${GRAS}`; c.fillText(`${b.cap} L`, 85, 54); }); });
+    const p = this.p = t.pompe, r = Math.sqrt(1000 / p.parLitre / Math.PI) * CM, H = p.bord * CM; this.litres = 0; this.niveau = p.fond; this.anim = null; this.vide = this.arrivee = false; this.lampe.visible = true; this.nappe.visible = this.flaque.visible = false; this.afficher();
+    this.verre.scale.set(r, H, r); this.col.scale.set(r, .1, r); this.col.position.y = SOCLE + H; this.nappe.scale.set(r, H, r); for (const m of [this.eau, this.surface]) m.scale.set(r, 1, r); this.fente.position.set(this.X, SOCLE + p.fond * CM, r + .003); this.galets.scale.setScalar(r / .09);
+    const haut = p.bord + 3; this.regle.geometry.dispose(); this.regle.geometry = new THREE.PlaneGeometry(.13, haut * CM); this.regle.position.set(this.X + .2, SOCLE + haut * CM / 2, .012);
+    this.peindre(this.regle, 208, haut * 16, (k, L, Ht) => { k.fillStyle = "#e9dfbd"; k.fillRect(0, 0, L, Ht); k.fillStyle = "#1b1812"; k.textBaseline = "middle"; k.textAlign = "right"; for (let c = 0; c <= p.bord; c++) { const y = Ht - c * 16, dix = c % 10 === 0; k.fillRect(0, y - (dix ? 2.5 : 1.2), dix ? 74 : c % 5 ? 30 : 50, dix ? 5 : 2.4); if (dix && c && c < p.bord - 7) { k.font = `78px ${GRAS}`; k.fillText(String(c), L - 6, y + 4); } } k.fillStyle = "#b3261e"; k.fillRect(0, Ht - p.bord * 16 - 5, L, 10); k.font = `84px ${GRAS}`; k.fillText(String(p.bord), L - 6, Ht - p.bord * 16 + 50); });
   }
-  private afficher(t: string, c = "#6dffa0"): void { if (t + c === this.balanceT) return; this.balanceT = t + c; this.peindre(this.balance, 230, 84, (k, L, H) => { afficheur(k, L, H); k.fillStyle = c; k.font = `64px ${POLICE}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(t, L / 2, H * .56); }); }
+  private afficher(): void { this.peindre(this.ecran, 390, 143, (k, L, H) => { afficheur(k, L, H); k.fillStyle = "#6dffa0"; k.font = `104px ${POLICE}`; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(`${this.litres} L`, L / 2, H * .56); }); }
   get occupe(): boolean { return !!this.anim; }
-  /** Le bidon va faire son geste, puis revient à sa place. */
-  faire(g: Geste): void {
-    if (this.anim) return; const i = g === "remplirG" || g === "viderG" || g === "GversP" ? 0 : 1, autre = this.bidons[1 - i]!, h = this.bidons[i]!.cap * LITRE, applique = () => { this.etat = geste(this.b, this.etat, g); this.quand.geste?.(g); };
-    this.anim = g.startsWith("remplir") ? { t: 0, d: 1.5, qui: i, vers: this.lieux.robinet.clone().setY(.03), penche: 0, milieu: applique, fait: false, coule: true } : { t: 0, d: 1.3, qui: i, vers: g.startsWith("vider") ? this.lieux.evier.clone().setX(-.75).setY(.2) : v(autre.x + (i ? .2 : -.2), this.haut(autre.cap) + .1, 0), penche: g.startsWith("vider") || i ? 1.5 : -1.5, milieu: applique, fait: false, coule: false };
-    if (h > .4 && !this.anim.coule) this.anim.vers.y += .02;
-  }
-  peser(i: number): void { if (this.anim) return; const kg = this.etat[i]!; this.anim = { t: 0, d: 1.8, qui: i, vers: this.lieux.balance.clone(), penche: 0, milieu: () => { this.poids = kg; this.afficher(`${kg} kg`, kg === this.b.cible ? "#6dffa0" : "#ff7a5c"); this.pesee?.(kg); }, fait: false, coule: false }; }
-  override saisir(o: THREE.Object3D | null, p: THREE.Vector3): boolean { if (this.anim || o?.userData.bidon === undefined) return false; this.tient = o.userData.bidon as number; this.main.copy(p); return true; }
-  override tirer(p: THREE.Vector3): void { this.main.copy(p); }
-  override lacher(): void {
-    const i = this.tient; this.tient = -1; if (i < 0) return; const { x } = this.main, autre = this.bidons[1 - i]!; if (Math.abs(x - this.bidons[i]!.x) < .12) return;
-    if (x < -.68) this.faire(this.etat[i] === 0 ? (i ? "remplirP" : "remplirG") : this.main.y > .42 || this.etat[i]! < this.bidons[i]!.cap && this.main.y > .3 ? (i ? "remplirP" : "remplirG") : i ? "viderP" : "viderG"); else if (x > .62) this.peser(i); else if (Math.abs(x - autre.x) < .3) this.faire(i ? "PversG" : "GversP");
-  }
+  get bord(): number { return SOCLE + this.p.bord * CM; }
+  regler(n: number): void { const x = borne(Math.round(n), 0, LITRES_MAX); if (this.anim || this.arrivee || x === this.litres) return; this.litres = x; this.afficher(); this.quand.cran?.(); }
+  /** La pompe envoie les litres d'un seul coup. Le résultat est dit quand l'eau s'arrête. */
+  pomper(): void { if (this.anim || this.arrivee || !this.litres) return; const h = hauteur(this.p, this.litres), s = Math.sign(this.litres - this.p.litres) as -1 | 0 | 1; this.anim = { t: 0, vers: Math.min(h, this.p.bord), sens: s, dit: false }; }
+  /** La lampe est déjà remontée : quand on reprend une partie. */
+  remonter(): void { this.anim = null; this.arrivee = true; this.niveau = this.p.bord; }
+  override toucher(o: THREE.Object3D): void { if (o.userData.pas) this.regler(this.litres + (o.userData.pas as number)); else if (o.userData.pompe) this.valider?.(); }
+  override saisir(o: THREE.Object3D | null, p: THREE.Vector3): boolean { if (!o?.userData.roue) return false; this.depart = { a: Math.atan2(p.x + .42, p.y - .18), l: this.litres }; return true; }
+  override tirer(p: THREE.Vector3): void { const d = this.depart; if (!d) return; let e = Math.atan2(p.x + .42, p.y - .18) - d.a; e = Math.atan2(Math.sin(e), Math.cos(e)); const n = Math.round(e / (Math.PI / 10)); if (n) { this.regler(d.l + n); d.l = borne(d.l + n, 0, LITRES_MAX); d.a += n * Math.PI / 10; } }
+  override lacher(): void { this.depart = null; }
   override image(dt: number): void {
-    const a = this.anim; this.filet.visible = false;
-    if (a) { a.t += dt / a.d; const b = this.bidons[a.qui]!, k = a.t < .3 ? doux(a.t / .3) : a.t > .75 ? 1 - doux((a.t - .75) / .25) : 1, o = v(b.x, 0, 0); b.g.position.lerpVectors(o, a.vers, k); b.g.position.y += Math.sin(Math.min(1, k) * Math.PI) * .12; b.g.rotation.z = a.penche * (a.t > .3 && a.t < .75 ? doux((a.t - .3) / .15) : a.t >= .75 ? k : 0);
-      if (a.coule && a.t > .28 && a.t < .74) { this.filet.visible = true; this.filet.scale.y = .62; this.filet.position.set(-.98, .36, .12); } if (a.t > .45 && !a.fait) { a.fait = true; a.milieu(); } if (a.t >= 1) { b.g.position.copy(o); b.g.rotation.z = 0; this.anim = null; if (this.poids !== null) { this.poids = null; if (!this.ouverte) this.afficher("0 kg"); } } }
-    else if (this.tient >= 0) { const b = this.bidons[this.tient]!; b.g.position.x += (borne(this.main.x, -1.1, 1.1) - b.g.position.x) * Math.min(1, dt * 18); b.g.position.y += (borne(this.main.y - .15, 0, .6) - b.g.position.y) * Math.min(1, dt * 18); b.g.position.z = .12; } else for (const b of this.bidons) { b.g.position.x += (b.x - b.g.position.x) * Math.min(1, dt * 12); b.g.position.y += -b.g.position.y * Math.min(1, dt * 12); b.g.position.z = 0; }
-    this.bidons.forEach((b, i) => { b.vue += (this.etat[i]! - b.vue) * Math.min(1, dt * 7); const y = b.vue * LITRE + .008; b.surface.position.y = y; b.eau.visible = b.vue > .04; b.surface.visible = b.eau.visible && Math.abs(b.g.rotation.z) < .12; const h = this.haut(b.cap), r = Math.abs(Math.sin(b.g.rotation.z)); b.g.updateWorldMatrix(true, false); b.niveau.constant = b.g.localToWorld(v(0, y * (1 - r) + h * .5 * r * (b.vue / b.cap), 0)).y; });
-    if (this.ouverte > 0) { this.ouverte = Math.min(1, this.ouverte + dt); this.vitre.rotation.y = -doux(this.ouverte) * 1.9; } else this.vitre.rotation.y = 0;
+    this.temps += dt; const p = this.p, a = this.anim; if (!p) return; this.bouton.position.z = a && a.t < .4 ? .137 : .15; this.roue.rotation.z = -this.litres * Math.PI / 10; let deborde = 0;
+    if (a) {
+      a.t += dt; const monte = 1.1 + (a.vers - p.fond) / 34; if (a.t < monte) this.niveau = p.fond + (a.vers - p.fond) * doux(a.t / monte); else { this.niveau = a.vers; const q = a.t - monte; if (!a.dit && q > (a.sens > 0 ? .7 : .25)) { a.dit = true; this.fini?.(a.sens); } if (a.sens > 0) deborde = borne(q / .5, 0, 1) * borne((2.6 - q) / .6, 0, 1); if (a.sens === 0) { if (a.dit) { this.arrivee = true; this.anim = null; } } else if (q > 1.6) { this.niveau = Math.max(p.fond, a.vers - (q - 1.6) * 34); if (this.niveau <= p.fond) this.anim = null; } }
+    } else if (!this.arrivee) this.niveau += (p.fond - this.niveau) * Math.min(1, dt * 3);
+    const y = this.niveau * CM; this.eau.scale.y = y; this.surface.position.y = SOCLE + y + Math.sin(this.temps * 2.3) * .0015; this.lampe.position.y = SOCLE + Math.max(.17, y - .02) + Math.sin(this.temps * 1.9) * .004; this.lampe.rotation.x = Math.sin(this.temps * 1.3) * .05;
+    this.nappe.visible = this.flaque.visible = deborde > 0; if (deborde) { const h = p.bord * CM * deborde; this.nappe.scale.y = h; this.nappe.position.y = SOCLE + p.bord * CM - h; this.flaque.scale.set(.42 * deborde, 1, .2 * deborde); } this.temoin.material.color.setHex(deborde > .4 ? 0x2a0f0c : 0xff4a34);
+    this.etincelles.forEach((e, i) => { e.visible = deborde > .6; if (e.visible) { const q = (this.temps * 1.7 + i * .37) % 1; e.position.set(.84 + Math.cos(i * 2.1) * q * .22, .06 + q * .24 - q * q * .2, .1 + Math.sin(i * 1.7) * q * .12); e.rotation.z = i * 2.1 + q; e.scale.setScalar(1 - q); } });
   }
 }
 
-/* ── 6. Le disque à décoder ── */
-export class Disque extends Epreuve {
-  readonly cadre = { x: 0, y: 0, l: 1.34, h: 1.34 }; cran = 0; private inscrit = 0; private dedans: THREE.Mesh; private vue = 0; private depart: { a: number; c: number } | null = null;
+/* ── 6. La machine à lettres : les nombres du mur, et un clavier où chaque lettre porte son rang ── */
+interface Case { n: number; l: string; sure: boolean; m: ReturnType<Epreuve["plaque"]> }
+export class Machine extends Epreuve {
+  readonly cadre = { x: .02, y: 0, l: 2.04, h: .98 }; cases: Case[] = []; choisie = 0; private touches: { m: THREE.Object3D; k: number }[] = []; private temps = 0;
   constructor() {
-    super(19.33, 1.55, -33.6, -Math.PI / 2); const anneau = (r0: number, r1: number, fond: string, teinte: string, encre: string, t: number) => new THREE.Mesh(new THREE.CircleGeometry(r1, 72), new THREE.MeshStandardMaterial({ roughness: .55, transparent: true, emissive: 0xffffff, emissiveIntensity: .12, map: toile(1024, 1024, (k) => { k.translate(512, 512); k.beginPath(); k.arc(0, 0, 511, 0, 7); k.clip(); k.drawImage(images.get(fond)!, -620, -620, 1240, 1240); if (teinte) { k.globalCompositeOperation = "multiply"; k.fillStyle = teinte; k.fillRect(-512, -512, 1024, 1024); k.globalCompositeOperation = "source-over"; } const g = k.createRadialGradient(0, 0, 380, 0, 0, 512); g.addColorStop(0, "rgba(40,25,10,0)"); g.addColorStop(1, "rgba(40,25,10,.45)"); k.fillStyle = g; k.fillRect(-512, -512, 1024, 1024); k.strokeStyle = encre; k.lineWidth = 4; k.font = `${t}px ${GRAS}`; k.textAlign = "center"; k.textBaseline = "middle"; const m = (r0 + r1) / 2 / r1 * 512; for (let i = 0; i < 26; i++) { k.save(); k.rotate(i * Math.PI / 13); k.fillStyle = encre; k.fillText(String.fromCharCode(65 + i), 0, -m + 4); k.rotate(Math.PI / 26); k.beginPath(); k.moveTo(0, -r0 / r1 * 512); k.lineTo(0, -506); k.stroke(); k.restore(); } }) }));
-    const socle = new THREE.Mesh(new THREE.CylinderGeometry(.66, .66, .06, 60).rotateX(Math.PI / 2), matiereDe(objet("cadenas_corps"), "laiton")!); this.groupe.add(socle); const dehors = anneau(.46, .62, "page", "", "#1b1812", 66); dehors.position.z = .034; this.groupe.add(dehors); this.dedans = anneau(.29, .45, "carton", "#6a3fa8", "#fff6dc", 82); this.dedans.position.z = .05; this.groupe.add(this.dedans);
-    { const b = objet("horloge_axe", 0, 0, .07, [1.5, 1.5, 1]); this.groupe.add(b); } const t = this.plaque(.44, .2, 0, .15, .062); this.peindre(t, 440, 200, (k) => { k.textAlign = "center"; k.fillStyle = "#f3ead0"; k.font = `34px ${POLICE}`; k.fillText("dehors : le mur", 220, 70); k.fillText("dedans : la vérité", 220, 120); }); t.position.y = -.17; this.cible(1.3, 1.3, 0, 0, .1, {}); this.plan = .06;
+    super(19.36, 1.5, -33.6, -Math.PI / 2); const c = new Chantier([]), o = { solide: false }; c.bloc(.02, -.49, -.01, 2.04, .98, .04, "bois2", { ...o, r: .012 }); c.bloc(.02, -.465, .012, 1.99, .93, .02, "fonce", { ...o, r: .008 }); c.bloc(-.41, -.44, .02, 1.12, .88, .02, "noir", { ...o, r: .006 }); this.groupe.add(c.finir());
+    for (let i = 0; i < 26; i++) { const l = String.fromCharCode(65 + i), x = .26 + (i % 7) * .113, y = .285 - Math.floor(i / 7) * .19, g = new THREE.Group(); g.add(objet("touche", 0, 0, 0, [1.12, 2.1, 1])); const n = this.plaque(.1, .15, 0, 0, .0155); this.peindre(n, 140, 210, (q, L) => { q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#f3ead0"; q.font = `112px ${GRAS}`; q.fillText(l, L / 2, 78); q.fillStyle = "#8fd0bd"; q.font = `66px ${GRAS}`; q.fillText(String(i + 1), L / 2, 170); }); g.add(n); g.position.set(x, y, .04); this.groupe.add(g); this.touches.push({ m: g, k: 0 }); this.cible(.112, .188, x, y, .07, { l }); } this.plan = .05;
   }
-  installer(t: Tirage): void { this.inscrit = t.message.absents; this.cran = 0; this.vue = 0; }
-  regler(c: number): void { const n = ((c % 26) + 26) % 26; if (n !== this.cran) { this.cran = n; this.quand.cran?.(); } }
-  override saisir(_o: THREE.Object3D | null, p: THREE.Vector3): boolean { if (Math.hypot(p.x, p.y) > .7) return false; this.depart = { a: Math.atan2(p.x, p.y), c: this.cran }; return true; }
-  override tirer(p: THREE.Vector3): void { const d = this.depart; if (!d) return; let e = Math.atan2(p.x, p.y) - d.a; e = Math.atan2(Math.sin(e), Math.cos(e)); this.regler(d.c + Math.round(e / (Math.PI / 13))); }
-  override lacher(): void { this.depart = null; }
-  get juste(): boolean { return this.cran === this.inscrit; }
-  override image(dt: number): void { let e = this.cran - this.vue % 26; e = ((e + 39) % 26) - 13; this.vue += e * Math.min(1, dt * 14); this.dedans.rotation.z = -this.vue * Math.PI / 13; }
+  installer(t: Tirage): void {
+    for (const c of this.cases) { c.m.material.map?.dispose(); c.m.removeFromParent(); } this.cibles = this.cibles.filter((q) => { if (q.userData.i === undefined) return true; q.removeFromParent(); return false; }); this.cases = []; this.choisie = 0; const [a, b, ...r] = nombres(t.message), lignes: (number | null)[][] = [[...a!, null, ...b!], ...r];
+    lignes.forEach((l, j) => l.forEach((n, i) => { if (n === null) return; const x = -.895 + i * .1385, y = .29 - j * .29, m = this.plaque(.13, .27, x, y, .036, true), k = this.cases.length; this.cases.push({ n, l: "", sure: false, m }); this.cible(.138, .288, x, y, .07, { i: k }); })); this.cases.forEach((_, i) => this.dessiner(i));
+  }
+  private dessiner(i: number): void { const q = this.cases[i]!, moi = i === this.choisie; this.peindre(q.m, 130, 270, (c, L, H) => { afficheur(c, L, H); if (moi) { c.fillStyle = "rgba(255,226,150,.16)"; c.fillRect(0, 0, L, H); } c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = moi ? "#ffe296" : "#c9d6cf"; c.font = `${q.n > 99 ? 54 : 66}px ${GRAS}`; c.fillText(String(q.n), L / 2, 52); c.fillStyle = q.sure ? "#6dffa0" : "#f3ead0"; c.font = `132px ${GRAS}`; c.fillText(q.l || "", L / 2, 178); c.lineWidth = moi ? 9 : 4; c.strokeStyle = moi ? "#ffe296" : "rgba(200,220,210,.3)"; c.strokeRect(3, 3, L - 6, H - 6); if (!q.l) { c.fillStyle = "rgba(243,234,208,.55)"; c.fillRect(L * .24, 226, L * .52, 7); } }); }
+  choisir(i: number): void { const n = this.cases.length, a = this.choisie; this.choisie = ((i % n) + n) % n; if (a !== this.choisie) { this.dessiner(a); this.dessiner(this.choisie); } }
+  /** La même lettre se pose partout où le mur a écrit le même nombre. */
+  poser(l: string): void { const q = this.cases[this.choisie]!, t = l ? this.touches[rang(l) - 1] : undefined; if (t) t.k = 1; if (q.sure) { this.suivante(); return; } this.cases.forEach((c, i) => { if (c.n === q.n) { c.l = l; this.dessiner(i); } }); this.quand.cran?.(); if (l) this.suivante(); }
+  private suivante(): void { const n = this.cases.length; for (let k = 1; k <= n; k++) { const i = (this.choisie + k) % n; if (!this.cases[i]!.l) { this.choisir(i); return; } } }
+  get complet(): boolean { return this.cases.every((c) => c.l); }
+  get trouvees(): number { return new Set(this.cases.filter((c) => c.l).map((c) => c.n)).size; } get total(): number { return new Set(this.cases.map((c) => c.n)).size; }
+  /** Garde les bonnes lettres, efface les fausses, et renvoie ces dernières. */
+  corriger(bonne: (n: number) => string): { n: number; l: string }[] { const f = new Map<number, string>(); this.cases.forEach((c) => { if (c.l && c.l !== bonne(c.n)) f.set(c.n, c.l); }); this.cases.forEach((c, i) => { if (!c.l) return; if (f.has(c.n)) c.l = ""; else c.sure = true; this.dessiner(i); }); if (f.size) { const i = this.cases.findIndex((c) => !c.l); this.choisir(i); } return [...f].map(([n, l]) => ({ n, l })); }
+  override toucher(o: THREE.Object3D): void { if (o.userData.l) this.poser(o.userData.l as string); else if (o.userData.i !== undefined) { this.choisir(o.userData.i as number); this.quand.cran?.(); } }
+  override image(dt: number): void { this.temps += dt; for (const t of this.touches) { t.k = Math.max(0, t.k - dt * 7); t.m.position.z = .04 - .012 * Math.min(1, t.k); } }
 }
 
 /* ── 7. Le clavier de la grille ── */

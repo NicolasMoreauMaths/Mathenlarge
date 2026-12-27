@@ -26,7 +26,7 @@ export const PAGE = join(SITE, "jeu_cordee.html");
 const EFFETS = "effets-combos/effets.js";
 
 /** Les styles, dans l'ordre où ils s'appliquent */
-const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "telephone", "ordinateur"];
+const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "passeport", "telephone", "ordinateur"];
 
 function moduleContenu(contenu: Contenu): Plugin {
   return {

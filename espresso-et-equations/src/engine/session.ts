@@ -6,47 +6,59 @@ import type { AccountsSlip } from "./automation.ts";
 import { cents } from "./economics.ts";
 import type { Engine } from "./engine.ts";
 import { afterDay, afterRightAudit, afterRun } from "./progress.ts";
-import { defaultCafe, fitCafe } from "./storage.ts";
+import { defaultCafe, fitCafe, storyOf, withDecor } from "./storage.ts";
 
-const underway = (engine: Engine, save: Save, prologue: boolean): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed && !!engine.scenarioOf(r).prologue === prologue) ?? null;
-/** Le café en train d'être joué, qu'il soit ouvert ou mis de côté */
-export const campaignOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, false);
-/** Le kiosque commencé et pas encore fini : il vit à côté du café, sans le remplacer */
-export const kioskOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, true);
+const all = (save: Save): RunState[] => [save.run, ...save.aside].filter((r) => !!r);
+const isKiosk = (engine: Engine, r: RunState) => !!engine.scenarioOf(r).prologue;
+/** Le kiosque par lequel commence l'histoire de ce café */
+export const kioskFor = (engine: Engine, cafeId: string) => engine.content.scenarios.find((s) => s.prologue?.leads_to === cafeId) ?? null;
+/** Où en est l'histoire d'un café : au kiosque (kiosk), kiosque fini et clés à prendre (keys), ou au café (cafe). null : pas commencée, ou finie.
+    Chaque café a la sienne : on peut en mener plusieurs à la fois, ouvertes ou mises de côté. */
+export type Chapter = { run: RunState; stage: "kiosk" | "keys" | "cafe" };
+export function campaignOf(engine: Engine, save: Save, cafeId: string): Chapter | null {
+  const mine = all(save).filter((r) => !r.free && storyOf(engine, r) === cafeId), cafe = mine.find((r) => !isKiosk(engine, r) && !r.closed), kiosk = mine.find((r) => isKiosk(engine, r));
+  return cafe ? { run: cafe, stage: "cafe" } : kiosk ? { run: kiosk, stage: kiosk.closed ? "keys" : "kiosk" } : null;
+}
+/** Toutes les histoires en cours, dans l'ordre des cafés */
+export const campaigns = (engine: Engine, save: Save): Chapter[] => engine.content.scenarios.filter((s) => !s.prologue).flatMap((s) => campaignOf(engine, save, s.id) ?? []);
 const canGoFree = (r: RunState | null) => !!r && r.closed && r.status === "finished";
 /** Le café à retrouver en mode libre : déjà continué, ou tout juste fini */
-export const cafeToKeep = (save: Save, scenarioId: string): RunState | null => { const mine = [save.run, ...save.aside].filter((r) => r?.scenario_id === scenarioId); return mine.find((r) => r?.free) ?? mine.find((r) => canGoFree(r)) ?? null; };
-/** Range la partie ouverte avant d'en ouvrir une autre : on ne perd ni un café du mode libre, ni un scénario en cours */
+export const cafeToKeep = (save: Save, scenarioId: string): RunState | null => { const mine = all(save).filter((r) => r.scenario_id === scenarioId); return mine.find((r) => r.free) ?? mine.find((r) => canGoFree(r)) ?? null; };
+/** Range la partie ouverte avant d'en ouvrir une autre : on ne perd ni un café du mode libre, ni une histoire en cours, ni un kiosque fini dont on n'a pas encore pris les clés */
 function putAside(engine: Engine, save: Save): RunState[] {
   const { run, aside } = save; if (!run) return aside;
-  if (run.closed && engine.scenarioOf(run).prologue) return aside; // le kiosque ne se garde pas
-  if (run.closed && !run.free) return run.status === "finished" && !cafeToKeep({ ...save, run: null }, run.scenario_id) ? [...aside, engine.goFree(run)] : aside; // une faillite ne se garde pas
+  if (run.closed && !run.free && !isKiosk(engine, run)) return run.status === "finished" && !cafeToKeep({ ...save, run: null }, run.scenario_id) ? [...aside, engine.goFree(run)] : aside; // une faillite ne se garde pas
   return [...aside, run];
 }
 /** Reprendre une partie mise de côté, ou continuer en mode libre un café tout juste fini (il remplace alors l'ancien) */
-export function openGame(engine: Engine, save: Save, scenarioId: string, kind: "campaign" | "free"): Save {
+export function openGame(engine: Engine, save: Save, cafeId: string, kind: "campaign" | "free"): Save {
   const { run } = save;
-  if (kind === "free" && run?.scenario_id === scenarioId && canGoFree(run)) return { ...save, run: engine.goFree(run), aside: save.aside.filter((r) => !(r.free && r.scenario_id === scenarioId)) };
-  const wanted = kind === "campaign" ? (engine.content.scenarios.find((s) => s.id === scenarioId)?.prologue ? kioskOf : campaignOf)(engine, save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
+  if (kind === "free" && run?.scenario_id === cafeId && canGoFree(run)) return withDecor(engine, { ...save, run: engine.goFree(run), aside: save.aside.filter((r) => !(r.free && r.scenario_id === cafeId)) });
+  const wanted = kind === "campaign" ? (campaignOf(engine, save, cafeId)?.run ?? null) : cafeToKeep(save, cafeId); if (!wanted) throw new Error("Cette partie n'existe plus.");
   if (wanted === run) return save;
-  return { ...save, run: { ...(canGoFree(wanted) ? engine.goFree(wanted) : wanted), zen: save.settings.zen }, aside: putAside(engine, save).filter((r) => r !== wanted) };
+  return withDecor(engine, { ...save, run: { ...(kind === "free" && canGoFree(wanted) ? engine.goFree(wanted) : wanted), zen: save.settings.zen }, aside: putAside(engine, save).filter((r) => r !== wanted) });
 }
 
 type Step = { save: Save; unlocked: Achievement[] };
 const running = (save: Save): RunState => { if (!save.run) throw new Error("Aucune partie en cours."); return save.run; };
 
-/** Nouvelle partie ou « Rejouer » : les succès et les records restent. `seed` : fournie par l'appelant, pour que le moteur reste prévisible. */
-export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => {
-  // Le kiosque et les cafés ne se remplacent pas l'un l'autre
-  const run = engine.startRun(scenarioId, seed, save.settings.zen), prologue = !!engine.scenarioOf(run).prologue, aside = putAside(engine, save).filter((r) => r.free || !!engine.scenarioOf(r).prologue !== prologue), { nest_egg } = save.profile;
-  if (prologue) { const tips = engine.content.guide.steps.filter((s) => s.scenario_id === scenarioId).map((s) => s.id); return { ...save, run, aside, profile: { ...save.profile, seen: save.profile.seen.filter((id) => !tips.includes(id)) } }; } // on y revient pour le tuto : il recommence
-  if (!nest_egg) return { ...save, run, aside };
-  return { ...save, run: { ...run, cash: cents(run.cash + nest_egg), nest_egg }, aside, profile: { ...save.profile, nest_egg: 0 } }; // l'argent du kiosque va dans la première caisse
+/** Le café ouvre, avec dans sa caisse ce que le kiosque a rapporté. L'histoire de ce café repart de là : son ancienne partie, s'il y en avait une, est remplacée. */
+export function openCafe(engine: Engine, save: Save, cafeId: string, seed: string, egg = 0): Save {
+  const run = engine.startRun(cafeId, seed, save.settings.zen), aside = putAside(engine, save).filter((r) => r.free || storyOf(engine, r) !== cafeId);
+  return withDecor(engine, { ...save, run: { ...run, cash: cents(run.cash + egg), nest_egg: egg }, aside });
+}
+/** Nouvelle histoire, « Recommencer » ou « Rejouer » : elle commence toujours par le kiosque du café. Les autres cafés, les succès et les records restent.
+    `seed` : fournie par l'appelant, pour que le moteur reste prévisible. */
+export const startGame = (engine: Engine, save: Save, cafeId: string, seed: string): Save => {
+  const kiosk = kioskFor(engine, cafeId), { nest_egg } = save.profile; if (engine.content.scenarios.find((s) => s.id === cafeId)?.prologue) throw new Error("Une histoire commence par son café.");
+  // Une sauvegarde d'avant, où le kiosque du début est déjà fini : le premier café choisi ouvre tout de suite, avec cet argent
+  if (!kiosk || nest_egg > 0) return openCafe(engine, { ...save, profile: { ...save.profile, nest_egg: 0 } }, cafeId, seed, nest_egg);
+  return { ...save, run: engine.startRun(kiosk.id, seed, save.settings.zen), aside: putAside(engine, save).filter((r) => r.free || storyOf(engine, r) !== cafeId) };
 };
-/** Un joueur qui n'a encore rien joué commence par le kiosque ; ceux qui connaissent déjà le jeu choisissent leur café. */
-export const mustStartSmall = (engine: Engine, save: Save): boolean => {
-  const { profile: p } = save, other = [save.run, ...save.aside].some((r) => r && !engine.scenarioOf(r).prologue);
-  return engine.content.scenarios.some((s) => s.prologue) && !p.prologue_done && !other && !p.customers_served && !p.achievements.length && !Object.keys(p.best).length;
+/** Le kiosque est fini : on prend les clés du café */
+export const takeKeys = (engine: Engine, save: Save, cafeId: string, seed: string): Save => {
+  const now = campaignOf(engine, save, cafeId); if (now?.stage !== "keys") throw new Error("Le kiosque n'est pas fini.");
+  return openCafe(engine, save, cafeId, seed, Math.max(0, now.run.cash));
 };
 
 /** Un réglage changé en cours de route vaut aussi pour la partie en cours (mode zen). */
@@ -57,14 +69,16 @@ function close(engine: Engine, step: Step): Step {
   const run = running(step.save);
   if (run.closed || run.status === "running" || run.pending_audit) return step;
   const save = { ...step.save, run: { ...run, closed: true } };
-  if (engine.scenarioOf(run).prologue) return { ...step, save: { ...save, profile: { ...save.profile, prologue_done: true, nest_egg: Math.max(0, run.cash) } } }; // ni rang, ni succès : c'était l'entraînement
+  if (engine.scenarioOf(run).prologue) return { ...step, save: { ...save, profile: { ...save.profile, prologue_done: true } } }; // ni rang, ni succès : ce que le kiosque a rapporté attend dans sa caisse, jusqu'à ce qu'on prenne les clés
   if (run.status === "bankrupt") return { ...step, save };
   const { profile, unlocked } = afterRun(save.profile, run, engine.summarize(run), engine.content);
   return { save: { ...save, profile }, unlocked: [...step.unlocked, ...unlocked] };
 }
 export function playDay(engine: Engine, save: Save, decisions: Decisions): Step {
   const before = running(save), run = engine.stepDay(before, decisions, engine.dayRng(before)), { profile, unlocked } = engine.scenarioOf(run).prologue ? { profile: save.profile, unlocked: [] } : afterDay(save.profile, run, engine.content);
-  return close(engine, { save: { ...save, run, profile }, unlocked });
+  // Un objet acheté ce matin est à toi pour toujours, et installé
+  const cafe = decisions.buy_decor.length ? ((c) => ({ ...c, owned: [...new Set([...c.owned, ...decisions.buy_decor])], items: [...new Set([...c.items, ...decisions.buy_decor])] }))(cafeOf(engine, save)) : save.cafe;
+  return close(engine, { save: { ...save, cafe, run, profile }, unlocked });
 }
 export function submitAudit(engine: Engine, save: Save, typed: number): Step & { result: AuditResult } {
   const before = running(save), { state, result } = engine.answerAudit(before, typed), id = before.pending_audit!.id;
@@ -74,11 +88,12 @@ export function submitAudit(engine: Engine, save: Save, typed: number): Step & {
 
 /** Le café tel que le joueur l'a décoré */
 export const cafeOf = (engine: Engine, save: Save): Cafe => save.cafe ?? defaultCafe(engine);
-/** Une décoration s'installe si elle est offerte, ou débloquée par un succès */
-export const ownsDecor = (engine: Engine, save: Save, id: string) => { const x = engine.content.decor.items.find((i) => i.id === id); return !!x && (!x.unlock_id || save.profile.achievements.includes(x.unlock_id)); };
-export function changeCafe(engine: Engine, save: Save, patch: Partial<Cafe>): Save {
+/** Un objet s'installe une fois acheté */
+export const ownsDecor = (engine: Engine, save: Save, id: string) => cafeOf(engine, save).owned.includes(id);
+/** Changer le nom, les couleurs, les meubles, ou installer et ranger un objet acheté : c'est gratuit, et le bonus d'un objet rangé s'arrête */
+export function changeCafe(engine: Engine, save: Save, patch: Partial<Omit<Cafe, "owned">>): Save {
   const next = fitCafe(engine, { ...cafeOf(engine, save), ...patch });
-  return { ...save, cafe: { ...next, items: next.items.filter((id) => ownsDecor(engine, save, id)) } };
+  return withDecor(engine, { ...save, cafe: { ...next, items: next.items.filter((id) => next.owned.includes(id)) } });
 }
 /** Les consignes données à la responsable des achats */
 export function changeAutomation(engine: Engine, save: Save, patch: Partial<RunState["automation"]>): Save {

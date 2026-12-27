@@ -1,6 +1,7 @@
 // Un duel : la scène peinte, les deux Familiers face à face, et les nombres qui voyagent avec les coups.
 // Le calcul n'est jamais dans un panneau : la puissance part du Familier, traverse l'anneau des types, bute sur la défense.
 // Pour viser (ou se garder), l'élève pose un repère sur la barre de PV, là où elle va tomber.
+import {depot} from './depot.js';
 import {Reglages} from './reglages.js';import {public_} from './public.js';import * as T from '../lib/bibliotheques.js';import {Tenue} from './tenue.js';import {Regles as R,mult} from './regles.js';import {UI,el,fr,ico,frac} from './interface.js';import {Sons} from './sons.js';import {Equipe} from './equipe.js';import {Ecran} from './ecran.js';import {ecus,mot} from './monnaie.js';import {mirage} from './mirage.js';import {Lasso,lancer} from './capture.js';import {defier} from './tactiques.js';import {Speciaux} from './speciaux.js';import {Chaines} from './chaines.js';
 const pause=Reglages.pause,lisser=k=>k*k*(3-2*k),hex=h=>parseInt(h.slice(1),16),mel=(a,b,k)=>a+(b-a)*k;
 const V=`in vec2 aPosition;out vec2 vQ;uniform mat3 uProjectionMatrix;uniform mat3 uWorldTransformMatrix;uniform mat3 uTransformMatrix;uniform vec2 uTaille;
@@ -19,16 +20,16 @@ export class Duel{
   effets(arene){const h=this.J.D.duels.touffes?.[arene]?.image;return[...(h?[1,2,3].map(i=>h+i):[]),'light_01','smoke_07','star_06',...Object.values(this.J.D.fam.types).map(t=>t.effet)]}
   // Demande à l'avance de quoi ouvrir un combat ici, pendant que le joueur se promène.
   flairer(){const J=this.J,a=J.Z.arene,V=this.flaires??=new Set(),f=J.finesse;if(!a||!J.equipe.length)return;const ciel=J.jour>.5||!J.D.duels.nuits.includes(a)?'aube':'nuit',gens=[...(J.habit?[]:[J.fille?'heros_fille':'heros_garcon']),...J.equipe.slice(0,3).map(m=>m.id),...new Set(J.sauvages.map(s=>s.nom))];
-    for(const u of['persos/duel/duel.json',...this.effets(a).map(n=>`images/effets/${n}.webp`),`peintures/duel/${a}_${ciel}${f}.webp`,`peintures/duel/${a}_donnees.webp`,...gens.map(n=>`persos/duel/${n}${f=='_l'?'_l':''}.webp`)])if(!V.has(u)){V.add(u);fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}}
-  async preparer(){const J=this.J;this.D=J.D.duels;this.planches??=await fetch('persos/duel/duel.json').then(r=>r.json())}
+    for(const u of[depot('persos/duel/duel.json'),...this.effets(a).map(n=>`images/effets/${n}.webp`),depot(`peintures/duel/${a}_${ciel}${f}.webp`),depot(`peintures/duel/${a}_donnees.webp`),...gens.map(n=>depot(`persos/duel/${n}${f=='_l'?'_l':''}.webp`))])if(!V.has(u)){V.add(u);fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{})}}
+  async preparer(){const J=this.J;this.D=J.D.duels;this.planches??=await fetch(depot('persos/duel/duel.json')).then(r=>r.json())}
   // --- images ---
-  async planche(n){const l=J.finesse=='_l'?'_l':'';if(J.habit&&n==J.habit.n)return this.habille(n,l);if(this.tex[n])return this.tex[n];const t=await T.Assets.load(`persos/duel/${n}${l}.webp`),k=l?.5:1,G={};
+  async planche(n){const l=J.finesse=='_l'?'_l':'';if(J.habit&&n==J.habit.n)return this.habille(n,l);if(this.tex[n])return this.tex[n];const t=await T.Assets.load(depot(`persos/duel/${n}${l}.webp`)),k=l?.5:1,G={};
     for(const[g,L]of Object.entries(this.planches[n].gestes))G[g]={duree:L.duree,images:L.images.map(([x,y,w,h,ox,oy])=>({t:new T.Texture({source:t.source,frame:new T.Rectangle(x*k,y*k,w*k,h*k)}),ox,oy,w,h}))};return this.tex[n]=G}
   // Le héros dans sa tenue du salon : la même planche sert à tous les duels, jusqu'à la prochaine tenue.
   async habille(n,l){const H=this.J.habit;this.origine??={};this.origine[n]??=this.planches[n];try{H.planche??=await Tenue.duel(H.t,this.origine[n],!!l)}catch(e){console.info('tenue de duel',e.message);const h=this.J.habit;this.J.habit=null;const g=await this.planche(n);this.J.habit=h;return g}
     const{t,k,D}=H.planche;this.planches[n]=D;return H.gestes??=Object.fromEntries(Object.entries(D.gestes).map(([g,L])=>[g,{duree:L.duree,images:L.images.map(([x,y,w,h,ox,oy])=>({t:new T.Texture({source:t.source,frame:new T.Rectangle(x*k,y*k,w*k,h*k)}),ox,oy,w,h}))}]))}
   // La nuit, une arène qui n'a que sa peinture de jour est assombrie (duels.json, « nuits » : celles qui ont les deux).
-  async decor(nom){const nuit=!this.C?.ciel&&!(J.jour>.5),soir=nuit&&!J.D.duels.nuits.includes(nom),q=this.C?.ciel||(nuit&&!soir?'nuit':'aube'),c='peintures/duel/'+nom+'_';const[a,b]=await Promise.all([T.Assets.load({src:c+q+J.finesse+'.webp',data:{autoGenerateMipmaps:true}}),T.Assets.load(c+'donnees.webp')]);
+  async decor(nom){const nuit=!this.C?.ciel&&!(J.jour>.5),soir=nuit&&!J.D.duels.nuits.includes(nom),q=this.C?.ciel||(nuit&&!soir?'nuit':'aube'),c=depot('peintures/duel/'+nom+'_');const[a,b]=await Promise.all([T.Assets.load({src:c+q+J.finesse+'.webp',data:{autoGenerateMipmaps:true}}),T.Assets.load(c+'donnees.webp')]);
     this.u=new T.UniformGroup({uTemps:{value:0,type:'f32'},uJour:{value:J.jour,type:'f32'},uSoir:{value:soir?1:0,type:'f32'},uCam:{value:new Float32Array(2),type:'vec2<f32>'},uTaille:{value:new Float32Array([1920,1080]),type:'vec2<f32>'}});
     this.prog??=T.GlProgram.from({vertex:V,fragment:F,name:'duel'});this.geo??=new T.Geometry({attributes:{aPosition:{buffer:new Float32Array([0,0,1,0,1,1,0,1]),format:'float32x2'}},indexBuffer:new Uint32Array([0,1,2,0,2,3])});
     return new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.prog,resources:{loc:this.u,uFond:a.source,sFond:a.source.style,uDonnees:b.source}})})}

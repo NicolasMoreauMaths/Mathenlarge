@@ -1,4 +1,5 @@
 // Le chapitre 2, « Même adresse ». Tout ce qui se dit et se règle est dans contenu/chapitre2.json ; ici, le déroulé.
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';
 import {ascenseur} from './ascenseur.js';import {horloge} from './horloge.js';import {purs} from './purs.js';import {miroir} from './miroir.js';import {carte} from './carte.js';import {serrure} from './serrure.js';import {duel} from './repartie.js';import {Veille} from './veille.js';
 export async function chapitre2(J,C1){
@@ -10,7 +11,7 @@ const tours={},avant=J.causer;J.causer=async(k,a)=>{const L=S.chapitre==2&&C.cau
 const eteindre=e=>{e.soir=!S.grand;e.jour=S.grand?1:0};
 J.crochets.grotte5=async e=>{eteindre(e);e.boitiers=[];for(const[x,y]of C.boitiers){const o=await e.objet('images/objets/boitier.webp',x,y,.95,{pied:.95});e.boitiers.push(o);o.lueur=e.P.lueur(M.troupe.ombre,e.P.X(x),e.P.Y(y,.6),e.P.k*1.5,0xff6a5a,.3);o.montrer=on=>{o.m.visible=o.lueur.visible=on};o.montrer(!S.silence_fini)}
   const l=e.vie.gens.luciolin,h=e.P.lueur(M.troupe.ombre,0,0,e.P.k*7,0xffd9a0,.5);h.zIndex=3400;h.height*=.72;e.maj_.push(()=>{const a=e.heros;h.visible=a.visible&&l.visible;h.position.set(e.P.X((a.x+l.x)/2),e.P.Y((a.y+l.y)/2,.5));h.alpha=(.42+.06*Math.sin(performance.now()/420))*(1-e.jour*.75)});e.maj_.push(()=>{for(const o of e.boitiers)if(o.lueur.visible)o.lueur.alpha=.22+.16*Math.sin(performance.now()/300+o.x)})};
-J.crochets.metro=async e=>{eteindre(e);const o=await e.objet('images/objets/horloge.webp',9.05,6.3,1.55,{pied:2.15});e.horloge=o;const t=await T.Assets.load('peintures/metro/grille.webp'),P=e.P,b=C.grille_image,s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:!S.grille,r:[13.95,15.8,14.45,19.0]};s.alpha=S.grille?0:1;e.bloque.push(v);
+J.crochets.metro=async e=>{eteindre(e);const o=await e.objet('images/objets/horloge.webp',9.05,6.3,1.55,{pied:2.15});e.horloge=o;const t=await T.Assets.load(depot('peintures/metro/grille.webp')),P=e.P,b=C.grille_image,s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:!S.grille,r:[13.95,15.8,14.45,19.0]};s.alpha=S.grille?0:1;e.bloque.push(v);
   e.grille=async on=>{v.on=on;bruit('porte',.4,.8);const de=s.alpha,t0=performance.now();await new Promise(r=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/700);s.alpha=de+((on?1:0)-de)*k;if(k<1)requestAnimationFrame(f);else r()};f()})}};
 const mamina=async(ou,dir)=>{await J.entrer('m_mamina',ou,dir);M.e.radio.m.visible=true};
 

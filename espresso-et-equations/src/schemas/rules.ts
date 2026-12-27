@@ -34,6 +34,8 @@ export const Rules = z.strictObject({
   }),
   /** la responsable des achats : commande = ventes prévues × ce pourcentage, moins la réserve */
   automation: z.strictObject({ safety_percent: z.strictObject({ min: PosInt, max: PosInt, step: PosInt, default: PosInt }), /** la gérante tient le café au plus tant de jours d'affilée */ manager_days: PosInt.max(10), /** sans le patron, une partie des habitués ne reste pas */ away_customers_percent: z.number().min(-60).max(0) }),
+  /** la déco : un objet livré par matin, pour choisir par lequel commencer. Le rang ne compte ce que la déco a rapporté (son prix retiré) que jusqu'à ce pourcentage du bénéfice demandé pour le rang S : il juge la gestion. */
+  decor: z.strictObject({ per_day: PosInt, rank_cap_percent: Share }),
   audits: z.strictObject({
     /** au moins tant de jours entre deux alertes, et avant de revoir la même question (les jours d'audit du scénario ont toujours lieu) */
     min_days_between_alerts: PosInt,

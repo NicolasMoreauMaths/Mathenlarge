@@ -8,7 +8,7 @@ import type { Modeles } from "../monde/modeles.ts";
 import { MAIN, POLICE, borne, doux, toile, v } from "../monde/outils.ts";
 import type { Tirage } from "./enigmes.ts";
 import { Couleurs, preparerCouleurs } from "./couleurs.ts";
-import { Cadran, Digicode, Frise, Micro, Ordinateur, PlanClasse, PlanSalle, peindreScore } from "./epreuves.ts";
+import { Cadran, Frise, Micro, Ordinateur, PlanClasse, PlanSalle, Terrain, auSol } from "./epreuves.ts";
 import { DIALLO, NOE, Personne, PhotoClasse, Silence, dessinerBD, portrait } from "./gens.ts";
 import { batir } from "./lieu.ts";
 import type { Lieu } from "./lieu.ts";
@@ -19,15 +19,15 @@ import type { NomPiece, NomPorte } from "./plan.ts";
 import { papier } from "./textes.ts";
 import type { NomPapier } from "./textes.ts";
 
-export type NomEpreuve = "plan" | "cadran" | "salle" | "digicode" | "frise" | "ordi" | "micro";
+export type NomEpreuve = "plan" | "cadran" | "salle" | "terrain" | "frise" | "ordi" | "micro";
 type Feuille = THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
-const D = Math.PI / 2, CHAUD = 0xffd9a4, FROID = 0xa9bccb, LIEU_DE: Record<NomEpreuve, NomPiece> = { plan: "classe", cadran: "couloir", salle: "cantine", digicode: "gymnase", frise: "cdi", ordi: "cdi", micro: "hall" };
+const D = Math.PI / 2, CHAUD = 0xffd9a4, FROID = 0xa9bccb, LIEU_DE: Record<NomEpreuve, NomPiece> = { plan: "classe", cadran: "couloir", salle: "cantine", terrain: "gymnase", frise: "cdi", ordi: "cdi", micro: "hall" };
 /** Le brouillard : sa couleur et son épaisseur, la nuit, quand le Silence recouvre tout, et le matin. */
 const NUIT = new THREE.Color(0x05080a), GRIS = new THREE.Color(0x5d6468), AUBE = new THREE.Color(0xd9c3ac);
 
 export class Monde {
   readonly rendu: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(66, 1, .05, 60); readonly lieu: Lieu; readonly couleurs = new Couleurs(); readonly lum: Lumieres; readonly main: Main; readonly matin: ReturnType<typeof batirMatin>; readonly photo = new PhotoClasse();
-  readonly ep: { plan: PlanClasse; cadran: Cadran; salle: PlanSalle; digicode: Digicode; frise: Frise; ordi: Ordinateur; micro: Micro };
+  readonly ep: { plan: PlanClasse; cadran: Cadran; salle: PlanSalle; terrain: Terrain; frise: Frise; ordi: Ordinateur; micro: Micro };
   private torche: THREE.SpotLight; private appoint: THREE.PointLight; private ambiance: THREE.HemisphereLight; private rondes: THREE.PointLight[] = []; private temps = 0; private densite = 1.5; private lent = 0; private images = 0; private libre = true; private M: Modeles; private brouillard = new THREE.FogExp2(0x040708, .06); private vise = v(0, 0, -1); private pres = 0; private forceVue = 1; private brumeVue = 0;
   calme = false; luminosite = 1; lampe = true; marche = 0; cible: THREE.Vector3 | null = null; surTelephone: ((p: Pose | null) => void) | null = null;
   /** Lumière restante : elle baisse quand un son s'éteint. */ force = 1; /** Le Silence recouvre tout : de 0 à 1. */ brume = 0; /** Combien de gestes ont déjà éclairci la nuit : de 0 à 1. */ clarte = 0; /** Où l'on est : au collège la nuit, dans la cour au matin, ou devant le bureau. */ decor: "nuit" | "cour" | "bureau" = "nuit"; /** Le jour se lève derrière les vitres. */ jour = 0;
@@ -36,11 +36,11 @@ export class Monde {
   constructor(cadre: HTMLCanvasElement, M: Modeles) {
     preparerCouleurs(); this.M = M; const r = this.rendu = new THREE.WebGLRenderer({ canvas: cadre, antialias: true, alpha: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.autoClear = false;
     const s = this.scene; s.background = new THREE.Color(0x020304); s.fog = this.brouillard; const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); s.add(this.camera); this.main = new Main(M.main, s.environment);
-    this.lieu = batir(M); s.add(this.lieu.groupe); this.matin = batirMatin(M, this.lieu.solides); this.lieu.sources.push(...this.matin.sources); s.add(this.matin.groupe, this.matin.bureau); this.ep = { plan: new PlanClasse(), cadran: new Cadran(), salle: new PlanSalle(), digicode: new Digicode(), frise: new Frise(), ordi: new Ordinateur(), micro: new Micro() }; for (const e of Object.values(this.ep)) s.add(e.groupe);
+    this.lieu = batir(M); s.add(this.lieu.groupe); this.matin = batirMatin(M, this.lieu.solides); this.lieu.sources.push(...this.matin.sources); s.add(this.matin.groupe, this.matin.bureau); this.ep = { plan: new PlanClasse(), cadran: new Cadran(), salle: new PlanSalle(), terrain: new Terrain(), frise: new Frise(), ordi: new Ordinateur(), micro: new Micro() }; for (const e of Object.values(this.ep)) s.add(e.groupe);
     s.add(this.ambiance = new THREE.HemisphereLight(0x7f97a8, 0x1c2322, .2)); const t = this.torche = new THREE.SpotLight(0xe8f0ff, 40, 24, .52, 1, 1.35); t.castShadow = true; t.shadow.mapSize.set(1024, 1024); t.shadow.bias = -.0012; t.shadow.normalBias = .02; t.shadow.camera.near = .12; s.add(t, t.target); s.add(this.appoint = new THREE.PointLight(0xb9cbe6, .5, 3.4, 1.4)); for (let i = 0; i < 4; i++) { const p = new THREE.PointLight(0xffffff, 0, 9, 1.4); s.add(p); this.rondes.push(p); } this.lum = new Lumieres(s);
     /* Les papiers à lire */
     const feuille = (n: NomPapier, x: number, y: number, z: number, rx: number, ry: number, rz: number, fond = "page", l = .24, h = .33) => { const m: Feuille = new THREE.Mesh(new THREE.PlaneGeometry(l, h, 4, 5), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, alphaTest: .5, emissive: 0xffffff, emissiveIntensity: .1 })), p = m.geometry.getAttribute("position"); for (let i = 0; i < p.count; i++) p.setZ(i, (Math.sin(p.getX(i) * 14 + x) * Math.cos(p.getY(i) * 11 + z) + 1) * .005); m.geometry.computeVertexNormals(); m.position.set(x, y, z); m.rotation.set(rx, ry, rz, "YXZ"); m.receiveShadow = true; m.userData.fond = fond; s.add(m); this.papiers[n] = m; };
-    const haut = (n: string) => new THREE.Box3().setFromObject(M.meubles.get(n)!).max.y; feuille("mot", 0, .8, 0, -D, 0, .12, "page", .22, .28); feuille("liste", -12.75, 1.6, -36.585, 0, 0, -.02, "feuille", .5, .62); feuille("gardien", -19.15, 1.5, -23.015, 0, Math.PI, .04, "note", .42, .36); feuille("brouillons", 16.1, haut("table") + .008, -34.62, -D, 0, .2, "page", .34, .44); feuille("notice", 3.55, 1.068, -26.72, -D, Math.PI, -.12, "page", .26, .36);
+    const haut = (n: string) => new THREE.Box3().setFromObject(M.meubles.get(n)!).max.y; feuille("mot", 0, .8, 0, -D, 0, .12, "page", .22, .28); feuille("liste", -12.75, 1.6, -36.585, 0, 0, -.02, "feuille", .5, .62); feuille("gardien", -23, 1.5, -23.015, 0, Math.PI, .04, "note", .46, .42); feuille("brouillons", 16.1, haut("table") + .008, -34.62, -D, 0, .2, "page", .34, .44); feuille("notice", 3.55, 1.068, -26.72, -D, Math.PI, -.12, "page", .26, .36);
     { const p = this.lieu.manivelle; p.position.set(-22.6, .98, -19.16); s.add(p); } this.taille();
   }
   /** Les élèves, Noé, la CPE et le Silence. */
@@ -54,9 +54,8 @@ export class Monde {
     const nom = AVATARS[k]!, p = new Personne(await this.M.avatar(nom)); if (this.moi) this.moi.a.objet.removeFromParent(); this.moi = p; this.scene.add(p.a.objet); this.main.habiller(k); this.portraits.inconnu = await portrait(this.rendu, this.couleurs, this.M, nom, {}, 0, 0x2a3338); this.portraits.moi = await portrait(this.rendu, this.couleurs, this.M, nom, {}, 1, 0x9ed0c4); this.imageBD = await dessinerBD(this.rendu, this.couleurs, this.M, nom); this.taille();
   }
   installer(T: Tirage): void {
-    this.T = T; const L = this.lieu; for (const e of Object.values(this.ep)) if (!(e instanceof Digicode)) e.installer(T); this.ep.digicode.poserCode(T); this.ep.salle.change = (i, six) => { L.tables[i]!.six = six; }; L.tables.forEach((t, i) => { t.six = false; const la = i < T.cantine.tables, n = L.solides.indexOf(t.b); t.g.visible = la; if (la && n < 0) L.solides.push(t.b); if (!la && n >= 0) L.solides.splice(n, 1); });
+    this.T = T; const L = this.lieu; this.ep.salle.change = (i, n) => { L.tables[i]!.taille = n; }; for (const e of Object.values(this.ep)) e.installer(T); L.tables.forEach((t, i) => { const la = i < T.cantine.tables, n = L.solides.indexOf(t.b); t.g.visible = la; if (la && n < 0) L.solides.push(t.b); if (!la && n >= 0) L.solides.splice(n, 1); });
     for (const n of Object.keys(this.papiers) as NomPapier[]) this.ecrire(n); const [x, z] = TABLES[T.plan.vide - 1]!; this.papiers.mot!.position.set(x + .16, .775, z + .12); L.chaises.forEach((c, i) => { c.visible = i !== T.plan.vide - 1; });
-    L.score.material.map?.dispose(); L.score.material.map = toile(1032, 360, (c, l, h) => { c.fillStyle = "#070606"; c.fillRect(0, 0, l, h); peindreScore(c, T.score.code, 96, 62, 236); }); L.score.material.needsUpdate = true;
   }
   /** Le papier du décor porte son vrai texte. */
   private ecrire(n: NomPapier): void {
@@ -89,7 +88,7 @@ export class Monde {
   placerMuets(): void {
     const { classe, couloir, cantine, gymnase, hall } = this.muets, p = (q: Personne | undefined, x: number, z: number, cap: number, g = "idle", y = 0) => { if (!q) return; q.fige = true; q.regard = null; q.eveil = 0; q.poser(x, z, cap, y).geste(g); };
     p(classe[0], CHUTE[0] + 1.5, CHUTE[1] - .1, D); p(couloir[0], 1.05, casierNoe.z + 1.25, .35); p(couloir[1], .95, casierNoe.z - 1.35, Math.PI - .3); cantine.forEach((q, i) => { const [x, z] = REPAS[i >> 1]!; p(q, x + (i % 2 ? .38 : -.38), z + .62, Math.PI, "sit", ASSIS + .47); q.visible = (i >> 1) < (this.T?.cantine.tables ?? 6); });
-    gymnase.forEach((q, i) => { const r = i % 3; p(q, -33 + i * 1.55, -38.25 - r * .62 - .02, 0, "sit", ASSIS + .42 * (r + 1)); }); hall.forEach((q, i) => { const [x, z] = FOULE[i]!; p(q, x, z, Math.PI + ((i * 7) % 5 - 2) * .09); });
+    gymnase.forEach((q, i) => { const r = i % 3; p(q, -33 + i * 1.55, -38.25 - r * .62 - .02, 0, "sit", ASSIS + .42 * (r + 1)); }); this.temoins.forEach((q, i) => { const s = auSol(this.T.temoins.ou[i]!), c = auSol(this.T.temoins.cle); p(q, s.x, s.z, Math.atan2(s.x - c.x, s.z - c.z) + (i - 1) * .5); }); hall.forEach((q, i) => { const [x, z] = FOULE[i]!; p(q, x, z, Math.PI + ((i * 7) % 5 - 2) * .09); });
   }
 
   /* ── Gros plans ── */
@@ -124,6 +123,8 @@ export class Monde {
     const gens = this.muets; for (const n of ["classe", "couloir", "cantine", "gymnase", "hall"] as const) { const la = nuit ? vues.has(n) : dehors && n === "hall"; for (const p of gens[n]) { if (la) p.image(dt); else p.a.objet.visible = false; } } this.moi?.image(dt); this.noe?.image(dt); this.diallo?.image(dt); this.silence?.image(dt, c.position); if (this.silence && !nuit) this.silence.objet.visible = false;
     for (const e of Object.values(this.ep)) if (e.groupe.visible) e.image(dt); const pose = this.main.image(dt, this.marche, 1); this.matin.groupe.visible = dehors; this.matin.bureau.visible = this.decor === "bureau"; C.viser(c, this.rendu.domElement.width, h, nuit ? null : 1.1); this.rendu.clear(); this.rendu.render(this.scene, c); if (this.main.visible || this.main.k > 0) { C.viser(this.main.camera, 1, 1, Math.max(.45, C.generale)); this.rendu.clearDepth(); this.rendu.render(this.main.scene, this.main.camera); } this.surTelephone?.(pose);
   }
+  /** Les trois élèves debout sur le terrain. */
+  get temoins(): Personne[] { return this.muets.gymnase.slice(5, 8); }
   /** La pluie sur les vitres : elle s'arrête quand on ne l'entend plus. */
   pluie = 1;
   get casier() { return this.lieu.casiers[CASIER_NOE]!; } get solo(): THREE.Vector3 { return v(SEUL[0], .8, SEUL[1]); } get treuil(): THREE.Vector3 { return v(...TREUIL); }

@@ -1,4 +1,5 @@
 // Tout ce qui se dessine : le village peint, les personnages, les lueurs. PixiJS fait le travail.
+import {depot} from './depot.js';
 import {Ecran} from './ecran.js';import * as T from '../lib/bibliotheques.js';
 const V=`in vec2 aPosition;out vec2 vP;out vec2 vQ;uniform mat3 uProjectionMatrix;uniform mat3 uWorldTransformMatrix;uniform mat3 uTransformMatrix;uniform vec4 uRect;
 void main(){vQ=aPosition;vP=uRect.xy+aPosition*uRect.zw;gl_Position=vec4((uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(vP,1.)).xy,0.,1.);}`;
@@ -43,9 +44,9 @@ export class Peintre{
   X(x){return(x-this.K.ouest)*this.k}Y(y,z=0){return this.H-(y-this.K.sud+z)*this.s*this.k}
   profondeur(y){return(y-this.K.sud+3)/(this.K.nord-this.K.sud+3)*.98}
   // nuit = false : un lieu où il fait toujours jour, il n'a qu'une peinture.
-  static fichiers(nom,fin,[c,r],nuit=true){return['donnees',...(nuit?['nuit','aube']:['aube']).flatMap(q=>Array.from({length:c*r},(_,i)=>q+'_'+i+fin))].map(f=>`peintures/${nom}/${f}.webp`)}
+  static fichiers(nom,fin,[c,r],nuit=true){return['donnees',...(nuit?['nuit','aube']:['aube']).flatMap(q=>Array.from({length:c*r},(_,i)=>q+'_'+i+fin))].map(f=>depot(`peintures/${nom}/${f}.webp`))}
   detruire(){const S=this.monde.children.map(m=>m.shader).filter(s=>s?.resources);this.monde.destroy({children:true});for(const s of S)s.destroy();for(const u of Peintre.fichiers(this.nom,this.fin,this.T,this.nuit))T.Assets.unload(u)}
-  async fond(fin,avance){this.fin=fin;const Q=[this.nuit?'nuit':'aube','aube'],I=Array.from({length:this.T[0]*this.T[1]},(_,i)=>Q.map(q=>T.Assets.load({src:`peintures/${this.nom}/${q}_${i}${fin}.webp`,data:{autoGenerateMipmaps:true}}))),D=await T.Assets.load(`peintures/${this.nom}/donnees.webp`);D.source.autoGenerateMipmaps=false;this.donnees=D;this.fonds=[];const[c,r]=this.T,n=c*r;let f=0;
+  async fond(fin,avance){this.fin=fin;const Q=[this.nuit?'nuit':'aube','aube'],I=Array.from({length:this.T[0]*this.T[1]},(_,i)=>Q.map(q=>T.Assets.load({src:depot(`peintures/${this.nom}/${q}_${i}${fin}.webp`),data:{autoGenerateMipmaps:true}}))),D=await T.Assets.load(depot(`peintures/${this.nom}/donnees.webp`));D.source.autoGenerateMipmaps=false;this.donnees=D;this.fonds=[];const[c,r]=this.T,n=c*r;let f=0;
     await Promise.all(Array.from({length:n},async(_,i)=>{const[a,b]=await Promise.all(I[i].map(p=>p.then(t=>{avance(++f/n/2);return t})));
       const u=new T.UniformGroup({uRect:{value:new Float32Array([i%c*this.L/c,(i/c|0)*this.H/r,this.L/c,this.H/r]),type:'vec4<f32>'},uLanterne:{value:new Float32Array(3),type:'vec3<f32>'},uCarte:{value:new Float32Array([0,0,this.L,this.H]),type:'vec4<f32>'}});
       const m=new T.Mesh({geometry:this.geo,shader:new T.Shader({glProgram:this.pFond,resources:{com:this.com,loc:u,uNuit:a.source,sNuit:a.source.style,uAube:b.source,uDonnees:D.source}})});m.zIndex=0;m.u=u.uniforms;this.monde.addChild(m);this.fonds.push(m)}))}

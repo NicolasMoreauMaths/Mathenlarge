@@ -66,6 +66,7 @@ export function validateContent(raw: RawContent): { content: Content | null; she
       seen.add(s.id);
       if (s.scenario_id && known(scenarioById, s.scenario_id, "scénario", error, s.id) && (s.day ?? 1) > scenarioById.get(s.scenario_id)!.duration_days) error(s.id, "ce jour n'existe pas dans le scénario");
       if ((s.day == null) === (s.after == null)) error(s.id, "il faut un jour (day), ou une étape du chemin (after)");
+      if (s.replaces != null) { const from = scenarioById.get(s.scenario_id ?? "")?.prologue?.guide_from, old = guide.steps.find((x) => x.id === s.replaces); if (!from || old?.scenario_id !== from) error(s.id, `replaces : « ${s.replaces} » n'est pas un conseil du kiosque repris`); else if (old.day !== s.day || old.moment !== s.moment) error(s.id, "un conseil remplace un conseil du même jour, au même moment"); }
       if (s.after && !scenarioById.get(s.scenario_id ?? "")?.path?.steps.some((x) => x.id === s.after)) error(s.id, `« ${s.after} » n'est pas une étape de ce chemin`);
       if ((s.target === "item") !== (s.recipe_id != null)) error(s.id, "recipe_id va avec target = item");
       if (s.lock && s.until.type !== "next" && s.target === "none") error(s.id, "une étape qui bloque l'écran doit montrer où faire le geste");
@@ -90,7 +91,12 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     }
     for (const i of ingredients) if (!recipes.some((r) => r.stock_ingredients.some((q) => q.ingredient_id === i.id))) report("warning", "ingredients.json")(i.id, "aucune recette ne l'utilise");
   }
-  for (const x of decor.items) if (x.unlock_id) known(achievementById, x.unlock_id, "succès", report("error", "decor.json"), x.id);
+  for (const x of decor.items) {
+    const error = report("error", "decor.json");
+    if (x.legacy_unlock_id) known(achievementById, x.legacy_unlock_id, "succès", error, x.id);
+    for (const e of [x.effect, ...x.more_effects]) if (Math.sign(e.value) !== GOOD_SIGN[e.type]) error(x.id, `${e.type} ${e.value} serait une dégradation`);
+    if (!x.price) error(x.id, "un objet a un prix");
+  }
   { // Équipe
     const error = report("error", "staff.json");
     for (const p of staff) p.levels.forEach((l, k) => {
@@ -160,7 +166,16 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     }
   }
   for (const { file, scenario: s } of scenarios) for (const p of s.packs) known(shelf.ingredients, p.ingredient_id, "ingrédient", report("error", file), "packs");
-  if (scenarios.filter((x) => x.scenario.prologue).length > 1) report("error", "scenarios/")("prologue", "un seul scénario peut ouvrir le jeu");
+  { // Chaque café commence par son kiosque, et chaque kiosque mène à un café
+    const error = report("error", "scenarios/"), kiosks = scenarios.map((x) => x.scenario).filter((s) => s.prologue);
+    for (const k of kiosks) {
+      const to = scenarioById.get(k.prologue!.leads_to), from = k.prologue!.guide_from;
+      if (!to || to.prologue) error(k.id, `leads_to : « ${k.prologue!.leads_to} » n'est pas un café`);
+      if (k.place !== "kiosque") error(k.id, "un kiosque se joue au kiosque");
+      if (from != null && (!scenarioById.get(from)?.prologue || scenarioById.get(from)!.prologue!.guide_from != null || from === k.id)) error(k.id, `guide_from : « ${from} » n'est pas un kiosque avec ses propres conseils`);
+    }
+    for (const { scenario: s } of scenarios) if (!s.prologue && kiosks.filter((k) => k.prologue!.leads_to === s.id).length !== 1) error(s.id, "il faut un kiosque, et un seul, pour commencer cette histoire");
+  }
   for (const { scenario: s } of scenarios) if (s.prologue) for (const l of [...s.prologue.welcome, ...s.prologue.farewell]) if (l.who !== "narrateur" && known(people, l.who, "personnage", report("error", "scenarios/"), s.id) && !people.get(l.who)!.moods.includes(l.mood)) report("error", "scenarios/")(s.id, `${l.who} n'a pas de visage « ${l.mood} »`);
 
   const catalogOk = !problems.some((p) => p.level === "error");

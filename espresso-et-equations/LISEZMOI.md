@@ -1,7 +1,7 @@
 # Espresso & Équations
 
 Jeu de gestion d'un café (6e/5e, 4e, 3e). L'élève fixe ses prix, commande ses ingrédients et choisit ses
-travaux, engage une équipe et décore son café ; les audits lui posent des questions sur les comptes de *sa* partie. Pas de mode enseignant.
+travaux, engage une équipe et décore son café ; le comptable lui pose des questions sur les comptes de *sa* partie. Pas de mode enseignant.
 
 Le jeu publié est `index.html` (code, styles, polices et données réunis), avec `images/`, `sons/`, `sw.js`, `icons/` et
 `manifest.webmanifest`. **`index.html`, `sw.js` et le manifeste sont construits : ne pas les modifier à la main.**
@@ -27,24 +27,44 @@ npm run check                  # validation + typage + tests
 | `upgrades.json` | améliorations et agrandissements (terrasse, grande salle) |
 | `staff.json` | employés : poste, salaire, effets de chaque niveau, tâche qu'ils savent faire seuls |
 | `story.json` | rencontres : personnages, fils rouges, scènes, choix, conséquences et fins |
-| `decor.json` | nom du café, sols, murs, comptoirs, mobilier, objets et ce qui les débloque |
+| `decor.json` | nom du café, sols, murs, comptoirs, mobilier (gratuits) et objets : prix (`price`) et bonus permanents (`effect`, `more_effects`) |
 | `radio.json` | stations : nom, style, fichier de `sons/radio/`, crédit |
 | `events.json` | évènements (météo, pannes, pénurie…) |
-| `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications |
+| `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications. `calculator: false` : calcul mental ou posé, sans calculatrice |
 | `achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
 | `glossary.json` | lexique : chaque mot de spécialité, avec un exemple |
-| `guide.json` | conseils de Tante Odette : le jour (`day`) ou l'étape du chemin (`after`), ce qu'ils montrent et le geste attendu (`until`). `lock` : le reste de l'écran attend ce geste |
+| `guide.json` | conseils de Tante Odette : le jour (`day`) ou l'étape du chemin (`after`), ce qu'ils montrent et le geste attendu (`until`). `replaces` : conseil propre à un kiosque, à la place du conseil commun. `lock` : le reste de l'écran attend ce geste |
 | `rules.json` | réglages communs : limites de prix, hasard, réputation, fréquence des audits |
-| `scenarios/` | un fichier par scénario : durée, caisse, coûts fixes, affluence, élasticité, rangs, et le chemin (`path`) qui ouvre la carte et les outils. `scenario-00-kiosque.json` est le tout début |
+| `scenarios/` | un fichier par scénario : durée, caisse, coûts fixes, affluence, élasticité, rangs, et le chemin (`path`) qui ouvre la carte et les outils. `scenario-00` et `05` à `07` sont les kiosques, un par histoire |
 
 Chaque champ est expliqué dans `src/schemas/`. Les sommes sont en euros (`2.5` = 2,50 €), les évolutions en
 pour cent (`-20` = baisse de 20 %).
 
 ## Le kiosque et le chemin
 
-Une nouvelle partie commence par cinq petites journées au kiosque (`prologue` dans son scénario), communes à toutes les classes.
-Chaque matin apporte une seule nouveauté. Les cafés restent fermés jusque-là ; ce que le kiosque a rapporté s'ajoute à la caisse du
-premier café. Il ne donne ni rang ni succès. On peut y revenir à tout moment depuis l'écran titre : le café en cours attend à côté, et le tuto recommence.
+Chaque histoire commence par cinq petites journées dans son kiosque, obligatoires : `prologue.leads_to` dit à quel café il mène, et
+`guide_from` quel kiosque lui prête ses conseils. Chacun travaille une notion de la classe : 6e/5e la marge, 4e le taux de marge et une hausse
+en pour cent, 3e la fonction affine, grand café le coût fixe et le seuil. Ce que le kiosque a rapporté s'ajoute à la caisse du café.
+Il ne donne ni rang ni succès. Un conseil déjà lu dans une autre histoire n'est pas répété. « Recommencer » repasse par le kiosque.
+
+Plusieurs histoires peuvent être en cours : une dans `run`, les autres dans `aside` (`session.ts` les échange). Succès, rencontres lues,
+déco et réglages sont communs et rangés une seule fois.
+
+**Anciennes sauvegardes** (avant `format: 2`, voir `storage.ts`) : un café commencé continue ; un kiosque commencé devient celui du café du quartier ;
+un kiosque fini vaut pour le premier café choisi, ensuite chaque histoire a le sien. Les objets reçus restent, avec leur bonus.
+
+## La déco
+
+Un objet se paie avec la caisse, une seule fois, et sert dans tous les cafés (`cafe.owned`). Son bonus compte tant qu'il est installé
+(`cafe.items`, recopié dans `run.decor`), jamais au kiosque. Le coût est compté comme des travaux dans le bénéfice net.
+
+- **Prix** : `price` est réglé pour le café du quartier ; ailleurs, il est multiplié par `decor_price_percent` (scénario). Acheté tôt, un objet se
+  rembourse en 4 à 7 jours environ. Un seul objet livré par matin (`rules.decor.per_day`) : le choix est l'ordre d'achat.
+- **À l'écran** : une estimation par jour (`decorEstimate`), jamais le nombre de jours pour se rembourser : c'est la question posée à l'élève.
+- **Fiche** : `run.decor_log` note chaque soir ce qu'un objet a coûté et rapporté (ce que la journée aurait rapporté de moins sans lui).
+- **Rang** : le gain net de la déco compte jusqu'à `rules.decor.rank_cap_percent` % du bénéfice demandé pour le S. L'argent, lui, reste en caisse.
+
+## Le chemin de chaque café
 
 Chaque café ouvre ensuite sa carte et ses outils par étapes (`path.steps`) : un objectif (`goal`) à atteindre, puis une récompense
 (`reward` : articles, outils, clients). Au plus tard à `latest_day`, la tante l'ouvre quand même : personne ne reste bloqué. Outils :
@@ -60,8 +80,8 @@ Une partie commencée avant l'arrivée du chemin garde tout ouvert, avec les rè
 - **Choix de l'article** : selon `appeal_weight` et l'élasticité de sa catégorie. Un client achète un article.
 - **File** : chaque créneau dure un temps donné ; quand le temps de préparation le dépasse (plus
   `patience_minutes`), les clients suivants repartent.
-- **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes − salaires.
-- **Bénéfice net du scénario** (celui du rang) = bénéfices des journées + primes d'audit − travaux et formations ± rencontres.
+- **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes − salaires + pourboires.
+- **Bénéfice net du scénario** = bénéfices des journées + primes d'audit − travaux, formations et déco ± rencontres. Pour le rang, le gain de la déco est plafonné.
 - **Article manquant** : le client en choisit un autre une fois sur deux (`switch_percent`), sinon il repart.
 - **Remise, prix en ,90** : l'article attire un peu plus, à hauteur de sa popularité.
 - **Taux de marge** = marge ÷ prix de **vente** (et non ÷ coût d'achat), pour rester entre 0 et 100 %.
@@ -125,7 +145,8 @@ doit obtenir A, l'« expert » S, et l'« absent » C.
 
 | Fichier | Rôle |
 |---|---|
-| `app.ts` | le fil : titre, matin, service, ticket du soir, audit, bilan |
+| `app.ts` | le fil : titre, matin, service, ticket du soir, audit, bilan. La vitesse n'est rangée que dans `settings.pace` ; la pause (`stage.pause`) est distincte de l'arrêt dû à une fenêtre (`stage.hold`) |
+| `calculator.ts` | la calculatrice du comptable, posée sur la salle à côté de la fiche |
 | `title.ts`, `morning.ts`, `reports.ts`, `dialogs.ts` | les écrans et les fenêtres |
 | `team.ts`, `decor.ts` | les panneaux Équipe et Déco |
 | `story.ts` | les scènes : portrait, répliques, choix |

@@ -37,7 +37,7 @@ function math(tex: string, output: "html" | "htmlAndMathml"): HTMLElement {
 /** Un signe entre deux petits morceaux de calcul : « 3 + 9 », « 7x = 21 ». */
 const CALC = /(?<=(?:^|[\s\u00a0(«])[^\s\u00a0]{1,7}) ([=+−×÷<>≠≈]) (?=[^\s\u00a0]{1,7}(?:[\s\u00a0]|$))/g;
 /** Espaces insécables : « 15 cm » et la ponctuation double ne se coupent pas en fin de ligne. */
-export const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(CALC, "\u00a0$1\u00a0");
+export const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(CALC, "\u00a0$1\u00a0");
 
 /** Énoncé ou explication : texte avec des maths entre $…$. */
 export const rich = (text: string): Child[] => splitRich(text).map((p) => {

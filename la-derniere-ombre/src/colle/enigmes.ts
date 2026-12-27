@@ -42,21 +42,29 @@ export function suites(n: NomCache): Suite[] {
   return [2, 3, 4, 5].flatMap((a) => SEUILS.map((seuil): Suite => ({ g: "grandit", a, seuil })));
 }
 const claire = (s: Suite) => { const d = debut(s); return s.g === "moins" ? d[3]! > 0 : d[3]! < s.seuil && nombre(s, 3 + arrivee(s)) < 500; };
+/** Même avec une règle fausse, l'élève n'a pas trop de nombres à écrire dans son carnet. */
+const court = (s: Suite, n: number) => (piege(s) ?? 0) <= n;
 /** La première fois, on tombe toujours dans la même forme de piège que dans le scénario. a : le premier nombre de la première cachette, repris à la troisième. */
 export function tirerCache(h: Hasard, n: NomCache, a = 3): Cache {
-  const N = n === 1 ? 3 : n === 2 ? 4 : 5, l = suites(n).filter((s) => claire(s) && arrivee(s) === N && (n === 1 || n === 2 || s.a === a) && (n !== 1 || s.a > 1));
+  const N = n === 1 ? 3 : n === 2 ? 4 : 5, l = suites(n).filter((s) => claire(s) && arrivee(s) === N && (n === 1 || n === 2 || s.a === a) && (n !== 1 || s.a > 1) && court(s, 8));
   return { suite: parmi(h, l), fermee: 4 };
 }
 /** Il t'a vu : la cachette est barrée, une autre s'ouvre, et les nombres changent. La bonne cachette change aussi. */
 export function autreCache(h: Hasard, n: NomCache, avant: Cache, barree: number): Cache {
-  const juste = bonne(n, avant), l = suites(n).filter((s) => { if (!claire(s) || JSON.stringify(s) === JSON.stringify(avant.suite)) return false; const N = arrivee(s), c = { suite: s, fermee: barree }; if (N < 3 || N > 6) return false; const b = bonne(n, c); return b >= 0 && b !== juste && ouvertes(n, c).some((i) => COUTS[n][i]! >= N); });
-  return { suite: parmi(h, l), fermee: barree };
+  const juste = bonne(n, avant), l = suites(n).filter((s) => { if (!claire(s) || JSON.stringify(s) === JSON.stringify(avant.suite)) return false; const N = arrivee(s), c = { suite: s, fermee: barree }; if (N < 3 || N > 6) return false; const b = bonne(n, c); return b >= 0 && b !== juste && ouvertes(n, c).some((i) => COUTS[n][i]! >= N); }), brefs = l.filter((s) => court(s, 10));
+  return { suite: parmi(h, brefs.length ? brefs : l), fermee: barree };
 }
+
+/* ── Ce que l'élève écrit dans son carnet : les nombres suivants, jusqu'à ce qu'il arrive ── */
+export const arrive = (s: Suite, x: number | undefined) => x !== undefined && fini(s, x);
+/** Le premier de ses nombres que l'élève n'avait pas prévu, ou −1 si tout est juste. */
+export const premierFaux = (s: Suite, mes: readonly number[]) => { const n = arrivee(s); for (let i = 0; i < n; i++) if (mes[i] !== nombre(s, 4 + i)) return i; return -1; };
 
 /* ── « 1, 2, 3, soleil » : il compte à voix haute, et il se retourne sur les nombres premiers ── */
 export const premier = (n: number) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
-/** Par où il commence. Il n'y a jamais deux nombres premiers de suite, et l'on croise de faux amis : 9, 15, 21, 39, 51… */
+/** Il compte de deux en deux, à partir du nombre impair qui suit celui-ci : jamais premier, et l'on croise de faux amis (9, 21, 39, 51…). S'il comptait un par un, il suffirait d'avancer sur les nombres pairs. */
 export const DEPARTS_SOLEIL = [8, 14, 20, 24, 32, 48] as const;
+export const premierSoleil = (t: { soleil: number }) => t.soleil + 1; export const suivantSoleil = (n: number, t: { soleil: number }) => (n >= 97 ? premierSoleil(t) : n + 2);
 export const departSoleil = (h: Hasard) => parmi(h, DEPARTS_SOLEIL);
 
 /* ── 3. Les neuf trousses : une seule est plus lourde, deux pesées ── */
@@ -69,6 +77,9 @@ export const restent = (l: readonly { g: readonly number[]; d: readonly number[]
 export const COULEURS_J = ["rouge", "bleu", "jaune", "vert", "violet"] as const; export type Couleur = (typeof COULEURS_J)[number];
 export interface Sac { jetons: { c: Couleur; n: number }[] }
 export const assez = (s: Sac) => s.jetons.length + 1;
+const sacDe = (h: Hasard, nb: number): Sac => { const n = melanger(h, [5, 6, 7, 8, 9]).slice(0, nb).sort((a, b) => b - a); return { jetons: COULEURS_J.slice(0, nb).map((c, i) => ({ c, n: n[i]! })) }; };
+/** Après une erreur, il remplit le sac autrement, avec un autre nombre de couleurs : essayer 2, puis 3, puis 4 ne mène à rien. */
+export const autreSac = (h: Hasard, avant: Sac): Sac => sacDe(h, parmi(h, [3, 4, 5].filter((n) => n !== avant.jetons.length)));
 /** Ce qui sort du sac : si l'on n'en prend pas assez, on n'a justement pas de chance. */
 export function piocher(h: Hasard, s: Sac, n: number): Couleur[] { const c = melanger(h, s.jetons.map((j) => j.c)); return Array.from({ length: n }, (_, i) => c[i % c.length]!); }
 
@@ -80,16 +91,21 @@ export function repondre(essais: readonly number[]): { r: Reponse[]; bas: number
   for (const x of essais) { if (x < bas) { r.push("grand"); continue; } if (x > haut) { r.push("petit"); continue; } if (bas === haut) { r.push("juste"); continue; } if (haut - x >= x - bas) { r.push("grand"); bas = x + 1; } else { r.push("petit"); haut = x - 1; } } return { r, bas, haut };
 }
 
-/* ── 8. Le duel des craies : 21 craies, on en prend 1, 2 ou 3, la dernière gagne ── */
-export const CRAIES = 21;
+/** Après sept essais : combien de nombres restaient possibles, et l'essai qui en a éliminé le moins. */
+export function bilanEssais(l: readonly number[]): { bas: number; haut: number; pire: number; elimines: number } { const { bas, haut } = repondre(l); let pire = l[0]!, elimines = 1e9; l.forEach((x, i) => { const a = repondre(l.slice(0, i)), b = repondre(l.slice(0, i + 1)), k = a.haut - a.bas - b.haut + b.bas; if (k < elimines) { elimines = k; pire = x; } }); return { bas, haut, pire, elimines }; }
+
+/* ── 8. Le duel des craies : on en prend 1, 2 ou 3, la dernière gagne. Trois manches : avec peu de craies, on voit ce qui fait gagner ── */
+export const CRAIES = 21, MANCHES = [6, 11, CRAIES] as const;
 /** Son coup : parfait dès qu'il le peut. Sinon il gagne du temps. */
 export const coup = (h: Hasard, reste: number) => (reste % 4 ? reste % 4 : Math.min(reste, entier(h, 1, 3)));
 
-/* ── 9. À toi de compter : atteindre 100 exactement au quatrième coup ── */
-export const CENT = 100, COUPS = 4;
+/* ── 9. À toi de compter : tomber pile sur 100 au quatrième coup, donc départ + 4 × pas = 100 ── */
+export const CENT = 100, COUPS = 4, DEPARTS_COMPTE = [8, 12, 16, 20, 24, 28, 32] as const;
 export interface Compte { depart: number }
-export const compteDe = (c: Compte, k: number) => { const r = [c.depart]; while (r.at(-1)! < CENT && r.length < 13) r.push(r.at(-1)! + k); return r; };
-export const reussit = (c: Compte, k: number) => k > 0 && compteDe(c, k).length === COUPS + 1;
+/** Une partie commencée avant le 27/12/2026 peut partir de 3, 5, 6 ou 7 : on prend le multiple de 4 le plus proche. */
+export const departCompte = (c: Compte) => Math.max(4, Math.round(c.depart / 4) * 4);
+export const compteDe = (c: Compte, k: number) => Array.from({ length: COUPS + 1 }, (_, i) => departCompte(c) + i * k);
+export const reussit = (c: Compte, k: number) => k > 0 && compteDe(c, k).at(-1) === CENT;
 export const solutions = (c: Compte) => Array.from({ length: 99 }, (_, i) => i + 1).filter((k) => reussit(c, k));
 
 /* ── 9 bis. Trois mots, dont un seul est faux ── */
@@ -106,12 +122,12 @@ export const TRIOS: readonly Mot[][] = (() => { const r: Mot[][] = []; for (let 
 /* ── Tout tirer, et vérifier une partie gardée ── */
 export interface Tirage { fin: number; caches: Record<NomCache, Cache>; lourde: number; sac: Sac; compte: Compte; mots: Mot[]; soleil: number }
 export function tirer(h: Hasard = Math.random): Tirage {
-  const c1 = tirerCache(h, 1), nb = entier(h, 4, 5), n = melanger(h, [5, 6, 7, 8, 9]).slice(0, nb).sort((a, b) => b - a), couleurs = [...COULEURS_J].slice(0, nb);
-  return { fin: parmi(h, FINS), caches: { 1: c1, 2: tirerCache(h, 2), 3: tirerCache(h, 3, c1.suite.a) }, lourde: entier(h, 0, 8), sac: { jetons: couleurs.map((c, i) => ({ c, n: n[i]! })) }, compte: { depart: entier(h, 3, 8) }, mots: melanger(h, parmi(h, TRIOS)), soleil: departSoleil(h) };
+  const c1 = tirerCache(h, 1);
+  return { fin: parmi(h, FINS), caches: { 1: c1, 2: tirerCache(h, 2), 3: tirerCache(h, 3, c1.suite.a) }, lourde: entier(h, 0, 8), sac: sacDe(h, entier(h, 4, 5)), compte: { depart: parmi(h, DEPARTS_COMPTE) }, mots: melanger(h, parmi(h, TRIOS)), soleil: departSoleil(h) };
 }
 export function tirageValide(x: unknown): x is Tirage {
   try {
     const t = x as Tirage; const cache = (n: NomCache) => { const c = t.caches[n]; return suites(n).some((s) => JSON.stringify(s) === JSON.stringify(c.suite)) && c.fermee >= 0 && c.fermee < 5 && bonne(n, c) >= 0; };
-    return (FINS as readonly number[]).includes(t.fin) && cache(1) && cache(2) && cache(3) && Number.isInteger(t.lourde) && t.lourde >= 0 && t.lourde < 9 && t.sac.jetons.length >= 4 && t.sac.jetons.length <= 5 && t.sac.jetons.every((j) => COULEURS_J.includes(j.c) && j.n >= 2) && solutions(t.compte).length > 1 && motsBons(t.mots) && (DEPARTS_SOLEIL as readonly number[]).includes(t.soleil);
+    return (FINS as readonly number[]).includes(t.fin) && cache(1) && cache(2) && cache(3) && Number.isInteger(t.lourde) && t.lourde >= 0 && t.lourde < 9 && t.sac.jetons.length >= 3 && t.sac.jetons.length <= 5 && t.sac.jetons.every((j) => COULEURS_J.includes(j.c) && j.n >= 2) && solutions(t.compte).length === 1 && motsBons(t.mots) && (DEPARTS_SOLEIL as readonly number[]).includes(t.soleil);
   } catch { return false; }
 }

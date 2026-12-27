@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Tampons de Cordée</title>
+<body style="margin:0;background:#f3e7c9;font-family:sans-serif">
+<script>
+// Dessine les tampons du passeport de Cordée : encre d'une seule couleur, grain de tampon encreur.
+// Cette page est ouverte par tampons.mjs (voir ce fichier), qui lui donne la police et enregistre les images.
+// Motifs repris des cartes du jeu (edelweiss, boussole, soleil, flocon, étoile) ; police du jeu (Lilita One).
+const T = 400, SORTIE = 256, C = T / 2;
+const TAU = Math.PI * 2;
+
+/* ── hasard reproductible ── */
+function alea(graine) { let a = graine >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function toile() { const c = document.createElement("canvas"); c.width = c.height = T; const x = c.getContext("2d"); x.translate(C, C); x.lineJoin = "round"; x.lineCap = "round"; return [c, x]; }
+const trou = (x, f) => { x.save(); x.globalCompositeOperation = "destination-out"; f(); x.restore(); };
+function anneau(x, r, ep) { x.beginPath(); x.arc(0, 0, r, 0, TAU); x.lineWidth = ep; x.stroke(); }
+function disque(x, r) { x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); }
+/** Texte posé sur un cercle ; haut : lisible en haut du tampon, sinon en bas */
+function texteRond(x, texte, r, taille, haut = true, espace = 0.06) {
+  x.save(); x.font = `${taille}px "Lilita One"`; x.textAlign = "center"; x.textBaseline = "middle";
+  const lettres = [...texte], larg = lettres.map((l) => x.measureText(l).width + taille * espace), total = larg.reduce((a, b) => a + b, 0);
+  let a = -total / 2 / r;
+  for (let i = 0; i < lettres.length; i++) {
+    const m = a + larg[i] / 2 / r;
+    x.save();
+    if (haut) { x.rotate(m); x.translate(0, -r); } else { x.rotate(-m); x.translate(0, r); }
+    x.fillText(lettres[i], 0, 0); x.restore();
+    a += larg[i] / r;
+  }
+  x.restore();
+}
+function etoile5(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; x.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); } x.closePath(); x.fill(); }
+
+/* ── Les motifs : autour d'un médaillon vide de rayon rd, pointes jusqu'à rt ── */
+const MOTIFS = {
+  edelweiss(x, rd, rt) {
+    for (let i = 0; i < 16; i++) {
+      const long = i % 2 === 0, r1 = long ? rt : rd + (rt - rd) * 0.7, l = long ? 0.24 : 0.17;
+      x.save(); x.rotate(i * TAU / 16);
+      x.beginPath(); x.moveTo(0, -rd + 6);
+      x.bezierCurveTo(rd * l * 2.1, -rd - (r1 - rd) * 0.35, rd * l * 1.5, -rd - (r1 - rd) * 0.8, 0, -r1);
+      x.bezierCurveTo(-rd * l * 1.5, -rd - (r1 - rd) * 0.8, -rd * l * 2.1, -rd - (r1 - rd) * 0.35, 0, -rd + 6);
+      x.fill();
+      trou(x, () => { x.lineWidth = long ? 4.5 : 3.5; x.beginPath(); x.moveTo(0, -rd - 6); x.lineTo(0, -r1 + (r1 - rd) * 0.3); x.stroke(); });
+      x.restore();
+    }
+    // les pétales se touchent : un liseré les sépare
+    trou(x, () => { x.lineWidth = 3.5; for (let i = 0; i < 16; i++) { x.save(); x.rotate((i + 0.5) * TAU / 16); x.beginPath(); x.moveTo(0, -rd); x.lineTo(0, -rd - (rt - rd) * 0.42); x.stroke(); x.restore(); } });
+  },
+  boussole(x, rd, rt) {
+    const pointe = (angle, r1, demi) => {
+      x.save(); x.rotate(angle);
+      x.beginPath(); x.moveTo(0, -r1); x.lineTo(demi, -rd * 0.9); x.lineTo(-demi, -rd * 0.9); x.closePath(); x.fill();
+      // une moitié évidée, comme sur une rose des vents
+      trou(x, () => { x.beginPath(); x.moveTo(5, -r1 + (r1 - rd) * 0.2); x.lineTo(demi - 7, -rd - 2); x.lineTo(5, -rd - 2); x.closePath(); x.fill(); });
+      x.restore();
+    };
+    for (let i = 0; i < 4; i++) pointe(Math.PI / 4 + i * TAU / 4, rd + (rt - rd) * 0.58, rd * 0.34);
+    // le cercle gradué
+    const rg = rd + (rt - rd) * 0.42;
+    x.save(); x.lineWidth = 3.5;
+    trou(x, () => { x.lineWidth = 12; x.beginPath(); x.arc(0, 0, rg, 0, TAU); x.stroke(); });
+    x.beginPath(); x.arc(0, 0, rg, 0, TAU); x.stroke();
+    for (let i = 0; i < 48; i++) { x.save(); x.rotate(i * TAU / 48); x.beginPath(); x.moveTo(0, -rg); x.lineTo(0, -rg - (i % 4 ? 7 : 12)); x.stroke(); x.restore(); }
+    x.restore();
+    for (let i = 0; i < 4; i++) {
+      x.save(); x.rotate(i * TAU / 4); trou(x, () => { x.beginPath(); x.moveTo(0, -rt - 5); x.lineTo(rd * 0.36 + 5, -rd * 0.9); x.lineTo(-rd * 0.36 - 5, -rd * 0.9); x.closePath(); x.fill(); }); x.restore();
+      pointe(i * TAU / 4, rt, rd * 0.36);
+    }
+  },
+  soleil(x, rd, rt) {
+    for (let i = 0; i < 12; i++) {
+      x.save(); x.rotate(i * TAU / 12);
+      const d = rd * 0.27;
+      // une flamme qui ondule
+      x.beginPath(); x.moveTo(-d, -rd + 4);
+      x.bezierCurveTo(-d * 1.5, -rd - (rt - rd) * 0.5, d * 0.9, -rd - (rt - rd) * 0.55, d * 0.35, -rt);
+      x.bezierCurveTo(d * 2.1, -rd - (rt - rd) * 0.6, d * 0.7, -rd - (rt - rd) * 0.3, d, -rd + 4);
+      x.closePath(); x.fill();
+      x.rotate(TAU / 24);
+      x.beginPath(); x.moveTo(-d * 0.6, -rd); x.lineTo(0, -rd - (rt - rd) * 0.62); x.lineTo(d * 0.6, -rd); x.closePath(); x.fill();
+      x.restore();
+    }
+  },
+  flocon(x, rd, rt) {
+    x.save(); x.lineWidth = Math.max(9, (rt - rd) * 0.19);
+    for (let i = 0; i < 6; i++) {
+      x.save(); x.rotate(i * TAU / 6);
+      const l = rt - rd, tip = -rt + 8;
+      x.beginPath(); x.moveTo(0, -rd); x.lineTo(0, tip); x.stroke();
+      for (const [p, b] of [[0.42, 0.34], [0.72, 0.24]]) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(0, -rd - l * p); x.lineTo(s * l * b * 1.25, -rd - l * p - l * b); x.stroke(); }
+      // petit losange entre deux branches
+      x.rotate(TAU / 12); x.beginPath(); x.moveTo(0, -rd - l * 0.36); x.lineTo(l * 0.11, -rd - 2); x.lineTo(-l * 0.11, -rd - 2); x.closePath(); x.fill();
+      x.restore();
+    }
+    x.restore();
+  },
+  etoile(x, rd, rt) {
+    // cinq grands pétales ronds et cinq pointes, comme sur les cartes à étoile
+    for (let i = 0; i < 5; i++) {
+      x.save(); x.rotate(i * TAU / 5);
+      const l = rt - rd, d = rd * 0.52;
+      x.beginPath(); x.moveTo(-d * 0.7, -rd + 8);
+      x.bezierCurveTo(-d * 1.55, -rd - l * 0.55, -d * 0.6, -rd - l * 0.85, 0, -rt);
+      x.bezierCurveTo(d * 0.6, -rd - l * 0.85, d * 1.55, -rd - l * 0.55, d * 0.7, -rd + 8);
+      x.closePath(); x.fill();
+      trou(x, () => { x.lineWidth = 4; x.beginPath(); x.moveTo(0, -rd - 8); x.quadraticCurveTo(d * 0.25, -rd - l * 0.45, 0, -rd - l * 0.72); x.stroke(); });
+      x.rotate(TAU / 10);
+      x.beginPath(); x.moveTo(-d * 0.42, -rd); x.lineTo(0, -rd - l * 0.6); x.lineTo(d * 0.42, -rd); x.closePath(); x.fill();
+      x.restore();
+    }
+  },
+};
+function medaillon(x, rd) { trou(x, () => disque(x, rd + 5)); anneau(x, rd, 9); }
+
+/** Un tampon du jour. grand : avec son nom écrit autour */
+function tamponJour(motif, nom, grand) {
+  const [c, x] = toile();
+  if (grand) {
+    MOTIFS[motif](x, 70, 128); medaillon(x, 70);
+    anneau(x, 191, 8); anneau(x, 140, 3);
+    texteRond(x, nom, 164, 31, true);
+    texteRond(x, "DÉFI DU JOUR", 165, 27, false, 0.1);
+    for (const s of [-1, 1]) etoile5(x, s * 164 * Math.cos(0.12), 164 * Math.sin(0.12), 10);
+  } else {
+    MOTIFS[motif](x, 92, 172); medaillon(x, 92);
+    anneau(x, 191, 9);
+  }
+  return c;
+}
+
+/** Un tampon de sommet : des montagnes autour du motif, et une étoile pleine par mention gagnée (sur quatre) */
+function tamponSommet(motif, nom, grand, mentions) {
+  const [c, x] = toile(), rd = grand ? 60 : 84, rt = grand ? 106 : 136, bord = grand ? 140 : 192;
+  // la couronne de sommets, enneigés
+  const n = grand ? 14 : 12, bas = grand ? 113 : 144, haut = grand ? 136 : 184;
+  if (!grand) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.235, demi = 0.118;
+      x.beginPath(); x.moveTo(bas * Math.cos(a - demi), bas * Math.sin(a - demi)); x.lineTo(haut * Math.cos(a), haut * Math.sin(a)); x.lineTo(bas * Math.cos(a + demi), bas * Math.sin(a + demi)); x.closePath(); x.fill();
+      trou(x, () => { const p = haut - 13; x.lineWidth = 4; x.beginPath(); x.moveTo((p - 5) * Math.cos(a - 0.05), (p - 5) * Math.sin(a - 0.05)); x.lineTo((p + 1) * Math.cos(a - 0.012), (p + 1) * Math.sin(a - 0.012)); x.lineTo((p - 6) * Math.cos(a + 0.012), (p - 6) * Math.sin(a + 0.012)); x.lineTo((p - 1) * Math.cos(a + 0.05), (p - 1) * Math.sin(a + 0.05)); x.stroke(); });
+    }
+  }
+  MOTIFS[motif](x, rd, rt); medaillon(x, rd);
+  anneau(x, 191, 9); anneau(x, bord - (grand ? 0 : 55), 3.5);
+  const re = 164, taille = grand ? 17 : 21, pas = grand ? 0.25 : 0.29;
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 2 - (i - 1.5) * pas, cx = re * Math.cos(a), cy = re * Math.sin(a);
+    etoile5(x, cx, cy, taille);
+    if (i >= mentions) trou(x, () => etoile5(x, cx, cy, taille * 0.62));
+  }
+  if (grand) texteRond(x, nom, 164, 33, true, 0.08);
+  return c;
+}
+
+/* ── Les tampons spéciaux : un bord festonné, un nom, un dessin au centre ── */
+function feston(x, r, n, creux) {
+  x.beginPath();
+  for (let i = 0; i <= n * 24; i++) { const a = i / (n * 24) * TAU, q = r - creux * (0.5 - 0.5 * Math.cos(a * n)); x.lineTo(q * Math.cos(a), q * Math.sin(a)); }
+  x.closePath();
+}
+function laurier(x, r, de, a, sens) {
+  for (let i = 0; i <= 6; i++) {
+    const ang = de + (a - de) * i / 6;
+    x.save(); x.rotate(ang); x.translate(0, -r); x.rotate(sens * 0.9);
+    x.beginPath(); x.ellipse(0, -9, 6.5, 15, 0, 0, TAU); x.fill(); x.restore();
+  }
+  x.save(); x.lineWidth = 3.5; x.beginPath(); x.arc(0, 0, r, de - Math.PI / 2, a - Math.PI / 2, a < de); x.stroke(); x.restore();
+}
+const CENTRES = {
+  nombre: (n, mot) => (x) => {
+    const s = String(n);
+    x.font = `${s.length > 2 ? 104 : s.length > 1 ? 128 : 150}px "Lilita One"`; x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillText(s, 0, 28);
+    x.font = `30px "Lilita One"`; x.fillText(mot, 0, 66);
+    laurier(x, 118, -2.25, -0.95, -1); laurier(x, 118, 2.25, 0.95, 1);
+  },
+  semaine: (x) => {
+    // du lundi au vendredi, tous tamponnés
+    const jours = ["L", "M", "M", "J", "V"];
+    x.font = `26px "Lilita One"`; x.textAlign = "center"; x.textBaseline = "middle";
+    jours.forEach((j, i) => {
+      const px = (i - 2) * 38, py = -36 + Math.abs(i - 2) ** 2 * 4;
+      x.beginPath(); x.arc(px, py, 17, 0, TAU); x.fill();
+      trou(x, () => x.fillText(j, px, py + 1.5));
+    });
+    x.font = `92px "Lilita One"`; x.textBaseline = "alphabetic"; x.fillText("5/5", 0, 74);
+  },
+  mois: (x) => {
+    // une page de calendrier pleine
+    const w = 150, h = 132, x0 = -w / 2, y0 = -h / 2 + 4;
+    x.beginPath(); x.roundRect(x0, y0, w, h, 16); x.fill();
+    trou(x, () => {
+      x.beginPath(); x.roundRect(x0 + 9, y0 + 36, w - 18, h - 45, 8); x.fill();
+      for (const px of [-38, 38]) { x.beginPath(); x.arc(px, y0 + 18, 7, 0, TAU); x.fill(); }
+    });
+    for (let l = 0; l < 4; l++) for (let k = 0; k < 6; k++) { x.beginPath(); x.arc(x0 + 25 + k * 20, y0 + 51 + l * 19.5, 6.2, 0, TAU); x.fill(); }
+    for (const px of [-38, 38]) { x.save(); x.lineWidth = 7; x.beginPath(); x.moveTo(px, y0 - 9); x.lineTo(px, y0 + 16); x.stroke(); x.restore(); }
+  },
+  sommet: (x) => {
+    // la montagne du dos des cartes, un drapeau planté dessus
+    x.beginPath(); x.moveTo(-104, 62); x.lineTo(-46, -22); x.lineTo(-22, 8); x.lineTo(22, -60); x.lineTo(104, 62); x.closePath(); x.fill();
+    trou(x, () => {
+      x.beginPath(); x.moveTo(22, -60); x.lineTo(46, -24); x.lineTo(32, -30); x.lineTo(22, -16); x.lineTo(10, -30); x.lineTo(-1, -24); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(-46, -22); x.lineTo(-30, -2); x.lineTo(-44, -6); x.lineTo(-58, 0); x.closePath(); x.fill();
+    });
+    x.save(); x.lineWidth = 6; x.beginPath(); x.moveTo(22, -60); x.lineTo(22, -112); x.stroke(); x.restore();
+    x.beginPath(); x.moveTo(25, -112); x.quadraticCurveTo(48, -120, 66, -104); x.quadraticCurveTo(48, -92, 25, -88); x.closePath(); x.fill();
+  },
+};
+function tamponPalier(nom, centre, bas) {
+  const [c, x] = toile();
+  feston(x, 196, 20, 11); x.fill();
+  trou(x, () => disque(x, 176));
+  anneau(x, 172, 3.5); anneau(x, 128, 3.5);
+  texteRond(x, nom, 150, 30, true, 0.07);
+  texteRond(x, bas, 151, 25, false, 0.12);
+  const fin = [...bas].length * 0.058 + 0.16;
+  for (const s of [-1, 1]) etoile5(x, s * 150 * Math.sin(fin), 150 * Math.cos(fin), 9);
+  centre(x);
+  return c;
+}
+
+/* ── L'encre : plus dense au bord des traits, grain, manques ── */
+function encrer(forme, couleur, graine, SORTIE = 256) {
+  const r = alea(graine), [flou, fx] = toile(); fx.setTransform(1, 0, 0, 1, 0, 0); fx.filter = "blur(5px)"; fx.drawImage(forme, 0, 0);
+  // taches larges : l'encre n'a pas pris partout pareil
+  const petit = document.createElement("canvas"); petit.width = petit.height = 14; const px = petit.getContext("2d"), pd = px.createImageData(14, 14);
+  for (let i = 0; i < 14 * 14; i++) { pd.data[4 * i] = pd.data[4 * i + 1] = pd.data[4 * i + 2] = r() * 255; pd.data[4 * i + 3] = 255; }
+  px.putImageData(pd, 0, 0);
+  const [taches, tx] = toile(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.imageSmoothingQuality = "high"; tx.drawImage(petit, 0, 0, T, T);
+  const a = forme.getContext("2d").getImageData(0, 0, T, T), b = fx.getImageData(0, 0, T, T), t = tx.getImageData(0, 0, T, T);
+  const [rr, gg, bb] = [1, 3, 5].map((i) => parseInt(couleur.slice(i, i + 2), 16));
+  const penche = r() * TAU, cx = Math.cos(penche), cy = Math.sin(penche);
+  for (let i = 0; i < T * T; i++) {
+    const alpha = a.data[4 * i + 3] / 255;
+    if (!alpha) continue;
+    const dedans = Math.max(0, (b.data[4 * i + 3] / 255 - 0.55) / 0.45), tache = t.data[4 * i] / 255;
+    const X = (i % T) / T - 0.5, Y = Math.floor(i / T) / T - 0.5, pression = 0.93 + 0.14 * (X * cx + Y * cy);
+    let v = (1 - 0.13 * dedans) * pression * (0.95 + 0.05 * r());
+    if (tache < 0.26) v *= 0.7 + tache * 1.15;
+    if (r() < 0.012) v *= 0.35;
+    a.data[4 * i] = rr; a.data[4 * i + 1] = gg; a.data[4 * i + 2] = bb; a.data[4 * i + 3] = Math.round(255 * Math.min(1, alpha * v));
+  }
+  const [c, x] = toile(); x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(a, 0, 0);
+  const s = document.createElement("canvas"); s.width = s.height = SORTIE; const sx = s.getContext("2d"); sx.imageSmoothingQuality = "high"; sx.drawImage(c, 0, 0, SORTIE, SORTIE);
+  return s;
+}
+
+// d'avant le 28 décembre 2026 : gagnés selon la hauteur atteinte, gardés par les élèves qui les ont
+const JOURS = [
+  { id: "collines", motif: "edelweiss", nom: "COLLINES DES TABLES", encre: "#14805c" },
+  { id: "foret", motif: "boussole", nom: "FORÊT DES DIVISEURS", encre: "#5136b8" },
+  { id: "aiguilles", motif: "soleil", nom: "AIGUILLES PREMIÈRES", encre: "#c2372f" },
+  { id: "toit", motif: "flocon", nom: "TOIT DES NOMBRES", encre: "#1c58b8" },
+  { id: "sommet", motif: "etoile", nom: "ASCENSION COMPLÈTE", encre: "#b0700a" },
+];
+const SOMMETS = [
+  { id: "sommet0", motif: "edelweiss", nom: "SOMMET ATTEINT", encre: "#14805c" },
+  { id: "sommet1", motif: "boussole", nom: "BELLE ASCENSION", encre: "#5136b8" },
+  { id: "sommet2", motif: "soleil", nom: "GRANDE ASCENSION", encre: "#c2372f" },
+  { id: "sommet3", motif: "flocon", nom: "SUPERBE ASCENSION", encre: "#1c58b8" },
+  { id: "sommet4", motif: "etoile", nom: "ASCENSION PARFAITE", encre: "#b0700a" },
+];
+const PALIERS = [
+  { id: "defis7", nom: "SEPT REFUGES", centre: CENTRES.nombre(7, "TAMPONS"), encre: "#a8551f" },
+  { id: "defis30", nom: "TRENTE REFUGES", centre: CENTRES.nombre(30, "TAMPONS"), encre: "#4d6480" },
+  { id: "defis100", nom: "CENT REFUGES", centre: CENTRES.nombre(100, "TAMPONS"), encre: "#b0700a" },
+  { id: "semainecomplete", nom: "SEMAINE COMPLÈTE", centre: CENTRES.semaine, encre: "#0f7f86" },
+  { id: "moiscomplet", nom: "MOIS COMPLET", centre: CENTRES.mois, encre: "#a3257a" },
+  { id: "sommetdujour", nom: "AU SOMMET DU DÉFI", centre: CENTRES.sommet, encre: "#b3262f" },
+];
+window.images = {};
+(async () => {
+  const police = new FontFace("Lilita One", `url(${window.POLICE})`); document.fonts.add(await police.load());
+  let g = 7;
+  const poser = (nom, c, n) => {
+    window.images[nom] = c.toDataURL("image/png");
+    for (const t of [170, 84, 46]) {
+      const d = document.createElement("span"); d.style.cssText = `display:inline-block;position:relative;width:${t}px;height:${t}px;margin:6px;vertical-align:middle;transform:rotate(${(g * 37) % 17 - 8}deg)`;
+      d.innerHTML = `<img src="${c.toDataURL()}" style="width:100%;height:100%;mix-blend-mode:multiply">` + (n ? `<b style="position:absolute;inset:0;display:grid;place-items:center;font:${Math.round(t * n)}px 'Lilita One';color:${c.dataset.encre};opacity:.9">27</b>` : "");
+      document.body.append(d);
+    }
+  };
+  for (const j of JOURS) {
+    for (const grand of [false, true]) { const c = encrer(tamponJour(j.motif, j.nom, grand), j.encre, ++g * 9973, grand ? 256 : 176); c.dataset.encre = j.encre; poser(`jour-${j.id}${grand ? "-grand" : ""}`, c, grand ? 0.22 : 0.3); }
+    document.body.append(document.createElement("br"));
+  }
+  for (const p of PALIERS) { const c = encrer(tamponPalier(p.nom, p.centre, "CORDÉE"), p.encre, ++g * 9973); poser(`palier-${p.id}`, c, 0); if (g % 2) document.body.append(document.createElement("br")); }
+  document.body.append(document.createElement("br"));
+  SOMMETS.forEach((s, i) => {
+    for (const grand of [false, true]) { const c = encrer(tamponSommet(s.motif, s.nom, grand, i), s.encre, ++g * 9973, grand ? 256 : 176); c.dataset.encre = s.encre; poser(`jour-${s.id}${grand ? "-grand" : ""}`, c, grand ? 0.19 : 0.27); }
+  });
+  document.title = "fini";
+})();
+</script>

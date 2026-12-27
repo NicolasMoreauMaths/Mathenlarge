@@ -28,7 +28,7 @@ export function goalLine(el: HTMLElement, g: PathGoal, so: { now: number; percen
 }
 export function hud(app: App): HTMLElement[] {
   const { engine, save, phase } = app, run = phase === "service" && app.before ? app.before : app.run, sc = engine.scenarioOf(run), day = phase === "morning" || phase === "service" ? run.day : app.last.day;
-  const week = weekOf(engine, run, day), net = week ? week.profit : engine.summarize(run).netProfit, top = sc.ranks.S.min_net_profit, goal = rankGoals(engine, run).findLast((g) => !g.profitOk), { cash, reputation } = run, width = (n: number) => `${Math.max(0, Math.min(100, (n / top) * 100))}%`;
+  const week = weekOf(engine, run, day), sum = engine.summarize(run), net = week ? week.profit : sum.rankProfit, counted = !week && sum.rankProfit < sum.netProfit, top = sc.ranks.S.min_net_profit, goal = rankGoals(engine, run).findLast((g) => !g.profitOk), { cash, reputation } = run, width = (n: number) => `${Math.max(0, Math.min(100, (n / top) * 100))}%`;
   const path = engine.goalOf(run), aim = path && h("button", { type: "button", class: "hud-goal path", "data-guide": "goal", "aria-label": `Objectif : ${goalText(path)}. Voir la suite`, on: { click: () => app.dialogs.goals() } }); if (aim) goalLine(aim, path, path);
   const icon = (name: string, label: string, act: () => void, guide?: string) => h("button", { type: "button", class: "hud-btn", "data-guide": guide, "aria-label": label, title: label, on: { click: act } }, pic(name));
   return [
@@ -39,7 +39,7 @@ export function hud(app: App): HTMLElement[] {
       h("span", { class: "goal-text" }, `Semaine ${week.number} : `, h("strong", null, eur(net)), h("small", null, week.best == null ? ` · jour ${week.played} sur ${week.length}` : ` · record ${eur(week.best)}`)),
       h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${week.best && week.best > 0 ? Math.min(100, Math.abs(net / week.best) * 100) : (week.played / week.length) * 100}%` })))
     : aim ? aim : !sc.prologue && h("button", { type: "button", class: "hud-goal", "aria-label": `Objectif : ${eur(net)} de bénéfice sur ${eur(top)} pour le rang S. Voir les objectifs`, on: { click: () => app.dialogs.goals() } },
-      h("span", { class: "goal-text" }, "Bénéfice ", h("strong", null, eur(net)), goal && h("small", null, ` · rang ${goal.rank} à ${eur(goal.profit)}`)),
+      h("span", { class: "goal-text" }, counted ? "Compté pour le rang " : "Bénéfice ", h("strong", null, eur(net)), goal && h("small", null, ` · rang ${goal.rank} à ${eur(goal.profit)}`)),
       h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${width(Math.abs(net))}` }), (["B", "A", "S"] as const).map((r) => h("b", { style: `left:${width(sc.ranks[r].min_net_profit)}`, class: net >= sc.ranks[r].min_net_profit ? "ok" : "" }, r)))),
     h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "radio", "La radio et le son", () => app.dialogs.radio(), "radio"), sc.threads.length > 0 && icon("histoires", "Le carnet de rencontres", () => app.dialogs.stories()), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Pause et réglages (Échap)", () => app.dialogs.settings())),
   ].filter((x) => !!x);

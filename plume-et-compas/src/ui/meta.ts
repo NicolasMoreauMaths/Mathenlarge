@@ -2,7 +2,8 @@
 // (progress.ts, daily.ts), enregistre sur l'appareil. Aucun succès ni
 // modificateur n'est décrit ici.
 
-import { dailyScore, dailyTally, recordDaily } from "../engine/daily.ts";
+import { addStamp, dailyScore, dailyTally, recordDaily, stampFor } from "../engine/daily.ts";
+import type { StampKind } from "../engine/daily.ts";
 import { bookTally, noteBeaten, noteMet } from "../engine/book.ts";
 import { careerView, commitRun, isFinished, newlyEarned, runTally } from "../engine/progress.ts";
 import { rereadOpen } from "../engine/rereads.ts";
@@ -53,6 +54,30 @@ export function beatFoes(ids: string[]): void {
   store.saveProgress(app.progress);
 }
 
+/**
+ * Le tampon du jour : posé dès qu'il est mérité (assez de bonnes réponses dans la partie du jour), changé en cachet
+ * de cire si elle est gagnée. Seule la partie d'aujourd'hui en donne un. Renvoie le tampon qui vient d'être posé.
+ */
+export function earnStamp(): StampKind | null {
+  const run = app.run;
+  if (!run?.daily || app.training) return null;
+  const t = runTally(run);
+  const kind = stampFor(app.content.daily, (t.correct ?? 0) + (t.hinted ?? 0), t.victory === 1);
+  if (!kind) return null;
+  const r = addStamp(app.progress.daily, run.daily.date, kind, today());
+  if (!r.change) return null;
+  app.progress.daily = r.state;
+  app.recap.stamp = kind;
+  store.saveProgress(app.progress);
+  return kind;
+}
+/** Le tampon a été vu en train de se poser. */
+export function stampSeen(): void {
+  if (!app.progress.daily.fresh) return;
+  app.progress.daily = { ...app.progress.daily, fresh: null };
+  store.saveProgress(app.progress);
+}
+
 let committed: unknown = null;
 
 /** Partie terminée : cumul, défi du jour, puis succès de fin de partie. À appeler une fois par partie. */
@@ -67,10 +92,12 @@ export function commitFinishedRun(): Achievement[] {
   app.recap.opened = open() > before ? open() : null;
   app.recap.score = score;
   app.recap.record = false;
-  if (run.daily && score) {
+  // le score du jour et le tampon ne vont qu'au défi d'aujourd'hui : une partie reprise un autre jour ne compte plus
+  if (run.daily && score && run.daily.date === today()) {
     const r = recordDaily(app.progress.daily, app.content.daily, run.daily.date, { score: score.total, victory: run.screen.kind === "victory", level: run.level });
     app.progress.daily = r.state;
     app.recap.record = r.record;
+    earnStamp();
   }
   store.saveProgress(app.progress);
   return checkAchievements();
@@ -78,5 +105,5 @@ export function commitFinishedRun(): Achievement[] {
 
 /** Nouvelle partie : le bilan repart de zéro. */
 export function resetRecap(): void {
-  app.recap = { earned: [], score: null, record: false, opened: null, met: [] };
+  app.recap = { earned: [], score: null, record: false, opened: null, met: [], stamp: null };
 }

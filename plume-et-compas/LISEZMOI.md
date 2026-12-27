@@ -78,13 +78,19 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   donne la même carte et les mêmes ennemis (les questions restent tirées dans les banques).
 - **Défi du jour** (accueil → « Défi du jour ») : chaque jour, une partie identique pour tout le
   monde (code `JOUR-AAAAMMJJ`, d'après la date de l'appareil), avec un coup de pouce et une
-  contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour et la série
-  de jours joués restent sur l'appareil.
-- **Succès** (accueil → « Succès ») : 46 objectifs (bronze, argent, or, dont deux secrets), avec
+  contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour reste sur l'appareil.
+- **Carnet de tampons** (accueil → bouton à côté du défi du jour, ou depuis le défi et son bilan) : un tampon par
+  jour où le défi a été relevé (`stamp.min_good` bonnes réponses, 10 aujourd'hui), un cachet de cire si la partie est
+  gagnée. Les tampons sont gardés pour toujours, rangés par mois, avec le total, la série en cours, la meilleure série
+  et le mois. Seul le défi du jour même en donne un : une partie finie un autre jour ne compte plus. Les tampons
+  spéciaux (`milestones` dans `daily.json`) sont ceux de succès ordinaires : un palier de plus = un succès dans
+  `achievements.json`, un dessin `tampon-palier-….svg` et une ligne dans `milestones`. Une sauvegarde d'avant le
+  carnet est reprise (`migrateDaily` dans `src/engine/daily.ts`). Rien n'en sort : c'est l'élève qui le montre.
+- **Succès** (accueil → « Succès ») : 51 objectifs (bronze, argent, or, dont deux secrets), avec
   jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil. Sur Mathenlarge, chaque
   succès rapporte de l'XP pour le grade de l'élève, une seule fois (`site_xp` dans `interface.json`,
   `../xp-ateliers.js`) ; hors du site, le jeu n'en parle pas.
-- **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
+- **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (activés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
   automatique après une bonne réponse, effacement de la progression.
 - **Effets** : réglage « Complets / Légers / Aucun » (Paramètres et menu Pause). Ils sont
@@ -96,10 +102,10 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
 - **Ce qui est animé** : les cartes jouées, chaque attaque de monstre (`attaques.json` dit laquelle),
   le Combo Précision (à 3 puis 6 bonnes réponses), les objets à usage unique et les reliques quand
   elles agissent, les récompenses (cartes retournées une à une), le chemin sur la carte du chapitre,
-  la boutique, la salle d'étude, les cadenas, la fin de l'aventure.
+  la boutique, la salle d'étude, les cadenas, la fin de l'aventure, le tampon du jour (`tampon` dans `moments.ts`).
 - **Les maths dans l'effet** : quand la bonne réponse est une fraction (jusqu'à 12 parts), un angle
   ou un pourcentage entier, le coup la montre : parts égales, angle gradué, cases sur 100.
-- **Son** : les fichiers du dossier `audio/` ne sont téléchargés que si le joueur active le son ;
+- **Son** : les fichiers du dossier `audio/` ne sont téléchargés que si le son est activé (il l'est au départ) ;
   sans ce dossier (ou hors connexion), le jeu reste jouable, en silence.
 - **Retour au site** : l'étiquette « Mathenlarge » de l'accueil (et le bas du menu Pause) ramène
   à la page d'accueil du site. Pour une installation hors du site (ENT, clé USB), mettre

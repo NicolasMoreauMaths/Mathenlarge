@@ -6,6 +6,8 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="son-au-lancement.js"></script>
+<script src="musique-ateliers/musique.js" data-atelier="geometrie"></script>
 <title>Atelier de géométrie : rotation — 3ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <link rel="canonical" href="https://mathenlarge.fr/atelier_rotation.html">
@@ -56,9 +58,9 @@ function gen(level,ctx){
   if(L.free)return ex;
   const map=P=>rot(ex,P);
   const a0=rnd(0,360);
-  const f=Atelier.makeFig({W,H,n:L.n,map,sepImg:10,okPt:P=>dist(P,ex.O)>16,
+  const f=Atelier.makeFig({W,H,n:L.n,map,sepImg:10,/* ni contre le bord du rapporteur (le point s’aimanterait sur le repère de l’angle), ni alignés avec O */okPt:P=>dist(P,ex.O)>16&&Math.abs(dist(P,ex.O)-(ctx.portrait?38:46))>(ctx.portrait?7:3.4),
     sample:()=>add(ex.O,mul(dirA(a0+rnd(-40,40)),rnd(18,50))),
-    ok:(pts,imgs)=>dist(centroid(pts),centroid(imgs))>22});
+    ok:(pts,imgs)=>dist(centroid(pts),centroid(imgs))>22&&pts.every((P,i)=>pts.every((Q,j)=>j<=i||Atelier.geo.distDroite(Q,ex.O,P)>3.5))});
   if(!f)return null;
   return Object.assign(ex,f);
 }
@@ -75,9 +77,11 @@ function consigne(ex){
 }
 /* pastille qui rappelle l'angle et le sens, dans un coin libre de la feuille */
 function badgePos(ex){
-  const {w,h}=ex.board,c=[V(16,14),V(w-16,14),V(16,h-14),V(w-16,h-14)];
+  const {w,h}=ex.board,portrait=h>w;
+  /* le coin en haut à droite est caché par les boutons de zoom, celui en bas à gauche par la légende sur ordinateur */
+  const c=[[V(16,14),0],[V(w-16,h-14),0],[V(16,h-14),portrait?0:22],[V(w-16,14),30]];
   const pts=[ex.O].concat(ex.G?ex.G.pts:[]).concat(ex.variants?ex.variants[0].T:[]);
-  let best=c[0],bd=-1;c.forEach(p=>{const d=Math.min(...pts.map(q=>dist(p,q)));if(d>bd){bd=d;best=p;}});return best;
+  let best=c[0][0],bd=-1e9;c.forEach(([p,malus])=>{const d=Math.min(60,...pts.map(q=>dist(p,q)))-malus;if(d>bd){bd=d;best=p;}});return best;
 }
 function drawGiven(ex,H){
   let g=H.centerDot(ex.O,H.C.hl,'O');
@@ -127,6 +131,8 @@ Atelier.start({
   classes:['3e'],instruments:['ruler','sq','cmp','pro'],
   heroSVG:`<circle cx="100" cy="88" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="90" y="110" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M120 78L170 70 160 112z" fill="#e2d7fb" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="transform-origin:100px 88px;animation:rot90 3.4s ease-in-out infinite alternate"><path d="M120 78L170 70 160 112z" fill="#fff" fill-opacity=".6" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><path d="M150 58A55 55 0 0 0 96 34" stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="4 4"/><style>@keyframes rot90{0%,15%{transform:rotate(0);opacity:.2}70%,100%{transform:rotate(-90deg);opacity:1}}</style>`,
   tipInstr:'Le rapporteur mesure l’angle, le compas garde la distance au centre O : les deux ensemble suffisent.',
+  /* la méthode attendue, pour reconnaître les étapes et dire ce qui manque (toute autre construction juste est acceptée) */
+  attendu:(ex,q)=>({lignes:[{fam:`Angle de ${ex.ang}° construit pour le point`,pt:q.src.label,nom:`la demi-droite qui fait un angle de ${ex.ang}° avec [O${q.src.label})`,outil:ex.ang===90?'mesure l’angle avec le rapporteur ou l’équerre':'mesure l’angle avec le rapporteur',p:ex.O,d:sub(q,ex.O)}],dist:`la longueur O${q.src.label}`}),
   levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,correction,
   image:(ex,P)=>rot(ex,P),freeBtn:'Voir l’image',
   successMsg:ex=>`Ta figure est l’image exacte de la figure de départ par la rotation de centre O et d’angle ${ex.ang}°.`,
@@ -136,6 +142,7 @@ Atelier.start({
     intro:'<p>Une rotation, c’est faire <b>tourner</b> la figure autour d’un point O, d’un certain <b>angle</b>, dans un certain <b>sens</b> — comme l’aiguille d’une horloge autour de son axe.</p><p>Chaque point reste <b>à la même distance de O</b> : il se déplace sur un cercle de centre O.</p>',
     key:(ex,H)=>{const B=badgePos(ex);return{pts:[ex.O,B],g:tuP(H,ex.O)+tuP(H,B),title:'Le centre O, l’angle et le sens',
       text:`Le point rouge <b>O</b> est le <b>centre</b> de la rotation. L’étiquette indique l’<b>angle</b> (${ex.ang}°) et le <b>sens</b> : ${ex.ccw?'inverse des aiguilles d’une montre ↺':'celui des aiguilles d’une montre ↻'}.`};},
+    etapes:()=>'<ol style="margin:6px 0 6px 18px"><li>Rapporteur : centre sur <b>O</b>, ligne de base sur <b>A</b>. Marque l’angle avec l’outil Point, dans le bon sens.</li><li>Règle : trace la demi-droite qui part de O et passe par ta marque.</li><li>Règle ou compas : reporte la longueur OA dessus et place <b>A′</b>.</li></ol>',
     instrWhy:'Pour mesurer l’angle, il faut le <b>rapporteur</b> ; pour garder la même distance à O, la règle ou le compas.',
     recap:'<p>M′ est l’image de M par la rotation de centre O et d’angle α quand <b>OM′ = OM</b> et que <b>l’angle MOM′ mesure α</b>, dans le sens indiqué.</p>'},
   help:{

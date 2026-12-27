@@ -1,4 +1,4 @@
-// Labo BD hors connexion. Le jeu et ses objets sont rangés tout de suite ; décors et personnages suivent en arrière-plan.
+// BD Lab ! hors connexion. Le jeu et ses objets sont rangés tout de suite ; décors et personnages suivent en arrière-plan.
 const CODE = "labo-bd-code-__VERSION__", PICTURES = "labo-bd-images-__IMAGES__";
 const FIRST = ["./", "./index.html", "./manifest.webmanifest", ...__PREMIERES__], REST = __SUITE__;
 

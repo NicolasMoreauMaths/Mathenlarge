@@ -9,6 +9,9 @@ function median(l: number[]): number {
   const s = [...l].sort((a, b) => a - b), m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/** Le plus petit diviseur, à part 1 : le nombre lui-même s'il est premier */
+function smallestDivisor(n: number): number { for (let d = 2; d * d <= n; d++) if (n % d === 0) return d; return n; }
 /** Les angles sont en degrés. h(20, 50) est l'heure 20 h 50, en minutes depuis minuit. */
 const FUNCTIONS: Record<string, { args?: number; run: (l: number[]) => number }> = {
   h: { args: 2, run: (l) => l[0]! * 60 + l[1]! },
@@ -18,6 +21,8 @@ const FUNCTIONS: Record<string, { args?: number; run: (l: number[]) => number }>
   tan: { args: 1, run: (l) => Math.tan(rad(l[0]!)) },
   mean: { run: mean },
   median: { run: median },
+  pgcd: { args: 2, run: (l) => gcd(l[0]!, l[1]!) },
+  plus_petit_diviseur: { args: 1, run: (l) => smallestDivisor(l[0]!) },
 };
 
 /** Les nombres qui ont un nom */

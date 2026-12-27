@@ -1,12 +1,13 @@
 // La Tour des Marées : la mer monte et descend, et un navire ne sort que s'il y a assez d'eau. L'élève lit la courbe, puis pose les sabliers qui font attendre juste assez.
 // Rien n'est jugé avant le départ : on retourne les sabliers, l'horloge tourne, l'eau monte pour de vrai, et le bateau passe... ou touche le sable.
 // manches : maintenant = plusieurs heures de départ possibles (après une erreur, on passe à la suivante) ; cible = l'heure où il y a assez d'eau. Heures en minutes.
+import {depot} from '../depot.js';
 import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {Sabliers,heure} from './sabliers.js';import {Mer} from '../eau.js';import {fr} from '../interface.js';
 export class Maree extends Sabliers{
   get n(){return this.C.manches[this.k]}get depart(){return this.n.maintenant[this.v%this.n.maintenant.length]}
   // Hauteur d'eau à une heure donnée : la courbe passe par les points de la donnée, sans à-coups.
   eau(m){const L=this.C.courbe.points,x=Math.max(0,Math.min(L.length-1.001,(m-this.C.courbe.de)/60)),i=Math.floor(x),t=x-i,p=j=>L[Math.max(0,Math.min(L.length-1,j))],d=j=>{const a=p(j)-p(j-1),b=p(j+1)-p(j);return a*b<=0?0:2*a*b/(a+b)};return(2*t**3-3*t*t+1)*p(i)+(t**3-2*t*t+t)*d(i)+(3*t*t-2*t**3)*p(i+1)+(t**3-t*t)*d(i+1)}
-  async monter(){const G=this.G,C=this.C;for(const e of['vagues','reflets'])J.eff[e]??=await T.Assets.load(`images/effets/${e}.webp`);const q=J.jour>.5?'aube':'nuit',peint=await T.Assets.load(`peintures/duel/${C.decor}_${q}${J.finesse}.webp`);
+  async monter(){const G=this.G,C=this.C;for(const e of['vagues','reflets'])J.eff[e]??=await T.Assets.load(`images/effets/${e}.webp`);const q=J.jour>.5?'aube':'nuit',peint=await T.Assets.load(depot(`peintures/duel/${C.decor}_${q}${J.finesse}.webp`));
     this.mer=new Mer(G.monde,C.mer,peint,{simple:J.finesse=='_l'});this.sx=0;this.accoster();
     // la jauge : un poteau gradué, un trait par mètre
     const J_=C.jauge,g=new T.Graphics(),y=z=>this.mer.cam(0,C.mer.bateau,C.mer.fond+z)[1],[x]=J_.ou,l=J_.large;g.roundRect(x-l/2,y(J_.haut)-24,l,y(0)-y(J_.haut)+30,8).fill(0xfff3da).stroke({width:5,color:0x5a3413});for(let i=0;i<J_.haut;i++)if(i%2==0)g.rect(x-l/2+3,y(i+1),l-6,y(i)-y(i+1)).fill(0xd8543a);this.mer.flotte.addChild(g);for(let i=1;i<=J_.haut;i++){const t=new T.Text({text:i,style:{fontFamily:'Fredoka',fontWeight:'600',fontSize:44,fill:0x3a200a,stroke:{color:0xfff6df,width:8,join:'round'}}});t.anchor.set(.5);t.position.set(x,y(i));this.mer.flotte.addChild(t)}G.plaquette(J_.nom,()=>[x,y(J_.haut)-56],'terre');

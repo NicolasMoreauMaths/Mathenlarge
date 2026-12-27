@@ -31,7 +31,7 @@ test("journée ratée : amendes, erreurs à revoir, solde jamais sous le minimum
 test("mauvais motif : verdict juste, mais erreur à revoir", () => {
   const { summary: t } = finish(start(), (d) => (d.is_valid ? { stamp: "approve" } : { stamp: "reject", reason: "RED", line_id: "l1" }));
   assert.equal(t.bonuses, 0);
-  const day2 = finish(finish().career, (d) => (d.is_valid ? { stamp: "approve" } : { stamp: "reject", reason: "RED" })).summary;
+  const day2 = finish(finish().career, (d) => (d.is_valid ? { stamp: "approve" } : { stamp: "reject", reason: "RED", line_id: "l2" })).summary;
   assert.equal(day2.correct, 5);
   assert.ok(day2.to_review.BLUE! >= 1 && day2.to_review.GREEN! >= 1 && !day2.to_review.RED);
 });

@@ -342,7 +342,7 @@ add("fraction-classe", ["fraction-quantite", "probleme"], { "5e": 3, "4e": 2, "3
   ] as const);
   if (a === 1) return null;
   return {
-    type: "numeric", prompt: `Sur ${q} ${who}, les $${a}/${b}$ ${what}. Combien ${who === "adhérents" ? "d'" : "de "}${who} ${rest ? no : what} ?`, answer: rest ? q - a * k : a * k,
+    type: "numeric", prompt: `Sur ${q} ${who}, les $${a}/${b}$ ${what}. Combien ${/^[aeéiou]/.test(who) ? "d'" : "de "}${who} ${rest ? no : what} ?`, answer: rest ? q - a * k : a * k,
     hint: `Partage les ${who} en ${b} groupes égaux.${rest ? " Quelle fraction reste-t-il ?" : " Combien de groupes prends-tu ?"}`,
     solution_steps: [`Un groupe : $${q} : ${b} = ${k}$.`, `$${a} * ${k} = ${a * k}$ ${who} ${what}.`, ...(rest ? [`Il en reste $${q} - ${a * k} = ${q - a * k}$.`] : [])],
   };

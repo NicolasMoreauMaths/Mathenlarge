@@ -165,6 +165,10 @@ export class Ambience {
     r.globalCompositeOperation = "source-over";
     // une pièce intérieure ne reçoit ni pluie ni brouillard, même contre un quai
     for (const q of this.#plan.rooms) if (!q.outdoor) { const v = Math.round(s.reveal(q.id) * 255); r.fillStyle = `rgb(${v},0,${v})`; r.fillRect(q.x, q.y - 1, q.w, q.h + 1); }
+    // le seuil d'un passage se voit depuis ses deux lieux : sinon il reste noir tant que celui d'en face n'est pas visité
+    r.globalCompositeOperation = "lighten";
+    for (const q of this.#plan.rooms) { const v = Math.round(s.reveal(q.id) * 255); r.fillStyle = `rgb(${v},0,${v})`; for (const d of q.doors) r.fillRect(d.x - 0.05, d.y - 0.05, 1.1, 1.1); }
+    r.globalCompositeOperation = "source-over";
     this.#upload("scene", scene, true); this.#upload("occ", this.#occ); this.#upload("room", this.#room);
     const lw = Math.max(64, Math.round(cam.w / 3)), lh = Math.max(64, Math.round(cam.h / 3)); this.#buffers(lw, lh);
     const use = (n: string, tex: [string, WebGLTexture][]) => {

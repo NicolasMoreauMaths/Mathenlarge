@@ -1,4 +1,5 @@
 // Le chapitre 3, « Le banc ». Tout ce qui se dit et se règle est dans contenu/chapitre3.json ; ici, le déroulé.
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';
 import {ballon} from './ballon.js';import {vannes} from './vannes.js';import {gravure,lettreC} from './gravure.js';import {frises} from './frises.js';import {registre} from './registre.js';import {serrure} from './serrure.js';import {duel} from './repartie.js';import {Veille} from './veille.js';import {voyage3} from './voyage3.js';
 export async function chapitre3(J,C1){
@@ -10,7 +11,7 @@ const assis=(a,ou)=>{placer(a,ou,0);a.repos='Assis';a.jouer('Assis')},debout=(a,
 // --- ce que l'on ajoute aux lieux ---
 J.crochets.halle5=async e=>{const o=await e.objet('images/objets/montgolf.webp',14.4,-15.9,6.2,{pied:.985});e.ballon=o;let t=0;o.haut_=S.ballon?9:0;o.m.visible=!S.ballon;e.maj_.push(dt=>{t+=dt;if(!o.m.visible)return;o.pied=.985+(o.haut_*.7071+.05*Math.sin(t*1.1))/o.haut;o.poser(14.4+.09*Math.sin(t*.7)+o.haut_*.12,-15.9)});if(S.banc)libererBanc(e)};
 const libererBanc=e=>{const p=e.vie.gens.prosper;if(p.bloc)p.bloc.on=false;p.repos='Idle';p.d={...p.d,dir:0,regarde:true,salut:["Une gaufre. Deux pièces. C'est noté."]};placer(p,[-5.0,-5.4],0);p.jouer('Idle')};
-J.crochets.verriere=async e=>{const P=e.P,t=await T.Assets.load('peintures/verriere/porte.webp'),b=C.porte_image,s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:!S.jardin,r:C.porte_bloque};s.alpha=S.jardin?0:1;e.bloque.push(v);
+J.crochets.verriere=async e=>{const P=e.P,t=await T.Assets.load(depot('peintures/verriere/porte.webp')),b=C.porte_image,s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:!S.jardin,r:C.porte_bloque};s.alpha=S.jardin?0:1;e.bloque.push(v);
   e.ouvrir=async()=>{v.on=false;bruit('porte',.5,.7);const t0=performance.now();await new Promise(r=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/800);s.alpha=1-k;if(k<1&&!s.destroyed)requestAnimationFrame(f);else r()};f()})};
   // La brume : des nappes qui montent d'une vanne et s'étalent. e.brume(i) en ajoute une ; elle cache.
   const f=await T.Assets.load('images/effets/fumee.webp');e.brumes=[];e.voile=1;let voile=1;e.brumer=(Z,vite)=>{const[x,y,l,h]=Z,L=[];for(let i=0;i<26;i++){const g=i*2.4,r=Math.sqrt((i+.5)/26),s=P.lueur(f,0,0,P.k*(3.4+Math.random()*2.4),i%3?0x86b4e6:0xa694e6,0,'normal');s.zIndex=3300;s.rotation=g;L.push({s,x:x+Math.cos(g)*r*l*.92,y:y+Math.sin(g)*r*h*.92,p:Math.random()*7,a:.17+Math.random()*.1})}const o={Z,L,k:vite?1:0};e.brumes.push(o)};

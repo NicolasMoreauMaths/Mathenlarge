@@ -37,7 +37,10 @@ refuses("une contradiction vers une preuve inconnue", ([c]) => { statement(c, "b
 refuses("un indice vide", ([c]) => { statement(c, "basile_cle").graduated_hints[1] = " "; }, /graduated_hints\.1.*vide/);
 refuses("un indice qui donne la réponse", ([c]) => { statement(c, "basile_cle").graduated_hints[2] = "Tu dois trouver 35 min."; }, /indice 3 donne la réponse/);
 refuses("un mensonge qui dit vrai", ([c]) => { const s = statement(c, "basile_cle"); s.math_check.claim = "35"; s.text = "Je l'ai rendue au bout de 35 minutes."; }, /marquée contradictoire/);
-refuses("une déclaration vraie dont le calcul est faux", ([c]) => { statement(c, "capucine_four").math_check.claim = "40"; }, /capucine_four.*marquée vraie/);
+refuses("une déclaration vraie dont le calcul est faux", ([c]) => { const m = statement(c, "capucine_four").math_check; m.relation = m.relation === "<=" ? ">=" : "<="; }, /capucine_four.*marquée vraie/);
+refuses("une réponse déjà donnée par la déclaration", ([c]) => { statement(c, "capucine_four").text += " C'est cuit en " + Math.round(evaluate(statement(c, "capucine_four").math_check.actual, (id, key) => by(c.clues, id).math_data[key].value)) + " min."; }, /capucine_four.*écrite dans cette déclaration/);
+refuses("une réponse écrite telle quelle sur la preuve", (cases) => { by(by(cases, "case-15-3e").clues, "bon_commande").inspect_view.rows[2][1] = "18 ballotins"; }, /ernest_ballotins.*éviter le calcul/);
+refuses("un calcul qui n'est qu'une lecture", ([c]) => { statement(c, "capucine_tarte").math_check.actual = "carnet_cuisine.parts"; }, /capucine_tarte.*telle quelle/);
 refuses("un nombre du calcul absent de la déclaration", ([c]) => { statement(c, "basile_cle").text = "Je l'ai rendue très vite."; }, /« 15 » du calcul/);
 refuses("une donnée que l'on ne peut pas lire sur la preuve", ([c]) => { by(c.clues, "registre_cles").inspect_view.rows[1][3] = "21 h 20"; }, /registre_cles\.retour/);
 refuses("une figure dessinée avec un angle faux", ([, c]) => { by(c.clues, "schema_alarme").inspect_view.points.C.at = [30, 60]; }, /schema_alarme angle en/);
@@ -49,7 +52,7 @@ refuses("un niveau oublié", (cases) => { for (const c of cases) if (c.level_lab
 refuses("un succès impossible", (_, a) => { a.find((x) => x.id === "fin_limier_6e").condition.count = 9; }, /fin_limier_6e.*que 6/);
 
 test("les calculs suivent les priorités habituelles", () => {
-  const values: [string, number][] = [["2 + 3 * 4", 14], ["2 * (3 + 4)", 14], ["-2 ^ 2", -4], ["2 ^ 3 ^ 2", 512], ["10 - 4 - 3", 3], ["10 ^ -2", 0.01], ["h(20, 50)", 1250], ["median(3, 1, 2, 10)", 2.5], ["sqrt(6.5 ^ 2 - 2.5 ^ 2)", 6]];
+  const values: [string, number][] = [["2 + 3 * 4", 14], ["2 * (3 + 4)", 14], ["-2 ^ 2", -4], ["2 ^ 3 ^ 2", 512], ["10 - 4 - 3", 3], ["10 ^ -2", 0.01], ["h(20, 50)", 1250], ["median(3, 1, 2, 10)", 2.5], ["pgcd(126, 90)", 18], ["plus_petit_diviseur(91)", 7], ["plus_petit_diviseur(13)", 13], ["sqrt(6.5 ^ 2 - 2.5 ^ 2)", 6]];
   for (const [source, expected] of values) assert.ok(Math.abs(evaluate(source, none) - expected) < 1e-9, source);
   assert.ok(Math.abs(evaluate("sin(30)", none) - 0.5) < 1e-9);
   assert.equal(evaluate("mean(a.liste)", () => [2, 4, 9]), 5);

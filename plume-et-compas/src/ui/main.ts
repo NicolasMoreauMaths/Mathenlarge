@@ -22,7 +22,8 @@ import { app, drawQuestion, loadContent, persist } from "./app.ts";
 import type { Modal, View } from "./app.ts";
 import { cue, initAudio, scene } from "./audio.ts";
 import { creditPast, creditSite } from "./site.ts";
-import { beatFoes, meetFoes, checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
+import { beatFoes, meetFoes, checkAchievements, commitFinishedRun, earnStamp, resetRecap, today } from "./meta.ts";
+import { poseFresh, stampToast, turnMonth } from "./stamps.ts";
 import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
 import { cardHtml, cardNotes, fmt } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
@@ -30,7 +31,7 @@ import { banksScreen, onBanksAction } from "./editor.ts";
 import { mountFigures, openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenGentle, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  achievementsScreen, bookScreen, campfireScreen, chosenDeck, chosenGentle, chosenReread, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen, stampsPage,
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
@@ -57,7 +58,7 @@ const SCREEN_CUES: Record<string, Cue> = {
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
   toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", gentle: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "ui.open",
-  rest: "rest", revise: "ui.open", play: null, enemy: null, start: null, startdaily: null, pending: null,
+  rest: "rest", revise: "ui.open", stampmonth: "screen.room", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
 /** L'ambiance du moment, pour la musique de fond. */
@@ -84,6 +85,7 @@ export function render(): void {
   else if (app.view === "help") html = helpScreen();
   else if (app.view === "banks") html = banksScreen();
   else if (app.view === "daily") html = dailyScreen();
+  else if (app.view === "stamps") html = stampsPage();
   else if (app.view === "achievements") html = achievementsScreen();
   else if (app.view === "book") html = bookScreen();
   else if (app.view === "settings") html = settingsScreen();
@@ -126,6 +128,7 @@ export function render(): void {
   lastScreen = key;
   renderOverlay();
   if (app.view === "game" && run && !app.training) announce(checkAchievements());
+  poseFresh();
   showTip();
 }
 
@@ -372,6 +375,12 @@ function afterStep(actBefore: number): void {
   render();
 }
 
+/** Après chaque réponse d'une partie du jour : le tampon est-il gagné ? */
+function stampCheck(): void {
+  const kind = earnStamp();
+  if (kind) stampToast(kind);
+}
+
 function finishRun(): void {
   const run = app.run!;
   app.profile.runs++;
@@ -426,6 +435,7 @@ function playSelected(targetUid?: number): void {
     },
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
+    stampCheck();
     effets()?.question(ex);
     go(outcome);
   });
@@ -533,17 +543,21 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       app.modal = null;
       app.notice = "";
       // depuis une partie (menu Pause), « retour » ramène à la partie
-      app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
+      // le carnet de tampons ouvert depuis le défi du jour ou le bilan : « retour » y ramène
+      app.from = arg === "stamps" && app.view === "daily" ? "daily" : app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
       app.view = arg as View;
+      // un carnet repris d'une ancienne sauvegarde peut déjà avoir atteint des paliers : ils se posent à l'ouverture
+      if (arg === "stamps") { app.stampMonth = null; if (!app.training) announce(checkAchievements()); }
       if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; app.newReread = null; app.newGentle = null; }
       render();
       return;
     case "back":
       app.notice = "";
-      app.view = app.from === "game" && run && run.screen.kind !== "victory" && run.screen.kind !== "defeat" ? "game" : "title";
+      app.view = app.from === "daily" ? "daily" : app.from === "game" && run && (app.view === "stamps" || (run.screen.kind !== "victory" && run.screen.kind !== "defeat")) ? "game" : "title";
       app.from = "title";
       render();
       return;
+    case "stampmonth": turnMonth(Number(arg)); render(); return;
     case "level": app.newLevel = arg; render(); return;
     case "pickdeck": app.newDeck = arg; app.newReread = null; render(); return;
     case "reread": app.newReread = Number(arg); app.newGentle = false; render(); return;
@@ -683,7 +697,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       const ex = choice.code ? drawLock(run, content, choice.code) : drawQuestion([choice.quiz!.theme], choice.quiz!.difficulty as [number, number] | undefined);
       if (!ex) { finish("hinted"); return; }
       app.busy = true;
-      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); void answered(o); });
+      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); stampCheck(); void answered(o); });
       return;
     }
     case "shopcard": {

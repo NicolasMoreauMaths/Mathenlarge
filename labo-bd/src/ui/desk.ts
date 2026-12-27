@@ -6,7 +6,7 @@ import { pressed, putTrap, without } from "../engine/sketches.ts";
 import type { Hole } from "../engine/judge.ts";
 import type { Ast, Scene, Script, Sketch, SketchGame, Stmt } from "../schemas/index.ts";
 import { tool } from "./art.ts";
-import { fitBlocks, scriptView, type BlockView } from "./blocks.ts";
+import { drawBlocks, fitBlocks, scriptView, type BlockView } from "./blocks.ts";
 import { button, clamp, h, icon, tidyText, type Kid } from "./dom.ts";
 import { centre, overlay, puff } from "./effects.ts";
 import type { Game } from "./game.ts";
@@ -42,7 +42,7 @@ export interface DeskOptions {
   /** Le gag d'un obstacle. */
   gag: (id: string | undefined, actor?: string) => Promise<void>;
 }
-const DESKS = new Set<SketchGame["type"]>(["piloter", "poursuivre", "viser", "intrus", "piège", "détective", "plier", "fabriquer", "rythmer", "interroger", "crocheter", "calculer", "aiguiller", "câbler", "ranger", "stopper"]);
+const DESKS = new Set<SketchGame["type"]>(["piloter", "poursuivre", "viser", "intrus", "piège", "détective", "plier", "fabriquer", "rythmer", "interroger", "crocheter", "calculer", "repérer", "aiguiller", "câbler", "ranger", "stopper"]);
 export const hasDesk = (k: Pick<Sketch, "game">): boolean => DESKS.has(k.game.type);
 
 export function sketchDesk(g: Game, o: DeskOptions): Desk {
@@ -52,7 +52,9 @@ export function sketchDesk(g: Game, o: DeskOptions): Desk {
   let ast = o.ast, watch: ResizeObserver | null = null;
   const view = (a: Ast): BlockView => ({ bench, ast: a, script: own(a), live: false, refs: true, text: (t) => g.text(t) });
   const script = (a: Ast, s: Script = own(a)) => scriptView({ ...view(a), script: s }, s);
-  const fit = () => { const cards = plan.querySelectorAll<HTMLElement>(".suspect"); if (cards.length) cards.forEach((c) => fitBlocks(c, 0.55)); else fitBlocks(plan, 0.62); };
+  const fit = () => { const cards = plan.querySelectorAll<HTMLElement>(".suspect"); if (cards.length) cards.forEach((c) => fitBlocks(c, 0.55)); else fitBlocks(plan, 0.62);
+    // « Le bon bloc », au téléphone : tout le script se voit d'un coup, aucune réponse n'attend sous le bord.
+    for (let z = Number(plan.style.getPropertyValue("--z")) || 1; phone && plan.classList.contains("a-montrer") && z > 0.66 && plan.scrollHeight > plan.clientHeight + 1; ) { z -= 0.03; plan.style.setProperty("--z", z.toFixed(2)); drawBlocks(plan); } };
   const set = (a: Ast) => { ast = a; o.changed(a); };
   const title = (t: Kid) => tabs.replaceChildren(h("h2", null, t));
   title(g.text(`Script : ${first.name}`));

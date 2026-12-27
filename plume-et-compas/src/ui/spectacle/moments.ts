@@ -254,6 +254,29 @@ export const MOMENTS = {
       } finally { a.destroy(); b.destroy(); f.remove(); }
     }, 1.6);
   },
+  /**
+   * Le tampon du jour se pose dans le carnet : l'outil arrive penché, s'écrase sur la case, puis repart.
+   * `frapper` : le jeu montre alors la marque (et fait le bruit). Un cachet de cire (`cire`) jette des étincelles.
+   */
+  async tampon(s: Spectacle, el: HTMLElement | null, cire: boolean, frapper: () => void): Promise<void> {
+    const p = lieu(el);
+    if (!p) { frapper(); return; }
+    const t = Math.max(84, p.l * 1.7), encre = cire ? ROUGE : 0x31479e, haut = { x: p.x + t * 0.7, y: p.y - t * 2.4 }, pose = { x: p.x, y: p.y - t * 0.36 };
+    const o = await objet(s, hote.app.content.ui.stamps.tools[cire ? "won" : "done"], haut, t, { tour: 0.6 });
+    try {
+      await s.s.anim(340, (u) => { const e = lance(u); o.b.position.set(mix(haut.x, pose.x, e), mix(haut.y, pose.y, e)); o.b.rotation = 0.6 * (1 - e); o.b.scale.set(o.k * mix(1.3, 1, e)); });
+      frapper();
+      onde(s, p, p.l * 1.6, encre, 380);
+      gicler(s, p, cire ? 8 : 16, 280, [encre, encre, NUIT], { t: 9 });
+      if (cire) { onde(s, p, p.l * 2.4, OR, 560); etoiles(s, p, 30, 560, [OR, 0xffe9a6, BLANC, ROUGE], 22); }
+      else fumer(s, { x: p.x, y: p.y + p.l * 0.3 }, 5, p.l * 0.8, GRIS, 50, "bas");
+      // il s'écrase un instant sur le papier…
+      await s.s.anim(150, (u) => { const v = Math.sin(u * PI); o.b.scale.set(o.k * (1 + 0.14 * v), o.k * (1 - 0.2 * v)); o.b.y = pose.y + t * 0.07 * v; });
+      await s.s.pause(170);
+      // … et repart
+      await s.s.anim(300, (u) => { const e = douce(u); o.b.position.set(pose.x - t * 0.5 * e, pose.y - t * 1.5 * e); o.b.rotation = -0.45 * e; o.b.alpha = Math.min(1, (1 - u) * 2.5); });
+    } finally { o.b.destroy(); }
+  },
   /** Défaite : l'encre monte et recouvre la page. Elle se retire quand le bilan est affiché. */
   async noyer(s: Spectacle): Promise<void> {
     hote.son("ink.flood");

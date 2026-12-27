@@ -12,13 +12,17 @@ export const TRACES: Record<Symbole, string> = {
 };
 export const NOMS: Record<Symbole, string> = { lune: "lune", etoile: "étoile", oeil: "œil", main: "main", cle: "clé", bougie: "bougie", crane: "crâne" };
 export const picto = (s: Symbole) => `<svg class="picto" viewBox="0 0 24 24" role="img" aria-label="${NOMS[s]}"><path fill-rule="evenodd" d="${TRACES[s]}"/></svg>`;
-export const calcul = (m: readonly Morceau[]) => m.map((x) => (typeof x === "string" && x in TRACES ? picto(x as Symbole) : `<b>${x}</b>`)).join(" ");
+const dessin = (x: unknown): x is Symbole => typeof x === "string" && x in TRACES;
+export const calcul = (m: readonly Morceau[]) => m.map((x, i) => { const y = typeof x === "object" ? "mot" in x ? `<span class="mot">${x.mot}</span>` : `<sup>${dessin(x.exp) ? picto(x.exp) : x.exp}</sup>` : dessin(x) ? picto(x) : `<b>${x}</b>`; return (i && !(typeof x === "object" && "exp" in x) ? " " : "") + y; }).join("");
 
 /** Écrit un calcul en dessins et en nombres sur une toile, centré. */
 export function peindreCalcul(c: CanvasRenderingContext2D, m: readonly Morceau[], x: number, y: number, t: number, police: string, trait = 0): void {
-  c.font = `${t}px ${police}`; c.textAlign = "left"; c.textBaseline = "middle"; const esp = t * .26, l = m.map((k) => (typeof k === "string" && k in TRACES ? t : c.measureText(String(k)).width)); let q = x - (l.reduce((a, b) => a + b, 0) + esp * (m.length - 1)) / 2;
-  m.forEach((k, i) => { if (typeof k === "string" && k in TRACES) peindreDessin(c, k as Symbole, q, y - t * .5, t, trait); else c.fillText(String(k), q, y + t * .04); q += l[i]! + esp; });
+  const e = (k: Morceau): number => (typeof k === "object" && "exp" in k ? .62 : typeof k === "object" ? .72 : 1), v = (k: Morceau) => (typeof k === "object" ? "exp" in k ? k.exp : k.mot : k), large = (k: Morceau) => { const w = v(k); if (dessin(w)) return t * e(k); c.font = `${t * e(k)}px ${police}`; return c.measureText(String(w)).width; };
+  c.textAlign = "left"; c.textBaseline = "middle"; const l = m.map(large), esp = m.map((k, i) => (!i ? 0 : typeof k === "object" && "exp" in k ? t * .06 : t * .26)); let q = x - (l.reduce((a, b) => a + b, 0) + esp.reduce((a, b) => a + b, 0)) / 2;
+  m.forEach((k, i) => { q += esp[i]!; const w = v(k), s = t * e(k), h = typeof k === "object" && "exp" in k ? y - t * .4 : y; if (dessin(w)) peindreDessin(c, w, q, h - s * .5, s, trait); else { c.font = `${s}px ${police}`; c.fillText(String(w), q, h + s * .04); } q += l[i]!; });
 }
+/** Une ou deux lignes de calcul, dans un cadre. */
+export function peindreLignes(c: CanvasRenderingContext2D, l: readonly (readonly Morceau[])[], L: number, H: number, police: string): void { const t = H * (l.length > 1 ? .4 : .5); l.forEach((m, i) => peindreCalcul(c, m, L / 2, H * (i + .5) / l.length, t, police)); }
 export function peindreDessin(c: CanvasRenderingContext2D, s: Symbole, x: number, y: number, t: number, trait = 0): void {
   c.save(); c.translate(x, y); c.scale(t / 24, t / 24); const p = new Path2D(TRACES[s]); if (trait) { c.lineWidth = trait; c.lineJoin = "round"; c.strokeStyle = c.fillStyle; c.stroke(p); } else c.fill(p, "evenodd"); c.restore();
 }

@@ -23,6 +23,13 @@ rules_version = '2';
 //  - « corrections » : le travail de correction en cours, réservé au professeur, pour qu'il
 //    le retrouve sur son ordinateur et sur son téléphone.
 //  - « corriges » : le corrigé de chaque devoir maison, fermé aux élèves jusqu'à la date limite.
+//  - « sauvegardes » : la progression du site (ateliers, exercices, XP) rangée sous le code
+//    personnel (sauvegarde-code.js), sans aucun prénom. Même principe : le code suffit, et le
+//    numéro n doit augmenter. L'en-tête et ses morceaux arrivent ensemble, ou pas du tout.
+//  - « rdvDemandes » et « rdvSuivi » : demandes de rendez-vous avec la Psy-EN (rdv-psyen.js), une par
+//    élève, rangées sous son code. La demande (sujets, texte, disponibilités) n'est lisible QUE par le
+//    professeur. L'élève relit seulement le suivi : reçue, date et lieu fixés par le professeur.
+//    Les deux s'écrivent et s'effacent ensemble. Un rendez-vous fixé ne peut plus être changé par l'élève.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -91,10 +98,69 @@ service cloud.firestore {
       allow read, write: if estProf();
     }
 
+    match /sauvegardes/{code} {
+      function s() { return request.resource.data; }
+      function enteteValide(avant) {
+        return s().keys().hasAll(['n', 'k', 'z', 's', 'xp', 'p', 'le']) && s().keys().hasOnly(['n', 'k', 'z', 's', 'xp', 'p', 'le'])
+          && s().n is int && s().n > avant && s().k is int && s().k >= 1 && s().k <= 4 && s().z is bool && s().p is bool
+          && s().s is string && s().s.size() <= 40 && s().xp is int && s().le == request.time
+          && exists(/databases/$(database)/documents/eleves/$(code));
+      }
+      allow get: if true;
+      allow list, delete: if estProf();
+      allow create: if estProf() || enteteValide(0);
+      allow update: if estProf() || enteteValide(resource.data.n);
+
+      match /morceaux/{i} {
+        function entete() { return getAfter(/databases/$(database)/documents/sauvegardes/$(code)).data; }
+        allow get: if true;
+        allow list, delete: if estProf();
+        allow create, update: if estProf() || (i in ['0', '1', '2', '3']
+          && request.resource.data.keys().hasOnly(['d', 'n'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 900000
+          && request.resource.data.n == entete().n && entete().le == request.time);
+      }
+    }
+
     // Corrigé d'un devoir : personne d'autre que le professeur avant l'heure « ouvre », tout le monde ensuite
     match /corriges/{devoir} {
       allow get: if estProf() || resource.data.ouvre <= request.time;
       allow list, write: if estProf();
+    }
+
+    match /rdvDemandes/{code} {
+      function s() { return request.resource.data; }
+      function cheminSuivi() { return /databases/$(database)/documents/rdvSuivi/$(code); }
+      function suivi() { return get(cheminSuivi()).data; }
+      function valide() {
+        return s().keys().hasAll(['sujets', 'texte', 'creneaux', 'le']) && s().keys().hasOnly(['sujets', 'texte', 'creneaux', 'le'])
+          && s().sujets is list && s().sujets.size() >= 1 && s().sujets.size() <= 5
+          && s().sujets.hasOnly(['voie', 'lycee', 'metier', 'perdu', 'autre'])
+          && s().texte is string && s().texte.size() <= 600
+          // de 3 à 90 créneaux d'une heure : « 2027-01-04-09 2027-01-05-14 … »
+          && s().creneaux is string && s().creneaux.size() <= 1260
+          && s().creneaux.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]-(0[89]|1[0-6])( 20[0-9]{2}-[01][0-9]-[0-3][0-9]-(0[89]|1[0-6])){2,89}$')
+          && s().le == request.time
+          && exists(/databases/$(database)/documents/eleves/$(code));
+      }
+      // Une seule demande en cours : rien à faire tant qu'un rendez-vous fixé n'est pas passé
+      function libre() { return !exists(cheminSuivi()) || suivi().etat != 'fixe' || suivi().quand < request.time; }
+      allow read: if estProf();
+      allow create, update: if estProf() || (valide() && libre()
+        && existsAfter(cheminSuivi()) && getAfter(cheminSuivi()).data.etat == 'recue' && getAfter(cheminSuivi()).data.le == request.time);
+      allow delete: if estProf() || (exists(cheminSuivi()) && suivi().etat in ['recue', 'autres'] && !existsAfter(cheminSuivi()));
+    }
+
+    match /rdvSuivi/{code} {
+      function s() { return request.resource.data; }
+      function cheminDemande() { return /databases/$(database)/documents/rdvDemandes/$(code); }
+      allow get: if true;
+      allow list: if estProf();
+      allow create, update: if estProf() || (s().keys().hasAll(['etat', 'le']) && s().keys().hasOnly(['etat', 'le'])
+        && s().etat == 'recue' && s().le == request.time
+        && (resource == null || resource.data.etat != 'fixe' || resource.data.quand < request.time)
+        && existsAfter(cheminDemande()) && getAfter(cheminDemande()).data.le == request.time);
+      allow delete: if estProf() || (resource.data.etat in ['recue', 'autres'] && !existsAfter(cheminDemande()));
     }
 
     match /temoignages/{id} {

@@ -231,12 +231,23 @@ def groupes_fond(aile=False, genre_sol="parquet", genre_mur="sauge"):
     return {"sol": groupe(lambda: sol(genre_sol)), "mur": groupe(lambda: murs(genre_mur)), "reste": groupe(lambda: (coque(), arriere(), trottoir()))}
 FONDS = {"fond": (False, None, None), "aile": (True, None, None), **{f"{a}sol-{g}": (a != "", "sol", g) for a in ("", "aile-") for g in SOLS if g != "parquet"}, **{f"{a}mur-{g}": (a != "", "mur", g) for a in ("", "aile-") for g in MURS if g != "sauge"}}  # parquet et sauge : déjà dans le fond
 AILE_TABLES = [(1.55, -.95), (1.85, -2.65), (4.55, -2.3), (6.7, -1.75)]
+def d_bocal():
+    """Le bocal à pourboires, sur le comptoir : du verre, des pièces, une petite étiquette"""
+    x, y, z = 4.93, 4.5, COMPTOIR[4] + .01; v = mat("#eef6f2", .05, verre=True)
+    tour([(0, 0), (.11, 0), (.125, .03), (.125, .21), (.095, .25), (.095, .285), (.088, .285), (.088, .25), (.117, .21), (.117, .03), (0, .012)], v, (x, y, z)); hasard = random.Random(3)
+    for i in range(12): cyl(.045, .014, mat("#f0b23c" if i % 3 else "#d98a3a", .35, lueur=.9), (x + hasard.uniform(-.055, .055), y + hasard.uniform(-.055, .055), z + .022 + i * .011), (hasard.uniform(-28, 28), hasard.uniform(-28, 28), 0), .004)
+    boite((.17, .012, .1), mat("creme", .9), (x, y - .128, z + .1), arrondi=.006); plaque(I.coeur(.034), .012, mat("brique", .5), (x, y - .136, z + .1), (90, 0, 0), .004)
+def d_diplome():
+    """Le diplôme encadré, au-dessus du frigo : « Comptes bien tenus »"""
+    x, z = 7.3, 2.14; y = P_ - .04; boite((.6, .05, .46), bois("espresso", 1), (x, y, z), arrondi=.015); boite((.5, .05, .36), mat("creme", .9), (x, y - .012, z), arrondi=.004); boite((.44, .05, .3), mat("lait", .9), (x, y - .018, z), arrondi=.003)
+    boite((.26, .05, .028), mat("espresso"), (x - .04, y - .024, z + .085), arrondi=0); [boite((l, .05, .014), mat("#9a8d7c"), (x - .02 - (.3 - l) / 2, y - .024, z + .03 - k * .045), arrondi=0) for k, l in enumerate((.3, .3, .2))]
+    cyl(.05, .02, mat("brique", .4), (x + .14, y - .05, z - .08), (90, 0, 0), .006); [boite((.03, .012, .09), mat("brique_fonce", .5), (x + .14 + dx, y - .045, z - .14), (0, r, 0), 0) for dx, r in ((-.02, -14), (.02, 14))]
 COUCHES = {**{f"comptoir-{g}": (lambda g=g: comptoir(g)) for g in COMPTOIRS}, "machine": machine, "machine-rapide": lambda: machine(True), "radio": radio, "panneau": panneau,
            "facade": facade, "aile-facade": lambda: facade(((AILE, 0),), False), "chevalet": chevalet, "reverbere": reverbere, "terrasse": terrasse, "parasol": parasol, "a-louer": louer,
            "am-isolation": rideaux, "am-enseigne": am_enseigne, "am-carte_fidelite": am_carte, "am-vitrine_froide": am_vitrine, "ev-travaux_rue": ev_travaux, "ev-fete_ecole": ev_ballons,
            **{n.replace("_", "-", 1): f for n, f in list(globals().items()) if n[:2] in ("p_", "d_") and callable(f)},
            **{f"table-{g}": (lambda g=g: table(g)) for g in MOBILIER}, **{f"chaise-{g}-{c}": (lambda g=g, c=c: chaise(g, c)) for g in MOBILIER for c in "no"}}
-SUPPORT = {**{n: comptoir for n in ("am-carte_fidelite", "am-vitrine_froide", "machine", "machine-rapide", "radio")}, **{n: trottoir for n in ("am-enseigne", "ev-travaux_rue", "terrasse")}, **{n: (lambda: (murs(), sol())) for n in ("am-isolation", "panneau", "d-guirlande", "d-neon", "d-plantes", "d-bibliotheque", "d-chat")}}
+SUPPORT = {**{n: comptoir for n in ("am-carte_fidelite", "am-vitrine_froide", "machine", "machine-rapide", "radio")}, **{n: trottoir for n in ("am-enseigne", "ev-travaux_rue", "terrasse")}, **{n: (lambda: (murs(), sol())) for n in ("am-isolation", "panneau", "d-guirlande", "d-neon", "d-plantes", "d-bibliotheque", "d-chat", "d-diplome")}, "d-bocal": comptoir}
 def meubles(tables):
     """Un mobilier passe-partout, pour que son ombre tombe sur le sol du fond quel que soit le modèle choisi"""
     for x, y in tables: tourne(groupe(lambda: (cyl(.39, .04, mat("bois"), (0, 0, .72)), cyl(.03, .7, mat("bois"), (0, 0, .36)), chaise("bistrot", "n"), chaise("bistrot", "o"))), loc=(x, y, 0))

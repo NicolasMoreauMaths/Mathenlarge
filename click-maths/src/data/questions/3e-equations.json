@@ -7,7 +7,10 @@
       "tirage": { "a": "entier(3, 9)", "c": "entier(2, a - 1)", "b": "entier(1, 9)", "x": "tirer([i pour i dans -6..9 si i != 0])", "d": "(a - c) * x + b" },
       "enonce": "Résous {a}x + {b} = {affine(c, d)}",
       "reponse": "x",
-      "methode": [ { "methode": "equation" }, "Vérification : {a} × {par(x)} + {b} = {rel(a * x + b)} et {c} × {par(x)}{terme(d)} = {rel(c * x + d)}." ]
+      "methode": [
+        {"methode": "equation"},
+        "Donc la solution est {rel(x)}. Vérification : {a} × {par(x)} + {b} = {rel(a * x + b)} et {c = 1 ? rel(x) : c + ' × ' + par(x)}{terme(d)} = {rel(c * x + d)}."
+      ]
     },
     {
       "id": "avec-parenthese",
@@ -16,8 +19,9 @@
       "enonce": "Résous {a}(x + {b}) = {affine(c, d)}",
       "reponse": "x",
       "methode": [
-        "On développe : {a}(x + {b}) = {a}x + {a * b}. L'équation devient {a}x + {a * b} = {affine(c, d)}.",
-        { "methode": "equation", "avec": { "a": "a", "b": "a * b", "c": "c", "d": "d" } }
+        "On développe d'abord : {a}(x + {b}) = {a}x + {a * b}.",
+        {"methode": "equation", "avec": {"a": "a", "b": "a * b", "c": "c", "d": "d"}},
+        "Donc la solution est {rel(x)}. Vérification : {a} × ({rel(x)} + {b}) = {rel(a * (x + b))} et {c = 1 ? rel(x) : c + ' × ' + par(x)}{terme(d)} = {rel(c * x + d)}."
       ]
     },
     {
@@ -46,8 +50,9 @@
       "enonce": "(x{terme(-x1)})(x{terme(-x2)}) = 0. Quelle est la plus {grande ? 'grande' : 'petite'} solution ?",
       "reponse": "x",
       "methode": [
-        "Un produit est nul quand l'un de ses facteurs est nul.",
-        "x{terme(-x1)} = 0 donne x = {rel(x1)} ; x{terme(-x2)} = 0 donne x = {rel(x2)}.",
+        "Un produit est nul quand l'un de ses facteurs est nul. On résout donc deux équations :",
+        { "fleches": { "eq": ["x [[{-x1 > 0 ? '+' : '−'}{abs(-x1)}]] = 0", "x = {rel(x1)}"], "ops": ["{-x1 > 0 ? '−' : '+'}{abs(-x1)}"] } },
+        { "fleches": { "eq": ["x [[{-x2 > 0 ? '+' : '−'}{abs(-x2)}]] = 0", "x = {rel(x2)}"], "ops": ["{-x2 > 0 ? '−' : '+'}{abs(-x2)}"] } },
         "Les deux solutions sont {rel(x1)} et {rel(x2)} : la plus {grande ? 'grande' : 'petite'} est {rel(x)}."
       ]
     },
@@ -58,8 +63,9 @@
       "enonce": "Résous {affine(a, b)} = {rel(c)}",
       "reponse": "x",
       "methode": [
-        "On {b > 0 ? 'enlève' : 'ajoute'} {abs(b)} des deux côtés : {a}x = {rel(a * x)}.",
-        "On divise les deux côtés par {a} : x = {rel(a * x)} ÷ {a}, donc x = {rel(x)}."
+        "On supprime d'abord le {b > 0 ? '+' : '−'}{abs(b)}, puis le {a} qui multiplie x. À chaque flèche, la même opération sur les deux membres :",
+        { "fleches": { "eq": ["{a}x [[{b > 0 ? '+' : '−'}{abs(b)}]] = {rel(c)}", "[[{a}]]x = {rel(a * x)}", "x = {rel(x)}"], "ops": ["{b > 0 ? '−' : '+'}{abs(b)}", "÷{a}"] } },
+        "Donc la solution est {rel(x)}. Vérification : {a} × {par(x)}{terme(b)} = {rel(c)}."
       ]
     },
     {
@@ -70,8 +76,9 @@
       "enonce": "Je pense à un nombre. Je le multiplie par {a}, puis {plus ? 'j\\'ajoute' : 'j\\'enlève'} {b}. Je trouve {rel(c)}. Quel est ce nombre ?",
       "reponse": "x",
       "methode": [
-        "On appelle x ce nombre : {a}x {plus ? '+' : '−'} {b} = {rel(c)}. On {plus ? 'enlève' : 'ajoute'} {b} des deux côtés : {a}x = {a * x}.",
-        "On divise les deux côtés par {a} : x = {a * x} ÷ {a} = {x}."
+        "On appelle x ce nombre. On traduit la phrase par une équation, puis on la résout :",
+        { "fleches": { "eq": ["{a}x [[{plus ? '+' : '−'}{b}]] = {rel(c)}", "[[{a}]]x = {a * x}", "x = {x}"], "ops": ["{plus ? '−' : '+'}{b}", "÷{a}"] } },
+        "Donc ce nombre est {x}. Vérification : {a} × {x} {plus ? '+' : '−'} {b} = {rel(c)}."
       ]
     },
     {
@@ -81,8 +88,9 @@
       "enonce": "Résous {rapport('x', a)} + {b} = {rel(x + b)}",
       "reponse": "a * x",
       "methode": [
-        "On enlève {b} des deux côtés : {rapport('x', a)} = {rel(x)}.",
-        "On multiplie les deux côtés par {a} : x = {rel(x)} × {a}, donc x = {rel(a * x)}."
+        "On supprime d'abord le +{b}. Ensuite x est divisé par {a} : on multiplie les deux membres par {a}.",
+        { "fleches": { "eq": ["{rapport('x', a)} [[+{b}]] = {rel(x + b)}", "{rapport('x', '[[' + a + ']]')} = {rel(x)}", "x = {rel(a * x)}"], "ops": ["−{b}", "×{a}"] } },
+        "Donc la solution est {rel(a * x)}. Vérification : {par(a * x)} ÷ {a} + {b} = {rel(x + b)}."
       ]
     },
     {
@@ -93,8 +101,9 @@
       "enonce": "Résous {a}x + {b} = {rel(d)} − {affine(c, 0)}",
       "reponse": "x",
       "methode": [
-        "On ajoute {affine(c, 0)} des deux côtés : {a + c}x + {b} = {rel(d)}. On enlève {b} : {a + c}x = {rel(d - b)}.",
-        "On divise les deux côtés par {a + c} : x = {rel(d - b)} ÷ {a + c}, donc x = {rel(x)}."
+        "On regroupe d'abord les termes en x : on supprime −{affine(c, 0)}. À chaque flèche, la même opération sur les deux membres :",
+        { "fleches": { "eq": ["{a}x + {b} = {rel(d)} [[−{affine(c, 0)}]]", "{a + c}x [[+{b}]] = {rel(d)}", "[[{a + c}]]x = {rel(d - b)}", "x = {rel(x)}"], "ops": ["+{affine(c, 0)}", "−{b}", "÷{a + c}"] } },
+        "Donc la solution est {rel(x)}. Vérification : {a} × {par(x)} + {b} = {rel(a * x + b)} et {rel(d)} − {c = 1 ? par(x) : c + ' × ' + par(x)} = {rel(d - c * x)}."
       ]
     },
     {
@@ -110,8 +119,9 @@
       "enonce": "{majuscule(lieu)} : {a} € l'entrée, ou une carte à {b} € puis {c} € l'entrée. Pour combien d'entrées les deux prix sont-ils égaux ?",
       "reponse": "x",
       "methode": [
-        "On appelle x le nombre d'entrées : {a}x = {b} + {c}x. On enlève {c}x des deux côtés : {a - c}x = {b}.",
-        "On divise les deux côtés par {a - c} : x = {b} ÷ {a - c} = {x}."
+        "On appelle x le nombre d'entrées. Sans carte : {a}x. Avec la carte : {b} + {c}x. On cherche quand les deux prix sont égaux :",
+        { "fleches": { "eq": ["{a}x = {b} [[+{c}x]]", "[[{a - c}]]x = {b}", "x = {x}"], "ops": ["−{c}x", "÷{a - c}"] } },
+        "Donc les prix sont égaux pour {x} entrées. Vérification : {a} × {x} = {a * x} et {b} + {c} × {x} = {b + c * x}."
       ]
     },
     {
@@ -121,8 +131,9 @@
       "enonce": "Un rectangle a une largeur x cm et une longueur x + {b} cm. Son périmètre est {4 * l + 2 * b} cm. Combien vaut x ?",
       "reponse": "l",
       "methode": [
-        "Périmètre : 2 × (x + x + {b}) = 4x + {2 * b}. On résout 4x + {2 * b} = {4 * l + 2 * b} : on enlève {2 * b} des deux côtés, 4x = {4 * l}.",
-        "On divise les deux côtés par 4 : x = {4 * l} ÷ 4 = {l}."
+        "Périmètre : 2 × (x + x + {b}) = 4x + {2 * b}. On écrit l'équation, puis on la résout :",
+        { "fleches": { "eq": ["4x [[+{2 * b}]] = {4 * l + 2 * b}", "[[4]]x = {4 * l}", "x = {l}"], "ops": ["−{2 * b}", "÷4"] } },
+        "Donc x = {l} cm. Vérification : 2 × ({l} + {l + b}) = {4 * l + 2 * b}."
       ]
     },
     {
@@ -133,8 +144,9 @@
       "enonce": "Résous {a}(x + {b}) = {c}(x{terme(r / c)})",
       "reponse": "x",
       "methode": [
-        "On développe : {a}x + {a * b} = {c}x{terme(r)}. On enlève {affine(c, 0)} des deux côtés : {affine(a - c, 0)} + {a * b} = {rel(r)}.",
-        "On enlève {a * b} des deux côtés : {affine(a - c, 0)} = {rel(r - a * b)}{a - c = 1 ? '.' : '. On divise les deux côtés par ' + (a - c) + ' : x = ' + rel(x) + '.'}"
+        "On développe les deux membres : {a}(x + {b}) = {a}x + {a * b} et {c}(x{terme(r / c)}) = {c}x{terme(r)}.",
+        {"methode": "equation", "avec": {"a": "a", "b": "a * b", "c": "c", "d": "r"}},
+        "Donc la solution est {rel(x)}. Vérification : {a} × ({rel(x)} + {b}) = {rel(a * (x + b))} et {c} × ({rel(x)}{terme(r / c)}) = {rel(c * x + r)}."
       ]
     }
   ]

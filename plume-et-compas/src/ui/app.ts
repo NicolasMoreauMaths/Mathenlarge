@@ -23,12 +23,14 @@ export type Modal =
   | { k: "guide_offer"; daily: boolean } | { k: "guide_done" }
   | { k: "confirm"; text: string; yes: string; act: string; arg?: string };
 
-export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "book" | "settings" | "game";
+export type View = "title" | "new" | "help" | "banks" | "daily" | "stamps" | "achievements" | "book" | "settings" | "game";
 
 /** Ce que la dernière partie terminée a rapporté (affiché sur l'écran de bilan). */
 export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean; /** relecture que cette victoire vient d'ouvrir */ opened: number | null;
   /** monstres vus pour la première fois */
   met: string[];
+  /** tampon du jour posé grâce à cette partie */
+  stamp: "done" | "won" | null;
 };
 
 export const app = {
@@ -41,7 +43,7 @@ export const app = {
   profile: store.profile() as Profile,
   progress: store.progress() as Progress,
   /** succès tombés pendant la partie en cours, bilan de la partie terminée */
-  recap: { earned: [], score: null, record: false, opened: null, met: [] } as RunRecap,
+  recap: { earned: [], score: null, record: false, opened: null, met: [], stamp: null } as RunRecap,
   /** écran d'où l'on a ouvert une page (aide, paramètres…) : on y revient avec « retour » */
   from: "title" as View,
   /** message bref affiché en haut d'une page (réglage appliqué, progression effacée…) */
@@ -66,6 +68,8 @@ export const app = {
   newGentle: null as boolean | null,
   /** deck choisi sur l'écran « Nouvelle partie » */
   newDeck: null as string | null,
+  /** mois affiché dans le carnet de tampons (AAAA-MM ; null : le mois en cours) */
+  stampMonth: null as string | null,
 };
 
 export const builtin: RawContent = data.raw;

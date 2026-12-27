@@ -1,6 +1,6 @@
-# Terres d'Aube : Le Dernier Matin (pour les 5e)
+# L'Aube enfouie : Le Dernier Matin (pour les 5e)
 
-Suite de « Terres d'Aube ». Elle est publiée sur le site, sans son atelier (`outils/` est exclu dans `scripts/publication.py`), et proposée aux 5e sur l'accueil (`ateliers.js`, affiche animée dans `ateliers-affiches.js`).
+Suite de « L'Aube enfouie » (le jeu de 6e, appelé « Terres d'Aube » jusqu'au 27 décembre 2026 ; les dossiers `terres-d-aube/` et `terres-d-aube-5e/` et les clés de sauvegarde gardent l'ancien nom). Elle est publiée sur le site, sans son atelier (`outils/` est exclu dans `scripts/publication.py`), et proposée aux 5e sur l'accueil (`ateliers.js`, affiche animée dans `ateliers-affiches.js`).
 
 Chapitre 1, « L'anniversaire » (une demi-heure), chapitre 2, « Même adresse » (quarante minutes), chapitre 3, « Le banc » (trois quarts d'heure), chapitre 4, « Ceux qui dorment » (une heure), et chapitre 5, « La machine de Maman » (une heure), chapitre 6, « Jour zéro » (une heure), chapitre 7, « Soixante ans » (une heure), et chapitre 8, « Le dernier matin » (une heure, le dernier), jouables en entier, avec quatre voyages entre les lieux (radeau, train, toits, télébenne). L'histoire est complète. On passe d'un chapitre à l'autre.
 

@@ -1,4 +1,4 @@
-// Les sept énigmes : tirages au sort et vérifications. Rien d'affiché ici, pour pouvoir tout tester.
+// Les sept énigmes de La dernière ombre : tirages au sort et vérifications. Rien d'affiché ici, pour pouvoir tout tester.
 export type Hasard = () => number;
 export type Symbole = "lune" | "etoile" | "oeil" | "main" | "cle" | "bougie" | "crane";
 export type Etape = "classe" | "couloir" | "local" | "hall" | "labo" | "cdi" | "retour" | "symboles" | "fuite";
@@ -39,14 +39,28 @@ export function tirerCasier(h: Hasard): Casier {
   }
 }
 
-/* ── 3. Les disjoncteurs : quatre interrupteurs, un total exact ── */
-export interface Disjoncteurs { valeurs: number[]; cible: number }
-export const LEVES = 4;
-export function solutions(d: Disjoncteurs): number[][] { const r: number[][] = []; for (let m = 0; m < 1 << d.valeurs.length; m++) { const t = d.valeurs.filter((_, i) => m >> i & 1); if (t.length === LEVES && t.reduce((a, b) => a + b, 0) === d.cible) r.push(t); } return r; }
+/* ── 3. Le groupe de secours : choisir ce que l'on allume sans dépasser la puissance qu'il donne ──
+   Il faut éclairer le couloir et le hall (un seul éclairage suffit par endroit), ouvrir la grande porte et faire marcher l'horloge. */
+export interface Eclairage { nom: string; n: number; w: number }
+export interface Disjoncteurs { couloir: Eclairage[]; hall: Eclairage[]; porte: number; horloge: number; max: number }
+export const puissance = (e: Eclairage) => e.n * e.w;
+/** Ce que demande chaque interrupteur, dans l'ordre du tableau : trois éclairages du couloir, la porte, trois éclairages du hall, l'horloge. */
+export const demandes = (d: Disjoncteurs) => [...d.couloir.map(puissance), d.porte, ...d.hall.map(puissance), d.horloge];
+export const demande = (d: Disjoncteurs, leves: readonly boolean[]) => demandes(d).reduce((s, x, i) => s + (leves[i] ? x : 0), 0);
+/** Ce qui manque encore pour avancer. */
+export type Besoin = "couloir" | "porte" | "hall" | "horloge";
+export const manques = (l: readonly boolean[]): Besoin[] => { const r: Besoin[] = []; if (!l[0] && !l[1] && !l[2]) r.push("couloir"); if (!l[3]) r.push("porte"); if (!l[4] && !l[5] && !l[6]) r.push("hall"); if (!l[7]) r.push("horloge"); return r; };
+/** Les façons de tout alimenter sans faire sauter le groupe. */
+export function solutions(d: Disjoncteurs): number[][] { const r: number[][] = []; for (let m = 0; m < 256; m++) { const l = Array.from({ length: 8 }, (_, i) => !!(m >> i & 1)); if (!manques(l).length && demande(d, l) <= d.max) r.push(l.flatMap((x, i) => (x ? [i] : []))); } return r; }
 export function tirerDisjoncteurs(h: Hasard): Disjoncteurs {
+  const W = [25, 30, 40, 50, 60, 75, 80] as const, zone = (): Eclairage[] => { const w = melanger(h, W).slice(0, 3); return ["Néons", "Spots", "Lampes"].map((nom, i) => ({ nom, n: entier(h, 4, 16), w: w[i]! })); };
   for (;;) {
-    const valeurs = melanger(h, Array.from({ length: 17 }, (_, i) => i + 3)).slice(0, 8), choix = melanger(h, valeurs).slice(0, LEVES), d = { valeurs, cible: choix.reduce((a, b) => a + b, 0) }, tri = [...valeurs].sort((a, b) => b - a), pos = choix.map((x) => tri.indexOf(x)).sort((a, b) => a - b);
-    if (d.cible % 10 && solutions(d).length === 1 && pos.join() !== "0,1,2,3" && pos.join() !== "4,5,6,7") return d;
+    const d: Disjoncteurs = { couloir: zone(), hall: zone(), porte: 50 * entier(h, 13, 19), horloge: 10 * entier(h, 4, 9), max: 0 }, tri = (z: Eclairage[]) => [...z].sort((a, b) => puissance(a) - puissance(b)), c = tri(d.couloir), g = tri(d.hall);
+    if ([...c, ...g].some((e) => puissance(e) < 250 || puissance(e) > 900) || new Set([...c, ...g].map(puissance)).size < 6) continue;
+    // Ni « la plus petite ampoule », ni « le moins d'ampoules » ne suffit : il faut faire le calcul.
+    if (c[0]!.w === Math.min(...c.map((e) => e.w)) || g[0]!.n === Math.min(...g.map((e) => e.n))) continue;
+    const total = puissance(c[0]!) + puissance(g[0]!) + d.porte + d.horloge; d.max = Math.ceil(total / 50) * 50; if (d.max < total + 5) d.max += 50;
+    if (Math.min(puissance(c[1]!) - puissance(c[0]!), puissance(g[1]!) - puissance(g[0]!)) >= d.max - total + 20 && solutions(d).length === 1) return d;
   }
 }
 
@@ -62,43 +76,66 @@ export const heure = (m: number, sep = " h ") => `${Math.floor(m / 60) % 24}${se
 /** Sur un cadran, on ne voit que douze heures. */
 export const cadran = (m: number) => ((m % 720) + 720) % 720;
 
-/* ── 5. Les bidons : obtenir une quantité sans graduation ── */
-export interface Bidons { grand: number; petit: number; cible: number }
-export const BIDONS: readonly Bidons[] = [{ grand: 5, petit: 3, cible: 4 }, { grand: 7, petit: 5, cible: 4 }, { grand: 7, petit: 3, cible: 5 }, { grand: 8, petit: 5, cible: 6 }];
-export type Geste = "remplirG" | "remplirP" | "viderG" | "viderP" | "GversP" | "PversG";
-export function geste(b: Bidons, [g, p]: readonly [number, number], a: Geste): [number, number] {
-  if (a === "remplirG") return [b.grand, p]; if (a === "remplirP") return [g, b.petit]; if (a === "viderG") return [0, p]; if (a === "viderP") return [g, 0];
-  if (a === "GversP") { const q = Math.min(g, b.petit - p); return [g - q, p + q]; } const q = Math.min(p, b.grand - g); return [g + q, p - q];
+/* ── 5. La colonne d'eau : combien de litres pour que la lampe, qui flotte, arrive au bord ? ──
+   La hauteur part d'un niveau qui n'est pas zéro, puis monte d'autant de centimètres à chaque litre. */
+export interface Pompe { parLitre: number; fond: number; bord: number; litres: number; essais: [number, number] }
+export const LITRES_MAX = 30;
+export const hauteur = (p: Pompe, litres: number) => p.fond + p.parLitre * litres;
+export function tirerPompe(h: Hasard): Pompe {
+  for (;;) {
+    const parLitre = entier(h, 3, 5), fond = 2 * entier(h, 4, 9), litres = entier(h, 13, 22), x = entier(h, 3, 5), essais: [number, number] = [x, x + entier(h, 4, 6)], p = { parLitre, fond, litres, essais, bord: fond + parLitre * litres };
+    if (p.bord < 70 || p.bord > 100 || litres === 2 * essais[0] || litres === 2 * essais[1] || litres === essais[0] + essais[1]) continue;
+    if (pieges(p).every((f) => Math.abs(f.litres - litres) > .6)) return p;
+  }
 }
-/** Nombre minimal de gestes pour avoir la quantité voulue dans le grand bidon. */
-export function minimum(b: Bidons): number {
-  const vus = new Set(["0,0"]); let f: [number, number][] = [[0, 0]];
-  for (let n = 0; f.length; n++) { if (f.some(([g]) => g === b.cible)) return n; const s: [number, number][] = []; for (const e of f) for (const a of ["remplirG", "remplirP", "viderG", "viderP", "GversP", "PversG"] as const) { const x = geste(b, e, a), k = x.join(); if (!vus.has(k)) { vus.add(k); s.push(x); } } f = s; }
-  return Infinity;
-}
+/** Les erreurs que l'on fait souvent, pour pouvoir dire pourquoi c'en est une. */
+export type NomPiege = "proportion" | "depart";
+export const pieges = (p: Pompe): { nom: NomPiege; litres: number }[] => [...p.essais.map((x) => ({ nom: "proportion" as const, litres: p.bord * x / hauteur(p, x) })), { nom: "depart", litres: p.bord / p.parLitre }];
+export const piege = (p: Pompe, litres: number) => pieges(p).find((f) => Math.abs(f.litres - litres) < 1)?.nom ?? null;
 
-/* ── 6. Le message du mur : chaque lettre a avancé dans l'alphabet ── */
+/* ── 6. Le message du mur : chaque lettre est devenue un nombre ── rang × fois + absents */
 export const MESSAGE = "NE TE RETOURNE PAS";
-export interface Message { rangs: number[]; inscrits: number; absents: number }
-export function tirerMessage(h: Hasard): Message { const rangs = [entier(h, 6, 7), entier(h, 5, 7), entier(h, 5, 6)], absents = entier(h, 3, 8); return { rangs, absents, inscrits: rangs.reduce((a, b) => a + b, 0) + absents }; }
-export const decaler = (t: string, n: number) => t.replace(/[A-Z]/g, (l) => String.fromCharCode(65 + (((l.charCodeAt(0) - 65 + n) % 26) + 26) % 26));
+export interface Message { rangs: number[]; inscrits: number; absents: number; fois: number }
+export function tirerMessage(h: Hasard): Message { const rangs = [entier(h, 6, 7), entier(h, 5, 7), entier(h, 5, 6)], fois = entier(h, 3, 5); let absents = entier(h, 4, 8); while (absents === fois) absents = entier(h, 4, 8); return { rangs, absents, fois, inscrits: rangs.reduce((a, b) => a + b, 0) + absents }; }
+export const rang = (l: string) => l.charCodeAt(0) - 64;
+export const lettre = (r: number) => String.fromCharCode(64 + r);
+export const coder = (m: Message, l: string) => rang(l) * m.fois + m.absents;
+/** Les nombres écrits sur le mur, mot par mot. */
+export const nombres = (m: Message) => MESSAGE.split(" ").map((x) => [...x].map((l) => coder(m, l)));
+/** Pourquoi cette lettre est fausse, quand l'erreur est connue. */
+export type FauteLettre = "oubli" | "ordre" | "aller" | "compte" | null;
+export function faute(m: Message, n: number, r: number): FauteLettre { if (Math.abs(r - n / m.fois) < .9) return "oubli"; if (Math.abs(r - (n / m.fois - m.absents)) < .9) return "ordre"; if (r === (n * m.fois + m.absents - 1) % 26 + 1) return "aller"; const k = n - r * m.fois; return k >= 0 && k <= 12 ? "compte" : null; }
 
-/* ── 7. Le code de sortie : quatre dessins, quatre calculs ── */
+/* ── 7. Le code de sortie : quatre dessins, un calcul différent dans chaque pièce ── */
 export type Dessin = "main" | "cle" | "bougie" | "crane";
-export type Morceau = Symbole | "+" | "−" | "×" | "=" | number;
-export interface Sortie { main: number; cle: number; bougie: number; crane: number; ordre: Dessin[]; calculs: Record<Dessin, Morceau[]> }
+/** Un morceau de calcul : un dessin, un signe, un nombre, des mots, ou quelque chose écrit en exposant. */
+export type Morceau = Symbole | "+" | "−" | "×" | "=" | number | { mot: string } | { exp: Symbole | number };
+export interface Sortie { main: number; cle: number; bougie: number; crane: number; ordre: Dessin[]; /** Une ou deux lignes par dessin. */ calculs: Record<Dessin, Morceau[][]> }
+export const pgcd = (a: number, b: number): number => (b ? pgcd(b, a % b) : a);
 export function tirerSortie(h: Hasard): Sortie {
   for (;;) {
-    const [main, cle, bougie, crane] = melanger(h, [2, 3, 4, 5, 6, 7, 8, 9]) as [number, number, number, number]; if (cle === bougie * 2 || crane * bougie > 72) continue;
-    const difference: Morceau[] = bougie > cle ? ["bougie", "−", "cle", "=", bougie - cle] : ["cle", "−", "bougie", "=", cle - bougie];
-    return { main, cle, bougie, crane, ordre: melanger(h, ["main", "cle", "bougie", "crane"] as const), calculs: { main: ["main", "+", "main", "=", main * 2], cle: ["cle", "+", "main", "=", cle + main], bougie: difference, crane: ["crane", "×", "bougie", "=", crane * bougie] } };
+    const base = entier(h, 2, 3), bougie = base === 2 ? entier(h, 4, 9) : entier(h, 3, 5), crane = entier(h, 4, 9), cle = entier(h, 4, 9), main = entier(h, 2, 9); if (new Set([main, cle, bougie, crane]).size < 4) continue;
+    const a = entier(h, 4, 7), c = entier(h, 2, a - 2), b = entier(h, 2, 12), d = (a - c) * main + b, p = entier(h, 2, 7), q = entier(h, p + 1, 9), k = entier(h, 6, 19), plus = h() < .5; if (pgcd(p, q) > 1 || crane * q > 90 || !plus && cle * cle - k < 2 || b === d) continue;
+    return { main, cle, bougie, crane, ordre: melanger(h, ["main", "cle", "bougie", "crane"] as const), calculs: {
+      main: [[a, "×", "main", "+", b], ["=", c, "×", "main", "+", d]], cle: [["cle", { exp: 2 }, plus ? "+" : "−", k, "=", cle * cle + (plus ? k : -k)]], bougie: [[base, { exp: "bougie" }, "=", base ** bougie]],
+      crane: [["crane", "=", { mot: "le plus grand nombre" }], [{ mot: "qui divise" }, crane * p, { mot: "et" }, crane * q]],
+    } };
   }
 }
 export const codeSortie = (s: Sortie) => s.ordre.map((d) => s[d]);
 
-export interface Tirage { cadenas: Cadenas; casier: Casier; disj: Disjoncteurs; horloge: Horloge; bidons: Bidons; message: Message; sortie: Sortie }
-export const tirer = (h: Hasard = Math.random): Tirage => ({ cadenas: tirerCadenas(h), casier: tirerCasier(h), disj: tirerDisjoncteurs(h), horloge: tirerHorloge(h), bidons: BIDONS[entier(h, 0, BIDONS.length - 1)]!, message: tirerMessage(h), sortie: tirerSortie(h) });
+export interface Tirage { cadenas: Cadenas; casier: Casier; disj: Disjoncteurs; horloge: Horloge; pompe: Pompe; message: Message; sortie: Sortie }
+export const tirer = (h: Hasard = Math.random): Tirage => ({ cadenas: tirerCadenas(h), casier: tirerCasier(h), disj: tirerDisjoncteurs(h), horloge: tirerHorloge(h), pompe: tirerPompe(h), message: tirerMessage(h), sortie: tirerSortie(h) });
+/** Chaque énigme d'une partie gardée se vérifie à part. */
+const VALIDES: { [K in keyof Tirage]: (x: Tirage[K]) => boolean } = {
+  cadenas: (x) => x.ordre.length === 4 && codeCadenas(x).every((c) => c >= 0 && c <= 9), casier: (x) => restants(x.indices).join() === String(x.numero), disj: (x) => x.couloir.length === 3 && x.hall.length === 3 && solutions(x).length === 1, horloge: (x) => x.prochaine > x.maintenant && x.intervalle > 0,
+  pompe: (x) => x.essais.length === 2 && x.litres > 0 && hauteur(x, x.litres) === x.bord, message: (x) => x.rangs.length === 3 && x.fois > 1 && x.absents > 0, sortie: (x) => codeSortie(x).length === 4 && codeSortie(x).every((c) => c >= 0 && c <= 9) && Object.values(x.calculs).every((l) => l.length > 0 && l.every(Array.isArray)),
+};
+const valide = <K extends keyof Tirage>(x: Tirage, k: K): boolean => { try { return VALIDES[k](x[k]); } catch { return false; } };
 /** Une partie gardée abîmée est refusée. */
-export function tirageValide(t: unknown): t is Tirage {
-  try { const x = t as Tirage; return x.cadenas.ordre.length === 4 && codeCadenas(x.cadenas).every((c) => c >= 0 && c <= 9) && restants(x.casier.indices).join() === String(x.casier.numero) && solutions(x.disj).length === 1 && x.horloge.prochaine > x.horloge.maintenant && minimum(x.bidons) < 12 && x.message.rangs.length === 3 && codeSortie(x.sortie).every((c) => c >= 0 && c <= 9) && Object.values(x.sortie.calculs).every((c) => c.length === 5); } catch { return false; }
+export const tirageValide = (t: unknown): t is Tirage => !!t && typeof t === "object" && (Object.keys(VALIDES) as (keyof Tirage)[]).every((k) => valide(t as Tirage, k));
+/** Une partie commencée avant le changement d'une énigme garde tout le reste : seules les énigmes remplacées sont tirées à nouveau. Une partie illisible donne null. */
+export function rajeunir(t: unknown, h: Hasard = Math.random): Tirage | null {
+  if (!t || typeof t !== "object") return null; const x = t as Tirage; if (!valide(x, "cadenas") || !valide(x, "casier") || !valide(x, "horloge")) return null; const neuf = tirer(h), r = { ...neuf, cadenas: x.cadenas, casier: x.casier, horloge: x.horloge };
+  if (valide(x, "disj")) r.disj = x.disj; if (valide(x, "pompe")) r.pompe = x.pompe; if (valide(x, "sortie")) r.sortie = x.sortie; if (valide(x, "message")) r.message = x.message; return r;
 }

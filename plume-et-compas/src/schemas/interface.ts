@@ -35,7 +35,7 @@ export const Interface = z.strictObject({
   version: z.literal(1),
   /** lien « retour au site » ; null si le jeu est installé seul (ENT, clé USB…) */
   home: z.strictObject({ url: Text, label: Text, hint: Text, menu: Text }).nullable(),
-  menu: z.strictObject({ daily: Text, book: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
+  menu: z.strictObject({ daily: Text, stamps: Text, book: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
   settings: z.strictObject({
     title: Text,
     groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
@@ -64,6 +64,19 @@ export const Interface = z.strictObject({
     title: Text, lead: Text, code: Text, start: Text, retry: Text, replace: Text,
     best: Text, none: Text, todo: Text, points: Text, levels: Text, today: Text, streak: Text, week: Text, score: Text, record: Text, done: Text,
     kinds: z.record(z.enum(MODIFIER_KINDS), Text),
+  }),
+  /** carnet de tampons du défi du jour */
+  stamps: z.strictObject({
+    title: Text, lead: Text, rule: Text, short: Text, count: Text, none: Text,
+    total: Text, streak: Text, best: Text, month: Text,
+    kinds: z.record(z.enum(["done", "won"]), Text),
+    today: Text, prev: Text, next: Text, before: Text,
+    milestones: Text, milestones_lead: Text, earned: Text,
+    todo: Text, go: Text, open: Text,
+    /** fin d'une partie du jour, et tampon gagné en cours de partie */
+    got: z.record(z.enum(["done", "won"]), Text), missing: Text, old: Text, already: Text, toast: Text, toast_text: Text,
+    /** dessins de ce qui pose le tampon (effets) */
+    tools: z.strictObject({ done: z.string(), won: z.string() }),
   }),
   /** choix du deck au début d'une partie */
   decks: z.strictObject({ title: Text, lead: Text, styles: Text, styles_lead: Text, cards: Text, relic: Text, more: Text, own: Text, daily: Text, legendary: Text, legendary_text: Text }),

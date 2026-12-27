@@ -28,6 +28,8 @@ export const itemCount = (mg: Microgame, params: Record<string, unknown>): numbe
 /** Enlève des étiquettes d'une question trop chargée. Il reste toujours de quoi répondre, et de quoi se tromper. */
 export function lighten(rng: Rng, mg: Microgame, preset: Preset, d: Difficulty, depth: number, rules: Rules): Record<string, unknown> {
   const rule = mg.validator_rule, { params } = preset;
+  // Tir à la corde : enlever un tireur changerait l'équilibre. En rythme : la suite des nombres ne se troue pas. Un dé garde toutes ses faces.
+  if (["tug", "beat", "flip"].includes(mg.mechanic_type)) return params;
   if (!("over" in rule) || rule.check === "pick_one" || "row" in mg.view) return params;
   const spec = mg.param_schema.fields[rule.over]!;
   // Une liste dessinée sur la figure (carte, diagramme) ne se coupe pas.
@@ -74,6 +76,9 @@ export const speaksOf = (text: string, label: string): boolean => {
   return false;
 };
 
+/** « 1,1, 5 et 2 » se lit mal : dès qu'un nombre a une virgule, la liste passe au point-virgule. */
+const comma = (list: string[]): string => (list.some((l) => /\d,\d/.test(l)) ? " ; " : ", ");
+
 /** Enlève d'une correction ce qui parle d'étiquettes qui n'étaient pas à l'écran. null : la phrase ne s'y prête pas. */
 export function forget(text: string, gone: string[], kept: string[]): string | null {
   const lost = (s: string) => gone.some((l) => speaksOf(s, l)), useful = (s: string) => kept.some((l) => speaksOf(s, l));
@@ -95,7 +100,7 @@ export function forget(text: string, gone: string[], kept: string[]): string | n
         return left.length > 1 ? left.join(sign) : p;
       }
       const list = p.split(/, | et /), left = list.filter((x) => !gone.some((l) => x === l || (x.includes("=") && speaksOf(x, l))));
-      return left.length === list.length || !left.length ? p : left.length === 1 ? left[0]! : `${left.slice(0, -1).join(", ")} et ${left.at(-1)}`;
+      return left.length === list.length || !left.length ? p : left.length === 1 ? left[0]! : `${left.slice(0, -1).join(comma(left))} et ${left.at(-1)}`;
     }).join(" ; ");
     return head + body + tail;
   });
@@ -120,7 +125,7 @@ export function correctionOf(content: Content, mg: Microgame, preset: Preset, pa
     const labels = truth.kind === "labels" ? truth.labels : null;
     if (!labels) return answer;
     const { and, rest } = content.texts.answer_list;
-    return rest.replace("{list}", labels.length > 1 ? `${labels.slice(0, -1).join(", ")}${and}${labels.at(-1)}` : labels[0]!);
+    return rest.replace("{list}", labels.length > 1 ? `${labels.slice(0, -1).join(comma(labels))}${and}${labels.at(-1)}` : labels[0]!);
   };
   return { answer: forget(answer, gone, kept) ?? plain(), trap: mg.reverse ? forget(trap, gone, kept) ?? trap : trap };
 }

@@ -24,7 +24,7 @@ test("la solution de chaque scène réussit, le script de départ échoue avec u
 
 test("sabotages : une réparation partielle ne suffit jamais", () => {
   repairs("6e-06+", 2, (x, y) => ast(flag("hero", ...(x ? [sayf("Qui a gommé le ciel ?"), send("QUESTION")] : [send("QUESTION"), sayf("Qui a gommé le ciel ?")])), on("croquis", "QUESTION", sayf("Le Gommeur !"), send("RÉPONSE")), on("hero", y ? "RÉPONSE" : "QUESTION", sayf("Alors, on y va !"))));
-  repairs("5e-04+", 2, (x, y) => ast(flag("caisse", ...(y ? [set("tours", 0)] : []), repeat(x ? 8 : 10, [...(y ? [] : [set("tours", 0)]), dx(30), add("tours")]))));
+  repairs("5e-04+", 2, (x, y) => ast(flag("caisse", repeat(x ? 8 : 10, [dx(30)]), costume("ouverte"), repeat(8, [dx(y ? -30 : 30)]))));
   repairs("4e-05+", 2, (x, y) => ast(define("hero", "couloir", ["longueur"], move(x ? e("param", { param: "longueur" }) : 100), right), flag("hero", ...(y ? [100, 60, 140] : [100, 140, 60]).map((n) => call("couloir", n)))));
   // Avec « = » et sans remise à 0, le cadran saute par-dessus 10 : le garde-fou doit arrêter la scène.
   repairs("4e-07+", 3, (x, y, z) => ast(flag("hero", ...(x ? [set("cadran", 0)] : []), until((y ? eq : gt)(v("cadran"), 10), [add("cadran", 2)]), ife((z ? and : or)(eq(v("cadran"), 10), eq(v("alarme"), 0)), [send("OUVRIR")], [sayf("On recule !")]))));
@@ -46,12 +46,17 @@ test("6e : d'autres chemins mènent au but", () => {
 test("5e : boucles, conditions et cas limites", () => {
   wins("5e-01+six-marches", "haut puis droite", ast(flag("hero", repeat(6, [dy(30), dx(40)]))));
   loses("5e-01+six-marches", "recopié 6 fois", ast(flag("hero", ...Array.from({ length: 6 }, () => [dx(40), dy(30)]).flat())));
-  loses("5e-02+", "sans vider la boîte", ast(flag("hero", repeat(6, [add("jetons", 2)]), send("LIVRAISON"))));
+  const T = sayf("TOURNE", 1), C = sayf("CLIC", 1), L = sayf("LIVRAISON");
+  loses("5e-02+", "six tours d'un coup", ast(flag("hero", repeat(6, [T]), L))); loses("5e-02+", "un CLIC à chaque tour", ast(flag("hero", repeat(6, [T, C]), L))); loses("5e-02+", "sans boucle dans la boucle", ast(flag("hero", repeat(2, [T, T, T, C]), L)));
+  loses("5e-02+trois-blocs", "comme avant", ast(flag("hero", repeat(2, [repeat(3, [T]), C]), L))); wins("5e-02+trois-blocs", "débloquer d'abord", ast(flag("hero", repeat(2, [C, repeat(3, [T])]), L)));
   wins("5e-03+", "deux « si »", ast(flag("portique", ask, iff(eq(answer, 27), [sayf("Entrez !")]), iff(eq(answer, 28), [sayf("Halte !")]), iff(eq(answer, 72), [sayf("Halte !")]))));
   wins("5e-05+", "comparaison retournée", ast(flag("boitier", ife(lt(5, v("pression")), [send("SOUPAPE")], [sayf("Tout va bien")]))));
   loses("5e-05+", "limite à 4", ast(flag("boitier", ife(gt(v("pression"), 4), [send("SOUPAPE")], [sayf("Tout va bien")]))));
   loses("5e-06", "à droite", ast(flag("hero", repeat(4, [move(120), right]))));
-  loses("5e-07+", "sans vider la boîte", ast(flag("hero", repeat(5, [ask, iff(eq(answer, 8), [add("suspects")])]), say(v("suspects")))));
+  const who = (test: Parameters<typeof ife>[0]) => ast(flag("hero", repeat(5, [ask, ife(test, [sayf("Voleur !", 1)], [sayf("Passez !", 1)])])));
+  wins("5e-07+", "réponse retournée", who(eq(8, answer))); loses("5e-07+", "plus grand que 7", who(gt(answer, 7))); loses("5e-07+au-dessus-de-cinq", "5 compris", who(gt(answer, 4)));
+  // En 5e, on lit une boîte, mais on ne la modifie jamais : ça s'apprend en 4e, barreau par barreau. Même dans un hors-série.
+  for (const s of allScenes.filter((x) => x.id.startsWith("5e"))) for (const b of s.hors_serie?.available_blocks ?? []) assert.ok(!["set_variable", "change_variable"].includes(b), `${s.id} : ${b}`);
 });
 
 test("4e : attentes, logique et blocs personnalisés", () => {

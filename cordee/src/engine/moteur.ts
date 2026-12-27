@@ -9,6 +9,7 @@ import { fr } from "./maths.ts";
 import { generateur, hacher, rngPour } from "./hasard.ts";
 import { moduleParcours } from "./parcours.ts";
 import { modulePartie } from "./partie.ts";
+import { modulePasseport } from "./passeport.ts";
 import { moduleProgression } from "./progression.ts";
 import { moduleQuestions } from "./questions.ts";
 import { moduleRefuge } from "./refuge.ts";
@@ -23,6 +24,7 @@ export function creerMoteur(contenu: Contenu) {
     ...cordees, ...equipe, ...parcours, ...calcul, ...questions, ...refuge,
     ...modulePartie(ctx, cordees, equipe, parcours, calcul, refuge),
     ...moduleProgression(ctx, cordees, equipe, questions),
+    ...modulePasseport(ctx),
   };
 }
 export type Moteur = ReturnType<typeof creerMoteur>;
