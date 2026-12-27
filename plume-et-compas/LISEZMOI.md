@@ -8,7 +8,7 @@ correction s'affiche. Jamais de blocage.
 
 ## Jouer
 
-Ouvrir `index.html` : le fichier se suffit à lui-même (jeu, données, dessins et police compris),
+Ouvrir `index.html` : le fichier se suffit à lui-même (jeu, données, dessins et polices compris),
 il fonctionne sans serveur et sans connexion.
 
 Deux dispositions, choisies d'après la taille de la fenêtre :
@@ -272,6 +272,7 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
+Écritures mathématiques : polices de KaTeX (licence MIT, `src/assets/fonts/LICENCE-KATEX.txt`, mention dans `index.html`).
 Textes et dessins créés pour ce jeu, sauf 42 monstres, 3 personnages et une partie des pictogrammes, listés dans
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),

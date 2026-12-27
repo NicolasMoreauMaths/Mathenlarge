@@ -57,6 +57,11 @@ export const virtual: Plugin = {
 
 const licence = (nom: string, url: string, ...fichier: string[]): string => `${nom} — ${url}\n${readFileSync(join(ROOT, "node_modules", ...fichier), "utf8").trim()}\n`;
 
+const FONTS = { __FONT__: "patrick-hand-latin.woff2", __FONT_MATHS__: "katex-main.woff2", __FONT_LETTRES__: "katex-math-italique.woff2" };
+/** Range les polices dans la feuille de style : le jeu tient en un seul fichier. */
+export const withFonts = (css: string): string =>
+  Object.entries(FONTS).reduce((s, [mark, f]) => s.replace(mark, `data:font/woff2;base64,${readFileSync(join(ASSETS, "fonts", f)).toString("base64")}`), css);
+
 /** Les effets de combat (PixiJS et ses images), dans leur propre fichier : le jeu s'ouvre sans les attendre. */
 export async function buildEffets(): Promise<string> {
   const js = (await build({
@@ -89,17 +94,16 @@ export async function buildGame(): Promise<{ bytes: number; effets: number; warn
     logOverride: { "direct-eval": "silent" },
   });
   // La licence MIT de JSXGraph demande que sa mention accompagne le code livré.
-  const notice = `/*! ${licence("JSXGraph", "https://jsxgraph.org", "jsxgraph", "LICENSE.MIT")}*/\n`;
+  const notice = `/*! ${licence("JSXGraph", "https://jsxgraph.org", "jsxgraph", "LICENSE.MIT")}\n${readFileSync(join(ASSETS, "fonts", "LICENCE-KATEX.txt"), "utf8").trim()}\n*/\n`;
   const js = notice + result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
-  const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
   const css = (await build({
-    entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],
-  })).outputFiles[0]!.text.replace("__FONT__", `data:font/woff2;base64,${font}`);
+    entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT*"],
+  })).outputFiles[0]!.text;
   const title = report.content.rules.title;
   const html = readFileSync(join(SRC, "ui", "index.html"), "utf8")
     .replaceAll("__TITLE__", title.replace(/&/g, "&amp;"))
     .replace("__DESCRIPTION__", report.content.texts.tagline.replace(/"/g, "&quot;"))
-    .replace("/*__CSS__*/", () => css)
+    .replace("/*__CSS__*/", () => withFonts(css))
     .replace("/*__JS__*/", () => js);
   writeFileSync(join(ROOT, "index.html"), html);
 
