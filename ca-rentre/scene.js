@@ -13,7 +13,7 @@ export const RAYON = .15;
 export let rendu, scene, camera, enceinte, flou, qualite = 2;
 let mural, bombes = [];
 let composeur, soleil, lueurTex, filetTex;
-const pulsants = [];
+const pulsants = [], feux = { lampes: [], neons: [], ecl: null, ciel: null }; let foule = [], publicTex;
 
 export async function monter(canvas, progres) {
   rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -26,11 +26,11 @@ export async function monter(canvas, progres) {
   for (const [c, f, x, y, z, w, h] of [['#ff2d87', 7, -6, 2, 0, 1, 5], ['#35d9e6', 7, 6, 2, 1, 1, 5], ['#ffd9a0', 14, 0, 7, 3, 5, 2], ['#7a5cff', 3, 0, 2, -7, 8, 3]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, w), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(f) })); m.position.set(x, y, z); r.add(m); }
   scene.environment = pm.fromScene(r, .03).texture; scene.environmentIntensity = .55;
 
-  const tl = new T.TextureLoader(), gl = new GLTFLoader(); let fait = 0; const total = 15, un = x => (progres(++fait / total), x);
+  const tl = new T.TextureLoader(), gl = new GLTFLoader(); let fait = 0; const total = 16, un = x => (progres(++fait / total), x);
   const img = (n, rx, ry, srgb) => tl.loadAsync(`images/${n}.webp`).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return un(t); });
   const mod = n => gl.loadAsync(`modeles/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return un(g.scene); });
   const [sol, soln, solr, br, brn, brr, ville, boom, grille, banc, lamp, borne, bombe, bombe2, sac] = await Promise.all([img('sol', 7, 7, 1), img('sol_n', 7, 7), img('sol_r', 7, 7), img('brique', 9, 2.2, 1), img('brique_n', 9, 2.2), img('brique_r', 9, 2.2), img('ville', 1, 1, 1),
-    mod('boombox'), mod('modular_chainlink_fence'), mod('modular_street_seating'), mod('street_lamp_01'), mod('fire_hydrant'), mod('spray_paint_bottles'), mod('spray_paint_bottles_02'), mod('trashbag')]);
+    mod('boombox'), mod('modular_chainlink_fence'), mod('modular_street_seating'), mod('street_lamp_01'), mod('fire_hydrant'), mod('spray_paint_bottles'), mod('spray_paint_bottles_02'), mod('trashbag'), tl.loadAsync('images/public.webp').then(t => { t.colorSpace = T.SRGBColorSpace; publicTex = t; return un(t); })]);
 
   const pose = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); scene.add(o); return o; };
   const terrain = pose(new T.PlaneGeometry(26, 26), new T.MeshStandardMaterial({ map: sol, normalMap: soln, roughnessMap: solr, roughness: .72, color: '#a99fc4', envMapIntensity: 1.3 }), 0, 0, 5); terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true;
@@ -49,15 +49,15 @@ export async function monter(canvas, progres) {
     for (const [o, dx] of [[pan[0], 1], [post[0], -1]]) if (o) { const c = o.clone(); c.position.set(dx, 0, 0); g.add(c); }
     g.position.set(s * 5.4, 0, -1.6 + i * 2); g.rotation.y = Math.PI / 2; g.scale.y = 1.35; g.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(g);
   }
-  for (const s of [-1, 1]) { const l = lamp.clone(); l.position.set(s * 4.5, 0, -1.9); l.scale.setScalar(1.25); scene.add(l); halo('#ffd49a', s * 4.5, 4.62, -1.75, 1.9); const p = new T.PointLight('#ffb765', 26, 9, 1.7); p.position.set(s * 4.2, 4.4, -1.1); scene.add(p); }
+  for (const s of [-1, 1]) { const l = lamp.clone(); l.position.set(s * 4.5, 0, -1.9); l.scale.setScalar(1.25); scene.add(l); halos[s < 0 ? 0 : 1] = halo('#ffd49a', s * 4.5, 4.62, -1.75, 1.9); const p = new T.PointLight('#ffb765', 26, 9, 1.7); p.position.set(s * 4.2, 4.4, -1.1); scene.add(p); feux.lampes.push(p); }
   banc.position.set(3.75, 0, -.7); banc.rotation.y = -.7; scene.add(banc);
   borne.position.set(-3.55, 0, -1.5); borne.rotation.y = .5; scene.add(borne);
   sac.position.set(4.55, 0, .6); scene.add(sac); const sac2 = sac.clone(); sac2.position.set(4.8, 0, 1.15); sac2.rotation.y = 2; scene.add(sac2);
   bombe.scale.setScalar(1.7); bombe2.scale.setScalar(1.7); bombes = [bombe, bombe2]; scene.add(bombe, bombe2);
 
   // néons
-  for (const s of [-1, 1]) { const n = pose(new T.CapsuleGeometry(.035, 3.4, 4, 8), new T.MeshBasicMaterial({ color: new T.Color(s < 0 ? '#ff2d87' : '#35d9e6').multiplyScalar(2.4) }), s * 5.05, 3.2, -2.6); pulsants.push(n); halo(s < 0 ? '#ff2d87' : '#35d9e6', s * 5.05, 3.2, -2.5, 3.2, 5); const p = new T.PointLight(s < 0 ? '#ff2d87' : '#35d9e6', 42, 11, 1.6); p.position.set(s * 4.3, 3, .3); scene.add(p); }
-  scene.add(new T.HemisphereLight('#8f7cff', '#3a2038', .85));
+  for (const s of [-1, 1]) { const n = pose(new T.CapsuleGeometry(.035, 3.4, 4, 8), new T.MeshBasicMaterial({ color: new T.Color(s < 0 ? '#ff2d87' : '#35d9e6').multiplyScalar(2.4) }), s * 5.05, 3.2, -2.6); pulsants.push(n); halos[s < 0 ? 2 : 3] = halo(s < 0 ? '#ff2d87' : '#35d9e6', s * 5.05, 3.2, -2.5, 3.2, 5); const p = new T.PointLight(s < 0 ? '#ff2d87' : '#35d9e6', 42, 11, 1.6); p.position.set(s * 4.3, 3, .3); scene.add(p); feux.neons.push([p, n]); }
+  scene.add(feux.ecl = new T.HemisphereLight('#8f7cff', '#3a2038', .85)); feux.ciel = ciel;
   soleil = new T.SpotLight('#ffe6c4', 260, 26, .66, .6, 1.6); soleil.position.set(3.4, 9.4, 8.6); soleil.target.position.set(-.2, 1.2, 1.6); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .02; scene.add(soleil, soleil.target);
 
   composeur = new EffectComposer(rendu, new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, samples: 4 }));
@@ -69,10 +69,31 @@ export function agencer(portrait, dist, m, bord) {
   const x = portrait ? -1.45 : -Math.min(2.75, bord - .95), z = portrait ? 1.6 : 1.5; enceinte.position.set(x, 0, z); bombes[0].position.set(x + .1, 0, z - .75); bombes[1].position.set(x + (portrait ? .4 : -.95), 0, z - (portrait ? .7 : .1));
 }
 export function fondre(jeu, dt) { for (const f of mural) { const c = f.material.color, v = c.r + ((jeu ? .045 : .8) - c.r) * Math.min(1, dt * 3); c.setScalar(v); f.material.emissiveIntensity = Math.max(0, (v - .3) * .3); } }
+const halos = [];
 export function halo(c, x, y, z, s, sy = s) { const h = new T.Sprite(new T.SpriteMaterial({ map: lueurTex, color: c, transparent: true, opacity: .42, depthWrite: false, blending: T.AdditiveBlending, fog: false })); h.position.set(x, y, z); h.scale.set(s, sy, 1); scene.add(h); return h; }
 export function taille(w, h) { const p = Math.min(devicePixelRatio || 1, qualite > 1 ? 2 : qualite ? 1.5 : 1); rendu.setPixelRatio(p); rendu.setSize(w, h, false); composeur.setPixelRatio(p); composeur.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 export function baisser(q) { qualite = q; soleil.castShadow = q > 0; }
-export function rendre(bat) { for (const n of pulsants) n.scale.x = n.scale.z = 1 + bat * .5; qualite > 1 ? composeur.render() : rendu.render(scene, camera); }
+// Chaque soir a sa lumière : [soleil, force, ambiance, lampes, néon gauche, néon droit, néons, ciel]
+const SOIRS = {
+  soir: ['#ffe6c4', 260, .85, 26, '#ff2d87', '#35d9e6', 42, '#9a86c8'], couchant: ['#ffb074', 330, .95, 14, '#ff7a2f', '#ff2d87', 30, '#d98a78'], neon: ['#d9c4ff', 190, .8, 14, '#b14dff', '#ff4d8d', 66, '#8a5fc0'],
+  froid: ['#cfe6ff', 230, .85, 18, '#2f8bff', '#35d9e6', 54, '#6f8fd0'], nuit: ['#e8dcff', 170, .7, 34, '#ff2d87', '#7a5cff', 40, '#5a5590'], panne: ['#9fb4ff', 120, .75, 0, '#ff2d87', '#35d9e6', 0, '#4a5590'], finale: ['#fff0d8', 330, 1, 34, '#ffb21f', '#a884ff', 64, '#b08ad8']
+};
+export function soiree(nom) {
+  const [c, f, e, l, g, d, n, ciel] = SOIRS[nom] || SOIRS.soir; soleil.color.set(c); soleil.intensity = f; feux.ecl.intensity = e; feux.lampes.forEach(p => p.intensity = l); feux.ciel.material.color.set(ciel); halos.forEach((h, i) => { h.material.opacity = i < 2 ? (l ? .42 : 0) : n ? .42 : 0; if (i > 1) h.material.color.set(i === 2 ? g : d); });
+  feux.neons.forEach(([p, m], i) => { p.color.set(i ? d : g); p.intensity = n; m.material.color.set(i ? d : g).multiplyScalar(n ? 2.4 : .12); });
+}
+// Le public : il vient plus nombreux à chaque match gagné
+const PLACES = [[-4.75, .5], [4.7, 2.1], [-4.75, 1.5], [3.2, -2.15], [-4.55, -.6], [4.75, 3.1], [-2.75, -2.2], [2.55, -2.25], [-4.8, 2.5], [-3.3, -2.3], [2.0, -2.35], [-2.15, -2.35], [4.1, -2.0], [-4.8, 3.4]];
+export function venir(n) {
+  foule.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }); foule = PLACES.slice(0, n).map(([x, z], i) => { const k = i * 3 % 8, t = publicTex.clone(); t.repeat.set(1 / 8, 1); t.offset.x = k / 8; const m = new T.Mesh(new T.PlaneGeometry(1.15, 2.3), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, color: '#8a7fa8' })); m.position.set(x, 1.15, z); m.userData.p = i * 1.7; scene.add(m); return m; });
+}
+export let joieFoule = 0; export const acclamer = () => { joieFoule = 1; };
+// Repère vertical pour viser une valeur sur la droite
+export function marqueur() {
+  const g = new T.Group(), m = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .8, depthWrite: false }); g.add(new T.Mesh(new T.CylinderGeometry(.012, .012, 2.1, 8), m)); g.children[0].position.y = 1.05; const f = new T.Mesh(new T.ConeGeometry(.09, .2, 14), new T.MeshBasicMaterial({ color: '#3dff8a' })); f.rotation.z = Math.PI; f.position.y = .14; g.add(f); g.position.set(0, LIGNE, .06); scene.add(g); return { o: g, fin: () => scene.remove(g) };
+}
+let temps = 0;
+export function rendre(bat) { temps += .016; joieFoule = Math.max(0, joieFoule - .008); for (const m of foule) { m.position.y = 1.15 + Math.abs(Math.sin(temps * 9 + m.userData.p)) * .16 * joieFoule + bat * .03; m.rotation.z = Math.sin(temps * 1.6 + m.userData.p) * .018; m.rotation.y = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z); } for (const n of pulsants) n.scale.x = n.scale.z = 1 + bat * .5; qualite > 1 ? composeur.render() : rendu.render(scene, camera); }
 
 const acier = new T.MeshStandardMaterial({ color: '#8d879c', metalness: .85, roughness: .38 });
 
