@@ -184,16 +184,49 @@
     return ref;
   }
   async function renommerClasse(id, nom) { return NOMS.poserClasse(id, nom); }
-  async function supprimerClasse(id) {
-    const s = await db.collection('eleves').where('classe', '==', id).get();
-    const lots = [];
-    let lot = db.batch(), n = 0;
-    s.docs.forEach(d => { lot.delete(d.ref); if (++n % 400 === 0) { lots.push(lot); lot = db.batch(); } });
-    lot.delete(db.collection('classes').doc(id)); lots.push(lot);
-    for (const l of lots) await l.commit();
-    for (const d of s.docs) await effacerAnnexes(d.id);
-    await NOMS.oterClasse(id, s.docs.map(d => d.id));
+  /* ─────────── Suppressions : tout passe par la corbeille ───────────
+     /corbeille/{lot} : { le, type, codes, classes } ; /corbeille/{lot}/docs/{chemin avec ~} : chaque document, tel quel.
+     Un élève est déplacé d'un seul bloc (transaction) : jamais à moitié, et sans perdre ce qu'il enregistre au même moment. */
+  const cheminsDe = c => ['eleves/' + c, ...['corrections', 'rdvDemandes', 'rdvSuivi', 'sauvegardes'].map(x => x + '/' + c), ...[0, 1, 2, 3].map(i => `sauvegardes/${c}/morceaux/${i}`)];
+  const lotCorbeille = id => db.collection('corbeille').doc(id), copieDe = (lot, chemin) => lot.collection('docs').doc(chemin.replace(/\//g, '~'));
+  const deplacer = (lot, chemins) => db.runTransaction(async T => { const S = await Promise.all(chemins.map(p => T.get(db.doc(p)))); S.forEach((s, i) => { if (s.exists) { T.set(copieDe(lot, chemins[i]), s.data()); T.delete(s.ref); } }); });
+  async function parPaquets(L, f, avance) { let i = 0, n = 0; await Promise.all([1, 2, 3, 4].map(async () => { while (i < L.length) { const x = L[i++]; try { await f(x); } catch (e) { i = L.length; throw e; } n++; if (avance) avance(n, L.length); } })); }
+  async function jeter(type, codes, classes, avance) {
+    const lot = db.collection('corbeille').doc(), faits = [], faitsC = [];
+    try { await lot.set({ le: horodatage(), type, codes, classes }); } catch (e) { throw e.code === 'permission-denied' ? new Error('Rien n’a été supprimé : la corbeille n’est pas encore ouverte. Publiez d’abord les nouvelles règles de sécurité dans Firebase.') : e; }
+    try { await parPaquets(codes, async c => { await deplacer(lot, cheminsDe(c)); faits.push(c); }, avance); for (const c of classes) { await deplacer(lot, ['classes/' + c]); faitsC.push(c); } }
+    catch (e) { console.warn(e); await new Promise(r => setTimeout(r, 1500)); if (!faits.length) await lot.delete().catch(() => {}); throw new Error(`La suppression s’est arrêtée en route (${faits.length} élève${faits.length > 1 ? 's' : ''} sur ${codes.length} dans la corbeille). Rien n’est perdu : vérifiez Internet, puis recommencez ou restaurez.`); }
+    finally { if (faits.length || faitsC.length) await NOMS.jeter(lot.id, faits, faitsC); }
+    return lot.id;
   }
+  const codesDe = async classe => (await db.collection('eleves').where('classe', '==', classe).get({ source: 'server' })).docs.map(d => d.id);
+  async function supprimerClasse(id, avance) { return jeter('classe', await codesDe(id), [id], avance); }
+  async function supprimerEleve(code) { return jeter('eleve', [code], []); }
+  async function toutEffacer(avance) { // fin d'année
+    const C = new Set(), S = { source: 'server' }; for (const c of ['eleves', 'corrections', 'rdvDemandes', 'rdvSuivi', 'sauvegardes']) { const s = await sansRegle(() => db.collection(c).get(S)); if (s) s.docs.forEach(d => C.add(d.id)); }
+    return jeter('tout', [...C], (await db.collection('classes').get(S)).docs.map(d => d.id), avance);
+  }
+  /* rappel(lots, sûr) ; sûr : la liste vient bien du serveur */
+  function ecouterCorbeille(rappel, erreur) { return db.collection('corbeille').onSnapshot(s => rappel(s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, type: x.type, codes: x.codes || [], classes: x.classes || [], le: x.le ? x.le.toMillis() : 0 }; }).sort((a, b) => b.le - a.le), !s.metadata.fromCache), erreur); }
+  /* Remet chaque document à sa place ; ce qui existe déjà en ligne n'est jamais remplacé. Si la classe d'un élève n'existe plus, elle est recréée. */
+  async function restaurerCorbeille(id, avance) {
+    const lot = lotCorbeille(id), m = await lot.get({ source: 'server' }); if (!m.exists) throw new Error('Ce lot n’est plus dans la corbeille.');
+    const { codes, classes } = m.data(), recreees = new Set(classes); let n = 0;
+    const remettre = chemins => db.runTransaction(async T => {
+      const K = await Promise.all(chemins.map(p => T.get(copieDe(lot, p)))), V = await Promise.all(chemins.map((p, i) => K[i].exists ? T.get(db.doc(p)) : null)), e = /^eleves\//.test(chemins[0]) && K[0].exists ? K[0].data().classe : '', c = e ? await T.get(db.doc('classes/' + e)) : null;
+      K.forEach((k, i) => { if (!k.exists) return; if (!V[i].exists) T.set(db.doc(chemins[i]), k.data()); T.delete(k.ref); }); if (c && !c.exists) T.set(c.ref, { cree: horodatage() }); return { e, la: !!e };
+    });
+    for (const c of classes) await remettre(['classes/' + c]);
+    await parPaquets(codes, async c => { const r = await remettre(cheminsDe(c)); if (r.la) { n++; recreees.add(r.e); } }, avance);
+    await NOMS.ramener(id, [...recreees]); await lot.delete(); return n;
+  }
+  async function purgerCorbeille(e) {
+    const lot = lotCorbeille(e.id), P = [...e.codes.flatMap(cheminsDe), ...e.classes.map(c => 'classes/' + c)];
+    for (let i = 0; i < P.length; i += 400) { const b = db.batch(); P.slice(i, i + 400).forEach(p => b.delete(copieDe(lot, p))); await b.commit(); }
+    await lot.delete(); await NOMS.oublier(e.id);
+  }
+  /* Les en-têtes des parties enregistrées : { code: { xp, le } } */
+  async function parties(codes) { const o = {}; await Promise.all(codes.map(c => sansRegle(async () => { const s = await db.collection('sauvegardes').doc(c).get(); if (s.exists) o[c] = { xp: s.data().xp, le: s.data().le ? s.data().le.toMillis() : 0 }; }))); return o; }
   /* Sans classe : tous les élèves */
   function ecouterEleves(classe, rappel, erreur) {
     let docs = null;
@@ -244,9 +277,6 @@
   async function lireCorriges() { const o = {}; (await db.collection('corriges').get({ source: 'server' })).docs.forEach(d => { const x = d.data(); o[d.id] = { j: x.j, ouvre: x.ouvre ? x.ouvre.toMillis() : 0 }; }); return o; }
   async function poserCorrige(id, j, ouvre) { return db.collection('corriges').doc(id).set({ j, ouvre: firebase.firestore.Timestamp.fromMillis(ouvre), le: horodatage() }); }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
-  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await effacerAnnexes(code); await NOMS.oterEleves([code]); }
-  /* Ce qui est rangé sous le code en dehors du dossier : progression du site, corrections en cours, demande de rendez-vous */
-  async function effacerAnnexes(code) { const p = await partie(code); if (p) { const lot = db.batch(); p.forEach(d => lot.delete(d.ref)); await lot.commit(); } await sansRegle(() => db.collection('corrections').doc(code).delete()); await sansRegle(() => supprimerRdv(code)); }
   /* Tant que les nouvelles règles ne sont pas publiées, « corrections » est refusé : le reste doit marcher quand même. */
   /* La progression du site rangée sous ce code (sauvegarde-code.js) : l'en-tête, puis ses morceaux. null : rien, ou règles pas encore publiées */
   async function partie(code) { return sansRegle(async () => { const e = await db.collection('sauvegardes').doc(code).get(); return e.exists ? [e, ...(await e.ref.collection('morceaux').get()).docs] : null; }); }
@@ -264,12 +294,6 @@
   }
   /* Le nom donné par le professeur peut s'écrire autrement que celui tapé par l'élève : on retire les deux */
   function remasquer(t, e) { const cv = t.cv || {}, x = masquerNoms(Object.assign({}, t, { cv: Object.assign({}, cv, { prenom: e.p, nom: e.n }) })); if (x.cv) { x.cv.prenom = cv.prenom ? '[prénom]' : ''; x.cv.nom = cv.nom ? '[nom]' : ''; } return x; }
-  async function toutEffacer() { // fin d'année : classes et dossiers des élèves
-    for (const c of ['corrections', 'rdvDemandes', 'rdvSuivi', 'eleves', 'classes']) { const s = c !== 'eleves' && c !== 'classes' ? await sansRegle(() => db.collection(c).get()) : await db.collection(c).get(); if (!s) continue; for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
-    const P = await sansRegle(() => db.collection('sauvegardes').get());
-    if (P) for (const e of P.docs) { const lot = db.batch(); (await e.ref.collection('morceaux').get()).docs.forEach(d => lot.delete(d.ref)); lot.delete(e.ref); await lot.commit(); }
-    await NOMS.vider();
-  }
   async function changerCode(code) { // nouveau code, même dossier (en cas de code perdu ou divulgué)
     const ref = db.collection('eleves').doc(code);
     const s = await ref.get(); if (!s.exists) throw new Error('Élève introuvable');
@@ -358,6 +382,7 @@
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
     ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, lireCorriges, poserCorrige, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    ecouterCorbeille, restaurerCorbeille, purgerCorbeille, parties,
     ecouterRdv, fixerRdv, demanderCreneaux, rdvFait, supprimerRdv,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId

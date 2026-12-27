@@ -30,6 +30,8 @@ rules_version = '2';
 //    élève, rangées sous son code. La demande (sujets, texte, disponibilités) n'est lisible QUE par le
 //    professeur. L'élève relit seulement le suivi : reçue, date et lieu fixés par le professeur.
 //    Les deux s'écrivent et s'effacent ensemble. Un rendez-vous fixé ne peut plus être changé par l'élève.
+//  - « corbeille » : ce que le professeur supprime (codes, travaux) y reste 30 jours, pour pouvoir
+//    le restaurer (espace-prof-secours.js). Personne d'autre ne peut la lire.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -92,6 +94,13 @@ service cloud.firestore {
         && (!cles().hasAny(['travail2', 'p2'])
             || (resource.data.get('p2Debloquee', false) == true && statut('p2') != 'envoye'))
       );
+    }
+
+    match /corbeille/{lot} {
+      allow read, write: if estProf();
+      match /docs/{d} {
+        allow read, write: if estProf();
+      }
     }
 
     match /corrections/{code} {
