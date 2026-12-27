@@ -15,9 +15,18 @@
     return bon;
   }
   function fenetre() { return ['standalone', 'fullscreen', 'minimal-ui', 'browser'].filter(function (m) { return matchMedia('(display-mode:' + m + ')').matches; })[0] || '?'; }
+  var reserve = null;   // la partie d'Espresso mise à part quand la mémoire est pleine (espresso-et-equations/src/ui/reserve.ts)
+  function lireReserve(fini) {
+    try {
+      var r = indexedDB.open('espresso-reserve', 1), suite = function () { if (fini) fini(); };
+      r.onupgradeneeded = function () { r.result.createObjectStore('partie'); };
+      r.onerror = suite;
+      r.onsuccess = function () { var b = r.result, q = b.transaction('partie').objectStore('partie').get('espresso-et-equations'); q.onsuccess = function () { reserve = q.result || null; b.close(); suite(); }; q.onerror = function () { b.close(); suite(); }; };
+    } catch (e) { if (fini) fini(); }
+  }
   function espresso() {
-    var t = lire('espresso-et-equations'); if (!t) return 'aucune partie';
-    try { var s = JSON.parse(t); return s.run ? 'partie au jour ' + s.run.day + ' (' + s.run.history.length + ' joués)' : 'pas de partie en cours'; } catch (e) { return 'illisible'; }
+    var t = reserve || lire('espresso-et-equations'); if (!t) return 'aucune partie';
+    try { var s = JSON.parse(t); return s.run ? 'partie au jour ' + s.run.day + ' (' + s.run.history.length + ' joués)' + (reserve ? ', dans la réserve' : '') : 'pas de partie en cours'; } catch (e) { return 'illisible'; }
   }
   function lances() { var l = {}; try { l = JSON.parse(lire('mathenlarge_ateliers_lances')) || {}; } catch (e) {} return Object.keys(l).sort(function (a, b) { return l[b] - l[a]; }).map(function (u) { return u + ' ' + heure(l[u]); }); }
   function navigateur() { var m = /(SamsungBrowser|EdgA|OPR|Firefox|DuckDuckGo|Chrome)\/([\d]+)/.exec(navigator.userAgent), a = /Android (\d+)/.exec(navigator.userAgent); return (m ? m[1] + ' ' + m[2] : 'autre') + (a ? ', Android ' + a[1] : ''); }
@@ -30,7 +39,7 @@
       var d = document.createElement('div');
       d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#fff;color:#241d3d;border-radius:14px;padding:10px 14px;font:15px/1.4 sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';
       var remplir = function () { d.innerHTML = '<b>Essai de la mémoire</b> (' + ech(fenetre()) + ')<br>Repère du site : ' + ech(vu) + '<br>Le jeu peut écrire : <b>' + (garde ? 'oui' : 'NON') + '</b>, gros fichier : <b>' + (essayer(200000) ? 'oui' : 'NON') + '</b><br>Espresso : ' + ech(espresso()) + '<br><a href="' + new URL('memoire.html', racine).href + '" style="color:#5b47e0;font-weight:700;display:inline-block;padding:8px 0">Revenir à la page « Place »</a>'; };
-      remplir(); document.body.appendChild(d); setInterval(remplir, 3000);
+      remplir(); document.body.appendChild(d); setInterval(function () { lireReserve(remplir); }, 3000);
     };
     var racine = document.currentScript.src;
     if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser);
@@ -47,8 +56,9 @@
   page.innerHTML = '<section><h2>Place utilisée : ' + part + ' %</h2><div class="barre"><i class="' + (gros ? '' : 'plein') + '" style="width:' + part + '%"></i></div><p class="verdict ' + (gros ? 'ok' : 'ko') + '">' + (gros ? 'Tes parties peuvent s\'enregistrer.' : petit ? 'La mémoire est presque pleine.' : 'Impossible d\'enregistrer sur cet appareil.') + '</p><table>'
     + Object.keys(G).sort(function (a, b) { return G[b] - G[a]; }).slice(0, 6).map(function (c) { return ligne(c, ko(G[c])); }).join('') + '</table></section>'
     + '<section><h2>Essai avec un jeu</h2><p style="margin-bottom:8px">Ouvre Espresso, commence une journée, puis reviens ici.</p><a class="b" href="espresso-et-equations/?essai-memoire">Ouvrir Espresso</a></section>'
-    + '<section><h2>Détails</h2><table>' + ligne('Dernière visite de cette page', heure(avant)) + ligne('Dernier essai dans un jeu', heure(jeu)) + ligne('Espresso', espresso())
+    + '<section><h2>Détails</h2><table>' + ligne('Dernière visite de cette page', heure(avant)) + ligne('Dernier essai dans un jeu', heure(jeu)) + '<tr><td>Espresso</td><td id="e">' + ech(espresso()) + '</td></tr>'
     + lances().slice(0, 4).map(function (t, i) { return ligne(i ? '' : 'Derniers jeux lancés', t); }).join('') + ligne('Fenêtre', fenetre()) + ligne('Navigateur', navigateur()) + ligne('Code personnel branché', lire('mel_sauvegarde') ? 'oui' : 'non') + '<tr><td>Version du site</td><td id="v">?</td></tr><tr><td>Données protégées</td><td id="p">?</td></tr></table></section>';
+  lireReserve(function () { document.getElementById('e').textContent = espresso(); });
   if (window.caches) caches.keys().then(function (K) { document.getElementById('v').textContent = K.filter(function (k) { return /-v\d+$/.test(k); }).join(', ') || 'aucune'; }).catch(function () {});
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (o) { document.getElementById('p').textContent = o ? 'oui' : 'non'; }).catch(function () {});
 })();

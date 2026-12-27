@@ -7,6 +7,7 @@ import { forecast, pantry } from "../engine/dashboard.ts";
 import { freshOf, goalDuring } from "../engine/path.ts";
 import { cafeOf, campaignOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, openGame, playDay, startGame, submitAccounts, submitAudit, takeKeys } from "../engine/session.ts";
 import { loadGame, resetGame, saveGame } from "../engine/storage.ts";
+import type { Store } from "../engine/storage.ts";
 import type { AuditResult } from "../engine/audits.ts";
 import type { Achievement, Cafe, DayReport, Decisions, Feature, FilledAudit, RunState, Save, Scene, Settings, Tab } from "../schemas/index.ts";
 import { newCalc } from "./calculator.ts";
@@ -53,10 +54,9 @@ export type App = {
 };
 const $ = (id: string) => document.getElementById(id)!;
 
-export function createApp(content: Content): App {
-  const engine = createEngine(content), root = $("app"), saved = { getItem: (k: string) => localStorage.getItem(k), setItem: (k: string, v: string) => localStorage.setItem(k, v), removeItem: (k: string) => localStorage.removeItem(k) }, first = loadGame(saved, engine);
+export function createApp(content: Content, store: Store): App {
+  const engine = createEngine(content), root = $("app"), first = loadGame(store, engine);
   const stage = createStage($("stage") as HTMLCanvasElement, cafeOf(engine, first)), audio: AudioKit = createAudio(() => app.save.settings, content.radio, () => { stage.set({ music: audio.playing() }); hotspots(); document.dispatchEvent(new CustomEvent("radio")); });
-  const store = saved;
   let warned = false;
   const seed = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
