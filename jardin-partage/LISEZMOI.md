@@ -28,10 +28,11 @@ La fiche reste complète sur un appareil sans 3D : la scène se retire toute seu
 
 ## Reconstruire les scènes
 
-Dans un dossier à part, contenant une copie de `atelier/scenes.js` et `atelier/plantes.json` :
+Le moteur 3D (chargement par petites étapes, animations légères pour les téléphones) est commun aux probabilités et aux fractions : `theme-commun/atelier/moteur3d.js`. S'il change, reconstruire les deux.
 
-    npm i three@0.170.0 esbuild
-    npx esbuild scenes.js --bundle --minify --format=iife --outfile=…/jardin-partage/scenes.js
+Installer three.js et esbuild dans un dossier à part (`npm i three@0.170.0 esbuild`), puis, depuis la racine du site :
+
+    NODE_PATH=…/node_modules …/node_modules/.bin/esbuild jardin-partage/atelier/scenes.js --bundle --minify --format=iife --outfile=jardin-partage/scenes.js
 
 ## Sources (toutes CC0)
 

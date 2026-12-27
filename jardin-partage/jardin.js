@@ -62,11 +62,11 @@ function installe(d, etat){
       : D.pas ? (k.some((x, i) => x>1 && !L[i]) ? 'Pas encore\u00a0: les parts en orange sont entamées.' : 'Ça tombe juste d\'un côté. Partage aussi l\'autre.')
       : t ? `${t===1 ? 'Une seule fraction tombe' : 'Deux fractions tombent'} juste, pas ${t===L.length-1 ? 'l\'autre' : 'les autres'}.` : 'Pas encore\u00a0: les parts en orange sont entamées.';
   }
-  function joue(){ if(!vu || !pret || !attente[cle]) return; const a = attente[cle]; delete attente[cle]; for(const e in a) J[cle].pousse(e, a[e]); }
+  function joue(){ if(!vu || !pret || !attente[cle] || !J[cle].prete()) return; const a = attente[cle]; delete attente[cle]; for(const e in a) J[cle].pousse(e, a[e]); }
   function montre(){
     cles.forEach(k => C[k].hidden = k!==cle);
     if(choix) $$('button', choix).forEach((b, i) => b.setAttribute('aria-pressed', cles[i]===cle));
-    if(pret) try{ J[cle].monte(); }catch(e){ d.remove(); return; }                                         // pas de 3D sur cet appareil : la fiche reste complète sans
+    if(pret) J[cle].monte().then(joue, () => d.remove());                                         // pas de 3D sur cet appareil : la fiche reste complète sans
     dit(); joue();
   }
   for(const q in D.q){

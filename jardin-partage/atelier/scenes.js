@@ -1,20 +1,18 @@
 /* ══════════ LE JARDIN PARTAGÉ : LES SCÈNES 3D ══════════
    Source de jardin-partage/scenes.js. Pour la reconstruire : voir LISEZMOI.md.
    Jardin(canvas, nom, options) rend { monte(), coupe(parts), juste(parts), pousse(etape, oui) }.
-   « parts » est une liste d'un nombre (ou deux pour le tissu : longueur, largeur). Un seul moteur 3D pour toute la page.
+   « parts » est une liste d'un nombre (ou deux pour le tissu : longueur, largeur). Un seul moteur 3D pour toute la page : theme-commun/atelier/moteur3d.js.
    Plantes : « Nature Crops Pack » de Quaternius (CC0). Bois, terre et tissu : Poly Haven (CC0). */
 import * as T from 'three';
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {prepare,compile,dessine,anime} from '../../theme-commun/atelier/moteur3d.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import P from './plantes.json';
-const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let R,env;
-function moteur(){if(R)return;R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.LinearToneMapping;R.toneMappingExposure=.82;env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture}
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...o});
 const alea=g=>()=>{g=g*16807%2147483647;return g/2147483647};
 /* bois et terre : textures de Poly Haven (CC0) */
-const TX=new T.TextureLoader(),tex=(f,x,y)=>{const t=TX.load(f,()=>L.forEach(s=>s.dessine()));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(x,y);t.anisotropy=8;return t};
-const L=[];let BOIS,TERRE,TISSU;
+/* chaque image est chargée une seule fois ; une scène attend ses images avant de se dessiner */
+const TX=new T.TextureLoader(),IM={},charge=f=>IM[f]||=TX.loadAsync('jardin-partage/'+f+'.webp').then(async t=>{await t.image.decode?.().catch(()=>{});t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return IM[f].t=t},()=>null),tex=(f,x,y)=>{const t=IM[f]?.t?.clone();if(t){t.repeat.set(x,y);t.needsUpdate=true}return t||null};
+let BOIS,TERRE,TISSU;
 const COUL={Lettuce:{DarkGreen:'#86c832'},Carrot:{Green:'#5cae38',DarkGreen2:'#3f8a2c',LightOrange:'#f58a1c'},Tomato:{Green:'#4f9f35',Red:'#e2301c'},Flower:{DarkGreen2:'#4b9238',Cyan:'#fff'}};
 const PETALES=['#f0489a','#ffc42b','#8f62ea','#ff6f43'];
 const geo={};function modele(n){if(geo[n])return geo[n];const esp=n.split('_')[0];return geo[n]=Object.entries(P[n]).map(([m,b])=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);const f=Float32Array.from(new Int16Array(u.buffer),v=>v/10000),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(f,3));g.computeVertexNormals();return[g,mat(COUL[esp][m],{side:T.DoubleSide,flatShading:true}),m==='Cyan']})}
@@ -25,7 +23,7 @@ function culture(S,esp,x0,x1,z0,z1,graine){
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)A.push({x:(nx<2?(x0+x1)/2:x0+(x1-x0)*i/(nx-1))+(i&&i<nx-1?(r()-.5)*.05:0),z:z0+(z1-z0)*(j+.5)/nz+(r()-.5)*.05,a:r()*6.28,e:.9+r()*.2,d:r()*.45,c:PETALES[Math.floor(r()*4)]});
   const J=[],mk=n=>modele(n).map(([g,m,p])=>{const o=new T.InstancedMesh(g,m,A.length);o.castShadow=true;o.receiveShadow=true;if(p)A.forEach((a,i)=>o.setColorAt(i,new T.Color(a.c)));o.frustumCulled=false;S.add(o);return o});
   const jeune=mk(esp+'_3'),mur=mk(esp+'_4'),m=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0);
-  const pose=(O,f)=>A.forEach((a,i)=>{const s=Math.max(1e-4,f(a)*a.e*TAILLE[esp]);m.compose(new T.Vector3(a.x,HAUT[esp]*s,a.z),q.setFromAxisAngle(Y,a.a),new T.Vector3(s,s,s));O.forEach(o=>{o.setMatrixAt(i,m);o.instanceMatrix.needsUpdate=true})});
+  const p=new T.Vector3(),v=new T.Vector3(),pose=(O,f)=>{let vu=false;A.forEach((a,i)=>{const t=f(a),s=Math.max(1e-4,t*a.e*TAILLE[esp]);if(t>0)vu=true;m.compose(p.set(a.x,HAUT[esp]*s,a.z),q.setFromAxisAngle(Y,a.a),v.set(s,s,s));O.forEach(o=>o.setMatrixAt(i,m))});O.forEach(o=>{o.visible=vu;o.instanceMatrix.needsUpdate=true})};   /* rien à montrer : rien à dessiner */
   return{pousse(k,vide){const u=a=>Math.max(0,Math.min(1,(k-a.d)/.55)),el=t=>t>=1?1:t<=0?0:1+Math.pow(2,-9*t)*Math.sin((t*8-.75)*2.09)*-1*-1;
     pose(jeune,a=>vide?0:(u(a)<.35?(esp==='Carrot'?1.35:.85)*(1-u(a)/.35*.3):0));pose(mur,a=>{const t=(u(a)-(vide?0:.3))/(vide?1:.7);return t<=0?0:Math.max(0,Math.min(1.12,el(t)))});}};
 }
@@ -107,15 +105,21 @@ const SC={
       pousse(q,k){if(k<=0||k>=1){A[q]=k>=1?1:0;seul=0;pose();return}montre([0,0,0]);if(q==='a')return melange(k);if(!A.a&&!seul)seul=1;if(seul&&k<.5)return melange(k*2);if(seul&&seul<2){seul=2;N.slice(0,2).forEach(n=>{n.niveau(0);n.g.position.set(n.x,0,0);n.g.rotation.z=0})}sert(seul?k*2-1:k)}}},
 };
 window.Jardin=function(cv,nom,o={}){
-  let S,cam,s,n=[1,1],etat={},t0=0;const moi={};
-  const cadre=()=>{const w=cv.clientWidth||900,h=cv.clientHeight||200,d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const[bx,by,bz]=s.boite,a=s.plong,H=by*Math.cos(a)+bz*Math.sin(a),e=Math.max(bx/w,H/h)*1.03,D=25;cam.left=-w*e/2;cam.right=w*e/2;cam.top=h*e/2;cam.bottom=-h*e/2;const y=s.centre||0.05;cam.position.set(0,y+Math.sin(a)*D,Math.cos(a)*D);cam.lookAt(0,y,0);cam.updateProjectionMatrix()};
-  moi.dessine=()=>{if(!S)return;R.setPixelRatio(1);R.setSize(cv.width,cv.height,false);R.render(S,cam);const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.drawImage(R.domElement,0,0)};
-  const joue=(ms,f)=>new Promise(ok=>{if(calme){f(1);moi.dessine();return ok()}const a=performance.now(),b=()=>{const k=Math.min(1,(performance.now()-a)/ms);f(k);moi.dessine();k<1?requestAnimationFrame(b):ok()};b()});
-  moi.monte=()=>{if(S)return;moteur();if(!BOIS){const b=tex('jardin-partage/bois.webp',1,1);BOIS=mat('#fff',{map:b,roughness:.75});TISSU=()=>mat('#fff',{map:tex('jardin-partage/tissu.webp',1,1),roughness:.95,side:T.DoubleSide});TERRE=(l,p)=>mat('#fff',{map:tex('jardin-partage/terre.webp',l/1.6,p/1.6),roughness:1})}
-    S=new T.Scene();S.environment=env;S.environmentIntensity=.75;const so=new T.DirectionalLight('#fff0d0',2.6);so.position.set(-3.5,6,3.2);so.castShadow=true;so.shadow.mapSize.set(2048,1024);Object.assign(so.shadow.camera,{left:-6,right:6,top:3.5,bottom:-3.5,near:.5,far:16});so.shadow.bias=-.0006;so.shadow.normalBias=.015;S.add(so,so.target);
-    const sol=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.22}));sol.rotation.x=-Math.PI/2;sol.position.y=-.165;sol.receiveShadow=true;S.add(sol);
-    cam=new T.OrthographicCamera(-1,1,1,-1,1,60);s=SC[nom](S,{...o,asp:(cv.clientWidth||900)/(cv.clientHeight||200)});for(const q of o.q||['a'])s.pousse(q,etat[q]?1:0);s.coupe(...n);s.anime(1);cadre();L.push(moi);moi.dessine();new ResizeObserver(()=>{cadre();moi.dessine()}).observe(cv)};
-  moi.coupe=k=>{n=k;if(!S)return;s.coupe(...n);const m=++t0;return joue(420,u=>{if(m===t0)s.anime(u)})};
+  let S,cam,s,so,n=[1,1],etat={},t0=0,pret=null,file=Promise.resolve();const moi={};
+  const cadre=()=>{const w=cv.clientWidth||900,h=cv.clientHeight||200,d=Math.min(2,devicePixelRatio||1),l=Math.floor(w*d),u=Math.floor(h*d);if(cam.fait&&cv.width===l&&cv.height===u)return false;cam.fait=1;cv.width=l;cv.height=u;const[bx,by,bz]=s.boite,a=s.plong,H=by*Math.cos(a)+bz*Math.sin(a),e=Math.max(bx/w,H/h)*1.03,D=25;cam.left=-w*e/2;cam.right=w*e/2;cam.top=h*e/2;cam.bottom=-h*e/2;const y=s.centre||0.05;cam.position.set(0,y+Math.sin(a)*D,Math.cos(a)*D);cam.lookAt(0,y,0);cam.updateProjectionMatrix();return true};
+  const ombre=()=>{so.shadow.needsUpdate=true};   /* les ombres ne sont recalculées que si une plante, un verre… bouge */
+  moi.dessine=()=>{if(S&&cam)dessine(cv,S,cam)};
+  /* une animation à la fois par scène */
+  const joue=(ms,f)=>file=file.then(()=>anime(cv,S,cam,ms,f)).catch(()=>{});
+  const construit=async env=>{await Promise.all([charge('bois'),charge('terre'),nom==='tissu'&&charge('tissu')]);
+    if(!BOIS){BOIS=mat('#fff',{map:tex('bois',1,1),roughness:.75});TISSU=()=>mat('#fff',{map:tex('tissu',1,1),roughness:.95,side:T.DoubleSide});TERRE=(l,p)=>mat('#fff',{map:tex('terre',l/1.6,p/1.6),roughness:1})}
+    const Z=new T.Scene();Z.environment=env;Z.environmentIntensity=.75;so=new T.DirectionalLight('#fff0d0',2.6);so.position.set(-3.5,6,3.2);so.castShadow=true;so.shadow.mapSize.set(2048,1024);Object.assign(so.shadow.camera,{left:-6,right:6,top:3.5,bottom:-3.5,near:.5,far:16});so.shadow.bias=-.0006;so.shadow.normalBias=.015;so.shadow.autoUpdate=false;Z.add(so,so.target);
+    const sol=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.22}));sol.rotation.x=-Math.PI/2;sol.position.y=-.165;sol.receiveShadow=true;Z.add(sol);
+    cam=new T.OrthographicCamera(-1,1,1,-1,1,60);s=SC[nom](Z,{...o,asp:(cv.clientWidth||900)/(cv.clientHeight||200)});
+    await compile(Z,cam);S=Z;for(const q of o.q||['a'])s.pousse(q,etat[q]?1:0);s.coupe(...n);s.anime(1);cadre();ombre();moi.dessine();new ResizeObserver(()=>{if(cadre())moi.dessine()}).observe(cv)};
+  moi.monte=()=>pret||=prepare(.82,construit);
+  moi.coupe=k=>{n=k;if(!S)return;const m=++t0;s.coupe(...n);return joue(420,u=>{if(m===t0)s.anime(u)})};
   moi.juste=k=>LIM[nom](o).flatMap((L,i)=>L.map(f=>pile(f*k[i])));
-  moi.pousse=(q,oui,direct)=>{etat[q]=oui;if(!S)return;if(!oui||direct){s.pousse(q,oui?1:0);moi.dessine();return}return joue(s.duree||1900,k=>s.pousse(q,k))};
+  moi.pousse=(q,oui,direct)=>{etat[q]=oui;if(!S)return;if(!oui||direct){file=file.then(()=>{s.pousse(q,etat[q]?1:0);ombre();moi.dessine()});return}return joue(s.duree||1900,k=>{s.pousse(q,k);ombre()})};
+  moi.prete=()=>!!S;
   return moi};

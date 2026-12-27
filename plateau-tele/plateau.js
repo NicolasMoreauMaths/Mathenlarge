@@ -41,7 +41,7 @@ const ESSAIS = {
 };
 function essais(){
   const voit = new IntersectionObserver(L => L.forEach(e => { if(!e.isIntersecting) return; voit.unobserve(e.target);
-    try{ e.target.scene.monte(); }catch(x){ e.target.hidden = true; } }), {rootMargin:'300px'});            // pas de 3D sur cet appareil : la fiche reste complète sans
+    e.target.scene.monte().catch(() => { e.target.hidden = true; }); }), {rootMargin:'300px'});            // pas de 3D sur cet appareil : la fiche reste complète sans
   $$('.essai').forEach(a => {
     const D = ESSAIS[a.dataset.essai], vus = [];
     a.scene = Essai($('canvas', a), D.scene, D.o); voit.observe(a);
