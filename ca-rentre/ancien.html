@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ça rentre !</title>
+<meta name="claude:search" content="Jeu de sport en 3D pour réviser les ensembles de nombres et les intervalles en classe de seconde. Cinq disciplines dans un quartier : basket, tennis, foot, bowling et tir à l’arc. On renvoie la balle dans la bonne zone, on tire hors de l’intervalle couvert, on choisit la boule qui correspond à un ensemble, on encadre une racine carrée au centième. Histoire en sept matchs, onze défis à médailles, retour détaillé sur chaque erreur, radio, vestiaire et succès.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="ancien.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="jeu" aria-label="Terrain de jeu"></canvas>
+<div id="voile"></div>
+<header id="tableau" hidden>
+  <button id="bPause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div class="cote moi"><img id="tMoi" alt=""><div><small>Toi</small><b id="points">0</b></div></div>
+  <div class="led temps"><small id="nomManche">La tour</small><b id="temps">75</b></div>
+  <div class="cote lui"><div><small id="nomLui">Malik</small><b id="ptsLui">0</b></div><img id="tLui" alt=""></div>
+  <button id="bRadio" class="rond" aria-label="Ouvrir la radio"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+</header>
+<div id="serieB" hidden aria-live="polite"></div>
+<div id="carte" hidden><canvas id="med" width="320" height="320"></canvas></div>
+<svg id="jauge" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="44" class="fond"/><path id="vert" class="vert"/><path id="aig" class="aig"/></svg>
+<div id="anneau" aria-hidden="true"><i></i></div>
+<div id="sBas"><p id="sConsigne" hidden aria-live="polite"></p><div id="sBarre" class="barre" hidden></div></div>
+<div id="attente" hidden>On y va…</div>
+<div id="pops" aria-hidden="true"></div>
+<div id="coupe" aria-hidden="true"></div>
+<div id="enonce" hidden aria-live="polite"></div>
+<button id="bContre" class="action" hidden>Contrer</button>
+<div id="craie" class="barre" hidden>
+  <div class="iv"><button id="cA" class="cro">[</button><span class="reg"><button id="aM" aria-label="Reculer la borne de gauche">−</button><b id="vA">-1</b><button id="aP" aria-label="Avancer la borne de gauche">+</button></span><i>;</i><span class="reg"><button id="bM" aria-label="Reculer la borne de droite">−</button><b id="vB">1</b><button id="bP" aria-label="Avancer la borne de droite">+</button></span><button id="cB" class="cro">]</button></div>
+  <button id="bRafale" class="action">Lancer les ballons</button>
+</div>
+<div id="viseur" class="barre" hidden><span class="reg"><button id="vM" aria-label="Vers la gauche">−</button><b id="vV" aria-live="polite">0</b><button id="vP" aria-label="Vers la droite">+</button></span><button id="bTir" class="action">Tirer</button></div>
+<div id="vs" hidden><img id="vMoi" alt=""><div><b>VS</b><strong id="vTitre"></strong><small id="vSous"></small></div><img id="vLui" alt=""><em>Toi</em><em id="vNom"></em></div>
+<div id="prochain" hidden><small id="prochainT"></small><canvas id="prochainC" width="176" height="176"></canvas></div>
+<div id="defi" class="barre" hidden><div><small id="defiN"></small><b id="defiQ"></b></div><button id="bLaisse">C’est vrai, je laisse</button><button id="bContrer">Il bluffe, je contre !</button></div>
+<div id="main" hidden>
+  <p id="consigne" aria-live="polite"></p>
+  <div id="ballons"></div>
+  <button id="bAnnonce" class="action" hidden>Tirer</button>
+  <div id="fonds"><div id="energie" role="img"></div><div id="coups"></div></div>
+</div>
+<section id="video" hidden aria-label="Ralenti"><div class="ecranV"><header><span class="rec">Ralenti</span><div id="vPas" aria-hidden="true"></div></header>
+  <div id="vCorps"><div class="vHaut"><canvas id="vBal" width="240" height="240"></canvas><h2 id="vTitreA"></h2></div><div id="vVue"></div><p id="vQ"></p><div id="vRep"></div><p id="vAide" aria-live="polite"></p><div id="vFin" hidden><p id="vConcl"></p><button id="vOk"></button></div></div>
+</div></section>
+<section id="dialogue" hidden aria-live="polite">
+  <img id="sprite" alt="">
+  <div id="boite"><b id="qui"></b><p id="mots"></p><div id="rep"></div><button id="passer">Passer la scène</button></div>
+</section>
+<section id="menu" class="ecran">
+  <h1 class="cache">Ça rentre !</h1>
+  <p id="chargement">Le terrain s’allume… <b id="pc">0 %</b></p>
+  <div id="choix" hidden>
+    <button id="bHist" class="gros"><span id="hTitre">Commencer l’histoire</span><small id="hSous"></small></button>
+    <button data-e="sports" class="gros deux_"><span>Les sports</span><small id="nMed"></small></button>
+    <div class="liste">
+      <button data-e="tournoi">Tournoi</button><button data-e="vestiaire">Vestiaire</button>
+      <button data-e="succes">Succès <i id="nSucces"></i></button><button data-e="carnet">Carnet</button><button data-e="radio">Radio</button><button data-e="reglages">Réglages</button>
+    </div>
+  </div>
+</section>
+<section id="panneau" class="ecran affiche" hidden><div class="papier"><h2 id="pTitre"></h2><div id="pCorps"></div><div class="actions" id="pActions"></div></div></section>
+<div id="toasts" role="status"></div>
+<noscript>Ce jeu a besoin de JavaScript.</noscript>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

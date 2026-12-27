@@ -179,4 +179,4 @@ export const MAILLOTS = [
   ['jaune', 'Jaune', '#ffb21f', '#4a2508', 'malik'], ['rose', 'Rose', '#ff4d8d', '#3c0f3a', 'lya'], ['turquoise', 'Turquoise', '#2bb8c9', '#0d2b3e', 'noor'], ['nuit', 'Nuit', '#2a2438', '#a884ff', 'sacha']
 ];
 export const BALLONS = [['orange', 'Classique', '#e8742c', '#2a1410'], ['neon', 'Néon', '#e6297f', '#2b0a2a', 'serie5'], ['ciel', 'Glacier', '#1d9fc4', '#062b3d', 'pile'], ['or', 'Or', '#d9a31c', '#4a3000', 'etoiles']];
-export const PISTES = [['Funked Up', 1], ['Midnight Cruiser', 2], ['Wednesday Night', 3], ['Freeway Fumes', 4], ['Funky Jam', 5], ['La Cage', 0]];
+export const PISTES = [['Funked Up', 1], ['Midnight Cruiser', 2], ['Wednesday Night', 3], ['Freeway Fumes', 4], ['Funky Jam', 5], ['La Cage', 0], ['Fever Stadium', 6]];
