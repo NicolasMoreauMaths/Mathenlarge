@@ -1,0 +1,6 @@
+// Portraits de Basile (Open Peeps, CC0) et icônes (Lucide, ISC) → ../basile.js. Usage : node images.mjs (dans un dossier où sont installés @dicebear/core, @dicebear/collection et lucide-static)
+import {createAvatar} from '@dicebear/core'; import {openPeeps} from '@dicebear/collection'; import fs from 'fs';
+const F={content:'smile',ravi:'smileBig',soucieux:'concerned',explique:'explaining',doute:'suspicious'};
+const o={}; for(const k in F) o[k]=createAvatar(openPeeps,{seed:'b',face:[F[k]],head:['hatBeanie'],facialHair:['full3'],facialHairProbability:100,accessoriesProbability:0,maskProbability:0,skinColor:['d08b5b'],clothingColor:['3f6fa8'],headContrastColor:['2c1b18']}).toString().replace(/<metadata.*?<\/metadata>/s,'');
+const I={}; for(const k of ['hammer','lock','lightbulb','house','check','x','arrow-right','snowflake','sun','leaf','flower-2','book-open','rotate-ccw','moon','ruler','triangle-right','notebook-pen','arrow-left']) I[k]=fs.readFileSync(`node_modules/lucide-static/icons/${k}.svg`,'utf8').replace(/<!--.*?-->/s,'').replace(/\s+/g,' ').replace(/class="[^"]*"/,'class="ic" aria-hidden="true"').trim();
+fs.writeFileSync(process.argv[2],'/* Fait par atelier/images.mjs : portraits Open Peeps (CC0), icônes Lucide (licence ISC). */\nwindow.BASILE='+JSON.stringify(o)+';\nwindow.ICONES='+JSON.stringify(I)+';\n');

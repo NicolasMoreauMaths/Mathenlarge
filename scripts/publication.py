@@ -74,6 +74,9 @@ DOSSIERS_EXCLUS = {
     'cantine-des-monstres/atelier',
     # Chantier de la cabane (4ème, réciproque de Pythagore) : les images, pas l'atelier 3D.
     'chantier-cabane/atelier',
+    # La maison de Basile (4ème, exerciseur Pythagore) : la page et ses images, pas l'atelier 3D ni les tests.
+    'chantier-maison/atelier',
+    'chantier-maison/tests',
     # La ville grise (4ème, proportionnalité) : les images et le script, pas l'atelier 3D.
     'ville-grise/atelier',
     # Le parc d'attractions (4ème, calcul littéral partie 2) : les images et les scripts, pas l'atelier 3D.
