@@ -53,6 +53,8 @@ export const DaySummary = z.strictObject({
   exact_lines: NonNegInt,
   /** copies justes refusées à tort */
   false_alarms: NonNegInt,
+  /** copies fausses refusées à la mauvaise ligne (0 dans les parties d'avant) */
+  half: NonNegInt.default(0),
   /** erreurs à revoir : code → nombre de fois où elle est passée inaperçue ou a été mal nommée */
   to_review: z.record(FaultCodeId, PosInt),
   rewards: NonNegInt,

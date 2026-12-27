@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeCodes, hintsFor, feasibleValidRange, isCompatible, validCountRange } from "../src/engine/eligibility.ts";
+import { readRawContent } from "../src/content/load-node.ts";
+import { validateContent } from "../src/content/validate.ts";
+import { activeCodes, proposedCodes, hintsFor, feasibleValidRange, isCompatible, validCountRange } from "../src/engine/eligibility.ts";
 import { drawPile } from "../src/engine/pile.ts";
 import { nextFloat, nextInt, rngFromSeed, shuffle } from "../src/engine/rng.ts";
 import type { Level } from "../src/schemas/common.ts";
@@ -85,4 +87,16 @@ test("équilibre : bornes et faisabilité", () => {
   assert.deepEqual(feasibleValidRange(5, mix, 9, 9), [2, 3]);
   assert.deepEqual(feasibleValidRange(5, mix, 2, 9), [2, 2]);
   assert.equal(feasibleValidRange(5, mix, 5, 1), null, "assez de copies au total, mais trop peu de fausses");
+});
+
+test("fiche d'erreur : huit cases au plus, avec toujours l'erreur, et les mêmes à chaque ouverture", () => {
+  const real = validateContent(readRawContent()).content!, last = real.directives.at(-1)!;
+  for (const level of ["5e", "4e", "3e"] as const) for (const d of real.dossiers) {
+    const codes = activeCodes(real, last, level);
+    if (!d.directive_tags.every((c) => codes.includes(c))) continue;
+    const shown = proposedCodes(real, d, codes);
+    assert.equal(shown.length, Math.min(8, codes.length), d.id);
+    if (!d.is_valid) assert.ok(shown.includes(d.fault_code), d.id);
+    assert.deepEqual(proposedCodes(real, d, codes), shown);
+  }
 });

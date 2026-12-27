@@ -20,25 +20,25 @@ export const Texts = z.strictObject({
     "register_title", "register_line", "register_note", "replay", "rewind", "rewind_title", "rewind_text", "menu", "days", "options", "more",
   ),
   briefing: group(
-    "title", "rules", "fresh", "new_badge", "file_title", "count", "time", "no_time", "minutes", "reason", "reason_required", "reason_free",
-    "pay_right", "pay_wrong", "pay_bonus", "training", "open", "chief",
+    "title", "rules", "fresh", "new_badge", "known", "file_title", "count", "time", "no_time", "minutes", "reason", "reason_required", "reason_free",
+    "pay_right", "pay_wrong", "pay_half", "pay_bonus", "training", "open", "chief",
   ),
   /** `advice_…` : le petit papier qui guide ; `…_touch` : version des écrans étroits */
   desk: group(
     "opening", "menu", "notebook", "progress", "balance", "clock", "clock_low", "training", "strict", "zone", "form_title", "stamp_title",
-    "advice_read", "advice_read_touch", "advice_reason", "advice_reason_free", "advice_reject", "advice_reject_touch", "change", "need_line", "need_reason",
+    "advice_read", "advice_read_touch", "advice_reason", "advice_reason_free", "advice_reject", "advice_reject_touch", "change", "need_line", "need_reason", "look_line", "look_reason",
   ),
   /** les papiers de la cheffe */
   warning: group("title", "note", "where", "incomplete", "fine", "sign"),
   /** la radio du poste */
   radio: group("label", "station", "power", "volume", "off", "take", "put_down", "hint", "hint_touch"),
-  problems: group("reason_missing", "reason_unknown", "line_unknown", "day_over"),
+  problems: group("reason_missing", "line_missing", "reason_unknown", "line_unknown", "day_over"),
   feedback: group(
     "filed", "fault_here", "fault_found", "your_line",
   ),
   ticket: group(
     "header", "title", "treated", "correct", "reasons", "lines", "false_alarms", "rewards", "bonuses", "fines", "extra", "pieces", "net", "before", "after", "training",
-    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "next_day", "go_home", "replay", "thanks", "site", "site_state", "site_ready", "house_lit", "skip", "open_corrections", "mistakes",
+    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "judged_half", "next_day", "go_home", "replay", "thanks", "site", "site_state", "site_ready", "house_lit", "skip", "open_corrections", "mistakes",
   ),
   /** panneaux du décor */
   scene: group("chief"),

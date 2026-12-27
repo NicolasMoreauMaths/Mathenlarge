@@ -76,19 +76,24 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 - **`student_alias`** : toujours anonyme, au format `Copie #A-14`. Un vrai nom est refusé.
 - Si l'erreur porte sur la forme du résultat (fraction irréductible, arrondi), l'énoncé doit
   demander cette forme.
-- Le vérificateur contrôle la structure, pas les maths : refaire le calcul à la main.
+- `npm run validate` contrôle la structure. `npm test` refait les calculs (`tests/maths.test.ts`) : une copie doit devenir
+  fausse exactement à la ligne annoncée. Vocabulaire et conclusions en français restent à relire à la main.
 
 ## Règles du jeu (dans le moteur)
 
 - **Niveau** : l'élève reçoit les copies de son niveau et des niveaux inférieurs. Un motif n'est proposé
   que s'il existe à son niveau (`levels` dans `fault-codes.json`).
-- **Pile du jour** : même graine et même niveau donnent les mêmes copies sur tous les appareils. Chaque
+- **Pile du jour** : même graine et même niveau donnent les mêmes copies sur tous les appareils. Les copies de la classe
+  de l'élève sortent plus souvent que celles des niveaux d'avant. Chaque
   nouvelle règle est représentée si la place le permet ; les copies déjà vues ressortent en dernier.
 - **Barème** : verdict juste = gain ; verdict faux = amende ; prime si le motif **et** la ligne surlignée
-  sont exacts. Les montants sont dans `directives.json`.
+  sont exacts. Une copie fausse refusée à la mauvaise ligne rapporte la moitié : tamponner au hasard ne suffit pas. Les montants sont dans `directives.json`.
+- **Premier jour** (`second_look`) : il faut la bonne ligne et le bon motif. Au premier faux pas, la cheffe demande de
+  regarder encore, avec le même mot sur une copie juste ou fausse.
+- **Fiche d'erreur** : 8 cases au plus, choisies pour la copie (`proposedCodes`), même quand le carnet a plus de règles.
 - **Chrono** : pour la journée entière, seulement en mode bureau. À la fin du temps, les copies restantes
   ne rapportent rien et ne coûtent rien.
-- **Pont** : chaque verdict juste pose une pièce ; certaines rencontres en ajoutent ou en retirent.
+- **Pont** : chaque verdict juste (et chaque copie fausse refusée) pose une pièce ; certaines rencontres en ajoutent ou en retirent.
 - **Fin** : elle dépend des pièces posées, des billets achetés, du taux de réussite, de l'état de la maison et des
   choix faits au guichet. Aucune n'est un « perdu ».
 - **Repartir d'un jour** : le joueur retrouve l'argent et les choix de ce matin-là, avec d'autres copies ; les jours

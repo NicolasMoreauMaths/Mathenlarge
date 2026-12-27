@@ -5,6 +5,7 @@ import { LEVELS } from "../schemas/common.ts";
 import type { Level } from "../schemas/common.ts";
 import type { Directive, Mix } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
+import { rngFromSeed, shuffle } from "./rng.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 
 /** Un élève reçoit les copies de son niveau et celles des niveaux inférieurs. */
@@ -18,6 +19,20 @@ export const hintsFor = (code: Pick<FaultCode, "short_hint" | "level_hints">, le
 /** Règles du jour qui ont un sens pour ce niveau : ce sont les motifs proposés à l'élève. */
 export function activeCodes(content: Pick<Content, "faultCodes">, directive: Directive, level: Level): string[] {
   return directive.active_fault_codes.filter((c) => content.faultCodes[c]?.levels.some((l) => isReachable(l, level)));
+}
+
+/** Au-delà, la fiche d'erreur ne se lit plus d'un coup d'œil. */
+const FORM_MAX = 8;
+/**
+ * Les cases de la fiche pour cette copie : l'erreur et ce que la copie permet de contrôler, puis des règles
+ * voisines, puis d'autres tirées du numéro de la copie (toujours les mêmes). L'ordre du carnet est gardé.
+ */
+export function proposedCodes(content: Pick<Content, "faultCodes">, dossier: Dossier, codes: readonly string[]): string[] {
+  if (codes.length <= FORM_MAX) return [...codes];
+  const family = new Set(dossier.directive_tags.map((c) => content.faultCodes[c]?.category));
+  const rank = (c: string) => (dossier.directive_tags.includes(c) ? 0 : family.has(content.faultCodes[c]?.category) ? 1 : 2);
+  const kept = new Set(shuffle(rngFromSeed(dossier.id, "fiche"), [...codes]).sort((a, b) => rank(a) - rank(b)).slice(0, FORM_MAX));
+  return codes.filter((c) => kept.has(c));
 }
 
 /** Règles qui n'étaient pas actives la veille. */

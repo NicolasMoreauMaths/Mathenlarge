@@ -24,7 +24,7 @@ export function splitLatexText(tex: string): Piece[] {
         if (tex[end] === "{") open++;
         else if (tex[end] === "}" && --open === 0) break;
       }
-      out.push({ math: true, value: tex.slice(from, i) }, { math: false, value: tex.slice(i + 6, end) });
+      out.push({ math: true, value: tex.slice(from, i) }, { math: false, value: tex.slice(i + 6, end).replace(/\\([%€_&#])/g, "$1") });
       from = end + 1;
       i = end;
     } else if (tex[i] === "\\") i++;

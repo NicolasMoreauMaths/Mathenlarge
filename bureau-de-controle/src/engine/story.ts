@@ -5,6 +5,7 @@ import type { Content } from "../content/types.ts";
 import type { Career } from "../schemas/save.ts";
 import type { Choice, Condition, Encounter, Ending, StoryFile } from "../schemas/story.ts";
 import { applyPay, isDayOver, netPay } from "./day.ts";
+import { isHalf } from "./verdict.ts";
 import { nextInt, rngFromSeed, shuffle } from "./rng.ts";
 
 export type Progress = { pieces: number; target: number; done: boolean; goal: number; count: number; rate: number; serene: boolean };
@@ -13,7 +14,8 @@ export type Progress = { pieces: number; target: number; done: boolean; goal: nu
 export function progressOf(content: Content, c: Career): Progress {
   const days = c.history.filter((h) => h.counted);
   const today = c.current && c.current.day === c.next_day ? c.current.stamped : [];
-  const right = days.reduce((n, d) => n + d.correct, 0) + today.filter((r) => r.correct).length;
+  // une copie fausse refusée, même à la mauvaise ligne, n'ira pas au chantier : la pièce est bonne
+  const right = days.reduce((n, d) => n + d.correct + d.half, 0) + today.filter((r) => r.correct || isHalf(r)).length;
   const treated = days.reduce((n, d) => n + d.treated, 0) + today.length;
   const pieces = Math.max(0, right + c.story.extra), { project, goal } = content.story;
   return {

@@ -5,6 +5,7 @@
 import type { Content } from "../content/types.ts";
 import { hintsFor } from "../engine/eligibility.ts";
 import type { Option } from "../engine/story.ts";
+import { isHalf, secondLook } from "../engine/verdict.ts";
 import type { StampProblem } from "../engine/verdict.ts";
 import { reaction } from "../scene/casting.ts";
 import type { Guest } from "../scene/casting.ts";
@@ -92,6 +93,8 @@ export class Desk {
   private task: CopyTask | null = null;
   private free = false;
   private line: string | null = null;
+  /** le deuxième regard du premier jour, une fois par copie */
+  private looked = false;
   private reason: string | null = null;
   private stroke = 0;
   private notes = 0;
@@ -365,6 +368,7 @@ export class Desk {
     const { content } = this.p, o = this.office, g = task.guest;
     this.blank();
     this.task = task;
+    this.looked = false;
     this.showStatus();
     o.setHour(task.part);
     this.sheet.replaceChildren(copySheet(content, task.dossier, (id) => void this.mark(id)));
@@ -449,6 +453,13 @@ export class Desk {
     this.copy.classList.remove("aimed");
     const task = this.task;
     if (!task || !this.free || this.blocked(kind)) return;
+    const look = this.looked || task.strict ? null : secondLook(task.dossier, { stamp: kind, reason: this.reason, line_id: this.line }, task.directive);
+    if (look) {
+      this.looked = true;
+      const t = this.p.content.texts.desk;
+      this.complain(fill(look === "line" ? t.look_line : t.look_reason, { n: lineNumber(task.dossier, this.line) }));
+      return;
+    }
     const out = task.stamp({ stamp: kind, reason: kind === "reject" ? this.reason : null, line_id: kind === "reject" ? this.line : null });
     if (!out.ok) { this.complain(this.p.content.texts.problems[out.problem]); return; }
     this.setFree(false);
@@ -480,7 +491,7 @@ export class Desk {
     const { content } = this.p, o = this.office, d = task.dossier, t = content.texts;
     const { text, mood } = reaction(task.guest, r, task.strict);
     if (task.strict) this.say(t.feedback.filed);
-    else if (r.correct) { this.gain(r.reward + r.bonus); sound.effect(r.bonus ? "bonus" : "right"); }
+    else if (r.correct || isHalf(r)) { this.gain(r.reward + r.bonus); sound.effect(r.bonus ? "bonus" : "right"); }
     this.showStatus();
     o.face(mood === "happy" ? FACE.happy : FACE.sad);
     await o.rise();
@@ -490,10 +501,10 @@ export class Desk {
     if (!task.strict) {
       const label = (c: string) => this.label(c).toLowerCase(), chief = content.visitors.chief, one = (list: string[]) => list[Math.floor(Math.random() * list.length)]!, w = t.warning;
       const where = d.is_valid ? null : fill(w.where, { label: label(d.fault_code), n: lineNumber(d, d.fault_line_id) });
-      if (!r.correct) await this.ticket({ title: w.title, angry: true, says: one(d.is_valid ? chief.false_alarm : chief.missed), where, why: d.explanation, fine: r.fine });
+      if (!r.correct && !isHalf(r)) await this.ticket({ title: w.title, angry: true, says: one(d.is_valid ? chief.false_alarm : chief.missed), where, why: d.explanation, fine: r.fine });
       else if (r.stamp === "reject" && !r.bonus) {
         // bien refusée, mais la prime est manquée : un mot, sans amende
-        const says = r.exact_reason === false ? one(chief.wrong_reason) : r.exact_line === false ? one(chief.wrong_line) : w.incomplete;
+        const says = r.exact_line === false ? one(chief.wrong_line) : r.exact_reason === false ? one(chief.wrong_reason) : w.incomplete;
         await this.ticket({ title: w.note, angry: false, says, where, why: d.explanation, fine: 0 });
       }
     }

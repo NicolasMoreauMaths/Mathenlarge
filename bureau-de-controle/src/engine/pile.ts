@@ -6,8 +6,11 @@ import type { Level } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
 import { eligibleDossiers, feasibleValidRange, freshCodes } from "./eligibility.ts";
-import { nextInt, shuffle } from "./rng.ts";
+import { nextFloat, nextInt, shuffle } from "./rng.ts";
 import type { RngState } from "./rng.ts";
+
+/** Une copie de la classe de l'élève a 3 fois plus de chances de sortir qu'une copie d'un niveau d'avant. */
+const OWN_LEVEL = 3;
 
 export type PileRequest = {
   content: Pick<Content, "directives" | "dossiers" | "mix">;
@@ -26,9 +29,10 @@ export function drawPile({ content, directive, level, rng, seen = [] }: PileRequ
   if (!range) throw new Error(`jour ${directive.day}, ${level} : pas assez de copies pour composer la pile`);
   const validCount = nextInt(rng, ...range);
 
-  // jamais vues d'abord (au hasard), puis les plus anciennes
+  // jamais vues d'abord (au hasard, les copies de sa classe plus souvent), puis les plus anciennes
   const age = new Map(seen.map((id, i) => [id, i]));
-  const inOrder = (list: Dossier[]) => shuffle(rng, [...list]).sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1));
+  const inOrder = (list: Dossier[]) => [...list].map((d) => ({ d, luck: nextFloat(rng) ** (d.level === level ? 1 / OWN_LEVEL : 1) }))
+    .sort((a, b) => (age.get(a.d.id) ?? -1) - (age.get(b.d.id) ?? -1) || b.luck - a.luck).map((x) => x.d);
 
   const chosen = [
     ...inOrder(valid).slice(0, validCount),

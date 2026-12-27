@@ -9,6 +9,7 @@ test("textes avec maths : découpage", () => {
     { math: false, value: "Donc {x} " }, { math: true, value: " \\dfrac{\\text{a}}{b} = 8 " }, { math: false, value: " cm" },
   ]);
   assert.deepEqual(splitLatexText("x + 1"), [{ math: true, value: "x + 1" }]);
+  assert.deepEqual(splitLatexText("20 \\text{ \\% de } 80").map((p) => p.value), ["20 ", " % de ", " 80"]);
 });
 
 test("import : une banque par thème et niveau, préfixe, fusion avec l'existant", () => {

@@ -150,10 +150,11 @@ Une déclaration contient son calcul. Le suspect affirme « `actual` `relation` 
 
 Le validateur refait le calcul et refuse un mensonge qui dit vrai, une vérité fausse, un indice qui donne la réponse,
 une donnée absente de la preuve, une figure qui n'est pas à l'échelle ou une preuve inaccessible.
+Il refuse aussi un calcul que l'on peut éviter : la réponse ne doit être écrite ni dans une déclaration vraie (donner une borne, « plus de 15 »), ni sur la preuve.
 Il ne juge pas la qualité d'un texte : relis-le.
 
 Dans un calcul : `+ - * / ^`, parenthèses, `preuve.valeur`, `h(20, 50)` pour 20 h 50, `sqrt`, `cos`, `sin`, `tan` (en degrés), `pi`,
-`mean` et `median`. Une heure est comptée en minutes depuis minuit.
+`mean`, `median`, `pgcd` et `plus_petit_diviseur`. Une heure est comptée en minutes depuis minuit.
 Si le résultat ne tombe pas juste, `"answer_decimals": 1` demande au joueur un arrondi au dixième.
 
 **Ne pas changer un `id` une fois le jeu en ligne** : il sera enregistré dans les sauvegardes.

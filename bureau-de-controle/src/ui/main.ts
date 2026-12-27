@@ -5,7 +5,7 @@ import { validateContent } from "../content/validate.ts";
 import type { Content } from "../content/types.ts";
 import { closeDay, isCareerOver, newCareer, openDay, rewind, setMode } from "../engine/career.ts";
 import { applyPay, currentDossier, directiveOf, isDayOver, netPay, stamp, tick, timeLeft } from "../engine/day.ts";
-import { activeCodes, freshCodes } from "../engine/eligibility.ts";
+import { activeCodes, freshCodes, proposedCodes } from "../engine/eligibility.ts";
 import { eveningOf, settleEvening } from "../engine/evening.ts";
 import { recordDay, recordEnding, recordStamp, unlock } from "../engine/profile.ts";
 import { busyVisitors, choose, encounterNow, memoriesOf, memoryOf, morningOf, optionsOf, outcomeOf, progressOf } from "../engine/story.ts";
@@ -219,7 +219,7 @@ async function desk() {
   }
   void d.inspect({
     dossier: dossier!, directive, guest: guests[i]!, part, nextPortrait: portraitOf(guests[i + 1]),
-    codes: activeCodes(content, directive, today.level), fresh: today.day > 1 ? freshCodes(content, directive) : [], strict: c.strict,
+    codes: proposedCodes(content, dossier!, activeCodes(content, directive, today.level)), fresh: today.day > 1 ? freshCodes(content, directive) : [], strict: c.strict,
     ready: () => { working = true; },
     stamp: (input) => {
       const out = stamp(content, career!.current!, input);

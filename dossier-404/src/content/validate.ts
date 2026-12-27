@@ -26,7 +26,7 @@ import { applyDraw } from "./draws.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
 import type { Pos } from "./grid.ts";
-import { figureProblems, mentions, sumProblems, valueProblem } from "./views.ts";
+import { figureProblems, mentions, sumProblems, valueProblem, visibleTexts } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
 export type RawContent = { cases: { file: string; data: unknown }[]; replays: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown; moods: unknown; lessons: unknown; voices: unknown; mystery: unknown; career: unknown };
@@ -51,6 +51,9 @@ function writings(value: number, unit: string, decimals?: number): string[] {
   if (unit === "min" && value >= 60) out.push(`${Math.floor(value / 60)} h ${String(value % 60).padStart(2, "0")}`);
   return out;
 }
+
+/** Le résultat, écrit comme sur une preuve : le nombre exact, ou l'arrondi demandé */
+const unitText = (value: number, unit: string, decimals = 2): string => (unit === "heure" ? writings(value, unit)[0]! : french(Number(value.toFixed(decimals))));
 
 function checkMap(c: Case, error: Say): void {
   const rooms = new Map(c.rooms.map((r) => [r.id, r]));
@@ -134,6 +137,15 @@ function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): v
       // Le joueur tape la valeur : elle doit tomber juste, ou un arrondi doit être demandé
       if (d == null && Math.abs(actual * 100 - Math.round(actual * 100)) > 1e-6) error(s.id, "la valeur exacte ne tombe pas juste : indiquer « answer_decimals »");
       if (s.is_contradictory && isRight(claim, actual, d)) error(s.id, "la valeur annoncée par le suspect serait acceptée comme bonne réponse");
+      // Le calcul doit être indispensable : la réponse ne se lit ni dans une déclaration vraie, ni telle quelle sur une preuve
+      const exact = unitText(actual, m.unit, d), single = /^[a-z0-9_]+\.[a-z0-9_]+$/.test(m.actual), spoken = m.unit === "heure" ? s.text : s.text.replace(/\d+ h \d+/g, "");
+      if (!s.is_contradictory && mentions(spoken, exact)) error(s.id, "la réponse est écrite dans cette déclaration vraie : le suspect doit donner une borne (« plus de… »)");
+      for (const id of sources) {
+        const { math_data, inspect_view } = clues.get(id)!, read = Object.values(math_data);
+        // Lire un tableau ou une courbe est un vrai travail ; une moyenne ou une médiane peut être dans la série
+        if (single) { if (m.notion !== "Lecture de tableau" && !read.some((v) => v.graph && v.value === actual)) error(s.id, `la réponse se lit telle quelle sur « ${id} », sans aucun calcul`); }
+        else if (!read.some((v) => Array.isArray(v.value)) && (read.some((v) => v.value === actual && v.unit === m.unit) || (m.unit && visibleTexts(inspect_view).some((t) => new RegExp(`(?<![\\d,−]|\\d )${exact} ?${m.unit}(?![\\p{L}²³/])`, "u").test(t))))) error(s.id, `la réponse est écrite sur « ${id} » : on peut éviter le calcul`);
+      }
       if (tools) {
         const typed = m.unit === "heure" ? answers[0]! : `${french(d == null ? Number(actual.toFixed(2)) : Number(actual.toFixed(d)))} ${m.unit}`.trim(), read = parseAnswer(typed, m.unit, tools);
         if (!read.ok || !isRight(read.value, actual, d)) error(s.id, `la bonne réponse « ${typed} » serait refusée`);

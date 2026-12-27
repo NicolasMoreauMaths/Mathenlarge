@@ -2,11 +2,12 @@
 // Chaque fonction renvoie un nouvel état, sans modifier l'ancien.
 
 import type { Content } from "../content/types.ts";
+import { VALID_COPY } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
 import type { DayState, DaySummary, StampInput, StampResult } from "../schemas/save.ts";
 import { activeCodes } from "./eligibility.ts";
-import { judge, stampProblem } from "./verdict.ts";
+import { isHalf, judge, stampProblem } from "./verdict.ts";
 import type { StampProblem } from "./verdict.ts";
 
 export function directiveOf(content: Content, day: number): Directive {
@@ -60,7 +61,7 @@ export function summarize(s: DayState, account: { balance: number; minBalance: n
   const to_review: Record<string, number> = {};
   for (const r of done) {
     const missed = !r.correct && r.stamp === "approve";
-    if (missed || r.exact_reason === false) to_review[r.fault_code] = (to_review[r.fault_code] ?? 0) + 1;
+    if (missed || r.exact_reason === false || r.exact_line === false) to_review[r.fault_code] = (to_review[r.fault_code] ?? 0) + 1;
   }
   const net = netPay(done);
   return {
@@ -68,10 +69,11 @@ export function summarize(s: DayState, account: { balance: number; minBalance: n
     total: s.pile.length,
     treated: done.length,
     correct: count((r) => r.correct),
-    caught: count((r) => r.correct && r.stamp === "reject"),
+    caught: count((r) => r.stamp === "reject" && r.fault_code !== VALID_COPY),
+    half: count(isHalf),
     exact_reasons: count((r) => r.exact_reason === true),
     exact_lines: count((r) => r.exact_line === true),
-    false_alarms: count((r) => !r.correct && r.stamp === "reject"),
+    false_alarms: count((r) => r.stamp === "reject" && r.fault_code === VALID_COPY),
     to_review,
     rewards: sum(done, (r) => r.reward),
     bonuses: sum(done, (r) => r.bonus),
