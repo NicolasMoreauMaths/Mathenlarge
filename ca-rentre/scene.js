@@ -9,7 +9,7 @@ import { COULEURS } from './donnees.js';
 import * as D from './dessin.js';
 
 export const V = (x, y, z) => new T.Vector3(x, y, z);
-export const RAYON = .135;
+export const RAYON = .15;
 export let rendu, scene, camera, enceinte, flou, qualite = 2;
 let mural, bombes = [];
 let composeur, soleil, lueurTex, filetTex;
@@ -34,7 +34,7 @@ export async function monter(canvas, progres) {
 
   const pose = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); scene.add(o); return o; };
   const terrain = pose(new T.PlaneGeometry(26, 26), new T.MeshStandardMaterial({ map: sol, normalMap: soln, roughnessMap: solr, roughness: .72, color: '#a99fc4', envMapIntensity: 1.3 }), 0, 0, 5); terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true;
-  const lignes = pose(new T.PlaneGeometry(10, 10), new T.MeshStandardMaterial({ map: D.marquage(), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }), 0, .004, 2.6); lignes.rotation.x = -Math.PI / 2; lignes.receiveShadow = true;
+  const lignes = pose(new T.PlaneGeometry(11, 11), new T.MeshStandardMaterial({ map: D.marquage(), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }), 0, .004, 2.6); lignes.rotation.x = -Math.PI / 2; lignes.receiveShadow = true;
   const mur = pose(new T.PlaneGeometry(26, 6.2), new T.MeshStandardMaterial({ map: br, normalMap: brn, roughnessMap: brr, color: '#d8cdf0' }), 0, 3.1, -2.7); mur.receiveShadow = true;
   mural = [false, true].map(haute => {
   const fr = pose(new T.PlaneGeometry(haute ? 4.5 : 9.6, haute ? 4 : 3.85), new T.MeshStandardMaterial({ map: D.fresque(haute), normalMap: brn, transparent: true, roughness: .75, emissive: '#fff', emissiveIntensity: .16, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 3.3, -2.685); fr.material.emissiveMap = fr.material.map; fr.receiveShadow = true; return fr; });
@@ -58,17 +58,17 @@ export async function monter(canvas, progres) {
   // néons
   for (const s of [-1, 1]) { const n = pose(new T.CapsuleGeometry(.035, 3.4, 4, 8), new T.MeshBasicMaterial({ color: new T.Color(s < 0 ? '#ff2d87' : '#35d9e6').multiplyScalar(2.4) }), s * 5.05, 3.2, -2.6); pulsants.push(n); halo(s < 0 ? '#ff2d87' : '#35d9e6', s * 5.05, 3.2, -2.5, 3.2, 5); const p = new T.PointLight(s < 0 ? '#ff2d87' : '#35d9e6', 42, 11, 1.6); p.position.set(s * 4.3, 3, .3); scene.add(p); }
   scene.add(new T.HemisphereLight('#8f7cff', '#3a2038', .85));
-  soleil = new T.SpotLight('#ffe6c4', 190, 22, .62, .6, 1.6); soleil.position.set(2.6, 8.5, 6.2); soleil.target.position.set(0, 1.8, 0); soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .02; scene.add(soleil, soleil.target);
+  soleil = new T.SpotLight('#ffe6c4', 260, 26, .66, .6, 1.6); soleil.position.set(3.4, 9.4, 8.6); soleil.target.position.set(-.2, 1.2, 1.6); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .02; scene.add(soleil, soleil.target);
 
   composeur = new EffectComposer(rendu, new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, samples: 4 }));
   composeur.addPass(new RenderPass(scene, camera)); flou = new UnrealBloomPass(new T.Vector2(8, 8), .22, .45, 1.7); composeur.addPass(flou); composeur.addPass(new OutputPass());
 }
 // Place l'enceinte et la fresque selon la forme de l'écran ; brume réglée sur la distance de la caméra
 export function agencer(portrait, dist, m, bord) {
-  mural[0].visible = !portrait; mural[1].visible = portrait; scene.fog.near = dist + 5; scene.fog.far = dist + 30;
-  const x = portrait ? -1.3 : -Math.min(m === 2 ? 2.95 : 2.7, bord - .95), z = portrait ? 1.1 : .35; enceinte.position.set(x, 0, z); bombes[0].position.set(x + .1, 0, z - .75); bombes[1].position.set(x + (portrait ? .4 : -.95), 0, z - (portrait ? .7 : .1));
+  mural[0].visible = !portrait; mural[1].visible = portrait; scene.fog.near = dist + 6; scene.fog.far = dist + 32;
+  const x = portrait ? -1.45 : -Math.min(2.75, bord - .95), z = portrait ? 1.6 : 1.5; enceinte.position.set(x, 0, z); bombes[0].position.set(x + .1, 0, z - .75); bombes[1].position.set(x + (portrait ? .4 : -.95), 0, z - (portrait ? .7 : .1));
 }
-export function fondre(jeu, dt) { for (const f of mural) { const c = f.material.color, v = c.r + ((jeu ? .16 : .8) - c.r) * Math.min(1, dt * 3); c.setScalar(v); f.material.emissiveIntensity = Math.max(0, (v - .3) * .3); } }
+export function fondre(jeu, dt) { for (const f of mural) { const c = f.material.color, v = c.r + ((jeu ? .045 : .8) - c.r) * Math.min(1, dt * 3); c.setScalar(v); f.material.emissiveIntensity = Math.max(0, (v - .3) * .3); } }
 export function halo(c, x, y, z, s, sy = s) { const h = new T.Sprite(new T.SpriteMaterial({ map: lueurTex, color: c, transparent: true, opacity: .42, depthWrite: false, blending: T.AdditiveBlending, fog: false })); h.position.set(x, y, z); h.scale.set(s, sy, 1); scene.add(h); return h; }
 export function taille(w, h) { const p = Math.min(devicePixelRatio || 1, qualite > 1 ? 2 : qualite ? 1.5 : 1); rendu.setPixelRatio(p); rendu.setSize(w, h, false); composeur.setPixelRatio(p); composeur.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 export function baisser(q) { qualite = q; soleil.castShadow = q > 0; }
@@ -118,9 +118,9 @@ export class Panier {
 const cercle = r => { const n = Math.round(22 + r * 16); return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }); };
 const panneau = (t, w, h) => new T.Mesh(new T.BoxGeometry(w, h, .035), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, color: '#b9b4c4', roughness: .7 }));
 
-export const TOUR = { r: [.3, .6, .9, 1.2, 1.5], y: [3.66, 3.04, 2.42, 1.8, 1.18] };
+export const TOUR = { r: [.3, .6, .9, 1.2, 1.5], y: [4.24, 3.62, 3, 2.38, 1.76] };
 export function tour() {
-  const mat = new T.Mesh(new T.CylinderGeometry(.075, .09, 3.95, 16), acier); mat.position.set(0, 1.97, -1.85); mat.castShadow = true; const g = new T.Group(); g.add(mat); scene.add(g);
+  const mat = new T.Mesh(new T.CylinderGeometry(.075, .09, 4.5, 16), acier); mat.position.set(0, 2.25, -1.85); mat.castShadow = true; const g = new T.Group(); g.add(mat); scene.add(g);
   const l = TOUR.r.map((r, i) => {
     const p = new Panier(cercle(r), COULEURS[i], .44, i ? .97 : .8, Math.round(r * 16)); p.o.position.y = TOUR.y[i]; const L = 1.85 - r, b = new T.Mesh(new T.BoxGeometry(.07, .045, L), acier); b.position.set(0, -.01, -r - L / 2); p.o.add(b);
     p.pan = panneau(D.plaque(i, false), .44, .44); p.pan.position.set(r + .27, .02, .1); p.pan.castShadow = true; p.o.add(p.pan);
@@ -128,20 +128,20 @@ export function tour() {
   l.fin = () => { scene.remove(g); l.forEach(p => p.retirer()); }; return l;
 }
 export function mobiles() {
-  const g = new T.Group(); scene.add(g); const l = [1.35, 2.5, 3.65].map(y => { const rail = new T.Mesh(new T.CylinderGeometry(.045, .045, 9.6, 10), acier); rail.rotation.z = Math.PI / 2; rail.position.set(0, y + .3, -.62); rail.castShadow = true; g.add(rail); return { y }; });
+  const g = new T.Group(); scene.add(g); const l = [1.95, 3.02, 4.09].map(y => { const rail = new T.Mesh(new T.CylinderGeometry(.045, .045, 9.6, 10), acier); rail.rotation.z = Math.PI / 2; rail.position.set(0, y + .3, -.62); rail.castShadow = true; g.add(rail); return { y }; });
   l.fin = () => { scene.remove(g); l.forEach(x => x.p && x.p.retirer()); }; return l;
 }
 export function mobile(i, y) {
   const p = new Panier(cercle(.33), '#ff6a2b', .42, .72, 6); p.i = i; p.o.position.y = y; p.pan = panneau(D.planche(i), .96, .72); p.pan.position.set(0, .4, -.5); p.pan.castShadow = true; const b = new T.Mesh(new T.BoxGeometry(.12, .05, .2), acier); b.position.set(0, 0, -.42); p.o.add(p.pan, b); p.pts = [V(0, 0, .3), V(0, .4, -.48), V(0, -.25, 0)]; return p;
 }
 // Manche 3 : la droite graduée et les paniers intervalles
-export const PAS = .4, BOUT = 5.55;
+export const PAS = .4, BOUT = 5.55, LIGNE = 1.92;
 export function droite() {
   const g = new T.Group(), blanc = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .45 }); const add = (geo, x, y, z, m = blanc) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
   add(new T.BoxGeometry(BOUT * 2 * PAS, .035, .05), 0, .86, 0); const f = add(new T.ConeGeometry(.06, .16, 12), BOUT * PAS + .05, .86, 0); f.rotation.z = -Math.PI / 2;
-  for (const s of [-1, 1]) add(new T.CylinderGeometry(.035, .045, .84, 10), s * 2.2, .42, -.08, acier);
+  for (const s of [-1, 1]) add(new T.CylinderGeometry(.035, .045, 1.9, 10), s * 2.2, -.11, -.08, acier);
   for (let n = -5; n <= 5; n++) { add(new T.BoxGeometry(.022, .15, .06), n * PAS, .86, 0); const e = new T.Mesh(new T.PlaneGeometry(.35, .2625), new T.MeshBasicMaterial({ map: D.nombreTex(String(n).replace('-', '−')), transparent: true, depthWrite: false })); e.position.set(n * PAS, .63, .06); g.add(e); }
-  scene.add(g); return { fin: () => scene.remove(g) };
+  g.position.y = LIGNE - .86; scene.add(g); return { fin: () => scene.remove(g) };
 }
 export function couloir(iv, y, coul) {
   const a = Math.max(iv.a, -BOUT) * PAS, b = Math.min(iv.b, BOUT) * PAS, m = (a + b) / 2, L = b - a, R = .2, n = Math.max(3, Math.round(L / .11)), c = [];
@@ -152,6 +152,6 @@ export function couloir(iv, y, coul) {
   for (const [v, x, f, s] of [[iv.a, a, iv.fa, 1], [iv.b, b, iv.fb, -1]]) { const k = new T.Group(); p.bornes.push(k); k.position.set(x - m, .02, R + .05); p.o.add(k);
     if (!isFinite(v)) { const fl = new T.Mesh(new T.ConeGeometry(.09, .2, 14), p.mat); fl.rotation.z = s * Math.PI / 2; k.add(fl); continue; }
     const bar = new T.Mesh(new T.BoxGeometry(.05, .5, .05), cro), sens = f ? s : -s; k.add(bar); for (const h of [-1, 1]) { const t = new T.Mesh(new T.BoxGeometry(.15, .05, .05), cro); t.position.set(sens * .06, h * .225, 0); k.add(t); } k.traverse(o => o.castShadow = true); }
-  const t = D.etiquette(iv.texte, coul); p.pan = new T.Mesh(new T.PlaneGeometry(1.28, .3), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .5, transparent: true, depthWrite: false })); p.pan.position.set(Math.max(-1.55, Math.min(1.55, m)) - m, .5, .1); p.o.add(p.pan);
+  const t = D.etiquette(iv.texte, coul); p.pan = new T.Mesh(new T.PlaneGeometry(1.66, .389), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .5, transparent: true, depthWrite: false })); p.pan.position.set(Math.max(-1.55, Math.min(1.55, m)) - m, .53, .42); p.pan.renderOrder = 6; p.o.add(p.pan);
   p.pts = [p.pan.position.clone(), V(0, -.1, R), V(-L / 2, -.1, R), V(L / 2, -.1, R), V(-L / 4, -.1, R), V(L / 4, -.1, R)]; return p;
 }

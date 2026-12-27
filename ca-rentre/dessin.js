@@ -22,10 +22,12 @@ export function ecrire(g, s, x, y, h, large, trait) {
   g.lineWidth = trait; passe(false); passe(true);
 }
 
+export const PEAU = { a: '#e8742c', b: '#2a1108' };
+const ton = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 export function peindreBallon(c, g, nombre) {
-  const W = c.width, H = c.height; const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, '#ff9a3f'); d.addColorStop(.5, '#f0701f'); d.addColorStop(1, '#b8430f'); g.fillStyle = d; g.fillRect(0, 0, W, H);
+  const W = c.width, H = c.height; const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, ton(PEAU.a, 1.15)); d.addColorStop(.5, PEAU.a); d.addColorStop(1, ton(PEAU.a, .74)); g.fillStyle = d; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(80,20,0,.16)'; for (let i = 0; i < 5200; i++) g.fillRect((i * 7919) % W, (i * 104729 % 99991) / 99991 * H, 2.4, 2.4);
-  g.strokeStyle = '#2a1108'; g.lineWidth = W / 110;
+  g.strokeStyle = PEAU.b; g.lineWidth = W / 110;
   for (const x of [0, .5, 1]) { g.beginPath(); g.moveTo(x * W, 0); g.lineTo(x * W, H); g.stroke(); }
   for (const u of [.25, .75]) for (const s of [-1, 1]) { g.beginPath(); g.moveTo((u - .25) * W, H * (.5 + s * .1)); g.bezierCurveTo((u - .13) * W, H * (.5 + s * .1), (u - .15) * W, H * (.5 + s * .3), u * W, H * (.5 + s * .3)); g.bezierCurveTo((u + .15) * W, H * (.5 + s * .3), (u + .13) * W, H * (.5 + s * .1), (u + .25) * W, H * (.5 + s * .1)); g.stroke(); }
   if (nombre) for (const u of [.25, .75]) { g.fillStyle = '#fff'; g.strokeStyle = '#1d0b05'; ecrire(g, nombre, u * W, H / 2, H * .27, W * .23, W / 62); }
@@ -73,3 +75,6 @@ export function marquage() {   // lignes du terrain
   const [c, g] = toile(1024, 1024); g.strokeStyle = 'rgba(240,236,250,.8)'; g.lineWidth = 11; g.strokeRect(300, 60, 424, 470); g.beginPath(); g.arc(512, 530, 150, 0, 7); g.stroke(); g.beginPath(); g.arc(512, 60, 480, 0, Math.PI); g.stroke(); g.fillStyle = 'rgba(255,45,135,.28)'; g.fillRect(306, 66, 412, 458);
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect((i * 7919) % 1024, (i * 104729 % 9973) / 9973 * 1024, 2 + i % 7, 2 + i % 5); } return tex(c);
 }
+
+// Médaillon : le ballon vu de face avec son nombre, pour l'affichage
+export function medaillon(c, nombre) { const g = c.getContext('2d'), W = c.width, r = W / 2; g.clearRect(0, 0, W, W); g.save(); g.beginPath(); g.arc(r, r, r - 4, 0, 7); g.clip(); const d = g.createRadialGradient(r * .7, r * .55, r * .1, r, r, r * 1.15); d.addColorStop(0, ton(PEAU.a, 1.3)); d.addColorStop(.55, PEAU.a); d.addColorStop(1, ton(PEAU.a, .6)); g.fillStyle = d; g.fillRect(0, 0, W, W); g.strokeStyle = PEAU.b; g.lineWidth = W / 42; for (const s of [-1, 1]) { g.beginPath(); g.arc(r + s * r * 1.36, r, r * .85, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(0, r * .42); g.quadraticCurveTo(r, r * .12, W, r * .42); g.moveTo(0, r * 1.58); g.quadraticCurveTo(r, r * 1.88, W, r * 1.58); g.stroke(); g.restore(); g.lineWidth = 6; g.strokeStyle = '#17131f'; g.beginPath(); g.arc(r, r, r - 4, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#1d0b05'; ecrire(g, nombre, r, r, W * .46, W * .74, W / 16); }
