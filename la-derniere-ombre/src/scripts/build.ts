@@ -29,7 +29,7 @@ function embarquer(page: string, texte: string): string {
 }
 /** Les trois histoires : chacune sa page, son code et ses styles. */
 const HISTOIRES = [
-  { dossier: SRC, feuille: "effets.css", nom: "index", seul: "la-derniere-ombre", texte: "La dernière ombre : jeu d'horreur et d'évasion en 3D pour des élèves de 3e. Une nuit enfermé dans un collège, à la lampe du téléphone, avec sept énigmes de logique et de calcul (codes, cadenas, horloge, bidons, message secret) et une présence qui réagit au bruit." },
+  { dossier: SRC, feuille: "effets.css", nom: "index", seul: "la-derniere-ombre", texte: "La dernière ombre : jeu d'horreur et d'évasion en 3D pour des élèves de 3e. Une nuit enfermé dans un collège, à la lampe du téléphone, avec sept énigmes de logique et de calcul (cadenas, groupe de secours, horloge, colonne d'eau, message secret) et une présence qui réagit au bruit." },
   { dossier: join(SRC, "chaise"), feuille: "styles.css", nom: "chaise-vide", seul: "la-chaise-vide", texte: "La chaise vide : jeu d'évasion en 3D sur le harcèlement scolaire pour des élèves de 4e et de 3e. Une nuit dans un collège gris où plus personne ne réagit, six énigmes de logique et de calcul, cinq gestes à faire, et les couleurs qui reviennent." },
   { dossier: join(SRC, "colle"), feuille: "styles.css", nom: "heure-de-colle", seul: "heure-de-colle", texte: "Heure de colle : jeu d'évasion en 3D pour des élèves de 4e. Une heure de colle bloquée à 17 h 59, un faux prof à la craie qui joue à cache-cache, sept énigmes de logique et de calcul (somme de 1 à n, suites, pesées, tiroirs, dichotomie, stratégie gagnante) et une fin inattendue." },
 ] as const;
