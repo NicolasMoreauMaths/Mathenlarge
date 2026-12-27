@@ -67,13 +67,22 @@ export class Perso {
     const s = x - i; if (this.f < 1) this.f = Math.min(1, this.f + dt / this.fd); const w = lisse(this.f);
     for (let b = 0; b < k; b++) { const q = this.q[b], u = (i * k + b) * 4, v = (j * k + b) * 4; T.Quaternion.slerpFlat(tmp, 0, c.q, u, c.q, v, s); q.fromArray(tmp); if (w < 1) q.slerp(this.qa[b], 1 - w); this.b[b].quaternion.copy(q); }
     this.p.set(c.h[i * 3] + (c.h[j * 3] - c.h[i * 3]) * s, c.h[i * 3 + 1] + (c.h[j * 3 + 1] - c.h[i * 3 + 1]) * s, c.h[i * 3 + 2] + (c.h[j * 3 + 2] - c.h[i * 3 + 2]) * s); if (w < 1) this.p.lerpVectors(this.pa, this.p, w); this.hanches.position.copy(this.p);
-    this.doigts(); this.o.updateMatrixWorld(true); if (this.regard) this.tourner(dt); else this.tq = null;
+    this.doigts(); this.o.updateMatrixWorld(true); if (this.apres) this.apres(this, dt); if (this.regard) this.tourner(dt); else this.tq = null;
   }
   doigts() { const a = this.poing ?? .35; if (a === this.pa_) return; this.pa_ = a; for (const [c, s] of [['L', 1], ['R', -1]]) for (const d of ['Index', 'Middle', 'Ring', 'Little']) for (const k of [1, 2, 3]) { const b = this.os[`J_Bip_${c}_${d}${k}`]; if (b) b.rotation.z = s * a * (k === 1 ? .8 : 1); } }
   tourner(dt) {   // la tête suit un point, sans se tordre
     const h = this.os.J_Bip_C_Head, p = h.getWorldPosition(A), d = B.copy(this.regard).sub(p).normalize(), q = h.getWorldQuaternion(Q1), f = C.set(0, 0, -1).applyQuaternion(q); Q2.setFromUnitVectors(f, d); const an = 2 * Math.acos(Math.min(1, Math.abs(Q2.w))); Q2.slerp(Q3.identity(), 1 - Math.min(1, .85 / (an + 1e-3)) * .8);
     h.parent.getWorldQuaternion(Q3).invert(); Q3.multiply(Q2).multiply(q); this.tq ??= Q3.clone(); this.tq.slerp(Q3, 1 - Math.exp(-dt * 9)); h.quaternion.copy(this.tq); h.updateMatrixWorld(true);
   }
+  // amène une main (0 gauche, 1 droite) sur un point du monde : épaule et coude, coude poussé vers « coude »
+  tendre(i, but, coude, force = 1) {
+    if (force <= .001) return; const c = i ? 'R' : 'L', h = this.os[`J_Bip_${c}_UpperArm`], a = this.os[`J_Bip_${c}_LowerArm`], m = this.main[i], p = h.getWorldPosition(V()), q = a.getWorldPosition(V()), r = m.getWorldPosition(V()), l1 = p.distanceTo(q), l2 = q.distanceTo(r), d = V().subVectors(but, p), L = Math.min(d.length(), (l1 + l2) * .995); d.normalize();
+    const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = V().copy(coude).addScaledVector(d, -coude.dot(d)).normalize(), e = V().copy(p).addScaledVector(d, x).addScaledVector(n, y), f = V().copy(p).addScaledVector(d, L);
+    this.pivoter(h, a, e, force); this.pivoter(a, m, f, force);
+  }
+  pivoter(os, bout, vers, force = 1) { const p = os.getWorldPosition(A), d1 = B.copy(bout.getWorldPosition(B)).sub(p).normalize(), d2 = C.copy(vers).sub(p).normalize(); Q1.setFromUnitVectors(d1, d2); if (force < 1) Q1.slerp(Q2.identity(), 1 - force); os.parent.getWorldQuaternion(Q2); Q3.copy(Q2).invert().multiply(Q1).multiply(Q2); os.quaternion.premultiply(Q3); os.updateMatrixWorld(true); }
+  tenir(i, objet) { this.lacher(i); this.main[i].add(objet); (this.tenus ??= [])[i] = objet; return objet; }
+  lacher(i) { this.tenus?.[i]?.removeFromParent(); if (this.tenus) this.tenus[i] = null; }
   paume(i, out) { return out.set(i ? .085 : -.085, -.035, 0).applyMatrix4(this.main[i].matrixWorld); }   // 0 gauche, 1 droite
   retirer() { this.o.removeFromParent(); }
 }

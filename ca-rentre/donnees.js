@@ -34,7 +34,7 @@ export function pourquoi(n, choisi) {
 
 // Manche 3 : [ballon, valeur, trois paniers]. Un seul contient le nombre.
 const I = Infinity;
-const lire = s => { const m = s.match(/^([\[\]])(.+);(.+)([\[\]])$/), n = x => x === '-oo' ? -I : x === '+oo' ? I : +x.replace(',', '.');
+export const lire = s => { const m = s.match(/^([\[\]])(.+);(.+)([\[\]])$/), n = x => x === '-oo' ? -I : x === '+oo' ? I : +x.replace(',', '.');
   return { a: n(m[2]), b: n(m[3]), fa: m[1] === '[', fb: m[4] === ']', texte: s.replace(/-oo/, '−∞').replace('+oo', '+∞').replace(/-/g, '−').replace(';', ' ; ') }; };
 export const dedans = (v, i) => (v > i.a || (i.fa && v === i.a)) && (v < i.b || (i.fb && v === i.b));
 export const LIGNES = [
@@ -84,3 +84,11 @@ export function carre(n) {
   if (c.includes('/')) { let [a, b] = c.split('/').map(Number); const g = pgcd(a, b); a /= g; b /= g; return nombre(b === 1 ? String(a * a) : `${a * a}/${b * b}`); }
   const k = (c.split(',')[1] || '').length, x = Math.round(Math.abs(n.v) * 10 ** k); return nombre(virg(+(x * x / 10 ** (2 * k)).toFixed(2 * k)));
 }
+
+// --- outils des autres sports
+export const ecr = x => x === Infinity ? '+∞' : x === -Infinity ? '−∞' : String(+x.toFixed(6)).replace('.', ',').replace('-', '−');
+export const inter = (a, b, fa = true, fb = true) => ({ a, b, fa: isFinite(a) && fa, fb: isFinite(b) && fb, texte: `${isFinite(a) && fa ? '[' : ']'}${ecr(a)} ; ${ecr(b)}${isFinite(b) && fb ? ']' : '['}` });
+// Le même intervalle, dit autrement : crochets, inégalités ou distance à un centre
+export const inegalite = i => { const g = i.fa ? '≤' : '<', d = i.fb ? '≤' : '<'; return !isFinite(i.a) ? `x ${d} ${ecr(i.b)}` : !isFinite(i.b) ? `x ${i.fa ? '≥' : '>'} ${ecr(i.a)}` : `${ecr(i.a)} ${g} x ${d} ${ecr(i.b)}`; };
+export const distance = i => { const c = (i.a + i.b) / 2, r = (i.b - i.a) / 2; return `|x${c ? ` ${c > 0 ? '−' : '+'} ${ecr(Math.abs(c))}` : ''}| ${i.fa ? '≤' : '<'} ${ecr(r)}`; };
+export const hasard = l => l[Math.random() * l.length | 0], brasser = l => { l = [...l]; for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };

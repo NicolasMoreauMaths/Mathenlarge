@@ -12,8 +12,9 @@ export const V = (x, y, z) => new T.Vector3(x, y, z);
 export const RAYON = .15;
 export let rendu, scene, camera, enceinte, flou, qualite = 2;
 let mural, bombes = [];
-let composeur, soleil, lueurTex, filetTex;
-const pulsants = [], feux = { lampes: [], neons: [], ecl: null, ciel: null }; let foule = [], publicTex;
+let composeur, soleil, lueurTex, filetTex, cage = [], cageLum = null;
+export { filetTex, soleil };
+export const pulsants = []; const feux = { lampes: [], neons: [], ecl: null, ciel: null }; let foule = [], publicTex;
 
 export async function monter(canvas, progres) {
   rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -60,8 +61,15 @@ export async function monter(canvas, progres) {
   scene.add(feux.ecl = new T.HemisphereLight('#8f7cff', '#3a2038', .85)); feux.ciel = ciel;
   soleil = new T.SpotLight('#ffe6c4', 260, 26, .66, .6, 1.6); soleil.position.set(3.4, 9.4, 8.6); soleil.target.position.set(-.2, 1.2, 1.6); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .02; scene.add(soleil, soleil.target);
 
+  cage = scene.children.filter(o => !o.isLight && o !== soleil.target); cageLum = [...feux.lampes, ...feux.neons.map(x => x[0])].map(p => [p, p.position.clone(), p.distance]);
   composeur = new EffectComposer(rendu, new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, samples: 4 }));
   composeur.addPass(new RenderPass(scene, camera)); flou = new UnrealBloomPass(new T.Vector2(8, 8), .22, .45, 1.7); composeur.addPass(flou); composeur.addPass(new OutputPass());
+}
+// Les autres terrains : on range la Cage et on déplace les lumières (leur nombre ne change pas)
+export function cageVisible(oui) { for (const o of cage) o.visible = oui; if (oui) { for (const [p, q, d] of cageLum) { p.position.copy(q); p.distance = d; } soleil.position.set(3.4, 9.4, 8.6); soleil.target.position.set(-.2, 1.2, 1.6); soleil.angle = .66; soleil.distance = 26; soleil.shadow.camera.far = 26; scene.background.set('#1b1433'); scene.fog.color.set('#241a44'); feux.ecl.color.set('#8f7cff'); feux.ecl.groundColor.set('#3a2038'); flou.strength = .22; } }
+export function eclairer({ fond, brume, sol, cible, angle = .7, coul, force, ciel, terre, amb, points }) {
+  scene.background.set(fond); scene.fog.color.set(brume[0]); scene.fog.near = brume[1]; scene.fog.far = brume[2]; soleil.position.set(...sol); soleil.target.position.set(...cible); soleil.angle = angle; soleil.distance = 60; soleil.shadow.camera.far = 60; soleil.color.set(coul); soleil.intensity = force; feux.ecl.color.set(ciel); feux.ecl.groundColor.set(terre); feux.ecl.intensity = amb;
+  cageLum.forEach(([p], i) => { const [c, f, x, y, z, d] = points[i] || ['#fff', 0, 0, -20, 0, 1]; p.color.set(c); p.intensity = f; p.position.set(x, y, z); p.distance = d; });
 }
 // Place l'enceinte et la fresque selon la forme de l'écran ; brume réglée sur la distance de la caméra
 export function agencer(portrait, dist, m, bord) {
@@ -84,8 +92,8 @@ export function soiree(nom) {
 }
 // Le public : il vient plus nombreux à chaque match gagné
 const PLACES = [[-4.75, .5], [4.7, 2.1], [-4.75, 1.5], [3.2, -2.15], [-4.55, -.6], [4.75, 3.1], [-2.75, -2.2], [2.55, -2.25], [-4.8, 2.5], [-3.3, -2.3], [2.0, -2.35], [-2.15, -2.35], [4.1, -2.0], [-4.8, 3.4]];
-export function venir(n) {
-  foule.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }); foule = PLACES.slice(0, n).map(([x, z], i) => { const k = i * 3 % 8, t = publicTex.clone(); t.repeat.set(1 / 8, 1); t.offset.x = k / 8; const m = new T.Mesh(new T.PlaneGeometry(1.15, 2.3), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, color: '#8a7fa8' })); m.position.set(x, 1.15, z); m.userData.p = i * 1.7; scene.add(m); return m; });
+export function venir(n, ou = PLACES) {
+  foule.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }); foule = ou.slice(0, n).map(([x, z], i) => { const k = i * 3 % 8, t = publicTex.clone(); t.repeat.set(1 / 8, 1); t.offset.x = k / 8; const m = new T.Mesh(new T.PlaneGeometry(1.15, 2.3), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, color: '#8a7fa8' })); m.position.set(x, 1.15, z); m.userData.p = i * 1.7; scene.add(m); return m; });
 }
 export let joieFoule = 0; export const acclamer = () => { joieFoule = 1; };
 // Repère vertical pour viser une valeur sur la droite

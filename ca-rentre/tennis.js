@@ -1,0 +1,85 @@
+// Tennis : la balle porte un nombre, chaque zone du court est un ensemble. On renvoie là où la balle a le droit d'aller, et loin de l'adversaire.
+import { UNI, COULEURS, NOMBRES, nombre, inter, dedans, hasard, brasser, ecr } from './donnees.js';
+import * as D from './dessin.js';
+
+const VALEURS = ['7', '0', '2', '4', '−4', '−1', '−3', '√9', '√16', '6/3', '−6/2', '−√4', '0,5', '−2,75', '1,25', '9/4', '−3/2', '7/2', '3/4', '1/3', '−1/3', '5/3', '22/7', '√2', '√5', '−√2', '−√5', 'π', '√8', '3,14'], PTS = ['0', '15', '30', '40', 'Jeu'];
+export function tennis(K) {
+  const { T, V, son, $ } = K, geo = new T.SphereGeometry(.2, 32, 20), C = K.TR.COURT; let zones = [], b = null, raqs = [];
+  const centre = i => V((i % 3 - 1) * C.col, .03, i < 3 ? -(C.p - C.rang / 2) : -(C.p - C.rang) / 2), prof = i => i < 3 ? C.rang : C.p - C.rang;
+  // --- énoncés des zones
+  const ens = i => ({ cle: UNI[i], t: UNI[i], coul: COULEURS[i], ok: n => n.ens <= i, ens: i }), iv = (i, k) => ({ cle: i.texte, t: i.texte, coul: ['#4fd1ff', '#7dff9b', '#ffb84d', '#ff8fb6'][k % 4], ok: n => dedans(n.v, i), iv: i });
+  function intervalles(n, niv) {   // des intervalles proches de la valeur : certains la contiennent, d'autres la ratent de peu
+    const l = [], e = Number.isInteger(n.v), f = Math.floor(n.v), bord = niv > 1; for (let k = 0; k < 14; k++) { const a = f - 3 + (Math.random() * 7 | 0), c = a + 1 + (Math.random() * 4 | 0); let i = inter(a, c, Math.random() < .5, Math.random() < .5); if (niv > 2 && Math.random() < .25) i = Math.random() < .5 ? inter(-Infinity, c, false, i.fb) : inter(a, Infinity, i.fa, false); if (!bord && (n.v === i.a || n.v === i.b)) continue; l.push(i); }
+    if (bord && e) l.unshift(inter(n.v, n.v + 3, false), inter(n.v - 2, n.v, true, true), inter(n.v - 3, n.v, true, false), inter(n.v, n.v + 2)); return l;
+  }
+  function enonces(n, prises, niv, libre = 4) {   // 6 zones : dans celles que personne ne couvre, une ou deux bonnes, et au moins deux pièges
+    const l = [...UNI.slice(0, 4).map((_, i) => ens(i)), ...intervalles(n, niv).map(iv)], vus = new Set(), u = brasser(l).filter(z => !vus.has(z.cle) && vus.add(z.cle)); let bons = u.filter(z => z.ok(n)), faux = u.filter(z => !z.ok(n)); while (faux.length < 3) faux.push(iv(inter(Math.ceil(n.v) + 1 + faux.length, Math.ceil(n.v) + 4 + faux.length), faux.length)); if (!bons.length) bons.push(iv(inter(Math.floor(n.v) - 1, Math.ceil(n.v) + 1), 0)); while (bons.length < 4) bons.push(iv(inter(Math.floor(n.v) - bons.length, Math.ceil(n.v) + bons.length), bons.length));
+    const nb = Math.random() < .4 ? 1 : 2, zl = [0, 1, 2, 3, 4, 5].filter(i => !prises.includes(i)), r = Array(6); const m = brasser([...bons.splice(0, nb), ...faux.splice(0, zl.length - nb)]); while (m.length < zl.length) m.push(bons.shift()); zl.forEach((z, k) => { r[z] = m[k]; }); const c = brasser([bons.shift(), faux.shift() || bons.shift()]); prises.forEach((z, k) => { r[z] = c[k] || bons.shift(); }); return r;
+  }
+  // --- les zones peintes au sol
+  function peindre(e, i, etat = '') {
+    const h = prof(i), p = 150, [c, g] = D.toile(C.col * p, h * p), W = c.width, H = c.height, ombre = etat === 'prise' || etat === 'eteinte'; g.fillStyle = etat === 'eteinte' ? '#10131fcc' : etat === 'prise' ? '#17131f99' : e.coul + '8c'; g.fillRect(5, 5, W - 10, H - 10); if (etat === 'prise') { g.strokeStyle = '#ff3d6277'; g.lineWidth = 16; for (let x = -H; x < W; x += 60) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); } } g.strokeStyle = etat === 'prise' ? '#ff3d62' : e.coul; g.lineWidth = 12; g.strokeRect(10, 10, W - 20, H - 20);
+    g.save(); g.translate(W / 2, H * (i < 3 ? .5 : .4)); g.scale(1, 1.5); g.fillStyle = '#fff'; g.globalAlpha = ombre ? .75 : 1; g.strokeStyle = '#17131f'; D.signe(g, e.t, 0, 0, e.ens === undefined ? 118 : 165, W * .88); g.restore(); return D.tex(c);
+  }
+  function poser(l, prises = []) { effacer(); zones = l.map((e, i) => { const m = new T.Mesh(new T.PlaneGeometry(C.col - .08, prof(i) - .1), new T.MeshBasicMaterial({ map: peindre(e, i, prises.includes(i) ? 'prise' : ''), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.rotation.x = -Math.PI / 2; m.position.copy(centre(i)); m.material.color.setScalar(.9); K.ajouter(m); const c = centre(i); return { e, i, m, prise: prises.includes(i), pts: [c, c.clone().setX(c.x - .7), c.clone().setX(c.x + .7), c.clone().setZ(c.z + prof(i) * .3), c.clone().setZ(c.z - prof(i) * .3)], survol(on) { m.material.color.setScalar(on ? 1.7 : .9); m.position.y = on ? .09 : .03; } }; }); }
+  const effacer = () => { zones.forEach(z => { K.jeter(z.m); }); zones = []; };
+  const refaire = (z, etat) => { z.m.material.map.dispose(); z.m.material.map = peindre(z.e, z.i, etat); };
+  // --- balle et gestes
+  const nouvelle = n => { if (b) K.jeter(b.m); b = { n, m: K.balle(geo, D.balle('tennis', n.t)) }; b.m.rotation.y = Math.PI; b.stop = K.tousLes(() => {}); }, courbe = (a, c, h, s, o) => { o.lerpVectors(a, c, s); o.y = a.y + (c.y - a.y) * s + 4 * h * s * (1 - s); return o; };
+  const tourne = (s) => { b.m.rotation.set(Math.sin(s * 9) * .28, -Math.PI / 2, 0); };
+  function voler(a, r, c, d, h) { return K.anime(d, s => { const k = .62; if (s < k) courbe(a, r, h, s / k, b.m.position); else { if (!b.reb && c) { b.reb = 1; son.jouer('rebond', .3, 1.6); } courbe(r, c || r, .55, (s - k) / (1 - k), b.m.position); } tourne(s); }); }
+  async function equiper(p) { const q = (await K.TR.modele('raquette')).clone(true), g = new T.Group(); const bb = new T.Box3().setFromObject(q), h = bb.max.y - bb.min.y; q.scale.multiplyScalar(.74 / h); q.position.set(0, -bb.min.y * .74 / h - .06, 0); g.add(q); g.position.set(.075, -.03, .0); g.rotation.set(Math.PI / 2, 0, -.25); p.tenir(1, g); raqs.push(g); p.poing = .95; }
+  const pas = async (p, x, d) => { const a = p.o.position.x; if (Math.abs(x - a) < .15) return; p.jouer('pas', { fondu: .12, vitesse: 1.15 }); await K.anime(d, s => { p.o.position.x = a + (x - a) * K.lisse(s); }); };
+  const vue = net => { const p = K.po(); K.cadre({ c: [0, .3, p ? .2 : -.2], dir: [0, p ? .95 : .74, 1], l: p ? 8.9 : 9.4, h: p ? 11 : 9.4, haut: p ? 170 : K.bas() ? 96 : 158, bas: p ? 60 : K.bas() ? 14 : 40, net }); };
+
+  // la balle arrive, le temps se fige, on choisit, on frappe. Renvoie { z, qualite } ou { laisse }
+  async function monCoup(n, de, laisser) {
+    const J = K.J, bx = (Math.random() * 3.4 - 1.7), r = V(bx * .92, .2, 3.6), c = V(bx, 1.02, 5.7), d = 1.5; b.reb = 0; let pied = null;
+    if (laisser) { pied = { e: laisser.e, m: new T.Mesh(new T.PlaneGeometry(2.1, 2.5), new T.MeshBasicMaterial({ map: peindre(laisser.e, 1), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })) }; pied.m.rotation.x = -Math.PI / 2; pied.m.position.set(r.x, .035, 3.5); K.ajouter(pied.m); }
+    pas(J, bx - .72, .75).then(() => { if (J.nom === 'pas') J.jouer('attente', { fondu: .2 }); }); const f = { s: 0 }, vol = voler(de, r, c, d, 1.9); await K.pause(d * .5); K.vitesse = 0; K.opt.bille = n; K.opt.pied = pied; K.fiche(n, pied ? 'Elle va tomber dans ta zone. Bonne ou faute ?' : 'Où la renvoies-tu ?', 'haut'); let rep; const ch = K.choisir(zones, { colonnes: 3 });
+    if (pied) { const ba = K.barre('<button id="sLaisse" class="action">Faute ! Je la laisse</button>'); rep = await Promise.race([ch, new Promise(x => { ba.querySelector('#sLaisse').onclick = () => { son.jouer('clic', .5); K.annulerChoix(); x('laisse'); }; })]); K.barre(''); } else rep = await ch;
+    K.consigne(''); if (rep === 'laisse') { K.vitesse = 1; await vol; return { laisse: 1, pied, sort: () => pied && K.jeter(pied.m) }; }
+    zones[rep].survol(true); K.vitesse = .62; K.camera([bx * .6 + .9, K.po() ? 3.4 : 2.7, K.po() ? 12.5 : 10.6], [bx * .4 + centre(rep).x * .25, .5, -1.5]); K.consigne('Frappe quand le cercle se ferme', 'haut'); const reste = d * .5; K.anime(reste - .4).then(() => { J.jouer('droit', { fondu: .1, vitesse: 1.25 }); }); const e = await K.frapper(() => b.m.position, reste); await vol; K.consigne(''); K.vitesse = 1; const q = Math.abs(e) < .075 ? 2 : Math.abs(e) < .2 ? 1 : 0; if (pied) K.jeter(pied.m); vue(); son.jouer('raquette', q ? .9 : .4, q === 2 ? 1.05 : .9); if (q === 2) { K.pop('Pile !', ...K.ecran(b.m.position).slice(0, 2), '#3dff8a'); K.secouer(.12); K.C.pile(); } const feu = K.opt.suite >= 3 && q > 0; if (feu) son.jouer('feu', .7); return { z: zones[rep], q, feu, pied, rendueFaute: pied && !pied.e.ok(n) };
+  }
+  async function versZone(z, q, feu) { if (feu) q = 2; const a = b.m.position.clone(), c = centre(z.i).setY(.2), d = q === 2 ? .55 : q ? .75 : 1.05; b.reb = 0; await K.anime(d, s => { courbe(a, c, q === 2 ? .7 : q ? 1.3 : 2.6, s, b.m.position); tourne(s); if (q === 2) K.C.flamme(b.m.position, feu ? '#ff7a1f' : '#d6f03c', feu ? 1.5 : 1); }); son.jouer('rebond', .5, 1.5); }
+  const roule = (vx, vz, d = 1) => { const p = b.m.position.clone(); return K.anime(d, (s, t) => { b.m.position.set(p.x + vx * t, .2 + Math.abs(Math.sin(t * 5)) * .8 * (1 - s), p.z + vz * t); }); };
+  const expliquer = (n, e, bon) => e.ens !== undefined ? K.video.ensemble(n, e.ens, bon) : K.video.intervalle(n.t, n.v, e.iv);
+  const rev = (n, e) => e.ens !== undefined ? n : { t: n.t, v: n.v, txt: `<b>${K.nb(n.t)}</b> ${e.ok(n) ? 'est' : 'n’est pas'} dans ${e.t}` };
+  const suite = l => { let t = []; return () => { if (!t.length) t = brasser(l); return nombre(t.pop()); }; };
+
+  async function installer(o) {
+    b = null; raqs = []; const J = K.J, lui = K.lui; await Promise.all([equiper(J), o.machine ? 0 : equiper(lui)]); K.personne(J, 0, 6.3, 0, 'attente'); if (!o.machine) K.personne(lui, 0, -6.6, Math.PI, 'attente'); K.terrain.machine.visible = !!o.machine; if (o.nadia !== false && !K.po()) K.personne(K.C.pnj.nadia, 5.6, 1.4, -Math.PI / 2 - Math.PI, 'fier'); vue(true); K.opt.retailler = () => vue(true); J.regard = null;
+  }
+  // un coup de l'adversaire, d'où qu'il soit
+  async function saBalle(n, service) { const l = K.lui; nouvelle(n); b.m.position.set(l.o.position.x - .3, 1.1, -6.2); if (service) { l.jouer('service', { fondu: .2, vitesse: 1.3, debut: .35 }); const p = b.m.position.clone(); await K.anime(.85, s => { b.m.position.set(p.x, 1.1 + 1.5 * Math.sin(Math.min(1, s * 1.1) * 1.9), p.z); }); } son.jouer('raquette', .7); return b.m.position.clone(); }
+
+  return async o => {
+    const m = o.defi; await installer({ machine: m?.k === 't1' }); await K.pause(.6);
+    if (m?.k === 't1') return minee(); const tirage = suite(VALEURS), tuto = !K.P().tuto.tennis; let ouvert = 0, moi = o.court ? 2 : 0, lui = o.court ? 2 : 0, coups = 0, c = 1, service = true, n; const but = 4, sansFin = m?.k === 't2'; const aff = () => sansFin ? K.score(coups, null, 'Échanges', coups) : K.score(PTS[moi], PTS[lui], 'Tennis', moi === 3 && lui === 3 ? 'Égalité' : 'Set'); aff();
+    if (tuto) { await K.dire('Au tennis, une balle doit tomber dedans. Ici, chaque zone du court est un ensemble de nombres, et c’est le nombre écrit sur la balle qui décide.', 'D’accord'); await K.dire('Certaines zones sont des intervalles. [1 ; 4] contient tous les nombres de 1 à 4. Si le crochet est tourné vers l’extérieur, comme dans ]1 ; 4], le 1 reste dehors.', 'Compris'); await K.dire('Une zone rayée est couverte : la balle reviendra. Vise une zone libre où ta balle a le droit d’aller. Une frappe parfaite gagne le point, sinon il en faut deux.', 'À moi'); K.P().tuto.tennis = 1; K.C.garder(); }
+    for (; ;) {
+      if (service) { ouvert = 0; b && K.jeter(b.m); b = null; c = 1; K.lui.o.position.x = 0; K.J.jouer('attente', { fondu: .3 }); await K.pause(.35); }
+      const niv = sansFin ? 1 + Math.floor(coups / 4) : K.niv; n = tirage(); const prises = [c, c + 3], l = enonces(n, prises, niv); poser(l, prises); const avec = niv > 2 && !tuto && Math.random() < .42; let laisser = null; if (avec) { const out = Math.random() < .5, u = brasser([...UNI.slice(0, 4).map((_, i) => ens(i)), ...intervalles(n, niv).map(iv)]).find(z => z.ok(n) !== out); if (u) laisser = { e: u }; }
+      const de = await saBalle(n, service); service = false; const r = await monCoup(n, de, laisser); let gagne = null;
+      if (r.laisse) { const faute = !r.pied.e.ok(n); await roule(b.m.position.x * .2, 3, .5); if (faute) { son.jouer('sifflet', .4); K.pop('Faute de l’adversaire !', K.L / 2, K.H * .4, '#3dff8a', 'phrase'); K.juste('laisses'); K.succes('oeil'); gagne = true; } else { K.pop('Elle était bonne !', K.L / 2, K.H * .4, '#ff8fb6', 'phrase'); K.faute(rev(n, r.pied.e)); await K.ralenti(() => expliquer(n, r.pied.e, true)); gagne = false; } r.sort(); if (sansFin) { if (!gagne) return fini(coups); coups++; aff(); service = true; continue; } }
+      else {
+        const z = r.z, bon = z.e.ok(n); K.lui.jouer('pas', { fondu: .1 }); await versZone(z, r.q, r.feu);
+        if (!bon) { son.jouer('refus', .5); refaire(z, 'prise'); K.pop('Dehors !', ...K.ecran(b.m.position).slice(0, 2), '#ff5a6a', 'grand'); roule((Math.random() - .5) * 3, -4, .8); K.faute(rev(n, z.e)); K.J.jouer('colere', { fondu: .3, debut: .8 }); await K.ralenti(() => expliquer(n, z.e, false)); if (sansFin) return fini(coups); gagne = false; }
+        else {
+          K.juste('renvois'); coups++; if (sansFin) aff(); if (r.rendueFaute) K.pop('Elle était faute : tu pouvais la laisser', K.L / 2, K.H * .32, '#ffd23f', 'phrase'); const col = z.i % 3, x = (col - 1) * C.col;
+          if (!sansFin && r.feu && z.prise) K.pop('Imparable !', K.L / 2, K.H * .4, '#ff9a4c', 'grand'); if (K.opt.suite === 3) K.pop('En feu ! Ta prochaine balle passe partout', K.L / 2, K.H * .3, '#ff9a4c', 'phrase'); const libre = !z.prise && r.q > 0, passe = libre && (r.q === 2 || ouvert); if (libre) ouvert = 1; if (!sansFin && (passe || (r.feu && r.q > 0))) { gagne = true; K.secouer(.12); const d = K.lui.o.position.x; K.anime(.5, s => { K.lui.o.position.x = d + (x - d) * .55 * K.lisse(s); }); await roule((x || .4) * .5, -5, .7); }
+          else { if (libre && !sansFin) K.pop(`${K.C.nom(K.qui)} court ! Encore une`, K.L / 2, K.H * .3, '#7dff9b', 'phrase'); else if (!z.prise && !r.q) K.pop('Trop mou, elle revient', K.L / 2, K.H * .3, '#ffd23f', 'phrase'); else if (z.prise && !sansFin) K.pop('Zone couverte, elle revient', K.L / 2, K.H * .3, '#ffd23f', 'phrase'); const p = K.lui.o.position.x; await Promise.all([K.anime(.45, s => { K.lui.o.position.x = p + (x - p) * K.lisse(s); }), K.anime(.45, s => { b.m.position.z -= .05; b.m.position.y = .2 + Math.sin(s * 1.6) * .9; })]); K.lui.jouer('revers', { fondu: .12, vitesse: 1.3 }); c = col; K.J.jouer('attente', { fondu: .3 }); continue; }
+        }
+      }
+      if (gagne) { moi++; if (!r.laisse && coups === 1) K.succes('ace'); K.visage('surpris'); K.fete(); K.J.jouer('danse', { fondu: .3 }); K.lui.jouer('colere', { fondu: .3, debut: .8 }); } else { lui++; K.visage('joie'); K.lui.jouer('salut', { fondu: .3 }); }
+      coups = 0; aff(); if (moi === but || lui === but) { son.jouer('sifflet', .4); K.pop(moi === but ? 'Jeu gagné !' : 'Jeu perdu', K.L / 2, K.H * .36, moi === but ? '#3dff8a' : '#ff8fb6', 'grand'); await K.pause(1.6); effacer(); return { gagne: moi === but, moi: PTS[moi], lui: PTS[lui], net: lui === (o.court ? 2 : 0) }; }
+      K.pop(moi === 3 && lui === 3 ? 'Balle de match pour les deux !' : `${PTS[moi]} – ${PTS[lui]}`, K.L / 2, K.H * .36, '#fff', 'phrase'); await K.pause(1.3); service = true;
+    }
+    function fini(x) { effacer(); return { valeur: x }; }
+  };
+  async function minee() {   // le défi de la machine : éteindre les six zones
+    const tir = suite(VALEURS); let balles = 0, reste = 6; const ref = nombre(hasard(['1/3', '√2', '0,5', '−1'])), l = brasser([ens(0), ens(1), ens(2), ens(3), iv(inter(-4, 0, true, false), 0), iv(inter(1, 3, false, true), 1)]); poser(l); K.score(6, null, 'Balles', 0); const etat = Array(6).fill(1); if (!K.P().tuto.t1) { K.P().tuto.t1 = 1; await K.dire('Chaque zone touchée par une bonne balle s’éteint. Certaines balles peuvent aller à plusieurs endroits : garde les zones faciles pour la fin !', 'C’est parti'); }
+    while (reste && balles < 16) { let n; do n = tir(); while (!zones.some((z, i) => etat[i] && z.e.ok(n))); balles++; K.score(reste, null, 'Balles', balles); nouvelle(n); b.m.position.set(0, .9, -5.6); await K.pause(.25); son.jouer('corde', .5, 1.4); const r = await monCoup(n, b.m.position.clone()); await versZone(r.z, r.q); if (!r.z.e.ok(n)) { son.jouer('refus', .5); K.pop('Dehors !', ...K.ecran(b.m.position).slice(0, 2), '#ff5a6a', 'grand'); K.faute(rev(n, r.z.e)); await K.ralenti(() => expliquer(n, r.z.e, false)); } else if (!etat[r.z.i]) K.pop('Déjà éteinte', K.L / 2, K.H * .35, '#ffd23f', 'phrase'); else { etat[r.z.i] = 0; reste--; refaire(r.z, 'eteinte'); K.juste('renvois'); son.note(6 - reste); K.pop('Éteinte !', ...K.ecran(b.m.position).slice(0, 2), '#3dff8a', 'grand'); } r.z.survol(false); K.score(reste, null, 'Balles', balles); await roule(.4, -4, .4); K.J.jouer('attente', { fondu: .3 }); }
+    K.fete(); await K.pause(1); effacer(); return { valeur: reste ? 99 : balles };
+  }
+}

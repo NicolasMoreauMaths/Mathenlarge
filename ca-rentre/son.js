@@ -1,6 +1,6 @@
 // Bruitages et radio. Le son part au premier appui (règle des navigateurs).
 import { PISTES } from './histoire.js';
-const NOMS = ['rebond', 'arceau', 'filet', 'tir', 'refus', 'buzzer', 'swish', 'parole', 'clic', 'feu'];
+const NOMS = ['rebond', 'arceau', 'filet', 'tir', 'refus', 'buzzer', 'swish', 'parole', 'clic', 'feu', 'raquette', 'frappe', 'sifflet', 'foule', 'roule', 'quille', 'quilles', 'corde', 'plante'];
 let ctx, sortie, gm, gf, ana, bandes, radio; const tampons = {};
 export const son = {
   muet: false, piste: 0, marche: true, vm: .6, vf: .8, bas: false, onchange: null,
