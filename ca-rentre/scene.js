@@ -129,9 +129,10 @@ export class Panier {
   }
   maj(dt, ballon) {
     this.eclat = Math.max(0, this.eclat - dt * 2.2); this.refus.material.opacity = Math.max(0, this.refus.material.opacity - dt * 1.6); this.mat.emissiveIntensity = .25 + this.eclat * 2.2 + this.vise * 1.3;
-    if (this.pan) { const s = 1 + this.vise * .14 + this.eclat * .22; this.pan.scale.setScalar(s); this.pan.material.emissiveIntensity = .3 + this.vise * .4 + this.eclat * .5; }
+    if (this.pan) { const s = (this.base || 1) * (1 + this.vise * .14 + this.eclat * .22); this.pan.scale.setScalar(s); this.pan.material.emissiveIntensity = .3 + this.vise * .4 + this.eclat * .5; }
     let b = null; if (ballon) { b = ballon.clone().sub(this.o.position); if (b.y > .3 || b.y < -this.filet.haut - .3) b = null; } this.filet.maj(dt, b);
   }
+  teindre(c) { this.mat.color.set(c); this.mat.emissive.set(c); if (this.cadre) this.cadre.color.set(c); }
   touche() { this.eclat = 1; this.filet.pousser(3.2); }
   ecran() { return this.pts.map(p => p.clone().add(this.o.position)); }
   retirer() { scene.remove(this.o); this.o.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== acier) { if (o.material.map && o.material.map !== filetTex) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -139,6 +140,16 @@ export class Panier {
 const cercle = r => { const n = Math.round(22 + r * 16); return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }); };
 const panneau = (t, w, h) => new T.Mesh(new T.BoxGeometry(w, h, .035), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, color: '#b9b4c4', roughness: .7 }));
 
+// Jeton à côté d'un panier : ce qu'il rapporte, et le visage de celui qui le possède
+export function jeton() {
+  const [c, g] = D.toile(256, 256), t = D.tex(c), o = new T.Mesh(new T.PlaneGeometry(.46, .46), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, color: '#d8d4e4' })); o.renderOrder = 7;
+  return { o, dessiner(photo, coul, val, verrou) {
+    g.clearRect(0, 0, 256, 256); g.fillStyle = '#17131f'; g.beginPath(); g.arc(128, 118, 104, 0, 7); g.fill(); if (photo?.naturalWidth) { g.save(); g.beginPath(); g.arc(128, 118, 100, 0, 7); g.clip(); g.fillStyle = '#4b4070'; g.fillRect(0, 0, 256, 256); const w = photo.naturalWidth, k = 210 / w; g.drawImage(photo, 23, 12, 210, photo.naturalHeight * k); g.restore(); }
+    g.lineWidth = 15; g.strokeStyle = coul; g.beginPath(); g.arc(128, 118, 104, 0, 7); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if (photo) { g.fillStyle = coul; g.beginPath(); g.roundRect(70, 176, 116, 66, 20); g.fill(); g.fillStyle = '#17131f'; g.font = '900 56px Rubik'; g.fillText(val, 128, 212); } else { g.fillStyle = '#fff'; g.font = '900 100px Rubik'; g.fillText(val, 128, 124); }
+    if (verrou) { g.fillStyle = '#fff'; g.strokeStyle = '#17131f'; g.lineWidth = 9; g.beginPath(); g.arc(206, 44, 21, Math.PI, 0); g.lineTo(227, 62); g.moveTo(185, 44); g.lineTo(185, 62); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 9; g.stroke(); g.beginPath(); g.roundRect(172, 54, 68, 52, 9); g.fill(); g.strokeStyle = '#17131f'; g.lineWidth = 6; g.stroke(); g.beginPath(); g.moveTo(206, 72); g.lineTo(206, 88); g.stroke(); }
+    t.needsUpdate = true; } };
+}
 export const TOUR = { r: [.3, .6, .9, 1.2, 1.5], y: [4.24, 3.62, 3, 2.38, 1.76] };
 export function tour() {
   const mat = new T.Mesh(new T.CylinderGeometry(.075, .09, 4.5, 16), acier); mat.position.set(0, 2.25, -1.85); mat.castShadow = true; const g = new T.Group(); g.add(mat); scene.add(g);

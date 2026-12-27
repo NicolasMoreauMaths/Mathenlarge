@@ -63,3 +63,24 @@ export function pourquoiLigne(l, i) {
   const bord = x => String(x).replace('.', ',').replace('-', '−');
   return l.v < i.a ? `${n} est plus petit que ${bord(i.a)} : il tombe à gauche du panier.` : `${n} est plus grand que ${bord(i.b)} : il tombe à droite du panier.`;
 }
+
+// Comprend n'importe quelle écriture (7, −2,5, √49, 5/3, π, π²) : ensemble, valeur, écriture décimale
+const PAR = Object.fromEntries(NOMBRES.map(n => [n.t, n])), pgcd = (a, b) => b ? pgcd(b, a % b) : a, CH = { 'π': '3,14159265358979', 'π²': '9,86960440108935' };
+const virg = x => String(x).replace('.', ',');
+export function division(a, b) {   // écriture décimale de a/b : partie entière, décimales, début et longueur de la période
+  let r = a % b, d = '', vu = {}; while (r && vu[r] === undefined) { vu[r] = d.length; r *= 10; d += Math.floor(r / b); r %= b; } return { ent: Math.floor(a / b), d, debut: r ? vu[r] : -1, per: r ? d.length - vu[r] : 0 };
+}
+export function nombre(t) {
+  const neg = t[0] === '−', c = neg ? t.slice(1) : t, s = neg ? '−' : ''; let ens, e, v, dec = '', per = 0, deb = -1;
+  if (CH[c]) { ens = 4; v = +CH[c].replace(',', '.'); dec = CH[c]; e = s + CH[c].slice(0, 7) + '…'; }
+  else if (c[0] === '√') { const k = +c.slice(1), r = Math.sqrt(k); v = r; if (Number.isInteger(r)) { ens = 0; e = s + r; dec = String(r); } else { ens = 4; dec = virg(r).slice(0, 16); e = s + virg(r).slice(0, 7) + '…'; } }
+  else if (c.includes('/')) { const [a, b] = c.split('/').map(Number), q = division(a, b); v = a / b; if (!q.d) { ens = 0; dec = String(q.ent); e = s + dec; } else if (q.debut < 0) { ens = 2; dec = q.ent + ',' + q.d; e = s + dec; } else { ens = 3; deb = q.debut; per = q.per; let x = q.d; while (x.length < 14) x += q.d.slice(q.debut); dec = q.ent + ',' + x; e = s + q.ent + ',' + (per === 1 ? q.d + q.d.slice(-1).repeat(2) : q.d) + '…'; } }
+  else { v = +c.replace(',', '.'); ens = Number.isInteger(v) ? 0 : 2; dec = Number.isInteger(v) ? String(v) : c; if (dec !== c) e = s + dec; }
+  if (neg) { v = -v; if (!ens) ens = 1; } return { t, ens, e: PAR[t]?.e ?? e, v, dec: s + dec, per, deb };
+}
+export const oppose = n => nombre(n.v === 0 ? '0' : n.t[0] === '−' ? n.t.slice(1) : '−' + n.t);
+export function carre(n) {
+  const c = n.t.replace('−', ''); if (c === 'π²') return null; if (c === 'π') return nombre('π²'); if (c[0] === '√') return nombre(c.slice(1));
+  if (c.includes('/')) { let [a, b] = c.split('/').map(Number); const g = pgcd(a, b); a /= g; b /= g; return nombre(b === 1 ? String(a * a) : `${a * a}/${b * b}`); }
+  const k = (c.split(',')[1] || '').length, x = Math.round(Math.abs(n.v) * 10 ** k); return nombre(virg(+(x * x / 10 ** (2 * k)).toFixed(2 * k)));
+}

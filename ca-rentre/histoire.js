@@ -3,13 +3,13 @@ export const NOMP = { nadia: 'Nadia', malik: 'Malik', lya: 'Lya', noor: 'Noor', 
 const N = 'nadia', M = 'malik', Y = 'lya', O = 'noor', S = 'sacha';
 // tours : nombre de ballons d'un match sans chrono ; phases : [épreuve, ballons] de la finale
 export const MATCHS = [
-  { qui: M, titre: 'La tour', sous: 'Cinq paniers empilés', modes: [0], cible: 600, duree: 75, soir: 'couchant', succes: 'malik' },
-  { qui: M, titre: 'Le mur', sous: 'Contre les tirs qui n’ont rien à faire là', modes: [3], cible: 1400, duree: 80, soir: 'soir', succes: 'mur' },
-  { qui: Y, titre: 'Ça bouge', sous: 'Des paniers en mouvement', modes: [1], cible: 1100, duree: 75, soir: 'neon', succes: 'lya' },
-  { qui: O, titre: 'La ligne', sous: 'Des paniers sur la droite graduée', modes: [2], cible: 800, duree: 75, soir: 'froid', succes: 'noor' },
+  { qui: M, titre: 'La tour', sous: 'Prends-lui ses cinq paniers', modes: [6], cible: 0, tours: 7, soir: 'couchant', succes: 'malik' },
+  { qui: M, titre: 'Le bluff', sous: 'Il annonce ses tirs. Dit-il la vérité ?', modes: [6], cible: 0, tours: 8, bluff: 1, soir: 'soir', succes: 'mur' },
+  { qui: Y, titre: 'Ça bouge', sous: 'Trois ballons, trois paniers en mouvement', modes: [1], cible: 1500, duree: 75, soir: 'neon', succes: 'lya' },
+  { qui: O, titre: 'La ligne', sous: 'Un ballon peut prendre trois paniers', modes: [7], cible: 0, tours: 8, soir: 'froid', succes: 'noor' },
   { qui: O, titre: 'La craie', sous: 'Trace le panier toi-même', modes: [4], cible: 1100, tours: 7, soir: 'nuit', succes: 'craie' },
   { qui: S, titre: 'La panne', sous: 'Deux paniers dans le noir', modes: [5], cible: 1100, tours: 9, soir: 'panne', succes: 'panne' },
-  { qui: S, titre: 'La finale', sous: 'Tout à la suite', modes: [1, 3, 4, 2, 5], phases: [[1, 4], [3, 5], [4, 2], [2, 4], [5, 3]], tours: 18, cible: 2200, soir: 'finale', succes: 'sacha' }
+  { qui: S, titre: 'La finale', sous: 'La tour, puis la ligne', modes: [6, 7], phases: [[6, 7], [7, 6]], tours: 13, cible: 0, bluff: 1, soir: 'finale', succes: 'sacha' }
 ];
 // Nombre d'étapes gagnées à partir duquel chacun rejoint l'équipe
 export const REJOINT = { malik: 2, lya: 3, noor: 5, sacha: 7 };
@@ -21,25 +21,25 @@ export const AVANT = [
     { choix: [
       ['Et personne n’a réussi ?', [[N, 'vexe', 'Personne. Ils tirent bien, mais surtout, ils tirent juste. Regarde leurs ballons.']]],
       ['Donne-moi un ballon.', [[N, 'surpris', 'Doucement ! Regarde-le d’abord. Il n’est pas comme les autres.']]] ] },
-    [N, 'neutre', 'Chaque ballon porte un nombre. Chaque panier est un ensemble de nombres. Si le nombre n’y est pas, le panier recrache le ballon.'],
+    [N, 'neutre', 'Chaque ballon porte un nombre. Chaque panier est un ensemble de nombres. Si le nombre n’y est pas, le panier recrache le ballon. S’il y est, le panier est à toi.'],
     [M, 'vexe', 'C’est qui, ça ? Moi, c’est Malik. La tour, c’est chez moi : cinq paniers empilés, et tout le monde s’y perd.'],
     [N, 'joie', 'Bats Malik, et tu seras dans le tournoi.']
   ], [
     [M, 'vexe', 'Bon. Tu sais tirer. Mais un match, ça se gagne aussi en défense.'],
     { si: ['malik', 1], l: [M, 'vexe', '« Facile », tu disais ? On va voir si c’est toujours facile quand c’est moi qui tire.'] },
     { si: ['malik', 0], l: [M, 'neutre', 'Tu m’as dit que je jouais bien. Alors je ne vais pas te faire de cadeau.'] },
-    [M, 'joie', 'Je vise un seul panier. Mais je triche un peu : certains de mes ballons n’ont rien à y faire.'],
-    [N, 'neutre', 'Ceux-là, contre-les ! Mais si le nombre est bien dans l’ensemble, laisse passer. Contrer un bon tir, c’est faire faute.']
+    [M, 'joie', 'Cette fois, j’annonce mes tirs avant de les faire. Mais je ne dis pas toujours la vérité.'],
+    [N, 'neutre', 'S’il bluffe, contre-le ! Mais si son nombre est bien dans l’ensemble, laisse passer. Contrer un bon tir, c’est faire faute.']
   ], [
     [Y, 'vexe', 'Malik a perdu deux fois ? Normal, ses paniers ne bougent même pas.'],
-    [Y, 'joie', 'Moi, c’est Lya. Avec moi, tout bouge, et tu n’as que trois paniers à la fois !'],
-    [M, 'neutre', 'Parfois, l’ensemble que tu cherches ne sera pas là. Prends alors le plus petit de ceux qui contiennent ton nombre.'],
+    [Y, 'joie', 'Moi, c’est Lya. Avec moi, tout bouge, et ça va vite : trois ballons, trois paniers, à toi de faire les paires !'],
+    [M, 'neutre', 'Un conseil : ne gâche pas un ballon qui rentre dans un petit ensemble. C’est là qu’on gagne le plus.'],
     { choix: [
       ['Il faut viser devant le panier ?', [[N, 'neutre', 'Non. Vise le panier lui-même, ton tir le suivra. Garde ta tête pour le nombre.']]],
       ['J’adore quand ça bouge.', [[Y, 'surpris', 'Ah oui ? On va voir combien de temps.']]] ] }
   ], [
     [O, 'neutre', 'Je m’appelle Noor. Moi, je ne cours pas et je ne crie pas. Je trace une ligne.'],
-    [O, 'neutre', 'Mes paniers sont des intervalles. Chacun commence à un nombre et finit à un autre. Tout se joue au bord.'],
+    [O, 'neutre', 'Mes paniers sont des intervalles. Chacun commence à un nombre et finit à un autre. Et ils se chevauchent : un seul ballon bien placé peut en traverser trois.'],
     { choix: [
       ['Au bord ? Pourquoi ?', [[O, 'joie', 'Parce que le bord, qu’on appelle la borne, est parfois dedans et parfois dehors. C’est le crochet qui le dit.'], [N, 'neutre', 'Crochet tourné vers l’intérieur : la borne est dedans. Tourné vers l’extérieur : elle est dehors.']]],
       ['Les crochets, je connais.', [[O, 'vexe', 'Tout le monde dit ça. Regarde quand même dans quel sens ils sont tournés.']]] ] },
@@ -71,7 +71,7 @@ export const AVANT = [
     [S, 'neutre', 'Alors j’ai lancé ce défi. Tant que des gens viennent essayer de me battre, le terrain vit.'],
     [N, 'vexe', 'Et tu ne m’as rien dit ? En trois ans ?'],
     { si: ['noir', 0], l: [S, 'joie', 'L’autre soir, tu m’as proposé de reporter. Tu pensais à moi, pas au score. Je m’en suis souvenu.'] },
-    [S, 'joie', 'Regarde autour de toi : le quartier est venu. Ce soir, je joue pour de vrai. Les cinq épreuves, à la suite.']
+    [S, 'joie', 'Regarde autour de toi : le quartier est venu. Ce soir, je joue pour de vrai. D’abord la tour, ensuite la ligne. Et moi aussi, je bluffe.']
   ]
 ];
 export const GAGNE = [
@@ -82,7 +82,7 @@ export const GAGNE = [
       ['Facile.', [[M, 'vexe', 'Facile ? On en reparle demain. Et demain, c’est moi qui attaque.']]] ] },
     [N, 'joie', 'Premier match gagné ! Mais Malik ne te laissera pas passer aussi vite.']
   ], [
-    [M, 'surpris', 'Tu as laissé passer mes bons tirs et sorti tous les autres. Tu les lis en plein vol ?'],
+    [M, 'surpris', 'À chaque fois que je mentais, tu le savais. Tu lis dans mes pensées, ou dans mes nombres ?'],
     [M, 'joie', 'Respect. Je passe dans ton équipe !'],
     [N, 'joie', 'Et d’un ! La prochaine est bien plus rapide.']
   ], [
@@ -115,13 +115,13 @@ export const GAGNE = [
   ]
 ];
 export const PERDU = [
-  [[M, 'joie', 'Je t’avais prévenu : tout le monde s’y perd.'], [N, 'neutre', 'Rien de grave. Regarde les nombres que tu as ratés, puis demande la revanche.']],
-  [[M, 'joie', 'Alors, c’était facile ?'], [N, 'neutre', 'Ne saute pas sur tout. Demande-toi seulement si le nombre est dans l’ensemble du panier.']],
-  [[Y, 'joie', 'Trop rapide pour toi ?'], [N, 'neutre', 'Prends le temps de lire le nombre. Une seconde pour lire, une seconde pour tirer.']],
-  [[O, 'neutre', 'Tu y étais presque. Tout s’est joué au bord.'], [N, 'neutre', 'Regarde le sens des crochets, et retente.']],
+  [[M, 'joie', 'Je t’avais prévenu : tout le monde s’y perd.'], [N, 'neutre', 'Rien de grave. Tes entiers naturels sont précieux : eux seuls peuvent prendre le panier de ℕ. Ne les gâche pas.']],
+  [[M, 'joie', 'Alors, c’était facile ?'], [N, 'neutre', 'Quand il annonce un tir, fais comme si c’était ton ballon : est-ce que tu le mettrais là ?']],
+  [[Y, 'joie', 'Trop rapide pour toi ?'], [N, 'neutre', 'Pendant que tu lis tes trois ballons, choisis d’abord le plus facile à placer.']],
+  [[O, 'neutre', 'Tu y étais presque. Tout s’est joué au bord.'], [N, 'neutre', 'Regarde le sens des crochets, et cherche les endroits où les paniers se superposent.']],
   [[O, 'neutre', 'La craie ne pardonne pas. Mais elle s’efface.'], [N, 'neutre', 'Avant de lancer les ballons, essaie toi-même les deux bornes dans la phrase.']],
   [[S, 'neutre', 'Le noir, ça s’apprend.'], [N, 'neutre', 'Pose ton doigt sur la droite et cherche d’abord où commence et où finit chaque panier.']],
-  [[S, 'neutre', 'Pas encore. Mais personne n’avait tenu aussi longtemps.'], [N, 'neutre', 'Tu connais les cinq épreuves. Respire, et on y retourne.']]
+  [[S, 'neutre', 'Pas encore. Mais personne n’avait tenu aussi longtemps.'], [N, 'neutre', 'Garde tes meilleurs ballons pour les paniers qui rapportent. Respire, et on y retourne.']]
 ];
 export const FINS = ['Ce soir-là, la Cage est restée ouverte jusqu’à minuit. Et le lendemain aussi. Depuis, le portail n’a plus de cadenas.', 'Un mois plus tard, vingt équipes étaient inscrites au tournoi de la Cage. La mairie a fait réparer les projecteurs.'];
 // Ce que dit le coach au premier ballon d'une épreuve : [avant, après]
@@ -138,7 +138,7 @@ export const SUCCES = [
   ['pile25', '◎25', 'Main sûre', 'Relâcher 25 fois dans le vert'],
   ['serie5', '×5', 'En feu', 'Réussir 5 paniers de suite du premier coup'],
   ['serie10', '×10', 'Inarrêtable', 'Réussir 10 paniers de suite du premier coup'],
-  ['dunk', '↓', 'Dunk !', 'Smasher : tirer dans le vert quand le ballon est en feu'],
+  ['dunk', '↓', 'Dunk !', 'Smasher à la tour : tirer dans le vert quand le ballon est en feu'],
   ['propre', '0', 'Sans une rature', 'Finir un match avec au moins 8 paniers et aucune erreur'],
   ['masque', '√16', 'Démasqué', 'Retrouver 5 entiers cachés dans une racine ou une fraction'],
   ['pi', 'π', 'Ami de π', 'Mettre π dans le bon panier'],
@@ -148,8 +148,11 @@ export const SUCCES = [
   ['craie5', '[ ]', 'À main levée', 'Tracer 5 intervalles du premier coup'],
   ['inter5', '∩', 'Vision nocturne', 'Réussir 5 tirs dans le noir du premier coup'],
   ['buzzer', '0:00', 'Au buzzer', 'Gagner un match avec le dernier ballon'],
+  ['chelem', '5/5', 'Grand chelem', 'Posséder les cinq paniers en même temps'],
+  ['triple', '×3', 'D’une pierre trois paniers', 'Prendre trois intervalles avec un seul ballon'],
+  ['arbitre', '▶', 'Œil d’arbitre', 'Analyser 5 ralentis sans se tromper'],
   ['malik', 'ℕ', 'La tour est tombée', 'Battre Malik à la tour'],
-  ['mur', '▦', 'Le mur, c’est toi', 'Battre Malik en défense'],
+  ['mur', '▦', 'Le mur, c’est toi', 'Battre Malik quand il bluffe'],
   ['lya', '↔', 'Plus rapide que Lya', 'Battre Lya'],
   ['noor', '] [', 'La ligne est franchie', 'Battre Noor'],
   ['craie', '✎', 'La craie de Noor', 'Battre Noor en traçant'],

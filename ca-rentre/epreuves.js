@@ -31,7 +31,7 @@ export function epreuves(K) {
     },
     bloque() { const b = c.b; c.e = 'fin'; b.phase = 'libre'; b.v.set(-1.2, 1.6, 4.4); son.jouer('arceau', .9, .6); K.secouer(.3); K.jet = 'attend'; const [x, y] = ecran(b.o.position); if (!c.ok) { K.marquer(100, true, false, x, y); pop('Contré !', x, y - 46, vert, 'grand'); K.compter('contres', 10, 'mur10'); K.suite(.9); } else this.rate(`{${c.n.t}} ${c.n.e ? `= ${c.n.e}, il ` : ''}est bien dans ${UNI[ens]} : ce tir était bon. Le contrer, c’est faire faute.`); },
     passe(b) { const p = K.paniers[0]; c.e = 'fin'; b.phase = 'chute'; b.v.set(0, -2.6, 0); b.suit = p; p.touche(); son.jouer('filet', .7); const [x, y] = ecran(p.o.position); if (c.ok) { K.marquer(100, true, false, x, y); pop('Bien vu, il était bon', x, y + 50, '#fff'); K.suite(.8); } else { p.refus.material.opacity = .85; this.rate(`${pourquoi(c.n, ens)} Il fallait le contrer.`); } },
-    rate(txt) { const n = c.n; K.punir(n); K.attendre(.7, async () => { await dire(txt, 'Je continue'); K.suite(.1); }); }
+    rate(txt) { const n = c.n; K.punir(n); K.attendre(.7, async () => { await K.video.ensemble(n, ens, c.ok); if (c.garde !== K.garde) return; K.suite(.1); }); }
   };
 
   // ---------- LA CRAIE : on traduit une phrase ou une inégalité en intervalle
@@ -44,11 +44,17 @@ export function epreuves(K) {
     motsDemi: i => i.b === I_ ? `les nombres ${i.fa ? 'supérieurs ou égaux' : 'strictement supérieurs'} à ${ecrit(i.a)}` : `les nombres ${i.fb ? 'inférieurs ou égaux' : 'strictement inférieurs'} à ${ecrit(i.b)}`,
     motsDeux: i => `les nombres entre ${ecrit(i.a)} et ${ecrit(i.b)}, ${i.fa ? `${ecrit(i.a)} compris` : `sans ${ecrit(i.a)}`}, ${i.fb ? `${ecrit(i.b)} compris` : `sans ${ecrit(i.b)}`}`
   };
+  const vrai = (v, i) => { const l = []; if (isFinite(i.a)) l.push(`{${ecrit(i.a)}} ${i.fa ? '≤' : '<'} {${ecrit(v)}}`); if (isFinite(i.b)) l.push(`{${ecrit(v)}} ${i.fb ? '≤' : '<'} {${ecrit(i.b)}}`); return l.join(' et '); };
+  // « Attrape ces ballons, laisse les autres dehors » : plusieurs intervalles conviennent
+  function attrape() {
+    for (;;) { const a = ent(-4, 1), b = Math.min(5, a + ent(2, 5)), i = iv(a, b, Math.random() < .5, Math.random() < .5), dans = [i.fa ? a : a + .5, i.fb ? b : b - .5], hors = [i.fa ? a - .5 : a, i.fb ? b + .5 : b]; if (Math.abs(hors[0]) > 5 || hors[1] > 5) continue; const m = Math.round((a + b) / 2); if (!dans.includes(m) && dedans(m, i)) dans.splice(1, 0, m); return { cible: i, dans, hors }; }
+  }
+  const doit = v => z.dans ? z.dans.includes(v) : dedans(v, z.cible);
   const craie = {
     entree() { dem = []; },
     tour() {
-      if (!dem.length) dem = ['double', 'motsDeux', 'demi', 'double', 'motsDemi', 'envers', 'demi2'].filter((_, i) => K.tuto || i); const g = dem.shift(), a = ent(-4, 1), b = Math.min(5, a + ent(2, 5)), f = () => Math.random() < .5; let i = iv(a, b, f(), f()); if (g === 'double' || g === 'envers') i = Math.random() < .7 ? (x => iv(a, b, x, !x))(f()) : i; if (/emi/.test(g)) i = f() ? iv(a, I_, f(), false) : iv(-I_, b, false, f());
-      z = { cible: i, cur: iv(-1, 1, true, true), txt: phrase[g](i), essai: 1, e: 'trace', garde: K.garde }; $('enonce').innerHTML = `<small>Trace le panier pour</small><b>${z.txt}</b>`; $('enonce').hidden = false; $('craie').hidden = false; this.dessine(); this.balle();
+      if (!dem.length) dem = K.tuto ? ['double', 'motsDeux', 'attrape', 'demi', 'attrape', 'envers', 'motsDemi', 'attrape'] : ['motsDeux', 'attrape', 'demi', 'attrape', 'envers', 'motsDemi', 'attrape']; const g = dem.shift(), a = ent(-4, 1), b = Math.min(5, a + ent(2, 5)), f = () => Math.random() < .5; let i = iv(a, b, f(), f()); if (g === 'double' || g === 'envers') i = Math.random() < .7 ? (x => iv(a, b, x, !x))(f()) : i; const at = g === 'attrape' ? attrape() : null; if (at) i = at.cible; if (/emi/.test(g)) i = f() ? iv(a, I_, f(), false) : iv(-I_, b, false, f());
+      z = { cible: i, cur: iv(-1, 1, true, true), txt: at ? `Attrape ${at.dans.map(ecrit).join(' ; ')}` : phrase[g](i), dans: at?.dans, hors: at?.hors, essai: 1, e: 'trace', garde: K.garde }; $('enonce').innerHTML = at ? `<div class="deux"><span style="--c:#3dff8a">Attrape ${at.dans.map(ecrit).join(' ; ')}</span><span style="--c:#ff3d62">Évite ${at.hors.map(ecrit).join(' ; ')}</span></div><small>Trace un seul panier. Plusieurs réponses sont possibles.</small>` : `<small>Trace le panier pour</small><b>${z.txt}</b>`; $('enonce').hidden = false; $('craie').hidden = false; this.dessine(); this.balle();
     },
     balle() { K.recevoirVide(); },
     dessine() { K.paniers.forEach(p => p.retirer()); const p = S.couloir(z.cur, 3.05, '#ffd23f'); p.pan.visible = false; K.paniers = [p]; $('vA').textContent = ecrit(z.cur.a); $('vB').textContent = ecrit(z.cur.b); for (const [id, f, o, x] of [['cA', z.cur.fa, '[', ']'], ['cB', z.cur.fb, ']', '[']]) { $(id).textContent = f ? o : x; $(id).disabled = !isFinite(id === 'cA' ? z.cur.a : z.cur.b); $(id).setAttribute('aria-label', `Crochet ${id === 'cA' ? 'de gauche' : 'de droite'}, ${f ? 'borne comprise' : 'borne exclue'}. Tourner le crochet`); } },
@@ -58,22 +64,24 @@ export function epreuves(K) {
     tourner(q) { if (!this.peut() || !isFinite(z.cur[q])) return; const d = { ...z.cur }; d['f' + q] = !d['f' + q]; z.cur = iv(d.a, d.b, d.fa, d.fb); son.jouer('clic', .5); this.dessine(); K.paniers[0].bornes[q === 'a' ? 0 : 1].choc = .6; },
     // les cinq ballons qui vérifient le tracé : les bornes, un voisin de chaque côté, et un nombre qui trahit l'erreur s'il y en a une
     rafale() {
-      if (!this.peut()) return; const { cible: q, cur: u } = z, faux = GRILLE.filter(v => dedans(v, q) !== dedans(v, u)), l = []; const met = v => isFinite(v) && Math.abs(v) <= 5 && !l.includes(v) && l.push(v);
-      if (faux.length) met(faux.find(v => v === q.a || v === q.b) ?? faux[faux.length >> 1]); met(q.a); met(q.b); met(isFinite(q.a) ? q.a - .5 : q.b - 1); met(isFinite(q.b) ? q.b + .5 : q.a + 1.5); met(isFinite(q.a) && isFinite(q.b) ? (q.a + q.b) / 2 : isFinite(q.a) ? 5 : -5); met(-5); met(5);
+      if (!this.peut()) return; const { cible: q, cur: u } = z, faux = (z.dans ? [...z.dans, ...z.hors] : GRILLE).filter(v => doit(v) !== dedans(v, u)), l = z.dans ? [...z.dans, ...z.hors] : []; const met = v => isFinite(v) && Math.abs(v) <= 5 && !l.includes(v) && l.push(v);
+      if (!z.dans) { if (faux.length) met(faux.find(v => v === q.a || v === q.b) ?? faux[faux.length >> 1]); met(q.a); met(q.b); met(isFinite(q.a) ? q.a - .5 : q.b - 1); met(isFinite(q.b) ? q.b + .5 : q.a + 1.5); met(isFinite(q.a) && isFinite(q.b) ? (q.a + q.b) / 2 : isFinite(q.a) ? 5 : -5); met(-5); met(5); }
       z.l = l.slice(0, 5).sort((a, b) => a - b); z.faux = faux; z.e = 'rafale'; z.i = 0; z.t = .5; K.jeterTenu(); $('craie').hidden = true;
     },
     maj(dt) {
       if (!z || z.garde !== K.garde || z.e !== 'rafale') return; z.t += dt; if (z.t < .56) return; z.t = 0; if (z.i >= z.l.length) { z.e = 'fin'; return K.attendre(1.0, () => this.verdict()); }
       const v = z.l[z.i++], b = K.tenir = K.ballon(ecrit(v)); b.o.position.set(K.P0.x, 1.4, K.P0.z - .3); b.cible = V(v * PAS, 3.05, 0); b.tv = .8; b.fin = () => this.tombe(b, v); K.jet = 'tir'; K.J.jouer('tir', { fondu: .09, debut: .3, vitesse: 1.25 });
     },
-    tombe(b, v) { const p = K.paniers[0], dans = dedans(v, z.cur), juste = dans === dedans(v, z.cible), [x, y] = ecran(p.o.position.clone().setX(v * PAS)); b.phase = 'chute'; if (dans) { b.v.set(0, -2.6, 0); p.touche(); son.jouer('filet', .7); son.note(z.i); } else { const k = v === z.cur.a ? 0 : v === z.cur.b ? 1 : -1; b.phase = 'libre'; if (k >= 0) { p.bornes[k].choc = 1; son.jouer('arceau', .8); b.v.set(k ? 1.4 : -1.4, 2.2, .9); } else b.v.set(0, -3, .4); } pop(`${ecrit(v)} ${dans ? 'rentre' : 'dehors'}`, x, y - [26, 78, 52][z.i % 3], juste ? vert : rouge, 'maths petit'); },
+    tombe(b, v) { const p = K.paniers[0], dans = dedans(v, z.cur), juste = dans === doit(v), [x, y] = ecran(p.o.position.clone().setX(v * PAS)); b.phase = 'chute'; if (dans) { b.v.set(0, -2.6, 0); p.touche(); son.jouer('filet', .7); son.note(z.i); } else { const k = v === z.cur.a ? 0 : v === z.cur.b ? 1 : -1; b.phase = 'libre'; if (k >= 0) { p.bornes[k].choc = 1; son.jouer('arceau', .8); b.v.set(k ? 1.4 : -1.4, 2.2, .9); } else b.v.set(0, -3, .4); } pop(`${ecrit(v)} ${dans ? 'rentre' : 'dehors'}`, x, y - [26, 78, 52][z.i % 3], juste ? vert : rouge, 'maths petit'); },
     async verdict() {
       const g = K.garde, [x, y] = ecran(V(0, 3.2, 0)); $('enonce').classList.remove('non');
-      if (!z.faux.length) { K.marquer(300, z.essai === 1, false, x, y); pop(`<i>x</i> ∈ ${z.cible.texte}`, x, y + 62, '#fff', 'maths'); if (z.essai === 1) K.compter('traces', 5, 'craie5'); $('enonce').hidden = true; return K.suite(1.1); }
-      const v = z.l.find(v => z.faux.includes(v)), rentre = dedans(v, z.cur), borne = v === z.cible.a || v === z.cible.b, txt = `${ecrit(v)} ${rentre ? 'est rentré, alors qu’il ne devrait pas' : 'est resté dehors, alors qu’il devrait rentrer'}.` + (borne ? ' C’est une borne : est-elle comprise dans la phrase ?' : ` Remplace <i>x</i> par ${ecrit(v)} dans la phrase : est-ce vrai ?`);
-      K.punir({ t: ecrit(v), txt: `${z.txt} : ${z.cible.texte}`, cle: z.txt }, true);
-      if (z.essai === 1) { await dire(txt, 'Je corrige', 'neutre', K.guide()); if (g !== K.garde) return; z.essai = 2; z.e = 'trace'; $('craie').hidden = false; this.balle(); }
-      else { await dire(`Regarde : ${z.txt}, cela s’écrit ${z.cible.texte}.`, 'Suivant', 'neutre', K.guide()); if (g !== K.garde) return; $('enonce').hidden = true; K.suite(.1); }
+      if (!z.faux.length) { K.marquer(300, z.essai === 1, false, x, y); pop(`<i>x</i> ∈ ${z.cur.texte}`, x, y + 62, '#fff', 'maths'); if (z.essai === 1) K.compter('traces', 5, 'craie5'); $('enonce').hidden = true; return K.suite(1.1); }
+      const v = z.l.find(v => z.faux.includes(v)), t = ecrit(v), dit = z.dans ? null : vrai(v, z.cible), oui = doit(v);
+      K.punir({ t, txt: `${z.txt}${z.hors ? `, évite ${z.hors.map(ecrit).join(' ; ')}` : ''} : ${z.cible.texte}`, cle: z.txt }, true); await K.pause_(600); if (g !== K.garde) return;
+      const etape = z.dans ? { q: `Relis la consigne. {${t}} fait-il partie des ballons à attraper ?`, vue: `<p class="rappel">Attrape ${z.dans.map(ecrit).join(' ; ')}<br>Évite ${z.hors.map(ecrit).join(' ; ')}</p>`, rep: [['Oui, à attraper', 'Il est dans la liste des ballons à éviter.'], ['Non, à éviter', 'Il est dans la liste des ballons à attraper.']], bon: oui ? 0 : 1, apres: 'Oui.' } : { q: `Remplace x par {${t}}. Est-ce que c’est vrai : ${dit} ?`, vue: `<p class="rappel">${z.txt}</p>`, rep: [['Vrai', `Regarde chaque signe. « ≤ » accepte l’égalité, « < » la refuse.`], ['Faux', `Regarde chaque signe. « ≤ » accepte l’égalité, « < » la refuse.`]], bon: oui ? 0 : 1, apres: oui ? `Vrai : {${t}} doit rentrer.` : `Faux : {${t}} doit rester dehors.` };
+      await K.video.craie(t, v, z.cur, etape, oui, z.essai === 1 ? 'Je corrige mon panier' : 'Suite'); if (g !== K.garde) return;
+      if (z.essai === 1) { z.essai = 2; z.e = 'trace'; $('craie').hidden = false; this.balle(); }
+      else { await dire(`Regarde : ${z.dans ? 'un panier qui convient, c’est' : `${z.txt}, cela s’écrit`} ${z.cible.texte}.`, 'Suivant', 'neutre', K.guide()); if (g !== K.garde) return; $('enonce').hidden = true; K.suite(.1); }
     },
     // glisser une borne sur le terrain, ou la toucher pour tourner son crochet
     appui(x, y) { if (!this.peut()) return false; const p = K.paniers[0], d = p.bornes.map(b => { const [u, w] = ecran(b.position.clone().add(p.o.position)); return Math.hypot((u - x), (w - y) * .6); }), k = d[0] < d[1] ? 0 : 1; if (d[k] > 60) return false; z.prise = k ? 'b' : 'a'; z.x0 = x; z.bouge = false; return true; },
@@ -107,7 +115,7 @@ export function epreuves(K) {
       const g = K.garde, v = d.v, a = dedans(v, d.I), j = dedans(v, d.J), e = ecrit(v), [x, y] = ecran(V(v * PAS, 3.3, 0));
       if (d.bons.includes(v)) { K.marquer(200, d.essai === 1, b.parfait, x, y); if (d.essai === 1) K.compter('inters', 5, 'inter5'); $('enonce').hidden = true; return K.suite(.9); }
       let t; const ou = a && !j ? 'I, mais pas dans J' : j && !a ? 'J, mais pas dans I' : a ? 'I et dans J' : ''; if (d.g === 'hors') t = `${e} est dans ${a && j ? 'I et dans J' : a ? 'I' : 'J'}. I ∪ J réunit tous les nombres de I et tous ceux de J.`; else if (d.g === 'ou') t = a ? `${e} est dans I. Il faut un nombre de J seulement.` : `${e} n’est ni dans I, ni dans J.`; else if (!(a && j)) { t = ou ? `${e} est dans ${ou}. Il doit traverser les deux paniers.` : `${e} n’est ni dans I, ni dans J.`; const w = [d.I, d.J].find(i => (v === i.a && !i.fa) || (v === i.b && !i.fb)); if (w) t = `${e} est une borne de ${w === d.I ? 'I' : 'J'}. Regarde le sens de son crochet.`; } else if (!Number.isInteger(v)) t = `${e} est bien dans les deux, mais ce n’est pas un entier.`; else t = `${e} est bien dans les deux, mais il existe un entier ${d.g === 'max' ? 'plus grand' : 'plus petit'} qui convient.`;
-      K.punir({ t: e, txt: `I = ${d.I.texte} et J = ${d.J.texte} ; ${DEM[d.g][0]} : ${d.bons.length > 3 ? `par exemple ${ecrit(d.bons[d.bons.length >> 1])}` : d.bons.map(ecrit).join(' ou ')}`, cle: d.I.texte + d.J.texte }, true); await dire(t, d.essai === 1 ? 'Je retente' : 'Suivant', 'neutre', K.guide()); if (g !== K.garde) return; if (d.essai === 1) { d.essai = 2; this.arme(); } else { $('enonce').hidden = true; K.suite(.1); }
+      K.punir({ t: e, txt: `I = ${d.I.texte} et J = ${d.J.texte} ; ${DEM[d.g][0]} : ${d.bons.length > 3 ? `par exemple ${ecrit(d.bons[d.bons.length >> 1])}` : d.bons.map(ecrit).join(' ou ')}`, cle: d.I.texte + d.J.texte }, true); await K.pause_(500); if (g !== K.garde) return; await K.video.deux(e, v, d.I, d.J, t, d.essai === 1 ? 'Je retente' : 'Suivant'); if (g !== K.garde) return; if (d.essai === 1) { d.essai = 2; this.arme(); } else { $('enonce').hidden = true; K.suite(.1); }
     }
   };
   return { 3: mur, 4: craie, 5: panne, etat: () => ({ c, z, d }) };
