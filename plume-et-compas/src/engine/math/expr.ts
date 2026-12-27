@@ -8,9 +8,9 @@ export type Node =
   | { k: "num"; v: number; raw: string }
   | { k: "var"; name: string }
   | { k: "pi" }
-  | { k: "hole"; raw: string } // « ? » ou « … » : uniquement pour l'affichage
+  | { k: "hole"; raw: string } // « ? » ou « … » : uniquement pour l'affichage ("" : ce qui reste à taper, voir tryParseDraft)
   | { k: "neg"; a: Node }
-  | { k: "group"; a: Node }
+  | { k: "group"; a: Node; /** parenthèse pas encore refermée (tryParseDraft) */ open?: boolean }
   | { k: "sqrt"; a: Node }
   | { k: "percent"; a: Node }
   | { k: "add" | "sub" | "pow"; a: Node; b: Node }
@@ -35,7 +35,7 @@ const REL_OPS: Record<string, string> = {
   "!=": "≠", "≠": "≠", "≈": "≈",
 };
 
-function tokenize(src: string): Tok[] {
+function tokenize(src: string, draft = false): Tok[] {
   const toks: Tok[] = [];
   let i = 0;
   const s = src;
@@ -44,6 +44,7 @@ function tokenize(src: string): Tok[] {
     if (/\s/.test(c) || c === "\u00a0" || c === "\u202f") { i++; continue; }
     // nombres : 12 — 3,5 — 3.5 — 1 000 (espaces de milliers)
     const m = /^(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d+)?/.exec(s.slice(i));
+    if (m && draft && /^[.,]$/.test(s.slice(i + m[0].length))) m[0] += ","; // « 3, » : la suite arrive
     if (m) {
       toks.push({ t: "num", v: m[0], pos: i });
       i += m[0].length;
@@ -93,8 +94,10 @@ class Parser {
   private toks: Tok[];
   private p = 0;
   private len: number;
-  constructor(src: string) {
-    this.toks = tokenize(src);
+  private draft: boolean;
+  constructor(src: string, draft = false) {
+    this.draft = draft;
+    this.toks = tokenize(src, draft);
     this.len = src.length;
   }
   private peek(): Tok | undefined { return this.toks[this.p]; }
@@ -199,6 +202,7 @@ class Parser {
   }
 
   private atom(): Node {
+    if (this.draft && this.atEnd()) return { k: "hole", raw: "" };
     const t = this.next();
     if (!t) this.fail("Écriture incomplète");
     switch (t.t) {
@@ -209,6 +213,7 @@ class Parser {
       case "sqrt": return { k: "sqrt", a: this.atom() };
       case "(": {
         const inner = this.sum();
+        if (this.draft && this.atEnd()) return { k: "group", a: inner, open: true };
         if (this.peek()?.t !== ")") this.fail("Il manque une parenthèse fermante");
         this.next();
         return { k: "group", a: inner };
@@ -232,6 +237,11 @@ export function parseRelation(src: string): Relation {
 
 export function tryParse(src: string): Node | null {
   try { return parseExpression(src); } catch { return null; }
+}
+
+/** Lit une écriture en cours de frappe (« 3x + », « 2(x », « 5/ ») pour l'afficher ; jamais pour la vérifier. */
+export function tryParseDraft(src: string): Node | null {
+  try { return new Parser(src, true).expression(); } catch { return null; }
 }
 
 // ── Évaluation ────────────────────────────────────────────────────────────

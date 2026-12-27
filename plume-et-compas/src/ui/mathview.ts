@@ -2,24 +2,24 @@
 // fractions empilées, exposants, racines, signes × ÷ −. Aucun contenu ici :
 // on ne fait que dessiner ce que l'analyseur (engine/math/expr.ts) a lu.
 
-import { parseRelation } from "../engine/math/expr.ts";
+import { parseRelation, tryParseDraft } from "../engine/math/expr.ts";
 import type { Node } from "../engine/math/expr.ts";
 import { splitMathText } from "../engine/math/text.ts";
 import { esc, icon } from "./dom.ts";
 
 const numText = (raw: string): string => esc(raw.replace(".", ",").replace(/ /g, "\u202f"));
 /** Des parenthèses autour d'une fraction empilée sont inutiles (sauf sous un exposant). */
-const bare = (n: Node): Node => (n.k === "group" && n.a.k === "div" && n.a.sym === "/" ? n.a : n);
-const inner = (n: Node): Node => (n.k === "group" ? n.a : n);
+const bare = (n: Node): Node => (n.k === "group" && !n.open && n.a.k === "div" && n.a.sym === "/" ? n.a : n);
+const inner = (n: Node): Node => (n.k === "group" && !n.open ? n.a : n);
 
 function nodeHtml(n: Node): string {
   switch (n.k) {
     case "num": return numText(n.raw);
     case "var": return `<i>${esc(n.name)}</i>`;
     case "pi": return "π";
-    case "hole": return '<span class="m-hole">?</span>';
+    case "hole": return n.raw === "" ? '<span class="m-next"></span>' : '<span class="m-hole">?</span>';
     case "neg": return `−${nodeHtml(bare(n.a))}`;
-    case "group": return `(${nodeHtml(n.a)})`;
+    case "group": return `(${nodeHtml(n.a)}${n.open ? "" : ")"}`;
     case "sqrt": return `<span class="m-sqrt">√<span class="m-rad">${nodeHtml(inner(n.a))}</span></span>`;
     case "percent": return `${nodeHtml(n.a)}\u00a0%`;
     case "add": return `${nodeHtml(bare(n.a))} + ${nodeHtml(bare(n.b))}`;
@@ -41,8 +41,18 @@ export function exprHtml(src: string): string {
     rel.ops.forEach((op, i) => { out += ` ${esc(op)} ${nodeHtml(bare(rel.parts[i + 1]!))}`; });
     return `<span class="m">${out}</span>`;
   } catch {
-    return `<span class="m">${esc(src.replace(/\*/g, "×").replace(/-/g, "−"))}</span>`;
+    return rawHtml(src);
   }
+}
+
+/** Une écriture illisible (« 3x)2 ») : signe par signe, mais avec les lettres et les exposants des maths. */
+const rawHtml = (src: string): string =>
+  `<span class="m">${esc(src.replace(/\*/g, "×").replace(/-/g, "−")).replace(/&[a-z#0-9]+;|[A-Za-z]/g, (c) => (c.length > 1 ? c : `<i>${c}</i>`)).replace(/²/g, "<sup>2</sup>").replace(/\^(\d+)/g, "<sup>$1</sup>")}</span>`;
+
+/** Ce que l'élève est en train de taper : mis en forme à chaque touche, même inachevé. */
+export function draftHtml(src: string): string {
+  const n = tryParseDraft(src);
+  return n ? `<span class="m">${nodeHtml(bare(n))}</span>` : rawHtml(src);
 }
 
 /** Pas de retour à la ligne avant « ; : ? ! € % », ni à l'intérieur des guillemets. */

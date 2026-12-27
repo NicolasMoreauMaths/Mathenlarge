@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { checkAnswer, parseNumeric } from "../src/engine/math/check.ts";
-import { equivalent, evaluate, isExpandedReduced, isFactored, nearlyEqual, parseExpression, parseRelation } from "../src/engine/math/expr.ts";
+import { equivalent, evaluate, isExpandedReduced, isFactored, nearlyEqual, parseExpression, parseRelation, tryParse, tryParseDraft } from "../src/engine/math/expr.ts";
 import type { Exercise } from "../src/schemas/math-bank.ts";
 
 const value = (s: string, vars = {}) => evaluate(parseExpression(s), vars);
@@ -161,5 +161,25 @@ describe("priorité de la barre de fraction", () => {
     assert.ok(nearlyEqual(evaluate(parseExpression("2x/3"), { x: 6 }), 4));
     assert.ok(nearlyEqual(evaluate(parseExpression("3/4x"), { x: 8 }), 6));
     assert.ok(nearlyEqual(evaluate(parseExpression("(x+1)/2"), { x: 5 }), 3));
+  });
+});
+
+describe("écriture en cours de frappe", () => {
+  it("se lit à chaque touche, même inachevée", () => {
+    for (const s of ["3x+", "3x^", "2(x", "2(x+", "(3x+1)/", "(3x+1)/(2", "-", "3,", "1/3,", "("]) {
+      assert.equal(tryParse(s), null, s);
+      assert.ok(tryParseDraft(s), s);
+    }
+    assert.equal(tryParseDraft("x)2"), null);
+    const rest = { k: "hole", raw: "" };
+    assert.deepEqual(tryParseDraft("x^"), { k: "pow", a: { k: "var", name: "x" }, b: rest });
+    assert.deepEqual(tryParseDraft("("), { k: "group", a: rest, open: true });
+  });
+  it("une écriture complète se lit comme avant", () => {
+    for (const s of ["3x^2+4", "2(x+3)", "-3/4", "1 000", "3,5"]) assert.deepEqual(tryParseDraft(s), tryParse(s));
+  });
+  it("une écriture inachevée n'est jamais acceptée comme réponse", () => {
+    const ex = { type: "expression", answer: "2(x+3)" } as Exercise;
+    assert.equal(checkAnswer(ex, "2(x+3").status, "invalid");
   });
 });

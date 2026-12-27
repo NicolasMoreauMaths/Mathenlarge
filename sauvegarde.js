@@ -494,7 +494,7 @@
   var basEl = null;
   function majBoutonEffacer() {
     if (!document.body) return;
-    var visible = (data.ev.length > 0 || !!data.etat) && !rejeuEnCours;
+    var visible = (data.ev.length > 0 || !!data.etat || ficheNotee()) && !rejeuEnCours;
     if (visible && !basEl) {
       basEl = document.createElement('div');
       basEl.className = 'mel-save-bas mel-save-ui';
@@ -511,10 +511,20 @@
     if (basEl) basEl.style.display = visible ? '' : 'none';
   }
 
+  /* Questions réussies ou à revoir de cette fiche, notées par corrections.js pour les
+     coches de l'accueil : elles s'effacent avec le reste. */
+  function nomFiche() { return (location.pathname.split('/').pop() || '').toLowerCase().replace(/\.html$/, '') + '.html'; }
+  function ficheNotee() {
+    try { var f = JSON.parse(localStorage.getItem('mathenlarge_fiches'))[nomFiche()]; return !!f && Object.keys(f.q).length > 0; } catch (e) { return false; }
+  }
+  function oublierFiche() {
+    try { var d = JSON.parse(localStorage.getItem('mathenlarge_fiches')); delete d[nomFiche()]; localStorage.setItem('mathenlarge_fiches', JSON.stringify(d)); } catch (e) {}
+  }
   function effacer() {
     rejeuEnCours = true;                 // plus rien n'est noté
     clearTimeout(timer);
     try { store.removeItem(CLE); } catch (e) {}
+    oublierFiche();
     location.reload();
   }
 

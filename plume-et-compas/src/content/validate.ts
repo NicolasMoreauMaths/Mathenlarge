@@ -496,6 +496,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   // ── règles : références et couverture ──
   if (rules) {
     for (const d of findDuplicates(rules.themes, (t) => t.id)) err("rules.json", "themes", `thème en double « ${d} »`);
+    for (const id of rules.quiz.backlash.statuses) if (statusesFile && !statusIds.has(id)) err("rules.json", "quiz.backlash.statuses", `état inconnu « ${id} »`);
     const streaks = rules.quiz.precision.map((p) => p.streak);
     if (streaks[0] !== 1) err("rules.json", "quiz.precision", "le premier palier doit commencer à streak = 1");
     if (streaks.some((s, i) => i > 0 && s <= streaks[i - 1]!)) err("rules.json", "quiz.precision", "les paliers doivent être en ordre croissant de streak");
