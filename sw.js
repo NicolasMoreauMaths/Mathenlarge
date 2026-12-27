@@ -196,6 +196,8 @@ self.addEventListener('fetch', event => {
   // Ses peintures et ses personnages (plusieurs centaines de Mo en tout) rempliraient le cache du site,
   // et ses musiques sont lues par morceaux.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
+  // Ses images et ses sons, publiés à part (dépôt mathenlarge-aube) : pareil.
+  if (url.pathname.startsWith('/mathenlarge-aube/')) return;
   // L'Aube enfouie : Le Dernier Matin (dossier terres-d-aube-5e/) : pareil.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube-5e/')) return;
   // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.

@@ -1,10 +1,11 @@
 // Personnages et Familiers : des planches d'images animées sous 8 angles (persos/*.webp, réglées dans persos/persos.json).
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';
 export const cap=(vx,vy)=>(Math.round(Math.atan2(vx,-vy)/(Math.PI/4))+8)%8;
 export class Troupe{
   constructor(){this.P=null;this.tex={}}
-  async preparer(){this.D=await fetch('persos/persos.json').then(r=>r.json());this.ombre=await T.Assets.load('images/effets/halo.webp')}
-  async planche(n){return this.tex[n]??=T.Assets.load(`persos/${n}.webp`)}
+  async preparer(){this.D=await fetch(depot('persos/persos.json')).then(r=>r.json());this.ombre=await T.Assets.load('images/effets/halo.webp')}
+  async planche(n){return this.tex[n]??=T.Assets.load(depot(`persos/${n}.webp`))}
   async creer(n,{taille=1,fantome=0}={}){return new Acteur(this,n,await this.planche(n),taille,fantome)}
 }
 export class Acteur{
