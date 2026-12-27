@@ -99,6 +99,7 @@
     cles().forEach(function (k) { var v = localStorage.getItem(k); avant[k] = v; sansNoms(k, v, function (x) { if (x && !anciens[k]) anciens[k] = x; return x; }); });
     try {
       Object.keys(avant).forEach(function (k) { retire.call(localStorage, k); });
+      try { indexedDB.deleteDatabase('espresso-reserve'); } catch (x) {}   // la partie d'Espresso mise à part quand la mémoire était pleine
       Object.keys(d).forEach(function (k) {
         if (INTERDITES.test(k) || typeof d[k] !== 'string') return;
         var qui = prenom || anciens[k] || Object.values(anciens)[0] || PAR_DEFAUT[k] || '';

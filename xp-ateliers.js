@@ -64,7 +64,7 @@
 
   // Les derniers jeux ouverts, pour « Continuer » en tête de l'accueil : { adresse: date }, lu par ateliers.js.
   // Mémoire du navigateur pleine : un nouveau jeu ne pouvait plus s'ajouter. On n'en garde donc que quelques-uns,
-  // puis on oublie les réponses de la page la plus ancienne (comme sauvegarde.js), jusqu'à ce que cela tienne.
+  // et setItem fait de la place si besoin (ci-dessous).
   var LANCES = 'mathenlarge_ateliers_lances';
   function noter(url) {
     try {
@@ -77,10 +77,28 @@
         var x = {}; x[url] = t; autres.slice(0, n).forEach(function (u) { x[u] = l[u]; });
         if (ecrire(x)) return;
       }
-      for (var essai = 0; essai < 20 && oublierUnePage(); essai++) if (ecrire(x)) return;
     } catch (e) {}
   }
+  // Mémoire pleine au moment où un jeu enregistre sa partie : on oublie d'abord les plus vieilles réponses d'exercices,
+  // puis on réessaie. Sans cela, le jeu continuait mais la partie était perdue.
+  try {
+    var ecrireBrut = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (cle, valeur) {
+      try { return ecrireBrut.call(this, cle, valeur); }
+      catch (e) {
+        // Rien n'est effacé si cela ne suffisait pas à faire tenir la partie
+        if (this !== window.localStorage || placeDesReponses() < String(valeur).length - (localStorage.getItem(cle) || '').length) throw e;
+        while (oublierUnePage()) { try { return ecrireBrut.call(this, cle, valeur); } catch (e2) {} }
+        throw e;
+      }
+    };
+    Storage.prototype.setItem.brut = ecrireBrut;   // pour memoire.js
+  } catch (e) {}
   function ecrire(x) { try { localStorage.setItem(LANCES, JSON.stringify(x)); return true; } catch (e) { return false; } }
+  function placeDesReponses() {
+    for (var i = 0, n = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^mel-(save|serie):/.test(k)) n += (localStorage.getItem(k) || '').length; }
+    return n;
+  }
   function oublierUnePage() {
     var vieille = null, date = Infinity;
     for (var i = 0; i < localStorage.length; i++) {
@@ -100,6 +118,13 @@
       if (nom) noter(nom);
     }
   } catch (e) {}
+
+  // « Place sur cet appareil » (memoire.html) : essai demandé depuis cette page
+  if (/[?&]essai-memoire\b/.test(location.search) && document.currentScript) {
+    var essai = document.createElement('script');
+    essai.src = new URL('memoire.js', document.currentScript.src).href;
+    document.head.appendChild(essai);
+  }
 
   // Progression enregistrée sous le code personnel de l'élève, s'il l'a tapé (voir sauvegarde-code.js)
   try {
