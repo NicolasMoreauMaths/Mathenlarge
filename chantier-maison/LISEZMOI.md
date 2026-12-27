@@ -1,7 +1,7 @@
 # La maison de Basile
 
 Exerciseur `4eme_ch11_exerciseur3.html` (chapitre « Réciproque et contraposée du théorème de Pythagore », 4ème) :
-12 chantiers, 45 questions, sur Pythagore, sa réciproque, sa contraposée, les périmètres, les aires et la proportionnalité.
+12 chantiers, 55 questions (dont 8 rédactions que l'élève reconstruit : trous, lignes à ranger, lignes en trop, erreur à trouver), sur Pythagore, sa réciproque, sa contraposée, les périmètres, les aires et la proportionnalité.
 
 - `chantiers.js` : les énoncés, les réponses (calculées), les erreurs reconnues, la rédaction du carnet et le lexique.
   `PLANS` contient trois jeux de mesures ; « Nouvelle maison » passe au suivant. La première maison est tirée au hasard.

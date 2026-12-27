@@ -25,6 +25,30 @@ const exacte = (n, s, v, u) => `${n} a pour valeur exacte ${rac(fr(s))} ${u}, so
 const choix = (q, opts, o = {}) => ({ t:'choix', q, opts, ...o });
 // nombres : champs [étiquette, valeur, unité, [[valeur fausse, explication]…]]
 const num = (q, champs, o = {}) => ({ t:'num', q, champs, ...o });
+/* La rédaction, que Basile a oubliée : l'élève place des étiquettes.
+   places : [bonne étiquette, groupe] (dans un même groupe, l'ordre est libre) ; intrus : [étiquette, explication] ; modele : texte avec {{0}}, {{1}}… ; bloc : étiquettes = lignes entières */
+const placer = (q, modele, places, intrus, o = {}) => ({ t:'place', q, modele, places:places.map((p, i) => Array.isArray(p) ? p : [p, 's' + i]), intrus, ...o });
+const LIGNES = (a, b, c) => { let n = 0; const z = (t, k) => `<div class="zone-r"><b>${t} :</b>${Array.from({ length:k }, () => `{{${n++}}}`).join('')}</div>`; return z('On a', a) + z('Or', b) + z('Donc', c); };
+const maj = t => t.replace(/^./, x => x.toUpperCase());
+const RECI = `La réciproque sert à montrer qu'un triangle est rectangle. Ici, on le sait déjà : on calcule une longueur.`;
+function redigePyth(R, o) {   // R : morceaux de la rédaction ; o.red : 'trous', 'trous2', 'ordre', 'intrus', 'erreur'
+  const { X, S, Y, hyp, cherche, autre, donnees, eq, calc, fin, ex } = R, cor = TAG('On a', `le triangle ${X}${S}${Y} est rectangle en ${S}.<br>${donnees}`) + TAG('Or', `d'après le théorème de Pythagore :` + L(eq) + calc) + TAG('Donc', fin);
+  const th = 'le théorème de Pythagore', re = 'la réciproque du théorème de Pythagore', P = { cor, propre:true };
+  if (o.red === 'trous') return [placer(o.redQ, `<div class="et">{{0}} : le triangle ${X}${S}${Y} est {{1}}.<br>${donnees.replace(`: [${hyp}]`, ': {{2}}')}</div><div class="et">{{3}} : d'après {{4}} :${L(eq)}${calc}</div><div class="et">{{5}} : ${fin}</div>`,
+    ['On a', `rectangle en ${S}`, `[${hyp}]`, 'Or', th, 'Donc'], [[re, RECI], [`rectangle en ${X}`, `Regarde le petit carré vert sur le schéma : il montre où se trouve l'angle droit.`]], { ...P, piste:`Une rédaction a trois parties : ce qu'on sait, la propriété qu'on utilise, puis la conclusion.` })];
+  if (o.red === 'trous2') return [placer(o.redQ, `<div class="et"><b>On a :</b> le triangle ${X}${S}${Y} est {{0}}.<br>${donnees.replace(`: [${hyp}]`, ': {{1}}')}</div><div class="et"><b>Or :</b> d'après {{2}} :${L(eq)}${calc.replace(`${cherche} est une longueur`, '{{3}}')}</div><div class="et"><b>Donc :</b> ${fin.replace('valeur exacte', '{{4}}').replace(/environ/, '{{5}}')}</div>`,
+    [`rectangle en ${S}`, `[${hyp}]`, th, `${cherche} est une longueur`, 'valeur exacte', 'environ'], [['la contraposée du théorème de Pythagore', `La contraposée sert à montrer qu'un triangle n'est pas rectangle. Ici, on calcule une longueur.`], [`[${autre}]`, `L'hypoténuse est en face de l'angle droit.`]], { ...P, piste:`Le nombre écrit avec la racine carrée est-il arrondi ? Et celui de la fin ?` })];
+  if (o.red === 'erreur') return [
+    choix(o.redQ, [
+      [`<b>On a :</b> le triangle ${X}${S}${Y} est rectangle en ${S}.`, false, `Cette ligne est juste : c'est ce qu'on sait au départ.`],
+      [donnees, false, `Ces données sont justes : vérifie avec le schéma.`],
+      [`<b>Or :</b> d'après la réciproque du théorème de Pythagore :${L(eq)}`, true],
+      [calc, false, `Les calculs sont justes : ce sont les tiens !`],
+      [`<b>Donc :</b> ${fin}`, false, `La conclusion est juste, avec la valeur exacte et l'arrondi.`]], { ordre:false, brouillon:true, piste:`Vérifie chaque ligne : les données, la propriété citée, les calculs, la conclusion.`, cor:L(`La ligne « Or » est à corriger.`) }),
+    choix(`Bien vu, c'est la ligne « Or ». Que fallait-il écrire ?`, [[`D'après le théorème de Pythagore`, true], [`D'après la contraposée du théorème de Pythagore`, false, `La contraposée sert à montrer qu'un triangle n'est pas rectangle.`], [`On voit sur le schéma que`, false, `Le schéma aide à comprendre, mais il ne prouve rien. Il faut citer une propriété.`]], P)];
+  const c = [[`Le triangle ${X}${S}${Y} est rectangle en ${S}.`, 'a'], [donnees, 'a'], [`D'après le théorème de Pythagore :${L(eq)}`, 'b'], [calc, 'c'], [maj(fin), 'd']];
+  return [placer(o.redQ, LIGNES(2, 2, 1), c, o.red === 'intrus' ? [[`D'après la réciproque du théorème de Pythagore :${L(eq)}`, RECI], [`On voit sur le schéma que ${cherche} est le plus long.`, `Regarder le schéma ne prouve rien : on s'appuie sur des données et sur une propriété.`]] : [], { ...P, bloc:true, piste:`« On a » : ce qu'on sait. « Or » : la propriété et les calculs. « Donc » : la réponse à la question.` })];
+}
 // tableau de proportionnalité : a → b donc c → ?
 const tab = (q, l1, l2, a, b, c, u, o = {}) => {
   const v = net(c / a * b), k = net(c / a), f = o.f || fr;
@@ -40,13 +64,15 @@ const tab = (q, l1, l2, a, b, c, u, o = {}) => {
 function pythagore(o) {
   const [X, R, Y] = o.tri, hyp = o.noms?.hyp || X + Y, k1 = o.noms?.k1 || R + X, k2 = o.noms?.k2 || R + Y, u = o.u || 'm';
   const q = [];
-  const bonne = `${car(hyp)} = ${car(k1)} + ${car(k2)}`;
+  const bonne = `${car(hyp)} = ${car(k1)} + ${car(k2)}`, cherche = o.ch === 'hyp' ? hyp : k1;
+  const donnees = `${o.ch === 'hyp' ? `${k1} = ${fr(o.a)} ${u} ; ${k2} = ${fr(o.b)} ${u}` : `${hyp} = ${fr(o.h)} ${u} ; ${k2} = ${fr(o.b)} ${u}`} ; Hypoténuse : [${hyp}]<br>On cherche : ${cherche}`;
+  const redige = (calc, fin) => q.push(...redigePyth({ X, S:R, Y, hyp, cherche, autre:k2, donnees, eq:bonne, calc, fin }, o));
   q.push(choix(o.q1 || `Le triangle ${X}${R}${Y} est rectangle en ${R}. Quelle égalité peux-tu écrire ?`, [
     [bonne, true],
     [`${car(k1)} = ${car(hyp)} + ${car(k2)}`, false, `[${k1}] touche l'angle droit : ce n'est pas l'hypoténuse. Le carré qui est seul doit être celui de l'hypoténuse.`],
     [`${hyp} = ${k1} + ${k2}`, false, `Il manque les carrés : le théorème parle des <b>carrés</b> des longueurs.`],
   ], { piste:`Repère l'angle droit sur le schéma. Quel côté est en face de lui ?`,
-       cor: TAG('On a', `le triangle ${X}${R}${Y} est rectangle en ${R}. <br>${o.ch === 'hyp' ? `${k1} = ${fr(o.a)} ${u} ; ${k2} = ${fr(o.b)} ${u}` : `${hyp} = ${fr(o.h)} ${u} ; ${k2} = ${fr(o.b)} ${u}`} ; Hypoténuse : [${hyp}]<br>On cherche : ${o.ch === 'hyp' ? hyp : k1}`) + TAG('Or', `d'après le théorème de Pythagore :` + L(bonne)), effet:o.effet1 }));
+       cor: L(bonne), brouillon:true }));
   if (o.ch === 'hyp') {
     const a = o.a, b = o.b, s = net(c2(a) + c2(b)), e = Math.sqrt(s), v = r(e), ex = Math.abs(v - e) < 1e-9;
     q.push(num(o.q2, [[hyp + ' =', v, u, [
@@ -55,8 +81,9 @@ function pythagore(o) {
         [r(Math.sqrt(2 * a + 2 * b)), `Le carré d'un nombre, c'est ce nombre multiplié par lui-même, pas par 2.`],
         [r(Math.sqrt(Math.abs(c2(a) - c2(b)))), `Tu as soustrait les carrés. Ici on cherche l'hypoténuse, le plus long côté : ton résultat doit dépasser ${fr(Math.max(a, b))} ${u}.`]], e]],
       { piste:`L'hypoténuse est le côté cherché. Remplace les deux autres côtés par leurs longueurs, puis pense à la dernière étape : retrouver un nombre dont on connaît le carré.`,
-        arr: ex ? '' : 'Arrondis au centimètre (deux chiffres après la virgule).', effet:o.effet2,
-        cor: L(`${car(hyp)} = ${car(fr(a))} + ${car(fr(b))}`, `${car(hyp)} = ${fr(c2(a))} + ${fr(c2(b))}`, `${car(hyp)} = ${fr(s)}`, `${hyp} est une longueur, donc ${hyp} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`) + TAG('Donc', (ex ? '' : exacte(hyp, s, v, u)) + o.donc(fr(v))) }));
+        arr: ex ? '' : 'Arrondis au centimètre (deux chiffres après la virgule).', brouillon:true,
+        cor: L(`${car(hyp)} = ${car(fr(a))} + ${car(fr(b))}`, `${car(hyp)} = ${fr(c2(a))} + ${fr(c2(b))}`, `${car(hyp)} = ${fr(s)}`, `${hyp} est une longueur, donc ${hyp} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`) }));
+    redige(L(`${car(hyp)} = ${car(fr(a))} + ${car(fr(b))}`, `${car(hyp)} = ${fr(c2(a))} + ${fr(c2(b))}`, `${car(hyp)} = ${fr(s)}`, `${hyp} est une longueur, donc ${hyp} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`), (ex ? '' : exacte(hyp, s, v, u)) + o.donc(fr(v)));
   } else {
     // on cherche k1 ; h = hypoténuse, b = longueur de k2
     const h = o.h, b = o.b, s = net(c2(h) - c2(b)), e = Math.sqrt(s), v = r(e), ex = Math.abs(v - e) < 1e-9;
@@ -65,8 +92,9 @@ function pythagore(o) {
         [net(h - b), `Tu as soustrait les longueurs. L'égalité de Pythagore porte sur les <b>carrés</b> des longueurs.`],
         [s, `Tu as trouvé ${car(k1)}. Il reste une étape pour obtenir ${k1}.`]], e]],
       { piste:`Cette fois, tu connais l'hypoténuse. Remplace les longueurs connues dans l'égalité, puis isole le carré de ${k1}.`,
-        arr: ex ? '' : 'Arrondis au centimètre (deux chiffres après la virgule).', effet:o.effet2,
-        cor: L(`${car(fr(h))} = ${car(k1)} + ${car(fr(b))}`, `${fr(c2(h))} = ${car(k1)} + ${fr(c2(b))}`, `${car(k1)} = ${fr(c2(h))} − ${fr(c2(b))}`, `${car(k1)} = ${fr(s)}`, `${k1} est une longueur, donc ${k1} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`) + TAG('Donc', (ex ? '' : exacte(k1, s, v, u)) + o.donc(fr(v))) }));
+        arr: ex ? '' : 'Arrondis au centimètre (deux chiffres après la virgule).', brouillon:true,
+        cor: L(`${car(fr(h))} = ${car(k1)} + ${car(fr(b))}`, `${fr(c2(h))} = ${car(k1)} + ${fr(c2(b))}`, `${car(k1)} = ${fr(c2(h))} − ${fr(c2(b))}`, `${car(k1)} = ${fr(s)}`, `${k1} est une longueur, donc ${k1} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`) }));
+    redige(L(`${car(fr(h))} = ${car(k1)} + ${car(fr(b))}`, `${fr(c2(h))} = ${car(k1)} + ${fr(c2(b))}`, `${car(k1)} = ${fr(c2(h))} − ${fr(c2(b))}`, `${car(k1)} = ${fr(s)}`, `${k1} est une longueur, donc ${k1} = ${rac(fr(s))} ${ex ? '=' : '≈'} ${fr(v)}.`), (ex ? '' : exacte(k1, s, v, u)) + o.donc(fr(v)));
   }
   return q;
 }
@@ -75,21 +103,31 @@ function verifier(o) {
   const [X, R, Y] = o.tri, hyp = o.noms?.hyp || X + Y, k1 = o.noms?.k1 || R + X, k2 = o.noms?.k2 || R + Y;
   const G = c2(o.g), A = c2(o.a), B = c2(o.b), D = net(A + B), oui = G === D, s = oui ? '=' : '≠';
   const dbl = (x) => [[net(2 * x), `Le carré de ${fr(x)}, c'est ${fr(x)} multiplié par lui-même, pas par 2.`]];
-  return [
+  const q = [
     choix(o.q || `Touche le <b>plus long côté</b> du triangle, sur le schéma ou ci-dessous.`, [
       [`[${hyp}]`, true], [`[${k1}]`, false, `Compare les trois longueurs du schéma : [${k1}] n'est pas la plus grande.`], [`[${k2}]`, false, `Compare les trois longueurs du schéma : [${k2}] n'est pas la plus grande.`]],
-      { cotes:[hyp, k1, k2], cor: TAG('On a', `le plus long côté est [${hyp}].`) }),
-    num(`<b>Gauche</b> : calcule le carré du plus long côté.`, [[car(hyp) + ' =', G, '', dbl(o.g)]], { cor: L(`<i>Gauche</i> ${car(hyp)} = ${car(fr(o.g))}`, `<span class="al">= ${fr(G)}</span>`) }),
+      { cotes:[hyp, k1, k2], brouillon:true, cor: L(`Plus long côté : [${hyp}]`) }),
+    num(`<b>Gauche</b> : calcule le carré du plus long côté.`, [[car(hyp) + ' =', G, '', dbl(o.g)]], { brouillon:true, cor: L(`<i>Gauche</i> ${car(hyp)} = ${car(fr(o.g))}`, `<span class="al">= ${fr(G)}</span>`) }),
     num(`<b>Droite</b> : calcule la somme des carrés des deux autres côtés.`, [[car(k1) + ' =', A, '', dbl(o.a)], [car(k2) + ' =', B, '', dbl(o.b)], ['Somme =', D, '', [[c2(o.a + o.b), `Tu as pris le carré de la somme des longueurs. Il faut la somme des deux carrés.`]]]],
-      { cor: L(`<i>Droite</i> ${car(k1)} + ${car(k2)} = ${car(fr(o.a))} + ${car(fr(o.b))}`, `<span class="al">= ${fr(A)} + ${fr(B)}</span>`, `<span class="al">= ${fr(D)}</span>`) }),
+      { brouillon:true, cor: L(`<i>Droite</i> ${car(k1)} + ${car(k2)} = ${car(fr(o.a))} + ${car(fr(o.b))}`, `<span class="al">= ${fr(A)} + ${fr(B)}</span>`, `<span class="al">= ${fr(D)}</span>`) }),
     choix(o.q4, [
       [`${o.oui} : d'après la <b>réciproque</b> du théorème de Pythagore.`, oui, `Compare Gauche et Droite : sont-ils égaux ?`],
       [`${o.non} : d'après la <b>contraposée</b> du théorème de Pythagore.`, !oui, `Compare Gauche et Droite : sont-ils différents ?`],
       oui ? [`${o.non} : d'après la <b>réciproque</b> du théorème de Pythagore.`, false, `La réciproque sert à montrer qu'un triangle <b>est</b> rectangle.`]
           : [`${o.oui} : on le voit bien à l'œil.`, false, `L'œil se trompe de quelques centimètres sans s'en rendre compte. Seuls les calculs décident.`]],
-      { ordre:false, piste:`Compare les deux nombres, Gauche et Droite. La réciproque montre qu'un triangle est rectangle ; la contraposée montre qu'il ne l'est pas.`, effet:o.effet,
-        cor: TAG('Or', `${car(hyp)} ${s} ${car(k1)} + ${car(k2)}`) + TAG('Donc', `d'après la ${oui ? 'réciproque' : 'contraposée'} du théorème de Pythagore, le triangle ${X}${R}${Y} ${oui ? 'est rectangle en ' + R : "n'est pas rectangle"}. ${oui ? o.finOui : o.finNon}`) }),
+      { ordre:false, piste:`Compare les deux nombres, Gauche et Droite. La réciproque montre qu'un triangle est rectangle ; la contraposée montre qu'il ne l'est pas.`, brouillon:true, cor: L(`${car(hyp)} ${s} ${car(k1)} + ${car(k2)}`, `Le triangle ${X}${R}${Y} ${oui ? 'est' : "n'est pas"} rectangle.`) }),
   ];
+  // la rédaction
+  const eqs = `${car(hyp)} ${s} ${car(k1)} + ${car(k2)}`, anti = `${car(hyp)} ${oui ? '≠' : '='} ${car(k1)} + ${car(k2)}`, tri = `le triangle ${X}${R}${Y}`, est = `est rectangle en ${R}`, pas = `n'est pas rectangle`;
+  const nom = oui ? 'la réciproque' : 'la contraposée', autre = oui ? 'la contraposée' : 'la réciproque', phrase = oui ? o.finOui : o.finNon;
+  const gau = L(`<i>Gauche</i> ${car(hyp)} = ${car(fr(o.g))}`, `<span class="al">= ${fr(G)}</span>`), dro = L(`<i>Droite</i> ${car(k1)} + ${car(k2)} = ${car(fr(o.a))} + ${car(fr(o.b))}`, `<span class="al">= ${fr(A)} + ${fr(B)}</span>`, `<span class="al">= ${fr(D)}</span>`);
+  const P = { propre:true, cor: TAG('On a', `le plus long côté est [${hyp}].` + gau + dro) + TAG('Or', eqs) + TAG('Donc', `d'après ${nom} du théorème de Pythagore, ${tri} ${oui ? est : pas}. ${phrase}`) };
+  const quoi = oui ? `Gauche et Droite sont égaux : quel théorème montre qu'un triangle est rectangle ?` : `Gauche et Droite sont différents : quel théorème montre qu'un triangle n'est pas rectangle ?`;
+  if (o.red === 'trous') q.push(placer(o.redQ, `<div class="et">{{0}} : {{1}} est [${hyp}].${gau}${dro}</div><div class="et">{{2}} : ${car(hyp)} {{3}} ${car(k1)} + ${car(k2)}</div><div class="et">{{4}} : d'après {{5}} du théorème de Pythagore, ${tri} {{6}}. ${phrase}</div>`,
+    ['On a', 'le plus long côté', 'Or', s, 'Donc', nom, oui ? est : pas], [[autre, quoi], [oui ? '≠' : '=', `Compare les deux résultats, Gauche et Droite.`], [oui ? pas : est, `Relis la ligne « Or » : que peut-on en conclure ?`]], { ...P, piste:`Une rédaction a trois parties : ce qu'on sait et ce qu'on calcule, la comparaison, puis la conclusion.` }));
+  else q.push(placer(o.redQ, LIGNES(3, 1, 1), [[`Le plus long côté est [${hyp}].`, 'a'], [gau, 'a'], [dro, 'a'], eqs, `D'après ${nom} du théorème de Pythagore, ${tri} ${oui ? est : pas}. ${phrase}`],
+    o.red === 'intrus' ? [[anti, `Compare les deux résultats, Gauche et Droite.`], [`D'après ${autre} du théorème de Pythagore, ${tri} ${oui ? est : pas}. ${phrase}`, quoi]] : [], { ...P, bloc:true, piste:`« On a » : le plus long côté et les calculs. « Or » : la comparaison. « Donc » : le théorème et la conclusion.` }));
+  return q;
 }
 // nombre entier de paquets
 const paquets = (tot, un, nom) => { const q = tot / un, v = Math.ceil(net(q)); return [v, net(q) === v ? [] : [
@@ -127,15 +165,15 @@ function chantiers(i) {
             { piste:`Imagine que tu marches le long de la clôture, en partant de A et en revenant à A. Quelle distance parcours-tu ?`, cor:TAG('Calcul', L(`2 × (${fr(p.TL)} + ${fr(p.TP)}) = ${fr(per)}`)) + TAG('Donc', `Il faut ${fr(per)} m de clôture.`) }),
           num(`La clôture est vendue en panneaux de 3,5 m. Combien de panneaux faut-il ?`, [['Panneaux :', n, '', [[net(per * 3.5), `Tu as multiplié. Demande-toi plutôt combien de fois 3,5 m tiennent dans le tour.`]]]],
             { piste:`Combien de panneaux mis bout à bout pour faire le tour ?`, cor:TAG('Calcul', L(`${fr(per)} ÷ 3,5 = ${fr(n)}`)) + TAG('Donc', `Il faut ${fr(n)} panneaux.`) }),
-          ...pythagore({ tri:['A','B','C'], noms:{hyp:'AC',k1:'AB',k2:'BC'}, ch:'hyp', a:p.TL, b:p.TP, q1:`Le robinet est en A. Je veux tendre un tuyau d'eau en ligne droite de A jusqu'à C. Quelle égalité est vraie dans le triangle ABC, rectangle en B ?`, q2:`Quelle longueur de tuyau faut-il de A à C ?`, donc:v => `Il faut ${v} m de tuyau.` }) ] });
+          ...pythagore({ tri:['A','B','C'], noms:{hyp:'AC',k1:'AB',k2:'BC'}, ch:'hyp', a:p.TL, b:p.TP, red:'trous', redQ:`Inès et Karim veulent une preuve écrite de nos calculs. Mais l'école, c'est loin pour moi : la rédaction de Pythagore, je ne m'en souviens plus qu'à moitié ! Complète mon carnet.`, q1:`Le robinet est en A. Je veux tendre un tuyau d'eau en ligne droite de A jusqu'à C. Quelle égalité est vraie dans le triangle ABC, rectangle en B ?`, q2:`Quelle longueur de tuyau faut-il de A à C ?`, donc:v => `Il faut ${v} m de tuyau.` }) ] });
   }
   { // 2. L'équerrage
     const bon = Math.hypot(p.L, p.P);
     C.push({ nom:"Les cordeaux", piece:'Le tracé de la maison', scene:['AB','BC','AC*'],
       histoire:`On trace la maison au sol avec des ${mot('cordeaux')}. L'angle en B doit être droit, sinon rien ne tombera juste plus tard ! J'ai mesuré les trois côtés du triangle ABC.`,
       fin:`J'ai déplacé le piquet C : la diagonale est bonne, l'angle est d'${mot('équerre')}. Les maçons peuvent venir.`,
-      fig:k => ({ pts:{A:[0,0],B:[p.L,0],C:[p.L - (k > 4 ? 0 : p.L * .025),p.P],D:[-(k > 4 ? 0 : p.L * .025),p.P]}, sans:['D'], seg:[['AB',m(p.L)],['BC',m(p.P)],['AC', k > 4 ? m(bon) : k > 3 ? '?' : m(p.diag),'jaune'],['CD','', 'fin'],['DA','','fin']], droit:k > 4 ? ['B'] : [], doute:k < 4 ? ['B'] : [], plein:['ABC'] }),
-      q:[ ...verifier({ tri:['A','B','C'], noms:{hyp:'AC',k1:'AB',k2:'BC'}, g:p.diag, a:p.L, b:p.P, q4:`Alors, l'angle en B est-il droit ?`, oui:'Oui', non:'Non', finNon:`L'angle en B n'est pas droit : il faut déplacer le piquet C.` }),
+      fig:k => ({ pts:{A:[0,0],B:[p.L,0],C:[p.L - (k > 5 ? 0 : p.L * .025),p.P],D:[-(k > 5 ? 0 : p.L * .025),p.P]}, sans:['D'], seg:[['AB',m(p.L)],['BC',m(p.P)],['AC', k > 5 ? m(bon) : k > 4 ? '?' : m(p.diag),'jaune'],['CD','', 'fin'],['DA','','fin']], droit:k > 5 ? ['B'] : [], doute:k < 5 ? ['B'] : [], plein:['ABC'] }),
+      q:[ ...verifier({ tri:['A','B','C'], noms:{hyp:'AC',k1:'AB',k2:'BC'}, g:p.diag, a:p.L, b:p.P, red:'trous', redQ:`Là aussi, il faut l'écrire au propre. J'ai retrouvé un vieux modèle, mais il est plein de trous. Tu peux le compléter ?`, q4:`Alors, l'angle en B est-il droit ?`, oui:'Oui', non:'Non', finNon:`L'angle en B n'est pas droit : il faut déplacer le piquet C.` }),
           num(`Je vais déplacer le piquet C, sans changer AB ni BC. Quelle longueur la diagonale [AC] doit-elle avoir pour que l'angle en B soit droit ?`, [['AC =', bon, 'm', [[net(c2(bon)), `C'est le carré de la bonne longueur. Il reste une étape.`], [net(p.L + p.P), `Tu as additionné les longueurs : ce sont les carrés qu'il faut additionner.`], [p.diag, `C'est la longueur de tout à l'heure, celle qui ne convient pas.`]]]],
             { piste:`Tu as déjà fait presque tout le travail : à quoi le carré de AC doit-il être égal pour que le triangle soit rectangle ?`, cor:TAG('On veut', `le triangle ABC rectangle en B, d'hypoténuse [AC].`) + TAG('Or', `d'après le théorème de Pythagore :` + L(`${car('AC')} = ${car('AB')} + ${car('BC')}`, `${car('AC')} = ${fr(c2(bon))}`, `AC est une longueur, donc AC = ${rac(fr(c2(bon)))} = ${fr(bon)}.`)) + TAG('Donc', `La diagonale [AC] doit mesurer ${fr(bon)} m.`) }) ] });
   }
@@ -156,7 +194,7 @@ function chantiers(i) {
       histoire:`Premier mur levé ! Un ${mot('étai')}, la poutre [ME], le tient debout. La dalle est horizontale : le mur [PM] est donc vertical si l'angle en P est droit. J'ai pris trois mesures.`,
       fin:oui ? `Mur bien vertical, on le fixe pour de bon. Et on lève le deuxième !` : `J'ai redressé le mur en réglant l'étai, puis je l'ai fixé. Heureusement qu'on a vérifié !`,
       fig:() => ({ pts:{P:[0,0],E:[p.ME,0],M:[0,p.M]}, seg:[['PM',m(p.M),'gros'],['PE',m(p.ME)],['ME',m(p.EE),'jaune']], doute:['P'], plein:['PEM'] }),
-      q: verifier({ tri:['M','P','E'], noms:{hyp:'ME',k1:'PM',k2:'PE'}, g:p.EE, a:p.M, b:p.ME, q4:`Le mur est-il vertical ?`, oui:'Oui', non:'Non', finOui:`Le mur est vertical.`, finNon:`Le mur n'est pas vertical.` }) });
+      q: verifier({ tri:['M','P','E'], noms:{hyp:'ME',k1:'PM',k2:'PE'}, g:p.EE, a:p.M, b:p.ME, red:'ordre', redQ:`J'avais tout noté sur des bouts de papier… et le vent les a mélangés. Remets chaque ligne à sa place.`, q4:`Le mur est-il vertical ?`, oui:'Oui', non:'Non', finOui:`Le mur est vertical.`, finNon:`Le mur n'est pas vertical.` }) });
   }
   { // 5. Les écharpes
     const d = r(Math.hypot(p.pan, p.H)), cadre = net(2 * (p.pan + p.H)), tot = net(cadre + d);
@@ -167,7 +205,7 @@ function chantiers(i) {
       q:[ choix(`Je connais les deux côtés du cadre et je cherche la longueur de l'écharpe [RT]. Quel outil vas-tu utiliser ?`, [
             [`Le théorème de Pythagore`, true], [`La réciproque du théorème de Pythagore`, false, `La réciproque sert à montrer qu'un triangle est rectangle. Ici, on le sait déjà : le cadre est un rectangle.`], [`La contraposée du théorème de Pythagore`, false, `La contraposée sert à montrer qu'un triangle n'est pas rectangle. Ici, on cherche une longueur.`]],
             { piste:`Que cherches-tu : une longueur, ou à savoir si un angle est droit ?`, cor:TAG('Outil', `On cherche une longueur dans un triangle rectangle : on utilise le théorème de Pythagore.`) }),
-          ...pythagore({ tri:['R','S','T'], noms:{hyp:'RT',k1:'RS',k2:'ST'}, ch:'hyp', a:p.pan, b:p.H, q2:`Quelle est la longueur de l'écharpe [RT] ?`, donc:v => `L'écharpe mesure environ ${v} m.` }),
+          ...pythagore({ tri:['R','S','T'], noms:{hyp:'RT',k1:'RS',k2:'ST'}, ch:'hyp', a:p.pan, b:p.H, red:'ordre', redQ:`J'ai toutes les phrases, mais laquelle va où ? Range les lignes de la rédaction.`, q2:`Quelle est la longueur de l'écharpe [RT] ?`, donc:v => `L'écharpe mesure environ ${v} m.` }),
           num(`Pour un coin, j'ai besoin des quatre côtés du cadre et de l'écharpe. Quelle longueur de bois faut-il en tout ? Utilise ta longueur arrondie.`, [['Bois =', tot, 'm', [[cadre, `C'est le périmètre du cadre. Il manque une planche.`], [net(p.pan + p.H + d), `C'est le tour du triangle RST. Il manque deux côtés du cadre.`]]]],
             { piste:`Compte les planches sur le schéma. Combien y en a-t-il ?`, cor:TAG('Calcul', L(`2 × (${fr(p.pan)} + ${fr(p.H)}) + ${fr(d)} = ${fr(tot)}`)) + TAG('Donc', `Il faut environ ${fr(tot)} m de bois par coin.`) }) ] });
   }
@@ -178,7 +216,7 @@ function chantiers(i) {
       fin:`Cinq fermes levées ! Quand la charpente est finie, on accroche un bouquet tout en haut : c'est la tradition des charpentiers.`,
       fig:k => ({ pts:{B:[0,0],C:[p.L,0],A:[b,h],H:[b,0]}, seg:[['AB',m(p.AB)],['AC',m(p.AB)],['BH',k > 0 ? m(b) : ''],['HC',k > 0 ? m(b) : ''],['AH',k > 2 ? '≈ ' + m(h) : '?','jaune',.74]], cote:['BC',m(p.L)], droit:['H'], plein:['ABH'] }),
       q:[ num(`Quelle est la longueur BH ?`, [['BH =', b, 'm', [[p.L, `C'est la longueur de toute la poutre [BC].`]]]], { piste:`Le triangle est isocèle en A. Où se trouve le point H sur [BC] ?`, cor:TAG('On a', `ABC est isocèle en A, donc H est le milieu de [BC].` + L(`BH = ${fr(p.L)} ÷ 2 = ${fr(b)}`)) }),
-          ...pythagore({ tri:['A','H','B'], noms:{hyp:'AB',k1:'AH',k2:'BH'}, h:p.AB, b, q2:`Quelle est la hauteur [AH] de la ferme ?`, donc:v => `La poutre [AH] mesure environ ${v} m.` }),
+          ...pythagore({ tri:['A','H','B'], noms:{hyp:'AB',k1:'AH',k2:'BH'}, h:p.AB, b, red:'trous2', redQ:`On a, Or, Donc : ça, grâce à toi, je m'en souviens ! Ce sont les mots précis qui m'échappent. Aide-moi à finir.`, q2:`Quelle est la hauteur [AH] de la ferme ?`, donc:v => `La poutre [AH] mesure environ ${v} m.` }),
           num(`Une ferme se compose des poutres [AB], [AC], [BC] et [AH]. Quelle longueur de bois faut-il pour <b>une</b> ferme, puis pour les <b>cinq</b> fermes du toit ?`, [['Une ferme :', per, 'm', [[net(2 * p.AB + p.L), `Il manque la poutre du milieu, [AH].`], [net(p.AB + p.L + h), `Il manque une poutre : [AB] et [AC] sont deux poutres différentes.`], [net(p.AB + b + h), `C'est le tour du triangle ABH. La ferme entière est plus grande.`]]], ['Cinq fermes :', cinq, 'm', []]],
             { piste:`Fais la liste des quatre poutres et de leurs longueurs avant de calculer.`, cor:TAG('Calcul', L(`${fr(p.AB)} + ${fr(p.AB)} + ${fr(p.L)} + ${fr(h)} = ${fr(per)}`, `5 × ${fr(per)} = ${fr(cinq)}`)) + TAG('Donc', `Il faut environ ${fr(per)} m de bois par ferme, et ${fr(cinq)} m pour les cinq.`) }) ] });
   }
@@ -189,7 +227,7 @@ function chantiers(i) {
       fin:`Échelle bien calée, personne ne glisse. J'ai pu clouer toutes les planches du toit.`,
       fig:k => ({ pts:{M:[0,0],E:[pied,0],G:[0,p.G]}, seg:[['MG',m(p.G),'gros'],['ME',k > 0 ? m(pied) : '?'],['EG',k > 2 ? '≈ ' + m(e) : '?','jaune']], droit:['M'], plein:['MEG'] }),
       q:[ tab(`Je dois atteindre la ${mot('gouttière')}, en G. La distance au mur est proportionnelle à la hauteur. À quelle distance du mur placer le pied de l'échelle ?`, 'Hauteur (en m)', 'Distance au mur (en m)', 4, 1, p.G, 'm', { gr:`la hauteur (en m) et la distance au mur (en m)`, donc:v => `Le pied de l'échelle doit être à ${v} m du mur.` }),
-          ...pythagore({ tri:['E','M','G'], noms:{hyp:'EG',k1:'ME',k2:'MG'}, ch:'hyp', a:pied, b:p.G, q1:`Le mur [MG] est vertical et le sol est horizontal. Quelle égalité peux-tu écrire dans le triangle EMG ?`, q2:`Quelle longueur l'échelle doit-elle avoir pour arriver juste en G ?`, donc:v => `L'échelle doit mesurer environ ${v} m.` }) ] });
+          ...pythagore({ tri:['E','M','G'], noms:{hyp:'EG',k1:'ME',k2:'MG'}, ch:'hyp', a:pied, b:p.G, red:'intrus', redQ:`J'ai essayé tout seul, mais j'ai écrit deux lignes de trop. Range les bonnes lignes et laisse les autres de côté.`, q1:`Le mur [MG] est vertical et le sol est horizontal. Quelle égalité peux-tu écrire dans le triangle EMG ?`, q2:`Quelle longueur l'échelle doit-elle avoir pour arriver juste en G ?`, donc:v => `L'échelle doit mesurer environ ${v} m.` }) ] });
   }
   { // 8. Les tuiles
     const un = net(p.AB * p.P), S = net(2 * un), n = net(S * 20), [pal, err] = paquets(n, 240, 'palettes');
@@ -220,7 +258,7 @@ function chantiers(i) {
       histoire:`Il fait froid, on se dépêche ! Je viens de poser un ${mot('auvent')} au-dessus de la porte. La planche [AB] doit être perpendiculaire au mur [AC]. La poutre [BC] la soutient.`,
       fin:oui ? `Parfaitement perpendiculaire. On peut attendre à la porte sans se mouiller !` : `J'ai recoupé la poutre et tout recommencé. Maintenant, l'auvent est bien perpendiculaire au mur.`,
       fig:() => ({ pts:{A:[a,b],B:[0,b - (oui ? 0 : .06)],C:[a,0]}, seg:[['AB',m(a)],['AC',m(b),'gros'],['BC',m(g),'jaune']], doute:['A'], plein:['ABC'] }),
-      q: verifier({ tri:['B','A','C'], noms:{hyp:'BC',k1:'AB',k2:'AC'}, g, a, b, q4:`La planche [AB] est-elle perpendiculaire au mur ?`, oui:'Oui', non:'Non', finOui:`La planche [AB] est perpendiculaire au mur.`, finNon:`La planche [AB] n'est pas perpendiculaire au mur.` }) });
+      q: verifier({ tri:['B','A','C'], noms:{hyp:'BC',k1:'AB',k2:'AC'}, g, a, b, red:'intrus', redQ:`Encore deux lignes de trop dans mon brouillon. À toi de choisir celles qui forment la bonne rédaction.`, q4:`La planche [AB] est-elle perpendiculaire au mur ?`, oui:'Oui', non:'Non', finOui:`La planche [AB] est perpendiculaire au mur.`, finNon:`La planche [AB] n'est pas perpendiculaire au mur.` }) });
   }
   { // 11. La terrasse
     const h = r(Math.hypot(p.t1, p.t2)), per = net(p.t1 + p.t2 + h), S = net(p.t1 * p.t2 / 2);
@@ -228,20 +266,24 @@ function chantiers(i) {
       histoire:`Une envie d'Inès : une terrasse en triangle, contre la maison. Le triangle ABC est rectangle en A. Il faudra une barrière le long de [BC], pour que personne ne tombe.`,
       fin:`Une terrasse pas comme les autres. Cet été, ils y prendront le petit-déjeuner !`,
       fig:k => ({ pts:{A:[0,0],B:[p.t1,0],C:[0,p.t2]}, tourne:true, seg:[['AB',m(p.t1)],['AC',m(p.t2),'gros'],['BC',k > 1 ? '≈ ' + m(h) : '?','jaune']], droit:['A'], plein:['ABC'] }),
-      q:[ ...pythagore({ tri:['B','A','C'], noms:{hyp:'BC',k1:'AB',k2:'AC'}, ch:'hyp', a:p.t1, b:p.t2, q1:`Pour connaître la longueur de la barrière [BC], quelle égalité vas-tu utiliser ?`, q2:`Quelle est la longueur de la barrière [BC] ?`, donc:v => `La barrière mesure environ ${v} m.` }),
+      q:[ ...pythagore({ tri:['B','A','C'], noms:{hyp:'BC',k1:'AB',k2:'AC'}, ch:'hyp', a:p.t1, b:p.t2, red:'erreur', redQ:`Cette fois, j'ai tout rédigé sans aide ! Mais Inès dit qu'il y a une erreur. Touche la ligne qui ne va pas.`, q1:`Pour connaître la longueur de la barrière [BC], quelle égalité vas-tu utiliser ?`, q2:`Quelle est la longueur de la barrière [BC] ?`, donc:v => `La barrière mesure environ ${v} m.` }),
           num(`Karim veut poser une bande lumineuse tout autour de la terrasse. Quelle longueur faut-il ? Utilise ta longueur arrondie.`, [['Tour =', per, 'm', [[S, `C'est l'aire de la terrasse. On cherche la longueur de son tour.`], [net(p.t1 + p.t2), `Il manque un côté de la terrasse.`]]]], { piste:`Combien de côtés a la terrasse ?`, cor:TAG('Calcul', L(`${fr(p.t1)} + ${fr(p.t2)} + ${fr(h)} = ${fr(per)}`)) + TAG('Donc', `Il faut environ ${fr(per)} m de bande lumineuse.`) }),
           num(`Quelle est l'aire de la terrasse ?`, [['Aire =', S, 'm²', [[net(p.t1 * p.t2), `C'est l'aire d'un rectangle entier. La terrasse n'en est que la moitié.`], [per, `C'est le périmètre. On cherche la surface à couvrir de planches.`]]]], { piste:`Un triangle rectangle, c'est quelle partie d'un rectangle ?`, cor:TAG('Calcul', L(`${fr(p.t1)} × ${fr(p.t2)} ÷ 2 = ${fr(S)}`)) + TAG('Donc', `L'aire de la terrasse est ${fr(S)} m².`) }),
           tab(`Les planches de terrasse coûtent 90 € pour 2 m². Combien coûtera le plancher de la terrasse ?`, 'Aire (en m²)', 'Prix (en €)', 2, 90, S, '€', { gr:`l'aire de la terrasse (en m²) et le prix (en €)`, f:eu, donc:v => `Le plancher coûtera ${v} €.` }) ] });
   }
   { // 12. La guirlande : recherche avec moins d'étapes
-    const d = net(p.F - p.po), g = r(Math.hypot(d, p.dx)), e = Math.hypot(d, p.dx), n = Math.ceil(g / 2);
+    const d = net(p.F - p.po), g = r(Math.hypot(d, p.dx)), e = Math.hypot(d, p.dx), n = Math.ceil(g / 2), s12 = net(c2(d) + c2(p.dx));
+    const don12 = `GK = PS = ${fr(p.dx)} m<br>FK = ${fr(p.F)} − ${fr(p.po)} = ${fr(d)} m<br>Hypoténuse : [FG]<br>On cherche : FG`, eq12 = L(`${car('FG')} = ${car('FK')} + ${car('GK')}`), calc12 = L(`${car('FG')} = ${car(fr(d))} + ${car(fr(p.dx))}`, `${car('FG')} = ${fr(s12)}`, `FG est une longueur, donc FG = ${rac(fr(s12))} ≈\u00a0${fr(g)}.`), fin12 = exacte('FG', s12, g, 'm') + `La guirlande mesure environ ${fr(g)} m.`;
     C.push({ nom:'La guirlande', piece:'La fête !', scene:['FG*','FS','GP'],
       histoire:`Dernier soir de chantier ! Pour fêter ça, on tend une guirlande du ${mot('faîtage')}, en F, jusqu'au sommet du poteau, en G. Cette fois, je te laisse chercher sans détailler les étapes.`,
       fin:`Voilà. Au printemps, il n'y avait ici que de l'herbe. Merci pour ton aide : sans tes calculs, cette maison ne tiendrait pas debout.`,
       fig:k => ({ pts:{P:[0,0],S:[p.dx,0],F:[p.dx,p.F],G:[0,p.po]}, seg:[['PS',m(p.dx)],['SF',m(p.F),'gros'],['PG',m(p.po),'gros'],['FG',k > 0 ? '≈ ' + m(g) : '?','jaune']], droit:['P','S'], plein:['PSFG'] }),
       q:[ num(`Le poteau et la maison sont verticaux, le sol est horizontal. Quelle est la longueur FG de la guirlande, bien tendue ?`, [['FG =', g, 'm', [[r(Math.hypot(p.F, p.dx)), `Tu as utilisé toute la hauteur de la maison. Mais la guirlande ne part pas du sol : elle part du sommet du poteau.`], [net(d + p.dx), `Tu as additionné des longueurs. Dans un triangle rectangle, ce sont les carrés qu'on additionne.`], [net(c2(d) + c2(p.dx)), `C'est le carré de la longueur cherchée. Il reste une étape.`], [d, `C'est la différence de hauteur entre F et G. C'est utile, mais ce n'est pas encore la guirlande.`]], e]],
             { arr:'Arrondis au centimètre (deux chiffres après la virgule).', piste:`Il n'y a pas de triangle sur le schéma : à toi d'en faire apparaître un. Trace sur ton brouillon la ligne horizontale qui part de G.`,
-              cor:TAG('On a', `Soit K le point de [FS] à la même hauteur que G. Le triangle FKG est rectangle en K.` + L(`GK = PS = ${fr(p.dx)} m`, `FK = ${fr(p.F)} − ${fr(p.po)} = ${fr(d)} m`) + `Hypoténuse : [FG]<br>On cherche : FG`) + TAG('Or', `d'après le théorème de Pythagore :` + L(`${car('FG')} = ${car('FK')} + ${car('GK')}`, `${car('FG')} = ${car(fr(d))} + ${car(fr(p.dx))}`, `${car('FG')} = ${fr(c2(d) + c2(p.dx))}`, `FG est une longueur, donc FG = ${rac(fr(c2(d) + c2(p.dx)))} ≈ ${fr(g)}.`)) + TAG('Donc', exacte('FG', net(c2(d) + c2(p.dx)), g, 'm') + `La guirlande mesure environ ${fr(g)} m.`) }),
+              brouillon:true, cor:L(`FK = ${fr(d)} m ; GK = ${fr(p.dx)} m`) + calc12 }),
+          placer(`Dernière page du carnet ! Je te laisse la ranger : il y a deux lignes de trop.`, LIGNES(2, 2, 1), [[`Soit K le point de [FS] à la même hauteur que G. Le triangle FKG est rectangle en K.`, 'a'], [don12, 'b'], [`D'après le théorème de Pythagore :${eq12}`, 'c'], [calc12, 'd'], [fin12, 'e']],
+            [[`D'après la réciproque du théorème de Pythagore :${eq12}`, RECI], [`Le triangle FSG est rectangle en S. Son hypoténuse est [FG].`, `L'angle droit en S est entre [FS] et le sol, mais G n'est pas au sol. Quel triangle as-tu vraiment utilisé ?`]],
+            { bloc:true, propre:true, piste:`Commence par le triangle rectangle que tu as fait apparaître : il faut d'abord dire où est le point K.`, cor:TAG('On a', `soit K le point de [FS] à la même hauteur que G. Le triangle FKG est rectangle en K.<br>${don12}`) + TAG('Or', `d'après le théorème de Pythagore :` + eq12 + calc12) + TAG('Donc', fin12) }),
           num(`La guirlande est vendue en rouleaux de 2 m, à 7 € le rouleau. Combien allons-nous payer ?`, [['Prix =', n * 7, '€', [[r(g / 2 * 7), `On ne peut pas acheter un morceau de rouleau.`], [Math.floor(g / 2) * 7, `Avec si peu de rouleaux, la guirlande serait trop courte.`], [n, `C'est le nombre de rouleaux. On cherche le prix.`]]]],
             { piste:`Combien de rouleaux entiers faut-il d'abord ?`, cor:TAG('Calcul', L(`${fr(g)} ÷ 2 ≈ ${fr(r(g / 2))} : il faut ${n} rouleaux.`, `${n} × 7 = ${n * 7}`)) + TAG('Donc', `Nous allons payer ${n * 7} €.`) }) ] });
   }

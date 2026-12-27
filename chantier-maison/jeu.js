@@ -8,10 +8,11 @@ const nn = n => String(n).padStart(2, '0'), img = (t, n) => `chantier-maison/${t
 const doux = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const CLE = 'chantier-maison';
 /* ─── partie en cours ─── clous[n] : pour chaque question du chantier n, 1 = trouvée du premier coup, 0 = après une erreur */
-const neuve = plan => ({ v:1, plan, fini:0, n:0, k:0, clous:{}, pose:[] });
+const neuve = plan => ({ v:2, plan, fini:0, n:0, k:0, clous:{}, pose:[] });
 let P;
 try { P = JSON.parse(localStorage.getItem(CLE)); } catch (e) {}
-if (!P || P.v !== 1 || !PLANS[P.plan] || !Array.isArray(P.pose)) P = neuve(Math.floor(Math.random() * PLANS.length));
+if (P && P.v === 1) Object.assign(P, { v:2, k:0, pose:[] });   // avant les questions de rédaction : on reprend au début du chantier en cours
+if (!P || P.v !== 2 || !PLANS[P.plan] || !Array.isArray(P.pose)) P = neuve(Math.floor(Math.random() * PLANS.length));
 const garde = () => { try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) {} };
 let CH = chantiers(P.plan);
 const total = CH.reduce((s, c) => s + c.q.length, 0);
@@ -114,7 +115,8 @@ function ouvre(n) {
   ecran('chantier'); question();
 }
 function note(i, sec) {
-  const d = document.createElement('div'); d.className = 'ligne' + (sec ? '' : ' neuve'); d.innerHTML = CH[cur.n].q[i].cor; $('#carnet').appendChild(d); $('#cahier').hidden = false;
+  const d = document.createElement('div'); d.className = 'ligne' + (sec ? '' : ' neuve'); const z = CH[cur.n].q[i]; if (z.propre) $$('#carnet .brouillon').forEach(e => e.remove());
+  if (z.brouillon) d.classList.add('brouillon'); d.innerHTML = z.cor; $('#carnet').appendChild(d); $('#cahier').hidden = false;
 }
 const melange = (t, g) => t.map((o, i) => [((i + 1) * 7919 + g * 104729) % 1009, o]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const lit = s => { s = (s || '').replace(/[\s\u202f]/g, '').replace(/€|m|²/g, '').replace(',', '.'); return /^\d+(\.\d*)?$|^\.\d+$/.test(s) ? parseFloat(s) : NaN; };
@@ -128,8 +130,10 @@ function question() {
   $('#schema').innerHTML = plan(c.fig(cur.k));
   $('#clous').innerHTML = c.q.map((_, i) => `<i class="${i < cur.k ? (cur.clous[i] ? 'or' : 'gris') : i === cur.k ? 'ici' : ''}"></i>`).join('');
   $('#clous').setAttribute('aria-label', `Question ${cur.k + 1} sur ${c.q.length}`);
-  let h = `<p class="q">${q.q}</p>`;
-  if (q.t === 'choix') {
+  let h = `<p class="q">${q.q}</p>`; const place = q.t === 'place'; $('#schema').classList.toggle('libre', place); document.body.classList.toggle('redige', place);
+  if (place) {
+    h += `<p class="arr">Touche une étiquette : elle va dans la case orange. Touche-la encore pour la reprendre.</p><div class="modele ${q.bloc ? 'bloc' : ''}">${q.modele.replace(/\{\{(\d+)\}\}([.,]?)/g, '<span class="nw"><span class="case" data-c="$1"></span>$2</span>')}</div><div class="banque ${q.bloc ? 'bloc' : ''}"></div><button type="button" class="bt plein" id="ok">Vérifier</button>`;
+  } else if (q.t === 'choix') {
     q._o = q.ordre === false ? q.opts : melange(q.opts, cur.n * 5 + cur.k);
     h += `<div class="choix ${q.cotes ? 'cotes' : ''}">${q._o.map((o, i) => `<button type="button" data-i="${i}">${o[0]}</button>`).join('')}</div>`;
   } else {
@@ -143,7 +147,8 @@ function question() {
   $('#carte').innerHTML = h;
   if ($('#piste')) $('#piste').onclick = () => { const e = $('#indice'); e.hidden = !e.hidden; e.innerHTML = q.piste; if (!e.hidden) montre(e); };
   $('#voir').onclick = () => reussi(true);
-  if (q.t === 'choix') {
+  if (place) etiquettes(q);
+  else if (q.t === 'choix') {
     $$('#carte .choix button').forEach(b => b.onclick = () => repond(b, q._o[+b.dataset.i]));
     if (q.cotes) q.cotes.forEach((nom, i) => { // on peut aussi toucher le côté sur le schéma
       const l = [...$('#schema').querySelectorAll('.sg')].find(s => [...s.dataset.c].sort().join() === [...nom].sort().join()); if (!l) return;
@@ -154,6 +159,41 @@ function question() {
     I.forEach((e, i) => { e.onkeydown = v => { if (v.key === 'Enter') { v.preventDefault(); const s = I.slice(i + 1).find(x => !x.value && !x.disabled); s ? s.focus() : verifie(true); } }; e.oninput = () => e.classList.remove('non'); e.onchange = () => verifie(false); });
     if (matchMedia('(pointer: fine)').matches) I[0].focus({ preventScroll:true });
   }
+}
+/* ─── la rédaction à compléter : des étiquettes à poser dans des cases, au toucher ou en glissant ─── */
+function etiquettes(q) {
+  const B = $('.banque'), C = $$('.case'); let vise = 0;
+  const tout = melange(q.places.map(p => [p[0], '']).concat(q.intrus), cur.n * 3 + 1);
+  tout.forEach(([t, m]) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'etq'; e._t = t; e._m = m; e.innerHTML = `<span>${t}</span>${q.bloc ? '<i class="poignee" aria-hidden="true"></i>' : ''}`; B.appendChild(e); saisir(e); });
+  const libre = i => { for (let k = 0; k < C.length; k++) { const j = (i + k) % C.length; if (!C[j].firstChild) return j; } return -1; };
+  // la case à remplir reste visible au-dessus des étiquettes
+  const peins = suis => { C.forEach((c, i) => c.classList.toggle('ici', i === vise && !c.firstChild)); if (suis === 1 && C[vise]) requestAnimationFrame(() => { const z = C[vise].getBoundingClientRect(), bas = Math.min(innerHeight, B.getBoundingClientRect().top) - 12, d = z.bottom > bas ? z.bottom - bas + 30 : z.top < 80 ? z.top - 100 : 0; if (d) scrollBy({ top:d, behavior:doux ? 'smooth' : 'auto' }); }); };
+  const pose = (e, i) => { const c = C[i]; if (c.firstChild && c.firstChild !== e) B.appendChild(c.firstChild); c.appendChild(e); e.classList.remove('non'); vise = libre(i); peins(1); };
+  const reprend = e => { const i = C.indexOf(e.parentNode); B.appendChild(e); e.classList.remove('non'); vise = i; peins(); };
+  const touche = e => { if (e.classList.contains('oui')) return; e.parentNode === B ? vise >= 0 && pose(e, vise) : reprend(e); };
+  C.forEach((c, i) => { c.onclick = v => { if (v.target === c) { vise = i; peins(); } }; }); peins();
+  function saisir(e) {
+    let x, y, r, g, glisse = false;
+    e.onclick = () => { if (glisse) { glisse = false; return; } touche(e); };
+    e.onpointerdown = v => { if (v.button || e.disabled || e.classList.contains('oui')) return; if (v.pointerType !== 'mouse' && q.bloc && !v.target.closest('.poignee')) return;
+      glisse = false; x = v.clientX; y = v.clientY; r = e.getBoundingClientRect(); g = null;
+      const pres = (X, Y) => { let b = -1, d = 70; C.forEach((c, i) => { if (c.querySelector('.oui')) return; const z = c.getBoundingClientRect(), k = Math.hypot(Math.max(z.left - X, 0, X - z.right), Math.max(z.top - Y, 0, Y - z.bottom)); if (k < d) { d = k; b = i; } }); return b; };
+      const va = w => { if (!g) { if (Math.hypot(w.clientX - x, w.clientY - y) < 7) return; glisse = true; g = e.cloneNode(true); g.classList.add('vole'); g.style.width = r.width + 'px'; document.body.appendChild(g); e.classList.add('part'); }
+        w.preventDefault(); g.style.left = r.left + w.clientX - x + 'px'; g.style.top = r.top + w.clientY - y + 'px'; const i = pres(w.clientX, w.clientY); C.forEach((c, j) => c.classList.toggle('cible', j === i));
+        if (w.clientY > innerHeight - 60) scrollBy(0, 9); else if (w.clientY < 120) scrollBy(0, -9); };
+      const fin = w => { removeEventListener('pointermove', va); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin); if (!g) return; g.remove(); e.classList.remove('part'); C.forEach(c => c.classList.remove('cible'));
+        if (w.type === 'pointerup') { const i = pres(w.clientX, w.clientY); if (i >= 0) pose(e, i); else if (e.parentNode !== B) reprend(e); } setTimeout(() => { glisse = false; }, 0); };
+      addEventListener('pointermove', va, { passive:false }); addEventListener('pointerup', fin); addEventListener('pointercancel', fin); };
+  }
+  if (innerWidth <= 900) setTimeout(() => { const z = $('#carte').getBoundingClientRect(); scrollBy({ top:z.top - 68, behavior:doux ? 'smooth' : 'auto' }); }, 60);
+  $('#ok').onclick = () => {
+    if (C.some(c => !c.firstChild)) return dit('info', 'Il reste des cases vides.');
+    let msg = '', faux = [];
+    C.forEach((c, i) => { const e = c.firstChild, g = q.places[i][1], ok = q.places.some(p => p[1] === g && p[0] === e._t); if (ok) { e.classList.add('oui'); return; } faux.push(e); if (e._m && !msg) msg = e._m; });
+    if (!faux.length) return reussi();
+    faux.forEach(e => { B.appendChild(e); e.classList.add('non'); }); vise = libre(0); peins();
+    rate(msg || (faux.length > 1 ? `Les étiquettes vertes sont bien placées. Les autres sont à changer de place : relis ta rédaction à voix haute.` : `Une seule étiquette ne va pas. Relis ta rédaction à voix haute.`));
+  };
 }
 function rate(msg) {
   cur.essais++; if (cur.essais >= 3) $('#voir').hidden = false;
@@ -186,6 +226,7 @@ function reussi(donne) {
   const c = CH[cur.n], prem = !donne && !cur.essais; cur.clous[cur.k] = prem ? 1 : 0;
   const i = cur.k++; note(i);
   $('#tete').innerHTML = BASILE[donne ? 'explique' : 'content'];
+  if (c.q[i].t === 'place') { $('.banque').remove(); $('#carte .arr').remove(); if (donne) $('.modele').remove(); }
   $$('#carte button, #carte input').forEach(e => { e.disabled = true; }); $('#carte .aides').remove(); $('#indice').hidden = true; if ($('#ok')) $('#ok').remove();
   if (!(cur.n < P.fini)) { P.n = cur.n; P.k = cur.k; P.pose = cur.clous.slice(); }
   const fin = cur.k === c.q.length;
@@ -194,7 +235,7 @@ function reussi(donne) {
   $('#schema').innerHTML = plan(c.fig(cur.k));
   dit(donne ? 'info' : 'oui', `${donne ? 'Voici la correction. Lis-la bien dans le carnet, tu en auras encore besoin.' : `<b>${BRAVO[(cur.n + i) % 5]}</b> C'est noté dans le carnet.`}`);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'bt plein'; b.id = 'suite'; b.innerHTML = (fin ? 'Voir le chantier avancer' : 'Continuer') + IC['arrow-right'];
-  b.onclick = () => { cur.passe = false; if (fin) avance(); else { $$('.ligne.neuve').forEach(e => e.classList.remove('neuve')); question(); const r = $('#carte').getBoundingClientRect(); const haut = innerWidth < 900 ? $('#schema').getBoundingClientRect().height + 70 : 76; if (r.top < haut) scrollBy({ top:r.top - haut, behavior:doux ? 'smooth' : 'auto' }); } };
+  b.onclick = () => { cur.passe = false; if (fin) avance(); else { $$('.ligne.neuve').forEach(e => e.classList.remove('neuve')); question(); const r = $('#carte').getBoundingClientRect(); const haut = innerWidth < 900 && !$('#schema').classList.contains('libre') ? $('#schema').getBoundingClientRect().height + 70 : 76; if (r.top < haut || r.top > innerHeight * .6) scrollBy({ top:r.top - haut, behavior:doux ? 'smooth' : 'auto' }); } };
   $('#carte').appendChild(b); b.focus({ preventScroll:true }); montre(b);
 }
 
