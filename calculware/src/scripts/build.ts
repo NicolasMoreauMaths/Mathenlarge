@@ -14,6 +14,7 @@ import { build } from "esbuild";
 import type { Plugin } from "esbuild";
 import { missingArt } from "../content/check-art.ts";
 import { readRawContent } from "../content/load-node.ts";
+import type { Content } from "../content/types.ts";
 import { validateContent } from "../content/validate.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -28,12 +29,21 @@ export function readDrawings(): Record<string, string> {
 }
 export const readFrames = (): Record<string, Record<string, [number, number, number, number]>> => JSON.parse(readFileSync(join(ASSETS, "personnages", "cadres.json"), "utf8"));
 
+/** Le contenu vérifié et complété par les schémas. Une erreur arrête la construction. */
+export function readContent(): Content {
+  const report = validateContent(readRawContent());
+  if (!report.content) throw new Error("Contenu invalide, construction annulée (voir « npm run validate ») :\n" + report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n"));
+  return report.content;
+}
+
 const virtual: Plugin = {
   name: "calculware-virtual",
   setup(b) {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
     b.onLoad({ filter: /.*/, namespace: "virtual" }, (a) => {
-      if (a.path === "virtual:content") return { contents: JSON.stringify(readRawContent()), loader: "json" };
+      // Le contenu est vérifié ici, une fois pour toutes : le jeu n'a plus à le refaire à chaque lancement (8 s sur un téléphone lent).
+      // Lu par JSON.parse, bien plus rapide pour le navigateur qu'un objet écrit dans le programme.
+      if (a.path === "virtual:content") return { contents: `export default JSON.parse(${JSON.stringify(JSON.stringify(readContent()))});`, loader: "js" };
       if (a.path === "virtual:art") return { contents: JSON.stringify(readDrawings()), loader: "json" };
       // Images de décor (la foule des menus).
       if (a.path === "virtual:decor") return { contents: JSON.stringify(Object.fromEntries(readdirSync(join(ASSETS, "decors")).filter((f) => f.endsWith(".webp")).map((f) => [f.slice(0, -5), dataUri(join(ASSETS, "decors", f), "image/webp")]))), loader: "json" };
@@ -45,9 +55,8 @@ const virtual: Plugin = {
 
 /** La page complète, sans rien écrire. entry : le point de départ, celui du jeu ou celui d'une page d'essai. */
 export async function renderGame(entry = join(SRC, "ui", "main.ts")): Promise<{ html: string; title: string; tagline: string }> {
-  const report = validateContent(readRawContent());
-  if (!report.content) throw new Error("Contenu invalide, construction annulée (voir « npm run validate ») :\n" + report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n"));
-  const missing = missingArt(report.content, Object.keys(readDrawings()), Object.fromEntries(Object.entries(readFrames()).map(([k, v]) => [k, Object.keys(v)])));
+  const content = readContent();
+  const missing = missingArt(content, Object.keys(readDrawings()), Object.fromEntries(Object.entries(readFrames()).map(([k, v]) => [k, Object.keys(v)])));
   if (missing.length) throw new Error(`Dessins manquants, construction annulée :\n  ${missing.join("\n  ")}`);
 
   const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
@@ -55,7 +64,7 @@ export async function renderGame(entry = join(SRC, "ui", "main.ts")): Promise<{ 
     build({ ...options, entryPoints: [entry], format: "iife", target: "es2022", plugins: [virtual] }),
     build({ ...options, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
   ]);
-  const { title, tagline } = report.content.texts;
+  const { title, tagline } = content.texts;
   const styles = css.outputFiles[0]!.text
     .replace("__TITRE__", dataUri(join(ASSETS, "polices", "titre.woff2"), "font/woff2"))
     .replace("__TEXTE__", dataUri(join(ASSETS, "polices", "texte.woff2"), "font/woff2"));

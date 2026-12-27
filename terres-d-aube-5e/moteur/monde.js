@@ -26,12 +26,12 @@ export class Epoque{
 }
 export class Monde{
   constructor(app){this.app=app;this.E={};this.promis={};this.troupe=new Troupe();this.cam={x:0,y:0,z:1};this.elan=[0,0];this.fixe=null;this.dt=0}
-  async preparer(){await this.troupe.preparer();this.masque=new T.Graphics();this.anneau=new T.Graphics();this.app.stage.addChild(this.masque,this.anneau)}
+  async preparer(D){await this.troupe.preparer(D);this.masque=new T.Graphics();this.anneau=new T.Graphics();this.app.stage.addChild(this.masque,this.anneau)}
   // Charge un lieu une seule fois. av(part de 0 à 1) suit l'avancée.
   charger(n,av=()=>{}){return this.promis[n]??=(async()=>{const C=await fetch(`contenu/lieux/${n}.json`).then(r=>r.json()),e=new Epoque(this.app,n,C);e.P.monde.visible=false;await e.charger(av);this.app.stage.addChild(this.masque,this.anneau);return this.E[n]=e})()}
   // Rend la mémoire d'un lieu où l'on ne va plus (surtout sur téléphone). Il se rechargera si l'on y revient.
   oublier(n){const e=this.E[n];if(!e||n==this.ici)return;e.vie?.detruire();for(const a of e.gens)a.mort=true;e.P.detruire();delete this.E[n];delete this.promis[n]}
-  get e(){return this.E[this.ici]}get P(){return this.e.P}get heros(){return this.e.heros}
+  get e(){return this.E[this.ici]}get P(){return this.e.P}get heros(){return this.e?.heros}
   aller(n){for(const k in this.E)this.E[k].P.monde.visible=k==n;this.ici=n;this.saute=true;const c=this.e.qui=='celeste';UI.epoque=c?'usine':'zenith';document.body.dataset.epoque=UI.epoque}
   async acteur(ep,nom,x,y,o={}){this.troupe.P=this.E[ep].P;const a=await this.troupe.creer(nom,o);a.poser(x,y);a.ep=this.E[ep];a.px=x;a.py=y;this.E[ep].gens.push(a);return a}
   retirer(a){a.detruire();a.ep.gens=a.ep.gens.filter(b=>b!==a)}

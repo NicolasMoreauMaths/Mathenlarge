@@ -1,5 +1,4 @@
-import raw from "virtual:content";
-import { validateContent } from "../content/validate.ts";
+import content from "virtual:content"; // déjà vérifié à la construction (src/scripts/build.ts)
 import { AudioEngine, followFocus } from "../engine/audio/audio-engine.ts";
 import { ProfileStorage, browserStore } from "../engine/storage.ts";
 import { App } from "./app.ts";
@@ -7,8 +6,6 @@ import { h } from "./dom.ts";
 import { titleScreen } from "./screens/title.ts";
 import { creditSite } from "./site.ts";
 
-const { content } = validateContent(raw);
-if (!content) throw new Error("contenu invalide");
 const storage = new ProfileStorage(content, browserStore());
 const { profile, status } = storage.load();
 const { music_volume, sfx_volume, muted } = profile.settings;

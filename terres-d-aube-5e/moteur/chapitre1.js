@@ -114,7 +114,7 @@ async function questions(){const Q=C.questions,a=J.ancienne();if(a){const f=C.fa
     c.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{g=+e.dataset.g;c.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('pris',x===e));bruit('clic',.4);maj()});c.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{f=e.dataset.f;c.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('pris',x===e));bruit('clic',.4);maj()});
     b.onclick=()=>{bruit('clic',.4);const n=nom();UI.fermer();r({prenom:n[0].toUpperCase()+n.slice(1),fille:!!g,familier:f})}})}
 return{C,S,Q,suite,connaitre,questions,promenade,
-  async debut(){for(const k in S)delete S[k];M.heros.visible=false;jouer(false);Object.assign(S,await questions());connaitre();await J.noir(true);$('#attente').hidden=false;await J.lieu('aurore');$('#attente').hidden=true;
+  async debut(){for(const k in S)delete S[k];if(M.heros)M.heros.visible=false;jouer(false);Object.assign(S,await questions());await J.decor();M.heros.visible=false;connaitre();await J.noir(true);$('#attente').hidden=false;await J.lieu('aurore');$('#attente').hidden=true;
     // la statue, au soleil couchant ; puis le noir
     M.aller('aurore');const e=M.e;M.heros.visible=false;e.soir=false;e.jour=1;M.cadrer({x:.6,y:-1.6,m:7},true);Sons.musique('titre');await attendre(150);M.cadrer({x:.6,y:.4,m:13});e.soir=true;await J.noir(false);const P=C.scenes.prologue;await UI.scene(P.slice(0,-1));document.body.classList.add('prologue');await J.noir(true);await UI.scene(P.slice(-1));document.body.classList.remove('prologue');e.soir=false;e.jour=1;M.heros.visible=true;await suite('matin')},
   async reprendre(){connaitre();if(S.etape=='fin')return fin();await suite(S.etape)}}}
