@@ -935,18 +935,18 @@
             50%       { box-shadow: 0 0 0 5px rgba(34,197,94,0.08); }
         }
 
-        /* Lien visité dans la modale */
-        .sub-item.item-visited {
-            opacity: 0.75;
+        /* État de chaque fiche dans la modale : verte = tout est réussi, orange = des questions
+           sont à revoir ; rien tant que la fiche n'est pas finie (voir etatItem) */
+        .sub-item.item-ok { opacity: 0.8; }
+        .etat-fiche {
+            margin-left: auto; flex-shrink: 0; white-space: nowrap;
+            font-size: 0.72rem; font-weight: 800; line-height: 1.5;
+            border-radius: 20px; padding: 1px 8px;
         }
-        .sub-item.item-visited::after {
-            content: '✓';
-            margin-left: auto;
-            font-size: 0.75rem;
-            font-weight: 900;
-            color: #22c55e;
-            flex-shrink: 0;
-        }
+        .etat-fiche.ok { color: #15803d; background: rgba(34,197,94,0.15); }
+        .etat-fiche.revoir { color: #b45309; background: rgba(245,158,11,0.18); }
+        [data-theme="dark"] .etat-fiche.ok { color: #4ade80; }
+        [data-theme="dark"] .etat-fiche.revoir { color: #fbbf24; }
 
         /* Bouton de catégorie complétée */
         .option-btn.category-done .btn-label::after {
@@ -959,6 +959,22 @@
             border-radius: 20px;
             padding: 1px 7px;
         }
+        .option-btn.category-revoir .btn-label::after {
+            content: '✓ à revoir';
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #b45309;
+            margin-left: 8px;
+            background: rgba(245,158,11,0.18);
+            border-radius: 20px;
+            padding: 1px 7px;
+        }
+        [data-theme="dark"] .option-btn.category-revoir .btn-label::after { color: #fbbf24; }
+        /* Rubrique ouverte : le bouton devient violet, les coches passent sur fond clair */
+        .option-btn.active.category-done .btn-label::after,
+        [data-theme="dark"] .option-btn.active.category-done .btn-label::after { color: #15803d; background: #dcfce7; }
+        .option-btn.active.category-revoir .btn-label::after,
+        [data-theme="dark"] .option-btn.active.category-revoir .btn-label::after { color: #9a3412; background: #ffedd5; }
 
         /* Barre de progression dans la modale */
         .modal-progress-bar-wrap {
@@ -2971,7 +2987,7 @@
     // ============================================
     (function() {
         if (location.search.includes('reset')) {
-            ['mathenlarge_progress','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_rang_acquis','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded','mathenlarge_deco','mathenlarge_anim'].forEach(k => localStorage.removeItem(k));
+            ['mathenlarge_progress','mathenlarge_fiches','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_rang_acquis','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded','mathenlarge_deco','mathenlarge_anim'].forEach(k => localStorage.removeItem(k));
             history.replaceState(null, '', location.pathname);
             const t = document.createElement('div');
             t.innerHTML = ic('trash') + ' Progression r\u00e9initialis\u00e9e !';
@@ -4162,9 +4178,9 @@
             if (filter === 'all') {
                 show = true;
             } else if (filter === 'completed') {
-                show = isChapComplete(chapKey);
+                show = isChapValide(chapKey);
             } else if (filter === 'partial') {
-                show = isChapPartial(chapKey) && !isChapComplete(chapKey);
+                show = isChapPartial(chapKey) && !isChapValide(chapKey);
             } else if (filter === 'none') {
                 show = !isChapPartial(chapKey);
             }
@@ -4217,6 +4233,8 @@
         renderXPWidget();
         initBubbleStates();
         checkAllBonusesOnLoad();
+        // Le chapitre est resté ouvert pendant que l'élève travaillait sur une fiche : ses coches ont pu changer
+        if (currentModalKey) { majEtatsFiches(currentModalKey); refreshModalProgress(currentModalKey); }
 
         // Traiter le temps passé sur le fichier précédent
         onReturnFromFile();
@@ -4657,6 +4675,45 @@
         return p[chapKey] || { lecon: [], exercices: [], exerciseurs: [] };
     }
 
+    // ---------- Coches : ce que l'élève a vraiment réussi ----------
+    // Ouvrir une fiche donne l'XP (isCatComplete), mais la coche verte se mérite : toutes les
+    // corrections de la fiche doivent être marquées « J'ai réussi ». corrections.js note l'état de
+    // chaque question dans mathenlarge_fiches : { "fiche.html": { n: 12, q: { cle: 1 réussie | 0 à revoir } } }
+    const FICHES_KEY = 'mathenlarge_fiches';
+    function loadFiches() {
+        try { return JSON.parse(localStorage.getItem(FICHES_KEY)) || {}; } catch { return {}; }
+    }
+    // Leçons, exerciseurs, Starters, Grande plongée et sujets de DM n'ont pas de correction à valider :
+    // les ouvrir suffit.
+    function aValider(cat, url) {
+        return cat === 'exercices' && !/lestarter|grande-plongee|-eleve\.html$/.test(normalizeUrl(url));
+    }
+    // { e: 'ok' | 'revoir' | '' (pas encore finie), t: texte affiché, aide: texte lu et infobulle }
+    function etatItem(cat, url, vu, fiches) {
+        const ok = { e: 'ok', t: '✓', aide: 'fait' }, rien = { e: '', t: '', aide: '' };
+        if (!aValider(cat, url)) return vu ? ok : rien;
+        const f = fiches[normalizeUrl(url)];
+        if (!f || !f.q) return rien;
+        if (!f.n) return vu ? ok : rien;                                  // rien à corriger dans cette fiche
+        const notes = Object.values(f.q), revoir = notes.filter(x => !x).length, reussies = notes.length - revoir;
+        if (revoir) return { e: 'revoir', t: '✓ à revoir', aide: revoir + ' question' + (revoir > 1 ? 's' : '') + ' à revoir' };
+        if (reussies >= f.n) return { e: 'ok', t: '✓', aide: 'tout est réussi' };
+        return rien;
+    }
+    // 'ok' : tout est validé ; 'revoir' : au moins une fiche a des questions à revoir ; '' sinon
+    function etatCat(chapKey, cat) {
+        const items = (dataChapitres[chapKey] || {})[cat] || [];
+        if (!items.length) return '';
+        const vus = (getVisited(chapKey)[cat] || []).map(normalizeUrl), fiches = loadFiches();
+        const etats = items.map(i => etatItem(cat, i.url, vus.includes(normalizeUrl(i.url)), fiches).e);
+        return etats.includes('revoir') ? 'revoir' : etats.every(e => e === 'ok') ? 'ok' : '';
+    }
+    function isChapValide(chapKey) {
+        const data = dataChapitres[chapKey] || {};
+        const cats = ['lecon','exercices','exerciseurs'].filter(c => (data[c] || []).length > 0);
+        return cats.length > 0 && cats.every(c => etatCat(chapKey, c) === 'ok');
+    }
+
     // Retourne true si tous les items d'une catégorie ont été visités
     function isCatComplete(chapKey, cat) {
         const expected = (dataChapitres[chapKey] || {})[cat] || [];
@@ -4683,6 +4740,9 @@
         const p = loadProgress();
         delete p[chapKey];
         saveProgress(p);
+        const f = loadFiches();
+        ((dataChapitres[chapKey] || {}).exercices || []).forEach(i => delete f[normalizeUrl(i.url)]);
+        try { localStorage.setItem(FICHES_KEY, JSON.stringify(f)); } catch {}
         const r = loadRewarded();
         Object.keys(r).filter(k => k.startsWith(chapKey + ':')).forEach(k => delete r[k]);
         saveRewarded(r);
@@ -4692,7 +4752,7 @@
     function updateBubbleState(btn) {
         const chapKey = btn.dataset.level + ':' + btn.dataset.chap;
         btn.classList.remove('bubble-partial', 'bubble-completed');
-        if (isChapComplete(chapKey)) {
+        if (isChapValide(chapKey)) {
             btn.classList.add('bubble-completed');
         } else if (isChapPartial(chapKey)) {
             btn.classList.add('bubble-partial');
@@ -4756,7 +4816,7 @@
             return s + (data[c] || []).filter(i => seen.includes(i.url)).length;
         }, 0);
         const pct = Math.round(done / total * 100);
-        const label = pct === 100 ? '✓ Tout vu !' : done + ' / ' + total + ' vus';
+        const label = pct === 100 ? (isChapValide(chapKey) ? '✓ Tout est réussi !' : 'Tout vu !') : done + ' / ' + total + ' vus';
         return '<div class="modal-progress-bar-wrap">' +
             '<div class="modal-progress-track"><div class="modal-progress-fill" style="width:' + pct + '%"></div></div>' +
             '<span>' + label + '</span>' +
@@ -4773,13 +4833,43 @@
         }
         ['lecon','exercices','exerciseurs'].forEach(cat => {
             const btn = document.getElementById('btn-' + cat);
-            if (btn) btn.classList.toggle('category-done', isCatComplete(chapKey, cat));
+            marquerCat(btn, chapKey, cat);
+        });
+    }
+
+    function marquerCat(btn, chapKey, cat) {
+        if (!btn) return;
+        const e = etatCat(chapKey, cat);
+        btn.classList.toggle('category-done', e === 'ok');
+        btn.classList.toggle('category-revoir', e === 'revoir');
+    }
+
+    // Coche de chaque ligne, d'après ce qui est noté au moment de l'appel
+    function majEtatsFiches(chapKey) {
+        const fiches = loadFiches(), visites = getVisited(chapKey);
+        ['lecon','exercices','exerciseurs'].forEach(cat => {
+            const liste = document.getElementById('list-' + cat);
+            if (!liste) return;
+            const vus = (visites[cat] || []).map(normalizeUrl);
+            liste.querySelectorAll('.sub-item').forEach(a => {
+                const url = a.getAttribute('href'), x = etatItem(cat, url, vus.includes(normalizeUrl(url)), fiches);
+                a.querySelectorAll('.etat-fiche').forEach(s => s.remove());
+                a.classList.toggle('item-ok', x.e === 'ok');
+                if (!x.e) return;
+                const s = document.createElement('span');
+                s.className = 'etat-fiche ' + x.e;
+                s.textContent = x.t;
+                s.title = x.aide.charAt(0).toUpperCase() + x.aide.slice(1);
+                s.setAttribute('role', 'img');
+                s.setAttribute('aria-label', '(' + x.aide + ')');
+                a.appendChild(s);
+            });
         });
     }
 
     function onResetProgress(chapKey) {
         resetChapProgress(chapKey);
-        document.querySelectorAll('.sub-item.item-visited').forEach(a => a.classList.remove('item-visited'));
+        majEtatsFiches(chapKey);
         refreshModalProgress(chapKey);
         const niv = chapKey.split(':')[0];
         const chap = chapKey.split(':').slice(1).join(':');
@@ -4823,7 +4913,7 @@
 
             ['lecon','exercices','exerciseurs'].forEach(cat => {
                 const btn = document.getElementById('btn-' + cat);
-                if (btn) btn.classList.toggle('category-done', isCatComplete(key, cat));
+                marquerCat(btn, key, cat);
             });
 
             const resetBtn = document.getElementById('progressResetBtn');
@@ -4910,7 +5000,6 @@
             c.appendChild(span);
             return;
         }
-        const seen = getVisited(chapKey)[id] || [];
         let groupeCourant = null;
         items.forEach(item => {
             // Intertitre de catégorie (ex. « Session 2026 » dans le Brevet) : champ facultatif g
@@ -4923,7 +5012,7 @@
             }
             const a = document.createElement('a');
             a.href = item.url;
-            a.className = 'sub-item' + (seen.includes(item.url) ? ' item-visited' : '');
+            a.className = 'sub-item';
             a.textContent = item.n;
             a.addEventListener('click', (e) => {
                 if (!chapKey) return;
@@ -4947,6 +5036,7 @@
             });
             c.appendChild(a);
         });
+        if (chapKey) majEtatsFiches(chapKey);
     }
 
     function toggleSubList(id) {
