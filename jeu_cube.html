@@ -6,6 +6,8 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="son-au-lancement.js"></script>
+<script src="musique-ateliers/musique.js" data-atelier="cube"></script>
 <title>Le Cube — casse-tête 3D : libre, guidé, en rythme | mathenlarge</title>
 <meta name="description" content="Un cube 3×3×3 en 3D, façon Rubik's Cube : tutoriel, mode libre (glisse ton doigt sur une case), mode guidé (la méthode pas à pas), mode rythme, défi du jour, entraînements, analyse de tes parties, succès et apparences à débloquer.">
 <meta name="theme-color" content="#15122e">
@@ -187,6 +189,8 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.0
 .barre::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--g),var(--d),var(--h),var(--b),var(--g));opacity:.75}
 .rond{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--trait);background:var(--verre2);flex:0 0 auto}
 .rond svg{width:20px;height:20px}
+.btmusique{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + 50px);top:14px}
+.btmusique.musique-coupee{opacity:.55}
 .rond:hover{background:rgba(255,255,255,.12)}
 .rond[aria-pressed="false"]{opacity:.45}
 .onglets{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
@@ -455,6 +459,7 @@ details.etape .contenu b{color:var(--texte)}
     padding:10px calc(62px + env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
   .retour-site{position:absolute;left:max(14px,env(safe-area-inset-left));top:10px;z-index:1}
   .engrenage{top:10px}
+  .btmusique{top:56px;right:max(14px,env(safe-area-inset-right))}
   .accueil .hero{grid-area:1/1/4/2;width:min(100%,calc(100dvh - 130px));margin:38px 0 52px;align-self:end}
   .accueil h1{grid-area:1/1/4/2;align-self:end;font-size:clamp(1.9rem,11vh,2.8rem);margin:0}
   .accroche{display:none}
@@ -484,6 +489,7 @@ details.etape .contenu b{color:var(--texte)}
 <!-- ═════ ACCUEIL : les trois modes ═════ -->
 <section class="accueil" id="accueil">
   <a class="retour-site" href="index.html">← mathenlarge</a>
+  <button class="rond btmusique" type="button" data-musique></button>
   <button class="rond engrenage" id="btReglages" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   <div class="hero"><canvas id="cvAccueil" aria-hidden="true"></canvas></div>
   <h1>Le Cube</h1>
@@ -1898,8 +1904,8 @@ function majHud(){ var h='';
   Panache.maj(); }
 
 /* ── navigation entre l'accueil et les trois modes ── */
-function entrerRythme(){ vue.couche=null; Rythme.sauve=copie(vue.etat); Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; vue.indice=null; Rythme.etat='menu'; Rythme.menu(); $('pisteCadre').hidden=true; jeu.dataset.joue=''; }
-function sortirRythme(){ Rythme.quitter(); if(Rythme.sauve){ vue.etat=Rythme.sauve; Rythme.sauve=null; } }
+function entrerRythme(){ vue.couche=null; Rythme.sauve=copie(vue.etat); Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; vue.indice=null; Rythme.etat='menu'; if(window.mlMusique) mlMusique.suspendre(true); Rythme.menu(); $('pisteCadre').hidden=true; jeu.dataset.joue=''; }
+function sortirRythme(){ Rythme.quitter(); if(window.mlMusique) mlMusique.suspendre(false); if(Rythme.sauve){ vue.etat=Rythme.sauve; Rythme.sauve=null; } }
 function ouvrir(m){ Son.init(); if(bloque&&m!==mode) return;
   if(Hors.type&&m!==mode) Hors.quitte();
   if(enJeu&&mode==='rythme'&&m!=='rythme') sortirRythme();
@@ -1919,7 +1925,8 @@ $('btNeuf').addEventListener('click',remettreANeuf);
 $('btAide').addEventListener('click',function(){ ouvrir('guide'); });
 function majFx(){ Plus.regle(); jeu.dataset.calme=Fx.calme?'oui':''; $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
 $('btFx').addEventListener('click',function(){ Fx.calme=!Fx.calme; memo.calme=Fx.calme; sauver(); majFx(); bulle(Fx.calme?'Effets calmes':'Effets à fond !',1300); });
-function majSon(){ $('btSon').innerHTML=Son.muet?ICONE_MUET:ICONE_SON; $('btSon').setAttribute('aria-label',Son.muet?'Remettre le son':'Couper le son'); }
+function majSon(){ if(window.mlMusique) mlMusique.muet(Son.muet,function(){ Son.init(); Son.couper(false); memo.muet=false; sauver(); majSon(); });
+   $('btSon').innerHTML=Son.muet?ICONE_MUET:ICONE_SON; $('btSon').setAttribute('aria-label',Son.muet?'Remettre le son':'Couper le son'); }
 $('btSon').addEventListener('click',function(){ Son.init(); Son.couper(!Son.muet); memo.muet=Son.muet; sauver(); majSon(); });
 
 /* ══════════════════════════════════════════════════════════════
@@ -2321,6 +2328,7 @@ var Feuille={ id:null, retour:null,
     $('demoTxt').innerHTML=typo('<b>'+PEAU.nom+'</b><br>Voici ton cube avec cette apparence.'); return h+'</div>'; },
   f_reglages:function(){ var h='';
     h+=reglage('Son','Musique et bruitages.',choix('son',[['oui','Activé'],['non','Coupé']],Son.muet?'non':'oui'));
+    if(window.mlMusique) h+=reglage('Musique d\'ambiance','Elle se tait toute seule en mode rythme.',choix('musique',[['oui','Activée'],['non','Coupée']],mlMusique.active()?'oui':'non'));
     h+=reglage('Effets visuels','« Calmes » retire les secousses, les flashs et les rayons.',choix('fx',[['fond','À fond'],['calme','Calmes']],Fx.calme?'calme':'fond'));
     h+=reglage('Vitesse des gestes','La vitesse à laquelle le cube tourne en modes libre et guidé.',choix('vitesse',[['lente','Lente'],['normale','Normale'],['rapide','Rapide']],REGL.vitesse));
     h+=reglage('Glisser sur une case','Ce que fait ton doigt quand il glisse sur le cube. À côté du cube, ou avec un deuxième doigt, il fait toujours pivoter le cube entier.',choix('glisse',[['rangee','Tourne la rangée'],['vue','Pivote la vue']],REGL.glisse));
@@ -2367,7 +2375,7 @@ $('feuilleCorps').addEventListener('click',function(e){ var b=e.target.closest('
   else if(d.reflexe!=null){ Reflexe.lance(d.reflexe?[d.reflexe]:[]); }
   else if(d.p){ x=PEAUX.filter(function(P){ return P.id===d.p; })[0]; if(x&&peauLibre(x)){ PEAU=x; memo.peau=x.id; sauver(); Son.tic(); demo.punch=.8; Feuille.rendu(); } }
   else if(b.parentNode.dataset.r){ var r=b.parentNode.dataset.r, v=d.v;
-    if(r==='son'){ Son.couper(v==='non'); memo.muet=Son.muet; majSon(); } else if(r==='fx'){ Fx.calme=v==='calme'; memo.calme=Fx.calme; majFx(); }
+    if(r==='son'){ Son.couper(v==='non'); memo.muet=Son.muet; majSon(); } else if(r==='musique') mlMusique.choisir(v==='oui'); else if(r==='fx'){ Fx.calme=v==='calme'; memo.calme=Fx.calme; majFx(); }
     else if(r==='vitesse') REGL.vitesse=v; else if(r==='echec') REGL.echec=v; else if(r==='glisse') REGL.glisse=v; else if(r==='reperes') REGL.reperes=v==='oui'; else if(r==='vib'){ REGL.vib=v==='oui'; vibre(20); }
     sauver(); Son.tic(); Feuille.rendu(); }
   else if(d.touche){ Touches.attend=Touches.attend===d.touche?null:d.touche; Touches.msg=''; b.blur(); Touches.peint(); }

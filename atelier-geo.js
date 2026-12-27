@@ -956,7 +956,7 @@ function buildDOM(){
   const root=document.createElement('div');
   root.innerHTML=`
 <section id="home">
-  <div class="hm-top"><div class="hm-top-in">${brand}<nav class="hm-nav" aria-label="Navigation"><a class="home-link" href="${HUB}"><span aria-hidden="true">📐</span> Ateliers</a><a class="home-link" href="index.html"><span aria-hidden="true">🏠</span> Accueil<span class="hl-x"> du site</span></a></nav></div></div>
+  <div class="hm-top"><div class="hm-top-in">${brand}<nav class="hm-nav" aria-label="Navigation"><button class="home-link bt-musique" type="button" data-musique></button><a class="home-link" href="${HUB}"><span aria-hidden="true">📐</span> Ateliers</a><a class="home-link" href="index.html"><span aria-hidden="true">🏠</span> Accueil<span class="hl-x"> du site</span></a></nav></div></div>
   <div class="hm-wrap">
     <div class="hero">
       <svg class="hero-pic" viewBox="0 0 200 150" aria-hidden="true">${CFG.heroSVG||''}</svg>
@@ -985,6 +985,7 @@ function buildDOM(){
     <div class="tb-title"><span class="k" id="tbK">Niveau 1</span><b id="tbT"></b></div>
     <div class="pills" id="pills"></div>
     <div class="tb-right">
+      <button class="nav-b nb-musique" type="button" data-musique="Musique"></button>
       <button class="nav-b tuto-nb" id="bTuto" title="Tuto guidé"><span class="e" aria-hidden="true">🎓</span><span class="l">Tuto</span></button>
       <button class="nav-b" id="bNew" title="Nouvel exercice (même niveau)"></button>
       <a class="nav-b" href="${HUB}" title="Tous les ateliers de géométrie"><span class="e" aria-hidden="true">📐</span><span class="l">Ateliers</span></a>
@@ -996,6 +997,7 @@ function buildDOM(){
         <g id="world"><g id="lPaper"></g><g id="lFill"></g><g id="lGiven"></g><g id="lStudent"></g><g id="lMarks"></g><g id="lHint"></g><g id="lTuto"></g><g id="lCorr"></g><g id="lInstr"></g><g id="lOver"></g></g>
       </svg>
       <div class="zoom">
+        <button class="z-musique" type="button" data-musique></button>
         <button id="zIn" title="Zoomer" aria-label="Zoomer"></button>
         <button id="zOut" title="Dézoomer" aria-label="Dézoomer"></button>
         <button id="zFit" title="Recentrer" aria-label="Recentrer"></button>
@@ -1049,6 +1051,7 @@ function buildUI(){
   $('#bVal').onclick=validate;$('#bHint').onclick=hint;$('#bUndo').onclick=undo;$('#bClear').onclick=clearAll;$('#bCorr').onclick=showCorrection;
   $('#bHow').onclick=()=>openHelp();
   if(QM)$('#cK').insertAdjacentHTML('beforebegin',`<a class="q-tag hidden" id="qTag" href="${QUETE}#c${QM.ch}" title="Retour à la quête">📜 Quête · chapitre ${QM.ch}</a>`);
+  if(window.mlMusique)document.querySelectorAll('[data-musique]').forEach(b=>mlMusique.lier(b));else document.querySelectorAll('[data-musique]').forEach(b=>b.remove());
   if(CFG.tuto){$('#bTutoH').onclick=startTuto;$('#bTuto').onclick=startTuto;}else $('#bTuto').remove();
   $('#pills').innerHTML=CFG.levels.map((l,i)=>`<button class="pill" data-lv="${i+1}" title="${l.name}">${l.free?'Libre':'N'+(i+1)}</button>`).join('');
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.level=+b.dataset.lv;newExercise();});
