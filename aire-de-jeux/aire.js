@@ -53,7 +53,7 @@ function Aire(opt){
   /* ── la loupe : la pièce qui vient d'être posée, vue de près ── */
   function loupe(el, n){
     const z = P.zones[n], L = el.clientWidth, H = el.clientHeight, m = 1.3, r = P.h/P.l;
-    const l = Math.max(L, Math.min(P.l*.8, L/(z[2]/100*m), H/(z[3]/100*m*r))), h = l*r, borne = (x, taille, cadre) => Math.min(0, Math.max(cadre-taille, x));
+    const l = Math.max(L, H/r, Math.min(P.l*.8, L/(z[2]/100*m), H/(z[3]/100*m*r))), h = l*r, borne = (x, taille, cadre) => Math.min(0, Math.max(cadre-taille, x));
     const i = new Image(); i.alt = ''; i.src = image(n); i.style.cssText = `width:${l}px;height:${h}px;left:${borne(L/2-(z[0]+z[2]/2)/100*l, l, L)}px;top:${borne(H/2-(z[1]+z[3]/2)/100*h, h, H)}px`; el.append(i);
   }
 
@@ -119,7 +119,7 @@ function Aire(opt){
         + tube(A, B, '#2f7fe0') + tube(A, C, '#2f7fe0') + tube(M, N, egal ? '#3fc47a' : '#ffc531', 9)
         + [A,B,C,M,N].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#1d2a33"/>`).join('')
         + texte(A[0]-6, A[1]-22, 'A') + texte(B[0]-22, B[1]-4, 'B') + texte(C[0]+22, C[1]-4, 'C') + texte(M[0]-22, M[1]-2, 'M') + texte(N[0]+20, N[1]-12, 'N')
-        + texte(24, 110, 'AM = 8 dm', 16, '#1565c0', 'start') + texte(24, 132, 'AB = 20 dm', 16, '#1565c0', 'start')
+        + texte(12, 38, 'AM = 8 dm', 16, '#1565c0', 'start') + texte(12, 60, 'AB = 20 dm', 16, '#1565c0', 'start')
         + texte(416, 96, `AN = ${an} dm`, 16, '#1565c0', 'end') + texte(416, 118, 'AC = 30 dm', 16, '#1565c0', 'end');
       $('#valAN').textContent = an+' dm'; $('#moins').disabled = an<=10; $('#plus').disabled = an>=14;
       const kt = v => vg(v).replace(',','{,}');

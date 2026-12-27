@@ -78,6 +78,8 @@ DOSSIERS_EXCLUS = {
     'ville-grise/atelier',
     # Le parc d'attractions (4ème, calcul littéral partie 2) : les images et les scripts, pas l'atelier 3D.
     'parc-attractions/atelier',
+    # Le chantier de l'aire de jeux (3ème, réciproque de Thalès) : les images et les scripts, pas l'atelier 3D.
+    'aire-de-jeux/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
