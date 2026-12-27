@@ -8,7 +8,7 @@
   let part = 0, total = 1, longueur = 0, minuterie;
   function trace(){
     const Z = zone.getBoundingClientRect(), W = Z.width, r = e => { const b = e.getBoundingClientRect(); return {g:b.left-Z.left, d:b.right-Z.left, h:b.top-Z.top, b:b.bottom-Z.top}; };
-    const C = $$('.manoeuvre .carte').map(r), B = r($('#borne')), L = r($('#lance')), petit = W<760, m = petit ? 7 : 34;
+    const C = $$('.manoeuvre .carte').filter(e => e.offsetHeight).map(r), B = r($('#borne')), L = r($('#lance')), petit = W<760, m = petit ? 7 : 34;
     const P = [[B.g+(B.d-B.g)*.5, B.b-8]]; let cote = 1;             // 1 : à droite, 0 : à gauche
     P.push([P[0][0], (P[0][1]+C[0].h)/2+4], [W-m, (P[0][1]+C[0].h)/2+4]);
     C.forEach((c, i) => { const x = cote ? W-m : m, y = i<C.length-1 ? (c.b+C[i+1].h)/2 : c.b+(petit ? 14 : 26); P.push([x, y]); cote = 1-cote; P.push([cote ? W-m : m, y]); });

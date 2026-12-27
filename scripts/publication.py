@@ -90,6 +90,8 @@ DOSSIERS_EXCLUS = {
     'atelier-papier/atelier',
     # Le plateau télé (4ème, probabilités) : l'image et les scripts, pas l'atelier 3D.
     'plateau-tele/atelier',
+    # Le jardin partagé (3ème, fractions) : les images et les scripts, pas l'atelier 3D.
+    'jardin-partage/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',

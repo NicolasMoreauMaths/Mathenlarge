@@ -15,6 +15,17 @@
    • Arrivée depuis « Retravailler » (adresse en #cq-q1-1) : la question
      est montrée, avec une phrase qui dit quoi faire.
 
+   • « Masquer les visuels »  pour l'élève qui veut seulement faire ses exercices.
+     <body data-visuels="#ciel,.piece"> donne la liste des décors à cacher (jamais
+     une figure utile à l'énoncé) ; le bouton se place avant l'exercice 1. Une fois masqués : plus de décor, plus d'animation, la correction
+     reste ouverte et la page ne défile plus toute seule. Le choix est retenu et
+     vaut pour toutes les fiches (localStorage mel_visuels). Une fois réaffiché, le
+     décor montre toutes les réussites. La classe .sans-visuels sur <body> sert à
+     la mise en page de chaque thème.
+
+   • « Ce qu'il faut savoir »  la première section avant l'exercice 1 est repliée à
+     l'ouverture de la page ; un bouton la déplie. Elle est toujours imprimée.
+
    Dans la page : <body data-cq="non">, puis avant le script de la fiche
    <script src="fiche-theme.js"></script> et, en fin de page,
    <script src="corrections.js" defer></script> (pour la mémoire commune).
@@ -59,7 +70,49 @@ function vise() {
 document.head.insertAdjacentHTML('beforeend', '<style>@media print{.refais{display:none!important}}html.mel-print .refais{display:none!important}</style>');
 addEventListener('load', vise); addEventListener('hashchange', vise);
 
+/* ── Les boutons placés avant l'exercice 1 ── */
+const ex1 = document.getElementById('ex1');
+const savoir = ex1 && [...document.querySelectorAll('.savoir,.rappel,.rappel2,section')].find(s => s !== ex1 && !s.contains(ex1) && !s.closest('.decor') && ex1.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING);
+function ajouteBouton(b) {
+  let z = document.querySelector('.outils-fiche');
+  if (!z) {
+    z = document.createElement('div'); z.className = 'outils-fiche';
+    const toit = savoir.closest('.batiment') && document.querySelector('.entete');   // la caserne : pas de bouton entre le toit et l'étage
+    if (toit) toit.append(z); else savoir.before(z);
+    document.head.insertAdjacentHTML('beforeend', `<style>.outils-fiche{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.4rem;position:relative;z-index:2}.entete>.outils-fiche{margin:1.4rem 0 0}
+      .outils-fiche button{font-family:inherit;font-size:1rem;font-weight:700;line-height:1.3;min-height:44px;padding:.5rem 1rem;border-radius:9px;border:2px solid #1c2b45;background:#fff;color:#1c2b45;cursor:pointer}
+      .outils-fiche button:hover{background:#e9eef7}@media(max-width:480px){.outils-fiche{gap:.45rem}.outils-fiche button{font-size:.88rem;padding:.5rem .6rem;white-space:nowrap}}@media screen{.savoir-replie{display:none!important}}@media print{.outils-fiche{display:none!important}}</style>`);
+  }
+  b.type = 'button'; z.append(b);
+}
+/* « Ce qu'il faut savoir » : replié au départ, l'élève le déplie s'il en a besoin */
+if (savoir) {
+  const b = document.createElement('button'), regle = plie => {
+    savoir.classList.toggle('savoir-replie', plie); b.setAttribute('aria-expanded', !plie);
+    b.textContent = plie ? 'Voir ce qu\'il faut savoir' : 'Masquer le rappel'; dispatchEvent(new Event('resize'));
+  };
+  ajouteBouton(b); regle(true);
+  b.addEventListener('click', () => regle(!savoir.classList.contains('savoir-replie')));
+}
+/* Masquer ou afficher les visuels */
+const masques = () => document.body.classList.contains('sans-visuels');
+(function () {
+  const liste = document.body.dataset.visuels; if (!liste) return;
+  const CLE = 'mel_visuels', lit = () => { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
+  document.head.insertAdjacentHTML('beforeend', `<style>.sans-visuels :is(${liste},.piece){display:none!important}</style>`);
+  document.body.classList.toggle('sans-visuels', lit() === 'non');
+  const b = document.createElement('button'), dit = () => { b.textContent = masques() ? 'Afficher les visuels' : 'Masquer les visuels'; };
+  ajouteBouton(b); dit(); b.className = 'b-visuels';
+  b.addEventListener('click', () => {
+    const cache = !masques(); try { localStorage.setItem(CLE, cache ? 'non' : 'oui'); } catch (e) {}
+    if (!cache && lit() === 'oui') return location.reload();   // le décor se redessine avec toutes les réussites
+    const y = b.getBoundingClientRect().top; document.body.classList.toggle('sans-visuels', cache); dit();
+    scrollBy({top: b.getBoundingClientRect().top - y, behavior: 'instant'}); dispatchEvent(new Event('resize'));   // le bouton reste sous le doigt
+  });
+})();
+
 function releve(q, fin) {
+  if (masques()) return;                                   // la correction reste ouverte et rien ne bouge
   const c = q.querySelector('.correction'), html = document.documentElement, bouton = q.querySelector('.b-corr');
   if (!c || c.dataset.releve || !c.offsetHeight) return;
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
