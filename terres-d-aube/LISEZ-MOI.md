@@ -418,3 +418,4 @@ Un habitant les propose une fois son premier défi réussi. Les records et les �
 - Après une erreur, les nombres changent : répondre au hasard ne sert à rien. On gagne surtout en progressant ; refaire un pré ou une piste déjà réussis rapporte très peu.
 - Pour essayer : `?direct&zone=village&etape=30&jour=1&familier=flotin&vars=defi_peche:1,defi_oeufs:1`.
 
+**Le décor du titre avant le chargement** : `images/titre.webp`, une photo du titre prise dans le jeu à 1890 × 810, sans les personnages. Elle s'affiche dès l'ouverture puis se fond dans le vrai décor. Si le lieu ou le cadrage du titre change, il faut la refaire.

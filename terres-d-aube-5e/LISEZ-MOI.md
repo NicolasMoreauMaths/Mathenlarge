@@ -41,3 +41,5 @@ Chapitre 1, « L'anniversaire » (une demi-heure), chapitre 2, « Même adresse 
 - `peintures/` : les lieux. Les fichiers en `_l` sont pour les téléphones, `donnees` dit ce qui cache les personnages.
 - `outils/` : fabrication des images (Blender) et parcours automatiques ; `/atelier` y désigne le dossier de travail. `outils/verifier.py` contrôle les maths des deux scènes, `outils/essais/e5_tirages.mjs` celles du chapitre 1, `outils/essais/e5_fil.mjs` joue les chapitres 1 et 2 tout seul.
 - Sources et licences : `CREDITS.md`.
+
+**Le décor du titre avant le chargement** : `images/titre.webp`, une photo du titre prise dans le jeu à 1890 × 810, sans les personnages. Elle s'affiche dès l'ouverture puis se fond dans le vrai décor. Si le lieu ou le cadrage du titre change, il faut la refaire.
