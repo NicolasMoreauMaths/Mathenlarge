@@ -27,7 +27,7 @@ npm run check                  # validation + typage + tests
 | `upgrades.json` | améliorations et agrandissements (terrasse, grande salle) |
 | `staff.json` | employés : poste, salaire, effets de chaque niveau, tâche qu'ils savent faire seuls |
 | `story.json` | rencontres : personnages, fils rouges, scènes, choix, conséquences et fins |
-| `decor.json` | nom du café, sols, murs, comptoirs, mobilier (gratuits) et objets : prix (`price`) et bonus permanent (`effects`) |
+| `decor.json` | nom du café, sols, murs, comptoirs, mobilier (gratuits) et objets : prix (`price`) et bonus permanents (`effect`, `more_effects`) |
 | `radio.json` | stations : nom, style, fichier de `sons/radio/`, crédit |
 | `events.json` | évènements (météo, pannes, pénurie…) |
 | `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications. `calculator: false` : calcul mental ou posé, sans calculatrice |
@@ -58,6 +58,14 @@ un kiosque fini vaut pour le premier café choisi, ensuite chaque histoire a le 
 Un objet se paie avec la caisse, une seule fois, et sert dans tous les cafés (`cafe.owned`). Son bonus compte tant qu'il est installé
 (`cafe.items`, recopié dans `run.decor`), jamais au kiosque. Le coût est compté comme des travaux dans le bénéfice net.
 
+- **Prix** : `price` est réglé pour le café du quartier ; ailleurs, il est multiplié par `decor_price_percent` (scénario). Acheté tôt, un objet se
+  rembourse en 4 à 7 jours environ. Un seul objet livré par matin (`rules.decor.per_day`) : le choix est l'ordre d'achat.
+- **À l'écran** : une estimation par jour (`decorEstimate`), jamais le nombre de jours pour se rembourser : c'est la question posée à l'élève.
+- **Fiche** : `run.decor_log` note chaque soir ce qu'un objet a coûté et rapporté (ce que la journée aurait rapporté de moins sans lui).
+- **Rang** : le gain net de la déco compte jusqu'à `rules.decor.rank_cap_percent` % du bénéfice demandé pour le S. L'argent, lui, reste en caisse.
+
+## Le chemin de chaque café
+
 Chaque café ouvre ensuite sa carte et ses outils par étapes (`path.steps`) : un objectif (`goal`) à atteindre, puis une récompense
 (`reward` : articles, outils, clients). Au plus tard à `latest_day`, la tante l'ouvre quand même : personne ne reste bloqué. Outils :
 `pantry`, `price`, `news`, `forecast`, `rates`, `break_even`, `reputation`, `promo`, `decor`, `shop`, `ledger`, `team`.
@@ -73,7 +81,7 @@ Une partie commencée avant l'arrivée du chemin garde tout ouvert, avec les rè
 - **File** : chaque créneau dure un temps donné ; quand le temps de préparation le dépasse (plus
   `patience_minutes`), les clients suivants repartent.
 - **Bénéfice du jour** = ventes − ingrédients utilisés − ingrédients jetés − coûts fixes − salaires + pourboires.
-- **Bénéfice net du scénario** (celui du rang) = bénéfices des journées + primes d'audit − travaux et formations ± rencontres.
+- **Bénéfice net du scénario** = bénéfices des journées + primes d'audit − travaux, formations et déco ± rencontres. Pour le rang, le gain de la déco est plafonné.
 - **Article manquant** : le client en choisit un autre une fois sur deux (`switch_percent`), sinon il repart.
 - **Remise, prix en ,90** : l'article attire un peu plus, à hauteur de sa popularité.
 - **Taux de marge** = marge ÷ prix de **vente** (et non ÷ coût d'achat), pour rester entre 0 et 100 %.

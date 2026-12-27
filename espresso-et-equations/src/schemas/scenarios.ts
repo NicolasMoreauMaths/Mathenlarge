@@ -38,6 +38,8 @@ export const Path = z.strictObject({
 export type Path = z.infer<typeof Path>;
 
 export const Scenario = z.strictObject({
+  /** le prix des objets de déco dans ce café, en pourcentage de decor.json : un grand café demande un plus grand modèle, qui rapporte plus */
+  decor_price_percent: PosInt.default(100),
   version: z.literal(1),
   id: Id,
   level: Level,

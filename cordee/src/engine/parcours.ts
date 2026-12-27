@@ -61,7 +61,7 @@ export function moduleParcours({ contenu, gabarit }: Contexte) {
     const base = numero < NB_ETAPES ? o[numero]! : o[NB_ETAPES - 1]! * Math.pow(parcours.sansFin.facteur, numero - NB_ETAPES + 1);
     const rival = rivalDe(run, numero), meteo = meteoDe(run, numero);
     const regles = rival ? RIVAUX[rival]?.regles : meteo ? METEOS[meteo]?.regles : null;
-    return arrondir(base * DIFFICULTES[run.difficulte]!.objectifX * (regles?.objectifX ?? 1));
+    return arrondir(base * DIFFICULTES[run.difficulte]!.objectifX * (run.facteur ?? 1) * (regles?.objectifX ?? 1));
   }
 
   function carte(run: Partie, uid: number): Carte | null { return run.paquet.find((c) => c.uid === uid) ?? null; }

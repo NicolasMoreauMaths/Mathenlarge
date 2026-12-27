@@ -21,7 +21,7 @@ export function fichiersDemandes({ decors, effets, audio, dessins, reglages, pro
   for (const f of [decors.cartes.dos, ...decors.cartes.familles.map((x) => x.id)]) image(`cartes/${f}`, "decors.json");
   for (const f of Object.values(decors.table)) image(`table/${f}`, "decors.json");
   for (const f of effets.images) image(`effets/${f}`, "effets.json");
-  for (const t of progression.passeport.tampons) for (const taille of ["", "-grand"]) image(`tampons/jour-${t.id}${taille}`, "progression.json");
+  for (const t of [...progression.passeport.tampons, ...progression.passeport.anciens]) for (const taille of ["", "-grand"]) image(`tampons/jour-${t.id}${taille}`, "progression.json");
   for (const p of progression.passeport.paliers) image(`tampons/palier-${p.id}`, "progression.json");
   for (const f of [...audio.bruitages.flatMap((b) => b.fichiers), ...audio.musiques.map((m) => m.fichier)]) demandes.set(`${audio.dossier}/${f}`, "audio.json");
   return demandes;

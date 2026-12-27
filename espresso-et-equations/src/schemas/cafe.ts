@@ -4,9 +4,9 @@ import { Id, PosEuros, Text } from "./common.ts";
 import { Effect } from "./upgrades.ts";
 
 const Option = z.strictObject({ id: Id, name: Text.max(30) });
-/** Un objet : son prix (payé une fois, avec la caisse du café ouvert), et le bonus qu'il apporte tant qu'il est installé, dans tous les cafés.
+/** Un objet : son prix dans le premier café (payé une fois, avec la caisse du café ouvert ; ailleurs, voir decor_price_percent dans le scénario), et le bonus qu'il apporte tant qu'il est installé, dans tous les cafés.
     because : pourquoi cet objet a cet effet, en quelques mots. Avant les prix, un objet était offert (legacy_free) ou donné par un succès (legacy_unlock_id) : ceux qui l'avaient le gardent. */
-const Item = Option.extend({ text: Text.max(120), price: PosEuros, effect: Effect, because: Text.max(90), legacy_free: z.boolean().default(false), legacy_unlock_id: Id.nullable().default(null) });
+const Item = Option.extend({ text: Text.max(120), price: PosEuros, effect: Effect, /** les autres bonus, s'il y en a */ more_effects: z.array(Effect).default([]), because: Text.max(90), legacy_free: z.boolean().default(false), legacy_unlock_id: Id.nullable().default(null) });
 export type DecorItem = z.infer<typeof Item>;
 export const DecorFile = z.strictObject({
   version: z.literal(1),

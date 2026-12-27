@@ -90,6 +90,8 @@ export const RunState = z.strictObject({
   staff: z.array(z.strictObject({ id: Id, level: PosInt })).default([]),
   /** les objets de décoration installés, dont le bonus compte dans ce café : recopiés de la sauvegarde (cafe.items) à chaque ouverture, vides au kiosque */
   decor: z.array(Id).default([]),
+  /** la fiche de chaque objet installé dans cette partie : ce qu'il a coûté ici (0 s'il était déjà à toi), ses jours de service, ce qu'il a rapporté, et les points de réputation qu'on lui doit */
+  decor_log: z.record(Id, z.strictObject({ cost: Num, days: NonNegInt, gain: Num, points: Num })).default({}),
   automation: z.strictObject({ orders: z.boolean(), safety_percent: PosInt }).default({ orders: true, safety_percent: 110 }),
   /** les comptes de la gérante, à vérifier avant de lui rendre les clés */
   accounts: z.strictObject({ from: PosInt, to: PosInt, tries: NonNegInt }).nullable().default(null),

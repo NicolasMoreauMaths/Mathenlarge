@@ -94,7 +94,7 @@ export function validateContent(raw: RawContent): { content: Content | null; she
   for (const x of decor.items) {
     const error = report("error", "decor.json");
     if (x.legacy_unlock_id) known(achievementById, x.legacy_unlock_id, "succès", error, x.id);
-    if (Math.sign(x.effect.value) !== GOOD_SIGN[x.effect.type]) error(x.id, `${x.effect.type} ${x.effect.value} serait une dégradation`);
+    for (const e of [x.effect, ...x.more_effects]) if (Math.sign(e.value) !== GOOD_SIGN[e.type]) error(x.id, `${e.type} ${e.value} serait une dégradation`);
     if (!x.price) error(x.id, "un objet a un prix");
   }
   { // Équipe

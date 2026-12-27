@@ -42,7 +42,8 @@ export function createDialogs(app: App) {
     if (sc.prologue) return void open("etoile", "Tes objectifs", [h("p", { class: "mission" }, sc.mission), unit]);
     open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), unit, h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
       h("table", { class: "goals" }, h("thead", null, h("tr", null, ["Rang", "Bénéfice net", "Clients servis", "Gaspillage"].map((x) => h("th", { scope: "col" }, x)))), h("tbody", null, rankGoals(engine, run).map((g) => h("tr", null, h("th", { scope: "row" }, pic(`rang-${g.rank}`, "", `Rang ${g.rank}`)), ok(`${eur(g.profit)} ou plus`, g.profitOk), ok(`${percent(g.satisfaction)} ou plus`, run.history.length > 0 && g.satisfactionOk), ok(`${percent(g.waste)} ou moins`, run.history.length > 0 && g.wasteOk))))),
-      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux et des formations, plus les primes d'audit et l'argent des rencontres.")]);
+      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux, des formations et de la déco, plus les primes d'audit et l'argent des rencontres."),
+      h("p", { class: "quiet" }, `Pour le rang, ce que ta déco a rapporté en plus de son prix compte jusqu'à ${eur(engine.summarize(run).decorCap)}. Le reste est à toi, mais le rang juge ta façon de tenir le café.`)]);
   }
   function confirm(title: string, text: string, yes: string, act: () => void, no = "Annuler") {
     const d = open("alerte", title, [h("p", null, text), h("div", { class: "row" }, h("button", { type: "button", class: `btn ${no === "Annuler" ? "creme" : "vert"}`, "data-dialog": "no", on: { click: () => d.close() } }, no), h("button", { type: "button", class: "btn brique", on: { click: () => { document.querySelectorAll("dialog").forEach((x) => x.close()); act(); } } }, yes))], "small");

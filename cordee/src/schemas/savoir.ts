@@ -43,16 +43,22 @@ export const Progression = z.strictObject({
   }),
   categoriesSucces: z.array(z.strictObject({ id: Id, nom: Texte, icone: Id })),
   passeport: z.strictObject({
+    mentions: z.array(z.strictObject({
+      id: Id, nom: Texte, desc: TexteATrous.describe("ce qu'il faut faire"), si: Formule.describe("avec : indices questions bonnes cordees parfaites retours"),
+      valeur: TexteATrous.describe("ce que l'élève a fait, affiché au sommet"),
+    })).min(1).describe("la qualité de l'ascension : chaque mention ajoute une étoile au tampon"),
     tampons: z.array(z.strictObject({
-      id: Id.describe("aussi le nom des images : images/tampons/jour-<id>.webp et jour-<id>-grand.webp"), etapes: EntierPositif.describe("étapes du défi du jour à franchir pour mériter ce tampon"),
+      id: Id.describe("aussi le nom des images : images/tampons/jour-<id>.webp et jour-<id>-grand.webp"), mentions: EntierNaturel.describe("mentions qu'il faut au sommet pour mériter ce tampon"),
       nom: Texte, encre: Couleur.describe("celle de l'image : le numéro du jour est écrit de la même couleur"),
-    })).min(1).describe("du plus facile au plus difficile ; le premier dit à partir de combien d'étapes un défi du jour est réussi"),
+    })).min(1).describe("du plus simple au plus beau ; le premier se gagne dès qu'on atteint le sommet"),
+    anciens: z.array(z.strictObject({ id: Id, etapes: EntierPositif, nom: Texte, encre: Couleur })).min(1)
+      .describe("les tampons d'avant le 28 décembre 2026, gagnés selon la hauteur atteinte : on n'en gagne plus, mais les élèves gardent les leurs"),
     paliers: z.array(z.strictObject({
       id: Id.describe("le succès du même nom (plus bas) ; aussi le nom de l'image : images/tampons/palier-<id>.webp"),
-      mesure: z.enum(["tampons", "semaines", "mois", "sommets"]).describe("ce que l'on compte : tampons en tout, semaines complètes (lundi à dimanche), mois complets, défis gravis jusqu'au dernier tampon"),
+      mesure: z.enum(["tampons", "semaines", "mois", "sommets"]).describe("ce que l'on compte : tampons en tout, semaines complètes (lundi à vendredi), mois complets (hors week-ends), défis gravis jusqu'au sommet"),
       cible: EntierPositif,
     })).describe("les tampons spéciaux"),
-  }).describe("le passeport des refuges : un tampon par défi du jour réussi"),
+  }).describe("le passeport des refuges : un tampon par défi du jour gravi jusqu'au sommet"),
   succes: z.array(z.strictObject({ id: Id, xpSite: EntierPositif.describe("XP gagnée sur Mathenlarge, une seule fois (xp-ateliers.js)"), categorie: Id, nom: Texte, desc: TexteATrous, quand: Evenement.optional(), si: Formule })),
 });
 export type Progression = z.infer<typeof Progression>;

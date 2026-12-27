@@ -17,7 +17,7 @@ const turn = (save: Save, more: Partial<Parameters<typeof playDay>[2]> = {}) => 
 
 test("chaque objet a un prix raisonnable et un bonus qui aide : sept objets, cinq sortes de bonus", () => {
   assert.equal(items.length, 7); assert.equal(new Set(items.map((x) => x.effect.type)).size, 5);
-  for (const x of items) { assert.ok(x.price >= 20 && x.price <= 80, `${x.id} : ${x.price} €`); assert.ok(x.because.length > 10); }
+  for (const x of items) { assert.ok(x.price >= 5 && x.price <= 40, `${x.id} : ${x.price} €`); assert.ok(x.because.length > 10); }
   assert.ok(items.reduce((t, x) => t + x.price, 0) <= engine.content.scenarios.find((s) => s.id === "quartier")!.starting_cash, "toute la déco coûte moins que la caisse de départ du premier café");
 });
 test("acheter un objet : payé une fois avec la caisse, compté dans les achats du jour, à soi pour toujours et installé", () => {
@@ -37,10 +37,10 @@ test("les pourboires sont comptés partout : dans le carnet et dans les comptes 
   for (const d of ledger(engine, s.run!)) near(d.revenue - d.costs, d.profit);
 });
 test("le bonus suit l'objet : rangé, il s'arrête ; dans un autre café, il compte aussi ; au kiosque, jamais", () => {
-  let s = turn(rich(), { buy_decor: ["neon", "bocal"] }); assert.deepEqual(s.run!.decor, ["neon", "bocal"]);
+  let s = turn(turn(rich(), { buy_decor: ["neon"] }), { buy_decor: ["bocal"] }); assert.deepEqual(s.run!.decor, ["neon", "bocal"]);
   s = changeCafe(engine, s, { items: ["bocal"] }); assert.deepEqual(s.run!.decor, ["bocal"]); assert.deepEqual(s.cafe!.owned, ["neon", "bocal"]);
   s = changeCafe(engine, s, { items: ["bocal", "neon", "chat"] }); assert.deepEqual(s.run!.decor, ["bocal", "neon"]); // le chat n'est pas acheté
-  const other = openCafe(engine, s, "rush", "autre"); assert.deepEqual(other.run!.decor, ["bocal", "neon"]); assert.equal(campaignOf(engine, other, "quartier")!.run.day, 2);
+  const other = openCafe(engine, s, "rush", "autre"); assert.deepEqual(other.run!.decor, ["bocal", "neon"]); assert.equal(campaignOf(engine, other, "quartier")!.run.day, 3);
   const kiosk = startGame(engine, s, "inflation", "k"); assert.deepEqual(kiosk.run!.decor, []);
   assert.match(engine.checkDecisions(kiosk.run!, { ...engine.defaultDecisions(kiosk.run!), buy_decor: ["chat"] }).join(), /pas encore ouverte/);
   assert.deepEqual(openGame(engine, kiosk, "quartier", "campaign").run!.decor, ["bocal", "neon"]);
@@ -48,20 +48,43 @@ test("le bonus suit l'objet : rangé, il s'arrête ; dans un autre café, il com
 test("la même journée, avec et sans objet : plus de clients, des pourboires, des clients plus patients, une réputation qui monte", () => {
   const e = calm(), base = e.startRun("rush", "meme"), stock = { orders: Object.fromEntries(e.usedIngredients(base).map((id) => [id, 60])) }, play = (decor: string[]) => day(e, { ...base, cash: 90000, decor }, stock).history[0]!;
   const none = play([]), neon = play(["neon"]), both = play(["neon", "guirlande"]);
-  near(neon.customers / none.customers, 1.03, 0.012); near(both.customers / none.customers, 1.05, 0.012);
-  const tips = play(["plantes", "bocal"]); assert.equal(none.tips, 0); near(tips.tips, tips.revenue * 0.03); near(tips.profit, none.profit + tips.tips); near(tips.cash, none.cash + tips.tips);
+  near(neon.customers / none.customers, 1.05, 0.012); near(both.customers / none.customers, 1.05 * 1.03, 0.012);
+  const tips = play(["plantes", "bocal"]); assert.equal(none.tips, 0); near(tips.tips, tips.revenue * 0.05); near(tips.profit, none.profit + tips.tips); near(tips.cash, none.cash + tips.tips);
   const books = play(["bibliotheque"]); assert.ok(none.lost_queue > 0, "il faut une file pour mesurer la patience"); assert.ok(books.lost_queue < none.lost_queue && books.sold > none.sold, `${books.lost_queue} repartis au lieu de ${none.lost_queue}`);
   assert.equal(e.patienceOf({ ...base, decor: ["bibliotheque"] }), e.scenarioOf(base).service.patience_minutes + 3);
-  assert.equal(play(["chat"]).reputation, none.reputation + 1);
+  assert.equal(play(["chat"]).reputation, none.reputation + 2);
 });
-test("le diplôme encadré : le comptable donne 50 % de prime en plus, pour une bonne réponse seulement", () => {
+test("un seul objet par matin, au prix du café où l'on est", () => {
+  const s = rich(), d = engine.defaultDecisions(s.run!);
+  assert.match(engine.checkDecisions(s.run!, { ...d, buy_decor: ["neon", "chat"] }).join(), /Un seul objet/); assert.deepEqual(engine.checkDecisions(s.run!, { ...d, buy_decor: ["neon"] }), []);
+  for (const sc of engine.content.scenarios.filter((x) => !x.prologue)) { const r = engine.startRun(sc.id, "prix"); assert.equal(engine.decorPrice(r, "neon"), (item("neon").price * sc.decor_price_percent) / 100); for (const x of items) assert.ok(Number.isInteger(engine.decorPrice(r, x.id)), `${sc.id} ${x.id}`); }
+});
+test("la fiche d'un objet dit ce qu'il a rapporté : la même somme que l'écart entre deux parties, avec et sans lui", () => {
+  const e = calm(), base = { ...e.startRun("quartier", "fiche"), path: null, cash: 9000 }, orders = plenty(e, base);
+  const run = (decor: string[]) => { let s: RunState = { ...base, decor }; for (let i = 0; i < 6; i++) { s = e.stepDay(s, { ...e.defaultDecisions(s), orders }, e.dayRng(s)); s = { ...s, pending_audit: null }; } return s; };
+  const none = run([]), earned = (s: RunState) => s.history.reduce((t, d) => t + d.revenue + d.tips - d.used_cost, 0);
+  for (const id of ["plantes", "bocal", "guirlande", "neon", "chat"]) { const s = run([id]), x = s.decor_log[id]!; assert.equal(x.days, 6); assert.equal(x.cost, 0); assert.ok(x.gain > 0); assert.ok(Math.abs(x.gain - (earned(s) - earned(none))) < 12, `${id} : ${x.gain} noté, ${earned(s) - earned(none)} mesuré`); }
+  assert.deepEqual(none.decor_log, {});
+  const away = { ...e.defaultDecisions(base), off_menu: [...e.scenarioOf(base).recipes] }, idle = e.stepDay({ ...base, decor: ["neon", "plantes"] }, away, e.dayRng(base)); assert.equal(idle.decor_log.neon!.gain, 0); assert.equal(idle.decor_log.plantes!.gain, 0);
+});
+test("le rang juge la gestion : la déco y compte jusqu'à un plafond, et ne fait jamais perdre un rang quand elle a rapporté", () => {
+  const s: RunState = { ...openCafe(engine, newSave(), "quartier", "rang").run!, decor: ["neon"] }, plain = engine.summarize({ ...s, history: turn(rich()).run!.history }), cap = plain.decorCap;
+  assert.equal(cap, 36); const at = (gain: number, cost: number) => { const m = engine.summarize({ ...s, decor_log: { neon: { cost, days: 3, gain, points: 0 } } }); return m.netProfit - m.rankProfit; };
+  assert.equal(at(20, 28), 0); assert.equal(at(28 + cap, 28), 0); assert.equal(at(28 + cap + 10, 28), 10);
+});
+test("ce qu'on montre avant l'achat est proche de ce que l'objet rapporte vraiment", () => {
+  const e = calm(), base = { ...e.startRun("quartier", "avant"), path: null, cash: 9000 }, d = { ...e.defaultDecisions(base), orders: plenty(e, base) };
+  for (const id of ["plantes", "guirlande", "neon"]) { const guess = e.decorEstimate(base, d, id).day, real = e.stepDay(base, { ...d, buy_decor: [id] }, e.dayRng(base)).decor_log[id]!; assert.equal(real.cost, item(id).price); assert.ok(guess > 0 && Math.abs(guess - real.gain) < 0.25 * guess, `${id} : ${guess} annoncé, ${real.gain} rapporté`); }
+  assert.ok(e.decorEstimate(base, d, "chat").rise > 0); assert.ok(e.decorEstimate(base, d, "diplome").audit > 0); assert.equal(e.decorEstimate(base, d, "diplome").day, 0);
+});
+test("le diplôme encadré : le comptable double la prime, pour une bonne réponse seulement", () => {
   const e = calm((c) => { for (const s of c.scenarios) { s.audit_days = [1]; s.audits = ["marge_article"]; } });
   const after = (decor: string[], right: boolean) => { const s = openCafe(e, newSave(), "quartier", "prime"), one = playDay(e, { ...s, run: { ...s.run!, decor, cash: 5000 } }, { ...e.defaultDecisions(s.run!), orders: plenty(e, s.run!) }).save, a = one.run!.pending_audit!; return submitAudit(e, { ...one, cafe: null, run: { ...one.run!, decor } }, right ? a.answer.value : a.answer.value + 5).result.reward.cash; };
-  const plain = after([], true); assert.ok(plain > 0); near(after(["diplome"], true), plain * 1.5); assert.equal(after(["diplome"], false), 0);
+  const plain = after([], true); assert.ok(plain > 0); near(after(["diplome"], true), plain * 2); assert.equal(after(["diplome"], false), 0);
 });
 test("une sauvegarde d'avant : les objets offerts ou gagnés par un succès sont gardés sans payer, avec leur bonus ; la partie en cours et le kiosque fini aussi", () => {
   const cafe = openCafe(engine, newSave(), "quartier", "vieux"), old = JSON.parse(JSON.stringify(turn(cafe))) as Record<string, any>;
-  delete old.format; delete old.run.decor; delete old.settings.pace; delete old.cafe; old.profile.achievements = ["confident"]; old.cafe = { name: "Chez moi", floor: "parquet", walls: "nuit", counter: "bois", furniture: "bistrot", items: ["guirlande", "chat"] };
+  delete old.format; delete old.run.decor; delete old.run.decor_log; delete old.settings.pace; delete old.cafe; old.profile.achievements = ["confident"]; old.cafe = { name: "Chez moi", floor: "parquet", walls: "nuit", counter: "bois", furniture: "bistrot", items: ["guirlande", "chat"] };
   for (const d of old.run.history) delete d.tips;
   const s = loadGame(store(JSON.stringify(old)), engine);
   assert.equal(s.format, FORMAT); assert.deepEqual([...s.cafe!.owned].sort(), ["chat", "guirlande", "plantes"]); assert.deepEqual(s.cafe!.items, ["guirlande", "chat"]); assert.deepEqual(s.run!.decor, ["guirlande", "chat"]); assert.equal(s.cafe!.name, "Chez moi");

@@ -61,7 +61,7 @@ export function rankGoals(e: Engine, s: RunState) {
   return (["S", "A", "B"] as const).map((rank) => {
     const r = ranks[rank];
     return { rank, profit: r.min_net_profit, satisfaction: r.min_satisfaction_percent, waste: r.max_waste_percent,
-      profitOk: m.netProfit >= r.min_net_profit, satisfactionOk: m.satisfactionPercent >= r.min_satisfaction_percent, wasteOk: m.wastePercent <= r.max_waste_percent };
+      profitOk: m.rankProfit >= r.min_net_profit, satisfactionOk: m.satisfactionPercent >= r.min_satisfaction_percent, wasteOk: m.wastePercent <= r.max_waste_percent };
   });
 }
 

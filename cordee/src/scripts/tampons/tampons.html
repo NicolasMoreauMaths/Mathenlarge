@@ -130,6 +130,30 @@ function tamponJour(motif, nom, grand) {
   return c;
 }
 
+/** Un tampon de sommet : des montagnes autour du motif, et une étoile pleine par mention gagnée (sur quatre) */
+function tamponSommet(motif, nom, grand, mentions) {
+  const [c, x] = toile(), rd = grand ? 60 : 84, rt = grand ? 106 : 136, bord = grand ? 140 : 192;
+  // la couronne de sommets, enneigés
+  const n = grand ? 14 : 12, bas = grand ? 113 : 144, haut = grand ? 136 : 184;
+  if (!grand) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.235, demi = 0.118;
+      x.beginPath(); x.moveTo(bas * Math.cos(a - demi), bas * Math.sin(a - demi)); x.lineTo(haut * Math.cos(a), haut * Math.sin(a)); x.lineTo(bas * Math.cos(a + demi), bas * Math.sin(a + demi)); x.closePath(); x.fill();
+      trou(x, () => { const p = haut - 13; x.lineWidth = 4; x.beginPath(); x.moveTo((p - 5) * Math.cos(a - 0.05), (p - 5) * Math.sin(a - 0.05)); x.lineTo((p + 1) * Math.cos(a - 0.012), (p + 1) * Math.sin(a - 0.012)); x.lineTo((p - 6) * Math.cos(a + 0.012), (p - 6) * Math.sin(a + 0.012)); x.lineTo((p - 1) * Math.cos(a + 0.05), (p - 1) * Math.sin(a + 0.05)); x.stroke(); });
+    }
+  }
+  MOTIFS[motif](x, rd, rt); medaillon(x, rd);
+  anneau(x, 191, 9); anneau(x, bord - (grand ? 0 : 55), 3.5);
+  const re = 164, taille = grand ? 17 : 21, pas = grand ? 0.25 : 0.29;
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 2 - (i - 1.5) * pas, cx = re * Math.cos(a), cy = re * Math.sin(a);
+    etoile5(x, cx, cy, taille);
+    if (i >= mentions) trou(x, () => etoile5(x, cx, cy, taille * 0.62));
+  }
+  if (grand) texteRond(x, nom, 164, 33, true, 0.08);
+  return c;
+}
+
 /* ── Les tampons spéciaux : un bord festonné, un nom, un dessin au centre ── */
 function feston(x, r, n, creux) {
   x.beginPath();
@@ -153,15 +177,15 @@ const CENTRES = {
     laurier(x, 118, -2.25, -0.95, -1); laurier(x, 118, 2.25, 0.95, 1);
   },
   semaine: (x) => {
-    // sept jours, tous tamponnés
-    const jours = ["L", "M", "M", "J", "V", "S", "D"];
-    x.font = `22px "Lilita One"`; x.textAlign = "center"; x.textBaseline = "middle";
+    // du lundi au vendredi, tous tamponnés
+    const jours = ["L", "M", "M", "J", "V"];
+    x.font = `26px "Lilita One"`; x.textAlign = "center"; x.textBaseline = "middle";
     jours.forEach((j, i) => {
-      const px = (i - 3) * 31, py = -34 + Math.abs(i - 3) ** 2 * 2.2;
-      x.beginPath(); x.arc(px, py, 14, 0, TAU); x.fill();
+      const px = (i - 2) * 38, py = -36 + Math.abs(i - 2) ** 2 * 4;
+      x.beginPath(); x.arc(px, py, 17, 0, TAU); x.fill();
       trou(x, () => x.fillText(j, px, py + 1.5));
     });
-    x.font = `92px "Lilita One"`; x.textBaseline = "alphabetic"; x.fillText("7/7", 0, 72);
+    x.font = `92px "Lilita One"`; x.textBaseline = "alphabetic"; x.fillText("5/5", 0, 74);
   },
   mois: (x) => {
     // une page de calendrier pleine
@@ -224,12 +248,20 @@ function encrer(forme, couleur, graine, SORTIE = 256) {
   return s;
 }
 
+// d'avant le 28 décembre 2026 : gagnés selon la hauteur atteinte, gardés par les élèves qui les ont
 const JOURS = [
   { id: "collines", motif: "edelweiss", nom: "COLLINES DES TABLES", encre: "#14805c" },
   { id: "foret", motif: "boussole", nom: "FORÊT DES DIVISEURS", encre: "#5136b8" },
   { id: "aiguilles", motif: "soleil", nom: "AIGUILLES PREMIÈRES", encre: "#c2372f" },
   { id: "toit", motif: "flocon", nom: "TOIT DES NOMBRES", encre: "#1c58b8" },
   { id: "sommet", motif: "etoile", nom: "ASCENSION COMPLÈTE", encre: "#b0700a" },
+];
+const SOMMETS = [
+  { id: "sommet0", motif: "edelweiss", nom: "SOMMET ATTEINT", encre: "#14805c" },
+  { id: "sommet1", motif: "boussole", nom: "BELLE ASCENSION", encre: "#5136b8" },
+  { id: "sommet2", motif: "soleil", nom: "GRANDE ASCENSION", encre: "#c2372f" },
+  { id: "sommet3", motif: "flocon", nom: "SUPERBE ASCENSION", encre: "#1c58b8" },
+  { id: "sommet4", motif: "etoile", nom: "ASCENSION PARFAITE", encre: "#b0700a" },
 ];
 const PALIERS = [
   { id: "defis7", nom: "SEPT REFUGES", centre: CENTRES.nombre(7, "TAMPONS"), encre: "#a8551f" },
@@ -256,6 +288,10 @@ window.images = {};
     document.body.append(document.createElement("br"));
   }
   for (const p of PALIERS) { const c = encrer(tamponPalier(p.nom, p.centre, "CORDÉE"), p.encre, ++g * 9973); poser(`palier-${p.id}`, c, 0); if (g % 2) document.body.append(document.createElement("br")); }
+  document.body.append(document.createElement("br"));
+  SOMMETS.forEach((s, i) => {
+    for (const grand of [false, true]) { const c = encrer(tamponSommet(s.motif, s.nom, grand, i), s.encre, ++g * 9973, grand ? 256 : 176); c.dataset.encre = s.encre; poser(`jour-${s.id}${grand ? "-grand" : ""}`, c, grand ? 0.19 : 0.27); }
+  });
   document.title = "fini";
 })();
 </script>

@@ -10,12 +10,13 @@ import type { Evenement, ResumeSucces } from "../engine/types.ts";
 const { altitude: XP, etoiles: ETOILES, categoriesSucces } = M.contenu.progression;
 const MAX_ETOILES = Math.max(...ETOILES.map((e) => e.etoiles));
 
-export function htmlChoixClasse(actuelle: string | null, action: string): string {
+/** precise : il faut choisir une vraie classe (défi du jour) */
+export function htmlChoixClasse(actuelle: string | null, action: string, precise = false): string {
   const { toutesClasses } = M.contenu.programme;
-  return `<div class="rayon-titre">${t("preparation.classe")}</div><div class="choix-classes">` + [...M.ORDRE_CLASSES, null].map((c) => {
+  return `<div class="rayon-titre">${t("preparation.classe")}</div><div class="choix-classes">` + (precise ? M.ORDRE_CLASSES : [...M.ORDRE_CLASSES, null]).map((c) => {
     const actif = c === (actuelle || null);
     return `<button type="button" class="choix-classe${actif ? " actif" : ""}" data-action="${action}" data-id="${c || ""}" aria-pressed="${actif}">${c ? M.CLASSES[c]!.nom : toutesClasses.nom}</button>`;
-  }).join("") + `</div><p class="choix-desc court">${typo(actuelle ? M.CLASSES[actuelle]!.desc : toutesClasses.desc)}</p>`;
+  }).join("") + `</div><p class="choix-desc court">${precise ? tt(actuelle ? "defi.classe" : "defi.classe_vide", { classe: actuelle ? nomClasse(actuelle) : "" }) : typo(actuelle ? M.CLASSES[actuelle]!.desc : toutesClasses.desc)}</p>`;
 }
 export function nomClasse(id: string): string { return M.CLASSES[id]!.nom; }
 
@@ -93,7 +94,7 @@ function resumeSucces(): ResumeSucces {
     recrues: profil.recrutes, raretes: profil.recrutes.flatMap((id) => M.COMPAGNONS[id]?.rarete ?? []), meteos: profil.meteos.length,
     paquets: M.contenu.paquets.filter((x) => M.paquetDebloque(x.id, paquets)).length,
     quetes: profil.nbQuetes || 0, trios: profil.trios || 0, serie: serieEnCours(),
-    defis: defis.tampons.length, semaines_defi: defis.semaines, mois_defi: defis.mois, sommets_defi: defis.sommets, rang: M.rangDe(profil.xp).index,
+    defis: defis.tampons.length, defis_entames: defis.entames, semaines_defi: defis.semaines, mois_defi: defis.mois, sommets_defi: defis.sommets, rang: M.rangDe(profil.xp).index,
   };
 }
 function verifierSucces(ev: Evenement, delai: number): void {

@@ -191,6 +191,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   for (const d of reglages.difficultes) { icone("reglages.json", d.id, d.icone); if (!(d.id in progression.altitude.etape)) erreur("progression.json", "altitude.etape", `il manque le niveau « ${d.id} »`); }
   for (const x of [reglages.parDefaut, reglages.defiDuJour]) { difficulte("reglages.json", "départ", x.difficulte); paquet("reglages.json", "départ", x.paquet); }
   for (const x of [reglages.parDefaut.paquet, reglages.defiDuJour.paquet]) if (paquets.find((p) => p.id === x)?.deblocage) erreur("reglages.json", "départ", `le paquet « ${x} » doit être disponible dès le début`);
+  for (const c of programme.classes) if (!(c.id in reglages.defiDuJour.objectifX)) erreur("reglages.json", "defiDuJour.objectifX", `il manque la classe « ${c.id} »`);
   for (const c of reglages.conseilsDeFin) verifFormule(c.si, ["cordees", "parfaites", "indices_prevus", "compagnons", "etapes"], "reglages.json", "conseilsDeFin");
   if (reglages.entrainement.bien > reglages.entrainement.tresBien || reglages.entrainement.tresBien > reglages.entrainement.questions) erreur("reglages.json", "entrainement", "il faut bien ≤ tresBien ≤ questions");
 
@@ -222,12 +223,11 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     categorie("progression.json", s.id, s.categorie); verifTexte(s.desc, GLOBALES, "progression.json", s.id);
     verifFormule(s.si, [...GLOBALES, "profil", ...(s.quand ? EVENEMENTS[s.quand]! : [])], "progression.json", s.id);
   }
-  const { tampons, paliers } = progression.passeport;
-  unique("progression.json", tampons); unique("progression.json", paliers);
-  tampons.forEach((x, i) => {
-    if (i && x.etapes <= tampons[i - 1]!.etapes) erreur("progression.json", `passeport.${x.id}`, "les tampons vont du plus facile au plus difficile");
-    if (x.etapes > objectifs.length) erreur("progression.json", `passeport.${x.id}`, `le défi du jour n'a que ${objectifs.length} étapes`);
-  });
+  const { mentions, tampons, anciens, paliers } = progression.passeport, relevees = ["indices", "questions", "bonnes", "cordees", "parfaites", "retours"];
+  for (const l of [mentions, [...tampons, ...anciens], paliers]) unique("progression.json", l);
+  for (const m of mentions) { verifFormule(m.si, [...GLOBALES, ...relevees], "progression.json", `passeport.${m.id}`); verifTexte(m.valeur, [...GLOBALES, ...relevees], "progression.json", `passeport.${m.id}`); verifTexte(m.desc, GLOBALES, "progression.json", `passeport.${m.id}`); }
+  if (tampons.length !== mentions.length + 1 || tampons.some((x, i) => x.mentions !== i)) erreur("progression.json", "passeport.tampons", `il faut un tampon par nombre de mentions, de 0 à ${mentions.length}, dans l'ordre`);
+  anciens.forEach((x, i) => { if (i && x.etapes <= anciens[i - 1]!.etapes) erreur("progression.json", `passeport.${x.id}`, "les tampons vont du plus bas au plus haut"); });
   for (const p of paliers) if (!succes.some((s) => s.id === p.id)) erreur("progression.json", `passeport.${p.id}`, "il faut un succès du même nom : c'est lui qui donne le nom, l'explication et l'XP du tampon spécial");
   rangs.forEach((r, i) => { if (i ? r.xp <= rangs[i - 1]!.xp : r.xp !== 0) erreur("progression.json", r.nom, "les rangs commencent à 0 et montent"); });
   etoiles.forEach((e, i) => { if (i && e.etoiles >= etoiles[i - 1]!.etoiles) erreur("progression.json", "etoiles", "les étoiles vont de la plus exigeante à la plus facile"); });

@@ -57,7 +57,7 @@ export function fitRun(engine: Engine, run: RunState): RunState | null {
     ...run,
     prices: Object.fromEntries(sc.recipes.map((id) => [id, run.prices[id] ?? recipes.get(id)!.suggested_price])),
     stock: run.stock.filter((b) => ingredients.has(b.ingredient_id)), upgrades: run.upgrades.filter((id) => has(upgrades, id)),
-    staff: run.staff.filter((x) => has(staff, x.id) && has(sc.staff, x.id)), decor: run.decor.filter((id) => has(engine.content.decor.items, id)), events: run.events.filter((e) => has(events, e.event_id)),
+    staff: run.staff.filter((x) => has(staff, x.id) && has(sc.staff, x.id)), decor: run.decor.filter((id) => has(engine.content.decor.items, id)), decor_log: Object.fromEntries(Object.entries(run.decor_log).filter(([id]) => has(engine.content.decor.items, id))), events: run.events.filter((e) => has(events, e.event_id)),
     story: run.story.filter((x) => story.scenes.find((y) => y.id === x.scene_id)?.choices[x.choice]),
     path: run.path && sc.path && { ...run.path, done: Math.min(run.path.done, sc.path.steps.length) },
     history: run.history.map((d) => ({ ...d, events: d.events.filter((id) => has(events, id)), items: known(d.items, recipes), missing: known(d.missing, ingredients), wasted: known(d.wasted, ingredients) })),

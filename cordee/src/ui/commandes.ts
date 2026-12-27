@@ -53,6 +53,9 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   "choisir-paquet": choixPreparation("depart"),
   "lancer": lancer,
   "lancer-defi": lancerDefi,
+  "defi-classe": (b) => { profil.classe = b.dataset.id || null; suivreClasse(); sauverProfil(); son("clic"); ouvrirDefi(true, true); majTitre(); },
+  "defi-debut": () => { son("clic"); ouvrirDefi(true); },
+  "repartir": () => { fermer(); reprendre(); },
   // passeport des refuges
   "passeport": () => { son("fenetre"); ouvrirPasseport(); },
   "passeport-mois": (b) => { son("fenetre"); ouvrirPasseport(nombre(b, "n"), true); },
@@ -197,7 +200,7 @@ export function installerCommandes(): void {
   // toucher la table pendant le calcul l'accélère
   $("ecranJeu").addEventListener("pointerdown", () => { if (E.occupe) E.accelere = true; });
   const boutons: Record<string, () => void> = {
-    btnJouer: jouerSelection, btnEchanger: echangerSelection, btnIndice: donnerIndice, btnDefi: ouvrirDefi, btnEntr: () => ACTIONS["entrainement"]!($("btnEntr")), titreRang: () => ACTIONS["progres"]!($("titreRang")),
+    btnJouer: jouerSelection, btnEchanger: echangerSelection, btnIndice: donnerIndice, btnDefi: () => ouvrirDefi(), btnEntr: () => ACTIONS["entrainement"]!($("btnEntr")), titreRang: () => ACTIONS["progres"]!($("titreRang")),
     btnPioche: () => ACTIONS["paquet"]!($("btnPioche")), btnLoupe: basculerLoupe, marque: () => ACTIONS["parcours"]!($("marque")), btnCarnet: () => ACTIONS["carnet"]!($("btnCarnet")), btnSon: basculerSon, btnMenu: ouvrirMenu,
     btnNouvelle: nouvelle, btnReprendre: reprendre, btnRegles: () => ouvrirTuto(false), btnPasseport: () => ACTIONS["passeport"]!($("btnPasseport")),
   };

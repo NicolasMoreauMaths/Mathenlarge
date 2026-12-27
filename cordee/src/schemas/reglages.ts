@@ -15,7 +15,7 @@ export const Reglages = z.strictObject({
     indices: EntierNaturel, annote: z.boolean(), guide: z.boolean(),
   })).min(1),
   parDefaut: z.strictObject({ difficulte: Id, paquet: Id }),
-  defiDuJour: z.strictObject({ difficulte: Id, paquet: Id, prefixe: z.string().regex(/^[A-Z]{4}$/, "quatre majuscules") }),
+  defiDuJour: z.strictObject({ difficulte: Id, paquet: Id, prefixe: z.string().regex(/^[A-Z]{4}$/, "quatre majuscules"), indices: EntierNaturel.describe("indices par étape"), objectifX: z.record(Id, z.number().positive()).describe("les objectifs du défi, adaptés à chaque classe : 0.5 les divise par deux") }),
   parcours: z.strictObject({
     objectifs: z.array(EntierPositif).min(1),
     etapes: z.array(z.strictObject({ id: Id, nom: Texte, franchi: Texte, lieu: Texte, pieces: EntierPositif, meteo: z.literal(true).optional(), duel: z.literal(true).optional() })).min(1),
