@@ -84,7 +84,7 @@ D["causeries"]={
  "okto_aube":[L(["","Okto a éteint son réchaud. Il regarde son bouillon comme s'il le voyait pour la première fois."],["","« Il est orange. Soixante ans que je sers un bouillon orange, et personne ne me l'a dit. »"])],
  "rivet_aube":[L(["","Rivet a posé ses outils. Elle tient un boulon dans la lumière et le fait tourner."],["","« Ça brille. Tu savais que ça brillait, toi ? »"])],
  "ko7_aube":[L(["","KO-7 a les deux bras levés vers le plafond ouvert."],["","« Je ne suis pas un robot. Je suis un panneau solaire. »"])]}
-D["fin"]={"titre":"Terres d'Aube : Le Dernier Matin","gauche":["60","ans","de nuit"],"droite":["1","matin","et tous les suivants"],"texte":"Mamina ne guérit pas. Certains jours elle sait qui est Naël, certains jours non. Tison, lui, sait toujours. <b>Fin.</b> Merci d'avoir marché jusqu'ici.","promenade":"Rester un peu au soleil"}
+D["fin"]={"titre":"L'Aube enfouie : Le Dernier Matin","gauche":["60","ans","de nuit"],"droite":["1","matin","et tous les suivants"],"texte":"Mamina ne guérit pas. Certains jours elle sait qui est Naël, certains jours non. Tison, lui, sait toujours. <b>Fin.</b> Merci d'avoir marché jusqu'ici.","promenade":"Rester un peu au soleil"}
 # ---------- les épreuves ----------
 D["refaire"]="Reprendre";D["valider"]="Vérifier"
 # 1. le calque : un demi-tour autour du clou, puis trois imitations à écarter

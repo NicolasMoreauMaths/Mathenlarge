@@ -1,4 +1,4 @@
-# Crédits de l'essai « Le Dernier Matin »
+# Crédits de « L'Aube enfouie : Le Dernier Matin »
 
 Tout ce qui se voit et s'entend vient de ressources libres.
 

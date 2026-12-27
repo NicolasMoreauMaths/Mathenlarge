@@ -84,7 +84,7 @@ DOSSIERS_EXCLUS = {
     'espresso-et-equations/tests',
     'espresso-et-equations/atelier',
     'espresso-et-equations/node_modules',
-    # CalculWare ! : en cours de fabrication. Seul le jeu construit sera publié,
+    # Press'Maths : en cours de fabrication. Seul le jeu construit sera publié,
     # pas ses sources ni ses tests (les banques contiennent les réponses).
     'calculware/src',
     'calculware/tests',
@@ -107,14 +107,14 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
-    # Labo BD : Code-Héros : seul le jeu construit est publié (index.html, sw.js, manifest.webmanifest,
+    # BD Lab ! : seul le jeu construit est publié (index.html, sw.js, manifest.webmanifest,
     # images/, licences.txt), pas ses sources ni ses tests (les banques contiennent les solutions).
     'labo-bd/src',
     'labo-bd/tests',
     'labo-bd/node_modules',
-    # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
+    # L'Aube enfouie : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
-    # Terres d'Aube : Le Dernier Matin (5e) : pareil, le jeu sans son atelier.
+    # L'Aube enfouie : Le Dernier Matin (5e) : pareil, le jeu sans son atelier.
     'terres-d-aube-5e/outils',
 }
 # Dossiers exclus où qu'ils soient.
@@ -156,7 +156,7 @@ FICHIERS_EXCLUS = {
     'espresso-et-equations/package-lock.json',
     'espresso-et-equations/tsconfig.json',
     'espresso-et-equations/.gitignore',
-    'calculware/package.json',  # fabrication de CalculWare !
+    'calculware/package.json',  # fabrication de Press'Maths
     'calculware/package-lock.json',
     'calculware/tsconfig.json',
     'calculware/.gitignore',
@@ -164,7 +164,7 @@ FICHIERS_EXCLUS = {
     'grande-plongee/package-lock.json',
     'grande-plongee/tsconfig.json',
     'grande-plongee/.gitignore',
-    'labo-bd/package.json',  # fabrication de Labo BD : Code-Héros
+    'labo-bd/package.json',  # fabrication de BD Lab !
     'labo-bd/package-lock.json',
     'labo-bd/tsconfig.json',
     'labo-bd/.gitignore',
@@ -176,6 +176,9 @@ FICHIERS_EXCLUS = {
     'effets-combos/package-lock.json',
     'effets-combos/.gitignore',
     'terres-d-aube/contenu/histoire.ink',  # source de l'histoire (le jeu lit histoire.json)
+    # L'Aube enfouie : deux cartes que seul l'atelier lit (décors « pre » et « refuge »), jamais le jeu.
+    'terres-d-aube/contenu/zones/pre/carte.json',
+    'terres-d-aube/contenu/zones/refuge/carte.json',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
@@ -271,7 +274,8 @@ def resume(exclus):
 
 
 def main():
-    if len(sys.argv) != 2:
+    # « --help » et autres options inconnues : ne pas les prendre pour un dossier de destination
+    if len(sys.argv) != 2 or (sys.argv[1].startswith('-') and sys.argv[1] != '--liste'):
         sys.exit(__doc__)
     if sys.argv[1] == '--liste':
         publies, exclus = fichiers()

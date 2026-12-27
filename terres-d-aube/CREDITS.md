@@ -1,4 +1,4 @@
-# Crédits
+# Crédits de « L'Aube enfouie »
 
 Tout ce qui se voit et s'entend vient de ressources libres.
 

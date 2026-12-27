@@ -1,4 +1,4 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart, Givrepic, Mirelac, Port-Sablier, l'île de l'Aube, et les trois routes qui les relient.
+// L'HISTOIRE de L'Aube enfouie (anciennement Terres d'Aube), version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart, Givrepic, Mirelac, Port-Sablier, l'île de l'Aube, et les trois routes qui les relient.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,

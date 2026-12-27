@@ -1,11 +1,13 @@
-# Terres d'Aube, en 2D
+# L'Aube enfouie, en 2D
+
+Le jeu s'appelait « Terres d'Aube » jusqu'au 27 décembre 2026. Seul le nom affiché a changé : le dossier (`terres-d-aube/`), l'adresse, la clé de sauvegarde (`aube2d_partie`) et le nom donné à `xp-ateliers.js` (`terres-d-aube`) gardent l'ancien nom, pour que les parties des élèves restent lisibles.
 
 L'histoire complète (chapitres 1 à 9), en images peintes d'avance, et trois mini-jeux que l'on peut refaire.
 
 1. **Bourg-Aurore et la Route 1** : le premier duel contre Malo, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
 2. **Halle-Grain** : les 6 potions, les rochers du col, les prix truqués du marché, le marchand pressé, puis Anselme et l'Emblème du Grain.
 
-**Pour y jouer** : ouvrir `terres-d-aube/index.html` depuis le site (pas en double-cliquant sur le fichier). C'est l'atelier « Terres d'Aube » du site (liste dans `ateliers.js`, affiche dans `ateliers-affiches.js`). Il remplace, depuis le 25 décembre 2026, le premier Terres d'Aube, qui reste dans l'historique du dépôt.
+**Pour y jouer** : ouvrir `terres-d-aube/index.html` depuis le site (pas en double-cliquant sur le fichier). C'est l'atelier « L'Aube enfouie » du site (liste dans `ateliers.js`, affiche dans `ateliers-affiches.js`). Il remplace, depuis le 25 décembre 2026, le premier Terres d'Aube, qui reste dans l'historique du dépôt.
 
 **Le lien avec le site** (`moteur/site.js`, réglages dans `contenu/partie.json` → `mathenlarge`) : chaque réussite (emblème, coffret, poisson, médaille, enclos, album, retour de l'aube) rapporte de l'XP une seule fois, grâce à `../xp-ateliers.js`. La partie est rangée sous `aube2d_partie` ; celle de l'ancien jeu (`terres-aube-proto-v1`) n'est jamais effacée. Ne pas renommer ces clés, ni les emblèmes (`grain`, `rempart`, `givre`, `reflet`, `maree`).
 
@@ -307,6 +309,8 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - `outils/manip.py` : les objets que l'élève prend en main
 - `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` et `duellistes2.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
 - `outils/emballer.py decor 80`, `decor 120`, `donnees 40`, `persos`, puis `outils/portraits.py` : range le tout pour le jeu
+
+**Images gardées en réserve** (`outils/en_reserve/`, non publié) : 99 images que le jeu ne charge jamais, rangées sous le même chemin que dans le jeu. Ce sont les planches de duel de sept habitants qui ne se battent pas (`aput`, `bertin`, `ivalu`, `line`, `lou`, `nanouk`, `tim`), le décor de duel `atelier_fanchon`, les petits portraits des habitants (les dialogues prennent ceux de `portraits/grand/`) et cinq objets. Si l'un d'eux doit servir (un duel ou un défi de plus), remettre son fichier à sa place : `outils/en_reserve/persos/duel/tim.webp` → `persos/duel/tim.webp`, et sa version téléphone `_l`.
 
 ## La Grotte des Échos
 
