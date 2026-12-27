@@ -2,6 +2,7 @@
 // calculées, repères cachés ou non, départ du curseur. L'interface ne calcule rien elle-même.
 
 import type { Content } from "../content/types.ts";
+import { VIEW_FORMULAS } from "../schemas/microgames.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import { flowOf } from "./effort.ts";
 import { evaluate } from "./math/expr.ts";
@@ -38,6 +39,8 @@ export type RoundView = {
   board: { rows: number; cols: number } | null;
   /** Quadrillage où poser un point. */
   grid: { min: number; max: number; marks: { label: string; x: number; y: number }[]; guide: string } | null;
+  /** Les réglages de la vue, formules calculées, et la marge permise (« tolerance »). */
+  kit: Record<string, number | string>;
   /** Vitesse des choses qui bougent toutes seules. */
   speed: number;
   figure: { type: string; data: Record<string, unknown> } | null;
@@ -45,19 +48,22 @@ export type RoundView = {
 
 function weigh(mg: Microgame, params: Record<string, unknown>, choices: string[]): RoundView["weights"] {
   const rule = mg.validator_rule;
-  if (mg.mechanic_type !== "balance" && !(mg.mechanic_type === "stack" && rule.check === "sum_to")) return null;
+  if (mg.mechanic_type !== "balance" && mg.mechanic_type !== "tug" && !(mg.mechanic_type === "stack" && rule.check === "sum_to")) return null;
   if (!("over" in rule)) return null;
   const items = itemsOf(mg, params, rule.over), of = (label: string) => items.find((it) => it.label === label)!.env.value as number, truth = solve(mg, params);
   return { each: choices.map(of), goal: rule.check === "sum_to" ? evaluate(rule.target, toEnv(mg, params)) : truth.kind === "labels" ? of(truth.labels[0]!) : 0 };
 }
 
 export function viewOf(content: Content, s: RunState): RoundView {
-  const { mg, preset: { params } } = asked(content, s);
+  const { mg, preset: { params, tolerance } } = asked(content, s);
   const env = toEnv(mg, params);
   const mirror = effectsOf(activate(content, s.config.modifiers)).mirror;
   const v = mg.view;
   const axis = "tick" in v ? { min: evaluate(v.min, env), max: evaluate(v.max, env), tick: evaluate(v.tick, env), start: evaluate(mirror ? v.max : v.min, env) } : null;
+  const kit: RoundView["kit"] = { tolerance: (tolerance ?? 0) * (guidesHidden(content, s, mg) ? content.rules.modifiers.guides_off_tolerance_mult : 1) };
+  for (const [k, x] of Object.entries(v)) if (typeof x === "number") kit[k] = x; else if (typeof x === "string") kit[k] = VIEW_FORMULAS.includes(k) ? evaluate(x, env) : x;
   return {
+    kit,
     microgame: mg,
     prompt: fill(mg.prompt, params),
     phase: s.current.index + 1,
@@ -67,7 +73,7 @@ export function viewOf(content: Content, s: RunState): RoundView {
     choices: s.current.choices,
     partners: s.current.partners,
     weights: weigh(mg, params, s.current.choices),
-    pans: v.mechanic_type === "balance" ? { left: fill(v.left, params), right: fill(v.right, params) } : null,
+    pans: v.mechanic_type === "balance" || v.mechanic_type === "mix" ? { left: fill(v.left, params), right: fill(v.right, params) } : null,
     board: v.mechanic_type === "paint" ? { rows: evaluate(v.rows, env), cols: evaluate(v.cols, env) } : null,
     grid: v.mechanic_type === "place_point" ? { min: evaluate(v.min, env), max: evaluate(v.max, env), marks: v.marks ? (params[v.marks] as { label: string; x: number; y: number }[]) : [], guide: v.guide ? String(params[v.guide]) : "aucun" } : null,
     step: v.mechanic_type === "crank" ? evaluate(v.step, env) : null,

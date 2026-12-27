@@ -24,6 +24,8 @@ export function wrongAnswer(mg: Microgame, p: Preset, choices: string[]): Answer
   const s = solve(mg, p.params);
   if (s.kind === "number") return { kind: "value", value: s.value + (p.tolerance ?? 1) * 3 + 1 };
   if (s.kind === "point") return { kind: "point", x: s.at.x + 1, y: s.at.y };
+  if (mg.mechanic_type === "tug") return { kind: "labels", labels: choices };
+  if (mg.validator_rule.check === "mirror") return { kind: "labels", labels: ["99;99"] };
   if (mg.validator_rule.check === "sum_to") return { kind: "labels", labels: choices };
   if (s.kind === "bins") return { kind: "bins", bins: [...s.bins.slice(1), s.bins[0]!] };
   if (mg.validator_rule.check === "order") return { kind: "labels", labels: [...s.labels].reverse() };

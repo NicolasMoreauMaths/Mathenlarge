@@ -44,6 +44,8 @@ export const ValidatorRule = z.discriminatedUnion("check", [
   z.strictObject({ check: z.literal("pairs"), over: Text, with: Text }),
   /** Choisir des éléments dont la somme fait exactement « target » (plusieurs solutions possibles). */
   z.strictObject({ check: z.literal("sum_to"), over: Text, target: Formula }),
+  /** Colorier l'image de chaque carreau de « over », par pliage (axis) ou par demi-tour (center). */
+  z.strictObject({ check: z.literal("mirror"), over: Text }),
   /** Poser un point sur un quadrillage. */
   z.strictObject({ check: z.literal("point"), x: Formula, y: Formula }),
 ]);
@@ -117,6 +119,26 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   duo: ["sum_to"],
   thumbs: ["bins"],
   scroll: ["pick_one"],
+  rescue: ["within_tolerance"],
+  hammer: ["within_tolerance"],
+  curling: ["within_tolerance"],
+  bridge: ["within_tolerance"],
+  lap: ["within_tolerance"],
+  pivot: ["within_tolerance"],
+  leveler: ["within_tolerance"],
+  ride: ["within_tolerance"],
+  lift: ["exact_number"],
+  share: ["exact_number"],
+  frame: ["exact_number"],
+  mirror: ["mirror"],
+  zoom: ["within_tolerance"],
+  glide: ["exact_number"],
+  mix: ["point"],
+  beat: ["pick_all"],
+  flash: ["pick_one"],
+  pilot: ["point"],
+  unload: ["exact_number"],
+  tug: ["sum_to"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -202,7 +224,41 @@ export const View = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("paint"), rows: Formula, cols: Formula }),
   /** marks : liste de points déjà posés ; guide : paramètre « choice » qui dit quel axe ou quel centre dessiner. */
   z.strictObject({ mechanic_type: z.literal("place_point"), min: Formula, max: Formula, marks: Text.nullable(), guide: Text.nullable() }),
+  // Viser sur une règle graduée : « major » est l'écart entre deux graduations qui portent leur nombre.
+  z.strictObject({ mechanic_type: z.literal("rescue"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("hammer"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("curling"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("bridge"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable() }),
+  /** over : les réservoirs (une liste de « bar »). */
+  z.strictObject({ mechanic_type: z.literal("leveler"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable(), over: Text }),
+  /** a, b : où sont assis les deux passagers. */
+  z.strictObject({ mechanic_type: z.literal("pivot"), min: Formula, max: Formula, tick: Formula, major: Formula, unit: Template.nullable(), a: Formula, b: Formula }),
+  /** Un tour de piste : un cercle, ou un rectangle dont on donne la largeur et la hauteur. */
+  z.strictObject({ mechanic_type: z.literal("lap"), form: z.enum(["circle", "rectangle"]), width: Formula, height: Formula, min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
+  /** On suit la courbe ; « read » dit sur quel axe se lit la réponse. L'axe lu est min, max, tick ; l'autre est other_… */
+  z.strictObject({ mechanic_type: z.literal("ride"), curve: Text, read: z.enum(["x", "y"]), x_name: shortText(14), y_name: shortText(14), min: Formula, max: Formula, tick: Formula, other_min: Formula, other_max: Formula, other_tick: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("lift"), from: Formula, min: Formula, max: Formula }),
+  z.strictObject({ mechanic_type: z.literal("share"), unit: Template.nullable() }),
+  /** measure : ce que le rectangle doit atteindre, son aire ou son tour. */
+  z.strictObject({ mechanic_type: z.literal("frame"), rows: Formula, cols: Formula, measure: z.enum(["area", "perimeter"]) }),
+  /** cols : largeur d'une moitié. axis : pliage le long d'un trait ; center : demi-tour autour d'un point. */
+  z.strictObject({ mechanic_type: z.literal("mirror"), rows: Formula, cols: Formula, mode: z.enum(["axis", "center"]) }),
+  /** depth : nombre de plongées. La seconde coupe l'intervalle en dix. */
+  z.strictObject({ mechanic_type: z.literal("zoom"), min: Formula, max: Formula, tick: Formula, depth: z.number().int().min(1).max(2), unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("glide"), number: Formula, unit: Template.nullable() }),
+  /** left, right : ce que verse chaque bouton. max : couches que le récipient peut contenir. */
+  z.strictObject({ mechanic_type: z.literal("mix"), left: shortText(16), right: shortText(16), max: Formula }),
+  z.strictObject({ mechanic_type: z.literal("beat") }),
+  /** array : a rangées de b ; pie : a parts coloriées sur b ; cubes : c étages de a × b. */
+  z.strictObject({ mechanic_type: z.literal("flash"), picture: z.enum(["array", "pie", "cubes"]), a: Formula, b: Formula, c: Formula }),
+  z.strictObject({ mechanic_type: z.literal("pilot"), min: Formula, max: Formula }),
+  /** À gauche la caisse et « a » poids ; à droite « b » poids. */
+  z.strictObject({ mechanic_type: z.literal("unload"), a: Formula, b: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("tug") }),
 ]);
+
+/** Les clés d'une vue qui sont des formules : vérifiées par le contrôle du contenu, calculées pour l'écran. */
+export const VIEW_FORMULAS = ["min", "max", "tick", "rows", "cols", "step", "from", "major", "a", "b", "c", "width", "height", "number", "other_min", "other_max", "other_tick"];
 
 /** Ce que « guide » peut valoir : dessiné par-dessus le quadrillage. */
 export const GRID_GUIDES = ["axe-horizontal", "axe-vertical", "centre", "aucun"] as const;

@@ -15,7 +15,7 @@ import type { Avatar } from "../schemas/avatars.ts";
 
 export const PROFILE_VERSION = 1;
 /** Nombre de manches que l'on garde en mémoire pour ne pas resservir les mêmes mini-jeux. */
-const RECENT = 40;
+export const RECENT = 160;
 
 const Count = z.number().int().min(0);
 // Valeur de secours toujours neuve : un objet partagé ferait avancer plusieurs compteurs à la fois.
@@ -137,7 +137,7 @@ export const dayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMont
 
 /** Le défi du jour : même graine pour tous les élèves d'une classe. Seul le premier essai du jour compte. */
 export const dailyRun = (p: Profile, day: string, level: Level, difficulty: string) =>
-  ({ mode: "daily", difficulty, target: { kind: "all" }, level, seed: `defi-${day}-${level}`, modifiers: [] as string[], day: p.daily?.day === day ? null : day }) as const;
+  ({ mode: "daily", difficulty, target: { kind: "all" }, level, seed: `defi-${day}-${level}`, modifiers: [] as string[], turn_of_day: Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000), day: p.daily?.day === day ? null : day }) as const;
 
 /** Réglages de la partie d'après le profil. */
 export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | "seed" | "modifiers" | "level" | "difficulty"> & { day?: string | null }): RunConfig {
@@ -167,7 +167,8 @@ export function applyRound(content: Content, before: Profile, r: RoundRecord): P
     if (r.won) { row.won++; row.best_time_left = Math.max(row.best_time_left, r.time_left_ratio); }
   }
   if (!p.seen.includes(r.microgame_id)) p.seen.push(r.microgame_id);
-  p.recent = [...p.recent.filter((id) => id !== r.microgame_id), r.microgame_id].slice(-RECENT);
+  const passed = [...(r.guests ?? []), r.microgame_id];
+  p.recent = [...p.recent.filter((id) => !passed.includes(id)), ...passed].slice(-RECENT);
   for (const id of r.pranks) if (!p.pranks_seen.includes(id)) p.pranks_seen.push(id);
   if (r.mode === "free") st.longest_free = Math.max(st.longest_free, r.round);
   if (r.mode === "mixtape") st.longest_mixtape = Math.max(st.longest_mixtape, r.round);

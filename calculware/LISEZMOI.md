@@ -7,8 +7,8 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 322 micro-jeux dont 7 boss, joués avec 66 gestes différents,
-4 615 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 376 micro-jeux dont 7 boss, joués avec 86 gestes différents,
+5 281 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
 boss battu, un défi du jour, le même pour toute une classe, et un profil avec 51 avatars et un carnet de tampons,
 et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 
@@ -17,6 +17,8 @@ et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 C'est un jeu de rapidité. Une question se règle d'un seul geste : un résultat connu (8 × 7, √64),
 une lecture, une comparaison, un coup d'œil sur une figure. Pas de calcul posé, pas de Pythagore ni de
 Thalès à dérouler, pas d'équation à plusieurs étapes. L'élève manque de temps, jamais de papier.
+Une question qui demande deux calculs se coupe en deux ou se simplifie (35/49 plutôt que 60/84).
+La correction donne le résultat, puis une phrase courte qui dit pourquoi. En 6e, aucun nombre négatif à comparer.
 
 ## Les règles de la maison
 
@@ -38,17 +40,22 @@ ou les animations réduites.
 
 ## Les gestes
 
-66 gestes : on vise, on pilote, on esquive, on attrape au vol ; on manipule aussi (boulier, cadenas,
+86 gestes : on vise, on pilote, on esquive, on attrape au vol ; on manipule aussi (boulier, cadenas,
 manivelle, carte à gratter), on cherche, on trie, on trace. Presque tous les gestes récents partent de `mechanics/arena.ts` :
 une zone de jeu où des étiquettes bougent, avec son décor, son clavier et son écran de correction.
 
-- **Un geste ne revient pas tant qu'un autre attend son tour** (`picker.ts`) : les 40 premières manches d'une longue partie
-  se jouent de 40 façons différentes.
+- **Un geste ne revient pas tant qu'un autre attend son tour** (`picker.ts`) : l'ordre de la partie vient des 160
+  derniers micro-jeux joués (`profile.ts` › `RECENT`), épreuves de boss comprises. Une partie ne commence jamais par le
+  geste qui a fini la précédente, et un boss emprunte d'abord les gestes que la partie n'a pas montrés.
 - **Téléphone et ordinateur ne se jouent pas toujours pareil.** Sur téléphone : secouer, pencher, écarter deux doigts,
   taper deux réponses à la fois, trier avec les deux pouces, balayer. Sur ordinateur, le même jeu a son geste de souris et
   ses touches, et sa consigne est écrite à part (`texts.json` › `gesture`, `{ "touch", "mouse" }`).
   Tout reste jouable au doigt si le capteur est absent ou refusé. La question « Bouger le téléphone ? » est posée une fois, à la foire ;
   tant que le capteur ne répond pas, aucune consigne ne parle de pencher ou de secouer.
+- **La scène joue la suite avant le verdict** (sauvetage, coup de marteau, curling, pont, tour de piste, pivot, vases
+  communicants, luge, ascenseur, partage, cadre, miroir, loupe, tableau des unités, mélange, rythme, volet, aviateur,
+  colis, tir à la corde) : le pont tient ou tombe, le mélange prend sa couleur. Ceux qui se tiennent sur un axe partent de
+  `mechanics/track.ts`.
 - **Le clavier suffit** pour tous ces gestes : chiffres, flèches, Espace, Entrée.
 - **Un appui en trop ne compte pas** (`play.ts`) : ce qui est pressé pendant qu'une question arrive ne touche jamais la suivante.
 - **La bille** (`roll`) ne bouge que si on appuie ou si on penche : le temps de lire la consigne ne coûte rien.
@@ -213,6 +220,7 @@ Un boss passe par `boss_intro`, enchaîne 3 épreuves surprises empruntées aux 
 `rules.json` › `boss`), puis sa propre question. Il pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
 
 Défi du jour : la graine vient de la date, tout le monde reçoit donc la même série ; un seul essai compte (écran : `src/ui/screens/daily.ts`).
+Les gestes y font la ronde de jour en jour (`picker.ts` › `dailyPool`) : aucun ne revient avant six jours, hors boss.
 Une rafale (`phases` de 2 ou 3 hors boss) enchaîne plusieurs questions sous la même mèche.
 
 ## L'interface (`src/ui/`)
@@ -223,7 +231,7 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
 | `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, défi du jour, profil, capsules, musée, jukebox, réglages |
-| `mechanics/` | les 66 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts`, les étiquettes en mouvement par `arena.ts` |
+| `mechanics/` | les 86 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts`, les étiquettes en mouvement par `arena.ts` |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
 | `avatar.ts` | l'avatar du joueur et le tampon du jour |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |

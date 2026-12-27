@@ -4,7 +4,8 @@
 import raw from "virtual:content";
 import { validateContent } from "../content/validate.ts";
 import { AudioEngine, followFocus } from "../engine/audio/audio-engine.ts";
-import { itemsOf, solve } from "../engine/math/solve.ts";
+import { evaluate } from "../engine/math/expr.ts";
+import { itemsOf, solve, toEnv } from "../engine/math/solve.ts";
 import { configFrom } from "../engine/profile.ts";
 import { ProfileStorage } from "../engine/storage.ts";
 import { LEVELS } from "../schemas/common.ts";
@@ -18,7 +19,7 @@ import { stall } from "../ui/screens/hub.ts";
 import { play } from "../ui/screens/play.ts";
 import { Tilt } from "../ui/tilt.ts";
 
-const NEW: Mechanic[] = ["fish","cannon","maze","scratch","memory","shell","combo","abacus","stamp","trace","snake","flap","bump","kick","dart","vacuum","rails","crank","search","cross","invaders","orbit","land","laser","chute","dig","lasso","swing","photo","steps","shake","pour","pinch","level","duo","thumbs","scroll","roll","link"];
+const NEW: Mechanic[] = ["rescue","hammer","curling","bridge","lap","pivot","leveler","ride","lift","share","frame","mirror","zoom","glide","mix","beat","flash","pilot","unload","tug"];
 /** Tempo au plus fort du jeu. */
 const FULL = 1.6;
 
@@ -82,7 +83,9 @@ const now = () => {
   const id = document.querySelector<HTMLElement>("[data-preset]")?.dataset.preset, p = content.presets.find((x) => x.id === id), m = games.find((g) => g.id === p?.microgame_id);
   if (!m || !p) return null;
   const { params } = p, rule = m.validator_rule;
-  return { id, game: m.id, mechanic: m.mechanic_type, truth: solve(m, params), order: "over" in rule ? itemsOf(m, params, rule.over).map((x) => x.label) : [] };
+  return { id, params, view: m.view, game: m.id, mechanic: m.mechanic_type, truth: solve(m, params), order: "over" in rule ? itemsOf(m, params, rule.over).map((x) => x.label) : [] };
 };
-Object.assign(window, { essai: { now, content, games: games.map((g) => ({ id: g.id, mechanic: g.mechanic_type, levels: LEVELS.filter((l) => content.presets.some((p) => p.microgame_id === g.id && p.level === l)) })), start: (id: string, full: boolean, lv: Level = "6e") => { fast = full; level = lv; start(id); } } });
+/** Une formule de la vue, calculée pour cette question. */
+const calc = (formula: string, id: string) => { const p = content.presets.find((x) => x.id === id)!, m = games.find((g) => g.id === p.microgame_id)!; return evaluate(formula as never, toEnv(m, p.params)); };
+Object.assign(window, { essai: { now, calc, content, games: games.map((g) => ({ id: g.id, mechanic: g.mechanic_type, levels: LEVELS.filter((l) => content.presets.some((p) => p.microgame_id === g.id && p.level === l)) })), start: (id: string, full: boolean, lv: Level = "6e") => { fast = full; level = lv; start(id); } } });
 app.go(menu, { wipe: false });

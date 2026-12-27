@@ -52,6 +52,8 @@ export function judge(mg: Microgame, preset: Preset, answer: Answer, toleranceMu
     // Plusieurs choix peuvent tomber juste : seule la somme compte.
     const sum = itemsOf(mg, preset.params, rule.over).filter((it) => labels.includes(it.label)).reduce((s, it) => s + (it.env.value as number), 0);
     const target = evaluate(rule.target, toEnv(mg, preset.params));
+    // Tir à la corde : au coup de sifflet, les deux équipes tirent. Égales ou non, il n'y a pas de suite.
+    if (mg.mechanic_type === "tug") return yes(same(sum, target));
     // Deux à la fois : la paire est juste ou fausse, on n'en ajoute pas une troisième.
     if (mg.mechanic_type === "duo" && labels.length > 1) return yes(same(sum, target));
     return same(sum, target) ? "right" : sum > target ? "wrong" : "incomplete";

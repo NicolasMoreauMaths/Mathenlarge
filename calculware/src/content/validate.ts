@@ -18,7 +18,7 @@ import { CollectiblesFile } from "../schemas/collectibles.ts";
 import { LEVELS, MECHANICS, RARITIES } from "../schemas/common.ts";
 import { PresetsFile } from "../schemas/math-presets.ts";
 import type { Preset } from "../schemas/math-presets.ts";
-import { FIGURES, GRID_GUIDES, MicrogamesFile } from "../schemas/microgames.ts";
+import { FIGURES, GRID_GUIDES, MicrogamesFile, VIEW_FORMULAS } from "../schemas/microgames.ts";
 import type { Microgame, ParamSpec } from "../schemas/microgames.ts";
 import { PranksFile } from "../schemas/pranks.ts";
 import { ModifiersFile } from "../schemas/modifiers.ts";
@@ -130,6 +130,9 @@ function checkMicrogame(mg: Microgame, say: Say): void {
   }
   if ("with" in rule && fields[rule.with]?.type !== "list") say("validator_rule", `« ${rule.with} » doit être une liste du param_schema`);
   if ("row" in mg.view) itemNames.push("row_max", "row_min");
+  if (mg.view.mechanic_type === "ride") { const c = fields[mg.view.curve]; if (!(c?.type === "list" && c.of === "node")) say("view.curve", "une courbe (liste de « node ») est attendue"); }
+  if (mg.view.mechanic_type === "leveler") { const c = fields[mg.view.over]; if (!(c?.type === "list" && c.of === "bar")) say("view.over", "une liste de « bar » est attendue"); }
+  if (mg.view.mechanic_type === "mirror" && "over" in rule) { const c = fields[rule.over]; if (!(c?.type === "list" && c.of === "point")) say("validator_rule", "des carreaux (liste de « point ») sont attendus"); }
   if (mg.view.mechanic_type === "place_point") {
     const { marks, guide } = mg.view, m = marks === null ? null : fields[marks], g = guide === null ? null : fields[guide];
     if (m !== null && !(m?.type === "list" && m.of === "point")) say("view.marks", "une liste de points est attendue");
@@ -137,7 +140,7 @@ function checkMicrogame(mg: Microgame, say: Say): void {
   }
   const formulas: [string, string, boolean][] = mg.param_schema.constraints.map((c, i) => [`constraints[${i}]`, c.formula, false]);
   for (const [k, v] of Object.entries(rule)) if (["expected", "where", "by", "bin", "target", "x", "y"].includes(k)) formulas.push([`validator_rule.${k}`, v, true]);
-  for (const [k, v] of Object.entries(mg.view)) if (["min", "max", "tick", "rows", "cols", "step", "from"].includes(k)) formulas.push([`view.${k}`, v as string, false]);
+  for (const [k, v] of Object.entries(mg.view)) if (VIEW_FORMULAS.includes(k) && typeof v === "string") formulas.push([`view.${k}`, v as string, false]);
   for (const [where, src, onItem] of formulas) {
     try {
       const unknown = variablesOf(src).filter((v) => !names.has(v) && !(onItem && itemNames.includes(v)));
@@ -164,6 +167,24 @@ function checkCount(mg: Microgame, n: number, env: Env, err: Say): void {
   } else if (v.mechanic_type === "crank") {
     const quarters = n / evaluate(v.step, env);
     if (!Number.isInteger(quarters) || quarters < 2 || quarters > 14) err("expected", `${n} demande ${quarters} quarts de tour (entre 2 et 14 attendus)`);
+  } else if (v.mechanic_type === "share") {
+    if (n % 2 || n < 4 || n > 12) err("expected", `${n} parts : un nombre pair de 4 à 12 est attendu`);
+  } else if (v.mechanic_type === "lift") {
+    const [from, min, max] = [evaluate(v.from, env), evaluate(v.min, env), evaluate(v.max, env)];
+    if (n < min || n > max || from < min || from > max || max - min > 12) err("view", `de ${from} à ${n} : l'immeuble va de ${min} à ${max}`);
+    if (n === from) err("expected", "la cabine est déjà au bon étage");
+  } else if (v.mechanic_type === "frame") {
+    const [rows, cols] = [evaluate(v.rows, env), evaluate(v.cols, env)];
+    let ways = 0;
+    for (let w = 1; w <= cols; w++) for (let k = 1; k <= rows; k++) if (w * k > 1 && (v.measure === "area" ? w * k : 2 * (w + k)) === n) ways++;
+    if (!ways) err("expected", `aucun rectangle de ${n} ne tient dans ${rows} × ${cols}`);
+  } else if (v.mechanic_type === "glide") {
+    const k = Math.log10(n / evaluate(v.number, env));
+    if (!same(k, Math.round(k)) || same(k, 0)) err("expected", `on ne passe pas de ${evaluate(v.number, env)} à ${n} en faisant glisser les chiffres`);
+    if (n >= 10000 || !same(n * 1000, Math.round(n * 1000))) err("expected", `${n} sort du tableau`);
+  } else if (v.mechanic_type === "unload") {
+    const a = evaluate(v.a, env), b = evaluate(v.b, env);
+    if (a < 1 || a > 5 || b > 10 || n !== b - a || n < 1) err("view", `caisse + ${a} = ${b} : hors de ce que montre la balance`);
   } else if (v.mechanic_type === "steps") {
     const from = evaluate(v.from, env), [min, max] = [evaluate(v.min, env), evaluate(v.max, env)], leaps = leapsTo(n - from, v.jumps);
     if (n < min || n > max || from < min || from > max) err("view", `de ${from} à ${n} : on sort de la droite graduée [${min} ; ${max}]`);
@@ -185,7 +206,7 @@ function luck(mg: Microgame, p: Preset, range: number, toleranceMult: number): n
     case "bins": return 1 / ("slots" in mg.view && mg.view.slots ? mg.view.slots.length : 1) ** count;
     case "pairs": return 1 / Array.from({ length: count }, (_, i) => i + 1).reduce((a, b) => a * b, 1);
     case "sum_to": return sumsTo(itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number), evaluate(rule.target, toEnv(mg, p.params))).length / (2 ** count - 1);
-    case "point": return 0;
+    case "point": case "mirror": return 0;
   }
 }
 
@@ -238,9 +259,18 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       if (rule.check === "sum_to") {
         const values = itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number), target = evaluate(rule.target, env);
         if (values.some((v) => v <= 0)) err("params", "pour remplir, chaque étiquette doit valoir plus que zéro");
-        if (values.some((v) => same(v, target))) err("params", "une étiquette fait déjà le compte à elle seule");
+        if (mg.mechanic_type !== "tug" && values.some((v) => same(v, target))) err("params", "une étiquette fait déjà le compte à elle seule");
         if (values.reduce((a, b) => a + b, 0) <= target + 1e-9) err("params", "tout prendre suffirait : il faut une étiquette de trop");
       }
+      if (mg.mechanic_type === "tug" && "over" in rule) {
+        const values = itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number), total = values.reduce((a, b) => a + b, 0);
+        if (!same(evaluate((rule as { target: string }).target, env) * 2, total)) err("params", `les deux équipes doivent se partager ${total} : la cible est la moitié`);
+      }
+      if (mg.view.mechanic_type === "mirror" && "over" in rule) {
+        const cols = evaluate(mg.view.cols, env), rows = evaluate(mg.view.rows, env);
+        for (const q of p.params[rule.over] as { x: number; y: number }[]) if (!Number.isInteger(q.x) || !Number.isInteger(q.y) || q.x < 0 || q.x >= cols || q.y < 0 || q.y >= rows) err("params", `le carreau (${q.x} ; ${q.y}) sort de la moitié gauche`);
+      }
+      if (mg.mechanic_type === "beat" && "over" in rule) { const v = itemsOf(mg, p.params, rule.over).map((it) => it.env.value as number); if (v.some((x, i) => i > 1 && !same(x - v[i - 1]!, v[1]! - v[0]!))) err("params", "les nombres doivent se suivre, toujours du même pas"); }
       if ("row" in mg.view && "over" in rule) {
         const { row } = mg.view, all = itemsOf(mg, p.params, rule.over).map((it) => it.label);
         if (all.length % row || all.length / row < 3) err("params", `${all.length} étiquettes : il faut au moins 3 rangées complètes de ${row}`);
@@ -261,6 +291,8 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
         for (const q of [sol.at, ...marks]) for (const v of [q.x, q.y]) if (!Number.isInteger(v) || v < min || v > max) err("params", `(${q.x} ; ${q.y}) sort du quadrillage`);
         if (marks.some((q) => same(q.x, sol.at.x) && same(q.y, sol.at.y))) err("params", "la réponse est déjà marquée sur le quadrillage");
       }
+      if (mg.view.mechanic_type === "pilot") { const [min, max] = [evaluate(mg.view.min, env), evaluate(mg.view.max, env)]; for (const v of [sol.at.x, sol.at.y]) if (!Number.isInteger(v) || v < min || v > max) err("params", `(${sol.at.x} ; ${sol.at.y}) sort de la carte`); }
+      if (mg.view.mechanic_type === "mix" && (!Number.isInteger(sol.at.x) || !Number.isInteger(sol.at.y) || sol.at.x < 0 || sol.at.y < 0 || sol.at.x + sol.at.y > evaluate(mg.view.max, env))) err("params", `${sol.at.x} et ${sol.at.y} couches ne tiennent pas dans le récipient`);
     } else if (rule.check === "pairs" && (sol.bins.some((b) => b.length !== 1) || new Set(sol.bins.flat()).size !== sol.bins.length || (p.params[rule.with] as unknown[]).length !== sol.bins.length)) {
       err("params", "chaque étiquette de gauche doit avoir une seule amie à droite, et aucune ne reste seule");
     } else if (THROWN.includes(mg.mechanic_type) && sol.bins.some((b) => !b.length)) {
@@ -278,10 +310,15 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       if (p.tolerance === null) err("tolerance", "ce geste demande une tolérance");
       else {
         if (sol.value < min || sol.value > max) err("expected", `${sol.value} est en dehors de [${min} ; ${max}]`);
-        if (p.tolerance / range < rules.playability.min_tolerance_ratio) err("tolerance", "trop fine pour un doigt");
+        if (mg.view.mechanic_type === "zoom") {
+          // On touche des intervalles : la marge est la moitié du dernier, et le nombre ne tombe jamais sur un bord.
+          const step = tick / 10 ** (mg.view.depth - 1), at = (sol.value - min) / step;
+          if (!same(p.tolerance, step / 2)) err("tolerance", `la moitié d'un intervalle est attendue (${step / 2})`);
+          if (same(at, Math.round(at))) err("expected", `${sol.value} est au bord de deux intervalles`);
+        } else if (p.tolerance / range < rules.playability.min_tolerance_ratio) err("tolerance", "trop fine pour un doigt");
         if (p.tolerance >= tick) err("tolerance", `la graduation voisine (à ${tick}) serait acceptée`);
         // « Monde à l'envers » fait partir le curseur de l'autre bout : on vérifie les deux.
-        if (Math.min(sol.value - min, max - sol.value) < p.tolerance * rules.modifiers.guides_off_tolerance_mult) err("expected", "réponse trop proche du départ du curseur : ne rien faire suffirait");
+        if (!["zoom", "hammer", "ride"].includes(mg.mechanic_type) && Math.min(sol.value - min, max - sol.value) < p.tolerance * rules.modifiers.guides_off_tolerance_mult) err("expected", "réponse trop proche du départ du curseur : ne rien faire suffirait");
       }
     } else if (p.tolerance !== null) err("tolerance", "ce geste ne demande pas de tolérance (mettre null)");
     if (mg.mechanic_type === "keypad_fast" && typeof p.expected === "number") {
@@ -308,11 +345,13 @@ function checkPreset(mg: Microgame, p: Preset, rules: Rules, say: Say, warn: Say
       relations.unread.push(...r.unread.map((u) => `${p.id} : ${u}`));
       for (const w of r.wrong) err(`correction.${name}`, `égalité ou comparaison fausse : « ${w} »`);
     }
-    if (sol.kind === "number" && !mentions(answer, sol.value)) err("correction.answer", `la bonne valeur (${sol.value}) n'apparaît pas dans « ${answer} »`);
+    // Un encadrement se dit par ses deux bornes ; un nombre comme √40 ne s'écrit pas autrement.
+    const told = (v: number) => mg.mechanic_type === "zoom" ? mentions(answer, Math.floor(v)) && mentions(answer, Math.ceil(v)) || mentions(answer, v) : mentions(answer, v);
+    if (sol.kind === "number" && !told(sol.value)) err("correction.answer", `la bonne valeur (${sol.value}) n'apparaît pas dans « ${answer} »`);
     // Une affirmation fausse n'est jamais recopiée : la correction donne le bon résultat du même calcul.
     const spec = "over" in rule ? mg.param_schema.fields[rule.over] : undefined, claims = spec?.type === "list" && spec.of === "claim";
     const lhs = (claim: string) => claim.split(/ [=<>] /)[0]!;
-    if (sol.kind === "labels") {
+    if (sol.kind === "labels" && rule.check !== "mirror") {
       let from = 0;
       for (const label of sol.labels) {
         const at = answer.indexOf(claims ? `${lhs(label)} ` : label, rule.check === "order" ? from : 0);

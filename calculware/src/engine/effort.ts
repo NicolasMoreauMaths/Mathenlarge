@@ -66,9 +66,9 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** Vitesse de ce qui défile tout seul : celle du jeu, ralentie s'il y a plus à lire que le temps d'un passage. */
 export function flowOf(mg: Microgame, params: Record<string, unknown>, rules: Rules, mult: number): number {
-  const g = rules.playability.gesture_sec[mg.mechanic_type], look = looks(mg, params, rules);
-  if (!g.by_speed || !look.length) return mult;
-  return Math.min(mult, Math.max(rules.playability.min_flow, g.per_step / (sum(look) / look.length * ("row" in mg.view ? mg.view.row : 1))));
+  const g = rules.playability.gesture_sec[mg.mechanic_type], look = looks(mg, params, rules), top = Math.min(mult, g.max_flow ?? mult);
+  if (!g.by_speed || !look.length) return top;
+  return Math.min(top, Math.max(rules.playability.min_flow, g.per_step / (sum(look) / look.length * ("row" in mg.view ? mg.view.row : 1))));
 }
 
 /** Secondes qu'il faut pour répondre à cette question, sans se presser ni traîner. « known » : la consigne vient d'être lue. */
@@ -83,10 +83,15 @@ export function neededSeconds(mg: Microgame, params: Record<string, unknown>, ti
   }
   // Nombre de gestes : étiquettes à toucher ou à déplacer, touches à taper (validation comprise), coups à donner.
   const steps = truth.kind === "labels" ? truth.labels.length : truth.kind === "bins" ? truth.bins.flat().length
-    : truth.kind === "point" ? 0
+    : truth.kind === "point" ? (mg.mechanic_type === "mix" || mg.mechanic_type === "pilot" ? Math.abs(truth.at.x) + Math.abs(truth.at.y) + 1 : 0)
     : mg.mechanic_type === "tap_count" || mg.mechanic_type === "paint" ? truth.value
     // Un geste par quart de tour ; un par bond ; un par molette ou par tige.
     : mg.view.mechanic_type === "crank" ? truth.value / evaluate(mg.view.step, toEnv(mg, params)) + 1
+    // Un coup de couteau pour deux parts ; un étage à la fois ; un poids retiré de chaque côté.
+    : mg.mechanic_type === "share" ? truth.value / 2 + 1
+    : mg.mechanic_type === "frame" || mg.mechanic_type === "glide" ? 1
+    : mg.view.mechanic_type === "lift" ? Math.abs(truth.value - evaluate(mg.view.from, toEnv(mg, params)))
+    : mg.view.mechanic_type === "unload" ? 2 * evaluate(mg.view.a, toEnv(mg, params)) + 1
     : mg.view.mechanic_type === "steps" ? (leapsTo(truth.value - evaluate(mg.view.from, toEnv(mg, params)), mg.view.jumps) ?? 8) + 1
     : rule.check === "exact_number" ? formatNumber(truth.value).replace(/\s/g, "").length + 1 : 0;
   return think + look + gesture.base + gesture.per_step * steps;

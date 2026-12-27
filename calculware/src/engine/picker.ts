@@ -6,7 +6,7 @@ import type { Level } from "../schemas/common.ts";
 import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Difficulty } from "../schemas/rules.ts";
-import { pickWeighted, shuffle } from "./rng.ts";
+import { pickWeighted, random, rngFrom, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
 
 export type Target = { kind: "all" } | { kind: "some"; ids: string[] } | { kind: "character"; id: string } | { kind: "microgame"; id: string };
@@ -82,18 +82,21 @@ function weave(out: Microgame[], signature: (m: Microgame) => boolean, before: n
 /** Un sac neuf : d'abord les mini-jeux jamais rencontrés, puis ceux que l'on n'a pas vus depuis longtemps.
  *  Deux mini-jeux qui se suivent n'ont ni le même geste, ni (si possible) le même personnage,
  *  et un geste ne revient pas tant qu'un autre attend son tour. */
-function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[], house: House | null): string[] {
+function freshBag(content: Content, rng: Rng, pool: Microgame[], last: Microgame | null, known: string[], recent: string[], house: House | null): string[] {
   const age = (m: Microgame) => (!known.includes(m.id) ? 0 : recent.includes(m.id) ? 2 : 1);
   const left = shuffle(rng, pool).sort((a, b) => age(a) - age(b)), out: Microgame[] = [];
   // À quel moment chaque geste est passé pour la dernière fois : avant ce sac (négatif), ou dedans.
-  const turn = new Map<string, number>(), gestureOf = new Map(pool.map((m) => [m.id, m.mechanic_type]));
+  // Les boss et les mini-jeux d'un autre personnage comptent aussi : c'est la main qui se souvient.
+  const turn = new Map<string, number>(), gestureOf = new Map(content.microgames.map((m) => [m.id, m.mechanic_type]));
   recent.forEach((id, i) => { const g = gestureOf.get(id); if (g) turn.set(g, i - recent.length); });
   const waited = (m: Microgame) => turn.get(m.mechanic_type) ?? -Infinity;
+  const first = (a: Microgame, b: Microgame) => (waited(a) === waited(b) ? recent.indexOf(a.id) - recent.indexOf(b.id) : waited(a) - waited(b));
   while (left.length) {
     const prev = out.at(-1) ?? last, same = age(left[0]!);
     const near = left.filter((m) => age(m) === same), other = near.filter((m) => m.mechanic_type !== prev?.mechanic_type && m.id !== prev?.id);
     const elsewhere = other.filter((m) => m.character_id !== prev?.character_id), among = elsewhere.length ? elsewhere : other;
-    const next = among.reduce<Microgame | undefined>((best, m) => (best && waited(best) <= waited(m) ? best : m), undefined) ?? left.find((m) => m.mechanic_type !== prev?.mechanic_type) ?? left.find((m) => m.id !== prev?.id) ?? left[0]!;
+    // Un peu de hasard parmi ceux qui attendent depuis le plus longtemps : deux parties ne se suivent pas dans le même ordre.
+    const next = among.sort(first)[Math.floor(random(rng) * Math.min(4, among.length))] ?? left.find((m) => m.mechanic_type !== prev?.mechanic_type) ?? left.find((m) => m.id !== prev?.id) ?? left[0]!;
     turn.set(next.mechanic_type, out.length);
     out.push(next);
     left.splice(left.indexOf(next), 1);
@@ -105,8 +108,19 @@ function freshBag(rng: Rng, pool: Microgame[], last: Microgame | null, known: st
 /** Tire le prochain micro-jeu dans un sac mélangé : tous passent avant qu'un seul revienne. */
 export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: Microgame[], last: string | null, known: string[] = [], recent: string[] = [], house: House | null = null): { mg: Microgame; bag: string[] } {
   let rest = bag.filter((id) => pool.some((m) => m.id === id));
-  if (!rest.length) rest = freshBag(rng, pool, last ? microgameOf(content, last) : null, known, recent, house);
+  if (!rest.length) rest = freshBag(content, rng, pool, content.microgames.find((m) => m.id === (last ?? recent.at(-1))) ?? null, known, recent, house);
   return { mg: microgameOf(content, rest[0]!), bag: rest.slice(1) };
+}
+
+/** Le défi d'un jour : les gestes font la ronde d'un jour à l'autre, les mêmes pour toute une classe.
+ *  Un geste ne revient donc qu'après le tour complet, et avec un autre mini-jeu quand il y en a un. */
+export function dailyPool(content: Content, level: Level, day: number, count: number): Microgame[] {
+  const pool = playable(content, { kind: "all" }, level), rng = rngFrom(`ronde-${level}`);
+  const kinds = shuffle(rng, [...new Set(pool.map((m) => m.mechanic_type))]);
+  return Array.from({ length: Math.min(count, kinds.length) }, (_, i) => {
+    const at = day * count + i, own = pool.filter((m) => m.mechanic_type === kinds[at % kinds.length]);
+    return own[Math.floor(at / kinds.length) % own.length]!;
+  });
 }
 
 type Tiers = Difficulty["questions"]["tier_from_round"];
@@ -135,9 +149,13 @@ export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Le
 export const guestsOf = (content: Content, boss: Microgame, level: Level): Microgame[] =>
   playable(content, { kind: "character", id: boss.character_id }, level).filter((m) => m.mechanic_type !== boss.mechanic_type);
 
-/** Les épreuves surprises d'un boss : des gestes tous différents, d'abord parmi les mini-jeux que le joueur connaît. */
-export function drawGuests(content: Content, rng: Rng, boss: Microgame, level: Level, known: string[]): Microgame[] {
-  const pool = shuffle(rng, guestsOf(content, boss, level)).sort((a, b) => +known.includes(b.id) - +known.includes(a.id)), out: Microgame[] = [];
+/** Les épreuves surprises d'un boss : des gestes tous différents, d'abord parmi les mini-jeux que le joueur connaît
+ *  et qu'il n'a pas déjà faits dans cette partie. */
+export function drawGuests(content: Content, rng: Rng, boss: Microgame, level: Level, known: string[], played: string[] = []): Microgame[] {
+  // S'il faut revoir un geste de la partie, c'est le plus ancien.
+  const past = played.map((id) => microgameOf(content, id).mechanic_type), since = (m: Microgame) => past.lastIndexOf(m.mechanic_type);
+  const rank = (m: Microgame) => (!known.includes(m.id) ? 2 : since(m) < 0 ? 0 : 1);
+  const pool = shuffle(rng, guestsOf(content, boss, level)).sort((a, b) => rank(a) - rank(b) || since(a) - since(b)), out: Microgame[] = [];
   for (const m of pool) if (out.length < content.rules.boss.guests && !out.some((x) => x.mechanic_type === m.mechanic_type)) out.push(m);
   return shuffle(rng, out);
 }

@@ -110,7 +110,7 @@ test("s'entraîner sur un boss ne rapporte ni butin de boss ni succès de boss",
   assert.deepEqual(p.collection, {}, "aucun trophée");
 });
 
-const ROUND: RoundRecord = { type: "round", mode: "mixtape", day: null, level: "3e", player: 0, round: 1, character_id: "tata-tartine", microgame_id: "x", is_boss: false, won: true, timeout: false, perfect: true, time_left_ratio: 0.2, pace: 1, streak: 1, points: 1, lives_left: 3, modifiers: [], difficulty: "normal", pranks: [], house: null };
+const ROUND: RoundRecord = { type: "round", mode: "mixtape", day: null, level: "3e", player: 0, round: 1, character_id: "tata-tartine", microgame_id: "x", is_boss: false, guests: [], won: true, timeout: false, perfect: true, time_left_ratio: 0.2, pace: 1, streak: 1, points: 1, lives_left: 3, modifiers: [], difficulty: "normal", pranks: [], house: null };
 const END: EndRecord = { type: "end", difficulty: "normal", mode: "mixtape", day: null, target: { kind: "all" }, outcome: "lost", scores: [500], rounds: 9, flawless: false, winner: null };
 
 /** Remplit une condition en jouant, à partir d'un profil neuf. */

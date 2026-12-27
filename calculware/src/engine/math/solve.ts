@@ -107,6 +107,10 @@ export function solve(mg: Microgame, params: Record<string, unknown>): Solution 
     case "pick_one":
     case "pick_all":
       return { kind: "labels", labels: itemsOf(mg, params, rule.over).filter((it) => evaluate(rule.where, it.env)).map((it) => it.label) };
+    case "mirror": {
+      const view = mg.view as Extract<Microgame["view"], { mechanic_type: "mirror" }>, env = toEnv(mg, params), cols = evaluate(view.cols, env), rows = evaluate(view.rows, env);
+      return { kind: "labels", labels: (params[rule.over] as Spot[]).map((p) => `${2 * cols - 1 - p.x};${view.mode === "center" ? rows - 1 - p.y : p.y}`) };
+    }
     case "order": {
       const scored = itemsOf(mg, params, rule.over).map((it) => ({ label: it.label, v: evaluate(rule.by, it.env) })).sort((a, b) => a.v - b.v);
       const tie = scored.find((s, i) => i > 0 && same(s.v, scored[i - 1]!.v));

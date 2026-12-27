@@ -181,6 +181,8 @@ export const Rules = z.strictObject({
       base: Sec, per_step: z.number().min(0),
       /** Vrai : ce geste avance tout seul et suit la vitesse du jeu (on compte alors tout ce qui défile). */
       by_speed: z.boolean(),
+      /** Vitesse au-delà de laquelle ce qui bouge tout seul ne monte plus : un œil et un doigt n'accélèrent pas avec la partie. */
+      max_flow: z.number().positive().optional(),
     })),
     max_regular_sec: Sec,
     /** Chrono le plus long qu'une question peut demander au tempo maximal : micro-jeu, rafale, boss entier. */

@@ -27,7 +27,7 @@ import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
 /** Gestes qui se jouent aussi en penchant l'appareil. */
-const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane", "land", "pour", "level"];
+const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane", "land", "pour", "level", "rescue"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 /** Le même délai quand une question en remplace une autre sans rideau (boss, rafale), et quand le rideau vient de s'ouvrir. */

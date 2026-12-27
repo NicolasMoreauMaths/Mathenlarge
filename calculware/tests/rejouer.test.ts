@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyEnd, applyRound, newProfile, readProfile } from "../src/engine/profile.ts";
+import { applyEnd, applyRound, dailyRun, newProfile, readProfile } from "../src/engine/profile.ts";
 import type { Profile } from "../src/engine/profile.ts";
-import { openCharacters } from "../src/engine/picker.ts";
+import { dailyPool, drawGuests, openCharacters, playable } from "../src/engine/picker.ts";
+import { rngFrom } from "../src/engine/rng.ts";
 import { beatenCharacters, conquestKey, crownsOf, goldProgress, medalOf, openDifficulties, wearsGold } from "../src/engine/progress.ts";
 import { startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
@@ -147,4 +148,32 @@ test("un stand fermé à la classe du joueur ne peut pas passer en or", () => {
     assert.equal(g.goal > 0, open, `${c.id} ${level}`);
     if (open) assert.ok(g.games_goal >= 5, `${c.id} ${level}`);
   }
+});
+
+test("défi du jour : les gestes font la ronde, aucun ne revient avant six jours", () => {
+  for (const level of ["6e", "3e"] as const) {
+    const gestures = (day: number) => dailyPool(content, level, day, content.rules.modes.daily.rounds_before_boss!).map((m) => m.mechanic_type);
+    for (const from of [20_000, 20_811]) {
+      const six = [0, 1, 2, 3, 4, 5].flatMap((i) => gestures(from + i));
+      assert.equal(new Set(six).size, six.length, `${level} ${from}`);
+    }
+  }
+  const p = newProfile(content, 1), run = { ...config({}), ...dailyRun(p, "2026-12-24", "5e", normal) };
+  const play = (right: boolean) => new Game(startRun(content, run)).finish(() => right).of("round");
+  assert.deepEqual(play(true).map((r) => r.microgame_id), play(false).map((r) => r.microgame_id), "la même série, qu'on réussisse ou non");
+  assert.deepEqual(play(true).filter((r) => !r.is_boss).map((r) => r.microgame_id).sort(), dailyPool(content, "5e", run.turn_of_day!, 10).map((m) => m.id).sort());
+});
+
+test("un boss emprunte d'abord des gestes que la partie n'a pas encore montrés", () => {
+  for (const c of openCharacters(content, "3e")) {
+    const own = playable(content, { kind: "character", id: c.id }, "3e"), known = own.map((m) => m.id), played = known.slice(0, 10), boss = content.microgames.find((m) => m.id === c.boss_microgame_id)!;
+    const past = new Set(own.slice(0, 10).map((m) => m.mechanic_type));
+    for (const g of drawGuests(content, rngFrom(c.id), boss, "3e", known, played)) assert.ok(!past.has(g.mechanic_type), `${c.id} : ${g.id}`);
+  }
+});
+
+test("la mémoire des dernières parties s'allonge sans rien perdre d'une ancienne sauvegarde", () => {
+  const old = { ...newProfile(content, 1), tokens: 7, recent: content.microgames.slice(0, 40).map((m) => m.id) }, profile = readProfile(content, JSON.parse(JSON.stringify(old)), 1)!;
+  assert.deepEqual([profile.tokens, profile.recent], [7, old.recent]);
+  assert.ok(keep(profile, { target: { kind: "character", id: "hector-litre" } }).p.recent.length > 40);
 });
