@@ -82,6 +82,8 @@ DOSSIERS_EXCLUS = {
     'aire-de-jeux/atelier',
     # La caserne (4ème, théorème de Pythagore) : les images et les scripts, pas l'atelier 3D.
     'caserne/atelier',
+    # La station polaire (4ème, nombres relatifs) : les images et les scripts, pas l'atelier 3D.
+    'station-polaire/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
