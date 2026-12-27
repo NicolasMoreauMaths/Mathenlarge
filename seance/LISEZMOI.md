@@ -10,6 +10,8 @@ un plan d'un film muet, « Le monstre de minuit » (un épisode par feuille). Le
 - **Petit triangle en vert, grand triangle en rouge**, sur la figure comme dans les corrections. Ne jamais remplir le grand triangle de vert.
 - C'est l'élève qui repère les deux triangles : dans son cahier, ou avec les feutres sous la figure. L'énoncé ne les nomme donc pas.
 - Une erreur classique est expliquée (le trapèze pris pour le grand triangle, les deux ailes du papillon tracées d'un coup, le mauvais feutre…).
+- **Toute longueur du texte peut être placée sur la figure** : on la touche, puis on touche les deux extrémités du segment. La toucher encore l'enlève.
+  Les longueurs trouvées dans les conclusions des corrections se placent aussi.
 - « Masquer les visuels » enlève le film et le curseur. Les figures et les feutres restent : ils servent à répondre.
 - La page ne défile jamais toute seule. Les rappels (feuille 2) sont repliés au départ.
 
@@ -29,7 +31,10 @@ Une figure est un dessin SVG dans la page. Le script lit, sur `<div class="salle
 - `data-centre="x,y,k"` : le sommet commun, puis le rapport d'agrandissement (négatif pour un papillon) ;
 - `data-points="S:46.0,242.0 …"` : les points que l'on peut toucher ;
 - `data-droites="SJT SIR TR JI"` : les points alignés, dans l'ordre. Un trait de feutre n'est possible que sur ces droites ;
+- `data-deja="AC BC"` (facultatif) : les longueurs déjà écrites sur la figure, qu'on n'a pas à placer ;
 - `data-petit="SJI"` et `data-grand="STR"` : les deux triangles.
+
+Les longueurs sont repérées toutes seules dans le texte (« AB = 5 cm », « AB mesure 5 cm ») et leur place est calculée. Rien à écrire de plus.
 
 Si l'on ajoute une question, refaire `images1.webp` avec une image de plus.
 
