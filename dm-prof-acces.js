@@ -8,6 +8,9 @@
 
    Tant que le bon mot de passe n'a pas été donné, la page reste masquée et
    l'espace de correction ne charge ni les copies ni le corrigé.
+
+   Exception : affichée dans « Mon espace » (espace-prof.html) par un professeur
+   que Firebase a reconnu, la page s'ouvre sans redemander de mot de passe.
    ══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
@@ -128,7 +131,12 @@ function ecran() {
   setTimeout(function () { try { mot.focus(); } catch (e) {} }, 50);
 }
 
-bonne(retenue()).then(function (b) {
+/* « Mon espace » dit si le professeur y est connecté, son compte vérifié par Firebase. Rien n'est retenu : ouverte seule, la page redemande le mot de passe. */
+function dansMonEspace() {
+  try { return window.parent !== window && !!window.parent.__espace && window.parent.__espace.connecte() === true; } catch (e) { return false; }
+}
+if (dansMonEspace()) entrer();
+else bonne(retenue()).then(function (b) {
   if (b) return entrer();
   oublier();
   if (document.body) ecran(); else document.addEventListener('DOMContentLoaded', ecran);
