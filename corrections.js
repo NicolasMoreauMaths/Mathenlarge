@@ -424,9 +424,11 @@
   function texteSimple(el, sansEtiquette) {
     var c = el.cloneNode(true);
     if (sansEtiquette && c.firstElementChild && RX_NU.test(norm(c.firstElementChild.textContent))) c.firstElementChild.remove();
-    /* racines carrées dessinées (svg.sq) : on garde leur nom, « racine carrée de 25 » */
-    c.querySelectorAll('svg.sq[aria-label]').forEach(function (x) { x.replaceWith(x.getAttribute('aria-label')); });
-    c.querySelectorAll('.mi-goto,.katex-mathml,.cq-row,.cq-panel,.cq-bar,.hints-section,.btn-row,script,style,svg,table,button').forEach(function (x) { x.remove(); });
+    /* racines carrées dessinées (svg.sq, « racine carrée de 25 ») : réécrites en formule, \(\sqrt{25}\) */
+    c.querySelectorAll('svg.sq[aria-label]').forEach(function (x) {
+      x.replaceWith('\\(\\sqrt{' + x.getAttribute('aria-label').replace('racine carrée de ', '').replace(',', '{,}') + '}\\)');
+    });
+    c.querySelectorAll('.mi,.mi-goto,.katex-mathml,.cq-row,.cq-panel,.cq-bar,.hints-section,.btn-row,script,style,svg,table,button').forEach(function (x) { x.remove(); });
     var t = norm(c.textContent).replace(/\s+/g, ' ').trim();
     if (sansEtiquette) t = t.replace(RX_L, '').trim();
     return coupe(t);

@@ -841,13 +841,24 @@
     });
     return out.slice(0, 12);
   }
+  /* Texte d'une question : ce qui est entre \( et \) est affiché en formule */
+  function texteFormules(t) {
+    var s = el('span');
+    t.split(/\\\((.*?)\\\)/).forEach(function (m, i) {
+      if (i % 2 === 0) { s.appendChild(document.createTextNode(m)); return; }
+      var f = el('span', '', m);
+      try { katex.render(m, f, { throwOnError: false, strict: false, trust: false }); } catch (e) { f.textContent = m; }
+      s.appendChild(f);
+    });
+    return s;
+  }
   function listeErreurs(zoom) {
     var liste = erreurs(); if (!liste.length) return null;
     var u = el('ul', 'liste-erreurs');
     if (zoom) { var h = el('li', 'intro', 'Tu avais marqué « À revoir » :'); u.appendChild(h); }
     liste.forEach(function (e) {
       var li = el('li'), a = el('a', '', e.nom); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; a.title = e.fiche;
-      li.appendChild(a); li.appendChild(el('span', '', e.texte.length > 110 ? e.texte.slice(0, 108) + '…' : e.texte)); u.appendChild(li);
+      li.appendChild(a); li.appendChild(texteFormules(e.texte.length > 110 ? e.texte.slice(0, 108) + '…' : e.texte)); u.appendChild(li);
     });
     return u;
   }
