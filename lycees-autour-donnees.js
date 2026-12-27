@@ -3,6 +3,10 @@
 /* ══════════════ Données ══════════════
    Source : fiches établissement de l’Onisep (consultées le 21/12/2026), site du lycée de Cachan ; résultats au bac : voir le bloc IVAL plus bas.
    Les dates de portes ouvertes marquées « 2026 » sont celles de l’an dernier : indicatives. */
+/* Champ facultatif « prepa2 » : le lycée figure sur une liste officielle des classes prépa seconde.
+     annee = année scolaire de cette liste (à mettre à jour quand une liste plus récente est trouvée), lien = la source.
+     Pas de champ = aucune information trouvée (recherche du 27/12/2026), ce qui ne veut PAS dire « non ».
+     Liste du ministère : https://data.education.gouv.fr/explore/assets/lycees_prefigurateurs_prepa2nde/ */
 window.LYCEES = [
 { id:'cachan', nom:'Lycée polyvalent de Cachan', ville:'Cachan', adresse:'63 avenue du Président Wilson, 94230 Cachan', acad:'Créteil', statut:'public', secteur:true,
   site:'https://www.lyceedecachan.fr', onisep:'val-de-marne/lycee-de-cachan', labels:[], internat:'',
@@ -85,6 +89,17 @@ window.LYCEES = [
   bacpro:['Bac pro installateur en chauffage, climatisation et énergies renouvelables (aussi en apprentissage)','Bac pro maintenance et efficacité énergétique (coloration hydrogène)','Bac pro métiers du froid et des énergies renouvelables'],
   cap:['CAP monteur en installations thermiques'],
   sup:['4 BTS (génie climatique, froid et climatisation, bâtiments connectés, maintenance)','2 licences professionnelles'], jpo:'' },
+
+{ id:'gutenberg', nom:'Lycée polyvalent Johannes Gutenberg', ville:'Créteil', adresse:'16 rue de Saussure, 94000 Créteil', acad:'Créteil', statut:'public', secteur:false,
+  site:'https://lycee-gutenberg-creteil.fr', onisep:'val-de-marne/lycee-polyvalent-johannes-gutenberg', labels:[], internat:'',
+  prepa2:{ annee:'2024-2025', source:'liste officielle du ministère de l’Éducation nationale', lien:'https://data.education.gouv.fr/explore/assets/lycees_prefigurateurs_prepa2nde/' },
+  pq:'Le lycée du Val-de-Marne qui figure sur la liste officielle des classes prépa seconde. On y trouve aussi une voie générale, la santé et le social (ST2S), et des bacs pro pour s’occuper des autres : soins, animation.',
+  spe:['HGGSP','HLP','LLCER anglais','Mathématiques','Physique-chimie','SVT','SES'],
+  series:['ST2S (santé et social)','STMG (gestion et finance ; mercatique)'],
+  options:[], sections:['Section européenne anglais','Section européenne allemand'],
+  pro2:[],
+  bacpro:['Bac pro ASSP : accompagnement, soins et services à la personne (option en structure)','Bac pro AEPA : animation, enfance et personnes âgées'], cap:[],
+  sup:['Diplôme d’État d’aide-soignant','Diplôme d’État d’auxiliaire de puériculture','Certificat de spécialisation aide à domicile'], jpo:'' },
 
 { id:'bievre', nom:'Lycée professionnel Val de Bièvre', ville:'Gentilly', adresse:'17 rue d’Arcueil, 94250 Gentilly', acad:'Créteil', statut:'public', secteur:false,
   site:'https://lycee-val-de-bievre.fr', onisep:'val-de-marne/lycee-professionnel-val-de-bievre', labels:[], internat:'',
@@ -260,6 +275,7 @@ window.IVAL = {
   cherioux:{ gt:[225,93,0,43,79,-3], pro:[87,72,3,40,47,-2] },
   mace:{ gt:[419,86,-2,32,76,-1], pro:[150,77,7,43,55,5] },
   perret:{ gt:[223,91,-1,45,85,4], pro:[92,76,13,43,42,-4] },
+  gutenberg:{ gt:[305,88,-3,32,82,1], pro:[78,95,10,71,81,16] },
   bievre:{ pro:[41,78,-1,44,58,0] },
   guillaumin:{ pro:[118,83,1,58,62,1] },
   keller:{ pro:[102,84,-4,53,64,-2] },

@@ -87,6 +87,9 @@ details.acces summary{cursor:pointer;font-family:var(--fD);font-size:1.2rem;font
 .etiq .prive{background:#FFE3EC;color:#B0204E}
 .etiq .vers{background:#E8F4FF;color:#1F5E99}
 .etiq .lab{background:#E5F6EE;color:#14714B}
+.etiq .prep2{background:#EFE7FF;color:#5528A8}
+.boite-prep2{border:2px solid #B79BEB;background:#F8F4FF;border-radius:14px;padding:12px 16px;margin-top:12px;font-size:.92rem}
+.boite-prep2 button{border:none;background:none;padding:6px 0;color:var(--violet);font-weight:800;text-decoration:underline}
 .fiche .pq{padding:0 16px;font-size:.92rem}
 .voies{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
 .voies b{font-size:.75rem;padding:3px 9px;border-radius:8px;color:#fff}
@@ -268,7 +271,7 @@ function afficher(){
 
 /* ══════════════ Explorer ══════════════ */
 const FILTRES = [
-  ['tous','Tous'], ['secteur','⭐ Mes lycées de secteur'], ['gt','Voie générale'], ['techno','Voie technologique'], ['pro','Voie pro et CAP'], ['prive','Privés sous contrat'], ['internat','Avec internat']
+  ['tous','Tous'], ['secteur','⭐ Mes lycées de secteur'], ['gt','Voie générale'], ['techno','Voie technologique'], ['pro','Voie pro et CAP'], ['prive','Privés sous contrat'], ['internat','Avec internat'], ['prepa2','🌱 Prépa seconde']
 ];
 function passeFiltre(l){
   switch(filtre){
@@ -278,6 +281,7 @@ function passeFiltre(l){
     case 'pro': return aPro(l);
     case 'prive': return l.statut === 'privé';
     case 'internat': return !!l.internat;
+    case 'prepa2': return !!l.prepa2;
     default: return true;
   }
 }
@@ -287,7 +291,7 @@ const debutMot = m => new RegExp('(^|[^a-z0-9])' + m.replace(/[.*+?^${}()|[\]\\]
 /* Vrai si chaque mot cherché apparaît au début d'un mot du texte (« NSI » ne trouve pas « transitions »). */
 const correspond = t => { const b = sansAccent(t); return motsCherches().every(m => debutMot(m).test(b)); };
 function texteLycee(l){
-  return [l.nom, l.ville, l.pq, ...temoDe(l.id).map(t => t.formation || ''), ...l.spe, ...l.series, ...l.options, ...l.sections, ...l.pro2, ...l.bacpro, ...l.cap, ...l.sup, ...l.labels, l.internat].join(' ');
+  return [l.nom, l.ville, l.pq, ...temoDe(l.id).map(t => t.formation || ''), ...l.spe, ...l.series, ...l.options, ...l.sections, ...l.pro2, ...l.bacpro, ...l.cap, ...l.sup, ...l.labels, l.internat, l.prepa2 ? 'prépa seconde prépa 2de prépa 2nde' : ''].join(' ');
 }
 function surligne(s){
   const t = esc(s);
@@ -336,6 +340,7 @@ function ficheHTML(l){
         <span class="${l.statut === 'privé' ? 'prive' : ''}">${l.statut === 'privé' ? 'Privé sous contrat' : 'Public'}</span>
         ${l.acad !== 'Créteil' ? `<span class="vers">Académie de ${l.acad}</span>` : ''}
         ${l.internat ? '<span>🛏️ Internat</span>' : ''}
+        ${l.prepa2 ? `<span class="prep2">🌱 Prépa seconde (liste ${esc(l.prepa2.annee)})</span>` : ''}
         ${l.labels.some(x => /excellence/.test(x)) ? '<span class="lab">🏅 Campus d’excellence</span>' : ''}
         ${l.labels.some(x => /^Lycée des métiers/.test(x)) ? '<span class="lab">🛠️ Lycée des métiers</span>' : ''}</div></div>
     <p class="pq">${surligne(l.pq)}</p>
@@ -345,6 +350,7 @@ function ficheHTML(l){
     <div class="bas"><button class="btn petit ${ouvert ? 'fantome' : ''}" data-voir="${l.id}" style="padding:7px 12px;font-size:.85rem">${ouvert ? 'Masquer le détail' : 'Voir le détail'}</button>
       <button class="coeur ${S.fav[l.id] ? 'oui' : ''}" data-fav="${l.id}" aria-pressed="${!!S.fav[l.id]}">${S.fav[l.id] ? '❤️ Dans mon carnet' : '🤍 Ajouter à mon carnet'}</button></div>
     ${ouvert ? `<div class="detail">
+      ${l.prepa2 ? `<h3>🌱 Prépa seconde</h3><p>Oui en ${esc(l.prepa2.annee)}, d’après la <a href="${l.prepa2.lien}" target="_blank" rel="noopener">${esc(l.prepa2.source)}</a>. Pour les années suivantes, nous n’avons pas trouvé de liste : demande au lycée si la classe existe toujours.</p>` : ''}
       ${resultatsBac(l)}
       ${temoDe(l.id).length ? `<h3>💬 Ce qu’en disent des lycéens</h3>${temoDe(l.id).map(t => temHTML(t, false)).join('')}` : ''}
       ${spe.length ? `<h3>Spécialités de la voie générale</h3><ul>${spe.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}
@@ -357,6 +363,7 @@ function ficheHTML(l){
       ${liste('Après le bac, sur place', l.sup)}
       ${liste('Labels', l.labels)}
       ${l.internat ? `<h3>Internat</h3><p>${esc(l.internat)}</p>` : ''}
+      ${l.prepa2 ? '' : '<h3>Prépa seconde</h3><p>Pas d’information trouvée : demande au lycée.</p>'}
       <h3>Portes ouvertes</h3><p>${l.jpo ? esc(l.jpo) : 'Date pas encore connue : à surveiller sur le site du lycée (souvent entre janvier et avril).'}</p>
       <h3>Adresse</h3><p>${esc(l.adresse)}</p>
       <div class="liens"><a href="${l.site}" target="_blank" rel="noopener">🌐 Site du lycée</a><a href="${ONI + l.onisep}" target="_blank" rel="noopener">📘 Fiche Onisep</a></div>
@@ -388,13 +395,25 @@ function vueExplorer(){
         </div>
         <p class="note" style="margin-top:12px">⚠️ Ce sont les chiffres d’une seule année : ils bougent d’une année à l’autre, surtout dans les petits lycées. Et un chiffre ne dit pas si <b>toi</b> tu t’y plairas : la formation qui te motive compte bien plus. Source officielle : data.education.gouv.fr, indicateurs de résultats des lycées, session 2025.</p>
       </details>
+      <details class="acces lire" id="prep2"><summary>🌱 La prépa seconde, c’est quoi ? (si tu as peur de ne pas être prêt·e pour le lycée)</summary>
+        <div class="regles">
+          <div class="regle" style="border-color:#B79BEB"><h3>📚 Une année entre la 3e et la 2nde</h3><p>C’est une classe de lycée, avec 27 heures de cours par semaine. On y revoit ce qui n’était pas solide au collège, on apprend à travailler comme au lycée et on réfléchit à son orientation. Elle dure un an, et cette année s’ajoute aux trois ans de lycée. Rien à voir avec les « classes prépas », qui se font après le bac.</p></div>
+          <div class="regle" style="border-color:var(--gt)"><h3>🙋 Pour qui ?</h3><p>Pour un élève accepté en 2nde générale et technologique ou en 2nde pro, mais encore fragile. Souvent, il n’a pas eu le brevet, mais on peut aussi y aller en l’ayant eu. Personne n’est obligé : il faut être volontaire. Elle n’est pas prévue pour ceux qui entrent en CAP ou en apprentissage.</p></div>
+          <div class="regle" style="border-color:var(--or)"><h3>✋ Comment y entrer ?</h3><p>Au dernier trimestre de la 3e, le collège explique aux familles comment faire. Les professeurs repèrent les élèves que cette classe peut aider, et toi et ta famille dites si vous êtes d’accord. La direction de l’Éducation nationale du département décide ensuite, selon les places.</p></div>
+          <div class="regle" style="border-color:var(--pro)"><h3>➡️ Et après ?</h3><p>Tu entres en 2nde, dans la formation où tu avais été accepté·e à la fin de la 3e. Tu peux aller dans le lycée prévu au départ ou rester dans celui de ta prépa seconde. Si tu as changé d’idée, tu peux demander une autre orientation : le conseil de classe donne son avis.</p></div>
+        </div>
+        <p style="margin-top:12px"><b>Où, près de chez nous ?</b> Un seul lycée du Val-de-Marne est sur la liste officielle : <b>Johannes Gutenberg, à Créteil</b>. Plus loin, dans l’académie de Versailles, la liste cite Pierre Mendès France à Ris-Orangis et Gustave Eiffel à Rueil-Malmaison.</p>
+        <p class="note" style="margin-top:8px">⚠️ Cette liste date de 2024-2025. La prépa seconde existe toujours en 2026-2027, mais nous n’avons pas trouvé la liste des lycées pour cette année. D’autres ont pu ouvrir une classe, ou en fermer une. Demande à ton professeur principal ou à la ou au Psy-EN. Sources : <a href="https://eduscol.education.gouv.fr/sites/default/files/document/faq-la-classe-prepa-2de-105009.pdf" target="_blank" rel="noopener">questions-réponses du ministère (juillet 2026)</a> et <a href="https://data.education.gouv.fr/explore/assets/lycees_prefigurateurs_prepa2nde/" target="_blank" rel="noopener">liste officielle des lycées (2024-2025)</a>.</p>
+      </details>
       <div class="filtres">${FILTRES.map(([k, t]) => `<button class="puce ${filtre === k ? 'actif' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
       <div class="filtres"><input class="cherche" id="cherche" type="search" placeholder="Cherche une formation : NSI, cuisine, électricité, latin, coiffure…" value="${esc(texte)}" aria-label="Chercher une formation"></div>
       <p class="nb" aria-live="polite">${res.length} lycée${res.length > 1 ? 's' : ''} ${texte.trim() ? `pour « ${esc(texte.trim())} »` : ''}</p>
+      ${filtre === 'prepa2' ? `<div class="boite-prep2">Ici, seulement les lycées cités par une liste officielle (2024-2025). Pour les autres, nous n’avons rien trouvé : <b>ça ne veut pas dire qu’ils n’en ont pas</b>. Demande au lycée ou à ton professeur principal.<br><button type="button" id="voir-prep2">C’est quoi, la prépa seconde ?</button></div>` : ''}
       <div class="grille">${res.map(ficheHTML).join('') || '<p class="vide">Aucun lycée ne correspond. Essaie un autre mot (par exemple « électricité » plutôt que « électricien »).</p>'}</div>
       <p class="note">Sources : fiches établissement de l’Onisep (consultées en décembre 2026), site du lycée de Cachan, et résultats officiels au bac 2025 publiés par le ministère (data.education.gouv.fr). L’offre de formation peut changer d’une année à l’autre : vérifie toujours sur le site du lycée ou sur onisep.fr. Les dates de portes ouvertes indiquées « en 2026 » sont celles de l’année dernière.</p>
     </div>`;
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; vueExplorer(); });
+  const vp = $('#voir-prep2'); if (vp) vp.onclick = () => { const d = $('#prep2'); d.open = true; window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY - $('.barre').offsetHeight - 10); };
   const c = $('#cherche');
   c.oninput = () => { texte = c.value; const pos = c.selectionStart; vueExplorer(); const n = $('#cherche'); n.focus(); n.setSelectionRange(pos, pos); };
   app.querySelectorAll('[data-voir]').forEach(b => b.onclick = () => {
