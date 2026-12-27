@@ -39,12 +39,6 @@ export const Interface = z.strictObject({
   settings: z.strictObject({
     title: Text,
     groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
-    credits: z.strictObject({ title: Text, text: Text, line: Text }),
-    /** auteurs des dessins repris d'ailleurs (mêmes lignes que les crédits sonores) */
-    drawing_credits: z.strictObject({
-      title: Text, text: Text,
-      sources: z.array(z.strictObject({ id: Id, title: Text, author: Text, license: Text, url: z.url() })).min(1),
-    }),
   }),
   /** pendant une grande scène d'effets */
   effects: z.strictObject({ skip: Text }),

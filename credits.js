@@ -1,6 +1,7 @@
 // ============================================
 //   credits.js — Le générique des ateliers (credits.html?atelier=<affiche>)
 //
+//   Ouvert depuis « Paramètres » de l'accueil : c'est le seul endroit où les crédits s'affichent.
 //   Une entrée par atelier, sous le nom « affiche » de ateliers.js.
 //     Chaque partie : [ 'quoi', 'qui', 'licence', 'adresse' ]. Licence et adresse sont
 //     facultatives : sans licence, c'est du CC0 (offert sans condition par son auteur).
@@ -137,7 +138,8 @@
                 ],
                 'Coulisses': [['Écritures mathématiques', 'KaTeX', 'MIT', 'https://katex.org/'], ['Effets', 'PixiJS', 'MIT', 'https://pixijs.com/']]
             },
-            note: 'Les dessins tirés d\'OpenMoji se partagent sous la même licence, CC BY-SA 4.0.'
+            note: 'Les dessins tirés d\'OpenMoji se partagent sous la même licence, CC BY-SA 4.0.',
+            detail: ['credits-sources/plume-et-compas.txt']
         },
         'geometrie': {
             parties: { 'Musique': [['« A Small Fire Will Do »', 'Trex0n (Cal McEachern)', '', 'https://opengameart.org/content/a-small-fire-will-do-calming-loop']] },
@@ -187,7 +189,7 @@
                 ],
                 'Coulisses': [['Effets', 'PixiJS', 'MIT', 'https://pixijs.com/']]
             },
-            detail: ['effets-combos/licences.txt']
+            detail: ['credits-sources/cordee.txt', 'effets-combos/licences.txt']
         },
         'click-maths': {
             parties: {
@@ -270,9 +272,8 @@
     function montrer(a) {
         var c = CREDITS[a.affiche] || { parties: {} }; if (c.comme) c = CREDITS[c.comme];
         document.title = 'Crédits : ' + a.nom + ' | Mathenlarge';
-        var retour = document.getElementById('retour'); retour.href = a.url; retour.lastElementChild.textContent = 'Retour au jeu';
-        // Ouverte dans un nouvel onglet par un jeu en cours : on referme l'onglet, la partie attend derrière
-        if (onglet) retour.onclick = function (e) { e.preventDefault(); window.close(); setTimeout(function () { location.href = a.url; }, 200); };
+        var retour = document.getElementById('retour'); retour.href = 'credits.html'; retour.lastElementChild.textContent = 'Tous les ateliers';
+        var jouer = document.getElementById('jouer'); jouer.href = a.url; jouer.hidden = false;
         page.innerHTML = '<article class="generique">' + affiche(a.affiche, true) + '<div><header class="tete"><h1>' + ech(a.nom).replace(/ ([:!&])/g, '\u00a0$1') + '</h1><p>Un jeu imaginé par <b>Nicolas</b>, professeur de maths.</p></header>'
             + Object.keys(c.parties).map(function (p) {
                 return '<section class="partie"><h2>' + ech(p) + '</h2><dl>' + c.parties[p].map(function (x) {
@@ -291,10 +292,9 @@
         });
     }
 
-    var adresse = new URLSearchParams(location.search), voulu = adresse.get('atelier'), onglet = adresse.has('onglet'), a = LISTE.find(function (x) { return x.affiche === voulu; });
+    var adresse = new URLSearchParams(location.search), voulu = adresse.get('atelier'), a = LISTE.find(function (x) { return x.affiche === voulu; });
     if (a) montrer(a);
     else {
-        document.getElementById('tous').hidden = true;
         page.innerHTML = '<header class="tete"><h1>Le générique des ateliers</h1><p>Choisis un jeu pour découvrir les artistes dont le travail a servi à le fabriquer.</p></header><ul class="liste">'
             + LISTE.map(function (x) { return '<li><a href="credits.html?atelier=' + x.affiche + '">' + affiche(x.affiche) + ech(x.nom) + '</a></li>'; }).join('') + '</ul>';
         // Les affiches ne s'animent qu'à l'écran

@@ -280,8 +280,8 @@ Textes et dessins créés pour ce jeu, sauf 42 monstres, 3 personnages et une pa
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
 aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4 (licence MIT ou LGPL 3.0), inclus dans
-`index.html` avec sa mention de licence. Ces crédits s'affichent en bas de la page « Paramètres »
-(`drawing_credits` dans `src/data/interface.json`).
+`index.html` avec sa mention de licence. Ces crédits s'affichent sur `credits.html`
+(sources complètes : `credits-sources/plume-et-compas.txt`).
 
 Effets : images de Kenney et d'autres auteurs (CC0) et quelques dessins d'OpenMoji (CC BY-SA 4.0), liste
 dans `src/assets/effets/LICENCES.md`,

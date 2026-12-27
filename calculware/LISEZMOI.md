@@ -170,7 +170,7 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `rules.json` | tempo, modes, difficultés, médailles, tampons, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
 | `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |
-| `texts.json` | tous les textes de l'interface, tutoriel, crédits |
+| `texts.json` | tous les textes de l'interface, tutoriel |
 
 ## Ajouter une question
 

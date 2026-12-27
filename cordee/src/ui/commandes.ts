@@ -4,7 +4,7 @@ import { choisir, ecran, lancer, lancerDefi, majTitre, nouvelle, ouvrirDefi, ouv
 import { allerTuto, ouvrirTuto } from "./aide.ts";
 import { commencerEtape, ouvrirIntro } from "./bilan.ts";
 import { ouvrirCompagnon, ouvrirLoupe, ouvrirRival } from "./briques.ts";
-import { abandonner, basculerSon, changerVolume, demanderAbandon, ouvrirCarnet, ouvrirCredits, ouvrirMenu, ouvrirPaquet, ouvrirParcours } from "./carnet.ts";
+import { abandonner, basculerSon, changerVolume, demanderAbandon, ouvrirCarnet, ouvrirMenu, ouvrirPaquet, ouvrirParcours } from "./carnet.ts";
 import { definir, installerDefinition } from "./definition.ts";
 import { installerSurvol } from "./survol.ts";
 import { deplacerAuClavier, deplacerCompagnon } from "./deplacer.ts";
@@ -35,7 +35,6 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   "carnet": () => { son("fenetre"); ouvrirCarnet(); },
   "paquet": () => { son("fenetre"); ouvrirPaquet(); },
   "parcours": () => { son("fenetre"); ouvrirParcours(); },
-  "credits": ouvrirCredits,
   "menu": ouvrirMenu,
   "loupe": () => { fermer(); basculerLoupe(); },
   // menu
