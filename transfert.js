@@ -2,7 +2,12 @@
 // transfert.js — Transfert de progression entre appareils
 // mathenlarge.fr
 //
-// Principe : la progression reste dans le navigateur (localStorage).
+// Deux façons, au choix de l'élève :
+//   - « Mon code personnel » : sa progression s'enregistre toute seule en
+//     ligne (sauvegarde-code.js) et il la retrouve partout avec ce code ;
+//   - « Code de transfert » : une copie, une fois, pour qui n'a pas de code.
+//
+// Principe du transfert : la progression reste dans le navigateur (localStorage).
 // Quand l'élève change d'appareil, il génère un code à 6 caractères,
 // la progression est copiée sur Firebase sous ce code, et il tape
 // ce code sur le nouvel appareil pour tout récupérer.
@@ -185,6 +190,16 @@ const css = `
 #transfert-dlg .tr-msg{min-height:1.4em;font-weight:600;margin-top:10px;font-size:.92rem}
 #transfert-dlg .tr-err{color:#c0392b}
 #transfert-dlg .tr-ok{color:#2e8b57}
+#transfert-dlg [hidden]{display:none!important}
+#transfert-dlg .tr-champ{letter-spacing:.06em;font-size:1.35rem}
+#transfert-dlg .tr-champ.tr-prenom{text-transform:none;font-family:inherit;letter-spacing:0;font-size:1.1rem}
+#transfert-dlg .tr-champ::placeholder{color:inherit;opacity:.35}
+#transfert-dlg label{display:block;font-weight:700;font-size:.92rem;margin-top:12px}
+#transfert-dlg .tr-btn.tr-clair{background:transparent;color:inherit;border:2px solid rgba(128,128,128,.45)}
+#transfert-dlg .tr-btn small{display:block;font-weight:600;font-size:.8rem;opacity:.9;margin-top:2px}
+#transfert-dlg .tr-moncode{font-family:ui-monospace,monospace;font-size:1.25rem;font-weight:700;text-align:center;
+  padding:10px;margin:10px 0;border-radius:12px;background:rgba(128,128,128,.14)}
+#transfert-dlg button:focus-visible,#transfert-dlg input:focus-visible{outline:3px solid var(--primary,#7c5cbf);outline-offset:2px}
 #transfert-dlg .tr-close{position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.4rem;
   cursor:pointer;color:inherit;opacity:.6}
 `;
@@ -211,6 +226,13 @@ function construire() {
       <h2>Changer d'appareil</h2>
       <p>Récupère ta progression sur un autre téléphone ou ordinateur.</p>
       <div class="tr-tabs" role="tablist">
+        <button type="button" role="tab" data-mode="perso" aria-selected="true">Mon code personnel</button>
+        <button type="button" role="tab" data-mode="transfert" aria-selected="false">Code de transfert</button>
+      </div>
+      <div data-vue="perso"></div>
+      <div data-vue="transfert" hidden>
+      <p>Tu n'as pas de code personnel ? Copie ta progression une fois, d'un appareil à l'autre.</p>
+      <div class="tr-tabs" role="tablist">
         <button type="button" role="tab" data-tab="envoyer" aria-selected="true">Je quitte cet appareil</button>
         <button type="button" role="tab" data-tab="recevoir" aria-selected="false">J'arrive sur cet appareil</button>
       </div>
@@ -221,8 +243,9 @@ function construire() {
       </div>
       <div data-pane="recevoir" hidden>
         <p>Tape le code obtenu sur ton ancien appareil.</p>
-        <input maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" aria-label="Code de transfert">
+        <input data-code6 maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" aria-label="Code de transfert">
         <button class="tr-btn" data-action="recevoir" type="button">Récupérer ma progression</button>
+      </div>
       </div>
       <div class="tr-msg" aria-live="polite"></div>
     </div>`;
@@ -240,6 +263,16 @@ function construire() {
     dire("");
   }));
 
+  // Les deux façons
+  const montrer = mode => {
+    dlg.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-selected", x.dataset.mode === mode));
+    dlg.querySelectorAll("[data-vue]").forEach(v => v.hidden = v.dataset.vue !== mode);
+    dire("");
+  };
+  dlg.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { montrer(b.dataset.mode); if (b.dataset.mode === "perso") dlg.perso.accueil(); }));
+  dlg.perso = vuePerso(dlg.querySelector('[data-vue="perso"]'), dire);
+  dlg.montrer = montrer;
+
   // Générer un code
   dlg.querySelector('[data-action="envoyer"]').addEventListener("click", async e => {
     const btn = e.currentTarget;
@@ -255,7 +288,7 @@ function construire() {
   });
 
   // Récupérer
-  const input = dlg.querySelector("input");
+  const input = dlg.querySelector("[data-code6]");
   input.addEventListener("input", () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
   input.addEventListener("keydown", e => { if (e.key === "Enter") dlg.querySelector('[data-action="recevoir"]').click(); });
 
@@ -278,13 +311,147 @@ function construire() {
   return dlg;
 }
 
+// ---------- « Mon code personnel » (voir sauvegarde-code.js) ----------
+let moteur = null;
+function chargerMoteur() {
+  if (window.MelSauvegarde) return Promise.resolve(window.MelSauvegarde);
+  if (!moteur) {
+    moteur = new Promise((ok, non) => {
+      const s = document.createElement("script");
+      s.src = new URL("sauvegarde-code.js", import.meta.url).href;
+      s.onload = () => ok(window.MelSauvegarde); s.onerror = non;
+      document.head.appendChild(s);
+    });
+    moteur.catch(() => { moteur = null; });
+  }
+  return moteur;
+}
+
+const SOUCIS = {
+  forme: "Un code personnel ressemble à SIRIUS-2735-KT : un mot, 4 chiffres, 2 lettres.",
+  inconnu: "Ce code n'existe pas. Vérifie-le, ou demande-le à ton professeur.",
+  ferme: "Ce code ne marche plus. Demande ton nouveau code à ton professeur : ta partie est toujours sur cet appareil.",
+  refus: "La sauvegarde par code personnel n'est pas encore ouverte. Utilise le code de transfert en attendant.",
+  quota: "Trop de monde enregistre en même temps. Réessaie dans un moment.",
+  place: "Cet appareil n'a plus assez de place. Rien n'a été changé.",
+  "trop-gros": "Ta progression est trop grosse pour être enregistrée. Préviens ton professeur.",
+  navigateur: "Ton navigateur est trop ancien. Mets-le à jour ou essaie avec un autre.",
+  abimee: "La partie en ligne est illisible. Préviens ton professeur. Rien n'a été changé ici.",
+  reseau: "Pas de connexion ? Vérifie ton internet et réessaie."
+};
+const souci = e => SOUCIS[e && e.type] || SOUCIS.reseau;
+const quand = t => {
+  const d = new Date(t), j = d.toDateString() === new Date().toDateString();
+  return (j ? "aujourd'hui" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })) + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+};
+
+function vuePerso(vue, dire) {
+  let S = null;
+  const $ = x => vue.querySelector(x);
+  // Lance f en bloquant les boutons ; en cas de souci, l'explique et rend la main
+  const agir = (attente, f) => async () => {
+    const B = vue.querySelectorAll("button"); B.forEach(b => b.disabled = true); dire(attente);
+    try { await f(); } catch (e) {
+      console.warn(e);
+      if (e.type === "ailleurs") { try { const r = await S.comparer(); if (r) return choisir(r); } catch (x) { e = x; } }
+      dire(souci(e), "tr-err"); B.forEach(b => b.disabled = false);
+    }
+  };
+
+  function accueil() {
+    if (!S) return;
+    if (S.etat()) return branche();
+    vue.innerHTML = `
+      <p>C'est le code donné par ton professeur, le même que pour la Pause Maths et les devoirs maison. Tape-le une fois sur chaque appareil : ta progression s'enregistre toute seule.</p>
+      <label>Mon code<input class="tr-champ" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SIRIUS-2735-KT"></label>
+      <p>🤫 Ne le donne à personne : avec ton code, on peut ouvrir ta partie.</p>
+      <button class="tr-btn" type="button">Continuer</button>`;
+    const go = agir("Recherche…", async () => {
+      const r = await S.chercher($("input").value); dire("");
+      if (!r.enLigne) return r.ici.vide ? brancherIci(r.code) : premiereFois(r);
+      if (r.ici.vide) return r.enLigne.p ? prenom(r.code) : prendre(r.code);
+      choisir(r);
+    });
+    $("button").onclick = go;
+    $("input").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+  const brancherIci = async code => { await S.garderIci(code); branche(); dire("C'est fait ! Tape ce même code sur tes autres appareils.", "tr-ok"); };
+  const prendre = async (code, nom) => { dire("Récupération…"); await S.prendreEnLigne(code, nom); };
+
+  // Rien en ligne, mais quelqu'un a joué ici : est-ce bien cet élève ? (ordinateur partagé)
+  function premiereFois(r) {
+    vue.innerHTML = `
+      <p>Une partie est déjà sur cet appareil : <strong>${r.ici.xp} XP</strong>. C'est la tienne ?</p>
+      <button class="tr-btn" type="button" data-a="oui">Oui, c'est ma partie<small>Elle sera enregistrée avec mon code</small></button>
+      <button class="tr-btn tr-clair" type="button" data-a="non">Non, je commence à zéro<small>Cette partie sera effacée de cet appareil</small></button>`;
+    $("[data-a=oui]").onclick = agir("Enregistrement…", () => brancherIci(r.code));
+    $("[data-a=non]").onclick = () => { if (confirm("La partie qui est sur cet appareil va être effacée pour de bon. Tu es sûr qu'elle n'est à personne ?")) agir("Un instant…", () => S.repartirDeZero(r.code))(); };
+  }
+
+  // Deux parties différentes : l'élève choisit
+  function choisir(r) {
+    vue.innerHTML = `
+      <p><strong>Il y a deux parties différentes.</strong> Laquelle veux-tu garder ? L'autre sera remplacée.</p>
+      <button class="tr-btn" type="button" data-a="ligne">Celle de mon code : ${r.enLigne.xp} XP<small>Enregistrée ${quand(r.enLigne.le)}</small></button>
+      <button class="tr-btn tr-clair" type="button" data-a="ici">Celle de cet appareil : ${r.ici.xp} XP<small>Elle remplacera celle de mon code</small></button>`;
+    dire("");
+    $("[data-a=ligne]").onclick = () => { if (confirm(`La partie de cet appareil (${r.ici.xp} XP) va être effacée. On y va ?`)) agir("Récupération…", () => S.prendreEnLigne(r.code))(); };
+    $("[data-a=ici]").onclick = () => { if (confirm(`La partie enregistrée avec ton code (${r.enLigne.xp} XP) va être remplacée. On y va ?`)) agir("Enregistrement…", () => brancherIci(r.code))(); };
+  }
+
+  // Les prénoms ne partent jamais en ligne : les jeux en ont besoin sur le nouvel appareil
+  function prenom(code) {
+    vue.innerHTML = `
+      <p>Ta partie est retrouvée ! Dans certains jeux, tu avais écrit un prénom. Il n'est jamais envoyé sur internet : réécris-le ici si tu veux.</p>
+      <label>Mon prénom dans les jeux<input class="tr-champ tr-prenom" maxlength="14" autocomplete="off" spellcheck="false"></label>
+      <button class="tr-btn" type="button">Récupérer ma partie</button>`;
+    const go = agir("Récupération…", () => S.prendreEnLigne(code, $("input").value.trim()));
+    $("button").onclick = go; $("input").onkeydown = e => { if (e.key === "Enter") go(); }; $("input").focus();
+  }
+
+  function branche() {
+    const E = S.etat();
+    vue.innerHTML = `
+      <div class="tr-moncode">${E.c}</div>
+      <p data-a="etat"></p>
+      <button class="tr-btn" type="button" data-a="sauver">Enregistrer maintenant</button>
+      <button class="tr-btn tr-clair" type="button" data-a="partir">Ce n'est pas mon ordinateur<small>Tout enregistrer en ligne, puis effacer ma partie d'ici</small></button>
+      <button class="tr-btn tr-clair" type="button" data-a="changer">Ne plus utiliser ce code ici<small>Ma partie reste sur cet appareil</small></button>`;
+    const ecrire = () => {
+      const p = $("[data-a=etat]"), F = S.etat(), s = S.situation(); if (!p || !F) return;
+      p.textContent = s === "ferme" ? SOUCIS.ferme : s === "panne" ? "⚠️ Tes derniers progrès ne sont pas encore en ligne. Ils sont gardés sur cet appareil." : F.le ? `☁️ Enregistré en ligne ${quand(F.le)}. Ça continue tout seul pendant que tu joues.` : "Enregistrement en cours…";
+    };
+    S.suivre(ecrire); ecrire();
+    $("[data-a=sauver]").onclick = agir("Enregistrement…", async () => { await S.enregistrer(true); branche(); dire("C'est enregistré !", "tr-ok"); });
+    $("[data-a=partir]").onclick = () => { if (confirm("Ta partie va être enregistrée en ligne, puis effacée de cet ordinateur. Tu la retrouveras avec ton code. On y va ?")) agir("Enregistrement…", () => S.quitterEtEffacer())(); };
+    $("[data-a=changer]").onclick = agir("Un instant…", async () => {
+      try { await S.debrancher(); } catch (e) { if (S.situation() !== "ferme") throw e; S.oublier(); }
+      accueil(); dire("Ce code n'est plus utilisé sur cet appareil.", "tr-ok");
+    });
+  }
+
+  chargerMoteur().then(m => { S = m; if (!vue.innerHTML) accueil(); }, () => dire(SOUCIS.reseau, "tr-err"));
+  return { accueil, choisir };
+}
+
 let dialogue = null;
 function ouvrirTransfert() {
-  chargerFirebase().catch(() => {});
-  if (!dialogue) dialogue = construire();
+  if (!dialogue) { dialogue = construire(); dialogue.querySelector('[data-mode="transfert"]').addEventListener("click", () => chargerFirebase().catch(() => {})); }
+  else { dialogue.montrer("perso"); dialogue.perso.accueil(); }
   dialogue.showModal();
 }
 window.ouvrirTransfert = ouvrirTransfert;
+
+// Un code personnel est déjà tapé sur cet appareil : l'accueil va voir si une partie plus récente l'attend en ligne
+if (localStorage.getItem("mel_sauvegarde")) {
+  chargerMoteur().then(async m => {
+    const r = await m.comparer();
+    if (r) { ouvrirTransfert(); dialogue.perso.choisir(r); }
+  }).catch(e => {
+    console.warn(e);
+    if (e && e.type === "ferme") { ouvrirTransfert(); dialogue.querySelector(".tr-msg").textContent = SOUCIS.ferme; dialogue.querySelector(".tr-msg").className = "tr-msg tr-err"; }
+  });
+}
 
 // Branche automatiquement le bouton #btn-transfert s'il existe
 document.addEventListener("click", e => {

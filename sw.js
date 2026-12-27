@@ -30,6 +30,7 @@ const URLS_TO_CACHE = [
   "data.js",
   "ateliers.js",
   "xp-ateliers.js",
+  "sauvegarde-code.js",
   "garder-partie.js",
   "son-au-lancement.js",
   "ateliers.css",

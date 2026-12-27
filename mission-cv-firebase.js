@@ -19,6 +19,7 @@
                             dmRetour:{ [devoir]:{j,le} } }      ← copie corrigée, écrite par le professeur (dm-prof.js)
      /corrections/{code}  { [devoir_date]:{j,maj} }  ← corrections en cours, lues et écrites par le professeur seul : il les retrouve
                           sur tous ses appareils (dm-prof.js). Les noms écrits dans les commentaires sont remplacés par « ‹L.› »
+     /sauvegardes/{code}  { n,k,z,s,xp,p,le } et /morceaux/0…3 { d,n }  ← progression du site : ateliers, exercices, XP (sauvegarde-code.js)
      /corriges/{devoir}   { j, ouvre, le }  ← corrigé d'un devoir maison ; les élèves ne peuvent le lire qu'à partir de « ouvre » (dm-corriges.js)
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
@@ -240,8 +241,10 @@
   async function lireCorriges() { const o = {}; (await db.collection('corriges').get({ source: 'server' })).docs.forEach(d => { const x = d.data(); o[d.id] = { j: x.j, ouvre: x.ouvre ? x.ouvre.toMillis() : 0 }; }); return o; }
   async function poserCorrige(id, j, ouvre) { return db.collection('corriges').doc(id).set({ j, ouvre: firebase.firestore.Timestamp.fromMillis(ouvre), le: horodatage() }); }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
-  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await sansRegle(() => db.collection('corrections').doc(code).delete()); await NOMS.oterEleves([code]); }
+  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); const p = await partie(code); if (p) { const lot = db.batch(); p.forEach(d => lot.delete(d.ref)); await lot.commit(); } await sansRegle(() => db.collection('corrections').doc(code).delete()); await NOMS.oterEleves([code]); }
   /* Tant que les nouvelles règles ne sont pas publiées, « corrections » est refusé : le reste doit marcher quand même. */
+  /* La progression du site rangée sous ce code (sauvegarde-code.js) : l'en-tête, puis ses morceaux. null : rien, ou règles pas encore publiées */
+  async function partie(code) { return sansRegle(async () => { const e = await db.collection('sauvegardes').doc(code).get(); return e.exists ? [e, ...(await e.ref.collection('morceaux').get()).docs] : null; }); }
   async function sansRegle(f) { try { return await f(); } catch (e) { if (e.code !== 'permission-denied') throw e; return null; } }
   /* Anciens dossiers : ce qui reste de nominatif en ligne, puis son retrait (les noms doivent déjà être sur l'ordinateur) */
   async function nomsEnLigne() {
@@ -258,6 +261,8 @@
   function remasquer(t, e) { const cv = t.cv || {}, x = masquerNoms(Object.assign({}, t, { cv: Object.assign({}, cv, { prenom: e.p, nom: e.n }) })); if (x.cv) { x.cv.prenom = cv.prenom ? '[prénom]' : ''; x.cv.nom = cv.nom ? '[nom]' : ''; } return x; }
   async function toutEffacer() { // fin d'année : classes et dossiers des élèves
     for (const c of ['corrections', 'eleves', 'classes']) { const s = c === 'corrections' ? await sansRegle(() => db.collection(c).get()) : await db.collection(c).get(); if (!s) continue; for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
+    const P = await sansRegle(() => db.collection('sauvegardes').get());
+    if (P) for (const e of P.docs) { const lot = db.batch(); (await e.ref.collection('morceaux').get()).docs.forEach(d => lot.delete(d.ref)); lot.delete(e.ref); await lot.commit(); }
     await NOMS.vider();
   }
   async function changerCode(code) { // nouveau code, même dossier (en cas de code perdu ou divulgué)
@@ -269,6 +274,8 @@
     lot.set(db.collection('eleves').doc(nv), s.data()); lot.delete(ref);
     const cor = await sansRegle(() => db.collection('corrections').doc(code).get()).catch(() => null);
     if (cor && cor.exists) { lot.set(db.collection('corrections').doc(nv), cor.data()); lot.delete(cor.ref); }
+    const p = await partie(code);
+    if (p) { const ici = db.collection('sauvegardes').doc(nv); p.forEach((d, i) => { lot.set(i ? ici.collection('morceaux').doc(d.id) : ici, d.data()); lot.delete(d.ref); }); }
     try { await lot.commit(); } catch (e) { await NOMS.oterEleves([nv]); throw e; }
     await NOMS.oterEleves([code]);
     return nv;

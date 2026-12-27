@@ -23,6 +23,9 @@ rules_version = '2';
 //  - « corrections » : le travail de correction en cours, réservé au professeur, pour qu'il
 //    le retrouve sur son ordinateur et sur son téléphone.
 //  - « corriges » : le corrigé de chaque devoir maison, fermé aux élèves jusqu'à la date limite.
+//  - « sauvegardes » : la progression du site (ateliers, exercices, XP) rangée sous le code
+//    personnel (sauvegarde-code.js), sans aucun prénom. Même principe : le code suffit, et le
+//    numéro n doit augmenter. L'en-tête et ses morceaux arrivent ensemble, ou pas du tout.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -89,6 +92,30 @@ service cloud.firestore {
 
     match /corrections/{code} {
       allow read, write: if estProf();
+    }
+
+    match /sauvegardes/{code} {
+      function s() { return request.resource.data; }
+      function enteteValide(avant) {
+        return s().keys().hasAll(['n', 'k', 'z', 's', 'xp', 'p', 'le']) && s().keys().hasOnly(['n', 'k', 'z', 's', 'xp', 'p', 'le'])
+          && s().n is int && s().n > avant && s().k is int && s().k >= 1 && s().k <= 4 && s().z is bool && s().p is bool
+          && s().s is string && s().s.size() <= 40 && s().xp is int && s().le == request.time
+          && exists(/databases/$(database)/documents/eleves/$(code));
+      }
+      allow get: if true;
+      allow list, delete: if estProf();
+      allow create: if estProf() || enteteValide(0);
+      allow update: if estProf() || enteteValide(resource.data.n);
+
+      match /morceaux/{i} {
+        function entete() { return getAfter(/databases/$(database)/documents/sauvegardes/$(code)).data; }
+        allow get: if true;
+        allow list, delete: if estProf();
+        allow create, update: if estProf() || (i in ['0', '1', '2', '3']
+          && request.resource.data.keys().hasOnly(['d', 'n'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 900000
+          && request.resource.data.n == entete().n && entete().le == request.time);
+      }
     }
 
     // Corrigé d'un devoir : personne d'autre que le professeur avant l'heure « ouvre », tout le monde ensuite
