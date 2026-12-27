@@ -37,7 +37,7 @@
 /* L'énoncé en une ligne, pour la page « Retravailler » (les formules restent en LaTeX) */
 function resume(q) {
   const c = q.cloneNode(true);
-  c.querySelectorAll('.num,.indice,.indice2,.correction,.actions,.piece,.refais,table,svg,canvas,button,style,script,.scratch,.aide-graphe').forEach(x => x.remove());
+  c.querySelectorAll('.num,.indice,.indice2,.correction,.actions,.piece,.refais,table,svg,canvas,button,style,script,.scratch,.aide-graphe,.tampon,.essai,.tri,.verif,.sortilege').forEach(x => x.remove());
   c.querySelectorAll('.katex').forEach(k => { const t = k.querySelector('annotation'); k.replaceWith(t ? '\\('+t.textContent+'\\)' : k.textContent); });
   c.querySelectorAll('ol.abc').forEach(ol => [...ol.children].forEach((li, i) => li.prepend('abcdefgh'[i]+') ')));
   c.querySelectorAll('p,li,div,td,h3,figcaption,br').forEach(e => e.after(' '));
