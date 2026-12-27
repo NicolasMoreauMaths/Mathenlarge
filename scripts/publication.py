@@ -114,8 +114,8 @@ DOSSIERS_EXCLUS = {
     'labo-bd/node_modules',
     # Terres d'Aube : le jeu et ses images, pas l'atelier qui les fabrique (scènes, mesures, essais).
     'terres-d-aube/outils',
-    # La suite pour les 5e : un essai, pas encore publié.
-    'terres-d-aube-5e',
+    # Terres d'Aube : Le Dernier Matin (5e) : pareil, le jeu sans son atelier.
+    'terres-d-aube-5e/outils',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -193,6 +193,7 @@ TOUJOURS_PUBLIES = {
     'polices/confort/LISEZMOI.md',
     'stockfish/LISEZMOI.md',
     'terres-d-aube/CREDITS.md',
+    'terres-d-aube-5e/CREDITS.md',
 }
 
 # Sans ces fichiers, le site ne fonctionne pas : la publication s'arrête.

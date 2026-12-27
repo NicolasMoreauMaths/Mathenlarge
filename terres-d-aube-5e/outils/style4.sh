@@ -1,5 +1,4 @@
 #!/bin/bash
-# recolle le style du chapitre 4 à la fin de style.css
-cd "$(dirname "$0")/.."; python3 - <<'P'
-f='essai5/style.css';t=open(f).read();i=t.find('\n/* ===== Chapitre 4');t=(t[:i] if i>0 else t)+open('cinq/style_ch4.css').read();open(f,'w').write(t)
-P
+# NE PLUS UTILISER : ce script coupait essai5/style.css à partir de son chapitre et perdait tout ce qui suit (chapitre 5, voyages, chapitres 6 à 8).
+# Les styles des chapitres 1 à 5 se modifient maintenant directement dans essai5/style.css ; seul cinq/style_voyage.sh recolle sans rien perdre.
+echo "script retiré : voir le commentaire en tête" >&2; exit 1

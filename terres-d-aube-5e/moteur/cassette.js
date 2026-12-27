@@ -9,7 +9,7 @@ export async function cassette(D){const S=cote({titre:D.titre,classe:'cassette7'
   for(let ok=false,av=-1;!ok;){av=tirer(D.reste.cas,av);const[m,s]=D.reste.cas[av];dit=m*60+s;rm=14-m;rs=60-s;const V={m,s,rm,rs};bande(0);face.innerHTML=`<b>15 min</b>`;await animer(700,k=>bande(dit*k));bande(dit);
     const etat=()=>S.q('.go').disabled=!P.pret(),P=deux([D.min],[D.s],()=>etat());S.ici.innerHTML='';S.ici.append(P.e);S.texte(D.reste.texte,V);S.indices(D.reste.indices,V);if(window.jeu)window.jeu.epreuve=()=>({genre:'reste',donner:j=>P.poser(j?rm:15-m,j?rs:s)});
     const at=S.attente(D.valider);etat();await at;P.bloquer();const a=P.a.v,b=P.b.v;ok=a==rm&&b==rs;Sons.bruit(ok?'juste':'rate',.55);if(!ok)rates++;
-    S.texte(D.reste[ok?'bravo':a==15-m?'emprunt':b==100-s?'cent':'rate'],{...V,na:a,nb:b});await S.bouton(ok?'Continuer':D.refaire)}
+    S.texte(D.reste[ok?'bravo':a==15-m?'emprunt':b==100-s&&b!=s?'cent':a==rm&&b==s?'secondes':'rate'],{...V,na:a,nb:b});await S.bouton(ok?'Continuer':D.refaire)}
   // 2. deux messages pour finir la face, à la seconde près
   const C=D.choisir,N=Object.keys(C.messages);let choix=null;
   for(let ok=false,av=-1;!ok;){const som=K=>K[0][0]*60+K[0][1]+K[3][0]*60+K[3][1],meme=C.cas.findIndex(K=>som(K)==rm*60+rs);av=av<0&&meme>=0?meme:tirer(C.cas,av);const K=C.cas[av],V={rm,rs};

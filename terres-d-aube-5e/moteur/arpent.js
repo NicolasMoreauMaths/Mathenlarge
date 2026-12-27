@@ -9,6 +9,6 @@ export async function arpent(J,D,{mat,rang}){const{M,aller}=J,e=M.e;let rates=0;
     await aller({a:cible,r:1.9,z:.5,texte:D.agir,discret:true},UI.remplir(D.objectif,V));
     e.maj_.splice(e.maj_.indexOf(suivre),1);compte.retirer();if(window.jeu)window.jeu.epreuve=null;
     const d=Math.round(cible.x-mat[0]);ok=d==r;Sons.bruit(ok?'juste':'rate',.55);h.vers(cible.x,cible.y);h.une?.('Interact');
-    if(!ok){rates++;await UI.scene([['',UI.remplir(d<r?D.court:D.long,{d,dc:fr(d/4)})],['celeste20:calme',D.leurre]])}
+    if(!ok){rates++;await UI.scene([['',UI.remplir(Math.abs(d-c)<2?D.meme:d<r?D.court:D.long,{d,dc:fr(d/4)})],['celeste20:calme',D.leurre]])}
     else await UI.scene([['',UI.remplir(D.bravo,V)]])}
   return rates}

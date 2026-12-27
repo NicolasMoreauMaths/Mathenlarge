@@ -35,4 +35,15 @@ for n,d in D['peage']['cas']:
     bon=n*PI*d;v(eg(ar(bon),bon) and len(str(ar(bon)).rstrip('0').rstrip('.'))<=6,f'péage {n} {d} : {bon}')
 for n in range(10,400,10):
     bon=n*PI*.5;v(eg(round(bon,1),bon),f'péage {n} tours : {bon}')
+# 5. les erreurs classiques expliquées (rayon pris pour le diamètre, diamètre pris pour un tour…) ne tombent jamais sur la bonne réponse, et se tapent sur le pavé
+for n in D['cercler']['meule']['cas']:
+    bon=PI*n;v(not eg(2*bon,bon) and not eg(n,bon) and len(str(ar(2*bon)).rstrip('0').rstrip('.'))<=5,f'cercler meule {n} : erreur « double »')
+for n in D['cercler']['roue']['cas']:
+    bon=PI*2*n;v(not eg(bon/2,bon) and not eg(2*n,bon),f'cercler roue {n} : erreurs « moitié », « sans pi »')
+for d,L,n in D['treuil']['tours']['cas']:v(int(L/d+.001)!=n,f'treuil tours {d} {L} : erreur « diamètre »')
+for n,d in D['peage']['cas']+[[k,.5] for k in range(10,400,10)]:
+    bon=n*PI*d;v(not eg(n*d,bon) and not eg(PI*d,bon) and (d==1 or not eg(n*PI,bon)),f'péage {n} {d} : erreurs classiques')
+for k in('double','sans_pi'):v(k in D['cercler'] and '{L}' not in D['cercler'][k],f'cercler : texte {k}')
+for k in('sans_pi','sans_d','un_tour'):v(k in D['peage'] and '{D}' not in D['peage'][k],f'péage : texte {k}')
+v('{n}' not in D['treuil']['tours']['diametre'] and 'rate_petit' in D['rouler']['prevoir'],'treuil, rouler : textes')
 print(N,'contrôles,',len(faux),'faux');[print('  FAUX',f) for f in faux];sys.exit(1 if faux else 0)

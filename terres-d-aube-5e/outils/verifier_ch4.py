@@ -43,6 +43,26 @@ for e in C['couverture']['etapes']:
     if e['genre']=='cotes':
         L=[h for h in range(1,13) if e['a']%h==0 and e['b']%h==0];print(e['a'],'x +',e['b'],'→ rangées possibles',L);assert e['h'] in L
         if e['titre'][0]=='5':assert e['h']==max(L)
+# 5 bis. les erreurs classiques expliquées : elles ne tombent jamais sur la bonne réponse, et chaque texte attendu par le moteur existe
+Fo=C['foire'];bons=[Fo['gagnants'][q['roue']] if 'reponse' not in q else q['reponse'] for q in Fo['lire']]
+for q,b in zip(Fo['lire'],bons):assert q['erreurs'] and str(b) not in q['erreurs'] and all(0<int(k)<=Fo['secteurs'] for k in q['erreurs']),q['erreurs']
+bon=int(Fo['preuve']['n']*Fo['p']);assert bon==50 and str(bon) not in Fo['preuve']['erreurs'] and all('{r}' not in t for t in Fo['preuve']['erreurs'].values())
+Ba=C['barriere']['etapes']
+for (m,t),e2,e3 in (((1,2),Ba[2],Ba[3]),((2,3),None,Ba[5])):   # barrière simple puis haute : a × n + b
+    a,b=m+t,m
+    for e,sens in ((e2,0),(e3,1)):
+        if not e:continue
+        for k in range(e['entre'][0],e['entre'][1]+1):
+            N=a*k+b
+            if sens:assert len({k,a*N+b,N-b})==3 and a*N+b<1000,(k,N)
+            else:assert len({N,a*(k+b),a+k+b,a*k})==4,(k,N)
+        assert all(x in e for x in(('rate_endroit','rate_paquets') if sens else('rate_par','rate_somme','rate_oubli')))
+for k in(4,6):assert len({3*k+1,4*k,2*(3*k//2+1)})==3
+assert all(x in Ba[0] for x in('rate_quatre','rate_double')) and 'rate_inverse' in Ba[1] and 'rate_inverse' in Ba[4]
+assert set(C['bataille']['pieges'])=={'somme','colle','ordre','par','carre'}
+Do=C['dormeurs'];assert all(len(Do['pieges'][d['famille']])==2 for d in C['lieux']['givre']['dormeurs']) and all(k in Do for k in('rate_oubli','rate_proportion'))
+assert all(k in C['flocon']['mots'] for k in('miroir','court')) and all(k in C['couverture'] for k in('rate_rangee','rate_bandes','partage_bandes','partage_carres'))
+assert 'multiple' in c and not any(n%c['pas']==0 for n in ok)
 # 6. lieux et Familiers
 for z in('givrepic5','givre','m_ruine'):assert z in P['lieux'] and z in P['entrees'] and z in P['musiques'];V=json.load(open(D+f'vie/{z}.json'));print(z,len(V['gens']),'gens',len(V.get('betes',[])),'bêtes')
 print('TOUT EST JUSTE')

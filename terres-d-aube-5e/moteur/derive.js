@@ -9,7 +9,7 @@ export async function derive(D,i){const m=D.manches[i],S=cote({titre:D.titre,cla
     const a0=ga.v;await animer(500,k=>ga.mettre(Math.round(a0+(m.depart[0]-a0)*k)));ga.mettre(m.depart[0]);gm.mettre(0);dire();ga.bloquer(false);gm.bloquer(false);S.ici.innerHTML='';S.ici.append(lu,regl);S.texte(m.texte,V);S.indices(m.indices,V);
     if(window.jeu)window.jeu.epreuve=()=>({genre:'derive',donner:j=>{ga.mettre(j?ra:m.genre=='age'?60-K:m.genre=='duree'?60-K[0]:37-V.q);gm.mettre(j?rm:0);dire()}});
     await S.attente(D.valider);ga.bloquer(true);gm.bloquer(true);Sons.bruit('grille',.3,1.3);R.classList.add('cherche');await pose(900);R.classList.remove('cherche');const a=ga.v,b=mois?gm.v:0;ok=a==ra&&b==rm;Sons.bruit(ok?'juste':'rate',.55);if(!ok)rates++;
-    const quoi=ok?'bravo':m.genre=='age'?(a==60-K?'age':a>=60?'plus':'rate'):m.genre=='duree'?(a==60-K[0]?'emprunt':a==ra&&b==K[1]?'mois':'rate'):(a==37-V.q?'emprunt':[37,36].includes(a+Math.floor(K/10))?'dix':'rate');
+    const quoi=ok?'bravo':m.genre=='age'?(a==60-K?'age':a==K-12?'vecu':a>=60?'plus':'rate'):m.genre=='duree'?(a==60-K[0]?'emprunt':a==ra&&b==K[1]?'mois':a==ra&&b==10-K[1]?'dix':'rate'):(a==37-V.q?'emprunt':[37,36].includes(a+Math.floor(K/10))?'dix':a==ra&&b==V.r?'mois':'rate');
     S.texte(m[quoi],m.genre=='age'?{...V,n:a}:{...V,na:a,nm:b});await S.bouton(ok?'Continuer':D.refaire)}
   S.fermer();return rates}
 // La fin : l'aiguille tombe toute seule, de palier en palier. Rien à calculer : on écoute.

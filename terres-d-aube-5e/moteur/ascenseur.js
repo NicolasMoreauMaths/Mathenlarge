@@ -11,7 +11,10 @@ export function tirage(genre,avant){for(;;){let c=alea(BAS+1,HAUT-1),v={},vus=[]
     // on laisse deux ou trois numéros lisibles, jamais celui que l'on cherche, ni les deux voisins à la fois
     const L=melanger(Array.from({length:N},(_,i)=>HAUT-i).filter(n=>n!=c&&Math.abs(n-c)>1));vus=L.slice(0,genre=='etage'?3:2);if(vus.length<2||Math.abs(vus[0]-vus[1])<3)continue;return{c,v,vus,genre}}}
 // Pourquoi ce n'est pas là : on compare l'étage où l'on est et ce qui a été dit.
-export function pourquoi(T,n){const r=relatif,{c,v,genre:g}=T,hb=n>c?'plus haut':'plus bas',ici=`Ici, c'est l'étage ${r(n)}.`;
+// X (facultatif) : les phrases des erreurs classiques (contenu/chapitre2.json, « ascenseur », « erreurs »). sens_etage : on a compté dans le mauvais sens à partir d'un numéro lisible. monte, descend : on a bien compté les étages, mais de l'autre côté.
+export function pourquoi(T,n,X){const r=relatif,{c,v,genre:g}=T,hb=n>c?'plus haut':'plus bas',ici=`Ici, c'est l'étage ${r(n)}.`;
+  if(X&&g=='etage'){const w=T.vus.find(w=>2*w-c==n);if(w!=null)return`${ici} ${X.sens_etage.replace(/\{v\}/g,r(w))}`}
+  if(X&&g=='deplace'&&n==c+2*v.signe*v.dn)return`${ici} ${(v.signe>0?X.monte:X.descend).replace(/\{d\}/g,v.d).replace(/\{p\}/g,v.p)}`;
   if(g=='etage')return`${ici} ${r(n)} est ${hb} que ${r(c)} : <b class="co">${r(n)} ${n>c?'&gt;':'&lt;'} ${r(c)}</b>.`;
   if(g=='entre')return n>=c?`${ici} Il faut un étage plus bas que ${v.h}, et ${n==c+1?'c\'est justement '+v.h:r(n)+' est au-dessus de '+v.h}.`:`${ici} Il faut un étage plus haut que ${v.b}, et ${n==c-1?'c\'est justement '+v.b:r(n)+' est au-dessous de '+v.b}.`;
   if(g=='deplace')return`${ici} En partant de ${v.p}, il fallait ${v.signe>0?'descendre':'monter'} de ${v.dn} étages : on arrive à ${r(c)}.`;
@@ -33,6 +36,6 @@ export async function ascenseur(D){const z=$('#outil');let rates=0,etape=0,ou=-1
     const ok=await new Promise(r=>{q('.go').onclick=async()=>{if(occupe)return;occupe=true;q('.go').disabled=true;q('.aide').hidden=true;const n=ou,bon=n==T.c,e=z.querySelector(`.etage[data-n="${n}"]`);Sons.bruit('porte',.4,1.2);cab.classList.add('ouvre');q('.cabine b').textContent=relatif(n);e.querySelector('b').textContent=relatif(n);await attendre(650);
         const suite=(t,b)=>new Promise(o=>{texte(t);const x=el(`<button class="gros">${b}</button>`);q('.go').hidden=true;q('.rangee').append(x);x.onclick=()=>{Sons.bruit('clic',.4);x.remove();q('.go').hidden=false;cab.classList.remove('ouvre');o()}});
         if(bon){Sons.bruit('juste',.6);e.classList.add('bon');avant=n;await suite(`${relatif(n)}. ${l.merci}`,etape+1<D.livraisons.length?'Livraison suivante':'Sortir');return r(true)}
-        rates++;refait++;Sons.bruit('rate',.5);e.classList.add('raté');await suite(`<i>${hasard(D.portes)}</i><br>${pourquoi(T,n)}`,'Refermer');r(false)}});
+        rates++;refait++;Sons.bruit('rate',.5);e.classList.add('raté');await suite(`<i>${hasard(D.portes)}</i><br>${pourquoi(T,n,D.erreurs)}`,'Refermer');r(false)}});
     if(ok){etape++;refait=0}}
   removeEventListener('keydown',fl);z.hidden=true;z.innerHTML='';return rates}

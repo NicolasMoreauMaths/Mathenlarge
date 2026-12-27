@@ -2,7 +2,7 @@
 import sys,os,re,json,base64,glob,shutil,subprocess
 J,P=[os.path.abspath(x)+'/' for x in sys.argv[1:3]];E=os.environ.get('ESBUILD','/atelier/outils_npm/node_modules/.bin/esbuild')
 if os.path.exists(P) and not os.path.exists(P+'.paquet'):sys.exit('ce dossier n’est pas un paquet : '+P)
-shutil.rmtree(P,ignore_errors=True);shutil.copytree(J,P,ignore=lambda d,L:[x for x in L if os.path.abspath(d)+'/'==J and x in('moteur','lib','outils','LISEZ-MOI.md')]);open(P+'.paquet','w').close()
+shutil.rmtree(P,ignore_errors=True);shutil.copytree(J,P,ignore=lambda d,L:[x for x in L if os.path.abspath(d)+'/'==J and x in('moteur','lib','outils','LISEZ-MOI.md','curseur.js','xp-ateliers.js','garder-partie.js')]);open(P+'.paquet','w').close()
 subprocess.run([E,J+'moteur/jeu.js','--bundle','--format=esm','--minify','--charset=utf8','--target=es2022','--outfile='+P+'moteur/jeu.js','--log-level=warning'],check=True)
 C={}
 for r,_,F in os.walk(J+'contenu'):
@@ -12,6 +12,8 @@ for r,_,F in os.walk(J+'contenu'):
 if os.path.isdir(P+'contenu/vie') and not os.listdir(P+'contenu/vie'):os.rmdir(P+'contenu/vie')
 json.dump(C,open(P+'contenu/tout.json','w'),ensure_ascii=False,separators=(',',':'))
 t=open(P+'index.html').read();a='<script type="module" src="moteur/jeu.js"></script>';assert a in t
+# le paquet se joue hors du site : pas de curseur ni d'XP de Mathenlarge
+for s in('<script src="../curseur.js" defer></script>\n','<script src="../xp-ateliers.js"></script>'):assert s in t,s;t=t.replace(s,'')
 open(P+'index.html','w').write(t.replace(a,"<script>window.CONTENU=fetch('contenu/tout.json').then(r=>r.json())</script>\n"+a))
 # les petits dessins (icônes, cadres) entrent dans la feuille de style et la page, les bruits courts dans un seul fichier
 b64=lambda f:base64.b64encode(open(f,'rb').read()).decode()

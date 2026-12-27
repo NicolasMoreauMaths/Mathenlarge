@@ -50,12 +50,18 @@ D["quai"]={"titre":"Le quai d'en bas","remplir":"Remplir une benne","verifier":"
   "egalite":"{N} = {d} × <i data-k=\"q\"></i> + <i data-k=\"r\"></i>","legende":["bennes pleines","sacs qui restent"],
   "indices":["Compte les bennes que tu as remplies.","Le reste, ce sont les sacs encore sur le quai."],
   "bravo":"{N} = {d} × {q} + {r}. <b>{q}</b> bennes pleines, et il reste <b>{r}</b> sacs. Le reste est toujours plus petit que {d} : sinon, on remplirait encore une benne.","rate":"Regarde le quai : {q} bennes pleines, et {r} sacs par terre. {N} = {d} × {q} + {r}. Armel fait descendre un autre chargement.",
+  # deux erreurs que l'on fait souvent (cimes.js, charger) : un reste trop grand, les deux nombres échangés
+  "rate_reste":"{d} × {a} + {b} fait bien {N}. Mais {b} sacs, c'est assez pour remplir encore une benne : le reste doit être plus petit que {d}.",
+  "rate_inverse":"Tu as échangé les deux nombres : le premier trou compte les bennes pleines, le second les sacs qui restent.",
   "voyages":"Les <b>{r} sacs</b> qui restent doivent monter aussi. Combien de <b>voyages</b> en tout pour vider le quai ?","u_voyages":"voyages","i_voyages":["Les bennes pleines : {q} voyages.","Et il faut encore une benne, pas pleine, pour les sacs qui restent."],
   "bravo_v":"{q} bennes pleines, et une dernière pour les {r} sacs : <b>{v} voyages</b>.","rate_v":"Pas {x}. {q} bennes pleines, plus une benne pour les {r} sacs qui restent : {v} voyages.",
   "cas":[[38,5],[44,6],[51,7],[47,4],[58,9],[39,8]]},
  "file":{"donnees":["{N} voyageurs attendent","{d} places par benne"],"texte":"Combien de <b>bennes</b> pour que tout le monde monte ? Et combien de <b>places vides</b> dans la dernière ?","champs":["bennes","places vides"],
   "indices":["Cherche d'abord combien de bennes partent pleines : {N} = {d} × … + …","{N} = {d} × {q} + {r}. Il reste {r} voyageurs : ils prennent une benne de plus.","Dans cette dernière benne : {d} places, {r} voyageurs."],
   "bravo":"{N} = {d} × {q} + {r}. {q} bennes pleines, puis une dernière avec {voyageurs} : <b>{b} bennes</b>, et <b>{places}</b>.","rate":"{N} = {d} × {q} + {r} : {q} bennes pleines, et {voyageurs} dans une dernière benne. Il fallait {b} bennes, et {places}. D'autres voyageurs arrivent.",
+  # (cimes.js, file) : la dernière benne oubliée ; le reste pris pour les places vides
+  "rate_bennes":"{q} bennes, ce sont seulement les bennes pleines. Il reste des voyageurs sur le quai : il leur faut une benne aussi, même à moitié vide. D'autres voyageurs arrivent.",
+  "rate_places":"{r}, c'est le nombre de voyageurs dans la dernière benne, pas le nombre de places vides. D'autres voyageurs arrivent.",
   "cas":[[53,6],[70,8],[45,7],[62,9],[58,6],[75,8]]},
  "registre":{"texte":"Trois lignes du registre. <b>Une seule est fausse.</b> Vérifie-les, puis touche la ligne fausse.","ligne":"<b>{N}</b> sacs, <b>{d}</b> par benne : <b>{q}</b> bennes pleines, reste <b>{r}</b>",
   "indices":["Pour chaque ligne, refais le calcul : {d0} × {q0} + {r0}, est-ce bien {N0} ?","Et regarde le reste : peut-il rester plus de sacs qu'il n'en tient dans une benne ?"],
@@ -64,6 +70,7 @@ D["quai"]={"titre":"Le quai d'en bas","remplir":"Remplir une benne","verifier":"
   "trouve_calcul":"Oui. {d} × {q} + {r} = {faux}, pas {N}. <b>Corrige la ligne.</b>",
   "corrige":"{N} = {d} × <i data-k=\"q\"></i> + <i data-k=\"r\"></i>","i_corrige":["Combien de fois {d} dans {N} ? Essaie la table de {d}.","{d} × {Q} = {P}. Combien manque-t-il pour faire {N} ?"],
   "bravo":"{N} = {d} × {Q} + {R}, et {R} est plus petit que {d}. Armel signe. Il a l'air de respirer pour la première fois de la journée.","rate":"Non : {N} = {d} × {Q} + {R}. Le reste doit être plus petit que {d}, et le calcul doit tomber juste. Trois autres lignes.",
+  "rate_reste":"{d} × {a} + {b} fait bien {N}. Mais avec {b} sacs de reste, on remplirait encore une benne de {d} : le reste doit être plus petit que {d}. Trois autres lignes.",
   # chaque cas : trois lignes [N, d, q, r] et le numéro de la fausse
   "cas":[{"lignes":[[47,6,7,5],[61,8,6,13],[52,9,5,7]],"fausse":1},{"lignes":[[58,7,8,2],[43,5,8,3],[70,9,6,16]],"fausse":2},{"lignes":[[39,4,8,7],[66,8,8,2],[50,6,8,2]],"fausse":0},{"lignes":[[64,9,7,1],[57,6,9,5],[45,7,6,3]],"fausse":1},{"lignes":[[73,8,9,1],[38,6,5,8],[55,7,7,6]],"fausse":1},{"lignes":[[49,5,9,4],[80,9,8,8],[67,8,8,5]],"fausse":2}]}}
 # ---------------------------------------------------------------------------------------------- la bâche : les patrons
@@ -97,6 +104,10 @@ D["bache"]={"titre":"Les housses du Pas-du-Vent","plier":"Plier","deplier":"Dép
  "tambour":{"donnees":["Le tambour : un cylindre de {d} cm de diamètre","Sa longueur : {h} cm"],"texte":"La housse du tambour : <b>deux disques</b>, et un <b>rectangle</b> qui fait le tour. Quelle <b>longueur</b> de toile faut-il pour faire juste le tour, sans trou et sans pli ?","enrouler":"Enrouler",
   "indices":["Le rectangle s'enroule autour du disque : sa longueur, c'est le tour du disque.","Le tour d'un disque : π × diamètre. Prends 3,14 pour π.","3,14 × {d}"],
   "bravo":"3,14 × {d} = <b>{L} cm</b>. Le rectangle fait le tour du disque, pile. Sa largeur, elle, est la longueur du tambour.","court":"{x} cm : il manque <b>{e} cm</b> pour fermer. Le givre entrera par la fente. Le tour du disque : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.","long":"{x} cm : la toile dépasse de <b>{e} cm</b>. Un pli que le vent arrachera. Le tour du disque : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.",
+  # (cimes.js, tambour) : le diamètre donné tel quel, le diamètre pris pour un rayon, la longueur du tambour à la place du tour
+  "diametre":"{d} cm, c'est le diamètre : de quoi traverser le disque, pas en faire le tour. Il manque <b>{e} cm</b>. Clotilde mesure un autre tambour.",
+  "double":"La toile fait deux fois le tour ! {d} cm, c'est déjà le diamètre, d'un bord à l'autre : il n'y a pas à le doubler. Clotilde mesure un autre tambour.",
+  "hauteur":"{h} cm, c'est la longueur du tambour : l'autre côté du rectangle. Celui que tu cherches doit faire le tour du disque. Clotilde mesure un autre tambour.",
   "cas":[[50,60],[30,45],[40,70],[20,35],[60,80]]}}
 B=D["bache"];B["choix"]["patrons"]=[{"dim":q[:3],"morceaux":[{"faces":f,"genre":g} for f,g in zip(patrons(*q),("bon","meme","taille"))]} for q in B["choix"]["cas"]];del B["choix"]["cas"]
 B["face"]["patrons"]=[{"dim":q,**manque(*q)} for q in B["face"]["cas"]];del B["face"]["cas"]
@@ -119,18 +130,23 @@ T2=[rang([9],108,890,[lambda v:v%3==0,lambda v:v%3 and som(v)%9 in(1,8)]) for _ 
 P3={(2,):[lambda v:v%2 and v%5==0,lambda v:v%2],(5,):[lambda v:v%10 in(2,4,6,8),lambda v:v%3==0],(10,):[lambda v:v%10==5,lambda v:v%2==0],(3,):[lambda v:som(v)%3==1,lambda v:v%10 in(3,9)],(9,):[lambda v:v%3==0,lambda v:v%10==9],
  (2,3):[lambda v:v%2==0,lambda v:v%3==0],(3,5):[lambda v:v%5==0,lambda v:v%3==0],(2,9):[lambda v:v%9==0,lambda v:v%6==0],(5,9):[lambda v:v%5==0 and v%3==0,lambda v:v%9==0]}
 T3=[rang(list(r),1010,9890,p) for _ in range(2) for r,p in P3.items()]
-D["piste"]={"titre":"Le carnet de Yuka","verifier":"Vérifier","continuer":"Continuer","refaire":"D'autres portes","partir":"Lâcher la corde","frein":"Frein","regle":"Porte sûre","neige":"Neige","et":" et de ","multiple":"multiple de ","sure":"Neige dure","molle":"Poudreuse","toile":"La toile cirée a glissé sur la poudreuse. La prochaine fois, elle ne suffira pas.","mauvaise":"Poudreuse !","bonne":"Neige dure","vitesses":[2.5,3.1,3.4],"lent":.55,
+D["piste"]={"titre":"Le carnet de Yuka","verifier":"Vérifier","continuer":"Continuer","refaire":"D'autres portes","partir":"Lâcher la corde","frein":"Frein","regle":"Porte sûre","neige":"Neige","et":" et de ","multiple":"multiple de ","sure":"Neige dure","molle":"Poudreuse","toile":"La toile cirée a glissé sur la poudreuse. La prochaine fois, elle ne suffira pas.","mauvaise":"Poudreuse !","car_somme":"{s} = {t}, pas dans la table de {d}.","car_fin":"{n} finit par {u} : pas un multiple de {d}.","bonne":"Neige dure","vitesses":[2.5,3.1,3.4],"lent":.55,
  "somme":{"texte":"Yuka ouvre son carnet. « Pour savoir si un nombre est un multiple de 3, pas besoin de poser la division. <b>Touche ses chiffres</b>, un par un : on les ajoute. »","nombre":471,"vu":"4 + 7 + 1 = <b>12</b>. Et 12 est dans la table de 3. Alors <b>471 est un multiple de 3</b>. Ça marche pour tous les nombres : on ajoute les chiffres, et on regarde la somme."},
  "tri":{"texte":"Cinq portes du haut de la piste. Fais glisser chaque numéro du bon côté : <b>neige dure</b> (multiple de 3) ou <b>poudreuse</b>.","indices":["Ajoute les chiffres de chaque numéro.","Si la somme est dans la table de 3 (3, 6, 9, 12, 15, 18, 21…), le numéro est un multiple de 3."],
-  "bravo":"Tout est juste. {detail}","rate":"{n} : {s} = {t}. {verdict} Yuka tourne la page : d'autres numéros.","oui":"C'est dans la table de 3.","non":"Ce n'est pas dans la table de 3.",
+  "bravo":"Tout est juste. {detail}","rate":"{n} : {s} = {t}. {verdict} Yuka tourne la page : d'autres numéros.","rate_dernier":"{n} finit par {u}, mais pour 3, le dernier chiffre ne dit rien : {s} = {t}, et ce n'est pas dans la table de 3. Yuka tourne la page : d'autres numéros.","oui":"C'est dans la table de 3.","non":"Ce n'est pas dans la table de 3.",
   "cas":[[234,512,87,405,371],[162,253,96,418,555],[345,208,711,134,69],[423,190,57,266,804]]},
  "neuf":{"texte":"« Pour 9, c'est la même idée : on ajoute les chiffres, et la somme doit être dans la table de <b>9</b>. Attention : 348 donne 3 + 4 + 8 = 15. C'est dans la table de 3, pas dans celle de 9. » Touche <b>tous</b> les multiples de 9.",
   "indices":["Ajoute les chiffres de chaque numéro.","La table de 9 : 9, 18, 27, 36… Une somme de 12 ou de 15 ne suffit pas."],
-  "bravo":"Oui : {detail}. Les autres ont une somme qui n'est pas dans la table de 9.","rate":"{n} : {s} = {t}. {verdict} D'autres numéros.","oui":"C'est dans la table de 9 : c'était une porte sûre.","non":"Ce n'est pas dans la table de 9.",
+  "bravo":"Oui : {detail}. Les autres ont une somme qui n'est pas dans la table de 9.","rate":"{n} : {s} = {t}. {verdict} D'autres numéros.","rate_trois":"{n} : {s} = {t}. C'est dans la table de 3, mais pas dans celle de 9 : un multiple de 3 n'est pas toujours un multiple de 9. D'autres numéros.","oui":"C'est dans la table de 9 : c'était une porte sûre.","non":"Ce n'est pas dans la table de 9.",
   "cas":[[378,465,594,283,729],[657,348,801,475,936],[486,219,873,560,165],[747,564,198,907,315]]},
  "tout":{"texte":"« En bas, la règle change à chaque rangée. Voici un numéro. <b>Coche tout ce qui le divise.</b> Pour 2, 5 et 10, regarde seulement son <b>dernier chiffre</b>. Pour 3 et 9, ajoute ses chiffres. »",
   "indices":["Par 2 : il finit par 0, 2, 4, 6 ou 8. Par 5 : il finit par 0 ou 5. Par 10 : il finit par 0.","Par 3 et par 9 : ajoute ses chiffres. {s} = {t}."],
-  "bravo":"{n} : il finit par {u}, et {s} = {t}. Tu sais lire les portes d'en bas.","rate":"{n} : il finit par {u}, et la somme de ses chiffres est {s} = {t}. {detail} Un autre numéro.","oui":"divisible par {d}","non":"pas divisible par {d}",
+  "bravo":"{n} : il finit par {u}, et {s} = {t}. Tu sais lire les portes d'en bas.","rate":"{n} : il finit par {u}, et la somme de ses chiffres est {s} = {t}. {detail} Un autre numéro.",
+  # (cimes.js, tout) : multiple de 3 coché « par 9 » ; finit par 5 coché « par 10 » ; multiple de 9 sans cocher « par 3 »
+  "rate_neuf":"{s} = {t} : c'est dans la table de 3, mais pas dans celle de 9. Un multiple de 3 n'est pas toujours un multiple de 9. Un autre numéro.",
+  "rate_dix":"{n} finit par 5 : la table de 5, oui. Mais pour 10, il faut finir par 0. Un autre numéro.",
+  "rate_trois":"{s} = {t}, c'est dans la table de 9 : alors c'est aussi dans la table de 3. Un multiple de 9 est toujours un multiple de 3. Un autre numéro.",
+  "oui":"divisible par {d}","non":"pas divisible par {d}",
   "cas":[4530,7245,1962,8120,3375,6048]},
  "troncons":[T1,T2,T3]}
 D["benne"]={"tenir":"Maintiens pour tourner la manivelle","rafale":"Rafale ! Lâche la manivelle","givre":"Du givre sur le câble : maintiens, Tison souffle","eteint":"La rafale a soufflé la flamme","frein":"Le frein de secours a mordu le câble. La benne recule.","balance":"Balancement",

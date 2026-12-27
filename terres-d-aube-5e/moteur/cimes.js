@@ -30,7 +30,8 @@ export async function charger(D,monde){const G=D.charger,S=cote({titre:D.titre,c
     S.texte(G.plus,V);S.indices(G.indices,V);const tr=trous(UI.remplir(G.egalite,V),{legende:G.legende});B.append(tr.e);const att=verifier(S,tr,D.verifier);
     essai({genre:'egalite',resoudre:()=>{tr.poser({q,r});S.q('.go').click()},rater:()=>{tr.poser({q:q+1,r:Math.max(0,r-1)});S.q('.go').click()}});
     await att;tr.bloquer(true);S.indices([]);
-    if(tr.vals.q!=q||tr.vals.r!=r){Sons.bruit('rate',.55);rates++;S.texte(G.rate,V);await S.bouton(D.refaire);continue}
+    // deux erreurs que l'on fait souvent : un reste trop grand (le calcul tombe juste, mais on remplirait encore une benne), les deux nombres échangés
+    if(tr.vals.q!=q||tr.vals.r!=r){const a=tr.vals.q,b=tr.vals.r;Sons.bruit('rate',.55);rates++;S.texte(d*a+b==N&&b>=d&&G.rate_reste||a==r&&b==q&&G.rate_inverse||G.rate,{...V,a,b});await S.bouton(D.refaire);continue}
     Sons.bruit('juste',.5);S.texte(G.bravo,V);await S.bouton(D.continuer);
     // les sacs qui restent montent aussi
     tr.e.remove();S.texte(G.voyages,V);S.indices(G.i_voyages,V);const P=pave({max:2,unite:G.u_voyages});B.append(P.e);P.e.classList.add('trous4');const a2=S.attente(D.verifier),g=S.q('.go');g.disabled=true;P.change=v=>g.disabled=v==null;
@@ -45,7 +46,8 @@ export async function file(D){const G=D.file,S=cote({titre:D.titre,classe:'quai4
     essai({genre:'file',resoudre:()=>{tr.poser({b:q+1,v:d-r});S.q('.go').click()},rater:()=>{tr.poser({b:q,v:r});S.q('.go').click()}});
     await att;tr.bloquer(true);S.indices([]);
     if(tr.vals.b==q+1&&tr.vals.v==d-r){Sons.bruit('juste',.55);S.texte(G.bravo,V);await S.bouton(D.continuer);break}
-    Sons.bruit('rate',.55);rates++;S.texte(G.rate,V);await S.bouton(D.refaire)}
+    // le quotient donné tel quel (la dernière benne oubliée), le reste pris pour les places vides
+    Sons.bruit('rate',.55);rates++;S.texte(tr.vals.b==q&&G.rate_bennes||tr.vals.v==r&&r!=d-r&&G.rate_places||G.rate,V);await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 export async function registre(D){const G=D.registre,S=cote({titre:D.titre,classe:'quai4'});let rates=0;const B=el(`<div class="quai_b"><div class="reg4"></div></div>`),R=B.querySelector('.reg4');S.ici.append(B);
   for(let i=0;;i++){const c=G.cas[i%G.cas.length],[N0,d0,q0,r0]=c.lignes[0];B.querySelector('.trous4')?.remove();R.classList.remove('fige');S.texte(G.texte);S.indices(G.indices,{N0,d0,q0,r0});
@@ -58,7 +60,7 @@ export async function registre(D){const G=D.registre,S=cote({titre:D.titre,class
     essai({genre:'corrige',resoudre:()=>{tr.poser({q:V.Q,r:V.R});S.q('.go').click()},rater:()=>{tr.poser({q:V.Q-1,r:V.R+d});S.q('.go').click()}});
     await att;tr.bloquer(true);S.indices([]);
     if(tr.vals.q==V.Q&&tr.vals.r==V.R){Sons.bruit('juste',.55);S.texte(G.bravo,V);await S.bouton(D.continuer);break}
-    Sons.bruit('rate',.55);rates++;S.texte(G.rate,V);await S.bouton(D.refaire)}
+    Sons.bruit('rate',.55);rates++;S.texte(d*tr.vals.q+tr.vals.r==N&&tr.vals.r>=d&&G.rate_reste||G.rate,{...V,a:tr.vals.q,b:tr.vals.r});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 // =============================================================================================== 2. les patrons
 // Un patron : des rectangles [x, y, largeur, hauteur] posés à plat, le premier est le fond. Deux pièces qui se touchent par un bord sont cousues ;
@@ -131,7 +133,8 @@ export async function tambour(D,monde){const G=D.tambour,S=cote({titre:D.titre,c
     const P=pave({max:5,unite:D.cm,virgule:true});B.append(P.e);const att=S.attente(G.enrouler),g=S.q('.go');g.disabled=true;P.change=v=>g.disabled=v==null||v<=0;
     essai({genre:'tambour',resoudre:()=>{P.poser(Lj);g.click()},rater:()=>{P.poser(d*2);g.click()}});
     await att;P.bloquer(true);S.indices([]);const x=P.v,R=mettre(x),ok=Math.abs(x-Lj)<=.6;for(const m of R.net.querySelectorAll('.mes3'))m.classList.add('fond3');Sons.bruit('page',.4);await R.plier();R.e.classList.add(ok?'clos3':'ouvert3');Sons.bruit(ok?'juste':'rate',.55);
-    if(ok){await monde?.('housse');S.texte(G.bravo,V);await S.bouton(D.continuer);break}rates++;S.texte(x<Lj?G.court:G.long,{...V,x:fr(x),e:fr(Math.abs(x-Lj))});await S.bouton(D.refaire)}
+    // le diamètre donné tel quel, le diamètre pris pour un rayon, la longueur du tambour à la place du tour
+    if(ok){await monde?.('housse');S.texte(G.bravo,V);await S.bouton(D.continuer);break}rates++;S.texte(x==d&&G.diametre||Math.abs(x-2*Lj)<=.6&&G.double||x==h&&G.hauteur||(x<Lj?G.court:G.long),{...V,x:fr(x),e:fr(Math.abs(x-Lj))});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 // =============================================================================================== 3. le carnet de la pisteuse
 const carnet=(D,classe='')=>{const S=cote({titre:D.titre,classe:'carnet4 '+classe}),B=el('<div class="carnet_b"></div>');S.ici.append(B);return[S,B]};
@@ -146,18 +149,20 @@ export async function tri(D){const G=D.tri,[S,B]=carnet(D,'tri4');let rates=0;
     const J={};for(const n of c){const b=el(`<button class="planche4">${mille(n)}</button>`);J[n]=b;UI.glisser(b,{cibles:()=>B.classList.contains('fige')?[]:Z,pose:(_,z)=>mettre(n,z),touche:()=>{if(B.classList.contains('fige'))return;main=main==n?null:n;for(const k in J)J[k].classList.toggle('prise',+k==main);Sons.bruit('clic',.3)}});rack.append(b)}
     for(const z of Z)z.onclick=e=>{if(main!=null&&!B.classList.contains('fige')&&!e.target.closest('.planche4'))mettre(main,z)};
     const att=S.attente(D.verifier);go().disabled=true;essai({genre:'tri',resoudre:()=>{for(const n of c)mettre(n,Z[n%3==0?0:1]);go().click()},rater:()=>{for(const n of c)mettre(n,Z[0]);go().click()}});
-    await att;B.classList.add('fige');S.indices([]);const faux=c.find(n=>(n%3==0)!=(ou[n]==1));for(const n of c)J[n].classList.add((n%3==0)==(ou[n]==1)?'juste4':'faux4');
+    // le critère de 3 lu sur le dernier chiffre : un numéro qui finit par 3, 6 ou 9, rangé « multiple de 3 » alors qu'il ne l'est pas
+    await att;B.classList.add('fige');S.indices([]);const piege=c.find(n=>n%3&&ou[n]==1&&[3,6,9].includes(n%10)),faux=piege??c.find(n=>(n%3==0)!=(ou[n]==1));for(const n of c)J[n].classList.add((n%3==0)==(ou[n]==1)?'juste4':'faux4');
     if(faux==null){Sons.bruit('juste',.55);S.texte(G.bravo,{detail:c.filter(n=>n%3==0).map(detail).join(' ; ')+'.'});await S.bouton(D.continuer);break}
-    Sons.bruit('rate',.55);rates++;S.texte(G.rate,{n:mille(faux),s:chiffres(faux).join(' + '),t:total(faux),verdict:faux%3==0?G.oui:G.non});await S.bouton(D.refaire)}
+    Sons.bruit('rate',.55);rates++;S.texte(piege!=null&&G.rate_dernier||G.rate,{n:mille(faux),u:faux%10,s:chiffres(faux).join(' + '),t:total(faux),verdict:faux%3==0?G.oui:G.non});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 export async function neuf(D){const G=D.neuf,[S,B]=carnet(D,'tri4');let rates=0;
   for(let i=0;;i++){const c=G.cas[i%G.cas.length],pris=new Set();B.innerHTML=`<div class="numeros4 choix4">${c.map(n=>`<button class="planche4" data-n="${n}">${mille(n)}</button>`).join('')}</div>`;B.classList.remove('fige');S.texte(G.texte);S.indices(G.indices);const go=()=>S.q('.go');
     for(const b of B.querySelectorAll('.planche4'))b.onclick=()=>{if(B.classList.contains('fige'))return;const n=+b.dataset.n;pris.has(n)?pris.delete(n):pris.add(n);b.classList.toggle('prise',pris.has(n));Sons.bruit('clic',.3);go().disabled=!pris.size};
     const att=S.attente(D.verifier);go().disabled=true;const cl=n=>B.querySelector(`[data-n="${n}"]`).click();
     essai({genre:'neuf',resoudre:()=>{for(const n of c)if((n%9==0)!=pris.has(n))cl(n);go().click()},rater:()=>{for(const n of c)if((n%3==0)!=pris.has(n))cl(n);go().click()}});
-    await att;B.classList.add('fige');S.indices([]);const faux=c.find(n=>(n%9==0)!=pris.has(n));for(const b of B.querySelectorAll('.planche4')){const n=+b.dataset.n;b.classList.add((n%9==0)==pris.has(n)?'juste4':'faux4')}
+    // un multiple de 3 pris pour un multiple de 9
+    await att;B.classList.add('fige');S.indices([]);const piege=c.find(n=>n%9&&n%3==0&&pris.has(n)),faux=piege??c.find(n=>(n%9==0)!=pris.has(n));for(const b of B.querySelectorAll('.planche4')){const n=+b.dataset.n;b.classList.add((n%9==0)==pris.has(n)?'juste4':'faux4')}
     if(faux==null){Sons.bruit('juste',.55);S.texte(G.bravo,{detail:c.filter(n=>n%9==0).map(detail).join(' ; ')});await S.bouton(D.continuer);break}
-    Sons.bruit('rate',.55);rates++;S.texte(G.rate,{n:mille(faux),s:chiffres(faux).join(' + '),t:total(faux),verdict:faux%9==0?G.oui:G.non});await S.bouton(D.refaire)}
+    Sons.bruit('rate',.55);rates++;S.texte(piege!=null&&G.rate_trois||G.rate,{n:mille(faux),s:chiffres(faux).join(' + '),t:total(faux),verdict:faux%9==0?G.oui:G.non});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 const DIV=[2,3,5,9,10];
 export async function tout(D){const G=D.tout,[S,B]=carnet(D,'tri4');let rates=0;
@@ -167,5 +172,6 @@ export async function tout(D){const G=D.tout,[S,B]=carnet(D,'tri4');let rates=0;
     essai({genre:'tout',resoudre:()=>{for(const d of DIV)if((n%d==0)!=pris.has(d))cl(d);go().click()},rater:()=>{for(const d of DIV)if((d==2)!=pris.has(d))cl(d);if(n%2==0&&DIV.every(d=>d==2||n%d))cl(3);go().click()}});
     await att;B.classList.add('fige');S.indices([]);const ok=DIV.every(d=>(n%d==0)==pris.has(d));for(const b of B.querySelectorAll('.planche4')){const d=+b.dataset.n;b.classList.add((n%d==0)==pris.has(d)?'juste4':'faux4')}
     if(ok){Sons.bruit('juste',.55);S.texte(G.bravo,V);await S.bouton(D.continuer);break}
-    Sons.bruit('rate',.55);rates++;const dt=DIV.map(d=>UI.remplir(n%d==0?G.oui:G.non,{d})).join(', ');S.texte(G.rate,{...V,detail:dt[0].toUpperCase()+dt.slice(1)+'.'});await S.bouton(D.refaire)}
+    // multiple de 3 coché « par 9 » ; finit par 5 coché « par 10 » ; multiple de 9 sans cocher « par 3 »
+    Sons.bruit('rate',.55);rates++;const dt=DIV.map(d=>UI.remplir(n%d==0?G.oui:G.non,{d})).join(', ');S.texte(n%9&&n%3==0&&pris.has(9)&&G.rate_neuf||n%10==5&&pris.has(10)&&G.rate_dix||n%9==0&&pris.has(9)&&!pris.has(3)&&G.rate_trois||G.rate,{...V,detail:dt[0].toUpperCase()+dt.slice(1)+'.'});await S.bouton(D.refaire)}
   S.fermer();return{rates}}

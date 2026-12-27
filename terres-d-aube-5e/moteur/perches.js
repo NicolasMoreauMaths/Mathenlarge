@@ -39,7 +39,7 @@ export async function palier(D){const G=D.palier,S=cote({titre:D.titre,classe:'m
     S.indices(G.indices,{...V,...(()=>{const d=q[0][1]*q[1][1]/pgcd(q[0][1],q[1][1]);return{a2:F([q[0][0]*d/q[0][1],d]),b2:F([q[1][0]*d/q[1][1],d])}})()});
     essai({genre:'palier',resoudre:()=>{commun();p.poser(num(0)+num(1));go().click()},rater:()=>{commun();p.poser(num(0)+num(1)+1);go().click()}});
     await att;B.classList.add('fige');p.bloquer(true);S.indices([]);const bon=num(0)+num(1),d=den(0),ok=p.v==bon,s=[bon,d],ss=simple(s),W={...V,a2:F([num(0),d]),b2:F([num(1),d]),s:F(s)+(ss[1]!=d?' = '+F(ss):''),x:p.v,nom:G.noms[d]};Sons.bruit(ok?'juste':'rate',.55);
-    S.texte(ok?G.bravo:G.rate,W);p.e.remove();if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
+    S.texte(ok?G.bravo:p.v==2&&G.sacs?G.sacs:p.v==d&&G.entier?G.entier:p.v==2*d&&G.cases?G.cases:G.rate,W);p.e.remove();if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
   S.fermer();return{rates,i:i%G.cas.length}}
 // ---------- 3. le sac qui manque ----------
 export async function manque(D,i0,monde){const G=D.manque,S=cote({titre:D.titre,classe:'monte5'});let rates=0;
@@ -48,7 +48,7 @@ export async function manque(D,i0,monde){const G=D.manque,S=cote({titre:D.titre,
     B.classList.remove('fige');B.querySelector('.donnees5').innerHTML=liste(G.donnees,V);rack.innerHTML='';S.texte(G.texte,V);S.indices(G.indices.slice(0,m0[1]!=m[1]?3:2),V);const L=melanger(c.choix.map(q=>q));
     L.forEach((q,k)=>{const b=el(`<button class="sac5" style="--c:${TEINTES[k%TEINTES.length]}"><img src="${O}sac.webp" alt="" draggable="false">${F(q)}</button>`);b.onclick=()=>{if(B.classList.contains('fige'))return;pris=q;for(const x of rack.children)x.classList.toggle('pris5',x===b);Sons.bruit('objet',.3,1.2);S.q('.go').disabled=false};rack.append(b)});
     const att=S.attente(D.accrocher);S.q('.go').disabled=true;const cliquer=bon=>{[...rack.children][L.findIndex(q=>egal(q,m)==bon)].click();S.q('.go').click()};essai({genre:'manque',resoudre:()=>cliquer(true),rater:()=>cliquer(false)});
-    await att;B.classList.add('fige');S.indices([]);const ok=egal(pris,m);Sons.bruit(ok?'juste':'rate',.55);await monde?.(ok?'bon':'cran');S.texte(ok?G.bravo:G.rate,{...V,x:F(pris)});if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
+    await att;B.classList.add('fige');S.indices([]);const ok=egal(pris,m);Sons.bruit(ok?'juste':'rate',.55);await monde?.(ok?'bon':'cran');const bas=simple([c.a[0]+c.b[0],c.a[1]+c.b[1]]),pg=egal(pris,s)?G.somme:egal(pris,bas)||egal(pris,[bas[1]-bas[0],bas[1]])?G.bas:null;/* une erreur classique : on dit pourquoi */S.texte(ok?G.bravo:pg||G.rate,{...V,x:F(pris),na:D.palier.noms[c.a[1]],nb:D.palier.noms[c.b[1]]});if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 // ---------- les panneaux : des figures sur le toit quadrillé ----------
 const NS='http://www.w3.org/2000/svg',pts=P=>P.map(p=>p.join(',')).join(' ');let nfig=0;
@@ -63,12 +63,12 @@ function figure(x0,y0,l,h,grille=true){const id='cel'+(nfig++),s=document.create
 function tirer(s,p,{va,fin,touche}){p.addEventListener('pointerdown',ev=>{if(ev.button||p.classList.contains('pose5'))return;ev.preventDefault();p.setPointerCapture(ev.pointerId);const q=boite(s),vb=s.viewBox.baseVal,k=vb.width/q.l,[x0,y0]=Ecran.point(ev);let bouge=false;
   const mv=e=>{const[x,y]=Ecran.point(e);if(Math.hypot(x-x0,y-y0)>6)bouge=true;if(bouge)va((x-x0)*k,(y-y0)*k)},up=()=>{p.removeEventListener('pointermove',mv);p.removeEventListener('pointerup',up);p.removeEventListener('pointercancel',up);bouge?fin():touche()};p.addEventListener('pointermove',mv);p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up)})}
 export async function para(D){const G=D.para,S=cote({titre:D.titre,classe:'panneaux5',seul:true}),z=S.q('.cote4'),B=el('<div class="toit5"></div>');z.prepend(B);let rates=0;
-  for(let i=0;;i++){const[b,h,d]=G.cas[i%G.cas.length],A=b*h,V={b,h,A},f=figure(-1,-1,b+d+2,h+2);B.innerHTML='';B.append(f.s);S.texte(G.texte,V);S.indices([]);
+  for(let i=0;;i++){const[b,h,d]=G.cas[i%G.cas.length],A=b*h,V={b,h,A},f=figure(-1.8,-1,b+d+2.8,h+2)/* la marge de gauche : la hauteur « 3 m » y était coupée, on ne lisait que « m » */;B.innerHTML='';B.append(f.s);S.texte(G.texte,V);S.indices([]);
     f.poly([[0,h],[d,0],[b,0],[b,h]]);const t=f.poly([[b,h],[b,0],[b+d,0]],'mobile5');let dx=0,fait=null;const pose=new Promise(r=>fait=r),mettre=x=>{dx=Math.max(-b-.6,Math.min(.6,x));t.setAttribute('transform',`translate(${dx} 0)`)};
     const caler=async()=>{const x=dx;t.classList.add('pose5');await animer(260,k=>mettre(x+(-b-x)*k));Sons.bruit('verrou',.4,1.3);fait()};tirer(f.s,t,{va:x=>mettre(x),fin:()=>Math.abs(dx+b)<Math.max(.9,b*.3)?caler():animer(200,k=>mettre(dx*(1-k))),touche:caler});
     essai({genre:'para_glisse',resoudre:caler,rater:caler});await pose;f.trait([0,h+.35],[b,h+.35],'cote5');f.mot(`${b} m`,b/2,h+.85);f.trait([-.35,0],[-.35,h],'cote5');f.mot(`${h} m`,-.62,h/2,'gauche5');
     S.texte(G.glisse,V);S.indices(G.indices,V);const p=pave({max:2,unite:D.unite});S.ici.append(p.e);p.change=q=>S.q('.go').disabled=q==null;const att=S.attente(D.verifier);S.q('.go').disabled=true;
-    essai({genre:'para',resoudre:()=>{p.poser(A);S.q('.go').click()},rater:()=>{p.poser(A+b);S.q('.go').click()}});await att;p.bloquer(true);S.indices([]);const ok=p.v==A;Sons.bruit(ok?'juste':'rate',.55);S.texte(ok?G.bravo:G.rate,{...V,x:p.v});p.e.remove();if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
+    essai({genre:'para',resoudre:()=>{p.poser(A);S.q('.go').click()},rater:()=>{p.poser(A+b);S.q('.go').click()}});await att;p.bloquer(true);S.indices([]);const ok=p.v==A;Sons.bruit(ok?'juste':'rate',.55);S.texte(ok?G.bravo:p.v==2*(b+h)&&G.tour?G.tour:p.v==b+h&&G.somme?G.somme:G.rate,{...V,x:p.v});p.e.remove();if(ok){await S.bouton(D.continuer);break}rates++;await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 export async function tri(D){const G=D.tri,S=cote({titre:D.titre,classe:'panneaux5',seul:true}),z=S.q('.cote4'),B=el('<div class="toit5"></div>');z.prepend(B);let rates=0;
   for(let i=0;;i++){const[b,h,d]=G.cas[i%G.cas.length],P_=b*h,A=P_/2,V={b,h,P:P_,A},E=b+.8,f=figure(-1,-1,b+d+E+1.4,h+2);B.innerHTML='';B.append(f.s);S.texte(G.texte,V);S.indices([]);

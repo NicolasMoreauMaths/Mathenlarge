@@ -16,7 +16,9 @@ export async function luge(J,e,V,D){const M=J.M,P=e.P,k=P.k,MES=await J.lire('vo
   const tirer=t=>{const pool=D.troncons[t],n0=R.tirage[t];R.tirage[t]+=4;R.rangs=[0,1,2,3].map(i=>pool[(n0+i)%pool.length]);R.rangs.forEach((q,r)=>rangee(t,r).forEach(p=>{p.et.e.innerHTML=`<b>${mille(q.n[p.c])}</b>`;p.et.e.className='num_planche4';p.et.voir=true}));for(const p of portes)if(p.t!=t)p.et.voir=false};
   // ---- le panneau : la règle, les trois numéros qui viennent, la neige, le frein ----
   $('#luge4')?.remove();const hud=el(`<div id="luge4" hidden><div class="consigne4"><small>${D.regle}</small><b></b></div><div class="trois4"><i></i><i></i><i></i></div><div class="neige4" aria-label="${D.neige}"><span></span><span></span><span></span></div><p class="dit4"></p><button class="frein4">${D.frein}</button></div>`);document.body.append(hud);
-  const dit=hud.querySelector('.dit4'),frein=hud.querySelector('.frein4');let tdit=0;const dire=(t,cl='')=>{dit.textContent=t;dit.className='dit4 '+cl+(t?' vu':'');tdit=2.2};
+  const dit=hud.querySelector('.dit4'),frein=hud.querySelector('.frein4');let tdit=0;const dire=(t,cl='',duree=2.2)=>{dit.textContent=t;dit.className='dit4 '+cl+(t?' vu':'');tdit=duree};
+  // pourquoi cette porte était mauvaise : la somme des chiffres (pour 3 et 9) ou le dernier chiffre (pour 2, 5 et 10)
+  const pourquoi=(n,q)=>{const d=q.r.find(d=>n%d),C=(''+n).split('');return!d||!D.car_somme?'':' '+UI.remplir(d==3||d==9?D.car_somme:D.car_fin,{n:mille(n),s:C.join(' + '),t:C.reduce((a,b)=>a+ +b,0),u:n%10,d})};
   const regle=q=>D.multiple+q.r.join(D.et),afficher=()=>{const q=R.rangs?.[R.rang];hud.classList.toggle('vide4',!q);if(q){hud.querySelector('.consigne4 b').textContent=regle(q);[...hud.querySelectorAll('.trois4 i')].forEach((b,i)=>b.textContent=mille(q.n[i]))}[...hud.querySelectorAll('.neige4 span')].forEach((s,i)=>s.classList.toggle('pleine',i<R.neige));hud.classList.toggle('toile4',!!R.toile)};
   const main={b:false,c:false},H=[[frein,'pointerdown',ev=>{main.b=true;ev.preventDefault()}],[frein,'pointerup',()=>main.b=false],[frein,'pointerleave',()=>main.b=false],[frein,'pointercancel',()=>main.b=false],[window,'keydown',ev=>{if(R.actif&&ev.code=='Space'){main.c=true;ev.preventDefault()}}],[window,'keyup',ev=>{if(ev.code=='Space')main.c=false}],[window,'blur',()=>{main.b=main.c=false}]];for(const[o,n,f]of H)o.addEventListener(n,f);
   // ---- la neige que l'on soulève ----
@@ -40,7 +42,7 @@ export async function luge(J,e,V,D){const M=J.M,P=e.P,k=P.k,MES=await J.lire('vo
     // une rangée : par quelle porte est-on passé ?
     if(qn&&y0>ys[R.rang]&&R.y<=ys[R.rang]){const a=axe(ys[R.rang]),c=C.reduce((m,dx,i)=>Math.abs(R.x-a-dx)<Math.abs(R.x-a-C[m])?i:m,0),L=rangee(T_,R.rang),ok=c==qn.bon;L.forEach(p=>p.et.e.classList.add(p.c==qn.bon?'juste4':p.c==c?'faux4':'passe'));
       if(ok){Sons.bruit('juste',.45,1.2);dire(D.bonne,'juste4')}else if(R.toile){R.toile=false;Sons.bruit('objet',.5,.7);R.enfonce=.5;dire(D.toile,'toile')}
-      else{R.neige++;R.rates++;R.enfonce=1.3;Sons.bruit('rate',.5);Sons.bruit('pas',.5,.5);dire(D.mauvaise,'faux4');for(let n=0;n<12;n++)gicler(R.x+(Math.random()-.5)*1.4,R.y-.4,(Math.random()-.5)*4,-1-Math.random()*2,1+Math.random(),.6,1)}
+      else{R.neige++;R.rates++;R.enfonce=1.3;Sons.bruit('rate',.5);Sons.bruit('pas',.5,.5);dire(D.mauvaise+pourquoi(qn.n[c],qn),'faux4',4.2);for(let n=0;n<12;n++)gicler(R.x+(Math.random()-.5)*1.4,R.y-.4,(Math.random()-.5)*4,-1-Math.random()*2,1+Math.random(),.6,1)}
       R.rang++;afficher();if(R.neige>=3&&R.fini){const f=R.fini;R.fini=null;R.actif=false;R.v=0;R.vx=0;f({ok:false})}}
     if(R.fini&&R.rang>=4&&reste<.12){const f=R.fini;R.fini=null;R.actif=false;R.v=0;R.vx=0;R.y=fin;f({ok:true})}
     dessiner()};

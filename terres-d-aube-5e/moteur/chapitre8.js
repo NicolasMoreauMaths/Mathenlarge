@@ -57,8 +57,11 @@ async function leGue(){await lac(PONTON,4);offrir(true);await scene('plaques');a
 async function laBorne(){await lac(PILE,4);offrir(true);await aller({x:BORNE[0],y:BORNE[1],z:1.6,r:2.1,texte:A.borne},O.borne);if(M.ici!='lac8')await basculer('lac8');M.cadrer({x:0,y:1,m:11});await scene('borne');await scene(S.maison?'borne_maison':'borne_quelconque');M.cadrer(null);
   await aller({x:QUAI_N[0],y:QUAI_N[1],z:1.4,r:1.6,texte:'Monter sur le quai'},O.nord);if(M.ici!='lac8')await basculer('lac8')}
 // 5. Le relais : deux drones, toujours à l'opposé l'un de l'autre. Un seul est allumé.
-async function leRelais(){await lac(QUAI_N,4);offrir(false);const e=M.E.lac8,h=M.heros,m=mam(),V=new Veille(J,e,{...IN,vue:{...IN.vue,loin:3.4,angle:46}});await V.ajouter(boucle(0),null,0);await V.ajouter(jumeau(boucle(0)),null,1);const[a,b]=V.L;let t=0;V.abri=[...QUAI_N];
-  const f=dt=>{if(!V.repere&&!V.L.some(d=>d.doute>.12))t+=dt;const p=boucle(t),q=boucle(t+.06),c=Math.atan2(q[1]-p[1],q[0]-p[0]),p2=jumeau(p);a.x=p[0];a.y=p[1];a.cap=c;a.vers(...q);b.x=p2[0];b.y=p2[1];b.cap=c+Math.PI;b.vers(...jumeau(q));V.maj(dt);b.visible=false;b.lampe.m.visible=false;b.halo.alpha=.3};J.images.push(f);
+async function leRelais(){await lac(QUAI_N,4);offrir(false);const e=M.E.lac8,h=M.heros,m=mam(),V=new Veille(J,e,{...IN,vue:{...IN.vue,...C.relais_vue}});await V.ajouter(boucle(0),null,0);await V.ajouter(jumeau(boucle(0)),null,1);const[a,b]=V.L;let t=0,qui=null;V.abri=[...QUAI_N];
+  const f=dt=>{if(!V.repere&&!V.L.some(d=>d.doute>.12))t+=dt;const p=boucle(t),q=boucle(t+.06),c=Math.atan2(q[1]-p[1],q[0]-p[0]),p2=jumeau(p);a.x=p[0];a.y=p[1];a.cap=c;a.vers(...q);b.x=p2[0];b.y=p2[1];b.cap=c+Math.PI;b.vers(...jumeau(q));V.maj(dt);
+    // pris : le drone éteint se montre s'il est celui qui a vu Naël ; une fois revenu sur le quai, une note dit lequel des deux c'était
+    if(V.repere&&!qui)qui=b.doute>=a.doute?'pris_eteint':'pris_allume';else if(!V.repere&&qui&&J.libre){note(qui);qui=null}
+    const montre=V.repere&&qui=='pris_eteint';b.visible=montre;b.lampe.m.visible=montre;b.halo.alpha=montre?1:.3};J.images.push(f);
   M.cadrer({x:RELAIS[0],y:RELAIS[1]-1.5,m:17});await scene('nord');M.cadrer(null);offrir(true);await attendreRegard('lac8s',O.flotins);M.cadrer({x:RELAIS[0],y:RELAIS[1]-1,m:14});await scene('flotins');M.cadrer(null);await basculer('lac8');offrir(false);
   M.cadrer({x:RELAIS[0],y:RELAIS[1]-1.5,m:17});await scene('relais');await mini(relais,C);await scene('relais_passer');M.cadrer(null);
   // Naël y va seul, accroupi s'il veut : Mamina attend sur le quai
@@ -95,7 +98,12 @@ async function lAube(){const v=$('#vue');J.gardes=null;await J.noir(true);ambian
   asseoir();h.route=null;h.poser(...SIEGE_N,.3);h.px=h.x;h.py=h.y;h.dir=h.vise=7;h.repos='Assis';h.jouer('Assis');M.cadrer({x:BANC[0],y:BANC[1],m:8});const n=[S.verite,S.maison,S.aveu==1,S.mer7==1].filter(Boolean).length;
   await scene('banc');await scene(n==4?'banc_vrai':n==0?'banc_doux':'banc_entre');await UI.scene(C.scenes.dernier.slice(0,3));bruit('niveau',.4,.6);await UI.scene(C.scenes.dernier.slice(3));await court(900)}
 async function fin(){S.etape='8_fin';J.garder();const F=C.fin,v=$('#vue');v.style.transition='';v.style.filter=M.ici=='aube8'?'brightness(1.06) saturate(1.08)':'';await J.noir(false);await attendre(400);
-  await UI.confirmer(`<div class="carte bilan_fin fin8"><h2>${F.titre}</h2><div class="jours"><div><b>${F.gauche[0]}</b><span>${F.gauche[1]}</span><small>${F.gauche[2]}</small></div><div class="n"><b>${F.droite[0]}</b><span>${F.droite[1]}</span><small>${F.droite[2]}</small></div></div><p>${typo(F.texte)}</p></div>`,[[F.promenade,1,1]]);
+  // la carte de fin ; « Mes choix » ouvre le carnet : ce que l'élève a répondu au fil des chapitres, et ce que cela a changé
+  const K=C.carnet,val=k=>S[k]==null?null:typeof S[k]=='boolean'?(S[k]?'oui':'non'):String(S[k]),nv=[S.verite,S.maison,S.aveu==1,S.mer7==1].filter(Boolean).length;
+  const lignes=K.lignes.map(L=>[L,L.cas[val(L.cle)]]).filter(x=>x[1]).map(([L,c])=>`<li><small>${L.ou}</small><b>${typo(c[0])}</b>${c[1]?`<span>${typo(c[1])}</span>`:''}</li>`).join('');
+  for(;;){const v=await UI.confirmer(`<div class="carte bilan_fin fin8"><h2>${F.titre}</h2><div class="jours"><div><b>${F.gauche[0]}</b><span>${F.gauche[1]}</span><small>${F.gauche[2]}</small></div><div class="n"><b>${F.droite[0]}</b><span>${F.droite[1]}</span><small>${F.droite[2]}</small></div></div><p>${typo(F.texte)}</p></div>`,[[K.bouton,2],[F.promenade,1,1]]);if(v!=2)break;
+    await UI.confirmer(`<div class="carte carnet8"><h2>${K.titre}</h2><p>${typo(K.texte)}</p><ul>${lignes}</ul><p class="banc8">${typo(K.banc[nv==4?'tout':nv==0?'rien':'entre'])}</p></div>`,[[K.retour,1,1]])}
+
   UI.objectif(null);M.cadrer(null);J.muet=false;offrir(false);if(M.ici!='aube8'){await J.noir(true);ambiance(null);await J.entrer('aube8',DEBOUT,0,{doux:true});for(const a of M.e.vie.betes)if(a.d.fige){a.pierre=0;a.occupe=false}v.style.filter='brightness(1.06) saturate(1.08)';asseoir();await J.noir(false)}
   const h=M.heros;h.repos='Idle';h.jouer('Idle');placer(h,DEBOUT,0);J.allure=null;h.visible=true;J.jouer(true)}
 const E=[['8_depart',leDepart],['8_rive',laRive],['8_gue',leGue],['8_borne',laBorne],['8_relais',leRelais],['8_porte',laPorte],['8_balance',laBalance],['8_midi',midi],['8_cage',laCage],['8_aube',lAube]];

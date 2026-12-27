@@ -92,6 +92,20 @@ for m in C['cadran']['manches']:
     for d in m['departs']:
         cas+=1;e=m['but']-d;ok(d<0<m['but'],'cadran signes',d);ok(0<abs(e)<=99 and abs(m['but'])<=30 and abs(d)<=30,'cadran',d);ok(abs(m['but'])-abs(d)!=e,'cadran piège',d)
 ok(C['fin']['nombre']==0,'fin')
+# --- les erreurs classiques reconnues : jamais égales à la bonne réponse, et chaque phrase existe ---
+m=C['point']['manches'][0];ok('echange' in m and all(K['a']!=K['b'] for K in m['cas']),'point : « echange » absent, ou deux angles égaux')
+for m in C['rails']['manches']:
+    for t in m['cas']:
+        connu=round(abs(coin(m['gauche'],0)[1]-coin(m['gauche'],0)[0]));juste=round(abs(coin(m['droite'],0)[1]-coin(m['droite'],0)[0]))
+        if m.get('egaux'):
+            ok(juste!=connu,'rails : « egaux » sur une manche où les angles sont égaux',t)
+            # en butée (24° de travers), du côté de l'angle connu : on est plus près de l'angle connu que du bon, et de l'autre côté, non
+            mes=lambda a:round(abs(coin(m['droite'],a)[1]-coin(m['droite'],a)[0]));pres=[a for a in(-24,24) if abs(mes(a)-connu)<abs(juste-connu)];ok(len(pres)==1,'rails : la butée ne dit pas de quel côté on cherchait',t,pres)
+ok(C['rails']['manches'][2].get('egaux'),'rails : « egaux » absent de la troisième manche')
+ok('une' in O['trois'],'oreilles : « une » absent')
+for m in C['cadran']['manches']:
+    ok('arrivee' in m and 'moitie' in m and 'zero' in m and 'sens' in m,'cadran : phrase d\'erreur absente')
+    for d in m['departs']:ok(m['but']-d not in(abs(m['but']),abs(d),abs(abs(m['but'])-abs(d))),'cadran : une erreur classique donne le bon nombre de crans',d)
 print(cas,'cas vérifiés')
 for e in E:print('ERREUR',*e)
 print('TOUT EST JUSTE' if not E else f'{len(E)} erreurs')

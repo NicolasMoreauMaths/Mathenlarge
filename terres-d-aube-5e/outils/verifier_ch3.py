@@ -15,4 +15,12 @@ for q in R['phrases']:
         if i=='ordre':assert val(v['r'])==v['b']-v['a']
         print(i,'|',re.sub(r'[\[\]*]','',rem(q['dit'],v)),'|',rem(q['repliques']['juste'][0],v))
 G=C['registre'];assert all(60-g[2]==72 for g in G['gens']) and all(60-g[2]!=72 for g in G['pieges']) and len(G['gens'])==3
+# Les erreurs classiques expliquées : elles ne tombent jamais sur la bonne réponse, et l'explication ne donne jamais la réponse.
+F=C['frises']['etapes']
+for k,n in F[3]['ecarts']:assert n<0 and len({60-n,60+n,-n,60})==4,n
+assert set(F[3]['erreurs'])=={'moins','zero','apres'} and set(F[4]['erreurs'])=={'moins','apres'} and all(k in F[1] for k in('rate_auj','rate_signe')) and 'rate_ordre' in F[0]
+assert all('{r}' not in t and '72' not in t for e in F[3:] for t in e['erreurs'].values())
+B=C['ballon'];assert set(B['erreurs'])=={'sens','oppose','signe','depart'} and '{x}' in B['rate_court'] and '{calc}' not in B['rate_court']
+for v in C['vannes']:assert v['erreurs'] and all('{r}' not in t and '{egal}' not in t for t in v['erreurs'].values()),v['titre']
+assert [g for g in G['pieges'] if g[2]==12] and '{age}' in G['rate_signe']
 assert 60-(-12)==72;print('TOUT EST JUSTE')

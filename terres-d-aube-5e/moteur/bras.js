@@ -15,8 +15,8 @@ export async function plan(D){const T=D.plan,[S,F]=panneau(T,'plan7');let rates=
     const de=ev=>{const r=G.getBoundingClientRect(),[x,y]=Ecran.point(ev),[u,v]=Ecran.pivote?[(x-r.top)/r.height,(y-(innerWidth-r.right))/r.width]:[(x-r.left)/r.width,(y-r.top)/r.height];mettre([Math.max(0,Math.min(8,Math.round(u*L-.5))),Math.max(0,Math.min(6,Math.round((1-v)*H-.5)))])};
     G.style.touchAction='none';G.onpointerdown=ev=>{if(ev.button)return;ev.preventDefault();try{G.setPointerCapture(ev.pointerId)}catch{}de(ev);G.onpointermove=de;G.onpointerup=G.onpointercancel=()=>G.onpointermove=null};
     S.ici.innerHTML='';S.texte(T.texte,V);S.indices(T.indices,V);if(window.jeu)window.jeu.epreuve=()=>({genre:'plan7',donner:j=>mettre(j?juste:[juste[0]-1,juste[1]])});
-    const at=S.attente(T.valider);S.q('.go').disabled=true;await at;fige=true;ok=C[0]==juste[0]&&C[1]==juste[1];const croise=C[0]==K.A[0]+K.D[0]-K.B[0]&&C[1]==K.A[1]+K.D[1]-K.B[1];Sons.bruit(ok?'juste':'rate',.55);if(!ok)rates++;G.classList.add(ok?'oui7':'non7');
-    S.texte(T[ok?'bravo':croise?'croise':'rate'],V);await S.bouton(ok?'Continuer':D.refaire)}
+    const at=S.attente(T.valider);S.q('.go').disabled=true;await at;fige=true;ok=C[0]==juste[0]&&C[1]==juste[1];const croise=C[0]==K.A[0]+K.D[0]-K.B[0]&&C[1]==K.A[1]+K.D[1]-K.B[1],une=(C[0]-K.D[0])*(K.B[1]-K.A[1])==(C[1]-K.D[1])*(K.B[0]-K.A[0]);Sons.bruit(ok?'juste':'rate',.55);if(!ok)rates++;G.classList.add(ok?'oui7':'non7');
+    S.texte(T[ok?'bravo':croise?'croise':une?'une':'rate'],V);await S.bouton(ok?'Continuer':D.refaire)}
   S.fermer();return rates}
 // Le mécanisme : A et B dans le mur, D au bout du premier bras, C là où le second bras et la dalle se rejoignent (s'ils se rejoignent).
 function mecanisme(F,ab,ad){F.innerHTML=`<div class="meca7"><div class="mur7"></div><div class="dalle7"></div>${BARRE()}${BARRE()}${BARRE('libre')}${PIVOT('A')}${PIVOT('B')}${PIVOT('D')}${PIVOT('C')}</div>`;const G=F.firstChild,L=170,H=120,A=[38,22],B=[38+ab,22],[b1,b2,b3]=G.querySelectorAll('.barre7'),[pa,pb,pd,pc]=G.querySelectorAll('.pivot7'),dalle=G.querySelector('.dalle7');point(pa,A,L,H);point(pb,B,L,H);
@@ -41,7 +41,7 @@ export async function angles(D){const T=D.angles,[S,F]=panneau(T,'angles7');let 
   for(let ok=false,av=-1;!ok;){av=tirer(T.cas,av);const a=T.cas[av],V={a,s:180-a},M=mecanisme(F,60,45);M.poser(a,45,60);M.G.append(el(`<em class="angle7" style="left:${(38+19)/170*100}%;top:${(1-(22+7)/120)*100}%">${a}°</em>`));
     const etat=()=>S.q('.go').disabled=!P.pret(),P=deux(['°',T.enB,3],['°',T.enC,3],()=>etat());S.ici.innerHTML='';S.ici.append(P.e);S.texte(T.texte,V);S.indices(T.indices,V);if(window.jeu)window.jeu.epreuve=()=>({genre:'angles7',donner:j=>P.poser(j?180-a:a,j?a:180-a)});
     const at=S.attente(T.valider);etat();await at;P.bloquer();const b=P.a.v,c=P.b.v;ok=b==180-a&&c==a;Sons.bruit(ok?'juste':'rate',.55);if(!ok)rates++;M.G.classList.add(ok?'oui7':'non7');
-    S.texte(T[ok?'bravo':b==a&&c==180-a?'inverse':b==a&&c==a?'egal':'rate'],V);await S.bouton(ok?'Continuer':D.refaire)}
+    S.texte(T[ok?'bravo':b==a&&c==180-a?'inverse':b==a&&c==a?'egal':b==180-a&&c==180-a?'face':'rate'],V);await S.bouton(ok?'Continuer':D.refaire)}
   S.fermer();return rates}
 // 4. Les tringles (chez Naël) : deux diagonales, un seul rivet. On perce chacune en son milieu.
 export async function croix(D){const T=D.croix,[S,F]=panneau(T,'croix7');let rates=0;

@@ -77,6 +77,14 @@ for t,T in enumerate(P['troncons']):
     for r in T:
         ok=[all(n%d==0 for d in r['r']) for n in r['n']];v(ok.count(True)==1 and ok.index(True)==r['bon'] and len(set(r['n']))==3,'rangée',t,r)
     if t==1:v(all(any(n%3==0 and n%9 for n in r['n']) for r in T),'tronçon 2 : un piège multiple de 3 par rangée')
+# ---- les erreurs classiques expliquées : elles ne tombent jamais sur la bonne réponse, et chaque texte attendu par le moteur existe ----
+for n,d in Q['charger']['cas']:q,r=divmod(n,d);v(q!=r,'charger : quotient et reste égaux, l\'erreur « échangés » serait juste',n,d)
+for n,d in Q['file']['cas']:q,r=divmod(n,d);v(r!=d-r,'file : le reste vaut les places vides',n,d)
+for d,h in D['bache']['tambour']['cas']:L=round(3.14*d,1);v(abs(h-L)>.6 and abs(d-L)>.6 and abs(2*L-L)>.6 and len(str(round(2*L,1)).replace('.0',''))<=5,'tambour : erreurs classiques',d,h)
+v(any(n%3 and n%10 in(3,6,9) for c in P['tri']['cas'] for n in c),'tri : aucun numéro piège (finit par 3, 6 ou 9 sans être multiple de 3)')
+v(any(n%3==0 and n%9 for n in P['tout']['cas']) and any(n%10==5 for n in P['tout']['cas']) and any(n%9==0 for n in P['tout']['cas']),'tout : cas pour chaque erreur classique')
+for a,L in((Q['charger'],('rate_reste','rate_inverse')),(Q['file'],('rate_bennes','rate_places')),(Q['registre'],('rate_reste',)),(D['bache']['tambour'],('diametre','double','hauteur')),(P['tri'],('rate_dernier',)),(P['neuf'],('rate_trois',)),(P['tout'],('rate_neuf','rate_dix','rate_trois'))):
+    for k in L:v(k in a and '{L}' not in a[k] and '{Q}' not in a[k] and '{v}' not in a[k],'texte manquant, ou qui donne la réponse',k)
 # ---- les scènes : qui parle existe ----
 G={'celeste':('calme','fiere','surprise','touchee'),'nael':('calme','inquiet','surpris'),'ancien':('calme','fier'),'armel':('calme','fier'),'clotilde':('calme','fier'),'yuka':('calme','fier'),'pia':('calme','fier')}
 for k,L in list(D['scenes'].items())+[(k+str(i),l) for k,q in D['causeries'].items() for i,l in enumerate(q)]:

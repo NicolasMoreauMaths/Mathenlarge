@@ -25,6 +25,29 @@ for c in D['monte']['manque']['cas']:
     if any(Fr(q[0],q[1]).denominator!=q[1] for q in c['choix']):faux('étiquette non simplifiée',c)
     if len({tuple(q) for q in c['choix']})!=len(c['choix']):faux('doublon',c)
 if [tuple(map(tuple,(c['a'],c['b']))) for c in D['monte']['manque']['cas']]!=[tuple(map(tuple,q)) for q in D['monte']['palier']['cas']]:faux('le sac manquant ne suit pas le palier')
+# 3 bis. les erreurs classiques reconnues : jamais égales à la bonne réponse, et chaque phrase existe
+G=D['monte']['palier'];K=[1,2,3,4,6]
+if not all(k in G for k in('sacs','entier','cases')):faux('palier : phrase d\'erreur absente')
+for a,b in G['cas']:
+    for i in K:
+        for j in K:
+            if a[1]*i==b[1]*j and a[0]*i+b[0]*j in(2,a[1]*i,2*a[1]*i):faux('palier : une erreur classique donne le bon compte',a,b,i,j)
+G=D['monte']['manque']
+if not all(k in G for k in('somme','bas')):faux('sac manquant : phrase d\'erreur absente')
+vus=0
+for c in G['cas']:
+    m=1-F(c['a'])-F(c['b']);s=F(c['a'])+F(c['b']);bas=Fr(c['a'][0]+c['b'][0],c['a'][1]+c['b'][1])
+    if m in(s,bas,1-bas):faux('sac manquant : une erreur classique donne le bon sac',c)
+    vus+=sum(F(q) in(s,bas,1-bas) for q in c['choix'])
+    if not any(F(q)==s for q in c['choix']):faux('sac manquant : la somme n\'est pas proposée',c)
+    if str(c['a'][1]) not in D['monte']['palier']['noms'] or str(c['b'][1]) not in D['monte']['palier']['noms']:faux('sac manquant : nom de morceau absent',c)
+print(' sacs qui portent une erreur classique :',vus)
+G=D['panneaux']['para']
+if not all(k in G for k in('tour','somme')):faux('panneau penché : phrase d\'erreur absente')
+for b,h,d in G['cas']:
+    if b*h in(2*(b+h),b+h):faux('panneau penché : le périmètre ou la somme vaut l\'aire',b,h)
+for b,h,d in D['panneaux']['tri']['cas']:
+    if b*h==b*h//2:faux('triangle : le double vaut l\'aire',b,h)
 # 4. les panneaux
 P=D['panneaux']
 for b,h,d in P['para']['cas']+P['tri']['cas']:

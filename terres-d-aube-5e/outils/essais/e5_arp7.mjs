@@ -1,0 +1,8 @@
+// chapitre 7, « Lire la carte » : la première réponse est l'erreur classique (autant de mètres sur le quai que de centimètres sur la carte), puis la bonne plaque.
+// Le robot du chapitre fait le reste : même réglages que e5_ch7 (ETAPE=7_sec JUSQU=7_derive2 SAUTER=0 RATER=1).
+import ch7 from './e5_ch7.mjs';
+export default async o=>{const MAT=-19.6;
+  await o.p.evaluate(MAT=>{window.arp7=[];{let vrai=jeu.UI.suite,vu='',t0=0;const lent=()=>{const t=document.querySelector('#dialogue p')?.textContent||'';if(/Rien sous|sonne creux/.test(t)){if(t!=vu){vu=t;t0=Date.now();return vrai()}if(Date.now()-t0<1800)return}return vrai()};Object.defineProperty(jeu.UI,'suite',{configurable:true,get:()=>vrai&&lent,set:f=>vrai=f})}setInterval(()=>{const f=window.jeu?.epreuve;if(!f||f.arp7)return;const E=f();if(E?.genre!='arpent')return;
+    const g=()=>({genre:'arpent',va:j=>{E.va(true);const h=jeu.M.heros,r=Math.round(h.x-MAT);if(!j){h.poser(MAT+r/4,h.y);h.px=h.x;h.py=h.y}window.arp7.push((j?'juste':'classique')+' : carte '+r/4+' cm, bonne plaque '+r+' m, placé à '+(h.x-MAT).toFixed(1)+' m')}});g.arp7=1;window.jeu.epreuve=g},40)},MAT);
+  const lire=setInterval(async()=>{const t=await o.p.evaluate(()=>{const D=document.querySelector('#dialogue');return D.hidden?'':document.querySelector('#dialogue p').textContent}).catch(()=>'');if(/Rien sous cette plaque|sonne creux|trompée de croix/.test(t)&&t!=lire.t){lire.t=t;console.log('    DIT :',t.slice(0,260));await o.dodo(900);await o.photo('arpent_dit').catch(()=>{})}},150);
+  await ch7(o);clearInterval(lire);console.log((await o.p.evaluate(()=>window.arp7)).join('\n'))};

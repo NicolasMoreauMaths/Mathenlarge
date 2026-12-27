@@ -1,8 +1,15 @@
 # Terres d'Aube : Le Dernier Matin (pour les 5e)
 
-Suite de « Terres d'Aube », en construction. **Elle n'est pas publiée sur le site** (dossier exclu dans `scripts/publication.py`).
+Suite de « Terres d'Aube ». Elle est publiée sur le site, sans son atelier (`outils/` est exclu dans `scripts/publication.py`), et proposée aux 5e sur l'accueil (`ateliers.js`, affiche animée dans `ateliers-affiches.js`).
 
-Chapitre 1, « L'anniversaire » (une demi-heure), chapitre 2, « Même adresse » (quarante minutes), chapitre 3, « Le banc » (trois quarts d'heure), chapitre 4, « Ceux qui dorment » (une heure), et chapitre 5, « La machine de Maman » (une heure), chapitre 6, « Jour zéro » (une heure), chapitre 7, « Soixante ans » (une heure), et chapitre 8, « Le dernier matin » (une heure, le dernier), jouables en entier, avec quatre voyages entre les lieux (radeau, train, toits, télébenne). L'histoire est complète. On passe d'un chapitre à l'autre, ou on ouvre directement les chapitres 2 à 8 par « Plus loin dans l'histoire ».
+Chapitre 1, « L'anniversaire » (une demi-heure), chapitre 2, « Même adresse » (quarante minutes), chapitre 3, « Le banc » (trois quarts d'heure), chapitre 4, « Ceux qui dorment » (une heure), et chapitre 5, « La machine de Maman » (une heure), chapitre 6, « Jour zéro » (une heure), chapitre 7, « Soixante ans » (une heure), et chapitre 8, « Le dernier matin » (une heure, le dernier), jouables en entier, avec quatre voyages entre les lieux (radeau, train, toits, télébenne). L'histoire est complète. On passe d'un chapitre à l'autre.
+
+- **Rejouer un chapitre** (écran titre) : seulement les chapitres déjà atteints dans la partie gardée (`atteint` dans la sauvegarde) ; les choix des chapitres précédents sont gardés. Il n'y a pas de moyen de sauter à un chapitre jamais atteint.
+- **Mes choix** (carte de fin du chapitre 8) : le carnet des neuf choix de l'élève, pour lui seul (`carnet` dans `outils/textes_ch8.py`). Rien n'est envoyé nulle part.
+- **Lien avec le site** : la page charge `../curseur.js` et `../xp-ateliers.js` ; `Site` dans `moteur/jeu.js` crédite l'XP du site (chaque chapitre terminé et la fin, une seule fois chacun ; les nombres sont dans `contenu/textes.json`, bloc `mathenlarge`). Les réglages ont un bouton « Retour à Mathenlarge ». Ouvert hors du site (sans ces scripts), le jeu marche pareil, sans XP ni bouton.
+- **Après une erreur classique**, chaque épreuve dit pourquoi c'en est une (les phrases sont dans les `outils/textes_*.py`, à côté de l'épreuve) ; `outils/BRIEF_FINITIONS.md` garde la liste des erreurs prévues par notion. Dans le code, chaque épreuve a une petite fonction `classique(...)` qui reconnaît l'erreur, et la phrase se trouve dans les données de l'épreuve sous la clé `erreurs` ; sans phrase, on retombe sur le message ordinaire. Aucune de ces phrases ne donne la réponse, et les nombres changent quand même après l'erreur.
+- **À qui est un lieu** : `contenu/lieux/<lieu>.json` porte `"qui": "celeste"` pour les lieux de Céleste (liste dans `outils/emballer_lieux.py`). Sans cette ligne, le jeu prend le lieu pour un lieu de Naël (personnage, interface sombre, Céleste en hologramme) : y penser pour tout lieu neuf.
+- **Styles** : ceux des chapitres 1 à 5 se modifient directement dans `style.css` ; ceux des voyages et des chapitres 6 à 8 dans `outils/style_*.css`, recollés à la fin de `style.css` par `outils/style_voyage.sh` (tout ce qui précède la ligne `/* ===== Voyages` est gardé tel quel).
 
 ## Où trouver quoi
 

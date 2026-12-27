@@ -8,6 +8,12 @@ export function tirage({axes,n},avant){const axe=hasard(axes.filter(a=>axes.leng
     // assez dispersés, et jamais tous sur la même ligne ou à la même distance de l'axe
     const d=new Set(R.map(p=>axe=='v'?p[0]:axe=='h'?p[1]:p[0]-1-p[1])),u=new Set(R.map(p=>p[0])),w=new Set(R.map(p=>p[1]));if(d.size<Math.min(3,n)||u.size<2||w.size<2)continue;return{axe,L:R}}}
 const cle=p=>p.join();
+// L'erreur classique, s'il y en a une : L = les cristaux allumés, S = ceux que l'élève a posés (pas les bons). Rend glisse (le dessin a glissé sans se retourner), cote (tout est du même côté du miroir que le modèle),
+// droit (miroir de travers : on a suivi les lignes de carreaux au lieu de couper le trait à angle droit), ou rien.
+export function classique(axe,L,S){const tri=A=>[...A].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),A=tri(L),B=tri(S),meme=C=>{const Z=tri(C);return Z.length==B.length&&Z.every((p,i)=>p[0]==B[i][0]&&p[1]==B[i][1])};if(A.length!=B.length||!A.length)return'';
+  const dx=B[0][0]-A[0][0],dy=B[0][1]-A[0][1];if(meme(A.map(([i,j])=>[i+dx,j+dy])))return'glisse';
+  const f=([i,j])=>axe=='v'?i-3.5:axe=='h'?j-2.5:axe=='d'?i-1-j:5-(i-1+j),s=Math.sign(f(L[0]));if(S.every(p=>Math.sign(f(p))==s))return'cote';
+  if(axe=='d'&&(meme(L.map(([i,j])=>[2*(j+1)-i,j]))||meme(L.map(([i,j])=>[i,2*(i-1)-j]))))return'droit';if(axe=='g'&&(meme(L.map(([i,j])=>[2*(6-j)-i,j]))||meme(L.map(([i,j])=>[i,2*(6-i)-j]))))return'droit';return''}
 export async function miroir(J,D,G,{etape,qui}){const{M}=J,e=M.e,P=e.P,[cx,cy]=G.centre,pas=G.pas,lieu=p=>[cx+(p[0]-(NX-1)/2)*pas,cy+(p[1]-(NY-1)/2)*pas],vide=[],E=D.etapes[etape],mien=qui=='celeste'?'cyan':'rose',sien=qui=='celeste'?'rose':'cyan',cM=qui=='celeste'?0x58d7ff:0xff8fd0,cS=qui=='celeste'?0xff8fd0:0x58d7ff;let rates=0,t0=performance.now();
   const lueur=(x,y,t,c,a,pl=1)=>{const s=P.lueur(M.troupe.ombre,P.X(x),P.Y(y),P.k*t,c,a);s.height*=pl;s.zIndex=2.5;vide.push(s);return s};
   const carre=(c,a)=>{const g=new T.Graphics().roundRect(-pas/2*.94*P.k,-pas/2*.94*P.k*P.s,pas*.94*P.k,pas*.94*P.k*P.s,8).fill({color:c,alpha:.5}).stroke({width:3,color:0xffffff,alpha:.7});g.blendMode='add';g.alpha=a;g.zIndex=2;P.monde.addChild(g);vide.push(g);return g};
@@ -34,5 +40,5 @@ export async function miroir(J,D,G,{etape,qui}){const{M}=J,e=M.e,P=e.P,[cx,cy]=G
     for(const o of mis.values())if(!o.bon){o.m.u?.uTeinte?.set([.3,.3,.4,1]);o.lueur.alpha=.1}
     const bouton=(t,f)=>{const b=el(`<button class="gros">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);b.remove();G_.forEach(g=>{g.destroy();vide.splice(vide.indexOf(g),1)});f()};q('.rangee').append(b)};
     if(!faux){Sons.bruit('juste',.6);for(let i=0;i<14;i++)e.vie?.eclat('star_06',cx+Math.random()*6-3,cy+Math.random()*4-2,.4,{teinte:Math.random()<.5?cM:cS,taille:.4,vz:1+Math.random(),vie:1.3});texte(E.bravo);return bouton('Continuer',fini)}
-    rates++;Sons.bruit('rate',.5);texte(E.rate);bouton('Un autre dessin',neuf)});
+    rates++;Sons.bruit('rate',.5);texte(D.erreurs?.[classique(X.axe,X.L,[...mis.keys()].map(k=>k.split(',').map(Number)))]||E.rate);bouton('Un autre dessin',neuf)});
   vue.removeEventListener('pointerdown',clic);vue.removeEventListener('pointermove',bouge);oter();vide.splice(0).forEach(s=>s.destroy());z.remove();document.body.classList.remove('dalle');M.cadrer(null);return rates}
