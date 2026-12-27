@@ -96,6 +96,8 @@ DOSSIERS_EXCLUS = {
     'seance/atelier',
     # Jour de marché (3ème, proportionnalité) : les images et les scripts, pas l'atelier 3D.
     'jour-de-marche/atelier',
+    # L'Écho du collège (3ème, statistiques) : les images et les scripts, pas l'atelier 3D.
+    'journal-college/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
