@@ -416,7 +416,7 @@
         }
     };
 
-    // ── Boucle (30 images/s max, pause si onglet caché ou animations coupées) ──
+    // ── Boucle (30 images/s au plus, pause si onglet caché ou animations coupées) ──
     const ANIM_KEY = 'mathenlarge_anim';
     let animOn = true;
     try { animOn = localStorage.getItem(ANIM_KEY) !== 'off'; } catch (e) {}
@@ -427,12 +427,14 @@
     const menuVisible = () => innerWidth > 768 || !nav || nav.classList.contains('open');
     function running() { return montree && animOn && !reduce && !document.hidden; }
     function dessinFixe() { scene.page(t || 3, 0); scene.menu(t || 3, 0); }
+    // Téléphone, plus bas que le haut de page : tout est presque transparent, 15 images/s suffisent
+    const discret = () => mob() && scrollY > calm.heroBottom + 120;
     function loop(now) {
         raf = 0;
         if (!running()) return;
         raf = requestAnimationFrame(loop);
-        if (now - last < 33) return;
-        const dt = Math.min(0.05, (now - last) / 1000 || 0.033); last = now; t += dt;
+        if (now - last < (discret() ? 64 : 33)) return;
+        const dt = Math.min(0.1, (now - last) / 1000 || 0.033); last = now; t += dt;
         scene.page(t, dt);
         if (menuVisible()) scene.menu(t, dt);
     }

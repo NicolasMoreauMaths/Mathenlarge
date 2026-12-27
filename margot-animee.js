@@ -159,7 +159,7 @@
   // Petit hasard à part : on ne touche pas à Math.random (rendu reproductible par sauvegarde.js)
   var graine = (Date.now() ^ 0x5bd1e995) >>> 0;
   function hasard(a, b) { graine = (graine * 1664525 + 1013904223) >>> 0; return a + (b - a) * graine / 4294967296; }
-  var liste = [], boucleOn = false, avant = 0, souris = null;
+  var liste = [], boucleOn = false, avant = 0, cout = 0, souris = null;
   addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') { souris = { x: e.clientX, y: e.clientY, t: performance.now() }; } }, { passive: true });
   addEventListener('pointerdown', function (e) { souris = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
 
@@ -245,13 +245,14 @@
   function boucle(t) {
     if (document.hidden || mort) { boucleOn = false; return; }
     var actif = false, b = bouge();
-    if (avant && t - avant < 30) { requestAnimationFrame(boucle); return; }   // 30 images/s environ
-    var dt = avant ? Math.min(.05, (t - avant) / 1000) : .016; avant = t;
+    // 30 images/s environ ; 15 si dessiner Margot prend du temps (ordinateur sans carte graphique active)
+    if (avant && t - avant < (cout > 6 ? 62 : 30)) { requestAnimationFrame(boucle); return; }
+    var dt = avant ? Math.min(.08, (t - avant) / 1000) : .016; avant = t;
     for (var i = liste.length - 1; i >= 0; i--) {
       var m = liste[i];
       if (!m.c.isConnected) { if (m.io) m.io.disconnect(); if (m.ro) m.ro.disconnect(); liste.splice(i, 1); continue; }
       if (!m.vue) continue;
-      if (b) { m.avance(t, dt); m.image(); actif = true; }
+      if (b) { m.avance(t, dt); var d = performance.now(); m.image(); cout += (Math.min(40, performance.now() - d) - cout) * .1; actif = true; }
       else if (m.sale || !m.fixe) { m.p = pose(m.nom); NOMS.forEach(function (k) { m.v[k] = 0; }); m.image(); }
       m.fixe = !b;
     }

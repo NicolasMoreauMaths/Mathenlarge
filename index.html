@@ -3160,9 +3160,29 @@
     const atListe = document.getElementById('atListe');
     const atFleches = document.getElementById('atFleches');
 
-    // Seules les affiches visibles à l'écran s'animent
+    // Seules les affiches visibles à l'écran s'animent. Le décor d'une affiche (ses images) n'est
+    // demandé qu'à son approche : celles de l'écran d'abord, puis les deux suivantes à chaque fois.
     const atVues = 'IntersectionObserver' in window
-        ? new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('vu', e.isIntersecting))) : null;
+        ? new IntersectionObserver(l => l.forEach(e => {
+            e.target.classList.toggle('vu', e.isIntersecting);
+            if (!e.isIntersecting) return;
+            for (let li = e.target.parentElement, k = 0; li && k < 3; li = li.nextElementSibling, k++) garnirAffiche(li);
+        })) : null;
+    function garnirAffiche(li) {
+        const af = li.querySelector('.at-affiche'), nom = af.dataset.decor;
+        if (!nom) return;
+        delete af.dataset.decor;
+        const affiche = AFFICHES[nom] || {};
+        af.insertAdjacentHTML('afterbegin', affiche.scene ? '<span class="sc sc-' + nom + '" aria-hidden="true">' + affiche.scene + '</span>'
+            : '<img src="ateliers-affiches/' + nom + '.webp" alt="" decoding="async">');
+        // Il apparaît d'un coup, quand toutes ses images sont prêtes
+        const enCours = [...af.querySelectorAll('img')].filter(i => !i.complete);
+        if (!enCours.length) return;
+        const montrer = () => af.classList.remove('en-attente');
+        af.classList.add('en-attente');
+        Promise.all(enCours.map(i => new Promise(ok => { i.onload = i.onerror = ok; }))).then(montrer);
+        setTimeout(montrer, 4000);
+    }
 
     let dejaDessine = false, flechesPrevues = 0;
     function dessinerAteliers() {
@@ -3180,23 +3200,14 @@
                 : a.nouveau ? '<span class="at-etiquette">Nouveau</span>' : '';
             const classes = a.classes.map(c => '<span style="--c:var(--c-' + c + ')">' + mlClasse.courts[c] + '</span>').join('');
             const affiche = AFFICHES[a.affiche] || {};
-            return '<li' + (a.coeur ? ' class="at-grand"' : '') + '><a class="at-carte" href="' + a.url + '"><span class="at-affiche">'
-                + (affiche.scene ? '<span class="sc sc-' + a.affiche + '" aria-hidden="true">' + affiche.scene + '</span>'
-                    : '<img src="ateliers-affiches/' + a.affiche + '.webp" alt="" decoding="async">')
+            return '<li' + (a.coeur ? ' class="at-grand"' : '') + '><a class="at-carte" href="' + a.url + '"><span class="at-affiche" data-decor="' + a.affiche + '">'
                 + '<span class="at-haut' + (a.affiche === 'plume-et-compas' ? ' clair' : '') + '">' + etiquette
                 + '<span class="at-nom">' + (affiche.titre || escapeHtml(a.nom)) + '</span></span></span>'
                 + '<span class="at-phrase">' + escapeHtml(a.phrase) + '</span>'
                 + '<span class="at-classes">' + classes + '</span></a></li>';
         }).join('');
-        // Le décor d'une affiche apparaît d'un coup, quand toutes ses images sont prêtes
-        atListe.querySelectorAll('.at-affiche').forEach(af => {
-            const enCours = [...af.querySelectorAll('img')].filter(i => !i.complete);
-            if (!enCours.length) return;
-            const montrer = () => af.classList.remove('en-attente');
-            af.classList.add('en-attente');
-            Promise.all(enCours.map(i => new Promise(ok => { i.onload = i.onerror = ok; }))).then(montrer);
-            setTimeout(montrer, 4000);
-        });
+        const devant = atVues ? Math.ceil(window.innerWidth / 200) + 1 : liste.length;
+        [...atListe.children].slice(0, devant).forEach(garnirAffiche);
         if (dejaDessine) atListe.scrollLeft = 0;
         dejaDessine = true;
         majFleches();
