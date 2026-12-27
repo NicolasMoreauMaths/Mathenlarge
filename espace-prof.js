@@ -57,6 +57,9 @@
   const etat2 = e => e.p2 && e.p2.statut === 'envoye' ? (e.eval2 ? pst('Évalué', 'v') : pst('À évaluer', 'o')) : e.travail2 ? pst(ET2[e.travail2.etape] || 'En cours', 'b') : e.p2Debloquee ? pst('Ouvert') : '';
   const RIEN = '<span class="rien">—</span>', copies = () => tri(E.L).map(e => (passeport(e) || {}).test).filter(Boolean);
 
+  /* Demandes de rendez-vous avec la Psy-EN (espace-prof-rdv.js) */
+  const RDV = window.ESPACE_RDV({ $, $$, esc, FB, boite, FIN, agir, dire, souci, imprimer, nomT, nomC, tous: () => E.tous, classe: id => ((E.C || []).find(c => c.id === id) || {}).nom || '', rendre: () => { if (E.pret && ['rdv', 'eleves'].includes(E.vue)) rendre(); } });
+
   /* ── Vues ── */
   const avis = () => {
     const A = [], N = E.anciens, sans = E.L.filter(e => !e.connu && !e.enLigne).length;
@@ -72,7 +75,7 @@
       devoirs(e).forEach(x => { if (x.rendu && !x.corr) D[x.pst[0] === 'À rendre' ? 're' : 'co'].push({ t: +x.rendu, url: lienDM(e, x) }); });
       [['p1', 'eval1'], ['p2', 'eval2']].forEach(([p, v]) => { if (e[p] && e[p].statut === 'envoye' && !e[v]) D.cv.push({ t: e[p].le && e[p].le.toMillis ? e[p].le.toMillis() : 0, url: lienCV(e) }); });
     });
-    const B = [[D.co, n => `<b>${n}</b> copie${pl(n)} à corriger`, 'o'], [D.re, n => `<b>${n}</b> copie${pl(n)} à rendre`, 'o'], [D.cv, n => `<b>${n}</b> CV à évaluer`, 'b']].filter(([L]) => L.length).map(([L, dit, k]) => `<a class="pst ${k}" href="${L.sort((a, b) => a.t - b.t)[0].url}" title="Ouvrir ${L.length > 1 ? 'le plus ancien' : ''}">${dit(L.length)}</a>`);
+    const B = [[D.co, n => `<b>${n}</b> copie${pl(n)} à corriger`, 'o'], [D.re, n => `<b>${n}</b> copie${pl(n)} à rendre`, 'o'], [D.cv, n => `<b>${n}</b> CV à évaluer`, 'b']].filter(([L]) => L.length).map(([L, dit, k]) => `<a class="pst ${k}" href="${L.sort((a, b) => a.t - b.t)[0].url}" title="Ouvrir ${L.length > 1 ? 'le plus ancien' : ''}">${dit(L.length)}</a>`), rdv = RDV.aFaire(); if (rdv) B.push(rdv);
     return `<section class="a-faire" aria-label="À faire">${B.length ? `<h2>À faire</h2>${B.join('')}` : '<p>✓ <b>Tout est à jour.</b> Rien à corriger ni à évaluer.</p>'}</section>`;
   }
   const barreC = () => `<div class="classes" role="group" aria-label="Classe">${E.C.map(c => `<button class="btn" data-c="${esc(c.id)}" aria-pressed="${c.id === E.cl}">${esc(c.nom)}</button>`).join('')}</div>`;
@@ -101,7 +104,7 @@
       <p class="muet" style="margin-top:1rem">Les copies reçues par mail (élèves sans code) sont dans l’<a href="passeport-prof.html">ancienne page des résultats</a>.</p>`;
   }
   const vueDonnees = () => avis() + `<section class="carte"><h2>La liste des noms</h2><p>Elle est gardée sur cet ordinateur seulement : ${NOMS.nombre()} nom${pl(NOMS.nombre())}. En ligne, il n’y a que les codes et les travaux. La sauvegarde contient <b>toutes vos classes</b> dans un seul fichier.</p><p style="margin-top:.5rem">${NOMS.dateSauve() ? `Dernière sauvegarde téléchargée : ${new Date(NOMS.dateSauve()).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Aucune sauvegarde téléchargée pour l’instant.'} Si vous changez d’ordinateur, ou si vous videz votre navigateur, ouvrez ce fichier ici : les noms reviennent.</p><div class="ligne-a"><button class="btn fort" data-a="sauver" ${NOMS.nombre() ? '' : 'disabled'}>Télécharger la sauvegarde</button><button class="btn" data-a="ouvrir">Ouvrir une sauvegarde</button></div></section>
-    <section class="carte"><h2>Fin d’année</h2><p>Efface toutes les classes, tous les codes et tous les travaux en ligne, ainsi que la liste des noms de cet ordinateur. Les devoirs maison et les copies reçues par mail ne sont pas concernés.</p><div class="ligne-a"><button class="btn danger" data-a="toutefface">Tout effacer…</button></div></section>`;
+    <section class="carte"><h2>Fin d’année</h2><p>Efface toutes les classes, tous les codes et tous les travaux en ligne, ainsi que la liste des noms de cet ordinateur. Les devoirs maison et les copies reçues par mail ne sont pas concernés.</p><p style="margin-top:.5rem"><b>La progression des ateliers</b> est aussi effacée en ligne, mais elle reste sur l’appareil de chaque élève. À la rentrée, l’élève y tape son nouveau code (Paramètres → Changer d’appareil) : il remplace l’ancien, et sa partie continue. Prévenez-les avant l’été de ne pas vider leur appareil.</p><div class="ligne-a"><button class="btn danger" data-a="toutefface">Tout effacer…</button></div></section>`;
   /* ── Les autres pages, dans l'espace ──
      Une page par rubrique, gardée ouverte quand on passe à une autre : on la retrouve comme on l'avait laissée. */
   const CADRES = { 'dm-prof.html': 'devoirs', 'temoignages-prof.html': 'temoignages', 'mission-cv-prof.html': 'cv', 'passeport-prof.html': 'parmail' }, RUBRIQUE = { cv: 'eleves', parmail: 'tests' }, cadres = {};
@@ -134,14 +137,14 @@
     }
     $$('#cadres .vu').forEach(x => x.classList.remove('vu'));
     if (!E.C) return; const f = document.activeElement, u = f && f.dataset && f.dataset.e, e = E.e && E.L.find(x => x.code === E.e); if (E.e && !e && E.pret && E.e !== enChange) E.e = null;
-    $$('.onglet[data-vue]').forEach(b => b.setAttribute('aria-selected', b.dataset.vue === E.vue)); $('#vue').innerHTML = E.vue === 'donnees' ? vueDonnees() : E.vue === 'tests' ? vueTests() : e ? vueEleve(e) : vueEleves(); if (u) { const b = $(`[data-e="${u}"]`); if (b) b.focus(); }
+    $$('.onglet[data-vue]').forEach(b => b.setAttribute('aria-selected', b.dataset.vue === E.vue)); $('#vue').innerHTML = E.vue === 'donnees' ? vueDonnees() : E.vue === 'rdv' && E.C.length ? RDV.vue() : E.vue === 'tests' ? vueTests() : e ? vueEleve(e) : vueEleves(); if (u) { const b = $(`[data-e="${u}"]`); if (b) b.focus(); }
   }
 
   /* ── Classes et élèves ── */
   /* Où en sont les corrections (dm-prof.js). Refusé tant que les règles Firebase ne sont pas à jour : on s'en passe sans rien dire. */
   function suivreCorrections() { if (!arretK) arretK = FB.ecouterCorrections(o => { E.cor = o; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretK = null; }); }
-  function suivreTous() { if (!arretT) arretT = FB.ecouterEleves(null, L => { E.tous = L; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretT = null; }); }
-  function ouvrirClasse(id) { if (id) { suivreCorrections(); suivreTous(); } E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
+  function suivreTous() { if (!arretT) arretT = FB.ecouterEleves(null, L => { E.tous = L; if (E.pret && ['rdv', 'eleves'].includes(E.vue)) rendre(); }, e => { console.warn(e); arretT = null; }); }
+  function ouvrirClasse(id) { if (id) { suivreCorrections(); suivreTous(); RDV.suivre(); } E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
   /* Un élève par ligne : « NOM Prénom » (Pronote) ou « Prénom Nom » */
   const cap = s => s.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
   function lireNoms(texte) {
@@ -225,7 +228,7 @@
     $('.entree form').onsubmit = async ev => { ev.preventDefault(); const b = $('.entree .fort'); b.disabled = true; dit('Connexion…', ''); try { await FB.profConnexion($('#em').value.trim(), $('#mp').value); } catch (e) { b.disabled = false; const c = e.code || ''; dit(/invalid|wrong|user-not-found|credential/.test(c) ? 'Adresse ou mot de passe incorrect.' : /too-many/.test(c) ? 'Trop d’essais : attendez quelques minutes.' : 'Connexion impossible. Vérifiez Internet, puis réessayez.', 'ko'); } };
     $('#oubli').onclick = async () => { const m = $('#em').value.trim(); if (!m) return dit('Écrivez d’abord votre adresse e-mail.', 'ko'); try { await FB.profReinitMdp(m); dit('Un mail vient de partir pour choisir un nouveau mot de passe.', 'ok'); } catch (e) { dit('L’envoi n’a pas marché.', 'ko'); } };
   }
-  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); if (arretT) arretT(); arretC = arretE = arretK = arretT = null; E.cor = {}; E.tous = null; };
+  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); if (arretT) arretT(); arretC = arretE = arretK = arretT = null; RDV.arreter(); E.cor = {}; E.tous = null; };
   const retenir = oui => { try { if (oui) localStorage.setItem('mel_espace_ouvert', '1'); else localStorage.removeItem('mel_espace_ouvert'); } catch (e) {} };
   $('#deco').onclick = () => { arreter(); fermerCadres(); retenir(false); FB.profDeconnexion(); };
   FB.surEtatProf(async (u, prof) => {
@@ -236,6 +239,7 @@
     $('#onglets').hidden = false; const q = new URLSearchParams(location.search), garde = history.state && history.state.v ? history.state : null; let voulue = garde ? garde.c : q.get('classe'); try { voulue = voulue || sessionStorage.getItem('mel_prof_classe'); } catch (e) {} if (garde) Object.assign(E, { vue: garde.v, e: garde.e, page: garde.p }); else {
       if (q.get('eleve')) E.e = q.get('eleve'); let [p, h = ''] = (q.get('page') || q.get('retour') || '').split('#'); h = h ? '#' + h : /^#(copie|c|j)=/.test(location.hash) ? location.hash : '';
       if (EMU && p && !/emulateur=1/.test(p)) p += (p.includes('?') ? '&' : '?') + 'emulateur=1';
+      if (q.get('vue') === 'rdv') E.vue = 'rdv';
       if (sure(p)) { E.vue = CADRES[p.split('?')[0]]; E.page = p; E.ancre = h; }
     }
     arretC = FB.ecouterClasses(C => { E.C = C; if (!C.some(c => c.id === E.cl)) { const v = E.e; ouvrirClasse(((C.find(c => c.id === voulue) || C[0]) || {}).id || null); if (v) { E.e = v; } } if (E.ancre != null) { const h = E.ancre; delete E.ancre; poserCadre(E.vue, E.page, h); } if (!(history.state && history.state.v)) history.replaceState(etatIci(), '', location.pathname + EMU.replace('&', '?')); rendre(); }, souci);

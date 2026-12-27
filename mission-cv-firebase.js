@@ -21,6 +21,8 @@
                           sur tous ses appareils (dm-prof.js). Les noms écrits dans les commentaires sont remplacés par « ‹L.› »
      /sauvegardes/{code}  { n,k,z,s,xp,p,le } et /morceaux/0…3 { d,n }  ← progression du site : ateliers, exercices, XP (sauvegarde-code.js)
      /corriges/{devoir}   { j, ouvre, le }  ← corrigé d'un devoir maison ; les élèves ne peuvent le lire qu'à partir de « ouvre » (dm-corriges.js)
+     /rdvDemandes/{code}  { sujets[], texte, creneaux, le }  ← demande de rendez-vous avec la Psy-EN (rdv-psyen.js) : lue par le professeur seul
+     /rdvSuivi/{code}     { etat: recue|fixe|autres|fait, le, quand, lieu, mot }  ← où en est cette demande : l'élève le relit avec son code
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
@@ -189,6 +191,7 @@
     s.docs.forEach(d => { lot.delete(d.ref); if (++n % 400 === 0) { lots.push(lot); lot = db.batch(); } });
     lot.delete(db.collection('classes').doc(id)); lots.push(lot);
     for (const l of lots) await l.commit();
+    for (const d of s.docs) await effacerAnnexes(d.id);
     await NOMS.oterClasse(id, s.docs.map(d => d.id));
   }
   /* Sans classe : tous les élèves */
@@ -241,7 +244,9 @@
   async function lireCorriges() { const o = {}; (await db.collection('corriges').get({ source: 'server' })).docs.forEach(d => { const x = d.data(); o[d.id] = { j: x.j, ouvre: x.ouvre ? x.ouvre.toMillis() : 0 }; }); return o; }
   async function poserCorrige(id, j, ouvre) { return db.collection('corriges').doc(id).set({ j, ouvre: firebase.firestore.Timestamp.fromMillis(ouvre), le: horodatage() }); }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
-  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); const p = await partie(code); if (p) { const lot = db.batch(); p.forEach(d => lot.delete(d.ref)); await lot.commit(); } await sansRegle(() => db.collection('corrections').doc(code).delete()); await NOMS.oterEleves([code]); }
+  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await effacerAnnexes(code); await NOMS.oterEleves([code]); }
+  /* Ce qui est rangé sous le code en dehors du dossier : progression du site, corrections en cours, demande de rendez-vous */
+  async function effacerAnnexes(code) { const p = await partie(code); if (p) { const lot = db.batch(); p.forEach(d => lot.delete(d.ref)); await lot.commit(); } await sansRegle(() => db.collection('corrections').doc(code).delete()); await sansRegle(() => supprimerRdv(code)); }
   /* Tant que les nouvelles règles ne sont pas publiées, « corrections » est refusé : le reste doit marcher quand même. */
   /* La progression du site rangée sous ce code (sauvegarde-code.js) : l'en-tête, puis ses morceaux. null : rien, ou règles pas encore publiées */
   async function partie(code) { return sansRegle(async () => { const e = await db.collection('sauvegardes').doc(code).get(); return e.exists ? [e, ...(await e.ref.collection('morceaux').get()).docs] : null; }); }
@@ -260,7 +265,7 @@
   /* Le nom donné par le professeur peut s'écrire autrement que celui tapé par l'élève : on retire les deux */
   function remasquer(t, e) { const cv = t.cv || {}, x = masquerNoms(Object.assign({}, t, { cv: Object.assign({}, cv, { prenom: e.p, nom: e.n }) })); if (x.cv) { x.cv.prenom = cv.prenom ? '[prénom]' : ''; x.cv.nom = cv.nom ? '[nom]' : ''; } return x; }
   async function toutEffacer() { // fin d'année : classes et dossiers des élèves
-    for (const c of ['corrections', 'eleves', 'classes']) { const s = c === 'corrections' ? await sansRegle(() => db.collection(c).get()) : await db.collection(c).get(); if (!s) continue; for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
+    for (const c of ['corrections', 'rdvDemandes', 'rdvSuivi', 'eleves', 'classes']) { const s = c !== 'eleves' && c !== 'classes' ? await sansRegle(() => db.collection(c).get()) : await db.collection(c).get(); if (!s) continue; for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
     const P = await sansRegle(() => db.collection('sauvegardes').get());
     if (P) for (const e of P.docs) { const lot = db.batch(); (await e.ref.collection('morceaux').get()).docs.forEach(d => lot.delete(d.ref)); lot.delete(e.ref); await lot.commit(); }
     await NOMS.vider();
@@ -274,6 +279,7 @@
     lot.set(db.collection('eleves').doc(nv), s.data()); lot.delete(ref);
     const cor = await sansRegle(() => db.collection('corrections').doc(code).get()).catch(() => null);
     if (cor && cor.exists) { lot.set(db.collection('corrections').doc(nv), cor.data()); lot.delete(cor.ref); }
+    for (const c of ['rdvDemandes', 'rdvSuivi']) { const x = await sansRegle(() => db.collection(c).doc(code).get()); if (x && x.exists) { lot.set(db.collection(c).doc(nv), x.data()); lot.delete(x.ref); } }
     const p = await partie(code);
     if (p) { const ici = db.collection('sauvegardes').doc(nv); p.forEach((d, i) => { lot.set(i ? ici.collection('morceaux').doc(d.id) : ici, d.data()); lot.delete(d.ref); }); }
     try { await lot.commit(); } catch (e) { await NOMS.oterEleves([nv]); throw e; }
@@ -281,6 +287,27 @@
     return nv;
   }
   const effacerChamp = () => firebase.firestore.FieldValue.delete();
+
+  /* ─────────── Rendez-vous avec la Psy-EN (espace-prof-rdv.js) ───────────
+     rappel([{ code, sujets, texte, creneaux, le, etat, quand, lieu, mot }]) ; dates en millisecondes */
+  function ecouterRdv(rappel, erreur) {
+    let D = null, S = null, fini = false; const ms = t => t && t.toMillis ? t.toMillis() : 0;
+    const dire = () => { if (!fini && D && S) rappel(D.docs.map(d => { const x = d.data(), s = S.docs.find(y => y.id === d.id), y = s ? s.data() : {}; return { code: d.id, sujets: Array.isArray(x.sujets) ? x.sujets : [], texte: String(x.texte || ''), creneaux: String(x.creneaux || ''), le: ms(x.le), etat: y.etat || 'recue', quand: ms(y.quand), lieu: String(y.lieu || ''), mot: String(y.mot || '') }; })); };
+    const rate = e => { if (!fini) { fini = true; stop(); erreur(e); } }, a = db.collection('rdvDemandes').onSnapshot(s => { D = s; dire(); }, rate), b = db.collection('rdvSuivi').onSnapshot(s => { S = s; dire(); }, rate);
+    function stop() { fini = true; a(); b(); } return stop;
+  }
+  /* « le » : la demande que le professeur a sous les yeux. Si l'élève l'a changée entre-temps, rien n'est écrit. */
+  async function traiterRdv(code, le, champs) {
+    const s = db.collection('rdvSuivi').doc(code), d = db.collection('rdvDemandes').doc(code);
+    return db.runTransaction(async T => {
+      const x = await T.get(d); if (!x.exists) throw Object.assign(new Error('L’élève vient d’annuler sa demande.'), { code: 'change' }); if (x.data().le.toMillis() !== le) throw Object.assign(new Error('L’élève vient de changer sa demande. Fermez cette fenêtre pour voir la nouvelle version.'), { code: 'change' });
+      T.set(s, Object.assign({ le: horodatage() }, champs));
+    });
+  }
+  const fixerRdv = (code, le, o) => traiterRdv(code, le, { etat: 'fixe', quand: firebase.firestore.Timestamp.fromMillis(o.quand), lieu: o.lieu, mot: o.mot });
+  const demanderCreneaux = (code, le, mot) => traiterRdv(code, le, { etat: 'autres', mot });
+  const rdvFait = (code, le) => traiterRdv(code, le, { etat: 'fait' });
+  async function supprimerRdv(code) { const lot = db.batch(); lot.delete(db.collection('rdvDemandes').doc(code)); lot.delete(db.collection('rdvSuivi').doc(code)); return lot.commit(); }
 
   /* ─────────── Témoignages de lycéens (page « Les lycées autour de nous ») ─────────── */
   async function temoignagesPublies() { // lecture publique, sans connexion
@@ -331,6 +358,7 @@
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
     ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, lireCorriges, poserCorrige, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    ecouterRdv, fixerRdv, demanderCreneaux, rdvFait, supprimerRdv,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
   };
