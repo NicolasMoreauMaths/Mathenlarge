@@ -1,4 +1,5 @@
 // Le chapitre 1, « L'anniversaire ». Tout ce qui se dit et se règle est dans contenu/chapitre1.json ; ici, le déroulé.
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,el,attendre,hasard,melanger,ico,typo} from './interface.js';import {Ecran} from './ecran.js';
 import {piles} from './piles.js';import {radio} from './radio.js';import {tarte} from './tarte.js';import {serrure} from './serrure.js';import {duel} from './repartie.js';import {Veille} from './veille.js';
 export async function chapitre1(J){
@@ -10,7 +11,7 @@ J.qui=n=>({ancien:S.fille?'aieule':'aieul',premier:C.familiers[S.familier]?S.fam
 // Ce que disent les habitants, à tour de rôle.
 const tours={};J.causer=async(k,a)=>{const L=C.causeries[k];if(!L)return;const i=tours[k]=((tours[k]??-1)+1)%L.length;await UI.scene(L[i])};
 // --- ce que l'on ajoute aux lieux ---
-J.crochets.fonds=async e=>{const t=await T.Assets.load('peintures/fonds/porte.webp'),P=e.P,b=[.7625,.258,.822,.3733],s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:true,r:[23.35,-5.9,23.85,-3.4]};e.bloque.push(v);
+J.crochets.fonds=async e=>{const t=await T.Assets.load(depot('peintures/fonds/porte.webp')),P=e.P,b=[.7625,.258,.822,.3733],s=new T.Sprite(t);s.position.set(b[0]*P.L,(1-b[3])*P.H);s.width=(b[2]-b[0])*P.L;s.height=(b[3]-b[1])*P.H;s.zIndex=1;P.monde.addChild(s);const v={on:true,r:[23.35,-5.9,23.85,-3.4]};e.bloque.push(v);
   e.grille={mettre(on){v.on=on;if(on)bruit('porte',.4,.8);const de=s.alpha,t0=performance.now(),f=()=>{const k=Math.min(1,(performance.now()-t0)/700);s.alpha=de+((on?1:0)-de)*k;if(k<1&&!s.destroyed)requestAnimationFrame(f)};f()}};
   e.caisses=[];for(const[x,y]of C.ko7.places){const o=await e.objet('images/objets/caisse.webp',x,y,1.02,{pied:.86});e.bloque.push({on:true,r:[x-.36,y-.26,x+.36,y+.3]});e.caisses.push(o)}
   e.antenne=await e.objet('images/objets/antenne.webp',C.veille.antenne[0],C.veille.antenne[1]+.5,1.7,{pied:1.5});e.antenne.m.visible=!S.faits?.antenne};

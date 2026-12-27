@@ -1,12 +1,13 @@
 // Personnages et Familiers : des planches d'images animées sous 8 ou 16 angles (persos/*.webp, réglées dans persos/persos.json).
+import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';
 // Une direction se compte en huitièmes de tour (0 : face à nous, 2 : vers la droite…), avec des décimales.
 export const cap=(vx,vy)=>(Math.atan2(vx,-vy)/(Math.PI/4)+8)%8;
 const ecart=(a,b)=>((a-b)%8+12)%8-4;
 export class Troupe{
   constructor(){this.P=null;this.tex={}}
-  async preparer(){this.D=await fetch('persos/persos.json').then(r=>r.json());this.ombre=await T.Assets.load('images/effets/halo.webp');for(const n in this.D)for(const g of Object.values(this.D[n].gestes||{}))g.angles=Object.keys(g.images).map(Number)}
-  async planche(n){return this.tex[n]??=T.Assets.load(`persos/${n}.webp`)}
+  async preparer(){this.D=await fetch(depot('persos/persos.json')).then(r=>r.json());this.ombre=await T.Assets.load('images/effets/halo.webp');for(const n in this.D)for(const g of Object.values(this.D[n].gestes||{}))g.angles=Object.keys(g.images).map(Number)}
+  async planche(n){return this.tex[n]??=T.Assets.load(depot(`persos/${n}.webp`))}
   async creer(n,{taille=1,fantome=0}={}){for(const g of Object.values(this.D[n].gestes))if(g.planche)g.tex=await this.planche(g.planche);return new Acteur(this,n,await this.planche(n),taille,fantome)}
 }
 export class Acteur{
