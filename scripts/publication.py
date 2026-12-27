@@ -84,6 +84,8 @@ DOSSIERS_EXCLUS = {
     'caserne/atelier',
     # La station polaire (4ème, nombres relatifs) : les images et les scripts, pas l'atelier 3D.
     'station-polaire/atelier',
+    # Le skatepark miniature (4ème, périmètres, aires et volumes) : les images et les scripts, pas l'atelier 3D.
+    'skatepark/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
