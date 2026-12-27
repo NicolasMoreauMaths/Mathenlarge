@@ -42,7 +42,7 @@
         { nom: "Click'Maths", phrase: 'Clique, calcule juste et passe en classe supérieure.', url: 'click-maths.html', affiche: 'click-maths', classes: COLLEGE },
         { nom: 'La Pause Maths', phrase: 'Relève les défis et allume les étoiles de ton ciel.', url: 'pause-maths-defis.html', affiche: 'pause-maths', classes: ['4eme', '3eme'] },
         { nom: 'Échecs', phrase: 'Des leçons pour débuter et 20 niveaux.', url: 'jeu_echecs.html', affiche: 'echecs', classes: TOUTES },
-        { nom: 'Le Cube', phrase: 'Tutoriel, mode rythme et défi du jour.', url: 'jeu_cube.html', affiche: 'cube', classes: TOUTES }
+        { nom: 'Le Cube', phrase: 'Un mode histoire pour vraiment apprendre à le résoudre.', url: 'jeu_cube.html', affiche: 'cube', classes: TOUTES }
     ];
 
     // ============================================

@@ -9,7 +9,7 @@
 <script src="son-au-lancement.js"></script>
 <script src="musique-ateliers/musique.js" data-atelier="cube"></script>
 <title>Le Cube — casse-tête 3D : libre, guidé, en rythme | mathenlarge</title>
-<meta name="description" content="Un cube 3×3×3 en 3D, façon Rubik's Cube : tutoriel, mode libre (glisse ton doigt sur une case), mode guidé (la méthode pas à pas), mode rythme, défi du jour, entraînements, analyse de tes parties, succès et apparences à débloquer.">
+<meta name="description" content="Un cube 3×3×3 en 3D, façon Rubik's Cube : mode histoire, tutoriel, mode libre (glisse ton doigt sur une case), mode guidé (la méthode pas à pas), mode rythme, défi du jour, entraînements, analyse de tes parties, succès et apparences à débloquer.">
 <meta name="theme-color" content="#15122e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
@@ -482,6 +482,7 @@ details.etape .contenu b{color:var(--texte)}
 }
 @media (prefers-reduced-motion:reduce){ .carte,.bulle,.touche{transition:none} }
 </style>
+<link rel="stylesheet" href="cube-histoire/histoire.css">
 </head>
 <body>
 <canvas class="fond" id="fx" aria-hidden="true"></canvas>
@@ -493,8 +494,9 @@ details.etape .contenu b{color:var(--texte)}
   <button class="rond engrenage" id="btReglages" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   <div class="hero"><canvas id="cvAccueil" aria-hidden="true"></canvas></div>
   <h1>Le Cube</h1>
-  <p class="accroche">Six faces, neuf cases par face, et trois façons de dompter le casse-tête le plus célèbre du monde.</p>
+  <p class="accroche">Six faces, neuf cases par face, et quatre façons de dompter le casse-tête le plus célèbre du monde.</p>
   <button class="tuto-bandeau" id="btTuto"><span class="tb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.500V16c0 1 2.200 2.500 5 2.500s5-1.500 5-2.500v-4.500"/></svg></span><span class="tb-t"><b id="tutoTitre">Première fois ? Suis le tutoriel</b><small>Les commandes, pas à pas, en trois minutes.</small></span><span class="tb-go">C'est parti →</span></button>
+  <button class="carte-histoire" id="btHistoire"><span class="txt"><small>Mode histoire</small><b>L'immeuble qui tourne</b><span>Ramène chaque voisin chez lui, et apprends vraiment à résoudre le cube.</span></span><span class="go" id="hiEtat">Commencer l'histoire</span></button>
   <div class="modes">
     <button class="carte" data-mode="libre" style="--c:var(--h)">
       <span class="num">01</span>
@@ -549,6 +551,7 @@ details.etape .contenu b{color:var(--texte)}
       <button role="tab" data-mode="guide">Guidé</button>
       <button role="tab" data-mode="rythme">Rythme</button>
     </nav>
+    <h2 class="hi-titre" id="hiTitre"></h2>
     <button class="rond" id="btFx" aria-pressed="true" aria-label="Effets visuels" title="Effets visuels : à fond ou calmes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
     <button class="rond" id="btSon" aria-label="Couper le son"></button>
   </header>
@@ -579,6 +582,7 @@ details.etape .contenu b{color:var(--texte)}
       <!-- Mode libre -->
       <section class="p-libre">
         <div class="bloc bloc-defi coach" id="blocDefi"></div>
+        <div class="bloc coach bloc-histoire" id="blocHistoire"></div>
         <div class="bloc">
           <h3>Mode libre</h3>
           <ol class="pas-a-pas">
@@ -1092,6 +1096,7 @@ function vectoriel(a,b){ return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[
 function Vue(cv){ this.cv=cv; this.c=cv.getContext('2d'); this.etat=cubeNeuf(); this.lacet=LACET0; this.tangage=TANG0;
   this.file=[]; this.anim=null; this.axe=1; this.sel=null; this.indice=null; this.zones=[]; this.confettis=[];
   this.ressort=false; this.rappel=false; this.manege=0; this.w=0; this.h=0; this.zoom=1; this.surTouche=null; this.glisse=null; this.survol=null; this.couche=null; this.suitSouris=null;
+  this.habille=null; /* mode histoire : dessine une fenêtre sur chaque case */
   this.punch=0; this.pouls=0; this.flash=null; this.etincelles=[]; this.pops=[]; this.aura=null; this.rougeur=0;
   var me=this;
   /* Au doigt (ou à la souris). Sur une case : sa rangée suit le doigt, puis se cale au quart de tour le plus proche quand on lâche.
@@ -1160,6 +1165,7 @@ Vue.prototype={
         var ce=[e.p[0]+n0[0]*.5,e.p[1]+n0[1]*.5,e.p[2]+n0[2]*.5], a1=(ax+1)%3, a2=(ax+2)%3, g1=unite(a1,PEAU.t), g2=unite(a2,PEAU.t);
         var coins=this.carre(ce,g1,g2,PEAU.r,T), col=PEAU.rvb[e.c], L=lum;
         if(sombre&&!(sombre.l.indexOf(e.p[sombre.a])>=0)&&!(sombre.v&&dansListe(sombre.v,e.p))) L*=.66;
+        if(this.habille&&e.terne) L*=.42;
         var cr=col[0]*L, cg=col[1]*L, cb=col[2]*L;
         if(fl&&fl.l.indexOf(e.p[fl.a])>=0){ var fk=this.flashK; cr+=(fl.c[0]-cr)*fk; cg+=(fl.c[1]-cg)*fk; cb+=(fl.c[2]-cb)*fk; }
         if(PEAU.neon){ var cote=Math.abs(coins[1][0]-coins[0][0])+Math.abs(coins[1][1]-coins[0][1]), nk=.2+(fl&&fl.l.indexOf(e.p[fl.a])>=0?this.flashK*.6:0), nl=.5+.5*L;
@@ -1170,6 +1176,7 @@ Vue.prototype={
           gr.addColorStop(0,'rgba(255,255,255,'+(PEAU.brill*L)+')'); gr.addColorStop(.55,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(0,0,0,.14)');
           c.fillStyle=gr; c.fill();
           if(PEAU.lisere){ c.lineWidth=1.2; c.strokeStyle=PEAU.lisere; c.stroke(); } }
+        if(this.habille) this.habille(coins,ax,s,a1,a2,e,L);
         if(PEAU.signes||REGL.reperes) this.signe(coins,ax,s,a1,a2,e.c,L);
         if(!ang){ var P=this.proj, zq=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(z){ var q=ce.slice(); q[a1]+=z[0]*.5; q[a2]+=z[1]*.5; return P(q); }); this.zones.push({q:zq,e:e}); }
       } } },
@@ -1530,11 +1537,12 @@ vue.surPrise=function(){ if(mode==='rythme'||bloque) return false; Son.init(); G
 vue.surLache=function(nom){ Fx.energie=Math.min(1,Fx.energie+.07); apresCoup(nom,{main:true}); };
 vue.surGlisse=function(nom){ if(vue.surPrise()) coup(nom,{main:true}); };
 /* glisser à côté du cube, là où la vue revient toujours de face : un vrai glissement tourne le cube entier, comme les flèches */
-function pivotTourne(){ return vue.ressort&&(!Hors.type||Hors.type==='etape'||(Hors.type==='tuto'&&TUTO[Tuto.i].a==='rotation')); }
+function pivotTourne(){ return vue.ressort&&(!Hors.type||Hors.type==='etape'||Hors.type==='histoire'||(Hors.type==='tuto'&&TUTO[Tuto.i].a==='rotation')); }
 vue.surPivot=function(dx,dy,vx,vy){ if(mode==='rythme'||bloque||!pivotTourne()) return; var h=Math.abs(dx)>=Math.abs(dy), d=h?dx:dy, v=h?vx:vy;
+  if(!h&&Hors.type==='histoire') return; /* un immeuble ne se couche pas : glisser de haut en bas sert seulement à regarder */
   if(Math.abs(d)<60&&!(Math.abs(d)>24&&v*d>0&&Math.abs(v)>.35)) return;
   if(!vue.surPrise()) return; var nom=ENTIER[h?(d<0?'g':'d'):(d<0?'h':'b')]; coup(nom,{main:true}); if(h&&Math.abs(d)>260) coup(nom,{main:true}); };
-vue.surTouche=function(e){ if(mode==='rythme'||bloque) return; Son.init(); Guide.auto=null; vue.couche=null;
+vue.surTouche=function(e){ if(mode==='rythme'||bloque) return; Son.init(); if(Hors.type==='histoire'&&Histoire.touche(e)) return; Guide.auto=null; vue.couche=null;
   if(!e||(vue.sel&&vue.sel.p.join()===e.p.join()&&vue.sel.n.join()===e.n.join())){ vue.sel=null; } else { vue.sel={p:e.p.slice(),n:e.n.slice()}; Son.tic(); }
   majPad(); };
 Array.prototype.forEach.call(document.querySelectorAll('.touche'),function(b){ b.addEventListener('click',function(){ fleche(b.dataset.d); }); });
@@ -2046,6 +2054,9 @@ var SUCCES=[
  {id:'tour',xp:10,ic:'↻',nom:'Retour à la case départ',txt:'Dans « Les coups », répéter un enchaînement jusqu\'à retrouver le cube de départ.',ok:function(){ return !!ST.tour; }},
  {id:'parcoeur',xp:25,ic:'×5',nom:'Par cœur',txt:'À l\'entraînement, jouer une formule 5 fois de suite de mémoire, sans erreur.',ok:function(){ return !!ST.parCoeur; }},
  {id:'combo30',xp:10,ic:'30',nom:'En roue libre',txt:'En mode libre ou guidé, enchaîner un combo de 30.',ok:function(){ return (ST.comboMax||0)>=30; }},
+ {id:'h1',xp:25,ic:'1',nom:'Les pieds au sec',txt:'Mode histoire : terminer le chapitre 1, « Le jardin inondé ».',ok:function(){ return !!memo.histoire&&memo.histoire.n>=5; }},
+ {id:'h2',xp:25,ic:'2',nom:'Bon voisinage',txt:'Mode histoire : terminer le chapitre 2, « Chacun sa façade ».',ok:function(){ return !!memo.histoire&&memo.histoire.n>=9; }},
+ {id:'h3',xp:50,ic:'3',nom:'Tout un étage',txt:'Mode histoire : terminer le chapitre 3 et ranger seul le rez-de-chaussée.',ok:function(){ return !!memo.histoire&&memo.histoire.n>=17; }},
  {id:'motif',xp:10,ic:'#',nom:'Artiste',txt:'Dans « Les coups », faire apparaître trois motifs différents.',ok:function(){ return Object.keys(ST.motifs).length>=3; }}
 ];
 var Annonce={ file:[], occupe:false,
@@ -2107,10 +2118,10 @@ var Hors={ type:null, sauve:null,
     this.sauve={etat:copie(vue.etat),hist:hist,coups:coups,cumul:tempsEcoule(),mel:melangeFait,aide:aide,mains:mains,dr:depuisResolu,pts:Panache.pts};
     chrono={t0:0,cumul:0,marche:false}; Guide.auto=null; vue.vider(); vue.sel=null; vue.indice=null; hist=[]; coups=0; mains=0; melangeFait=false; depuisResolu=0;
     this.type=type; jeu.dataset.hors=type; Panache.raz(); document.querySelector('.panneau').scrollTop=0; },
-  quitte:function(){ var s=this.sauve; if(!this.type) return; this.type=null; jeu.dataset.hors=''; bloque=false; clearTimeout(Reflexe.aideT); vue.vider(); vue.sel=null; vue.indice=null; vue.ressort=mode!=='libre';
+  quitte:function(){ var s=this.sauve; if(!this.type) return; if(this.type==='histoire') Histoire.quitte(); this.type=null; jeu.dataset.hors=''; bloque=false; clearTimeout(Reflexe.aideT); vue.vider(); vue.sel=null; vue.indice=null; vue.ressort=mode!=='libre';
     vue.etat=s.etat; hist=s.hist; coups=s.coups; chrono={t0:0,cumul:s.cumul,marche:false}; melangeFait=s.mel; aide=s.aide; mains=s.mains; depuisResolu=s.dr; this.sauve=null; Panache.raz(); Panache.pts=s.pts||0; Panache.vu=Panache.cible=Panache.pts; $('grosScore').textContent=milliers(Panache.pts);
     Guide.auto=null; Guide.etapeVue=0; Guide.replanifie(); majPad(); majChiffres(); Panache.maj(); },
-  suit:function(nom,o){ if(this.type==='formule') Formule.suit(nom,o); else if(this.type==='defi') Defi.suit(nom); else if(this.type==='etape') Entr.suit(nom,o); else if(this.type==='reflexe') Reflexe.suit(nom,o); else if(this.type==='tuto') Tuto.suit(nom,o); }
+  suit:function(nom,o){ if(this.type==='formule') Formule.suit(nom,o); else if(this.type==='defi') Defi.suit(nom); else if(this.type==='etape') Entr.suit(nom,o); else if(this.type==='reflexe') Reflexe.suit(nom,o); else if(this.type==='tuto') Tuto.suit(nom,o); else if(this.type==='histoire') Histoire.suit(nom,o); }
 };
 
 /* ── entraînement : une seule étape de la méthode, sur un cube où les précédentes sont déjà faites ── */
@@ -2455,5 +2466,7 @@ var defile=-1e4; if(matchMedia('(pointer:coarse)').matches) [document.querySelec
   if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); Plus.pas(t); } })(performance.now());
 window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Plus:Plus,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
 </script>
+<script src="cube-histoire/niveaux.js"></script>
+<script src="cube-histoire/histoire.js"></script>
 </body>
 </html>
