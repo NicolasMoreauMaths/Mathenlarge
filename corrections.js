@@ -13,6 +13,10 @@
      repropose à 2, 7 puis 21 jours (révision espacée, voir memoriser).
    • En fin de fiche : un bilan (réussies / à revoir / restantes) avec
      des liens vers les questions à revoir.
+   • L'état de chaque question est aussi noté pour les coches de
+     l'accueil : verte (tout est réussi) ou orange (à revoir). Voir « État de la fiche » plus bas : toutes les
+     fiches d'exercices passent par là, même celles qui ont leur
+     propre système de correction.
 
    Association question ↔ correction (carte .exercise par carte) :
    les questions sont repérées par leur étiquette (« 1. », « a) »,
@@ -29,6 +33,9 @@
    Une fiche peut refuser le système : <body data-cq="non">.
    C'est le cas des feuilles à thème : elles gardent la même révision
    espacée, avec leur propre affichage (voir fiche-theme.js).
+   Fiches à corrections simples (.ex/.corr, .carte/.ouvrir) : elles
+   gardent leur affichage, on ajoute « J'ai réussi / À revoir » en bas
+   de chaque correction (voir autoEvaluation).
    À placer en fin de page : <script src="corrections.js" defer></script>
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -105,6 +112,34 @@
     clearTimeout(annonce.t); annonce.t = setTimeout(function () { a.style.opacity = '0'; }, 5000);
   }
 
+  /* ---------- État de la fiche, pour les coches de l'accueil ----------
+     localStorage « mathenlarge_fiches » :
+       { "4eme_ch3_exercice1.html": { n: 12, q: { "card-ex1-a": 1, "card-ex1-b": 0 } } }
+     n = nombre de questions corrigées de la fiche ; 1 = réussie, 0 = à revoir ;
+     une question absente n'a pas encore été corrigée. Lu par index.html. */
+  var CLE_FICHES = 'mathenlarge_fiches';
+  var NOM_FICHE = PAGE.toLowerCase().replace(/\.html$/, '') + '.html';
+  function fiches() { try { return JSON.parse(localStorage.getItem(CLE_FICHES)) || {}; } catch (e) { return {}; } }
+  function notesFiche() { var f = fiches()[NOM_FICHE]; return (f && f.q) || {}; }
+  function ecrireFiche(n, q) {
+    var d = fiches(), f = { n: n, q: q };
+    if (JSON.stringify(d[NOM_FICHE]) === JSON.stringify(f)) return;
+    d[NOM_FICHE] = f;
+    try { localStorage.setItem(CLE_FICHES, JSON.stringify(d)); } catch (e) {}
+  }
+  /* etats : { cle: 1 | 0 } lus dans la page. On n'ajoute que ce qui manque :
+     un vrai clic de l'élève passe par noter(), qui a toujours le dernier mot. */
+  function completer(cles, etats) {
+    var avant = notesFiche(), q = {};
+    cles.forEach(function (c) { if (c in avant) q[c] = avant[c]; else if (c in etats) q[c] = etats[c]; });
+    ecrireFiche(cles.length, q);
+  }
+  function noter(cles, cle, etat) {
+    var q = notesFiche();
+    if (etat) q[cle] = etat === 'ok' ? 1 : 0; else delete q[cle];
+    ecrireFiche(cles.length, q);
+  }
+
   /* ---------- Styles ---------- */
   var css = [
     '.cq-row{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.3rem .6rem;margin:.35rem 0 .2rem}',
@@ -169,6 +204,12 @@
     '.cq-liste a{font-weight:700;font-size:.85rem;color:#b45309;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:999px;padding:.35rem .85rem;text-decoration:none}',
     '.cq-fin p{margin:.6rem 0 0;color:#475569;font-size:.95rem;text-align:left}',
     '.cq-fin .cq-go{display:inline-flex;align-items:center;gap:.4rem;margin-top:.9rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#7c3aed,#5b21b6);border-radius:999px;padding:.55rem 1.1rem;text-decoration:none;font-size:.9rem}',
+    /* fiches à corrections simples : état de l'exercice, sous l'énoncé */
+    '.cq-suivi{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem;margin:.6rem 0 .3rem;font:700 .82rem "DM Sans",system-ui,sans-serif}',
+    '.cq-suivi:empty{display:none}',
+    '.cq-suivi span{border:1.5px solid;border-radius:999px;padding:.25rem .8rem}',
+    '.cq-suivi .v{color:#047857;background:#ecfdf5;border-color:#10b981}.cq-suivi .o{color:#b45309;background:#fffbeb;border-color:#f59e0b}',
+    '@media print{.cq-suivi{display:none}}',
     '@media(max-width:600px){.cq-fin{padding:1.2rem 1.1rem}.cq-bilan span{flex-basis:100%}}',
     /* fiches à fond sombre : encadré teinté, le texte garde la couleur de la page */
     '.cq-sombre .cq-box{background:rgba(16,185,129,.10);border-color:rgba(110,231,183,.35)}',
@@ -460,6 +501,11 @@
     if (s.display.indexOf('grid') >= 0) return true;
     return s.display.indexOf('flex') >= 0 && s.flexDirection.indexOf('row') === 0;
   }
+  function htmlBilan(cle) {
+    return '<div class="cq-bilan"><span>Compare avec ton cahier :</span>' +
+      '<button type="button" class="cq-ok" id="cqok-' + cle + '" data-e="ok" aria-pressed="false">✓ J\'ai réussi</button>' +
+      '<button type="button" class="cq-rev" id="cqrev-' + cle + '" data-e="revoir" aria-pressed="false">↻ À revoir</button></div>';
+  }
   function nouveauPanneau(q, contenu, titre) {
     var panel = document.createElement('div'); panel.className = 'cq-panel';
     var inner = document.createElement('div'); var box = document.createElement('div'); box.className = 'cq-box';
@@ -467,9 +513,7 @@
     var cc = document.createElement('div'); cc.className = 'correction-content cq-cc';   // garde la mise en forme de la page
     contenu.forEach(function (n) { cc.appendChild(n); });
     box.appendChild(cc);
-    box.insertAdjacentHTML('beforeend', '<div class="cq-bilan"><span>Compare avec ton cahier :</span>' +
-      '<button type="button" class="cq-ok" id="cqok-' + q.cle + '" data-e="ok" aria-pressed="false">✓ J\'ai réussi</button>' +
-      '<button type="button" class="cq-rev" id="cqrev-' + q.cle + '" data-e="revoir" aria-pressed="false">↻ À revoir</button></div>');
+    box.insertAdjacentHTML('beforeend', htmlBilan(q.cle));
     inner.appendChild(box); panel.appendChild(inner);
     q.panel = panel; q.box = box;
     Array.prototype.forEach.call(box.querySelectorAll('.cq-bilan button'), function (x) {
@@ -477,11 +521,14 @@
         var etat = x.dataset.e;
         /* Rejeu de sauvegarde.js : un ancien « J'ai réussi » ne doit pas masquer une question
            qui est de nouveau à refaire (révision espacée). */
-        if (!e.isTrusted && etat === 'ok') {
+        if (!e.isTrusted) {
+          var notes = notesFiche();
+          if (q.cle in notes) etat = notes[q.cle] ? 'ok' : 'revoir';     // le dernier vrai clic l'emporte
           var m = (lire()[PAGE] || { q: {} }).q[q.cle];
-          if (m && (!m.e || estDue(m))) etat = 'revoir';
+          if (etat === 'ok' && m && (estDue(m) || (!m.e && notes[q.cle] !== 1))) etat = 'revoir';
         }
         poseEtat(q, etat, e.isTrusted ? 'clic' : 'rejeu');
+        if (e.isTrusted) noter(clesDe(toutes), q.cle, etat);
       });
     });
     return panel;
@@ -521,7 +568,7 @@
 
   /* ---------- Mise en place ---------- */
   function init() {
-    if (document.body.getAttribute('data-cq') === 'non') return;
+    if (document.body.getAttribute('data-cq') === 'non') { suivreAutrement(); return; }
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
     var cartes = Array.prototype.slice.call(document.querySelectorAll('.exercise'));
     var audit = [];
@@ -545,14 +592,186 @@
     });
     /* pour les vérifications automatiques (aucun effet sur la page) */
     window.__melCorrAudit = audit; window.__melCorrQ = toutes;
-    if (!toutes.length) return;
+    if (!toutes.length) { suivreAutrement(); return; }
     construitFin();
+    var notes = notesFiche();                   // on retrouve la fiche comme l'élève l'a laissée
+    toutes.forEach(function (q) { if (q.cle in notes) poseEtat(q, notes[q.cle] ? 'ok' : 'revoir', false, true); });
     var d = lire()[PAGE];                       // états gardés pour la page « Retravailler »
     /* une question déjà réussie et pas encore à réviser n'est plus affichée « À revoir » */
-    if (d) toutes.forEach(function (q) { var x = d.q[q.cle]; if (x && (!x.e || estDue(x))) poseEtat(q, 'revoir', false, true); });
+    if (d) toutes.forEach(function (q) { var x = d.q[q.cle]; if (x && (estDue(x) || (!x.e && notes[q.cle] !== 1))) poseEtat(q, 'revoir', false, true); });
     majFin();
+    var garde = function () {
+      var e = {};
+      toutes.forEach(function (q) { if (q.etat) e[q.cle] = q.etat === 'ok' ? 1 : 0; });
+      completer(clesDe(toutes), e);
+    };
+    garde();
+    document.addEventListener('mel-save-fin', garde);       // progression remise par sauvegarde.js
     cible();
     window.addEventListener('hashchange', cible);
+  }
+  function clesDe(l) { return l.map(function (q) { return q.cle; }); }
+
+  /* ---------- Fiches qui ont leur propre système de correction ---------- */
+  function suivreAutrement() {
+    var S = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+    var l;
+    /* 1. Corrections simplement affichées : on ajoute « J'ai réussi / À revoir » */
+    l = S('.ex .corr .cc').map(function (cc) {
+      var carte = cc.closest('.ex'), c = cc.closest('.corr');
+      return { cle: c.id, carte: carte, zone: cc, corr: c, b: carte.querySelector('.rb[data-target]'), n: '' };
+    });
+    if (!l.length) l = S('.carte .ouvrir[aria-controls]').map(function (b) {
+      var c = document.getElementById(b.getAttribute('aria-controls'));
+      return { cle: c.id, carte: b.closest('.carte'), zone: c.querySelector('.boite') || c, corr: c, b: b, n: 'Q' + b.dataset.q };
+    });
+    if (l.length) { autoEvaluation(l); return; }
+
+    /* 2. Fiches qui gardent elles-mêmes l'état de chaque question : « .question » des feuilles
+       à thème (ok / revoir), blocs « #q1-2 » (ok / vue : correction ouverte avant d'avoir réussi) */
+    l = S('.question').filter(function (q) { return q.querySelector('.b-corr'); });
+    if (!l.length) l = S('[id^="q"]').filter(function (q) { return /^q\d+-\d+$/.test(q.id) && q.querySelector('.b-corr'); });
+    if (l.length) {
+      recopier(l.map(function (q) { return q.id; }), function () {
+        var e = {};
+        l.forEach(function (q) { if (q.classList.contains('ok')) e[q.id] = 1; else if (q.matches('.revoir,.vue')) e[q.id] = 0; });
+        return e;
+      }, true);
+      if (typeof window.vide === 'function') verificationAutomatique();
+      return;
+    }
+
+    /* 3. TP Python : chaque réponse validée affiche un message juste (ok) ou faux (ko) */
+    l = S('.qfb,.lfb,.qcm-feedback,.libre-feedback').filter(function (x) { return x.id; });
+    if (l.length) {
+      recopier(l.map(function (x) { return x.id; }), function () {
+        var e = {};
+        l.forEach(function (x) { if (x.classList.contains('ok')) e[x.id] = 1; else if (x.classList.contains('ko')) e[x.id] = 0; });
+        return e;
+      });
+      return;
+    }
+
+    /* 4. Scratch et tableur : la page vérifie elle-même, exercice par exercice (done[1], done[2]…) */
+    if (window.done && (window.TOTAL || (window.EXOS && window.EXOS.length))) {
+      l = window.EXOS ? window.EXOS.map(String) : Array.apply(null, Array(window.TOTAL)).map(function (_, i) { return String(i + 1); });
+      recopier(l, function () {
+        var e = {};
+        l.forEach(function (n) { if (window.done[n]) e[n] = 1; });
+        return e;
+      });
+      return;
+    }
+
+    /* 5. Rien à corriger (défi avec indices…) : la fiche compte dès qu'elle est ouverte */
+    ecrireFiche(0, {});
+  }
+
+  /* Recopie l'état affiché par la page : au chargement, après le rejeu de sauvegarde.js et après
+     chaque action. exact : la page garde elle-même ses réponses, on la suit à la lettre (même
+     quand l'élève recommence) ; sinon on ne retire jamais une réussite déjà notée. */
+  function recopier(cles, lireEtats, exact) {
+    var maj = function () {
+      var e = lireEtats();
+      if (exact && !window.__melSaveRejeu) { ecrireFiche(cles.length, e); return; }
+      var q = notesFiche(), r = {};
+      cles.forEach(function (c) { if (c in e) r[c] = e[c]; else if (c in q) r[c] = q[c]; });
+      ecrireFiche(cles.length, r);
+    };
+    var bientot = function () { setTimeout(maj, 0); setTimeout(maj, 900); };     // certaines vérifications sont animées
+    maj();
+    document.addEventListener('mel-save-fin', maj);
+    ['click', 'change', 'keyup', 'pointerup'].forEach(function (t) { document.addEventListener(t, bientot); });
+    window.addEventListener('pagehide', maj);
+  }
+
+  /* Fiches de fonctions : la page vérifie les réponses et annonce « mel-question ». Une question dont
+     la correction a été regardée avant d'avoir trouvé rejoint « Retravailler », comme un « À revoir ». */
+  function verificationAutomatique() {
+    var enonce = function (q) {
+      var c = (q.querySelector('.q-enonce') || q).cloneNode(true);
+      c.querySelectorAll('.mi,.mi-goto,.correction,.feedback,button,input,svg,table').forEach(function (x) { x.remove(); });
+      c.querySelectorAll('.katex').forEach(function (k) {
+        var t = k.querySelector('annotation');
+        k.replaceWith(t ? '\\(' + t.textContent.replace(/\\htmlClass\{\w+\}\{([^{}]*)\}/g, '$1') + '\\)' : k.textContent);
+      });
+      return coupe(c.textContent.replace(/\s+/g, ' ').trim());
+    };
+    document.addEventListener('mel-question', function (e) {
+      var q = document.getElementById(e.detail.id), m = e.detail.id.match(/^q(\d+)-(\d+)$/);
+      memoriser({ cle: q.id, info: { ex: +m[1], n: 'Q' + m[2], texte: enonce(q) } }, e.detail.etat);
+    });
+    var vise = function () {                      // arrivée depuis « Retravailler »
+      var m = location.hash.match(/^#cq-(q(\d+-\d+))$/), q = m && document.getElementById(m[1]);
+      if (!q) return;
+      if (window.MelRetravailler.due(q.id)) {
+        window.vide(m[2]);
+        window.message(m[2], 'info', 'Refais cette question, sans regarder la correction.');
+      }
+      setTimeout(function () { q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+    };
+    vise(); window.addEventListener('hashchange', vise);
+  }
+
+  function autoEvaluation(l) {
+    document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
+    var notes = notesFiche(), cles = clesDe(l), etats = {};
+    var ouverte = function (q) { return q.corr.classList.contains('show'); };
+    var suivi = function (carte) {
+      var qs = l.filter(function (q) { return q.carte === carte; }), z = carte.querySelector('.cq-suivi');
+      if (!z) { z = document.createElement('p'); z.className = 'cq-suivi'; z.setAttribute('role', 'status'); qs[0].corr.parentNode.insertBefore(z, qs[0].corr); }
+      z.innerHTML = qs.filter(function (q) { return etats[q.cle]; }).map(function (q) {
+        var ok = etats[q.cle] === 'ok';
+        return '<span class="' + (ok ? 'v' : 'o') + '">' + (ok ? '✓' : '↻') + ' ' + (q.n ? 'Question ' + q.n.slice(1) + ' : ' : '') + (ok ? 'réussi' : 'à revoir') + '</span>';
+      }).join('');
+    };
+    var titreDe = function (carte, h) {           // « Simplifier », pour la page « Retravailler »
+      var t = carte.querySelector('.tr');
+      if (t) return Array.prototype.map.call(t.children, function (x) { return x.textContent.trim(); }).join(' · ');
+      return ((h || carte).textContent || '').replace(/\s+/g, ' ').trim();
+    };
+    var pose = function (q, etat) {
+      if (etat) etats[q.cle] = etat; else delete etats[q.cle];
+      Array.prototype.forEach.call(q.zone.querySelectorAll('.cq-bilan button'), function (y) { y.setAttribute('aria-pressed', y.dataset.e === etat); });
+      suivi(q.carte);
+    };
+    l.forEach(function (q) {
+      var h = q.carte.querySelector('h2,h3,.et'), m = h && h.textContent.match(/(\d+)/);
+      q.info = { ex: m ? +m[1] : (+(q.cle.match(/\d+/) || [1])[0]), n: q.n, texte: coupe(titreDe(q.carte, h)) };
+      q.zone.insertAdjacentHTML('beforeend', htmlBilan(q.cle));
+      Array.prototype.forEach.call(q.zone.querySelectorAll('.cq-bilan button'), function (x) {
+        x.addEventListener('click', function (e) {
+          var etat = x.dataset.e;
+          if (!e.isTrusted) { var n = notesFiche(); if (q.cle in n) etat = n[q.cle] ? 'ok' : 'revoir'; }
+          pose(q, etat);
+          if (e.isTrusted) {
+            memoriser(q, etat); noter(cles, q.cle, etat);
+            setTimeout(function () { if (ouverte(q)) { q.b.click(); q.b.focus({ preventScroll: true }); q.carte.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 350);
+          } else if (ouverte(q)) q.b.click();
+        });
+      });
+      if (q.cle in notes) pose(q, notes[q.cle] ? 'ok' : 'revoir');
+    });
+    var garde = function () {
+      var e = {};
+      cles.forEach(function (c) { if (etats[c]) e[c] = etats[c] === 'ok' ? 1 : 0; });
+      completer(cles, e);
+    };
+    garde();
+    document.addEventListener('mel-save-fin', garde);
+    /* « Recommencer » propre à la fiche (elle vient d'effacer sa mémoire) */
+    var rec = document.getElementById('recom');
+    if (rec) rec.addEventListener('click', function () {
+      if (localStorage.getItem('mathenlarge-' + NOM_FICHE.replace(/\.html$/, ''))) return;      // l'élève a annulé
+      l.forEach(function (q) { pose(q, null); });
+      ecrireFiche(cles.length, {});
+    });
+    /* Arrivée depuis « Retravailler » */
+    var vise = function () {
+      var m = location.hash.match(/^#cq-(.+)$/), q = m && l.filter(function (x) { return x.cle === decodeURIComponent(m[1]); })[0];
+      if (q) setTimeout(function () { q.carte.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+    };
+    vise(); window.addEventListener('hashchange', vise);
   }
 
   function base(carte, ex, id, l, el, texte) {
