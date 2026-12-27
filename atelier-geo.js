@@ -137,7 +137,7 @@ const isFree=()=>!!(CFG&&CFG.levels[S.level-1]&&CFG.levels[S.level-1].free);
 const KEY=()=>'atelierGeo.'+CFG.id;
 function loadProg(){try{return JSON.parse(localStorage.getItem(KEY()))||{}}catch(_){return{}}}
 function saveProg(p){try{localStorage.setItem(KEY(),JSON.stringify(p))}catch(_){}}
-function loadCur(){try{const c=JSON.parse(localStorage.getItem(KEY()+'.cur'));if(c&&c.ex&&Date.now()-c.t<3*864e5)return c;}catch(_){}return null;}
+function loadCur(){try{const c=JSON.parse(localStorage.getItem(KEY()+'.cur'));if(c&&c.ex)return c;}catch(_){}return null;}
 /* XP sur Mathenlarge (xp-ateliers.js) : chaque niveau réussi compte une fois, même s'il l'a été avant */
 const XP_NIVEAU=10;
 function crediterXP(){
