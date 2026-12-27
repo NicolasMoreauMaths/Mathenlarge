@@ -1,13 +1,18 @@
 // Lac, guitare, petits bruits. Le rembobinage est la vraie musique, passée à l'envers.
 import {VOIX} from './voix.js';
-let gele=false,actu='guitare',x=null,G=null,Mu=null,VB={},dit=null,nd=0,B={},M={},coupe=false,env=null;const F={lac:.5,guitare:.32,choix:.34,matin:.3,doute:.26,aube:.34,foire:.24,pluie:.5,foule:.35,vent:.6,marche:.26,piano:.4};let fond='';
+let gele=false,actu='guitare',x=null,G=null,Mu=null,VB={},dit=null,nd=0,B={},M={},L={},coupe=false,env=null;const F={lac:.5,guitare:.32,choix:.34,matin:.3,doute:.26,aube:.34,foire:.24,pluie:.5,foule:.35,vent:.6,marche:.26,piano:.4};let fond='';
 export const sons={
  async demarrer(){if(x){if(x.state=='suspended'&&!gele&&!document.hidden)x.resume().catch(()=>{});return}try{x=new (window.AudioContext||window.webkitAudioContext)()}catch{return}G=x.createGain();G.gain.value=coupe?0:1;G.connect(x.destination);Mu=x.createGain();Mu.connect(G);
-  await Promise.all(['lac','guitare','choix','matin','doute','aube','foire','pluie','foule','vent','marche','piano','craque','claque','chute','coeur','bravo','piece','cran','arret','mouettes','mouette','plouf','grince','message','sonnette','bande','k7o','k7f','page-1','page-2','crayon-1','crayon-3','post-it'].map(async n=>{try{B[n]=await x.decodeAudioData(await (await fetch('sons/'+n+'.mp3')).arrayBuffer())}catch{}}));
-  for(const n in F)if(B[n]){const s=x.createBufferSource(),g=x.createGain();s.buffer=B[n];s.loop=true;g.gain.value=0;s.connect(g).connect(Mu);s.start();M[n]=g}
-  if(B.guitare){const b=B.guitare,r=x.createBuffer(1,Math.min(b.length,b.sampleRate*60),b.sampleRate),a=b.getChannelData(0),d=r.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=a[d.length-1-i];B.envers=r}
-  this.musique(actu,fond)},
- musique(n,f){if(f!=null||n!='choix')fond=f||'';actu=n;if(!x)return;for(const k in M)M[k].gain.setTargetAtTime(k=='lac'?(/guitare|matin/.test(n)?F.lac:n=='choix'?.3:.05):k==n||k==fond?F[k]:0,x.currentTime,1.2)},
+  // D'abord les bruits et la musique du moment ; les autres musiques (8 Mo) arrivent ensuite une par une, sans retarder les décors.
+  await Promise.all(['craque','claque','chute','coeur','bravo','piece','cran','arret','mouettes','mouette','plouf','grince','message','sonnette','bande','k7o','k7f','page-1','page-2','crayon-1','crayon-3','post-it'].map(n=>this.charger(n)).concat(this.boucle('lac'),this.boucle(actu),fond&&this.boucle(fond)));
+  (async()=>{for(const n in F)await this.boucle(n)})()},
+ async charger(n,bas){try{B[n]??=await x.decodeAudioData(await (await fetch('sons/'+n+'.mp3',bas?{priority:'low'}:{})).arrayBuffer())}catch{}},
+ // une musique ou une ambiance : elle tourne sans fin, à volume nul tant qu'on ne la demande pas
+ boucle(n){if(!x||!(n in F))return;return L[n]??=(async()=>{await this.charger(n,n!=actu&&n!=fond);if(!B[n]){delete L[n];return}
+  const s=x.createBufferSource(),g=x.createGain();s.buffer=B[n];s.loop=true;g.gain.value=0;s.connect(g).connect(Mu);s.start();M[n]=g;
+  if(n=='guitare'){const b=B.guitare,r=x.createBuffer(1,Math.min(b.length,b.sampleRate*60),b.sampleRate),a=b.getChannelData(0),d=r.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=a[d.length-1-i];B.envers=r}
+  this.musique(actu,fond)})()},
+ musique(n,f){if(f!=null||n!='choix')fond=f||'';actu=n;if(!x)return;this.boucle(n);if(fond)this.boucle(fond);for(const k in M)M[k].gain.setTargetAtTime(k=='lac'?(/guitare|matin/.test(n)?F.lac:n=='choix'?.3:.05):k==n||k==fond?F[k]:0,x.currentTime,1.2)},
  jouer(n,v=.7,d){if(!x||!B[n]||document.hidden)return;const s=x.createBufferSource(),g=x.createGain();s.buffer=B[n];g.gain.value=v;s.connect(g).connect(G);if(d){g.gain.setTargetAtTime(0,x.currentTime+d,.12);s.start(0,0,d+.6)}else s.start()},
  // le doublage : un fichier par chapitre, chaque réplique y est découpée au moment de la dire
  preparer(n){return VB[n]??=fetch(`voix/ch${n}.mp3`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>{VB[n]=undefined;return null})},

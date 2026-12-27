@@ -6,9 +6,10 @@ const LOIN='https://nicolasmoreaumaths.github.io/mathenlarge-aube/5e/',local=/^(
 const base=local&&new URLSearchParams(location.search).get('depot')||LOIN;
 export const depot=chemin=>base+chemin;
 const essai=async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(base+'persos/persos.json',{signal:c.signal});if(!r.ok)throw Error(r.status);await r.json();return true}catch(e){console.info('dépôt des images injoignable',e.message);return false}finally{clearTimeout(t)}};
-export async function trouverDepot(){let mot=null;
-  while(!await essai()){if(!mot){mot=document.createElement('p');mot.id='sansdepot';mot.setAttribute('role','status');mot.style.cssText='max-width:30rem;margin:0;font-size:1rem;line-height:1.5';
+  try{const r=await fetch(base+'persos/persos.json',{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}catch(e){console.info('dépôt des images injoignable',e.message);return null}finally{clearTimeout(t)}};
+// Rend le contenu de persos.json : il sert à voir si le dépôt répond, puis au jeu (acteurs.js), sans être demandé deux fois.
+export async function trouverDepot(){let mot=null,D;
+  while(!(D=await essai())){if(!mot){mot=document.createElement('p');mot.id='sansdepot';mot.setAttribute('role','status');mot.style.cssText='max-width:30rem;margin:0;font-size:1rem;line-height:1.5';
       mot.textContent='Les images du jeu n’arrivent pas. Vérifie ta connexion : le jeu réessaie tout seul. Si ça dure, préviens ton professeur.';document.getElementById('charge').after(mot)}
     await new Promise(r=>setTimeout(r,3000))}
-  mot?.remove()}
+  mot?.remove();return D}

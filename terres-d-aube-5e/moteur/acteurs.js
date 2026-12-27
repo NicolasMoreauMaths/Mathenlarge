@@ -6,9 +6,12 @@ export const cap=(vx,vy)=>(Math.atan2(vx,-vy)/(Math.PI/4)+8)%8;
 const ecart=(a,b)=>((a-b)%8+12)%8-4;
 export class Troupe{
   constructor(){this.P=null;this.tex={}}
-  async preparer(){this.D=await fetch(depot('persos/persos.json')).then(r=>r.json());this.ombre=await T.Assets.load('images/effets/halo.webp');for(const n in this.D)for(const g of Object.values(this.D[n].gestes||{}))g.angles=Object.keys(g.images).map(Number)}
+  async preparer(D){this.D=D;this.ombre=await T.Assets.load('images/effets/halo.webp');for(const n in this.D)for(const g of Object.values(this.D[n].gestes||{}))g.angles=Object.keys(g.images).map(Number)}
   async planche(n){return this.tex[n]??=T.Assets.load(depot(`persos/${n}.webp`))}
-  async creer(n,{taille=1,fantome=0}={}){for(const g of Object.values(this.D[n].gestes))if(g.planche)g.tex=await this.planche(g.planche);return new Acteur(this,n,await this.planche(n),taille,fantome)}
+  // Demande d'un coup toutes les planches d'un lieu, au lieu de les attendre l'une après l'autre.
+  annoncer(L){for(const n of new Set(L)){const D=this.D[n];if(D)for(const p of[n,...Object.values(D.gestes).map(g=>g.planche)])if(p)this.planche(p).catch(()=>{})}}
+  // La peinture est retenue tout de suite : un autre lieu peut se préparer pendant que la planche arrive.
+  async creer(n,{taille=1,fantome=0}={}){const P=this.P;for(const g of Object.values(this.D[n].gestes))if(g.planche)g.tex=await this.planche(g.planche);return new Acteur({D:this.D,ombre:this.ombre,P},n,await this.planche(n),taille,fantome)}
 }
 export class Acteur{
   constructor(tr,n,tex,taille,fantome){this.tex=this.la=tex;this.P=tr.P;this.nom=n;this.D=tr.D[n];this.e=this.P.k/tr.D.points_par_metre*this.D.echelle*taille;this.m=this.P.image(tex,fantome);this.o=this.P.image(tr.ombre);this.o.zIndex=1;this.o.u.uTeinte.set([.02,.03,.12,.6]);this.larg=(this.D.large||.5)*taille;

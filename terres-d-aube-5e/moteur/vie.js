@@ -5,6 +5,8 @@ export class Vie{
   constructor(J,ep,D){this.J=J;this.ep=ep;this.D=D||{};this.gens={};this.passants=[];this.postes=[];this.betes=[];this.vols=[];this.fx=[];this.libres=[];this.parle=null;this.bulles=new Set()}
   get h(){return this.ep.heros}
   qui(n){return this.J.qui?.(n)||n}
+  // Tous ceux que ce lieu va montrer
+  static noms(D,qui=n=>n){return D?[...[...(D.gens||[]),...(D.betes||[])].flatMap(b=>[].concat(b.qui)).map(qui),...(D.vols||[]).map(v=>v.qui)]:[]}
   async poser(){const D=this.D,ep=this.ep,M=this.J.M,N=ep.nom;
     for(const g of D.gens||[]){const p=g.trajet?g.trajet[Math.floor(Math.random()*g.trajet.length)]:g.ou,a=await M.acteur(N,this.qui(g.qui),p[0],p[1],{taille:g.taille||1});a.d=g;a.rythme=g.rythme;a.dir=a.vise=g.dir??0;if(g.geste){a.repos=g.geste;a.jouer(g.geste)}if(g.id)this.gens[g.id]=a;
       if(g.cache){a.visible=false}

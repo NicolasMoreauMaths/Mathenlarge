@@ -1,8 +1,7 @@
 // Page d'essai : les nouveaux gestes, à part du jeu. Rien n'y est gardé, les records du joueur ne bougent pas.
 //   npm run essai   construit ./essai.html (jamais publié : le fichier est ignoré par git)
 
-import raw from "virtual:content";
-import { validateContent } from "../content/validate.ts";
+import content from "virtual:content";
 import { AudioEngine, followFocus } from "../engine/audio/audio-engine.ts";
 import { evaluate } from "../engine/math/expr.ts";
 import { itemsOf, solve, toEnv } from "../engine/math/solve.ts";
@@ -23,8 +22,6 @@ const NEW: Mechanic[] = ["rescue","hammer","curling","bridge","lap","pivot","lev
 /** Tempo au plus fort du jeu. */
 const FULL = 1.6;
 
-const { content } = validateContent(raw);
-if (!content) throw new Error("contenu invalide");
 const storage = new ProfileStorage(content, null), { profile } = storage.load();
 const audio = new AudioEngine(content.audio, { music_volume: profile.settings.music_volume, sfx_volume: profile.settings.sfx_volume, muted: false });
 followFocus(audio);
