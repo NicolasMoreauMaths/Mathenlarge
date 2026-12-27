@@ -23,4 +23,4 @@ for n in ("bistrot", "parisien", "loft", "cocon"):
     im = Image.new("RGBA", (x1 - x0 + 4, y1 - y0 + 4))
     for k in noms: im.alpha_composite(lis(k), (B[k][0] - x0, B[k][1] - y0))
     garde(pose(serre(im)), f"furniture-{n}")
-for n in ("plantes", "guirlande", "bibliotheque", "neon", "chat"): garde(pose(serre(lis(f"d-{n}") if n != "plantes" else (lambda i: i.crop((0, i.height // 2, i.width // 2, i.height)))(serre(lis("d-plantes"))))), f"item-{n}")
+for n in ("plantes", "guirlande", "bibliotheque", "neon", "chat", "bocal", "diplome"): garde(pose(serre(lis(f"d-{n}") if n != "plantes" else (lambda i: i.crop((0, i.height // 2, i.width // 2, i.height)))(serre(lis("d-plantes"))))), f"item-{n}")

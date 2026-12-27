@@ -75,6 +75,6 @@ export function sampleFacts(s: Scenario, shelf: Shelf, focus: Audit["focus"] = "
       ingredient_daily: perDay, ingredient_stock: perDay * 0.6, ingredient_pack: main.pack_size, pack_cost_before: main.pack_cost, pack_cost_now: s.cost_changes.length ? cost(mainId) : main.pack_cost * 1.2,
       wages: SAMPLE.wages, upgrade_cost: SAMPLE.cost, upgrade_daily: SAMPLE.daily, upgrade_customers_percent: SAMPLE.percent,
     },
-    names: { item_name: item.name, ingredient_name: main.name, pack_name: main.pack_name, ingredient_unit: main.unit, upgrade_name: "La terrasse" },
+    names: { item_name: item.name, ingredient_name: main.name, pack_name: main.pack_name, ingredient_unit: main.unit === "pièce" ? "pièces" : main.unit, upgrade_name: "La terrasse" },
   };
 }

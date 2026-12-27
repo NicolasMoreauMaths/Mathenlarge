@@ -6,6 +6,7 @@ type Props = Record<string, unknown> & { class?: string; on?: Partial<Record<key
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props | null = null, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props ?? {})) {
+    if (typeof v === "boolean" && k.startsWith("aria-")) { el.setAttribute(k, String(v)); continue; } // « aria-pressed » attend le mot true ou false
     if (v == null || v === false) continue;
     if (k === "on") for (const [type, f] of Object.entries(v as object)) el.addEventListener(type, f as EventListener);
     else el.setAttribute(k, v === true ? "" : String(v));

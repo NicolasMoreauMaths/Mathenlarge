@@ -22,6 +22,8 @@ export const Decisions = z.strictObject({
   buy_upgrades: z.array(Id),
   /** l'équipe : qui on engage, qui on forme, qui on laisse partir ce matin */
   hire: z.array(Id).default([]), train: z.array(Id).default([]), leave: z.array(Id).default([]),
+  /** les objets de décoration achetés ce matin */
+  buy_decor: z.array(Id).default([]),
   /** true : la gérante tient le café, le joueur n'est pas là */
   away: z.boolean().default(false),
 });
@@ -44,11 +46,13 @@ export const DayReport = z.strictObject({
   missing: counts,
   wasted: z.record(Id, z.strictObject({ quantity: Num, cost: Num })),
   revenue: Num, used_cost: Num, wasted_cost: Num, fixed_costs: Num, fine: Num,
+  /** les pourboires (un bonus de la déco), comptés dans le bénéfice */
+  tips: Num.default(0),
   /** les salaires, déjà comptés dans fixed_costs */
   wages: Num.default(0),
-  /** bénéfice = chiffre d'affaires − ingrédients utilisés − ingrédients jetés − coûts fixes − amende */
+  /** bénéfice = chiffre d'affaires + pourboires − ingrédients utilisés − ingrédients jetés − coûts fixes − amende */
   profit: Num,
-  /** dépenses du matin */
+  /** dépenses du matin ; upgrades_cost : travaux, formations et objets de décoration */
   orders_cost: Num, upgrades_cost: Num,
   satisfaction_percent: Share, waste_percent: Share, margin_rate_percent: Num,
   /** mode libre : ce que Tante Odette a ajouté dans la caisse vide */
@@ -84,6 +88,8 @@ export const RunState = z.strictObject({
   pending_audit: Filled.nullable(),
   audits: z.array(z.strictObject({ day: PosInt, audit_id: Id, alert: z.boolean(), right: z.boolean().nullable(), cash: Num })),
   staff: z.array(z.strictObject({ id: Id, level: PosInt })).default([]),
+  /** les objets de décoration installés, dont le bonus compte dans ce café : recopiés de la sauvegarde (cafe.items) à chaque ouverture, vides au kiosque */
+  decor: z.array(Id).default([]),
   automation: z.strictObject({ orders: z.boolean(), safety_percent: PosInt }).default({ orders: true, safety_percent: 110 }),
   /** les comptes de la gérante, à vérifier avant de lui rendre les clés */
   accounts: z.strictObject({ from: PosInt, to: PosInt, tries: NonNegInt }).nullable().default(null),
@@ -118,16 +124,26 @@ export const Profile = z.strictObject({
   audits_right_by_id: counts,
   /** les conseils du guide déjà donnés */
   seen: z.array(Id).default([]),
-  /** le kiosque du début est fini */
+  /** un kiosque a déjà été fini */
   prologue_done: z.boolean().default(false),
-  /** ce que le kiosque a rapporté : la caisse du prochain café commence avec */
+  /** avant que chaque café ait son kiosque : ce que le kiosque du début avait rapporté, pour la caisse du premier café choisi (0 dans une sauvegarde récente) */
   nest_egg: Num.default(0),
   best: z.record(Id, z.strictObject({ rank: Rank, net_profit: Num })),
 });
 export type Profile = z.infer<typeof Profile>;
 
-export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true), music: z.boolean().default(true), music_volume: Share.default(45), station: z.string().default("") });
+export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true), music: z.boolean().default(true), music_volume: Share.default(45), station: z.string().default(""), /** la vitesse choisie pour la journée animée : elle reste d'un jour à l'autre */ pace: z.union([z.literal(1), z.literal(2), z.literal(4)]).default(1) });
 export type Settings = z.infer<typeof Settings>;
 
-export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable(), /** les autres parties : les cafés du mode libre, et le scénario en cours s'il y en a un */ aside: z.array(RunState).default([]), cafe: Cafe.nullable().default(null) });
+export const Save = z.strictObject({
+  version: z.literal(1),
+  /** 2 : chaque café a son kiosque, plusieurs histoires en cours à la fois, objets de décoration payants. Une sauvegarde sans ce champ (1) est mise à jour au chargement. */
+  format: z.number().int().default(1),
+  profile: Profile, settings: Settings,
+  /** la partie ouverte */
+  run: RunState.nullable(),
+  /** les autres parties : pour chaque café, son histoire en cours (au kiosque ou au café) et son café du mode libre */
+  aside: z.array(RunState).default([]),
+  cafe: Cafe.nullable().default(null),
+});
 export type Save = z.infer<typeof Save>;

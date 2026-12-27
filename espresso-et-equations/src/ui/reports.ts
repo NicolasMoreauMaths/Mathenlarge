@@ -7,13 +7,16 @@ import { cafeOf, cafeToKeep } from "../engine/session.ts";
 import { threadsOf } from "../engine/story.ts";
 import { faceOf } from "./story.ts";
 import type { App } from "./app.ts";
+import { calcToggle, calculator } from "./calculator.ts";
 import { cashChart, revenueChart, salesChart } from "./charts.ts";
 import { count, eur, h, int, percent, pic, plural, portrait, price, signed, word } from "./dom.ts";
 
 export function eveningTicket(app: App): HTMLElement[] {
   const { engine, run, last: d } = app, name = (id: string) => engine.shelf.ingredients.get(id)!, term = (id: string, label: string) => word(id, label, app.term);
-  const line = (label: Node | string, value: number, sign: "" | "−", cls = "", detail = "") => h("div", { class: `line ${cls}` }, h("dt", null, label, detail && h("small", null, detail)), h("dd", null, sign + (sign ? "\u00a0" : "") + price(value)));
+  const line = (label: Node | string, value: number, sign: "" | "−" | "+", cls = "", detail = "") => h("div", { class: `line ${cls}` }, h("dt", null, label, detail && h("small", null, detail)), h("dd", null, sign + (sign ? "\u00a0" : "") + price(value)));
   const sold = Object.entries(d.items).filter(([, i]) => i.sold > 0).sort(([, a], [, b]) => b.sold - a.sold), missing = Object.entries(d.missing).sort(([, a], [, b]) => b - a), wasted = Object.entries(d.wasted);
+  // Les pourboires de la déco : un pourcentage des ventes, que l'élève peut recalculer avec les deux nombres du ticket
+  const tipRate = engine.effect(run, "tips_percent").reduce((a, b) => a + b, 0), tipNote = tipRate > 0 && Math.abs((d.revenue * tipRate) / 100 - d.tips) < 0.006 ? ` ${percent(tipRate)} de ${price(d.revenue)}` : "";
   const week = weekOf(engine, run, d.day), record = !!week?.done && (week.best == null || week.profit > week.best);
   const why = [
     d.rescue > 0 && { icon: "reputation", title: `Tante Odette a ajouté ${price(d.rescue)} dans la caisse`, text: "Ta caisse était vide. Tout le quartier en parle : ta réputation baisse." },
@@ -29,7 +32,7 @@ export function eveningTicket(app: App): HTMLElement[] {
     h("div", { class: "desk-scroll evening" }, h("article", { class: "ticket", "data-guide": "ticket" },
       h("header", null, h("h2", { tabindex: -1, "data-focus": true }, "Ticket du soir"), h("p", null, `${engine.openingDay(run, d.day).name}, jour ${d.day}`)),
       h("ul", { class: "ticket-items" }, sold.map(([id, i]) => h("li", null, pic(id), h("span", null, `${int(i.sold)} × ${price(i.price)}`), h("b", null, engine.shelf.recipes.get(id)!.name)))),
-      h("dl", null, line(plain ? "Les clients ont payé" : term("chiffre_affaires", "Chiffre d'affaires"), d.revenue, ""), line("Ingrédients utilisés", d.used_cost, "−"), d.wasted_cost > 0 && line("Ingrédients jetés", d.wasted_cost, "−", "loss"), d.fixed_costs > d.wages && line(term("cout_fixe", "Coûts fixes"), d.fixed_costs - d.wages, "−"), d.wages > 0 && line(term("salaire", "Salaires"), d.wages, "−"), d.fine > 0 && line("Amende", d.fine, "−", "loss"),
+      h("dl", null, line(plain ? "Les clients ont payé" : term("chiffre_affaires", "Chiffre d'affaires"), d.revenue, ""), d.tips > 0 && line(term("pourboire", "Pourboires"), d.tips, "+", "tips", tipNote), line("Ingrédients utilisés", d.used_cost, "−"), d.wasted_cost > 0 && line("Ingrédients jetés", d.wasted_cost, "−", "loss"), d.fixed_costs > d.wages && line(term("cout_fixe", "Coûts fixes"), d.fixed_costs - d.wages, "−"), d.wages > 0 && line(term("salaire", "Salaires"), d.wages, "−"), d.fine > 0 && line("Amende", d.fine, "−", "loss"),
         h("div", { class: `line total ${good ? "good" : "loss"}`, "data-guide": "profit" }, plain ? h("dt", null, d.profit < 0 ? "Tu as perdu" : "Tu as gagné") : h("dt", null, term("benefice", d.profit < 0 ? "Perte" : "Bénéfice"), " du jour"), h("dd", null, pic(good ? "benefice" : "perte"), signed(d.profit)))),
       h("ul", { class: "ticket-facts" }, h("li", null, pic("sourire"), h("b", null, percent(d.satisfaction_percent)), h("span", null, `${int(d.sold)} clients servis sur ${int(d.customers)}`)), app.revealed("reputation") && h("li", null, pic("reputation"), h("b", null, int(d.reputation)), h("span", null, term("reputation", "Réputation"), " ce soir")), h("li", null, pic("pieces"), h("b", null, eur(d.cash)), h("span", null, d.orders_cost + d.upgrades_cost > 0 ? `En caisse, après ${eur(d.orders_cost + d.upgrades_cost)} d'achats ce matin` : "En caisse")))),
       step && h("section", { class: `week reached${won ? " record" : ""}` }, pic(step.reward.icon), h("div", null, h("strong", null, won ? `Objectif atteint : ${goalText({ step, value: step.goal.value }).toLowerCase()}` : "Objectif pas encore atteint"), h("p", null, `${won ? "Demain" : "Tante Odette t'aide. Demain"} : ${step.reward.title.toLowerCase()} !`))),
@@ -40,8 +43,13 @@ export function eveningTicket(app: App): HTMLElement[] {
   ];
 }
 
+/** La calculatrice n'est proposée que si le calcul dépasse le calcul mental : c'est décidé question par question, dans audits.json */
+const mayCount = (app: App) => app.engine.content.audits.find((x) => x.id === app.audit.filled?.id)?.calculator ?? true;
+/** Ouverte, la calculatrice se pose sur la salle, à côté de la fiche : la question, les données et la case de réponse restent visibles */
+export const auditCalc = (app: App): HTMLElement | null => (app.phase === "audit" && app.audit.calc.open && !app.audit.result && mayCount(app) ? calculator(app.audit.calc, () => app.audio.play("click")) : null);
 export function auditSheet(app: App): HTMLElement[] {
-  const { filled: a, result, hint, typed, error } = app.audit; if (!a) return [];
+  const { filled: a, result, hint, typed, error, calc } = app.audit; if (!a) return [];
+  const allowed = mayCount(app), toggle = () => { app.audio.play(calc.open ? "open" : "close"); app.render(); if (calc.open) document.querySelector<HTMLElement>(".calc-screen")?.focus({ preventScroll: true }); };
   const submit = (e: Event) => { e.preventDefault(); const v = parseFrench(app.audit.typed); if (v == null) { app.audit.error = "Écris un nombre, par exemple 12,5."; app.audio.play("alert"); app.render(); document.getElementById("answer")?.focus(); } else { app.audit.error = ""; app.answer(v); } };
   const input = h("input", { id: "answer", type: "text", inputmode: "decimal", autocomplete: "off", enterkeyhint: "done", value: typed, "data-key": "answer", "aria-describedby": "audit-error", "aria-invalid": !!error, on: { input: (e: Event) => { app.audit.typed = (e.target as HTMLInputElement).value; } } });
   const reward = result && [result.reward.cash > 0 && `${signed(result.reward.cash)} en caisse`, result.reward.reputation > 0 && `+${int(result.reward.reputation)} de réputation`].filter(Boolean).join(" et ");
@@ -55,7 +63,10 @@ export function auditSheet(app: App): HTMLElement[] {
         !result.right && h("p", null, `Tu as répondu ${typed.trim()}. La bonne réponse : `, h("strong", null, `${a.answer.value.toLocaleString("fr-FR", { maximumFractionDigits: 6 })}\u00a0${a.answer.unit}`), "."), result.feedback && h("p", null, result.feedback),
         reward && h("p", { class: "reward" }, pic("pieces"), reward), h("ol", null, result.explanation.map((x) => h("li", null, x))))
         : h("form", { class: "answer", novalidate: true, on: { submit } }, h("label", { for: "answer" }, "Ta réponse"), h("div", null, input, h("span", null, a.answer.unit), h("button", { type: "submit", class: "btn vert" }, "Valider")), h("p", { id: "audit-error", class: "error", role: "alert" }, error),
-          hint ? h("p", { class: "hint" }, pic("ampoule"), a.hint) : h("button", { type: "button", class: "link", "data-key": "hint", on: { click: () => { app.audit.hint = true; app.render(); document.querySelector(".hint")?.scrollIntoView({ block: "nearest" }); } } }, "Un coup de pouce ?")))),
+          h("div", { class: "answer-tools" }, allowed ? calcToggle(calc, toggle)
+            : h("p", { class: "no-calc" }, "Pas de calculatrice ici : ce calcul se fait de tête, ou posé sur ton brouillon."),
+            !hint && h("button", { type: "button", class: "link", "data-key": "hint", on: { click: () => { app.audit.hint = true; app.render(); document.querySelector(".hint")?.scrollIntoView({ block: "nearest" }); } } }, "Un coup de pouce ?")),
+          hint && h("p", { class: "hint" }, pic("ampoule"), a.hint)))),
     result && h("footer", { class: "desk-foot" }, h("button", { type: "button", class: "btn vert", "data-key": "after-audit", on: { click: () => app.afterAudit() } }, app.run.status === "running" ? "Jour suivant" : LAST(app.run.status))),
   ].filter((x) => !!x);
 }

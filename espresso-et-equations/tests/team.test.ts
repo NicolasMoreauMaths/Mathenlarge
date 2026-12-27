@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { accountsOf, autoOrders, expect, morningDraft } from "../src/engine/automation.ts";
 import { team } from "../src/engine/dashboard.ts";
-import { cafeOf, changeAutomation, changeCafe, chooseInScene, delegate, playDay, startGame, submitAccounts, submitAudit } from "../src/engine/session.ts";
+import { cafeOf, changeAutomation, changeCafe, chooseInScene, delegate, playDay, openCafe, submitAccounts, submitAudit } from "../src/engine/session.ts";
 import { SAVE_KEY, loadGame, newSave, saveGame } from "../src/engine/storage.ts";
 import { canChoose, threadsOf } from "../src/engine/story.ts";
 import type { Decisions, RunState, Save } from "../src/schemas/index.ts";
@@ -50,7 +50,7 @@ test("commande automatique : assez pour les ventes prévues, moins la réserve, 
   assert.deepEqual(morningDraft(e, changeAutomation(e, save, { orders: false }).run!).orders, {});
 });
 test("déléguer : la gérante joue avec les mêmes règles, et rend les clés dès qu'une décision revient au joueur", () => {
-  let save: Save = startGame(engine, newSave(), "grand_cafe", "elise"); assert.throws(() => delegate(engine, save, 3));
+  let save: Save = openCafe(engine, newSave(), "grand_cafe", "elise"); assert.throws(() => delegate(engine, save, 3));
   save = { ...save, run: { ...save.run!, cash: 5000 } }; const first = { ...engine.defaultDecisions(save.run!), hire: ["elise"] }; save = playDay(engine, save, { ...first, orders: autoOrders(engine, save.run!, first) }).save;
   const calls = new Set<string>(); let guard = 0;
   while (save.run!.status === "running" && guard++ < 90) {
@@ -74,15 +74,15 @@ test("rencontres : dans chaque scénario, tous les chemins mènent chaque histoi
     near(engine.summarize(s).storyCash, s.story.reduce((t, x) => t + x.cash, 0));
   }
 });
-test("décoration : nom raccourci, choix inconnus remplacés, objets verrouillés refusés", () => {
+test("décoration : nom raccourci, choix inconnus remplacés, et un objet ne s'installe qu'une fois acheté", () => {
   let save = newSave(); assert.equal(cafeOf(engine, save).name, "Café Odette");
   save = changeCafe(engine, save, { name: "  Le   café des nombres premiers ", walls: "nuit", floor: "lave", items: ["guirlande", "chat", "dragon"] });
-  assert.deepEqual(save.cafe, { name: "Le café des nombre", floor: "parquet", walls: "nuit", counter: "bois", furniture: "bistrot", items: ["guirlande"] });
-  save = { ...save, profile: { ...save.profile, achievements: ["confident"] } }; assert.deepEqual(changeCafe(engine, save, { items: ["chat"] }).cafe!.items, ["chat"]); assert.equal(changeCafe(engine, save, { name: "   " }).cafe!.name, "Café Odette");
+  assert.deepEqual(save.cafe, { name: "Le café des nombre", floor: "parquet", walls: "nuit", counter: "bois", furniture: "bistrot", items: [], owned: [] });
+  save = { ...save, cafe: { ...save.cafe!, owned: ["chat"] } }; assert.deepEqual(changeCafe(engine, save, { items: ["chat", "neon"] }).cafe!.items, ["chat"]); assert.equal(changeCafe(engine, save, { name: "   " }).cafe!.name, "Café Odette");
 });
 test("les sauvegardes de la première version s'ouvrent encore, avec la partie en cours", () => {
   const box = new Map<string, string>(), store = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) };
-  const save = playDay(engine, startGame(engine, newSave(), "quartier", "vieux"), engine.defaultDecisions(engine.startRun("quartier", "vieux"))).save, old = JSON.parse(JSON.stringify(save));
+  const save = playDay(engine, openCafe(engine, newSave(), "quartier", "vieux"), engine.defaultDecisions(engine.startRun("quartier", "vieux"))).save, old = JSON.parse(JSON.stringify(save));
   delete old.cafe; delete old.run.staff; delete old.run.accounts; delete old.run.automation; delete old.run.story; for (const d of old.run.history) delete d.wages; for (const k of ["music", "music_volume", "station"]) delete old.settings[k];
   store.setItem(SAVE_KEY, JSON.stringify(old)); assert.deepEqual(loadGame(store, engine), save);
   saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.deepEqual(loadGame(store, engine).run!.staff, [], "une employée absente de ce scénario s'en va, et la partie continue");

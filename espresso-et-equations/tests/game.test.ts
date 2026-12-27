@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculate, parseFrench, round } from "../src/content/calc.ts";
 import { newProfile } from "../src/engine/progress.ts";
-import { playDay, startGame, submitAudit } from "../src/engine/session.ts";
+import { playDay, openCafe, submitAudit } from "../src/engine/session.ts";
 import { SAVE_KEY, loadGame, newSave, resetGame, saveGame } from "../src/engine/storage.ts";
 import type { Store } from "../src/engine/storage.ts";
 import { Save } from "../src/schemas/index.ts";
@@ -83,7 +83,7 @@ test("réponse tapée à la française", () => {
 
 /** Joue une partie entière par le fil du jeu, avec tous les audits justes */
 function finish(save: Save, scenario: string, seed: string) {
-  save = startGame(engine, save, scenario, seed);
+  save = openCafe(engine, save, scenario, seed);
   const names: string[] = [], plans: { [day: number]: ReturnType<typeof engine.defaultDecisions> } = {};
   playRun(engine, scenario, seed, bot("expert"), (before, _, d) => { plans[before.day] = d; });
   while (!save.run!.closed) {
@@ -97,7 +97,7 @@ test("succès : débloqués une seule fois, gardés quand on rejoue", () => {
   for (const id of ["premier_jour_rentable", "belle_serie", "cafe_du_quartier", "rang_s"]) assert.ok(one.names.includes(id), id);
   assert.equal(new Set(one.names).size, one.names.length);
   assert.deepEqual([one.save.profile.scenarios_finished, one.save.profile.best.quartier!.rank], [1, "S"]);
-  const again = startGame(engine, one.save, "quartier", "s2");
+  const again = openCafe(engine, one.save, "quartier", "s2");
   assert.deepEqual(again.profile, one.save.profile);
   assert.equal(again.run!.day, 1);
   const two = finish(one.save, "quartier", "s2");
@@ -106,7 +106,7 @@ test("succès : débloqués une seule fois, gardés quand on rejoue", () => {
 });
 
 test("une faillite ne compte ni comme partie finie ni comme record", () => {
-  let save = startGame(engine, newSave(), "quartier", "a");
+  let save = openCafe(engine, newSave(), "quartier", "a");
   while (!save.run!.closed) save = (save.run!.pending_audit ? submitAudit(engine, save, -1) : playDay(engine, save, { ...engine.defaultDecisions(save.run!), off_menu: [...engine.scenarioOf(save.run!).recipes] })).save;
   assert.equal(save.run!.status, "bankrupt");
   assert.deepEqual([save.profile.scenarios_finished, save.profile.best], [0, {}]);
@@ -115,7 +115,7 @@ test("une faillite ne compte ni comme partie finie ni comme record", () => {
 const memory = (initial?: string): Store & { data: Map<string, string> } => { const data = new Map(initial == null ? [] : [[SAVE_KEY, initial]]); return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) }; };
 test("sauvegarde : on reprend exactement où on en était, à tout moment", () => {
   const store = memory();
-  let save = startGame(engine, newSave(), "inflation", "z");
+  let save = openCafe(engine, newSave(), "inflation", "z");
   for (let i = 0; i < 25 && !save.run!.closed; i++) {
     assert.ok(saveGame(store, save));
     const back = loadGame(store, engine);

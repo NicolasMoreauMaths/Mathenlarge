@@ -40,10 +40,10 @@ export function nextDelivery(e: Engine, s: RunState): number { const { every_day
 /** Les hausses de prix prévues par le scénario qui commencent aujourd'hui */
 export const priceNews = (e: Engine, s: RunState) => e.scenarioOf(s).cost_changes.filter((c) => c.day === s.day);
 
-export type LedgerDay = { day: number; name: string; revenue: number; costs: number; profit: number; cash: number };
+export type LedgerDay = { day: number; name: string; /** ventes, pourboires compris */ revenue: number; tips: number; costs: number; profit: number; cash: number };
 /** Les comptes jour par jour, pour les courbes. Coûts : ingrédients utilisés ou jetés, coûts fixes et amende. */
 export const ledger = (e: Engine, s: RunState): LedgerDay[] =>
-  s.history.map((d) => ({ day: d.day, name: e.openingDay(s, d.day).name, revenue: d.revenue, costs: cents(d.used_cost + d.wasted_cost + d.fixed_costs + d.fine), profit: d.profit, cash: d.cash }));
+  s.history.map((d) => ({ day: d.day, name: e.openingDay(s, d.day).name, revenue: cents(d.revenue + d.tips), tips: d.tips, costs: cents(d.used_cost + d.wasted_cost + d.fixed_costs + d.fine), profit: d.profit, cash: d.cash }));
 /** Les ventes par article, de la plus grande à la plus petite */
 export function salesByItem(e: Engine, s: RunState): { recipe: Recipe; sold: number; share: number }[] {
   const { sales, sold } = e.summarize(s);

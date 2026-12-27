@@ -8,11 +8,14 @@ import type { App } from "./app.ts";
 import { change, eur, h, int, percent, pic, plural, portrait, price, signed, word } from "./dom.ts";
 import { step } from "./morning.ts";
 import { faceOf } from "./story.ts";
+import { calcToggle, calculator, newCalc } from "./calculator.ts";
 
 const EFFECTS: Record<Effect["type"], (v: number) => string> = {
   prep_time_percent: (v) => `${change(v)} de temps par commande`, capacity_percent: (v) => `${change(v)} de temps de service`, customers_percent: (v) => `${change(v)} de clients`, ingredient_cost_percent: (v) => `${change(v)} sur les ingrédients`,
   reputation_per_day: (v) => `+${int(v)} de réputation par jour`, energy_cost_percent: (v) => `${change(v)} d'énergie`, shelf_life_days: (v) => `+${plural(v, "jour")} de conservation`,
+  patience_minutes: (v) => `Les clients attendent ${int(v)}\u00a0min de plus`, tips_percent: (v) => `Pourboires : ${change(v)} de tes ventes`, audit_reward_percent: (v) => `${change(v)} sur les primes du comptable`,
 };
+export const effectText = (x: Effect) => EFFECTS[x.type](x.value);
 export const effectList = (list: readonly Effect[]) => list.map((x) => EFFECTS[x.type](x.value)).join(", ");
 const toggleIn = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -61,9 +64,9 @@ const SLIPS = {
 /** Ce que la gérante rapporte : un tableau, et un calcul à faire dessus. Une fois les comptes vérifiés, on voit chaque bénéfice. */
 export function managerReport(app: App, from: number, to: number, recall: keyof typeof RECALLS | null, close: () => void): HTMLElement {
   const { engine } = app, box = h("div", { class: "accounts" }), who = engine.content.staff.find((x) => x.automation === "manager")!, term = (id: string, label: string) => word(id, label, app.term);
-  let typed = "", note = "", verdict: "" | "good" | "loss" = "";
+  let typed = "", note = "", verdict: "" | "good" | "loss" = ""; const calc = newCalc();
   const draw = () => {
-    const { run } = app, a = accountsOf({ ...run, accounts: run.accounts ?? { from, to, tries: 0 } })!, n = a.days.length, asking = !!run.accounts, cells = ["Jour", "Clients servis", "Ventes", "Coûts", ...(asking ? [] : ["Bénéfice"])];
+    const { run } = app, a = accountsOf({ ...run, accounts: run.accounts ?? { from, to, tries: 0 } })!, n = a.days.length, asking = !!run.accounts, cells = ["Jour", "Clients servis", a.tips > 0 ? "Ventes et pourboires" : "Ventes", "Coûts", ...(asking ? [] : ["Bénéfice"])];
     const input = h("input", { id: "accounts-answer", type: "text", inputmode: "text", autocomplete: "off", enterkeyhint: "done", value: typed, "data-key": "accounts-answer", "aria-describedby": "accounts-note", on: { input: () => { typed = input.value; } } });
     const submit = (e: Event) => {
       e.preventDefault(); const v = parseFrench(typed); if (v == null) { note = "Écris un nombre, par exemple 85."; app.audio.play("alert"); draw(); return; }
@@ -73,9 +76,11 @@ export function managerReport(app: App, from: number, to: number, recall: keyof 
     box.replaceChildren(...[
       h("p", { class: "report-line" }, portrait(faceOf(who.id, recall === "low_cash" ? "calme" : "joie"), "auto-face"), h("span", null, `«\u00a0${[recall && RECALLS[recall], asking ? "Voici mes comptes : tu les vérifies avec moi ?" : !recall && "Voilà, tout est clair."].filter(Boolean).join(" ")}\u00a0»`)),
       h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, cells.map((x) => h("th", { scope: "col" }, x)))),
-        h("tbody", null, a.days.map((d) => h("tr", null, h("th", { scope: "row" }, `${d.day}`), h("td", null, `${int(d.sold)} / ${int(d.customers)}`), h("td", null, price(d.revenue)), h("td", null, price(d.revenue - d.profit)), !asking && h("td", { class: d.profit < 0 ? "no loss" : "yes" }, signed(d.profit))))),
+        h("tbody", null, a.days.map((d) => h("tr", null, h("th", { scope: "row" }, `${d.day}`), h("td", null, `${int(d.sold)} / ${int(d.customers)}`), h("td", null, price(d.revenue + d.tips)), h("td", null, price(d.revenue + d.tips - d.profit)), !asking && h("td", { class: d.profit < 0 ? "no loss" : "yes" }, signed(d.profit))))),
         n > 1 && h("tfoot", null, h("tr", null, h("th", { scope: "row" }, "Total"), h("td", null, ""), h("td", null, price(a.revenue)), h("td", null, price(a.costs)), !asking && h("td", null, signed(a.profit)))))),
-      asking ? h("form", { class: "answer", novalidate: true, on: { submit } }, ask, h("div", null, input, h("span", null, "€"), h("button", { type: "submit", class: "btn vert" }, "Vérifier")), h("p", { id: "accounts-note", class: "error", role: "alert" }, note))
+      asking ? h("form", { class: "answer", novalidate: true, on: { submit } }, ask, h("div", null, input, h("span", null, "€"), h("button", { type: "submit", class: "btn vert" }, "Vérifier")), h("p", { id: "accounts-note", class: "error", role: "alert" }, note),
+          // Une moyenne sur plusieurs jours, avec des centimes : la calculatrice est là aussi
+          h("div", { class: "answer-tools" }, calcToggle(calc, () => { app.audio.play(calc.open ? "open" : "close"); draw(); box.querySelector(".calc")?.scrollIntoView({ block: "nearest" }); })), calc.open && calculator(calc, () => app.audio.play("click")))
         : h("section", { class: `verdict ${verdict || (a.profit < 0 ? "loss" : "good")}`, role: "status" }, note && h("p", null, note),
           h("p", null, `${price(a.revenue)} − ${price(a.costs)} = ${signed(a.profit)}`, n > 1 && ` ; ${signed(a.profit)} ÷ ${n} ≈ ${signed(a.exact)}`, "."),
           a.before && h("p", { class: "compare" }, `${n > 1 ? `Sans toi, ${eur(a.average)} par jour en moyenne` : `Sans toi, ${eur(a.average)}`}. ${a.before.days > 1 ? `Les ${a.before.days} jours d'avant : ${eur(a.before.average)} par jour` : `La veille : ${eur(a.before.average)}`}.`)),

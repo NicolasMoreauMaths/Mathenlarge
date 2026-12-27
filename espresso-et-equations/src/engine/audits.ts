@@ -59,7 +59,7 @@ function facts(state: RunState, c: AuditContext, focus: Audit["focus"]): { facts
       ingredient_pack: ingredient.pack_size, pack_cost_before: ingredient.pack_cost, pack_cost_now: c.packCost(ingredient.id),
       wages: d.wages, upgrade_cost: wish?.cost ?? 0, upgrade_daily: wish?.daily_fixed_cost_delta ?? 0, upgrade_customers_percent: wish?.effect_value ?? 0,
     },
-    names: { item_name: c.shelf.recipes.get(recipeId)!.name, ingredient_name: ingredient.name, pack_name: ingredient.pack_name, ingredient_unit: ingredient.unit, upgrade_name: wish?.name ?? "" },
+    names: { item_name: c.shelf.recipes.get(recipeId)!.name, ingredient_name: ingredient.name, pack_name: ingredient.pack_name, ingredient_unit: ingredient.unit === "pièce" ? "pièces" : ingredient.unit, upgrade_name: wish?.name ?? "" },
   };
 }
 

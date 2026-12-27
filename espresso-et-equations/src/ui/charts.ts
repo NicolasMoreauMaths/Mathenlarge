@@ -56,9 +56,10 @@ export function cashChart(days: LedgerDay[], startingCash: number | null, overdr
     table(["Jour", "Caisse le soir"], labels.map((l, i) => [l.long, eur(values[i]!)])));
 }
 export function revenueChart(days: LedgerDay[], width: number): HTMLElement {
-  const series: Series[] = [{ name: "Chiffre d'affaires", color: "#6a9a5b", values: days.map((d) => d.revenue) }, { name: "Coûts", color: "#a83e22", values: days.map((d) => d.costs), dash: true }];
-  const plot = h("div", null, legend(series), lines(series, days.map((d) => ({ short: String(d.day), long: `Jour ${d.day}, ${d.name.toLowerCase()}` })), width, "Chiffre d'affaires et coûts de chaque journée"));
-  return figure("Ce qui rentre, ce qui sort", "Quand la ligne verte passe au-dessus, la journée est bénéficiaire", plot, table(["Jour", "CA", "Coûts", "Bénéfice"], days.map((d) => [`${d.day}. ${d.name}`, eur(d.revenue), eur(d.costs), eur(d.profit)])));
+  const income = days.some((d) => d.tips > 0) ? "Ventes et pourboires" : "Chiffre d'affaires";
+  const series: Series[] = [{ name: income, color: "#6a9a5b", values: days.map((d) => d.revenue) }, { name: "Coûts", color: "#a83e22", values: days.map((d) => d.costs), dash: true }];
+  const plot = h("div", null, legend(series), lines(series, days.map((d) => ({ short: String(d.day), long: `Jour ${d.day}, ${d.name.toLowerCase()}` })), width, `${income} et coûts de chaque journée`));
+  return figure("Ce qui rentre, ce qui sort", "Quand la ligne verte passe au-dessus, la journée est bénéficiaire", plot, table(["Jour", days.some((d) => d.tips > 0) ? "Ventes et pourboires" : "Ventes", "Coûts", "Bénéfice"], days.map((d) => [`${d.day}. ${d.name}`, eur(d.revenue), eur(d.costs), eur(d.profit)])));
 }
 export function salesChart(sales: { recipe: Recipe; sold: number; share: number }[]): HTMLElement {
   const top = Math.max(1, ...sales.map((x) => x.sold));

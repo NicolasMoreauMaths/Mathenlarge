@@ -1,6 +1,7 @@
 // Les conseils de la tante : une bulle près de ce qu'il faut regarder, un geste à la fois. Le texte est dans data/guide.json.
 import type { Content } from "../content/validate.ts";
 import type { Decisions, GuideStep, RunState, Save, Tab } from "../schemas/index.ts";
+import { guideFor } from "../engine/path.ts";
 import { eur, h, plural, portrait, rich } from "./dom.ts";
 
 export type Moment = GuideStep["moment"];
@@ -14,7 +15,8 @@ export function createGuide(content: Content, actions: GuideActions) {
   let current: GuideStep | null = null, scrolled = "", tried = false, kept: string[] = [];
   const { steps } = content.guide;
   const now = (s: GuideStep, c: Context) => (s.after ? c.fresh === s.after : !s.scenario_id || s.day === c.day);
-  const pending = (c: Context) => (c.save.settings.guide ? steps.filter((s) => (!s.scenario_id || s.scenario_id === c.run.scenario_id) && s.moment === c.moment && now(s, c) && !c.save.profile.seen.includes(s.id)) : []);
+  const mine = (c: Context) => guideFor(steps, content.scenarios.find((x) => x.id === c.run.scenario_id)!);
+  const pending = (c: Context) => (c.save.settings.guide ? mine(c).filter((s) => s.moment === c.moment && now(s, c) && !c.save.profile.seen.includes(s.id)) : []);
   const done = ({ until: u }: GuideStep, c: Context) => (u.type === "tab" ? c.tab === u.tab : u.type === "order" ? (c.draft.orders[u.ingredient_id] ?? 0) >= u.packs : u.type === "enough" ? c.enough(u.ingredient_id) : u.type === "price" ? (c.draft.prices[u.recipe_id] ?? 0) >= u.at_least : false);
   const where = (s: GuideStep) => (s.target === "ingredient" ? `[data-ingredient="${s.ingredient_id}"]` : s.target === "item" ? `[data-item="${s.recipe_id}"]` : `[data-guide="${s.target}"]`);
   const target = (s: GuideStep) => (s.target === "none" ? null : [...document.querySelectorAll<HTMLElement>(where(s))].filter((x, _, all) => all.length < 2 || x.offsetWidth > 0).at(-1) ?? null);

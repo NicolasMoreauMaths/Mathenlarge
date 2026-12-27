@@ -15,6 +15,8 @@ export const GuideStep = z.strictObject({
   day: PosInt.optional(),
   /** … ou le matin où cette étape du chemin vient d'être franchie */
   after: Id.optional(),
+  /** dans un kiosque qui reprend les conseils d'un autre (guide_from) : ce conseil prend la place de celui-là */
+  replaces: Id.optional(),
   /** le reste de l'écran attend : on avance en faisant le geste */
   lock: z.boolean().default(false),
   moment: z.enum(["morning", "evening", "audit"]),

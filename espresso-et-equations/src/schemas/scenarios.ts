@@ -49,8 +49,9 @@ export const Scenario = z.strictObject({
   mission: Text.max(200),
   notions: z.array(Text).min(1),
 
-  /** l'ouverture du jeu, jouée une fois avant tous les autres scénarios ; farewell : le dernier soir ({benefice} et {clients} sont remplacés) */
-  prologue: z.strictObject({ welcome: z.array(Line).min(1), welcome_last: Text.max(30), farewell: z.array(Line).min(1), farewell_last: Text.max(30) }).nullable().default(null),
+  /** un kiosque : le début de l'histoire du café `leads_to`, à jouer avant d'en recevoir les clés. farewell : le dernier soir ({benefice} et {clients} sont remplacés).
+      guide_from : ce kiosque reprend les conseils d'un autre kiosque, sauf ceux qu'il remplace (replaces, dans guide.json) */
+  prologue: z.strictObject({ leads_to: Id, guide_from: Id.optional(), welcome: z.array(Line).min(1), welcome_last: Text.max(30), farewell: z.array(Line).min(1), farewell_last: Text.max(30) }).nullable().default(null),
   /** le décor : la grande salle, ou le petit kiosque */
   place: z.enum(["salle", "kiosque"]).default("salle"),
   path: Path.nullable().default(null),
