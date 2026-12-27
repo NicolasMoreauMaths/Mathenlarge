@@ -10,7 +10,7 @@ function lister(dossier: string): string[] {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? lister(join(dossier, f.name)) : [join(dossier, f.name)]));
 }
 /** Chemin (depuis la racine du site) → fichier de données qui le demande */
-export function fichiersDemandes({ decors, effets, audio, dessins, reglages }: Contenu): Map<string, string> {
+export function fichiersDemandes({ decors, effets, audio, dessins, reglages, progression }: Contenu): Map<string, string> {
   const demandes = new Map<string, string>(), image = (chemin: string, par: string) => demandes.set(`${decors.dossier}/${chemin}.webp`, par);
   for (const s of decors.scenes) for (const p of decors.plans) image(`decors/${s.id}/${p.id}`, "decors.json");
   for (const m of reglages.parcours.massifs) image(`decors/${m.decor}/vignette`, "decors.json");
@@ -21,6 +21,8 @@ export function fichiersDemandes({ decors, effets, audio, dessins, reglages }: C
   for (const f of [decors.cartes.dos, ...decors.cartes.familles.map((x) => x.id)]) image(`cartes/${f}`, "decors.json");
   for (const f of Object.values(decors.table)) image(`table/${f}`, "decors.json");
   for (const f of effets.images) image(`effets/${f}`, "effets.json");
+  for (const t of progression.passeport.tampons) for (const taille of ["", "-grand"]) image(`tampons/jour-${t.id}${taille}`, "progression.json");
+  for (const p of progression.passeport.paliers) image(`tampons/palier-${p.id}`, "progression.json");
   for (const f of [...audio.bruitages.flatMap((b) => b.fichiers), ...audio.musiques.map((m) => m.fichier)]) demandes.set(`${audio.dossier}/${f}`, "audio.json");
   return demandes;
 }

@@ -11,6 +11,7 @@ import { deplacerAuClavier, deplacerCompagnon } from "./deplacer.ts";
 import { continuerEntrainement, lancerEntrainement, ouvrirEntrainement, repondreEntrainement } from "./entrainement.ts";
 import { direAstuce, donnerIndice, echangerSelection, jouerSelection, majApercu, majEquipe, toucherCarte, trierMain } from "./etape.ts";
 import { $, fermer, fermerFiche, vise } from "./page.ts";
+import { ouvrirPasseport } from "./passeport.ts";
 import { acheterFiche, afficherRefuge, appliquerOutil, entrerRefuge, ouvrirChoixCarte, recruter, relancer, repondre, viser } from "./refuge.ts";
 import { profil, sauver, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
@@ -52,6 +53,10 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   "choisir-paquet": choixPreparation("depart"),
   "lancer": lancer,
   "lancer-defi": lancerDefi,
+  // passeport des refuges
+  "passeport": () => { son("fenetre"); ouvrirPasseport(); },
+  "passeport-mois": (b) => { son("fenetre"); ouvrirPasseport(nombre(b, "n"), true); },
+  "passeport-defi": () => { son("clic"); ouvrirDefi(); },
   // entraînement
   "entrainement": () => { passerTuto(); son("clic"); ouvrirEntrainement(); },
   "entr-classe": (b) => { profil.classe = b.dataset.id || null; suivreClasse(); sauverProfil(); son("clic"); ouvrirEntrainement(); majTitre(); },
@@ -194,7 +199,7 @@ export function installerCommandes(): void {
   const boutons: Record<string, () => void> = {
     btnJouer: jouerSelection, btnEchanger: echangerSelection, btnIndice: donnerIndice, btnDefi: ouvrirDefi, btnEntr: () => ACTIONS["entrainement"]!($("btnEntr")), titreRang: () => ACTIONS["progres"]!($("titreRang")),
     btnPioche: () => ACTIONS["paquet"]!($("btnPioche")), btnLoupe: basculerLoupe, marque: () => ACTIONS["parcours"]!($("marque")), btnCarnet: () => ACTIONS["carnet"]!($("btnCarnet")), btnSon: basculerSon, btnMenu: ouvrirMenu,
-    btnNouvelle: nouvelle, btnReprendre: reprendre, btnRegles: () => ouvrirTuto(false),
+    btnNouvelle: nouvelle, btnReprendre: reprendre, btnRegles: () => ouvrirTuto(false), btnPasseport: () => ACTIONS["passeport"]!($("btnPasseport")),
   };
   for (const [id, f] of Object.entries(boutons)) $(id).addEventListener("click", () => { f(); });
 }

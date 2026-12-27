@@ -23,11 +23,11 @@ import type { ArbreTextes, Contenu, ContenuBrut, Probleme, Rapport } from "./typ
 const TIRAGES = 400;
 /** Bruitages et icônes que l'interface appelle par leur nom */
 export const BRUITAGES = ["select", "deselect", "clic", "pose", "base", "carte", "coef", "fois", "neutre", "total", "gros", "victoire", "sommet", "defaite", "piece", "achat", "echange", "erreur", "indice", "bonne", "mauvaise", "debloque", "rival",
-  "melange", "fenetre", "refuge", "envol", "choc", "pas", "montee", "drapeau"];
+  "melange", "fenetre", "refuge", "envol", "choc", "pas", "montee", "drapeau", "tampon"];
 /** Effets que l'interface appelle par leur nom */
-export const GERBES = ["gain_pts", "gain_coef", "gain_fois", "gain_pieces", "arrivee_pts", "arrivee_coef", "arrivee_fois", "arrivee_jauge", "encordee", "total", "total_gros", "duel", "sommet"];
+export const GERBES = ["gain_pts", "gain_coef", "gain_fois", "gain_pieces", "arrivee_pts", "arrivee_coef", "arrivee_fois", "arrivee_jauge", "encordee", "total", "total_gros", "duel", "sommet", "tampon"];
 export const COMETES = ["pts", "coef", "fois", "corde", "jauge", "jauge_gros"];
-export const ICONES = ["piece", "carnet", "son", "muet", "menu", "paquet", "loupe", "corde", "echange", "fleche", "de", "fiche", "sommet", "drapeau", "indice", "question", "calendrier", "cadenas", "etoile", "trophee", "boussole", "duel"];
+export const ICONES = ["piece", "carnet", "son", "muet", "menu", "paquet", "loupe", "corde", "echange", "fleche", "de", "fiche", "sommet", "drapeau", "indice", "question", "calendrier", "cadenas", "etoile", "trophee", "boussole", "duel", "tampon", "retour"];
 
 /* Ce que le moteur fournit aux formules, selon l'endroit (voir LISEZMOI.md) */
 const NOMBRES = ["est", "rang_dans"];
@@ -222,6 +222,13 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     categorie("progression.json", s.id, s.categorie); verifTexte(s.desc, GLOBALES, "progression.json", s.id);
     verifFormule(s.si, [...GLOBALES, "profil", ...(s.quand ? EVENEMENTS[s.quand]! : [])], "progression.json", s.id);
   }
+  const { tampons, paliers } = progression.passeport;
+  unique("progression.json", tampons); unique("progression.json", paliers);
+  tampons.forEach((x, i) => {
+    if (i && x.etapes <= tampons[i - 1]!.etapes) erreur("progression.json", `passeport.${x.id}`, "les tampons vont du plus facile au plus difficile");
+    if (x.etapes > objectifs.length) erreur("progression.json", `passeport.${x.id}`, `le défi du jour n'a que ${objectifs.length} étapes`);
+  });
+  for (const p of paliers) if (!succes.some((s) => s.id === p.id)) erreur("progression.json", `passeport.${p.id}`, "il faut un succès du même nom : c'est lui qui donne le nom, l'explication et l'XP du tampon spécial");
   rangs.forEach((r, i) => { if (i ? r.xp <= rangs[i - 1]!.xp : r.xp !== 0) erreur("progression.json", r.nom, "les rangs commencent à 0 et montent"); });
   etoiles.forEach((e, i) => { if (i && e.etoiles >= etoiles[i - 1]!.etoiles) erreur("progression.json", "etoiles", "les étoiles vont de la plus exigeante à la plus facile"); });
 

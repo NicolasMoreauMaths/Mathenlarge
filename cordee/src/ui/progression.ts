@@ -1,6 +1,7 @@
 // Altitude, quêtes du jour, succès, étoiles : ce qui dure d'une partie à l'autre.
 import { D, E, M, R, t, tt, typo } from "./contexte.ts";
 import { annoncer, resumePaquets } from "./animations.ts";
+import { passeport } from "./passeport.ts";
 import { profil, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
 import { crediterSucces, surLeSite } from "./site.ts";
@@ -83,7 +84,7 @@ export function evenement(ev: Evenement) {
 /* ── Succès ── */
 function resumeSucces(): ResumeSucces {
   const paquets = resumePaquets(), notes = M.NOTIONS.map((n) => { const s = profil.notions[n.id]; return s ? M.etoilesNotion(s.vues, s.justes) : 0; });
-  const total = (l: number[]) => l.reduce((s, x) => s + x, 0), gagnes = Object.keys(profil.succes).map((k) => k.split("|"));
+  const total = (l: number[]) => l.reduce((s, x) => s + x, 0), gagnes = Object.keys(profil.succes).map((k) => k.split("|")), defis = passeport();
   return {
     types: M.VRAIES_CORDEES.filter((c) => profil.combos[c]).length, cordees: total(Object.values(profil.combos)), parfaites: profil.parfaites || 0,
     rivaux: Object.keys(profil.rivaux), victoires: profil.record.victoires || 0, niveaux_gagnes: gagnes.map((g) => g[1]!),
@@ -92,11 +93,18 @@ function resumeSucces(): ResumeSucces {
     recrues: profil.recrutes, raretes: profil.recrutes.flatMap((id) => M.COMPAGNONS[id]?.rarete ?? []), meteos: profil.meteos.length,
     paquets: M.contenu.paquets.filter((x) => M.paquetDebloque(x.id, paquets)).length,
     quetes: profil.nbQuetes || 0, trios: profil.trios || 0, serie: serieEnCours(),
-    defis: Object.values(profil.jour).filter((j) => j.etapes >= 1).length, rang: M.rangDe(profil.xp).index,
+    defis: defis.tampons.length, semaines_defi: defis.semaines, mois_defi: defis.mois, sommets_defi: defis.sommets, rang: M.rangDe(profil.xp).index,
   };
 }
 function verifierSucces(ev: Evenement, delai: number): void {
-  const neufs = M.nouveauxSucces(resumeSucces(), ev, profil.trophees);
+  donnerSucces(M.nouveauxSucces(resumeSucces(), ev, profil.trophees), delai);
+}
+/** Au lancement : les tampons spéciaux mérités par des défis d'avant le passeport donnent tout de suite leur succès */
+export function rattraperPasseport(): void {
+  const { paliers } = passeport();
+  donnerSucces(M.PALIERS.map((p) => p.id).filter((id) => paliers[id] && !profil.trophees[id]), R.delais.quete);
+}
+function donnerSucces(neufs: string[], delai: number): void {
   if (!neufs.length) return;
   neufs.forEach((id, k) => {
     profil.trophees[id] = jourCle();

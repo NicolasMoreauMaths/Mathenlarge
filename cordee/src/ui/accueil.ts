@@ -7,6 +7,7 @@ import { htmlCarte } from "./briques.ts";
 import { PETIT, montrerMontagne, montrerTable, peupler } from "./montagne.ts";
 import { eventail } from "./parcours.ts";
 import { $, fermer, ouvrir, vue } from "./page.ts";
+import { htmlBoutonPasseport, passeport } from "./passeport.ts";
 import { htmlChoixClasse, htmlQuetes, htmlRang, nomClasse } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
 import { oublierPartie, partieGardee, profil, sauverProfil } from "./sauvegarde.ts";
@@ -35,7 +36,8 @@ export function majTitre(): void {
   if (s) $("reprendreInfo").textContent = t("accueil.reprendre_info", { lieu: texteEtape(s.etape), niveau: M.DIFFICULTES[s.difficulte]!.nom, pieces: s.pieces });
   $("btnNouvelle").className = s ? "btn second" : "btn";
   const double = (icone: string, texte: string, info: string) => `<span>${D.icone(icone)} ${texte}</span><small>${info}</small>`;
-  $("btnDefi").innerHTML = double("calendrier", t("accueil.defi"), jour ? t("accueil.defi_fait", jour) : t("accueil.defi_info"));
+  $("btnDefi").innerHTML = double("calendrier", t("accueil.defi"), jour ? t(tamponne() ? "accueil.defi_tamponne" : "accueil.defi_fait", jour) : t("accueil.defi_info"));
+  $("btnPasseport").innerHTML = htmlBoutonPasseport();
   $("btnEntr").innerHTML = double("question", t("commun.entrainement_titre"), profil.classe ? t("accueil.entrainement_classe", { questions, classe: nomClasse(profil.classe) }) : t("accueil.entrainement_info", { questions }));
   $("titreRang").innerHTML = htmlRang();
   $("quetes").innerHTML = htmlQuetes();
@@ -122,12 +124,13 @@ export function nouvelle(): void { if (profil.tuto) ouvrirNouvelle(); else ouvri
 export function passerTuto(): void { if (!profil.tuto) { profil.tuto = true; sauverProfil(); } }
 
 /* ── Défi du jour ── */
+function tamponne(): boolean { return !!passeport().parJour[M.codeDuJour().slice(R.defiDuJour.prefixe.length)]; }
 function dateDuJour(): string { try { return new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); } catch { return ""; } }
 export function ouvrirDefi(): void {
   passerTuto();
   const deja = profil.jour[M.codeDuJour()];
   ouvrir(`<div class="sur-titre">${dateDuJour()}</div><h2>${D.icone("calendrier")} ${t("defi.titre")}</h2><p>${tt("defi.texte", { niveau: M.DIFFICULTES[R.defiDuJour.difficulte]!.nom })}</p>` +
-    (deja ? `<div class="encart sac">${t("defi.deja", { n: deja.etapes })}</div>` : "") + htmlRemplace(partieGardee()) + htmlPied("lancer-defi", t("defi.relever")));
+    `<p>${tt(tamponne() ? "defi.tampon_fait" : "defi.tampon")}</p>` + (deja ? `<div class="encart sac">${t("defi.deja", { n: deja.etapes })}</div>` : "") + htmlRemplace(partieGardee()) + htmlPied("lancer-defi", t("defi.relever")));
 }
 export function lancerDefi(): void {
   fermer();

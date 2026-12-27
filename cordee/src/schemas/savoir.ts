@@ -1,6 +1,6 @@
 // Questions du gardien, programme scolaire, progression (succès, quêtes, rangs).
 import { z } from "zod";
-import { EntierNaturel, EntierPositif, Formule, Id, Part, Texte, TexteATrous } from "./commun.ts";
+import { Couleur, EntierNaturel, EntierPositif, Formule, Id, Part, Texte, TexteATrous } from "./commun.ts";
 
 export const Question = z.strictObject({
   id: Id, notion: Texte, massif: EntierNaturel.describe("massif où la notion arrive, si aucune classe n'est choisie (0 : le premier)"),
@@ -42,6 +42,17 @@ export const Progression = z.strictObject({
     ])).min(1),
   }),
   categoriesSucces: z.array(z.strictObject({ id: Id, nom: Texte, icone: Id })),
+  passeport: z.strictObject({
+    tampons: z.array(z.strictObject({
+      id: Id.describe("aussi le nom des images : images/tampons/jour-<id>.webp et jour-<id>-grand.webp"), etapes: EntierPositif.describe("étapes du défi du jour à franchir pour mériter ce tampon"),
+      nom: Texte, encre: Couleur.describe("celle de l'image : le numéro du jour est écrit de la même couleur"),
+    })).min(1).describe("du plus facile au plus difficile ; le premier dit à partir de combien d'étapes un défi du jour est réussi"),
+    paliers: z.array(z.strictObject({
+      id: Id.describe("le succès du même nom (plus bas) ; aussi le nom de l'image : images/tampons/palier-<id>.webp"),
+      mesure: z.enum(["tampons", "semaines", "mois", "sommets"]).describe("ce que l'on compte : tampons en tout, semaines complètes (lundi à dimanche), mois complets, défis gravis jusqu'au dernier tampon"),
+      cible: EntierPositif,
+    })).describe("les tampons spéciaux"),
+  }).describe("le passeport des refuges : un tampon par défi du jour réussi"),
   succes: z.array(z.strictObject({ id: Id, xpSite: EntierPositif.describe("XP gagnée sur Mathenlarge, une seule fois (xp-ateliers.js)"), categorie: Id, nom: Texte, desc: TexteATrous, quand: Evenement.optional(), si: Formule })),
 });
 export type Progression = z.infer<typeof Progression>;

@@ -58,4 +58,6 @@ export type ResumeSucces = {
   types: number; cordees: number; parfaites: number; rivaux: string[]; victoires: number; niveaux_gagnes: string[]; etape_max: number; paquets_gagnes: number;
   pieces: number; bonnes: number; etoiles_max: number; notions_etoilees: number; recrues: string[]; raretes: string[]; meteos: number; paquets: number;
   quetes: number; trios: number; serie: number; defis: number; rang: number;
+  /** le passeport des défis du jour : semaines complètes, mois complets, défis gravis jusqu'en haut */
+  semaines_defi: number; mois_defi: number; sommets_defi: number;
 };

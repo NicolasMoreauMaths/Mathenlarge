@@ -88,7 +88,7 @@ export function ouvrirMenu(): void {
     option(t("menu.vitesse"), "vitesse", !!profil.vite) + option(t("menu.guide"), "guide", profil.guide) + option(t("menu.definitions"), "definitions", !!profil.definitions) +
     (enJeu && cartesAnnotees() ? `<div class="encart legende">${t("jeu.reperes")}</div>` : "") +
     (run ? `<div class="encart sac">${htmlSac(run)}${run.classe ? " · " + nomClasse(run.classe) : ""}<br>${run.defi ? t("menu.defi") : `${t("menu.code", { code: run.code })}<br><small>${tt("menu.code_aide")}</small>`}</div>` : "") +
-    `<div class="fenetre-pied colonne">${b("regles", t("menu.regles"))}${run ? b("titre", t("menu.titre_garder")) + b("abandonner", t("menu.abandonner"), "fantome") : ""}` +
+    `<div class="fenetre-pied colonne">${b("passeport", `${D.icone("tampon")} ${t("passeport.titre")}`)}${b("regles", t("menu.regles"))}${run ? b("titre", t("menu.titre_garder")) + b("abandonner", t("menu.abandonner"), "fantome") : ""}` +
     `<button class="lien" type="button" data-action="credits">${t("credits.titre")}</button></div>`, { garde: true });
 }
 export function changerVolume(quoi: Reglage, n: number): void {

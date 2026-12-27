@@ -41,6 +41,7 @@ export const Reglages = z.strictObject({
     duel: z.strictObject({ duree: Ms, choc: Ms }).describe("l'entrée du rival"),
    
     annonce: Ms, annonceSortie: Ms, annoncesMax: EntierPositif, flottant: Ms, depart: z.strictObject({ attente: Ms, entre: Ms, duree: Ms }).describe("ce que l'équipe apporte au début d'une étape"), glisse: Ms, confettis: Ms,
+    tampon: z.strictObject({ attente: Ms, frappe: Ms.describe("du haut de sa course jusqu'au papier"), entre: Ms.describe("avant un tampon spécial, s'il y en a un") }).describe("le gardien tamponne le passeport après un défi du jour"),
   }),
   touches: z.strictObject({ echanger: Touche, indice: Touche, loupe: Touche }).describe("raccourcis du clavier (1 à 9 et Entrée sont fixes)"),
   accueil: z.strictObject({ cartes: z.array(EntierPositif).min(1), compagnons: EntierPositif, eventail: EntierPositif.describe("largeur, en pixels, des éventails de cartes qui présentent les paquets") }).describe("décor de l'écran titre"),
