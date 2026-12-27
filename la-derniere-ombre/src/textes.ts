@@ -27,7 +27,7 @@ export const sms = {
   couloir: [L("Tu es dehors ? Le gardien cachait la clé du local électrique dans un casier."), L("Il a laissé trois papiers dans le couloir pour s'en souvenir. Trouve-les.")],
   silhouette: [M("Il y a quelqu'un au bout du couloir."), L("Il n'y a personne d'autre que toi dans le collège.")],
   cle: [L("Tu as la clé ! Le local électrique est au fond du couloir, à droite.")],
-  local: [L("Un disjoncteur, c'est un gros interrupteur de sécurité. Chacun laisse passer un certain courant, en ampères (A).")],
+  local: [L("Un disjoncteur, c'est un gros interrupteur de sécurité. Chacun laisse passer un certain courant, en ampères (A)."), L("Pas assez de courant, rien ne s'allume. Trop, tout saute. Le total qu'il faut est affiché en haut du tableau.")],
   hall: [M("La lumière est revenue. Elle était là, juste devant moi."), L("Avance. Dans le hall, les salles s'ouvrent quand ça sonne."), L("Le carnet du gardien est à l'accueil. Lis-le.")],
   labo: [L("Le labo de SVT s'est ouvert. Il y a une lampe spéciale dans la vitrine, au-dessus de l'évier.")],
   oscar: [M("Le squelette a bougé."), L("Les squelettes ne bougent pas.")],
@@ -98,7 +98,7 @@ export function papier(n: NomPapier, T: Tirage): Papier {
     case "vitrine": return { titre: "Étiquette de la vitrine", html: `<p>La vitrine s'ouvre avec <b>exactement ${T.bidons.cible} kg</b> d'eau sur la balance.</p><p>Un bidon de ${T.bidons.grand} litres, un bidon de ${T.bidons.petit} litres. 1 litre d'eau pèse 1 kg, et la balance ne compte pas le poids des bidons.</p>`, genre: "machine" };
     case "registre": return { titre: "Registre d'appel, 1987", html: `<p>Classe de 3e B</p><p class="gros">Élèves inscrits : ${T.message.inscrits}</p><p>Photo de classe : ceux qui manquent sont notés absents.</p><p class="gratte">Il y a toujours quelqu'un qui ne répond pas à l'appel.</p>`, genre: "feuille-vieille" };
     case "photo": return { titre: "Photo de classe, 3e B, 1987", html: `<img id="img-photo" alt="Photo de classe en noir et blanc : trois rangées de ${T.message.rangs[0]}, ${T.message.rangs[1]} et ${T.message.rangs[2]} élèves"><p>Sur le mur, derrière la classe, il y a une ombre de trop.</p>`, genre: "photo" };
-    case "mur": return { titre: "Le mur du CDI", html: `<p class="gros code">${decaler(MESSAGE, T.message.absents)}</p><p>Recule chaque lettre du nombre d'absents.<br>(Exemple : si on recule de 2, C devient A.)</p>`, genre: "violet" };
+    case "mur": return { titre: "Le mur du CDI", html: `<p class="gros code">${decaler(MESSAGE, T.message.absents)}</p><p>Recule chaque lettre du nombre d'absents.<br>(Exemple : si on recule de 2, C devient A. Avant A, on repart de Z.)</p>`, genre: "violet" };
     default: return { titre: `Dessin trouvé ${LIEUX[n]}`, html: `<p class="gros">${calcul(T.sortie.calculs[n])}</p>`, genre: "violet" };
   }
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as E from "../src/colle/enigmes.ts";
 import { DEPARTS_SOLEIL, premier } from "../src/colle/enigmes.ts";
 import { agitation, bruitDe, cibles } from "../src/colle/reflexes.ts";
-import { aides, annonce, bilan, CACHETTES, indices, lignes, objectifs, papier, phrase, ratees, recouvert, VUS } from "../src/colle/textes.ts";
+import { aides, annonce, bilan, CACHETTES, indices, lignes, objectifs, papier, phrase, pourquoiVu, rateeTrousse, ratees, recouvert, regle, VUS } from "../src/colle/textes.ts";
 import type { NomPapier } from "../src/colle/textes.ts";
 
 const hasard = (g: number) => () => (g = (g * 16807) % 2147483647) / 2147483647, N = 200, tous = Array.from({ length: N }, (_, i) => E.tirer(hasard(i * 7919 + 11))), CACHES: E.NomCache[] = [1, 2, 3];
@@ -56,4 +56,13 @@ test("1, 2, 3, soleil : on peut toujours avancer entre deux nombres premiers, et
 test("les réflexes : une main qui tient son téléphone ne s'entend pas, une main qui bouge s'entend", () => {
   assert.equal(bruitDe(agitation(4, .25), .3), 0); assert.ok(bruitDe(agitation(60, 2), .3) > 1); assert.ok(bruitDe(agitation(25, 1), 1.4) < bruitDe(agitation(25, 1), .3), "en bus, il est moins sévère");
   for (const doigt of [true, false]) for (let i = 0; i < 200; i++) { const l = cibles(Math.random, { titre: "", genre: "suite", n: 5, temps: 1 }, doigt); assert.equal(new Set(l.map((c) => c.lettre)).size, 5); for (const c of l) assert.ok(c.x >= .2 && c.x <= .8 && c.y >= .3 && c.y <= .75); assert.ok(!l.some((c) => "ZQSDW".includes(c.lettre)), "jamais une touche pour marcher"); }
+});
+
+test("quand il trouve l'élève : le tableau dit ce qui s'est passé et l'erreur probable, jamais la règle", () => {
+  const D: E.Suite = { g: "double", a: 2, seuil: 100 }, G: E.Suite = { g: "grandit", a: 3, seuil: 100 }, M: E.Suite = { g: "moins", a: 60, pas: 9, seuil: 0 };
+  for (const s of [D, G, M]) for (let p = 1; p < 20; p++) for (const [r, c] of [["pres", 1], ["loin", -1], ["souffle", 2]] as const) { const t = pourquoiVu(r, s, p, c); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); assert.equal(t.includes("Ta prévision était juste"), p === E.arrivee(s)); }
+  assert.match(pourquoiVu("loin", D, E.piege(D)!, -1), /ajouté le même nombre/); assert.match(pourquoiVu("pres", G, E.piege(G)!, 1), /doublé/); assert.match(pourquoiVu("souffle", M, E.arrivee(M) - 1, 3), /dernier nombre/);
+});
+test("les trousses : ouvrir trop tôt est dit autrement que rater une déduction", () => {
+  const p1 = { g: [0, 1, 2], d: [3, 4, 5], r: -1 as const }; assert.match(rateeTrousse([p1], 7), /trousse 8 n'était pas la bonne/); assert.match(rateeTrousse([p1], 1), /3 trousses pouvaient/); assert.match(rateeTrousse([], 1), /Sans pesée, 9/);
 });

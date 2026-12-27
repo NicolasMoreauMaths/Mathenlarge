@@ -26,7 +26,7 @@ export class Capteur {
 }
 
 const LETTRES = ["E", "R", "T", "F", "G", "C", "V", "B", "N", "H", "Y"] as const;
-export interface Defi { titre: string; /** « suite » : une cible après l'autre. « marteler » : la même, très vite. */ genre: "suite" | "marteler"; n: number; /** Le temps de chaque cible, ou de tout le martèlement. */ temps: number }
+export interface Defi { titre: string; /** « suite » : une cible après l'autre. « marteler » : la même, très vite. */ genre: "suite" | "marteler"; n: number; /** Le temps de chaque cible, ou de tout le martèlement. */ temps: number; /** Le geste à faire, écrit sous le titre. */ geste?: string }
 export interface Cible { lettre: string; x: number; y: number }
 /** Les cibles : jamais deux fois la même lettre de suite, et toujours loin des bords et de la précédente. */
 export function cibles(h: () => number, d: Defi, doigt: boolean): Cible[] {
@@ -40,7 +40,7 @@ export class Reflexe {
   actif = false; private z: HTMLElement; private d!: Defi; private l: Cible[] = []; private i = 0; private coups = 0; private t = 0; private fin: ((ok: boolean) => void) | null = null; private ronds: HTMLButtonElement[] = []; quand: { bon?: (i: number) => void; faux?: () => void } = {};
   constructor(z: HTMLElement) { this.z = z; }
   lancer(d: Defi, doigt: boolean, fin: (ok: boolean) => void): void {
-    this.d = d; this.fin = fin; this.i = this.coups = 0; this.t = d.temps * 1.25; this.actif = true; this.l = cibles(Math.random, d, doigt); this.z.className = doigt ? "doigt" : "clavier"; const p = document.createElement("p"); p.textContent = d.titre; this.ronds = this.l.map((c, i) => { const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.style.left = `${c.x * 100}%`; b.style.top = `${c.y * 100}%`; b.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="fond" cx="60" cy="60" r="50"/><circle class="tour" cx="60" cy="60" r="50" pathLength="1"/></svg><b>${doigt ? "" : c.lettre}</b>`; b.setAttribute("aria-label", doigt ? "Touche ici" : `Touche ${c.lettre}`); b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (i === this.i) this.bon(); }); return b; });
+    this.d = d; this.fin = fin; this.i = this.coups = 0; this.t = d.temps * 1.25; this.actif = true; this.l = cibles(Math.random, d, doigt); this.z.className = doigt ? "doigt" : "clavier"; const p = document.createElement("p"); p.textContent = d.titre; if (d.geste) { const g = document.createElement("small"); g.textContent = d.geste; p.append(g); } this.ronds = this.l.map((c, i) => { const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.style.left = `${c.x * 100}%`; b.style.top = `${c.y * 100}%`; b.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="fond" cx="60" cy="60" r="50"/><circle class="tour" cx="60" cy="60" r="50" pathLength="1"/></svg><b>${doigt ? "" : c.lettre}</b>`; b.setAttribute("aria-label", doigt ? "Touche ici" : `Touche ${c.lettre}`); b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (i === this.i) this.bon(); }); return b; });
     this.z.replaceChildren(p, ...this.ronds); this.z.hidden = false; this.peindre();
   }
   /** Une lettre au clavier. Une autre touche fait perdre un peu de temps, rien de plus. */

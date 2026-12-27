@@ -7,7 +7,7 @@ import type { P2 } from "./dessin.ts";
 import { CENT, CRAIES, ESSAIS, chiffres, compteDe, peser, repondre } from "./enigmes.ts";
 import type { Compte, Couleur, Pesee, Tirage } from "./enigmes.ts";
 import { Ardoise } from "./malice.ts";
-import { ARMOIRE, COFFRE, COMPTOIR, DESSIN, DUEL, MURC, TABLEAU } from "./plan.ts";
+import { ARMOIRE, BALANCE, COFFRE, DESSIN, DUEL, MURC, TABLEAU } from "./plan.ts";
 import { etiquetteSac } from "./textes.ts";
 
 const D = Math.PI / 2, BLANC = "#f6f4ea"; export const TEINTES: Record<Couleur, number> = { rouge: 0xd2362a, bleu: 0x2f6fd0, jaune: 0xf0bd2e, vert: 0x2f9a55, violet: 0x8a4ac0 };
@@ -75,15 +75,18 @@ export class Cadenas3 extends Epreuve<Tirage> {
 /* ── La balance et les neuf trousses ── */
 const BRAS = .235 * 1.9;
 export class Balance extends Epreuve<Tirage> {
-  readonly cadre = { x: .03, y: .4, l: 2.72, h: 1.14 }; lourde = 0; pesees: { g: number[]; d: number[]; r: Pesee }[] = []; /** « peser », puis « ouvrir ». */ phase: "peser" | "ouvrir" = "peser"; choisie = -1; private lieu: number[] = Array(9).fill(0); private trousses: THREE.Group[] = []; private fleau = new THREE.Group(); private plateaux: THREE.Group[] = []; private tient = -1; private main = v(0, 0, 0); private incline = 0; private vue = 0; private vit = 0; change: (() => void) | null = null; battant = objet("battant"); ouverte = -1; private temps = 0;
+  readonly cadre = { x: .03, y: .4, l: 2.72, h: 1.14 }; lourde = 0; pesees: { g: number[]; d: number[]; r: Pesee }[] = []; /** « peser », puis « ouvrir ». */ phase: "peser" | "ouvrir" = "peser"; choisie = -1; private lieu: number[] = Array(9).fill(0); private trousses: THREE.Group[] = []; private fleau = new THREE.Group(); private plateaux: THREE.Group[] = []; private tient = -1; private main = v(0, 0, 0); private incline = 0; private vue = 0; private vit = 0; change: (() => void) | null = null; battant = objet("battant"); ouverte = -1; private temps = 0; /** Les trousses déjà ramassées sur les tables des élèves : les autres n'y sont pas encore. */ private la: boolean[] = Array(9).fill(true);
   constructor() {
-    super(COMPTOIR[0], COMPTOIR[1], COMPTOIR[2], Math.PI); this.groupe.add(objet("balance_pied", 0, 0, -.1, 1.9)); this.fleau.position.set(0, .435 * 1.9, -.1); this.fleau.add(objet("balance_fleau", 0, 0, 0, 1.9)); this.groupe.add(this.fleau); for (let i = 0; i < 2; i++) { const g = new THREE.Group(); g.add(objet("balance_plateau", 0, 0, 0, 1.9)); this.groupe.add(g); this.plateaux.push(g); }
+    super(BALANCE[0], BALANCE[1], BALANCE[2], Math.PI); this.groupe.add(objet("balance_pied", 0, 0, -.1, 1.9)); this.fleau.position.set(0, .435 * 1.9, -.1); this.fleau.add(objet("balance_fleau", 0, 0, 0, 1.9)); this.groupe.add(this.fleau); for (let i = 0; i < 2; i++) { const g = new THREE.Group(); g.add(objet("balance_plateau", 0, 0, 0, 1.9)); this.groupe.add(g); this.plateaux.push(g); }
     for (let i = 0; i < 9; i++) { const g = new THREE.Group(), o = objet("trousse", 0, 0, 0, 1.02); g.add(o); const e = this.plaque(.062, .05, 0, .04, .0425); this.peindre(e, 124, 100, (c, L, H) => { etiquette(c, L, H); c.font = `80px ${GRAS}`; c.fillText(String(i + 1), L / 2, H * .55); }); g.add(e); this.groupe.add(g); this.trousses.push(g); } this.battant.visible = false; this.groupe.add(this.battant); this.cible(2.6, 1.3, 0, .4, .1, {}); this.plan = .12;
   }
   private maison(i: number): THREE.Vector3 { return v((i - 4) * .262, 0, .2); }
   installer(t: Tirage): void { this.lourde = t.lourde; this.remettre(); }
   /** Tout revient à sa place : deux pesées toutes neuves. */
-  remettre(): void { this.lieu.fill(0); this.pesees = []; this.phase = "peser"; this.choisie = this.ouverte = -1; this.incline = 0; this.battant.visible = false; this.trousses.forEach((g, i) => { g.position.copy(this.maison(i)); g.visible = true; }); }
+  remettre(): void { this.lieu.fill(0); this.pesees = []; this.phase = "peser"; this.choisie = this.ouverte = -1; this.incline = 0; this.battant.visible = false; this.trousses.forEach((g, i) => { g.position.copy(this.maison(i)); g.visible = this.la[i]!; }); }
+  /** Quelles trousses sont déjà sur la table du professeur. */
+  montrer(f: (i: number) => boolean): void { this.la = this.la.map((_, i) => f(i)); this.trousses.forEach((g, i) => { g.visible = this.la[i]!; }); }
+  get toutes(): boolean { return this.la.every(Boolean); }
   cote(k: number): number[] { return this.lieu.flatMap((x, i) => (x === k ? [i] : [])); }
   get pretes(): boolean { return this.phase === "peser" && this.pesees.length < 2 && (this.cote(1).length > 0 || this.cote(2).length > 0); }
   mettre(i: number, k: number): void { if (k && this.lieu[i] !== k && this.cote(k).length >= 4) k = 0; if (this.lieu[i] !== k) { this.lieu[i] = k; this.incline = 0; } this.quand.cran?.(); this.change?.(); }

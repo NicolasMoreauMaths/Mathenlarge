@@ -64,7 +64,7 @@ export function regleHeure(l: Lettre, T: Tirage): string {
 /** Après une erreur : ce qui se voit d'abord, une question ensuite. */
 export const ratees: Record<string, string> = {
   plan: "Un prénom n'est pas à sa place. As-tu relu les cinq phrases une par une ?",
-  casier: "Le casier reste fermé. Es-tu reparti du bon nombre à chaque étape ?",
+  casier: "Le casier reste fermé. À chaque étape, repars-tu du nombre trouvé juste avant ?",
   cantineTrop: "Une chaise reste vide. As-tu compté tout le monde ?",
   cantinePeu: "Quelqu'un reste debout. As-tu compté tout le monde ?",
   score: "La réserve reste fermée. Ton code respecte-t-il aussi le mot du gardien ?",
@@ -101,7 +101,7 @@ export const aides: Record<string, Aide> = {
   bouger: { titre: "Se déplacer", clavier: "<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou les flèches pour marcher, la souris pour regarder.", doigt: "Pouce gauche pour marcher, pouce droit pour regarder." },
   but: { titre: "Une place est vide dans ta classe", clavier: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, vise-le, puis appuie sur <kbd>E</kbd> ou clique.", doigt: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, puis touche le bouton qui apparaît." },
   plan: { titre: "Le plan de classe", clavier: "Fais glisser chaque prénom sur une table, ou clique un prénom puis une table. Les cinq phrases sont écrites à droite.", doigt: "Fais glisser chaque prénom sur une table, ou touche un prénom puis une table. Les cinq phrases sont écrites à droite." },
-  geste: { titre: "Quelque chose ne va pas dans cette scène", clavier: "Approche-toi et agis." },
+  geste: { titre: "Quelque chose ne va pas dans cette scène", clavier: "Approche-toi de ce qui ne va pas : quand tu le regardes de près, le geste possible s'affiche." },
   sons: { titre: "Écoute : la pluie s'est arrêtée", clavier: "Quand il n'y aura plus aucun son, il sera là. Un geste ou une bonne réponse fait revenir les sons." },
   telephone: { titre: "Ton téléphone garde tout", clavier: "Appuie sur <kbd>T</kbd> : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme.", doigt: "Touche « Téléphone » : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme." },
   couleur: { titre: "Les couleurs reviennent", clavier: "Quand quelqu'un agit, un Muet retrouve son visage. Et le collège retrouve ses couleurs, un morceau à la fois." },

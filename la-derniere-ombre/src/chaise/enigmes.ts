@@ -47,6 +47,7 @@ export function tirerCadran(h: Hasard): Cadran { for (;;) { const a = entier(h, 
 
 /* ── 3. La cantine : des tables de 4 ou de 6, tout le monde assis, aucune chaise vide ── */
 export interface Cantine { tables: number; eleves: number }
+/** Seules les deux salles de 28 sont tirées : l'inconnu dit « 28. Personne n'est oublié. », et le carnet de Noé aussi. Les autres restent lues dans les vieilles parties. */
 export const CANTINES: readonly Cantine[] = [{ tables: 6, eleves: 28 }, { tables: 5, eleves: 26 }, { tables: 5, eleves: 28 }, { tables: 6, eleves: 30 }];
 /** Nombre de tables de 6 qu'il faut, ou null si c'est impossible. */
 export const grandes = ({ tables, eleves }: Cantine) => { const k = (eleves - 4 * tables) / 2; return Number.isInteger(k) && k >= 0 && k <= tables ? k : null; };
@@ -78,7 +79,7 @@ export const VOYANTS: readonly Voyants[] = [[8, 12, 18], [10, 12, 15], [10, 15, 
 export const reglages = (t: readonly number[]) => Array.from({ length: 99 }, (_, i) => i + 1).filter((n) => t.every((x) => n % x === 0));
 
 export interface Tirage { plan: Plan; cadran: Cadran; cantine: Cantine; score: Score; soiree: Soiree; micro: Voyants }
-export const tirer = (h: Hasard = Math.random): Tirage => ({ plan: tirerPlan(h), cadran: tirerCadran(h), cantine: parmi(h, CANTINES), score: tirerScore(h), soiree: tirerSoiree(h), micro: [...parmi(h, VOYANTS)] });
+export const tirer = (h: Hasard = Math.random): Tirage => ({ plan: tirerPlan(h), cadran: tirerCadran(h), cantine: parmi(h, CANTINES.filter((c) => c.eleves === 28)), score: tirerScore(h), soiree: tirerSoiree(h), micro: [...parmi(h, VOYANTS)] });
 /** Une partie gardée abîmée est refusée. */
 export function tirageValide(t: unknown): t is Tirage {
   try { const x = t as Tirage, p = placements(x.plan.regles); return p.length === 1 && PRENOMS.every((n) => p[0]![n] === x.plan.places[n]) && x.plan.vide >= 1 && x.plan.vide <= 6 && arrets(x.cadran).every((n) => n >= 0 && n < CRANS) && grandes(x.cantine) !== null && codes(x.score).filter((n) => n % 3 === 0).length === 1 && LETTRES.every((l) => Number.isInteger(heures(x.soiree)[l]) && x.soiree.melange.includes(l)) && reglages(x.micro).length === 1; } catch { return false; }

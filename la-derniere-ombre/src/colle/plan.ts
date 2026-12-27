@@ -1,19 +1,20 @@
-// Le collège de « Heure de colle » : celui de « La chaise vide », plus la salle des profs. En mètres ; on avance vers les z négatifs.
+// Le collège de « Heure de colle » : celui de « La chaise vide », plus la salle des profs et la salle de sciences. En mètres ; on avance vers les z négatifs.
 import type { Piece, Porte } from "../plan.ts";
 import { COUTS } from "./enigmes.ts";
 import type { Etape, NomCache, NomLieu } from "./enigmes.ts";
+/* L'ordre des pièces est celui de leur construction dans lieu.ts. */
 export const PIECES = {
-  classe: { x0: -13, x1: -2.4, z0: 6, z1: -4 }, couloir: { x0: -2, x1: 2, z0: 7, z1: -24 }, profs: { x0: 2.4, x1: 7, z0: -15.6, z1: -21.6 }, hall: { x0: -7, x1: 7, z0: -24.4, z1: -38 },
+  classe: { x0: -13, x1: -2.4, z0: 6, z1: -4 }, couloir: { x0: -2, x1: 2, z0: 7, z1: -24 }, labo: { x0: -12.4, x1: -2.4, z0: -10.4, z1: -19.6 }, profs: { x0: 2.4, x1: 7, z0: -15.6, z1: -21.6 }, hall: { x0: -7, x1: 7, z0: -24.4, z1: -38 },
   cantine: { x0: -17.4, x1: -7.4, z0: -26, z1: -36.6 }, gymnase: { x0: -37, x1: -17.8, z0: -23, z1: -40 }, reserve: { x0: -24, x1: -19, z0: -19, z1: -22.6 }, cdi: { x0: 7.4, x1: 19.4, z0: -25, z1: -38 },
 } as const satisfies Record<string, Piece>;
 export type NomPiece = keyof typeof PIECES; export const NOMS = Object.keys(PIECES) as NomPiece[];
 export const ou = (x: number, z: number): NomPiece | null => NOMS.find((n) => { const p = PIECES[n]; return x >= p.x0 - .2 && x <= p.x1 + .2 && z <= p.z0 + .2 && z >= p.z1 - .2; }) ?? null;
 export const PORTES = {
-  classe: { axe: "x", x: -2.2, z: -2.6, demi: .6, genre: "bois" }, profs: { axe: "x", x: 2.2, z: -19, demi: .6, genre: "bois" }, feu: { axe: "z", x: 0, z: -24.2, demi: 1.2, double: true, genre: "fer" }, cantine: { axe: "x", x: -7.2, z: -31.3, demi: .6, genre: "bois" },
+  classe: { axe: "x", x: -2.2, z: -2.6, demi: .6, genre: "bois" }, labo: { axe: "x", x: -2.2, z: -15.2, demi: .6, genre: "bois" }, profs: { axe: "x", x: 2.2, z: -19, demi: .6, genre: "bois" }, feu: { axe: "z", x: 0, z: -24.2, demi: 1.2, double: true, genre: "fer" }, cantine: { axe: "x", x: -7.2, z: -31.3, demi: .6, genre: "bois" },
   gymnase: { axe: "x", x: -17.6, z: -31.3, demi: .6, genre: "fer" }, reserve: { axe: "z", x: -21.5, z: -22.8, demi: .6, genre: "fer" }, cdi: { axe: "x", x: 7.2, z: -31.3, demi: .6, genre: "bois" }, sortie: { axe: "z", x: 0, z: -38.2, demi: 1.2, double: true, genre: "fer" },
 } as const satisfies Record<string, Porte>;
 export type NomPorte = keyof typeof PORTES;
-export const LIENS: readonly [NomPiece, NomPiece, NomPorte][] = [["classe", "couloir", "classe"], ["couloir", "profs", "profs"], ["couloir", "hall", "feu"], ["hall", "cantine", "cantine"], ["cantine", "gymnase", "gymnase"], ["gymnase", "reserve", "reserve"], ["hall", "cdi", "cdi"]];
+export const LIENS: readonly [NomPiece, NomPiece, NomPorte][] = [["classe", "couloir", "classe"], ["couloir", "labo", "labo"], ["couloir", "profs", "profs"], ["couloir", "hall", "feu"], ["hall", "cantine", "cantine"], ["cantine", "gymnase", "gymnase"], ["gymnase", "reserve", "reserve"], ["hall", "cdi", "cdi"]];
 export const HAUT_GYM = 6.4;
 
 /* ── Les cachettes ── */
@@ -45,7 +46,11 @@ export const devant = (c: Cachette) => { const dx = c.vers[0] - c.oeil[0], dz = 
 export const TABLEAU = { x: -8.5, y: 1.6, z: -3.94, l: 5.3, h: 1.5 } as const;
 /** La silhouette du dessin, au tableau : son centre, dans le repère du tableau. */
 export const DESSIN = { x: -1.98, y: .075, l: .74, h: 1.3 } as const;
-export const CLOCHE = [0, 2.3, -35.4] as const, DUEL = [0, .78, -33.1] as const, MURC = [-4.6, 1.62, -37.93] as const, ARMOIRE = [4.7, 1.35, -21.42] as const, COFFRE = [-21.2, .5, -19.55] as const, COMPTOIR = [-12.6, 1, -26.62] as const;
+export const CLOCHE = [0, 2.3, -35.4] as const, DUEL = [0, .78, -33.1] as const, MURC = [-4.6, 1.62, -37.93] as const, ARMOIRE = [4.7, 1.35, -21.42] as const, COFFRE = [-21.2, .5, -19.55] as const;
+/** La salle de sciences : la table du professeur, où est posée la balance, et les trois tables des élèves, avec trois trousses chacune. */
+export const BALANCE = [-7.4, .87, -11.9] as const, PAILLASSES = [[-8.4, -14.3], [-8.4, -16.25], [-8.4, -18.2]] as const;
+/** L'essai, avant la première partie de cache-cache : sous le bureau de la B12, où M. Malice ne vient pas. */
+export const ESSAI: Cachette = { p: [-11.05, -1.6], oeil: [-11.44, .46, -1.9], vers: [-6.5, 1, -2.1], genre: "bas", passe: [] };
 export const REPAS = [[-15, -29.8], [-12.4, -29.8], [-9.8, -29.8], [-15, -33.6], [-12.4, -33.6], [-9.8, -33.6]] as const;
 export const TABLES = [[-10.6, -.4], [-8.5, -.4], [-6.4, -.4], [-10.6, 1.3], [-8.5, 1.3], [-6.4, 1.3], [-8.5, 3], [-6.4, 3], [-10.6, 3]] as const;
 /** Où chercher M. Malice, à la fin. */
@@ -54,6 +59,6 @@ export const AUTRES = ["cantine", "gymnase", "profs", "cdi"] as const;
 
 /** Où l'on reprend, étape par étape : x, z, cap (0 : on regarde vers le fond). */
 export const REPRISES: Record<Etape, readonly [number, number, number]> = {
-  billet: [-8.5, 3.9, 0], punition: [-8.5, 2.2, 0], cache1: [-5.6, .45, -1.57], trousses: [0, -10.5, 0], cache2: [-15.9, -31.4, 1.57], sac: [-21.5, -24.4, 0], profs: [-20, -31.4, -1.57], notice: [3.4, -19, 0], cache3: [5.4, -30.6, -1.4], duel: [5.6, -31.3, 1.4],
+  billet: [-8.5, 3.9, 0], punition: [-8.5, 2.2, 0], cache1: [-5.6, .45, -1.57], trousses: [0, -11.6, 0], cache2: [-3.6, -15.2, -1.57], sac: [-21.5, -24.4, 0], profs: [-20, -31.4, -1.57], notice: [3.4, -19, 0], cache3: [5.4, -30.6, -1.4], duel: [5.6, -31.3, 1.4],
   compter: [0, -31.6, 0], mots: [0, -32.2, 0], dessin: [-9.6, -1.9, 0], fin: [-7, -1.4, -1.2],
 };

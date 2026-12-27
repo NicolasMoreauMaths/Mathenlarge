@@ -23,6 +23,8 @@ téléphone qui sert de lampe, les messages de Lina, et l'Ombre, que le bruit at
 Tout est tiré au hasard à chaque partie, avec une seule solution (vérifiée par les tests). Tout se manipule : molettes,
 interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque geste existe aussi en boutons ou au clavier.
 
+L'ambiance sonore des trois histoires démarre dès l'accueil si le navigateur le permet (`../son-au-lancement.js`), sinon au premier geste.
+
 La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
 **Sur le site :** les 3e ont la carte « La dernière ombre », et choisissent leur histoire dans le jeu. Les 4e ont les cartes
@@ -109,17 +111,23 @@ M. Malice, veut jouer à cache-cache. À la fin, on comprend qui il est : le des
 | Énigme | Ce qu'on fait | Ce que ça travaille |
 |---|---|---|
 | La punition | additionner de 1 à 16, 18 ou 20 en assemblant des aimants | somme de Gauss |
-| Les trois cache-cache | prévoir la suite de nombres : combien de coups de craie avant qu'il arrive ? puis choisir une cachette | suites : double, retrait constant jusqu'aux négatifs, écart qui grandit |
-| Les neuf trousses | trouver la plus lourde en deux pesées | stratégie, partage en trois |
-| 1, 2, 3, soleil | traverser le hall ; il se retourne quand son nombre est premier | nombres premiers |
+| Les trois cache-cache | trouver la règle de ses nombres, noter à quel coup de craie il arrive, puis choisir une cachette | suites : double, retrait constant jusqu'aux négatifs, écart qui grandit |
+| Les neuf trousses | en salle de sciences, le battant de la cloche est caché dans une trousse d'élève : trouver la plus lourde en deux pesées | stratégie, partage en trois |
+| 1, 2, 3, soleil | traverser le hall vers la cantine ; il se retourne quand son nombre est premier | nombres premiers |
 | Le sac dans le noir | assez de jetons pour en avoir deux pareils à coup sûr | principe des tiroirs |
 | Le nombre secret | de 1 à 100 en sept essais ; il garde toujours le plus grand côté | dichotomie |
 | La dernière craie | jouer contre lui, une, deux ou trois craies | multiples de 4, stratégie gagnante |
 | Compter à son tour | choisir un pas pour arriver juste | division avec reste |
 | Les trois mots | un seul est faux | logique |
 
-**Se cacher.** Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet coûte un nombre connu de « coups de craie » (carnet, page Plan).
-Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Dans la cachette, on le voit passer par la fente.
+**Se cacher.** On apprend d'abord sans danger, sous le bureau de la B12 (étape `cache1`, fait `essai`) : rond au sol et signe à la craie, bouton « Se cacher »,
+fente, « ne bouge plus », sortie. Ensuite, sa suite de nombres reste affichée en haut de l'écran (`#suite`), et la ligne de craie au sol ne se passe
+qu'avec une prévision notée dans le carnet, page Plan : « Il arrive au coup n° … ». Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet
+coûte un nombre connu de « coups de craie » (même page). Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre.
+Dans la cachette, on retient son souffle au coup prévu : si la prévision est fausse, il entend, même dans la bonne cachette. On ne peut donc pas gagner au hasard.
+
+**Les trousses.** Neuf trousses sur les trois paillasses, à ramasser puis à peser. Une trousse n'est la bonne que si les pesées ne laissent plus qu'elle :
+en ouvrir une au hasard fait toujours remettre le battant ailleurs.
 
 **Les réflexes** (`reflexes.ts`, `piles.ts`), que l'on peut couper dans les réglages :
 - « Ne bouge plus » : il écoute à la porte. Au clavier et à la souris, ne toucher à rien ; sur téléphone, l'appareil doit rester immobile (capteur de
@@ -128,7 +136,7 @@ Il fouille les cachettes les plus proches ; il faut la plus éloignée que l'on 
 - Des piles de livres, d'assiettes, de cartons sur le chemin : les frôler les fait vaciller, les renverser coûte un coup de craie.
 
 **Quand il attrape**, un zoom lent sur son sourire, sans cri, puis un « Game over » au tableau noir qui dit pourquoi. On recommence le cache-cache quand on veut ;
-si la cachette était bonne et que l'on a seulement bougé, les nombres restent les mêmes.
+si la cachette et la prévision étaient bonnes et que l'on a seulement bougé, les nombres restent les mêmes. Sinon il en change, et l'erreur est expliquée.
 « Peur : moins forte » : ni sursaut, il se tient plus loin et compte deux fois moins vite. « Mouvements réduits » : pas de zoom.
 
 M. Malice est un vrai dessin à la craie, trait par trait (`dessin.ts`), dans trois versions qui alternent pour qu'il tremble. Ne pas accorder l'élève au masculin ou au féminin.
