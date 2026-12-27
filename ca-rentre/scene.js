@@ -1,0 +1,157 @@
+// Décor du terrain, paniers et filets.
+import * as T from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { EffectComposer } from './lib/EffectComposer.js';
+import { RenderPass } from './lib/RenderPass.js';
+import { UnrealBloomPass } from './lib/UnrealBloomPass.js';
+import { OutputPass } from './lib/OutputPass.js';
+import { COULEURS } from './donnees.js';
+import * as D from './dessin.js';
+
+export const V = (x, y, z) => new T.Vector3(x, y, z);
+export const RAYON = .135;
+export let rendu, scene, camera, enceinte, flou, qualite = 2;
+let mural, bombes = [];
+let composeur, soleil, lueurTex, filetTex;
+const pulsants = [];
+
+export async function monter(canvas, progres) {
+  rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  rendu.toneMapping = T.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.15; rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
+  scene = new T.Scene(); scene.background = new T.Color('#1b1433'); scene.fog = new T.Fog('#241a44', 14, 34);
+  camera = new T.PerspectiveCamera(38, 1, .1, 80);
+  lueurTex = D.lueur(); filetTex = D.filet();
+  // reflets : une petite salle de néons
+  const r = new T.Scene(), pm = new T.PMREMGenerator(rendu); r.background = new T.Color('#1a1430');
+  for (const [c, f, x, y, z, w, h] of [['#ff2d87', 7, -6, 2, 0, 1, 5], ['#35d9e6', 7, 6, 2, 1, 1, 5], ['#ffd9a0', 14, 0, 7, 3, 5, 2], ['#7a5cff', 3, 0, 2, -7, 8, 3]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, w), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(f) })); m.position.set(x, y, z); r.add(m); }
+  scene.environment = pm.fromScene(r, .03).texture; scene.environmentIntensity = .55;
+
+  const tl = new T.TextureLoader(), gl = new GLTFLoader(); let fait = 0; const total = 15, un = x => (progres(++fait / total), x);
+  const img = (n, rx, ry, srgb) => tl.loadAsync(`images/${n}.webp`).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return un(t); });
+  const mod = n => gl.loadAsync(`modeles/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return un(g.scene); });
+  const [sol, soln, solr, br, brn, brr, ville, boom, grille, banc, lamp, borne, bombe, bombe2, sac] = await Promise.all([img('sol', 7, 7, 1), img('sol_n', 7, 7), img('sol_r', 7, 7), img('brique', 9, 2.2, 1), img('brique_n', 9, 2.2), img('brique_r', 9, 2.2), img('ville', 1, 1, 1),
+    mod('boombox'), mod('modular_chainlink_fence'), mod('modular_street_seating'), mod('street_lamp_01'), mod('fire_hydrant'), mod('spray_paint_bottles'), mod('spray_paint_bottles_02'), mod('trashbag')]);
+
+  const pose = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); scene.add(o); return o; };
+  const terrain = pose(new T.PlaneGeometry(26, 26), new T.MeshStandardMaterial({ map: sol, normalMap: soln, roughnessMap: solr, roughness: .72, color: '#a99fc4', envMapIntensity: 1.3 }), 0, 0, 5); terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true;
+  const lignes = pose(new T.PlaneGeometry(10, 10), new T.MeshStandardMaterial({ map: D.marquage(), transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }), 0, .004, 2.6); lignes.rotation.x = -Math.PI / 2; lignes.receiveShadow = true;
+  const mur = pose(new T.PlaneGeometry(26, 6.2), new T.MeshStandardMaterial({ map: br, normalMap: brn, roughnessMap: brr, color: '#d8cdf0' }), 0, 3.1, -2.7); mur.receiveShadow = true;
+  mural = [false, true].map(haute => {
+  const fr = pose(new T.PlaneGeometry(haute ? 4.5 : 9.6, haute ? 4 : 3.85), new T.MeshStandardMaterial({ map: D.fresque(haute), normalMap: brn, transparent: true, roughness: .75, emissive: '#fff', emissiveIntensity: .16, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 3.3, -2.685); fr.material.emissiveMap = fr.material.map; fr.receiveShadow = true; return fr; });
+  pose(new T.BoxGeometry(26, .16, .5), new T.MeshStandardMaterial({ color: '#4a4258', roughness: .9 }), 0, 6.26, -2.75);
+  const ciel = pose(new T.PlaneGeometry(62, 23), new T.MeshBasicMaterial({ map: ville, fog: false, color: '#9a86c8' }), 0, 11.5, -24);
+  ciel.material.toneMapped = false;
+
+  boom.scale.setScalar(2.1); boom.position.set(-1.75, 0, 1.2); boom.rotation.y = .42; scene.add(boom); enceinte = boom;
+  const post = [], pan = []; grille.traverse(o => { if (/fence_post$/.test(o.name)) post.push(o); if (/fence_double/.test(o.name)) pan.push(o); });
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const g = new T.Group();
+    for (const [o, dx] of [[pan[0], 1], [post[0], -1]]) if (o) { const c = o.clone(); c.position.set(dx, 0, 0); g.add(c); }
+    g.position.set(s * 5.4, 0, -1.6 + i * 2); g.rotation.y = Math.PI / 2; g.scale.y = 1.35; g.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(g);
+  }
+  for (const s of [-1, 1]) { const l = lamp.clone(); l.position.set(s * 4.5, 0, -1.9); l.scale.setScalar(1.25); scene.add(l); halo('#ffd49a', s * 4.5, 4.62, -1.75, 1.9); const p = new T.PointLight('#ffb765', 26, 9, 1.7); p.position.set(s * 4.2, 4.4, -1.1); scene.add(p); }
+  banc.position.set(3.75, 0, -.7); banc.rotation.y = -.7; scene.add(banc);
+  borne.position.set(-3.55, 0, -1.5); borne.rotation.y = .5; scene.add(borne);
+  sac.position.set(4.55, 0, .6); scene.add(sac); const sac2 = sac.clone(); sac2.position.set(4.8, 0, 1.15); sac2.rotation.y = 2; scene.add(sac2);
+  bombe.scale.setScalar(1.7); bombe2.scale.setScalar(1.7); bombes = [bombe, bombe2]; scene.add(bombe, bombe2);
+
+  // néons
+  for (const s of [-1, 1]) { const n = pose(new T.CapsuleGeometry(.035, 3.4, 4, 8), new T.MeshBasicMaterial({ color: new T.Color(s < 0 ? '#ff2d87' : '#35d9e6').multiplyScalar(2.4) }), s * 5.05, 3.2, -2.6); pulsants.push(n); halo(s < 0 ? '#ff2d87' : '#35d9e6', s * 5.05, 3.2, -2.5, 3.2, 5); const p = new T.PointLight(s < 0 ? '#ff2d87' : '#35d9e6', 42, 11, 1.6); p.position.set(s * 4.3, 3, .3); scene.add(p); }
+  scene.add(new T.HemisphereLight('#8f7cff', '#3a2038', .85));
+  soleil = new T.SpotLight('#ffe6c4', 190, 22, .62, .6, 1.6); soleil.position.set(2.6, 8.5, 6.2); soleil.target.position.set(0, 1.8, 0); soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .02; scene.add(soleil, soleil.target);
+
+  composeur = new EffectComposer(rendu, new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, samples: 4 }));
+  composeur.addPass(new RenderPass(scene, camera)); flou = new UnrealBloomPass(new T.Vector2(8, 8), .22, .45, 1.7); composeur.addPass(flou); composeur.addPass(new OutputPass());
+}
+// Place l'enceinte et la fresque selon la forme de l'écran ; brume réglée sur la distance de la caméra
+export function agencer(portrait, dist, m, bord) {
+  mural[0].visible = !portrait; mural[1].visible = portrait; scene.fog.near = dist + 5; scene.fog.far = dist + 30;
+  const x = portrait ? -1.3 : -Math.min(m === 2 ? 2.95 : 2.7, bord - .95), z = portrait ? 1.1 : .35; enceinte.position.set(x, 0, z); bombes[0].position.set(x + .1, 0, z - .75); bombes[1].position.set(x + (portrait ? .4 : -.95), 0, z - (portrait ? .7 : .1));
+}
+export function fondre(jeu, dt) { for (const f of mural) { const c = f.material.color, v = c.r + ((jeu ? .16 : .8) - c.r) * Math.min(1, dt * 3); c.setScalar(v); f.material.emissiveIntensity = Math.max(0, (v - .3) * .3); } }
+export function halo(c, x, y, z, s, sy = s) { const h = new T.Sprite(new T.SpriteMaterial({ map: lueurTex, color: c, transparent: true, opacity: .42, depthWrite: false, blending: T.AdditiveBlending, fog: false })); h.position.set(x, y, z); h.scale.set(s, sy, 1); scene.add(h); return h; }
+export function taille(w, h) { const p = Math.min(devicePixelRatio || 1, qualite > 1 ? 2 : qualite ? 1.5 : 1); rendu.setPixelRatio(p); rendu.setSize(w, h, false); composeur.setPixelRatio(p); composeur.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+export function baisser(q) { qualite = q; soleil.castShadow = q > 0; }
+export function rendre(bat) { for (const n of pulsants) n.scale.x = n.scale.z = 1 + bat * .5; qualite > 1 ? composeur.render() : rendu.render(scene, camera); }
+
+const acier = new T.MeshStandardMaterial({ color: '#8d879c', metalness: .85, roughness: .38 });
+
+// Filet : une bande fermée (rond ou couloir) qui gonfle quand le ballon passe
+class Filet {
+  constructor(contour, haut, serre, reps) {
+    const U = contour.length, N = 7; this.c = contour; this.N = N; this.haut = haut; this.k = 0; this.v = 0; this.actif = true;
+    const g = new T.BufferGeometry(), p = new Float32Array((U + 1) * (N + 1) * 3), uv = [], ix = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= U; i++) { uv.push(i / U * reps, j / N * 2.6); if (j < N && i < U) { const a = j * (U + 1) + i; ix.push(a, a + U + 1, a + 1, a + 1, a + U + 1, a + U + 2); } }
+    g.setAttribute('position', this.p = new T.BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    this.serre = serre; this.o = new T.Mesh(g, new T.MeshBasicMaterial({ map: filetTex, transparent: true, side: T.DoubleSide, depthWrite: false, color: '#cfc4ea' })); this.o.frustumCulled = false; this.maj(0, null);
+  }
+  pousser(f) { this.v += f; this.actif = true; }
+  maj(dt, b) {   // b : ballon en coordonnées locales
+    if (!this.actif && !b) return; this.v += (-this.k * 210 - this.v * 7) * dt; this.k += this.v * dt; this.actif = !!b || Math.abs(this.k) + Math.abs(this.v) > .004;
+    const a = this.p.array, U = this.c.length; let q = 0;
+    for (let j = 0; j <= this.N; j++) { const s = j / this.N, y = -s * this.haut * (1 - this.k * s), t = 1 - (1 - this.serre) * Math.sin(s * 1.5) + Math.sin(s * 3.14) * this.k * .16;
+      for (let i = 0; i <= U; i++) { const c = this.c[i % U]; let x = c[0] - c[2] * (1 - t) * .5, z = c[1] - c[3] * (1 - t) * .5;
+        if (b && s) { const dx = x - b.x, dy = y - b.y, dz = z - b.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), m = Math.max(0, RAYON * 1.75 - d); x += c[2] * m * .75; z += c[3] * m * .75; }
+        a[q++] = x; a[q++] = y; a[q++] = z; } }
+    this.p.needsUpdate = true;
+  }
+}
+
+// Panier rond (tour et paniers mobiles) ou couloir (intervalle)
+export class Panier {
+  constructor(contour, coul, haut, serre, reps) {
+    this.o = new T.Group(); this.coul = new T.Color(coul); this.eclat = 0; this.vise = 0; this.pts = [];
+    const courbe = new T.CatmullRomCurve3(contour.map(c => V(c[0], 0, c[1])), true);
+    this.mat = new T.MeshStandardMaterial({ color: coul, metalness: .35, roughness: .35, emissive: coul, emissiveIntensity: .25 });
+    this.arceau = new T.Mesh(new T.TubeGeometry(courbe, contour.length * 2, .024, 8, true), this.mat); this.arceau.castShadow = true; this.filet = new Filet(contour, haut, serre, reps); this.o.add(this.arceau, this.filet.o); scene.add(this.o);
+    this.refus = new T.Mesh(new T.ShapeGeometry(new T.Shape(contour.map(c => new T.Vector2(c[0], -c[1])))), new T.MeshBasicMaterial({ color: '#ff2038', transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false })); this.refus.rotation.x = -Math.PI / 2; this.o.add(this.refus);
+  }
+  maj(dt, ballon) {
+    this.eclat = Math.max(0, this.eclat - dt * 2.2); this.refus.material.opacity = Math.max(0, this.refus.material.opacity - dt * 1.6); this.mat.emissiveIntensity = .25 + this.eclat * 2.2 + this.vise * 1.3;
+    if (this.pan) { const s = 1 + this.vise * .14 + this.eclat * .22; this.pan.scale.setScalar(s); this.pan.material.emissiveIntensity = .3 + this.vise * .4 + this.eclat * .5; }
+    let b = null; if (ballon) { b = ballon.clone().sub(this.o.position); if (b.y > .3 || b.y < -this.filet.haut - .3) b = null; } this.filet.maj(dt, b);
+  }
+  touche() { this.eclat = 1; this.filet.pousser(3.2); }
+  ecran() { return this.pts.map(p => p.clone().add(this.o.position)); }
+  retirer() { scene.remove(this.o); this.o.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== acier) { if (o.material.map && o.material.map !== filetTex) o.material.map.dispose(); o.material.dispose(); } }); }
+}
+const cercle = r => { const n = Math.round(22 + r * 16); return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }); };
+const panneau = (t, w, h) => new T.Mesh(new T.BoxGeometry(w, h, .035), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, color: '#b9b4c4', roughness: .7 }));
+
+export const TOUR = { r: [.3, .6, .9, 1.2, 1.5], y: [3.66, 3.04, 2.42, 1.8, 1.18] };
+export function tour() {
+  const mat = new T.Mesh(new T.CylinderGeometry(.075, .09, 3.95, 16), acier); mat.position.set(0, 1.97, -1.85); mat.castShadow = true; const g = new T.Group(); g.add(mat); scene.add(g);
+  const l = TOUR.r.map((r, i) => {
+    const p = new Panier(cercle(r), COULEURS[i], .44, i ? .97 : .8, Math.round(r * 16)); p.o.position.y = TOUR.y[i]; const L = 1.85 - r, b = new T.Mesh(new T.BoxGeometry(.07, .045, L), acier); b.position.set(0, -.01, -r - L / 2); p.o.add(b);
+    p.pan = panneau(D.plaque(i, false), .44, .44); p.pan.position.set(r + .27, .02, .1); p.pan.castShadow = true; p.o.add(p.pan);
+    p.pts = [V(0, 0, r), V(-r * .7, 0, r * .7), V(r * .7, 0, r * .7), p.pan.position.clone()]; p.i = i; return p; });
+  l.fin = () => { scene.remove(g); l.forEach(p => p.retirer()); }; return l;
+}
+export function mobiles() {
+  const g = new T.Group(); scene.add(g); const l = [1.35, 2.5, 3.65].map(y => { const rail = new T.Mesh(new T.CylinderGeometry(.045, .045, 9.6, 10), acier); rail.rotation.z = Math.PI / 2; rail.position.set(0, y + .3, -.62); rail.castShadow = true; g.add(rail); return { y }; });
+  l.fin = () => { scene.remove(g); l.forEach(x => x.p && x.p.retirer()); }; return l;
+}
+export function mobile(i, y) {
+  const p = new Panier(cercle(.33), '#ff6a2b', .42, .72, 6); p.i = i; p.o.position.y = y; p.pan = panneau(D.planche(i), .96, .72); p.pan.position.set(0, .4, -.5); p.pan.castShadow = true; const b = new T.Mesh(new T.BoxGeometry(.12, .05, .2), acier); b.position.set(0, 0, -.42); p.o.add(p.pan, b); p.pts = [V(0, 0, .3), V(0, .4, -.48), V(0, -.25, 0)]; return p;
+}
+// Manche 3 : la droite graduée et les paniers intervalles
+export const PAS = .4, BOUT = 5.55;
+export function droite() {
+  const g = new T.Group(), blanc = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .45 }); const add = (geo, x, y, z, m = blanc) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  add(new T.BoxGeometry(BOUT * 2 * PAS, .035, .05), 0, .86, 0); const f = add(new T.ConeGeometry(.06, .16, 12), BOUT * PAS + .05, .86, 0); f.rotation.z = -Math.PI / 2;
+  for (const s of [-1, 1]) add(new T.CylinderGeometry(.035, .045, .84, 10), s * 2.2, .42, -.08, acier);
+  for (let n = -5; n <= 5; n++) { add(new T.BoxGeometry(.022, .15, .06), n * PAS, .86, 0); const e = new T.Mesh(new T.PlaneGeometry(.35, .2625), new T.MeshBasicMaterial({ map: D.nombreTex(String(n).replace('-', '−')), transparent: true, depthWrite: false })); e.position.set(n * PAS, .63, .06); g.add(e); }
+  scene.add(g); return { fin: () => scene.remove(g) };
+}
+export function couloir(iv, y, coul) {
+  const a = Math.max(iv.a, -BOUT) * PAS, b = Math.min(iv.b, BOUT) * PAS, m = (a + b) / 2, L = b - a, R = .2, n = Math.max(3, Math.round(L / .11)), c = [];
+  for (let i = 0; i <= n; i++) c.push([-L / 2 + L * i / n, R, 0, 1]); for (const z of [.1, 0, -.1]) c.push([L / 2, z, 1, 0]); for (let i = 0; i <= n; i++) c.push([L / 2 - L * i / n, -R, 0, -1]); for (const z of [-.1, 0, .1]) c.push([-L / 2, z, -1, 0]);
+  const p = new Panier(c, coul, .36, 1, Math.round((L + .4) * 5)); p.o.position.set(m, y, 0); p.iv = iv; p.bornes = [];
+  const cro = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .55 });
+  // vrais crochets : les pattes vont vers l'intérieur si la borne est comprise, vers l'extérieur sinon
+  for (const [v, x, f, s] of [[iv.a, a, iv.fa, 1], [iv.b, b, iv.fb, -1]]) { const k = new T.Group(); p.bornes.push(k); k.position.set(x - m, .02, R + .05); p.o.add(k);
+    if (!isFinite(v)) { const fl = new T.Mesh(new T.ConeGeometry(.09, .2, 14), p.mat); fl.rotation.z = s * Math.PI / 2; k.add(fl); continue; }
+    const bar = new T.Mesh(new T.BoxGeometry(.05, .5, .05), cro), sens = f ? s : -s; k.add(bar); for (const h of [-1, 1]) { const t = new T.Mesh(new T.BoxGeometry(.15, .05, .05), cro); t.position.set(sens * .06, h * .225, 0); k.add(t); } k.traverse(o => o.castShadow = true); }
+  const t = D.etiquette(iv.texte, coul); p.pan = new T.Mesh(new T.PlaneGeometry(1.28, .3), new T.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .5, transparent: true, depthWrite: false })); p.pan.position.set(Math.max(-1.55, Math.min(1.55, m)) - m, .5, .1); p.o.add(p.pan);
+  p.pts = [p.pan.position.clone(), V(0, -.1, R), V(-L / 2, -.1, R), V(L / 2, -.1, R), V(-L / 4, -.1, R), V(L / 4, -.1, R)]; return p;
+}

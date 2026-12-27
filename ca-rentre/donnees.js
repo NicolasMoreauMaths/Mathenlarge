@@ -1,0 +1,60 @@
+// Les nombres, les intervalles et les explications du coach.
+// ens : plus petit ensemble qui contient le nombre (0 = N, 1 = Z, 2 = D, 3 = Q, 4 = R)
+export const LETTRES = ['N', 'Z', 'D', 'Q', 'R'];
+export const UNI = ['ℕ', 'ℤ', '𝔻', 'ℚ', 'ℝ'];
+export const NOMS = ['entiers naturels', 'entiers relatifs', 'décimaux', 'rationnels', 'réels'];
+export const COULEURS = ['#ffd23f', '#ff8a3c', '#ff4d8d', '#a884ff', '#35d9e6'];
+
+// t : ce qui est écrit sur le ballon ; e : sa valeur, montrée dans les explications
+export const NOMBRES = [
+  { t: '7', ens: 0 }, { t: '0', ens: 0 }, { t: '12', ens: 0 }, { t: '100', ens: 0 },
+  { t: '√9', ens: 0, e: '3' }, { t: '√16', ens: 0, e: '4' }, { t: '√25', ens: 0, e: '5' }, { t: '6/3', ens: 0, e: '2' }, { t: '10/2', ens: 0, e: '5' },
+  { t: '−4', ens: 1 }, { t: '−1', ens: 1 }, { t: '−12', ens: 1 }, { t: '−50', ens: 1 },
+  { t: '−6/2', ens: 1, e: '−3' }, { t: '−√4', ens: 1, e: '−2' }, { t: '−√9', ens: 1, e: '−3' }, { t: '−8/4', ens: 1, e: '−2' },
+  { t: '0,5', ens: 2 }, { t: '−2,75', ens: 2 }, { t: '1,25', ens: 2 }, { t: '3,14', ens: 2 }, { t: '−0,1', ens: 2 },
+  { t: '3/4', ens: 2, e: '0,75' }, { t: '1/2', ens: 2, e: '0,5' }, { t: '7/2', ens: 2, e: '3,5' }, { t: '−1/4', ens: 2, e: '−0,25' }, { t: '3/10', ens: 2, e: '0,3' },
+  { t: '1/3', ens: 3, e: '0,333…' }, { t: '2/3', ens: 3, e: '0,666…' }, { t: '−1/3', ens: 3, e: '−0,333…' }, { t: '4/3', ens: 3, e: '1,333…' }, { t: '5/3', ens: 3, e: '1,666…' }, { t: '1/9', ens: 3, e: '0,111…' }, { t: '1/7', ens: 3, e: '0,142857…' },
+  { t: '√2', ens: 4, e: '1,41421…' }, { t: '√3', ens: 4, e: '1,73205…' }, { t: '√5', ens: 4, e: '2,23606…' }, { t: '−√2', ens: 4, e: '−1,41421…' }, { t: '√10', ens: 4, e: '3,16227…' }, { t: 'π', ens: 4, e: '3,14159…' }, { t: '−π', ens: 4, e: '−3,14159…' }
+];
+
+// Pourquoi le panier choisi recrache ce nombre (sans donner le bon panier)
+export function pourquoi(n, choisi) {
+  const v = n.e ? `{${n.t}} = ${n.e}` : `{${n.t}}`;
+  if (n.ens === 1) return `${v}${n.e ? ' : c’' : ' '}est négatif. Dans ℕ, on compte : 0, 1, 2, 3…`;
+  if (choisi < 2) return n.e ? `${v} : il reste des chiffres après la virgule, ce n’est pas un entier.` : `${v} a des chiffres après la virgule : ce n’est pas un entier.`;
+  if (n.ens === 3) return `${v} : les chiffres après la virgule ne s’arrêtent jamais. Un décimal, lui, s’arrête.`;
+  if (n.t.includes('π')) return choisi === 2 ? `${v} : ça ne s’arrête jamais. 3,14 est seulement une valeur approchée de π.` : `Aucune fraction d’entiers ne vaut {${n.t}}. {22/7} est seulement une valeur approchée de π.`;
+  return choisi === 2 ? `${v} : les chiffres après la virgule ne s’arrêtent jamais.` : `Aucune fraction d’entiers ne vaut {${n.t}} : ses décimales ne s’arrêtent pas et ne se répètent pas.`;
+}
+
+// Manche 3 : [ballon, valeur, trois paniers]. Un seul contient le nombre.
+const I = Infinity;
+const lire = s => { const m = s.match(/^([\[\]])(.+);(.+)([\[\]])$/), n = x => x === '-oo' ? -I : x === '+oo' ? I : +x.replace(',', '.');
+  return { a: n(m[2]), b: n(m[3]), fa: m[1] === '[', fb: m[4] === ']', texte: s.replace(/-oo/, '−∞').replace('+oo', '+∞').replace(/-/g, '−').replace(';', ' ; ') }; };
+export const dedans = (v, i) => (v > i.a || (i.fa && v === i.a)) && (v < i.b || (i.fb && v === i.b));
+export const LIGNES = [
+  ['2', 2, '[1;4]', '[-4;-1]', ']3;5]'],
+  ['3', 3, ']3;5]', '[-1;3]', '[-5;-2]'],
+  ['−2', -2, '[-5;-2[', '[-2;1]', ']0;4]'],
+  ['4', 4, ']1;4[', '[4;+oo[', '[-3;2]'],
+  ['−3', -3, '[-2;2]', ']-3;0]', ']-oo;-3]'],
+  ['0', 0, ']0;5]', '[-4;0[', '[-1;1]'],
+  ['2,9', 2.9, '[3;5]', ']1;3[', '[-4;2]'],
+  ['−4', -4, '[-3;1]', ']-4;-1]', ']-oo;-3['],
+  ['1', 1, ']1;+oo[', '[-2;1]', '[2;5]'],
+  ['−1', -1, ']-1;3]', '[-5;-1]', '[0;4]'],
+  ['3,1', 3.1, '[-1;3]', ']3;5[', '[4;+oo['],
+  ['√2', Math.SQRT2, '[2;4]', ']1;2[', '[-3;1]'],
+  ['−2,5', -2.5, '[-2;0]', ']-oo;-3]', '[-3;-2]'],
+  ['1/2', .5, '[1;4]', ']0;1[', ']-4;0]'],
+  ['5', 5, '[1;5[', ']-3;4]', ']2;+oo['],
+  ['π', Math.PI, '[-2;3]', ']3;4[', ']4;+oo[']
+].map(([t, v, ...p]) => ({ t, v, paniers: p.map(lire) }));
+
+export function pourquoiLigne(l, i) {
+  const n = `{${l.t}}`, g = i.fa ? '[' : ']', d = i.fb ? ']' : '[';
+  const dit = (c, cote) => `Pile sur la borne ! Regarde le crochet : « ${c} » est tourné vers l’extérieur, donc ${n} n’est pas compris.`;
+  if (l.v === i.a) return dit(g); if (l.v === i.b) return dit(d);
+  const bord = x => String(x).replace('.', ',').replace('-', '−');
+  return l.v < i.a ? `${n} est plus petit que ${bord(i.a)} : il tombe à gauche du panier.` : `${n} est plus grand que ${bord(i.b)} : il tombe à droite du panier.`;
+}
