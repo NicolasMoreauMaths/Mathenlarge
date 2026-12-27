@@ -1064,8 +1064,9 @@ function vueDonnees() {
     '<textarea class="banque-edit" id="banqueEdit">' + esc(E.banque.join('\n')) + '</textarea><div class="ligne-b"><button class="btn fort" data-a="banque">Enregistrer</button><button class="btn" data-a="banqueDefaut">Revenir à la liste d\'origine</button></div></div>' +
     '<div class="carte"><h3>Retrouver cette page</h3><p class="petit" style="margin-bottom:.4rem">Son adresse directe : <b>mathenlarge.fr/prof</b></p>' +
     '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici, et elle est protégée par votre mot de passe.</p>' +
+    (window.MelCadre ? '<p class="petit muet">Sur un appareil partagé, cliquez sur « Se déconnecter » en haut : vos copies restent enregistrées.</p></div>' :
     '<div class="remise-b"><button class="btn" data-a="verrouiller">🔒 Verrouiller cet appareil</button></div>' +
-    '<p class="petit muet" style="margin-top:.4rem">À utiliser sur un appareil partagé : le mot de passe sera redemandé à la prochaine ouverture. Vos copies restent enregistrées.</p></div>' +
+    '<p class="petit muet" style="margin-top:.4rem">À utiliser sur un appareil partagé : le mot de passe sera redemandé à la prochaine ouverture. Vos copies restent enregistrées.</p></div>') +
     carteCorriges() +
     (DEVOIR.archive ? '<div class="carte"><h3>Copies d\'une année passée</h3><p class="petit muet" style="margin-bottom:.6rem">Ce devoir a été refait. Les copies reçues avec son ancienne version, et leurs corrections, restent dans l\'ancienne page de correction, sur ce navigateur.</p>' +
       '<div class="ligne-b"><a class="btn" href="' + esc(DEVOIR.archive.page) + '">' + esc(DEVOIR.archive.nom) + ' →</a></div></div>' : '') +
