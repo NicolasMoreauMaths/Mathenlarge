@@ -1,6 +1,7 @@
 // Le texte anglais des répliques (sous-titres), dans l'ordre du doublage. Les énigmes, le carnet et les choix restent en français.
 export const ANG={
 "La cassette": "The tape",
+"Sam (il joue Inès)": "Sam (playing Inès)",
 "La maire": "The mayor",
 "Une voix, derrière": "A voice, behind",
 "Une autre": "Another voice",
@@ -614,6 +615,7 @@ export const ANG={
 "Trois euros, à la brocante. Tu te feras arnaquer avec le sourire.": "Three euros, at the flea market. You'll get ripped off, and you'll be smiling.",
 "Le bus est parti à neuf heures deux. J'ai compté jusqu'à ce que je ne le voie plus.": "The bus pulled away at 9:02. I counted until I couldn't see it anymore.",
 "Presque dix-sept minutes. J'en ai six. Je peux recommencer cent fois : toute seule, je n'y arriverai jamais.": "Almost seventeen minutes. I have six. I can start over a hundred times: on my own, I'll never make it.",
+"Plus de dix-sept minutes. J'en ai six. Je peux recommencer cent fois : toute seule, je n'y arriverai jamais.": "More than seventeen minutes. I have six. I can start over a hundred times: on my own, I'll never make it.",
 "Six minutes ne suffisent pas. Il m'en faut trois de plus, avant le craquement. Pour aller chercher quelqu'un.": "Six minutes isn't enough. I need three more, before the crack. To go get someone.",
 "Vingt heures cinquante-cinq, donc. S'il me reste assez de pile.": "Eight fifty-five p.m., then. If I have enough battery left.",
 "Vingt-quatre minutes. J'en ai six. Je peux recommencer cent fois : toute seule, je n'y arriverai jamais.": "Twenty-four minutes. I have six. I can start over a hundred times: on my own, I'll never make it.",
