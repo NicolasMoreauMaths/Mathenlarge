@@ -94,7 +94,7 @@ export function createDialogs(app: App) {
       slider("music_volume", "Volume de la musique"), slider("volume", "Volume des bruitages")),
       h("div", { class: "row" }, h("button", { type: "button", class: "btn cuivre", on: { click: () => { d.close(); radio(); } } }, pic("radio"), "Choisir la station"), home()),
       h("div", { class: "row" }, leaves && h("button", { type: "button", class: "btn bois", on: { click: () => { d.close(); app.toTitle(); } } }, "Tous les cafés"), h("button", { type: "button", class: "btn brique", on: { click: () => confirm("Tout effacer ?", "Ta partie, ta décoration, tes records et tes succès seront effacés pour toujours.", "Tout effacer", () => app.reset()) } }, "Effacer ma sauvegarde")),
-      h("p", { class: "quiet" }, "La partie s'enregistre toute seule après chaque journée, sur cet appareil. ", h("a", { href: "licences.txt", target: "_blank", rel: "noopener" }, "Crédits des images et des musiques")) ]);
+      h("p", { class: "quiet" }, "La partie s'enregistre toute seule après chaque journée, sur cet appareil. ", h("a", { href: "../credits.html?atelier=espresso-et-equations&onglet", target: "_blank", rel: "noopener" }, "Les artistes du jeu")) ]);
   }
   return { open, term, lexicon, achievements, goals, confirm, intro, settings, radio, stories, home };
 }

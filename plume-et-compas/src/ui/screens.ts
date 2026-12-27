@@ -224,8 +224,8 @@ export function settingsScreen(): string {
     `<main class="page paper settings">${backBar(s.title)}` +
     (app.notice ? `<p class="notice" role="status">${icon("ui-ok")}${esc(app.notice)}</p>` : "") +
     s.groups.map((g) => `<section class="set-group"><h2>${esc(g.label)}</h2>${g.items.map(row).join("")}</section>`).join("") +
-    `<section class="set-group credits"><h2>${esc(s.credits.title)}</h2><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></section>` +
-    `<section class="set-group credits"><h2>${esc(s.drawing_credits.title)}</h2><p class="lead small">${esc(s.drawing_credits.text)}</p><ul>${s.drawing_credits.sources.map(credit).join("")}</ul></section>` +
+    `<details class="set-group credits"><summary>${esc(s.credits.title)}</summary><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></details>` +
+    `<details class="set-group credits"><summary>${esc(s.drawing_credits.title)}</summary><p class="lead small">${esc(s.drawing_credits.text)}</p><ul>${s.drawing_credits.sources.map(credit).join("")}</ul></details>` +
     (ui.home ? `<p class="page-foot">${homeLink("site-link", "")}</p>` : "") +
     `</main>`
   );

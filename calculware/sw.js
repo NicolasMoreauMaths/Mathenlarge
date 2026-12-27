@@ -1,6 +1,6 @@
 // Service worker de Press'Maths : met le jeu en cache pour jouer hors
 // connexion. Portée limitée au dossier du jeu (chemins relatifs).
-const CACHE = "calculware-e8e7f6ffe1";
+const CACHE = "calculware-3b0593b5b3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
