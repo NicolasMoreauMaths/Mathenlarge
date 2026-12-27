@@ -110,10 +110,14 @@ export class Effets {
   }
   /** Un carré gris traverse toute la chaîne : s'il n'en sort pas, l'appareil ne sait pas faire, et le jeu garde son image d'avant. */
   private essayer(): boolean {
-    const r = this.r; try {
+    const r = this.r, cle = "ombre-effets"; let sur = ""; try {
+      // Un appareil qui a déjà réussi l'essai n'a pas à le repasser à chaque lancement (une à deux secondes).
+      const g = r.getContext(), x = g.getExtension("WEBGL_debug_renderer_info"); sur = `1 ${navigator.userAgent} ${x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ""}`; if (localStorage.getItem(cle) === sur) return true;
+    } catch { /* mémoire fermée : on refait l'essai */ }
+    try {
       const s = new THREE.Scene(); s.background = new THREE.Color(.5, .5, .5); const vraie = this.scene, taille = r.getSize(new THREE.Vector2()), finesse = r.getPixelRatio(); let bon = true, g = r.getContext(), i = 0; while (g.getError() && i++ < 20) { /* on part d'une ardoise propre */ } this.scene = s;
       for (const n of [3, 1] as const) { this.regler(n); this.taille(64, 64, 1); r.setPixelRatio(1); r.setSize(64, 64, false); r.clear(); this.dessiner(.016); const p = new Uint8Array(4); g.readPixels(32, 32, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); bon &&= p[0]! > 60 && p[0]! < 250 && p[3] === 255 && !g.getError(); }
-      this.scene = vraie; r.setPixelRatio(finesse); r.setSize(taille.x, taille.y, false); this.niveau = 0; return bon;
+      this.scene = vraie; r.setPixelRatio(finesse); r.setSize(taille.x, taille.y, false); this.niveau = 0; if (bon && sur) try { localStorage.setItem(cle, sur); } catch { /* tant pis, on refera l'essai */ } return bon;
     } catch (e) { console.warn("effets d'écran refusés", e); r.setRenderTarget(null); return false; }
   }
   private get force() { return FORCES[this.niveau || 1]; }
