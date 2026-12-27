@@ -1,4 +1,4 @@
-# Labo BD : Code-Héros
+# BD Lab !
 
 Escape game de programmation par blocs, de la 6e à la 3e, en bande dessinée. Jeu pour les élèves uniquement :
 ni mode enseignant, ni suivi.
@@ -139,7 +139,7 @@ Même règle pour les calculs : ajouter (une machine à deviner, puis un script 
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 154 en tout (30 en 6e, 44 en 5e, 44 en 4e, 36 en 3e), de quoi travailler un album sur une année entière.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 162 en tout (30 en 6e, 44 en 5e, 49 en 4e, 39 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -253,7 +253,7 @@ trois choses jamais faites. `content/ladder-check.ts` suit ces idées une par un
 
 - les blocs qui structurent : la boucle, « répéter jusqu'à », le « si », « demander », la boîte, les messages, un bloc à soi, le virage ;
 - les gestes : un bloc rond glissé dans une case, un calcul glissé dans une case, une condition glissée dans un bloc, deux conditions réunies ;
-- les montages : une boîte qui change dans une boucle, un « si » dans une boucle, une boucle dans une boucle, un « si » dans un « si »,
+- les montages : un calcul rangé dans une boîte (« mettre [prix] à (réponse) * 4 »), une boîte qui change dans une boucle, un « si » dans une boucle, une boucle dans une boucle, un « si » dans un « si »,
   deux scripts à la fois.
 
 Avant qu'un niveau demande à l'élève d'**écrire seul** une de ces idées (`programmer`, `imiter`, `duo`, `dessiner`, `inventer`, `duel`),
@@ -272,7 +272,8 @@ n'est pas l'angle du coin), et seulement ensuite on écrit seul une figure qui n
 Quand un script raté est la solution à un détail près, Croquis dit **pourquoi** c'est une erreur, dans le verdict, avant la phrase du but
 manqué : signe oublié (« ajouter à x » positif va toujours à droite), nombre d'arrivée écrit à la place du chemin à faire, angle du coin
 au lieu de l'angle dont on pivote, un tour de boucle en trop ou en moins, gauche et droite inversées, x pris pour y, mot tapé à la place du
-bloc rond, bons blocs dans le mauvais ordre, bloc sorti de la boucle. Les phrases sont dans `rules.json › mistakes` ; la détection est dans
+bloc rond, bons blocs dans le mauvais ordre, bloc sorti de la boucle, une boîte lue à la place d'une autre, « mettre » écrit à la place
+d'« ajouter » (la boîte est vidée). Les phrases sont dans `rules.json › mistakes` ; la détection est dans
 `engine/mistakes.ts` et vaut pour tous les niveaux et toutes les grandes scènes, sans rien écrire niveau par niveau.
 
 Les solutions ne partent toujours pas avec le jeu : à la fabrication, `slipsOf` calcule les empreintes (illisibles) de chaque variante
@@ -318,6 +319,8 @@ donc au moins trois niveaux, dans cet ordre, et pas dans le même décor ni avec
 - En 6e, on suppose que l'élève n'a jamais vu Scratch : les conseils (`guide.json`) montrent chaque geste au moment où il sert.
 
 - Une variable est appelée « boîte » dans les textes, comme en classe.
+- « réponse » n'est pas la seule boîte : dès que les boîtes sont connues (4e et 3e), des programmes de calcul rangent aussi un résultat, un prix ou un
+  total dans une boîte à eux. Un test en exige au moins cinq par album.
 - En 6e, aucun repère et aucun nombre négatif : les distances se lisent sur une piste graduée (voir « Pistes graduées »). Le repère complet de Scratch arrive en 5e, une droite graduée après l'autre.
 - Chaque mot de spécialité est expliqué dans la scène où il apparaît (`new_words`), puis rangé dans un lexique.
 - Le premier rappel est gratuit, les suivants coûtent des points de rang. Aucun ne donne la réponse du verrou (vérifié).

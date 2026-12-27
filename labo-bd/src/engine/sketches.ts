@@ -73,8 +73,8 @@ export const isSketched = (p: Profile, of: Scene, k: Sketch): boolean => (p.sket
 export const nextSketch = (p: Profile, of: Scene): Sketch | null =>
   // Une scène réussie ou commencée avant l'arrivée des esquisses reste ouverte.
   isDone(p, of.id) || p.drafts[of.id] !== undefined ? null : of.sketches.find((k) => !isSketched(p, of, k)) ?? null;
-/** Une esquisse s'ouvre quand celles d'avant sont faites ; toutes restent rejouables. */
+/** Une esquisse s'ouvre quand celles d'avant sont faites ; toutes restent rejouables, même celles qu'on avait réussies avant qu'un niveau soit ajouté plus haut. */
 export function isSketchOpen(p: Profile, of: Scene, k: Sketch): boolean {
   const next = nextSketch(p, of);
-  return next === null || of.sketches.indexOf(k) <= of.sketches.indexOf(next);
+  return next === null || isSketched(p, of, k) || of.sketches.indexOf(k) <= of.sketches.indexOf(next);
 }

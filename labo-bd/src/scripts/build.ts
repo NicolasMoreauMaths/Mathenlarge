@@ -47,7 +47,7 @@ export async function buildGame(): Promise<{ kb: number; images: number }> {
   writeFileSync(join(ROOT, "index.html"), html);
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(UI, "sw.js"), "utf8").replace("__VERSION__", createHash("sha1").update(html).digest("hex").slice(0, 10)).replace("__IMAGES__", hash.digest("hex").slice(0, 10)).replace("__PREMIERES__", JSON.stringify(first)).replace("__SUITE__", JSON.stringify(rest)));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
-    name: "Labo BD : Code-Héros", short_name: "Labo BD", description: "Escape game en bande dessinée : fouille, trouve la règle, programme la suite avec des blocs.", lang: "fr", start_url: "./index.html", scope: "./", display: "fullscreen", orientation: "any", background_color: "#17121f", theme_color: "#17121f",
+    name: "BD Lab !", short_name: "BD Lab !", description: "Escape game en bande dessinée : fouille, trouve la règle, programme la suite avec des blocs.", lang: "fr", start_url: "./index.html", scope: "./", display: "fullscreen", orientation: "any", background_color: "#17121f", theme_color: "#17121f",
     icons: [["icone-192", "192x192", "any"], ["icone-512", "512x512", "any"], ["icone-maskable-512", "512x512", "maskable"]].map(([f, sizes, purpose]) => ({ src: `images/ui/${f}.png`, sizes, type: "image/png", purpose })),
   }, null, 2) + "\n");
   return { kb: Math.round(Buffer.byteLength(html) / 1024), images: files.length };

@@ -220,6 +220,11 @@ test("l'échelle : une idée se lit, se complète, puis s'écrit seul, dans chaq
   says((x) => drop(x, "4e-03", "tableau-score"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir complété avant/);
   says((x) => drop(x, "4e-03", "tableau-score", "guichet-musee"), /batterie : l'élève doit écrire seul la boîte, sans l'avoir lu ni complété avant/);
   says((x) => drop(x, "5e-01", "chacun-sa-croix"), /danse-crabe : l'élève doit écrire seul deux scripts à la fois/);
+  // Le programme de calcul à boîtes : « réponse » n'est jamais la seule boîte. On lit (la balance, le porteur), on complète (le pressing, le compte-marches), puis on écrit (la billetterie).
+  says((x) => { drop(x, "4e-06", "pressing"); drop(x, "4e-07", "podometre"); }, /billetterie : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir complété avant/);
+  says((x) => { drop(x, "4e-04", "balance"); drop(x, "4e-06", "bagages", "pressing"); drop(x, "4e-07", "podometre"); }, /billetterie : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir lu ni complété avant/);
+  says((x) => { drop(x, "3e-02", "programme-brutus"); drop(x, "3e-03", "tour-magie"); }, /planche-geante : l'élève doit écrire seul un calcul rangé dans une boîte, sans l'avoir complété avant/);
+  for (const arc of content.arcs.slice(2)) { const mixed = all.filter((x) => arc.scenes.includes(x.of) && /"op":"ask"/.test(JSON.stringify(x.k.solution_ast)) && /"op":"(set|change)_variable"/.test(JSON.stringify(x.k.solution_ast))); assert.ok(mixed.length >= 5, `${arc.id} : ${mixed.length} niveaux où une boîte range ce qu'on fait de la réponse`); }
   says((x) => drop(x, "3e-02", "pompes"), /decollage : l'élève doit écrire seul une boîte qui change dans une boucle/);
   // Un niveau en étapes amène lui-même son idée ; redevenu un niveau ordinaire, il en demande deux d'un coup.
   says((x) => { const k = (x.scene("5e-03") as any).sketches.find((y: any) => y.id === "echo"); delete k.warmups; delete k.twist; delete k.late; }, /echo : deux idées à écrire pour la première fois dans le même niveau/);
@@ -256,7 +261,12 @@ test("une erreur classique est reconnue, et expliquée par quelqu'un", async () 
   check("monte-charge", (a) => { const b = a.scripts[0].body.find((x: any) => x.op === "change_y"); b.args.dy = -b.args.dy; }, "sign_y");
   check("monte-charge", (a) => { a.scripts[0].body.find((x: any) => x.op === "change_y").op = "change_x"; a.scripts[0].body.forEach((x: any) => { if (x.args?.dy !== undefined && x.op === "change_x") { x.args = { dx: x.args.dy }; } }); }, "axis");
   check("haut-parleur", (a) => { const walk = (b: any[]): boolean => b.some((x) => { for (const k of Object.keys(x.args ?? {})) if (x.args[k]?.op === "answer") { x.args[k] = "réponse"; return true; } return walk(x.body ?? []); }); assert.ok(walk(a.scripts[0].body)); }, "word");
-  for (const m of ["sign_x", "sign_y", "axis", "arrival", "corner", "count", "mirror", "word", "order", "out_of_loop"]) assert.ok(seen.has(m), m);
+  // Les boîtes d'un programme de calcul : lire la boîte de départ à la place de celle du résultat, ou vider la boîte avec « mettre ».
+  check("billetterie", (a) => { a.scripts[0].body[3].args.text = { op: "answer" }; }, "other_box");
+  check("pressing", (a) => { a.scripts[0].body[4].args.text = { op: "variable", args: { variable: "capes" } }; }, "other_box");
+  check("tour-magie", (a) => { a.scripts[0].body[3].args.value.args.b = { op: "variable", args: { variable: "résultat" } }; }, "other_box");
+  check("billetterie", (a) => { const x = a.scripts[0].body[2]; x.op = "set_variable"; x.args = { variable: "prix", value: 3 }; }, "erase");
+  for (const m of ["sign_x", "sign_y", "axis", "arrival", "corner", "count", "mirror", "word", "order", "out_of_loop", "other_box", "erase"]) assert.ok(seen.has(m), m);
   assert.equal(Object.keys(content.rules.mistakes.texts).length, MISTAKES.length); assert.ok(content.casting.cast.some((m) => m.id === content.rules.mistakes.who));
   assert.match(errorsAfter((x) => { ((x.scene("5e-01-escalier") as any).sketches.find((k: any) => k.id === "chacun-sa-croix").stage.actors.find((a: any) => a.id === "rature")).direction = -90; }), /regarde vers la gauche et son script ajoute un nombre négatif/);
   // Les solutions ne partent pas avec le jeu : seules des empreintes illisibles voyagent, et elles suffisent.

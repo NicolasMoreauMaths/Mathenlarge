@@ -1665,6 +1665,145 @@
       }
     },
     {
+      "id": "programme-brutus",
+      "game": {"type": "crocheter", "answers": [5]},
+      "title": "Le programme de Brutus",
+      "mission": "Brutus a écrit un programme de calcul. Il n'ouvre que si le résultat est le bon. Quel nombre lui donner ?",
+      "idea": "La boîte « nombre » garde le nombre de départ : le programme peut s'en resservir plus tard, après d'autres calculs.",
+      "stage": {
+        "backdrop": "poste-securite",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 20,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [{"id": "grille", "name": "Grille", "art": "3e-06-poste-securite/grille", "kind": "door", "x": 130, "y": -30, "w": 40, "h": 200, "state": "on", "hazard": false}],
+        "variables": [
+          {"name": "nombre", "initial": 0, "note": "Le nombre que tu donnes à Brutus."},
+          {"name": "résultat", "initial": 0, "note": "Le résultat du calcul, étape après étape."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": [
+          {
+            "id": "ouvre",
+            "when": {"type": "said", "actor": "brutus", "text": "Bon calcul. Passe."},
+            "do": [{"type": "zone", "zone": "grille", "state": "off"}, {"type": "onomatopoeia", "text": "CLAC !"}]
+          }
+        ]
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "variable", "multiply", "subtract", "if", "equals", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {"op": "set_variable", "args": {"variable": "nombre", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "résultat", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "nombre"}}, "b": 3}}}
+              },
+              {"op": "change_variable", "args": {"delta": 10, "variable": "résultat"}},
+              {
+                "op": "set_variable",
+                "args": {
+                  "variable": "résultat",
+                  "value": {"op": "subtract", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": {"op": "variable", "args": {"variable": "nombre"}}}}
+                }
+              },
+              {
+                "op": "if",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 20}}},
+                "body": [{"op": "say_for", "args": {"text": "Bon calcul. Passe.", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "brutus-script",
+            "actor": "brutus",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {"op": "set_variable", "args": {"variable": "nombre", "value": {"op": "answer"}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "résultat", "value": {"op": "multiply", "args": {"a": {"op": "variable", "args": {"variable": "nombre"}}, "b": 3}}}
+              },
+              {"op": "change_variable", "args": {"delta": 10, "variable": "résultat"}},
+              {
+                "op": "set_variable",
+                "args": {
+                  "variable": "résultat",
+                  "value": {"op": "subtract", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": {"op": "variable", "args": {"variable": "nombre"}}}}
+                }
+              },
+              {
+                "op": "if",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 20}}},
+                "body": [{"op": "say_for", "args": {"text": "Bon calcul. Passe.", "seconds": 2}}]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "zone", "zone": "grille", "state": "off", "feedback": "Brutus n'a pas bougé. Que contenait la boîte « résultat » à la fin : trop, ou pas assez ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "Le programme ne calcule plus rien."}]
+      },
+      "hints": [
+        "Essaie un nombre, et suis les deux boîtes bloc après bloc. Le résultat est-il trop grand, ou trop petit ?",
+        "Trois fois le nombre, moins le nombre : cela fait combien de fois le nombre ?"
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Vingt pile. Tu as triché, ou tu as calculé ?"}],
+          "onomatopoeia": {"text": "CLAC !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Mauvais résultat. Mon programme ne ment jamais."}],
+          "onomatopoeia": {"text": "TSS TSS...", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "caisse-gourmande",
       "game": {"type": "intrus", "at": 2},
       "title": "La caisse trop gourmande",
@@ -2783,6 +2922,158 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Mmmh... encore cinq minutes. Ou cinq heures."}], "onomatopoeia": {"text": "ZZZZ !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Debout un dimanche ?! Je porte plainte."}], "onomatopoeia": {"text": "DRIIING !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "tour-magie",
+      "game": {"type": "compléter"},
+      "title": "Papi magicien",
+      "mission": "Choisis n'importe quel nombre : à la fin du tour, Papi doit toujours trouver 10. Remplis les deux cases !",
+      "idea": "Une boîte garde le nombre de départ, une autre le calcul. On ajoute puis on enlève le même nombre : il reste toujours 10.",
+      "stage": {
+        "backdrop": "salle-code",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Choisis un nombre !"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 100,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "nombre", "initial": 0, "note": "Le nombre choisi par le spectateur. Il ne change pas pendant le tour."},
+          {"name": "résultat", "initial": 0, "note": "Le résultat du calcul, étape après étape."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "variable", "add", "subtract", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Choisis un nombre !"}},
+              {"op": "set_variable", "args": {"variable": "nombre", "value": {"op": "answer"}}},
+              {"op": "set_variable", "args": {"variable": "résultat", "value": {"op": "add", "args": {"a": null, "b": 10}}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "résultat", "value": {"op": "subtract", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": null}}}
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "résultat"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Choisis un nombre !"}},
+              {"op": "set_variable", "args": {"variable": "nombre", "value": {"op": "answer"}}},
+              {"op": "set_variable", "args": {"variable": "résultat", "value": {"op": "add", "args": {"a": {"op": "variable", "args": {"variable": "nombre"}}, "b": 10}}}},
+              {
+                "op": "set_variable",
+                "args": {
+                  "variable": "résultat",
+                  "value": {"op": "subtract", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": {"op": "variable", "args": {"variable": "nombre"}}}}
+                }
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "résultat"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le nombre choisi est 4",
+            "setup": {"answers": [4]},
+            "goals": [
+              {
+                "type": "said",
+                "actor": "papi",
+                "text": "10",
+                "feedback": "Avec 4, Papi ne trouve pas 10. Suis la boîte « résultat » : que lui manque-t-il, ou qu'a-t-elle en trop ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Le nombre choisi est 7",
+            "setup": {"answers": [7]},
+            "goals": [
+              {
+                "type": "said",
+                "actor": "papi",
+                "text": "10",
+                "feedback": "Avec 7, Papi ne trouve pas 10. Suis la boîte « résultat » : que lui manque-t-il, ou qu'a-t-elle en trop ?"
+              }
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Le nombre choisi est 25",
+            "setup": {"answers": [25]},
+            "goals": [
+              {
+                "type": "said",
+                "actor": "papi",
+                "text": "10",
+                "feedback": "Avec 25, Papi ne trouve pas 10. Suis la boîte « résultat » : que lui manque-t-il, ou qu'a-t-elle en trop ?"
+              }
+            ]
+          }
+        ],
+        "structure": [
+          {
+            "type": "requires",
+            "any_of": ["variable", "answer"],
+            "min": 5,
+            "feedback": "Le tour doit partir du nombre choisi, et il change à chaque spectateur : lis-le dans sa boîte."
+          }
+        ]
+      },
+      "hints": [
+        "Le tour commence par ajouter 10 au nombre choisi. Dans quelle boîte est-il gardé ?",
+        "Après la première étape, « résultat » contient le nombre choisi, plus 10. Que faut-il enlever pour qu'il ne reste que 10 ?"
+      ],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Dix ! Et sans regarder dans ta tête."}], "onomatopoeia": {"text": "TADAM !", "style": "eclair"}},
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Euh... Le lapin s'est trompé de chapeau."}],
+          "onomatopoeia": {"text": "HEIN ?", "style": "souffle"}
+        }
       }
     },
     {
@@ -4425,6 +4716,135 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "Tricheur ! Tu réfléchis !"}], "onomatopoeia": {"text": "PAF !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "miss-meli-melo", "text": "Le dernier est pour moi, mon chou !"}], "onomatopoeia": {"text": "HA HA !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "planche-geante",
+      "game": {"type": "programmer"},
+      "title": "La planche géante",
+      "mission": "Une planche fait 3 m de plus en long qu'en large. Range chaque mesure dans sa boîte, puis annonce son aire !",
+      "idea": "Un problème se découpe en étapes : chaque résultat a sa boîte, et on relit celle dont on a besoin.",
+      "stage": {
+        "backdrop": "salle-planches",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "phylactere", "question": "Quelle largeur ?"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -170,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -30,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "phylactere",
+            "name": "Phylactère",
+            "sprite": "phylactere",
+            "x": 120,
+            "y": -100,
+            "direction": -90,
+            "costume": "bureau",
+            "costumes": ["bureau", "terrain"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [
+          {"name": "longueur", "initial": 0, "note": "La longueur de la planche, en mètres."},
+          {"name": "aire", "initial": 0, "note": "L'aire de la planche, en mètres carrés : la surface à encrer."}
+        ],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "variable", "add", "multiply", "say_for"],
+      "starter_ast": {"scripts": [{"id": "croquis-script", "actor": "croquis", "hat": {"op": "when_flag"}, "body": []}]},
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Quelle largeur ?"}},
+              {"op": "set_variable", "args": {"variable": "longueur", "value": {"op": "add", "args": {"a": {"op": "answer"}, "b": 3}}}},
+              {
+                "op": "set_variable",
+                "args": {"variable": "aire", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "variable", "args": {"variable": "longueur"}}}}}
+              },
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "aire"}}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Une planche de 2 m de large",
+            "setup": {"answers": [2]},
+            "goals": [
+              {"type": "variable", "name": "longueur", "equals": 5, "feedback": "2 m de large : la boîte « longueur » ne contient pas la bonne longueur."},
+              {"type": "variable", "name": "aire", "equals": 10, "feedback": "2 m de large : la boîte « aire » ne contient pas la bonne aire."},
+              {"type": "said", "actor": "croquis", "text": "10", "feedback": "2 m de large : Croquis n'a pas annoncé ce que contient la boîte « aire »."}
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Une planche de 5 m de large",
+            "setup": {"answers": [5]},
+            "goals": [
+              {"type": "variable", "name": "longueur", "equals": 8, "feedback": "5 m de large : la boîte « longueur » ne contient pas la bonne longueur."},
+              {"type": "variable", "name": "aire", "equals": 40, "feedback": "5 m de large : la boîte « aire » ne contient pas la bonne aire."},
+              {"type": "said", "actor": "croquis", "text": "40", "feedback": "5 m de large : Croquis n'a pas annoncé ce que contient la boîte « aire »."}
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Une planche de 10 m de large",
+            "setup": {"answers": [10]},
+            "goals": [
+              {"type": "variable", "name": "longueur", "equals": 13, "feedback": "10 m de large : la boîte « longueur » ne contient pas la bonne longueur."},
+              {"type": "variable", "name": "aire", "equals": 130, "feedback": "10 m de large : la boîte « aire » ne contient pas la bonne aire."},
+              {"type": "said", "actor": "croquis", "text": "130", "feedback": "10 m de large : Croquis n'a pas annoncé ce que contient la boîte « aire »."}
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Les mesures ne dépendent plus de la largeur demandée."}]
+      },
+      "hints": [
+        "Phylactère donne la largeur : elle est dans « réponse ». Commence par en tirer la longueur, et range-la.",
+        "L'aire d'un rectangle, c'est sa longueur multipliée par sa largeur. Dans quels blocs ronds se trouvent-elles ?"
+      ],
+      "par_block_count": 5,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "phylactere", "text": "130 mètres carrés. Il va falloir un très grand mur."}],
+          "onomatopoeia": {"text": "SPLASH !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "phylactere", "text": "À ces mesures-là, elle ne passera pas la porte."}],
+          "onomatopoeia": {"text": "CRAC !", "style": "souffle"}
+        }
       }
     }
   ],

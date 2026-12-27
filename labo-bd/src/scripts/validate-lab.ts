@@ -1,4 +1,4 @@
-// Vérifie tout le contenu de Labo BD : Code-Héros, et joue vraiment chaque scène dans le bac à sable.
+// Vérifie tout le contenu de BD Lab !, et joue vraiment chaque scène dans le bac à sable.
 //
 //   node src/scripts/validate-lab.ts             rapport lisible
 //   node src/scripts/validate-lab.ts --details   ajoute la liste des scènes
@@ -62,7 +62,7 @@ try {
 const errors = report.issues.filter((i) => i.level === "error"), warnings = report.issues.filter((i) => i.level === "warning");
 if (json) console.log(JSON.stringify({ ok: report.ok, errors, warnings }, null, 2));
 else {
-  console.log(bold("Labo BD : Code-Héros — vérification du contenu"));
+  console.log(bold("BD Lab ! — vérification du contenu"));
   printStats(report);
   printIssues("Erreurs", errors, red);
   printIssues("Avertissements", warnings, yellow);

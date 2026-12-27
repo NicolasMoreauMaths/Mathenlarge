@@ -11,7 +11,7 @@ export const WRITES = new Set(["programmer", "imiter", "duo", "dessiner", "inven
 export const COMPLETES = new Set(["compléter", "régler", "dépanner", "réparer", "assembler", "plier", "fabriquer", "intrus", "câbler"]);
 const VALUE = new Set(["answer", "variable", "letter_of"]), CALC = new Set(["add", "subtract", "multiply", "divide"]), TEST = new Set(["greater", "less", "equals", "touching"]), LOGIC = new Set(["and", "or", "not"]), LOOPS = new Set(["repeat", "repeat_until", "forever"]), IFS = new Set(["if", "if_else"]);
 const FAMILY: Record<string, string> = { if: "le « si »", if_else: "le « si »", set_variable: "la boîte", change_variable: "la boîte", variable: "la boîte", repeat: "la boucle", repeat_until: "« répéter jusqu'à »", ask: "« demander »", broadcast: "les messages", define_block: "un bloc à soi", turn_left: "le virage", turn_right: "le virage" };
-export const VALUE_IN = "un bloc rond glissé dans une case", CALC_IN = "un calcul glissé dans une case", TEST_IN = "une condition glissée dans un bloc", BOTH = "deux conditions réunies", BOX_LOOP = "une boîte qui change dans une boucle", IF_LOOP = "un « si » dans une boucle", LOOP_LOOP = "une boucle dans une boucle", IF_IF = "un « si » dans un « si »", SCRIPTS = "deux scripts à la fois";
+export const VALUE_IN = "un bloc rond glissé dans une case", CALC_IN = "un calcul glissé dans une case", TEST_IN = "une condition glissée dans un bloc", BOTH = "deux conditions réunies", BOX_LOOP = "une boîte qui change dans une boucle", IF_LOOP = "un « si » dans une boucle", LOOP_LOOP = "une boucle dans une boucle", IF_IF = "un « si » dans un « si »", SCRIPTS = "deux scripts à la fois", STORE = "un calcul rangé dans une boîte";
 /** Ce qu'un bloc connu d'avance (`basics`) ou amené par un niveau en étapes apporte avec lui. */
 const COMES_WITH: Record<string, string[]> = { answer: [VALUE_IN], variable: [VALUE_IN], if: [TEST_IN], if_else: [TEST_IN], repeat_until: [TEST_IN], add: [CALC_IN], subtract: [CALC_IN], multiply: [CALC_IN], divide: [CALC_IN], equals: [TEST_IN], greater: [TEST_IN], less: [TEST_IN], touching: [TEST_IN] };
 const withBlock = (ops: Iterable<string>): string[] => [...ops].flatMap((op) => [FAMILY[op], ...(COMES_WITH[op] ?? [])].filter((x): x is string => !!x));
@@ -34,6 +34,8 @@ export function notionsOf(ast: Ast | undefined, own = false): Set<string> {
       const kids = [...(s.body ?? []), ...(s.else ?? [])];
       if (LOOPS.has(s.op)) { if (kids.some((x) => LOOPS.has(x.op))) out.add(LOOP_LOOP); if (kids.some((x) => IFS.has(x.op))) out.add(IF_LOOP); if (kids.some((x) => x.op === "change_variable" || x.op === "set_variable")) out.add(BOX_LOOP); }
       if (IFS.has(s.op) && kids.some((x) => IFS.has(x.op))) out.add(IF_IF);
+      // « mettre [résultat] à (réponse) * 3 » : la boîte garde le résultat d'une étape, comme dans un programme de calcul.
+      const kept = s.op === "set_variable" ? s.args?.value : undefined; if (isNode(kept) && CALC.has(kept.op)) out.add(STORE);
       for (const v of Object.values(s.args ?? {})) expr(v, s.op); for (const v of s.call_args ?? []) expr(v, s.op);
       pile(s.body); pile(s.else);
     }
