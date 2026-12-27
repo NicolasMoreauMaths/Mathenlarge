@@ -436,7 +436,7 @@ function vuePerso(vue, dire) {
       <div class="tr-moncode">${E.c}</div>
       <p data-a="etat"></p>
       <button class="tr-btn" type="button" data-a="sauver">Enregistrer maintenant</button>
-      <button class="tr-btn tr-clair" type="button" data-a="nouveau">J'ai un nouveau code<small>Nouvelle année : il remplace celui-ci, je garde ma partie</small></button>
+      <button class="tr-btn tr-clair" type="button" data-a="nouveau">J'ai un nouveau code<small>Mon professeur m'en a donné un autre : il remplace celui-ci, je garde ma partie</small></button>
       <button class="tr-btn tr-clair" type="button" data-a="partir">Ce n'est pas mon ordinateur<small>Tout enregistrer en ligne, puis effacer ma partie d'ici</small></button>
       <button class="tr-btn tr-clair" type="button" data-a="changer">Ne plus utiliser ce code ici<small>Ma partie reste sur cet appareil</small></button>`;
     const ecrire = () => {
