@@ -14,7 +14,7 @@ export const CUES = [
   "hit.enemy", "hit.player", "hit.blocked", "block.gain", "heal", "status.buff", "status.debuff",
   "enemy.move", "enemy.death", "gold", "relic.gain", "relic.trigger", "shop.buy", "rest",
   "screen.map", "screen.room", "screen.combat", "act.intro", "run.start", "run.victory", "run.defeat",
-  "achievement", "daily.record",
+  "achievement", "daily.record", "daily.earned", "daily.stamp", "daily.seal",
   "legend.play", "hit.reflect", "ink.drip", "boss.enter", "boss.special", "boss.fall",
   "elite.enter", "elite.blow", "combo.up", "combo.max",
   "attack.bite", "attack.throw", "attack.punch", "attack.jump", "attack.roll", "attack.slide", "attack.fall", "attack.whip",

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateContent } from "../src/content/validate.ts";
 import { readRawContent } from "../src/content/load-node.ts";
-import { currentStreak, dailyModifiers, dailyScore, dailySeed, dailyTally, emptyDaily, isDate, recordDaily, shiftDate } from "../src/engine/daily.ts";
+import { addStamp, currentStreak, dailyModifiers, dailyScore, dailySeed, dailyTally, emptyDaily, isDate, recordDaily, shiftDate } from "../src/engine/daily.ts";
 import { careerView, commitRun, holds, isFinished, newlyEarned, progressOf, runTally } from "../src/engine/progress.ts";
 import type { ProgressContext, Tally } from "../src/engine/progress.ts";
 import { newRun, recordAnswer } from "../src/engine/run.ts";
@@ -183,7 +183,8 @@ test("série de jours : se prolonge d'un jour à l'autre, repart à 1 après un 
   assert.equal(currentStreak(s, "2026-12-22"), 3);
   assert.equal(currentStreak(s, "2026-12-23"), 3, "la série tient encore le lendemain");
   assert.equal(currentStreak(s, "2026-12-24"), 0, "elle est perdue après un jour sans jouer");
-  assert.deepEqual(dailyTally(s, "2026-12-24"), { daily_streak: 0, best_daily_streak: 3, daily_days: 3 });
+  // les succès, eux, se jugent sur les tampons du carnet (tests/stamps.test.ts) : ici aucun n'a été posé
+  assert.deepEqual(dailyTally(s, "2026-12-24"), { daily_streak: 0, best_daily_streak: 0, daily_days: 0, daily_seals: 0, daily_full_months: 0 });
   s = recordDaily(s, d, "2026-12-25", e(10)).state;
   assert.equal(s.streak, 1);
   assert.equal(s.best, 3);
@@ -197,8 +198,8 @@ test("un défi du jour terminé compte dans le cumul et peut donner le succès d
   const career = commitRun({}, r, 320);
   assert.equal(career.daily_runs, 1);
   assert.equal(career.best_score, 320);
-  let s = recordDaily(emptyDaily(), content.daily, "2026-12-21", { score: 1, victory: false, level: "5e" }).state;
-  s = recordDaily(s, content.daily, "2026-12-22", { score: 320, victory: false, level: "5e" }).state;
+  let s = addStamp(emptyDaily(), "2026-12-21", "done", "2026-12-21").state;
+  s = addStamp(s, "2026-12-22", "done", "2026-12-22").state;
   const c: ProgressContext = { career: { ...career, ...dailyTally(s, "2026-12-22") }, run: runTally(r) };
   assert.ok(newlyEarned(content.achievements, [], c, true).includes("deux-jours"));
 });

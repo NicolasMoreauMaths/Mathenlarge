@@ -1,6 +1,6 @@
 // Sauvegarde locale (dans le navigateur de l'élève uniquement : rien n'est envoyé).
 
-import { emptyDaily } from "../engine/daily.ts";
+import { migrateDaily } from "../engine/daily.ts";
 import type { DailyState } from "../engine/daily.ts";
 import type { Tally } from "../engine/progress.ts";
 import type { QuizHistory } from "../engine/quiz.ts";
@@ -73,7 +73,8 @@ export const store = {
     // première ouverture après l'arrivée des succès : on repart des compteurs déjà connus
     const old = read<Partial<Profile>>("profile", {});
     const career = saved.career ?? { runs: old.runs ?? 0, wins: old.wins ?? 0, best_streak: old.bestStreak ?? 0 };
-    return { career, earned: saved.earned ?? {}, daily: { ...emptyDaily(), ...saved.daily }, book: saved.book ?? {} };
+    // une sauvegarde d'avant le carnet de tampons : ce qu'elle sait des défis passés devient des tampons
+    return { career, earned: saved.earned ?? {}, daily: migrateDaily(saved.daily), book: saved.book ?? {} };
   },
   saveProgress: (p: Progress): void => write("progress", p),
   settings: (): Settings => read<Settings>("settings", {}),

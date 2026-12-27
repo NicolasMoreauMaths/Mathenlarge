@@ -23,6 +23,9 @@ export function citedDrawings(c: Content): [string, string][] {
     [c.rereads.gentle.icon, "coup de pouce"],
     ...c.rereads.levels.map((x): [string, string] => [x.icon, `relecture ${x.id}`]),
     ...c.daily.modifiers.map((x): [string, string] => [x.icon, `modificateur ${x.id}`]),
+    [c.daily.stamp.art.done, "tampon du jour"], [c.daily.stamp.art.won, "cachet de cire"],
+    ...c.daily.milestones.map((x): [string, string] => [x.stamp, `tampon spécial ${x.achievement}`]),
+    ...Object.values(c.ui.stamps.tools).map((x): [string, string] => [x, "outil du carnet de tampons"]),
     ...settings.flatMap((x): [string, string][] => (x.icon ? [[x.icon, `réglage ${x.id}`]] : [])),
   ];
 }

@@ -250,7 +250,7 @@ add("frequence-experience", ["probabilites", "probabilite", "frequence", "freque
   const N = d.pick([50, 100, 200, 500, 1000, 400]), q = d.int(3, 18) * 5, k = (N * q) / 100, what = d.pick(["une punaise", "un bouchon", "un dé truqué", "un gobelet"]), side = what === "un dé truqué" ? "a donné 6" : what === "une punaise" ? "est retombée sur la tête" : "est retombé debout";
   if (!Number.isInteger(k)) return null;
   return {
-    type: "numeric", prompt: `On a lancé ${what} ${n(N)} fois. ${what === "une punaise" ? "Elle" : "Il"} ${side} ${k} fois. Quelle est la fréquence de ce résultat, en nombre décimal ?`, answer: r(q / 100), answer_form: "decimal",
+    type: "numeric", prompt: `On a lancé ${what} ${n(N)} fois. ${what === "un dé truqué" ? `Le 6 est sorti ${k} fois.` : `${what === "une punaise" ? "Elle" : "Il"} ${side} ${k} fois.`} Quelle est la fréquence de ce résultat, en nombre décimal ?`, answer: r(q / 100), answer_form: "decimal",
     hint: "Compare le nombre de fois où c'est arrivé au nombre total de lancers.",
     solution_steps: [`$${k}/${n(N)} = ${n(q / 100)}$.`, "Après un très grand nombre de lancers, cette fréquence se rapproche de la probabilité."],
   };

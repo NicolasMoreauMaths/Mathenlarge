@@ -110,6 +110,9 @@ SONS = {
     "chemin": [n(ECRIT, 0, 1.5, 1, (0.2, 0.9)), n(D1 + "plop_01.ogg", 0.42, 0.9, 0.6)],
     "cadenas-ouvre": [n("kenney/OGG/metalLatch.ogg", 0, 0.9, 1), n(RPG + "lock_02.ogg", 0.12, 1, 0.8), *cloche([(0.28, 1), (0.36, 1.26), (0.44, 1.498), (0.54, 2)], 0.45)],
     "cadenas-resiste": [n(RPG + "chain_02.ogg", 0, 1.1, 0.9, (0, 0.5)), n("kenney/OGG/metalClick.ogg", 0.2, 0.8, 0.8)],
+    # Le carnet de tampons : le tampon encreur claque sur le papier ; le cachet de cire s'écrase, puis tinte
+    "tampon-encre": [n("swish/swishes/swish-9.wav", 0, 0.9, 0.5), n(RPG + "wood_04.ogg", 0.17, 0.85, 1), n(D1 + "slam_03.ogg", 0.17, 1.25, 0.45), n("papier/WAV/Paper Crushed - 2.wav", 0.24, 1.3, 0.3, (0, 0.35))],
+    "tampon-cire": [n("swish/swishes/swish-9.wav", 0, 0.6, 0.5), n(D1 + "slam_03.ogg", 0.26, 0.9, 0.8), n(RPG + "wood_04.ogg", 0.27, 0.6, 0.8), *cloche([(0.34, 1), (0.44, 1.26), (0.54, 1.498), (0.68, 2)], 0.45)],
     "encre-monte": [n(EAU + "splash_08.ogg", 0.2, 0.7, 0.8), n(EAU + "loop_water_01.ogg", 0.3, 0.8, 0.7, (0, 1.1)), n(EAU + "bubble_02.ogg", 0.7, 0.7, 0.6)],
 }
 
