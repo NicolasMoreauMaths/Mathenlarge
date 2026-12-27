@@ -1097,6 +1097,7 @@ function Vue(cv){ this.cv=cv; this.c=cv.getContext('2d'); this.etat=cubeNeuf(); 
   this.file=[]; this.anim=null; this.axe=1; this.sel=null; this.indice=null; this.zones=[]; this.confettis=[];
   this.ressort=false; this.rappel=false; this.manege=0; this.w=0; this.h=0; this.zoom=1; this.surTouche=null; this.glisse=null; this.survol=null; this.couche=null; this.suitSouris=null;
   this.habille=null; /* mode histoire : dessine une fenêtre sur chaque case */
+  this.apres=null; /* mode histoire : dessine par-dessus le cube (étiquettes, main) */
   this.punch=0; this.pouls=0; this.flash=null; this.etincelles=[]; this.pops=[]; this.aura=null; this.rougeur=0;
   var me=this;
   /* Au doigt (ou à la souris). Sur une case : sa rangée suit le doigt, puis se cale au quart de tour le plus proche quand on lâche.
@@ -1230,9 +1231,9 @@ Vue.prototype={
     var entier=g.l.length===3, i=entier?0:g.l[0], glis=g.double?0:.12*Math.sin(t*.006), alpha=g.alpha||1, ep=k*(entier?.25:.2), on=Math.sqrt(o[0]*o[0]+o[1]*o[1]+o[2]*o[2]);
     function vu(n,c0){ return (o[0]-c0[0])*n[0]+(o[1]-c0[1])*n[1]+(o[2]-c0[2])*n[2]>0?(o[0]*n[0]+o[1]*n[1]+o[2]*n[2])/on:-1; }
     var bande=null, sb=0, couv=null, sc=0, bout=null;
-    [[u,1],[u,-1],[v,1],[v,-1]].forEach(function(f){ var n=unite(f[0],f[1]), c0=unite(f[0],1.5*f[1]); c0[a]=i; var s=vu(n,c0); if(s>sb){ sb=s; bande={n:n,c0:c0}; } });
+    [[u,1],[u,-1],[v,1],[v,-1]].forEach(function(f){ var n=unite(f[0],f[1]), c0=unite(f[0],1.5*f[1]); c0[a]=i; var s=vu(n,c0); if(s>sb||g.face&&s>0&&n.join()===g.face.join()){ sb=g.face&&n.join()===g.face.join()?9:s; bande={n:n,c0:c0}; } });
     if(!entier&&i!==0){ var nc=unite(a,i), cc=unite(a,1.5*i), s2=vu(nc,cc); if(s2>0){ sc=s2; couv=i; } }
-    if(couv&&sc>sb){ var c=this.c, pts=[], t0=.9+glis, N=18, j, j0=g.double?3:0;
+    if(couv&&sc>sb&&!g.bande){ var c=this.c, pts=[], t0=.9+glis, N=18, j, j0=g.double?3:0;
       for(j=0;j<=N;j++){ var th=t0+g.d*(j/N)*4.3, q=[0,0,0]; q[a]=1.5*couv; q[u]=Math.cos(th)*.86; q[v]=Math.sin(th)*.86; pts.push(q); }
       c.save(); c.globalAlpha=alpha; c.lineCap='round'; c.lineJoin='round';
       for(var passe=0;passe<2;passe++){ c.beginPath(); for(j=j0;j<N-1;j++){ var p=me.proj(pts[j]); if(j>j0) c.lineTo(p[0],p[1]); else c.moveTo(p[0],p[1]); }
@@ -1311,6 +1312,7 @@ Vue.prototype={
         this.carre(dd.c0,unite((ax+1)%3,.47),unite((ax+2)%3,.47),.42); c.lineWidth=2.5+puls*2; c.strokeStyle='rgba(255,255,255,'+(.75+.25*puls)+')'; c.stroke();
         var kk=this.proj(dd.c0)[2];
         ['g','d','h','b'].forEach(function(nom){ var v=dd[nom].v, c0=dd.c0; me.fleche([c0[0]+v[0]*.56,c0[1]+v[1]*.56,c0[2]+v[2]*.56],[c0[0]+v[0]*1.3,c0[1]+v[1]*1.3,c0[2]+v[2]*1.3],TEINTE[nom],kk*.17,.95); }); } }
+    if(this.apres) this.apres(c,t);
     if(this.rougeur){ c.globalCompositeOperation='source-atop'; c.fillStyle='rgba(255,40,70,'+(this.rougeur*.5)+')'; c.fillRect(0,0,this.w,this.h); c.globalCompositeOperation='source-over'; }
     if(this.etincelles.length){ c.save(); c.globalCompositeOperation='lighter'; c.lineCap='round';
       this.etincelles=this.etincelles.filter(function(p){ p.x+=p.vx; p.y+=p.vy; p.vy+=.16; p.vx*=.97; p.vy*=.97; p.vie-=p.u;
@@ -2473,6 +2475,7 @@ window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,F
 </script>
 <script src="cube-histoire/niveaux.js"></script>
 <script src="cube-histoire/niveaux-haut.js"></script>
+<script src="cube-histoire/guides.js"></script>
 <script src="cube-histoire/histoire.js"></script>
 </body>
 </html>

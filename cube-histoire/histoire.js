@@ -132,7 +132,7 @@ function bilan(){ var m=H.m, C=centres(vue.etat), tous=pieces(vue.etat), ok=suiv
   var croix=tous.filter(arete).filter(function(P){ return chezLui(P,C); }).length, demi=m.but==='terrasse'?0:tous.filter(arete).filter(auSec).length;
   if(HAUTS.indexOf(m.but)>=0){ var A=avancement(vue.etat); return {ok:ok,croix:croix,palier:A.palier,note:A.note}; }
   return {ok:ok,croix:croix,note:ok*10+(m.but==='terrasse'?0:croix*3+demi)}; }
-function eclaire(){ var m=H.m, C=centres(vue.etat); if(!m) return;
+function eclaire(){ var m=H.m, C=centres(vue.etat); if(!m) return; if(m.t==='guide'){ eclaireGuide(); return; }
   var croix=m.croix||m.t==='formule'||m.t==='casse', noir=m.noir||m.t==='trouver', franc=m.t==='trouver'||m.t==='adresse';
   if(H.N.ch.id>3){ var deux=H.N.ch.id>4; if(m.t==='serie'&&m.q==='place'||m.t==='trouver'||m.t==='adresse'||m.t==='manege') noir=true;
     pieces(vue.etat).forEach(function(P){ var centre=P.s.length===1, suivi=H.ids.indexOf(P.id)>=0, socle=!centre&&(P.blanc||deux&&!jaune(P)), lit;
@@ -157,7 +157,89 @@ function habille(Q,ax,s,a1,a2,e,L){ var c=this.c, n=unite(ax,s), haut=ax===1?[0,
     c.fillStyle=g(255,248,234); c.fillRect(-28,-29,56,54);
     c.fillStyle=e.lit?'#ffcf70':g(38,48,78); for(i=0;i<2;i++) for(j=0;j<2;j++) c.fillRect(-23+i*25,-24+j*24,21,20);
     c.fillStyle=g(255,248,234); c.fillRect(-34,24,68,7); }
+  var pu=.5+.5*Math.sin(performance.now()*.005);
+  if(e.nuit){ c.fillStyle='rgba(16,10,38,.5)'; c.fillRect(-45,-45,90,90); }
+  if(e.rang){ c.globalAlpha=.2+.26*pu; c.fillStyle=e.rang; c.fillRect(-45,-45,90,90); c.globalAlpha=1; c.lineWidth=6; c.strokeStyle=e.rang; c.strokeRect(-42,-42,84,84); }
+  if(e.arr&&!vue.anim){ c.fillStyle='rgba(255,205,90,'+(.3+.35*pu)+')'; c.fillRect(-44,-44,88,88); c.lineWidth=17; c.strokeStyle='rgba(20,12,40,.85)'; c.strokeRect(-37,-37,74,74); c.setLineDash([20,12]); c.lineWidth=10; c.strokeStyle='#ffd257'; c.strokeRect(-37,-37,74,74); c.setLineDash([]); }
+  if(e.vif){ c.fillStyle='rgba(255,255,255,'+(.08+.24*pu)+')'; c.fillRect(-44,-44,88,88); c.lineWidth=20; c.strokeStyle='rgba(20,12,40,.9)'; c.strokeRect(-38,-38,76,76); c.lineWidth=11+4*pu; c.strokeStyle='#fff'; c.strokeRect(-38,-38,76,76); }
   c.restore(); }
+
+/* ── par-dessus le cube : les étiquettes « Terrasse » et « Jardin », et la main qui montre le glissement ── */
+var MAIN=window.Path2D?new Path2D('M-5 2a5 5 0 0 1 10 0v15l3-1a4.500 4.500 0 0 1 5 2l3-.4a4.500 4.500 0 0 1 5 3l2 0a4.500 4.500 0 0 1 4 4.500v12c0 9-6 15-15 15h-4c-6 0-9-2-12-6l-13-17a4.600 4.600 0 0 1 6.500-6.500l5.500 4z'):null;
+function parDessus(c,t){ if(!H.actif||!H.m) return; var me=this, k, hB=1e4, bB=-1e4;
+  if(H.N.ch.id<4||H.m.t==='guide'){ for(k=0;k<8;k++){ var q=this.proj([k&1?1.5:-1.5,k&2?1.5:-1.5,k&4?1.5:-1.5]); hB=Math.min(hB,q[1]); bB=Math.max(bB,q[1]); }
+    var et=function(txt,y,coul){ c.save(); c.font='700 13px "DM Sans",system-ui,sans-serif'; var w=c.measureText(txt).width+38, x=me.w/2; y=Math.max(13,Math.min(me.h-13,y)); c.fillStyle='rgba(20,14,46,.88)'; c.beginPath(); c.moveTo(x-w/2+12,y-12); c.arcTo(x+w/2,y-12,x+w/2,y+12,12); c.arcTo(x+w/2,y+12,x-w/2,y+12,12); c.arcTo(x-w/2,y+12,x-w/2,y-12,12); c.arcTo(x-w/2,y-12,x+w/2,y-12,12); c.fill(); c.fillStyle=coul; c.fillRect(x-w/2+11,y-5,10,10); c.fillStyle='#fff'; c.textBaseline='middle'; c.fillText(txt,x-w/2+27,y+1); c.restore(); };
+    et('Terrasse (en haut)',hB-17,'#ffd23c'); if(!(H.montre&&H.montre.l.length===3)) et('Jardin (en bas)',bB+17,'#fff'); }
+  /* le voisin à déplacer est de l'autre côté : la ligne sous le cube le dit */
+  if(H.m.t==='gestes'&&!this.anim&&!H.fini&&this.zones.length){ var il=this.etat.some(function(e){ return e.vif; }), cache=il&&!this.zones.some(function(z){ return z.e.vif; }); if(cache!==!!H.cache){ H.cache=cache; ditCache(cache); } }
+  var g=H.montre; if(!g||this.anim||this.glisse||!MAIN) return; var a, b;
+  if(g.l.length===3){ var y=Math.min(this.h-46,bB-(bB-hB)*.1), x0=this.w/2, d=mvt('y').d===g.d?-1:1; var L=Math.min(this.w*.3,150); y=Math.min(this.h-34,bB+14); a=[x0-d*L,y]; b=[x0+d*L,y]; c.save(); c.lineCap='round'; c.lineJoin='round'; [['#140f26',20],[g.coul,11]].forEach(function(s){ c.strokeStyle=s[0]; c.lineWidth=s[1]; c.beginPath(); c.moveTo(a[0],y); c.lineTo(b[0],y); c.moveTo(b[0]-d*20,y-17); c.lineTo(b[0],y); c.lineTo(b[0]-d*20,y+17); c.stroke(); }); c.restore(); }
+  else { var B=bandeDe(g); if(!B) return; a=this.proj([0,1,2].map(function(i){ return B.c[i]-B.d[i]*.75; })); b=this.proj([0,1,2].map(function(i){ return B.c[i]+B.d[i]*.75; })); }
+  var f=(t%1900)/1900, u=f<.18?0:f>.75?1:(f-.18)/.57; u=u*u*(3-2*u); var x=a[0]+(b[0]-a[0])*u, yy=a[1]+(b[1]-a[1])*u, z=Math.max(.8,Math.min(1.25,Math.min(this.w,this.h)/420));
+  c.save(); c.globalAlpha=f<.1?f*10:f>.86?Math.max(0,(1-f)/.14):1; c.translate(x,yy); if(f>.14&&f<.8){ c.beginPath(); c.arc(0,2,17*z,0,6.2832); c.fillStyle='rgba(255,255,255,.4)'; c.fill(); } c.scale(z,z); c.rotate(-.22); c.lineJoin='round'; c.lineWidth=5; c.strokeStyle='#1b1238'; c.stroke(MAIN); c.fillStyle='#fff6e4'; c.fill(MAIN); c.restore(); }
+function ditCache(oui){ var l=document.querySelector('.jeu .legende'); if(!l) return; if(!l.dataset.mot) l.dataset.mot=l.innerHTML; l.innerHTML=oui?typo('Le voisin au contour blanc est <b>caché</b>. Glisse <b>à côté</b> du cube pour faire le tour.'):l.dataset.mot; l.classList.toggle('hi-cache',!!oui); }
+/* la bande de la rangée « g » que l'on voit le mieux : c'est là qu'on pose le doigt */
+function bandeDe(g){ var o=vue.oeil, w=unite(g.a,g.d), sb=0, B=null; [(g.a+1)%3,(g.a+2)%3].forEach(function(x){ [1,-1].forEach(function(s){ var n=unite(x,s), c=unite(x,1.5*s); c[g.a]=g.l[0]; var v=(o[0]-c[0])*n[0]+(o[1]-c[1])*n[1]+(o[2]-c[2])*n[2]>0?o[0]*n[0]+o[1]*n[1]+o[2]*n[2]:-1; if(v>0&&g.face&&n.join()===g.face.join()) v=9; if(v>sb){ sb=v; B={c:c,n:n,d:vectoriel(w,n)}; } }); }); return B; }
+
+/* ══════════ LES LEÇONS GUIDÉES ══════════
+   Une carte par étape (guides.js). Pendant la leçon, le panneau et les touches se cachent : il ne reste que le cube et la carte. */
+var pop=document.createElement('div'); pop.className='hi-pop'; pop.id='hiPop'; pop.hidden=true; pop.setAttribute('role','region'); pop.setAttribute('aria-label','Leçon guidée');
+var fil=document.createElementNS('http://www.w3.org/2000/svg','svg'); fil.setAttribute('class','hi-fil'); fil.setAttribute('aria-hidden','true'); fil.innerHTML='<path/><path/><circle r="6"/>';
+document.querySelector('.jeu .scene').appendChild(fil); document.querySelector('.jeu .scene').appendChild(pop);
+var CLE={W:0,Y:1,G:2,B:3,R:4,O:5}, CAM={dessous:[LACET0,-.62],arriere:[LACET0-Math.PI/2,TANG0],gauche:[LACET0+Math.PI,TANG0],coin:[-LACET0,TANG0],ciel:[-.3,1.12]};
+function vise(sel,P,e){ var k=sel.split('/'), q=k[0], n=P.s.length;
+  if(k[1]==='cote'){ if(e.n[1]) return false; } else if(k[1]&&e.c!==CLE[k[1]]) return false;
+  if(q==='haut') return e.n[1]===1; if(q==='bas') return e.n[1]===-1; if(q.slice(0,5)==='etage') return P.p[1]===+q.slice(5);
+  if(q==='gardiens') return n===1; if(q==='coins') return n===3; if(q==='aretes') return n===2; if(q==='croix') return n===2&&P.p[1]===1; if(q==='coinsHaut') return n===3&&P.p[1]===1; if(q==='lampions') return n===2&&P.p[1]===1&&auCiel(P);
+  if(q.slice(0,3)==='en:') return P.p.join()===q.slice(3); return P.id===q.split('').map(function(x){ return CLE[x]; }).sort().join(''); }
+function eclaireGuide(){ var S=H.S, m=H.m, C=centres(vue.etat), G0=H.montre; if(!S) return;
+  pieces(vue.etat).forEach(function(P){ var lit=P.s.length===1||(H.N.ch.id===1?auSec(P):chezLui(P,C)&&(P.blanc||H.N.ch.id>3)); P.s.forEach(function(e){
+    e.vif=(S.vise||[]).some(function(v){ return vise(v,P,e); }); e.arr=!e.vif&&!vue.anim&&(S.but||[]).some(function(v){ return vise(v,P,e); });
+    e.rang=G0&&G0.l.length<3&&G0.l.indexOf(e.p[G0.a])>=0?G0.coul:null; if(e.rang&&e.arr) e.rang=null;
+    e.lit=lit; e.terne=false; e.nuit=!e.vif&&!e.arr&&!e.rang&&!!(S.vise||S.but||G0&&G0.l.length<3); }); }); }
+function efface(){ vue.etat.forEach(function(e){ e.vif=e.arr=e.nuit=false; e.rang=null; }); }
+/* le côté de devant s'attrape toujours par le bord de la terrasse, comme le disent les textes */
+function facePrise(g){ return g.a===2&&g.l.length===1?[0,1,0]:null; }
+function montreGeste(nom){ var g=nom&&mvt(nom); H.montre=g?{a:g.a,l:g.l,d:g.d,coul:TEINTE[GESTES[nom][2]],face:facePrise(g)}:null;
+  vue.indice=g?{a:g.a,l:g.l,d:g.d,coul:H.montre.coul,face:H.montre.face,sansFleche:g.l.length===3,sombre:false,bande:true,v:null,b:null}:{a:0,l:[],d:1,sansFleche:true,v:null,b:null}; }
+function etape(i){ var m=H.m, S=m.etapes[i], jeton=H.jeton=(H.jeton||0)+1; H.e=i; H.S=S; H.pas=0; H.dit=null; H.pret=!S.geste&&!S.touche&&!S.pivot&&!S.demo; H.P=S.geste?aplatir(S.geste):[]; clearTimeout(H.t); bloque=false;
+  if(S.etat){ vue.vider(); vue.etat=depart(S.etat); hist=[]; }
+  vue.ressort=!S.cam; vue.rappel=false; montreGeste(S.pivot?"y'":H.P[0]); eclaireGuide(); carte();
+  if(S.demo){ bloque=true; var L=aplatir(S.demo), joue=function(){ if(H.jeton!==jeton||!H.actif) return; if(!L.length){ H.t=setTimeout(function(){ if(H.jeton!==jeton) return; bloque=false; H.pret=true; montreGeste(null); eclaireGuide(); carte(); },350); return; }
+      var g=L.shift(); montreGeste(g); eclaireGuide(); H.t=setTimeout(function(){ if(H.jeton!==jeton||!H.actif) return; vue.jouer(mvt(g),{duree:620,fin:function(){ if(H.jeton!==jeton) return; montreGeste(null); eclaireGuide(); H.t=setTimeout(joue,220); }}); },450); };
+    H.t=setTimeout(joue,1100); } }
+function etapeSuivante(){ var m=H.m; H.jeton++; if(H.e+1<m.etapes.length){ if(H.e+1) Son.tic(); etape(H.e+1); } else { efface(); H.montre=null; manche(H.i+1); } }
+/* la carte affichée pendant une leçon, ou pendant une formule jouée flèche après flèche */
+function carte(){ var m=H.m, S=H.S, der=m.t==='guide'&&H.e===m.etapes.length-1, h='', n, i, av=pop.dataset.cle, cle;
+  if(m.t==='guide'){ n=m.etapes.length; cle=H.i+'.'+H.e; h='<div class="hi-pop-haut"><span>Leçon guidée</span><i>'+(H.e+1)+' / '+n+'</i></div><h3>'+S.t+'</h3><p>'+S.x+'</p>';
+    if(S.c) h+='<div class="hi-quoi c"><b>'+(H.pret?'À faire':'À toi')+'</b><p>'+S.c+'</p></div>'; /* une remarque prend la place du « pourquoi » : la carte ne grandit pas */ if(S.p&&!H.dit) h+='<div class="hi-quoi p"><b>Pourquoi</b><p>'+S.p+'</p></div>'; }
+  else { n=H.P.length; cle=H.i+'.f'; h='<div class="hi-pop-haut"><span>La formule, pas à pas</span><i>'+Math.min(n,H.pas+1)+' / '+n+'</i></div><p class="grand">'+((m.dire||[])[H.pas]||'')+'</p>'; if(H.P[H.pas]) h+='<div class="hi-quoi c"><b>À toi</b><p>'+commentGlisser(H.P[H.pas])+'</p></div>'; }
+  if(H.P.length>1&&!(m.t==='guide'&&!S.geste)) h+='<div class="puces hi-formule longue">'+H.P.map(function(g,k){ return puce(g,1,k===H.pas?'suivant':k<H.pas?'hi-vu':''); }).join('')+'</div>';
+  if(H.dit) h+='<div class="hi-bulle pop" role="status">'+tete(H.dit[0],H.dit[1],'mini')+'<p>'+H.dit[2]+'</p></div>';
+  if(m.t==='guide'){ h+='<div class="hi-pop-bas">'+(fait(H.N)?'<button class="lien" data-g="passe">Passer la leçon</button>':'<span></span>')+(H.pret?'<button class="bt plein" data-g="suite">'+(der?'À moi de jouer':'Suivant')+'</button>':S.demo?'<em>Regarde…</em>':'')+'</div>'; }
+  pop.innerHTML=typo(h); pop.hidden=false; fil.style.display=''; jeu.dataset.guide='oui'; if(cle!==av){ pop.dataset.cle=cle; pop.classList.remove('entre'); void pop.offsetWidth; pop.classList.add('entre'); pop.scrollTop=0; } else if(H.dit) pop.scrollTop=1e4;
+  var b=pop.querySelector('.plein'); if(b) b.focus({preventScroll:true}); if(!H.boucle) { H.boucle=true; requestAnimationFrame(tient); } }
+function rangeCarte(){ pop.hidden=true; pop.dataset.cle=''; fil.style.display='none'; delete jeu.dataset.guide; H.montre=null; }
+/* chaque image : le point de vue glisse vers celui de l'étape, et le fil suit ce qui brille */
+function tient(){ if(!H.actif||pop.hidden){ H.boucle=false; return; } requestAnimationFrame(tient); var S=H.m&&H.m.t==='guide'?H.S:null, K=S&&S.cam?CAM[S.cam]:[LACET0,TANG0];
+  if(!vue.glisse){ vue.lacet+=(K[0]-vue.lacet)*.09; vue.tangage+=(K[1]-vue.tangage)*.09; if(Math.abs(K[0]-vue.lacet)+Math.abs(K[1]-vue.tangage)<.003){ vue.lacet=K[0]; vue.tangage=K[1]; } }
+  var x=0, y=0, n=0, r=vue.cv.getBoundingClientRect(), s=fil.getBoundingClientRect(), q=pop.getBoundingClientRect(), mieux=null;
+  if(!vue.anim&&!H.montre&&(q.left>r.right-60)) ['vif','rang'].forEach(function(cle){ if(n) return; vue.zones.forEach(function(z){ if(!z.e[cle]) return; for(var k=0;k<4;k++){ var A=z.q[k], B=z.q[(k+1)%4], cx=(A[0]+B[0])/2+r.left, cy=(A[1]+B[1])/2+r.top, d=Math.abs(cx-q.left)+Math.abs(cy-(q.top+Math.min(60,q.height/2))); n++; if(!mieux||d<mieux[2]) mieux=[cx,cy,d]; } }); });
+  fil.style.opacity=mieux?1:0; if(!mieux) return; x=mieux[0]-s.left; y=mieux[1]-s.top; var cote=q.left>mieux[0], px=cote?q.left-s.left:Math.max(q.left+30,Math.min(q.right-30,mieux[0]))-s.left, py=cote?Math.max(q.top+40,Math.min(q.bottom-40,mieux[1]))-s.top:q.top-s.top, d='M'+px+' '+py+' L'+x+' '+y;
+  fil.children[0].setAttribute('d',d); fil.children[1].setAttribute('d',d); fil.children[2].setAttribute('cx',x); fil.children[2].setAttribute('cy',y); }
+/* où poser le doigt, et dans quel sens */
+function commentGlisser(nom){ var f=nom.charAt(0), p=/'/.test(nom); return f==='F'?'Attrape <b>le bord de la terrasse</b>, tout devant, et glisse vers la <b>'+(p?'gauche':'droite')+'</b>.':'Sur la rangée colorée, glisse '+({R:p?'vers le <b>bas</b>':'vers le <b>haut</b>',L:p?'vers le <b>haut</b>':'vers le <b>bas</b>',U:p?'vers la <b>droite</b>':'vers la <b>gauche</b>',D:p?'vers la <b>gauche</b>':'vers la <b>droite</b>'}[f])+'.'; }
+function guideSuit(nom,o){ var S=H.S, rot=estRotation(nom), att=H.P[H.pas]; if(o.annule){ eclaireGuide(); return; }
+  if(S.pivot&&nom.charAt(0)==='y'){ vue.punch=.3; Fx.coup('255,214,120',.4); H.jeton++; H.S={}; montreGeste(null); eclaireGuide(); var j0=H.jeton; bloque=true;
+    /* on remet le vert devant : la suite de la visite en parle */
+    H.t=setTimeout(function(){ if(H.jeton!==j0||!H.actif) return; hist.pop(); vue.jouer(mvt(inverse(nom)),{duree:650,fin:function(){ if(H.jeton===j0&&H.actif){ bloque=false; etapeSuivante(); } }}); },900); return; }
+  if(att&&nom===att){ H.pas++; H.dit=null; Fx.coup('255,214,120',.5);
+    if(H.pas<H.P.length){ montreGeste(H.P[H.pas]); eclaireGuide(); carte(); } else { vue.punch=.4; montreGeste(null); eclaireGuide(); carte(); var j=H.jeton; H.t=setTimeout(function(){ if(H.actif&&H.jeton===j) etapeSuivante(); },650); } return; }
+  hist.pop(); if(!Fx.calme) vue.rougeur=.3;
+  H.dit=[G(),'neutre',S.pivot?'Là, tu as tourné une seule rangée. Pose ton doigt <b>à côté</b> du cube, dans le vide.':!att?(S.touche?'Ici, on ne tourne rien : <b>touche</b> simplement.':'Lis d\'abord la carte, puis touche « Suivant ».'):rot?'C\'est tout l\'immeuble qui a tourné. Pose ton doigt <b>sur la rangée colorée</b>.':estRotation(att)?'Pas sur le cube : glisse <b>à côté</b>, dans le vide.':nom===inverse(att)?'La bonne rangée, mais <b>dans l\'autre sens</b>. Regarde la main.':'Ce n\'est pas cette rangée-là. Cherche celle qui est <b>colorée</b>.'];
+  coup(inverse(nom),{annule:true,duree:150}); eclaireGuide(); carte(); }
+function guideTouche(P){ var S=H.S; if(!S.touche||H.pret) return; Son.tic(); if(P.s.some(function(e){ return vise(S.touche,P,e); })){ Fx.coup('255,214,120',.6); H.dit=null; etapeSuivante(); } else { H.dit=[G(),'neutre',S.non]; carte(); } }
+pop.addEventListener('click',function(ev){ var b=ev.target.closest('[data-g]'); if(!b||!H.actif||H.m.t!=='guide') return; Son.init(); if(b.dataset.g==='passe'){ H.jeton++; vue.vider(); bloque=false; efface(); manche(H.i+1); } else if(H.pret&&!vue.occupe()) etapeSuivante(); });
 
 /* ── le meilleur geste suivant : une recherche courte sur les seules arêtes blanches ── */
 var TESTS=['R',"R'",'L',"L'",'F',"F'",'U',"U'",'D',"D'",'B',"B'",'R2','L2','F2','U2','D2','B2'];
@@ -202,7 +284,7 @@ function plan(){ if(Hors.type==='histoire') quitteNiveau(); if(enJeu) versAccuei
 function dessinCarnet(m){ return '<div class="dessin">'+dessin(m)+'</div>'; }
 function carnet(retour){ var ferme=H.actif&&!H.fini&&H.N&&H.N.epreuve, h='<div class="hi-carnet"><header><h2>Le carnet de Lou</h2><button class="bt" data-h="'+(retour?'fermeCarnet':'plan')+'">Fermer</button></header>';
   if(ferme) h+='<p>Pendant une épreuve, le carnet reste fermé : tout est déjà dans ta tête.</p><p>Tu bloques ? Quitte l\'épreuve et refais un niveau du chapitre. Ta partie t\'attendra.</p>';
-  else { h+='<section><h3>Les règles de l\'immeuble</h3><ul><li>Les <b>gardiens</b> sont au centre de chaque façade. Ils ne changent jamais de place entre eux.</li><li>Un <b>voisin</b> a deux façades, ou trois s\'il habite un angle. Ses couleurs sont son adresse.</li><li><b>Jaune</b> : la terrasse, en haut. <b>Blanc</b> : le jardin, en bas.</li></ul></section>';
+  else { h+='<section><h3>Les règles de l\'immeuble</h3><ul><li>Les <b>gardiens</b> sont au centre de chaque côté. Ils ne changent jamais de place entre eux.</li><li>Un <b>voisin</b> a deux fenêtres, ou trois s\'il habite un angle. Ses couleurs sont son adresse.</li><li><b>Jaune</b> : la terrasse, en haut. <b>Blanc</b> : le jardin, en bas.</li></ul></section>';
     var n=0; HISTOIRE.chapitres.forEach(function(C){ var K=C.carnet, F=K.formules||(K.formule?[['La formule des coins',K.formule]]:[]);
       /* une page s'écrit à la fin du chapitre ; ses formules, dès que l'élève les a jouées */
       var vues=F.filter(function(f){ return C.niveaux.some(function(N){ return fait(N)&&N.manches.some(function(m){ return (m.seq||'').indexOf(f[1])===0; }); }); }); if(!finiCh(C)&&!vues.length) return; n++;
@@ -217,16 +299,17 @@ function joue(N){ var C=N.ch, premier=N===C.niveaux[0], S=[];
   if(premier&&!M.vus['o'+C.id]) S=S.concat(C.ouverture);
   if(!(M.cours&&M.cours.id===N.id)) S.push({fond:'loge',l:N.intro});
   scenes(S,function(){ M.intro=true; M.vus['o'+C.id]=1; sauver(); entre(N); }); }
-function entre(N){ Hors.entre('histoire','libre'); H.actif=true; H.N=N; H.i=0; peauAvant=peauAvant||PEAU; PEAU=PEAUX[0]; vue.habille=habille; vue.ressort=true; vue.lacet=LACET0; vue.tangage=TANG0;
+function entre(N){ Hors.entre('histoire','libre'); H.actif=true; H.N=N; H.i=0; peauAvant=peauAvant||PEAU; PEAU=PEAUX[0]; vue.habille=habille; vue.apres=parDessus; vue.ressort=true; vue.lacet=LACET0; vue.tangage=TANG0;
   document.querySelector('.jeu .scene').style.setProperty('--rue','url('+new URL(DOS+'rue-'+N.ch.fond+'.webp',location.href)+')');
   $('hiTitre').innerHTML=typo('<small>Chapitre '+N.ch.id+'</small>'+N.nom); manche(0); }
-function quitteNiveau(){ if(!H.actif) return; gardeCours(); H.actif=false; H.m=null; H.fini=false; clearTimeout(H.t); vue.habille=null; if(peauAvant){ PEAU=peauAvant; peauAvant=null; } $('blocHistoire').innerHTML=''; }
+function quitteNiveau(){ if(!H.actif) return; gardeCours(); H.actif=false; H.m=null; H.fini=false; clearTimeout(H.t); if(H.cache){ H.cache=false; ditCache(false); } H.jeton=(H.jeton||0)+1; efface(); rangeCarte(); vue.habille=null; vue.apres=null; if(peauAvant){ PEAU=peauAvant; peauAvant=null; } $('blocHistoire').innerHTML=''; }
 /* un cube, en peu de place */
 function serre(st){ return st.map(function(e){ return e.p.concat(e.n,[e.c]); }); }
 function desserre(L){ return L.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); }
 function gardeCours(){ if(!H.actif||!H.N||!H.N.epreuve||H.fini) return; if(!coups&&!M.cours) return; M.cours={id:H.N.id,c:coups,e:serre(vue.etat),s:serre(H.sur.e)}; sauver(); }
 function manche(i,garde){ var N=H.N, m=N.manches[i]; clearTimeout(H.t); H.juge=null; H.attend=false; H.repris=false; H.quest=false; H.brule=false; H.demo=false; H.cy=0; H.plan=null; H.stable=null; H.i=i; H.m=m; H.fini=false; H.k=0; H.pas=0; H.err=0; H.rates=0; H.vus={}; H.ouvert=0; H.trouves=[]; H.dit=null;
-  vue.vider(); vue.sel=null; bloque=false; coups=0;
+  if(H.cache){ H.cache=false; ditCache(false); }
+  H.jeton=(H.jeton||0)+1; H.S=null; H.foc=null; H.montre=null; vue.vider(); vue.sel=null; bloque=false; coups=0; vue.ressort=true; if(m.t!=='guide'&&!(m.t==='formule'&&m.mode==='fleches')){ if(!pop.hidden) vue.rappel=true; rangeCarte(); }
   if(M.cours&&M.cours.id===N.id&&!garde){ vue.etat=desserre(M.cours.e); coups=M.cours.c||0; H.repris=true; }
   else if(garde==='meme') vue.etat=copie(H.debut); else if(m.etat) vue.etat=depart(m.etat);
   hist=[]; H.chemin=null; H.debut=copie(vue.etat); H.ids=ids(m); H.croix=0;
@@ -234,6 +317,7 @@ function manche(i,garde){ var N=H.N, m=N.manches[i]; clearTimeout(H.t); H.juge=n
   if(m.t==='formule'||m.t==='casse'||m.t==='cycle') H.P=aplatir(m.seq||'');
   if(m.t==='puzzle'){ H.P=aplatir(m.seq); do{ H.tas=melangeListe(H.P.map(function(g,k){ return {g:g,k:k}; })); }while(H.tas.every(function(t,k){ return t.g===H.P[k]; })); H.mis=[]; }
   if(m.t==='intrus') truque();
+  if(m.t==='guide'){ H.P=[]; H.b={ok:0}; H.sur={note:0,e:copie(vue.etat)}; majPad(); $('blocHistoire').innerHTML=''; etape(0); return; }
   eclaire(); H.b=bilan(); H.sur={note:H.b.note,e:copie(vue.etat)}; if(enHaut()){ if(H.repris&&M.cours.s){ var ici=vue.etat; vue.etat=desserre(M.cours.s); H.sur={note:bilan().note,e:vue.etat}; vue.etat=ici; } stabilise(); } else stabiliseCoins(H.b); note();
   affiche(); repere(); majPad(); document.querySelector('.panneau').scrollTop=0; }
 function suivante(){ H.brule=false; H.dit=null; H.trouves=[]; vue.etat=depart(H.m.etat); H.debut=copie(vue.etat); H.ids=ids(H.m); hist=[]; eclaire(); affiche(); repere(); }
@@ -244,16 +328,24 @@ function melangeListe(L){ for(var i=L.length-1;i>0;i--){ var j=Math.floor(Math.r
 function cible(){ return H.m.t==='gardien'||H.m.t==='adresse'?H.ordre[H.k]:null; }
 function piece(id){ return pieces(vue.etat).filter(function(P){ return P.id===id; })[0]; }
 /* les contours : la pièce dont on parle, et selon l'aide demandée, sa maison puis la flèche du geste */
-function repere(){ var m=H.m, v=[], b=null, I; if(!m||H.fini){ vue.indice=null; return; } var C=centres(vue.etat);
+function repere(){ var m=H.m, v=[], b=null, I; if(!m) return; if(m.t==='guide'){ eclaireGuide(); return; } efface(); if(H.fini){ vue.indice=null; H.montre=null; return; } var C=centres(vue.etat), auto=m.t==='gestes'&&!H.N.epreuve&&H.N.ch.id<5&&m.but!=='unEnBas', A;
   if(m.entoure) v=m.entoure==='ici'?[[1,1,1]]:pieces(vue.etat).filter(function(P){ return coinJ(P)&&aSaPlace(P,C); }).slice(0,H.pas&&m.t==='formule'?0:1).map(function(P){ return P.p; });
   else if(m.t==='trouver'||m.t==='manege') v=H.trouves.map(function(id){ return piece(id).p; });
   else if(cible()) v=[piece(cible()).p];
   else if(m.t==='serie'||m.t==='puzzle'||m.t==='cycle') v=[];
   else if((m.t==='formule'||m.t==='casse')&&H.ids.length<3||H.ids.length===1) v=suivis().map(function(P){ return P.p; });
   I={a:0,l:[],d:1,sansFleche:true,v:v.length?v:null,b:null};
-  if(m.t==='formule'&&(m.mode==='fleches')){ var g=mvt(H.P[H.pas]||'U'); I={a:g.a,l:g.l,d:g.d,coul:TEINTE[GESTES[H.P[H.pas]||'U'][2]],sombre:true,v:v,b:null}; }
-  if(m.t==='gestes'&&H.pas>=2){ var A=conseil(); if(A){ if(A.v&&A.v.length) I.v=A.v; I.b=A.b; if(H.pas>=3){ var q=mvt(A.m); I.a=q.a; I.l=q.l; I.d=q.d; I.coul=TEINTE[GESTES[A.m][2]]; I.sansFleche=false; I.sombre=true; } } }
-  vue.indice=I.v||I.b||!I.sansFleche?I:null; }
+  if(m.t==='formule'&&(m.mode==='fleches')){ montreGeste(H.P[H.pas]); I=vue.indice; I.v=v; }
+  if(auto&&H.pas<2){ A=conseil(); if(A&&A.v&&A.v.length&&A.v.length<3) H.foc=pieces(vue.etat).filter(function(P){ return dansListe(A.v,P.p)&&P.s.length>1; }).map(function(P){ return P.id; });
+    if(H.foc&&H.foc.length){ I.v=H.foc.map(function(id){ return piece(id).p; }); if(m.montre) I.b=A&&A.b||arrivee(H.foc[0],C); } }
+  if(m.t==='casse') I.b=[maison(suivis()[0],C)];
+  if(m.t==='gestes'&&H.pas>=2){ A=conseil(); if(A){ if(A.v&&A.v.length) I.v=A.v; I.b=A.b||(m.but==='terrasse'&&H.chemin?arrivee(H.chemin.id,C):null); if(H.pas>=3){ var q=mvt(A.m); I.a=q.a; I.l=q.l; I.d=q.d; I.coul=TEINTE[GESTES[A.m][2]]; I.sansFleche=false; I.bande=true; I.face=facePrise(q); I.sansFleche=q.l.length===3; H.montre={a:q.a,l:q.l,d:q.d,coul:I.coul,face:I.face}; } } }
+  if(m.t!=='formule'&&!(H.pas>=3&&A)) H.montre=null;
+  /* le contour, la place d'arrivée et la rangée qui tourne sont peints sur les fenêtres elles-mêmes (habille) */
+  var R=H.montre; vue.etat.forEach(function(e){ var centre=e.p.join()===e.n.join(); e.vif=!!I.v&&dansListe(I.v,e.p)&&!centre; e.arr=!e.vif&&!!I.b&&dansListe(I.b,e.p)&&!centre; e.rang=R&&R.l.length<3&&R.l.indexOf(e.p[R.a])>=0&&!e.vif&&!e.arr?R.coul:null; });
+  var plein=I.v||I.b||!I.sansFleche; I.v=null; I.b=null; vue.indice=plein?I:null; }
+/* où ce voisin va-t-il arriver, si on suit le bon chemin ? */
+function arrivee(id,C){ var m=H.m; if(m.but!=='terrasse') return [maison(piece(id),C)]; if(!H.chemin||H.chemin.id!==id) return null; var P=pieces(jouer(copie(vue.etat),H.chemin.g.join(' '))).filter(function(q){ return q.id===id; })[0]; return P?[P.p]:null; }
 /* quel voisin déplacer maintenant, et avec quel geste ? Le chemin trouvé est gardé tant que l'élève le suit :
    au milieu d'un demi-tour, on ne lui conseille donc jamais de revenir en arrière. */
 function conseil(){ var m=H.m, C=centres(vue.etat), P, L, av, ap, nom;
@@ -284,11 +376,12 @@ function conseilFin(){ var R=relis(), ok, U; if(R.err) return null; if(R.pos) re
 function suitPlan(nom){ var P=H.plan; if(!P||!P.length){ H.plan=null; return; } if(P[0].m===nom) P.shift(); else H.plan=null; }
 
 /* le geste, avec les mots de l'histoire */
-function enMots(nom){ var t=GESTES[nom][3].replace('le cube entier','l\'immeuble entier').replace(/la face avant/,'la façade de devant').replace(/la face d/,'la façade d').replace('l\'étage du haut','la terrasse').replace('l\'étage du bas','le jardin'); return t.charAt(0).toLowerCase()+t.slice(1); }
+function enMots(nom){ var t=GESTES[nom][3].replace('le cube entier','l\'immeuble entier').replace(/la face avant/,'le côté de devant').replace(/la face de droite/,'le côté droit').replace(/la face de gauche/,'le côté gauche').replace(/la face d/,'le côté d').replace('l\'étage du haut','la terrasse').replace('l\'étage du bas','le jardin'); return t.charAt(0).toLowerCase()+t.slice(1); }
 
 /* ── le panneau ── */
 function compte(){ var m=H.m; if(m.t==='trouver') return [H.trouves.length,m.n]; if(m.tours) return [H.k,m.tours]; if(m.t==='gestes') return [Math.min(H.b.ok,m.sur),m.sur]; return null; }
-function affiche(){ var N=H.N, m=H.m, c=compte(), i, h='<div class="etiquette">'+(N.epreuve?'Épreuve, sans aide':N.manches.length>1?'Mission '+(H.i+1)+' sur '+N.manches.length:'Mission')+'</div>';
+function affiche(){ if(H.m.t==='guide'){ return; } if(H.m.t==='formule'&&H.m.mode==='fleches'){ $('blocHistoire').innerHTML=''; if(H.fini) rangeCarte(); else carte(); return; }
+  var N=H.N, m=H.m, c=compte(), i, V=N.manches.filter(function(x){ return x.t!=='guide'; }), h='<div class="etiquette">'+(N.epreuve?'Épreuve, sans aide':V.length>1?'Mission '+(V.indexOf(m)+1)+' sur '+V.length:'Mission')+'</div>';
   if(m.t==='formule'){ var P=H.P, mem=m.mode==='memoire', mir=m.mode==='miroir', NB=['zéro','un','deux','trois','quatre','cinq','six','sept','huit'];
     h+='<p class="hi-consigne">'+(m.mode==='fleches'?(m.dire?m.dire[H.pas]||'':''):m.consigne?m.consigne:mem?'<b>De mémoire.</b> Joue les '+NB[P.length]+' gestes de la formule, dans l\'ordre.':'Joue la formule en lisant la notice : une lettre pour la façade, une flèche pour le sens.')+'</p>';
     h+='<div class="puces hi-formule'+(P.length>4?' longue':'')+(mir?' miroir':'')+'">'+P.map(function(g,k){ var vu=k<H.pas, cacheG=mem&&!vu&&!(k===H.pas&&H.rates>=2)&&(m.montre||[]).indexOf(k)<0; return cacheG?'<span class="puce hi-x'+(k===H.pas?' ici':'')+'">?</span>':puce(mir?reflet(g):g,1,k===H.pas?'suivant':vu?'hi-vu':''); }).join('')+'</div>';
@@ -304,6 +397,7 @@ function affiche(){ var N=H.N, m=H.m, c=compte(), i, h='<div class="etiquette">'
   if(m.t!=='formule'&&m.t!=='cycle'&&!N.epreuve) h+='<button class="bt" data-j="indice">'+(H.pas===0?'Un indice':m.t==='gestes'&&H.pas<3?'Un autre indice':'Revoir l\'indice')+'</button>';
   if(m.t==='gestes'){ h+='<button class="bt" data-j="annule">Annuler</button>'; if(H.b.note<H.sur.note&&m.but!=='resolu'||N.epreuve&&H.b.note<H.sur.note) h+='<button class="bt" data-j="sur">Dernier moment sûr</button>'; }
   if(m.t==='gestes') h+='<button class="bt" data-j="recommence">Recommencer</button>';
+  if(!N.epreuve&&N.manches.slice(0,H.i).some(function(x){ return x.t==='guide'; })) h+='<button class="bt" data-j="lecon">Revoir la leçon</button>';
   h+='<button class="bt" data-j="carnet">Carnet</button></div>';
   $('blocHistoire').innerHTML=typo(h); }
 function dis(qui,hum,t,faux){ H.dit=[qui,hum,t,faux]; affiche(); if(faux){ var b=document.querySelector('.hi-bulle'); if(b){ b.classList.add('pop'); if(b.scrollIntoView) b.scrollIntoView({block:'nearest'}); } } }
@@ -313,7 +407,7 @@ function erreur(cle){ var n=coups; if(H.vus[cle]!=null&&n-H.vus[cle]<6) return; 
 function refuse(cle,nom){ hist.pop(); if(!Fx.calme) vue.rougeur=.35; dis(G(),'neutre',HISTOIRE.erreurs[cle],true); coup(inverse(nom),{annule:true,duree:150}); }
 
 /* ── un geste vient d'être joué ── */
-function suit(nom,o){ if(!H.actif||!H.m) return; var m=H.m, rot=estRotation(nom), f=nom.charAt(0); if(H.fini){ return; }
+function suit(nom,o){ if(!H.actif||!H.m) return; if(H.m.t==='guide'){ guideSuit(nom,o); return; } var m=H.m, rot=estRotation(nom), f=nom.charAt(0); if(H.fini){ return; }
   if(!o.annule){ if(f==='x'||f==='z'){ refuse('couche',nom); return; } if('MES'.indexOf(f)>=0){ refuse('gardien',nom); return; }
     if(!rot&&(m.t==='trouver'||m.t==='gardien'||m.t==='adresse')){ refuse('regarde',nom); return; } }
   if(!o.annule&&!rot&&['serie','intrus','puzzle'].indexOf(m.t)>=0){ refuse('regarde',nom); return; }
@@ -384,26 +478,26 @@ function note(){ var L=suivis(), f=function(k){ return L.filter(k).map(function(
 function change(avant,L){ return (avant||'').split(' ').some(function(id){ return id&&!L.some(function(P){ return P.id===id; }); }); }
 
 /* ── l'élève touche une case ── */
-function touche(e){ var m=H.m; if(!m||H.fini||!e) return false; var P=pieces(vue.etat).filter(function(q){ return q.p.join()===e.p.join(); })[0], id;
+function touche(e){ var m=H.m; if(!m||H.fini||!e) return !!m&&m.t==='guide'; var P=pieces(vue.etat).filter(function(q){ return q.p.join()===e.p.join(); })[0], id; if(m.t==='guide'){ guideTouche(P); return true; }
   if(m.t==='serie'&&m.q==='place'){ Son.tic(); var C1=centres(vue.etat);
-    if(coinJ(P)&&aSaPlace(P,C1)) serie(true); else if(P.s.length!==3||P.p[1]!==1) dis(G(),'neutre','On cherche un voisin d\'<b>angle</b>, sur la terrasse : il a trois façades.',true);
+    if(coinJ(P)&&aSaPlace(P,C1)) serie(true); else if(P.s.length!==3||P.p[1]!==1) dis(G(),'neutre','On cherche un voisin d\'<b>angle</b>, sur la terrasse : il a trois fenêtres.',true);
     else { var ic=pieces(vue.etat).filter(function(q){ return q.s.length===1&&q.p[1]===0&&(q.p[0]&&q.p[0]===P.p[0]||q.p[2]&&q.p[2]===P.p[2]); }).map(function(q){ return NOMC[q.c[0]]; }), lu=P.c.filter(function(c){ return c!==JAUNE; }).map(function(c){ return NOMC[c]; }); serie(false,'Ce coin est <b>'+lu[0]+'</b> et <b>'+lu[1]+'</b> (et jaune), mais il se trouve entre les gardiens <b>'+ic[0]+'</b> et <b>'+ic[1]+'</b>. Il n\'est pas chez lui.'); } return true; }
-  if(m.t==='manege'){ Son.tic(); var C2=centres(vue.etat); if(!areteJ(P)){ dis(G(),'neutre','Touche un voisin de la terrasse qui a <b>deux façades</b>.',true); return true; } if(H.trouves.indexOf(P.id)>=0) return true;
+  if(m.t==='manege'){ Son.tic(); var C2=centres(vue.etat); if(!areteJ(P)){ dis(G(),'neutre','Touche un voisin de la terrasse qui a <b>deux fenêtres</b>.',true); return true; } if(H.trouves.indexOf(P.id)>=0) return true;
     if(chezLui(P,C2)){ if(branches(vue.etat).ici<2){ dis(G(),'neutre','Lui, il est bien devant son gardien. Mais il est <b>le seul</b> dans cette position. Tourne encore la terrasse.',true); return true; } H.trouves.push(P.id); H.dit=null; Fx.coup('255,214,120',.5); affiche(); repere();
         if(H.trouves.length>=m.n){ H.k++; if(H.k>=m.tours){ affiche(); finManche(''); } else { bulle('Trouvés ! Encore une fois.',1300); H.t=setTimeout(function(){ if(H.actif&&H.m===m) suivante(); },900); } } }
     else { var co=P.s.filter(function(e){ return e.c!==JAUNE; })[0]; dis(G(),'neutre','Sur le côté, il est <b>'+NOMC[co.c]+'</b>, et le gardien en dessous est <b>'+NOMC[C2[co.n.join()]]+'</b>.',true); } return true; }
-  if(m.t==='trouver'&&m.qui==='milieu'){ if(H.trouves.indexOf(P.id)>=0) return true; if(!milieu(P)){ Son.tic(); dis(G(),'neutre',P.s.length===1?'Celui-là, c\'est un <b>gardien</b>. Il est déjà à sa place.':P.s.length===3?'Un voisin d\'<b>angle</b> : il a trois façades. On cherche ceux qui en ont deux.':P.blanc?'Il a du <b>blanc</b> : il habite côté jardin, et il est déjà rentré.':'Il a du <b>jaune</b> : il habite sous la terrasse, au dernier étage. Regarde bien ses deux couleurs.',true); return true; } }
+  if(m.t==='trouver'&&m.qui==='milieu'){ if(H.trouves.indexOf(P.id)>=0) return true; if(!milieu(P)){ Son.tic(); dis(G(),'neutre',P.s.length===1?'Celui-là, c\'est un <b>gardien</b>. Il est déjà à sa place.':P.s.length===3?'Un voisin d\'<b>angle</b> : il a trois fenêtres. On cherche ceux qui en ont deux.':P.blanc?'Il a du <b>blanc</b> : il habite côté jardin, et il est déjà rentré.':'Il a du <b>jaune</b> : il habite sous la terrasse, au dernier étage. Regarde bien ses deux couleurs.',true); return true; } }
   if(m.t==='trouver'){ if(H.trouves.indexOf(P.id)>=0) return true; Son.tic();
     if(H.ids.indexOf(P.id)>=0){ H.trouves.push(P.id); H.dit=null; Fx.coup('255,214,120',.5); affiche(); repere(); if(H.trouves.length>=m.n) finManche(''); return true; }
-    var t=P.s.length===1?'Celui-là, c\'est un <b>gardien</b> : il est tout seul au centre de sa façade.':P.s.length===3?'Un voisin d\'<b>angle</b> : il a trois façades. On cherche ceux qui en ont deux.':!P.blanc?'Il a bien deux façades, <b>'+NOMC[P.s[0].c]+'</b> et <b>'+NOMC[P.s[1].c]+'</b>, mais aucune n\'est blanche.':'Lui, il est bien chez lui : sa couleur est la même que celle du gardien au-dessus.';
+    var t=P.s.length===1?'Celui-là, c\'est un <b>gardien</b> : il est tout seul au centre de son côté.':P.s.length===3?'Un voisin d\'<b>angle</b> : il a trois fenêtres. On cherche ceux qui en ont deux.':!P.blanc?'Il a bien deux fenêtres, <b>'+NOMC[P.s[0].c]+'</b> et <b>'+NOMC[P.s[1].c]+'</b>, mais aucune n\'est blanche.':'Lui, il est bien chez lui : sa couleur est la même que celle du gardien au-dessus.';
     dis(G(),'neutre',t,true); return true; }
   if(m.t==='gardien'){ Son.tic(); id=piece(cible()); var c=id.s.filter(function(x){ return x.c!==BLANC; })[0].c;
-    if(P.s.length>1) dis(G(),'neutre','Touche un <b>gardien</b> : la porte, au centre d\'une façade.',true); else if(P.c[0]===c) bon(); else dis(G(),'neutre','Ce gardien est <b>'+NOMC[P.c[0]]+'</b>. Le voisin entouré a-t-il cette couleur, à part le blanc ?',true); return true; }
+    if(P.s.length>1) dis(G(),'neutre','Touche un <b>gardien</b> : la porte, au centre d\'un côté.',true); else if(P.c[0]===c) bon(); else dis(G(),'neutre','Ce gardien est <b>'+NOMC[P.c[0]]+'</b>. Le voisin entouré a-t-il cette couleur, à part le blanc ?',true); return true; }
   if(m.t==='adresse'){ Son.tic(); id=piece(cible()); var C=centres(vue.etat);
     if(P.p.join()===maison(id,C).join()) bon();
-    else if(id.s.length===2){ if(P.s.length!==2) dis(G(),'neutre','Un voisin à deux façades habite <b>entre deux gardiens</b>, jamais au centre, ni tout en haut ou tout en bas d\'un angle.',true); else if(P.p[1]!==0) dis(G(),'neutre','Il n\'a ni jaune, ni blanc : il habite à <b>l\'étage du milieu</b>.',true);
+    else if(id.s.length===2){ if(P.s.length!==2) dis(G(),'neutre','Un voisin à deux fenêtres habite <b>entre deux gardiens</b>, jamais au centre, ni dans un angle.',true); else if(P.p[1]!==0) dis(G(),'neutre','Il n\'a ni jaune, ni blanc : il habite à <b>l\'étage du milieu</b>.',true);
       else { var g2=P.s.map(function(x){ return NOMC[C[x.n.join()]]; }); dis(G(),'neutre','Cet endroit est entre les gardiens <b>'+g2[0]+'</b> et <b>'+g2[1]+'</b>. Compare avec les deux couleurs du voisin entouré.',true); } }
-    else if(P.s.length!==3) dis(G(),'neutre','Un voisin à trois façades habite forcément dans un <b>angle</b>.',true);
+    else if(P.s.length!==3) dis(G(),'neutre','Un voisin à trois fenêtres habite forcément dans un <b>angle</b>.',true);
     else if(P.p[1]!==-1) dis(G(),'neutre','Son blanc dit « côté jardin » : sa maison est <b>tout en bas</b>, au rez-de-chaussée.',true);
     else { var g=P.s.filter(function(x){ return x.n[1]===0; }).map(function(x){ return NOMC[C[x.n.join()]]; }); dis(G(),'neutre','Cet angle est entre les gardiens <b>'+g[0]+'</b> et <b>'+g[1]+'</b>. Compare avec les couleurs du voisin entouré.',true); } return true; }
   return false; }
@@ -411,7 +505,7 @@ function touche(e){ var m=H.m; if(!m||H.fini||!e) return false; var P=pieces(vue
 function serie(juste,pourquoi){ var m=H.m; if(!juste){ H.k=0; H.brule=true; dis(G(),'neutre',pourquoi+' <b>La série repart de zéro</b>, mais trouve d\'abord celui-ci.',true); vibre(30); return; }
   if(!H.brule) H.k++; H.dit=null; Fx.coup('255,214,120',.6); affiche(); if(H.k>=m.tours){ finManche(''); return; } bulle(H.brule?'Voilà ! On repart.':'Exact !',900); H.attend=true; H.t=setTimeout(function(){ H.attend=false; if(H.actif&&H.m===m){ if(m.t==='intrus'){ H.brule=false; truque(); affiche(); } else suivante(); } },750); }
 function repond(b){ var m=H.m, d=b.dataset, k, f, n; if(H.attend) return; Son.tic();
-  if(d.figure){ f=figure(vue.etat); n={point:0,L:2,ligne:2,croix:4}[f]; if(d.figure===f) serie(true); else serie(false,f==='point'?'Aucun des quatre voisins à deux façades n\'a son jaune vers le ciel. Le jaune que tu vois est sur des <b>coins</b>.':f==='croix'?'Les <b>quatre</b> voisins à deux façades ont leur jaune vers le ciel.':'Ici, deux voisins à deux façades sont jaunes, et ils sont <b>'+(f==='L'?'côte à côte':'face à face')+'</b>. Les coins ne comptent pas.'); }
+  if(d.figure){ f=figure(vue.etat); n={point:0,L:2,ligne:2,croix:4}[f]; if(d.figure===f) serie(true); else serie(false,f==='point'?'Aucun des quatre voisins à deux fenêtres n\'a son jaune vers le ciel. Le jaune que tu vois est sur des <b>coins</b>.':f==='croix'?'Les <b>quatre</b> voisins à deux fenêtres ont leur jaune vers le ciel.':'Ici, deux voisins à deux fenêtres sont jaunes, et ils sont <b>'+(f==='L'?'côte à côte':'face à face')+'</b>. Les coins ne comptent pas.'); }
   else if(d.intrus){ k=+d.intrus; if(k===H.faux.k) serie(true); else { var U=H.faux.L[k].charAt(0)==='U'; serie(false,U?'La terrasse va à gauche, à droite, à gauche, à droite. Ce geste-là est <b>à sa place</b>.':'Les façades vont droite, gauche, droite, gauche, et montent, montent, descendent, descendent. Ce geste-là est <b>bien le bon</b>.'); } }
   else if(d.morceau){ k=H.tas[+d.morceau]; if(k.g===H.P[H.mis.length]){ H.mis.push(k); H.dit=null; affiche(); if(H.mis.length===H.P.length) finManche(''); } else { n=H.mis.length; H.mis=[]; dis(G(),'neutre',(n%2?'Après la façade, c\'est toujours <b>la terrasse</b> qui bouge, et toujours vers la gauche. Combien de fois, ici ?':n===6?'La terrasse a tourné deux fois. Maintenant, la façade doit <b>redescendre</b>.':k.g==='U'?'On commence par la façade, et on ne tourne pas la terrasse une fois de trop.':'Monte, descend, monte, descend : la façade ne fait jamais deux fois de suite la même chose.')+' Les morceaux se sont envolés : recommence.',true); vibre(30); } }
   else if(d.nombre){ if(+d.nombre===m.rep){ H.dit=null; affiche(); finManche(''); } else { H.quest=false; H.demo=true; H.cy=0; hist=[]; dis(G(),'sourire','Pas tout à fait. Regarde, je la rejoue vite, et <b>je compte</b>.'); coup(H.P[0],{duree:110}); } } }
@@ -430,6 +524,7 @@ function bilanCh(C){ var suiv=HISTOIRE.chapitres[C.id]; montre('<div class="hi-c
   E.querySelector('.plein').focus(); }
 
 /* ── les boutons ── */
+addEventListener('visibilitychange',function(){ if(document.hidden) gardeCours(); });
 E.addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b){ if(suite&&E.classList.contains('hi-scene')) suite.avance(); return; } var a=b.dataset.h;
   if(b.dataset.niveau){ var N=PLATS.filter(function(x){ return x.id===b.dataset.niveau; })[0]; cache(); joue(N); return; }
   if(a==='avance'&&suite) suite.avance(); else if(a==='passe'&&suite) suite.passe();
@@ -442,14 +537,15 @@ $('blocHistoire').addEventListener('click',function(ev){ var rp=ev.target.closes
    var b=ev.target.closest('[data-j]'); if(!b||H.fini||!H.m) return; var a=b.dataset.j; Son.init();
   if(a==='carnet'){ carnet(true); return; } if(vue.occupe()) return;
   if(a==='annule') annuler();
+  else if(a==='lecon'){ for(var g=H.i-1;g>=0&&H.N.manches[g].t!=='guide';) g--; manche(g); }
   else if(a==='recommence'){ if(H.N.epreuve&&coups>8&&!b.dataset.sur){ b.dataset.sur='1'; b.textContent='Sûr ? Tout refaire'; return; } M.cours=null; manche(H.i,H.N.epreuve?'neuf':'meme'); }
   else if(a==='sur'){ vue.etat=copie(H.sur.e); hist=[]; H.chemin=null; H.plan=null; H.stable=null; H.b=bilan(); if(enHaut()) stabilise(); else stabiliseCoins(H.b); H.ouvert=0; H.dit=[G(),'sourire','On est revenus avant le problème. Regarde bien, et réessaie.']; H.pas=0; eclaire(); affiche(); repere(); note(); }
   else if(a==='indice'){ var m=H.m; H.pas=Math.min(3,H.pas+1); if(m.t!=='gestes'||H.pas===1||(m.but==='unEnBas')) { H.pas=1; H.dit=[G(),'sourire',m.aide]; if(m.t==='gestes'&&m.but!=='unEnBas') H.pas=1; }
-    else { var A=conseil(); if(!A) H.dit=[G(),'sourire',m.aide]; else if(H.pas===2) H.dit=[G(),'sourire',(!A.v||!A.v.length||m.but!=='milieu'&&enHaut()?m.but==='resolu'?'Regarde le coin <b>devant à droite</b> : son jaune est-il vers le ciel ?':'Regarde bien les pièces entourées, et la place qu\'elles doivent occuper avant la formule.':'Occupe-toi du voisin <b>entouré en blanc</b>.')+(A.b?' Sa maison est en pointillés dorés.':'')]; else H.dit=[G(),'sourire','Prochain geste : '+enMots(A.m)+(A.deux?', <b>deux fois</b>':'')+'.']; }
+    else { var A=conseil(); if(!A) H.dit=[G(),'sourire',m.aide]; else if(H.pas===2) H.dit=[G(),'sourire',(!A.v||!A.v.length||m.but!=='milieu'&&enHaut()?m.but==='resolu'?'Regarde le coin <b>devant à droite</b> : son jaune est-il vers le ciel ?':'Regarde bien les pièces entourées, et la place qu\'elles doivent occuper avant la formule.':'Occupe-toi du voisin <b>au contour blanc</b>.')+(A.b||m.but==='terrasse'&&!H.N.epreuve?' Sa place est en doré.':'')]; else H.dit=[G(),'sourire','Prochain geste : '+enMots(A.m)+(A.deux?', <b>deux fois</b>':'')+'.']; }
     affiche(); repere(); } });
-$('btMenu').addEventListener('click',function(e){ if(!H.actif) return; e.stopImmediatePropagation(); if(bloque) return; plan(); },true);
+$('btMenu').addEventListener('click',function(e){ if(!H.actif) return; e.stopImmediatePropagation(); if(H.m&&H.m.t==='guide'){ H.jeton++; clearTimeout(H.t); vue.vider(); bloque=false; } if(bloque) return; plan(); },true);
 addEventListener('pagehide',gardeCours);
 function majTuile(){ var t=$('hiEtat'), s=PLATS[M.n]; if(t) t.textContent=M.n===0?'Commencer l\'histoire':s?'Chapitre '+s.ch.id+' · '+s.nom:'Histoire terminée'; }
 $('btHistoire').addEventListener('click',plan); majTuile();
-return {suit:suit,touche:touche,quitte:quitteNiveau,plan:plan,joue:joue,entre:entre,manche:manche,H:H,PLATS:PLATS,M:M,DEPARTS:DEPARTS,pieces:pieces,centres:centres,chezLui:chezLui,maison:maison,cherche:cherche,conseil:conseil,avance:avance,cache:cache,scenes:scenes,carnet:carnet,bilan:bilan,figure:figure,avancement:avancement,branches:branches,aSaPlace:aSaPlace,repond:repond,reflet:reflet};
+return {suit:suit,touche:touche,quitte:quitteNiveau,plan:plan,joue:joue,entre:entre,manche:manche,H:H,PLATS:PLATS,M:M,DEPARTS:DEPARTS,pieces:pieces,centres:centres,chezLui:chezLui,maison:maison,cherche:cherche,conseil:conseil,avance:avance,cache:cache,scenes:scenes,carnet:carnet,bilan:bilan,etape:etape,vise:vise,bandeDe:bandeDe,figure:figure,avancement:avancement,branches:branches,aSaPlace:aSaPlace,repond:repond,reflet:reflet};
 })();
