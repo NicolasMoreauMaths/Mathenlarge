@@ -62,6 +62,20 @@
     }
   } catch (e) {}
 
+  // Ce jeu passe en tête de l'accueil (« Continuer »), même ouvert par son icône, un favori ou une autre page que l'accueil.
+  // Mêmes clé et adresses que mlAteliers.noter (ateliers.js).
+  try {
+    var moi = document.currentScript, racine = moi && new URL('.', moi.src).href, page = location.origin + location.pathname;
+    if (racine && window.parent === window && page.indexOf(racine) === 0) {
+      var nom = page.slice(racine.length).replace(/index\.html$/, '');
+      if (nom) {
+        var lances = JSON.parse(localStorage.getItem('mathenlarge_ateliers_lances')) || {};
+        lances[nom] = Date.now();
+        localStorage.setItem('mathenlarge_ateliers_lances', JSON.stringify(lances));
+      }
+    }
+  } catch (e) {}
+
   // Progression enregistrée sous le code personnel de l'élève, s'il l'a tapé (voir sauvegarde-code.js)
   try {
     var ici = document.currentScript;

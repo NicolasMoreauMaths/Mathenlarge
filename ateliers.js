@@ -90,13 +90,20 @@
     //   Les derniers passent en tête avec « Continuer » (chaque jeu garde lui-même la partie).
     // ============================================
     var CLE_LANCES = 'mathenlarge_ateliers_lances';
+    // Même jeu, avec ou sans « index.html » au bout de l'adresse
+    function nette(url) { return url.replace(/index\.html$/, ''); }
     function lances() {
-        try { return JSON.parse(localStorage.getItem(CLE_LANCES)) || {}; } catch (e) { return {}; }
+        var l = {};
+        try {
+            var brut = JSON.parse(localStorage.getItem(CLE_LANCES)) || {};
+            Object.keys(brut).forEach(function (u) { l[nette(u)] = Math.max(l[nette(u)] || 0, brut[u]); });
+        } catch (e) {}
+        return l;
     }
     window.mlAteliers = {
         noter: function (url) {
             var l = lances();
-            l[url] = Date.now();
+            l[nette(url)] = Date.now();
             try { localStorage.setItem(CLE_LANCES, JSON.stringify(l)); } catch (e) {}
         },
         // Les ateliers d'une classe ('' = tout voir), dans l'ordre d'affichage :
@@ -104,8 +111,8 @@
         pour: function (niv) {
             var l = lances();
             var liste = window.ATELIERS.filter(function (a) { return niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix; });
-            var repris = liste.filter(function (a) { return l[a.url]; })
-                .sort(function (a, b) { return l[b.url] - l[a.url]; }).slice(0, 2);
+            var repris = liste.filter(function (a) { return l[nette(a.url)]; })
+                .sort(function (a, b) { return l[nette(b.url)] - l[nette(a.url)]; }).slice(0, 2);
             var autres = liste.filter(function (a) { return repris.indexOf(a) < 0; });
             return repris.map(function (a) { return { atelier: a, repris: true }; })
                 .concat(autres.filter(function (a) { return a.coeur; }), autres.filter(function (a) { return !a.coeur; }))
