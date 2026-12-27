@@ -392,7 +392,8 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
         }
         break;
       case "status":
-        for (const t of resolveTargets(state, e.target, ctx)) applyStatus(state, content, t, e.status, e.stacks * times);
+        // après une erreur, certains états (les taches) sont posés en moins grand nombre, comme les dégâts
+        for (const t of resolveTargets(state, e.target, ctx)) applyStatus(state, content, t, e.status, ctx.scale < 1 && content.rules.quiz.backlash.statuses.includes(e.status) ? Math.max(1, round(e.stacks * times * ctx.scale)) : e.stacks * times);
         break;
       case "heal":
         for (const t of resolveTargets(state, e.target, ctx)) {

@@ -3,7 +3,8 @@
 Deckbuilder roguelike au tour par tour pour réviser les maths du collège (5e, 4e, 3e).
 Le joueur traverse « le Grand Cahier » : chaque carte d'attaque ou de compétence jouée pose
 une question tirée d'une banque d'exercices. Bonne réponse : **Combo Précision** (la carte
-est renforcée). Erreur : **Contre-coup** (la carte agit quand même, affaiblie) et la
+est renforcée). Erreur : **Contre-coup** (la carte agit quand même, affaiblie ; les taches
+de L'Encrier aussi : `backlash.statuses` dans `rules.json`) et la
 correction s'affiche. Jamais de blocage.
 
 ## Jouer

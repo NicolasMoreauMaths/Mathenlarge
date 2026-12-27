@@ -44,3 +44,24 @@ describe("Rebond", () => {
     assert.equal(s.player.statuses["rebond"]?.stacks, 1);
   });
 });
+
+describe("Taches et réponses", () => {
+  const taches = (id: string, outcome: "correct" | "hinted" | "wrong", relics: string[] = []) => {
+    const s = fight(id);
+    s.relics = relics;
+    playCard(s, content, inHand(s, id), s.enemies[0]!.uid, outcome);
+    return s.enemies[0]!.statuses["tache"]?.stacks ?? 0;
+  };
+  it("bonne réponse : inchangé, bonus compris", () => assert.equal(taches("goutte-d-encre", "correct"), 5));
+  it("avec un indice : la valeur écrite sur la carte", () => assert.equal(taches("goutte-d-encre", "hinted"), 3));
+  it("erreur : la moitié, arrondie au-dessus, jamais zéro", () => {
+    assert.equal(taches("goutte-d-encre", "wrong"), 2);
+    assert.equal(taches("encrier-renverse", "wrong"), 3);
+    assert.equal(taches("eclaboussure", "wrong"), 1);
+  });
+  it("une erreur n'affaiblit pas les autres états", () => {
+    const s = fight("coefficient");
+    playCard(s, content, inHand(s, "coefficient"), s.enemies[0]!.uid, "wrong");
+    assert.equal(s.enemies[0]!.statuses["vulnerable"]?.stacks, 2);
+  });
+});
