@@ -77,8 +77,8 @@ function ajouteBouton(b) {
   let z = document.querySelector('.outils-fiche');
   if (!z) {
     z = document.createElement('div'); z.className = 'outils-fiche';
-    const toit = savoir.closest('.batiment') && document.querySelector('.entete');   // la caserne : pas de bouton entre le toit et l'étage
-    if (toit) toit.append(z); else savoir.before(z);
+    const toit = savoir && savoir.closest('.batiment') && document.querySelector('.entete');   // la caserne : pas de bouton entre le toit et l'étage
+    if (toit) toit.append(z); else (savoir || ex1).before(z);
     document.head.insertAdjacentHTML('beforeend', `<style>.outils-fiche{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.4rem;position:relative;z-index:2}.entete>.outils-fiche{margin:1.4rem 0 0}
       .outils-fiche button{font-family:inherit;font-size:1rem;font-weight:700;line-height:1.3;min-height:44px;padding:.5rem 1rem;border-radius:9px;border:2px solid #1c2b45;background:#fff;color:#1c2b45;cursor:pointer}
       .outils-fiche button:hover{background:#e9eef7}@media(max-width:480px){.outils-fiche{gap:.45rem}.outils-fiche button{font-size:.88rem;padding:.5rem .6rem;white-space:nowrap}}@media screen{.savoir-replie{display:none!important}}@media print{.outils-fiche{display:none!important}}</style>`);

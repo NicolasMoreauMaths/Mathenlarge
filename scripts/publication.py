@@ -92,6 +92,8 @@ DOSSIERS_EXCLUS = {
     'plateau-tele/atelier',
     # Le jardin partagé (3ème, fractions) : les images et les scripts, pas l'atelier 3D.
     'jardin-partage/atelier',
+    # La séance (3ème, théorème de Thalès) : les images, les vidéos et le script, pas l'atelier 3D.
+    'seance/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
