@@ -37,7 +37,11 @@ export const Rules = z.strictObject({
     /** paliers du Combo Précision : à partir de `streak` bonnes réponses d'affilée */
     precision: z.array(z.strictObject({ streak: PosInt, multiplier: z.number().min(1), label: Text })).min(1),
     /** Contre-coup : la carte agit quand même, mais affaiblie */
-    backlash: z.strictObject({ multiplier: z.number().min(0).max(1), label: Text }),
+    backlash: z.strictObject({
+      multiplier: z.number().min(0).max(1), label: Text,
+      /** états dont la carte pose moins de charges après une erreur (même multiplicateur, arrondi au plus proche) */
+      statuses: z.array(Id).default([]),
+    }),
     /** bonne réponse après avoir lu l'indice */
     hint: z.strictObject({ multiplier: z.number().min(0), keeps_streak: z.boolean(), label: Text }),
     /** nombre d'exercices récents qu'on évite de reproposer */

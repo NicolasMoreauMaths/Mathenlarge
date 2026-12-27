@@ -3,7 +3,8 @@
 Deckbuilder roguelike au tour par tour pour réviser les maths du collège (5e, 4e, 3e).
 Le joueur traverse « le Grand Cahier » : chaque carte d'attaque ou de compétence jouée pose
 une question tirée d'une banque d'exercices. Bonne réponse : **Combo Précision** (la carte
-est renforcée). Erreur : **Contre-coup** (la carte agit quand même, affaiblie) et la
+est renforcée). Erreur : **Contre-coup** (la carte agit quand même, affaiblie ; les taches
+de L'Encrier aussi : `backlash.statuses` dans `rules.json`) et la
 correction s'affiche. Jamais de blocage.
 
 ## Jouer
@@ -43,6 +44,8 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   deck dont les cartes n'interrogent pas sur tous les thèmes. Tous sont ouverts dès le début ; le
   défi du jour impose le sien, le même pour tout le monde. Après un changement de cartes, vérifier
   avec `npm run simulate -- --deck gomme` que le taux de victoire monte avec les bonnes réponses.
+  Équilibre voulu : taper avec les cartes communes suffit au chapitre 1, puis s'essouffle ; les cartes propres au
+  personnage, elles, montent en puissance jusqu'aux boss du chapitre 3 (245 à 250 PV).
 - **Cartes légendaires** : une par deck, unique dans la partie, que seuls les boss peuvent proposer (à peu près
   une fois sur trois : poids `legendary` dans `rules.json`). Chacune change une règle du jeu : la Licorne (La Plume)
   fait agir la carte deux fois quand la série atteint 2, 4, 6… ; le Dragon (Le Compas) garde le blocage d'un tour à

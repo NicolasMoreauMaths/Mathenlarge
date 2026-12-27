@@ -113,8 +113,8 @@ describe("dans le vrai jeu", () => {
     s.enemies[0]!.hp = 500;
     applyStatus(s, real, "player", "inspiration", 1);
     const coup = (): number => { const a = s.enemies[0]!.hp; playCard(s, real, inHand(s, "boulette"), undefined, "none"); return a - s.enemies[0]!.hp; };
-    assert.equal(coup(), 8);
-    assert.equal(coup(), 4);
+    assert.equal(coup(), 10);
+    assert.equal(coup(), 5);
   });
   it("la Réserve rend son encre au tour suivant, puis disparaît", () => {
     const s = startCombat(real, { act: 1, tier: "normal", encounter: "test", enemies: [Object.keys(real.enemies)[0]!], deck: deckOf("boulette"), relics: [], hp: 50, maxHp: 50, streak: 0, rng: rngFromSeed("r", "combat") });

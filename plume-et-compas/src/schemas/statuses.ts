@@ -21,6 +21,8 @@ export const TriggerCondition = z.strictObject({
   /** une seule fois par tour */
   once_per_turn: z.boolean().optional(),
   card_type: CardType.optional(),
+  /** seulement si la carte jouée donne du blocage, quel que soit son type */
+  gives_block: z.boolean().optional(),
   /** seulement si la carte jouée porte cette étiquette pédagogique */
   tag: Id.optional(),
 });
