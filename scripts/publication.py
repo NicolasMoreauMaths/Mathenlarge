@@ -80,6 +80,8 @@ DOSSIERS_EXCLUS = {
     'parc-attractions/atelier',
     # Le chantier de l'aire de jeux (3ème, réciproque de Thalès) : les images et les scripts, pas l'atelier 3D.
     'aire-de-jeux/atelier',
+    # La caserne (4ème, théorème de Pythagore) : les images et les scripts, pas l'atelier 3D.
+    'caserne/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
