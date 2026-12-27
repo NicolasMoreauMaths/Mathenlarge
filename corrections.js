@@ -637,6 +637,7 @@
         l.forEach(function (q) { if (q.classList.contains('ok')) e[q.id] = 1; else if (q.matches('.revoir,.vue')) e[q.id] = 0; });
         return e;
       }, true);
+      if (typeof window.vide === 'function') verificationAutomatique();
       return;
     }
 
@@ -682,6 +683,34 @@
     document.addEventListener('mel-save-fin', maj);
     ['click', 'change', 'keyup', 'pointerup'].forEach(function (t) { document.addEventListener(t, bientot); });
     window.addEventListener('pagehide', maj);
+  }
+
+  /* Fiches de fonctions : la page vérifie les réponses et annonce « mel-question ». Une question dont
+     la correction a été regardée avant d'avoir trouvé rejoint « Retravailler », comme un « À revoir ». */
+  function verificationAutomatique() {
+    var enonce = function (q) {
+      var c = (q.querySelector('.q-enonce') || q).cloneNode(true);
+      c.querySelectorAll('.mi,.mi-goto,.correction,.feedback,button,input,svg,table').forEach(function (x) { x.remove(); });
+      c.querySelectorAll('.katex').forEach(function (k) {
+        var t = k.querySelector('annotation');
+        k.replaceWith(t ? '\\(' + t.textContent.replace(/\\htmlClass\{\w+\}\{([^{}]*)\}/g, '$1') + '\\)' : k.textContent);
+      });
+      return coupe(c.textContent.replace(/\s+/g, ' ').trim());
+    };
+    document.addEventListener('mel-question', function (e) {
+      var q = document.getElementById(e.detail.id), m = e.detail.id.match(/^q(\d+)-(\d+)$/);
+      memoriser({ cle: q.id, info: { ex: +m[1], n: 'Q' + m[2], texte: enonce(q) } }, e.detail.etat);
+    });
+    var vise = function () {                      // arrivée depuis « Retravailler »
+      var m = location.hash.match(/^#cq-(q(\d+-\d+))$/), q = m && document.getElementById(m[1]);
+      if (!q) return;
+      if (window.MelRetravailler.due(q.id)) {
+        window.vide(m[2]);
+        window.message(m[2], 'info', 'Refais cette question, sans regarder la correction.');
+      }
+      setTimeout(function () { q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+    };
+    vise(); window.addEventListener('hashchange', vise);
   }
 
   function autoEvaluation(l) {

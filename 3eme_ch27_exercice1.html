@@ -799,10 +799,28 @@ function affiche(q, quoi, oui){
 }
 // Sur chaque graphique, on ne montre que la lecture de la dernière question traitée
 function trace(q){ const g = document.querySelector(`[data-trace="${q}"]`); if(!g) return; const s = g.closest('svg'); tous('.trace', s).forEach(t => t.classList.toggle('actif', t===g)); s.querySelector('.reglet').classList.remove('actif'); }
-function marque(q, e){ if(!etat[q]) etat[q] = e; sauve(); progression(); }
+// Une question en jaune (correction regardée) passe au vert si l'élève répond juste, correction refermée
+// et chaque changement est annoncé à corrections.js, qui tient la page « Retravailler »
+function marque(q, e){
+  const avant = etat[q], due = window.MelRetravailler?.due('q'+q);
+  if(!avant || (e==='ok' && !bloc(q).classList.contains('montre-corr')) || (e==='vue' && due)) etat[q] = e;
+  sauve(); progression();
+  if(etat[q]===e && (e==='ok' || avant!=='vue' || due)) document.dispatchEvent(new CustomEvent('mel-question', {detail:{id:'q'+q, etat: e==='ok' ? 'ok' : 'revoir'}}));
+}
+// Efface la réponse d'une question en jaune, pour que l'élève la refasse sans la correction
+function vide(q){
+  delete saisies[q]; champs(q).forEach(c => { c.value = ''; c.classList.remove('juste','faux'); }); bloc(q).classList.remove('pret');
+  document.querySelector(`[data-trace="${q}"]`)?.classList.remove('actif');
+  if(q==='5-3') effaceGraphe();
+  sauve();
+}
+function ferme(q){
+  affiche(q,'corr',false); if(etat[q]!=='vue') return;
+  vide(q); message(q,'info','À toi : réponds de nouveau, sans la correction. Si c\'est juste, la question passe au vert.');
+}
 function reussi(q){
-  const deja = etat[q]==='vue'; marque(q,'ok'); trace(q); bloc(q).classList.remove('pret');
-  message(q,'bon', (deja ? 'Juste ! ' : 'Bravo ! ')+(QUESTIONS[q].bravo||''));
+  marque(q,'ok'); trace(q); bloc(q).classList.remove('pret');
+  message(q,'bon', etat[q]==='vue' ? 'Juste ! Referme maintenant la correction et réponds de nouveau pour passer au vert.' : 'Bravo ! '+(QUESTIONS[q].bravo||''));
   if(QUESTIONS[q].champs.some(c => c.corrige)) affiche(q,'corr',true);
 }
 function ouvreCorrection(q, anime){ affiche(q,'corr',true); marque(q,'vue'); trace(q); if(q==='5-3') traceDroite(); if(anime) remplace(q); }
@@ -898,7 +916,7 @@ function progression(){
   $('compteur').textContent = `${String(ok).padStart(2,'0')}/${IDS.length}`;
   const lignes = EX.map(k => { const L = ids(k), r = L.filter(q => etat[q]==='ok').length; $('score'+k).textContent = `${r} / ${L.length}`; $('ex'+k).classList.toggle('fini', r===L.length); return `<dt>Exercice ${k}</dt><dd>${r} / ${L.length}</dd>`; });
   const fini = IDS.every(q => etat[q]); $('recu').classList.toggle('visible', fini); if(!fini) return;
-  const [t,m] = ok===IDS.length ? ['Course parfaite !','Toute la ville est allumée, sans regarder une seule correction.'] : ok>=13 ? ['Très belle course !','Refais les questions en jaune foncé pour allumer toute la ville.'] : ok>=7 ? ['Course terminée','Relis les corrections, puis refais les questions en jaune foncé.'] : ['Course terminée','Relis la leçon et les corrections, puis recommence un exercice.'];
+  const [t,m] = ok===IDS.length ? ['Course parfaite !','Tu as tout réussi : toute la ville est allumée.'] : ok>=13 ? ['Très belle course !','Refais les questions en jaune foncé pour allumer toute la ville.'] : ok>=7 ? ['Course terminée','Relis les corrections, puis refais les questions en jaune foncé.'] : ['Course terminée','Relis la leçon et les corrections, puis recommence un exercice.'];
   $('recuTitre').textContent = t; $('recuTexte').textContent = m; $('recuLignes').innerHTML = lignes.join(''); $('recuTotal').textContent = `${ok}/${IDS.length}`;
 }
 function refaire(k){
@@ -927,7 +945,7 @@ maths(document.body);
 IDS.forEach(q => {
   const b = bloc(q), C = champs(q), garde = () => { saisies[q] = C.map(c => c.value); sauve(); };
   b.querySelector('.btn-verif').addEventListener('click', () => controle(q));
-  b.querySelector('.b-corr').addEventListener('click', () => { b.classList.contains('montre-corr') ? affiche(q,'corr',false) : (etat[q] || message(q,'info',"Tu as regardé la correction avant de réussir : la question passe en jaune foncé."), ouvreCorrection(q,true)); majBouton(q[0]); });
+  b.querySelector('.b-corr').addEventListener('click', () => { b.classList.contains('montre-corr') ? ferme(q) : (etat[q] || message(q,'info',"Tu as regardé la correction avant de réussir : la question passe en jaune foncé. Referme-la, puis réponds de nouveau pour passer au vert."), ouvreCorrection(q,true)); majBouton(q[0]); });
   C.forEach((c,i) => {
     const enMaths = !c.matches('textarea'); c.value = saisies[q]?.[i] || '';
     if(enMaths){ c.value = signes(c.value); espace(c); c.addEventListener('blur', () => { espace(c); garde(); }); }
@@ -936,10 +954,11 @@ IDS.forEach(q => {
     c.addEventListener('keydown', e => { if(e.key!=='Enter') return; e.preventDefault(); const suivant = C.slice(i+1).find(c => !c.value.trim()); suivant ? suivant.focus() : controle(q); });
   });
 });
-tous('.b-tout').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ex, tout = toutOuvert(k); ids(k).forEach(q => tout ? affiche(q,'corr',false) : ouvreCorrection(q)); majBouton(k); }));
+tous('.b-tout').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ex, tout = toutOuvert(k); ids(k).forEach(q => tout ? ferme(q) : ouvreCorrection(q)); majBouton(k); }));
 tous('.b-refaire').forEach(b => b.addEventListener('click', () => refaire(b.dataset.ex)));
 $('toutRefaire').addEventListener('click', () => { EX.forEach(refaire); scrollTo(0,0); });
-lecture(); dessine(); if(etat['5-3']) traceDroite();
+lecture(); dessine(); if(etat['5-3']==='ok') traceDroite();
+IDS.filter(q => etat[q]==='vue').forEach(vide);   // au retour, une question en jaune est à refaire
 IDS.filter(q => etat[q]==='ok').forEach(q => { champs(q).forEach(c => c.value && c.classList.add('juste')); bloc(q).classList.remove('pret'); });
 progression();
 </script>
