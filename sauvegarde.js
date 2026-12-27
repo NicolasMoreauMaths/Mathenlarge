@@ -68,7 +68,10 @@
     return (h >>> 0) || 1;
   }
   function empreintePage() {
-    var s = '', w = document.createTreeWalker(document.body, 5), n;     // éléments et textes
+    // éléments et textes, sans le bouton de rappel-replie.js : il ne change pas les questions
+    var s = '', w = document.createTreeWalker(document.body, 5, function (e) {
+      return e.nodeType === 1 && e.matches('.b-rappel,script[src^="rappel-replie"]') ? 2 : 1;
+    }), n;
     while ((n = w.nextNode())) {
       if (n.nodeType === 1) s += '<' + n.tagName + (n.id ? '#' + n.id : '');
       else if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)) s += n.data.replace(/\D+/g, ' ').trim();
@@ -172,8 +175,8 @@
     try { return document.querySelectorAll('#' + CSS.escape(el.id)).length === 1; } catch (e) { return false; }
   }
   /* La traduction automatique ajoute dans la page des balises <font>, sa barre (mel-trad) et des
-     repères (mel-tr-ajout) : on ne les compte pas, pour que l'adresse soit la même en français et traduit. */
-  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout'); }
+     repères (mel-tr-ajout), et rappel-replie.js son bouton (b-rappel) : on ne les compte pas, pour que l'adresse soit la même en français et traduit. */
+  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout') || e.classList.contains('b-rappel'); }
   function enfants(p) {
     return Array.prototype.filter.call(p.children, function (e) { return !deTraduction(e); });
   }
@@ -198,7 +201,7 @@
   }
 
   function horsSauvegarde(el) {
-    return !!(el.closest && el.closest('.mel-print-wrap,.mel-save-ui,#calc-fab,#calc-panel,#themeBtn'));
+    return !!(el.closest && el.closest('.mel-print-wrap,.mel-save-ui,#calc-fab,#calc-panel,#themeBtn,.b-rappel'));
   }
   function estChamp(el) {
     var t = el.tagName;
