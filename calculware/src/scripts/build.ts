@@ -72,7 +72,7 @@ export async function buildGame(): Promise<number> {
   const version = createHash("sha1").update(html).digest("hex").slice(0, 10);
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(SRC, "ui", "sw.js"), "utf8").replace("__VERSION__", version));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
-    name: title, short_name: "CalculWare", description: tagline, lang: "fr", start_url: "./index.html", scope: "./",
+    name: title, short_name: "Press'Maths", description: tagline, lang: "fr", start_url: "./index.html", scope: "./",
     display: "fullscreen", background_color: "#FFC93C", theme_color: "#14101C",
     icons: [["icon-192.png", "192x192", "any"], ["icon-512.png", "512x512", "any"], ["icon-maskable-512.png", "512x512", "maskable"]].map(([f, sizes, purpose]) => ({ src: `icons/${f}`, sizes, type: "image/png", purpose })),
   }, null, 2) + "\n");

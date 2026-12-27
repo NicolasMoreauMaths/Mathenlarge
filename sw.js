@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v350';
+const CACHE_NAME = 'mathenlarge-v351';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -191,11 +191,11 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Terres d'Aube (dossier terres-d-aube/) : le jeu se sert seul, sans passer par ce cache.
+  // L'Aube enfouie (dossier terres-d-aube/) : le jeu se sert seul, sans passer par ce cache.
   // Ses peintures et ses personnages (plusieurs centaines de Mo en tout) rempliraient le cache du site,
   // et ses musiques sont lues par morceaux.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
-  // Terres d'Aube : Le Dernier Matin (dossier terres-d-aube-5e/) : pareil.
+  // L'Aube enfouie : Le Dernier Matin (dossier terres-d-aube-5e/) : pareil.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube-5e/')) return;
   // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
@@ -203,9 +203,9 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/grande-plongee/')) return;
   // Espresso & Équations (dossier espresso-et-equations/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
-  // CalculWare ! (dossier calculware/) : pareil, il a son propre cache.
+  // Press'Maths (dossier calculware/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
-  // Labo BD : Code-Héros (dossier labo-bd/) : pareil, il a son propre cache.
+  // BD Lab ! (dossier labo-bd/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/labo-bd/')) return;
   // Face B (dossier face-b/) : ses décors 3D et ses voix sont trop lourds pour ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/face-b/')) return;

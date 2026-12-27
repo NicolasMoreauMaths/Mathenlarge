@@ -1,4 +1,4 @@
-# CalculWare !
+# Press'Maths
 
 Micro-jeux frénétiques de mathématiques, de la 6e à la 3e. Jeu pour les élèves uniquement :
 ni mode enseignant, ni suivi, ni bilan.
