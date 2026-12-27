@@ -710,13 +710,13 @@
             "id": "hero-script",
             "actor": "hero",
             "hat": {"op": "when_flag"},
-            "body": [{"op": "say_for", "args": {"text": "Intrus sur le toit !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
+            "body": [{"op": "say_for", "args": {"text": "Intrus en vue !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
           },
           {
             "id": "brutus-script",
             "actor": "brutus",
             "hat": {"op": "when_receive", "args": {"message": null}},
-            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Où sont mes chaussures ?", "seconds": 2}}]
+            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Mes bottes !", "seconds": 2}}]
           },
           {
             "id": "croquis-script",
@@ -738,13 +738,13 @@
             "id": "hero-script",
             "actor": "hero",
             "hat": {"op": "when_flag"},
-            "body": [{"op": "say_for", "args": {"text": "Intrus sur le toit !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
+            "body": [{"op": "say_for", "args": {"text": "Intrus en vue !", "seconds": 1}}, {"op": "broadcast", "args": {"message": "ALERTE"}}]
           },
           {
             "id": "brutus-script",
             "actor": "brutus",
             "hat": {"op": "when_receive", "args": {"message": "ALERTE"}},
-            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Où sont mes chaussures ?", "seconds": 2}}]
+            "body": [{"op": "broadcast", "args": {"message": "SIRÈNE"}}, {"op": "say_for", "args": {"text": "Mes bottes !", "seconds": 2}}]
           },
           {
             "id": "croquis-script",
@@ -1666,7 +1666,7 @@
     },
     {
       "id": "programme-brutus",
-      "game": {"type": "crocheter", "answers": [5]},
+      "game": {"type": "crocheter", "answers": [27]},
       "title": "Le programme de Brutus",
       "mission": "Brutus a écrit un programme de calcul. Il n'ouvre que si le résultat est le bon. Quel nombre lui donner ?",
       "idea": "La boîte « nombre » garde le nombre de départ : le programme peut s'en resservir plus tard, après d'autres calculs.",
@@ -1738,7 +1738,7 @@
               },
               {
                 "op": "if",
-                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 20}}},
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 64}}},
                 "body": [{"op": "say_for", "args": {"text": "Bon calcul. Passe.", "seconds": 2}}]
               }
             ]
@@ -1768,7 +1768,7 @@
               },
               {
                 "op": "if",
-                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 20}}},
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "résultat"}}, "b": 64}}},
                 "body": [{"op": "say_for", "args": {"text": "Bon calcul. Passe.", "seconds": 2}}]
               }
             ]
@@ -1788,13 +1788,13 @@
         "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "Le programme ne calcule plus rien."}]
       },
       "hints": [
-        "Essaie un nombre, et suis les deux boîtes bloc après bloc. Le résultat est-il trop grand, ou trop petit ?",
+        "Essaie avec 10, et suis les deux boîtes bloc après bloc. Le résultat est-il trop grand, ou trop petit ?",
         "Trois fois le nombre, moins le nombre : cela fait combien de fois le nombre ?"
       ],
       "par_block_count": 8,
       "verdicts": {
         "success": {
-          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Vingt pile. Tu as triché, ou tu as calculé ?"}],
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "64 pile. Tu as triché, ou tu as calculé ?"}],
           "onomatopoeia": {"text": "CLAC !", "style": "eclair"}
         },
         "missed": {
@@ -3080,7 +3080,7 @@
       "id": "portier",
       "game": {"type": "crocheter", "answers": [14]},
       "title": "Le portier logicien",
-      "mission": "Brutus a appris la logique, et il adore ça. Trouve le nombre qui satisfait toutes ses conditions !",
+      "mission": "Brutus a appris la logique, et il adore ça. Lis son script, et trouve un nombre qui le satisfait !",
       "idea": "« Et » n'est vrai que si les deux conditions sont vraies en même temps.",
       "stage": {
         "backdrop": "sas",
@@ -3112,7 +3112,7 @@
           }
         ],
         "zones": [{"id": "sas", "name": "Porte", "art": "4e-03-sas/sas", "kind": "door", "x": 110, "y": -60, "w": 60, "h": 160, "state": "on", "hazard": false}],
-        "variables": [],
+        "variables": [{"name": "carré", "initial": 0, "note": "Le nombre donné, multiplié par lui-même."}],
         "lists": [],
         "messages": [],
         "reactions": [
@@ -3123,7 +3123,7 @@
           }
         ]
       },
-      "available_blocks": ["when_flag", "ask", "answer", "if", "and", "greater", "less", "equals", "multiply", "say_for"],
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "variable", "if", "and", "greater", "less", "multiply", "say_for"],
       "starter_ast": {
         "scripts": [
           {
@@ -3132,18 +3132,19 @@
             "hat": {"op": "when_flag"},
             "body": [
               {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {"op": "set_variable", "args": {"variable": "carré", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}}},
               {
                 "op": "if",
                 "args": {
-                  "condition": {"op": "and", "args": {"a": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 10}}, "b": {"op": "less", "args": {"a": {"op": "answer"}, "b": 20}}}}
-                },
-                "body": [
-                  {
-                    "op": "if",
-                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}, "b": 196}}},
-                    "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
+                  "condition": {
+                    "op": "and",
+                    "args": {
+                      "a": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "carré"}}, "b": 180}},
+                      "b": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "carré"}}, "b": 200}}
+                    }
                   }
-                ]
+                },
+                "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
               }
             ]
           }
@@ -3157,18 +3158,19 @@
             "hat": {"op": "when_flag"},
             "body": [
               {"op": "ask", "args": {"question": "Ton nombre ?"}},
+              {"op": "set_variable", "args": {"variable": "carré", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}}},
               {
                 "op": "if",
                 "args": {
-                  "condition": {"op": "and", "args": {"a": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 10}}, "b": {"op": "less", "args": {"a": {"op": "answer"}, "b": 20}}}}
-                },
-                "body": [
-                  {
-                    "op": "if",
-                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": {"op": "answer"}}}, "b": 196}}},
-                    "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
+                  "condition": {
+                    "op": "and",
+                    "args": {
+                      "a": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "carré"}}, "b": 180}},
+                      "b": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "carré"}}, "b": 200}}
+                    }
                   }
-                ]
+                },
+                "body": [{"op": "say_for", "args": {"text": "Logique. Passe.", "seconds": 2}}]
               }
             ]
           }
@@ -3181,15 +3183,19 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {},
-            "goals": [{"type": "zone", "zone": "sas", "state": "off", "feedback": "Brutus fait non de la tête. Quelle condition est fausse avec ton nombre ?"}]
+            "goals": [
+              {
+                "type": "zone",
+                "zone": "sas",
+                "state": "off",
+                "feedback": "Brutus fait non de la tête. Regarde la boîte « carré » : laquelle des deux conditions est fausse ?"
+              }
+            ]
           }
         ],
         "structure": [{"type": "requires", "any_of": ["and"], "min": 1, "feedback": "Brutus ne vérifie plus rien."}]
       },
-      "hints": [
-        "Le « et » laisse passer une dizaine de nombres. Lesquels ?",
-        "La deuxième condition parle d'un nombre multiplié par lui-même. Essaie avec 12 : c'est trop, ou pas assez ?"
-      ],
+      "hints": ["Que range Brutus dans la boîte « carré » ? Et entre quels nombres doit-elle se trouver ?", "Essaie avec 12, et regarde la boîte : c'est trop, ou pas assez ?"],
       "par_block_count": 5,
       "verdicts": {
         "success": {
@@ -3874,6 +3880,135 @@
       }
     },
     {
+      "id": "sauts-de-rature",
+      "game": {
+        "type": "repérer",
+        "finds": [
+          {
+            "ask": "Rature commence par « sauter ». Quel bloc est joué juste après ?",
+            "at": ["rature-sauter/0"],
+            "why": "« sauter » ne dit pas quoi faire. Où est écrit ce que fait ce bloc ?"
+          },
+          {
+            "ask": "Le premier saut est fini. Quel bloc est joué ensuite ?",
+            "at": ["rature-script/1"],
+            "why": "La définition est finie : l'ordinateur revient là d'où il était parti."
+          },
+          {"ask": "Et quand le deuxième saut est fini ?", "at": ["rature-script/3"], "why": "Il revient toujours à l'endroit de l'appel. D'où partait le deuxième saut ?"},
+          {
+            "ask": "Tous les sauts sont trop hauts ! Dans quel bloc est écrite la hauteur ?",
+            "at": ["rature-sauter/0", "rature-sauter/1"],
+            "why": "La hauteur n'est écrite qu'à un seul endroit, pour tous les sauts."
+          }
+        ]
+      },
+      "title": "L'entraînement de Rature",
+      "mission": "Rature a fabriqué son bloc « sauter ». Suis l'ordinateur à la trace, et touche le bon bloc.",
+      "idea": "Appeler un bloc, c'est aller jouer sa définition, puis revenir juste en dessous de l'appel.",
+      "stage": {
+        "backdrop": "escalier",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "rature",
+            "name": "Rature",
+            "sprite": "rature",
+            "x": 50,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "alerte"],
+            "visible": true,
+            "editable": true
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "change_y", "say_for", "define_block", "call_block"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "rature-script",
+            "actor": "rature",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "call_block", "args": {"block": "sauter"}},
+              {"op": "say_for", "args": {"text": "Bis !", "seconds": 1}},
+              {"op": "call_block", "args": {"block": "sauter"}},
+              {"op": "say_for", "args": {"text": "Ouf !", "seconds": 2}}
+            ]
+          },
+          {
+            "id": "rature-sauter",
+            "actor": "rature",
+            "hat": {"op": "define_block", "args": {"block": "sauter"}},
+            "body": [{"op": "change_y", "args": {"dy": 60}}, {"op": "change_y", "args": {"dy": -60}}]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "rature-script",
+            "actor": "rature",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "call_block", "args": {"block": "sauter"}},
+              {"op": "say_for", "args": {"text": "Bis !", "seconds": 1}},
+              {"op": "call_block", "args": {"block": "sauter"}},
+              {"op": "say_for", "args": {"text": "Ouf !", "seconds": 2}}
+            ]
+          },
+          {
+            "id": "rature-sauter",
+            "actor": "rature",
+            "hat": {"op": "define_block", "args": {"block": "sauter"}},
+            "body": [{"op": "change_y", "args": {"dy": 60}}, {"op": "change_y", "args": {"dy": -60}}]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "said", "actor": "rature", "text": "Ouf !", "feedback": "Rature n'a pas fini son entraînement."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["call_block"], "min": 2, "feedback": "Rature saute deux fois."}]
+      },
+      "hints": [
+        "Il y a deux piles de blocs : le script qui démarre au drapeau, et la définition de « sauter ».",
+        "Pose ton doigt sur l'appel, va lire la définition, puis reviens sur ta marque."
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "rature", "text": "Deux sauts ! Je suis une athlète."}], "onomatopoeia": {"text": "HOP HOP !", "style": "eclair"}},
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "rature", "text": "Tu as perdu ma trace ? Normal, je suis rapide."}],
+          "onomatopoeia": {"text": "ZIP !", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "fenetre",
       "game": {"type": "dessiner", "pen": "hero"},
       "title": "Le quatre-carrés",
@@ -4345,6 +4480,127 @@
   ],
   "3e-06-poste-securite": [
     {
+      "id": "code-miroir",
+      "game": {"type": "compléter"},
+      "title": "Le code miroir",
+      "mission": "Code miroir : 1 veut dire Z, 2 veut dire Y, 3 veut dire X... Remplis la case pour que Croquis décode tout !",
+      "idea": "Le numéro de la lettre peut être un calcul : l'ordinateur le fait d'abord, puis il va chercher la lettre.",
+      "stage": {
+        "backdrop": "cave",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "hero", "question": "Quel nombre ?"},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -40,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 130,
+            "y": -100,
+            "direction": -90,
+            "costume": "camouflage",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "alphabet", "initial": "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "note": "Les 26 lettres, dans l'ordre. A est la première, Z la 26e."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "letter_of", "variable", "add", "subtract", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Quel nombre ?"}},
+              {
+                "op": "say_for",
+                "args": {"text": {"op": "letter_of", "args": {"index": null, "text": {"op": "variable", "args": {"variable": "alphabet"}}}}, "seconds": 2}
+              }
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Quel nombre ?"}},
+              {
+                "op": "say_for",
+                "args": {
+                  "text": {
+                    "op": "letter_of",
+                    "args": {"index": {"op": "subtract", "args": {"a": 27, "b": {"op": "answer"}}}, "text": {"op": "variable", "args": {"variable": "alphabet"}}}
+                  },
+                  "seconds": 2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le message codé est 1",
+            "setup": {"answers": [1]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "Z", "feedback": "Pour 1, il fallait dire « Z ». C'est la combientième lettre de l'alphabet ?"}]
+          },
+          {
+            "id": "essai-2",
+            "label": "Le message codé est 3",
+            "setup": {"answers": [3]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "X", "feedback": "Pour 3, il fallait dire « X ». C'est la combientième lettre de l'alphabet ?"}]
+          },
+          {
+            "id": "essai-3",
+            "label": "Le message codé est 13",
+            "setup": {"answers": [13]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "N", "feedback": "Pour 13, il fallait dire « N ». C'est la combientième lettre de l'alphabet ?"}]
+          },
+          {
+            "id": "essai-4",
+            "label": "Le message codé est 26",
+            "setup": {"answers": [26]},
+            "goals": [{"type": "said", "actor": "croquis", "text": "A", "feedback": "Pour 26, il fallait dire « A ». C'est la combientième lettre de l'alphabet ?"}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["answer"], "min": 1, "feedback": "Croquis dit toujours la même lettre."}]
+      },
+      "hints": [
+        "Z est la 26e lettre, Y la 25e, X la 24e. Quel numéro faut-il pour 1 ? Pour 2 ? Pour 3 ?",
+        "Quand le nombre codé augmente de 1, le numéro de la lettre diminue de 1. Quel calcul fait ça ?"
+      ],
+      "par_block_count": 3,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Décodé ! Je lis aussi dans les miroirs."}], "onomatopoeia": {"text": "BZIIIT !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "croquis", "text": "Ma traduction dit « XQZ ». Je doute."}], "onomatopoeia": {"text": "GRZZT !", "style": "souffle"}}
+      }
+    },
+    {
       "id": "sonde",
       "game": {"type": "dépanner"},
       "title": "La sonde endormie",
@@ -4769,7 +5025,7 @@
         "zones": [],
         "variables": [
           {"name": "longueur", "initial": 0, "note": "La longueur de la planche, en mètres."},
-          {"name": "aire", "initial": 0, "note": "L'aire de la planche, en mètres carrés : la surface à encrer."}
+          {"name": "aire", "initial": 0, "note": "L'aire de la planche, en mètres carrés. Pour un rectangle : longueur × largeur."}
         ],
         "lists": [],
         "messages": [],
@@ -4953,6 +5209,181 @@
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Deux fois de suite ! Tu ralentis, l'Ombre."}], "onomatopoeia": {"text": "PAF !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "gommeur", "text": "Trop lent, petit héros."}], "onomatopoeia": {"text": "WOUSH !", "style": "souffle"}}
+      }
+    },
+    {
+      "id": "gros-ballon",
+      "game": {"type": "compléter"},
+      "title": "Le ballon de trop",
+      "mission": "Sous 80, Croquis souffle fort. Ensuite, tout doucement. À 100, il s'arrête. Remplis les deux conditions !",
+      "idea": "Un choix dans une boucle : à chaque tour, l'ordinateur relit la boîte et décide à nouveau.",
+      "stage": {
+        "backdrop": "gymnase",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "actors": [
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": 20,
+            "y": -100,
+            "direction": -90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 160,
+            "y": -100,
+            "direction": -90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -150,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "taille", "initial": 40, "note": "La taille du ballon. Au-delà de 100, il éclate !"}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "repeat_until", "if_else", "equals", "greater", "less", "variable", "change_variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat_until",
+                "args": {"condition": null},
+                "body": [
+                  {
+                    "op": "if_else",
+                    "args": {"condition": null},
+                    "body": [{"op": "say_for", "args": {"text": "FFFOUH !", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 20, "variable": "taille"}}],
+                    "else": [{"op": "say_for", "args": {"text": "fff...", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 5, "variable": "taille"}}]
+                  }
+                ]
+              },
+              {"op": "say_for", "args": {"text": "Et voilà !", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {
+                "op": "repeat_until",
+                "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "taille"}}, "b": 100}}},
+                "body": [
+                  {
+                    "op": "if_else",
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "taille"}}, "b": 80}}},
+                    "body": [{"op": "say_for", "args": {"text": "FFFOUH !", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 20, "variable": "taille"}}],
+                    "else": [{"op": "say_for", "args": {"text": "fff...", "seconds": 1}}, {"op": "change_variable", "args": {"delta": 5, "variable": "taille"}}]
+                  }
+                ]
+              },
+              {"op": "say_for", "args": {"text": "Et voilà !", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 40,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "Le ballon est à 40",
+            "setup": {"variables": {"taille": 40}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "FFFOUH !"},
+                  {"actor": "croquis", "text": "FFFOUH !"},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "Et voilà !"}
+                ],
+                "feedback": "Il part de 40. Croquis doit souffler fort sous 80, doucement ensuite, et s'arrêter à 100."
+              },
+              {"type": "variable", "name": "taille", "equals": 100, "feedback": "Le ballon doit finir à 100, ni plus ni moins."}
+            ]
+          },
+          {
+            "id": "essai-2",
+            "label": "Le ballon est à 90",
+            "setup": {"variables": {"taille": 90}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "croquis", "text": "fff..."}, {"actor": "croquis", "text": "fff..."}, {"actor": "croquis", "text": "Et voilà !"}],
+                "feedback": "Il part de 90. Croquis doit souffler fort sous 80, doucement ensuite, et s'arrêter à 100."
+              },
+              {"type": "variable", "name": "taille", "equals": 100, "feedback": "Le ballon doit finir à 100, ni plus ni moins."}
+            ]
+          },
+          {
+            "id": "essai-3",
+            "label": "Le ballon est à 60",
+            "setup": {"variables": {"taille": 60}},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [
+                  {"actor": "croquis", "text": "FFFOUH !"},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "fff..."},
+                  {"actor": "croquis", "text": "Et voilà !"}
+                ],
+                "feedback": "Il part de 60. Croquis doit souffler fort sous 80, doucement ensuite, et s'arrêter à 100."
+              },
+              {"type": "variable", "name": "taille", "equals": 100, "feedback": "Le ballon doit finir à 100, ni plus ni moins."}
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["variable"], "min": 2, "feedback": "Les deux conditions doivent regarder la boîte « taille »."}]
+      },
+      "hints": [
+        "La première condition arrête la boucle. Que vaut la boîte « taille » à ce moment-là ?",
+        "La seconde condition est vraie quand il faut souffler fort. Pour quelles tailles, exactement ?"
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Il est superbe. C'était pour un mariage de fourmis."}],
+          "onomatopoeia": {"text": "TADAM !", "style": "eclair"}
+        },
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Mes oreilles ! Mes pauvres oreilles !"}], "onomatopoeia": {"text": "BLAM !", "style": "souffle"}}
       }
     },
     {

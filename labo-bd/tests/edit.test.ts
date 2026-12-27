@@ -72,7 +72,7 @@ test("cases : virgule acceptée, lettres refusées, vide possible, menus fermés
   assert.deepEqual([steps("2,5"), steps(" -4 "), steps("douze"), steps("")], [2.5, -4, null, null]);
   assert.equal(setValue(t, ast, `${id}/0`, ["steps"], "douze"), null);
   assert.ok(setValue(t, ast, `${id}/0`, ["steps"], ""), "vider une case est permis");
-  const box = scene("5e-04+"), n = box.solution_ast.scripts[0]!.id;
+  const box = scene("4e-06+"), n = box.solution_ast.scripts[0]!.id;
   assert.equal(setValue(bench(box), box.solution_ast, `${n}/0`, ["variable"], "inexistante"), null);
 });
 

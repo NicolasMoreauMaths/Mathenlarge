@@ -1745,7 +1745,7 @@
           },
           {
             "id": "console",
-            "name": "Antenne brouilleuse",
+            "name": "Machine à sous",
             "sprite": "console",
             "x": 60,
             "y": -100,
@@ -2228,11 +2228,174 @@
       }
     },
     {
+      "id": "commande-brutus",
+      "game": {
+        "type": "repérer",
+        "finds": [
+          {
+            "ask": "Brutus répond 3. Quel bloc range ce 3 dans la boîte « seaux » ?",
+            "at": ["croquis-script/1"],
+            "why": "Deux blocs parlent de la boîte « seaux » : l'un écrit dedans, l'autre la lit."
+          },
+          {
+            "ask": "À partir de quel bloc « réponse » ne vaut-elle plus 3 ?",
+            "at": ["croquis-script/2"],
+            "why": "« réponse » ne garde que la dernière chose tapée. Quand Brutus tape-t-il autre chose ?"
+          },
+          {
+            "ask": "Quel bloc fait dire 3 à Croquis, alors que « réponse » a changé ?",
+            "at": ["croquis-script/4"],
+            "why": "Le 3 n'est plus dans « réponse ». Où est-il resté à l'abri ?"
+          },
+          {"ask": "Quel bloc lui fait dire 8 ?", "at": ["croquis-script/6"], "why": "8, c'est la dernière chose que Brutus a tapée. Quel bloc rond la contient ?"}
+        ],
+        "film": {
+          "scripts": [
+            {
+              "id": "croquis-hier",
+              "actor": "croquis",
+              "hat": {"op": "when_flag"},
+              "body": [
+                {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+                {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+                {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+                {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}},
+                {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+                {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+              ]
+            }
+          ]
+        }
+      },
+      "title": "La commande de Brutus",
+      "mission": "Hier, Croquis annonçait 8 seaux au lieu de 3 ! Aujourd'hui, il a une boîte. Montre les bons blocs.",
+      "new_block": "set_variable",
+      "hush": ["boxes"],
+      "idea": "« réponse » oublie tout à chaque question. Une boîte garde sa valeur, tant qu'on n'y range rien d'autre.",
+      "stage": {
+        "backdrop": "chaufferie",
+        "view": {"x_min": -240, "x_max": 240, "y_min": -180, "y_max": 180, "grid": 40},
+        "reply": {"by": "brutus"},
+        "actors": [
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": -180,
+            "y": -100,
+            "direction": 90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          },
+          {
+            "id": "croquis",
+            "name": "Croquis",
+            "sprite": "croquis",
+            "x": -50,
+            "y": -100,
+            "direction": 90,
+            "costume": "allumé",
+            "costumes": ["éteint", "allumé", "bouclier"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "brutus",
+            "name": "Brutus",
+            "sprite": "brutus-cadenas",
+            "x": 100,
+            "y": -100,
+            "direction": -90,
+            "costume": "veille",
+            "costumes": ["veille", "pause"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [{"name": "seaux", "initial": 0, "note": "Le nombre de seaux d'encre commandés par Brutus."}],
+        "lists": [],
+        "messages": [],
+        "reactions": []
+      },
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "variable", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+              {"op": "set_variable", "args": {"variable": "seaux", "value": {"op": "answer"}}},
+              {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+              {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "seaux"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "croquis-script",
+            "actor": "croquis",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "ask", "args": {"question": "Combien de seaux d'encre ?"}},
+              {"op": "set_variable", "args": {"variable": "seaux", "value": {"op": "answer"}}},
+              {"op": "ask", "args": {"question": "Combien de boulons ?"}},
+              {"op": "say_for", "args": {"text": "Seaux :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "variable", "args": {"variable": "seaux"}}, "seconds": 2}},
+              {"op": "say_for", "args": {"text": "Boulons :", "seconds": 1}},
+              {"op": "say_for", "args": {"text": {"op": "answer"}, "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 30,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "3 seaux et 8 boulons",
+            "setup": {"answers": [3, 8]},
+            "goals": [
+              {
+                "type": "said_in_order",
+                "lines": [{"actor": "croquis", "text": "Seaux :"}, {"actor": "croquis", "text": "3"}, {"actor": "croquis", "text": "Boulons :"}, {"actor": "croquis", "text": "8"}],
+                "feedback": "La commande est encore mélangée."
+              }
+            ]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["set_variable"], "min": 1, "feedback": "Rien ne garde la première réponse."}]
+      },
+      "hints": [
+        "Suis le script, et note à chaque bloc ce que valent « réponse » et la boîte « seaux ».",
+        "« Mettre » écrit dans la boîte. Le bloc rond qui porte son nom lit ce qu'elle contient."
+      ],
+      "par_block_count": 8,
+      "verdicts": {
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "3 seaux, 8 boulons. Tu as pris des vitamines, toi."}],
+          "onomatopoeia": {"text": "CLONG !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Hier, on m'a livré 8 seaux. Mes chaussettes sont bleues."}],
+          "onomatopoeia": {"text": "SPLASH !", "style": "souffle"}
+        }
+      }
+    },
+    {
       "id": "guichet-musee",
       "game": {"type": "calculer"},
       "title": "Le guichet du musée",
       "mission": "Brutus tient le guichet du musée. Fais son travail : annonce ce qu'il dit, bloc après bloc.",
-      "new_block": "variable",
       "idea": "Une boîte a un nom et un contenu. Quand le script rencontre son bloc rond, il lit ce qu'il y a dedans.",
       "stage": {
         "backdrop": "hall-dalles",
@@ -3130,7 +3293,6 @@
       "game": {"type": "réparer"},
       "title": "Le compteur de pigeons",
       "mission": "Il compte encore les pigeons d'hier ! Remets les blocs en ordre pour ne compter que ceux du jour.",
-      "new_block": "set_variable",
       "idea": "« Mettre à » jette l'ancien contenu. C'est le premier geste quand on commence à compter.",
       "stage": {
         "backdrop": "toit",
@@ -3835,7 +3997,7 @@
             "name": "Laser",
             "art": "4e-01-laser/rayon",
             "kind": "laser",
-            "x": 50,
+            "x": 78,
             "y": -60,
             "w": 20,
             "h": 160,
@@ -4435,9 +4597,9 @@
   "4e-06-pause-cafe": [
     {
       "id": "garde-difficile",
-      "game": {"type": "crocheter", "answers": [6]},
+      "game": {"type": "crocheter", "answers": [9]},
       "title": "Le garde difficile",
-      "mission": "Brutus ouvre si le nombre de sucres lui convient. Et il est vraiment difficile...",
+      "mission": "Brutus compte ses sucres dans une boîte, et il est difficile. Combien par tasse faut-il lui proposer ?",
       "idea": "Un « si » dans un « si » : il faut que les deux conditions soient vraies.",
       "stage": {
         "backdrop": "poste-securite",
@@ -4469,7 +4631,7 @@
           }
         ],
         "zones": [{"id": "grille", "name": "Grille", "art": "3e-06-poste-securite/grille", "kind": "door", "x": 130, "y": -30, "w": 40, "h": 200, "state": "on", "hazard": false}],
-        "variables": [],
+        "variables": [{"name": "sucres", "initial": 0, "note": "Tous les sucres que Brutus va croquer aujourd'hui."}],
         "lists": [],
         "messages": [],
         "reactions": [
@@ -4480,7 +4642,7 @@
           }
         ]
       },
-      "available_blocks": ["when_flag", "ask", "answer", "if", "greater", "less", "multiply", "say_for"],
+      "available_blocks": ["when_flag", "ask", "answer", "set_variable", "change_variable", "variable", "if", "greater", "less", "multiply", "say_for"],
       "starter_ast": {
         "scripts": [
           {
@@ -4488,14 +4650,16 @@
             "actor": "brutus",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "ask", "args": {"question": "Combien de sucres ?"}},
+              {"op": "ask", "args": {"question": "Combien de sucres par tasse ?"}},
+              {"op": "set_variable", "args": {"variable": "sucres", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 4}}}},
+              {"op": "change_variable", "args": {"delta": 6, "variable": "sucres"}},
               {
                 "op": "if",
-                "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 5}}},
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 40}}},
                 "body": [
                   {
                     "op": "if",
-                    "args": {"condition": {"op": "less", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 3}}, "b": 20}}},
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 45}}},
                     "body": [{"op": "say_for", "args": {"text": "Parfait, passe.", "seconds": 2}}]
                   }
                 ]
@@ -4511,14 +4675,16 @@
             "actor": "brutus",
             "hat": {"op": "when_flag"},
             "body": [
-              {"op": "ask", "args": {"question": "Combien de sucres ?"}},
+              {"op": "ask", "args": {"question": "Combien de sucres par tasse ?"}},
+              {"op": "set_variable", "args": {"variable": "sucres", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 4}}}},
+              {"op": "change_variable", "args": {"delta": 6, "variable": "sucres"}},
               {
                 "op": "if",
-                "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 5}}},
+                "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 40}}},
                 "body": [
                   {
                     "op": "if",
-                    "args": {"condition": {"op": "less", "args": {"a": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 3}}, "b": 20}}},
+                    "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "sucres"}}, "b": 45}}},
                     "body": [{"op": "say_for", "args": {"text": "Parfait, passe.", "seconds": 2}}]
                   }
                 ]
@@ -4534,15 +4700,25 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {},
-            "goals": [{"type": "zone", "zone": "grille", "state": "off", "feedback": "Brutus n'a pas bougé. Laquelle des deux conditions est fausse ?"}]
+            "goals": [
+              {
+                "type": "zone",
+                "zone": "grille",
+                "state": "off",
+                "feedback": "Brutus n'a pas bougé. Que contenait la boîte « sucres » quand il a vérifié : trop, ou pas assez ?"
+              }
+            ]
           }
         ],
         "structure": [{"type": "requires", "any_of": ["if"], "min": 1, "feedback": "Brutus ne vérifie plus rien."}]
       },
-      "hints": ["Commence par le premier « si ». Quels nombres le passent ?", "Parmi ceux-là, multiplie le plus petit par 3. Est-ce que ça passe ? Et le suivant ?"],
-      "par_block_count": 5,
+      "hints": [
+        "Lis les deux « si » : entre quels nombres doit se trouver la boîte « sucres » ?",
+        "Essaie avec 5 sucres par tasse, et calcule la boîte étape par étape. C'est trop, ou pas assez ?"
+      ],
+      "par_block_count": 7,
       "verdicts": {
-        "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Six sucres. Mon dentiste te remercie."}], "onomatopoeia": {"text": "CLAC !", "style": "eclair"}},
+        "success": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "42 sucres. Mon dentiste te remercie."}], "onomatopoeia": {"text": "CLAC !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "brutus-cadenas", "text": "Beurk. Recommence."}], "onomatopoeia": {"text": "POUAH !", "style": "souffle"}}
       }
     },
@@ -5471,9 +5647,10 @@
                   "args": {"times": 5},
                   "body": [
                     {"op": "ask", "args": {"question": "Un nombre ?"}},
+                    {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                     {
                       "op": "if_else",
-                      "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                      "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                       "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                       "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                     }
@@ -5496,9 +5673,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "greater", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "greater", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -5520,9 +5698,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "less", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "less", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -5544,9 +5723,10 @@
                     "args": {"times": 5},
                     "body": [
                       {"op": "ask", "args": {"question": "Un nombre ?"}},
+                      {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                       {
                         "op": "if_else",
-                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                        "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                         "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                         "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                       }
@@ -5591,12 +5771,12 @@
           }
         ],
         "zones": [],
-        "variables": [],
+        "variables": [{"name": "double", "initial": 0, "note": "Le double du dernier nombre donné au coffre."}],
         "lists": [],
         "messages": [],
         "reactions": []
       },
-      "available_blocks": ["when_flag", "repeat", "ask", "answer", "if_else", "greater", "less", "equals", "say_for"],
+      "available_blocks": ["when_flag", "repeat", "ask", "answer", "set_variable", "variable", "multiply", "if_else", "greater", "less", "equals", "say_for"],
       "starter_ast": {"scripts": [{"id": "console-script", "actor": "console", "hat": {"op": "when_flag"}, "body": []}]},
       "solution_ast": {
         "scripts": [
@@ -5610,9 +5790,10 @@
                 "args": {"times": 5},
                 "body": [
                   {"op": "ask", "args": {"question": "Un nombre ?"}},
+                  {"op": "set_variable", "args": {"variable": "double", "value": {"op": "multiply", "args": {"a": {"op": "answer"}, "b": 2}}}},
                   {
                     "op": "if_else",
-                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "answer"}, "b": 7}}},
+                    "args": {"condition": {"op": "equals", "args": {"a": {"op": "variable", "args": {"variable": "double"}}, "b": 14}}},
                     "body": [{"op": "say_for", "args": {"text": "OUVERT", "seconds": 1}}],
                     "else": [{"op": "say_for", "args": {"text": "FERMÉ", "seconds": 1}}]
                   }
@@ -5664,8 +5845,11 @@
         ],
         "structure": [{"type": "requires", "any_of": ["if_else"], "min": 1, "feedback": "Il y a un choix dans ce coffre."}]
       },
-      "hints": ["Essaie un petit nombre, puis un grand. Quels scripts peux-tu déjà éliminer ?", "Un seul nombre ne fait pas répondre les trois scripts de la même façon. Lequel ?"],
-      "par_block_count": 6,
+      "hints": [
+        "Le script ne compare pas ton nombre, mais son double. Essaie un petit nombre, puis un grand.",
+        "Un seul nombre ne fait pas répondre les trois scripts de la même façon. Quel double cherches-tu ?"
+      ],
+      "par_block_count": 7,
       "verdicts": {
         "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "OUVERT ! Il contient... un autre coffre."}], "onomatopoeia": {"text": "CLONK !", "style": "eclair"}},
         "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Il répond n'importe quoi, ou c'est moi ?"}], "onomatopoeia": {"text": "BZZZT !", "style": "souffle"}}

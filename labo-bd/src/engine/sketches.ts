@@ -71,8 +71,8 @@ export function changes(a: Ast, b: Ast): number | null {
 export const isSketched = (p: Profile, of: Scene, k: Sketch): boolean => (p.sketches[sketchId(of, k)]?.wins ?? 0) > 0;
 /** La prochaine esquisse à faire, ou `null` quand la grande scène est prête à jouer. */
 export const nextSketch = (p: Profile, of: Scene): Sketch | null =>
-  // Une scène réussie ou commencée avant l'arrivée des esquisses reste ouverte.
-  isDone(p, of.id) || p.drafts[of.id] !== undefined ? null : of.sketches.find((k) => !isSketched(p, of, k)) ?? null;
+  // Une scène réussie ou commencée avant l'arrivée des esquisses reste ouverte. Et un niveau ajouté avant ceux qu'on a déjà réussis ne fait pas reculer : il est ouvert, mais on continue là où on en était.
+  isDone(p, of.id) || p.drafts[of.id] !== undefined ? null : of.sketches[of.sketches.findLastIndex((k) => isSketched(p, of, k)) + 1] ?? null;
 /** Une esquisse s'ouvre quand celles d'avant sont faites ; toutes restent rejouables, même celles qu'on avait réussies avant qu'un niveau soit ajouté plus haut. */
 export function isSketchOpen(p: Profile, of: Scene, k: Sketch): boolean {
   const next = nextSketch(p, of);

@@ -139,7 +139,7 @@ Même règle pour les calculs : ajouter (une machine à deviner, puis un script 
 ## Esquisses
 
 Avant une grande scène, des niveaux courts (`src/data/sketches/`, un fichier par album, rangé par scène) amènent un par un tous les blocs et toutes
-les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 162 en tout (30 en 6e, 44 en 5e, 49 en 4e, 39 en 3e), de quoi travailler un album sur une année entière.
+les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une chute, puis le niveau suivant. Les quatre albums en ont : 168 en tout (31 en 6e, 45 en 5e, 50 en 4e, 42 en 3e), de quoi travailler un album sur une année entière.
 
 **Deux esquisses ne se ressemblent jamais.** Chacune a sa façon de jouer (`game.type`), son lieu et son histoire :
 
@@ -163,6 +163,7 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 | `interroger` | il donne des nombres à une machine et devine son calcul ou son script |
 | `crocheter` | il lit le script d'une serrure et trouve ce qu'elle attend |
 | `calculer` | il joue l'ordinateur : il dit ce que devient chaque boîte |
+| `repérer` | tout est écrit et tout marche : on lui pose 3 à 5 questions, il répond en touchant le bon bloc |
 | `aiguiller` | il lit une règle et trie les arrivants à la main |
 | `câbler` | il relie chaque message au script qui l'attend |
 | `ranger` | il remet les cases d'une planche dans l'ordre du script |
@@ -226,10 +227,14 @@ temps de finir.
   du niveau. Les cartes sont remélangées, et l'indice (traces, film, réponses de la machine) est recalculé pour le coupable du moment.
 - `aiguiller` : toute la file sans une erreur, sinon elle repart, remélangée. `ranger` : aucun décompte des cases bien placées, et les cases se
   remélangent. `stopper` : un mauvais capteur renvoie au bouton. `calculer` : une réponse à choisir fausse renvoie au premier bloc.
+- `repérer` : une erreur explique où regarder, puis renvoie à la première question. Deux questions de suite n'ont jamais la même réponse. `film` montre,
+  s'il le faut, ce qui se passait avant : c'est ainsi que la boîte arrive en 4e (sans elle, Croquis oublie le premier nombre).
 - `plier` dit pourquoi un pliage est refusé : les blocs reviennent, mais plus loin ; pas autant de fois ; ou rien ne se répète. Sa règle montre un
   petit exemple, avant et après.
 - `intrus`, `réparer`, `assembler`, `câbler`, `dépanner`, `viser` et `piège` gardent leurs essais libres : chaque essai se voit dans la scène, et
   c'est ainsi qu'on cherche une panne.
+
+**Les nombres d'une piste restent lisibles.** Ni personnage, ni porte, ni laser devant un nombre, et pas de décor numéroté juste dessous (les places du parking).
 
 ## Téléphone
 
@@ -273,7 +278,8 @@ Quand un script raté est la solution à un détail près, Croquis dit **pourquo
 manqué : signe oublié (« ajouter à x » positif va toujours à droite), nombre d'arrivée écrit à la place du chemin à faire, angle du coin
 au lieu de l'angle dont on pivote, un tour de boucle en trop ou en moins, gauche et droite inversées, x pris pour y, mot tapé à la place du
 bloc rond, bons blocs dans le mauvais ordre, bloc sorti de la boucle, une boîte lue à la place d'une autre, « mettre » écrit à la place
-d'« ajouter » (la boîte est vidée). Les phrases sont dans `rules.json › mistakes` ; la détection est dans
+d'« ajouter » (la boîte est vidée), signe < ou > à l'envers, nombre limite décalé d'un cran, « si » et « sinon » échangés, « et » pris pour « ou »,
+une opération à la place d'une autre, soustraction à l'envers, boîte jamais remise à zéro, résultat jamais annoncé, mauvais message envoyé. Les phrases sont dans `rules.json › mistakes` ; la détection est dans
 `engine/mistakes.ts` et vaut pour tous les niveaux et toutes les grandes scènes, sans rien écrire niveau par niveau.
 
 Les solutions ne partent toujours pas avec le jeu : à la fabrication, `slipsOf` calcule les empreintes (illisibles) de chaque variante
@@ -297,6 +303,9 @@ histoire à elle : un logo sur un toit, une place de parking, une case de BD sur
 Les quatre derniers décors sont montés sans aucun modèle téléchargé (`studio/places.ts`) : `LABO_MODELES=un-dossier-vide npm run images
 -- --manque` suffit pour en ajouter un.
 
+Un niveau ajouté au milieu d'un chapitre ne fait reculer personne : `nextSketch` reprend après le dernier niveau réussi. Le nouveau reste ouvert, pour qui
+veut y revenir.
+
 C'est la marche des fiches de cours : je repère, j'observe, je complète, je corrige, puis j'écris. Pour ajouter une idée à un album, écrire
 donc au moins trois niveaux, dans cet ordre, et pas dans le même décor ni avec la même façon de jouer.
 
@@ -304,6 +313,7 @@ donc au moins trois niveaux, dans cet ordre, et pas dans le même décor ni avec
 
 - L'histoire principale reste au programme de la classe, et chaque nouveauté de l'année arrive après quelques scènes de révision.
   Ce qui dépasse le programme va dans un **hors-série** (défi `hors-serie`), facultatif et annoncé comme tel.
+  Il ne fait jamais utiliser une notion dont l'échelle n'est montée que l'année d'après : en 5e, aucun hors-série ne modifie une boîte.
 - **Niveau visé par classe.** Référence : les « attendus de fin d'année » d'Éduscol (mathématiques, « Écrire, mettre au point, exécuter
   un programme ») et les programmes des cycles 3 et 4. Quand les deux diffèrent, on retient l'année la plus tardive.
 

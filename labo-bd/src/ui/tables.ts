@@ -2,6 +2,7 @@
 // Même contrat que dans desk.ts : la table remplace l'éditeur, et le verdict vient toujours du script joué dans le bac à sable.
 import { countBlocks } from "../content/ast-tools.ts";
 import { judge, playCase } from "../engine/judge.ts";
+import { blockAt } from "../engine/blocks/refs.ts";
 import { openingView } from "../engine/sandbox/events.ts";
 import { pace } from "../engine/sandbox/pace.ts";
 import { same as alike, toText } from "../engine/sandbox/values.ts";
@@ -47,7 +48,7 @@ const physical = (e: KeyboardEvent, letters: boolean, negative: boolean): string
 const hidden = (e: KeyboardEvent) => e.target instanceof Element && !!e.target.closest(".dialogue");
 
 export const TABLES: { [K in SketchGame["type"]]?: (t: Table, game: Play<K>) => void } = {
-  plier: (t) => folding(t, null), fabriquer: (t, game) => folding(t, game.block), rythmer: rhythm, interroger: blackBox, crocheter: lock, calculer: computer, aiguiller: sorter, câbler: cables, ranger: strip, stopper: stopIt,
+  plier: (t) => folding(t, null), fabriquer: (t, game) => folding(t, game.block), rythmer: rhythm, interroger: blackBox, crocheter: lock, calculer: computer, repérer: spotter, aiguiller: sorter, câbler: cables, ranger: strip, stopper: stopIt,
 };
 
 // ── Plier un script, ou en faire un bloc ──
@@ -109,7 +110,7 @@ function blackBox(t: Table, game: Play<"interroger">): void {
   let tested = (): void => {};
   desk.reserve.className = "reserve pupitre"; desk.reserve.append(h("h2", null, h("img", { src: tool("tiroir"), alt: "" }), "La machine"), h("p", { class: "entetes-journal", "aria-hidden": "true" }, h("span", null, "Tu donnes"), h("span", null, "Elle répond")), log, field, keypad({ negative: true, press, ok: { label: "Essayer", act: test } })); show();
   desk.key = (e) => { if (hidden(e) || o.busy()) return; if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { test(); return true; } const k = physical(e, false, true); if (k) { press(k); return true; } };
-  if (game.scripts) { suspects(t, game.scripts, game.scripts.findIndex((a) => JSON.stringify(a) === JSON.stringify(game.machine)), { title: "Trois scripts possibles", ask: "Quel script est caché dans la machine ? Teste-la, puis choisis.", chosen: (l) => `Tu as choisi le script ${l}. Lance pour vérifier.`, clue: (c, again) => { machine = c; seen.length = 0; tries.length = 0; log.replaceChildren(); if (again) o.stage.snap(openingView(o.scene, o.scene.validation_rules.cases[0]!)); } }); return; }
+  if (game.scripts) { suspects(t, game.scripts, game.scripts.findIndex((a) => JSON.stringify(a) === JSON.stringify(game.machine)), { machine: true, title: "Trois scripts possibles", ask: "Quel script est caché dans la machine ? Teste-la, puis choisis.", chosen: (l) => `Tu as choisi le script ${l}. Lance pour vérifier.`, clue: (c, again) => { machine = c; seen.length = 0; tries.length = 0; log.replaceChildren(); if (again) o.stage.snap(openingView(o.scene, o.scene.validation_rules.cases[0]!)); } }); return; }
 
   // L'idée de l'élève : une opération et un nombre par étape.
   const from = (own(desk.now).body[1]?.args?.text ?? null) as Expr, back: { op: string; by: number | "réponse" }[] = []; for (let e = from; isNode(e) && e.op !== "answer"; e = e.args!.a ?? null) back.unshift({ op: e.op, by: isNode(e.args!.b ?? null) ? "réponse" : Number(e.args!.b ?? 0) });
@@ -145,7 +146,7 @@ const shuffled = <T,>(all: readonly T[]): T[] => { const a = [...all]; for (let 
  * de l'une à l'autre, les scripts changent de place, et une seule erreur fait tout recommencer. La dernière enquête est celle du niveau : c'est
  * elle que la scène vérifie. `clue` montre l'indice laissé par le coupable du moment.
  */
-export function suspects(t: Table, scripts: readonly Ast[], answer: number, w: { title: string; ask: string; chosen: (letter: string) => string; rounds?: number; clue?: (culprit: Ast, again: boolean) => void; failed?: () => void }): void {
+export function suspects(t: Table, scripts: readonly Ast[], answer: number, w: { title: string; ask: string; chosen: (letter: string) => string; rounds?: number; machine?: boolean; clue?: (culprit: Ast, again: boolean) => void; failed?: () => void }): void {
   const { g, o, desk, set } = t, words = g.content.rules.sketches.slips, letters = "ABC", rounds = w.rounds ?? 2, others = scripts.map((_, i) => i).filter((i) => i !== answer);
   let round = 0, culprit = answer, order: number[] = [], pick = -1, cards: HTMLElement[] = [], stale = false;
   const dots = h("div", { class: "fil-ordi", "aria-hidden": "true" }, Array.from({ length: rounds }, () => h("i")));
@@ -167,7 +168,7 @@ export function suspects(t: Table, scripts: readonly Ast[], answer: number, w: {
   // Avant la dernière enquête, c'est la table qui répond : la scène, elle, ne connaît que le coupable du niveau.
   desk.launch = () => {
     if (round === rounds - 1) return false; const right = pick === culprit; g.cue(right ? "gesture_ok" : "block_bad");
-    if (right) { o.stage.shout("BIEN VU !"); round++; } else round = 0; g.toast(tidyText(right ? words.twice : words.again), { cls: right ? "" : "alerte", ms: 5200 }); open(true); return true;
+    if (right) { o.stage.shout("BIEN VU !"); round++; } else round = 0; g.toast(tidyText(w.machine ? (right ? words.machine_twice : words.machine_again) : right ? words.twice : words.again), { cls: right ? "" : "alerte", ms: 5200 }); open(true); return true;
   };
   const key = desk.key; desk.key = (e) => { const i = letters.toLowerCase().indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && i < order.length && !e.ctrlKey && !e.metaKey && !hidden(e) && !o.busy()) { choose(order[i]!); return true; } return key(e); };
   // Une accusation ratée à la dernière enquête : on reprend tout, avec un autre coupable.
@@ -194,7 +195,7 @@ function computer(t: Table): void {
   const pad = keypad({ negative: true, press, ok: { label: "Valider", act: () => { if (v && v !== "−") say(String(num(v))); } } }), two = [true, false].map((b) => button(b ? "Vrai" : "Faux", () => say(b), { look: b ? "vert" : "rouge", big: true })), names = choices.map((x) => button(tidyText(x), () => say(x), { look: "jaune", big: true }));
   function say(a: string | boolean): void {
     const q = quiz[i]; if (!q || o.busy() || rest) return; const ok = typeof a === "boolean" || typeof q.answer === "boolean" ? a === q.answer : alike(a, q.answer);
-    if (!ok) { g.cue("block_bad"); v = ""; show(); zone.classList.remove("tremble"); void zone.offsetWidth; zone.classList.add("tremble"); const guess = q.kind === "test" || wordy, why = q.kind === "test" ? words.test : q.kind === "say" ? words.say : op(q.ref) === "set_variable" ? words.set : words.change;
+    if (!ok) { g.cue("block_bad"); v = ""; show(); zone.classList.remove("tremble"); void zone.offsetWidth; zone.classList.add("tremble"); const guess = q.kind === "test" || wordy, why = q.kind === "test" ? words.test : q.kind === "say" ? (JSON.stringify(blockAt(ast, q.ref)?.args?.text ?? "").includes('"op":"variable"') ? words.say_box : words.say) : op(q.ref) === "set_variable" ? words.set : words.change;
       // Une réponse à choisir se devine : une erreur, et on reprend au premier bloc. Un nombre à taper, lui, se retente.
       g.toast(tidyText(guess && i > 0 ? `${why} ${words.first}` : why), { cls: "alerte", ms: 5600 }); if (guess && i > 0) { i = 0; [...trail.children].forEach((x) => x.classList.remove("plein")); next(); } return; }
     g.cue("gesture_ok"); const b = desk.plan.querySelector(`[data-ref="${q.ref}"] > .mots`); if (b) { const p = centre(b); spark(overlay(), p.x, p.y, 90, "eclair"); } trail.children[i]!.classList.add("plein"); i++; v = "";
@@ -208,6 +209,27 @@ function computer(t: Table): void {
   desk.reserve.className = "reserve pupitre ordi"; desk.reserve.append(h("h2", null, h("img", { src: tool("robot"), alt: "" }), "L'ordinateur, c'est toi"), trail, ask, zone); desk.bar.append(h("p", null, icon("eye"), "Le bloc allumé est celui qu'il faut jouer."));
   desk.paint = () => { desk.plan.replaceChildren(t.script(ast)); t.fit(); if (!o.busy()) next(); };
   desk.key = (e) => { if (hidden(e) || o.busy() || rest) return; const q = quiz[i]; if (!q) return; if (q.kind === "test") { const k = e.key.toLowerCase(); if (k === "v" || k === "f") { say(k === "v"); return true; } return; } if (wordy) return; if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { if (v && v !== "−") say(String(num(v))); return true; } const k = physical(e, false, true); if (k) { press(k); return true; } };
+}
+
+// ── Le bon bloc : montrer du doigt ──
+function spotter(t: Table, game: Play<"repérer">): void {
+  const { g, o, desk } = t, words = g.content.rules.sketches.slips, ast = o.scene.starter_ast, c = judge(o.scene, ast, g.content.rules).cases[0]!, tape = pace({ opening: c.opening, events: c.events }), mine = new Set(ast.scripts.filter((s) => !s.locked).map((s) => s.id));
+  let i = 0, rest = false; const trail = h("div", { class: "fil-ordi", "aria-hidden": "true" }, game.finds.map(() => h("i"))), ask = h("p", { class: "question-bloc", "aria-live": "polite" });
+  /** La scène juste après ce bloc : on voit ce qu'il vient de faire. */
+  const after = (ref: string): number => { const from = tape.events.findIndex((e) => e.type === "block" && e.ref === ref), next = tape.events.findIndex((e, k) => k > from && e.type === "block" && mine.has(e.script)); return next < 0 ? tape.events.length - 1 : next; };
+  const show = () => { ask.replaceChildren(icon("hand-pointing"), h("span", null, tidyText(game.finds[i]!.ask))); [...trail.children].forEach((x, k) => x.classList.toggle("plein", k < i)); };
+  const touch = (el: Element) => {
+    const b = el.closest<HTMLElement>("[data-ref]"), f = game.finds[i]; if (!b || !f || rest || o.busy() || o.reel.busy) return; const ref = b.dataset.ref!; if (!ref.includes("/")) { g.cue("blocked"); g.toast("Le bloc bombé donne seulement le départ. Touche un bloc accroché en dessous."); return; }
+    if (!f.at.includes(ref)) {
+      // Une erreur, et on reprend à la première question : toucher tous les blocs un par un ne mène à rien.
+      g.cue("block_bad"); b.classList.remove("tremble"); void b.offsetWidth; b.classList.add("tremble"); g.toast(tidyText(i > 0 ? `${f.why} ${words.restart}` : f.why), { cls: "alerte", ms: 6000 });
+      if (i > 0) { i = 0; plan().forEach((x) => x.classList.remove("montre")); o.stage.snap(openingView(o.scene, o.scene.validation_rules.cases[0]!)); } show(); return; }
+    g.cue("gesture_ok"); plan().forEach((x) => x.classList.toggle("montre", x === b)); const p = centre(b.querySelector(".mots") ?? b); spark(overlay(), p.x, p.y, 90, "eclair"); o.reel.freeze(tape, after(ref)); i++; rest = true; [...trail.children].forEach((x, k) => x.classList.toggle("plein", k < i));
+    setTimeout(() => { rest = false; if (o.busy()) return; plan().forEach((x) => x.classList.remove("montre")); if (i < game.finds.length) { show(); return; } i = 0; g.toast(tidyText(words.found)); o.won(); show(); }, g.calm ? 400 : 1000);
+  };
+  const plan = () => desk.plan.querySelectorAll<HTMLElement>("[data-ref]");
+  desk.plan.classList.add("a-montrer"); desk.plan.addEventListener("click", (e) => touch(e.target as Element)); desk.plan.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); touch(e.target as Element); } });
+  desk.bar.append(trail, h("p", null, tidyText("Touche le bloc qui répond à la question."))); desk.paint = () => { desk.plan.replaceChildren(ask, ...ast.scripts.filter((s) => !s.locked).map((s) => t.script(ast, s))); show(); t.fit(); };
 }
 
 // ── Le tri ──

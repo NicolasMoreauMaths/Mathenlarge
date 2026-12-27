@@ -716,6 +716,127 @@
       }
     },
     {
+      "id": "colis-fragile",
+      "game": {
+        "type": "repérer",
+        "finds": [
+          {
+            "ask": "L'ordinateur lit le script de haut en bas. Quel bloc joue-t-il en premier ?",
+            "at": ["papi-script/0"],
+            "why": "Le bloc jaune donne le départ. Et juste après ?"
+          },
+          {
+            "ask": "Papi s'arrête d'abord sur 100. Quel bloc l'a amené jusque-là ?",
+            "at": ["papi-script/1"],
+            "why": "Cherche un bloc qui fait marcher Papi, et lis son nombre."
+          },
+          {
+            "ask": "Papi vient de dire « Attention, fragile. » Quel bloc est joué ensuite ?",
+            "at": ["papi-script/3"],
+            "why": "Trouve d'abord le bloc qui dit cette phrase, puis descends d'un cran."
+          },
+          {
+            "ask": "Quel bloc fait parler Papi quand il est arrivé devant {hero} ?",
+            "at": ["papi-script/4"],
+            "why": "Devant {hero}, Papi a fini de marcher. Que lui reste-t-il à faire ?"
+          }
+        ]
+      },
+      "title": "Colis fragile",
+      "mission": "Papi te livre un vase. Son script est déjà écrit : lis-le, et réponds en touchant le bon bloc.",
+      "idea": "L'ordinateur lit un script de haut en bas : il joue un bloc, puis le suivant, sans jamais en sauter un.",
+      "stage": {
+        "backdrop": "tapis-roulant",
+        "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
+        "actors": [
+          {
+            "id": "papi",
+            "name": "Papi Kiosque",
+            "sprite": "papi-kiosque",
+            "x": 60,
+            "y": 80,
+            "direction": 90,
+            "costume": "kiosque",
+            "costumes": ["kiosque"],
+            "visible": true,
+            "editable": true
+          },
+          {
+            "id": "hero",
+            "name": "{hero}",
+            "sprite": "hero",
+            "x": 430,
+            "y": 80,
+            "direction": -90,
+            "costume": "civil",
+            "costumes": ["civil", "héros", "camouflage"],
+            "visible": true,
+            "editable": false
+          }
+        ],
+        "zones": [],
+        "variables": [],
+        "lists": [],
+        "messages": [],
+        "reactions": [],
+        "tracks": [{"look": "ruban", "axis": "x", "at": 80, "from": 60, "to": 410, "step": 50, "label": 100, "name": "pas"}]
+      },
+      "available_blocks": ["when_flag", "move_steps", "say_for"],
+      "starter_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "Livraison !", "seconds": 1}},
+              {"op": "move_steps", "args": {"steps": 100}},
+              {"op": "say_for", "args": {"text": "Attention, fragile.", "seconds": 2}},
+              {"op": "move_steps", "args": {"steps": 200}},
+              {"op": "say_for", "args": {"text": "Oups. Trop tard.", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "solution_ast": {
+        "scripts": [
+          {
+            "id": "papi-script",
+            "actor": "papi",
+            "hat": {"op": "when_flag"},
+            "body": [
+              {"op": "say_for", "args": {"text": "Livraison !", "seconds": 1}},
+              {"op": "move_steps", "args": {"steps": 100}},
+              {"op": "say_for", "args": {"text": "Attention, fragile.", "seconds": 2}},
+              {"op": "move_steps", "args": {"steps": 200}},
+              {"op": "say_for", "args": {"text": "Oups. Trop tard.", "seconds": 2}}
+            ]
+          }
+        ]
+      },
+      "validation_rules": {
+        "time_limit": 20,
+        "cases": [
+          {
+            "id": "essai-1",
+            "label": "La scène telle qu'elle est",
+            "setup": {},
+            "goals": [{"type": "position", "actor": "papi", "x": 360, "y": 80, "feedback": "Papi n'est pas arrivé jusqu'à {hero}."}]
+          }
+        ],
+        "structure": [{"type": "requires", "any_of": ["move_steps"], "min": 2, "feedback": "Papi marche en deux fois."}]
+      },
+      "hints": [
+        "Suis le script du doigt, en partant du bloc jaune. Un bloc, une action.",
+        "« Avancer » fait marcher, « dire » fait parler. Le ruban dit sur quel nombre Papi se trouve."
+      ],
+      "par_block_count": 6,
+      "verdicts": {
+        "success": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Un vase en trois morceaux. Cadeau !"}], "onomatopoeia": {"text": "CRAC !", "style": "eclair"}},
+        "missed": {"bubbles": [{"kind": "speech", "who": "papi-kiosque", "text": "Doucement ! On reprend du début."}], "onomatopoeia": {"text": "HEP !", "style": "souffle"}}
+      }
+    },
+    {
       "id": "sous-les-projecteurs",
       "game": {"type": "programmer"},
       "title": "Sous les projecteurs",
@@ -1425,7 +1546,7 @@
         "reactions": [],
         "tracks": [
           {"look": "ruban", "axis": "x", "at": 260, "from": 360, "to": 160, "step": 50, "label": 100},
-          {"look": "ruban", "axis": "y", "at": 136, "from": 260, "to": 60, "step": 50, "label": 100},
+          {"look": "ruban", "axis": "y", "at": 116, "from": 260, "to": 60, "step": 50, "label": 100},
           {"look": "ruban", "axis": "x", "at": 60, "from": 160, "to": 360, "step": 50, "label": 100, "name": "pas"}
         ]
       },
