@@ -29,14 +29,14 @@ HISTOIRE.chapitres.push(
    [L,'sourire','Pas nous. Il reste ton étage.'],
    [S,'neutre','Je me demande quand même qui a bien pu toucher à ce cube, le premier soir…'],
    [L,'gene','…']]}],
- carnet:{t:'L\'étage du milieu', figures:[['???VVVVVV','une façade, à la fin']], formules:[['Vers la droite',DROITE],['Vers la gauche (le miroir)',GAUCHE]], x:['Je cherche sur la terrasse un voisin à deux façades <b>sans jaune</b>.','Je l\'amène au-dessus du gardien de sa <b>couleur de côté</b>, et je mets ce gardien devant moi.','Sa couleur <b>du dessus</b> dit s\'il habite à droite ou à gauche.','Il <b>prend son élan</b> : je l\'éloigne d\'un quart de tour de sa maison. Puis la formule de ce côté-là.','Un voisin est entré à l\'envers ? Je fais la formule sur sa maison : il ressort.']},
+ carnet:{t:'L\'étage du milieu', figures:[['???VVVVVV','une façade, à la fin']], formules:[['Vers la droite',DROITE],['Vers la gauche (le miroir)',GAUCHE]], x:['Je cherche sur la terrasse un voisin à deux fenêtres <b>sans jaune</b>.','Je l\'amène au-dessus du gardien de sa <b>couleur de côté</b>, et je mets ce gardien devant moi.','Sa couleur <b>du dessus</b> dit s\'il habite à droite ou à gauche.','Il <b>prend son élan</b> : je l\'éloigne d\'un quart de tour de sa maison. Puis la formule de ce côté-là.','Un voisin est entré à l\'envers ? Je fais la formule sur sa maison : il ressort.']},
  niveaux:[
   {id:'4a', nom:'Ni jaune, ni blanc', regard:true,
    intro:[
     [Z,'sourire','Devinette ! Au premier étage, on ne touche ni la terrasse, ni le jardin. Alors, quelles couleurs n\'avons-nous <b>jamais</b> ?'],
     [L,'neutre','La terrasse est jaune, le jardin est blanc…']],
    manches:[{t:'trouver', etat:'milieuHaut', qui:'milieu', n:4, compteur:'Trouvés',
-     consigne:'Quatre voisins à <b>deux façades</b> habitent à l\'étage du milieu. Trouve-les, où qu\'ils soient, d\'après leurs couleurs.',
+     consigne:'Quatre voisins à <b>deux fenêtres</b> habitent à l\'étage du milieu. Trouve-les, où qu\'ils soient, d\'après leurs couleurs.',
      aide:'Regarde toujours les <b>deux</b> couleurs d\'un voisin avant de le toucher. Celui qui a du jaune habite en haut, celui qui a du blanc habite en bas.'}],
    fin:[[Z,'joie','Gagné ! Mes voisins de palier et moi, on n\'a ni jaune, ni blanc.']]},
 
@@ -87,7 +87,7 @@ HISTOIRE.chapitres.push(
 
   {id:'4f', nom:'La porte à l\'envers',
    intro:[
-    [Z,'gene','Euh… j\'ai voulu rentrer tout seul. Je suis au bon endroit, mais mes deux façades sont <b>inversées</b>.'],
+    [Z,'gene','Euh… j\'ai voulu rentrer tout seul. Je suis au bon endroit, mais mes deux fenêtres sont <b>inversées</b>.'],
     [L,'neutre','Il n\'y a plus personne à ranger sur la terrasse. Il faut d\'abord te faire sortir.'],
     [S,'sourire','Tu te souviens du voisin d\'angle coincé en bas ?']],
    manches:[{t:'gestes', etat:'milieuRetourne', qui:'milieuPerdu', but:'milieu', sur:1, compteur:'Rentré',
@@ -119,14 +119,14 @@ HISTOIRE.chapitres.push(
    [S,'surpris','…'],
    [S,'inquiet','Et tu ne me le dis que maintenant ?'],
    ['','','Sacha pose le carnet sur le muret, et s\'en va.']]}],
- carnet:{t:'La croix jaune', figures:[['????Y????','le point'],['?Y?YY????','le L : au fond, à gauche'],['???YYY???','la ligne : couchée']], formules:[['La formule de la croix',CROIX]], x:['Je regarde seulement les quatre voisins <b>à deux façades</b> du haut. Les coins ne comptent pas.','Le L se place <b>au fond à gauche</b>. La ligne se place <b>couchée</b>, de gauche à droite.','Point, puis L, puis ligne, puis croix : une formule à chaque fois.','La formule, c\'est celle des coins, entre un aller et un retour de la façade de devant.']},
+ carnet:{t:'La croix jaune', figures:[['????Y????','le point'],['?Y?YY????','le L : au fond, à gauche'],['???YYY???','la ligne : couchée']], formules:[['La formule de la croix',CROIX]], x:['Je regarde seulement les quatre voisins <b>à deux fenêtres</b> du haut. Les coins ne comptent pas.','Le L se place <b>au fond à gauche</b>. La ligne se place <b>couchée</b>, de gauche à droite.','Point, puis L, puis ligne, puis croix : une formule à chaque fois.','La formule, c\'est celle des coins, entre un aller et un retour de la façade de devant.']},
  niveaux:[
   {id:'5a', nom:'Vu du ciel', regard:true,
    intro:[
     [S,'neutre','Vus du ciel, les lampions bien tournés dessinent toujours une de ces figures : un <b>point</b>, un <b>L</b>, une <b>ligne</b> ou une <b>croix</b>.'],
     [S,'neutre','Attention au piège : les voisins <b>d\'angle</b> ne comptent pas, même s\'ils sont jaunes.']],
    manches:[{t:'serie', q:'figure', etat:'figures', tours:4, compteur:'Reconnues à la suite',
-     consigne:'Quelle figure dessinent les lampions jaunes ? Regarde le gardien et les <b>quatre voisins à deux façades</b> de la terrasse. Il en faut quatre justes à la suite.',
+     consigne:'Quelle figure dessinent les lampions jaunes ? Regarde le gardien et les <b>quatre voisins à deux fenêtres</b> de la terrasse. Il en faut quatre justes à la suite.',
      aide:'Cache les quatre coins dans ta tête. Il reste le centre et quatre cases autour : combien sont jaunes ? Sont-elles face à face, ou côte à côte ?'}],
    fin:[[L,'sourire','Le centre, plus zéro, deux ou quatre lampions. Jamais un, jamais trois.'],[S,'surpris','Tiens, c\'est vrai !']]},
 
@@ -194,7 +194,7 @@ HISTOIRE.chapitres.push(
     [D,'neutre','Tourne la terrasse, comme un manège. Dans toutes les positions, sauf une, il y a trop peu de monde en face de son gardien.'],
     [L,'neutre','Je cherche la position où <b>deux</b> voisins sont devant la bonne porte.']],
    manches:[{t:'manege', etat:'aretesV', qui:'aretesJaunes', tours:2, n:2, compteur:'Trouvés',
-     consigne:'Tourne <b>la terrasse</b> jusqu\'à ce que <b>deux</b> voisins à deux façades aient, sur le côté, la couleur de leur gardien. Puis <b>touche-les</b>.',
+     consigne:'Tourne <b>la terrasse</b> jusqu\'à ce que <b>deux</b> voisins à deux fenêtres aient, sur le côté, la couleur de leur gardien. Puis <b>touche-les</b>.',
      aide:'Le jaune du dessus ne t\'apprend rien. Regarde la fenêtre sur le côté, et la porte juste en dessous. Pense à regarder derrière !'}],
    fin:[[D,'sourire','Deux sur quatre, c\'est un bon début. Les deux autres ont échangé leurs logements.']]},
 
