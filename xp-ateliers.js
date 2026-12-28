@@ -92,7 +92,6 @@
         throw e;
       }
     };
-    Storage.prototype.setItem.brut = ecrireBrut;   // pour memoire.js
   } catch (e) {}
   function ecrire(x) { try { localStorage.setItem(LANCES, JSON.stringify(x)); return true; } catch (e) { return false; } }
   function placeDesReponses() {
@@ -118,13 +117,6 @@
       if (nom) noter(nom);
     }
   } catch (e) {}
-
-  // « Place sur cet appareil » (memoire.html) : essai demandé depuis cette page
-  if (/[?&]essai-memoire\b/.test(location.search) && document.currentScript) {
-    var essai = document.createElement('script');
-    essai.src = new URL('memoire.js', document.currentScript.src).href;
-    document.head.appendChild(essai);
-  }
 
   // Progression enregistrée sous le code personnel de l'élève, s'il l'a tapé (voir sauvegarde-code.js)
   try {
