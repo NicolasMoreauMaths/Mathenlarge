@@ -3,7 +3,8 @@ import type { Nuit } from "./nuit.ts";
 import { CASSES, MISSIONS, QUARTIERS, type Mission, equipeFixe } from "./missions.ts";
 import { CATALOGUE, HABITANTS, type Habitant, SITES, COTE, type Ville, libre, nouvelleVille, population } from "./ville.ts";
 import type { CasseTete } from "./casse-tete.ts";
-import { type Defi, defiAuHasard } from "./libre.ts";
+import type { Defi } from "./libre.ts";
+import { defiAuHasard } from "./outils.ts";
 import type { Etat, Robot } from "./regles.ts";
 
 export type Classe = "6e" | "5e" | "4e" | "3e";

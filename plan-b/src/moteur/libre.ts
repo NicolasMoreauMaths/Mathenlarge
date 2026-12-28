@@ -1,6 +1,6 @@
 /** Sans quadrillage : les mêmes transformations, à des places quelconques et sous des angles quelconques. Aucun affichage. */
 import { type P, appliquer, moins, p, plus, type Lin } from "./geo.ts";
-import { type Etat, type Robot, creerMachine, creerUnite, hasard } from "./regles.ts";
+import { type Etat, type Robot, creerMachine, creerUnite } from "./regles.ts";
 
 export type Transfo =
   /** « angle » : la direction de l'axe, en degrés, comptée depuis l'horizontale. */
@@ -15,9 +15,11 @@ export interface Defi {
   /** Les machines sont les sommets d'une figure. */ figure?: boolean;
   /** La place de la transformation avant qu'on la règle. */ depart?: P & { angle?: number };
   /** Ce qui se règle : l'angle seulement, ou la place. */ regle?: "angle";
+  /** On estime l'arrivée à l'œil, sans outils : la toute première fois. */ oeil?: true;
   /** La machine doit s'écraser sur le mini-boss au lieu de tomber dans un trou. */ boss?: P | true;
 }
-export const TOL = .55, RAD = Math.PI / 180;
+/** À l'œil, on est large. Avec les outils, le croisement est exact : à côté, c'est à côté. */
+export const TOL = .6, TOL_OUTILS = .2, RAD = Math.PI / 180;
 export const ROBOT_DE: Record<Transfo["s"], Robot> = { axe: "miro", centre: "pivo", tourne: "pivo", fleche: "vecto", rapport: "zoom" };
 export const dist = (a: P, b: P): number => Math.hypot(a.x - b.x, a.y - b.y);
 export const dir = (deg: number): P => p(Math.cos(deg * RAD), Math.sin(deg * RAD));
@@ -57,8 +59,9 @@ export function monterLibre(d: Defi, type?: string): Etat {
 }
 /** Pour chaque machine : le piège (ou le trou) est-il au bon endroit ? L'ordre des pièges ne compte pas. */
 export function juger(d: Defi, reglage: Transfo, pieges: P[]): boolean[] {
-  if (d.geste === "regler") return d.m.map((m, i) => { const a = imageT(reglage, m), l = d.boss || d.figure ? [imageT(d.t, m)] : d.m.map((k) => imageT(d.t, k)); void i; return l.some((c) => dist(a, c) <= (d.boss ? .7 : TOL)); });
-  return d.m.map((m) => { const i = imageT(d.t, m); return pieges.some((q) => dist(q, i) <= TOL); });
+  const tol = d.oeil ? TOL : TOL_OUTILS; if (d.regle === "angle" && d.t.s === "tourne" && reglage.s === "tourne") { const w = Math.abs(reglage.angle - d.t.angle) % 360; return d.m.map(() => Math.min(w, 360 - w) < 1); }
+  if (d.geste === "regler") return d.m.map((m, i) => { const a = imageT(reglage, m), l = d.boss || d.figure ? [imageT(d.t, m)] : d.m.map((k) => imageT(d.t, k)); void i; return l.some((c) => dist(a, c) <= tol); });
+  return d.m.map((m) => { const i = imageT(d.t, m); return pieges.some((q) => dist(q, i) <= tol); });
 }
 /** Le piège le plus proche de l'image : c'est de lui qu'on parle quand c'est raté. */
 const proche = (l: P[], i: P): P | undefined => l.slice().sort((a, b) => dist(a, i) - dist(b, i))[0];
@@ -75,7 +78,7 @@ export function expliquerLibre(d: Defi, reglage: Transfo, pieges: P[]): string {
       case "rapport": return Math.abs(ecart(moins(i, reglage.c), moins(m, reglage.c))) > 8 ? "Le centre, la machine et l'arrivée doivent être **alignés**." : "C'est bien aligné. Compare les distances depuis le centre : c'est le **rapport** qui les relie.";
     }
   }
-  const q = proche(pieges, i); if (!q) return "Il manque un piège."; const dq = moins(q, m);
+  const q = proche(pieges, i); if (!q) return "Il manque un piège."; if (!d.oeil && dist(q, i) < .5) return "À l'œil, tu y étais **presque**. Mais ici il faut être exact : construis l'arrivée, et le piège s'accroche au **croisement**."; const dq = moins(q, m);
   switch (t.s) {
     case "axe": { if (dist(m, i) < .3) return "Cette machine est **sur l'axe** : elle ne bouge pas. Le piège va sous elle."; const n = moins(i, m), u = dir(t.angle); if (scal(moins(q, t.c), p(-u.y, u.x)) * scal(moins(m, t.c), p(-u.y, u.x)) > 0 && dist(m, piedT(t, m)) > .3) return "Ton piège est du même côté du miroir que la machine. Elle doit le **traverser**."; const penche = Math.abs(Math.sin(2 * t.angle * RAD)) > .2; if (penche && (Math.abs(dq.y) < .3 || Math.abs(dq.x) < .3) && ecart(dq, n) > 9) return "Le miroir penche. La machine ne part ni à l'horizontale ni à la verticale : elle traverse **à angle droit**."; return ecart(dq, n) > 9 ? "La machine traverse le miroir **à angle droit**. Le chemin que tu as choisi est de travers." : "Bonne direction ! Mais il faut la **même distance** de chaque côté du miroir."; }
     case "centre": { const n = moins(i, m); if (dist(q, p(2 * t.c.x - m.x, m.y)) < .6 || dist(q, p(m.x, 2 * t.c.y - m.y)) < .6) return "Là, tu as fait comme avec un **miroir**. Un demi-tour passe par le **centre**."; return ecart(dq, n) > 8 ? "La machine, le centre et l'arrivée sont **alignés**. Ton piège n'est pas sur cette ligne." : "Bien aligné ! Mais le centre est **au milieu** : même distance des deux côtés."; }
@@ -84,30 +87,15 @@ export function expliquerLibre(d: Defi, reglage: Transfo, pieges: P[]): string {
     case "rapport": { const a = moins(m, t.c), b = moins(q, t.c); if (ecart(a, b) > 8) return "Zoom, la machine et l'arrivée sont **alignés**. Ton piège n'est pas sur cette ligne."; if (t.k > 1 && dist(q, plus(m, p(a.x * t.k, a.y * t.k))) < .7) return "Tu as compté depuis la machine. On compte depuis **Zoom**, le centre."; return `Bien aligné. Mais la distance à Zoom doit être ${t.k > 1 ? `**${t.k} fois plus grande**` : `**${Math.round(1 / t.k)} fois plus petite**`}.`; }
   }
 }
-/** La méthode, en deux temps. Elle ne donne jamais l'arrivée. */
-export function indiceLibre(d: Defi, n: number): string {
-  const poser: Record<Transfo["s"], [string, string]> = {
-    axe: ["Je trace la **perpendiculaire** au miroir qui passe par la machine. L'arrivée est quelque part dessus.", "Le **compas** : sa pointe est là où la ligne coupe le miroir. Même distance des deux côtés."],
-    centre: ["Je trace la droite qui part de la machine et passe par le **centre**. L'arrivée est dessus.", "Le **compas**, avec la pointe sur le centre : même distance de l'autre côté."],
-    tourne: ["Le **compas** : en tournant, elle reste sur ce cercle.", "Le **rapporteur** : une graduation tous les 30°, en partant de la machine."],
-    fleche: ["Je trace la **parallèle** à la flèche de Vecto qui passe par la machine.", "Le **compas** : il garde la longueur de la flèche."],
-    rapport: ["Je trace la demi-droite qui part de **Zoom** et passe par la machine.", (d.t.s === "rapport" && d.t.k < 1 ? "Le **compas** : deux cercles de même rayon, et on trouve le **milieu**." : "Le **compas** reporte la distance entre Zoom et la machine, une fois après l'autre.")],
-  }, regler: Record<Transfo["s"], [string, string]> = {
-    axe: ["Je trace le **trajet**, de la machine à l'arrivée. Le miroir doit le couper à angle droit.", "Le **compas** : deux cercles de même rayon. Le miroir passe par les deux points où ils se coupent. C'est la **médiatrice**."],
-    centre: [d.m.length > 1 ? "Je relie chaque machine à son arrivée. Le centre est sur **toutes** ces lignes." : "Je relie la machine à son arrivée. Le centre est sur cette ligne.", "Le **compas** : deux cercles de même rayon, et on trouve le **milieu**."],
-    tourne: ["Le **compas** : le départ et l'arrivée sont sur un même cercle, autour de Pivo.", "Le **rapporteur** : une graduation tous les 30°, en partant de la machine."],
-    fleche: ["Je trace le **trajet** de la machine. La flèche de Vecto doit être parallèle.", "Le **compas** : il garde la longueur du trajet, et la reporte depuis Vecto."],
-    rapport: ["Je trace la droite qui passe par la machine et par son arrivée. **Zoom** est dessus.", "Compare les distances : de Zoom à la machine, et de Zoom à l'arrivée."],
-  }; return (d.geste === "poser" ? poser : regler)[d.t.s][n - 1]!;
-}
-/** Un défi tiré au hasard, toujours le même pour une graine donnée. */
-export function defiAuHasard(graine: number, s: "axe" | "centre"): Defi {
-  const h = { graine }, al = (a: number, b: number): number => Math.round((a + hasard(h) * (b - a)) * 10) / 10, formes = ["carre", "rond", "octo", "ovale"] as const;
-  for (;;) {
-    const forme = formes[Math.floor(hasard(h) * 4)]!, geste = hasard(h) < .5 ? "poser" : "regler", c = p(al(-.7, .7), al(-.7, .7)), t: Transfo = s === "axe" ? { s, c, angle: Math.round(al(10, 170)) } : { s, c }, nb = 1 + Math.floor(hasard(h) * (geste === "poser" ? 3 : 2)), m = Array.from({ length: nb }, () => p(al(-2.6, 2.6), al(-2.6, 2.6)));
-    const d: Defi = { geste, t, m, b: [p(al(-2.7, 2.7), al(-2.7, 2.7))], forme, figure: nb === 3, depart: { x: al(-2, 2), y: al(-2, 2), angle: 90 } }, im = m.map((k) => imageT(t, k)), l = [...m, ...im, ...d.b, ...(geste === "poser" ? [c] : [])];
-    if (l.every((k) => surPlaque(forme, 3.4, k, .5)) && l.every((k, i) => l.every((q, j) => j <= i || dist(k, q) > 1)) && (geste === "poser" || !juger(d, reglageInitial(d), []).some(Boolean) && l.every((k) => dist(k, d.depart!) > .9))) return d;
-  }
+/** La propriété utile, sans dire où ni comment. La suite de l'indice vient de la méthode (outils.ts). */
+export function indiceLibre(d: Defi): string {
+  const poser: Record<Transfo["s"], string> = {
+    axe: "La machine traverse le miroir **à angle droit**, et s'arrête à la **même distance**. Quel outil fait les angles droits ?", centre: "La machine, le centre et l'arrivée sont **alignés**, et le centre est **au milieu**. Quel outil aligne ? Lequel reporte une distance ?",
+    tourne: "En tournant, la machine reste à la **même distance** du centre : elle suit un cercle. Ensuite, il faut mesurer l'**angle**.", fleche: "Le trajet est **parallèle** à la flèche, et de la **même longueur**. Un outil pour chaque idée.", rapport: "Le centre, la machine et l'arrivée sont **alignés**. Le rapport compare leurs **distances** au centre.",
+  }, regler: Record<Transfo["s"], string> = {
+    axe: "Le miroir est la **médiatrice** du trajet : tous ses points sont à la **même distance** du départ et de l'arrivée.", centre: d.m.length > 1 ? "Chaque machine, le centre et son arrivée sont **alignés**. Deux droites suffisent." : "Le centre est le **milieu** du trajet.",
+    tourne: "L'angle se mesure **au centre**, entre la machine et son arrivée.", fleche: "La flèche de Vecto est **parallèle** au trajet, et de la **même longueur**.", rapport: "Le centre, la machine et l'arrivée sont **alignés**. Compare les deux **distances** au centre.",
+  }; return (d.geste === "poser" ? poser : regler)[d.t.s];
 }
 /** Le même défi, retourné : après une erreur, on ne peut pas recopier la réponse. */
 export function retourner(d: Defi, n: number): Defi {

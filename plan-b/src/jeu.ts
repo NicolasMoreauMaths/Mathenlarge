@@ -38,7 +38,7 @@ const ecrans = new Ecrans(x, sons, { aller, partir: (m, eq) => void partir(m, eq
 const cite = new Cite(monde, sons, x, ecrans, { aller, continuer: (m) => continuer(m), partir: (m, eq) => void partir(m, eq), sauver, aide: () => void ecrans.aide(), reglages: () => void reglages() }, `${R}images/`);
 const jeu = new Jeu(monde, sons, x, `${R}images/`, sauver);
 /** Les manches sans quadrillage ont leur propre moteur. */
-const libre = new Libre(monde, sons, jeu, sauver, (oui) => { x.essais++; if (oui) { x.justes++; x.compte["suite0"] = (x.compte["suite0"] ?? 0) + 1; x.compte["suite"] = Math.max(x.compte["suite"] ?? 0, x.compte["suite0"]); } else x.compte["suite0"] = 0; });
+const libre = new Libre(monde, sons, jeu, sauver, (oui) => { x.essais++; if (oui) { x.justes++; x.compte["suite0"] = (x.compte["suite0"] ?? 0) + 1; x.compte["suite"] = Math.max(x.compte["suite"] ?? 0, x.compte["suite0"]); } else x.compte["suite0"] = 0; }, { liste: () => x.cite.vus.filter((k) => k.startsWith("o-")).map((k) => k.slice(2)), apprendre: (k) => { if (!x.cite.vus.includes(`o-${k}`)) { x.cite.vus.push(`o-${k}`); sauver(); } } });
 
 const appliquer = (): void => { sons.regler(x.reglages.musique, x.reglages.effets); const q = x.reglages.image; monde.auto = q === "auto"; monde.regler(q === "fine" ? 2 : q === "legere" ? 0 : Math.min(2, monde.qualite) as 0 | 1 | 2); monde.vitesse = x.reglages.vite ? 1.9 : 1.15; sauver(); };
 async function reglages(): Promise<void> { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); if (jeu.ouvert || libre.ouvert) return; if (cite.ouverte) cite.maj(); else ecrans.montrer(lieu); }
