@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v408';
+const CACHE_NAME = 'mathenlarge-v409';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -193,6 +193,37 @@ function secours(request) {
   return request.mode === 'navigate' ? caches.match('hors-ligne.html').then(r => r || caches.match('./index.html')) : Response.error();
 }
 
+// Wifi qui rame sans couper (toute une classe connectée) : si le réseau n'a pas commencé à répondre
+// au bout de ATTENTE_MAX, on montre la version gardée en mémoire. La réponse du réseau, quand elle
+// arrive, est rangée pour la prochaine fois. Une page jamais ouverte attend le réseau, comme avant.
+const ATTENTE_MAX = 3000;
+// Réseau reconnu lent : pendant 30 s, les autres fichiers de la page n'attendent presque plus
+// (sinon ils ajouteraient 3 s chacun à leur tour).
+const ATTENTE_COURTE = 300;
+let lentJusqua = 0;
+
+function reseauPuisMemoire(event) {
+  const request = event.request;
+  const reseau = fetch(request).then(response => garder(request, response));
+  event.waitUntil(reseau.catch(() => {}));
+  return new Promise(resolve => {
+    const minuteur = setTimeout(() => {
+      enMemoire(request).then(cached => {
+        if (!cached) return;
+        lentJusqua = Date.now() + 30000;
+        resolve(cached);
+      }).catch(() => {});
+    }, Date.now() < lentJusqua ? ATTENTE_COURTE : ATTENTE_MAX);
+    reseau.then(response => {
+      clearTimeout(minuteur);
+      resolve(response);
+    }, () => {
+      clearTimeout(minuteur);
+      resolve(enMemoire(request).then(cached => cached || secours(request)));
+    });
+  });
+}
+
 // Fetch : Network First pour .html, .js et .css ; Cache First pour les
 // polices ; pour les images et le reste, réponse immédiate depuis le cache
 // puis mise à jour discrète en arrière-plan (une image remplacée sur le site
@@ -244,15 +275,8 @@ self.addEventListener('fetch', event => {
   if (url.hostname.endsWith('.googleapis.com')) return;
 
   if (isNetworkFirst(url.pathname)) {
-    // Network First : réseau en priorité, cache en fallback.
-    event.respondWith(
-      fetch(event.request)
-        .then(response => garder(event.request, response))
-        .catch(() =>
-          enMemoire(event.request)
-            .then(cached => cached || secours(event.request))
-        )
-    );
+    // Network First : réseau en priorité, mémoire si le réseau est coupé ou trop lent.
+    event.respondWith(reseauPuisMemoire(event));
   } else if (/\.woff2?$/.test(url.pathname)) {
     // Polices locales : leur contenu ne change jamais.
     event.respondWith(

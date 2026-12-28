@@ -29,8 +29,8 @@
     '.mel-print-menu{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:#fff;border:1px solid #d6d0c8;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;width:max-content;max-width:calc(100vw - 40px);}',
     '.mel-print-wrap.open .mel-print-menu{display:block;}',
     '.mel-print-menu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font:600 .9rem/1.3 "DM Sans",system-ui,sans-serif;color:#2b2724;cursor:pointer;}',
-    '.mel-print-menu .mel-print-title{padding:6px 12px 4px;font:700 .72rem/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a8380;}',
-    '.mel-print-menu button small{display:block;font-weight:400;font-size:.75rem;color:#8a8380;}',
+    '.mel-print-menu .mel-print-title{padding:6px 12px 4px;font:700 .72rem/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6d6764;}',
+    '.mel-print-menu button small{display:block;font-weight:400;font-size:.75rem;color:#6d6764;}',
     '.mel-print-menu button:hover,.mel-print-menu button:focus-visible{background:#eef4fa;outline:none;}',
     '.mel-print-foot{display:none;}',
     /* Pendant la préparation, les corrections se déplient sans animation */

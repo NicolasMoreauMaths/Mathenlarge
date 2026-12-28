@@ -121,7 +121,7 @@
     '.mel-suite-suivant{flex:0 1 auto;margin-left:auto;max-width:100%;background:#7c5cbf;color:#fff}' +
     '.mel-suite-suivant:hover{background:#6a4bab}' +
     '.mel-suite-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}' +
-    '.mel-suite-nom small{font-size:inherit;font-weight:600;opacity:.85}' +
+    '.mel-suite-nom small{font-size:inherit;font-weight:600;opacity:.97}' +
     '.mel-suite-fin{flex:0 1 auto;margin-left:auto;padding:0 .5rem;font-size:.85rem;font-weight:600;color:#6b6b7b}' +
     '.mel-suite.mel-sombre{background:#22222e;border-color:rgba(255,255,255,.14);color:#e8e6f0}' +
     '.mel-sombre .mel-suite-autre{color:#d9ccf7}' +
