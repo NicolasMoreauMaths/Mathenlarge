@@ -91,7 +91,7 @@ async function boucle(l: Parameters<Jeu["jouer"]>[0]): Promise<Fin | null> {
   for (;;) {
     recommence ||= f.recommence; planC ||= f.planC; if (f.quitte) return null; if (f.gagne) return { ...f, recommence, planC };
     sons.fx("perdu"); const r = await ecrans.defaite(l.nom, l.plansC < 9 && jeu.planCPossible, pourquoi(f.etat, !!l.casse)); if (r === "carte") { jeu.quitter(); return null; } recommence = true;
-    if (r === "planc") f = await jeu.reprendre(); else f = await jeu.jouer(l);
+    if (r === "planc") f = await jeu.reprendre(); else f = await jeu.jouer({ ...l, pose: false }); // le plan du dialogue a servi : on remet tout en place
   }
 }
 /** Plan A savoure, quand un immeuble tombe. */

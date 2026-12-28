@@ -241,7 +241,7 @@ export const MISSIONS: Mission[] = [
     plan: [".....B.~~", ".....r.~~", ".......~~", ".T..1..~~", ".......~~", ".......~~", "T......r~", ".......~~", "B......B~"], att: [[[0, 1], "cases", 1], null],
     avant: [[R, "Tu lis la droite, je tire."], [R, "**b** se lit sur l'axe vertical. De là, on avance de 1 et on monte de **a**. Si je suis mal placé, déplace-moi."]],
     apres: [[R, "Propre."]] },
-  { id: "5-2", q: 6, nom: "Alignés", genre: "tuto", tuto: "aligne", but: "Détruis les 3 machines sans perdre d'immeuble.", r: 4, robots: [R], objectif: { sorte: "vider", tours: 2 }, reseau: 1,
+  { id: "5-2", q: 6, nom: "Alignés", genre: "tuto", tuto: "aligne", but: "Détruis les 3 machines d'un seul tir, sans perdre d'immeuble.", r: 4, robots: [R], objectif: { sorte: "vider", tours: 1 }, reseau: 1,
     plan: ["~~~...~~~", "~~.....~~", "~.....Br~", "...1..m..", ".........", ".......B.", "~..r....~", "~~.B...~~", "~~~...~~~"], att: [[[-1, 0], "cases", 1], [[1, -2], "cases", 1], [[0, -1], "cases", 1]],
     avant: [[R, "Trois cibles. Un tir. Trouve la droite, puis trouve ma place dessus."], [R, "Je ne m'arrête pas à la première. Le rayon traverse."]],
     apres: [[R, "Trois points alignés. Le reste, c'est de la décoration."]] },
