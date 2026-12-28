@@ -32,6 +32,7 @@
         { nom: 'Heure de colle', phrase: 'Trouve sa règle, puis cache-toi avant que M. Malice arrive.', url: 'la-derniere-ombre/heure-de-colle.html', affiche: 'heure-de-colle', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true, nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
         { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
+        { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: ['4eme', '3eme'], nouveau: true },
         { nom: "L'Archipel effacé", phrase: 'Navigue, mesure le monde et redessine la carte. Ici, tout fait exactement ce que tu calcules.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },

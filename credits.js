@@ -102,6 +102,22 @@
             },
             detail: ['calculware/licences.txt']
         },
+        'plan-b': {
+            parties: {
+                'Images': [
+                    ['Robots (recolorés)', 'Quaternius', '', 'https://opengameart.org/content/animated-mech-pack'],
+                    ['Machines (recolorées)', 'Teh_Bucket', '', 'https://opengameart.org/content/robot-enemy-pack'],
+                    ['Ville, usines et tramway', 'Kenney'],
+                    PHOSPHOR
+                ],
+                'Musiques et sons': [
+                    ['Midnight Drive', 'Pro Sensory'], ['City Loop', 'StarTux'], ['Cyber Runner', 'ansimuz'],
+                    ['Space City', 'MrAmogus'], ['Division by Zero', 'Bobjt'], ['Bruitages', 'Kenney']
+                ],
+                'Coulisses': [['Écritures', 'Unbounded et Figtree', 'OFL']]
+            },
+            detail: ['plan-b/licences.txt']
+        },
         'archipel': {
             parties: {
                 'Images': [

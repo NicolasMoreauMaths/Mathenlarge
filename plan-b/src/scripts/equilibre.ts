@@ -1,0 +1,4 @@
+/** Nuit blanche : jusqu'où va le joueur automatique, selon la part de prévisions justes.  node src/scripts/equilibre.ts [parties] */
+import { etage, gains, monterDunEtage, nouvelleNuit, prendre } from "../moteur/nuit.ts";
+import { jouerTour } from "../moteur/robot-joueur.ts"; import { hasard } from "../moteur/regles.ts";
+for (const a of [1, .75, .5]) { const l: number[] = []; for (let g = 1; g <= Number(process.argv[2] ?? 4); g++) { const n = nouvelleNuit(g * 771, ["vecto", "miro", g % 2 ? "pivo" : "compa"]), h = { graine: g }; for (;;) { let e = etage(n); while (!e.fini) e = jouerTour(e, a, () => hasard(h), false); if (e.fini !== "gagne" || n.etage > 12) break; monterDunEtage(n, e); prendre(n, gains(n)[g % 3] ?? gains(n)[0]!); } l.push(n.etage - 1); } console.log(`${a * 100} % : ${l.join(" ")}`); }

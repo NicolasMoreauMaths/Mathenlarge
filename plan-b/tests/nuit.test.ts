@@ -1,0 +1,5 @@
+import test from "node:test"; import assert from "node:assert/strict";
+import { etage, gains, monterDunEtage, nouvelleNuit, prendre } from "../src/moteur/nuit.ts";
+import { neuve, relire } from "../src/moteur/progres.ts";
+test("la Nuit blanche propose toujours des plans jouables, sans superposition", () => { for (let g = 1; g <= 30; g++) { const n = nouvelleNuit(g * 97, ["vecto", "miro", "pivo"]); for (let k = 0; k < 12; k++) { const e = etage(n); assert.equal(new Set(e.unites.map((u) => `${u.x},${u.y}`)).size, e.unites.length); assert.ok(e.unites.every((u) => Math.abs(u.x) <= e.r && Math.abs(u.y) <= e.r)); assert.ok(e.unites.some((u) => u.genre === "machine") && e.unites.some((u) => u.genre === "bat")); const l = gains(n); assert.ok(l.length >= 2); prendre(n, l[k % l.length]!); monterDunEtage(n, e); } } });
+test("une nuit gardée reprend au même quartier, avec le même plan", () => { const x = neuve(), n = nouvelleNuit(42, ["vecto", "miro", "compa"]); monterDunEtage(n, etage(n)); prendre(n, gains(n)[0]!); x.nuit.cours = n; const y = relire(JSON.stringify(x)).nuit.cours!; assert.equal(y.etage, 2); assert.deepEqual(etage(y).unites, etage(n).unites); });

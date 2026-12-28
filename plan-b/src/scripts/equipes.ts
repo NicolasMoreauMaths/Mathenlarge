@@ -1,0 +1,6 @@
+/** Compare toutes les équipes possibles sur une mission à équipe libre.  node src/scripts/equipes.ts 3-8 [parties] [réseau] [tours] */
+import { MISSIONS, monter } from "../moteur/missions.ts"; import { type Robot, hasard } from "../moteur/regles.ts"; import { jouerMission } from "../moteur/robot-joueur.ts";
+const [id, N = "8", res, tours] = process.argv.slice(2), m = structuredClone(MISSIONS.find((x) => x.id === id)!), l = (["vecto", "miro", "pivo", "compa", "zoom", "rayo"] as Robot[]).slice(0, Number(id![0]) <= 3 ? 4 : Number(id![0]) + 1);
+if (res) m.reseau = Number(res); if (tours && m.objectif && "tours" in m.objectif) m.objectif.tours = Number(tours);
+const total = [0, 0, 0]; let k = 0; for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) for (let c = b + 1; c < l.length; c++) { const eq = [l[a]!, l[b]!, l[c]!]; if (m.force?.some((r) => !eq.includes(r))) continue; k++; const t = [1, .75, .5].map((ad, i) => { let ok = 0; for (let g = 1; g <= Number(N); g++) { const h = { graine: g }; if (jouerMission(monter(m, eq), ad, () => hasard(h), false).fini === "gagne") ok++; } const v = Math.round(ok / Number(N) * 100); total[i]! += v; return v; }); console.log(eq.join("+").padEnd(20), t.join(" / ")); }
+console.log(id, "moyenne", total.map((v) => Math.round(v / k)).join(" / "));
