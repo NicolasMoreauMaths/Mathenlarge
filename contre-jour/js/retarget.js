@@ -83,6 +83,21 @@ export function transferer(gltf, vrm, nom) {
   return { nom, duree: clip.duration, n: N, ips: IPS, os: Object.keys(src), quats, pos };
 }
 
+// Captures de mouvement CMU, déjà découpées : rotations sur 16 bits. Les doigts, absents des captures, sont fermés.
+export function captures(tete, tampon, vrm, poings) {
+  const D = new Int16Array(tampon), s = vrm.meta?.metaVersion === '0' ? -1 : 1, H = vrm.humanoid.normalizedRestPose.hips.position[1], r = {}, L = tete.os.length; let o = 0;
+  const fixe = {}; for (const b in poings.quats) if (/Thumb|Index|Middle|Ring|Little/.test(b)) fixe[b] = poings.quats[b].slice(0, 4);
+  for (const c of tete.clips) {
+    const quats = {}, pos = new Float32Array(c.n * 3); for (const b of tete.os) quats[b] = new Float32Array(c.n * 4);
+    for (let i = 0; i < c.n; i++) {
+      for (let k = 0; k < L; k++) { const Q = quats[tete.os[k]]; Q[i * 4] = D[o++] / 32767 * s; Q[i * 4 + 1] = D[o++] / 32767; Q[i * 4 + 2] = D[o++] / 32767 * s; Q[i * 4 + 3] = D[o++] / 32767; }
+      pos[i * 3] = D[o++] / 8000 * H * s; pos[i * 3 + 1] = D[o++] / 8000 * H; pos[i * 3 + 2] = D[o++] / 8000 * H * s;
+    }
+    r[c.nom] = { nom: c.nom, duree: (c.n - 1) / tete.ips, n: c.n, ips: tete.ips, os: tete.os, quats, pos, fixe };
+  }
+  return r;
+}
+
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 // Applique la pose à l'instant t ; hy atténue le mouvement vertical, fz le déplacement vers l'avant.
 export function poser(vrm, a, t, { hy = 1, fz = 1, y0 = null } = {}) {
@@ -91,6 +106,7 @@ export function poser(vrm, a, t, { hy = 1, fz = 1, y0 = null } = {}) {
     const n = h.getNormalizedBoneNode(b), Q = a.quats[b];
     n.quaternion.copy(q1.fromArray(Q, i * 4)).slerp(q2.fromArray(Q, i * 4 + 4), k);
   }
+  if (a.fixe) for (const b in a.fixe) h.getNormalizedBoneNode(b)?.quaternion.fromArray(a.fixe[b]);
   const p = a.pos, l = j => p[i * 3 + j] + (p[i * 3 + 3 + j] - p[i * 3 + j]) * k, r = h.normalizedRestPose.hips.position[1];
   h.getNormalizedBoneNode('hips').position.set(l(0), y0 ?? r + (l(1) - r) * (l(1) > r ? hy : 1), l(2) * fz);
 }

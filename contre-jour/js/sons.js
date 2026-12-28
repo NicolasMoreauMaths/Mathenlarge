@@ -24,4 +24,9 @@ export class Sons {
 }
 const h = () => .92 + Math.random() * .16, un = a => a[Math.random() * a.length | 0];
 export const elan = (s, f, x) => s.jouer(un(f > 2 ? ['air7', 'air9'] : ['air1', 'air3', 'air5', 'air11']), { v: .5, h: h() * (f > 2 ? .85 : 1.05), x });
-export const choc = (s, f, x) => { s.jouer(un(['coup1', 'coup2', 'coup3', 'coup4', 'coup5']), { v: .7 + f * .15, h: h() * [1, 1.15, 1, .82][f], x }); if (f > 2) s.jouer('fracas', { v: .45, h: h(), x }); };
+// Trois couches : le claquement, le corps du coup, et la basse pour les coups qui pèsent.
+export const choc = (s, f, x) => {
+  const c = () => un(['coup1', 'coup2', 'coup3', 'coup4', 'coup5']);
+  s.jouer(c(), { v: .75 + f * .12, h: h() * [1, 1.25, 1.02, .85][f], x }); s.jouer(c(), { v: .3 + f * .15, h: h() * [1, .8, .62, .48][f], x });
+  if (f > 1) s.jouer('chute', { v: .2 + f * .16, h: h() * 1.25, x }); if (f > 2) { s.jouer('fracas', { v: .55, h: h(), x }); s.jouer('fracas', { v: .5, h: .55, x }); }
+};

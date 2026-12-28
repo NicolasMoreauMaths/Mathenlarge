@@ -42,18 +42,20 @@ export class IA {
     } else if (dist > 1.5) {
       if (x < .16 * n.special) tape(T.S, av); else if (x < .28) this.plan.push({ m: T.H | av, n: 6 }, { m: 0, n: 16 }, { m: r() < .5 ? T.L : T.K, n: 3 }); else if (x < .4) { tape(T.L); } else if (x < .5) tape(T.K, T.B); else if (x < .5 + n.agress * .45) { this.dir = av; this.pause = 7; } else { this.dir = r() < .6 ? ar : 0; this.pause = 13; }
     } else {
-      if (x < n.agress) { const y = r(); if (y < .42) tape(T.P); else if (y < .62) tape(T.K); else if (y < .74) tape(T.K, T.B); else if (y < .84) tape(T.L, T.B); else if (y < .94) this.plan.push({ m: T.GARDE, n: 1 }, { m: T.GARDE | T.P, n: 3 }); else tape(T.S, T.B); this.dir = 0; this.pause = r() < n.agress ? 3 : 16; }
+      if (x < n.agress) { const y = r(); if (y < .42) tape(T.P); else if (y < .62) tape(T.K); else if (y < .74) tape(T.K, T.B); else if (y < .84) tape(T.L, T.B); else if (y < .94) tape(T.U); else tape(T.S, T.B); this.dir = 0; this.pause = r() < n.agress ? 3 : 16; }
       else if (x < n.agress + .12) this.plan.push({ m: ar, n: 3 }, { m: 0, n: 3 }, { m: ar, n: 4 }); else { this.dir = ar; this.pause = 10; }
     }
     return 0;
   }
+  // Déroule un enchaînement : au poing, au pied vers les airs, ou au lourd vers le mur.
   enchainer(p, o, av) {
-    const r = this.r, k = p.nomCoup, t = (m, d = 0) => this.plan.push({ m: 0, n: 2 }, { m: m | d, n: 3 });
-    if (p.coup.air) { t(k === 'aP' ? T.K : T.L); return; }
-    if (k === 'bH' && p.touche === 'net') { this.plan.push({ m: T.H, n: 4 }, { m: 0, n: 7 }, { m: T.P, n: 3 }); return; }
+    const r = this.r, k = p.nomCoup, t = (m, d = 0) => this.plan.push({ m: 0, n: 1 }, { m: m | d, n: 2 });
     if (p.touche === 'garde' && r() < .5) { this.plan.push({ m: 0, n: 16 }); return; }
-    if (p.energie >= 100 && p.touche === 'net' && r() < this.n.special) return t(T.X);
-    if (k === 'P') t(r() < .6 ? T.P : T.K); else if (k === 'P2') r() < .45 ? t(T.P) : r() < .5 ? t(T.L, T.B) : t(T.K);
-    else if (k === 'K') r() < .5 ? t(T.K) : t(T.L, T.B); else if (p.coup.sp && r() < this.n.special) t(T.S, r() < .6 ? av : T.B); else this.plan.push({ m: 0, n: 10 });
+    if (p.combo <= 1) this.voie = r() < .4 ? T.P : r() < .65 ? T.K : T.L;
+    if (p.coup.air) return t(k === 'aP' || k === 'aK' && r() < .7 ? T.K : T.L);
+    if (k === 'bH') return t(T.K);
+    if (p.energie >= 100 && p.touche === 'net' && p.combo >= 2 && r() < this.n.special) return t(T.X);
+    if (k === 'P' && r() < .7) return t(T.P); if (k === 'K2' && r() < .8) return t(T.K);
+    if (Object.keys(p.coup.suite).length) return t(this.voie); if (p.coup.sp && r() < this.n.special) t(T.S, r() < .7 ? av : T.B); else this.plan.push({ m: 0, n: 10 });
   }
 }

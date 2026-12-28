@@ -1,14 +1,15 @@
 // Règles du combat : 60 pas par seconde, aucun affichage ici (testable sans navigateur).
 import { COMBATTANTS } from './donnees.js';
 
-export const T = { G: 1, D: 2, H: 4, B: 8, P: 16, K: 32, L: 64, S: 128, X: 256, GARDE: 512 }; // L : coup lourd
-const DT = 1 / 60, BORD = 6.2, GRAV = 21, TAMPON = 9, ECART = .84;
-const LIBRES = new Set(['libre']);
+export const T = { G: 1, D: 2, H: 4, B: 8, P: 16, K: 32, L: 64, S: 128, X: 256, GARDE: 512, U: 1024 }; // P léger, K moyen, L lourd, S spécial, X ultime, U projection
+export const GEL = [0, 8, 12, 16]; // arrêt sur image à l'impact, selon la force
+const DT = 1 / 60, BORD = 6.2, GRAV = 21, TAMPON = 10, ECART = .84;
+const ECHELLE = [1, 1, .85, .75, .65, .55, .45, .38, .32];
 
 function creer(id, x, face) {
   const f = COMBATTANTS[id];
   return { id, fiche: f, x, y: 0, vx: 0, vy: 0, face, etat: 'libre', f: 0, coup: null, nomCoup: '', touche: false, pv: f.pv, pvMax: f.pv, energie: 0, bouclier: 100,
-    etour: 0, bas: false, garde: false, tGarde: 99, combo: 0, comboDeg: 0, jongle: 0, inv: 0, tampon: {}, tap: { dir: 0, t: 99 }, avant: 0, marche: 0, victoires: 0, airs: 0, rafale: null, dizzy: 0, compte: {} };
+    etour: 0, bas: false, garde: false, tGarde: 99, combo: 0, comboDeg: 0, jongle: 0, inv: 0, tampon: {}, tap: { dir: 0, t: 99 }, avant: 0, marche: 0, reac: 'ventre', vol: 'leve', pousse: 0, rebondSol: 0, victoires: 0, airs: 0, rafale: null, dizzy: 0, compte: {} };
 }
 
 export class Combat {
@@ -17,6 +18,7 @@ export class Combat {
     this.j = [creer(a, -1.6, 1), creer(b, 1.6, -1)];
     this.manche = 0; this.ev = []; this.nouvelleManche();
   }
+  geler(n) { this.gel = this.gelMax = n; }
   dire(type, d = {}) { this.ev.push({ type, ...d }); }
   nouvelleManche() {
     this.manche++;
@@ -24,7 +26,7 @@ export class Combat {
       const garde = { victoires: p.victoires, energie: Math.min(p.energie, 100), compte: p.compte };
       Object.assign(p, creer(p.id, i ? 1.6 : -1.6, i ? -1 : 1), garde);
     });
-    this.tirs = []; this.gel = 0; this.noir = 0; this.temps = this.opt.temps * 60; this.phase = 'annonce'; this.tPhase = 0;
+    this.tirs = []; this.gel = this.gelMax = 0; this.noir = 0; this.temps = this.opt.temps * 60; this.phase = 'annonce'; this.tPhase = 0;
     this.dire('manche', { n: this.manche, finale: this.j.every(p => p.victoires === this.opt.manches - 1) });
   }
   // entrees : [masque joueur 1, masque joueur 2]
@@ -56,8 +58,8 @@ export class Combat {
   }
   lire(p, m) {
     const neuf = m & ~p.avant; p.m = m;
-    for (const k in p.tampon) if (--p.tampon[k] <= 0) delete p.tampon[k];
-    for (const [k, b] of [['P', T.P], ['K', T.K], ['H', T.L], ['S', T.S], ['X', T.X], ['saut', T.H]]) if (neuf & b) p.tampon[k] = TAMPON;
+    if (this.gel <= 0) for (const k in p.tampon) if (--p.tampon[k] <= 0) delete p.tampon[k]; // un appui pendant l'arrêt sur image compte toujours
+    for (const [k, b] of [['P', T.P], ['K', T.K], ['H', T.L], ['S', T.S], ['X', T.X], ['U', T.U], ['saut', T.H]]) if (neuf & b) p.tampon[k] = TAMPON;
     if (neuf & T.GARDE) p.tGarde = 0; else p.tGarde++;
     p.tap.t++;
     for (const [b, d] of [[T.G, -1], [T.D, 1]]) if (neuf & b) {
@@ -66,9 +68,13 @@ export class Combat {
     p.avant = m;
   }
   changer(p, etat) { p.etat = etat; p.f = 0; p.coup = null; p.nomCoup = ''; p.touche = false; p.rafale = null; }
-  lancer(p, nom) {
-    const c = p.fiche.coups[nom]; this.changer(p, 'attaque'); p.coup = c; p.nomCoup = nom; p.bas = !!c.bas; p.tampon = {};
-    if (!c.air) p.vx = 0;
+  lancer(p, nom, o = this.j[1 - this.j.indexOf(p)]) {
+    const c = p.fiche.coups[nom], suit = p.etat === 'attaque'; this.changer(p, 'attaque'); p.coup = c; p.nomCoup = nom; p.bas = !!c.bas; p.tampon = {};
+    if (!c.air) {
+      p.vx = 0; p.face = o.x >= p.x ? 1 : -1; p.pousse = 0;
+      // Le coup va chercher l'adversaire : juste ce qu'il faut pour toucher, bien plus loin au milieu d'un enchaînement.
+      const e = Math.abs(o.x - p.x) - (c.portee || 0) * .78; if (c.zone && !c.passe && e > 0 && e < (suit && p.combo ? 2.6 : .45)) p.pousse = e / Math.max(3, c.d - 1);
+    }
     if (c.inv) p.inv = c.inv;
     if (c.ultime) { p.energie = 0; this.noir = 52; this.dire('ultime', { p: this.j.indexOf(p), nom: c.nom }); }
     else if (c.special) { p.energie = Math.min(100, p.energie + 1.5); this.dire('special', { p: this.j.indexOf(p), nom: c.nom, coup: nom }); }
@@ -78,7 +84,7 @@ export class Combat {
   choix(p) {
     const t = p.tampon, dev = p.m & (p.face > 0 ? T.D : T.G), bas = p.m & T.B;
     if (t.X && p.energie >= 100) return 'X';
-    if (t.P && p.m & T.GARDE) return 'proj';
+    if (t.U || t.P && p.m & T.GARDE) return 'proj';
     if (t.S) return bas ? 'bS' : dev ? 'aS' : 'S';
     if (t.H) return bas ? 'bH' : 'H';
     if (t.K) return bas ? 'bK' : 'K';
@@ -117,27 +123,29 @@ export class Combat {
       case 'esquive': p.vx = -p.fiche.dash * .95 * p.face * Math.max(0, 1 - p.f / 20); p.x += p.vx * DT; if (p.f >= 21) this.changer(p, 'libre'); break;
       case 'attaque': {
         const { d, a, r } = c, fin = d + a + r;
-        if (c.air) { this.voler(p); if (p.y <= 0) { this.atterrir(p); break; } }
+        if (c.air) {
+          if (p.combo && o.etat === 'air' && p.f <= d) { p.x += (o.x - p.face * .95 - p.x) * .22; p.y += (Math.max(.25, o.y) - p.y) * .2; }
+          this.voler(p); if (p.y <= 0) { this.atterrir(p); break; } }
         else if (p.rafale) { this.rafale(p, o); break; }
         else {
           const av = c.avance || 0, on = c.tout ? p.f > d * .35 && p.f <= d + a : p.f <= d + a * .5;
           let v = on ? av * p.face : 0;
           if (on && !c.passe && Math.abs(o.x - p.x) < ECART + .12 && (o.x - p.x) * p.face > 0 && o.y < 1) v *= .15;
           if (p.elan) { v += p.elan; p.elan *= .86; if (Math.abs(p.elan) < .05) p.elan = 0; }
-          p.vx += (v - p.vx) * .45; p.x += p.vx * DT;
+          p.vx += (v - p.vx) * .45; p.x += p.vx * DT; if (p.pousse && p.f <= d) p.x += p.pousse * p.face * (Math.abs(o.x - p.x) > ECART ? 1 : 0);
         }
         if (c.tir && p.f === d) { this.tirs.push({ p: this.j.indexOf(p), x: p.x + p.face * .6, y: c.tir.y, v: c.tir.v * p.face, c, vie: c.tir.vie, id: (this.nTir = (this.nTir || 0) + 1) }); this.dire('tir', { p: this.j.indexOf(p), x: p.x + p.face * .6, y: c.tir.y }); }
         if (p.f === d && (c.sol || c.membre)) this.dire('frappe', { p: this.j.indexOf(p), sol: !!c.sol, special: !!(c.special || c.ultime), force: c.force });
         // Annulations : un coup qui touche (ou qui est gardé) s'enchaîne avec le suivant.
-        if (p.touche && p.f > d && !c.ultime) {
-          let n = this.choix(p);
-          if (c.air) { const t = p.tampon; n = t.H ? 'aH' : t.K ? 'aK' : t.P ? 'aP' : null; if (n && c.suite.includes(n)) { this.lancer(p, n); break; } }
+        // Marteler le même bouton déroule un enchaînement complet ; changer de bouton le fait bifurquer.
+        if (!c.ultime && (p.touche && p.f > d || c.force === 1 && !c.air && p.f > d + a)) {
+          const t = p.tampon, b = t.H ? 'H' : t.K ? 'K' : t.P ? 'P' : null; let n = this.choix(p);
+          if (c.air) { n = b && c.suite[b]; if (n) { this.lancer(p, n); break; } }
           else {
-            if (n === 'P') n = c.suite.includes('P2') ? 'P2' : c.suite.includes('P3') ? 'P3' : null;
-            if (n === 'K' && !c.suite.includes('K') && c.suite.includes('K2')) n = 'K2';
+            const nor = n && !p.fiche.coups[n].special && !p.fiche.coups[n].ultime && n !== 'proj'; if (nor) n = c.suite[n] || c.suite[b];
             const m = n && p.fiche.coups[n];
-            if (m && (c.suite.includes(n) || c.sp && m.special || (c.sp || c.special) && m.ultime)) { this.lancer(p, n); break; }
-            if (c.suite.includes('saut') && p.m & T.H && p.touche === 'net') { this.changer(p, 'saut'); p.vy = 8.6; p.vx = 1.5 * p.face; p.airs = 0; this.dire('saut', { p: this.j.indexOf(p) }); break; }
+            if (n === 'saut' || c.suite.P === 'saut' && t.saut) { if (p.touche === 'net') { this.changer(p, 'saut'); p.vy = 8.4; p.vx = 1.5 * p.face; p.airs = 0; p.tampon = b ? { [b]: 12 } : {}; this.dire('saut', { p: this.j.indexOf(p) }); break; } }
+            else if (m && (nor ? p.touche || n === 'P2' || n === 'P3' && c.force === 1 : p.touche && ((c.sp || c.special) && m.ultime || c.sp && m.special))) { this.lancer(p, n); break; }
           }
         }
         if (p.f >= fin) { if (c.air) { const f = p.y; this.changer(p, 'saut'); p.airs++; p.y = f; } else { this.changer(p, 'libre'); p.vx = 0; } }
@@ -149,7 +157,8 @@ export class Combat {
         if (--p.etour <= 0) { this.changer(p, 'libre'); if (this.phase === 'combat') this.finCombo(o); } break;
       case 'air':
         if (this.rupture(p, o)) break;
-        this.voler(p, .92); p.vx *= .992; if (Math.abs(p.x) >= BORD && !p.rebond && Math.abs(p.vx) > 4) { p.rebond = 1; p.y = Math.max(p.y, .02); p.vx *= -.45; p.vy = Math.max(p.vy, 4.4); this.dire('mur', { x: p.x, y: p.y + 1 }); this.gel = 6; }
+        this.voler(p, .92); p.vx *= .992; if (Math.abs(p.x) >= BORD && !p.rebond && Math.abs(p.vx) > 4) { p.rebond = 1; p.y = Math.max(p.y, .3); p.vx *= -.28; p.vy = 6; p.vol = 'mur'; this.dire('mur', { x: p.x, y: p.y + 1 }); this.geler(12); }
+        if (p.y <= 0 && p.vy < -6 && p.vol === 'rabattu' && !p.rebondSol) { p.rebondSol = 1; p.y = .02; p.vy = 5.6; p.vx *= .5; p.vol = 'rebond'; this.dire('rebond', { x: p.x }); this.geler(8); break; }
         if (p.y <= 0 && p.vy <= 0) { p.y = 0; this.changer(p, 'sol'); this.dire('chute', { x: p.x }); if (p.pv > 0) this.finCombo(o); } break;
       case 'sol': p.vx *= .86; p.x += p.vx * DT; p.inv = 3; if (p.pv > 0 && p.f > (this.opt.entrainement ? 14 : 20)) { this.changer(p, 'releve'); p.inv = 34; } break;
       case 'releve': p.face = o.x >= p.x ? 1 : -1; if (p.f >= 26) { this.changer(p, 'libre'); p.inv = 5; } break;
@@ -171,7 +180,7 @@ export class Combat {
     p.energie -= 50; p.tampon = {}; p.y = Math.max(0, p.y);
     this.dire('rupture', { p: this.j.indexOf(p), x: p.x, y: p.y + 1 });
     this.finCombo(o); this.changer(p, p.y > .05 ? 'saut' : 'libre'); p.airs = 2; p.inv = 24; p.vx = 0; p.vy = 0;
-    this.changer(o, 'touche'); o.etour = 26; o.vx = -o.face * 9; o.y = 0; this.gel = 10; return true;
+    this.changer(o, 'touche'); o.etour = 26; o.reac = 'ventre'; o.vx = -o.face * 9; o.y = 0; this.geler(12); return true;
   }
   finCombo(o) { if (o.combo > 1) this.dire('finCombo', { p: this.j.indexOf(o), n: o.combo, deg: o.comboDeg }); o.combo = 0; o.comboDeg = 0; }
   separer(a, b) {
@@ -195,7 +204,7 @@ export class Combat {
     if (c.type === 'saisie') {
       if (o.y > 0 || !['libre', 'bloque', 'attaque', 'dash'].includes(o.etat)) return;
       if (o.etat === 'attaque' && o.nomCoup === 'proj' && o.f < o.coup.d + 4) { p.touche = 'garde'; for (const q of [p, o]) { this.changer(q, 'bloque'); q.etour = 20; q.vx = -q.face * 5; } this.dire('parade', { p: -1, x: (p.x + o.x) / 2, y: 1.2 }); return; }
-    } else if (o.jongle >= 7 && o.etat === 'air') return;
+    } else if (o.jongle >= 9 && o.etat === 'air') return;
     this.toucher(p, o, c, Math.max(l + .15, Math.min(h - .1, (y0 + y1) / 2)));
   }
   peutGarder(o, c, dir) {
@@ -211,42 +220,43 @@ export class Combat {
     if (!tir) p.touche = 'garde';
     if (this.peutGarder(o, c, dir)) {
       if (o.tGarde < 8 && o.m & T.GARDE && !c.ultime && !o.sansParade) { // parade au bon moment
-        o.energie = Math.min(100, o.energie + 16); o.compte.parade = (o.compte.parade || 0) + 1; this.gel = 14;
-        if (!tir) { this.changer(p, 'touche'); p.etour = 24; p.vx = -p.face * 2.5; }
+        o.energie = Math.min(100, o.energie + 16); o.compte.parade = (o.compte.parade || 0) + 1; this.geler(16);
+        if (!tir) { this.changer(p, 'touche'); p.reac = 'tete'; p.etour = 28; p.vx = -p.face * 2.5; }
         this.changer(o, 'libre'); o.inv = 6; o.tGarde = 99; this.dire('parade', { p: 1 - i, x, y }); return;
       }
       const deg = c.special || c.ultime || tir ? Math.round((tir ? c.tir.deg : c.deg) * .14) : 0;
       o.pv = Math.max(1, o.pv - deg); o.bouclier -= [0, 6, 10, 17][c.force] + (c.ultime ? 18 : 0); const bas = !!(o.m & T.B);
-      this.changer(o, 'bloque'); o.bas = bas; o.etour = c.garde; o.vx = dir * c.recul * 1.1; this.gel = 5 + c.force; o.energie = Math.min(100, o.energie + 2); p.energie = Math.min(100, p.energie + 2);
+      this.changer(o, 'bloque'); o.bas = bas; o.etour = c.garde; o.vx = dir * c.recul * 1.1; this.geler(5 + c.force * 2); o.energie = Math.min(100, o.energie + 2); p.energie = Math.min(100, p.energie + 2);
       if (Math.abs(o.x) > BORD - .2 && !tir) p.vx = -dir * c.recul * 1.3;
       this.dire('garde', { p: 1 - i, x, y, force: c.force });
-      if (o.bouclier <= 0) { o.bouclier = 0; this.changer(o, 'etourdi'); this.gel = 16; this.dire('brise', { p: 1 - i, x, y }); }
+      if (o.bouclier <= 0) { o.bouclier = 0; this.changer(o, 'etourdi'); this.geler(20); this.dire('brise', { p: 1 - i, x, y }); }
       return;
     }
     if (!tir) p.touche = 'net';
     const contre = o.etat === 'attaque' && !o.rafale && o.f <= (o.coup?.d || 0) + (o.coup?.a || 0);
-    if (!['touche', 'air', 'etourdi'].includes(o.etat)) { p.combo = 0; p.comboDeg = 0; o.jongle = 0; o.rebond = 0; }
+    if (!['touche', 'air', 'etourdi'].includes(o.etat)) { p.combo = 0; p.comboDeg = 0; o.jongle = 0; o.rebond = o.rebondSol = 0; }
     p.combo++;
-    const ech = Math.max(.3, 1 - .1 * Math.max(0, p.combo - 2)) * (contre ? 1.2 : 1);
+    const ech = ECHELLE[Math.min(p.combo, ECHELLE.length) - 1] * (contre ? 1.2 : 1);
     this.blesser(p, o, Math.round((tir ? c.tir.deg : c.deg) * ech));
     p.compte[p.nomCoup] = (p.compte[p.nomCoup] || 0) + 1; p.compte.combo = Math.max(p.compte.combo || 0, p.combo);
     p.energie = Math.min(100, p.energie + (c.ultime ? 0 : 1.6 + c.force * 1.2)); o.energie = Math.min(100, o.energie + 1.2 + c.force * .8);
     const enAir = o.y > .05 || o.etat === 'air', mort = o.pv <= 0;
     if (c.ultime && !tir && !enAir && !mort) {
-      p.rafale = { i: 0, f: 0 }; this.changer(o, 'tenu'); o.f = 0; this.gel = 12; o.face = -p.face; this.dire('touche', { p: i, x, y, force: 3, special: 1, coup: 'X' }); return;
+      p.rafale = { i: 0, f: 0 }; this.changer(o, 'tenu'); o.f = 0; o.reac = 'ventre'; this.geler(16); o.face = -p.face; this.dire('touche', { p: i, x, y, force: 3, special: 1, coup: 'X' }); return;
     }
     const cote = dir;
     if (c.lance || enAir || mort || contre && c.force === 3) {
       this.changer(o, 'air'); o.jongle++; const [lx, ly] = c.lance || (enAir ? [1.6, 4.6] : [4, 3.4]);
       const pes = Math.max(.55, 1 - .07 * (o.jongle - 1));
-      o.vx = cote * (enAir && !c.chute ? Math.min(lx, 2.2) : lx); o.vy = mort && !enAir ? Math.max(ly, 5) : enAir ? Math.max(ly, 4.8) * pes : ly; if (c.chute && enAir) o.vy = -4;
+      o.vx = cote * (enAir && !c.chute ? Math.min(lx, 2.2) : lx); o.vy = mort && !enAir ? Math.max(ly, 5) : enAir ? Math.max(ly, 4.8) * pes : ly; if (c.chute && enAir) o.vy = -9.5; o.rebond = c.chute ? 1 : o.rebond;
+      o.vol = c.chute && enAir ? 'rabattu' : lx > 5 ? 'projete' : ly > 7 ? 'leve' : 'air';
       o.y = Math.max(o.y, .02);
-      if (enAir && p.coup?.air) { p.vy = Math.max(p.vy, 3.4 * pes); p.vx = o.vx * .8; }
+      if (enAir && p.coup?.air) { p.vy = Math.max(p.vy, 3.6 * pes); p.vx = o.vx * .8; }
     } else {
-      const bas = o.bas; this.changer(o, 'touche'); o.bas = bas; o.etour = Math.max(9, c.etour + (contre ? 6 : 0) - Math.floor(p.combo / 4)); o.vx = cote * c.recul; o.haut = c.type === 'haut' || c.type === 'saute';
+      const bas = o.bas; this.changer(o, 'touche'); o.bas = bas; o.etour = Math.max(9, c.etour + (contre ? 6 : 0) - Math.floor(p.combo / 4)); o.vx = cote * c.recul; o.reac = c.reac || 'ventre';
       if (Math.abs(o.x) > BORD - .25 && !tir) { p.vx = -cote * c.recul; p.elan = -cote * c.recul * .8; }
     }
-    o.face = -cote; this.gel = mort ? 22 : [0, 6, 9, 13][c.force] + (contre ? 4 : 0);
+    o.face = -cote; this.geler(mort ? 28 : GEL[c.force] + (contre ? 6 : 0));
     this.dire('touche', { p: i, x, y, force: c.force, special: c.special || c.ultime ? 1 : 0, coup: p.nomCoup, contre, dir: cote, tir: !!tir });
     if (contre) this.dire('contre', { p: i });
   }
@@ -258,14 +268,14 @@ export class Combat {
   rafale(p, o) {
     const r = p.rafale, L = p.coup.rafale, e = L[r.i]; r.f++;
     p.vx = 0; const but = o.x - p.face * 1.12; p.x += (but - p.x) * .25;
-    if (r.f === e[3] - 1) {
+    if (r.f === e[1]) {
       const fin = r.i === L.length - 1; p.combo++;
-      const deg = Math.round(e[4] * (fin ? 1 : .9)); if (!fin) { p.comboDeg += deg; o.pv = Math.max(1, o.pv - deg); } else this.blesser(p, o, deg);
+      const deg = Math.round(e[2] * (fin ? 1 : .9)); if (!fin) { p.comboDeg += deg; o.pv = Math.max(1, o.pv - deg); } else this.blesser(p, o, deg);
       this.dire('touche', { p: this.j.indexOf(p), x: o.x - p.face * .2, y: 1 + (r.i % 3) * .2, force: fin ? 3 : 2, special: 1, coup: 'X', dir: p.face, final: fin, i: r.i });
-      o.f = 0; o.y = 0; this.gel = fin ? 20 : 4; o.x = Math.max(-BORD, Math.min(BORD, o.x + p.face * .06));
-      if (fin) { this.changer(o, 'air'); o.y = .05; o.vx = p.face * 8; o.vy = 6; o.jongle = 7; o.rebond = 0; p.fin = 1; p.compte.X = (p.compte.X || 0) + 1; }
+      o.f = 0; o.y = 0; o.reac = ['tete', 'ventre', 'tete', 'ventre', 'tete', 'vrille', 'ventre'][r.i % 7]; this.geler(fin ? 26 : 6); o.x = Math.max(-BORD, Math.min(BORD, o.x + p.face * .06));
+      if (fin) { this.changer(o, 'air'); o.y = .05; o.vx = p.face * 8; o.vy = 6; o.jongle = 9; o.vol = 'ultime'; o.rebond = 0; p.fin = 1; p.compte.X = (p.compte.X || 0) + 1; }
     }
-    if (r.f >= e[3] + (r.i === L.length - 1 ? 26 : 3)) { r.i++; r.f = 0; if (r.i >= L.length) { this.changer(p, 'libre'); p.vx = 0; } }
+    if (r.f >= e[1] + (r.i === L.length - 1 ? 26 : 3)) { r.i++; r.f = 0; if (r.i >= L.length) { this.changer(p, 'libre'); p.vx = 0; } }
   }
   projectiles() {
     for (const t of this.tirs) {
