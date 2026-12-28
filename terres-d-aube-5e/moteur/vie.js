@@ -8,7 +8,7 @@ export class Vie{
   // Tous ceux que ce lieu va montrer
   static noms(D,qui=n=>n){return D?[...[...(D.gens||[]),...(D.betes||[])].flatMap(b=>[].concat(b.qui)).map(qui),...(D.vols||[]).map(v=>v.qui)]:[]}
   async poser(){const D=this.D,ep=this.ep,M=this.J.M,N=ep.nom;
-    for(const g of D.gens||[]){const p=g.trajet?g.trajet[Math.floor(Math.random()*g.trajet.length)]:g.ou,a=await M.acteur(N,this.qui(g.qui),p[0],p[1],{taille:g.taille||1});a.d=g;a.rythme=g.rythme;a.dir=a.vise=g.dir??0;if(g.geste){a.repos=g.geste;a.jouer(g.geste)}if(g.id)this.gens[g.id]=a;
+    for(const g of D.gens||[]){const p=g.trajet?g.trajet[Math.floor(Math.random()*g.trajet.length)]:g.ou,a=await M.acteur(N,this.qui(g.qui),p[0],p[1],{taille:g.taille||1});a.d=g;a.rythme=g.rythme;a.dir=a.vise=g.dir??0;if(g.geste){a.repos=g.geste;a.jouer(g.geste)}if(g.assis)a.asseoir(p[0],p[1],...g.assis);if(g.id)this.gens[g.id]=a;
       if(g.cache){a.visible=false}
       if(g.trajet){a.k=g.trajet.indexOf(p);a.sens=1;a.att=entre(0,2);a.patience=2;this.passants.push(a)}else{if(g.bloque!==false){a.bloc={on:!g.cache,r:[g.ou[0]-.24,g.ou[1]-.18,g.ou[0]+.24,g.ou[1]+.18]};ep.bloque.push(a.bloc)}a.prochain=entre(3,9);this.postes.push(a)}
       if(g.parle)this.libres.push({get x(){return a.x},get y(){return a.y},r:g.r||1.7,a,texte:g.action||'Parler',si:()=>a.visible&&!a.occupe,agir:()=>this.causer(a,g)})}
