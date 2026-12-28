@@ -1,13 +1,13 @@
 // Fabrique modeles/*.glb : robots et machines allégés, et la ville (Kenney) réduite à quatre rôles de couleur par sommet
 // (mur, détail, vitre, accent), que le jeu recolore selon l'heure du quartier.
-//   node atelier/modeles.mjs dossier_des_glb dossier_kenney_commercial dossier_kenney_industriel dossier_kenney_train
+//   node atelier/modeles.mjs dossier_des_glb dossier_kenney_commercial dossier_kenney_industriel dossier_kenney_train dossier_kenney_suburban dossier_kenney_routes
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { resample, prune, dedup, quantize, reorder, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
-const [, , GLB, COM, IND, TRAIN] = process.argv; await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const [, , GLB, COM, IND, TRAIN, SUB, ROUTES] = process.argv; await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const sortie = new URL('../modeles/', import.meta.url).pathname;
 async function ecrire(doc, nom, anime) {
@@ -18,7 +18,7 @@ async function ecrire(doc, nom, anime) {
 for (const [f, nom] of [['Mike', 'mike'], ['Leela', 'leela'], ['George', 'george'], ['Stan', 'stan'], ['crawler', 'rampant'], ['lobber', 'mortier'], ['blaster', 'tireur'], ['drone', 'drone'], ['roller', 'blinde']]) await ecrire(await io.read(`${GLB}/${f}.glb`), nom, true);
 
 // ── La ville ──
-const ville = new Document(), buf = ville.createBuffer(), scene = ville.createScene('ville'), mat = ville.createMaterial('ville');
+let ville, buf, scene, mat; const ouvrir = (n) => { ville = new Document(); buf = ville.createBuffer(); scene = ville.createScene(n); mat = ville.createMaterial(n); }; ouvrir('ville');
 const cartes = {}; const carte = async (d) => cartes[d] ??= await sharp(`${d}/Textures/colormap.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 /** rôle d'une couleur Kenney : [ombre du mur, vitre, accent] */
 function role(r, g, b) {
@@ -54,3 +54,12 @@ for (const l of 'abcdefghijklmn') await ajouter(COM, `low-detail-building-${l}`,
 for (const l of ['water-tower', 'chimney-large', 'detail-tank-large', 'shipping-container-a', 'windmill']) await ajouter(IND, l, l);
 await ajouter(TRAIN, 'train-tram-modern', 'tram');
 await ecrire(ville, 'ville', false);
+
+// ── Le quartier à rebâtir ──
+if (SUB) {
+  ouvrir('quartier'); for (const l of 'abcdefghikmoqst') await ajouter(SUB, `building-type-${l}`, `maison-${l}`);
+  for (const l of ['tree-large', 'tree-small', 'planter', 'fence-low']) await ajouter(SUB, l, l);
+  for (const l of ['light-curved', 'light-square', 'construction-barrier', 'construction-cone']) await ajouter(ROUTES, l, l);
+  for (const l of ['detail-parasol-a', 'detail-parasol-b']) await ajouter(COM, l, l); for (const l of ['shipping-container-b', 'shipping-container-c', 'solar-panel-landscape-group']) await ajouter(IND, l, l);
+  await ecrire(ville, 'quartier', false);
+}

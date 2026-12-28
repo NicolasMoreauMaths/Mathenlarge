@@ -107,7 +107,7 @@
                 'Images': [
                     ['Robots (recolorés)', 'Quaternius', '', 'https://opengameart.org/content/animated-mech-pack'],
                     ['Machines (recolorées)', 'Teh_Bucket', '', 'https://opengameart.org/content/robot-enemy-pack'],
-                    ['Ville, usines et tramway', 'Kenney'],
+                    ['Ville, maisons, usines et tramway', 'Kenney'],
                     PHOSPHOR
                 ],
                 'Musiques et sons': [

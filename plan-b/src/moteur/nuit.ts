@@ -1,4 +1,5 @@
 /** « Nuit blanche » : une suite de quartiers tirés au hasard, de plus en plus chargés. Entre deux, on choisit une amélioration. */
+import { decouper } from "./formes.ts";
 import { MODULES } from "./progres.ts";
 import { type Plan, monterPlan } from "./missions.ts";
 import { type Etat, type Machine, type Robot, ROBOTS, hasard } from "./regles.ts";
@@ -21,7 +22,7 @@ export function etage(n: Nuit): Etat {
   const h = { graine: n.graine * 7 + n.etage * 7919 }, r = 4, k = 2 * r + 1, g = Array.from({ length: k }, () => Array<string>(k).fill(".")); const al = (a: number): number => Math.floor(hasard(h) * a);
   const libre = (x: number, y: number): boolean => g[y]?.[x] === "."; [[4, 4], [3, 5], [5, 5]].forEach(([x, y], i) => { if (n.equipe[i]) g[y!]![x!] = String(i + 1); });
   const mettre = (c: string, nb: number, marge: number): void => { for (let i = 0, t = 0; i < nb && t < 300; t++) { const x = marge + al(k - 2 * marge), y = marge + al(k - 2 * marge); if (!libre(x, y)) continue; let autour = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (g[y + b]?.[x + a] === c) autour++; if (autour) continue; g[y]![x] = c; i++; } };
-  mettre("B", n.reseau, 1); mettre("O", 2 + al(2), 0); mettre("T", al(3), 0);
+  mettre("B", n.reseau, 1); mettre("O", 2 + al(2), 0); mettre("T", al(3), 0); decouper(g, al);
   const base: Machine[] = n.etage < 2 ? ["rampant", "mortier"] : n.etage < 4 ? ["rampant", "mortier", "tireur", "drone"] : ["mortier", "tireur", "drone", "blinde", "tireur"], tirer = (q: number): Machine[] => Array.from({ length: q }, () => base[al(base.length)]!);
   const tours = n.etage < 3 ? 3 : 4, nb = Math.min(4, 2 + Math.floor(n.etage / 3)), vagues = Array.from({ length: tours - 1 }, (_, i) => tirer(Math.min(3, 1 + Math.floor((n.etage + i) / 3))));
   const plan: Plan = { r, plan: g.map((l) => l.join("")), depart: tirer(nb), vagues, objectif: { sorte: "tenir", tours }, reseau: n.reseau, graine: (n.graine % 9973) + n.etage * 13 };

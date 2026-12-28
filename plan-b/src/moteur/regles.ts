@@ -16,12 +16,18 @@ export type Objectif =
   | { sorte: "vider"; tours: number }
   | { sorte: "cages"; tours: number; nombre: number }
   | { sorte: "tram"; tours: number }
-  | { sorte: "colosse"; tours: number };
+  | { sorte: "colosse"; tours: number }
+  /** Lire des images : le jeu règle l'action, l'élève dit où la machine arrive. */
+  | { sorte: "prevoir"; tours: number; nombre: number };
+/** Ce qu'une mission autorise : on découvre les axes, les sens et les rapports un par un. */
+export interface Permis { axes?: Axe[]; angles?: Angle[]; k?: number[] }
 export interface Etat {
   r: number; tour: number; graine: number; prochain: number; fini: "" | "gagne" | "perdu";
-  trous: P[]; cages: P[]; voie: P[]; effondre: P[][]; unites: Unite[]; emergences: Emergence[]; vagues: Machine[][];
+  /** Cases qui ne font pas partie du plateau : elles comptent comme le bord. */ vide?: P[]; trous: P[]; cages: P[]; voie: P[]; effondre: P[][]; unites: Unite[]; emergences: Emergence[]; vagues: Machine[][];
   reseau: number; reseauMax: number; objectif: Objectif; pris: number; justes: number; essais: number; elan: number; jauge: number;
   brouillard: boolean; modules: Partial<Record<Robot, string[]>>; fige: boolean;
+  /** Mission calme : les machines dorment. Chaque action compte pour un tour, et on marche autant qu'on veut. */
+  calme?: boolean; permis?: Permis;
 }
 export type Action =
   | { robot: "vecto"; cible: number; vers: P }
@@ -61,7 +67,8 @@ export const MACHINES: Record<Machine, { nom: string; pas: number; pv: number; v
 export function hasard(e: { graine: number }): number { e.graine = (e.graine + 0x6d2b79f5) | 0; let t = Math.imul(e.graine ^ (e.graine >>> 15), 1 | e.graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
 export const copie = (e: Etat): Etat => ({ ...e, trous: e.trous.slice(), unites: e.unites.map((u) => ({ ...u })), emergences: e.emergences.slice(), vagues: e.vagues.slice(), effondre: e.effondre.slice() });
-export const dedans = (e: { r: number }, a: P): boolean => Math.abs(a.x) <= e.r && Math.abs(a.y) <= e.r;
+const cadre = (e: { r: number }, a: P): boolean => Math.abs(a.x) <= e.r && Math.abs(a.y) <= e.r;
+export const dedans = (e: { r: number; vide?: P[] }, a: P): boolean => cadre(e, a) && !e.vide?.some((v) => v.x === a.x && v.y === a.y);
 export const unite = (e: Etat, id: number): Unite | undefined => e.unites.find((u) => u.id === id);
 export const sur = (e: Etat, a: P): Unite | undefined => e.unites.find((u) => u.x === a.x && u.y === a.y);
 export const estTrou = (e: Etat, a: P): boolean => e.trous.some((t) => egal(t, a));
@@ -98,7 +105,7 @@ export const casesRobot = (e: Etat, u: Unite): Map<string, P[]> => (u.bouge || u
 
 export function deplacer(e: Etat, id: number, vers: P): Ev[] {
   const u = unite(e, id)!; const c = casesRobot(e, u).get(cle(vers)); if (!c?.length) return [];
-  u.depart = { x: u.x, y: u.y }; u.x = vers.x; u.y = vers.y; u.bouge = true; return [{ t: "pas", id, chemin: c }];
+  u.depart = { x: u.x, y: u.y }; u.x = vers.x; u.y = vers.y; u.bouge = !e.calme; return [{ t: "pas", id, chemin: c }];
 }
 export function annulerPas(e: Etat, id: number): boolean {
   const u = unite(e, id); if (!u?.depart || u.agi || sur(e, u.depart) && !egal(u, u.depart)) return false;
@@ -117,7 +124,7 @@ export function transformation(e: Etat, a: Action): { f: (m: P) => P; lin: Lin; 
   }
 }
 export const imageDe = (e: Etat, a: Action): P | null => { const t = transformation(e, a); if (!t || !("cible" in a)) return null; const c = unite(e, a.cible); return c ? t.f(c) : null; };
-export const kPossibles = (e: Etat): number[] => (aModule(e, "zoom", "negatif") ? [2, 0.5, -1, -2, -0.5] : [2, 0.5]);
+export const kPossibles = (e: Etat): number[] => e.permis?.k ?? (aModule(e, "zoom", "negatif") ? [2, 0.5, -1, -2, -0.5] : [2, 0.5]);
 
 /** Machines qu'un robot peut viser depuis sa case. */
 export function ciblables(e: Etat, r: Robot): Unite[] {
@@ -127,7 +134,7 @@ export function ciblables(e: Etat, r: Robot): Unite[] {
 /** Cases où Vecto peut sauter. */
 export function sauts(e: Etat): P[] {
   const u = trouverRobot(e, "vecto"); if (!u) return []; const q = aModule(e, "vecto", "saut") ? 5 : 3, l: P[] = [];
-  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y), d = manhattan(a, u); if (d && d <= q && !sur(e, a) && !estTrou(e, a)) l.push(a); }
+  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y), d = manhattan(a, u); if (d && d <= q && dedans(e, a) && !sur(e, a) && !estTrou(e, a)) l.push(a); }
   return l;
 }
 export type Refus = "" | "agi" | "portee" | "lourd" | "entre" | "case";
@@ -136,6 +143,7 @@ export function possible(e: Etat, a: Action): Refus {
   if (a.robot === "compa" || a.robot === "rayo") return "";
   const c = unite(e, a.cible); if (!c || c.genre !== "machine") return "portee"; if (lourd(c)) return "lourd";
   if (manhattan(u, c) > portee(e, a.robot)) return "portee";
+  if (a.robot === "miro" && e.permis?.axes && !e.permis.axes.includes(a.axe) || a.robot === "pivo" && e.permis?.angles && !e.permis.angles.includes(a.angle)) return "case";
   if (a.robot === "vecto" && !sauts(e).some((s) => egal(s, a.vers))) return "case";
   if (a.robot === "zoom" && !entier(imageDe(e, a)!)) return "entre";
   return "";
@@ -154,6 +162,7 @@ function finir(e: Etat, ev: Ev[]): boolean {
   if (e.fini) return true;
   const o = e.objectif; let r: "" | "gagne" | "perdu" = "";
   if (e.reseau <= 0 || !robots(e).length) r = "perdu";
+  else if (o.sorte === "prevoir" && e.justes >= o.nombre) r = "gagne";
   else if (o.sorte === "cages" && e.pris >= o.nombre) r = "gagne";
   else if (o.sorte === "colosse" && !e.unites.some((u) => u.type === "colosse")) r = "gagne";
   else if ((o.sorte === "vider" || o.sorte === "tenir") && !machines(e).length && !e.emergences.length && !e.vagues.some((v) => v.length)) r = "gagne";
@@ -170,7 +179,7 @@ export function entrainees(e: Etat, a: Action): Unite[] {
 /** Joue l'action d'un robot. « juste » : l'élève a bien prévu (null : pas de prévision demandée). */
 export function agir(e: Etat, a: Action, juste: boolean | null = null): Ev[] {
   const u = trouverRobot(e, a.robot); if (!u || possible(e, a)) return []; const ev: Ev[] = [];
-  if (juste !== null) { e.essais++; if (juste) { e.justes++; if (e.elan < 2 && ++e.jauge >= 4) { e.jauge = 0; e.elan++; } } }
+  if (juste !== null) { e.essais++; if (juste) { e.justes++; if (e.elan < 2 && ++e.jauge >= 4) { e.jauge = 0; e.elan++; } } else e.jauge = 0; }
   u.agi = true; u.depart = null;
   if (a.robot === "compa") {
     ev.push({ t: "onde", id: u.id, r2: a.r2 }); const n = aModule(e, "compa", "force") ? 2 : 1, doux = aModule(e, "compa", "doux");
@@ -212,7 +221,7 @@ export function casesVisees(e: Etat, m: Unite): P[] {
   if (!m.att) return [];
   if (m.att.mode === "cases") return m.att.v.map((v) => plus(m, v)).filter((c) => entier(c) && dedans(e, c));
   const l: P[] = [];
-  for (const v of m.att.v) { const d = p(Math.sign(v.x), Math.sign(v.y)); for (let c = plus(m, d); dedans(e, c); c = plus(c, d)) { l.push(c); if (sur(e, c)) break; } }
+  for (const v of m.att.v) { const d = p(Math.sign(v.x), Math.sign(v.y)); for (let c = plus(m, d); cadre(e, c); c = plus(c, d)) { if (!dedans(e, c)) continue; l.push(c); if (sur(e, c)) break; } }
   return l;
 }
 export const force = (m: Unite): number => (m.att ? Math.floor(m.att.degats * m.echelle) : 0);
@@ -230,6 +239,11 @@ export function phaseAttaques(e: Etat, ev: Ev[] = []): boolean {
 /** Fin du tour du joueur : attaques, émergences, terrain, puis nouvelles intentions. */
 export function finirTour(e: Etat): Ev[] {
   const ev: Ev[] = []; if (e.fini) return ev;
+  if (e.calme) {
+    for (const u of e.unites) { u.bouge = false; u.agi = false; u.depart = null; u.echelle = 1; if (u.type === "blinde") u.bouclier = true; }
+    if (e.tour >= e.objectif.tours) { e.fini = "perdu"; ev.push({ t: "fin", resultat: "perdu" }); } else e.tour++;
+    return ev;
+  }
   if (phaseAttaques(e, ev)) return ev;
   for (const m of machines(e)) { m.att = null; m.echelle = 1; }
   const tram = e.unites.find((u) => u.genre === "tram");
@@ -302,8 +316,24 @@ export function planifier(e: Etat, ev: Ev[] = []): void {
     for (const c of casesVisees(e, m)) if (sur(e, c)) vises.add(cle(c));
   }
   const vague = e.vagues.shift() ?? []; const libres: { a: P; n: number }[] = [];
-  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y); if (!sur(e, a) && !estTrou(e, a) && !e.voie.some((v) => egal(v, a)) && !e.cages.some((v) => egal(v, a)) && !(e.effondre[0] ?? []).some((v) => egal(v, a))) libres.push({ a, n: hasard(e) + Math.max(Math.abs(x), Math.abs(y)) / e.r * .8 }); }
+  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y); if (dedans(e, a) && !sur(e, a) && !estTrou(e, a) && !e.voie.some((v) => egal(v, a)) && !e.cages.some((v) => egal(v, a)) && !(e.effondre[0] ?? []).some((v) => egal(v, a))) libres.push({ a, n: hasard(e) + Math.max(Math.abs(x), Math.abs(y)) / e.r * .8 }); }
   libres.sort((a, b) => b.n - a.n);
   for (const type of vague) { const l = libres.shift(); if (l) e.emergences.push({ ...l.a, type }); }
 }
 export { droite, fracEgal };
+/** Une action à lire (missions « prévoir ») : son image tombe sur une case libre, et n'est jamais la même que la dernière fois.
+ *  La machine change de place toute seule quand il faut une situation neuve (« ou »). */
+export function proposer(e: Etat, avant: string[] = []): { a: Action; ou: P | null } | null {
+  const u = robots(e)[0], m = machines(e)[0]; if (!u || !m) return null; const r = u.type as Robot; const chercher = (): { a: Action; c: string; n: number }[] => {
+    const l: { a: Action; c: string; n: number }[] = []; const essayer = (a: Action, c: string): void => { if (possible(e, a)) return; const i = imageDe(e, a)!; if (!entier(i) || !dedans(e, i) || egal(i, m) || estTrou(e, i)) return; const o = sur(e, i); if (o && !(o === u && r === "vecto")) return; if (r === "vecto" && "vers" in a && egal(i, a.vers)) return; l.push({ a, c, n: hasard(e) + (avant.includes(c) ? 1 : 0) + (avant.at(-1) === c ? 2 : 0) }); };
+    if (r === "vecto") for (const vers of sauts(e)) { const v = moins(vers, u); if (manhattan(vers, u) > 1) essayer({ robot: r, cible: m.id, vers }, cle(v)); }
+    if (r === "miro") for (const axe of e.permis?.axes ?? (["v", "h", "d", "a"] as const)) essayer({ robot: r, cible: m.id, axe }, axe);
+    if (r === "pivo") for (const angle of e.permis?.angles ?? ([90, -90, 180] as const)) essayer({ robot: r, cible: m.id, angle }, String(angle));
+    if (r === "zoom") for (const k of kPossibles(e)) essayer({ robot: r, cible: m.id, k }, String(k));
+    return l.sort((a, b) => a.n - b.n);
+  };
+  const choisir = (x: { a: Action; c: string }, ou: P | null): { a: Action; ou: P | null } => { avant.push(x.c); return { a: x.a, ou }; };
+  if (r === "vecto" || !avant.length) { const l = chercher(); if (l[0]) return choisir(l[0], null); }
+  const de = p(m.x, m.y); for (let i = 0; i < 80; i++) { m.x = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; m.y = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; if (!dedans(e, m) || estTrou(e, m) || e.unites.some((x) => x !== m && egal(x, m)) || egal(m, de) || r !== "zoom" && manhattan(m, u) < 2) continue; const l = chercher(); if (l[0] && l[0].n < 2.2) return choisir(l[0], p(m.x, m.y)); }
+  m.x = de.x; m.y = de.y; const l = chercher(); return l[0] ? choisir(l[0], null) : null;
+}
