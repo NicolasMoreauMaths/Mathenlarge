@@ -73,6 +73,7 @@ var COQUILLE = {
   '</details>',
   '',
   '<nav class="suivi" aria-label="Progression">',
+  '  <a class="suivi-retour" href="index.html" aria-label="Retour à Mathenlarge" title="Retour à Mathenlarge">←</a>',
   '  <div class="suivi-barre" aria-hidden="true"><i id="suiviBarre"></i></div>',
   '  <span class="suivi-nb" id="suiviNb"></span>',
   '  <div class="suivi-ex" id="suiviEx"></div>',
