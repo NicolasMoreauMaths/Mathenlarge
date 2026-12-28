@@ -1,5 +1,5 @@
 // joue tout le début : radio, Lubin, règle, duel (au hasard d'abord, puis juste), établi, cachette, code
-import fs from 'fs';const D=JSON.parse(fs.readFileSync('/atelier/essai5/contenu/repartie.json'));
+import fs from 'fs';const D=JSON.parse(fs.readFileSync(new URL('../../contenu/repartie.json',import.meta.url)));
 export default async({p,photo,dodo,passer,err,ecran})=>{await p.evaluate(()=>{localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}')});await p.reload();await p.waitForSelector('body.pret');await p.click('#titre .actions button >> nth=0');let vu={},t0=Date.now(),derniers=[];
 const une=async(k,ms=0)=>{if(vu[k])return;vu[k]=1;if(ms)await dodo(ms);await photo(k)};
 for(;Date.now()-t0<88000;){const e=await p.evaluate(()=>{const q=s=>document.querySelector(s);return{d:!q('#dialogue').hidden&&q('#dialogue').className,pan:!q('#panneau').hidden,cad:!!q('.cadenas'),rep:!q('#repartie').hidden,ici:jeu.M.ici,libre:jeu.libre,act:!q('#action').hidden&&q('#action').textContent.trim(),dit:q('#dialogue p').textContent,bouts:[...document.querySelectorAll('.bout:not(:disabled)')].map(b=>b.textContent),reps:[...document.querySelectorAll('.repliques button:not(:disabled)')].map(b=>b.textContent),but:document.querySelector('#objectif span')?.textContent,double:!!jeu.M.double}});

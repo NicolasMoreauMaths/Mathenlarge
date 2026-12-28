@@ -1,6 +1,6 @@
 # Chaque cour de Flocon a-t-elle bien sa solution, et pas de raccourci sous la limite ?
 import json,itertools
-D=json.load(open('/atelier/essai5/contenu/chapitre4.json'))['flocon'];DX=[0,1,0,-1];DY=[1,0,-1,0]
+D=json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'../contenu/chapitre4.json')))['flocon'];DX=[0,1,0,-1];DY=[1,0,-1,0]
 def joue(P,C):
     L=C['plan'][::-1];st={};mur=set()
     for j,l in enumerate(L):

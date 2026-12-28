@@ -12,7 +12,10 @@ export const crans=(G,moins='Un cran de moins',plus='Un cran de plus')=>{const e
 export const fr=n=>(''+n).replace('.',',');
 // Un tirage parmi les cas, jamais le même deux fois de suite.
 export const tirer=(L,av)=>{let i;do i=Math.floor(Math.random()*L.length);while(i===av&&L.length>1);return i};
-// Deux pavés côte à côte (minutes et secondes, deux angles) : le clavier écrit dans celui que l'on a touché en dernier.
-export function deux([ua,la='',ma=2],[ub,lb='',mb=2],change=()=>{}){const a=pave({max:ma,unite:ua}),b=pave({max:mb,unite:ub}),e=el('<div class="deux7"></div>');for(const[p,l]of[[a,la],[b,lb]]){p.e.classList.add('petit7');if(l)p.e.prepend(el(`<small>${l}</small>`));e.append(p.e)}
-  let fige=false;const viser=p=>{if(fige)return;a.e.classList.toggle('actif',p===a);b.e.classList.toggle('actif',p===b);a.bloquer(p!==a);b.bloquer(p!==b)};a.e.addEventListener('pointerdown',()=>viser(a),true);b.e.addEventListener('pointerdown',()=>viser(b),true);viser(a);a.change=b.change=()=>change(a.v,b.v);
-  return{e,a,b,pret:()=>a.v!=null&&b.v!=null,poser(x,y){viser(a);a.poser(x);viser(b);b.poser(y);change(a.v,b.v)},bloquer(){fige=true;a.bloquer(true);b.bloquer(true);a.e.classList.remove('actif');b.e.classList.remove('actif')}}}
+// Deux cases à remplir (minutes et secondes, deux angles) et un seul pavé, dessous. On touche une case pour y écrire ; quand la première est pleine, on passe à l'autre.
+export function deux([ua,la='',ma=2],[ub,lb='',mb=2],change=()=>{}){const e=el('<div class="deux7"><div class="cases7"></div></div>'),p=pave({max:Math.max(ma,mb)}),C=[[ua,la,ma],[ub,lb,mb]].map(([unite,nom,max])=>{const b=el(`<button class="case7">${nom?`<small>${nom}</small>`:''}<output></output></button>`);e.firstChild.append(b);return{b,unite,max,v:null}});e.append(p.e);let i=0,fige=false,muet=false;
+  const voir=()=>C.forEach((c,k)=>{c.b.classList.toggle('la7',k==i&&!fige);c.b.classList.toggle('attend7',k!=i&&c.v==null&&C[i].v!=null&&!fige);c.b.lastChild.innerHTML=`${c.v??'<i></i>'} <small>${c.unite}</small>`});
+  const viser=k=>{if(fige)return;i=k;muet=true;C[k].v==null?p.vider():p.poser(C[k].v);muet=false;voir()};C.forEach((c,k)=>c.b.onclick=()=>{Sons.bruit('clic',.25,1.2);viser(k)});
+  p.change=v=>{if(muet)return;C[i].v=v;voir();change(C[0].v,C[1].v);if(v!=null&&(''+v).length>=C[i].max&&C[1-i].v==null)viser(1-i)};viser(0);
+  const touche=ev=>{if(!document.contains(e))return removeEventListener('keydown',touche);if(ev.key=='Tab'||ev.key=='ArrowRight'||ev.key=='ArrowLeft'){ev.preventDefault();viser(1-i)}};addEventListener('keydown',touche);
+  return{e,a:C[0],b:C[1],pret:()=>C.every(c=>c.v!=null),poser(x,y){C[0].v=x;C[1].v=y;viser(1);change(x,y)},bloquer(){fige=true;p.bloquer(true);voir()}}}

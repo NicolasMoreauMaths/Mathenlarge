@@ -119,7 +119,7 @@ D["plaque"]={"titre":"La serrure de verre","niveaux":[
 # 7. le duel : huit mensonges de Midi, huit calculs déjà croisés. Les variantes sont vérifiées par verifier_ch8.py.
 def V(*L_):return[dict(v) for v in L_]
 D["duel"]={"reglages":{"ou":[0,13.2],"but":6,"elan":3,"vise":.9,"sans_chrono":99,"sommeil":[[4,"−1",{"r":3}],[6,"−1",{"r":5}],[10,"−1",{"r":9}]]},
- "adversaire":{"nom":"Midi","visage":"midi","poses":{"fier":"calme"}},"moi":{"nom":"Naël","visage":"nael","poses":{"calme":"calme","fiere":"fier","touchee":"inquiet"}},
+ "adversaire":{"nom":"Midi","visage":"midi","poses":{"fier":"calme"}},"moi":{"nom":"Naël","visage":"nael","retourne":True,"poses":{"calme":"calme","fiere":"fier","touchee":"inquiet"}},
  "silence":["Tu ne dis rien. C'est bien. Le silence aide à dormir.","Prends ton temps. Moi, j'ai toute la nuit."],"pique":["Ne crie pas, Naël. Les gens dorment.","Tu parles comme elle, à la fin."],"elan":"Trois réponses justes de suite : Midi cherche ses mots.","perdu":["Tu vois bien. Tout va bien. Rentre te coucher.","Non. Je recommence. Il se trompe, et je peux le montrer."],"perdu_pose":"inquiet",
  "phrases":[
   {"id":"lampes","premiere":1,"variantes":V({"a":4,"b":2,"c":5,"v":22,"f":30,"w":11},{"a":3,"b":4,"c":6,"v":22,"f":42,"w":13},{"a":5,"b":3,"c":4,"v":23,"f":32,"w":12}),

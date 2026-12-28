@@ -2,7 +2,7 @@
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';
 import {barriere} from './barriere.js';import {bataille} from './bataille.js';import {foire} from './foire.js';import {duel} from './repartie.js';import {dormeur} from './dormeur.js';import {flocon} from './flocon.js';import {couverture} from './couverture.js';import {rythme} from './rythme.js';import {filature} from './filature.js';import {porte} from './porte.js';import {cachette} from './cachette.js';import {voyageCimes} from './voyage_cimes.js';
 export async function chapitre4(J,C1){
-const{M,S,aller,choisir}=J,C=await J.lire('chapitre4'),O=C.objectifs,L=C.lieux,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.sauter?attendre(60).then(()=>0):f(...a),note=k=>UI.note(...C.notes[k],6500);
+const{M,S,aller,choisir}=J,C=await J.lire('chapitre4'),O=C.objectifs,L=C.lieux,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,0):window.jeu?.sauter?attendre(60).then(()=>0):f(...a),note=k=>UI.note(...C.notes[k],6500);
 const tours={},avant=J.causer;J.causer=async(k,a)=>{const Q=S.chapitre==4&&C.causeries[k];if(!Q)return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%Q.length;await UI.scene(Q[i])};
 const placer=(a,[x,y],dir)=>{a.route=null;a.poser(x,y);a.px=x;a.py=y;if(dir!=null)a.dir=a.vise=dir},pas=(a,p,v=2.6,g)=>M.marcher(a,a.ep.chemin([a.x,a.y],p),v,g);
 J.reveilles??=[];

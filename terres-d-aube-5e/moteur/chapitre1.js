@@ -20,7 +20,7 @@ J.crochets.m_celeste=async e=>{e.radio=await e.objet('images/objets/radio_table.
 J.crochets.aurore=async e=>{e.poules=[];const rentrees=!!S.fete?.oeufs;for(const[i,p]of C.poules.depart.entries()){const a=await M.acteur('aurore','poule',...(rentrees?[-10.6+i*1.1,-11.6-i%2]:p),{taille:1});a.att=1+i*.6;a.dir=a.vise=i*2;a.d=rentrees?enclos():{ou:p,rayon:1.6,gestes:['Picore'],repos:3,vitesse:.7};a.rentree=rentrees;e.poules.push(a);e.vie.betes.push(a)}};
 const enclos=()=>{const Z=C.poules.enclos;return{ou:[(Z[0]+Z[2])/2,(Z[1]+Z[3])/2],zone:Z,rayon:2,gestes:['Picore'],repos:4,vitesse:.6}};
 // (essais automatiques : window.jeu.sauter saute les mini-jeux)
-const mini=(f,...a)=>window.jeu?.sauter?attendre(60).then(()=>true):f(...a);
+const mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,true):window.jeu?.sauter?attendre(60).then(()=>true):f(...a);
 // --- la liste des choses à trouver ---
 const liste=(L,F)=>carnet(L.map(([k,t])=>[t,!!F[k]]));
 const gagne=(im,t,x)=>{bruit('juste',.6);UI.note(im,t,x)};

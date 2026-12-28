@@ -7,7 +7,7 @@ import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';impo
 const PI=Math.PI,mille=n=>n.toLocaleString('fr-FR');
 export async function luge(J,e,V,D){const M=J.M,P=e.P,k=P.k,MES=await J.lire('voyages/cimes_objets'),tF=await T.Assets.load('images/effets/fumee.webp');
   const axe=y=>{const q=Math.max(0,Math.min(V.axe.length-1.001,V.nord-y)),i=Math.floor(q),f=q-i;return V.axe[i][1]+(V.axe[i+1][1]-V.axe[i][1])*f},C=V.couloirs,BORD=V.demi-.7;
-  const img={0:await chose(e,'luge_0',MES.luge_0),g:await chose(e,'luge_g',MES.luge_g),d:await chose(e,'luge_d',MES.luge_d)};
+  const img=await chose(e,'luge_0',MES.luge_0);
   const R={x:axe(V.depart),y:V.depart,v:0,vx:0,t:0,neige:0,rates:0,actif:false,passagers:[],troncon:0,rang:0,toile:false,auto:null,e,tirage:[0,0,0]};
   // ---- les portes : trois par rangée, leur numéro sur la planche ----
   const portes=[];for(const[t,L]of V.rangs.entries())for(const[r,y]of L.entries())for(const[c,dx]of C.entries()){const x=axe(y)+dx,o=await e.objet('images/objets/porte.webp',x,y,MES.porte.haut,{pied:MES.porte.pied});const et=UI.etiquette('<b></b>',()=>[x,y,1.52],'num_planche4');et.voir=false;portes.push({t,r,c,x,y,o,et})}
@@ -26,11 +26,16 @@ export async function luge(J,e,V,D){const M=J.M,P=e.P,k=P.k,MES=await J.lire('vo
   const gicler=(x,y,vx,vy,r,a,vie)=>{const b=bouffees.find(q=>q.t>=q.vie);if(b)Object.assign(b,{t:0,vie,x,y,z:.1,vx,vy,r,a})};
   const neige=dt=>{for(const b of bouffees){if(b.t>=b.vie){b.s.visible=false;continue}b.t+=dt;const f=b.t/b.vie;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=dt*(1.1-f*1.6);b.s.visible=true;b.s.zIndex=100+(P.K.nord-b.y)*10-.4;b.s.position.set(P.X(b.x),P.Y(b.y,Math.max(0,b.z)));b.s.width=b.s.height=b.r*k*(1+f*1.6);b.s.alpha=b.a*(1-f)}};
   // ---- le dessin ----
-  const dessiner=()=>{const q=R.vx>.7?'d':R.vx<-.7?'g':'0';for(const n in img){img[n].m.visible=n==q;if(n==q)img[n].poser(R.x,R.y,.02)}const zi=img[q].m.zIndex;
-    for(const p of R.passagers){const a=p.a;a.poser(R.x+(p.dx||0)+R.vx*.04*p.dy,R.y+p.dy,p.dz);a.px=a.x;a.py=a.y;a.sol=p.dz;a.dir=a.vise=0}img[q].m.zIndex=zi-9;if(R.suit){R.suit.x=axe(R.y-3)*.55+R.x*.45;R.suit.y=R.y-3.4}};
+  // Une seule image, qui tourne en douceur autour du siège : la luge et ses passagers penchent ensemble, et tremblent un peu avec la vitesse.
+  // cap : l'angle de la luge ; il suit la vitesse de côté avec un peu de retard. penche : le corps se couche vers l'intérieur du virage.
+  const tourner=(m,d,X,Y)=>{const c=Math.cos(d),n=Math.sin(d),b=-P.s*n,g=n/P.s;m.setFromMatrix(new m.localTransform.constructor(c,b,g,c,X-c*X-g*Y,Y-b*X-c*Y))};
+  const pencher=(a,t)=>{const m=a.m;if(!m||m.destroyed)return;const X=P.X(a.x),Y=P.Y(a.y,a.z);m.pivot.set(X,Y);m.position.set(X,Y);m.rotation=t},droit=a=>{const m=a?.m;if(m&&!m.destroyed){m.pivot.set(0,0);m.position.set(0,0);m.rotation=0}};
+  R.cap=R.penche=R.saut=0;const dessiner=(dt=0)=>{const k1=Math.min(1,dt*7),k2=Math.min(1,dt*4.5);R.cap+=(Math.atan2(R.vx,Math.max(2.4,R.v))*.62-R.cap)*k1;R.penche+=(R.vx*.05-R.penche)*k2;
+    const f=Math.min(1,R.v/5),saut=f*(.022*Math.sin(R.t*17)+.016*Math.sin(R.t*29+1)),z=.02+Math.max(0,saut);img.poser(R.x,R.y,z);tourner(img.m,-R.cap,P.X(R.x),P.Y(R.y,z));const zi=img.m.zIndex,c=Math.cos(R.cap),n=Math.sin(R.cap);
+    R.passagers.forEach((p,i)=>{const a=p.a,dx=p.dx||0;a.poser(R.x+dx*c-p.dy*n,R.y+p.dy*c+dx*n,p.dz+saut*(1.3+i*.3));a.px=a.x;a.py=a.y;a.sol=p.dz;a.dir=a.vise=0;pencher(a,R.penche*(1+i*.25)+f*.018*Math.sin(R.t*13+i*1.7))});img.m.zIndex=zi-9;if(R.suit){R.suit.x=axe(R.y-3)*.55+R.x*.45;R.suit.y=R.y-3.4}};
   // ---- le mouvement ----
   let dir=null,vise=null; // la direction (clavier, manette), ou le point du monde que le pointeur tient
-  R.maj=dt=>{R.t+=dt;if(window.jeu?.presse)dt*=3;neige(dt);if(tdit>0){tdit-=dt;if(tdit<=0)dit.classList.remove('vu')}if(!R.actif){dessiner();return}
+  R.maj=dt=>{R.t+=dt;if(window.jeu?.presse)dt*=3;neige(dt);if(tdit>0){tdit-=dt;if(tdit<=0)dit.classList.remove('vu')}if(!R.actif){dessiner(dt);return}
     const T_=R.troncon,ys=V.rangs[T_],fin=T_<2?V.replats[T_+1]:V.fin,qn=R.rangs[R.rang];let cx=0,serre=main.b||main.c;
     if(R.auto){const but=qn?axe(ys[R.rang])+C[R.auto=='neige'||R.auto=='rate'&&!R.rates?(qn.bon+1)%3:qn.bon]:axe(R.y-2);cx=Math.max(-1,Math.min(1,(but-R.x)*1.6));serre=qn&&Math.abs(but-R.x)>.9&&R.y-ys[R.rang]<2.6}
     else if(dir){cx=dir[0]*(dir[2]??1);if(dir[1]>.55&&Math.abs(dir[0])<.7)serre=true}else if(vise){cx=Math.max(-1,Math.min(1,(vise[0]-R.x)*.9));if(vise[1]>R.y+1.4)serre=true}
@@ -45,15 +50,15 @@ export async function luge(J,e,V,D){const M=J.M,P=e.P,k=P.k,MES=await J.lire('vo
       else{R.neige++;R.rates++;R.enfonce=1.3;Sons.bruit('rate',.5);Sons.bruit('pas',.5,.5);dire(D.mauvaise+pourquoi(qn.n[c],qn),'faux4',4.2);for(let n=0;n<12;n++)gicler(R.x+(Math.random()-.5)*1.4,R.y-.4,(Math.random()-.5)*4,-1-Math.random()*2,1+Math.random(),.6,1)}
       R.rang++;afficher();if(R.neige>=3&&R.fini){const f=R.fini;R.fini=null;R.actif=false;R.v=0;R.vx=0;f({ok:false})}}
     if(R.fini&&R.rang>=4&&reste<.12){const f=R.fini;R.fini=null;R.actif=false;R.v=0;R.vx=0;R.y=fin;f({ok:true})}
-    dessiner()};
+    dessiner(dt)};
   // ---- ce que l'on demande à la luge ----
   R.poser=(y,x=axe(y))=>{R.y=y;R.x=x;R.v=R.vx=0;dessiner()};
   R.asseoir=(a,dy,dz=.3,geste,dx=0)=>{R.passagers=R.passagers.filter(p=>p.a!==a);R.passagers.push({a,dy,dz,dx});a.route=null;a.occupe=true;if(geste)a.jouer(geste);dessiner()};
-  R.lever=(a,vers)=>{R.passagers=R.passagers.filter(p=>p.a!==a);a.poser(vers[0],vers[1],0);a.px=a.x;a.py=a.y;a.sol=0;a.occupe=false;a.jouer(a.repos||'Idle')};
+  R.lever=(a,vers)=>{R.passagers=R.passagers.filter(p=>p.a!==a);droit(a);a.poser(vers[0],vers[1],0);a.px=a.x;a.py=a.y;a.sol=0;a.occupe=false;a.jouer(a.repos||'Idle')};
   // on descend le tronçon t : rend { ok } (faux : trois mauvaises portes)
   R.descendre=(t,{toile=false,suit=null}={})=>new Promise(fini=>{Object.assign(R,{troncon:t,rang:0,neige:0,toile,suit,fini,actif:true,enfonce:0});if(R.pret!==t)tirer(t);R.pret=null;afficher();hud.hidden=false;main.b=main.c=false;J.pilote=(dt,d,s)=>{dir=d;vise=s};dessiner()});
   // on montre les numéros du tronçon avant de partir ; la descente qui suit garde ceux-là
   R.apercu=t=>{if(R.pret===t)return;R.troncon=t;R.rang=0;R.neige=0;tirer(t);R.pret=t;afficher()};
   R.lacher=()=>{J.pilote=null;R.actif=false;hud.hidden=true;dir=vise=null};
-  R.retirer=()=>{if(R.mort)return;R.mort=true;e.maj_=e.maj_.filter(f=>f!==R.maj);for(const[o,n,f]of H)o.removeEventListener(n,f);hud.remove();if(J.pilote)J.pilote=null;for(const n in img){const s=img[n].m.shader;img[n].m.destroy();s?.destroy()}for(const p of portes)p.et.retirer();for(const b of bouffees)b.s.destroy();if(window.jeu)delete window.jeu.luge};
+  R.retirer=()=>{if(R.mort)return;R.mort=true;e.maj_=e.maj_.filter(f=>f!==R.maj);for(const[o,n,f]of H)o.removeEventListener(n,f);hud.remove();if(J.pilote)J.pilote=null;for(const p of R.passagers)droit(p.a);{const s=img.m.shader;img.m.destroy();s?.destroy()}for(const p of portes)p.et.retirer();for(const b of bouffees)b.s.destroy();if(window.jeu)delete window.jeu.luge};
   e.maj_.push(R.maj);dessiner();if(window.jeu)window.jeu.luge=R;return R}

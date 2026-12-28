@@ -1,6 +1,6 @@
 // Les vannes de la serre : un thermomètre, une roue. Trouver un changement, remonter le temps, retrouver un nombre effacé. contenu/chapitre3.json, « vannes ».
 import {$,el,UI,attendre,ico,typo,relatif as R} from './interface.js';import {Sons} from './sons.js';import {roue} from './roue.js';
-const P=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MAX=20,degre=n=>n<0?'−'+-n:''+n,B=n=>`(${R(n)})`;
+const P=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),MAX=25,degre=n=>n<0?'−'+-n:''+n,B=n=>`(${R(n)})`;
 export function tirer(E,avant){for(;;){let t;
   if(E.genre=='ecart'){const a=P(-14,-3),b=P(2,11);t=Math.random()<.65?{a,b}:{a:-P(2,5),b:-P(9,15)};t.r=t.b-t.a}
   else if(E.genre=='avant'){const r=P(-12,12),p=P(-11,11),q=P(-11,11),b=r+p+q;if(!r||p*q>=0||Math.abs(p)<3||Math.abs(q)<3||Math.abs(p+q)<2||Math.abs(b)>15||Math.abs(r+p)>18||r*b>0&&Math.random()<.6)continue;t={r,p,q,b}}

@@ -2,7 +2,7 @@
 // la partie complète, d'une traite : de « Commencer » à la carte de fin du chapitre 8, dans UNE seule partie gardée.
 // Les épreuves sont sautées (chaque chapitre a ses propres robots pour elles) ; les choix suivent PLAN (0 = première réponse partout, 1 = la deuxième) ;
 // RECHARGE=3,6,8 : au début de ces chapitres, la page est rechargée et la partie reprise par « Reprendre ». DUREE en secondes.
-import fs from 'fs';const DU=JSON.parse(fs.readFileSync('/atelier/essai5/contenu/chapitre8.json')).duel;
+import fs from 'fs';const DU=JSON.parse(fs.readFileSync(new URL('../../contenu/chapitre8.json',import.meta.url))).duel;
 export default async({p,photo,dodo,err})=>{const FIN='jamais',RATER=false,PLAN=+(process.env.PLAN||0),RECH=(process.env.RECHARGE||'3,6,8').split(',').map(Number),faits=new Set();
 const regler=()=>p.evaluate(()=>{localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}');jeu.sauter=true;jeu.presse=1});
 const bouton=t=>p.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim().startsWith(t));b?.click();return!!b},t);

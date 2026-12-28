@@ -9,7 +9,7 @@ export default async({p,photo,dodo})=>{const[l,x,y]=Z[EP];
   const s=await p.evaluate(async()=>{const q=s=>document.querySelector('#outil '+s),w=window.w5??={},E=window.jeu.epreuve?.(),go=q('.go');const rate=k=>{const d=k in w;w[k]=1;return!d};
    if(E?.genre=='reflet'){const b=E.B[0];if(b)E.viser(b.x,b.y);return''}
    const b=[...document.querySelectorAll('#outil .rangee .gros:not(.go)')].find(b=>b.offsetParent&&!b.disabled);if(b){const t=b.textContent;b.click();return'bouton '+t}
-   if(!E)return'';const tx=(q('.texte')?.textContent||'').replace(/[\d,]+/g,'#').slice(0,46);
+   if(!E)return'';const tx=(q('.texte')?.textContent||'').replace(/[\d,]+/g,'#').slice(0,46);if(E.resoudre){const mal=rate(E.genre+(tx||''))&&E.rater;await(mal?E.rater():E.resoudre());return E.genre+(mal?' faux':' juste')}
    if(E.genre=='pave'){if(!E.v.e.isConnected)return'';const mal=rate('p'+tx);E.v.poser(mal?E.r+3:E.r);if(go.disabled||go.hidden)return'';go.click();return'pavé '+(mal?'faux ':'juste ')+E.r}
    if(E.genre=='melange'){if(!q('.verse5')||q('.verse5').classList.contains('fige')||go.hidden)return'';const mal=rate('m'+tx);E.but.forEach((v,k)=>E.mettre(k,mal&&k==1?v+4:v));if(go.disabled)return'';go.click();return'mélange '+(mal?'faux':'juste')}
    if(E.genre=='repere'){if(go.hidden||go.disabled)return'';const mal=rate('r'+tx);E.mR(mal?Math.max(.5,E.r-1):E.r);await new Promise(r=>setTimeout(r,250));go.click();return'repère '+(mal?'faux':'juste')}
