@@ -50,6 +50,16 @@ function images(content: Content): string[] {
 /** Gardés dès la première visite. La musique (lourde) l'est à la première écoute, station par station. */
 const kept = () => ["images/objets", "images/salle", "images/deco", "images/gens", "images/cadres", "sons/bruits"].flatMap((d) => readdirSync(join(GAME, d)).filter((f) => /\.(webp|mp3)$/.test(f)).sort().map((f) => `${d}/${f}`));
 
+/** Les cadres du menu, mis dans la page : sans cela, le texte s'affiche un instant sans ses cartes ni ses boutons. Écrits une seule fois, relus par des variables. */
+const FRAMES = ["carte", "vert", "cuivre", "creme", "bois"];
+function withFrames(css: string): string {
+  const vars = FRAMES.map((n) => `--cadre-${n}:url(data:image/webp;base64,${readFileSync(join(GAME, "images", "cadres", `${n}.webp`)).toString("base64")})`).join(";");
+  return `:root{${vars}}` + css.replace(/url\("?images\/cadres\/(\w+)\.webp"?\)/g, (all, n: string) => (FRAMES.includes(n) ? `var(--cadre-${n})` : all));
+}
+/** Les dessins du menu et le fond de la salle : demandés dès le début de la page, avant que le jeu soit lu */
+const FIRST = ["objets/logo", "objets/espresso", "objets/ev-cafe_plus_cher", "objets/attente", "objets/am-grande_salle", "salle/fond", "salle/quartier"];
+const preload = () => FIRST.map((n) => `<link rel="preload" as="image" href="images/${n}.webp">`).join("\n");
+
 /** Fabrique les trois fichiers, sans les écrire ; lève une erreur lisible si une donnée ou une image manque */
 export async function buildGame(): Promise<Record<string, string>> {
   const { content, problems } = validateContent(loadContent());
@@ -63,7 +73,7 @@ export async function buildGame(): Promise<Record<string, string>> {
   const html = readFileSync(join(UI, "page.html"), "utf8")
     .replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Page construite : ne pas la modifier ici. Les sources sont dans espresso-et-equations/src (voir LISEZMOI.md). -->")
     .replace("/*__ORIENTATION__*/", () => readFileSync(join(SITE, "orientation.js"), "utf8").trim())
-    .replace("/*__CSS__*/", () => css.outputFiles![0]!.text).replace("/*__JS__*/", () => js.outputFiles![0]!.text.replace(/<\/script/gi, "<\\/script"));
+    .replace("/*__CSS__*/", () => withFrames(css.outputFiles![0]!.text)).replace("<!--__PRELOAD__-->", preload).replace("/*__JS__*/", () => js.outputFiles![0]!.text.replace(/<\/script/gi, "<\\/script"));
   const files = kept(), hash = createHash("sha1").update(html); for (const f of files) hash.update(f).update(readFileSync(join(GAME, f)));
   return {
     "index.html": html,
