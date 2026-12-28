@@ -22,9 +22,15 @@ troisième, il s'effondre et la manche est à refaire. Les étages perdus manque
 (un robot rejoue) ; une fausse vide la jauge, et le robot explique l'erreur.
 
 **La ville** (`src/ui/carte.ts` la dessine, `src/ui/cite.ts` la fait jouer, `src/moteur/ville.ts` et `gazette.ts` portent les
-règles) est l'accueil : six quartiers visibles d'un coup, effacés au départ. Chaque mission relève un bâtiment ; les
+règles) est l'accueil. Au début, on n'en voit qu'un bout ; les six quartiers n'apparaissent qu'une fois la place libérée. Chaque mission relève un bâtiment ; les
 missions de l'histoire ont un ordre imposé, les autres se choisissent en touchant un chantier. Les habitants arrivent,
 demandent une maison puis un projet (deux petites situations de géométrie) : une erreur coûte des briques et se voit.
+
+**Une quête, une nouveauté à la fois** : la ville n'affiche qu'une carte de quête (`APPEL` dans `gazette.ts`) avec un gros
+bouton. Habitants, briques, projets, choix des chantiers, carte, garage, coup du jour et Nuit blanche arrivent dans l'ordre de
+`NOUVEAUTES` (`progres.ts`), jamais deux sans une mission gagnée entre elles : on l'annonce, on l'essaie, puis elle reste. Avant,
+ni bouton, ni compteur, ni ligne de menu. Un robot ne se voit nulle part avant sa leçon (`ARRIVEE`). Une partie plus ancienne
+propose de repartir du début ou de garder la ville.
 
 **Habitants et objets** : `modeles/habitants.glb` est fabriqué par `atelier/habitants.mjs` à partir de kits Kenney. Chaque
 sommet y porte son os, et `src/ui/foule.ts` anime toute la foule sur la carte graphique. `atelier/portraits.mjs`

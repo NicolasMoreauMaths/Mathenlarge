@@ -1,3 +1,4 @@
+import type { Robot } from "./regles.ts";
 /** Ce que raconte la ville quand un bâtiment revient : une ligne par chantier. */
 export const GAZETTE: Record<string, string> = {
   m1: "Le café est debout. Tout ce bleu autour, c'est ce que Plan A a **effacé**. On va le reconstruire, bâtiment par bâtiment.",
@@ -53,4 +54,35 @@ export const GAZETTE: Record<string, string> = {
   "5-5": "La salle de sport est ouverte. Les robots soulèvent, les gens regardent.",
   "5-6": "L'hôpital est debout. Au premier étage, on répare aussi les robots.",
   "5-7": "La tour B se dresse à côté de la Tour A. Elles penchent un peu l'une vers l'autre.",
+};
+
+/** Avant une mission de l'histoire : qui appelle, ce qui l'attend de neuf, et pourquoi y aller. */
+export interface Appel { qui: Robot; neuf?: string; t: string }
+export const APPEL: Record<string, Appel> = {
+  m2: { qui: "miro", t: "À côté du café, il y avait la **bibliothèque**. Des machines tournent encore autour. On y va ?" },
+  "1-3": { qui: "miro", neuf: "À toi le miroir", t: "La **pharmacie**, maintenant. Cette fois, c'est toi qui places mon miroir." },
+  m4: { qui: "miro", neuf: "Nouveau : le combat", t: "Plan A a repéré l'**école**. Ses machines vont attaquer. On les devance ?" },
+  m6: { qui: "miro", t: "Deux machines rôdent près de la **fourrière**. Celles-là, je les voudrais entières." },
+  m7: { qui: "miro", neuf: "Dernière mission de la place", t: "Il reste le **grand hôtel**. Plan A va tout faire pour nous arrêter. Après ça, la place est libre." },
+  "1-1": { qui: "miro", neuf: "Nouveau robot", t: "Il y a de l'eau partout, ici. Je ne sais pas où poser mon miroir. Mais je connais quelqu'un." },
+  v3: { qui: "vecto", neuf: "À toi le saut", t: "L'**auberge** est juste là ! Cette fois, c'est toi qui choisis où je saute." },
+  m3: { qui: "vecto", neuf: "Nouveau : jouer à deux", t: "Le **marché couvert** est trop loin pour un seul robot. Mais à deux…" },
+  "1-5": { qui: "miro", t: "Plan A veut couper le pont, juste devant la **caserne**. On le garde ensemble." },
+  "1-8": { qui: "vecto", neuf: "Dernière mission du canal", t: "La **gare du tram** est au bout de la ligne. Il faut que le tram passe !" },
+  p1: { qui: "miro", neuf: "Nouveau robot", t: "Quelqu'un tourne en rond dans les jardins depuis ce matin. Viens voir." },
+  "2-1": { qui: "pivo", neuf: "À toi la rotation", t: "La **serre** est là-bas. Cette fois, c'est toi qui me dis de combien tourner." },
+  "2-3": { qui: "pivo", neuf: "Nouveau : le bouclier", t: "Des machines blindées bloquent la **maison des jardiniers**. On y va à trois." },
+  "2-7": { qui: "pivo", neuf: "Dernière mission des jardins", t: "Près de l'**observatoire**, il y a quelque chose de très gros. Et ça marche." },
+  c1: { qui: "miro", neuf: "Nouveau robot", t: "Quelqu'un mesure les quais, sans arrêt. Il dit qu'il peut nous aider." },
+  "3-1": { qui: "compa", neuf: "À toi de calculer", t: "L'**entrepôt bleu**. Je ne montre plus mon onde avant de la lancer. Il va falloir calculer." },
+  "3-4": { qui: "compa", neuf: "Nouveau : les drones", t: "On entend des hélices au-dessus de la **halle aux poissons**. Choisis bien ton équipe." },
+  "3-8": { qui: "compa", neuf: "Dernière mission des docks", t: "Le Colosse est revenu. Il est devant la **tour des marins**. J'ai vérifié deux fois." },
+  z1: { qui: "miro", neuf: "Nouveau robot", t: "On entend crier sur le chantier. Je crois que c'est quelqu'un de chez nous." },
+  "4-1": { qui: "zoom", neuf: "Attention, elles attaquent", t: "La **CANTINE** ! Personne ne construit une ville le ventre VIDE !" },
+  "4-4": { qui: "zoom", t: "La **résidence neuve** est encerclée ! Choisis une GRANDE équipe !" },
+  "4-7": { qui: "zoom", neuf: "Dernière mission du chantier", t: "Le sol se fissure sous la **tour du chantier** ! On n'a pas BEAUCOUP de temps !" },
+  r1: { qui: "miro", neuf: "Nouveau robot", t: "Il reste quelqu'un au garage. Il ne parle pas beaucoup, mais il vise juste." },
+  "5-1": { qui: "rayo", neuf: "À toi la droite", t: "La **salle de concert**. Tu calcules. Je tire." },
+  "5-6": { qui: "rayo", t: "L'**hôpital**. On ne recule pas." },
+  "5-7": { qui: "miro", neuf: "La dernière mission", t: "Voilà la Tour A. Plan A nous attend en haut. Tout le garage B est là." },
 };

@@ -14,7 +14,7 @@ export const neuve = (): Partie => ({ v: 1, classe: "", etoiles: {}, modules: {}
 /** Relit une partie, même ancienne ou abîmée : ce qui manque prend sa valeur de départ. */
 export function relire(t: string | null): Partie {
   const n = neuve(); if (!t) return n;
-  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; if (n.cite.v?.length !== 6) n.cite = neuve().cite; if (briques(n) < 0) n.modules = {}; return n; } catch { return n; }
+  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; if (n.cite.v?.length !== 6) n.cite = neuve().cite; if (!Array.isArray(n.cite.vus)) n.cite.vus = []; if (briques(n) < 0) n.modules = {}; return n; } catch { return n; }
 }
 
 export interface Module { id: string; nom: string; prix: number; texte: string }
@@ -35,10 +35,10 @@ export const briquesGagnees = (x: Partie): number => MISSIONS.reduce((s, m) => s
 export const briques = (x: Partie): number => briquesGagnees(x) - (x.compte["casse"] ?? 0) - depense(x) - x.cite.v.reduce((t, v) => t + v.b.reduce((s, b) => s + (b.h || b.o ? 0 : CATALOGUE.find((m) => m.id === b.t)?.prix ?? 0), 0), 0);
 /** Des briques perdues, jamais plus qu'il n'en reste. Rend le nombre perdu. */
 export function casser(x: Partie, n: number): number { const k = Math.max(0, Math.min(n, briques(x))); x.compte["casse"] = (x.compte["casse"] ?? 0) + k; return k; }
-/** Les habitants arrivent après 1, 2, 4 puis 6 chantiers relevés dans leur quartier. */
-const ARRIVENT = [1, 2, 4, 6];
+/** Combien de chantiers relevés avant l'arrivée de chaque habitant. Sur la première place, on laisse le temps de découvrir. */
+const ARRIVENT = (q: number): number[] => (q === 1 ? [2, 5, 6, 7] : [1, 2, 4, 6]);
 export const releves = (x: Partie, q: number): number => MISSIONS.filter((m) => m.q === q && gagnee(x, m.id)).length;
-export const arrives = (x: Partie): Habitant[] => HABITANTS.filter((h) => releves(x, h.q) >= ARRIVENT[HABITANTS.filter((k) => k.q === h.q).indexOf(h)]!);
+export const arrives = (x: Partie): Habitant[] => HABITANTS.filter((h) => releves(x, h.q) >= ARRIVENT(h.q)[HABITANTS.filter((k) => k.q === h.q).indexOf(h)]!);
 const logement = (x: Partie, h: Habitant): number => x.cite.v[h.q - 1]!.hab[h.id] ?? 0;
 export const sansToit = (x: Partie): Habitant[] => arrives(x).filter((h) => !logement(x, h));
 export const enQuete = (x: Partie): Habitant[] => arrives(x).filter((h) => logement(x, h) === 1);
@@ -54,9 +54,9 @@ export const PREMIERE = MISSIONS[0]!.id;
 export const gagnee = (x: Partie, id: string): boolean => (x.etoiles[id] ?? 0) > 0;
 export const duQuartier = (n: number): Mission[] => MISSIONS.filter((m) => m.q === n);
 /** L'histoire : dans chaque quartier, une courte suite imposée. Tout le reste se joue dans l'ordre qu'on veut. */
-export const HISTOIRE: Record<number, string[]> = { 1: ["m1", "1-3", "m4", "m7"], 2: ["1-1", "v3", "m3", "1-5", "1-8"], 3: ["p1", "2-1", "2-3", "2-7"], 4: ["c1", "3-1", "3-4", "3-8"], 5: ["z1", "4-1", "4-4", "4-7"], 6: ["r1", "5-1", "5-6", "5-7"] };
+export const HISTOIRE: Record<number, string[]> = { 1: ["m1", "m2", "1-3", "m4", "m6", "m7"], 2: ["1-1", "v3", "m3", "1-5", "1-8"], 3: ["p1", "2-1", "2-3", "2-7"], 4: ["c1", "3-1", "3-4", "3-8"], 5: ["z1", "4-1", "4-4", "4-7"], 6: ["r1", "5-1", "5-6", "5-7"] };
 /** Les rares missions libres qui en demandent une autre avant. Les autres s'ouvrent avec le quartier. */
-const APRES: Record<string, string> = { "m5": "m2", "m6": "1-3", "1-4": "m4", "v5": "v3", "1-6": "m3", "1-7": "m3", "2-2": "2-1", "2-4": "2-1", "2-5": "2-1", "2-6": "2-1", "3-2": "3-1", "3-3": "3-1", "3-5": "3-1", "3-6": "3-1", "3-7": "3-1", "4-2": "4-1", "4-3": "4-1", "4-5": "4-1", "4-6": "4-1", "5-2": "5-1", "5-3": "5-1", "5-4": "5-1", "5-5": "5-1" };
+const APRES: Record<string, string> = { "m5": "m6", "1-4": "m6", "v5": "v3", "1-6": "m3", "1-7": "m3", "2-2": "2-1", "2-4": "2-1", "2-5": "2-1", "2-6": "2-1", "3-2": "3-1", "3-3": "3-1", "3-5": "3-1", "3-6": "3-1", "3-7": "3-1", "4-2": "4-1", "4-3": "4-1", "4-5": "4-1", "4-6": "4-1", "5-2": "5-1", "5-3": "5-1", "5-4": "5-1", "5-5": "5-1" };
 /** Le chantier à finir avant celui-ci. */
 export const avantDe = (m: Mission): string | null => { const l = HISTOIRE[m.q]!, i = l.indexOf(m.id); return i === 0 ? null : i > 0 ? l[i - 1]! : APRES[m.id] ?? l[0]!; };
 export const deLHistoire = (m: Mission): boolean => HISTOIRE[m.q]!.includes(m.id);
@@ -67,12 +67,33 @@ export function ouverte(x: Partie, id: string): boolean {
   const m = MISSIONS.find((k) => k.id === id)!, l = HISTOIRE[m.q]!, i = l.indexOf(id); if (gagnee(x, id)) return true; if (!quartierOuvert(x, m.q)) return false; if (i === 0) return true;
   if (!gagnee(x, i > 0 ? l[i - 1]! : APRES[id] ?? l[0]!)) return false; const r = equipeFixe(m); return m.genre === "tuto" || (r ? r.every((k) => connus(x).includes(k)) : connus(x).length >= 3);
 }
-export const suivante = (x: Partie): Mission | null => { for (const q of x.classe === "3e" ? [1, 2, 5, 6, 3, 4] : [1, 2, 3, 4, 5, 6]) for (const id of HISTOIRE[q]!) if (!gagnee(x, id)) return ouverte(x, id) ? MISSIONS.find((m) => m.id === id)! : null; return null; };
+export const suivante = (x: Partie): Mission | null => { for (const q of x.classe === "3e" ? [1, 2, 5, 6, 3, 4] : [1, 2, 3, 4, 5, 6]) if (!quartierFini(x, q) || QUARTIERS[q - 1]!.robot.some((r) => !connus(x).includes(r))) for (const id of HISTOIRE[q]!) if (!gagnee(x, id)) return ouverte(x, id) ? MISSIONS.find((m) => m.id === id)! : null; return null; };
 /** Les missions libres qu'on peut jouer tout de suite. */
 export const exploration = (x: Partie, q: number): Mission[] => duQuartier(q).filter((m) => !deLHistoire(m) && !gagnee(x, m.id) && ouverte(x, m.id));
-/** Un robot rejoint l'équipe quand la mission où il se présente est gagnée. */
-export const ARRIVEE: Record<Robot, string[]> = { miro: ["m1", "1-3"], vecto: ["1-1"], pivo: ["p1", "2-1"], compa: ["c1", "3-1"], zoom: ["z1", "4-1"], rayo: ["r1", "5-1"] };
-export const connus = (x: Partie): Robot[] => (Object.keys(ARRIVEE) as Robot[]).filter((r) => ARRIVEE[r].some((i) => gagnee(x, i)));
+/** Un robot rejoint l'équipe quand la mission où il se présente est gagnée. Avant, on ne le voit nulle part. */
+export const ARRIVEE: Record<Robot, string> = { miro: "m1", vecto: "1-1", pivo: "p1", compa: "c1", zoom: "z1", rayo: "r1" };
+export const connus = (x: Partie): Robot[] => (Object.keys(ARRIVEE) as Robot[]).filter((r) => gagnee(x, ARRIVEE[r]));
+
+/* ── Les nouveautés de la ville : une seule à la fois, et jamais deux sans une mission entre elles ── */
+export type Nouveaute = "habitants" | "briques" | "projets" | "choix" | "carte" | "garage" | "jour" | "nuit";
+const victoires = (x: Partie): number => MISSIONS.filter((m) => gagnee(x, m.id)).length;
+export const NOUVEAUTES: [Nouveaute, (x: Partie) => boolean][] = [
+  ["carte", (x) => quartierFini(x, 1)], ["habitants", (x) => gagnee(x, "m2")], ["briques", (x) => gagnee(x, "1-3")], ["projets", (x) => gagnee(x, "m4") && enQuete(x).length > 0], ["choix", (x) => gagnee(x, "m6")],
+  ["garage", (x) => gagnee(x, "v3") && briques(x) >= 6], ["jour", (x) => gagnee(x, "1-5")], ["nuit", (x) => quartierFini(x, 2)],
+];
+export const acquis = (x: Partie, k: Nouveaute): boolean => x.cite.vus.includes(`d-${k}`);
+export function aDecouvrir(x: Partie): Nouveaute | null {
+  const k = NOUVEAUTES.find(([n, quand]) => !acquis(x, n) && quand(x))?.[0] ?? null; return k === "carte" || victoires(x) > (x.compte["nouveaute"] ?? 0) ? k : null;
+}
+export function decouvrir(x: Partie, k: Nouveaute): void { if (!acquis(x, k)) x.cite.vus.push(`d-${k}`); x.compte["nouveaute"] = victoires(x); }
+/** Ceux qui attendent quelque chose de l'élève, une fois qu'il sait faire. */
+export const demandes = (x: Partie): { toit: Habitant[]; projet: Habitant[] } => ({ toit: acquis(x, "habitants") ? sansToit(x) : [], projet: acquis(x, "projets") ? enQuete(x) : [] });
+
+/** Une partie commencée avant l'arrivée pas à pas : on propose de recommencer, ou de tout garder. */
+const VERSION = "v4";
+export const ancienne = (x: Partie): boolean => victoires(x) > 0 && !x.cite.vus.includes(VERSION);
+export function garder(x: Partie): void { for (const [k, quand] of NOUVEAUTES) if (quand(x) || quartierFini(x, 1) && !["garage", "jour", "nuit"].includes(k)) decouvrir(x, k); x.cite.vus.push(VERSION); }
+export function commencer(x: Partie): void { if (!x.cite.vus.includes(VERSION)) x.cite.vus.push(VERSION); }
 
 /** Ce qui reste debout : 3 étages, moins ce que l'élève a laissé détruire. */
 export interface Bilan { etages: number; pourquoi: string }

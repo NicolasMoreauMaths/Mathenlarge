@@ -52,6 +52,8 @@ export class Carte {
   }
   private teinte(n: number, i: number, vif: boolean): T.Color { const a = Carte.caseDe(i), S = SOLS[QUARTIERS[n - 1]!.ciel]!, pair = (a.x + a.y + 20) % 2, l = this.q[n]!.plan!.ouvert ? BLEU : FERME; const c = new T.Color(vif ? S.tons[pair ? 0 : Math.abs(a.x * 3 + a.y * 7) % (S.tons.length - 1) + 1]! : l[pair]!); return vif && S.sorte === "metal" ? c.lerp(new T.Color("#ffffff"), .25) : c; }
   private vives(pl: PlanQ): boolean[] { return Array.from({ length: 49 }, (_, i) => { const a = Carte.caseDe(i); return pl.fini || pl.foyers.some((f) => Math.hypot(f.x - a.x, f.y - a.y) < 1.5); }); }
+  /** Au début, un seul bout de ville : le reste est encore une page blanche. 0 : tout se voit. */
+  isoler(n: number): void { this.q.forEach((q, k) => { q.g.visible = !n || k === n; }); }
   montrer(l: PlanQ[]): void { this.batir(); this.groupe.visible = true; l.forEach((pl, i) => this.dessiner(i + 1, pl)); }
   /** Redessine un quartier. « onde » : la couleur revient en vague depuis cette case. */
   dessiner(n: number, pl: PlanQ, onde: P | null = null): void {
