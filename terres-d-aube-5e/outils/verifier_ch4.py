@@ -37,7 +37,7 @@ for s in C['porte']['serrures']:
     L=[x for x in range(s['max']+1) if ev(s['f'][0],x)==ev(s['f'][1],x)];print(s['f'],'→',L);assert len(L)==(s['max']+1 if s.get('verdict')=='toujours' else 1)
     assert all(s['bas']<=ev(f,x)<=s['haut'] for f in s['f'] for x in range(s['max']+1)),s['f']
 # 4. la cheminée : une seule pierre convient
-c=C['cachette'];ok=[n for n in range(1,29) if (n-c['reste'])%c['pas']==0 and n not in c['tombees']+c['chaudes'] and n>7];print('pierre',ok);assert len(ok)==1
+c=C['cachette'];ok=[n for n in range(1,29) if (n-c['reste'])%c['pas']==0 and n not in c['tombees']+c['chaudes']+c['hautes']];print('pierre',ok);assert len(ok)==1
 # 5. les couvertures
 for e in C['couverture']['etapes']:
     if e['genre']=='cotes':
@@ -52,7 +52,7 @@ for (m,t),e2,e3 in (((1,2),Ba[2],Ba[3]),((2,3),None,Ba[5])):   # barrière simpl
     a,b=m+t,m
     for e,sens in ((e2,0),(e3,1)):
         if not e:continue
-        for k in range(e['entre'][0],e['entre'][1]+1):
+        for k in e['cas']:
             N=a*k+b
             if sens:assert len({k,a*N+b,N-b})==3 and a*N+b<1000,(k,N)
             else:assert len({N,a*(k+b),a+k+b,a*k})==4,(k,N)
@@ -60,7 +60,13 @@ for (m,t),e2,e3 in (((1,2),Ba[2],Ba[3]),((2,3),None,Ba[5])):   # barrière simpl
 for k in(4,6):assert len({3*k+1,4*k,2*(3*k//2+1)})==3
 assert all(x in Ba[0] for x in('rate_quatre','rate_double')) and 'rate_inverse' in Ba[1] and 'rate_inverse' in Ba[4]
 assert set(C['bataille']['pieges'])=={'somme','colle','ordre','par','carre'}
-Do=C['dormeurs'];assert all(len(Do['pieges'][d['famille']])==2 for d in C['lieux']['givre']['dormeurs']) and all(k in Do for k in('rate_oubli','rate_proportion'))
+Do=C['dormeurs'];FA=[d['famille'] for d in C['lieux']['givre']['dormeurs']];assert FA==['une','deux','par'] and set(FA)==set(Do['familles']) and Do['assez']<=len(Do['nombres'])
+# les règles tirées par dormeur.js : trois nombres chuchotés suffisent à la fixer, et les deux lignes fausses ne disent jamais la même chose
+val=lambda t,x:eval(re.sub(r'(\d)\s*([x(])',r'\1*\2',t),{'x':x})
+regles=[(f'{a}x',[f'x + {a}',f'{a}x + 1']) for a in range(2,6)]+[(f'x + {a}',[f'{a}x',f'{a}x + 1']) for a in range(3,10)]+[(f'{a}x + {b}',[f'{b}x + {a}',f'{a}(x + {b})']) for a in range(2,5) for b in range(1,6) if a!=b]+[(f'{k}(x + {b})',[f'{k}x + {b}',f'x + {k*b}']) for k in range(2,5) for b in range(1,5)]
+for bon,non in regles:
+    for t in non:assert any(val(bon,x)!=val(t,x)>=0 for x in(1,2,3,0,4)),(bon,t)
+print(len(regles),'règles de dormeurs')
 assert all(k in C['flocon']['mots'] for k in('miroir','court')) and all(k in C['couverture'] for k in('rate_rangee','rate_bandes','partage_bandes','partage_carres'))
 assert 'multiple' in c and not any(n%c['pas']==0 for n in ok)
 # 6. lieux et Familiers

@@ -1,6 +1,6 @@
 # Vérifie tout ce qui se calcule dans le voyage en train : horaires, durées, heures à virgule, rampe, pelletées, plan, et que chaque texte reçoit ses nombres.
 import json,os,re,sys
-S=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';J=S+('essai5/' if os.path.isdir(S+'essai5') else 'jeu/')
+S=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';J=(sys.argv[1]+'/') if len(sys.argv)>1 else S
 D=json.load(open(J+'contenu/voyage5.json'));V=json.load(open(J+'contenu/voyages/ligne5.json'));vie=json.load(open(J+'contenu/vie/ligne5.json'));code=open(J+'moteur/voyage5.js').read();gare=open(J+'moteur/gare.js').read()
 E=[];ok=lambda c,m:c or E.append(m);n=0
 def trous(t):return set(re.findall(r'\{(\w+)\}',json.dumps(t,ensure_ascii=False)))
@@ -50,9 +50,9 @@ for b in V['bornes']:
     n+=1;m=(arret-b['s'])*V['echelle'];ok(abs(m-b['m'])<1e-6,f"borne {b['nom']} : {m} m, noté {b['m']}");ok(abs(b['m']/20-b['cm'])<1e-9 and abs((xq-b['ou'][0])/V['plan_cm']-b['cm'])<.02,f"borne {b['nom']} : {b['cm']} cm ne tombe pas sur la règle");ok(b['cm']*10==int(b['cm']*10) and b['cm']<=10 and Q['x0']<b['ou'][0]<xq<Q['x1'],f"borne {b['nom']} : hors du plan ou de la règle")
     p=V['voie'][round(b['s']*2)];ok(abs(p[0]-b['ou'][0])<.05,f"borne {b['nom']} : pas en face de son point de voie")
 ok(len({b['m'] for b in V['bornes']})==3,'plan : deux bornes à la même distance');ok(abs(V['voie'][round(arret*2)][0]-xq)<.05,'plan : le repère d\'arrêt n\'est pas à l\'arrêt');ok(V['fin']-arret>1.3,'plan : le heurtoir est dans la tolérance')
-ok(trous(K)<={'b','cm','D','x'},'plan : trou inconnu')
+ok(trous(K)<={'b','cm','D','x','n'},'plan : trou inconnu')
 for b in V['bornes']:ok(b['cm']!=b['m'] and b['cm']*2!=b['m'],f"borne {b['nom']} : une erreur classique donne la bonne distance")
-ok('papier' in K and 'deux' in K and '{D}' not in K['papier']+K['deux'],'plan : phrase d\'erreur absente, ou qui donne la réponse')
+ok(all(k in K['tout'] for k in('papier','zero','rate')) and '{D}' not in json.dumps(K['tout']) and '{cm}' not in json.dumps(K['mesurer']),'plan : phrase d\'erreur absente, ou qui donne la réponse')
 # 7. l'allure : les zones lentes existent, et la rampe se monte
 ok(all(z['v']<=2.4 for z in V['limites']) and len(V['limites'])>=2,'zones lentes');ok(V['brume']['de']<V['bornes'][0]['s']<V['bornes'][2]['s']<arret,'brume : les bornes ne sont pas dedans')
 # 8. l'histoire : chaque scène jouée existe, chaque personnage aussi

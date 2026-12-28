@@ -40,14 +40,22 @@ export async function charger(D,monde){const G=D.charger,S=cote({titre:D.titre,c
     if(x==q+1){Sons.bruit('juste',.55);await monde?.('reste');S.texte(G.bravo_v,V);await S.bouton(D.continuer);break}
     Sons.bruit('rate',.55);rates++;S.texte(G.rate_v,{...V,x});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
-export async function file(D){const G=D.file,S=cote({titre:D.titre,classe:'quai4'});let rates=0;const B=el(`<div class="quai_b"><div class="donnees5"></div></div>`);S.ici.append(B);
-  for(let i=0;;i++){const[N,d]=G.cas[i%G.cas.length],q=Math.floor(N/d),r=N%d,V={N,d,q,r,b:q+1,v:d-r,places:d-r>1?`${d-r} places vides`:'1 place vide',voyageurs:r>1?`${r} voyageurs`:'1 voyageur'};B.querySelector('.trous4')?.remove();B.querySelector('.donnees5').innerHTML=liste(G.donnees,V);S.texte(G.texte,V);S.indices(G.indices,V);
-    const tr=trous(`<span>${G.champs[0]} <i data-k="b"></i></span><span>${G.champs[1]} <i data-k="v"></i></span>`);B.append(tr.e);const att=verifier(S,tr,D.verifier);
-    essai({genre:'file',resoudre:()=>{tr.poser({b:q+1,v:d-r});S.q('.go').click()},rater:()=>{tr.poser({b:q,v:r});S.q('.go').click()}});
-    await att;tr.bloquer(true);S.indices([]);
-    if(tr.vals.b==q+1&&tr.vals.v==d-r){Sons.bruit('juste',.55);S.texte(G.bravo,V);await S.bouton(D.continuer);break}
-    // le quotient donné tel quel (la dernière benne oubliée), le reste pris pour les places vides
-    Sons.bruit('rate',.55);rates++;S.texte(tr.vals.b==q&&G.rate_bennes||tr.vals.v==r&&r!=d-r&&G.rate_places||G.rate,V);await S.bouton(D.refaire)}
+// Les voyageurs du quai : on les voit tous, on annonce un nombre de bennes à Armel, et l'on regarde qui reste sur le quai. Puis la dernière benne, à moitié vide, que le vent balance.
+const MANTEAUX=[['#c8453a','#f3e3c0'],['#2f6f9f','#e8b23c'],['#4d8a4a','#d8503c'],['#8a4f9e','#f0d9a8'],['#d98a2b','#3a5f8a'],['#4a4f6a','#c8453a'],['#b8577d','#6fb3c8']];
+const passant=i=>{const[a,b]=MANTEAUX[(i*5+(i>>2))%7],p=['#f2c9a0','#c98f62','#8a5a3a'][(i*7)%3];return`<svg class="gens4" viewBox="0 0 40 62" aria-hidden="true"><path d="M13 50h5v10h-6zM22 50h5l1 10h-6z" fill="#3a2a22"/><path d="M8 54Q6 30 20 27q14 3 12 27z" fill="${a}"/><path d="M20 28v26" stroke="#0003" stroke-width="1.5"/><path d="M8 40q-4 5-1 10M32 40q4 5 1 10" stroke="${a}" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="20" cy="17" r="10" fill="${p}"/><path d="M9 16q0-13 11-13t11 13q-11-4-22 0z" fill="${b}"/><path d="M8.500 15q11.500-5 23 0v3.500q-11.500-4-23 0z" fill="#fff6e4"/><circle cx="20" cy="3.500" r="3" fill="#fff6e4"/><path d="M11 25q9 6 18 0v5q-9 5-18 0z" fill="${b}"/><circle cx="16.500" cy="19" r="1.300" fill="#2a1a12"/><circle cx="23.500" cy="19" r="1.300" fill="#2a1a12"/></svg>`};
+export async function file(D){const G=D.file,S=cote({titre:D.titre,classe:'file4',seul:true}),B=el(`<div class="quai_f4"><div class="cable_f4"></div><div class="foule4"></div><div class="seule_f4" hidden></div></div>`),haut=B.querySelector('.cable_f4'),bas=B.querySelector('.foule4'),der=B.querySelector('.seule_f4');S.q('.cote4').prepend(B);let rates=0;
+  const benne=(L,cl='')=>el(`<span class="bn4 ${cl}"><img src="${O}benne.webp" alt="" draggable="false"><span class="dans4">${L.join('')}</span><img class="devant4" src="${O}benne_dv.webp" alt="" draggable="false"></span>`),gens=(de,n)=>Array.from({length:n},(_,k)=>passant(de+k));
+  const demander=async(texte,ind,V,unite,bouton,bon,faux)=>{S.texte(texte,V);S.indices(ind,V);const P=pave({max:2,unite});S.ici.append(P.e);const a=S.attente(bouton),g=S.q('.go');g.disabled=true;P.change=v=>g.disabled=!v;essai({genre:'pave',resoudre:()=>{P.poser(bon);g.click()},rater:()=>{P.poser(faux);g.click()}});await a;S.indices([]);P.e.remove();return P.v};
+  let V;
+  // 1. combien de bennes ? Elles se remplissent, et l'on voit ceux qui restent
+  for(let i=0;;i++){const[N,d]=G.cas[i%G.cas.length],q=Math.floor(N/d),r=N%d;V={N,d,q,r,b:q+1,v:d-r,m:q*d};haut.innerHTML='';bas.innerHTML=gens(0,N).join('');
+    const x=await demander(G.texte,G.indices,V,G.u_bennes,G.monter,q+1,q),L=[...bas.children],n=Math.min(x,12);
+    for(let k=0;k<n;k++){const c=Math.max(0,Math.min(d,N-k*d));L.slice(k*d,k*d+c).forEach(p=>p.classList.add('monte4'));haut.append(benne(gens(k*d,c),c?'':'vide4'));Sons.bruit('objet',.3,.8+k*.04);await animer(330,()=>{})}
+    const reste=Math.max(0,N-x*d);L.slice(x*d).forEach(p=>p.classList.add('oublie4'));const ok=x==q+1;Sons.bruit(ok?'juste':'rate',.55);S.texte(ok?G.bravo:x==q?G.rate_bennes:x<q?G.court:G.long,{...V,x,reste,places:x*d,vides:x-q-1,s:x-q-1>1?'s':''});await S.bouton(ok?D.continuer:G.autre);if(ok)break;rates++}
+  // 2. la dernière benne : le vent la balance, il faut un sac de sable par place vide
+  const poser=n=>{der.innerHTML='';const b=benne([...gens(V.q*V.d,V.r),...Array.from({length:n},()=>`<img class="lest4" src="${O}sac.webp" alt="">`)],n==V.v?'calme4':'balance4');der.append(b)};haut.hidden=bas.hidden=true;der.hidden=false;
+  for(;;){poser(0);const x=await demander(G.vent,G.i_vent,V,G.u_sacs,G.lester,V.v,V.r==V.v?V.v+1:V.r),m=Math.min(x,14);for(let k=1;k<=m;k++){poser(k);if(k<V.v||m>V.v)der.firstChild.classList.replace('calme4','balance4');Sons.bruit('objet',.3,.7);await animer(170,()=>{})}
+    const ok=x==V.v;Sons.bruit(ok?'juste':'rate',.55);S.texte(ok?G.bravo_vent:x==V.r?G.rate_places:x>V.v?G.trop:G.peu,{...V,x,t:V.r+x});await S.bouton(ok?D.continuer:G.revoir);if(ok)break;rates++}
   S.fermer();return{rates}}
 export async function registre(D){const G=D.registre,S=cote({titre:D.titre,classe:'quai4'});let rates=0;const B=el(`<div class="quai_b"><div class="reg4"></div></div>`),R=B.querySelector('.reg4');S.ici.append(B);
   for(let i=0;;i++){const c=G.cas[i%G.cas.length],[N0,d0,q0,r0]=c.lignes[0];B.querySelector('.trous4')?.remove();R.classList.remove('fige');S.texte(G.texte);S.indices(G.indices,{N0,d0,q0,r0});
@@ -126,15 +134,24 @@ function rouleau(d,h,x,u){const LAMES=24,juste=Math.round(3.14*d*10)/10,n=x==nul
   let p=net;for(let k=0;k<n;k++){const l=el(`<div class="lame3${k>=LAMES?' deborde3':''}"></div>`);l.style.width=w+.6+'px';l.style.height=Hp+'px';l.style.left=(k?w:Dp/2)+'px';l.style.top=(k?0:Dp)+'px';l.style.backgroundPosition=`${-k*w}px 0`;p.append(l);p=l;
     if(!k)for(const s of['n','s']){const q=el(`<div class="disque3 d_${s}"></div>`);q.style.width=q.style.height=Dp+'px';q.style.left=(w-Dp)/2+'px';q.style.top=(s=='n'?-Dp:Hp)+'px';l.append(q)}}
   return{e:sc,net,n,juste,plier:(ms=2200)=>animer(ms,t=>sc.style.setProperty('--pli',doux(t)))}}
-// monde(quoi) : « housse » quand le tambour est couvert
-export async function tambour(D,monde){const G=D.tambour,S=cote({titre:D.titre,classe:'bache4',seul:true}),z=el('<div class="etabli3"></div>'),B=el('<div class="face_b"><div class="donnees5"></div></div>');S.q('.cote4').prepend(z);S.ici.append(B);let rates=0;
-  for(let i=0;;i++){const[d,h]=G.cas[i%G.cas.length],Lj=Math.round(3.14*d*10)/10,V={d,h,L:fr(Lj)},[L,H]=place(),u=Math.min(L/(3.5*d),H/(h+2*d+8));B.querySelector('.pave4')?.remove();B.querySelector('.donnees5').innerHTML=liste(G.donnees,V);S.texte(G.texte,V);S.indices(G.indices,V);
-    const mettre=x=>{z.innerHTML='';const R=rouleau(d,h,x,u);z.append(R.e);R.net.append(el(`<b class="mes3 c_long" style="left:${d*u/2}px;top:${d*u+h*u+4}px;width:${Math.PI*d*u}px">${x==null?'?':fr(x)} ${D.cm}</b>`),el(`<b class="mes3 c_haut" style="left:${d*u/2-6}px;top:${d*u}px;height:${h*u}px">${h} ${D.cm}</b>`),el(`<b class="mes3 c_dia" style="left:${d*u/2+Math.PI*d*u/48}px;top:${d*u/2}px">⌀ ${d} ${D.cm}</b>`));return R};mettre(null);
+// D'abord on déroule une housse et l'on suit le fil rouge ; on reporte le diamètre le long du rectangle ; alors seulement on calcule. monde(quoi) : « housse » quand le tambour est couvert
+export async function tambour(D,monde){const G=D.tambour,S=cote({titre:D.titre,classe:'bache4',seul:true}),z=el('<div class="etabli3"></div>'),B=el('<div class="face_b"></div>');S.q('.cote4').prepend(z);S.ici.append(B);let rates=0;
+  const cas=i=>{const[d,h]=G.cas[i%G.cas.length],Lj=Math.round(3.14*d*10)/10,[L,H]=place();return{d,h,Lj,u:Math.min(L/(3.6*d),H/(h+2*d+8)),V:{d,h,L:fr(Lj)}}};
+  const mettre=({d,h,u},x,long)=>{z.innerHTML='';const R=rouleau(d,h,x,u);R.net.classList.add('fil3');z.append(R.e);R.net.append(el(`<b class="mes3 c_long" style="left:${d*u/2}px;top:${d*u+h*u+4}px;width:${Math.PI*d*u}px">${long}</b>`),el(`<b class="mes3 c_haut" style="left:${d*u/2-6}px;top:${d*u}px;height:${h*u}px">${h} ${D.cm}</b>`),el(`<b class="mes3 c_dia" style="left:${d*u/2+Math.PI*d*u/48}px;top:${d*u/2}px">⟷ ${d} ${D.cm}</b>`));return R};
+  // le diamètre reporté le long du bord rouge : trois fois, et un petit bout
+  const reporter=async({d,h,u},R)=>{for(let k=0;k<4;k++){const w=k<3?d*u:(Math.PI-3)*d*u;R.net.append(el(`<b class="report3${k<3?'':' bout3'}" style="left:${d*u/2+k*d*u}px;top:${d*u+h*u}px;width:${w}px">${k<3?`${k+1}`:''}</b>`));Sons.bruit('objet',.35,1+k*.12);await animer(420,()=>{})}};
+  // --- 1. la housse se déroule ---
+  let C=cas(0),R=mettre(C,C.Lj,'?');R.e.style.setProperty('--pli',1);S.texte(G.voir,C.V);await S.bouton(G.derouler);Sons.bruit('page',.4);await animer(2200,t=>R.e.style.setProperty('--pli',1-doux(t)));
+  // --- 2. à quoi le grand bord est-il égal ? ---
+  S.texte(G.bord,C.V);{const w=el('<div class="phrases5"></div>');B.append(w);await new Promise(r=>{for(const q of melanger(G.phrases)){const b=el(`<button class="simple">${q.t}</button>`);b.onclick=()=>{Sons.bruit(q.ok?'juste':'rate',.5);if(q.ok)return r();rates++;b.disabled=true;S.texte(q.non,C.V)};q.ok?w.ok=b:w.non=b;w.append(b)}essai({genre:'choix',b:w.ok,resoudre:()=>w.ok.click(),rater:()=>w.non.click()})});w.remove()}
+  S.texte(G.bord_ok,C.V);await S.bouton(G.reporter);await reporter(C,R);S.texte(G.fois,C.V);await S.bouton(D.continuer);
+  // --- 3. le tambour à couvrir ---
+  for(let i=0;;i++){C=cas(i);const{V,Lj,d,h}=C;R=mettre(C,null,`? ${D.cm}`);R.net.append(...[0,1,2,3].map(k=>el(`<b class="report3${k<3?'':' bout3'}" style="left:${d*C.u*(k+.5)}px;top:${(d+h)*C.u}px;width:${(k<3?1:Math.PI-3)*d*C.u}px">${k<3?k+1:''}</b>`)));S.texte(G.texte,V);S.indices(G.indices,V);
     const P=pave({max:5,unite:D.cm,virgule:true});B.append(P.e);S.calculette();const att=S.attente(G.enrouler),g=S.q('.go');g.disabled=true;P.change=v=>g.disabled=v==null||v<=0;
     essai({genre:'tambour',resoudre:()=>{P.poser(Lj);g.click()},rater:()=>{P.poser(d*2);g.click()}});
-    await att;P.bloquer(true);S.indices([]);const x=P.v,R=mettre(x),ok=Math.abs(x-Lj)<=.6;for(const m of R.net.querySelectorAll('.mes3'))m.classList.add('fond3');Sons.bruit('page',.4);await R.plier();R.e.classList.add(ok?'clos3':'ouvert3');Sons.bruit(ok?'juste':'rate',.55);
+    await att;P.e.remove();S.indices([]);const x=P.v,ok=Math.abs(x-Lj)<=.6;R=mettre(C,x,`${fr(x)} ${D.cm}`);for(const m of R.net.querySelectorAll('.mes3'))m.classList.add('fond3');Sons.bruit('page',.4);await R.plier();R.e.classList.add(ok?'clos3':'ouvert3');Sons.bruit(ok?'juste':'rate',.55);
     // le diamètre donné tel quel, le diamètre pris pour un rayon, la longueur du tambour à la place du tour
-    if(ok){await monde?.('housse');S.texte(G.bravo,V);await S.bouton(D.continuer);break}rates++;S.texte(x==d&&G.diametre||Math.abs(x-2*Lj)<=.6&&G.double||x==h&&G.hauteur||(x<Lj?G.court:G.long),{...V,x:fr(x),e:fr(Math.abs(x-Lj))});await S.bouton(D.refaire)}
+    if(ok){await monde?.('housse');S.texte(G.bravo,V);await S.bouton(D.continuer);break}rates++;S.texte(x==d&&G.diametre||x==3*d&&G.trois||Math.abs(x-2*Lj)<=.6&&G.double||x==h&&G.hauteur||(x<Lj?G.court:G.long),{...V,x:fr(x),e:fr(Math.abs(x-Lj))});await S.bouton(D.refaire)}
   S.fermer();return{rates}}
 // =============================================================================================== 3. le carnet de la pisteuse
 const carnet=(D,classe='')=>{const S=cote({titre:D.titre,classe:'carnet4 '+classe}),B=el('<div class="carnet_b"></div>');S.ici.append(B);return[S,B]};

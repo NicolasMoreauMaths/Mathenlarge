@@ -56,13 +56,16 @@ D["quai"]={"titre":"Le quai d'en bas","remplir":"Remplir une benne","verifier":"
   "voyages":"Les <b>{r} sacs</b> qui restent doivent monter aussi. Combien de <b>voyages</b> en tout pour vider le quai ?","u_voyages":"voyages","i_voyages":["Les bennes pleines : {q} voyages.","Et il faut encore une benne, pas pleine, pour les sacs qui restent."],
   "bravo_v":"{q} bennes pleines, et une dernière pour les {r} sacs : <b>{v} voyages</b>.","rate_v":"Pas {x}. {q} bennes pleines, plus une benne pour les {r} sacs qui restent : {v} voyages.",
   "cas":[[38,5],[44,6],[51,7],[47,4],[58,9],[39,8]]},
- "file":{"donnees":["{N} voyageurs attendent","{d} places par benne"],"texte":"Combien de <b>bennes</b> pour que tout le monde monte ? Et combien de <b>places vides</b> dans la dernière ?","champs":["bennes","places vides"],
-  "indices":["Cherche d'abord combien de bennes partent pleines : {N} = {d} × … + …","{N} = {d} × {q} + {r}. Il reste {r} voyageurs : ils prennent une benne de plus.","Dans cette dernière benne : {d} places, {r} voyageurs."],
-  "bravo":"{N} = {d} × {q} + {r}. {q} bennes pleines, puis une dernière avec {voyageurs} : <b>{b} bennes</b>, et <b>{places}</b>.","rate":"{N} = {d} × {q} + {r} : {q} bennes pleines, et {voyageurs} dans une dernière benne. Il fallait {b} bennes, et {places}. D'autres voyageurs arrivent.",
+ "file":{"monter":"Faire monter","lester":"Poser les sacs","autre":"D'autres voyageurs","revoir":"Réessayer","u_bennes":"bennes","u_sacs":"sacs",
+  "texte":"Armel doit dire au machiniste combien de bennes envoyer. Il y a <b>{N} voyageurs</b> sur le quai, et chaque benne a <b>{d} places</b>. Combien de <b>bennes</b> faut-il pour que <b>personne ne reste en bas</b> ?",
+  "indices":["Fais des groupes de {d} voyageurs, jusqu'à ce que tout le monde soit monté.","Dans la table de {d}, cherche ce qui s'approche de {N}.","{q} bennes pleines emportent {q} × {d} = {m} voyageurs. Et les autres ?"],
+  "bravo":"{q} bennes pleines emportent {m} voyageurs. Il en restait {r} : une benne de plus, et le quai est vide. <b>{b} bennes</b>.",
   # (cimes.js, file) : la dernière benne oubliée ; le reste pris pour les places vides
-  "rate_bennes":"{q} bennes, ce sont seulement les bennes pleines. Il reste des voyageurs sur le quai : il leur faut une benne aussi, même à moitié vide. D'autres voyageurs arrivent.",
-  "rate_places":"{r}, c'est le nombre de voyageurs dans la dernière benne, pas le nombre de places vides. D'autres voyageurs arrivent.",
-  "cas":[[53,6],[70,8],[45,7],[62,9],[58,6],[75,8]]},
+  "rate_bennes":"{q} bennes pleines, c'est bien calculé. Mais regarde le quai : {reste} voyageurs n'ont pas pu monter. Il leur fallait <b>une benne de plus</b>, même à moitié vide.",
+  "court":"{x} bennes, cela fait {x} × {d} = {places} places. Il reste {reste} voyageurs sur le quai.","long":"Tout le monde est monté, mais il y a {vides} benne{s} vide{s} : {x} × {d} = {places} places, pour {N} voyageurs. C'est trop.",
+  "vent":"Le vent se lève. La dernière benne n'est pas pleine : <b>{r} voyageurs</b> pour <b>{d} places</b>. Trop légère, elle se balance. Armel pose <b>un sac de sable sur chaque place vide</b>. Combien de sacs ?","i_vent":["Une benne a {d} places. {r} sont déjà prises.","{r} + ? = {d}"],
+  "bravo_vent":"{r} voyageurs et {v} sacs : les {d} places sont prises. La benne ne bouge plus.","rate_places":"{r}, c'est le nombre de voyageurs assis dans la benne. Combien de places sont encore <b>vides</b>, sur les {d} ?","trop":"{r} voyageurs et {x} sacs, cela fait {t}. Mais la benne n'a que {d} places !","peu":"{r} voyageurs et {x} sacs : {t} places prises sur {d}. Il en reste de vides, et la benne se balance.",
+  "cas":[[23,5],[26,6],[31,7],[34,8],[29,6],[38,7]]},
  "registre":{"texte":"Trois lignes du registre. <b>Une seule est fausse.</b> Vérifie-les, puis touche la ligne fausse.","ligne":"<b>{N}</b> sacs, <b>{d}</b> par benne : <b>{q}</b> bennes pleines, reste <b>{r}</b>",
   "indices":["Pour chaque ligne, refais le calcul : {d0} × {q0} + {r0}, est-ce bien {N0} ?","Et regarde le reste : peut-il rester plus de sacs qu'il n'en tient dans une benne ?"],
   "juste":"Cette ligne-là est juste : {d} × {q} + {r} = {N}, et {r} est plus petit que {d}. Armel soupire et sort trois autres lignes.",
@@ -101,14 +104,21 @@ D["bache"]={"titre":"Les housses du Pas-du-Vent","plier":"Plier","deplier":"Dép
   "indices":["Les faces vont par deux. Laquelle est toute seule sur le patron ?","Il y a déjà le devant ({a} × {c}), en haut. Le derrière doit se rabattre de l'autre côté."],
   "bravo":"Elle se referme. Le derrière fait face au devant, comme le fond fait face au couvercle.","piece":"Pliée, la housse bâille : cette pièce fait {l} × {h}. La face toute seule, c'était le devant : {a} × {c}. D'autres morceaux.","place":"La bonne pièce, mais pas au bon endroit : pliée, elle retombe <b>sur une autre face</b>, et l'autre côté reste ouvert. D'autres morceaux.",
   "cas":[[4,3,2],[5,3,2],[4,2,3],[5,4,3]]},
- "tambour":{"donnees":["Le tambour : un cylindre de {d} cm de diamètre","Sa longueur : {h} cm"],"texte":"La housse du tambour : <b>deux disques</b>, et un <b>rectangle</b> qui fait le tour. Quelle <b>longueur</b> de toile faut-il pour faire juste le tour, sans trou et sans pli ?","enrouler":"Enrouler",
-  "indices":["Le rectangle s'enroule autour du disque : sa longueur, c'est le tour du disque.","Le tour d'un disque : π × diamètre. Prends 3,14 pour π.","3,14 × {d}"],
-  "bravo":"3,14 × {d} = <b>{L} cm</b>. Le rectangle fait le tour du disque, pile. Sa largeur, elle, est la longueur du tambour.","court":"{x} cm : il manque <b>{e} cm</b> pour fermer. Le givre entrera par la fente. Le tour du disque : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.","long":"{x} cm : la toile dépasse de <b>{e} cm</b>. Un pli que le vent arrachera. Le tour du disque : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.",
-  # (cimes.js, tambour) : le diamètre donné tel quel, le diamètre pris pour un rayon, la longueur du tambour à la place du tour
-  "diametre":"{d} cm, c'est le diamètre : de quoi traverser le disque, pas en faire le tour. Il manque <b>{e} cm</b>. Clotilde mesure un autre tambour.",
+ "tambour":{"derouler":"Dérouler","reporter":"Reporter le diamètre","enrouler":"Coudre et enrouler",
+  "voir":"La housse du tambour s'est envolée, mais Clotilde en a gardé une vieille, toute pareille. Elle a passé un <b>fil rouge</b> sur les bords. Déroule-la, et suis le fil des yeux.",
+  "bord":"À plat, la housse, c'est <b>deux disques</b> et <b>un rectangle</b>. Le grand bord rouge du rectangle était cousu tout autour du disque. Il a donc la même longueur que…",
+  "phrases":[{"t":"le tour du disque","ok":1},{"t":"le diamètre du disque","non":"Le diamètre traverse le disque tout droit, d'un bord à l'autre. Le fil rouge, lui, en faisait tout le tour."},{"t":"la longueur du tambour","non":"La longueur du tambour, c'est {h} cm : l'autre côté du rectangle. Suis plutôt le fil rouge."}],
+  "bord_ok":"Oui : le grand bord fait <b>tout le tour du disque</b>. Mais un mètre ruban ne suit pas bien un rond. Clotilde préfère mesurer le diamètre, tout droit : <b>{d} cm</b>. Combien de fois tient-il dans le tour ?",
+  "fois":"Trois fois, et un petit bout ! C'est vrai pour <b>tous les disques</b>, petits ou grands : le tour, c'est environ <b>3,14 fois le diamètre</b>. Ce nombre s'appelle π (« pi »).",
+  "texte":"À toi de couper la toile neuve. Le disque a un diamètre de <b>{d} cm</b>. Quelle <b>longueur</b> doit avoir le grand bord du rectangle, pour faire juste le tour ?",
+  "indices":["Le grand bord, c'est le tour du disque : le diamètre y tient 3 fois, plus un petit bout.","Tour du disque = 3,14 × diamètre.","3,14 × {d} : la calculatrice est là pour ça."],
+  "bravo":"3,14 × {d} = <b>{L} cm</b>. La toile fait le tour du disque, pile. Le vent peut souffler.","court":"{x} cm : il manque <b>{e} cm</b> pour fermer. Le givre entrera par la fente. Le tour, c'est 3,14 fois le diamètre : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.","long":"{x} cm : la toile dépasse de <b>{e} cm</b>. Un pli que le vent arrachera. Le tour, c'est 3,14 fois le diamètre : 3,14 × {d} = {L} cm. Clotilde mesure un autre tambour.",
+  # (cimes.js, tambour) : le diamètre donné tel quel, trois diamètres sans le petit bout, le diamètre pris pour un rayon, la longueur du tambour à la place du tour
+  "diametre":"{d} cm, c'est le diamètre : de quoi traverser le disque, pas en faire le tour. Le tour, c'est 3,14 fois plus long. Clotilde mesure un autre tambour.",
+  "trois":"Presque ! Tu as compté 3 diamètres, mais oublié le petit bout : il manque <b>{e} cm</b>. Prends 3,14 au lieu de 3. Clotilde mesure un autre tambour.",
   "double":"La toile fait deux fois le tour ! {d} cm, c'est déjà le diamètre, d'un bord à l'autre : il n'y a pas à le doubler. Clotilde mesure un autre tambour.",
-  "hauteur":"{h} cm, c'est la longueur du tambour : l'autre côté du rectangle. Celui que tu cherches doit faire le tour du disque. Clotilde mesure un autre tambour.",
-  "cas":[[50,60],[30,45],[40,70],[20,35],[60,80]]}}
+  "hauteur":"{h} cm, c'est la longueur du tambour : l'autre côté du rectangle. Celui que tu cherches fait le tour du disque. Clotilde mesure un autre tambour.",
+  "cas":[[20,35],[30,50],[10,25],[50,70]]}}
 B=D["bache"];B["choix"]["patrons"]=[{"dim":q[:3],"morceaux":[{"faces":f,"genre":g} for f,g in zip(patrons(*q),("bon","meme","taille"))]} for q in B["choix"]["cas"]];del B["choix"]["cas"]
 B["face"]["patrons"]=[{"dim":q,**manque(*q)} for q in B["face"]["cas"]];del B["face"]["cas"]
 # ---------------------------------------------------------------------------------------------- la piste : les critères de divisibilité

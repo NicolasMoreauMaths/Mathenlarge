@@ -1,14 +1,14 @@
 # Vérifie tous les tirages de contenu/cimes4.json : les divisions du quai, le pliage des patrons (on les plie pour de bon, en trois dimensions), le tour du tambour,
 # les critères de divisibilité du carnet et des rangées de la piste.   python verifier_cimes.py
 import json,sys,math
-S='/atelier/';D=json.load(open(S+'essai5/contenu/cimes4.json'));E=[];N=0
+import os;J=(sys.argv[1] if len(sys.argv)>1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/';D=json.load(open(J+'contenu/cimes4.json'));E=[];N=0
 def v(ok,*m):
     global N;N+=1
     if not ok:E.append(' '.join(map(str,m)))
 # ---- le quai ----
 Q=D['quai']
 for n,d in Q['charger']['cas']:q,r=divmod(n,d);v(0<r<d and 4<=q<=12,'charger',n,d)
-for n,d in Q['file']['cas']:q,r=divmod(n,d);v(0<r<d and d-r>=1 and q+1<=10,'file',n,d)
+for n,d in Q['file']['cas']:q,r=divmod(n,d);v(0<r<d and d-r>=1 and q+1<=10 and n<=40,'file',n,d)
 for c in Q['registre']['cas']:
     F=[i for i,(n,d,q,r) in enumerate(c['lignes']) if not(d*q+r==n and 0<=r<d)];v(F==[c['fausse']],'registre',c)
 # ---- les patrons : on plie ----
@@ -80,10 +80,10 @@ for t,T in enumerate(P['troncons']):
 # ---- les erreurs classiques expliquées : elles ne tombent jamais sur la bonne réponse, et chaque texte attendu par le moteur existe ----
 for n,d in Q['charger']['cas']:q,r=divmod(n,d);v(q!=r,'charger : quotient et reste égaux, l\'erreur « échangés » serait juste',n,d)
 for n,d in Q['file']['cas']:q,r=divmod(n,d);v(r!=d-r,'file : le reste vaut les places vides',n,d)
-for d,h in D['bache']['tambour']['cas']:L=round(3.14*d,1);v(abs(h-L)>.6 and abs(d-L)>.6 and abs(2*L-L)>.6 and len(str(round(2*L,1)).replace('.0',''))<=5,'tambour : erreurs classiques',d,h)
+for d,h in D['bache']['tambour']['cas']:L=round(3.14*d,1);v(abs(h-L)>.6 and h!=3*d and 3*d!=L and abs(d-L)>.6 and abs(2*L-L)>.6 and len(str(round(2*L,1)).replace('.0',''))<=5,'tambour : erreurs classiques',d,h)
 v(any(n%3 and n%10 in(3,6,9) for c in P['tri']['cas'] for n in c),'tri : aucun numéro piège (finit par 3, 6 ou 9 sans être multiple de 3)')
 v(any(n%3==0 and n%9 for n in P['tout']['cas']) and any(n%10==5 for n in P['tout']['cas']) and any(n%9==0 for n in P['tout']['cas']),'tout : cas pour chaque erreur classique')
-for a,L in((Q['charger'],('rate_reste','rate_inverse')),(Q['file'],('rate_bennes','rate_places')),(Q['registre'],('rate_reste',)),(D['bache']['tambour'],('diametre','double','hauteur')),(P['tri'],('rate_dernier',)),(P['neuf'],('rate_trois',)),(P['tout'],('rate_neuf','rate_dix','rate_trois'))):
+for a,L in((Q['charger'],('rate_reste','rate_inverse')),(Q['file'],('rate_bennes','rate_places')),(Q['registre'],('rate_reste',)),(D['bache']['tambour'],('diametre','trois','double','hauteur')),(P['tri'],('rate_dernier',)),(P['neuf'],('rate_trois',)),(P['tout'],('rate_neuf','rate_dix','rate_trois'))):
     for k in L:v(k in a and '{L}' not in a[k] and '{Q}' not in a[k] and '{v}' not in a[k],'texte manquant, ou qui donne la réponse',k)
 # ---- les scènes : qui parle existe ----
 G={'celeste':('calme','fiere','surprise','touchee'),'nael':('calme','inquiet','surpris'),'ancien':('calme','fier'),'armel':('calme','fier'),'clotilde':('calme','fier'),'yuka':('calme','fier'),'pia':('calme','fier')}

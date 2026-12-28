@@ -1,11 +1,11 @@
 // La bataille de boules de neige : trois enfants derrière leurs murets, chacun avec une ardoise (une expression). On lance sur celui qui vaut le nombre de la boule. contenu/chapitre4.json, « bataille ».
 import {el,UI,attendre,typo,melanger,hasard} from './interface.js';import {Sons} from './sons.js';import {cote,P,pose} from './cote.js';import {Ecran} from './ecran.js';import {Reglages} from './reglages.js';
-const X='<i class="lx">n</i>',carre=X+'<sup>2</sup>';
-// Une expression : son écriture, et sa valeur pour n.
+const X='<i class="lx">x</i>',carre=X+'<sup>2</sup>';
+// Une expression : son écriture, et sa valeur pour x.
 const F={ax_b:(a,b)=>[`${a}${X} + ${b}`,n=>a*n+b],ax_m:(a,b)=>[`${a}${X} − ${b}`,n=>a*n-b],k_par:(a,b)=>[`${a}(${X} + ${b})`,n=>a*(n+b)],k_moins:(a,b)=>[`${a}(${X} − ${b})`,n=>a*(n-b)],b_m:(a,b)=>[`${b} − ${X}`,n=>b-n],carre:(a,b)=>[`${carre} + ${b}`,n=>n*n+b],carre_m:(a,b)=>[`${carre} − ${b}`,n=>n*n-b],n_n:(a,b)=>[`${X}(${X} + ${b})`,n=>n*(n+b)],deux:()=>[`${X} + ${X}`,n=>2*n],trois:a=>[`${a}${X}`,n=>a*n]};
-// Trois ardoises de valeurs différentes, dont un piège : ce que l'on trouve si l'on lit 3n comme « 3 et n », ou si l'on oublie la parenthèse.
+// Trois ardoises de valeurs différentes, dont un piège : ce que l'on trouve si l'on lit 3x comme « 3 et x », ou si l'on oublie la parenthèse.
 const tirer=(S)=>{for(let i=0;i<500;i++){const n=P(...S.n),L=melanger(S.formes).slice(0,3).map(f=>{const a=P(2,5),b=P(1,Math.min(9,f=='k_moins'||f=='ax_m'?n:9));return[...F[f](a,f=='b_m'?n+P(1,9):b),f,a,b]}),V=L.map(q=>q[1](n));if(new Set(V).size<3||V.some(v=>v<0||v>99||!Number.isInteger(v)))continue;if(S.ecart&&Math.max(...V)-Math.min(...V)>S.ecart)continue;if(new Set(L.map(q=>q[0])).size<3)continue;return{n,L,V}}};
-// Ce que l'on trouve en lisant mal une ardoise : « 3n » lu 3 + n ou « 34 », la multiplication faite après l'addition, la parenthèse oubliée, n² lu 2 × n.
+// Ce que l'on trouve en lisant mal une ardoise : « 3x » lu 3 + x ou « 34 », la multiplication faite après l'addition, la parenthèse oubliée, x² lu 2 × x.
 const MAL={ax_b:(a,b,n)=>({somme:a+n+b,colle:10*a+n+b,ordre:a*(n+b)}),ax_m:(a,b,n)=>({somme:a+n-b,colle:10*a+n-b,ordre:a*(n-b)}),trois:(a,b,n)=>({somme:a+n,colle:10*a+n}),k_par:(a,b,n)=>({par:a*n+b}),k_moins:(a,b,n)=>({par:a*n-b}),n_n:(a,b,n)=>({par:n*n+b}),carre:(a,b,n)=>({carre:2*n+b}),carre_m:(a,b,n)=>({carre:2*n-b})};
 export async function bataille(M,D,{celeste,enfants}){const e=M.e,A=D.abris,h=D.heros,S=cote({titre:D.titre,classe:'bas4'}),K=enfants;let coeurs=D.coeurs,rates=0;celeste.repos='Idle';
   M.cadrer({x:h[0],y:(h[1]+A[1][1])/2+1.45,m:Ecran.telephone?16:16,dx:-.17});
