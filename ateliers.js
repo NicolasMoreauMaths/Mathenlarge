@@ -36,7 +36,7 @@
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
         { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: ['4eme', '3eme'], nouveau: true },
-        { nom: "L'Archipel effacé", phrase: 'Une île à explorer et à reconstruire. Questionne ses habitants, mesure, calcule : ce que tu trouves se construit pour de vrai.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
+        { nom: "L'Archipel effacé", phrase: 'Mesure, calcule et fais renaître une île entière.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },

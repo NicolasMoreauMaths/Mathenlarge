@@ -103,12 +103,13 @@
         },
         'plan-b': {
             titre: '<span class="t-planb">Plan <em>B</em></span>',
-            // Vecto trace un vecteur ; le Rampant glisse jusqu'au bout de la flèche et tombe dans le trou
-            scene: '<span class="pb-sol"><i class="pb-trou"></i><i class="pb-case"></i></span>'
-                + '<span class="pb-bat b1">' + img('plan-b-immeuble.webp') + '</span><span class="pb-bat b2">' + img('plan-b-immeuble.webp') + '</span>'
-                + '<svg class="pb-fleche" viewBox="0 0 100 40"><path pathLength="1" d="M4 30 H88"/><path class="pb-pointe" d="M80 21 L93 30 L80 39"/></svg>'
-                + '<span class="pb-rampant">' + img('plan-b-rampant.webp') + '</span>'
-                + '<span class="pb-vecto">' + img('plan-b-vecto.webp') + '</span>'
+            // La vraie ville du jeu, photographiée en 3D. Vecto trace un vecteur ; le Rampant glisse jusqu'au bout de la flèche et tombe dans le trou
+            scene: '<span class="om-cadre pb-cadre">' + img('plan-b-ville.webp', 'pb-ville')
+                + '<span class="pb-case" style="left:15.78%;top:57.43%;width:17.03%">' + img('plan-b-case.webp') + '</span>'
+                + '<span class="pb-fleche" style="left:24.22%;top:58.24%;width:53.75%">' + img('plan-b-fleche.webp') + '</span>'
+                + '<span class="pb-piste"><span class="pb-rampant" style="left:15.94%;top:49.86%;width:16.09%">' + img('plan-b-rampant.webp') + '</span></span>'
+                + '<span class="pb-vecto calme" style="left:21.56%;top:59.86%;width:35.47%">' + img('plan-b-vecto.webp') + '</span>'
+                + '<span class="pb-vecto tir" style="left:28.91%;top:59.86%;width:28.44%">' + img('plan-b-vecto-tir.webp') + '</span></span>'
         },
         'archipel': {
             titre: '<span class="t-archipel">L\'Archipel <em>effacé</em></span>',
@@ -126,18 +127,19 @@
         },
         'geometrie': {
             titre: '<span class="t-geo">L\'Atelier <em>de géométrie</em></span>',
-            // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés
-            scene: '<svg class="ge" viewBox="0 0 200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
-                + '<path class="ge-base" d="M58 172H142"/>'
-                + '<path class="ge-arc a1" pathLength="100" d="M129 126.7A84 84 0 0 0 82 91.5"/><path class="ge-arc a2" pathLength="100" d="M71 126.7A84 84 0 0 1 118 91.5"/>'
-                + '<path class="ge-tri" pathLength="100" d="M58 172L100 99.3L142 172Z"/>'
-                + '<g class="ge-pts"><circle cx="58" cy="172" r="3.4"/><circle cx="142" cy="172" r="3.4"/><text x="45" y="184">A</text><text x="147" y="184">B</text></g>'
-                + '<g class="ge-c"><circle cx="100" cy="99.3" r="3.4"/><text x="95" y="90">C</text></g>'
-                + ['c1', 'c2'].map(function (c) {
-                    return '<g class="ge-compas ' + c + '"><g><path d="M42 -52L3 -7" class="br"/><path d="M42 -52L79 -14" class="br"/><path d="M3 -7L0 0" class="po"/><path d="M78 -16L84 0" class="mi"/><path d="M23 -30H61" class="ba"/><circle cx="42" cy="-52" r="6.5" class="te"/><path d="M42 -58V-68" class="br"/></g></g>';
-                }).join('') + '</svg>'
+            // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés.
+            // Bureau et compas photographiés en 3D ; le compas est une planche de 24 vues (6 × 4). Le tracé suit la même perspective.
+            scene: '<span class="om-cadre ge-cadre">' + img('geometrie-bureau.webp')
+                + '<svg class="ge" viewBox="0 0 640 740" aria-hidden="true"><path class="ge-base" d="M177.4 578.5H462.6"/>'
+                + '<path class="ge-arc a1" pathLength="100" d="M389.5 440.2L381.3 433.5L372.8 427L364 421L354.9 415.2L345.6 409.9L336 404.8L326.2 400.2L316.2 395.9L305.9 391.9L295.5 388.4L284.9 385.2L274.1 382.3L263.3 379.9L252.2 377.8L241.1 376.1L229.9 374.7"/><path class="ge-arc a2" pathLength="100" d="M250.5 440.2L258.7 433.5L267.2 427L276 421L285.1 415.2L294.4 409.9L304 404.8L313.8 400.2L323.8 395.9L334.1 391.9L344.5 388.4L355.1 385.2L365.9 382.3L376.7 379.9L387.8 377.8L398.9 376.1L410.1 374.7"/>'
+                + '<path class="ge-tri" pathLength="100" d="M177.4 578.5L320 397.5L462.6 578.5Z"/>'
+                + '<g class="ge-pts"><circle cx="177.4" cy="578.5" r="6"/><circle cx="462.6" cy="578.5" r="6"/><text x="143.4" y="608.5">A</text><text x="474.6" y="608.5">B</text></g>'
+                + '<g class="ge-c"><circle cx="320" cy="397.5" r="6"/><text x="309" y="377.5">C</text></g></svg>'
+                + '<span class="ge-compas c1"><span>' + img('geometrie-compas.webp') + '</span></span><span class="ge-compas c2"><span>' + img('geometrie-compas.webp') + '</span></span></span>'
         },
         'dossier-404': {
+            // Le titre de l'accueil du jeu : l'étiquette, le 404 barré d'un fil rouge tendu entre deux punaises
+            titre: '<span class="t-dossier"><small>Dossier</small> <b>404<svg viewBox="0 0 520 200" aria-hidden="true"><path class="om" d="M34 150C150 168 330 62 486 44"/><path d="M34 146C150 164 330 58 486 40"/><circle cx="34" cy="146" r="13"/><circle cx="486" cy="40" r="13"/></svg></b> <em>Contradiction</em></span>',
             scene: '<span class="do-lampe"><i></i></span>'
                 + '<span class="do-perso p1">' + img('dossier-404-solange-calm.webp') + img('dossier-404-solange-uneasy.webp', 'peur') + '</span>'
                 + '<span class="do-perso p3">' + img('dossier-404-basile-calm.webp') + img('dossier-404-basile-uneasy.webp', 'peur') + '</span>'
@@ -161,12 +163,14 @@
                 + ['+7', '+42', '+56', '×2'].map(function (t, i) { return '<b class="cl-gain" style="--i:' + i + ';left:' + [16, 62, 38, 74][i] + '%">' + t + '</b>'; }).join('')
         },
         'pause-maths': {
+            titre: '<span class="t-pause">La Pause Maths</span>',
+            // Les explorateurs du jeu, debout sur une petite lune, sous leur constellation
             scene: '<i class="pa-etoiles"></i><i class="pa-etoiles bis"></i><i class="pa-filante"></i>'
                 + '<svg class="pa-const" viewBox="0 0 120 60" aria-hidden="true"><path pathLength="100" d="M8 46L32 16L58 38L84 8L110 42L58 38"/>'
                 + [[8, 46], [32, 16], [58, 38], [84, 8], [110, 42]].map(function (p, i) {
                     return '<path class="et" style="--i:' + i + '" transform="translate(' + p[0] + ' ' + p[1] + ')" d="M0-7L1.8-1.8L7 0L1.8 1.8L0 7L-1.8 1.8L-7 0L-1.8-1.8Z"/>';
                 }).join('') + '</svg>'
-                + '<span class="pa-persos">' + img('pause-maths-1.png') + img('pause-maths-2.png') + img('pause-maths-3.png') + '</span>'
+                + '<span class="pa-persos">' + img('pause-maths-lune.png', 'pa-lune') + img('pause-maths-1.png') + img('pause-maths-2.png') + img('pause-maths-3.png') + '</span>'
         },
         'echecs': {
             // Le cavalier fait vraiment échec : le roi noir est attaqué, il s'écarte d'une case
