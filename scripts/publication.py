@@ -130,6 +130,12 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
+    # L'Archipel effacé : le jeu construit (index.html, jeu.js, style.css) et licences.txt,
+    # pas ses sources ni ses tests.
+    'archipel/src',
+    'archipel/tests',
+    'archipel/atelier',
+    'archipel/node_modules',
     # BD Lab ! : seul le jeu construit est publié (index.html, sw.js, manifest.webmanifest,
     # images/, licences.txt), pas ses sources ni ses tests (les banques contiennent les solutions).
     'labo-bd/src',
@@ -183,6 +189,9 @@ FICHIERS_EXCLUS = {
     'calculware/package-lock.json',
     'calculware/tsconfig.json',
     'calculware/.gitignore',
+    'archipel/package.json',  # fabrication de L'Archipel effacé
+    'archipel/package-lock.json',
+    'archipel/.gitignore',
     'grande-plongee/package.json',  # fabrication de La Grande Plongée
     'grande-plongee/package-lock.json',
     'grande-plongee/tsconfig.json',

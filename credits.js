@@ -102,6 +102,15 @@
             },
             detail: ['calculware/licences.txt']
         },
+        'archipel': {
+            parties: {
+                'Images': [
+                    ['Moteur 3D', 'three.js', 'MIT', 'https://threejs.org'],
+                    ['Polices Cabin Sketch, Patrick Hand, Nunito', 'Google Fonts', 'OFL']
+                ]
+            },
+            detail: ['archipel/licences.txt']
+        },
         'face-b': {
             parties: {
                 'Images': [

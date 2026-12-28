@@ -101,6 +101,11 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'archipel': {
+            titre: '<span class="t-archipel">L\'Archipel <em>effacé</em></span>',
+            // 1 : l'île est en papier ; 2 : la couleur part du ponton et gagne toute la mer
+            scene: '<span class="om-cadre ar-cadre">' + img('archipel-papier.webp') + img('archipel-couleur.webp', 'ar-2') + '<i class="ar-onde"></i></span>'
+        },
         'labo-bd': {
             titre: '<img class="t-labo" src="ateliers-affiches/labo-bd-titre.webp" alt="BD Lab !" decoding="async" draggable="false">',
             // Le Gommeur commence à effacer Pixelle ; le script s'assemble, se lance, et fait ce qu'il dit
