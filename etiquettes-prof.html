@@ -33,7 +33,7 @@ button{cursor:pointer}
 .btn:disabled{background:#cbd5d0;color:#43544f;cursor:default}
 main{display:flex;flex-wrap:wrap;gap:24px;padding:22px 28px 40px;align-items:flex-start;max-width:1500px;margin:0 auto}
 main>section{min-width:0}
-#colE{flex:1 1 230px}#colF{flex:3 1 440px}#colP{flex:2 1 360px;position:sticky;top:16px}
+#colE{flex:1 1 230px}#colF{flex:3 1 440px}#colP{flex:2 1 360px}
 h2{font-size:19px;font-weight:700}
 h2 small{font-weight:400;font-size:16px;color:var(--doux)}
 .tit{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:8px}
@@ -65,6 +65,14 @@ h2 small{font-weight:400;font-size:16px;color:var(--doux)}
 #imprimer{margin-top:14px;width:100%;min-height:60px;font-size:19px;border-radius:12px}
 .sous{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:6px}
 .sous button{background:none;border:0;min-height:44px;font-weight:600;color:var(--nuit);text-decoration:underline;text-underline-offset:4px}
+#attente{margin-top:16px}#attente:empty{display:none}
+.file{max-height:270px;overflow:auto;background:#fff;border:1px solid var(--trait);border-radius:12px;padding:0 6px 0 14px}
+.att{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:15px}.att+.att{border-top:1px solid var(--trait)}.att span{flex:1;min-width:0;overflow-wrap:anywhere}
+.att button{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--doux)}
+#tout{width:100%;min-height:54px;margin-top:12px;font-size:17px}
+.quand{display:flex;background:var(--pale);border-radius:12px;padding:4px;margin-top:14px;gap:4px}
+.quand button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-size:15px;font-weight:600}
+.quand button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(20,30,40,.18)}
 #message{min-height:26px;margin-top:6px;text-align:center;font-weight:500;color:#1f5e56}
 #message.non{color:#a3260a}
 .vide{color:var(--doux);padding:10px 0}
@@ -93,7 +101,7 @@ dialog::backdrop{background:rgba(15,35,32,.55)}
 .coche input{width:22px;height:22px;accent-color:var(--nuit)}
 #resultats{max-height:46vh;overflow:auto;margin-top:10px;padding:3px}
 #planche{display:none}
-@media (max-width:640px){.barre,main{padding-left:16px;padding-right:16px}#colP{position:static}.lac{grid-template-columns:28px minmax(0,1fr) 44px}.lac .choix{grid-column:2/3}.lac .x{grid-column:3;grid-row:1}.deux{grid-template-columns:1fr}.barre .droite{margin-left:0}}
+@media (max-width:640px){.barre,main{padding-left:16px;padding-right:16px}.lac{grid-template-columns:28px minmax(0,1fr) 44px}.lac .choix{grid-column:2/3}.lac .x{grid-column:3;grid-row:1}.deux{grid-template-columns:1fr}.barre .droite{margin-left:0}}
 @media print{
   body{background:#fff}.barre,main,dialog{display:none!important}
   #planche{display:block}
@@ -114,7 +122,7 @@ dialog::backdrop{background:rgba(15,35,32,.55)}
   <button class="lien" id="bClasses">Classes</button>
   <button class="lien" id="bTests">Tests</button>
   <button class="lien" id="bReglages">Réglages</button>
-  <div class="droite"><span class="etat" id="etat">Imprimante non connectée</span><button class="btn" id="connecter">Connecter</button></div>
+  <div class="droite"><span class="etat" id="etat">Imprimante non connectée</span><button class="btn" id="toutHaut" hidden></button><button class="btn" id="connecter">Connecter</button></div>
 </header>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
@@ -2512,7 +2520,7 @@ const nomNiv = k => (NIVEAUX.find(n => n[0] === k) || [k, k])[1];
 const court = n => n.replace(/^(Exercices?|Leçon|Activité|Chapitre n°\d+)\s*[–—:-]\s*/i, '').replace(/\s*[–—-]\s*Exerciseur$/i, '');
 
 /* ═══ Mémoire : IndexedDB, jamais localStorage (« Changer d'appareil » l'envoie en ligne) ═══ */
-let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1 }, attente: [] };
+let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1, differe: true }, attente: [], donnees: {} };
 const BD = new Promise((ok, non) => { const r = indexedDB.open('mel_etiquettes', 1); r.onupgradeneeded = () => r.result.createObjectStore('etat'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
 const lireBD = () => BD.then(b => new Promise((ok, non) => { const q = b.transaction('etat').objectStore('etat').get('tout'); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); }));
 let souciMemoire = false;
@@ -2539,7 +2547,7 @@ function recevoir(C, ouverte) {
 let pretes = false;
 const laClasse = () => lesClasses().find(c => c.id === S.classe), leTest = () => S.tests.find(t => t.id === S.test);
 const cleFaits = () => S.classe + '|' + (S.test || 'libre'), faits = () => S.faits[cleFaits()] || (S.faits[cleFaits()] = {});
-const ETATS = { cours: 'En cours…', ok: 'Imprimée', planche: 'Sur la planche', passe: 'Passé', rate: 'À refaire' };
+const ETATS = { cours: 'En cours…', ok: 'Imprimée', planche: 'Prête', passe: 'Passé', rate: 'À refaire' };
 function dire(t, non) { const m = $('#message'); if (m) { m.textContent = t; m.className = non ? 'non' : ''; } else if (non) alert(t); }
 
 /* ═══ L'étiquette : 48 × 30 mm imprimables à 8 points par mm ═══ */
@@ -2584,7 +2592,8 @@ function etatImp() {
   s.classList.toggle('ok', !!(ok || a4));
   s.textContent = a4 ? `Planche A4 : ${S.attente.length} étiquette${S.attente.length > 1 ? 's' : ''}` : ok ? 'Imprimante connectée' : 'Imprimante non connectée';
   b.textContent = a4 ? 'Imprimer la planche' : ok ? 'Déconnecter' : 'Connecter';
-  b.className = 'btn' + (ok && !a4 ? ' clair' : ''); b.disabled = a4 && !S.attente.length;
+  b.className = 'btn' + (ok && !a4 ? ' clair' : ''); b.disabled = (a4 && !S.attente.length) || enSerie;
+  const h = $('#toutHaut'), n = S.attente.length; h.hidden = a4 || !n; h.textContent = enSerie ? 'Arrêter' : `Tout imprimer (${n})`; if (n && !a4 && !ok) b.className = 'btn clair';
 }
 async function connecter(usb) {
   if (!(usb ? navigator.serial : navigator.bluetooth)) { dire('Ce navigateur ne sait pas parler à l’imprimante. Ouvrez cette page avec Chrome ou Edge sur un ordinateur.', true); return false; }
@@ -2627,6 +2636,11 @@ function envoyer(cv) {
 }
 
 /* ═══ Correction ═══ */
+/* Les fiches données à chaque élève restent en mémoire : on peut revoir, corriger ou réimprimer son étiquette. */
+const retenir = c => { (S.donnees[cleFaits()] || (S.donnees[cleFaits()] = {}))[eleve] = c.map(x => ({ ...x })); };
+const reprendre = () => { choix = ((S.donnees[cleFaits()] || {})[eleve] || []).filter(c => parUrl(c.url)).map(c => ({ ...c })); };
+const oterAttente = (cle, e) => { S.attente = S.attente.filter(x => !(x.cle === cle && x.eleve === e)); };
+const differe = () => S.reglages.sortie === 'a4' || S.reglages.differe;
 function suivant() {
   const E = laClasse().eleves, F = faits(), i = E.findIndex(e => e.id === eleve);
   for (let k = 1; k <= E.length; k++) { const e = E[(i + k) % E.length]; if (!F[e.id] || F[e.id] === 'rate') { eleve = e.id; break; } }
@@ -2635,21 +2649,50 @@ function suivant() {
 function valider() {
   if (!laClasse() || !eleve) return;
   if (!choix.length) return dire('Choisissez d’abord une fiche.', true);
-  const e = laClasse().eleves.find(x => x.id === eleve), F = faits(), et = etiquette(), a4 = S.reglages.sortie === 'a4';
-  if (a4) { S.attente.push(et); F[e.id] = 'planche'; suivant(); garder(); rendre(); return dire(`${e.nom} : ajouté à la planche.`); }
+  const e = laClasse().eleves.find(x => x.id === eleve), F = faits(), et = etiquette(), cle = cleFaits();
+  if (differe()) {
+    const x = { ...et, qui: e.nom, classe: laClasse().nom, cle, eleve: e.id }, i = S.attente.findIndex(a => a.cle === cle && a.eleve === e.id);
+    if (i >= 0) S.attente[i] = x; else S.attente.push(x);
+    retenir(choix); F[e.id] = 'planche'; suivant(); garder(); rendre(); return dire(`${e.nom} : étiquette enregistrée.`);
+  }
   if (!client || !client.isConnected()) { connecter().then(ok => ok && $('#nums')?.focus()); return; }
   const cv = dessiner(document.createElement('canvas'), et, { dx: Math.round(S.reglages.dx * 8), dy: Math.round(S.reglages.dy * 8) });
-  F[e.id] = 'cours'; suivant(); rendre();
+  oterAttente(cle, e.id); retenir(choix); F[e.id] = 'cours'; suivant(); rendre();
   envoyer(cv).then(() => { F[e.id] = 'ok'; dire(`Étiquette de ${e.nom} imprimée.`); }, x => { F[e.id] = 'rate'; dire(`${e.nom} : ${x.message}`, true); }).finally(() => { garder(); rendreE(); etatImp(); });
 }
-function passer() { const e = laClasse().eleves.find(x => x.id === eleve); if (!e) return; faits()[e.id] = 'passe'; suivant(); garder(); rendre(); dire(`${e.nom} : pas d’étiquette.`); }
+function passer() { const e = laClasse().eleves.find(x => x.id === eleve); if (!e) return; faits()[e.id] = 'passe'; oterAttente(cleFaits(), e.id); delete (S.donnees[cleFaits()] || {})[e.id]; suivant(); garder(); rendre(); dire(`${e.nom} : pas d’étiquette.`); }
+/* Toute la liste d'attente, dans l'ordre des copies. Une étiquette n'en sort qu'une fois imprimée. */
+let enSerie = false, arret = false;
+async function toutImprimer() {
+  if (enSerie) { arret = true; dire('Arrêt après cette étiquette…'); return; }
+  if (S.reglages.sortie === 'a4') return imprimerPlanche();
+  if ((!client || !client.isConnected()) && !await connecter()) return;
+  enSerie = true; arret = false; const total = S.attente.length; let n = 0, souci = '';
+  rendreP(); etatImp();
+  while (S.attente.length && !arret) {
+    const x = S.attente[0]; dire(`Impression ${n + 1} sur ${total} : ${x.qui || x.nom}`);
+    try { await envoyer(dessiner(document.createElement('canvas'), x, { dx: Math.round(S.reglages.dx * 8), dy: Math.round(S.reglages.dy * 8) })); }
+    catch (e) { souci = e.message; break; }
+    n++; S.attente = S.attente.filter(a => a !== x); if (x.cle && S.faits[x.cle]) S.faits[x.cle][x.eleve] = 'ok';
+    garder(); rendreE(); rendreP(); etatImp();
+  }
+  enSerie = false; rendreP(); etatImp();
+  const r = S.attente.length, p = k => k > 1 ? 's' : '';
+  dire(souci ? `${souci} ${n} imprimée${p(n)}, ${r} encore en attente : corrigez le problème, puis relancez.` : r ? `${n} imprimée${p(n)}, ${r} en attente.` : `${n} étiquette${p(n)} imprimée${p(n)}.`, !!souci);
+}
+function retirer(i) {
+  const x = S.attente[i]; if (!x || enSerie) return; S.attente.splice(i, 1);
+  if (x.cle) { if (S.faits[x.cle]) delete S.faits[x.cle][x.eleve]; if (S.donnees[x.cle]) delete S.donnees[x.cle][x.eleve]; if (x.cle === cleFaits() && x.eleve === eleve) choix = []; }
+  garder(); rendre();
+}
+function viderAttente() { if (enSerie || !confirm(`Vider les ${S.attente.length} étiquettes en attente ?`)) return; while (S.attente.length) { const x = S.attente.pop(); if (x.cle && S.faits[x.cle]) delete S.faits[x.cle][x.eleve]; if (x.cle && S.donnees[x.cle]) delete S.donnees[x.cle][x.eleve]; } choix = []; garder(); rendre(); }
 function basculer(nom, url) {
   const i = choix.findIndex(c => c.url === url && c.nom === nom);
   if (i >= 0) choix.splice(i, 1); else choix = [...choix.filter(c => c.url !== url), { nom, url }].slice(-MAX);
   rendreF(); rendreP(); chiffres();
 }
 const lacunes = () => (leTest()?.lacunes || []).filter(l => l.nom && parUrl(l.url));
-function chiffres() { const n = $('#nums'); if (n && document.activeElement !== n) n.value = choix.map(c => lacunes().findIndex(l => l.nom === c.nom && l.url === c.url) + 1).filter(Boolean).join(' '); }
+function chiffres(oui) { const n = $('#nums'); if (n && (oui || document.activeElement !== n)) n.value = choix.map(c => lacunes().findIndex(l => l.nom === c.nom && l.url === c.url) + 1).filter(Boolean).join(' '); }
 
 /* ═══ Affichage ═══ */
 function rendreTete() {
@@ -2675,11 +2718,12 @@ function rendre() {
       <div class="champ" style="flex:1 1 120px"><label for="qn">Niveau</label><select id="qn"><option value="">Tous</option>${NIVEAUX.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
       <div class="champ" style="flex:2 1 170px"><label for="qc">Chapitre</label><select id="qc"></select></div></div><div class="fiches" id="fSite"></div></div></section>
   <section id="colP"><div class="tit"><h2>3. L’étiquette</h2></div><div class="cadre"><canvas id="apercu" width="384" height="240" role="img" aria-label="Aperçu de l’étiquette"></canvas><p>Format réel : 50 × 30 mm</p></div>
-    <button class="btn" id="imprimer"></button><div class="sous"><button id="passer">Passer sans étiquette</button><button id="image">Enregistrer l’image</button></div><p id="message" role="status"></p></section>`;
+    <div class="quand" id="quand" role="group" aria-label="Quand imprimer"><button type="button" data-d="1">Préparer, imprimer à la fin</button><button type="button" data-d="">Imprimer tout de suite</button></div><button class="btn" id="imprimer"></button><div class="sous"><button id="passer">Passer sans étiquette</button><button id="image">Enregistrer l’image</button></div><p id="message" role="status"></p><div id="attente"></div></section>`;
+  $$('#quand button').forEach(b => b.onclick = () => { S.reglages.differe = !!b.dataset.d; garder(); rendreP(); });
   const n = $('#nums');
   if (n) {
     n.oninput = () => { const A = lacunes(), v = [...new Set((n.value.match(/[1-9]/g) || []).map(Number))].filter(x => A[x - 1]).slice(-MAX); choix = v.map(x => ({ nom: A[x - 1].nom, url: A[x - 1].url })); rendreF(); rendreP(); };
-    n.onkeydown = e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const E = laClasse().eleves, i = E.findIndex(x => x.id === eleve) + (e.key === 'ArrowDown' ? 1 : -1); if (E[i]) { eleve = E[i].id; choix = []; n.value = ''; rendreE(); rendreF(); rendreP(); } };
+    n.onkeydown = e => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const E = laClasse().eleves, i = E.findIndex(x => x.id === eleve) + (e.key === 'ArrowDown' ? 1 : -1); if (E[i]) { eleve = E[i].id; reprendre(); rendreE(); rendreF(); rendreP(); chiffres(true); } };
     $('#fNums').onsubmit = e => { e.preventDefault(); if (n.value.trim() === '0') passer(); else valider(); };
     n.focus({ preventScroll: true });
   }
@@ -2694,8 +2738,8 @@ function rendreE() {
   const c = $('#colE'); if (!c) return; const F = faits(), E = laClasse().eleves;
   if (!E.length) { c.innerHTML = '<div class="tit"><h2>1. L’élève</h2></div><p class="vide">Cette classe n’a pas encore d’élève.</p>'; return; }
   c.innerHTML = `<div class="tit"><h2>1. L’élève</h2><span>${E.filter(e => F[e.id] && F[e.id] !== 'rate').length} sur ${E.length}</span></div><div class="liste">${E.map(e => `<button class="eleve" data-e="${e.id}" aria-pressed="${e.id === eleve}"><span>${esc(e.nom)}</span><span class="${F[e.id] || ''}">${ETATS[F[e.id]] || ''}</span></button>`).join('')}</div>${Object.keys(F).length ? '<div class="sous" style="justify-content:flex-start"><button id="raz">Recommencer la liste</button></div>' : ''}`;
-  $$('[data-e]', c).forEach(b => b.onclick = () => { eleve = b.dataset.e; choix = []; rendreE(); rendreF(); rendreP(); const n = $('#nums'); if (n) { n.value = ''; n.focus({ preventScroll: true }); } });
-  if ($('#raz')) $('#raz').onclick = () => { if (!confirm('Effacer le suivi « Imprimée » de cette classe pour ce test ?')) return; delete S.faits[cleFaits()]; eleve = ''; choix = []; garder(); rendre(); };
+  $$('[data-e]', c).forEach(b => b.onclick = () => { eleve = b.dataset.e; reprendre(); rendreE(); rendreF(); rendreP(); chiffres(true); const n = $('#nums'); if (n) n.focus({ preventScroll: true }); });
+  if ($('#raz')) $('#raz').onclick = () => { if (!confirm('Effacer le suivi et les étiquettes en attente de cette classe pour ce test ?')) return; delete S.faits[cleFaits()]; delete S.donnees[cleFaits()]; S.attente = S.attente.filter(x => x.cle !== cleFaits()); eleve = ''; choix = []; garder(); rendre(); };
 }
 const carte = (num, t, s, on, i) => `<button class="fiche" type="button" data-i="${i}" aria-pressed="${on}"><b>${num}</b><span class="t"><strong>${esc(t)}</strong><span>${esc(s)}</span></span></button>`;
 function trouver(q, n, c) {
@@ -2717,11 +2761,15 @@ function rendreF() {
 }
 function rendreP() {
   const b = $('#imprimer'); if (!b) return;
-  const e = laClasse().eleves.find(x => x.id === eleve), a4 = S.reglages.sortie === 'a4', con = client && client.isConnected();
+  const e = laClasse().eleves.find(x => x.id === eleve), a4 = S.reglages.sortie === 'a4', con = client && client.isConnected(), dif = differe(), deja = e && S.attente.some(x => x.cle === cleFaits() && x.eleve === e.id);
+  $('#quand').hidden = a4; $$('#quand button').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.d === !!S.reglages.differe));
   dessiner($('#apercu'), etiquette()); $('#apercu').style.opacity = choix.length ? 1 : .35;
-  b.disabled = !choix.length || !e;
-  b.textContent = !e ? 'Imprimer' : a4 ? `Ajouter ${e.nom} à la planche` : con || !choix.length ? `Imprimer pour ${e.nom}` : 'Connecter l’imprimante';
+  b.disabled = !choix.length || !e || (enSerie && !dif);
+  b.textContent = !e ? 'Imprimer' : dif ? `${deja ? 'Modifier' : 'Enregistrer'} l’étiquette ${/^[aeiouyhàâéèêëîïôùûœ]/i.test(e.nom) ? 'd’' : 'de '}${e.nom}` : con || !choix.length ? `Imprimer pour ${e.nom}` : 'Connecter l’imprimante';
   $('#image').hidden = !choix.length; $('#passer').hidden = !e;
+  const A = S.attente, z = $('#attente'), haut = $('.file', z)?.scrollTop || 0;
+  z.innerHTML = A.length ? `<div class="tit"><h2>En attente</h2><span>${A.length} étiquette${A.length > 1 ? 's' : ''}, enregistrée${A.length > 1 ? 's' : ''}</span></div><div class="file">${A.map((x, i) => `<div class="att"><span><b>${esc(x.qui || x.nom)}</b> ${esc(x.classe || '')}<br>${esc(x.lignes.join(' · '))}</span><button type="button" data-r="${i}" aria-label="Retirer l’étiquette de ${esc(x.qui || x.nom)}" ${enSerie ? 'disabled' : ''}>×</button></div>`).join('')}</div><button class="btn" id="tout">${enSerie ? 'Arrêter' : a4 ? 'Imprimer la planche' : `Tout imprimer (${A.length})`}</button>${enSerie ? '' : '<div class="sous"><button id="vide">Vider la liste</button></div>'}` : '';
+  if (A.length) { $('.file', z).scrollTop = haut; $('#tout').onclick = toutImprimer; if ($('#vide')) $('#vide').onclick = viderAttente; $$('[data-r]', z).forEach(b => b.onclick = () => retirer(+b.dataset.r)); }
 }
 function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function enregistrer() { dessiner(document.createElement('canvas'), etiquette(), { k: 3 }).toBlob(b => { telecharger(b, 'etiquette.png'); dire('Image enregistrée : ouvrez-la dans l’application Niimbot.'); }); }
@@ -2734,7 +2782,7 @@ async function imprimerPlanche() {
   $('#planche').innerHTML = h + '</div>';
   await Promise.all($$('#planche img').map(i => i.decode().catch(() => {})));
   print();
-  if (confirm('La planche est bien imprimée ? OK la vide, Annuler la garde.')) { S.attente = []; S.reglages.debut = 1; garder(); $('#planche').innerHTML = ''; rendre(); }
+  if (confirm('La planche est bien imprimée ? OK la vide, Annuler la garde.')) { S.attente.forEach(x => { if (x.cle && S.faits[x.cle]) S.faits[x.cle][x.eleve] = 'ok'; }); S.attente = []; S.reglages.debut = 1; garder(); $('#planche').innerHTML = ''; rendre(); }
 }
 
 /* ═══ Fenêtres ═══ */
@@ -2762,7 +2810,7 @@ function dlgClasse(c) {
     if (c) { c.nom = nom; c.eleves = E; } else { const k = { id: id(), nom, eleves: E }; S.classes.push(k); S.classe = k.id; }
     eleve = ''; choix = []; garder(); D.close(); rendre();
   };
-  if (c) $('#cs').onclick = () => { if (!confirm(`Supprimer la classe ${c.nom} ?`)) return; S.classes = S.classes.filter(x => x !== c); Object.keys(S.faits).forEach(k => k.startsWith(c.id + '|') && delete S.faits[k]); if (S.classe === c.id) S.classe = lesClasses()[0]?.id || ''; eleve = ''; choix = []; garder(); D.close(); rendre(); };
+  if (c) $('#cs').onclick = () => { if (!confirm(`Supprimer la classe ${c.nom} ?`)) return; S.classes = S.classes.filter(x => x !== c); Object.keys(S.faits).forEach(k => k.startsWith(c.id + '|') && (delete S.faits[k], delete S.donnees[k])); if (S.classe === c.id) S.classe = lesClasses()[0]?.id || ''; eleve = ''; choix = []; garder(); D.close(); rendre(); };
 }
 function dlgTests() {
   ouvrir(`<h2>Mes tests</h2>${S.tests.map(t => `<div class="item"><span><b>${esc(t.nom)}</b>, ${t.lacunes.length} lacune${t.lacunes.length > 1 ? 's' : ''}</span><button class="btn clair" data-c="${t.id}">Copier</button><button class="btn clair" data-m="${t.id}">Modifier</button></div>`).join('') || '<p>Préparez un test une fois, il servira pour toutes vos classes.</p>'}<div class="actions"><button class="btn" id="nv">Préparer un test</button><button class="btn clair fin" data-ferme>Fermer</button></div>`);
@@ -2786,7 +2834,7 @@ function dlgTest(t, modele) {
     if (t) { t.nom = nom; t.lacunes = B; } else { const k = { id: id(), nom, lacunes: B }; S.tests.unshift(k); S.test = k.id; }
     choix = []; garder(); D.close(); rendre();
   };
-  if (t) $('#ts').onclick = () => { if (!confirm(`Supprimer « ${t.nom} » ?`)) return; S.tests = S.tests.filter(x => x !== t); Object.keys(S.faits).forEach(k => k.endsWith('|' + t.id) && delete S.faits[k]); if (S.test === t.id) S.test = ''; choix = []; garder(); D.close(); rendre(); };
+  if (t) $('#ts').onclick = () => { if (!confirm(`Supprimer « ${t.nom} » ?`)) return; S.tests = S.tests.filter(x => x !== t); Object.keys(S.faits).forEach(k => k.endsWith('|' + t.id) && (delete S.faits[k], delete S.donnees[k])); if (S.test === t.id) S.test = ''; choix = []; garder(); D.close(); rendre(); };
 }
 function choisirFiche(n0, fait) {
   let n = n0, c = '';
@@ -2810,7 +2858,7 @@ function dlgReglages() {
   $('#rx').onchange = e => { R.dx = e.target.value = borne(+e.target.value, -4, 4, 0); garder(); }; $('#ry').onchange = e => { R.dy = e.target.value = borne(+e.target.value, -4, 4, 0); garder(); };
   $('#rp').onchange = e => { R.planche = e.target.value; garder(); }; $('#rb').onchange = e => { R.debut = e.target.value = borne(Math.round(+e.target.value), 1, 24, 1); garder(); };
   $('#rq').onchange = e => { R.prenom = e.target.checked; garder(); };
-  if ($('#vider')) $('#vider').onclick = () => { S.attente = []; garder(); dlgReglages(); };
+  if ($('#vider')) $('#vider').onclick = () => { viderAttente(); dlgReglages(); };
   const mot = t => { $('#re').textContent = t; };
   $('#usb').onclick = async () => { mot('Connexion…'); const ok = await connecter(true); mot(ok ? 'Imprimante connectée par USB.' : $('#message')?.textContent || 'Connexion impossible.'); };
   $('#essai').onclick = async () => {
@@ -2828,7 +2876,7 @@ $('#fichier').onchange = async e => {
     const o = JSON.parse(await f.text()); if (o.etiquettes !== 1 || !Array.isArray(o.classes) || !Array.isArray(o.tests)) throw 0;
     if (!confirm('Remplacer les classes et les tests de cet ordinateur par ceux du fichier ?')) return;
     const T = x => String(x ?? '').slice(0, 60), I = x => String(x ?? '').replace(/[^\w-]/g, '').slice(0, 40);
-    S = { ...S, classes: o.classes.map(c => ({ id: I(c.id), nom: T(c.nom), eleves: (c.eleves || []).map(x => ({ id: I(x.id), nom: T(x.nom) })) })), tests: o.tests.map(t => ({ id: I(t.id), nom: T(t.nom), lacunes: (t.lacunes || []).slice(0, 9).map(l => ({ nom: T(l.nom), url: String(l.url || '') })) })), faits: {}, attente: [] };
+    S = { ...S, classes: o.classes.map(c => ({ id: I(c.id), nom: T(c.nom), eleves: (c.eleves || []).map(x => ({ id: I(x.id), nom: T(x.nom) })) })), tests: o.tests.map(t => ({ id: I(t.id), nom: T(t.nom), lacunes: (t.lacunes || []).slice(0, 9).map(l => ({ nom: T(l.nom), url: String(l.url || '') })) })), faits: {}, attente: [], donnees: {} };
     Object.entries(o.faits || {}).forEach(([k, v]) => { if (v && typeof v === 'object') S.faits[k] = Object.fromEntries(Object.entries(v).filter(([, x]) => ETATS[x])); });
     S.classe = lesClasses().some(c => c.id === o.classe) ? o.classe : lesClasses()[0]?.id || ''; S.test = S.tests.some(t => t.id === o.test) ? o.test : '';
     eleve = ''; choix = []; garder(); D.close(); rendre();
@@ -2843,6 +2891,7 @@ function exemple() {
 $('#sClasse').onchange = e => { S.classe = e.target.value; eleve = ''; choix = []; garder(); rendre(); };
 $('#sTest').onchange = e => { S.test = e.target.value; eleve = ''; choix = []; cherche = ''; garder(); rendre(); };
 $('#bClasses').onclick = dlgClasses; $('#bTests').onclick = dlgTests; $('#bReglages').onclick = dlgReglages;
+$('#toutHaut').onclick = () => toutImprimer();
 $('#connecter').onclick = () => S.reglages.sortie === 'a4' ? imprimerPlanche() : client && client.isConnected() ? client.disconnect().then(() => { client = null; etatImp(); rendreP(); }) : connecter().then(() => $('#nums')?.focus());
 
 (async () => {
