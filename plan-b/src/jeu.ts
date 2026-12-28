@@ -16,9 +16,11 @@ import { type Defi, monterLibre } from "./moteur/libre.ts";
 declare const __RES__: string; declare const __ESSAI__: boolean;
 declare global { interface Window { mlXpAteliers?: { crediter(jeu: string, succes: Record<string, number>): number }; mlSonAuLancement?: (f: () => void) => void } }
 const CLE = "planb_partie", R = __RES__;
+/** « ?apercu » : trois moments à essayer, sans toucher à la partie de l'élève. */
+const APERCU = new URLSearchParams(location.search).has("apercu");
 const lire = (): string | null => { try { return localStorage.getItem(CLE); } catch { return null; } };
-let x: Partie = relire(lire()); const sauver = (): void => { try { localStorage.setItem(CLE, JSON.stringify(x)); } catch { /* mémoire pleine ou interdite : la partie continue sans sauvegarde */ } };
-const crediter = (): void => { window.mlXpAteliers?.crediter("plan-b", xpDe(x)); };
+let x: Partie = APERCU ? { ...neuve(), classe: "4e", reglages: relire(lire()).reglages } : relire(lire()); const sauver = (): void => { if (APERCU) return; try { localStorage.setItem(CLE, JSON.stringify(x)); } catch { /* mémoire pleine ou interdite : la partie continue sans sauvegarde */ } };
+const crediter = (): void => { if (!APERCU) window.mlXpAteliers?.crediter("plan-b", xpDe(x)); };
 
 const monde = new Monde($<HTMLCanvasElement>("#toile")), sons = new Sons(R); sons.regler(x.reglages.musique, x.reglages.effets);
 const MUSIQUE: Record<number, string> = { 1: "matin", 2: "jour", 3: "matin", 4: "jour", 5: "jour", 6: "nuit", 7: "matin", 8: "jour" };
@@ -136,12 +138,23 @@ async function nuitBlanche(eq: Robot[], reprise?: Nuit): Promise<void> {
     delete x.nuit.cours; const record = n.etage - 1 > 0 && n.etage - 1 >= x.nuit.record, s = nouveauxSucces(x); sauver(); crediter(); if (!f.quitte) sons.fx("perdu"); $("#jeu").hidden = true; const r = await ecrans.finNuit(n, record, s); if (r === "encore") return nuitBlanche(n.equipe); aller({ t: "nuit" }); return;
   }
 }
+/** Les vraies manches, sorties de l'histoire. Chaque essai repart du guide. */
+const MOMENTS = [{ id: "miroir", robot: "miro", titre: "Équerre et compas", dit: "Construire un symétrique, puis retrouver l'axe.", m: "g1", de: 1, a: 2 }, { id: "rotation", robot: "pivo", titre: "Compas et rapporteur", dit: "Une rotation de 60°, puis un angle à mesurer.", m: "g3", de: 1, a: 2 }, { id: "boss", robot: "plana", titre: "Le mini-boss efface les cases", dit: "La fin du combat contre La Gomme.", m: "b1", de: 3, a: 4 }] as const;
+async function apercu(): Promise<void> {
+  for (;;) {
+    decor("matin"); lieu = { t: "accueil" }; $("#jeu").hidden = true; document.body.dataset["lieu"] = "accueil"; $("#ecran").replaceChildren(); monde.menu("titre", true); sons.jouer("menu"); const id = await ecrans.apercu([...MOMENTS]), o = MOMENTS.find((k) => k.id === id)!, m = mission(o.m)!, Q = QUARTIERS[m.q - 1]!, n = nbManches(m), eq = monterEquipe(m), gros = m.boss ? { nom: BOSS[m.boss]!.nom, pris: o.de as number, total: n } : undefined; x.cite.vus = x.cite.vus.filter((k) => !k.startsWith("o-")); entree(); ciel = ""; sons.jouer(MUSIQUE[m.q]!);
+    for (let i = o.de as number; i <= o.a; i++) {
+      const k = mancheDe(m, i), M = m.manches![i - 1]!, etat = monter(m, eq, {}, i), robot = etat.unites.find((u) => u.genre === "robot")!.type as Robot, l: Replique[] = M.dits ? (k.gomme && M.dits[0]?.[0] === "plana" ? M.dits.slice(1) : M.dits) : M.dit ? [[robot, M.dit]] : []; if (k.gomme && gros) await effacer(m, i, Q.ciel, eq); await preparer(etat, l); etatScene = etat; monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); await monde.apparaitre(); if (l.length) await ecrans.parler(l);
+      enCours = { nom: m.nom, but: k.but }; const f = await libre.jouer({ nom: m.nom, but: k.but, ciel: Q.ciel, manche: i, manches: n, defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...(gros ? { boss: gros } : {}) }); if (f.quitte) break; if (i === o.a) { sons.fx("gagne"); await attendre(500); }
+    }
+  }
+}
 // ── Démarrage ──
 $("#b-pause").append(icone("pause")); $("#b-indice").append(icone("indice"), "Indice"); $("#annuler").append(icone("annuler"), h("span", {}, "Retour")); $("#b-indice").setAttribute("title", "Montre la méthode, pas la réponse");
 const reveil = (): void => sons.reveiller(); addEventListener("pointerdown", reveil); addEventListener("keydown", reveil); window.mlSonAuLancement?.(reveil);
 addEventListener("resize", () => { jeu.placer(); libre.placer(); });
 void (async () => {
   try { await Promise.all([document.fonts.load("700 20px Unbounded"), document.fonts.load("600 16px Figtree"), monde.charger(R, ["rampant", ...(enVille() ? connus(x).slice(0, 3) : ["miro"])], (p) => { $("#charge i i").style.width = `${Math.round(p * 100)}%`; })]); } catch (e) { $("#charge div").replaceChildren(h("b", {}, "PLAN B"), h("p", {}, "Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page."), h("button.principal", { type: "button", onclick: () => location.reload() }, "Recharger")); console.error(e); return; }
-  monde.auto = x.reglages.image === "auto"; monde.regler(x.reglages.image === "legere" ? 0 : x.reglages.image === "fine" ? 2 : (navigator.hardwareConcurrency ?? 4) <= 4 && matchMedia("(pointer:coarse)").matches ? 1 : 2); nouveauxSucces(x); sauver(); crediter(); aller({ t: "accueil" }); $("#charge").classList.add("parti"); setTimeout(() => $("#charge").remove(), 600); void attendre(1200).then(() => monde.completer());
+  monde.auto = x.reglages.image === "auto"; monde.regler(x.reglages.image === "legere" ? 0 : x.reglages.image === "fine" ? 2 : (navigator.hardwareConcurrency ?? 4) <= 4 && matchMedia("(pointer:coarse)").matches ? 1 : 2); nouveauxSucces(x); sauver(); crediter(); if (APERCU) void apercu(); else aller({ t: "accueil" }); $("#charge").classList.add("parti"); setTimeout(() => $("#charge").remove(), 600); void attendre(1200).then(() => monde.completer());
 })();
 if (__ESSAI__) void Promise.all([import("./moteur/robot-joueur.ts"), import("./moteur/ville.ts")]).then(([bot, ville]) => Object.assign(window, { __jeu: { voir(m: Mission, i: number) { cite.fermer(); entree(); const k = mancheDe(m, i), etat = monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i), boss = m.boss ? { boss: { nom: BOSS[m.boss]!.nom, pris: i, total: nbManches(m) } } : {}; if (k.libre) { void preparer(etat).then(() => { monde.installer(etat, QUARTIERS[m.q - 1]!.ciel); monde.menu("plan"); monde.cadrer(true); void libre.jouer({ nom: m.nom, but: k.but, ciel: QUARTIERS[m.q - 1]!.ciel, manche: i, manches: nbManches(m), defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...boss }); }); return; } void preparer(etat).then(() => jeu.jouer({ ...boss, nom: m.nom, but: but(k), etat, ciel: QUARTIERS[m.q - 1]!.ciel, musique: "", sorte: m.genre, manche: i, manches: nbManches(m), plansC: m.calme || m.genre === "tuto" ? 99 : 1, calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) })); }, libre, bot, ville, monde, jeu, sons, ecrans, cite, aller, partir, get x() { return x; }, sauver, mission, basculer, generique } }));
