@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tes révisions | Mathenlarge</title>
+<meta name="description" content="Les fiches à refaire après ton contrôle, choisies pour toi.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<link href="polices/google/fraunces_dm-sans-aaf7bd73.css" rel="stylesheet">
+<style>
+:root{--nuit:#17403b;--encre:#1d2b29;--doux:#4b5f5b;--orange:#b8440f;--papier:#fff;--fond:#f7e9dc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--fond);color:var(--encre);line-height:1.5;min-height:100vh}
+.haut{background:var(--nuit);color:#fff;padding:1.4rem 1.2rem 5.2rem}
+.haut>div,.page{max-width:560px;margin:0 auto}
+.haut a{color:#d5e5e1;font-weight:600;text-decoration:none;display:inline-block;padding:.5rem 0}
+.tete{display:flex;align-items:center;gap:1rem;margin-top:.4rem}
+.tete .txt{flex:1;min-width:0}
+h1{font-family:Fraunces,serif;font-weight:700;font-size:clamp(1.8rem,8vw,2.6rem);line-height:1.08;text-wrap:balance}
+.tete p{margin-top:.6rem;color:#d5e5e1;font-size:1.05rem}
+.tete img,.tete canvas{width:112px;height:112px;flex:none;object-fit:contain}
+.page{padding:0 1.2rem 3rem;margin-top:-3.6rem}
+/* Chaque fiche a la forme de l'étiquette collée sur la copie */
+.fiche{background:var(--papier);border-radius:14px;padding:1.3rem 1.3rem 1.1rem;margin-bottom:1.1rem;box-shadow:0 10px 26px rgba(80,40,10,.13);position:relative;animation:colle .5s both cubic-bezier(.2,1.3,.4,1)}
+.fiche:nth-child(2){animation-delay:.1s}.fiche:nth-child(3){animation-delay:.2s}.fiche:nth-child(4){animation-delay:.3s}
+@keyframes colle{from{transform:translateY(26px) rotate(-3deg)}}
+.chap{color:var(--orange);font-weight:700}
+.fiche h2{font-size:1.3rem;line-height:1.25;margin:.2rem 0 1rem;font-weight:700;overflow-wrap:anywhere}
+.ouvrir{display:flex;align-items:center;justify-content:center;min-height:56px;padding:.6rem 1rem;border-radius:12px;background:var(--orange);color:#fff;font-weight:700;font-size:1.12rem;text-decoration:none}
+.ouvrir:hover{background:#963509}
+.bas{display:flex;flex-wrap:wrap;gap:.2rem 1rem;justify-content:space-between;margin-top:.5rem}
+.bas a,.bas button{min-height:46px;display:inline-flex;align-items:center;gap:.5rem;background:none;border:0;font:600 1rem 'DM Sans',sans-serif;color:var(--nuit);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.bas button{text-decoration:none}
+.case{width:24px;height:24px;border:2px solid var(--nuit);border-radius:7px;display:grid;place-items:center}
+.case svg{width:16px;height:16px;opacity:0}
+[aria-pressed=true] .case{background:var(--nuit)}[aria-pressed=true] .case svg{opacity:1}
+.faite .ouvrir{background:#e4ebe7;color:var(--nuit)}
+.carte{background:var(--papier);border-radius:14px;padding:1.4rem;box-shadow:0 10px 26px rgba(80,40,10,.13);margin-bottom:1.1rem}
+.carte label{font-weight:700;display:block;margin-bottom:.5rem}
+.ligne{display:flex;gap:.6rem;flex-wrap:wrap}
+.ligne input{flex:1 1 170px;min-width:0;height:56px;border:2px solid var(--nuit);border-radius:12px;padding:0 1rem;font:700 1.25rem 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--encre);background:#fff}
+.ligne input::placeholder{color:#6d7f7a;font-weight:500}
+.ligne button{height:56px;border:0;border-radius:12px;background:var(--orange);color:#fff;font:700 1.1rem 'DM Sans',sans-serif;padding:0 1.4rem;cursor:pointer}
+.aide{color:var(--doux);margin-top:.7rem}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e8734a;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.fiche{animation:none}}
+</style>
+</head>
+<body>
+<div class="haut"><div>
+  <a href="index.html">← Mathenlarge</a>
+  <div class="tete"><div class="txt"><h1 id="titre">Tes révisions</h1><p id="sous"></p></div><img id="margot" src="margot.webp" alt="" width="112" height="112"></div>
+</div></div>
+<main class="page" id="page"></main>
+<script src="data.js"></script>
+<script src="margot-animee.js"></script>
+<script>
+'use strict';
+/* Codes courts des étiquettes : une fiche de data.js <-> un code (3eme_ch4_exercice2.html <-> 34E2).
+   Le code vient du nom du fichier, jamais de sa place dans data.js : déplacer une fiche ne casse aucune étiquette. */
+const CODES = (() => {
+  const NIV = { '6eme': 6, '5eme': 5, '4eme': 4, '3eme': 3, '2nde': 2, '1ere': 1 };
+  const LET = { exercice: 'E', exerciseur: 'X', lecon: 'L' };
+  const ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  function code(url) {
+    let m = /^(6eme|5eme|4eme|3eme|2nde|1ere)_ch(\d+)_(exercice|exerciseur|lecon)(\d+)\.html$/.exec(url);
+    if (m) return NIV[m[1]] + m[2] + LET[m[3]] + m[4];
+    m = /^(6eme|5eme|4eme|3eme|2nde|1ere)lestarter(\d+)\.html$/.exec(url);
+    if (m) return NIV[m[1]] + 'S' + m[2];
+    let h = 2166136261;
+    for (const c of url) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    let s = 'Z';
+    for (let i = 0; i < 4; i++) { s += ALPHA[h % ALPHA.length]; h = Math.floor(h / ALPHA.length); }
+    return s;
+  }
+  /* Toutes les fiches du site, dans l'ordre d'affichage */
+  function fiches() {
+    const D = window.dataChapitres || {}, N = window.niveaux || {}, L = [], vus = new Set();
+    const cles = [];
+    Object.keys(N).forEach(n => N[n].chaps.forEach(c => { if (D[n + ':' + c]) cles.push(n + ':' + c); }));
+    Object.keys(D).forEach(k => { if (!cles.includes(k)) cles.push(k); });
+    cles.forEach(k => {
+      const i = k.indexOf(':'), niveau = k.slice(0, i), chap = k.slice(i + 1), d = D[k];
+      [['exercices', 'Exercices'], ['exerciseurs', 'Exerciseur'], ['lecon', 'Leçon']].forEach(([t, type]) => (d[t] || []).forEach(f => {
+        if (!f.url || /^[a-z]+:/i.test(f.url) || vus.has(k + f.url)) return;
+        vus.add(k + f.url);
+        L.push({ n: f.n, url: f.url, niveau, chap, type, code: code(f.url), lecon: ((d.lecon || [])[0] || {}).url || '' });
+      }));
+    });
+    return L;
+  }
+  /* « 34e2-34E3 », « 34E2 34E3 »… -> fiches connues du site seulement */
+  function lire(texte, liste) {
+    const C = [...new Set(String(texte || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean))].slice(0, 4);
+    return { trouvees: C.map(c => liste.find(f => f.code === c)).filter(Boolean), demandees: C.length };
+  }
+  return { code, fiches, lire };
+})();
+
+const $ = s => document.querySelector(s), CLE = 'mel_etiquette_faites', TOUTES = CODES.fiches();
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const faites = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
+let margot = null;
+try { margot = window.Margot && Margot.anime($('#margot'), { regard: true }); } catch (e) {}
+
+function saisie(mot) {
+  $('#titre').textContent = 'Tes révisions';
+  $('#sous').textContent = 'Le code est sur l’étiquette collée sur ta copie.';
+  $('#page').innerHTML = `<form class="carte"><label for="code">Code de ton étiquette</label><div class="ligne"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. 34E2"><button>Voir mes fiches</button></div><p class="aide" role="status">${mot || 'Recopie-le avec les tirets.'}</p></form>`;
+  $('#page form').onsubmit = e => {
+    e.preventDefault();
+    const v = $('#code').value, r = CODES.lire(v, TOUTES);
+    if (!r.trouvees.length) { $('.aide').textContent = v.trim() ? 'Ce code n’existe pas. Vérifie les lettres et les chiffres.' : 'Écris le code de ton étiquette.'; $('#code').focus(); return; }
+    location.hash = r.trouvees.map(f => f.code).join('-');
+  };
+}
+function bilan(L) {
+  const F = faites(), n = L.filter(f => F[f.code]).length;
+  $('#titre').textContent = n === L.length ? 'Bravo, tout est fait !' : 'Tes révisions';
+  $('#sous').textContent = n === L.length ? 'Tu peux refaire une fiche quand tu veux.'
+    : n ? `Plus que ${L.length - n} fiche${L.length - n > 1 ? 's' : ''}. Continue !`
+    : L.length > 1 ? `${L.length} fiches choisies pour toi, d’après ta copie.` : 'Une fiche choisie pour toi, d’après ta copie.';
+  if (n === L.length && margot) try { margot.humeur('contente'); } catch (e) {}
+}
+function rendre() {
+  const h = location.hash.slice(1);
+  if (!h) return saisie();
+  const { trouvees: L, demandees } = CODES.lire(h, TOUTES), F = faites();
+  if (!L.length) return saisie('Cette fiche a changé de place. Montre ton étiquette à ton professeur.');
+  $('#page').innerHTML = L.map(f => `<article class="fiche${F[f.code] ? ' faite' : ''}">
+    <p class="chap">${esc(f.chap)}</p><h2>${esc(f.n)}</h2>
+    <a class="ouvrir" href="${esc(f.url)}">${F[f.code] ? 'Refaire la fiche' : 'Ouvrir la fiche'}</a>
+    <div class="bas"><button type="button" data-c="${f.code}" aria-pressed="${!!F[f.code]}"><span class="case"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6"/></svg></span>J’ai fini</button>
+    ${f.lecon && f.lecon !== f.url ? `<a href="${esc(f.lecon)}">Revoir la leçon</a>` : ''}</div></article>`).join('')
+    + (L.length < demandees ? '<p class="aide">Une autre fiche a changé de place. Demande-la à ton professeur.</p>' : '');
+  bilan(L);
+  $('#page').onclick = e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    const F = faites(), c = b.dataset.c;
+    if (F[c]) delete F[c]; else F[c] = Date.now();
+    try { localStorage.setItem(CLE, JSON.stringify(F)); } catch (x) {}
+    b.setAttribute('aria-pressed', !!F[c]);
+    const a = b.closest('.fiche'); a.classList.toggle('faite', !!F[c]);
+    a.querySelector('.ouvrir').textContent = F[c] ? 'Refaire la fiche' : 'Ouvrir la fiche';
+    bilan(L);
+  };
+}
+addEventListener('hashchange', rendre);
+rendre();
+</script>
+</body>
+</html>
