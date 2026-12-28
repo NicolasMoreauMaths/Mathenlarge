@@ -13,6 +13,8 @@
 //   special      : (facultatif) étiquette dorée, ex. 'Spécial 3e'
 //   coeur        : (facultatif) true pour un coup de cœur : grande affiche, en
 //                  tête de l'étagère. En garder deux ou trois au plus.
+//   devant       : (facultatif) true : une fois la classe choisie, passe juste
+//                  après les coups de cœur ; sinon, garde sa place dans la liste
 //   nouveau      : (facultatif) true pour l'étiquette « Nouveau »
 //   apresChoix   : (facultatif) true : visible seulement une fois la classe
 //                  choisie (jeu d'horreur : pas de 6e qui tombe dessus)
@@ -28,9 +30,6 @@
         // Les coups de cœur
         { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
         { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', affiche: 'cordee', classes: COLLEGE, coeur: true },
-        // L'aventure de la classe (6e, 5e)
-        { nom: "L'Aube enfouie", phrase: "Lie-toi à des Familiers et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
-        { nom: "L'Aube enfouie : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true },
         // Les grands jeux
         { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
@@ -38,6 +37,9 @@
         { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: ['4eme', '3eme'], nouveau: true },
         { nom: "L'Archipel effacé", phrase: 'Mesure, calcule et fais renaître une île entière.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
+        // L'aventure de la classe : juste après les coups de cœur en 6e ou en 5e, ici quand on voit toutes les classes
+        { nom: "L'Aube enfouie", phrase: "Lie-toi à des Familiers et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e', devant: true },
+        { nom: "L'Aube enfouie : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true, devant: true },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
         // Les jeux d'horreur : trois histoires. Les 3e les choisissent toutes dans La dernière ombre.
@@ -110,15 +112,16 @@
     window.mlAteliers = {
         noter: function (url) { window.mlXpAteliers.noter(nette(url)); },   // xp-ateliers.js, chargé juste avant
         // Les ateliers d'une classe ('' = tout voir), dans l'ordre d'affichage :
-        // les deux derniers lancés, les coups de cœur, puis la liste
+        // les deux derniers lancés, les coups de cœur, l'aventure de la classe, puis la liste
         pour: function (niv) {
             var l = lances();
             var liste = window.ATELIERS.filter(function (a) { return niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix; });
             var repris = liste.filter(function (a) { return l[nette(a.url)]; })
                 .sort(function (a, b) { return l[nette(b.url)] - l[nette(a.url)]; }).slice(0, 2);
             var autres = liste.filter(function (a) { return repris.indexOf(a) < 0; });
+            var rang = function (a) { return a.coeur ? 0 : niv && a.devant ? 1 : 2; };
             return repris.map(function (a) { return { atelier: a, repris: true }; })
-                .concat(autres.filter(function (a) { return a.coeur; }), autres.filter(function (a) { return !a.coeur; }))
+                .concat([0, 1, 2].map(function (r) { return autres.filter(function (a) { return rang(a) === r; }); }).flat())
                 .map(function (x) { return x.atelier ? x : { atelier: x, repris: false }; });
         }
     };
