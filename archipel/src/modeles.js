@@ -1,7 +1,7 @@
 // Les modèles : un fichier par personnage, un fichier pour tous les objets, une palette de couleurs commune.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'; 
-import { habiller, images, OMBRE, OMBREF, PEINT, PEINTC, FEUIL, FEUILC } from './rendu.js';
+import { pierre, habiller, images, OMBRE, OMBREF, PEINT, PEINTC, FEUIL, FEUILC } from './rendu.js';
 const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), FICHIERS = {}; export { PEINT, PEINTC }; let image; export const OBJETS = {};
 export { clone, palette }; const VOL = {}; const RECU = {}; export const apporter = n => VOL[n] ||= charge(n).then(F => FICHIERS[n] = ['objets', 'nature', 'village'].includes(n) ? deballe(F) : F, e => { delete VOL[n]; throw e; });
 const charge = async n => { for (let k = 0; ; k++) try { return await L.loadAsync(`modeles/${n}.glb`, e => { RECU[n] = e.loaded; }); } catch (e) { if (k > 1) throw e; await new Promise(r => setTimeout(r, 700)); } };
@@ -37,7 +37,7 @@ export function personnage(nom, o = {}) {
   const g = new THREE.Group(), p = { g, m: new THREE.Group(), ACT: {}, tete: null, nom, geste: 'Idle', cap: 0, regard: null, _r: 0, phase: Math.random() * 6 }; g.add(p.m); let mx = null, tete = null, nait = 0, attente = null, os = null; p.tend = {}; p.ecrase = 0;
   const corps = F => {
     const m = clone(F.scene), ACT = p.ACT; mx = new THREE.AnimationMixer(m); g.remove(p.m); g.add(m); p.m = m;
-    const mat = o.pierre ? habiller(new THREE.MeshLambertMaterial({ color: 0xb9b3a4 }), 2) : null, tex = !o.pierre ? new THREE.MeshLambertMaterial({ map: palette(o.couleurs) }) : null;
+    const mat = o.pierre ? pierre(new THREE.MeshLambertMaterial({ color: 0xc9c2b2 })) : null, tex = !o.pierre ? new THREE.MeshLambertMaterial({ map: palette(o.couleurs) }) : null;
     m.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = !!o.pierre; if (mat) x.material = mat; else if (x.geometry.attributes.uv && !['chien', 'alpaga'].includes(nom)) x.material = tex; x.frustumCulled = false; } if (/^Head/.test(x.name)) tete = p.tete = x; });
     for (const a of F.animations) ACT[a.name] = mx.clipAction(a);
     mx.update(0); if (ACT.Idle) { ACT.Idle.play(); mx.setTime(.1); } const ry = g.rotation.y, P = g.position.clone(), S = g.scale.clone(); g.rotation.y = 0; g.position.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m, true), H = b.max.y - Math.min(0, b.min.y); if (o.taille) m.scale.multiplyScalar(o.taille / H); g.rotation.y = ry; g.position.copy(P); g.scale.copy(S); p.taille = m.scale.x; g.updateMatrixWorld(true); m.traverse(x => { if (x.isSkinnedMesh) { x.skeleton.update(); x.computeBoundingSphere(); x.boundingSphere.radius *= 1.7; x.frustumCulled = true; } }); };

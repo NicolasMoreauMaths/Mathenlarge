@@ -15,3 +15,5 @@ const photo = async (nom, n, med = 3) => tuile(await sharp(`${S}/${nom}_diff.jpg
 await ecrit('sable', await egalise(await photo(fs.existsSync(`${S}/${NOMS.sable}_diff.jpg`) ? NOMS.sable : 'withered_grass', 512), 512, { force: 2.6, teinte: .4 }), 512, 66);
 await ecrit('terre', await egalise(await photo(NOMS.terre, 512), 512, { force: .5, teinte: .5 }), 512, 66);
 await ecrit('falaise', await egalise(await photo(NOMS.falaise, 768, 5), 768, { flou: 90, force: .85, teinte: .6 }), 768, 68);
+// le relief de la falaise (carte de normales de la même photo) : r, v = pente, b = creux
+if (fs.existsSync(`${S}/cliff_side_nor_gl_1k.jpg`)) { const N = 512, n = await sharp(`${S}/cliff_side_nor_gl_1k.jpg`).median(5).resize(N, N).removeAlpha().raw({ depth: 'uchar' }).toBuffer(), a = await sharp(`${S}/cliff_side_ao_1k.jpg`).blur(1.5).resize(N, N).greyscale().raw({ depth: 'uchar' }).toBuffer(); for (let i = 0; i < N * N; i++) n[i * 3 + 2] = a[i]; await sharp(n, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 78, smartSubsample: true }).toFile(`${D}/relief.webp`); console.log('relief', fs.statSync(`${D}/relief.webp`).size); }
