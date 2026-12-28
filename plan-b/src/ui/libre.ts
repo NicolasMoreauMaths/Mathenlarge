@@ -4,6 +4,7 @@ import { type Defi, type Transfo, ROBOT_DE, dir, dist, expliquerLibre, imageT, i
 import { type Etabli, type Etape, type Outil, type Repere, type Trait, DISQUE, NOMS, aCercle, aDroite, angleDe, donnees, methode, points, prochaine, proche, projete, reproche, tourne, trousse } from "../moteur/outils.ts";
 import { type Etat, type Unite, boss, machines } from "../moteur/regles.ts";
 import { $, h, icone, riche } from "./dom.ts";
+import { type Faute, fauteLibre, fauteTrace } from "../moteur/memoire.ts";
 import { type Lecon, type NomLecon, LECONS, lecon, lecons } from "./lecons.ts";
 import type { Pose } from "./instruments.ts";
 import { type Monde, attendre } from "./monde.ts";
@@ -35,6 +36,7 @@ export class Libre {
     $("#annuler").addEventListener("click", () => { if (this.actif()) this.annuler(); });
     $("#b-indice").addEventListener("click", () => { if (!this.actif() || this.aide > (this.d.oeil ? 0 : 1)) return; this.aide++; this.sons.fx("ouvre"); this.maj(); });
   }
+  /** Ce que l'erreur révèle, gardé pour plus tard. */ noter: (k: Faute | null, poids: number) => void = () => {};
   private actif(): boolean { return this.ouvert && !this.occupe && !this.trace && !this.continuer && !document.querySelector("dialog[open]") && $("#dialogue").hidden === true; }
   private dans(q: P): boolean { return surPlaque(this.d.forme, rayonDe(this.d), q, .25); }
   private pret(): boolean { return this.d.geste === "regler" ? this.touche > 0 : this.pieges.length === this.d.m.length; }
@@ -103,7 +105,7 @@ export class Libre {
     if (t === "zero") return; const deja = t.g === "cercle" ? aCercle(this.vifs(), t.c, t.r) : !t.demi && this.vifs().some((k) => k.g === "droite" && !k.demi && aDroite([k], t.a, t.b)); if (deja) { if (t.g === "cercle") this.ouverture = t.r; this.note = "C'est **déjà tracé**."; this.ranger(); this.maj(); return; }
     this.retenir(); this.aide = 0; this.trace = { t, k: 0 }; this.panneau(); this.sons.fx("pli"); const I = this.monde.instruments, z = t.g === "cercle" && q?.o === "compas" ? Math.atan2(q.q.y - t.c.y, q.q.x - t.c.x) : 0, l = t.g === "droite" ? this.bouts(t) : null;
     await this.monde.anim(t.g === "cercle" ? .75 : .5, (k) => { if (!this.trace) return; const e = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; this.trace.k = e; if (t.g === "cercle") { const w = z + e * Math.PI * 2; I.poser({ o: "compas", c: t.c, q: p(t.c.x + Math.cos(w) * t.r, t.c.y + Math.sin(w) * t.r) }); } else if (l) { I.ecrire(p(l[0].x + (l[1].x - l[0].x) * e, l[0].y + (l[1].y - l[0].y) * e)); if (this.pose) I.poser(this.pose, true); } this.depart = z; this.dessiner(); });
-    if (this.ouvert) { const pourquoi = reproche(this.d, this.vifs(), t); if (pourquoi) { await this.gommer(t, pourquoi); return; } }
+    if (this.ouvert) { const pourquoi = reproche(this.d, this.vifs(), t); if (pourquoi) { this.noter(fauteTrace(this.d, t), .5); await this.gommer(t, pourquoi); return; } }
     this.trace = null; if (!this.ouvert) { I.poser(null); return; } this.traits.push(t); if (t.g === "cercle") this.ouverture = t.r; if (t.g === "droite" && t.demi) this.rap = null; this.ranger(); this.maj();
   }
   private depart = 0;
@@ -176,7 +178,7 @@ export class Libre {
       else if (d.geste === "poser") { this.sons.fx("cage"); for (const u of l) m.capturer(u.id); m.crier(imageT(t, d.m[0]!), l.length > 1 ? "Capturées !" : "Capturée !", "#0b8f63"); } else { this.sons.fx("chute"); await Promise.all(l.map((u, i) => m.tomber(u.id, imageT(d.t, d.m[i]!)))); m.crier(imageT(d.t, d.m[0]!), "Et hop !", "#0b8f63"); }
       m.jouer(m.acteur(bot.id), "yes"); const fin = (this.l.manche ?? 0) >= (this.l.manches ?? 1) - 1; await attendre(900); if (g && fin) { this.sons.fx("boum"); await m.mourir(g.id); } m.feter(fin); await attendre(fin ? 1300 : 500); this.fermer(true); return;
     }
-    this.sons.fx("faux"); this.rate++; m.jouer(m.acteur(bot.id), "no"); const fautif = bons.indexOf(false), mot = expliquerLibre(d, t, this.pieges); await attendre(500); if (!this.ouvert) return;
+    this.sons.fx("faux"); this.rate++; m.jouer(m.acteur(bot.id), "no"); this.noter(fauteLibre(d, t, this.pieges), 1); const fautif = bons.indexOf(false), mot = expliquerLibre(d, t, this.pieges); await attendre(500); if (!this.ouvert) return;
     if (await this.riposte(l, g)) { this.message = null; if (this.l.perdu) { $("#jeu").hidden = true; await this.l.perdu(); if (!this.ouvert) return; $("#jeu").hidden = false; } this.etages = ETAGES; this.varier(); await this.monter(false); bandeau("On y retourne"); return; }
     if (d.m.length > 1) m.marquer([d.m[fautif]!], "cible", VERMILLON); await this.lire(d.geste === "poser" ? this.pieges.length > 1 ? "Un piège est resté vide" : "Le piège est resté vide" : "Elle n'est pas arrivée où il fallait", mot); if (!this.ouvert) return;
     const garde = this.reglage; if (d.geste === "poser") this.varier(); await this.monter(false); if (d.geste === "regler") { this.reglage = garde; this.touche = 0; this.outil = "main"; this.note = "Tes traits sont encore là. Complète-les, puis corrige."; } else this.note = this.d.oeil ? "Plan A a tout retourné. À toi de le refaire." : "Plan A a tout retourné, et effacé tes traits. Recommence la construction."; this.maj();

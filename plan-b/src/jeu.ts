@@ -1,7 +1,7 @@
 /** Plan B : démarrage et enchaînement des écrans. */
-import { CASSES, QUARTIERS, type Mission, type Replique, but, enUnTour, mancheDe, mission, monter, monterPlan, nbManches } from "./moteur/missions.ts";
+import { CASSES, MISSIONS, QUARTIERS, type Mission, type Replique, but, enUnTour, mancheDe, mission, monter, monterPlan, nbManches } from "./moteur/missions.ts";
 import { monterCasseTete, type CasseTete } from "./moteur/casse-tete.ts";
-import { type Partie, ancienne, defiDuJour, basculer, bilan, briquesGagnees, casseDuJour, cleJour, commencer, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
+import { type Partie, ancienne, defiDuJour, basculer, decouvrir, garder, bilan, briquesGagnees, casseDuJour, cleJour, commencer, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
 import { type Nuit, CIELS_NUIT, etage, gains, monterDunEtage, nouvelleNuit, prendre } from "./moteur/nuit.ts";
 import { type Etat, type Robot, type Unite, BOSS, copie, dedans, estTrou, sur } from "./moteur/regles.ts";
 import { p, type P } from "./moteur/geo.ts";
@@ -10,6 +10,9 @@ import { Ecrans, type Lieu } from "./ui/ecrans.ts";
 import { Cite } from "./ui/cite.ts";
 import { Monde, attendre } from "./ui/monde.ts";
 import { type Fin, Jeu } from "./ui/partie.ts";
+import { type Faute, SERVICES, noter } from "./moteur/memoire.ts";
+import { HABITANTS } from "./moteur/ville.ts";
+import { COURS, Cours, type NomCours, coursDe } from "./ui/cours.ts";
 import { Libre } from "./ui/libre.ts";
 import { Sons } from "./ui/sons.ts";
 import { type Defi, monterLibre } from "./moteur/libre.ts";
@@ -40,7 +43,12 @@ const ecrans = new Ecrans(x, sons, { aller, partir: (m, eq) => void partir(m, eq
 const cite = new Cite(monde, sons, x, ecrans, { aller, continuer: (m) => continuer(m), partir: (m, eq) => void partir(m, eq), sauver, aide: () => void ecrans.aide(), reglages: () => void reglages() }, `${R}images/`);
 const jeu = new Jeu(monde, sons, x, `${R}images/`, sauver);
 /** Les manches sans quadrillage ont leur propre moteur. */
+const cours = new Cours(monde, sons, (r) => jeu.portrait(r));
+/** Une leçon à manipuler. La première fois, elle vient avant la mission ; ensuite, l'indice permet de la revoir. */
+async function donnerCours(n: NomCours, ciel: string): Promise<boolean> { const avant = enCours; await monde.pret(cours.modeles(n)); enCours = { nom: COURS[n].nom, but: "Essaie ici, puis ce sera à toi." }; const fini = await cours.jouer(n, ciel); if (fini && !x.cite.vus.includes(`o-${n}`)) { x.cite.vus.push(`o-${n}`); sauver(); } enCours = avant; return fini; }
+jeu.cours = donnerCours;
 const libre = new Libre(monde, sons, jeu, sauver, (oui) => { x.essais++; if (oui) { x.justes++; x.compte["suite0"] = (x.compte["suite0"] ?? 0) + 1; x.compte["suite"] = Math.max(x.compte["suite"] ?? 0, x.compte["suite0"]); } else x.compte["suite0"] = 0; }, { liste: () => x.cite.vus.filter((k) => k.startsWith("o-")).map((k) => k.slice(2)), apprendre: (k) => { if (!x.cite.vus.includes(`o-${k}`)) { x.cite.vus.push(`o-${k}`); sauver(); } } });
+jeu.noter = (k) => { noter(x, k, new Date()); sauver(); }; libre.noter = (k, poids) => { noter(x, k, new Date(), poids); sauver(); };
 
 const appliquer = (): void => { sons.regler(x.reglages.musique, x.reglages.effets); const q = x.reglages.image; monde.auto = q === "auto"; monde.regler(q === "fine" ? 2 : q === "legere" ? 0 : Math.min(2, monde.qualite) as 0 | 1 | 2); monde.vitesse = x.reglages.vite ? 1.9 : 1.15; sauver(); };
 async function reglages(): Promise<void> { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); if (jeu.ouvert || libre.ouvert) return; if (cite.ouverte) cite.maj(); else ecrans.montrer(lieu); }
@@ -60,9 +68,9 @@ ecrans.scene = {
 let enCours: { nom: string; but: string } = { nom: "", but: "" };
 $("#b-pause").onclick = () => void pause();
 async function pause(): Promise<void> {
-  const en = libre.ouvert ? libre : jeu; if (en.occupe || !en.ouvert) return; for (;;) { const c = await ecrans.pause(enCours.nom, enCours.but, true); if (c === "aide") { await ecrans.aide(); continue; } if (c === "reglages") { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); continue; } if (c === "encore") en.recommencer(); if (c === "quitter") en.quitter(); return; }
+  const en = cours.ouvert ? cours : libre.ouvert ? libre : jeu; if (en.occupe || !en.ouvert) return; for (;;) { const c = await ecrans.pause(enCours.nom, enCours.but, true); if (c === "aide") { await ecrans.aide(); continue; } if (c === "reglages") { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); continue; } if (c === "encore") en.recommencer(); if (c === "quitter") en.quitter(); return; }
 }
-addEventListener("keydown", (v) => { if (v.key === "Escape" && (libre.ouvert || jeu.ouvert && !jeu.choisi) && !document.querySelector("dialog[open]") && $("#dialogue").hidden) { v.preventDefault(); void pause(); } });
+addEventListener("keydown", (v) => { if (v.key === "Escape" && (cours.ouvert || libre.ouvert || jeu.ouvert && !jeu.choisi) && !document.querySelector("dialog[open]") && $("#dialogue").hidden) { v.preventDefault(); void pause(); } });
 
 /** Pourquoi la mission est perdue, en une phrase. */
 function pourquoi(e: Etat, casse: boolean): string {
@@ -101,7 +109,8 @@ async function partir(m: Mission, equipe: Robot[]): Promise<void> {
     const k = mancheDe(m, i), etat = monter(m, equipe, x.modules, i); etatScene = etat; const M = i ? m.manches![i - 1]! : m, dit = i ? m.manches![i - 1]!.dit : "", parle: Replique[] = (i && k.gomme && M.dits?.[0]?.[0] === "plana" ? M.dits.slice(1) : M.dits) ?? (i ? (dit ? [[m.id === "m3" && i === 2 ? "miro" : etat.unites.find((u) => u.genre === "robot")!.type as Robot, dit] as [Robot, string]] : []) : m.avant); const pose = parle.length > 0; if (i && k.gomme) await effacer(m, i, Q.ciel, equipe); await preparer(etat, i ? parle : [...m.avant, ...m.apres]); if (pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); await ecrans.parler(parle); }
     const perdu = (): Promise<void> => ecrans.parler([["plana", RAILLE[rate++ % RAILLE.length]!]]), boss = gros ? { boss: gros } : {};
     if (k.libre) { if (!pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); } enCours = { nom: m.nom, but: k.but }; const f = await libre.jouer({ nom: m.nom, but: k.but, ciel: Q.ciel, manche: i, manches: n, defi: k.libre, etat, ...(m.boss ? { type: m.boss } : {}), ...boss, perdu }); if (f.quitte) { aller({ t: "accueil" }); return; } essais += f.etat.essais; justes += f.etat.justes; pertes += f.pertes; fin = f; continue; }
-    const f = await boucle({ ...boss, nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, sobre: m.id === PREMIERE, decouverte: k.decouverte ?? !!m.decouverte, perdu, ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
+    const c = i ? null : coursDe(m.tuto); let pose2 = pose; if (c && !x.cite.vus.includes(`o-${c}`)) { if (!await donnerCours(c, Q.ciel)) { aller({ t: "accueil" }); return; } pose2 = false; etatScene = etat; }
+    const f = await boucle({ ...boss, nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose: pose2, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, sobre: m.id === PREMIERE, decouverte: k.decouverte ?? !!m.decouverte, perdu, ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
     if (!f) { aller({ t: "accueil" }); return; } recommence ||= f.recommence; planC ||= f.planC; essais += f.etat.essais; justes += f.etat.justes; pertes += f.pertes; fin = f;
   }
   const f = fin!, e = { ...f.etat, essais, justes }; etatScene = f.etat; const b = bilan(m, e, recommence, pertes), premiere = !gagnee(x, m.id), avantB = briquesGagnees(x), avantE = x.etoiles[m.id] ?? 0, ouverts = QUARTIERS.map((q) => q.n).filter((k) => quartierOuvert(x, k)); x.etoiles[m.id] = Math.max(avantE, b.etages); commencer(x); if (planC || recommence && !enUnTour(m) && !m.calme) x.compte["planc"] = 1; const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; if (premiere || m.id !== PREMIERE) await ecrans.parler(m.apres);
@@ -139,15 +148,22 @@ async function nuitBlanche(eq: Robot[], reprise?: Nuit): Promise<void> {
   }
 }
 /** Les vraies manches, sorties de l'histoire. Chaque essai repart du guide. */
-const MOMENTS = [
+const MOMENTS: { id: string; robot: string; titre: string; dit: string; m: string; de: number; a: number; service?: Faute }[] = [
+  { id: "pythagore", robot: "compa", titre: "Nouveau : Pythagore", dit: "La leçon des carrés, puis la mission.", m: "c1", de: 0, a: 2 }, { id: "droite", robot: "rayo", titre: "Nouveau : la droite", dit: "Pencher, monter, puis écrire a et b.", m: "r1", de: 0, a: 2 }, { id: "service", robot: "miro", titre: "Nouveau : un service", dit: "Une erreur de sens de rotation revient.", m: "p1", de: 0, a: 0, service: "tour-sens" },
   { id: "axiale", robot: "miro", titre: "Symétrie axiale", dit: "Équerre et compas.", m: "g1", de: 1, a: 1 }, { id: "mediatrice", robot: "miro", titre: "La médiatrice", dit: "Retrouver un miroir perdu.", m: "g1", de: 2, a: 2 }, { id: "centrale", robot: "pivo", titre: "Symétrie centrale", dit: "Règle et compas, sur un triangle.", m: "s6", de: 1, a: 1 },
   { id: "translation", robot: "vecto", titre: "Translation", dit: "Parallèle et compas.", m: "g2", de: 1, a: 2 }, { id: "rotation", robot: "pivo", titre: "Rotation", dit: "Compas et rapporteur.", m: "g3", de: 1, a: 2 }, { id: "homothetie", robot: "zoom", titre: "Homothétie", dit: "Rapports 3, puis 1/2.", m: "g5", de: 1, a: 2 },
   { id: "boss", robot: "plana", titre: "Le mini-boss", dit: "La Gomme efface les cases.", m: "b1", de: 3, a: 4 },
-] as const;
+];
+/** Une petite ville déjà habitée, le temps d'un service. */
+async function apercuService(k: Faute): Promise<void> {
+  for (const m of MISSIONS) if (m.q < 4) x.etoiles[m.id] = 3; for (const v of x.cite.v.slice(0, 3)) for (const h of HABITANTS.filter((q) => q.q === v.q)) v.hab[h.id] = 1; garder(x); for (const n of ["habitants", "projets", "choix", "briques", "carte"] as const) decouvrir(x, n); nouveauxSucces(x); x.cite.rang = 9; ecrans.cacher(); lieu = { t: "accueil" }; document.body.dataset["lieu"] = "accueil"; await new Promise<void>((ok) => { cite.ouvrir(3); const d = new Date(); cite.servir(k, HABITANTS.find((h) => h.q === 3)!, SERVICES[d.getDate() % SERVICES.length]!, ok); }); ciel = "ville";
+}
 async function apercu(): Promise<void> {
   for (;;) {
-    decor("matin"); lieu = { t: "accueil" }; $("#jeu").hidden = true; document.body.dataset["lieu"] = "accueil"; $("#ecran").replaceChildren(); monde.menu("titre", true); sons.jouer("menu"); const id = await ecrans.apercu([...MOMENTS]), o = MOMENTS.find((k) => k.id === id)!, m = mission(o.m)!, Q = QUARTIERS[m.q - 1]!, n = nbManches(m), eq = monterEquipe(m), gros = m.boss ? { nom: BOSS[m.boss]!.nom, pris: o.de as number, total: n } : undefined; x.cite.vus = x.cite.vus.filter((k) => !k.startsWith("o-")); entree(); ciel = ""; sons.jouer(MUSIQUE[m.q]!);
-    for (let i = o.de as number; i <= o.a; i++) {
+    decor("matin"); lieu = { t: "accueil" }; $("#jeu").hidden = true; document.body.dataset["lieu"] = "accueil"; $("#ecran").replaceChildren(); monde.menu("titre", true); sons.jouer("menu"); const id = await ecrans.apercu([...MOMENTS]), o = MOMENTS.find((k) => k.id === id)!, m = mission(o.m)!, Q = QUARTIERS[m.q - 1]!, n = nbManches(m), eq = monterEquipe(m), gros = m.boss ? { nom: BOSS[m.boss]!.nom, pris: o.de, total: n } : undefined; x.cite.vus = x.cite.vus.filter((k) => !k.startsWith("o-")); entree(); ciel = ""; sons.jouer(MUSIQUE[m.q]!);
+    if (o.service) { await apercuService(o.service); continue; }
+    for (let i = o.de; i <= o.a; i++) {
+      if (!mancheDe(m, i).libre) { const c = i ? null : coursDe(m.tuto); if (c && !await donnerCours(c, Q.ciel)) break; const k = mancheDe(m, i), etat = monter(m, eq, {}, i); etatScene = etat; if (!await boucle({ nom: m.nom, but: k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, manche: i, manches: n, plansC: 99, calme: true, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) })) break; if (i === o.a) { sons.fx("gagne"); await attendre(500); } continue; }
       const k = mancheDe(m, i), M = m.manches![i - 1]!, etat = monter(m, eq, {}, i), robot = etat.unites.find((u) => u.genre === "robot")!.type as Robot, l: Replique[] = M.dits ? (k.gomme && M.dits[0]?.[0] === "plana" ? M.dits.slice(1) : M.dits) : M.dit ? [[robot, M.dit]] : []; if (k.gomme && gros) await effacer(m, i, Q.ciel, eq); await preparer(etat, l); etatScene = etat; monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); await monde.apparaitre(); if (l.length) await ecrans.parler(l);
       enCours = { nom: m.nom, but: k.but }; const f = await libre.jouer({ nom: m.nom, but: k.but, ciel: Q.ciel, manche: i, manches: n, defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...(gros ? { boss: gros } : {}) }); if (f.quitte) break; if (i === o.a) { sons.fx("gagne"); await attendre(500); }
     }
@@ -156,9 +172,9 @@ async function apercu(): Promise<void> {
 // ── Démarrage ──
 $("#b-pause").append(icone("pause")); $("#b-indice").append(icone("indice"), "Indice"); $("#annuler").append(icone("annuler"), h("span", {}, "Retour")); $("#b-indice").setAttribute("title", "Montre la méthode, pas la réponse");
 const reveil = (): void => sons.reveiller(); addEventListener("pointerdown", reveil); addEventListener("keydown", reveil); window.mlSonAuLancement?.(reveil);
-addEventListener("resize", () => { jeu.placer(); libre.placer(); });
+addEventListener("resize", () => { if (cours.ouvert) cours.placer(); else { jeu.placer(); libre.placer(); } });
 void (async () => {
   try { await Promise.all([document.fonts.load("700 20px Unbounded"), document.fonts.load("600 16px Figtree"), monde.charger(R, ["rampant", ...(enVille() ? connus(x).slice(0, 3) : ["miro"])], (p) => { $("#charge i i").style.width = `${Math.round(p * 100)}%`; })]); } catch (e) { $("#charge div").replaceChildren(h("b", {}, "PLAN B"), h("p", {}, "Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page."), h("button.principal", { type: "button", onclick: () => location.reload() }, "Recharger")); console.error(e); return; }
   monde.auto = x.reglages.image === "auto"; monde.regler(x.reglages.image === "legere" ? 0 : x.reglages.image === "fine" ? 2 : (navigator.hardwareConcurrency ?? 4) <= 4 && matchMedia("(pointer:coarse)").matches ? 1 : 2); nouveauxSucces(x); sauver(); crediter(); if (APERCU) void apercu(); else aller({ t: "accueil" }); $("#charge").classList.add("parti"); setTimeout(() => $("#charge").remove(), 600); void attendre(1200).then(() => monde.completer());
 })();
-if (__ESSAI__) void Promise.all([import("./moteur/robot-joueur.ts"), import("./moteur/ville.ts")]).then(([bot, ville]) => Object.assign(window, { __jeu: { voir(m: Mission, i: number) { cite.fermer(); entree(); const k = mancheDe(m, i), etat = monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i), boss = m.boss ? { boss: { nom: BOSS[m.boss]!.nom, pris: i, total: nbManches(m) } } : {}; if (k.libre) { void preparer(etat).then(() => { monde.installer(etat, QUARTIERS[m.q - 1]!.ciel); monde.menu("plan"); monde.cadrer(true); void libre.jouer({ nom: m.nom, but: k.but, ciel: QUARTIERS[m.q - 1]!.ciel, manche: i, manches: nbManches(m), defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...boss }); }); return; } void preparer(etat).then(() => jeu.jouer({ ...boss, nom: m.nom, but: but(k), etat, ciel: QUARTIERS[m.q - 1]!.ciel, musique: "", sorte: m.genre, manche: i, manches: nbManches(m), plansC: m.calme || m.genre === "tuto" ? 99 : 1, calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) })); }, libre, bot, ville, monde, jeu, sons, ecrans, cite, aller, partir, get x() { return x; }, sauver, mission, basculer, generique } }));
+if (__ESSAI__) void Promise.all([import("./moteur/robot-joueur.ts"), import("./moteur/ville.ts")]).then(([bot, ville]) => Object.assign(window, { __jeu: { voir(m: Mission, i: number) { cite.fermer(); entree(); const k = mancheDe(m, i), etat = monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i), boss = m.boss ? { boss: { nom: BOSS[m.boss]!.nom, pris: i, total: nbManches(m) } } : {}; if (k.libre) { void preparer(etat).then(() => { monde.installer(etat, QUARTIERS[m.q - 1]!.ciel); monde.menu("plan"); monde.cadrer(true); void libre.jouer({ nom: m.nom, but: k.but, ciel: QUARTIERS[m.q - 1]!.ciel, manche: i, manches: nbManches(m), defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...boss }); }); return; } void preparer(etat).then(() => jeu.jouer({ ...boss, nom: m.nom, but: but(k), etat, ciel: QUARTIERS[m.q - 1]!.ciel, musique: "", sorte: m.genre, manche: i, manches: nbManches(m), plansC: m.calme || m.genre === "tuto" ? 99 : 1, calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) })); }, libre, cours, donnerCours, bot, ville, monde, jeu, sons, ecrans, cite, aller, partir, get x() { return x; }, sauver, mission, basculer, generique } }));
