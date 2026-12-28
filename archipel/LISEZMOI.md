@@ -39,6 +39,8 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 | les 8 chantiers, leurs activités, la croissance du village | `src/chantiers.js` |
 | la forme de l'île, le relief, les plantations | `src/terrain.js`, `src/ile.js` |
 | le rendu (matières peintes, mer, ciel, herbe) | `src/rendu.js` |
+| les couleurs finales, les ombres au pied des choses, l'image de l'eau | `src/lumiere.js` |
+| le mode « beau » (recoins ombrés, lueurs, herbe dense) : s'allume seul si l'image reste fluide, s'éteint sinon ; choix à la main dans le menu | `src/beau.js`, `K.beau` dans `src/main.js` |
 | les objets faits à la main (machines) | `src/tas.js` |
 | le chargement des modèles | `src/modeles.js` |
 | les déplacements, la caméra | `src/joueur.js` |
