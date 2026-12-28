@@ -31,3 +31,8 @@ Avec Blender en module Python (`pip install bpy pillow`) : `scene.py` (la statio
 
 Scènes modélisées pour Mathenlarge. Personnage, bonhomme de neige et conteneurs : Mini Characters, Holiday Kit et Watercraft Kit
 de Kenney (kenney.nl, téléchargés sur opengameart.org), licence CC0 (domaine public).
+
+## Après une modification de `station.css` ou d'un script
+
+Augmenter le numéro `?v=` de ces fichiers dans les quatre fiches. Sinon, pendant dix minutes, un téléphone qui avait déjà
+ouvert une fiche peut afficher la nouvelle page avec l'ancien style (thermomètre géant, le 28/12/2026).
