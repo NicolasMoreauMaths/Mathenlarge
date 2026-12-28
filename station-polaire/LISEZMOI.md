@@ -6,7 +6,7 @@ Thème des quatre feuilles d'exercices du chapitre « Nombres relatifs » (4ème
 | Fiche | Décor | Une question réussie… |
 |---|---|---|
 | n°1, le bilan | la station et son thermomètre | le résultat devient la température : la météo change dans la scène (en haut, elle défile avec la page) et toute la page refroidit ou se réchauffe autour du thermomètre, toujours visible (`meteo.js`) |
-| n°2, multiplier et diviser | le ciel au-dessus de la station | chaque « − » fait tourner le ciel d'un demi-tour : jour = positif, nuit = négatif (`ciel.js`) |
+| n°2, multiplier et diviser | le ciel au-dessus de la station | chaque « − » fait tourner le ciel d'un demi-tour : jour = positif, nuit = négatif ; la scène défile avec la page, le petit cadran reste visible et toute la page passe du jour à la nuit (`ciel.js`) |
 | n°3, les décimaux | le microscope du laboratoire | un flocon tiré au hasard pousse sur la lame ; à la fin, la collection s'enregistre en image (`flocons.js`) |
 | n°4, priorités et problèmes | la plongée sous la banquise | la mer s'éclaire ; un exercice entier réussi ajoute un manchot à l'escorte (`plongee.js`) |
 
