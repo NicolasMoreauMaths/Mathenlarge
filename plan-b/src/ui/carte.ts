@@ -83,6 +83,7 @@ export class Carte {
   point(n: number, a: P, h = 0): T.Vector3 { const c = CENTRES[n]!; return new T.Vector3(c[0] + a.x, h, c[1] - a.y).sub(this.origine); }
   /** Le quartier sous un point du sol, 0 si c'est la rue ou l'eau. */
   quartierA(v: T.Vector3): number { for (let k = 1; k <= QUARTIERS.length; k++) if (this.q[k]?.g.visible && Math.abs(v.x + this.origine.x - CENTRES[k]![0]) < 4.2 && Math.abs(v.z + this.origine.z - CENTRES[k]![1]) < 4.2) return k; return 0; }
+  retirer(lieu: string): void { this.f.foule.retirer(lieu); }
   pion(n: number, x: number, z: number, lieu: string, couleur = "", taille = 1.25, type = ""): ReturnType<Foule["ajouter"]> { return this.f.foule.ajouter(CENTRES[n]![0] + x, CENTRES[n]![1] + z, lieu, couleur, taille, type); }
   relatif(n: number, x: number, z: number): [number, number] { return [x - CENTRES[n]![0], z - CENTRES[n]![1]]; }
   absolu(n: number, x: number, z: number): [number, number] { return [x + CENTRES[n]![0], z + CENTRES[n]![1]]; }

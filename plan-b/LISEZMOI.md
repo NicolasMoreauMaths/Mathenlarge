@@ -80,3 +80,13 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
   cases avant la manche.
 - `modeles/engins.glb` (mini-boss et Pétard) : `atelier/engins.mjs`, d'après l'Ultimate Space Kit de Quaternius (CC0, OpenGameArt).
 - `plan-b/?apercu` : un moment sans quadrillage par transformation, à essayer directement (`MOMENTS` dans `jeu.ts`), sans rien enregistrer ni débloquer.
+
+## Leçons de Compa et de Rayo, services des habitants
+
+- `ui/cours.ts` : Pythagore (verser les deux petits carrés dans le grand) avant `c1`, la droite y = ax + b avant `r1`. Une seule fois
+  (`o-pythagore`, `o-droite`) ; le bouton « Revoir » les rouvre avec l'indice, ou après un essai raté dans une mission de découverte.
+- `moteur/memoire.ts` reconnaît les erreurs de maths (sens de rotation, distance comptée depuis la machine, a inversé…), jamais un simple
+  geste raté. La même deux fois : deux jours plus tard, un habitant demande un service (trois rendez-vous à trouver en ville) qui la remet
+  à l'épreuve. Un service par jour. Réussi sans erreur, il revient cinq jours après, puis plus jamais ; sinon dès le lendemain.
+  L'élève n'est pas prévenu que c'est une révision, et rien n'est transmis au professeur : tout reste dans sa partie (`fautes`, `service`).
+- `?apercu` : les trois nouveaux moments sont en tête de liste. Rien n'est enregistré.

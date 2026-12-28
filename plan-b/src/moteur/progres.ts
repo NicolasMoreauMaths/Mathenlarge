@@ -13,15 +13,15 @@ export const PARCOURS: Record<Classe, number[]> = { "6e": [1, 7], "5e": [1, 8, 7
 export interface Partie {
   v: 1; classe: "" | Classe; etoiles: Record<string, number>; modules: Partial<Record<Robot, string[]>>; vus: string[];
   jours: Record<string, number>; nuit: { record: number; parties: number; cours?: Nuit }; justes: number; essais: number; succes: string[]; equipe: Robot[];
-  reglages: { musique: number; effets: number; image: "auto" | "fine" | "legere"; vite: boolean }; compte: Record<string, number>; cite: { v: Ville[]; vus: string[]; rang: number };
+  reglages: { musique: number; effets: number; image: "auto" | "fine" | "legere"; vite: boolean }; compte: Record<string, number>; /** Les erreurs qui reviennent (memoire.ts), et le jour du dernier service rendu. */ fautes: Record<string, { n: number; e: number; le: string }>; service: string; cite: { v: Ville[]; vus: string[]; rang: number };
 }
-export const neuve = (): Partie => ({ v: 1, classe: "", etoiles: {}, modules: {}, vus: [], jours: {}, nuit: { record: 0, parties: 0 }, justes: 0, essais: 0, succes: [], equipe: ["vecto", "miro", "pivo"], reglages: { musique: .5, effets: .8, image: "auto", vite: false }, compte: {}, cite: { v: QUARTIERS.map((q) => nouvelleVille(q.n)), vus: ["v5"], rang: 0 } });
+export const neuve = (): Partie => ({ v: 1, classe: "", etoiles: {}, modules: {}, vus: [], jours: {}, nuit: { record: 0, parties: 0 }, justes: 0, essais: 0, succes: [], equipe: ["vecto", "miro", "pivo"], reglages: { musique: .5, effets: .8, image: "auto", vite: false }, compte: {}, fautes: {}, service: "", cite: { v: QUARTIERS.map((q) => nouvelleVille(q.n)), vus: ["v5"], rang: 0 } });
 /** Les quartiers de cette partie : ceux de la classe, et ceux déjà commencés une autre année. */
 export const quartiersDe = (x: Partie): number[] => { const l = PARCOURS[x.classe || "4e"]; return [...l, ...QUARTIERS.map((q) => q.n).filter((n) => !l.includes(n) && duQuartier(n).some((m) => gagnee(x, m.id)))]; };
 /** Relit une partie, même ancienne ou abîmée : ce qui manque prend sa valeur de départ. */
 export function relire(t: string | null): Partie {
   const n = neuve(); if (!t) return n;
-  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; if (!Array.isArray(n.cite.v) || n.cite.v.length < 6) n.cite = neuve().cite; for (let q = n.cite.v.length + 1; q <= QUARTIERS.length; q++) n.cite.v.push(nouvelleVille(q)); if (!Array.isArray(n.cite.vus)) n.cite.vus = [];
+  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; if (!Array.isArray(n.cite.v) || n.cite.v.length < 6) n.cite = neuve().cite; for (let q = n.cite.v.length + 1; q <= QUARTIERS.length; q++) n.cite.v.push(nouvelleVille(q)); if (!Array.isArray(n.cite.vus)) n.cite.vus = []; for (const [k, f] of Object.entries(n.fautes)) if (!f || typeof f.n !== "number" || typeof f.e !== "number" || typeof f.le !== "string") delete n.fautes[k];
     // Avant les mini-boss, la Place Blanche se terminait avec « m7 » : elle reste libérée.
     if (!l.cite?.vus?.includes?.("v5") && n.etoiles["m7"]) n.cite.vus.push("f1"); if (!n.cite.vus.includes("v5")) n.cite.vus.push("v5"); degager(n);
     if (briques(n) < 0) n.modules = {}; return n; } catch { return n; }
@@ -41,7 +41,7 @@ export const etages = (x: Partie, m: string): number => Math.min(3, x.etoiles[m]
 export const depense = (x: Partie): number => (Object.entries(x.modules) as [Robot, string[]][]).reduce((s, [r, l]) => s + l.reduce((t, i) => t + (MODULES[r]?.find((m) => m.id === i)?.prix ?? 0), 0), 0);
 export const heureux = (x: Partie): number => x.cite.v.reduce((s, v) => s + Object.values(v.hab).filter((n) => n === 2).length, 0);
 /** Les briques : une seule monnaie, pour bâtir et pour équiper les robots. Démonter rend tout ; une erreur en casse. */
-export const briquesGagnees = (x: Partie): number => MISSIONS.reduce((s, m) => s + (x.etoiles[m.id] ? 3 + etages(x, m.id) : 0), 0) + Object.values(x.jours).reduce((s, n) => s + n, 0) + x.nuit.record + 6 * heureux(x);
+export const briquesGagnees = (x: Partie): number => MISSIONS.reduce((s, m) => s + (x.etoiles[m.id] ? 3 + etages(x, m.id) : 0), 0) + Object.values(x.jours).reduce((s, n) => s + n, 0) + x.nuit.record + 6 * heureux(x) + (x.compte["services"] ?? 0);
 export const briques = (x: Partie): number => briquesGagnees(x) - (x.compte["casse"] ?? 0) - depense(x) - x.cite.v.reduce((t, v) => t + v.b.reduce((s, b) => s + (b.h || b.o ? 0 : CATALOGUE.find((m) => m.id === b.t)?.prix ?? 0), 0), 0);
 /** Des briques perdues, jamais plus qu'il n'en reste. Rend le nombre perdu. */
 export function casser(x: Partie, n: number): number { const k = Math.max(0, Math.min(n, briques(x))); x.compte["casse"] = (x.compte["casse"] ?? 0) + k; return k; }
