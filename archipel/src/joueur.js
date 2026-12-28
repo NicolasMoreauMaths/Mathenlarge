@@ -2,8 +2,8 @@
 import * as THREE from 'three'; import { pince, melange } from './terrain.js';
 const TOUCHES = new Set(), $ = s => document.querySelector(s); export const manette = { x: 0, y: 0, saute: 0, libre: true };
 export const CAM = { a: 0, p: .32, d: 7.2, x: 0, y: 3, z: 30, main: 0, plan: null, secousse: 0, vise: new THREE.Vector3(), viseur: 0 };
-export function commandes(toile, { action, corde, carnet, sauter }) {
-  addEventListener('keydown', e => { if (e.target.tagName == 'INPUT') return; if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } TOUCHES.add(e.code); if (!manette.libre) return; if (e.code == 'Space') { e.preventDefault(); sauter(); } if (e.code == 'KeyE' || e.code == 'Enter') { if (e.code == 'Enter' && e.target.tagName == 'BUTTON') return; e.preventDefault(); action(); } if (e.code == 'KeyR') corde(); if (e.code == 'KeyC' || e.code == 'Tab') { e.preventDefault(); carnet(); } });
+export function commandes(toile, { action, carnet, sauter }) {
+  addEventListener('keydown', e => { if (e.target.tagName == 'INPUT') return; if (e.repeat) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; } TOUCHES.add(e.code); if (!manette.libre) return; if (e.code == 'Space') { e.preventDefault(); sauter(); } if (e.code == 'KeyE' || e.code == 'Enter') { if (e.code == 'Enter' && e.target.tagName == 'BUTTON') return; e.preventDefault(); action(); } if (e.code == 'KeyC' || e.code == 'Tab') { e.preventDefault(); carnet(); } });
   addEventListener('keyup', e => TOUCHES.delete(e.code)); addEventListener('blur', () => TOUCHES.clear());
   let baton = null, reg = null, doigts = {}; const B = $('#baton'), R = 52;
   toile.addEventListener('pointerdown', e => { if (e.button > 0 && e.pointerType == 'mouse' && e.button != 2) return; try { toile.setPointerCapture(e.pointerId); } catch { } const tact = e.pointerType != 'mouse'; if (tact && manette.libre && !baton && e.clientX < innerWidth * .5 && e.clientY > innerHeight * .3) { baton = { id: e.pointerId, x: e.clientX, y: e.clientY }; B.hidden = false; B.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; B.firstElementChild.style.transform = ''; } else { doigts[e.pointerId] = [e.clientX, e.clientY]; reg ??= e.pointerId; } });
@@ -30,7 +30,18 @@ export function marcher(J, W, dt) {
   if (J.auSol && J.y > .6 && s == W.TR.base(J.x, J.z)) { J.sur = [J.x, J.y, J.z]; }
   return v;
 }
-const V = new THREE.Vector3(), Q = new THREE.Vector3(), fin = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+// Cadrer une liste de points (CAM.plan.points) dans la place que le panneau laisse libre : on décale l'image, et on recule s'il le faut
+const DC = { z: 1, x: 0, y: 0 }, VC = new THREE.Vector3();
+function cadrage(cam, dt, portrait) {
+  const L = CAM.plan?.points?.(), W = innerWidth, H = innerHeight; let z = 1, ox = 0, oy = 0;
+  if (L?.length) {
+    cam.clearViewOffset(); cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of L) { VC.copy(p).project(cam); x0 = Math.min(x0, VC.x); x1 = Math.max(x1, VC.x); y0 = Math.min(y0, VC.y); y1 = Math.max(y1, VC.y); }
+    const D = $('#cadran'), B = $('#bulle'), r = !D.hidden ? D.getBoundingClientRect() : portrait && !B.hidden && B.getBoundingClientRect(), bx = 1 - (!portrait && r ? (W - r.left) / W * 2 : 0), by = -1 + (portrait && r ? (H - r.top) / H * 2 : 0), mx = 60 / W * 2, my = 44 / H * 2; const fx0 = -1 + mx, fx1 = bx - mx, fy0 = by + my, fy1 = 1 - my * 1.3;
+    z = Math.max(.35, Math.min(CAM.plan.max || 1.25, (fx1 - fx0) / Math.max(.01, x1 - x0), (fy1 - fy0) / Math.max(.01, y1 - y0))); ox = (fx0 + fx1) / 2 - (x0 + x1) / 2 * z; oy = (fy0 + fy1) / 2 - (y0 + y1) / 2 * z;
+  }
+  DC.z = fin(DC.z, z, 5, dt); DC.x = fin(DC.x, ox, 5, dt); DC.y = fin(DC.y, oy, 5, dt); if (CAM.plan?.sec) { DC.z = 1; DC.x = DC.y = 0; CAM.plan.sec = 0; } cam.zoom = DC.z; if (Math.abs(DC.x) + Math.abs(DC.y) > .002) cam.setViewOffset(1000 * cam.aspect, 1000, -DC.x * 500 * cam.aspect, DC.y * 500, 1000 * cam.aspect, 1000); else if (cam.view?.enabled) cam.clearViewOffset();
+}
+const V = new THREE.Vector3(), Q = new THREE.Vector3(); function fin(a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }
 export function camera(cam, J, W, dt, portrait) {
   CAM.main = Math.max(0, CAM.main - dt); if (CAM.plan) { const P = CAM.plan; const k = P.k || 3.2; if (P.net) { V.copy(P.pos); Q.copy(P.vise); P.net = 0; cam.position.copy(V); CAM.vise.copy(Q); } cam.position.x = fin(cam.position.x, P.pos.x, k, dt); cam.position.y = fin(cam.position.y, P.pos.y, k, dt); cam.position.z = fin(cam.position.z, P.pos.z, k, dt); CAM.vise.lerp(P.vise, 1 - Math.exp(-k * 1.25 * dt)); cam.fov = fin(cam.fov, P.fov || 48, 3, dt); }
   else if (CAM.viseur) { cam.position.set(J.x, J.y + 1.5, J.z); CAM.vise.set(J.x - Math.sin(CAM.a) * Math.cos(CAM.p), J.y + 1.5 - Math.sin(CAM.p), J.z - Math.cos(CAM.a) * Math.cos(CAM.p)); cam.fov = 42; }
@@ -39,5 +50,6 @@ export function camera(cam, J, W, dt, portrait) {
     const h = 1.35 + (J.porte ? .4 : 0), cx = J.x, cy = J.y + h, cz = J.z, D = CAM.d * (portrait ? 1.12 : 1), sx = Math.sin(CAM.a) * Math.cos(CAM.p), sz = Math.cos(CAM.a) * Math.cos(CAM.p), sy = Math.sin(CAM.p); let L = D; for (let i = 1; i <= 12; i++) { const t = D * i / 12, x = cx + sx * t, z = cz + sz * t, y = cy + sy * t; if (W.TR.base(x, z) > y - .25 || y < .3) { L = Math.max(1.6, D * (i - 1) / 12); break; } for (const c of W.COLL) if (c[2] > 1 && y < c[4] && Math.hypot(x - c[0], z - c[1]) < c[2] * .85) { L = Math.max(2.4, Math.min(L, D * (i - 1) / 12)); break; } if (L < D) break; }
     CAM.L = fin(CAM.L ?? L, L, L < (CAM.L ?? L) ? 14 : 3, dt); V.set(cx + sx * CAM.L, cy + sy * CAM.L, cz + sz * CAM.L); const k = 11; cam.position.x = fin(cam.position.x, V.x, k, dt); cam.position.y = fin(cam.position.y, V.y, k * .8, dt); cam.position.z = fin(cam.position.z, V.z, k, dt); CAM.vise.x = fin(CAM.vise.x, cx, 13, dt); CAM.vise.y = fin(CAM.vise.y, cy, 8, dt); CAM.vise.z = fin(CAM.vise.z, cz, 13, dt); cam.fov = fin(cam.fov, portrait ? 60 : 52, 4, dt);
   }
-  if (CAM.secousse > .01) { CAM.secousse *= Math.exp(-6 * dt); cam.position.x += (Math.random() - .5) * CAM.secousse; cam.position.y += (Math.random() - .5) * CAM.secousse; } cam.lookAt(CAM.vise); cam.updateProjectionMatrix();
+  if (CAM.secousse > .01) { CAM.secousse *= Math.exp(-6 * dt); cam.position.x += (Math.random() - .5) * CAM.secousse; cam.position.y += (Math.random() - .5) * CAM.secousse; } cam.lookAt(CAM.vise);
+  cadrage(cam, dt, portrait); cam.updateProjectionMatrix();
 }
