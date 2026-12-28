@@ -15,7 +15,10 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 
 - **Les chantiers**, 8 constructions facultatives : trampoline, alpagas, lance-noix, grande roue, kiosque, coin pêche, tyrolienne, feux d'artifice. Chacune devient une vraie activité une fois construite.
 - **L'île grandit** : 14 ajouts (marché, potager, maisons, moulin, torches…) et 4 nouveaux habitants, un ajout par réussite.
-- **Aide** : une piste, puis un coup de pouce, puis un exemple corrigé avec d'autres nombres après 3 erreurs. Aucune pénalité.
+- **Ernest guide** : le perroquet vole vers le prochain but, une flèche et une phrase en haut de l'écran disent quoi faire. Jusqu'à deux problèmes réussis, chaque étape est montrée. Ensuite il ne reste que la question ; toucher la phrase redonne l'étape.
+- **Dialogues** : toucher n'importe où fait avancer. Pendant une scène sans paroles, ça l'accélère.
+- **Pas au hasard** : impossible de donner un nombre tant qu'il manque une information ou une mesure. Après 2 essais ratés, chaque nouvel essai se gagne en résolvant la même question avec d'autres nombres (corrigée si besoin). C'est vrai aussi pour les chantiers.
+- **Aide** : une piste, puis un coup de pouce, puis un exemple corrigé avec d'autres nombres après 3 erreurs. 
 - La partie est gardée dans `archipel-ile` (localStorage), une progression par classe. Les nombres sont tirés au hasard.
 
 ## Où changer quoi
@@ -23,6 +26,8 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 | Pour changer… | Fichier |
 |---|---|
 | les questions, les nombres, les erreurs prévues, les pistes, les rédactions | `src/maths.js` |
+| les questions jumelles après 2 erreurs | `jumeau` dans `src/maths.js`, `K.peut` dans `src/main.js` |
+| Ernest, l'objectif, la flèche, les premiers pas | `src/guide.js` ; la liste des étapes est `K.FIL` dans `src/lieux.js` |
 | les dialogues, le journal du capitaine | `src/recit.js` |
 | les 6 étapes de l'histoire | `src/lieux.js` |
 | les 8 chantiers, leurs activités, la croissance du village | `src/chantiers.js` |
@@ -51,7 +56,7 @@ node tests/robot.cjs 4 bureau
 node tests/robot-chantiers.cjs 3 tel
 ```
 
-Les modèles 3D se refabriquent avec `atelier/modeles.mjs` (personnages) et `atelier/decor.mjs` (le reste), à partir des paquets de Quaternius.
+Les modèles 3D se refabriquent avec `atelier/modeles.mjs` (personnages) et `atelier/decor.mjs` (le reste), à partir des paquets de Quaternius. Les quatre matières du sol se refabriquent avec `atelier/sols.mjs` (photos Poly Haven).
 
 ## Retirer l'atelier du menu
 

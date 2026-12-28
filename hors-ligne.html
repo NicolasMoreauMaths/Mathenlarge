@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pas de connexion | Mathenlarge</title>
+<!-- Montrée par sw.js quand on ouvre, sans connexion, une page jamais ouverte sur cet appareil. Tout est dans ce fichier. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Nunito',system-ui,sans-serif;font-size:1.08rem;line-height:1.5;color:#2d2d3a;background:#faf7f2;padding:2rem 1rem 4rem}
+main{max-width:640px;margin:0 auto}
+h1{font-size:1.9rem;line-height:1.15;margin-bottom:.8rem}
+h2{font-size:1.15rem;margin:1.6rem 0 .5rem;color:#5a3d9a}
+p+p{margin-top:.7rem}
+.boutons{display:flex;flex-wrap:wrap;gap:.7rem;margin:1.3rem 0 .6rem}
+.boutons a,.boutons button{font:inherit;font-weight:700;min-height:46px;padding:.6rem 1.2rem;border-radius:10px;border:2px solid #5a3d9a;background:#fff;color:#5a3d9a;text-decoration:none;cursor:pointer}
+.boutons button{background:#5a3d9a;color:#fff}
+ul{list-style:none;padding:0;background:#fff;border-radius:12px;border:1px solid #e3dcf0}
+li+li{border-top:1px solid #eee8f7}
+li a{display:block;padding:.75rem 1rem;color:#2d2d3a;text-decoration:none;font-weight:600}
+li a:hover{background:#f3f0ff}
+</style>
+</head>
+<body>
+<main>
+<h1>Tu n'as pas de connexion</h1>
+<p>Cette page n'a jamais été ouverte sur cet appareil, elle n'est donc pas disponible pour l'instant.</p>
+<p><strong>Astuce :</strong> quand tu as du wifi, choisis ta classe sur l'accueil et appuie sur « Télécharger ». Toutes tes leçons et tes fiches marcheront ensuite sans connexion.</p>
+<div class="boutons"><button type="button" id="essaie">Réessayer</button><a href="index.html">Aller à l'accueil</a></div>
+<div id="liste"></div>
+</main>
+<script>
+document.getElementById('essaie').onclick = function () { location.reload(); };
+addEventListener('online', function () { location.reload(); });
+/* Les leçons, fiches et starters déjà ouverts sur cet appareil, rangés par classe */
+(async function () {
+  if (!window.caches) return;
+  const NIVEAUX = {'6eme':'6ème', '5eme':'5ème', '4eme':'4ème', '3eme':'3ème', '2nde':'2nde', '1ere':'1ère'}, parNiveau = {}, vus = new Set();
+  const cache = await caches.open('mathenlarge-pages');
+  for (const demande of await cache.keys()) {
+    const nom = new URL(demande.url).pathname.split('/').pop(), m = /^(6eme|5eme|4eme|3eme|2nde|1ere)(_ch|le).*\.html$/.exec(nom);
+    if (!m || vus.has(nom)) continue;
+    vus.add(nom);
+    const t = document.createElement('textarea');   // (lit les « &amp; » du titre)
+    t.innerHTML = (/<title>([^<]*)/.exec(await (await cache.match(demande)).text()) || [])[1] || '';
+    (parNiveau[m[1]] = parNiveau[m[1]] || []).push([nom, t.value.split(' | ')[0] || nom]);
+  }
+  const liste = document.getElementById('liste');
+  if (vus.size) liste.insertAdjacentHTML('beforeend', '<h2>Disponible sans connexion</h2>');
+  for (const n in NIVEAUX) if (parNiveau[n]) {
+    const h = document.createElement('h2'), ul = document.createElement('ul'); h.textContent = NIVEAUX[n];
+    parNiveau[n].sort((a, b) => a[0].localeCompare(b[0], 'fr', {numeric: true})).forEach(([nom, titre]) => {
+      const li = document.createElement('li'), a = document.createElement('a'); a.href = nom; a.textContent = titre; li.append(a); ul.append(li);
+    });
+    liste.append(h, ul);
+  }
+})();
+</script>
+</body>
+</html>

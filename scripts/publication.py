@@ -16,6 +16,8 @@ import os
 import shutil
 import sys
 
+import classes_hors_ligne
+
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ─── Ce qui N'EST PAS publié ──────────────────────────────────────────────
@@ -301,6 +303,13 @@ def construire(destination):
     manquants = [f for f in INDISPENSABLES if not os.path.isfile(os.path.join(destination, f))]
     if manquants:
         sys.exit('Publication arrêtée, fichiers indispensables absents : ' + ', '.join(manquants))
+    # Bouton « Télécharger ma classe » : en cas de souci on publie quand même (le bouton ne s'affiche pas).
+    try:
+        for niveau, r in classes_hors_ligne.construire_listes(destination).items():
+            print('Classe hors connexion %s : %d pages, %.1f Mo' % (niveau, r['pages'], r['octets'] / 1e6))
+    except Exception as e:
+        shutil.rmtree(os.path.join(destination, classes_hors_ligne.DOSSIER), ignore_errors=True)
+        print('::warning::Listes hors connexion non construites :', e)
     return publies, exclus
 
 

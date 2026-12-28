@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXCLUDE_EXACT = {
     "404.html",
+    "hors-ligne.html", # montrée par sw.js quand il n'y a pas de connexion
     "plan.html",       # si tu crées une page "plan du site", inutile de l'indexer elle-même
     "prof.html",       # adresse courte de l'espace de correction (mathenlarge.fr/prof) : réservée au professeur
     "1erelestarer12.html",  # ancienne adresse (faute de frappe) : redirige vers 1erelestarter12.html
