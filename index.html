@@ -4257,6 +4257,7 @@
     window.addEventListener('pageshow', () => {
         traiterOuverturesEnAttente();
         ouvrirChapitreDemande();
+        { const e = etapeChapitre(); if (e) openChapter(e.name, e.niv); }   // page rechargée, fenêtre ouverte
         renderXPWidget();
         initBubbleStates();
         checkAllBonusesOnLoad();
@@ -4987,7 +4988,25 @@
         if (bubble) updateBubbleState(bubble);
     }
 
-    function openChapter(name, niv) {
+    // Le bouton « retour » du téléphone ou du navigateur ferme la fenêtre du chapitre, au lieu de quitter le site :
+    // l'ouvrir ajoute une étape à l'historique (mlChapitre), la fermer la retire.
+    function etapeChapitre() { return (history.state && history.state.mlChapitre) || null; }
+    window.addEventListener('popstate', () => {
+        const etape = etapeChapitre(), ouverte = modalOverlay.classList.contains('active');
+        if (!etape && ouverte) closeModal();
+        else if (etape && !ouverte) openChapter(etape.name, etape.niv);   // bouton « suivant » du navigateur
+    });
+    // Ouvrir une activité remplace cette étape : « retour » depuis la fiche ramène à l'accueil en une fois
+    function partirVers(url) {
+        if (!etapeChapitre()) { location.href = url; return; }
+        // Au retour, si le navigateur a gardé l'accueil en mémoire, la fenêtre ne doit plus être là
+        window.addEventListener('pageshow', () => { if (!etapeChapitre() && modalOverlay.classList.contains('active')) closeModal(); }, { once: true });
+        location.replace(url);
+    }
+
+    // sansEtape : on arrive d'une fiche par « Chapitre », « retour » doit ramener à cette fiche
+    function openChapter(name, niv, sansEtape) {
+        if (!sansEtape && !etapeChapitre()) history.pushState({ mlChapitre: { name, niv } }, '');
         lastFocusedElement = document.activeElement;
         modalTitle.textContent = name;
         document.querySelector('.modal-top-deco').className = 'modal-top-deco deco-' + niv;
@@ -5096,7 +5115,7 @@
         if (!entree || !entree.el.classList.contains('has-content')) return;
         mlMontrerNiveau(niv);
         entree.el.scrollIntoView({ block: 'center' });
-        openChapter(chap, niv);
+        openChapter(chap, niv, true);
     }
 
     function fillList(id, items, chapKey) {
@@ -5139,9 +5158,9 @@
                 if (bureauToggle && bureauToggle.checked) {
                     const typeParam = (id === 'lecon') ? 'lecon' : 'exo';
                     const params = new URLSearchParams({ type: typeParam, chap: chapKey, file: item.url });
-                    window.location.href = 'bureau.html?' + params.toString();
+                    partirVers('bureau.html?' + params.toString());
                 } else {
-                    window.location.href = item.url;
+                    partirVers(item.url);
                 }
             });
             c.appendChild(a);
@@ -5175,6 +5194,7 @@
 
     function closeModal() {
         modalOverlay.classList.remove('active');
+        if (etapeChapitre()) history.back();
         // Refresh bubble state of current chapter
         if (currentModalKey) {
             const niv = currentModalKey.split(':')[0];
