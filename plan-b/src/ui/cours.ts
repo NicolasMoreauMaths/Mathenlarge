@@ -1,4 +1,4 @@
-/** Deux leçons à manipuler avant les missions sur quadrillage : le théorème de Pythagore (Compa) et la droite y = ax + b (Rayo).
+/** Trois leçons à manipuler avant les missions : le théorème de Pythagore, puis le côté de l'angle droit (Compa), et la droite y = ax + b (Rayo).
  *  Même modèle que lecons.ts : on tire une boule, on voit les nombres changer, puis on met un mot dessus. */
 import { type P, p } from "../moteur/geo.ts";
 import { monterPlan } from "../moteur/missions.ts";
@@ -10,9 +10,9 @@ import { type Monde, attendre } from "./monde.ts";
 import { COULEURS, VERMILLON } from "./palettes.ts";
 import type { Sons } from "./sons.ts";
 
-export type NomCours = "pythagore" | "droite";
-export const COURS: Record<NomCours, { robot: Robot; revoir: string; nom: string }> = { pythagore: { robot: "compa", revoir: "Revoir la leçon des carrés", nom: "La leçon de Compa" }, droite: { robot: "rayo", revoir: "Revoir la leçon de la droite", nom: "La leçon de Rayo" } };
-export const coursDe = (tuto?: string): NomCours | null => (tuto === "onde" ? "pythagore" : tuto === "rayon" ? "droite" : null);
+export type NomCours = "pythagore" | "cote" | "droite";
+export const COURS: Record<NomCours, { robot: Robot; revoir: string; nom: string }> = { pythagore: { robot: "compa", revoir: "Revoir la leçon des carrés", nom: "La leçon de Compa" }, cote: { robot: "compa", revoir: "Revoir la leçon du carré qui manque", nom: "Le carré qui manque" }, droite: { robot: "rayo", revoir: "Revoir la leçon de la droite", nom: "La leçon de Rayo" } };
+export const coursDe = (tuto?: string): NomCours | null => (tuto === "onde" ? "pythagore" : tuto === "cote" ? "cote" : tuto === "rayon" ? "droite" : null);
 type Hote = Omit<Cadre, "d" | "loin" | "code"> & { /** Le robot ou la machine de la leçon, dans la scène. */ qui(genre: "robot" | "machine"): number };
 interface Etude extends Lecon { etat(): Etat; /** La boule suit le doigt : prise au début du geste. */ prendre?(q: P): void }
 
@@ -81,6 +81,56 @@ class Pythagore implements Etude {
   }
 }
 
+/** La même figure, à l'envers : le grand carré est plein, on lui retire le petit. Ce qui reste est le carré du côté qu'on cherche. */
+class Cote implements Etude {
+  nom = "cote"; seule = false; q: P; geste: P | null; note = ""; memoire: P[] = []; private c: Hote; private pris = false; /** La figure : 0 pour 5 et 3, 1 pour 3 et 2. */ private f = 0; /** Combien de paquets de cases sont déjà rangés. */ private fait = 0; private vol = 0; private fini = false;
+  constructor(c: Hote) { this.c = c; this.q = this.grand; this.geste = this.place(0); }
+  private get g(): { c: number; a: number; b: number; u: number; C: P } { return this.f ? { c: 3, a: 2, b: Math.sqrt(5), u: .97, C: p(-1, -1.12) } : { c: 5, a: 3, b: 4, u: .6, C: p(-.9, -1.2) }; }
+  private get A(): P { const { C, a, u } = this.g; return p(C.x + a * u, C.y); }
+  private get B(): P { const { C, b, u } = this.g; return p(C.x, C.y + b * u); }
+  private get grand(): P { const { a, b, u } = this.g, { A, B } = this; return p((A.x + B.x + b * u) / 2, (A.y + B.y + a * u) / 2); }
+  /** Le centre du carré à remplir : 0 sous le côté connu, 1 contre le côté cherché. */
+  private place(i: number): P { const { C, a, b, u } = this.g; return i ? p(C.x - b * u / 2, C.y + b * u / 2) : p(C.x + a * u / 2, C.y - a * u / 2); }
+  etat(): Etat {
+    const e = monterPlan({ r: 3, plan: ["......e", ...VIDE.slice(2), "1......"], att: [null], objectif: { sorte: "tenir", tours: 9 }, reseau: 1, calme: true }, ["compa"]); e.lisse = { forme: "carre", rayon: 3.3 };
+    for (const u of e.unites) { const z = u.genre === "robot" ? this.A : this.B; u.x = z.x; u.y = z.y; } return e;
+  }
+  private dedans(q: P): boolean { const { a, b, u } = this.g; return d(q, this.place(this.fait)) < (this.fait ? b : a) * u / 2 + .45; }
+  tirer(q: P): void { if (this.pris || !this.c.dans(q)) return; this.note = ""; this.geste = null; const avant = this.dedans(this.q); this.q = q; if (this.dedans(q) && !avant) this.c.sons.fx("tick"); }
+  private async voler(): Promise<boolean> { const { c } = this; c.monde.poignee("boule", null); c.maj(); c.sons.fx("pli"); await c.monde.anim(1.2, (t) => { if (c.vivante(this)) { this.vol = t; c.dessiner(); } }); if (!c.vivante(this)) return false; this.fait++; this.vol = 0; c.sons.fx("juste"); return true; }
+  async lacher(): Promise<void> {
+    const { c } = this, m = c.monde; if (this.pris) return; if (!this.dedans(this.q)) { this.q = this.grand; this.note = `Raté, elles sont revenues. Lâche-les dans le carré **${this.fait ? "violet" : "orange"}**.`; c.sons.fx("refus"); c.maj(); return; }
+    this.pris = true; if (!await this.voler()) return; const { a, c: L } = this.g;
+    if (this.fait < 2) { m.crier(this.place(0), `${a * a} cases !`, ORANGE); this.q = this.grand; if (!this.f) { this.pris = false; c.maj(); return; } c.maj(); await attendre(700); if (!c.vivante(this)) return; this.q = this.place(1); if (!await this.voler()) return; }
+    m.crier(this.place(1), `${L * L - a * a} cases !`, VIOLET); c.maj(); await attendre(800); if (!c.vivante(this)) return;
+    if (!this.f) {
+      await c.dire("Il restait 16 cases", "25 − 9 = **16**, et 16 = 4 × 4 : ce côté mesure **√16**, donc 4. Les deux petits côtés s'appellent les **côtés de l'angle droit**. Pour en trouver un, on **soustrait**."); if (!c.vivante(this)) return;
+      this.f = 1; this.fait = 0; this.q = this.grand; this.geste = this.place(0); m.poser(c.qui("robot"), this.A); m.poser(c.qui("machine"), this.B); this.pris = false; c.maj(); return;
+    }
+    await c.dire("Il restait 5 cases", "9 − 4 = **5**. Aucun nombre entier fois lui-même ne donne 5 : ce côté mesure **√5**, environ 2,2. Il est plus court que l'hypoténuse, qui mesure 3. C'est **toujours** le cas !"); if (!c.vivante(this)) return;
+    this.fini = true; c.maj(); m.cable(this.g.C, p(this.B.x, 4.25)); m.jouer(m.acteur(c.qui("robot")), "action"); await attendre(350); await m.larguer(this.B, false); if (!c.vivante(this)) return; c.sons.fx("boum"); await m.mourir(c.qui("machine")); if (!c.vivante(this)) return;
+    await c.dire("Lâchée à √5, elle tombe pile", "La méthode : repère l'**hypoténuse**, en face de l'angle droit. Prends son carré, **enlève** le carré du côté connu, et écris le résultat **sous la racine**. À toi !"); if (c.vivante(this)) c.finie(this);
+  }
+  consigne(): string { return this.f ? "Autre triangle : l'hypoténuse mesure **3**, le côté du bas mesure **2**. Remplis le carré **orange**, et regarde ce qui reste." : this.fait ? "**9** cases sont parties. Mets celles qui restent dans le carré **violet**." : "Cette fois, on connaît l'**hypoténuse**, 5 : son carré est plein. Fais-en glisser des cases dans le carré **orange**."; }
+  mesures(): HTMLElement { const { c, a } = this.g, k = (t: string, x: string): HTMLElement => h(`span.carre-n.${t}`, {}, x); return h("div.somme", {}, k("b", this.f ? `${c}² = ${c * c}` : String(c * c)), h("i", {}, "−"), k("o", this.f ? `${a}² = ${a * a}` : this.fait ? String(a * a) : "?"), h("i", {}, "="), k(this.fait > 1 ? "v" : "v.vide", this.fait > 1 ? String(c * c - a * a) : "?")); }
+  private tuile(q: P, w: number, c: string, op: number): void { const u = this.g.u, k = u * .43, x = Math.cos(w) * k, y = Math.sin(w) * k; this.c.monde.trace(p(q.x - x, q.y - y), p(q.x + x, q.y + y), c, u * .86, op); }
+  dessiner(): void {
+    const { A, B, c } = this, m = c.monde, { c: N, a, b, u, C } = this.g, W = Math.atan2(B.y - A.y, B.x - A.x), i1 = p(Math.cos(W), Math.sin(W)), i2 = p(b / N, a / N), tons = [ORANGE, VIOLET], cotes = [a, b];
+    const tour = (l: P[], x: string, w = .07): void => l.forEach((z, i) => m.trace(z, l[(i + 1) % l.length]!, x, w)), carre = (z: P, k: number): P[] => [p(z.x - k, z.y - k), p(z.x + k, z.y - k), p(z.x + k, z.y + k), p(z.x - k, z.y + k)];
+    for (const j of [0, 1]) tour(carre(this.place(j), cotes[j]! * u / 2), tons[j]!, .06);
+    const reste = N * N - a * a; for (let i = 0; i < N * N; i++) {
+      const j = i < reste ? 1 : 0, n = j ? i : i - reste, r = Math.floor(i / N), s = i % N, q0 = p(A.x + (i1.x * (s + .5) + i2.x * (r + .5)) * u, A.y + (i1.y * (s + .5) + i2.y * (r + .5)) * u), z = this.place(j), k = cotes[j]!, entier = Number.isInteger(k), but = entier ? p(z.x - k * u / 2 + (n % k + .5) * u, z.y + k * u / 2 - (Math.floor(n / k) + .5) * u) : z;
+      if (j < this.fait) { if (entier) this.tuile(but, 0, tons[j]!, .85); continue; } if (j > this.fait) { this.tuile(q0, W, BLEU, .55); continue; }
+      const G = this.grand, glisse = !(this.f && this.fait) ? p(this.q.x - G.x, this.q.y - G.y) : p(0, 0), loin = Math.hypot(glisse.x, glisse.y) > .15 || this.pris, de = p(q0.x + glisse.x, q0.y + glisse.y); if (!this.pris) { this.tuile(de, W, loin ? tons[j]! : BLEU, loin ? .8 : .55); continue; }
+      const t = Math.max(0, Math.min(1, this.vol * 1.6 - n / (j ? reste : a * a) * .6)), e = t * t * (3 - 2 * t); this.tuile(entre(de, but, e), W * (1 - e), tons[j]!, .85);
+    }
+    if (this.fait > 1 && this.f) { const z = this.place(1), k = b * u / 2 - .03; m.trace(p(z.x - k, z.y), p(z.x + k, z.y), VIOLET, 2 * k, .8); }
+    const v = (z: P): P => p(z.x + i2.x * N * u, z.y + i2.y * N * u), e = .2; tour([A, B, v(B), v(A)], BLEU, .1); tour([A, B, C], ENCRE, .07); m.trace(p(C.x + e, C.y), p(C.x + e, C.y + e), ENCRE, .05); m.trace(p(C.x, C.y + e), p(C.x + e, C.y + e), ENCRE, .05);
+    m.etiquette(String(N), entre(A, B, .5), BLEU, .3, .5); m.etiquette(String(a), p((A.x + C.x) / 2, C.y), ENCRE, .3, .46); m.etiquette(this.fait > 1 ? this.f ? "√5" : "4" : "?", p(C.x, (B.y + C.y) / 2), this.fait > 1 ? VERT : VIOLET, .3, .5);
+    if (!this.pris) m.poignee("boule", this.q, "boule", BLEU);
+  }
+}
+
 /** Comme dans la leçon de 3e : b sur l'axe vertical, puis on avance de 1 vers la droite, et on monte ou on descend de a. */
 class Droite implements Etude {
   nom = "droite"; seule = true; q: P; geste: P | null = p(0, 1); note = ""; memoire: P[] = []; private c: Hote; private a = 1; private b = 0; private n = 0; private pris = false; private main: "a" | "b" | null = null;
@@ -140,7 +190,7 @@ export class Cours {
   private monter(): void {
     const { monde, sons } = this; this.message = null; this.continuer = null; this.tire = false; const hote: Hote = { monde, sons, qui: (g) => this.e!.unites.find((u) => u.genre === g)!.id, dans: (q) => { const f = this.e?.lisse; return f ? surPlaque(f.forme, f.rayon, q, .1) : Math.abs(q.x) <= 3.4 && Math.abs(q.y) <= 3.4; }, maj: () => this.maj(), dessiner: () => this.dessiner(), vivante: (l) => this.ouvert && this.l === l,
       dire: async (titre, t) => { const l = this.l; this.message = { titre, t }; await new Promise<void>((ok) => { this.continuer = ok; this.maj(); }); if (this.l === l) this.message = null; }, finie: () => this.fermer(true) };
-    this.l = this.nom === "pythagore" ? new Pythagore(hote) : new Droite(hote); this.e = this.l.etat(); monde.installer(this.e, this.ciel); this.maj(); monde.cadrer(true); this.sons.fx("tour"); const l = this.l; void monde.apparaitre().then(() => { if (this.l === l && this.ouvert) { this.occupe = false; this.maj(); } });
+    this.l = this.nom === "pythagore" ? new Pythagore(hote) : this.nom === "cote" ? new Cote(hote) : new Droite(hote); this.e = this.l.etat(); monde.installer(this.e, this.ciel); this.maj(); monde.cadrer(true); this.sons.fx("tour"); const l = this.l; void monde.apparaitre().then(() => { if (this.l === l && this.ouvert) { this.occupe = false; this.maj(); } });
   }
   /** Les modèles dont la leçon a besoin. */
   modeles(nom: NomCours): string[] { return [COURS[nom].robot, "rampant"]; }

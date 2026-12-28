@@ -11,7 +11,7 @@ export interface Objet { t: string; x: number; y: number; part?: number }
 export interface PlanQ { ouvert: boolean; fini: boolean; objets: Objet[]; futurs: P[]; foyers: P[] }
 export interface Fourni { geos: Record<string, T.BufferGeometry>; habits(u: P, nom: string): Teintes; anim(d: number, f: (t: number) => void): Promise<void>; foule: Foule; fontaine(): T.Object3D; objet(nom: string, largeur: number): T.Mesh }
 const CENTRES: [number, number][] = [[0, 0], [0, 4.9], [-8.6, 4.9], [8.6, 4.9], [-8.6, -4.9], [0, -4.9], [8.6, -4.9], [0, 14.7], [-8.6, 14.7]];
-/** En 6e et en 5e, leurs quartiers sont les voisins du premier ; sinon, ils sont derrière, et seulement s'ils ont été commencés. */
+/** Les quartiers de la classe sont les voisins du premier ; ceux d'une autre année sont derrière, et seulement s'ils ont été commencés. */
 const PLACES = CENTRES.map((c) => [...c] as [number, number]);
 export const DEMI = { x: 13.2, z: 9.1 };
 const BLEU = ["#4f80f2", "#4676ec"], FERME = ["#3059c4", "#2b52ba"], NOMS: Record<string, string> = { garage: "immeuble-h", ecole: "immeuble-d", mairie: "immeuble-e", kiosque: "detail-parasol-b" };
@@ -59,8 +59,8 @@ export class Carte {
   isoler(n: number): void { this.q.forEach((q, k) => { q.g.visible = n ? k === n : CENTRES[k]![1] < 10 || this.commences.includes(k); }); }
   /** Le rang du fond : des quartiers d'une autre année. */
   private plus: T.Group | null = null; private commences: number[] = []; get fond(): boolean { return this.commences.some((k) => CENTRES[k]![1] > 10); }
-  private ranger(petits: boolean, commences: number[]): void { const l = petits ? [0, 1, 8, 7, 4, 5, 6, 3, 2] : [0, 1, 2, 3, 4, 5, 6, 7, 8]; l.forEach((n, i) => { CENTRES[n] = [...PLACES[i]!]; }); this.commences = commences; CENTRES[0] = [0, this.fond ? 4.7 : 0]; this.q.forEach((q, k) => q.g.position.set(CENTRES[k]![0], 0, CENTRES[k]![1])); this.plus!.visible = this.fond; }
-  montrer(l: PlanQ[], petits = false, commences: number[] = []): void { this.batir(); this.ranger(petits, commences); this.groupe.visible = true; l.forEach((pl, i) => this.dessiner(i + 1, pl)); }
+  private ranger(ordre: number[], commences: number[]): void { [0, ...ordre].forEach((n, i) => { CENTRES[n] = [...PLACES[i]!]; }); this.commences = commences; CENTRES[0] = [0, this.fond ? 4.7 : 0]; this.q.forEach((q, k) => q.g.position.set(CENTRES[k]![0], 0, CENTRES[k]![1])); this.plus!.visible = this.fond; }
+  montrer(l: PlanQ[], ordre = [1, 2, 3, 4, 5, 6, 7, 8], commences: number[] = []): void { this.batir(); this.ranger(ordre, commences); this.groupe.visible = true; l.forEach((pl, i) => this.dessiner(i + 1, pl)); }
   /** Redessine un quartier. « onde » : la couleur revient en vague depuis cette case. */
   dessiner(n: number, pl: PlanQ, onde: P | null = null): void {
     const q = this.q[n]!; q.plan = pl; for (const m of q.neufs) { q.g.remove(m); m.geometry.dispose(); } q.neufs = []; if (q.bati) { q.g.remove(q.bati); q.bati.geometry.dispose(); q.bati = null; }

@@ -1,7 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { AXES, ROTS, droite, frac, fracEgal, homothetie, image, lireFrac, nb, p, surDroite } from "../src/moteur/geo.ts";
 import { agir, casesVisees, ciblables, illisible, donnerElan, finirTour, force, machines, trouverRobot, unite } from "../src/moteur/regles.ts";
-import { MISSIONS, monter, monterPlan, nbManches, type Plan } from "../src/moteur/missions.ts";
+import { MISSIONS, mancheDe, monter, monterPlan, nbManches, type Plan } from "../src/moteur/missions.ts";
 import { expliquer, expliquerCompa, expliquerRayo } from "../src/moteur/explications.ts";
 const vide = (l: string[], att: Plan["att"]): Plan => ({ r: 3, plan: l, att, objectif: { sorte: "tenir", tours: 3 }, reseau: 1 });
 const L = ".......";
@@ -36,6 +36,20 @@ test("finir l'histoire de sa classe ouvre le niveau suivant, sans rien refaire",
   const { HISTOIRE, PARCOURS, monterEnClasse, neuve, quartierOuvert, suivante, superieure } = await import("../src/moteur/progres.ts"); const x = neuve(); x.classe = "6e"; assert.equal(superieure(x), null);
   const finir = (): void => { for (let n = 0; n < 60; n++) { const m = suivante(x); if (!m) break; x.etoiles[m.id] = 3; } };
   assert.equal(suivante(x)!.id, HISTOIRE[1]![0]); x.etoiles["m1"] = 3; monterEnClasse(x); assert.equal(x.classe, "6e"); finir(); assert.equal(superieure(x), "5e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "s1"); assert.ok(quartierOuvert(x, 7));
-  finir(); assert.equal(superieure(x), "4e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "1-1"); finir(); assert.ok(PARCOURS["4e"].every((q) => HISTOIRE[q]!.every((id) => x.etoiles[id]))); assert.equal(superieure(x), null);
+  finir(); assert.equal(superieure(x), "4e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "1-1"); finir(); assert.ok(PARCOURS["4e"].every((q) => HISTOIRE[q]!.every((id) => x.etoiles[id]))); assert.equal(superieure(x), "3e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "z1"); finir(); assert.ok(x.etoiles["p1"] && x.etoiles["5-7"]); assert.equal(superieure(x), null);
+});
+test("en 4e : symétries, translation, Pythagore, et pas de rotation avant la 3e", async () => {
+  const { PARCOURS, casseDuJour, neuve, parcoursDe, quartierOuvert, quartiersDe, quarts, suivante, superieure, HISTOIRE } = await import("../src/moteur/progres.ts"); assert.deepEqual(PARCOURS["4e"], [1, 2, 8, 4]); const x = neuve(); x.classe = "4e"; for (const q of [1, 2, 8, 4]) for (const id of HISTOIRE[q]!) x.etoiles[id] = 3;
+  assert.ok(!quarts(x) && !quartierOuvert(x, 3) && !quartierOuvert(x, 5)); assert.equal(superieure(x), "3e"); for (let i = 0; i < 60; i++) assert.ok(!casseDuJour(x, new Date(2027, 0, 1 + i, 12))!.robots.some((r) => r[0] === "pivo"));
+  // Une partie entrée dans l'ancien parcours le termine : rien ne se ferme, rien ne se perd
+  const y = neuve(); y.classe = "4e"; for (const q of [1, 2, 3]) for (const id of HISTOIRE[q]!) y.etoiles[id] = 3; assert.deepEqual(parcoursDe(y), [1, 2, 3, 4, 5, 6]); assert.deepEqual(quartiersDe(y), [1, 2, 3, 4, 5, 6]); assert.equal(suivante(y)!.id, "c1"); for (const id of ["c1", "3-1", "3-4"]) y.etoiles[id] = 3; assert.equal(suivante(y)!.id, "c2"); y.etoiles["3-8"] = 3; assert.equal(suivante(y)!.id, "z1"); assert.ok(quartierOuvert(y, 5)); for (const q of [5, 6]) for (const id of HISTOIRE[q]!) y.etoiles[id] = 3; assert.equal(superieure(y), null);
+});
+test("le triangle à calculer : tout tient sur le quai, et chaque erreur est expliquée", async () => {
+  const { arrivee, expliquerTir, monterReleve, tirer } = await import("../src/moteur/triangle.ts"), { surPlaque, dist } = await import("../src/moteur/libre.ts"); let n = 0, chutes = 0, ajouts = 0;
+  for (const m of MISSIONS) for (let i = 0; i < nbManches(m); i++) { const r = mancheDe(m, i).releve; if (!r) continue; r.l.forEach((_, k) => { n++; const t = tirer(r, k), nom = `${m.id} ${i} ${k}`; for (const q of [t.D, t.M, t.T, t.bat]) assert.ok(surPlaque(r.forme ?? "carre", 3.4, q, .3), nom); for (const q of [t.D, t.M, t.T]) assert.ok(dist(q, t.bat) > 1, nom);
+    const cote = r.cherche === "cote", C = cote ? t.D : t.T, A = cote ? t.T : t.D; assert.ok(Math.abs((A.x - C.x) * (t.M.x - C.x) + (A.y - C.y) * (t.M.y - C.y)) < 1e-9, `${nom} : angle droit`); assert.ok(Math.abs(dist(t.D, t.M) - Math.sqrt(t.n) * t.u) < 1e-9, nom); assert.ok(dist(arrivee(t, t.n).q, t.M) < .03 && !arrivee(t, t.n).dehors, nom);
+    assert.match(expliquerTir(t, Math.abs(t.a ** 2 + (cote ? 1 : -1) * t.b ** 2)), cote ? /additionné.*soustrait/s : /soustrait.*additionne/s); assert.match(expliquerTir(t, 1), new RegExp(`\\*\\*${t.n}\\*\\*`)); if (Number.isInteger(Math.sqrt(t.n))) assert.match(expliquerTir(t, Math.sqrt(t.n)), /sous la racine/i);
+    if (cote && r.arme === "caisse") { ajouts++; if (arrivee(t, t.a ** 2 + t.b ** 2).dehors) chutes++; } assert.equal(monterReleve(t).unites.filter((u) => u.genre === "bat").length, 1); }); }
+  assert.ok(n >= 24); assert.ok(chutes > ajouts / 2, `${chutes} chutes sur ${ajouts}`);
 });
 test("Rayo : chaque droite des missions guidées se lit (b sur l'axe, a entier)", () => { for (const id of ["r1", "5-1"]) { const m = MISSIONS.find((k) => k.id === id)!; for (let i = 0; i < nbManches(m); i++) { const e = monter(m, ["rayo"], {}, i), u = trouverRobot(e, "rayo")!; assert.equal(ciblables(e, "rayo").length, machines(e).length, `${id}, plan ${i + 1}`); for (const k of machines(e)) assert.equal(illisible(e.r, u, k), ""); } } });

@@ -61,8 +61,12 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 ## Classes, plans sans quadrillage, mini-boss
 
 - `PARCOURS` (`progres.ts`) dit quels quartiers forment l'histoire de chaque classe. 6e : Place Blanche puis Verrerie. 5e : Place Blanche,
-  Moulin, Verrerie. 4e et 3e : les six quartiers d'origine. Changer de classe ne perd rien : un quartier commencé reste sur la maquette.
-  Toutes les classes commencent par la même Place Blanche. Histoire de 6e finie : le niveau 5e est proposé (`superieure`), puis la 4e. Rien n'est à refaire.
+  Moulin, Verrerie. 4e : Place Blanche, Canal (translation), Moulin (symétrie centrale, en rappel), Docks (Pythagore). 3e : les six quartiers d'origine.
+  La rotation, l'homothétie et les fonctions affines sont au programme de 3e : avant les Jardins, Pivo ne fait que des demi-tours (`quarts`).
+  Une partie de 4e déjà entrée dans l'ancien parcours (Jardins, Chantier ou Tour A) le garde (`parcoursDe`). Changer de classe ne perd rien : un quartier commencé reste sur la maquette.
+  Toutes les classes commencent par la même Place Blanche. Histoire de 6e finie : le niveau 5e est proposé (`superieure`), puis la 4e, puis la 3e. Rien n'est à refaire.
+- `triangle.ts` et `mesure.ts` : une longueur à calculer dans un triangle rectangle (missions `c2` et `c3`), l'hypoténuse ou un côté de l'angle droit.
+  Les nombres viennent d'une liste et changent à chaque essai. La leçon « Le carré qui manque » est dans `cours.ts` (`Cote`).
 - Une manche avec `libre` se joue sans cases (`moteur/libre.ts`, `ui/libre.ts`) : on **pose** des pièges à l'arrivée, ou on **règle** la
   transformation. L'élève construit avec les instruments : règle, équerre, équerre et règle (parallèle), compas, rapporteur.
   - `moteur/outils.ts` : les traits, leurs croisements, la trousse de chaque défi et `prochaine()`, l'étape suivante d'une construction qui marche.
