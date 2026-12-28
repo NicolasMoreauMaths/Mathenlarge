@@ -11,7 +11,7 @@ module.exports = p => {
   // Le raisonnement sur la figure : une mauvaise réponse d'abord si `faux`, puis la bonne
   let etapes = 0; const figure = async faux => {
     for (; ;) {
-      await attend(() => !document.querySelector('#cadran').hidden && (__ile.K.dem || document.querySelector('#cadran .pave')), null, 25000); const e = await ev(() => __ile.K.dem ? __ile.K.dem.q : null); if (!e) return;
+      await attend(() => !document.querySelector('#cadran').hidden && (__ile.K.dem || __ile.K.gr || document.querySelector('#cadran .pave')), null, 25000); const e = await ev(() => __ile.K.dem ? __ile.K.dem.q : null); if (!e) return;
       const clic = bon => ev(bon => { const e = __ile.K.dem; if (!e) return; const B = [...document.querySelectorAll(e.sur ? '#cibles button' : '#cadran .repo,#cadran .outil')], ok = b => e.sur ? b.dataset.k == e.bon : e.outil ? b.dataset.k == e.outil : !!b.dataset.bon; const b = B.find(b => !b.disabled && ok(b) == bon); b?.click(); return !!b; }, bon);
       if (faux) { await clic(false); if (!await ev(() => __ile.K.dem)) throw new Error('mauvaise réponse acceptée : ' + e); if (await ev(() => document.querySelector('#cadran .retour').hidden)) throw new Error('pas de retour : ' + e); } if (!await clic(true)) throw new Error('pas de bonne réponse : ' + e); etapes++; await attend(q => __ile.K.dem?.q != q, e, 5000);
     }

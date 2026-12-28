@@ -1,6 +1,6 @@
 // Le décor de l'île : chemins, maisons, rochers, palmiers, bateau échoué, phare… et ce qui bloque le passage.
 import * as THREE from 'three';
-import { contacts } from './lumiere.js'; import { terrain, herbe, mer } from './rendu.js'; import { faireTerrain, bruit, dedans, XE, MUR, XR, ZP, BASSIN, PHARE, GEANT, LIFT, Y0 } from './terrain.js'; import { decor, objet, OBJETS } from './modeles.js'; import { Tas, C } from './tas.js'; import { hasard } from './maths.js'; import { PLACES, VILLAGE } from './chantiers.js';
+import { contacts } from './lumiere.js'; import { terrain, herbe, mer } from './rendu.js'; import { faireTerrain, bruit, dedans, XE, MUR, XR, ZP, BASSIN, PHARE, GEANT, LIFT, Y0 } from './terrain.js'; import { pre } from './pre.js'; import { decor, objet, OBJETS } from './modeles.js'; import { Tas, C } from './tas.js'; import { hasard } from './maths.js'; import { PLACES, VILLAGE } from './chantiers.js';
 export function batirIle(scene, T) {
   const TR = faireTerrain(T), { Y1, YC, Y2 } = TR, g1 = TR.rive.g, g2 = TR.rive.d, r = hasard(5);
   const CHEMINS = [[0, 46, 0, 24, 1.5], [0, 24, XE, MUR + 8, 1.4], [0, 24, g1 - 3, ZP, 1.4], [0, 24, -17, 25, 1.3], [0, 24, 13, 30, 1.2], [g2 + 1, ZP, GEANT.x + 1, GEANT.z + 4, 1.3], [XE, MUR - 2, -8, -18, 1.1], [-8, -18, BASSIN.x + 1, BASSIN.z + 8, 1.2], [LIFT.x - 3, LIFT.z, BASSIN.x, BASSIN.z - 3, 1.1], [GEANT.x + 2, GEANT.z + 6, 52, 30, 1]];
@@ -38,5 +38,5 @@ export function batirIle(scene, T) {
   t.boite(1.24, 1.78, .3, C.pierre, px, Y2 + .3, pz + 1.86, { m: 2 }).boite(.86, 1.5, .34, C.boisF, px, Y2 + .3, pz + 1.88).boule(.05, C.jaune, px + .3, Y2 + 1.05, pz + 2.07, { d: 1 }).boite(1.5, .16, .6, C.pierre, px, Y2 + .08, pz + 2.35, { m: 2 }).boite(1.7, .14, .6, C.pierreF, px, Y2 - .04, pz + 2.7, { m: 2 }); COLL.push([px, pz, 2.2, Y2 - 1, Y2 + 9]);
   // La cascade et les barrières au bord du village
   const m = t.fin(); m.frustumCulled = false; const D = decor(L), TER = terrain(TR, CHEMINS), H = herbe(TR, CHEMINS, (x, z) => !pris(x, z) && !COLL.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]), OBJETS.Herbe[0][0]), MER = mer(TR); contacts(TR, COLL); scene.add(m, D, TER, H, MER);
-  const dense = () => { const h = herbe(TR, CHEMINS, (x, z) => !pris(x, z) && !COLL.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]), OBJETS.Herbe[0][0], 9000, 77); scene.add(h); return h; }; return { dense, contacts: () => contacts(TR, COLL), yPonton: 1.15, TR, COLL, CHEMINS, herbe: H, mer: MER };
+  const PRE = pre(TR, CHEMINS, pris); PRE.densite(.4); scene.add(PRE.mesh); return { pre: PRE, contacts: () => contacts(TR, COLL), yPonton: 1.15, TR, COLL, CHEMINS, herbe: H, mer: MER };
 }

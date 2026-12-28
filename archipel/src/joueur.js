@@ -36,14 +36,34 @@ function cadrage(cam, dt, portrait) {
   const L = CAM.plan?.points?.(), W = innerWidth, H = innerHeight; let z = 1, ox = 0, oy = 0;
   if (L?.length) {
     cam.clearViewOffset(); cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of L) { VC.copy(p).project(cam); x0 = Math.min(x0, VC.x); x1 = Math.max(x1, VC.x); y0 = Math.min(y0, VC.y); y1 = Math.max(y1, VC.y); }
-    const D = $('#cadran'), B = $('#bulle'), r = !D.hidden ? D.getBoundingClientRect() : portrait && !B.hidden && B.getBoundingClientRect(), bx = 1 - (!portrait && r ? (W - r.left) / W * 2 : 0), by = -1 + (portrait && r ? (H - r.top) / H * 2 : 0), mx = 60 / W * 2, my = 44 / H * 2; const fx0 = -1 + mx, fx1 = bx - mx, fy0 = by + my, fy1 = 1 - my * 1.3;
+    const D = $('#cadran'), B = $('#bulle'), X = $('#choix'), r = !D.hidden ? D.getBoundingClientRect() : portrait && !X.hidden ? X.getBoundingClientRect() : portrait && !B.hidden && B.getBoundingClientRect(), bx = 1 - (!portrait && r ? (W - r.left) / W * 2 : 0), by = -1 + (portrait && r ? (H - r.top) / H * 2 : 0), mx = 60 / W * 2, my = 44 / H * 2; const fx0 = -1 + mx, fx1 = bx - mx, fy0 = by + my, fy1 = 1 - my * 1.3;
     z = Math.max(.35, Math.min(CAM.plan.max || 1.25, (fx1 - fx0) / Math.max(.01, x1 - x0), (fy1 - fy0) / Math.max(.01, y1 - y0))); ox = (fx0 + fx1) / 2 - (x0 + x1) / 2 * z; oy = (fy0 + fy1) / 2 - (y0 + y1) / 2 * z;
   }
   DC.z = fin(DC.z, z, 5, dt); DC.x = fin(DC.x, ox, 5, dt); DC.y = fin(DC.y, oy, 5, dt); if (CAM.plan?.sec) { DC.z = 1; DC.x = DC.y = 0; CAM.plan.sec = 0; } cam.zoom = DC.z; if (Math.abs(DC.x) + Math.abs(DC.y) > .002) cam.setViewOffset(1000 * cam.aspect, 1000, -DC.x * 500 * cam.aspect, DC.y * 500, 1000 * cam.aspect, 1000); else if (cam.view?.enabled) cam.clearViewOffset();
 }
+// ── La vue est-elle libre ? ────────────────────────────────────────────────
+// gene : 0 si, depuis c, on voit tous les points P. Sinon, plus c'est bouché, plus c'est grand. Une caméra dans la roche ne passe jamais.
+const TOUR = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]];
+export function gene(W, c, P) {
+  let n = 0; for (const [a, b] of TOUR) if (W.TR.base(c.x + a, c.z + b) > c.y - (a || b ? .1 : .7)) n += a || b ? 40 : 200; if (c.y < .7) n += 100; for (const o of W.COLL) if (c.y < o[4] && c.y > o[3] && Math.hypot(c.x - o[0], c.z - o[1]) < o[2] + .5) n += 60;
+  for (const p of P) { const ex = p.x - c.x, ey = p.y - c.y, ez = p.z - c.z, L = Math.hypot(ex, ey, ez) || 1, N = Math.min(40, Math.ceil(L / .6)), t1 = 1 - Math.min(.5, .35 / L); let b = 0; for (let i = 1; i < N && !b; i++) { const t = t1 * i / N; if (W.TR.base(c.x + ex * t, c.z + ez * t) > c.y + ey * t + .02) b = 14; } if (!b) for (const o of W.COLL) { const k = ex * ex + ez * ez, t = k ? Math.max(0, Math.min(t1, ((o[0] - c.x) * ex + (o[1] - c.z) * ez) / k)) : 0, y = c.y + ey * t; if (y < o[4] && y > o[3] && Math.hypot(o[0] - p.x, o[1] - p.z) > o[2] + .25 && Math.hypot(c.x + ex * t - o[0], c.z + ez * t - o[1]) < o[2] * (o[2] > 1 ? .95 : .8)) b = Math.max(b, o[2] > .7 ? 9 : 2.5); } n += b; }
+  // Les autres habitants : jamais devant ceux qui parlent. Et on voit le visage de l'interlocuteur, pas son dos.
+  for (const [x, y, z] of W.FIGURANTS || []) { if (Math.hypot(c.x - x, c.z - z) < 1.1 && Math.abs(c.y - y) < 2.6) n += 30; for (const p of P) { const ex = p.x - c.x, ez = p.z - c.z, k = ex * ex + ez * ez || 1, t = ((x - c.x) * ex + (z - c.z) * ez) / k; if (t > 0 && t < .97 && Math.hypot(c.x + ex * t - x, c.z + ez * t - z) < .75 && c.y + (p.y - c.y) * t < y + 2.3) n += 9; } }
+  if (P.dos) { const [x, z, u, v] = P.dos, k = ((c.x - x) * u + (c.z - z) * v) / (Math.hypot(c.x - x, c.z - z) || 1); if (k < .25) n += 3 + (.25 - k) * 5; }
+  return n;
+}
+// Trouver la place la plus proche de pos d'où l'on voit bien les points P : on tourne autour de vise, on monte, on se rapproche
+const ESSAIS = []; for (const a of [0, .22, -.22, .45, -.45, .75, -.75, 1.1, -1.1, 1.5, -1.5, 2, -2, 2.6, -2.6, 3.14]) for (const h of [0, .16, .34, .6, .95]) for (const f of [1, .78, .58, .42]) ESSAIS.push([a, h, f, Math.abs(a) * 1.3 + h * 2.2 + (1 - f) * 3.2]); ESSAIS.sort((a, b) => a[3] - b[3]);
+export function degager(W, pos, vise, P) {
+  const dx = pos.x - vise.x, dy = pos.y - vise.y, dz = pos.z - vise.z, D = Math.hypot(dx, dy, dz) || 1, az = Math.atan2(dx, dz), el = Math.asin(dy / D); let mieux = null, nb = 1e9;
+  for (const [a, h, f, k] of ESSAIS) { if (k >= nb) break; const e = Math.min(1.35, el + h), r = D * f, c = { x: vise.x + Math.sin(az + a) * Math.cos(e) * r, y: vise.y + Math.sin(e) * r, z: vise.z + Math.cos(az + a) * Math.cos(e) * r }, n = gene(W, c, P) + k; if (n < nb) { nb = n; mieux = c; } }
+  return new THREE.Vector3(mieux.x, mieux.y, mieux.z);
+}
+// Le trajet de la caméra passe-t-il dans la roche ?
+export const traverse = (W, a, b) => { for (let i = 1; i < 16; i++) { const t = i / 16; if (W.TR.base(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t) > a.y + (b.y - a.y) * t + .1) return true; } return false; };
 const V = new THREE.Vector3(), Q = new THREE.Vector3(); function fin(a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }
 export function camera(cam, J, W, dt, portrait) {
-  CAM.main = Math.max(0, CAM.main - dt); if (CAM.plan) { const P = CAM.plan; const k = P.k || 3.2; if (P.net) { V.copy(P.pos); Q.copy(P.vise); P.net = 0; cam.position.copy(V); CAM.vise.copy(Q); } cam.position.x = fin(cam.position.x, P.pos.x, k, dt); cam.position.y = fin(cam.position.y, P.pos.y, k, dt); cam.position.z = fin(cam.position.z, P.pos.z, k, dt); CAM.vise.lerp(P.vise, 1 - Math.exp(-k * 1.25 * dt)); cam.fov = fin(cam.fov, P.fov || 48, 3, dt); }
+  CAM.main = Math.max(0, CAM.main - dt); if (CAM.plan) { const P = CAM.plan; const k = P.k || 3.2; if (!P.vu) { P.vu = 1; if (!P.brut && traverse(W, cam.position, P.pos)) P.net = 1; } if (P.net) { V.copy(P.pos); Q.copy(P.vise); P.net = 0; cam.position.copy(V); CAM.vise.copy(Q); } cam.position.x = fin(cam.position.x, P.pos.x, k, dt); cam.position.y = fin(cam.position.y, P.pos.y, k, dt); cam.position.z = fin(cam.position.z, P.pos.z, k, dt); CAM.vise.lerp(P.vise, 1 - Math.exp(-k * 1.25 * dt)); cam.fov = fin(cam.fov, P.fov || 48, 3, dt); }
   else if (CAM.viseur) { cam.position.set(J.x, J.y + 1.5, J.z); CAM.vise.set(J.x - Math.sin(CAM.a) * Math.cos(CAM.p), J.y + 1.5 - Math.sin(CAM.p), J.z - Math.cos(CAM.a) * Math.cos(CAM.p)); cam.fov = 42; }
   else {
     const v = Math.hypot(J.vx, J.vz); if (v > 1 && !CAM.main && !J.fige) { let d = J.cap + Math.PI - CAM.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) CAM.a += Math.sin(d) * dt * .85 * Math.min(1, v / 5); }

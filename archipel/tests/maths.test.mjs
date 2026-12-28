@@ -1,19 +1,20 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { tirer, problemes, piegesGeant, redGeant, calcule, f, arr, TAILLE, OEIL, POIDS, CAISSES, MOI } from '../src/maths.js';
+import { tirer, problemes, calcule, f, arr, POIDS, CAISSES, MOI } from '../src/maths.js';
 const N = 600, deg = Math.PI / 180;
+import { chantiers } from '../src/maths.js';
 for (const niv of [4, 3]) test(`${niv}e : les nombres tirés sont cohérents`, () => {
   for (let g = 0; g < N; g++) { const T = tirer(niv, g), P = problemes(T), ok = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m} ${a} ${b}`);
-    if (niv == 4) { ok(T.L ** 2, T.h ** 2 + T.d ** 2, 'échelle'); ok(T.c ** 2, T.m ** 2 + T.W ** 2, 'pont'); ok(T.H / T.S, TAILLE / T.e, 'géant'); ok(P.bassin.rep, T.lo * T.la * T.r * 1000, 'bassin'); ok(T.t, T.dist / (T.kmh / 3.6), 'phare'); ok(T.ea * T.x + T.eb, T.ec * T.x + T.ed, 'balance'); }
-    else { ok(Math.sin(T.a * deg), T.h / T.L, 'échelle'); ok(T.W / T.de, T.ob / T.od, 'pont'); ok(Math.tan(T.ang * deg), T.SH / T.dist, 'phare'); ok(T.ea * (T.x + T.eb), T.ec * T.x + T.ed, 'balance'); assert.ok(T.ang > 10 && T.ang < 45); }
+    if (niv == 4) { ok(T.L ** 2, T.h ** 2 + T.d ** 2, 'échelle'); assert.ok(T.gue.length == 3 && T.gue.every(([x, y]) => x < 0 && -x <= T.W / 2 && y && Math.abs(y) < 3), 'gué'); assert.ok(new Set(T.gue.map(p => p[0])).size == 3); ok(P.bassin.rep, T.lo * T.la * T.r * 1000, 'bassin'); ok(T.t, T.dist / (T.kmh / 3.6), 'phare'); ok(T.ea * T.x + T.eb, T.ec * T.x + T.ed, 'balance'); }
+    else { ok(Math.sin(T.a * deg), T.h / T.L, 'échelle'); ok(T.W / T.de, T.ob / T.od, 'pont'); ok(T.d1, T.dist - T.vs * T.t1, 'phare'); ok(T.vs * T.t, T.dist, 'phare'); assert.ok(T.d1 > 0); ok(T.ea * (T.x + T.eb), T.ec * T.x + T.ed, 'balance'); }
+    ok(T.H / T.mh, T.so / T.ms, 'géant'); assert.ok(T.so >= 2.5 && T.so <= 3.5, 'socle ' + T.so); ok(T.so, arr(T.so, 1), 'socle au dixième');
     assert.ok(T.W >= 7.5 && T.W <= 13.5, 'largeur ' + T.W); assert.ok(T.H >= 7 && T.H <= 10, 'H ' + T.H); assert.ok(T.ed > 0 && Number.isInteger(T.ed)); assert.ok(T.cab >= 10, 'cabine ' + T.cab);
     // le contrepoids est faisable avec les caisses et les poids disponibles
     const S = new Set([0]); for (const p of [...POIDS, ...Array(CAISSES).fill(T.x)]) for (const s of [...S]) S.add(s + p); assert.ok(S.has(T.N), 'contrepoids ' + T.N + ' x ' + T.x);
     for (const k in P) { const p = P[k]; assert.ok(p.juste(p.rep)); assert.ok(p.juste(arr(p.rep, p.u == 's' || p.u == 'L' ? 0 : 1)), k + ' arrondi'); assert.equal(p.dit(p.rep), null); for (const x of p.pieges) assert.ok(!p.juste(x.v), k + ' piège juste ' + x.m); assert.ok(p.piste && p.coup && p.ex.length > 2); assert.ok(!/undefined|NaN/.test(JSON.stringify(p)), k + JSON.stringify(p)); assert.ok(!p.ex.join(' ').includes(' ' + f(p.rep, 1) + ' m'), k + ' : la méthode donne la réponse'); }
-    if (niv == 3) for (let d = 5; d < 15; d += .1) { const a = arr(Math.atan((T.H - OEIL) / arr(d)) / deg, 1), v = arr(arr(d) * Math.tan(a * deg) + OEIL); assert.ok(P.geant.juste(v), `géant ${T.H} ${d} ${v}`); assert.ok(redGeant(T, d).length == 5 && piegesGeant(T, d).length > 2); }
+    if (niv == 4) assert.ok(!/thal[eè]s|trigo|cosinus|sinus|tangente/i.test(JSON.stringify([P, chantiers(T, g)])), 'hors programme en 4e');
   }
 });
 test('la calculatrice', () => { const c = { '3+4×2': 11, '√(9+16)': 5, '2π÷2π': 1, '6÷2(1+2)': 1, '3²+4²': 25, '−2²': -4, '6÷sin(30)': 12, 'arctan(1)': 45, '0,1+0,2': .3, '(1+2)×3': 9 }; for (const k in c) assert.ok(Math.abs(calcule(k) - c[k]) < 1e-9, k + ' → ' + calcule(k)); for (const k of ['', '3+', '÷2', '1,2,3']) assert.equal(calcule(k), null); });
-import { chantiers } from '../src/maths.js';
 test('les chantiers : réponses positives, atteignables, erreurs prévues distinctes', () => {
   for (const niv of [4, 3]) for (let g = 1; g <= 600; g++) { const T = tirer(niv, g), C = chantiers(T, g); assert.equal(Object.keys(C).length, 8); for (const k in C) { const c = C[k]; assert.ok(c.rep > 0 && c.juste(c.rep) && c.juste(arr(c.rep, 1)), k); for (const [v, m] of c.pieges) { assert.ok(m && isFinite(v), k + v); assert.ok(!c.juste(v), k + ' ' + v); } assert.ok(!/undefined|NaN/.test(JSON.stringify([c.dit, c.red, c.piste])), k); if (['trampoline', 'lance', 'kiosque', 'feux', 'alpagas'].includes(k)) assert.ok(Math.abs(c.rep - arr(c.rep, 1)) < 1e-9, k + c.rep); } }
 });
