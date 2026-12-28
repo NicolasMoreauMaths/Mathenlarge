@@ -7,7 +7,7 @@ export type Outil = "regle" | "equerre" | "parallele" | "compas" | "rapporteur";
 /** Une droite passe par a et b. « demi » : elle part de a. « angle » : ce qu'on a lu au rapporteur. */
 export type Trait = { g: "droite"; a: P; b: P; demi?: boolean; angle?: number } | { g: "cercle"; c: P; r: number };
 export interface Etabli { traits: Trait[]; /** L'ouverture gardée par le compas. */ ouverture: number; rap: { c: P; zero: P } | null; pieges: P[]; reglage: Transfo }
-export interface Etape { outil: Outil | "main"; de: P; a: P; dit: string; /** Les deux bouts dont « de » et « a » sont à égale distance : on montre les élastiques. */ egaux?: [P, P] }
+export interface Etape { /** La machine dont on parle, quand il y en a plusieurs. */ z?: number; outil: Outil | "main"; de: P; a: P; dit: string; /** Les deux bouts dont « de » et « a » sont à égale distance : on montre les élastiques. */ egaux?: [P, P] }
 
 export const ORDRE: Outil[] = ["regle", "equerre", "parallele", "compas", "rapporteur"];
 export const NOMS: Record<Outil, string> = { regle: "Règle", equerre: "Équerre", parallele: "Parallèle", compas: "Compas", rapporteur: "Rapporteur" };
@@ -68,7 +68,7 @@ function mediatrice(d: Defi, e: Etabli, a: P, b: P, mots: { a: string; b: string
 }
 /** Les défis où il faut une médiatrice : entre quels points ? */
 export function boutsMediatrice(d: Defi): { a: P; b: P; noms: [string, string] } | null {
-  const t = d.t; if (t.s === "axe" && d.geste === "regler") { const z = meilleur(d); return { a: d.m[z]!, b: imageT(t, d.m[z]!), noms: ["la machine", d.boss ? "le mini-boss" : "le trou"] }; }
+  const t = d.t; if (t.s === "axe" && d.geste === "regler") { const z = meilleur(d); return { a: d.m[z]!, b: imageT(t, d.m[z]!), noms: d.m.length > 1 ? [`la machine ${LETTRES[z]}`, `le trou ${LETTRES[z]}′`] : ["la machine", d.boss ? "le mini-boss" : "le trou"] }; }
   if (t.s === "centre" && d.geste === "regler" && d.m.length === 1) return { a: d.m[0]!, b: imageT(t, d.m[0]!), noms: ["la machine", d.boss ? "le mini-boss" : "le trou"] };
   return t.s === "rapport" && d.geste === "poser" && t.k < 1 ? { a: t.c, b: d.m[0]!, noms: ["Zoom", "la machine"] } : null;
 }
@@ -86,6 +86,12 @@ export function essais(d: Defi): [P, P] {
 function meilleur(d: Defi): number { return Math.max(0, d.m.findIndex((q) => { const i = imageT(d.t, q), L = dist(q, i); return L > .6 && [.7, .64, .8, .58, .95].some((c) => croiser({ g: "cercle", c: q, r: L * c }, { g: "cercle", c: i, r: L * c }).filter((x) => surPlaque(d.forme, rayonDe(d), x, .05)).length === 2); })); }
 /** La prochaine étape d'une construction qui marche, à partir de ce que l'élève a déjà tracé. null : tout est prêt. */
 export function prochaine(d: Defi, e: Etabli): Etape | null {
+  const k = etapeSuivante(d, e); if (!k || d.m.length < 2) return k; const n = LETTRES[k.z ?? 0]!;
+  return { ...k, dit: k.dit.replace("Cette machine", `La machine **${n}**`).replace("l'autre machine et **l'autre trou**", "la machine et le trou").replace("l'autre machine et **son arrivée**", "la machine et son arrivée").replace(/la (\*\*)?machine(\*\*)?(?! \*\*[A-Z])/g, `la machine **${n}**`).replace(/(le|son) trou\b/g, `le trou **${n}′**`) };
+}
+/** Plusieurs machines sur la plaque : A, B, C. Leurs arrivées : A′, B′, C′. */
+export const LETTRES = "ABCDEF";
+function etapeSuivante(d: Defi, e: Etabli): Etape | null {
   const t = d.t, T = e.traits, ligne = (a: P, b: P, dit: string): Etape | null => (aDroite(T, a, b) ? null : { outil: "regle", de: a, a: b, dit }), cercle = (c: P, q: P, dit: string): Etape | null => (aCercle(T, c, dist(c, q)) ? null : { outil: "compas", de: c, a: q, dit });
   /** Le même écart, reporté ailleurs. */
   const reporter = (c: P, de: P, a: P, ouvrir: string, poser: string): Etape | null => { const r = dist(de, a); return aCercle(T, c, r) ? null : Math.abs(e.ouverture - r) < .06 ? { outil: "compas", de: c, a: c, dit: poser } : { outil: "compas", de, a, dit: ouvrir }; };
@@ -107,24 +113,24 @@ export function prochaine(d: Defi, e: Etabli): Etape | null {
           else for (let j = 1; j < t.k && !k; j++) k = reporter(vers(t.c, m, j * dist(t.c, m)), m, t.c, `Rapport **${t.k}** : il faut **${t.k} écarts** égaux depuis le centre. Mesure le premier au **compas** : pique sur la machine, ouvre jusqu'au **centre**.`, "Garde le **même écart** et touche le nouveau croisement : **un écart de plus**.");
           k ??= piege(`Pose ${fin} : ${t.k < 1 ? "au **milieu**, la distance est divisée par 2" : `à **${t.k} écarts** du centre`}.`); break;
       }
-      if (k) return k;
+      if (k) return { ...k, z: d.m.indexOf(m) };
     }
     return null;
   }
-  const im = cibles(d), [m, n] = d.m as [P, P | undefined], [i, j] = im as [P, P | undefined], r = e.reglage, prise = t.s === "fleche" && r.s === "fleche" ? p(r.c.x + r.v.x, r.c.y + r.v.y) : r.c, bon = juger(d, r, []).every(Boolean); let k: Etape | null = null;
+  const im = cibles(d), [m, n] = d.m as [P, P | undefined], [i, j] = im as [P, P | undefined], r = e.reglage, prise = t.s === "fleche" && r.s === "fleche" ? p(r.c.x + r.v.x, r.c.y + r.v.y) : r.c, bon = juger(d, r, []).every(Boolean); let k: Etape | null = null, qui = 0;
   switch (t.s) {
-    case "axe": { const z = meilleur(d);
+    case "axe": { const z = qui = meilleur(d);
       k = mediatrice(d, e, d.m[z]!, im[z]!, { a: "la machine", b: d.boss ? "le mini-boss" : "son trou", pourquoi: "Voilà la **médiatrice**." }) ?? (bon && r.s === "axe" && Math.abs(Math.sin((r.angle - t.angle) * RAD)) < .02 ? null : { outil: "main", de: prise, a: piedT(t, prise), dit: "Fais glisser **Miro** sur la **médiatrice** : son miroir s'y accroche." }); break; }
     case "centre": k = ligne(m, i, d.boss ? "Prends la **règle**. Relie la machine et le mini-boss : le centre est sur cette droite." : "Prends la **règle**. Relie la machine et le trou : le centre est sur cette droite.");
-      if (!k) k = n && j ? ligne(n, j, "Fais pareil avec l'autre machine et **l'autre trou**.") : mediatrice(d, e, m, i, { a: "la machine", b: d.boss ? "le mini-boss" : "le trou", pourquoi: "Elle coupe le trajet en son **milieu**." }); k ??= bon ? null : { outil: "main", de: prise, a: t.c, dit: "Fais glisser **Pivo** jusqu'au **croisement**." }; break;
+      if (!k) qui = 1; if (!k) k = n && j ? ligne(n, j, "Fais pareil avec l'autre machine et **l'autre trou**.") : mediatrice(d, e, m, i, { a: "la machine", b: d.boss ? "le mini-boss" : "le trou", pourquoi: "Elle coupe le trajet en son **milieu**." }); k ??= bon ? null : { outil: "main", de: prise, a: t.c, dit: "Fais glisser **Pivo** jusqu'au **croisement**." }; break;
     case "tourne": if (!aDroite(T, t.c, i)) { const q = e.rap; k = !q || dist(q.c, t.c) > .06 || Math.abs(angleDe(t.c, m, q.zero)) > 1 ? { outil: "rapporteur", de: t.c, a: m, dit: "Prends le **rapporteur**. Pose son milieu sur **Pivo**, et tourne le **zéro** vers la machine." } : { outil: "rapporteur", de: tourne(t.c, m, 0, DISQUE), a: tourne(t.c, m, t.angle, DISQUE), dit: `Fais glisser le **repère rouge** face ${d.boss ? "au mini-boss" : "au trou"}, puis lis l'angle.` }; }
       else if (!bon) k = { outil: "main", de: r.s === "tourne" ? tourne(t.c, m, r.angle, 1.4) : t.c, a: tourne(t.c, m, t.angle, 1.4), dit: "Règle **Pivo** sur l'angle que tu as lu, dans le même **sens**." }; break;
     case "fleche": { const f = imageT(t, t.c); k = ligne(m, i, "Prends la **règle**. Relie la machine et son arrivée : c'est la **direction** du saut."); if (!k && !aDroite(T, t.c, f)) k = { outil: "parallele", de: projete({ a: m, b: i }, t.c), a: t.c, dit: "Prends l'outil **parallèle**. Pars de ta droite et fais glisser l'équerre jusqu'à **Vecto**." };
       k ??= reporter(t.c, m, i, "Prends le **compas**. Pique-le sur la machine et ouvre-le jusqu'à l'arrivée : c'est la **longueur**.", "Garde le **même écart** : touche seulement **Vecto**.") ?? (bon ? null : { outil: "main", de: prise, a: f, dit: "Fais glisser la **pointe** de la flèche jusqu'au croisement, dans le bon **sens**." }); break; }
-    case "rapport": { k = ligne(m, i, "Prends la **règle**. Relie la machine et son arrivée : le centre est sur cette droite."); if (!k && n && j) k = ligne(n, j, "Fais pareil avec l'autre machine et **son arrivée**."); if (!k && !n) { const [a, b] = t.k > 1 ? [m, i] : [i, m]; k = cercle(a, b, t.k > 1 ? "Prends le **compas**. Pique-le sur la machine et ouvre-le jusqu'à l'arrivée : le centre est à la **même distance**, de l'autre côté." : "Prends le **compas**. Pique-le sur l'arrivée et ouvre-le jusqu'à la machine : le centre est à la **même distance**, de l'autre côté."); }
+    case "rapport": { k = ligne(m, i, "Prends la **règle**. Relie la machine et son arrivée : le centre est sur cette droite."); if (!k) qui = 1; if (!k && n && j) k = ligne(n, j, "Fais pareil avec l'autre machine et **son arrivée**."); if (!k && !n) { const [a, b] = t.k > 1 ? [m, i] : [i, m]; k = cercle(a, b, t.k > 1 ? "Prends le **compas**. Pique-le sur la machine et ouvre-le jusqu'à l'arrivée : le centre est à la **même distance**, de l'autre côté." : "Prends le **compas**. Pique-le sur l'arrivée et ouvre-le jusqu'à la machine : le centre est à la **même distance**, de l'autre côté."); }
       k ??= bon ? null : { outil: "main", de: prise, a: t.c, dit: "Fais glisser **Zoom** jusqu'au **croisement**." }; break; }
   }
-  return k;
+  return k && { ...k, z: qui };
 }
 /** Ce tracé ne mène à aucune construction qui marche : pourquoi ? null : il est utile, ou il peut l'être. */
 export function reproche(d: Defi, deja: Trait[], t: Trait): string | null {

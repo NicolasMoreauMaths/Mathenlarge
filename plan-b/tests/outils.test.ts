@@ -26,3 +26,9 @@ test("un tracé de la méthode n'est jamais effacé, un tracé faux l'est toujou
   assert.ok(faux > essais * .97, `${faux} sur ${essais}`);
 });
 test("il y a la place d'essayer une homothétie", () => { for (const { nom, d } of tous) if (d.t.s === "rapport" && d.geste === "poser" && !d.oeil) for (const n of [0, 1, 2, 3]) { const e = retourner(d, n), z = essaiZoom(e), c = e.t.c; assert.ok(dist(c, z.e) > .9, nom); assert.equal(z.tri.length, 3, nom); assert.ok(z.tri.every((q) => dist(q, c) > 1), nom); } });
+test("plusieurs machines : chaque étape dit laquelle, et avec quel trou", async () => {
+  const { MISSIONS, mancheDe, nbManches } = await import("../src/moteur/missions.ts"), { resoudre } = await import("../src/moteur/outils.ts"); let n = 0;
+  for (const m of MISSIONS) for (let i = 0; i < nbManches(m); i++) { const k = mancheDe(m, i), d = k.libre; if (!d || d.m.length < 2) continue; n++; assert.doesNotMatch(k.but, /de la machine/, `${m.id} ${i}`); if (d.oeil) continue;
+    for (const e of resoudre(d) ?? []) { assert.doesNotMatch(e.dit, /machine(?! \*\*[A-F]\*\*)|(son|l'autre|le) trou(?! \*\*[A-F]′)/, `${m.id} ${i} : ${e.dit}`); } }
+  assert.ok(n >= 10);
+});

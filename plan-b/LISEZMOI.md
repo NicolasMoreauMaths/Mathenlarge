@@ -98,3 +98,5 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
   à l'épreuve. Un service par jour. Réussi sans erreur, il revient cinq jours après, puis plus jamais ; sinon dès le lendemain.
   L'élève n'est pas prévenu que c'est une révision, et rien n'est transmis au professeur : tout reste dans sa partie (`fautes`, `service`).
 - `?apercu` : les trois nouveaux moments sont en tête de liste. Rien n'est enregistré.
+- Plusieurs machines : chacune porte une lettre (A, B, C…). Séparées, l'élève choisit toujours celle qui part (plan ou bouton « Quelle machine ? ») :
+  le jeu ne choisit jamais à sa place. Soudées (`ensemble`), elles partent toutes. La machine qui va partir a l'épingle rouge.
