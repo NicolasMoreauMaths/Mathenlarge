@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { p } from "../src/moteur/geo.ts";
+import { frac, p } from "../src/moteur/geo.ts";
 import { FAUTES, classer, demandeur, enonceRdv, fauteGrille, fauteVille, noter, rendezVous, rendu, service, valeur } from "../src/moteur/memoire.ts";
 import { monterPlan } from "../src/moteur/missions.ts";
 import { neuve, relire } from "../src/moteur/progres.ts";
@@ -25,4 +25,5 @@ test("les erreurs du quadrillage sont reconnues, un hasard ne l'est pas", () => 
   assert.equal(classer({ s: "zoom", o, k: 2, m: p(1, 1) }, p(3, 3)), "rapport-depuis"); assert.equal(classer({ s: "vecto", m, t: p(-1, 2), bout: p(0, 0) }, p(3, -1)), "fleche-sens"); assert.equal(classer({ s: "pivo", o, angle: 90, m }, p(3, 3)), null);
   const L = ".......", e = monterPlan({ r: 3, plan: [L, L, "...r...", "1......", L, L, "B......"], att: [null], objectif: { sorte: "tenir", tours: 2 } }, ["compa"]), u = machines(e)[0]!; assert.equal(fauteGrille(e, { robot: "compa", r2: 16 }, u, null), "pythagore"); assert.equal(fauteGrille(e, { robot: "compa", r2: 10 }, u, null), null); assert.equal(fauteGrille(e, { robot: "compa", r2: 11 }, u, null), null);
 });
+test("les erreurs de lecture d'une droite sont reconnues", () => { const L = ".......", e = monterPlan({ r: 3, plan: [".....r.", L, L, L, L, L, "..1...B"], att: [null], objectif: { sorte: "tenir", tours: 2 } }, ["rayo"]), u = machines(e)[0]!, f = (a: number, b: number) => fauteGrille(e, { robot: "rayo", a: frac(a, 1), b: frac(b, 1) }, u, null); assert.equal(f(2, -1), null); assert.equal(f(-1, 2), "droite-echange"); assert.equal(f(-2, -1), "droite-signe"); assert.equal(f(6, -1), "droite-pas"); assert.equal(f(2, 1), "droite-b"); assert.equal(f(3, 3), null); });
 test("personne ne demande rien dans une ville vide", () => { const x = neuve(); assert.equal(demandeur(x, 1, jour(0), "axe-droit"), null); x.cite.v[0]!.hab["lise"] = 1; assert.equal(demandeur(x, 3, jour(0), "axe-droit")?.id, "lise"); });

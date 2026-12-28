@@ -24,7 +24,7 @@ export const GUIDES: Record<string, (v: Vue) => string> = {
   boss: (v) => (v.vers ? "Sûr de toi ? Si elle le rate, c'est **lui** qui attaque." : ({ miro: "Place **Miro** et son miroir pour renvoyer la machine **sur lui**. Il est bien trop lourd pour bouger.", vecto: "Touche une machine, puis choisis où **Vecto** atterrit : elle doit s'écraser **sur lui**.", pivo: "Place **Pivo**, le centre, pour que la machine tourne et s'écrase **sur lui**.", zoom: "Place **Zoom**, choisis le rapport, et envoie la machine **sur lui**." } as Record<string, string>)[v.robotActif ?? "miro"] ?? ""),
   loupe: (v) => (!v.libre ? `La machine va être **2 fois plus ${v.k === 2 ? "loin" : "près"}** de Zoom, tout droit. Regarde !` : "**Déplace Zoom** (le centre) et choisis un rapport, pour amener la machine sur le trou."),
   onde: () => "Écris un nombre sous la racine : le cercle doit passer **pile sur la machine**.",
-  rayon: () => "Règle **a** et **b** : la droite doit passer par Rayo **et** par la machine.",
+  rayon: () => "Lis **b** sur l'axe vertical. De là, avance de 1 vers la droite : tu montes ou tu descends de **a**.",
 };
 /** Les combats : deux ou trois phrases, pas plus. Le reste se découvre en jouant, ou dans l'aide. */
 export const TUTOS: Record<string, Etape[]> = {
@@ -39,6 +39,6 @@ export const TUTOS: Record<string, Etape[]> = {
   double: [{ t: "L'onde touche **toutes** les machines à la même distance, et les immeubles aussi. Trouve la case à égale distance des trois.", fini: (v) => v.agi > 0 }],
   zoom: [{ t: "Zoom est le **centre**. Avec un rapport de 2, le Rampant ira 2 fois plus loin de lui, tout droit, et frappera 2 fois plus fort.", ou: (v) => (v.cible ? null : v.seul("rampant")), fini: (v) => v.regle }, { t: "Zoom, le Rampant et son image sont **alignés**. Touche la case d'arrivée, puis lance.", fini: (v) => v.agi > 0 }],
   reduit: [{ t: "L'image doit tomber **pile sur une case** : il faut des écarts pairs entre Zoom et le Tireur. Place bien Zoom.", fini: (v) => v.agi > 0 }, finir("Plus d'immeuble en danger ? **Termine le tour**.")],
-  rayo: [{ t: "**a**, le coefficient directeur : de combien la droite monte quand on avance de 1. **b**, l'ordonnée à l'origine : la hauteur où elle coupe l'axe vertical.", ou: (v) => (v.cible ? null : v.seul("rampant")), fini: (v) => v.agi > 0 }, finir("**Termine le tour**, puis vise l'autre.")],
+  rayo: [{ t: "La droite est en pointillé. **b** : la hauteur où elle coupe l'axe vertical. **a** : de combien elle monte quand on avance de 1.", ou: (v) => (v.cible ? null : v.seul("rampant")), fini: (v) => v.agi > 0 }, finir("**Termine le tour**, puis vise l'autre.")],
   aligne: [{ t: "Les trois machines sont alignées. Trouve leur droite, puis place Rayo **dessus**. Le rayon traverse tout, immeubles compris.", fini: (v) => v.agi > 0 }],
 };

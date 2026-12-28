@@ -85,7 +85,11 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 
 - `ui/cours.ts` : Pythagore (verser les deux petits carrés dans le grand) avant `c1`, la droite y = ax + b avant `r1`. Une seule fois
   (`o-pythagore`, `o-droite`) ; le bouton « Revoir » les rouvre avec l'indice, ou après un essai raté dans une mission de découverte.
-- `moteur/memoire.ts` reconnaît les erreurs de maths (sens de rotation, distance comptée depuis la machine, a inversé…), jamais un simple
+- Rayo suit la leçon de 3e (`3eme_ch9_lecon1`) : b sur l'axe vertical, on avance de 1 vers la droite, on monte ou on descend de a. Jamais
+  « montée ÷ avancée » entre deux points : c'est au programme de 2nde. La droite est tracée en pointillé, l'élève en lit l'équation.
+  `illisible` (`regles.ts`) refuse les tirs où a n'est pas entier, ou quand ces deux points sortent du plan : il faut déplacer Rayo.
+- Une racine s'écrit « √13 » dans les textes : `dom.ts` (et `imageLongue` dans `monde.ts`) dessine le signe avec sa barre au-dessus du nombre.
+- `moteur/memoire.ts` reconnaît les erreurs de maths (sens de rotation, distance comptée depuis la machine, a et b échangés…), jamais un simple
   geste raté. La même deux fois : deux jours plus tard, un habitant demande un service (trois rendez-vous à trouver en ville) qui la remet
   à l'épreuve. Un service par jour. Réussi sans erreur, il revient cinq jours après, puis plus jamais ; sinon dès le lendemain.
   L'élève n'est pas prévenu que c'est une révision, et rien n'est transmis au professeur : tout reste dans sa partie (`fautes`, `service`).
