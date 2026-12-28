@@ -22,7 +22,7 @@
 //   Un jeu lié à un chapitre n'est PAS un atelier : il se range dans data.js.
 // ============================================
 (function () {
-    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc'];
+    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc', '1erespe'];
     var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
 
     window.ATELIERS = [
@@ -62,7 +62,7 @@
     //   Lien direct pour une classe : mathenlarge.fr/?classe=3e
     // ============================================
     var CLE = 'mathenlarge_classe';
-    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
+    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re TC', '1erespe': '1re spé' };
     var racine = document.documentElement;
 
     function normaliser(texte) {
@@ -70,7 +70,8 @@
         var m = /^([3-6])e(me)?$/.exec(t);
         if (m) return m[1] + 'eme';
         if (/^2n?de?$/.test(t)) return '2nde';
-        if (/^1(re|ere|erestc)$/.test(t)) return '1erestc';
+        if (/^1(re|ere)?(spe|respe|erespe|specialite)$/.test(t)) return '1erespe';
+        if (/^1(re|ere|erestc|retc)$/.test(t)) return '1erestc';
         return '';
     }
     function poser(niv) {

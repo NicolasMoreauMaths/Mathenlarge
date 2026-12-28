@@ -39,7 +39,7 @@ SUJET_PRECIS = {
 
 GRADE_LABEL = {"6eme":"6ème","5eme":"5ème","4eme":"4ème",
                "3eme":"3ème","2nde":"2nde","1ere":"1ère",
-               "1erestc":"1ère"}
+               "1erestc":"1ère","1erespe":"1ère spécialité"}
 
 # Corrections d'affichage des sujets (data.js contient parfois des clés sans accent)
 TOPIC_FIX = {
@@ -102,7 +102,7 @@ def parse_data_js():
 
 # ── 2. Titre / description ───────────────────────────────────────────────────
 def grade_str(grades):
-    order = ["6eme","5eme","4eme","3eme","2nde","1ere","1erestc"]
+    order = ["6eme","5eme","4eme","3eme","2nde","1ere","1erestc","1erespe"]
     g = sorted(grades, key=lambda x: order.index(x) if x in order else 9)
     labels = [GRADE_LABEL.get(x, x) for x in g]
     if len(labels) == 1: return labels[0]
