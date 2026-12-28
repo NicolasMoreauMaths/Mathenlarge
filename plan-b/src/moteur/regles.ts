@@ -27,6 +27,7 @@ export interface Etat {
   r: number; tour: number; graine: number; prochain: number; fini: "" | "gagne" | "perdu";
   /** Cases qui ne font pas partie du plateau : elles comptent comme le bord. */ vide?: P[]; trous: P[]; cages: P[]; voie: P[]; effondre: P[][]; unites: Unite[]; emergences: Emergence[]; vagues: Machine[][];
   reseau: number; reseauMax: number; objectif: Objectif; pris: number; justes: number; essais: number; elan: number; jauge: number;
+  /** Machines qui ne craignent pas les chocs : seul un trou les arrête. */ solide?: boolean;
   brouillard: boolean; modules: Partial<Record<Robot, string[]>>; fige: boolean;
   /** Mission calme : les machines dorment. Chaque action compte pour un tour, et on marche autant qu'on veut. */
   calme?: boolean; permis?: Permis;
@@ -220,10 +221,10 @@ export function agir(e: Etat, a: Action, juste: boolean | null = null): Ev[] {
       if (c.att) c.att = { ...c.att, v: c.att.v.map((v) => appliquer(t.lin, v)) };
       if (a.robot === "zoom") c.echelle = Math.abs(a.k);
       if (egal(de, vers)) { ev.push({ t: "arrive", id: c.id, de, vers, lin: t.lin, echelle: c.echelle }); return; }
-      if (!dedans(e, vers)) { ev.push({ t: "choc", id: c.id, de, vers, contre: -1 }); places.add(cle(de)); blesser(e, c, force, ev); return; }
+      if (!dedans(e, vers)) { ev.push({ t: "choc", id: c.id, de, vers, contre: -1 }); places.add(cle(de)); if (!e.calme && !e.solide) blesser(e, c, force, ev); return; }
       if (places.has(cle(vers))) {
         const o = e.unites.find((x) => x !== c && egal(x, vers)); ev.push({ t: "choc", id: c.id, de, vers, contre: o?.id ?? -1 }); places.add(cle(de));
-        blesser(e, c, force, ev); if (o && o.type in BOSS && e.objectif.sorte === "frapper") e.pris++; if (o) blesser(e, o, o.genre === "machine" ? force : 1, ev); return;
+        if (!e.solide) blesser(e, c, force, ev); if (o && o.type in BOSS && e.objectif.sorte === "frapper") e.pris++; if (o && !(e.solide && o.genre === "machine")) blesser(e, o, o.genre === "machine" ? force : 1, ev); return;
       }
       c.x = vers.x; c.y = vers.y; places.add(cle(vers));
       if (e.cages.some((g) => egal(g, vers)) && e.objectif.sorte === "cages") { e.pris++; e.cages = e.cages.filter((g) => !egal(g, vers)); ev.push({ t: "cage", id: c.id, de, vers }); e.unites = e.unites.filter((x) => x !== c); return; }

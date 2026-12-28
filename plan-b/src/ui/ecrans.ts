@@ -1,12 +1,14 @@
 /** Les écrans hors mission : accueil, carte, équipe, garage, coup du jour, nuit blanche, résultats, aide et réglages. */
-import { type Mission, type Replique, type Voix, MISSIONS, QUARTIERS, but, equipeFixe, mission } from "../moteur/missions.ts";
-import { MODULES, SUCCES, type Classe, type Partie, type Succes, acquis, ancienne, basculer, briques, casseDuJour, cleJour, connus, defiDuJour, gagnee, garder, neuve, petits, quartierOuvert, quarts, reculer, serie } from "../moteur/progres.ts";
+import { type Mission, type Replique, type Voix, MISSIONS, QUARTIERS, avecModules, but, equipeFixe, mission } from "../moteur/missions.ts";
+import { MODULES, SUCCES, type Classe, type Partie, type Succes, acquis, ancienne, basculer, briques, casseDuJour, cleJour, connus, defiDuJour, gagnee, garder, neuve, petits, quartierOuvert, quarts, reculer, serie, utiles } from "../moteur/progres.ts";
 import { siteDe } from "../moteur/ville.ts";
 import { type Gain, type Nuit, RESEAU } from "../moteur/nuit.ts";
 import { type Robot, ROBOTS } from "../moteur/regles.ts";
 import { $, bouton, h, icone, riche } from "./dom.ts";
 import { ICONES } from "./icones.ts";
 import type { Sons } from "./sons.ts";
+/** « Sert dans : La garde du pont, Le tram de 8 h 12. » */
+const sert = (l: Mission[]): Node[] => riche(l.length ? `Sert dans : ${l.slice(0, 3).map((m) => `**${m.nom}**`).join(", ")}${l.length > 3 ? ` et ${l.length - 3} autre${l.length > 4 ? "s" : ""} bataille${l.length > 4 ? "s" : ""}` : ""}.` : "Pas encore de bataille pour lui dans les quartiers ouverts.");
 
 /** Seule la première leçon d'un robot, ou d'un réglage, annonce un nouveau pouvoir. */
 export const genre = (m: Mission): [keyof typeof ICONES, string] => (m.genre === "tuto" && m.calme && !m.decouverte ? ["ecole", "Entraînement"] : GENRE[m.genre]);
@@ -62,13 +64,13 @@ export class Ecrans {
     const z = h("div.brief"); const faire = (): void => {
       z.replaceChildren(h("p.genre", {}, icone(g[0]), `${Q.nom} · ${g[1]}`), h("h2", {}, m.nom), h("p.but", {}, but(m)),
         h("ul.regles", {}, h("li", {}, icone("immeuble"), `Pour relever ${siteDe(m.id).nom}. Moins tu perds d'immeubles, plus il sera haut.`)),
-        h("h3", {}, fixe ? "Ton équipe" : `Choisis ${n} robots`), h("div.choix-equipe", {}, ...(fixe ?? dispo).map((r) => { const o = eq.includes(r), oblige = !!fixe || !!m.force?.includes(r); return h(`button.carte-robot.p-${r}${o ? ".pris" : ""}`, { type: "button", "aria-pressed": String(o), disabled: oblige, onclick: () => { this.s.fx("choix"); if (o) eq = eq.filter((k) => k !== r); else { if (eq.length >= n) { const i = eq.findIndex((k) => !m.force?.includes(k)); if (i >= 0) eq.splice(i, 1); } eq = [...eq, r]; } faire(); } }, this.portrait(r), h("b", {}, ROBOTS[r].nom), h("small", {}, leconDe(r, x).titre), oblige && !fixe ? h("em", {}, "Indispensable") : null); })),
+        h("h3", {}, fixe ? "Ton équipe" : `Choisis ${n} robots`), h("div.choix-equipe", {}, ...(fixe ?? dispo).map((r) => { const o = eq.includes(r), oblige = !!fixe || !!m.force?.includes(r); return h(`button.carte-robot.p-${r}${o ? ".pris" : ""}`, { type: "button", "aria-pressed": String(o), disabled: oblige, onclick: () => { this.s.fx("choix"); if (o) eq = eq.filter((k) => k !== r); else { if (eq.length >= n) { const i = eq.findIndex((k) => !m.force?.includes(k)); if (i >= 0) eq.splice(i, 1); } eq = [...eq, r]; } faire(); } }, this.portrait(r), h("b", {}, ROBOTS[r].nom), h("small", {}, leconDe(r, x).titre), ...(avecModules(m) ? (x.modules[r] ?? []).map((i) => h("small.branche", {}, icone("valider"), MODULES[r].find((k) => k.id === i)?.nom ?? "")) : []), oblige && !fixe ? h("em", {}, "Indispensable") : null); })),
         h("div.lancer-mission", {}, (() => { const b = this.b("principal", () => { if (!fixe) { x.equipe = eq.slice(); this.a.sauver(); } this.a.partir(m, eq); }, icone("jouer"), h("span", {}, h("b", {}, "En position"))); b.disabled = eq.length < Math.min(n, (fixe ?? dispo).length); return b; })()));
     }; faire(); return [this.haut(""), z];
   }
   private garage(): HTMLElement[] {
-    const x = this.x, k = connus(x); this.a.ciel("soir"); const z = h("div.robots"); const compte = h("span.banque"); const faire = (): void => { compte.replaceChildren(icone("brique"), `${briques(x)} briques`); z.replaceChildren(...k.map((r) => h(`article.p-${r}`, {}, h("header", {}, this.portrait(r), h("div", {}, h("h2", {}, ROBOTS[r].nom), h("p", {}, leconDe(r, x).titre))), ...MODULES[r].map((m) => { const on = !!x.modules[r]?.includes(m.id), b = h(`button.module${on ? ".on" : ""}`, { type: "button", "aria-pressed": String(on), disabled: !on && briques(x) < m.prix, onclick: () => { if (basculer(x, r, m.id)) { this.s.fx(on ? "ferme" : "elan"); this.a.sauver(); faire(); } } }, h("span", {}, h("b", {}, m.nom), h("small", {}, m.texte)), h("em", {}, on ? icone("valider") : icone("brique"), on ? "Branché" : String(m.prix))); return b; })))); };
-    faire(); return [this.haut("Garage", { t: "accueil" }, compte), h("p.chapo", {}, "Un module se paie en briques. Débranche-le quand tu veux : tu récupères tout."), z];
+    const x = this.x, k = connus(x); this.a.ciel("soir"); const z = h("div.robots"); const compte = h("span.banque"); const faire = (): void => { compte.replaceChildren(icone("brique"), `${briques(x)} briques`); z.replaceChildren(...k.map((r) => h(`article.p-${r}`, {}, h("header", {}, this.portrait(r), h("div", {}, h("h2", {}, ROBOTS[r].nom), h("p", {}, leconDe(r, x).titre))), h("p.sert", {}, ...sert(utiles(x, r))), ...MODULES[r].map((m) => { const on = !!x.modules[r]?.includes(m.id), b = h(`button.module${on ? ".on" : ""}`, { type: "button", "aria-pressed": String(on), disabled: !on && briques(x) < m.prix, onclick: () => { if (basculer(x, r, m.id)) { this.s.fx(on ? "ferme" : "elan"); this.a.sauver(); faire(); } } }, h("span", {}, h("b", {}, m.nom), h("small", {}, m.texte)), h("em", {}, on ? icone("valider") : icone("brique"), on ? "Branché" : String(m.prix))); return b; })))); };
+    faire(); return [this.haut("Garage", { t: "accueil" }, compte), h("p.chapo", {}, ...riche("Un module sert dans les **batailles** : défenses, captures, trams… Les leçons, les casse-tête et les mini-boss se jouent sans. Débranche-le quand tu veux : tu récupères toutes tes briques.")), z];
   }
   private jour(): HTMLElement[] {
     const x = this.x, d = new Date(); this.a.ciel("matin"); const n = serie(x, d), petit = petits(x); const nom = (j: Date, i: number): string => (i === 0 ? "Aujourd'hui" : i === 1 ? "Hier" : j.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }));

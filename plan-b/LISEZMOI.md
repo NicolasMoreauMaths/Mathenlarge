@@ -100,3 +100,6 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 - `?apercu` : les trois nouveaux moments sont en tête de liste. Rien n'est enregistré.
 - Plusieurs machines : chacune porte une lettre (A, B, C…). Séparées, l'élève choisit toujours celle qui part (plan ou bouton « Quelle machine ? ») :
   le jeu ne choisit jamais à sa place. Soudées (`ensemble`), elles partent toutes. La machine qui va partir a l'épingle rouge.
+- Hors du plan : en mission calme, une machine qui cogne le bord n'est pas abîmée. `solide` fait de même pour tous les chocs (« À deux ») : seul le trou compte.
+  Toute mission en un tour avec Vecto ou Miro doit se gagner sans cogner le bord (`tests/ameliorations.test.ts`).
+- Modules du garage : ils ne servent que dans les batailles (`avecModules`). Le garage dit lesquelles, et le panneau rappelle ceux qui sont branchés.
