@@ -1,7 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { AXES, ROTS, droite, frac, fracEgal, homothetie, image, lireFrac, nb, p, surDroite } from "../src/moteur/geo.ts";
-import { agir, casesVisees, donnerElan, finirTour, force, machines, trouverRobot, unite } from "../src/moteur/regles.ts";
-import { monterPlan, type Plan } from "../src/moteur/missions.ts";
+import { agir, casesVisees, ciblables, illisible, donnerElan, finirTour, force, machines, trouverRobot, unite } from "../src/moteur/regles.ts";
+import { MISSIONS, monter, monterPlan, nbManches, type Plan } from "../src/moteur/missions.ts";
 import { expliquer, expliquerCompa, expliquerRayo } from "../src/moteur/explications.ts";
 const vide = (l: string[], att: Plan["att"]): Plan => ({ r: 3, plan: l, att, objectif: { sorte: "tenir", tours: 3 }, reseau: 1 });
 const L = ".......";
@@ -28,5 +28,14 @@ test("quatre prévisions justes donnent un Élan, qui fait rejouer", () => { con
 test("les erreurs classiques sont reconnues", () => {
   const e = monterPlan(vide([L, L, L, "1.r....", L, L, "B......"], [null]), ["pivo"]), r = machines(e)[0]!; assert.match(expliquer(e, { robot: "pivo", cible: r.id, angle: 90 }, p(-3, -2)), /mauvais sens/); assert.match(expliquer(e, { robot: "pivo", cible: r.id, angle: 90 }, p(1, 1)), /ne s'éloigne pas/);
   const f = monterPlan(vide([L, L, "...r...", "1......", L, L, "B......"], [null]), ["compa"]), m = machines(f)[0]!; assert.match(expliquerCompa(f, m, 16), /directement/); assert.match(expliquerCompa(f, m, 8), /pas 3 × 2/); assert.match(expliquerCompa(f, m, 5), /3 à l'horizontale, 1/);
-  const g = monterPlan(vide([L, L, "...r...", "1......", L, L, "B......"], [null]), ["rayo"]), n = machines(g)[0]!; assert.match(expliquerRayo(g, n, frac(3, 1), frac(1, 1)), /inversé/); assert.match(expliquerRayo(g, n, frac(-1, 3), frac(1, 1)), /Signe/); assert.match(expliquerRayo(g, n, frac(1, 3), frac(0, 1)), /ordonnée/);
+  const g = monterPlan(vide([L, L, "...r...", "1......", L, L, "B......"], [null]), ["rayo"]), n = machines(g)[0]!; assert.equal(ciblables(g, "rayo").length, 0, "pente 1/3 : Rayo doit se déplacer"); assert.ok(n);
+  const k = monterPlan(vide([".....r.", L, L, L, L, L, "..1...B"], [null]), ["rayo"]), c = machines(k)[0]!, dit = (a: number, b: number): string => expliquerRayo(k, c, frac(a, 1), frac(b, 1)); assert.equal(ciblables(k, "rayo").length, 1); assert.match(dit(-1, 2), /échangé/); assert.match(dit(-2, -1), /positif/); assert.match(dit(2, 1), /signe/); assert.match(dit(2, -3), /ma hauteur/); assert.match(dit(6, -1), /avancé de 1/); assert.match(dit(1, -1), /avance de 1/); assert.match(dit(1, 1), /Commence par b/);
+  for (const [u, m, q] of [[p(0, 0), p(0, 2), "verticale"], [p(0, 0), p(2, 1), "pente"], [p(2, 0), p(3, 3), "dehors"], [p(-1, 1), p(2, 1), ""]] as const) assert.equal(illisible(3, u, m), q);
 });
+test("finir l'histoire de sa classe ouvre le niveau suivant, sans rien refaire", async () => {
+  const { HISTOIRE, PARCOURS, monterEnClasse, neuve, quartierOuvert, suivante, superieure } = await import("../src/moteur/progres.ts"); const x = neuve(); x.classe = "6e"; assert.equal(superieure(x), null);
+  const finir = (): void => { for (let n = 0; n < 60; n++) { const m = suivante(x); if (!m) break; x.etoiles[m.id] = 3; } };
+  assert.equal(suivante(x)!.id, HISTOIRE[1]![0]); x.etoiles["m1"] = 3; monterEnClasse(x); assert.equal(x.classe, "6e"); finir(); assert.equal(superieure(x), "5e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "s1"); assert.ok(quartierOuvert(x, 7));
+  finir(); assert.equal(superieure(x), "4e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "1-1"); finir(); assert.ok(PARCOURS["4e"].every((q) => HISTOIRE[q]!.every((id) => x.etoiles[id]))); assert.equal(superieure(x), null);
+});
+test("Rayo : chaque droite des missions guidées se lit (b sur l'axe, a entier)", () => { for (const id of ["r1", "5-1"]) { const m = MISSIONS.find((k) => k.id === id)!; for (let i = 0; i < nbManches(m); i++) { const e = monter(m, ["rayo"], {}, i), u = trouverRobot(e, "rayo")!; assert.equal(ciblables(e, "rayo").length, machines(e).length, `${id}, plan ${i + 1}`); for (const k of machines(e)) assert.equal(illisible(e.r, u, k), ""); } } });

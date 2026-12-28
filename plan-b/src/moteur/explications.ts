@@ -60,12 +60,12 @@ export function expliquerCompa(e: Etat, m: Unite, r2: number): string {
   return `Compte les cases entre nous : ${x} à l'horizontale, ${y} à la verticale. ${x && y ? "Ce sont les deux côtés de l'angle droit. Le carré de l'hypoténuse, c'est la somme de leurs carrés." : "La distance se lit directement. Mets-la au carré."}`;
 }
 export function expliquerRayo(e: Etat, m: Unite, a: Frac, b: Frac): string {
-  const u = trouverRobot(e, "rayo")!, vrai = frac(m.y - u.y, m.x - u.x), vb = frac(u.y * vrai.d - vrai.n * u.x, vrai.d), dx = m.x - u.x, dy = m.y - u.y, moi = surDroite(a, b, u);
-  if (fracEgal(a, vrai)) return b.n === u.y * b.d && u.x ? "a est bon. Mais b n'est pas mon ordonnée : c'est la hauteur où la droite coupe l'axe vertical, quand x = 0." : fracEgal(b, frac(-vb.n, vb.d)) ? "a est bon. b a le mauvais signe : regarde si la droite coupe l'axe vertical au-dessus ou en dessous de 0." : "a est bon. Pour b, suis la droite jusqu'à l'axe vertical, là où x = 0.";
-  if (vrai.n && fracEgal(a, frac(-vrai.n, vrai.d))) return vrai.n > 0 ? "Signe. De gauche à droite, la droite monte : a est positif." : "Signe. De gauche à droite, la droite descend : a est négatif.";
-  if (vrai.n && fracEgal(a, frac(vrai.d, vrai.n))) return "Tu as inversé. a, c'est la montée divisée par l'avancée. La hauteur en haut de la fraction.";
-  if (!moi) { const y = frac(a.n * u.x * b.d + b.n * a.d, a.d * b.d); return `Ta droite ne passe pas par moi. Je suis en x = ${nb(u.x)}. Avec ta formule, y vaut ${fracTexte(y)} au lieu de ${nb(u.y)}.`; }
-  return `La droite passe par moi, mais pas par la cible. De moi à elle : ${Math.abs(dx)} en ${dx > 0 ? "avançant" : "reculant"}, ${dy ? `${Math.abs(dy)} en ${dy > 0 ? "montant" : "descendant"}` : "sans monter"}. a = montée ÷ avancée.`;
+  const u = trouverRobot(e, "rayo")!, va = frac(m.y - u.y, m.x - u.x), vb = frac(u.y * va.d - va.n * u.x, va.d), sens = va.n > 0 ? "monte" : "descend", lireA = "Pars de l'axe vertical, avance de 1 vers la droite, et compte de combien tu montes ou tu descends : c'est a.";
+  if (fracEgal(a, vb) && fracEgal(b, va)) return "Tu as échangé les deux nombres. b est la hauteur où la droite coupe l'axe vertical. a est ce dont on monte quand on avance de 1.";
+  if (fracEgal(a, va)) return fracEgal(b, frac(-vb.n, vb.d)) ? "a est bon. b a le mauvais signe : regarde si la droite coupe l'axe vertical au-dessus ou en dessous de 0." : b.n === u.y * b.d ? "a est bon. Mais b n'est pas ma hauteur à moi : c'est celle où la droite coupe l'axe vertical." : "a est bon. Pour b, lis la hauteur où la droite coupe l'axe vertical.";
+  if (va.n && fracEgal(a, frac(-va.n, va.d))) return `${fracEgal(b, vb) ? "b est bon. " : ""}Regarde de gauche à droite : la droite ${sens}, donc a est ${va.n > 0 ? "positif" : "négatif"}.`;
+  if (fracEgal(b, vb)) return Math.abs(m.x - u.x) > 1 && a.d === 1 && Math.abs(a.n) === Math.abs(m.y - u.y) ? "b est bon. Pour a, tu as compté jusqu'à la machine. Arrête-toi dès que tu as avancé de 1." : `b est bon. ${lireA}`;
+  return `Commence par b : c'est la hauteur où la droite coupe l'axe vertical. Ensuite, de ce point, avance de 1 vers la droite : tu montes ou tu descends de a.`;
 }
 /** L'indice : la méthode, jamais la réponse. */
 export function indice(robot: Action["robot"], reglage: { axe?: string; angle?: number; k?: number }): string {
@@ -75,6 +75,6 @@ export function indice(robot: Action["robot"], reglage: { axe?: string; angle?: 
     case "pivo": return reglage.angle === 180 ? "Un demi-tour : l'image est à l'opposé de la machine, à la même distance de moi." : "Le L en pointillé va de moi à la machine. Fais tourner ce L d'un quart de tour, en gardant son coin attaché à moi.";
     case "zoom": return reglage.k ? "L'image est sur la ligne en pointillé. Compte l'écart horizontal et l'écart vertical entre la machine et moi, puis multiplie les deux par le rapport." : "Choisis un rapport : plus grand que 1, ça éloigne ; plus petit que 1, ça rapproche.";
     case "compa": return "Voilà le triangle rectangle. Compte les cases de ses deux petits côtés. Le carré de l'hypoténuse est la somme de leurs carrés.";
-    case "rayo": return "L'escalier va de moi à la cible. a = montée ÷ avancée (négatif si ça descend de gauche à droite). Pour b, prolonge jusqu'à l'axe vertical.";
+    case "rayo": return "D'abord b : le point vert, là où la droite coupe l'axe vertical. Puis a : de ce point, on avance de 1 vers la droite, et on compte de combien on monte (a positif) ou on descend (a négatif).";
   }
 }
