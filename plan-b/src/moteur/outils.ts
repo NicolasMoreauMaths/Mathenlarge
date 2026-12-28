@@ -72,6 +72,16 @@ export function boutsMediatrice(d: Defi): { a: P; b: P; noms: [string, string] }
   if (t.s === "centre" && d.geste === "regler" && d.m.length === 1) return { a: d.m[0]!, b: imageT(t, d.m[0]!), noms: ["la machine", d.boss ? "le mini-boss" : "le trou"] };
   return t.s === "rapport" && d.geste === "poser" && t.k < 1 ? { a: t.c, b: d.m[0]!, noms: ["Zoom", "la machine"] } : null;
 }
+/** Où se croisent deux cercles de même rayon, tracés autour de a et de b. */
+export const croisements = (a: P, b: P, r: number): P[] => croiser({ g: "cercle", c: a, r }, { g: "cercle", c: b, r });
+/** La plus grande ouverture dont les deux croisements restent sur la plaque. */
+export function ouvertureMax(d: Defi, a: P, b: P): number { const L = dist(a, b); let m = L * .55; for (let k = .51; k <= .96; k += .01) if (croisements(a, b, L * k).every((q) => surPlaque(d.forme, rayonDe(d), q, .25))) m = L * k; return m; }
+/** Deux points d'essai pour recopier la flèche, à l'écart de tout. Du second, on voit aussi l'arrivée du mauvais côté. */
+export function essais(d: Defi): [P, P] {
+  const v = d.t.s === "fleche" ? d.t.v : p(0, 0), R = rayonDe(d), pris = [d.t.c, imageT(d.t, d.t.c), ...d.m, ...d.m.map((m) => imageT(d.t, m)), ...d.b, ...(d.boss ? [d.boss as P].filter((b) => typeof b === "object") : [])];
+  const chercher = (bouts: number[], plus: P[]): P => { let k = p(0, 0), n = -1; for (let x = -R; x <= R; x += .2) for (let y = -R; y <= R; y += .2) { const l = bouts.map((s) => p(x + v.x * s, y + v.y * s)); if (!l.every((q) => surPlaque(d.forme, R, q, .4))) continue; const m = Math.min(...l.flatMap((q) => [...pris, ...plus].map((z) => dist(q, z)))); if (m > n) { n = m; k = p(x, y); } } return k; };
+  const a = chercher([0, 1], []); return [a, chercher([0, 1, -1], [a])];
+}
 /** La machine dont les deux arcs se croisent bien sur la plaque. */
 function meilleur(d: Defi): number { return Math.max(0, d.m.findIndex((q) => { const i = imageT(d.t, q), L = dist(q, i); return L > .6 && [.7, .64, .8, .58, .95].some((c) => croiser({ g: "cercle", c: q, r: L * c }, { g: "cercle", c: i, r: L * c }).filter((x) => surPlaque(d.forme, rayonDe(d), x, .05)).length === 2); })); }
 /** La prochaine étape d'une construction qui marche, à partir de ce que l'élève a déjà tracé. null : tout est prêt. */
@@ -94,7 +104,7 @@ export function prochaine(d: Defi, e: Etabli): Etape | null {
           k = reporter(m, t.c, q, "Prends le **compas**. Mesure la flèche : pique-le au départ et ouvre-le jusqu'à la **pointe**.", "Garde le **même écart** : touche seulement la machine. Même **longueur** !") ?? piege(`Pose ${fin} au croisement, dans le même **sens** que la flèche.`); break; }
         case "rapport": k = ligne(t.c, m, "Prends la **règle**. Relie le **centre** et la machine : l'arrivée est sur cette droite."); if (k) break;
           if (t.k < 1) k = mediatrice(d, e, t.c, m, { a: "le centre", b: "la machine", pourquoi: "Elle coupe le trajet en son **milieu**." });
-          else for (let j = 1; j < t.k && !k; j++) k = reporter(vers(t.c, m, j * dist(t.c, m)), m, t.c, "Prends le **compas**. Pique-le sur la machine et ouvre-le jusqu'au **centre**.", "Garde le **même écart** : touche seulement le nouveau croisement, plus loin.");
+          else for (let j = 1; j < t.k && !k; j++) k = reporter(vers(t.c, m, j * dist(t.c, m)), m, t.c, `Rapport **${t.k}** : il faut **${t.k} écarts** égaux depuis le centre. Mesure le premier au **compas** : pique sur la machine, ouvre jusqu'au **centre**.`, "Garde le **même écart** et touche le nouveau croisement : **un écart de plus**.");
           k ??= piege(`Pose ${fin} : ${t.k < 1 ? "au **milieu**, la distance est divisée par 2" : `à **${t.k} écarts** du centre`}.`); break;
       }
       if (k) return k;
@@ -115,6 +125,40 @@ export function prochaine(d: Defi, e: Etabli): Etape | null {
       k ??= bon ? null : { outil: "main", de: prise, a: t.c, dit: "Fais glisser **Zoom** jusqu'au **croisement**." }; break; }
   }
   return k;
+}
+/** Ce tracé ne mène à aucune construction qui marche : pourquoi ? null : il est utile, ou il peut l'être. */
+export function reproche(d: Defi, deja: Trait[], t: Trait): string | null {
+  const T = d.t, R = rayonDe(d), im = d.m.map((m) => imageT(T, m)), sur = (q: P): boolean => (t.g === "cercle" ? Math.abs(dist(t.c, q) - t.r) < .06 : passe(t, q) && devant(t, q)), en = (q: P): boolean => t.g === "cercle" && dist(t.c, q) < .06, r = t.g === "cercle" ? t.r : 0, vaut = (l: number): boolean => Math.abs(r - l) < .06, joint = (a: P, b: P): boolean => t.g === "droite" && passe(t, a) && passe(t, b) || (en(a) || en(b)) && vaut(dist(a, b)), pente = (v: P): number => (t.g === "droite" ? Math.abs(ecart(moins(t.b, t.a), v)) : 0), paral = (v: P): boolean => { const g = pente(v); return g < 2 || g > 178; };
+  const trou = d.boss ? "le mini-boss" : "son trou", machine = d.m.some(sur);
+  /** Deux arcs pour une médiatrice : ouverts pareil, et assez. */
+  const arcs = (l: [P, P][]): string | null | undefined => { if (t.g !== "cercle") return undefined; const k = l.find(([a, b]) => en(a) || en(b)); if (!k) return undefined; const [a, b] = k, L = dist(a, b), autre = en(a) ? b : a, x = croisements(a, b, r).filter((q) => surPlaque(d.forme, R, q, .05)); if (r < L / 2 + .02) return "Ton compas n'est **pas assez ouvert** : l'autre cercle, ouvert pareil, ne croiserait pas celui-ci."; if (x.length < 2) return "Ton compas est **trop ouvert** : les deux croisements tomberaient hors du plan."; const c = deja.filter((q): q is Extract<Trait, { g: "cercle" }> => q.g === "cercle" && dist(q.c, autre) < .06); return c.length && !c.some((q) => vaut(q.r)) ? "Ce compas n'est **pas ouvert comme l'autre** : les croisements ne seraient plus à égale distance des deux points." : null; };
+  if (d.geste === "poser") {
+    if (im.some(sur)) return null; switch (T.s) {
+      case "axe": { if (d.m.some((m) => joint(m, piedT(T, m)))) return null; if (t.g === "droite") return Math.abs(pente(dir(T.angle)) - 90) > 2 ? "Cette droite n'est pas **à angle droit** avec le miroir. Une machine le traverse toujours tout droit, jamais en biais." : "Bon angle droit, mais cette droite ne passe par **aucune machine**."; return Math.abs(dist(piedT(T, t.c), t.c)) > .06 ? "Le compas n'est pas piqué **sur le miroir**. C'est de là que la distance doit être la même des deux côtés." : "Ce cercle ne passe par **aucune machine** : il ne reporte pas sa distance au miroir."; }
+      case "centre": if (d.m.some((m) => joint(m, T.c))) return null; if (t.g === "droite") return passe(t, T.c) ? "Cette droite passe par le centre, mais par **aucune machine**." : "Cette droite ne passe pas par le **centre** du demi-tour. La machine et son arrivée sont toujours alignées avec lui."; return en(T.c) ? "Ce cercle ne passe par **aucune machine** : il ne reporte pas sa distance au centre." : "Le compas n'est pas piqué sur le **centre**. C'est lui le milieu du trajet.";
+      case "tourne": if (d.m.some((m) => joint(m, T.c))) return null; if (t.g === "droite") { const a = t.angle; if (a === undefined) return "Une droite toute seule ne donne pas l'**angle** : il se mesure au rapporteur."; if (Math.abs(a + T.angle) < 1.5) return "Le bon angle, mais dans le **mauvais sens**."; return Math.abs(a - T.angle) < 1.5 ? "Le bon angle, mais ton **zéro** ne partait pas d'une machine." : `Tu as tourné de **${Math.abs(a)}°**. La machine tourne de **${Math.abs(T.angle)}°**.`; } return en(T.c) ? "Ce cercle ne passe par **aucune machine** : ce n'est pas son chemin." : "Le compas n'est pas piqué sur le **centre**. Une machine qui tourne garde toujours la même distance à lui.";
+      case "fleche": { const q = imageT(T, T.c), L = dist(T.c, q); if (joint(T.c, q) || d.m.some((m) => joint(T.c, m) || en(q) && vaut(dist(T.c, m)))) return null; if (t.g === "droite") return paral(T.v) ? "Bien **parallèle** à la flèche, mais cette droite ne passe par **aucune machine**." : "Cette droite n'est pas **parallèle** à la flèche : le saut changerait de direction."; return vaut(L) ? "Bonne longueur, mais le compas n'est pas piqué sur une **machine** : c'est d'elle que le saut part." : "Ce cercle n'a pas la **longueur de la flèche** : le saut serait trop long ou trop court."; }
+      case "rapport": { for (const m of d.m) { const L = dist(T.c, m); if (T.k > 1 && t.g === "cercle" && vaut(L)) for (let j = 0; j < T.k; j++) if (en(vers(T.c, m, j * L))) return null; } if (T.k < 1) { const a = arcs(d.m.map((m) => [m, T.c])); if (a !== undefined) return a; } if (t.g === "droite") return passe(t, T.c) ? "Cette droite passe par le centre, mais par **aucune machine**." : "Cette droite ne passe pas par le **centre**. La machine et son arrivée sont toujours alignées avec lui."; return T.k < 1 ? "Ce cercle n'aide pas à trouver le **milieu** entre le centre et une machine." : "Ce cercle ne reporte pas l'**écart** entre le centre et la machine."; }
+    }
+  }
+  const paires = d.m.map((m, i): [P, P] => [m, im[i]!]), relie = paires.some(([a, b]) => joint(a, b));
+  switch (T.s) {
+    case "axe": { if (t.g === "droite") return relie || passe(t, T.c) && paral(dir(T.angle)) ? null : "Tous les points de cette droite ne sont pas **aussi loin** de la machine que de son arrivée. Ce n'est pas la médiatrice."; const a = arcs(paires); return a === undefined ? "Le compas doit partir de la **machine** ou de **son arrivée** : ce sont elles qu'il faut mettre à égale distance." : a; }
+    case "centre": { if (relie || sur(T.c)) return null; if (t.g === "droite") return machine ? `Cette droite ne va pas de la machine jusqu'à **${trou}**.` : "Cette droite ne relie pas une machine à **son arrivée**."; const a = arcs(paires); return a === undefined ? "Ce cercle n'aide pas à trouver le **milieu** du trajet." : a; }
+    case "tourne": return im.some(sur) || relie ? null : t.g === "droite" ? `Le repère rouge n'est pas **face ${d.boss ? "au mini-boss" : "au trou"}** : l'angle lu ne serait pas le bon.` : "Ce cercle n'aide pas à mesurer l'**angle**.";
+    case "fleche": { const f = imageT(T, T.c); if (relie || sur(f) || d.m.some((m) => joint(m, T.c) || im.some((i) => en(i) && vaut(dist(m, T.c))))) return null; return t.g === "droite" ? paral(T.v) ? "Bien **parallèle** au trajet, mais cette droite ne passe pas par **Vecto**." : "Cette droite n'est pas **parallèle** au trajet de la machine." : paires.some(([a, b]) => vaut(dist(a, b))) ? "Bonne longueur, mais le compas n'est pas piqué sur **Vecto** : la flèche part de lui." : "Ce cercle n'a pas la **longueur du trajet**."; }
+    case "rapport": return relie || sur(T.c) ? null : t.g === "droite" ? "Cette droite ne relie pas une machine à **son arrivée**." : "Ce cercle ne reporte pas l'**écart** entre la machine et son arrivée.";
+  }
+}
+/** De la place pour essayer une homothétie autour du centre : un point à doubler, et un triangle à réduire. */
+export function essaiZoom(d: Defi): { e: P; tri: P[] } {
+  const c = d.t.c, F = d.forme, R = rayonDe(d), gene = [...d.b, ...(typeof d.boss === "object" ? [d.boss] : [])], libre = (l: P[]): number => Math.min(.95, ...l.flatMap((q) => gene.map((z) => dist(q, z)))); let e = c, tri: P[] = [], n = -9, o = -9;
+  for (let g = 0; g < 360; g += 10) {
+    const u = dir(g), w = p(-u.y, u.x), en = (x: number, y: number): P => p(c.x + u.x * x + w.x * y, c.y + u.y * x + w.y * y);
+    for (const L of [1.7, 1.5, 1.3, 1.1, .95]) if (surPlaque(F, R, en(2 * L, 0), .35)) { const s = libre([en(L, 0), en(2 * L, 0), en(1.5 * L, 0)]) + L; if (s > n) { n = s; e = en(L, 0); } break; }
+    for (let x = 4; x > 1.9; x -= .2) { const l = [en(x + .8, .2), en(x - .9, 1.05), en(x - .5, -1.1)]; if (l.every((q) => surPlaque(F, R, q, .35))) { const s = libre([...l, en(x, 0)]) + Math.min(x, 3.4) * .5; if (s > o) { o = s; tri = l; } break; } }
+  }
+  return { e, tri };
 }
 /** Fait l'étape, comme l'élève. */
 export function executer(d: Defi, e: Etabli, k: Etape): void {

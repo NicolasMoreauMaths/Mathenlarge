@@ -81,6 +81,9 @@ export function ouverte(x: Partie, id: string): boolean {
   if (!gagnee(x, i > 0 ? l[i - 1]! : APRES[id] ?? l[0]!)) return false; const r = equipeFixe(m); return m.genre === "tuto" || (r ? r.every((k) => connus(x).includes(k)) : connus(x).length >= 3);
 }
 export const suivante = (x: Partie): Mission | null => { for (const q of PARCOURS[x.classe || "4e"]) if (!quartierFini(x, q) || QUARTIERS[q - 1]!.robot.some((r) => !connus(x).includes(r))) for (const id of HISTOIRE[q]!) if (!gagnee(x, id)) return ouverte(x, id) ? MISSIONS.find((m) => m.id === id)! : null; return null; };
+/** Toutes les classes commencent par la même place : quand l'histoire de la sienne est finie, on peut passer à la suivante sans rien refaire. La 4e et la 3e partagent les six mêmes quartiers. */
+export const superieure = (x: Partie): Classe | null => { const n = x.classe === "6e" ? "5e" : x.classe === "5e" ? "4e" : null; return n && PARCOURS[x.classe as Classe].every((q) => quartierFini(x, q)) && !suivante(x) ? n : null; };
+export function monterEnClasse(x: Partie): void { const n = superieure(x); if (n) x.classe = n; }
 /** Les missions libres qu'on peut jouer tout de suite. */
 export const exploration = (x: Partie, q: number): Mission[] => duQuartier(q).filter((m) => (!deLHistoire(m) || quartierFini(x, q)) && !gagnee(x, m.id) && ouverte(x, m.id));
 /** Un robot rejoint l'équipe quand la mission où il se présente est gagnée. Avant, on ne le voit nulle part. */

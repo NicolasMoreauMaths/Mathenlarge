@@ -62,14 +62,16 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 
 - `PARCOURS` (`progres.ts`) dit quels quartiers forment l'histoire de chaque classe. 6e : Place Blanche puis Verrerie. 5e : Place Blanche,
   Moulin, Verrerie. 4e et 3e : les six quartiers d'origine. Changer de classe ne perd rien : un quartier commencé reste sur la maquette.
+  Toutes les classes commencent par la même Place Blanche. Histoire de 6e finie : le niveau 5e est proposé (`superieure`), puis la 4e. Rien n'est à refaire.
 - Une manche avec `libre` se joue sans cases (`moteur/libre.ts`, `ui/libre.ts`) : on **pose** des pièges à l'arrivée, ou on **règle** la
   transformation. L'élève construit avec les instruments : règle, équerre, équerre et règle (parallèle), compas, rapporteur.
   - `moteur/outils.ts` : les traits, leurs croisements, la trousse de chaque défi et `prochaine()`, l'étape suivante d'une construction qui marche.
     Elle sert au guide (une seule fois par méthode, gardé dans `cite.vus` sous `o-…`), au second indice et aux tests (`tests/outils.test.ts`
     vérifie que chaque plan se construit vraiment).
   - `ui/instruments.ts` : les outils en 3D, à l'échelle, et leurs vignettes. Un outil ne trace que s'il s'appuie sur de vrais points.
-  - La médiatrice se découvre avant de se tracer (`elast`) : une boule tenue par deux élastiques, à rendre égaux à trois endroits. Une seule fois
-    (`o-mediatrice`). Le compas retrouve ensuite ces mêmes points.
+  - Trois leçons se manipulent avant de construire (`ui/lecons.ts`), une seule fois (`o-mediatrice`, `o-translation`, `o-homothetie`) : deux élastiques
+    puis deux compas ouverts pareil ; la flèche à recopier puis le bon sens à choisir ; un point à doubler puis un triangle à réduire. L'indice les rouvre.
+  - Un tracé qui ne mène à rien rougit et s'efface, avec la raison (`reproche` dans `outils.ts`). Dans le doute, il reste.
   - Tolérance : `TOL_OUTILS`. `oeil: true` : la toute première manche de chaque transformation s'estime à l'œil, avec `TOL`.
   - Après une erreur sur un piège, le plan est retourné (`retourner`) pour qu'on ne recopie pas la correction.
 - `ensemble: true` : les machines sont soudées, un seul coup pour toutes. Sinon, `objectif.tours` = une machine par coup, dans n'importe quel
