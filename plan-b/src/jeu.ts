@@ -1,7 +1,7 @@
 /** Plan B : démarrage et enchaînement des écrans. */
 import { CASSES, QUARTIERS, type Mission, type Replique, but, enUnTour, mancheDe, mission, monter, monterPlan, nbManches } from "./moteur/missions.ts";
 import { monterCasseTete, type CasseTete } from "./moteur/casse-tete.ts";
-import { type Partie, basculer, bilan, briquesGagnees, casseDuJour, cleJour, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
+import { type Partie, ancienne, basculer, bilan, briquesGagnees, casseDuJour, cleJour, commencer, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
 import { type Nuit, CIELS_NUIT, etage, gains, monterDunEtage, nouvelleNuit, prendre } from "./moteur/nuit.ts";
 import { type Etat, type Robot, type Unite, copie, dedans, estTrou, sur } from "./moteur/regles.ts";
 import { p, type P } from "./moteur/geo.ts";
@@ -24,10 +24,10 @@ let ciel = ""; let lieu: Lieu = { t: "accueil" };
 /** Le décor derrière les menus : la ville à l'heure du quartier, avec une équipe au garage. */
 function decor(c: string): void {
   if (ciel === c) return; ciel = c; document.body.toggleAttribute("data-nuit", c === "nuit"); const plan = ["....B....", ".B.....B.", ".........", ".....r...", ".........", "..2.1.3..", "B.......B", ".........", "...B.B..."];
-  const e = monterPlan({ r: 4, plan, att: [null], objectif: { sorte: "tenir", tours: 9 }, reseau: 5 }, (["miro", "vecto", "pivo"] as Robot[]).filter((q) => q === "miro" || gagnee(x, PREMIERE) && monde.charge(q))); monde.installer(e, c); for (const u of e.unites) { const a = monde.acteur(u.id); if (a?.barre) a.barre.visible = false; } monde.menu("titre", true);
+  const e = monterPlan({ r: 4, plan, att: [null], objectif: { sorte: "tenir", tours: 9 }, reseau: 5 }, (["miro", "vecto", "pivo"] as Robot[]).filter((q) => q === "miro" || connus(x).includes(q) && monde.charge(q))); monde.installer(e, c); for (const u of e.unites) { const a = monde.acteur(u.id); if (a?.barre) a.barre.visible = false; } monde.menu("titre", true);
 }
 /** La ville est l'accueil dès que la première mission est gagnée. */
-const enVille = (): boolean => !!x.classe && gagnee(x, PREMIERE);
+const enVille = (): boolean => !!x.classe && gagnee(x, PREMIERE) && !ancienne(x);
 function aller(l: Lieu): void {
   lieu = l; $("#jeu").hidden = true; document.body.dataset["lieu"] = l.t; monde.placer({ h: 0, b: 0, d: 0, g: 0 }); if (l.t === "accueil" && enVille()) { ciel = "ville"; sons.jouer("menu"); cite.ouvrir(); return; }
   cite.fermer(); if (ciel === "" || ciel === "ville" || l.t === "accueil") { ciel = ""; decor("matin"); } monde.menu("titre"); sons.jouer("menu"); ecrans.montrer(l);
@@ -93,10 +93,10 @@ async function partir(m: Mission, equipe: Robot[]): Promise<void> {
   entree(); const Q = QUARTIERS[m.q - 1]!, casse = m.casse ? CASSES.missions[m.casse] : undefined, n = nbManches(m); sons.jouer(m.genre === "colosse" ? "colosse" : MUSIQUE[m.q]!); if (m.id === PREMIERE && !gagnee(x, PREMIERE)) await ouverture(); let recommence = false, planC = false, essais = 0, justes = 0, pertes = 0, fin: Fin | null = null;
   for (let i = 0; i < n; i++) {
     const k = mancheDe(m, i), etat = monter(m, equipe, x.modules, i); etatScene = etat; const dit = i ? m.manches![i - 1]!.dit : "", parle = i ? (dit ? [[m.id === "m3" && i === 2 ? "miro" : etat.unites.find((u) => u.genre === "robot")!.type as Robot, dit] as [Robot, string]] : []) : m.avant; const pose = parle.length > 0; await preparer(etat, i ? [] : [...m.avant, ...m.apres]); if (pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); await ecrans.parler(parle); }
-    const f = await boucle({ nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, perdu: () => ecrans.parler([["plana", RAILLE[rate++ % RAILLE.length]!]]), ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
+    const f = await boucle({ nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, sobre: m.id === PREMIERE, decouverte: k.decouverte ?? !!m.decouverte, perdu: () => ecrans.parler([["plana", RAILLE[rate++ % RAILLE.length]!]]), ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
     if (!f) { aller({ t: "accueil" }); return; } recommence ||= f.recommence; planC ||= f.planC; essais += f.etat.essais; justes += f.etat.justes; pertes += f.pertes; fin = f;
   }
-  const f = fin!, e = { ...f.etat, essais, justes }; etatScene = f.etat; const b = bilan(m, e, recommence, pertes), premiere = !gagnee(x, m.id), avantB = briquesGagnees(x), avantE = x.etoiles[m.id] ?? 0, ouverts = [1, 2, 3, 4, 5, 6].filter((k) => quartierOuvert(x, k)); x.etoiles[m.id] = Math.max(avantE, b.etages); if (planC || recommence && !enUnTour(m) && !m.calme) x.compte["planc"] = 1; const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; if (premiere || m.id !== PREMIERE) await ecrans.parler(m.apres);
+  const f = fin!, e = { ...f.etat, essais, justes }; etatScene = f.etat; const b = bilan(m, e, recommence, pertes), premiere = !gagnee(x, m.id), avantB = briquesGagnees(x), avantE = x.etoiles[m.id] ?? 0, ouverts = [1, 2, 3, 4, 5, 6].filter((k) => quartierOuvert(x, k)); x.etoiles[m.id] = Math.max(avantE, b.etages); commencer(x); if (planC || recommence && !enUnTour(m) && !m.calme) x.compte["planc"] = 1; const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; if (premiere || m.id !== PREMIERE) await ecrans.parler(m.apres);
   if (m.id === "5-7" && premiere) await generique(); // la fin de l'histoire, puis la dernière tour sort de terre
   ciel = "ville"; lieu = { t: "accueil" }; document.body.dataset["lieu"] = "accueil"; sons.jouer("menu"); await cite.relever(m, { avant: avantE, etages: b.etages, pourquoi: b.pourquoi, gain: briquesGagnees(x) - avantB, succes: s, ouverts, equipe });
 }
