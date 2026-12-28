@@ -78,8 +78,8 @@ export const trouverRobot = (e: Etat, r: Robot): Unite | undefined => e.unites.f
 export const lourd = (u: Unite): boolean => u.genre === "machine" && !!MACHINES[u.type as Machine].lourd;
 const vole = (u: Unite): boolean => u.genre === "machine" && !!MACHINES[u.type as Machine].vole;
 export const aModule = (e: Etat, r: Robot, m: string): boolean => !!e.modules[r]?.includes(m);
-export const portee = (e: Etat, r: Robot): number => ROBOTS[r].portee + (aModule(e, r, "portee") ? 2 : 0);
-export const pasDe = (e: Etat, r: Robot): number => ROBOTS[r].pas + (aModule(e, r, "jambes") ? 2 : 0);
+export const portee = (e: Etat, r: Robot): number => e.calme ? 99 : ROBOTS[r].portee + (aModule(e, r, "portee") ? 2 : 0);
+export const pasDe = (e: Etat, r: Robot): number => e.calme ? 30 : ROBOTS[r].pas + (aModule(e, r, "jambes") ? 2 : 0);
 
 export function creerUnite(e: { prochain: number }, genre: Genre, type: string, a: P, pv: number): Unite {
   return { id: e.prochain++, genre, type, x: a.x, y: a.y, pv, max: pv, att: null, echelle: 1, bouclier: genre === "machine" && !!MACHINES[type as Machine].bouclier, bouge: false, agi: false, depart: null };

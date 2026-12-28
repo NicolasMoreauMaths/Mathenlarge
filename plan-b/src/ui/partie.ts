@@ -47,7 +47,13 @@ export class Jeu {
   private actif(): boolean { return this.ouvert && !this.occupe && !this.continuer && !document.querySelector("dialog[open]") && $("#dialogue").hidden === true; }
   /** Vecto s'attrape et se glisse vers sa case d'arrivée. */
   private pas = 0;
-  private get promene(): boolean { return !!this.l.decouverte && !this.e.fige && !!this.choisi && this.choisi !== "vecto" && !this.calcule(); }
+  /** Miro, Pivo et Zoom restent déplaçables tant que rien n'est lancé : on place, on règle, dans l'ordre qu'on veut. */
+  private get marchable(): boolean { const u = this.robot; return !!u && !u.agi && this.cible !== null && this.choisi !== "vecto" && !this.e.fige && !this.e.brouillard && !this.prevoir && this.prevu === null && (!!this.l.calme || !this.calcule() && !this.action()); }
+  /** La machine à viser se choisit toute seule quand il n'y a pas de doute. */
+  private autoCibler(): void {
+    const u = this.robot; if (!u || u.agi || this.cible !== null || this.prevoir || this.choisi === "vecto" && !this.e.fige) return; const l = ciblables(this.e, this.choisi!).filter((k) => !this.cachee(k)).sort((a, b) => manhattan(a, u) - manhattan(b, u)); if (l.length === 1 || l.length && this.l.calme && this.choisi !== "vecto") { this.cible = l[0]!.id; this.reglerSeul(); }
+  }
+  private get promene(): boolean { return (!!this.l.decouverte || this.direct) && !this.e.fige && !!this.choisi && this.choisi !== "vecto" && !this.calcule(); }
   private peutTirer(): boolean { if (this.promene) return this.cible !== null; return this.choisi === "vecto" && this.cible !== null && !this.prevoir && (!!this.l.decouverte || !this.vers) && !this.robot?.agi; }
   private tirerVers(q: P): void {
     if (this.promene) { const t = this.tire!, u = this.robot!; if (egal(q, u)) return; if (!deplacer(this.e, u.id, q).length) return; t.bouge = true; this.pas++; this.monde.glisser(u.id, u); this.sons.fx("tick"); this.marques(); this.panneau(); return; }
@@ -82,8 +88,7 @@ export class Jeu {
   private async entrer(): Promise<void> { if (this.l.pose) { this.l = { ...this.l, pose: false }; this.occupe = true; this.maj(); this.placer(); } else { this.occupe = true; this.poser(); this.maj(); this.sons.fx("tour"); await this.monde.apparaitre(); } this.occupe = false; if (!this.ouvert) return; this.commencerTour(); this.maj(); this.placer(); }
   /** Missions calmes : un seul robot, déjà choisi. En lecture d'image, le jeu règle l'action. */
   private commencerTour(): void {
-    if (!this.l.calme) return; const l = robots(this.e); if (l.length !== 1) return; this.choisi = l[0]!.type as Robot; if (this.prevoir) return this.poserQuestion();
-    if (!this.l.decouverte && !this.e.fige) return; const c = ciblables(this.e, this.choisi); if (c.length !== 1) return; this.cible = c[0]!.id; this.reglerSeul();
+    const l = robots(this.e); if (l.length !== 1 || l[0]!.agi) return; this.choisi = l[0]!.type as Robot; if (this.prevoir) return this.poserQuestion(); this.autoCibler();
   }
   /** Quand il n'y a qu'un réglage permis, il est déjà fait. */
   private reglerSeul(): void { const q = this.e.permis; if (this.choisi === "miro" && q?.axes?.length === 1) this.axe = q.axes[0]!; if (this.choisi === "pivo" && q?.angles?.length === 1) this.angle = q.angles[0]! as 90 | -90 | 180; if (this.choisi === "zoom" && q?.k?.length === 1) this.k = q.k[0]!; }
@@ -130,6 +135,8 @@ export class Jeu {
   toucher(c: P): void {
     const o = sur(this.e, c), u = this.robot; this.note = ""; this.couleur = "";
     if (this.direct && !this.l.decouverte && this.choisi === "vecto" && this.cible !== null && !(o?.genre === "machine" && o.id !== this.cible)) { if (sauts(this.e).some((s) => egal(s, c))) { this.vers = c; this.sons.fx("choix"); } else if (o !== u && o?.id !== this.cible) { this.note = "Vecto ne peut pas atterrir là. Choisis une case orange."; this.couleur = "non"; this.sons.fx("refus"); } return this.maj(); }
+    if (this.marchable && o?.genre === "machine" && o.id !== this.cible && !this.cachee(o)) { this.viser(o); return; }
+    if (this.marchable && !this.l.decouverte) { if (casesRobot(this.e, u!).get(cle(c))?.length) { void this.marcher(u!, c); return; } if (this.l.calme) { if (o !== u && o?.id !== this.cible) this.sons.fx("refus"); return; } }
     if (this.l.decouverte && u && !u.agi && this.cible !== null) {
       if (this.choisi === "vecto") { if (sauts(this.e).some((s) => egal(s, c))) { this.vers = c; this.apercu = null; this.sons.fx("choix"); } else if (o !== u && o?.id !== this.cible) { this.note = "Vecto ne peut pas atterrir là. Choisis une case orange."; this.couleur = "non"; this.sons.fx("refus"); } return this.maj(); }
       if (casesRobot(this.e, u).get(cle(c))?.length) void this.marcher(u, c); return;
@@ -150,15 +157,15 @@ export class Jeu {
     }
     if (this.e.brouillard && !o) { this.note = `Rien en ${coord(c)}.`; this.sons.fx("refus"); } this.info = null; this.maj();
   }
-  choisir(r: Robot | null): void { if (this.occupe || this.continuer) return; this.vider(); if (r && !trouverRobot(this.e, r)) return; this.choisi = r; this.sons.fx(r ? "choix" : "ferme"); this.maj(); }
+  choisir(r: Robot | null): void { if (this.occupe || this.continuer) return; this.vider(); if (r && !trouverRobot(this.e, r)) return; this.choisi = r; this.autoCibler(); this.sons.fx(r ? "choix" : "ferme"); this.maj(); }
   private viser(m: Unite): void {
     const u = this.robot!, r = this.choisi!, d = manhattan(u, m), q = portee(this.e, r); let non = "";
     if (lourd(m) && r !== "compa" && r !== "rayo") non = "Le Colosse est trop lourd pour être déplacé. Utilise les autres machines contre lui.";
     else if (d > q) non = `Trop loin : le ${nomMachine(m)} est à ${S(d, "case")}, ${ROBOTS[r].nom} vise à ${q} cases au plus.`; else if (r === "rayo" && m.x === u.x) non = "Une droite verticale ne s'écrit pas y = ax + b. Rayo doit changer de colonne.";
     if (non) { this.note = non; this.couleur = "non"; this.info = m.id; this.infoVue = true; this.sons.fx("refus"); return this.maj(); }
-    this.lacher(); this.cible = m.id; this.reglerSeul(); this.info = null; this.sons.fx("choix"); this.maj();
+    const { axe, angle, k } = this; this.lacher(); if (this.l.calme) { this.axe = axe; this.angle = angle; this.k = k; } this.cible = m.id; this.reglerSeul(); this.info = null; this.sons.fx("choix"); this.maj();
   }
-  private async marcher(u: Unite, c: P): Promise<void> { const ev = deplacer(this.e, u.id, c); if (!ev.length) return; this.pas++; this.occupe = true; this.sons.fx("pas"); await this.raconter(ev, this.e); this.occupe = false; if (this.l.calme && this.cible === null && (this.l.decouverte || this.e.fige)) this.commencerTour(); this.maj(); }
+  private async marcher(u: Unite, c: P): Promise<void> { const ev = deplacer(this.e, u.id, c); if (!ev.length) return; this.pas++; this.occupe = true; this.sons.fx("pas"); await this.raconter(ev, this.e); this.occupe = false; if (this.cible !== null && !ciblables(this.e, this.choisi!).some((m) => m.id === this.cible)) this.cible = null; this.autoCibler(); this.maj(); }
   /** Retour d'un cran : prévision, réglage, cible, déplacement, sélection. */
   retour(): void {
     if (this.occupe || this.continuer || !this.choisi || this.prevoir || this.l.decouverte) return; this.sons.fx("ferme"); this.note = "";
@@ -210,7 +217,7 @@ export class Jeu {
   private async terminer(): Promise<void> {
     this.sur = false; this.vider(); this.occupe = true; this.monde.effacer(); this.monde.menacer(this.e, null, true); this.maj(); this.sons.fx("tour"); const avant = copie(this.e); const ev = finirTour(this.e);
     await this.raconter(ev, avant); if (this.e.fini) { this.occupe = false; await this.conclure(); return; }
-    this.monde.ranger(this.e); this.monde.echelleNormale(this.e.unites.map((u) => u.id)); this.monde.voiler(); for (const r of robots(this.e)) this.monde.fini(r.id, false); this.debutTour = copie(this.e); this.occupe = false; this.maj(); this.bandeau(`Tour ${this.e.tour}`);
+    this.monde.ranger(this.e); this.monde.echelleNormale(this.e.unites.map((u) => u.id)); this.monde.voiler(); for (const r of robots(this.e)) this.monde.fini(r.id, false); this.debutTour = copie(this.e); this.occupe = false; this.commencerTour(); this.maj(); this.bandeau(`Tour ${this.e.tour}`);
   }
   private async conclure(): Promise<void> {
     if (this.l.casse && this.e.fini === "gagne" && !reussi(this.l.casse, this.e)) this.e.fini = "perdu";
@@ -221,7 +228,7 @@ export class Jeu {
   }
   get planCPossible(): boolean { return this.resteC > 0 && this.debutTour.tour > 1; }
   /** Plan C : on rejoue le tour depuis son début. */
-  reprendreTour(): void { this.resteC--; this.planC = true; this.e = copie(this.debutTour); this.message = null; this.continuer = null; this.vider(); this.ouvert = true; this.occupe = false; $("#jeu").hidden = false; this.sons.fx("elan"); this.poser(); this.maj(); this.bandeau("Plan C"); }
+  reprendreTour(): void { this.resteC--; this.planC = true; this.e = copie(this.debutTour); this.message = null; this.continuer = null; this.vider(); this.ouvert = true; this.occupe = false; $("#jeu").hidden = false; this.sons.fx("elan"); this.poser(); this.commencerTour(); this.maj(); this.bandeau("Plan C"); }
   reprendre(): Promise<Fin> { this.reprendreTour(); return new Promise((ok) => { this.finir = ok; }); }
   private async demanderPlanC(): Promise<void> { if (!this.actif()) return; if (this.l.plansC > 9) { this.recommencer(); this.sons.fx("ouvre"); return; } if (this.resteC > 0) this.reprendreTour(); }
   private bandeau(t: string): void { const b = $("#bandeau"); b.textContent = t; b.hidden = false; b.classList.remove("va"); void b.offsetWidth; b.classList.add("va"); setTimeout(() => { b.hidden = true; }, 1300); }
@@ -260,7 +267,7 @@ export class Jeu {
   /* ─────────── Affichage ─────────── */
   maj(): void { if (!this.ouvert) return; this.jauges(); this.marques(); this.panneau(); this.pasAPas(); }
   private jauges(): void {
-    const e = this.e, o = e.objectif; $("#m-nom").textContent = this.l.nom; $("#m-but").textContent = this.l.but;
+    const e = this.e, o = e.objectif; $("#m-nom").textContent = this.l.nom; $("#m-but").textContent = this.l.but.replace(/ ([:;!?])/g, "\u00a0$1");
     const j = $("#jauges"); j.replaceChildren(); const pts = (n: number, sur: number): HTMLElement => h("i.pts", {}, ...Array.from({ length: sur }, (_, i) => h(i < n ? "i.on" : "i")));
     if (this.l.calme) {
       j.append(h(`span.jauge.etages${this.etages < 2 ? ".alerte" : ""}`, { title: "Étages de l'immeuble encore debout", "aria-label": `${this.etages} étages debout sur ${ETAGES}` }, icone("immeuble"), pts(this.etages, ETAGES)));
@@ -273,19 +280,24 @@ export class Jeu {
     if (robots(e).length > 1 && !this.l.casse) j.append(h("span.jauge.elan", { title: "4 prévisions justes d'affilée donnent un Élan : un robot peut rejouer" }, icone("eclair"), h("i.pts", {}, ...Array.from({ length: 4 }, (_, i) => h(i < e.jauge ? "i.on" : "i"))), e.elan ? h("b", {}, `× ${e.elan}`) : null));
   }
   private marques(): void {
-    const e = this.e, m = this.monde, u = this.robot; if (this.occupe && !this.message) { m.effacer(); return; } m.effacer(); if (!(this.choisi === "vecto" && this.cible !== null) && !this.message) m.lier(null); if (!(this.choisi === "miro" && this.axe) && !this.message) m.miroir(null); if (!this.saut || this.choisi !== "vecto" || this.cible === null) m.fantome(null, null, "", "robot"); if (!this.message) m.nettoyerTraces(); else if (this.ratee) m.marquer([this.ratee], "fantome", "#8a92a3");
-    if (e.cages.length) m.marquer(e.cages, "cage", "#1aa7ff"); if (e.emergences.length) m.marquer(e.emergences, "sortie", VERMILLON); const f = e.effondre[0]; if (f?.length && !this.occupe) m.marquer(f, "fissure", "#5b3a2a"); if (this.message) return;
+    const e = this.e, m = this.monde, u = this.robot; if (this.occupe && !this.message) { m.effacer(); m.viserBut([]); return; } m.effacer(); if (!(this.choisi === "vecto" && this.cible !== null) && !this.message) m.lier(null); if (!(this.choisi === "miro" && this.axe) && !this.message) m.miroir(null); if (!this.saut || this.choisi !== "vecto" || this.cible === null) m.fantome(null, null, "", "robot"); if (!this.message) m.nettoyerTraces(); else if (this.ratee) m.marquer([this.ratee], "fantome", "#8a92a3");
+    if (e.cages.length) m.marquer(e.cages, "cage", "#1aa7ff"); if (e.emergences.length) m.marquer(e.emergences, "sortie", VERMILLON); const f = e.effondre[0]; if (f?.length && !this.occupe) m.marquer(f, "fissure", "#5b3a2a"); m.viserBut(this.message ? [] : this.buts()); if (this.message) return;
     m.menacer(e, this.info ?? this.cible);
     const v = this.vue(), et = this.etapeActuelle(), ou = et?.ou?.(v); if (ou) m.marquer([ou], "choix", "#ffc21a");
     if (this.info !== null) { const k = unite(e, this.info); if (k) m.marquer([k], "choix", VERMILLON); }
     if (!u) { m.fantome(null, null); return; }
     const c = COULEURS[this.choisi!]; m.marquer([u], "choix", c); if (u.agi) return;
     if (this.cible === null) { m.fantome(null, null); const l = [...casesRobot(e, u).entries()].filter(([, x]) => x.length).map(([k]) => { const [x, y] = k.split(",").map(Number); return p(x!, y!); }); if (l.length && !(this.l.calme && e.fige)) { m.marquer(l, "aller", "#3d7bff"); if (e.brouillard) m.marquer(machines(e).filter((k) => this.cachee(k) && manhattan(k, u) <= pasDe(e, this.choisi!)), "aller", "#3d7bff"); } m.marquer(ciblables(e, this.choisi!).filter((k) => !this.cachee(k)), "cible", VERMILLON); return; }
-    const t = unite(e, this.cible); if (!t) return; m.marquer([t], "cible", VERMILLON); if (this.choisi === "vecto") { m.lier(u.id, t.id); if (!this.vers && !this.prevoir || this.l.decouverte) m.marquer(sauts(e), "saut", "#ff9a1f"); const s = this.saut; if (s) { m.marquer([s], "choix", c); fleche(m, u, s, c, .1); m.fantome(u.id, s, c, "robot"); } }
+    const t = unite(e, this.cible); if (!t) return; m.marquer([t], "cible", VERMILLON); if (this.marchable && !this.l.decouverte) { m.marquer([...casesRobot(e, u).entries()].filter(([, x]) => x.length).map(([k]) => { const [x, y] = k.split(",").map(Number); return p(x!, y!); }), "aller", "#3d7bff"); if (this.l.calme) m.marquer(machines(e).filter((k) => k !== t), "choix", VERMILLON); } if (this.choisi === "vecto") { m.lier(u.id, t.id); if (!this.vers && !this.prevoir || this.l.decouverte) m.marquer(sauts(e), "saut", "#ff9a1f"); const s = this.saut; if (s) { m.marquer([s], "choix", c); fleche(m, u, s, c, .1); m.fantome(u.id, s, c, "robot"); } }
     if (this.choisi === "miro" && this.axe) { tracerAxe(m, e, u, this.axe); m.miroir(u, this.axe); }
     if (this.l.decouverte) { this.montrerImage(u, t); return; }
     if (this.prevoir) { if (this.choisi === "pivo" && this.angle) m.etiquette(`${Math.abs(this.angle)}°`, u, c, 1.5, .5); if (this.choisi === "zoom" && this.k) m.etiquette(`× ${this.k === .5 ? "1/2" : this.k}`, u, c, 1.5, .5); } if (this.aide) commencer(m, e, { robot: this.choisi!, ...(this.vers ? { vers: this.vers } : {}), ...(this.axe ? { axe: this.axe } : {}), ...(this.angle ? { angle: this.angle } : {}), ...(this.k !== null ? { k: this.k } : {}) } as Parameters<typeof commencer>[2], t);
     m.fantome(this.prevu && this.prevu !== "dehors" ? t.id : null, this.prevu && this.prevu !== "dehors" ? this.prevu : null, c);
+  }
+  /** Ce qu'il faut atteindre ou protéger, montré sur le plateau lui-même. */
+  private buts(): { c: P; quoi: "la" | "garde" | "abattre" }[] {
+    const e = this.e, o = e.objectif, trous = e.trous.map((c) => ({ c, quoi: "la" as const })), gardes = e.unites.filter((u) => u.genre === "bat").map((u) => ({ c: p(u.x, u.y), quoi: "garde" as const })); if (o.sorte === "prevoir") return []; if (e.cages.length) return e.cages.map((c) => ({ c, quoi: "la" as const }));
+    if (this.l.calme) return trous; if (o.sorte === "vider") return trous.length && o.tours <= 3 ? trous : []; if (o.sorte === "colosse") return e.unites.filter((u) => u.type === "colosse").map((u) => ({ c: p(u.x, u.y), quoi: "abattre" as const })); if (o.sorte === "tram") return e.voie.length ? [{ c: e.voie.at(-1)!, quoi: "la" }] : []; return e.tour === 1 || o.tours === 1 ? gardes : [];
   }
   /** Découverte : l'image bouge en direct pendant qu'on règle. */
   private montrerImage(u: Unite, t: Unite): void {
@@ -325,7 +337,7 @@ export class Jeu {
     else { const v = this.vue(), t = this.occupe ? this.l.but : GUIDES[this.l.tuto ?? ""]?.(v) ?? this.l.but; z.append(h("div.guide", {}, this.portrait(r), h("p", {}, ...riche(t || "…")))); if (!this.occupe && vise && !this.prevoir) { const s = this.viseur(); if (s.children.length) z.append(s); } if (this.note && !this.occupe) z.append(h(`p.note${this.couleur ? `.${this.couleur}` : ""}`, { role: "status" }, this.note)); }
     const f = $("#fin-tour") as HTMLButtonElement, an = $("#annuler") as HTMLButtonElement, pc = $("#plan-c") as HTMLButtonElement, ind = $("#b-indice") as HTMLButtonElement; f.className = ""; f.hidden = false; f.disabled = false;
     if (this.continuer) { f.classList.add("suite"); f.replaceChildren("Compris", icone("suite")); } else if (!this.occupe && vise && !this.prevoir) { f.classList.add("lancer"); f.disabled = !this.pret(); if (!f.disabled) f.classList.add("invite"); f.replaceChildren(icone("jouer"), LANCE[r]); } else f.hidden = true;
-    an.hidden = !!this.l.decouverte || this.prevoir || !!this.continuer || this.occupe || !(vise && (this.vers || !e.fige || machines(e).length > 1)); an.disabled = false; an.querySelector("span")!.textContent = "Retour"; pc.hidden = this.prevoir || !!this.continuer; pc.disabled = this.occupe || this.actions === 0 && !robots(e).some((k) => k.x !== trouverRobot(this.debut, k.type as Robot)?.x || k.y !== trouverRobot(this.debut, k.type as Robot)?.y); pc.replaceChildren(icone("recommencer"), h("span", {}, "Recommencer"));
+    an.hidden = this.marchable || !!this.l.decouverte || this.prevoir || !!this.continuer || this.occupe || !(vise && (this.vers || !e.fige || machines(e).length > 1)); an.disabled = false; an.querySelector("span")!.textContent = "Retour"; pc.hidden = this.prevoir || !!this.continuer; pc.disabled = this.occupe || this.actions === 0 && !robots(e).some((k) => k.x !== trouverRobot(this.debut, k.type as Robot)?.x || k.y !== trouverRobot(this.debut, k.type as Robot)?.y); pc.replaceChildren(icone("recommencer"), h("span", {}, "Recommencer"));
     ind.hidden = !!this.l.decouverte || !vise || !!g || this.occupe || r === "vecto" && !this.vers; ind.disabled = this.aide; $("#panneau footer").hidden = f.hidden && an.hidden && pc.hidden && ind.hidden; const H = $("#panneau").offsetHeight; if (H !== this.hauteur) { this.hauteur = H; this.placer(); } this.montrerGeste();
   }
   private entete(r: Robot): HTMLElement { return h("div.entete", {}, h("div", {}, h("h3", {}, ROBOTS[r].nom, h("small", {}, POUVOIR[r])), h("p", {}, PHRASE[r]))); }
@@ -358,7 +370,7 @@ export class Jeu {
     else if (r === "vecto" && !this.vers) etape("Sur quelle case **Vecto** atterrit-il ?");
     else if (this.entre()) z.append(h("p.note.non", {}, `L'image du ${nom} tomberait entre deux cases : les écarts avec Zoom doivent être pairs. Déplace Zoom ou change de rapport.`));
     else if (this.l.decouverte || this.direct) { /* l'image se voit déjà, ou le choix suffit */ } else if (this.action()) { etape(this.prevu === null ? `Où arrive le **${nom}** ? Touche la case de son image.` : this.prevu === "dehors" ? `Tu prévois que le **${nom}** heurte le bord du plan.` : `Tu prévois : le **${nom}** arrive en ${this.e.brouillard ? "cette case" : coord(this.prevu)}.`); z.append(bouton(`dehors${this.prevu === "dehors" ? ".actif" : ""}`, () => { this.prevu = "dehors"; this.sons.fx("fantome"); this.maj(); }, "Son image sort du plan")); }
-    else etape(r === "miro" ? "Choisis l'**axe**, qui passe par Miro." : r === "pivo" ? "Choisis l'**angle** et le **sens**." : "Choisis le **rapport**.");
+    else etape(r === "miro" ? `Choisis l'**axe**. Il passe par Miro${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? ", que tu peux encore déplacer (cases bleues)" : ""}.` : r === "pivo" ? `Choisis l'**angle** et le **sens**.${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? " Tu peux encore déplacer Pivo (cases bleues)." : ""}` : "Choisis le **rapport**.");
     if (this.aide) z.append(h("p.indice", {}, icone("indice"), h("span", {}, indice(r, { ...(this.axe ? { axe: this.axe } : {}), ...(this.angle ? { angle: this.angle } : {}), ...(this.k !== null ? { k: this.k } : {}) }), " ", h("small", {}, this.l.calme ? "" : "Avec un indice, la prévision ne remplit pas la jauge d'Élan.")))); return z;
   }
   private pave(l: string[]): HTMLElement { return h("div.pave", { style: `--n:${Math.ceil((l.length + 1) / 2)}` }, ...l.map((c) => h("button", { type: "button", onclick: () => this.taper(c) }, c === "/" ? fraction("▯", "▯") : c, c === "/" ? h("span.vh", {}, "fraction") : null)), h("button.efface", { type: "button", "aria-label": "Effacer", onclick: () => this.taper("<") }, icone("efface"))); }
