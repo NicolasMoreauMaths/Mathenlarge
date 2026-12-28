@@ -1,6 +1,6 @@
 /** Les écrans hors mission : accueil, carte, équipe, garage, coup du jour, nuit blanche, résultats, aide et réglages. */
 import { type Mission, type Replique, type Voix, MISSIONS, QUARTIERS, but, equipeFixe, mission } from "../moteur/missions.ts";
-import { MODULES, SUCCES, type Classe, type Partie, type Succes, acquis, ancienne, basculer, briques, casseDuJour, cleJour, connus, defiDuJour, gagnee, garder, neuve, petits, quartierOuvert, reculer, serie } from "../moteur/progres.ts";
+import { MODULES, SUCCES, type Classe, type Partie, type Succes, acquis, ancienne, basculer, briques, casseDuJour, cleJour, connus, defiDuJour, gagnee, garder, neuve, petits, quartierOuvert, quarts, reculer, serie } from "../moteur/progres.ts";
 import { siteDe } from "../moteur/ville.ts";
 import { type Gain, type Nuit, RESEAU } from "../moteur/nuit.ts";
 import { type Robot, ROBOTS } from "../moteur/regles.ts";
@@ -19,15 +19,15 @@ export const LECON: Record<Robot, { titre: string; regle: string; t: string[] }>
   zoom: { titre: "Homothétie", regle: "Un centre, un rapport.", t: ["Le centre, le point et son image sont alignés.", "Rapport 2 : l'image est 2 fois plus loin du centre. Rapport 1/2 : 2 fois plus près.", "Rapport négatif : l'image passe de l'autre côté du centre."] },
   rayo: { titre: "Droite et fonction affine", regle: "y = ax + b", t: ["b est l'ordonnée à l'origine : la hauteur où la droite coupe l'axe vertical.", "a est le coefficient directeur. De ce point, on avance de 1 vers la droite : a dit de combien on monte.", "Si on descend, a est négatif."] },
 };
-/** En 5e, Pivo ne fait que des demi-tours : sa leçon est celle de la symétrie centrale. */
+/** Avant la rotation, Pivo ne fait que des demi-tours : sa leçon est celle de la symétrie centrale. */
 const CENTRALE = { titre: "Symétrie centrale", regle: "Un demi-tour autour d'un centre.", t: ["Le centre est le **milieu** du segment qui relie la machine à son image.", "La machine, le centre et l'image sont alignés. Les deux distances au centre sont égales.", "Une figure et son symétrique ont la même forme et les mêmes mesures."] };
-export const leconDe = (r: Robot, x: Partie): typeof CENTRALE => (r === "pivo" && petits(x) ? CENTRALE : LECON[r]);
+export const leconDe = (r: Robot, x: Partie): typeof CENTRALE => (r === "pivo" && !quarts(x) ? CENTRALE : LECON[r]);
 /** Ce que chaque classe va vivre. */
 const CLASSES: { c: Classe; quoi: string; ou: string; robots: Robot[] }[] = [
   { c: "6e", quoi: "Symétrie axiale", ou: "Le Vieux Bourg, puis la Verrerie", robots: ["miro"] },
   { c: "5e", quoi: "Symétrie centrale", ou: "Le Moulin et ses demi-tours", robots: ["miro", "pivo"] },
-  { c: "4e", quoi: "Translation, rotation, Pythagore", ou: "Six quartiers à relever", robots: ["miro", "vecto", "pivo", "compa"] },
-  { c: "3e", quoi: "Homothétie, fonctions affines", ou: "Six quartiers, et tous les robots", robots: ["vecto", "pivo", "zoom", "rayo"] },
+  { c: "4e", quoi: "Translation, Pythagore", ou: "Le Canal, le Moulin et les Docks", robots: ["miro", "vecto", "pivo", "compa"] },
+  { c: "3e", quoi: "Homothétie, rotation, fonctions affines", ou: "Six quartiers, et tous les robots", robots: ["vecto", "pivo", "zoom", "rayo"] },
 ];
 export type Lieu = { t: "accueil" } | { t: "mission"; id: string } | { t: "garage" } | { t: "jour" } | { t: "nuit" } | { t: "succes" };
 export interface Actions { aller(l: Lieu): void; partir(m: Mission, equipe: Robot[]): void; casse(c: Date): void; nuit(e: Robot[], reprise?: Nuit): void; sauver(): void; ciel(c: string): void; reglages(): void; aide(): void }

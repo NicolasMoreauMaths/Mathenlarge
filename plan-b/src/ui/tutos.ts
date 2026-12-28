@@ -24,6 +24,7 @@ export const GUIDES: Record<string, (v: Vue) => string> = {
   boss: (v) => (v.vers ? "Sûr de toi ? Si elle le rate, c'est **lui** qui attaque." : ({ miro: "Place **Miro** et son miroir pour renvoyer la machine **sur lui**. Il est bien trop lourd pour bouger.", vecto: "Touche une machine, puis choisis où **Vecto** atterrit : elle doit s'écraser **sur lui**.", pivo: "Place **Pivo**, le centre, pour que la machine tourne et s'écrase **sur lui**.", zoom: "Place **Zoom**, choisis le rapport, et envoie la machine **sur lui**." } as Record<string, string>)[v.robotActif ?? "miro"] ?? ""),
   loupe: (v) => (!v.libre ? `La machine va être **2 fois plus ${v.k === 2 ? "loin" : "près"}** de Zoom, tout droit. Regarde !` : "**Déplace Zoom** (le centre) et choisis un rapport, pour amener la machine sur le trou."),
   onde: () => "Écris un nombre sous la racine : le cercle doit passer **pile sur la machine**.",
+  cote: () => "Quelle est la longueur du trajet ? Écris un nombre **sous la racine**.",
   rayon: () => "Lis **b** sur l'axe vertical. De là, avance de 1 vers la droite : tu montes ou tu descends de **a**.",
 };
 /** Les combats : deux ou trois phrases, pas plus. Le reste se découvre en jouant, ou dans l'aide. */

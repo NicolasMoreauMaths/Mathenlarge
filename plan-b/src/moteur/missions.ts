@@ -1,4 +1,5 @@
 /** Les missions de la campagne : plans, vagues, objectifs et dialogues. Les casse-tête en un tour viennent de casse-tete.json. */
+import { type Releve, monterReleve, tirer } from "./triangle.ts";
 import donnees from "./casse-tete.json" with { type: "json" };
 import { type CasseTete, monterCasseTete } from "./casse-tete.ts";
 import { type P, cle, p } from "./geo.ts";
@@ -11,20 +12,20 @@ export type Replique = [Voix, string];
 /** Un petit plan de plus dans la même mission : on enchaîne sans écran entre deux. */
 export interface Manche { plan?: string[]; permis?: Permis; fige?: boolean; decouverte?: boolean; objectif?: Objectif; att?: Mission["att"]; dit?: string; dits?: Replique[]; graine?: number; r?: number; robots?: Robot[]; tuto?: string; but?: string;
   /** Une seule transformation emporte toutes les machines. */ ensemble?: boolean;
-  /** Sans quadrillage : le défi se joue avec l'autre moteur. */ libre?: Defi; /** Le mini-boss efface le quadrillage juste avant ce plan. */ gomme?: boolean }
+  /** Sans quadrillage : le défi se joue avec l'autre moteur. */ libre?: Defi; /** Le mini-boss efface le quadrillage juste avant ce plan. */ gomme?: boolean; /** Une longueur à calculer dans un triangle rectangle. */ releve?: Releve }
 export interface Mission {
   id: string; q: number; nom: string; genre: "tuto" | "casse" | "defense" | "cages" | "tram" | "colosse" | "brouillard" | "effondre" | "libre" | "boss";
   but: string; r?: number; robots?: Robot[]; choix?: number; force?: Robot[]; plan?: string[]; att?: ([number[], "cases" | "ligne", number] | null)[];
   depart?: Machine[]; vagues?: Machine[][]; objectif?: Objectif; reseau?: number; effondre?: [number, number][][]; brouillard?: boolean; graine?: number; pv?: number; casse?: string; tuto?: string;
   /** calme : ni attaque ni compte à rebours. decouverte : l'image se montre avant de lancer. */
-  calme?: boolean; fige?: boolean; decouverte?: boolean; permis?: Permis; manches?: Manche[]; ensemble?: boolean; libre?: Defi; gomme?: boolean; boss?: string; dits?: Replique[];
+  calme?: boolean; fige?: boolean; decouverte?: boolean; permis?: Permis; manches?: Manche[]; ensemble?: boolean; libre?: Defi; releve?: Releve; gomme?: boolean; boss?: string; dits?: Replique[];
   avant: Replique[]; apres: Replique[];
 }
 export interface Quartier { n: number; nom: string; accroche: string; niveau: string; robot: Robot[]; ciel: string }
 export const QUARTIERS: Quartier[] = [
   { n: 1, nom: "La Place Blanche", accroche: "Symétrie axiale", niveau: "4e", robot: ["miro"], ciel: "matin" },
   { n: 2, nom: "Le Canal", accroche: "Translation", niveau: "4e", robot: ["vecto"], ciel: "canal" },
-  { n: 3, nom: "Les Jardins", accroche: "Rotation", niveau: "4e", robot: ["pivo"], ciel: "midi" },
+  { n: 3, nom: "Les Jardins", accroche: "Rotation", niveau: "3e", robot: ["pivo"], ciel: "midi" },
   { n: 4, nom: "Les Docks", accroche: "Distances et Pythagore", niveau: "4e", robot: ["compa"], ciel: "brume" },
   { n: 5, nom: "Le Grand Chantier", accroche: "Homothétie", niveau: "3e", robot: ["zoom"], ciel: "soir" },
   { n: 6, nom: "La Tour A", accroche: "Fonctions affines", niveau: "3e", robot: ["rayo"], ciel: "nuit" },
@@ -119,7 +120,7 @@ export const MISSIONS: Mission[] = [
   { id: "p1", q: 3, nom: "Le manège", genre: "tuto", tuto: "manege", but: "Fais tomber la machine dans le trou.", robots: [Pi], calme: true, decouverte: true, fige: true, permis: { angles: [90] }, objectif: TROU, reseau: 1,
     plan: [".....~~", "...O.~~", ".....~~", "...1.r~", ".....~~", "B....~~", ".....~~"],
     manches: [{ plan: ["....~~~", "....r~~", "....~~~", "...1...", ".....O.", "B......", "......."], permis: { angles: [90, -90] }, dit: "Dans quel sens ? À toi de voir." }, { plan: ["...~~~~", "....r~~", ".1...~~", "..B...~", ".......", "....O..", "......."], permis: { angles: [90, -90, 180] }, fige: false, dit: "Là, c'est à toi de me placer au centre." }],
-    avant: [[Pi, "Moi, c'est Pivo. Je reste au milieu, et la machine **tourne** autour de moi. Comme sur un manège."]],
+    avant: [[Pi, "Pivo, à ton service. Je reste au milieu, et la machine **tourne** autour de moi. Comme sur un manège."]],
     apres: [[Pi, "Un **centre**, un **angle**, un **sens** : voilà une **rotation**. Tu n'es pas étourdi ?"]] },
   { id: "p2", q: 3, nom: "Dans quel sens ?", genre: "tuto", tuto: "prevoir", but: "Touche la case où la machine va arriver, pour y poser un piège.", robots: [Pi], calme: true, fige: true, permis: { angles: [90, -90] }, objectif: { sorte: "prevoir", tours: 99, nombre: 3 }, reseau: 1,
     plan: ["B...~~~", "....~~~", "....r~~", "...1...", "~~~....", "~~~....", "~~~...B"], graine: 4,
@@ -159,6 +160,19 @@ export const MISSIONS: Mission[] = [
     plan: ["T..~~~~", "....~B~", ".....e~", "......~", "..1....", "T......", "B...e.."], att: [[[0, 1], "cases", 1], null],
     avant: [[C, "Plus d'aperçu : il faut calculer la distance. Tu connais **Pythagore** ?"]],
     apres: [[C, "Le carré de l'hypoténuse… Je pourrais en parler des heures. Tu veux ? Non ? D'accord."]] },
+  { id: "c2", q: 4, nom: "La caisse et le câble", genre: "tuto", tuto: "cote", but: "Fais tomber la caisse pile sur la machine.", robots: [C], calme: true, objectif: TROU, reseau: 1,
+    releve: { arme: "caisse", cherche: "cote", l: [[5, 3], [10, 6], [10, 8], [13, 5]], angle: 90 },
+    manches: [{ releve: { arme: "caisse", cherche: "cote", l: [[8, 5], [7, 3], [9, 4], [7, 5]], angle: 0, miroir: true, forme: "octo" }, dit: "Celle-là ne tombera pas juste. Laisse la **racine** : la caisse, elle, sait lire." },
+      { releve: { arme: "caisse", cherche: "cote", l: [[6, 2], [8, 3], [9, 5], [7, 3]], angle: 208, forme: "rond" }, dit: "Le câble est parti de travers. Mais l'**angle droit** est toujours là : cherche-le." }],
+    avant: [[C, "Mon **sonar** envoie un son et attend l'écho. Il me donne la distance de la machine, tout droit."], [C, "On va lui lâcher une caisse dessus. Elle roule sous ce **câble** et tombe à la distance que tu écris. Mais le long du câble, je n'ai pas la mesure…"]],
+    apres: [[C, "Un côté de l'angle droit est **toujours** plus court que l'hypoténuse. Si ta caisse dépasse le quai, tu sais pourquoi."]] },
+  { id: "c3", q: 4, nom: "Le bon côté", genre: "tuto", tuto: "cote", but: "Trouve la longueur qui manque, et touche la machine.", robots: [C], calme: true, objectif: TROU, reseau: 1,
+    releve: { arme: "caisse", cherche: "hyp", l: [[8, 6], [5, 2], [12, 5], [6, 3]], angle: 20, forme: "octo" },
+    manches: [{ releve: { arme: "caisse", cherche: "cote", l: [[10, 6], [8, 5], [9, 4], [13, 5]], angle: 155, miroir: true }, dit: "Encore le câble. Mais regarde bien **où est l'angle droit**." },
+      { releve: { arme: "onde", cherche: "cote", l: [[7, 3], [10, 8], [6, 2], [8, 3]], angle: 305, forme: "rond" }, dit: "Plus de câble. Mon **onde** part de moi : il lui faut la distance jusqu'à la machine. La **cheminée** sert de repère." },
+      { releve: { arme: "onde", cherche: "hyp", l: [[7, 4], [5, 3], [8, 6], [7, 3]], angle: 250, miroir: true, forme: "octo" }, dit: "Dernière machine. Prends le temps de regarder." }],
+    avant: [[C, "Tantôt il manque l'**hypoténuse**, tantôt un **côté de l'angle droit**. Le calcul n'est pas le même."], [C, "Avant d'écrire quoi que ce soit, je cherche l'angle droit. C'est mon petit rituel."]],
+    apres: [[C, "J'additionne pour l'hypoténuse, je soustrais pour un côté de l'angle droit. Et je dors très bien la nuit."]] },
   { id: "3-2", q: 4, nom: "D'une seule onde", genre: "tuto", tuto: "double", but: "Détruis toutes les machines sans perdre d'immeuble.", r: 4, robots: [C], objectif: { sorte: "vider", tours: 2 }, reseau: 1,
     plan: ["~~.....~~", "~~.....~~", "...eB..T.", ".......B.", ".......e.", ".........", "..1..T...", "~~.....~~", "~~..Be.~~"], att: [[[1, 0], "cases", 1], [[0, 1], "cases", 1], [[-1, 0], "cases", 1]],
     avant: [[C, "Trois machines abîmées. Une seule onde suffirait… si elles étaient toutes à la même distance de moi."], [C, "Trouve la case qui est à la même distance des trois. Et attention aux immeubles : l'onde ne fait pas de différence."]],
@@ -181,8 +195,8 @@ export const MISSIONS: Mission[] = [
     plan: ["~.....O.~", ".B.....B.", "........T", "...1.2...", "....3....", ".O.......", "K========", ".........", "~.B...B.~"], depart: ["rampant", "mortier", "tireur"], vagues: [["rampant", "mortier"], ["blinde"], ["tireur"], ["rampant"]],
     avant: [[V, "Dernier tram de la nuit. Il est plein de gens qui rentrent chez eux."], [M, "« Chez eux ». C'est ça que Plan A ne voit pas sur son dessin."]],
     apres: [[A, "Pourquoi rentrent-ils dans une ville ratée ?"], [Pi, "Demande-leur, un jour."]] },
-  { id: "3-8", q: 4, nom: "Le Colosse des Docks", genre: "colosse", but: "Détruis le Colosse en 8 tours.", r: 4, choix: 3, objectif: { sorte: "colosse", tours: 8 }, reseau: 6, pv: 7, graine: 12,
-    plan: ["~~O....~~", "B.....B.~", ".........", "..X......", ".......B.", "B...1....", "....23...", "~B......~", "~~..T..B~"], depart: ["tireur", "drone"], vagues: [["tireur", "mortier"], ["tireur"], ["blinde", "tireur"], ["mortier", "tireur"], ["tireur"]],
+  { id: "3-8", q: 4, nom: "Le Colosse des Docks", genre: "colosse", but: "Détruis le Colosse en 8 tours. Il est trop lourd : sers-toi des autres machines.", r: 4, choix: 3, objectif: { sorte: "colosse", tours: 8 }, reseau: 6, pv: 7, graine: 12,
+    plan: ["~~O....~~", "B.....B.~", ".........", "..X......", ".......B.", "B...1....", "....23...", "~B......~", "~~..T..B~"], depart: ["tireur", "drone"], vagues: [["tireur", "mortier"], ["tireur"], ["rampant", "tireur"], ["mortier", "tireur"], ["tireur"]],
     avant: [[A, "J'ai dessiné une rue d'un centimètre trop large. Une rue entière. Depuis, je ne vois plus qu'elle."], [Pi, "Et tu veux raser une ville pour un centimètre ?"], [A, "Un plan raté ne se répare pas. Il se jette."], [V, "On va voir ça."]],
     apres: [[C, "Plan A ? La rue trop large… J'y suis allé. Les enfants y jouent au foot. Ils ont exactement la place."], [A, "…"], [A, "Ce n'était pas prévu."]] },
   /* ───────── 5. Le Grand Chantier : Zoom ───────── */
@@ -276,11 +290,11 @@ export function monterPlan(m: Plan, equipe: Robot[], modules: Etat["modules"] = 
   return e;
 }
 /** La mission telle qu'elle se joue à la manche n (0 : le premier plan). */
-export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, gomme, dits, ...x } = m; void libre; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; return k; };
+export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, releve, gomme, dits, ...x } = m; void libre; void releve; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; return k; };
 export const nbManches = (m: Mission): number => 1 + (m.manches?.length ?? 0);
 export function monter(m: Mission, equipe: Robot[], modules: Etat["modules"] = {}, manche = 0): Etat {
   if (m.casse) { const e = monterCasseTete(CASSES.missions[m.casse]!); e.modules = {}; e.reseau = e.reseauMax = 1; return e; }
-  const k = mancheDe(m, manche); if (k.libre) return monterLibre(k.libre, m.boss);
+  const k = mancheDe(m, manche); if (k.libre) return monterLibre(k.libre, m.boss); if (k.releve) return monterReleve(tirer(k.releve, 0));
   // Dans les missions à équipe imposée d'un seul tour, les modules ne comptent pas : la solution reste la même pour tous.
   return monterPlan(mancheDe(m, manche), equipe, m.genre === "tuto" || m.calme ? {} : modules);
 }
