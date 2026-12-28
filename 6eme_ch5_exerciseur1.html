@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="reprise-serie.js"></script>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!--affichage-stable-->
+<style>html.polices-attendues body>*{visibility:hidden!important}</style>
+<script>(function(h,d){h.classList.add('polices-attendues');function voir(){h.classList.remove('polices-attendues')}setTimeout(voir,2000);
+d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){d.fonts?d.fonts.ready.then(voir,voir):voir()})})})(document.documentElement,document)</script>
+<link rel="preload" as="font" type="font/woff2" href="polices/google/fichiers/marcellus-wEO_EBrOk8hQLDvIAF81VvoK.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="polices/google/fichiers/mulish-1Ptvg83HX_SGhgqk3wot.woff2" crossorigin>
+<!--/affichage-stable-->
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<title>Exerciseur : Distance, cercle et disque — 6ème | Mathenlarge</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- seo-auto:start -->
+<meta name="description" content="Distance, cercle et disque : exerciseur interactif de maths en 6ème, avec une carte au trésor et un compas, sur Mathenlarge.">
+<link rel="canonical" href="https://mathenlarge.fr/6eme_ch5_exerciseur1.html">
+<meta property="og:title" content="Exerciseur : Distance, cercle et disque — 6ème | Mathenlarge">
+<meta property="og:description" content="Distance, cercle et disque : exerciseur interactif de maths en 6ème, avec une carte au trésor et un compas, sur Mathenlarge.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/6eme_ch5_exerciseur1.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-auto:end -->
+<link href="polices/google/marcellus_mulish-6ab6d12c.css" rel="stylesheet">
+<style>
+:root{
+  --fontD:'Marcellus',Georgia,serif; --fontB:'Mulish',system-ui,sans-serif;
+  --bg:#e8f2f6; --bg2:#f4f8f7; --ink:#1d2c31; --ink2:#506169; --card:#ffffff; --inbg:#ffffff; --line:#cbd9d8;
+  --bar:color-mix(in srgb,#e8f2f6 88%,transparent);
+  --acc:#1b6a92; --acc2:#114a68; --accInk:#fff; --stone:#b9d2d0; --stone2:#6f9693; --water:#e8a93a;
+  --ok:#2e7d4f; --okbg:#e3f1e6; --ko:#b8432f; --kobg:#f9e6e1; --warn:#c98d10;
+  --gl:#dbe6e5; --ax:#2f4146; --tk:#506169;
+  --shadow:0 10px 28px rgba(15,60,65,.12),0 2px 5px rgba(15,60,65,.08); --r:14px;
+}
+:root[data-theme="dark"]{
+  --bg:#10191b; --bg2:#172225; --ink:#e6f0ef; --ink2:#a4b8b8; --card:#19262a; --inbg:#213136; --line:#314449;
+  --bar:color-mix(in srgb,#10191b 88%,transparent);
+  --acc:#79c3e6; --acc2:#a9daf1; --accInk:#06282a; --stone:#355055; --stone2:#5c8386; --water:#f0a07c;
+  --ok:#5cc084; --okbg:#1a2f22; --ko:#ee7e66; --kobg:#3b201a; --warn:#e5b244;
+  --gl:#273a3f; --ax:#dbe8e7; --tk:#a4b8b8;
+  --shadow:0 10px 28px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fontB);color:var(--ink);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;line-height:1.45;transition:background-color .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+sub,sup{font-size:.68em;line-height:0}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left)) 9px max(12px,env(safe-area-inset-right));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;transition:transform .15s;white-space:nowrap}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:var(--fontD);font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){header.topbar{gap:5px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}header.topbar .pill.icon{width:38px;height:38px}header.topbar .pill.home{height:38px;padding:0 10px}header.topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.1}header.topbar .ttl small{font-size:.6rem;letter-spacing:.02em}}
+.topbar .ttl small{display:block;font-family:var(--fontB);font-weight:600;font-size:.7rem;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:18px 14px 70px}
+/* ---------- jeu ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.segs{flex:1;display:flex;gap:4px}
+.seg{flex:1;height:9px;border-radius:5px;background:var(--line);transition:background .3s}
+.seg.cur{background:var(--acc);opacity:.55}
+.seg.ok{background:var(--ok)}.seg.okAfter{background:var(--warn)}.seg.fail,.seg.seen{background:var(--ko)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 16px 18px;position:relative}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px;font-weight:800;font-family:var(--fontD)}
+.qhead #qmode{font-family:var(--fontB);font-weight:600;font-size:.82rem;opacity:.75}
+.prompt{font-size:1.06rem;margin:6px 0 12px}
+.big{font-size:1.35rem;font-weight:700;text-align:center;margin:10px 0;line-height:1.7}
+.note{font-size:.86rem;color:var(--ink2);margin:6px 0}
+.ctx{background:var(--bg2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:.98rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:10px 0}
+.lab{font-weight:700}
+.in{width:90px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--inbg);color:var(--ink);font-size:1.08rem;font-weight:700;text-align:center;padding:0 6px;transition:border-color .2s,background .2s}
+.in.w{width:130px}.in.s{width:66px}
+.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg)}
+.in:disabled{opacity:1;color:var(--ink)}
+.chs{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0}
+.ch{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--inbg);font-weight:700;font-size:1rem;transition:transform .12s,border-color .2s,background .2s;color:var(--ink)}
+.ch:hover{transform:translateY(-1px)}
+.ch.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--inbg))}
+.ch.ok{border-color:var(--ok);background:var(--okbg)}
+.ch.ko{border-color:var(--ko);background:var(--kobg)}
+.chs.locked .ch{cursor:default;transform:none}
+.step{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.step.done{border-style:solid;opacity:.8}
+.step .tag{font-size:.84rem;font-weight:800;letter-spacing:.02em;color:var(--acc2);margin-bottom:6px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn{min-height:46px;padding:0 20px;border-radius:14px;font-weight:800;font-size:1rem;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.go{background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 var(--acc2)}
+.btn.next{background:var(--ok);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 70%,#000)}
+.btn.ghost{border:2px solid var(--line);background:var(--card)}
+#fb{margin-top:12px}
+#fb:empty{display:none}
+.fbx{border-radius:14px;padding:11px 14px;font-size:.98rem;border:1.5px solid transparent;animation:pop .25s ease}
+.fbx.ok{background:var(--okbg);border-color:var(--ok)}
+.fbx.ko{background:var(--kobg);border-color:var(--ko)}
+.fbx.step,.fbx.info{background:var(--bg2);border-color:var(--line)}
+.fbx.corr{background:var(--bg2);border-color:var(--acc)}
+.fbx b.t{display:block;margin-bottom:3px}
+.corrbox{margin-top:6px;line-height:1.7}
+.corrbox .cl{display:block}
+@keyframes pop{from{transform:scale(.97);opacity:.3}to{transform:none;opacity:1}}
+.card.win{animation:win .5s ease}
+@keyframes win{0%{transform:none}35%{transform:scale(1.015)}100%{transform:none}}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.fr .in{margin:2px 0}
+/* tableaux */
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;margin:0 auto;font-weight:600}
+table.t th,table.t td{border:1.5px solid var(--line);padding:7px 10px;text-align:center;min-width:44px}
+table.t th{background:var(--bg2)}
+table.t td.tot{font-weight:800;color:var(--acc2)}
+/* graphiques */
+.plotw{display:flex;justify-content:center;margin:8px 0}
+svg.plot{max-width:100%;height:auto;display:block;touch-action:manipulation}
+svg.plot .gl{stroke:var(--gl);stroke-width:1}
+svg.plot .ax{stroke:var(--ax);stroke-width:2}
+svg.plot .tk{fill:var(--tk);font-size:12px;font-family:var(--fontB)}
+svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;font-family:Georgia,serif}
+/* modal */
+#modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#modal .sheet{background:var(--card);color:var(--ink);border-radius:var(--r);max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:18px 18px 20px;box-shadow:var(--shadow);border:1.5px solid var(--line)}
+#modal h2{font-family:var(--fontD);margin-bottom:8px}
+#modal h3{font-family:var(--fontD);font-size:1.02rem;margin:14px 0 4px;color:var(--acc2)}
+#modal p,#modal li{font-size:.95rem;margin:4px 0}
+#modal ul{padding-left:20px}
+#modal .close{float:right}
+@media (min-width:700px){#modal{align-items:center}}
+/* bilan */
+.endcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 18px;text-align:center}
+.stars{font-size:2.4rem;letter-spacing:.15em;margin:4px 0 6px}
+.stars span{display:inline-block;filter:grayscale(1);opacity:.35}
+.stars span.on{filter:none;opacity:1;animation:star .5s ease both}
+.stars span.on:nth-child(2){animation-delay:.15s}.stars span.on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.endcard h2{font-family:var(--fontD);font-size:1.5rem;margin:4px 0}
+.endcard .score{font-size:2.1rem;font-weight:900;font-family:var(--fontD);color:var(--acc2)}
+.recap{list-style:none;text-align:left;max-width:520px;margin:14px auto 0;display:grid;gap:6px}
+.recap li{background:var(--bg2);border-radius:10px;padding:7px 10px;font-size:.9rem;display:flex;gap:8px}
+.recap li .k{font-weight:800;white-space:nowrap}
+.endbtns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media (max-width:480px){
+ main{padding:12px 10px 60px}
+ .card{padding:13px 11px 15px}
+ .pill .t{display:none}
+ .pill{padding:0 11px}
+ .big{font-size:1.18rem}
+ .in{width:78px}.in.w{width:112px}
+ .btn{padding:0 15px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:480px){table.t th,table.t td{padding:7px 5px}table.t .in{width:62px;min-width:0;padding-left:4px;padding-right:4px}}
+/* calculatrice */
+#calcZone{margin:12px 0 4px}
+.calc-tg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 .9rem var(--fontB);cursor:pointer}
+.calc-tg:hover{border-color:var(--acc)}
+.calc{margin-top:10px;max-width:340px;background:var(--bg2);border:1.5px solid var(--line);border-radius:calc(var(--r) * .8 + 4px);padding:10px;box-shadow:var(--shadow)}
+.calc-scr{background:var(--inbg);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right;min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;overflow-x:auto}
+.calc-ex{font-size:.82rem;color:var(--ink2);min-height:1.1em}
+.calc-v{font-size:1.45rem;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-v .cfr,.calc-ex .cfr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.78em;line-height:1.1;margin:0 2px;text-align:center}
+.calc-v .cfr>span:first-child,.calc-ex .cfr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px;min-width:.9em}
+.calc-v .cfr>span{min-height:1em}
+.calc-v sup.cpw{font-size:.62em}
+.cc{display:inline-block;width:2px;height:1em;background:var(--acc);vertical-align:text-bottom;margin-left:1px;animation:ccb 1s steps(1) infinite}
+@keyframes ccb{50%{opacity:0}}
+.calc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.ck{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 1.08rem var(--fontB);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ck:active{transform:scale(.96)}
+.ck.op{background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc2)}
+.ck.fn{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--acc2)}
+.ck.cl{color:var(--ko)}
+.ck.ar{font-size:1rem;color:var(--ink2)}
+.ck.eq{grid-column:span 5;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:1.2rem}
+.calc-help{font-size:.76rem;color:var(--ink2);margin:8px 2px 0;line-height:1.35}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ .calc:not([hidden]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0;max-width:none;max-height:60vh;overflow:auto;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:stretch}
+ .calc-x{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .85rem var(--fontB);cursor:pointer;white-space:nowrap}
+ .calc-scr{min-height:46px;padding:4px 8px;min-width:0}
+ .calc-v{font-size:1.3rem}
+ .calc-keys{grid-column:1/-1;gap:5px;margin-top:0}
+ .ck{min-height:40px;font-size:1rem}
+ .calc-help{grid-column:1/-1;margin:2px 2px 0}
+}
+@media (prefers-reduced-motion:reduce){.cc{animation:none}}
+.cbadge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc2-texte);white-space:nowrap;vertical-align:middle}
+
+body{background-image:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--water) 16%,transparent),transparent 50%)}
+.topbar .ttl{font-size:1.1rem;letter-spacing:.02em}
+.place{text-align:center;padding:8px 6px 0}
+.place .kick{font-weight:800;color:var(--acc2);letter-spacing:.18em;text-transform:uppercase;font-size:.74rem}
+.place h1{font-family:var(--fontD);font-weight:400;font-size:clamp(2rem,6.5vw,3rem);line-height:1.05;margin:6px 0}
+.place p{color:var(--ink2);max-width:560px;margin:0 auto}
+.place svg{display:block;width:100%;max-width:560px;height:auto;margin:6px auto 0}
+.jet{fill:none;stroke:var(--water);stroke-width:4;stroke-linecap:round;stroke-dasharray:8 7;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-30}}
+.basins{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:6px}
+.basin{position:relative;text-align:left;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px 999px 18px 18px/90px 90px 18px 18px;padding:66px 18px 16px;box-shadow:var(--shadow);overflow:hidden;transition:transform .2s,border-color .2s}
+.basin:hover{transform:translateY(-3px);border-color:var(--acc)}
+.basin svg{position:absolute;left:0;right:0;top:4px;width:100%;height:64px}
+.basin .nm{font-family:var(--fontD);font-size:1.22rem;display:block}
+.basin .ds{color:var(--ink2);font-size:.88rem;display:block;margin-top:2px}
+.basin .rk{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:800;color:var(--acc2-texte);background:color-mix(in srgb,var(--water) 18%,transparent);border-radius:99px;padding:2px 10px}
+.basin::after{content:'';position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(90deg,var(--stone) 0 26px,var(--stone2) 26px 28px)}
+.qhead #qnum{font-family:var(--fontD);font-size:1.15rem;color:var(--acc2)}
+.poly{font-size:1.35rem;font-weight:700;text-align:center;margin:6px 0 10px;font-family:var(--fontB)}
+svg.plot .pb{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-linecap:round}
+svg.plot .pbw{fill:none;stroke:var(--water);stroke-width:3;stroke-dasharray:7 6;opacity:.9}
+svg.plot .pt{fill:var(--acc2)}
+svg.plot .S{fill:var(--warn);stroke:var(--ink);stroke-width:1.5}
+svg.plot .axe{stroke:var(--ko);stroke-width:2;stroke-dasharray:6 5}
+svg.plot .lb{fill:var(--ink);font-weight:800;font-size:12.5px}
+svg.plot .vas{fill:var(--stone);opacity:.55}
+table.tv td,table.tv th{min-width:46px}
+table.tv td.q{background:color-mix(in srgb,var(--warn) 28%,transparent);outline:2.5px solid var(--warn);outline-offset:-3px;font-weight:800}
+table.tv td.sg{font-weight:800;font-size:1.1rem}
+.vt{display:inline-grid;grid-template-columns:auto auto auto;gap:0 8px;align-items:center;font-size:.95rem}
+.vt .ar{font-size:1.4rem;line-height:1}
+.vt .lo{align-self:end}.vt .hi{align-self:start}
+/* Contraste : mêmes teintes, assez foncées pour le texte */
+:root{--acc2-texte:#114a68;}
+:root[data-theme="dark"]{--acc2-texte:var(--acc2);}
+
+.safe{position:relative;display:grid;grid-template-columns:74px 1fr;gap:14px;align-items:center;text-align:left;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+.safe:hover{transform:translateY(-3px);border-color:var(--acc)}
+.safe svg{width:74px;height:74px;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.safe:hover svg{transform:scale(1.07)}
+.safe .nm{font-family:var(--fontD);font-size:1.2rem;display:block;line-height:1.2}
+.safe .ds{color:var(--ink2);font-size:.88rem;display:block;margin-top:3px}
+.safe .rk{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:800;color:var(--acc2-texte);background:color-mix(in srgb,var(--water) 20%,transparent);border-radius:99px;padding:2px 10px}
+.place svg.porte{max-width:230px;margin:12px auto 4px}
+.sgb{width:56px;height:52px;border-radius:12px;border:2px dashed var(--acc);background:var(--inbg);color:var(--ink);font-weight:800;font-size:1.5rem;line-height:1}
+.sgb.set{border-style:solid}
+.sgb.ok{border-color:var(--ok);background:var(--okbg)}.sgb.ko{border-color:var(--ko);background:var(--kobg)}
+.tcx{border-collapse:separate;border-spacing:0;margin:8px auto;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.tcx th,.tcx td{padding:9px 12px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tcx tr>:last-child{border-right:0;background:var(--bg2);font-weight:800}.tcx tr:last-child>*{border-bottom:0;background:var(--bg2);font-weight:800}
+.tcx tr:first-child th,.tcx th:first-child{background:color-mix(in srgb,var(--acc) 13%,var(--card));font-size:.93rem;line-height:1.2}.tcx th:first-child{text-align:left}
+.tcx .in{width:74px;margin:0}.tcx b{color:var(--ok)}
+.fri{display:inline-flex;flex-direction:column;align-items:center;gap:7px}.fri i{width:96px;height:3px;border-radius:2px;background:var(--ink)}.fri .in{width:96px;margin:0}
+.non{text-decoration:overline}.phr{font-size:1.12rem;font-weight:700;line-height:1.45;text-align:center;margin:10px auto;max-width:36em}
+.chs.long{display:grid;grid-template-columns:1fr}.chs.long .ch{text-align:left;font-size:.98rem;line-height:1.35}
+.lig .lab{flex:1 1 150px;font-size:.97rem;text-align:left}.row .in#a,.row .in#b,.row .in#c{width:60px}.carte{width:min(600px,100%);height:auto;border-radius:16px;border:3px solid #8a6a3a;touch-action:none;cursor:crosshair;display:block}
+.cn{font-size:17px;font-weight:800;fill:#1c2b33;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}.voc .cn{fill:var(--ink);stroke:var(--card)}.pt{font-size:14px}
+.cp{fill:none;stroke-width:3.5}.cp.P{stroke:#c0391f}.cp.A{stroke:#1f7a45}
+.voc{width:min(360px,100%)!important}.cz{fill:color-mix(in srgb,var(--acc) 8%,var(--card));stroke:var(--ink);stroke-width:2.5}.sg{stroke:#d9592f;stroke-width:5;stroke-linecap:round;fill:none}.pp{fill:var(--ink)}
+.compas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}.cpz{display:grid;grid-template-columns:46px 62px 46px;align-items:center;justify-items:center;gap:3px 2px;padding:7px 10px 9px;border-radius:14px;background:var(--bg2);border:2px solid #c0391f}.cpz.A{border-color:#1f7a45}.cpz span{grid-column:1/-1;font-size:.86rem;font-weight:700;color:var(--ink2)}.cpz button{width:46px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:1.45rem;font-weight:800;line-height:1}.cpz b{font-size:1.02rem}
+.chs.des{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.chs.des .ch{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.9rem;line-height:1.25;padding:9px 5px}.chs.des svg{width:min(130px,100%);height:auto}.vi{fill:var(--bg2);stroke:var(--line)}.pl{fill:#5aa9d0;stroke:var(--line)}.co{fill:none;stroke:#1b6a92;stroke-width:4}.di{fill:#5aa9d0;stroke:#1b6a92;stroke-width:4}.tr{fill:var(--bg2);stroke:none}
+.lig{flex-wrap:nowrap!important;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;max-width:440px;margin:8px auto}
+.plotw svg{width:min(430px,100%);height:auto}.br{stroke:var(--stone2);stroke-width:2.2;fill:none}.br.on{stroke:var(--water);stroke-width:5;stroke-linecap:round}.rac{fill:var(--stone2)}
+.tn{font-size:18px;font-weight:800;fill:var(--ink)}.tf{fill:var(--card)}.tq{fill:var(--card);stroke:var(--water);stroke-width:2;stroke-dasharray:4 3}.tv{font-size:16px;font-weight:700;fill:var(--acc)}.tl{font-size:17px;font-weight:800;font-style:italic;fill:var(--water)}
+@media (max-width:480px){.tcx th,.tcx td{padding:8px 5px;font-size:.92rem}.tcx tr:first-child th,.tcx th:first-child{font-size:.8rem}.tcx .in{width:58px;padding-left:2px;padding-right:2px}}
+.chs.int .ch{font-family:Georgia,'Times New Roman',serif;font-size:1.08rem;min-width:min(100%,250px)}
+@media (max-width:480px){.sgb{width:38px;height:46px}table.t.ser th,table.t.ser td{padding:6px 2px;min-width:24px}table.t.ser th{font-size:.84rem;padding:6px 5px}.safe{grid-template-columns:60px 1fr}.safe svg{width:60px;height:60px}}
+</style>
+<link rel="stylesheet" href="coup-de-pouce.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à l'accueil de l'exerciseur">↩</button>
+  <div class="ttl">L'île aux cercles<small>6e · Distance, cercle et disque</small></div>
+  <button class="pill icon" id="coursBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+<section id="home">
+<div class="place">
+  <div class="kick">6e · Distance, cercle et disque</div>
+  <h1>L'île aux cercles</h1>
+  <p>Un trésor, un phare, un arbre et un compas. Apprends à te repérer avec les distances.</p>
+</div>
+<div class="basins" id="modeList"></div>
+</section>
+<section id="play" class="hidden">
+  <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div></div>
+  <article class="card" id="card">
+    <div class="qhead"><span id="qnum"></span><span id="qmode"></span></div>
+    <div id="work"></div>
+    <div id="fb" aria-live="polite"></div>
+    <div id="calcZone" class="hidden"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost hidden" id="corrBtn">Voir la correction</button>
+      <button type="button" class="btn go" id="goBtn">Valider ✓</button>
+      <button type="button" class="btn next hidden" id="nextBtn">Suivant →</button>
+    </div>
+  </article>
+</section>
+<section id="end" class="hidden">
+  <div class="endcard">
+    <div class="stars" id="stars"></div>
+    <h2 id="endTitle"></h2>
+    <div class="score" id="endScore"></div>
+    <p id="endMsg"></p>
+    <ul class="recap" id="recap"></ul>
+    <div class="endbtns">
+      <button type="button" class="btn ghost" id="homeBtn2">↩ Accueil</button>
+      <button type="button" class="btn go" id="againBtn">Rejouer</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Rappel de cours">
+  <div class="sheet">
+    <button type="button" class="pill icon close" aria-label="Fermer">✕</button>
+<h2>📖 Le carnet de bord</h2>
+<h3>Cercle</h3>
+<p>Tous les points situés à la même distance du centre. Cette distance est le rayon.</p>
+<h3>Disque</h3>
+<p>Le cercle et tout l'intérieur : les points dont la distance au centre est plus petite que le rayon, ou égale au rayon.</p>
+<h3>Rayon, diamètre, corde</h3>
+<p>Un rayon relie le centre à un point du cercle. Une corde relie deux points du cercle. Un diamètre est une corde qui passe par le centre.</p>
+<p>Diamètre = 2 × rayon.</p>
+  </div>
+</div>
+<script>
+const CONFIG = {
+  file: '6eme_ch5_exerciseur1', qWord: 'Étape',
+  okWords: ['Cap sur le trésor !', 'Bien vu, moussaillon !', 'En plein dans le mille !', 'Terre !'],
+  koWords: ['Vent contraire…', 'Pas tout à fait…'], retryWord: 'Regarde encore la carte :',
+  corrTitle: 'La bonne route', endTitles: ['Moussaillon', 'Bon marin', 'Très bon marin !', 'Capitaine !'],
+  star: '⭐', nextLabel: 'Étape suivante →', endLabel: 'Bilan du voyage →',
+  home(modes, best) {
+    const IC = ["<circle cx=\"50\" cy=\"50\" r=\"31\"/><path d=\"M50 50L78 37\"/><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"currentColor\"/>", "<circle cx=\"50\" cy=\"50\" r=\"31\"/><path d=\"M19 50H81M27 42l-8 8l8 8M73 42l8 8l-8 8\"/>", "<circle cx=\"32\" cy=\"50\" r=\"17\"/><circle cx=\"70\" cy=\"50\" r=\"17\" fill=\"currentColor\"/>", "<path d=\"M36 82V20L72 32L36 45\"/><path d=\"M20 84q16 -9 32 0t30 0\"/>", "<circle cx=\"38\" cy=\"50\" r=\"23\"/><circle cx=\"62\" cy=\"50\" r=\"23\"/><path d=\"M50 32v36M44 40l12 12M44 52l12 12\"/>"];
+    $('#modeList').innerHTML = modes.map((m, k) => `<button type="button" class="safe" data-mode="${m.id}"><svg viewBox="0 0 100 100" aria-hidden="true" style="color:var(--acc)"><circle cx="50" cy="50" r="48" fill="color-mix(in srgb,var(--acc) 12%,var(--card))"/><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(.76)">${IC[k]}</g></svg><span><span class="nm">${m.title}</span><span class="ds">${m.sub}</span><span class="rk">${best[m.id] != null ? 'record ' + best[m.id] + '/' + m.n : m.n + ' étapes'}</span></span></button>`).join('');
+  }
+};
+/* ================= Moteur commun (Mathenlarge) ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function paintTheme() { const d = document.documentElement.getAttribute('data-theme') === 'dark'; $('#themeBtn').textContent = d ? '☀️' : '🌙'; }
+$('#themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t); store('mathenlarge-theme', t); paintTheme();
+  if (typeof onThemeChange === 'function') onThemeChange();
+});
+paintTheme();
+
+/* ---------- outils numériques ---------- */
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndNZ = (a, b) => { let v = 0; while (v === 0) v = rnd(a, b); return v; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const R = (x, d = 9) => { const p = Math.pow(10, d); return Math.round(x * p) / p; };
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function fmt(x) { return fmtd(x, 6); }
+function fmtd(x, d) {
+  d = (typeof d === 'number' && d >= 1) ? d : 6;
+  x = R(x, d); if (Object.is(x, -0)) x = 0;
+  let s = Math.abs(x).toFixed(d).replace(/0+$/, '').replace(/\.$/, '');
+  let [ip, dp] = s.split('.');
+  if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return (x < 0 ? '−' : '') + ip + (dp ? ',' + dp : '');
+}
+const P = x => (x < 0 ? '(' + fmt(x) + ')' : fmt(x));            // nombre négatif entre parenthèses
+function parseNum(str, pct) {
+  if (str == null) return null;
+  let s = String(str).trim().replace(/[\s\u202f\u00a0]/g, '').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/÷/g, '/');
+  if (!s) return null;
+  let isPct = false;
+  if (pct && s.endsWith('%')) { isPct = true; s = s.slice(0, -1); }
+  s = s.replace(/^\((.*)\)$/, '$1');
+  let v;
+  const m = s.match(/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/);
+  if (m) { const dd = parseFloat(m[2]); if (dd === 0) return null; v = parseFloat(m[1]) / dd; }
+  else if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
+  else return null;
+  return isPct ? v / 100 : v;
+}
+const near = (a, b, eps) => a !== null && a !== undefined && Math.abs(a - b) <= (eps || 1e-9) + 1e-12;
+const F = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const I = (id, ph, cls) => `<input class="in ${cls || ''}" id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph == null ? '?' : ph}" aria-label="${ph || 'réponse'}">`;
+const val = (id, pct) => { const e = document.getElementById(id); return e ? parseNum(e.value, pct) : null; };
+const raw = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+function mk(id, ok) { const e = document.getElementById(id); if (e) { e.classList.remove('ok', 'ko'); e.classList.add(ok ? 'ok' : 'ko'); } return ok; }
+function lockIn(root) { (root || $('#work')).querySelectorAll('input').forEach(i => i.disabled = true); }
+/* Groupes de choix : CH('g', [{v, h}]) */
+const CH = (g, opts, cls) => `<div class="chs ${cls || ''}" data-g="${g}">` + opts.map(o => `<button type="button" class="ch" data-v="${o.v}">${o.h}</button>`).join('') + `</div>`;
+function chosen(g) { const b = document.querySelector(`.chs[data-g="${g}"] .ch.sel`); return b ? b.dataset.v : null; }
+function markCh(g, good, picked) {
+  const box = document.querySelector(`.chs[data-g="${g}"]`); if (!box) return;
+  box.classList.add('locked');
+  box.querySelectorAll('.ch').forEach(b => { b.classList.remove('ok', 'ko'); if (b.dataset.v === String(good)) b.classList.add('ok'); else if (b.dataset.v === String(picked)) b.classList.add('ko'); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ch'); if (!b) return;
+  const box = b.closest('.chs'); if (!box || box.classList.contains('locked') || S.closed) return;
+  box.querySelectorAll('.ch').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  if (typeof box.onpick === 'function') box.onpick(b.dataset.v);
+});
+function onPick(g, fn) { const box = document.querySelector(`.chs[data-g="${g}"]`); if (box) box.onpick = fn; }
+/* Étapes : addStep(tag, html) ajoute un bloc ; doneStep() fige le précédent */
+function addStep(tag, html) {
+  const w = $('#work'); const prev = w.querySelector('.step:not(.done)');
+  if (prev) { prev.classList.add('done'); lockIn(prev); prev.querySelectorAll('.chs').forEach(c => c.classList.add('locked')); }
+  const d = document.createElement('div'); d.className = 'step'; d.innerHTML = `<div class="tag">${tag}</div>${html}`;
+  w.appendChild(d); return d;
+}
+const stepCount = () => $('#work').querySelectorAll('.step').length;
+/* ---------- repère SVG ---------- */
+function Plot(o) {
+  const L = o.padL ?? 40, Rr = o.padR ?? 14, T = o.padT ?? 14, B = o.padB ?? 30;
+  const p = Object.assign({}, o);
+  p.px = x => L + (x - o.xmin) / (o.xmax - o.xmin) * (o.W - L - Rr);
+  p.py = y => T + (o.ymax - y) / (o.ymax - o.ymin) * (o.H - T - B);
+  p.L = L; p.R = o.W - Rr; p.T = T; p.B = o.H - B;
+  p.grid = () => {
+    let s = '';
+    const gx = o.gx || 1, gy = o.gy || 1;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + gx)) s += `<line class="gl" x1="${p.px(x)}" y1="${p.T}" x2="${p.px(x)}" y2="${p.B}"/>`;
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + gy)) s += `<line class="gl" x1="${p.L}" y1="${p.py(y)}" x2="${p.R}" y2="${p.py(y)}"/>`;
+    const ay = (o.zero && o.ymin <= 0 && o.ymax >= 0) ? p.py(0) : p.B;
+    const ax = (o.zero && o.xmin <= 0 && o.xmax >= 0) ? p.px(0) : p.L;
+    s += `<line class="ax" x1="${p.L}" y1="${ay}" x2="${p.R + 6}" y2="${ay}"/><path class="ax" d="M${p.R + 6} ${ay} l-7 -4 m7 4 l-7 4" fill="none"/>`;
+    s += `<line class="ax" x1="${ax}" y1="${p.B}" x2="${ax}" y2="${p.T - 6}"/><path class="ax" d="M${ax} ${p.T - 6} l-4 7 m4 -7 l4 7" fill="none"/>`;
+    const tx = o.tx || gx, ty = o.ty || gy;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + tx)) { if (o.zero && x === 0 && o.ymin < 0) continue; s += `<text class="tk" x="${p.px(x)}" y="${ay + 16}" text-anchor="middle">${fmt(x)}</text>`; }
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + ty)) { if (o.zero && y === 0 && o.xmin < 0) continue; s += `<text class="tk" x="${ax - 6}" y="${p.py(y) + 4}" text-anchor="end">${fmt(y)}</text>`; }
+    if (o.zero && o.xmin < 0 && o.ymin < 0) s += `<text class="tk" x="${ax - 6}" y="${ay + 15}" text-anchor="end">0</text>`;
+    if (o.xl) s += `<text class="axl" x="${p.R + 2}" y="${ay - 7}" text-anchor="end">${o.xl}</text>`;
+    if (o.yl) s += `<text class="axl" x="${ax + 7}" y="${p.T + 4}">${o.yl}</text>`;
+    return s;
+  };
+  p.open = (cls, id) => `<svg class="plot ${cls || ''}" ${id ? `id="${id}"` : ''} viewBox="0 0 ${o.W} ${o.H}" width="${o.W}" height="${o.H}" role="img" aria-label="graphique">`;
+  return p;
+}
+/* ---------- déroulement ---------- */
+const S = { mode: null, qs: [], i: 0, res: [], errs: 0, closed: false };
+const BEST_KEY = 'mel-ex-' + CONFIG.file;
+function bests() { try { return JSON.parse(load(BEST_KEY) || '{}'); } catch (e) { return {}; } }
+function show(id) { ['home', 'play', 'end'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); $('#backBtn').classList.toggle('hidden', id === 'home'); }
+function buildHome() { MODES.forEach(m => { if (m.calc && !m._cb) { m.sub += ' <span class="cbadge">🔢 calculatrice</span>'; m._cb = 1; } }); CONFIG.home(MODES, bests()); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) start(t.dataset.mode); });
+function start(id) {
+  const m = MODES.find(x => x.id === id); if (!m) return;
+  S.mode = m; S.i = 0; S.res = [];
+  S.qs = m.genAll ? m.genAll(m.n) : Array.from({ length: m.n }, (_, k) => m.gen(k));
+  show('play'); renderQ();
+}
+function segs() {
+  $('#segs').innerHTML = S.qs.map((_, k) => `<span class="seg ${S.res[k] ? S.res[k].kind : (k === S.i ? 'cur' : '')}"></span>`).join('');
+}
+function renderQ() {
+  S.errs = 0; S.closed = false;
+  const q = S.qs[S.i];
+  $('#qnum').textContent = `${CONFIG.qWord} ${S.i + 1} / ${S.qs.length}`;
+  $('#qmode').textContent = S.mode.title;
+  segs();
+  $('#work').innerHTML = ''; $('#fb').innerHTML = '';
+  $('#goBtn').classList.remove('hidden'); $('#nextBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden');
+  S.mode.render(q, $('#work'));
+  focusFirst();
+}
+function focusFirst() {
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  const i = $('#work').querySelector('input:not(:disabled)'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 30);
+}
+function fb(kind, html) {
+  const title = { ok: '', ko: '', step: '', info: '', corr: CONFIG.corrTitle || 'Correction' }[kind];
+  $('#fb').innerHTML = `<div class="fbx ${kind}">${title ? `<b class="t">${title}</b>` : ''}${html}</div>`;
+  requestAnimationFrame(fbReveal);
+}
+/* si le retour apparaît sous l'écran (téléphone), on le fait remonter en douceur avec les boutons */
+function fbReveal() {
+  const f = $('#fb'); if (!f || !f.firstChild) return;
+  const r = f.getBoundingClientRect(), a = document.querySelector('#card .actions'), ar = a ? a.getBoundingClientRect() : null;
+  const top = (document.querySelector('.topbar') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom + 8;
+  const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+  const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+  if (bottom <= vb) return;
+  const d = Math.min(bottom - vb, r.top - top);
+  if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function closeQ(kind) {
+  S.closed = true;
+  const q = S.qs[S.i];
+  S.res[S.i] = { kind, label: q._label || '', mode: S.mode.title };
+  lockIn(); $$('#work .chs').forEach(c => c.classList.add('locked'));
+  $('#goBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden'); $('#nextBtn').classList.remove('hidden');
+  $('#nextBtn').textContent = S.i + 1 < S.qs.length ? (CONFIG.nextLabel || 'Suivant →') : (CONFIG.endLabel || 'Voir le bilan →');
+  segs();
+  if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(() => $('#nextBtn').focus({ preventScroll: true }), 30);
+}
+function validate() {
+  if (S.closed) return;
+  const q = S.qs[S.i];
+  const r = S.mode.check(q, $('#work'));
+  if (!r) return;
+  if (r.s === 'wait') { fb('info', r.msg); return; }
+  if (r.s === 'step') { fb('step', '✓ ' + r.msg); if (typeof r.after === 'function') r.after(); focusFirst(); return; }
+  if (r.s === 'ok') {
+    closeQ(S.errs ? 'okAfter' : 'ok');
+    fb('ok', `<b class="t">${pick(CONFIG.okWords)}</b>${r.msg || ''}`);
+    if (typeof r.after === 'function') r.after();
+    if (!REDUCE) { const c = $('#card'); c.classList.remove('win'); void c.offsetWidth; c.classList.add('win'); }
+    return;
+  }
+  if (r.s === 'fail') { closeQ('fail'); fb('ko', `<b class="t">${pick(CONFIG.koWords)}</b>${r.msg || ''}`); if (typeof r.after === 'function') r.after(); return; }
+  S.errs++;
+  fb('ko', `<b class="t">${CONFIG.retryWord || 'Pas encore…'}</b>${r.msg || ''}`);
+  if (S.mode.corr) $('#corrBtn').classList.remove('hidden');
+  focusFirst();
+}
+$('#goBtn').addEventListener('click', validate);
+$('#corrBtn').addEventListener('click', () => {
+  if (S.closed) return; const q = S.qs[S.i];
+  closeQ('seen'); fb('corr', `<div class="corrbox">${S.mode.corr(q)}</div><div class="note">Pas de point pour cette question.</div>`);
+});
+$('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
+$('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
+  if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
+  e.preventDefault();
+  if (!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else validate();
+});
+function endScreen() {
+  const n = S.qs.length;
+  const pts = S.res.filter(r => r.kind === 'ok' || r.kind === 'okAfter').length;
+  const first = S.res.filter(r => r.kind === 'ok').length;
+  const pct = pts / n;
+  const st = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
+  $('#stars').innerHTML = [0, 1, 2].map(k => `<span class="${k < st ? 'on' : ''}">${CONFIG.star || '⭐'}</span>`).join('');
+  $('#endTitle').textContent = CONFIG.endTitles[st];
+  $('#endScore').textContent = `${pts} / ${n}`;
+  $('#endMsg').innerHTML = `${S.mode.title} · ${first} réussie${first > 1 ? 's' : ''} du premier coup.`;
+  const bad = S.res.map((r, k) => ({ r, k })).filter(o => o.r.kind !== 'ok');
+  const word = { okAfter: 'réussie après erreur', fail: 'ratée', seen: 'correction vue' };
+  $('#recap').innerHTML = bad.length ? bad.map(o => `<li><span class="k">${CONFIG.qWord} ${o.k + 1}</span><span>${word[o.r.kind]}${o.r.label ? ' — ' + o.r.label : ''}</span></li>`).join('') : `<li><span class="k">✓</span><span>${CONFIG.perfect || 'Tout juste du premier coup !'}</span></li>`;
+  const b = bests(); if (!(b[S.mode.id] >= pts)) { b[S.mode.id] = pts; store(BEST_KEY, JSON.stringify(b)); }
+  show('end');
+}
+$('#againBtn').addEventListener('click', () => start(S.mode.id));
+$('#homeBtn2').addEventListener('click', () => { buildHome(); show('home'); });
+/* rappel de cours */
+function openModal() { $('#modal').classList.remove('hidden'); $('#modal .close').focus(); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+$('#coursBtn').addEventListener('click', openModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('.close')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* ---------- calculatrice intégrée (repliable, affichage naturel) ---------- */
+const CALC = { open: false, s: null };
+function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false, last: null }; }
+const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
+function calcInit() {
+  const z = $('#calcZone');
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  $('#calcX').addEventListener('click', () => { CALC.open = false; calcShow(); });
+  if (window.ResizeObserver) new ResizeObserver(calcPad).observe($('#calcBox'));
+  z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
+  CALC.s = calcNew(); calcDraw();
+}
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; calcPad(); }
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad() { const b = $('#calcBox'); const on = b && !b.hidden && b.getClientRects().length && getComputedStyle(b).position === 'fixed'; document.body.style.paddingBottom = on ? (b.offsetHeight + 16) + 'px' : ''; }
+function calcHtml(s, cur) {
+  const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
+  const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');
+  const fr = (i, n, d) => `<span class="cfr"><span>${f(i, 'num', n) || (cur && s.act && s.act.i === i ? '' : '')}&#8203;</span><span>${f(i, 'den', d)}&#8203;</span></span>`;
+  let h = s.b.map((b, i) => b.t === 'txt' ? e(b.v) : b.t === 'frac' ? fr(i, b.num, b.den) : `${e(b.base)}<sup class="cpw">${b.fr ? fr(i, b.num, b.den) : f(i, 'exp', b.exp) + '&#8203;'}</sup>`).join('');
+  if (cur && !s.act) h += C;
+  return h;
+}
+function calcDraw() { const s = CALC.s; const empty = s.b.length === 1 && s.b[0].t === 'txt' && !s.b[0].v && !s.act; $('#calcV').innerHTML = empty ? '0' + '<span class="cc"></span>' : calcHtml(s, true); $('#calcEx').innerHTML = s.fresh && s.last ? calcHtml(s.last, false) + ' =' : ''; }
+function calcLastTxt(s) { let l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') { l = { t: 'txt', v: '' }; s.b.push(l); } return l; }
+function calcExit(s) { if (s.act) { s.act = null; s.b.push({ t: 'txt', v: '' }); } }
+function calcTrail(s) { const l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') return ''; const m = l.v.match(/(−?\d+(?:,\d*)?|\([^()]*\))$/); if (!m) return ''; l.v = l.v.slice(0, -m[1].length); return m[1]; }
+function calcJs(b) {
+  const t = v => (v || '').replace(/\s/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+  return b.map(x => x.t === 'txt' ? t(x.v) : x.t === 'frac' ? `((${t(x.num) || 0})/(${t(x.den) || 1}))` : `(${t(x.base) || 0})**(${x.fr ? `(${t(x.num) || 0})/(${t(x.den) || 1})` : (t(x.exp) || 1)})`).join('');
+}
+function calcKey(k) {
+  let s = CALC.s;
+  if (k === 'C') { CALC.s = calcNew(); return calcDraw(); }
+  if (s.fresh) { if (/^[0-9,]$/.test(k)) { CALC.s = s = calcNew(); } s.fresh = false; }
+  const A = s.act, blk = A ? s.b[A.i] : null;
+  if (k === '⌫') {
+    if (A) {
+      if (blk[A.f]) blk[A.f] = blk[A.f].slice(0, -1);
+      else if (A.f === 'den') A.f = 'num';
+      else if (A.f === 'num' && blk.t === 'pow') { blk.fr = false; A.f = 'exp'; }
+      else { s.b.splice(A.i, 1); s.act = null; const l = calcLastTxt(s); if (blk.t === 'pow') l.v += blk.base; }
+    } else { const l = s.b[s.b.length - 1]; if (l.t !== 'txt') s.b.pop(); else if (l.v) l.v = l.v.slice(0, -1); else if (s.b.length > 1) { s.b.pop(); const p = s.b[s.b.length - 1]; if (p.t !== 'txt') { s.act = { i: s.b.length - 1, f: p.t === 'frac' || p.fr ? 'den' : 'exp' }; } } }
+    return calcDraw();
+  }
+  if (k === '=') {
+    calcExit(s); let r;
+    try { const js = calcJs(s.b); if (!js) return calcDraw(); const v = Function('"use strict";return (' + js + ')')(); r = isFinite(v) ? String(R(v, 6)).replace('-', '−').replace('.', ',') : 'Erreur'; } catch (e) { r = 'Erreur'; }
+    CALC.s = { b: [{ t: 'txt', v: r === 'Erreur' ? '' : r }], act: null, fresh: true, last: { b: s.b, act: null } };
+    if (r === 'Erreur') CALC.s.b[0].v = '', CALC.s.err = true;
+    calcDraw(); if (r === 'Erreur') $('#calcV').textContent = 'Erreur'; return;
+  }
+  if (k === '^') { if (A) return; const base = calcTrail(s); if (!base) return calcDraw(); s.b.push({ t: 'pow', base, exp: '', num: '', den: '', fr: false }); s.act = { i: s.b.length - 1, f: 'exp' }; return calcDraw(); }
+  if (k === 'frac') {
+    if (A && blk.t === 'pow' && A.f === 'exp') { blk.fr = true; blk.num = blk.exp; blk.exp = ''; A.f = blk.num ? 'den' : 'num'; }
+    else if (A && A.f === 'num') A.f = 'den';
+    else if (!A) { const n = calcTrail(s); s.b.push({ t: 'frac', num: n, den: '' }); s.act = { i: s.b.length - 1, f: n ? 'den' : 'num' }; }
+    return calcDraw();
+  }
+  if (k === 'down') { if (A && A.f === 'num') A.f = 'den'; return calcDraw(); }
+  if (k === 'up') { if (A && A.f === 'den') A.f = 'num'; return calcDraw(); }
+  if (k === 'right') { calcExit(s); return calcDraw(); }
+  if (k === 'left') {
+    if (A) { if (A.f === 'den') A.f = 'num'; return calcDraw(); }
+    let i = s.b.length - 1; if (s.b[i].t === 'txt' && !s.b[i].v && i > 0) i--;
+    const t = s.b[i]; if (t && t.t !== 'txt') { s.b.length = i + 1; s.act = { i, f: t.t === 'frac' || t.fr ? 'den' : 'exp' }; }
+    return calcDraw();
+  }
+  if (k === '±') {
+    if (A) blk[A.f] = blk[A.f].startsWith('−') ? blk[A.f].slice(1) : '−' + blk[A.f];
+    else { const l = calcLastTxt(s); const m = l.v.match(/(−?)(\d+(?:,\d*)?)$/); if (m) l.v = l.v.slice(0, -m[0].length) + (m[1] ? '' : '−') + m[2]; else l.v += '−'; }
+    return calcDraw();
+  }
+  if (k === 'paren' && A && A.f !== 'exp') { const v = blk[A.f], o = (v.match(/\(/g) || []).length, c = (v.match(/\)/g) || []).length; blk[A.f] += o > c && /[\d)]$/.test(v) ? ')' : '('; return calcDraw(); }
+  if (k === 'paren') { calcExit(s); const l = calcLastTxt(s); const all = s.b.filter(x => x.t === 'txt').map(x => x.v).join(''); const o = (all.match(/\(/g) || []).length, c = (all.match(/\)/g) || []).length; l.v += o > c && /[\d)]$/.test(l.v) ? ')' : '('; return calcDraw(); }
+  if (['+', '−', '×', '÷'].includes(k)) { if (A && (A.f !== 'exp' || (k === '−' && !blk[A.f]))) { blk[A.f] += k; return calcDraw(); } calcExit(s); calcLastTxt(s).v += k; return calcDraw(); }
+  if (A) blk[A.f] += k; else calcLastTxt(s).v += k;
+  calcDraw();
+}
+(function () {
+  const z = document.getElementById('calcZone'); if (!z) return; calcInit();
+  const _rq = renderQ;
+  renderQ = function () { _rq(); z.classList.toggle('hidden', !S.mode.calc); };
+  const _st = start;
+  start = function (id) { CALC.s = calcNew(); calcDraw(); _st(id); };
+})();
+
+const sq = '<sup>2</sup>';
+function coefStr(a) { return a === 1 ? '' : a === -1 ? '−' : fmt(a); }
+function poly(a, b, c) {
+  let s = a === 0 ? '' : coefStr(a) + '<i>x</i>' + sq;
+  if (b !== 0) s += (s ? (b > 0 ? ' + ' : ' − ') : (b < 0 ? '−' : '')) + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b))) + '<i>x</i>';
+  if (c !== 0) s += (s ? (c > 0 ? ' + ' : ' − ') + fmt(Math.abs(c)) : fmt(c));
+  return s || '0';
+}
+const fac = r => r > 0 ? `(<i>x</i> − ${fmt(r)})` : `(<i>x</i> + ${fmt(-r)})`;
+const facStr = (a, x1, x2) => coefStr(a) + fac(x1) + fac(x2);
+const plain = h => h.replace(/<sup>2<\/sup>/g, '²').replace(/<[^>]+>/g, '');
+const sgn = a => a > 0 ? '>' : '<';
+/* trace d'une parabole f(x)=a x² + b x + c dans un repère adapté */
+function parabPlot(f, xmin, xmax, extraY, opt) {
+  opt = opt || {};
+  const N = 60, pts = []; for (let i = 0; i <= N; i++) { const x = xmin + (xmax - xmin) * i / N; pts.push([x, f(x)]); }
+  let ys = pts.map(p => p[1]).concat(extraY || []); let lo = Math.min(...ys, 0), hi = Math.max(...ys, 0);
+  const span = hi - lo || 4; const gy = span > 60 ? 10 : span > 24 ? 5 : span > 10 ? 2 : 1; lo = Math.floor(lo / gy / 2) * gy * 2 - (lo % (2 * gy) === 0 ? 2 * gy : 0); hi = Math.ceil(hi / gy / 2) * gy * 2 + (hi % (2 * gy) === 0 ? 2 * gy : 0);
+  const p = Plot({ xmin, xmax, ymin: lo, ymax: hi, W: 380, H: 260, gx: 1, gy, tx: (xmax - xmin) > 12 ? 2 : 1, ty: gy * 2, zero: true, xl: 'x', yl: 'y' });
+  const d = pts.filter(q => q[1] >= lo && q[1] <= hi).map((q, i) => (i ? 'L' : 'M') + p.px(q[0]).toFixed(1) + ' ' + p.py(q[1]).toFixed(1)).join(' ');
+  return { p, d, path: `<path class="${opt.cls || 'pb'}" d="${d}"/>` };
+}
+function tl(p, x, y, t, dy) { const X = p.px(x), right = X > p.R - 80; return `<text class="lb" x="${right ? X - 8 : X + 8}" y="${p.py(y) + dy}" text-anchor="${right ? 'end' : 'start'}">${t}</text>`; }
+function fountainViz(a, b, c) {
+  const xs = a ? -b / (2 * a) : 0; const xmin = Math.floor(xs - 4), xmax = Math.ceil(xs + 4);
+  const pp = parabPlot(x => a * x * x + b * x + c, xmin, xmax, [], { cls: a < 0 ? 'pbw' : 'pb' });
+  return `<div class="plotw">${pp.p.open()}${pp.p.grid()}${pp.path}</svg></div>`;
+}
+const CH_DEG = [{ v: 'oui', h: '✅ Oui' }, { v: 'non', h: '❌ Non' }];
+const VT = (k, S) => k === 'min' ? `<span class="vt"><span class="ar hi">↘</span><span class="lo">${S || 'min'}</span><span class="ar hi">↗</span></span>` : `<span class="vt"><span class="ar lo">↗</span><span class="hi">${S || 'max'}</span><span class="ar lo">↘</span></span>`;
+const CTXV = [
+  (a, b, c) => `Soit <i>f</i>(<i>x</i>) = ${poly(a, b, c)}.`,
+  (a) => `Une fonction du second degré telle que <i>a</i> = ${fmt(a)}.`,
+  (a, b, c) => `Le jet d'eau modélisé par <i>f</i>(<i>x</i>) = ${poly(a, b, c)}.`,
+  (a) => `Une fonction du second degré de coefficient dominant <i>a</i> = ${fmt(a)}.`
+];
+function signTable(q, ask) {
+  const s = q.a > 0 ? ['+', '−', '+'] : ['−', '+', '−'];
+  const cells = [['ext_gauche', s[0]], ['r1', '0'], ['entre', s[1]], ['r2', '0'], ['ext_droit', s[2]]];
+  return `<div class="tw"><table class="t tv"><tr><th><i>x</i></th><td>−∞</td><td></td><td>${fmt(q.x1)}</td><td></td><td>${fmt(q.x2)}</td><td></td><td>+∞</td></tr><tr><th>Signe de <i>f</i>(<i>x</i>)</th><td></td>${cells.map(([k, v]) => { const isQ = k === ask; return `<td class="sg ${isQ ? 'q' : ''}">${ask === 'all' || !isQ ? (ask === 'all' ? v : '') : '?'}</td>`; }).join('')}<td></td></tr></table></div>`;
+}
+
+const CDP = h => `<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>${h}</div></details>`;
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const seg = s => `[${s}]`;
+/* ---------- La carte : 12 cm sur 9 cm, 1 cm = 40 unités ---------- */
+const U = 40, LX = 12, LY = 9;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const PHARE = p => `<g transform="translate(${p.x * U} ${p.y * U})"><g transform="translate(0 -4)"><path d="M-7 4L-4.5 -26H4.500L7 4Z" fill="#fff" stroke="#7a2b1d" stroke-width="1.5"/><path d="M-6.2 -4L-5.4 -13H5.400L6.200 -4Z" fill="#d1492e"/><path d="M-5 -19L-4.5 -26H4.500L5 -19Z" fill="#d1492e"/><rect x="-5" y="-34" width="10" height="8" rx="1.5" fill="#ffd75e" stroke="#7a2b1d" stroke-width="1.5"/><path d="M-7 -34L0 -41L7 -34Z" fill="#7a2b1d"/></g><circle r="4.5" fill="#1c2b33" stroke="#fff" stroke-width="1.8"/><text x="12" y="17" class="cn">P</text></g>`;
+const PALMIER = p => `<g transform="translate(${p.x * U} ${p.y * U})"><g><path d="M0 0C3 -12 1 -22 -3 -31" fill="none" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><g fill="#2f8f57" stroke="#1d6b3e" stroke-width="1"><path d="M-3 -31C-14 -39 -22 -34 -25 -26C-17 -30 -10 -30 -3 -31Z"/><path d="M-3 -31C6 -41 16 -37 20 -28C11 -31 4 -31 -3 -31Z"/><path d="M-3 -31C-11 -47 -3 -50 4 -47C2 -41 0 -36 -3 -31Z"/><path d="M-3 -31C-16 -28 -18 -20 -17 -15C-12 -22 -8 -27 -3 -31Z"/><path d="M-3 -31C8 -27 11 -20 10 -15C6 -22 2 -27 -3 -31Z"/></g></g><circle r="4.5" fill="#1c2b33" stroke="#fff" stroke-width="1.8"/><text x="12" y="17" class="cn">A</text></g>`;
+const FANION = (p, c) => `<g transform="translate(${p.x * U} ${p.y * U})" class="fanion"><path d="M0 0V-34" stroke="#1c2b33" stroke-width="3" stroke-linecap="round"/><path d="M1.500 -33L24 -26L1.500 -18Z" fill="${c || '#d1492e'}" stroke="#1c2b33" stroke-width="1.5" stroke-linejoin="round"/><circle r="4.5" fill="#1c2b33" stroke="#fff" stroke-width="1.5"/></g>`;
+const cercle = (p, r, cl) => `<circle cx="${p.x * U}" cy="${p.y * U}" r="${r * U}" class="${cl}"/>`;
+function fond() {
+  let g = '';
+  for (let i = 1; i < LX; i++) g += `<path d="M${i * U} 0V${LY * U}"/>`;
+  for (let j = 1; j < LY; j++) g += `<path d="M0 ${j * U}H${LX * U}"/>`;
+  return `<rect width="${LX * U}" height="${LY * U}" fill="#9fd3e3"/><path d="M48 196C30 120 84 58 168 46C246 34 318 22 384 62C452 104 470 186 434 254C400 318 312 340 226 330C132 322 66 280 48 196Z" fill="#c7e6e8"/><path d="M66 194C52 128 100 74 174 62C248 50 314 40 372 76C434 114 448 184 416 244C384 302 306 320 226 312C140 304 82 266 66 194Z" fill="#f3e2b3"/><path d="M96 190C88 138 126 98 186 88C250 78 306 70 352 98C404 130 414 184 388 232C360 280 298 294 228 286C154 280 106 246 96 190Z" fill="#cfe3a4"/><g stroke="#33545c" stroke-opacity=".22" stroke-width="1">${g}</g>`;
+}
+const regle = `<g transform="translate(14 ${LY * U - 14})"><path d="M0 0H40M0 -6V6M40 -6V6" stroke="#1c2b33" stroke-width="2.5"/><text x="48" y="5" class="cn pt">1 cm</text></g>`;
+const carte = (dedans, id) => `<div class="plotw"><svg class="carte" id="${id || 'carte'}" viewBox="0 0 ${LX * U} ${LY * U}" role="img" aria-label="Carte de l'île, quadrillage de 1 cm">${dedans}</svg></div>`;
+const LIEUX = { P: { n: 'du phare', c: 'phare', L: 'P' }, A: { n: 'de l\'arbre', c: 'arbre', L: 'A' } };
+const condTxt = c => ({ eq: `à exactement ${fmt(c.r)} cm ${LIEUX[c.o].n}`, lt: `à moins de ${fmt(c.r)} cm ${LIEUX[c.o].n}`, gt: `à plus de ${fmt(c.r)} cm ${LIEUX[c.o].n}` }[c.t]);
+const tient = (q, c, p, tol) => { const d = dist(p, q[c.o]); return c.t === 'eq' ? Math.abs(d - c.r) <= tol : c.t === 'lt' ? d < c.r : d > c.r; };
+/* un endroit qui convient, bien au milieu de la zone permise */
+function endroit(q) {
+  let best = null, n = 0;
+  for (let x = .6; x <= LX - .6; x += .1) for (let y = 1; y <= LY - .4; y += .1) {
+    const p = { x, y }; let m = 9;
+    for (const c of q.conds) { const d = dist(p, q[c.o]), e = c.t === 'eq' ? .06 - Math.abs(d - c.r) : c.t === 'lt' ? c.r - d : d - c.r; m = Math.min(m, c.t === 'eq' ? e * 50 : e); }
+    m = Math.min(m, dist(p, q.P) - .5, dist(p, q.A) - .5);
+    if (m > 0) { n++; if (!best || m > best.m) best = { x, y, m }; }
+  }
+  return best && (q.conds.some(c => c.t === 'eq') ? best.m > .5 : best.m > .55 && n > 60) ? best : null;
+}
+/* ---------- Cercle du vocabulaire ---------- */
+const pt = (a, r) => ({ x: 160 + r * Math.cos(a * Math.PI / 180), y: 135 - r * Math.sin(a * Math.PI / 180) });
+const MODES = [
+  {
+    id: 'vocab', title: 'Rayon, diamètre ou corde ?', sub: 'Nommer le segment en couleur.', n: 8,
+    gen(k) {
+      const a = ri(0, 35) * 10, ecart = pick([80, 100, 120, 140]), L = shuffle(['A', 'B', 'C', 'D', 'E', 'M', 'N', 'R']);
+      return { a, ecart, L, quoi: k < 3 ? ['rayon', 'diametre', 'corde'][k] : pick(['rayon', 'diametre', 'corde', 'rien', 'corde']), _label: 'segment du cercle' };
+    },
+    noms: { rayon: 'Un rayon', diametre: 'Un diamètre', corde: 'Une corde, mais pas un diamètre', rien: 'Aucun des trois' },
+    render(q, w) {
+      const R0 = 105, X = q.L[0], Y = q.L[1], A = pt(q.a, R0), O = { x: 160, y: 135 }; let B = O, nom = 'O' + X, p2 = '';
+      if (q.quoi === 'diametre') B = pt(q.a + 180, R0); if (q.quoi === 'corde') B = pt(q.a + q.ecart, R0); if (q.quoi === 'rien') B = pt(q.a + 150, 52);
+      const lab = (p, l) => { const d = Math.hypot(p.x - 160, p.y - 135) || 1; return `<text x="${p.x + (p.x - 160) / d * 17}" y="${p.y - 0 + (p.y - 135) / d * 17 + 6}" text-anchor="middle" class="cn">${l}</text><circle cx="${p.x}" cy="${p.y}" r="4" class="pp"/>`; };
+      if (q.quoi !== 'rayon') { nom = X + Y; p2 = lab(B, Y); }
+      const autre = pt(q.a + (q.quoi === 'corde' ? 215 : 75), R0);
+      q.nom = nom;
+      w.innerHTML = `<div class="plotw"><svg viewBox="0 0 320 270" class="voc" role="img" aria-label="Cercle de centre O"><circle cx="160" cy="135" r="${R0}" class="cz"/><path d="M${A.x} ${A.y}L${B.x} ${B.y}" class="sg"/>${lab(A, X)}${p2}${lab(autre, q.L[2])}<circle cx="160" cy="135" r="4" class="pp"/><text x="${160 + (Math.cos(q.a * Math.PI / 180) > 0 ? -13 : 13)}" y="${135 + (Math.sin(q.a * Math.PI / 180) >= 0 ? 20 : -9)}" text-anchor="middle" class="cn">O</text></svg></div><p class="prompt">Le cercle a pour centre O. Que représente le segment ${seg(nom)} ?</p>` + CH('v', ['rayon', 'diametre', 'corde', 'rien'].map(v => ({ v, h: this.noms[v] })), 'long') + CDP('Regarde les deux extrémités du segment. Sont-elles sur le cercle ? Le segment passe-t-il par le centre ?');
+    },
+    pourquoi: q => ({ rayon: `${seg(q.nom)} relie le centre à un point du cercle : c'est un rayon.`, diametre: `${seg(q.nom)} relie deux points du cercle et passe par le centre : c'est un diamètre.`, corde: `${seg(q.nom)} relie deux points du cercle sans passer par le centre : c'est une corde, mais pas un diamètre.`, rien: `Une extrémité de ${seg(q.nom)} n'est pas sur le cercle, et ce n'est pas le centre : ce n'est ni un rayon, ni un diamètre, ni une corde.` }[q.quoi]),
+    check(q) {
+      const c = chosen('v'); if (!c) return { s: 'wait', msg: 'Choisis une réponse.' };
+      if (c === q.quoi) { markCh('v', c, c); return { s: 'ok', msg: this.pourquoi(q) }; }
+      return { s: 'no', msg: { rayon: 'Un rayon part du centre. Est-ce le cas ici ?', diametre: 'Un diamètre passe par le centre et a ses deux extrémités sur le cercle.', corde: q.quoi === 'diametre' ? 'C\'est bien une corde, mais elle est spéciale : par où passe-t-elle ?' : 'Une corde a ses deux extrémités sur le cercle.', rien: 'Regarde bien où sont les deux extrémités du segment.' }[c] };
+    },
+    corr(q) { markCh('v', q.quoi, q.quoi); return this.pourquoi(q); }
+  },
+  {
+    id: 'double', title: 'Du rayon au diamètre', sub: 'Et du diamètre au rayon.', n: 10,
+    gen(k) { const sens = k < 2 ? 'r' : k < 4 ? 'd' : pick(['r', 'd']), x = k < 4 ? ri(2, 12) : pick([ri(3, 40), ri(3, 30) + .5, ri(11, 60) / 10]); const u = pick(['cm', 'm', 'mm']); return { sens, r: x, u, ob: pick(['une roue', 'une assiette', 'un bassin', 'un bouton', 'une table ronde', 'un tambour']), _label: (sens === 'r' ? 'rayon ' + fmt(x) : 'diamètre ' + fmt(R(2 * x))) + ' ' + u }; },
+    render(q, w) { const d = R(2 * q.r); w.innerHTML = `<div class="ctx">Le ${q.sens === 'r' ? 'rayon' : 'diamètre'} d'un cercle mesure <b>${fmt(q.sens === 'r' ? q.r : d)} ${q.u}</b>.</div><p class="prompt">Combien mesure son ${q.sens === 'r' ? 'diamètre' : 'rayon'} ?</p><div class="row">${I('x')}<span class="lab">${q.u}</span></div>` + CDP('Dessine un cercle à main levée. Combien de rayons faut-il mettre bout à bout pour le traverser en passant par le centre ?'); },
+    check(q) { const x = val('x'), b = q.sens === 'r' ? R(2 * q.r) : q.r, f = q.sens === 'r' ? q.r / 2 : 4 * q.r; if (x === null) return { s: 'wait', msg: 'Écris la longueur.' }; return mk('x', near(x, b)) ? { s: 'ok', msg: this.corr(q) } : { s: 'no', msg: near(x, f) ? 'Tu as fait l\'opération inverse. Lequel est le plus long : le rayon ou le diamètre ?' : 'Le diamètre est formé de deux rayons bout à bout.' }; },
+    corr: q => q.sens === 'r' ? `Diamètre = 2 × ${fmt(q.r)} = ${fmt(R(2 * q.r))} ${q.u}.` : `Rayon = ${fmt(R(2 * q.r))} ÷ 2 = ${fmt(q.r)} ${q.u}.`
+  },
+  {
+    id: 'ensemble', title: 'Cercle ou disque ?', sub: 'Reconnaître un ensemble de points.', n: 8,
+    gen(k) { const r = ri(2, 9), t = k < 3 ? ['c', 'd', 'e'][k] : pick(['c', 'd', 'e', 'p']); return { r, t, _label: 'ensemble de points' }; },
+    render(q, w) {
+      const f = { c: `Tous les points situés à ${q.r} cm du point O.`, d: `Tous les points situés à ${q.r} cm ou moins du point O.`, e: `Tous les points situés à plus de ${q.r} cm du point O.`, p: `Tous les points M tels que OM = ${q.r} cm.` }[q.t];
+      const D = k => `<svg viewBox="0 0 110 80" aria-hidden="true"><rect x="1" y="1" width="108" height="78" rx="9" class="${k === 'e' ? 'pl' : 'vi'}"/><circle cx="55" cy="40" r="26" class="${{ c: 'co', d: 'di', e: 'tr' }[k]}"/><circle cx="55" cy="40" r="2.5" class="pp"/></svg>`;
+      w.innerHTML = `<div class="phr">${f}</div><p class="prompt">Quel dessin et quel nom correspondent ?</p>` + CH('v', [{ v: 'c', h: D('c') + `Le cercle de centre O<br>et de rayon ${q.r}&nbsp;cm` }, { v: 'd', h: D('d') + `Le disque de centre O<br>et de rayon ${q.r}&nbsp;cm` }, { v: 'e', h: D('e') + 'L\'extérieur du disque' }], 'des') + CDP('Imagine un point qui respecte la phrase. Peut-il se rapprocher du centre ? Peut-il s\'en éloigner ?');
+    },
+    bon: q => q.t === 'p' ? 'c' : q.t,
+    check(q) { const c = chosen('v'), b = this.bon(q); if (!c) return { s: 'wait', msg: 'Choisis un dessin.' }; if (c === b) { markCh('v', b, c); return { s: 'ok', msg: this.corr(q) }; } return { s: 'no', msg: b === 'c' ? 'La distance est toujours la même. Un point proche du centre convient-il ?' : b === 'd' ? 'Un point très proche du centre convient-il ? Et un point juste au bord ?' : 'Ces points sont-ils plus près ou plus loin que le bord ?' }; },
+    corr(q) { const b = this.bon(q); markCh('v', b, b); return { c: `Toutes les distances au centre sont égales à ${q.r} cm : c'est le cercle.`, d: `Le bord et tout l'intérieur conviennent : c'est le disque.`, e: `Ces points sont plus loin du centre que le bord : c'est l'extérieur du disque.` }[b]; }
+  },
+  {
+    id: 'tresor', title: 'La carte au trésor', sub: 'Poser le drapeau au bon endroit, avec le compas.', n: 6,
+    gen(k) {
+      for (;;) {
+        const P0 = { x: ri(2, 5), y: ri(3, 7) }, A0 = { x: ri(7, 10), y: ri(3, 7) }, q = { P: P0, A: A0, comp: { P: 0, A: 0 }, flag: null };
+        const D = dist(P0, A0); if (D < 3.5) continue;
+        const t = k === 0 ? [['P', 'eq']] : k === 1 ? [['A', 'lt']] : k === 2 ? [['P', 'eq'], ['A', 'eq']] : k === 3 ? [['P', 'lt'], ['A', 'lt']] : pick([[['P', 'lt'], ['A', 'gt']], [['P', 'gt'], ['A', 'lt']], [['P', 'eq'], ['A', 'lt']], [['P', 'eq'], ['A', 'eq']]]);
+        q.conds = t.map(([o, ty]) => ({ o, t: ty, r: ri(2, 7) }));
+        if (k > 1 && !this.utile(q)) continue;
+        const s = endroit(q); if (!s) continue; q.sol = s; q._label = 'trésor ' + q.conds.map(condTxt).join(' et '); return q;
+      }
+    },
+    /* avec deux indices, chacun doit servir : aucun ne contient l'autre */
+    utile(q) { const n = [0, 0]; for (let x = .5; x < LX; x += .5) for (let y = .5; y < LY; y += .5) { const p = { x, y }, a = tient(q, q.conds[0], p, .3), b = tient(q, q.conds[1], p, .3); if (a && !b) n[0]++; if (b && !a) n[1]++; } return n[0] > 3 && n[1] > 3; },
+    dessin(q, fini) {
+      const cs = fini ? q.conds.map(c => cercle(q[c.o], c.r, 'cp ' + c.o)).join('') : ['P', 'A'].map(o => q.comp[o] ? cercle(q[o], q.comp[o], 'cp ' + o) : '').join('');
+      return fond() + cs + PALMIER(q.A) + PHARE(q.P) + (fini && !q.gagne ? FANION(q.sol, '#e0a21b') : '') + (q.flag ? FANION(q.flag) : '') + regle;
+    },
+    render(q, w) {
+      const uniq = q.conds.length === 1;
+      w.innerHTML = `<div class="ctx">Le trésor est <b>${condTxt(q.conds[0])}</b>${uniq ? '' : ' <b>et</b> <b>' + condTxt(q.conds[1]) + '</b>'}.</div>` + carte(this.dessin(q)) + `<div class="compas">${['P', 'A'].map(o => `<div class="cpz ${o}"><span>Compas sur ${o === 'P' ? 'le phare' : 'l\'arbre'}</span><button type="button" data-o="${o}" data-d="-1" aria-label="Refermer le compas">−</button><b id="cp${o}">fermé</b><button type="button" data-o="${o}" data-d="1" aria-label="Ouvrir le compas">+</button></div>`).join('')}</div><p class="note">Ouvre le compas, puis touche la carte pour planter le drapeau.</p>` + CDP('Tous les points situés à une même distance d\'un lieu forment un cercle. Ouvre le compas de cette distance, puis demande-toi : le trésor est-il sur le bord, dedans ou dehors ?');
+      const svg = $('#carte'), maj = () => { svg.innerHTML = this.dessin(q); };
+      const poser = e => { if (S.closed) return; const b = svg.getBoundingClientRect(); q.flag = { x: Math.max(.1, Math.min(LX - .1, (e.clientX - b.left) / b.width * LX)), y: Math.max(.1, Math.min(LY - .1, (e.clientY - b.top) / b.height * LY)) }; maj(); };
+      svg.addEventListener('pointerdown', e => { e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} poser(e); });
+      svg.addEventListener('pointermove', e => { if (e.buttons) poser(e); });
+      w.querySelector('.compas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || S.closed) return; const o = b.dataset.o; q.comp[o] = Math.max(0, Math.min(9, q.comp[o] + +b.dataset.d)); $('#cp' + o).textContent = q.comp[o] ? q.comp[o] + ' cm' : 'fermé'; maj(); });
+    },
+    check(q) {
+      if (!q.flag) return { s: 'wait', msg: 'Touche la carte pour planter ton drapeau.' };
+      const faux = q.conds.filter(c => !tient(q, c, q.flag, .28));
+      if (!faux.length) { q.gagne = true; $('#carte').innerHTML = this.dessin(q, true); return { s: 'ok', msg: 'Le drapeau respecte ' + (q.conds.length === 1 ? 'l\'indice' : 'les deux indices') + '. Trésor trouvé !' }; }
+      const c = faux[0], d = dist(q.flag, q[c.o]);
+      return { s: 'no', msg: (q.conds.length === 2 && faux.length === 1 ? 'Un indice sur deux est respecté. ' : '') + `Ton drapeau est à environ ${fmt(Math.round(d * 10) / 10)} cm ${LIEUX[c.o].n}. Relis l'indice : « ${condTxt(c)} ».` };
+    },
+    corr(q) { $('#carte').innerHTML = this.dessin(q, true); return q.conds.map(c => `<span class="cl">${{ eq: 'Sur le cercle', lt: 'À l\'intérieur du cercle', gt: 'À l\'extérieur du cercle' }[c.t]} de centre ${c.o} et de rayon ${c.r} cm.</span>`).join('') + 'Le drapeau jaune montre un endroit possible.'; }
+  },
+  {
+    id: 'zone', title: 'Décrire la zone', sub: 'Choisir la phrase qui correspond à la zone colorée.', n: 6,
+    gen() {
+      for (;;) {
+        const q = { P: { x: ri(3, 5), y: ri(4, 6) }, A: { x: ri(7, 9), y: ri(4, 6) } }, D = dist(q.P, q.A), rp = ri(2, 5), ra = ri(2, 5);
+        if (rp === ra || D > rp + ra - 1 || D < Math.abs(rp - ra) + 1) continue;
+        q.rp = rp; q.ra = ra; q.v = pick(['ll', 'lg', 'gl']); q._label = 'zone colorée'; return q;
+      }
+    },
+    ph(q, v) { return `À ${v[0] === 'l' ? 'moins' : 'plus'} de ${q.rp} cm du phare et à ${v[1] === 'l' ? 'moins' : 'plus'} de ${q.ra} cm de l'arbre`; },
+    render(q, w) {
+      const C = (o, r) => `<circle cx="${q[o].x * U}" cy="${q[o].y * U}" r="${r * U}"`, W = LX * U, H = LY * U;
+      const m = (id, t, o, r) => `<mask id="${id}"><rect width="${W}" height="${H}" fill="${t === 'l' ? '#000' : '#fff'}"/>${C(o, r)} fill="${t === 'l' ? '#fff' : '#000'}"/></mask>`;
+      w.innerHTML = carte(`<defs>${m('mp', q.v[0], 'P', q.rp)}${m('ma', q.v[1], 'A', q.ra)}</defs>` + fond() + `<g mask="url(#mp)"><g mask="url(#ma)"><rect width="${W}" height="${H}" fill="#d1492e" fill-opacity=".62"/></g></g>${cercle(q.P, q.rp, 'cp P')}${cercle(q.A, q.ra, 'cp A')}` + PALMIER(q.A) + PHARE(q.P) + regle) + '<p class="prompt">Où se trouve la zone rouge ?</p>' + CH('v', shuffle(['ll', 'lg', 'gl', 'gg']).map(v => ({ v, h: this.ph(q, v) })), 'long') + CDP('Occupe-toi d\'un seul cercle à la fois. La zone rouge est-elle dans le cercle du phare ? Et dans celui de l\'arbre ?');
+    },
+    check(q) { const c = chosen('v'); if (!c) return { s: 'wait', msg: 'Choisis une phrase.' }; if (c === q.v) { markCh('v', c, c); return { s: 'ok', msg: this.corr(q) }; } return { s: 'no', msg: c[0] !== q.v[0] ? `Regarde le cercle du phare (rayon ${q.rp} cm). La zone rouge est-elle dedans ou dehors ?` : `Regarde le cercle de l'arbre (rayon ${q.ra} cm). La zone rouge est-elle dedans ou dehors ?` }; },
+    corr(q) { markCh('v', q.v, q.v); return `La zone rouge est ${q.v[0] === 'l' ? 'dans' : 'hors de'} ${q.v[0] === 'l' ? 'le disque' : 'le disque'.replace('le', 'l\'intérieur du')} du phare et ${q.v[1] === 'l' ? 'dans le disque' : 'à l\'extérieur du disque'} de l'arbre.`.replace('hors de l\'intérieur du disque', 'à l\'extérieur du disque'); }
+  }
+];
+buildHome();
+</script>
+</body>
+</html>
