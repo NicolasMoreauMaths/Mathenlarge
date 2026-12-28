@@ -63,7 +63,13 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 - `PARCOURS` (`progres.ts`) dit quels quartiers forment l'histoire de chaque classe. 6e : Place Blanche puis Verrerie. 5e : Place Blanche,
   Moulin, Verrerie. 4e et 3e : les six quartiers d'origine. Changer de classe ne perd rien : un quartier commencé reste sur la maquette.
 - Une manche avec `libre` se joue sans cases (`moteur/libre.ts`, `ui/libre.ts`) : on **pose** des pièges à l'arrivée, ou on **règle** la
-  transformation. Tolérance : `TOL`. Après une erreur sur un piège, le plan est retourné (`retourner`) pour qu'on ne recopie pas la correction.
+  transformation. L'élève construit avec les instruments : règle, équerre, équerre et règle (parallèle), compas, rapporteur.
+  - `moteur/outils.ts` : les traits, leurs croisements, la trousse de chaque défi et `prochaine()`, l'étape suivante d'une construction qui marche.
+    Elle sert au guide (une seule fois par méthode, gardé dans `cite.vus` sous `o-…`), au second indice et aux tests (`tests/outils.test.ts`
+    vérifie que chaque plan se construit vraiment).
+  - `ui/instruments.ts` : les outils en 3D, à l'échelle, et leurs vignettes. Un outil ne trace que s'il s'appuie sur de vrais points.
+  - Tolérance : `TOL_OUTILS`. `oeil: true` : la toute première manche de chaque transformation s'estime à l'œil, avec `TOL`.
+  - Après une erreur sur un piège, le plan est retourné (`retourner`) pour qu'on ne recopie pas la correction.
 - `ensemble: true` : les machines sont soudées, un seul coup pour toutes. Sinon, `objectif.tours` = une machine par coup, dans n'importe quel
   ordre (vérifié par `tests/calme.test.ts`).
 - `boss` : un mini-boss par transformation (`BOSS` dans `regles.ts`), cinq manches qui reprennent ce qui a été vu. `gomme: true` : il efface les

@@ -179,7 +179,7 @@ export class Jeu {
   private async marcher(u: Unite, c: P): Promise<void> { const ev = deplacer(this.e, u.id, c); if (!ev.length) return; this.pas++; this.occupe = true; this.sons.fx("pas"); await this.raconter(ev, this.e); this.occupe = false; if (this.cible !== null && !ciblables(this.e, this.choisi!).some((m) => m.id === this.cible)) this.cible = null; this.autoCibler(); this.maj(); }
   /** Retour d'un cran : prévision, réglage, cible, déplacement, sélection. */
   retour(): void {
-    if (this.occupe || this.continuer || !this.choisi || this.prevoir || this.l.decouverte) return; this.sons.fx("ferme"); this.note = "";
+    if (!this.ouvert || this.occupe || this.continuer || !this.choisi || this.prevoir || this.l.decouverte) return; this.sons.fx("ferme"); this.note = "";
     if (this.prevu !== null) this.prevu = null; else if (this.vers) this.vers = null; else if (this.cible !== null) { this.cible = null; this.lacher(); } else { const u = this.robot!; if (u.depart && annulerPas(this.e, u.id)) { this.monde.poser(u.id, u); } else if (!this.l.calme) this.choisi = null; } this.maj();
   }
   private montrerIndice(): void { if (this.cible === null || !this.actif()) return; this.aide = true; this.sons.fx("ouvre"); this.maj(); $(".indice").scrollIntoView({ block: "nearest" }); }
