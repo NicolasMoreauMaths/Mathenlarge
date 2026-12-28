@@ -64,18 +64,16 @@ var COQUILLE = {
   '</div>',
   '',
   '<details class="bandeau mode" id="modeEmploi">',
-  '  <summary><span aria-hidden="true">🧭</span> Mode d\'emploi — à lire avant de commencer</summary>',
+  '  <summary><span aria-hidden="true">🧭</span> Mode d\'emploi</summary>',
   '  <div class="mode-corps">',
-  '    <div class="mode-item"><b>💾 Ton travail s\'enregistre tout seul</b>Tu peux fermer la page et revenir plus tard, en plusieurs fois. Avec ton code personnel, tu retrouves tout sur n\'importe quel ordinateur. Sans code, ton travail reste sur cet appareil et ce navigateur.</div>',
-  '    <div class="mode-item"><b>🔢 Pour écrire un calcul</b>Touche une case : un clavier de maths apparaît. Pour une fraction, appuie sur <span class="touche">▯/▯</span>, écris le numérateur, puis <span class="touche">Suivant</span>, écris le dénominateur, puis encore <span class="touche">Suivant</span>. Sur un ordinateur, le clavier habituel fonctionne aussi (<span class="touche">/</span> pour une fraction, <span class="touche">*</span> pour ×).</div>',
-  '    <div class="mode-item"><b>✍️ Un calcul = une étape par ligne</b>Le bouton « Recopier la ligne » recopie la ligne précédente : il ne te reste qu\'à modifier ce qui change. La touche <span class="touche">Suivant</span> passe à la ligne d\'après. Le site te prévient si une ligne est incomplète ou si une fraction peut encore être simplifiée, mais il ne te dit pas si ton résultat est juste.</div>',
-  '    <div class="mode-item"><b>📐 Pour construire une figure</b>Choisis le point à placer, puis touche un nœud du quadrillage. Tu peux ensuite le faire glisser pour le déplacer. Les points se relient tout seuls.</div>',
-  '    <div class="mode-item"><b>🧠 C\'est ton travail qui compte</b>Ce devoir sert à voir ce que <em>toi</em> tu sais faire : une erreur expliquée vaut mieux qu\'une réponse recopiée. Le site note le temps passé sur chaque exercice et signale à ton professeur les textes collés depuis une autre page.</div>',
-  '    <div class="mode-item"><b>📨 Pour rendre le devoir</b>Tout en bas : auto-évaluation, puis bouton « Envoyer ». Tu peux envoyer un devoir incomplet. Le corrigé apparaîtra sur cette page après la date limite.</div>',
+  '    <p>🔢 <b>Une fraction :</b> touche <span class="touche">▯/▯</span>, écris le haut, <span class="touche">Suivant</span>, le bas, puis encore <span class="touche">Suivant</span>.</p>',
+  '    <p>✍️ <b>Un calcul :</b> une étape par ligne. « Recopier la ligne » t\'évite de tout réécrire.</p>',
+  '    <p>👀 <b>C\'est ton travail qui compte :</b> ton professeur voit le temps passé et les textes collés. Une erreur expliquée vaut mieux qu\'une réponse recopiée.</p>',
   '  </div>',
   '</details>',
   '',
   '<nav class="suivi" aria-label="Progression">',
+  '  <a class="suivi-retour" href="index.html" aria-label="Retour à Mathenlarge" title="Retour à Mathenlarge">←</a>',
   '  <div class="suivi-barre" aria-hidden="true"><i id="suiviBarre"></i></div>',
   '  <span class="suivi-nb" id="suiviNb"></span>',
   '  <div class="suivi-ex" id="suiviEx"></div>',
@@ -1553,6 +1551,7 @@ var sansCode = false;   /* l'élève a dit qu'il n'a pas son code : on ne le red
 function envoyer() {
   if (envoiEnCours) return;
   $('#envoiSecours').hidden = true;
+  if (!$('#codeLocal').hidden) { message('err', 'Réponds d\'abord à la question « C\'est le tien ? », en haut de la page.'); $('#codeLocal').scrollIntoView({ block: 'center' }); return; }
   if (S.env.length >= CONFIG.ENVOIS_MAX) return;
   if (CODE && !avecCode && !sansCode) { message('', ''); $('#confirme').hidden = true; messageCode('', ''); $('#rappelCode').hidden = false; $('#rappelSaisie').focus(); return; }
   var manque = avecCode ? [] : ['nom', 'prenom', 'classe'].filter(function (k) { return !S.id[k].trim(); });
@@ -1891,15 +1890,35 @@ function ouvrirCode(saisie, pourEnvoyer) {
     messageCode('ko', PB_CODE[e.type] || PB_CODE.reseau);
   }).then(function () { b.disabled = false; });
 }
-/* Un devoir a été commencé sans code sur cet appareil : est-ce celui de cet élève ? */
+/* Un devoir a été commencé sans code sur cet appareil : est-ce celui de cet élève ? Si oui, on réunit les deux : ses réponses
+   vont là où la copie du code est vide (cas de l'élève qui commence en classe et continue chez lui sans connexion). */
 function proposerLocal(deja, vide) {
-  var z = $('#codeLocal'), n = Object.keys(deja.s.r).length, qui = (deja.s.id.prenom + ' ' + deja.s.id.nom).trim();
-  $('#codeLocalTxt').textContent = 'Un devoir commencé sans code est sur cet appareil' + (qui ? ', au nom de ' + qui : '') + ' (' + n + ' réponse' + (n > 1 ? 's' : '') + '). ' + (vide ? 'C\'est le tien ?' : 'Il est gardé à part : ici, tu vois celui de ton code.');
-  $('#codeLocalOui').hidden = !vide; $('#codeLocalNon').textContent = vide ? 'Non, je commence le mien' : 'D\'accord'; z.hidden = false;
-  $('#codeLocalNon').onclick = function () { z.hidden = true; };
-  $('#codeLocalOui').onclick = function () {
-    z.hidden = true; S = remettreEnForme(deja.s); S.id = copieNeuve().id; photo = deja.photo; dejaCommence = true;
+  var z = $('#codeLocal'), txt = $('#codeLocalTxt'), oui = $('#codeLocalOui'), non = $('#codeLocalNon'), L = deja.s;
+  var n = Object.keys(L.r).length, qui = (L.id.prenom + ' ' + L.id.nom).trim();
+  var neuves = DM.QUESTIONS.filter(function (q) { return L.r[q.id] && L.r[q.id] !== S.r[q.id]; });
+  if (!neuves.length) { [CLE, CLE_PHOTO].forEach(oublier); return; }   /* tout est déjà dans la copie du code */
+  txt.textContent = 'Un devoir commencé sans code est sur cet appareil' + (qui ? ', au nom de ' + qui : '') + ' (' + n + ' réponse' + (n > 1 ? 's' : '') + '). C\'est le tien ?';
+  oui.textContent = vide ? 'Oui, je le garde avec mon code' : 'Oui, ajoute mes réponses';
+  non.textContent = vide ? 'Non, je commence le mien' : 'Non'; z.hidden = false;
+  function finir() {
+    z.hidden = true; message('', ''); dejaCommence = true;
     marquer('tout'); marquer('photo'); enregistrer(); [CLE, CLE_PHOTO].forEach(oublier); toutPeindre();
+  }
+  function prendre(q) { S.r[q.id] = L.r[q.id]; if (L.tr.f[q.id]) S.tr.f[q.id] = L.tr.f[q.id]; marquer('r:' + q.id); }
+  non.onclick = function () { z.hidden = true; message('', ''); };
+  oui.onclick = function () {
+    if (vide) { S = remettreEnForme(L); S.id = copieNeuve().id; photo = deja.photo; finir(); return; }
+    var deux = neuves.filter(function (q) { return S.r[q.id]; });
+    neuves.forEach(function (q) { if (!S.r[q.id]) prendre(q); });
+    Object.keys(L.ae).forEach(function (k) { if (!S.ae[k]) S.ae[k] = L.ae[k]; });
+    Object.keys(L.k).forEach(function (k) { if (!S.k[k]) S.k[k] = L.k[k]; });
+    S.tr.a += L.tr.a; Object.keys(L.tr.e).forEach(function (k) { S.tr.e[k] = (S.tr.e[k] || 0) + L.tr.e[k]; });
+    if (!photo) photo = deja.photo;
+    if (!deux.length) { finir(); return; }
+    /* La même question a deux réponses différentes : l'élève choisit */
+    txt.textContent = 'Tu as répondu deux fois, différemment, à : ' + deux.map(function (q) { return 'exercice ' + q.ex + ' question ' + q.num; }).filter(function (x, i, T) { return T.indexOf(x) === i; }).join(', ') + '. Quelles réponses veux-tu garder ?';
+    oui.textContent = 'Celles de cet appareil'; non.textContent = 'Celles d\'avant, avec mon code';
+    non.onclick = finir; oui.onclick = function () { deux.forEach(prendre); finir(); };
   };
 }
 function quitterCode() {
