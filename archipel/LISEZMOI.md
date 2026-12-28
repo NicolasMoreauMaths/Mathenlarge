@@ -46,7 +46,9 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 | les objets faits à la main (machines) | `src/tas.js` |
 | le chargement des modèles | `src/modeles.js` |
 | les déplacements, la caméra (`gene` et `degager` cherchent une place d'où l'on voit tout) | `src/joueur.js` |
-| les menus, le carnet | `src/main.js`, `src/croquis.js` |
+| les menus et leurs réglages, dont la liste des musiques (`MUSIQUES`) | `src/main.js` |
+| le carnet et la calculatrice | `src/carnet.js`, `src/croquis.js` |
+| ce qui bloque le passage : calculé d'après la vraie forme de chaque décor (`volumes`, `durcir`) | `src/modeles.js` |
 | la page et sa mise en forme | `src/page.html`, `src/style.css` |
 
 `index.html`, `jeu.js` et `style.css` (à la racine du dossier) sont fabriqués : ne pas les modifier à la main.
@@ -65,6 +67,7 @@ Les robots jouent dans un vrai navigateur (site servi sur le port 4300) :
 node tests/robot.cjs 4 bureau
 node tests/robot-naif.cjs 4 tel       # suit seulement la flèche
 node tests/robot-chantiers.cjs 3 tel
+node tests/volumes.cjs 4 fin 5          # aucun habitant ni aucun endroit où l'on marche n'est dans un décor (classe, debut ou fin, numéros d'île)
 node tests/cadres.cjs 4 tel fin       # personne ne traverse un décor, la caméra voit ceux qui parlent (debut, milieu ou fin)
 ```
 

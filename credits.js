@@ -129,6 +129,8 @@
                 'Musiques et sons': [
                     ['« Seaside Village »', 'KarateStudios', 'CC0', 'https://opengameart.org/content/seaside-village'],
                     ['« Pirate\'s Orchestra »', 'Dizzy Crow', 'CC0', 'https://opengameart.org/content/pirates-orchestra-208'],
+                    ['« Happy Ukelele Island Surfing Theme » et « vintage hawaii »', 'Tarush Singhal', 'CC0', 'https://opengameart.org/content/happy-ukelele-island-surfing-theme'],
+                    ['« Barque sur le lac » et « Pirates libertaires »', 'Komiku', 'CC0', 'https://opengameart.org/content/barque-sur-le-lac'],
                     ['Bruitages', 'fabriqués par le jeu']
                 ]
             },

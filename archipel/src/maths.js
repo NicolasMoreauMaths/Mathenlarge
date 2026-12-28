@@ -109,18 +109,18 @@ export function problemes(T) {
   return P;
 }
 // ── La calculatrice : une expression → un nombre (null si elle est mal écrite) ──
-export function calcule(texte) {
-  const s = texte.replace(/[\s\u202f]/g, '').replace(/,/g, '.').replace(/[−–]/g, '-').replace(/[×*]/g, '*').replace(/[÷:]/g, '/').replace(/π|pi/g, 'P').replace(/²/g, '^2').replace(/arccos/g, 'C').replace(/arcsin/g, 'S').replace(/arctan/g, 'T').replace(/cos/g, 'c').replace(/sin/g, 's').replace(/tan/g, 't').replace(/√|sqrt/g, 'R');
+export function calcule(texte, rep) {   // rep : le résultat précédent, pour la touche Rép
+  const s = texte.replace(/rép/gi, 'A').replace(/[\s\u202f]/g, '').replace(/,/g, '.').replace(/[−–]/g, '-').replace(/[×*]/g, '*').replace(/[÷:]/g, '/').replace(/π|pi/g, 'P').replace(/²/g, '^2').replace(/arccos/g, 'C').replace(/arcsin/g, 'S').replace(/arctan/g, 'T').replace(/cos/g, 'c').replace(/sin/g, 's').replace(/tan/g, 't').replace(/√|sqrt/g, 'R');
   let p = 0;
   const somme = () => { let v = produit(); while (s[p] == '+' || s[p] == '-') v = s[p++] == '+' ? v + produit() : v - produit(); return v; };
   const produit = () => { let v = signe(); for (; ;) { if (s[p] == '*') { p++; v *= signe(); } else if (s[p] == '/') { p++; v /= signe(); } else return v; } };
   const signe = () => s[p] == '-' ? (p++, -signe()) : s[p] == '+' ? (p++, signe()) : colles();
-  const colles = () => { let v = puissance(); while (p < s.length && /[P(RcstCST]/.test(s[p])) v *= puissance(); return v; };   // 2π, 3(4 + 1) : passe avant ÷, comme sur la calculatrice du collège
+  const colles = () => { let v = puissance(); while (p < s.length && /[P(RcstCSTA]/.test(s[p])) v *= puissance(); return v; };   // 2π, 3(4 + 1) : passe avant ÷, comme sur la calculatrice du collège
   const puissance = () => { let v = atome(); while (s[p] == '^') { p++; v = v ** signe(); } return v; };
   const atome = () => {
     const c = s[p];
     if (c == '(') { p++; const v = somme(); if (s[p] == ')') p++; else if (p < s.length) throw 0; return v; }
-    if (c == 'P') { p++; return Math.PI; }
+    if (c == 'P') { p++; return Math.PI; } if (c == 'A') { if (rep == null) throw 0; p++; return rep; }
     if (/[RcstCST]/.test(c || '')) { p++; const v = atome(); return { R: Math.sqrt, c: x => Math.cos(x * deg), s: x => Math.sin(x * deg), t: x => Math.tan(x * deg), C: x => Math.acos(x) / deg, S: x => Math.asin(x) / deg, T: x => Math.atan(x) / deg }[c](v); }
     const m = /^\d*\.?\d+|^\d+\.?/.exec(s.slice(p)); if (!m) throw 0; p += m[0].length; return parseFloat(m[0]);
   };
