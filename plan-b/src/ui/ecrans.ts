@@ -88,7 +88,7 @@ export class Ecrans {
   private ici(b: HTMLElement): HTMLElement { b.dataset["ici"] = ""; return b; }
   /** Les moments à essayer seuls, par un lien direct. */
   apercu<T extends string>(l: { id: T; robot: string; titre: string; dit: string }[]): Promise<T> {
-    return this.fenetre<T>("apercu", (f) => [h("h2", {}, "Sans quadrillage"), h("p", {}, "Trois moments à essayer. Rien n'est enregistré."), h("div.moments", {}, ...l.map((k) => this.b("moment", () => f(k.id), this.portrait(k.robot), h("b", {}, k.titre), h("small", {}, k.dit))))]);
+    return this.fenetre<T>("apercu", (f) => [h("h2", {}, "Sans quadrillage"), h("p", {}, "Des moments à essayer. Rien n'est enregistré."), h("div.moments", {}, ...l.map((k) => this.b("moment", () => f(k.id), this.portrait(k.robot), h("b", {}, k.titre), h("small", {}, k.dit))))]);
   }
   resultat(nom: string, dit: string, succes: Succes[], gains: [keyof typeof ICONES, string][]): Promise<"encore" | "carte"> {
     return this.fenetre("resultat gagne", (f) => [h("p.genre", {}, nom), h("h2", {}, "Plan réussi"), h("p", {}, dit), gains.length ? h("div.recolte", {}, ...gains.map(([i, t]) => h("span", {}, icone(i), t))) : null, ...this.nouveaux(succes), h("div.boutons", {}, this.b("", () => f("encore"), icone("recommencer"), "Rejouer"), this.ici(this.b("principal", () => f("carte"), "Continuer", icone("suite"))))]);

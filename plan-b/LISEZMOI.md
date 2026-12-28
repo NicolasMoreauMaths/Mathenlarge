@@ -68,6 +68,8 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
     Elle sert au guide (une seule fois par méthode, gardé dans `cite.vus` sous `o-…`), au second indice et aux tests (`tests/outils.test.ts`
     vérifie que chaque plan se construit vraiment).
   - `ui/instruments.ts` : les outils en 3D, à l'échelle, et leurs vignettes. Un outil ne trace que s'il s'appuie sur de vrais points.
+  - La médiatrice se découvre avant de se tracer (`elast`) : une boule tenue par deux élastiques, à rendre égaux à trois endroits. Une seule fois
+    (`o-mediatrice`). Le compas retrouve ensuite ces mêmes points.
   - Tolérance : `TOL_OUTILS`. `oeil: true` : la toute première manche de chaque transformation s'estime à l'œil, avec `TOL`.
   - Après une erreur sur un piège, le plan est retourné (`retourner`) pour qu'on ne recopie pas la correction.
 - `ensemble: true` : les machines sont soudées, un seul coup pour toutes. Sinon, `objectif.tours` = une machine par coup, dans n'importe quel
@@ -75,4 +77,4 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 - `boss` : un mini-boss par transformation (`BOSS` dans `regles.ts`), cinq manches qui reprennent ce qui a été vu. `gomme: true` : il efface les
   cases avant la manche.
 - `modeles/engins.glb` (mini-boss et Pétard) : `atelier/engins.mjs`, d'après l'Ultimate Space Kit de Quaternius (CC0, OpenGameArt).
-- `plan-b/?apercu` : trois moments sans quadrillage à essayer directement (`MOMENTS` dans `jeu.ts`), sans rien enregistrer ni débloquer.
+- `plan-b/?apercu` : un moment sans quadrillage par transformation, à essayer directement (`MOMENTS` dans `jeu.ts`), sans rien enregistrer ni débloquer.
