@@ -1,7 +1,7 @@
 /** Une manche sans quadrillage : poser des pièges à l'arrivée, ou régler la transformation. Le plan est lisse, l'élève construit avec les instruments du cahier. */
 import { type P, moins, p } from "../moteur/geo.ts";
 import { type Defi, type Transfo, ROBOT_DE, dir, dist, expliquerLibre, imageT, indiceLibre, juger, lineaire, monterLibre, piedT, reglageInitial, retourner, surPlaque, rayonDe } from "../moteur/libre.ts";
-import { type Etabli, type Etape, type Outil, type Repere, type Trait, DISQUE, NOMS, aCercle, aDroite, angleDe, donnees, methode, points, prochaine, proche, projete, reproche, tourne, trousse } from "../moteur/outils.ts";
+import { type Etabli, type Etape, type Outil, type Repere, type Trait, DISQUE, LETTRES, NOMS, aCercle, aDroite, angleDe, donnees, methode, points, prochaine, proche, projete, reproche, tourne, trousse } from "../moteur/outils.ts";
 import { type Etat, type Unite, boss, machines } from "../moteur/regles.ts";
 import { $, h, icone, riche } from "./dom.ts";
 import { type Faute, fauteLibre, fauteTrace } from "../moteur/memoire.ts";
@@ -180,7 +180,7 @@ export class Libre {
     }
     this.sons.fx("faux"); this.rate++; m.jouer(m.acteur(bot.id), "no"); this.noter(fauteLibre(d, t, this.pieges), 1); const fautif = bons.indexOf(false), mot = expliquerLibre(d, t, this.pieges); await attendre(500); if (!this.ouvert) return;
     if (await this.riposte(l, g)) { this.message = null; if (this.l.perdu) { $("#jeu").hidden = true; await this.l.perdu(); if (!this.ouvert) return; $("#jeu").hidden = false; } this.etages = ETAGES; this.varier(); await this.monter(false); bandeau("On y retourne"); return; }
-    if (d.m.length > 1) m.marquer([d.m[fautif]!], "cible", VERMILLON); await this.lire(d.geste === "poser" ? this.pieges.length > 1 ? "Un piège est resté vide" : "Le piège est resté vide" : "Elle n'est pas arrivée où il fallait", mot); if (!this.ouvert) return;
+    if (d.m.length > 1) m.marquer([d.m[fautif]!], "cible", VERMILLON); this.fautive = fautif; await this.lire(d.geste === "poser" ? this.pieges.length > 1 ? "Un piège est resté vide" : "Le piège est resté vide" : "Elle n'est pas arrivée où il fallait", mot); this.fautive = -1; if (!this.ouvert) return;
     const garde = this.reglage; if (d.geste === "poser") this.varier(); await this.monter(false); if (d.geste === "regler") { this.reglage = garde; this.touche = 0; this.outil = "main"; this.note = "Tes traits sont encore là. Complète-les, puis corrige."; } else this.note = this.d.oeil ? "Plan A a tout retourné. À toi de le refaire." : "Plan A a tout retourné, et effacé tes traits. Recommence la construction."; this.maj();
   }
   /** Après une erreur, l'arrivée a été montrée : on retourne tout le plan. */
@@ -228,11 +228,17 @@ export class Libre {
   /** Deux petits traits : ces longueurs sont égales. */
   private code(a: P, b: P, c = ENCRE): void { const L = dist(a, b); if (L < .5) return; const u = p((b.x - a.x) / L, (b.y - a.y) / L), n = p(-u.y, u.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; for (const k of [-.06, .06]) this.monde.trace(p(mx + u.x * k + n.x * .15 + u.x * .06, my + u.y * k + n.y * .15 + u.y * .06), p(mx + u.x * k - n.x * .15 - u.x * .06, my + u.y * k - n.y * .15 - u.y * .06), c, .05); }
   private droit(o: P, u: P, v: P): void { const s = .24, a = p(o.x + u.x * s, o.y + u.y * s), b = p(a.x + v.x * s, a.y + v.y * s), c = p(o.x + v.x * s, o.y + v.y * s); this.monde.trace(a, b, ENCRE, .045); this.monde.trace(b, c, ENCRE, .045); }
+  /** Plusieurs machines : A, B, C, et A′, B′, C′ pour leurs trous. « fautive » : celle qui n'est pas arrivée. */
+  private fautive = -1;
+  private lettres(): void {
+    const l = machines(this.e), d = this.d, noms = new Map<number, string>(); if (d.m.length > 1) l.forEach((k, i) => noms.set(k.id, LETTRES[i]!)); const f = noms.size ? l[this.fautive] : undefined; this.monde.lettrer(noms, f ? [f.id] : []);
+    if (d.m.length > 1 && d.geste === "regler" && !d.boss && !this.occupe) d.m.forEach((q, i) => { const c = imageT(d.t, q); this.monde.etiquette(`${LETTRES[i]}′`, p(c.x, c.y - .52), "#0b8f63", .5, .5); });
+  }
   /** La transformation elle-même, puis l'indice, sur la plaque. */
   private dessiner(): void {
     for (const u of machines(this.e)) { const a = this.monde.acteur(u.id); if (a) a.g.visible = !this.lecon?.seule; }
     const m = this.monde, t = this.reglage, d = this.d, k = COULEURS[ROBOT_DE[t.s]], bot = this.robot(); m.effacer(); m.nettoyerTraces(); m.viserBut(d.geste === "regler" && !d.boss ? d.m.map((q) => ({ c: imageT(d.t, q), quoi: "la" as const })) : d.boss ? [{ c: p(boss(this.e)!.x, boss(this.e)!.y), quoi: "abattre" as const }] : []);
-    if (this.occupe) { if (this.message) { this.crayonner(.35); this.construire(); this.figures(); } return; } this.pieges.forEach((q, i) => m.poignee(`p${i}`, q, d.boss ? "ressort" : "piege", "#1aa7ff")); if (d.geste === "regler") { if (t.s !== "fleche") { m.poser(bot.id, t.c); } if (this.outil === "main") this.poignees().forEach((x, i) => { if (x.quoi === "tour" || t.s === "fleche") m.poignee(`tour${i % 2}`, x.c, "boule", k); }); if (this.outil !== "main") for (const n of ["tour0", "tour1"]) m.poignee(n, null); if (this.outil === "main" && t.s !== "fleche" && !(t.s === "tourne")) m.marquer([t.c], "choix", k); }
+    this.lettres(); if (this.occupe) { if (this.message) { this.crayonner(.35); this.construire(); this.figures(); } return; } this.pieges.forEach((q, i) => m.poignee(`p${i}`, q, d.boss ? "ressort" : "piege", "#1aa7ff")); if (d.geste === "regler") { if (t.s !== "fleche") { m.poser(bot.id, t.c); } if (this.outil === "main") this.poignees().forEach((x, i) => { if (x.quoi === "tour" || t.s === "fleche") m.poignee(`tour${i % 2}`, x.c, "boule", k); }); if (this.outil !== "main") for (const n of ["tour0", "tour1"]) m.poignee(n, null); if (this.outil === "main" && t.s !== "fleche" && !(t.s === "tourne")) m.marquer([t.c], "choix", k); }
     if (this.lecon) { this.lecon.dessiner(); return; }
     if (d.figure) { this.polygone(d.m, VERMILLON); if (this.pieges.length > 1) this.polygone(this.pieges, "#1aa7ff"); }
     this.regle(t, k); if (d.oeil) return; if (d.geste === "regler" || !this.pieges.length) for (const q of this.memoire) { m.cercle(q, .07, "#0b8f63", .14); m.cercle(q, .2, "#ffffff", .04); } const ex = this.etape; if (ex?.egaux && (this.montre || this.aide > 1) && !this.debut) for (const q of [ex.de, ex.a]) for (const z of ex.egaux) { m.trace(q, z, "#0b8f63", .05); this.code(q, z, "#0b8f63"); } this.crayonner(); this.ecarts(); if (this.outil && !this.trace) this.reperes(); const q = this.pret2; if (this.debut && q && q !== "zero") { if (q.g === "cercle") m.cercle(q.c, q.r, "#185cff", .035, 0, Math.PI * 2, .6); else { const l = this.bouts(q); if (l) m.trace(l[0], l[1], "#185cff", .035, .6); } if (q.g === "droite" && q.demi) m.etiquette(`${Math.abs(q.angle!)}°`, tourne(q.a, q.b, 0, DISQUE + .85), "#ff3b1f", .5, .62); }

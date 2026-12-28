@@ -290,7 +290,7 @@ export function monterPlan(m: Plan, equipe: Robot[], modules: Etat["modules"] = 
   return e;
 }
 /** La mission telle qu'elle se joue à la manche n (0 : le premier plan). */
-export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, releve, gomme, dits, ...x } = m; void libre; void releve; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; return k; };
+export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, releve, gomme, dits, ...x } = m; void libre; void releve; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; const nb = k.libre?.m.length ?? 0; if (nb > 1) k.but = k.but.replace("l'arrivée de la machine, puis pose le piège", `l'arrivée des ${nb} machines, puis pose les ${nb} pièges`); return k; };
 export const nbManches = (m: Mission): number => 1 + (m.manches?.length ?? 0);
 export function monter(m: Mission, equipe: Robot[], modules: Etat["modules"] = {}, manche = 0): Etat {
   if (m.casse) { const e = monterCasseTete(CASSES.missions[m.casse]!); e.modules = {}; e.reseau = e.reseauMax = 1; return e; }
