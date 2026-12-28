@@ -34,7 +34,7 @@ export function installerGuide(K, TACT) {
   function ouEnEstOn() {
     const m = mission(); if (!E.vu('intro')) return null;
     if (!m) { const L = Object.keys(K.CH).filter(k => !K.fait(k)); if (!L.length) return { id: 'fin', t: "L'île est reconstruite. Tout est à toi !", fort: 1 }; const b = L.map(k => K.placesCh[k]).sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z))[0]; return { id: 'ch', t: `L'équipage est sauvé. Il reste ${L.length} chantier${L.length > 1 ? 's' : ''} pour finir l'île.`, p: [b.x, b.z, b.y], fort: 1 }; }
-    const F = K.FIL[m](), e = F.find(e => !e.ok) || F.at(-1); return { ...e, l: m };
+    if (!E.vu('barriere')) return K.fil0(); const F = K.FIL[m](), t = K.trait?.a, e0 = F.find(e => !e.ok) || F.at(-1), e = e0.mesure && t?.lieu == m && F.find(e => !e.ok && e.mesure?.includes(t.k)) || e0; return { ...e, l: m };
   }
   K.but = () => { const e = ouEnEstOn(); if (!e) return ''; const m = e.l; return m ? (pleine() || e.fort || montree() ? `${K.QUESTIONS[m]} ${e.t}` : K.QUESTIONS[m]) : e.t; };
   K.montreEtape = () => { const e = ouEnEstOn(); if (e) d.montre = (e.l || '') + ':' + e.id; };
@@ -42,7 +42,7 @@ export function installerGuide(K, TACT) {
     if ((J.fige || K.enScene) && etape) return;   // pendant une scène, la consigne ne bouge pas
     const e = ouEnEstOn(); if (!e) { etape = cap = null; return; } const c = (e.l || '') + ':' + e.id; if (c != cle) { cle = c; depuis = 0; if (texte) { const B = $('#but'); B.classList.remove('neuf'); void B.offsetWidth; B.classList.add('neuf'); } } else if (!J.fige) depuis += dt;
     const clair = pleine() || e.fort || montree(); let t = clair ? e.t : K.QUESTIONS[e.l]; etape = e; cap = null; if (e.p) { const [p, via] = route(e.p); if (clair || via || e.p && Math.hypot(e.p[0] - J.x, e.p[1] - J.z) > 20) { cap = p; if (via) t = via; } }
-    const perdu = depuis > 75; if (perdu && !clair && !(cap && t != K.QUESTIONS[e.l])) t += ' <u>Touche ici si tu es perdu.</u>'; $('#but').classList.toggle('clin', perdu); $('#bcorde').classList.toggle('clin', !!(e.corde && clair && cap == e.p)); $('#bcarnet').classList.toggle('clin', !!(e.calcul && faits() < 1 && !E.vu('carnet'))); if (t != texte) { texte = t; $('#but span').innerHTML = K.typo(t); }
+    const perdu = depuis > 75; if (perdu && !clair && !(cap && t != K.QUESTIONS[e.l])) t += ' <u>Touche ici si tu es perdu.</u>'; $('#but').classList.toggle('clin', perdu); $('#bcarnet').classList.toggle('clin', !!(e.calcul && faits() < 1 && !E.vu('carnet'))); if (t != texte) { texte = t; $('#but span').innerHTML = K.typo(t); }
     K.etape = e; K.cap = cap;
   }
   $('#but').onclick = () => { son.jouer('mouette'); depuis = 0; d.montre = cle; K.garder(); suivre(0); saut = 1; const c = cap; if (!c) return; const a0 = CAM.a; let da = Math.atan2(J.x - c[0], J.z - c[1]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); CAM.main = 1.5; K.glisse(.6, t => { CAM.a = a0 + da * t; }); };
