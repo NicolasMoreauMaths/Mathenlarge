@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v387';
+const CACHE_NAME = 'mathenlarge-v388';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -12,6 +12,8 @@ const CACHE_PAGES = 'mathenlarge-pages';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
+  "hors-ligne.html",
+  "transfert.js",
   "polices/google/nunito_fredoka-one-f0cdeaf2.css",
   "retravailler.html",
   "onglets-reviser.js",
@@ -177,11 +179,30 @@ function garder(request, response) {
   return response;
 }
 
-// Hors connexion, pour une ressource jamais ouverte : l'accueil remplace une
-// PAGE introuvable, mais jamais un script, une feuille de style ou une image
+// Le navigateur garde chaque fichier 10 minutes sans rien demander : juste après une mise en ligne, il pouvait
+// afficher une nouvelle page avec un ancien style. Ici, on demande chaque fois au serveur si le fichier a changé
+// (réponse vide s'il est le même). Les styles et scripts sont rendus en « no-cache », sinon l'onglet les ressort
+// de sa mémoire sans repasser par ici. Connexion très lente : pas de vérification, elle coûterait plus d'une seconde par page.
+function tresLent() {
+  const c = self.navigator.connection;
+  return !!c && (/2g/.test(c.effectiveType || '') || c.rtt >= 500);
+}
+function verifie(request, url) {
+  if (url.origin !== self.location.origin || tresLent()) return fetch(request);
+  return fetch(request, { cache: 'no-cache' }).then(response => {
+    if (request.mode === 'navigate' || response.status !== 200 || response.type !== 'basic') return response;
+    garder(request, response);
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-cache');
+    return new Response(response.body, { status: 200, statusText: response.statusText, headers });
+  });
+}
+
+// Hors connexion, pour une ressource jamais ouverte : hors-ligne.html remplace une
+// PAGE introuvable (elle l'explique et liste les pages disponibles), mais jamais un script, une feuille de style ou une image
 // (du HTML servi à leur place provoquerait des erreurs incompréhensibles).
 function secours(request) {
-  return request.mode === 'navigate' ? caches.match('./index.html') : Response.error();
+  return request.mode === 'navigate' ? caches.match('hors-ligne.html').then(r => r || caches.match('./index.html')) : Response.error();
 }
 
 // Fetch : Network First pour .html, .js et .css ; Cache First pour les
@@ -230,9 +251,10 @@ self.addEventListener('fetch', event => {
   if (url.hostname.endsWith('.googleapis.com')) return;
 
   if (isNetworkFirst(url.pathname)) {
-    // Network First : réseau en priorité, cache en fallback
+    // Network First : réseau en priorité, cache en fallback.
+    // Même un fichier gardé par le navigateur est vérifié (voir verifie).
     event.respondWith(
-      fetch(event.request)
+      verifie(event.request, url)
         .then(response => garder(event.request, response))
         .catch(() =>
           caches.match(event.request, { ignoreSearch: true })
