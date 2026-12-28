@@ -1,4 +1,4 @@
-/** La ville entière : six quartiers sur une maquette. Effacé, un quartier n'est plus qu'un plan bleu ; chaque chantier relevé lui rend ses couleurs. */
+/** La ville entière : ses quartiers sur une maquette. Effacé, un quartier n'est plus qu'un plan bleu ; chaque chantier relevé lui rend ses couleurs. */
 import * as T from "three";
 import { type P, p } from "../moteur/geo.ts";
 import type { Foule } from "./foule.ts";
@@ -10,7 +10,9 @@ export interface Teintes { mur: string; detail: string; verre: string; accent: s
 export interface Objet { t: string; x: number; y: number; part?: number }
 export interface PlanQ { ouvert: boolean; fini: boolean; objets: Objet[]; futurs: P[]; foyers: P[] }
 export interface Fourni { geos: Record<string, T.BufferGeometry>; habits(u: P, nom: string): Teintes; anim(d: number, f: (t: number) => void): Promise<void>; foule: Foule; fontaine(): T.Object3D; objet(nom: string, largeur: number): T.Mesh }
-const CENTRES: [number, number][] = [[0, 0], [0, 4.9], [-8.6, 4.9], [8.6, 4.9], [-8.6, -4.9], [0, -4.9], [8.6, -4.9]];
+const CENTRES: [number, number][] = [[0, 0], [0, 4.9], [-8.6, 4.9], [8.6, 4.9], [-8.6, -4.9], [0, -4.9], [8.6, -4.9], [0, 14.7], [-8.6, 14.7]];
+/** En 6e et en 5e, leurs quartiers sont les voisins du premier ; sinon, ils sont derrière, et seulement s'ils ont été commencés. */
+const PLACES = CENTRES.map((c) => [...c] as [number, number]);
 export const DEMI = { x: 13.2, z: 9.1 };
 const BLEU = ["#4f80f2", "#4676ec"], FERME = ["#3059c4", "#2b52ba"], NOMS: Record<string, string> = { garage: "immeuble-h", ecole: "immeuble-d", mairie: "immeuble-e", kiosque: "detail-parasol-b" };
 const HAUT: Record<string, number> = { "tree-large": 1.05, "tree-small": .72, planter: .32, "fence-low": .3, "light-curved": 1, "light-square": .85, "detail-parasol-a": .7, "detail-parasol-b": .7, "water-tower": 1.35, "solar-panel-landscape-group": .4, windmill: 1.9, "chimney-large": 1.5, "detail-tank-large": .6, "construction-cone": .26, "construction-barrier": .2, "shipping-container-a": .62, "shipping-container-b": .62, "shipping-container-c": .62, "immeuble-h": 1, "immeuble-d": 1.1, "immeuble-e": .95, kiosque: .95 };
@@ -21,7 +23,7 @@ interface Quart { g: T.Group; sol: T.InstancedMesh; plans: T.InstancedMesh; bati
 export class Carte {
   groupe = new T.Group(); origine = new T.Vector3(); private f: Fourni; private q: Quart[] = []; private mat = new T.MeshLambertMaterial({ vertexColors: true }); private bateaux: T.Mesh[] = []; private tram: T.Mesh | null = null; private pret = false; bateau = false; ligne = false;
   constructor(f: Fourni) { this.f = f; this.groupe.visible = false; }
-  /** Le socle et les six dallages : construits une seule fois. */
+  /** Le socle et les dallages : construits une seule fois. */
   private batir(): void {
     if (this.pret) return; this.pret = true; const g = this.groupe, blanc = (k: string): T.MeshLambertMaterial => new T.MeshLambertMaterial({ color: k }); const boite = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material, ombre = false): T.Mesh => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.receiveShadow = true; b.castShadow = ombre; g.add(b); return b; };
     const plateau = blanc("#e3e8f2"), bord = blanc("#ffffff"), quai = blanc("#ffffff"); const W = DEMI.x * 2;
@@ -30,7 +32,8 @@ export class Carte {
     const tirets = new T.InstancedMesh(new T.BoxGeometry(1, .012, 1), blanc("#ffffff"), 60), m = new T.Matrix4(); let n = 0; for (const x of [-4.3, 4.3]) for (let z = -8.4; z < 8.8; z += .8) if (Math.abs(z) > 1.2) tirets.setMatrixAt(n++, m.makeScale(.06, 1, .4).setPosition(x, -.09, z)); tirets.count = n; g.add(tirets);
     for (const x of [-4.3, 4.3]) { boite(1.15, .12, 2.5, x, -.03, 0, blanc("#f5f7fb"), true); for (const s of [-.55, .55]) boite(.07, .2, 2.5, x + s, .1, 0, bord, true); boite(.9, .5, .22, x, -.3, 0, plateau); }
     const motif = document.createElement("canvas"); motif.width = motif.height = 96; const c = motif.getContext("2d")!; c.strokeStyle = "#fff"; c.lineWidth = 6; c.setLineDash([13, 9]); c.strokeRect(6, 6, 84, 84); c.lineWidth = 3; c.setLineDash([]); c.globalAlpha = .55; c.beginPath(); c.moveTo(8, 8); c.lineTo(88, 88); c.moveTo(88, 8); c.lineTo(8, 88); c.stroke(); const tx = new T.CanvasTexture(motif); tx.anisotropy = 4;
-    for (let k = 1; k <= 6; k++) {
+    const plus = this.plus = new T.Group(); g.add(plus); for (const [w, h, y, m2] of [[W, .7, -.45, plateau], [W + .3, .5, -.75, bord]] as const) { const b = new T.Mesh(new T.BoxGeometry(w, h, w > W ? 9.9 : 9.7), m2); b.position.set(0, y, 13.9); b.receiveShadow = true; plus.add(b); }
+    for (let k = 1; k <= QUARTIERS.length; k++) {
       const q = new T.Group(); q.position.set(CENTRES[k]![0], 0, CENTRES[k]![1]); g.add(q); const S = SOLS[QUARTIERS[k - 1]!.ciel]!; const b = new T.Mesh(new T.BoxGeometry(7.24, .5, 7.24), blanc("#f7f9fd")); b.position.y = -.29; b.receiveShadow = true; q.add(b); // le liseré clair entre les dalles : le quadrillage du plan
       const sol = new T.InstancedMesh(dalle(S.sorte), new T.MeshStandardMaterial({ color: "#fff", roughness: .85 }), 49); sol.receiveShadow = true; for (let i = 0; i < 49; i++) { const a = Carte.caseDe(i); sol.setMatrixAt(i, m.makeTranslation(a.x, 0, -a.y)); sol.setColorAt(i, new T.Color(FERME[0]!)); } q.add(sol);
       const pl = new T.InstancedMesh(new T.PlaneGeometry(.86, .86).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), 14); pl.count = 0; pl.renderOrder = 1; pl.frustumCulled = false; q.add(pl); this.q[k] = { g: q, sol, plans: pl, bati: null, jet: null, neufs: [], plan: null, vif: [] };
@@ -53,8 +56,11 @@ export class Carte {
   private teinte(n: number, i: number, vif: boolean): T.Color { const a = Carte.caseDe(i), S = SOLS[QUARTIERS[n - 1]!.ciel]!, pair = (a.x + a.y + 20) % 2, l = this.q[n]!.plan!.ouvert ? BLEU : FERME; const c = new T.Color(vif ? S.tons[pair ? 0 : Math.abs(a.x * 3 + a.y * 7) % (S.tons.length - 1) + 1]! : l[pair]!); return vif && S.sorte === "metal" ? c.lerp(new T.Color("#ffffff"), .25) : c; }
   private vives(pl: PlanQ): boolean[] { return Array.from({ length: 49 }, (_, i) => { const a = Carte.caseDe(i); return pl.fini || pl.foyers.some((f) => Math.hypot(f.x - a.x, f.y - a.y) < 1.5); }); }
   /** Au début, un seul bout de ville : le reste est encore une page blanche. 0 : tout se voit. */
-  isoler(n: number): void { this.q.forEach((q, k) => { q.g.visible = !n || k === n; }); }
-  montrer(l: PlanQ[]): void { this.batir(); this.groupe.visible = true; l.forEach((pl, i) => this.dessiner(i + 1, pl)); }
+  isoler(n: number): void { this.q.forEach((q, k) => { q.g.visible = n ? k === n : CENTRES[k]![1] < 10 || this.commences.includes(k); }); }
+  /** Le rang du fond : des quartiers d'une autre année. */
+  private plus: T.Group | null = null; private commences: number[] = []; get fond(): boolean { return this.commences.some((k) => CENTRES[k]![1] > 10); }
+  private ranger(petits: boolean, commences: number[]): void { const l = petits ? [0, 1, 8, 7, 4, 5, 6, 3, 2] : [0, 1, 2, 3, 4, 5, 6, 7, 8]; l.forEach((n, i) => { CENTRES[n] = [...PLACES[i]!]; }); this.commences = commences; CENTRES[0] = [0, this.fond ? 4.7 : 0]; this.q.forEach((q, k) => q.g.position.set(CENTRES[k]![0], 0, CENTRES[k]![1])); this.plus!.visible = this.fond; }
+  montrer(l: PlanQ[], petits = false, commences: number[] = []): void { this.batir(); this.ranger(petits, commences); this.groupe.visible = true; l.forEach((pl, i) => this.dessiner(i + 1, pl)); }
   /** Redessine un quartier. « onde » : la couleur revient en vague depuis cette case. */
   dessiner(n: number, pl: PlanQ, onde: P | null = null): void {
     const q = this.q[n]!; q.plan = pl; for (const m of q.neufs) { q.g.remove(m); m.geometry.dispose(); } q.neufs = []; if (q.bati) { q.g.remove(q.bati); q.bati.geometry.dispose(); q.bati = null; }
@@ -76,7 +82,7 @@ export class Carte {
   centrer(n: number): T.Vector3 { const c = CENTRES[n]!, v = new T.Vector3(c[0], 0, c[1]), d = v.clone().sub(this.origine); this.origine.copy(v); this.groupe.position.copy(v).negate(); this.f.foule.groupe.position.copy(this.groupe.position); return d; }
   point(n: number, a: P, h = 0): T.Vector3 { const c = CENTRES[n]!; return new T.Vector3(c[0] + a.x, h, c[1] - a.y).sub(this.origine); }
   /** Le quartier sous un point du sol, 0 si c'est la rue ou l'eau. */
-  quartierA(v: T.Vector3): number { for (let k = 1; k <= 6; k++) if (Math.abs(v.x + this.origine.x - CENTRES[k]![0]) < 4.2 && Math.abs(v.z + this.origine.z - CENTRES[k]![1]) < 4.2) return k; return 0; }
+  quartierA(v: T.Vector3): number { for (let k = 1; k <= QUARTIERS.length; k++) if (this.q[k]?.g.visible && Math.abs(v.x + this.origine.x - CENTRES[k]![0]) < 4.2 && Math.abs(v.z + this.origine.z - CENTRES[k]![1]) < 4.2) return k; return 0; }
   pion(n: number, x: number, z: number, lieu: string, couleur = "", taille = 1.25, type = ""): ReturnType<Foule["ajouter"]> { return this.f.foule.ajouter(CENTRES[n]![0] + x, CENTRES[n]![1] + z, lieu, couleur, taille, type); }
   relatif(n: number, x: number, z: number): [number, number] { return [x - CENTRES[n]![0], z - CENTRES[n]![1]]; }
   absolu(n: number, x: number, z: number): [number, number] { return [x + CENTRES[n]![0], z + CENTRES[n]![1]]; }

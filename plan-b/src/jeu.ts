@@ -1,16 +1,18 @@
 /** Plan B : démarrage et enchaînement des écrans. */
 import { CASSES, QUARTIERS, type Mission, type Replique, but, enUnTour, mancheDe, mission, monter, monterPlan, nbManches } from "./moteur/missions.ts";
 import { monterCasseTete, type CasseTete } from "./moteur/casse-tete.ts";
-import { type Partie, ancienne, basculer, bilan, briquesGagnees, casseDuJour, cleJour, commencer, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
+import { type Partie, ancienne, defiDuJour, basculer, bilan, briquesGagnees, casseDuJour, cleJour, commencer, connus, gagnee, neuve, nouveauxSucces, plansC, PREMIERE, quartierOuvert, relire, xpDe } from "./moteur/progres.ts";
 import { type Nuit, CIELS_NUIT, etage, gains, monterDunEtage, nouvelleNuit, prendre } from "./moteur/nuit.ts";
-import { type Etat, type Robot, type Unite, copie, dedans, estTrou, sur } from "./moteur/regles.ts";
+import { type Etat, type Robot, type Unite, BOSS, copie, dedans, estTrou, sur } from "./moteur/regles.ts";
 import { p, type P } from "./moteur/geo.ts";
 import { $, h, icone } from "./ui/dom.ts";
 import { Ecrans, type Lieu } from "./ui/ecrans.ts";
 import { Cite } from "./ui/cite.ts";
 import { Monde, attendre } from "./ui/monde.ts";
 import { type Fin, Jeu } from "./ui/partie.ts";
+import { Libre } from "./ui/libre.ts";
 import { Sons } from "./ui/sons.ts";
+import { type Defi, monterLibre } from "./moteur/libre.ts";
 declare const __RES__: string; declare const __ESSAI__: boolean;
 declare global { interface Window { mlXpAteliers?: { crediter(jeu: string, succes: Record<string, number>): number }; mlSonAuLancement?: (f: () => void) => void } }
 const CLE = "planb_partie", R = __RES__;
@@ -19,7 +21,7 @@ let x: Partie = relire(lire()); const sauver = (): void => { try { localStorage.
 const crediter = (): void => { window.mlXpAteliers?.crediter("plan-b", xpDe(x)); };
 
 const monde = new Monde($<HTMLCanvasElement>("#toile")), sons = new Sons(R); sons.regler(x.reglages.musique, x.reglages.effets);
-const MUSIQUE: Record<number, string> = { 1: "matin", 2: "jour", 3: "matin", 4: "jour", 5: "jour", 6: "nuit" };
+const MUSIQUE: Record<number, string> = { 1: "matin", 2: "jour", 3: "matin", 4: "jour", 5: "jour", 6: "nuit", 7: "matin", 8: "jour" };
 let ciel = ""; let lieu: Lieu = { t: "accueil" };
 /** Le décor derrière les menus : la ville à l'heure du quartier, avec une équipe au garage. */
 function decor(c: string): void {
@@ -35,9 +37,11 @@ function aller(l: Lieu): void {
 const ecrans = new Ecrans(x, sons, { aller, partir: (m, eq) => void partir(m, eq), casse: (d) => void coupDuJour(d), nuit: (eq, reprise) => void nuitBlanche(eq, reprise), sauver, ciel: decor, reglages: () => void reglages(), aide: () => void ecrans.aide() }, R);
 const cite = new Cite(monde, sons, x, ecrans, { aller, continuer: (m) => continuer(m), partir: (m, eq) => void partir(m, eq), sauver, aide: () => void ecrans.aide(), reglages: () => void reglages() }, `${R}images/`);
 const jeu = new Jeu(monde, sons, x, `${R}images/`, sauver);
+/** Les manches sans quadrillage ont leur propre moteur. */
+const libre = new Libre(monde, sons, jeu, sauver, (oui) => { x.essais++; if (oui) { x.justes++; x.compte["suite0"] = (x.compte["suite0"] ?? 0) + 1; x.compte["suite"] = Math.max(x.compte["suite"] ?? 0, x.compte["suite0"]); } else x.compte["suite0"] = 0; });
 
 const appliquer = (): void => { sons.regler(x.reglages.musique, x.reglages.effets); const q = x.reglages.image; monde.auto = q === "auto"; monde.regler(q === "fine" ? 2 : q === "legere" ? 0 : Math.min(2, monde.qualite) as 0 | 1 | 2); monde.vitesse = x.reglages.vite ? 1.9 : 1.15; sauver(); };
-async function reglages(): Promise<void> { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); if (jeu.ouvert) return; if (cite.ouverte) cite.maj(); else ecrans.montrer(lieu); }
+async function reglages(): Promise<void> { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); if (jeu.ouvert || libre.ouvert) return; if (cite.ouverte) cite.maj(); else ecrans.montrer(lieu); }
 
 const entree = (): void => { cite.fermer(); ecrans.cacher(); ciel = ""; document.body.dataset["lieu"] = "jeu"; };
 /* ─────────── Les dialogues se jouent dans la scène ─────────── */
@@ -54,9 +58,9 @@ ecrans.scene = {
 let enCours: { nom: string; but: string } = { nom: "", but: "" };
 $("#b-pause").onclick = () => void pause();
 async function pause(): Promise<void> {
-  if (jeu.occupe || !jeu.ouvert) return; for (;;) { const c = await ecrans.pause(enCours.nom, enCours.but, true); if (c === "aide") { await ecrans.aide(); continue; } if (c === "reglages") { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); continue; } if (c === "encore") jeu.recommencer(); if (c === "quitter") jeu.quitter(); return; }
+  const en = libre.ouvert ? libre : jeu; if (en.occupe || !en.ouvert) return; for (;;) { const c = await ecrans.pause(enCours.nom, enCours.but, true); if (c === "aide") { await ecrans.aide(); continue; } if (c === "reglages") { await ecrans.reglages(appliquer, () => { Object.assign(x, neuve()); sauver(); location.reload(); }); continue; } if (c === "encore") en.recommencer(); if (c === "quitter") en.quitter(); return; }
 }
-addEventListener("keydown", (v) => { if (v.key === "Escape" && jeu.ouvert && !jeu.choisi && !document.querySelector("dialog[open]") && $("#dialogue").hidden) { v.preventDefault(); void pause(); } });
+addEventListener("keydown", (v) => { if (v.key === "Escape" && (libre.ouvert || jeu.ouvert && !jeu.choisi) && !document.querySelector("dialog[open]") && $("#dialogue").hidden) { v.preventDefault(); void pause(); } });
 
 /** Pourquoi la mission est perdue, en une phrase. */
 function pourquoi(e: Etat, casse: boolean): string {
@@ -90,24 +94,36 @@ const seul = (m: Mission): boolean => !!m.calme || m.genre === "tuto" || !!m.cas
 /** Lancer une mission depuis la ville : on ne passe par le choix de l'équipe que s'il y a un choix. */
 function continuer(m: Mission): void { if (seul(m)) void partir(m, monterEquipe(m)); else aller({ t: "mission", id: m.id }); }
 async function partir(m: Mission, equipe: Robot[]): Promise<void> {
-  entree(); const Q = QUARTIERS[m.q - 1]!, casse = m.casse ? CASSES.missions[m.casse] : undefined, n = nbManches(m); sons.jouer(m.genre === "colosse" ? "colosse" : MUSIQUE[m.q]!); if (m.id === PREMIERE && !gagnee(x, PREMIERE)) await ouverture(); let recommence = false, planC = false, essais = 0, justes = 0, pertes = 0, fin: Fin | null = null;
+  entree(); const Q = QUARTIERS[m.q - 1]!, casse = m.casse ? CASSES.missions[m.casse] : undefined, n = nbManches(m); sons.jouer(m.genre === "colosse" ? "colosse" : MUSIQUE[m.q]!); if (m.id === PREMIERE && !gagnee(x, PREMIERE)) await ouverture(); let recommence = false, planC = false, essais = 0, justes = 0, pertes = 0, fin: Fin | null = null; const gros = m.boss ? { nom: BOSS[m.boss]!.nom, pris: 0, total: n } : undefined;
   for (let i = 0; i < n; i++) {
-    const k = mancheDe(m, i), etat = monter(m, equipe, x.modules, i); etatScene = etat; const dit = i ? m.manches![i - 1]!.dit : "", parle = i ? (dit ? [[m.id === "m3" && i === 2 ? "miro" : etat.unites.find((u) => u.genre === "robot")!.type as Robot, dit] as [Robot, string]] : []) : m.avant; const pose = parle.length > 0; await preparer(etat, i ? [] : [...m.avant, ...m.apres]); if (pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); await ecrans.parler(parle); }
-    const f = await boucle({ nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, sobre: m.id === PREMIERE, decouverte: k.decouverte ?? !!m.decouverte, perdu: () => ecrans.parler([["plana", RAILLE[rate++ % RAILLE.length]!]]), ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
+    const k = mancheDe(m, i), etat = monter(m, equipe, x.modules, i); etatScene = etat; const M = i ? m.manches![i - 1]! : m, dit = i ? m.manches![i - 1]!.dit : "", parle: Replique[] = (i && k.gomme && M.dits?.[0]?.[0] === "plana" ? M.dits.slice(1) : M.dits) ?? (i ? (dit ? [[m.id === "m3" && i === 2 ? "miro" : etat.unites.find((u) => u.genre === "robot")!.type as Robot, dit] as [Robot, string]] : []) : m.avant); const pose = parle.length > 0; if (i && k.gomme) await effacer(m, i, Q.ciel, equipe); await preparer(etat, i ? parle : [...m.avant, ...m.apres]); if (pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.placer({ h: 0, b: 0, d: 0, g: 0 }); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); await ecrans.parler(parle); }
+    const perdu = (): Promise<void> => ecrans.parler([["plana", RAILLE[rate++ % RAILLE.length]!]]), boss = gros ? { boss: gros } : {};
+    if (k.libre) { if (!pose) { monde.installer(etat, Q.ciel); monde.menu("plan"); monde.cadrer(true); sons.fx("tour"); await monde.apparaitre(); } enCours = { nom: m.nom, but: k.but }; const f = await libre.jouer({ nom: m.nom, but: k.but, ciel: Q.ciel, manche: i, manches: n, defi: k.libre, etat, ...(m.boss ? { type: m.boss } : {}), ...boss, perdu }); if (f.quitte) { aller({ t: "accueil" }); return; } essais += f.etat.essais; justes += f.etat.justes; pertes += f.pertes; fin = f; continue; }
+    const f = await boucle({ ...boss, nom: m.nom, but: casse ? but(m) : k.but, etat, ciel: Q.ciel, musique: "", sorte: m.genre, pose, manche: i, manches: n, plansC: m.genre === "tuto" || m.calme || enUnTour(m) ? 99 : plansC(x), calme: !!m.calme, sobre: m.id === PREMIERE, decouverte: k.decouverte ?? !!m.decouverte, perdu, ...(k.tuto ? { tuto: k.tuto } : {}), ...(casse ? { casse } : {}) });
     if (!f) { aller({ t: "accueil" }); return; } recommence ||= f.recommence; planC ||= f.planC; essais += f.etat.essais; justes += f.etat.justes; pertes += f.pertes; fin = f;
   }
-  const f = fin!, e = { ...f.etat, essais, justes }; etatScene = f.etat; const b = bilan(m, e, recommence, pertes), premiere = !gagnee(x, m.id), avantB = briquesGagnees(x), avantE = x.etoiles[m.id] ?? 0, ouverts = [1, 2, 3, 4, 5, 6].filter((k) => quartierOuvert(x, k)); x.etoiles[m.id] = Math.max(avantE, b.etages); commencer(x); if (planC || recommence && !enUnTour(m) && !m.calme) x.compte["planc"] = 1; const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; if (premiere || m.id !== PREMIERE) await ecrans.parler(m.apres);
+  const f = fin!, e = { ...f.etat, essais, justes }; etatScene = f.etat; const b = bilan(m, e, recommence, pertes), premiere = !gagnee(x, m.id), avantB = briquesGagnees(x), avantE = x.etoiles[m.id] ?? 0, ouverts = QUARTIERS.map((q) => q.n).filter((k) => quartierOuvert(x, k)); x.etoiles[m.id] = Math.max(avantE, b.etages); commencer(x); if (planC || recommence && !enUnTour(m) && !m.calme) x.compte["planc"] = 1; const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; if (premiere || m.id !== PREMIERE) await ecrans.parler(m.apres);
   if (m.id === "5-7" && premiere) await generique(); // la fin de l'histoire, puis la dernière tour sort de terre
   ciel = "ville"; lieu = { t: "accueil" }; document.body.dataset["lieu"] = "accueil"; sons.jouer("menu"); await cite.relever(m, { avant: avantE, etages: b.etages, pourquoi: b.pourquoi, gain: briquesGagnees(x) - avantB, succes: s, ouverts, equipe });
+}
+/** Le mini-boss passe sur le plan d'avant et avale les cases. */
+async function effacer(m: Mission, i: number, ciel: string, equipe: Robot[]): Promise<void> {
+  const e = monter(m, equipe, {}, i - 1); if (e.lisse) return; const b = e.unites.find((u) => u.type in BOSS); e.unites = e.unites.filter((u) => u.genre !== "machine"); e.trous = []; if (b) await preparer(e); monde.installer(e, ciel); monde.menu("plan"); monde.cadrer(true); etatScene = e; const l = m.manches![i - 1]!.dits; if (l?.[0]?.[0] === "plana") await ecrans.parler([l[0]]); sons.fx("bouche"); await monde.gommer(b?.id ?? -1); await attendre(150);
 }
 const monterEquipe = (m: Mission): Robot[] => (m.casse ? CASSES.missions[m.casse]!.robots.map((r) => r[0]) : m.robots ?? []);
 async function generique(): Promise<void> {
   ecrans.cacher(); ciel = ""; decor("matin"); sons.jouer("menu"); const z = $("#ecran"); z.hidden = false; z.className = "generique"; await new Promise<void>((ok) => { z.replaceChildren(h("div", {}, h("p", {}, "La ville est debout, avec sa rue trop large."), h("p", {}, "Plan A dessine maintenant avec le garage B. Il se trompe une fois sur trois. Il dit que c'est instructif."), h("h1", {}, "Fin… du plan B."), h("p", {}, "Il reste des chantiers, des habitants à rendre heureux et la Nuit blanche."), h("button.principal", { type: "button", onclick: () => ok() }, icone("suite"), "Retour en ville"))); }); ecrans.cacher();
 }
 async function coupDuJour(d: Date): Promise<void> {
-  const c = casseDuJour(x, d); if (!c) return; entree(); const e = monterCasseTete(c); etatScene = null; e.reseau = e.reseauMax = 1; const k = cleJour(d); sons.jouer("jour");
+  const z = defiDuJour(x, d); if (z) return defiJour(d, z); const c = casseDuJour(x, d); if (!c) return; entree(); const e = monterCasseTete(c); etatScene = null; e.reseau = e.reseauMax = 1; const k = cleJour(d); sons.jouer("jour");
   const f = await boucle({ nom: "Le coup du jour", but: texteCasse(c), etat: e, ciel: ["matin", "midi", "brume", "soir"][d.getDate() % 4]!, musique: "", sorte: "casse", plansC: 99, casse: c }); if (!f) { aller({ t: "jour" }); return; }
   const avant = briquesGagnees(x), b = bilan({ genre: "casse" } as Mission, f.etat, f.recommence); x.jours[k] = Math.max(x.jours[k] ?? 0, b.etages); const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; const r = await ecrans.resultat("Le coup du jour", b.pourquoi, s, briquesGagnees(x) > avant ? [["brique", `+${briquesGagnees(x) - avant} briques`]] : []); if (r === "encore") return coupDuJour(d); aller({ t: "jour" });
+}
+/** Le coup du jour des 6e et des 5e : une symétrie sans quadrillage. */
+async function defiJour(d: Date, z: Defi): Promise<void> {
+  entree(); const e = monterLibre(z), k = cleJour(d), ciel = ["matin", "verre", "moulin", "midi"][d.getDate() % 4]!, but = z.geste === "poser" ? z.m.length > 1 ? "Pose un piège sur le symétrique de chaque machine." : "Pose le piège sur le symétrique de la machine." : z.t.s === "axe" ? "Trouve l'axe de symétrie." : "Trouve le centre de symétrie."; sons.jouer("jour"); etatScene = null; await preparer(e); monde.installer(e, ciel); monde.menu("plan"); monde.cadrer(true); await monde.apparaitre(); enCours = { nom: "Le coup du jour", but };
+  const f = await libre.jouer({ nom: "Le coup du jour", but, ciel, defi: z, etat: e }); if (f.quitte) { aller({ t: "jour" }); return; }
+  const avant = briquesGagnees(x), n = Math.max(1, 3 - f.pertes); x.jours[k] = Math.max(x.jours[k] ?? 0, n); const s = nouveauxSucces(x); sauver(); crediter(); sons.fx("gagne"); $("#jeu").hidden = true; const r = await ecrans.resultat("Le coup du jour", f.pertes ? "Il a fallu t'y reprendre." : "Du premier coup.", s, briquesGagnees(x) > avant ? [["brique", `+${briquesGagnees(x) - avant} briques`]] : []); if (r === "encore") return defiJour(d, z); aller({ t: "jour" });
 }
 const texteCasse = (c: CasseTete): string => (c.but === "vider" ? "Un seul tour : plus aucune machine debout, et aucun immeuble perdu." : "Un seul tour : aucun immeuble ne doit tomber.") + (c.fige ? " Les robots ne peuvent pas marcher." : "");
 async function nuitBlanche(eq: Robot[], reprise?: Nuit): Promise<void> {
@@ -123,9 +139,9 @@ async function nuitBlanche(eq: Robot[], reprise?: Nuit): Promise<void> {
 // ── Démarrage ──
 $("#b-pause").append(icone("pause")); $("#b-indice").append(icone("indice"), "Indice"); $("#annuler").append(icone("annuler"), h("span", {}, "Retour")); $("#b-indice").setAttribute("title", "Montre la méthode, pas la réponse");
 const reveil = (): void => sons.reveiller(); addEventListener("pointerdown", reveil); addEventListener("keydown", reveil); window.mlSonAuLancement?.(reveil);
-addEventListener("resize", () => jeu.placer());
+addEventListener("resize", () => { jeu.placer(); libre.placer(); });
 void (async () => {
   try { await Promise.all([document.fonts.load("700 20px Unbounded"), document.fonts.load("600 16px Figtree"), monde.charger(R, ["rampant", ...(enVille() ? connus(x).slice(0, 3) : ["miro"])], (p) => { $("#charge i i").style.width = `${Math.round(p * 100)}%`; })]); } catch (e) { $("#charge div").replaceChildren(h("b", {}, "PLAN B"), h("p", {}, "Le jeu n'a pas pu se charger. Vérifie ta connexion, puis recharge la page."), h("button.principal", { type: "button", onclick: () => location.reload() }, "Recharger")); console.error(e); return; }
   monde.auto = x.reglages.image === "auto"; monde.regler(x.reglages.image === "legere" ? 0 : x.reglages.image === "fine" ? 2 : (navigator.hardwareConcurrency ?? 4) <= 4 && matchMedia("(pointer:coarse)").matches ? 1 : 2); nouveauxSucces(x); sauver(); crediter(); aller({ t: "accueil" }); $("#charge").classList.add("parti"); setTimeout(() => $("#charge").remove(), 600); void attendre(1200).then(() => monde.completer());
 })();
-if (__ESSAI__) void Promise.all([import("./moteur/robot-joueur.ts"), import("./moteur/ville.ts")]).then(([bot, ville]) => Object.assign(window, { __jeu: { voir(m: Mission, i: number) { cite.fermer(); entree(); const k = mancheDe(m, i), etat = monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i); void jeu.jouer({ nom: m.nom, but: but(k), etat, ciel: QUARTIERS[m.q - 1]!.ciel, musique: "", sorte: m.genre, manche: i, manches: nbManches(m), plansC: m.calme || m.genre === "tuto" ? 99 : 1, calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) }); }, bot, ville, monde, jeu, sons, ecrans, cite, aller, partir, get x() { return x; }, sauver, mission, basculer, generique } }));
+if (__ESSAI__) void Promise.all([import("./moteur/robot-joueur.ts"), import("./moteur/ville.ts")]).then(([bot, ville]) => Object.assign(window, { __jeu: { voir(m: Mission, i: number) { cite.fermer(); entree(); const k = mancheDe(m, i), etat = monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i), boss = m.boss ? { boss: { nom: BOSS[m.boss]!.nom, pris: i, total: nbManches(m) } } : {}; if (k.libre) { void preparer(etat).then(() => { monde.installer(etat, QUARTIERS[m.q - 1]!.ciel); monde.menu("plan"); monde.cadrer(true); void libre.jouer({ nom: m.nom, but: k.but, ciel: QUARTIERS[m.q - 1]!.ciel, manche: i, manches: nbManches(m), defi: k.libre!, etat, ...(m.boss ? { type: m.boss } : {}), ...boss }); }); return; } void preparer(etat).then(() => jeu.jouer({ ...boss, nom: m.nom, but: but(k), etat, ciel: QUARTIERS[m.q - 1]!.ciel, musique: "", sorte: m.genre, manche: i, manches: nbManches(m), plansC: m.calme || m.genre === "tuto" ? 99 : 1, calme: !!m.calme, decouverte: k.decouverte ?? !!m.decouverte, ...(k.tuto ? { tuto: k.tuto } : {}) })); }, libre, bot, ville, monde, jeu, sons, ecrans, cite, aller, partir, get x() { return x; }, sauver, mission, basculer, generique } }));

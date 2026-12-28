@@ -12,6 +12,8 @@ export const SOLS: Record<string, Sol> = {
   brume: { sorte: "beton", tons: ["#dfe5ed", "#d3dbe5", "#d9e0e9"], bord: "#f0b429", socle: "#6b7a90", eau: "#5f83a6", quai: "#8a97a8", objets: [], habits: [uni("#d2663a")], densite: 0, obstacle: "shipping-container-c" },
   soir: { sorte: "terre", tons: ["#ffe9d2", "#fbdcc0", "#f7e2cb"], bord: "#e8894f", socle: "#a8563a", objets: [["construction-cone", .36], ["construction-barrier", .4]], habits: [uni("#ff7a2e", "#ffffff")], densite: 5, obstacle: "water-tower" },
   nuit: { sorte: "metal", tons: ["#6a74c4", "#5d67b6", "#636dbd"], bord: "#ffc21a", socle: "#1f2560", objets: [], habits: [uni("#5a63b8")], densite: 0, obstacle: "solar-panel-landscape-group" },
+  verre: { sorte: "metal", tons: ["#eef6fb", "#dfeaf6", "#f3e8f4"], bord: "#7fc9dc", socle: "#8f8fc4", eau: "#a8e0ec", quai: "#d3dcf0", objets: [], habits: [uni("#7fd3df", "#ffb3c4")], densite: 0, obstacle: "immeuble-h" },
+  moulin: { sorte: "terre", tons: ["#fbe7b0", "#f3d993", "#f7e0a2"], bord: "#c98d55", socle: "#8a6a3a", objets: [["tree-small", .7], ["fence-low", .3], ["planter", .4]], habits: [uni("#c98d55")], densite: 6, obstacle: "water-tower" },
 };
 /** Une plaque aux coins ronds, posée sous la surface de jeu. */
 function plaque(w: number, d: number, x = 0, z = 0, k = .07, haut = 0): T.BufferGeometry {

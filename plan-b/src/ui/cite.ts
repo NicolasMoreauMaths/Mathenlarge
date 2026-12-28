@@ -4,7 +4,7 @@ import { ROLES } from "../moteur/ville.ts";
 import { type P, cle, egal, p } from "../moteur/geo.ts";
 import { APPEL, GAZETTE } from "../moteur/gazette.ts";
 import { CASSES, MISSIONS, type Mission, QUARTIERS, but, monterPlan } from "../moteur/missions.ts";
-import { type Nouveaute, type Partie, type Succes, aDecouvrir, acquis, arrives, avantDe, bonheur, briques, casseDuJour, casser, cleJour, connus, decouvrir, demandes, enQuete, etages, exploration, gagnee, gens, heureux, nouveauxSucces, ouverte, quartierFini, quartierOuvert, releves, sansToit, suivante } from "../moteur/progres.ts";
+import { type Nouveaute, type Partie, type Succes, aDecouvrir, acquis, arrives, avantDe, bonheur, briques, casseDuJour, casser, cleJour, connus, decouvrir, defiDuJour, demandes, enQuete, etages, exploration, gagnee, gens, heureux, nouveauxSucces, ouverte, petits, quartierFini, quartierOuvert, quartiersDe, releves, sansToit, suivante } from "../moteur/progres.ts";
 import { type Batiment, type Habitant, type Modele, type Quete, type Site, type Ville, type Voeu, CATALOGUE, ENVIES, RANGS, SITES, convient, corriger, corrigerQuete, enonce, enonceQuete, libre, lieuxDe, occupe, population, queteDe, rang, repere, siteDe, voeuDe } from "../moteur/ville.ts";
 import type { Etat, Robot } from "../moteur/regles.ts";
 import { $, h, icone, riche } from "./dom.ts";
@@ -36,6 +36,7 @@ const va = (q: Habitant, v: "a" | "arrive" | "cherche"): string => (q.id !== "ju
 /** Celui par qui une nouveauté arrive. */
 const demande0 = (x: Partie): Habitant | null => (sansToit(x)[0] ?? enQuete(x)[0]) || null;
 
+const TOUS = QUARTIERS.map((q) => q.n);
 export class Cite {
   ouverte = false; private mode: Mode = "carte"; private q = 1; private qui: Habitant | null = null; private site: Site | null = null; private choix: P | null = null; private modele: Modele | null = null; private e: Etat; private occupe = false; private mots: { t: string; ton: "" | "ok" | "non" } | null = null; private visites = new Map<string, Pion>(); private merci = false; private poses = new Map<string, { a: P; m: T.Mesh }>(); private neuf: { m: Mission; r: Retour } | null = null; private caches = new Set<number>(); /** Au retour d'une mission, les habitants passent en premier ; après eux, l'histoire. */ private auxGens = true; private pose1 = false;
   private m: Monde; private s: Sons; private x: Partie; private ec: Ecrans; private a: Portes; private images: string;
@@ -68,7 +69,7 @@ export class Cite {
   }
   private refaire(onde: P | null = null, sauf: { m: string; avant: number } | null = null): void { this.m.carte.dessiner(this.q, this.planQ(this.q, sauf), onde); }
   private installer(sauf: { m: string; avant: number } | null = null): void {
-    this.ouverte = true; this.poses.clear(); document.body.removeAttribute("data-nuit"); this.m.installerVille(new Date().getHours() >= 18 ? "soir" : "matin", [1, 2, 3, 4, 5, 6].map((n) => this.planQ(n, sauf))); this.m.carte.bateau = this.ouvert(2); this.m.carte.ligne = gagnee(this.x, "1-8"); this.peupler();
+    this.ouverte = true; this.poses.clear(); document.body.removeAttribute("data-nuit"); this.m.installerVille(new Date().getHours() >= 18 ? "soir" : "matin", TOUS.map((n) => this.planQ(n, sauf)), petits(this.x), TOUS.filter((n) => quartierOuvert(this.x, n) && SITES.some((s) => s.q === n && etages(this.x, s.m) > 0))); this.m.carte.bateau = [2, 7, 8].some((n) => this.ouvert(n)); this.m.carte.ligne = gagnee(this.x, "1-8") || quartierFini(this.x, 7); this.peupler();
   }
   /** On revient toujours dans le quartier où on en était, jamais devant toute la ville. */
   ouvrir(n = this.q): void { this.caches.clear(); this.q = this.sait("carte") ? n : 1; this.installer(); this.qui = null; this.site = null; this.mots = null; this.neuf = null; this.mode = "quartier"; this.maj(); this.vue(true); void this.rang(); }
@@ -83,7 +84,7 @@ export class Cite {
   /** Les gens se promènent le long des cases, chacun dans son quartier. */
   private peupler(): void {
     const f = this.m.foule, c = this.m.carte, x = this.x, bord = 3.5; f.vider(); this.visites.clear(); f.choisir = (q) => { const n = Number(q.lieu); if (!n) return null; const [a, b] = c.relatif(n, q.x, q.z), l = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([i, j]) => [a + i, b + j] as const).filter(([i, j]) => Math.abs(i) <= bord && Math.abs(j) <= bord); const k = l[Math.floor(Math.random() * l.length)]!; return [c.absolu(n, k[0], k[1])]; };
-    for (let n = 1; n <= 6; n++) { if (!this.ouvert(n)) continue; const g = population(x.cite.v[n - 1]!) + SITES.filter((s) => s.q === n).reduce((t, s) => t + s.gens * etages(x, s.m), 0), k = Math.min(30, 1 + Math.round(g * .6)); for (let i = 0; i < k; i++) c.pion(n, Math.floor(Math.random() * 8) - 3.5, Math.floor(Math.random() * 8) - 3.5, String(n)); }
+    for (const n of TOUS) { if (!this.ouvert(n)) continue; const g = population(x.cite.v[n - 1]!) + SITES.filter((s) => s.q === n).reduce((t, s) => t + s.gens * etages(x, s.m), 0), k = Math.min(30, 1 + Math.round(g * .6)); for (let i = 0; i < k; i++) c.pion(n, Math.floor(Math.random() * 8) - 3.5, Math.floor(Math.random() * 8) - 3.5, String(n)); }
     const v = aDecouvrir(x) === "habitants" ? demande0(x) : null; for (const q of v ? [v] : demandes(x).toit) if (this.ouvert(q.q)) this.accueillir(q);
   }
   private accueillir(q: Habitant): Pion { const i = [...this.visites.keys()].filter((k) => arrives(this.x).find((h) => h.id === k)?.q === q.q).length, pi = this.m.carte.pion(q.q, [0, -2, 2, -.5][i % 4]!, i % 4 === 3 ? 1.5 : 3.55, `v-${q.id}`, q.couleur, 1.9, ROLES[q.id]); this.visites.set(q.id, pi); return pi; }
@@ -91,7 +92,7 @@ export class Cite {
   /* ─────────── Se déplacer ─────────── */
   private aller(mode: Mode, n = this.q): void { this.nettoyer(); this.mode = mode; this.q = n; this.mots = null; this.choix = null; this.maj(); }
   private nettoyer(): void { this.m.nettoyerTraces(); this.m.effacer(); this.m.survoler(null); this.m.graduer(false); for (const k of this.poses.values()) this.m.carte.oter(this.q, k.m); this.poses.clear(); }
-  visiter(n: number): void { if (!this.ouvert(n)) { this.s.fx("refus"); const av = QUARTIERS[this.x.classe === "3e" && n === 3 ? 5 : this.x.classe === "3e" && n === 5 ? 1 : n - 2]!; this.ec.toast(`${QUARTIERS[n - 1]!.nom} est encore effacé. Libère d'abord : ${av.nom}.`, "verrou"); return; } this.s.fx("ouvre"); this.aller("quartier", n); this.vue(); }
+  visiter(n: number): void { if (!this.ouvert(n)) { this.s.fx("refus"); const l = quartiersDe(this.x), i = l.indexOf(n); this.ec.toast(i > 0 ? `${QUARTIERS[n - 1]!.nom} est encore effacé. Libère d'abord : ${QUARTIERS[l[i - 1]! - 1]!.nom}.` : `${QUARTIERS[n - 1]!.nom} attendra la ${n === 8 ? "5e" : "4e"} : il te faudra d'autres robots.`, "verrou"); return; } this.s.fx("ouvre"); this.aller("quartier", n); this.vue(); }
   private sortir(): void { this.s.fx("ferme"); this.aller("carte"); this.m.vueVille(0); }
   private retour(): void { if (this.mode === "quartier") { this.sortir(); return; } this.s.fx("ferme"); this.qui = null; this.site = null; this.modele = null; this.merci = false; this.pose1 = false; this.aller("quartier"); this.vue(); }
   private viserSite(s: Site): void { if (this.q !== s.q || this.mode === "carte") { this.nettoyer(); this.q = s.q; this.m.vueVille(s.q); } this.site = s; this.mode = "site"; this.mots = null; this.s.fx("ouvre"); this.maj(); this.m.regarde(p(s.x, s.y), 15, .68, .12, .5); }
@@ -110,8 +111,8 @@ export class Cite {
   private entete(...g: (HTMLElement | null)[]): HTMLElement { return h("header.tete-ville", {}, ...g, ...this.compteurs(), h("div.fin", {}, this.b("rond.avec.b-menu", () => this.menu(), icone("menu"), h("span", {}, "Menu")))); }
   /** Le menu ne contient que ce que l'élève a déjà rencontré. */
   private menu(): void {
-    const x = this.x, d = new Date(), l: Parameters<Ecrans["menu"]>[0] = []; if (this.sait("garage")) l.push({ i: "garage", nom: "Garage", sous: "Équiper les robots", clic: () => this.a.aller({ t: "garage" }) }); if (this.sait("jour") && casseDuJour(x, d)) l.push({ i: "calendrier", nom: "Coup du jour", sous: x.jours[cleJour(d)] ? "Réussi aujourd'hui" : "À faire aujourd'hui", clic: () => this.a.aller({ t: "jour" }) });
-    if (this.sait("nuit")) l.push({ i: "lune", nom: "Nuit blanche", sous: x.nuit.record ? `Record : ${x.nuit.record}` : "Tenir le plus longtemps possible", clic: () => this.a.aller({ t: "nuit" }) }); if (x.succes.length) l.push({ i: "trophee", nom: "Succès", sous: `${x.succes.length} obtenu${x.succes.length > 1 ? "s" : ""}`, clic: () => this.a.aller({ t: "succes" }) }); void this.ec.menu([...l, { i: "aide", nom: "Aide", sous: "Règles et leçons", clic: () => this.a.aide() }, { i: "reglages", nom: "Réglages", sous: "Son, image, classe", clic: () => this.a.reglages() }]);
+    const x = this.x, d = new Date(), l: Parameters<Ecrans["menu"]>[0] = []; if (this.sait("garage")) l.push({ i: "garage", nom: "Garage", sous: "Équiper les robots", clic: () => this.a.aller({ t: "garage" }) }); if (this.sait("jour") && (casseDuJour(x, d) || defiDuJour(x, d))) l.push({ i: "calendrier", nom: "Coup du jour", sous: x.jours[cleJour(d)] ? "Réussi aujourd'hui" : "À faire aujourd'hui", clic: () => this.a.aller({ t: "jour" }) });
+    if (this.sait("nuit") && !petits(this.x)) l.push({ i: "lune", nom: "Nuit blanche", sous: x.nuit.record ? `Record : ${x.nuit.record}` : "Tenir le plus longtemps possible", clic: () => this.a.aller({ t: "nuit" }) }); if (x.succes.length) l.push({ i: "trophee", nom: "Succès", sous: `${x.succes.length} obtenu${x.succes.length > 1 ? "s" : ""}`, clic: () => this.a.aller({ t: "succes" }) }); void this.ec.menu([...l, { i: "aide", nom: "Aide", sous: "Règles et leçons", clic: () => this.a.aide() }, { i: "reglages", nom: "Réglages", sous: "Son, image, classe", clic: () => this.a.reglages() }]);
   }
   private jouer(m: Mission): void { this.a.continuer(m); }
   /** La carte de quête : qui parle, ce qu'il propose, et un seul gros bouton. */
@@ -142,9 +143,9 @@ export class Cite {
     return this.quetes({ qui: miro, titre: "Tout est relevé", t: "Le quartier est à toi. Construis ce que tu veux.", i: "brique", bouton: "Construire", clic: () => this.batirIci(n) });
   }
   private vueCarte(): (HTMLElement | null)[] {
-    const x = this.x, s = suivante(x), vus = [1, 2, 3, 4, 5, 6].filter((n) => this.ouvert(n)), d = demandes(x);
+    const x = this.x, s = suivante(x), vus = TOUS.filter((n) => this.ouvert(n)), d = demandes(x);
     for (const n of vus) { const Q = QUARTIERS[n - 1]!, tot = SITES.filter((k) => k.q === n).length, f = releves(x, n), dem = [...d.toit, ...d.projet].filter((q) => q.q === n).length, b = h(`button.pancarte${s?.q === n ? ".ici" : ""}`, { type: "button", onclick: () => this.entrer(n) }, h("span", {}, h("b", {}, Q.nom), h("i.barre", { "aria-label": `${f} bâtiments sur ${tot}` }, h("i", { style: `width:${f / tot * 100}%` }))), dem ? h("em", { "aria-label": `${S(dem, "demande")}` }, String(dem)) : null); $("#reperes").append(b); this.m.suivre(b, () => this.m.carte.point(n, innerWidth < innerHeight ? p(3.9, 0) : p(0, -3.9), .1)); }
-    const va = s?.q ?? this.q, Q = QUARTIERS[va - 1]!; if (this.occupe) return [this.entete()]; return [this.entete(h("h1", {}, "Ta ville")), this.quetes({ qui: this.ec.portrait(connus(x).at(-1) ?? "miro"), neuf: this.sait("carte") ? undefined : "Nouveau : toute la ville", titre: Q.nom, t: this.sait("carte") ? "C'est là que l'histoire continue." : `Il y a **six quartiers** à relever. Le premier est à nous. Le chemin est libre vers le suivant : ${Q.nom.replace(/^L/, "l")}.`, i: "suite", bouton: "Y aller", clic: () => this.entrer(va) })];
+    const va = s?.q ?? this.q, Q = QUARTIERS[va - 1]!; if (this.occupe) return [this.entete()]; return [this.entete(h("h1", {}, "Ta ville")), this.quetes({ qui: this.ec.portrait(connus(x).at(-1) ?? "miro"), neuf: this.sait("carte") ? undefined : "Nouveau : toute la ville", titre: Q.nom, t: this.sait("carte") ? "C'est là que l'histoire continue." : `Il y a ${petits(x) ? "d'autres quartiers" : "**six quartiers**"} à relever. Le premier est à nous. Le chemin est libre vers le suivant : ${Q.nom.replace(/^L/, "l")}.`, i: "suite", bouton: "Y aller", clic: () => this.entrer(va) })];
   }
   private entrer(n: number): void { if (!this.sait("carte")) this.apprend("carte"); this.visiter(n); }
   private epingle(classe: string, ou: () => T.Vector3 | null, nom: string, clic: () => void, ...c: Parameters<typeof h>[2][]): void { const b = this.b(`repere${classe}`, clic, ...c); b.setAttribute("aria-label", nom); b.title = nom; $("#reperes").append(b); this.m.suivre(b, ou); }
@@ -157,7 +158,7 @@ export class Cite {
     if (s?.q === n) site(siteDe(s.id), ".histoire", "jouer"); if (!libre) { const t = this.auxGens ? demandes(x).toit[0] : undefined; if (t && t.q === n) gens1(t); return [this.entete(haut, titre), this.prochain()]; }
     for (const m of exploration(x, n).slice(0, 2)) site(siteDe(m.id), ".libre", "brique"); if (quartierFini(x, n)) for (const k of SITES.filter((i) => i.q === n)) { const e = etages(x, k.m); if (e && e < 3) this.epingle(".reste", () => c.point(n, k, 1.1), `${Maj(k.nom)} : il manque ${S(3 - e, "étage")}`, () => this.viserSite(k), `${e}/3`); }
     const g = demandes(x); for (const q of [...g.toit, ...g.projet].filter((k) => k.q === n).slice(0, 1)) gens1(q);
-    const lieu = (id: string, i: Ico, nom: string, clic: () => void, neuf = false): void => { const l = lieuxDe(this.v).find((k) => k.id === id); if (l) this.epingle(`.lieu-p${neuf ? ".neuf" : ""}`, () => c.point(n, l, 1.15), nom, clic, icone(i), h("span", {}, nom)); }; if (this.sait("garage")) lieu("garage", "garage", "Garage", () => this.a.aller({ t: "garage" })); if (this.sait("jour") && casseDuJour(x, d)) lieu("kiosque", "calendrier", "Coup du jour", () => this.a.aller({ t: "jour" }), !x.jours[cleJour(d)]); if (this.sait("nuit")) lieu("horloge", "lune", "Nuit blanche", () => this.a.aller({ t: "nuit" }));
+    const lieu = (id: string, i: Ico, nom: string, clic: () => void, neuf = false): void => { const l = lieuxDe(this.v).find((k) => k.id === id); if (l) this.epingle(`.lieu-p${neuf ? ".neuf" : ""}`, () => c.point(n, l, 1.15), nom, clic, icone(i), h("span", {}, nom)); }; if (this.sait("garage")) lieu("garage", "garage", "Garage", () => this.a.aller({ t: "garage" })); if (this.sait("jour") && (casseDuJour(x, d) || defiDuJour(x, d))) lieu("kiosque", "calendrier", "Coup du jour", () => this.a.aller({ t: "jour" }), !x.jours[cleJour(d)]); if (this.sait("nuit") && !petits(this.x)) lieu("horloge", "lune", "Nuit blanche", () => this.a.aller({ t: "nuit" }));
     return [this.entete(haut, titre), this.prochain()];
   }
   private haut(titre: string): HTMLElement { return h("header.tete-ville", {}, this.b("rond.avec", () => this.retour(), icone("retour"), h("span", {}, "Retour")), h("h1", {}, titre)); }
@@ -171,7 +172,7 @@ export class Cite {
 
   /* ─────────── Au retour d'une mission : le bâtiment sort de terre ─────────── */
   async relever(m: Mission, r: Retour): Promise<void> {
-    const s = siteDe(m.id), c = this.m.carte, plus = r.etages > r.avant; this.caches = new Set([1, 2, 3, 4, 5, 6].filter((n) => quartierOuvert(this.x, n) && !r.ouverts.includes(n))); this.q = s.q; this.site = s; this.neuf = { m, r }; this.auxGens = true; this.mode = "nouvelle"; this.qui = null; this.mots = null; const sauf = plus ? { m: m.id, avant: r.avant } : null; this.installer(sauf); this.occupe = true; $("#ecran").replaceChildren(); $("#ecran").hidden = true; this.m.placer({ h: 0, b: 0, d: 0, g: 0 }); this.m.vueVille(s.q, false, true); this.m.regarde(p(s.x, s.y), 13, .55, .25, .5); this.m.cadrer(true);
+    const s = siteDe(m.id), c = this.m.carte, plus = r.etages > r.avant; this.caches = new Set(TOUS.filter((n) => quartierOuvert(this.x, n) && !r.ouverts.includes(n))); this.q = s.q; this.site = s; this.neuf = { m, r }; this.auxGens = true; this.mode = "nouvelle"; this.qui = null; this.mots = null; const sauf = plus ? { m: m.id, avant: r.avant } : null; this.installer(sauf); this.occupe = true; $("#ecran").replaceChildren(); $("#ecran").hidden = true; this.m.placer({ h: 0, b: 0, d: 0, g: 0 }); this.m.vueVille(s.q, false, true); this.m.regarde(p(s.x, s.y), 13, .55, .25, .5); this.m.cadrer(true);
     if (plus) { await attendre(350); const o = { t: s.t, x: s.x, y: s.y, part: PART[r.etages]! }, b = c.poser(s.q, o); this.s.fx("tour"); this.m.poussiere(p(s.x, s.y), "#e9dfd0", 16); await c.pousser(b, .8); this.s.fx("effondre", 1.6); this.refaire(p(s.x, s.y)); this.m.crier(p(s.x, s.y), `+${s.gens * (r.etages - r.avant)}`, "#0b8f63"); if (quartierFini(this.x, s.q) && !r.avant) this.m.confettis(90); for (let i = 0; i < Math.min(4, s.gens * r.etages); i++) c.pion(s.q, s.x + .5, -s.y + .5, String(s.q)); await attendre(500); }
     this.occupe = false; this.maj(); void this.rang();
   }
@@ -182,7 +183,7 @@ export class Cite {
   }
   private async suite(): Promise<void> {
     for (const q of demandes(this.x).toit) this.retenir(`v-${q.id}`); this.neuf = null; this.site = null; const l = [...this.caches]; this.caches.clear(); this.peupler(); if (!l.length) { this.aller("quartier"); this.vue(); return; }
-    this.occupe = true; this.aller("carte"); this.m.vueVille(0); await attendre(900); for (const n of l) { this.m.carte.dessiner(n, this.planQ(n), p(0, 0)); this.s.fx("elan"); } await attendre(700); this.m.carte.bateau = this.ouvert(2); this.m.carte.ligne = gagnee(this.x, "1-8"); this.peupler(); this.occupe = false; this.maj();
+    this.occupe = true; this.aller("carte"); this.m.vueVille(0); await attendre(900); for (const n of l) { this.m.carte.dessiner(n, this.planQ(n), p(0, 0)); this.s.fx("elan"); } await attendre(700); this.m.carte.bateau = [2, 7, 8].some((n) => this.ouvert(n)); this.m.carte.ligne = gagnee(this.x, "1-8") || quartierFini(this.x, 7); this.peupler(); this.occupe = false; this.maj();
   }
 
   /* ─────────── Les habitants : une adresse, puis un projet ─────────── */

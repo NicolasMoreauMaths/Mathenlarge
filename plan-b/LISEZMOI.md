@@ -1,13 +1,13 @@
 # Plan B
 
-Atelier 4e et 3e : un jeu de tactique au tour par tour sur un plan repéré.
+Atelier de la 6e à la 3e : un jeu de tactique au tour par tour sur un plan repéré.
 Les robots n'ont pas d'armes : ils **transforment** les machines (et leurs attaques), ou les touchent à distance.
 
 | Robot | Notion | Classe |
 | --- | --- | --- |
-| Miro | symétrie axiale | 4e |
+| Miro | symétrie axiale | 6e |
 | Vecto | translation | 4e |
-| Pivo | rotation (90° dans les deux sens, 180°) | 4e |
+| Pivo | symétrie centrale en 5e, puis rotation (90° dans les deux sens, 180°) | 5e |
 | Compa | théorème de Pythagore (√ d'une somme de carrés) | 4e |
 | Zoom | homothétie de rapport 2 ou ½ (puis négatif, avec un module) | 3e |
 | Rayo | fonction affine y = ax + b | 3e |
@@ -22,7 +22,7 @@ troisième, il s'effondre et la manche est à refaire. Les étages perdus manque
 (un robot rejoue) ; une fausse vide la jauge, et le robot explique l'erreur.
 
 **La ville** (`src/ui/carte.ts` la dessine, `src/ui/cite.ts` la fait jouer, `src/moteur/ville.ts` et `gazette.ts` portent les
-règles) est l'accueil. Au début, on n'en voit qu'un bout ; les six quartiers n'apparaissent qu'une fois la place libérée. Chaque mission relève un bâtiment ; les
+règles) est l'accueil. Au début, on n'en voit qu'un bout ; les autres quartiers n'apparaissent qu'une fois la place libérée. Chaque mission relève un bâtiment ; les
 missions de l'histoire ont un ordre imposé, les autres se choisissent en touchant un chantier. Les habitants arrivent,
 demandent une maison puis un projet (deux petites situations de géométrie) : une erreur coûte des briques et se voit.
 
@@ -57,3 +57,15 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 - `atelier/` : préparation des modèles 3D (non publiée).
 
 `index.html` est construit : ne pas le modifier à la main. La partie est gardée sous la clé `planb_partie`.
+
+## Classes, plans sans quadrillage, mini-boss
+
+- `PARCOURS` (`progres.ts`) dit quels quartiers forment l'histoire de chaque classe. 6e : Place Blanche puis Verrerie. 5e : Place Blanche,
+  Moulin, Verrerie. 4e et 3e : les six quartiers d'origine. Changer de classe ne perd rien : un quartier commencé reste sur la maquette.
+- Une manche avec `libre` se joue sans cases (`moteur/libre.ts`, `ui/libre.ts`) : on **pose** des pièges à l'arrivée, ou on **règle** la
+  transformation. Tolérance : `TOL`. Après une erreur sur un piège, le plan est retourné (`retourner`) pour qu'on ne recopie pas la correction.
+- `ensemble: true` : les machines sont soudées, un seul coup pour toutes. Sinon, `objectif.tours` = une machine par coup, dans n'importe quel
+  ordre (vérifié par `tests/calme.test.ts`).
+- `boss` : un mini-boss par transformation (`BOSS` dans `regles.ts`), cinq manches qui reprennent ce qui a été vu. `gomme: true` : il efface les
+  cases avant la manche.
+- `modeles/engins.glb` (mini-boss et Pétard) : `atelier/engins.mjs`, d'après l'Ultimate Space Kit de Quaternius (CC0, OpenGameArt).
