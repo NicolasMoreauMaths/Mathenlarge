@@ -17,3 +17,7 @@ import { chantiers } from '../src/maths.js';
 test('les chantiers : réponses positives, atteignables, erreurs prévues distinctes', () => {
   for (const niv of [4, 3]) for (let g = 1; g <= 600; g++) { const T = tirer(niv, g), C = chantiers(T, g); assert.equal(Object.keys(C).length, 8); for (const k in C) { const c = C[k]; assert.ok(c.rep > 0 && c.juste(c.rep) && c.juste(arr(c.rep, 1)), k); for (const [v, m] of c.pieges) { assert.ok(m && isFinite(v), k + v); assert.ok(!c.juste(v), k + ' ' + v); } assert.ok(!/undefined|NaN/.test(JSON.stringify([c.dit, c.red, c.piste])), k); if (['trampoline', 'lance', 'kiosque', 'feux', 'alpagas'].includes(k)) assert.ok(Math.abs(c.rep - arr(c.rep, 1)) < 1e-9, k + c.rep); } }
 });
+import { jumeau } from '../src/maths.js';
+test('les jumeaux : autres nombres, énoncé complet, réponse différente de la vraie', () => {
+  for (const niv of [4, 3]) for (let g = 1; g <= 25; g++) { const T = tirer(niv, g), P = problemes(T), C = chantiers(T, g); for (const l of [...Object.keys(P), ...Object.keys(C)]) for (let e = 0; e < 6; e++) { const J = jumeau(l, niv, T, e), vrai = l == 'lift' ? T.x : (P[l] || C[l]).rep; assert.ok(J.t && J.u && J.red.length, l); assert.ok(!/undefined|NaN/.test(JSON.stringify([J.t, J.red])), l + J.t); assert.ok(J.juste(J.rep) && J.juste(arr(J.rep, 2)), l); assert.ok(Math.abs(J.rep - vrai) > .04 * vrai, l + ' ' + J.rep + ' ' + vrai); if (P[l] && l != 'lift') assert.ok(!P[l].juste(J.rep), l + ' : le jumeau donne la vraie réponse'); } }
+});

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'; 
 import { habiller, images, OMBRE, OMBREF, PEINT, PEINTC, FEUIL, FEUILC } from './rendu.js';
 const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), FICHIERS = {}; export { PEINT, PEINTC }; let image; export const OBJETS = {};
-const VOL = {}; const RECU = {}; export const apporter = n => VOL[n] ||= charge(n).then(F => FICHIERS[n] = ['objets', 'nature', 'village'].includes(n) ? deballe(F) : F, e => { delete VOL[n]; throw e; });
+export { clone, palette }; const VOL = {}; const RECU = {}; export const apporter = n => VOL[n] ||= charge(n).then(F => FICHIERS[n] = ['objets', 'nature', 'village'].includes(n) ? deballe(F) : F, e => { delete VOL[n]; throw e; });
 const charge = async n => { for (let k = 0; ; k++) try { return await L.loadAsync(`modeles/${n}.glb`, e => { RECU[n] = e.loaded; }); } catch (e) { if (k > 1) throw e; await new Promise(r => setTimeout(r, 700)); } };
 // La palette : 32 × 32 cases. couleurs : { 'x,y': 0xrrggbb } pour habiller autrement
 function palette(couleurs = {}) {
