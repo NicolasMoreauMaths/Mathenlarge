@@ -72,7 +72,7 @@ export function indice(robot: Action["robot"], reglage: { axe?: string; angle?: 
   switch (robot) {
     case "vecto": return "La flèche bleue est mon trajet. Repars de la machine et recopie la même flèche : même direction, même sens, même longueur.";
     case "miro": return reglage.axe ? "Le trait en pointillé va de la machine à l'axe, à angle droit. Prolonge-le d'autant de l'autre côté." : "Choisis un axe. Il passera par moi.";
-    case "pivo": return reglage.angle === 180 ? "Un demi-tour : l'image est à l'opposé de la machine, à la même distance de moi." : "Le L en pointillé va de moi à la machine. Fais tourner ce L d'un quart de tour, en gardant son coin attaché à moi.";
+    case "pivo": return !reglage.angle ? "Choisis d'abord un angle. La machine tournera autour de moi, sans s'approcher ni s'éloigner." : reglage.angle === 180 ? "Un demi-tour : l'image est à l'opposé de la machine, à la même distance de moi." : "Le L en pointillé va de moi à la machine. Fais tourner ce L d'un quart de tour, en gardant son coin attaché à moi.";
     case "zoom": return reglage.k ? "L'image est sur la ligne en pointillé. Compte l'écart horizontal et l'écart vertical entre la machine et moi, puis multiplie les deux par le rapport." : "Choisis un rapport : plus grand que 1, ça éloigne ; plus petit que 1, ça rapproche.";
     case "compa": return "Voilà le triangle rectangle. Compte les cases de ses deux petits côtés. Le carré de l'hypoténuse est la somme de leurs carrés.";
     case "rayo": return "D'abord b : le point vert, là où la droite coupe l'axe vertical. Puis a : de ce point, on avance de 1 vers la droite, et on compte de combien on monte (a positif) ou on descend (a négatif).";
