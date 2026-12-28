@@ -88,7 +88,7 @@
     '@media(max-width:600px){.mi-bar{padding:.55rem .6rem;}.mi-t{width:100%;}.mi-chip{min-height:2.55rem;min-width:3.1rem;font-size:.92rem;}.mi-panel{padding:.7rem .75rem;}.mi-more{width:100%;justify-content:center;min-height:2.6rem;}}',
     '@media print{.mi{display:none!important;}}',
     'html.mel-print .mi{display:none!important;}',
-    '.mi-goto{display:inline;margin-left:.4em;font-size:.8em;font-weight:600;color:var(--mi-goto-c,inherit);opacity:.75;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
+    '.mi-goto{display:inline;margin-left:.4em;font-size:.8em;font-weight:600;color:var(--mi-goto-c,inherit);opacity:.92;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
     '.mi-goto:hover{opacity:1;}',
     '.mi-goto:focus-visible{opacity:1;outline:2px solid currentColor;outline-offset:2px;border-radius:3px;}',
     '.mi-goto[hidden],.mi-goto--off{display:none!important;}',
