@@ -105,7 +105,7 @@ async function partir(m: Mission, equipe: Robot[]): Promise<void> {
 /** La première fois en ville : à quoi servent les briques, qui sont ces gens. Une seule explication à la fois. */
 async function accueillir(): Promise<void> {
   const vu = (k: string): boolean => { if (x.ville.vus.includes(k)) return true; x.ville.vus.push(k); sauver(); return false; };
-  if (!vu("ville")) { await ecrans.mot("Ta ville", "Plan A a presque tout effacé. À toi de la **reconstruire**. Chaque mission rapporte des **briques** : commence par une petite maison.", "brique"); cite.maj(); return; }
+  if (!vu("ville")) { await ecrans.mot("Ta ville", "Plan A a presque tout effacé. À toi de la **reconstruire**. Chaque mission rapporte des **briques**. Commence par une maison.", "brique"); if (cite.ouverte) cite.premiereMaison(); return; }
   if (enAttente(x).length && !vu("habitants")) { await ecrans.mot("Quelqu'un arrive !", "Touche le **point d'exclamation** : cette personne cherche une adresse bien précise. Trouve-la du premier coup, et gagne une **étoile**.", "gens"); cite.maj(); }
 }
 const monterEquipe = (m: Mission): Robot[] => (m.casse ? CASSES.missions[m.casse]!.robots.map((r) => r[0]) : m.robots ?? []);
