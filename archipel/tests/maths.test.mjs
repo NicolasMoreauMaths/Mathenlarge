@@ -22,3 +22,8 @@ import { jumeau } from '../src/maths.js';
 test('les jumeaux : autres nombres, énoncé complet, réponse différente de la vraie', () => {
   for (const niv of [4, 3]) for (let g = 1; g <= 25; g++) { const T = tirer(niv, g), P = problemes(T), C = chantiers(T, g); for (const l of [...Object.keys(P), ...Object.keys(C)]) for (let e = 0; e < 6; e++) { const J = jumeau(l, niv, T, e), vrai = l == 'lift' ? T.x : (P[l] || C[l]).rep; assert.ok(J.t && J.u && J.red.length, l); assert.ok(!/undefined|NaN/.test(JSON.stringify([J.t, J.red])), l + J.t); assert.ok(J.juste(J.rep) && J.juste(arr(J.rep, 2)), l); assert.ok(Math.abs(J.rep - vrai) > .04 * vrai, l + ' ' + J.rep + ' ' + vrai); if (P[l] && l != 'lift') assert.ok(!P[l].juste(J.rep), l + ' : le jumeau donne la vraie réponse'); } }
 });
+test("rien n'est mal écrit dans les textes", () => {
+  const FAUX = [[/\d\.\d/, 'point décimal'], [/(?<![\d,])\d{4,}/, 'milliers collés'], [/undefined|NaN|Infinity|\[object/, 'valeur vide'], [/\*/, 'signe ×'], [/ -\d|\(-\d/, 'signe moins']];
+  const lit = (o, c) => { if (typeof o == 'string') { const t = o.replace(/<[^>]+>/g, '|'); for (const [r, n] of FAUX) assert.ok(!r.test(t), `${n}, ${c} : ${t}`); assert.equal((o.match(/<b>/g) || []).length, (o.match(/<\/b>/g) || []).length, c + ' : gras mal fermé'); } else if (o && typeof o == 'object') for (const k in o) lit(o[k], c + '.' + k); };
+  for (const n of [4, 3]) for (let g = 1; g <= 200; g++) { const T = tirer(n, g); lit(problemes(T), n + 'e'); lit(chantiers(T, g), n + 'e chantier'); }
+});

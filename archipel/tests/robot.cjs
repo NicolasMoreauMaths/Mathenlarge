@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const [, , niv = '4', app = 'bureau'
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const cx = await b.newContext(tel ? { viewport: { width: 393, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1100, height: 620 } }); const p = await cx.newPage(); const T0 = Date.now();
   p.on('pageerror', e => { pb++; console.log('ERREUR', e.stack.slice(0, 500)); }); p.on('console', m => /error/.test(m.type()) && !/GL Driver/.test(m.text()) && (pb++, console.log('console', m.text().slice(0, 200))));
-  await p.addInitScript(([n, g]) => { window.__auto = 1; window.__saute = 6; if (!localStorage.getItem('archipel-ile')) localStorage.setItem('archipel-ile', JSON.stringify({ v: 2, n, p: { [n]: { graine: g } } })); }, [+niv, +graine]);
+  await p.addInitScript(require('./ecrit.cjs')); await p.addInitScript(([n, g]) => { window.__auto = 1; window.__saute = 6; if (!localStorage.getItem('archipel-ile')) localStorage.setItem('archipel-ile', JSON.stringify({ v: 2, n, p: { [n]: { graine: g } } })); }, [+niv, +graine]);
   await p.goto(URLJ); await p.click(`.cl button[data-n="${niv}"]`); await p.waitForFunction(() => !document.querySelector('#jouer').disabled, null, { timeout: 60000 }); await p.click('#jouer'); await p.waitForFunction(() => window.__ile?.K.pret, null, { timeout: 40000 });
   await p.evaluate(() => { __ile.ratio = .3; __ile.K.vite = 5; __ile.K.auto = 1; });
   const { ev, libre, mesure, figure, pave, balance } = require('./aide.cjs')(p), cap = async n => OUT && p.screenshot({ path: `${OUT}/r-${niv}${tel ? "t" : ""}-${n}.png` });
