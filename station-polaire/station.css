@@ -98,25 +98,35 @@ h3{font-size:1.15rem;font-weight:700;margin:1rem 0 .2rem;}
 
 /* ══════════ FICHE 1 : LA MÉTÉO SUIT LES RÉSULTATS ══════════ */
 .f1 .jalons a.ok{background:#2f7fd0;}.f1 .jalons a.ok.neg{background:#d23a52;}
-.partage{display:grid;grid-template-columns:46fr 54fr;}
-.station{position:sticky;top:var(--barre);height:calc(100vh - var(--barre));z-index:5;color:#fff;}
+body.f1{background:var(--teinte,var(--fond));}
+.accueil{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:stretch;}
+.accueil header{align-self:center;order:-1;padding:2rem 2.4rem 2rem clamp(20px,4vw,64px);}.accueil .intro{margin:0;}.accueil .sous{color:#33435f;}
+.station{position:relative;min-height:clamp(330px,58vh,560px);color:#fff;border-bottom-left-radius:28px;overflow:hidden;}
+.partage{position:relative;z-index:1;display:grid;grid-template-columns:150px minmax(0,1fr);}
+.meteo,.meteo>*{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;}
+.meteo{z-index:0;}
+.meteo .chaleur{background:radial-gradient(circle at 100% 0,rgba(255,190,90,.6),rgba(255,214,130,.3) 38%,transparent 70%);opacity:var(--chaleur,0);}
+.meteo .gel{background:url(givre.webp) 0 100%/min(46vw,430px) no-repeat;opacity:var(--gel,0);}
+.meteo .gel::after{content:'';position:absolute;inset:0;background:inherit;transform:scaleX(-1);}
 .vue{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#17305f,#5d83bb 62%,#8fb0d8);}
 .vue>*,.vue picture img{position:absolute;inset:0;width:100%;height:100%;}
-.vue picture img{object-fit:cover;object-position:38% 100%;}
+.vue picture img{object-fit:cover;object-position:30% 100%;}
 .vue .jour{background:linear-gradient(#2f8fe0,#9fd6fb 60%,#e2f4ff);opacity:var(--doux);}
 .vue .doux{opacity:var(--doux);}
 .vue .soleil{inset:34% 19% auto auto;width:86px;height:86px;border-radius:50%;background:#fff3b8;box-shadow:0 0 0 16px rgba(255,243,184,.35),0 0 90px 40px rgba(255,240,170,.6);opacity:var(--soleil);transform:translateY(calc((1 - var(--soleil))*190px));}
 .vue .voile{background:linear-gradient(#8fa6c6,rgba(170,190,215,.35));opacity:var(--voile);}
 .vue .givre{box-shadow:inset 0 0 90px 45px #eaf4ff;opacity:calc((var(--neige) - .6)*2.2);}
-.bulletin{position:absolute;left:clamp(20px,3vw,44px);bottom:26px;right:80px;background:rgba(16,32,64,.9);border-radius:12px;padding:.75rem 1.1rem;font-weight:600;line-height:1.35;}
+.bulletin{position:absolute;left:20px;top:18px;max-width:calc(100% - 48px);background:rgba(16,32,64,.9);border-radius:12px;padding:.75rem 1.1rem;font-weight:600;line-height:1.35;}
 .bulletin b{display:block;font-size:1.9rem;font-weight:800;line-height:1.15;}
-#thermo{position:absolute;right:-47px;top:18px;width:94px;height:calc(100% - 40px);filter:drop-shadow(0 4px 10px rgba(30,60,110,.25));}
-#thermo text{font:700 15px 'Bricolage Grotesque',sans-serif;fill:var(--encre);}#thermo .zero{font-size:19px;font-weight:800;}
-.f1 main{padding:44px clamp(18px,3.4vw,54px) 90px calc(60px + 2.4vw);}
+.thermo{position:sticky;top:calc(var(--barre) + 16px);height:calc(100vh - var(--barre) - 32px);max-height:700px;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding-left:24px;}
+.thermo .degres{background:var(--encre);color:#fff;border-radius:9px;padding:.2rem .7rem;font-size:1.25rem;font-weight:800;white-space:nowrap;}
+.thermo svg{flex:1;min-height:0;filter:drop-shadow(0 4px 10px rgba(30,60,110,.25));}.thermo .couche{display:none;}
+.thermo text{font:700 15px 'Bricolage Grotesque',sans-serif;fill:var(--encre);}.thermo .zero{font-size:19px;font-weight:800;}
+.f1 main{padding:34px 24px 90px;}
 @media(min-width:861px){
   /* la barre « Précédente / Suite » (navigation-fiches.js) reste sous les exercices, pas sur le décor */
-  .f1 .mel-suite-zone{margin-left:calc(46vw + 48px);margin-right:72px;}.f2 .mel-suite-zone{margin-left:calc(100vw - 96px - min(52vw,720px));margin-right:72px;}
-  .f1 main{padding-right:84px;}.f2 main{margin-right:84px;}.f4 main{margin-right:88px;}}
+  .f2 .mel-suite-zone{margin-left:calc(100vw - 96px - min(52vw,720px));margin-right:72px;}
+  .f1 main{padding-right:150px;}.f2 main{margin-right:84px;}.f4 main{margin-right:88px;}}
 .f1 main>*{max-width:760px;margin-inline:auto;}
 .congere{position:absolute;left:-8px;bottom:calc(100% - 25px);width:calc(100% + 16px);height:46px;fill:#fff;filter:drop-shadow(0 3px 2px rgba(60,95,150,.28));transform-origin:50% 60%;transform:scaleY(var(--neige));opacity:min(1,calc(var(--neige)*6));pointer-events:none;}
 
@@ -219,15 +229,19 @@ body.nuit .journee{opacity:0;}   /* le jour s'efface devant la nuit, toujours de
   .correction{padding:.8rem;}
   .ln-note{display:block;margin:0;}
   .mult-box{grid-template-columns:1fr;}
-  .f1,.f2{--bandeau:min(32vh,260px);}
-  html:has(.f1),html:has(.f2){--bandeau:min(32vh,260px);}
-  .partage{display:block;}
-  .station{height:var(--bandeau);z-index:8;}
+  .f2{--bandeau:min(32vh,260px);}
+  html:has(.f2){--bandeau:min(32vh,260px);}
+  html:has(.f1:not(.sans-visuels)){--bandeau:50px;}
+  .accueil,.partage{display:block;}
+  .accueil header{padding:22px 14px 20px;}
+  .station{min-height:0;height:min(34vh,280px);border-radius:0;}
   .vue picture img{object-position:30% 100%;}
   .vue .soleil{width:48px;height:48px;inset:16% 30% auto auto;}.vue .givre{box-shadow:inset 0 0 40px 18px #eaf4ff;}
-  .bulletin{left:14px;bottom:10px;right:88px;padding:.35rem .75rem;font-size:.9rem;}.bulletin b{font-size:1.2rem;}
-  #thermo{width:66px;right:8px;top:8px;height:calc(100% - 16px);}
-  .f1 main{padding:26px 14px 60px;}
+  .bulletin{left:10px;top:10px;bottom:auto;max-width:calc(100% - 20px);padding:.3rem .7rem;font-size:.9rem;}.bulletin b{font-size:1.2rem;}
+  .thermo{top:var(--barre);height:50px;max-height:none;z-index:8;flex-direction:row;gap:.5rem;padding:0 8px;background:#fff;box-shadow:0 3px 10px rgba(30,60,110,.22);}
+  .thermo .degres{flex:none;min-width:4.1rem;text-align:center;font-size:1.02rem;padding:.25rem .3rem;}
+  .thermo svg{filter:none;height:44px;}.thermo .debout{display:none;}.thermo .couche{display:block;}.thermo text{font-size:12px;}.thermo .zero{font-size:14px;}
+  .f1 main{padding:22px 14px 60px;}
   #ciel{position:sticky;inset:auto;top:var(--barre);height:var(--bandeau);z-index:8;}
   #ciel img{object-position:78% 100%;}
   #ciel #roue{left:26%;top:92%;}#roue i{--rayon:22vh;width:54px;height:54px;margin:-27px;}
@@ -245,16 +259,17 @@ body.nuit .journee{opacity:0;}   /* le jour s'efface devant la nuit, toujours de
   #altitude{top:calc(66vh + 12px);z-index:0;margin-left:150px;font-size:1.05rem;height:2rem;line-height:2rem;margin-bottom:-2rem;}
   .f4 .tete{margin-bottom:9rem;}
 }
-@media(min-width:560px) and (max-width:860px){#ciel img{object-position:50% 40%;}#ciel #roue{left:9%;}.bulletin{right:auto;min-width:300px;}}
+@media(min-width:560px) and (max-width:860px){#ciel img{object-position:50% 40%;}#ciel #roue{left:9%;}}
 /* « Masquer les visuels » (fiche-theme.js) : les exercices occupent toute la page */
-.sans-visuels .partage,.sans-visuels .micro{display:block;}
+.sans-visuels .accueil,.sans-visuels .partage,.sans-visuels .micro{display:block;}
+body.sans-visuels.f1{background:var(--fond);}.sans-visuels .accueil header{max-width:800px;margin:0 auto;padding:30px 14px 0;}
 body.sans-visuels:is(.f1,.f2,.f4) main{width:auto;max-width:800px;margin:0 auto;padding:30px 14px 80px;}
 .sans-visuels.f3 .question{grid-template-columns:minmax(0,1fr);}
 .sans-visuels.f4 .carte{margin-bottom:2.6rem;}.sans-visuels.f4 .tete{margin-bottom:2rem;padding-top:150px;}.sans-visuels #fosse{padding-bottom:0;}
 @media print{
   body{background:none!important;color:#000!important;}
-  .barre,.station,#ciel,.congere,.verre,.lame,.fin,.piece,.bilan,.actions,.lien,.indice,.banquise,#altitude,#sousmarin,.sol,.visiteur,.lieu{display:none!important;}
-  .partage,.micro{display:block!important;}
+  .barre,.station,.thermo,.meteo,#ciel,.congere,.verre,.lame,.fin,.piece,.bilan,.actions,.lien,.indice,.banquise,#altitude,#sousmarin,.sol,.visiteur,.lieu{display:none!important;}
+  .accueil,.partage,.micro{display:block!important;}.accueil header{padding:0!important;}
   #fosse,.savoir,.f4 .savoir,.f2 .tete{background:none!important;color:#000!important;padding:0!important;overflow:visible!important;}
   .savoir *,.sous,.micro *{color:#000!important;}
   main,.f1 main,.f2 main,.f3 main,.f4 main{width:auto!important;max-width:none!important;margin:0!important;padding:0!important;}
