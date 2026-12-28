@@ -2,9 +2,9 @@
 import { type Axe, type Angle, type Frac, type P, AXES, ROTS, appliquer, carre, cle, egal, entier, frac, homothetie, image, manhattan, moins, p, plus, surDroite } from "./geo.ts";
 import { hasard } from "./regles.ts";
 
-export const COTE = 4;
-/** « h » : la maison d'un habitant, qu'on ne peut pas démolir. */
-export interface Batiment { t: string; x: number; y: number; h?: string }
+export const COTE = 3;
+/** « h » : la maison d'un habitant, qu'on ne peut pas démolir. « o » : offert pour une quête. */
+export interface Batiment { t: string; x: number; y: number; h?: string; o?: 1 }
 /** Où l'habitant veut vivre : une case, ou toutes celles qui conviennent. */
 export type Voeu =
   | { s: "vecto"; a: string; b: string; c: string; n: P }
@@ -13,15 +13,38 @@ export type Voeu =
   | { s: "compa"; c: string; r2: number }
   | { s: "zoom"; o: string; c: string; k: number; n: P }
   | { s: "rayo"; a: Frac; b: Frac };
-export interface Ville { b: Batiment[]; hab: Record<string, 1 | 2>; voeux: Record<string, Voeu>; rate: string[]; vus: string[]; rang: number }
-export const nouvelleVille = (): Ville => ({ b: [], hab: {}, voeux: {}, rate: [], vus: [], rang: 0 });
+/** Une figure à transformer : l'élève place les images de « fig » (ou « nb » objets sur les cases qui conviennent). */
+export type Regle = { s: "vecto"; a: string; b: string } | { s: "miro"; axe: Axe } | { s: "pivo"; o: string; angle: Angle } | { s: "compa"; c: string; r2: number } | { s: "zoom"; o: string; k: number } | { s: "rayo"; a: Frac; b: Frac };
+export type Quete = Regle & { fig: P[]; bonnes: P[]; nb: number; mis: P[] };
+/** Un quartier de la ville. « hab » : 1 logé, 2 heureux (sa quête est faite). */
+export interface Ville { q: number; b: Batiment[]; hab: Record<string, 1 | 2>; voeux: Record<string, Voeu>; quetes: Record<string, Quete>; rate: string[] }
+export const nouvelleVille = (q = 1): Ville => ({ q, b: [], hab: {}, voeux: {}, quetes: {}, rate: [] });
 
-/** Les lieux qui ont tenu bon. « un » : nom avec article, « de » : « du garage ». */
-export interface Lieu { id: string; nom: string; de: string; t: string; x: number; y: number }
+/** Les lieux qui ont tenu bon : quatre par quartier, au milieu. « de » : « du garage ». */
+export interface Lieu { id: string; q: number; nom: string; de: string; t: string; x: number; y: number }
+const L = (q: number, id: string, nom: string, de: string, t: string, x: number, y: number): Lieu => ({ id, q, nom, de, t, x, y });
 export const LIEUX: Lieu[] = [
-  { id: "garage", nom: "le garage", de: "du garage", t: "garage", x: 0, y: 0 }, { id: "ecole", nom: "l'école", de: "de l'école", t: "ecole", x: 2, y: 1 },
-  { id: "fontaine", nom: "la fontaine", de: "de la fontaine", t: "fontaine", x: -1, y: 2 }, { id: "moulin", nom: "l'éolienne", de: "de l'éolienne", t: "windmill", x: -2, y: -1 },
+  L(1, "fontaine", "la fontaine", "de la fontaine", "fontaine", 0, 0), L(1, "garage", "le garage", "du garage", "garage", -2, -1), L(1, "mairie", "la mairie", "de la mairie", "mairie", 1, 2), L(1, "kiosque", "le kiosque", "du kiosque", "kiosque", 2, -2),
+  L(2, "horloge", "l'horloge", "de l'horloge", "tour-c", 0, 0), L(2, "bateaux", "l'abri à bateaux", "de l'abri à bateaux", "shipping-container-b", -2, 1), L(2, "terrasse", "la terrasse", "de la terrasse", "detail-parasol-a", 1, -1), L(2, "chateau", "le château d'eau", "du château d'eau", "water-tower", -1, -2),
+  L(3, "bassin", "le bassin", "du bassin", "fontaine", 0, 0), L(3, "moulin", "l'éolienne", "de l'éolienne", "windmill", 2, 1), L(3, "potager", "le potager", "du potager", "planter", -1, -1), L(3, "chene", "le grand chêne", "du grand chêne", "tree-large", -1, 2),
+  L(4, "phare", "le phare", "du phare", "chimney-large", 0, 0), L(4, "citerne", "la citerne", "de la citerne", "detail-tank-large", -2, -2), L(4, "conteneur", "le conteneur", "du conteneur", "shipping-container-c", 2, 1), L(4, "reservoir", "le réservoir", "du réservoir", "water-tower", -1, 2),
+  L(5, "atelier", "l'atelier", "de l'atelier", "immeuble-h", 0, 0), L(5, "grue", "la citerne", "de la citerne", "detail-tank-large", 1, 1), L(5, "panneaux", "les panneaux solaires", "des panneaux solaires", "solar-panel-landscape-group", -1, 1), L(5, "cheminee", "la cheminée", "de la cheminée", "chimney-large", 2, -2),
+  L(6, "antenne", "l'antenne", "de l'antenne", "windmill", 0, 0), L(6, "toura", "la Tour A", "de la Tour A", "tour-e", 1, 2), L(6, "square", "le square", "du square", "tree-large", -2, -1), L(6, "relais", "le relais", "du relais", "water-tower", 2, -2),
 ];
+export const lieuxDe = (v: Ville): Lieu[] => LIEUX.filter((l) => l.q === v.q);
+/** Les chantiers : chaque mission gagnée relève un bâtiment, d'autant plus haut que l'élève a sauvé d'étages. */
+export interface Site { m: string; q: number; nom: string; t: string; x: number; y: number; gens: number }
+const TOUR: [number, number][] = [[-3, 3], [-1, 3], [1, 3], [3, 3], [-3, 0], [3, 0], [-3, -3], [3, -3], [-1, -3], [1, -3]];
+const chantiers = (q: number, l: [string, string, string, number, number][]): Site[] => l.map(([m, nom, t, gens, k]) => ({ m, q, nom, t, gens, x: TOUR[k]![0], y: TOUR[k]![1] }));
+export const SITES: Site[] = [
+  ...chantiers(1, [["m1", "le café de la place", "maison-a", 1, 6], ["1-3", "la pharmacie", "immeuble-c", 2, 7], ["m4", "l'école", "ecole", 1, 5], ["m7", "le grand hôtel", "tour-a", 5, 2], ["m2", "la bibliothèque", "immeuble-g", 2, 4], ["m5", "le cinéma", "immeuble-f", 2, 0], ["m6", "la fourrière", "immeuble-e", 1, 8], ["1-4", "le salon de musique", "immeuble-b", 2, 3]]),
+  ...chantiers(2, [["1-1", "la maison du pont", "maison-c", 1, 6], ["v3", "l'auberge", "maison-k", 2, 7], ["m3", "le marché couvert", "immeuble-a", 2, 5], ["1-5", "la caserne", "immeuble-d", 2, 4], ["1-8", "la gare du tram", "immeuble-g", 2, 2], ["v2", "la poste", "maison-e", 1, 8], ["v5", "l'école de natation", "maison-s", 1, 9], ["1-2", "la crêperie", "maison-g", 1, 0], ["1-6", "le musée du canal", "immeuble-e", 1, 1], ["1-7", "la laverie", "maison-m", 1, 3]]),
+  ...chantiers(3, [["p1", "le manège", "detail-parasol-b", 1, 6], ["2-1", "la serre", "maison-o", 1, 7], ["2-3", "la maison des jardiniers", "maison-t", 2, 5], ["2-7", "l'observatoire", "tour-b", 4, 2], ["p2", "la roseraie", "maison-d", 1, 8], ["2-2", "la librairie", "maison-q", 1, 4], ["2-4", "la station de vélos", "maison-f", 1, 0], ["2-5", "la ruche", "maison-b", 1, 3], ["2-6", "la grande serre", "maison-h", 2, 1]]),
+  ...chantiers(4, [["c1", "la capitainerie", "immeuble-b", 1, 6], ["3-1", "l'entrepôt bleu", "immeuble-e", 2, 7], ["3-4", "la halle aux poissons", "immeuble-a", 2, 5], ["3-8", "la tour des marins", "tour-d", 5, 2], ["3-2", "la criée", "immeuble-c", 1, 8], ["3-3", "la voilerie", "immeuble-h", 1, 4], ["3-5", "le quai couvert", "shipping-container-a", 1, 9], ["3-6", "la radio du port", "immeuble-f", 1, 0], ["3-7", "le terminus", "immeuble-d", 2, 3]]),
+  ...chantiers(5, [["z1", "le bureau des plans", "immeuble-h", 1, 6], ["4-1", "la cantine", "immeuble-b", 2, 7], ["4-4", "la résidence neuve", "immeuble-g", 4, 5], ["4-7", "la tour du chantier", "tour-c", 6, 2], ["z2", "l'école d'architecture", "immeuble-d", 2, 8], ["4-2", "la crèche", "maison-i", 1, 9], ["4-3", "le gymnase", "immeuble-a", 1, 4], ["4-5", "le théâtre", "immeuble-f", 2, 0], ["4-6", "le grand magasin", "immeuble-c", 3, 3]]),
+  ...chantiers(6, [["r1", "le poste d'éclairage", "immeuble-b", 1, 6], ["5-1", "la salle de concert", "immeuble-c", 2, 7], ["5-6", "l'hôpital", "immeuble-g", 4, 5], ["5-7", "la tour B", "tour-d", 8, 3], ["5-2", "l'hôtel de nuit", "tour-a", 4, 4], ["5-3", "la patinoire", "immeuble-f", 2, 8], ["5-4", "la gare de nuit", "immeuble-e", 2, 0], ["5-5", "la salle de sport", "immeuble-a", 2, 9]]),
+];
+export const siteDe = (m: string): Site => SITES.find((s) => s.m === m)!;
 export interface Modele { id: string; nom: string; prix: number; gens: number; q: number }
 export const CATALOGUE: Modele[] = [
   { id: "tree-large", nom: "Grand arbre", prix: 2, gens: 0, q: 1 }, { id: "tree-small", nom: "Petit arbre", prix: 1, gens: 0, q: 1 }, { id: "maison-a", nom: "Maison du coin", prix: 5, gens: 3, q: 1 }, { id: "maison-g", nom: "Petite maison", prix: 4, gens: 2, q: 1 },
@@ -63,7 +86,7 @@ export const habitant = (id: string): Habitant => HABITANTS.find((h) => h.id ===
 export function repere(v: Ville, id: string): { nom: string; de: string; x: number; y: number } | null {
   const l = LIEUX.find((k) => k.id === id); if (l) return l; const b = v.b.find((k) => k.h === id), h = b && habitant(id); return b && h ? { nom: h.de.replace(/^de la /, "la ").replace(/^du /, "le ").replace(/^de l'/, "l'"), de: h.de, x: b.x, y: b.y } : null;
 }
-export const occupe = (v: Ville, a: P): boolean => LIEUX.some((l) => egal(l, a)) || v.b.some((b) => egal(b, a));
+export const occupe = (v: Ville, a: P): boolean => LIEUX.some((l) => l.q === v.q && egal(l, a)) || SITES.some((s) => s.q === v.q && egal(s, a)) || v.b.some((b) => egal(b, a));
 export const libre = (v: Ville, a: P): boolean => Math.abs(a.x) <= COTE && Math.abs(a.y) <= COTE && !occupe(v, a);
 export const population = (v: Ville): number => v.b.reduce((n, b) => n + (b.h ? habitant(b.h).gens : CATALOGUE.find((m) => m.id === b.t)?.gens ?? 0), 0);
 export const RANGS: [number, string][] = [[0, "Terrain vague"], [5, "Hameau"], [20, "Village"], [45, "Bourg"], [90, "Ville"], [170, "Grande ville"], [300, "Métropole"]];
@@ -72,16 +95,16 @@ export const rang = (n: number): number => RANGS.filter(([s]) => n >= s).length 
 /** Fabrique la demande d'un habitant avec ce qui existe dans la ville. Null si la ville est trop pleine. */
 export function fabriquerVoeu(v: Ville, id: string): Voeu | null {
   const h = habitant(id), g = { graine: [...id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) + v.b.length * 101 }, l: { v: Voeu; n: number }[] = [];
-  const noms = [...LIEUX.map((k) => k.id), ...v.b.filter((b) => b.h).map((b) => b.h!)], lieu = (k: string): P => repere(v, k)!; const mettre = (w: Voeu, n = 0): void => { l.push({ v: w, n: n + hasard(g) * 2 }); };
+  const noms = [...lieuxDe(v).map((k) => k.id), ...v.b.filter((b) => b.h).map((b) => b.h!)], lieu = (k: string): P => repere(v, k)!; const mettre = (w: Voeu, n = 0): void => { l.push({ v: w, n: n + hasard(g) * 2 }); };
   const bon = (n: P): boolean => entier(n) && libre(v, n); const deja = Object.values(v.voeux).map((w) => JSON.stringify(w)); const nieme = HABITANTS.filter((x) => x.q === h.q).indexOf(h);
-  if (h.q === 1) for (const c of noms) for (const axe of ["v", "h", "d", "a"] as Axe[]) { const n = image(AXES[axe], p(0, 0), lieu(c)); if (bon(n)) mettre({ s: "miro", c, axe, n }, axe === "d" || axe === "a" ? (nieme > 1 ? -1 : 6) : 0); }
+  if (h.q === 1) for (const c of noms) for (const axe of ["v", "h", "d", "a"] as Axe[]) { const n = image(AXES[axe], p(0, 0), lieu(c)); if (bon(n) && !egal(n, lieu(c))) mettre({ s: "miro", c, axe, n }, axe === "d" || axe === "a" ? (nieme > 1 ? -1 : 6) : 0); }
   // Ville pleine : plus aucun symétrique libre, on demande une translation à la place.
-  if (h.q === 2 || h.q === 1 && !l.length) for (const a of noms) for (const b of noms) for (const c of noms) { if (a === b || c === a || c === b) continue; const t = moins(lieu(b), lieu(a)), n = plus(lieu(c), t), d = manhattan(t, p(0, 0)); if (bon(n) && d <= 5) mettre({ s: "vecto", a, b, c, n }, Math.abs(d - 2 - nieme) * .8 + (a === "garage" ? -.5 : 0)); }
-  if (h.q === 3) for (const o of noms) for (const c of noms) for (const angle of [90, -90, 180] as Angle[]) { if (o === c) continue; const n = image(ROTS[String(angle)]!, lieu(o), lieu(c)); if (bon(n)) mettre({ s: "pivo", o, c, angle, n }, (o === "garage" ? -1 : nieme < 2 ? 2 : 0) + (angle === 180 ? .7 : 0) + manhattan(lieu(o), lieu(c)) * .2); }
+  if (h.q === 2 || h.q === 1 && !l.length) for (const a of noms) for (const b of noms) for (const c of noms) { if (a === b || c === a || c === b) continue; const t = moins(lieu(b), lieu(a)), n = plus(lieu(c), t), d = manhattan(t, p(0, 0)); if (bon(n) && d <= 5) mettre({ s: "vecto", a, b, c, n }, Math.abs(d - 2 - nieme) * .8 + (a === lieuxDe(v)[1]!.id ? -.5 : 0)); }
+  if (h.q === 3) for (const o of noms) for (const c of noms) for (const angle of [90, -90, 180] as Angle[]) { if (o === c) continue; const n = image(ROTS[String(angle)]!, lieu(o), lieu(c)); if (bon(n)) mettre({ s: "pivo", o, c, angle, n }, (o === lieuxDe(v)[0]!.id ? -1 : nieme < 2 ? 2 : 0) + (angle === 180 ? .7 : 0) + manhattan(lieu(o), lieu(c)) * .2); }
   if (h.q === 4) for (const c of noms) for (const r2 of [5, 10, 8, 13, 9, 25, 2]) { let n = 0; for (let x = -COTE; x <= COTE; x++) for (let y = -COTE; y <= COTE; y++) if (carre(p(x, y), lieu(c)) === r2 && libre(v, p(x, y))) n++; if (n) mettre({ s: "compa", c, r2 }, [5, 10, 8, 13, 9, 25, 2].indexOf(r2) * .3 + (n < 3 ? 1 : 0) + (Object.values(v.voeux).some((w) => w.s === "compa" && w.r2 === r2) ? 3 : 0)); }
-  if (h.q === 5) for (const o of noms) for (const c of noms) for (const k of [2, .5]) { if (o === c) continue; const n = plus(lieu(o), appliquer(homothetie(k), moins(lieu(c), lieu(o)))); if (bon(n)) mettre({ s: "zoom", o, c, k, n }, o === "garage" ? -1 : 0); }
+  if (h.q === 5) for (const o of noms) for (const c of noms) for (const k of [2, .5]) { if (o === c) continue; const n = plus(lieu(o), appliquer(homothetie(k), moins(lieu(c), lieu(o)))); if (bon(n)) mettre({ s: "zoom", o, c, k, n }, o === lieuxDe(v)[0]!.id ? -1 : 0); }
   if (h.q === 6) for (const [a, b] of [[1, 1], [-1, 1], [2, -1], [-2, 1], [1, -2], [2, 1], [-1, -2]] as const) { let n = 0; for (let x = -COTE; x <= COTE; x++) if (libre(v, p(x, a * x + b))) n++; if (n) mettre({ s: "rayo", a: frac(a, 1), b: frac(b, 1) }, n < 3 ? 1 : 0); }
-  if (h.q === 6) for (const b of [1, -1, 2, 0]) { let n = 0; for (let x = -COTE; x <= COTE; x += 2) if (libre(v, p(x, x / 2 + b))) n++; if (n) mettre({ s: "rayo", a: frac(1, 2), b: frac(b, 1) }, 1 + (n < 3 ? 1 : 0)); }
+  if (h.q === 6) for (const b of [1, -1, 2, 0]) { let n = 0; for (let x = -2; x <= 2; x += 2) if (libre(v, p(x, x / 2 + b))) n++; if (n) mettre({ s: "rayo", a: frac(1, 2), b: frac(b, 1) }, 1 + (n < 3 ? 1 : 0)); }
   return l.filter((x) => !deja.includes(JSON.stringify(x.v))).sort((a, b) => a.n - b.n)[0]?.v ?? null;
 }
 /** Le vœu gardé, tant qu'il reste possible ; sinon un nouveau. */
@@ -98,7 +121,7 @@ export function enonce(v: Ville, w: Voeu): string {
     case "vecto": return `Regarde le trajet qui va ${r(w.a).de} à ${r(w.b).nom.replace(/^le /, "@")}. Refais **le même** en partant ${r(w.c).de} : ma maison est au bout.`.replace("à @", "au ");
     case "miro": return `Ma maison est le **symétrique** ${r(w.c).de} par rapport à **l'axe rouge**.`;
     case "pivo": return `Fais tourner ${r(w.c).nom} de **${Math.abs(w.angle)}°** autour ${r(w.o).de}${w.angle === 180 ? "" : w.angle > 0 ? ", dans le sens **antihoraire**" : ", dans le sens **horaire**"} : c'est là que je veux vivre.`;
-    case "compa": { const q = Math.sqrt(w.r2); return `Je veux vivre à exactement **${Number.isInteger(q) ? `${q} cases` : `√${w.r2}`}** ${r(w.c).de}, en ligne droite.`; }
+    case "compa": { const q = Math.sqrt(w.r2); return `Je veux vivre à exactement **${Number.isInteger(q) ? `${q} cases` : `√${w.r2} cases`}** ${r(w.c).de}, en ligne droite.`; }
     case "zoom": return w.k > 1 ? `Pars ${r(w.o).de} et va vers ${r(w.c).nom}. Ma maison est dans cette direction, mais **2 fois plus loin**.` : `Pars ${r(w.o).de} et va vers ${r(w.c).nom}. Ma maison est **2 fois plus près** : pile à mi-chemin.`;
     case "rayo": { const a = w.a.d === 1 ? (w.a.n === 1 ? "" : w.a.n === -1 ? "−" : nb(w.a.n)) : `${nb(w.a.n)}/${w.a.d}`, b = w.b.n; return `Ma maison doit être sur la droite **y = ${a}${w.a.d === 1 ? "" : " "}x${b ? ` ${b > 0 ? "+" : "−"} ${Math.abs(b)}` : ""}**.`; }
   }
@@ -115,4 +138,68 @@ export function corriger(v: Ville, w: Voeu, a: P): string {
     case "rayo": { const y = (w.a.n * a.x) / w.a.d + w.b.n; return `Ici, x = ${nb(a.x)}. Avec la formule, y devrait valoir ${String(y).replace("-", "−").replace(".", ",")}, et pas ${nb(a.y)}.`; }
   }
 }
+
+/* ─────────── Les quêtes : une figure entière à transformer, pour embellir le quartier ─────────── */
+export interface Envie { t: string; objets: string; un: string; dit: string; merci: string }
+const E = (t: string, objets: string, un: string, dit: string, merci: string): Envie => ({ t, objets, un, dit, merci });
+export const ENVIES: Record<string, Envie> = {
+  lise: E("tree-small", "arbres", "arbre", "Ma rue est coiffée d'un seul côté. Tu peux arranger ça ?", "Une raie au milieu, bien nette. Superbe."), tito: E("light-curved", "lampadaires", "lampadaire", "Le soir, je ne vois qu'une rive. L'autre reste dans le noir.", "Je vois les deux rives. Et ma mère qui m'attend."), jumelles: E("planter", "jardinières", "jardinière", "Elle a des fleurs et pas moi ! — C'est vrai, elle râle.", "Pareil des deux côtés. — Pareil. — Pareil."), bruno: E("tree-large", "grands arbres", "grand arbre", "Je prépare une photo : la ville et son reflet. Il me manque le reflet.", "Clic. Je l'encadre et je l'accroche à la mairie."),
+  odette: E("detail-parasol-a", "parasols", "parasol", "Ma terrasse est au mauvais endroit : on mange dans le vent.", "Une table au soleil, réservée pour toi. À vie."), marcel: E("light-curved", "lampadaires", "lampadaire", "Je veux la même lumière sur toute ma tournée.", "Zéro lettre perdue ce matin. Un record."), suzanne: E("tree-small", "arbres", "arbre", "Je voudrais les mêmes arbres un peu plus loin sur la ligne. Ça me repose les yeux.", "Je ralentis exprès pour les regarder. Trois secondes."), igor: E("fence-low", "barrières", "barrière", "Mon but est monté, mais au mauvais bout du terrain.", "Match dimanche. Tu joues à l'aile."),
+  rosa: E("planter", "jardinières", "jardinière", "Mon massif doit tourner avec le soleil. Je ne peux pas tout porter.", "Elles ont toutes le nez au soleil. Moi aussi."), armand: E("light-square", "lanternes", "lanterne", "Je construis une horloge géante, avec des lanternes à la place des aiguilles.", "Il est lanterne et quart. Parfait."), nour: E("detail-parasol-b", "parasols", "parasol", "Je monte une piste de danse. Elle doit tourner, évidemment.", "La piste est prête. Tu ouvres le bal."), paul: E("tree-small", "arbres", "arbre", "Mes pommiers font la ronde. Il en manque un morceau.", "Première pomme pour toi. Elle est de travers. Elle est bonne."),
+  ines: E("light-square", "bornes", "borne", "Je pose des bornes de mesure. Toutes à la même distance, sinon ça ne sert à rien.", "J'ai vérifié au millimètre. Pardon. À la racine."), gaspard: E("shipping-container-b", "conteneurs", "conteneur", "La grue ne tourne qu'à une seule distance. Mets mes conteneurs dessous.", "Chargé, déchargé, rechargé. J'adore."), mina: E("light-curved", "lampadaires", "lampadaire", "Je voudrais un cercle de lumière autour du quai.", "D'en haut, on dirait une couronne."), yanis: E("construction-cone", "plots", "plot", "Je m'entraîne. Il me faut des plots à la bonne distance.", "Nouveau record. De deux centièmes."),
+  greta: E("tree-large", "grands arbres", "grand arbre", "Sur ma maquette, le parc est trop petit. Agrandis-le.", "Un vrai parc. J'efface mes traits. Non, je les garde."), leon: E("light-square", "projecteurs", "projecteur", "Mes projecteurs éclairent trop près. Éloigne-les.", "Je vois mes bottes. C'est nouveau."), sacha: E("tree-small", "arbres", "arbre", "Ma miniature a un bosquet. La vraie ville, non.", "Maintenant, c'est la ville qui copie ma maquette."), olga: E("planter", "jardinières", "jardinière", "De près, c'est flou. Recule-moi tout ça, dans la bonne direction.", "Net jusqu'au dernier pétale."),
+  max: E("light-curved", "lampadaires", "lampadaire", "Je tends ma corde entre des lampadaires. Bien alignés, s'il te plaît.", "Traversée réussie. Je n'ai regardé en bas qu'une fois."), vera: E("fence-low", "portes de slalom", "porte de slalom", "Je trace une piste. Une seule pente, du haut jusqu'en bas.", "Descente en onze secondes. En chaussettes."), hugo: E("light-square", "projecteurs", "projecteur", "Mes projecteurs doivent être sur une seule droite.", "Lumière ! Personne n'applaudit ? Moi, si."), a: E("tree-large", "arbres", "arbre", "Je voudrais planter quelque chose. D'habitude, j'efface.", "Ils ne sont pas prévus sur le plan. Je les garde."),
+};
+const cube = (n: number): P[] => { const l: P[] = []; for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) l.push(p(x, y)); return l; };
+/** Les images d'une figure par la règle de la quête. */
+function images(v: Ville, r: Regle, fig: P[]): P[] {
+  const l = (id: string): P => repere(v, id)!;
+  switch (r.s) { case "miro": return fig.map((a) => image(AXES[r.axe], p(0, 0), a)); case "vecto": { const t = moins(l(r.b), l(r.a)); return fig.map((a) => plus(a, t)); } case "pivo": return fig.map((a) => image(ROTS[String(r.angle)]!, l(r.o), a)); case "zoom": return fig.map((a) => plus(l(r.o), appliquer(homothetie(r.k), moins(a, l(r.o))))); default: return []; }
+}
+export function fabriquerQuete(v: Ville, id: string): Quete | null {
+  const h = habitant(id), g = { graine: [...id].reduce((n, c) => n * 37 + c.charCodeAt(0), 11) + v.b.length * 53 }, au = (n: number): number => Math.floor(hasard(g) * n), L4 = lieuxDe(v).map((l) => l.id), nieme = HABITANTS.filter((x) => x.q === h.q).indexOf(h), tout = cube(COTE).filter((a) => libre(v, a));
+  if (h.q === 4 || h.q === 6) {
+    const l: Regle[] = h.q === 4 ? L4.flatMap((c) => [5, 2, 10, 8, 13, 4].map((r2): Regle => ({ s: "compa", c, r2 }))) : ([[1, 1, 1], [-1, 1, 1], [2, 1, -1], [-2, 1, 1], [1, 1, -1], [-1, 1, 0], [1, 2, 0], [-1, 2, 1], [0, 1, 1], [1, 1, 0]] as const).map(([a, d, b]): Regle => ({ s: "rayo", a: frac(a, d), b: frac(b, 1) }));
+    for (const nb of [3, 2, 1]) for (let i = 0; i < 40; i++) { const r = l[(nieme * 5 + i * (i < l.length ? 1 : 7)) % l.length]!, bonnes = tout.filter((a) => (r.s === "compa" ? carre(a, repere(v, r.c)!) === r.r2 : r.s === "rayo" && surDroite(r.a, r.b, a))); if (bonnes.length >= nb) return { ...r, fig: [], bonnes, nb, mis: [] }; } return null;
+  }
+  for (const nb of h.q === 5 ? [2, 1] : [3, 2, 1]) for (let i = 0; i < 700; i++) {
+    const r: Regle = h.q === 1 ? { s: "miro", axe: (nieme < 2 ? ["v", "h"] : ["d", "a", "v", "h"])[au(nieme < 2 ? 2 : 4)] as Axe } : h.q === 2 ? { s: "vecto", a: L4[au(4)]!, b: L4[au(4)]! } : h.q === 3 ? { s: "pivo", o: L4[au(4)]!, angle: [90, -90, 180][au(3)] as Angle } : { s: "zoom", o: L4[au(4)]!, k: 2 };
+    if (r.s === "vecto" && r.a === r.b) continue; const a0 = tout[au(tout.length)]; if (!a0) return null; const fig = [a0]; for (let k = 0; k < 14 && fig.length < nb; k++) { const q = tout[au(tout.length)]!; if (fig.some((f) => egal(f, q)) || manhattan(q, a0) > 3) continue; fig.push(q); }
+    if (fig.length < nb) continue; const bonnes = images(v, r, fig); if (!bonnes.every((b, k) => entier(b) && libre(v, b) && !fig.some((f) => egal(f, b)) && !bonnes.slice(0, k).some((c) => egal(c, b)))) continue; return { ...r, fig, bonnes, nb, mis: [] };
+  }
+  // Quartier serré : on essaie tout, un seul objet, avant de demander de démonter quelque chose.
+  const essais: Regle[] = h.q === 1 ? (["v", "h", "d", "a"] as Axe[]).map((axe): Regle => ({ s: "miro", axe })) : h.q === 2 ? L4.flatMap((a) => L4.filter((b) => b !== a).map((b): Regle => ({ s: "vecto", a, b }))) : h.q === 3 ? L4.flatMap((o) => ([90, -90, 180] as Angle[]).map((angle): Regle => ({ s: "pivo", o, angle }))) : [...[2, .5].flatMap((k) => L4.map((o): Regle => ({ s: "zoom", o, k }))), ...L4.flatMap((o) => ([90, -90, 180] as Angle[]).map((angle): Regle => ({ s: "pivo", o, angle })))];
+  for (const r of essais) for (const a of tout) { const [b] = images(v, r, [a]); if (b && entier(b) && libre(v, b) && !egal(a, b)) return { ...r, fig: [a], bonnes: [b], nb: 1, mis: [] }; }
+  return null;
+}
+/** La quête gardée tant qu'elle reste faisable. À sa création, la figure de départ est plantée dans le quartier. */
+export function queteDe(v: Ville, id: string): Quete | null {
+  const q = v.quetes[id]; if (q && q.bonnes.filter((a) => libre(v, a)).length >= q.nb - q.mis.length) return q; const n = fabriquerQuete(v, id); if (!n) return null; const t = ENVIES[id]!.t; if (q) { n.mis = []; } v.quetes[id] = n; for (const a of n.fig) v.b.push({ t, x: a.x, y: a.y, o: 1 }); return n;
+}
+export function enonceQuete(v: Ville, id: string, q: Quete): string {
+  const e = ENVIES[id]!, r = (k: string): { nom: string; de: string } => repere(v, k)!, n = q.nb, eux = n > 1 ? `mes ${n} ${e.objets}` : `mon ${e.un}`.replace(/^mon (jardinière|lanterne|barrière|borne|porte)/, "ma $1"), des = n > 1 ? `${n} ${e.objets}` : `1 ${e.un}`;
+  switch (q.s) {
+    case "miro": return `Regarde ${eux}. Place ${n > 1 ? "leurs **symétriques**" : "son **symétrique**"} par rapport à **l'axe rouge**.`;
+    case "vecto": return `Refais ${eux} plus loin : chacun suit **le même trajet** que pour aller ${r(q.a).de} ${`à ${r(q.b).nom}`.replace("à le ", "au ").replace("à les ", "aux ")}.`;
+    case "pivo": return `Fais tourner ${eux} de **${Math.abs(q.angle)}°** autour ${r(q.o).de}${q.angle === 180 ? "" : q.angle > 0 ? ", dans le sens **antihoraire**" : ", dans le sens **horaire**"}.`;
+    case "zoom": return `Place ${n > 1 ? "les images" : "l'image"} de ${eux} : même direction depuis ${r(q.o).nom}, mais **2 fois plus ${q.k < 1 ? "près" : "loin"}**.`;
+    case "compa": { const k = Math.sqrt(q.r2); return `Place ${des} à exactement **${Number.isInteger(k) ? `${k} cases` : `√${q.r2} cases`}** ${r(q.c).de}, en ligne droite.`; }
+    case "rayo": return `Place ${des} sur la droite **${droiteTexte(q.a, q.b)}**.`;
+  }
+}
+/** Pourquoi cet objet est mal placé. */
+export function corrigerQuete(v: Ville, q: Quete, a: P): string {
+  const r = (k: string): P & { nom: string; de: string } => repere(v, k)!;
+  switch (q.s) {
+    case "miro": return "Pour chaque objet : traverse l'axe à angle droit, et compte autant de cases de l'autre côté.";
+    case "vecto": { const t = moins(r(q.b), r(q.a)), c = (n: number, x: string): string => (n ? `${Math.abs(n)} case${Math.abs(n) > 1 ? "s" : ""} ${x}` : ""); return `La flèche fait ${[c(t.x, t.x > 0 ? "à droite" : "à gauche"), c(t.y, t.y > 0 ? "en haut" : "en bas")].filter(Boolean).join(" et ")}. Chaque objet fait la même chose, depuis sa case.`; }
+    case "pivo": return `En tournant, chaque objet reste à la même distance ${r(q.o).de}. Prends-les un par un.`;
+    case "zoom": return `Compte depuis ${r(q.o).nom} jusqu'à chaque objet, puis ${q.k < 1 ? "divise les deux nombres par 2" : "double les deux nombres"}.`;
+    case "compa": { const t = moins(a, r(q.c)); return `Une case choisie est à ${Math.abs(t.x)} et ${Math.abs(t.y)} ${r(q.c).de} : ${Math.abs(t.x)}² + ${Math.abs(t.y)}² = ${t.x ** 2 + t.y ** 2}. Il faudrait ${q.r2}.`; }
+    case "rayo": { const y = (q.a.n * a.x) / q.a.d + q.b.n; return `Pour x = ${nb(a.x)}, la formule donne y = ${String(y).replace("-", "−").replace(".", ",")}. Tu as choisi y = ${nb(a.y)}.`; }
+  }
+}
+export function droiteTexte(a: Frac, b: Frac): string { if (!a.n) return `y\u00a0=\u00a0${nb(b.n)}`; const k = a.d === 1 ? (a.n === 1 ? "" : a.n === -1 ? "−" : nb(a.n)) : `${nb(a.n)}/${a.d} `; return `y\u00a0=\u00a0${k}x${b.n ? `\u00a0${b.n > 0 ? "+" : "−"}\u00a0${Math.abs(b.n)}` : ""}`; }
 export { cle };
+/** Le personnage de chacun, parmi ceux de modeles/habitants.glb. */
+export const ROLES: Record<string, string> = { lise: "female-d", tito: "male-g", jumelles: "jumelles", bruno: "male-e", odette: "female-b", marcel: "male-c", suzanne: "female-c", igor: "male-b", rosa: "female-f", armand: "male-a", nour: "female-c", paul: "male-f", ines: "female-e", gaspard: "worker", mina: "female-d", yanis: "male-a", greta: "fauteuil", leon: "worker", sacha: "male-e", olga: "female-e", max: "male-d", vera: "female-a", hugo: "male-g", a: "plan-a" };

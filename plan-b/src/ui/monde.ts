@@ -8,7 +8,7 @@ import { type Etat, type Machine, type Robot, type Unite, casesVisees, force } f
 import { dessinerDecor } from "./decor.ts";
 import { type Sol, SOLS, dalle } from "./sols.ts";
 import { Foule } from "./foule.ts";
-import { LIEUX, type Ville } from "../moteur/ville.ts";
+import { Carte, DEMI, type PlanQ } from "./carte.ts";
 import { CIELS, COULEURS, type Ciel, VERMILLON } from "./palettes.ts";
 
 const MODELE: Record<Robot, [string, number]> = { vecto: ["mike", 1.02], miro: ["leela", 1.0], pivo: ["george", 1.28], compa: ["stan", 1.25], zoom: ["leela", 1.2], rayo: ["george", 1.28] };
@@ -28,20 +28,21 @@ export type Marque = "aller" | "saut" | "cible" | "fantome" | "fissure" | "cage"
 interface Acteur { id: number; g: T.Group; corps: T.Object3D; mix: T.AnimationMixer | null; clips: Record<string, T.AnimationAction>; joue: string; genre: string; type: string; barre: T.Sprite | null; pv: number; max: number; bouclier: T.Mesh | null; h: number; echelle: number }
 
 export class Monde {
-  rendu: T.WebGLRenderer; scene = new T.Scene(); camera = new T.PerspectiveCamera(26, 1, .5, 90); vitesse = 1; auto = true; qualite: 0 | 1 | 2 = 2;
-  private horloge = new T.Clock(); private glb: Record<string, { scene: T.Group; animations: T.AnimationClip[] }> = {}; private textures: Record<string, T.Texture> = {}; private ville: Record<string, T.BufferGeometry> = {};
+  rendu: T.WebGLRenderer; scene = new T.Scene(); camera = new T.PerspectiveCamera(26, 1, .5, 260); vitesse = 1; auto = true; qualite: 0 | 1 | 2 = 2;
+  private horloge = new T.Clock(); private glb: Record<string, { scene: T.Group; animations: T.AnimationClip[] }> = {}; private textures: Record<string, T.Texture> = {}; ville: Record<string, T.BufferGeometry> = {};
   private acteurs = new Map<number, Acteur>(); private plan = new T.Group(); private decor = new T.Group(); private marques = new T.Group(); private menaces = new T.Group(); private traces = new T.Group(); private effets = new T.Group();
   private taches = new Set<(dt: number) => boolean>(); private soleil = new T.DirectionalLight(); private ambiance = new T.HemisphereLight(); private ciel: Ciel = CIELS["matin"]!; private r = 3; private dalles: T.InstancedMesh | null = null; private indexDalle = new Map<string, number>();
   /** Ce qui bouge tout le temps : eau, bateaux, grues, nuages. */
-  private vivants: ((t: number, dt: number) => void)[] = []; foule = new Foule(); private vue = { base: new T.Vector3(0, 12, 12), regard: new T.Vector3(), ox: 0, oy: 0 }; private but = { base: new T.Vector3(0, 12, 12), regard: new T.Vector3(), ox: 0, oy: 0 }; private raideur = 5; private mode: "plan" | "titre" | "ville" = "plan"; private foyer: { p: T.Vector3; d: number; pente: number; az: number } | null = null; private lent = 1; private spectres = new Map<string, { g: T.Group; but: T.Vector3; cle: string }>(); private liens: { a: number; b: number; m: T.Mesh; perles: T.Mesh[] }[] = []; private ecranA: { g: T.Group; toile: HTMLCanvasElement; tex: T.CanvasTexture; humeur: string; la: boolean } | null = null; quartier = "matin"; private nu = false; private calme = false; private troue = false; sansBarres = false; private sol = new T.Group();
+  private vivants: ((t: number, dt: number) => void)[] = []; foule = new Foule(); private vue = { base: new T.Vector3(0, 12, 12), regard: new T.Vector3(), ox: 0, oy: 0 }; private but = { base: new T.Vector3(0, 12, 12), regard: new T.Vector3(), ox: 0, oy: 0 }; private raideur = 5; private mode: "plan" | "titre" | "ville" | "quartier" = "plan"; orbite = 0; private foyer: { p: T.Vector3; d: number; pente: number; az: number } | null = null; private lent = 1; private spectres = new Map<string, { g: T.Group; but: T.Vector3; cle: string }>(); private liens: { a: number; b: number; m: T.Mesh; perles: T.Mesh[] }[] = []; private ecranA: { g: T.Group; toile: HTMLCanvasElement; tex: T.CanvasTexture; humeur: string; la: boolean } | null = null; quartier = "matin"; private nu = false; private calme = false; private troue = false; sansBarres = false; private sol = new T.Group();
   private marges = { h: 0, d: 0, b: 0, g: 0 }; private secousse = 0; private mesures: number[] = []; private brouillard = false; private visibles = new Set<number>();
   private geoRond = new T.CircleGeometry(.5, 32); private pointe = new T.Vector2(); private rayon = new T.Raycaster(); private survolee: T.Mesh | null = null; onImage: ((dt: number) => void) | null = null;
 
+  carte = new Carte({ geos: this.ville, habits: (u, nom) => this.habits({ x: u.x, y: u.y, type: nom } as Unite, nom, CIELS["matin"]!), anim: (d, f) => this.anim(d, f), foule: this.foule, fontaine: () => this.fontaine(), objet: (n, l) => this.objet(n, l) });
   private canvas: HTMLCanvasElement;
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); this.rendu.outputColorSpace = T.SRGBColorSpace; this.rendu.shadowMap.enabled = true; this.rendu.shadowMap.type = T.PCFSoftShadowMap;
-    this.scene.add(this.soleil, this.soleil.target, this.ambiance, this.plan, this.decor, this.marques, this.menaces, this.traces, this.effets, this.sol, this.foule.groupe); this.soleil.castShadow = true; this.soleil.shadow.bias = -.0006; this.soleil.shadow.normalBias = .03;
+    this.scene.add(this.soleil, this.soleil.target, this.ambiance, this.plan, this.decor, this.marques, this.menaces, this.traces, this.effets, this.sol, this.foule.groupe, this.carte.groupe); this.soleil.castShadow = true; this.soleil.shadow.bias = -.0006; this.soleil.shadow.normalBias = .03;
     addEventListener("resize", () => this.cadrer(true)); this.regler(this.qualite);
     this.rendu.setAnimationLoop(() => this.image());
   }
@@ -55,12 +56,19 @@ export class Monde {
   private fichier(f: string): Promise<void> {
     const deja = this.demandes.get(f); if (deja) return deja; const q = (async (): Promise<void> => {
       if (f in COULEURS) { const t = await this.images.loadAsync(`${this.racine}modeles/${f}.webp`); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; this.textures[f] = t; this.rendu.initTexture(t); return; }
-      const g = await this.lecteur.loadAsync(`${this.racine}modeles/${f}.glb`); if (f === "ville" || f === "quartier") g.scene.traverse((o) => { if ((o as T.Mesh).isMesh) { const m = o as T.Mesh, geo = m.geometry; m.updateWorldMatrix(true, false); for (const n of ["position", "normal"]) { const q = geo.getAttribute(n), v = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { v[i * 3] = q.getX(i); v[i * 3 + 1] = q.getY(i); v[i * 3 + 2] = q.getZ(i); } geo.setAttribute(n, new T.BufferAttribute(v, 3)); } geo.applyMatrix4(m.matrixWorld); const nom = m.name || m.parent!.name; if (nom.startsWith("tree")) feuillage(geo); if (nom.startsWith("maison")) toiture(geo); this.ville[nom] = geo; } }); else this.glb[f] = g;
+      const g = await this.lecteur.loadAsync(`${this.racine}modeles/${f}.glb`); if (f === "habitants") return this.accueillir(g.scene); if (f === "ville" || f === "quartier") g.scene.traverse((o) => { if ((o as T.Mesh).isMesh) { const m = o as T.Mesh, geo = m.geometry; m.updateWorldMatrix(true, false); for (const n of ["position", "normal"]) { const q = geo.getAttribute(n), v = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { v[i * 3] = q.getX(i); v[i * 3 + 1] = q.getY(i); v[i * 3 + 2] = q.getZ(i); } geo.setAttribute(n, new T.BufferAttribute(v, 3)); } geo.applyMatrix4(m.matrixWorld); const nom = m.name || m.parent!.name; if (nom.startsWith("tree")) feuillage(geo); if (nom.startsWith("maison")) toiture(geo); this.ville[nom] = geo; } }); else this.glb[f] = g;
     })().catch((e) => { this.demandes.delete(f); throw e; }); this.demandes.set(f, q); return q;
   }
+  /** Habitants, bateaux, fontaine et téléviseur : leurs couleurs sont déjà dans les sommets. */
+  private accueillir(s: T.Object3D): void {
+    const gens: Record<string, T.BufferGeometry> = {}; s.updateMatrixWorld(true); s.traverse((o) => { const m = o as T.Mesh; if (!m.isMesh) return; const nom = m.name || m.parent!.name, geo = m.geometry; for (const n of ["position", "normal", "color"]) { const q = geo.getAttribute(n), d = q.itemSize, v = new Float32Array(q.count * d); for (let i = 0; i < q.count; i++) for (let k = 0; k < d; k++) v[i * d + k] = q.getComponent(i, k); geo.setAttribute(n, new T.BufferAttribute(v, d)); } geo.applyMatrix4(m.matrixWorld); if (/^(boat|fontaine|tele|taxi|deliv|sedan|tractor|manege|coaster|stall|grue)/.test(nom)) this.objets[nom] = geo; else gens[nom] = geo; }); this.foule.recevoir(gens);
+  }
+  private objets: Record<string, T.BufferGeometry> = {}; private matObjets = new T.MeshLambertMaterial({ vertexColors: true });
+  /** Un objet tout en couleurs, à la largeur voulue, posé au sol. */
+  objet(nom: string, largeur: number, brut = false): T.Mesh { const g = this.objets[nom]!.clone(), n = g.getAttribute("position").count, c = g.getAttribute("color"), v = new Float32Array(n * 3); for (let i = 0; i < n; i++) v.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3); g.setAttribute("color", new T.BufferAttribute(v, 3)); g.computeBoundingBox(); const b = g.boundingBox!, k = largeur / Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (brut) { g.scale(largeur, largeur, largeur); const m = new T.Mesh(g, this.matObjets); m.castShadow = true; return m; } g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); const m = new T.Mesh(g, this.matObjets); m.castShadow = m.receiveShadow = true; return m; }
   private fichiersDe(t: string): string[] { return t in COULEURS ? [MODELE[t as Robot][0], t] : t in FICHIER ? [FICHIER[t as Machine]] : []; }
   /** Le strict nécessaire avant d'ouvrir ; le reste arrive ensuite, un fichier après l'autre. */
-  async charger(racine: string, types: string[], avance: (part: number) => void): Promise<void> { this.racine = racine; const l = [...new Set(["ville", "quartier", ...types.flatMap((t) => this.fichiersDe(t))])]; let n = 0; await Promise.all(l.map((f) => this.fichier(f).then(() => avance(++n / l.length)))); }
+  async charger(racine: string, types: string[], avance: (part: number) => void): Promise<void> { this.racine = racine; const l = [...new Set(["ville", "quartier", "habitants", ...types.flatMap((t) => this.fichiersDe(t))])]; let n = 0; await Promise.all(l.map((f) => this.fichier(f).then(() => avance(++n / l.length)))); }
   async completer(): Promise<void> { for (const t of [...Object.keys(COULEURS), ...Object.keys(FICHIER)]) for (const f of this.fichiersDe(t)) await this.fichier(f).catch(() => {}); }
   charge(t: string): boolean { return this.fichiersDe(t).every((f) => this.glb[f] || this.textures[f]); }
   /** À attendre avant de poser une scène : ses robots, ses machines, et celles qui arriveront. */
@@ -83,7 +91,7 @@ export class Monde {
   /* ─────────── Mise en place ─────────── */
   installer(e: Etat, ciel: string, o: { vie?: number; ville?: boolean; nu?: boolean } = {}): void {
     this.calme = !!e.calme || !!o.ville; this.troue = e.trous.length > 0 || e.objectif.sorte === "prevoir" || e.objectif.sorte === "cages"; this.nu = o.nu ?? (!!e.calme && !e.unites.some((u) => u.type === "compa" || u.type === "rayo"));
-    this.taches.clear(); this.vivants = []; this.liens = []; this.spectres.clear(); this.lent = 1; for (const g of [this.plan, this.marques, this.menaces, this.traces, this.effets, this.sol]) this.vider(g); this.foule.vider(); this.foule.choisir = null; this.acteurs.clear(); this.survolee = null; this.secousse = 0; this.ecranA = null;
+    this.taches.clear(); this.fleches.clear(); this.vivants = []; this.liens = []; this.carte.groupe.visible = false; this.decor.visible = true; this.foule.groupe.position.set(0, 0, 0); this.spectres.clear(); this.lent = 1; for (const g of [this.plan, this.marques, this.menaces, this.traces, this.effets, this.sol]) this.vider(g); this.foule.vider(); this.foule.choisir = null; this.acteurs.clear(); this.survolee = null; this.secousse = 0; this.ecranA = null;
     const c = this.ciel = CIELS[ciel]!; this.r = e.r; this.brouillard = e.brouillard; this.visibles.clear(); this.quartier = ciel;
     this.fondCiel(c); this.scene.fog = new T.Fog(c.bas, 26, 58);
     this.soleil.color.set(c.soleil); this.soleil.intensity = c.force; this.soleil.position.set(...c.angle).multiplyScalar(1.6); this.soleil.target.position.set(0, 0, 0); const s = this.soleil.shadow.camera, q = e.r + 3.5; s.left = s.bottom = -q; s.right = s.top = q; s.near = 1; s.far = 40; s.updateProjectionMatrix();
@@ -92,11 +100,30 @@ export class Monde {
     for (const u of e.unites) this.ajouter(u);
     this.cadrer(true);
   }
+  /** La maquette de la ville, à la place d'un plan. */
+  installerVille(ciel: string, plans: PlanQ[]): void {
+    this.taches.clear(); this.fleches.clear(); this.vivants = []; this.liens = []; this.spectres.clear(); this.lent = 1; for (const g of [this.plan, this.marques, this.menaces, this.traces, this.effets, this.sol]) this.vider(g); this.foule.vider(); this.foule.choisir = null; this.acteurs.clear(); this.survolee = null; this.secousse = 0; this.ecranA = null; this.dalles = null; this.brouillard = false; this.nu = true; this.r = 3; this.quartier = ciel; this.foule.groupe.visible = this.marques.visible = this.menaces.visible = true;
+    const c = this.ciel = CIELS[ciel]!; this.fondCiel(c); this.scene.fog = new T.Fog(c.bas, 60, 200); this.soleil.color.set(c.soleil); this.soleil.intensity = c.force; this.ambiance.color.set(c.ambiance); this.ambiance.groundColor.set(c.sol); this.ambiance.intensity = c.ambiant; this.decor.visible = false; this.carte.montrer(plans); this.vivants.push((t) => this.carte.vivre(t)); this.survoler(null);
+  }
+  /** 0 : toute la ville. Sinon, un quartier ; « droit » : vu de face, pour y placer des points. */
+  vueVille(n: number, droit = false, tout = false): void {
+    const d = this.carte.centrer(n); for (const v of [this.vue.base, this.vue.regard, this.but.base, this.but.regard]) v.sub(d); this.mode = n ? droit ? "plan" : "quartier" : "ville"; this.foyer = null; this.raideur = 3.4; this.vider(this.effets);
+    const s = this.soleil.shadow.camera, q = n ? 7 : 16, a = this.ciel.angle; this.soleil.position.set(...a).normalize().multiplyScalar(n ? 18 : 30); s.left = s.bottom = -q; s.right = s.top = q; s.near = 1; s.far = n ? 40 : 60; s.updateProjectionMatrix(); this.cadrer(tout);
+  }
+  /** Le quartier touché, dans la vue d'ensemble. */
+  quartierSous(x: number, y: number): number { this.pointe.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); this.rayon.setFromCamera(this.pointe, this.camera); const v = this.rayon.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3()); return v ? this.carte.quartierA(v) : 0; }
+  /** Le repère gradué, posé sur un quartier. */
+  graduer(oui: boolean): void { for (const o of [...this.sol.children]) if (o.userData["repere"]) this.sol.remove(o); if (oui) this.axes(this.sol, 3, "#12151f", Array.from({ length: 49 }, (_, i) => p(i % 7 - 3, Math.floor(i / 7) - 3))); }
+  private axes(g: T.Group, r: number, trait: string, cases: P[]): void {
+    const l: T.Object3D[] = [], mt = new T.MeshBasicMaterial({ color: trait, transparent: true, opacity: this.ciel.sombre ? .7 : .82, depthWrite: false }), barre = (w: number, h: number, x: number, z: number): void => { const b = new T.Mesh(new T.PlaneGeometry(w, h), mt); b.rotation.x = -Math.PI / 2; b.position.set(x, .03, z); b.renderOrder = 1; l.push(b); };
+    for (const k of cases) { if (!k.y) barre(1, .035, k.x, 0); if (!k.x) barre(.035, 1, 0, -k.y); } for (let v = -r; v <= r; v++) if (v) { barre(.028, .16, v, 0); barre(.16, .028, 0, v); } const fleche = (x: number, z: number, rot: number): void => { const f = new T.Mesh(new T.CircleGeometry(.11, 3), mt); f.rotation.set(-Math.PI / 2, 0, rot); f.position.set(x, .03, z); l.push(f); }; fleche(r + .42, 0, 0); fleche(0, -r - .42, Math.PI / 2);
+    for (let v = -r; v <= r; v++) { const t = String(v).replace("-", "−"); l.push(this.texteSol(t, v, r + .92, .44, trait), this.texteSol(t, -r - .92, -v, .44, trait)); } l.push(this.texteSol("x", r + .95, 0, .5, VERMILLON, true), this.texteSol("y", 0, -r - .95, .5, VERMILLON, true)); for (const o of l) { o.userData["repere"] = true; g.add(o); }
+  }
   private cleDecor = ""; private vivantsDecor: ((t: number, dt: number) => void)[] = []; private neuf = false;
   /** Le décor ne se refait que s'il change : d'une manche à l'autre, on garde le même. L'ancien n'est libéré qu'après, pour ne pas recompiler ses matières. */
   private planter(c: Ciel, quartier: string, ciel: string, r: number, vie: number): void {
     const k = `${quartier}|${ciel}|${r}|${vie}`; if (k === this.cleDecor) return; this.cleDecor = k; this.neuf = true; this.vivantsDecor = []; const vieux = this.decor; this.decor = new T.Group(); this.scene.add(this.decor);
-    dessinerDecor({ ville: this.ville, matiere: (x) => this.matiereVille(x), decor: this.decor, bouge: (f) => { this.vivantsDecor.push(f); } }, c, quartier, r, vie); this.scene.remove(vieux); void attendre(1500).then(() => this.viderDecor(vieux));
+    dessinerDecor({ ville: this.ville, matiere: (x) => this.matiereVille(x), decor: this.decor, bouge: (f) => { this.vivantsDecor.push(f); }, objet: (n, l, b) => this.objet(n, l, b) }, c, quartier, r, vie); this.scene.remove(vieux); void attendre(1500).then(() => this.viderDecor(vieux));
   }
   /** Les immeubles du décor sortent du sol, du plus proche au plus lointain. */
   private lever(): void {
@@ -119,13 +146,7 @@ export class Monde {
     const bords: [number, number, number, number, number][] = []; for (const k of cases) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (vide(k.x + a, k.y + b)) { const coin = (s: number): number => (a ? vide(k.x, k.y + s) : vide(k.x + s, k.y)) ? .18 : vide(k.x + (a || s), k.y + (b || s)) ? 0 : -.02, p1 = coin(1), m1 = coin(-1), L = 1 + p1 + m1, dec = (p1 - m1) / 2; bords.push(a ? [k.x + a * .6, -.33, -(k.y + dec), .16, L] : [k.x + dec, -.33, -(k.y + b * .6), L, .16]); }
     lot(new T.BoxGeometry(1, .56, 1), new T.MeshStandardMaterial({ color: S.bord, roughness: .9 }), bords, true); this.garnir(e, S);
     // Les axes, puis les graduations sur les bords
-    const trait = new T.MeshBasicMaterial({ color: c.trait, transparent: true, opacity: c.sombre ? .7 : .82, depthWrite: false }); const barre = (w: number, h: number, x: number, z: number): void => { const b = new T.Mesh(new T.PlaneGeometry(w, h), trait); b.rotation.x = -Math.PI / 2; b.position.set(x, .012, z); b.renderOrder = 1; this.plan.add(b); };
-    if (!this.nu) {
-    for (const k of cases) { if (!k.y) barre(1, .035, k.x, 0); if (!k.x) barre(.035, 1, 0, -k.y); } for (let v = -r; v <= r; v++) if (v) { barre(.028, .16, v, 0); barre(.16, .028, 0, v); }
-    const fleche = (x: number, z: number, rot: number): void => { const f = new T.Mesh(new T.CircleGeometry(.11, 3), trait); f.rotation.set(-Math.PI / 2, 0, rot); f.position.set(x, .013, z); this.plan.add(f); }; fleche(r + .42, 0, 0); fleche(0, -r - .42, Math.PI / 2);
-    for (let v = -r; v <= r; v++) { const t = String(v).replace("-", "−"); this.plan.add(this.texteSol(t, v, r + .92, .44, c.trait), this.texteSol(t, -r - .92, -v, .44, c.trait)); }
-    this.plan.add(this.texteSol("x", r + .95, 0, .5, VERMILLON, true), this.texteSol("y", 0, -r - .95, .5, VERMILLON, true));
-    }
+    if (!this.nu) this.axes(this.plan, r, c.trait, cases);
     for (const v of e.voie) { const g = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: c.trait, transparent: true, opacity: .13, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.copy(pos(v, .009)); this.plan.add(g); }
     e.voie.forEach((v, j) => { const s = e.voie[j + 1] ?? plus(v, p(1, 0)), h = s.y === v.y; for (const o of [-.17, .17]) { const g = new T.Mesh(new T.BoxGeometry(h ? 1 : .05, .05, h ? .05 : 1), new T.MeshStandardMaterial({ color: "#7a8294", roughness: .5, metalness: .3 })); g.position.set((v.x + s.x) / 2 + (h ? 0 : o), .03, -(v.y + s.y) / 2 + (h ? o : 0)); g.receiveShadow = true; this.plan.add(g); } });
   }
@@ -168,14 +189,23 @@ export class Monde {
     return a;
   }
   /** Couleurs d'un bâtiment de la ville : chacun les siennes, toujours les mêmes à la même place. */
-  private habits(u: Unite, nom: string, c: Ciel): { mur: string; detail: string; verre: string; accent: string; lueur: number } {
+  habits(u: Unite, nom: string, c: Ciel): { mur: string; detail: string; verre: string; accent: string; lueur: number } {
     const l = ["#ff8a5c", "#4f8df5", "#ffc21a", "#22b295", "#e8609a", "#8f6bff"], k = l[Math.abs(u.x * 5 + u.y * 11 + 60) % l.length]!, nuit = !!c.sombre, lueur = nuit ? .8 : c.lueur * .6; if (u.type === "garage") return { mur: "#2a5cf0", detail: "#12276e", verre: "#ffd766", accent: "#ff3b1f", lueur: .5 }; if (u.type === "ecole") return { mur: "#fff3dc", detail: "#e4572e", verre: "#4a90c9", accent: "#ffc21a", lueur };
     if (/tree|planter/.test(nom)) return { mur: "#8a5a3a", detail: "#8a5a3a", verre: "#4fae6b", accent: "#4fae6b", lueur: 0 }; if (/container/.test(nom)) return { mur: k, detail: k, verre: k, accent: k, lueur: 0 }; if (/light|windmill|solar|water/.test(nom)) return { mur: "#ffffff", detail: "#9aa6ba", verre: "#2b4f9e", accent: "#ffc21a", lueur: nuit ? 1 : 0 }; return { mur: "#fffaf2", detail: k, verre: nuit ? "#ffd27a" : "#6fa3e0", accent: k, lueur };
   }
   private enseigne(t: string, h: number): T.Object3D { const g = new T.Group(), f = new T.Mesh(new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial({ color: VERMILLON })), q = this.texteSol(t, 0, 0, .46, "#ffffff", true); q.rotation.set(0, 0, 0); q.position.set(0, 0, .045); g.add(f, q); g.position.set(0, h + .24, .1); g.rotation.z = -.12; return g; }
-  private fontaine(): T.Object3D { const g = new T.Group(), p = new T.MeshLambertMaterial({ color: "#eef1f6" }), e = new T.MeshBasicMaterial({ color: "#57c3ee" }); const cyl = (a: number, b: number, h: number, y: number, m: T.Material): void => { const q = new T.Mesh(new T.CylinderGeometry(a, b, h, 28), m); q.position.y = y; q.castShadow = true; g.add(q); }; cyl(.42, .44, .14, .07, p); cyl(.37, .37, .02, .145, e); cyl(.06, .08, .3, .27, p); cyl(.2, .1, .06, .42, p); cyl(.17, .17, .02, .455, e); const jets = Array.from({ length: 10 }, () => { const q = new T.Mesh(new T.SphereGeometry(.028, 6, 5), e); g.add(q); return q; }); this.vivants.push((t) => jets.forEach((q, i) => { const k = (t * .9 + i / 10) % 1, a = i * 2.4; q.position.set(Math.cos(a) * k * .26, .47 + Math.sin(k * Math.PI) * .22 - k * .3, Math.sin(a) * k * .26); })); return g; }
+  fontaine(): T.Object3D { const g = new T.Group(), e = new T.MeshBasicMaterial({ color: "#8fdcf7" }); const f = this.objet("fontaine", .92); g.add(f); const H = f.geometry.boundingBox!.max.y; const bassin = new T.Mesh(new T.CircleGeometry(.36, 28), new T.MeshLambertMaterial({ color: "#5cc6e8" })); bassin.rotation.x = -Math.PI / 2; bassin.position.y = H * .45; g.add(bassin); const jets = Array.from({ length: 10 }, () => { const q = new T.Mesh(new T.SphereGeometry(.028, 6, 5), e); g.add(q); return q; }); const vivre = (t: number): void => jets.forEach((q, i) => { const k = (t * .9 + i / 10) % 1, a = i * 2.4; q.position.set(Math.cos(a) * k * .26, H + Math.sin(k * Math.PI) * .2 - k * H * .7, Math.sin(a) * k * .26); }); this.vivants.push(vivre); g.userData["vivre"] = vivre; return g; }
   /** Les noms des lieux, au-dessus des toits (demandes des habitants). */
-  nommer(l: { nom: string; x: number; y: number; h?: number; fort?: boolean }[]): void { for (const k of l) this.etiquette(k.nom, k, k.fort ? VERMILLON : "#12151f", k.h ?? 1.5, .34); }
+  nommer(l: { nom: string; x: number; y: number; h?: number; fort?: boolean }[]): void { for (const k of l) this.etiquette(k.nom, k, k.fort ? VERMILLON : "#12151f", k.h ?? 1.5, innerWidth < innerHeight ? .46 : .38); }
+  /** Les flèches d'objectif : « amène-la ici », « protège-le », « abats-le ». Elles sautillent au-dessus de la case. */
+  private fleches = new Map<string, T.Group>();
+  viserBut(l: { c: P; quoi: "la" | "garde" | "abattre" }[]): void {
+    const vus = new Set<string>(); for (const { c, quoi } of l) { const k = `${quoi},${c.x},${c.y}`; vus.add(k); if (this.fleches.has(k)) continue; const coul = { la: "#12b981", garde: "#1aa7ff", abattre: VERMILLON }[quoi], g = new T.Group(), mt = new T.MeshBasicMaterial({ color: coul }), bl = new T.MeshBasicMaterial({ color: "#ffffff", side: T.BackSide }); let haut = .55;
+      if (quoi === "garde") { const f = new T.Shape(); f.moveTo(0, .2); f.quadraticCurveTo(.1, .15, .18, .15); f.quadraticCurveTo(.19, -.08, 0, -.2); f.quadraticCurveTo(-.19, -.08, -.18, .15); f.quadraticCurveTo(-.1, .15, 0, .2); const e = new T.Mesh(new T.ExtrudeGeometry(f, { depth: .05, bevelEnabled: false }), mt), b = new T.Mesh(new T.ShapeGeometry(f), new T.MeshBasicMaterial({ color: "#ffffff" })); b.scale.setScalar(1.28); b.position.z = -.01; g.add(e, b); haut = 1.55; }
+      else { const cone = new T.ConeGeometry(.2, .28, 20).rotateX(Math.PI), tige = new T.CylinderGeometry(.08, .08, .26, 14).translate(0, .25, 0); for (const [m, s] of [[bl, 1.22], [mt, 1]] as const) for (const q of [cone, tige]) { const o = new T.Mesh(q, m); o.scale.setScalar(s); g.add(o); } haut = quoi === "abattre" ? 2.2 : .5; }
+      const mat = new T.Mesh(new T.RingGeometry(.36, .46, 40), new T.MeshBasicMaterial({ color: coul, transparent: true, opacity: .9, depthWrite: false })); mat.rotation.x = -Math.PI / 2; mat.position.set(c.x, .03, -c.y); if (quoi !== "garde") this.plan.add(mat); g.position.set(c.x, haut, -c.y); g.userData["haut"] = haut; g.userData["rond"] = mat; this.plan.add(g); this.fleches.set(k, g); }
+    for (const [k, g] of this.fleches) if (!vus.has(k)) { g.removeFromParent(); (g.userData["rond"] as T.Mesh).removeFromParent(); this.fleches.delete(k); }
+  }
   /** Des éléments de page qui suivent quelqu'un dans la scène : bulles, points d'exclamation. */
   private suivis = new Map<HTMLElement, { ou: () => T.Vector3 | null; bulle: boolean }>();
   suivre(el: HTMLElement, ou: () => T.Vector3 | null, bulle = false): void { this.suivis.set(el, { ou, bulle }); }
@@ -210,13 +240,13 @@ export class Monde {
     const t = performance.now() / 1000; for (const o of this.marques.children) { const m = o as T.Mesh; if (m.userData["pulse"]) (m.material as T.MeshBasicMaterial).opacity = m.userData["pulse"] * (.72 + .28 * Math.sin(t * 4 + m.position.x)); } for (const o of this.menaces.children) { const m = o as T.Mesh; if (m.userData["pulse"]) (m.material as T.MeshBasicMaterial).opacity = m.userData["pulse"] * (.8 + .2 * Math.sin(t * 5)); }
     for (const a of this.acteurs.values()) if (a.type === "drone") a.corps.position.y = Math.sin(t * 2.2 + a.id) * .05;
     const k = 1 - Math.exp(-this.raideur * reel), v = this.vue, b = this.but; if (this.mode !== "plan" && !this.foyer) this.viser(t); v.base.lerp(b.base, k); v.regard.lerp(b.regard, k); v.ox += (b.ox - v.ox) * k; v.oy += (b.oy - v.oy) * k; const W = innerWidth, H = innerHeight;
-    this.camera.setViewOffset(W, H, v.ox, v.oy, W, H); this.camera.position.copy(v.base); if (this.secousse > .001) { this.camera.position.x += (Math.random() - .5) * this.secousse; this.camera.position.y += (Math.random() - .5) * this.secousse; this.secousse *= .88; } this.camera.lookAt(v.regard); if (this.ecranA) this.flotterEcran(t); this.rendu.render(this.scene, this.camera); if (this.suivis.size) this.suivreTout();
+    this.camera.setViewOffset(W, H, v.ox, v.oy, W, H); this.camera.position.copy(v.base); if (this.secousse > .001) { this.camera.position.x += (Math.random() - .5) * this.secousse; this.camera.position.y += (Math.random() - .5) * this.secousse; this.secousse *= .88; } this.camera.lookAt(v.regard); for (const g of this.fleches.values()) { g.position.y = (g.userData["haut"] as number) + Math.abs(Math.sin(t * 3.2)) * .16; if ((g.userData["haut"] as number) > 1.5) g.rotation.y = Math.sin(t * 1.4) * .3; } if (this.ecranA) this.flotterEcran(t); this.rendu.render(this.scene, this.camera); if (this.suivis.size) this.suivreTout();
     // Appareil lent : on allège tout seul, une marche à la fois
     if (reel > 0 && !document.hidden) { this.mesures.push(reel); if (this.mesures.length >= 90) { const m = this.mesures.sort((x, y) => x - y)[45]!; this.mesures = []; if (this.auto && m > .034 && this.qualite > 0) this.regler((this.qualite - 1) as 0 | 1); } }
   }
   placer(m: Partial<{ h: number; d: number; b: number; g: number }>): void { Object.assign(this.marges, m); this.cadrer(); }
   /** « titre » : au ras des toits ; « ville » : la maquette vue de trois quarts ; « plan » : vue de jeu. */
-  menu(m: "titre" | "ville" | "plan", tout = false): void { this.mode = m; this.foyer = null; this.cadrer(tout); }
+  menu(m: "titre" | "plan", tout = false): void { this.mode = m; this.foyer = null; this.cadrer(tout); }
   /** La caméra vient regarder quelqu'un de près. null : retour à la vue d'ensemble. */
   regarde(q: P | null, d = 8, pente = .5, az = 0, h = .7): void { this.foyer = q ? { p: pos(q, h), d, pente, az } : null; this.raideur = q ? 3.2 : 4.2; this.cadrer(); }
   /** Un léger mouvement vers l'action, sans perdre le plan de vue. */
@@ -228,14 +258,14 @@ export class Monde {
   private essai = new T.PerspectiveCamera();
   /** Calcule où la caméra doit aller pour que tout tienne dans la partie libre de l'écran. */
   private viser(t: number): void {
-    const W = innerWidth, H = innerHeight, m = this.marges, b = this.but, c = this.essai; c.fov = this.camera.fov; c.aspect = W / H; c.near = .5; c.far = 90; c.clearViewOffset(); c.updateProjectionMatrix(); const libreL = Math.max(120, W - m.g - m.d), libreH = Math.max(120, H - m.h - m.b), debout = libreL < libreH, R = this.r; const cx0 = m.g + libreL / 2 - W / 2, cy0 = m.h + libreH / 2 - H / 2;
+    const W = innerWidth, H = innerHeight, m = this.marges, b = this.but, c = this.essai; c.fov = this.camera.fov; c.aspect = W / H; c.near = .5; c.far = 260; c.clearViewOffset(); c.updateProjectionMatrix(); const libreL = Math.max(120, W - m.g - m.d), libreH = Math.max(120, H - m.h - m.b), debout = libreL < libreH, R = this.r; const cx0 = m.g + libreL / 2 - W / 2, cy0 = m.h + libreH / 2 - H / 2;
     if (this.foyer) { const f = this.foyer, d = f.d * (debout ? 1.25 : 1) * Math.max(1, Math.min(1.5, 700 / libreH) * .85); b.regard.copy(f.p); b.base.set(Math.sin(f.az) * Math.cos(f.pente), Math.sin(f.pente), Math.cos(f.az) * Math.cos(f.pente)).multiplyScalar(d).add(f.p); b.ox = -cx0; b.oy = -cy0; this.brume(Math.max(12, d + 6)); return; }
     if (this.mode === "titre") { const d = debout ? 21 : 15; b.regard.set(debout ? 0 : -1.2, debout ? 1 : .9, 0); b.base.set(Math.sin(t * .11) * .45 + .15, .24 + Math.sin(t * .09) * .04, 1).normalize().multiplyScalar(d).add(b.regard); b.ox = -cx0; b.oy = -cy0 + (debout ? 0 : H * .06); this.brume(d); return; }
-    const ville = this.mode === "ville", pente = ville ? (debout ? .74 : .6) : debout ? 1.02 : .9, az = ville ? .32 + Math.sin(t * .1) * .2 : 0, dir = new T.Vector3(Math.sin(az) * Math.cos(pente), Math.sin(pente), Math.cos(az) * Math.cos(pente)), e = ville ? .3 : 1; const coins = [[-R - 1.15 * e, 0, R + 1.25 * e], [R + 1.15 * e, 0, R + 1.25 * e], [-R - .7, 1.1, -R - .5], [R + .7, 1.1, -R - .5]].map(([x, y, z]) => new T.Vector3(x, y, z)); let lo = 6, hi = 60; const v = new T.Vector3(); let k = { x0: 0, x1: 0, y0: 0, y1: 0 };
-    for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; c.position.copy(dir).multiplyScalar(d); c.lookAt(0, 0, 0); c.updateMatrixWorld(true); k = { x0: 9, x1: -9, y0: 9, y1: -9 }; for (const q of coins) { v.copy(q).project(c); k.x0 = Math.min(k.x0, v.x); k.x1 = Math.max(k.x1, v.x); k.y0 = Math.min(k.y0, v.y); k.y1 = Math.max(k.y1, v.y); } if ((k.x1 - k.x0) / 2 * W > libreL * (ville ? 1.04 : .97) || (k.y1 - k.y0) / 2 * H > libreH * .97) lo = d; else hi = d; }
+    const ville = this.mode === "ville", quart = this.mode === "quartier", pente = ville ? (debout ? 1.02 : .8) : quart ? .82 : debout ? 1.02 : .9, az = ville ? (debout ? Math.PI / 2 : 0) + this.orbite + Math.sin(t * .13) * .05 : quart ? Math.sin(t * .13) * .06 : 0, RX = ville ? DEMI.x - .6 : quart ? 3.1 : R, RZ = ville ? DEMI.z - .7 : quart ? 3.1 : R, dir = new T.Vector3(Math.sin(az) * Math.cos(pente), Math.sin(pente), Math.cos(az) * Math.cos(pente)), e = ville || quart ? .3 : 1; const coins = [[-RX - 1.15 * e, 0, RZ + 1.25 * e], [RX + 1.15 * e, 0, RZ + 1.25 * e], [-RX - .7, 1.1, -RZ - .5], [RX + .7, 1.1, -RZ - .5]].map(([x, y, z]) => new T.Vector3(x, y, z)); let lo = 6, hi = ville ? 170 : 60; const v = new T.Vector3(); let k = { x0: 0, x1: 0, y0: 0, y1: 0 };
+    for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; c.position.copy(dir).multiplyScalar(d); c.lookAt(0, 0, 0); c.updateMatrixWorld(true); k = { x0: 9, x1: -9, y0: 9, y1: -9 }; for (const q of coins) { v.copy(q).project(c); k.x0 = Math.min(k.x0, v.x); k.x1 = Math.max(k.x1, v.x); k.y0 = Math.min(k.y0, v.y); k.y1 = Math.max(k.y1, v.y); } if ((k.x1 - k.x0) / 2 * W > libreL * (ville || quart ? 1 : .97) || (k.y1 - k.y0) / 2 * H > libreH * .97) lo = d; else hi = d; }
     b.regard.set(0, 0, 0); b.base.copy(dir).multiplyScalar(hi); this.brume(hi); b.ox = (k.x0 + k.x1) / 2 * W / 2 - cx0; b.oy = -(k.y0 + k.y1) / 2 * H / 2 - cy0;
   }
-  private brume(d: number): void { const f = this.scene.fog as T.Fog | null; if (f) { f.near = d + 5; f.far = d + 34; } }
+  private brume(d: number): void { const f = this.scene.fog as T.Fog | null; if (f) { const v = this.carte.groupe.visible; f.near = d + (v ? 22 : 5); f.far = d + (v ? 90 : 34); } }
   /** Case sous le doigt. « corps » : on accepte aussi de toucher le corps d'une unité. */
   caseA(x: number, y: number, corps = true, sauf = -1): P | null {
     this.pointe.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); this.rayon.setFromCamera(this.pointe, this.camera);
@@ -293,7 +323,8 @@ export class Monde {
 
   /* ─────────── Traces de construction (les maths en couleur) ─────────── */
   nettoyerTraces(): void { this.vider(this.traces); }
-  trace(a: P, b: P, couleur: string, large = .06, op = 1): void { this.traces.add(this.ruban(a, b, large, couleur, op, false, .05)); }
+  /** « dessus » : le trait se voit même quand il passe derrière un immeuble. */
+  trace(a: P, b: P, couleur: string, large = .06, op = 1, dessus = false): void { const m = this.ruban(a, b, large, couleur, op, false, .05); if (dessus) { (m.material as T.Material).depthTest = false; m.renderOrder = 20; } this.traces.add(m); }
   tirets(a: P, b: P, couleur: string): void { const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(L / .26)); for (let i = 0; i < n; i++) { const t = (i + .2) / n, u = (i + .75) / n; this.trace(p(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t), p(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u), couleur, .055); } }
   etiquette(t: string, c: P, couleur = "#12151f", h = .5, taille = .52): void { const s = new T.Sprite(new T.SpriteMaterial({ map: this.imageLongue(t, couleur), depthTest: false, transparent: true })); const w = (s.material.map!.image as HTMLCanvasElement).width / 128; s.scale.set(taille * w, taille, 1); s.position.copy(pos(c, h)); s.renderOrder = 30; s.userData["jetable"] = true; this.traces.add(s); }
   private imageLongue(t: string, fond: string): T.CanvasTexture { const k = document.createElement("canvas"), x = k.getContext("2d")!; const police = "750 62px Unbounded, sans-serif"; x.font = police; k.width = Math.ceil(x.measureText(t).width) + 64; k.height = 128; x.font = police; x.fillStyle = fond; x.beginPath(); x.roundRect(4, 16, k.width - 8, 96, 30); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, k.width / 2, 67); const c = new T.CanvasTexture(k); c.colorSpace = T.SRGBColorSpace; return c; }
@@ -365,10 +396,14 @@ export class Monde {
     this.foule.groupe.visible = true; this.menaces.visible = this.marques.visible = true;
   }
   /* ─────────── Plan A : un écran volant ─────────── */
+  /** Plan A : un vieux téléviseur dont l'écran porte un visage tracé à la règle. */
+  private corpsA(tex: T.Texture): T.Group { const g = new T.Group(), o = this.objet("tele", 2.4), k = 1.2; o.position.y = -.8; const f = new T.Mesh(new T.PlaneGeometry(1.03 * k, .87 * k), new T.MeshBasicMaterial({ map: tex })); f.position.set(-.275 * k, .66 * k - .8, .6 * k); g.add(o, f); return g; }
+  /** Plan A en buste, pour ses dialogues. */
+  buste(humeur = "calme"): T.Object3D { const k = document.createElement("canvas"); k.width = 256; k.height = 208; visageA(k.getContext("2d")!, humeur); const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; return this.corpsA(t); }
   private flotterEcran(t: number): void { const e = this.ecranA!; if (e.la) { e.g.position.y = 2.1 + Math.sin(t * 1.6) * .09; e.g.rotation.z = Math.sin(t * 1.1) * .03; } }
   get ouEcran(): P { return p(0, this.r + .6); }
   async planA(humeur: "neutre" | "colere" | "surpris" | "triste" | "content"): Promise<void> {
-    if (!this.ecranA) { const k = document.createElement("canvas"); k.width = 256; k.height = 208; const tex = new T.CanvasTexture(k); tex.colorSpace = T.SRGBColorSpace; const g = new T.Group(), n = new T.MeshStandardMaterial({ color: "#12151f", roughness: .5 }); const bo = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material = n): void => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; g.add(q); }; bo(2, 1.64, .22, 0, 0, 0); bo(.05, .5, .05, .7, 1, 0); bo(.14, .14, .14, .7, 1.28, 0, new T.MeshBasicMaterial({ color: VERMILLON })); for (const s of [-1, 1]) { bo(.34, .3, .34, s * 1.1, -.35, 0); const f = new T.Mesh(new T.ConeGeometry(.13, .5, 10), new T.MeshBasicMaterial({ color: "#5ad1ff", transparent: true, opacity: .8 })); f.rotation.x = Math.PI; f.position.set(s * 1.1, -.75, 0); g.add(f); this.vivants.push((t) => { f.scale.y = .8 + Math.sin(t * 30 + s) * .25; }); } const face = new T.Mesh(new T.PlaneGeometry(1.84, 1.48), new T.MeshBasicMaterial({ map: tex })); face.position.z = .115; g.add(face); g.position.set(0, 9, -this.r - .6); g.rotation.x = -.16; this.sol.add(g); this.ecranA = { g, toile: k, tex, humeur: "", la: false }; }
+    if (!this.ecranA) { const k = document.createElement("canvas"); k.width = 256; k.height = 208; const tex = new T.CanvasTexture(k); tex.colorSpace = T.SRGBColorSpace; const g = this.corpsA(tex); for (const s of [-1, 1]) { const f = new T.Mesh(new T.ConeGeometry(.13, .5, 10), new T.MeshBasicMaterial({ color: "#5ad1ff", transparent: true, opacity: .8 })); f.rotation.x = Math.PI; f.position.set(s * .75, -.95, 0); g.add(f); this.vivants.push((t) => { f.scale.y = .8 + Math.sin(t * 30 + s) * .25; }); } g.position.set(0, 9, -this.r - .6); g.rotation.x = -.16; this.sol.add(g); this.ecranA = { g, toile: k, tex, humeur: "", la: false }; }
     const e = this.ecranA; if (e.humeur !== humeur) { e.humeur = humeur; visageA(e.toile.getContext("2d")!, humeur); e.tex.needsUpdate = true; } if (!e.la) { const y = e.g.position.y; await this.anim(.8, (t) => { e.g.position.y = y + (2.1 - y) * sortie(t); }); e.la = true; }
   }
   async partirA(): Promise<void> { const e = this.ecranA; if (!e?.la) return; e.la = false; const y = e.g.position.y; await this.anim(.6, (t) => { e.g.position.y = y + t * t * 8; }); }
@@ -405,6 +440,8 @@ export class Monde {
   hors(): boolean { return this.taches.size > 0; }
   feter(grand = true): void { for (const a of this.acteurs.values()) if (a.genre === "robot") this.jouer(a, "danse", true); for (const q of this.foule.pions) if (q.humeur !== "fuite") q.humeur = "joie"; if (grand) this.confettis(); }
   /** Une photo d'un robot ou d'une machine seul, sur fond transparent (affiches, portraits). */
+  /** Un portrait, pour atelier/portraits.mjs. */
+  portrait(o: T.Object3D, cote: number, yeux: number, recul: number, tour = -.35): string { const s = new T.Scene(), c = new T.PerspectiveCamera(20, 1, .1, 30), l = new T.DirectionalLight("#fff4e0", 2.6); l.position.set(-2, 3, 4); s.add(l, new T.HemisphereLight("#ffffff", "#b9c4e0", 2.1), o); o.rotation.y = tour; c.position.set(0, yeux + recul * .12, recul); c.lookAt(0, yeux, 0); const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(cote, cote, false); r.render(s, c); const u = r.domElement.toDataURL("image/png"); r.dispose(); return u; }
   photo(u: Unite, w: number, h: number, buste: boolean): string { const garde = [...this.scene.children]; const fond = this.scene.background, fog = this.scene.fog; garde.forEach((o) => { if ((o as T.Group).isGroup) o.visible = false; }); this.scene.background = null; this.scene.fog = null; const a = this.ajouter(u); this.plan.remove(a.g); const g = new T.Group(); g.add(a.corps); this.scene.add(g); a.corps.rotation.y = -.45; const c = new T.PerspectiveCamera(20, w / h, .1, 30); const l = new T.Box3().setFromObject(a.corps).getSize(new T.Vector3()), H = Math.max(a.h, l.x * h / w * .95); const y = buste ? a.h * .74 : a.h * .5; c.position.set(0, y + .25 + (buste ? 0 : H * .35), buste ? 1.85 * a.h : 3.9 * H); c.lookAt(0, y, 0); const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(w, h, false); r.outputColorSpace = T.SRGBColorSpace; r.render(this.scene, c); const s = r.domElement.toDataURL("image/png"); r.dispose(); this.scene.remove(g); this.acteurs.delete(u.id); garde.forEach((o) => { o.visible = true; }); this.scene.background = fond; this.scene.fog = fog; return s; }
 }
 export { carre };

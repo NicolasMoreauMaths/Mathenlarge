@@ -3,7 +3,7 @@
 Atelier 4e et 3e : un jeu de tactique au tour par tour sur un plan repéré.
 Les robots n'ont pas d'armes : ils **transforment** les machines (et leurs attaques), ou les touchent à distance.
 
-| Robot | Notion | Niveau |
+| Robot | Notion | Classe |
 | --- | --- | --- |
 | Miro | symétrie axiale | 4e |
 | Vecto | translation | 4e |
@@ -17,12 +17,18 @@ Vecto (translation) arrive au chapitre 2, puis les deux jouent ensemble.
 
 **Missions calmes** (`calme: true`) : pas d'attaque annoncée, mais une erreur se paie. L'élève pose un piège (objectif
 `prevoir`) ou choisit un réglage ; s'il se trompe, la machine frappe l'immeuble, qui perd un étage sur trois. Au
-troisième, il s'effondre et la manche est à refaire. Les étages perdus coûtent des étoiles, donc des briques.
+troisième, il s'effondre et la manche est à refaire. Les étages perdus manquent au bâtiment rebâti : il faudra rejouer pour les relever.
 **Missions de combat** : l'élève prévoit l'arrivée avant de lancer. Quatre prévisions justes d'affilée donnent un Élan
 (un robot rejoue) ; une fausse vide la jauge, et le robot explique l'erreur.
 
-**Ma ville** (`src/moteur/ville.ts`, `src/ui/cite.ts`) est l'accueil : les briques servent à construire, et chaque
-habitant demande une adresse qu'on trouve par la géométrie. Mauvaise adresse : la maison s'écroule, l'étoile est perdue.
+**La ville** (`src/ui/carte.ts` la dessine, `src/ui/cite.ts` la fait jouer, `src/moteur/ville.ts` et `gazette.ts` portent les
+règles) est l'accueil : six quartiers visibles d'un coup, effacés au départ. Chaque mission relève un bâtiment ; les
+missions de l'histoire ont un ordre imposé, les autres se choisissent en touchant un chantier. Les habitants arrivent,
+demandent une maison puis un projet (deux petites situations de géométrie) : une erreur coûte des briques et se voit.
+
+**Habitants et objets** : `modeles/habitants.glb` est fabriqué par `atelier/habitants.mjs` à partir de kits Kenney. Chaque
+sommet y porte son os, et `src/ui/foule.ts` anime toute la foule sur la carte graphique. `atelier/portraits.mjs`
+photographie ces personnages pour `images/gens/` ; `ROLES` (`ville.ts`) dit qui est qui.
 
 **Plateaux** : dans un plan, `~` est une case hors du plateau (elle compte comme le bord) et `T` un obstacle. Les formes sont
 proposées et vérifiées par `src/scripts/formes.ts` (missions) et `formes-casses.ts` (casse-tête) ; chaque quartier a son sol

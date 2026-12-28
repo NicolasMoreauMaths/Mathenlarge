@@ -1,69 +1,86 @@
-/** La progression : étoiles, missions ouvertes, modules, casse-tête du jour, succès. Aucun affichage. */
+/** La progression : chantiers, missions ouvertes, modules, casse-tête du jour, succès. Aucun affichage. */
 import type { Nuit } from "./nuit.ts";
-import { CASSES, MISSIONS, QUARTIERS, type Mission } from "./missions.ts";
-import { CATALOGUE, HABITANTS, type Habitant, type Ville, nouvelleVille, population } from "./ville.ts";
+import { CASSES, MISSIONS, QUARTIERS, type Mission, equipeFixe } from "./missions.ts";
+import { CATALOGUE, HABITANTS, type Habitant, SITES, type Ville, nouvelleVille, population } from "./ville.ts";
 import type { CasseTete } from "./casse-tete.ts";
 import type { Etat, Robot } from "./regles.ts";
 
 export interface Partie {
   v: 1; classe: "" | "4e" | "3e"; etoiles: Record<string, number>; modules: Partial<Record<Robot, string[]>>; vus: string[];
   jours: Record<string, number>; nuit: { record: number; parties: number; cours?: Nuit }; justes: number; essais: number; succes: string[]; equipe: Robot[];
-  reglages: { musique: number; effets: number; image: "auto" | "fine" | "legere"; vite: boolean }; compte: Record<string, number>; ville: Ville;
+  reglages: { musique: number; effets: number; image: "auto" | "fine" | "legere"; vite: boolean }; compte: Record<string, number>; cite: { v: Ville[]; vus: string[]; rang: number };
 }
-export const neuve = (): Partie => ({ v: 1, classe: "", etoiles: {}, modules: {}, vus: [], jours: {}, nuit: { record: 0, parties: 0 }, justes: 0, essais: 0, succes: [], equipe: ["vecto", "miro", "pivo"], reglages: { musique: .5, effets: .8, image: "auto", vite: false }, compte: {}, ville: nouvelleVille() });
+export const neuve = (): Partie => ({ v: 1, classe: "", etoiles: {}, modules: {}, vus: [], jours: {}, nuit: { record: 0, parties: 0 }, justes: 0, essais: 0, succes: [], equipe: ["vecto", "miro", "pivo"], reglages: { musique: .5, effets: .8, image: "auto", vite: false }, compte: {}, cite: { v: [1, 2, 3, 4, 5, 6].map((q) => nouvelleVille(q)), vus: [], rang: 0 } });
 /** Relit une partie, même ancienne ou abîmée : ce qui manque prend sa valeur de départ. */
 export function relire(t: string | null): Partie {
   const n = neuve(); if (!t) return n;
-  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; return n; } catch { return n; }
+  try { const l = JSON.parse(t) as Partial<Partie>; if (!l || typeof l !== "object") return n; const bon = <K extends keyof Partie>(k: K): void => { const v = l[k]; if (v !== undefined && v !== null && typeof v === typeof n[k] && Array.isArray(v) === Array.isArray(n[k])) n[k] = (typeof v === "object" && !Array.isArray(v) ? { ...(n[k] as object), ...(v as object) } : v) as Partie[K]; }; (Object.keys(n) as (keyof Partie)[]).forEach(bon); n.v = 1; if (n.cite.v?.length !== 6) n.cite = neuve().cite; if (briques(n) < 0) n.modules = {}; return n; } catch { return n; }
 }
 
 export interface Module { id: string; nom: string; prix: number; texte: string }
 export const MODULES: Record<Robot, Module[]> = {
-  vecto: [{ id: "saut", nom: "Ressorts", prix: 3, texte: "Vecto saute jusqu'à 5 cases au lieu de 3." }, { id: "choc", nom: "Pare-chocs", prix: 4, texte: "Une machine qui percute quelque chose perd 2 points au lieu de 1. L'autre machine aussi." }, { id: "groupe", nom: "Remorque", prix: 6, texte: "Les machines collées à la cible font la même translation." }],
-  miro: [{ id: "portee", nom: "Longue-vue", prix: 3, texte: "Miro vise à 6 cases au lieu de 4." }, { id: "eclat", nom: "Éclats de verre", prix: 5, texte: "La machine perd 1 point en arrivant sur son image." }, { id: "groupe", nom: "Grand miroir", prix: 6, texte: "Les machines collées à la cible passent aussi de l'autre côté de l'axe." }],
-  pivo: [{ id: "jambes", nom: "Longues jambes", prix: 3, texte: "Pivo marche jusqu'à 5 cases au lieu de 3." }, { id: "choc", nom: "Élan lourd", prix: 4, texte: "Une machine qui percute quelque chose perd 2 points au lieu de 1. L'autre machine aussi." }, { id: "groupe", nom: "Manège", prix: 6, texte: "Les machines collées à la cible tournent avec elle." }],
-  compa: [{ id: "jambes", nom: "Longues jambes", prix: 3, texte: "Compa marche jusqu'à 5 cases au lieu de 3." }, { id: "doux", nom: "Onde douce", prix: 5, texte: "L'onde ne blesse plus les immeubles ni les robots." }, { id: "force", nom: "Onde forte", prix: 6, texte: "L'onde enlève 2 points au lieu de 1." }],
-  zoom: [{ id: "portee", nom: "Téléobjectif", prix: 3, texte: "Zoom vise à 6 cases au lieu de 4." }, { id: "negatif", nom: "Rapport négatif", prix: 5, texte: "Ajoute les rapports −1, −2 et −1/2 : l'image passe de l'autre côté de Zoom." }, { id: "eclat", nom: "Surtension", prix: 5, texte: "La machine perd 1 point en arrivant sur son image." }],
-  rayo: [{ id: "jambes", nom: "Longues jambes", prix: 3, texte: "Rayo marche jusqu'à 5 cases au lieu de 3." }, { id: "doux", nom: "Rayon sélectif", prix: 5, texte: "Le rayon ne blesse plus les immeubles ni les robots." }, { id: "force", nom: "Rayon fort", prix: 6, texte: "Le rayon enlève 3 points au lieu de 2." }],
+  vecto: [{ id: "saut", nom: "Ressorts", prix: 6, texte: "Vecto saute jusqu'à 5 cases au lieu de 3." }, { id: "choc", nom: "Pare-chocs", prix: 8, texte: "Une machine qui percute quelque chose perd 2 points au lieu de 1. L'autre machine aussi." }, { id: "groupe", nom: "Remorque", prix: 12, texte: "Les machines collées à la cible font la même translation." }],
+  miro: [{ id: "portee", nom: "Longue-vue", prix: 6, texte: "Miro vise à 6 cases au lieu de 4." }, { id: "eclat", nom: "Éclats de verre", prix: 10, texte: "La machine perd 1 point en arrivant sur son image." }, { id: "groupe", nom: "Grand miroir", prix: 12, texte: "Les machines collées à la cible passent aussi de l'autre côté de l'axe." }],
+  pivo: [{ id: "jambes", nom: "Longues jambes", prix: 6, texte: "Pivo marche jusqu'à 5 cases au lieu de 3." }, { id: "choc", nom: "Élan lourd", prix: 8, texte: "Une machine qui percute quelque chose perd 2 points au lieu de 1. L'autre machine aussi." }, { id: "groupe", nom: "Manège", prix: 12, texte: "Les machines collées à la cible tournent avec elle." }],
+  compa: [{ id: "jambes", nom: "Longues jambes", prix: 6, texte: "Compa marche jusqu'à 5 cases au lieu de 3." }, { id: "doux", nom: "Onde douce", prix: 10, texte: "L'onde ne blesse plus les immeubles ni les robots." }, { id: "force", nom: "Onde forte", prix: 12, texte: "L'onde enlève 2 points au lieu de 1." }],
+  zoom: [{ id: "portee", nom: "Téléobjectif", prix: 6, texte: "Zoom vise à 6 cases au lieu de 4." }, { id: "negatif", nom: "Rapport négatif", prix: 10, texte: "Ajoute les rapports −1, −2 et −1/2 : l'image passe de l'autre côté de Zoom." }, { id: "eclat", nom: "Surtension", prix: 10, texte: "La machine perd 1 point en arrivant sur son image." }],
+  rayo: [{ id: "jambes", nom: "Longues jambes", prix: 6, texte: "Rayo marche jusqu'à 5 cases au lieu de 3." }, { id: "doux", nom: "Rayon sélectif", prix: 10, texte: "Le rayon ne blesse plus les immeubles ni les robots." }, { id: "force", nom: "Rayon fort", prix: 12, texte: "Le rayon enlève 3 points au lieu de 2." }],
 };
-export const totalEtoiles = (x: Partie): number => MISSIONS.reduce((s, m) => s + (x.etoiles[m.id] ?? 0), 0) + Object.values(x.ville.hab).filter((n) => n === 2).length;
-export const MAX_ETOILES = MISSIONS.length * 3 + HABITANTS.length;
-/** Les briques : gagnées avec les étoiles et les coups du jour, dépensées dans la ville. Démolir rend tout. */
-export const briquesGagnees = (x: Partie): number => MISSIONS.reduce((s, m) => s + (x.etoiles[m.id] ? 3 + x.etoiles[m.id]! : 0), 0) + Object.values(x.jours).reduce((s, n) => s + n, 0) + x.nuit.record;
-export const briques = (x: Partie): number => briquesGagnees(x) - x.ville.b.reduce((s, b) => s + (b.h ? 0 : CATALOGUE.find((m) => m.id === b.t)?.prix ?? 0), 0);
-/** Les habitants arrivent après la 2e, la 4e, la 6e et la dernière mission de leur quartier. */
-export const attendApres = (h: Habitant): Mission => { const l = duQuartier(h.q), i = HABITANTS.filter((k) => k.q === h.q).indexOf(h); return i === 3 ? l.at(-1)! : l[i * 2 + 1]!; };
-export const arrives = (x: Partie): Habitant[] => HABITANTS.filter((h) => gagnee(x, attendApres(h).id));
-export const enAttente = (x: Partie): Habitant[] => arrives(x).filter((h) => !x.ville.hab[h.id]);
+/** Les étages debout : 1 à 3 par chantier. */
+export const etages = (x: Partie, m: string): number => Math.min(3, x.etoiles[m] ?? 0);
 export const depense = (x: Partie): number => (Object.entries(x.modules) as [Robot, string[]][]).reduce((s, [r, l]) => s + l.reduce((t, i) => t + (MODULES[r]?.find((m) => m.id === i)?.prix ?? 0), 0), 0);
-export const libres = (x: Partie): number => totalEtoiles(x) - depense(x);
-/** Branche ou débranche un module ; faux s'il manque des étoiles. */
-export function basculer(x: Partie, r: Robot, id: string): boolean { const l = x.modules[r] ??= [], i = l.indexOf(id), m = MODULES[r].find((k) => k.id === id); if (!m) return false; if (i >= 0) { l.splice(i, 1); return true; } if (libres(x) < m.prix) return false; l.push(id); return true; }
+export const heureux = (x: Partie): number => x.cite.v.reduce((s, v) => s + Object.values(v.hab).filter((n) => n === 2).length, 0);
+/** Les briques : une seule monnaie, pour bâtir et pour équiper les robots. Démonter rend tout ; une erreur en casse. */
+export const briquesGagnees = (x: Partie): number => MISSIONS.reduce((s, m) => s + (x.etoiles[m.id] ? 3 + etages(x, m.id) : 0), 0) + Object.values(x.jours).reduce((s, n) => s + n, 0) + x.nuit.record + 6 * heureux(x);
+export const briques = (x: Partie): number => briquesGagnees(x) - (x.compte["casse"] ?? 0) - depense(x) - x.cite.v.reduce((t, v) => t + v.b.reduce((s, b) => s + (b.h || b.o ? 0 : CATALOGUE.find((m) => m.id === b.t)?.prix ?? 0), 0), 0);
+/** Des briques perdues, jamais plus qu'il n'en reste. Rend le nombre perdu. */
+export function casser(x: Partie, n: number): number { const k = Math.max(0, Math.min(n, briques(x))); x.compte["casse"] = (x.compte["casse"] ?? 0) + k; return k; }
+/** Les habitants arrivent après 1, 2, 4 puis 6 chantiers relevés dans leur quartier. */
+const ARRIVENT = [1, 2, 4, 6];
+export const releves = (x: Partie, q: number): number => MISSIONS.filter((m) => m.q === q && gagnee(x, m.id)).length;
+export const arrives = (x: Partie): Habitant[] => HABITANTS.filter((h) => releves(x, h.q) >= ARRIVENT[HABITANTS.filter((k) => k.q === h.q).indexOf(h)]!);
+const logement = (x: Partie, h: Habitant): number => x.cite.v[h.q - 1]!.hab[h.id] ?? 0;
+export const sansToit = (x: Partie): Habitant[] => arrives(x).filter((h) => !logement(x, h));
+export const enQuete = (x: Partie): Habitant[] => arrives(x).filter((h) => logement(x, h) === 1);
+export const gens = (x: Partie): number => x.cite.v.reduce((s, v) => s + population(v), 0) + SITES.reduce((s, k) => s + k.gens * etages(x, k.m), 0);
+/** Le bonheur, en pourcentage : une moitié pour le toit, une moitié pour la quête de chacun. */
+export const bonheur = (x: Partie): number => { const l = arrives(x); return l.length ? Math.round(l.reduce((s, h) => s + logement(x, h), 0) / (2 * l.length) * 100) : 0; };
+/** Des habitants heureux donnent un coup de main : jusqu'à deux plans C de plus par combat. */
+export const plansC = (x: Partie): number => 1 + (bonheur(x) >= 50 ? 1 : 0) + (bonheur(x) >= 100 ? 1 : 0);
+export function basculer(x: Partie, r: Robot, id: string): boolean { const l = x.modules[r] ??= [], i = l.indexOf(id), m = MODULES[r].find((k) => k.id === id); if (!m) return false; if (i >= 0) { l.splice(i, 1); return true; } if (briques(x) < m.prix) return false; l.push(id); return true; }
 
 /** La toute première mission : elle ouvre la ville. */
 export const PREMIERE = MISSIONS[0]!.id;
 export const gagnee = (x: Partie, id: string): boolean => (x.etoiles[id] ?? 0) > 0;
 export const duQuartier = (n: number): Mission[] => MISSIONS.filter((m) => m.q === n);
-/** Un quartier est fini quand sa dernière mission est gagnée. */
-export const quartierFini = (x: Partie, n: number): boolean => gagnee(x, duQuartier(n).at(-1)!.id);
+/** L'histoire : dans chaque quartier, une courte suite imposée. Tout le reste se joue dans l'ordre qu'on veut. */
+export const HISTOIRE: Record<number, string[]> = { 1: ["m1", "1-3", "m4", "m7"], 2: ["1-1", "v3", "m3", "1-5", "1-8"], 3: ["p1", "2-1", "2-3", "2-7"], 4: ["c1", "3-1", "3-4", "3-8"], 5: ["z1", "4-1", "4-4", "4-7"], 6: ["r1", "5-1", "5-6", "5-7"] };
+/** Les rares missions libres qui en demandent une autre avant. Les autres s'ouvrent avec le quartier. */
+const APRES: Record<string, string> = { "m5": "m2", "m6": "1-3", "1-4": "m4", "v5": "v3", "1-6": "m3", "1-7": "m3", "2-2": "2-1", "2-4": "2-1", "2-5": "2-1", "2-6": "2-1", "3-2": "3-1", "3-3": "3-1", "3-5": "3-1", "3-6": "3-1", "3-7": "3-1", "4-2": "4-1", "4-3": "4-1", "4-5": "4-1", "4-6": "4-1", "5-2": "5-1", "5-3": "5-1", "5-4": "5-1", "5-5": "5-1" };
+/** Le chantier à finir avant celui-ci. */
+export const avantDe = (m: Mission): string | null => { const l = HISTOIRE[m.q]!, i = l.indexOf(m.id); return i === 0 ? null : i > 0 ? l[i - 1]! : APRES[m.id] ?? l[0]!; };
+export const deLHistoire = (m: Mission): boolean => HISTOIRE[m.q]!.includes(m.id);
+/** Un quartier est libéré quand son histoire est finie. */
+export const quartierFini = (x: Partie, n: number): boolean => gagnee(x, HISTOIRE[n]!.at(-1)!);
 export function quartierOuvert(x: Partie, n: number): boolean { return n === 1 || quartierFini(x, n - 1) || n === 5 && x.classe === "3e" && quartierFini(x, 2); }
-/** Une mission s'ouvre après la précédente. Un casse-tête ne bloque jamais la suite. */
 export function ouverte(x: Partie, id: string): boolean {
-  const m = MISSIONS.find((k) => k.id === id)!, l = duQuartier(m.q), i = l.indexOf(m); if (gagnee(x, id)) return true; if (!quartierOuvert(x, m.q)) return false;
-  for (let j = i - 1; j >= 0; j--) { if (gagnee(x, l[j]!.id)) return true; if (l[j]!.genre !== "casse") return false; } return true;
+  const m = MISSIONS.find((k) => k.id === id)!, l = HISTOIRE[m.q]!, i = l.indexOf(id); if (gagnee(x, id)) return true; if (!quartierOuvert(x, m.q)) return false; if (i === 0) return true;
+  if (!gagnee(x, i > 0 ? l[i - 1]! : APRES[id] ?? l[0]!)) return false; const r = equipeFixe(m); return m.genre === "tuto" || (r ? r.every((k) => connus(x).includes(k)) : connus(x).length >= 3);
 }
-export const suivante = (x: Partie): Mission | null => {
-  const ordre = x.classe === "3e" ? [1, 2, 5, 6, 3, 4] : [1, 2, 3, 4, 5, 6]; for (const q of ordre) for (const m of duQuartier(q)) if (!gagnee(x, m.id) && ouverte(x, m.id)) return m; return null; };
+export const suivante = (x: Partie): Mission | null => { for (const q of x.classe === "3e" ? [1, 2, 5, 6, 3, 4] : [1, 2, 3, 4, 5, 6]) for (const id of HISTOIRE[q]!) if (!gagnee(x, id)) return ouverte(x, id) ? MISSIONS.find((m) => m.id === id)! : null; return null; };
+/** Les missions libres qu'on peut jouer tout de suite. */
+export const exploration = (x: Partie, q: number): Mission[] => duQuartier(q).filter((m) => !deLHistoire(m) && !gagnee(x, m.id) && ouverte(x, m.id));
 /** Un robot rejoint l'équipe quand la mission où il se présente est gagnée. */
 export const ARRIVEE: Record<Robot, string[]> = { miro: ["m1", "1-3"], vecto: ["1-1"], pivo: ["p1", "2-1"], compa: ["c1", "3-1"], zoom: ["z1", "4-1"], rayo: ["r1", "5-1"] };
 export const connus = (x: Partie): Robot[] => (Object.keys(ARRIVEE) as Robot[]).filter((r) => ARRIVEE[r].some((i) => gagnee(x, i)));
 
-export interface Bilan { etoiles: number; lignes: [boolean, string][] }
+/** Ce qui reste debout : 3 étages, moins ce que l'élève a laissé détruire. */
+export interface Bilan { etages: number; pourquoi: string }
 export function bilan(m: Mission | null, e: Etat, recommence: boolean, pertes = 0): Bilan {
-  if (m?.calme) { const c: [boolean, string][] = [[true, "Mission réussie"], [!recommence, "L'immeuble tient debout"], [!recommence && !pertes, pertes ? `${pertes} étage${pertes > 1 ? "s" : ""} perdu${pertes > 1 ? "s" : ""}` : "Aucun étage perdu"]]; return { etoiles: c.filter((x) => x[0]).length, lignes: c }; }
-  const unTour = !!m && (m.genre === "casse" || m.objectif?.tours === 1), prevu = e.essais === 0 || e.justes / e.essais >= .75, tout = e.reseau === e.reseauMax;
-  const l: [boolean, string][] = [[true, "Mission réussie"], unTour || m?.genre === "tuto" ? [!recommence, "Du premier coup"] : [tout, "Aucun immeuble perdu"], [prevu, e.essais ? `Prévisions justes : ${e.justes} sur ${e.essais}` : "Aucune erreur de prévision"]];
-  return { etoiles: l.filter((x) => x[0]).length, lignes: l };
+  const S = (n: number, s: string): string => `${n} ${s}${n > 1 ? "s" : ""}`;
+  if (m?.calme) return { etages: Math.max(1, 3 - pertes), pourquoi: pertes ? `${S(pertes, "étage")} perdu${pertes > 1 ? "s" : ""} en route.` : "Aucun étage perdu." };
+  if (!!m && (m.genre === "casse" || m.genre === "tuto" || m.objectif?.tours === 1)) return { etages: recommence ? 2 : 3, pourquoi: recommence ? "Il a fallu t'y reprendre." : "Du premier coup." };
+  const n = e.reseauMax - e.reseau; return { etages: n ? n === 1 ? 2 : 1 : 3, pourquoi: n ? `${S(n, "immeuble")} perdu${n > 1 ? "s" : ""} pendant le combat.` : "Aucun immeuble perdu." };
 }
 
 /* ── Le coup du jour ── */
@@ -83,8 +100,9 @@ const fini = (n: number) => (x: Partie): boolean => quartierFini(x, n);
 export const SUCCES: Succes[] = [
   { id: "q1", nom: "Place nette", texte: "Libère la Place Blanche.", xp: 15, fait: fini(1) }, { id: "q6", nom: "De l'autre côté de l'eau", texte: "Libère le Canal.", xp: 15, fait: fini(2) }, { id: "q2", nom: "La main verte", texte: "Libère les Jardins.", xp: 15, fait: fini(3) }, { id: "q3", nom: "Marée haute", texte: "Libère les Docks.", xp: 20, fait: fini(4) },
   { id: "q4", nom: "Chef de chantier", texte: "Libère le Grand Chantier.", xp: 20, fait: fini(5) }, { id: "q5", nom: "Un plan qui a appris", texte: "Termine l'histoire.", xp: 30, fait: fini(6) },
-  { id: "village", nom: "On se connaît tous", texte: "Atteins 20 habitants dans ta ville.", xp: 10, fait: (x) => population(x.ville) >= 20 }, { id: "ville", nom: "Grand ensemble", texte: "Atteins 90 habitants dans ta ville.", xp: 15, fait: (x) => population(x.ville) >= 90 },
-  { id: "voisins", nom: "La bonne adresse", texte: "Trouve du premier coup la maison de 8 habitants.", xp: 15, fait: (x) => Object.values(x.ville.hab).filter((n) => n === 2).length >= 8 },
+  { id: "village", nom: "On se connaît tous", texte: "Atteins 20 habitants dans ta ville.", xp: 10, fait: (x) => gens(x) >= 20 }, { id: "ville", nom: "Grand ensemble", texte: "Atteins 90 habitants dans ta ville.", xp: 15, fait: (x) => gens(x) >= 90 },
+  { id: "voisins", nom: "La bonne adresse", texte: "Trouve du premier coup la maison de 8 habitants.", xp: 15, fait: (x) => (x.compte["adresses"] ?? 0) >= 8 },
+  { id: "coeurs", nom: "Tout le monde sourit", texte: "Fais la quête de 10 habitants.", xp: 15, fait: (x) => heureux(x) >= 10 },
   { id: "juste", nom: "Vu d'avance", texte: "Réussis 10 prévisions d'affilée.", xp: 15, fait: (x) => (x.compte["suite"] ?? 0) >= 10 },
   { id: "cent", nom: "Œil de lynx", texte: "Réussis 100 prévisions.", xp: 20, fait: (x) => x.justes >= 100 },
   { id: "ami", nom: "Tir ami", texte: "Fais détruire 10 machines par d'autres machines.", xp: 15, fait: (x) => (x.compte["ami"] ?? 0) >= 10 },
@@ -93,7 +111,7 @@ export const SUCCES: Succes[] = [
   { id: "planc", nom: "Il y a vingt-six lettres", texte: "Gagne une mission après avoir utilisé le plan C.", xp: 10, fait: (x) => (x.compte["planc"] ?? 0) >= 1 },
   { id: "jour", nom: "Rendez-vous", texte: "Réussis 5 coups du jour.", xp: 15, fait: (x) => Object.keys(x.jours).length >= 5 },
   { id: "nuit", nom: "Nuit blanche", texte: "Tiens 5 quartiers en Nuit blanche.", xp: 20, fait: (x) => x.nuit.record >= 5 },
-  { id: "or", nom: "Trois étoiles partout", texte: "Obtiens les 3 étoiles dans tout un quartier.", xp: 20, fait: (x) => QUARTIERS.some((q) => duQuartier(q.n).every((m) => (x.etoiles[m.id] ?? 0) >= 3)) },
+  { id: "or", nom: "Jusqu'au dernier étage", texte: "Relève tous les chantiers d'un quartier, avec leurs 3 étages.", xp: 20, fait: (x) => QUARTIERS.some((q) => duQuartier(q.n).every((m) => (x.etoiles[m.id] ?? 0) >= 3)) },
 ];
 export function nouveauxSucces(x: Partie): Succes[] { const l = SUCCES.filter((s) => !x.succes.includes(s.id) && s.fait(x)); x.succes.push(...l.map((s) => s.id)); return l; }
 export const xpDe = (x: Partie): Record<string, number> => Object.fromEntries(SUCCES.filter((s) => x.succes.includes(s.id)).map((s) => [s.id, s.xp]));
