@@ -180,25 +180,6 @@ function garder(request, response) {
   return response;
 }
 
-// Le navigateur garde chaque fichier 10 minutes sans rien demander : juste après une mise en ligne, il pouvait
-// afficher une nouvelle page avec un ancien style. Ici, on demande chaque fois au serveur si le fichier a changé
-// (réponse vide s'il est le même). Les styles et scripts sont rendus en « no-cache », sinon l'onglet les ressort
-// de sa mémoire sans repasser par ici. Connexion très lente : pas de vérification, elle coûterait plus d'une seconde par page.
-function tresLent() {
-  const c = self.navigator.connection;
-  return !!c && (/2g/.test(c.effectiveType || '') || c.rtt >= 500);
-}
-function verifie(request, url) {
-  if (url.origin !== self.location.origin || tresLent()) return fetch(request);
-  return fetch(request, { cache: 'no-cache' }).then(response => {
-    if (request.mode === 'navigate' || response.status !== 200 || response.type !== 'basic') return response;
-    garder(request, response);
-    const headers = new Headers(response.headers);
-    headers.set('Cache-Control', 'no-cache');
-    return new Response(response.body, { status: 200, statusText: response.statusText, headers });
-  });
-}
-
 // Hors connexion : la dernière version vue ou téléchargée (CACHE_PAGES), d'abord à la même adresse, sinon sans « ?v=2 ».
 async function enMemoire(request) {
   const pages = await caches.open(CACHE_PAGES);
@@ -264,9 +245,8 @@ self.addEventListener('fetch', event => {
 
   if (isNetworkFirst(url.pathname)) {
     // Network First : réseau en priorité, cache en fallback.
-    // Même un fichier gardé par le navigateur est vérifié (voir verifie).
     event.respondWith(
-      verifie(event.request, url)
+      fetch(event.request)
         .then(response => garder(event.request, response))
         .catch(() =>
           enMemoire(event.request)
