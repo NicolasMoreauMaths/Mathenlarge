@@ -21,7 +21,7 @@ const { chromium } = require('playwright'); const [, , niv = '4', app = 'bureau'
       if (k == 'tyrolienne') { await agis('Prendre'); await p.waitForTimeout(900); await cap(k); await libre(); const zf = await ev(() => __ile.K.J.z); if (zf < 25) throw new Error('tyrolienne : arrivée ' + zf); }
       await libre(); console.log('✓', k);
     }
-    await ev(() => __ile.K.carnet('chantiers')); await p.waitForTimeout(200); await cap('carnet'); console.log(await ev(() => JSON.stringify([__ile.K.compte(), __ile.K.P().rec])));
+    await ev(() => __ile.K.carnet('ile')); await p.waitForTimeout(200); await cap('carnet'); console.log(await ev(() => JSON.stringify([__ile.K.compte(), __ile.K.P().rec])));
   } catch (e) { pb++; console.log('ARRÊT', e.message.slice(0, 400)); if (OUT) await p.screenshot({ path: `${OUT}/c-${niv}-arret.png` }); }
   await b.close(); console.log(pb ? `✗ ${pb} problème(s)` : '✓ tout va bien'); process.exit(pb ? 1 : 0);
 })();

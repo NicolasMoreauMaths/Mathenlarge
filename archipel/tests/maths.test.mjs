@@ -14,7 +14,7 @@ for (const niv of [4, 3]) test(`${niv}e : les nombres tirés sont cohérents`, (
     if (niv == 4) assert.ok(!/thal[eè]s|trigo|cosinus|sinus|tangente/i.test(JSON.stringify([P, chantiers(T, g)])), 'hors programme en 4e');
   }
 });
-test('la calculatrice', () => { const c = { '3+4×2': 11, '√(9+16)': 5, '2π÷2π': 1, '6÷2(1+2)': 1, '3²+4²': 25, '−2²': -4, '6÷sin(30)': 12, 'arctan(1)': 45, '0,1+0,2': .3, '(1+2)×3': 9 }; for (const k in c) assert.ok(Math.abs(calcule(k) - c[k]) < 1e-9, k + ' → ' + calcule(k)); for (const k of ['', '3+', '÷2', '1,2,3']) assert.equal(calcule(k), null); });
+test('la calculatrice', () => { const c = { '3+4×2': 11, '√(9+16)': 5, '2π÷2π': 1, '6÷2(1+2)': 1, '3²+4²': 25, '−2²': -4, '6÷sin(30)': 12, 'arctan(1)': 45, '0,1+0,2': .3, '(1+2)×3': 9 }; for (const k in c) assert.ok(Math.abs(calcule(k) - c[k]) < 1e-9, k + ' → ' + calcule(k)); for (const k of ['', '3+', '÷2', '1,2,3']) assert.equal(calcule(k), null); assert.equal(calcule('√(Rép)', 56.25), 7.5); assert.equal(calcule('2Rép+1', 4), 9); assert.equal(calcule('Rép'), null); });
 test('les chantiers : réponses positives, atteignables, erreurs prévues distinctes', () => {
   for (const niv of [4, 3]) for (let g = 1; g <= 600; g++) { const T = tirer(niv, g), C = chantiers(T, g); assert.equal(Object.keys(C).length, 8); for (const k in C) { const c = C[k]; assert.ok(c.rep > 0 && c.juste(c.rep) && c.juste(arr(c.rep, 1)), k); for (const [v, m] of c.pieges) { assert.ok(m && isFinite(v), k + v); assert.ok(!c.juste(v), k + ' ' + v); } assert.ok(!/undefined|NaN/.test(JSON.stringify([c.dit, c.red, c.piste])), k); if (['trampoline', 'lance', 'kiosque', 'feux', 'alpagas'].includes(k)) assert.ok(Math.abs(c.rep - arr(c.rep, 1)) < 1e-9, k + c.rep); } }
 });
