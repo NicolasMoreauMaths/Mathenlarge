@@ -26,3 +26,14 @@ test("les plateaux ont des formes variées, d'un seul tenant, et chaque unité e
 test("« Livraison fragile » se finit dans le nombre de coups annoncé", () => {
   const m = MISSIONS.find((x) => x.id === "x6")!, e = monter(m, m.robots!, {}, 0); for (const [vers, cible, axe] of [[{ x: 1, y: -2 }, 4, "a"], [{ x: 1, y: 1 }, 1, "d"], [null, 3, "h"], [{ x: -1, y: 3 }, 3, "d"]] as const) { jouerCoup(e, { robot: "miro", vers, action: { robot: "miro", cible, axe } }); if (!e.fini) finirTour(e); } assert.equal(e.fini, "gagne");
 });
+test("prévoir : chaque question montre une machine à une nouvelle place", async () => {
+  const { proposer, machines: ms, imageDe } = await import("../src/moteur/regles.ts"); let n = 0;
+  for (const m of MISSIONS) for (let i = 0; i < nbManches(m); i++) { const k = mancheDe(m, i); if (k.libre || k.releve || k.objectif?.sorte !== "prevoir") continue; n++;
+    const e = monter(m, m.robots!, {}, i), vues: string[] = [], places: string[] = []; const nb = (k.objectif as { nombre: number }).nombre;
+    for (let q = 0; q < nb; q++) { const x = proposer(e, vues); assert.ok(x, `${m.id} ${i} : plus de question`); const c = ms(e)[0]!, g = imageDe(e, x.a)!; places.push(`${c.x},${c.y}`); if (m.robots![0] !== "vecto") { c.x = g.x; c.y = g.y; } }
+    if (m.robots![0] !== "vecto") assert.equal(new Set(places).size, nb, `${m.id} ${i} : ${places.join(" ")}`); }
+  assert.equal(n, 12);
+});
+test("l'indice de Pivo ne parle de quart de tour que si l'angle choisi en est un", async () => {
+  const { indice } = await import("../src/moteur/explications.ts"); assert.doesNotMatch(indice("pivo", { angle: 180 }), /quart/); assert.doesNotMatch(indice("pivo", {}), /quart/); assert.match(indice("pivo", { angle: 90 }), /quart de tour/);
+});

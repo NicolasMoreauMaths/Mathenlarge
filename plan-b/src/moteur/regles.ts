@@ -346,7 +346,8 @@ export function planifier(e: Etat, ev: Ev[] = []): void {
 }
 export { droite, fracEgal };
 /** Une action à lire (missions « prévoir ») : son image tombe sur une case libre, et n'est jamais la même que la dernière fois.
- *  La machine change de place toute seule quand il faut une situation neuve (« ou »). */
+ *  La machine change de place toute seule quand il faut une situation neuve (« ou »). `avant` retient les réglages et, avec « @ », les cases déjà vues :
+ *  avec un seul réglage permis (le demi-tour), c'est la place de la machine qui doit changer. */
 export function proposer(e: Etat, avant: string[] = []): { a: Action; ou: P | null } | null {
   const u = robots(e)[0], m = machines(e)[0]; if (!u || !m) return null; const r = u.type as Robot; const chercher = (): { a: Action; c: string; n: number }[] => {
     const l: { a: Action; c: string; n: number }[] = []; const essayer = (a: Action, c: string): void => { if (possible(e, a)) return; const i = imageDe(e, a)!; if (!entier(i) || !dedans(e, i) || egal(i, m) || estTrou(e, i)) return; const o = sur(e, i); if (o && !(o === u && r === "vecto")) return; if (r === "vecto" && "vers" in a && egal(i, a.vers)) return; l.push({ a, c, n: hasard(e) + (avant.includes(c) ? 1 : 0) + (avant.at(-1) === c ? 2 : 0) }); };
@@ -356,8 +357,8 @@ export function proposer(e: Etat, avant: string[] = []): { a: Action; ou: P | nu
     if (r === "zoom") for (const k of kPossibles(e)) essayer({ robot: r, cible: m.id, k }, String(k));
     return l.sort((a, b) => a.n - b.n);
   };
-  const choisir = (x: { a: Action; c: string }, ou: P | null): { a: Action; ou: P | null } => { avant.push(x.c); return { a: x.a, ou }; };
+  const choisir = (x: { a: Action; c: string }, ou: P | null): { a: Action; ou: P | null } => { const i = imageDe(e, x.a)!; avant.unshift(`@${cle(m)}`, `@${cle(i)}`); avant.push(x.c); return { a: x.a, ou }; };
   if (r === "vecto" || !avant.length) { const l = chercher(); if (l[0]) return choisir(l[0], null); }
-  const de = p(m.x, m.y); for (let i = 0; i < 80; i++) { m.x = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; m.y = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; if (!dedans(e, m) || estTrou(e, m) || e.unites.some((x) => x !== m && egal(x, m)) || egal(m, de) || r !== "zoom" && manhattan(m, u) < 2) continue; const l = chercher(); if (l[0] && l[0].n < 2.2) return choisir(l[0], p(m.x, m.y)); }
+  const de = p(m.x, m.y), seul = r === "miro" ? e.permis?.axes?.length === 1 : r === "pivo" ? e.permis?.angles?.length === 1 : r === "zoom" && kPossibles(e).length === 1; for (let i = 0; i < 240; i++) { m.x = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; m.y = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; if (!dedans(e, m) || estTrou(e, m) || e.unites.some((x) => x !== m && egal(x, m)) || egal(m, de) || r !== "zoom" && manhattan(m, u) < 2 || i < 160 && avant.includes(`@${cle(m)}`)) continue; const l = chercher(); if (l[0] && (seul || l[0].n < 2.2)) return choisir(l[0], p(m.x, m.y)); }
   m.x = de.x; m.y = de.y; const l = chercher(); return l[0] ? choisir(l[0], null) : null;
 }

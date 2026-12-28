@@ -413,6 +413,7 @@ export class Monde {
   }
   /** Le piège se referme : la machine disparaît dans un éclair bleu. */
   capturer(id: number): void { const a = this.acteurs.get(id); if (!a) return; this.eclats(a.g.position.clone().setY(.4), "#5ad1ff", 20); this.souffle(a.g.position, "#1aa7ff", 1.1); void this.anim(.28, (t) => a.corps.scale.setScalar(Math.max(.01, 1 - t))).then(() => { a.g.visible = false; }); }
+  /** La machine est-elle vraiment à l'écran ? Une machine capturée ne l'est plus. */ montree(id: number): boolean { return this.estVisible(id) && !!this.acteurs.get(id)?.g.visible; }
   montrer(id: number, oui: boolean): void { const a = this.acteurs.get(id); if (a) a.g.visible = oui; }
   /** La machine menace : un « ! » au-dessus de l'immeuble visé. */
   ouvrirCiel(c: P): void { this.bulleTexte("!", pos(c, 1.6), VERMILLON, .8); }
