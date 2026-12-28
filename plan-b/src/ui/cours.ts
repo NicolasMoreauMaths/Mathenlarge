@@ -81,42 +81,42 @@ class Pythagore implements Etude {
   }
 }
 
-/** 1. Pencher la droite : a. 2. La faire glisser le long de l'axe vertical : b. 3. Régler les deux pour passer par Rayo et par la machine. */
+/** Comme dans la leçon de 3e : b sur l'axe vertical, puis on avance de 1 vers la droite, et on monte ou on descend de a. */
 class Droite implements Etude {
-  nom = "droite"; seule = true; q: P; geste: P | null; note = ""; memoire: P[] = []; private c: Hote; private a = 0; private b = -1; private n = 0; private pris = false; private main: "a" | "b" | null = null; private triangle = false;
-  private readonly R = p(-2, -2); private readonly M = p(2, 0); private readonly buts = [p(2, 3), p(2, -3), p(1, 3)];
-  constructor(c: Hote) { this.c = c; this.q = this.boule("a"); this.geste = p(1, .2); }
-  etat(): Etat { return monterPlan({ r: 3, plan: [...VIDE.slice(0, 3), ".....e.", ".......", ".1.....", "......."], att: [null], objectif: { sorte: "tenir", tours: 9 }, reseau: 1, calme: true }, ["rayo"]); }
+  nom = "droite"; seule = true; q: P; geste: P | null = p(0, 1); note = ""; memoire: P[] = []; private c: Hote; private a = 1; private b = 0; private n = 0; private pris = false; private main: "a" | "b" | null = null;
+  private readonly R = p(-1, -3); private readonly M = p(2, 3); private readonly buts = [p(1, 3), p(2, 3), p(2, -3)];
+  constructor(c: Hote) { this.c = c; this.q = this.boule("b"); }
+  etat(): Etat { return monterPlan({ r: 3, plan: [".....e.", ...VIDE.slice(0, 5), "..1...."], att: [null], objectif: { sorte: "tenir", tours: 9 }, reseau: 1, calme: true }, ["rayo"]); }
   private boule(k: "a" | "b"): P { return k === "a" ? p(1, this.a + this.b) : p(0, this.b); }
   private passe(z: P): number { return this.a * z.x + this.b - z.y; }
-  prendre(q: P): void { this.main = this.n === 2 ? "b" : this.n < 2 ? "a" : d(q, this.boule("a")) < d(q, this.boule("b")) ? "a" : "b"; }
+  prendre(q: P): void { this.main = !this.n ? "b" : this.n < 3 ? "a" : d(q, this.boule("a")) < d(q, this.boule("b")) ? "a" : "b"; }
   tirer(q: P): void {
-    if (this.pris || !this.main) return; this.note = ""; this.geste = null; const v = Math.max(-3, Math.min(3, q.y)), x = this.a, y = this.b; if (this.main === "a") this.a = Math.max(-3, Math.min(3, Math.round((v - this.b) * 2) / 2)); else this.b = Math.max(-3, Math.min(3, Math.round(v))); if (this.a !== x || this.b !== y) this.c.sons.fx("tick"); this.q = this.boule(this.main);
+    if (this.pris || !this.main) return; this.note = ""; this.geste = null; const v = Math.max(-3, Math.min(3, Math.round(q.y))), x = this.a, y = this.b; if (this.main === "a") this.a = v - this.b; else { this.b = v; this.a = Math.max(-3 - v, Math.min(3 - v, this.a)); } if (this.a !== x || this.b !== y) this.c.sons.fx("tick"); this.q = this.boule(this.main);
   }
   private refuser(t: string): void { this.note = t; this.c.sons.fx("refus"); this.c.maj(); }
   async lacher(): Promise<void> {
-    const { c, n } = this, m = c.monde; if (this.pris || !this.main) return; this.main = null; const dit = (e: number, quoi: string): string => `Ta droite passe **${e > 0 ? "au-dessus" : "en dessous"}** ${quoi}.`;
-    if (n < 3) { const z = this.buts[n]!, e = this.passe(z); if (e) return this.refuser(`${dit(e, "du rond")} ${n < 2 ? e > 0 ? "Fais-la moins monter." : "Fais-la monter davantage." : ""}`.trim()); this.pris = true; this.triangle = n < 2; m.crier(z, "Dedans !", VERT); }
-    else { const r = this.passe(this.R), k = this.passe(this.M); if (r || k) return this.refuser(!r ? `Elle part bien de Rayo. Mais elle passe **${k > 0 ? "au-dessus" : "en dessous"}** de la machine.` : !k ? "Elle touche la machine. Mais elle ne passe pas par **Rayo** : c'est lui qui tire." : "Il faut passer par **Rayo** et par la **machine**. Règle la pente, puis la hauteur."); this.pris = true; }
+    const { c, n } = this, m = c.monde; if (this.pris || !this.main) return; this.main = null;
+    if (n < 3) { const z = this.buts[n]!, e = this.passe(z); if (e) return this.refuser(`Ta droite passe **${e > 0 ? "au-dessus" : "en dessous"}** du rond. ${n ? e > 0 ? "Fais-la moins monter." : "Fais-la monter davantage." : e > 0 ? "Descends-la." : "Remonte-la."}`); this.pris = true; m.crier(z, "Dedans !", VERT); }
+    else { if (this.b !== -1) return this.refuser("Commence par la **boule verte** : pose-la là où le pointillé coupe l'**axe vertical**."); if (this.a !== 2) return this.refuser("La boule verte est bien placée. Pose la **boule bleue** sur le pointillé : elle est déjà avancée de 1."); this.pris = true; }
     c.sons.fx("juste"); m.poignee("boule", null); m.poignee("boule2", null); c.maj();
-    if (n === 0) await c.dire("a dit de combien elle monte", "Quand on **avance de 1**, cette droite **monte de 2** : a = **2**. Ce nombre s'appelle le **coefficient directeur**. Plus il est grand, plus la droite est raide.");
-    if (n === 1) await c.dire("Un a négatif descend", "Quand on **avance de 1**, elle **descend de 1** : a = **−1**. On lit toujours une droite **de gauche à droite**.");
-    if (n === 2) await c.dire("b dit à quelle hauteur elle passe", "La pente n'a pas changé. La droite coupe l'axe vertical à la hauteur **2** : b = **2**. C'est là que x = 0. Ce nombre s'appelle l'**ordonnée à l'origine**.");
+    if (n === 0) await c.dire("b, c'est la hauteur sur l'axe", "La droite coupe l'axe vertical à la hauteur **2** : b = **2**. Ce nombre s'appelle l'**ordonnée à l'origine**.");
+    if (n === 1) await c.dire("a, c'est la montée quand on avance de 1", "Pars de l'axe vertical. **Avance de 1** vers la droite : tu **montes de 2**, donc a = **2**. Ce nombre s'appelle le **coefficient directeur**.");
+    if (n === 2) await c.dire("Si on descend, a est négatif", "**Avance de 1** vers la droite : tu **descends de 2**, donc a = **−2**.");
     if (n === 3) {
-      this.triangle = true; c.dessiner(); m.jouer(m.acteur(c.qui("robot")), "action"); c.sons.fx("rayon"); await m.rayonner(this.a, this.b, COULEURS.rayo); if (!c.vivante(this)) return; c.sons.fx("boum"); await m.mourir(c.qui("machine")); if (!c.vivante(this)) return;
-      await c.dire("Comment trouver a sans essayer", "De Rayo à la machine, on **avance de 4** et on **monte de 2**. a = montée ÷ avancée = 2 ÷ 4 = **1/2**. Pour b, suis la droite jusqu'à l'axe vertical : **−1**. À toi d'écrire a et b !"); if (c.vivante(this)) c.finie(this); return;
+      m.jouer(m.acteur(c.qui("robot")), "action"); c.sons.fx("rayon"); await m.rayonner(this.a, this.b, COULEURS.rayo); if (!c.vivante(this)) return; c.sons.fx("boum"); await m.mourir(c.qui("machine")); if (!c.vivante(this)) return;
+      await c.dire("Toujours dans cet ordre", "**b** : je lis la hauteur sur l'axe vertical, **−1**. **a** : de là, j'avance de 1 et je monte de **2**. La droite est **y\u00a0=\u00a02x\u00a0−\u00a01**. À toi !"); if (c.vivante(this)) c.finie(this); return;
     }
-    if (!c.vivante(this)) return; this.n++; this.triangle = false; this.seule = this.n < 3; if (this.n === 1) { this.a = 1; this.q = this.boule("a"); } if (this.n === 2) { this.a = 1; this.b = 0; this.q = this.boule("b"); this.geste = p(0, 1); } if (this.n === 3) this.q = this.boule("a"); this.pris = false; c.maj();
+    if (!c.vivante(this)) return; this.n++; this.seule = this.n < 3; if (this.n < 3) { this.b = this.n === 1 ? -1 : 1; this.a = this.n === 1 ? 0 : 1; this.q = this.boule("a"); if (this.n === 1) this.geste = p(1, .2); } else { this.b = 1; this.a = 0; this.q = this.boule("b"); } this.pris = false; c.maj();
   }
-  consigne(): string { return ["Le nombre **a** penche la droite. Tire la boule vers le haut, pour que la droite passe par le **rond orange**.", "Et pour passer par ce rond-là ? Regarde **a** pendant que tu tires.", "Le nombre **b**, maintenant. Fais glisser la boule verte **le long de l'axe vertical** : la droite doit passer par le rond orange.", "Les deux ensemble : la droite doit passer par **Rayo** et par la **machine**."][this.n]!; }
-  mesures(): HTMLElement { const f = (v: number): HTMLElement | string => (Number.isInteger(v) ? nb(v) : fraction(nb(v * 2), "2")), k = (v: number, on: boolean, c: string): HTMLElement => h(`output.champ.${c}${on ? "" : ".dort"}`, {}, f(v)); return h("div.saisie.droite.montre-ab", {}, h("i", {}, "y"), "=", k(this.a, this.n !== 2, "ca"), h("i", {}, "x"), "+", k(this.b, this.n > 1, "cb")); }
-  /** L'escalier : on avance, puis on monte ou on descend. */
-  private escalier(z: P, x: number, y: number, vif: boolean): void { const m = this.c.monde, k = p(z.x + x, z.y), s = p(z.x + x, z.y + y), t = Number.isInteger(y) ? nb(Math.abs(y)) : `${nb(Math.abs(y) * 2)}/2`; m.tirets(z, k, GRIS); if (y) m.trace(k, s, y > 0 ? BLEU : VERMILLON, .1); if (vif) { m.etiquette(`avance de ${nb(x)}`, p(z.x + x / 2, z.y - (y >= 0 ? .42 : -.42)), GRIS, .3, .38); if (y) m.etiquette(`${y > 0 ? "monte" : "descend"} de ${t}`, p(k.x + .95, z.y + y / 2), y > 0 ? BLEU : VERMILLON, .3, .38); } }
+  consigne(): string { return ["Fais glisser la **boule verte** le long de l'**axe vertical**. La droite doit passer par le rond orange.", "Cette fois, tire la **boule bleue** : la droite se penche. Vise le rond orange.", "Et pour passer par ce rond-là ? Regarde **a** pendant que tu tires.", "Le rayon doit suivre le **pointillé**. Place d'abord la boule verte, puis la boule bleue."][this.n]!; }
+  mesures(): HTMLElement { const k = (v: number, on: boolean, c: string): HTMLElement => h(`output.champ.${c}${on ? "" : ".dort"}`, {}, nb(v)); return h("div.saisie.droite.montre-ab", {}, h("i", {}, "y"), "=", k(this.a, this.n > 0, "ca"), h("i", {}, "x"), "+", k(this.b, !this.n || this.n > 2, "cb")); }
+  /** Avancer de 1, puis monter ou descendre. */
+  private escalier(vif: boolean): void { const m = this.c.monde, { a, b } = this, k = p(1, b); m.tirets(p(0, b), k, GRIS); if (a) m.trace(k, p(1, a + b), a > 0 ? "#2aa5ff" : VERMILLON, .12); if (vif) { m.etiquette("avance de 1", p(.5, b - (a >= 0 ? .42 : -.42)), GRIS, .3, .38); if (a) m.etiquette(`${a > 0 ? "monte" : "descend"} de ${nb(Math.abs(a))}`, p(1.95, b + a / 2 - (a > 0 ? .25 : -.25)), a > 0 ? BLEU : VERMILLON, .3, .38); } }
   dessiner(): void {
-    const { c, n, a, b } = this, m = c.monde, l = m.bornes(a, b), z = this.buts[n]; if (l) m.trace(l[0], l[1], this.pris ? VERT : COULEURS.rayo, .1); if (z) { m.cercle(z, .26, this.pris ? VERT : ORANGE, .1); m.cercle(z, .07, this.pris ? VERT : ORANGE, .14); }
-    if (n < 2) this.escalier(p(0, b), 1, a, this.pris); if (n === 3) { if (this.triangle) this.escalier(this.R, 4, 2, true); else { this.escalier(p(0, b), 1, a, false); for (const k of [this.R, this.M]) m.cercle(k, .42, this.passe(k) ? ORANGE : VERT, .08); } }
-    if (n > 1) m.cercle(p(0, b), .16, VERT, .1); if (n === 2 && this.pris) m.etiquette(`b = ${nb(b)}`, p(-.75, b + .1), VERT, .3, .42);
-    m.poignee("boule", this.pris || n === 2 ? null : this.boule("a"), "boule", BLEU); m.poignee("boule2", this.pris || n < 2 ? null : this.boule("b"), "boule", VERT);
+    const { c, n, a, b } = this, m = c.monde, l = m.bornes(a, b), z = this.buts[n]; if (n === 3) { if (!this.pris) { const g = m.bornes(2, -1); if (g) m.tirets(g[0], g[1], GRIS); } for (const k of [this.R, this.M]) m.cercle(k, .42, this.passe(k) ? ORANGE : VERT, .08); }
+    if (l) m.trace(l[0], l[1], this.pris ? VERT : COULEURS.rayo, .1); if (z) { m.cercle(z, .26, this.pris ? VERT : ORANGE, .1); m.cercle(z, .07, this.pris ? VERT : ORANGE, .14); }
+    if (n) this.escalier(this.pris); m.cercle(p(0, b), .16, VERT, .1); if (this.pris && (!n || n === 3)) m.etiquette(`b = ${nb(b)}`, p(-.75, b + .1), VERT, .3, .42);
+    m.poignee("boule", this.pris || !n ? null : this.boule("a"), "boule", BLEU); m.poignee("boule2", this.pris || n % 3 ? null : this.boule("b"), "boule", VERT);
   }
 }
 

@@ -126,7 +126,7 @@ export const APPEL: Record<string, Appel> = {
   "4-4": { qui: "zoom", t: "La **résidence neuve** est encerclée ! Choisis une GRANDE équipe !" },
   "4-7": { qui: "zoom", neuf: "Dernière mission du chantier", t: "Le sol se fissure sous la **tour du chantier** ! On n'a pas BEAUCOUP de temps !" },
   r1: { qui: "miro", neuf: "Nouveau robot", t: "Il reste quelqu'un au garage. Il ne parle pas beaucoup, mais il vise juste." },
-  "5-1": { qui: "rayo", neuf: "À toi la droite", t: "La **salle de concert**. Tu calcules. Je tire." },
+  "5-1": { qui: "rayo", neuf: "À toi la droite", t: "La **salle de concert**. Tu lis la droite. Je tire." },
   "5-6": { qui: "rayo", t: "L'**hôpital**. On ne recule pas." },
   "5-7": { qui: "miro", neuf: "La dernière mission", t: "Voilà la Tour A. Plan A nous attend en haut. Tout le garage B est là." },
 };

@@ -7,7 +7,7 @@ import { type Partie, cleJour, reculer } from "./progres.ts";
 import { type Action, type Etat, type Unite, hasard, trouverRobot } from "./regles.ts";
 import { COTE, HABITANTS, type Habitant, type Ville, type Voeu, enonce, libre, lieuxDe, repere, solutions } from "./ville.ts";
 
-export const FAUTES = ["axe-droit", "axe-distance", "centre-miroir", "centre-distance", "tour-sens", "tour-angle", "tour-distance", "fleche-depart", "fleche-sens", "fleche-trajet", "rapport-depuis", "rapport-inverse", "rapport-aligne", "pythagore", "droite-signe", "droite-inverse", "droite-b"] as const;
+export const FAUTES = ["axe-droit", "axe-distance", "centre-miroir", "centre-distance", "tour-sens", "tour-angle", "tour-distance", "fleche-depart", "fleche-sens", "fleche-trajet", "rapport-depuis", "rapport-inverse", "rapport-aligne", "pythagore", "droite-signe", "droite-echange", "droite-pas", "droite-b"] as const;
 export type Faute = typeof FAUTES[number];
 /** Une transformation posée sur le quadrillage : « m » est ce qu'on déplace. */
 type Geo = { s: "vecto"; m: P; t: P; bout: P } | { s: "miro"; o: P; axe: Axe; m: P } | { s: "pivo"; o: P; angle: Angle; m: P } | { s: "zoom"; o: P; k: number; m: P };
@@ -28,7 +28,7 @@ export function fauteGrille(e: Etat, a: Action, m: Unite, prevu: P | null): Faut
   const r = trouverRobot(e, a.robot); if (!r) return null; const o = p(r.x, r.y), M = p(m.x, m.y);
   switch (a.robot) {
     case "compa": return fautePythagore(m.x - r.x, m.y - r.y, a.r2);
-    case "rayo": { if (m.x === r.x) return null; const v = frac(m.y - r.y, m.x - r.x), b = frac(r.y * v.d - v.n * r.x, v.d), eg = (x: Frac, y: Frac): boolean => x.n * y.d === y.n * x.d; return eg(a.a, v) ? eg(a.b, b) ? null : "droite-b" : v.n && eg(a.a, frac(-v.n, v.d)) ? "droite-signe" : v.n && eg(a.a, frac(v.d, v.n)) ? "droite-inverse" : null; }
+    case "rayo": { if (m.x === r.x) return null; const v = frac(m.y - r.y, m.x - r.x), b = frac(r.y * v.d - v.n * r.x, v.d), eg = (x: Frac, y: Frac): boolean => x.n * y.d === y.n * x.d; return eg(a.a, v) ? eg(a.b, b) ? null : "droite-b" : v.n && eg(a.a, frac(-v.n, v.d)) ? "droite-signe" : eg(a.a, b) && eg(a.b, v) ? "droite-echange" : eg(a.b, b) ? "droite-pas" : null; }
     default: if (!prevu) return null; return classer(a.robot === "vecto" ? { s: "vecto", m: M, t: moins(a.vers, o), bout: a.vers } : a.robot === "miro" ? { s: "miro", o, axe: a.axe, m: M } : a.robot === "pivo" ? { s: "pivo", o, angle: a.angle, m: M } : { s: "zoom", o, k: a.k, m: M }, prevu);
   }
 }
@@ -73,7 +73,7 @@ export function fauteVille(v: Ville, w: Voeu, q: P): Faute | null {
   const l = (id: string): P => { const r = repere(v, id)!; return p(r.x, r.y); }; if (solutions(v, w).some((n) => egal(n, q))) return null; switch (w.s) {
     case "vecto": return classer({ s: "vecto", m: l(w.c), t: moins(l(w.b), l(w.a)), bout: l(w.b) }, q); case "miro": return classer({ s: "miro", o: p(0, 0), axe: w.axe, m: l(w.c) }, q); case "pivo": return classer({ s: "pivo", o: l(w.o), angle: w.angle, m: l(w.c) }, q); case "zoom": return classer({ s: "zoom", o: l(w.o), k: w.k, m: l(w.c) }, q);
     case "compa": { const t = moins(q, l(w.c)); return fautePythagore(t.x, t.y, w.r2); }
-    case "rayo": return surDroite(frac(-w.a.n, w.a.d), w.b, q) ? "droite-signe" : w.a.n && surDroite(frac(w.a.d, w.a.n), w.b, q) ? "droite-inverse" : surDroite(w.a, frac(-w.b.n, w.b.d), q) || surDroite(w.a, frac(0, 1), q) ? "droite-b" : null;
+    case "rayo": return surDroite(frac(-w.a.n, w.a.d), w.b, q) ? "droite-signe" : surDroite(w.b, w.a, q) ? "droite-echange" : w.a.n && surDroite(frac(w.a.d, w.a.n), w.b, q) ? "droite-pas" : surDroite(w.a, frac(-w.b.n, w.b.d), q) || surDroite(w.a, frac(0, 1), q) ? "droite-b" : null;
   }
 }
 /** Fabrique un rendez-vous qui met cette erreur-là à l'épreuve. « deja » : ceux qu'on vient de faire. */
@@ -87,7 +87,7 @@ export function rendezVous(v: Ville, k: Faute, graine: number, deja: string[] = 
       if (s === "rapport") for (const z of [2, .5]) { const n = plus(O, appliquer(homothetie(z), moins(C, O))); if (ok(n)) l.push({ s: "zoom", o, c, k: z, n }); }
       if (s === "fleche") for (const b of noms) { if (b === o || b === c) continue; const n = plus(C, moins(lieu(b), O)); if (ok(n) && manhattan(lieu(b), O) <= 6) l.push({ s: "vecto", a: o, b, c, n }); } }
   }
-  if (s === "droite") for (const [a, z] of (k === "droite-signe" ? [[-1, 1], [-2, 1], [-1, 2], [-1, 1], [1, 1], [2, 1]] : k === "droite-inverse" ? [[2, 1], [1, 2], [-2, 1], [-1, 2]] : [[1, 1], [-1, 1], [2, 1], [-2, 1]])) for (const b of [1, -1, 2, -2]) l.push({ s: "rayo", a: frac(a!, z!), b: frac(b, 1) });
+  if (s === "droite") for (const [a, z] of (k === "droite-signe" ? [[-1, 1], [-2, 1], [1, 1], [2, 1]] : k === "droite-pas" ? [[2, 1], [-2, 1]] : [[1, 1], [-1, 1], [2, 1], [-2, 1]])) for (const b of [1, -1, 2, -2]) l.push({ s: "rayo", a: frac(a!, z!), b: frac(b, 1) });
   const bons = l.filter((w) => !deja.includes(JSON.stringify(w)) && solutions(v, w).some((n) => libre(v, n))).map((w) => { const t = cases.filter((q) => fauteVille(v, w, q) === k); return { w, n: (t.some((q) => libre(v, q)) ? 0 : t.length ? 4 : 9) + hasard(g) * 3 }; }).sort((a, b) => a.n - b.n); return bons[0]?.w ?? null;
 }
 export const enonceRdv = (v: Ville, w: Voeu): string => enonce(v, w).replace("ma maison est au bout", "le rendez-vous est au bout").replace("Ma maison est dans", "Le rendez-vous est dans").replace("Ma maison est le", "Le rendez-vous est au").replace("Ma maison est **2", "Le rendez-vous est **2").replace("c'est là que je veux vivre", "c'est là qu'on m'attend").replace("Je veux vivre à", "On m'attend à").replace("Ma maison doit être sur", "On m'attend sur");

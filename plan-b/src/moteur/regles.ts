@@ -143,10 +143,14 @@ export function transformation(e: Etat, a: Action): { f: (m: P) => P; lin: Lin; 
 export const imageDe = (e: Etat, a: Action): P | null => { const t = transformation(e, a); if (!t || !("cible" in a)) return null; const c = unite(e, a.cible); return c ? t.f(c) : null; };
 export const kPossibles = (e: Etat): number[] => e.permis?.k ?? (aModule(e, "zoom", "negatif") ? [2, 0.5, -1, -2, -0.5] : [2, 0.5]);
 
+/** La droite de Rayo se lit comme en 3e : b sur l'axe vertical, puis on avance de 1 et on monte de a. Il faut donc un nombre entier, et que ces deux points soient sur le plan. */
+export function illisible(r: number, u: P, m: P): "" | "verticale" | "pente" | "dehors" {
+  if (m.x === u.x) return "verticale"; const a = (m.y - u.y) / (m.x - u.x), b = u.y - a * u.x; return !Number.isInteger(a) ? "pente" : Math.abs(b) > r || Math.abs(a + b) > r ? "dehors" : "";
+}
 /** Machines qu'un robot peut viser depuis sa case. */
 export function ciblables(e: Etat, r: Robot): Unite[] {
   const u = trouverRobot(e, r); if (!u) return []; const q = portee(e, r);
-  return machines(e).filter((m) => (r === "compa" || r === "rayo" || !lourd(m)) && manhattan(u, m) <= q && (r !== "rayo" || m.x !== u.x));
+  return machines(e).filter((m) => (r === "compa" || r === "rayo" || !lourd(m)) && manhattan(u, m) <= q && (r !== "rayo" || !illisible(e.r, u, m)));
 }
 /** Cases où Vecto peut sauter. */
 export function sauts(e: Etat): P[] {

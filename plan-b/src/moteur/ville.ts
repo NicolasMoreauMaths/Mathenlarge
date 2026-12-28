@@ -116,7 +116,6 @@ export function fabriquerVoeu(v: Ville, id: string): Voeu | null {
   if (h.q === 4) for (const c of noms) for (const r2 of [5, 10, 8, 13, 9, 25, 2]) { let n = 0; for (let x = -COTE; x <= COTE; x++) for (let y = -COTE; y <= COTE; y++) if (carre(p(x, y), lieu(c)) === r2 && libre(v, p(x, y))) n++; if (n) mettre({ s: "compa", c, r2 }, [5, 10, 8, 13, 9, 25, 2].indexOf(r2) * .3 + (n < 3 ? 1 : 0) + (Object.values(v.voeux).some((w) => w.s === "compa" && w.r2 === r2) ? 3 : 0)); }
   if (h.q === 5) for (const o of noms) for (const c of noms) for (const k of [2, .5]) { if (o === c) continue; const n = plus(lieu(o), appliquer(homothetie(k), moins(lieu(c), lieu(o)))); if (bon(n)) mettre({ s: "zoom", o, c, k, n }, o === lieuxDe(v)[0]!.id ? -1 : 0); }
   if (h.q === 6) for (const [a, b] of [[1, 1], [-1, 1], [2, -1], [-2, 1], [1, -2], [2, 1], [-1, -2]] as const) { let n = 0; for (let x = -COTE; x <= COTE; x++) if (libre(v, p(x, a * x + b))) n++; if (n) mettre({ s: "rayo", a: frac(a, 1), b: frac(b, 1) }, n < 3 ? 1 : 0); }
-  if (h.q === 6) for (const b of [1, -1, 2, 0]) { let n = 0; for (let x = -2; x <= 2; x += 2) if (libre(v, p(x, x / 2 + b))) n++; if (n) mettre({ s: "rayo", a: frac(1, 2), b: frac(b, 1) }, 1 + (n < 3 ? 1 : 0)); }
   return l.filter((x) => !deja.includes(JSON.stringify(x.v))).sort((a, b) => a.n - b.n)[0]?.v ?? null;
 }
 /** Le vœu gardé, tant qu'il reste possible ; sinon un nouveau. */
@@ -173,7 +172,7 @@ function images(v: Ville, r: Regle, fig: P[]): P[] {
 export function fabriquerQuete(v: Ville, id: string): Quete | null {
   const h = habitant(id), g = { graine: [...id].reduce((n, c) => n * 37 + c.charCodeAt(0), 11) + v.b.length * 53 }, au = (n: number): number => Math.floor(hasard(g) * n), L4 = lieuxDe(v).map((l) => l.id), nieme = HABITANTS.filter((x) => x.q === h.q).indexOf(h), tout = cube(COTE).filter((a) => libre(v, a));
   if (h.q === 4 || h.q === 6) {
-    const l: Regle[] = h.q === 4 ? L4.flatMap((c) => [5, 2, 10, 8, 13, 4].map((r2): Regle => ({ s: "compa", c, r2 }))) : ([[1, 1, 1], [-1, 1, 1], [2, 1, -1], [-2, 1, 1], [1, 1, -1], [-1, 1, 0], [1, 2, 0], [-1, 2, 1], [0, 1, 1], [1, 1, 0]] as const).map(([a, d, b]): Regle => ({ s: "rayo", a: frac(a, d), b: frac(b, 1) }));
+    const l: Regle[] = h.q === 4 ? L4.flatMap((c) => [5, 2, 10, 8, 13, 4].map((r2): Regle => ({ s: "compa", c, r2 }))) : ([[1, 1, 1], [-1, 1, 1], [2, 1, -1], [-2, 1, 1], [1, 1, -1], [-1, 1, 0], [2, 1, 0], [-2, 1, 0], [0, 1, 1], [1, 1, 0]] as const).map(([a, d, b]): Regle => ({ s: "rayo", a: frac(a, d), b: frac(b, 1) }));
     for (const nb of [3, 2, 1]) for (let i = 0; i < 40; i++) { const r = l[(nieme * 5 + i * (i < l.length ? 1 : 7)) % l.length]!, bonnes = tout.filter((a) => (r.s === "compa" ? carre(a, repere(v, r.c)!) === r.r2 : r.s === "rayo" && surDroite(r.a, r.b, a))); if (bonnes.length >= nb) return { ...r, fig: [], bonnes, nb, mis: [] }; } return null;
   }
   for (const nb of h.q === 5 ? [2, 1] : [3, 2, 1]) for (let i = 0; i < 700; i++) {
