@@ -121,8 +121,14 @@
         'archipel': {
             parties: {
                 'Images': [
+                    ['Personnages, animaux, maisons, bateaux, arbres et objets (retouchés, repeints)', 'Quaternius', 'CC0', 'https://quaternius.com'],
                     ['Moteur 3D', 'three.js', 'MIT', 'https://threejs.org'],
                     ['Polices Cabin Sketch, Patrick Hand, Nunito', 'Google Fonts', 'OFL']
+                ],
+                'Musiques et sons': [
+                    ['« Seaside Village »', 'KarateStudios', 'CC0', 'https://opengameart.org/content/seaside-village'],
+                    ['« Pirate\'s Orchestra »', 'Dizzy Crow', 'CC0', 'https://opengameart.org/content/pirates-orchestra-208'],
+                    ['Bruitages', 'fabriqués par le jeu']
                 ]
             },
             detail: ['archipel/licences.txt']
