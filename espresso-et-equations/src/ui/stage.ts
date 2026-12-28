@@ -62,6 +62,10 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       ...c.items.map((i) => `d-${i}`), "am-isolation", "am-enseigne", "am-carte_fidelite", "am-vitrine_froide", "ev-travaux_rue", "ev-fete_ecole"].filter((n) => n in scene.layers) as LayerName[];
   };
   const fetchLook = () => Promise.all([...wanted().map((n) => load(`images/salle/${n}.webp`)), ...[...GUESTS, ...STAFF, YOU].map((n) => load(`images/gens/${n}.webp`))]);
+  // La salle n'apparaît, en douceur, qu'une fois tous ses décors arrivés : on ne la voit plus se monter morceau par morceau.
+  canvas.classList.add("empty");
+  const reveal = async (): Promise<void> => { if (!canvas.classList.contains("empty")) return; const need = wanted(); await Promise.all(need.map((n) => load(`images/salle/${n}.webp`))); if (wanted().join() !== need.join()) return reveal(); draw(); canvas.classList.remove("empty"); };
+  setTimeout(() => void reveal());
   const loading = fetchLook().then(() => { quiet = 0.4; draw(); });
   const at = (x: number, y: number, z = 0): Pt => [0, 1].map((i) => scene.origin[i]! + x * scene.x[i]! + y * scene.y[i]! + z * scene.z[i]!) as Pt;
 
