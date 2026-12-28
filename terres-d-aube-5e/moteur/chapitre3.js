@@ -3,7 +3,7 @@ import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';
 import {ballon} from './ballon.js';import {vannes} from './vannes.js';import {gravure,lettreC} from './gravure.js';import {frises} from './frises.js';import {registre} from './registre.js';import {serrure} from './serrure.js';import {duel} from './repartie.js';import {Veille} from './veille.js';import {voyage3} from './voyage3.js';
 export async function chapitre3(J,C1){
-const{M,S,IN,aller,choisir,baisser}=J,C=await J.lire('chapitre3'),O=C.objectifs,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.sauter?attendre(60).then(()=>true):f(...a),note=k=>UI.note(...C.notes[k],6500);
+const{M,S,IN,aller,choisir,baisser}=J,C=await J.lire('chapitre3'),O=C.objectifs,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,true):window.jeu?.sauter?attendre(60).then(()=>true):f(...a),note=k=>UI.note(...C.notes[k],6500);
 const G=C.jardin,Q=C.place,tours={},avant=J.causer;J.causer=async(k,a)=>{const L=S.chapitre==3&&C.causeries[k];if(!L)return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%L.length;await UI.scene(L[i])};
 const placer=(a,[x,y],dir)=>{a.route=null;a.poser(x,y);a.px=x;a.py=y;if(dir!=null)a.dir=a.vise=dir};
 // Assis sur le banc, face à nous

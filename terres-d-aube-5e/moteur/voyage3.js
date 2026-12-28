@@ -6,7 +6,7 @@
 //  3_aval   : les rapides ou les roseaux, Les Échasses, le canal, le péage (les tours du loch deviennent des mètres)
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,attendre} from './interface.js';import {radeau,chose,TOUR} from './voyage.js';import {rouler,cercler,treuilTours,treuilTambour,peage} from './roues.js';
 export async function voyage3(J){
-const{M,S,aller,choisir}=J,C=await J.lire('voyage3'),O=C.objectifs,A=C.agir,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),vite=()=>!!window.jeu?.sauter,mini=(f,...a)=>vite()?attendre(60).then(()=>({rates:0})):f(...a),note=k=>UI.note(...C.notes[k],7500);
+const{M,S,aller,choisir}=J,C=await J.lire('voyage3'),O=C.objectifs,A=C.agir,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),vite=()=>!!window.jeu?.sauter,mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,{rates:0}):vite()?attendre(60).then(()=>({rates:0})):f(...a),note=k=>UI.note(...C.notes[k],7500);
 const placer=(a,[x,y],dir)=>{a.route=null;a.poser(x,y);a.px=x;a.py=y;if(dir!=null)a.dir=a.vise=dir},animer=(ms,f)=>new Promise(r=>{if(vite())ms=30;const t0=performance.now(),pas=()=>{const t=Math.min(1,(performance.now()-t0)/ms);f(t*t*(3-2*t));t<1?requestAnimationFrame(pas):r()};pas()});
 const tours={},avant=J.causer;J.causer=async(k,a)=>{const L=C.causeries[k];if(!L||!['vive3','echasses3'].includes(M.ici))return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%L.length;await UI.scene(L[i])};
 let R=null,OB=null;const HEROS=[-1.2,0],VIEUX=[.1,.36];

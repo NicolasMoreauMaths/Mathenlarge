@@ -4,7 +4,7 @@
 import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';import {duel} from './repartie.js';import {Veille} from './veille.js';
 import {calque,gue,relais,tringle,signes,mosaique} from './symetrie.js';
 export async function chapitre8(J,C1){
-const{M,S,IN,PA,aller,baisser}=J,C=await J.lire('chapitre8'),O=C.objectifs,A=C.agir,bruit=(n,v,t)=>Sons.bruit(n,v,t),vite=()=>!!window.jeu?.sauter,mini=(f,...a)=>vite()?attendre(60).then(()=>0):f(...a),note=k=>UI.note(C.notes[k][0],UI.remplir(C.notes[k][1]),UI.remplir(C.notes[k][2]),6500),scene=(n,v)=>UI.scene(C.scenes[n],v),court=n=>attendre(window.jeu?.presse?30:n);
+const{M,S,IN,PA,aller,baisser}=J,C=await J.lire('chapitre8'),O=C.objectifs,A=C.agir,bruit=(n,v,t)=>Sons.bruit(n,v,t),vite=()=>!!window.jeu?.sauter,mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,0):vite()?attendre(60).then(()=>0):f(...a),note=k=>UI.note(C.notes[k][0],UI.remplir(C.notes[k][1]),UI.remplir(C.notes[k][2]),6500),scene=(n,v)=>UI.scene(C.scenes[n],v),court=n=>attendre(window.jeu?.presse?30:n);
 const tours={},avant=J.causer;J.causer=async(k,a)=>{const Q=S.chapitre==8&&C.causeries[k];if(!Q)return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%Q.length;await UI.scene(Q[i])};
 const placer=(a,[x,y],dir)=>{if(!a)return;a.route=null;a.poser(x,y);a.px=x;a.py=y;if(dir!=null)a.dir=a.vise=dir},pas=(a,p,v=2.6,g)=>{const c=a.ep.chemin([a.x,a.y],p);return M.marcher(a,c.length?c:[p],v,g)};
 const gens=()=>M.e.vie.gens,CLASSES=['eteint7','lanternes7','sombre7','sombre6','eteint6','nuit6','aube6'],ambiance=c=>{document.body.classList.remove(...CLASSES);if(c)document.body.classList.add(c)};

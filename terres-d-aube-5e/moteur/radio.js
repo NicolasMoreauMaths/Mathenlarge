@@ -19,7 +19,7 @@ export async function radio(D,{voix}={}){const z=$('#outil');let etape=0,rates=0
   while(etape<D.etapes.length){const E=D.etapes[etape];let C=circuit(E),occupe=false,pince=null,aig=50;
     z.innerHTML=`<div class="atelier poste_radio"><div class="face"><div class="cadran"><div class="ondes">${Array.from({length:91},(_,i)=>i+5).filter(v=>v%5==0).map(v=>`<i class="${v%10?'':'d'}" style="left:${(v-5)/90*100}%">${v%10?'':`<b>${v}</b>`}</i>`).join('')}</div><div class="aig"><span></span></div></div><div class="circuit"></div><div class="mors" hidden><i class="g"></i><i class="d"></i></div></div><div class="carte poste"><h2>${E.titre}</h2><p class="texte"></p><div class="rangee"><button class="gros go">${ico('lightning')} Allumer</button><button class="simple aide" aria-label="Un indice">${ico('question')}</button></div></div></div>`;z.hidden=false;
     const q=s=>z.querySelector(s),qa=s=>[...z.querySelectorAll(s)],texte=t=>q('.texte').innerHTML=t,cad=q('.cadran');
-    const mettre=v=>{aig=Math.max(5,Math.min(95,Math.round(v)));q('.aig').style.left=(aig-5)/90*100+'%';q('.aig span').textContent=aig};
+    const mettre=v=>{aig=Math.max(5,Math.min(95,Math.round(v)));q('.aig').style.setProperty('--f',(aig-5)/90);q('.aig span').textContent=aig};
     const dessiner=()=>{pince=null;q('.circuit').innerHTML=C.N.map((n,i)=>`<div class="module" data-i="${i}"><b>${n}</b></div>${i<C.O.length?`<div class="fil" data-k="${i}"><b>${C.O[i]}</b></div>`:''}`).join('');q('.mors').hidden=!E.pince;if(E.pince){mettre(C.v);cad.classList.add('fixe');placer()}else{cad.classList.remove('fixe');mettre(50)}
       texte(E.texte.replace(/\{v\}/g,C.v))};
     // --- la pince : ses deux mâchoires se glissent, ou l'on touche deux modules

@@ -3,7 +3,7 @@ import {depot} from './depot.js';
 import * as T from '../lib/bibliotheques.js';import {Sons} from './sons.js';import {UI,$,attendre,typo} from './interface.js';
 import {ascenseur} from './ascenseur.js';import {horloge} from './horloge.js';import {purs} from './purs.js';import {miroir} from './miroir.js';import {carte} from './carte.js';import {serrure} from './serrure.js';import {duel} from './repartie.js';import {Veille} from './veille.js';
 export async function chapitre2(J,C1){
-const{M,S,IN,TX,aller,jouer,baisser}=J,C=await J.lire('chapitre2'),O=C.objectifs,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.sauter?attendre(60).then(()=>true):f(...a),note=k=>UI.note(...C.notes[k],6500),obj=k=>UI.remplir(O[k]);
+const{M,S,IN,TX,aller,jouer,baisser}=J,C=await J.lire('chapitre2'),O=C.objectifs,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,true):window.jeu?.sauter?attendre(60).then(()=>true):f(...a),note=k=>UI.note(...C.notes[k],6500),obj=k=>UI.remplir(O[k]);
 // Ce que disent les habitants : d'abord les nouveautés du chapitre, sinon ce qu'ils disaient au chapitre 1.
 const tours={},avant=J.causer;J.causer=async(k,a)=>{const L=S.chapitre==2&&C.causeries[k];if(!L)return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%L.length;await UI.scene(L[i])};
 // --- ce que l'on ajoute aux lieux ---
