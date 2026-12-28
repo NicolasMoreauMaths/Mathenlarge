@@ -174,7 +174,8 @@
             detail: ['credits-sources/plume-et-compas.txt']
         },
         'geometrie': {
-            parties: { 'Musique': [['« A Small Fire Will Do »', 'Trex0n (Cal McEachern)', '', 'https://opengameart.org/content/a-small-fire-will-do-calming-loop']] },
+            parties: { 'Images': [['Affiche : bois, crayon et gomme', 'Poly Haven', 'CC0', 'https://polyhaven.com']],
+                'Musique': [['« A Small Fire Will Do »', 'Trex0n (Cal McEachern)', '', 'https://opengameart.org/content/a-small-fire-will-do-calming-loop']] },
             detail: ['musique-ateliers/licences.txt']
         },
         'dossier-404': {
