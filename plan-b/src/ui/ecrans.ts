@@ -86,6 +86,10 @@ export class Ecrans {
     const d = $<HTMLDialogElement>("#fenetre"); return new Promise((ok) => { let fini = false; const fermer = (v: T): void => { if (fini) return; fini = true; d.close(); d.oncancel = null; d.onclick = null; ok(v); }; d.className = classe; d.replaceChildren(h("div", {}, ...faire(fermer))); d.oncancel = (v) => { v.preventDefault(); if (annule !== undefined) fermer(annule); }; d.onclick = (v) => { if (v.target === d && annule !== undefined) fermer(annule); }; if (!d.open) d.showModal(); if (this.clavier) d.querySelector<HTMLElement>("[data-ici]")?.focus({ preventScroll: true }); else (document.activeElement as HTMLElement | null)?.blur(); });
   }
   private ici(b: HTMLElement): HTMLElement { b.dataset["ici"] = ""; return b; }
+  /** Les moments à essayer seuls, par un lien direct. */
+  apercu<T extends string>(l: { id: T; robot: string; titre: string; dit: string }[]): Promise<T> {
+    return this.fenetre<T>("apercu", (f) => [h("h2", {}, "Sans quadrillage"), h("p", {}, "Trois moments à essayer. Rien n'est enregistré."), h("div.moments", {}, ...l.map((k) => this.b("moment", () => f(k.id), this.portrait(k.robot), h("b", {}, k.titre), h("small", {}, k.dit))))]);
+  }
   resultat(nom: string, dit: string, succes: Succes[], gains: [keyof typeof ICONES, string][]): Promise<"encore" | "carte"> {
     return this.fenetre("resultat gagne", (f) => [h("p.genre", {}, nom), h("h2", {}, "Plan réussi"), h("p", {}, dit), gains.length ? h("div.recolte", {}, ...gains.map(([i, t]) => h("span", {}, icone(i), t))) : null, ...this.nouveaux(succes), h("div.boutons", {}, this.b("", () => f("encore"), icone("recommencer"), "Rejouer"), this.ici(this.b("principal", () => f("carte"), "Continuer", icone("suite"))))]);
   }

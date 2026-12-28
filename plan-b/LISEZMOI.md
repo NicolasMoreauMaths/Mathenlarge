@@ -75,3 +75,4 @@ fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est re
 - `boss` : un mini-boss par transformation (`BOSS` dans `regles.ts`), cinq manches qui reprennent ce qui a été vu. `gomme: true` : il efface les
   cases avant la manche.
 - `modeles/engins.glb` (mini-boss et Pétard) : `atelier/engins.mjs`, d'après l'Ultimate Space Kit de Quaternius (CC0, OpenGameArt).
+- `plan-b/?apercu` : trois moments sans quadrillage à essayer directement (`MOMENTS` dans `jeu.ts`), sans rien enregistrer ni débloquer.
