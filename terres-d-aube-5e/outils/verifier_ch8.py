@@ -1,6 +1,6 @@
 # Vérifie le chapitre 8 : tous les tirages des épreuves et du duel (calculs refaits ici), les scènes appelées par le déroulé, les portraits cités, les objectifs.
 import json,re,os
-S='/atelier/essai5/';C=json.load(open(S+'contenu/chapitre8.json'));PA=json.load(open(S+'contenu/partie.json'));JS=open(S+'moteur/chapitre8.js').read();E=[]
+import sys;S=(sys.argv[1] if len(sys.argv)>1 else '.').rstrip('/')+'/';C=json.load(open(S+'contenu/chapitre8.json'));PA=json.load(open(S+'contenu/partie.json'));JS=open(S+'moteur/chapitre8.js').read();E=[]
 def v(c,m):
     if not c:E.append(m)
 # --- le gué : les sept jumelles, par rapport à la borne (0 ; 0), hors de l'îlot et dans le plan 13 x 11 ---

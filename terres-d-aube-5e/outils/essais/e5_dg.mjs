@@ -1,5 +1,5 @@
 // le duel contre Gontran, joué pour de vrai : au hasard une fois sur trois, sinon juste
-import fs from 'fs';const D=JSON.parse(fs.readFileSync('/atelier/essai5/contenu/repartie_gontran.json'));
+import fs from 'fs';const D=JSON.parse(fs.readFileSync(new URL('../../contenu/repartie_gontran.json',import.meta.url)));
 export default async({p,photo,dodo,ecran})=>{await p.evaluate(()=>{document.querySelector('#titre').hidden=true;document.querySelector('#hud').hidden=false;Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin'});localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}');jeu.C1.connaitre();jeu.sauter=true;jeu.C2.suite('2_technicien')});let n=0,derniers=[],t0=Date.now(),vus=new Set();
 for(;Date.now()-t0<82000;){const e=await p.evaluate(()=>{const q=s=>document.querySelector(s);if(jeu.libre&&jeu.points[0]&&jeu.J.S.etape=='2_technicien'){jeu.sauter=false;const h=jeu.M.heros;h.poser(21.4,13.4);h.px=h.x;h.py=h.y}return{d:!q('#dialogue').hidden,rep:!q('#repartie').hidden,et:jeu.J.S.etape,dit:q('.bulle p')?.textContent,bouts:[...document.querySelectorAll('.bout:not(:disabled)')].map(b=>b.textContent),reps:[...document.querySelectorAll('.repliques button:not(:disabled)')].map(b=>b.textContent)}});
  if(e.et!='2_technicien'){console.log('étape suivante',e.et);break}

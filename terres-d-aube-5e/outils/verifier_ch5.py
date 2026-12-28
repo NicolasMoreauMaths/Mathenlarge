@@ -74,7 +74,7 @@ ok(all(k in m[i] for i,k in((1,'somme'),(1,'grande'),(3,'somme'),(3,'affiche'),(
 for V in m[1]['cas']:ok(max(V)*len(V)!=sum(V) and sum(V)!=max(V),'moyenne : le maximum est la moyenne',V)
 for K in m[2]['cas']:V=K['v'];s2=sum(V)-max(V);m2=F(s2,len(V)-1);ok(s2!=m2 and F(sum(V),len(V))!=m2,'moyenne sans la tour : total ou affiche = réponse',V)
 for K in m[4]['cas']:s=sum(a*b for a,b in K);k=sum(a for a,b in K);ok(len({F(s,k),F(s),F(s,len(K)),F(sum(b for a,b in K),len(K))})==4,'moyenne par groupes : deux erreurs se confondent, ou une erreur est juste',K)
-je=C['jauge']['etapes'];ok(all(k in je[i] for i,k in((1,'ajout'),(1,'coef'),(2,'jours'),(3,'heures'))),'jauge : phrase d\'erreur absente')
+je=C['jauge']['etapes'];ok(all(k in je[i] for i,k in((1,'ajout'),(1,'coef'),(2,'rate'))),'jauge : phrase d\'erreur absente')
 for h,b,r in C['jauge']['cas']:pj=F(b*24,h);ok(b+24-h!=pj and b+24-h!=F(24,h),'jauge : ajouter donne la bonne réponse, ou le coefficient',h,b,r);ok(F(r,pj)!=F(r,pj)*24,'jauge : jours = heures',h,b,r)
 print('duel :',{k:(len(v) if hasattr(v,'__len__') else v) for k,v in R.items()})
 print('\n'.join(map(str,E)) or 'tout est juste');sys.exit(bool(E))

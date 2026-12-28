@@ -1,5 +1,5 @@
 // le chapitre 8 d'un bout à l'autre, ou d'une étape à une autre : ETAPE=8_gue JUSQU=8_relais ; SAUTER=0 : les épreuves sont jouées (RATER=1 : d'abord une réponse fausse) ; CHOIX="toujours là" ; AUTRE=1 : l'autre paire de messages sur la cassette
-import fs from 'fs';const DU=JSON.parse(fs.readFileSync('/atelier/essai5/contenu/chapitre8.json')).duel;
+import fs from 'fs';const DU=JSON.parse(fs.readFileSync(new URL('../../contenu/chapitre8.json',import.meta.url))).duel;
 export default async({p,photo,dodo,err})=>{const E=process.env.ETAPE||'8_depart',FIN=process.env.JUSQU||'fini',S=JSON.parse(process.env.S||'{}'),SAUTER=process.env.SAUTER!='0',RATER=process.env.RATER=='1';
 await p.evaluate(([E,S,SAUTER,PRESSE])=>{document.querySelector('#titre').hidden=true;document.querySelector('#hud').hidden=false;localStorage.setItem('aube5_reglages','{"dialogues":2,"chrono":0}');Object.assign(jeu.J.S,{prenom:'Lina',fille:true,familier:'flotin'},S);jeu.C1.connaitre();jeu.sauter=SAUTER;jeu.presse=PRESSE;jeu.M.heros.visible=true;jeu.C8.suite(E).catch(e=>console.error('SUITE '+e.stack))},[E,S,SAUTER,+(process.env.PRESSE||0)]);
 const glisser=async(a,b,dx=0,dy=0)=>{const A=await a.boundingBox(),B=await b.boundingBox();await p.mouse.move(A.x+A.width/2,A.y+A.height/2);await p.mouse.down();await p.mouse.move(B.x+B.width/2+dx,B.y+B.height/2+dy,{steps:4});await p.mouse.up()};

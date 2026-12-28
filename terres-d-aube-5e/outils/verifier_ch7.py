@@ -1,6 +1,6 @@
 # Vérifie le chapitre 7 : tous les tirages des épreuves (calculs refaits ici), les scènes appelées par le déroulé, les portraits cités, les objectifs.
 import json,re,os,itertools
-S='/atelier/essai5/';C=json.load(open(S+'contenu/chapitre7.json'));PA=json.load(open(S+'contenu/partie.json'));JS=open(S+'moteur/chapitre7.js').read();E=[]
+import sys;S=(sys.argv[1] if len(sys.argv)>1 else '.').rstrip('/')+'/';C=json.load(open(S+'contenu/chapitre7.json'));PA=json.load(open(S+'contenu/partie.json'));JS=open(S+'moteur/chapitre7.js').read();E=[]
 def v(c,m):
     if not c:E.append(m)
 D=C['derive']['manches']
@@ -42,7 +42,8 @@ for x,m in D[1]['cas']:v((59-x,12-m) not in[(59-x,m),(59-x,10-m)],f'derive duré
 for n in D[2]['cas']:q,r=divmod(n,12);dix=[37-n//10,36-n//10];v(36-q not in dix and 37-q not in dix and r!=12-r,f'derive mois {n} : une erreur classique tombe sur la bonne réponse')
 for i in(0,1):phrases(K[i],['bravo','rate'],f'carte manche {i}')
 phrases(K[2],'bravo un dix mille'.split(),'échelle')
-phrases(A,'bravo court long meme leurre'.split(),'arpent')
+phrases(A,'bravo court long trouve'.split(),'arpent')
+for q in A['questions']:phrases(q,'texte piege rate'.split(),'arpent, question')
 for c,r in A['cas']:v(abs(r-c)>=2,f'arpent {c} : « autant de mètres que de centimètres » tombe sur la bonne plaque')
 T=C['etabli']['scie'];phrases(T,['bravo','rate'],'scie');v(len(T.get('dix',[]))==2 and len(T['aide'])==2,'scie : deux phrases « dix », deux aides')
 for cas in T['cas']:
