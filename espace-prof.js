@@ -125,16 +125,16 @@
     <section class="carte"><h2>Tout effacer</h2><p>Met dans la corbeille toutes les classes, tous les codes et tous les travaux en ligne, avec la liste des noms. À la rentrée suivante, aucun élève ne serait reconnu. Les copies reçues par mail ne sont pas concernées.</p><div class="ligne-a"><button class="btn danger" data-a="toutefface">Tout effacer…</button></div></section>`;
   /* ── Les autres pages, dans l'espace ──
      Une page par rubrique, gardée ouverte quand on passe à une autre : on la retrouve comme on l'avait laissée. */
-  const CADRES = { 'dm-prof.html': 'devoirs', 'temoignages-prof.html': 'temoignages', 'mission-cv-prof.html': 'cv', 'passeport-prof.html': 'parmail' }, RUBRIQUE = { cv: 'eleves', parmail: 'tests' }, cadres = {};
-  const pageDe = v => Object.keys(CADRES).find(k => CADRES[k] === v), sure = u => /^(dm|temoignages|mission-cv|passeport)-prof\.html(\?[\w=&%.-]*)?$/.test(u);
+  const CADRES = { 'dm-prof.html': 'devoirs', 'temoignages-prof.html': 'temoignages', 'mission-cv-prof.html': 'cv', 'passeport-prof.html': 'parmail', 'etiquettes-prof.html': 'etiquettes' }, RUBRIQUE = { cv: 'eleves', parmail: 'tests' }, cadres = {};
+  const pageDe = v => Object.keys(CADRES).find(k => CADRES[k] === v), sure = u => /^(dm|temoignages|mission-cv|passeport|etiquettes)-prof\.html(\?[\w=&%.-]*)?$/.test(u);
   function poserCadre(v, url, ancre = '') {
     const c = cadres[v], entier = url + ancre; if (c && c.url === entier) return;
-    if (!c) { const f = document.createElement('iframe'); f.title = v === 'devoirs' ? 'Devoirs maison' : v === 'temoignages' ? 'Témoignages' : v === 'cv' ? 'CV et lettre' : 'Copies reçues par mail'; f.src = entier; $('#cadres').append(f); cadres[v] = { f, url: entier }; return; }
+    if (!c) { const f = document.createElement('iframe'); f.title = v === 'devoirs' ? 'Devoirs maison' : v === 'temoignages' ? 'Témoignages' : v === 'etiquettes' ? 'Étiquettes de révision' : v === 'cv' ? 'CV et lettre' : 'Copies reçues par mail'; f.src = entier; $('#cadres').append(f); cadres[v] = { f, url: entier }; return; }
     c.url = entier; const q = new URLSearchParams(url.split('?')[1] || ''), w = c.f.contentWindow;
     if (v === 'devoirs' && !ancre && w.__prof && w.__prof.devoir() === q.get('dm') && q.get('eleve')) return w.__prof.ouvrirEleve(q.get('eleve'));
     w.location.replace(entier);
   }
-  function fermerCadres() { Object.keys(cadres).forEach(k => { cadres[k].f.remove(); delete cadres[k]; }); document.body.classList.remove('cadre-ouvert'); }
+  function fermerCadres() { Object.keys(cadres).forEach(k => { cadres[k].f.remove(); delete cadres[k]; }); surListes = null; document.body.classList.remove('cadre-ouvert'); }
   const haut = () => document.documentElement.style.setProperty('--haut', $('.barre').offsetHeight + 'px'); if (window.ResizeObserver) new ResizeObserver(haut).observe($('.barre')); haut();
   /* Le bouton « Précédent » du navigateur ou du téléphone revient à l'écran d'avant, sans quitter l'espace. */
   let defile = 0; const etatIci = () => ({ v: E.vue, e: E.e, c: E.cl, p: pageDe(E.vue) ? E.page : null });
@@ -146,7 +146,9 @@
     const q = new URLSearchParams(u.split('?')[1] || ''), c = q.get('classe'), e = q.get('eleve'); if (q.get('revenir')) { aller({ vue: RUBRIQUE[E.vue] || 'eleves', e: E.vue === 'cv' ? E.e : null }); return true; }
     if (c && c !== E.cl && E.C.some(x => x.id === c)) ouvrirClasse(c); aller({ vue: 'eleves', e }); return true;
   }
-  window.__espace = { suivre, connecte: () => profOk, revenir: p => ({ 'mission-cv-prof.html': 'Retour à l’élève', 'passeport-prof.html': 'Tests EDUCFI' })[p] || '' };
+  /* Étiquettes de révision : la page intégrée reçoit les classes et les noms, déjà lus ici, et les suit. Rien n'est envoyé en ligne. */
+  let surListes = null; const listes = () => { if (surListes) try { surListes(E.C && E.tous ? E.C.map(c => ({ id: c.id, nom: c.nom, eleves: tri(E.tous.filter(e => e.classe === c.id)).map(e => ({ id: e.code, nom: e.connu || e.enLigne ? e.nom || '' : '', prenom: e.connu || e.enLigne ? e.prenom || '' : '' })) })) : null, E.cl); } catch (e) { console.warn(e); } };
+  window.__espace = { listes: f => { surListes = f; listes(); }, suivre, connecte: () => profOk, revenir: p => ({ 'mission-cv-prof.html': 'Retour à l’élève', 'passeport-prof.html': 'Tests EDUCFI' })[p] || '' };
   let vueVue = '', profOk = false; // profOk : compte reconnu par Firebase ; les pages affichées ici ne redemandent pas le mot de passe (dm-prof-acces.js)
   function rendre() {
     const cadre = pageDe(E.vue); if (E.vue !== vueVue) { vueVue = E.vue; const o = $(`.onglet[data-vue=${RUBRIQUE[E.vue] || E.vue}]`); if (o) setTimeout(() => { const z = $('#onglets'); z.scrollTo({ left: o.offsetLeft - z.offsetLeft - (z.clientWidth - o.offsetWidth) / 2 }); }); } /* téléphone : l'onglet ouvert reste visible */ document.body.classList.toggle('cadre-ouvert', !!cadre && !!E.C);
@@ -162,7 +164,7 @@
   /* ── Classes et élèves ── */
   /* Où en sont les corrections (dm-prof.js). Refusé tant que les règles Firebase ne sont pas à jour : on s'en passe sans rien dire. */
   function suivreCorrections() { if (!arretK) arretK = FB.ecouterCorrections(o => { E.cor = o; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretK = null; }); }
-  function suivreTous() { if (!arretT) arretT = FB.ecouterEleves(null, L => { E.tous = L; if (E.pret && ['rdv', 'eleves'].includes(E.vue)) rendre(); }, e => { console.warn(e); arretT = null; }); }
+  function suivreTous() { if (!arretT) arretT = FB.ecouterEleves(null, L => { E.tous = L; listes(); if (E.pret && ['rdv', 'eleves'].includes(E.vue)) rendre(); }, e => { console.warn(e); arretT = null; }); }
   function suivreTem() { if (!arretM) arretM = FB.ecouterTemoignages(L => { E.tem = L.filter(t => (t.statut || 'attente') === 'attente').length; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretM = null; }); }
   function ouvrirClasse(id) { if (id) { suivreTem(); suivreCorrections(); suivreTous(); RDV.suivre(); } SECOURS.suivre(); E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
   /* Un élève par ligne : « NOM Prénom » (Pronote) ou « Prénom Nom » */
@@ -280,7 +282,7 @@
       if (q.get('vue') === 'rdv') E.vue = 'rdv';
       if (sure(p)) { E.vue = CADRES[p.split('?')[0]]; E.page = p; E.ancre = h; }
     }
-    arretC = FB.ecouterClasses(C => { E.C = C; if (!C.some(c => c.id === E.cl)) { const v = E.e; ouvrirClasse(((C.find(c => c.id === voulue) || C[0]) || {}).id || null); if (v) { E.e = v; } } if (E.ancre != null) { const h = E.ancre; delete E.ancre; poserCadre(E.vue, E.page, h); } if (!(history.state && history.state.v)) history.replaceState(etatIci(), '', location.pathname + EMU.replace('&', '?')); rendre(); }, souci);
+    arretC = FB.ecouterClasses(C => { E.C = C; listes(); if (!C.some(c => c.id === E.cl)) { const v = E.e; ouvrirClasse(((C.find(c => c.id === voulue) || C[0]) || {}).id || null); if (v) { E.e = v; } } if (E.ancre != null) { const h = E.ancre; delete E.ancre; poserCadre(E.vue, E.page, h); } if (!(history.state && history.state.v)) history.replaceState(etatIci(), '', location.pathname + EMU.replace('&', '?')); rendre(); }, souci);
     FB.nomsEnLigne().then(N => { E.anciens = N; rendre(); }).catch(souci);
   }).catch(e => { console.error(e); $('#vue').innerHTML = '<section class="carte entree"><h1>Connexion impossible</h1><p>Le service en ligne (Firebase) ne répond pas. Vérifiez Internet, puis rechargez la page.</p><p style="margin-top:.6rem">Les copies déjà reçues sur cet appareil restent lisibles : <a href="dm-prof.html?seul=1" target="_top" data-seul>ouvrir les devoirs maison</a>.</p></section>'; });
 })();
