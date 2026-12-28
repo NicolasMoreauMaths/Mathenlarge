@@ -9,7 +9,7 @@ export async function voyage3(J){
 const{M,S,aller,choisir}=J,C=await J.lire('voyage3'),O=C.objectifs,A=C.agir,scene=(n,v)=>UI.scene(C.scenes[n],v),bruit=(n,v,t)=>Sons.bruit(n,v,t),vite=()=>!!window.jeu?.sauter,mini=(f,...a)=>window.jeu?.essai?window.jeu.essai(f,a,{rates:0}):vite()?attendre(60).then(()=>({rates:0})):f(...a),note=k=>UI.note(...C.notes[k],7500);
 const placer=(a,[x,y],dir)=>{a.route=null;a.poser(x,y);a.px=x;a.py=y;if(dir!=null)a.dir=a.vise=dir},animer=(ms,f)=>new Promise(r=>{if(vite())ms=30;const t0=performance.now(),pas=()=>{const t=Math.min(1,(performance.now()-t0)/ms);f(t*t*(3-2*t));t<1?requestAnimationFrame(pas):r()};pas()});
 const tours={},avant=J.causer;J.causer=async(k,a)=>{const L=C.causeries[k];if(!L||!['vive3','echasses3'].includes(M.ici))return avant(k,a);const i=tours[k]=((tours[k]??-1)+1)%L.length;await UI.scene(L[i])};
-let R=null,OB=null;const HEROS=[-1.2,0],VIEUX=[.1,.36];
+let R=null,OB=null;const HEROS=[-.88,-.3],VIEUX=[.2,.36];
 // --- ce que l'on ajoute aux lieux ---
 // La Vive : la grande roue du moulin tourne, des poissons sautent.
 J.crochets.vive3=async e=>{OB=OB||await J.lire('voyages/objets');const V=e.voyage=await J.lire('voyages/vive3'),m=OB.roue,r=await chose(e,'roue',m),[x,y,z]=V.roue;let t=0;e.roue={v:1};e.maj_.push(dt=>{t+=dt*e.roue.v;r.poser(x,y,z,Math.floor(t*5.2)%m.n)});r.poser(x,y,z,0);await poissons(e,V)};

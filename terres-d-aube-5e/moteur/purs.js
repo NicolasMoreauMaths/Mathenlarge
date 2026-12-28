@@ -2,8 +2,8 @@
 import {$,el,UI,attendre,hasard,melanger,ico,typo} from './interface.js';import {Sons} from './sons.js';
 export const MARTEAUX=[2,3,5,7],premier=n=>{if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d==0)return false;return true},facteurs=n=>{const F=[];for(let d=2;n>1;d++)while(n%d==0){F.push(d);n/=d}return F};
 const COUL=n=>['cyan','violet','rose'][n%3];
-// Le tri : k purs parmi n, avec des pièges (des impairs qui ne sont pas purs).
-export function tri({purs:k,total:n,pieges}){const P=[];for(let i=2;i<100;i++)if(premier(i))P.push(i);const petits=P.filter(p=>p<14),grands=P.filter(p=>p>14),L=[...melanger(petits).slice(0,1),...melanger(grands).slice(0,k-1)],Z=[...melanger(pieges).slice(0,n-k-1)];let q;do q=4+2*Math.floor(Math.random()*40);while(Z.includes(q)||q==2);return melanger([...L,...Z,q])}
+// Le tri : k purs parmi n, avec des pièges (des impairs qui ne sont pas purs). Tous les nombres vont jusqu'à 30, pas plus : c'est ce qu'on reconnaît de tête en 5e.
+export function tri({purs:k,total:n,pieges}){const P=[];for(let i=2;i<=30;i++)if(premier(i))P.push(i);const petits=P.filter(p=>p<14),grands=P.filter(p=>p>14),L=[...melanger(petits).slice(0,1),...melanger(grands).slice(0,k-1)],Z=[...melanger(pieges).slice(0,n-k-1)];let q;do q=4+2*Math.floor(Math.random()*14);while(Z.includes(q)||q==2);return melanger([...L,...Z,q])}
 // Un gros cristal : au moins quatre morceaux, au moins deux marteaux différents.
 export function gros(E,avant){for(;;){const n=hasard(E.nombres);if(n!=avant&&facteurs(n).every(f=>f<=7))return n}}
 const cristal=(n,h,c)=>`<div class="cri" style="--h:${h}rem"><img src="images/objets/cristal_${c||COUL(n)}.webp" alt=""><b>${n}</b></div>`;
@@ -21,7 +21,7 @@ export async function purs(D){const z=$('#outil');let etape=0,rates=0;
         texte(faux?`<b>${faux} = ${f[0]} × ${faux/f[0]}</b> : le marteau ${f[0]} le fend en ${f[0]} parts égales. Il n'était pas pur.${faux%2&&X.impair?' '+X.impair:''}`:`Il en manque : <b>${oubli}</b> est pur. ${oubli==2&&X.deux||'Aucun marteau ne le fend.'}`);bouton('D\'autres cristaux',()=>{L=tri(E);neuf()})})}
     else{N=gros(E);let n=N,F=[];
       z.innerHTML=`<div class="atelier pur"><div class="enclume"><div class="gros_cri"></div><div class="egal"></div></div><div class="poste carte"><h2>${E.titre}</h2><p class="texte"></p><div class="marteaux">${MARTEAUX.map(m=>`<div class="marteau" role="button" tabindex="0" data-m="${m}" aria-label="Marteau ${m}"><img src="images/objets/marteau.webp" alt=""><b>${m}</b></div>`).join('')}</div><div class="notes_f"></div><div class="rangee"><button class="simple aide" aria-label="Un indice">${ico('question')}</button></div></div></div>`;z.hidden=false;const q=s=>z.querySelector(s),texte=t=>q('.texte').innerHTML=typo(t);let fin;
-      const ecrire=()=>{q('.egal').innerHTML=F.length?`${N} = ${F.map(f=>`<b>${f}</b>`).join(' × ')}${n>1?` × <b class="reste">${n}</b>`:''}`:''},voir=()=>{q('.gros_cri').innerHTML=cristal(n,17+Math.min(7,n/26),COUL(N))};
+      const ecrire=()=>{q('.egal').innerHTML=F.length?`${N} = ${F.map(f=>`<b>${f}</b>`).join(' × ')}${n>1?` × <b class="reste">${n}</b>`:''}`:''},voir=()=>{q('.gros_cri').innerHTML=cristal(n,17+Math.min(7,n/10),COUL(N))};
       const jauge=()=>q('.notes_f').innerHTML=E.fausses?`Fausses notes : ${Array.from({length:E.fausses},(_,i)=>`<i class="${i<fausses?'on':''}"></i>`).join('')}`:'';
       const neuf=()=>{n=N;F=[];fausses=0;occupe=false;q('.marteaux').hidden=q('.aide').hidden=false;voir();ecrire();jauge();texte(UI.remplir(E.texte,{N}))};
       const bouton=(t,f)=>{const b=el(`<button class="gros">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);b.remove();f()};q('.rangee').append(b)};
