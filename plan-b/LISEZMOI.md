@@ -5,15 +5,27 @@ Les robots n'ont pas d'armes : ils **transforment** les machines (et leurs attaq
 
 | Robot | Notion | Niveau |
 | --- | --- | --- |
-| Vecto | translation | 4e |
 | Miro | symétrie axiale | 4e |
+| Vecto | translation | 4e |
 | Pivo | rotation (90° dans les deux sens, 180°) | 4e |
 | Compa | théorème de Pythagore (√ d'une somme de carrés) | 4e |
 | Zoom | homothétie de rapport 2 ou ½ (puis négatif, avec un module) | 3e |
 | Rayo | fonction affine y = ax + b | 3e |
 
-L'élève prévoit l'arrivée avant de lancer. L'action s'exécute toujours vraiment ;
-une prévision juste remplit la jauge d'Élan (un robot rejoue), une fausse est expliquée par le robot.
+On commence par la symétrie axiale (chapitre 1, Miro seule) : une seule transformation à la fois, sans repère affiché.
+Vecto (translation) arrive au chapitre 2, puis les deux jouent ensemble.
+
+**Missions calmes** (`calme: true`) : pas d'attaque annoncée, mais une erreur se paie. L'élève pose un piège (objectif
+`prevoir`) ou choisit un réglage ; s'il se trompe, la machine frappe l'immeuble, qui perd un étage sur trois. Au
+troisième, il s'effondre et la manche est à refaire. Les étages perdus coûtent des étoiles, donc des briques.
+**Missions de combat** : l'élève prévoit l'arrivée avant de lancer. Quatre prévisions justes d'affilée donnent un Élan
+(un robot rejoue) ; une fausse vide la jauge, et le robot explique l'erreur.
+
+**Ma ville** (`src/moteur/ville.ts`, `src/ui/cite.ts`) est l'accueil : les briques servent à construire, et chaque
+habitant demande une adresse qu'on trouve par la géométrie. Mauvaise adresse : la maison s'écroule, l'étoile est perdue.
+
+**Chargement** : seuls la ville, Miro et le Rampant sont attendus au départ ; `Monde.completer()` charge la suite en
+fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est reconstruit que s'il change.
 
 ## Travailler dessus
 

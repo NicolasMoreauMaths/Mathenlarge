@@ -1,5 +1,5 @@
 /** Un joueur automatique : il sert à vérifier que chaque mission est gagnable et à fabriquer les casse-tête. */
-import { type Action, type Etat, type Robot, agir, atteignables, casesRobot, ciblables, copie, deplacer, donnerElan, estTrou, finirTour, kPossibles, machines, pasDe, phaseAttaques, possible, robots, sauts, trouverRobot } from "./regles.ts";
+import { type Action, type Etat, type Robot, agir, atteignables, casesRobot, ciblables, copie, deplacer, donnerElan, estTrou, finirTour, kPossibles, machines, pasDe, phaseAttaques, possible, robots, sauts, trouverRobot, unite } from "./regles.ts";
 import { type P, carre, droite, manhattan } from "./geo.ts";
 
 export interface Coup { robot: Robot; vers: P | null; action: Action | null }
@@ -15,11 +15,13 @@ export function actionsDe(e: Etat, r: Robot): Action[] {
 }
 export function coupsDe(e: Etat, r: Robot, sansPas = false): Coup[] {
   const u = trouverRobot(e, r); if (!u || u.agi) return []; const l: Coup[] = [{ robot: r, vers: null, action: null }];
-  const places: (P | null)[] = [null]; if (!sansPas && !u.bouge) for (const k of casesRobot(e, u).keys()) { const [x, y] = k.split(",").map(Number) as [number, number]; if (x !== u.x || y !== u.y) places.push({ x, y }); }
-  for (const v of places) { const f = v ? copie(e) : e; if (v) deplacer(f, u.id, v); if (v) l.push({ robot: r, vers: v, action: null }); for (const a of actionsDe(f, r)) l.push({ robot: r, vers: v, action: a }); }
+  const places: (P | null)[] = [null]; if (!sansPas && !u.bouge) for (const k of (e.calme && !e.fige ? atteignables(e, u, 20) : casesRobot(e, u)).keys()) { const [x, y] = k.split(",").map(Number) as [number, number]; if (x !== u.x || y !== u.y) places.push({ x, y }); }
+  for (const v of places) { const f = v ? copie(e) : e; if (v) aller(f, u.id, v); if (v) l.push({ robot: r, vers: v, action: null }); for (const a of actionsDe(f, r)) l.push({ robot: r, vers: v, action: a }); }
   return l;
 }
-export function jouerCoup(e: Etat, c: Coup, juste = true): void { if (c.vers) deplacer(e, trouverRobot(e, c.robot)!.id, c.vers); if (c.action && !e.fini) agir(e, c.action, juste); }
+/** En mission calme, on marche en plusieurs fois : seule la case d'arrivée compte. */
+const aller = (e: Etat, id: number, v: P): void => { if (e.calme) { const u = unite(e, id)!; u.x = v.x; u.y = v.y; } else deplacer(e, id, v); };
+export function jouerCoup(e: Etat, c: Coup, juste = true): void { if (c.vers) aller(e, trouverRobot(e, c.robot)!.id, c.vers); if (c.action && !e.fini) agir(e, c.action, juste); }
 export function noter(e: Etat): number {
   if (e.fini === "perdu") return -1000; const f = copie(e); if (!f.fini) phaseAttaques(f); if (f.fini === "perdu") return -1000;
   let s = f.fini === "gagne" ? 300 : 0; s += f.reseau * 24 + f.pris * 22;
@@ -38,6 +40,12 @@ export function chercherTour(e: Etat, toutsOrdres = true): Coup[] {
     const s = noter(f); if (s > mieux.s) mieux = { s, coups };
   }
   return mieux.coups;
+}
+/** Missions calmes : le plus petit nombre de coups qui gagne (0 : aucune solution trouvée). */
+export function coupsMinimum(e: Etat, max = 4): number {
+  const cle = (f: Etat): string => f.unites.map((u) => `${u.id}:${u.x},${u.y},${u.pv}`).join("|"); let bord = [copie(e)]; const vus = new Set([cle(e)]);
+  for (let n = 1; n <= max; n++) { const suite: Etat[] = []; for (const f of bord) for (const u of robots(f)) for (const c of coupsDe(f, u.type as Robot)) { if (!c.action) continue; const h = copie(f); jouerCoup(h, c); if (h.fini === "gagne") return n; if (h.fini) continue; finirTour(h); if (h.fini) continue; const k = cle(h); if (!vus.has(k)) { vus.add(k); suite.push(h); } } bord = suite; }
+  return 0;
 }
 /** Joue un tour entier. « adresse » : part de prévisions justes. */
 export function jouerTour(e: Etat, adresse = 1, alea: () => number = Math.random, toutsOrdres = true): Etat {
@@ -59,12 +67,12 @@ export function jouerMission(e: Etat, adresse = 1, alea: () => number = Math.ran
 export function resoudre(e: Etat, gagne: (f: Etat) => boolean, max = 1e9): { gagnants: Coup[][]; essais: number } {
   const noms = robots(e).map((r) => r.type as Robot), gagnants: Coup[][] = []; let essais = 0;
   for (const o of ordres(noms)) {
-    const aller = (f: Etat, i: number, suite: Coup[]): void => {
+    const suivre = (f: Etat, i: number, suite: Coup[]): void => {
       if (gagnants.length >= max) return;
       if (i === o.length || f.fini) { essais++; const g = copie(f); if (!g.fini) phaseAttaques(g); if (gagne(g)) gagnants.push(suite); return; }
-      for (const c of coupsDe(f, o[i]!, e.fige)) { const h = copie(f); jouerCoup(h, c); aller(h, i + 1, [...suite, c]); }
+      for (const c of coupsDe(f, o[i]!, e.fige)) { const h = copie(f); jouerCoup(h, c); suivre(h, i + 1, [...suite, c]); }
     };
-    aller(e, 0, []);
+    suivre(e, 0, []);
   }
   return { gagnants, essais };
 }
