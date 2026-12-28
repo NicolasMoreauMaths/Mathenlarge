@@ -5,10 +5,10 @@ Thème des quatre feuilles d'exercices du chapitre « Nombres relatifs » (4ème
 
 | Fiche | Décor | Une question réussie… |
 |---|---|---|
-| n°1, le bilan | la station et son thermomètre | le résultat devient la température, et la météo change (`meteo.js`) |
-| n°2, multiplier et diviser | le ciel au-dessus de la station | chaque « − » fait tourner le ciel d'un demi-tour : jour = positif, nuit = négatif (`ciel.js`) |
+| n°1, le bilan | la station et son thermomètre | le résultat devient la température : la météo change dans la scène (en haut, elle défile avec la page) et toute la page refroidit ou se réchauffe autour du thermomètre, toujours visible (`meteo.js`) |
+| n°2, multiplier et diviser | le ciel au-dessus de la station | chaque « − » fait tourner le ciel d'un demi-tour : jour = positif, nuit = négatif ; la scène défile avec la page, le petit cadran reste visible et toute la page passe du jour à la nuit (`ciel.js`) |
 | n°3, les décimaux | le microscope du laboratoire | un flocon tiré au hasard pousse sur la lame ; à la fin, la collection s'enregistre en image (`flocons.js`) |
-| n°4, priorités et problèmes | la plongée sous la banquise | la mer s'éclaire ; un exercice entier réussi ajoute un manchot à l'escorte (`plongee.js`) |
+| n°4, priorités et problèmes | la plongée sous la banquise | la mer s'éclaire ; un exercice entier réussi ajoute un manchot à l'escorte ; sur téléphone, le sous-marin reste en haut et une bande garde l'altitude et l'escorte visibles (`plongee.js`) |
 
 - `station.js` : ce qui est commun (boutons, indices, corrections, mémoire, bilan). Le mode d'emploi est en haut du fichier.
 - `station.css` : la mise en page, une partie par fiche.
@@ -25,7 +25,7 @@ Un indice placé sous la consigne vaut pour tout l'exercice ; placé dans une qu
 ## Refaire les images (dossier `atelier/`, non publié)
 
 Avec Blender en module Python (`pip install bpy pillow`) : `scene.py` (la station : froid, doux, nuit) et `objets.py`
-(sous-marin, manchot nageur, fond marin). La commande est en haut de chaque fichier. Les images sont ensuite passées en WebP (qualité 86).
+(sous-marin, manchot nageur, fond marin). `givre.py` dessine le givre des coins de l'écran. La commande est en haut de chaque fichier. Les images sont ensuite passées en WebP (qualité 86).
 
 ## Sources
 
