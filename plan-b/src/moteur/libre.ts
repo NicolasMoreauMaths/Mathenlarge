@@ -93,7 +93,7 @@ export function indiceLibre(d: Defi): string {
     axe: "La machine traverse le miroir **à angle droit**, et s'arrête à la **même distance**. Quel outil fait les angles droits ?", centre: "La machine, le centre et l'arrivée sont **alignés**, et le centre est **au milieu**. Quel outil aligne ? Lequel reporte une distance ?",
     tourne: "En tournant, la machine reste à la **même distance** du centre : elle suit un cercle. Ensuite, il faut mesurer l'**angle**.", fleche: "Le trajet est **parallèle** à la flèche, et de la **même longueur**. Un outil pour chaque idée.", rapport: "Le centre, la machine et l'arrivée sont **alignés**. Le rapport compare leurs **distances** au centre.",
   }, regler: Record<Transfo["s"], string> = {
-    axe: "Le miroir est la **médiatrice** du trajet : tous ses points sont à la **même distance** du départ et de l'arrivée.", centre: d.m.length > 1 ? "Chaque machine, le centre et son arrivée sont **alignés**. Deux droites suffisent." : "Le centre est le **milieu** du trajet.",
+    axe: "Pense aux élastiques : chaque point du miroir est **aussi loin** de la machine que de son arrivée. Le compas trouve ces points.", centre: d.m.length > 1 ? "Chaque machine, le centre et son arrivée sont **alignés**. Deux droites suffisent." : "Le centre est le **milieu** du trajet.",
     tourne: "L'angle se mesure **au centre**, entre la machine et son arrivée.", fleche: "La flèche de Vecto est **parallèle** au trajet, et de la **même longueur**.", rapport: "Le centre, la machine et l'arrivée sont **alignés**. Compare les deux **distances** au centre.",
   }; return (d.geste === "poser" ? poser : regler)[d.t.s];
 }

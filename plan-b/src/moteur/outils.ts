@@ -7,7 +7,7 @@ export type Outil = "regle" | "equerre" | "parallele" | "compas" | "rapporteur";
 /** Une droite passe par a et b. « demi » : elle part de a. « angle » : ce qu'on a lu au rapporteur. */
 export type Trait = { g: "droite"; a: P; b: P; demi?: boolean; angle?: number } | { g: "cercle"; c: P; r: number };
 export interface Etabli { traits: Trait[]; /** L'ouverture gardée par le compas. */ ouverture: number; rap: { c: P; zero: P } | null; pieges: P[]; reglage: Transfo }
-export interface Etape { outil: Outil | "main"; de: P; a: P; dit: string }
+export interface Etape { outil: Outil | "main"; de: P; a: P; dit: string; /** Les deux bouts dont « de » et « a » sont à égale distance : on montre les élastiques. */ egaux?: [P, P] }
 
 export const ORDRE: Outil[] = ["regle", "equerre", "parallele", "compas", "rapporteur"];
 export const NOMS: Record<Outil, string> = { regle: "Règle", equerre: "Équerre", parallele: "Parallèle", compas: "Compas", rapporteur: "Rapporteur" };
@@ -62,10 +62,18 @@ export const DISQUE = 2;
 function mediatrice(d: Defi, e: Etabli, a: P, b: P, mots: { a: string; b: string; pourquoi: string }): Etape | null {
   const L = dist(a, b), dans = (r: number): P[] => croiser({ g: "cercle", c: a, r }, { g: "cercle", c: b, r }).filter((q) => surPlaque(d.forme, rayonDe(d), q, .05)); if (e.traits.some((t) => t.g === "droite" && !passe(t, a) && Math.abs(dist(projete(t, a), a) - L / 2) < .06 && Math.abs(dist(projete(t, b), b) - L / 2) < .06 && Math.abs(ecart(moins(t.b, t.a), moins(b, a)) - 90) < 2)) return null;
   const bons = e.traits.filter((t): t is Extract<Trait, { g: "cercle" }> => t.g === "cercle" && (dist(t.c, a) < .06 || dist(t.c, b) < .06) && dans(t.r).length === 2), c1 = bons.at(-1);
-  if (!c1) { let r = L * .7; for (const k of [.7, .64, .8, .58, .95]) if (dans(L * k).length === 2) { r = L * k; break; } return { outil: "compas", de: a, a: vers(a, b, r), dit: `Prends le **compas**. Pique-le sur ${mots.a} et ouvre-le **au-delà de la moitié** du trajet.` }; }
-  const autre = dist(c1.c, a) < .06 ? b : a; if (!aCercle(e.traits, autre, c1.r)) return Math.abs(e.ouverture - c1.r) < .06 ? { outil: "compas", de: autre, a: autre, dit: `Garde le **même écart** : touche seulement ${autre === b ? mots.b : mots.a}.` } : { outil: "compas", de: autre, a: vers(autre, autre === b ? a : b, c1.r), dit: "Il faut deux arcs de **même ouverture**." };
-  const [u, v] = dans(c1.r) as [P, P]; return { outil: "regle", de: u, a: v, dit: `Avec la **règle**, relie les deux croisements des cercles. ${mots.pourquoi}` };
+  if (!c1) { let r = L * .7; for (const k of [.7, .64, .8, .58, .95]) if (dans(L * k).length === 2) { r = L * k; break; } return { outil: "compas", de: a, a: vers(a, b, r), dit: `Le **compas** trouve ces points d'un coup. Pique-le sur ${mots.a} et ouvre-le **largement**, plus loin que le milieu.` }; }
+  const autre = dist(c1.c, a) < .06 ? b : a; if (!aCercle(e.traits, autre, c1.r)) return Math.abs(e.ouverture - c1.r) < .06 ? { outil: "compas", de: autre, a: autre, dit: `Garde le **même écart** et touche ${autre === b ? mots.b : mots.a}. Là où les cercles se croisent, les deux distances seront **égales**.` } : { outil: "compas", de: autre, a: vers(autre, autre === b ? a : b, c1.r), dit: "Même ouverture des deux côtés : c'est ce qui rend les distances **égales**." };
+  const [u, v] = dans(c1.r) as [P, P]; return { outil: "regle", de: u, a: v, egaux: [a, b], dit: `Regarde les élastiques verts : ils sont **égaux**. Avec la **règle**, relie les deux croisements. ${mots.pourquoi}` };
 }
+/** Les défis où il faut une médiatrice : entre quels points ? */
+export function boutsMediatrice(d: Defi): { a: P; b: P; noms: [string, string] } | null {
+  const t = d.t; if (t.s === "axe" && d.geste === "regler") { const z = meilleur(d); return { a: d.m[z]!, b: imageT(t, d.m[z]!), noms: ["la machine", d.boss ? "le mini-boss" : "le trou"] }; }
+  if (t.s === "centre" && d.geste === "regler" && d.m.length === 1) return { a: d.m[0]!, b: imageT(t, d.m[0]!), noms: ["la machine", d.boss ? "le mini-boss" : "le trou"] };
+  return t.s === "rapport" && d.geste === "poser" && t.k < 1 ? { a: t.c, b: d.m[0]!, noms: ["Zoom", "la machine"] } : null;
+}
+/** La machine dont les deux arcs se croisent bien sur la plaque. */
+function meilleur(d: Defi): number { return Math.max(0, d.m.findIndex((q) => { const i = imageT(d.t, q), L = dist(q, i); return L > .6 && [.7, .64, .8, .58, .95].some((c) => croiser({ g: "cercle", c: q, r: L * c }, { g: "cercle", c: i, r: L * c }).filter((x) => surPlaque(d.forme, rayonDe(d), x, .05)).length === 2); })); }
 /** La prochaine étape d'une construction qui marche, à partir de ce que l'élève a déjà tracé. null : tout est prêt. */
 export function prochaine(d: Defi, e: Etabli): Etape | null {
   const t = d.t, T = e.traits, ligne = (a: P, b: P, dit: string): Etape | null => (aDroite(T, a, b) ? null : { outil: "regle", de: a, a: b, dit }), cercle = (c: P, q: P, dit: string): Etape | null => (aCercle(T, c, dist(c, q)) ? null : { outil: "compas", de: c, a: q, dit });
@@ -95,8 +103,8 @@ export function prochaine(d: Defi, e: Etabli): Etape | null {
   }
   const im = cibles(d), [m, n] = d.m as [P, P | undefined], [i, j] = im as [P, P | undefined], r = e.reglage, prise = t.s === "fleche" && r.s === "fleche" ? p(r.c.x + r.v.x, r.c.y + r.v.y) : r.c, bon = juger(d, r, []).every(Boolean); let k: Etape | null = null;
   switch (t.s) {
-    case "axe": { const o = d.m.findIndex((q, z) => { const L = dist(q, im[z]!); return L > .6 && [.7, .64, .8, .58, .95].some((c) => croiser({ g: "cercle", c: q, r: L * c }, { g: "cercle", c: im[z]!, r: L * c }).filter((x) => surPlaque(d.forme, rayonDe(d), x, .05)).length === 2); }), z = Math.max(0, o);
-      k = mediatrice(d, e, d.m[z]!, im[z]!, { a: "la machine", b: d.boss ? "le mini-boss" : "son trou", pourquoi: "C'est la **médiatrice** du trajet." }) ?? (bon && r.s === "axe" && Math.abs(Math.sin((r.angle - t.angle) * RAD)) < .02 ? null : { outil: "main", de: prise, a: piedT(t, prise), dit: "Fais glisser **Miro** sur la **médiatrice** : son miroir s'y accroche." }); break; }
+    case "axe": { const z = meilleur(d);
+      k = mediatrice(d, e, d.m[z]!, im[z]!, { a: "la machine", b: d.boss ? "le mini-boss" : "son trou", pourquoi: "Voilà la **médiatrice**." }) ?? (bon && r.s === "axe" && Math.abs(Math.sin((r.angle - t.angle) * RAD)) < .02 ? null : { outil: "main", de: prise, a: piedT(t, prise), dit: "Fais glisser **Miro** sur la **médiatrice** : son miroir s'y accroche." }); break; }
     case "centre": k = ligne(m, i, d.boss ? "Prends la **règle**. Relie la machine et le mini-boss : le centre est sur cette droite." : "Prends la **règle**. Relie la machine et le trou : le centre est sur cette droite.");
       if (!k) k = n && j ? ligne(n, j, "Fais pareil avec l'autre machine et **l'autre trou**.") : mediatrice(d, e, m, i, { a: "la machine", b: d.boss ? "le mini-boss" : "le trou", pourquoi: "Elle coupe le trajet en son **milieu**." }); k ??= bon ? null : { outil: "main", de: prise, a: t.c, dit: "Fais glisser **Pivo** jusqu'au **croisement**." }; break;
     case "tourne": if (!aDroite(T, t.c, i)) { const q = e.rap; k = !q || dist(q.c, t.c) > .06 || Math.abs(angleDe(t.c, m, q.zero)) > 1 ? { outil: "rapporteur", de: t.c, a: m, dit: "Prends le **rapporteur**. Pose son milieu sur **Pivo**, et tourne le **zéro** vers la machine." } : { outil: "rapporteur", de: tourne(t.c, m, 0, DISQUE), a: tourne(t.c, m, t.angle, DISQUE), dit: `Fais glisser le **repère rouge** face ${d.boss ? "au mini-boss" : "au trou"}, puis lis l'angle.` }; }

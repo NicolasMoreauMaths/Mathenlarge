@@ -16,7 +16,7 @@ import { type Defi, monterLibre } from "./moteur/libre.ts";
 declare const __RES__: string; declare const __ESSAI__: boolean;
 declare global { interface Window { mlXpAteliers?: { crediter(jeu: string, succes: Record<string, number>): number }; mlSonAuLancement?: (f: () => void) => void } }
 const CLE = "planb_partie", R = __RES__;
-/** « ?apercu » : trois moments à essayer, sans toucher à la partie de l'élève. */
+/** « ?apercu » : des moments à essayer, sans toucher à la partie de l'élève. */
 const APERCU = new URLSearchParams(location.search).has("apercu");
 const lire = (): string | null => { try { return localStorage.getItem(CLE); } catch { return null; } };
 let x: Partie = APERCU ? { ...neuve(), classe: "4e", reglages: relire(lire()).reglages } : relire(lire()); const sauver = (): void => { if (APERCU) return; try { localStorage.setItem(CLE, JSON.stringify(x)); } catch { /* mémoire pleine ou interdite : la partie continue sans sauvegarde */ } };
@@ -139,7 +139,11 @@ async function nuitBlanche(eq: Robot[], reprise?: Nuit): Promise<void> {
   }
 }
 /** Les vraies manches, sorties de l'histoire. Chaque essai repart du guide. */
-const MOMENTS = [{ id: "miroir", robot: "miro", titre: "Équerre et compas", dit: "Construire un symétrique, puis retrouver l'axe.", m: "g1", de: 1, a: 2 }, { id: "rotation", robot: "pivo", titre: "Compas et rapporteur", dit: "Une rotation de 60°, puis un angle à mesurer.", m: "g3", de: 1, a: 2 }, { id: "boss", robot: "plana", titre: "Le mini-boss efface les cases", dit: "La fin du combat contre La Gomme.", m: "b1", de: 3, a: 4 }] as const;
+const MOMENTS = [
+  { id: "axiale", robot: "miro", titre: "Symétrie axiale", dit: "Équerre et compas.", m: "g1", de: 1, a: 1 }, { id: "mediatrice", robot: "miro", titre: "La médiatrice", dit: "Retrouver un miroir perdu.", m: "g1", de: 2, a: 2 }, { id: "centrale", robot: "pivo", titre: "Symétrie centrale", dit: "Règle et compas, sur un triangle.", m: "s6", de: 1, a: 1 },
+  { id: "translation", robot: "vecto", titre: "Translation", dit: "Parallèle et compas.", m: "g2", de: 1, a: 2 }, { id: "rotation", robot: "pivo", titre: "Rotation", dit: "Compas et rapporteur.", m: "g3", de: 1, a: 2 }, { id: "homothetie", robot: "zoom", titre: "Homothétie", dit: "Rapports 3, puis 1/2.", m: "g5", de: 1, a: 2 },
+  { id: "boss", robot: "plana", titre: "Le mini-boss", dit: "La Gomme efface les cases.", m: "b1", de: 3, a: 4 },
+] as const;
 async function apercu(): Promise<void> {
   for (;;) {
     decor("matin"); lieu = { t: "accueil" }; $("#jeu").hidden = true; document.body.dataset["lieu"] = "accueil"; $("#ecran").replaceChildren(); monde.menu("titre", true); sons.jouer("menu"); const id = await ecrans.apercu([...MOMENTS]), o = MOMENTS.find((k) => k.id === id)!, m = mission(o.m)!, Q = QUARTIERS[m.q - 1]!, n = nbManches(m), eq = monterEquipe(m), gros = m.boss ? { nom: BOSS[m.boss]!.nom, pris: o.de as number, total: n } : undefined; x.cite.vus = x.cite.vus.filter((k) => !k.startsWith("o-")); entree(); ciel = ""; sons.jouer(MUSIQUE[m.q]!);
