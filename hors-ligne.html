@@ -26,7 +26,7 @@ li a:hover{background:#f3f0ff}
 <main>
 <h1>Tu n'as pas de connexion</h1>
 <p>Cette page n'a jamais été ouverte sur cet appareil, elle n'est donc pas disponible pour l'instant.</p>
-<p><strong>Astuce :</strong> quand tu as du wifi, ouvre une fois les pages dont tu auras besoin. Elles marcheront ensuite sans connexion.</p>
+<p><strong>Astuce :</strong> quand tu as du wifi, choisis ta classe sur l'accueil et appuie sur « Télécharger ». Toutes tes leçons et tes fiches marcheront ensuite sans connexion.</p>
 <div class="boutons"><button type="button" id="essaie">Réessayer</button><a href="index.html">Aller à l'accueil</a></div>
 <div id="liste"></div>
 </main>
@@ -42,8 +42,9 @@ addEventListener('online', function () { location.reload(); });
     const nom = new URL(demande.url).pathname.split('/').pop(), m = /^(6eme|5eme|4eme|3eme|2nde|1ere)(_ch|le).*\.html$/.exec(nom);
     if (!m || vus.has(nom)) continue;
     vus.add(nom);
-    const doc = new DOMParser().parseFromString(await (await cache.match(demande)).text(), 'text/html');
-    (parNiveau[m[1]] = parNiveau[m[1]] || []).push([nom, doc.title.split(' | ')[0] || nom]);
+    const t = document.createElement('textarea');   // (lit les « &amp; » du titre)
+    t.innerHTML = (/<title>([^<]*)/.exec(await (await cache.match(demande)).text()) || [])[1] || '';
+    (parNiveau[m[1]] = parNiveau[m[1]] || []).push([nom, t.value.split(' | ')[0] || nom]);
   }
   const liste = document.getElementById('liste');
   if (vus.size) liste.insertAdjacentHTML('beforeend', '<h2>Disponible sans connexion</h2>');

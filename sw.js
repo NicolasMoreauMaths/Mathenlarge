@@ -14,6 +14,7 @@ const URLS_TO_CACHE = [
   "./index.html",
   "hors-ligne.html",
   "transfert.js",
+  "classe-hors-ligne.js",
   "polices/google/nunito_fredoka-one-f0cdeaf2.css",
   "retravailler.html",
   "onglets-reviser.js",
@@ -130,7 +131,7 @@ function policeGoogle(request, url) {
 
 // Fichiers nécessitant une stratégie Network First
 function isNetworkFirst(url) {
-  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css');
+  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css') || url.includes('/classes-hors-ligne/');
 }
 
 // Installation : l'essentiel est remis à jour ; les polices des formules ne
@@ -198,6 +199,12 @@ function verifie(request, url) {
   });
 }
 
+// Hors connexion : la dernière version vue ou téléchargée (CACHE_PAGES), d'abord à la même adresse, sinon sans « ?v=2 ».
+async function enMemoire(request) {
+  const pages = await caches.open(CACHE_PAGES);
+  return await pages.match(request) || await pages.match(request, { ignoreSearch: true }) || caches.match(request, { ignoreSearch: true });
+}
+
 // Hors connexion, pour une ressource jamais ouverte : hors-ligne.html remplace une
 // PAGE introuvable (elle l'explique et liste les pages disponibles), mais jamais un script, une feuille de style ou une image
 // (du HTML servi à leur place provoquerait des erreurs incompréhensibles).
@@ -212,6 +219,9 @@ function secours(request) {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+
+  // « Télécharger ma classe » (classe-hors-ligne.js) range elle-même ce qu'elle reçoit.
+  if (url.searchParams.has('hl')) return;
 
   // L'Aube enfouie (dossier terres-d-aube/) : le jeu se sert seul, sans passer par ce cache.
   // Ses peintures et ses personnages (plusieurs centaines de Mo en tout) rempliraient le cache du site,
@@ -257,7 +267,7 @@ self.addEventListener('fetch', event => {
       verifie(event.request, url)
         .then(response => garder(event.request, response))
         .catch(() =>
-          caches.match(event.request, { ignoreSearch: true })
+          enMemoire(event.request)
             .then(cached => cached || secours(event.request))
         )
     );
