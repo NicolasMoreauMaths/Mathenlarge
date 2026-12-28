@@ -3,7 +3,7 @@ import { type Frac, type P, cle, coord, egal, frac, fracTexte, lireFrac, manhatt
 import { expliquer, expliquerCompa, expliquerRayo, indice, nomMachine, trajet } from "../moteur/explications.ts";
 import { type Action, type Ev, type Etat, type Machine, type Robot, type Unite, MACHINES, ROBOTS, agir, annulerPas, boss, casesRobot, casesVisees, ciblables, copie, dedans, deplacer, donnerElan, finirTour, force, illisible, imageDe, kPossibles, proposer, lourd, machines, pasDe, portee, robots, sauts, sur, transformation, trouverRobot, unite } from "../moteur/regles.ts";
 import { type CasseTete, reussi } from "../moteur/casse-tete.ts";
-import type { Partie } from "../moteur/progres.ts";
+import { MODULES, type Partie } from "../moteur/progres.ts";
 import { $, bouton, fraction, h, icone, riche, racine } from "./dom.ts";
 import { coupsMinimum } from "../moteur/robot-joueur.ts";
 import { GUIDES, TUTOS, type Etape, type Vue } from "./tutos.ts";
@@ -397,7 +397,7 @@ export class Jeu {
     const l = machines(this.e).filter((k) => this.noms.has(k.id) && !this.cachee(k)); if (l.length < 2 || this.e.ensemble || this.prevoir || this.prevu !== null) return null; const ok = ciblables(this.e, this.choisi!);
     return h(`div.quelle${this.cible === null ? ".vide" : ""}`, { role: "group", "aria-label": "Quelle machine ?" }, h("b", {}, this.cible === null ? "Quelle machine ?" : "Machine visée"), h("div", {}, ...l.map((k) => { const n = this.noms.get(k.id)!, b = h(`button${this.cible === k.id ? ".actif" : ""}${ok.includes(k) ? "" : ".loin"}`, { type: "button", "aria-pressed": String(this.cible === k.id), "aria-label": this.nom(k), onclick: () => { if (this.actif() && this.cible !== k.id) { this.note = ""; this.couleur = ""; this.viser(k); } } }, n); b.addEventListener("pointerenter", () => this.monde.survoler(p(k.x, k.y), "#ff3b1f")); b.addEventListener("pointerleave", () => this.monde.survoler(null)); return b; })));
   }
-  private entete(r: Robot): HTMLElement { return h("div.entete", {}, h("div", {}, h("h3", {}, ROBOTS[r].nom, h("small", {}, POUVOIR[r])), h("p", {}, PHRASE[r]))); }
+  private entete(r: Robot): HTMLElement { return h("div.entete", {}, h("div", {}, h("h3", {}, ROBOTS[r].nom, h("small", {}, POUVOIR[r])), h("p", {}, PHRASE[r]), ...(this.e.modules[r] ?? []).map((i) => { const m = MODULES[r].find((k) => k.id === i); return m ? h("p.branche", {}, icone("valider"), h("span", {}, h("b", {}, m.nom), h("i", {}, " : ", m.texte))) : h("p.branche", {}, icone("valider"), h("b", {}, "Blindage")); }))); }
   /** Ce que l'attaque annoncée va toucher, en toutes lettres. */
   private vises(k: Unite): string {
     const mot = (x: Unite): string => (x.genre === "bat" ? "un immeuble" : x.genre === "robot" ? ROBOTS[x.type as Robot].nom : x.genre === "tram" ? "le tram" : x.genre === "tour" ? "un obstacle (intact)" : `le ${this.nom(x)}`);

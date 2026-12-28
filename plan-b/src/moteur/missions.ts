@@ -10,7 +10,7 @@ import { type Attaque, type Etat, type Machine, type Objectif, type Permis, type
 export type Voix = Robot | "plana";
 export type Replique = [Voix, string];
 /** Un petit plan de plus dans la même mission : on enchaîne sans écran entre deux. */
-export interface Manche { plan?: string[]; permis?: Permis; fige?: boolean; decouverte?: boolean; objectif?: Objectif; att?: Mission["att"]; dit?: string; dits?: Replique[]; graine?: number; r?: number; robots?: Robot[]; tuto?: string; but?: string;
+export interface Manche { plan?: string[]; permis?: Permis; fige?: boolean; decouverte?: boolean; objectif?: Objectif; att?: Mission["att"]; dit?: string; dits?: Replique[]; graine?: number; r?: number; robots?: Robot[]; tuto?: string; but?: string; solide?: boolean;
   /** Une seule transformation emporte toutes les machines. */ ensemble?: boolean;
   /** Sans quadrillage : le défi se joue avec l'autre moteur. */ libre?: Defi; /** Le mini-boss efface le quadrillage juste avant ce plan. */ gomme?: boolean; /** Une longueur à calculer dans un triangle rectangle. */ releve?: Releve }
 export interface Mission {
@@ -18,7 +18,7 @@ export interface Mission {
   but: string; r?: number; robots?: Robot[]; choix?: number; force?: Robot[]; plan?: string[]; att?: ([number[], "cases" | "ligne", number] | null)[];
   depart?: Machine[]; vagues?: Machine[][]; objectif?: Objectif; reseau?: number; effondre?: [number, number][][]; brouillard?: boolean; graine?: number; pv?: number; casse?: string; tuto?: string;
   /** calme : ni attaque ni compte à rebours. decouverte : l'image se montre avant de lancer. */
-  calme?: boolean; fige?: boolean; decouverte?: boolean; permis?: Permis; manches?: Manche[]; ensemble?: boolean; libre?: Defi; releve?: Releve; gomme?: boolean; boss?: string; dits?: Replique[];
+  calme?: boolean; fige?: boolean; decouverte?: boolean; permis?: Permis; manches?: Manche[]; ensemble?: boolean; /** Les chocs n'abîment pas les machines : seul le trou compte. */ solide?: boolean; libre?: Defi; releve?: Releve; gomme?: boolean; boss?: string; dits?: Replique[];
   avant: Replique[]; apres: Replique[];
 }
 export interface Quartier { n: number; nom: string; accroche: string; niveau: string; robot: Robot[]; ciel: string }
@@ -70,7 +70,7 @@ export const MISSIONS: Mission[] = [
     manches: [{ plan: ["~~....B", "~~.....", ".r.....", "..r...C", ".......", "B..1.~~", ".C...~~"], objectif: { sorte: "cages", tours: 3, nombre: 2 }, but: "Envoie les 2 machines sur les plaques bleues, en 3 coups au plus.", dit: "Et de une. Il m'en faut **deux autres**, chacune sur sa plaque." }],
     avant: [[M, "J'en voudrais quelques-unes entières, pour comprendre ce qui leur prend. Les plaques bleues les endorment."]],
     apres: [[M, "Dodo. Il n'y a qu'un seul ordre dans leur mémoire : « Effacer »."], [M, "Effacer quoi ?"], [A, "Tout."]] },
-  { id: "m7", q: 1, nom: "Première garde", genre: "defense", tuto: "garde", but: "Protège les immeubles pendant 3 tours.", robots: [M], objectif: { sorte: "tenir", tours: 3 }, reseau: 3, graine: 3,
+  { id: "m7", q: 1, nom: "Première garde", genre: "defense", tuto: "garde", but: "Protège les immeubles pendant 3 tours.", robots: [M], objectif: { sorte: "tenir", tours: 3 }, reseau: 3, graine: 13,
     plan: ["..~~~.O", ".B~~~..", "..~~B..", "...1...", ".T.....", ".B...B.", "O......"], depart: ["rampant"], vagues: [["rampant"], ["mortier"]],
     avant: [[A, "Effacez cette place."], [M, "Trois tours à tenir. Des machines vont sortir du sol : un **cercle rouge** te dit où."]],
     apres: [[A, "Taux de réussite prévu : 4 %. Taux observé : 100 %. Je dois vérifier mes capteurs."], [M, "Et de un. Mais il apprend vite. Il va changer de tactique."]] },
@@ -100,17 +100,17 @@ export const MISSIONS: Mission[] = [
     avant: [[V, "Deux machines, un seul saut. Quand je déplace une machine, **son attaque part avec elle**… Tu vois l'idée ?"]],
     apres: [[V, "Un Tireur qui nettoie à ma place. J'adore ce métier."]] },
   { id: "m3", q: 2, nom: "À deux", genre: "tuto", tuto: "deux", but: "Un seul tour : fais tomber la machine dans le trou, avec Vecto et Miro.", robots: [V, M], objectif: { sorte: "vider", tours: 1 }, reseau: 2,
-    plan: ["..2~~.1", "..~~~..", "..~r~B.", ".....T.", "..T...B", ".....O.", "......."], att: [null],
-    manches: [{ plan: ["~~~.r.B", "~~~....", "~~1....", ".......", ".....O.", ".......", "T.2..B."], dit: "Vecto d'abord, cette fois." }, { plan: [".......", ".......", ".B.2~r~", "....B~~", "1...~~~", "....O..", "......."], dit: "Et si je commençais, moi ?" }],
-    avant: [[V, "Trop loin pour moi tout seul."], [M, "Et pour moi toute seule. À deux, chacun son tour ?"]],
+    plan: ["~~....B", "~r.....", "1......", "......O", "....2..", "B....~~", "...~~~~"], att: [null], fige: true, permis: { axes: ["v", "h"] }, solide: true,
+    manches: [{ plan: ["~~~....", "B......", "...2...", ".r.....", ".....1.", "......O", "~~~B..."], dit: "À mon tour de commencer. On reste chacun à notre place." }, { plan: ["~~~.r.B", "~~~....", "~~1....", ".......", ".....O.", ".......", "T.2..B."], fige: false, permis: {}, dit: "Maintenant, on peut **marcher** avant d'agir. À toi de nous placer." }],
+    avant: [[V, "Trop loin pour moi tout seul."], [M, "Et pour moi toute seule. À deux, chacun son tour ?"], [V, "Et celle-là encaisse tous les chocs. Seul le **trou** l'arrêtera."]],
     apres: [[M, "D'abord toi, ensuite moi. Ou l'inverse. **L'ordre compte.**"]] },
-  { id: "1-5", q: 2, nom: "La garde du pont", genre: "defense", but: "Protège les immeubles pendant 3 tours.", r: 3, robots: [V, M], objectif: { sorte: "tenir", tours: 3 }, reseau: 3, graine: 3,
+  { id: "1-5", q: 2, nom: "La garde du pont", genre: "defense", but: "Protège les immeubles pendant 3 tours.", r: 3, robots: [V, M], objectif: { sorte: "tenir", tours: 3 }, reseau: 3, graine: 6,
     plan: ["..~~~.O", ".B~~~..", "..~~B..", "...1...", "..2....", ".B...B.", "O......"], depart: ["rampant", "mortier"], vagues: [["rampant"], ["tireur"]],
     avant: [[V, "Trois tours à tenir, à deux ! Chacun marche et agit une fois par tour."], [M, "Et quatre prévisions justes d'affilée, ça donne un **Élan** : l'un de nous peut rejouer."]],
     apres: [[A, "J'avais prévu 11 % de réussite. Ce n'est pas moi qui me trompe. C'est la réalité."]] },
   { id: "1-6", q: 2, nom: "Au pli près", genre: "casse", casse: "1-6", but: "", avant: [[M, "Un seul tour. Pas de renfort, pas de deuxième chance… enfin, presque."], [V, "Prends ton temps. Rien ne bouge tant que tu ne termines pas le tour."]], apres: [[V, "Je l'avais vu venir. À la fin."]] },
-  { id: "1-7", q: 2, nom: "Chacun sa cage", genre: "cages", but: "Dépose 2 machines sur les plaques de capture.", r: 3, robots: [V, M], objectif: { sorte: "cages", tours: 5, nombre: 2 }, reseau: 3, graine: 5,
-    plan: ["C......", "...BT..", "~~~..B.", "~~12...", "~B~...T", "....O..", "......C"], depart: ["rampant", "rampant", "mortier"], vagues: [["rampant"], ["mortier"], ["rampant"]],
+  { id: "1-7", q: 2, nom: "Chacun sa cage", genre: "cages", but: "Dépose 2 machines sur les plaques de capture.", r: 3, robots: [V, M], objectif: { sorte: "cages", tours: 6, nombre: 2 }, reseau: 3, graine: 4,
+    plan: ["C......", "...BT..", "~~~..B.", "~~12...", "~B~...T", "....O..", "......C"], depart: ["rampant", "rampant", "mortier"], vagues: [["rampant"], [], ["rampant"]],
     avant: [[M, "J'en ai déjà endormi deux. Il m'en faut deux autres : je veux lire leur mémoire en entier."], [V, "Attention, celles-là sont bien réveillées."]],
     apres: [[M, "L'ordre « Effacer » porte une signature. Une seule lettre."], [V, "Laquelle ?"], [M, "A."]] },
   { id: "1-8", q: 2, nom: "Le tram de 8 h 12", genre: "tram", but: "Le tram doit traverser le plan en entier.", r: 4, robots: [V, M], objectif: { sorte: "tram", tours: 6 }, reseau: 3, graine: 2,
@@ -268,11 +268,11 @@ export const equipeFixe = (m: Mission): Robot[] | null => (m.casse ? CASSES.miss
 export const enUnTour = (m: Mission): boolean => !!m.casse || m.objectif?.tours === 1;
 
 const LETTRES: Record<string, Machine> = { r: "rampant", e: "rampant", m: "mortier", t: "tireur", d: "drone", b: "blinde", X: "colosse", p: "petard" };
-export type Plan = Pick<Mission, "r" | "plan" | "att" | "depart" | "vagues" | "objectif" | "reseau" | "effondre" | "brouillard" | "graine" | "pv" | "calme" | "fige" | "permis" | "ensemble" | "boss">;
+export type Plan = Pick<Mission, "r" | "plan" | "att" | "depart" | "vagues" | "objectif" | "reseau" | "effondre" | "brouillard" | "graine" | "pv" | "calme" | "fige" | "permis" | "ensemble" | "boss" | "solide">;
 /** Prépare l'état de départ d'une mission à partir de son plan dessiné. */
 export function monterPlan(m: Plan, equipe: Robot[], modules: Etat["modules"] = {}): Etat {
   const r = (m.plan!.length - 1) / 2, e: Etat = { r, tour: 1, graine: (m.graine ?? 1) * 104729, prochain: 1, fini: "", trous: [], vide: [], cages: [], voie: [], effondre: (m.effondre ?? []).map((l) => l.map(([x, y]) => p(x, y))), unites: [], emergences: [], vagues: (m.vagues ?? []).map((v) => v.slice()),
-    reseau: m.reseau ?? 3, reseauMax: m.reseau ?? 3, objectif: { ...m.objectif! }, pris: 0, justes: 0, essais: 0, elan: 0, jauge: 0, brouillard: !!m.brouillard, modules, fige: !!m.fige, ...(m.calme ? { calme: true } : {}), ...(m.permis ? { permis: m.permis } : {}), ...(m.ensemble ? { ensemble: true } : {}) };
+    reseau: m.reseau ?? 3, reseauMax: m.reseau ?? 3, objectif: { ...m.objectif! }, pris: 0, justes: 0, essais: 0, elan: 0, jauge: 0, brouillard: !!m.brouillard, modules, fige: !!m.fige, ...(m.calme ? { calme: true } : {}), ...(m.permis ? { permis: m.permis } : {}), ...(m.ensemble ? { ensemble: true } : {}), ...(m.solide ? { solide: true } : {}) };
   const places: Record<string, P> = {}; let i = 0; const voie: P[] = [];
   m.plan!.forEach((ligne, j) => { if (ligne.length !== 2 * r + 1) throw new Error(`plan mal dessiné, ligne ${j} : « ${ligne} »`); [...ligne].forEach((c, k) => {
     const a = p(k - r, r - j); if (c === "O") e.trous.push(a); else if (c === "~") e.vide!.push(a); else if (c === "C") e.cages.push(a); else if (c === "B") e.unites.push(creerUnite(e, "bat", "immeuble", a, 1)); else if (c === "G") e.unites.push(creerUnite(e, "tour", m.boss ?? "gomme", a, 99)); else if (c === "T") e.unites.push(creerUnite(e, "tour", "tour", a, 99));
@@ -292,10 +292,12 @@ export function monterPlan(m: Plan, equipe: Robot[], modules: Etat["modules"] = 
 }
 /** La mission telle qu'elle se joue à la manche n (0 : le premier plan). */
 export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, releve, gomme, dits, ...x } = m; void libre; void releve; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; const nb = k.libre?.m.length ?? 0; if (nb > 1) k.but = k.but.replace("l'arrivée de la machine, puis pose le piège", `l'arrivée des ${nb} machines, puis pose les ${nb} pièges`); return k; };
+/** Les missions où les modules du garage servent : les vraies batailles. Leçons, casse-tête et mini-boss se jouent à armes égales. */
+export const avecModules = (m: Mission): boolean => m.genre !== "tuto" && !m.calme && !m.casse && !m.libre;
 export const nbManches = (m: Mission): number => 1 + (m.manches?.length ?? 0);
 export function monter(m: Mission, equipe: Robot[], modules: Etat["modules"] = {}, manche = 0): Etat {
   if (m.casse) { const e = monterCasseTete(CASSES.missions[m.casse]!); e.modules = {}; e.reseau = e.reseauMax = 1; return e; }
   const k = mancheDe(m, manche); if (k.libre) return monterLibre(k.libre, m.boss); if (k.releve) return monterReleve(tirer(k.releve, 0));
   // Dans les missions à équipe imposée d'un seul tour, les modules ne comptent pas : la solution reste la même pour tous.
-  return monterPlan(mancheDe(m, manche), equipe, m.genre === "tuto" || m.calme ? {} : modules);
+  return monterPlan(mancheDe(m, manche), equipe, avecModules(m) ? modules : {});
 }
