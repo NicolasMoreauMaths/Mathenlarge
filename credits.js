@@ -122,6 +122,7 @@
             parties: {
                 'Images': [
                     ['Personnages, animaux, maisons, bateaux, arbres et objets (retouchés, repeints)', 'Quaternius', 'CC0', 'https://quaternius.com'],
+                    ['Matières du sol et des falaises (photos retouchées)', 'Poly Haven', 'CC0', 'https://polyhaven.com'],
                     ['Moteur 3D', 'three.js', 'MIT', 'https://threejs.org'],
                     ['Polices Cabin Sketch, Patrick Hand, Nunito', 'Google Fonts', 'OFL']
                 ],

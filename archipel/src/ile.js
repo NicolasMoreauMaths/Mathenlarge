@@ -13,7 +13,7 @@ export function batirIle(scene, T) {
   met('Ship_Large', -33, 44, 2.2, 1.35, { y: -1.1, rz: .2, rx: -.06 }); COLL.push([-33, 44, 5, -3, 9], [-29, 40.5, 3.5, -3, 9], [-37, 48, 4, -3, 9]);
   met('Sawmill', 7.7, 4.2, .4, 1.15, { r: 1.3, h: 1.4 }); met('Wood', 9.7, 5.6, .5, 1.6, { r: .8, h: 1 });
   // Le ponton d'arrivée
-  for (let i = 0; i < 6; i++) met('Dock', 0, 49.5 + i * 2.55, Math.PI / 2 * 0, 1.25, { y: 1.05 });
+  for (let i = 0; i < 6; i++) met('Dock', 0, 49.5 + i * 2.55, Math.PI / 2 * 0, 1.25, { y: .54 });   // dessus des planches = yPonton
   // Bricoles
   for (const [n, x, z, ry, s, o] of [['Barrel', 4.6, 29, 0, 1.1], ['Barrel', 5.4, 28.2, 1, 1], ['Barrel', 5, 28.6, 2, .9, { dy: .75 }], ['Bucket', -4, 21, 1, .8], ['Bucket_Fishes', -3.4, 40, 1, .9], ['Barrel', -13.5, 25.5, 0, 1.1], ['Barrel', -12.7, 25.1, 0, 1], ['Anchor', 6.5, 42, 1, 1.8, { dy: .1 }], ['Cannon', 8.5, 44, .4, 1.1, { r: .9, h: 1 }], ['Chest_Closed', -24.5, 26, 2.2, .9, { r: .7, h: 1 }], ['LargeBones', 22, 41, .7, 1.1], ['Barrel', 20.6, 20.4, 0, 1.05], ['Barrel', 21.5, 21.1, 0, 1.05], ['Bucket', 20.3, 21.6, 2, .8], ['Anchor', 57, 34, 2, 1.6, { dy: .1 }], ['Barrel', -21, -20, 0, 1], ['Bottle_1', -4.6, 21.8, 0, .5], ['Bottle_2', 4.7, 28, 0, .7, { dy: 1.6 }]]) met(n, x, z, ry, s, { r: /Barrel/.test(n) && !o?.dy ? .5 : 0, h: 1, ...o });
   // Rochers au pied des parois et dans l'eau
