@@ -101,6 +101,15 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'plan-b': {
+            titre: '<span class="t-planb">Plan <em>B</em></span>',
+            // Vecto trace un vecteur ; le Rampant glisse jusqu'au bout de la flèche et tombe dans le trou
+            scene: '<span class="pb-sol"><i class="pb-trou"></i><i class="pb-case"></i></span>'
+                + '<span class="pb-bat b1">' + img('plan-b-immeuble.webp') + '</span><span class="pb-bat b2">' + img('plan-b-immeuble.webp') + '</span>'
+                + '<svg class="pb-fleche" viewBox="0 0 100 40"><path pathLength="1" d="M4 30 H88"/><path class="pb-pointe" d="M80 21 L93 30 L80 39"/></svg>'
+                + '<span class="pb-rampant">' + img('plan-b-rampant.webp') + '</span>'
+                + '<span class="pb-vecto">' + img('plan-b-vecto.webp') + '</span>'
+        },
         'archipel': {
             titre: '<span class="t-archipel">L\'Archipel <em>effacé</em></span>',
             // 1 : l'île est en papier ; 2 : la couleur part du ponton et gagne toute la mer

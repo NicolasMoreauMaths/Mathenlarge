@@ -1,0 +1,15 @@
+/** Range les casse-tête fabriqués dans src/moteur/casse-tete.json : ceux de l'histoire, puis ceux du « coup du jour ».
+ *   node src/scripts/choisir.ts fichier1.jsonl fichier2.jsonl… */
+import { readFileSync, writeFileSync } from "node:fs";
+import type { CasseTete } from "../moteur/casse-tete.ts";
+import type { Robot } from "../moteur/regles.ts";
+type C = CasseTete & { tot?: number }; const tous: C[] = process.argv.slice(2).flatMap((f) => readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as C)); const pris = new Set<C>();
+const equipe = (c: C): string => c.robots.map((r) => r[0]).sort().join("+"), propre = ({ tot: _t, ...c }: C): CasseTete => c;
+/** Le casse-tête dont le nombre de solutions est le plus proche de ce qu'on veut : beaucoup = facile. */
+function prendre(robots: Robot[], but: C["but"], fige: boolean, sol: number, nm: number, sans: string[] = []): CasseTete { const k = [...robots].sort().join("+"), l = tous.filter((c) => !pris.has(c) && equipe(c) === k && c.but === but && !!c.fige === fige && !c.machines.some((m) => sans.includes(m[0]))).sort((a, b) => Math.abs(a.sol! - sol) + 3 * Math.abs(a.machines.length - nm) - Math.abs(b.sol! - sol) - 3 * Math.abs(b.machines.length - nm)); if (!l[0]) throw new Error(`aucun casse-tête ${k} ${but} ${fige}`); pris.add(l[0]); return propre(l[0]); }
+const missions = { "1-6": prendre(["vecto", "miro"], "vider", false, 10, 2, ["blinde", "drone"]), "2-2": prendre(["miro", "pivo"], "vider", false, 8, 2, ["blinde", "drone"]), "2-4": prendre(["vecto", "miro", "pivo"], "vider", true, 8, 3, ["drone"]), "3-3": prendre(["compa", "pivo"], "vider", false, 8, 2, ["drone"]), "4-3": prendre(["zoom", "miro"], "vider", false, 8, 2), "4-5": prendre(["zoom", "vecto", "miro"], "vider", true, 4, 3), "5-3": prendre(["rayo", "miro"], "vider", false, 4, 3), "5-5": prendre(["rayo", "zoom", "vecto"], "vider", true, 3, 3) };
+/** Des équipes variées, qui se succèdent. */
+function jours(ok: (c: C) => boolean, nb: number): CasseTete[] { const par = new Map<string, C[]>(); for (const c of tous) if (!pris.has(c) && ok(c) && c.sol! <= 30) (par.get(equipe(c) + c.but + (c.fige ?? "")) ?? par.set(equipe(c) + c.but + (c.fige ?? ""), []).get(equipe(c) + c.but + (c.fige ?? ""))!).push(c); const l: CasseTete[] = []; for (let i = 0; l.length < nb; i++) { let vu = false; for (const g of par.values()) if (g[i] && l.length < nb) { l.push(propre(g[i]!)); vu = true; } if (!vu) break; } return l; }
+const tr = (c: C): boolean => c.robots.some((r) => r[0] === "zoom" || r[0] === "rayo"); const d = { missions, jours4: jours((c) => !tr(c), 140), jours3: jours(tr, 140) };
+writeFileSync(new URL("../moteur/casse-tete.json", import.meta.url), `{\n"missions": {\n${Object.entries(d.missions).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n},\n"jours4": [\n${d.jours4.map((v) => JSON.stringify(v)).join(",\n")}\n],\n"jours3": [\n${d.jours3.map((v) => JSON.stringify(v)).join(",\n")}\n]\n}\n`);
+for (const [k, v] of Object.entries(missions)) console.log(k, v.sol, v.machines.map((m) => m[0]).join(" ")); console.log(d.jours4.length, d.jours3.length);

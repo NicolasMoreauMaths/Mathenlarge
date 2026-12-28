@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v382';
+const CACHE_NAME = 'mathenlarge-v383';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -206,6 +206,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/grande-plongee/')) return;
   // Espresso & Équations (dossier espresso-et-equations/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
+  // Plan B (dossier plan-b/) : ses modèles 3D et ses musiques sont trop lourds pour ce cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/plan-b/')) return;
   // Press'Maths (dossier calculware/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
   // BD Lab ! (dossier labo-bd/) : pareil, il a son propre cache.

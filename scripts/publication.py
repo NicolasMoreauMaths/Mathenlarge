@@ -130,6 +130,13 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/atelier',
     'grande-plongee/node_modules',
     'grande-plongee/.tmp',
+    # Plan B : le jeu construit (index.html), ses modèles, sons, images, polices et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'plan-b/src',
+    'plan-b/tests',
+    'plan-b/atelier',
+    'plan-b/node_modules',
+    'plan-b/.tmp',
     # L'Archipel effacé : le jeu construit (index.html, jeu.js, style.css) et licences.txt,
     # pas ses sources ni ses tests.
     'archipel/src',
@@ -189,6 +196,11 @@ FICHIERS_EXCLUS = {
     'calculware/package-lock.json',
     'calculware/tsconfig.json',
     'calculware/.gitignore',
+    'plan-b/package.json',  # fabrication de Plan B
+    'plan-b/package-lock.json',
+    'plan-b/tsconfig.json',
+    'plan-b/.gitignore',
+    'plan-b/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',
