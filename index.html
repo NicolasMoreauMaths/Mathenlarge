@@ -4257,6 +4257,7 @@
     window.addEventListener('pageshow', () => {
         traiterOuverturesEnAttente();
         ouvrirChapitreDemande();
+        { const e = etapeChapitre(); if (e) openChapter(e.name, e.niv); }   // page rechargée, fenêtre ouverte
         renderXPWidget();
         initBubbleStates();
         checkAllBonusesOnLoad();
@@ -4312,7 +4313,7 @@
 
     // --- Recherche dans les titres des activités ---
     const ICONES_ACTIVITE = { lecon: 'book-open-text', exercices: 'note-pencil', exerciseurs: 'gear-six' };
-    const MAX_ACTIVITES = 12;
+    const MAX_ACTIVITES = 12, MAX_CHAPITRES = 30;   // la liste défile
     let indexActivites = null;   // construit à la première recherche
 
     function construireIndexActivites() {
@@ -4335,11 +4336,84 @@
         });
     }
 
-    function rechercherActivites(contient) {
+    // --- Comprendre ce que l'élève a tapé ---
+    const PETITS_MOTS = new Set(['a', 'au', 'aux', 'avec', 'cours', 'd', 'dans', 'de', 'des', 'du', 'en', 'et', 'exo', 'exos', 'l', 'la', 'le', 'les', 'ou', 'par', 'sur', 'un', 'une']);
+    // Des mots que les élèves emploient l'un pour l'autre
+    const SYNONYMES = { disque: ['cercle'], cercle: ['disque'], rond: ['cercle', 'disque'], division: ['diviser'], multiplication: ['multiplier'],
+        addition: ['additionner'], soustraction: ['soustraire'], proba: ['probabilite'], stats: ['statistique'], negatif: ['relatif'], vf: ['vrai'] };
+    const enMots = texte => normalize(texte).split(/[^a-z0-9]+/).filter(Boolean);
+    const singulier = m => m.length > 3 ? m.replace(/[sx]$/, '') : m;
+    // Écriture « à l'oreille » : pitagore = pythagore, talès = thalès
+    const aLOreille = m => singulier(m).replace(/y/g, 'i').replace(/ph/g, 'f').replace(/h/g, '').replace(/qu|k/g, 'c').replace(/(.)\1/g, '$1');
+
+    // Au plus « max » lettres fausses, oubliées, en trop ou inversées
+    function presquePareil(a, b, max) {
+        if (Math.abs(a.length - b.length) > max) return false;
+        let avant2 = [], avant = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            const ligne = [i];
+            for (let j = 1; j <= b.length; j++) {
+                ligne[j] = Math.min(avant[j] + 1, ligne[j - 1] + 1, avant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) ligne[j] = Math.min(ligne[j], avant2[j - 2] + 1);
+            }
+            avant2 = avant; avant = ligne;
+        }
+        return avant[b.length] <= max;
+    }
+
+    // Le mot tel quel, ou son début (« trigo »). Un nombre doit être entier : « 5 » ne trouve pas « 15 ».
+    function motExact(mot, texte) {
+        const nombre = /^\d+$/.test(mot), debut = singulier(mot);
+        return enMots(texte).some(m => nombre ? m === mot : m.startsWith(debut));
+    }
+    // Le mot mal écrit, ou un mot voisin
+    function motProche(mot, texte) {
+        if (motExact(mot, texte)) return true;
+        if ((SYNONYMES[singulier(mot)] || []).some(s => texte.includes(s))) return true;
+        if (mot.length < 4 || /\d/.test(mot)) return false;
+        const o = aLOreille(mot);
+        return enMots(texte).some(m => {
+            if (m.length < 4) return false;
+            const x = aLOreille(m);
+            return x[0] === o[0] && presquePareil(o, x, o.length >= 8 ? 2 : 1);
+        });
+    }
+
+    // Les ateliers : mêmes règles que sur l'accueil (un jeu d'horreur n'apparaît qu'une fois sa classe choisie)
+    function ateliersCherchables(niv) {
+        return window.ATELIERS.filter(a => (!a.apresChoix || a.classes.includes(mlClasse.actuelle())) && (!niv || a.classes.includes(niv)));
+    }
+
+    // Trois essais, du plus précis au plus large ; on s'arrête au premier qui trouve quelque chose
+    function chercher(q) {
         if (!indexActivites) construireIndexActivites();
-        const trouves = indexActivites.filter(a => contient(a.tout));
-        // D'abord celles dont le titre lui-même contient tous les mots
-        return trouves.filter(a => contient(a.titre)).concat(trouves.filter(a => !contient(a.titre)));
+        let niv = '';
+        let mots = enMots(q).filter(m => {
+            const n = /^([3-6]e|[3-6]eme|2n?de|1re|1ere)$/.test(m) ? ({ 1: '1erestc', 2: '2nde' }[m[0]] || m[0] + 'eme') : '';   // « 4e pythagore »
+            if (n) niv = n;
+            return !n;
+        });
+        if (mots.some(m => !PETITS_MOTS.has(m))) mots = mots.filter(m => !PETITS_MOTS.has(m));
+        const chapitres = searchIndex.filter(x => !niv || x.niv === niv), activites = indexActivites.filter(a => !niv || a.niv === niv);
+        if (!mots.length) return { chapitres: niv ? chapitres : [], activites: [], ateliers: [], proche: false };
+
+        const colle = mots.join('');
+        const essai = (ok, large) => {
+            const trouvees = activites.filter(a => ok(a.tout));
+            return {
+                chapitres: chapitres.filter(x => ok(normalize(x.chap))),
+                // D'abord les activités dont le titre lui-même contient tous les mots
+                activites: trouvees.filter(a => ok(a.titre)).concat(trouvees.filter(a => !ok(a.titre))),
+                ateliers: ateliersCherchables(niv).filter(a => ok(enMots(a.nom).join(' ')) || (colle.length > 3 && enMots(a.nom).join('').includes(colle)) || (!large && ok(normalize(a.phrase)))),
+                proche: large
+            };
+        };
+        const vide = r => !r.chapitres.length && !r.activites.length && !r.ateliers.length;
+        let r = essai(t => mots.every(m => motExact(m, t)), false);
+        if (vide(r)) r = essai(t => mots.every(m => motProche(m, t)), true);
+        const longs = mots.filter(m => m.length > 3);
+        for (let k = longs.length - 1; k > 0 && vide(r); k--) r = essai(t => longs.filter(m => motProche(m, t)).length >= k, true);
+        return r;
     }
 
     input.addEventListener('input', () => {
@@ -4353,16 +4427,10 @@
             return;
         }
 
-        // Tous les mots tapés doivent se retrouver (dans n'importe quel ordre, sans tenir compte des accents).
-        const mots = q.split(/\s+/).filter(Boolean);
-        const contient = texte => mots.every(m => texte.includes(m));
-
-        const matches = searchIndex.filter(({ chap }) => contient(normalize(chap)));
-        // Les activités (leçons, fiches, exerciseurs) dont le titre correspond
-        const activites = rechercherActivites(contient);
+        const { chapitres: matches, activites, ateliers, proche } = chercher(q);
 
         resultsBox.innerHTML = '';
-        if (matches.length === 0 && activites.length === 0) {
+        if (matches.length === 0 && activites.length === 0 && ateliers.length === 0) {
             const noRes = document.createElement('div');
             noRes.className = 'search-no-result';
             noRes.textContent = 'Aucun résultat trouvé';
@@ -4374,8 +4442,9 @@
                 t.textContent = texte;
                 resultsBox.appendChild(t);
             };
-            if (matches.length && activites.length) ajouterTitre('Chapitres');
-            matches.slice(0, 8).forEach(({ chap, niv }) => {
+            if (proche) ajouterTitre('Tu cherchais peut-être :');
+            if (matches.length && (activites.length || ateliers.length)) ajouterTitre('Chapitres');
+            matches.slice(0, MAX_CHAPITRES).forEach(({ chap, niv }) => {
                 const item = document.createElement('div');
                 item.className = 'search-result-item';
                 item.setAttribute('role', 'option');
@@ -4393,6 +4462,16 @@
 
                 item.appendChild(chapSpan);
                 item.appendChild(lvlSpan);
+                resultsBox.appendChild(item);
+            });
+            if (ateliers.length) ajouterTitre(ateliers.length > 1 ? 'Ateliers' : 'Atelier');
+            ateliers.slice(0, 4).forEach(a => {
+                const item = document.createElement('div');
+                item.className = 'search-result-item search-result-activite';
+                item.setAttribute('role', 'option');
+                item.setAttribute('tabindex', '0');
+                item.dataset.atelier = a.url;
+                item.innerHTML = '<span class="result-chap">' + ic('sparkle') + ' ' + escapeHtml(a.nom) + '</span><span class="result-ou">' + escapeHtml(a.phrase) + '</span>';
                 resultsBox.appendChild(item);
             });
             if (activites.length) ajouterTitre(activites.length > 1 ? 'Activités' : 'Activité');
@@ -4433,8 +4512,13 @@
         input.setAttribute('aria-expanded', 'true');
     });
 
+    function ouvrirAtelierTrouve(url) {
+        mlAteliers.noter(url);   // comme un appui sur sa carte : il passera en tête avec « Continuer »
+        location.href = url;
+    }
     function choisirResultat(item) {
-        if (item.dataset.url) goToActivite(item.dataset.chap, item.dataset.niv, item.dataset.type, item.dataset.url);
+        if (item.dataset.atelier) ouvrirAtelierTrouve(item.dataset.atelier);
+        else if (item.dataset.url) goToActivite(item.dataset.chap, item.dataset.niv, item.dataset.type, item.dataset.url);
         else goToChapter(item.dataset.chap, item.dataset.niv);
     }
     resultsBox.addEventListener('click', (e) => {
@@ -4904,7 +4988,25 @@
         if (bubble) updateBubbleState(bubble);
     }
 
-    function openChapter(name, niv) {
+    // Le bouton « retour » du téléphone ou du navigateur ferme la fenêtre du chapitre, au lieu de quitter le site :
+    // l'ouvrir ajoute une étape à l'historique (mlChapitre), la fermer la retire.
+    function etapeChapitre() { return (history.state && history.state.mlChapitre) || null; }
+    window.addEventListener('popstate', () => {
+        const etape = etapeChapitre(), ouverte = modalOverlay.classList.contains('active');
+        if (!etape && ouverte) closeModal();
+        else if (etape && !ouverte) openChapter(etape.name, etape.niv);   // bouton « suivant » du navigateur
+    });
+    // Ouvrir une activité remplace cette étape : « retour » depuis la fiche ramène à l'accueil en une fois
+    function partirVers(url) {
+        if (!etapeChapitre()) { location.href = url; return; }
+        // Au retour, si le navigateur a gardé l'accueil en mémoire, la fenêtre ne doit plus être là
+        window.addEventListener('pageshow', () => { if (!etapeChapitre() && modalOverlay.classList.contains('active')) closeModal(); }, { once: true });
+        location.replace(url);
+    }
+
+    // sansEtape : on arrive d'une fiche par « Chapitre », « retour » doit ramener à cette fiche
+    function openChapter(name, niv, sansEtape) {
+        if (!sansEtape && !etapeChapitre()) history.pushState({ mlChapitre: { name, niv } }, '');
         lastFocusedElement = document.activeElement;
         modalTitle.textContent = name;
         document.querySelector('.modal-top-deco').className = 'modal-top-deco deco-' + niv;
@@ -5013,7 +5115,7 @@
         if (!entree || !entree.el.classList.contains('has-content')) return;
         mlMontrerNiveau(niv);
         entree.el.scrollIntoView({ block: 'center' });
-        openChapter(chap, niv);
+        openChapter(chap, niv, true);
     }
 
     function fillList(id, items, chapKey) {
@@ -5056,9 +5158,9 @@
                 if (bureauToggle && bureauToggle.checked) {
                     const typeParam = (id === 'lecon') ? 'lecon' : 'exo';
                     const params = new URLSearchParams({ type: typeParam, chap: chapKey, file: item.url });
-                    window.location.href = 'bureau.html?' + params.toString();
+                    partirVers('bureau.html?' + params.toString());
                 } else {
-                    window.location.href = item.url;
+                    partirVers(item.url);
                 }
             });
             c.appendChild(a);
@@ -5092,6 +5194,7 @@
 
     function closeModal() {
         modalOverlay.classList.remove('active');
+        if (etapeChapitre()) history.back();
         // Refresh bubble state of current chapter
         if (currentModalKey) {
             const niv = currentModalKey.split(':')[0];
