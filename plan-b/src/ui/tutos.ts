@@ -20,6 +20,7 @@ export const GUIDES: Record<string, (v: Vue) => string> = {
   pivo: (v) => (v.regle ? "Pivo est au bon endroit ? Compte les cases entre lui et la machine, puis lance." : "**Déplace Pivo** (le centre), et choisis l'**angle** et le **sens**."),
   centre: (v) => (v.essai ? "L'image est sur le trou ? Alors, vas-y !" : "**Fais glisser Pivo**, et regarde où arrive la machine."),
   milieu: () => "**Déplace Pivo** (cases bleues). Il doit être le **centre** du demi-tour qui amène la machine dans le trou.",
+  trous: () => "Il se cache ! Envoie les machines **dans les trous** : ça le secoue autant.",
   boss: (v) => (v.vers ? "Sûr de toi ? Si elle le rate, c'est **lui** qui attaque." : ({ miro: "Place **Miro** et son miroir pour renvoyer la machine **sur lui**. Il est bien trop lourd pour bouger.", vecto: "Touche une machine, puis choisis où **Vecto** atterrit : elle doit s'écraser **sur lui**.", pivo: "Place **Pivo**, le centre, pour que la machine tourne et s'écrase **sur lui**.", zoom: "Place **Zoom**, choisis le rapport, et envoie la machine **sur lui**." } as Record<string, string>)[v.robotActif ?? "miro"] ?? ""),
   loupe: (v) => (!v.libre ? `La machine va être **2 fois plus ${v.k === 2 ? "loin" : "près"}** de Zoom, tout droit. Regarde !` : "**Déplace Zoom** (le centre) et choisis un rapport, pour amener la machine sur le trou."),
   onde: () => "Écris un nombre sous la racine : le cercle doit passer **pile sur la machine**.",

@@ -99,8 +99,8 @@ export class Jeu {
   private commencerTour(): void {
     const l = robots(this.e); if (l.length !== 1 || l[0]!.agi) return; this.choisi = l[0]!.type as Robot; if (this.prevoir) return this.poserQuestion(); this.autoCibler();
   }
-  /** Quand il n'y a qu'un réglage permis, il est déjà fait. */
-  private reglerSeul(): void { const q = this.e.permis; if (this.choisi === "miro" && q?.axes?.length === 1) this.axe = q.axes[0]!; if (this.choisi === "pivo" && q?.angles?.length === 1) this.angle = q.angles[0]! as 90 | -90 | 180; if (this.choisi === "zoom" && q?.k?.length === 1) this.k = q.k[0]!; }
+  /** Quand il n'y a qu'un réglage permis, il est déjà fait. Sauf en combat : la case touchée ensuite servirait de réponse, alors qu'on veut encore se déplacer. */
+  private reglerSeul(): void { if (!this.l.calme && !this.l.decouverte && !this.e.fige) return; const q = this.e.permis; if (this.choisi === "miro" && q?.axes?.length === 1) this.axe = q.axes[0]!; if (this.choisi === "pivo" && q?.angles?.length === 1) this.angle = q.angles[0]! as 90 | -90 | 180; if (this.choisi === "zoom" && q?.k?.length === 1) this.k = q.k[0]!; }
   private poserQuestion(): void {
     let q = proposer(this.e, this.vues); if (!q) { const { justes, essais } = this.e; this.e = copie(this.debut); this.e.justes = justes; this.e.essais = essais; this.e.graine = this.debut.graine + essais * 7 + 1; this.monde.installer(this.e, this.l.ciel); this.placer(); q = proposer(this.e, this.vues); if (!q) return; }
     const a = q.a; if (!("cible" in a)) return; { const m = unite(this.e, a.cible)!; if (q.ou || !this.monde.estVisible(m.id)) { this.monde.retirer(m.id); void this.monde.sortir(m); this.sons.fx("sortie"); } } this.choisi = a.robot; this.cible = a.cible;
@@ -135,7 +135,8 @@ export class Jeu {
   private caseTouchee(x: number, y: number): P | null {
     if (this.prevoit() && (this.choisi !== "vecto" || this.vers)) return this.monde.caseA(x, y, false);
     if (this.robot && !this.robot.agi && this.cible === null) { const sol = this.monde.caseA(x, y, false); if (sol && sur(this.e, sol)?.genre === "machine") return sol; }
-    return this.monde.caseA(x, y, true, this.robot?.id);
+    // Un robot est grand : s'il cache une case bleue, c'est elle qu'on vise. Pour changer de robot, on touche ses pieds ou son portrait.
+    const vu = this.monde.caseA(x, y, true, this.robot?.id), sol = this.monde.caseA(x, y, false); if (vu && sol && !egal(vu, sol) && this.robot && !this.robot.agi && sur(this.e, vu)?.genre === "robot" && casesRobot(this.e, this.robot).has(`${sol.x},${sol.y}`)) return sol; return vu;
   }
   private toucherEcran(x: number, y: number): void {
     // En prévision, on vise le sol ; sinon on accepte de toucher le corps d'une unité
@@ -378,7 +379,7 @@ export class Jeu {
   private viseur(): HTMLElement {
     const r = this.choisi!, t = unite(this.e, this.cible!)!, z = h("div.viseur"); const nom = nomMachine(t); const etape = (s: string): void => { if (!this.l.calme) z.append(h("p.consigne", {}, ...riche(s))); };
     const choix = (l: { v: string; actif: boolean; dessin: Node; nom: string; clic: () => void; non?: boolean }[]): void => { z.append(h("div.choix", { role: "group" }, ...l.map((x) => h(`button${x.actif ? ".actif" : ""}`, { type: "button", "aria-pressed": String(x.actif), disabled: x.non, onclick: () => { x.clic(); this.prevu = null; this.sons.fx("clic"); this.maj(); } }, x.dessin, h("span", {}, x.nom))))); };
-    const q = this.e.permis; if ((r === "miro" ? q?.axes : r === "pivo" ? q?.angles : r === "zoom" ? q?.k : undefined)?.length === 1) { if (this.entre()) z.append(h("p.note.non", {}, "L'image tomberait entre deux cases. Déplace Zoom.")); return z; }
+    const q = this.e.permis; if (this.l.calme && (r === "miro" ? q?.axes : r === "pivo" ? q?.angles : r === "zoom" ? q?.k : undefined)?.length === 1) { if (this.entre()) z.append(h("p.note.non", {}, "L'image tomberait entre deux cases. Déplace Zoom.")); return z; }
     if (r === "miro") choix(([["v", "Vertical"], ["h", "Horizontal"], ["d", "Montant"], ["a", "Descendant"]] as const).filter(([v]) => this.e.permis?.axes?.includes(v) ?? true).map(([v, n]) => ({ v, nom: n, actif: this.axe === v, dessin: dessinAxe(v), clic: () => { this.axe = v; } })));
     if (r === "pivo") choix(([[90, "90° antihoraire"], [-90, "90° horaire"], [180, "180°"]] as const).filter(([v]) => this.e.permis?.angles?.includes(v) ?? true).map(([v, n]) => ({ v: String(v), nom: n, actif: this.angle === v, dessin: dessinAngle(v), clic: () => { this.angle = v; } })));
     if (r === "zoom") choix(kPossibles(this.e).map((v) => ({ v: String(v), nom: Math.abs(v) > 1 ? "2 fois plus loin" : Math.abs(v) < 1 ? "2 fois plus près" : "même distance", actif: this.k === v, dessin: h("b.k", {}, v < 0 ? "−" : "", Math.abs(v) === .5 ? fraction("1", "2") : String(Math.abs(v))), clic: () => { this.k = v; } })));
@@ -387,7 +388,7 @@ export class Jeu {
     else if (r === "vecto" && !this.vers) etape("Sur quelle case **Vecto** atterrit-il ?");
     else if (this.entre()) z.append(h("p.note.non", {}, `L'image du ${nom} tomberait entre deux cases : les écarts avec Zoom doivent être pairs. Déplace Zoom ou change de rapport.`));
     else if (this.l.decouverte || this.direct) { /* l'image se voit déjà, ou le choix suffit */ } else if (this.action()) { etape(this.prevu === null ? `Où arrive le **${nom}** ? Touche la case de son image.` : this.prevu === "dehors" ? `Tu prévois que le **${nom}** heurte le bord du plan.` : `Tu prévois : le **${nom}** arrive en ${this.e.brouillard ? "cette case" : coord(this.prevu)}.`); z.append(bouton(`dehors${this.prevu === "dehors" ? ".actif" : ""}`, () => { this.prevu = "dehors"; this.sons.fx("fantome"); this.maj(); }, "Son image sort du plan")); }
-    else etape(r === "miro" ? `Choisis l'**axe**. Il passe par Miro${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? ", que tu peux encore déplacer (cases bleues)" : ""}.` : r === "pivo" ? `Choisis l'**angle** et le **sens**.${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? " Tu peux encore déplacer Pivo (cases bleues)." : ""}` : "Choisis le **rapport**.");
+    else etape(r === "miro" ? `Choisis l'**axe**. Il passe par Miro${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? ", que tu peux encore déplacer (cases bleues)" : ""}.` : r === "pivo" ? `${this.e.permis?.angles?.length === 1 ? "Place Pivo, le **centre**, puis choisis le **demi-tour**." : "Choisis l'**angle** et le **sens**."}${this.marchable && casesRobot(this.e, this.robot!).size > 1 ? " Tu peux encore déplacer Pivo (cases bleues)." : ""}` : "Choisis le **rapport**.");
     if (this.aide) z.append(h("p.indice", {}, icone("indice"), h("span", {}, indice(r, { ...(this.axe ? { axe: this.axe } : {}), ...(this.angle ? { angle: this.angle } : {}), ...(this.k !== null ? { k: this.k } : {}) }), " ", h("small", {}, this.l.calme ? "" : "Avec un indice, la prévision ne remplit pas la jauge d'Élan.")))); return z;
   }
   private pave(l: string[]): HTMLElement { return h("div.pave", { style: `--n:${Math.ceil((l.length + 1) / 2)}` }, ...l.map((c) => h("button", { type: "button", onclick: () => this.taper(c) }, c === "/" ? fraction("▯", "▯") : c, c === "/" ? h("span.vh", {}, "fraction") : null)), h("button.efface", { type: "button", "aria-label": "Effacer", onclick: () => this.taper("<") }, icone("efface"))); }

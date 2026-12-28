@@ -22,3 +22,6 @@ test("les plateaux ont des formes variées, d'un seul tenant, et chaque unité e
   for (const m of MISSIONS) for (let i = 0; i < nbManches(m); i++) { if (!mancheDe(m, i).plan) continue; const g = mancheDe(m, i).plan!.map((l) => [...l]); assert.ok(connexe(g), `${m.id} ${i}`); plans++; if (g.flat().includes("~")) formes++; for (const [x, y] of (mancheDe(m, i).effondre ?? []).flat()) assert.ok(dedans(monter(m, m.robots ?? ["vecto", "miro", "pivo"], {}, i), { x, y }), m.id); }
   assert.ok(formes > plans * .85);
 });
+test("« Livraison fragile » se finit dans le nombre de coups annoncé", () => {
+  const m = MISSIONS.find((x) => x.id === "x6")!, e = monter(m, m.robots!, {}, 0); for (const [vers, cible, axe] of [[{ x: 1, y: -2 }, 4, "a"], [{ x: 1, y: 1 }, 1, "d"], [null, 3, "h"], [{ x: -1, y: 3 }, 3, "d"]] as const) { jouerCoup(e, { robot: "miro", vers, action: { robot: "miro", cible, axe } }); if (!e.fini) finirTour(e); } assert.equal(e.fini, "gagne");
+});

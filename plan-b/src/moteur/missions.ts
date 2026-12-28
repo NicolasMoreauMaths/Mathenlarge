@@ -276,7 +276,7 @@ export function monterPlan(m: Plan, equipe: Robot[], modules: Etat["modules"] = 
   return e;
 }
 /** La mission telle qu'elle se joue à la manche n (0 : le premier plan). */
-export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, gomme, dits, ...x } = m; void libre; void gomme; void dits; return { ...x, ...m.manches![n - 1]! }; };
+export const mancheDe = (m: Mission, n: number): Mission => { if (!n) return m; const { libre, gomme, dits, ...x } = m; void libre; void gomme; void dits; const k: Mission = { ...x, ...m.manches![n - 1]! }; if (k.tuto === "boss" && k.objectif?.sorte !== "frapper") k.tuto = "trous"; return k; };
 export const nbManches = (m: Mission): number => 1 + (m.manches?.length ?? 0);
 export function monter(m: Mission, equipe: Robot[], modules: Etat["modules"] = {}, manche = 0): Etat {
   if (m.casse) { const e = monterCasseTete(CASSES.missions[m.casse]!); e.modules = {}; e.reseau = e.reseauMax = 1; return e; }
