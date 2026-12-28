@@ -15,7 +15,7 @@ import type { Sons } from "./sons.ts";
 /** Ce que dit un robot quand la machine n'est pas arrivée où il fallait. */
 const MANQUE: Record<Robot, string> = { miro: "Compte les cases entre elle et le miroir. Il en faut autant de l'autre côté, jusqu'à l'arrivée.", vecto: "Elle fait le même chemin que Vecto. Compte d'abord le chemin qu'ELLE doit faire.", pivo: "Elle tourne autour de Pivo, toujours à la même distance. Vérifie le centre, l'angle et le sens.", zoom: "Elle reste alignée avec Zoom. Compte les cases entre Zoom et elle, puis entre Zoom et l'arrivée.", compa: "", rayo: "" };
 export const ETAGES = 3;
-export interface Lancement { perdu?: () => Promise<void>; nom: string; but: string; etat: Etat; ciel: string; musique: string; tuto?: string; casse?: CasseTete; sorte: string; plansC: number; nuit?: boolean; calme?: boolean; decouverte?: boolean; manche?: number; manches?: number; pose?: boolean }
+export interface Lancement { perdu?: () => Promise<void>; nom: string; but: string; etat: Etat; ciel: string; musique: string; tuto?: string; casse?: CasseTete; sorte: string; plansC: number; nuit?: boolean; calme?: boolean; decouverte?: boolean; manche?: number; manches?: number; pose?: boolean; /** Aucun compteur à l'écran. */ sobre?: boolean }
 const LANCE: Record<Robot, string> = { vecto: "Sauter", miro: "Traverser", pivo: "Tourner", compa: "Envoyer l'onde", zoom: "Zoomer", rayo: "Tirer" };
 export interface Fin { gagne: boolean; etat: Etat; recommence: boolean; planC: boolean; quitte: boolean; pertes: number }
 const POUVOIR: Record<Robot, string> = { vecto: "Translation", miro: "Symétrie axiale", pivo: "Rotation", compa: "Onde à distance", zoom: "Homothétie", rayo: "Rayon y = ax + b" };
@@ -79,7 +79,7 @@ export class Jeu {
   private async tombe(): Promise<void> { this.recommence = true; this.message = null; this.monde.nettoyerTraces(); if (this.l.perdu) { $("#jeu").hidden = true; await this.l.perdu(); if (!this.ouvert) return; $("#jeu").hidden = false; } this.etages = ETAGES; this.occupe = false; this.recommencer(); this.bandeau("On y retourne"); }
   private get prevoir(): boolean { return this.e.objectif.sorte === "prevoir"; }
   private get saut(): P | null { return this.glisse ?? this.vers ?? this.apercu; }
-  private position(q: P | null): void { const d = $("#coord"); d.hidden = !q || this.e.brouillard || !!this.l.calme; if (q) d.textContent = coord(q); }
+  private position(q: P | null): void { const d = $("#coord"); d.hidden = !q || this.e.brouillard || !!this.l.calme || this.monde.nu; if (q) d.textContent = coord(q); }
 
   jouer(l: Lancement): Promise<Fin> {
     this.l = l; this.etages = ETAGES; this.pertes = 0; $("#action").replaceChildren(); this.vues = []; this.debut = copie(l.etat); this.e = copie(l.etat); this.debutTour = copie(l.etat); this.recommence = false; this.planC = false; this.resteC = l.plansC; this.etape = 0; this.actions = 0; this.pas = 0; this.suite = 0; this.infoVue = false; this.vider(); this.message = null; this.continuer = null; this.ouvert = true; this.occupe = false;
@@ -270,6 +270,7 @@ export class Jeu {
     const e = this.e, o = e.objectif; $("#m-nom").textContent = this.l.nom; $("#m-but").textContent = this.l.but.replace(/ ([:;!?])/g, "\u00a0$1");
     const j = $("#jauges"); j.replaceChildren(); const pts = (n: number, sur: number): HTMLElement => h("i.pts", {}, ...Array.from({ length: sur }, (_, i) => h(i < n ? "i.on" : "i")));
     if (this.l.calme) {
+      if (this.l.sobre && this.etages === ETAGES) return; // la toute première mission : rien d'autre que le geste. L'immeuble se montre s'il est touché
       j.append(h(`span.jauge.etages${this.etages < 2 ? ".alerte" : ""}`, { title: "Étages de l'immeuble encore debout", "aria-label": `${this.etages} étages debout sur ${ETAGES}` }, icone("immeuble"), pts(this.etages, ETAGES)));
       if ((this.l.manches ?? 1) > 1) j.append(h("span.jauge.plans", { title: "Petits plans de cette mission", "aria-label": `Plan ${(this.l.manche ?? 0) + 1} sur ${this.l.manches}` }, "Plan", pts((this.l.manche ?? 0) + 1, this.l.manches!)));
       if (o.sorte === "prevoir") j.append(h("span.jauge.justes", { "aria-label": `${e.justes} bonnes réponses sur ${o.nombre}` }, "Capturées", pts(Math.min(e.justes, o.nombre), o.nombre))); else if (o.tours < 20) j.append(h("span.jauge", {}, `Coup ${Math.min(e.tour, o.tours)} sur ${o.tours}`)); return;
@@ -277,7 +278,7 @@ export class Jeu {
     j.append(h("span.jauge", { title: "Tours" }, icone("sablier"), un ? "Un seul tour" : `Tour ${e.tour} sur ${o.tours}`));
     if (o.sorte === "cages") j.append(h("span.jauge.bleue", { title: "Machines capturées" }, icone("cadre"), `${e.pris} sur ${o.nombre}`)); const col = e.unites.find((u) => u.type === "colosse"); if (col) j.append(h("span.jauge.rouge", { title: "Colosse" }, icone("crane"), `${col.pv} sur ${col.max}`));
     if (e.reseauMax > 1) j.append(h("span.jauge.reseau", { title: "Immeubles qu'on peut encore perdre avant la défaite", "aria-label": `${e.reseau} sur ${e.reseauMax}` }, icone("immeuble"), h("i.pts", {}, ...Array.from({ length: Math.min(8, e.reseauMax) }, (_, i) => h(i < e.reseau ? "i.on" : "i")))));
-    if (robots(e).length > 1 && !this.l.casse) j.append(h("span.jauge.elan", { title: "4 prévisions justes d'affilée donnent un Élan : un robot peut rejouer" }, icone("eclair"), h("i.pts", {}, ...Array.from({ length: 4 }, (_, i) => h(i < e.jauge ? "i.on" : "i"))), e.elan ? h("b", {}, `× ${e.elan}`) : null));
+    if (robots(e).length > 1 && !this.l.casse && o.tours > 1) j.append(h("span.jauge.elan", { title: "4 prévisions justes d'affilée donnent un Élan : un robot peut rejouer" }, icone("eclair"), h("i.pts", {}, ...Array.from({ length: 4 }, (_, i) => h(i < e.jauge ? "i.on" : "i"))), e.elan ? h("b", {}, `× ${e.elan}`) : null));
   }
   private marques(): void {
     const e = this.e, m = this.monde, u = this.robot; if (this.occupe && !this.message) { m.effacer(); m.viserBut([]); return; } m.effacer(); if (!(this.choisi === "vecto" && this.cible !== null) && !this.message) m.lier(null); if (!(this.choisi === "miro" && this.axe) && !this.message) m.miroir(null); if (!this.saut || this.choisi !== "vecto" || this.cible === null) m.fantome(null, null, "", "robot"); if (!this.message) m.nettoyerTraces(); else if (this.ratee) m.marquer([this.ratee], "fantome", "#8a92a3");
@@ -319,7 +320,7 @@ export class Jeu {
     else if (this.occupe) { z.append(h("p.consigne.attente", {}, "…")); if (machines(e).length && !e.brouillard) z.append(this.ordre()); }
     else if (!u) {
       const k = this.info !== null ? unite(e, this.info) : undefined; if (k) z.append(this.fiche(k)); else { if (e.brouillard) z.append(this.radio()); const reste = robots(e).filter((r) => !r.agi).length; dire(reste ? "Choisis un robot, ou touche une machine pour lire ce qu'elle prépare." : e.elan && robots(e).length > 1 ? "Tous les robots ont joué. Tu as un Élan : choisis un robot pour le faire rejouer." : "Tous les robots ont joué. Termine le tour."); }
-    } else if (u.agi) { z.append(this.entete(this.choisi!)); if (e.elan > 0 && !this.l.casse) z.append(bouton("large.elan", () => { donnerElan(e, u.id); this.monde.fini(u.id, false); this.sons.fx("elan"); this.maj(); }, icone("eclair"), `Dépenser un Élan : ${ROBOTS[this.choisi!].nom} rejoue`)); else dire(`${ROBOTS[this.choisi!].nom} a déjà joué ce tour-ci.`, robots(e).length > 1 && !this.l.casse ? " 4 prévisions justes donnent un Élan pour rejouer." : ""); }
+    } else if (u.agi) { z.append(this.entete(this.choisi!)); if (e.elan > 0 && !this.l.casse) z.append(bouton("large.elan", () => { donnerElan(e, u.id); this.monde.fini(u.id, false); this.sons.fx("elan"); this.maj(); }, icone("eclair"), `Dépenser un Élan : ${ROBOTS[this.choisi!].nom} rejoue`)); else dire(`${ROBOTS[this.choisi!].nom} a déjà joué ce tour-ci.`, robots(e).length > 1 && !this.l.casse && e.objectif.tours > 1 ? " 4 prévisions justes donnent un Élan pour rejouer." : ""); }
     else if (!vise) { z.append(this.entete(this.choisi!)); if (e.brouillard) z.append(this.radio()); const marche = casesRobot(e, u).size > 1, c = ciblables(e, this.choisi!).length; dire(marche ? "Touche une case bleue pour marcher. " : e.fige ? "Batterie à plat : il agit depuis sa case. " : "", e.brouillard ? "Touche la case d'une machine pour la repérer, puis vise-la." : c ? "Touche une machine entourée pour la viser." : `Aucune machine à portée (${portee(e, this.choisi!) > 50 ? "partout" : S(portee(e, this.choisi!), "case")}).`); }
     else z.append(this.viseur());
     if (!this.message && !this.occupe && !vise && this.info === null && !e.brouillard && machines(e).length) z.append(this.ordre());
@@ -353,7 +354,7 @@ export class Jeu {
   /** Sur grand écran : l'ordre des attaques annoncées. Survoler une ligne montre la machine sur le plan. */
   private ordre(): HTMLElement {
     return h("div.ordre", {}, h("h3", {}, "Leurs attaques, dans l'ordre"), h("ol", {}, ...machines(this.e).map((k) => {
-      const n = k.att ? force(k) : 0, v = n ? this.vises(k) : "", degats = !!v && v !== "un réservoir (intact)", mal = v.split(" et ").some((x) => !/^le (?!tram)|réservoir|^$/.test(x)); const li = h(`li${mal ? ".mal" : degats ? ".bien" : ""}`, {}, h("b", {}, nomMachine(k), h("i", {}, coord(k))), h("span", {}, degats ? `${mal ? "vise" : "va frapper"} ${v}` : n ? "ne touchera rien" : "ne prépare rien"), h("em", {}, degats ? `−${n}` : ""));
+      const n = k.att ? force(k) : 0, v = n ? this.vises(k) : "", degats = !!v && v !== "un réservoir (intact)", mal = v.split(" et ").some((x) => !/^le (?!tram)|réservoir|^$/.test(x)); const li = h(`li${mal ? ".mal" : degats ? ".bien" : ""}`, {}, h("b", {}, nomMachine(k), this.monde.nu ? null : h("i", {}, coord(k))), h("span", {}, degats ? `${mal ? "vise" : "va frapper"} ${v}` : n ? "ne touchera rien" : "ne prépare rien"), h("em", {}, degats ? `−${n}` : ""));
       li.addEventListener("pointerenter", () => this.monde.survoler(p(k.x, k.y), "#ff3b1f")); li.addEventListener("pointerleave", () => this.monde.survoler(null)); return li;
     })));
   }
