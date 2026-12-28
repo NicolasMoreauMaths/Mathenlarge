@@ -2,7 +2,7 @@
 import { AXES, DIRS, IDENTITE, ROTS, type Angle, type Axe, type Frac, type Lin, type P, appliquer, carre, cle, droite, egal, entier, fracEgal, homothetie, image, manhattan, moins, p, plus, surDroite } from "./geo.ts";
 
 export type Robot = "vecto" | "miro" | "pivo" | "compa" | "zoom" | "rayo";
-export type Machine = "rampant" | "mortier" | "tireur" | "drone" | "blinde" | "colosse";
+export type Machine = "rampant" | "mortier" | "tireur" | "drone" | "blinde" | "petard" | "colosse";
 export type Genre = "robot" | "machine" | "bat" | "tram" | "tour";
 /** Attaque annoncée : des cases visées (vecteurs depuis la machine) ou un tir en ligne droite. Elle subit la même transformation que la machine. */
 export interface Attaque { mode: "cases" | "ligne"; v: P[]; degats: number }
@@ -17,6 +17,8 @@ export type Objectif =
   | { sorte: "cages"; tours: number; nombre: number }
   | { sorte: "tram"; tours: number }
   | { sorte: "colosse"; tours: number }
+  /** Mini-boss : il faut lui envoyer une machine dessus. */
+  | { sorte: "frapper"; tours: number; nombre: number }
   /** Lire des images : le jeu règle l'action, l'élève dit où la machine arrive. */
   | { sorte: "prevoir"; tours: number; nombre: number };
 /** Ce qu'une mission autorise : on découvre les axes, les sens et les rapports un par un. */
@@ -28,6 +30,10 @@ export interface Etat {
   brouillard: boolean; modules: Partial<Record<Robot, string[]>>; fige: boolean;
   /** Mission calme : les machines dorment. Chaque action compte pour un tour, et on marche autant qu'on veut. */
   calme?: boolean; permis?: Permis;
+  /** Une seule transformation emporte toutes les machines à la fois. */
+  ensemble?: boolean;
+  /** Plan A a effacé les cases : une plaque lisse, des positions quelconques, des trous ronds. */
+  lisse?: { forme: "carre" | "rond" | "octo" | "ovale"; rayon: number };
 }
 export type Action =
   | { robot: "vecto"; cible: number; vers: P }
@@ -61,7 +67,7 @@ export const ROBOTS: Record<Robot, { nom: string; pas: number; pv: number; porte
   compa: { nom: "Compa", pas: 3, pv: 3, portee: 99 }, zoom: { nom: "Zoom", pas: 3, pv: 3, portee: 4 }, rayo: { nom: "Rayo", pas: 3, pv: 3, portee: 99 } };
 export const MACHINES: Record<Machine, { nom: string; pas: number; pv: number; vole?: boolean; lourd?: boolean; bouclier?: boolean }> = {
   rampant: { nom: "Rampant", pas: 3, pv: 2 }, mortier: { nom: "Mortier", pas: 2, pv: 2 }, tireur: { nom: "Tireur", pas: 2, pv: 3 },
-  drone: { nom: "Drone", pas: 4, pv: 2, vole: true }, blinde: { nom: "Blindé", pas: 2, pv: 2, bouclier: true }, colosse: { nom: "Colosse", pas: 0, pv: 7, lourd: true } };
+  drone: { nom: "Drone", pas: 4, pv: 2, vole: true }, blinde: { nom: "Blindé", pas: 2, pv: 2, bouclier: true }, petard: { nom: "Pétard", pas: 3, pv: 1 }, colosse: { nom: "Colosse", pas: 0, pv: 7, lourd: true } };
 
 /** Hasard à graine : la même mission donne toujours la même suite. */
 export function hasard(e: { graine: number }): number { e.graine = (e.graine + 0x6d2b79f5) | 0; let t = Math.imul(e.graine ^ (e.graine >>> 15), 1 | e.graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -75,6 +81,12 @@ export const estTrou = (e: Etat, a: P): boolean => e.trous.some((t) => egal(t, a
 export const machines = (e: Etat): Unite[] => e.unites.filter((u) => u.genre === "machine");
 export const robots = (e: Etat): Unite[] => e.unites.filter((u) => u.genre === "robot");
 export const trouverRobot = (e: Etat, r: Robot): Unite | undefined => e.unites.find((u) => u.genre === "robot" && u.type === r);
+/** Les mini-boss : des obstacles que rien ne déplace, et qui encaissent les machines qu'on leur envoie. */
+export const BOSS: Record<string, { nom: string; modele: string; teinte: string; taille: number }> = {
+  gomme: { nom: "La Gomme", modele: "gomme", teinte: "#ff6f91", taille: 1.5 }, rouleau: { nom: "Le Rouleau", modele: "rouleau", teinte: "#ff8a3d", taille: 1.6 }, toupie: { nom: "La Toupie", modele: "gomme", teinte: "#ffb01f", taille: 1.5 },
+  presse: { nom: "La Presse", modele: "petard", teinte: "#e0457b", taille: 1.7 }, chiffon: { nom: "Le Chiffon", modele: "petard", teinte: "#35b7c9", taille: 1.7 }, correcteur: { nom: "Le Correcteur", modele: "rouleau", teinte: "#8c6cff", taille: 1.6 },
+};
+export const boss = (e: Etat): Unite | undefined => e.unites.find((u) => u.genre === "tour" && u.type in BOSS);
 export const lourd = (u: Unite): boolean => u.genre === "machine" && !!MACHINES[u.type as Machine].lourd;
 const vole = (u: Unite): boolean => u.genre === "machine" && !!MACHINES[u.type as Machine].vole;
 export const aModule = (e: Etat, r: Robot, m: string): boolean => !!e.modules[r]?.includes(m);
@@ -101,11 +113,16 @@ export function atteignables(e: Etat, u: Unite, pas: number): Map<string, P[]> {
   for (const [k] of vus) { const [x, y] = k.split(",").map(Number) as [number, number], o = sur(e, { x, y }); if (o && o.id !== u.id || estTrou(e, { x, y })) vus.delete(k); }
   return vus;
 }
-export const casesRobot = (e: Etat, u: Unite): Map<string, P[]> => (u.bouge || u.agi || e.fige ? new Map() : atteignables(e, u, pasDe(e, u.type as Robot)));
+/** Tant qu'il n'a pas agi, un robot change de place autant qu'il veut : ce qui compte, c'est la distance depuis sa case de départ. */
+export function casesRobot(e: Etat, u: Unite): Map<string, P[]> {
+  if (u.agi || e.fige) return new Map(); const pas = pasDe(e, u.type as Robot); if (!u.depart || e.calme) return atteignables(e, u, pas);
+  const ici = p(u.x, u.y); u.x = u.depart.x; u.y = u.depart.y; const permises = atteignables(e, u, pas); u.x = ici.x; u.y = ici.y;
+  return new Map([...atteignables(e, u, 2 * pas)].filter(([k]) => permises.has(k)));
+}
 
 export function deplacer(e: Etat, id: number, vers: P): Ev[] {
   const u = unite(e, id)!; const c = casesRobot(e, u).get(cle(vers)); if (!c?.length) return [];
-  u.depart = { x: u.x, y: u.y }; u.x = vers.x; u.y = vers.y; u.bouge = !e.calme; return [{ t: "pas", id, chemin: c }];
+  if (e.calme || !u.depart) u.depart = { x: u.x, y: u.y }; u.x = vers.x; u.y = vers.y; u.bouge = !e.calme && !egal(u, u.depart); if (!e.calme && !u.bouge) u.depart = null; return [{ t: "pas", id, chemin: c }];
 }
 export function annulerPas(e: Etat, id: number): boolean {
   const u = unite(e, id); if (!u?.depart || u.agi || sur(e, u.depart) && !egal(u, u.depart)) return false;
@@ -163,7 +180,7 @@ function finir(e: Etat, ev: Ev[]): boolean {
   const o = e.objectif; let r: "" | "gagne" | "perdu" = "";
   if (e.reseau <= 0 || !robots(e).length) r = "perdu";
   else if (o.sorte === "prevoir" && e.justes >= o.nombre) r = "gagne";
-  else if (o.sorte === "cages" && e.pris >= o.nombre) r = "gagne";
+  else if ((o.sorte === "cages" || o.sorte === "frapper") && e.pris >= o.nombre) r = "gagne";
   else if (o.sorte === "colosse" && !e.unites.some((u) => u.type === "colosse")) r = "gagne";
   else if ((o.sorte === "vider" || o.sorte === "tenir") && !machines(e).length && !e.emergences.length && !e.vagues.some((v) => v.length)) r = "gagne";
   if (r) { e.fini = r; ev.push({ t: "fin", resultat: r }); }
@@ -172,7 +189,7 @@ function finir(e: Etat, ev: Ev[]): boolean {
 
 /** Machines entraînées avec la cible (module « groupe » : ses voisines suivent). */
 export function entrainees(e: Etat, a: Action): Unite[] {
-  if (!("cible" in a)) return []; const c = unite(e, a.cible); if (!c) return [];
+  if (!("cible" in a)) return []; const c = unite(e, a.cible); if (!c) return []; if (e.ensemble) return [c, ...machines(e).filter((m) => m !== c && !lourd(m))];
   return aModule(e, a.robot, "groupe") ? [c, ...machines(e).filter((m) => m !== c && !lourd(m) && Math.max(Math.abs(m.x - c.x), Math.abs(m.y - c.y)) <= 1)] : [c];
 }
 
@@ -202,7 +219,7 @@ export function agir(e: Etat, a: Action, juste: boolean | null = null): Ev[] {
       if (!dedans(e, vers)) { ev.push({ t: "choc", id: c.id, de, vers, contre: -1 }); places.add(cle(de)); blesser(e, c, force, ev); return; }
       if (places.has(cle(vers))) {
         const o = e.unites.find((x) => x !== c && egal(x, vers)); ev.push({ t: "choc", id: c.id, de, vers, contre: o?.id ?? -1 }); places.add(cle(de));
-        blesser(e, c, force, ev); if (o) blesser(e, o, o.genre === "machine" ? force : 1, ev); return;
+        blesser(e, c, force, ev); if (o && o.type in BOSS && e.objectif.sorte === "frapper") e.pris++; if (o) blesser(e, o, o.genre === "machine" ? force : 1, ev); return;
       }
       c.x = vers.x; c.y = vers.y; places.add(cle(vers));
       if (e.cages.some((g) => egal(g, vers)) && e.objectif.sorte === "cages") { e.pris++; e.cages = e.cages.filter((g) => !egal(g, vers)); ev.push({ t: "cage", id: c.id, de, vers }); e.unites = e.unites.filter((x) => x !== c); return; }
@@ -232,6 +249,8 @@ export function phaseAttaques(e: Etat, ev: Ev[] = []): boolean {
     const m = unite(e, id); if (!m?.att) continue; const cases = casesVisees(e, m), n = force(m);
     ev.push({ t: "attaque", id, cases, ligne: m.att.mode === "ligne" });
     for (const c of cases) { const o = sur(e, c); if (o && o !== m) blesser(e, o, n, ev); }
+    // Un Pétard n'explose qu'une fois.
+    if (m.type === "petard" && m.pv > 0) { m.pv = 0; e.unites = e.unites.filter((x) => x !== m); ev.push({ t: "mort", id }); }
     if (finir(e, ev)) return true;
   }
   return false;
@@ -284,6 +303,7 @@ function formes(type: Machine): Attaque[] {
     case "blinde": return tours([p(1, 0)], "cases", 2);
     case "mortier": return [...tours([p(2, 1)], "cases", 1, true), ...tours([p(3, 1)], "cases", 1, true), ...tours([p(2, 2)], "cases", 1), ...tours([p(3, 0)], "cases", 1)];
     case "tireur": return tours([p(1, 0)], "ligne", 2);
+    case "petard": return [{ mode: "cases", degats: 1, v: DIRS.map((d) => ({ ...d })) }];
     case "drone": return tours([p(1, 0), p(1, 1)], "cases", 1, true);
     case "colosse": return [];
   }

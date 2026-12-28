@@ -1,7 +1,7 @@
 /** Une mission en cours : ce que l'élève touche, ce que le panneau affiche, et le récit des évènements du moteur. */
 import { type Frac, type P, cle, coord, egal, frac, fracTexte, lireFrac, manhattan, nb, p } from "../moteur/geo.ts";
 import { expliquer, expliquerCompa, expliquerRayo, indice, nomMachine, trajet } from "../moteur/explications.ts";
-import { type Action, type Ev, type Etat, type Machine, type Robot, type Unite, MACHINES, ROBOTS, agir, annulerPas, casesRobot, casesVisees, ciblables, copie, dedans, deplacer, donnerElan, finirTour, force, imageDe, kPossibles, proposer, lourd, machines, pasDe, portee, robots, sauts, sur, transformation, trouverRobot, unite } from "../moteur/regles.ts";
+import { type Action, type Ev, type Etat, type Machine, type Robot, type Unite, MACHINES, ROBOTS, agir, annulerPas, boss, casesRobot, casesVisees, ciblables, copie, dedans, deplacer, donnerElan, finirTour, force, imageDe, kPossibles, proposer, lourd, machines, pasDe, portee, robots, sauts, sur, transformation, trouverRobot, unite } from "../moteur/regles.ts";
 import { type CasseTete, reussi } from "../moteur/casse-tete.ts";
 import type { Partie } from "../moteur/progres.ts";
 import { $, bouton, fraction, h, icone, riche } from "./dom.ts";
@@ -15,12 +15,18 @@ import type { Sons } from "./sons.ts";
 /** Ce que dit un robot quand la machine n'est pas arrivée où il fallait. */
 const MANQUE: Record<Robot, string> = { miro: "Compte les cases entre elle et le miroir. Il en faut autant de l'autre côté, jusqu'à l'arrivée.", vecto: "Elle fait le même chemin que Vecto. Compte d'abord le chemin qu'ELLE doit faire.", pivo: "Elle tourne autour de Pivo, toujours à la même distance. Vérifie le centre, l'angle et le sens.", zoom: "Elle reste alignée avec Zoom. Compte les cases entre Zoom et elle, puis entre Zoom et l'arrivée.", compa: "", rayo: "" };
 export const ETAGES = 3;
-export interface Lancement { perdu?: () => Promise<void>; nom: string; but: string; etat: Etat; ciel: string; musique: string; tuto?: string; casse?: CasseTete; sorte: string; plansC: number; nuit?: boolean; calme?: boolean; decouverte?: boolean; manche?: number; manches?: number; pose?: boolean; /** Aucun compteur à l'écran. */ sobre?: boolean }
+export interface Lancement { perdu?: () => Promise<void>; nom: string; but: string; etat: Etat; ciel: string; musique: string; tuto?: string; casse?: CasseTete; sorte: string; plansC: number; nuit?: boolean; calme?: boolean; decouverte?: boolean; manche?: number; manches?: number; pose?: boolean; /** Aucun compteur à l'écran. */ sobre?: boolean; /** Le mini-boss : combien de coups il a déjà pris, sur combien. */ boss?: { nom: string; pris: number; total: number } }
 const LANCE: Record<Robot, string> = { vecto: "Sauter", miro: "Traverser", pivo: "Tourner", compa: "Envoyer l'onde", zoom: "Zoomer", rayo: "Tirer" };
 export interface Fin { gagne: boolean; etat: Etat; recommence: boolean; planC: boolean; quitte: boolean; pertes: number }
 const POUVOIR: Record<Robot, string> = { vecto: "Translation", miro: "Symétrie axiale", pivo: "Rotation", compa: "Onde à distance", zoom: "Homothétie", rayo: "Rayon y = ax + b" };
 const PHRASE: Record<Robot, string> = { vecto: "Vecto saute et emmène une machine : même trajet pour les deux.", miro: "L'axe passe par Miro. La machine passe de l'autre côté.", pivo: "Pivo est le centre. La machine tourne autour de lui.", compa: "L'onde touche tout ce qui est exactement à la distance choisie.", zoom: "Zoom est le centre. Les distances sont multipliées par le rapport.", rayo: "Le rayon suit une droite qui passe par Rayo. Il traverse tout." };
-const DIT: Record<Machine, string> = { rampant: "Frappe la case juste à côté.", mortier: "Tire en cloche sur une case éloignée, par-dessus tout.", tireur: "Tire tout droit, jusqu'au premier obstacle.", drone: "Frappe deux cases voisines. Il vole : les trous ne l'arrêtent pas.", blinde: "Frappe la case à côté. Son bouclier annule le premier coup de chaque tour.", colosse: "Tire dans deux directions. Impossible à déplacer." };
+const DIT: Record<Machine, string> = { rampant: "Frappe la case juste à côté.", mortier: "Tire en cloche sur une case éloignée, par-dessus tout.", tireur: "Tire tout droit, jusqu'au premier obstacle.", drone: "Frappe deux cases voisines. Il vole : les trous ne l'arrêtent pas.", blinde: "Frappe la case à côté. Son bouclier annule le premier coup de chaque tour.", petard: "Explose à la fin du tour, sur les 4 cases autour de lui. Même les autres machines.", colosse: "Tire dans deux directions. Impossible à déplacer." };
+/** Les compteurs des missions sans pression : les étages, les petits plans, et le mini-boss. */
+export function compteurs(l: { manche?: number; manches?: number; boss?: Lancement["boss"] }, etages: number): HTMLElement[] {
+  const pts = (n: number, sur: number): HTMLElement => h("i.pts", {}, ...Array.from({ length: sur }, (_, i) => h(i < n ? "i.on" : "i"))), r: HTMLElement[] = [h(`span.jauge.etages${etages < 2 ? ".alerte" : ""}`, { title: "Étages de l'immeuble encore debout", "aria-label": `${etages} étages debout sur ${ETAGES}` }, icone("immeuble"), pts(etages, ETAGES))];
+  if (l.boss) r.push(h("span.jauge.boss", { title: "Ce qu'il peut encore encaisser", "aria-label": `${l.boss.nom} : encore ${l.boss.total - l.boss.pris} coups sur ${l.boss.total}` }, icone("crane"), h("b", {}, l.boss.nom), pts(l.boss.total - l.boss.pris, l.boss.total))); else if ((l.manches ?? 1) > 1) r.push(h("span.jauge.plans", { title: "Petits plans de cette mission", "aria-label": `Plan ${(l.manche ?? 0) + 1} sur ${l.manches}` }, "Plan", pts((l.manche ?? 0) + 1, l.manches!))); return r;
+}
+export function bandeau(t: string, ms = 1250): void { const b = $("#bandeau"); b.replaceChildren(...t.split("|").map((x, i) => h(i ? "small" : "span", {}, x))); b.hidden = false; b.style.animationDuration = `${ms}ms`; b.classList.remove("va"); void b.offsetWidth; b.classList.add("va"); clearTimeout(Number(b.dataset["t"])); b.dataset["t"] = String(setTimeout(() => { b.hidden = true; }, ms + 50)); }
 const S = (n: number, m: string): string => `${n} ${m}${n > 1 ? "s" : ""}`;
 
 export class Jeu {
@@ -51,7 +57,7 @@ export class Jeu {
   private get marchable(): boolean { const u = this.robot; return !!u && !u.agi && this.cible !== null && this.choisi !== "vecto" && !this.e.fige && !this.e.brouillard && !this.prevoir && this.prevu === null && (!!this.l.calme || !this.calcule() && !this.action()); }
   /** La machine à viser se choisit toute seule quand il n'y a pas de doute. */
   private autoCibler(): void {
-    const u = this.robot; if (!u || u.agi || this.cible !== null || this.prevoir || this.choisi === "vecto" && !this.e.fige) return; const l = ciblables(this.e, this.choisi!).filter((k) => !this.cachee(k)).sort((a, b) => manhattan(a, u) - manhattan(b, u)); if (l.length === 1 || l.length && this.l.calme && this.choisi !== "vecto") { this.cible = l[0]!.id; this.reglerSeul(); }
+    const u = this.robot; if (!u || u.agi || this.cible !== null || this.prevoir || this.choisi === "vecto" && !this.e.fige && !this.e.ensemble) return; const l = ciblables(this.e, this.choisi!).filter((k) => !this.cachee(k)).sort((a, b) => manhattan(a, u) - manhattan(b, u)); if (l.length === 1 || l.length && (this.e.ensemble || this.l.calme && this.choisi !== "vecto")) { this.cible = l[0]!.id; this.reglerSeul(); }
   }
   private get promene(): boolean { return (!!this.l.decouverte || this.direct) && !this.e.fige && !!this.choisi && this.choisi !== "vecto" && !this.calcule(); }
   private peutTirer(): boolean { if (this.promene) return this.cible !== null; return this.choisi === "vecto" && this.cible !== null && !this.prevoir && (!!this.l.decouverte || !this.vers) && !this.robot?.agi; }
@@ -70,7 +76,7 @@ export class Jeu {
   private get direct(): boolean { return !!this.l.calme && !this.prevoir && !this.calcule(); }
   /** Raté : la machine est libre, elle frappe l'immeuble le plus proche. Vrai s'il s'est effondré. */
   private async riposte(): Promise<boolean> {
-    const e = this.e, m = this.monde, k = machines(e).sort((a, b) => a.pv - b.pv)[0]; if (!k) return false; const b = e.unites.filter((u) => u.genre === "bat").sort((u, v) => manhattan(u, k) - manhattan(v, k))[0]; if (!b) return false;
+    const e = this.e, m = this.monde, k = boss(e) ?? machines(e).sort((a, b) => a.pv - b.pv)[0]; if (!k) return false; const b = e.unites.filter((u) => u.genre === "bat").sort((u, v) => manhattan(u, k) - manhattan(v, k))[0]; if (!b) return false;
     m.effacer(); m.fantome(null, null); m.foule.humeur(String(b.id), "peur"); m.ouvrirCiel(b); await attendre(250); this.sons.fx("obus"); await m.attaquer(k.id, [p(b.x, b.y)], false, "mortier"); this.etages--; this.pertes++; this.jauges();
     if (this.etages > 0) { this.sons.fx("effondre", 1.35); await m.etage(b.id, this.etages / ETAGES); await attendre(250); return false; }
     this.sons.fx("effondre"); m.ralentir(.45, .7); await m.mourir(b.id); await attendre(700); return true;
@@ -85,7 +91,10 @@ export class Jeu {
     this.l = l; this.etages = ETAGES; this.pertes = 0; $("#action").replaceChildren(); this.vues = []; this.debut = copie(l.etat); this.e = copie(l.etat); this.debutTour = copie(l.etat); this.recommence = false; this.planC = false; this.resteC = l.plansC; this.etape = 0; this.actions = 0; this.pas = 0; this.suite = 0; this.infoVue = false; this.vider(); this.message = null; this.continuer = null; this.ouvert = true; this.occupe = false;
     this.monde.menu("plan"); this.monde.vitesse = this.x.reglages.vite ? 1.9 : 1.15; $("#jeu").hidden = false; document.body.dataset["tuto"] = l.tuto ? "oui" : ""; $("#jeu").classList.toggle("calme", !!l.calme); this.placer(); void this.entrer(); return new Promise((ok) => { this.finir = ok; });
   }
-  private async entrer(): Promise<void> { if (this.l.pose) { this.l = { ...this.l, pose: false }; this.occupe = true; this.maj(); this.placer(); } else { this.occupe = true; this.poser(); this.maj(); this.sons.fx("tour"); await this.monde.apparaitre(); } this.occupe = false; if (!this.ouvert) return; this.commencerTour(); this.maj(); this.placer(); }
+  private async entrer(): Promise<void> { if (this.l.pose) { this.l = { ...this.l, pose: false }; this.occupe = true; this.maj(); this.placer(); } else { this.occupe = true; this.poser(); this.maj(); this.sons.fx("tour"); await this.monde.apparaitre(); } this.occupe = false; if (!this.ouvert) return; this.commencerTour(); this.maj(); this.placer(); this.annoncer(); }
+  /** Combien de machines, combien de coups : on le dit en grand au début. */
+  private get coups(): boolean { return !!this.l.calme && !this.prevoir && this.e.objectif.tours < 20 && machines(this.debut).length > 1; }
+  private annoncer(): void { if (!this.coups) return; const n = machines(this.debut).length, k = this.e.objectif.tours; this.bandeau(`${n} machines|${k === 1 ? "1 seul coup" : `${k} coups`}`, 2300); }
   /** Missions calmes : un seul robot, déjà choisi. En lecture d'image, le jeu règle l'action. */
   private commencerTour(): void {
     const l = robots(this.e); if (l.length !== 1 || l[0]!.agi) return; this.choisi = l[0]!.type as Robot; if (this.prevoir) return this.poserQuestion(); this.autoCibler();
@@ -99,7 +108,7 @@ export class Jeu {
   }
   /** Marges de la caméra : le plan se centre dans la place que laisse le panneau. */
   placer(): void { if (!this.ouvert) return; const q = $("#panneau").getBoundingClientRect(), haut = $("#hud").getBoundingClientRect().bottom, cote = q.left > innerWidth * .3; const t = $("#tuto"); t.style.top = cote && innerHeight < 480 ? "" : `${haut + 7}px`; const bas = !cote && !t.hidden ? t.offsetHeight + 8 : 0; this.monde.placer(cote ? { h: haut, d: innerWidth - q.left, b: innerHeight < 480 && !t.hidden ? t.offsetHeight + 12 : 6, g: 0 } : { h: haut + bas, d: 0, b: innerHeight - q.top, g: 0 }); }
-  private poser(): void { this.monde.installer(this.e, this.l.ciel); if (this.l.calme && this.etages < ETAGES) for (const b of this.e.unites) if (b.genre === "bat") { void this.monde.etage(b.id, this.etages / ETAGES, true); break; } this.placer(); }
+  private poser(): void { this.monde.installer(this.e, this.l.ciel); if (this.e.ensemble) this.monde.souder(machines(this.e).map((k) => k.id)); const gros = boss(this.e); if (gros && this.l.boss?.pris) void this.monde.cogner(gros.id, this.resteBoss(0)); if (this.l.calme && this.etages < ETAGES) for (const b of this.e.unites) if (b.genre === "bat") { void this.monde.etage(b.id, this.etages / ETAGES, true); break; } this.placer(); }
   quitter(): void { this.main?.remove(); this.main = null; this.ouvert = false; $("#jeu").hidden = true; $("#tuto").hidden = true; this.finir({ gagne: false, etat: this.e, recommence: this.recommence, planC: this.planC, quitte: true, pertes: this.pertes }); }
   recommencer(): void { this.recommence = this.recommence || this.actions > 0; this.e = copie(this.debut); this.debutTour = copie(this.debut); this.resteC = this.l.plansC; this.message = null; this.continuer = null; this.etape = 0; this.actions = 0; this.infoVue = false; this.vider(); this.occupe = false; this.poser(); this.commencerTour(); this.maj(); }
 
@@ -159,6 +168,7 @@ export class Jeu {
   }
   choisir(r: Robot | null): void { if (this.occupe || this.continuer) return; this.vider(); if (r && !trouverRobot(this.e, r)) return; this.choisi = r; this.autoCibler(); this.sons.fx(r ? "choix" : "ferme"); this.maj(); }
   private viser(m: Unite): void {
+    if (this.e.ensemble && this.cible !== null) { this.note = "Elles sont soudées : elles partent toutes ensemble."; this.couleur = ""; this.sons.fx("clic"); return this.maj(); }
     const u = this.robot!, r = this.choisi!, d = manhattan(u, m), q = portee(this.e, r); let non = "";
     if (lourd(m) && r !== "compa" && r !== "rayo") non = "Le Colosse est trop lourd pour être déplacé. Utilise les autres machines contre lui.";
     else if (d > q) non = `Trop loin : le ${nomMachine(m)} est à ${S(d, "case")}, ${ROBOTS[r].nom} vise à ${q} cases au plus.`; else if (r === "rayo" && m.x === u.x) non = "Une droite verticale ne s'écrit pas y = ax + b. Rayo doit changer de colonne.";
@@ -189,7 +199,7 @@ export class Jeu {
     const elan = this.e.elan, ev = agir(this.e, a, aide || decouvre ? null : juste); if (aide) { this.e.essais++; if (juste) this.e.justes++; }
     if (!decouvre) this.x.essais++; if (decouvre) { /* on regarde, on ne compte pas */ } else if (juste) { this.x.justes++; this.suite++; this.x.compte["suite"] = Math.max(this.x.compte["suite"] ?? 0, this.suite); } else this.suite = 0;
     if (a.robot === "compa" || a.robot === "rayo") { const n = ev.filter((q) => q.t === "degats" && unite(avant, q.id)?.genre === "machine").length; if (n >= 3) this.x.compte["triple"] = 1; }
-    achever(this.monde, avant, a, { x: m.x, y: m.y }); this.monde.pencher(m); await this.raconter(ev, avant, a); this.monde.pencher(null); if (!decouvre) this.sons.fx(juste ? "juste" : "faux"); this.monde.fantome(null, null);
+    for (const q of this.toutes(avant, a)) achever(this.monde, avant, q.a, { x: q.m.x, y: q.m.y }); this.monde.pencher(m); await this.raconter(ev, avant, a); this.monde.pencher(null); if (!decouvre) this.sons.fx(juste ? "juste" : "faux"); this.monde.fantome(null, null);
     if (this.e.elan > elan) this.sons.fx("elan");
     if (juste) titre = this.e.elan > elan ? "Prévision juste : un Élan gagné !" : "Prévision juste"; else titre = a.robot === "rayo" ? "Le rayon ne part pas sur la cible" : a.robot === "compa" ? "L'onde passe à côté" : "L'image n'était pas là";
     this.sauver(); this.ratee = !juste && this.prevu && this.prevu !== "dehors" ? this.prevu : null; this.cible = null; this.lacher(); const u = trouverRobot(this.e, r); if (u) this.monde.fini(u.id, u.agi);
@@ -197,21 +207,25 @@ export class Jeu {
     this.monde.menacer(this.e); this.message = { robot: r, titre, t, juste }; if (juste) { this.maj(); await attendre(this.e.elan > elan ? 1400 : 850); } else { this.maj(); await new Promise<void>((ok) => { this.continuer = ok; this.maj(); }); }
     this.message = null; this.monde.nettoyerTraces(); this.occupe = false; this.choisi = null; if (this.e.fini) { await this.conclure(); return; } this.maj();
   }
+  /** Quand les machines sont soudées, la construction se trace pour chacune. */
+  private toutes(e: Etat, a: Action): { a: Action; m: Unite }[] { if (!("cible" in a)) { const m = unite(e, this.cible ?? -1) ?? machines(e)[0]!; return [{ a, m }]; } const c = unite(e, a.cible)!; return (e.ensemble ? [c, ...machines(e).filter((m) => m !== c)] : [c]).map((m) => ({ a: { ...a, cible: m.id }, m })); }
+  private frappe = false;
   private lire(g: NonNullable<Jeu["message"]>): Promise<void> { this.message = g; return new Promise<void>((ok) => { this.continuer = ok; this.maj(); }).then(() => { this.message = null; }); }
   /** Après une action sans pression : un mot si c'est juste, une explication sinon, et on enchaîne tout seul. */
   private async suiteCalme(g: NonNullable<Jeu["message"]>, decouvre: boolean, ev: Ev[], avant: Etat, a: Action): Promise<void> {
     const i = imageDe(avant, a), m = this.monde, bot = (): number => trouverRobot(this.e, g.robot)?.id ?? -1, cible = "cible" in a ? unite(this.e, a.cible) : undefined, cages = this.e.objectif.sorte === "cages";
-    const touche = ev.some((q) => q.t === "mort" || q.t === "chute" || q.t === "cage" || q.t === "degats" && unite(avant, q.id)?.genre === "machine"), bon = decouvre ? touche : g.juste, casse = this.e.reseau <= 0;
-    if (bon) { const c = i && dedans(avant, i) ? i : trouverRobot(this.e, g.robot); if (this.prevoir && cible) { m.effacer(); this.sons.fx("cage"); m.capturer(cible.id); } if (c) m.crier(c, this.prevoir ? "Capturée !" : "Et hop !", "#0b8f63"); m.jouer(m.acteur(bot()), "yes"); for (const b of this.e.unites) if (b.genre === "bat") m.foule.humeur(String(b.id), "joie"); this.jauges(); await attendre(950); }
+    const touche = ev.some((q) => q.t === "mort" || q.t === "chute" || q.t === "cage" || q.t === "degats" && unite(avant, q.id)?.genre === "machine"), boum = this.e.pris > avant.pris, bon = this.e.ensemble ? !machines(this.e).length : this.e.objectif.sorte === "frapper" ? boum : decouvre ? touche : g.juste, casse = this.e.reseau <= 0;
+    const gros = boss(this.e); if (bon && gros && boum) await m.cogner(gros.id, this.resteBoss(this.e.pris));
+    if (bon) { const c = i && dedans(avant, i) ? i : trouverRobot(this.e, g.robot); if (this.prevoir && cible) { m.effacer(); this.sons.fx("cage"); m.capturer(cible.id); } if (c) m.crier(c, this.prevoir ? "Capturée !" : boum ? "Boum !" : "Et hop !", "#0b8f63"); m.jouer(m.acteur(bot()), "yes"); for (const b of this.e.unites) if (b.genre === "bat") m.foule.humeur(String(b.id), "joie"); this.jauges(); await attendre(950); }
     else if (!cages && !casse) {
-      m.jouer(m.acteur(bot()), "no"); if (this.prevoir && cible) m.crier(p(cible.x, cible.y), "Ratée !", "#c4260d"); await attendre(350); if (await this.riposte()) return this.tombe(); this.occupe = true;
-      if (!g.t || decouvre) g = { ...g, titre: "Elle n'est pas tombée où il fallait", t: MANQUE[g.robot] || g.t, juste: false }; else g = { ...g, titre: "Le piège était vide" }; if (a.robot === "compa" || a.robot === "rayo") g.titre = "À côté !";
+      m.jouer(m.acteur(bot()), "no"); if (this.prevoir && cible) m.crier(p(cible.x, cible.y), "Ratée !", "#c4260d"); await attendre(350); if (await this.riposte()) return this.tombe(); this.occupe = true; this.frappe = true;
+      if (!g.t || decouvre) g = { ...g, titre: "Elle n'est pas tombée où il fallait", t: this.e.ensemble && machines(this.e).length < machines(avant).length ? "Il fallait les faire tomber toutes en même temps. Cherche un réglage qui va pour chacune." : MANQUE[g.robot] || g.t, juste: false }; else g = { ...g, titre: "Le piège était vide" }; if (a.robot === "compa" || a.robot === "rayo") g.titre = "À côté !"; if (gros && !this.e.ensemble) g.titre = "Tu l'as raté !";
       if (this.prevoir) achever(m, avant, a, { x: avant.unites.find((u) => u.id === cible!.id)!.x, y: avant.unites.find((u) => u.id === cible!.id)!.y }); await this.lire(g);
     }
     m.nettoyerTraces(); this.ratee = null; this.choisi = null; m.miroir(null);
     if (!this.e.fini) finirTour(this.e); if (this.e.fini) { this.occupe = false; await this.conclure(); return; }
     m.ranger(this.e); if (bon && this.prevoir && cible) m.montrer(cible.id, false); for (const r of robots(this.e)) m.fini(r.id, false); this.debutTour = copie(this.e);
-    if (!this.prevoir && !cages && coupsMinimum(this.e, 1 + machines(this.e).length) === 0) { this.occupe = false; const n = this.recommence; this.recommencer(); this.recommence = n; this.note = "On remet tout en place. L'immeuble, lui, reste abîmé."; const t = this.note; this.maj(); this.note = t; return; }
+    if (!this.prevoir && !cages && coupsMinimum(this.e, Math.min(1 + machines(this.e).length, this.e.objectif.tours - this.e.tour + 1)) === 0) { this.occupe = false; const n = this.recommence; this.recommencer(); this.recommence = n; this.note = "On remet tout en place. L'immeuble, lui, reste abîmé."; const t = this.note; this.maj(); this.note = t; return; }
     this.occupe = false; this.commencerTour(); this.maj();
   }
   private async terminer(): Promise<void> {
@@ -221,7 +235,9 @@ export class Jeu {
   }
   private async conclure(): Promise<void> {
     if (this.l.casse && this.e.fini === "gagne" && !reussi(this.l.casse, this.e)) this.e.fini = "perdu";
-    const gagne = this.e.fini === "gagne"; this.occupe = true;
+    const gagne = this.e.fini === "gagne", deja = this.frappe; this.occupe = true; this.frappe = false;
+    if (!gagne && this.l.calme && deja && this.e.reseau > 0) { this.occupe = false; this.recommencer(); this.note = "On remet tout en place. L'immeuble, lui, reste abîmé."; const t = this.note; this.maj(); this.note = t; return; }
+    const gros = boss(this.e); if (gagne && gros && this.l.boss) { if (this.e.objectif.sorte !== "frapper") { this.sons.fx("choc"); await this.monde.cogner(gros.id, this.resteBoss(1)); } this.l.boss.pris++; this.jauges(); }
     if (!gagne && this.l.calme) { const r = robots(this.debut)[0]!.type as Robot; if (this.e.reseau <= 0) { await attendre(500); this.pertes += this.etages; return this.tombe(); } if (await this.riposte()) return this.tombe(); await this.lire({ robot: r, titre: "Trop tard !", t: robots(this.e).length ? "Plus de coups, et elle en profite. On remet tout en place, et on cherche un meilleur chemin." : "Aïe. Je suis en panne. On remet tout en place.", juste: false }); this.occupe = false; this.recommencer(); return; }
     this.monde.nettoyerTraces(); this.monde.effacer(); this.maj(); const derniere = (this.l.manche ?? 0) >= (this.l.manches ?? 1) - 1; if (gagne) { this.monde.feter(derniere); if (!derniere) this.sons.fx("etoile"); } await attendre(gagne ? derniere ? 1500 : 900 : 700); this.ouvert = false; $("#tuto").hidden = true;
     this.finir({ gagne, etat: this.e, recommence: this.recommence || this.planC, planC: this.planC, quitte: false, pertes: this.pertes });
@@ -231,7 +247,8 @@ export class Jeu {
   reprendreTour(): void { this.resteC--; this.planC = true; this.e = copie(this.debutTour); this.message = null; this.continuer = null; this.vider(); this.ouvert = true; this.occupe = false; $("#jeu").hidden = false; this.sons.fx("elan"); this.poser(); this.commencerTour(); this.maj(); this.bandeau("Plan C"); }
   reprendre(): Promise<Fin> { this.reprendreTour(); return new Promise((ok) => { this.finir = ok; }); }
   private async demanderPlanC(): Promise<void> { if (!this.actif()) return; if (this.l.plansC > 9) { this.recommencer(); this.sons.fx("ouvre"); return; } if (this.resteC > 0) this.reprendreTour(); }
-  private bandeau(t: string): void { const b = $("#bandeau"); b.textContent = t; b.hidden = false; b.classList.remove("va"); void b.offsetWidth; b.classList.add("va"); setTimeout(() => { b.hidden = true; }, 1300); }
+  private bandeau(t: string, ms = 1250): void { bandeau(t, ms); }
+  private resteBoss(n: number): number { const b = this.l.boss; return b ? Math.max(0, 1 - (b.pris + n / (this.e.objectif.sorte === "frapper" ? this.e.objectif.nombre : 1)) / b.total) : .5; }
 
   /* ─────────── Raconter ─────────── */
   private async raconter(ev: Ev[], avant: Etat, a?: Action): Promise<void> {
@@ -271,9 +288,8 @@ export class Jeu {
     const j = $("#jauges"); j.replaceChildren(); const pts = (n: number, sur: number): HTMLElement => h("i.pts", {}, ...Array.from({ length: sur }, (_, i) => h(i < n ? "i.on" : "i")));
     if (this.l.calme) {
       if (this.l.sobre && this.etages === ETAGES) return; // la toute première mission : rien d'autre que le geste. L'immeuble se montre s'il est touché
-      j.append(h(`span.jauge.etages${this.etages < 2 ? ".alerte" : ""}`, { title: "Étages de l'immeuble encore debout", "aria-label": `${this.etages} étages debout sur ${ETAGES}` }, icone("immeuble"), pts(this.etages, ETAGES)));
-      if ((this.l.manches ?? 1) > 1) j.append(h("span.jauge.plans", { title: "Petits plans de cette mission", "aria-label": `Plan ${(this.l.manche ?? 0) + 1} sur ${this.l.manches}` }, "Plan", pts((this.l.manche ?? 0) + 1, this.l.manches!)));
-      if (o.sorte === "prevoir") j.append(h("span.jauge.justes", { "aria-label": `${e.justes} bonnes réponses sur ${o.nombre}` }, "Capturées", pts(Math.min(e.justes, o.nombre), o.nombre))); else if (o.tours < 20) j.append(h("span.jauge", {}, `Coup ${Math.min(e.tour, o.tours)} sur ${o.tours}`)); return;
+      j.append(...compteurs(this.l, this.etages));
+      if (o.sorte === "prevoir") j.append(h("span.jauge.justes", { "aria-label": `${e.justes} bonnes réponses sur ${o.nombre}` }, "Capturées", pts(Math.min(e.justes, o.nombre), o.nombre))); else if (o.tours < 20) j.append(h("span.jauge.coups", {}, o.tours === 1 ? "Un seul coup" : `Coup ${Math.min(e.tour, o.tours)} sur ${o.tours}`)); return;
     } const un = this.l.plansC > 9 && !!o && o.tours === 1;
     j.append(h("span.jauge", { title: "Tours" }, icone("sablier"), un ? "Un seul tour" : `Tour ${e.tour} sur ${o.tours}`));
     if (o.sorte === "cages") j.append(h("span.jauge.bleue", { title: "Machines capturées" }, icone("cadre"), `${e.pris} sur ${o.nombre}`)); const col = e.unites.find((u) => u.type === "colosse"); if (col) j.append(h("span.jauge.rouge", { title: "Colosse" }, icone("crane"), `${col.pv} sur ${col.max}`));
@@ -289,7 +305,7 @@ export class Jeu {
     if (!u) { m.fantome(null, null); return; }
     const c = COULEURS[this.choisi!]; m.marquer([u], "choix", c); if (u.agi) return;
     if (this.cible === null) { m.fantome(null, null); const l = [...casesRobot(e, u).entries()].filter(([, x]) => x.length).map(([k]) => { const [x, y] = k.split(",").map(Number); return p(x!, y!); }); if (l.length && !(this.l.calme && e.fige)) { m.marquer(l, "aller", "#3d7bff"); if (e.brouillard) m.marquer(machines(e).filter((k) => this.cachee(k) && manhattan(k, u) <= pasDe(e, this.choisi!)), "aller", "#3d7bff"); } m.marquer(ciblables(e, this.choisi!).filter((k) => !this.cachee(k)), "cible", VERMILLON); return; }
-    const t = unite(e, this.cible); if (!t) return; m.marquer([t], "cible", VERMILLON); if (this.marchable && !this.l.decouverte) { m.marquer([...casesRobot(e, u).entries()].filter(([, x]) => x.length).map(([k]) => { const [x, y] = k.split(",").map(Number); return p(x!, y!); }), "aller", "#3d7bff"); if (this.l.calme) m.marquer(machines(e).filter((k) => k !== t), "choix", VERMILLON); } if (this.choisi === "vecto") { m.lier(u.id, t.id); if (!this.vers && !this.prevoir || this.l.decouverte) m.marquer(sauts(e), "saut", "#ff9a1f"); const s = this.saut; if (s) { m.marquer([s], "choix", c); fleche(m, u, s, c, .1); m.fantome(u.id, s, c, "robot"); } }
+    const t = unite(e, this.cible); if (!t) return; m.marquer(e.ensemble ? machines(e) : [t], "cible", VERMILLON); if (this.marchable && !this.l.decouverte) { m.marquer([...casesRobot(e, u).entries()].filter(([, x]) => x.length).map(([k]) => { const [x, y] = k.split(",").map(Number); return p(x!, y!); }), "aller", "#3d7bff"); if (this.l.calme && !e.ensemble) m.marquer(machines(e).filter((k) => k !== t), "choix", VERMILLON); } if (this.choisi === "vecto") { m.lier(u.id, t.id); if (!this.vers && !this.prevoir || this.l.decouverte) m.marquer(sauts(e), "saut", "#ff9a1f"); const s = this.saut; if (s) { m.marquer([s], "choix", c); fleche(m, u, s, c, .1); m.fantome(u.id, s, c, "robot"); } }
     if (this.choisi === "miro" && this.axe) { tracerAxe(m, e, u, this.axe); m.miroir(u, this.axe); }
     if (this.l.decouverte) { this.montrerImage(u, t); return; }
     if (this.prevoir) { if (this.choisi === "pivo" && this.angle) m.etiquette(`${Math.abs(this.angle)}°`, u, c, 1.5, .5); if (this.choisi === "zoom" && this.k) m.etiquette(`× ${this.k === .5 ? "1/2" : this.k}`, u, c, 1.5, .5); } if (this.aide) commencer(m, e, { robot: this.choisi!, ...(this.vers ? { vers: this.vers } : {}), ...(this.axe ? { axe: this.axe } : {}), ...(this.angle ? { angle: this.angle } : {}), ...(this.k !== null ? { k: this.k } : {}) } as Parameters<typeof commencer>[2], t);
@@ -298,7 +314,7 @@ export class Jeu {
   /** Ce qu'il faut atteindre ou protéger, montré sur le plateau lui-même. */
   private buts(): { c: P; quoi: "la" | "garde" | "abattre" }[] {
     const e = this.e, o = e.objectif, trous = e.trous.map((c) => ({ c, quoi: "la" as const })), gardes = e.unites.filter((u) => u.genre === "bat").map((u) => ({ c: p(u.x, u.y), quoi: "garde" as const })); if (o.sorte === "prevoir") return []; if (e.cages.length) return e.cages.map((c) => ({ c, quoi: "la" as const }));
-    if (this.l.calme) return trous; if (o.sorte === "vider") return trous.length && o.tours <= 3 ? trous : []; if (o.sorte === "colosse") return e.unites.filter((u) => u.type === "colosse").map((u) => ({ c: p(u.x, u.y), quoi: "abattre" as const })); if (o.sorte === "tram") return e.voie.length ? [{ c: e.voie.at(-1)!, quoi: "la" }] : []; return e.tour === 1 || o.tours === 1 ? gardes : [];
+    if (o.sorte === "frapper") { const b = boss(e); return b ? [{ c: p(b.x, b.y), quoi: "abattre" }] : []; } if (this.l.calme) return trous; if (o.sorte === "vider") return trous.length && o.tours <= 3 ? trous : []; if (o.sorte === "colosse") return e.unites.filter((u) => u.type === "colosse").map((u) => ({ c: p(u.x, u.y), quoi: "abattre" as const })); if (o.sorte === "tram") return e.voie.length ? [{ c: e.voie.at(-1)!, quoi: "la" }] : []; return e.tour === 1 || o.tours === 1 ? gardes : [];
   }
   /** Découverte : l'image bouge en direct pendant qu'on règle. */
   private montrerImage(u: Unite, t: Unite): void {
@@ -313,7 +329,7 @@ export class Jeu {
   private panneau(): void {
     const e = this.e, u = this.robot, vise = this.cible !== null; const pan = $("#panneau"); pan.classList.toggle("vise", vise && !this.message); pan.classList.toggle("parle", !!this.message); if (this.l.calme) return this.panneauCalme();
     $("#equipe").replaceChildren(...["vecto", "miro", "pivo", "compa", "zoom", "rayo"].map((r) => trouverRobot(this.debut, r as Robot)).filter((x): x is Unite => !!x).map((d) => {
-      const r = d.type as Robot, x = trouverRobot(e, r); return h(`button.equipier.p-${r}${this.choisi === r ? ".choisi" : ""}${x?.agi ? ".agi" : ""}${x ? "" : ".hs"}`, { type: "button", disabled: !x || this.occupe, onclick: () => this.choisir(this.choisi === r ? null : r), "aria-pressed": String(this.choisi === r) }, this.portrait(r), h("b", {}, ROBOTS[r].nom), h("span.vies", { "aria-label": x ? `${x.pv} points de vie sur ${x.max}` : "en panne" }, ...Array.from({ length: d.max }, (_, i) => h(x && i < x.pv ? "i.on" : "i"))), h("small", {}, !x ? "En panne" : x.agi ? "A joué" : x.bouge ? "A marché" : "Prêt"));
+      const r = d.type as Robot, x = trouverRobot(e, r); return h(`button.equipier.p-${r}${this.choisi === r ? ".choisi" : ""}${x?.agi ? ".agi" : ""}${x ? "" : ".hs"}`, { type: "button", disabled: !x || this.occupe, onclick: () => this.choisir(this.choisi === r ? null : r), "aria-pressed": String(this.choisi === r) }, this.portrait(r), h("b", {}, ROBOTS[r].nom), h("span.vies", { "aria-label": x ? `${x.pv} points de vie sur ${x.max}` : "en panne" }, ...Array.from({ length: d.max }, (_, i) => h(x && i < x.pv ? "i.on" : "i"))), h("small", {}, !x ? "En panne" : x.agi ? "A joué" : "Prêt"));
     }));
     const z = $("#action"); z.replaceChildren(); const dire = (...c: Parameters<typeof h>[2][]): void => { z.append(h("p.consigne", {}, ...c)); };
     if (this.message) { const g = this.message; z.append(h(`div.bulle${g.juste ? ".juste" : ".faux"}`, {}, this.portrait(g.robot), h("div", {}, h("h3", {}, g.titre), g.t ? h("p", {}, g.t) : null))); }
@@ -321,7 +337,7 @@ export class Jeu {
     else if (!u) {
       const k = this.info !== null ? unite(e, this.info) : undefined; if (k) z.append(this.fiche(k)); else { if (e.brouillard) z.append(this.radio()); const reste = robots(e).filter((r) => !r.agi).length; dire(reste ? "Choisis un robot, ou touche une machine pour lire ce qu'elle prépare." : e.elan && robots(e).length > 1 ? "Tous les robots ont joué. Tu as un Élan : choisis un robot pour le faire rejouer." : "Tous les robots ont joué. Termine le tour."); }
     } else if (u.agi) { z.append(this.entete(this.choisi!)); if (e.elan > 0 && !this.l.casse) z.append(bouton("large.elan", () => { donnerElan(e, u.id); this.monde.fini(u.id, false); this.sons.fx("elan"); this.maj(); }, icone("eclair"), `Dépenser un Élan : ${ROBOTS[this.choisi!].nom} rejoue`)); else dire(`${ROBOTS[this.choisi!].nom} a déjà joué ce tour-ci.`, robots(e).length > 1 && !this.l.casse && e.objectif.tours > 1 ? " 4 prévisions justes donnent un Élan pour rejouer." : ""); }
-    else if (!vise) { z.append(this.entete(this.choisi!)); if (e.brouillard) z.append(this.radio()); const marche = casesRobot(e, u).size > 1, c = ciblables(e, this.choisi!).length; dire(marche ? "Touche une case bleue pour marcher. " : e.fige ? "Batterie à plat : il agit depuis sa case. " : "", e.brouillard ? "Touche la case d'une machine pour la repérer, puis vise-la." : c ? "Touche une machine entourée pour la viser." : `Aucune machine à portée (${portee(e, this.choisi!) > 50 ? "partout" : S(portee(e, this.choisi!), "case")}).`); }
+    else if (!vise) { z.append(this.entete(this.choisi!)); if (e.brouillard) z.append(this.radio()); const marche = casesRobot(e, u).size > 1, c = ciblables(e, this.choisi!).length; dire(marche ? u.bouge ? "Tu peux encore le déplacer (cases bleues). " : "Touche une case bleue pour marcher. " : e.fige ? "Batterie à plat : il agit depuis sa case. " : "", e.brouillard ? "Touche la case d'une machine pour la repérer, puis vise-la." : c ? "Touche une machine entourée pour la viser." : `Aucune machine à portée (${portee(e, this.choisi!) > 50 ? "partout" : S(portee(e, this.choisi!), "case")}).`); }
     else z.append(this.viseur());
     if (!this.message && !this.occupe && !vise && this.info === null && !e.brouillard && machines(e).length) z.append(this.ordre());
     if (this.note) z.append(h(`p.note${this.couleur ? `.${this.couleur}` : ""}`, { role: "status" }, this.note));
@@ -335,7 +351,7 @@ export class Jeu {
   private panneauCalme(): void {
     const e = this.e, z = $("#action"), g = this.message, r = this.choisi ?? robots(this.debut)[0]!.type as Robot, vise = this.cible !== null, calc = r === "compa" || r === "rayo"; if (this.occupe && !g && z.children.length) { document.querySelectorAll<HTMLButtonElement>("#action button, #panneau footer button").forEach((b) => { b.disabled = true; }); $("#fin-tour").classList.remove("invite"); return; } z.replaceChildren(); $("#equipe").replaceChildren();
     if (g) z.append(h(`div.bulle${g.juste ? ".juste" : ".faux"}`, {}, this.portrait(g.robot), h("div", {}, h("h3", {}, g.titre), g.t ? h("p", {}, g.t) : null)));
-    else { const v = this.vue(), t = this.occupe ? this.l.but : GUIDES[this.l.tuto ?? ""]?.(v) ?? this.l.but; z.append(h("div.guide", {}, this.portrait(r), h("p", {}, ...riche(t || "…")))); if (!this.occupe && vise && !this.prevoir) { const s = this.viseur(); if (s.children.length) z.append(s); } if (this.note && !this.occupe) z.append(h(`p.note${this.couleur ? `.${this.couleur}` : ""}`, { role: "status" }, this.note)); }
+    else { const v = this.vue(), t = this.occupe ? this.l.but : GUIDES[this.l.tuto ?? ""]?.(v) ?? this.l.but; z.append(h("div.guide", {}, this.portrait(r), h("p", {}, ...riche(t || "…")))); if (this.coups && !this.occupe && e.tour === 1 && !this.note) z.append(h("p.regle-coups", {}, ...riche(e.ensemble ? "Elles partent **toutes ensemble** : tu n'as qu'**un seul coup**." : `Une machine par coup, dans l'**ordre que tu veux**. Tu as **${e.objectif.tours} coups**.`))); if (!this.occupe && vise && !this.prevoir) { const s = this.viseur(); if (s.children.length) z.append(s); } if (this.note && !this.occupe) z.append(h(`p.note${this.couleur ? `.${this.couleur}` : ""}`, { role: "status" }, this.note)); }
     const f = $("#fin-tour") as HTMLButtonElement, an = $("#annuler") as HTMLButtonElement, pc = $("#plan-c") as HTMLButtonElement, ind = $("#b-indice") as HTMLButtonElement; f.className = ""; f.hidden = false; f.disabled = false;
     if (this.continuer) { f.classList.add("suite"); f.replaceChildren("Compris", icone("suite")); } else if (!this.occupe && vise && !this.prevoir) { f.classList.add("lancer"); f.disabled = !this.pret(); if (!f.disabled) f.classList.add("invite"); f.replaceChildren(icone("jouer"), LANCE[r]); } else f.hidden = true;
     an.hidden = this.marchable || !!this.l.decouverte || this.prevoir || !!this.continuer || this.occupe || !(vise && (this.vers || !e.fige || machines(e).length > 1)); an.disabled = false; an.querySelector("span")!.textContent = "Retour"; pc.hidden = this.prevoir || !!this.continuer; pc.disabled = this.occupe || this.actions === 0 && !robots(e).some((k) => k.x !== trouverRobot(this.debut, k.type as Robot)?.x || k.y !== trouverRobot(this.debut, k.type as Robot)?.y); pc.replaceChildren(icone("recommencer"), h("span", {}, "Recommencer"));
