@@ -27,7 +27,7 @@ export class Jeu {
     this.monde = monde; this.sons = sons; this.x = x; this.portraits = portraits; this.sauver = sauver;
     const c = $("#toile"); let d: { x: number; y: number } | null = null;
     c.addEventListener("pointerdown", (v) => { d = { x: v.clientX, y: v.clientY }; }); c.addEventListener("pointerup", (v) => { if (!d || Math.hypot(v.clientX - d.x, v.clientY - d.y) > 18) return; d = null; if (this.actif()) this.toucherEcran(v.clientX, v.clientY); });
-    c.addEventListener("pointermove", (v) => { if (v.pointerType === "touch" || !this.actif()) return; const q = this.monde.caseA(v.clientX, v.clientY, !this.prevoit(), this.robot?.id); this.monde.survoler(q, this.prevoit() ? COULEURS[this.choisi!] : "#12151f"); const o = q && sur(this.e, q); c.style.cursor = q && (this.prevoit() || o && o.genre !== "bat" && o.genre !== "tour") ? "pointer" : ""; this.position(q); });
+    c.addEventListener("pointermove", (v) => { if (v.pointerType === "touch" || !this.actif()) return; const q = this.caseTouchee(v.clientX, v.clientY); this.monde.survoler(q, this.prevoit() ? COULEURS[this.choisi!] : "#12151f"); const o = q && sur(this.e, q); c.style.cursor = q && (this.prevoit() || o && o.genre !== "bat" && o.genre !== "tour") ? "pointer" : ""; this.position(q); });
     c.addEventListener("pointerleave", () => { this.monde.survoler(null); this.position(null); });
     addEventListener("keydown", (v) => this.touche(v));
     $("#fin-tour").onclick = () => void this.principal(); $("#annuler").onclick = () => this.retour(); $("#plan-c").onclick = () => void this.demanderPlanC(); $("#b-indice").onclick = () => this.montrerIndice();
@@ -64,9 +64,15 @@ export class Jeu {
   private entre(): boolean { const a = this.action(); if (a?.robot !== "zoom") return false; const i = imageDe(this.e, a)!; return !Number.isInteger(i.x) || !Number.isInteger(i.y); }
   private cachee(u: Unite): boolean { return u.genre === "machine" && !this.monde.estVisible(u.id); }
 
+  /** Un robot est choisi : une machine dont on touche la case passe avant le robot qui la cache en partie. */
+  private caseTouchee(x: number, y: number): P | null {
+    if (this.prevoit() && (this.choisi !== "vecto" || this.vers)) return this.monde.caseA(x, y, false);
+    if (this.robot && !this.robot.agi && this.cible === null) { const sol = this.monde.caseA(x, y, false); if (sol && sur(this.e, sol)?.genre === "machine") return sol; }
+    return this.monde.caseA(x, y, true, this.robot?.id);
+  }
   private toucherEcran(x: number, y: number): void {
     // En prévision, on vise le sol ; sinon on accepte de toucher le corps d'une unité
-    const c = this.monde.caseA(x, y, !(this.prevoit() && (this.choisi !== "vecto" || this.vers)), this.robot?.id); if (c) this.toucher(c); else if (this.cible === null && this.choisi) { this.vider(); this.maj(); }
+    const c = this.caseTouchee(x, y); if (c) this.toucher(c); else if (this.cible === null && this.choisi) { this.vider(); this.maj(); }
   }
   toucher(c: P): void {
     const o = sur(this.e, c), u = this.robot; this.note = ""; this.couleur = "";
