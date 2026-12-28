@@ -1,36 +1,37 @@
 # L'Archipel effacé (4e et 3e)
 
-Un jeu d'exploration en 3D. La carte a été effacée, et le monde est devenu du papier. L'élève navigue d'île en île, mesure avec une corde (et un sextant en 3e), calcule, puis le jeu exécute **exactement** le nombre donné : l'échelle trop courte s'arrête avant la corniche, l'eau déborde, le radeau tape dans la porte. Une île bien mesurée retrouve ses couleurs.
+Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une partie de l'île est redevenue du papier. L'élève se promène, questionne les habitants, mesure (corde, sextant…), calcule, et le jeu construit **exactement** le nombre donné : une échelle trop courte n'arrive pas en haut, un pont trop court tombe à l'eau. Chaque réussite rend ses couleurs à un morceau d'île et fait pousser le village.
 
-- 9 îles, 3 relevés par île, deux versions (4e et 3e), nombres tirés au hasard.
-- Après le premier port, l'ordre est libre. Deux relevés justes suffisent pour une île, le troisième est plus difficile. Le Dernier Phare s'ouvre après 5 îles.
-- Aide : une piste, puis un coup de pouce, puis la méthode après 3 erreurs (et ensuite d'autres nombres). Aucune pénalité.
-- Une étoile = un relevé juste du premier coup, sans piste.
-- La partie est gardée dans `archipel-efface` (localStorage), une progression par classe.
+- **L'histoire**, 6 étapes :
 
-| Île | 4e | 3e |
+| Étape | 4e | 3e |
 |---|---|---|
-| Port-Juste | Échelles | Échelles |
-| Les Deux-Falaises | Pythagore | Pythagore |
-| L'île aux Géants | Thalès | Thalès, triangles semblables |
-| Le Vieux Phare | Réciproque et contraposée de Pythagore | Trigonométrie |
-| L'île aux Citernes | Volumes | Volumes, agrandissement |
-| Le Passage des Marées | Vitesse | Vitesse |
-| Le Comptoir de la Balance | Équations | Équations, inéquations |
-| L'île aux Feux | Repérage, translation, symétrie centrale | Fonctions affines |
-| Le Dernier Phare | Tout, sans dire quel outil prendre | Pareil |
+| L'échelle | Pythagore | Trigonométrie |
+| La passerelle | Pythagore | Thalès |
+| Le géant | Thalès | Trigonométrie |
+| Le bassin | Volume d'un pavé droit | Volume d'un cylindre, débit |
+| Le monte-charge | Équations | Équations |
+| Le phare | Échelle, vitesse | Échelle, trigonométrie |
+
+- **Les chantiers**, 8 constructions facultatives : trampoline, alpagas, lance-noix, grande roue, kiosque, coin pêche, tyrolienne, feux d'artifice. Chacune devient une vraie activité une fois construite.
+- **L'île grandit** : 14 ajouts (marché, potager, maisons, moulin, torches…) et 4 nouveaux habitants, un ajout par réussite.
+- **Aide** : une piste, puis un coup de pouce, puis un exemple corrigé avec d'autres nombres après 3 erreurs. Aucune pénalité.
+- La partie est gardée dans `archipel-ile` (localStorage), une progression par classe. Les nombres sont tirés au hasard.
 
 ## Où changer quoi
 
 | Pour changer… | Fichier |
 |---|---|
-| les questions, les nombres, les messages d'erreur, les pistes, les rédactions, les liens vers les leçons | `src/maths.js` |
-| les dialogues, le journal, les nombres des bouteilles | `src/recit.js` |
-| ce qui se passe dans chaque scène | `src/sites.js` |
-| la mer, les îles, le ciel, les couleurs | `src/monde.js` |
-| les figures du carnet et la grande carte | `src/dessins.js` |
-| la navigation, le carnet, les menus | `src/main.js` |
-| les sons | `src/son.js` |
+| les questions, les nombres, les erreurs prévues, les pistes, les rédactions | `src/maths.js` |
+| les dialogues, le journal du capitaine | `src/recit.js` |
+| les 6 étapes de l'histoire | `src/lieux.js` |
+| les 8 chantiers, leurs activités, la croissance du village | `src/chantiers.js` |
+| la forme de l'île, le relief, les plantations | `src/terrain.js`, `src/ile.js` |
+| le rendu (matières peintes, mer, ciel, herbe) | `src/rendu.js` |
+| les objets faits à la main (machines) | `src/tas.js` |
+| le chargement des modèles | `src/modeles.js` |
+| les déplacements, la caméra | `src/joueur.js` |
+| les menus, le carnet | `src/main.js`, `src/croquis.js` |
 | la page et sa mise en forme | `src/page.html`, `src/style.css` |
 
 `index.html`, `jeu.js` et `style.css` (à la racine du dossier) sont fabriqués : ne pas les modifier à la main.
@@ -40,14 +41,17 @@ Un jeu d'exploration en 3D. La carte a été effacée, et le monde est devenu du
 ```bash
 npm install
 npm run build        # refait index.html, jeu.js et style.css
-npm test             # les maths : 54 relevés, 400 tirages chacun
+npm test             # les maths
 ```
 
-Le robot joue tous les relevés dans un vrai navigateur (site servi sur le port 4300) :
+Les robots jouent dans un vrai navigateur (site servi sur le port 4300) :
 
 ```bash
-node tests/robot.cjs bureau 4      # ou : tel 3
+node tests/robot.cjs 4 bureau
+node tests/robot-chantiers.cjs 3 tel
 ```
+
+Les modèles 3D se refabriquent avec `atelier/modeles.mjs` (personnages) et `atelier/decor.mjs` (le reste), à partir des paquets de Quaternius.
 
 ## Retirer l'atelier du menu
 

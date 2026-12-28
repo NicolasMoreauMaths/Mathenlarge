@@ -112,7 +112,7 @@
         },
         'archipel': {
             titre: '<span class="t-archipel">L\'Archipel <em>effacé</em></span>',
-            // 1 : l'île est en papier ; 2 : la couleur part du ponton et gagne toute la mer
+            // 1 : l'île est en papier ; 2 : la couleur part du ponton et gagne tout le reste
             scene: '<span class="om-cadre ar-cadre">' + img('archipel-papier.webp') + img('archipel-couleur.webp', 'ar-2') + '<i class="ar-onde"></i></span>'
         },
         'labo-bd': {
