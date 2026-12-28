@@ -13,13 +13,11 @@ export const INFOS = {
   vase: { l: 'echelle', q: 'tes yeux', t: () => "Au pied de la falaise, c'est de la vase. Une échelle s'y enfonce : il faut la poser au bord, sur le dur." },
   angle: { l: 'echelle', q: 'Rabot', t: T => `Ses échelles se posent à ${n(T.a + '°')} du sol. Plus couchées, elles glissent. Plus droites, elles basculent.` },
   crochets: { l: 'echelle', q: 'Rabot', t: () => "Le bout de l'échelle a deux crochets : ils doivent arriver pile au bord de la falaise." },
-  wCap: { l: 'pont', q: 'le capitaine', flou: 1, t: () => `La rivière fait ${n("une dizaine de mètres")}.` },
-  filin: { l: 'pont', q: 'Dentelle', t: T => `Le filin est bien tendu, du haut du mât jusqu'à l'anneau de l'autre rive. Il mesure ${m(T.c)}.` },
-  bandes: { l: 'pont', q: 'Dentelle', t: () => `Sur le mât, chaque bande de couleur mesure ${n('50 cm')}.` },
-  visee: { l: 'pont', q: 'Dentelle', t: () => "Depuis la ligne blanche, on recule jusqu'à ce que le poteau rouge O cache le palmier A." },
-  taille: { l: 'geant', q: 'Olive', t: () => `Tu mesures ${n('1,60 m')}.` },
-  oeil: { l: 'geant', q: 'Olive', t: () => `Tes yeux sont à ${n('1,50 m')} du sol.` },
-  ombre: { l: 'geant', q: 'Do Majeur', t: () => "L'ombre du géant s'arrête juste avant sa couverture. Ici, toutes les ombres penchent du même côté." },
+  wCap: { l: 'pont', q: 'le capitaine', flou: 1, t: T => T.niv == 4 ? 'Les poteaux perdus étaient « à peu près en face ».' : `La rivière fait ${n("une dizaine de mètres")}.` },
+  tour: { l: 'pont', q: 'Dentelle', t: () => `La moitié perdue était exactement pareille à celle qui reste, après ${n('un demi-tour autour du rocher O')}. Les pierres sont encore au fond.` },
+  visee: { l: 'pont', q: 'Dentelle', t: () => "La ficelle rouge est tendue tout droit, du piquet E au piquet A. Elle passe au-dessus du poteau O. De ce côté de l'eau, tout peut se mesurer." },
+  maquette: { l: 'geant', q: 'ton crayon', t: T => `La maquette mesure ${n(f(T.mh) + ' cm')} du sol au chapeau. Son socle mesure ${n(f(T.ms) + ' cm')} de large.` },
+  pareil: { l: 'geant', q: 'Do Majeur', t: () => "La statue est exactement la maquette, en plus grand. Rien n'a été étiré." },
   hgCap: { l: 'geant', q: 'le capitaine', flou: 1, t: () => `La statue fait ${n('environ 5 m')}.` },
   lentille: { l: 'geant', q: 'Do Majeur', t: () => 'La lentille du phare est posée sur le chapeau du géant. Il faut arriver pile à sa hauteur.' },
   rebord: { l: 'bassin', q: 'Papi Osselet', t: T => `Du pont du radeau jusqu'au rebord de la corniche, il y a ${m(T.r)}.` },
@@ -35,9 +33,7 @@ export const INFOS = {
   vitesse: { l: 'phare', q: "une lettre de l'équipage", t: T => `Leur bateau avance à ${n(f(T.kmh) + ' km/h')}, toujours à la même vitesse.` },
   huile: { l: 'phare', q: "une lettre de l'équipage", t: () => "Il ne reste d'huile que pour un seul éclair. Il faut allumer quand ils arrivent à la passe, ni avant, ni après." },
   caisse: { l: 'lift', q: 'la grande balance', t: T => `Une caisse pèse ${n(T.x + ' kg')}.` },
-  carte: { l: 'phare', q: 'la carte marine', t: T => T.niv == 4 ? `Du bateau à la passe : ${n(f(T.cm) + ' cm')} sur la carte. 1 cm représente ${n(T.ech + ' m')}.` : `Du phare à la passe : ${n(f(T.cm) + ' cm')} sur la carte. 1 cm représente ${n(T.ech + ' m')}.` },
-  hautPhare: { l: 'phare', q: 'une plaque', t: T => `La lampe est à ${m(T.SH)} au-dessus de la mer.` },
-  aplat: { l: 'phare', q: 'une plaque', t: () => "À 0°, la lampe éclaire droit devant, à l'horizontale. On l'incline vers la mer." }
+  carte: { l: 'phare', q: 'la table du phare', t: T => T.niv == 4 ? `Du bateau à la passe : ${n(f(T.cm) + ' cm')} sur la carte. 1 cm représente ${n(T.ech + ' m')}.` : `À ${n('0 s')}, le bateau est à ${n(f(T.dist) + ' m')} de la passe. À ${n(T.t1 + ' s')}, il est à ${n(f(T.d1) + ' m')}. Sa vitesse ne change jamais.` }
 };
 export const LIEUX = { echelle: 'La falaise', pont: 'La rivière', geant: 'Le géant', bassin: 'Le bassin', lift: 'Le monte-charge', phare: 'Le phare' };
 // Le journal du capitaine : des pages cachées sur l'île
@@ -58,8 +54,8 @@ export const PAROLES = {
     dit: E.vu('capitaine') ? [['capitaine', 'Alors, moussaillon ? Ça avance ? Environ ?'], ...(E.but ? [['ernest', 'Croaa ! ' + E.but]] : [])] : [],
     sujets: [
       ['La falaise ?', [['capitaine', "Le sentier s'est écroulé. Il faut une échelle ! La falaise fait… bah… environ six mètres.", 'hCap'], ['capitaine', "J'ai déjà fait couper trois échelles à cette mesure. Personne n'est jamais arrivé en haut."]]],
-      ['La rivière ?', [['capitaine', 'La passerelle est trop courte depuis que je l\'ai réparée. La rivière fait une dizaine de mètres, à vue de nez.', 'wCap'], ['ernest', 'Croaa ! Grand nez, petite passerelle !']]],
-      ...(E.vu('dob') || E.ok('pont') ? [['Ta statue ?', [['capitaine', "Ma statue ! Environ cinq mètres de pure élégance.", 'hgCap'], ...(T.niv == 3 && !E.a('sextant') ? [['capitaine', "Tiens, prends mon sextant. Ça mesure les angles. Moi, je m'en sers pour ouvrir les noix de coco.", '+sextant']] : [])]]] : []),
+      ['La rivière ?', [['capitaine', T.niv == 4 ? "J'ai voulu refaire la moitié perdue. J'ai planté les poteaux à peu près en face, à vue de nez. Ils ont tous coulé." : 'La passerelle est trop courte depuis que je l\'ai réparée. La rivière fait une dizaine de mètres, à vue de nez.', 'wCap'], ['ernest', 'Croaa ! Grand nez, petite passerelle !']]],
+      ...(E.vu('dob') || E.ok('pont') ? [['Ta statue ?', [['capitaine', "Ma statue ! Environ cinq mètres de pure élégance.", 'hgCap']]]] : []),
       ...(E.ok('echelle') && !E.ok('bassin') ? [['Le bassin, là-haut ?', [['capitaine', T.niv == 4 ? "Le radeau ? On verse dans les cinquante mille litres et ça monte. Ou ça déborde. C'est vivant, l'eau." : "Le radeau ? On pompe un bon moment et ça monte. Ou ça déborde. C'est vivant, l'eau.", 'vCap']]]] : []),
       ['Pourquoi tout est pâle, là-bas ?', [['capitaine', "Ça ? C'est… la brume. Environ de la brume."], ['ernest', 'Croaa ! Menteur ! Pas mesuré, effacé ! Pas mesuré, effacé !'], ['capitaine', "Ernest, tais-toi. … Bon. L'île s'efface là où plus personne n'a de vraies mesures. Et ici, on n'en a plus beaucoup."]]]
     ]
@@ -80,29 +76,28 @@ export const PAROLES = {
     ]
   } : { dit: [['osselet', "Ohé, en bas ! C'est moi, là-haut ! Papi Osselet, vigie !"], ['osselet', `Ma corde pend jusqu'à terre. De l'herbe jusqu'au sol, elle fait ${f(T.h)} mètres pile. J'ai eu trois cents ans pour vérifier.`, 'h'], ['osselet', "Ne grimpe pas dessus, elle tient avec de la salive. Et je n'ai plus de salive."]] },
   dentelle: (E, T) => ({
-    dit: E.ok('pont') ? [['dentelle', "Une passerelle qui touche les deux bords. C'est tellement chic."]] : E.vu('dentelle') ? [['dentelle', 'Alors, cette rivière ? Elle est large comment, en vrai ?']] : [['dentelle', 'Bonjour ! Dentelle. Je garde la passerelle.'], ['dentelle', "Enfin, le bout de passerelle. Le capitaine l'a coupée « à une dizaine de mètres ». Do attend de l'autre côté depuis. On entend son luth. Tout le temps."]],
+    dit: E.ok('pont') ? [['dentelle', "Une passerelle qui touche les deux bords. C'est tellement chic."]] : E.vu('dentelle') ? [['dentelle', 'Alors, cette rivière ? Elle est large comment, en vrai ?']] : [['dentelle', 'Bonjour ! Dentelle. Je garde la passerelle.'], ['dentelle', "" + (T.niv == 4 ? "Enfin, la moitié de passerelle. L'autre moitié, le capitaine l'a refaite à vue de nez. Elle a coulé." : "Enfin, le bout de passerelle. Le capitaine l'a coupée « à une dizaine de mètres ».") + " Do attend de l'autre côté depuis. On entend son luth. Tout le temps."]],
     sujets: E.ok('pont') ? [] : [
       ...(T.niv == 4 ? [
-        ['Ce câble, là-haut ?', [['dentelle', `Mon filin ! Tendu du haut du mât jusqu'à l'anneau, sur l'autre rive. Il fait ${f(T.c)} mètres, c'est écrit sur la bobine.`, 'filin']]],
-        ['Et le mât ?', [['dentelle', "Tu vois les bandes de couleur ? Chacune mesure cinquante centimètres. Je les ai peintes au ruban, tu penses bien.", 'bandes']]]
+        ['Comment était la moitié perdue ?', [['dentelle', "Exactement comme celle-ci ! On fait un demi-tour autour du rocher blanc, au milieu, et hop : on retombe sur l'autre moitié.", 'tour'], ['dentelle', "Au fond de l'eau, il reste une pierre pour chaque poteau. Pose un poteau sur sa pierre, il tient mille ans. Pose-le à côté… plouf."]]]
       ] : [
-        ['Personne ne l\'a mesurée ?', [['dentelle', "Mon grand-père, si. Sans se mouiller ! Il se mettait sur la ligne blanche, là-bas, et il reculait jusqu'à ce que le poteau rouge cache le palmier d'en face.", 'visee'], ['dentelle', "Alors il plantait un piquet, il mesurait tout ce qu'il pouvait de ce côté-ci, et il faisait des petits calculs en sifflotant."]]]
+        ['Personne ne l\'a mesurée ?', [['dentelle', "Mon grand-père a traversé à la nage, avec une ficelle rouge. Elle est bien tendue, du piquet A, en face, jusqu'au piquet E. Elle passe juste au-dessus du poteau O.", 'visee'], ['dentelle', "Il n'avait pas de mètre assez long pour la rivière. Alors il mesurait ce qu'il pouvait de ce côté-ci, et il trouvait le reste en sifflotant."]]]
       ]),
-      ['La passerelle ?', [['dentelle', "Avec ton crayon, tu peux la redessiner ! Mais attention. Trop courte, elle plonge. Trop longue, elle cogne la marche de pierre d'en face et elle revient. Fort."]]],
+      ...(T.niv == 4 ? [] : [['La passerelle ?', [['dentelle', "Avec ton crayon, tu peux la redessiner ! Mais attention. Trop courte, elle plonge. Trop longue, elle cogne la marche de pierre d'en face et elle revient. Fort."]]]]),
       ['Pourquoi « Dentelle » ?', [['dentelle', "J'ai trois cents dents et j'adore les napperons."]]]
     ]
   }),
   olive: (E, T) => ({
-    dit: E.vu('olive') ? [['olive', E.fin ? 'Ce soir, soupe de fête ! Avec 12 carottes. Douze ! Je les ai comptées !' : 'Encore toi ! Tu as mangé, au moins ?']] : [['olive', "Moi c'est Olive, la cuisine ! Ma recette dit « environ une cuillère de sel ». J'ai salé la soupe avec une pelle."], ['olive', "Viens par là, que je te mesure. Je mesure tous les gens que je nourris."]],
+    dit: E.vu('olive') ? [['olive', E.fin ? 'Ce soir, soupe de fête ! Avec 12 carottes. Douze ! Je les ai comptées !' : 'Encore toi ! Tu as mangé, au moins ?']] : [['olive', "Moi c'est Olive, la cuisine ! Ma recette dit « environ une cuillère de sel ». J'ai salé la soupe avec une pelle."], ['olive', "Viens par là, que je te pèse. Je pèse tous les gens que je nourris."]],
     sujets: [
-      [E.vu('taille') ? 'Tu peux me remesurer ?' : 'Me mesurer ?', [['olive', T.niv == 4 ? 'Debout contre la porte… Un mètre soixante, tout pile !' : "Debout contre la porte… Un mètre soixante. Et tes yeux sont à un mètre cinquante du sol.", T.niv == 4 ? 'taille' : 'oeil'], ['olive', "Et sur la balance à jambons : quarante-cinq kilos, avec ton sac.", 'poids']]],
+      ['Me peser ?', [['olive', "Monte sur ma balance à jambons… Quarante-cinq kilos, avec ton sac !", 'poids'], ['olive', "Je le note à côté de la recette de la soupe. On ne sait jamais."]]],
       ['Le capitaine ?', [['olive', "Il arrondit tout. Mon anniversaire, il me le souhaite « vers le printemps »."], ['olive', "Il a caché des pages de son journal un peu partout sur l'île. Virgule, le chien, les sent de loin."]]]
     ]
   }),
   dob: (E, T) => ({
     dit: E.a('lentille') ? [['dob', "Tu l'as décoiffé ! J'en ferai une chanson. En la mineur."]] : E.vu('dob') ? [['dob', 'Je cherche une rime à « géant ». Pour le moment, j\'ai « flan ».']] : [['dob', "Quelqu'un ! Enfin ! Ça fait des semaines que je chante pour une statue. Elle applaudit très mal."], ['dob', "Tu vois ce qui brille, sur son chapeau ? C'est la lentille du phare. Le capitaine l'a posée là pour « faire plus grand ».", 'lentille']],
     sujets: E.a('lentille') ? [] : [
-      T.niv == 4 ? ['Tu fais la sieste ici ?', [['dob', "Juste au bout de l'ombre du géant. À cette heure-ci, elle s'arrête pile au bord de ma couverture.", 'ombre'], ['dob', "La mienne est toute petite. Pourtant c'est le même soleil. J'en ai fait un couplet."]]] : ['Comment on mesure ça ?', [['dob', "Le capitaine vise les étoiles avec un drôle d'instrument, le sextant. Il doit traîner dans ses affaires, au village."]]],
+      ['C\'est quoi, la petite statue ?', [['dob', "La maquette ! Le sculpteur l'a faite d'abord. Puis il a fait exactement la même, en géant. Rien n'est étiré, rien n'est tassé.", 'pareil'], ['dob', "Le socle du grand, on peut le mesurer en marchant. Son chapeau, non. J'en ai fait un couplet."]]],
       ['Et l\'élévateur ?', [['dob', "Il monte à la hauteur que tu lui donnes. Trop bas, tu ne touches que son nez. Trop haut, tu rates le chapeau en descendant. J'ai essayé. J'ai aussi essayé avec une échelle, un arbre, et ma dignité."]]]
     ]
   }),

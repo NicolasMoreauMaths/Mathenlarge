@@ -7,11 +7,11 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 | Étape | 4e | 3e |
 |---|---|---|
 | L'échelle | Pythagore | Trigonométrie |
-| La passerelle | Pythagore | Thalès |
-| Le géant | Thalès | Trigonométrie |
+| La passerelle | Symétrie centrale | Thalès |
+| Le géant | Proportionnalité (maquette) | Homothétie, rapport k |
 | Le bassin | Volume d'un pavé droit | Volume d'un cylindre, débit |
 | Le monte-charge | Équations | Équations |
-| Le phare | Échelle, vitesse | Échelle, trigonométrie |
+| Le phare | Échelle, vitesse | Fonction affine |
 
 - **D'abord la situation, ensuite les maths** : à chaque lieu, on voit le problème (le capitaine essaie « à vue de nez » et rate), puis le triangle ou le solide se dessine dans le décor avec un « ? » sur ce qu'on cherche. Marcher d'un rond à l'autre mesure un côté. Au moment de dessiner, l'élève repère l'angle droit ou les parallèles, choisit son outil et l'égalité sur la figure, et seulement après il tape son nombre.
 - **La grande balance** : on enlève la même chose des deux côtés avec les doigts, c'est l'équation.
@@ -20,6 +20,7 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 - **Ernest guide** : le perroquet vole vers le prochain but, une flèche et une phrase en haut de l'écran disent quoi faire. Jusqu'à deux problèmes réussis, chaque étape est montrée. Ensuite il ne reste que la question ; toucher la phrase redonne l'étape.
 - **Dialogues** : toucher n'importe où fait avancer. Pendant une scène sans paroles, ça l'accélère.
 - **Pas au hasard** : impossible de donner un nombre tant qu'il manque une information ou une mesure. Après 2 essais ratés, chaque nouvel essai se gagne en résolvant la même question avec d'autres nombres (corrigée si besoin). C'est vrai aussi pour les chantiers.
+- **Dans le programme** : les outils proposés sont toujours ceux de la classe. En 4e, ni Thalès ni trigonométrie, même parmi les mauvaises réponses (`npm test` le vérifie).
 - **Aide** : une piste, puis un coup de pouce, puis un exemple corrigé avec d'autres nombres après 3 erreurs. 
 - La partie est gardée dans `archipel-ile` (localStorage), une progression par classe. Les nombres sont tirés au hasard.
 
@@ -39,11 +40,12 @@ Un jeu d'exploration en 3D, sur une seule île. La carte a été effacée et une
 | les 8 chantiers, leurs activités, la croissance du village | `src/chantiers.js` |
 | la forme de l'île, le relief, les plantations | `src/terrain.js`, `src/ile.js` |
 | le rendu (matières peintes, mer, ciel, herbe) | `src/rendu.js` |
+| l'herbe autour du héros | `src/pre.js` |
 | les couleurs finales, les ombres au pied des choses, l'image de l'eau | `src/lumiere.js` |
-| le mode « beau » (recoins ombrés, lueurs, herbe dense) : s'allume seul si l'image reste fluide, s'éteint sinon ; choix à la main dans le menu | `src/beau.js`, `K.beau` dans `src/main.js` |
+| le mode « beau » (recoins ombrés, lueurs, herbe plus dense, reflet de l'île dans l'eau, arrière-plan flou pendant les dialogues) : s'allume seul si l'image reste fluide, s'éteint sinon ; choix à la main dans le menu | `src/beau.js`, `K.beau` dans `src/main.js` |
 | les objets faits à la main (machines) | `src/tas.js` |
 | le chargement des modèles | `src/modeles.js` |
-| les déplacements, la caméra | `src/joueur.js` |
+| les déplacements, la caméra (`gene` et `degager` cherchent une place d'où l'on voit tout) | `src/joueur.js` |
 | les menus, le carnet | `src/main.js`, `src/croquis.js` |
 | la page et sa mise en forme | `src/page.html`, `src/style.css` |
 
@@ -63,6 +65,7 @@ Les robots jouent dans un vrai navigateur (site servi sur le port 4300) :
 node tests/robot.cjs 4 bureau
 node tests/robot-naif.cjs 4 tel       # suit seulement la flèche
 node tests/robot-chantiers.cjs 3 tel
+node tests/cadres.cjs 4 tel fin       # personne ne traverse un décor, la caméra voit ceux qui parlent (debut, milieu ou fin)
 ```
 
 Les modèles 3D se refabriquent avec `atelier/modeles.mjs` (personnages) et `atelier/decor.mjs` (le reste), à partir des paquets de Quaternius. Les quatre matières du sol se refabriquent avec `atelier/sols.mjs` (photos Poly Haven).
