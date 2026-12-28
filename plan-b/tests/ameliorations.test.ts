@@ -30,3 +30,6 @@ test("en leçon, cogner le bord n'use pas la machine : deux erreurs ne font pas 
   for (const m of MISSIONS.filter((x) => x.calme && x.robots)) for (let i = 0; i < nbManches(m); i++) { const k = mancheDe(m, i); if (k.libre || k.releve || k.objectif?.sorte !== "vider") continue; const e = monter(m, m.robots!, {}, i); if (!e.trous.length) continue;
     for (const c of coupsDe(e, m.robots![0]!).filter((x) => x.action).slice(0, 400)) { const f = copie(e); if (c.vers) { const u = trouverRobot(f, c.robot)!; u.x = c.vers.x; u.y = c.vers.y; } const v = imageDe(f, c.action!); if (!v || dedans(f, v)) continue; const pv = machines(f).reduce((s, q) => s + q.pv, 0); agir(f, c.action!); if (!e.ensemble) assert.equal(machines(f).reduce((s, q) => s + q.pv, 0), pv, `${m.id} ${i}`); } }
 });
+test("« Alignés » : un seul tir suffit, et c'est le seul tour", () => {
+  const m = MISSIONS.find((x) => x.id === "5-2")!, e = monter(m, m.robots!, {}, 0); assert.equal(e.objectif.tours, 1); assert.ok(resoudre(e, (f) => f.fini === "gagne", 1).gagnants.length > 0);
+});
