@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suis-je prêt pour la classe suivante ? | Mathenlarge</title>
+<meta name="description" content="Dix questions pour savoir ce qui est solide avant de changer de classe, et un programme de révision court, fait pour toi.">
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<link href="polices/google/crimson-pro_dm-sans-3ac803a6.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="notions.css">
+<style>
+.passages{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.passages button{position:relative;text-align:left;padding:1.1rem 1.1rem 1rem;border-radius:18px;border:2px solid transparent;background:var(--papier);box-shadow:0 5px 18px rgba(76,47,148,.1);min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem}
+.passages button:hover{border-color:var(--violet)}
+.passages b{font-family:'Crimson Pro',serif;font-size:1.35rem;line-height:1.1;color:var(--violet-f)}
+.passages span{font-size:.86rem;color:var(--doux)}
+.passages .fait{color:var(--vert-f);font-weight:700}
+.pas{display:flex;gap:5px;margin-bottom:1rem}
+.pas i{flex:1;height:9px;border-radius:6px;background:#e4def4}.pas .ok{background:var(--vert)}.pas .ko{background:var(--orange)}.pas .la{background:var(--violet)}
+.bilan{display:grid;grid-template-columns:auto 1fr;gap:1.2rem;align-items:center}
+.anneau{width:116px;height:116px}
+.anneau text{font:700 27px 'Crimson Pro',serif;fill:var(--violet-f)}
+.bilan h2{margin:0 0 .3rem}
+.jours{list-style:none}
+.jours li{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;padding:.7rem 0;border-top:1px solid var(--trait)}
+.jours li:first-child{border-top:0}
+.jours .coche{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--orange);background:#fff;color:var(--orange-f);font:700 1.15rem 'Crimson Pro',serif}
+.jours .fait .coche{background:var(--vert);border-color:var(--vert);color:#fff}
+.jours summary{font-size:1.15rem;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:.6rem;cursor:pointer;list-style:none;border-radius:10px;line-height:1.25}
+.jours summary::-webkit-details-marker{display:none}
+.jours summary::after{content:'';width:10px;height:10px;border:solid var(--violet);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);flex:none;margin-right:6px}
+.jours details[open] summary::after{transform:rotate(-135deg)}
+.jours summary:focus-visible{outline:3px solid #a78bfa}
+.jours .fait summary{color:var(--vert-f)}
+.solides{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+.solides span{background:#e6f4ec;color:var(--vert-f);font-weight:600;font-size:.92rem;padding:.35rem .8rem;border-radius:10px}
+.bas{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.2rem}
+@media(max-width:700px){.passages{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.passages button{padding:.9rem .85rem;min-height:98px}.passages b{font-size:1.2rem}.anneau{width:84px;height:84px}.bilan{gap:.9rem}.jours li{gap:.2rem .7rem}.jours .coche{width:42px;height:42px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav data-onglets="pret"></nav>
+  <script src="onglets-reviser.js"></script>
+  <header class="tete">
+    <img src="margot.webp" alt="Margot">
+    <div>
+      <h1 id="titre">Suis-je prêt ?</h1>
+      <p id="intro">Dix questions sur ce qui te servira dès la rentrée. Une erreur ? Je te repose une question du même genre avant de conclure. À la fin, tu as un petit programme de révision fait pour toi.</p>
+    </div>
+  </header>
+  <main id="ecran"></main>
+</div>
+<a class="retour" href="index.html">Menu</a>
+<script src="data.js"></script>
+<script src="notions.js"></script>
+<script src="notions-ui.js"></script>
+<script src="margot-animee.js"></script>
+<script>
+(function () {
+  'use strict';
+  var N = MelNotions, UI = MelNotionsUI, E = document.getElementById('ecran'), CLE = 'mel-pret';
+  var margot = window.Margot ? Margot.anime(document.querySelector('.tete img'), { regard: true }) : null;
+  function lire() { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } }
+  function garder(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) {} }
+  function haut() { window.scrollTo({ top: 0 }); }
+  function humeur(h) { if (margot && margot.humeur) margot.humeur(h, 2500); }
+
+  function accueil() {
+    var d = lire(); history.replaceState(null, '', location.pathname);
+    E.innerHTML = '<h2>Où en es-tu ?</h2><div class="passages">' + N.passages.map(function (p) {
+      var r = d[p.id], n = r ? r.revoir.filter(function (x) { return !r.fait[x]; }).length : 0;
+      return '<button type="button" data-p="' + p.id + '"><b>' + p.nom + '</b>' + (r ? '<span class="fait">' + (n ? n + ' notion' + (n > 1 ? 's' : '') + ' à revoir' : 'Tout est prêt') + '</span>' : '<span>Avec le programme de&nbsp;' + p.de + '</span>') + '</button>';
+    }).join('') + '</div>';
+  }
+  function va(id) { var r = lire()[id]; if (r) resultat(id); else test(id); }
+
+  function test(id) {
+    var p = N.passages.filter(function (x) { return x.id === id; })[0], i = 0, essai = 0, res = [];
+    history.replaceState(null, '', '#' + id);
+    document.getElementById('intro').hidden = true;
+    function pose() {
+      E.innerHTML = '<section class="carte"><div class="pas">' + p.liste.map(function (x, k) { return '<i class="' + (k < i ? (res[k] ? 'ok' : 'ko') : k === i ? 'la' : '') + '"></i>'; }).join('') + '</div><div class="q-titre"><span>' + p.nom + '</span><span>' + (essai ? 'On vérifie' : 'Question ' + (i + 1) + ' sur ' + p.liste.length) + '</span></div><div id="q"></div></section>';
+      haut();
+      UI.poser(document.getElementById('q'), p.liste[i], function (ok, saitPas) {
+        if (!ok && !essai && !saitPas) { essai = 1; pose(); return; }     // une étourderie ne compte pas : deuxième question
+        res[i] = ok; essai = 0; i++;
+        if (i < p.liste.length) pose(); else fin();
+      }, true);
+    }
+    function fin() {
+      var d = lire(), r = { le: Date.now(), revoir: [], fait: {} };
+      p.liste.forEach(function (x, k) { if (!res[k]) r.revoir.push(x); });
+      d[id] = r; garder(d); resultat(id, true);
+    }
+    pose();
+  }
+
+  function resultat(id, neuf) {
+    var p = N.passages.filter(function (x) { return x.id === id; })[0], d = lire(), r = d[id];
+    history.replaceState(null, '', '#' + id);
+    document.getElementById('intro').hidden = true;
+    /* les notions les plus simples d'abord : on ne révise pas une notion avant celle dont elle dépend */
+    var ordre = Object.keys(N.liste), prof = {};
+    function pr(x) { return prof[x] != null ? prof[x] : (prof[x] = 1 + Math.max.apply(null, [-1].concat(N.liste[x].avant.map(pr)))); }
+    var L = r.revoir.slice().sort(function (a, b) { return pr(a) - pr(b) || ordre.indexOf(a) - ordre.indexOf(b); });
+    var S = p.liste.filter(function (x) { return r.revoir.indexOf(x) < 0; }), sol = S.length + L.filter(function (x) { return r.fait[x]; }).length, T = p.liste.length;
+    var c = 2 * Math.PI * 48, prochaine = L.filter(function (x) { return !r.fait[x]; })[0];
+    E.innerHTML = '<section class="carte bilan"><svg class="anneau" viewBox="0 0 116 116" role="img" aria-label="' + sol + ' notions solides sur ' + T + '"><circle cx="58" cy="58" r="48" fill="none" stroke="#e4def4" stroke-width="12"/><circle cx="58" cy="58" r="48" fill="none" stroke="#2f8a5b" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + c * sol / T + ' ' + c + '" transform="rotate(-90 58 58)"' + (sol ? '' : ' opacity="0"') + '/><text x="58" y="67" text-anchor="middle">' + sol + '/' + T + '</text></svg><div><h2>' + (sol === T ? 'Tu es prêt pour la rentrée' : sol >= T * .7 ? 'Les bases sont là' : sol >= T * .4 ? 'Quelques notions à consolider' : 'Un bon plan de révision t\'attend') + '</h2><p>' + (sol === T ? 'Les dix notions sont solides. Refais le test dans quelques semaines pour vérifier que c\'est toujours le cas.' : 'Une notion par jour suffit. Suis l\'ordre : chaque étape prépare la suivante.') + '</p></div></section>' +
+      (L.length ? '<section class="carte"><h2 style="margin-top:0">Ton programme</h2><ol class="jours">' + L.map(function (x, k) {
+        return '<li class="' + (r.fait[x] ? 'fait' : '') + '"><button type="button" class="coche" data-f="' + x + '" aria-pressed="' + !!r.fait[x] + '" aria-label="' + N.liste[x].nom + ' : révisé">' + (r.fait[x] ? '✓' : k + 1) + '</button><details' + (x === prochaine ? ' open' : '') + '><summary>' + N.liste[x].nom + '</summary>' + UI.liens(x, 1) + '<div class="ou"><a href="carte-notions.html#' + x + '">Je bloque encore : je remonte</a></div></details></li>';
+      }).join('') + '</ol><p style="color:var(--doux);font-size:.92rem">Touche le numéro quand l\'étape est terminée.</p></section>' : '') +
+      (S.length ? '<section class="carte"><h2 style="margin-top:0">Déjà solide</h2><div class="solides">' + S.map(function (x) { return '<span>' + N.liste[x].nom + '</span>'; }).join('') + '</div></section>' : '') +
+      '<div class="bas pas-imprimer"><button type="button" class="btn" id="refaire">Refaire le test</button><button type="button" class="btn doux" id="autre">Choisir une autre classe</button>' + (L.length ? '<button type="button" class="btn doux" id="imp">Imprimer mon programme</button>' : '') + '</div>';
+    if (neuf) { haut(); if (sol >= T * .7) humeur('contente'); }
+    document.getElementById('refaire').onclick = function () { test(id); };
+    document.getElementById('autre').onclick = function () { document.getElementById('intro').hidden = false; accueil(); haut(); };
+    var im = document.getElementById('imp'); if (im) im.onclick = function () { E.querySelectorAll('details').forEach(function (d) { d.open = true; }); window.print(); };
+    E.querySelectorAll('.coche').forEach(function (b) { b.onclick = function () { var x = b.dataset.f; if (r.fait[x]) delete r.fait[x]; else r.fait[x] = 1; garder(d); resultat(id); var n = E.querySelector('[data-f="' + x + '"]'); if (n) n.focus({ preventScroll: true }); }; });
+  }
+
+  E.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) va(b.dataset.p); });
+  var h = location.hash.slice(1);
+  if (N.passages.some(function (p) { return p.id === h; })) va(h); else accueil();
+})();
+</script>
+</body>
+</html>
