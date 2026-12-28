@@ -30,3 +30,9 @@ test("les erreurs classiques sont reconnues", () => {
   const f = monterPlan(vide([L, L, "...r...", "1......", L, L, "B......"], [null]), ["compa"]), m = machines(f)[0]!; assert.match(expliquerCompa(f, m, 16), /directement/); assert.match(expliquerCompa(f, m, 8), /pas 3 × 2/); assert.match(expliquerCompa(f, m, 5), /3 à l'horizontale, 1/);
   const g = monterPlan(vide([L, L, "...r...", "1......", L, L, "B......"], [null]), ["rayo"]), n = machines(g)[0]!; assert.match(expliquerRayo(g, n, frac(3, 1), frac(1, 1)), /inversé/); assert.match(expliquerRayo(g, n, frac(-1, 3), frac(1, 1)), /Signe/); assert.match(expliquerRayo(g, n, frac(1, 3), frac(0, 1)), /ordonnée/);
 });
+test("finir l'histoire de sa classe ouvre le niveau suivant, sans rien refaire", async () => {
+  const { HISTOIRE, PARCOURS, monterEnClasse, neuve, quartierOuvert, suivante, superieure } = await import("../src/moteur/progres.ts"); const x = neuve(); x.classe = "6e"; assert.equal(superieure(x), null);
+  const finir = (): void => { for (let n = 0; n < 60; n++) { const m = suivante(x); if (!m) break; x.etoiles[m.id] = 3; } };
+  assert.equal(suivante(x)!.id, HISTOIRE[1]![0]); x.etoiles["m1"] = 3; monterEnClasse(x); assert.equal(x.classe, "6e"); finir(); assert.equal(superieure(x), "5e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "s1"); assert.ok(quartierOuvert(x, 7));
+  finir(); assert.equal(superieure(x), "4e"); monterEnClasse(x); assert.equal(suivante(x)!.id, "1-1"); finir(); assert.ok(PARCOURS["4e"].every((q) => HISTOIRE[q]!.every((id) => x.etoiles[id]))); assert.equal(superieure(x), null);
+});
