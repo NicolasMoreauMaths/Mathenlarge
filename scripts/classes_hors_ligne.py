@@ -39,8 +39,8 @@ def pages_par_niveau(racine):
                 niveau = cle
             elif niveau in pages:
                 url = re.split(r'[?#]', url)[0]
-                # les devoirs maison en ligne ont besoin d'internet
-                if '/' not in url and 'dm' not in url and os.path.isfile(os.path.join(racine, url)):
+                # (devoirs maison compris : on les commence sans connexion, il en faut une pour les envoyer)
+                if '/' not in url and os.path.isfile(os.path.join(racine, url)):
                     pages[niveau].add(url)
     return pages
 
@@ -57,7 +57,7 @@ def cites(racine, rel):
     for adresse in RESSOURCE.findall(texte):
         for base in (os.path.dirname(rel), ''):
             chemin = os.path.normpath(os.path.join(base, adresse)).replace(os.sep, '/')
-            if not chemin.startswith('..') and os.path.isfile(os.path.join(racine, chemin)):
+            if not chemin.startswith(('..', 'dm-prof')) and os.path.isfile(os.path.join(racine, chemin)):
                 trouves.add(chemin)
                 break
     return trouves

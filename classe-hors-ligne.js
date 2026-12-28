@@ -42,7 +42,9 @@
   /* ---------- Téléchargement ---------- */
   async function telecharger(c, suivi, arret) {
     var l = await liste(c), v = resume[c].v, file = (await manquants(c)).fichiers, total = file.length, faits = 0, rates = 0, plein = false, k = await cache();
-    await Promise.all([1, 2, 3, 4, 5, 6].map(async function () {
+    var essayes = new Set();
+    // 40 à la fois : une classe, c'est des centaines de petits fichiers, et l'attente du serveur compte plus que leur poids
+    await Promise.all(Array.from({ length: 40 }).map(async function () {
       while (file.length && !plein && rates < 5 && !(arret && arret.oui)) {
         var u = file.shift();
         try {
@@ -51,7 +53,11 @@
           if (!r.ok) throw r.status;
           await k.put(u, r);
           etat.fichiers[u] = l[u][0];
-        } catch (e) { rates++; if (e && e.name === 'QuotaExceededError') plein = true; }
+        } catch (e) {
+          if (e && e.name === 'QuotaExceededError') plein = true;
+          else if (!essayes.has(u)) { essayes.add(u); file.push(u); continue; }   // une deuxième chance
+          rates++;
+        }
         faits++;
         if (suivi) suivi(Math.round(100 * faits / total));
       }
