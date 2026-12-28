@@ -3,12 +3,12 @@
 import * as THREE from 'three'; export { THREE };
 import { bruit, doux, dedans, melange } from './terrain.js';
 import { hasard } from './maths.js';
-export const NB = 8, ONDES = { value: Array.from({ length: NB }, () => new THREE.Vector4(0, 0, 0, -20)) }, TEMPS = { value: 0 }, NUIT = { value: 0 }, SOLEIL = { value: new THREE.Vector3(-.8, .8, .6) };
+export const NB = 8, ONDES = { value: Array.from({ length: NB }, () => new THREE.Vector4(0, 0, 0, -20)) }, TEMPS = { value: 0 }, NUIT = { value: 0 }, PAPIER = { value: 0 }, SOLEIL = { value: new THREE.Vector3(-.8, .8, .6) };
 
 const BRUITG = `uniform vec4 uOndes[${NB}];
 float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float br(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
-float bordOndes(vec2 p){ float b = -99.; for (int i = 0; i < ${NB}; i++) b = max(b, uOndes[i].w - distance(p, uOndes[i].xz)); return b + (br(p * .35) - .5) * 5.; }\n`, ENTETE = 'varying vec3 vMonde;\n' + BRUITG;
+float bordOndes(vec2 p){ float b = -99.; for (int i = 0; i < ${NB}; i++) b = max(b, uOndes[i].w - distance(p, uOndes[i].xz)); return b + (br(p * .35) - .5) * 5.; }\n`, ENTETE = 'varying vec3 vMonde; uniform float uPapier;\n' + BRUITG;
 // Ce qui n'est pas encore mesuré est tout petit. Quand la couleur passe, ça pousse d'un coup, avec un petit rebond.
 const POUSSE = `float pousse(vec2 p, float mini){ float t = clamp((bordOndes(p) + .5) / 9., 0., 1.) - 1.; return mix(mini, 1., 1. + 2.9 * t * t * t + 1.9 * t * t); }\n`, DEDANS = `if (ancre.w < .5) transformed = ancre.xyz + (transformed - ancre.xyz) * pousse(ancre.xz, .3);`;
 // papier : 0 = toujours en couleur, 1 = devient du papier avec ses courbes de niveau, 2 = papier sans courbes (objets)
@@ -26,7 +26,7 @@ const ROCHEG = `vec3 gn = abs(normalize(cross(dFdx(vMonde), dFdy(vMonde)))); gn 
 // det : 'objet' (attribut uvm), 'sol' (herbe et sable), 'roche' (parois)
 export function habiller(m, papier = 1, plus = '', det = '') {
   m.onBeforeCompile = s => {
-    s.uniforms.uOndes = ONDES; s.uniforms.uTemps = TEMPS;
+    s.uniforms.uOndes = ONDES; s.uniforms.uTemps = TEMPS; s.uniforms.uPapier = PAPIER;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde; uniform float uTemps;' + (papier > 1 ? BRUITG + POUSSE : '') + (papier == 2 || papier == 4 ? 'attribute vec4 ancre;' : '')).replace('#include <project_vertex>', (plus || '') + (papier == 2 || papier == 4 ? DEDANS : papier == 3 ? 'transformed *= pousse(instanceMatrix[3].xz, 0.);' : '') + `
       #ifdef USE_INSTANCING
       vMonde = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
@@ -39,7 +39,7 @@ export function habiller(m, papier = 1, plus = '', det = '') {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (papier ? '' : 'varying vec3 vMonde;') + (obj ? 'varying vec3 vUvm;' : det == 'sol' ? 'varying vec3 vSol; uniform sampler2D uHerbe, uSable, uTerre;' : 'uniform sampler2D uFalaise;') + ' float matiere = 1.;\n//DET').replace('#include <color_fragment>', '#include <color_fragment>\n' + (obj ? 'float dt = 1.; if (vUvm.z < 5.5) dt = detail(vUvm.xy, floor(vUvm.z + .5)); diffuseColor.rgb *= dt; matiere = dt;' : det == 'sol' ? SOLG : ROCHEG)); }
     if (papier > 2) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     if (papier && papier < 5) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ENTETE).replace('#include <opaque_fragment>', `
-      float bo = bordOndes(vMonde.xz), coul = smoothstep(0., 1.6, bo);
+      float bo = bordOndes(vMonde.xz), coul = min(smoothstep(0., 1.6, bo), 1. - uPapier);
       if (coul < 1.) {
         float lum = clamp(dot(outgoingLight, vec3(.33)) / max(.1, dot(diffuseColor.rgb, vec3(.33))), 0., 1.7);
         vec3 pap = vec3(.93, .87, .75) * (.5 + .46 * min(lum, 1.2)) * (.97 + .06 * br(vMonde.xz * 3. + vMonde.y * 5.));

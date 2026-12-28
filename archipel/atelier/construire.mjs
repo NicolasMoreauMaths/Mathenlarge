@@ -1,5 +1,5 @@
-// npm run build : assemble src/ en un seul fichier (jeu.js), et copie la page et le style.
-import { build } from 'esbuild'; import { copyFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-const ici = p => fileURLToPath(new URL('../' + p, import.meta.url));
-await build({ entryPoints: [ici('src/main.js')], bundle: true, minify: true, format: 'esm', target: ['es2020'], outfile: ici('jeu.js'), legalComments: 'none', banner: { js: "/* L'Archipel effacé — fichier fabriqué par « npm run build » depuis src/. three.js : licence MIT, voir licences.txt */" } });
-copyFileSync(ici('src/page.html'), ici('index.html')); copyFileSync(ici('src/style.css'), ici('style.css')); console.log('Archipel prêt.');
+// npm run build : assemble src/ en un seul fichier (jeu.js), et copie la page et le style. Les trois portent le même numéro de version (voir src/entree.js).
+import { build } from 'esbuild'; import { createHash } from 'node:crypto'; import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const ici = p => fileURLToPath(new URL('../' + p, import.meta.url)), h = createHash('sha1'); for (const n of readdirSync(ici('src')).sort()) h.update(readFileSync(ici('src/' + n))); const V = h.digest('hex').slice(0, 8);
+await build({ entryPoints: [ici('src/entree.js')], bundle: true, minify: true, format: 'esm', target: ['es2020'], outfile: ici('jeu.js'), legalComments: 'none', define: { __VERSION__: JSON.stringify(V) }, banner: { js: "/* L'Archipel effacé — fichier fabriqué par « npm run build » depuis src/. three.js : licence MIT, voir licences.txt */" } });
+writeFileSync(ici('index.html'), readFileSync(ici('src/page.html'), 'utf8').replaceAll('%V%', V)); writeFileSync(ici('style.css'), readFileSync(ici('src/style.css'))); console.log('Archipel prêt, version ' + V + '.');
