@@ -34,6 +34,24 @@
   } catch (e) {}
 })();
 
+/* Mode hors connexion : installé depuis n'importe quelle page, pas seulement l'accueil (un élève peut arriver par un
+   lien direct ou un QR code). La page ouverte est gardée tout de suite, avec ses images et ses scripts. */
+(function () {
+  try {
+    var moi = document.currentScript && document.currentScript.src, sw = navigator.serviceWorker;
+    if (!moi || !sw || !/^http/.test(location.protocol) || sw.controller) return;
+    if (navigator.connection && navigator.connection.saveData) return;   // économiseur de données : on n'ajoute rien
+    sw.addEventListener('controllerchange', function () {
+      var L = [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (r) { return r.name; }));
+      L.filter(function (u, i) { return u.indexOf(location.origin + '/') === 0 && L.indexOf(u) === i; })
+        .forEach(function (u) { fetch(u).catch(function () {}); });
+    }, { once: true });
+    addEventListener('load', function () {
+      setTimeout(function () { sw.register(moi.replace(/largeur-mobile\.js(\?.*)?$/, 'sw.js')).catch(function () {}); }, 3000);
+    });
+  } catch (e) {}
+})();
+
 (function () {
   try {
     if (window.__melSaisieMaths || !/exerciseur/i.test(location.pathname)) return;
