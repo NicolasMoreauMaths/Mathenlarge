@@ -24,6 +24,10 @@ troisième, il s'effondre et la manche est à refaire. Les étages perdus coûte
 **Ma ville** (`src/moteur/ville.ts`, `src/ui/cite.ts`) est l'accueil : les briques servent à construire, et chaque
 habitant demande une adresse qu'on trouve par la géométrie. Mauvaise adresse : la maison s'écroule, l'étoile est perdue.
 
+**Plateaux** : dans un plan, `~` est une case hors du plateau (elle compte comme le bord) et `T` un obstacle. Les formes sont
+proposées et vérifiées par `src/scripts/formes.ts` (missions) et `formes-casses.ts` (casse-tête) ; chaque quartier a son sol
+dans `src/ui/sols.ts`.
+
 **Chargement** : seuls la ville, Miro et le Rampant sont attendus au départ ; `Monde.completer()` charge la suite en
 fond et `Monde.pret()` attend ce qu'il faut avant une scène. Le décor n'est reconstruit que s'il change.
 

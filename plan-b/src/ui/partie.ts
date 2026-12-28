@@ -137,7 +137,7 @@ export class Jeu {
     if (o && this.cachee(o)) { this.monde.reveler(o.id); this.sons.fx("bouche"); this.note = `Trouvé : ${nomMachine(o)} en ${coord(c)}.`; this.couleur = "ok"; this.monde.menacer(this.e); this.info = o.id; if (!u || this.cible !== null && !(this.prevoit() && (this.choisi !== "vecto" || this.vers))) return this.maj(); }
     if (this.prevoit()) {
       if (this.choisi === "vecto" && !this.vers) { if (sauts(this.e).some((s) => egal(s, c))) { this.vers = c; this.sons.fx("choix"); } else { this.note = "Vecto ne peut pas atterrir là. Choisis une case orange, libre."; this.couleur = "non"; this.sons.fx("refus"); } return this.maj(); }
-      if (this.entre()) return; this.prevu = c; this.sons.fx("fantome"); this.maj(); if (this.l.calme) void this.lancer(); return;
+      if (this.entre()) return; this.prevu = dedans(this.e, c) ? c : "dehors"; this.sons.fx("fantome"); this.maj(); if (this.l.calme) void this.lancer(); return;
     }
     if (o?.genre === "robot" && this.l.calme && robots(this.e).length === 1) return;
     if (o?.genre === "robot") { this.choisir(this.choisi === o.type ? null : o.type as Robot); return; }
@@ -331,7 +331,7 @@ export class Jeu {
   private entete(r: Robot): HTMLElement { return h("div.entete", {}, h("div", {}, h("h3", {}, ROBOTS[r].nom, h("small", {}, POUVOIR[r])), h("p", {}, PHRASE[r]))); }
   /** Ce que l'attaque annoncée va toucher, en toutes lettres. */
   private vises(k: Unite): string {
-    const mot = (x: Unite): string => (x.genre === "bat" ? "un immeuble" : x.genre === "robot" ? ROBOTS[x.type as Robot].nom : x.genre === "tram" ? "le tram" : x.genre === "tour" ? "un réservoir (intact)" : `le ${nomMachine(x)}`);
+    const mot = (x: Unite): string => (x.genre === "bat" ? "un immeuble" : x.genre === "robot" ? ROBOTS[x.type as Robot].nom : x.genre === "tram" ? "le tram" : x.genre === "tour" ? "un obstacle (intact)" : `le ${nomMachine(x)}`);
     return [...new Set(casesVisees(this.e, k).map((x) => sur(this.e, x)).filter((x): x is Unite => !!x && x !== k).map(mot))].join(" et ");
   }
   private fiche(k: Unite): HTMLElement {

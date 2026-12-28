@@ -23,7 +23,7 @@ export type Objectif =
 export interface Permis { axes?: Axe[]; angles?: Angle[]; k?: number[] }
 export interface Etat {
   r: number; tour: number; graine: number; prochain: number; fini: "" | "gagne" | "perdu";
-  trous: P[]; cages: P[]; voie: P[]; effondre: P[][]; unites: Unite[]; emergences: Emergence[]; vagues: Machine[][];
+  /** Cases qui ne font pas partie du plateau : elles comptent comme le bord. */ vide?: P[]; trous: P[]; cages: P[]; voie: P[]; effondre: P[][]; unites: Unite[]; emergences: Emergence[]; vagues: Machine[][];
   reseau: number; reseauMax: number; objectif: Objectif; pris: number; justes: number; essais: number; elan: number; jauge: number;
   brouillard: boolean; modules: Partial<Record<Robot, string[]>>; fige: boolean;
   /** Mission calme : les machines dorment. Chaque action compte pour un tour, et on marche autant qu'on veut. */
@@ -67,7 +67,8 @@ export const MACHINES: Record<Machine, { nom: string; pas: number; pv: number; v
 export function hasard(e: { graine: number }): number { e.graine = (e.graine + 0x6d2b79f5) | 0; let t = Math.imul(e.graine ^ (e.graine >>> 15), 1 | e.graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
 export const copie = (e: Etat): Etat => ({ ...e, trous: e.trous.slice(), unites: e.unites.map((u) => ({ ...u })), emergences: e.emergences.slice(), vagues: e.vagues.slice(), effondre: e.effondre.slice() });
-export const dedans = (e: { r: number }, a: P): boolean => Math.abs(a.x) <= e.r && Math.abs(a.y) <= e.r;
+const cadre = (e: { r: number }, a: P): boolean => Math.abs(a.x) <= e.r && Math.abs(a.y) <= e.r;
+export const dedans = (e: { r: number; vide?: P[] }, a: P): boolean => cadre(e, a) && !e.vide?.some((v) => v.x === a.x && v.y === a.y);
 export const unite = (e: Etat, id: number): Unite | undefined => e.unites.find((u) => u.id === id);
 export const sur = (e: Etat, a: P): Unite | undefined => e.unites.find((u) => u.x === a.x && u.y === a.y);
 export const estTrou = (e: Etat, a: P): boolean => e.trous.some((t) => egal(t, a));
@@ -133,7 +134,7 @@ export function ciblables(e: Etat, r: Robot): Unite[] {
 /** Cases où Vecto peut sauter. */
 export function sauts(e: Etat): P[] {
   const u = trouverRobot(e, "vecto"); if (!u) return []; const q = aModule(e, "vecto", "saut") ? 5 : 3, l: P[] = [];
-  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y), d = manhattan(a, u); if (d && d <= q && !sur(e, a) && !estTrou(e, a)) l.push(a); }
+  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y), d = manhattan(a, u); if (d && d <= q && dedans(e, a) && !sur(e, a) && !estTrou(e, a)) l.push(a); }
   return l;
 }
 export type Refus = "" | "agi" | "portee" | "lourd" | "entre" | "case";
@@ -220,7 +221,7 @@ export function casesVisees(e: Etat, m: Unite): P[] {
   if (!m.att) return [];
   if (m.att.mode === "cases") return m.att.v.map((v) => plus(m, v)).filter((c) => entier(c) && dedans(e, c));
   const l: P[] = [];
-  for (const v of m.att.v) { const d = p(Math.sign(v.x), Math.sign(v.y)); for (let c = plus(m, d); dedans(e, c); c = plus(c, d)) { l.push(c); if (sur(e, c)) break; } }
+  for (const v of m.att.v) { const d = p(Math.sign(v.x), Math.sign(v.y)); for (let c = plus(m, d); cadre(e, c); c = plus(c, d)) { if (!dedans(e, c)) continue; l.push(c); if (sur(e, c)) break; } }
   return l;
 }
 export const force = (m: Unite): number => (m.att ? Math.floor(m.att.degats * m.echelle) : 0);
@@ -315,7 +316,7 @@ export function planifier(e: Etat, ev: Ev[] = []): void {
     for (const c of casesVisees(e, m)) if (sur(e, c)) vises.add(cle(c));
   }
   const vague = e.vagues.shift() ?? []; const libres: { a: P; n: number }[] = [];
-  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y); if (!sur(e, a) && !estTrou(e, a) && !e.voie.some((v) => egal(v, a)) && !e.cages.some((v) => egal(v, a)) && !(e.effondre[0] ?? []).some((v) => egal(v, a))) libres.push({ a, n: hasard(e) + Math.max(Math.abs(x), Math.abs(y)) / e.r * .8 }); }
+  for (let x = -e.r; x <= e.r; x++) for (let y = -e.r; y <= e.r; y++) { const a = p(x, y); if (dedans(e, a) && !sur(e, a) && !estTrou(e, a) && !e.voie.some((v) => egal(v, a)) && !e.cages.some((v) => egal(v, a)) && !(e.effondre[0] ?? []).some((v) => egal(v, a))) libres.push({ a, n: hasard(e) + Math.max(Math.abs(x), Math.abs(y)) / e.r * .8 }); }
   libres.sort((a, b) => b.n - a.n);
   for (const type of vague) { const l = libres.shift(); if (l) e.emergences.push({ ...l.a, type }); }
 }
@@ -333,6 +334,6 @@ export function proposer(e: Etat, avant: string[] = []): { a: Action; ou: P | nu
   };
   const choisir = (x: { a: Action; c: string }, ou: P | null): { a: Action; ou: P | null } => { avant.push(x.c); return { a: x.a, ou }; };
   if (r === "vecto" || !avant.length) { const l = chercher(); if (l[0]) return choisir(l[0], null); }
-  const de = p(m.x, m.y); for (let i = 0; i < 80; i++) { m.x = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; m.y = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; if (estTrou(e, m) || e.unites.some((x) => x !== m && egal(x, m)) || egal(m, de) || r !== "zoom" && manhattan(m, u) < 2) continue; const l = chercher(); if (l[0] && l[0].n < 2.2) return choisir(l[0], p(m.x, m.y)); }
+  const de = p(m.x, m.y); for (let i = 0; i < 80; i++) { m.x = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; m.y = Math.floor(hasard(e) * (2 * e.r + 1)) - e.r; if (!dedans(e, m) || estTrou(e, m) || e.unites.some((x) => x !== m && egal(x, m)) || egal(m, de) || r !== "zoom" && manhattan(m, u) < 2) continue; const l = chercher(); if (l[0] && l[0].n < 2.2) return choisir(l[0], p(m.x, m.y)); }
   m.x = de.x; m.y = de.y; const l = chercher(); return l[0] ? choisir(l[0], null) : null;
 }

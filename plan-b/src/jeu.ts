@@ -3,7 +3,7 @@ import { CASSES, MISSIONS, QUARTIERS, type Mission, type Replique, but, enUnTour
 import { monterCasseTete, type CasseTete } from "./moteur/casse-tete.ts";
 import { attendApres, enAttente, type Partie, basculer, arrives, bilan, briquesGagnees, casseDuJour, cleJour, connus, gagnee, neuve, nouveauxSucces, ouverte, PREMIERE, relire, suivante, xpDe } from "./moteur/progres.ts";
 import { type Nuit, CIELS_NUIT, etage, gains, monterDunEtage, nouvelleNuit, prendre } from "./moteur/nuit.ts";
-import { type Etat, type Robot, type Unite, copie, estTrou, sur } from "./moteur/regles.ts";
+import { type Etat, type Robot, type Unite, copie, dedans, estTrou, sur } from "./moteur/regles.ts";
 import { p, type P } from "./moteur/geo.ts";
 import { $, h, icone } from "./ui/dom.ts";
 import { Ecrans, type Lieu } from "./ui/ecrans.ts";
@@ -42,7 +42,7 @@ async function reglages(): Promise<void> { await ecrans.reglages(appliquer, () =
 const entree = (): void => { cite.fermer(); ecrans.cacher(); ciel = ""; document.body.dataset["lieu"] = "jeu"; };
 /* ─────────── Les dialogues se jouent dans la scène ─────────── */
 let etatScene: Etat | null = null; const invites = new Map<string, number>(); let muet = -20;
-function caseLibre(e: Etat): P { const pris = [...invites.values()].map((i) => monde.position(i)); for (const y of [-e.r + 1, -e.r, -e.r + 2, 0]) for (const x0 of [0, -1, 1, -2, 2, -3, 3]) { const c = p(x0, y); if (Math.abs(x0) <= e.r && !sur(e, c) && !estTrou(e, c) && !pris.some((q) => q && Math.abs(q.x - c.x) + Math.abs(q.y - c.y) < 1.5)) return c; } return p(0, 0); }
+function caseLibre(e: Etat): P { const pris = [...invites.values()].map((i) => monde.position(i)); for (const y of [-e.r + 1, -e.r, -e.r + 2, 0]) for (const x0 of [0, -1, 1, -2, 2, -3, 3]) { const c = p(x0, y); if (Math.abs(x0) <= e.r && dedans(e, c) && !sur(e, c) && !estTrou(e, c) && !pris.some((q) => q && Math.abs(q.x - c.x) + Math.abs(q.y - c.y) < 1.5)) return c; } return p(0, 0); }
 ecrans.scene = {
   parle(v, t, b) {
     if (v === "plana") { void monde.planA(/effac|détrui|Colosse\. /i.test(t) ? "colere" : /\?|!/.test(t) ? "surpris" : /…|agréable|garde l'erreur/.test(t) ? "triste" : "neutre"); monde.suivre(b, () => monde.pointEcran(), true); monde.regarde(monde.ouEcran, 13, .3, 0, 1.6); return; }
