@@ -12,7 +12,7 @@ export async function monter(avance){
  const en=new T.Mesh(new T.BoxGeometry(.2,.27,.008),encrer(O.kraft,1.05));en.visible=false;s.add(en);
  const po=(()=>{const N=46,pp=new Float32Array(N*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pp,3));const c=document.createElement('canvas');c.width=c.height=64;const y=c.getContext('2d'),a=y.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#fff');a.addColorStop(.6,'#fff9');a.addColorStop(1,'#fff0');y.fillStyle=a;y.fillRect(0,0,64,64);const p=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(c),size:.013,color:new T.Color(1,.78,.5),transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending}));p.frustumCulled=false;p.userData={N,pp};return p})();s.add(po);const ha=(i,j)=>{const z=Math.sin(i*91.7+j*47.3)*43758.5453;return z-Math.floor(z)};
  const cibles=(n,a)=>{const h=a.H.getWorldPosition(V());if(qui[n])return qui[n].H.getWorldPosition(V()).add(V(0,.05,.04));if(n=='cam')return c.position.clone();if(n=='roue')return O.oeil.clone();if(n=='lac')return h.add(V(-.5,.02,1.6));if(n=='loin')return h.add(V(1.5,.08,1.3));return h.add(a!=alix?V(-.45,-.42,.9):V(.4,-.42,.9))};
- const c=new T.PerspectiveCamera(25,1,.05,60),im=rendu(r,ciel),etat={alix,sam,cam:c},panos={};let L=LIEUX.lac;
+ const c=new T.PerspectiveCamera(25,1,.05,160),im=rendu(r,ciel),etat={alix,sam,cam:c},panos={};let L=LIEUX.lac;
  // changer de lieu : on ne charge que ce qui sert
  // Chaque chose n'est demandée qu'une fois, même si le menu prépare déjà le lieu où l'on va (etat.preparer).
  const encours={},une=(k,f)=>encours[k]??=f().catch(e=>{delete encours[k];throw e});
