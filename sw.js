@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v388';
+const CACHE_NAME = 'mathenlarge-v390';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -245,6 +245,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/labo-bd/')) return;
   // Face B (dossier face-b/) : ses décors 3D et ses voix sont trop lourds pour ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/face-b/')) return;
+  // L'Archipel effacé : ses modèles 3D et ses musiques sont trop lourds pour ce cache.
+  if (url.origin === self.location.origin && /\/archipel\/(modeles|sons)\//.test(url.pathname)) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.

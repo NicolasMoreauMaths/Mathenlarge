@@ -5,7 +5,7 @@ import type { Monde } from "./monde.ts";
 import { COULEURS } from "./palettes.ts";
 const ENCRE = "#12151f";
 const milieu = (a: P, b: P, t = .5): P => p(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-function fleche(m: Monde, a: P, b: P, c: string, large = .08): void { const L = Math.hypot(b.x - a.x, b.y - a.y); if (!L) return; const u = p((b.x - a.x) / L, (b.y - a.y) / L), n = p(-u.y, u.x), q = p(b.x - u.x * .3, b.y - u.y * .3); m.trace(a, b, c, large); m.trace(b, p(q.x + n.x * .18, q.y + n.y * .18), c, large); m.trace(b, p(q.x - n.x * .18, q.y - n.y * .18), c, large); }
+export function fleche(m: Monde, a: P, b: P, c: string, large = .08): void { const L = Math.hypot(b.x - a.x, b.y - a.y); if (!L) return; const u = p((b.x - a.x) / L, (b.y - a.y) / L), n = p(-u.y, u.x), q = p(b.x - u.x * .3, b.y - u.y * .3); m.trace(a, b, c, large); m.trace(b, p(q.x + n.x * .18, q.y + n.y * .18), c, large); m.trace(b, p(q.x - n.x * .18, q.y - n.y * .18), c, large); }
 /** L'axe de Miro, prolongé jusqu'aux bords du plan. */
 export function axe(m: Monde, e: Etat, c: P, a: keyof typeof AXES, couleur = COULEURS.miro): void {
   const R = e.r + .5; if (a === "v") m.trace(p(c.x, -R), p(c.x, R), couleur, .09); else if (a === "h") m.trace(p(-R, c.y), p(R, c.y), couleur, .09); else { const s = a === "d" ? 1 : -1, l = m.bornes(s, c.y - s * c.x); if (l) m.trace(l[0], l[1], couleur, .09); } }

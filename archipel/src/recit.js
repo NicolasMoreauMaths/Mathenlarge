@@ -1,53 +1,115 @@
-// Les textes de l'histoire. Jamais de mot qui suppose que l'élève est une fille ou un garçon.
-export const INTRO = [
-  ['Philomène', "Ah, te voilà ! C'est toi, la relève du bureau des cartes ? Regarde un peu ce qu'il en reste."],
-  ['Philomène', "Hier encore, il y avait neuf îles. Cette nuit, Aristide, notre cartographe, a tout effacé. Et ce qui n'est plus sur la carte devient du papier."],
-  ['Environ', "Il est parti avec environ douze crayons, environ à minuit !"],
-  ['Philomène', "Lui, c'est Environ. Une mouette serviable. Mais n'écoute jamais ses mesures."],
-  ['Philomène', "Prends mon bateau. Une île bien mesurée revient dans le monde : deux relevés justes, et elle retrouve ses couleurs. Ici, le monde fait exactement ce que tu calcules."]
-];
-export const ACCUEIL = {
-  port: [['Philomène', "On commence chez moi. Mes pontons ont été repliés. Dis-moi leur longueur, je déroule. Pile ce que tu dis, pas un centimètre de plus."]],
-  falaises: [['Firmin', "Bienvenue aux Deux-Falaises ! Ici on vit en haut, et on arrive en bas. Autant dire qu'on aime les échelles."], ['Firmin', "Je les fabrique sur mesure. La dernière fois, il manquait vingt centimètres. Mon frère s'en souvient, l'eau aussi."]],
-  geants: [['Léontine', "Chut, ils posent. Ce sont mes clients : des géants de bois, très chics."], ['Léontine', "Je leur dois un chapeau chacun. Mais je ne vais pas grimper dessus avec un mètre ruban, ce serait vexant. Trouve leur hauteur depuis le sol."]],
-  phare: [['Ferdinand', "Cinquante ans que je garde ce phare. Le vent l'a mis tout de travers."], ['Ferdinand', "On me dit : « à l'œil, c'est droit ». À l'œil, moi, j'ai déjà épousé la mauvaise jumelle. Alors on mesure."]],
-  citernes: [['Rosalba', "Attention où tu marches, tout est vide ! Mes citernes n'ont plus une goutte."], ['Rosalba', "L'eau douce est rare ici. J'en verse juste ce que tu demandes. Trop peu, tu restes au fond. Trop, tu me le gaspilles."]],
-  marees: [['Gildas', "Écluse ! Pardon, l'habitude. Ici, tout est une question de moment."], ['Gildas', "Une porte qui s'ouvre trop tôt se referme trop tôt. Trop tard, et boum. J'ai déjà changé quatorze radeaux."]],
-  balance: [['Théodule', "Chez moi, tout se pèse. Mais l'étiquette de ces caisses s'est effacée avec la carte."], ['Théodule', "La balance, elle, ne ment pas. Tant que tu fais la même chose des deux côtés, elle reste d'accord avec toi."]],
-  feux: [['Ysaure', "Recule un peu. Encore. Voilà."], ['Ysaure', "Mes feux vont exactement où on les envoie. C'est toute la beauté du métier. Et tout le danger."]],
-  dernier: [['Aristide', "Tu n'aurais pas dû venir. Ce phare n'est sur aucune carte. Je l'ai laissé blanc exprès."], ['Aristide', "Une carte vide n'a pas d'erreur. J'en avais assez de me tromper."], ['Environ', "Il s'est trompé environ mille fois !"], ['Aristide', "Le phare est éteint depuis des années. Personne ne me dira comment le mesurer. À toi non plus, je ne dirai rien."]]
+// Tout ce qui se dit et se lit. T : les nombres de l'île (voir maths.js), E : l'état de la partie.
+// Une réplique : [qui, texte, info]. info : la clé d'une information notée dans le carnet.
+import { f } from './maths.js';
+export const GENS = {
+  moi: { nom: 'Toi', voix: 300 }, capitaine: { nom: 'Capitaine Environ', voix: 150 }, rabot: { nom: 'Rabot', voix: 105 }, dentelle: { nom: 'Dentelle', voix: 250 },
+  osselet: { nom: 'Papi Osselet', voix: 190 }, olive: { nom: 'Olive', voix: 330 }, dob: { nom: 'Do Majeur', voix: 220 }, sanssouci: { nom: 'Sans-Souci', voix: 175 }, ernest: { nom: 'Ernest', voix: 620 }, chien: { nom: 'Virgule', voix: 500 }, perle: { nom: 'Perle', voix: 310 }, boulon: { nom: 'Boulon', voix: 170 }, capre: { nom: 'Câpre', voix: 130 }, nacre: { nom: 'Nacre', voix: 270 }
 };
-export const MERCI = {
-  port: [['Philomène', "Mon port a retrouvé ses couleurs ! Va voir les autres, dans l'ordre que tu veux. Tout le monde attend."]],
-  falaises: [['Firmin', "Regarde-moi ça, tout tient ! Mon frère va enfin accepter de sortir."]],
-  geants: [['Léontine', "Quelle allure ils ont. Tu sais, Aristide aussi les mesurait. Il s'excusait chaque fois qu'il se trompait. Même devant les statues."]],
-  phare: [['Ferdinand', "Droit comme un i ! Aristide venait souvent ici le soir. Il regardait vers le nord-est. Il y a un phare, là-bas, dont il ne parlait jamais."]],
-  citernes: [['Rosalba', "Pas une goutte perdue. Tiens, bois un coup, c'est toi qui l'as calculé."]],
-  marees: [['Gildas', "Au bon moment, au bon endroit. Tu me ferais presque ranger mes radeaux de rechange."]],
-  balance: [['Théodule', "Juste. J'aime ce mot. Aristide disait qu'une erreur, ça pèse. Je lui ai répondu que ça se retire des deux côtés."]],
-  feux: [['Ysaure', "Oh, la belle bleue ! De là-haut, on voit une lueur au nord-est. Je croyais qu'il n'y avait rien."]]
+const n = x => `<b>${x}</b>`, m = x => n(f(x) + ' m');
+// ── Le carnet : ce qu'on sait, et de qui on le tient. flou : une estimation du capitaine ──
+export const INFOS = {
+  hCap: { l: 'echelle', q: 'le capitaine', flou: 1, t: () => `La falaise fait ${n('environ 6 m')}.` },
+  h: { l: 'echelle', q: 'Papi Osselet', t: T => `De l'herbe d'en haut jusqu'au sol d'en bas, sa corde fait ${m(T.h)} pile.` },
+  vase: { l: 'echelle', q: 'Rabot', t: () => "Au pied de la falaise, c'est de la vase. Une échelle s'y enfonce : il faut la poser au bord, sur le dur." },
+  angle: { l: 'echelle', q: 'Rabot', t: T => `Ses échelles se posent à ${n(T.a + '°')} du sol. Plus couchées, elles glissent. Plus droites, elles basculent.` },
+  crochets: { l: 'echelle', q: 'Rabot', t: () => "Le bout de l'échelle a deux crochets : ils doivent arriver pile au bord de la falaise." },
+  wCap: { l: 'pont', q: 'le capitaine', flou: 1, t: () => `La rivière fait ${n("une dizaine de mètres")}.` },
+  filin: { l: 'pont', q: 'Dentelle', t: T => `Le filin est bien tendu, du haut du mât jusqu'à l'anneau de l'autre rive. Il mesure ${m(T.c)}.` },
+  bandes: { l: 'pont', q: 'Dentelle', t: () => `Sur le mât, chaque bande de couleur mesure ${n('50 cm')}.` },
+  visee: { l: 'pont', q: 'Dentelle', t: () => "Depuis la ligne blanche, on recule jusqu'à ce que le poteau rouge O cache le palmier A." },
+  taille: { l: 'geant', q: 'Olive', t: () => `Tu mesures ${n('1,60 m')}.` },
+  oeil: { l: 'geant', q: 'Olive', t: () => `Tes yeux sont à ${n('1,50 m')} du sol.` },
+  ombre: { l: 'geant', q: 'Do Majeur', t: () => "L'ombre du géant s'arrête juste avant sa couverture. Ici, toutes les ombres penchent du même côté." },
+  hgCap: { l: 'geant', q: 'le capitaine', flou: 1, t: () => `La statue fait ${n('environ 5 m')}.` },
+  lentille: { l: 'geant', q: 'Do Majeur', t: () => 'La lentille du phare est posée sur le chapeau du géant. Il faut arriver pile à sa hauteur.' },
+  rebord: { l: 'bassin', q: 'Papi Osselet', t: T => `Du pont du radeau jusqu'au rebord de la corniche, il y a ${m(T.r)}.` },
+  pompe: { l: 'bassin', q: 'une plaque', t: T => T.niv == 4 ? 'La pompe de Gustave se règle en litres.' : `La pompe de Gustave verse ${n(f(T.q) + ' L')} par seconde.` },
+  forme: { l: 'bassin', q: 'Papi Osselet', t: T => T.niv == 4 ? 'Le bassin est un pavé droit. Le radeau prend toute la place.' : 'La cuve est un cylindre. Le radeau prend toute la place.' },
+  vCap: { l: 'bassin', q: 'le capitaine', flou: 1, t: T => T.niv == 4 ? `Il faut verser ${n('dans les 50 000 L')}.` : `Il faut pomper ${n('un bon moment')}.` },
+  poids: { l: 'lift', q: 'Olive', t: () => `Avec ton sac, tu pèses ${n('45 kg')}.` },
+  cabine: { l: 'lift', q: 'une plaque', t: T => `La cabine vide pèse ${n(T.cab + ' kg')}.` },
+  contre: { l: 'lift', q: 'une plaque', t: () => 'Le contrepoids doit peser exactement autant que la cabine et la personne dedans.' },
+  balance: { l: 'lift', q: 'tes yeux', t: T => T.niv == 4 ? `La balance est en équilibre. À gauche : ${n(T.ea + ' caisses et ' + T.eb + ' kg')}. À droite : ${n(T.ec + (T.ec > 1 ? ' caisses' : ' caisse') + ' et ' + T.ed + ' kg')}.` : `La balance est en équilibre. À gauche : ${n(T.ea + ' filets')}, avec dans chacun ${n('1 caisse et ' + T.eb + ' kg')}. À droite : ${n(T.ec + (T.ec > 1 ? ' caisses' : ' caisse') + ' et ' + T.ed + ' kg')}.` },
+  pareilles: { l: 'lift', q: 'une plaque', t: () => 'Toutes les caisses ont la même masse.' },
+  poidsLibres: { l: 'lift', q: 'tes yeux', t: () => `À côté du plateau : 6 caisses, et des poids de ${n('5 kg, 2 kg, 2 kg et 1 kg')}.` },
+  vitesse: { l: 'phare', q: "une lettre de l'équipage", t: T => `Leur bateau avance à ${n(f(T.kmh) + ' km/h')}, toujours à la même vitesse.` },
+  huile: { l: 'phare', q: "une lettre de l'équipage", t: () => "Il ne reste d'huile que pour un seul éclair. Il faut allumer quand ils arrivent à la passe, ni avant, ni après." },
+  carte: { l: 'phare', q: 'la carte marine', t: T => T.niv == 4 ? `Du bateau à la passe : ${n(f(T.cm) + ' cm')} sur la carte. 1 cm représente ${n(T.ech + ' m')}.` : `Du phare à la passe : ${n(f(T.cm) + ' cm')} sur la carte. 1 cm représente ${n(T.ech + ' m')}.` },
+  hautPhare: { l: 'phare', q: 'une plaque', t: T => `La lampe est à ${m(T.SH)} au-dessus de la mer.` },
+  aplat: { l: 'phare', q: 'une plaque', t: () => "À 0°, la lampe éclaire droit devant, à l'horizontale. On l'incline vers la mer." }
 };
-export const OUVERTURE = [['Philomène', "Le vent a tourné ! La brume se lève au nord-est. Il y a une dernière île, et une lumière à la fenêtre."], ['Environ', "C'est à environ… Non. Mesure, toi."]];
-export const DERNIER_MOT = [null, [['Aristide', "La bonne hauteur. Et je ne t'ai rien dit. Comment as-tu su quoi mesurer ?"]], [['Aristide', "Le câble tient. J'avais fait ce calcul, il y a vingt ans. Je n'ai jamais osé l'essayer."]]];
-export const FIN = err => [
-  ['Aristide', "La lampe brûle. Vingt ans que je n'avais pas vu la mer d'ici, la nuit."],
-  ['Aristide', "Dis-moi. Toutes ces îles, là-bas, avec leurs couleurs… Combien d'essais ratés, pour en arriver là ?"],
-  ...(err ? [['Environ', `Environ ${Math.max(10, Math.round(err / 10) * 10)} !`], ['Philomène', `${err}, exactement. J'ai tout noté dans le journal de bord.`], ['Aristide', `${err === 1 ? 'Un essai raté' : err + ' essais ratés'}. Et la carte est juste.`]] : [['Philomène', "Aucun. J'ai vérifié deux fois."], ['Aristide', "Aucun ! Alors il te reste la meilleure partie à découvrir : se tromper, et recommencer."]]),
-  ['Aristide', "J'ai effacé la mienne parce qu'elle avait des ratures. Je croyais qu'une bonne carte n'en avait pas."],
-  ['Aristide', "Une rature, c'est un endroit où quelqu'un a vérifié. Tiens. Signe en bas. C'est ta carte, maintenant."]
+export const LIEUX = { echelle: 'La falaise', pont: 'La rivière', geant: 'Le géant', bassin: 'Le bassin', lift: 'Le monte-charge', phare: 'Le phare' };
+// Le journal du capitaine : des pages cachées sur l'île
+export const PAGES = [
+  ['Jour 1', "Aujourd'hui, j'ai compté 100 pas de la plage à la falaise. En vérité, il y en avait 104. Mais 100, c'est plus joli."],
+  ['Jour 12', "J'ai dit à Rabot de couper six planches de deux mètres, à la louche. La table a trois pieds au sol. Le quatrième regarde."],
+  ['Jour 30', "Quelque chose de bizarre. Ce matin, la colline derrière chez moi était toute pâle. On aurait dit un dessin pas fini."],
+  ['Jour 58', "Plus j'arrondis, plus l'île s'efface. Je n'ai rien dit à l'équipage. J'ai répondu : « c'est la brume, environ »."],
+  ['Jour 91', "Je sais bien pourquoi je dis « environ ». Si je donne un vrai nombre et qu'il est faux, tout le monde le voit. Avec « environ », personne ne peut dire que je me suis trompé."],
+  ['Jour 120', "Le bateau de secours est passé hier soir. Le phare était éteint, à cause de moi. Il est reparti. Il faudrait quelqu'un qui ose mesurer."]
 ];
-export const JOURNAL = [
-  ["Premier jour", "On m'a confié la carte de l'archipel. Neuf îles, un crayon, une corde. J'ai promis de ne jamais me tromper. Quelle drôle de promesse."],
-  ["Le pont", "J'ai écrit cinq mètres. Il en fallait cinq mètres vingt. Le frère de Firmin est tombé à l'eau. Il a ri. Pas moi."],
-  ["La mouette", "Une mouette me suit partout et crie des nombres au hasard. Je l'ai appelée Environ. Elle se trompe toute la journée, et elle dort très bien la nuit."],
-  ["La gomme", "J'ai usé ma quatrième gomme. Rosalba dit que ma carte est la plus propre du monde. Elle ne voit pas le papier, dessous, qui devient tout mince."],
-  ["Les questions", "Les enfants du port me demandent : « Comment tu fais pour ne jamais te tromper ? » Je n'ai pas osé répondre. J'ai caché mes brouillons."],
-  ["Le dernier phare", "J'ai trouvé une île au nord-est, avec un phare éteint. Je ne l'ai dite à personne. Et si je la dessinais mal ?"],
-  ["La nuit", "Si je n'écris rien, rien n'est faux. J'ai pris la gomme. J'ai commencé par Port-Juste."],
-  ["Pour la relève", "Si tu lis ceci, c'est que tu navigues sur du papier. Pardon. Garde tes brouillons, toi. Montre-les."]
-];
-// Les bouteilles : placer un nombre sur une corde graduée, sans calcul posé. [nombre écrit, valeur, début, fin]
-export const CORDES = {
-  4: [[['3/4', .75, 0, 1], ['−2,5', -2.5, -5, 5], ['√50', Math.sqrt(50), 0, 10]], [['7/4', 1.75, 0, 3], ['−0,8', -.8, -2, 2], ['25 % de 60', 15, 0, 60]], [['2³', 8, 0, 20], ['5/3', 5 / 3, 0, 3], ['−7 + 4', -3, -10, 10]], [['√20', Math.sqrt(20), 0, 10], ['1/3', 1 / 3, 0, 1], ['10² ÷ 4', 25, 0, 100]], [['−3 × (−2)', 6, -10, 10], ['11/5', 2.2, 0, 4], ['√90', Math.sqrt(90), 0, 12]], [['3 × 10²', 300, 0, 1000], ['−5/2', -2.5, -4, 0], ['2/3 de 90', 60, 0, 100]], [['10⁻¹', .1, 0, 1], ['√2', Math.SQRT2, 0, 3], ['−9 − (−4)', -5, -10, 10]], [['π', Math.PI, 0, 5], ['5²', 25, 0, 40], ['1/2 + 1/4', .75, 0, 2]]],
-  3: [[['√50', Math.sqrt(50), 0, 10], ['−7/4', -1.75, -3, 3], ['15 % de 80', 12, 0, 40]], [['2⁵', 32, 0, 50], ['√3', Math.sqrt(3), 0, 3], ['5/6', 5 / 6, 0, 1]], [['10⁻¹', .1, 0, 1], ['(−3)²', 9, -10, 10], ['cos(60°)', .5, 0, 1]], [['4,2 × 10²', 420, 0, 1000], ['1/2 + 1/3', 5 / 6, 0, 2], ['√90', Math.sqrt(90), 0, 12]], [['−3²', -9, -10, 10], ['f(2) si f(x) = −2x + 5', 1, -5, 5], ['80 baissé de 25 %', 60, 0, 100]], [['5 × 10⁻²', .05, 0, .2], ['√(9 + 16)', 5, 0, 10], ['tan(45°)', 1, 0, 2]], [['2⁻²', .25, 0, 1], ['π²', Math.PI ** 2, 0, 15], ['−5/3', -5 / 3, -3, 0]], [['3/4 de 3/4', .5625, 0, 1], ['√200', Math.sqrt(200), 0, 20], ['1,2 × 1,2', 1.44, 0, 2]]]
+export const CROQUIS = { echelle: 'triangle', pont: 'pont', geant: 'geant', bassin: 'bloc', lift: 'balance', phare: 'phare' };
+
+// ── Ce que disent les habitants ────────────────────────────────────────────
+// Chaque personne : fonction (E, T) → { dit: [répliques], sujets: [[question, [répliques]]] }. E.ok(x) : le problème x est réglé.
+export const PAROLES = {
+  capitaine: (E, T) => E.fin ? { dit: [['capitaine', "Tu sais quoi ? Ce matin, j'ai mesuré ma barbe. Vingt-trois centimètres. Pas « environ ». Vingt-trois."]] } : E.ok('lift') ? { dit: [['capitaine', "Tu es à deux doigts du phare ! Enfin… combien font deux doigts, au juste ?"]] } : {
+    dit: E.vu('capitaine') ? [['capitaine', 'Alors, moussaillon ? Ça avance ? Environ ?']] : [],
+    sujets: [
+      ['La falaise ?', [['capitaine', "Le sentier s'est écroulé. Il faut une échelle ! La falaise fait… bah… environ six mètres.", 'hCap'], ['capitaine', "J'ai déjà fait couper trois échelles à cette mesure. Elles servent de barrière, maintenant."]]],
+      ['La rivière ?', [['capitaine', 'La passerelle est trop courte depuis que je l\'ai réparée. La rivière fait une dizaine de mètres, à vue de nez.', 'wCap'], ['ernest', 'Croaa ! Grand nez, petite passerelle !']]],
+      ...(E.vu('dob') || E.ok('pont') ? [['Ta statue ?', [['capitaine', "Ma statue ! Environ cinq mètres de pure élégance.", 'hgCap'], ...(T.niv == 3 && !E.a('sextant') ? [['capitaine', "Tiens, prends mon sextant. Ça mesure les angles. Moi, je m'en sers pour ouvrir les noix de coco.", '+sextant']] : [])]]] : []),
+      ...(E.ok('echelle') && !E.ok('bassin') ? [['Le bassin, là-haut ?', [['capitaine', T.niv == 4 ? "Le radeau ? On verse dans les cinquante mille litres et ça monte. Ou ça déborde. C'est vivant, l'eau." : "Le radeau ? On pompe un bon moment et ça monte. Ou ça déborde. C'est vivant, l'eau.", 'vCap']]]] : []),
+      ['Pourquoi tout est pâle, là-bas ?', [['capitaine', "Ça ? C'est… la brume. Environ de la brume."], ['ernest', 'Croaa ! Menteur ! Pas mesuré, effacé ! Pas mesuré, effacé !'], ['capitaine', "Ernest, tais-toi. … Bon. L'île s'efface là où plus personne n'a de vraies mesures. Et ici, on n'en a plus beaucoup."]]]
+    ]
+  },
+  rabot: (E, T) => ({
+    dit: E.ok('echelle') ? [['rabot', E.fin ? "J'ai fini la table. Quatre pieds. Au sol. En même temps. J'en ai pleuré." : "Une échelle à la bonne taille… J'avais oublié ce que ça faisait."]] : E.vu('rabot') ? [['rabot', "Alors ? Tu l'as, ta longueur ?"]] : [['rabot', "Moi c'est Rabot. Je coupe le bois. Tu me dis un nombre, je coupe ce nombre. Pas plus, pas moins."], ['rabot', "Le capitaine me dit « environ ». Alors je coupe « environ ». Tu as vu le résultat ?"]],
+    sujets: E.ok('echelle') ? [] : [
+      ['Tes échelles ?', [['rabot', "Deux crochets au bout. Ils doivent attraper le bord de la falaise. Trop court, ils grattent le vide. Trop long, ça dépasse et ça retombe.", 'crochets'], T.niv == 4 ? ['rabot', "Et en bas, c'est de la vase. Une échelle posée dedans, elle coule. Pose-la au bord de la mare, sur le dur.", 'vase'] : ['rabot', `Et mes échelles se posent à ${T.a}° du sol. Plus couchées, elles glissent. Plus droites, elles basculent. J'ai deux bosses qui le prouvent.`, 'angle']]],
+      ['Tu es… un requin ?', [['rabot', "Charpentier-requin. Un ancêtre a mangé un établi."], ['rabot', "Il paraît qu'il a trouvé ça très bon."]]]
+    ]
+  }),
+  osselet: (E, T) => E.ok('bassin') ? { dit: [['osselet', E.fin ? "Trois siècles de vigie, et voilà enfin un bateau. Je l'ai vu en premier, note-le bien." : "Là-haut, sur la corniche, tu verras Sans-Souci. Un peu de patience : c'est quelqu'un qui a perdu la tête."]] } : E.ok('echelle') ? {
+    dit: E.vu('osselet2') ? [['osselet', 'Je suis tombé dans ce bassin onze fois. Je le connais par cœur. Enfin, façon de parler.']] : [['osselet', "Oh, de la visite ! La dernière fois, c'était en 1723."], ['osselet', "Tu veux aller au phare ? D'abord la corniche. Ce radeau y monte quand le bassin se remplit."]],
+    sujets: [
+      ['La hauteur du rebord ?', [['osselet', `Du pont du radeau jusqu'au rebord : ${f(T.r)} mètres. Je l'ai mesurée en tombant. Plusieurs fois.`, 'rebord']]],
+      ['Le bassin ?', [['osselet', T.niv == 4 ? "Un beau pavé droit, avec un radeau qui prend toute la place. La longueur et la largeur ? Tu as une corde, non ?" : "Un beau cylindre, avec un radeau qui prend toute la place. Sa taille ? Tu as une corde, non ?", 'forme']]],
+      ['Qui actionne la pompe ?', [['osselet', "Gustave. Il vit dans la réserve d'eau. Il est timide, mais très précis."]]]
+    ]
+  } : { dit: [['osselet', "Ohé, en bas ! C'est moi, là-haut ! Papi Osselet, vigie !"], ['osselet', `Ma corde pend jusqu'à terre. De l'herbe jusqu'au sol, elle fait ${f(T.h)} mètres pile. J'ai eu trois cents ans pour vérifier.`, 'h'], ['osselet', "Ne grimpe pas dessus, elle tient avec de la salive. Et je n'ai plus de salive."]] },
+  dentelle: (E, T) => ({
+    dit: E.ok('pont') ? [['dentelle', "Une passerelle qui touche les deux bords. C'est tellement chic."]] : E.vu('dentelle') ? [['dentelle', 'Alors, cette rivière ? Elle est large comment, en vrai ?']] : [['dentelle', 'Bonjour ! Dentelle. Je garde la passerelle.'], ['dentelle', "Enfin, le bout de passerelle. Le capitaine l'a coupée « à une dizaine de mètres ». Do attend de l'autre côté depuis. On entend son luth. Tout le temps."]],
+    sujets: E.ok('pont') ? [] : [
+      ...(T.niv == 4 ? [
+        ['Ce câble, là-haut ?', [['dentelle', `Mon filin ! Tendu du haut du mât jusqu'à l'anneau, sur l'autre rive. Il fait ${f(T.c)} mètres, c'est écrit sur la bobine.`, 'filin']]],
+        ['Et le mât ?', [['dentelle', "Tu vois les bandes de couleur ? Chacune mesure cinquante centimètres. Je les ai peintes au ruban, tu penses bien.", 'bandes']]]
+      ] : [
+        ['Personne ne l\'a mesurée ?', [['dentelle', "Mon grand-père, si. Sans se mouiller ! Il se mettait sur la ligne blanche, là-bas, et il reculait jusqu'à ce que le poteau rouge cache le palmier d'en face.", 'visee'], ['dentelle', "Alors il plantait un piquet, il sortait sa corde, et il faisait des petits calculs en sifflotant."]]]
+      ]),
+      ['La passerelle ?', [['dentelle', "Tourne la manivelle, elle se déplie. Puis elle s'abat sur l'autre rive. Trop courte, elle plonge. Trop longue, elle cogne la marche de pierre d'en face et elle revient. Fort."]]],
+      ['Pourquoi « Dentelle » ?', [['dentelle', "J'ai trois cents dents et j'adore les napperons."]]]
+    ]
+  }),
+  olive: (E, T) => ({
+    dit: E.vu('olive') ? [['olive', E.fin ? 'Ce soir, soupe de fête ! Avec 12 carottes. Douze ! Je les ai comptées !' : 'Encore toi ! Tu as mangé, au moins ?']] : [['olive', "Moi c'est Olive, la cuisine ! Ma recette dit « environ une cuillère de sel ». J'ai salé la soupe avec une pelle."], ['olive', "Viens par là, que je te mesure. Je mesure tous les gens que je nourris."]],
+    sujets: [
+      [E.vu('taille') ? 'Tu peux me remesurer ?' : 'Me mesurer ?', [['olive', T.niv == 4 ? 'Debout contre la porte… Un mètre soixante, tout pile !' : "Debout contre la porte… Un mètre soixante. Et tes yeux sont à un mètre cinquante du sol.", T.niv == 4 ? 'taille' : 'oeil'], ['olive', "Et sur la balance à jambons : quarante-cinq kilos, avec ton sac.", 'poids']]],
+      ['Le capitaine ?', [['olive', "Il arrondit tout. Mon anniversaire, il me le souhaite « vers le printemps »."], ['olive', "Il a caché des pages de son journal un peu partout sur l'île. Virgule, le chien, les sent de loin."]]]
+    ]
+  }),
+  dob: (E, T) => ({
+    dit: E.a('lentille') ? [['dob', "Tu l'as décoiffé ! J'en ferai une chanson. En la mineur."]] : E.vu('dob') ? [['dob', 'Je cherche une rime à « géant ». Pour le moment, j\'ai « flan ».']] : [['dob', "Quelqu'un ! Enfin ! Ça fait des semaines que je chante pour une statue. Elle applaudit très mal."], ['dob', "Tu vois ce qui brille, sur son chapeau ? C'est la lentille du phare. Le capitaine l'a posée là pour « faire plus grand ».", 'lentille']],
+    sujets: E.a('lentille') ? [] : [
+      T.niv == 4 ? ['Tu fais la sieste ici ?', [['dob', "Juste au bout de l'ombre du géant. À cette heure-ci, elle s'arrête pile au bord de ma couverture.", 'ombre'], ['dob', "La mienne est toute petite. Pourtant c'est le même soleil. J'en ai fait un couplet."]]] : ['Comment on mesure ça ?', [['dob', "Le capitaine vise les étoiles avec un drôle d'instrument, le sextant. Il doit traîner dans ses affaires, au village."]]],
+      ['Et l\'élévateur ?', [['dob', "Il monte à la hauteur que tu lui donnes. Trop bas, tu ne touches que son nez. Trop haut, tu rates le chapeau en descendant. J'ai essayé. J'ai aussi essayé avec une échelle, un arbre, et ma dignité."]]]
+    ]
+  }),
+  perle: () => ({ dit: [['perle', ["Depuis mon radeau, j'ai vu l'île reprendre des couleurs. Il fallait que je voie ça de près.", "Ici, on m'a dit « rendez-vous à 14 h 10 ». Pas « vers 14 h ». J'ai failli pleurer.", 'Tu as essayé le trampoline ? Je monte à trois mètres. Trois mètres vingt, pardon.'][Math.floor(Math.random() * 3)]]] }),
+  boulon: () => ({ dit: [['boulon', ['Je répare tout ce qui grince. Sauf mes genoux.', "La passerelle ? Au centimètre près. J'ai vérifié trois fois, par plaisir.", 'Quand il reste une vis à la fin, je dors mal.'][Math.floor(Math.random() * 3)]]] }),
+  capre: () => ({ dit: [['capre', ['Je compte les grains de sable. Ne me parle pas, je vais perdre le… Trop tard.', 'Oui, je suis un requin vert. Non, je ne suis pas malade.', "La plage est à tout le monde. Mais ce coquillage-là, c'est mon préféré."][Math.floor(Math.random() * 3)]]] }),
+  nacre: () => ({ dit: [['nacre', ["D'ici, on voit toute l'île. Elle était si pâle, avant.", 'Les alpagas courent plus vite quand on leur chante quelque chose. Enfin, je crois.', 'Le moulin fait quatorze tours par minute. Je les ai comptés en mangeant ma tartine.'][Math.floor(Math.random() * 3)]]] }),
+  sanssouci: (E, T) => E.a('tete') ? { dit: [['sanssouci', E.fin ? 'Je garde la tête sur les épaules, maintenant. C\'est reposant.' : "Une tête ! Ma tête ! Je vous vois ! Je vous parle ! Oh, comme le ciel est haut."], ['sanssouci', "Pour le monte-charge : charge le plateau d'en face, puis tire le levier. S'il pèse autant que toi et la cabine, tu montes tout en douceur."], ['sanssouci', "S'il pèse plus… c'est comme ça que j'ai perdu la tête."]] } : { muet: true, dit: [['sanssouci', "(Le squelette montre l'endroit où devrait être sa tête, puis hausse les épaules.)"], ['sanssouci', "(Il montre le plateau et la cabine, et met ses deux mains exactement à la même hauteur.)"]] }
 };
+export const INTRO = [['capitaine', "Terre ! … Enfin, la terre, c'est nous. Bienvenue sur mon île, moussaillon !"], ['capitaine', "Je suis le capitaine Environ. On s'est échoués ici il y a… bah… quelques années. Une vingtaine. Ou deux."], ['ernest', 'Croaa ! Onze ! Onze ans !'], ['capitaine', "Un bateau de secours passe chaque nuit au large. Mais le phare est éteint, là-haut, et plus personne n'arrive à y monter."], ['capitaine', "J'ai tout réparé moi-même, à vue de nez. Et rien ne tient ! Va comprendre."], ['capitaine', "Tu as l'air de quelqu'un de précis. Tiens, prends cette corde. Moi, je n'ai jamais compris à quoi servaient les petits traits.", '+corde']];
+export const FINALE = [['osselet', 'BATEAU ! BATEAU ! Je le vois ! Je le vois sans les yeux !'], ['rabot', 'Ils ont vu la lumière. Pile au bon endroit.'], ['capitaine', "Tu as fait tout ça avec une corde ?"], ['moi', 'Avec une corde, et quelques calculs.'], ['ernest', E => `Croaa ! Et ${E.nbErr} ${E.nbErr > 1 ? 'erreurs' : 'erreur'} ! J'ai compté !`], ['capitaine', E => E.nbErr ? `${E.nbErr} ${E.nbErr > 1 ? 'erreurs' : 'erreur'}. Et tu as recommencé. À chaque fois.` : 'Aucune erreur. Et moi qui n\'osais même pas essayer.'], ['capitaine', "Moi, je disais « environ » pour ne jamais avoir tort. Et à force, j'ai effacé mon île."], ['capitaine', "Demain, je mesure tout. Et si je me trompe… eh bien, je mesurerai encore."]];
