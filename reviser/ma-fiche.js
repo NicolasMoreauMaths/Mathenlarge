@@ -3,17 +3,16 @@
    Trois touches au plus : la classe, le chapitre, la façon de faire.
      #/                      choix de la classe et du chapitre
      #/<leçon.html>          choix de la façon
-     #/<leçon.html>/stylo    l'écran dicte, l'élève écrit sur sa feuille
-     #/<leçon.html>/papier   une page A4 à imprimer, à compléter au stylo
+     #/<leçon.html>/stylo    un exemple à la fois : l'élève cherche, puis la correction arrive étape par étape
+     #/<leçon.html>/papier   les mêmes exemples sur une page A4 à imprimer (recto verso au plus)
+   On ne recopie jamais la leçon : 3 à 5 exemples à faire (reviser/exemples/) la couvrent.
    Le bouton Retour du téléphone fonctionne : chaque écran a son adresse.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var F = window.MelFiche, S = window.MelSuivi, L = window.MelLecon, racine = document.getElementById('simple');
   if (!racine || !document.body.classList.contains('simple')) return;
-  var ecran = document.getElementById('ecran'), COULEUR = { definition: 'var(--bleu)', propriete: 'var(--vert)', methode: 'var(--violet)', piege: 'var(--rouge)' };
-  var NOMS = { definition: 'Définition', propriete: 'Propriété', methode: 'Méthode', piege: 'Attention' };
-  var e = L.echapper;
+  var ecran = document.getElementById('ecran'), e = L.echapper;
 
   function nomClasse(n) { return window.niveaux[n].label.split(/\s+[—–]\s+/)[0]; }
   function classe() { var c = null; try { c = sessionStorage.getItem('mathenlarge_classe') || localStorage.getItem('mel-fiches-niveau'); } catch (x) {} return window.niveaux[c] && F.chapitres(c).length ? c : null; }
@@ -22,19 +21,14 @@
       if (m.firstChild) return;
       try { window.katex.render(m.getAttribute('data-tex'), m, { throwOnError: false, strict: false, trust: false }); } catch (x) { m.textContent = m.getAttribute('data-tex'); }
     });
-    return Promise.all(Array.prototype.map.call(z.querySelectorAll('img.fig:not([src])'), function (i) {
-      return L.figure(i.getAttribute('data-fig')).then(function (d) { i.src = d.src; i.alt = 'Figure de la leçon'; if (d.l) i.style.width = Math.min(d.l, 380) + 'px'; return i.decode && i.decode().catch(function () {}); }).catch(function () { i.remove(); });
-    }));
   }
   function poser(html, nav) { document.getElementById('barre').hidden = !nav; ecran.innerHTML = html; scrollTo(0, 0); return ecran; }
   function titreDe(l) { return l.chap; }
-  function intitule(b) { return !b.theme ? NOMS[b.sorte] : b.theme.indexOf(NOMS[b.sorte]) === 0 ? b.theme : NOMS[b.sorte] + ' : ' + b.theme; }
-  function titreBloc(b) { return b.sujet || b.theme || (b.mot ? b.mot.charAt(0).toUpperCase() + b.mot.slice(1) : NOMS[b.sorte]); }
 
   /* ═════ 1. Classe et chapitre ═════ */
   function choisir(c) {
     c = c || classe();
-    var z = poser('<h1>Ta fiche, sur du papier</h1><p class="chapo">Une feuille, un stylo : c\'est comme ça qu\'on retient. Le site choisit l\'essentiel de la leçon, et toi tu l\'écris.</p>' +
+    var z = poser('<h1>Ta fiche, sur du papier</h1><p class="chapo">Ici, on ne recopie pas la leçon. Tu fais quelques exemples qui la couvrent toute, et tu notes tes astuces à côté.</p>' +
       '<div class="classes" role="group" aria-label="Ta classe"></div><div id="lesChaps"></div><p class="discret" id="versEditeur"></p>', true);
     Object.keys(window.niveaux).forEach(function (n) {
       if (!F.chapitres(n).length) return;
@@ -59,223 +53,146 @@
   /* ═════ 2. La façon ═════ */
   function facon(l) {
     poser('<a class="menu-lien" href="#/">← Changer de chapitre</a><h1>' + e(titreDe(l)) + '</h1><p class="chapo">Comment veux-tu faire ta fiche ?</p><div class="facons">' +
-      '<a href="#/' + l.url + '/stylo"><img src="reviser/facon-stylo.webp" width="800" height="500" alt=""><div><strong>Avec mon stylo</strong><span>Prends une feuille. L\'écran te dit quoi écrire, un morceau à la fois.</span></div></a>' +
-      '<a href="#/' + l.url + '/papier"><img src="reviser/facon-papier.webp" width="800" height="500" alt=""><div><strong>À imprimer et compléter</strong><span>Une page déjà prête : il manque les mots et les formules importants. La correction est à part.</span></div></a></div>' +
+      '<a href="#/' + l.url + '/stylo"><img src="reviser/facon-stylo.webp" width="800" height="500" alt=""><div><strong>Avec mon stylo</strong><span>Prends une feuille. L\'écran te donne un exemple, tu cherches, puis tu découvres la correction étape par étape.</span></div></a>' +
+      '<a href="#/' + l.url + '/papier"><img src="reviser/facon-papier.webp" width="800" height="500" alt=""><div><strong>À imprimer</strong><span>Les mêmes exemples sur une page, avec la place pour les faire. La correction est à part.</span></div></a></div>' +
       '<p class="discret"><a href="' + l.url + '">Relire la leçon d\'abord</a></p>', true);
   }
 
   /* ═════ 3. Au stylo ═════ */
   var CRAYON = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 29l2-8L23 5l6 6-16 16z" fill="#ffd34d" stroke="#4b3620" stroke-width="2" stroke-linejoin="round"/><path d="M5 29l2-8 6 6z" fill="#f6e3c3" stroke="#4b3620" stroke-width="2" stroke-linejoin="round"/><path d="M20 8l6 6" stroke="#4b3620" stroke-width="2"/></svg>';
-  function choix(blocs, n) {      // les n plus utiles, dans l'ordre de la leçon ; un seul piège
-    var nOui = blocs.filter(function (b) { return b.oui; }).length;             // les encadrés choisis pour cette leçon passent tous
-    n = Math.max(n, nOui + (blocs.some(function (b) { return b.sorte === 'piege' && !b.oui; }) && !blocs.some(function (b) { return b.sorte === 'piege' && b.oui; }) ? 1 : 0));
-    var piege = 0, pris = blocs.slice().sort(function (a, b) { return b.poids - a.poids || a.rang - b.rang; }).filter(function (b) { return b.sorte !== 'piege' || !piege++; }).slice(0, n);
-    var p = blocs.filter(function (b) { return b.sorte === 'piege'; })[0];
-    if (p && pris.indexOf(p) < 0 && pris.length === n) pris[n - 1] = p;
-    var m = blocs.filter(function (b) { return b.sorte === 'methode'; }).sort(function (a, b) { return b.poids - a.poids; })[0];
-    if (m && nOui < n - 1 && !pris.some(function (b) { return b.sorte === 'methode'; }) && pris.length > 2) pris[pris[n - 1] === p ? n - 2 : pris.length - 1] = m;
-    return pris.sort(function (a, b) { return a.rang - b.rang; });
-  }
-
-  // « Prends tes stylos rouge et vert » : seulement quand la leçon elle-même est en couleurs
-  function couleurs(html) {
-    var noms = { 'c0322b': 'rouge', 'dc2626': 'rouge', 'b91c1c': 'rouge', 'c0392b': 'rouge', 'e11d48': 'rouge', '1b7a40': 'vert', '16a34a': 'vert', '15803d': 'vert', '1a5f9e': 'bleu', '2563eb': 'bleu', '1d4ed8': 'bleu', 'b4560b': 'orange', 'ea580c': 'orange', '6b3fa0': 'violet' }, vus = [];
-    html.replace(/data-c="(rouge|bleu|vert|violet|orange)"|textcolor\{#?(\w+)\}/g, function (t, a, b) { var c = a || noms[b.toLowerCase()] || { red: 'rouge', blue: 'bleu', green: 'vert', orange: 'orange', purple: 'violet' }[b]; if (c && vus.indexOf(c) < 0) vus.push(c); return t; });
-    return vus.length ? ' Garde les couleurs de la leçon : ' + (vus.length > 1 ? vus.slice(0, -1).join(', ') + ' et ' : '') + vus[vus.length - 1] + '.' : '';
-  }
-  function stylo(l, lu, verso) {
-    var liste = choix(verso || lu.blocs, 6), reste = (verso || lu.blocs).filter(function (b) { return liste.indexOf(b) < 0; });
-    var etapes = [], pieges = liste.filter(function (b) { return b.sorte === 'piege'; });
-    if (!verso) etapes.push({ t: 'titre' });
-    liste.forEach(function (b) { if (b.sorte !== 'piege') etapes.push({ t: 'bloc', b: b }); });
-    if (!verso) etapes.push({ t: 'exemple' });
-    pieges.forEach(function (b) { etapes.push({ t: 'bloc', b: b }); });
-    var i = 0, vu = false;
+  function stylo(l, liste) {
+    var i = -1, k = 0;                                   // i : l'exemple (-1 = le titre), k : les étapes déjà montrées
     poser('<a class="menu-lien" href="#/' + l.url + '">← ' + e(titreDe(l)) + '</a><div class="dictee"><div><div class="avance" role="progressbar" aria-label="Avancement de la fiche"></div><div class="carte-etape" id="etape" tabindex="-1"></div><div class="gros" id="bas"></div></div><aside class="modele" aria-hidden="true"><p>Ta feuille</p><div class="mini"></div></aside></div>');
     var zone = ecran.querySelector('#etape'), bas = ecran.querySelector('#bas'), mini = ecran.querySelector('.mini');
 
     function consigne(t) { return '<p class="consigne">' + CRAYON + '<span>' + t + '</span></p>'; }
+    function dire(t) { zone.querySelector('.consigne span').textContent = t; }
     function bouton(t, f, clair) { var b = document.createElement('button'); b.type = 'button'; b.className = clair ? 'lien' : 'btn'; b.textContent = t; b.onclick = f; bas.appendChild(b); return b; }
-    function suite() { i++; vu = false; if (i >= etapes.length) return fini(); montrer(); }
-    function dicte(b, html, cl) { return '<div class="dicte ' + (cl || '') + '" style="--c:' + COULEUR[b.sorte] + '">' + (cl !== 'mot' ? '<h3>' + e(b.sujet || intitule(b)) + '</h3>' : '') + html + '</div>'; }
-    function traits(b) { var n = Math.max(1, Math.min(4, Math.round((b.long || 120) / 75))), h = ''; for (var k = 0; k < n; k++) h += '<u style="width:' + (k === n - 1 ? 55 : 96 - 7 * (k % 2)) + '%"></u>'; return h; }
-    function feuille() {
-      var h = '<b>' + e(titreDe(l)) + (verso ? ' (verso)' : '') + '</b>';
-      etapes.slice(0, i + (vu ? 1 : 0)).forEach(function (x) {
-        if (x.t === 'bloc') h += '<div class="' + (x.b.sorte === 'piege' ? 'cadre' : '') + '" style="--c:' + COULEUR[x.b.sorte] + '"><em>' + e(titreBloc(x.b)) + '</em>' + traits(x.b) + '</div>';
-        if (x.t === 'exemple') h += '<div style="--c:#8a5a12"><em>Exemple</em>' + traits({ long: 220 }) + '</div>';
-      });
-      mini.innerHTML = i || vu || verso ? h : '';
-      var trop = mini.scrollHeight > 424; mini.style.zoom = ''; if (trop) mini.querySelectorAll('div u:nth-of-type(n+2)').forEach(function (u) { u.remove(); });
+    function traits(n) { var h = ''; for (var m = 0; m < n; m++) h += '<u style="width:' + (m === n - 1 ? 55 : 96 - 7 * (m % 2)) + '%"></u>'; return h; }
+    function feuille(note) {
+      mini.innerHTML = i < 0 ? '' : '<b>' + e(titreDe(l)) + '</b>' + liste.slice(0, i + 1).map(function (x, m) {
+        var fait = m < i || k > 0, n = Math.max(1, Math.min(3, Math.round(x.n / 3)));
+        return fait ? '<div><em>' + x.titre.replace(/<[^>]*>/g, '') + '</em>' + traits(n) + (m < i || note ? '<s></s>' : '') + '</div>' : '';
+      }).join('');
+      if (mini.scrollHeight > 424) mini.querySelectorAll('div u:nth-of-type(n+3)').forEach(function (u) { u.remove(); });
     }
-    function reveler() { zone.querySelectorAll('.trou,.mf.cache').forEach(function (t) { t.classList.add('plein'); }); }
+    function avancer() {
+      var av = ecran.querySelector('.avance'), nb = liste.length;
+      av.innerHTML = liste.map(function (y, m) { return '<i class="' + (m < i ? 'ok' : m === i ? 'ici' : '') + '"></i>'; }).join('');
+      av.setAttribute('aria-valuemin', 0); av.setAttribute('aria-valuemax', nb); av.setAttribute('aria-valuenow', Math.max(0, i));
+    }
+    function voir() { var r = bas.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 20, behavior: 'smooth' }); }
 
-    function montrer() {
-      var x = etapes[i], b = x.b, nb = etapes.length;
-      var av = ecran.querySelector('.avance'); av.innerHTML = etapes.map(function (y, k) { return '<i class="' + (k < i ? 'ok' : k === i ? 'ici' : '') + '"></i>'; }).join('');
-      av.setAttribute('aria-valuemin', 0); av.setAttribute('aria-valuemax', nb); av.setAttribute('aria-valuenow', i + 1);
-      bas.textContent = ''; feuille();
-      if (x.t === 'titre') {
-        zone.innerHTML = consigne('Prends une feuille. Écris le titre en haut, au milieu, et souligne-le en rouge.') + '<div class="dicte titre"><span>' + e(titreDe(l)) + '</span></div>';
-        bouton('C\'est écrit', suite);
-      } else if (x.t === 'exemple') {
-        if (lu.exemple && lu.exemple.etapes) guide(lu.exemple);
-        else if (lu.exemple) {
-          zone.innerHTML = consigne('Refais cet exemple de la leçon sur ta feuille, sans regarder la correction.') + '<div class="dicte" style="--c:#8a5a12">' + lu.exemple.html + '</div><div class="dicte" id="cor" style="--c:var(--vert);margin-top:.9rem" hidden>' + lu.exemple.rep + '</div>';
-          bouton('J\'ai fini, voir la correction', function () { zone.querySelector('#cor').hidden = false; zone.querySelector('.consigne span').textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; bouton('C\'est corrigé', suite); });
-        } else {
-          zone.innerHTML = consigne('Écris un exemple à toi : reprends un exemple de la leçon et change les nombres.') + '<div class="dicte" style="--c:#8a5a12"><p>Un exemple qu\'on a inventé se retient mieux qu\'un exemple recopié. Si tu n\'as pas d\'idée, ouvre la leçon, choisis un exemple, referme-la et refais-le de tête.</p></div>';
-          bouton('C\'est écrit', suite);
-          var a = document.createElement('a'); a.className = 'btn clair'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ouvrir la leçon'; bas.appendChild(a);
-        }
-      } else if (b.sorte === 'piege') {
-        zone.innerHTML = consigne('Trace un cadre rouge. Écris le piège dedans, avec tes mots.') + dicte(b, b.html);
-        bouton('C\'est écrit', suite);
-      } else if (b.mot) {
-        zone.innerHTML = consigne('Sans regarder la leçon, écris avec tes mots ce que ça veut dire :') + dicte(b, e(b.mot.charAt(0).toUpperCase() + b.mot.slice(1)), 'mot');
-        bouton('J\'ai écrit, je vérifie', function () { verifier(b, 'Compare avec la leçon. Complète ta feuille en vert s\'il manque quelque chose.', b.html); });
-      } else if (b.trous || b.formules) {
-        zone.innerHTML = consigne((b.sorte === 'methode' ? 'Écris la méthode. ' + (b.trous ? 'Trouve les mots qui manquent.' : 'Trouve la formule qui manque.') : b.formules && !b.trous ? 'Recopie, et écris toi-même la formule qui manque.' : 'Recopie, et trouve toi-même ce qui manque.') + couleurs(b.trou)) + dicte(b, b.trou);
-        pasAPas(function () { bouton('J\'ai écrit, je vérifie', function () { vu = true; reveler(); feuille(); zone.querySelector('.consigne span').textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; bouton('C\'est bon, la suite', suite); }); });
-      } else if (b.sorte === 'methode' || b.long > 260) {
-        zone.innerHTML = consigne((b.sorte === 'methode' ? 'Écris la méthode. Tu peux raccourcir les phrases.' : 'Recopie. Tu peux raccourcir les phrases.') + couleurs(b.html)) + dicte(b, b.html);
-        pasAPas(function () { bouton('C\'est écrit', suite); });
+    function titre() {
+      avancer(); feuille();
+      zone.innerHTML = consigne('Prends une feuille. Écris le titre en haut, et garde une marge à droite pour tes notes.') + '<div class="dicte titre"><span>' + e(titreDe(l)) + '</span></div>';
+      bouton('C\'est prêt', suite);
+    }
+    function suite() {
+      i++; k = 0; bas.textContent = '';
+      if (i >= liste.length) return fini();
+      avancer(); feuille();
+      var x = liste[i];
+      zone.innerHTML = consigne('Écris l\'exemple en court, puis cherche sur ta feuille.') +
+        '<div class="dicte exemple"><h3>' + (i + 1) + '. ' + x.titre + '</h3>' + x.enonce + '</div><div class="dicte correction" hidden></div>';
+      bouton('J\'ai cherché, je vérifie', function () { montrer(1); });
+      bas.insertAdjacentHTML('beforeend', '<a class="lien" href="' + l.url + '" target="_blank" rel="noopener">Revoir la leçon</a>');
+      formules(zone); zone.focus({ preventScroll: true }); scrollTo(0, 0);
+    }
+    // La correction arrive étape par étape : bloqué au début, l'élève peut reprendre la suite seul
+    function montrer(combien) {
+      var x = liste[i], cor = zone.querySelector('.correction'); cor.hidden = false; bas.textContent = '';
+      while (combien-- > 0 && k < x.etapes.length) { var d = document.createElement('div'); d.className = 'pas'; d.innerHTML = x.etapes[k++]; cor.appendChild(d); formules(d); }
+      if (k < x.etapes.length) {
+        dire('Compare et corrige en vert. Tu étais bloqué ? Continue seul à partir d\'ici.');
+        bouton('Étape suivante', function () { montrer(1); });
+        bouton('Tout voir', function () { montrer(99); }, true);
       } else {
-        zone.innerHTML = consigne('Lis deux fois. Ensuite, cache le texte et écris-le de mémoire.' + couleurs(b.html)) + dicte(b, b.html);
-        bouton('Je cache et j\'écris', function () {
-          var d = zone.querySelector('.dicte'); d.className = 'dicte voile'; d.innerHTML = '<span>' + e(titreBloc(b)) + '</span>';
-          zone.querySelector('.consigne span').textContent = 'Écris ce que tu as retenu, avec tes mots.'; bas.textContent = '';
-          bouton('J\'ai écrit, je vérifie', function () { verifier(b, 'Compare. Complète ta feuille en vert s\'il manque quelque chose.', b.html); });
-        });
+        dire('Compare et corrige en vert.');
+        zone.insertAdjacentHTML('beforeend', (x.formule ? '<div class="formule"><strong>La seule formule à garder. Encadre-la sur ta feuille :</strong>' + x.formule + '</div>' : '') +
+          '<div class="note"><strong>Note à moi-même</strong><p>' + x.question + '</p><small>Réponds dans la marge, en quelques mots à toi.</small></div>');
+        formules(zone);
+        bouton(i < liste.length - 1 ? 'C\'est noté, exemple suivant' : 'C\'est noté, j\'ai fini', suite);
       }
-      if (x.t === 'bloc' && !bas.querySelector('.lien')) bouton('Passer', suite, true);
-      formules(zone); zone.focus({ preventScroll: true }); if (i) scrollTo(0, 0);
+      feuille(k >= x.etapes.length); voir();
     }
-    // Un exemple de la leçon avec d'autres nombres : une étape, l'élève écrit, il vérifie, puis la suivante
-    function guide(ex) {
-      var k = 0, n = ex.etapes.length;
-      zone.innerHTML = consigne('À toi : le même exemple que dans la leçon, avec d\'autres nombres. Écris d\'abord l\'énoncé.') + '<div class="dicte" style="--c:#8a5a12">' + ex.html + '</div><div class="dicte" id="cor" style="--c:var(--vert);margin-top:.9rem" hidden></div>';
-      var c = zone.querySelector('.consigne span'), cor = zone.querySelector('#cor');
-      function dire() {
-        bas.textContent = ''; c.innerHTML = (n > 1 ? 'Étape ' + (k + 1) + ' sur ' + n + '. ' : '') + ex.etapes[k][0]; formules(c);
-        bouton('J\'ai écrit, je vérifie', function () {
-          var d = document.createElement('div'); d.innerHTML = ex.etapes[k][1]; cor.hidden = false; cor.appendChild(d); formules(d);
-          c.textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; k++;
-          bouton(k < n ? 'Étape suivante' : 'C\'est corrigé', k < n ? dire : suite);
-          var r = bas.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy(0, r.bottom - innerHeight + 20);
-        });
-      }
-      bouton('C\'est écrit', dire);
-    }
-    // La méthode se dicte étape par étape : la suivante n'apparaît que quand la précédente est écrite
-    function pasAPas(fin) {
-      var lis = zone.querySelectorAll('.dicte ol > li'), k = 1, n = lis.length;
-      if (n < 3 || zone.querySelectorAll('.dicte ol').length > 1) return fin();
-      lis.forEach(function (x, m) { x.hidden = m > 0; });
-      function dire() {
-        bas.textContent = '';
-        if (k >= n) return fin();
-        bouton('C\'est écrit, étape ' + (k + 1), function () { lis[k++].hidden = false; dire(); });
-        bouton('Passer', suite, true);
-      }
-      dire();
-    }
-    function verifier(b, t, html) { vu = true; zone.innerHTML = consigne(t) + dicte(b, html); feuille(); bas.textContent = ''; bouton('C\'est bon, la suite', suite); formules(zone); }
     function fini() {
       S.ficheFaite(l.url); if (window.MelReviser) window.MelReviser.maj();
-      i = etapes.length; feuille(); ecran.querySelector('.avance').innerHTML = etapes.map(function () { return '<i class="ok"></i>'; }).join('');
-      ecran.querySelector('.modele').classList.add('fin');
-      zone.innerHTML = '<h1>Ta fiche est faite.</h1><p>C\'est ton écriture, tes mots : elle te servira bien plus qu\'une fiche toute prête.</p><ul class="conseils"><li><strong>Maintenant</strong> : retourne-la, et dis à voix haute ce qu\'il y a dessus.</li><li><strong>Demain</strong> : redis-la sans la regarder. Le bureau te le rappellera.</li><li><strong>La veille du contrôle</strong> : refais l\'exemple sur un brouillon.</li></ul>';
-      bas.innerHTML = '<a class="btn" href="reviser.html">Retour au bureau</a>';
-      if (reste.length > 1) { var b = document.createElement('button'); b.className = 'btn clair'; b.type = 'button'; b.textContent = 'Continuer au verso (' + reste.length + ' points)'; b.onclick = function () { stylo(l, lu, reste); }; bas.appendChild(b); }
+      i = liste.length; avancer(); feuille(); ecran.querySelector('.modele').classList.add('fin');
+      zone.innerHTML = '<h1>Ta fiche est faite.</h1><p>Tes exemples couvrent toute la leçon, avec tes mots à côté.</p><ul class="conseils"><li><strong>Demain</strong> : cache tes réponses et refais un exemple de tête. Le bureau te le rappellera.</li><li><strong>La veille du contrôle</strong> : refais ceux où tu as écrit en vert.</li></ul>';
+      bas.innerHTML = '<a class="btn" href="reviser.html">Retour au bureau</a><a class="lien" href="' + l.url + '">Revoir la leçon</a>'; scrollTo(0, 0);
     }
-    montrer();
+    titre();
   }
 
   /* ═════ 4. À imprimer ═════ */
-  function boite(b, cor) {
-    var t = b.sujet || intitule(b), h;
-    if (b.trous || b.formules) h = b.trou;
-    else if (b.mot || b.long < 170) { var n = Math.max(2, Math.min(5, Math.ceil(b.long / 38))); h = b.mot ? '<p>Avec tes mots, ' + e(b.mot) + ' :</p>' : ''; h = cor && b.mot ? '<div class="rep">' + b.html + '</div>' : b.mot ? h + '<div class="lignes" style="--n:' + n + '"></div>' : b.html; }
-    else h = b.html;
-    return '<section class="boite ' + b.sorte + '" style="--c:' + COULEUR[b.sorte] + '"><h3>' + e(t) + '</h3>' + h + '</section>';
+  // De vrais traits (pas une image de fond) : ils sortent bien sur toutes les imprimantes
+  function trame(pas, coul, ep, debout) {
+    var d = ''; for (var y = pas; y < 290; y += pas) d += 'M0 ' + y + 'H200' + (debout && y < 200 ? 'M' + y + ' 0V290' : '');
+    return '<svg aria-hidden="true" width="200mm" height="290mm" viewBox="0 0 200 290"><path d="' + d + '" stroke="' + coul + '" stroke-width="' + ep + '" fill="none"/></svg>';
   }
-  function page(l, blocs, o) {
+  function lignes(n, genre) { return '<div class="lignes ' + (genre || '') + '" style="--n:' + n + '">' + (genre === 'carreaux' ? trame(5, '#bccbe2', .2, 1) : trame(7.9, genre === 'jaune' ? '#cdbd72' : '#a0a0a0', .25)) + '</div>'; }
+  function page(l, corps, o) {
     var d = document.createElement('div'); d.className = 'cadre-page' + (o.cor ? ' cor' : '');
-    d.innerHTML = '<div class="page ' + (o.cor ? 'corrige' : '') + '"><header><h1><small>' + e(nomClasse(l.niv)) + (o.verso ? ' · verso' : '') + (o.cor ? ' · correction' : ' · fiche de révision') + '</small>' + e(titreDe(l)) + '</h1>' + (o.cor || o.verso ? '' : '<p>Prénom : <i></i><br>Date : <i></i></p>') + '</header><div class="essentiel">' + blocs.map(function (b) { return boite(b, o.cor); }).join('') + '</div>' +
-      (o.cor ? (o.ex ? '<div class="mien" style="flex:0 1 auto"><h3>Correction de l\'exemple</h3><div style="background:none">' + o.ex.rep + '</div></div><span style="flex:1"></span>' : '<span style="flex:1"></span>') :
-        '<div class="mien"><h3>' + (o.ex ? (o.ex.etapes ? 'À toi : le même exemple, avec d\'autres nombres' : 'L\'exemple à refaire') : o.verso ? 'Ce que je dois encore travailler' : 'Mon exemple, avec mes nombres') + '</h3>' + (o.ex ? '<section>' + o.ex.html + '</section>' : '') + '<div></div></div>') +
-      '<footer><span>' + (o.cor ? 'Compare avec ta fiche et corrige en vert.' : 'Complète au stylo, sans la leçon. Vérifie ensuite avec la correction.') + '</span><span>mathenlarge.fr</span></footer></div>';
-    d.querySelectorAll('.boite .trou').forEach(function (t) { if (!o.cor) t.style.minWidth = Math.min(58, Math.max(20, t.getAttribute('data-mot').length * 2.9)) + 'mm'; });
+    d.innerHTML = '<div class="page"><header><h1><small>' + e(nomClasse(l.niv)) + (o.cor ? ' · correction' : ' · ma fiche') + (o.verso ? ' (suite)' : '') + '</small>' + e(titreDe(l)) + '</h1>' + (o.cor || o.verso ? '' : '<p>Prénom : <i></i><br>Date : <i></i></p>') + '</header>' + corps +
+      '<footer><span>' + (o.cor ? 'Compare avec ta fiche et corrige en vert.' : 'Cherche sans la leçon, corrige en vert, puis réponds dans la case jaune avec tes mots.') + '</span><span>mathenlarge.fr</span></footer></div>';
     return d;
   }
-  // Remplit une page : on retire le moins important jusqu'à ce que tout tienne, avec de la place pour écrire
-  function remplir(l, blocs, o, zone) {
-    var pris = blocs.slice(), laisses = [];
-    function essai() {
-      var p = page(l, pris, o); zone.appendChild(p);
-      return formules(p).then(function () {
-        var pg = p.firstChild, m = pg.querySelector('.mien'), mm = pg.getBoundingClientRect().width / 210, ok;
-        var es = pg.querySelector('.essentiel'), libre = pg.clientHeight - (pg.querySelector('header').offsetHeight + es.offsetHeight + 14);
-        var besoin = o.cor ? (m ? m.scrollHeight : 0) + 70 : 225 + (o.ex ? pg.querySelector('.mien section').offsetHeight + 60 : 0);
-        ok = libre >= besoin && es.scrollWidth <= es.clientWidth + 3;
-        if (ok || pris.length < 2) return { p: p, pris: pris, laisses: laisses, serre: !ok };
-        p.remove();
-        var pire = pris.slice().sort(function (a, b) { return a.poids - b.poids || b.long - a.long; })[0];
-        laisses.push(pire); pris = pris.filter(function (b) { return b !== pire; });
-        return essai();
-      });
-    }
-    return essai();
+  // Un exemple à faire : l'énoncé, de la place pour chercher, et à droite la note à moi-même
+  function boite(x, n) {
+    // Une figure pas trop large se met à droite des lignes : l'élève garde de la place, et peut dessiner dessous
+    var z = document.createElement('div'), cote = ''; z.innerHTML = x.enonce;
+    var dessin = /(^|[\s(.?!])(trace|dessine|construis|place|recopie|reproduis)\b|(fais|aide-toi d'|avec) une? (figure|dessin|croquis|sch[ée]ma|petit croquis)|tableau de (signes|variations)|à main levée/i.test(z.textContent);
+    var surFigure = dessin && z.querySelector('.quadrillage');      // on construit directement sur le quadrillage donné : il reste grand
+    if (surFigure) surFigure.classList.add('grand');
+    else z.querySelectorAll('.figure').forEach(function (f) { var v = f.querySelector('svg'), b = v && v.getAttribute('viewBox').split(' '); if (v && b[2] / b[3] < 2.3) { cote += f.outerHTML; f.remove(); } });
+    return '<section class="boite" style="--k:' + x.n + '"><div class="faire"><h3>' + n + '. ' + x.titre + '</h3><div class="enonce">' + z.innerHTML + '</div><div class="place">' + (surFigure ? lignes(2) : lignes(Math.max(dessin ? 5 : 3, Math.round(x.n * .7)), dessin ? 'carreaux' : '')) + (cote ? '<div class="cote">' + cote + '</div>' : '') + '</div>' + (x.formule ? '<p class="garder">La formule à garder, de tête :</p>' + lignes(1, 'une') : '') + '</div>' +
+      '<div class="note"><strong>Note à moi-même</strong><p>' + x.question + '</p>' + lignes(2, 'jaune') + '</div></section>';
   }
+  function corrige(x, n) {
+    return '<section class="boite"><h3>' + n + '. ' + x.titre + '</h3>' + x.etapes.map(function (t) { return '<div class="pas">' + t + '</div>'; }).join('') + (x.formule ? '<div class="garder">' + x.formule + '</div>' : '') + '</section>';
+  }
+  function deborde(p) { var g = p.firstChild; return g.scrollHeight > g.clientHeight + 1; }
   function echelle() {
     ecran.querySelectorAll('.cadre-page').forEach(function (c) {
       var w = Math.min(ecran.clientWidth, 794), k = w / 794; c.style.width = w + 'px'; c.style.height = 1122.5 * k + 'px'; c.firstChild.style.transform = 'scale(' + k + ')';
     });
   }
-  function papier(l, lu) {
-    poser('<a class="menu-lien" href="#/' + l.url + '">← ' + e(titreDe(l)) + '</a><h1>Ta fiche à compléter</h1><p class="chapo">Imprime, range la leçon, complète au stylo. Prends la correction seulement à la fin.</p><div class="barre-imp"></div><div class="attente">Je prépare ta page…</div>');
-    var z = document.createElement('div'); z.className = 'apercus'; racine.querySelector('.apercus') && racine.querySelector('.apercus').remove();
-    z.style.cssText = 'position:absolute;left:-3000px;top:0;width:794px'; racine.appendChild(z);
-    var ex = lu.exemple && lu.exemple.html.length < 900 ? lu.exemple : null, blocs = lu.blocs.slice(), pages = [];
-    return remplir(l, blocs, { ex: ex }, z).then(function (r) {
-      pages.push({ r: r, o: { ex: ex } });
-      if (r.laisses.length < 2) return;
-      return remplir(l, r.laisses.sort(function (a, b) { return a.rang - b.rang; }), { verso: 1 }, z).then(function (v) { pages.push({ r: v, o: { verso: 1 } }); });
-    }).then(function () {
-      var suite = Promise.resolve();
-      pages.forEach(function (p) {
-        suite = suite.then(function () { var c = page(l, p.r.pris, { cor: 1, verso: p.o.verso, ex: p.o.ex }); z.appendChild(c); return formules(c).then(function () { return document.fonts && document.fonts.ready; }).then(function () {
-          // La correction de l'exemple est longue : on serre un peu, sinon elle passe sur sa propre page
-          var pg = c.firstChild, z1 = pg.querySelector('.essentiel'), m = pg.querySelector('.mien');
-          function trop(g) { var x = g.querySelector('.mien'); return g.scrollHeight > g.clientHeight + 2 || x && x.scrollHeight > x.clientHeight + 3; }
-          for (var k = 1; trop(pg) && k > .8; k -= .04) { z1.style.zoom = k; if (m) m.style.zoom = k; }
-          if (!trop(pg) || !m) return;
-          m.remove(); z1.style.zoom = '';
-          var c2 = page(l, [], { cor: 1, ex: p.o.ex }); z.appendChild(c2);
-          return formules(c2).then(function () { var g = c2.firstChild; for (var k = 1; trop(g) && k > .6; k -= .04) g.querySelector('.mien').style.zoom = k; });
-        }); });
-      });
-      return suite;
-    }).then(function () {
+  function papier(l, liste) {
+    poser('<a class="menu-lien" href="#/' + l.url + '">← ' + e(titreDe(l)) + '</a><h1>Ta fiche à imprimer</h1><p class="chapo">Imprime, range la leçon, fais les exemples. Prends la correction seulement à la fin.</p><div class="barre-imp"></div><div class="attente">Je prépare ta page…</div>');
+    var z = document.createElement('div'); z.className = 'apercus'; z.style.cssText = 'position:absolute;left:-3000px;top:0;width:794px'; racine.appendChild(z);
+    function poserPage(html, o) { var p = page(l, html, o); z.appendChild(p); formules(p); return p; }
+    function fiche(de, a, verso) { return poserPage('<div class="exemples">' + liste.slice(de, a).map(function (x, m) { return boite(x, de + m + 1); }).join('') + '</div>', { verso: verso }); }
+    function correction(de, a, verso) { return poserPage('<div class="essentiel">' + liste.slice(de, a).map(function (x, m) { return corrige(x, de + m + 1); }).join('') + '</div>', { cor: 1, verso: verso }); }
+    // Tout sur une page si on a la place d'écrire ; sinon recto verso, coupé au plus équilibré
+    function repartir(fait) {
+      var p = fait(0, liste.length), g = p.querySelector('.essentiel');
+      if (g) [1.2, 1.1, 1].some(function (k) { g.style.zoom = k; return !deborde(p); });       // correction courte : on l'écrit plus gros
+      if (!deborde(p) || liste.length < 2) return;
+      p.remove();
+      var mieux = null;
+      for (var c = 1; c < liste.length; c++) {
+        var a = fait(0, c), b = fait(c, liste.length, 1), h = Math.max(haut(a), haut(b));
+        a.remove(); b.remove(); if (!mieux || h < mieux.h) mieux = { h: h, c: c };
+      }
+      fait(0, mieux.c); fait(mieux.c, liste.length, 1);
+    }
+    function haut(p) { var g = p.firstChild, h; g.style.height = 'auto'; h = g.offsetHeight; g.style.height = ''; return h; }
+    return (document.fonts ? Promise.all([document.fonts.ready, document.fonts.load('16px KaTeX_Main'), document.fonts.load('italic 16px KaTeX_Math'), document.fonts.load('400 16px "DM Sans"')]) : Promise.resolve()).catch(function () {}).then(function () {
+      repartir(fiche); repartir(correction);
       if (location.hash.indexOf('/papier') < 0) { z.remove(); return; }
-      ecran.querySelector('.attente').remove(); z.style.cssText = ''; ecran.appendChild(z); racine.classList.add('imp');
+      var recto = z.querySelectorAll('.cadre-page:not(.cor)').length > 1;
+      ecran.querySelector('.attente').remove(); z.style.cssText = ''; ecran.appendChild(z);
       var h = document.createElement('h2'); h.textContent = 'La correction'; z.insertBefore(h, z.querySelector('.cor'));
       echelle();
       var b = ecran.querySelector('.barre-imp');
-      [['Imprimer la fiche' + (pages.length > 1 ? ' (recto verso)' : ''), 'que-fiche', 'btn'], ['Imprimer la correction', 'que-cor', 'btn clair']].forEach(function (x) {
+      function dernier(c) { z.querySelectorAll('.der').forEach(function (d) { d.classList.remove('der'); }); var s = z.querySelectorAll(c === 'que-cor' ? '.cor' : '.cadre-page:not(.cor)'); s[s.length - 1].classList.add('der'); document.body.classList.remove('que-fiche', 'que-cor'); document.body.classList.add(c); }
+      [['Imprimer la fiche' + (recto ? ' (recto verso)' : ''), 'que-fiche', 'btn'], ['Imprimer la correction', 'que-cor', 'lien']].forEach(function (x) {
         var t = document.createElement('button'); t.type = 'button'; t.className = x[2]; t.textContent = x[0];
-        t.onclick = function () {
-          document.body.classList.remove('que-fiche', 'que-cor'); document.body.classList.add(x[1]);
-          z.querySelectorAll('.der').forEach(function (d) { d.classList.remove('der'); });
-          var s = z.querySelectorAll(x[1] === 'que-cor' ? '.cor' : '.cadre-page:not(.cor)'); s[s.length - 1].classList.add('der');
-          if (x[1] === 'que-fiche') { S.ficheFaite(l.url); }
-          window.print();
-        };
+        t.onclick = function () { dernier(x[1]); if (x[1] === 'que-fiche') S.ficheFaite(l.url); window.print(); };
         b.appendChild(t);
       });
-      document.body.classList.add('que-fiche'); var s = z.querySelectorAll('.cadre-page:not(.cor)'); s[s.length - 1].classList.add('der');
-      document.body.dataset.pret = '1';
+      dernier('que-fiche'); document.body.dataset.pret = '1';
     });
   }
   addEventListener('resize', echelle);
@@ -291,7 +208,7 @@
     if (p[2] !== 'stylo' && p[2] !== 'papier') return facon(l);
     poser('<div class="attente">J\'ouvre la leçon…</div>');
     F.lire(l.url).then(function (lu) {
-      if (!lu.blocs.length) return rien(l);
+      if (!lu.length) return rien(l);
       return p[2] === 'stylo' ? stylo(l, lu) : papier(l, lu);
     }).catch(function () {
       poser('<h1>La leçon ne s\'ouvre pas</h1><p class="chapo">Vérifie ta connexion, puis réessaie.</p><div class="gros"><button class="btn" type="button" onclick="location.reload()">Réessayer</button></div>', true);
