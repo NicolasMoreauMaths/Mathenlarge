@@ -21,6 +21,7 @@
 <link rel="canonical" href="https://mathenlarge.fr/mission-cv.html">
 <link rel="stylesheet" href="polices/google/fraunces_plus-jakarta-sans-a50ae23b.css">
 <link rel="stylesheet" href="orientation-images/orientation.css">
+<link rel="stylesheet" href="mission-cv-decor/couleurs.css">
 <style>
 /* Accueil : une vraie feuille, et quelqu'un qui la lit */
 .tableau .feuille-a4{position:absolute;left:4%;top:34px;transform:rotate(-2.5deg)}
@@ -40,10 +41,12 @@
 .lire{max-width:1240px;margin:0 auto;padding:34px 28px 60px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:26px;align-items:start}
 .lire .entete{grid-column:1/-1;display:flex;align-items:center;gap:20px}
 .lire .entete img{width:92px;height:92px;border-radius:50%;background:var(--cl)}
+.lire .entete{background:var(--moyen) var(--motif);border-radius:22px;padding:18px 26px;overflow:hidden}.lire .entete>div{flex:1}.lire .entete .muet{color:var(--encre)}
+.lire .entete>img:last-child{width:210px;height:112px;object-fit:contain;border-radius:0;background:none;margin-bottom:-6px}
 .lire .entete h1{font-size:36px}
 .lire .lecture{max-width:none;margin:0;border-radius:10px}
 .lire .suite{grid-column:1/-1;position:sticky;bottom:0;z-index:2;background:var(--papier);border-top:1px solid var(--trait);padding:14px 0;margin-bottom:-60px;display:flex;align-items:center;justify-content:flex-end;gap:20px;flex-wrap:wrap}
-.ph{cursor:pointer;border-radius:3px;padding:2px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ph{transition:background-color .2s;cursor:pointer;border-radius:3px;padding:2px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ph:hover{background:#FFF4D9}.ph.surl{background:#FFDC8C}
 .consigne{display:flex;gap:10px;font-weight:600;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--trait);font-size:16px;line-height:1.5}
 .consigne .ic{margin-top:1px}
@@ -91,7 +94,7 @@
 @media (max-width:860px){
   .profils{grid-template-columns:1fr;gap:14px}
   .profil{display:grid;grid-template-columns:112px 1fr}.profil .img{display:flex;align-items:flex-end}.profil img{height:128px;padding:8px 6px 0}.profil .txt{padding:15px 16px}.profil .nom{font-size:21px}.profil .acc{display:none}
-  .lire{grid-template-columns:1fr;padding:20px 14px 40px;gap:16px}.lire .entete img{width:68px;height:68px}.lire .entete h1{font-size:28px}
+  .lire{grid-template-columns:1fr;padding:20px 14px 40px;gap:16px}.lire .entete img{width:68px;height:68px}.lire .entete{padding:14px 16px;gap:14px}.lire .entete>img:last-child{display:none}.lire .entete h1{font-size:28px}
   .lire .suite{padding:8px 0 10px;gap:0;justify-content:center}.lire .suite .btn{width:100%}.lire .suite .muet{font-size:14px}
   .relire{grid-template-columns:1fr}.relire .cote{grid-row:auto}
   .suite-p{grid-template-columns:1fr}.suite-p>div{padding-bottom:6px}.suite-p img{width:190px;margin:0 auto}
@@ -101,7 +104,7 @@
 @media print{@page{size:A4;margin:0}#impression>div{width:794px;height:1122px;overflow:hidden;break-after:page}#impression>div:last-child{break-after:auto}}
 </style>
 </head>
-<body>
+<body class="mcv" data-teinte="soleil">
 <header class="barre">
   <a class="menu" href="index.html" aria-label="Menu de Mathenlarge"><span data-ic="arrow-left"></span><span class="t">Menu</span></a>
   <div class="logo">Mission CV</div>
@@ -114,6 +117,8 @@
 
 <script src="mission-cv-modeles.js"></script>
 <script src="mission-cv-personnages.js"></script>
+<script src="mission-cv-lieux.js"></script>
+<script src="mission-cv-decor/confetti.js" defer></script>
 <script src="mission-cv-firebase.js"></script>
 <script>
 (function(){
@@ -121,6 +126,7 @@
 const { esc, ic, duo } = MCV;
 document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic));
 const PERSOS = window.MCV_PERSOS || [];
+const { GOUTS, LIEUX, VILLE, invente } = MCV_LIEUX;
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const vide = s => !String(s == null ? '' : s).trim();
@@ -232,9 +238,11 @@ let S = null;
 let T = null; // travail affiché : S (partie 1) ou S.p2 (partie 2)
 const p2 = () => !!(S && S.partie === 2 && S.p2);
 function majT(){ T = p2() ? S.p2 : S; }
+/* projet : à qui l'élève écrit. gouts, lieu, fictif et pas ont été ajoutés ensuite : completer() les donne aux anciens dossiers. */
+const projetNeuf = () => ({ type: '', entreprise: '', poste: '', recruteur: '', adresse: '', cp: '', ville: '', pourquoi: '', gouts: [], lieu: '', fictif: false, pas: '' });
 function etatP2(){
   const d = Store.doc || {};
-  return { etape: 'projet', projet: { type: '', entreprise: '', poste: '', recruteur: '', adresse: '', cp: '', ville: '', pourquoi: '' },
+  return { etape: 'projet', projet: projetNeuf(),
     accord: '', modele: 'm1', idees: [], ideePas: -1, cv: Object.assign(nouveauCV(), { prenom: d.prenom || '', nom: d.nom || '', dispo: '', sansPhoto: false }),
     cvPas: 0, lettre: {}, lettrePas: 0, retour: '' };
 }
@@ -268,7 +276,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ══════════════ Outils ══════════════ */
 const perso = () => PERSOS.find(p => p.id === S.perso);
 const urlPortrait = p => 'mission-cv-portraits/' + p.id + '.svg';
-const fondPerso = p => MCV.teinte(p.couleur, .8);
+// une couleur franche pour chacun des trois personnages tirés, la même sur sa carte, son histoire et son CV
+const FONDS = ['#FFC9B5', '#B9DEF8', '#C9EFD9'];
+const fondPerso = p => FONDS[Math.max(0, S.tirage.indexOf(p.id)) % 3];
 const typo = t => String(t || '').replace(/'/g, '’').replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const posteDe = o => typo(o.poste).replace(/\s*\(H\/F\)\s*/, '');
 const accord = (p, m, f) => p.genre === 'f' ? f : m;
@@ -288,14 +298,46 @@ const chiffres = s => String(s || '').replace(/\D/g, '');
 function mots(s){ return String(s || '').trim().split(/\s+/).filter(Boolean).length; }
 function dateDuJour(){ return new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); }
 
+/* ══════════════ Couleurs, dessins, animations ══════════════
+   Une teinte et un motif par étape (mission-cv-decor/couleurs.css), un dessin par écran. */
+const DECOR = 'mission-cv-decor/';
+const TEINTES = { accueil: ['soleil', 'accueil'], tirage: ['corail', 'choix'], dossier: ['ciel', 'lire'], projet: ['corail', 'gouts'], idees: ['ciel', 'lire'], cv: ['menthe', 'cv'], lettre: ['lilas', 'lettre'], envoi: ['soleil', 'relire'], attente: ['rose', 'suite'] };
+function colorer(etape, motif){
+  const [t, m0] = TEINTES[etape] || TEINTES.accueil, m = motif || m0;
+  document.body.dataset.teinte = t; document.body.style.setProperty('--motif', `url("${new URL(DECOR + 'motif-' + m + '.svg', location.href)}")`);
+}
+const dessin = n => `<img src="${DECOR}${n}.svg" alt="">`;
+const bandeau = (h, p, d) => `<header><div><h1>${h}</h1><p>${typo(p)}</p></div>${dessin(d)}</header>`;
+const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function confettis(){
+  if (!window.confetti || calme()) return;
+  const o = { spread: 62, startVelocity: 46, ticks: 170, zIndex: 400, scalar: 1.1, colors: ['#FF8A65', '#5BB8F0', '#4CC38A', '#A78BFA', '#FFC145', '#FF8FB1'] };
+  confetti(Object.assign({ particleCount: 60, angle: 62, origin: { x: 0, y: .75 } }, o)); confetti(Object.assign({ particleCount: 60, angle: 118, origin: { x: 1, y: .75 } }, o));
+}
+/* Un moment de réussite, une seule fois par document */
+function bravo(cle, d, h, txt, btn, suite){
+  T.bravos = T.bravos || {}; if (T.bravos[cle]) return suite(); T.bravos[cle] = 1; sauver();
+  const v = modale(`${dessin(d)}<h2>${h}</h2><p>${txt}</p><div class="actions"><button class="btn" data-fermer>${btn} ${ic('arrow-right')}</button></div>`);
+  v.firstElementChild.classList.add('bravo'); confettis();
+  const o = new MutationObserver(() => { if (!v.isConnected){ o.disconnect(); suite(); } }); o.observe(document.body, { childList: true });
+}
+/* La ligne de l'élève s'envole du bouton jusqu'à la feuille */
+function envoler(depuis, texte){
+  const v = $('#vue'); if (calme() || !v || !v.clientWidth || !depuis.animate) return;
+  const a = depuis.getBoundingClientRect(), b = v.getBoundingClientRect(), e = document.createElement('div'); e.className = 'vole'; e.textContent = texte;
+  e.style.left = a.left + 'px'; e.style.top = (a.top - 8) + 'px'; document.body.appendChild(e);
+  const dx = b.left + b.width * .38 - a.left, dy = b.top + b.height * .5 - a.top;
+  e.animate([{ transform: 'none', opacity: 0 }, { transform: 'translateY(-14px)', opacity: 1, offset: .2 }, { transform: `translate(${dx * .6}px,${dy - 90}px) rotate(-4deg)`, opacity: 1, offset: .65 }, { transform: `translate(${dx}px,${dy}px) scale(.55)`, opacity: 0 }], { duration: 750, easing: 'cubic-bezier(.4,0,.3,1)' }).onfinish = () => e.remove();
+}
+
 /* ══════════════ Étapes ══════════════ */
 const ETAPES = [{ id: 'tirage', t: 'Choisir' }, { id: 'dossier', t: 'Lire' }, { id: 'cv', t: 'Son CV' }, { id: 'lettre', t: 'Sa lettre' }, { id: 'envoi', t: 'Relire et envoyer' }];
-const ETAPES2 = [{ id: 'projet', t: 'Mon projet' }, { id: 'idees', t: 'Mes idées' }, { id: 'cv', t: 'Mon CV' }, { id: 'lettre', t: 'Ma lettre' }, { id: 'envoi', t: 'Relire et envoyer' }];
+const ETAPES2 = [{ id: 'projet', t: 'Ce que j’aime' }, { id: 'idees', t: 'Mes idées' }, { id: 'cv', t: 'Mon CV' }, { id: 'lettre', t: 'Ma lettre' }, { id: 'envoi', t: 'Relire et envoyer' }];
 const etapesListe = () => p2() ? ETAPES2 : ETAPES;
 const envoiCourant = () => S.envois[p2() ? 'p2' : 'p1'];
 const projetPret = () => { const pj = S.p2 && S.p2.projet; return !!(pj && pj.type && !vide(pj.entreprise) && !vide(pj.poste)); };
 const rienEcrit = () => vide(S.cv.prenom) && vide(S.cv.nom) && vide(S.cv.titre) && !S.cv.experiences.some(e => !vide(e.poste)); // on peut encore changer de personnage
-const etapeMax = () => p2() ? (projetPret() ? 4 : 0) : S.perso ? 4 : 0;
+const etapeMax = () => p2() || S.perso ? 4 : 0; // partie 2 : on peut écrire son CV sans savoir encore à qui on l'enverra
 function dessinerEtapes(){
   const nav = $('#etapes');
   if (!S){ nav.innerHTML = ''; return; }
@@ -316,7 +358,7 @@ function afficher(){
   if (S && S.partie === 2 && !S.p2) S.p2 = etatP2();
   // repris sur un autre ordinateur : les [prénom] et [nom] de la lettre se remplissent dès que l'élève a réécrit son nom dans son CV
   if (S && S.p2 && S.p2.cv) S.p2 = MCVFB.remettreNoms(S.p2, S.p2.cv);
-  majT(); dessinerEtapes();
+  majT(); dessinerEtapes(); colorer(S ? T.etape : 'accueil');
   const q = $('#qui');
   q.classList.toggle('cache', !S);
   if (S){ q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.doc.prenom || Store.code; q.title = Store.mode === 'essai' ? 'Le travail reste sur cet ordinateur' : 'Code : ' + Store.code; }
@@ -331,18 +373,19 @@ const EXEMPLE = { prenom: 'Inès', nom: 'Benali', titre: 'Boulangère', tel: '06
   experiences: [{ dates: '2024 – 2026', poste: 'Apprentie boulangère', employeur: 'Le Pain d’Antan', ville: 'Joué-lès-Tours', details: 'Pétrissage et façonnage\nCuisson des pains\nRègles d’hygiène' }, { dates: 'Juillet 2024', poste: 'Vendeuse saisonnière', employeur: 'Le Cornet d’Or', ville: 'Amboise', details: 'Accueil des clients\nTenue de la caisse' }],
   formations: [{ dates: '2026', diplome: 'CAP Boulanger', etablissement: 'CFA de l’alimentation', ville: 'Tours' }], competences: ['Pétrir et façonner', 'Cuire', 'Accueillir'], qualites: ['Ponctuelle', 'Endurante'], langues: ['Arabe : courant', 'Anglais : scolaire'], loisirs: ['Course à pied'] };
 function vueAccueil(){
-  dessinerEtapes(); $('#qui').classList.add('cache'); $('#reset-essai').classList.add('cache');
+  dessinerEtapes(); colorer('accueil'); $('#qui').classList.add('cache'); $('#reset-essai').classList.add('cache');
   app.innerHTML = `<main class="accueil"><div>
       <h1>Un CV et une lettre, pour de vrai.</h1>
-      <p class="sous">Tu t’entraînes d’abord avec un personnage. Ensuite, tu fais les tiens, prêts à donner pour ton stage de 3e.</p>
+      <p class="sous">Tu n’en as jamais fait ? C’est normal. On y va petit à petit, et tu peux tout changer jusqu’au bout.</p>
+      <ol class="trois cascade"><li class="n0" style="--i:1">${dessin('accueil-aider')}Tu aides un personnage</li><li class="n1" style="--i:3">${dessin('accueil-aimer')}Tu dis ce que tu aimes</li><li class="n3" style="--i:5">${dessin('accueil-reussir')}Tu repars avec ton CV</li></ol>
       <form id="f-code"><div style="flex:1 0 100%"><label for="code" style="margin:0">Ton code personnel</label></div>
         <input class="champ-code" id="code" placeholder="RENARD-1234-AB" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
         <button class="btn" id="go-code">Commencer</button></form>
       <div class="msg" id="msg-code" role="alert"></div>
       <div class="sous2"><button class="lien" id="go-essai">Essayer sans code</button><a class="lien" href="mission-oral.html">Préparer mon oral</a></div>
-      <p class="prof"><a href="espace-prof.html">Espace professeur</a></p></div>
-    <div class="tableau" aria-hidden="true"><div class="feuille-a4" id="ex"></div><img class="lecteur" src="orientation-images/papier.svg" alt=""></div></main>`;
-  surRedim = () => { const z = $('.tableau'), l = Math.min(560, z.clientWidth * .84); poserPage($('#ex'), MCV.renderCV(EXEMPLE, 'm1'), l); };
+      <p class="prof"><a href="espace-prof.html">Espace professeur</a> &nbsp; <a href="mission-cv-decor/licences.txt">Crédits des dessins</a></p></div>
+    <div class="tableau" aria-hidden="true"><div class="rond"></div><div class="feuille-a4" id="ex"></div><img class="lecteur" src="orientation-images/papier.svg" alt=""></div></main>`;
+  surRedim = () => { const z = $('.tableau'), l = Math.min(560, z.clientWidth * .84); poserPage($('#ex'), MCV.renderCV(EXEMPLE, 'm4:turquoise'), l); };
   surRedim();
   $('#go-essai').onclick = () => demarrer('essai', 'ESSAI');
   $('#f-code').onsubmit = async e => {
@@ -431,15 +474,16 @@ function completer(){
   if (q.etape === 'modeles') q.etape = 'cv';
   if (q.lettrePas > 4) q.lettrePas = 4;
   q.idees = q.idees || []; if (q.ideePas == null) q.ideePas = -1; q.modele = q.modele || 'm1';
+  q.projet = Object.assign(projetNeuf(), q.projet); if (!Array.isArray(q.projet.gouts)) q.projet.gouts = [];
 }
 
 /* ══════════════ Partie 1 : choisir un personnage, lire son histoire ══════════════ */
 function vueChoix(){
   const ps = S.tirage.map(id => PERSOS.find(p => p.id === id)).filter(Boolean), LONG = ['', 'Histoire courte', 'Histoire moyenne', 'Histoire longue'];
-  app.innerHTML = `<main class="page"><header><h1>Qui vas-tu aider ?</h1><p>Ces trois personnes cherchent un travail. Choisis celle dont tu vas écrire le CV et la lettre.</p></header>
-    <div class="profils">${ps.map(p => `<button class="profil" data-choisir="${p.id}" style="--cl:${fondPerso(p)}"><span class="img"><img src="${urlPortrait(p)}" alt=""></span>
+  app.innerHTML = `<main class="page">${bandeau('Qui vas-tu aider ?', 'Ces trois personnes ont besoin d’un coup de main pour leur CV et leur lettre. Choisis celle qui te plaît le plus.', 'choix')}
+    <div class="profils cascade">${ps.map((p, i) => `<button class="profil" data-choisir="${p.id}" style="--cl:${fondPerso(p)};--i:${i * 2 + 1}"><span class="img"><img src="${urlPortrait(p)}" alt=""></span>
       <span class="txt"><span class="nom">${esc(p.prenom)} ${esc(p.nom)}</span><span class="muet">${p.age} ans</span><span class="acc">${esc(typo(p.accroche))}</span>
-        <span class="poste">Vise un poste : ${esc(posteDe(p.offre))}</span><span class="muet">${esc(typo(p.offre.entreprise))}</span>
+        <span class="poste">Son objectif : ${esc(posteDe(p.offre))}</span><span class="muet">${esc(typo(p.offre.entreprise))}</span>
         <span class="fin"><small>${LONG[p.difficulte]}</small><span>${S.perso === p.id ? 'Continuer' : 'Choisir'} ${ic('arrow-right')}</span></span></span></button>`).join('')}</div></main>`;
   app.onclick = e => { const b = e.target.closest('[data-choisir]'); if (!b) return;
     if (S.perso !== b.dataset.choisir){ S.perso = b.dataset.choisir; S.surlignes = {}; S.cv = nouveauCV(); S.lettre = {}; S.cvPas = S.lettrePas = 0; S.modele = null; }
@@ -463,9 +507,9 @@ function surligner(e){
 }
 function vueLire(){
   const p = perso();
-  const n = () => { const k = Object.keys(S.surlignes).length; $('#n-surl').textContent = k ? pl(k, 'phrase') + (k > 1 ? ' surlignées' : ' surlignée') : 'Surligne au moins une phrase pour t’en souvenir ensuite.'; };
-  app.innerHTML = `<main class="lire" style="--cl:${fondPerso(p)}"><div class="entete"><img src="${urlPortrait(p)}" alt=""><div><h1>L’histoire ${/^[AEIOUYHÉÈ]/i.test(p.prenom) ? 'd’' : 'de '}${esc(p.prenom)}</h1><p class="muet">${p.age} ans, vise un poste : ${esc(posteDe(p.offre))}</p></div></div>
-    <article class="lecture"><p class="consigne">${ic('highlighter-circle')}<span>Touche les phrases utiles pour un CV. Attention : certaines sont privées et n’ont rien à y faire.</span></p>${histoireHTML(p)}</article>
+  const n = () => { const k = Object.keys(S.surlignes).length; $('#n-surl').textContent = k ? pl(k, 'phrase') + (k > 1 ? ' surlignées' : ' surlignée') : 'Tes phrases surlignées te serviront à l’étape suivante.'; };
+  app.innerHTML = `<main class="lire" style="--cl:${fondPerso(p)}"><div class="entete"><img src="${urlPortrait(p)}" alt=""><div><h1>L’histoire ${/^[AEIOUYHÉÈ]/i.test(p.prenom) ? 'd’' : 'de '}${esc(p.prenom)}</h1><p class="muet">${p.age} ans. Son objectif : ${esc(posteDe(p.offre))}</p></div>${dessin('lire')}</div>
+    <article class="lecture"><p class="consigne">${ic('highlighter-circle')}<span>Touche les phrases à garder pour son CV. Certaines sont des secrets : laisse-les de côté.</span></p>${histoireHTML(p)}</article>
     <article class="lecture offre"><p class="surtitre">L’offre d’emploi</p>${offreHTML(p)}</article>
     <div class="suite"><span class="muet" id="n-surl"></span><button class="btn" id="vers-cv">Écrire son CV ${ic('arrow-right')}</button></div></main>`;
   n(); app.onclick = e => { if (surligner(e)) n(); };
@@ -484,7 +528,7 @@ function poserPage(z, html, largeur){ // pose une feuille A4 réduite à la larg
   const k = largeur / 794; z.style.width = largeur + 'px'; z.style.height = Math.round(1123 * k) + 'px';
   z.innerHTML = html; const pg = z.firstElementChild; pg.style.transform = `scale(${k})`; return MCV.ajuster(pg);
 }
-const onglets = () => p2() ? [['doc', dansLettre() ? 'Ma lettre' : 'Mon CV'], ['idees', 'Mes idées'], ['projet', 'Mon projet']]
+const onglets = () => p2() ? [['doc', dansLettre() ? 'Ma lettre' : 'Mon CV'], ['idees', 'Mes idées'], ['projet', 'Mon endroit']]
   : [['doc', dansLettre() ? 'La lettre' : 'Le CV'], ['histoire', 'L’histoire'], ['offre', 'L’offre']];
 function atelier(){
   document.body.classList.add('plein'); voirMob = false;
@@ -513,12 +557,15 @@ function dessinerDroite(){
 function majDoc(viser){
   const d = $('#doc'), v = $('#vue'); if (!d || !v.clientWidth) return;
   const cs = getComputedStyle(v), l = Math.min(880, v.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-  const r = poserPage(d, dansLettre() ? MCV.renderLettre(T.lettre, T.modele, { guide: true }) : MCV.renderCV(cvAffiche(), T.modele, { guide: true }), l);
+  const avant = compter(d), r = poserPage(d, dansLettre() ? MCV.renderLettre(T.lettre, T.modele, { guide: true }) : MCV.renderCV(cvAffiche(), T.modele, { guide: true }), l);
   $('#trop').classList.toggle('cache', !r.deborde);
+  if (!viser) compter(d).forEach((x, i) => { const y = avant[i]; if (y && y.z === x.z && x.L.length > y.L.length) x.L.slice(y.L.length).forEach(li => li.classList.add('pose')); });
   const e = dansLettre() ? LETTRE[T.lettrePas] : T.etape === 'cv' ? ECRANS[T.cvPas] : null; if (!e) return;
   const Z = [...d.querySelectorAll('[data-z]')].filter(x => e.z.includes(x.dataset.z)); Z.forEach(x => x.classList.add('ici'));
   if (viser && Z[0] && !petitEcran()) v.scrollTop = Math.max(0, Z[0].getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - 90);
 }
+// les lignes de chaque rubrique : s'il y en a une de plus qu'avant, elle « se pose » sur la feuille
+const compter = d => [...d.querySelectorAll('.cv-rub,.lm-p')].map(x => ({ z: x.dataset.z, L: x.matches('.lm-p') ? (x.querySelector('.cv-ft') ? [] : [x]) : [...x.querySelectorAll('.cv-puces li,.cv-langues li,.cv-item')] }));
 let tDoc = null;
 function apresSaisie(){ sauver(); clearTimeout(tDoc); tDoc = setTimeout(() => { majDoc(false); majAfaire(); }, 140); }
 function agrandir(){
@@ -541,20 +588,24 @@ function choisirMise(){
 }
 
 /* ─── La colonne de gauche ─── */
-function dessinerGauche(){
+let checksVus = null; // ce qui était déjà réussi : seule une réussite nouvelle s'anime
+function dessinerGauche(sens){ // sens : 1 on avance, -1 on recule, rien : même écran redessiné
   const g = $('#gauche'), L = dansLettre(), E = L ? LETTRE : ECRANS, i = L ? T.lettrePas : T.cvPas, e = E[i], fini = x => (L ? faitLettre(x) : aFaire(x.id).every(c => c.ok));
   const M = p2() && e.moi ? Object.assign({}, e, e.moi) : e, tx = v => typeof v === 'function' ? v() : v;
-  g.innerHTML = `<div class="defile">${T.retour ? `<div class="message-prof"><b>Message de ton professeur</b>${esc(T.retour)}</div>` : ''}
+  if (sens) checksVus = null;
+  g.innerHTML = `<div class="defile ${sens ? 'entre ' + (sens > 0 ? 'avant' : 'arriere') : ''}">${T.retour ? `<div class="message-prof"><b>Message de ton professeur</b>${esc(T.retour)}</div>` : ''}
     <div class="pas">${E.map((x, j) => `<button data-pas="${j}" class="${j === i ? 'actif' : fini(x) ? 'fait' : ''}" title="${esc(tx(x.nom))}" aria-label="${esc(tx(x.nom))}"></button>`).join('')}</div>
-    <p class="surtitre">${esc(tx(e.nom))} · ${i + 1} sur ${E.length}</p><h1>${esc(tx(M.t))}</h1><p class="but">${esc(tx(M.but))}</p>
+    <p class="surtitre">${esc(tx(e.nom))} · ${i + 1} sur ${E.length}</p><div class="titre-d"><div><h1>${esc(typo(tx(M.t)))}</h1><p class="but">${esc(typo(tx(M.but)))}</p></div>${dessin((L ? 'lettre-' : 'cv-') + e.id)}</div>
     ${e.champs()}${aideHTML(e, M)}<ul class="afaire" id="afaire"></ul></div>
-    <div class="pied"><button class="btn sec" data-va="-1">${ic('arrow-left')} ${i ? 'Précédent' : L ? 'Le CV' : p2() ? 'Mes idées' : 'Relire'}</button><button class="btn" data-va="1">${i < E.length - 1 ? 'Suivant' : L ? 'Relire le tout' : p2() ? 'Écrire ma lettre' : 'Écrire sa lettre'} ${ic('arrow-right')}</button></div>`;
+    <div class="pied"><button class="btn sec" data-va="-1">${ic('arrow-left')} ${i ? 'Précédent' : L ? 'Le CV' : p2() ? 'Mes idées' : 'Relire'}</button><button class="btn" data-va="1">${i < E.length - 1 ? 'Suivant' : L ? 'Relire le tout' : p2() ? (projetPret() ? 'Écrire ma lettre' : 'À qui l’envoyer ?') : 'Écrire sa lettre'} ${ic('arrow-right')}</button></div>`;
   majAfaire(); brancherGauche(g, E, L);
 }
 function majAfaire(){
   const z = $('#afaire'); if (!z) return; const L = dansLettre();
   const C = L ? checksLettre(LETTRE[T.lettrePas].id) : aFaire(ECRANS[T.cvPas].id);
-  z.innerHTML = C.map(c => `<li class="${c.ok ? 'ok' : c.type === 'av' ? 'av' : ''}">${ic(c.ok ? 'check-circle' : c.type === 'av' ? 'warning-circle' : 'circle')}<span>${esc(c.t)}</span></li>`).join('');
+  const plein = C.length && C.every(c => c.ok), neuf = t => checksVus && !checksVus.includes(t) ? ' neuf' : '';
+  z.innerHTML = (plein ? `<li class="top${neuf('*')}">${ic('sparkle')}<span>Cet écran est complet, bien joué.</span></li>` : '') + C.map(c => `<li class="${c.ok ? 'ok' + neuf(c.t) : c.type === 'av' ? 'av' : ''}">${ic(c.ok ? 'check-circle' : c.type === 'av' ? 'warning-circle' : 'circle')}<span>${esc(c.t)}</span></li>`).join('');
+  checksVus = C.filter(c => c.ok).map(c => c.t).concat(plein ? '*' : []);
   const E = L ? LETTRE : ECRANS; app.querySelectorAll('[data-pas]').forEach((b, j) => b.classList.toggle('fait', !b.classList.contains('actif') && (L ? faitLettre(E[j]) : aFaire(E[j].id).every(c => c.ok))));
   const n = $('#compteur'), e = L && LETTRE[T.lettrePas]; if (n && e){ const k = mots(T.lettre[e.id]); n.textContent = `${k} mot${k > 1 ? 's' : ''}, il en faut environ ${minMots(e)}`; }
 }
@@ -574,12 +625,27 @@ function recopie(t){ // sept mots de suite repris d'un exemple
   for (let i = 0; i + 7 <= n.length; i++) if (tout.includes(n.slice(i, i + 7).join(' '))) return true;
   return false;
 }
+/* Des débuts de phrases : l'élève les touche, puis continue avec ses mots */
+const heureux = () => { const g = p2() ? T.accord : perso().genre; return g === 'f' ? 'heureuse' : g === 'm' ? 'heureux' : 'heureux ou heureuse'; };
+const DEBUTS = {
+  vous: () => p2() ? ['Je suis en 4e et je vous écris parce que…', 'Ce qui m’intrigue dans votre métier, c’est…', 'J’ai eu envie de découvrir votre métier le jour où…'] : ['J’ai lu que vous…', 'Ce qui m’attire chez vous, c’est…', 'Votre annonce m’a donné envie de…'],
+  moi: () => p2() ? ['Au collège, je…', 'Depuis un an, je…', 'On peut compter sur moi : la dernière fois, j’ai…'] : ['Pendant deux ans, j’ai…', 'J’y ai appris à…', 'On dit de moi que je suis…'],
+  nous: () => p2() ? ['Avec votre équipe, j’aimerais voir comment…', 'Je pourrais aider à…', 'J’ai hâte de comprendre…'] : ['Dès le premier jour, je pourrai…', 'Avec votre équipe, j’aimerais apprendre…'],
+  fin: () => [`Je serais ${heureux()} de vous rencontrer pour…`, 'Nous pourrions nous rencontrer…'],
+  profil: () => p2() ? ['En classe de 4e, je…', 'On peut compter sur moi pour…', 'J’aimerais découvrir…'] : []
+};
+const CHAMP_DEBUT = { fin: 'lettre.conclusion', profil: 'cv.accroche' };
+const lieuChoisi = () => p2() ? LIEUX.find(l => l.id === T.projet.lieu) : null;
 function aideHTML(e, M){
-  const q = typeof M.questions === 'function' ? M.questions() : M.questions || [], x = EXEMPLES[e.ex || e.id], S1 = p2() ? [] : surlignees();
+  const q = typeof M.questions === 'function' ? M.questions() : M.questions || [], x = EXEMPLES[e.ex || e.id], S1 = p2() ? [] : surlignees(), l = lieuChoisi();
   if (!q.length && !x) return '';
+  const D = DEBUTS[e.id] ? DEBUTS[e.id]() : [], deja = !p2() || !perso() ? '' : e.id === 'profil' ? S.cv.accroche : S.lettre[e.id === 'fin' ? 'conclusion' : e.id];
   return `<details class="aide"><summary>${ic('lightbulb')} Un coup de main</summary><div class="int">
     ${q.length ? `<h3>Pose-toi ces questions</h3><ol>${q.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
-    ${x ? `<h3>Un exemple, pour quelqu’un d’autre</h3><dl class="avap"><dt>Avant</dt><dd class="av">${esc(x[0])}</dd><dt>Après</dt><dd>${esc(x[1])}</dd></dl><p>${esc(x[2])}</p>` : ''}
+    ${l && ['vous', 'nous'].includes(e.id) ? `<h3>Ce que tu pourrais voir là-bas</h3><p>${esc(maj1(l.voir))}.</p>` : ''}
+    ${D.length ? `<h3>Un début de phrase, et tu continues</h3><div class="debuts">${D.map(t => `<button data-debut="${CHAMP_DEBUT[e.id] || 'lettre.' + e.id}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${vide(deja) ? '' : `<h3>Ce que tu avais écrit pour ${esc(perso().prenom)}</h3><blockquote>${esc(deja)}</blockquote><p class="muet">Tu as déjà su le faire. Même idée, avec ta vie à toi.</p>`}
+    ${x ? `<h3>${['vous', 'moi', 'nous'].includes(e.id) ? 'Un exemple : Sacha écrit à un magasin de vélos' : 'Un exemple, pour quelqu’un d’autre'}</h3><dl class="avap"><dt>Avant</dt><dd class="av">${esc(x[0])}</dd><dt>Après</dt><dd>${esc(x[1])}</dd></dl><p>${esc(x[2])}</p>` : ''}
     ${S1.length ? `<h3>Tes phrases surlignées</h3><ul class="phrases">${S1.map(s => `<li>${esc(s.t)}</li>`).join('')}</ul>` : ''}</div></details>`;
 }
 const val = ch => esc(ch.split('.').reduce((o, k) => o == null ? '' : o[k], T) ?? '');
@@ -597,16 +663,16 @@ function liste(k, t, sous, ph){
 }
 /* Les sept écrans du CV. « moi » : ce qui change pour le CV de l'élève. */
 const ECRANS = [
-  { id: 'identite', nom: 'L’en-tête', z: ['identite', 'photo'], ex: 'titre', t: 'Qui postule, et pour quoi ?', but: 'Le nom et le métier visé : la première chose que l’on lit.',
+  { id: 'identite', nom: 'L’en-tête', z: ['identite', 'photo'], ex: 'titre', t: () => p2() ? 'Qui es-tu, et que cherches-tu ?' : `Qui est ${perso().prenom} ?`, but: 'Son nom et le métier qui l’attire : c’est ce que l’on lit en premier.',
     questions: ['Quel métier l’offre propose-t-elle ?', 'Comment l’écrire en un ou deux mots, sans « (H/F) » ?'],
-    moi: { but: 'Ton nom, puis ce que tu cherches, en une ligne.', questions: ['Tu es en quelle classe ?', 'Tu cherches quoi, et dans quel genre d’endroit ?'] },
+    moi: { but: 'Ton nom, puis ce que tu cherches, en une ligne.', questions: ['Tu es en quelle classe ?', 'Tu cherches quoi : un stage, un coup de main à donner ?', 'Tu sais déjà dans quel genre d’endroit ? Sinon, reste général.'] },
     champs: () => `<div class="g2">${champ('cv.prenom', 'Prénom')}${champ('cv.nom', 'Nom')}</div>${champ('cv.titre', p2() ? 'Ce que tu cherches' : 'Le métier visé')}${p2() ? `<div class="g2">${champ('cv.age', 'Âge <small>(si tu veux)</small>')}${champ('cv.dispo', 'Quand es-tu libre ?', 'Du … au …')}</div>${photoChamp()}` : ''}` },
-  { id: 'coord', nom: 'Les coordonnées', z: ['coord'], t: () => p2() ? 'Comment te joindre ?' : `Comment joindre ${perso().prenom} ?`, but: 'Un seul chiffre faux, et personne ne rappelle.',
-    moi: { but: 'Elles s’impriment sur ton CV, mais restent sur cet ordinateur : ton professeur les voit masquées.' },
+  { id: 'coord', nom: 'Les coordonnées', z: ['coord'], t: () => p2() ? 'Comment te joindre ?' : `Comment joindre ${perso().prenom} ?`, but: 'Recopie tranquillement et relis chaque chiffre.',
+    moi: { but: 'Elles s’impriment sur ton CV, mais restent sur cet ordinateur : ton professeur les voit masquées, rassure-toi.' },
     champs: () => `${champ('cv.adresse', 'Numéro et rue')}<div class="g13">${champ('cv.cp', 'Code postal', '', 'inputmode="numeric"')}${champ('cv.ville', 'Ville')}</div>${champ('cv.tel', 'Téléphone', '', 'inputmode="tel"')}${champ('cv.email', p2() ? 'E-mail <small>(avec ton prénom ou ton nom, pas un pseudo)</small>' : 'E-mail', '', 'inputmode="email"')}${p2() ? '' : `<div class="g2">${champ('cv.age', 'Âge <small>(facultatif)</small>')}${champ('cv.permis', 'Permis <small>(s’il y en a un)</small>')}</div>`}` },
   { id: 'exp', nom: () => p2() ? 'Les activités' : 'Les expériences', z: ['exp'], t: () => p2() ? 'Qu’as-tu déjà fait ?' : `Où ${perso().prenom} a-t-${accord(perso(), 'il', 'elle')} travaillé ?`, but: 'La plus récente en premier. Les stages et le bénévolat comptent.',
     questions: ['Où, quand, avec qui ?', 'Quelles tâches exactement ? Une par ligne.', 'Laquelle ressemble le plus au travail de l’offre ?'],
-    moi: { but: 'Pas besoin d’un vrai travail. Une activité régulière, un coup de main, un rôle au collège suffisent.', questions: ['Qu’est-ce que quelqu’un te confie, à toi ?', 'Combien de fois, depuis quand ?', 'Qu’est-ce que tu faisais au juste ? Une tâche par ligne.'] },
+    moi: { but: 'À ton âge, personne n’attend un vrai travail. Un sport, un coup de main, un rôle au collège : tout compte.', questions: ['Qu’est-ce que quelqu’un te confie, à toi ?', 'Combien de fois, depuis quand ?', 'Qu’est-ce que tu faisais au juste ? Une tâche par ligne.'] },
     champs: () => (p2() ? puiser() : '') + lignes('experiences', p2() ? 'Activité' : 'Expérience', b => `<div class="g13">${champ(b + 'dates', 'Dates', p2() ? 'Depuis…' : '2024 – 2026')}${champ(b + 'poste', p2() ? 'Ce que tu faisais' : 'Métier ou rôle')}</div><div class="g2">${champ(b + 'employeur', p2() ? 'Où, ou pour qui ?' : 'Employeur')}${champ(b + 'ville', 'Ville')}</div>${zone(b + 'details', 'Les tâches <small>(une par ligne)</small>')}`) },
   { id: 'form', nom: 'La formation', z: ['form'], t: 'Quelles études ?', but: 'Du plus récent au plus ancien, avec l’année et l’établissement.',
     moi: { but: 'Ta classe actuelle d’abord. Ajoute ensuite ce que tu as déjà obtenu : attestation de sécurité routière, premiers secours…' },
@@ -618,17 +684,20 @@ const ECRANS = [
   { id: 'plus', nom: 'Les langues et les loisirs', z: ['langues', 'informatique', 'loisirs'], t: 'Et en dehors ?', but: 'Ce sont souvent ces lignes qui lancent la conversation.',
     questions: ['Quelle langue, et à quel niveau ?', 'Quel loisir, depuis quand ? Seul ou en équipe ?'],
     champs: () => (p2() ? puiser('loisirs') : '') + liste('langues', 'Langues', 'Avec le niveau, après deux points.', 'Langue : niveau') + liste('informatique', 'Informatique', p2() ? 'Ce que tu sais vraiment utiliser.' : 'S’il n’y a rien dans l’histoire, passe.', 'Un logiciel, un outil') + liste('loisirs', 'Centres d’intérêt', 'Précise : depuis quand, avec qui, où.', 'Un centre d’intérêt') },
-  { id: 'profil', nom: 'Le profil', z: ['profil'], t: 'Deux phrases pour donner envie', but: 'Elles se placent en haut du CV, mais s’écrivent en dernier : tu connais maintenant tout le reste.',
+  { id: 'profil', nom: 'Le profil', z: ['profil'], t: () => p2() ? 'Toi, en deux phrases' : `${perso().prenom}, en deux phrases`, but: 'Elles vont tout en haut, mais on les écrit à la fin : c’est plus facile maintenant.',
     questions: ['Quel est son point le plus fort pour ce poste ?', 'Quel fait de l’histoire le prouve ?', 'Que cherche-t-on, et pourquoi là ?'],
     moi: { questions: ['Quelle qualité peux-tu prouver ? Par quel fait ?', 'Que veux-tu découvrir, et pourquoi ?', 'Si tu enlèves une phrase, manque-t-elle ?'] },
     champs: () => zone('cv.accroche', 'Le profil', '', 5) }
 ];
 const aFaire = id => verifierCV().filter(c => c.z === id);
-function vueCV(){ if (!T.modele) T.modele = 'm1'; T.cvPas = Math.min(ECRANS.length - 1, T.cvPas || 0); atelier(); dessinerGauche(); dessinerDroite(); }
+function vueCV(){ if (!T.modele) T.modele = 'm1'; T.cvPas = Math.min(ECRANS.length - 1, T.cvPas || 0); atelier(); dessinerGauche(1); dessinerDroite(); }
 
+const finCV = () => pctCV() < 60 ? aller('lettre') : bravo('cv', 'bravo-cv', p2() ? 'Ton CV est là !' : `Le CV de ${esc(perso().prenom)} est là !`,
+  p2() && !projetPret() ? 'Il marche pour n’importe quel endroit. Il reste à choisir à qui tu vas l’envoyer : on t’aide.' : 'Le plus dur est fait. La lettre reprend ce que tu viens d’écrire.', 'Continuer', () => aller('lettre'));
+const finLettre = () => LETTRE.filter(faitLettre).length < 3 ? aller('envoi') : bravo('lettre', 'bravo-lettre', 'Et voilà, une vraie lettre !', 'Souffle un peu. Il ne reste plus qu’à relire.', 'Relire', () => aller('envoi'));
 function brancherGauche(g, E, L){
   const cle = L ? 'lettrePas' : 'cvPas', redessine = (garde) => { const d = g.querySelector('.defile'), y = d.scrollTop, a = g.querySelector('.aide[open]'); dessinerGauche(); if (garde){ g.querySelector('.defile').scrollTop = y; const n = g.querySelector('.aide'); if (a && n) n.open = true; } majDoc(false); sauver(); };
-  const ecran = n => { T[cle] = n; if (droite === 'doc' || petitEcran()) droite = 'doc'; dessinerGauche(); dessinerDroite(); sauver(); window.scrollTo(0, 0); };
+  const ecran = n => { const sens = n < T[cle] ? -1 : 1; T[cle] = n; if (droite === 'doc' || petitEcran()) droite = 'doc'; dessinerGauche(sens); dessinerDroite(); sauver(); window.scrollTo(0, 0); };
   g.oninput = e => { const k = e.target.dataset.k; if (!k) return; const p = k.split('.'), d = p.pop(); p.reduce((o, x) => o[x], T)[d] = e.target.value; apresSaisie(); };
   g.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.ajout){ e.preventDefault(); ajouter(e.target.dataset.ajout); } };
   g.onchange = async e => { if (e.target.id !== 'photo-in' || !e.target.files[0]) return;
@@ -639,18 +708,20 @@ function brancherGauche(g, E, L){
   g.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
     if (D.pas) return ecran(+D.pas);
-    if (D.va){ const n = T[cle] + +D.va; if (n < 0) return aller(L ? 'cv' : p2() ? 'idees' : 'dossier'); if (n >= E.length) return aller(L ? 'envoi' : 'lettre'); return ecran(n); }
+    if (D.va){ const n = T[cle] + +D.va; if (n < 0) return aller(L ? 'cv' : p2() ? 'idees' : 'dossier'); if (n >= E.length) return L ? finLettre() : finCV(); return ecran(n); }
+    if (D.debut){ const z = g.querySelector(`[data-k="${D.debut}"]`), v = z.value; z.value = (v && !/\s$/.test(v) ? v + ' ' : v) + b.textContent.replace('…', ' '); z.dispatchEvent(new Event('input', { bubbles: true })); z.focus(); z.setSelectionRange(z.value.length, z.value.length); return; }
     if (D.ajoute){ T.cv[D.ajoute].push(D.ajoute === 'experiences' ? ligneExp() : ligneForm()); redessine(true); const x = g.querySelectorAll('.element'); x[x.length - 1].querySelector('input').focus(); return; }
     if (D.suppr){ const [k, i] = D.suppr.split('.'); T.cv[k].splice(+i, 1); return redessine(true); }
     if (D.bouge){ const [k, i, d] = D.bouge.split('.'), a = T.cv[k], j = +i + +d; if (a[j]) [a[i], a[j]] = [a[j], a[i]]; return redessine(true); }
     if (D.retire){ const [k, i] = D.retire.split('.'); T.cv[k].splice(+i, 1); return redessine(true); }
     if (D.ajoutBtn) return ajouter(D.ajoutBtn);
-    if (D.puiser){ placer(T.idees.find(x => x.id === D.puiser)); return redessine(true); }
+    if (D.puiser){ envoler(b, b.textContent.trim()); placer(T.idees.find(x => x.id === D.puiser)); return redessine(true); }
     if (D.qual){ if (!T.cv.qualites.includes(D.qual)) T.cv.qualites.push(D.qual); return redessine(true); }
     if (b.id === 'photo-x'){ ecrirePhoto(''); return redessine(true); }
     if (D.formule){ choisirFormule(D.cle, +D.formule); return redessine(true); }
     if (b.id === 'exp-cv'){ T.lettre.expediteur = expediteurDepuisCV(); return redessine(true); }
     if (b.id === 'dest-pj'){ const pj = T.projet; T.lettre.destinataire = [pj.recruteur, pj.entreprise, pj.adresse, [pj.cp, pj.ville].filter(x => !vide(x)).join(' ')].filter(x => !vide(x)).join('\n'); return redessine(true); }
+    if (b.id === 'dest-ch'){ T.projet.pas = 'fiche'; return aller('projet'); }
     if (b.id === 'date-j'){ T.lettre.lieuDate = `${T.cv.ville || 'Ville'}, le ${dateDuJour()}`; return redessine(true); }
   };
 }
@@ -711,7 +782,7 @@ function verifierCV(){
   if (recopie(c.accroche)) ok('profil', false, '', 'C’est l’exemple, pas ton histoire : réécris-le avec tes mots', 'av');
   const tout = texteCV(c), trouves = MOTS_SENSIBLES.filter(m => tout.includes(' ' + m)).concat((p && p.piegesMots || []).map(normalise).filter(m => m && tout.includes(m)))
     .filter((m, i, L) => !L.some((x, j) => j !== i && x.includes(m) && x !== m) && L.indexOf(m) === i);
-  if (trouves.length) ok('profil', false, '', `« ${trouves.slice(0, 3).join(' », « ')} » : est-ce à dire à un employeur ?`, 'av');
+  if (trouves.length) ok('profil', false, '', `« ${trouves.slice(0, 3).join(' », « ')} » : c’est privé, non ? Garde-le hors du CV.`, 'av');
   return R;
 }
 
@@ -737,13 +808,15 @@ function nomRecruteur(p){ // "Mme Sandrine Collet, gérante" → {civ:'Madame', 
   const m = /^(Mme|Madame|M\.|Monsieur|Mr)\s+(.*)$/.exec(r);
   if (!m) return null;
   const civ = /^M(me|adame)/.test(m[1]) ? 'Madame' : 'Monsieur';
+  if (/^(la |le |l[’'])/i.test(m[2])) return { civ, fonction: m[2].trim() }; // « Madame la directrice »
   const parts = m[2].trim().split(/\s+/);
   return { civ, nom: parts[parts.length - 1] };
 }
 function formulesAppel(){
   const p = cible(), r = nomRecruteur(p);
   const F = [{ t: 'Madame, Monsieur,', bon: true, msg: 'Oui : c’est la formule la plus sûre quand on écrit à une entreprise.' }];
-  if (r) F.push({ t: `${r.civ} ${r.nom},`, bon: false, msg: `Presque. En français, on n’ajoute pas le nom de famille : « ${r.civ}, ».` },
+  if (r && r.fonction) F.push({ t: `${r.civ} ${r.fonction},`, bon: true, msg: 'Oui : on peut saluer une personne par sa fonction.' }, { t: `${r.civ},`, bon: true, msg: 'Oui : simple et poli.' });
+  else if (r) F.push({ t: `${r.civ} ${r.nom},`, bon: false, msg: `Presque. En français, on n’ajoute pas le nom de famille : « ${r.civ}, ».` },
                 { t: `${r.civ},`, bon: true, msg: `Oui : tu sais à qui tu écris (${typo(p.offre.recruteur.split(',')[0])}).` });
   F.push({ t: 'Salut !', bon: false, msg: 'Trop familier : cette personne ne te connaît pas.' }, { t: 'Cher patron,', bon: false, msg: 'Non : « cher » se garde pour les gens que l’on connaît.' });
   return F;
@@ -763,26 +836,26 @@ function choisirFormule(cle, i){
   if (cle === 'appel' && f.bon && L.politesseBon) L.politesse = formulesPolitesse()[L.politesseChoix].t; // la politesse reprend l'appel
 }
 function blocFormule(cle, titre){
-  const F = cle === 'appel' ? formulesAppel() : formulesPolitesse(), i = T.lettre[cle + 'Choix'], f = F[i];
+  const F = cle === 'appel' ? formulesAppel() : formulesPolitesse(), k = T.lettre[cle + 'Bon'] ? F.findIndex(x => x.t === T.lettre[cle]) : -1, i = k >= 0 ? k : T.lettre[cle + 'Choix'], f = F[i];
   return `<p style="font-weight:700">${titre}</p><div class="choix ${cle === 'appel' ? '' : 'long'}">${F.map((x, j) => `<button data-cle="${cle}" data-formule="${j}" class="${j === i ? 'sel' : ''}">${esc(x.t)}</button>`).join('')}</div>${f ? `<div class="retour ${f.bon ? 'bon' : 'mauvais'}">${esc(f.msg)}</div>` : ''}`;
 }
 const stage = () => p2() && T.projet.type === 'stage', posteCible = () => cible().offre.poste.replace(/\s*\(.*?\)\s*/g, '').trim();
 const paragraphe = (k, l) => zone('lettre.' + k, l, '', 9) + '<p class="compteur" id="compteur"></p>';
 const LETTRE = [
-  { id: 'entete', nom: 'L’en-tête', z: ['entete'], t: 'Qui écrit, à qui, pourquoi ?', but: 'Ces lignes ont toujours la même place : on les repère d’un coup d’œil.',
+  { id: 'entete', nom: 'L’en-tête', z: ['entete'], t: 'Qui écrit, et à qui ?', but: 'La partie facile : ces lignes sont toujours à la même place.',
     questions: ['Où trouver l’adresse de l’entreprise ?', 'Quel mot dit pourquoi tu écris : candidature, demande de stage ?'],
     champs: () => zone('lettre.expediteur', 'Celui ou celle qui écrit <small>(nom, adresse, téléphone, e-mail)</small>', '', 5) + '<p style="margin:-12px 0 8px"><button class="lien" id="exp-cv">Reprendre les lignes du CV</button></p>'
-      + zone('lettre.destinataire', 'La personne qui reçoit <small>(nom, entreprise, adresse)</small>', '', 4) + (p2() ? '<p style="margin:-12px 0 8px"><button class="lien" id="dest-pj">Reprendre les lignes de mon projet</button></p>' : '')
+      + zone('lettre.destinataire', 'La personne qui reçoit <small>(nom, entreprise, adresse)</small>', '', 4) + (p2() ? '<p style="margin:-12px 0 8px"><button class="lien" id="dest-pj">Reprendre l’endroit que j’ai choisi</button> &nbsp; <button class="lien" id="dest-ch">Changer d’endroit</button></p>' : '')
       + champ('lettre.lieuDate', 'Lieu et date', 'Ville, le …') + '<p style="margin:-12px 0 8px"><button class="lien" id="date-j">Mettre la date du jour</button></p>' + champ('lettre.objet', 'Objet <small>(ta demande, en une ligne)</small>') + blocFormule('appel', 'Comment saluer ?') },
-  { id: 'vous', nom: 'Vous : l’entreprise', z: ['vous'], min: 35, min2: 30, t: () => `Pourquoi ${cible().offre.entreprise ? typo(cible().offre.entreprise) : 'cette entreprise'} ?`, but: 'La personne qui lit doit sentir que la lettre est pour elle, pas pour dix autres.',
+  { id: 'vous', nom: 'Vous : l’entreprise', z: ['vous'], min: 35, min2: 30, t: () => p2() ? 'Pourquoi cet endroit ?' : `Pourquoi ${typo(cible().offre.entreprise)} ?`, but: 'Dis ce qui plaît là-bas. La personne qui lit sera contente que ce soit écrit pour elle.',
     questions: () => p2() ? ['Qu’as-tu vu, lu ou entendu sur cette entreprise ?', 'Qu’est-ce qui te plaît dans ce métier ?', 'Pourquoi elle, et pas une autre ?'] : ['Que dit l’offre sur l’entreprise ?', `Qu’est-ce qui attire ${perso().prenom} là-bas ?`, 'Pour quel poste écris-tu ?'],
     champs: () => paragraphe('vous', 'Ton paragraphe') },
-  { id: 'moi', nom: 'Moi : ce que je sais faire', z: ['moi'], min: 45, min2: 40, t: () => p2() ? 'Pourquoi toi ?' : `Pourquoi ${perso().prenom} ?`, but: 'Ne répète pas tout le CV. Choisis un moment, et raconte-le.',
+  { id: 'moi', nom: 'Moi : ce que je sais faire', z: ['moi'], min: 45, min2: 40, t: () => p2() ? 'Et toi, alors ?' : `Et ${perso().prenom}, alors ?`, but: 'Pas besoin de se vanter ni de tout redire. Choisis un moment, et raconte-le.',
     questions: () => p2() ? ['Quel moment prouve une de tes qualités ?', 'Qu’as-tu fait exactement ?', 'En quoi cela servira-t-il là-bas ?'] : ['Quelle expérience ressemble le plus au travail de l’offre ?', 'Quelle qualité du CV le prouve ?', 'Quel diplôme rassure ?'],
     champs: () => paragraphe('moi', 'Ton paragraphe') },
-  { id: 'nous', nom: 'Nous : ensemble', z: ['nous'], min: 25, min2: 20, t: 'Et si on travaillait ensemble ?', but: () => stage() ? 'Ce que tu veux découvrir, et comment tu te rendras utile.' : 'Ce que l’équipe y gagne, et ce que l’on veut apprendre.',
+  { id: 'nous', nom: 'Nous : ensemble', z: ['nous'], min: 25, min2: 20, t: () => p2() ? 'Et là-bas, tu ferais quoi ?' : 'Et si on travaillait ensemble ?', but: () => stage() ? 'Ce que tu veux découvrir, et comment tu te rendras utile.' : 'Ce que l’équipe y gagne, et ce que l’on veut apprendre.',
     questions: ['Quelle tâche faire dès le premier jour ?', 'Que veut-on apprendre là-bas ?'], champs: () => paragraphe('nous', 'Ton paragraphe') },
-  { id: 'fin', nom: 'La fin', z: ['fin'], t: 'Demander un rendez-vous, saluer, signer', but: 'Une ou deux phrases pour proposer une rencontre, sans l’exiger.',
+  { id: 'fin', nom: 'La fin', z: ['fin'], t: 'Proposer de se voir, dire au revoir', but: 'Une ou deux phrases toutes simples, puis la signature.',
     questions: ['Comment proposer un rendez-vous sans l’exiger ?', 'Quand est-on libre ?'],
     champs: () => zone('lettre.conclusion', 'La demande de rendez-vous', '', 3) + blocFormule('politesse', 'Quelle dernière phrase ?') + champ('lettre.signature', 'Signature', 'Prénom Nom') }
 ];
@@ -806,7 +879,7 @@ function checksLettre(id){
     ok('Une rencontre est proposée', mots(t) >= 8 && /(entretien|rencontr|rendez|echanger)/.test(normalise(t))); ok('Formule de politesse', L.politesseBon); ok('Signature', !vide(p.nom) && normalise(L.signature).includes(normalise(p.nom)));
   } else {
     const t = L[id] || '', n = normalise(t), cite = L => L.some(x => [x.employeur, x.poste, x.diplome, x.etablissement].filter(y => !vide(y)).some(y => n.includes(normalise(y).split(' ').filter(m => m.length > 3)[0] || '§')));
-    ok('Assez long pour convaincre', mots(t) >= minMots(e));
+    ok('Assez long', mots(t) >= minMots(e));
     if (id === 'vous'){ ok('Le nom de l’entreprise', citeEntreprise(t, p.offre.entreprise)); ok('Le métier ou le poste', citePoste(t, posteCible())); }
     if (id === 'moi'){ ok('Une qualité du CV', T.cv.qualites.some(q => n.includes(normalise(q).slice(0, 5)))); ok(p2() ? 'Une activité, ou ta classe' : 'Une expérience ou un diplôme', cite(T.cv.experiences.concat(T.cv.formations)) || p2() && /college|classe|stage|club|association|benevol|delegue/.test(n)); }
     if (id === 'nous') ok('On sent l’équipe : nous, votre, ensemble…', /\b(nous|ensemble|votre|vos)\b/.test(n) || p2() && /(equipe|decouvr|apprendre|stage)/.test(n));
@@ -821,21 +894,23 @@ function expediteurDepuisCV(){
   const c = T.cv;
   return [[c.prenom, c.nom].filter(Boolean).join(' '), c.adresse, [c.cp, c.ville].filter(Boolean).join(' '), c.tel, c.email].filter(x => !vide(x)).join('\n');
 }
-function vueLettre(){ T.lettrePas = Math.min(LETTRE.length - 1, T.lettrePas || 0); T.modele = T.modele || 'm1'; atelier(); dessinerGauche(); dessinerDroite(); }
+function vueLettre(){
+  if (p2() && !projetPret()) return vueProjet(true); // la question du destinataire revient ici, juste avant la lettre
+  T.lettrePas = Math.min(LETTRE.length - 1, T.lettrePas || 0); T.modele = T.modele || 'm1'; atelier(); dessinerGauche(1); dessinerDroite(); }
 
 /* ══════════════ Relire et envoyer ══════════════ */
 const pctCV = () => { const R = verifierCV(); return Math.round(100 * R.filter(r => r.ok).length / R.length); };
 function vueEnvoi(){
-  const A = verifierCV().filter(c => !c.ok).map(c => ['cv', ECRANS.findIndex(e => e.id === c.z), c.t]).concat(LETTRE.flatMap((e, i) => checksLettre(e.id).filter(c => !c.ok).map(c => ['lettre', i, c.t])));
+  const A = verifierCV().filter(c => !c.ok).map(c => ['cv', ECRANS.findIndex(e => e.id === c.z), c.t]).concat(p2() && !projetPret() ? [['lettre', 0, 'Choisir à qui tu écris, puis écrire ta lettre']] : LETTRE.flatMap((e, i) => checksLettre(e.id).filter(c => !c.ok).map(c => ['lettre', i, c.t])));
   const pts = (k, t) => { const L = A.filter(x => x[0] === k); return L.length ? `<h3 style="font-size:17px">${t}</h3><ul class="points">${L.map(x => `<li><button data-e="${k}" data-i="${x[1]}"><span>${esc(x[2])}</span>${ic('caret-right')}</button></li>`).join('')}</ul>` : ''; };
-  app.innerHTML = `<main class="page" style="max-width:1300px"><header><h1>Relis comme si tu recevais ce dossier</h1><p>Lis à voix haute : c’est ainsi que l’on entend les fautes et les phrases trop longues.</p></header>
+  app.innerHTML = `<main class="page" style="max-width:1300px">${bandeau('Presque fini, on relit', 'Lis à voix haute, ou à un copain : on entend mieux les fautes et les phrases trop longues.', 'relire')}
     ${T.retour ? `<div class="message-prof"><b>Message de ton professeur</b>${esc(T.retour)}</div>` : ''}
-    <div class="relire"><section><h2>Le CV <button class="lien" data-e="cv" data-i="0" style="font-family:var(--fB);font-size:15px">${ic('pencil-simple')} Modifier</button></h2><div class="feuille-a4" id="r-cv"></div></section>
+    <div class="relire arrive"><section><h2>Le CV <button class="lien" data-e="cv" data-i="0" style="font-family:var(--fB);font-size:15px">${ic('pencil-simple')} Modifier</button></h2><div class="feuille-a4" id="r-cv"></div></section>
       <section><h2>La lettre <button class="lien" data-e="lettre" data-i="0" style="font-family:var(--fB);font-size:15px">${ic('pencil-simple')} Modifier</button></h2><div class="feuille-a4" id="r-l"></div></section>
-      <aside class="cote"><h2>${A.length ? pl(A.length, 'point') + ' à revoir' : 'Tout y est'}</h2>${A.length ? '' : '<p>Il reste à vérifier l’orthographe : personne ne le fera mieux que toi.</p>'}${pts('cv', 'Dans le CV')}${pts('lettre', 'Dans la lettre')}
+      <aside class="cote"><h2>${A.length ? 'À compléter' : 'Tout y est, bravo'}</h2>${A.length ? '' : '<p>Un dernier coup d’œil à l’orthographe, et c’est bon.</p>'}${p2() && T.projet.fictif ? `<div class="note inv">${ic('info')}<span>Ta lettre s’adresse à un lieu inventé : parfait pour t’entraîner. Remplace-le dès que tu as trouvé un vrai endroit.<br><button class="lien" id="r-lieu">Changer d’endroit</button></span></div>` : ''}${pts('cv', 'Dans le CV')}${pts('lettre', 'Dans la lettre')}
         <button class="btn" id="envoyer">${ic('paper-plane-tilt')} Envoyer au professeur</button><button class="btn sec" id="imprimer">${ic('printer')} Imprimer ou faire un PDF</button></aside></div></main>`;
   surRedim = () => { const l = $('#r-cv').parentNode.clientWidth; poserPage($('#r-cv'), MCV.renderCV(cvAffiche(), T.modele), l); poserPage($('#r-l'), MCV.renderLettre(T.lettre, T.modele), l); };
-  surRedim(); $('#imprimer').onclick = imprimer;
+  surRedim(); $('#imprimer').onclick = imprimer; if ($('#r-lieu')) $('#r-lieu').onclick = () => { T.projet.pas = 'fiche'; aller('projet'); };
   app.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; T[b.dataset.e === 'cv' ? 'cvPas' : 'lettrePas'] = Math.max(0, +b.dataset.i); aller(b.dataset.e); };
   $('#envoyer').onclick = () => {
     const v = modale(`<h2>Envoyer le dossier ?</h2><p>Après l’envoi, tu ne pourras plus le modifier.${p2() ? ' Ta photo, ton nom et tes coordonnées ne partent pas.' : ''}</p>${Store.mode === 'essai' ? '<p>En mode essai, rien n’est envoyé : ton travail reste sur cet ordinateur.</p>' : ''}
@@ -848,7 +923,7 @@ function vueEnvoi(){
       if (!r.ok){ b.disabled = false; b.textContent = 'Réessayer'; toast('L’envoi a échoué. Vérifie Internet et réessaie.'); return; }
       v.remove(); S.envois[p2() ? 'p2' : 'p1'] = { date: new Date().toISOString(), statut: 'envoye' };
       if (Store.mode === 'essai' && !p2()) S.partie2 = { debloquee: true }; // en essai, la partie 2 s'ouvre directement
-      aller('attente');
+      aller('attente'); confettis();
     };
   };
 }
@@ -871,13 +946,13 @@ function blocEvaluation(e){
 function vueSuite(){
   const moi = p2(), e = envoiCourant() || {}, note = e.statut === 'evalue', ouvert = !!(S.partie2 && S.partie2.debloquee), p = !moi && perso();
   const h = moi ? (note ? 'Ton dossier est évalué' : 'Ton dossier est parti') : note ? `Le dossier de ${p.prenom} est évalué` : `Le dossier de ${p.prenom} est parti`;
-  const txt = moi ? 'Tu as un vrai CV et une vraie lettre. Imprime-les : ils serviront pour ton stage, et pour ton oral.'
-    : ouvert ? 'À toi, maintenant. Ton CV, ta lettre, pour un endroit qui te plaît vraiment.' : 'Ton professeur va le lire. Il t’ouvrira ensuite la deuxième partie : ton propre CV.';
+  const txt = moi ? 'Tu as un vrai CV et une vraie lettre, faits par toi. Imprime-les : ils te serviront pour ton stage et pour ton oral.'
+    : ouvert ? 'Tu sais faire. Maintenant, on parle de toi : on commence par ce que tu aimes.' : 'Ton professeur va le lire. Il t’ouvrira ensuite la deuxième partie : ton propre CV.';
   app.innerHTML = `<main class="page"><div class="suite-p"><div><h1>${esc(h)}</h1>${note ? blocEvaluation(e) : ''}<p>${txt}</p><div class="actions">
-      ${moi ? `<a class="btn" href="mission-oral.html">Préparer mon oral ${ic('arrow-right')}</a>` : ouvert ? `<button class="btn" id="go-p2">${S.p2 ? 'Continuer mon CV' : 'Commencer mon CV'} ${ic('arrow-right')}</button>` : ''}
+      ${moi ? `<a class="btn" href="mission-oral.html">Préparer mon oral ${ic('arrow-right')}</a>` : ouvert ? `<button class="btn" id="go-p2">${S.p2 ? 'Continuer mon CV' : 'À mon tour'} ${ic('arrow-right')}</button>` : ''}
       <button class="btn sec" id="imprimer">${ic('printer')} Imprimer ou faire un PDF</button>${moi ? '<button class="lien" id="voir-p1">Revoir le premier dossier</button>' : ''}</div></div>
-      <img src="orientation-images/${moi ? 'explique' : 'montre'}.svg" alt=""></div>
-    <div class="relire" style="grid-template-columns:1fr 1fr;max-width:860px;gap:14px"><div class="feuille-a4" id="r-cv"></div><div class="feuille-a4" id="r-l"></div></div></main>`;
+      <img src="${moi ? DECOR + 'fin' : 'orientation-images/montre'}.svg" alt=""></div>
+    <div class="relire arrive" style="grid-template-columns:1fr 1fr;max-width:860px;gap:14px"><div class="feuille-a4" id="r-cv"></div><div class="feuille-a4" id="r-l"></div></div></main>`;
   surRedim = () => { const g = $('.relire'), l = (g.clientWidth - 14) / 2; poserPage($('#r-cv'), MCV.renderCV(cvAffiche(), T.modele), l); poserPage($('#r-l'), MCV.renderLettre(T.lettre, T.modele), l); };
   surRedim(); $('#imprimer').onclick = imprimer;
   const g = $('#go-p2'); if (g) g.onclick = () => { S.partie = 2; sauverMaintenant(); afficher(); window.scrollTo(0, 0); };
@@ -904,25 +979,88 @@ function cible(){
 }
 function projetHTML(){
   const pj = S.p2.projet, t = TYPES_P2.find(x => x.id === pj.type);
-  return `<h2>${esc(pj.entreprise || 'Mon projet')}</h2>${t ? `<p class="muet">${t.t}</p>` : ''}<p>${esc(pj.poste)}</p>${vide(pj.adresse + pj.ville) ? '' : `<p>${esc([pj.recruteur, pj.adresse, [pj.cp, pj.ville].filter(Boolean).join(' ')].filter(x => !vide(x)).join('\n')).replace(/\n/g, '<br>')}</p>`}${vide(pj.pourquoi) ? '' : `<h3>Pourquoi cet endroit</h3><p>${esc(pj.pourquoi).replace(/\n/g, '<br>')}</p>`}`;
+  return `<h2>${esc(pj.entreprise || 'Mon projet')}</h2>${t ? `<p class="muet">${t.t}</p>` : ''}<p>${esc(pj.poste)}</p>${vide(pj.adresse + pj.ville) ? '' : `<p>${esc([pj.recruteur, pj.adresse, [pj.cp, pj.ville].filter(Boolean).join(' ')].filter(x => !vide(x)).join('\n')).replace(/\n/g, '<br>')}</p>`}${lieuChoisi() ? `<h3>Ce que tu pourrais y voir</h3><p>${esc(maj1(lieuChoisi().voir))}.</p>` : ''}${vide(pj.pourquoi) ? '' : `<h3>Pourquoi cet endroit</h3><p>${esc(pj.pourquoi).replace(/\n/g, '<br>')}</p>`}`;
 }
-function vueProjet(){
+/* Trois écrans : ce que j'aime → des idées d'endroits → l'endroit choisi. Rien n'est obligatoire avant la lettre :
+   « porte » vaut true quand la question revient juste avant elle. */
+const NOTES_TYPE = {
+  stage: 'Avant un stage, ton collège, l’endroit et tes parents signent une convention : c’est le papier qui l’autorise. Les dates se décident avec le collège.',
+  job: 'Pas avant 14 ans, seulement pendant les vacances, avec l’accord écrit de tes parents et celui de l’inspection du travail.',
+  alternance: 'À partir de 16 ans, ou dès 15 ans après la 3e. Tu peux déjà t’entraîner à la demande.', spontanee: ''
+};
+const metier = m => { const [h, f] = m.split('|'); return !f ? h : T.accord === 'f' ? f : T.accord === 'm' ? h : h + ' ou ' + f; };
+function vueProjet(porte){
   const pj = T.projet;
-  const ouOk = () => { const ok = projetPret(); $('#pj-ok').disabled = !ok; $('#pj-m').textContent = ok ? '' : 'Choisis ta demande, puis écris l’entreprise et le métier.'; dessinerEtapes(); };
-  const c = (k, l, ph, plus) => `<label class="ch">${l}<input data-pj="${k}" value="${esc(pj[k] || '')}" placeholder="${esc(ph || '')}" ${plus || ''}></label>`;
-  app.innerHTML = `<main class="page" style="max-width:820px"><header><h1>À qui vas-tu écrire ?</h1><p>Choisis un endroit qui existe, près de chez toi si possible : tu pourras vraiment y déposer ton dossier.</p></header>
-    <h2 style="font-size:21px;margin-bottom:8px">Je demande</h2><div class="types">${TYPES_P2.map(t => `<button data-type="${t.id}" class="${pj.type === t.id ? 'sel' : ''}">${duo(t.ic)}<span>${t.t}</span></button>`).join('')}</div>
-    <div class="g2">${c('entreprise', 'Entreprise ou lieu')}${c('poste', 'Métier que je veux découvrir ou faire')}</div>${c('recruteur', 'Personne à contacter <small>(si tu la connais, avec Mme ou M.)</small>')}
-    ${c('adresse', 'Numéro et rue')}<div class="g13">${c('cp', 'Code postal', '', 'inputmode="numeric"')}${c('ville', 'Ville')}</div>
-    <label class="ch">Qu’est-ce qui t’attire là-bas ? <small>(note comme ça vient, cela servira pour la lettre)</small><textarea data-pj="pourquoi" rows="3">${esc(pj.pourquoi || '')}</textarea></label>
-    <p style="font-weight:700">Pour les accords, on écrit</p><div class="choix"><button data-acc="f" class="${T.accord === 'f' ? 'sel' : ''}">motivée</button><button data-acc="m" class="${T.accord === 'm' ? 'sel' : ''}">motivé</button></div>
-    <div class="actions" style="align-items:center"><button class="btn" id="pj-ok">Chercher mes idées ${ic('arrow-right')}</button><span class="muet" id="pj-m"></span></div></main>`;
-  ouOk();
-  app.oninput = e => { const k = e.target.dataset.pj; if (k){ pj[k] = e.target.value; sauver(); ouOk(); } };
+  if (!pj.pas) pj.pas = pj.entreprise || pj.poste || pj.lieu ? 'fiche' : porte && pj.gouts.length ? 'lieux' : 'gouts';
+  const va = pas => { pj.pas = pas; sauver(); vueProjet(porte); window.scrollTo(0, 0); };
+  colorer(T.etape, pj.pas === 'gouts' || porte ? '' : 'choix');
+  ({ gouts: projetGouts, lieux: projetLieux, fiche: projetFiche }[pj.pas] || projetGouts)(pj, va, porte);
+}
+const autresVoies = porte => `<div class="autres"><button data-idee>${duo('lightbulb')}<span><b>J’ai déjà mon idée</b>Je sais à qui je veux écrire.</span></button>
+  ${porte ? '' : `<button data-tard>${duo('path')}<span><b>Je ne sais pas encore</b>Je fais d’abord mon CV, je choisirai plus tard.</span></button>`}</div>`;
+function clicVoies(b, pj, va){
+  if (b.dataset.tard !== undefined){ aller('idees'); toast('Pas de souci. On t’en reparle juste avant la lettre.'); }
+  else if (b.dataset.idee !== undefined) changerLieu(pj, null, va);
+}
+/* Prendre un exemple (ou une idée à soi) sans effacer par surprise un vrai nom déjà écrit */
+function changerLieu(pj, l, va){
+  if ((l ? l.id : '') === pj.lieu && (l || pj.entreprise || pj.poste)) return va('fiche');
+  const faire = () => { Object.assign(pj, { lieu: l ? l.id : '', fictif: false, entreprise: '', adresse: '', cp: '', ville: '', type: pj.type || 'stage', poste: l ? metier(l.metiers[0]) : '', recruteur: l ? l.qui[0] : '' }); va('fiche'); };
+  if (vide(pj.entreprise) || pj.fictif) return faire();
+  const v = modale(`<h2>Changer d’endroit ?</h2><p>Tu avais noté « ${esc(pj.entreprise)} ». Ce nom et cette adresse seront effacés. Ta lettre, elle, ne bouge pas.</p><div class="actions"><button class="btn sec" data-fermer>Garder</button><button class="btn" id="ok-ch">Changer</button></div>`);
+  v.querySelector('#ok-ch').onclick = () => { v.remove(); faire(); };
+}
+function projetGouts(pj, va, porte){
+  app.innerHTML = `<main class="page">${bandeau('Qu’est-ce que tu aimes ?', porte ? 'Ton CV est prêt pour n’importe quel endroit. Pour trouver à qui écrire, pars de ce qui te plaît.' : 'Touche tout ce qui te plaît, il n’y a pas de mauvaise réponse. On te proposera ensuite des endroits à découvrir.', 'gouts')}
+    <div class="situations gouts cascade">${GOUTS.map((g, i) => `<button data-g="${g.id}" class="n${i % 6} ${pj.gouts.includes(g.id) ? 'sel' : ''}" aria-pressed="${pj.gouts.includes(g.id)}" style="--i:${i * .7}">${MCV_LIEUX.duo(g.ic)}<span>${g.t}</span>${ic('check-circle', 'coche')}</button>`).join('')}</div>
+    <p style="font-weight:700">Pour parler de toi, on écrit</p><div class="choix"><button data-acc="f" class="${T.accord === 'f' ? 'sel' : ''}">curieuse</button><button data-acc="m" class="${T.accord === 'm' ? 'sel' : ''}">curieux</button></div>
+    <div class="actions"><button class="btn" id="voir-lieux"></button></div>${autresVoies(porte)}</main>`;
+  const btn = () => { $('#voir-lieux').innerHTML = (pj.gouts.length ? 'Voir des idées d’endroits ' : 'Voir tous les endroits ') + ic('arrow-right'); }; btn();
   app.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.type){ pj.type = b.dataset.type; app.querySelectorAll('[data-type]').forEach(x => x.classList.toggle('sel', x === b)); sauver(); ouOk(); }
-    if (b.dataset.acc){ T.accord = b.dataset.acc; app.querySelectorAll('[data-acc]').forEach(x => x.classList.toggle('sel', x === b)); sauver(); }
-    if (b.id === 'pj-ok') aller('idees'); };
+    if (b.dataset.g){ const i = pj.gouts.indexOf(b.dataset.g), oui = i < 0; if (oui) pj.gouts.push(b.dataset.g); else pj.gouts.splice(i, 1); b.classList.toggle('sel', oui); b.classList.toggle('saute', oui); b.setAttribute('aria-pressed', oui); btn(); sauver(); }
+    else if (b.dataset.acc){ T.accord = b.dataset.acc; app.querySelectorAll('[data-acc]').forEach(x => x.classList.toggle('sel', x === b)); sauver(); }
+    else if (b.id === 'voir-lieux') va('lieux'); else clicVoies(b, pj, va); };
+}
+const carteLieu = (l, plus) => `<span class="haut">${MCV_LIEUX.duo(l.ic)}<span>${esc(l.t)}</span></span><span class="bas"><span><b>Tu pourrais y voir</b>${esc(maj1(l.voir))}.</span><span><b>Tu écris à</b>${l.qui[1] === 'Madame' ? 'Madame ou Monsieur' : esc(l.qui[1]) + ' ou ' + esc(l.qui[2])}</span>${plus || ''}</span>`;
+function projetLieux(pj, va, porte){
+  const note = l => l.gouts.filter(g => pj.gouts.includes(g)).length, L = LIEUX.map((l, i) => ({ l, n: note(l), i })).sort((a, b) => b.n - a.n || a.i - b.i), bons = L.filter(x => x.n).length;
+  let vus = Math.min(L.length, petitEcran() ? 6 : Math.max(6, Math.min(9, bons)));
+  app.innerHTML = `<main class="page">${bandeau('Des endroits pour toi', 'Ce sont des exemples pour te donner des idées. Choisis celui qui t’intrigue le plus : tu pourras changer quand tu veux.', 'lieux')}
+    <div class="tes-gouts">${pj.gouts.length ? '<b>Tu aimes</b>' : '<b>Tous les endroits</b>'}${pj.gouts.map(id => GOUTS.findIndex(g => g.id === id)).filter(i => i >= 0).map(i => `<span class="n${i % 6}">${MCV_LIEUX.duo(GOUTS[i].ic)}${GOUTS[i].t}</span>`).join('')}<button class="lien" data-gouts>${pj.gouts.length ? 'Changer' : 'Dire ce que j’aime'}</button></div>
+    <div class="lieux cascade"></div><div style="text-align:center"><button class="btn sec" id="plus-l">Voir d’autres endroits</button></div>${autresVoies(porte)}</main>`;
+  const z = $('.lieux'), poser = (de, a) => { z.insertAdjacentHTML('beforeend', L.slice(de, a).map(({ l }, k) => `<button class="lieu n${(de + k) % 6}" data-l="${l.id}" style="--i:${k * 1.4}">${carteLieu(l, `<span class="fin">${pj.lieu === l.id ? 'Mon choix' : 'Choisir'} ${ic('arrow-right')}</span>`)}</button>`).join('')); $('#plus-l').classList.toggle('cache', a >= L.length); };
+  poser(0, vus);
+  app.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.l) changerLieu(pj, LIEUX.find(l => l.id === b.dataset.l), va);
+    else if (b.id === 'plus-l'){ const de = vus; vus = Math.min(L.length, vus + 9); poser(de, vus); }
+    else if (b.dataset.gouts !== undefined) va('gouts'); else clicVoies(b, pj, va); };
+}
+function projetFiche(pj, va, porte){
+  const l = LIEUX.find(x => x.id === pj.lieu), lettreEnCours = porte || !vide(T.lettre.destinataire) || ['vous', 'moi', 'nous'].some(k => !vide(T.lettre[k]));
+  if (!pj.type) pj.type = 'stage';
+  const c = (k, t, ph, plus) => `<label class="ch">${t}<input data-pj="${k}" value="${esc(pj[k] || '')}" placeholder="${esc(ph || '')}" ${plus || ''}></label>`;
+  const redessine = () => { const y = scrollY; vueProjet(porte); window.scrollTo(0, y); };
+  app.innerHTML = `<main class="page">${bandeau(l ? esc(l.t) : 'Mon idée à moi', l ? 'Bonne idée. On complète ensemble, et ce que tu ne sais pas encore peut attendre.' : 'Dis-nous où tu aimerais aller. Ce que tu ne sais pas encore peut attendre.', 'fiche')}
+    <div class="fiche ${l ? '' : 'seule'}"><div>
+      <section><h2>Le métier</h2>${l && l.metiers.length > 1 ? `<div class="choix">${l.metiers.map(m => `<button data-m="${esc(metier(m))}" class="${pj.poste === metier(m) ? 'sel' : ''}">${esc(maj1(metier(m)))}</button>`).join('')}</div>` : ''}${c('poste', 'Celui que tu as envie de découvrir')}</section>
+      <section><h2>L’endroit</h2>${pj.fictif ? `<div class="note inv">${ic('info')}<span><b>Lieu inventé, pour t’entraîner.</b> Il n’existe pas : remplace-le quand tu auras trouvé un vrai endroit.<br><button class="lien" data-vrai>J’ai trouvé un vrai endroit</button></span></div>`
+        : `<div class="note">${ic('map-pin')}<span>Cherche${l ? ' « ' + esc(l.nom.toLowerCase()) + ' » ' : ' '}près de chez toi, sur une carte en ligne ou avec un adulte.${vide(pj.entreprise) ? '<br><button class="lien" data-faux>Pas encore trouvé ? Prendre un lieu inventé</button>' : ''}</span></div>`}
+        ${c('entreprise', 'Son nom', l ? l.nom + ' …' : '')}${c('adresse', 'Numéro et rue')}<div class="g13">${c('cp', 'Code postal', '', 'inputmode="numeric"')}${c('ville', 'Ville')}</div></section>
+      <section><h2>La personne à qui tu écris</h2>${l ? `<div class="choix">${['Je ne sais pas', 'Une femme', 'Un homme'].map((t, i) => `<button data-qui="${i}" class="${pj.recruteur === l.qui[i] ? 'sel' : ''}">${t}</button>`).join('')}</div>` : ''}${c('recruteur', l ? 'En haut de ta lettre, on écrira' : 'Son nom ou son rôle <small>(si tu le connais, avec Madame ou Monsieur)</small>')}</section>
+      <section><h2>Ce que tu demandes</h2><div class="types">${TYPES_P2.map(t => `<button data-type="${t.id}" class="${pj.type === t.id ? 'sel' : ''}">${duo(t.ic)}<span>${t.t}</span></button>`).join('')}</div>${NOTES_TYPE[pj.type] ? `<div class="note" style="margin-top:-8px">${ic('info')}<span>${NOTES_TYPE[pj.type]}</span></div>` : ''}</section>
+      <label class="ch">Qu’est-ce qui t’attire là-bas ? <small>(note comme ça vient, tu t’en serviras pour la lettre)</small><textarea data-pj="pourquoi" rows="3" placeholder="J’ai toujours voulu savoir comment…">${esc(pj.pourquoi || '')}</textarea></label>
+      <div class="actions" style="align-items:center"><button class="btn sec" data-lieux>${ic('arrow-left')} D’autres endroits</button><button class="btn" id="pj-ok">${lettreEnCours ? 'Écrire ma lettre' : 'Chercher mes idées'} ${ic('arrow-right')}</button><span class="muet" id="pj-m" role="status"></span></div></div>
+      ${l ? `<aside class="lieu n0">${carteLieu(l, l.note ? `<span><b>Bon à savoir</b>${esc(l.note)}</span>` : '')}</aside>` : ''}</div></main>`;
+  const ouOk = () => { const m = [vide(pj.entreprise) && 'le nom de l’endroit', vide(pj.poste) && 'le métier'].filter(Boolean).join(' et '); $('#pj-ok').disabled = !!m && lettreEnCours; $('#pj-m').textContent = m ? (lettreEnCours ? 'Il manque ' + m + '.' : 'Tu pourras compléter plus tard.') : ''; };
+  ouOk();
+  app.oninput = e => { const k = e.target.dataset.pj; if (!k) return; pj[k] = e.target.value; if (k === 'entreprise' && pj.fictif && !pj.entreprise.includes(VILLE)) pj.fictif = false; sauver(); ouOk(); };
+  app.onclick = e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+    if (D.type) pj.type = D.type; else if (D.m) pj.poste = D.m; else if (D.qui) pj.recruteur = l.qui[+D.qui];
+    else if (D.faux !== undefined) Object.assign(pj, invente(l), { fictif: true });
+    else if (D.vrai !== undefined) Object.assign(pj, { entreprise: '', adresse: '', cp: '', ville: '', fictif: false });
+    else if (D.lieux !== undefined) return va('lieux');
+    else if (b.id === 'pj-ok') return aller(lettreEnCours ? 'lettre' : 'idees'); else return;
+    sauver(); redessine(); if (D.vrai !== undefined) app.querySelector('[data-pj=entreprise]').focus(); };
 }
 
 /* ══════════════ Partie 2 : mes idées (quand on croit n'avoir « rien à mettre ») ══════════════ */
@@ -960,11 +1098,11 @@ function gaucheIdees(){
   const g = $('#gauche'), i = T.ideePas, x = T.idees[i], s = x && situation(x.id);
   if (!s){
     g.innerHTML = `<div class="defile">${T.retour ? `<div class="message-prof"><b>Message de ton professeur</b>${esc(T.retour)}</div>` : ''}<div class="bof"><img src="orientation-images/bof.svg" alt=""><div><h1>« J’ai rien à mettre »</h1><p class="but">Tout le monde le croit. Touche ce que tu fais pour de vrai, même si cela te paraît banal.</p></div></div>
-      <div class="situations">${SITUATIONS.map(s => `<button data-s="${s.id}" class="${T.idees.some(x => x.id === s.id && !vide(x.quoi)) ? 'sel' : ''}">${duo(s.ic)}<span>${s.t}</span></button>`).join('')}</div></div>
-      <div class="pied"><button class="btn sec" data-aller="projet">${ic('arrow-left')} Mon projet</button><button class="btn" data-aller="cv">Écrire mon CV ${ic('arrow-right')}</button></div>`;
+      <div class="situations cascade">${SITUATIONS.map((s, i) => `<button data-s="${s.id}" style="--i:${i}" class="n${i % 6} ${T.idees.some(x => x.id === s.id && !vide(x.quoi)) ? 'sel' : ''}">${duo(s.ic)}<span>${s.t}</span></button>`).join('')}</div></div>
+      <div class="pied"><button class="btn sec" data-aller="projet">${ic('arrow-left')} Ce que j’aime</button><button class="btn" data-aller="cv">Écrire mon CV ${ic('arrow-right')}</button></div>`;
   } else {
     const ex = TRANSFOS.find(t => t[0] !== x.id && (x.id !== 'aider' || t[0] !== 'ordi')), ta = (k, l, n, ph) => `<label class="ch">${l}<textarea data-i="${k}" rows="${n}" placeholder="${esc(ph || '')}">${esc(x[k] || '')}</textarea></label>`;
-    g.innerHTML = `<div class="defile"><p class="surtitre">Mes idées</p><h1>${esc(s.t)}</h1><p class="but">Réponds comme à un ami. On en fera ensuite une ligne de CV.</p>
+    g.innerHTML = `<div class="defile"><p class="surtitre">Mes idées</p><h1>${esc(s.t)}</h1><p class="but">Raconte comme à un ami. On en fera ensuite une ligne de CV.</p>
       ${ta('quoi', 'Qu’est-ce que tu fais exactement ?', 2)}<label class="ch">Depuis quand, combien de fois ?<input data-i="quand" value="${esc(x.quand || '')}"></label>${ta('reussi', 'Une fois où tu t’en es bien sorti' + (fem() ? 'e' : ''), 2)}
       <h2 style="font-size:23px;margin:26px 0 8px">Transforme-la en ligne de CV</h2><dl class="avap" style="margin-bottom:14px"><dt>Avant</dt><dd class="av">${ex[1]}</dd><dt>Après</dt><dd>${ex[2]}</dd></dl>
       ${ta('ligne', 'Ta ligne', 2)}<ul class="afaire" id="afaire" style="margin:-8px 0 20px"></ul>
@@ -981,7 +1119,7 @@ function gaucheIdees(){
     if (D.q){ x.qualites = x.qualites || []; const j = x.qualites.findIndex(y => y.q === D.q); if (j >= 0) x.qualites.splice(j, 1); else if (x.qualites.length < 2) x.qualites.push({ q: D.q, preuve: '' }); else return toast('Deux qualités au plus : retires-en une.'); }
     else if (D.place) x.place = D.place;
     else if (b.id === 'i-retour'){ if (vide(x.quoi) && vide(x.ligne)) T.idees.splice(i, 1); T.ideePas = -1; sauver(); gaucheIdees(); window.scrollTo(0, 0); return; }
-    else if (b.id === 'i-mettre'){ placer(x); T.ideePas = -1; droite = 'doc'; sauver(); gaucheIdees(); dessinerDroite(); toast('Ta ligne est dans ton CV.'); window.scrollTo(0, 0); return; }
+    else if (b.id === 'i-mettre'){ envoler(b, x.ligne); if (droite !== 'doc'){ droite = 'doc'; dessinerDroite(); } placer(x); T.ideePas = -1; sauver(); gaucheIdees(); setTimeout(() => majDoc(false), calme() ? 0 : 480); toast('Ta ligne est dans ton CV.'); window.scrollTo(0, 0); return; }
     else return;
     sauver(); const d = g.querySelector('.defile'), y = d.scrollTop; gaucheIdees(); g.querySelector('.defile').scrollTop = y; };
 }
