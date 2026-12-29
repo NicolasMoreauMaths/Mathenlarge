@@ -593,6 +593,11 @@
     /* pour les vérifications automatiques (aucun effet sur la page) */
     window.__melCorrAudit = audit; window.__melCorrQ = toutes;
     if (!toutes.length) { suivreAutrement(); return; }
+    /* « Afficher toutes les corrections » et « Tout masquer », en haut de la fiche, agissent aussi sur les corrections rangées ici */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[onclick="showAll()"],[onclick="hideAll()"]'); if (!b) return;
+      var ouvrir = /show/.test(b.getAttribute('onclick')); toutes.forEach(function (q) { montre(q, ouvrir); });
+    });
     construitFin();
     var notes = notesFiche();                   // on retrouve la fiche comme l'élève l'a laissée
     toutes.forEach(function (q) { if (q.cle in notes) poseEtat(q, notes[q.cle] ? 'ok' : 'revoir', false, true); });
