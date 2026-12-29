@@ -11,7 +11,7 @@
     '2026-2027': { d: '2026-09-01', f: '2027-07-02', c: [['Toussaint', '2026-10-17', '2026-11-02'], ['Noël', '2026-12-19', '2027-01-04']], A: ['2027-02-13', '2027-03-01', '2027-04-10', '2027-04-26'], B: ['2027-02-20', '2027-03-08', '2027-04-17', '2027-05-03'], C: ['2027-02-06', '2027-02-22', '2027-04-03', '2027-04-19'], fer: ['2026-11-11', '2027-03-29', '2027-05-06', '2027-05-07', '2027-05-17'] },
     '2027-2028': { d: '2027-09-02', f: '2028-07-03', c: [['Toussaint', '2027-10-23', '2027-11-08'], ['Noël', '2027-12-18', '2028-01-03']], A: ['2028-02-19', '2028-03-06', '2028-04-22', '2028-05-09'], B: ['2028-02-05', '2028-02-21', '2028-04-08', '2028-04-24'], C: ['2028-02-12', '2028-02-28', '2028-04-15', '2028-05-02'], fer: ['2027-11-01', '2027-11-11', '2028-04-17', '2028-05-01', '2028-05-08', '2028-05-25', '2028-05-26', '2028-06-05'] }
   };
-  var NIV = [['6eme', '6e', 0, [3, 3, 3]], ['5eme', '5e', 0, [2, 2, 3]], ['4eme', '4e', 0, [2, 2, 3]], ['3eme', '3e', 0, [2, 2, 3]], ['2nde', '2nde', 4], ['1erestc', '1re tronc commun', 1.5], ['1erespe', '1re spécialité', 4]];
+  var NIV = [['6eme', '6e', 0, [3, 3, 3]], ['5eme', '5e', 0, [2, 3, 2]], ['4eme', '4e', 0, [2, 3, 2]], ['3eme', '3e', 0, [2, 3, 2]], ['2nde', '2nde', 4], ['1erestc', '1re tronc commun', 1.5], ['1erespe', '1re spécialité', 4]];
   var COUL = { 'Nombres et calculs': '#a8481f', 'Calcul littéral': '#7a3b8f', 'Fonctions et suites': '#2f6db0', 'Géométrie': '#2b7a5a', 'Données et hasard': '#8a6a12', 'Autre': '#5d6470' };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var D = function (s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2], 12); }, plus = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12); };
@@ -55,7 +55,7 @@
   }
   function depart(niv) {
     var N = NIV.filter(function (n) { return n[0] === niv; })[0], L = [], TH = { N: 'Nombres et calculs', L: 'Calcul littéral', G: 'Géométrie', D: 'Données et hasard', F: 'Fonctions et suites' }, C = PROGRESSION_COLLEGE[niv];
-    P = { v: 2, hebdo: N[2], cyc: N[3] && N[3].slice(), dec: 0, ap: 1, apv: [], items: [] }; compter();
+    P = { v: 3, hebdo: N[2], cyc: N[3] && N[3].slice(), dec: 0, ap: 1, apv: [], items: [] }; compter();
     if (C) C.forEach(function (c, k) { if (k && c.p > C[k - 1].p) L.push(libre(c.p - 1)); L.push(c.e ? { t: c.t, h: c.n, pause: 1, ev: 1 } : { t: c.t, h: c.n, th: TH[c.th], doc: k }); });
     else if (niv === '1erespe') L = PROGRESSION_1ERESPE.chapitres.map(function (c) { return { t: c.titre, h: c.h, th: /suite|dériv|fonction|évolution|trigo|extremum/i.test(c.titre) ? 'Fonctions et suites' : theme(c.titre + ' ' + c.theme), spe: c.n }; });
     else L = duSite(niv);
@@ -99,7 +99,9 @@
     noms.forEach(function (n) { for (var k = 0; k < sem.length; k++) if (sem[k].p === n[0] - 1 && (k + p.dec) % 3 === 1) { var o = Math.floor((k + p.dec) / 3); if (!p.apv[o]) { p.apv[o] = { t: n[1].replace(/^AP\s*:\s*/, '') }; break; } } });
     for (var o = 0; o < p.apv.length; o++) p.apv[o] = p.apv[o] || {};
   }
-  function charger() { sem = semaines(); var k = S.niv + '|' + S.an, p = S.P[k]; if (p && !Array.isArray(p.items)) p = null; if (p && !(p.v >= 2) && reprendre(p, S.niv)) p = null; if (!p) p = depart(S.niv); S.P[k] = P = p; compter(); vu = null; }
+  /* Jusqu'au 29/12/2026, le site comptait trois séances en semaine C et deux en semaine B, AP comprise. En vrai, la troisième séance est l'AP de la semaine B. */
+  function rythme(p) { p.v = 3; if (/^[543]eme$/.test(S.niv) && String(p.cyc) === '2,2,3' && p.ap === 1) p.cyc = [2, 3, 2]; }
+  function charger() { sem = semaines(); var k = S.niv + '|' + S.an, p = S.P[k]; if (p && !Array.isArray(p.items)) p = null; if (p && !(p.v >= 2) && reprendre(p, S.niv)) p = null; if (p && !(p.v >= 3)) rythme(p); if (!p) p = depart(S.niv); S.P[k] = P = p; compter(); vu = null; }
 
   /* ───────── Poser les heures sur les semaines ───────── */
   function poser() {
