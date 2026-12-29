@@ -1,0 +1,3 @@
+// Le tremplin du duel : « platform-ramp » du Platformer Kit de Kenney (CC0). node duel.mjs <platformer-kit> <dossier modeles/>
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, unpartition } from '@gltf-transform/functions'; import fs from 'fs';
+const [, , K, S] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS), D = await io.read(`${K}/Models/GLB format/platform-ramp.glb`); D.getRoot().listScenes()[0].setName('duel-tremplin'); await D.transform(dedup(), prune(), unpartition()); await io.write(S + '/duel.glb', D); console.log(fs.statSync(S + '/duel.glb').size);

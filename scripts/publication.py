@@ -220,6 +220,8 @@ FICHIERS_EXCLUS = {
     'bouquet-final/LISEZMOI.md',
     'quiz-direct/LISEZMOI.md',
     'mini-golf/LISEZMOI.md',
+    # trou d'essai « duel », pas encore validé
+    'mini-golf/duel.html', 'mini-golf/duel.css', 'mini-golf/jeu/duel.js', 'mini-golf/jeu/duel-regles.js', 'mini-golf/jeu/duel-scene.js', 'mini-golf/modeles/duel.glb',
     'mini-golf/package.json',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',

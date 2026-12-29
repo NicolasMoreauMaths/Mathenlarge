@@ -14,3 +14,5 @@ Vérifier les énoncés (400 tirages par trou) : `node tests/verif.mjs 400`. Jou
 Étoiles : trois si le réglage est juste tout de suite (une balle arrêtée par un obstacle est permise), deux après un calcul repris, une au putter ou après plus de deux réglages faux.
 
 Trous finals : `node tests/finals.mjs 300` (énoncés) et `node tests/partie-finale.mjs 6e pc` (dans le navigateur).
+
+Trou d'essai « duel » (`duel.html`, pas publié) : règles dans `jeu/duel-regles.js`, scène dans `jeu/duel-scene.js`, déroulement dans `jeu/duel.js`. `node tests/duel.mjs 400` vérifie les tirages et compare un joueur qui calcule et un joueur qui devine. Le tremplin vient du Platformer Kit de Kenney (CC0), assemblé par `atelier/duel.mjs`.
