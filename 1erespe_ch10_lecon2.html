@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<script src="sauvegarde.js"></script>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimisation, comparaison de courbes et parité — 1re spécialité</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- seo-auto:start -->
+<meta name="description" content="Problèmes d&#x27;optimisation, position relative de deux courbes, fonctions paires et impaires, méthode de Newton : cours de maths en 1re spécialité sur Mathenlarge.">
+<link rel="canonical" href="https://mathenlarge.fr/1erespe_ch10_lecon2.html">
+<meta property="og:title" content="Optimisation, comparaison de courbes et parité — 1re spécialité">
+<meta property="og:description" content="Problèmes d&#x27;optimisation, position relative de deux courbes, fonctions paires et impaires, méthode de Newton : cours de maths en 1re spécialité sur Mathenlarge.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/1erespe_ch10_lecon2.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-auto:end -->
+<link href="polices/google/playfair-display_dm-sans_jetbrains-mono-fda6f507.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg:#f4f1eb;--card-bg:#fff;--text:#2b2724;--text-mid:#5c5652;--text-light:#8a8380;
+    --accent:#0369a1;--blue:#1a6fa0;--blue-light:#e8f2fa;
+    --green:#1b7a40;--green-light:#e6f5ec;
+    --purple:#6b3fa0;--purple-light:#f1ecf8;
+    --orange:#b45309;--orange-light:#fef3e2;
+    --red:#c0392b;--red-light:#fdecea;
+    --gold:#b8860b;--gold-light:#fef8e8;
+    --border:#e0dbd4;
+    --correction-bg:linear-gradient(135deg,#fffef5,#fefbee);
+    --correction-border:#e8c84a;
+    --shadow:0 3px 16px rgba(0,0,0,.06);
+    --radius:12px;--radius-sm:8px;
+    --col-a:#0369a1;
+    --col-b:#be185d;
+    --col-g:#059669;
+    --col-h:#7c3aed;
+    --col-f:#b45309;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
+  .header{background:linear-gradient(160deg,#001f3f 0%,#003366 40%,#0369a1 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(3,105,161,.25) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(190,24,93,.15) 0%,transparent 55%);pointer-events:none;}
+  .header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#0369a1,#be185d,#059669,#7c3aed);}
+  .header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.55;display:block;margin-bottom:.6rem;}
+  .header h1{font-family:'Playfair Display',serif;font-size:clamp(1.55rem,4.2vw,2.5rem);font-weight:800;letter-spacing:-.01em;line-height:1.25;}
+  .header .subtitle{font-size:.95rem;opacity:.75;margin-top:.6rem;max-width:560px;margin-left:auto;margin-right:auto;}
+  .header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
+  .controls-bar{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+  .btn-ctrl{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.45rem 1.1rem;border:2px solid var(--accent);border-radius:50px;background:transparent;color:var(--accent);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;}
+  .btn-ctrl:hover{background:var(--accent);color:#fff;transform:translateY(-1px);}
+  .btn-ctrl.sec{border-color:var(--text-light);color:var(--text-mid);}
+  .btn-ctrl.sec:hover{background:var(--text-mid);color:#fff;}
+  .container{max-width:860px;margin:0 auto;padding:2rem 1.2rem 5rem;}
+  .section{margin-bottom:2.8rem;animation:fadeUp .55s ease both;}
+  .section:nth-child(2){animation-delay:.08s;}.section:nth-child(3){animation-delay:.16s;}.section:nth-child(4){animation-delay:.24s;}.section:nth-child(5){animation-delay:.32s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+  .section-title{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:700;color:var(--accent);margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem;}
+  .section-title::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+  .sub-title{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--blue);margin:1.8rem 0 .8rem;}
+  .block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border-left:5px solid;}
+  .block.def{border-left-color:var(--blue);}
+  .block.prop{border-left-color:var(--green);}
+  .block.rule{border-left-color:var(--purple);}
+  .block.conv{border-left-color:var(--orange);}
+  .block.warn{border-left-color:var(--red);}
+  .block.rem{border-left-color:#94a3b8;background:#f8fafc;}
+  .block-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;}
+  .block.def .block-tag{color:var(--blue);background:var(--blue-light);}
+  .block.prop .block-tag{color:var(--green);background:var(--green-light);}
+  .block.rule .block-tag{color:var(--purple);background:var(--purple-light);}
+  .block.conv .block-tag{color:var(--orange);background:var(--orange-light);}
+  .block.warn .block-tag{color:var(--red);background:var(--red-light);}
+  .block.rem .block-tag{color:#606f85;background:#f1f5f9;}
+  .vocab-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .vocab-card{border-radius:var(--radius-sm);padding:1rem 1.2rem;border:2.5px solid;}
+  .vocab-card.card-a{background:#eff6ff;border-color:var(--col-a);}
+  .vocab-card.card-b{background:#fdf2f8;border-color:var(--col-b);}
+  .vocab-card .vc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;display:flex;align-items:center;gap:.5rem;}
+  .vocab-card.card-a .vc-title{color:var(--col-a);}
+  .vocab-card.card-b .vc-title{color:var(--col-b);}
+  .vocab-card .vc-symbol{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:600;padding:.2rem .6rem;border-radius:6px;display:inline-block;}
+  .vocab-card.card-a .vc-symbol{background:#dbeafe;color:var(--col-a);}
+  .vocab-card.card-b .vc-symbol{background:#fce7f3;color:var(--col-b);}
+  .vocab-card p{font-size:.9rem;line-height:1.55;color:var(--text-mid);margin-top:.35rem;}
+  .formula-box{text-align:center;font-size:1.05rem;padding:.85rem 1rem;margin:.7rem 0 .3rem;background:#faf8f5;border-radius:var(--radius-sm);border:1px solid var(--border);}
+  .ex-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .ex-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .ex-prompt{margin-bottom:.7rem;}
+  .exo-block{background:linear-gradient(135deg,#f0f8ff,#e8f4ff);border:1.5px solid #93c5fd;border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;}
+  .exo-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .corr-btn{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.4rem .95rem;border:1.5px solid var(--correction-border);border-radius:50px;background:var(--gold-light);color:var(--gold-texte);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;margin-top:.6rem;}
+  .corr-btn:hover{background:#fdf2c5;transform:translateY(-1px);}
+  .corr-btn .chev{display:inline-block;font-size:.6rem;transition:transform .3s ease;}
+  .corr-btn.open .chev{transform:rotate(90deg);}
+  .corr-body{display:none;background:var(--correction-bg);border-radius:var(--radius-sm);border:1.5px dashed var(--correction-border);margin-top:.7rem;padding:1.1rem;}
+  .corr-body.show{display:block;}
+  .val-table{border-collapse:collapse;margin:.7rem auto;font-size:.97rem;}
+  .val-table th{background:#dbeafe;color:var(--accent);font-weight:700;padding:.45rem .9rem;border:2px solid #93c5fd;text-align:center;}
+  .val-table td{background:#fff;border:1px solid #93c5fd;padding:.4rem .9rem;text-align:center;min-width:52px;height:32px;}
+  .val-table td.given{background:#eff6ff;font-weight:700;color:var(--accent);}
+  .val-table td.result{background:var(--green-light);font-weight:700;color:var(--green);}
+  .tip-box{background:#fef3c7;padding:.9rem 1rem;border-radius:8px;margin:.7rem 0;border:2px solid #f59e0b;font-size:.92rem;}
+  .solution-box{background:var(--green-light);border:2px solid var(--green);border-radius:8px;padding:.6rem 1rem;margin-top:.6rem;font-weight:700;text-align:center;font-size:1rem;color:var(--green);}
+  .calc-steps{font-size:1rem;line-height:1.9;}
+  .calc-steps .step{display:flex;align-items:flex-start;gap:.5rem;margin:.2rem 0;}
+  .calc-steps .step-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;opacity:.75;white-space:nowrap;padding-top:.3rem;min-width:90px;}
+  .calc-steps .eq{flex:1;}
+  .steps-list{list-style:none;padding:0;margin:.6rem 0;}
+  .steps-list li{display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .3rem;border-bottom:1px solid var(--border);}
+  .steps-list li:last-child{border-bottom:none;}
+  .step-num{min-width:28px;height:28px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;margin-top:.1rem;}
+  .cas-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .cas-card{border-radius:var(--radius-sm);padding:.9rem 1.1rem;border:2px solid;}
+  .cas-card.c1{background:#eff6ff;border-color:var(--col-a);}
+  .cas-card.c2{background:#fdf2f8;border-color:var(--col-b);}
+  .cas-card.c3{background:#f0fdf4;border-color:var(--col-g);grid-column:1 / -1;}
+  .cas-card .cas-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem;display:inline-block;padding:.12rem .5rem;border-radius:4px;}
+  .cas-card.c1 .cas-label{color:var(--col-a);background:#dbeafe;}
+  .cas-card.c2 .cas-label{color:var(--col-b);background:#fce7f3;}
+  .cas-card.c3 .cas-label{color:var(--col-g-texte);background:#dcfce7;}
+  .graph-wrap{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;margin:.9rem 0;}
+  .graph-container{flex:1;min-width:260px;max-width:400px;}
+  .graph-title{text-align:center;font-weight:700;font-size:.95rem;margin-bottom:.5rem;padding:.3rem .8rem;border-radius:6px;display:inline-block;}
+  .graph-title.gt-up{background:#dbeafe;color:var(--col-a);}
+  .graph-title.gt-down{background:#fce7f3;color:var(--col-b);}
+  .graph-center{text-align:center;}
+  svg.repere{border-radius:var(--radius-sm);background:#fafafa;border:1px solid var(--border);}
+  .speed-diagram{display:flex;align-items:center;justify-content:center;gap:0;margin:1rem 0;flex-wrap:wrap;}
+  .speed-box{text-align:center;background:#fff;border:2px solid var(--orange);border-radius:var(--radius-sm);padding:.8rem 1.1rem;min-width:110px;}
+  .speed-box .sb-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-mid);font-weight:700;}
+  .speed-box .sb-val{font-size:1.15rem;font-weight:700;color:var(--orange);margin-top:.2rem;}
+  .speed-arrow{font-size:1.6rem;color:var(--orange);padding:0 .6rem;}
+  .var-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:.9rem 0;}
+  .var-card{border-radius:var(--radius-sm);padding:1rem 1.1rem;border:2.5px solid;text-align:center;}
+  .var-card.up{background:#eff6ff;border-color:var(--col-a);}
+  .var-card.down{background:#fdf2f8;border-color:var(--col-b);}
+  .var-card.flat{background:#f8fafc;border-color:#94a3b8;}
+  .var-card .var-arrow{font-size:2rem;font-weight:700;line-height:1;margin:.3rem 0;letter-spacing:2px;}
+  .var-card.up .var-arrow{color:var(--col-a);}
+  .var-card.down .var-arrow{color:var(--col-b);}
+  .var-card .var-cond{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.95rem;margin-bottom:.25rem;}
+  .var-card p{font-size:.85rem;color:var(--text-mid);margin-top:.3rem;}
+  .bridge-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .bridge-card{border-radius:var(--radius-sm);padding:1.1rem 1.2rem;border:2px solid var(--purple);background:var(--purple-light);}
+  .bridge-card .bc-title{font-weight:700;color:var(--purple);margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;}
+  .bridge-card p{font-size:.9rem;color:var(--text-mid);}
+  .real-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .real-card{border-radius:var(--radius-sm);padding:1.05rem 1.2rem;border:2px solid;background:#fff;}
+  .real-card.r1{border-color:var(--col-a);}
+  .real-card.r2{border-color:var(--col-b);}
+  .real-card.r3{border-color:var(--col-g);}
+  .real-card.r4{border-color:var(--col-h);}
+  .real-card .rc-icon{font-size:1.5rem;line-height:1;margin-bottom:.35rem;}
+  .real-card .rc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;}
+  .real-card p{font-size:.86rem;color:var(--text-mid);margin-bottom:.3rem;}
+  .flash-exo{background:#fdfaf3;border:1.5px dashed #d6c88a;border-radius:var(--radius-sm);padding:.9rem 1.1rem;margin:.8rem 0;}
+  .flash-exo .flash-q{font-size:.92rem;font-weight:600;margin-bottom:.4rem;}
+  .flash-exo .corr-btn{margin-top:.3rem;}
+  .flash-exo .corr-body{padding:.8rem 1rem;font-size:.9rem;}
+  /* Quiz */
+  .quiz-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:1.1rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .quiz-q{font-weight:700;margin-bottom:.7rem;}
+  .quiz-opts{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem;}
+  .quiz-opt{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s ease;font-size:.95rem;}
+  .quiz-opt:hover{border-color:var(--accent);background:var(--blue-light);}
+  .quiz-opt input{accent-color:var(--accent);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-light);color:var(--green);font-weight:700;}
+  .quiz-opt.incorrect{border-color:var(--red);background:var(--red-light);color:var(--red);font-weight:700;}
+  .quiz-feedback{font-size:.88rem;font-weight:600;margin-top:.3rem;display:none;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{color:var(--green);}
+  .quiz-feedback.ko{color:var(--red);}
+  .btn-quiz{font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;padding:.65rem 1.6rem;border:none;border-radius:50px;background:var(--accent);color:#fff;cursor:pointer;transition:all .22s ease;display:block;margin:1.2rem auto 0;}
+  .btn-quiz:hover{background:#025482;transform:translateY(-1px);}
+  .quiz-score{text-align:center;font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;margin-top:1rem;padding:.9rem;border-radius:var(--radius-sm);display:none;}
+  .quiz-score.show{display:block;}
+  @media(max-width:768px){
+    body{font-size:16px;}
+    .container{padding:1.5rem 1rem 3rem;}
+    .header{padding:2.2rem 1.2rem 1.8rem;}
+    .controls-bar{padding:.6rem 1rem;gap:.5rem;}
+  }
+  @media(max-width:640px){
+    body{font-size:15px;}
+    .container{padding:1.2rem .8rem 3rem;}
+    .vocab-grid,.cas-grid,.graph-wrap,.var-grid,.bridge-grid,.real-grid{grid-template-columns:1fr;}
+    .graph-container{max-width:100%;}
+    .header{padding:2rem 1rem 1.5rem;}
+    .controls-bar{padding:.55rem .7rem;gap:.4rem;}
+    .btn-ctrl{font-size:.75rem;padding:.38rem .8rem;}
+    .speed-diagram{flex-direction:column;}
+    .speed-arrow{transform:rotate(90deg);}
+    table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  }
+  @media(max-width:380px){
+    body{font-size:14px;}
+    .container{padding:1rem .6rem 2.5rem;}
+    .header{padding:1.5rem .8rem 1.2rem;}
+    .btn-ctrl{font-size:.7rem;padding:.32rem .65rem;}
+  }
+.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
+.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(3,105,161,0.5);}
+svg[viewBox] { max-width:100%; height:auto; }
+.tbl, table, .data-table, .corr-table, .ecart-table,
+.decomp-table, .cm-table, .axes-table { 
+  display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; 
+}
+.katex-display, .MathJax_Display, .katex { 
+  overflow-x:auto; overflow-y:hidden; max-width:100%; 
+}
+.block, .section, .def, .conclusion, .ex-block, .exo-block,
+.recap, .note, .concl, .analogy, .card, .vocab-card {
+  overflow-wrap:break-word; word-break:break-word;
+}
+
+/* ===== RESPONSIVE RENFORCÉ ===== */
+@media(max-width:900px){
+  .container{max-width:100%;}
+}
+@media(max-width:768px){
+  body{font-size:15.5px;}
+  .container{padding:1.4rem 1rem 4rem;}
+  .header{padding:2rem 1rem 1.8rem;}
+  .controls-bar{padding:.55rem .8rem;gap:.4rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap{grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+}
+@media(max-width:580px){
+  body{font-size:15px;}
+  .container{padding:1.1rem .75rem 3.5rem;}
+  .header{padding:1.7rem .9rem 1.4rem;}
+  .controls-bar{padding:.5rem .6rem;gap:.35rem;}
+  .btn-ctrl{font-size:.74rem;padding:.36rem .75rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap,
+  .cas-card.c3{grid-column:1 !important;grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+  .eq-line{font-size:.97rem;}
+  .speed-diagram{flex-direction:column;}
+  .speed-arrow{transform:rotate(90deg);}
+  .section-title{font-size:1.2rem;}
+  .sub-title{font-size:1rem;}
+  .block{padding:1rem 1.1rem;}
+  .ex-block,.exo-block{padding:1rem 1.1rem;}
+}
+@media(max-width:400px){
+  body{font-size:14.5px;}
+  .container{padding:.9rem .55rem 3rem;}
+  .header{padding:1.4rem .7rem 1.2rem;}
+  .btn-ctrl{font-size:.7rem;padding:.3rem .6rem;}
+}
+svg[viewBox]{max-width:100%;height:auto;}
+.tbl,table,.data-table,.corr-table,.ecart-table,
+.decomp-table,.cm-table,.axes-table,.val-table{
+  display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  max-width:100%;
+}
+.katex-display,.MathJax_Display,.katex{
+  overflow-x:auto;overflow-y:hidden;max-width:100%;
+}
+.block,.section,.def,.conclusion,.ex-block,.exo-block,
+.card,.step,.quiz-block{
+  word-break:break-word;overflow-wrap:break-word;
+}
+/* Contraste : mêmes teintes, assez foncées pour le texte */
+:root{--col-g-texte:#047e58;--gold-texte:#916a09;}
+.nw{white-space:nowrap}.nf{display:inline-block;padding:3px 0}
+svg{-webkit-tap-highlight-color:transparent}pre,code{font-variant-ligatures:none}
+.mn{text-transform:none;font-style:italic;font-size:1.15em}
+.solution-box+p,.formula-box+p{margin-top:.6rem}.val-table th,.val-table td{overflow-wrap:normal;word-break:normal}
+.pq{background:#f1f5f9;border-radius:8px;padding:.5rem .85rem;margin:.35rem 0 .8rem;font-size:.93rem;color:#475569;line-height:1.6}
+.block p+p,.ex-block p+p,.corr-body p+p{margin-top:.45rem}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:7px 0;margin:.6em 0!important}
+.fg{background:#fff;border:1.5px solid #cbd5e1;border-radius:16px;padding:14px 14px 16px;margin:1rem 0 1.3rem;box-shadow:var(--shadow)}
+.fg-t{font-weight:800;color:#0b4a7a;text-align:center;margin-bottom:4px}
+.fg svg.fgs{width:100%;height:auto;display:block;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.fg-r{text-align:center;font-size:1.02rem;line-height:1.7;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.fg-r b{color:#b45309;font-size:1.25rem}.fg-r b.lim{color:#be185d}
+.fg-c{display:flex;align-items:center;gap:10px;max-width:560px;margin:4px auto}
+.fg-c label{font-size:.92rem;color:#475569;font-weight:600;min-width:9.5em}
+.fg input[type=range]{flex:1;min-width:0;height:36px;accent-color:#0b5c94;cursor:pointer}
+.fg-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.fg-b button{min-height:44px;padding:8px 15px;border-radius:12px;border:2px solid #0b5c94;background:#fff;color:#0b5c94;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.fg-b button:hover{background:#e8f2fa}.fg-b button[aria-pressed=true],.fg-b button.pl{background:#0b5c94;color:#fff}
+.fg-b button:focus-visible,.fg input:focus-visible{outline:3px solid #7cc0ea;outline-offset:2px}
+.qz-why{display:none;font-size:.93rem;margin-top:.4rem;padding:.5rem .8rem;border-radius:8px;background:#f1f5f9;color:#334155}.qz-why.show{display:block}
+.sais{list-style:none;padding:0;margin:.3rem 0}.sais li{display:flex;gap:.7rem;align-items:flex-start;padding:.55rem .2rem;border-bottom:1px solid var(--border);line-height:1.55}.sais li:last-child{border-bottom:0}.sais li::before{content:"";flex:0 0 20px;height:20px;border:2.5px solid var(--green);border-radius:6px;margin-top:.15rem}
+.sais a{color:var(--accent);font-weight:700}
+.suite{display:flex;flex-wrap:wrap;gap:10px;margin-top:1rem}.suite a{flex:1 1 220px;text-decoration:none;background:#0369a1;color:#fff;border-radius:12px;padding:.8rem 1.1rem;font-weight:700;line-height:1.4}.suite a.b{background:#fff;color:#0369a1;border:2px solid #0369a1}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.9rem;margin:.8rem 0}
+.cmp>div{border:2px solid #cbd5e1;border-radius:10px;padding:.8rem 1rem;background:#fff;font-size:.94rem;line-height:1.6}.cmp .ct{font-weight:800;margin-bottom:.25rem;color:#0b4a7a}
+@media(max-width:480px){.val-table{font-size:.84rem}.val-table th,.val-table td{padding:.35rem .3rem;min-width:36px}.fg{padding:10px 8px 12px}.fg-c{flex-wrap:wrap;gap:0 10px}.fg-c label{min-width:100%;text-align:center}.fg-r{font-size:.96rem}}
+@media print{.fg-c,.fg-b{display:none}}
+.tvs{display:block;width:100%;height:auto;margin:.9rem auto;font-family:"DM Sans",sans-serif}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.4rem;align-items:start}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.8rem 0}.trio>div{text-align:center;font-weight:700}@media(max-width:560px){.trio{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.uv{border-collapse:collapse;margin:.6rem auto}.uv td{border:1px solid #cbd5e1;padding:.45rem .9rem;background:#fff}@media(max-width:480px){.uv td{padding:.4rem .5rem;font-size:.92rem}}
+@media print{.tvs{max-width:9.5cm!important;width:9.5cm!important}}
+.fgs.gl{cursor:ew-resize}
+.red{border-left:4px solid #15803d;background:#fff;border-radius:0 10px 10px 0;padding:.7rem 1rem;margin:.7rem 0}.red p+p{margin-top:.45rem}@media(max-width:480px){.red{padding:.6rem .7rem}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="chapter-badge">Chapitre 10 · 1re spécialité · Leçon 2</span>
+  <h1>Trouver<br>« le mieux possible »</h1>
+  <p class="subtitle">Optimiser une grandeur, comparer deux courbes, repérer une symétrie, et calculer √2 comme une machine.</p>
+  <div class="line"></div>
+</div>
+
+<div class="controls-bar">
+  <button class="btn-ctrl" onclick="showAll()">📖 Afficher toutes les corrections</button>
+  <button class="btn-ctrl sec" onclick="hideAll()">🔒 Tout masquer</button>
+</div>
+
+<div class="container">
+
+<!-- POUR COMMENCER -->
+<div class="section">
+  <div class="block conv">
+    <div class="block-tag">🎯 Pour commencer</div>
+    <p>L'atelier reçoit une commande : un aquarium <strong>sans couvercle</strong>, à fond carré, qui contient exactement 32 litres. Le verre coûte cher. On veut en utiliser <strong>le moins possible</strong>.</p><p>Large et bas, ou étroit et haut ? Le volume ne change jamais : quand tu élargis le fond, la hauteur s'adapte. Cherche la forme la plus économique.</p><div class="fg" id="aqua">
+    <div class="fg-t">L'aquarium de 32 litres</div>
+    <svg class="fgs gl" id="aqS" role="img" aria-label="En haut, un aquarium à fond carré de côté x et de hauteur h. En bas, l'aire de verre en fonction de x : un point se déplace et laisse sa trace."></svg>
+    <div class="fg-r" id="aqR" aria-live="polite"></div>
+    <div class="fg-c"><label for="aqA">Côté du fond <span class="nw">\(x\)</span></label><input type="range" id="aqA" min="0" max="60" step="1" value="5"></div>
+    <div class="fg-b"><button type="button" class="pl" id="aqC">Montrer toute la courbe</button><button type="button" id="aqE">Effacer</button></div>
+  </div><p>Tu vois un creux dans la courbe. Où est-il exactement ? Cette fois, personne ne te donne la fonction : il faut la <strong>fabriquer</strong>. C'est la vraie difficulté de ces problèmes.</p>
+  </div>
+
+</div>
+
+<!-- Ce que tu dois déjà savoir -->
+<div class="section">
+  <div class="section-title">Ce que tu dois déjà savoir</div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Dériver <span class="nw nf">\(f(x)=\dfrac{128}{x}\)</span> pour <span class="nw">\(x>0\).</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p><span class="nw nf">\(f(x)=128\times\dfrac1x\),</span> donc <span class="nw nf">\(f'(x)=-\dfrac{128}{x^2}\).</span></p></div>
+  </div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — <span class="nw">\(f'\)</span> est négative sur <span class="nw">\([0\,;\,3]\)</span> et positive sur <span class="nw">\([3\,;\,8]\).</span> Que se passe-t-il en 3 ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p><span class="nw">\(f\)</span> décroît, puis croît : sur <span class="nw">\([0\,;\,8]\),</span> elle atteint son minimum en 3.</p></div>
+  </div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Écrire <span class="nw nf">\(x-\dfrac{9}{x}\)</span> avec un seul dénominateur, pour <span class="nw">\(x>0\).</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p><span class="nw nf">\(x=\dfrac{x^2}{x}\),</span> donc <span class="nw nf">\(x-\dfrac9x=\dfrac{x^2-9}{x}\).</span></p></div>
+  </div>
+
+</div>
+
+<!-- I. Optimiser : fabriquer la fonction, puis l'étudier -->
+<div class="section">
+  <div class="section-title">I. Optimiser : fabriquer la fonction, puis l'étudier</div>
+<p>Un problème d'optimisation demande « le plus grand », « le moins cher », « le plus court ». Il se résout toujours de la même façon.</p>  <div class="block rule">
+    <div class="block-tag">📋 Méthode en cinq étapes</div>
+    <ul class="steps-list"><li><span class="step-num">1</span><span><strong>Choisir l'inconnue <span class="nw">\(x\)</span></strong>, et dire entre quelles valeurs elle peut varier.</span></li><li><span class="step-num">2</span><span><strong>Écrire la grandeur</strong> à optimiser. S'il y a deux inconnues, la phrase du problème qui donne un nombre fixe permet d'en éliminer une.</span></li><li><span class="step-num">3</span><span><strong>Dériver</strong>, puis étudier le signe de la dérivée.</span></li><li><span class="step-num">4</span><span><strong>Dresser le tableau</strong> et lire l'extremum.</span></li><li><span class="step-num">5</span><span><strong>Répondre à la question</strong> par une phrase, avec l'unité.</span></li></ul>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — L'aquarium</div>
+    <div class="ex-prompt">Quelles dimensions demandent le moins de verre pour contenir 32 litres ?</div>
+    <p><strong>1. L'inconnue.</strong> Soit <span class="nw">\(x\)</span> le côté du fond, en décimètres, avec <span class="nw">\(x>0\).</span> On choisit le décimètre car 1 L = 1 dm³. Soit <span class="nw">\(h\)</span> la hauteur.</p><p><strong>2. La grandeur.</strong> Il y a un fond d'aire <span class="nw">\(x^2\)</span> et quatre côtés d'aire <span class="nw">\(xh\).</span> L'aire de verre est <span class="nw">\(x^2+4xh\).</span> Il y a deux lettres : c'est trop. Or le volume est fixé :</p>\[\begin{aligned}x^2h&=32 \\[5pt] h&=\dfrac{32}{x^2}\end{aligned}\]<p>On remplace <span class="nw">\(h\) :</span></p>\[\begin{aligned}S(x)&=x^2+4x\times\dfrac{32}{x^2} \\[5pt] &=x^2+\dfrac{128}{x}\end{aligned}\]<p><strong>3. La dérivée.</strong> <span class="nw">\(S\)</span> est dérivable sur <span class="nw">\(]0\,;\,+\infty[\),</span> et :</p>\[\begin{aligned}S'(x)&=2x-\dfrac{128}{x^2} \\[5pt] &=\dfrac{2x^3-128}{x^2} \\[5pt] &=\dfrac{2(x^3-64)}{x^2}\end{aligned}\]<p><span class="nw">\(x^2>0\),</span> donc <span class="nw">\(S'(x)\)</span> a le signe de <span class="nw">\(x^3-64\).</span> Or <span class="nw">\(4^3=64\),</span> et la fonction cube est strictement croissante. Donc <span class="nw">\(x^3-64\)</span> est négatif avant 4, nul en 4, positif après.</p><p><strong>4. Le tableau.</strong></p><div style="text-align:center"><svg class="tvs" viewBox="0 0 330 172" style="max-width:369px" role="img" aria-label="S décroît sur ]0 ; 4], atteint 48 en 4, puis croît"><defs><marker id="fl0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4a7a"/></marker></defs><rect x="1" y="1" width="328" height="170" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.4"/><path d="M1.7 1.7H78V170H1.7z" fill="#e8f2fa"/><path d="M78 1V171" stroke="#64748b" stroke-width="1.2"/><text x="39.0" y="23.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">x</tspan></text><text x="100.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="204.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">4</text><text x="308.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">+∞</text><path d="M1 36H329" stroke="#94a3b8"/><text x="39.0" y="58.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">S ′(x)</tspan></text><path d="M98.0 36V70M102.0 36V70" stroke="#334155" stroke-width="1.3"/><text x="152.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#b91c1c">−</text><path d="M204.0 36V70" stroke="#cbd5e1"/><circle cx="204.0" cy="53.0" r="9" fill="#fff"/><text x="204.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="256.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M1 70H329" stroke="#94a3b8"/><text x="39.0" y="125.0" text-anchor="middle" font-size="16" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">S</tspan></text><path d="M98.0 70V170M102.0 70V170" stroke="#334155" stroke-width="1.3"/><text x="204.0" y="155.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">48</text><path d="M113.0 96.0L189.6 144.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl0)"/><path d="M218.4 144.0L304.0 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl0)"/></svg></div><p><span class="nw nf">\(S(4)=16+\dfrac{128}{4}=48\).</span></p><p><strong>5. La réponse.</strong> <span class="nw nf">\(h=\dfrac{32}{16}=2\).</span></p><div class="solution-box">L'aquarium le plus économique a un fond carré de 4 dm de côté et une hauteur de 2 dm. Il demande 48 dm² de verre.</div><p>Contrôle : <span class="nw">\(4\times4\times2=32\).</span> Il contient bien 32 litres.</p>
+  </div>
+<p class="pq"><strong>Pourquoi ?</strong> Le passage décisif est l'élimination de <span class="nw">\(h\).</span> On ne sait dériver que des fonctions d'une seule variable. La contrainte (« contient 32 litres ») n'est pas une décoration : c'est elle qui relie <span class="nw">\(x\)</span> et <span class="nw">\(h\).</span></p>  <div class="block warn">
+    <div class="block-tag">⚠️ Trois pièges</div>
+    <p><strong>Confondre la contrainte et l'objectif.</strong> Le volume est <em>fixé</em>, l'aire est <em>à minimiser</em>. C'est l'aire qu'on dérive.</p><p><strong>Oublier l'intervalle.</strong> Une longueur est positive. Dans la boîte à pop-corn, l'équation <span class="nw">\(V'(x)=0\)</span> donnait aussi 15, mais avec des coins de 15 cm, il ne reste plus de fond.</p><p><strong>S'arrêter à <span class="nw">\(S'(x)=0\).</span></strong> Trouver 4 ne prouve rien : ce pourrait être un maximum, ou rien du tout, comme <span class="nw">\(x^3\)</span> en 0. C'est le <strong>tableau</strong> qui prouve.</p>
+  </div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — On cherche deux nombres positifs de somme 20, dont le produit est maximal. Quelle fonction étudier ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p>Soit <span class="nw">\(x\)</span> l'un des nombres, dans <span class="nw">\([0\,;\,20]\).</span> L'autre est <span class="nw">\(20-x\) :</span> la contrainte a éliminé la deuxième inconnue. Le produit est <span class="nw">\(P(x)=x(20-x)=20x-x^2\).</span></p><p><span class="nw">\(P'(x)=20-2x\)</span> est positive avant 10, négative après. Le maximum est <span class="nw">\(P(10)=100\).</span></p></div>
+  </div>
+  <div class="exo-block">
+    <div class="exo-tag">🎮 À toi de jouer !</div>
+    <div style="margin-bottom:.6rem;">Un enclos rectangulaire de 50 m² s'appuie contre un mur. Il ne faut du grillage que sur les trois autres côtés. Soit <span class="nw">\(x\)</span> la longueur, en mètres, des deux côtés qui touchent le mur. Quelle est la plus petite longueur de grillage possible ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p>Soit <span class="nw">\(x>0\).</span> Le côté en face du mur mesure <span class="nw nf">\(\dfrac{50}{x}\),</span> car l'aire vaut 50. La longueur de grillage est <span class="nw nf">\(L(x)=2x+\dfrac{50}{x}\).</span></p>\[\begin{aligned}L'(x)&=2-\dfrac{50}{x^2} \\[5pt] &=\dfrac{2(x^2-25)}{x^2}\end{aligned}\]<p>Pour <span class="nw">\(x>0\),</span> <span class="nw">\(x^2-25\)</span> est négatif avant 5, positif après.</p><div style="text-align:center"><svg class="tvs" viewBox="0 0 330 172" style="max-width:369px" role="img" aria-label="L décroît sur ]0 ; 5], atteint 20 en 5, puis croît"><defs><marker id="fl1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4a7a"/></marker></defs><rect x="1" y="1" width="328" height="170" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.4"/><path d="M1.7 1.7H78V170H1.7z" fill="#e8f2fa"/><path d="M78 1V171" stroke="#64748b" stroke-width="1.2"/><text x="39.0" y="23.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">x</tspan></text><text x="100.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="204.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">5</text><text x="308.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">+∞</text><path d="M1 36H329" stroke="#94a3b8"/><text x="39.0" y="58.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">L ′(x)</tspan></text><path d="M98.0 36V70M102.0 36V70" stroke="#334155" stroke-width="1.3"/><text x="152.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#b91c1c">−</text><path d="M204.0 36V70" stroke="#cbd5e1"/><circle cx="204.0" cy="53.0" r="9" fill="#fff"/><text x="204.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="256.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M1 70H329" stroke="#94a3b8"/><text x="39.0" y="125.0" text-anchor="middle" font-size="16" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">L</tspan></text><path d="M98.0 70V170M102.0 70V170" stroke="#334155" stroke-width="1.3"/><text x="204.0" y="155.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">20</text><path d="M113.0 96.0L189.6 144.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl1)"/><path d="M218.4 144.0L304.0 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl1)"/></svg></div><div class="solution-box">Il faut au moins 20 m de grillage, pour un enclos de 5 m sur 10 m.</div></div>
+  </div>
+<div class="suite"><a class="b" href="1erespe_ch10_exercice3.html">Première moitié terminée : fais la feuille 3 →</a></div>
+</div>
+
+<!-- II. Comparer deux courbes -->
+<div class="section">
+  <div class="section-title">II. Comparer deux courbes</div>
+<p>Laquelle est au-dessus ? Sur un dessin, on croit voir. Mais on ne voit qu'une partie de la courbe, et deux courbes très proches semblent confondues. Pour être sûr, on étudie leur <strong>écart</strong>.</p>  <div class="block rule">
+    <div class="block-tag">📋 Méthode — Démontrer une inégalité</div>
+    <ul class="steps-list"><li><span class="step-num">1</span><span>Poser la différence <span class="nw">\(d(x)=f(x)-g(x)\).</span></span></li><li><span class="step-num">2</span><span>Étudier les variations de <span class="nw">\(d\)</span> avec sa dérivée.</span></li><li><span class="step-num">3</span><span>Si le <strong>minimum</strong> de <span class="nw">\(d\)</span> est positif ou nul, alors <span class="nw">\(d(x)\geqslant0\)</span> partout.</span></li><li><span class="step-num">4</span><span>Conclure : <span class="nw">\(f(x)\geqslant g(x)\),</span> donc la courbe de <span class="nw">\(f\)</span> est au-dessus de celle de <span class="nw">\(g\).</span></span></li></ul>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — Une inégalité</div>
+    <div class="ex-prompt">Démontrer que, pour tout <span class="nw">\(x\geqslant0\),</span> <span class="nw">\(x^3+16\geqslant12x\).</span></div>
+    <p>Pour <span class="nw">\(x\geqslant0\),</span> on pose <span class="nw">\(d(x)=x^3+16-12x\).</span></p>\[\begin{aligned}d'(x)&=3x^2-12 \\ &=3(x-2)(x+2)\end{aligned}\]<p>Pour <span class="nw">\(x\geqslant0\),</span> <span class="nw">\(x+2>0\).</span> Donc <span class="nw">\(d'(x)\)</span> a le signe de <span class="nw">\(x-2\).</span></p><div style="text-align:center"><svg class="tvs" viewBox="0 0 330 172" style="max-width:369px" role="img" aria-label="d décroît de 16 à 0 sur [0 ; 2], puis croît"><defs><marker id="fl3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4a7a"/></marker></defs><rect x="1" y="1" width="328" height="170" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.4"/><path d="M1.7 1.7H78V170H1.7z" fill="#e8f2fa"/><path d="M78 1V171" stroke="#64748b" stroke-width="1.2"/><text x="39.0" y="23.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">x</tspan></text><text x="100.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="204.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">2</text><text x="308.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">+∞</text><path d="M1 36H329" stroke="#94a3b8"/><text x="39.0" y="58.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">d ′(x)</tspan></text><text x="152.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#b91c1c">−</text><path d="M204.0 36V70" stroke="#cbd5e1"/><circle cx="204.0" cy="53.0" r="9" fill="#fff"/><text x="204.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="256.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M1 70H329" stroke="#94a3b8"/><text x="39.0" y="125.0" text-anchor="middle" font-size="16" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">d</tspan></text><text x="100.0" y="95.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">16</text><text x="204.0" y="155.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><path d="M114.4 96.0L193.8 144.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl3)"/><path d="M214.2 144.0L304.0 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl3)"/></svg></div><p><span class="nw">\(d(2)=8+16-24=0\).</span> Sur <span class="nw">\([0\,;\,+\infty[\),</span> le minimum de <span class="nw">\(d\)</span> est 0. Donc <span class="nw">\(d(x)\geqslant0\).</span></p><div class="solution-box">Pour tout <span class="nw">\(x\geqslant0\),</span> <span class="nw">\(x^3+16\geqslant12x\).</span> L'égalité n'a lieu que pour <span class="nw">\(x=2\).</span></div>
+  </div>
+  <div class="block warn">
+    <div class="block-tag">⚠️ Des exemples ne prouvent rien</div>
+    <p>Tester <span class="nw">\(x=1\),</span> <span class="nw">\(x=3\),</span> <span class="nw">\(x=10\) :</span> l'inégalité est vraie à chaque fois. Mais il reste une infinité de nombres. Le tableau de variations les traite <strong>tous d'un coup</strong>.</p><p>Autre erreur : partir de <span class="nw">\(x^3+16\geqslant12x\)</span> et la transformer. C'est utiliser ce qu'on veut démontrer. On part de <span class="nw">\(d(x)\),</span> et on <strong>arrive</strong> à l'inégalité.</p>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — La courbe et sa tangente</div>
+    <div class="ex-prompt">Montrer que la courbe de <span class="nw">\(\sqrt x\)</span> est toujours sous la droite d'équation <span class="nw nf">\(y=\dfrac x2+\dfrac12\).</span></div>
+    <div style="text-align:center;margin:.8rem 0;"><svg class="repere" width="332" height="226" viewBox="0 0 332 226" style="max-width:100%;height:auto;" role="img" aria-label="La courbe de racine de x est sous la droite d'équation y égale x sur 2 plus un demi, sauf au point A de coordonnées 1 et 1, où elles se touchent"><defs><clipPath id="cl3"><rect x="34" y="16" width="280" height="184"/></clipPath></defs><g stroke="#dfe3e8" stroke-width="0.9"><line x1="34" y1="16" x2="34" y2="200"/><line x1="90" y1="16" x2="90" y2="200"/><line x1="146" y1="16" x2="146" y2="200"/><line x1="202" y1="16" x2="202" y2="200"/><line x1="258" y1="16" x2="258" y2="200"/><line x1="314" y1="16" x2="314" y2="200"/><line x1="34" y1="200" x2="314" y2="200"/><line x1="34" y1="154" x2="314" y2="154"/><line x1="34" y1="108" x2="314" y2="108"/><line x1="34" y1="62" x2="314" y2="62"/><line x1="34" y1="16" x2="314" y2="16"/></g><path d="M34 200H324m-7 -4l7 4l-7 4M34 200V6m-4 7l4 -7l4 7" fill="none" stroke="#374151" stroke-width="1.6"/><g clip-path="url(#cl3)" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="34" y1="177.0" x2="314" y2="62.0" stroke="#be185d" stroke-width="2.3"/><polyline points="34.0,200.0 35.4,192.73 36.8,189.71 38.2,187.4 39.6,185.45 41.0,183.74 42.4,182.18 43.8,180.76 45.2,179.43 46.6,178.18 48.0,177.0 49.4,175.88 50.8,174.8 52.2,173.78 53.6,172.79 55.0,171.83 56.4,170.91 57.8,170.01 59.2,169.14 60.6,168.3 62.0,167.47 63.4,166.67 64.8,165.89 66.2,165.12 67.6,164.37 69.0,163.63 70.4,162.91 71.8,162.21 73.2,161.51 74.6,160.83 76.0,160.16 77.4,159.5 78.8,158.86 80.2,158.22 81.6,157.59 83.0,156.97 84.4,156.36 85.8,155.76 87.2,155.16 88.6,154.58 90.0,154.0 91.4,153.43 92.8,152.86 94.2,152.31 95.6,151.75 97.0,151.21 98.4,150.67 99.8,150.14 101.2,149.61 102.6,149.09 104.0,148.57 105.4,148.06 106.8,147.55 108.2,147.05 109.6,146.55 111.0,146.06 112.4,145.57 113.8,145.09 115.2,144.61 116.6,144.13 118.0,143.66 119.4,143.19 120.8,142.73 122.2,142.27 123.6,141.81 125.0,141.36 126.4,140.91 127.8,140.47 129.2,140.02 130.6,139.58 132.0,139.15 133.4,138.71 134.8,138.28 136.2,137.86 137.6,137.43 139.0,137.01 140.4,136.59 141.8,136.18 143.2,135.76 144.6,135.35 146.0,134.95 147.4,134.54 148.8,134.14 150.2,133.74 151.6,133.34 153.0,132.94 154.4,132.55 155.8,132.16 157.2,131.77 158.6,131.38 160.0,131.0 161.4,130.62 162.8,130.24 164.2,129.86 165.6,129.48 167.0,129.11 168.4,128.74 169.8,128.37 171.2,128.0 172.6,127.63 174.0,127.27 175.4,126.9 176.8,126.54 178.2,126.18 179.6,125.83 181.0,125.47 182.4,125.12 183.8,124.77 185.2,124.41 186.6,124.07 188.0,123.72 189.4,123.37 190.8,123.03 192.2,122.68 193.6,122.34 195.0,122.0 196.4,121.66 197.8,121.33 199.2,120.99 200.6,120.66 202.0,120.33 203.4,119.99 204.8,119.66 206.2,119.34 207.6,119.01 209.0,118.68 210.4,118.36 211.8,118.03 213.2,117.71 214.6,117.39 216.0,117.07 217.4,116.75 218.8,116.44 220.2,116.12 221.6,115.81 223.0,115.49 224.4,115.18 225.8,114.87 227.2,114.56 228.6,114.25 230.0,113.94 231.4,113.64 232.8,113.33 234.2,113.02 235.6,112.72 237.0,112.42 238.4,112.12 239.8,111.82 241.2,111.52 242.6,111.22 244.0,110.92 245.4,110.62 246.8,110.33 248.2,110.04 249.6,109.74 251.0,109.45 252.4,109.16 253.8,108.87 255.2,108.58 256.6,108.29 258.0,108.0 259.4,107.71 260.8,107.43 262.2,107.14 263.6,106.86 265.0,106.57 266.4,106.29 267.8,106.01 269.2,105.73 270.6,105.45 272.0,105.17 273.4,104.89 274.8,104.61 276.2,104.34 277.6,104.06 279.0,103.78 280.4,103.51 281.8,103.24 283.2,102.96 284.6,102.69 286.0,102.42 287.4,102.15 288.8,101.88 290.2,101.61 291.6,101.34 293.0,101.07 294.4,100.81 295.8,100.54 297.2,100.27 298.6,100.01 300.0,99.75 301.4,99.48 302.8,99.22 304.2,98.96 305.6,98.7 307.0,98.43 308.4,98.17 309.8,97.92 311.2,97.66 312.6,97.4 314.0,97.14" stroke="#0369a1" stroke-width="2.7"/></g><g font-size="11.5" fill="#4b5563" font-family="DM Sans,sans-serif" stroke="#fff" stroke-width="3" paint-order="stroke"><text x="90" y="214" text-anchor="middle">1</text><text x="146" y="214" text-anchor="middle">2</text><text x="202" y="214" text-anchor="middle">3</text><text x="258" y="214" text-anchor="middle">4</text><text x="314" y="214" text-anchor="middle">5</text><text x="29" y="158" text-anchor="end">1</text><text x="29" y="112" text-anchor="end">2</text><text x="29" y="66" text-anchor="end">3</text><text x="29" y="20" text-anchor="end">4</text><text x="29" y="214" text-anchor="end">0</text></g><g font-family="DM Sans,sans-serif" font-size="14" font-weight="700" stroke="#fff" stroke-width="3.5" paint-order="stroke"><circle cx="90" cy="154" r="4.8" fill="#475569" stroke="#fff" stroke-width="1.5"/><text x="86" y="142" fill="#475569" text-anchor="middle">A</text><text x="263.6" y="137.9" fill="#0369a1" text-anchor="middle">courbe de √x</text><text x="179.6" y="89.6" fill="#be185d" text-anchor="middle">droite</text></g></svg></div><p>Pour <span class="nw">\(x\geqslant0\),</span> on pose <span class="nw nf">\(d(x)=\dfrac x2+\dfrac12-\sqrt x\).</span> Pour <span class="nw">\(x>0\) :</span></p>\[\begin{aligned}d'(x)&=\dfrac12-\dfrac{1}{2\sqrt x} \\[5pt] &=\dfrac{\sqrt x-1}{2\sqrt x}\end{aligned}\]<p>Le dénominateur est positif. Le numérateur est négatif si <span class="nw">\(x\lt1\),</span> positif si <span class="nw">\(x>1\).</span> Donc <span class="nw">\(d\)</span> décroît sur <span class="nw">\([0\,;\,1]\),</span> puis croît. Son minimum est <span class="nw nf">\(d(1)=\dfrac12+\dfrac12-1=0\).</span></p><div class="solution-box">Pour tout <span class="nw">\(x\geqslant0\),</span> <span class="nw nf">\(\sqrt x\leqslant\dfrac x2+\dfrac12\).</span> La courbe est sous la droite, et la touche au point <span class="nw">\((1\,;\,1)\).</span></div><p>Cette droite n'est pas n'importe laquelle : c'est la tangente à la courbe en ce point.</p>
+  </div>
+  <div class="exo-block">
+    <div class="exo-tag">🎮 À toi de jouer !</div>
+    <div style="margin-bottom:.6rem;">Démontrer que, pour tout <span class="nw">\(x>0\),</span> <span class="nw nf">\(x+\dfrac1x\geqslant2\).</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p>Pour <span class="nw">\(x>0\),</span> on pose <span class="nw nf">\(d(x)=x+\dfrac1x-2\).</span></p>\[\begin{aligned}d'(x)&=1-\dfrac{1}{x^2} \\[5pt] &=\dfrac{(x-1)(x+1)}{x^2}\end{aligned}\]<p>Pour <span class="nw">\(x>0\),</span> <span class="nw">\(d'(x)\)</span> a le signe de <span class="nw">\(x-1\) :</span> <span class="nw">\(d\)</span> décroît sur <span class="nw">\(]0\,;\,1]\),</span> puis croît. Son minimum est <span class="nw">\(d(1)=1+1-2=0\).</span> Donc <span class="nw">\(d(x)\geqslant0\),</span> et <span class="nw nf">\(x+\dfrac1x\geqslant2\).</span></p></div>
+  </div>
+
+</div>
+
+<!-- III. Fonctions paires, fonctions impaires -->
+<div class="section">
+  <div class="section-title">III. Fonctions paires, fonctions impaires</div>
+<p>Si une courbe a une symétrie, on peut n'étudier que la moitié droite, et compléter par symétrie. Encore faut-il <strong>démontrer</strong> la symétrie.</p>  <div class="block def">
+    <div class="block-tag">📘 Définitions</div>
+    <p>Soit <span class="nw">\(f\)</span> une fonction dont l'ensemble de définition est <strong>symétrique par rapport à 0</strong> : s'il contient <span class="nw">\(x\),</span> il contient aussi <span class="nw">\(-x\).</span></p><ul style="margin:.3rem 0 .5rem 1.2rem;line-height:1.85;"><li><span class="nw">\(f\)</span> est <strong>paire</strong> si, pour tout <span class="nw">\(x\) :</span> <span class="nw">\(f(-x)=f(x)\).</span></li><li><span class="nw">\(f\)</span> est <strong>impaire</strong> si, pour tout <span class="nw">\(x\) :</span> <span class="nw">\(f(-x)=-f(x)\).</span></li></ul>
+  </div>
+<div class="duo"><div><div style="text-align:center;margin:.8rem 0;"><svg class="repere" width="212" height="190" viewBox="0 0 212 190" style="max-width:100%;height:auto;" role="img" aria-label="Courbe d'une fonction paire, symétrique par rapport à l'axe des ordonnées"><defs><clipPath id="cl5"><rect x="14" y="16" width="180" height="162"/></clipPath></defs><g stroke="#dfe3e8" stroke-width="0.9"><line x1="14" y1="16" x2="14" y2="178"/><line x1="44" y1="16" x2="44" y2="178"/><line x1="74" y1="16" x2="74" y2="178"/><line x1="104" y1="16" x2="104" y2="178"/><line x1="134" y1="16" x2="134" y2="178"/><line x1="164" y1="16" x2="164" y2="178"/><line x1="194" y1="16" x2="194" y2="178"/><line x1="14" y1="178" x2="194" y2="178"/><line x1="14" y1="151" x2="194" y2="151"/><line x1="14" y1="124" x2="194" y2="124"/><line x1="14" y1="97" x2="194" y2="97"/><line x1="14" y1="70" x2="194" y2="70"/><line x1="14" y1="43" x2="194" y2="43"/><line x1="14" y1="16" x2="194" y2="16"/></g><path d="M14 124H204m-7 -4l7 4l-7 4M104 178V6m-4 7l4 -7l4 7" fill="none" stroke="#374151" stroke-width="1.6"/><g clip-path="url(#cl5)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.0,29.5 14.9,31.92 15.8,34.31 16.7,36.68 17.6,39.03 18.5,41.35 19.4,43.64 20.3,45.91 21.2,48.16 22.1,50.39 23.0,52.58 23.9,54.76 24.8,56.91 25.7,59.04 26.6,61.14 27.5,63.22 28.4,65.27 29.3,67.3 30.2,69.3 31.1,71.28 32.0,73.24 32.9,75.17 33.8,77.08 34.7,78.96 35.6,80.82 36.5,82.66 37.4,84.47 38.3,86.25 39.2,88.01 40.1,89.75 41.0,91.47 41.9,93.15 42.8,94.82 43.7,96.46 44.6,98.07 45.5,99.67 46.4,101.23 47.3,102.78 48.2,104.3 49.1,105.79 50.0,107.26 50.9,108.71 51.8,110.13 52.7,111.52 53.6,112.9 54.5,114.25 55.4,115.57 56.3,116.87 57.2,118.15 58.1,119.4 59.0,120.62 59.9,121.83 60.8,123.01 61.7,124.16 62.6,125.29 63.5,126.4 64.4,127.48 65.3,128.53 66.2,129.57 67.1,130.58 68.0,131.56 68.9,132.52 69.8,133.46 70.7,134.37 71.6,135.25 72.5,136.12 73.4,136.95 74.3,137.77 75.2,138.56 76.1,139.32 77.0,140.06 77.9,140.78 78.8,141.47 79.7,142.14 80.6,142.79 81.5,143.41 82.4,144.0 83.3,144.57 84.2,145.12 85.1,145.64 86.0,146.14 86.9,146.61 87.8,147.06 88.7,147.49 89.6,147.89 90.5,148.27 91.4,148.62 92.3,148.95 93.2,149.25 94.1,149.53 95.0,149.78 95.9,150.02 96.8,150.22 97.7,150.4 98.6,150.56 99.5,150.7 100.4,150.81 101.3,150.89 102.2,150.95 103.1,150.99 104.0,151.0 104.9,150.99 105.8,150.95 106.7,150.89 107.6,150.81 108.5,150.7 109.4,150.56 110.3,150.4 111.2,150.22 112.1,150.02 113.0,149.78 113.9,149.53 114.8,149.25 115.7,148.95 116.6,148.62 117.5,148.27 118.4,147.89 119.3,147.49 120.2,147.06 121.1,146.61 122.0,146.14 122.9,145.64 123.8,145.12 124.7,144.57 125.6,144.0 126.5,143.41 127.4,142.79 128.3,142.14 129.2,141.47 130.1,140.78 131.0,140.06 131.9,139.32 132.8,138.56 133.7,137.77 134.6,136.95 135.5,136.12 136.4,135.25 137.3,134.37 138.2,133.46 139.1,132.52 140.0,131.56 140.9,130.58 141.8,129.57 142.7,128.53 143.6,127.48 144.5,126.4 145.4,125.29 146.3,124.16 147.2,123.01 148.1,121.83 149.0,120.62 149.9,119.4 150.8,118.15 151.7,116.87 152.6,115.57 153.5,114.25 154.4,112.9 155.3,111.52 156.2,110.13 157.1,108.71 158.0,107.26 158.9,105.79 159.8,104.3 160.7,102.78 161.6,101.23 162.5,99.67 163.4,98.07 164.3,96.46 165.2,94.82 166.1,93.15 167.0,91.47 167.9,89.75 168.8,88.01 169.7,86.25 170.6,84.47 171.5,82.66 172.4,80.82 173.3,78.96 174.2,77.08 175.1,75.17 176.0,73.24 176.9,71.28 177.8,69.3 178.7,67.3 179.6,65.27 180.5,63.22 181.4,61.14 182.3,59.04 183.2,56.91 184.1,54.76 185.0,52.58 185.9,50.39 186.8,48.16 187.7,45.91 188.6,43.64 189.5,41.35 190.4,39.03 191.3,36.68 192.2,34.31 193.1,31.92 194.0,29.5" stroke="#0369a1" stroke-width="2.7"/><line x1="44" y1="124" x2="44" y2="97" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><line x1="164" y1="124" x2="164" y2="97" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><line x1="44" y1="97" x2="164" y2="97" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/></g><g font-size="11.5" fill="#4b5563" font-family="DM Sans,sans-serif" stroke="#fff" stroke-width="3" paint-order="stroke"><text x="14" y="138" text-anchor="middle">−3</text><text x="44" y="138" text-anchor="middle">−2</text><text x="74" y="138" text-anchor="middle">−1</text><text x="134" y="138" text-anchor="middle">1</text><text x="164" y="138" text-anchor="middle">2</text><text x="99" y="182" text-anchor="end">−2</text><text x="99" y="155" text-anchor="end">−1</text><text x="99" y="101" text-anchor="end">1</text><text x="99" y="74" text-anchor="end">2</text><text x="99" y="47" text-anchor="end">3</text><text x="99" y="138" text-anchor="end">0</text></g><g font-family="DM Sans,sans-serif" font-size="14" font-weight="700" stroke="#fff" stroke-width="3.5" paint-order="stroke"><circle cx="44" cy="97" r="4.8" fill="#be185d" stroke="#fff" stroke-width="1.5"/><text x="27" y="100" fill="#be185d" text-anchor="middle">M ′</text><circle cx="164" cy="97" r="4.8" fill="#be185d" stroke="#fff" stroke-width="1.5"/><text x="180" y="100" fill="#be185d" text-anchor="middle">M</text></g></svg></div><p><strong>Paire</strong> : deux nombres opposés ont la même image. La courbe est symétrique par rapport à <strong>l'axe des ordonnées</strong>.</p></div><div><div style="text-align:center;margin:.8rem 0;"><svg class="repere" width="212" height="190" viewBox="0 0 212 190" style="max-width:100%;height:auto;" role="img" aria-label="Courbe d'une fonction impaire, symétrique par rapport à l'origine"><defs><clipPath id="cl6"><rect x="14" y="16" width="180" height="162"/></clipPath></defs><g stroke="#dfe3e8" stroke-width="0.9"><line x1="14" y1="16" x2="14" y2="178"/><line x1="44" y1="16" x2="44" y2="178"/><line x1="74" y1="16" x2="74" y2="178"/><line x1="104" y1="16" x2="104" y2="178"/><line x1="134" y1="16" x2="134" y2="178"/><line x1="164" y1="16" x2="164" y2="178"/><line x1="194" y1="16" x2="194" y2="178"/><line x1="14" y1="178" x2="194" y2="178"/><line x1="14" y1="151" x2="194" y2="151"/><line x1="14" y1="124" x2="194" y2="124"/><line x1="14" y1="97" x2="194" y2="97"/><line x1="14" y1="70" x2="194" y2="70"/><line x1="14" y1="43" x2="194" y2="43"/><line x1="14" y1="16" x2="194" y2="16"/></g><path d="M14 97H204m-7 -4l7 4l-7 4M104 178V6m-4 7l4 -7l4 7" fill="none" stroke="#374151" stroke-width="1.6"/><g clip-path="url(#cl6)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.0,238.75 14.9,233.74 15.8,228.84 16.7,224.05 17.6,219.36 18.5,214.78 19.4,210.3 20.3,205.93 21.2,201.66 22.1,197.48 23.0,193.41 23.9,189.44 24.8,185.56 25.7,181.78 26.6,178.09 27.5,174.5 28.4,171.0 29.3,167.59 30.2,164.28 31.1,161.05 32.0,157.91 32.9,154.86 33.8,151.9 34.7,149.02 35.6,146.22 36.5,143.51 37.4,140.88 38.3,138.33 39.2,135.86 40.1,133.47 41.0,131.16 41.9,128.93 42.8,126.77 43.7,124.68 44.6,122.67 45.5,120.73 46.4,118.86 47.3,117.06 48.2,115.33 49.1,113.66 50.0,112.07 50.9,110.54 51.8,109.07 52.7,107.67 53.6,106.33 54.5,105.05 55.4,103.83 56.3,102.67 57.2,101.57 58.1,100.52 59.0,99.53 59.9,98.6 60.8,97.72 61.7,96.89 62.6,96.11 63.5,95.38 64.4,94.7 65.3,94.08 66.2,93.49 67.1,92.96 68.0,92.46 68.9,92.02 69.8,91.61 70.7,91.25 71.6,90.92 72.5,90.64 73.4,90.39 74.3,90.18 75.2,90.01 76.1,89.87 77.0,89.77 77.9,89.7 78.8,89.66 79.7,89.65 80.6,89.67 81.5,89.72 82.4,89.8 83.3,89.9 84.2,90.03 85.1,90.18 86.0,90.36 86.9,90.56 87.8,90.77 88.7,91.01 89.6,91.27 90.5,91.54 91.4,91.83 92.3,92.14 93.2,92.45 94.1,92.79 95.0,93.13 95.9,93.49 96.8,93.85 97.7,94.23 98.6,94.61 99.5,95.0 100.4,95.39 101.3,95.79 102.2,96.19 103.1,96.6 104.0,97.0 104.9,97.4 105.8,97.81 106.7,98.21 107.6,98.61 108.5,99.0 109.4,99.39 110.3,99.77 111.2,100.15 112.1,100.51 113.0,100.87 113.9,101.21 114.8,101.55 115.7,101.86 116.6,102.17 117.5,102.46 118.4,102.73 119.3,102.99 120.2,103.23 121.1,103.44 122.0,103.64 122.9,103.82 123.8,103.97 124.7,104.1 125.6,104.2 126.5,104.28 127.4,104.33 128.3,104.35 129.2,104.34 130.1,104.3 131.0,104.23 131.9,104.13 132.8,103.99 133.7,103.82 134.6,103.61 135.5,103.36 136.4,103.08 137.3,102.75 138.2,102.39 139.1,101.98 140.0,101.54 140.9,101.04 141.8,100.51 142.7,99.92 143.6,99.3 144.5,98.62 145.4,97.89 146.3,97.11 147.2,96.28 148.1,95.4 149.0,94.47 149.9,93.48 150.8,92.43 151.7,91.33 152.6,90.17 153.5,88.95 154.4,87.67 155.3,86.33 156.2,84.93 157.1,83.46 158.0,81.93 158.9,80.34 159.8,78.67 160.7,76.94 161.6,75.14 162.5,73.27 163.4,71.33 164.3,69.32 165.2,67.23 166.1,65.07 167.0,62.84 167.9,60.53 168.8,58.14 169.7,55.67 170.6,53.12 171.5,50.49 172.4,47.78 173.3,44.98 174.2,42.1 175.1,39.14 176.0,36.09 176.9,32.95 177.8,29.72 178.7,26.41 179.6,23.0 180.5,19.5 181.4,15.91 182.3,12.22 183.2,8.44 184.1,4.56 185.0,0.59 185.9,-3.48 186.8,-7.66 187.7,-11.93 188.6,-16.3 189.5,-20.78 190.4,-25.36 191.3,-30.05 192.2,-34.84 193.1,-39.74 194.0,-44.75" stroke="#15803d" stroke-width="2.7"/><line x1="44" y1="124" x2="164" y2="70" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/></g><g font-size="11.5" fill="#4b5563" font-family="DM Sans,sans-serif" stroke="#fff" stroke-width="3" paint-order="stroke"><text x="14" y="111" text-anchor="middle">−3</text><text x="44" y="111" text-anchor="middle">−2</text><text x="74" y="111" text-anchor="middle">−1</text><text x="134" y="111" text-anchor="middle">1</text><text x="164" y="111" text-anchor="middle">2</text><text x="99" y="182" text-anchor="end">−3</text><text x="99" y="155" text-anchor="end">−2</text><text x="99" y="128" text-anchor="end">−1</text><text x="99" y="74" text-anchor="end">1</text><text x="99" y="47" text-anchor="end">2</text><text x="99" y="111" text-anchor="end">0</text></g><g font-family="DM Sans,sans-serif" font-size="14" font-weight="700" stroke="#fff" stroke-width="3.5" paint-order="stroke"><circle cx="44" cy="124" r="4.8" fill="#be185d" stroke="#fff" stroke-width="1.5"/><text x="27" y="127" fill="#be185d" text-anchor="middle">M ′</text><circle cx="164" cy="70" r="4.8" fill="#be185d" stroke="#fff" stroke-width="1.5"/><text x="180" y="75" fill="#be185d" text-anchor="middle">M</text></g></svg></div><p><strong>Impaire</strong> : deux nombres opposés ont des images opposées. La courbe est symétrique par rapport à <strong>l'origine</strong>.</p></div></div><p class="pq"><strong>Pourquoi ?</strong> Les noms viennent des puissances : <span class="nw">\(x^2\)</span> et <span class="nw">\(x^4\)</span> sont paires, <span class="nw">\(x\)</span> et <span class="nw">\(x^3\)</span> sont impaires.</p>  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <ul class="steps-list"><li><span class="step-num">1</span><span>Vérifier que l'ensemble de définition est symétrique par rapport à 0.</span></li><li><span class="step-num">2</span><span>Calculer <span class="nw">\(f(-x)\),</span> <strong>avec des parenthèses</strong> autour de <span class="nw">\(-x\).</span></span></li><li><span class="step-num">3</span><span>Comparer le résultat avec <span class="nw">\(f(x)\),</span> puis avec <span class="nw">\(-f(x)\).</span></span></li><li><span class="step-num">4</span><span>Pour montrer qu'une fonction n'est ni l'un ni l'autre, un contre-exemple avec des nombres suffit.</span></li></ul>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — Trois cas</div>
+    <div class="ex-prompt">Étudier la parité de <span class="nw">\(f(x)=x^4-3x^2\),</span> de <span class="nw">\(g(x)=x^3-3x\)</span> et de <span class="nw">\(k(x)=x^2+x\).</span></div>
+    <p>Ces trois fonctions sont définies sur <span class="nw">\(\mathbb{R}\),</span> symétrique par rapport à 0. Soit <span class="nw">\(x\)</span> un réel.</p>\[\begin{aligned}f(-x)&=(-x)^4-3(-x)^2 \\ &=x^4-3x^2 \\ &=f(x)\end{aligned}\]<p><span class="nw">\(f\)</span> est <strong>paire</strong>.</p>\[\begin{aligned}g(-x)&=(-x)^3-3(-x) \\ &=-x^3+3x \\ &=-g(x)\end{aligned}\]<p><span class="nw">\(g\)</span> est <strong>impaire</strong>.</p><p><span class="nw">\(k(1)=2\)</span> et <span class="nw">\(k(-1)=0\).</span> Or 0 n'est égal ni à 2, ni à <span class="nw">\(-2\).</span> <span class="nw">\(k\)</span> n'est <strong>ni paire, ni impaire</strong>.</p>
+  </div>
+  <div class="block warn">
+    <div class="block-tag">⚠️ Deux erreurs classiques</div>
+    <p><strong>« Pas paire, donc impaire ».</strong> Ce n'est pas comme pour les nombres entiers ! La plupart des fonctions ne sont ni l'une ni l'autre, comme <span class="nw">\(k\).</span></p><p><strong>Tester un seul nombre pour prouver.</strong> <span class="nw">\(f(-1)=f(1)\)</span> ne prouve pas que <span class="nw">\(f\)</span> est paire. Un exemple peut démolir une affirmation générale, jamais la démontrer.</p>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — À quoi ça sert</div>
+    <div class="ex-prompt">Donner les variations de <span class="nw">\(g(x)=x^3-3x\)</span> sur <span class="nw">\(\mathbb{R}\),</span> en l'étudiant seulement sur <span class="nw">\([0\,;\,+\infty[\).</span></div>
+    <p>\(g'(x)=3x^2-3=3(x-1)(x+1)\). Pour <span class="nw">\(x\geqslant0\),</span> elle a le signe de <span class="nw">\(x-1\).</span> Et <span class="nw">\(g(1)=-2\).</span></p><div style="text-align:center"><svg class="tvs" viewBox="0 0 330 172" style="max-width:369px" role="img" aria-label="Sur [0 ; +∞[, g décroît de 0 à −2, puis croît"><defs><marker id="fl6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4a7a"/></marker></defs><rect x="1" y="1" width="328" height="170" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.4"/><path d="M1.7 1.7H78V170H1.7z" fill="#e8f2fa"/><path d="M78 1V171" stroke="#64748b" stroke-width="1.2"/><text x="39.0" y="23.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">x</tspan></text><text x="100.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="204.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">1</text><text x="308.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">+∞</text><path d="M1 36H329" stroke="#94a3b8"/><text x="39.0" y="58.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">g ′(x)</tspan></text><text x="152.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#b91c1c">−</text><path d="M204.0 36V70" stroke="#cbd5e1"/><circle cx="204.0" cy="53.0" r="9" fill="#fff"/><text x="204.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="256.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M1 70H329" stroke="#94a3b8"/><text x="39.0" y="125.0" text-anchor="middle" font-size="16" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">g</tspan></text><text x="100.0" y="95.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="204.0" y="155.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">−2</text><path d="M110.2 96.0L189.6 144.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl6)"/><path d="M218.4 144.0L304.0 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl6)"/></svg></div><p><span class="nw">\(g\)</span> est impaire : on complète par symétrie par rapport à l'origine. Le creux <span class="nw">\((1\,;\,-2)\)</span> devient une bosse <span class="nw">\((-1\,;\,2)\).</span></p><div style="text-align:center"><svg class="tvs" viewBox="0 0 350 172" style="max-width:392px" role="img" aria-label="Sur ℝ, g croît jusqu’à 2 en −1, décroît jusqu’à −2 en 1, puis croît"><defs><marker id="fl7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4a7a"/></marker></defs><rect x="1" y="1" width="348" height="170" rx="6" fill="#fff" stroke="#64748b" stroke-width="1.4"/><path d="M1.7 1.7H78V170H1.7z" fill="#e8f2fa"/><path d="M78 1V171" stroke="#64748b" stroke-width="1.2"/><text x="39.0" y="23.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">x</tspan></text><text x="100.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">−∞</text><text x="176.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">−1</text><text x="252.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">1</text><text x="328.0" y="23.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">+∞</text><path d="M1 36H349" stroke="#94a3b8"/><text x="39.0" y="58.0" text-anchor="middle" font-size="15" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">g ′(x)</tspan></text><text x="138.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M176.0 36V70" stroke="#cbd5e1"/><circle cx="176.0" cy="53.0" r="9" fill="#fff"/><text x="176.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="214.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#b91c1c">−</text><path d="M252.0 36V70" stroke="#cbd5e1"/><circle cx="252.0" cy="53.0" r="9" fill="#fff"/><text x="252.0" y="58.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">0</text><text x="290.0" y="59.6" text-anchor="middle" font-size="19" font-weight="800" fill="#15803d">+</text><path d="M1 70H349" stroke="#94a3b8"/><text x="39.0" y="125.0" text-anchor="middle" font-size="16" font-weight="700" fill="#0b4a7a"><tspan font-style="italic" font-family="Georgia,serif">g</tspan></text><text x="176.0" y="95.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">2</text><text x="252.0" y="155.2" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">−2</text><path d="M104.0 144.0L165.8 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl7)"/><path d="M186.2 96.0L237.6 144.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl7)"/><path d="M266.4 144.0L324.0 96.0" stroke="#0b4a7a" stroke-width="2" marker-end="url(#fl7)"/></svg></div>
+  </div>
+  <div class="exo-block">
+    <div class="exo-tag">🎮 À toi de jouer !</div>
+    <div style="margin-bottom:.6rem;">Étudier la parité de <span class="nw nf">\(f(x)=\dfrac{x}{x^2+1}\)</span> et de <span class="nw nf">\(g(x)=\dfrac{1}{x^2}\).</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p><span class="nw">\(f\)</span> est définie sur <span class="nw">\(\mathbb{R}\).</span></p>\[\begin{aligned}f(-x)&=\dfrac{-x}{(-x)^2+1} \\[5pt] &=-\dfrac{x}{x^2+1} \\[5pt] &=-f(x)\end{aligned}\]<p><span class="nw">\(f\)</span> est impaire. <span class="nw">\(g\)</span> est définie pour <span class="nw">\(x\neq0\),</span> un ensemble symétrique par rapport à 0.</p>\[\begin{aligned}g(-x)&=\dfrac{1}{(-x)^2} \\[5pt] &=g(x)\end{aligned}\]<p><span class="nw">\(g\)</span> est paire.</p></div>
+  </div>
+
+</div>
+
+<!-- IV. La méthode de Newton -->
+<div class="section">
+  <div class="section-title">IV. La méthode de Newton</div>
+<p>Comment une calculatrice trouve-t-elle <span class="nw">\(\sqrt2\)</span> avec autant de décimales ? <span class="nw">\(\sqrt2\)</span> est la solution positive de <span class="nw">\(x^2-2=0\).</span> C'est l'endroit où la courbe de <span class="nw">\(f(x)=x^2-2\)</span> coupe l'axe.</p><p><strong>L'idée :</strong> près d'un point, une courbe ressemble à sa tangente. Et trouver où une droite coupe l'axe, c'est facile ! On remplace donc la courbe par sa tangente, puis on recommence.</p><div style="text-align:center;margin:.8rem 0"><svg class="repere" width="340" height="190" viewBox="0 0 340 190" style="max-width:100%;height:auto;font-family:DM Sans,sans-serif" role="img" aria-label="Zoom sur la courbe de x² − 2 entre 1 et 2,2. La tangente au point d'abscisse 2 coupe l'axe en 1,5. La tangente au point d'abscisse 1,5 coupe l'axe tout près de racine de 2."><path d="M41.249999999999986 141.60000000000002H331.50000000000006m-7 -4l7 4l-7 4" fill="none" stroke="#374151" stroke-width="1.6"/><path d="M52.5 187.6L55.2 186.5L57.9 185.4L60.6 184.2L63.3 183.1L66.0 181.9L68.7 180.7L71.4 179.5L74.1 178.3L76.8 177.1L79.5 175.9L82.2 174.7L84.9 173.4L87.6 172.1L90.3 170.8L93.0 169.5L95.7 168.2L98.4 166.9L101.1 165.6L103.8 164.2L106.5 162.9L109.2 161.5L111.9 160.1L114.6 158.7L117.3 157.3L120.0 155.9L122.7 154.4L125.4 153.0L128.1 151.5L130.8 150.0L133.5 148.5L136.2 147.0L138.9 145.5L141.6 144.0L144.3 142.4L147.0 140.8L149.7 139.3L152.4 137.7L155.1 136.1L157.8 134.5L160.5 132.8L163.2 131.2L165.9 129.5L168.6 127.9L171.3 126.2L174.0 124.5L176.7 122.8L179.4 121.1L182.1 119.3L184.8 117.6L187.5 115.8L190.2 114.1L192.9 112.3L195.6 110.5L198.3 108.7L201.0 106.8L203.7 105.0L206.4 103.2L209.1 101.3L211.8 99.4L214.5 97.5L217.2 95.6L219.9 93.7L222.6 91.8L225.3 89.8L228.0 87.9L230.7 85.9L233.4 83.9L236.1 81.9L238.8 79.9L241.5 77.9L244.2 75.8L246.9 73.8L249.6 71.7L252.3 69.6L255.0 67.5L257.7 65.4L260.4 63.3L263.1 61.2L265.8 59.0L268.5 56.9L271.2 54.7L273.9 52.5L276.6 50.3L279.3 48.1L282.0 45.9L284.7 43.7L287.4 41.4L290.1 39.2L292.8 36.9L295.5 34.6L298.2 32.3L300.9 30.0L303.6 27.6L306.3 25.3L309.0 22.9L311.7 20.6" fill="none" stroke="#0369a1" stroke-width="2.8"/><path d="M131.2 169.2L304.5 27.5" stroke="#be185d" stroke-width="2.2"/><path d="M97.5 171.5L221.2 95.6" stroke="#15803d" stroke-width="2.2"/><path d="M277.5 141.60000000000002V49.60000000000001M165.0 141.60000000000002V130.10000000000002" stroke="#64748b" stroke-dasharray="4 4" stroke-width="1.5"/><circle cx="277.5" cy="49.60000000000001" r="5" fill="#be185d"/><circle cx="165.0" cy="130.10000000000002" r="5" fill="#15803d"/><circle cx="165.0" cy="141.60000000000002" r="4" fill="#be185d"/><circle cx="146.2" cy="141.60000000000002" r="4" fill="#15803d"/><g font-weight="700" font-size="14" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke"><text x="277.5" y="160.60000000000002" fill="#475569">2</text><text x="171.0" y="160.60000000000002" fill="#be185d">1,5</text><text x="121.25" y="132.60000000000002" fill="#15803d">1,417</text></g></svg></div>  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — Le premier pas</div>
+    <div class="ex-prompt">On part de <span class="nw">\(x_0=2\).</span> Où la tangente au point d'abscisse 2 coupe-t-elle l'axe des abscisses ?</div>
+    <p><span class="nw">\(f(2)=2\)</span> et <span class="nw">\(f'(x)=2x\),</span> donc <span class="nw">\(f'(2)=4\).</span> La tangente a pour équation <span class="nw">\(y=4(x-2)+2\),</span> soit <span class="nw">\(y=4x-6\).</span></p>\[\begin{aligned}4x-6&=0 \\ x&=1{,}5\end{aligned}\]<p>On est déjà plus près de <span class="nw">\(\sqrt2\approx1{,}4142\).</span> On recommence avec la tangente au point d'abscisse <span class="nw">\(1{,}5\).</span></p>
+  </div>
+  <div class="block conv">
+    <div class="block-tag">🔎 Une formule pour tous les pas</div>
+    <p>La tangente au point d'abscisse <span class="nw">\(a\)</span> a pour équation <span class="nw">\(y=f'(a)(x-a)+f(a)\).</span> On cherche <span class="nw">\(x\)</span> pour que <span class="nw">\(y=0\),</span> avec <span class="nw">\(f'(a)\neq0\) :</span></p>\[\begin{aligned}f'(a)(x-a)&=-f(a) \\[5pt] x&=a-\dfrac{f(a)}{f'(a)}\end{aligned}\]<p>Le nombre suivant s'obtient toujours de la même façon à partir du précédent : c'est une <strong>suite</strong> définie par récurrence, comme au chapitre 2.</p><div class="formula-box" style="margin:.6rem 0;"><span class="nw nf">\(x_{n+1}=x_n-\dfrac{f(x_n)}{f'(x_n)}\)</span></div>
+  </div>
+<pre style="background:#1e293b;color:#e2e8f0;border-radius:10px;padding:.9rem 1.1rem;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:.86rem;line-height:1.6;margin:.8rem 0;">x = 2
+for k in range(4):
+    x = x - (x**2 - 2) / (2*x)
+    print(x)</pre><div style="overflow-x:auto;"><table class="val-table"><tr><th>Pas</th><th>Valeur de x</th></tr><tr><td class="given">1</td><td>1.5</td></tr><tr><td class="given">2</td><td>1.4166666666666667</td></tr><tr><td class="given">3</td><td>1.4142156862745099</td></tr><tr><td class="given">4</td><td>1.4142135623746899</td></tr></table></div><p><span class="nw">\(\sqrt2=1{,}41421356237\ldots\)</span> En quatre pas, on a déjà onze décimales exactes. Le nombre de décimales justes double à peu près à chaque pas.</p>  <div class="block warn">
+    <div class="block-tag">⚠️ Un départ bien choisi</div>
+    <p>Ça marche si l'on part assez près de la solution, et si la tangente n'est pas horizontale. En partant de 0, <span class="nw">\(f'(0)=0\) :</span> la tangente ne coupe jamais l'axe, et le programme s'arrête sur une division par zéro.</p>
+  </div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Que faut-il changer dans le programme pour obtenir <span class="nw">\(\sqrt{10}\) ?</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p>On résout <span class="nw">\(x^2-10=0\).</span> On remplace <code>x**2 - 2</code> par <code>x**2 - 10</code>. La dérivée reste <span class="nw">\(2x\).</span> On part par exemple de 3, car <span class="nw">\(3^2=9\).</span></p></div>
+  </div>
+
+</div>
+
+<!-- Mini-quiz — Vérifie tes acquis -->
+<div class="section">
+  <div class="section-title">Mini-quiz — Vérifie tes acquis</div>
+
+  <div class="quiz-block" data-correct="B">
+    <div class="quiz-q">1. Une boîte à fond carré de côté <span class="nw">\(x\)</span> contient 100 cm³. Sa hauteur est :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q1" value="A"><span><span class="nw">\(100-x^2\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="B"><span><span class="nw nf">\(\dfrac{100}{x^2}\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="C"><span><span class="nw nf">\(\dfrac{100}{x}\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="D"><span><span class="nw">\(100x^2\)</span></span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why"><span class="nw">\(x^2\times h=100\),</span> donc <span class="nw nf">\(h=\dfrac{100}{x^2}\).</span> C'est la contrainte.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="D">
+    <div class="quiz-q">2. Pour démontrer qu'une fonction a un minimum en 4, il suffit de montrer que :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q2" value="A"><span><span class="nw">\(f'(4)=0\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="B"><span><span class="nw">\(f(4)\lt f(5)\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="C"><span><span class="nw">\(f(4)=0\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="D"><span><span class="nw">\(f'\)</span> est négative avant 4 et positive après</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">C'est le changement de signe qui prouve. <span class="nw">\(f'(4)=0\)</span> ne suffit pas.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="A">
+    <div class="quiz-q">3. <span class="nw">\(d(x)=f(x)-g(x)\)</span> a pour <strong>maximum</strong> <span class="nw">\(-1\).</span> Alors la courbe de <span class="nw">\(f\)</span> est :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q3" value="A"><span>toujours sous celle de g</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="B"><span>toujours au-dessus de celle de g</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="C"><span>parfois au-dessus</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="D"><span>confondue avec celle de g</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">Pour tout <span class="nw">\(x\),</span> <span class="nw">\(d(x)\leqslant-1\lt0\),</span> donc <span class="nw">\(f(x)\lt g(x)\).</span></div>
+  </div>
+
+  <div class="quiz-block" data-correct="C">
+    <div class="quiz-q">4. <span class="nw">\(f(x)=x^3+1\)</span> est une fonction :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q4" value="A"><span>paire</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="B"><span>impaire</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="C"><span>ni paire, ni impaire</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="D"><span>constante</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why"><span class="nw">\(f(1)=2\)</span> et <span class="nw">\(f(-1)=0\).</span> Le terme <span class="nw">\(+1\)</span> casse la symétrie par rapport à l'origine.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="B">
+    <div class="quiz-q">5. Dans la méthode de Newton, le nombre suivant est l'abscisse du point où :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q5" value="A"><span>la courbe coupe l'axe des ordonnées</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="B"><span>la tangente coupe l'axe des abscisses</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="C"><span>la tangente est horizontale</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="D"><span>la courbe est la plus haute</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">On remplace la courbe par sa tangente, puis on cherche où cette droite coupe l'axe des abscisses.</div>
+  </div>
+
+  <button class="btn-quiz" onclick="checkQuiz()">✅ Vérifier mes réponses</button>
+  <div class="quiz-score" id="quizScore"></div>
+
+</div>
+
+<!-- Tu sais faire si… -->
+<div class="section">
+  <div class="section-title">Tu sais faire si…</div>
+  <div class="block prop">
+    <div class="block-tag">✅ Coche dans ta tête</div>
+    <p>Lis chaque ligne et demande-toi honnêtement : « Est-ce que je saurais le faire sur une feuille blanche ? » Si tu hésites, reviens à la partie indiquée.</p><ul class="sais"><li><span>traduire un problème par une fonction d'une seule variable, puis l'optimiser (partie I) ;</span></li><li><span>comparer deux courbes en étudiant leur différence (partie II) ;</span></li><li><span>démontrer qu'une fonction est paire, impaire, ou ni l'une ni l'autre (partie III) ;</span></li><li><span>faire un pas de la méthode de Newton à la main (partie IV).</span></li></ul>
+  </div>
+<div class="suite"><a class="" href="1erespe_ch10_exercice3.html">Feuille 3 : optimiser →</a><a class="b" href="1erespe_ch10_exercice4.html">Feuille 4 : comparer, parité, Newton →</a><a class="b" href="1erespe_ch10_exerciseur1.html">S'entraîner avec l'exerciseur →</a><a class="b" href="1erespe_ch10_exercice5.html">Feuille 5 : bilan du chapitre →</a></div>
+</div>
+
+</div>
+
+<script>
+const katexOpts={delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false};
+function toggle(btn){const body=btn.nextElementSibling;const open=body.classList.contains('show');body.classList.toggle('show');btn.classList.toggle('open');btn.innerHTML='<span class="chev">▶</span> '+(open?'Voir la correction':'Masquer la correction');if(!open){renderMathInElement(body,katexOpts);}}
+function showAll(){document.querySelectorAll('.corr-body').forEach(b=>{b.classList.add('show');renderMathInElement(b,katexOpts);});document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.add('open');b.innerHTML='<span class="chev">▶</span> Masquer la correction';});}
+function hideAll(){document.querySelectorAll('.corr-body').forEach(b=>b.classList.remove('show'));document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.remove('open');b.innerHTML='<span class="chev">▶</span> Voir la correction';});}
+function checkQuiz(){
+  const blocks=document.querySelectorAll('.quiz-block');
+  let score=0;
+  blocks.forEach(block=>{
+    const correct=block.getAttribute('data-correct');
+    const opts=block.querySelectorAll('.quiz-opt');
+    const feedback=block.querySelector('.quiz-feedback');
+    const checked=block.querySelector('input:checked');
+    opts.forEach(o=>{o.classList.remove('correct','incorrect');});
+    if(!checked){
+      feedback.textContent='⚠️ Choisis une réponse avant de valider.';
+      feedback.className='quiz-feedback show ko';
+      return;
+    }
+    const chosenLabel=checked.closest('.quiz-opt');
+    const isCorrect=checked.value===correct;
+    if(isCorrect){
+      score++;
+      chosenLabel.classList.add('correct');
+      feedback.textContent='✅ Bonne réponse !';
+      feedback.className='quiz-feedback show ok';
+    }else{
+      chosenLabel.classList.add('incorrect');
+      const correctInput=block.querySelector('input[value="'+correct+'"]');
+      if(correctInput){correctInput.closest('.quiz-opt').classList.add('correct');}
+      feedback.textContent='❌ Ce n\'est pas ça, regarde la bonne réponse surlignée en vert.';
+      feedback.className='quiz-feedback show ko';
+    }
+  });
+  const scoreBox=document.getElementById('quizScore');
+  scoreBox.textContent='Score : '+score+' / '+blocks.length;
+  scoreBox.style.background=score===blocks.length?'var(--green-light)':'var(--blue-light)';
+  scoreBox.style.color=score===blocks.length?'var(--green)':'var(--accent)';
+  scoreBox.classList.add('show');
+}
+document.addEventListener('DOMContentLoaded',()=>renderMathInElement(document.body,katexOpts));
+</script>
+<script>
+(function(){var f=window.checkQuiz;window.checkQuiz=function(){f();document.querySelectorAll('.quiz-block').forEach(function(b){var w=b.querySelector('.qz-why');if(w)w.classList.toggle('show',!!b.querySelector('input:checked'))})}})();
+</script>
+<script>
+(function(){
+  var g=document.getElementById('aqS'),r=document.getElementById('aqA'),R=document.getElementById('aqR'),bC=document.getElementById('aqC'),vu=[],tout=false,iX;
+  function fr(x){return String(Math.round(x*100)/100).replace('.',',')}
+  function S(x){return x*x+128/x}
+  function T(x,y,t,c,a,s){return '<text x="'+x+'" y="'+y+'" fill="'+(c||'#334155')+'" text-anchor="'+(a||'middle')+'" font-size="'+(s||13)+'" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">'+t+'</text>'}
+  function dessin(){
+    var W=Math.max(280,Math.round(g.clientWidth||600)),i=+r.value,x=2+i/10,h=32/(x*x),s='',e,P=W<500?170:210,B0=W<500?170:200,top=B0+44,H=top+P+34,b=(B0-30)/9.2;
+    vu[i]=1;g.setAttribute('viewBox','0 0 '+W+' '+H);
+    var w=x*b,dx=.4*w,dy=.26*w,bh=h*b,X0=W/2-(w+dx)/2,Y0=B0-6,p=function(a,f,o){return '<path d="M'+a.map(function(c){return c[0].toFixed(1)+' '+c[1].toFixed(1)}).join('L')+'Z" fill="'+f+'" fill-opacity="'+(o||1)+'" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>'};
+    var A=[X0,Y0],B=[X0+w,Y0],C=[X0+w+dx,Y0-dy],D=[X0+dx,Y0-dy],u=function(c,k){return [c[0],c[1]-bh*(k||1)]};
+    s+=p([A,B,C,D],'#7dd3fc')+p([D,C,u(C),u(D)],'#e0f2fe')+p([A,D,u(D),u(A)],'#e0f2fe',.8)+p([u(A,.9),u(B,.9),u(C,.9),u(D,.9)],'#7dd3fc',.55)+p([B,C,u(C),u(B)],'#bae6fd',.6)+p([A,B,u(B),u(A)],'#bae6fd',.55);
+    var fx=X0+w*.55,fy=Y0-bh*.45,z=Math.min(1,bh/45);s+='<g transform="translate('+fx+' '+fy+') scale('+z+')"><path d="M-12 0Q0 -11 12 0Q0 11 -12 0M12 0L21 -7V7Z" fill="#ea580c"/><circle cx="-6" cy="-1" r="1.6" fill="#fff"/></g>';
+    s+=T(X0+w/2,Y0+17,'x = '+fr(x)+' dm','#be185d')+T(X0-8,Y0-bh/2+5,'h = '+fr(h)+' dm','#334155','end');
+    var x0=W<500?40:52,x1=W-18,X=function(t){return x0+(x1-x0)*(t-2)/6},Y=function(v){return top+P-(v-40)/45*P};iX=function(q){return Math.round((q-x0)/(x1-x0)*60)};
+    s+='<rect x="'+x0+'" y="'+top+'" width="'+(x1-x0)+'" height="'+P+'" fill="#f8fafc"/><g stroke="#dfe3e8">';for(e=2;e<=8;e++)s+='<path d="M'+X(e)+' '+top+'V'+(top+P)+'"/>';for(e=40;e<=80;e+=10)s+='<path d="M'+x0+' '+Y(e)+'H'+x1+'"/>';
+    s+='</g><path d="M'+x0+' '+(top+P)+'H'+(x1+8)+'m-7 -4l7 4l-7 4M'+x0+' '+(top+P)+'V'+(top-8)+'m-4 7l4 -7l4 7" fill="none" stroke="#374151" stroke-width="1.6"/>';
+    for(e=2;e<=8;e++)s+=T(X(e),top+P+16,e,'#475569',0,11.5);for(e=40;e<=80;e+=10)s+=T(x0-6,Y(e)+4,e,'#475569','end',11.5);
+    s+=T(x0+8,top-6,'aire de verre S(x), en dm²','#0369a1','start',12.5)+T(x1,top+P+31,'x (dm)','#475569','end',12);
+    if(tout){var d='';for(e=0;e<=120;e++)d+=(e?'L':'M')+X(2+e/20).toFixed(1)+' '+Y(S(2+e/20)).toFixed(1);s+='<path d="'+d+'" fill="none" stroke="#0369a1" stroke-width="2.6"/>'}
+    vu.forEach(function(v,j){s+='<circle cx="'+X(2+j/10)+'" cy="'+Y(S(2+j/10))+'" r="3" fill="#0369a1"/>'});
+    s+='<path d="M'+X(x)+' '+(top+P)+'V'+Y(S(x))+'" stroke="#be185d" stroke-width="1.6" stroke-dasharray="4 4"/><circle cx="'+X(x)+'" cy="'+Y(S(x))+'" r="7" fill="#be185d" stroke="#fff" stroke-width="2"/>';
+    g.innerHTML='<g font-family="DM Sans,sans-serif">'+s+'</g>';
+    R.innerHTML='Fond : '+fr(x)+' dm sur '+fr(x)+' dm · volume : 32 L<br>Verre : <b>'+fr(S(x))+' dm²</b>';
+    r.setAttribute('aria-valuetext','x égale '+fr(x)+' décimètres, aire de verre '+fr(S(x))+' décimètres carrés');
+  }
+  r.addEventListener('input',dessin);
+  bC.addEventListener('click',function(){tout=!tout;bC.textContent=tout?'Cacher la courbe':'Montrer toute la courbe';dessin()});
+  document.getElementById('aqE').addEventListener('click',function(){vu=[];tout=false;bC.textContent='Montrer toute la courbe';dessin()});
+  var pris=false;function vers(e){var q=g.getBoundingClientRect(),i=Math.max(0,Math.min(60,iX((e.clientX-q.left)*g.viewBox.baseVal.width/q.width))),j=+r.value,p=i>j?1:-1;if(pris==='suit')for(;j!==i;j+=p)vu[j]=1;pris='suit';r.value=i;dessin()}
+  g.addEventListener('pointerdown',function(e){pris=true;try{g.setPointerCapture(e.pointerId)}catch(x){}vers(e)});
+  g.addEventListener('pointermove',function(e){if(pris)vers(e)});['pointerup','pointercancel'].forEach(function(n){g.addEventListener(n,function(){pris=false})});
+  addEventListener('resize',dessin);dessin();
+})();
+</script>
+<script>
+/* une formule un peu trop large est réduite pour tenir dans son cadre (téléphone) */
+(function(){
+  function un(d){var k=d.querySelector('.katex');if(!k||!d.clientWidth)return;k.style.fontSize='';var w=Math.max(d.scrollWidth,k.scrollWidth),c=Math.min(d.clientWidth,k.clientWidth||9999);[].forEach.call(k.querySelectorAll('.base'),function(b){w=Math.max(w,b.getBoundingClientRect().width)});if(w>c+1){var f=parseFloat(getComputedStyle(k).fontSize);k.style.fontSize=(f*Math.max(.68,(c-2)/w*.99)).toFixed(2)+'px'}}
+  function tout(){document.querySelectorAll('.katex-display').forEach(un)}
+  addEventListener('load',function(){setTimeout(tout,150)});addEventListener('resize',tout);
+  document.addEventListener('click',function(){setTimeout(tout,40);setTimeout(tout,450)},true);
+})();
+</script>
+<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
+<script src="imprimer.js" defer></script>
+</body>
+</html>
