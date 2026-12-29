@@ -1,5 +1,6 @@
 import { Scene } from './scene.js';
-import { simuler, longueurVers, dist } from './physique.js';
+import { simuler, longueurVers, dist, coup, exact } from './physique.js';
+import { Regle } from './regle.js';
 import { PARCOURS, creer, ENVOL, hasard, n } from './trous.js';
 import { Son } from './son.js';
 import { icone } from './icones.js';
@@ -27,7 +28,7 @@ class Jeu {
     this.jeton = {}; this.P = null; this.phase = null; $('#pupitre').hidden = true; $('#titre').hidden = $('#b-carte').hidden = $('#b-dessus').hidden = $('#b-retour').hidden = true; $('#b-site').hidden = false; document.body.className = 'accueil'; $('#calque').innerHTML = ''; this.E = [];
     const x = this.x, c0 = x.suite?.classe || '6e'; this.fond(c0);
     const jour = cleJour(), A = $('#accueil'); A.hidden = false;
-    A.innerHTML = `<h1>Mini-golf</h1><p class="chapeau">Calcule ton coup, puis frappe.</p><div class="parcours">${CLASSES.map(c => { const s = total(x, c), nb = x.etoiles[c].filter(Boolean).length; return `<article class="carte ${MUSIQUE[c]}"><button type="button" class="grand" data-c="${c}"><img src="images/${MUSIQUE[c]}.webp" alt="" width="720" height="450"><span class="classe">${c}</span><b>${PARCOURS[c].nom}</b><span class="avance"><i>${icone('etoile')}</i>${s} / 27</span><span class="go">${nb === 0 ? 'Jouer' : nb < 9 ? 'Continuer' : 'Rejouer'}${icone('suite')}</span></button><button type="button" class="jour" data-j="${c}">${icone('jour')}<span>Parcours du jour</span>${x.jours[jour + c] ? `<em>${x.jours[jour + c]} coups</em>` : ''}</button></article>`; }).join('')}</div><button type="button" class="duo" aria-pressed="${!!this.duo}">${icone('deux')}<span>${this.duo ? 'À deux sur cet appareil' : 'Jouer à deux sur cet appareil'}</span></button>`;
+    A.innerHTML = `<h1>Mini-golf</h1><p class="chapeau">Calcule ton coup, recule ton club, et frappe au bon moment.</p><div class="parcours">${CLASSES.map(c => { const s = total(x, c), nb = x.etoiles[c].filter(Boolean).length; return `<article class="carte ${MUSIQUE[c]}"><button type="button" class="grand" data-c="${c}"><img src="images/${MUSIQUE[c]}.webp" alt="" width="720" height="450"><span class="classe">${c}</span><b>${PARCOURS[c].nom}</b><span class="avance"><i>${icone('etoile')}</i>${s} / 27</span><span class="go">${nb === 0 ? 'Jouer' : nb < 9 ? 'Continuer' : 'Rejouer'}${icone('suite')}</span></button><button type="button" class="jour" data-j="${c}">${icone('jour')}<span>Parcours du jour</span>${x.jours[jour + c] ? `<em>${x.jours[jour + c]} coups</em>` : ''}</button></article>`; }).join('')}</div><button type="button" class="duo" aria-pressed="${!!this.duo}">${icone('deux')}<span>${this.duo ? 'À deux sur cet appareil' : 'Jouer à deux sur cet appareil'}</span></button>`;
     A.querySelectorAll('.grand').forEach(b => { b.onclick = () => { this.clic(); this.partir(b.dataset.c, 'parcours'); }; b.onpointerenter = () => this.fond(b.dataset.c); }); A.querySelectorAll('.jour').forEach(b => { b.onclick = () => { this.clic(); this.partir(b.dataset.j, 'jour'); }; });
     const d = A.querySelector('.duo'); d.onclick = () => { this.clic(); this.duo = !this.duo; d.setAttribute('aria-pressed', this.duo); d.querySelector('span').textContent = this.duo ? 'À deux sur cet appareil' : 'Jouer à deux sur cet appareil'; };
   }
@@ -42,7 +43,7 @@ class Jeu {
 
   /* ── Un trou ── */
   trou(memes) {
-    const P = this.P, o = P.trous[P.k], j = this.jeton = {}; this.coups = 0; this.calculs = 0; this.phase = 'calcul'; this.essai = 0; this.fantomes = []; this.actif = 0; this.valeur = ''; this.message = null; this.aide = false; this.fini = null; this.chance = false;
+    const P = this.P, o = P.trous[P.k], j = this.jeton = {}; this.coups = 0; this.phase = 'calcul'; this.essai = 0; this.fantomes = []; this.actif = 0; this.v = 0; this.barres = 0; this.faux = 0; this.putts = 0; this.message = null; this.aide = false; this.fini = null;
     const T = this.T = memes ? this.T : creer(o.c, o.i, o.g ? o.g + P.j * 7919 : alea()); this.pos = [...T.depart];
     this.son.musique(MUSIQUE[o.c]); const S = this.scene; S.focus = null; S.libre = false; S.haut = false; $('#b-dessus').setAttribute('aria-pressed', false); this.preparerEtiquettes(); this.dessiner(); this.marges(true); S.installer(T); S.poserBalle(P.j, T.depart); this.preparerEtiquettes(); this.viser();
     this.titre(); if (P.duo) this.annoncer(`Joueur ${P.j + 1}`, P.j ? 'bleu' : 'rouge'); return j;
@@ -54,70 +55,80 @@ class Jeu {
   /* ── Pupitre ── */
   champ() { const T = this.T; if (T.vise === 'angle') return ['Angle', '°']; if (T.long !== 'calcul') return null; return T.unite === 'ressort' ? ['Réglage', ''] : [T.unite === 'force' ? 'Force' : 'Longueur', 'm']; }
   pret() { const T = this.T; return (T.vise !== 'image' || (T.pas || 1) === this.fantomes.filter(Boolean).length) && (!this.champ() || this.nombre() > 0); }
-  nombre() { const v = parseFloat(this.valeur.replace(',', '.')); return isFinite(v) ? v : 0; }
+  nombre() { return this.v; }
+  /** L'aide sous la jauge : elle ne parle que du geste, jamais du calcul */
+  geste() { const T = this.T, k = T.pas || 1; if (T.vise === 'image' && this.fantomes.filter(Boolean).length < k) return ''; if (this.champ() && !this.v) return T.vise === 'angle' ? 'Fais glisser la jauge pour tourner le club.' : 'Tire le club en arrière depuis la balle, puis ajuste avec la jauge.'; return T.mobiles.length ? T.mobiles[0].type === 'barriere' ? 'Frappe quand la barrière te laissera passer.' : 'Frappe quand la voie sera libre.' : 'Touche la balle, ou le bouton, pour frapper.'; }
   dessiner() {
-    const T = this.T, p = $('#pupitre'); p.hidden = false; p.className = this.phase; if (this.phase === 'fini') return this.bilan();
-    const k = T.pas || 1, tous = this.fantomes.filter(Boolean).length === k, etape = tactile.matches && T.vise === 'image' && T.long === 'calcul', f = etape && !tous ? null : this.champ(); let h = '';   // au doigt : les fantômes d'abord, le calcul ensuite
+    const T = this.T, p = $('#pupitre'); p.hidden = false; p.className = this.phase + ((this.vuT === this.jeton && this.vuP === this.phase) ? ' calme' : ''); this.vuT = this.jeton; this.vuP = this.phase; if (this.phase === 'fini') return this.bilan();
+    const k = T.pas || 1, tous = this.fantomes.filter(Boolean).length === k, etape = T.vise === 'image' && T.long === 'calcul', f = etape && !tous ? null : this.champ(); let h = '';   // au doigt : les fantômes d'abord, le calcul ensuite
     if (this.phase === 'putt') h = `${this.message ? `<div class="mot">${icone('attention')}<p>${tex(this.message)}</p></div>` : ''}<p class="consigne">${T.cache ? 'Le trou est toujours caché sous la neige.' : 'Tire en arrière depuis la balle, puis relâche.'}</p><div class="bas"><button type="button" class="second" id="b-refaire">${icone('rejouer')}<span>Refaire le calcul</span></button></div>`;
     else {
-      h = `${etape && tous ? '' : `<p class="notion">${T.notion}</p>`}<p class="texte">${tex(T.texte)}</p>`;
+      h = `${this.message ? `<div class="mot doux">${icone('attention')}<p>${this.message}</p></div>` : ''}${etape && tous ? '' : `<p class="notion">${T.notion}</p>`}<p class="texte">${tex(T.texte)}</p>`;
       if (T.donnees) h += `<p class="donnees">${T.donnees.map(d => `<span>${tex(d)}</span>`).join('')}</p>`;
       if (this.aide) h += `<div class="indice">${icone('indice')}<p>${tex(T.indice)}</p></div>`;
       if (T.vise === 'image') h += `<div class="fantomes">${[...Array(k)].map((_, i) => `<button type="button" data-f="${i}" aria-pressed="${i === this.actif}" class="${this.fantomes[i] ? 'pose' : ''}">${icone(this.fantomes[i] ? 'fait' : 'drapeau')}<span>${k > 1 ? (i ? '2e fantôme' : '1er fantôme') : T.nomImage || 'Fantôme'}</span></button>`).join('')}<small ${etape && tous ? 'hidden' : ''}>${this.fantomes[this.actif] ? 'Glisse-le si besoin.' : 'Touche un point du quadrillage.'}</small></div>`;
-      if (f) h += `<label class="saisie"><span>${f[0]}</span><input id="v" autocomplete="off" inputmode="${tactile.matches ? 'none' : 'decimal'}" ${tactile.matches ? 'readonly' : ''} maxlength="7" value="${this.valeur}" aria-label="${f[0]}${f[1] ? ' en ' + (f[1] === 'm' ? 'mètres' : 'degrés') : ''}"><i>${f[1]}</i></label>`;
-      if (f && tactile.matches) h += `<div class="pave">${['1', '2', '3', '4', '5', 'x', '6', '7', '8', '9', '0', ','].map(c => `<button type="button" data-t="${c}" ${c === 'x' ? 'aria-label="Effacer"' : ''}>${c === 'x' ? icone('effacer') : c}</button>`).join('')}</div>`;
+      if (f) h += '<div class="jauge"></div>'; h += `<p class="geste">${this.geste()}</p>`;
       h += `<div class="bas">${this.aide ? '' : `<button type="button" class="second rondin" id="b-indice" aria-label="Indice">${icone('indice')}<span>Indice</span></button>`}${T.rapporteur ? `<button type="button" class="second rondin" id="b-loupe" aria-label="Agrandir le rapporteur" title="Agrandir" aria-pressed="${!!this.scene.focus}">${icone('loupe')}</button>` : ''}<button type="button" class="frapper" id="b-frapper" ${this.pret() ? '' : 'disabled'}>${icone('golf')}<span>Frapper</span></button></div>`;
     }
     p.innerHTML = h; document.body.classList.toggle('avec-calc', !!T.calc && this.phase === 'calcul'); if (T.calc && !this.calcCharge) { this.calcCharge = true; const s = document.createElement('script'); s.src = '../calculatrice.js'; document.body.append(s); }
     p.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { this.actif = +b.dataset.f; this.clic(); this.dessiner(); this.montrerFantomes(); }; });
-    p.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { const c = b.dataset.t; this.son.fx('pose', .6); if (c === 'x') this.valeur = this.valeur.slice(0, -1); else if (this.valeur.length < 7 && !(c === ',' && (this.valeur.includes(',') || !this.valeur))) this.valeur += c; $('#v').value = this.valeur; this.maj(); }; });
-    const v = $('#v'); if (v) { v.oninput = () => { const q = v.value.replace('.', ',').replace(/[^\d,]/g, ''); if (q !== v.value) v.value = q; this.valeur = q; this.maj(); }; if (!tactile.matches) v.focus({ preventScroll: true }); }
+    const z = p.querySelector('.jauge'); this.regle = z && new Regle(z, { pas: T.vise === 'angle' ? 1 : .1, max: T.vise === 'angle' ? 180 : T.unite === 'ressort' ? 12 : 26, unite: f[1], nom: f[0] + (f[1] === 'm' ? ' en mètres' : f[1] ? ' en degrés' : ''), v: this.v, change: v => { this.v = v; this.maj(); }, son: gros => this.son.fx('clic', gros ? .5 : .16, gros ? 1 : 1.5) });
     const b = (id, f2) => { const e = $('#' + id); if (e) e.onclick = f2; };
     b('b-frapper', () => this.frapper()); b('b-indice', () => { this.clic(); this.aide = true; this.dessiner(); this.marges(); }); b('b-refaire', () => { this.clic(); this.refaire(); });
     b('b-loupe', () => { this.clic(); const S = this.scene; if (S.focus) S.focus = null; else { const a = T.angle, c = [T.depart[0] + Math.cos(a) * 2.9, T.depart[1] + Math.sin(a) * 2.9]; S.focus = [c[0] - 1.35, c[1] - 1, c[0] + 1.35, c[1] + 1]; } S.cadrer(); this.dessiner(); });
   }
-  maj() { const b = $('#b-frapper'); if (b) b.disabled = !this.pret(); this.viser(); }
-  viser() { const T = this.T, S = this.scene; if (S.T !== T) return; if (this.phase !== 'calcul') return S.viser(); if (T.vise === 'image') { const G = this.fantomes[(T.pas || 1) - 1]; return S.viser(T.depart, G, 40); } if (T.vise === 'fixe' && !T.rayon) return S.viser(T.depart, [T.depart[0] + Math.cos(T.angle) * 2, T.depart[1] + Math.sin(T.angle) * 2]); if (T.vise === 'angle' && this.nombre()) { const a = this.nombre() * Math.PI / 180; /* montrer le tir donnerait la réponse : on ne montre rien */ void a; } S.viser(); }
+  maj() { const b = $('#b-frapper'), g = $('.geste'); if (b) b.disabled = !this.pret(); if (g) g.textContent = this.geste(); this.viser(); }
+  /** Direction du coup, si l'élève la connaît déjà (null sinon : l'angle réglé ne se voit pas sur le terrain, ce serait donner la réponse) */
+  direction() { const T = this.T; if (T.vise === 'angle') return null; if (T.vise === 'fixe') return T.angle; const G = this.fantomes[(T.pas || 1) - 1]; return G ? Math.atan2(G[1] - T.depart[1], G[0] - T.depart[0]) : null; }
+  viser() { const T = this.T, S = this.scene; if (S.T !== T) return; if (this.phase !== 'calcul') return S.viser(); const a = this.direction(); S.armer(this.pos, a ?? 0, a == null ? null : T.long === 'calcul' ? Math.min(1, this.v / (T.unite === 'ressort' ? 8 : 20)) : .35); if (T.vise === 'image') { const G = this.fantomes[(T.pas || 1) - 1]; return S.viser(T.depart, G, 40); } if (T.vise === 'fixe' && !T.rayon) return S.viser(T.depart, [T.depart[0] + Math.cos(T.angle) * 2, T.depart[1] + Math.sin(T.angle) * 2]); S.viser(); }
   montrerFantomes() { for (let i = 0; i < (this.T.pas || 1); i++) this.scene.fantome(i, this.fantomes[i], i === this.actif); this.viser(); }
 
   /* ── Frapper ── */
   async frapper() {
-    if (this.phase !== 'calcul' || !this.pret()) return; const T = this.T, S = this.scene, j = this.jeton; this.phase = 'roule'; S.focus = null; S.libre = true; S.cadrer(); $('#pupitre').classList.add('attend'); document.activeElement?.blur?.(); this.coups++; this.calculs++; this.titre();
-    let angle = T.angle, force = T.force; const v = this.nombre();
-    if (T.vise === 'angle') { const ecart = Math.abs(v - T.angle * 180 / Math.PI); if (ecart > (T.tol || 2)) angle = v * Math.PI / 180; }
-    if (T.vise === 'image') { const G = this.fantomes[(T.pas || 1) - 1]; angle = Math.atan2(G[1] - T.depart[1], G[0] - T.depart[0]); force = Math.min(24, longueurVers(T, T.depart, angle) ?? dist(T.depart, G)); }
-    if (T.long === 'calcul') force = (T.portee || (a => a))(v);
-    S.viser(); await S.elan(this.pos, angle); if (j !== this.jeton) return; this.son.fx('putt', .9);
-    if (force > ENVOL) { await S.envol(this.pos, angle); if (j !== this.jeton) return; return this.rate({ fin: 'eau', envol: true, p: T.depart }, v); }
-    const R = simuler(T, T.depart, angle, force); await S.jouer(R, force, (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return; if (R.fin === 'trou') { this.chance = T.vise === 'image' && dist(this.fantomes[(T.pas || 1) - 1], T.images[(T.pas || 1) - 1]) > .01; return this.reussi(this.chance); } this.rate(R, v);
+    if (this.phase !== 'calcul' || !this.pret()) return; const T = this.T, S = this.scene, j = this.jeton, v = this.v, k = T.pas || 1; this.phase = 'roule'; $('#pupitre').classList.add('attend'); document.activeElement?.blur?.(); this.coups++; this.titre();
+    let angle = T.angle, force = T.force, bon = true;
+    if (T.vise === 'angle') { const juste = T.angle * 180 / Math.PI, e = v - juste; if (Math.abs(e) > T.tol) { bon = false; angle = (juste + Math.sign(e) * Math.max(Math.abs(e), Math.asin(.52 / T.force) * 180 / Math.PI)) * Math.PI / 180; } }   // un degré d'erreur se voit à peine : on montre la balle passer à côté
+    if (T.vise === 'image') { bon = dist(this.fantomes[k - 1], T.images[k - 1]) < .01; if (!bon) { angle = this.direction(); force = Math.min(24, longueurVers(T, T.depart, angle) ?? dist(T.depart, this.fantomes[k - 1])); } }
+    if (T.long === 'calcul') { bon &&= exact(T, v); if (!bon) force = (T.portee || (a => a))(v); }
+    else if (T.portee) force = T.portee(T.force); if (bon && T.portee) force = T.portee(T.force);
+    S.viser(); if (T.vise === 'angle') S.armer(this.pos, angle, .35); await S.elan(this.pos, angle); if (j !== this.jeton) return; this.son.fx('putt', .9); S.focus = null; S.libre = true; S.cadrer();
+    if (force > ENVOL) { this.faux++; await S.envol(this.pos, angle); if (j !== this.jeton) return; return this.rate({ fin: 'eau', envol: true, p: T.depart }, v); }
+    const R = coup(T, T.depart, angle, force, bon), fin = await S.jouer(R, force + (bon ? .5 : 0), (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return;
+    if (fin === 'barre') return this.barre(); if (bon) return this.reussi(false); this.faux++; this.rate(R, v);
+  }
+  /** La balle a heurté ce qui bouge : le calcul n'est pas en cause, le réglage reste et on retente le geste. */
+  async barre() {
+    const S = this.scene, j = this.jeton, b = this.T.mobiles[0].type === 'barriere'; this.barres++; if (this.barres === 3) S.lent = .7; await pause(350); if (j !== this.jeton) return;
+    this.phase = 'calcul'; this.message = `${b ? 'La barrière était baissée.' : 'La balle a été arrêtée en route.'} Ton réglage est gardé : attends le bon moment.`; this.pos = [...this.T.depart]; S.libre = false; S.poserBalle(this.P.j, this.pos); this.dessiner(); this.montrerFantomes(); this.marges();
   }
   raison(R, v) {
     const T = this.T, pres = (a, b) => Math.abs(a - b) <= Math.max(.06, Math.abs(b) * .006), k = T.pas || 1; if (R.envol) { const e = T.erreurs.find(e => pres(v, e.v)); return e ? e.m : 'La balle est partie hors du parcours. Ton résultat est beaucoup trop grand : compare-le aux longueurs du terrain.'; }
     if (T.vise === 'image') { const G = this.fantomes, juste = T.images.every((q, i) => dist(q, G[i]) < .01), f = (T.fauxImages || []).find(q => q.m && dist(q.p, G[k - 1]) < .01); if (f) return f.m; if (!juste && dist(G[k - 1], T.images[k - 1]) > .01) { if (k > 1 && dist(G[0], T.images[0]) > .01) return 'Le premier fantôme n\'est pas à sa place, et le deuxième en dépend. Reprends-le d\'abord.'; if (k > 1) return 'Le premier fantôme est bien placé. C\'est le deuxième qu\'il faut corriger.'; return T.pasBon ? T.pasBon : T.miroirs?.length ? 'Le fantôme n\'est pas le symétrique du trou. Vérifie deux choses : le trait qui les relie est-il perpendiculaire au mur bleu ? Sont-ils à la même distance du mur ?' : T.tunnels?.length ? 'Le fantôme n\'est pas à la bonne place. Il faut défaire le trajet du tunnel : partir du trou et suivre la flèche à l\'envers.' : 'Le fantôme n\'est pas à la bonne place. Vérifie sa distance au centre O, et l\'angle.'; } }
     const e = T.erreurs.find(e => pres(v, e.v)); if (e && !(T.vise === 'image' && T.long !== 'calcul')) return e.m; if (T.vise === 'angle') return v > 180 ? 'Un angle comme celui-ci mesure moins de 180°.' : `L'angle est trop ${v < T.angle * 180 / Math.PI ? 'petit' : 'grand'}.`;
-    const vrai = T.portee ? T.portee(v) : v; return vrai < T.force * (T.portee ? 0 : 1) || (T.portee && v < T.force) ? 'Trop court : la balle s\'arrête avant le trou.' : 'Trop long : la balle passe au-dessus du trou sans tomber.';
+    if (R.bord) return `Tout près, mais la balle reste au bord : elle a roulé un peu ${R.bord < 0 ? 'moins' : 'plus'} qu'il ne faut.${Math.abs(T.force * 10 - Math.round(T.force * 10)) > 1e-6 ? ' Vérifie ton arrondi au dixième.' : ' Il faut la valeur exacte.'}`; const vrai = T.portee ? T.portee(v) : v; return vrai < T.force * (T.portee ? 0 : 1) || (T.portee && v < T.force) ? 'Trop court : la balle s\'arrête avant le trou.' : 'Trop long : la balle passe au-dessus du trou sans tomber.';
   }
   async rate(R, v) {
-    const S = this.scene; this.son.fx('faux', .5); const m = this.raison(R, v); this.message = R.fin === 'eau' && !R.envol ? 'Dans l\'eau ! ' + m : m;
-    if (this.coups >= MAX) return this.ramasser(); if (R.fin === 'eau') { S.poserBalle(this.P.j, this.T.depart); this.pos = [...this.T.depart]; } else this.pos = [...R.p];
+    const S = this.scene, jt = this.jeton; if (S.focus && !S.vite) { await pause(900); if (jt !== this.jeton) return; } S.focus = null; S.cadrer(); this.son.fx('faux', .5); const m = this.raison(R, v); this.message = R.fin === 'eau' && !R.envol ? 'Dans l\'eau ! ' + m : m;
+    if (this.faux + this.putts >= MAX) return this.ramasser(); if (R.fin === 'eau') { S.poserBalle(this.P.j, this.T.depart); this.pos = [...this.T.depart]; } else this.pos = [...R.p];
     this.phase = 'putt'; $('#pupitre').classList.remove('attend'); this.dessiner(); this.marges();
   }
-  refaire() { const S = this.scene; this.phase = 'calcul'; this.pos = [...this.T.depart]; S.libre = false; S.poserBalle(this.P.j, this.pos); S.viser(); this.valeur = ''; this.dessiner(); this.montrerFantomes(); this.marges(); }
+  refaire() { const S = this.scene; this.phase = 'calcul'; this.pos = [...this.T.depart]; S.libre = false; S.poserBalle(this.P.j, this.pos); S.viser(); this.message = null; this.dessiner(); this.montrerFantomes(); this.marges(); }
   async putter(angle, force) {
-    const T = this.T, S = this.scene, j = this.jeton; this.phase = 'roule'; S.viser(); $('#pupitre').classList.add('attend'); this.coups++; this.putts = 1; this.titre(); this.son.fx('putt', .7); const R = simuler(T, this.pos, angle, force); await S.jouer(R, force, (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return;
-    if (R.fin === 'trou') return this.reussi(true); if (this.coups >= MAX) return this.ramasser(); if (R.fin === 'eau') S.poserBalle(this.P.j, this.pos); else this.pos = [...R.p]; this.phase = 'putt'; $('#pupitre').classList.remove('attend'); this.dessiner();
+    const T = this.T, S = this.scene, j = this.jeton; this.phase = 'roule'; S.viser(); $('#pupitre').classList.add('attend'); this.coups++; this.putts++; this.titre(); this.son.fx('putt', .7); const R = simuler(T, this.pos, angle, force), arret = await S.jouer(R, force, (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return; if (arret === 'barre') { R.fin = 'eau'; this.message = 'La balle a été arrêtée en route. Elle revient à sa place.'; await pause(300); if (j !== this.jeton) return; }
+    if (R.fin === 'trou') return this.reussi(true); if (this.faux + this.putts >= MAX) return this.ramasser(); if (R.fin === 'eau') S.poserBalle(this.P.j, this.pos); else this.pos = [...R.p]; this.phase = 'putt'; $('#pupitre').classList.remove('attend'); this.dessiner();
   }
-  ramasser() { this.coups = MAX; this.finir(0); }
-  reussi(putt) { this.finir(putt ? 1 : this.calculs === 1 && this.coups === 1 ? 3 : 2); }
-  finir(e) {
-    this.scene.reveler();
+  ramasser() { this.finir(0); }
+  /** 3 étoiles : le bon réglage tout de suite, et un seul essai de plus pour le bon moment. 1 : fini au putter, ou après bien des essais. */
+  reussi(putt) { this.finir(putt || this.faux > 2 ? 1 : !this.faux && this.barres < 2 ? 3 : 2); }
+  async finir(e) {
+    const jt = this.jeton, S = this.scene; S.reveler(); if (e && !S.vite) { await pause(900); if (jt !== this.jeton) return; } S.focus = null; S.cadrer();
     const P = this.P, x = this.x, o = P.trous[P.k]; this.phase = 'fini'; this.fini = e; P.scores[P.j][P.k] = this.coups; this.titre();
     if (!P.duo && P.mode === 'parcours') { x.etoiles[o.c][o.i] = Math.max(x.etoiles[o.c][o.i] || 0, e || 1); x.suite = P.k < 8 ? { classe: P.classe, k: P.k + 1, scores: P.scores[0] } : null; crediter(x); garder(x); }
-    if (e >= 2) this.son.fx('bravo', .6); this.annoncer(e === 3 ? 'Trou en un !' : e === 2 ? 'Bien repris !' : e ? 'Dans le trou' : 'Balle ramassée'); this.dessiner(); this.marges();
+    if (e >= 2) this.son.fx('bravo', .6); this.annoncer(this.coups === 1 ? 'Trou en un !' : e >= 2 ? 'Dans le mille !' : e ? 'Dans le trou' : 'Balle ramassée'); this.dessiner(); this.marges(); if (e && !S.vite) for (let i = 0; i < e; i++) setTimeout(() => { if (jt === this.jeton) this.son.fx('pose', .8, 1 + i * .22); }, 260 + i * 230);
   }
   bilan() {
     const T = this.T, P = this.P, e = this.fini, p = $('#pupitre'), fin = P.k === 8 && (!P.duo || P.j === 1);
-    p.innerHTML = `<div class="res">${et(e)}<b>${e === 3 ? 'Du premier coup' : e === 2 ? `Calcul juste, en ${this.coups} coups` : this.chance ? `Coup de chance : ${T.nomImage ? 'le point' : 'le fantôme'} n'était pas au bon endroit` : e ? `Fini au putter, en ${this.coups} coups` : 'Six coups, on ramasse la balle'}</b></div><section class="cahier"><h2>${icone('cahier')}Dans ton cahier</h2>${T.methode.map(l => `<p>${tex(l)}</p>`).join('')}</section><div class="bas"><button type="button" class="second" id="b-encore">${icone('rejouer')}<span>${P.mode === 'jour' || P.duo ? '' : 'Autres nombres'}</span></button><button type="button" class="frapper" id="b-suite"><span>${fin ? 'Carte de score' : P.duo && !P.j ? 'Au joueur 2' : 'Trou suivant'}</span>${icone('suite')}</button></div>`;
+    p.innerHTML = `<div class="res">${et(e)}<b>${this.coups === 1 ? 'Du premier coup' : !e ? 'Six essais, on ramasse la balle' : this.putts ? `Fini au putter, en ${this.coups} coups` : !this.faux ? `Réglage juste du premier coup, en ${this.coups} frappes` : `Réglage trouvé, en ${this.coups} coups`}</b></div><section class="cahier"><h2>${icone('cahier')}Dans ton cahier</h2>${T.methode.map(l => `<p>${tex(l)}</p>`).join('')}</section><div class="bas"><button type="button" class="second" id="b-encore">${icone('rejouer')}<span>${P.mode === 'jour' || P.duo ? '' : 'Autres nombres'}</span></button><button type="button" class="frapper" id="b-suite"><span>${fin ? 'Carte de score' : P.duo && !P.j ? 'Au joueur 2' : 'Trou suivant'}</span>${icone('suite')}</button></div>`;
     if (P.mode === 'jour' || P.duo) $('#b-encore').remove(); else $('#b-encore').onclick = () => { this.clic(); this.trou(); };
     $('#b-suite').onclick = () => { this.clic(); if (fin) return this.arrivee(); if (P.duo) { P.j ^= 1; if (!P.j) P.k++; } else P.k++; this.trou(); }; $('#b-suite').focus({ preventScroll: true }); document.body.classList.remove('avec-calc');
   }
@@ -146,18 +157,22 @@ class Jeu {
     const c = $('#toile'); let prise = null;
     const poser = e => { const T = this.T, p = this.scene.pointSol(e.clientX, e.clientY); if (!p) return; const z = this.scene.zone, b = this.scene.B, q = [Math.round(p[0]), Math.round(p[1])], [x0, y0, x1, y1] = z || b; if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) return; this.placer(q); };
     c.addEventListener('pointerdown', e => {
-      if (!this.P) return; if (this.phase === 'calcul' && this.T.vise === 'image') { prise = 'f'; c.setPointerCapture(e.pointerId); poser(e); }
+      if (!this.P) return; const T = this.T, r0 = c.getBoundingClientRect(), pb = this.scene.projeter(this.pos, .2), pres = Math.hypot(pb[0] - e.clientX + r0.left, pb[1] - e.clientY + r0.top), a = this.phase === 'calcul' ? this.direction() : null;
+      if (this.phase === 'calcul' && a != null && (pres < 46 || T.vise === 'fixe') && this.fantomes.filter(Boolean).length === (T.vise === 'image' ? T.pas || 1 : 0)) {   // reculer le club : un cran par mètre ; toucher la balle : frapper
+        const q = this.scene.projeter([this.pos[0] + Math.cos(a), this.pos[1] + Math.sin(a)], .2), l = Math.hypot(q[0] - pb[0], q[1] - pb[1]) || 1; prise = { u: [(q[0] - pb[0]) / l, (q[1] - pb[1]) / l], x: e.clientX, y: e.clientY, pres: pres < 46, loin: false }; c.setPointerCapture(e.pointerId);
+      } else if (this.phase === 'calcul' && this.T.vise === 'image') { prise = 'f'; c.setPointerCapture(e.pointerId); poser(e); }
       else if (this.phase === 'putt' && !this.T.cache) { const b = this.scene.projeter(this.pos, .2), r = c.getBoundingClientRect(); prise = 'p'; this.tir = null; c.setPointerCapture(e.pointerId); if (Math.hypot(b[0] - e.clientX + r.left, b[1] - e.clientY + r.top) > 130) { prise = null; } }
     });
-    c.addEventListener('pointermove', e => { if (prise === 'f') poser(e); else if (prise === 'p') { const p = this.scene.pointSol(e.clientX, e.clientY); if (!p) return; const L = dist(p, this.pos); if (L < .35) { this.tir = null; return this.scene.viser(); } this.tir = { a: Math.atan2(this.pos[1] - p[1], this.pos[0] - p[0]), f: Math.min(PUTT, L * 1.5) }; this.montrerTir(); } });
-    const fin = () => { if (prise === 'f') { prise = null; if (this.fantomes[this.actif] && this.actif < (this.T.pas || 1) - 1 && !this.fantomes[this.actif + 1]) this.actif++; this.dessiner(); this.montrerFantomes(); if (tactile.matches && this.T.long === 'calcul') this.marges(); } else if (prise === 'p') { prise = null; if (this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } } };
+    c.addEventListener('pointermove', e => { if (prise?.u) { const d = -((e.clientX - prise.x) * prise.u[0] + (e.clientY - prise.y) * prise.u[1]); if (Math.hypot(e.clientX - prise.x, e.clientY - prise.y) > 9) prise.loin = true; if (prise.loin && this.regle && this.T.vise !== 'angle') { const v = Math.max(0, Math.min(24, Math.round((d - 6) / (this.T.unite === 'ressort' ? 30 : 15)))); if (v !== Math.round(this.v * 10) / 10) this.regle.poser(v); } } else if (prise === 'f') poser(e); else if (prise === 'p') { const p = this.scene.pointSol(e.clientX, e.clientY); if (!p) return; const L = dist(p, this.pos); if (L < .35) { this.tir = null; return this.scene.viser(); } this.tir = { a: Math.atan2(this.pos[1] - p[1], this.pos[0] - p[0]), f: Math.min(PUTT, L * 1.5) }; this.montrerTir(); } });
+    const fin = () => { if (prise?.u) { const q = prise; prise = null; if (!q.loin && q.pres) this.frapper(); } else if (prise === 'f') { prise = null; if (this.fantomes[this.actif] && this.actif < (this.T.pas || 1) - 1 && !this.fantomes[this.actif + 1]) this.actif++; this.dessiner(); this.montrerFantomes(); if (tactile.matches && this.T.long === 'calcul') this.marges(); } else if (prise === 'p') { prise = null; if (this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } } };
     c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', () => { prise = null; this.tir = null; if (this.phase === 'putt') this.scene.viser(); });
   }
   montrerTir() { const t = this.tir; this.scene.viser(this.pos, [this.pos[0] + Math.cos(t.a) * t.f, this.pos[1] + Math.sin(t.a) * t.f], 9); }
   placer(q) { const a = this.fantomes[this.actif]; if (a && a[0] === q[0] && a[1] === q[1]) return; this.fantomes[this.actif] = q; this.son.fx('pose', .7); this.montrerFantomes(); this.maj(); }
   touche(e) {
-    if ($('#fenetre').open || !this.P) return; if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { if (this.phase === 'calcul') { e.preventDefault(); this.frapper(); } else if (this.phase === 'putt' && this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } return; }
+    if ($('#fenetre').open || !this.P) return; if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') { if (this.phase === 'calcul') { e.preventDefault(); this.frapper(); } else if (this.phase === 'putt' && this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } return; }
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return;
+    if (this.phase === 'calcul' && this.T.vise !== 'image' && this.regle) { e.preventDefault(); return this.regle.plus(d[0] + d[1] * 10); }
     if (this.phase === 'calcul' && this.T.vise === 'image') { e.preventDefault(); const u = this.scene.debout ? [d[1], -d[0]] : d, p = this.fantomes[this.actif] || (this.T.nomImage ? this.T.depart : this.T.trou).map(Math.round), z = this.scene.zone; this.placer([Math.max(z[0], Math.min(z[2], p[0] + u[0])), Math.max(z[1], Math.min(z[3], p[1] + u[1]))]); const b = document.querySelector(`[data-f="${this.actif}"]`); b?.classList.add('pose'); }
     else if (this.phase === 'putt' && !this.T.cache) { e.preventDefault(); const t = this.tir ??= { a: this.T.jumelle ? 0 : Math.atan2(this.T.trou[1] - this.pos[1], this.T.trou[0] - this.pos[0]), f: 1.5 }; t.a -= d[0] * .035; t.f = Math.max(.3, Math.min(PUTT, t.f + d[1] * .2)); this.montrerTir(); }
   }
