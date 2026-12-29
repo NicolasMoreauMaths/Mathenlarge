@@ -77,7 +77,7 @@ class Jeu {
   poignee(o) { const p = new Poignee(this.m, o); this.poignees.push(p); this.choses.push(() => { p.oter(); this.poignees = this.poignees.filter(q => q !== p); }); return p; }
   poignees = [];
   /** Descend le cadre pour laisser la place des pinces sous la ligne de bouées. */
-  avecPinces() { this.zone = [-22.4, 23, this.couche && innerHeight > 520 ? -9.6 : -12.6, 41.8]; this.choses.push(() => { this.zone = null; }); this.cadre(); }
+  avecPinces() { this.zone = [-22.4, 23, this.couche ? (innerHeight > 520 ? -9.6 : -12.6) : -15.5, 41.8]; this.choses.push(() => { this.zone = null; }); this.cadre(); }
 
   /* ---- Radeau et tirs ---- */
   radeau(x, d = .5) { const b = this.barge; if (!b) { this.barge = this.m.port.poser({ nom: 'barge', x, y: -.35, z: -.3, e: .95, roulis: .4, teinte: [2.4, 2.2, 2] }); return Promise.resolve(); } const x0 = b.x; if (Math.abs(x0 - x) < .05) return Promise.resolve(); return this.p(ok => { let t = 0; this.m.animer(dt => { t = Math.min(1, t + dt / d); b.x = x0 + (x - x0) * (t * t * (3 - 2 * t)); this.m.port.sale = true; if (t >= 1) { ok(); return false; } }); }); }
