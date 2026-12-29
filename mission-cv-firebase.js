@@ -81,12 +81,14 @@
   const MARQUES = [['prenom', '[prénom]'], ['nom', '[nom]']];
   const partout = (x, f) => typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map(y => partout(y, f)) : x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, partout(y, f)])) : x;
   const echappe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Dans un diaporama, une couleur ou du gras peut couper le nom en deux (No<b>é</b>) : les balises entre ses lettres ne le protègent pas
+  const BALISE = /<[^<>]*>/g, motifNom = w => { const j = '(?:<[^<>]*>)*'; return new RegExp(`(?<![\\p{L}])(?<!\\p{L}${j}(?<=>))` + [...w].map(l => /\s/.test(l) ? '(?:\\s|&nbsp;)' : l === "'" || l === '’' ? "(?:['’]|&#39;)" : echappe(l)).join(j) + `(?!${j}\\p{L})`, 'gu'); };
   function masquerNoms(t) { // t : travail2
     const c = (t && t.cv) || {}; let r = t;
     MARQUES.forEach(([k, m]) => {
       const v = String(c[k] || '').trim(); if (v.length < 2 || v === m) return;
       const cap = v.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, l) => b + l.toUpperCase());
-      [[v.toUpperCase(), m.toUpperCase()], [v, m], [cap, m]].forEach(([w, par]) => { const re = new RegExp(`(?<![\\p{L}])${echappe(w)}(?![\\p{L}])`, 'gu'); r = partout(r, s => s.replace(re, par)); });
+      [[v.toUpperCase(), m.toUpperCase()], [v, m], [cap, m]].forEach(([w, par]) => { r = partout(r, s => s.replace(motifNom(w), x => par + (x.match(BALISE) || []).join(''))); });
     });
     if (r && r.cv) r.cv = Object.assign({}, r.cv, ...MARQUES.map(([k, m]) => String(c[k] || '').trim() ? { [k]: m } : {}));
     return r;
