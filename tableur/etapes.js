@@ -15,6 +15,14 @@ export const P = (q, de, vers, copie, o = {}) => ({ t: 'prevoir', q, de, vers, c
 export const G = (q, noms, valeurs, sorte, o = {}) => ({ t: 'graphique', q, noms, valeurs, sorte, ...o });
 /* sélectionner une plage */
 export const Z = (q, bon, o = {}) => ({ t: 'plage', q, bon, ...o });
+/* cliquer sur la lettre d'une colonne ('B') ou sur le numéro d'une ligne ('3') */
+export const T = (q, bon, o = {}) => ({ t: 'tete', q, bon: String(bon), ...o });
+/* écrire le nom de la case entourée */
+export const W = (q, r, o = {}) => ({ t: 'nom', q, r, ...o });
+/* écrire un nombre ou un mot dans la bonne case ; en : { B3: 12 } ; libre : les cases où l'élève peut écrire */
+export const R = (q, en, o = {}) => ({ t: 'remplir', q, en, libre: Object.keys(en), ...o });
+/* compléter une formule avec des étiquettes ; '_' marque un trou */
+export const X = (q, en, trous, etiquettes, o = {}) => ({ t: 'trous', q, en, trous, etiquettes, ...o });
 /* la petite fiche d'une notion nouvelle, au moment où on en a besoin */
 export const NEUF = f => ({ t: 'fiche', f });
 /* plusieurs manches tirées au hasard : cree(k) => { feuille?, etape } ; une erreur, et la manche est remplacée */

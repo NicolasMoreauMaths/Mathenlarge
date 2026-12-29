@@ -13,7 +13,7 @@ export function colorer(txt) { /* chaque cellule citée prend une couleur, la m�
 }
 
 export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b), refus(ref), edition(oui), son(nom) } */
-  let S = null, cellules = {}, val = () => '', sel = null, edite = null, pointe = null, libres = new Set(), cachees = new Set(), marques = {}, passe = [], tds = {}, presse = null, vieux = {}, modeZone = false, clic = false, tirage = 1, copieRef = null, gele = false, colle = 0;
+  let S = null, cellules = {}, val = () => '', sel = null, edite = null, pointe = null, libres = new Set(), cachees = new Set(), marques = {}, passe = [], tds = {}, presse = null, vieux = {}, modeZone = false, clic = false, tirage = 1, copieRef = null, gele = false, colle = 0, modeTete = false, formules = false, trace = null;
   const nomC = h('output', { class: 'nomc', 'aria-label': 'Cellule choisie' }), champ = h('input', { class: 'fx', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Barre de formule' }), fond = h('div', { class: 'fxfond', 'aria-hidden': 'true' }), efface = h('button', { class: 'petit', 'aria-label': 'Annuler', title: 'Annuler', onclick: () => annuler() }, ico('annule')), valide = h('button', { class: 'petit ok', 'aria-label': 'Valider la cellule', title: 'Valider', onclick: () => valider() }, ico('ok'));
   const barre = h('div', { class: 'barrefx' }, nomC, h('span', { class: 'signefx', 'aria-hidden': 'true' }, 'fx'), h('div', { class: 'boitefx' }, fond, champ), valide, efface);
   const table = h('table', { class: 'grille', role: 'grid' }), cadre = h('div', { class: 'cadre', tabindex: '0', 'aria-label': 'Feuille de calcul' }, table), poignee = h('i', { class: 'poignee', 'aria-label': 'Poignée de recopie' });
@@ -22,7 +22,7 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
 
   const fmtDe = r => { if (!S) return; const p = lire(r); return S.fmt && (S.fmt[r] ?? (p.l > (S.titres ?? 1) ? S.fmt[col(p.c)] : undefined) ?? Object.entries(S.fmt).find(([z]) => z.includes(':') && plage(z).includes(r))?.[1]); };
   function charger(spec, contenu, apercu) {
-    S = spec; cellules = { ...contenu }; passe = []; sel = null; edite = null; pointe = null; marques = {}; vieux = {}; copieRef = null; S._ap = apercu; batir(); cadre.scrollTo(0, 0); montrer();
+    S = spec; cellules = { ...contenu }; passe = []; sel = null; edite = null; pointe = null; marques = {}; vieux = {}; copieRef = null; trace = null; S._ap = apercu; batir(); cadre.scrollTo(0, 0); montrer();
   }
   function batir() {
     const apercu = S._ap; tds = {}; vieux = {};
@@ -33,8 +33,8 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
     const aise = Math.max(.86, Math.min(1.35, dispo / (somme * ech))); for (let i = 0; i < larg.length; i++) larg[i] = Math.round(aise < 1 ? Math.max(larg[i] * ech * aise, (larg[i] - (tel ? 15 : 24)) * ech + (tel ? 14 : 21)) : larg[i] * ech * aise);
     colle = nc > 3 && larg.reduce((a, b) => a + b, 0) > dispo + 12 && larg[0] < dispo * .45 ? larg[0] : 0; table.classList.toggle('colle', !!colle); table.style.setProperty('--l1', (tel ? 28 : 38) + 'px');
     const total = larg.reduce((a, b) => a + b, 0);
-    table.replaceChildren(h('colgroup', null, h('col', { style: `width:${tel ? 28 : 38}px` }), larg.map(w => h('col', { style: `width:${w}px` }))), h('thead', null, h('tr', null, h('th', { class: 'coin' }), larg.map((_, i) => h('th', { scope: 'col', 'data-c': i + 1 }, col(i + 1))))),
-      h('tbody', null, Array.from({ length: nl }, (_, i) => h('tr', null, h('th', { scope: 'row', 'data-l': i + 1 }, i + 1), larg.map((_, j) => tds[nom(j + 1, i + 1)] = h('td', { 'data-r': nom(j + 1, i + 1), class: i < (S.titres ?? 1) ? 'titre' : '', role: 'gridcell' }, h('span')))))));
+    table.replaceChildren(h('colgroup', null, h('col', { style: `width:${tel ? 28 : 38}px` }), larg.map(w => h('col', { style: `width:${w}px` }))), h('thead', null, h('tr', null, h('th', { class: 'coin' }), larg.map((_, i) => h('th', { scope: 'col', 'data-c': i + 1 }, S.sansTetes ? '?' : col(i + 1))))),
+      h('tbody', null, Array.from({ length: nl }, (_, i) => h('tr', null, h('th', { scope: 'row', 'data-l': i + 1 }, S.sansTetes ? '?' : i + 1), larg.map((_, j) => tds[nom(j + 1, i + 1)] = h('td', { 'data-r': nom(j + 1, i + 1), class: i < (S.titres ?? 1) ? 'titre' : '', role: 'gridcell' }, h('span')))))));
     table.style.width = total + (tel ? 28 : 38) + 'px'; recalculer(true);
     /* des cellules vides autour, pour remplir l'écran */
     const larT = total + (tel ? 28 : 38), rx = cadre.clientWidth - larT, hc = Math.round(hl * ech), th = table.tHead.offsetHeight; let nx = rx > 46 ? Math.max(1, Math.round(rx / 95)) : 0; const ny = Math.max(0, Math.floor((cadre.clientHeight - table.offsetHeight - 1) / hc));
@@ -44,9 +44,9 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
   function recalculer(calme) {
     val = calculer(cellules, tirage); const change = [];
     for (const [r, td] of Object.entries(tds)) {
-      if (edite === r) continue; const v = cachees.has(r) && !cachees.vu ? cellules[r] === undefined ? '' : val(r) : val(r), t = afficher(v, fmtDe(r)), s = td.firstChild;
+      if (edite === r) continue; const v = cachees.has(r) && !cachees.vu ? cellules[r] === undefined ? '' : val(r) : val(r), t = formules && estFormule(cellules[r]) ? cellules[r] : afficher(v, fmtDe(r)), s = td.firstChild;
       if (s.textContent !== t) { s.textContent = t; if (!calme && vieux[r] !== undefined) { change.push(r); td.classList.remove('bouge'); void td.offsetWidth; td.classList.add('bouge'); } }
-      vieux[r] = t; td.classList.toggle('nb', typeof v === 'number'); td.classList.toggle('err', estErreur(v)); td.classList.toggle('large', t.length > 14 && !td.classList.contains('titre'));
+      vieux[r] = t; td.classList.toggle('nb', typeof v === 'number' && !(formules && estFormule(cellules[r]))); td.classList.toggle('err', estErreur(v)); td.classList.toggle('large', t.length > 14 && !td.classList.contains('titre'));
     }
     return change;
   }
@@ -54,12 +54,15 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
   function montrer() {
     const b = sel ? plage(nom(Math.min(sel.a.c, sel.b.c), Math.min(sel.a.l, sel.b.l)) + ':' + nom(Math.max(sel.a.c, sel.b.c), Math.max(sel.a.l, sel.b.l))) : [], ici = sel ? nom(sel.a.c, sel.a.l) : null, B = new Set(b);
     const raw = edite ? champ.value : ici ? brut(ici) : '', { bouts, vues } = colorer(raw), T = {}; for (const [z, t] of vues) try { plage(z).slice(0, 300).forEach(r => { T[r] = t; }); } catch (e) { /* formule en cours de frappe */ }
+    /* le chemin de la lettre et du numéro jusqu'à la case */
+    const pt = trace ? lire(trace) : S && S.croix && sel && b.length === 1 && !edite ? sel.a : null;
     for (const [r, td] of Object.entries(tds)) {
-      const m = marques[r]; td.className = [td.classList.contains('titre') && 'titre', td.classList.contains('nb') && 'nb', td.classList.contains('err') && 'err', td.classList.contains('large') && 'large', td.classList.contains('bouge') && 'bouge', B.has(r) && 'dans', r === (edite || ici) && 'ici', r === edite && 'edite', T[r] !== undefined && 'vise t' + T[r], libres.has(r) && 'libre', m && 'm-' + m].filter(Boolean).join(' ');
+      const m = marques[r], q = pt && lire(r); td.className = [td.classList.contains('titre') && 'titre', td.classList.contains('nb') && 'nb', td.classList.contains('err') && 'err', td.classList.contains('large') && 'large', td.classList.contains('bouge') && 'bouge', B.has(r) && 'dans', r === (edite || ici) && 'ici', r === edite && 'edite', T[r] !== undefined && 'vise t' + T[r], libres.has(r) && 'libre', pt && ((q.c === pt.c && q.l < pt.l) || (q.l === pt.l && q.c < pt.c)) && 'chemin', m && 'm-' + m, td.classList.contains('bande') && 'bande'].filter(Boolean).join(' ');
     }
     nomC.textContent = b.length > 1 ? b[0] + ':' + b[b.length - 1] : ici || ''; if (!edite) champ.value = raw; fond.replaceChildren(...bouts); fond.scrollLeft = champ.scrollLeft;
     const mod = !!ici && libres.has(ici) && !gele; champ.readOnly = !mod; barre.classList.toggle('active', mod); barre.classList.toggle('edite', !!edite); valide.hidden = !edite; efface.hidden = !!edite; efface.disabled = !passe.length;
     table.querySelectorAll('th.sur').forEach(t => t.classList.remove('sur')); if (sel) { for (let c = Math.min(sel.a.c, sel.b.c); c <= Math.max(sel.a.c, sel.b.c); c++) table.querySelector(`th[data-c="${c}"]`)?.classList.add('sur'); for (let l = Math.min(sel.a.l, sel.b.l); l <= Math.max(sel.a.l, sel.b.l); l++) table.querySelector(`th[data-l="${l}"]`)?.classList.add('sur'); }
+    if (trace) { table.querySelector(`th[data-c="${pt.c}"]`)?.classList.add('sur'); table.querySelector(`th[data-l="${pt.l}"]`)?.classList.add('sur'); }
     poignee.remove(); poignee.className = 'poignee';
     if (gele) return;
     if (edite) { if (pointe && tds[pointe.b]) { poignee.classList.add('ronde'); tds[nom(Math.max(lire(pointe.a).c, lire(pointe.b).c), Math.max(lire(pointe.a).l, lire(pointe.b).l))].append(poignee); } }
@@ -73,7 +76,7 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
     if (gele || !sel) return false; const r = nom(sel.a.c, sel.a.l); if (!libres.has(r)) { A.refus(r); return false; } if (edite) return true;
     sel = { a: sel.a, b: sel.a }; champ.readOnly = false; champ.value = depart !== undefined ? depart : brut(r); edite = r; pointe = null; champ.focus({ preventScroll: true }); champ.setSelectionRange(champ.value.length, champ.value.length); A.edition(true); tapee(); setTimeout(() => edite && voir(tds[edite]), 60); return true;
   }
-  function tapee() { if (!edite) return; tds[edite].firstChild.textContent = champ.value; montrer(); }
+  function tapee() { if (!edite) return; tds[edite].firstChild.textContent = champ.value; montrer(); A.frappe && A.frappe(champ.value); }
   function valider(suite) {
     if (!edite) return; const r = edite; let t = champ.value.trim();
     if (t[0] === '=') { const m = (t.replace(/"[^"]*"/g, '').match(/\(/g) || []).length - (t.replace(/"[^"]*"/g, '').match(/\)/g) || []).length; if (m > 0 && faute(t) && !faute(t + ')'.repeat(m))) t += ')'.repeat(m); }
@@ -124,6 +127,7 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
   const sous = e => { const r = cadre.getBoundingClientRect(), x = Math.max(r.left + 42, Math.min(r.right - 6, e.clientX)), y = Math.max(r.top + 34, Math.min(r.bottom - 6, e.clientY)), t = document.elementsFromPoint(x, y).map(n => n.closest && n.closest('td')).find(n => n && n.dataset.r && table.contains(n)); return t && t.dataset.r; };
   table.addEventListener('pointerdown', e => {
     if (gele || e.button > 0) return; const td = e.target.closest('td'), surP = e.target === poignee;
+    if (modeTete) { const th = e.target.closest('th'); if (th && (th.dataset.c || th.dataset.l)) presse = { mode: 'tape', tete: th.dataset.c ? col(+th.dataset.c) : th.dataset.l, x: e.clientX, y: e.clientY }; else if (td && td.dataset.r) A.tete(null); return; }
     if (surP) { e.preventDefault(); presse = { mode: poignee.classList.contains('ronde') ? 'etend' : 'copie' }; if (sel) { const z = zoneSel(), a = lire(z[0]), b = lire(z[z.length - 1]); presse.bloc = { a, b }; presse.de = z[0]; } try { poignee.setPointerCapture(e.pointerId); } catch (_) { /* déjà relâché */ } defiler(e); return; }
     if (!td || !td.dataset.r) return; const r = td.dataset.r;
     if (peutPointer() && r !== edite) { e.preventDefault(); if (e.pointerType === 'mouse') { pointer(r); presse = { mode: 'pointe', souris: true }; } else presse = { mode: 'tape', r, x: e.clientX, y: e.clientY, pointe: true }; return; }
@@ -148,7 +152,7 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
   addEventListener('pointermove', e => { if (presse) { glisser(e); if (presse && presse.mode !== 'tape' && e.cancelable) e.preventDefault(); } }, { passive: false });
   addEventListener('pointerup', e => {
     const p = presse; presse = null; cancelAnimationFrame(defil); if (!p) return; for (const td of Object.values(tds)) td.classList.remove('fantome');
-    if (p.mode === 'tape') { if (p.pointe) { if (edite) pointer(p.r); return; } if (edite && p.r !== edite) valider(); if (gele) return; if (p.r === edite) return; const deja = sel && nom(sel.a.c, sel.a.l) === p.r && sel.a.c === sel.b.c && sel.a.l === sel.b.l; if (!p.souris) choisir(p.r, false, true); if (clic) { A.clic && A.clic(p.r); return; } if (!p.souris && !modeZone && libres.has(p.r) && (deja || cellules[p.r] === undefined || cellules[p.r] === '')) editer(); return; }
+    if (p.mode === 'tape') { if (p.tete) { A.tete(p.tete); return; } if (p.pointe) { if (edite) pointer(p.r); return; } if (edite && p.r !== edite) valider(); if (gele) return; if (p.r === edite) return; const deja = sel && nom(sel.a.c, sel.a.l) === p.r && sel.a.c === sel.b.c && sel.a.l === sel.b.l; if (!p.souris) choisir(p.r, false, true); if (clic) { A.clic && A.clic(p.r); return; } if (!p.souris && !modeZone && libres.has(p.r) && (deja || cellules[p.r] === undefined || cellules[p.r] === '')) editer(); return; }
     if (p.mode === 'copie' && p.vers) remplir(p.bloc, p.vers); else if (p.mode === 'etend' && !edite) A.zone && A.zone(zoneSel());
   });
   addEventListener('pointercancel', () => { presse = null; for (const td of Object.values(tds)) td.classList.remove('fantome'); });
@@ -168,7 +172,10 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
     el, cadre, barre, champ, charger, montrer, choisir, editer, valider, inserer, annuler, remplir, recalculer,
     val: r => val(r), cellules: () => ({ ...cellules }), fmt: fmtDe, brut, edite: () => edite, selection: () => sel && nom(sel.a.c, sel.a.l), zone: () => sel ? zoneSel() : [],
     ecrire(o, muet) { for (const [r, v] of Object.entries(o)) if (v === '' || v === undefined) delete cellules[r]; else cellules[r] = v; const c = recalculer(muet); montrer(); return c; },
-    regler(o) { if (o.libres) libres = new Set(o.libres); if (o.cachees) cachees = new Set(o.cachees); if ('zone' in o) modeZone = o.zone; if ('clic' in o) clic = o.clic; if ('gele' in o) gele = o.gele; montrer(); },
+    regler(o) { if (o.libres) libres = new Set(o.libres); if (o.cachees) cachees = new Set(o.cachees); if ('zone' in o) modeZone = o.zone; if ('clic' in o) clic = o.clic; if ('gele' in o) gele = o.gele; if ('tete' in o) { modeTete = o.tete; table.classList.toggle('tetes', !!modeTete); } if ('formules' in o && formules !== !!o.formules) { formules = !!o.formules; if (S) recalculer(true); } montrer(); },
+    /* éclairer une colonne ('B') ou une ligne ('3') entière ; suivre la lettre et le numéro d'une case */
+    eclairer(t) { trace = null; for (const [r, td] of Object.entries(tds)) td.classList.toggle('bande', !!t && (/\d/.test(t) ? lire(r).l === +t : lire(r).c === lire(t + 1).c)); table.querySelectorAll('thead th,tbody th').forEach(x => x.classList.toggle('choisie', !!t && (x.dataset.l === t || (!!x.dataset.c && col(+x.dataset.c) === t)))); },
+    tracer(r) { trace = r || null; montrer(); }, tete: t => table.querySelector(/\d/.test(t) ? `th[data-l="${t}"]` : `th[data-c="${lire(t + 1).c}"]`), poignee, libre: r => libres.has(r),
     marquer(m) { marques = m || {}; montrer(); const r = Object.keys(marques)[0]; if (r && tds[r]) voir(tds[r]); }, oublier() { sel = null; edite = null; montrer(); }, retirer() { tirage++; recalculer(); }, tirage: () => tirage, neuf() { passe = []; montrer(); }, taille() { if (!S || edite) return; batir(); montrer(); }, td: r => tds[r],
   };
 }
@@ -176,11 +183,17 @@ export function creerFeuille(A) { /* A : { change(liste, cause), selection(a, b)
 /* ═════════ Le clavier de formules ═════════ */
 export function creerClavier(taper) {
   const el = h('div', { class: 'clavier', role: 'group', 'aria-label': 'Clavier de formules' });
+  /* une touche qui valide fait disparaître le clavier : la fin du même appui ne doit pas cliquer sur ce qui apparaît à sa place */
+  let appui = false; document.addEventListener('pointerdown', e => { appui = el.contains(e.target); }, true);
+  document.addEventListener('click', e => { if (appui && e.detail && !el.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } appui = false; }, true);
   const T = (k, cl, lib) => h('button', { type: 'button', class: 'k ' + (cl || ''), 'aria-label': { '*': 'étoile, multiplier', '/': 'barre, diviser', EFF: 'Effacer', OK: 'Valider', $: 'dollar, bloquer la cellule' }[k] || k, onpointerdown: e => { e.preventDefault(); taper(k); }, onclick: e => { if (e.detail === 0) taper(k); } }, lib || k);
   return {
-    el, regler({ mode, fonctions = [], mots = [], simple }) { /* mode : 'formule', 'prevoir' (avec les lettres) ou 'nombre' */
-      el.dataset.mode = mode; const t = k => T(k, /\d/.test(k) ? '' : 'op', k === '-' ? '−' : k), eff = T('EFF', 'eff', ico('efface')), F = fonctions.map(f => T(f + '(', 'fn', f)), M = mots.map(m => T(m, 'fn', m));
+    el, regler({ mode, fonctions = [], mots = [], simple, signes }) { /* mode : 'formule', 'prevoir' (avec les lettres) ou 'nombre' */
+      el.dataset.mode = mode; const t = k => signes !== undefined && '=+-*/():'.includes(k) && !signes.includes(k) ? h('i') : T(k, /\d/.test(k) ? '' : 'op', k === '-' ? '−' : k), eff = T('EFF', 'eff', ico('efface')), F = fonctions.map(f => T(f + '(', 'fn', f)), M = mots.map(m => T(m, 'fn', m));
       if (mode === 'nombre') { el.replaceChildren(h('div', { class: 'pave' }, ['7', '8', '9', '4', '5', '6', '1', '2', '3', '-', '0', ','].map(k => T(k)), T('EFF', 'eff', ico('efface')), T('OK', 'ok', ico('ok')))); return; }
+      const L = (l, cl) => h('div', { class: 'fns lettres' + (cl || '') }, [...l].map(k => T(k)));
+      if (mode === 'nom') { el.replaceChildren(L('ABCDE'), h('div', { class: 'fns lettres' }, [...'123456'].map(k => T(k)), eff, T('OK', 'ok', ico('ok')))); return; } /* le nom d'une case : une lettre, un numéro */
+      if (mode === 'mot') { el.replaceChildren(L('AZERTYUIOP'), L('QSDFGHJKLM'), h('div', { class: 'fns lettres' }, [...'WXCVBN'].map(k => T(k)), eff, T('OK', 'ok', ico('ok')))); return; }
       el.replaceChildren(F.length + M.length ? h('div', { class: 'fns' }, F, M) : '', mode === 'prevoir' ? h('div', { class: 'fns lettres' }, ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(k => T(k))) : '',
         h('div', { class: 'pave large' + (simple ? ' six' : '') }, simple ? [...'789+-'].map(t).concat(eff, [...'456*/('].map(t), [...'123=:)'].map(t), T('0', 'deux'), T(','), T('OK', 'ok trois', ico('ok')))
           : [...'789+-='].map(t).concat(eff, [...'456*/()'].map(t), [...'123:;$^'].map(t), fonctions.includes('SI') ? [T('0'), T(','), T('<', 'op'), T('>', 'op'), T('"', 'op'), T('OK', 'ok deux', ico('ok'))] : [T('0', 'deux'), T(',', 'deux'), T('OK', 'ok trois', ico('ok'))])));
