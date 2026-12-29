@@ -304,9 +304,9 @@ Inverse de 4 : $\frac{1}{4}$ (le produit fait 1).
 ? Quel lien y a-t-il entre la probabilité d'un évènement et celle de son contraire ?
 ! Leur somme est égale à 1 : $P(\overline A)=1-P(A)$.
 * S'il pleut avec une probabilité 0,3, il ne pleut pas avec une probabilité 0,7.
-? Que veut dire « évènements incompatibles » ?
-! Ils ne peuvent pas se réaliser en même temps.
-* « Obtenir 2 » et « obtenir un nombre impair », avec un dé.
+? On lance deux fois une pièce équilibrée. Quel outil utilises-tu pour voir toutes les issues ?
+! Un tableau à double entrée : le premier lancer sur les lignes, le deuxième sur les colonnes.
+* 4 issues : (P ; P), (P ; F), (F ; P), (F ; F). « Deux fois pile » : $\frac{1}{4}$.
 
 # Pourcentages et vitesse | nombres
 ? Comment calcules-tu $t\,\%$ d'une quantité ?

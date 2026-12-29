@@ -67,14 +67,22 @@
   /* ═════ 3. Au stylo ═════ */
   var CRAYON = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 29l2-8L23 5l6 6-16 16z" fill="#ffd34d" stroke="#4b3620" stroke-width="2" stroke-linejoin="round"/><path d="M5 29l2-8 6 6z" fill="#f6e3c3" stroke="#4b3620" stroke-width="2" stroke-linejoin="round"/><path d="M20 8l6 6" stroke="#4b3620" stroke-width="2"/></svg>';
   function choix(blocs, n) {      // les n plus utiles, dans l'ordre de la leçon ; un seul piège
+    var nOui = blocs.filter(function (b) { return b.oui; }).length;             // les encadrés choisis pour cette leçon passent tous
+    n = Math.max(n, nOui + (blocs.some(function (b) { return b.sorte === 'piege' && !b.oui; }) && !blocs.some(function (b) { return b.sorte === 'piege' && b.oui; }) ? 1 : 0));
     var piege = 0, pris = blocs.slice().sort(function (a, b) { return b.poids - a.poids || a.rang - b.rang; }).filter(function (b) { return b.sorte !== 'piege' || !piege++; }).slice(0, n);
     var p = blocs.filter(function (b) { return b.sorte === 'piege'; })[0];
     if (p && pris.indexOf(p) < 0 && pris.length === n) pris[n - 1] = p;
     var m = blocs.filter(function (b) { return b.sorte === 'methode'; }).sort(function (a, b) { return b.poids - a.poids; })[0];
-    if (m && !pris.some(function (b) { return b.sorte === 'methode'; }) && pris.length > 2) pris[pris[n - 1] === p ? n - 2 : pris.length - 1] = m;
+    if (m && nOui < n - 1 && !pris.some(function (b) { return b.sorte === 'methode'; }) && pris.length > 2) pris[pris[n - 1] === p ? n - 2 : pris.length - 1] = m;
     return pris.sort(function (a, b) { return a.rang - b.rang; });
   }
 
+  // « Prends tes stylos rouge et vert » : seulement quand la leçon elle-même est en couleurs
+  function couleurs(html) {
+    var noms = { 'c0322b': 'rouge', 'dc2626': 'rouge', 'b91c1c': 'rouge', 'c0392b': 'rouge', 'e11d48': 'rouge', '1b7a40': 'vert', '16a34a': 'vert', '15803d': 'vert', '1a5f9e': 'bleu', '2563eb': 'bleu', '1d4ed8': 'bleu', 'b4560b': 'orange', 'ea580c': 'orange', '6b3fa0': 'violet' }, vus = [];
+    html.replace(/data-c="(rouge|bleu|vert|violet|orange)"|textcolor\{#?(\w+)\}/g, function (t, a, b) { var c = a || noms[b.toLowerCase()] || { red: 'rouge', blue: 'bleu', green: 'vert', orange: 'orange', purple: 'violet' }[b]; if (c && vus.indexOf(c) < 0) vus.push(c); return t; });
+    return vus.length ? ' Garde les couleurs de la leçon : ' + (vus.length > 1 ? vus.slice(0, -1).join(', ') + ' et ' : '') + vus[vus.length - 1] + '.' : '';
+  }
   function stylo(l, lu, verso) {
     var liste = choix(verso || lu.blocs, 6), reste = (verso || lu.blocs).filter(function (b) { return liste.indexOf(b) < 0; });
     var etapes = [], pieges = liste.filter(function (b) { return b.sorte === 'piege'; });
@@ -111,7 +119,8 @@
         zone.innerHTML = consigne('Prends une feuille. Écris le titre en haut, au milieu, et souligne-le en rouge.') + '<div class="dicte titre"><span>' + e(titreDe(l)) + '</span></div>';
         bouton('C\'est écrit', suite);
       } else if (x.t === 'exemple') {
-        if (lu.exemple) {
+        if (lu.exemple && lu.exemple.etapes) guide(lu.exemple);
+        else if (lu.exemple) {
           zone.innerHTML = consigne('Refais cet exemple de la leçon sur ta feuille, sans regarder la correction.') + '<div class="dicte" style="--c:#8a5a12">' + lu.exemple.html + '</div><div class="dicte" id="cor" style="--c:var(--vert);margin-top:.9rem" hidden>' + lu.exemple.rep + '</div>';
           bouton('J\'ai fini, voir la correction', function () { zone.querySelector('#cor').hidden = false; zone.querySelector('.consigne span').textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; bouton('C\'est corrigé', suite); });
         } else {
@@ -126,18 +135,50 @@
         zone.innerHTML = consigne('Sans regarder la leçon, écris avec tes mots ce que ça veut dire :') + dicte(b, e(b.mot.charAt(0).toUpperCase() + b.mot.slice(1)), 'mot');
         bouton('J\'ai écrit, je vérifie', function () { verifier(b, 'Compare avec la leçon. Complète ta feuille en vert s\'il manque quelque chose.', b.html); });
       } else if (b.trous || b.formules) {
-        zone.innerHTML = consigne(b.formules && !b.trous ? 'Recopie, et écris toi-même la formule qui manque.' : b.sorte === 'methode' ? 'Écris la méthode, avec les mots qui manquent. Tu peux raccourcir les phrases.' : 'Recopie, et trouve toi-même ce qui manque.') + dicte(b, b.trou);
-        bouton('J\'ai écrit, je vérifie', function () { vu = true; reveler(); feuille(); zone.querySelector('.consigne span').textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; bouton('C\'est bon, la suite', suite); });
+        zone.innerHTML = consigne((b.sorte === 'methode' ? 'Écris la méthode. ' + (b.trous ? 'Trouve les mots qui manquent.' : 'Trouve la formule qui manque.') : b.formules && !b.trous ? 'Recopie, et écris toi-même la formule qui manque.' : 'Recopie, et trouve toi-même ce qui manque.') + couleurs(b.trou)) + dicte(b, b.trou);
+        pasAPas(function () { bouton('J\'ai écrit, je vérifie', function () { vu = true; reveler(); feuille(); zone.querySelector('.consigne span').textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; bouton('C\'est bon, la suite', suite); }); });
+      } else if (b.sorte === 'methode' || b.long > 260) {
+        zone.innerHTML = consigne((b.sorte === 'methode' ? 'Écris la méthode. Tu peux raccourcir les phrases.' : 'Recopie. Tu peux raccourcir les phrases.') + couleurs(b.html)) + dicte(b, b.html);
+        pasAPas(function () { bouton('C\'est écrit', suite); });
       } else {
-        zone.innerHTML = consigne('Lis deux fois. Ensuite, cache le texte et écris-le de mémoire.') + dicte(b, b.html);
+        zone.innerHTML = consigne('Lis deux fois. Ensuite, cache le texte et écris-le de mémoire.' + couleurs(b.html)) + dicte(b, b.html);
         bouton('Je cache et j\'écris', function () {
           var d = zone.querySelector('.dicte'); d.className = 'dicte voile'; d.innerHTML = '<span>' + e(titreBloc(b)) + '</span>';
           zone.querySelector('.consigne span').textContent = 'Écris ce que tu as retenu, avec tes mots.'; bas.textContent = '';
           bouton('J\'ai écrit, je vérifie', function () { verifier(b, 'Compare. Complète ta feuille en vert s\'il manque quelque chose.', b.html); });
         });
       }
-      if (x.t === 'bloc') bouton('Passer', suite, true);
+      if (x.t === 'bloc' && !bas.querySelector('.lien')) bouton('Passer', suite, true);
       formules(zone); zone.focus({ preventScroll: true }); if (i) scrollTo(0, 0);
+    }
+    // Un exemple de la leçon avec d'autres nombres : une étape, l'élève écrit, il vérifie, puis la suivante
+    function guide(ex) {
+      var k = 0, n = ex.etapes.length;
+      zone.innerHTML = consigne('À toi : le même exemple que dans la leçon, avec d\'autres nombres. Écris d\'abord l\'énoncé.') + '<div class="dicte" style="--c:#8a5a12">' + ex.html + '</div><div class="dicte" id="cor" style="--c:var(--vert);margin-top:.9rem" hidden></div>';
+      var c = zone.querySelector('.consigne span'), cor = zone.querySelector('#cor');
+      function dire() {
+        bas.textContent = ''; c.innerHTML = (n > 1 ? 'Étape ' + (k + 1) + ' sur ' + n + '. ' : '') + ex.etapes[k][0]; formules(c);
+        bouton('J\'ai écrit, je vérifie', function () {
+          var d = document.createElement('div'); d.innerHTML = ex.etapes[k][1]; cor.hidden = false; cor.appendChild(d); formules(d);
+          c.textContent = 'Compare. Corrige en vert ce qui n\'est pas pareil.'; bas.textContent = ''; k++;
+          bouton(k < n ? 'Étape suivante' : 'C\'est corrigé', k < n ? dire : suite);
+          var r = bas.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy(0, r.bottom - innerHeight + 20);
+        });
+      }
+      bouton('C\'est écrit', dire);
+    }
+    // La méthode se dicte étape par étape : la suivante n'apparaît que quand la précédente est écrite
+    function pasAPas(fin) {
+      var lis = zone.querySelectorAll('.dicte ol > li'), k = 1, n = lis.length;
+      if (n < 3 || zone.querySelectorAll('.dicte ol').length > 1) return fin();
+      lis.forEach(function (x, m) { x.hidden = m > 0; });
+      function dire() {
+        bas.textContent = '';
+        if (k >= n) return fin();
+        bouton('C\'est écrit, étape ' + (k + 1), function () { lis[k++].hidden = false; dire(); });
+        bouton('Passer', suite, true);
+      }
+      dire();
     }
     function verifier(b, t, html) { vu = true; zone.innerHTML = consigne(t) + dicte(b, html); feuille(); bas.textContent = ''; bouton('C\'est bon, la suite', suite); formules(zone); }
     function fini() {
@@ -163,7 +204,7 @@
     var d = document.createElement('div'); d.className = 'cadre-page' + (o.cor ? ' cor' : '');
     d.innerHTML = '<div class="page ' + (o.cor ? 'corrige' : '') + '"><header><h1><small>' + e(nomClasse(l.niv)) + (o.verso ? ' · verso' : '') + (o.cor ? ' · correction' : ' · fiche de révision') + '</small>' + e(titreDe(l)) + '</h1>' + (o.cor || o.verso ? '' : '<p>Prénom : <i></i><br>Date : <i></i></p>') + '</header><div class="essentiel">' + blocs.map(function (b) { return boite(b, o.cor); }).join('') + '</div>' +
       (o.cor ? (o.ex ? '<div class="mien" style="flex:0 1 auto"><h3>Correction de l\'exemple</h3><div style="background:none">' + o.ex.rep + '</div></div><span style="flex:1"></span>' : '<span style="flex:1"></span>') :
-        '<div class="mien"><h3>' + (o.ex ? 'L\'exemple à refaire' : o.verso ? 'Ce que je dois encore travailler' : 'Mon exemple, avec mes nombres') + '</h3>' + (o.ex ? '<section>' + o.ex.html + '</section>' : '') + '<div></div></div>') +
+        '<div class="mien"><h3>' + (o.ex ? (o.ex.etapes ? 'À toi : le même exemple, avec d\'autres nombres' : 'L\'exemple à refaire') : o.verso ? 'Ce que je dois encore travailler' : 'Mon exemple, avec mes nombres') + '</h3>' + (o.ex ? '<section>' + o.ex.html + '</section>' : '') + '<div></div></div>') +
       '<footer><span>' + (o.cor ? 'Compare avec ta fiche et corrige en vert.' : 'Complète au stylo, sans la leçon. Vérifie ensuite avec la correction.') + '</span><span>mathenlarge.fr</span></footer></div>';
     d.querySelectorAll('.boite .trou').forEach(function (t) { if (!o.cor) t.style.minWidth = Math.min(58, Math.max(20, t.getAttribute('data-mot').length * 2.9)) + 'mm'; });
     return d;
@@ -204,7 +245,7 @@
     }).then(function () {
       var suite = Promise.resolve();
       pages.forEach(function (p) {
-        suite = suite.then(function () { var c = page(l, p.r.pris, { cor: 1, verso: p.o.verso, ex: p.o.ex }); z.appendChild(c); return formules(c).then(function () {
+        suite = suite.then(function () { var c = page(l, p.r.pris, { cor: 1, verso: p.o.verso, ex: p.o.ex }); z.appendChild(c); return formules(c).then(function () { return document.fonts && document.fonts.ready; }).then(function () {
           // La correction de l'exemple est longue : on serre un peu, sinon elle passe sur sa propre page
           var pg = c.firstChild, z1 = pg.querySelector('.essentiel'), m = pg.querySelector('.mien');
           function trop(g) { var x = g.querySelector('.mien'); return g.scrollHeight > g.clientHeight + 2 || x && x.scrollHeight > x.clientHeight + 3; }

@@ -131,9 +131,9 @@ D'après la réciproque, $(MN)$ et $(BC)$ sont parallèles.
 ! Les quotients ne sont pas égaux : $\frac{2}{3}\neq 0{,}66$. D'après la contraposée, les droites ne sont pas parallèles.
 * On compare des valeurs exactes, jamais des arrondis.
 ? Quels sont les trois temps de la rédaction ?
-! On a : les données.
-Or : le calcul des quotients.
-Donc : la conclusion.
+! On a : les points alignés dans le même ordre, les longueurs, puis les deux quotients (Gauche et Droite).
+Or : les quotients sont égaux, ou différents.
+Donc : d'après la réciproque, ou la contraposée, la conclusion.
 
 # Puissances | nombres
 ? Que vaut $a^{-n}$ ?
