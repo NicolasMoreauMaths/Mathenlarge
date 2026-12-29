@@ -12,6 +12,7 @@
   var ONGLETS = [
     { cle: 'accueil', href: 'reviser.html', nom: 'Mon bureau' },
     { cle: 'fiches', href: 'editeur-fiches.html', nom: 'Ma fiche' },
+    { cle: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes' },     // cartes mémoire : retirer cette ligne suffit
     { cle: 'questions', href: 'retravailler.html', nom: 'À refaire' },
     { cle: 'pret', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?' },
     { cle: 'carte', href: 'carte-notions.html', nom: 'Je bloque' }

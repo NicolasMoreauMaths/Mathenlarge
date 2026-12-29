@@ -13,6 +13,7 @@
   var OBJETS = [
     { cle: 'controle', href: '#controle', nom: 'J\'ai un contrôle', sous: 'Mon plan, jour par jour', pc: [34.2, 14, 19, 37], mob: [1, 6, 49, 29.3] },
     { cle: 'fiche', href: 'editeur-fiches.html', nom: 'Faire ma fiche', sous: 'Sur papier, au stylo', pc: [54.5, 14, 20.5, 37], mob: [50, 6, 49, 29.3] },
+    { cle: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes', sous: 'Cinq minutes par jour', pc: [77, 14, 19, 37], mob: [1, 36.5, 49, 26.3] },       // cartes mémoire : retirer cette ligne suffit
     { cle: 'pret', href: 'suis-je-pret.html', nom: 'Vérifier où j\'en suis', sous: 'Un test sur tout le programme', pc: [34.2, 58.5, 19, 38], mob: [50, 36.5, 49, 26.3] },
     { cle: 'bloque', href: 'carte-notions.html', nom: 'Je bloque', sous: 'Retrouver la notion d\'avant', pc: [55, 58.5, 20, 38], mob: [1, 66.5, 49, 27.6] },
     { cle: 'refaire', href: 'retravailler.html', nom: 'Mes questions à refaire', sous: 'Celles que j\'ai ratées', pc: [77.3, 58.5, 20.3, 38], mob: [50, 66.5, 49, 27.6] }
