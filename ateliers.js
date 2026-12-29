@@ -34,7 +34,7 @@
         { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
-        { nom: 'Bouquet final', phrase: 'Tire le feu d\'artifice du port : chaque fusée suit la parabole que tu écris.', url: 'bouquet-final/', affiche: 'bouquet-final', classes: ['2nde', '1erestc', '1erespe'], nouveau: true },
+        { nom: 'Bouquet final', phrase: 'Tire le feu d\'artifice du port : chaque fusée suit la parabole que tu écris.', url: 'bouquet-final/', affiche: 'bouquet-final', classes: ['1erestc', '1erespe'], nouveau: true },
         { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: COLLEGE, nouveau: true },
         { nom: "L'Archipel effacé", phrase: 'Mesure, calcule et fais renaître une île entière.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
