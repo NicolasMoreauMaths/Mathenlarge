@@ -136,6 +136,11 @@ DOSSIERS_EXCLUS = {
     # pas ses sources, ses tests ni son atelier.
     # Mini-golf : pas l'atelier des images ni les tests.
     'mini-golf/atelier',
+    # Décoder un énoncé et Guide le robot : pareil.
+    'decoder/atelier',
+    'decoder/tests',
+    'guide-robot/atelier',
+    'guide-robot/tests',
     'mini-golf/tests',
     # Bouquet final : pas l'atelier des images ni les tests.
     'bouquet-final/atelier',
