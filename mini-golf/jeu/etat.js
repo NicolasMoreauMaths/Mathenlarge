@@ -1,7 +1,7 @@
 // La progression, gardée dans le navigateur de l'élève.
 const CLE = 'mini-golf';
-export const CLASSES = ['6e', '4e', '3e'];
-const neuve = () => ({ v: 1, etoiles: { '6e': [], '4e': [], '3e': [] }, record: {}, jours: {}, suite: null, succes: [], aide: {}, reglages: { musique: .7, bruits: .8 } });
+export const CLASSES = ['6e', '5e', '4e', '3e'];
+const neuve = () => ({ v: 1, etoiles: { '6e': [], '5e': [], '4e': [], '3e': [] }, record: {}, jours: {}, suite: null, succes: [], aide: {}, reglages: { musique: .7, bruits: .8 } });
 export const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE)); if (p?.v === 1) { const n = neuve(); return { ...n, ...p, etoiles: { ...n.etoiles, ...p.etoiles }, reglages: { ...n.reglages, ...p.reglages } }; } } catch { /* partie illisible : on repart */ } return neuve(); };
 export const garder = x => { try { localStorage.setItem(CLE, JSON.stringify(x)); } catch { /* navigation privée */ } };
 export const effacer = x => { Object.assign(x, neuve(), { reglages: x.reglages, succes: x.succes }); garder(x); };

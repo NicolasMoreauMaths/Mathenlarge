@@ -1,8 +1,8 @@
-// Joue les 27 trous dans le vrai navigateur : bonne réponse du premier coup, puis réponse fausse et putter.
+// Joue les 36 trous dans le vrai navigateur : bonne réponse du premier coup, puis réponse fausse et putter.
 // node tests/partie.mjs <classe> <pc|tel> [premier] [dernier]   (serveur du site sur le port 8123)
 import { createRequire } from 'module'; const { chromium } = createRequire('/')('playwright');
 const [, , c, ecran, i0 = 1, i1 = 9] = process.argv, tel = ecran === 'tel', b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await b.newPage({ viewport: tel ? { width: 375, height: 760 } : { width: 900, height: 560 }, hasTouch: !!tel, isMobile: !!tel, deviceScaleFactor: tel ? 1 : .5 }); let err = 0;
+const p = await b.newPage({ viewport: tel ? { width: 375, height: 760 } : { width: 1280, height: 720 }, hasTouch: !!tel, isMobile: !!tel, deviceScaleFactor: tel ? 1 : .5 }); let err = 0;
 p.on('pageerror', e => { err++; console.log('ERREUR', e.message); }); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && console.log('console', m.text()));
 await p.goto('http://localhost:8123/mini-golf/?essai'); await p.waitForFunction(() => !document.querySelector('#charge'), null, { timeout: 60000 });
 const poser = async pts => { for (let i = 0; i < pts.length; i++) { await p.waitForTimeout(tel ? 1300 : 700); await p.click(`[data-f="${i}"]`); const q = await p.evaluate(g => jeu.scene.projeter(g, 0), pts[i]); await p.mouse.click(q[0], q[1]); const f = await p.evaluate(i => jeu.fantomes[i], i); if (!f || f[0] !== pts[i][0] || f[1] !== pts[i][1]) console.log('  fantôme posé en', f, 'au lieu de', pts[i]); } };

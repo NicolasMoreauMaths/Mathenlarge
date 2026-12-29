@@ -10,6 +10,10 @@ for (const c in PARCOURS) PARCOURS[c].trous.forEach((_, i) => {
     if (T.long === 'calcul' && tir(arrondi).fin !== 'trou') note('arrondi refusé');
     if (T.vise === 'angle') { for (const e of T.erreurs) if (Math.abs(e.v - T.angle * 180 / Math.PI) < 5) note('erreur trop proche'); for (const e of T.erreurs) if (simuler(T, T.depart, e.v * Math.PI / 180, T.force).fin === 'trou') note('angle faux accepté'); if ([-1, 1].some(d => simuler(T, T.depart, T.angle + d * Math.PI / 180, T.force).fin !== 'trou')) note('1° refusé'); }
     else if (T.long === 'calcul') for (const e of T.erreurs) if (por(e.v) <= ENVOL && tir(e.v).fin === 'trou') note('erreur acceptée : ' + e.m.slice(0, 40));
+    // la dernière ligne de la rédaction annonce bien le coup juste
+    const fin = T.methode[T.methode.length - 1].match(/(\d+(?:,\d+)?) ?(m|°)?( sur le club)?\.$/); if (T.long === 'calcul' || T.vise === 'angle') { const juste = T.vise === 'angle' ? T.angle * 180 / Math.PI : T.force; if (!fin || Math.abs(parseFloat(fin[1].replace(',', '.')) - juste) > .0501) note('rédaction : ' + T.methode[T.methode.length - 1]); }
+    // sous la neige ou jumelle : chaque point faux prévu porte son explication et n'est pas la réponse
+    for (const f of T.fauxImages || []) if (T.images.length === 1 && dist(f.p, T.images[0]) < .01) note('point faux égal au juste');
     if (JSON.stringify(T).match(/NaN|undefined|null/)) note('NaN'); if (T.images?.some(p => p.some(x => !Number.isInteger(x)))) note('fantôme hors quadrillage');
   }
   const k = Object.keys(bad); if (k.length) ko++; if (T0 > ENVOL) ko++; console.log(c, i + 1, PARCOURS[c].trous[i].nom.padEnd(24), 'max', dims.map(x => x.toFixed(1)).join('×'), 'force', lm.map(x => x.toFixed(1)).join('–'), Date.now() - t0 + ' ms', k.length ? JSON.stringify(bad) : 'ok');

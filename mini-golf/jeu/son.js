@@ -1,6 +1,6 @@
 // Musique du parcours et bruitages
 const FX = ['putt', 'mur', 'trou', 'clic', 'faux', 'tunnel', 'plateau', 'pose', 'bravo', 'eau'];
-const V = { jardin: .42, plage: .42, nuit: .46 };
+const V = { jardin: .42, plage: .42, neige: .42, nuit: .46 };
 export class Son {
   constructor(reg) { this.reg = reg; this.T = {}; }
   demarrer() {

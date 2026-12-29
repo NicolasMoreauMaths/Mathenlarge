@@ -30,6 +30,8 @@ export function simuler(T, depart, angle, force) {
     for (const r of T.eau || []) for (const c of rectCotes(r)) voir(croise(p, d, c[0], c[1]), { type: 'eau' });
     (T.tunnels || []).forEach((u, i) => { if (!vus.has('t' + i)) voir(croise(p, d, u.a[0], u.a[1]), { type: 'tunnel', u, i }); });
     (T.plateaux || []).forEach((u, i) => { if (vus.has('p' + i)) return; const x = p[0] - u.c[0], y = p[1] - u.c[1], b = x * d[0] + y * d[1], D = b * b - (x * x + y * y - u.r * u.r); if (D > 1e-9) { const s = -b - Math.sqrt(D); if (s > -1e-6) voir(Math.max(s, 0), { type: 'plateau', u, i }); } });
+    (T.souffles || []).forEach((u, i) => { if (!vus.has('s' + i)) voir(croise(p, d, u.a, u.b), { type: 'souffle', u, i }); });
+    (T.virages || []).forEach((u, i) => { if (!vus.has('v' + i) && ((p[0] - u.c[0]) * d[1] - (p[1] - u.c[1]) * d[0]) * u.deg > 0) voir(croise(p, d, ...u.entree), { type: 'virage', u, i }); });
     // le trou se trouve-t-il sur ce bout de chemin ?
     const v = [T.trou[0] - p[0], T.trou[1] - p[1]], s0 = v[0] * d[0] + v[1] * d[1], ecart = Math.abs(v[0] * d[1] - v[1] * d[0]);
     if (ecart < R_TROU && s0 > -R_TROU && s0 < t + R_TROU) {
@@ -42,6 +44,12 @@ export function simuler(T, depart, angle, force) {
     if (quoi.type === 'eau') { pas.push({ type: 'eau', p }); return { pas, fin: 'eau', p, parcouru, survol }; }
     if (quoi.type === 'mur') { const [m, o] = quoi.m, l = dist(m, o), u = [(o[0] - m[0]) / l, (o[1] - m[1]) / l], c = 2 * (d[0] * u[0] + d[1] * u[1]); d = [c * u[0] - d[0], c * u[1] - d[1]]; pas.push({ type: 'mur', p }); }
     if (quoi.type === 'tunnel') { vus.add('t' + quoi.i); const b = [p[0] + quoi.u.v[0], p[1] + quoi.u.v[1]]; pas.push({ type: 'tunnel', de: p, a: b }); p = b; }
+    if (quoi.type === 'souffle') {    // le vent donne ou reprend de l'élan, selon le sens de passage
+      vus.add('s' + quoi.i); const v = quoi.u.v * Math.sign(d[0] * quoi.u.sens[0] + d[1] * quoi.u.sens[1]); e += v; pas.push({ type: 'souffle', i: quoi.i, p, v }); if (e <= 1e-9) return { pas, fin: 'arret', p, parcouru, survol };
+    }
+    if (quoi.type === 'virage') {     // la piste courbe : la balle suit un arc de cercle, chaque mètre compte autant que tout droit
+      vus.add('v' + quoi.i); const { c, deg } = quoi.u, L = dist(p, c) * Math.abs(deg) * Math.PI / 180, f = Math.min(1, e / L), b = tourner(p, c, deg * f); pas.push({ type: 'virage', de: p, a: b, c, deg: deg * f, l: L * f }); parcouru += L * f; e -= L * f; d = tourner(d, [0, 0], deg * f); p = b; if (f < 1 || e <= 1e-9) return { pas, fin: 'arret', p, parcouru, survol };
+    }
     if (quoi.type === 'plateau') { vus.add('p' + quoi.i); const { c, deg } = quoi.u, b = tourner(p, c, deg); pas.push({ type: 'plateau', i: quoi.i, de: p, a: b, c, deg }); d = tourner(d, [0, 0], deg); p = b; }
   }
   return { pas, fin: 'arret', p, parcouru, survol };
@@ -49,6 +57,6 @@ export function simuler(T, depart, angle, force) {
 /** Longueur à donner au coup pour suivre cette direction jusqu'au trou (sable compris) ; null si la balle n'y passe jamais. */
 export function longueurVers(T, depart, angle, max = 45) {
   const r = simuler({ ...T, trou: [1e6, 1e6] }, depart, angle, max); let e = 0;
-  for (const s of r.pas) if (s.type === 'roule') { const l = dist(s.de, s.a); if (l > 1e-9) { const d = [(s.a[0] - s.de[0]) / l, (s.a[1] - s.de[1]) / l], v = [T.trou[0] - s.de[0], T.trou[1] - s.de[1]], t = v[0] * d[0] + v[1] * d[1]; if (t > 0 && t <= l + 1e-6 && Math.abs(v[0] * d[1] - v[1] * d[0]) < R_TROU) return e + t * s.k; } e += l * s.k; }
+  for (const s of r.pas) if (s.type === 'virage') e += s.l; else if (s.type === 'souffle') e -= s.v; else if (s.type === 'roule') { const l = dist(s.de, s.a); if (l > 1e-9) { const d = [(s.a[0] - s.de[0]) / l, (s.a[1] - s.de[1]) / l], v = [T.trou[0] - s.de[0], T.trou[1] - s.de[1]], t = v[0] * d[0] + v[1] * d[1]; if (t > 0 && t <= l + 1e-6 && Math.abs(v[0] * d[1] - v[1] * d[0]) < R_TROU) return e + t * s.k; } e += l * s.k; }
   return null;
 }
