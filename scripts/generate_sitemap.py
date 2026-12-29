@@ -31,6 +31,7 @@ EXCLUDE_EXACT = {
     "hors-ligne.html", # montrée par sw.js quand il n'y a pas de connexion
     "plan.html",       # si tu crées une page "plan du site", inutile de l'indexer elle-même
     "prof.html",       # adresse courte de l'espace de correction (mathenlarge.fr/prof) : réservée au professeur
+    "5eme_ch20_exerciseur1.html", "4eme_ch22_exerciseur1.html", "3eme_ch19_exerciseur1.html",  # MathBlocks, retiré : redirigent vers Guide le robot
     "1erelestarer12.html",  # ancienne adresse (faute de frappe) : redirige vers 1erelestarter12.html
     # "6eme_starter1.html",   # <- exemple : décommente pour exclure un fichier précis
 }
