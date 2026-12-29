@@ -1,378 +1,352 @@
 MelCartes.ajoute('2nde', String.raw`
 # Calcul numérique | nombres
-? Comment additionne-t-on deux fractions sans grands nombres ?
-! On les met au plus petit dénominateur commun.
-* $\frac{5}{6}+\frac{3}{8}=\frac{20}{24}+\frac{9}{24}=\frac{29}{24}$
-? Simplifie $\frac{a^m}{a^n}$ et $(a^m)^n$.
-! $\frac{a^m}{a^n}=a^{m-n}$
-$(a^m)^n=a^{m\times n}$
 ? Calcule $(-3)^2$, puis $-3^2$.
 ! $(-3)^2=9$
 $-3^2=-9$
-? Que désigne $|a|$ ?
-! La distance entre $a$ et 0.
-* $|-7|=7$ et $|7|=7$
-? Que vaut $\sqrt{a^2}$, pour tout réel $a$ ?
-! $\sqrt{a^2}=|a|$
-* $\sqrt{(-5)^2}=5$, et pas $-5$.
-? Transforme $\sqrt{a\times b}$, avec $a$ et $b$ positifs.
-! $\sqrt{ab}=\sqrt a\times\sqrt b$
 ? Où est l'erreur : $\sqrt{9+16}=3+4$ ?
 ! La racine d'une somme n'est pas la somme des racines.
 $\sqrt{9+16}=\sqrt{25}=5$
-? Simplifie $\sqrt{72}$.
-! $6\sqrt2$
-* $\sqrt{72}=\sqrt{36\times2}=6\sqrt2$
-? Donne l'ordre des priorités dans un calcul.
-! Parenthèses, puissances, multiplications et divisions, puis additions et soustractions.
+? Écris sous la forme d'une seule puissance : $\frac{2^7}{2^3}$, puis $(2^3)^2$.
+! $2^4$ et $2^6$
+* On soustrait les exposants dans un quotient, on les multiplie dans $(a^m)^n$.
+? Combien vaut $\sqrt{(-5)^2}$ ?
+! 5, et pas $-5$ : $\sqrt{25}=5$.
+? Quel carré parfait vois-tu dans 72 pour simplifier $\sqrt{72}$ ?
+! 36 : $\sqrt{72}=\sqrt{36\times2}=6\sqrt2$
+? Calcule $|3-8|$.
+! 5
+* C'est la distance entre 3 et 8.
+? Calcule de tête $\sqrt2\times\sqrt8$.
+! 4
+* $\sqrt{2\times8}=\sqrt{16}$
+? Quel est le plus petit dénominateur commun pour $\frac56+\frac38$ ?
+! 24
+* $\frac{20}{24}+\frac{9}{24}=\frac{29}{24}$
 
 # Ensembles et intervalles | nombres
-? Range les ensembles de nombres du plus petit au plus grand.
-! $\mathbb N\subset\mathbb Z\subset\mathbb D\subset\mathbb Q\subset\mathbb R$
-? Qu'est-ce qu'un nombre décimal ?
-! Un nombre qui s'écrit avec un nombre fini de chiffres après la virgule.
-* $0{,}375$ est décimal. $\frac13$ ne l'est pas.
-? Donne un nombre rationnel qui n'est pas décimal, et un réel qui n'est pas rationnel.
-! $\frac13$ est rationnel, mais pas décimal.
-$\sqrt2$ est réel, mais pas rationnel.
-? Traduis par un intervalle : $-2<x\leqslant 5$.
-! $x\in\,]-2\,;\,5]$
-* Le crochet tourné vers l'intérieur garde la borne.
-? Traduis par une inégalité : $x\in\,]-\infty\,;\,3[$.
-! $x<3$
-? Du côté de l'infini, comment est toujours le crochet ?
-! Tourné vers l'extérieur : l'infini n'est pas un nombre, il est toujours exclu.
-? Que signifient $\cap$ et $\cup$ ?
-! $A\cap B$ : dans A et dans B à la fois.
-$A\cup B$ : dans A ou dans B.
-? Détermine $[1\,;\,6]\cap[4\,;\,9]$ et $[1\,;\,6]\cup[4\,;\,9]$.
-! Intersection : $[4\,;\,6]$
-Réunion : $[1\,;\,9]$
 ? Quel intervalle est représenté ?
 @ inter -4 5 ; -2 o ; 3 f
 ! $]-2\,;\,3]$
+? Quel est le plus petit ensemble qui contient $\frac13$ : $\mathbb D$, $\mathbb Q$ ou $\mathbb R$ ?
+! $\mathbb Q$ : $\frac13$ est un quotient d'entiers, mais il n'est pas décimal.
+? Traduis par un intervalle : $x<3$.
+! $x\in\,]-\infty\,;\,3[$
+* Du côté de l'infini, le crochet est toujours tourné vers l'extérieur.
+? 5 appartient-il à $]-2\,;\,5]$ ? et $-2$ ?
+! 5 : oui, le crochet le garde.
+$-2$ : non, le crochet l'exclut.
+? Détermine $[1\,;\,6]\cap[4\,;\,9]$ et $[1\,;\,6]\cup[4\,;\,9]$.
+! Intersection : $[4\,;\,6]$
+Réunion : $[1\,;\,9]$
+? Vrai ou faux : $\sqrt{16}$ est un nombre irrationnel ?
+! Faux : $\sqrt{16}=4$, c'est même un entier naturel.
+? Traduis par une inégalité ce qui est représenté.
+@ inter -3 6 ; -1 f ; 4 o
+! $-1\leqslant x<4$
+? Combien d'entiers y a-t-il dans $]2\,;\,5]$ ?
+! Trois : 3, 4 et 5.
 
 # Rappels calcul littéral | lettres
-? Développe $(a+b)^2$.
-! $(a+b)^2=a^2+2ab+b^2$
-? Développe $(a-b)^2$.
-! $(a-b)^2=a^2-2ab+b^2$
-? Développe $(a+b)(a-b)$.
-! $(a+b)(a-b)=a^2-b^2$
 ? Où est l'erreur : $(x+3)^2=x^2+9$ ?
 ! Il manque le double produit.
 $(x+3)^2=x^2+6x+9$
-* Avec $x=1$ : $4^2=16$, mais $1+9=10$.
 ? Factorise $4x^2-25$.
 ! $(2x+5)(2x-5)$
 * $4x^2-25=(2x)^2-5^2$
-? Factorise $x^2-10x+25$.
-! $(x-5)^2$
-? Factorise $(x+1)(x+2)+(x+1)(3x-4)$.
-! $(x+1)(4x-2)$
-* Facteur commun : $(x+1)$. Il reste $x+2+3x-4=4x-2$.
-? Comment choisis-tu entre développer et factoriser ?
-! On factorise pour résoudre « $=0$ » ou étudier un signe. On développe pour réduire ou comparer deux expressions.
+? $x^2-10x+25$ : quelle identité remarquable reconnais-tu ?
+! $(a-b)^2$ : c'est $(x-5)^2$.
+? Quel est le facteur commun de $(x+1)(x+2)+(x+1)(3x-4)$ ?
+! $(x+1)$
+* Il reste $(x+1)(4x-2)$.
+? Développe $(x+7)(x-7)$.
+! $x^2-49$
+? Tu veux résoudre $x^2-6x=0$. Tu développes ou tu factorises ?
+! On factorise : $x(x-6)=0$, pour utiliser le produit nul.
+? Complète : $x^2+8x+\dots=(x+\dots)^2$
+! $x^2+8x+16=(x+4)^2$
+* 8 est le double de 4.
+? Calcule de tête $51^2$.
+! $2\,601$
+* $(50+1)^2=2\,500+100+1$
 
 # Rappels équations et inéquations | lettres
-? Quand un produit est-il nul ?
-! Quand l'un au moins de ses facteurs est nul.
-* $(x-2)(x+5)=0$ : $x=2$ ou $x=-5$.
-? Combien de solutions réelles a l'équation $x^2=a$ ?
-! $a>0$ : deux, $\sqrt a$ et $-\sqrt a$
-$a=0$ : une, 0
-$a<0$ : aucune
-? Qu'est-ce qu'une valeur interdite ?
-! Une valeur de $x$ qui annule un dénominateur.
-* Pour $\frac{x+1}{x-3}$, la valeur interdite est 3.
-? Quand un quotient est-il nul ?
-! Quand son numérateur est nul et son dénominateur non nul.
-? Quand change-t-on le sens d'une inégalité ?
-! Quand on multiplie ou divise ses deux membres par un nombre strictement négatif.
-? Résous $-3x+2>11$. Donne l'intervalle.
-! $x<-3$, donc $S=\,]-\infty\,;\,-3[$
-* $-3x>9$, puis on divise par $-3$ : le sens change.
-? Résous $x^2=5x$.
-! $x=0$ ou $x=5$
-* $x^2-5x=x(x-5)=0$. En divisant par $x$, on perdrait la solution 0.
-? Comment vérifies-tu une solution ?
-! On remplace $x$ dans l'équation de départ : le membre de gauche doit être égal au membre de droite.
+? Donne les solutions de $(x-2)(x+5)=0$.
+! 2 et $-5$
+? Quelle est la valeur interdite pour $\frac{x+1}{x-3}$ ?
+! 3 : elle annule le dénominateur.
+? Où est l'erreur : $x^2=5x$, donc $x=5$ ?
+! On a divisé par $x$, qui peut être nul : la solution 0 est perdue.
+* $x(x-5)=0$ donne $x=0$ ou $x=5$.
+? Combien de solutions : $x^2=7$ ? $x^2=0$ ? $x^2=-3$ ?
+! Deux, une, aucune.
+? Résous $-3x>9$. Donne l'intervalle.
+! $S=\,]-\infty\,;\,-3[$
+* On divise par $-3$ : le sens change.
+? En quelle valeur s'annule $\frac{x-4}{x+1}$ ?
+! En 4 : le numérateur est nul, et le dénominateur vaut 5.
+? 2 est-il solution de $x^3-3x=2$ ?
+! Oui : $2^3-3\times2=8-6=2$.
+? Où est l'erreur : $-x<4$, donc $x<-4$ ?
+! On multiplie par $-1$, qui est négatif : le sens change, donc $x>-4$.
 
 # Repérage et distance | geometrie
-? Quelles sont les coordonnées du milieu de $[AB]$ ?
-! $\left(\frac{x_A+x_B}{2}\,;\,\frac{y_A+y_B}{2}\right)$
-* C'est la moyenne des coordonnées.
-? Quelle est la distance AB dans un repère orthonormé ?
-! $AB=\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}$
-? Dans quel type de repère la formule de la distance est-elle valable ?
-! Dans un repère orthonormé seulement. La formule du milieu, elle, marche dans tous les repères.
-? $A(1\,;\,2)$ et $B(4\,;\,6)$. Calcule AB.
-! AB = 5
-* $\sqrt{3^2+4^2}=\sqrt{25}=5$
 ? $A(-2\,;\,5)$ et $B(4\,;\,1)$. Quel est le milieu de $[AB]$ ?
 ! $(1\,;\,3)$
-? De quel théorème vient la formule de la distance ?
-! Du théorème de Pythagore.
+* On prend la moyenne des coordonnées.
+? Quels sont les deux carrés à additionner pour trouver AB² ?
 @ axes -1 6 -1 5 ; pt A 1 1 l ; pt B 5 4 ; seg 1 1 5 1 vert ; seg 5 1 5 4 vert ; seg 1 1 5 4 rouge
-? Que dit l'inégalité triangulaire ?
-! Pour tous points A, B et M : $AB\leqslant AM+MB$. Il y a égalité seulement si M est sur le segment $[AB]$.
-? Comment prouves-tu que ABCD est un parallélogramme avec des milieux ?
-! On montre que ses diagonales $[AC]$ et $[BD]$ ont le même milieu.
+! $4^2$ et $3^2$ : $AB^2=16+9=25$, donc AB = 5.
+* C'est le théorème de Pythagore.
+? Le repère n'est pas orthonormé. Peux-tu calculer un milieu ? une distance ?
+! Un milieu : oui. Une distance avec la formule : non.
+? AM = 3, MB = 4 et AB = 7. Où est le point M ?
+! Sur le segment $[AB]$ : il n'y a aucun détour, car $3+4=7$.
+? $[AC]$ et $[BD]$ ont le même milieu. Quelle est la nature de ABCD ?
+@ geo P A 0,0 l ; P B 5,0 r ; P C 6.6,3 r ; P D 1.6,3 l ; P O 3.3,1.5 t ; S A C rouge ; S B D bleu ; M A O 1 ; M O C 1 ; M B O 2 ; M O D 2
+! ABCD est un parallélogramme.
+? $A(2\,;\,5)$ et $B(2\,;\,-1)$. Combien vaut AB ?
+! 6
+* Même abscisse : le segment est vertical, on compte de $-1$ à 5.
+? $I(0\,;\,0)$ est le milieu de $[AB]$, et $A(3\,;\,-7)$. Quelles sont les coordonnées de B ?
+! $B(-3\,;\,7)$
 
 # Fonctions rappels | fonctions
-? $f(2)=5$. Traduis avec « image », puis avec « antécédent ».
-! 5 est l'image de 2 par $f$.
-2 est un antécédent de 5 par $f$.
-? Quand un point $A(a\,;\,b)$ est-il sur la courbe de $f$ ?
-! Quand $f(a)=b$, et $a$ dans l'ensemble de définition.
-? Qu'est-ce que l'ensemble de définition $D_f$ ?
-! L'ensemble des nombres qui ont une image par $f$.
 ? Quelle est l'image de 1 ? Quels sont les antécédents de 0 ?
 @ axes -3 4 -5 4 ; f x*x-4 -2.8 2.8
 ! $f(1)=-3$
 Antécédents de 0 : $-2$ et $2$.
-? Comment résous-tu graphiquement $f(x)=k$ ?
-! On trace la droite horizontale à la hauteur $k$. Les solutions sont les abscisses des points communs avec la courbe.
-? Comment résous-tu graphiquement $f(x)<k$ ?
-! On cherche la partie de la courbe située en dessous de la droite horizontale $y=k$, et on lit les abscisses.
+? $f(2)=5$. Quel point est sur la courbe : $(2\,;\,5)$ ou $(5\,;\,2)$ ?
+! $(2\,;\,5)$ : l'antécédent en abscisse, l'image en ordonnée.
 ? $f(x)=x^2-3x$. Calcule $f(-1)$.
 ! 4
-* $(-1)^2-3\times(-1)=1+3=4$
-? Comment calcules-tu les antécédents de 7 par $f$ ?
-! On résout l'équation $f(x)=7$.
+* $(-1)^2-3\times(-1)=1+3$
+? Résous graphiquement $f(x)<2$.
+@ axes -4 4 -1 5 ; f x*x/2 -3.1 3.1 ; f 2 -4 4 rouge
+! $S=\,]-2\,;\,2[$
+* C'est là que la courbe est sous la droite rouge.
+? $f(x)=\sqrt{x-3}$. Peut-on calculer $f(1)$ ?
+! Non : $1-3=-2$, et la racine carrée d'un nombre négatif n'existe pas.
+? « Trouve les antécédents de 7 par $f$ » : tu calcules $f(7)$ ou tu résous $f(x)=7$ ?
+! On résout $f(x)=7$.
+? Combien de solutions a l'équation $f(x)=g(x)$ ?
+@ axes -3 4 -2 5 ; f x*x-1 -2.4 2.4 ; f x+1 -3 4 rouge
+! Deux : $-1$ et 2, les abscisses des points communs aux deux courbes.
 
 # Proportionnalité et proportion | nombres
-? Comment calcules-tu une proportion ?
-! $p=\frac{n}{N}$ : l'effectif de la partie divisé par l'effectif total.
-? 60 % des élèves sont demi-pensionnaires, et 20 % d'entre eux mangent bio. Quelle proportion du total mange bio ?
-! 12 %
-* Proportion de proportion : $0{,}6\times0{,}2=0{,}12$.
-? Comment calcules-tu un taux d'évolution ?
-! $t=\frac{V_f-V_i}{V_i}$
-* On divise toujours par la valeur initiale.
-? Quel est le coefficient multiplicateur pour un taux $t$ ?
-! $CM=1+t$
-* +20 % : 1,20. −20 % : 0,80.
+? Quel est le coefficient multiplicateur pour +20 % ? pour −20 % ?
+! 1,20 et 0,80
+? Où est l'erreur : « +20 % puis −20 %, on revient au prix de départ » ?
+! $1{,}2\times0{,}8=0{,}96$ : le prix a baissé de 4 %.
+? 60 % des élèves mangent à la cantine, et la moitié d'entre eux prennent un dessert. Quelle proportion de tous les élèves prend un dessert à la cantine ?
+! 30 %
+* Proportion de proportion : $0{,}6\times0{,}5=0{,}3$.
 ? Quel taux correspond à un coefficient multiplicateur de 0,65 ?
 ! −35 %
 * $0{,}65-1=-0{,}35$
-? Un prix augmente de 10 %, puis baisse de 5 %. Quel est le taux global ?
-! +4,5 %
-* $1{,}10\times0{,}95=1{,}045$
-? Quel est le coefficient multiplicateur réciproque de $CM$ ?
-! $\frac{1}{CM}$
-* Après +25 %, il faut $\frac{1}{1{,}25}=0{,}8$, soit −20 %, pour revenir au départ.
-? Où est l'erreur : « +20 % puis −20 %, on revient au prix de départ » ?
-! $1{,}2\times0{,}8=0{,}96$ : le prix a baissé de 4 %.
+? Un prix passe de 50 € à 60 €. Quel est le taux d'évolution ?
+! +20 %
+* On divise l'augmentation par la valeur de départ : $\frac{10}{50}$.
+? Un prix a doublé. De quel pourcentage a-t-il augmenté : 100 % ou 200 % ?
+! De 100 % : le coefficient multiplicateur est 2, et $2-1=1$.
+? Un prix baisse de moitié. Quelle hausse faut-il pour revenir au départ ?
+! +100 % : il faut multiplier par 2.
+? Un prix augmente deux fois de suite de 10 %. Le total est-il +20 % ?
+! Non : $1{,}1\times1{,}1=1{,}21$, donc +21 %.
 
 # Vecteurs | geometrie
-? Qu'est-ce qui caractérise un vecteur non nul ?
-! Sa direction, son sens et sa norme (sa longueur).
 ? $\overrightarrow{AB}=\overrightarrow{DC}$. Quel quadrilatère est un parallélogramme ?
+@ geo P A 0,0 l ; P B 4,0.8 r ; P C 5.2,3.2 r ; P D 1.2,2.4 l ; V A B ; V D C
 ! ABCD
-@ geo P A 0,0 l ; P B 4,0.8 r ; P C 5.2,3.2 r ; P D 1.2,2.4 l ; G ABCD ; V A B ; V D C
-? Écris la relation de Chasles.
-! $\overrightarrow{AB}+\overrightarrow{BC}=\overrightarrow{AC}$
-? Quelles sont les coordonnées de $\overrightarrow{AB}$ ?
-! $\overrightarrow{AB}\begin{pmatrix}x_B-x_A\\y_B-y_A\end{pmatrix}$
+* L'ordre des lettres compte : ce n'est pas ABDC.
+? Simplifie $\overrightarrow{AM}+\overrightarrow{MB}$.
+! $\overrightarrow{AB}$
+* C'est la relation de Chasles : on part de A, on arrive en B.
+? $A(2\,;\,-1)$ et $B(5\,;\,3)$. Donne les coordonnées de $\overrightarrow{AB}$.
+! $\overrightarrow{AB}\begin{pmatrix}3\\4\end{pmatrix}$
 * L'arrivée moins le départ.
-? Comment reconnais-tu que $\vec u\begin{pmatrix}x\\y\end{pmatrix}$ et $\vec v\begin{pmatrix}x'\\y'\end{pmatrix}$ sont colinéaires ?
-! Leur déterminant est nul : $xy'-x'y=0$.
-? À quoi sert la colinéarité de $\overrightarrow{AB}$ et $\overrightarrow{AC}$ ?
-! À prouver que A, B et C sont alignés.
-? À quoi sert la colinéarité de $\overrightarrow{AB}$ et $\overrightarrow{CD}$ ?
-! À prouver que les droites $(AB)$ et $(CD)$ sont parallèles.
-? $A(2\,;\,-1)$ et $B(5\,;\,3)$. Donne les coordonnées de $\overrightarrow{AB}$ et sa norme.
-! $\overrightarrow{AB}\begin{pmatrix}3\\4\end{pmatrix}$ et $\|\overrightarrow{AB}\|=5$
-* $\sqrt{3^2+4^2}=5$
-? Complète : $-\overrightarrow{AB}=\,?$
-! $\overrightarrow{BA}$ : même direction, même norme, sens contraire.
+? $\vec u\begin{pmatrix}2\\3\end{pmatrix}$ et $\vec v\begin{pmatrix}4\\6\end{pmatrix}$ sont-ils colinéaires ?
+! Oui : $\vec v=2\vec u$.
+? $\overrightarrow{AB}$ et $\overrightarrow{AC}$ sont colinéaires. Que sais-tu des points A, B et C ?
+! Ils sont alignés.
+? Lis les coordonnées de $\vec u$.
+@ geo Q 0,0 ; Q 3,0 ; Q 3,2 ; V q1 q3 ; S q1 q2 vert ; S q2 q3 rouge ; L q1 q2 3 ; L q2 q3 2
+! $\vec u\begin{pmatrix}3\\2\end{pmatrix}$ : 3 vers la droite, 2 vers le haut.
+? Quelle est la norme de $\vec u\begin{pmatrix}3\\4\end{pmatrix}$ dans un repère orthonormé ?
+! 5, car $\sqrt{9+16}=\sqrt{25}$.
+? Vrai ou faux : si AB = CD, alors $\overrightarrow{AB}=\overrightarrow{CD}$ ?
+! Faux : il faut aussi la même direction et le même sens.
 
 # Fonctions linéaires et affines | fonctions
-? Comment calcules-tu $a$ quand tu connais deux images ?
-! $a=\frac{f(x_2)-f(x_1)}{x_2-x_1}$
-? Tu connais $a$ et un point de la droite. Comment trouves-tu $b$ ?
-! On remplace $x$ et $f(x)$ par les coordonnées du point, puis on résout l'équation d'inconnue $b$.
-? $f$ est affine, $f(1)=5$ et $f(3)=11$. Trouve $f(x)$.
-! $f(x)=3x+2$
-* $a=\frac{11-5}{3-1}=3$, puis $3\times1+b=5$ donne $b=2$.
-? Quel est le sens de variation de $f(x)=ax+b$ ?
-! $a>0$ : croissante
-$a<0$ : décroissante
-$a=0$ : constante
 ? Lis $f(x)$ sur le graphique.
 @ axes -2 5 -2 5 ; f -0.5*x+3 -1.8 4.8 ; esc 0 3 2 -1
 ! $f(x)=-\frac12x+3$
 * L'ordonnée à l'origine est 3. On avance de 2, on descend de 1 : $a=\frac{-1}{2}$.
-? Que lit-on à la hauteur où la droite coupe l'axe des ordonnées ?
-! L'ordonnée à l'origine $b$.
-? Quelle différence y a-t-il entre une fonction linéaire et une fonction affine ?
-! Linéaire : $f(x)=ax$, la droite passe par l'origine.
-Affine : $f(x)=ax+b$, la droite coupe l'axe des ordonnées en $b$.
+? $f$ est affine, $f(1)=5$ et $f(3)=11$. Combien vaut $a$ ?
+! 3
+* Quand on avance de 2, on monte de 6.
+? $f(x)=4-3x$. $f$ est-elle croissante ou décroissante ?
+! Décroissante : $a=-3$.
+* Le piège : $a$ est le nombre devant $x$, pas le premier nombre écrit.
+? $f(x)=2x+b$ et $f(1)=7$. Combien vaut $b$ ?
+! 5, car $2\times1+5=7$.
+? Quelle fonction est linéaire : $x\mapsto 3x$, $x\mapsto 3x+1$ ou $x\mapsto\frac3x$ ?
+! $x\mapsto 3x$ : sa droite passe par l'origine.
+? En quelle valeur s'annule $f(x)=2x-8$ ?
+! En 4.
+? Quelle droite a le plus grand coefficient directeur ?
+@ axes -1 5 -1 5 ; f 2*x 0 2.5 ; f 0.5*x+1 0 5 rouge ; T 1.3 4.1 A ; T 4 3.6 B
+! La droite A : elle monte plus vite. Le point de départ ne compte pas.
 
 # Droites | geometrie
-? Que représentent $m$ et $p$ dans $y=mx+p$ ?
-! $m$ : la pente (ou coefficient directeur).
-$p$ : l'ordonnée à l'origine.
-? Quelle est l'équation d'une droite verticale ?
-! $x=k$
-* Elle n'a pas de pente.
-? À quelle condition deux droites non verticales sont-elles parallèles ?
-! Quand elles ont la même pente $m$.
-? Donne un vecteur directeur de la droite $y=mx+p$.
-! $\begin{pmatrix}1\\m\end{pmatrix}$
-? Donne un vecteur directeur de la droite $ax+by+c=0$.
-! $\begin{pmatrix}-b\\a\end{pmatrix}$
-? $A(1\,;\,2)$ et $B(3\,;\,8)$. Quelle est la pente de $(AB)$ ?
-! 3
-* $m=\frac{y_B-y_A}{x_B-x_A}=\frac{6}{2}=3$
-? Comment vérifies-tu qu'un point est sur une droite ?
-! On remplace $x$ et $y$ par ses coordonnées : l'égalité doit être vraie.
 ? Lis l'équation réduite de la droite.
 @ axes -3 4 -3 4 ; f -2*x+1 -1.4 1.9 ; esc 0 1 1 -2
 ! $y=-2x+1$
 * Elle coupe l'axe des ordonnées en 1. On avance de 1, on descend de 2.
+? $y=3x+1$ et $y=3x-5$ : ces deux droites sont-elles parallèles ?
+! Oui : elles ont la même pente, 3.
+? $A(1\,;\,2)$ et $B(3\,;\,8)$. Quelle est la pente de $(AB)$ ?
+! 3
+* On avance de 2, on monte de 6 : $\frac62=3$.
+? Le point $(2\,;\,5)$ est-il sur la droite $y=2x+1$ ?
+! Oui : $2\times2+1=5$.
+? Quelle est l'équation de la droite rouge ?
+@ axes -2 5 -2 4 ; seg 3 -2 3 4 rouge
+! $x=3$
+* Une droite verticale n'a pas de pente.
+? Donne un vecteur directeur de la droite $y=4x-7$.
+! $\begin{pmatrix}1\\4\end{pmatrix}$ : on avance de 1, on monte de 4.
 ? Transforme $2x-y+3=0$ en équation réduite.
 ! $y=2x+3$
+? Combien de points communs ont $y=2x+1$ et $y=-x+4$ ?
+! Un seul : les pentes sont différentes, donc les droites sont sécantes.
 
 # Tableaux de signes et de variations | fonctions
-? Que veut dire « $f$ est croissante sur $I$ » ?
-! Pour tous $a$ et $b$ de $I$ : si $a<b$, alors $f(a)\leqslant f(b)$. L'ordre est conservé.
-* Strictement croissante : $f(a)<f(b)$.
-? Que veut dire « $f$ est décroissante sur $I$ » ?
-! Quand $x$ augmente, $f(x)$ diminue : l'ordre est inversé.
-? Quelle différence y a-t-il entre « signe » et « variations » ?
-! Signe : la courbe est au-dessus ou en dessous de l'axe des abscisses.
-Variations : la courbe monte ou descend.
-? Où s'annule $ax+b$ ? Quel est son signe à droite ?
-! Il s'annule en $-\frac{b}{a}$. À droite, il est du signe de $a$.
-? Énonce la règle des signes d'un produit.
-! Deux facteurs de même signe : produit positif.
-Deux facteurs de signes contraires : produit négatif.
-? Dans un tableau de signes, que signifie la double barre ?
-! Une valeur interdite : le quotient n'existe pas.
-? Quel est le signe de $(x-1)(4-x)$ entre 1 et 4 ?
-! Positif : les deux facteurs sont positifs.
-* En dehors de $[1\,;\,4]$, le produit est négatif.
 ? Où est atteint le maximum de $f$ ? Combien vaut-il ?
 @ axes -2 5 -2 4 ; f -0.5*(x-2)*(x-2)+3 -1 5
 ! Le maximum est 3. Il est atteint en $x=2$.
+? Quel est le signe de $(x-1)(4-x)$ pour $x=2$ ?
+! Positif : les deux facteurs sont positifs.
+? $f$ est croissante sur $[0\,;\,10]$. Compare $f(3)$ et $f(7)$.
+! $f(3)\leqslant f(7)$ : une fonction croissante conserve l'ordre.
+? Sur quel intervalle $f$ est-elle positive ou nulle ?
+@ axes -2 5 -3 3 ; f -0.6*(x-0)*(x-4) -0.8 4.8
+! Sur $[0\,;\,4]$ : la courbe est au-dessus de l'axe des abscisses.
+? $-2x+6$ : est-il positif ou négatif quand $x$ est plus grand que 3 ?
+! Négatif. Il s'annule en 3, puis il devient du signe de $-2$.
+? Vrai ou faux : une fonction décroissante est toujours négative ?
+! Faux : $f(x)=5-x$ est décroissante, et $f(0)=5$.
+* Le signe dit où est la courbe, les variations disent si elle monte.
+? Pour étudier le signe de $\frac{x-1}{x+2}$, où mets-tu une double barre ?
+! Sous $-2$ : le quotient n'existe pas en $-2$.
 
 # Fonctions caractéristiques | fonctions
-? Quelles sont les variations de la fonction carré ?
-@ axes -3 3 -1 6 ; f x*x -2.4 2.4
-! Décroissante sur $]-\infty\,;\,0]$, croissante sur $[0\,;\,+\infty[$.
-? Quelles sont les variations de la fonction inverse ?
+? Quelle fonction est représentée : carré, inverse ou racine carrée ?
 @ axes -4 4 -4 4 ; f 1/x -4 -0.25 ; f 1/x 0.25 4
-! Décroissante sur $]-\infty\,;\,0[$ et décroissante sur $]0\,;\,+\infty[$.
-? Quel est l'ensemble de définition de la fonction inverse ? de la fonction racine carrée ?
-! Inverse : tous les réels sauf 0.
-Racine carrée : $[0\,;\,+\infty[$.
-? Comment s'appellent les courbes des fonctions carré et inverse ?
-! Carré : une parabole.
-Inverse : une hyperbole.
-? Quelles sont les variations de la racine carrée et du cube ?
-! Racine carrée : croissante sur $[0\,;\,+\infty[$.
-Cube : croissante sur $\mathbb R$.
-? $0<a<b$. Compare $\frac1a$ et $\frac1b$.
-! $\frac1a>\frac1b$ : la fonction inverse est décroissante sur $]0\,;\,+\infty[$.
+! La fonction inverse : sa courbe est une hyperbole, et 0 n'a pas d'image.
+? $-5<-2$. Compare leurs carrés.
+! $(-5)^2>(-2)^2$, car $25>4$.
+* La fonction carré est décroissante sur $]-\infty\,;\,0]$.
 ? Résous $x^2<9$.
 ! $S=\,]-3\,;\,3[$
-* Et non « $x<3$ » : la courbe est sous la droite $y=9$ entre $-3$ et 3.
-? $-5<-2$. Compare leurs carrés.
-! $(-5)^2>(-2)^2$, car $25>4$ : la fonction carré est décroissante sur $]-\infty\,;\,0]$.
+* Et pas seulement « $x<3$ » : $-4$ est plus petit que 3, mais $(-4)^2=16$.
+? Quelle fonction est représentée : carré, cube ou racine carrée ?
+@ axes -1 6 -1 4 ; f Math.sqrt(x) 0 5.8
+! La racine carrée : elle n'existe que pour $x\geqslant0$.
+? $a$ et $b$ sont positifs, et $a<b$. Lequel est le plus grand : $\frac1a$ ou $\frac1b$ ?
+! $\frac1a$
+* Partager en moins de parts donne des parts plus grandes : $\frac12>\frac13$.
+? Combien vaut $(-2)^3$ ? et $(-2)^2$ ?
+! $-8$ et $4$
+* Le cube garde le signe, le carré est toujours positif ou nul.
+? Range dans l'ordre croissant, pour $x=0{,}5$ : $x$, $x^2$ et $\sqrt x$.
+! $x^2<x<\sqrt x$
+* $x^2=0{,}25$ et $\sqrt x\approx0{,}71$.
 
 # Statistiques | donnees
-? Comment trouves-tu la médiane ?
-! On range les valeurs. Effectif impair : la valeur du milieu. Effectif pair : la moyenne des deux valeurs centrales.
-? Comment trouves-tu le premier quartile $Q_1$ ?
-! On range la série de N valeurs. $Q_1$ est la valeur dont le rang est N/4, arrondi à l'entier au-dessus si besoin.
-? Pour $Q_3$, quel rang cherches-tu ?
-! Le rang 3N/4, arrondi à l'entier au-dessus si besoin.
-? Une série rangée a 10 valeurs. Quels sont les rangs de $Q_1$ et de $Q_3$ ?
-! $Q_1$ : la 3ᵉ valeur, car $10\div4=2{,}5$.
-$Q_3$ : la 8ᵉ valeur, car $3\times10\div4=7{,}5$.
-? Comment calcules-tu l'écart interquartile ? Que mesure-t-il ?
-! $Q_3-Q_1$. Il mesure la dispersion autour de la médiane.
-? Que mesure l'écart-type ?
-! La dispersion des valeurs autour de la moyenne. Plus il est petit, plus les valeurs sont resserrées.
 ? Lis $Q_1$, la médiane et $Q_3$.
 @ boite 2 6 8 12 18
 ! $Q_1=6$, médiane : 8, $Q_3=12$.
-* L'écart interquartile est $12-6=6$.
-? Quels couples associes-tu pour résumer une série ?
-! (moyenne ; écart-type) ou (médiane ; écart interquartile).
-? 30 élèves ont 12 de moyenne, 20 élèves ont 14. Quelle est la moyenne des 50 ?
-! 12,8
-* $\frac{30\times12+20\times14}{50}=\frac{640}{50}$. Ce n'est pas 13.
+? Dans cette boîte à moustaches, quelle part des valeurs se trouve entre 6 et 12 ?
+@ boite 2 6 8 12 18
+! Environ la moitié : c'est l'intervalle entre $Q_1$ et $Q_3$.
+? Une série rangée a 12 valeurs. Quel est le rang de $Q_1$ ? et de $Q_3$ ?
+! La 3ᵉ valeur, puis la 9ᵉ.
+* Le quart de 12 est 3, les trois quarts sont 9.
+? Deux classes ont 12 de moyenne. Écart-type : 1,5 pour la A, 4 pour la B. Laquelle est la plus homogène ?
+! La classe A : les notes sont plus resserrées autour de 12.
+? 30 élèves ont 12 de moyenne, 10 élèves ont 16. La moyenne des 40 est-elle 14 ?
+! Non : elle est plus proche de 12, car le premier groupe est plus nombreux. Elle vaut 13.
+? On ajoute 2 points à toutes les notes. Que devient la moyenne ? l'écart-type ?
+! La moyenne augmente de 2. L'écart-type ne change pas.
+? Une valeur est notée 200 au lieu de 20. Qu'est-ce qui change le plus : la moyenne ou la médiane ?
+! La moyenne : la médiane dépend seulement de l'ordre des valeurs.
 
 # Probabilités | donnees
-? Qu'est-ce que l'univers $\Omega$ ?
-! L'ensemble de toutes les issues de l'expérience aléatoire.
-? Exprime $P(A\cup B)$.
-! $P(A)+P(B)-P(A\cap B)$
-* On retire l'intersection, comptée deux fois.
-? Que devient $P(A\cup B)$ si A et B sont incompatibles ?
-! $P(A)+P(B)$, car $P(A\cap B)=0$.
-? Exprime $P(\overline A)$.
-! $1-P(A)$
-? Comment lis-tu $P_A(B)$ ? Comment la calcules-tu ?
-! La probabilité de B sachant que A est réalisé.
-$P_A(B)=\frac{P(A\cap B)}{P(A)}$
 ? Calcule $P(A\cap B)$.
 @ arbre A 0,4 0,7 0,3 ; Ā 0,6 0,2 0,8
 ! $0{,}4\times0{,}7=0{,}28$
 * On multiplie les probabilités le long du chemin.
-? Que dit la loi des grands nombres ?
-! Quand on répète l'expérience un grand nombre de fois, la fréquence observée se rapproche de la probabilité.
+? $P(A)=0{,}5$, $P(B)=0{,}4$ et $P(A\cap B)=0{,}1$. Combien vaut $P(A\cup B)$ ?
+! $0{,}8$
+* On retire l'intersection, comptée deux fois : $0{,}5+0{,}4-0{,}1$.
 ? Une pièce équilibrée est tombée 5 fois sur pile. Quelle est la probabilité de pile au lancer suivant ?
 ! $\frac12$ : le hasard n'a pas de mémoire.
+? Parmi 20 filles, 5 font du judo. A : « c'est une fille », B : « fait du judo ». Quelle probabilité vaut $\frac{5}{20}$ : $P(A\cap B)$ ou $P_A(B)$ ?
+! $P_A(B)$ : on regarde seulement parmi les filles.
+? Quelle probabilité manque-t-il au départ de l'arbre ?
+@ arbre A 0,35 0,6 0,4 ; Ā ? 0,1 0,9
+! $0{,}65$
+* La somme des branches qui partent d'un même nœud est égale à 1.
+? On tire une carte dans un jeu de 32. « Tirer un roi » et « tirer un cœur » sont-ils incompatibles ?
+! Non : le roi de cœur réalise les deux.
+? On lance 1 000 fois un dé équilibré. Combien de 6 attends-tu, à peu près : 100, 170 ou 500 ?
+! Environ 170, car $1\,000\div6\approx167$.
 
 # Python | methode
-? Quelle différence y a-t-il entre $=$ et $==$ en Python ?
-! $=$ range une valeur dans une variable (affectation).
-$==$ compare deux valeurs.
-? Que renvoie [[input()]] ?
-! Du texte.
-* Pour un entier : [[n = int(input())]]
-? Qu'écris-tu à la fin d'une ligne [[if]], [[for]], [[while]] ou [[def]] ? Et à la ligne suivante ?
-! Deux-points « : », puis 4 espaces de décalage (l'indentation).
-? Quand choisis-tu [[for]] ? Quand choisis-tu [[while]] ?
-! [[for]] : on connaît le nombre de tours.
-[[while]] : on répète tant qu'une condition est vraie.
 ? Quelles valeurs prend [[i]] ?
 @ code for i in range(4):|    print(i)
 ! 0, 1, 2, 3
 * 4 tours, mais on commence à 0.
-? Quelle différence y a-t-il entre [[return]] et [[print]] ?
-! [[return]] donne le résultat, qu'on peut réutiliser.
-[[print]] l'affiche seulement.
-? Que vaut [[s]] à la fin ?
-@ code s = 0|for i in range(1, 5):|    s = s + i
-! 10
-* $1+2+3+4$ : 5 est exclu.
+? Où est l'erreur ?
+@ code if x = 5:|    print("Gagné")
+! Il faut [[==]] pour comparer. Un seul [[=]] range une valeur dans une variable.
 ? Que vaut [[f(3)]] ?
 @ code def f(x):|    return x**2 + 1
 ! 10
 * [[**]] est la puissance : $3^2+1=10$.
+? Tu veux répéter tant que le mot de passe est faux. [[for]] ou [[while]] ?
+! [[while]] : on ne sait pas à l'avance combien de tours il faudra.
+? Que vaut [[a]] à la fin ?
+@ code a = 5|a = a + 3|a = a * 2
+! 16
+* 5, puis 8, puis 16.
+? Que manque-t-il ?
+@ code def double(x)|    return 2*x
+! Les deux-points à la fin de la première ligne.
+? Combien de fois « Bonjour » est-il affiché ?
+@ code for i in range(1, 5):|    print("Bonjour")
+! 4 fois : [[i]] prend les valeurs 1, 2, 3 et 4. Le 5 est exclu.
+? Qu'affiche ce programme ?
+@ code x = 7|if x > 10:|    print("A")|else:|    print("B")
+! B, car 7 n'est pas plus grand que 10.
 
 # Démonstrations | methode
-? Comment écris-tu un nombre pair ? un nombre impair ?
-! Pair : $2k$. Impair : $2k+1$, avec $k$ entier.
-? Pour prouver que la somme de deux pairs est paire, pourquoi écrit-on $2k$ et $2k'$ ?
-! Les deux nombres peuvent être différents. Avec la même lettre, on ne traiterait que deux nombres égaux.
-* $2k+2k'=2(k+k')$
-? Pourquoi le carré d'un impair est-il impair ?
-! $(2k+1)^2=4k^2+4k+1=2(2k^2+2k)+1$
-? En quoi consiste un raisonnement par l'absurde ?
-! On suppose le contraire de ce qu'on veut prouver, et on arrive à une contradiction.
-* C'est la méthode pour $\sqrt2$ et pour $\frac13$.
-? Comment prouves-tu qu'une affirmation générale est fausse ?
-! Avec un seul contre-exemple.
-? Pour prouver que la fonction carré est croissante sur $[0\,;\,+\infty[$, que calcules-tu ?
-! Le signe de $b^2-a^2=(b-a)(b+a)$, avec $0\leqslant a<b$. Il est positif.
-? Que faut-il démontrer pour prouver « A équivaut à B » ?
-! Les deux sens : si A alors B, et si B alors A.
-? Trois exemples marchent. Pourquoi n'est-ce pas une démonstration ?
-! Un exemple ne prouve rien pour tous les autres nombres.
+? Vrai ou faux : le carré d'un nombre est toujours plus grand que ce nombre ?
+! Faux : $0{,}5^2=0{,}25$.
+* Un seul contre-exemple suffit.
+? $k$ est un entier. $2k+1$ est-il pair ou impair ? Et $6k$ ?
+! $2k+1$ est impair.
+$6k=2\times3k$ est pair.
+? « Le carré de 2 est pair, le carré de 4 est pair, le carré de 6 aussi. » Est-ce une démonstration pour tous les nombres pairs ?
+! Non : trois exemples ne prouvent rien pour les autres nombres.
+? Pour additionner deux nombres pairs quelconques, écris-tu $2k+2k$ ou $2k+2k'$ ?
+! $2k+2k'$ : les deux nombres peuvent être différents.
+? « Si ABCD est un carré, alors ses diagonales sont perpendiculaires. » La réciproque est-elle vraie ?
+! Non : un losange a aussi des diagonales perpendiculaires, et ce n'est pas toujours un carré.
+? $n^2+n=n(n+1)$. Pourquoi ce nombre est-il toujours pair, pour $n$ entier ?
+! $n$ et $n+1$ se suivent : l'un des deux est pair.
+? Pour prouver que $\sqrt2$ est irrationnel, on suppose d'abord qu'il est rationnel. Comment s'appelle ce raisonnement ?
+! Un raisonnement par l'absurde : on arrive à une contradiction.
+? Pour comparer $a^2$ et $b^2$, on étudie $b^2-a^2$. Quelle écriture donne son signe ?
+! La forme factorisée : $(b-a)(b+a)$.
 `);

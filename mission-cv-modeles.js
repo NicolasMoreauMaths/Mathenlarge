@@ -150,7 +150,8 @@
   const COULEURS = [
     { id: 'encre', nom: 'Bleu encre', c: '#22315A' }, { id: 'bleu', nom: 'Bleu vif', c: '#1D5FA6' }, { id: 'sapin', nom: 'Vert sapin', c: '#1E5C4A' },
     { id: 'bordeaux', nom: 'Bordeaux', c: '#7B2335' }, { id: 'brique', nom: 'Brique', c: '#B4452C' }, { id: 'prune', nom: 'Prune', c: '#5A3B78' },
-    { id: 'ocre', nom: 'Ocre', c: '#8F5A12' }, { id: 'ardoise', nom: 'Ardoise', c: '#3B4652' }
+    { id: 'ocre', nom: 'Ocre', c: '#8F5A12' }, { id: 'ardoise', nom: 'Ardoise', c: '#3B4652' },
+    { id: 'turquoise', nom: 'Turquoise', c: '#0B7285' }, { id: 'framboise', nom: 'Framboise', c: '#B3245C' }, { id: 'violet', nom: 'Violet', c: '#6A3FC0' }
   ];
   function lireMise(v) {
     const [a, b] = String(v || '').split(':');

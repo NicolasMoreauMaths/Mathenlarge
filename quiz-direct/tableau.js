@@ -71,11 +71,10 @@
 
   /* ── Salon ── */
   function vueSalon() {
-    G.etape = 'salon'; C.Sons.musique('musique-salon'); var u = lien(), q = qrcode(0, 'M'); q.addData(u); q.make();
-    T.className = 'salon'; T.innerHTML = '<div class="affiche papier"><div class="aff-t"><p>Sur Mathenlarge, dans ta classe</p><b class="adr">Le Starter' + ico('arrow-right') + 'Le Quiz</b><p>puis choisis ton avatar</p></div><div class="qr">' + q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div></div><p class="compte" id="nb"></p><div class="troupe" id="troupe"></div>' + barre('Commencer', 'play', bt('ferme', G.ferme ? 'lock-simple' : 'lock-simple-open', 'Fermer ou ouvrir les arrivées'));
+    G.etape = 'salon'; C.Sons.musique('musique-salon');
+    T.className = 'salon'; T.innerHTML = '<div class="affiche papier"><div class="aff-t"><p>Sur Mathenlarge, dans ta classe</p><b class="adr">Le Starter' + ico('arrow-right') + 'Le Quiz</b><p>puis choisis ton avatar</p></div></div><p class="compte" id="nb"></p><div class="troupe" id="troupe"></div>' + barre('Commencer', 'play', bt('ferme', G.ferme ? 'lock-simple' : 'lock-simple-open', 'Fermer ou ouvrir les arrivées'));
     majSalon();
   }
-  function lien() { return location.origin + location.pathname.replace(/[^/]*$/, 'quiz.html') + (L.ESSAI ? '?emulateur=1' : ''); }
   function majSalon() {
     var l = presents(), Z = $('#troupe'); if (!Z) return; $('#nb').innerHTML = l.length ? PLURIEL(l.length, 'élève') + ' en scène' + (G.ferme ? ' · arrivées fermées' : '') : 'La scène est à vous';
     $$('[data-s]', Z).forEach(function (b) { if (!l.some(function (j) { return j.s === b.dataset.s; })) Z.removeChild(b); });

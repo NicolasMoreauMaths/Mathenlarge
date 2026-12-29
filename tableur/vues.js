@@ -1,6 +1,6 @@
 /* vues.js — des façons de montrer une feuille dans le décor */
 import { foule, pile, mot, objet, nb } from './scene.js';
-import { nombre, plage } from './formules.js';
+import { nombre, plage, nom, col } from './formules.js';
 export { foule, pile, mot, objet, nb };
 export const n1 = v => nombre(Math.round(v * 10) / 10);
 export const COUL = ['bleu', 'orange', 'vert', 'violet', 'rose', 'jaune', 'gris'];
@@ -30,6 +30,18 @@ export function podium(l, txt = v => nombre(v)) {
 /* une course : chaque ligne avance selon sa valeur */
 export function course(g, z, { max = 100, s, txt, ton, avance } = {}) {
   const R = plage(z), r = []; R.forEach((c, i) => { const v = g(c), ok = estN(v), x = -2.55 + Math.max(0, Math.min(1.02, (ok ? avance ? avance(v) : v / max : 0))) * 5, zz = -2.05 + i * 1.1; r.push(objet('v' + i, s ? s[i] : 'v' + i, x, zz, { k: 1.05, dur: 900 }), mot('v' + i, ok ? (txt ? txt(v) : nombre(v)) : '?', x, zz, .85, ton && ok ? ton(v, i) : undefined)); }); return r;
+}
+/* la feuille posée au sol : une place par case, les lettres au fond et les numéros à gauche */
+export function plateau(nc, nl, f, { pas = 1.15, tetes = 1, x0, z0 } = {}) {
+  x0 = x0 ?? -(nc - 1) * pas / 2 + .3; z0 = z0 ?? -(nl - 1) * pas / 2 + .3; const r = [];
+  for (let c = 1; c <= nc; c++) for (let l = 1; l <= nl; l++) r.push(f(nom(c, l), x0 + (c - 1) * pas, z0 + (l - 1) * pas));
+  if (tetes) { for (let c = 1; c <= nc; c++) r.push(mot('c' + c, col(c), x0 + (c - 1) * pas, z0 - pas * .85, 0, 'nuit')); for (let l = 1; l <= nl; l++) r.push(mot('l' + l, l, x0 - pas * .85, z0 + (l - 1) * pas, 0, 'nuit')); }
+  return r;
+}
+/* un objet par ligne de la feuille ; celui de la ligne choisie grandit */
+export function rang(g, lignes, imgs, dit, { x0 = -2.1, x1 = 2.2, z = .8, k = 1.05, de = 2 } = {}) {
+  const ici = g.tete && /\d/.test(g.tete) ? +g.tete : g.sel ? +g.sel.slice(1) : 0;
+  return Array.from({ length: lignes }, (_, i) => { const x = place(i, lignes, x0, x1), s = ici === i + de, t = dit && dit(i, i + de); return [objet('r' + i, imgs[i % imgs.length], x, z, { k: s ? k * 1.35 : k, rond: s }), t !== undefined && t !== '' && t !== null && mot('r' + i, t, x + .4, z + .85, 0, s ? 'nuit' : undefined)]; }).flat();
 }
 /* un groupe d'objets rangés en carré, au plus max */
 export function tapis(cle, n, s, { x0 = -2.4, x1 = 2.5, z0 = -.6, dx = .6, dz = .6, max = 60, k = 1 } = {}) {

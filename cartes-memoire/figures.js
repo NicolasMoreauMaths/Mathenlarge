@@ -178,7 +178,7 @@
     let s = fleche([-R - 16, 0], [R + 22, 0], ENCRE, 1.6) + fleche([0, R + 14], [0, -R - 20], ENCRE, 1.6) + `<circle r="${R}" fill="none" stroke="${ENCRE}" stroke-width="2"/>`;
     s += trait([0, 0], [x, y], VIOLET, 2.4) + trait([x, y], [x, 0], ROUGE, 2, 'stroke-dasharray="5 4"') + trait([x, y], [0, y], BLEU, 2, 'stroke-dasharray="5 4"');
     s += `<path d="M30 0A30 30 0 0 0 ${n(30 * Math.cos(t))} ${n(-30 * Math.sin(t))}" fill="none" stroke="${VIOLET}" stroke-width="2"/><circle cx="${n(x)}" cy="${n(y)}" r="4.6" fill="${VIOLET}"/>`;
-    s += texte(x + 17, y - 10, et, { t: 17 }) + (et === 'M' ? texte(42 * Math.cos(t / 2), -42 * Math.sin(t / 2), 'x', { it: 1, t: 18, c: VIOLET }) : '');
+    s += texte(x + (x < 0 ? -17 : 17), y - 10, et, { t: 17 }) + (et === 'M' ? texte(42 * Math.cos(t / 2), -42 * Math.sin(t / 2), 'x', { it: 1, t: 18, c: VIOLET }) : '');
     s += texte(R + 10, 14, '1', { t: 13 }) + texte(-9, -R - 9, '1', { t: 13 }) + texte(-10, 12, 'O', { t: 14 });
     return svg(-R - 20, -R - 24, 2 * R + 52, 2 * R + 42, s, 'Cercle trigonométrique');
   };

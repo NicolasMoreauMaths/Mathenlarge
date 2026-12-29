@@ -798,6 +798,13 @@ A.variantes = function (p, o, autres, h, max = 8, actuel = '') {
   return R.sort((a, b) => a.tour - b.tour || a.c - b.c).map(r => ({ s: r.s, g: r.g }));
 };
 const ORDRE = ['ouv', 'ds', 'ev', 'tr', 'at', 'pa', 'pot', 'co', 'fin'], rang = p => { const k = ORDRE.findIndex(x => p.kind.startsWith(x)); return k; };
+/* Le prénom une seule fois : à la place du premier « il », sinon « Un bon trimestre pour Zoé », sinon « Les résultats de Zoé », sinon « Pour Zoé, l’ensemble est contrasté ». */
+function nommer(R, nom, lim) {
+  if (R.some(r => r.s.includes(nom))) return; const de = /^([aeiouàâäéèêëîïôöùûü]|h(ugo|e|é|ipp|ort))/i.test(nom) ? 'd’' : 'de ', reste = lim - R.reduce((n, r) => n + r.s.length + 1, -1);
+  const F = [[/^(Il|Elle) (?!faut|ne faut|est (important|nécessaire|encore temps)|reste)/, () => nom + ' '], [/^L’élève(?= )/, () => nom], [/^(Un (?:[a-zà-ÿ-]+ )*(?:trimestre|semestre)(?: (?!pour\b)[a-zà-ÿ-]+){0,4})(?=\s?[,.:;])/, m => m + ' pour ' + nom],
+    [/^(Les résultats|Le travail|L’ensemble des résultats|L’attitude|Le bilan|L’investissement|La participation)(?= (sont|est|reste|restent|demeure|demeurent|a|ont|manque) )/, m => m + ' ' + de + nom], [/^(?!Il |Elle |Ne |Pour |Avec |En |Dans |Si |Bon |Bonne |Très |Excellent |Belle )[A-ZÀ-Ý](?=[a-zà-ÿ’]+ )/, m => 'Pour ' + nom + ', ' + m.toLowerCase()]];
+  for (const [re, f] of F) for (const r of R) { if (r.main || !re.test(r.s)) continue; const t = r.s.replace(re, f); if (t.length - r.s.length > reste) continue; r.s = t; return; }
+}
 /* o : { accord, prenom, per, periode, limite, longueur 0..4, ton '', 'f', 'e', perso, memoire, hasard }
    gardees : phrases écrites à la main, reprises telles quelles [{ cle, p, s, g, sources, main }] */
 A.composer = function (lignes, o) {
@@ -820,7 +827,7 @@ A.composer = function (lignes, o) {
   /* deux phrases voisines qui commencent pareil, ou trop de redites : on retire au sort celle du dessous */
   for (let k = 0; k < 2; k++) retenues.forEach(r => { if (r.main) return; const autres = retenues.filter(x => x !== r).map(x => x.s), n = redite(r.s, autres); if (n > 2.5) { const c = A.choisir(r.p, opt, autres, o.memoire, h, o.eviter); const reste = lim - autres.reduce((q, s) => q + s.length + 1, 0); if (c && c.s.length <= reste && redite(c.s, autres) < n) Object.assign(r, c); } });
   if (o.memoire && !o.essai) retenues.forEach(r => o.memoire.use(r.g));
-  if (o.prenom) { /* le prénom une fois, puis le pronom */ const i = retenues.findIndex(r => !r.main && /^(Il|Elle) (?!faut|ne faut|est (important|nécessaire|encore temps)|reste)/.test(r.s)); if (i >= 0) retenues[i].s = retenues[i].s.replace(/^(Il|Elle) /, o.prenom + ' '); }
+  if (o.prenom) nommer(retenues, o.prenom, lim);
   return { ...plan, phrases: retenues.map(r => ({ cle: r.p.kind + (r.p.vars.sous ? '.' + r.p.vars.sous : ''), p: r.p, s: r.s, g: r.g, sources: r.p.sources, main: r.main })) };
 };
 

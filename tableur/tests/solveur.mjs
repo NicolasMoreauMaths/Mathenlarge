@@ -11,7 +11,12 @@ export async function resoudre(jusque = 99) {
     const { E, fini, L, ie, manche } = T().etat(); if (L !== L0) return 'mission changée'; if (fini) return ''; if (ie >= jusque) return '';
     const v = document.querySelector('.voile .gros'); if (v) { v.click(); await pause(60); continue; }
     const F = T().F(), avant = ie + '.' + manche;
-    if (E.t === 'formule') { for (const [z, f] of Object.entries(E.en)) { const P = plage(z), p0 = P[0]; if (f && typeof f === 'object') return 'modèle inattendu'; await ecrire(p0, f); if (P.length > 1 && F.cellules()[p0] !== undefined) { const p = lire(p0), q = lire(P[P.length - 1]); if (p.c === q.c || p.l === q.l) await F.remplir(p0, P[P.length - 1]); else { await F.remplir(p0, nom(p.c, q.l)); await F.remplir({ a: p, b: { c: p.c, l: q.l } }, { c: q.c }); } } } }
+    if (E.t === 'formule' && E.glisse) { F.choisir(E.source); const P = plage(Object.keys(E.en)[0]); await F.remplir(E.source, P[P.length - 1]); }
+    else if (E.t === 'remplir') for (const [r, x] of Object.entries(E.en)) await ecrire(r, x);
+    else if (E.t === 'tete') T().tete(E.bon);
+    else if (E.t === 'nom') { document.querySelector('.rep').value = E.r.toLowerCase(); bouton('Vérifier').click(); }
+    else if (E.t === 'clic' && E.confirme) { F.choisir(E.bon[0]); await pause(20); bouton('C\'est elle').click(); }
+    else if (E.t === 'formule') { for (const [z, f] of Object.entries(E.en)) { const P = plage(z), p0 = P[0]; if (f && typeof f === 'object') return 'modèle inattendu'; await ecrire(p0, f); if (P.length > 1 && F.cellules()[p0] !== undefined) { const p = lire(p0), q = lire(P[P.length - 1]); if (p.c === q.c || p.l === q.l) await F.remplir(p0, P[P.length - 1]); else { await F.remplir(p0, nom(p.c, q.l)); await F.remplir({ a: p, b: { c: p.c, l: q.l } }, { c: q.c }); } } } }
     else if (E.t === 'donnee') for (const [r, x] of Object.entries(E.sol)) await ecrire(r, x);
     else if (E.t === 'clic') { for (const r of E.bon) { const td = F.td(r); td.scrollIntoView({ block: 'nearest' }); const b = td.getBoundingClientRect(), o = { bubbles: true, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, pointerType: 'mouse', button: 0 }; td.dispatchEvent(new PointerEvent('pointerdown', o)); td.dispatchEvent(new PointerEvent('pointerup', o)); await pause(30); } }
     else if (E.t === 'nombre') { const c = document.querySelector('.rep'); c.value = String(typeof E.rep === 'function' ? Math.round(E.rep(T().g) * 1e6) / 1e6 : E.rep).replace('.', ','); bouton('Vérifier').click(); }

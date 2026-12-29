@@ -32,7 +32,7 @@
   function mathe(t) { try { return katex.renderToString(t.replace(/°/g, '^\\circ').replace(/([\[\]])-/g, '$1{-}'), { throwOnError: false, strict: false }); } catch (e) { return ech(t); } }
   function rendu(t, perso) {
     if (perso) t = facile(t);
-    return t.split(/(\$[^$]+\$|\[\[.+?\]\])/).map((m, i) => {
+    return t.split(/(\$[^$]+\$|\[\[.+?\]\](?!\]))/).map((m, i) => {
       if (!(i % 2)) return ech(m).replace(/\n/g, '<br>').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (?=\d{3}\b|€|%|cm|m\b|km|L\b|h\b|min|kg|g\b)/g, '$1\u00a0');
       return m[0] === '$' ? mathe(m.slice(1, -1)) : '<code>' + ech(m.slice(2, -2)) + '</code>';
     }).join('').replace(/(<span class="katex">(?:(?!<span class="katex">|<br>).)*?<\/span>)((?:\u00a0?[?!:;»]|[.,)])+)(?=\s|$|<br>)/g, (m, k, f) => k.split('<span').length === k.split('</span').length ? '<span class="lie">' + k + f + '</span>' : m);

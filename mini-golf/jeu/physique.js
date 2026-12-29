@@ -60,3 +60,22 @@ export function longueurVers(T, depart, angle, max = 45) {
   for (const s of r.pas) if (s.type === 'virage') e += s.l; else if (s.type === 'souffle') e -= s.v; else if (s.type === 'roule') { const l = dist(s.de, s.a); if (l > 1e-9) { const d = [(s.a[0] - s.de[0]) / l, (s.a[1] - s.de[1]) / l], v = [T.trou[0] - s.de[0], T.trou[1] - s.de[1]], t = v[0] * d[0] + v[1] * d[1]; if (t > 0 && t <= l + 1e-6 && Math.abs(v[0] * d[1] - v[1] * d[0]) < R_TROU) return e + t * s.k; } e += l * s.k; }
   return null;
 }
+
+const versSegment = (p, a, b) => { const u = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / (u[0] ** 2 + u[1] ** 2))); return dist(p, [a[0] + u[0] * t, a[1] + u[1] * t]); };
+export const place = (T, p) => Math.min(...murs(T).map(m => versSegment(p, ...m)));   // distance au mur le plus proche
+
+/** Le réglage est-il le bon ? Au golf comme en calcul, 4,9 n'est pas 5 : seul l'arrondi au dixième demandé est admis. */
+export const exact = (T, v) => Math.abs(v - T.force) <= (T.virages ? .057 : .0501);
+/**
+ * Le coup joué. Réglage exact : la balle tombe dans le trou. Sinon le trou n'attrape rien : la balle roule de la
+ * longueur réglée, et si elle s'arrête tout près, on la voit au bord, du côté où elle a manqué.
+ */
+export function coup(T, depart, angle, force, bon) {
+  if (bon) { const R = simuler(T, depart, angle, force + .5); return R.fin === 'trou' ? R : simuler(T, depart, angle, force); }
+  const R = simuler({ ...T, trou: [1e6, 1e6] }, depart, angle, force), s = R.pas[R.pas.length - 1];
+  if (R.fin === 'arret' && s?.type === 'roule' && dist(R.p, T.trou) < .55) {
+    const l = dist(s.de, s.a) || 1, u = [(s.a[0] - s.de[0]) / l, (s.a[1] - s.de[1]) / l], e = (R.p[0] - T.trou[0]) * u[0] + (R.p[1] - T.trou[1]) * u[1], k = (e > 0 ? 1 : -1) * (.46 + Math.abs(e) * .2);
+    s.a = R.p = [T.trou[0] + u[0] * k, T.trou[1] + u[1] * k]; R.bord = Math.sign(k);
+  }
+  return R;
+}
