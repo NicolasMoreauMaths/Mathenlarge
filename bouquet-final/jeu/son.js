@@ -1,5 +1,5 @@
 // Musiques et bruitages, placés à gauche ou à droite selon l'endroit du tir, avec le retard de la distance.
-const FX = ['bravo', 'choix', 'clic', 'crepite', 'depart', 'eclat1', 'eclat2', 'eclat3', 'eclat4', 'faux', 'foule', 'juste', 'meche', 'ooh', 'ouvre', 'vague'];
+const FX = ['bravo', 'choix', 'clic', 'crepite', 'depart', 'eclat1', 'eclat2', 'eclat3', 'eclat4', 'faux', 'juste', 'meche', 'ooh', 'ouvre', 'vague'];
 /** bpm et instant du premier temps, mesurés sur les fichiers */
 export const MUSIQUES = { soiree: { v: .5 }, direct: { v: .75, bpm: 140, t0: .251, d: 82.3 }, libre: { v: .62, bpm: 128, t0: .069, d: 68.7 }, final: { v: .85, bpm: 115.5, t0: .193, d: 72 } };
 export class Son {

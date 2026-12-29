@@ -102,6 +102,23 @@
             },
             detail: ['calculware/licences.txt']
         },
+        'bouquet-final': {
+            parties: {
+                'Images': [
+                    ['Bateaux, façades, quai, pont, matières et ciels', 'Poly Haven', '', 'https://polyhaven.com'],
+                    ['Phare', 'Ron Kapaun', '', 'https://opengameart.org/content/3td-harbour-pack'],
+                    ['Personnages', 'MadameBerry', '', 'https://opengameart.org/content/visual-novel-style-characters'],
+                    ['Fumée', 'Kenney', '', 'https://opengameart.org/content/particle-pack-80-sprites'],
+                    PHOSPHOR
+                ],
+                'Musiques et sons': [
+                    ['Starlight City', 'Zane Little Music'], ['Electro Swing', 'G_P'], ['Funky House', 'Of Far Different Nature'], ['The Hope', 'TAD'],
+                    ['Éclats', 'rubberduck'], ['Public', 'Nocturnal_Vanguard et eXpl0it3r'], ['Mer', 'jasinski'], ['Mèche et crépitements', 'themightyglider et AntumDeluge'], ['Boutons', 'Kenney']
+                ],
+                'Coulisses': [['Écritures', 'Limelight et Outfit', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
+            },
+            detail: ['bouquet-final/licences.txt']
+        },
         'plan-b': {
             parties: {
                 'Images': [

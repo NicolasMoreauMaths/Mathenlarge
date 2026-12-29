@@ -134,6 +134,9 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/.tmp',
     # Plan B : le jeu construit (index.html), ses modèles, sons, images, polices et licences.txt,
     # pas ses sources, ses tests ni son atelier.
+    # Bouquet final : pas l'atelier des images ni les tests.
+    'bouquet-final/atelier',
+    'bouquet-final/tests',
     'plan-b/src',
     'plan-b/tests',
     'plan-b/atelier',
@@ -203,6 +206,7 @@ FICHIERS_EXCLUS = {
     'plan-b/tsconfig.json',
     'plan-b/.gitignore',
     'plan-b/LISEZMOI.md',
+    'bouquet-final/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',

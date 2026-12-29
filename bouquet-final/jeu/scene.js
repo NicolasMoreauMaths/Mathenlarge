@@ -31,6 +31,8 @@ void main(){
   vec3 L = uCiel * (.55 + .45 * n.y) + uLune * max(0., dot(n, normalize(vec3(.75, .5, .35))));
   // Les lampes du quai montent le long des façades
   float q = smoothstep(-9., -15., vP.z) * exp(-max(0., vP.y - 1.5) * .17) * uVille; L += vec3(1., .5, .2) * q * .34 * step(-60., vP.z);
+  // Ce qui sert à jouer (bateaux, radeau, pont) est éclairé par un projecteur du quai
+  if (vP.z > -4.) L += vec3(1.5, 1.22, .92) * (.34 + 1.1 * max(0., dot(n, vec3(-.45, .5, .74))));
   for (int i = 0; i < ${LUM}; i++) { vec3 d = uLP[i] - vP; float m = dot(d, d); d *= inversesqrt(m); L += uLC[i] * (.22 + .78 * max(0., dot(n, d))) / (1. + m * .0045); }
   vec3 col = al * L;
   float e = r.b; if (e > .1) { vec2 ce = floor(vec2(vL.x / 3., (vL.y - .75) / 3.)); float id = fract(sin(dot(ce, vec2(12.7, 41.3)) + vOpt.x * 77.) * 4375.85), on = vOpt.z > 1.5 ? 1. : smoothstep(0., .08, uVille * vOpt.z - id); float h = fract(id * 17.3); float v = vOpt.z > 1.5 ? .85 + .15 * sin(uT * 9. + vOpt.x * 20.) : 1.;
@@ -38,6 +40,7 @@ void main(){
   gl_FragColor = vec4(brume(col, vP.z, vP.y), a);
 }`;
 
+export const deLaVille = n => PLANCHES[n][0] === 'ville';
 class Decor {
   constructor(scene, U, tC, tN, max, coupe = 1) {
     const g = this.g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -137,13 +140,13 @@ export class Monde {
     this.ciel = new T.Mesh(plein, new T.ShaderMaterial({ uniforms: this.uCielM, depthTest: false, depthWrite: false,
       vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }',
       fragmentShader: `precision highp float; uniform sampler2D uA, uB; uniform float uMel, uT; uniform vec4 uF; uniform vec2 uO; uniform vec3 uEclair; varying vec2 vQ;
-      void main(){ vec2 w = mix(uF.xy, uF.zw, vQ); vec2 d = (w - uO) / ${D}.; float e = max(d.y, 0.); vec2 u = vec2(.5 + d.x * .86, .1 + e * 1.32);
+      void main(){ vec2 w = mix(uF.xy, uF.zw, vQ); vec2 d = (w - uO) / ${D}.; float e = max(d.y, 0.); vec2 u = vec2(.5 + d.x * .86, .1 + .8 * (1. - exp(-e * 1.62)));
         vec3 a = pow(texture2D(uA, clamp(u, .003, .997)).rgb, vec3(2.6)), b = pow(texture2D(uB, clamp(vec2(u.x, u.y + .1), .003, .997)).rgb, vec3(2.7));
-        a *= vec3(.13, .17, .3) * mix(1.15, .3, smoothstep(0., .42, e)); b *= vec3(.34, .44, .72) * mix(.4, 1., smoothstep(.02, .3, e)); float l = dot(a, vec3(.3)); a = mix(a, vec3(l) * vec3(.5, .8, 1.5), .25);
+        a *= vec3(.13, .17, .3) * mix(1.15, .3, smoothstep(0., .42, e)); b *= vec3(.23, .31, .55) * mix(.4, 1., smoothstep(.02, .3, e)); float l = dot(a, vec3(.3)); a = mix(a, vec3(l) * vec3(.5, .8, 1.5), .25);
         vec3 c = mix(a, b, uMel); c += vec3(.02, .02, .042) * exp(-e * 9.); c += uEclair * (.0016 + .006 * exp(-e * 4.)); gl_FragColor = vec4(c, 1.); }` }));
     this.ciel.frustumCulled = false; this.ciel.renderOrder = -10; scene.add(this.ciel);
     // Côte lointaine
-    this.ville = new Decor(scene, U, X.ville, X['ville-relief'], 260); this.ville.m.renderOrder = -5;
+    this.ville = new Decor(scene, U, X.ville, X['ville-relief'], 300); this.ville.m.renderOrder = -5;
     this.eau(); this.foule = new Decor(scene, U, X.foule, null, 220); this.foule.m.renderOrder = 1;
     this.port = new Decor(scene, U, X.port, X['port-relief'], 40); this.port.m.renderOrder = 2;
     this.lueurs = new Lueurs(scene, U); this.lueurs.m.renderOrder = 3;
@@ -250,7 +253,7 @@ export class Monde {
   image(dt) {
     dt = Math.min(dt, .1); this.t += dt; const U = this.U; U.uT.value = this.t; for (const a of [...this.anims]) if (a(dt, this.t) === false) this.anims.delete(a);
     if (this.but) { const b = this.but; b.t = Math.min(1, b.t + dt / b.duree); const k = b.t < .5 ? 4 * b.t ** 3 : 1 - (-2 * b.t + 2) ** 3 / 2; for (const n of ['X0', 'X1', 'Y0', 'Y1']) this.f[n] = mix(b.d[n], b.a[n], k); if (b.t === 1) this.but = null; }
-    let ec = this.uCielM.uEclair.value.set(0, 0, 0); this.lums.forEach((l, i) => { l.t += dt; const v = this.niv(l); U.uLC.value[i].set(l.c[0] * v, l.c[1] * v, l.c[2] * v); ec.x += l.c[0] * v; ec.y += l.c[1] * v; ec.z += l.c[2] * v; });
+    let ec = this.uCielM.uEclair.value.set(0, 0, 0), som = 0; for (const l of this.lums) som += this.niv(l) * (l.c[0] + l.c[1] + l.c[2]); const frein = 1 / (1 + Math.max(0, som - 14) * .055); this.lums.forEach((l, i) => { l.t += dt; const v = this.niv(l) * frein; U.uLC.value[i].set(l.c[0] * v, l.c[1] * v, l.c[2] * v); ec.x += l.c[0] * v; ec.y += l.c[1] * v; ec.z += l.c[2] * v; });
     this.feux.image(this.t, dt); for (const d of [this.ville, this.port, this.foule, this.lueurs, this.enseignes]) d.ecrire();
     // Caméra vivante : l'œil dérive, le cadre (donc le repère) ne bouge pas, sauf secousse
     this.derive.x += ((this.regard?.x || 0) * 5 - this.derive.x) * Math.min(1, dt * 2); this.derive.y += ((this.regard?.y || 0) * 1.6 - this.derive.y) * Math.min(1, dt * 2);
