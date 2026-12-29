@@ -1,12 +1,13 @@
 /* jeu.js — Guide le robot : l'accueil, l'éditeur de blocs, l'exécution et les messages.
-   La page choisit la classe avec <html data-classe="4e"> ou "3e". */
+   La page choisit la classe avec <html data-classe="5e">, "4e" ou "3e". */
 import { NIVEAUX } from './niveaux.js';
+import { N5 } from './niveaux5.js';
 import { FICHES } from './fiches.js';
 import { lireTerrain, neuf, executer, jouer, copie, visiter, compter, trous, erreurClassique, labyrinthe } from './moteur.js';
 import { h, ico, dessinerProgramme, dessinerBloc, dessinerValeur, estCondition, estInstruction, CONDITIONS, nombre } from './blocs.js';
 
 const ICI = new URL('.', import.meta.url).href;
-const CLASSE = document.documentElement.dataset.classe || '4e', CHAPITRES = NIVEAUX[CLASSE];
+const CLASSE = document.documentElement.dataset.classe || '4e', CHAPITRES = CLASSE === '5e' ? N5 : NIVEAUX[CLASSE];
 const TOUS = CHAPITRES.flatMap((ch, i) => ch.niveaux.map(n => Object.assign(n, { ch, nch: i })));
 const racine = document.getElementById('jeu');
 
@@ -58,7 +59,7 @@ let L = null, P = [], historique = [], curseur = null, choisi = null, caseChoisi
 let terrains = [], tt = 0, reussis = new Set(), course = null, echecs = 0, sale = false, manche = null, points = 0, reponse = null, seq = 1;
 const M = {};
 function batir() {
-  M.titre = h('h1'); M.consigne = h('p', { class: 'consigne' });
+  M.titre = h('h1'); M.consigne = h('p', { class: 'consigne' }); M.calcul = h('ol', { class: 'calcul', 'aria-label': 'Programme de calcul' });
   M.vue = h('div', { class: 'vue' }, M.attente = h('div', { class: 'attente' }, h('span')), M.boites = h('div', { class: 'boites' }), M.onglets = h('div', { class: 'onglets' }), M.bulle = h('div', { class: 'bulle', hidden: true }),
     M.dessus = bouton('Vue de dessus', 'carte', () => { const v = M.dessus.getAttribute('aria-pressed') !== 'true'; M.dessus.setAttribute('aria-pressed', v); scene.vue(v); }, 'outil dessus'));
   M.lance = h('button', { class: 'lance', 'aria-label': 'Lancer le programme', onclick: () => lancer(false) }, ico('lance'), h('span', null, 'Lancer'));
@@ -71,7 +72,7 @@ function batir() {
   M.atelier = h('div', { class: 'atelier' }); M.palette = h('div', { class: 'palette' }); M.lecture = h('div', { class: 'lecture' });
   M.editeur = h('section', { class: 'editeur' }, M.palette, h('div', { class: 'feuille' }, M.outils, M.atelier));
   jeu.append(h('header', { class: 'barre' }, h('button', { class: 'outil', 'aria-label': 'Tous les niveaux', onclick: () => { location.hash = ''; } }, ico('retour')), M.titre, bouton('Indice', 'indice', indice), boutonSon()),
-    h('section', { class: 'gauche' }, M.consigne, M.vue, M.commandes, M.message), M.editeur, M.lecture);
+    h('section', { class: 'gauche' }, M.consigne, M.calcul, M.vue, M.commandes, M.message), M.editeur, M.lecture);
   M.atelier.addEventListener('pointerdown', saisir); M.palette.addEventListener('pointerdown', saisir);
   M.palette.addEventListener('click', e => { if (e.detail === 0) { const b = e.target.closest('[data-type]'); b && toucherPalette(b.dataset.type); } });
   M.atelier.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target._libre) { e.preventDefault(); choisirCase(e.target); } });
@@ -85,7 +86,7 @@ async function ouvrir(n) {
   arreter(); fermerFiche(); fermerChoix(); if (!jeu.firstChild) batir();
   L = n; sv.dernier = n.id; garder(); accueil.hidden = true; jeu.hidden = false; scrollTo(0, 0);
   jeu.dataset.mode = n.mode; const lecture = !!n.manche; jeu.classList.toggle('lit', lecture);
-  M.titre.replaceChildren(h('b', null, TOUS.indexOf(n) + 1), n.titre); M.consigne.textContent = n.texte; M.editeur.hidden = lecture; M.lecture.hidden = !lecture; dire(null); vitesse();
+  M.titre.replaceChildren(h('b', null, TOUS.indexOf(n) + 1), insecable(n.titre)); M.consigne.textContent = insecable(n.texte); calcul(n.calcul); M.editeur.hidden = lecture; M.lecture.hidden = !lecture; dire(null); vitesse();
   curseur = choisi = caseChoisie = null; historique = []; echecs = 0; reussis = new Set(); points = 0; reponse = null; tt = 0; M.dessus.setAttribute('aria-pressed', 'false'); M.bulle.hidden = true;
   M.attente.hidden = !!scene;
   if (!lecture) {
@@ -96,13 +97,16 @@ async function ouvrir(n) {
   M.commandes.hidden = lecture; boites({}); onglets();
   if (n.neuf && !sv.vus[n.neuf]) fiche(n.neuf);
   if (!scene) {
-    attenteScene = attenteScene || import('./scene.js').then(s => s.creerScene(M.vue)).then(s => { scene = s; s.chaque(suivreBulle); });
+    attenteScene = attenteScene || import('./scene.js').then(s => s.creerScene(M.vue, { damier: CLASSE === '5e' })).then(s => { scene = s; s.chaque(suivreBulle); });
     try { await attenteScene; } catch (e) { M.attente.replaceChildren(h('p', null, 'Le plateau en 3D ne s\'affiche pas sur cet appareil. Essaie avec un autre navigateur, ou mets celui-ci à jour.')); throw e; }
     M.attente.hidden = true; if (L !== n) return;
   }
-  scene.vivre(true); scene.vue(false); scene.marge(n.boites || terrains.length > 1 || (terrains[0] && terrains[0].cases.some(l => l.some(k => k && k.n))) ? 46 : 0);
+  scene.vivre(true); const haut = !!(terrains[0] && terrains[0].repere) || n.mode === 'coordonnees'; M.dessus.setAttribute('aria-pressed', haut); scene.vue(haut); // un repère se lit vu de dessus
+  scene.marge(n.boites || terrains.length > 1 || (terrains[0] && terrains[0].cases.some(l => l.some(k => k && k.n))) ? 46 : 0);
   if (lecture) nouvelleManche(); else montrerTerrain(0);
 }
+const insecable = t => t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/(; |« )/g, x => x[0] + '\u00a0');
+const calcul = l => { M.calcul.hidden = !l; if (l) M.calcul.replaceChildren(...l.map(t => h('li', null, t))); };
 const numeroter = p => { visiter(p, b => { b.id = 'b' + seq++; }); return p; };
 function depart() {
   const p = numeroter(copie(L.depart || []));
@@ -121,7 +125,7 @@ let solVu = null; // nombre écrit sous le robot, caché par ses pieds : un comp
 function boites(v, change) {
   const t = L && (L.manche ? manche && manche.m : terrains[tt]), nombres = t && t.cases.some(l => l.some(k => k && k.n)); if (!v) v = boites.v || {}; boites.v = v;
   const p = course && solVu ? solVu : t && t.depart, n = nombres && p ? t.cases[p.r][p.c].n : 0;
-  M.boites.replaceChildren(...(nombres ? [h('div', { class: 'moniteur sol' }, 'au sol', h('b', null, nombre(n)))] : []), ...((L && L.boites) || []).map(n => h('div', { class: 'moniteur' + (n === change ? ' change' : '') }, n, h('b', null, v[n] === undefined ? (L.mode === 'boite' && !course ? '?' : '0') : nombre(v[n])))));
+  M.boites.replaceChildren(...(nombres ? [h('div', { class: 'moniteur sol' }, 'au sol', h('b', null, nombre(n)))] : []), ...((L && L.boites) || []).map(n => h('div', { class: 'moniteur' + (n === change ? ' change' : '') }, n, h('b', null, v[n] === undefined ? (['boite', 'tableau'].includes(L.mode) && !course ? '?' : '0') : nombre(v[n])))));
 }
 function suivreBulle() { if (M.bulle.hidden) return; const [x, y] = scene.tete(), w = M.vue.clientWidth, b = M.bulle.offsetWidth; M.bulle.style.transform = `translate(${Math.max(6, Math.min(w - b - 6, x + 6))}px,${Math.max(6, y - M.bulle.offsetHeight - 8)}px)`; }
 function replacer() { if (!scene) return; scene.replacer(); boites({}); M.bulle.hidden = true; sale = false; illuminer(null); }
@@ -142,7 +146,7 @@ const dom = id => M.atelier.querySelector(`[data-id="${id}"]`), casesDom = () =>
 function neufBloc(t) {
   const b = { t, id: 'b' + seq++ }, v = (L.boites || [])[0];
   if (t === 'rep') Object.assign(b, { n: null, body: [] }); if (t === 'jusqu' || t === 'si') Object.assign(b, { c: null, body: [] }); if (t === 'sinon') Object.assign(b, { c: null, body: [], sinon: [] });
-  if (t === 'met') Object.assign(b, { v, x: 0 }); if (t === 'aj') Object.assign(b, { v, x: 1 }); if (t === 'dire') b.x = null; return b;
+  if (t === 'avn') b.n = null; if (t === 'met') Object.assign(b, { v, x: 0 }); if (t === 'aj') Object.assign(b, { v, x: 1 }); if (t === 'dire') b.x = null; return b;
 }
 const neuveValeur = t => (t in CONDITIONS || t === 'sol' ? { t } : '+-*<>='.includes(t) ? { t, a: null, b: null, ajoute: true } : { t: 'var', v: t });
 function dessinerPalette() {
@@ -342,50 +346,67 @@ async function lancer(pas) {
     if (s.issue !== 'gagne') { reussis.delete(i); onglets(); course = null; etatBoutons(); return rate(s, i); }
     reussis.add(i); onglets(); son('juste'); if (k < terrains.length - 1) { await scene.attendre(Math.max(.35, duree())); if (c.stop) return; }
   }
-  course = null; etatBoutons(); illuminer(null); sale = true;
-  if (L.max && L.mode === 'ecrire' && compter(P) > L.max) { dire(`Le robot y arrive ! Mais ton programme a ${compter(P)} blocs, et il en faut ${L.max} au plus.`, 'non'); return; }
+  course = null; etatBoutons(); illuminer(null); sale = true; scene.montrerDrapeau();
+  if (L.max && L.mode === 'ecrire' && compter(P) > L.max) { dire(`Le robot y arrive ! Mais ton programme a ${compter(P)} blocs, et il en faut ${L.max} au plus.`, 'non'); offrir(); return; }
   gagner();
 }
 function rate(s, i) {
   echecs++; son('faux'); if (s.bloc) illuminer(s.bloc, 'fautif'); if (s.issue !== 'vide') scene.humeur('No');
   const T = { vide: 'Il n\'y a pas de case ici : le robot tombe à l\'eau.', choc: s.bloc && s.bloc.t === 'saut' ? 'Il y a encore une caisse derrière : impossible d\'atterrir.' : 'Une caisse bloque le passage.', rien: 'Il n\'y a pas de caisse à sauter devant le robot.', court: 'Le programme est fini, mais le robot n\'est pas sur le drapeau.', depasse: 'Le robot est passé par le drapeau, mais il ne s\'y est pas arrêté.', boucle: 'Ce programme ne s\'arrête jamais : la boucle tourne sans fin.', fin: 'Le programme est fini.',
-    pieces: `Le robot est au drapeau, mais il manque ${s.reste.size > 1 ? s.reste.size + ' pièces' : 'une pièce'}.`, dit: s.dit === undefined ? 'Le robot est arrivé, mais il n\'a rien dit.' : `Le robot a dit ${nombre(s.dit)}, alors qu'on attendait ${terrains[i].dit}.` };
+    pieces: `Le robot ${terrains[i].retour ? 'est revenu au départ' : 'est au drapeau'}, mais il manque ${s.reste.size > 1 ? s.reste.size + ' pièces' : 'une pièce'}.`, dit: s.dit === undefined ? (terrains[i].arrivee ? 'Le robot est arrivé, mais il n\'a rien dit.' : 'Le programme est fini, mais le robot n\'a rien dit.') : `Le robot a dit ${nombre(s.dit)}, alors qu'on attendait ${terrains[i].dit}.` };
   const l = [(terrains.length > 1 ? `Terrain ${i + 1} : ` + T[s.issue][0].toLowerCase() + T[s.issue].slice(1) : T[s.issue])];
+  const O = terrains[i].repere; if (O && terrains[i].cache && (s.issue === 'court' || s.issue === 'depasse')) { // drapeau caché : on dit où le robot s'est arrêté
+    const x = s.c - O[1], y = O[0] - s.r, X = terrains[i].arrivee.c - O[1], Y = O[0] - terrains[i].arrivee.r; l[0] = `Pas de drapeau ici. Le robot s'est arrêté au point ${point(x, y)}.`; if (x === Y && y === X) l.push('Tu as inversé les deux nombres : le premier est l\'abscisse, sur l\'axe horizontal.'); }
   if (L.mode === 'ecrire' && echecs > 1) { const e = erreurClassique(P, terrains), X = { gauchedroite: 'La gauche et la droite sont celles du robot, pas les tiennes.', compte: 'Tout y est, sauf un nombre : compte les cases à parcourir, sans la case de départ.', remise: 'La boîte repart de zéro à chaque tour : regarde où se trouve « mettre ».' }; if (e) l.push(X[e]); }
   dire(l, 'non');
   if (s.issue === 'vide') setTimeout(() => { if (!course && L && sale) { scene.replacer(); } }, 500);
-  if (L.offre && !sv.offre[L.id]) { sv.offre[L.id] = 1; garder(); setTimeout(() => { if (jeu.hidden) return; dessinerPalette(); dessiner(); fiche('jusqu'); }, 1100); }
+  offrir();
 }
+function offrir() { // un bloc nouveau arrive quand l'élève en a besoin
+  if (L.offre && !sv.offre[L.id]) { sv.offre[L.id] = 1; garder(); setTimeout(() => { if (jeu.hidden) return; dessinerPalette(); dessiner(); fiche(L.offreFiche || 'jusqu'); }, 1100); }
+}
+const point = (x, y) => `(${nombre(x)} ; ${nombre(y)})`;
 const suivant = () => { const n = TOUS[TOUS.indexOf(L) + 1]; return n && ouverts().has(n.id) ? n : null; };
 function boutonsFin(rejouer) {
   const n = suivant(); return [h('button', { class: 'second', onclick: rejouer }, 'Rejouer'), n ? h('button', { class: 'gros', onclick: () => aller(n.id) }, n.ch === L.ch ? 'Niveau suivant' : 'Chapitre suivant', ico('suite')) : h('button', { class: 'gros', onclick: () => { location.hash = ''; } }, 'Tous les niveaux')];
 }
 function gagner() {
-  const n = compter(P), a = sv.fait[L.id]; sv.fait[L.id] = { b: a && a.b ? Math.min(a.b, n) : n }; garder(); son('gagne'); scene.feter();
+  const n = compter(P), a = sv.fait[L.id]; sv.fait[L.id] = { b: a && a.b ? Math.min(a.b, n) : n }; garder(); son('gagne'); scene.montrerDrapeau(); scene.feter();
   const l = ['Réussi !']; if (L.mode === 'ecrire' && L.court) l.push(n <= L.court ? `${n} blocs : on ne connaît pas de programme plus court.` : `${n} blocs. On peut le faire en ${L.court}.`); else if (terrains.length > 1) l.push('Le même programme réussit sur tous les terrains.');
   if (!a && !TOUS.some(x => !sv.fait[x.id])) l.push('Tous les niveaux sont réussis, bravo !'); dire(l, 'oui', boutonsFin(() => { dire(null); replacer(); }));
 }
 
 /* ═════════ Niveaux de lecture ═════════ */
-let pave = null;
+let pave = null, saisie = null, active = 0; // cases à remplir (coordonnées, tableau) et case en cours
 function nouvelleManche() {
-  arreter(); manche = L.manche(); manche.m = lireTerrain(manche.terrain); if (manche.progs) { manche.progs = manche.progs.map(p => numeroter(copie(p))); manche.prog = manche.progs[manche.bon]; } else manche.prog = numeroter(copie(manche.prog)); reponse = L.mode === 'tracer' ? new Set() : null; pave = null; dire(null); M.bulle.hidden = true;
-  scene.monter(manche.m, L.ch.monde, L.id + Math.random()); boites({}); sale = false; dessinerLecture(); if (L.mode === 'choix') revoir();
+  arreter(); manche = L.manche(); manche.m = lireTerrain(manche.terrain); if (manche.progs) { manche.progs = manche.progs.map(p => numeroter(copie(p))); manche.prog = manche.progs[manche.bon]; } else manche.prog = numeroter(copie(manche.prog)); reponse = L.mode === 'tracer' ? new Set() : null; saisie = manche.champs ? manche.champs.map(() => '') : null; active = 0; if (manche.calcul) calcul(manche.calcul); pave = null; dire(null); M.bulle.hidden = true;
+  scene.monter(manche.m, L.ch.monde, L.id + Math.random()); boites({}); sale = false; dessinerLecture(); if (L.mode === 'choix' && !manche.calcul) revoir();
 }
 function dessinerLecture(fini) {
   const mode = L.mode, bilan = h('div', { class: 'bilan', role: 'img', 'aria-label': `${points} bonnes réponses sur ${L.bonnes}` }, Array.from({ length: L.bonnes }, (_, i) => h('i', { class: i < points ? 'plein' : '' })));
-  let corps, pret = reponse !== null && (mode !== 'tracer' || reponse.size);
+  let corps, pret = saisie ? saisie.every(t => /\d/.test(t)) : reponse !== null && (mode !== 'tracer' || reponse.size);
   if (mode === 'choix') corps = h('div', { class: 'quatre' }, manche.progs.map((p, i) => h('button', { class: 'option' + (reponse === i ? ' prise' : '') + (fini ? (i === manche.bon ? ' bonne' : i === reponse ? ' mauvaise' : '') : ''), disabled: !!fini, onclick: () => { reponse = i; son('prend'); dessinerLecture(); } }, dessinerProgramme(p, { fixe: true, petit: true }))));
+  else if (mode === 'tableau' && typeof manche.lignes[0] === 'object') corps = h('div', { class: 'atelier lu suivi' }, h('div', { class: 'chapeau' }, 'quand', ico('lance'), 'est cliqué'), manche.lignes.map((b, i) => h('div', { class: 'ligne' }, dessinerBloc(b, { fixe: true }), champ(i, fini))));
   else corps = h('div', { class: 'atelier lu' }, dessinerProgramme(manche.prog, { fixe: true }));
   let zone = null; pave = null;
+  if (saisie) {
+    const table = mode === 'coordonnees' ? h('div', { class: 'couple' }, '(', champ(0, fini), ';', champ(1, fini), ')') : typeof manche.lignes[0] === 'string' ? h('div', { class: 'tableau' }, manche.lignes.map((t, i) => h('div', null, h('span', null, t), champ(i, fini)))) : null;
+    if (!fini) pave = k => { if (k === 'ok') return avancerSaisie(); son('prend', .6); let t = saisie[active]; t = k === '⌫' ? t.slice(0, -1) : k === '±' ? (t[0] === '-' ? t.slice(1) : '-' + t) : t.replace('-', '').length < 3 ? t + k : t; saisie[active] = t; dessinerLecture(); };
+    zone = h('div', { class: 'zone' }, table, !fini && h('div', { class: 'pave large sans' }, touches().map(k => touche(k, pave))));
+  }
   if (mode === 'boite' && !fini) {
     let txt = reponse === null ? '' : String(reponse); const ecran = h('output', null, txt ? nombre(txt) : ' '), taper = k => { if (k === 'ok') return verifier(); son('prend', .6); if (k === '⌫') txt = txt.slice(0, -1); else if (k === '±') txt = txt[0] === '-' ? txt.slice(1) : '-' + txt; else if (txt.replace('-', '').length < 4) txt += k; ecran.textContent = txt ? nombre(txt) : ' '; reponse = /^-?\d+$/.test(txt) ? parseInt(txt, 10) : null; valide.disabled = reponse === null; };
-    pave = taper; zone = h('div', { class: 'pave large' }, h('span', { class: 'rond c-var' }, manche.v), ecran, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '±', '0', '⌫'].map(k => h('button', { 'aria-label': k === '⌫' ? 'effacer' : k === '±' ? 'changer de signe' : k, onclick: () => taper(k) }, k === '⌫' ? ico('efface') : k)));
+    pave = taper; zone = h('div', { class: 'pave large' }, h('span', { class: 'rond c-var' }, manche.v), ecran, touches().map(k => touche(k, taper)));
   }
-  const valide = h('button', { class: 'gros', disabled: !pret, onclick: verifier }, 'Vérifier');
-  M.lecture.replaceChildren(corps, ...(zone ? [zone] : []), h('div', { class: 'bas' }, bilan, !fini && mode === 'choix' && h('button', { class: 'second', onclick: revoir }, 'Revoir le trajet'), !fini && valide));
-  M.lecture.classList.toggle('fini', !!fini);
+  const encore = saisie && !pret && /\d/.test(saisie[active]), valide = h('button', { class: 'gros', disabled: !pret && !encore, onclick: encore ? avancerSaisie : verifier }, encore ? 'Case suivante' : 'Vérifier');
+  const defile = M.lecture.querySelector('.lu') && M.lecture.querySelector('.lu').scrollTop;
+  M.lecture.replaceChildren(corps, ...(zone ? [zone] : []), h('div', { class: 'bas' }, bilan, !fini && mode === 'choix' && !manche.calcul && h('button', { class: 'second', onclick: revoir }, 'Revoir le trajet'), !fini && valide));
+  M.lecture.classList.toggle('fini', !!fini); if (saisie && M.lecture.querySelector('.lu')) { M.lecture.querySelector('.lu').scrollTop = defile || 0; const e = M.lecture.querySelector('.lu .champ.ici'); e && e.scrollIntoView({ block: 'nearest' }); }
 }
+const touches = () => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '±', '0', '⌫'].filter(k => k !== '±' || L.signe !== false);
+const touche = (k, f) => h('button', { 'aria-label': k === '⌫' ? 'effacer' : k === '±' ? 'changer de signe' : k, onclick: () => f(k) }, k === '⌫' ? ico('efface') : k);
+function champ(i, fini) { const juste = Number(saisie[i]) === manche.champs[i]; return h('button', { class: 'champ' + (fini ? (juste ? ' bon' : ' faux') : i === active ? ' ici' : ''), disabled: !!fini, 'aria-label': L.mode === 'coordonnees' ? (i ? 'ordonnée' : 'abscisse') : 'case ' + (i + 1), onclick: () => { active = i; son('prend', .5); dessinerLecture(); } }, saisie[i] === '' ? '\u00a0' : nombre(saisie[i]), fini && !juste && h('b', null, nombre(manche.champs[i]))); }
+function avancerSaisie() { const n = saisie.length, k = [...Array(n).keys()].map(j => (active + 1 + j) % n).find(j => !/\d/.test(saisie[j])); if (k === undefined) return verifier(); active = k; dessinerLecture(); }
 async function revoir() { arreter(); scene.replacer(); scene.effacerMarques(); const c = course = {}; const s = await derouler(manche.prog.map(sansSurligner), manche.m, c, true); if (s && !c.stop) { course = null; etatBoutons(); } }
 const sansSurligner = b => { const c = copie(b); visiter([c], x => { delete x.id; }); return c; };
 function toucherPlateau(ev) {
@@ -395,15 +416,17 @@ function toucherPlateau(ev) {
   son('prend'); dessinerLecture();
 }
 async function verifier() {
-  if (reponse === null || course) return; const s = jouer(manche.prog, manche.m), fin = s.r + ',' + s.c, mode = L.mode; let bon, txt; const vus = new Set(s.chemin.map(p => p.join())); vus.delete([manche.m.depart.r, manche.m.depart.c].join());
+  if (course || (saisie ? !saisie.every(t => /\d/.test(t)) : reponse === null)) return; const s = jouer(manche.prog, manche.m), fin = s.r + ',' + s.c, mode = L.mode; let bon, txt; const vus = new Set(s.chemin.map(p => p.join())); vus.delete([manche.m.depart.r, manche.m.depart.c].join());
   if (mode === 'prevoir') { bon = reponse === fin; txt = 'Le robot ne s\'arrête pas là. Suis le programme ligne par ligne : à quel moment ton trajet et le sien se séparent-ils ?'; }
   if (mode === 'tracer') { bon = vus.size === reponse.size && [...vus].every(k => reponse.has(k)); const m = [...vus].filter(k => !reponse.has(k)).length, t = [...reponse].filter(k => !vus.has(k)).length; txt = [m && `${m > 1 ? m + ' cases oubliées' : 'une case oubliée'}`, t && `${t > 1 ? t + ' cases en trop' : 'une case en trop'}`].filter(Boolean).join(', '); txt = txt[0] && txt[0].toUpperCase() + txt.slice(1) + '.'; }
   if (mode === 'boite') { bon = reponse === s.boites[manche.v]; txt = `La boîte contient ${nombre(s.boites[manche.v])}, pas ${nombre(reponse)}. Compare chaque ligne avec ton calcul.`; }
-  if (mode === 'choix') { bon = reponse === manche.bon; txt = 'Ce n\'est pas ce programme. Le bon est entouré en vert : compare-le à ta réponse.'; }
+  if (mode === 'coordonnees') { const [x, y] = manche.champs, a = saisie.map(Number); bon = a[0] === x && a[1] === y; txt = a[0] === y && a[1] === x ? `C'est ${point(x, y)} : tu as inversé. On lit l'abscisse en premier, sur l'axe horizontal.` : `Le robot s'arrête au point ${point(x, y)}, pas au point ${point(a[0], a[1])}.`; }
+  if (mode === 'tableau') { const k = manche.champs.findIndex((x, i) => x !== Number(saisie[i])), decale = manche.champs.length > 2 && typeof manche.lignes[0] === 'string' && manche.champs.slice(1).every((x, i) => x === Number(saisie[i])); bon = k < 0; txt = decale ? 'Tu as noté la boîte après l\'ajout. Le robot avance d\'abord : note le nombre au moment du trait.' : `${k === 1 ? 'La première ligne est juste.' : `Les ${k} premières lignes sont justes.`} Refais le calcul de la ligne ${k + 1}.`; if (k === 0 && !decale) txt = 'Commence par la première ligne : quel nombre vient d\'être rangé dans la boîte ?'; }
+  if (mode === 'choix') { bon = reponse === manche.bon; txt = 'Ce n\'est pas ce programme. Le bon est entouré en vert : compare-le à ta réponse.'; if (manche.calcul) txt = 'Ce n\'est pas ce programme. Compare le bon, entouré en vert, ligne par ligne avec le programme de calcul.'; }
   dessinerLecture(true); son(bon ? 'juste' : 'faux'); if (!bon) dire(txt, 'non', h('button', { class: 'gros', onclick: nouvelleManche }, 'Continuer', ico('suite')));
   if (bon) points++; else if (mode === 'choix') points = 0;
   if (mode !== 'choix') { // le robot fait le trajet pour de vrai, programme surligné
-    const c = course = {}, r = await derouler(manche.prog, manche.m, c, mode !== 'boite'); if (!r || c.stop) return; course = null; etatBoutons(); illuminer(null);
+    const c = course = {}, r = await derouler(manche.prog, manche.m, c, mode !== 'boite' && manche.m.w * manche.m.h > 1); if (!r || c.stop) return; course = null; etatBoutons(); illuminer(null);
   }
   if (!bon) { dessinerLecture(true); return; } dessinerLecture(true); await scene.attendre(.3); if (jeu.hidden) return;
   if (points >= L.bonnes) { sv.fait[L.id] = sv.fait[L.id] || {}; garder(); son('gagne'); scene.feter(); dire(['Réussi !'], 'oui', boutonsFin(() => { points = 0; nouvelleManche(); })); }

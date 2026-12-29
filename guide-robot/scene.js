@@ -8,7 +8,7 @@ const ICI = new URL('.', import.meta.url).href;
 const doux = t => t * t * (3 - 2 * t);
 function hasard(txt) { let h = 9; for (const x of String(txt)) h = Math.imul(h ^ x.charCodeAt(0), 387420489); return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
 
-export async function creerScene(boite) {
+export async function creerScene(boite, { damier = false } = {}) {
   const rendu = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   rendu.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
@@ -50,11 +50,12 @@ export async function creerScene(boite) {
     const g = new T.Group(), p = pieces[nom].clone(true); g.add(p); g.position.set(c, o.y || 0, r); if (o.tour) g.rotation.y = o.tour; if (o.e) g.scale.setScalar(o.e);
     g.traverse(x => { if (x.isMesh) { x.castShadow = o.ombre !== false; x.receiveShadow = true; } }); plateau.add(g); return g;
   }
-  function serie(nom, places) { // beaucoup de fois la même pièce, en un seul dessin
+  function serie(nom, places, damier) { // beaucoup de fois la même pièce, en un seul dessin
     if (!places.length) return;
     pieces[nom].traverse(x => {
       if (!x.isMesh) return; const i = new T.InstancedMesh(x.geometry, x.material, places.length), a = new T.Matrix4();
       places.forEach(([r, c, y], k) => i.setMatrixAt(k, a.makeTranslation(c, y, r).multiply(x.matrixWorld)));
+      if (damier) places.forEach(([r, c], k) => i.setColorAt(k, new T.Color((r + c) % 2 ? 0xffffff : 0xb9b4c4))); // une case sur deux plus foncée, pour compter
       i.castShadow = i.receiveShadow = true; i.frustumCulled = false; plateau.add(i);
     });
   }
@@ -83,11 +84,23 @@ export async function creerScene(boite) {
         const q = new T.Mesh(new T.PlaneGeometry(.94, .94).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); q.userData.jeter = true; q.position.set(c, .03, r); q.renderOrder = 2; plateau.add(q);
       }
     }
-    serie(sol, S); serie('block-snow-low', N);
+    serie(sol, S, damier && froid);
+    serie('block-snow-low', N);
     m.pieces.forEach(p => { const [r, c] = p.split(',').map(Number); items[p] = poserPiece('coin-gold', r, c, { e: 1.25, y: .08 }); });
-    if (m.arrivee) { const { r, c } = m.arrivee, derriere = r && m.cases[r - 1][c], n = derriere && derriere.n; items.drapeau = poserPiece('flag', r - (n ? .05 : .3), c - (n ? .44 : .3), { e: n ? .95 : 1.15 }); } // sans cacher un nombre
+    if (m.arrivee) { const { r, c } = m.arrivee, derriere = r && m.cases[r - 1][c], n = derriere && derriere.n, depart = r === m.depart.r && c === m.depart.c; items.drapeau = poserPiece('flag', r + (depart ? .25 : n ? -.05 : -.3), c - (n || depart ? .44 : .3), { e: n ? .95 : 1.15 }); } // sans cacher un nombre
+    if (m.cache && items.drapeau) items.drapeau.visible = false;
+    if (m.repere) graduer(m.repere);
     decorer(froid, hasard(graine || 'x'));
     replacer(); cadrer();
+  }
+  /* repère : les deux axes et leurs graduations, au bord du plateau */
+  function graduer([r0, c0]) {
+    const encre = new T.MeshBasicMaterial({ color: 0x1d2140, toneMapped: false }), plat = (w, h, x, z, mat, y, jeter) => { const q = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mat); q.position.set(x, y, z); q.renderOrder = 1; q.userData.jeter = jeter; plateau.add(q); return q; };
+    const fleche = (x, z, a) => { const s = new T.Shape(); s.moveTo(-.17, 0); s.lineTo(.17, 0); s.lineTo(0, .34); const q = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), encre); q.rotation.y = a; q.position.set(x, .022, z); plateau.add(q); };
+    plat(m.w + .5, .07, m.w / 2 - .25, r0, encre, .02); plat(.07, m.h + .5, c0, m.h / 2 - .75, encre, .021); fleche(m.w - .1, r0, -Math.PI / 2); fleche(c0, -.9, 0);
+    const ecrire = (txt, x, z, coul) => { const t = texture(128, 128, k => { k.font = '800 92px "Baloo 2",sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.lineWidth = 18; k.lineJoin = 'round'; k.strokeStyle = '#1d2140'; k.strokeText(txt, 64, 70); k.fillStyle = coul; k.fillText(txt, 64, 70); }); plat(.66, .66, x, z, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), .03, true); };
+    for (let c = 0; c < m.w; c++) ecrire(String(c - c0).replace('-', '−'), c, m.h - .18, '#ffffff'); for (let r = 0; r < m.h; r++) ecrire(String(r0 - r).replace('-', '−'), -.86, r, '#ffffff');
+    ecrire('x', m.w + .32, r0, '#ffd34d'); ecrire('y', c0 + (c0 ? .42 : .45), -1.02, '#ffd34d');
   }
   function decorer(froid, h) {
     const arbres = froid ? ['tree-pine-snow', 'tree-snow', 'tree-pine-snow-small'] : ['tree', 'tree-pine', 'tree-pine-small'], bas = froid ? ['rocks', 'stones', 'rocks'] : ['flowers', 'mushrooms', 'rocks', 'flowers-tall', 'grass'];
@@ -109,7 +122,7 @@ export async function creerScene(boite) {
     if (!m) return;
     const seul = m.w * m.h === 1, a = (dessus ? 89.5 : m.w > 9 && L < H * 1.2 ? 60 : seul ? 24 : 50) * Math.PI / 180, dir = new T.Vector3(0, Math.sin(a), Math.cos(a)), cx = (m.w - 1) / 2, cz = (m.h - 1) / 2;
     cam.aspect = L / H; cam.updateProjectionMatrix();
-    const coins = []; [[-.6, -.6], [m.w - .4, -.6], [-.6, m.h - .4], [m.w - .4, m.h - .4]].forEach(([x, z]) => { coins.push(new T.Vector3(x, 0, z)); coins.push(new T.Vector3(x, dessus ? 0 : z < 0 ? .95 : 0, z)); });
+    const g = m.repere ? 1 : 0, coins = []; [[-.6 - .7 * g, -.6 - .8 * g], [m.w - .4 + g, -.6 - .8 * g], [-.6 - .7 * g, m.h - .4 + .6 * g], [m.w - .4 + g, m.h - .4 + .6 * g]].forEach(([x, z]) => { coins.push(new T.Vector3(x, 0, z)); coins.push(new T.Vector3(x, dessus ? 0 : z < 0 && !g ? .95 : 0, z)); });
     const mh = Math.min(.42, 2 * haut / H), essai = new T.PerspectiveCamera(cam.fov, cam.aspect, .1, 300); let d = seul ? 5.2 : 4, vise = new T.Vector3(cx, seul ? .3 : 0, cz);
     for (; d < 90; d += .35) { // recule jusqu'à ce que tout tienne sous les étiquettes du haut
       for (let k = 0; k < 6; k++) {
@@ -194,7 +207,7 @@ export async function creerScene(boite) {
   }
   function ecran(r, c, y = 0) { const p = new T.Vector3(c, y, r).project(cam); return [(p.x + 1) / 2 * L, (1 - p.y) / 2 * H]; }
   return {
-    monter, replacer, arreter, avancer, tourner, rater, humeur, feter, attendre, marquer, effacerMarques, viser, ecran, etat,
+    monter, replacer, arreter, avancer, tourner, rater, humeur, feter, montrerDrapeau: () => { if (items.drapeau) items.drapeau.visible = true; }, attendre, marquer, effacerMarques, viser, ecran, etat,
     tete: () => ecran(robot.position.z, robot.position.x, robot.position.y + 1.12), chaque: f => suiveurs.push(f),
     vue: d => { dessus = d; cadrer('doux'); }, marge: h => { haut = h; cadrer('doux'); }, vivre: v => { vivant = v; if (v) tailler(); }, toile: rendu.domElement,
     photo: () => { dessiner(0); return rendu.domElement.toDataURL('image/webp', .9); }, _: { scene, cam, T, robot, pieces, rendu, dessiner, eau }

@@ -9,9 +9,9 @@ export const h = (balise, props, ...enfants) => {
 };
 export const ico = n => h('i', { class: 'ico', html: ICONES[n] });
 
-export const COULEUR = { av: 'mvt', ga: 'mvt', dr: 'mvt', saut: 'mvt', rep: 'ctl', jusqu: 'ctl', si: 'ctl', sinon: 'ctl', met: 'var', aj: 'var', dire: 'app', sol: 'cap', '+': 'ope', '-': 'ope', '*': 'ope', '<': 'ope', '>': 'ope', '=': 'ope', non: 'ope' };
+export const COULEUR = { av: 'mvt', avn: 'mvt', ga: 'mvt', dr: 'mvt', saut: 'mvt', rep: 'ctl', jusqu: 'ctl', si: 'ctl', sinon: 'ctl', met: 'var', aj: 'var', dire: 'app', sol: 'cap', '+': 'ope', '-': 'ope', '*': 'ope', '<': 'ope', '>': 'ope', '=': 'ope', non: 'ope' };
 export const CONDITIONS = { devant: 'case devant ?', gauche: 'case à gauche ?', droite: 'case à droite ?', arrivee: 'sur le drapeau ?', neige: 'sur la neige ?', caisse: 'caisse devant ?', piece: 'pièce ramassée ?' };
-export const INSTRUCTIONS = ['av', 'saut', 'ga', 'dr', 'rep', 'jusqu', 'si', 'sinon', 'met', 'aj', 'dire'];
+export const INSTRUCTIONS = ['av', 'avn', 'saut', 'ga', 'dr', 'rep', 'jusqu', 'si', 'sinon', 'met', 'aj', 'dire'];
 export const estCondition = x => !!x && typeof x === 'object' && (x.t in CONDITIONS || x.t === '<' || x.t === '>' || x.t === '=' || x.t === 'non');
 export const estInstruction = t => INSTRUCTIONS.includes(t);
 const SIGNES = { '+': '+', '-': '−', '*': '×', '<': '<', '>': '>', '=': '=' };
@@ -38,6 +38,7 @@ function entete(b, o) {
   const V = () => h('span', { class: 'rond c-boite' }, b.v);
   switch (b.t) {
     case 'av': return ['avancer d\'une case'];
+    case 'avn': return ['avancer de', dessinerCase(b, 'n', o), 'cases'];
     case 'saut': return ['sauter la caisse'];
     case 'ga': return ['tourner', ico('gauche'), 'à gauche'];
     case 'dr': return ['tourner', ico('droite'), 'à droite'];

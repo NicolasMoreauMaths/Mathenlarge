@@ -1,5 +1,6 @@
 /* node guide-robot/tests/verifier.mjs — chaque niveau est-il faisable, avec les blocs et les limites donnés ? */
 import { NIVEAUX } from '../niveaux.js';
+import { N5 } from '../niveaux5.js';
 import { jouer, lireTerrain, compter, visiter, trous, labyrinthe, erreurClassique } from '../moteur.js';
 import SOL from './solutions.mjs';
 let ko = 0, n = 0; const err = (id, m) => { ko++; console.log('✗', id, m); };
@@ -27,7 +28,7 @@ function* gestes(p, blocs) {
   for (let i = 0; i < L.length; i++) for (const k of ['n', 'x']) for (let v = -3; v <= 10; v++) { const q = copie(p); let z = 0, fait = false; visiter(q, b => { if (z++ === i && typeof b[k] === 'number' && b[k] !== v) { b[k] = v; fait = true; } }); if (fait) yield q; }
 }
 const reussit = (p, T) => T.every(t => jouer(p, t).issue === 'gagne');
-for (const [cl, chs] of Object.entries(NIVEAUX)) for (const ch of chs) for (const l of ch.niveaux) {
+for (const [cl, chs] of Object.entries({ '5e': N5, ...NIVEAUX })) for (const ch of chs) for (const l of ch.niveaux) {
   n++; if (ids.has(l.id)) err(l.id, 'identifiant en double'); ids.add(l.id);
   if (l.manche) {
     for (let i = 0; i < 150; i++) {
@@ -35,7 +36,9 @@ for (const [cl, chs] of Object.entries(NIVEAUX)) for (const ch of chs) for (cons
       if (trous(x.prog)) err(l.id, 'case vide dans une manche');
       if (l.mode === 'boite') { if (s.issue !== 'fin' || !Number.isInteger(s.boites[x.v])) err(l.id, 'boîte ' + J(s.boites)); }
       else if (!['fin', 'gagne'].includes(s.issue)) err(l.id, s.issue);
-      if (l.mode === 'choix') { const fins = x.progs.map(p => J(jouer(p, m).chemin) + jouer(p, m).d); if (x.progs.length !== 4) err(l.id, 'pas 4 programmes'); if (fins.filter(f => f === fins[x.bon]).length > 1) err(l.id, 'deux bonnes réponses'); }
+      if (x.champs && (x.champs.length < 2 || !x.champs.every(Number.isInteger))) err(l.id, 'cases ' + J(x.champs));
+      if (x.calcul && x.progs) { const f = p => [2, 3, 7, 11].map(k => jouer(p, { g: ['v'], n: [[0, 0, k]] }).dit).join(), F = x.progs.map(f); if (F.filter(y => y === F[x.bon]).length > 1) err(l.id, 'deux bonnes réponses'); const t = x.calcul.slice(1, 3).reduce((v, s) => { const k = +s.match(/\d+/)[0]; return s.startsWith('Mul') ? v * k : v + k; }, 11); if (t !== +F[x.bon].split(',')[3]) err(l.id, 'le programme ne fait pas le calcul'); }
+      else if (l.mode === 'choix') { const fins = x.progs.map(p => J(jouer(p, m).chemin) + jouer(p, m).d); if (x.progs.length !== 4) err(l.id, 'pas 4 programmes'); if (fins.filter(f => f === fins[x.bon]).length > 1) err(l.id, 'deux bonnes réponses'); }
     }
     continue;
   }

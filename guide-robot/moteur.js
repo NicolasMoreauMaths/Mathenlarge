@@ -1,10 +1,11 @@
 /* moteur.js — Guide le robot : lit un terrain et exécute un programme, sans rien afficher.
    (le même fichier sert au jeu et aux vérifications de tests/verifier.mjs)
 
-   Terrain { g:[lignes], n:[[ligne, colonne, nombre]…], dit: nombre à annoncer (facultatif) }
+   Terrain { g:[lignes], n:[[ligne, colonne, nombre]…], dit: nombre à annoncer (facultatif),
+             retour: le drapeau est au départ, repere:[ligne, colonne de l'origine], cache: drapeau invisible }
      # vide   . case   * pièce   G arrivée   n case enneigée   N neige + pièce   x caisse   ^ > v < départ
    Bloc { t, … }
-     av | ga | dr | saut
+     av | ga | dr | saut            avn { n:valeur }   avancer de n cases
      rep  { n:valeur, body }            jusqu { c:condition, body }
      si   { c, body }                   sinon { c, body, sinon }
      met  { v:boîte, x:valeur }         aj    { v, x }            dire { x }
@@ -32,7 +33,8 @@ export function lireTerrain(t) {
     cases.push(L);
   }
   (t.n || []).forEach(([r, c, n]) => { cases[r][c].n = n; });
-  return { h, w, cases, depart, arrivee, pieces, dit: t.dit, g: t.g };
+  if (t.retour) arrivee = { r: depart.r, c: depart.c };
+  return { h, w, cases, depart, arrivee, pieces, dit: t.dit, g: t.g, repere: t.repere, cache: !!t.cache };
 }
 export const caseEn = (m, r, c) => (r >= 0 && r < m.h && c >= 0 && c < m.w ? m.cases[r][c] : null);
 
@@ -70,16 +72,18 @@ function* suite(L, m, s) {
   for (const b of L) {
     if (s.fini) return;
     if (++s.pas > MAX) { s.fini = true; s.issue = 'boucle'; s.bloc = b; return; }
-    if (b.t === 'av' || b.t === 'saut') {
-      const n = b.t === 'av' ? 1 : 2, [dr, dc] = DIRS[s.d], k = caseEn(m, s.r + dr, s.c + dc), cible = caseEn(m, s.r + dr * n, s.c + dc * n);
+    if (b.t === 'av' || b.t === 'saut' || b.t === 'avn') for (let fois = b.t === 'avn' ? Math.round(valeur(b.n, m, s)) : 1; fois > 0; fois--) {
+      if (++s.pas > MAX) { s.fini = true; s.issue = 'boucle'; s.bloc = b; return; }
+      const n = b.t === 'saut' ? 2 : 1, [dr, dc] = DIRS[s.d], k = caseEn(m, s.r + dr, s.c + dc), cible = caseEn(m, s.r + dr * n, s.c + dc * n);
       let rate = null;
-      if (b.t === 'av') rate = !k ? 'vide' : k.caisse ? 'choc' : null;
+      if (b.t !== 'saut') rate = !k ? 'vide' : k.caisse ? 'choc' : null;
       else rate = !k || !k.caisse ? 'rien' : !cible ? 'vide' : cible.caisse ? 'choc' : null;
       if (rate) { s.fini = true; s.issue = rate; s.bloc = b; yield { k: 'rate', b, rate, r: s.r + dr * n, c: s.c + dc * n }; return; }
       s.r += dr * n; s.c += dc * n; s.chemin.push([s.r, s.c]);
       s.piece = s.reste.delete(s.r + ',' + s.c);
-      yield { k: b.t, b, piece: s.piece };
-    } else if (b.t === 'ga' || b.t === 'dr') { s.d = (s.d + (b.t === 'dr' ? 1 : 3)) % 4; yield { k: 'tourne', b, sens: b.t === 'dr' ? 1 : -1 }; }
+      yield { k: b.t === 'saut' ? 'saut' : 'av', b, piece: s.piece };
+    }
+    else if (b.t === 'ga' || b.t === 'dr') { s.d = (s.d + (b.t === 'dr' ? 1 : 3)) % 4; yield { k: 'tourne', b, sens: b.t === 'dr' ? 1 : -1 }; }
     else if (b.t === 'rep') {
       const n = Math.round(valeur(b.n, m, s));
       for (let i = 0; i < n; i++) {
@@ -113,7 +117,7 @@ export function* executer(prog, m, s) {
   yield* suite(prog, m, s);
   if (s.fini) return;
   s.fini = true;
-  s.issue = !m.arrivee ? 'fin' : !surArrivee(m, s) ? (m.arrivee && s.chemin.some(p => p[0] === m.arrivee.r && p[1] === m.arrivee.c) ? 'depasse' : 'court')
+  s.issue = !m.arrivee ? (s.reste.size ? 'pieces' : m.dit === undefined ? (m.pieces.length ? 'gagne' : 'fin') : s.dit === m.dit ? 'gagne' : 'dit') : !surArrivee(m, s) ? (m.arrivee && s.chemin.some(p => p[0] === m.arrivee.r && p[1] === m.arrivee.c) ? 'depasse' : 'court')
     : s.reste.size ? 'pieces' : m.dit !== undefined && s.dit !== m.dit ? 'dit' : 'gagne';
 }
 export function jouer(prog, terrain) {
@@ -140,7 +144,7 @@ export function erreurClassique(prog, terrains) {
   visiter(p, b => { if (b.t === 'ga') { b.t = 'dr'; ga++; } else if (b.t === 'dr') { b.t = 'ga'; ga++; } });
   if (ga && gagne(p)) return 'gauchedroite';
   let un = false; const q = copie(prog);
-  visiter(q, b => { if (un || b.t !== 'rep' || typeof b.n !== 'number') return; [1, -1].forEach(d => { if (un) return; b.n += d; if (gagne(q)) un = true; b.n -= d; }); });
+  visiter(q, b => { if (un || (b.t !== 'rep' && b.t !== 'avn') || typeof b.n !== 'number') return; [1, -1].forEach(d => { if (un) return; b.n += d; if (gagne(q)) un = true; b.n -= d; }); });
   if (un) return 'compte';
   let ini = false;
   visiter(prog, b => { if (b.t !== 'rep' && b.t !== 'jusqu') return; b.body.forEach((x, i) => { if (ini || x.t !== 'met') return; const c = copie(prog); let fait = false; visiter(c, (y, L, j) => { if (!fait && y.id === b.id) { fait = true; const [m] = y.body.splice(i, 1); L.splice(j, 0, m); } }); if (gagne(c)) ini = true; }); });

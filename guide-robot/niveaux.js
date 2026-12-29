@@ -30,8 +30,8 @@ export const c = t => ({ t });
 const arr = c('arrivee'), neige = c('neige'), devant = c('devant');
 
 /* ── Tirages ── */
-const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const un = L => L[ri(0, L.length - 1)];
+export const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+export const un = L => L[ri(0, L.length - 1)];
 const melange = L => { for (let i = L.length - 1; i > 0; i--) { const j = ri(0, i); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 
 /* Un plateau plein où le programme se déroule sans sortir. */
@@ -47,11 +47,11 @@ export function plateau(prog, { w = 7, h = 6, neige: nb = 0, sens = '^>v<', veut
   }
   return null;
 }
-const tour = () => un([G, D]);
+export const tour = () => un([G, D]);
 /* tire un programme jusqu'à trouver un plateau qui lui convient */
-const manche = (fabrique, options) => () => { for (;;) { const p = fabrique(), t = plateau(p, options); if (t) return { terrain: t, prog: p }; } };
+export const manche = (fabrique, options) => () => { for (;;) { const p = fabrique(), t = plateau(p, options); if (t) return { terrain: t, prog: p }; } };
 /* « Quel programme ? » : le bon et trois autres, qui donnent tous un trajet différent */
-const choix = (fabrique, options) => () => {
+export const choix = (fabrique, options) => () => {
   for (;;) {
     const [bon, ...autres] = fabrique(), t = plateau(bon, options); if (!t) continue;
     // un trajet faux doit se voir : autres cases ou autre direction à la fin, et sans tomber du plateau
@@ -63,7 +63,7 @@ const choix = (fabrique, options) => () => {
     return { terrain: t, prog: bon, progs, bon: progs.indexOf(bon) };
   }
 };
-const inv = t => (t === G ? D : G);
+export const inv = t => (t === G ? D : G);
 const plat = { g: ['v'] };
 const boite = f => () => { const x = f(); return Object.assign({ terrain: plat }, x); };
 
