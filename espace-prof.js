@@ -129,7 +129,7 @@
   const pageDe = v => Object.keys(CADRES).find(k => CADRES[k] === v), sure = u => /^(?:(dm|temoignages|mission-cv|passeport|etiquettes|tests|annee|appreciations)-prof|cartes-reponses)\.html(\?[\w=&%.-]*)?$/.test(u);
   function poserCadre(v, url, ancre = '') {
     const c = cadres[v], entier = url + ancre; if (c && c.url === entier) return;
-    if (!c) { const f = document.createElement('iframe'); f.title = v === 'devoirs' ? 'Devoirs maison' : v === 'temoignages' ? 'Témoignages' : v === 'etiquettes' ? 'Étiquettes de révision' : v === 'cartes' ? 'Cartes-réponses' : v === 'appreciations' ? 'Mes appréciations' : v === 'annee' ? 'Ma progression' : v === 'fabrique' ? 'Créer un test' : v === 'cv' ? 'CV et lettre' : 'Copies reçues par mail'; f.src = entier; $('#cadres').append(f); cadres[v] = { f, url: entier }; return; }
+    if (!c) { const f = document.createElement('iframe'); f.title = v === 'devoirs' ? 'Devoirs maison' : v === 'temoignages' ? 'Témoignages' : v === 'etiquettes' ? 'Étiquettes de révision' : v === 'cartes' ? 'Cartes-réponses' : v === 'appreciations' ? 'Appréciation générale' : v === 'annee' ? 'Ma progression' : v === 'fabrique' ? 'Créer un test' : v === 'cv' ? 'CV et lettre' : 'Copies reçues par mail'; f.src = entier; $('#cadres').append(f); cadres[v] = { f, url: entier }; return; }
     c.url = entier; const q = new URLSearchParams(url.split('?')[1] || ''), w = c.f.contentWindow;
     if (v === 'devoirs' && !ancre && w.__prof && w.__prof.devoir() === q.get('dm') && q.get('eleve')) return w.__prof.ouvrirEleve(q.get('eleve'));
     w.location.replace(entier);
