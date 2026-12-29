@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="reprise-serie.js"></script>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!--affichage-stable-->
+<style>html.polices-attendues body>*{visibility:hidden!important}</style>
+<script>(function(h,d){h.classList.add('polices-attendues');function voir(){h.classList.remove('polices-attendues')}setTimeout(voir,2000);
+d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){d.fonts?d.fonts.ready.then(voir,voir):voir()})})})(document.documentElement,document)</script>
+<link rel="preload" as="font" type="font/woff2" href="polices/google/fichiers/marcellus-wEO_EBrOk8hQLDvIAF81VvoK.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="polices/google/fichiers/mulish-1Ptvg83HX_SGhgqk3wot.woff2" crossorigin>
+<!--/affichage-stable-->
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<title>Exerciseur : Probabilités conditionnelles et indépendance — 1re spécialité | Mathenlarge</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- seo-auto:start -->
+<meta name="description" content="Probabilités totales, faux positifs, indépendance et épreuves répétées : exerciseur interactif de maths en 1re spécialité sur Mathenlarge.">
+<link rel="canonical" href="https://mathenlarge.fr/1erespe_ch6_exerciseur1.html">
+<meta property="og:title" content="Exerciseur : Probabilités conditionnelles et indépendance — 1re spécialité | Mathenlarge">
+<meta property="og:description" content="Probabilités totales, faux positifs, indépendance et épreuves répétées : exerciseur interactif de maths en 1re spécialité sur Mathenlarge.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/1erespe_ch6_exerciseur1.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-auto:end -->
+<link href="polices/google/marcellus_mulish-6ab6d12c.css" rel="stylesheet">
+<style>
+:root{
+  --fontD:'Marcellus',Georgia,serif; --fontB:'Mulish',system-ui,sans-serif;
+  --bg:#eef5ee; --bg2:#f7fbf7; --ink:#1b2b22; --ink2:#4d6356; --card:#ffffff; --inbg:#ffffff; --line:#cbdccf; --acc:#23704a; --acc2:#174f34; --accInk:#fff; --stone:#bcd5c4; --stone2:#6f967e; --water:#b45309; --ok:#2e7d4f; --okbg:#e3f1e6; --ko:#b8432f; --kobg:#f9e6e1; --warn:#c98d10; --gl:#dce9df; --ax:#2a4033; --tk:#4d6356;--bar:color-mix(in srgb,#eef5ee 88%,transparent);--shadow:0 10px 28px rgba(20,30,60,.12),0 2px 5px rgba(20,30,60,.08);--r:14px;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1713; --bg2:#16211b; --ink:#e4f1e8; --ink2:#a3baab; --card:#19261f; --inbg:#213129; --line:#33493d; --acc:#6fcf9a; --acc2:#a4e6c1; --accInk:#06281a; --stone:#365143; --stone2:#5f8a73; --water:#f0a45c; --ok:#5cc084; --okbg:#1a2f22; --ko:#ee7e66; --kobg:#3b201a; --warn:#e5b244; --gl:#283b31; --ax:#dbeee2; --tk:#a3baab;--bar:color-mix(in srgb,#0f1713 88%,transparent);--shadow:0 10px 28px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fontB);color:var(--ink);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;line-height:1.45;transition:background-color .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+sub,sup{font-size:.68em;line-height:0}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left)) 9px max(12px,env(safe-area-inset-right));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;transition:transform .15s;white-space:nowrap}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:var(--fontD);font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){header.topbar{gap:5px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}header.topbar .pill.icon{width:38px;height:38px}header.topbar .pill.home{height:38px;padding:0 10px}header.topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.1}header.topbar .ttl small{font-size:.6rem;letter-spacing:.02em}}
+.topbar .ttl small{display:block;font-family:var(--fontB);font-weight:600;font-size:.7rem;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:18px 14px 70px}
+/* ---------- jeu ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.segs{flex:1;display:flex;gap:4px}
+.seg{flex:1;height:9px;border-radius:5px;background:var(--line);transition:background .3s}
+.seg.cur{background:var(--acc);opacity:.55}
+.seg.ok{background:var(--ok)}.seg.okAfter{background:var(--warn)}.seg.fail,.seg.seen{background:var(--ko)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 16px 18px;position:relative}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px;font-weight:800;font-family:var(--fontD)}
+.qhead #qmode{font-family:var(--fontB);font-weight:600;font-size:.82rem;opacity:.75}
+.prompt{font-size:1.06rem;margin:6px 0 12px}
+.big{font-size:1.35rem;font-weight:700;text-align:center;margin:10px 0;line-height:1.7}
+.note{font-size:.86rem;color:var(--ink2);margin:6px 0}
+.ctx{background:var(--bg2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:.98rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:10px 0}
+.lab{font-weight:700}
+.in{width:90px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--inbg);color:var(--ink);font-size:1.08rem;font-weight:700;text-align:center;padding:0 6px;transition:border-color .2s,background .2s}
+.in.w{width:130px}.in.s{width:66px}
+.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg)}
+.in:disabled{opacity:1;color:var(--ink)}
+.chs{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0}
+.ch{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--inbg);font-weight:700;font-size:1rem;transition:transform .12s,border-color .2s,background .2s;color:var(--ink)}
+.ch:hover{transform:translateY(-1px)}
+.ch.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--inbg))}
+.ch.ok{border-color:var(--ok);background:var(--okbg)}
+.ch.ko{border-color:var(--ko);background:var(--kobg)}
+.chs.locked .ch{cursor:default;transform:none}
+.step{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.step.done{border-style:solid;opacity:.8}
+.step .tag{font-size:.84rem;font-weight:800;letter-spacing:.02em;color:var(--acc2);margin-bottom:6px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn{min-height:46px;padding:0 20px;border-radius:14px;font-weight:800;font-size:1rem;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.go{background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 var(--acc2)}
+.btn.next{background:var(--ok);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 70%,#000)}
+.btn.ghost{border:2px solid var(--line);background:var(--card)}
+#fb{margin-top:12px}
+#fb:empty{display:none}
+.fbx{border-radius:14px;padding:11px 14px;font-size:.98rem;border:1.5px solid transparent;animation:pop .25s ease}
+.fbx.ok{background:var(--okbg);border-color:var(--ok)}
+.fbx.ko{background:var(--kobg);border-color:var(--ko)}
+.fbx.step,.fbx.info{background:var(--bg2);border-color:var(--line)}
+.fbx.corr{background:var(--bg2);border-color:var(--acc)}
+.fbx b.t{display:block;margin-bottom:3px}
+.corrbox{margin-top:6px;line-height:1.7}
+.corrbox .cl{display:block}
+@keyframes pop{from{transform:scale(.97);opacity:.3}to{transform:none;opacity:1}}
+.card.win{animation:win .5s ease}
+@keyframes win{0%{transform:none}35%{transform:scale(1.015)}100%{transform:none}}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.fr .in{margin:2px 0}
+/* tableaux */
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;margin:0 auto;font-weight:600}
+table.t th,table.t td{border:1.5px solid var(--line);padding:7px 10px;text-align:center;min-width:44px}
+table.t th{background:var(--bg2)}
+table.t td.tot{font-weight:800;color:var(--acc2)}
+/* graphiques */
+.plotw{display:flex;justify-content:center;margin:8px 0}
+svg.plot{max-width:100%;height:auto;display:block;touch-action:manipulation}
+svg.plot .gl{stroke:var(--gl);stroke-width:1}
+svg.plot .ax{stroke:var(--ax);stroke-width:2}
+svg.plot .tk{fill:var(--tk);font-size:12px;font-family:var(--fontB)}
+svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;font-family:Georgia,serif}
+/* modal */
+#modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#modal .sheet{background:var(--card);color:var(--ink);border-radius:var(--r);max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:18px 18px 20px;box-shadow:var(--shadow);border:1.5px solid var(--line)}
+#modal h2{font-family:var(--fontD);margin-bottom:8px}
+#modal h3{font-family:var(--fontD);font-size:1.02rem;margin:14px 0 4px;color:var(--acc2)}
+#modal p,#modal li{font-size:.95rem;margin:4px 0}
+#modal ul{padding-left:20px}
+#modal .close{float:right}
+@media (min-width:700px){#modal{align-items:center}}
+/* bilan */
+.endcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 18px;text-align:center}
+.stars{font-size:2.4rem;letter-spacing:.15em;margin:4px 0 6px}
+.stars span{display:inline-block;filter:grayscale(1);opacity:.35}
+.stars span.on{filter:none;opacity:1;animation:star .5s ease both}
+.stars span.on:nth-child(2){animation-delay:.15s}.stars span.on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.endcard h2{font-family:var(--fontD);font-size:1.5rem;margin:4px 0}
+.endcard .score{font-size:2.1rem;font-weight:900;font-family:var(--fontD);color:var(--acc2)}
+.recap{list-style:none;text-align:left;max-width:520px;margin:14px auto 0;display:grid;gap:6px}
+.recap li{background:var(--bg2);border-radius:10px;padding:7px 10px;font-size:.9rem;display:flex;gap:8px}
+.recap li .k{font-weight:800;white-space:nowrap}
+.endbtns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media (max-width:480px){
+ main{padding:12px 10px 60px}
+ .card{padding:13px 11px 15px}
+ .pill .t{display:none}
+ .pill{padding:0 11px}
+ .big{font-size:1.18rem}
+ .in{width:78px}.in.w{width:112px}
+ .btn{padding:0 15px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:480px){table.t th,table.t td{padding:7px 5px}table.t .in{width:62px;min-width:0;padding-left:4px;padding-right:4px}}
+/* calculatrice */
+#calcZone{margin:12px 0 4px}
+.calc-tg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 .9rem var(--fontB);cursor:pointer}
+.calc-tg:hover{border-color:var(--acc)}
+.calc{margin-top:10px;max-width:340px;background:var(--bg2);border:1.5px solid var(--line);border-radius:calc(var(--r) * .8 + 4px);padding:10px;box-shadow:var(--shadow)}
+.calc-scr{background:var(--inbg);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right;min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;overflow-x:auto}
+.calc-ex{font-size:.82rem;color:var(--ink2);min-height:1.1em}
+.calc-v{font-size:1.45rem;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-v .cfr,.calc-ex .cfr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.78em;line-height:1.1;margin:0 2px;text-align:center}
+.calc-v .cfr>span:first-child,.calc-ex .cfr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px;min-width:.9em}
+.calc-v .cfr>span{min-height:1em}
+.calc-v sup.cpw{font-size:.62em}
+.cc{display:inline-block;width:2px;height:1em;background:var(--acc);vertical-align:text-bottom;margin-left:1px;animation:ccb 1s steps(1) infinite}
+@keyframes ccb{50%{opacity:0}}
+.calc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.ck{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 1.08rem var(--fontB);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ck:active{transform:scale(.96)}
+.ck.op{background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc2)}
+.ck.fn{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--acc2)}
+.ck.cl{color:var(--ko)}
+.ck.ar{font-size:1rem;color:var(--ink2)}
+.ck.eq{grid-column:span 5;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:1.2rem}
+.calc-help{font-size:.76rem;color:var(--ink2);margin:8px 2px 0;line-height:1.35}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ .calc:not([hidden]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0;max-width:none;max-height:60vh;overflow:auto;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:stretch}
+ .calc-x{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .85rem var(--fontB);cursor:pointer;white-space:nowrap}
+ .calc-scr{min-height:46px;padding:4px 8px;min-width:0}
+ .calc-v{font-size:1.3rem}
+ .calc-keys{grid-column:1/-1;gap:5px;margin-top:0}
+ .ck{min-height:40px;font-size:1rem}
+ .calc-help{grid-column:1/-1;margin:2px 2px 0}
+}
+@media (prefers-reduced-motion:reduce){.cc{animation:none}}
+.cbadge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc2);white-space:nowrap;vertical-align:middle}
+
+body{background-image:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--water) 16%,transparent),transparent 50%)}
+.topbar .ttl{font-size:1.1rem;letter-spacing:.02em}
+.place{text-align:center;padding:8px 6px 0}
+.place .kick{font-weight:800;color:var(--acc2);letter-spacing:.18em;text-transform:uppercase;font-size:.74rem}
+.place h1{font-family:var(--fontD);font-weight:400;font-size:clamp(2rem,6.5vw,3rem);line-height:1.05;margin:6px 0}
+.place p{color:var(--ink2);max-width:560px;margin:0 auto}
+.place svg{display:block;width:100%;max-width:560px;height:auto;margin:6px auto 0}
+.jet{fill:none;stroke:var(--water);stroke-width:4;stroke-linecap:round;stroke-dasharray:8 7;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-30}}
+.basins{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:6px}
+.basin{position:relative;text-align:left;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px 999px 18px 18px/90px 90px 18px 18px;padding:66px 18px 16px;box-shadow:var(--shadow);overflow:hidden;transition:transform .2s,border-color .2s}
+.basin:hover{transform:translateY(-3px);border-color:var(--acc)}
+.basin svg{position:absolute;left:0;right:0;top:4px;width:100%;height:64px}
+.basin .nm{font-family:var(--fontD);font-size:1.22rem;display:block}
+.basin .ds{color:var(--ink2);font-size:.88rem;display:block;margin-top:2px}
+.basin .rk{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:800;color:var(--acc2);background:color-mix(in srgb,var(--water) 18%,transparent);border-radius:99px;padding:2px 10px}
+.basin::after{content:'';position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(90deg,var(--stone) 0 26px,var(--stone2) 26px 28px)}
+.qhead #qnum{font-family:var(--fontD);font-size:1.15rem;color:var(--acc2)}
+.poly{font-size:1.35rem;font-weight:700;text-align:center;margin:6px 0 10px;font-family:var(--fontB)}
+svg.plot .pb{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-linecap:round}
+svg.plot .pbw{fill:none;stroke:var(--water);stroke-width:3;stroke-dasharray:7 6;opacity:.9}
+svg.plot .pt{fill:var(--acc2)}
+svg.plot .S{fill:var(--warn);stroke:var(--ink);stroke-width:1.5}
+svg.plot .axe{stroke:var(--ko);stroke-width:2;stroke-dasharray:6 5}
+svg.plot .lb{fill:var(--ink);font-weight:800;font-size:12.5px}
+svg.plot .vas{fill:var(--stone);opacity:.55}
+table.tv td,table.tv th{min-width:46px}
+table.tv td.q{background:color-mix(in srgb,var(--warn) 28%,transparent);outline:2.5px solid var(--warn);outline-offset:-3px;font-weight:800}
+table.tv td.sg{font-weight:800;font-size:1.1rem}
+.vt{display:inline-grid;grid-template-columns:auto auto auto;gap:0 8px;align-items:center;font-size:.95rem}
+.vt .ar{font-size:1.4rem;line-height:1}
+.vt .lo{align-self:end}.vt .hi{align-self:start}
+/* Contraste : mêmes teintes, assez foncées pour le texte */
+
+:root[data-theme="dark"]{--acc2-texte:var(--acc2);}
+
+.safe{position:relative;display:grid;grid-template-columns:74px 1fr;gap:14px;align-items:center;text-align:left;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+.safe:hover{transform:translateY(-3px);border-color:var(--acc)}
+.safe svg{width:74px;height:74px;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.safe:hover svg{transform:scale(1.07)}
+.safe .nm{font-family:var(--fontD);font-size:1.2rem;display:block;line-height:1.2}
+.safe .ds{color:var(--ink2);font-size:.88rem;display:block;margin-top:3px}
+.safe .rk{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:800;color:var(--acc2-texte);background:color-mix(in srgb,var(--water) 20%,transparent);border-radius:99px;padding:2px 10px}
+.place svg.porte{max-width:230px;margin:12px auto 4px}
+.sgb{width:56px;height:52px;border-radius:12px;border:2px dashed var(--acc);background:var(--inbg);color:var(--ink);font-weight:800;font-size:1.5rem;line-height:1}
+.sgb.set{border-style:solid}
+.sgb.ok{border-color:var(--ok);background:var(--okbg)}.sgb.ko{border-color:var(--ko);background:var(--kobg)}
+.tcx{border-collapse:separate;border-spacing:0;margin:8px auto;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.tcx th,.tcx td{padding:9px 12px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tcx tr>:last-child{border-right:0;background:var(--bg2);font-weight:800}.tcx tr:last-child>*{border-bottom:0;background:var(--bg2);font-weight:800}
+.tcx tr:first-child th,.tcx th:first-child{background:color-mix(in srgb,var(--acc) 13%,var(--card));font-size:.93rem;line-height:1.2}.tcx th:first-child{text-align:left}
+.tcx .in{width:74px;margin:0}.tcx b{color:var(--ok)}
+.fri{display:inline-flex;flex-direction:column;align-items:center;gap:7px}.fri i{width:96px;height:3px;border-radius:2px;background:var(--ink)}.fri .in{width:96px;margin:0}
+.non{text-decoration:overline}.phr{font-size:1.12rem;font-weight:700;line-height:1.45;text-align:center;margin:10px auto;max-width:36em}
+.chs.long{display:grid;grid-template-columns:1fr}.chs.long .ch{text-align:left;font-size:.98rem;line-height:1.35}
+.lig .lab{flex:1 1 150px;font-size:.97rem;text-align:left}.row .in#a,.row .in#b,.row .in#c{width:60px}.lig{flex-wrap:nowrap!important;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;max-width:440px;margin:8px auto}
+.plotw svg{width:min(430px,100%);height:auto}.br{stroke:var(--stone2);stroke-width:2.2;fill:none}.br.on{stroke:var(--water);stroke-width:5;stroke-linecap:round}.rac{fill:var(--stone2)}
+.tn{font-size:18px;font-weight:800;fill:var(--ink)}.tf{fill:var(--card)}.tq{fill:var(--card);stroke:var(--water);stroke-width:2;stroke-dasharray:4 3}.tv{font-size:16px;font-weight:700;fill:var(--acc)}.tl{font-size:17px;font-weight:800;font-style:italic;fill:var(--water)}
+@media (max-width:480px){.tcx th,.tcx td{padding:8px 5px;font-size:.92rem}.tcx tr:first-child th,.tcx th:first-child{font-size:.8rem}.tcx .in{width:58px;padding-left:2px;padding-right:2px}}
+.chs.int .ch{font-family:Georgia,'Times New Roman',serif;font-size:1.08rem;min-width:min(100%,250px)}
+@media (max-width:480px){.sgb{width:38px;height:46px}table.t.ser th,table.t.ser td{padding:6px 2px;min-width:24px}table.t.ser th{font-size:.84rem;padding:6px 5px}.safe{grid-template-columns:60px 1fr}.safe svg{width:60px;height:60px}}
+.br.on{stroke-width:4}.sac{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:250px;margin:4px auto 12px;padding:12px;border:2.5px solid var(--stone2);border-top-width:0;border-radius:6px 6px 40px 40px}.sac i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px rgba(0,0,0,.25)}.sac .ro{background:#c8372d}.sac .bl{background:#2f6fd0}.lig .in{width:110px!important;margin:0}.lig .lab{flex:1 1 auto}
+.place svg.tb{max-width:300px;width:100%;margin:8px auto 2px;display:block}
+</style>
+<link rel="stylesheet" href="coup-de-pouce.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à l'accueil de l'exerciseur">↩</button>
+  <div class="ttl">Le toboggan à billes<small>1re spé · Probabilités</small></div>
+  <button class="pill icon" id="coursBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+<section id="home">
+<div class="place">
+  <div class="kick">Chapitre 6 · 1re spécialité</div>
+  <h1>Le toboggan à billes</h1>
+  <p>Une bille descend dans des tuyaux. À chaque croisement, le hasard choisit. Où va-t-elle arriver ? Et si elle est arrivée là, d'où venait-elle ?</p>
+<svg class="tb" viewBox="0 0 300 150" aria-hidden="true"><g fill="none" stroke="var(--stone)" stroke-width="20" stroke-linecap="round"><path id="a" d="M150 12V34C150 56 80 46 80 74M150 34C150 56 220 46 220 74M80 74C80 98 44 92 44 124M80 74C80 98 116 92 116 124M220 74C220 98 184 92 184 124M220 74C220 98 256 92 256 124"/></g><path d="M150 12V34C150 56 80 46 80 74C80 98 116 92 116 124M150 34C150 56 220 46 220 74C220 98 184 92 184 124" fill="none" stroke="var(--water)" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/><g fill="#c8372d"><circle cx="150" cy="16" r="8"/><circle cx="116" cy="126" r="8"/></g><circle cx="184" cy="126" r="8" fill="#2f6fd0"/><path d="M20 142H280" stroke="var(--stone2)" stroke-width="4" stroke-linecap="round"/></svg></div>
+<div class="basins" id="modeList"></div>
+</section>
+<section id="play" class="hidden">
+  <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div></div>
+  <article class="card" id="card">
+    <div class="qhead"><span id="qnum"></span><span id="qmode"></span></div>
+    <div id="work"></div>
+    <div id="fb" aria-live="polite"></div>
+    <div id="calcZone" class="hidden"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost hidden" id="corrBtn">Voir la correction</button>
+      <button type="button" class="btn go" id="goBtn">Valider ✓</button>
+      <button type="button" class="btn next hidden" id="nextBtn">Suivant →</button>
+    </div>
+  </article>
+</section>
+<section id="end" class="hidden">
+  <div class="endcard">
+    <div class="stars" id="stars"></div>
+    <h2 id="endTitle"></h2>
+    <div class="score" id="endScore"></div>
+    <p id="endMsg"></p>
+    <ul class="recap" id="recap"></ul>
+    <div class="endbtns">
+      <button type="button" class="btn ghost" id="homeBtn2">↩ Accueil</button>
+      <button type="button" class="btn go" id="againBtn">Rejouer</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Rappel de cours">
+  <div class="sheet">
+    <button type="button" class="pill icon close" aria-label="Fermer">✕</button>
+<h2>📖 Le carnet du plombier</h2>
+<h3>Probabilité conditionnelle</h3>
+<p><i>P</i><sub><i>A</i></sub>(<i>B</i>) = <span class="fr"><span><i>P</i>(<i>A</i> ∩ <i>B</i>)</span><span><i>P</i>(<i>A</i>)</span></span>. Ce que l'on sait est en indice.</p>
+<h3>Probabilités totales</h3>
+<p><i>P</i>(<i>B</i>) = <i>P</i>(<i>A</i> ∩ <i>B</i>) + <i>P</i>(<span class="non"><i>A</i></span> ∩ <i>B</i>). On multiplie sur un chemin, on ajoute les chemins.</p>
+<h3>Indépendance</h3>
+<p><i>P</i>(<i>A</i> ∩ <i>B</i>) = <i>P</i>(<i>A</i>) × <i>P</i>(<i>B</i>), ou <i>P</i><sub><i>A</i></sub>(<i>B</i>) = <i>P</i>(<i>B</i>). Ce n'est pas la même chose que « incompatibles ».</p>
+<h3>Épreuves répétées</h3>
+<p>Probabilité d'un chemin × nombre de chemins. « Au moins un » : 1 moins la probabilité de « aucun ».</p>
+  </div>
+</div>
+<script>
+const CONFIG = {"file": "1erespe_ch6_exerciseur1", "qWord": "Bille", "unit": "billes", "okWords": ["La bille arrive au but !", "Bon tuyau !", "Trajet parfait !", "Droit dans le mille !"], "koWords": ["La bille s'est perdue…", "Mauvais tuyau…"], "retryWord": "La bille est coincée. Regarde de plus près :", "corrTitle": "Le plan des tuyaux", "endTitles": ["Fuites partout", "Apprenti plombier", "Bon plombier !", "Maître des tuyaux !"], "star": "⭐", "nextLabel": "Bille suivante →", "endLabel": "Bilan du toboggan →"};
+CONFIG.home = (modes, best) => {
+    const IC = ["<path d=\"M50 84V52M50 52L24 22M50 52L76 22\"/><path d=\"M24 22l1 13M24 22l12 3M76 22l-1 13M76 22l-12 3\"/>", "<path d=\"M20 20C20 50 48 46 50 74M80 20C80 50 52 46 50 74M50 74v10\"/><circle cx=\"20\" cy=\"18\" r=\"5\" fill=\"currentColor\"/><circle cx=\"80\" cy=\"18\" r=\"5\" fill=\"currentColor\"/>", "<path d=\"M50 82V22M50 22L32 42M50 22L68 42\"/><path d=\"M18 82H82\"/>", "<path d=\"M16 40H84M16 62H84\"/><circle cx=\"38\" cy=\"40\" r=\"7\" fill=\"currentColor\"/><circle cx=\"64\" cy=\"62\" r=\"7\" fill=\"currentColor\"/>", "<path d=\"M26 38C18 52 20 82 50 82S82 52 74 38ZM26 38h48M38 24h24\"/><circle cx=\"42\" cy=\"62\" r=\"7\" fill=\"currentColor\"/><circle cx=\"60\" cy=\"62\" r=\"7\"/>", "<path d=\"M16 50L38 30L60 18M38 30L60 42M16 50L38 70L60 58M38 70L60 82\"/><g fill=\"currentColor\"><circle cx=\"16\" cy=\"50\" r=\"4\"/><circle cx=\"38\" cy=\"30\" r=\"4\"/><circle cx=\"38\" cy=\"70\" r=\"4\"/></g><path d=\"M72 18h12M72 42h12M72 58h12M72 82h12\"/>"];
+    $('#modeList').innerHTML = modes.map((m, k) => `<button type="button" class="safe" data-mode="${m.id}"><svg viewBox="0 0 100 100" aria-hidden="true" style="color:var(--acc)"><circle cx="50" cy="50" r="48" fill="color-mix(in srgb,var(--acc) 12%,var(--card))"/><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(.76)">${IC[k]}</g></svg><span><span class="nm">${m.title}</span><span class="ds">${m.sub}</span><span class="rk">${best[m.id] != null ? 'record ' + best[m.id] + '/' + m.n : m.n + ' ' + CONFIG.unit}</span></span></button>`).join('');
+};
+/* ================= Moteur commun (Mathenlarge) ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function paintTheme() { const d = document.documentElement.getAttribute('data-theme') === 'dark'; $('#themeBtn').textContent = d ? '☀️' : '🌙'; }
+$('#themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t); store('mathenlarge-theme', t); paintTheme();
+  if (typeof onThemeChange === 'function') onThemeChange();
+});
+paintTheme();
+
+/* ---------- outils numériques ---------- */
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndNZ = (a, b) => { let v = 0; while (v === 0) v = rnd(a, b); return v; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const R = (x, d = 9) => { const p = Math.pow(10, d); return Math.round(x * p) / p; };
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function fmt(x) { return fmtd(x, 6); }
+function fmtd(x, d) {
+  d = (typeof d === 'number' && d >= 1) ? d : 6;
+  x = R(x, d); if (Object.is(x, -0)) x = 0;
+  let s = Math.abs(x).toFixed(d).replace(/0+$/, '').replace(/\.$/, '');
+  let [ip, dp] = s.split('.');
+  if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return (x < 0 ? '−' : '') + ip + (dp ? ',' + dp : '');
+}
+const P = x => (x < 0 ? '(' + fmt(x) + ')' : fmt(x));            // nombre négatif entre parenthèses
+function parseNum(str, pct) {
+  if (str == null) return null;
+  let s = String(str).trim().replace(/[\s\u202f\u00a0]/g, '').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/÷/g, '/');
+  if (!s) return null;
+  let isPct = false;
+  if (pct && s.endsWith('%')) { isPct = true; s = s.slice(0, -1); }
+  s = s.replace(/^\((.*)\)$/, '$1');
+  let v;
+  const m = s.match(/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/);
+  if (m) { const dd = parseFloat(m[2]); if (dd === 0) return null; v = parseFloat(m[1]) / dd; }
+  else if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
+  else return null;
+  return isPct ? v / 100 : v;
+}
+const near = (a, b, eps) => a !== null && a !== undefined && Math.abs(a - b) <= (eps || 1e-9) + 1e-12;
+const F = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const I = (id, ph, cls) => `<input class="in ${cls || ''}" id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph == null ? '?' : ph}" aria-label="${ph || 'réponse'}">`;
+const val = (id, pct) => { const e = document.getElementById(id); return e ? parseNum(e.value, pct) : null; };
+const raw = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+function mk(id, ok) { const e = document.getElementById(id); if (e) { e.classList.remove('ok', 'ko'); e.classList.add(ok ? 'ok' : 'ko'); } return ok; }
+function lockIn(root) { (root || $('#work')).querySelectorAll('input').forEach(i => i.disabled = true); }
+/* Groupes de choix : CH('g', [{v, h}]) */
+const CH = (g, opts, cls) => `<div class="chs ${cls || ''}" data-g="${g}">` + opts.map(o => `<button type="button" class="ch" data-v="${o.v}">${o.h}</button>`).join('') + `</div>`;
+function chosen(g) { const b = document.querySelector(`.chs[data-g="${g}"] .ch.sel`); return b ? b.dataset.v : null; }
+function markCh(g, good, picked) {
+  const box = document.querySelector(`.chs[data-g="${g}"]`); if (!box) return;
+  box.classList.add('locked');
+  box.querySelectorAll('.ch').forEach(b => { b.classList.remove('ok', 'ko'); if (b.dataset.v === String(good)) b.classList.add('ok'); else if (b.dataset.v === String(picked)) b.classList.add('ko'); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ch'); if (!b) return;
+  const box = b.closest('.chs'); if (!box || box.classList.contains('locked') || S.closed) return;
+  box.querySelectorAll('.ch').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  if (typeof box.onpick === 'function') box.onpick(b.dataset.v);
+});
+function onPick(g, fn) { const box = document.querySelector(`.chs[data-g="${g}"]`); if (box) box.onpick = fn; }
+/* Étapes : addStep(tag, html) ajoute un bloc ; doneStep() fige le précédent */
+function addStep(tag, html) {
+  const w = $('#work'); const prev = w.querySelector('.step:not(.done)');
+  if (prev) { prev.classList.add('done'); lockIn(prev); prev.querySelectorAll('.chs').forEach(c => c.classList.add('locked')); }
+  const d = document.createElement('div'); d.className = 'step'; d.innerHTML = `<div class="tag">${tag}</div>${html}`;
+  w.appendChild(d); return d;
+}
+const stepCount = () => $('#work').querySelectorAll('.step').length;
+/* ---------- repère SVG ---------- */
+function Plot(o) {
+  const L = o.padL ?? 40, Rr = o.padR ?? 14, T = o.padT ?? 14, B = o.padB ?? 30;
+  const p = Object.assign({}, o);
+  p.px = x => L + (x - o.xmin) / (o.xmax - o.xmin) * (o.W - L - Rr);
+  p.py = y => T + (o.ymax - y) / (o.ymax - o.ymin) * (o.H - T - B);
+  p.L = L; p.R = o.W - Rr; p.T = T; p.B = o.H - B;
+  p.grid = () => {
+    let s = '';
+    const gx = o.gx || 1, gy = o.gy || 1;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + gx)) s += `<line class="gl" x1="${p.px(x)}" y1="${p.T}" x2="${p.px(x)}" y2="${p.B}"/>`;
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + gy)) s += `<line class="gl" x1="${p.L}" y1="${p.py(y)}" x2="${p.R}" y2="${p.py(y)}"/>`;
+    const ay = (o.zero && o.ymin <= 0 && o.ymax >= 0) ? p.py(0) : p.B;
+    const ax = (o.zero && o.xmin <= 0 && o.xmax >= 0) ? p.px(0) : p.L;
+    s += `<line class="ax" x1="${p.L}" y1="${ay}" x2="${p.R + 6}" y2="${ay}"/><path class="ax" d="M${p.R + 6} ${ay} l-7 -4 m7 4 l-7 4" fill="none"/>`;
+    s += `<line class="ax" x1="${ax}" y1="${p.B}" x2="${ax}" y2="${p.T - 6}"/><path class="ax" d="M${ax} ${p.T - 6} l-4 7 m4 -7 l4 7" fill="none"/>`;
+    const tx = o.tx || gx, ty = o.ty || gy;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + tx)) { if (o.zero && x === 0 && o.ymin < 0) continue; s += `<text class="tk" x="${p.px(x)}" y="${ay + 16}" text-anchor="middle">${fmt(x)}</text>`; }
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + ty)) { if (o.zero && y === 0 && o.xmin < 0) continue; s += `<text class="tk" x="${ax - 6}" y="${p.py(y) + 4}" text-anchor="end">${fmt(y)}</text>`; }
+    if (o.zero && o.xmin < 0 && o.ymin < 0) s += `<text class="tk" x="${ax - 6}" y="${ay + 15}" text-anchor="end">0</text>`;
+    if (o.xl) s += `<text class="axl" x="${p.R + 2}" y="${ay - 7}" text-anchor="end">${o.xl}</text>`;
+    if (o.yl) s += `<text class="axl" x="${ax + 7}" y="${p.T + 4}">${o.yl}</text>`;
+    return s;
+  };
+  p.open = (cls, id) => `<svg class="plot ${cls || ''}" ${id ? `id="${id}"` : ''} viewBox="0 0 ${o.W} ${o.H}" width="${o.W}" height="${o.H}" role="img" aria-label="graphique">`;
+  return p;
+}
+/* ---------- déroulement ---------- */
+const S = { mode: null, qs: [], i: 0, res: [], errs: 0, closed: false };
+const BEST_KEY = 'mel-ex-' + CONFIG.file;
+function bests() { try { return JSON.parse(load(BEST_KEY) || '{}'); } catch (e) { return {}; } }
+function show(id) { ['home', 'play', 'end'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); $('#backBtn').classList.toggle('hidden', id === 'home'); }
+function buildHome() { MODES.forEach(m => { if (m.calc && !m._cb) { m.sub += ' <span class="cbadge">🔢 calculatrice</span>'; m._cb = 1; } }); CONFIG.home(MODES, bests()); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) start(t.dataset.mode); });
+function start(id) {
+  const m = MODES.find(x => x.id === id); if (!m) return;
+  S.mode = m; S.i = 0; S.res = [];
+  S.qs = m.genAll ? m.genAll(m.n) : Array.from({ length: m.n }, (_, k) => m.gen(k));
+  show('play'); renderQ();
+}
+function segs() {
+  $('#segs').innerHTML = S.qs.map((_, k) => `<span class="seg ${S.res[k] ? S.res[k].kind : (k === S.i ? 'cur' : '')}"></span>`).join('');
+}
+function renderQ() {
+  S.errs = 0; S.closed = false;
+  const q = S.qs[S.i];
+  $('#qnum').textContent = `${CONFIG.qWord} ${S.i + 1} / ${S.qs.length}`;
+  $('#qmode').textContent = S.mode.title;
+  segs();
+  $('#work').innerHTML = ''; $('#fb').innerHTML = '';
+  $('#goBtn').classList.remove('hidden'); $('#nextBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden');
+  S.mode.render(q, $('#work'));
+  focusFirst();
+}
+function focusFirst() {
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  const i = $('#work').querySelector('input:not(:disabled)'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 30);
+}
+function fb(kind, html) {
+  const title = { ok: '', ko: '', step: '', info: '', corr: CONFIG.corrTitle || 'Correction' }[kind];
+  $('#fb').innerHTML = `<div class="fbx ${kind}">${title ? `<b class="t">${title}</b>` : ''}${html}</div>`;
+  requestAnimationFrame(fbReveal);
+}
+/* si le retour apparaît sous l'écran (téléphone), on le fait remonter en douceur avec les boutons */
+function fbReveal() {
+  const f = $('#fb'); if (!f || !f.firstChild) return;
+  const r = f.getBoundingClientRect(), a = document.querySelector('#card .actions'), ar = a ? a.getBoundingClientRect() : null;
+  const top = (document.querySelector('.topbar') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom + 8;
+  const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+  const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+  if (bottom <= vb) return;
+  const d = Math.min(bottom - vb, r.top - top);
+  if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function closeQ(kind) {
+  S.closed = true;
+  const q = S.qs[S.i];
+  S.res[S.i] = { kind, label: q._label || '', mode: S.mode.title };
+  lockIn(); $$('#work .chs').forEach(c => c.classList.add('locked'));
+  $('#goBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden'); $('#nextBtn').classList.remove('hidden');
+  $('#nextBtn').textContent = S.i + 1 < S.qs.length ? (CONFIG.nextLabel || 'Suivant →') : (CONFIG.endLabel || 'Voir le bilan →');
+  segs();
+  if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(() => $('#nextBtn').focus({ preventScroll: true }), 30);
+}
+function validate() {
+  if (S.closed) return;
+  const q = S.qs[S.i];
+  const r = S.mode.check(q, $('#work'));
+  if (!r) return;
+  if (r.s === 'wait') { fb('info', r.msg); return; }
+  if (r.s === 'step') { fb('step', '✓ ' + r.msg); if (typeof r.after === 'function') r.after(); focusFirst(); return; }
+  if (r.s === 'ok') {
+    closeQ(S.errs ? 'okAfter' : 'ok');
+    fb('ok', `<b class="t">${pick(CONFIG.okWords)}</b>${r.msg || ''}`);
+    if (typeof r.after === 'function') r.after();
+    if (!REDUCE) { const c = $('#card'); c.classList.remove('win'); void c.offsetWidth; c.classList.add('win'); }
+    return;
+  }
+  if (r.s === 'fail') { closeQ('fail'); fb('ko', `<b class="t">${pick(CONFIG.koWords)}</b>${r.msg || ''}`); if (typeof r.after === 'function') r.after(); return; }
+  S.errs++;
+  fb('ko', `<b class="t">${CONFIG.retryWord || 'Pas encore…'}</b>${r.msg || ''}`);
+  if (S.mode.corr) $('#corrBtn').classList.remove('hidden');
+  focusFirst();
+}
+$('#goBtn').addEventListener('click', validate);
+$('#corrBtn').addEventListener('click', () => {
+  if (S.closed) return; const q = S.qs[S.i];
+  closeQ('seen'); fb('corr', `<div class="corrbox">${S.mode.corr(q)}</div><div class="note">Pas de point pour cette question.</div>`);
+});
+$('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
+$('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
+  if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
+  e.preventDefault();
+  if (!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else validate();
+});
+function endScreen() {
+  const n = S.qs.length;
+  const pts = S.res.filter(r => r.kind === 'ok' || r.kind === 'okAfter').length;
+  const first = S.res.filter(r => r.kind === 'ok').length;
+  const pct = pts / n;
+  const st = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
+  $('#stars').innerHTML = [0, 1, 2].map(k => `<span class="${k < st ? 'on' : ''}">${CONFIG.star || '⭐'}</span>`).join('');
+  $('#endTitle').textContent = CONFIG.endTitles[st];
+  $('#endScore').textContent = `${pts} / ${n}`;
+  $('#endMsg').innerHTML = `${S.mode.title} · ${first} réussie${first > 1 ? 's' : ''} du premier coup.`;
+  const bad = S.res.map((r, k) => ({ r, k })).filter(o => o.r.kind !== 'ok');
+  const word = { okAfter: 'réussie après erreur', fail: 'ratée', seen: 'correction vue' };
+  $('#recap').innerHTML = bad.length ? bad.map(o => `<li><span class="k">${CONFIG.qWord} ${o.k + 1}</span><span>${word[o.r.kind]}${o.r.label ? ' — ' + o.r.label : ''}</span></li>`).join('') : `<li><span class="k">✓</span><span>${CONFIG.perfect || 'Tout juste du premier coup !'}</span></li>`;
+  const b = bests(); if (!(b[S.mode.id] >= pts)) { b[S.mode.id] = pts; store(BEST_KEY, JSON.stringify(b)); }
+  show('end');
+}
+$('#againBtn').addEventListener('click', () => start(S.mode.id));
+$('#homeBtn2').addEventListener('click', () => { buildHome(); show('home'); });
+/* rappel de cours */
+function openModal() { $('#modal').classList.remove('hidden'); $('#modal .close').focus(); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+$('#coursBtn').addEventListener('click', openModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('.close')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* ---------- calculatrice intégrée (repliable, affichage naturel) ---------- */
+const CALC = { open: false, s: null };
+function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false, last: null }; }
+const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
+function calcInit() {
+  const z = $('#calcZone');
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  $('#calcX').addEventListener('click', () => { CALC.open = false; calcShow(); });
+  if (window.ResizeObserver) new ResizeObserver(calcPad).observe($('#calcBox'));
+  z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
+  CALC.s = calcNew(); calcDraw();
+}
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; calcPad(); }
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad() { const b = $('#calcBox'); const on = b && !b.hidden && b.getClientRects().length && getComputedStyle(b).position === 'fixed'; document.body.style.paddingBottom = on ? (b.offsetHeight + 16) + 'px' : ''; }
+function calcHtml(s, cur) {
+  const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
+  const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');
+  const fr = (i, n, d) => `<span class="cfr"><span>${f(i, 'num', n) || (cur && s.act && s.act.i === i ? '' : '')}&#8203;</span><span>${f(i, 'den', d)}&#8203;</span></span>`;
+  let h = s.b.map((b, i) => b.t === 'txt' ? e(b.v) : b.t === 'frac' ? fr(i, b.num, b.den) : `${e(b.base)}<sup class="cpw">${b.fr ? fr(i, b.num, b.den) : f(i, 'exp', b.exp) + '&#8203;'}</sup>`).join('');
+  if (cur && !s.act) h += C;
+  return h;
+}
+function calcDraw() { const s = CALC.s; const empty = s.b.length === 1 && s.b[0].t === 'txt' && !s.b[0].v && !s.act; $('#calcV').innerHTML = empty ? '0' + '<span class="cc"></span>' : calcHtml(s, true); $('#calcEx').innerHTML = s.fresh && s.last ? calcHtml(s.last, false) + ' =' : ''; }
+function calcLastTxt(s) { let l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') { l = { t: 'txt', v: '' }; s.b.push(l); } return l; }
+function calcExit(s) { if (s.act) { s.act = null; s.b.push({ t: 'txt', v: '' }); } }
+function calcTrail(s) { const l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') return ''; const m = l.v.match(/(−?\d+(?:,\d*)?|\([^()]*\))$/); if (!m) return ''; l.v = l.v.slice(0, -m[1].length); return m[1]; }
+function calcJs(b) {
+  const t = v => (v || '').replace(/\s/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+  return b.map(x => x.t === 'txt' ? t(x.v) : x.t === 'frac' ? `((${t(x.num) || 0})/(${t(x.den) || 1}))` : `(${t(x.base) || 0})**(${x.fr ? `(${t(x.num) || 0})/(${t(x.den) || 1})` : (t(x.exp) || 1)})`).join('');
+}
+function calcKey(k) {
+  let s = CALC.s;
+  if (k === 'C') { CALC.s = calcNew(); return calcDraw(); }
+  if (s.fresh) { if (/^[0-9,]$/.test(k)) { CALC.s = s = calcNew(); } s.fresh = false; }
+  const A = s.act, blk = A ? s.b[A.i] : null;
+  if (k === '⌫') {
+    if (A) {
+      if (blk[A.f]) blk[A.f] = blk[A.f].slice(0, -1);
+      else if (A.f === 'den') A.f = 'num';
+      else if (A.f === 'num' && blk.t === 'pow') { blk.fr = false; A.f = 'exp'; }
+      else { s.b.splice(A.i, 1); s.act = null; const l = calcLastTxt(s); if (blk.t === 'pow') l.v += blk.base; }
+    } else { const l = s.b[s.b.length - 1]; if (l.t !== 'txt') s.b.pop(); else if (l.v) l.v = l.v.slice(0, -1); else if (s.b.length > 1) { s.b.pop(); const p = s.b[s.b.length - 1]; if (p.t !== 'txt') { s.act = { i: s.b.length - 1, f: p.t === 'frac' || p.fr ? 'den' : 'exp' }; } } }
+    return calcDraw();
+  }
+  if (k === '=') {
+    calcExit(s); let r;
+    try { const js = calcJs(s.b); if (!js) return calcDraw(); const v = Function('"use strict";return (' + js + ')')(); r = isFinite(v) ? String(R(v, 6)).replace('-', '−').replace('.', ',') : 'Erreur'; } catch (e) { r = 'Erreur'; }
+    CALC.s = { b: [{ t: 'txt', v: r === 'Erreur' ? '' : r }], act: null, fresh: true, last: { b: s.b, act: null } };
+    if (r === 'Erreur') CALC.s.b[0].v = '', CALC.s.err = true;
+    calcDraw(); if (r === 'Erreur') $('#calcV').textContent = 'Erreur'; return;
+  }
+  if (k === '^') { if (A) return; const base = calcTrail(s); if (!base) return calcDraw(); s.b.push({ t: 'pow', base, exp: '', num: '', den: '', fr: false }); s.act = { i: s.b.length - 1, f: 'exp' }; return calcDraw(); }
+  if (k === 'frac') {
+    if (A && blk.t === 'pow' && A.f === 'exp') { blk.fr = true; blk.num = blk.exp; blk.exp = ''; A.f = blk.num ? 'den' : 'num'; }
+    else if (A && A.f === 'num') A.f = 'den';
+    else if (!A) { const n = calcTrail(s); s.b.push({ t: 'frac', num: n, den: '' }); s.act = { i: s.b.length - 1, f: n ? 'den' : 'num' }; }
+    return calcDraw();
+  }
+  if (k === 'down') { if (A && A.f === 'num') A.f = 'den'; return calcDraw(); }
+  if (k === 'up') { if (A && A.f === 'den') A.f = 'num'; return calcDraw(); }
+  if (k === 'right') { calcExit(s); return calcDraw(); }
+  if (k === 'left') {
+    if (A) { if (A.f === 'den') A.f = 'num'; return calcDraw(); }
+    let i = s.b.length - 1; if (s.b[i].t === 'txt' && !s.b[i].v && i > 0) i--;
+    const t = s.b[i]; if (t && t.t !== 'txt') { s.b.length = i + 1; s.act = { i, f: t.t === 'frac' || t.fr ? 'den' : 'exp' }; }
+    return calcDraw();
+  }
+  if (k === '±') {
+    if (A) blk[A.f] = blk[A.f].startsWith('−') ? blk[A.f].slice(1) : '−' + blk[A.f];
+    else { const l = calcLastTxt(s); const m = l.v.match(/(−?)(\d+(?:,\d*)?)$/); if (m) l.v = l.v.slice(0, -m[0].length) + (m[1] ? '' : '−') + m[2]; else l.v += '−'; }
+    return calcDraw();
+  }
+  if (k === 'paren' && A && A.f !== 'exp') { const v = blk[A.f], o = (v.match(/\(/g) || []).length, c = (v.match(/\)/g) || []).length; blk[A.f] += o > c && /[\d)]$/.test(v) ? ')' : '('; return calcDraw(); }
+  if (k === 'paren') { calcExit(s); const l = calcLastTxt(s); const all = s.b.filter(x => x.t === 'txt').map(x => x.v).join(''); const o = (all.match(/\(/g) || []).length, c = (all.match(/\)/g) || []).length; l.v += o > c && /[\d)]$/.test(l.v) ? ')' : '('; return calcDraw(); }
+  if (['+', '−', '×', '÷'].includes(k)) { if (A && (A.f !== 'exp' || (k === '−' && !blk[A.f]))) { blk[A.f] += k; return calcDraw(); } calcExit(s); calcLastTxt(s).v += k; return calcDraw(); }
+  if (A) blk[A.f] += k; else calcLastTxt(s).v += k;
+  calcDraw();
+}
+(function () {
+  const z = document.getElementById('calcZone'); if (!z) return; calcInit();
+  const _rq = renderQ;
+  renderQ = function () { _rq(); z.classList.toggle('hidden', !S.mode.calc); };
+  const _st = start;
+  start = function (id) { CALC.s = calcNew(); calcDraw(); _st(id); };
+})();
+
+const sq = '<sup>2</sup>';
+function coefStr(a) { return a === 1 ? '' : a === -1 ? '−' : fmt(a); }
+function poly(a, b, c) {
+  let s = a === 0 ? '' : coefStr(a) + '<i>x</i>' + sq;
+  if (b !== 0) s += (s ? (b > 0 ? ' + ' : ' − ') : (b < 0 ? '−' : '')) + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b))) + '<i>x</i>';
+  if (c !== 0) s += (s ? (c > 0 ? ' + ' : ' − ') + fmt(Math.abs(c)) : fmt(c));
+  return s || '0';
+}
+const fac = r => r > 0 ? `(<i>x</i> − ${fmt(r)})` : `(<i>x</i> + ${fmt(-r)})`;
+const facStr = (a, x1, x2) => coefStr(a) + fac(x1) + fac(x2);
+const plain = h => h.replace(/<sup>2<\/sup>/g, '²').replace(/<[^>]+>/g, '');
+const sgn = a => a > 0 ? '>' : '<';
+/* trace d'une parabole f(x)=a x² + b x + c dans un repère adapté */
+function parabPlot(f, xmin, xmax, extraY, opt) {
+  opt = opt || {};
+  const N = 60, pts = []; for (let i = 0; i <= N; i++) { const x = xmin + (xmax - xmin) * i / N; pts.push([x, f(x)]); }
+  let ys = pts.map(p => p[1]).concat(extraY || []); let lo = Math.min(...ys, 0), hi = Math.max(...ys, 0);
+  const span = hi - lo || 4; const gy = span > 60 ? 10 : span > 24 ? 5 : span > 10 ? 2 : 1; lo = Math.floor(lo / gy / 2) * gy * 2 - (lo % (2 * gy) === 0 ? 2 * gy : 0); hi = Math.ceil(hi / gy / 2) * gy * 2 + (hi % (2 * gy) === 0 ? 2 * gy : 0);
+  const p = Plot({ xmin, xmax, ymin: lo, ymax: hi, W: 380, H: 260, gx: 1, gy, tx: (xmax - xmin) > 12 ? 2 : 1, ty: gy * 2, zero: true, xl: 'x', yl: 'y' });
+  const d = pts.filter(q => q[1] >= lo && q[1] <= hi).map((q, i) => (i ? 'L' : 'M') + p.px(q[0]).toFixed(1) + ' ' + p.py(q[1]).toFixed(1)).join(' ');
+  return { p, d, path: `<path class="${opt.cls || 'pb'}" d="${d}"/>` };
+}
+function tl(p, x, y, t, dy) { const X = p.px(x), right = X > p.R - 80; return `<text class="lb" x="${right ? X - 8 : X + 8}" y="${p.py(y) + dy}" text-anchor="${right ? 'end' : 'start'}">${t}</text>`; }
+function fountainViz(a, b, c) {
+  const xs = a ? -b / (2 * a) : 0; const xmin = Math.floor(xs - 4), xmax = Math.ceil(xs + 4);
+  const pp = parabPlot(x => a * x * x + b * x + c, xmin, xmax, [], { cls: a < 0 ? 'pbw' : 'pb' });
+  return `<div class="plotw">${pp.p.open()}${pp.p.grid()}${pp.path}</svg></div>`;
+}
+const CH_DEG = [{ v: 'oui', h: '✅ Oui' }, { v: 'non', h: '❌ Non' }];
+const VT = (k, S) => k === 'min' ? `<span class="vt"><span class="ar hi">↘</span><span class="lo">${S || 'min'}</span><span class="ar hi">↗</span></span>` : `<span class="vt"><span class="ar lo">↗</span><span class="hi">${S || 'max'}</span><span class="ar lo">↘</span></span>`;
+const CTXV = [
+  (a, b, c) => `Soit <i>f</i>(<i>x</i>) = ${poly(a, b, c)}.`,
+  (a) => `Une fonction du second degré telle que <i>a</i> = ${fmt(a)}.`,
+  (a, b, c) => `Le jet d'eau modélisé par <i>f</i>(<i>x</i>) = ${poly(a, b, c)}.`,
+  (a) => `Une fonction du second degré de coefficient dominant <i>a</i> = ${fmt(a)}.`
+];
+function signTable(q, ask) {
+  const s = q.a > 0 ? ['+', '−', '+'] : ['−', '+', '−'];
+  const cells = [['ext_gauche', s[0]], ['r1', '0'], ['entre', s[1]], ['r2', '0'], ['ext_droit', s[2]]];
+  return `<div class="tw"><table class="t tv"><tr><th><i>x</i></th><td>−∞</td><td></td><td>${fmt(q.x1)}</td><td></td><td>${fmt(q.x2)}</td><td></td><td>+∞</td></tr><tr><th>Signe de <i>f</i>(<i>x</i>)</th><td></td>${cells.map(([k, v]) => { const isQ = k === ask; return `<td class="sg ${isQ ? 'q' : ''}">${ask === 'all' || !isQ ? (ask === 'all' ? v : '') : '?'}</td>`; }).join('')}<td></td></tr></table></div>`;
+}
+
+const CDP = h => `<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>${h}</div></details>`;
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const frTxt = (n, d) => { const g = gcd(n, d); n /= g; d /= g; return d === 1 ? fmt(n) : F(fmt(n), fmt(d)); };
+const non = x => `<span class="non">${x}</span>`;
+const pi1 = a => `<i>P</i>(${a})`;
+const PC = (a, b) => `<i>P</i><sub>${a}</sub>(${b})`;
+const PI = (a, b) => `<i>P</i>(${a} ∩ ${b})`;
+const E4 = 5.1e-4, E6 = 1e-6;
+const SIT = [
+  { A: 'V', B: 'S', a: 'il est végétarien', ga: 'des clients sont végétariens', ta: 'des végétariens', tna: 'des clients non végétariens', b: 'il prend une soupe', vb: 'prennent une soupe', pop: 'Dans une cantine', un: 'un client', nb: 'ne prend pas de soupe', na: 'n\'est pas végétarien', ptb: 'des clients qui prennent une soupe', gb: 'des clients prennent une soupe', va: 'sont végétariens', nva: 'ne sont pas végétariens' },
+  { A: 'J', B: 'C', a: 'il a moins de 18 ans', ga: 'des adhérents ont moins de 18 ans', ta: 'des moins de 18 ans', tna: 'des adultes', b: 'il fait de la compétition', vb: 'font de la compétition', pop: 'Dans un club de sport', un: 'un adhérent', nb: 'ne fait pas de compétition', na: 'est adulte', ptb: 'des adhérents en compétition', gb: 'des adhérents font de la compétition', va: 'ont moins de 18 ans', nva: 'sont adultes' },
+  { A: 'N', B: 'R', a: 'il circule la nuit', ga: 'des trains circulent la nuit', ta: 'des trains de nuit', tna: 'des trains de jour', b: 'il est en retard', vb: 'sont en retard', pop: 'Sur une ligne', un: 'un train', nb: 'est à l\'heure', na: 'circule le jour', ptb: 'des trains en retard', gb: 'des trains sont en retard', va: 'circulent la nuit', nva: 'circulent le jour' },
+  { A: 'T', B: 'L', a: 'elle est livrée en point relais', ga: 'des commandes partent en point relais', ta: 'des commandes en point relais', tna: 'des commandes livrées autrement', b: 'elle est livrée en deux jours', vb: 'arrivent en deux jours', pop: 'Dans une boutique en ligne', un: 'une commande', nb: 'n\'arrive pas en deux jours', na: 'n\'est pas livrée en point relais', ptb: 'des commandes livrées en deux jours', gb: 'des commandes arrivent en deux jours', va: 'partent en point relais', nva: 'ne partent pas en point relais' }
+];
+const NOTE = s => `<b>${s.A}</b> : « ${s.a} ». <b>${s.B}</b> : « ${s.b} ».`;
+const pc = x => fmt(R(100 * x, 4)) + ' %';
+/* arbre pondéré à deux niveaux ; w = 6 contenus */
+function arbre(A, nA, B, nB, w, chemin) {
+  const T = (x, y, h, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="tn">${h}</text>`;
+  const N = x => x[0] === '!' ? `<tspan style="text-decoration:overline">${x.slice(1)}</tspan>` : x;
+  const pos = [[84, 92], [84, 168], [252, 40], [252, 82], [252, 178], [252, 220]];
+  const lg = ['M22 130L146 62', 'M22 130L146 198', 'M186 55L322 27', 'M186 62L322 96', 'M186 198L322 164', 'M186 205L322 233'];
+  return `<div class="plotw"><svg viewBox="0 0 370 260" role="img" aria-label="Arbre pondéré">${lg.map((d, i) => `<path d="${d}" class="br${chemin && chemin.includes(i) ? ' on' : ''}"/>`).join('')}<circle cx="22" cy="130" r="4.5" class="rac"/>${T(166, 65, N(A))}${T(166, 204, N(nA))}${T(332, 32, N(B), 'start')}${T(332, 102, N(nB), 'start')}${T(332, 170, N(B), 'start')}${T(332, 239, N(nB), 'start')}${w.map((v, i) => { const s = String(v), l = 14 + 9.5 * s.length; return `<rect x="${pos[i][0] - l / 2}" y="${pos[i][1] - 13}" width="${l}" height="26" rx="7" class="tf"/><text x="${pos[i][0]}" y="${pos[i][1] + 6}" text-anchor="middle" class="tv">${s}</text>`; }).join('')}</svg></div>`;
+}
+const arb = (s, a, u, v, ch) => arbre(s.A, '!' + s.A, s.B, '!' + s.B, [a, R(1 - a), u, R(1 - u), v, R(1 - v)].map(x => fmt(x)), ch);
+/* arbre de répétition ; k = nombre de succès à colorer */
+function rep(n, L, k) {
+  const h = n === 4 ? 25 : n === 3 ? 34 : 48, H = 2 ** n * h + 10, dx = 330 / n; let s = '', t = '';
+  const X = j => 14 + j * dx, Y = (j, i) => 5 + (i + .5) * (H - 10) / 2 ** j;
+  for (let j = 1; j <= n; j++) for (let i = 0; i < 2 ** j; i++) {
+    const m = 2 ** (n - j); let hot = false;
+    if (k != null) for (let d = i * m; d < (i + 1) * m; d++) { let b = 0; for (let q = d; q; q >>= 1) b += q & 1; if (n - b === k) hot = true; }
+    s += `<path d="M${X(j - 1) + (j > 1 ? 12 : 0)} ${Y(j - 1, i >> 1)}L${X(j) - 12} ${Y(j, i)}" class="br${hot ? ' on' : ''}"/>`;
+    t += `<text x="${X(j)}" y="${Y(j, i) + 6}" text-anchor="middle" class="tn" style="${i % 2 ? 'text-decoration:overline;' : ''}${hot ? 'fill:var(--water)' : ''}">${L}</text>`;
+  }
+  return `<div class="plotw"><svg viewBox="0 0 370 ${H}" role="img" aria-label="Arbre à ${n} épreuves">${s}${t}</svg></div>`;
+}
+const DEC = [.1, .2, .3, .4, .5, .6, .7, .8, .9];
+const rondeTxt = x => near(x, R(x, 4), 1e-9) ? `= <b>${fmt(x)}</b>` : `≈ <b>${fmt(R(x, 3))}</b>`;
+const JEUX = [
+  { t: 'Un joueur de basket réussit un lancer franc avec la probabilité', q: 'réussite', qs: 'réussites', e: 'Il tire', f: 'fois' },
+  { t: 'À un jeu, on gagne chaque partie avec la probabilité', q: 'gain', qs: 'gains', e: 'On joue', f: 'fois' },
+  { t: 'Un appareil a une panne dans la semaine avec la probabilité', q: 'panne', qs: 'pannes', e: 'On observe', f: 'appareils' },
+  { t: 'Un feu est vert à l\'arrivée d\'Inès avec la probabilité', q: 'feu vert', qs: 'feux verts', e: 'Elle passe', f: 'fois' }
+];
+const MODES = [
+  {
+    id: 'notations', title: 'L\'aiguillage', sub: 'Choisir entre P(A ∩ B), P<sub>A</sub>(B) et P<sub>B</sub>(A).', n: 8,
+    gen(k) { const s = pick(SIT); return { s, quoi: k < 2 ? pick(['AB', 'inter']) : pick(['AB', 'BA', 'inter', 'nAB']), v: pick([12, 15, 18, 24, 35, 45, 60, 72]), _label: 'choix de la notation' }; },
+    no(q, k) { const { A, B } = q.s; return { AB: PC(A, B), BA: PC(B, A), inter: PI(A, B), nAB: PC(non(A), B) }[k]; },
+    ph(q) { const s = q.s, v = q.v + ' % '; const g = s.gb.split(' '); return { AB: v + s.ta + ' ' + s.vb + '.', BA: v + s.ptb + ' ' + s.va + '.', inter: v + g[0] + ' ' + g[1] + ' ' + s.va + ' et ' + s.vb + '.', nAB: v + s.tna + ' ' + s.vb + '.' }[q.quoi]; },
+    render(q, w) { w.innerHTML = `<div class="ctx">${q.s.pop}, on choisit ${q.s.un} au hasard. ${NOTE(q.s)}</div><p class="phr">« ${this.ph(q)} »</p><p class="prompt">Quelle probabilité est égale à ${fmt(q.v / 100)} ?</p>` + CH('n', shuffle(['AB', 'BA', 'inter', 'nAB']).map(k => ({ v: k, h: this.no(q, k) }))) + CDP('Ce pourcentage est une part de quel groupe ? Tout le monde, ou seulement certains ? Le groupe déjà connu s\'écrit en indice.'); },
+    check(q) {
+      const v = chosen('n'); if (!v) return { s: 'wait', msg: 'Choisis une notation.' };
+      if (v === q.quoi) { markCh('n', q.quoi, v); return { s: 'ok', msg: q.quoi === 'inter' ? 'La phrase parle de tout le monde, et il y a deux conditions.' : 'Le groupe dont on parle est bien en indice.' }; }
+      if (q.quoi === 'inter') return { s: 'no', msg: 'Le pourcentage porte sur la population entière, pas sur un groupe particulier.' };
+      if (v === 'inter') return { s: 'no', msg: 'Le pourcentage ne porte pas sur tout le monde. De quel groupe parle la phrase ?' };
+      return { s: 'no', msg: v === 'nAB' || q.quoi === 'nAB' ? 'Regarde bien le groupe cité : est-ce lui, ou son contraire ?' : 'Tu as inversé les rôles. Le groupe cité juste après le pourcentage va en indice.' };
+    },
+    corr(q) { return `« ${this.ph(q)} »<br>${q.quoi === 'inter' ? 'La phrase parle de tout le monde et demande deux conditions à la fois' : 'Le groupe dont on parle va en indice'} : <b>${this.no(q, q.quoi)} = ${fmt(q.v / 100)}</b>.`; }
+  },
+  {
+    id: 'totales', title: 'Tous les tuyaux', sub: 'Additionner les chemins de l\'arbre.', n: 6, calc: true,
+    gen(k) { const s = pick(SIT); let a, u, v; do { a = pick(DEC); u = pick([.1, .2, .3, .4, .5, .6, .7, .8, .9, .05, .15, .25]); v = pick([.1, .2, .3, .4, .5, .6, .7, .8, .05, .02]); } while (Math.abs(u - v) < .04 || a === .5); return { s, a, u, v, x: R(a * u), y: R((1 - a) * v), r: R(a * u + (1 - a) * v), arbre: k < 3, _label: 'probabilité totale' }; },
+    enonce: q => `<div class="ctx">${q.s.pop}, ${pc(q.a)} ${q.s.ga}. ${pc(q.u)} ${q.s.ta} ${q.s.vb}, et ${pc(q.v)} ${q.s.tna}. On choisit ${q.s.un} au hasard. ${NOTE(q.s)}</div>`,
+    render(q, w) { w.innerHTML = this.enonce(q) + (q.arbre ? arb(q.s, q.a, q.u, q.v) : '') + `<p class="prompt">Calcule ${pi1(q.s.B)}.</p><div class="row"><span class="lab">${pi1(q.s.B)} =</span>${I('r')}</div>` + CDP('Combien de chemins de l\'arbre se terminent par cet évènement ? Multiplie sur chacun, puis réunis les morceaux.'); },
+    check(q) {
+      const v = val('r', true); if (v === null) return { s: 'wait', msg: 'Écris une probabilité.' };
+      if (mk('r', near(v, q.r, E6))) return { s: 'ok', msg: `${fmt(q.x)} + ${fmt(q.y)} = ${fmt(q.r)} : les deux chemins sont comptés.` };
+      if (v < 0 || v > 1) return { s: 'no', msg: 'Une probabilité est comprise entre 0 et 1.' };
+      if (near(v, q.x, E6) || near(v, q.y, E6)) return { s: 'no', msg: 'Tu as calculé un seul chemin. Il y en a un autre qui mène au même résultat.' };
+      if (near(v, (q.u + q.v) / 2, E6)) return { s: 'no', msg: 'C\'est la moyenne des deux. Mais les deux groupes n\'ont pas la même taille.' };
+      if (near(v, q.u + q.v, E6)) return { s: 'no', msg: 'Ces deux pourcentages portent sur des groupes différents : on ne peut pas les ajouter directement.' };
+      if (near(v, q.a * q.u * (1 - q.a) * q.v, E6)) return { s: 'no', msg: 'Entre deux chemins différents, on ajoute.' };
+      if (v < Math.min(q.u, q.v) || v > Math.max(q.u, q.v)) return { s: 'no', msg: `Le résultat doit être entre ${fmt(Math.min(q.u, q.v))} et ${fmt(Math.max(q.u, q.v))}. Reprends chaque chemin.` };
+      return { s: 'no', msg: 'Calcule le premier chemin, puis le second, et ajoute-les.' };
+    },
+    corr(q) { const { A, B } = q.s; return arb(q.s, q.a, q.u, q.v, [0, 1, 2, 4]) + `${pi1(B)} = ${PI(A, B)} + ${PI(non(A), B)}<br>= ${fmt(q.a)} × ${fmt(q.u)} + ${fmt(R(1 - q.a))} × ${fmt(q.v)}<br>= ${fmt(q.x)} + ${fmt(q.y)} = <b>${fmt(q.r)}</b>`; }
+  },
+  {
+    id: 'remonter', title: 'À contre-courant', sub: 'Du résultat à la cause, et les faux positifs.', n: 5, calc: true,
+    gen(k) {
+      if (k % 2) { const m = pick([1, 2, 5, 10, 20]), se = pick([90, 95, 80, 98]), f = pick([1, 2, 5, 10]); const M = m * 100, N = 10000 - M, vp = M * se / 100, fp = N * f / 100; return { test: 1, m, se, f, M, N, vp, fp, haut: vp, bas: vp + fp, r: vp / (vp + fp), autre: se / 100, _label: 'faux positifs' }; }
+      const q = MODES[1].gen(0); q.haut = q.x; q.bas = q.r; q.tot = q.r; q.autre = q.u; q.r = q.haut / q.bas; q._label = 'remonter l\'arbre'; return q;
+    },
+    render(q, w) {
+      if (q.test) w.innerHTML = `<div class="ctx">${q.m} % des personnes sont malades. Un test est positif pour ${q.se} % des malades, et, par erreur, pour ${q.f} % des autres. On imagine <b>10 000 personnes</b>.</div><p class="prompt">Combien de tests positifs ?</p>`;
+      else w.innerHTML = MODES[1].enonce(q) + arb(q.s, q.a, q.u, q.v) + `<p class="prompt">On cherche ${PC(q.s.B, q.s.A)}.</p>`;
+      const n = q.test ? ['Malades positifs', 'Faux positifs'] : [PI(q.s.A, q.s.B), pi1(q.s.B)];
+      addStep('1. Les ingrédients', `<div class="lig"><span class="lab">${n[0]} :</span>${I('h')}</div><div class="lig"><span class="lab">${n[1]} :</span>${I('b')}</div>` + CDP(q.test ? 'Partage d\'abord les 10 000 personnes en deux groupes. Chaque pourcentage du test porte sur un seul groupe.' : 'Le premier nombre est un seul chemin. Le second réunit tous les chemins qui mènent au résultat observé.'));
+    },
+    check(q) {
+      if (stepCount() === 1) {
+        const h = val('h'), b = val('b'), B = q.test ? q.fp : q.bas; if (h === null || b === null) return { s: 'wait', msg: 'Remplis les deux cases.' };
+        const o = [mk('h', near(h, q.haut, E6)), mk('b', near(b, B, E6))];
+        if (!o[0]) return { s: 'no', msg: q.test ? (near(h, 100 * q.se, E6) ? `${q.se} % porte sur les malades, pas sur les 10 000 personnes.` : 'Combien de malades y a-t-il en tout ? Prends ensuite la part de tests positifs parmi eux.') : near(h, q.u, E6) ? 'C\'est la probabilité écrite sur la seconde branche. Il manque la première.' : 'Suis le chemin et multiplie les deux nombres rencontrés.' };
+        if (!o[1]) return { s: 'no', msg: q.test ? (near(b, 100 * q.f, E6) ? `${q.f} % porte sur les personnes non malades seulement.` : 'Combien de personnes ne sont pas malades ? Le test se trompe pour une partie d\'entre elles.') : near(b, q.y, E6) ? 'C\'est l\'autre chemin seul. Il faut réunir les deux.' : 'Ajoute les deux chemins qui mènent à cet évènement.' };
+        return { s: 'step', msg: 'Il reste à diviser.', after: () => addStep('2. La conclusion', `<p>${q.test ? 'Le test est positif. Quelle est la probabilité que la personne soit malade ?' : `Calcule ${PC(q.s.B, q.s.A)}.`}</p><div class="row">${I('r')}</div><p class="note">Une fraction, ou une valeur arrondie au millième.</p>` + CDP('Parmi qui compte-t-on maintenant ? L\'effectif ou la probabilité de ce groupe va au dénominateur.')) };
+      }
+      const v = val('r', true); if (v === null) return { s: 'wait', msg: 'Écris une fraction ou un nombre décimal.' };
+      if (mk('r', near(v, q.r, E4))) return { s: 'ok', msg: q.test ? `Environ ${fmt(Math.round(1000 * q.r) / 10)} % : ${q.r < .5 ? 'la plupart des tests positifs sont des erreurs !' : 'les vrais malades sont majoritaires parmi les tests positifs.'}` : 'Un chemin, divisé par tous les chemins.' };
+      if (near(v, q.autre, E4)) return { s: 'no', msg: q.test ? 'C\'est la part de tests positifs parmi les malades. On cherche la part de malades parmi les tests positifs.' : `C'est ${PC(q.s.A, q.s.B)}. Ici, l'indice est l'autre lettre.` };
+      if (q.test && near(v, q.vp / q.fp, E4)) return { s: 'no', msg: 'Le dénominateur doit contenir tous les tests positifs : les malades et les faux positifs.' };
+      if (near(v, 1 - q.r, E4)) return { s: 'no', msg: 'C\'est la probabilité du contraire.' };
+      if (near(v, 1 / q.r, 5e-3)) return { s: 'no', msg: 'La fraction est à l\'envers : une probabilité ne dépasse jamais 1.' };
+      return { s: 'no', msg: q.test ? 'Combien de tests positifs en tout ? Et parmi eux, combien de malades ?' : 'Divise le premier nombre de l\'étape 1 par le second.' };
+    },
+    corr(q) { return q.test ? `Malades : ${fmt(q.M)}, dont ${fmt(q.vp)} tests positifs.<br>Non malades : ${fmt(q.N)}, dont ${fmt(q.fp)} faux positifs.<br>Tests positifs : ${fmt(q.vp)} + ${fmt(q.fp)} = ${fmt(q.bas)}.<br>Probabilité cherchée : ${F(fmt(q.vp), fmt(q.bas))} ≈ <b>${fmt(R(q.r, 3))}</b>` : `${PI(q.s.A, q.s.B)} = ${fmt(q.haut)} et ${pi1(q.s.B)} = ${fmt(q.haut)} + ${fmt(q.y)} = ${fmt(q.bas)}.<br>${PC(q.s.B, q.s.A)} = ${F(fmt(q.haut), fmt(q.bas))} ${rondeTxt(q.r)}`; }
+  },
+  {
+    id: 'indep', title: 'Bruit ou signal ?', sub: 'Indépendants, ou non ? Et le piège « incompatibles ».', n: 8,
+    gen(k) {
+      const t = k % 4; let a, b, i;
+      if (t === 3) { do { a = pick(DEC); b = pick(DEC); } while (a + b > 1); return { t: 'inc', a, b, i: 0, ok: false, _label: 'évènements incompatibles' }; }
+      if (t === 2) { do { a = pick([.2, .25, .4, .5, .6, .75, .8]); b = pick(DEC); } while (a === b); return { t: 'use', a, b, i: R(a * b), _label: 'utiliser l\'indépendance' }; }
+      a = pick(DEC); b = pick(DEC); const ok = Math.random() < .5; i = R(a * b);
+      if (t === 1) { const c = pick(DEC.filter(x => Math.abs(x - b) > .01)); return { t: 'cond', a, b, c: ok ? b : c, ok, _label: 'comparer P_A(B) et P(B)' }; }
+      if (!ok) { const lo = Math.max(0, a + b - 1), hi = Math.min(a, b); let g = 0; do { i = R(lo + Math.random() * (hi - lo), 2); g++; } while ((Math.abs(i - a * b) < .015 || i <= lo || i >= hi) && g < 60); if (g >= 60) return this.gen(k); }
+      return { t: 'def', a, b, i, ok, _label: 'comparer P(A ∩ B) et P(A) × P(B)' };
+    },
+    render(q, w) {
+      const d = `<div class="poly">${pi1('A')} = ${fmt(q.a)} &nbsp; ${pi1('B')} = ${fmt(q.b)}`;
+      if (q.t === 'use') { w.innerHTML = d + `</div><p class="prompt"><i>A</i> et <i>B</i> sont <b>indépendants</b>. Complète.</p><div class="row"><span class="lab">${PI('A', 'B')} =</span>${I('i')}</div><div class="row"><span class="lab">${PC('A', 'B')} =</span>${I('c')}</div>` + CDP('Pour la seconde case : savoir que A est réalisé change-t-il quelque chose pour B ?'); return; }
+      w.innerHTML = d + (q.t === 'def' ? `<br>${PI('A', 'B')} = ${fmt(q.i)}</div>` : q.t === 'cond' ? `<br>${PC('A', 'B')} = ${fmt(q.c)}</div>` : `</div><p class="prompt"><i>A</i> et <i>B</i> sont <b>incompatibles</b>.</p>`) + `<p class="prompt"><i>A</i> et <i>B</i> sont-ils indépendants ?</p>` + CH('o', [{ v: 'oui', h: 'Oui' }, { v: 'non', h: 'Non' }]) + CDP('L\'information « A est réalisé » change-t-elle la probabilité de B ? Un calcul ou une comparaison suffit pour le dire.');
+    },
+    check(q) {
+      if (q.t === 'use') {
+        const i = val('i', true), c = val('c', true); if (i === null || c === null) return { s: 'wait', msg: 'Remplis les deux cases.' };
+        const a = mk('i', near(i, q.i, E6)), b = mk('c', near(c, q.b, E6)); if (a && b) return { s: 'ok', msg: `L'information ne change rien : ${PC('A', 'B')} = ${pi1('B')}.` };
+        if (!a) return { s: 'no', msg: near(i, q.a + q.b, E6) ? 'Pour « et », avec des évènements indépendants, on multiplie.' : near(i, 0, E6) ? 'Une intersection vide, c\'est pour des évènements incompatibles.' : 'Quand deux évènements sont indépendants, la probabilité de l\'intersection est un produit.' };
+        return { s: 'no', msg: near(c, q.i, E6) ? 'C\'est la probabilité de l\'intersection. Ici, on sait déjà que <i>A</i> est réalisé.' : near(c, q.a, E6) ? 'La probabilité cherchée est celle de <i>B</i>.' : 'Savoir que <i>A</i> est réalisé change-t-il la probabilité de <i>B</i> ?' };
+      }
+      const v = chosen('o'); if (!v) return { s: 'wait', msg: 'Choisis une réponse.' };
+      const g = q.ok ? 'oui' : 'non'; markCh('o', g, v);
+      const e = q.t === 'def' ? `${pi1('A')} × ${pi1('B')} = ${fmt(R(q.a * q.b))}, et ${PI('A', 'B')} = ${fmt(q.i)}.` : q.t === 'cond' ? `${PC('A', 'B')} = ${fmt(q.c)} et ${pi1('B')} = ${fmt(q.b)} : l'information ${q.ok ? 'ne change rien' : 'change la probabilité'}.` : `${PI('A', 'B')} = 0, mais ${pi1('A')} × ${pi1('B')} = ${fmt(R(q.a * q.b))}. Si <i>A</i> est réalisé, <i>B</i> devient impossible : l'information change tout.`;
+      return { s: v === g ? 'ok' : 'fail', msg: e };
+    },
+    corr(q) { return q.t === 'use' ? `${PI('A', 'B')} = ${fmt(q.a)} × ${fmt(q.b)} = <b>${fmt(q.i)}</b><br>${PC('A', 'B')} = ${pi1('B')} = <b>${fmt(q.b)}</b>` : `On compare. Les évènements ${q.ok ? 'sont' : 'ne sont pas'} indépendants.`; }
+  },
+  {
+    id: 'deux', title: 'Deux billes', sub: 'Deux tirages, avec ou sans remise.', n: 6, calc: true,
+    gen(k) {
+      const r = ri(2, 6), b = ri(2, 6), n = r + b, rem = k % 2 === 0, quoi = k < 2 ? 'RR' : pick(['RR', 'BB', 'un', 'meme']);
+      const d = n * (rem ? n : n - 1), rr = r * (rem ? r : r - 1), bb = b * (rem ? b : b - 1), num = { RR: rr, BB: bb, un: 2 * r * b, meme: rr + bb }[quoi];
+      const alt = n * (rem ? n - 1 : n), rr2 = r * (rem ? r - 1 : r), bb2 = b * (rem ? b - 1 : b), inv = { RR: rr2, BB: bb2, un: 2 * r * b, meme: rr2 + bb2 }[quoi] / alt;
+      return { r, b, n, rem, quoi, num, d, rr, bb, v: num / d, inv, _label: rem ? 'avec remise' : 'sans remise' };
+    },
+    Q: { RR: 'deux billes rouges', BB: 'deux billes bleues', un: 'une bille de chaque couleur', meme: 'deux billes de la même couleur' },
+    sac: q => `<div class="sac">${Array.from({ length: q.n }, (_, i) => `<i class="${i < q.r ? 'ro' : 'bl'}"></i>`).join('')}</div>`,
+    render(q, w) { w.innerHTML = this.sac(q) + `<div class="ctx">Un sac contient ${q.r} billes rouges et ${q.b} billes bleues. On tire une bille, puis une seconde. La première bille ${q.rem ? '<b>est remise</b> dans le sac' : '<b>n\'est pas remise</b> dans le sac'}.</div><p class="prompt">Quelle est la probabilité de tirer ${this.Q[q.quoi]} ?</p><div class="row">${I('r')}</div><p class="note">Une fraction, ou une valeur arrondie au millième.</p>` + CDP('Au second tirage, combien de billes y a-t-il dans le sac, et de quelles couleurs ? Cherche ensuite tous les ordres possibles.'); },
+    check(q) {
+      const v = val('r', true); if (v === null) return { s: 'wait', msg: 'Écris une fraction ou un nombre décimal.' };
+      if (mk('r', near(v, q.v, E4))) return { s: 'ok', msg: q.rem ? 'Le sac est le même au second tirage : les épreuves sont indépendantes.' : 'Le sac a changé après le premier tirage : les épreuves ne sont pas indépendantes.' };
+      if (v > 1) return { s: 'no', msg: 'Une probabilité ne dépasse jamais 1.' };
+      if (near(v, q.inv, E4)) return { s: 'no', msg: q.rem ? 'La première bille est remise : le sac est de nouveau complet.' : 'La première bille est gardée : il y a une bille de moins au second tirage.' };
+      if (q.quoi === 'un' && near(v, q.v / 2, E4)) return { s: 'no', msg: 'Tu as compté un seul ordre. La bille bleue peut aussi sortir en premier.' };
+      if (q.quoi === 'meme' && (near(v, q.rr / q.d, E4) || near(v, q.bb / q.d, E4))) return { s: 'no', msg: 'Deux rouges conviennent, deux bleues aussi. Il faut réunir les deux cas.' };
+      if (near(v, 2 * q.r / q.n, E4) || near(v, 2 * q.b / q.n, E4)) return { s: 'no', msg: 'Le long d\'un chemin, on multiplie.' };
+      return { s: 'no', msg: 'Écris la fraction du premier tirage, puis celle du second. Multiplie-les. Y a-t-il un autre chemin ?' };
+    },
+    corr(q) {
+      const m = q.rem ? q.n : q.n - 1, f = (a, b) => `${F(a, q.n)} × ${F(b, m)}`, r2 = q.rem ? q.r : q.r - 1, b2 = q.rem ? q.b : q.b - 1;
+      const L = { RR: f(q.r, r2), BB: f(q.b, b2), un: f(q.r, q.b) + ' + ' + f(q.b, q.r), meme: f(q.r, r2) + ' + ' + f(q.b, b2) }[q.quoi];
+      return `Au second tirage, il y a ${m} billes dans le sac.<br>${L} = ${F(q.num, q.d)} ${gcd(q.num, q.d) > 1 ? '= ' + frTxt(q.num, q.d) : ''}<br>Soit environ <b>${fmt(R(q.v, 3))}</b>.`;
+    }
+  },
+  {
+    id: 'repeter', title: 'Deux, trois, quatre fois', sub: 'Compter les chemins, puis calculer.', n: 5, calc: true,
+    gen(k) { const j = pick(JEUX), n = k < 2 ? 3 : pick([2, 3, 4]), p = j === JEUX[2] ? pick([.1, .2, .3]) : pick([.2, .3, .4, .6, .7, .8]), min = k % 3 === 2, s = min ? 0 : ri(1, n - 1); let c = 0; for (let d = 0; d < 2 ** n; d++) { let b = 0; for (let q = d; q; q >>= 1) b += q & 1; if (b === s) c++; } const u = p ** s * (1 - p) ** (n - s); return { j, n, p, min, k: s, c, u, r: min ? 1 - u : c * u, _label: n + ' épreuves' }; },
+    render(q, w) {
+      const j = q.j;
+      w.innerHTML = `<div class="ctx">${j.t} ${fmt(q.p)}. ${j.e} ${q.n} ${j.f}, de façon indépendante. On compte les ${j.qs}.</div><p class="prompt">On cherche la probabilité d'avoir <b>${q.min ? `au moins ${j.q === 'gain' || j.q === 'feu vert' ? 'un' : 'une'} ${j.q}` : `exactement ${q.k === 1 ? (j.q === 'gain' || j.q === 'feu vert' ? 'un' : 'une') + ' ' + j.q : q.k + ' ' + j.qs}`}</b>.</p>` + rep(q.n, 'S');
+      if (q.min) w.insertAdjacentHTML('beforeend', `<div class="row"><span class="lab">Probabilité :</span>${I('r')}</div><p class="note">Valeur exacte, ou arrondie au millième.</p>` + CDP('Quel est le contraire de « au moins un » ? Combien de chemins lui correspondent ?'));
+      else addStep('1. Compter', `<div class="row"><span class="lab">Nombre de chemins :</span>${I('c')}</div>` + CDP('S est ce que l\'on compte. Suis chaque chemin du doigt, de gauche à droite, et garde ceux qui en contiennent le bon nombre.'));
+    },
+    check(q) {
+      if (!q.min && stepCount() === 1) {
+        const c = val('c'); if (c === null) return { s: 'wait', msg: 'Compte les chemins de l\'arbre.' };
+        if (!mk('c', near(c, q.c, E6))) return { s: 'no', msg: near(c, 1, E6) ? 'Ce n\'est qu\'un ordre possible. Dans quels autres ordres cela peut-il arriver ?' : near(c, 2 ** q.n, E6) ? 'C\'est le nombre total de chemins. Garde seulement ceux qui conviennent.' : 'Recompte : écris chaque chemin comme un mot de ' + q.n + ' lettres.' };
+        return { s: 'step', msg: `${q.c} chemins conviennent.`, after: () => { const pw = $('#work .plotw'); if (pw) pw.outerHTML = rep(q.n, 'S', q.k); addStep('2. Calculer', `<div class="row"><span class="lab">Probabilité :</span>${I('r')}</div><p class="note">Valeur exacte, ou arrondie au millième.</p>` + CDP('Tous ces chemins ont la même probabilité. Calcule-la pour un seul. Que faut-il faire ensuite ?')); } };
+      }
+      const v = val('r', true); if (v === null) return { s: 'wait', msg: 'Écris une probabilité.' };
+      if (mk('r', near(v, q.r, E4))) return { s: 'ok', msg: q.min ? 'Passer par le contraire évite d\'additionner tous les autres chemins.' : `${q.c} chemins, chacun de probabilité ${fmt(q.u)}.` };
+      if (v < 0 || v > 1) return { s: 'no', msg: 'Une probabilité est comprise entre 0 et 1.' };
+      if (near(v, q.u, E4)) return { s: 'no', msg: q.min ? 'C\'est la probabilité de n\'en avoir aucun. On cherche le contraire.' : 'C\'est la probabilité d\'un seul chemin.' };
+      if (q.min && near(v, 1 - q.p ** q.n, E4)) return { s: 'no', msg: 'Tu as enlevé la probabilité de réussir à chaque fois. Le contraire de « au moins un » est « aucun ».' };
+      if (near(v, q.n * q.p, E4)) return { s: 'no', msg: 'On ne multiplie pas la probabilité par le nombre d\'essais : pour un grand nombre d\'essais, on dépasserait 1.' };
+      if (!q.min && near(v, q.p ** q.k * q.c, E4)) return { s: 'no', msg: 'Tu as oublié les échecs du chemin. Chaque branche compte.' };
+      return { s: 'no', msg: q.min ? 'Calcule d\'abord la probabilité que tout échoue.' : `Sur un chemin, combien de fois ${fmt(q.p)} ? Combien de fois ${fmt(R(1 - q.p))} ?` };
+    },
+    corr(q) { const f = [...Array(q.k).fill(fmt(q.p)), ...Array(q.n - q.k).fill(fmt(R(1 - q.p)))].join(' × '); return q.min ? `Le contraire est « aucun ». Un seul chemin convient : ${f} = ${fmt(q.u)}.<br>1 − ${fmt(q.u)} ${rondeTxt(q.r)}` : rep(q.n, 'S', q.k) + `${q.c} chemins. Un chemin : ${f} = ${fmt(q.u)}.<br>${q.c} × ${fmt(q.u)} ${rondeTxt(q.r)}`; }
+  }
+];
+buildHome();
+</script>
+</body>
+</html>
