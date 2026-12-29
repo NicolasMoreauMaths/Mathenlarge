@@ -20,7 +20,7 @@ const vue = $('#vue'), boite = $('#boite'), MAC = /Mac|iP/.test(navigator.platfo
 let finDire; const dire = (t, ms = 2300) => { const z = $('#toast'); z.textContent = t; z.classList.add('vu'); clearTimeout(finDire); finDire = setTimeout(() => z.classList.remove('vu'), ms); };
 
 /* ── Réglages ── */
-let R = { periode: 't1', limite: 450, longueur: 2, prenom: false, mentions: true, ajout: true, tournures: [], synonymes: {} };
+let R = { periode: 't1', limite: 450, longueur: 2, nommer: true, mentions: true, ajout: true, tournures: [], synonymes: {} };
 const BD = new Promise((ok, non) => { const r = indexedDB.open('mel_appreciation_generale', 1); r.onupgradeneeded = () => r.result.createObjectStore('etat'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
 const garder = () => BD.then(b => new Promise((ok, non) => { const t = b.transaction('etat', 'readwrite'); t.objectStore('etat').put(JSON.parse(JSON.stringify(R)), 'reglages'); t.oncomplete = ok; t.onerror = () => non(t.error); })).catch(() => dire('Ce navigateur refuse d’enregistrer vos réglages.', 4000));
 const lire = () => BD.then(b => new Promise(ok => { const q = b.transaction('etat').objectStore('etat').get('reglages'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); })).catch(() => null);
@@ -31,14 +31,15 @@ const vierge = () => ({ lignes: [], images: [], ph: [], accord: 'n', choisi: fal
 const alea = g => () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const finTexte = () => R.mentions && R.ajout ? A.finMention(E.mention, E.gardes) : '';
 const corps = () => E.ph.map(p => p.s).join(' '), place = () => { const f = finTexte(); return Math.max(60, R.limite - (f ? f.length + 1 : 0)); };
-const opts = (x = {}) => ({ accord: E.accord, prenom: R.prenom ? E.prenom.trim() : '', per: R.periode[0] === 's' ? 'semestre' : 'trimestre', periode: R.periode, limite: place(), gardes: R.mentions ? E.gardes : [], longueur: E.longueur, ton: E.ton, perso: R.tournures, memoire, essai: true, hasard: alea(E.graine), eviter: E.eviter, gardees: E.ph.filter(p => p.main), ...x });
+const opts = (x = {}) => ({ accord: E.accord, prenom: R.nommer ? E.prenom.trim() : '', per: R.periode[0] === 's' ? 'semestre' : 'trimestre', periode: R.periode, limite: place(), gardes: R.mentions ? E.gardes : [], longueur: E.longueur, ton: E.ton, perso: R.tournures, memoire, essai: true, hasard: alea(E.graine), eviter: E.eviter, gardees: E.ph.filter(p => p.main), ...x });
 const texte = () => [corps(), finTexte()].filter(Boolean).join(' ');
 
 /* ═══ Entrer un bulletin ═══ */
 function recevoir(L) {
   if (!L.length) return false;
-  L.forEach(l => { const r = A.sansPrenom(l.texte, E.prenom); l.texte = r.t; E.vus.push(...r.prenoms); l.ouvert = !!((l.doutes || []).length || l.moyDoute || l.nomDoute || l.coulDoute) && !!l.img; });
-  const g = {}; E.vus.forEach(v => { g[v] = (g[v] || 0) + 1; }); const p = Object.keys(g).sort((a, b) => g[b] - g[a])[0]; if (p) { if (!E.prenom) E.prenom = p; E.genre = A.genrePrenom(p); }
+  L.forEach(l => { const r = A.sansPrenom(l.texte, E.prenom); if (!R.nommer) l.texte = r.t; E.vus.push(...r.prenoms); l.ouvert = !!((l.doutes || []).length || l.moyDoute || l.nomDoute || l.coulDoute) && !!l.img; });
+  if (E.prenom) E.genre = A.genrePrenom(E.prenom);
+  const g = {}; E.vus.forEach(v => { g[v] = (g[v] || 0) + 1; }); const p = Object.keys(g).sort((a, b) => g[b] - g[a])[0]; if (p && !E.prenom) { E.prenom = p; E.genre = A.genrePrenom(p); }
   E.lignes = A.fusionner(E.lignes, L); accorder(); return true;
 }
 function accorder() { if (E.choisi) return; const a = A.accord(E.lignes.map(l => l.texte)); E.accord = a !== 'n' ? a : E.genre; }
@@ -49,13 +50,13 @@ async function image(src) {
     if (moi !== jeton) return; let r;
     try { r = await A.lireImage(src, (p, t) => { if (moi === jeton) avancer(p, t); }); } catch (e) { console.warn(e); if (moi === jeton) { E.lit--; rendre(); dire('La lecture n’a pas marché. Vous pouvez coller le texte à la place.', 5000); } return; }
     if (moi !== jeton) return; E.lit--; const n = E.images.push(r.image) - 1; r.lignes.forEach(l => { if (l.zone) l.img = { n, z: l.zone }; });
-    E.flou = !r.tableau; const ok = recevoir(r.lignes); if (ok) ecrire(); rendre();
+    E.flou = !r.tableau; if (r.eleve && !E.prenom) E.prenom = r.eleve; const ok = recevoir(r.lignes); if (ok) ecrire(); rendre();
     if (!ok) dire('Je n’ai pas trouvé d’appréciations sur cette image. Essayez une capture plus grande du tableau.', 6000);
   });
   return file;
 }
 async function fichier(f) { if (!/^image\//.test(f.type)) return dire('Il faut une image (ou du texte collé).'); try { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); if (b.width < 120 || b.height < 40) return dire('Cette image est trop petite.'); await image(b); } catch (e) { dire('Cette image ne s’ouvre pas. Essayez une capture d’écran.', 4500); } }
-function duTexte(t) { commencer(); const L = A.lireTexte(t); if (!recevoir(L)) { dire('Je n’ai pas reconnu de discipline dans ce texte.', 4000); return false; } ecrire(); rendre(); return true; }
+function duTexte(t) { commencer(); const L = A.lireTexte(t); if (!E.prenom) E.prenom = A.prenomDesTextes(L.map(l => l.texte)); if (!recevoir(L)) { dire('Je n’ai pas reconnu de discipline dans ce texte.', 4000); return false; } ecrire(); rendre(); return true; }
 document.addEventListener('paste', ev => {
   const d = ev.clipboardData, im = [...d.items].filter(i => /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean), champ = ev.target.closest && ev.target.closest('input,textarea,[contenteditable]'), t = d.getData('text/plain');
   if (im.length && !(champ && t)) { ev.preventDefault(); if (boite.open) boite.close(); im.forEach(fichier); return; }
@@ -162,7 +163,7 @@ function change() { clearTimeout(change.t); accorder(); ecrire(); feuille(); $$(
 const puce = (d, k, t, on, r) => `<button type="button" class="puce${r ? ' propose' : ''}" data-${d}="${k}" aria-pressed="${on}"${r ? ` title="Proposé : ${esc(r)}"` : ''}>${esc(t)}</button>`;
 function feuille() {
   const z = $('.feuille', vue); if (!z) return; const P = E.plan, pm = P && P.mention, pg = P ? P.gardes : [];
-  z.innerHTML = `<div class="haut"><h2>Appréciation générale</h2>${R.prenom ? `<input class="prenom" id="prenom" aria-label="Prénom" placeholder="Prénom" value="${esc(E.prenom)}" autocomplete="off">` : ''}<div class="seg" role="group" aria-label="Accord">${[['m', 'Il'], ['f', 'Elle'], ['n', 'Neutre']].map(([k, t]) => `<button data-acc="${k}" aria-pressed="${E.accord === k}">${t}</button>`).join('')}</div></div>
+  z.innerHTML = `<div class="haut"><h2>Appréciation générale</h2>${R.nommer ? `<input class="prenom" id="prenom" aria-label="Prénom" placeholder="Prénom" value="${esc(E.prenom)}" autocomplete="off">` : ''}<div class="seg" role="group" aria-label="Accord">${[['m', 'Il'], ['f', 'Elle'], ['n', 'Neutre']].map(([k, t]) => `<button data-acc="${k}" aria-pressed="${E.accord === k}">${t}</button>`).join('')}</div></div>
   <div class="papier"><div class="miroir" aria-hidden="true"></div><textarea id="texte" spellcheck="true" aria-label="Appréciation générale, modifiable"></textarea></div>
   <div class="ligne-c"><span class="dapres"></span><span class="compte"></span><button class="petit" id="bAnn" title="Annuler (${CTRL}+Z)" aria-label="Annuler" ${E.pile.length ? '' : 'disabled hidden'}>${ic('arrow-u-up-left')}</button></div>
   ${R.mentions ? `<div class="mentions"><div role="group" aria-label="Mention"><b>Mention</b><span>${Object.entries(A.MENTIONS).map(([k, t]) => puce('men', k, t, E.mention === k, pm && pm.k === k && pm.r)).join('')}</span></div><div role="group" aria-label="Mise en garde"><b>Mise en garde</b><span>${Object.entries(A.GARDES).map(([k, t]) => puce('gar', k, t[0], E.gardes.includes(k), (pg.find(g => g.k === k) || {}).r)).join('')}</span></div>${pm || pg.length ? `<p>${ic('lightbulb')}<span>${[pm && `<b>${A.MENTIONS[pm.k]}</b> : ${esc(pm.r)}`, ...pg.map(g => esc(g.r))].filter(Boolean).join(' &nbsp;·&nbsp; ')}</span></p>` : ''}</div>` : ''}
@@ -213,14 +214,14 @@ function dlgReglages() {
   const syn = Object.entries(R.synonymes);
   ouvrir(`<h2>Réglages</h2><label class="reg"><span>Limite de caractères<small>Celle de votre logiciel de bulletins.</small></span><input type="number" id="rL" min="120" max="1500" step="10" value="${R.limite}"></label>
   <label class="reg"><span>Longueur de départ</span><select id="rG" style="height:44px;border-radius:10px;padding:0 10px;background:#fff;border:1px solid #a59db1">${['Très courte', 'Courte', 'Moyenne', 'Longue', 'Complète'].map((t, i) => `<option value="${i}"${i === R.longueur ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-  <label class="reg"><span>Utiliser le prénom<small>Sinon : « il », « elle », ou une phrase sans pronom. Le prénom n’est jamais gardé.</small></span><input type="checkbox" id="rP" ${R.prenom ? 'checked' : ''}></label>
+  <label class="reg"><span>Utiliser le prénom<small>Sinon : « il », « elle », ou une phrase sans pronom. Le prénom n’est jamais gardé.</small></span><input type="checkbox" id="rP" ${R.nommer ? 'checked' : ''}></label>
   <label class="reg"><span>Mentions et mises en garde<small>Proposées sous le texte. Vous seul les choisissez.</small></span><input type="checkbox" id="rM" ${R.mentions ? 'checked' : ''}></label>
   <label class="reg"><span>Les ajouter au texte copié<small>À décocher si votre logiciel les demande à part.</small></span><input type="checkbox" id="rA" ${R.ajout ? 'checked' : ''}></label>
   <h3>Mes tournures</h3>${R.tournures.map((x, i) => `<div class="item"><span>${esc(x.t.replace(/\{F\}|\{W\}/g, '(disciplines)').replace(/\{per\}/g, 'trimestre'))}</span><button class="petit" data-ot="${i}" aria-label="Supprimer">${ic('trash')}</button></div>`).join('') || '<p class="doux">Modifiez une phrase, puis « Garder ma tournure » : elle sera proposée pour les autres élèves.</p>'}
   ${syn.length ? `<h3>Mes synonymes</h3>${syn.map(([k, v]) => `<div class="item"><span>${esc(k)} : ${esc(v.join(', '))}</span><button class="petit" data-os="${esc(k)}" aria-label="Supprimer">${ic('trash')}</button></div>`).join('')}` : ''}
   <div class="pied"><button class="btn" data-ferme>C’est bon</button></div>`);
   const appliquer = () => { garder(); if (E.lignes.length) { ecrire(); feuille(); } };
-  $('#rL').onchange = e => { R.limite = Math.max(120, Math.min(1500, +e.target.value || 450)); e.target.value = R.limite; appliquer(); }; $('#rG').onchange = e => { R.longueur = E.longueur = +e.target.value; appliquer(); }; $('#rP').onchange = e => { R.prenom = e.target.checked; appliquer(); }; $('#rM').onchange = e => { R.mentions = e.target.checked; if (!R.mentions) { E.mention = ''; E.gardes = []; } appliquer(); }; $('#rA').onchange = e => { R.ajout = e.target.checked; appliquer(); };
+  $('#rL').onchange = e => { R.limite = Math.max(120, Math.min(1500, +e.target.value || 450)); e.target.value = R.limite; appliquer(); }; $('#rG').onchange = e => { R.longueur = E.longueur = +e.target.value; appliquer(); }; $('#rP').onchange = e => { R.nommer = e.target.checked; appliquer(); }; $('#rM').onchange = e => { R.mentions = e.target.checked; if (!R.mentions) { E.mention = ''; E.gardes = []; } appliquer(); }; $('#rA').onchange = e => { R.ajout = e.target.checked; appliquer(); };
   $$('[data-ot]', boite).forEach(b => { b.onclick = () => { R.tournures.splice(+b.dataset.ot, 1); garder(); dlgReglages(); }; }); $$('[data-os]', boite).forEach(b => { b.onclick = () => { delete R.synonymes[b.dataset.os]; garder(); dlgReglages(); }; });
 }
 

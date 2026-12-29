@@ -57,7 +57,7 @@ const groupes = (L, ecart, fin) => { const G = [], m = Math.max(0, ...L.map(t =>
 
 function analyserImage(src) {
   const max = 3400, r0 = Math.min(1, max / Math.max(src.width, src.height)); let c = toile(src.width * r0, src.height * r0); let x = ctx(c); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
-  let W = c.width, H = c.height, d = x.getImageData(0, 0, W, H).data; const photo = platitude(d, W, H) < .45; let n = null;
+  let W = c.width, H = c.height, d = x.getImageData(0, 0, W, H).data; const photo = platitude(d, W, H) < .25; let n = null;
   if (photo) {
     if (W > 2300) { const k = 2300 / W, c2 = toile(W * k, H * k); ctx(c2).imageSmoothingQuality = 'high'; ctx(c2).drawImage(c, 0, 0, c2.width, c2.height); c = c2; W = c.width; H = c.height; d = ctx(c).getImageData(0, 0, W, H).data; }
     n = eclairage(d, W, H); const a = inclinaison(n, W, H);
@@ -67,6 +67,8 @@ function analyserImage(src) {
   const fv = photo ? (p, q) => { const k = q * W + p; return p > 1 && p < W - 2 && Math.min(n[k - 1], n[k], n[k + 1]) < 226; } : (p, q) => p < W - 1 && dif((q * W + p) * 4, (q * W + p + 1) * 4) > 14;
   const fh = photo ? (p, q) => { const k = p * W + q; return p > 1 && p < H - 2 && Math.min(n[k - W], n[k], n[k + W]) < 226; } : (p, q) => p < H - 1 && dif((p * W + q) * 4, ((p + 1) * W + q) * 4) > 14;
   let V = groupes(traits(fv, W, H, min, photo ? 3 : W > 1400 ? 4 : 2), photo ? 6 : 4), Hz = groupes(traits(fh, H, W, Math.max(60, W * .06), photo ? 4 : W > 1400 ? 4 : 2), photo ? 5 : 4);
+  /* Une longue ligne de texte serré ressemble à un trait, mais elle a des trous : un vrai trait est plein. On ne garde que ses rangées pleines, pour ne pas effacer le texte voisin. */
+  if (!photo) Hz = Hz.flatMap(g => { const P = []; for (let p = g.d; p <= g.f; p++) { let n = 0; for (let q = g.a; q < g.b; q++) if (fh(p, q)) n++; if (n > .955 * (g.b - g.a)) P.push(p); } return P.length ? [{ ...g, d: P[0], f: P[P.length - 1] }] : []; });
   if (photo) { V = V.filter(g => g.f - g.d < 14); Hz = Hz.filter(g => g.f - g.d < 14); }
   const lv = Math.max(...V.map(g => g.l), 0), lh = Math.max(...Hz.map(g => g.l), 0); V = V.filter(g => g.l > .5 * lv && g.l > .18 * H); Hz = Hz.filter(g => g.l > (photo ? .45 : .68) * lh && g.l > .25 * W);
   /* L'encre : distance à la couleur la plus fréquente de la case */
@@ -100,8 +102,9 @@ function decouper(E, W, x0, x1, y0, y1, hl, large) {
   const pris = (a, b) => { let m = 0; for (let i = a - x0; i < b - x0; i++) m = Math.max(m, n[i]); return m; };
   bon.forEach(z => { const m = x0 + ((z[0] + z[1]) >> 1); if (pris(d, m) >= Math.max(2, N * .16) && pris(m, x1) >= Math.max(2, N * .16)) { L.push([d, m]); d = m; } }); L.push([d, x1]); return L;
 }
+const FONCE = Uint8ClampedArray.from({ length: 256 }, (_, v) => 255 * (v / 255) ** .75);      // les traits fins des petites lettres ressortent (« b » n'est plus lu « D »)
 function extrait(I, x0, x1, y0, y1, f, m = 12) {
-  const w = x1 - x0, h = y1 - y0, c = toile(w, h), x = ctx(c), im = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) { const v = 255 - I.encre[(y + y0) * I.W + X + x0], k = (y * w + X) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; } x.putImageData(im, 0, 0);
+  const w = x1 - x0, h = y1 - y0, c = toile(w, h), x = ctx(c), im = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) { const v = 255 - FONCE[I.encre[(y + y0) * I.W + X + x0]], k = (y * w + X) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; } x.putImageData(im, 0, 0);
   const g = toile(w * f + 2 * m, h * f + 2 * m), y = ctx(g); y.fillStyle = '#fff'; y.fillRect(0, 0, g.width, g.height); y.imageSmoothingQuality = 'high'; y.drawImage(c, m, m, w * f, h * f); return { c: g, f, x0, y0, m };
 }
 const motsDe = (data, z) => { const M = []; (data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach((l, li) => { const L = l.words.map(w => ({ t: w.text, c: w.confidence, x0: z.x0 + (w.bbox.x0 - z.m) / z.f, x1: z.x0 + (w.bbox.x1 - z.m) / z.f, y0: z.y0 + (w.bbox.y0 - z.m) / z.f, y1: z.y0 + (w.bbox.y1 - z.m) / z.f })).filter(w => /\S/.test(w.t)); if (L.length) { const y0 = Math.min(...L.map(w => w.y0)), y1 = Math.max(...L.map(w => w.y1)); L.forEach(w => { w.ly = (y0 + y1) / 2; w.ln = M.n = (M.n || 0); }); M.n = (M.n || 0) + 1; M.push(...L); } }))); return M; };
@@ -116,18 +119,50 @@ function reparer(m) {
   if (doute && m.c < 75) { const n = A.norme(t).replace(/[^a-z']/g, ''); if (n.length >= 4) { const p = COURANTS.find(c => A.norme(c) !== n && c.length >= 4 && A.dist(A.norme(c), n, 1) <= 1); if (p) { const fin = /[.,;:!?]+$/.exec(t); t = (/^[A-ZÉ]/.test(t) ? p[0].toUpperCase() + p.slice(1) : p) + (fin ? fin[0] : ''); } } }
   return { t, doute };
 }
-const joindre = M => { let t = ''; const D = []; M.forEach(m => { const r = reparer(m); if (!r.t) return; if (t && !/^[,.]/.test(r.t)) t += ' '; if (/-$/.test(t.trim()) && /[a-zà-ÿ]-\s*$/.test(t) && m.debut) t = t.trim(); const a = t.length; t += r.t; if (r.doute) D.push(r.t.replace(/^[^\wà-ÿÀ-Ÿ]+|[^\wà-ÿÀ-Ÿ]+$/g, '') || r.t); void a; }); return { t: t.replace(/\s+([,.])/g, '$1').replace(/([a-zà-ÿ],?) Un (?=[a-zà-ÿ])/g, '$1 un ').replace(/([a-zà-ÿ])\s*'\s*(?=[a-zà-ÿ])/gi, "$1'").replace(/\s+/g, ' ').trim(), doutes: [...new Set(D)] }; };
+/* Lettres confondues dans les petites polices : on corrige seulement quand l'autre lecture n'existe pas à cet endroit. */
+const B_LU_D = /^D(avard|ien(?!nal)|eaucoup|ilan|rillant|esoin|ulletin|ruyant)/, B_AU_MILIEU = /^D(on|ons|onne|onnes)(?=$|[,.;:!?])/, AUTRES = { ia: 'la', ie: 'le', ies: 'les', trés: 'très', grôce: 'grâce', aprés: 'après', progrés: 'progrès', succés: 'succès', éléve: 'élève' };
+const DEBUTS = /^(Pour|En|Je|Tu|Il|Elle|Mes|Ton|Tes|Des|Ne|Vous|C'est|Continue|Continuez|Attention|Investissez|Investis)$/;
+function situer(r, avant) {
+  const debut = !avant || /[.!?:»"]$/.test(avant), a = r.t; let t = a.replace(B_LU_D, debut ? 'B$1' : 'b$1'); if (!debut) t = t.replace(B_AU_MILIEU, 'b$1');
+  if (/^(Tu|t'|en)$/i.test(avant.split(' ').pop()) && /^[àa][5s]$/.test(t)) t = 'as'; const n = t.replace(/[.,;:!?]+$/, ''); if (Object.hasOwn(AUTRES, n)) t = AUTRES[n] + t.slice(n.length);
+  if (t === 'à' && /(^|\s)(n'y|y|l'a|il|elle|on|qui)$/i.test(avant)) t = 'a';
+  if (t !== a) r = { t, doute: false }; return { ...r, point: !debut && /[a-zà-ÿ]$/.test(avant) && DEBUTS.test(t) };      // point : la phrase d'avant a perdu le sien
+}
+const joindre = M => { let t = ''; const D = []; M.forEach(m => { const r = situer(reparer(m), t.trim()); if (!r.t) return; if (r.point) t += '.'; else if (/[a-zà-ÿ],\s*$/.test(t) && /^(Tu|Je|Il|Elle|Vous)$/.test(r.t)) t = t.replace(/,\s*$/, '. '); if (t && !/^[,.]/.test(r.t)) t += ' '; if (/-$/.test(t.trim()) && /[a-zà-ÿ]-\s*$/.test(t) && m.debut) t = t.trim(); const a = t.length; t += r.t; if (r.doute) D.push(r.t.replace(/^[^\wà-ÿÀ-Ÿ]+|[^\wà-ÿÀ-Ÿ]+$/g, '') || r.t); void a; }); return { t: t.replace(/\s+([,.])/g, '$1').replace(/([a-zà-ÿ],?) Un (?=[a-zà-ÿ])/g, '$1 un ').replace(/([a-zà-ÿ])\s*'\s*(?=[a-zà-ÿ])/gi, "$1'").replace(/\s+/g, ' ').trim(), doutes: [...new Set(D)] }; };
 const PROF = /^(m\.?|mme\.?|mlle|mr\.?|mm\.?|melle|madame|monsieur)$/i;
 A.nombre = t => { const s = String(t || '').replace(/\s/g, '').replace(/[oO]/g, '0').replace(/[lI|]/g, '1'); let m = /(\d{1,2})[.,](\d{1,2})/.exec(s); if (m) { const v = +(m[1] + '.' + m[2]); return v <= 20 ? { v } : { v: null }; } m = /^\D*(\d{1,4})\D*$/.exec(s); if (!m) return { v: null }; const k = m[1]; if (+k <= 20) return { v: +k, doute: false }; if (k.length === 3) return { v: +(k.slice(0, 2)) <= 20 ? +(k.slice(0, 2) + '.' + k[2]) : +(k[0] + '.' + k.slice(1)), doute: true }; if (k.length === 4 && +k.slice(0, 2) <= 20) return { v: +(k.slice(0, 2) + '.' + k.slice(2)), doute: true }; if (k.length === 2) return { v: +(k[0] + '.' + k[1]), doute: true }; return { v: null }; };
 const T_APP = /appreciat|acquisition|progres|difficult|conseil|observation|commentaire|avis/, T_PROG = /element|programme|travailles|competence|connaissance|contenu|notions/, T_ELE = /eleve|moy|note|resultat/, T_CLA = /classe|groupe|gr\b|min|max|coef|\bcl\b|mini|maxi|inf|sup/, T_DIS = /matiere|discipline|enseignement/;
 
+/* ── Le prénom de l'élève : dans la barre au-dessus du tableau (« NOM Prénom »), sinon dans les appréciations ── */
+const HORS_NOM = /^(pole|trimestre|semestre|periode|classe|eleve|bulletin|sera|publie|matieres?|disciplines?|appreciations?|moyennes?|professeurs?|enseignants?|college|lycee|annee|conseil|pronote|litteraire|scientifique|artistique|sportif|releve|note|notes|programme|elements|suivi|acquis)$/;
+function nomDans(L, hl) {
+  const maj = t => /^[A-ZÀ-Ý][A-ZÀ-Ý'’!-]+$/.test(t) && t.length > 1, pre = t => /^[A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý]?[a-zà-ÿ]+)?$/.test(t), T = [];
+  L.forEach(l => { const m = [...l.m].sort((a, b) => a.x0 - b.x0).map(w => ({ ...w, t: w.t.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ!]+$/g, '') })).filter(w => w.t), pres = (a, b) => b && b.x0 - a.x1 < hl * 1.6, non = w => HORS_NOM.test(A.norme(w.t)) || PROF.test(w.t);
+    m.forEach((w, i) => { if (!pre(w.t) || w.t.length < 3 || non(w) || w.c < 40) return; const a = m[i - 1], b = m[i + 1], c = m[i + 2];
+      if (a && maj(a.t) && !non(a) && pres(a, w) && !(m[i - 2] && PROF.test(m[i - 2].t))) T.push({ p: w.t + (b && pre(b.t) && !non(b) && pres(w, b) ? ' ' + b.t : ''), n: 2 }); else if (b && maj(b.t) && !non(b) && pres(w, b) && !(a && (PROF.test(a.t) || pre(a.t) && pres(a, w))) && !(c && pre(c.t) && pres(b, c))) T.push({ p: w.t, n: 1 }); }); });
+  return T;
+}
+async function chercherEleve(I, r) {
+  const y = r.debut == null ? 0 : Math.min(I.H, Math.round(r.debut)), textes = r.lignes.map(l => l.texte); let T = [];
+  if (y > I.hl * 1.5) { const f = Math.max(1, Math.min(4, 36 / I.hl)), z = extrait({ encre: I.libre, W: I.W }, 0, I.W, 0, y, f), [d] = await lireLot([{ c: z.c, psm: 11 }]); T = nomDans(lignesDe(motsDe(d, z)), I.hl); }
+  T.forEach(o => { o.p1 = o.p.split(' ')[0]; if (textes.some(t => new RegExp('(^|[^\\wà-ÿ])' + o.p1 + '(?![\\wà-ÿ])').test(t))) o.n += 5; if (A.estPrenom(o.p1)) o.n += 3; }); T.sort((a, b) => b.n - a.n);
+  const p = T[0] ? T[0].p : A.prenomDesTextes(textes); if (!p) return '';
+  r.lignes.forEach(l => { l.texte = l.texte.split(p + ' à ').map((x, i, T) => i < T.length - 1 ? x + p + (/^(de|du|des|su|un|une|fait|été|bien|encore|toujours|[a-zà-ÿ]+é)(?![\wà-ÿ])/.test(T[i + 1]) ? ' a ' : ' à ') : x).join(''); });
+  /* le prénom mal lu dans une appréciation (« Ellas ») */
+  const n = A.norme(p); if (n.length > 3) r.lignes.forEach(l => { l.texte = l.texte.replace(/[A-ZÀ-Ý][a-zà-ÿ]+/g, m => { if (Math.abs(m.length - p.length) > 1 || A.norme(m) === n || A.estPrenom(m) || A.dist(A.norme(m), n, 1) > 1 || COURANTS.includes(A.norme(m))) return m; l.doutes = l.doutes.filter(d => d !== m); return p; }); l.doutes = l.doutes.filter(d => d !== p); });
+  return p;
+}
+
 /* ═══ Lire une capture ═══ → { lignes: [{ nom, d, moyenne, autres, texte, doutes, zone }], image, texteBrut } */
 A.lireImage = async function (source, avance) {
   const dire = (p, t) => avance && avance(p, t); dire(.02, 'Je cherche le tableau');
-  const I = analyserImage(source); I.past = A.chercherPastilles(I); const a = await parColonnes(I, I.photo ? (p, t) => dire(p * .7, t) : dire); if (!I.photo) return a;
+  const I = analyserImage(source), r = await lireTableau(I, dire); r.eleve = await chercherEleve(I, r).catch(() => ''); return r;
+};
+async function lireTableau(I, dire) {
+  I.past = A.chercherPastilles(I); const a = await parColonnes(I, I.photo ? (p, t) => dire(p * .7, t) : dire); if (!I.photo) return a;
   /* Une photo prise de biais n'a pas de colonnes droites : on lit aussi rangée par rangée, et on garde le plus complet. */
   const b = await parRangees(I, p => dire(.7 + .3 * p, 'Je vérifie la photo')), points = r => r.lignes.filter(l => l.d && l.texte).length * 2 + r.lignes.filter(l => l.moyenne != null).length + r.lignes.filter(l => l.couleur).length; return b && points(b) > points(a) + 1 ? b : a;
-};
+}
 async function parRangees(I, dire) {
   const z = extrait({ encre: I.libre, W: I.W }, 0, I.W, 0, I.H, Math.max(1, Math.min(3, 38 / I.hl))), [t] = await lireLot([{ c: z.c, psm: 11 }], dire), S = lignesDe(motsDe(t, z)).map(l => ({ y: l.y, x: (l.m[0].x0 + l.m[l.m.length - 1].x1) / 2, a: l.m[0].x0, b: l.m[l.m.length - 1].x1, m: l.m, t: l.t.replace(/^\W+/, '').replace(/^[\dA-Za-z] (?=\S{3})/, '') }));
   const D = []; S.forEach(s => { if (s.a < I.W * .35 && s.b < I.W * .6) { const d = A.trouverDiscipline(s.t); if (d) D.push({ ...s, d, s }); } }); if (D.length < 2) return null;
@@ -140,7 +175,7 @@ async function parRangees(I, dire) {
     L.sort((a, b) => a.x - b.x).forEach(s => { if (s.m.every(m => /^[\d.,]+$/.test(m.t))) s.m.forEach(m => N.push({ v: A.nombre(m.t), x: (m.x0 + m.x1) / 2 })); else if (s.a > o.a + I.hl * 4 && !PROF.test(s.m[0].t)) X.push(s); });
     X.sort((a, b) => a.y - b.y); const M = X.flatMap(s => { let k = 0; while (k < s.m.length - 1 && /^[\d.,|]+$/.test(s.m[k].t)) k++; return s.m.slice(k); }), J = joindre(M), n = N.length === tete.length ? N[quel] : tete.length ? N.slice().sort((a, b) => Math.abs(a.x - tete[quel].x0) - Math.abs(b.x - tete[quel].x0))[0] : N[0];
     out.push({ nom: o.d ? o.d.nom : o.t, d: o.d, nomDoute: !o.d, moyenne: n ? n.v.v : null, moyDoute: !n || !!n.v.doute || n.v.v == null, autres: [], texte: J.t, doutes: J.doutes, zone: { x0: 0, x1: I.W, y0, y1 } });
-  }); A.poserPastilles(I.past, out, null); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true };
+  }); A.poserPastilles(I.past, out, null); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true, debut: D[0].y - I.hl };
 }
 async function parColonnes(I, dire) {
   await new Promise(r => setTimeout(r)); dire(.06, 'Je prépare le lecteur');
@@ -155,8 +190,9 @@ async function parColonnes(I, dire) {
   if (!bornes.length || bornes.length < cd.nd * .7) bornes = sansTraits(C, cd, I);
   const R = []; for (let i = 0; i + 1 < bornes.length; i++) R.push({ a: bornes[i], b: bornes[i + 1], cel: C.map(c => c.M.filter(m => m.ly >= bornes[i] && m.ly < bornes[i + 1])) });
   /* rôle des colonnes, d'après l'en-tête puis le contenu */
-  const k = C.indexOf(cd), tete = R.findIndex(r => r.cel.some(ce => ce.some(m => T_DIS.test(A.norme(m.t)))) || r.cel.filter((ce, j) => j !== k && ce.some(m => /apprec|acquis|classe|eleve/.test(A.norme(m.t)))).length > 1 && !A.trouverDiscipline(r.cel[k].map(m => m.t).join(' '))), titre = j => A.norme(tete >= 0 ? R[tete].cel[j].map(m => m.t).join(' ') : '');
-  const corps = R.filter((r, i) => i !== tete && (tete < 0 || i > tete));
+  const k = C.indexOf(cd), prem = R.findIndex(r => A.trouverDiscipline(r.cel[k].map(m => m.t).join(' ')));      // l'en-tête est au-dessus de la première discipline (« Pas d'enseignement… » n'en est pas un)
+  const tete = R.findIndex((r, i) => (prem < 0 || i < prem) && r.cel.some(ce => ce.length < 8 && ce.some(m => T_DIS.test(A.norme(m.t)))) || (prem < 0 || i < prem) && r.cel.filter((ce, j) => j !== k && ce.some(m => /apprec|acquis|classe|eleve/.test(A.norme(m.t)))).length > 1 && !A.trouverDiscipline(r.cel[k].map(m => m.t).join(' '))), titre = j => A.norme(tete >= 0 ? R[tete].cel[j].map(m => m.t).join(' ') : '');
+  const corps = R.filter((r, i) => tete >= 0 ? i > tete : i >= prem || r.cel[k].some(m => PROF.test(m.t)));      // sans en-tête : la barre de menus au-dessus du tableau n'est pas une discipline
   C.forEach((c, j) => { c.titre = titre(j); c.long = corps.reduce((n, r) => n + r.cel[j].length, 0) / Math.max(1, corps.length); c.faits = j === k ? 0 : corps.reduce((n, r) => { const t = r.cel[j].map(m => m.t).join(' '); return n + (t.length > 6 ? A.analyser(t).faits.length : 0); }, 0); });
   const texte = C.map((c, j) => j).filter(j => j !== k && C[j].num < .5 && C[j].long > .8).sort((a, b) => note(b) - note(a)); function note(j) { const c = C[j]; return (T_APP.test(c.titre) && !/^\W*element/.test(c.titre) ? 60 : 0) - (T_PROG.test(c.titre) && !T_APP.test(c.titre) ? 60 : 0) + c.faits * 2 + c.long * .3; }
   const ka = texte[0]; if (ka == null && !I.past.length) return entier(I, f, dire);
@@ -176,7 +212,7 @@ async function parColonnes(I, dire) {
     out.push({ nom: d ? d.nom : brut, d, nomDoute: !d, moyenne: moy.v == null ? null : moy.v, moyDoute: !!moy.doute, autres: ordre.slice(1).map(j => val[ri][j] ? val[ri][j].v : null), texte: J.t, doutes: J.doutes, zone });
   });
   A.poserPastilles(I.past, out, I.cols.map(([a, b]) => { const c = C.find(c => c.x[0] === a); return [a, b, c ? c.titre : '']; }));
-  dire(1, ''); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true };
+  dire(1, ''); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true, debut: R[Math.max(0, tete >= 0 ? tete : prem)].a };
 };
 const encreDans = (I, x, r) => { let n = 0; for (let y = Math.round(r.a) + 2; y < r.b - 2; y++) for (let X = x[0] + 2; X < x[1] - 2; X++) if (I.encre[y * I.W + X] > 150 && ++n > 12) return true; return false; };
 const marquer = M => { let y = null; M.forEach(m => { m.debut = y !== null && m.ln !== y; y = m.ln; }); };
