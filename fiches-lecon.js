@@ -148,6 +148,12 @@
         if (h && b) return formule('\\dfrac{' + h.textContent.trim() + '}{' + b.textContent.trim() + '}');
       }
       if (T === 'SVG' || T === 'IMG') return figure(n);
+      // Étiquette collée au texte dans la leçon (« Retenir », « Raisonnement faux ») : on les sépare
+      if (T === 'SPAN' && /label/.test(n.className) && !contientBloc(n)) {
+        var et = enfants(n).trim(), su = n.nextSibling;
+        if (et && su && /[\wÀ-ÿ»)]\s*$/.test(n.textContent) && !(su.nodeType === 3 && /^\s*[:.,;–—-]/.test(su.nodeValue)) && !(su.nodeType === 1 && BLOCS.test(su.tagName))) return et + ' : ';
+      }
+      if (T === 'SPAN' && n.className === 'e' && n.previousElementSibling && n.previousElementSibling.tagName === 'CODE') return ' : ' + enfants(n);
       if (T === 'BR') return '<br>';
 
       if (T === 'UL' || T === 'OL') {
@@ -216,7 +222,7 @@
   /* ---------- Mots importants ----------
      Dans les leçons, ils sont en gras. On écarte ce qui n'est pas un mot à retenir : petits mots,
      intertitres (« Exemple : »), phrases entières, gras qui contient une formule. */
-  var SANS_INTERET = /^(exemples?|contre-exemples?|attention|remarques?|étapes?|méthodes?|définitions?|propriétés?|théorème|astuce|clé|avec|sans|sont|dont|donc|alors|pour|dans|entre|chaque|chacune?|toujours|jamais|tous|toute?s?|même|mêmes|seule?|deux|trois|quatre|uniquement|seulement|aussi|ainsi|puis|ensuite|enfin|pourquoi|comment|combien|quand|dépend|autre|autres|ceci|cela|rien|vrai|faux|lire|sinon|sauf|plus|moins|leur|leurs|cette|elle|elles|est|n'est|être|avoir)$/i;
+  var SANS_INTERET = /^(exemples?|contre-exemples?|attention|remarques?|étapes?|méthodes?|définitions?|propriétés?|théorème|astuce|clé|avec|sans|sont|dont|donc|alors|pour|dans|entre|chaque|chacune?|toujours|jamais|tous|toute?s?|même|mêmes|seule?|deux|trois|quatre|uniquement|seulement|aussi|ainsi|puis|ensuite|enfin|pourquoi|comment|combien|quand|dépend|autre|autres|ceci|cela|rien|vrai|faux|lire|sinon|sauf|plus|moins|leur|leurs|cette|elle|elles|est|n'est|être|avoir|dois|doit|peut|faut|suffit|impérativement|exactement|vraiment|calculer|calcule|simplement|directement|d'abord|obligatoire|important|obligatoirement|non|oui|suivante?s?|premi[eè]re?|deuxième|comme|parce que|car|or|attendu|plusieurs|certaine?s?|beaucoup)$/i;
   function simple(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/œ/g, 'oe').replace(/[^a-z0-9²³'%]+/g, ' ').trim(); }
   function motsCles(racine, titre) {
     var out = [], dansTitre = ' ' + simple(titre || '') + ' ';
@@ -225,7 +231,7 @@
       var t = g.textContent.replace(/\s+/g, ' ').trim(), mot = t.replace(/^[\s«»"(]+|[\s.,;:!»")]+$/g, '');
       if (!/^[A-Za-zÀ-ÿœŒ]/.test(mot) || /:$/.test(t) || /[?=→←≠×+/<>;:•—–…]|\.\s/.test(mot)) return;
       if (mot.replace(/[^A-Za-zÀ-ÿœŒ]/g, '').length < 4 || mot.length > 34 || mot.split(' ').length > 4 || SANS_INTERET.test(mot)) return;
-      if (/^(ne|n'|pas|et|ou|si|que|qui|étape|notation)(?![a-zà-ÿ])/i.test(mot) || /\(|\b(rouge|bleu|vert)\b/i.test(mot)) return;
+      if (/^(ne|n['’]|pas|et|ou|si|que|qui|étape|notation|à|de|du|en|pour|sans|dans)(?![a-zà-ÿ])/i.test(mot) && !/^(en haut|en bas|à la|du même|de même|sans )/i.test(mot) || /\(|\b(rouge|bleu|vert)\b/i.test(mot)) return;
       if (dansTitre.indexOf(' ' + simple(mot) + ' ') >= 0) return;          // le titre de l'encadré donne la réponse
       var phrase = g.closest('p,li,td') || racine;
       if (phrase.textContent.replace(t, '').replace(/[^A-Za-zÀ-ÿ]/g, '').length < 8 && !phrase.querySelector('.mf')) return;

@@ -102,6 +102,14 @@
             },
             detail: ['calculware/licences.txt']
         },
+        'mini-golf': {
+            parties: {
+                'Images': [['Terrains, arbres, neige, plage et bateaux', 'Kenney', '', 'https://kenney.nl'], PHOSPHOR],
+                'Musiques et sons': [['Bossa Town', 'KarateStudios'], ['Two Left Socks', 'congusbongus'], ['Midnight Drive', 'congusbongus'], ['Wintery loop', 'Emma_MA'], ['Snowfest', 'G_P'], ['Bruitages', 'rubberduck et Kenney']],
+                'Coulisses': [['Écritures', 'Lilita One et Outfit', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
+            },
+            detail: ['mini-golf/licences.txt']
+        },
         'bouquet-final': {
             parties: {
                 'Images': [

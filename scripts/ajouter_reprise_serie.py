@@ -17,7 +17,10 @@ BALISE = '<script src="reprise-serie.js"></script>'
 
 # Exerciseurs où la reprise ne convient pas (nom du fichier : raison).
 EXCLUS = {'4eme_ch11_exerciseur3.html': 'garde lui-même son chantier (chantier-maison/jeu.js)',
-          '6eme_ch5_exerciseur1.html': 'garde lui-même sa partie (ile-aux-cercles/jeu.js)'}
+          '6eme_ch5_exerciseur1.html': 'garde lui-même sa partie (ile-aux-cercles/jeu.js)',
+          '5eme_ch20_exerciseur2.html': 'garde lui-même sa progression (tableur/jeu.js)',
+          '4eme_ch22_exerciseur2.html': 'garde lui-même sa progression (tableur/jeu.js)',
+          '3eme_ch19_exerciseur2.html': 'garde lui-même sa progression (tableur/jeu.js)'}
 
 ajoutes = deja = laisses = 0
 for chemin in sorted(glob.glob(os.path.join(RACINE, '*_exerciseur*.html'))):

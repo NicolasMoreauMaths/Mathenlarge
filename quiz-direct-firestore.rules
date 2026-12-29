@@ -1,0 +1,51 @@
+// ═══════════════════════════════════════════════════════════════════════
+// Quiz en direct : bloc à AJOUTER aux règles du projet Firebase « mission-cv »
+// (console Firebase → projet mission-cv → Firestore Database → Règles).
+//
+// Où le coller : juste SOUS le bloc « match /profs/{uid} { … } » qui existe déjà.
+// Ne rien effacer d'autre. Puis « Publier ».
+//
+// Principe : l'ordinateur du professeur (connecté à son espace) ouvre une partie, dans une salle
+// désignée par 6 chiffres (toujours la même). Un téléphone peut lire l'écran en cours, prendre un avatar libre,
+// et envoyer UNE réponse par question. Jamais un nom : un numéro d'avatar, une clé tirée au hasard,
+// et des chiffres. La bonne réponse n'est pas en ligne avant la révélation. Un élève ne peut ni
+// changer la question, ni lire ou effacer ce que font les autres, ni prendre un avatar déjà pris.
+// La partie est effacée à la fin ; après 6 heures elle n'est plus lisible, même oubliée.
+// ═══════════════════════════════════════════════════════════════════════
+
+    // ───── début : quiz en direct ─────
+    match /quizDirect/{code} {
+      function partie() { return get(/databases/$(database)/documents/quizDirect/$(code)).data; }
+      function neuf() { return request.resource.data; }
+      allow get: if estProf() || resource == null || resource.data.expire > request.time;
+      allow list, delete: if estProf();
+      allow create, update: if estProf() && code.matches('^[0-9]{6}$')
+        && neuf().keys().hasOnly(['e', 'n', 'q', 'sol', 't0', 'pris', 'ex', 'ferme', 'res', 'expire'])
+        && neuf().e in ['salon', 'question', 'resultat', 'fin']
+        && neuf().n is int && neuf().q is string && neuf().q.size() <= 200000
+        && neuf().expire <= request.time + duration.value(6, 'h');
+
+      // Un avatar pris. Le nom du document est son numéro : il ne peut être pris qu'une fois.
+      match /a/{avatar} {
+        allow read, delete: if estProf();
+        allow create: if avatar.matches('^([1-9]|[1-5][0-9]|6[0-4])$')
+          && partie().expire > request.time && partie().ferme == false && partie().e != 'fin'
+          && neuf().keys().hasOnly(['s', 'd', 'le']) && neuf().keys().hasAll(['s', 'd', 'le'])
+          && neuf().s is string && neuf().s.matches('^[a-z0-9]{26}$')
+          && neuf().d is int && neuf().d >= 0 && neuf().d <= 64
+          && neuf().le == request.time;
+      }
+
+      // La réponse en cours d'un avatar. Le nom du document est sa clé secrète, que lui seul connaît.
+      match /r/{cle} {
+        allow read, delete: if estProf();
+        allow create, update: if neuf().keys().hasOnly(['a', 'n', 'r', 'le']) && neuf().keys().hasAll(['a', 'n', 'r', 'le'])
+          && neuf().a is int && neuf().a >= 1 && neuf().a <= 64
+          && neuf().r is string && neuf().r.matches('^[0-9,;:/-]{1,40}$')
+          && neuf().le == request.time
+          && partie().expire > request.time && partie().e == 'question' && neuf().n == partie().n
+          && (resource == null || neuf().n > resource.data.n)
+          && get(/databases/$(database)/documents/quizDirect/$(code)/a/$(string(neuf().a))).data.s == cle;
+      }
+    }
+    // ───── fin : quiz en direct ─────
