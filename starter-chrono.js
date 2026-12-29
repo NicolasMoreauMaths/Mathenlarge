@@ -352,9 +352,4 @@
   });
   majSon();
   bMini.insertAdjacentElement('afterend', bSon);
-
-  /* « Je m'entraîne seul » : score et questions à revoir (invisible tant que l'élève ne l'active pas) */
-  var seul = document.createElement('script');
-  seul.src = 'starter-seul.js'; seul.async = false;
-  document.body.appendChild(seul);
 })();
