@@ -14,88 +14,77 @@
 <link rel="stylesheet" href="katex/katex.min.css">
 <script defer src="katex/katex.min.js"></script>
 <script defer src="katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="reviser/papeterie.css">
 <style>
-  :root{--brun:#4b3620;--vert:#1b7a40;--doux:#5b4a36;--ocre:#a33b00}
+  :root{--ocre:#a33b00}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font:400 17px/1.55 'DM Sans',system-ui,sans-serif;background:#f3e8d6;color:#2b2a33;padding:18px 16px 5rem;min-height:100vh}
-  .page{max-width:880px;margin:0 auto}
-  .menu-lien{display:inline-flex;align-items:center;min-height:44px;color:var(--brun);font-weight:600;text-decoration:none}
-  .menu-lien:hover{text-decoration:underline}
-  header{display:flex;gap:1.6rem;align-items:center;margin-bottom:1.2rem}
-  header>div{flex:1}
-  header .notes{width:min(38%,300px);height:auto;border-radius:16px;box-shadow:0 8px 22px rgba(80,50,10,.25);flex:none}
-  h1{font:700 clamp(1.9rem,4.6vw,2.6rem)/1.1 'Crimson Pro',Georgia,serif;color:var(--brun)}
-  header p{color:var(--doux);margin-top:.5rem}
-  .resume{margin:1rem 0 .2rem;font-weight:700;font-size:1.1rem;color:var(--ocre)}
-  .partie{font:700 1.6rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun);margin:1.4rem 0 0}
+  body{font:400 17px/1.55 'DM Sans',system-ui,sans-serif;padding:18px 16px 5rem;min-height:100vh}
+  .page{max-width:1040px;margin:0 auto}
+  .resume{display:block;width:fit-content;margin:0 0 .4rem;padding:.55em 1em;border-radius:5px;background:var(--creme);box-shadow:var(--ombre);font-weight:700;font-size:1.12rem;color:var(--ocre)}
+  .partie,.plus-tard summary{font:700 1.85rem/1.2 'Crimson Pro',Georgia,serif;color:var(--titre);margin:1rem 0 0}
   .plus-tard{margin-top:1.8rem}
-  .plus-tard summary{cursor:pointer;font:700 1.35rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun);padding:.7rem 0}
-  .expl{color:var(--doux);margin:.2rem 0 .4rem}
-  .niveau{font:700 1.2rem/1.2 'Crimson Pro',Georgia,serif;color:var(--doux);margin:1.4rem 0 .5rem}
-  .fiche{background:#fffbe0;border-radius:3px 3px 18px 3px;padding:1.1rem 1.4rem;margin:.8rem 0;box-shadow:0 1px 2px rgba(80,50,10,.3),0 8px 18px rgba(80,50,10,.14)}
-  .fiche.tard{background:#fffef9}
-  .fiche h4{font-size:1.1rem;font-weight:700;display:flex;justify-content:space-between;gap:.3rem 1rem;align-items:baseline;flex-wrap:wrap}
-  .fiche h4 a{color:#2b2a33;text-decoration:none}
+  .plus-tard summary{cursor:pointer;padding:.5rem 0;width:fit-content}
+  .expl{margin:0 0 .8rem;width:fit-content;max-width:100%;padding:.6em .95em;border-radius:5px;background:var(--creme);box-shadow:var(--ombre);color:#4a3b29}
+  .niveau{font:700 1.45rem/1.2 'Crimson Pro',Georgia,serif;color:var(--titre);margin:.6rem 0 -1rem}
+  [hidden]{display:none!important}
+  .pile-notes{display:grid;grid-template-columns:1fr 1fr;gap:1.9rem;align-items:start}
+  .niveau{grid-column:1/-1}
+  .fiche{margin:0;padding:1.2rem 1.6rem 1.5rem}
+  .fiche h4{font-size:1.15rem;font-weight:700;display:flex;justify-content:space-between;gap:.3rem 1rem;align-items:baseline;flex-wrap:wrap}
+  .fiche h4 a{color:var(--encre);text-decoration:none}
   .fiche h4 a:hover{text-decoration:underline}
-  .fiche h4 small{font-weight:600;color:var(--ocre);font-size:.9rem;white-space:nowrap}
+  .fiche h4 small{font-weight:700;color:#7d2b00;font-size:.92rem;white-space:nowrap}
   .fiche ul{list-style:none;margin-top:.5rem}
-  .fiche li{display:grid;grid-template-columns:auto 1fr auto auto;gap:.4rem .8rem;align-items:center;padding:.6rem 0;border-top:1px solid #e6dba6}
-  .fiche.tard li{border-color:#eadfca}
+  .fiche li{display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"tag . go x" "txt txt txt txt";gap:.5rem .6rem;align-items:center;padding:.7rem 0;border-top:1px solid rgba(90,55,10,.28)}
   .fiche li:first-child{border-top:none}
-  .tag{font-weight:700;font-size:.88rem;color:#4a2c00;background:#ffd34d;border-radius:8px;padding:.2rem .65rem;white-space:nowrap}
+  .tag{grid-area:tag}.txt{grid-area:txt}.retirer{grid-area:x}.refaire{grid-area:go}
+  .tag{font-weight:700;font-size:.9rem;color:#3a2812;background:rgba(255,255,255,.72);border-radius:7px;padding:.25rem .65rem;white-space:nowrap}
   .fiche.tard .tag{background:#efe0c6}
-  .txt{color:#3d3a40;font-size:.98rem;overflow-wrap:anywhere}
-  .quand{display:flex;gap:.5rem;align-items:center;font-size:.88rem;color:var(--ocre);font-weight:600;margin-top:.15rem}
+  .txt{color:var(--encre);font-size:1.02rem;overflow-wrap:anywhere}
+  .quand{display:flex;gap:.5rem;align-items:center;font-size:.9rem;color:#7d2b00;font-weight:600;margin-top:.2rem}
   .etapes{display:inline-flex;gap:4px}
-  .etapes i{width:12px;height:12px;border-radius:50%;border:2px solid var(--vert)}
+  .etapes i{width:13px;height:13px;border-radius:50%;border:2px solid #14602f;background:rgba(255,255,255,.6)}
   .etapes i.ok{background:var(--vert)}
-  .refaire,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;font-weight:700;color:#fff;background:var(--vert);border-radius:12px;padding:.3rem 1.2rem;text-decoration:none;white-space:nowrap}
-  .refaire:hover,.btn:hover{background:#146033}
-  .fiche.tard .refaire{background:#fff;color:var(--brun);box-shadow:inset 0 0 0 2px #d6c29f}
-  .retirer{border:none;background:none;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#6d5a43}
-  .retirer:hover{background:rgba(120,80,20,.12)}
+  .refaire{display:inline-flex;align-items:center;justify-content:center;min-height:48px;font-weight:700;color:#fff;background:var(--vert);border-radius:12px;padding:.3rem 1.3rem;text-decoration:none;white-space:nowrap;box-shadow:0 1px 2px rgba(50,25,0,.35)}
+  .refaire:hover{background:#146033}
+  .fiche.tard .refaire{background:#fff;color:var(--brun);box-shadow:inset 0 0 0 2px var(--filet)}
+  .retirer{border:none;background:none;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#5d4a30}
+  .retirer:hover{background:rgba(120,80,20,.16)}
   .retirer svg{width:18px;height:18px}
-  .vide{background:#fffef9;border-radius:16px;padding:1.6rem 1.7rem 1.7rem;margin-top:1rem;box-shadow:0 2px 8px rgba(80,50,10,.2)}
-  .vide b.t{display:block;font:700 1.6rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun);margin-bottom:.3rem}
-  .vide ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1.2rem}
-  .vide li a{display:block;height:100%;padding:.9rem 1.1rem 1rem;border-radius:12px;background:#f8edd9;color:#2b2a33;text-decoration:none}
-  .vide li a:hover{background:#f3e2c2}
-  .vide li strong{display:block;color:var(--brun);font-size:1.08rem;line-height:1.25;margin-bottom:.2rem}
-  .comment{padding:0 .2rem;margin-top:2.2rem;color:var(--doux)}
-  .comment strong.t{font:700 1.35rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun)}
+  .vide b.t{display:block;font:700 1.75rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun);margin-bottom:.3rem}
+  .suites{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:1.7rem;margin:2.2rem 0 0}
+  .suites a{display:block;height:100%;min-height:150px;padding:1.3rem 1.4rem 1.6rem;color:var(--encre);text-decoration:none;font-size:1.03rem;transition:transform .18s}
+  .suites a:hover{transform:translateY(-5px)}
+  .suites strong{display:block;font:700 1.45rem/1.15 'Crimson Pro',Georgia,serif;color:#3a2812;margin-bottom:.35rem}
+  .comment{margin-top:2.6rem;color:#4a3b29}
+  .comment strong.t{font:700 1.5rem/1.2 'Crimson Pro',Georgia,serif;color:var(--brun)}
   .comment ol{margin:.5rem 0 0 1.3rem}
   .comment li{margin:.35rem 0}
-  .effacer{margin-top:1rem;min-height:44px;border:none;background:none;color:var(--doux);font:600 .95rem 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
-  :focus-visible{outline:3px solid #1a5f9e;outline-offset:2px}
-  @media(max-width:640px){
-    body{padding:12px 12px 4rem}
-    header{gap:.9rem}header .notes{width:112px;height:112px;object-fit:cover}
-    header p{font-size:1rem}
-    .fiche{padding:1rem}
+  .effacer{margin-top:1rem;min-height:44px;border:none;background:none;color:var(--doux);font:600 .98rem 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
+  @media(max-width:700px){
+    body{padding:12px 14px 4rem}
+    .fiche{padding:1rem 1.05rem 1.3rem}
+    .pile-notes{grid-template-columns:minmax(0,1fr)}
     .fiche li{grid-template-columns:auto 1fr auto;grid-template-areas:"tag . x" "txt txt txt" "go go go"}
-    .tag{grid-area:tag;justify-self:start}.txt{grid-area:txt}.retirer{grid-area:x}
-    .refaire{grid-area:go}
-    .vide ul{grid-template-columns:1fr}
+    .suites{grid-template-columns:1fr;gap:1.6rem}.suites a{min-height:0}
   }
+  @media(prefers-reduced-motion:reduce){.suites a{transition:none}}
+  @media print{.refaire,.retirer,.effacer{display:none!important}}
 </style>
 </head>
-<body>
+<body class="bois">
 <div class="page">
-  <a class="menu-lien" href="index.html">← Menu</a>
-  <nav data-onglets="questions"></nav>
+  <div class="haut"><a class="menu-lien" href="index.html">← Menu</a><nav data-onglets="questions"></nav></div>
   <script src="onglets-reviser.js"></script>
-  <header>
-    <div>
+  <header class="entete o-notes">
       <h1>Mes questions à refaire</h1>
       <p>Les questions que tu as marquées « À revoir » reviennent ici au bon moment : assez tard pour devoir réfléchir, assez tôt pour ne pas avoir oublié.</p>
-    </div>
-    <img class="notes" src="reviser/notes.webp" width="600" height="460" alt="">
   </header>
 
   <p class="resume" id="resume" hidden></p>
   <div id="liste"></div>
 
-  <div class="comment">
+  <div class="comment feuille">
     <strong class="t">Comment ça marche ?</strong>
     <ol>
       <li>Une question marquée « À revoir » revient ici <strong>2 jours plus tard</strong> : c'est en laissant passer un peu de temps qu'on retient vraiment.</li>
@@ -133,7 +122,7 @@
   }
 
   function listeHtml(d, garder, plusTard) {
-    var parNiv = {}, h = '';
+    var parNiv = {}, h = '<div class="pile-notes">', nb = 0;
     Object.keys(d).forEach(function (p) {
       var f = d[p];
       if (Object.keys(f.q || {}).some(function (k) { return garder(f.q[k]); })) (parNiv[f.niveau || ''] = parNiv[f.niveau || ''] || []).push(p);
@@ -145,7 +134,7 @@
       ps.forEach(function (p) {
         var f = d[p], cles = Object.keys(f.q).filter(function (k) { return garder(f.q[k]); }).sort(function (a, b) {
           var x = f.q[a], y = f.q[b]; return x.ex - y.ex || String(x.n).localeCompare(String(y.n), 'fr', { numeric: true }); });
-        h += '<section class="fiche' + (plusTard ? ' tard' : '') + '"><h4><a href="' + esc(p) + '">' + esc(f.titre || p) + '</a><small>' + cles.length + (plusTard ? ' programmée' + (cles.length > 1 ? 's' : '') : ' à refaire') + '</small></h4><ul>' +
+        h += '<section class="fiche ' + (plusTard ? 'feuille tard' : 'pense ' + ['jaune', 'rose', 'bleu', 'vert'][nb++ % 4]) + '"><h4><a href="' + esc(p) + '">' + esc(f.titre || p) + '</a><small>' + cles.length + (plusTard ? ' programmée' + (cles.length > 1 ? 's' : '') : ' à refaire') + '</small></h4><ul>' +
           cles.map(function (k) {
             var q = f.q[k];
             return '<li><span class="tag">' + nomQ(q) + '</span><span class="txt">' + esc(q.texte) + '<span class="quand">' + etapes(q) + (plusTard ? ' À refaire ' + dansCombien(q) : '') + '</span></span>' +
@@ -154,7 +143,7 @@
           }).join('') + '</ul></section>';
       });
     });
-    return h;
+    return h + '</div>';
   }
 
   function affiche() {
@@ -167,16 +156,16 @@
     document.getElementById('effacer').hidden = !(dues + tard);
     if (!(dues + tard)) {
       R.hidden = true;
-      L.innerHTML = '<div class="vide"><b class="t">Ta pile est vide.</b><p>Pour la remplir : sur une feuille d\'exercices, ouvre la correction d\'une question ratée et touche « À revoir ». Elle reviendra ici dans deux jours.</p>' +
-        '<ul><li><a href="index.html"><strong>Faire des exercices</strong>Choisis ton chapitre, essaie deux ou trois questions.</a></li>' +
-        '<li><a href="suis-je-pret.html"><strong>Vérifier où j\'en suis</strong>Un petit test te dit ce qui est fragile.</a></li>' +
-        '<li><a href="editeur-fiches.html"><strong>Faire ma fiche</strong>Sur papier, avec ton stylo.</a></li></ul></div>';
+      L.innerHTML = '<div class="vide feuille"><b class="t">Ta pile est vide.</b><p>Pour la remplir : sur une feuille d\'exercices, ouvre la correction d\'une question ratée et touche « À revoir ». Elle reviendra ici dans deux jours.</p></div>' +
+        '<ul class="suites"><li><a class="pense jaune" href="index.html"><strong>Faire des exercices</strong>Choisis ton chapitre, essaie deux ou trois questions.</a></li>' +
+        '<li><a class="pense bleu" href="suis-je-pret.html"><strong>Vérifier où j\'en suis</strong>Un petit test te dit ce qui est fragile.</a></li>' +
+        '<li><a class="pense rose" href="editeur-fiches.html"><strong>Faire ma fiche</strong>Sur papier, avec ton stylo.</a></li></ul>';
       return;
     }
-    R.hidden = false;
-    R.textContent = dues ? dues + ' question' + (dues > 1 ? 's' : '') + ' à refaire aujourd\'hui' : 'Rien à refaire aujourd\'hui. Les prochaines sont juste en dessous.';
+    R.hidden = !!dues;
+    R.textContent = dues ? '' : 'Rien à refaire aujourd\'hui. Les prochaines sont juste en dessous.';
     var h = '';
-    if (dues) h += '<h2 class="partie">À refaire aujourd\'hui</h2>' + listeHtml(d, estDue, false);
+    if (dues) h += '<h2 class="partie">' + dues + ' question' + (dues > 1 ? 's' : '') + ' à refaire aujourd\'hui</h2>' + listeHtml(d, estDue, false);
     if (tard) h += '<details class="plus-tard"' + (dues ? '' : ' open') + '><summary>Programmées pour plus tard (' + tard + ')</summary>' +
       '<p class="expl">Elles reviendront toutes seules dans « À refaire aujourd\'hui » le moment venu. Tu peux quand même les revoir avant.</p>' +
       listeHtml(d, function (q) { return !estDue(q); }, true) + '</details>';

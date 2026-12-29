@@ -19,16 +19,22 @@
   ];
 
   var st = document.createElement('style');
+  /* des intercalaires cartonnés (rendus 3D, reviser/onglet-*.webp) glissés derrière une réglette de kraft */
+  var COULEUR = { accueil: 'kraft', fiches: 'bleu', cartes: 'vert', questions: 'ocre', pret: 'rouge', carte: 'prune' };
+  var base = (document.currentScript && document.currentScript.src || 'onglets-reviser.js').replace(/onglets-reviser\.js.*$/, 'reviser/');
   st.textContent =
-    '.onglets-reviser{display:flex;gap:.25rem;background:#fffdf8;border:1px solid #e2d3ba;border-radius:14px;padding:.3rem;margin-bottom:1.3rem;box-shadow:0 2px 0 #e2d3ba,0 8px 20px rgba(90,60,20,.09);font-family:"DM Sans",system-ui,sans-serif}' +
-    '.onglets-reviser a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.3rem .6rem;border-radius:10px;color:#4b3620;font-weight:600;font-size:.98rem;text-decoration:none;text-align:center;line-height:1.15}' +
-    '.onglets-reviser a:hover{background:#f6ead6}' +
-    '.onglets-reviser a:focus-visible{outline:3px solid #1f5f8b;outline-offset:2px}' +
-    '.onglets-reviser a[aria-current]{background:#4b3620;color:#fff}' +
-    '.onglets-reviser b{font-size:.8rem;min-width:1.7em;padding:.1rem .4rem;border-radius:999px;background:#efe0c6;color:#4b3620}' +
-    '.onglets-reviser b.presse{background:#ffd34d;color:#4a2c00}' +
-    '@media(max-width:700px){.onglets-reviser{display:grid;grid-template-columns:repeat(3,1fr)}.onglets-reviser a{font-size:.92rem;padding:.3rem .25rem;gap:.3rem}}' +
-    '@media print{.onglets-reviser{display:none}}';
+    '.onglets-reviser{position:relative;display:flex;gap:2px;padding:8px 10px 9px;font-family:"DM Sans",system-ui,sans-serif;isolation:isolate}' +
+    '.onglets-reviser::after{content:"";position:absolute;z-index:2;left:-24px;right:-24px;bottom:-24px;height:62px;box-sizing:border-box;border-image:url(' + base + 'bande.webp) 82 fill stretch;border-image-width:26px;pointer-events:none}' +
+    '.onglets-reviser a{position:relative;z-index:0;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:48px;padding:.35rem .7rem .3rem;color:#2f1f0c;font-weight:700;font-size:1rem;text-decoration:none;text-align:center;line-height:1.12;transition:transform .15s}' +
+    '.onglets-reviser a::before{content:"";position:absolute;z-index:-1;inset:-9.5px -9.5px -14px;border-image:var(--o) 60 60 30 60 fill stretch;border-image-width:30px 30px 15px;pointer-events:none}' +
+    '.onglets-reviser a:hover{transform:translateY(-4px)}' +
+    '.onglets-reviser a:focus-visible{outline:3px solid #0f5597;outline-offset:-3px;border-radius:12px}' +
+    '.onglets-reviser a[aria-current]{transform:translateY(-6px)}' +
+    '.onglets-reviser b{font-size:.82rem;min-width:1.75em;padding:.12rem .4rem;border-radius:999px;background:rgba(255,253,246,.85);color:#3a2812}' +
+    '.onglets-reviser b.presse{background:#a8321c;color:#fff}' +
+    '@media(max-width:700px){.onglets-reviser{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 2px;padding:6px 6px 9px}.onglets-reviser a{font-size:.94rem;padding:.3rem .2rem;gap:.3rem}}' +
+    '@media(prefers-reduced-motion:reduce){.onglets-reviser a{transition:none}}' +
+    '@media print{.onglets-reviser{display:none!important}}';
   document.head.appendChild(st);
 
   function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (e) { return {}; } }
@@ -44,7 +50,8 @@
     nav.textContent = '';
     ONGLETS.forEach(function (o) {
       var a = document.createElement('a'); a.href = o.href; a.textContent = o.nom;
-      if (nav.dataset.onglets === o.cle) a.setAttribute('aria-current', 'page');
+      var ici = nav.dataset.onglets === o.cle; if (ici) a.setAttribute('aria-current', 'page');
+      a.style.setProperty('--o', 'url(' + base + 'onglet-' + (ici ? 'ivoire' : COULEUR[o.cle]) + '.webp)');
       if (n[o.cle] && n[o.cle][0]) { var b = document.createElement('b'); b.textContent = n[o.cle][0]; b.title = n[o.cle][1]; if (o.cle === 'questions') b.className = 'presse'; a.appendChild(b); }
       nav.appendChild(a);
     });
