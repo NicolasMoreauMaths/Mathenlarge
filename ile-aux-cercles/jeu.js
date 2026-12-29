@@ -163,7 +163,7 @@
   }
 
   /* ================= Le compas ================= */
-  const C = { visible: false, x: 0, y: 0, r: 2, th: .3, aimants: [], cercleAimant: null, fixe: false, libre: true, trace: null, leve: 0, muet: false, couleur: '#fff' };
+  const C = { visible: false, x: 0, y: 0, r: 2, th: .3, aimants: [], cercleAimant: null, fixe: false, libre: true, trace: null, leve: 0, muet: false, vise: null, couleur: '#fff' };
   const LJ = 4.3, RMIN = 1, RMAX = 5.5;
   function geo() { // points utiles, en mètres
     const u = { x: Math.cos(C.th), y: Math.sin(C.th) }, N = { x: C.x, y: C.y }, B = { x: C.x + C.r * u.x, y: C.y + C.r * u.y }, M = { x: (N.x + B.x) / 2, y: (N.y + B.y) / 2 };
@@ -186,6 +186,7 @@
     g.save(); g.strokeStyle = 'rgba(20,20,60,.17)'; g.lineWidth = .3 * V.s; g.lineCap = 'round'; g.lineJoin = 'round'; const hx = G.M.x + G.h * .55 + lv * .5, hy = G.M.y - G.h * .22; g.beginPath(); g.moveTo(X(G.N.x), Y(G.N.y)); g.lineTo(X(hx), Y(hy)); g.lineTo(X(G.B.x), Y(G.B.y)); g.stroke(); g.restore();
     if (C.libre && !C.trace && !L.mesures.length) regle(G);
     if (C.libre && !C.trace) { if (!C.fixe) poignee(G.pN, 'bouge', prise && prise.type === 'pointe'); if (!C.fixe && !C.verrou) poignee(G.pB, 'ecarte', prise && prise.type === 'craie', G.u); }
+    if (C.vise && C.libre && !C.trace && Math.abs(dist(C, C.vise) - C.r) < .02) { const p = .5 + .5 * Math.sin(temps / 200), x = X(C.vise.x), y = Y(C.vise.y); g.save(); g.strokeStyle = '#ffd34d'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 15 + 3 * p, 0, TAU); g.stroke(); g.restore(); }      // la craie tient le repère
     if (N.y < B.y) { jambe('jambe-pointe', H, N); jambe('jambe-craie', H, B); } else { jambe('jambe-craie', H, B); jambe('jambe-pointe', H, N); }
     const t = O.tete, w = borne(1.35 * V.s, 44, 92), k = w / t[2], prisT = prise && prise.type === 'tete';
     if (C.libre) { const p = .5 + .5 * Math.sin(temps / 260); g.save(); g.strokeStyle = 'rgba(255,255,255,' + (.35 + .45 * p) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(X(H.x), Y(H.y) - w * .22, w * .68 + 3 * p, 0, TAU); g.stroke();
@@ -218,6 +219,8 @@
 
   /* ================= Gestes ================= */
   let prise = null, dernierGeste = 0, tuto = null;
+  /* La poignée est à côté du pied, pour voir dessous. Mais on peut croire que c'est elle qu'il faut poser sur le repère : ça marche aussi. */
+  function sousPoignee(q, p, A) { const o = A.map(a => ({ a: a, d: dist(a, q) })).sort((x, y) => x.d - y.d)[0]; return o && o.d < Math.max(.5, 24 / V.s) && Math.hypot(p.x - prise.de.x, p.y - prise.de.y) > 12 ? { d: o.d, x: o.a.x, y: o.a.y } : null; }
   const pts = e => ({ x: e.clientX, y: e.clientY }), ecart = (p, q) => Math.hypot(p.x - X(q.x), p.y - Y(q.y));
   function sousLeDoigt(p, souris) {
     const G = geo(), L0 = [], R = souris ? 30 : 46;
@@ -246,19 +249,34 @@
     if (prise.type === 'pointe') {
       let x = borne(q.x + prise.dx, -5.8, 5.8), y = borne(q.y + prise.dy, -5.6, 5.8), pris = null;
       C.aimants.forEach(a => { const d = Math.hypot(a.x - x, a.y - y); if (d < Math.max(.75, 24 / V.s) && (!pris || d < pris.d)) pris = { d: d, x: a.x, y: a.y }; });
+      if (!pris) pris = sousPoignee(q, p, C.aimants);
       if (!pris && C.cercleAimant) { const c = C.cercleAimant, d = Math.hypot(x - c.x, y - c.y); if (Math.abs(d - c.r) < Math.max(.7, 24 / V.s)) pris = { x: c.x + (x - c.x) / d * c.r, y: c.y + (y - c.y) / d * c.r, d: 0 }; }
       if (pris) { x = pris.x; y = pris.y; } const avant = prise.colle; prise.colle = !!pris && !!C.aimants.find(a => a.x === x && a.y === y); if (prise.colle && !avant) { son.jouer('planter', .6); if (navigator.vibrate) navigator.vibrate(12); } C.x = x; C.y = y; C.leve = prise.colle ? 0 : .25; pivoter();
     } else if (prise.type === 'craie') {
       const d0 = Math.hypot(q.x - C.x, q.y - C.y), r = Math.max(0, d0 - prise.off), an = Math.atan2(q.y - C.y, q.x - C.x), bx = r * Math.cos(an), by = r * Math.sin(an); if (d0 > .3) C.th = an;
-      let v = borne(Math.round(r * 2) / 2, RMIN, RMAX); if (L.bornes) L.bornes.forEach(o => { const d = dist(o, C); if (Math.hypot(C.x + bx - o.x, C.y + by - o.y) < .55) { v = Math.round(d * 100) / 100; C.th = Math.atan2(o.y - C.y, o.x - C.x); } });
+      let v = borne(Math.round(r * 2) / 2, RMIN, RMAX); C.vise = null;
+      if (L.bornes) { // la craie s'accroche à un repère : par sa mine, ou par la poignée posée dessus
+        const mine = { x: C.x + bx, y: C.y + by }, L1 = L.bornes.filter(o => { const d = dist(o, C); return d > RMIN - .1 && d < RMAX + .1; });
+        const o = L1.filter(o => dist(o, mine) < Math.max(.75, 24 / V.s)).sort((a, b) => dist(a, mine) - dist(b, mine))[0] || sousPoignee(q, p, L1);
+        if (o) { v = dist(o, C); C.vise = { x: o.x, y: o.y }; C.th = Math.atan2(o.y - C.y, o.x - C.x); if (!prise.colle) { son.jouer('planter', .6); if (navigator.vibrate) navigator.vibrate(12); } } prise.colle = !!o;
+      }
       if (Math.abs(v - C.r) > .01) { C.r = v; son.jouer('cran', .5, .8 + v * .12); if (navigator.vibrate) navigator.vibrate(5); }
     } else if (prise.type === 'tete') {
-      // on compte le tour autour de l'axe du compas, ou le rond dessiné par le doigt n'importe où : le plus grand des deux
-      const t = C.trace, G = geo(), cx = X(C.x), cy = Y(C.y - G.h) - 6, w = prise, tourne = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
-      if (Math.hypot(p.x - cx, p.y - cy) > 12) { const a = Math.atan2(p.y - cy, p.x - cx); if (w.a != null) w.axe = (w.axe || 0) + borne(tourne(a, w.a), -.9, .9); w.a = a; }
-      if (!w.der) w.der = p; else if (Math.hypot(p.x - w.der.x, p.y - w.der.y) > 9) { const a = Math.atan2(p.y - w.der.y, p.x - w.der.x); if (w.dir != null) { const d = tourne(a, w.dir); if (Math.abs(d) < 1.3) w.rond = (w.rond || 0) + d; } w.dir = a; w.der = p; }
-      const S = Math.abs(w.axe || 0) >= Math.abs(w.rond || 0) ? w.axe || 0 : w.rond, d = S - t.somme; t.somme = S; C.th = t.th0 + S; t.a1 = t.a0 + S; if (Math.abs(d) > .01) { son.boucle('craie', .55); poussiere(); }
-      if (Math.abs(S) >= TAU) { prise = null; fermer(); return; }
+      /* Deux façons de tourner, au choix de l'élève : suivre la flèche autour de la boule (angle autour d'un point placé juste sous le départ),
+         ou dessiner un grand rond n'importe où (virages du doigt). Le sens est décidé une fois pour toutes dès que le geste est net :
+         le tracé ne revient plus en arrière. Un vrai demi-tour au début change le sens. */
+      const t = C.trace, w = prise, tourne = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+      if (!w.piv) { w.piv = { x: w.de.x, y: w.de.y + 70 }; w.a = -Math.PI / 2; w.axe = w.rond = w.base = w.fait = 0; w.der = w.de; }
+      const dpx = Math.hypot(p.x - w.piv.x, p.y - w.piv.y); if (dpx > 14) { const a = Math.atan2(p.y - w.piv.y, p.x - w.piv.x), d = w.a == null ? 0 : tourne(a, w.a); if (Math.abs(d) < 1.6) w.axe += d; w.a = a; } else w.a = null;
+      if (Math.hypot(p.x - w.der.x, p.y - w.der.y) > 9) { const a = Math.atan2(p.y - w.der.y, p.x - w.der.x); if (w.dir != null) { const d = tourne(a, w.dir); if (Math.abs(d) < 1.3) w.rond += d; } w.dir = a; w.der = p; }
+      const net = Math.abs(w.axe) > Math.abs(w.rond) ? w.axe : w.rond;
+      if (!w.sens && Math.abs(net) > .4) w.sens = Math.sign(net);
+      if (w.sens) {
+        const v = Math.max(w.sens * w.axe, w.sens * w.rond); w.fait = Math.max(w.fait, v); w.haut = Math.max(w.haut || 0, w.sens * w.rond);
+        if (w.fait < 1.6 && v < w.fait - .8 && w.sens * w.rond < w.haut - .6) { w.sens = -w.sens; w.fait = w.haut = 0; w.axe = w.rond = .4 * w.sens; }          // demi-tour franc, au tout début
+        const S = w.sens * Math.min(TAU, w.fait), d = (S - t.somme) * .5; t.somme += d; C.th = t.th0 + t.somme; t.a1 = t.a0 + t.somme; if (Math.abs(d) > .01) { son.boucle('craie', .55); poussiere(); }
+        if (w.fait >= TAU) { prise = null; t.somme = Math.abs(t.somme) > .1 ? t.somme : w.sens * .1; finirTour(); return; }
+      }
     } else if (L.surBouge) L.surBouge(prise, q);
   });
   function lacher(e) {
@@ -267,7 +285,7 @@
     else if (p.type === 'craie') { if (L.surEcart) L.surEcart(C.r); }
     else if (p.type === 'tete') {
       son.boucle('craie', 0); const t = C.trace; if (!t) return;
-      if (Math.abs(t.somme) > .6) finirTour();
+      if (p.sens && p.fait > .6) { if (!t.somme) t.somme = p.sens * .01; finirTour(); }
       else { const s = t.somme; C.libre = false; anim(200, k => { t.somme = s * (1 - k); t.a1 = t.a0 + t.somme; C.th = t.th0 + t.somme; }).then(() => { C.trace = null; C.libre = true; }); if (!p.bouge) dire('Garde le doigt dessus et tourne tout autour.', 'oui', true); }
     } else if (L.surLache) L.surLache(p, inv(p.p));
   }
@@ -361,7 +379,7 @@
   function depart(q) { // le compas attend dans un coin libre, sans rien cacher
     let best; [[-3.9, 4.6], [2.2, 4.6], [-3.9, 1], [2.2, 1], [-3.9, -1.5], [2.2, -1.5]].forEach(a => { const p = { x: a[0], y: a[1] }, d = Math.min.apply(0, q.objets.map(o => Math.min(dist(o, p), dist(o, { x: p.x + 1.6, y: p.y }), dist(o, { x: p.x + .8, y: p.y - 2.6 })))) + (a[1] > 4 ? .8 : 0); if (!best || d > best.d) best = { x: p.x, y: p.y, d: d }; }); return best;
   }
-  async function poserCompas(q) { const d = depart(q); C.x = d.x; C.y = d.y; C.r = 1.5; C.th = .12; C.trace = null; C.visible = true; C.libre = false; C.verrou = false; C.fixe = false; C.muet = !!q.muet; C.couleur = '#fff'; C.aimants = q.objets.slice(); await anim(380, t => { C.leve = (1 - t) * 4; }, rebond); C.leve = 0; C.libre = true; son.jouer('planter', .5); }
+  async function poserCompas(q) { const d = depart(q); C.x = d.x; C.y = d.y; C.r = 1.5; C.th = .12; C.trace = null; C.vise = null; C.visible = true; C.libre = false; C.verrou = false; C.fixe = false; C.muet = !!q.muet; C.couleur = '#fff'; C.aimants = q.objets.slice(); await anim(380, t => { C.leve = (1 - t) * 4; }, rebond); C.leve = 0; C.libre = true; son.jouer('planter', .5); }
   const maj = t => t[0].toUpperCase() + t.slice(1);
   const objetDe = (q, id) => q.objets.find(o => o.id === id);
   let fautes = 0;
@@ -389,7 +407,7 @@
   const SCENES = {};
   /* ---------- 1. La plage : creuser quelque part sur le cercle ---------- */
   SCENES.tresor = SCENES.egal = async function (q, k, o) {
-    const c = objetDe(q, q.c), cr = L.crabe; if (cr.y > 5 || q.objets.some(b => dist(b, cr) < 1.3)) { cr.x = -5; cr.y = c.y > 0 ? -4.6 : 4.8; } cr.pose = 'repos'; if (q.muet) L.bornes = [objetDe(q, q.borne)];
+    const c = objetDe(q, q.c), cr = L.crabe; if (cr.y > 5 || q.objets.some(b => dist(b, cr) < 1.3)) { cr.x = -5; cr.y = c.y > 0 ? -4.6 : 4.8; } cr.pose = 'repos'; if (q.muet) L.bornes = q.objets.slice();
     const premier = o.premiere && P.etape === 0; if (!premier) dire(q.muet ? 'Pas de nombre, cette fois ! Trace le <b>cercle</b> de tous les endroits possibles.' : pick(['Où creuser ? Montre-moi !', 'Je suis prêt à creuser !', 'Trace, je creuse !']), null, true);
     await poserCompas(q); if (premier) apprendre(q, ['Glisse la <b>pointe</b> au pied du palmier.', 'Écarte la <b>craie</b> jusqu\'à ' + m(q.r) + '.', 'Tourne la <b>boule bleue</b> : un tour complet !']);
     indice(q.muet ? 'Ton compas peut prendre la distance entre deux repères, sans la mesurer.' : 'La pointe se plante au centre. L\'écart du compas, c\'est la distance.'); L.aide = aideCompas(q);
@@ -397,6 +415,7 @@
       const f = await unTour(); tuto = null; const v = T[q.type].juger(q, f); L.mesures = [];
       // un endroit dégagé pour creuser
       let a = 0; for (let i = 0; i < 80; i++) { a = Math.random() * TAU; const p = { x: f.x + f.r * Math.cos(a), y: f.y + f.r * Math.sin(a) }; if (Math.abs(p.x) < 5.3 && p.y < 5.4 && p.y > -5 && q.objets.every(b => dist(b, p) > 1.1)) break; }
+      if (q.muet && !v.ok) { const b = objetDe(q, q.borne), a1 = Math.atan2(b.y - c.y, b.x - c.x), ok = z => { const p = { x: f.x + f.r * Math.cos(z), y: f.y + f.r * Math.sin(z) }; return Math.abs(p.x) < 5.3 && p.y < 5.4 && p.y > -5 && q.objets.every(b => dist(b, p) > 1.1); }; for (let k = 13; k < 45; k++) { const z = [a1 + k * .1, a1 - k * .1].find(ok); if (z != null) { a = z; break; } } }
       const a0 = Math.atan2(cr.y - f.y, cr.x - f.x); dire(pick(['Je cherche… je cherche…', 'Snif, snif…', 'Ça sent le trésor…']), 'oui', true);
       await marcher(cr, f.x + f.r * Math.cos(a0), f.y + f.r * Math.sin(a0), 9); let tour = a - a0; while (tour < 1.2) tour += TAU; while (tour > TAU + 1) tour -= TAU; cr.pose = 'marche';
       await anim(350 + tour * f.r * 95, t => { const b = a0 + tour * t; cr.miroir = Math.sin(b) > 0; cr.x = f.x + f.r * Math.cos(b); cr.y = f.y + f.r * Math.sin(b); if (Math.random() < .3) jet(cr.x, cr.y, 1, { c: 'rgba(240,220,170,.9)', v: .8, r: .1, d: .4 }); });
@@ -404,7 +423,7 @@
       const T0 = { x: cr.x, y: cr.y };
       if (v.ok) { L.trouve = { x: T0.x, y: T0.y, k: 0 }; await marcher(cr, T0.x + (T0.x > 3.5 ? -1.6 : 1.6), T0.y + .1, 8); son.jouer('pieces', .7); await anim(650, t => { L.trouve.k = t; }, rebond); L.mesures = [{ a: c, b: T0, txt: q.muet ? null : m(q.r) }]; if (q.muet) L.mesures.push({ a: c, b: objetDe(q, q.borne), c: '#8fe3ff' });
         bravo(q.muet ? maj(objetDe(q, q.borne).le) + ' et le trésor sont sur le <b>même cercle</b> : même distance <b>' + c.du + '</b> !' : pick(['Trouvé ! Partout sur ce cercle, on est à <b>' + m(q.r) + '</b> ' + c.du + '.', 'Gagné ! Ton cercle a un <b>rayon de ' + m(q.r) + '</b>.', 'Un coffre ! Il était bien à <b>' + m(q.r) + '</b> ' + c.du + '.'])); return; }
-      L.arete = { x: T0.x, y: T0.y, k: 0 }; await anim(400, t => { L.arete.k = t; }, sortie); const d = dist(c, T0); L.mesures = [{ a: c, b: T0, txt: m(d), fond: '#ffd9cf', c: '#ff8a6b' }];
+      L.arete = { x: T0.x, y: T0.y, k: 0 }; await anim(400, t => { L.arete.k = t; }, sortie); const d = dist(c, T0); L.mesures = [{ a: c, b: T0, k: q.muet ? 1.45 : .5, txt: q.muet ? (Math.abs(d - q.r) < .15 ? null : d < q.r ? 'trop près' : 'trop loin') : m(d), fond: '#ffd9cf', c: '#ff8a6b' }]; if (q.muet) L.mesures.unshift({ a: c, b: objetDe(q, q.borne), c: '#8fe3ff' });
       if (v.faute === 'centre') rate(f.centre ? 'Une arête… Ta pointe est sur <b>' + objetDe(q, f.centre).le + '</b>. Il faut mesurer à partir <b>' + c.du + '</b>.' : 'Une arête… Plante la pointe <b>pile sur ' + c.le + '</b>.');
       else if (q.muet) rate('Une arête… Ici, on est <b>plus ' + (v.faute === 'loin' ? 'loin' : 'près') + '</b> ' + c.du + ' que ' + objetDe(q, q.borne).le + '.');
       else rate('Une arête… Ici, on est à <b>' + m(f.r) + '</b> ' + c.du + '. Relis la distance !');
@@ -564,7 +583,8 @@
     if (L.vapeur > 0 && q) vapeur(q.objets[0]);
     if (L.couvercle && L.couvercle.h > 0) couvercle(q.objets[0]);
     if (L.brume > 0) brume();
-    dessinerCompas();
+    /* pendant qu'on lit la correction, le compas s'efface : il revient dès qu'on touche l'île */
+    g.save(); if (L.mesures && L.mesures.length && C.libre && !prise && !C.trace) g.globalAlpha = .28; dessinerCompas(); g.restore();
     (L.mesures || []).forEach(mesure);
     if (L.cle && L.crabe) tresorCle();
     dessinerGrains(dt); dessinerTuto();
