@@ -419,7 +419,7 @@
     var ed = E(), doc = ed.state.doc, sel = ed.state.selection.from, L = [], cour = null, tr = ed.state.tr, der = doc.lastChild, fin = doc.content.size, a, b;
     doc.forEach(function (n, o) { if (n.type.name === 'exo') { cour = { a: o, b: o + n.nodeSize, v: !n.content.size }; L.push(cour); } else if (/^(bande|saut)$/.test(n.type.name)) cour = null; else if (cour) { cour.b = o + n.nodeSize; var v = vierge(n) || n.type.name === 'paragraph' && !n.content.size; if (n.type.name === 'duo') { v = true; n.forEach(function (c) { if (!vierge(c)) v = false; }); } cour.v = cour.v && v; } });
     var c = L.filter(function (x) { return x.v; })[0], ici = L.filter(function (x) { return sel > x.a && sel < x.b; })[0];
-    if (c) { a = c.a; b = c.b; } else if (ici) a = b = ici.b; else { b = fin; a = der.type.name === 'paragraph' && !der.content.size ? fin - der.nodeSize : fin; }
+    if (c) { a = c.a; b = c.b; var pl = []; doc.slice(a, b).content.forEach(function (n) { pl.push(n.toJSON()); }); places[cleDe(bl)] = pl; } else if (ici) a = b = ici.b; else { b = fin; a = der.type.name === 'paragraph' && !der.content.size ? fin - der.nodeSize : fin; }
     try { tr.replaceWith(a, b, bl.map(function (x) { return ed.schema.nodeFromJSON(x); })); } catch (e) { return inserer(bl); }
     try { tr.setSelection(X.TextSelection.near(tr.doc.resolve(a + 1))); } catch (e) {}
     ed.view.dispatch(tr); suivre(); var d = ed.view.nodeDOM(a); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
@@ -429,7 +429,7 @@
     par.forEach(function (n, off) { var p = base0 + off; if (n.type.name === 'question') L.push({ n: n, p: p, seule: 1 }); if (n.type.name === 'duo') n.forEach(function (m, o2) { L.push({ n: m, p: p + 1 + o2, duo: p, fin: p + n.nodeSize }); }); });
     var ici = L.filter(function (x) { return sel > x.p && sel < x.p + x.n.nodeSize; })[0], N1 = ed.schema.nodeFromJSON(q), but, i = L.indexOf(ici);
     var libre = vide ? null : ici && vierge(ici.n) ? ici : L.filter(function (x, k) { return vierge(x.n) && x.duo != null && (!ici || k > i); })[0] || (enBande ? L.filter(function (x) { return vierge(x.n); })[0] : null);
-    if (libre) { tr.replaceWith(libre.p, libre.p + libre.n.nodeSize, N1); but = libre.p; }
+    if (libre) { if (q.attrs) places[cleDe([q])] = [libre.n.toJSON()]; tr.replaceWith(libre.p, libre.p + libre.n.nodeSize, N1); but = libre.p; }
     else {
       var prec = ici || (enBande || !vide && !L.some(function (x) { return x.p > sel; }) ? L[L.length - 1] : null);
       if (prec && prec.seule && (enBande || courte(prec.n))) { tr.replaceWith(prec.p, prec.p + prec.n.nodeSize, S.duo.create(null, [prec.n, N1])); but = prec.p + 1 + prec.n.nodeSize; }
@@ -782,7 +782,37 @@
     var n = el({ paragraph: 'p', table: 'table', tableRow: 'tr', tableCell: 'td', tableHeader: 'th', bulletList: 'ul', orderedList: 'ol', listItem: 'li', heading: 'b' }[j.type] || 'div'); if (j.type === 'orderedList' && j.attrs && j.attrs.type) n.type = j.attrs.type; (j.content || []).forEach(function (c) { n.appendChild(domDe(c)); }); return n;
   }
   /* L'éditeur garde sa sélection pendant qu'une fenêtre est ouverte : on peut ajouter plusieurs éléments à la suite. */
-  function listeAjout(L, items, corps, poserI) { L.textContent = ''; items.forEach(function (q, i) { var b = el('button'); b.type = 'button'; if (q.non) b.disabled = true; corps(b, q); b.onclick = function () { poserI(q, b); b.classList.add('mis'); setTimeout(function () { b.classList.remove('mis'); }, 1600); }; L.appendChild(b); }); L.scrollTop = 0; }
+  /* Un clic ajoute, un second clic enlève. « Ajouté » reste affiché tant que l'élément est dans le test. nq(q) donne ce qui serait posé, pour le reconnaître. */
+  function listeAjout(L, items, corps, poserI, nq) {
+    L.textContent = ''; var B = [], etat = function () { B.forEach(function (x) { var d = !!dejaLa(nq(x.q)).length; x.b.classList.toggle('mis', d); x.b.setAttribute('aria-pressed', d); }); };
+    items.forEach(function (q) {
+      var b = el('button'); b.type = 'button'; corps(b, q); B.push({ b: b, q: q });
+      b.onclick = function () { var bl = nq(q), la = dejaLa(bl); if (la.length) { retirer(bl, la); dit(bl[0].type === 'exo' ? 'Exercice enlevé du test.' : 'Question enlevée du test.'); } else { poserI(q, bl); b.classList.add('neuf'); } etat(); }; b.onmouseleave = function () { b.classList.remove('neuf'); }; L.appendChild(b);
+    });
+    etat(); L.scrollTop = 0;
+  }
+  var places = {};                                             // ce qu'un ajout a remplacé (question ou exercice encore vide) : on le remet quand on l'enlève
+  function sansPlace(n) { return JSON.stringify((n.content || []).filter(function (c) { return c.type !== 'lignes' && c.type !== 'corrige'; })); }
+  function norme(j) { return E().schema.nodeFromJSON(j).toJSON(); }
+  function cleDe(bl) { var q = bl[0]; return D.id + '|' + ver + '|' + (q.type === 'exo' ? sansPlace(norme(q)) + (bl[1] ? sansPlace(norme(bl[1])) : '') : q.attrs.src || q.attrs.notion + sansPlace(norme(q))); }
+  /* Où est déjà cette question (même Starter, ou même question toute prête) ou cet exercice (même énoncé, même début) ? */
+  function dejaLa(bl) {
+    var R = [], doc = E().state.doc, q = bl[0], k = sansPlace(norme(q)), k1 = bl[1] && bl[1].type !== 'lignes' ? sansPlace(norme(bl[1])) : null;
+    if (q.type === 'exo') doc.forEach(function (n, o, i) { if (n.type.name !== 'exo' || sansPlace(n.toJSON()) !== k) return; var s = doc.maybeChild(i + 1); if (s && s.type.name === 'duo') s = s.firstChild; if (k1 == null || s && sansPlace(s.toJSON()) === k1) R.push({ p: o, n: n }); });
+    else doc.descendants(function (n, p) { if (n.type.name === 'question') { if (q.attrs.src ? n.attrs.src === q.attrs.src : n.attrs.notion === q.attrs.notion && sansPlace(n.toJSON()) === k) R.push({ p: p, n: n }); return false; } return /^(bande|duo)$/.test(n.type.name); });
+    return R;
+  }
+  function retirer(bl, la) {
+    var ed = E(), tr = ed.state.tr, c = cleDe(bl), v = places[c], S = ed.schema, exo = bl[0].type === 'exo'; delete places[c];
+    la.slice().reverse().forEach(function (x, i) {
+      var a = x.p, b = x.p + x.n.nodeSize, par = ed.state.doc.resolve(a).parent, vide = !i && v;
+      if (exo) { b = etendueExo({ pos: a, node: x.n }).b; var autres = 0; ed.state.doc.forEach(function (n) { if (n.type.name === 'exo') autres++; }); if (!vide && autres === 1 && aBande()) vide = [{ type: 'exo' }, { type: 'question', content: [P(), LIGNES(6)] }]; }
+      if (!vide && par.type.name !== 'duo' && b - a >= par.content.size) vide = [par.type.name === 'bande' ? { type: 'question', content: [P(), LIGNES(3)] } : P()];
+      if (vide) tr.replaceWith(a, b, vide.map(function (j) { return S.nodeFromJSON(j); })); else tr.delete(a, b);
+      try { tr.setSelection(X.TextSelection.near(tr.doc.resolve(Math.min(a + 1, tr.doc.content.size)), -1)); } catch (e) {}
+    });
+    ed.view.dispatch(nommer(ed, tr).setMeta('closeHistory$', true)); suivre();
+  }
   var memo = {};
   function dlgFiche() {
     var cl = memo.cl || D.classe, tour = 0;
@@ -795,7 +825,7 @@
       F.lireFiche(u).then(function (X2) {
         if (D.eq !== false) X2.forEach(function (x) { x.blocs = Q.blocs(x.blocs); });
         if (moi !== tour || !$('#dL')) return; if (!X2.length) { L.innerHTML = '<p class="info">Les exercices de cette fiche ne peuvent pas être repris : elle se fait à l\'écran.</p>'; return; }
-        listeAjout(L, X2, function (b, x) { b.innerHTML = '<b class="tt"></b> <small></small>'; b.firstChild.textContent = x.titre; b.querySelector('small').textContent = (x.nq ? x.nq + (x.nq > 1 ? ' questions' : ' question') : '') + (x.corr ? ' · avec la correction' : ''); b.appendChild(apercuJ(x.blocs)); }, function (x) { poserExo(avecLignes(x, +$('#dL2').value, u)); dit('« ' + x.titre + ' » est dans le test.'); });
+        listeAjout(L, X2, function (b, x) { b.innerHTML = '<b class="tt"></b> <small></small>'; b.firstChild.textContent = x.titre; b.querySelector('small').textContent = (x.nq ? x.nq + (x.nq > 1 ? ' questions' : ' question') : '') + (x.corr ? ' · avec la correction' : ''); b.appendChild(apercuJ(x.blocs)); }, function (x, bl) { poserExo(bl); dit('« ' + x.titre + ' » est dans le test.'); }, function (x) { return avecLignes(x, +$('#dL2').value, u); });
       }, function () { if (moi === tour && $('#dL')) L.innerHTML = '<p class="info">Cette fiche n\'a pas pu être lue.</p>'; });
     }
     $('#dC').onchange = function () { cl = this.value; chap(); }; $('#dH').onchange = fiches; $('#dF').onchange = charge; $('#dL2').onchange = function () { memo.nl = +this.value; }; chap();
@@ -819,14 +849,14 @@
     function nums() { var S = F.starters(cl); $('#dN').innerHTML = S.map(function (s) { return '<option value="' + s.url + '">n°' + s.n + '</option>'; }).join(''); if (memo.su && S.some(function (s) { return s.url === memo.su; })) $('#dN').value = memo.su; }
     function charge() {
       var moi = ++tour, L = $('#dL'), u = $('#dN').value; memo.scl = cl; memo.su = u; L.innerHTML = '<p class="info">Lecture du Starter…</p>';
-      F.lireStarter(u).then(function (QS) { if (D.eq !== false) QS.forEach(function (q) { q.blocs = Q.blocs(q.blocs); }); if (moi !== tour || !$('#dL')) return; listeAjout(L, QS, function (b, q) { b.innerHTML = '<small>' + q.q + ' · ' + esc(q.t) + '</small>'; b.appendChild(apercuJ(q.blocs)); }, function (q) { poserCourte({ type: 'question', attrs: { src: 'Starter n°' + q.n + ' de ' + nomClasse(cl) + ', question ' + q.q }, content: hisser(lignesCourtes(copie(q.blocs)).map(function (j) { return j.type === 'image' ? cote(j) : j; })) }); dit('Question ' + q.q + ' ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }); }, function () { if (moi === tour && $('#dL')) L.innerHTML = '<p class="info">Ce Starter n\'a pas pu être lu.</p>'; });
+      F.lireStarter(u).then(function (QS) { if (D.eq !== false) QS.forEach(function (q) { q.blocs = Q.blocs(q.blocs); }); if (moi !== tour || !$('#dL')) return; listeAjout(L, QS, function (b, q) { b.innerHTML = '<small>' + q.q + ' · ' + esc(q.t) + '</small>'; b.appendChild(apercuJ(q.blocs)); }, function (q, bl) { poserCourte(bl[0]); dit('Question ' + q.q + ' ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }, function (q) { return [{ type: 'question', attrs: { src: 'Starter n°' + q.n + ' de ' + nomClasse(cl) + ', question ' + q.q }, content: hisser(lignesCourtes(copie(q.blocs)).map(function (j) { return j.type === 'image' ? cote(j) : j; })) }]; }); }, function () { if (moi === tour && $('#dL')) L.innerHTML = '<p class="info">Ce Starter n\'a pas pu être lu.</p>'; });
     }
     nums(); suivreOpt(); $('#dC').onchange = function () { cl = this.value; nums(); charge(); }; $('#dN').onchange = charge; charge();
   }
   function dlgNotion() {
     var DOM = []; Object.keys(N.liste).forEach(function (x) { if (DOM.indexOf(N.liste[x].dom) < 0) DOM.push(N.liste[x].dom); });
     fen('', '<h2>Question toute prête</h2><p class="info">Les nombres sont tirés au hasard, différents en version B. La correction suit toute seule.</p><div class="rang"><label>Domaine<select id="dD">' + DOM.map(function (d) { return '<option>' + d + '</option>'; }).join('') + '</select></label>' + optCourtes() + '</div><div class="liste" id="dL"></div><div class="fin"><button type="button" class="btn" data-fermer>Terminé</button></div>');
-    function charge() { memo.dom = $('#dD').value; listeAjout($('#dL'), Object.keys(N.liste).filter(function (x) { return N.liste[x].dom === memo.dom; }).map(function (id) { return { id: id, q: depuisNotion(id, 0) }; }), function (b, x) { b.innerHTML = '<small>' + esc(N.liste[x.id].nom) + '</small>'; b.appendChild(apercuJ(x.q.content)); }, function (x) { var q = copie(x.q); q.content = lignesCourtes(q.content); poserCourte(q); dit('Question ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }); }
+    function charge() { memo.dom = $('#dD').value; listeAjout($('#dL'), Object.keys(N.liste).filter(function (x) { return N.liste[x].dom === memo.dom; }).map(function (id) { return { id: id, q: depuisNotion(id, 0) }; }), function (b, x) { b.innerHTML = '<small>' + esc(N.liste[x.id].nom) + '</small>'; b.appendChild(apercuJ(x.q.content)); }, function (x, bl) { poserCourte(bl[0]); dit('Question ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }, function (x) { var q = copie(x.q); q.content = lignesCourtes(q.content); return [q]; }); }
     suivreOpt(); if (memo.dom) $('#dD').value = memo.dom; $('#dD').onchange = charge; charge();
   }
   function dlgChercher() {
