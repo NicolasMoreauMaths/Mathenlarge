@@ -41,14 +41,14 @@
       });
     }
   };
-  /* ---------- Aussi loin que… : reporter une distance ---------- */
+  /* ---------- À la même distance que… : reporter une distance (un seul centre : c'est écrit dans la consigne) ---------- */
   T.egal = {
     gen: function () {
       return tirer(function () {
         var r = ri(5, 9) / 2, noms = melange(['palmier', 'tonneau', 'rocher']), c = objet(noms[0], pos(3)); if (!tient(c, r)) return null;
         var a = Math.random() * 6.2832, d = objet(noms[1], { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) }), e = objet(noms[2], pos(4.9));
         if (Math.abs(d.x) > 5.2 || d.y > 5.3 || d.y < -4.6 || dist(e, c) < 2.2 || dist(e, d) < 2.4 || Math.abs(dist(e, c) - r) < .7) return null;
-        return { type: 'egal', objets: [c, d, e], c: c.id, borne: d.id, r: r, muet: true, texte: 'Le trésor est <b>aussi loin ' + c.du + '</b> que <b>' + d.le + '</b>.' };
+        return { type: 'egal', objets: [c, d, e], c: c.id, borne: d.id, r: r, muet: true, texte: d.le[0].toUpperCase() + d.le.slice(1) + ' et le trésor sont à la <b>même distance</b> <b>' + c.du + '</b>.' };
       });
     }
   };
