@@ -15,11 +15,13 @@
   "use strict";
   if (window.__melCalc) return;
   window.__melCalc = true;
+  // Les polices sont à côté de ce fichier, même si la page est rangée dans un dossier
+  const ICI = document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "";
 
   // ── Styles ──────────────────────────────────────────────────────────────
   const style = document.createElement("style");
   style.textContent = `
-    @import url('polices/google/dm-mono_dm-sans-b5b368b9.css');
+    @import url('${ICI}polices/google/dm-mono_dm-sans-b5b368b9.css');
 
     #calc-fab, #calc-panel {
       --calc-navy: #1e3a5f;

@@ -1,0 +1,173 @@
+import { Scene } from './scene.js';
+import { simuler, longueurVers, dist } from './physique.js';
+import { PARCOURS, creer, ENVOL, hasard, n } from './trous.js';
+import { Son } from './son.js';
+import { icone } from './icones.js';
+import { CLASSES, lire, garder, effacer, crediter, total, ouvert, cleJour, graineDe } from './etat.js';
+const $ = s => document.querySelector(s), MUSIQUE = { '6e': 'jardin', '4e': 'plage', '3e': 'nuit' }, PAR = 2, MAX = 6, PUTT = 5;
+const tex = s => s.replace(/\$([^$]+)\$/g, (_, m) => katex.renderToString(m, { throwOnError: false, displayStyle: false }));
+const pause = ms => new Promise(r => setTimeout(r, ms)), alea = () => Math.random() * 2 ** 31 | 0;
+const tactile = matchMedia('(pointer: coarse)'), et = (k, m = 3) => `<span class="etoiles" role="img" aria-label="${k} étoile${k > 1 ? 's' : ''} sur ${m}">${[...Array(m)].map((_, i) => `<i class="${i < k ? 'oui' : ''}">${icone('etoile')}</i>`).join('')}</span>`;
+
+class Jeu {
+  async lancer() {
+    this.x = lire(); this.son = new Son(this.x.reglages); this.scene = new Scene($('#toile')); this.scene.apres = () => this.etiquettes();
+    $('#b-site').innerHTML = icone('maison') + '<span>mathenlarge</span>'; $('#b-retour').innerHTML = icone('gauche') + '<span>Parcours</span>'; $('#b-reglages').innerHTML = icone('reglages'); $('#b-dessus').innerHTML = icone('dessus'); $('#b-dessus').setAttribute('aria-label', 'Vue de dessus'); $('#b-dessus').title = 'Vue de dessus';
+    const on = () => this.son.demarrer(); addEventListener('pointerdown', on, { capture: true }); addEventListener('keydown', on, { capture: true }); window.mlSonAuLancement?.(on);
+    $('#b-retour').onclick = () => { this.clic(); this.accueil(); }; $('#b-reglages').onclick = () => { this.clic(); this.reglages(); }; $('#b-carte').onclick = () => { this.clic(); this.carte(); };
+    $('#b-dessus').onclick = () => { this.clic(); this.scene.haut = !this.scene.haut; $('#b-dessus').setAttribute('aria-pressed', this.scene.haut); this.scene.cadrer(); };
+    this.toucher(); addEventListener('resize', () => this.marges()); addEventListener('keydown', e => this.touche(e)); $('#fenetre').addEventListener('click', e => { if (e.target.id === 'fenetre') e.target.close(); });
+    crediter(this.x); await Promise.all([this.scene.charger(k => { $('#charge i i').style.width = k * 100 + '%'; }), document.fonts.load('700 20px Outfit'), document.fonts.load('20px "Lilita One"')]);
+    this.accueil(); $('#charge').classList.add('fini'); setTimeout(() => $('#charge').remove(), 700);
+  }
+  clic() { this.son.fx('clic', .7); }
+
+  /* ── Accueil ── */
+  accueil() {
+    this.jeton = {}; this.P = null; this.phase = null; $('#pupitre').hidden = true; $('#titre').hidden = $('#b-carte').hidden = $('#b-dessus').hidden = $('#b-retour').hidden = true; $('#b-site').hidden = false; document.body.className = 'accueil'; $('#calque').innerHTML = ''; this.E = [];
+    const x = this.x, c0 = x.suite?.classe || '6e'; this.fond(c0);
+    const jour = cleJour(), A = $('#accueil'); A.hidden = false;
+    A.innerHTML = `<h1>Mini-golf</h1><p class="chapeau">Calcule ton coup, puis frappe.</p><div class="parcours">${CLASSES.map(c => { const s = total(x, c), nb = x.etoiles[c].filter(Boolean).length; return `<article class="carte ${MUSIQUE[c]}"><button type="button" class="grand" data-c="${c}"><img src="images/${MUSIQUE[c]}.webp" alt="" width="720" height="450"><span class="classe">${c}</span><b>${PARCOURS[c].nom}</b><span class="avance"><i>${icone('etoile')}</i>${s} / 27</span><span class="go">${nb === 0 ? 'Jouer' : nb < 9 ? 'Continuer' : 'Rejouer'}${icone('suite')}</span></button><button type="button" class="jour" data-j="${c}">${icone('jour')}<span>Parcours du jour</span>${x.jours[jour + c] ? `<em>${x.jours[jour + c]} coups</em>` : ''}</button></article>`; }).join('')}</div><button type="button" class="duo" aria-pressed="${!!this.duo}">${icone('deux')}<span>${this.duo ? 'À deux sur cet appareil' : 'Jouer à deux sur cet appareil'}</span></button>`;
+    A.querySelectorAll('.grand').forEach(b => { b.onclick = () => { this.clic(); this.partir(b.dataset.c, 'parcours'); }; b.onpointerenter = () => this.fond(b.dataset.c); }); A.querySelectorAll('.jour').forEach(b => { b.onclick = () => { this.clic(); this.partir(b.dataset.j, 'jour'); }; });
+    const d = A.querySelector('.duo'); d.onclick = () => { this.clic(); this.duo = !this.duo; d.setAttribute('aria-pressed', this.duo); d.querySelector('span').textContent = this.duo ? 'À deux sur cet appareil' : 'Jouer à deux sur cet appareil'; };
+  }
+  fond(c) { if (this.fondC === c && !this.P) return; this.fondC = c; const S = this.scene; S.marges = { h: 0, b: 0, g: 0, d: 0 }; S.focus = null; S.libre = true; S.haut = false; S.installer(creer(c, { '6e': 7, '4e': 7, '3e': 5 }[c], 12)); this.son.musique(MUSIQUE[c]); }
+  partir(classe, mode) {
+    const x = this.x; let L; if (mode === 'jour') { const k = cleJour() + classe, h = hasard(graineDe(k)), sac = CLASSES.slice(0, CLASSES.indexOf(classe) + 1).flatMap(c => [...Array(9)].map((_, i) => ({ c, i }))), pris = []; while (pris.length < 9) { const o = sac.splice(h.e(0, sac.length - 1), 1)[0]; pris.push(o); } L = pris.sort((a, b) => a.i - b.i || a.c.localeCompare(b.c)).map(o => ({ ...o, g: h.e(1, 1e9) })); }
+    else L = [...Array(9)].map((_, i) => ({ c: classe, i }));
+    this.P = { classe, mode, trous: L, scores: this.duo ? [[], []] : [[]], duo: !!this.duo, j: 0, k: 0 };
+    if (mode === 'parcours' && !this.duo) { const s = x.suite?.classe === classe && x.suite; if (s) { this.P.k = s.k; this.P.scores = [s.scores]; } else { const i = [...Array(9).keys()].find(i => !x.etoiles[classe][i]); this.P.k = i ?? 0; } }
+    $('#accueil').hidden = true; document.body.className = 'jeu'; $('#b-retour').hidden = $('#b-carte').hidden = $('#b-dessus').hidden = $('#titre').hidden = false; $('#b-site').hidden = true; this.trou();
+  }
+
+  /* ── Un trou ── */
+  trou(memes) {
+    const P = this.P, o = P.trous[P.k], j = this.jeton = {}; this.coups = 0; this.calculs = 0; this.phase = 'calcul'; this.essai = 0; this.fantomes = []; this.actif = 0; this.valeur = ''; this.message = null; this.aide = false; this.fini = null; this.chance = false;
+    const T = this.T = memes ? this.T : creer(o.c, o.i, o.g ? o.g + P.j * 7919 : alea()); this.pos = [...T.depart];
+    this.son.musique(MUSIQUE[o.c]); const S = this.scene; S.focus = null; S.libre = false; S.haut = false; $('#b-dessus').setAttribute('aria-pressed', false); this.preparerEtiquettes(); this.dessiner(); this.marges(true); S.installer(T); S.poserBalle(P.j, T.depart); this.preparerEtiquettes(); this.viser();
+    this.titre(); if (P.duo) this.annoncer(`Joueur ${P.j + 1}`, P.j ? 'bleu' : 'rouge'); return j;
+  }
+  titre() { const P = this.P, T = this.T; $('#titre').innerHTML = `<b>Trou ${P.k + 1}</b><span>${T.nom}</span>${P.duo ? `<em class="${P.j ? 'bleu' : 'rouge'}">Joueur ${P.j + 1}</em>` : ''}`; $('#b-carte').innerHTML = `${icone('golf')}<span>${this.coups} coup${this.coups > 1 ? 's' : ''}</span>`; $('#b-carte').setAttribute('aria-label', `${this.coups} coups. Voir la carte de score`); }
+  marges(net) { if (!this.T || !this.P) return; const S = this.scene, p = $('#pupitre').getBoundingClientRect(), cote = innerWidth > innerHeight && innerWidth > 720; S.marges = cote ? { h: 74, b: 18, g: 18, d: p.width + 30 } : { h: 66, b: innerHeight - p.top + 8, g: 8, d: 8 }; if (S.T === this.T) S.cadrer(net === true); }
+  annoncer(t, c = '') { const a = $('#annonce'); a.innerHTML = `<b class="${c}">${t}</b>`; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); }
+
+  /* ── Pupitre ── */
+  champ() { const T = this.T; if (T.vise === 'angle') return ['Angle', '°']; if (T.long !== 'calcul') return null; return T.unite === 'ressort' ? ['Réglage', ''] : [T.unite === 'force' ? 'Force' : 'Longueur', 'm']; }
+  pret() { const T = this.T; return (T.vise !== 'image' || (T.pas || 1) === this.fantomes.filter(Boolean).length) && (!this.champ() || this.nombre() > 0); }
+  nombre() { const v = parseFloat(this.valeur.replace(',', '.')); return isFinite(v) ? v : 0; }
+  dessiner() {
+    const T = this.T, p = $('#pupitre'); p.hidden = false; p.className = this.phase; if (this.phase === 'fini') return this.bilan();
+    const k = T.pas || 1, tous = this.fantomes.filter(Boolean).length === k, etape = tactile.matches && T.vise === 'image' && T.long === 'calcul', f = etape && !tous ? null : this.champ(); let h = '';   // au doigt : les fantômes d'abord, le calcul ensuite
+    if (this.phase === 'putt') h = `${this.message ? `<div class="mot">${icone('attention')}<p>${tex(this.message)}</p></div>` : ''}<p class="consigne">Tire en arrière depuis la balle, puis relâche.</p><div class="bas"><button type="button" class="second" id="b-refaire">${icone('rejouer')}<span>Refaire le calcul</span></button></div>`;
+    else {
+      h = `${etape && tous ? '' : `<p class="notion">${T.notion}</p>`}<p class="texte">${tex(T.texte)}</p>`;
+      if (T.donnees) h += `<p class="donnees">${T.donnees.map(d => `<span>${tex(d)}</span>`).join('')}</p>`;
+      if (this.aide) h += `<div class="indice">${icone('indice')}<p>${tex(T.indice)}</p></div>`;
+      if (T.vise === 'image') h += `<div class="fantomes">${[...Array(k)].map((_, i) => `<button type="button" data-f="${i}" aria-pressed="${i === this.actif}" class="${this.fantomes[i] ? 'pose' : ''}">${icone(this.fantomes[i] ? 'fait' : 'drapeau')}<span>${k > 1 ? (i ? '2e fantôme' : '1er fantôme') : 'Fantôme'}</span></button>`).join('')}<small ${etape && tous ? 'hidden' : ''}>${this.fantomes[this.actif] ? 'Glisse-le si besoin.' : 'Touche un point du quadrillage.'}</small></div>`;
+      if (f) h += `<label class="saisie"><span>${f[0]}</span><input id="v" autocomplete="off" inputmode="${tactile.matches ? 'none' : 'decimal'}" ${tactile.matches ? 'readonly' : ''} maxlength="7" value="${this.valeur}" aria-label="${f[0]}${f[1] ? ' en ' + (f[1] === 'm' ? 'mètres' : 'degrés') : ''}"><i>${f[1]}</i></label>`;
+      if (f && tactile.matches) h += `<div class="pave">${['1', '2', '3', '4', '5', 'x', '6', '7', '8', '9', '0', ','].map(c => `<button type="button" data-t="${c}" ${c === 'x' ? 'aria-label="Effacer"' : ''}>${c === 'x' ? icone('effacer') : c}</button>`).join('')}</div>`;
+      h += `<div class="bas">${this.aide ? '' : `<button type="button" class="second rondin" id="b-indice" aria-label="Indice">${icone('indice')}<span>Indice</span></button>`}${T.rapporteur ? `<button type="button" class="second rondin" id="b-loupe" aria-label="Agrandir le rapporteur" title="Agrandir" aria-pressed="${!!this.scene.focus}">${icone('loupe')}</button>` : ''}<button type="button" class="frapper" id="b-frapper" ${this.pret() ? '' : 'disabled'}>${icone('golf')}<span>Frapper</span></button></div>`;
+    }
+    p.innerHTML = h; document.body.classList.toggle('avec-calc', !!T.calc && this.phase === 'calcul'); if (T.calc && !this.calcCharge) { this.calcCharge = true; const s = document.createElement('script'); s.src = '../calculatrice.js'; document.body.append(s); }
+    p.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { this.actif = +b.dataset.f; this.clic(); this.dessiner(); this.montrerFantomes(); }; });
+    p.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { const c = b.dataset.t; this.son.fx('pose', .6); if (c === 'x') this.valeur = this.valeur.slice(0, -1); else if (this.valeur.length < 7 && !(c === ',' && (this.valeur.includes(',') || !this.valeur))) this.valeur += c; $('#v').value = this.valeur; this.maj(); }; });
+    const v = $('#v'); if (v) { v.oninput = () => { const q = v.value.replace('.', ',').replace(/[^\d,]/g, ''); if (q !== v.value) v.value = q; this.valeur = q; this.maj(); }; if (!tactile.matches) v.focus({ preventScroll: true }); }
+    const b = (id, f2) => { const e = $('#' + id); if (e) e.onclick = f2; };
+    b('b-frapper', () => this.frapper()); b('b-indice', () => { this.clic(); this.aide = true; this.dessiner(); this.marges(); }); b('b-refaire', () => { this.clic(); this.refaire(); });
+    b('b-loupe', () => { this.clic(); const S = this.scene; if (S.focus) S.focus = null; else { const a = T.angle, c = [T.depart[0] + Math.cos(a) * 2.9, T.depart[1] + Math.sin(a) * 2.9]; S.focus = [c[0] - 1.35, c[1] - 1, c[0] + 1.35, c[1] + 1]; } S.cadrer(); this.dessiner(); });
+  }
+  maj() { const b = $('#b-frapper'); if (b) b.disabled = !this.pret(); this.viser(); }
+  viser() { const T = this.T, S = this.scene; if (S.T !== T) return; if (this.phase !== 'calcul') return S.viser(); if (T.vise === 'image') { const G = this.fantomes[(T.pas || 1) - 1]; return S.viser(T.depart, G, 40); } if (T.vise === 'fixe' && !T.rayon) return S.viser(T.depart, [T.depart[0] + Math.cos(T.angle) * 2, T.depart[1] + Math.sin(T.angle) * 2]); if (T.vise === 'angle' && this.nombre()) { const a = this.nombre() * Math.PI / 180; /* montrer le tir donnerait la réponse : on ne montre rien */ void a; } S.viser(); }
+  montrerFantomes() { for (let i = 0; i < (this.T.pas || 1); i++) this.scene.fantome(i, this.fantomes[i], i === this.actif); this.viser(); }
+
+  /* ── Frapper ── */
+  async frapper() {
+    if (this.phase !== 'calcul' || !this.pret()) return; const T = this.T, S = this.scene, j = this.jeton; this.phase = 'roule'; S.focus = null; S.libre = true; S.cadrer(); $('#pupitre').classList.add('attend'); document.activeElement?.blur?.(); this.coups++; this.calculs++; this.titre();
+    let angle = T.angle, force = T.force; const v = this.nombre();
+    if (T.vise === 'angle') { const ecart = Math.abs(v - T.angle * 180 / Math.PI); if (ecart > (T.tol || 2)) angle = v * Math.PI / 180; }
+    if (T.vise === 'image') { const G = this.fantomes[(T.pas || 1) - 1]; angle = Math.atan2(G[1] - T.depart[1], G[0] - T.depart[0]); force = Math.min(24, longueurVers(T, T.depart, angle) ?? dist(T.depart, G)); }
+    if (T.long === 'calcul') force = (T.portee || (a => a))(v);
+    S.viser(); await S.elan(this.pos, angle); if (j !== this.jeton) return; this.son.fx('putt', .9);
+    if (force > ENVOL) { await S.envol(this.pos, angle); if (j !== this.jeton) return; return this.rate({ fin: 'eau', envol: true, p: T.depart }, v); }
+    const R = simuler(T, T.depart, angle, force); await S.jouer(R, force, (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return; if (R.fin === 'trou') { this.chance = T.vise === 'image' && dist(this.fantomes[(T.pas || 1) - 1], T.images[(T.pas || 1) - 1]) > .01; return this.reussi(this.chance); } this.rate(R, v);
+  }
+  raison(R, v) {
+    const T = this.T, pres = (a, b) => Math.abs(a - b) <= Math.max(.06, Math.abs(b) * .006), k = T.pas || 1; if (R.envol) { const e = T.erreurs.find(e => pres(v, e.v)); return e ? e.m : 'La balle est partie hors du parcours. Ton résultat est beaucoup trop grand : compare-le aux longueurs du terrain.'; }
+    if (T.vise === 'image') { const G = this.fantomes, juste = T.images.every((q, i) => dist(q, G[i]) < .01), f = (T.fauxImages || []).find(q => q.m && dist(q.p, G[k - 1]) < .01); if (f) return f.m; if (!juste && dist(G[k - 1], T.images[k - 1]) > .01) { if (k > 1 && dist(G[0], T.images[0]) > .01) return 'Le premier fantôme n\'est pas à sa place, et le deuxième en dépend. Reprends-le d\'abord.'; if (k > 1) return 'Le premier fantôme est bien placé. C\'est le deuxième qu\'il faut corriger.'; return T.miroirs?.length ? 'Le fantôme n\'est pas le symétrique du trou. Vérifie deux choses : le trait qui les relie est-il perpendiculaire au mur bleu ? Sont-ils à la même distance du mur ?' : T.tunnels?.length ? 'Le fantôme n\'est pas à la bonne place. Il faut défaire le trajet du tunnel : partir du trou et suivre la flèche à l\'envers.' : 'Le fantôme n\'est pas à la bonne place. Vérifie sa distance au centre O, et l\'angle.'; } }
+    const e = T.erreurs.find(e => pres(v, e.v)); if (e && !(T.vise === 'image' && T.long !== 'calcul')) return e.m; if (T.vise === 'angle') return v > 180 ? 'Un angle comme celui-ci mesure moins de 180°.' : `L'angle est trop ${v < T.angle * 180 / Math.PI ? 'petit' : 'grand'}.`;
+    const vrai = T.portee ? T.portee(v) : v; return vrai < T.force * (T.portee ? 0 : 1) || (T.portee && v < T.force) ? 'Trop court : la balle s\'arrête avant le trou.' : 'Trop long : la balle passe au-dessus du trou sans tomber.';
+  }
+  async rate(R, v) {
+    const S = this.scene; this.son.fx('faux', .5); const m = this.raison(R, v); this.message = R.fin === 'eau' && !R.envol ? 'Dans l\'eau ! ' + m : m;
+    if (this.coups >= MAX) return this.ramasser(); if (R.fin === 'eau') { S.poserBalle(this.P.j, this.T.depart); this.pos = [...this.T.depart]; } else this.pos = [...R.p];
+    this.phase = 'putt'; $('#pupitre').classList.remove('attend'); this.dessiner(); this.marges();
+  }
+  refaire() { const S = this.scene; this.phase = 'calcul'; this.pos = [...this.T.depart]; S.libre = false; S.poserBalle(this.P.j, this.pos); S.viser(); this.valeur = ''; this.dessiner(); this.montrerFantomes(); this.marges(); }
+  async putter(angle, force) {
+    const T = this.T, S = this.scene, j = this.jeton; this.phase = 'roule'; S.viser(); $('#pupitre').classList.add('attend'); this.coups++; this.putts = 1; this.titre(); this.son.fx('putt', .7); const R = simuler(T, this.pos, angle, force); await S.jouer(R, force, (q, f = 1) => this.son.fx(q, f)); if (j !== this.jeton) return;
+    if (R.fin === 'trou') return this.reussi(true); if (this.coups >= MAX) return this.ramasser(); if (R.fin === 'eau') S.poserBalle(this.P.j, this.pos); else this.pos = [...R.p]; this.phase = 'putt'; $('#pupitre').classList.remove('attend'); this.dessiner();
+  }
+  ramasser() { this.coups = MAX; this.finir(0); }
+  reussi(putt) { this.finir(putt ? 1 : this.calculs === 1 && this.coups === 1 ? 3 : 2); }
+  finir(e) {
+    const P = this.P, x = this.x, o = P.trous[P.k]; this.phase = 'fini'; this.fini = e; P.scores[P.j][P.k] = this.coups; this.titre();
+    if (!P.duo && P.mode === 'parcours') { x.etoiles[o.c][o.i] = Math.max(x.etoiles[o.c][o.i] || 0, e || 1); x.suite = P.k < 8 ? { classe: P.classe, k: P.k + 1, scores: P.scores[0] } : null; crediter(x); garder(x); }
+    if (e >= 2) this.son.fx('bravo', .6); this.annoncer(e === 3 ? 'Trou en un !' : e === 2 ? 'Bien repris !' : e ? 'Dans le trou' : 'Balle ramassée'); this.dessiner(); this.marges();
+  }
+  bilan() {
+    const T = this.T, P = this.P, e = this.fini, p = $('#pupitre'), fin = P.k === 8 && (!P.duo || P.j === 1);
+    p.innerHTML = `<div class="res">${et(e)}<b>${e === 3 ? 'Du premier coup' : e === 2 ? `Calcul juste, en ${this.coups} coups` : this.chance ? 'Coup de chance : le fantôme n\'était pas au bon endroit' : e ? `Fini au putter, en ${this.coups} coups` : 'Six coups, on ramasse la balle'}</b></div><section class="cahier"><h2>${icone('cahier')}Dans ton cahier</h2>${T.methode.map(l => `<p>${tex(l)}</p>`).join('')}</section><div class="bas"><button type="button" class="second" id="b-encore">${icone('rejouer')}<span>${P.mode === 'jour' || P.duo ? '' : 'Autres nombres'}</span></button><button type="button" class="frapper" id="b-suite"><span>${fin ? 'Carte de score' : P.duo && !P.j ? 'Au joueur 2' : 'Trou suivant'}</span>${icone('suite')}</button></div>`;
+    if (P.mode === 'jour' || P.duo) $('#b-encore').remove(); else $('#b-encore').onclick = () => { this.clic(); this.trou(); };
+    $('#b-suite').onclick = () => { this.clic(); if (fin) return this.arrivee(); if (P.duo) { P.j ^= 1; if (!P.j) P.k++; } else P.k++; this.trou(); }; $('#b-suite').focus({ preventScroll: true }); document.body.classList.remove('avec-calc');
+  }
+
+  /* ── Carte de score ── */
+  table() { const P = this.P, som = s => s.reduce((a, b) => a + (b || 0), 0); return `<table class="score"><thead><tr><th>Trou</th>${P.trous.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${P.scores.map((s, j) => `<tr><th>${P.duo ? `<span class="${j ? 'bleu' : 'rouge'}">Joueur ${j + 1}</span>` : 'Coups'}</th>${P.trous.map((_, i) => `<td class="${s[i] === 1 ? 'un' : ''} ${i === P.k && j === P.j ? 'ici' : ''}">${s[i] || ''}</td>`).join('')}<td><b>${som(s) || ''}</b></td></tr>`).join('')}</tbody></table>`; }
+  fenetre(h) { const f = $('#fenetre'); f.innerHTML = `<button type="button" class="rond ferme" aria-label="Fermer">${icone('fermer')}</button>${h}`; f.querySelector('.ferme').onclick = () => { this.clic(); f.close(); }; if (!f.open) f.showModal(); return f; }
+  carte() {
+    const P = this.P, x = this.x, libre = P.mode === 'parcours' && !P.duo; const f = this.fenetre(`<h2>${P.mode === 'jour' ? 'Parcours du jour' : PARCOURS[P.classe].nom}</h2>${this.table()}${libre ? `<div class="grille">${P.trous.map((o, i) => { const ok = ouvert(x, o.c, i); return `<button type="button" data-i="${i}" ${ok ? '' : 'disabled'} class="${i === P.k ? 'ici' : ''}"><b>${i + 1}</b><span>${PARCOURS[o.c].trous[i].nom}<small>${PARCOURS[o.c].trous[i].notion}</small></span>${ok ? et(x.etoiles[o.c][i] || 0) : icone('verrou')}</button>`; }).join('')}</div>` : ''}`);
+    f.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { this.clic(); f.close(); P.k = +b.dataset.i; this.trou(); }; });
+  }
+  arrivee() {
+    const P = this.P, x = this.x, S = P.scores.map(s => s.reduce((a, b) => a + (b || 0), 0)), plein = P.scores.every(s => s.filter(Boolean).length === 9); let t, d = '';
+    if (P.duo) t = S[0] === S[1] ? 'Égalité !' : `Le joueur ${S[0] < S[1] ? 1 : 2} gagne !`; else { const un = P.scores[0].filter(s => s === 1).length; t = !plein ? 'Parcours terminé' : S[0] === 9 ? 'Neuf trous en un !' : S[0] <= 18 ? 'Beau parcours !' : 'Parcours terminé'; if (un) d = `${un} trou${un > 1 ? 's' : ''} en un.`; if (plein) { const k = P.mode === 'jour' ? null : P.classe; if (k) { const r = x.record[k]; if (r && S[0] < r) d += ` Nouveau record : ${S[0]} coups, contre ${r} avant.`; x.record[k] = Math.min(r || 99, S[0]); } else { const j = cleJour() + P.classe; x.jours = { ...Object.fromEntries(Object.entries(x.jours).slice(-20)), [j]: Math.min(x.jours[j] || 99, S[0]) }; } garder(x); } }
+    this.son.fx('bravo'); this.scene.confettis(this.T.trou); const f = this.fenetre(`<div class="coupe">${icone('trophee')}</div><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}${this.table()}<div class="bas"><button type="button" class="second" id="b-re">${icone('rejouer')}<span>Rejouer</span></button><button type="button" class="frapper" id="b-ac"><span>Autre parcours</span>${icone('suite')}</button></div>`);
+    f.querySelector('#b-re').onclick = () => { this.clic(); f.close(); const q = this.P; x.suite = null; this.P = { ...q, k: 0, j: 0, scores: q.duo ? [[], []] : [[]] }; this.trou(); }; f.querySelector('#b-ac').onclick = () => { this.clic(); f.close(); this.accueil(); };
+  }
+  reglages() {
+    const r = this.x.reglages, f = this.fenetre(`<h2>Réglages</h2><label class="glisse">${icone('musique')}<span>Musique</span><input type="range" min="0" max="1" step=".05" value="${r.musique}" data-r="musique"></label><label class="glisse">${icone('bruit')}<span>Bruitages</span><input type="range" min="0" max="1" step=".05" value="${r.bruits}" data-r="bruits"></label><button type="button" class="second" id="b-zero">${icone('rejouer')}<span>Recommencer à zéro</span></button>`);
+    f.querySelectorAll('[data-r]').forEach(i => { i.oninput = () => { r[i.dataset.r] = +i.value; this.son.volumes(); garder(this.x); }; i.onchange = () => this.clic(); });
+    const z = f.querySelector('#b-zero'); z.onclick = () => { this.clic(); if (!z.dataset.s) { z.dataset.s = 1; z.classList.add('sur'); z.querySelector('span').textContent = 'Effacer mes étoiles ? Touche encore pour confirmer'; return; } effacer(this.x); f.close(); this.accueil(); };
+  }
+
+  /* ── Toucher le terrain ── */
+  toucher() {
+    const c = $('#toile'); let prise = null;
+    const poser = e => { const T = this.T, p = this.scene.pointSol(e.clientX, e.clientY); if (!p) return; const z = this.scene.zone, b = this.scene.B, q = [Math.round(p[0]), Math.round(p[1])], [x0, y0, x1, y1] = z || b; if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) return; this.placer(q); };
+    c.addEventListener('pointerdown', e => {
+      if (!this.P) return; if (this.phase === 'calcul' && this.T.vise === 'image') { prise = 'f'; c.setPointerCapture(e.pointerId); poser(e); }
+      else if (this.phase === 'putt') { const b = this.scene.projeter(this.pos, .2), r = c.getBoundingClientRect(); prise = 'p'; this.tir = null; c.setPointerCapture(e.pointerId); if (Math.hypot(b[0] - e.clientX + r.left, b[1] - e.clientY + r.top) > 130) { prise = null; } }
+    });
+    c.addEventListener('pointermove', e => { if (prise === 'f') poser(e); else if (prise === 'p') { const p = this.scene.pointSol(e.clientX, e.clientY); if (!p) return; const L = dist(p, this.pos); if (L < .35) { this.tir = null; return this.scene.viser(); } this.tir = { a: Math.atan2(this.pos[1] - p[1], this.pos[0] - p[0]), f: Math.min(PUTT, L * 1.5) }; this.montrerTir(); } });
+    const fin = () => { if (prise === 'f') { prise = null; if (this.fantomes[this.actif] && this.actif < (this.T.pas || 1) - 1 && !this.fantomes[this.actif + 1]) this.actif++; this.dessiner(); this.montrerFantomes(); if (tactile.matches && this.T.long === 'calcul') this.marges(); } else if (prise === 'p') { prise = null; if (this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } } };
+    c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', () => { prise = null; this.tir = null; if (this.phase === 'putt') this.scene.viser(); });
+  }
+  montrerTir() { const t = this.tir; this.scene.viser(this.pos, [this.pos[0] + Math.cos(t.a) * t.f, this.pos[1] + Math.sin(t.a) * t.f], 9); }
+  placer(q) { const a = this.fantomes[this.actif]; if (a && a[0] === q[0] && a[1] === q[1]) return; this.fantomes[this.actif] = q; this.son.fx('pose', .7); this.montrerFantomes(); this.maj(); }
+  touche(e) {
+    if ($('#fenetre').open || !this.P) return; if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { if (this.phase === 'calcul') { e.preventDefault(); this.frapper(); } else if (this.phase === 'putt' && this.tir) { const t = this.tir; this.tir = null; this.putter(t.a, t.f); } return; }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return;
+    if (this.phase === 'calcul' && this.T.vise === 'image') { e.preventDefault(); const u = this.scene.debout ? [d[1], -d[0]] : d, p = this.fantomes[this.actif] || this.T.trou.map(Math.round), z = this.scene.zone; this.placer([Math.max(z[0], Math.min(z[2], p[0] + u[0])), Math.max(z[1], Math.min(z[3], p[1] + u[1]))]); const b = document.querySelector(`[data-f="${this.actif}"]`); b?.classList.add('pose'); }
+    else if (this.phase === 'putt') { e.preventDefault(); const t = this.tir ??= { a: Math.atan2(this.T.trou[1] - this.pos[1], this.T.trou[0] - this.pos[0]), f: 1.5 }; t.a -= d[0] * .035; t.f = Math.max(.3, Math.min(PUTT, t.f + d[1] * .2)); this.montrerTir(); }
+  }
+
+  /* ── Étiquettes posées sur le terrain ── */
+  preparerEtiquettes() {
+    const T = this.T, C = $('#calque'); C.innerHTML = ''; this.E = []; const add = (p, t, c, h = .1) => { const d = document.createElement('span'); d.className = c; d.innerHTML = tex(t); C.append(d); this.E.push({ d, p, h }); };
+    (T.cotes || []).forEach(k => { const L = dist(k.a, k.b), u = [-(k.b[1] - k.a[1]) / L * k.d, (k.b[0] - k.a[0]) / L * k.d]; add([(k.a[0] + k.b[0]) / 2 + u[0], (k.a[1] + k.b[1]) / 2 + u[1]], k.t, 'cote', .3); });
+    (T.points || []).forEach(q => add([q.p[0] + (q.d?.[0] || 0), q.p[1] + (q.d?.[1] || 0)], q.t, q.c || 'point', .3)); (T.plateaux || []).forEach(q => add([q.c[0] + .32, q.c[1] + .32], 'O', 'point')); (T.arcs || []).forEach((a, i) => { const m = (a.de + a.a) / 2 * Math.PI / 180, r = 2.35 + i * .35; add([T.depart[0] + Math.cos(m) * r, T.depart[1] + Math.sin(m) * r], a.t, a.t === '?' ? 'point quoi' : 'cote'); });
+    (T.planches || []).forEach(p => { let x = p.de; p.seg.forEach((L, i) => { add([x + L / 2, p.y + (p.y > 3 ? .5 : 0)], p.t[i] === 'x' ? '$x$' : p.t[i], p.t[i] === 'x' ? 'inconnue' : 'cote'); x += L; }); }); if (T.bornes) void 0;
+  }
+  etiquettes() { for (const e of this.E || []) { const [x, y] = this.scene.projeter(e.p, e.h); e.d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } }
+}
+const jeu = new Jeu(); if (new URLSearchParams(location.search).has('essai')) { window.jeu = jeu; window.creer = creer; } jeu.lancer().catch(e => { console.error(e); $('#charge div').innerHTML = '<b>Mini-golf</b><p>Le jeu ne peut pas démarrer sur ce navigateur. Essaie avec une version plus récente.</p><a href="../index.html">Retour au site</a>'; });
