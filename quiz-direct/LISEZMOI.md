@@ -1,7 +1,7 @@
 # Le quiz en direct
 
 - `quiz-prof.html` : le professeur prépare, lance et projette. Page non référencée, ouverte depuis l'espace professeur.
-- `quiz.html` : l'élève. On y entre depuis l'accueil : sa classe, Le Starter, « Le Quiz » (`data.js`, champ `direct` : ne compte pas dans la progression) : il entre tout seul dans la partie ouverte par le professeur, ou attend qu'elle s'ouvre. L'adresse `mathenlarge.fr/quiz` et le QR code marchent aussi.
+- `quiz.html` : l'élève. On y entre depuis l'accueil : sa classe, Le Starter, « Le Quiz » (`data.js`, champ `direct` : ne compte pas dans la progression) : il entre tout seul dans la partie ouverte par le professeur, ou attend qu'elle s'ouvre. L'adresse `mathenlarge.fr/quiz` marche aussi.
 - `quiz-direct-firestore.rules` : le bloc à coller une fois dans les règles du projet Firebase « mission-cv ».
 
 ## Fichiers

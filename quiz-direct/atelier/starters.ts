@@ -11,6 +11,7 @@ import { NIVEAUX } from "../../grande-plongee/src/contenu/niveaux.ts";
 import { preparer } from "../../grande-plongee/src/moteur/questions.ts";
 import { forme } from "../../grande-plongee/src/moteur/forme.ts";
 import { EXPRESSIONS } from "./propositions.mjs";
+import { enClasse } from "./starters-classe.mjs";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), PLONGEE = join(ICI, "../../grande-plongee/src"), SORTIE = join(ICI, "../starters");
 const FR = (s: string) => s.replace(".", ",").replace(/\s/g, "");
@@ -67,6 +68,7 @@ export const numero = (s: string) => Number(String(s).match(/\d+/)![0]);
 export function niveau(n: string) {
   const N: any = NIVEAUX[n], copie = JSON.parse(readFileSync(join(PLONGEE, "contenu", `${n}.json`), "utf8")), pages = lire(PAGES[n]!).starters.sort((a, b) => numero(a.numero) - numero(b.numero));
   return pages.map((s, i) => ({ n: numero(s.numero), q: s.questions.map((q: any, j: number) => {
+    const projetee = enClasse(n, numero(s.numero), j + 1); if (projetee) return projetee;
     // la question de la page, avec seulement ce que la Grande Plongée a changé (sa copie peut dater d'avant une correction de la page)
     const b = copie[i].questions[j], ad = N.starters[i].questions[j], P = { ...q, id: b.id }, plus: any = {};
     for (const k of Object.keys(ad)) if (typeof ad[k] === "function" || JSON.stringify(ad[k]) !== JSON.stringify(b[k])) plus[k] = ad[k];

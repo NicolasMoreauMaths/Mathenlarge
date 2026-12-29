@@ -8,6 +8,7 @@ import { NIVEAUX } from "../../grande-plongee/src/contenu/niveaux.ts";
 import { preparer } from "../../grande-plongee/src/moteur/questions.ts";
 import { forme } from "../../grande-plongee/src/moteur/forme.ts";
 import { EXPRESSIONS } from "../atelier/propositions.mjs";
+import { enClasse } from "../atelier/starters-classe.mjs";
 import { estJuste } from "../../grande-plongee/src/moteur/correction.ts";
 const ICI = dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), J = require("../juger.js"), katex = require("../../katex/katex.min.js");
 console.warn = () => {};
@@ -28,6 +29,12 @@ for (const [niv, page] of Object.entries(PAGES)) {
   D.forEach((S: any, i: number) => {
     const O = origine[i]!; if (S.n !== no(O.numero)) non(`${niv}-${S.n}`, "numéro"); if (S.q.length !== O.questions.length) non(`${niv}-${S.n}`, `${S.q.length} questions, ${O.questions.length} dans la page`);
     S.q.forEach((q: any, j: number) => {
+      const C: any = enClasse(niv, S.n, j + 1);
+      if (C) { // question de la page projetée : la réponse attendue est celle, en gras, de sa correction
+        nQ++; const net = (t: string) => t.replace(/[\s${}]|\\text|cm/g, ""), gras = net([...C.a.matchAll(/\\boldsymbol\{((?:[^{}]|\{[^{}]*\})*)\}/g)].at(-1)![1]!), ok = q.r.c?.filter((c: any) => c.ok);
+        if (gras !== net(q.r.k === "nb" ? q.r.j : ok[0].t)) non(q.id, `réponse ${q.r.j ?? ok[0].t}, correction ${gras}`); if (q.r.k === "nb" && !J.juste(q, q.r.j)) non(q.id, "bonne réponse refusée");
+        if (q.r.c && (ok.length !== 1 || new Set(q.r.c.map((c: any) => c.t)).size !== 4 || q.r.c.some((c: any) => !c.ok && !c.w))) non(q.id, "choix"); for (const t of [q.e, q.a, ...(q.r.c ?? []).flatMap((c: any) => [c.t, c.w ?? ""])]) rendre(q.id, t); return;
+      }
       nQ++; const P: any = O.questions[j], r = q.r, id = q.id; if (P.fig && !q.f && !q.fc) non(id, "figure perdue"); rendre(id, q.e); rendre(id, q.a); if (!q.a) non(id, "pas de correction");
       if (/undefined|\[object/.test(JSON.stringify(q))) non(id, "undefined"); const adaptee = N.starters[i].questions[j], sig: any = preparer(adaptee, S.n, N, undefined as any, false), sigF: any = forme(sig);
       if (r.k === "qcm") {
