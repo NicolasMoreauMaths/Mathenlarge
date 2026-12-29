@@ -19,7 +19,16 @@ export class Effets {
   image(dt) { this.V = this.V.filter(o => { o.t += dt; const k = o.t / o.vie; if (k >= 1) { this.s.remove(o.m); o.m.material.dispose(); return false; } o.m.material.opacity = o.op * (1 - k) * (o.sol ? 1 : Math.min(1, k * 8)); if (o.sol) o.m.scale.setScalar(Math.max(.01, o.e * (1 - (1 - k) ** 3))); else { o.v[1] -= o.g * dt; o.m.position.x += o.v[0] * dt; o.m.position.y = Math.max(.04, o.m.position.y + o.v[1] * dt); o.m.position.z += o.v[2] * dt; o.m.material.rotation += o.r * dt; o.m.scale.setScalar(o.e * (1 + (o.grandit - 1) * k)); } return true; }); }
 
   frappe(p, a) { const c = this.c; this.jaillir('miettes', p, { n: 5, c: c.touffe, t: [.35, .7], v: 1.9, haut: 1.7, g: 5, vie: .6, dir: a, add: this.nuit }); this.jaillir('nuage', p, { n: 3, c: c.touffe, t: [.4, .7], v: .7, haut: .5, vie: .55, op: .5, grandit: 1.9 }); this.onde(p, c.vif, 1.3, .4); }
-  roule(p, vite, sable) { if (sable) this.jaillir('nuage', p, { c: 0xe3c98d, t: [.3, .5], v: .3, haut: .6, vie: .5, op: .6, grandit: 1.8 }); else this.jaillir('halo', p, { h: .17, c: this.c.trait, t: [.3, .34], v: 0, haut: 0, vie: .28 + Math.min(.4, vite * .05), op: this.nuit ? .8 : .42, grandit: .3, add: this.nuit }); }
+  /** La traînée de la balle : celle choisie au vestiaire (this.trace), ou un simple sillage */
+  roule(p, vite, sable, h = .17) {
+    if (sable) this.jaillir('nuage', p, { c: 0xe3c98d, t: [.3, .5], v: .3, haut: .6, vie: .5, op: .6, grandit: 1.8 }); const k = this.trace, o = { h, v: .25, haut: .5, vie: .9, op: 1 };
+    if (k === 'etoiles') this.jaillir('etincelle', p, { ...o, n: 2, c: Math.random() < .3 ? 0xffffff : 0xffcf33, t: [.3, .55] });
+    else if (k === 'neige') this.jaillir('nuage', p, { ...o, n: 2, c: 0xffffff, t: [.16, .3], v: .4, haut: .9, g: 1.6, op: .95 });
+    else if (k === 'confettis') this.jaillir('miettes', p, { ...o, n: 2, c: [0xff5a4e, 0xffd23f, 0x3bb273, 0x3f8efc, 0xb56cff][Math.random() * 5 | 0], t: [.3, .5], v: .6, haut: 1.4, g: 3 });
+    else if (k === 'neon') { this.teinte = ((this.teinte || 0) + .045) % 1; this.jaillir('halo', p, { h, c: new T3.Color().setHSL(this.teinte, 1, .6), t: [.55, .62], v: 0, haut: 0, vie: 1, op: 1, grandit: .5 }); }
+    else if (k === 'magie') this.jaillir(Math.random() < .4 ? 'magie' : 'halo', p, { ...o, c: Math.random() < .5 ? 0xb18cff : 0x7fe3ff, t: [.3, .6], add: this.nuit });
+    else if (!sable) this.jaillir('halo', p, { h, c: this.c.trait, t: [.3, .34], v: 0, haut: 0, vie: .28 + Math.min(.4, vite * .05), op: this.nuit ? .8 : .42, grandit: .3, add: this.nuit });
+  }
   mur(p, f) { this.jaillir('eclat', p, { c: this.c.vif, h: .25, t: [.7 + f * .5, 1.1 + f * .5], v: 0, haut: 0, vie: .28, grandit: 1.3, add: this.nuit }); this.jaillir('etincelle', p, { n: 4 + f * 5 | 0, c: this.c.vif, t: [.25, .45], v: 2.2, haut: 2, g: 6, vie: .5 }); }
   heurt(p) { this.jaillir('etincelle', p, { n: 8, c: 0xffd84a, h: .4, t: [.35, .6], v: 1.7, haut: 2.6, g: 5, vie: .75 }); this.jaillir('nuage', p, { n: 5, c: 0xffffff, t: [.45, .8], v: 1, haut: .6, vie: .6, op: .7, grandit: 1.9 }); }
   passage(p) { this.onde(p, 0x9a7bff, 2.2, .7, 'magie'); this.jaillir('etincelle', p, { n: 9, c: 0xcdb8ff, t: [.25, .5], v: 1.1, haut: 2.2, vie: .7 }); }

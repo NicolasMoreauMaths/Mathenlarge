@@ -271,14 +271,105 @@ function plateau(h, mesure) {
 export const PARCOURS = {
   '6e': { nom: 'Le jardin', trous: p6 }, '5e': { nom: 'La neige', trous: p5 }, '4e': { nom: 'La plage', trous: p4 }, '3e': { nom: 'La nuit', trous: p3 }
 };
+/* ═════════ Trous finals : trois coups de suite, trois notions, et une machine géante entre deux pistes ═════════ */
+const nav = (h, f) => { for (let i = 0; i < 4000; i++) { const T = f(h); if (T) return T; } throw new Error('final introuvable'); };
+const dizieme = x => Math.abs(ar(x) - x) < 1e-9;
+const FINALS = {
+  '6e': { nom: 'Le grand moulin', machine: 'moulin', codes: ['t', '', 'r'], suite: ['Monter sur le moulin', 'Encore un tour de moulin'], coups: [
+    { notion: 'Multiplier un nombre décimal', faire: h => nav(h, h => {
+      const p = h.d(1.2, 2.4), k = h.e(4, 7), L = ar(p * k); if (L < 6.5 || L > 11 || Number.isInteger(p) || Math.abs(p + k - L) < .5) return null;
+      return { salle: rect(0, 0, Math.ceil(L + 2.4), 4), depart: [1, 2], trou: [1 + L, 2], vise: 'fixe', long: 'calcul', force: L, traits: [...Array(k + 1)].map((_, i) => [[1 + i * p, 1.45], [1 + i * p, 1.75]]), cotes: [{ a: [1, 2], b: [1 + p, 2], t: n(p) + ' m', d: -1.05 }],
+        texte: `À chaque tour d'ailes du moulin, la balle avance de ${M(t(p))} m. Le trou est à ${k} tours d'ailes. Quelle longueur la balle doit-elle parcourir ?`, indice: 'La même longueur se répète plusieurs fois. Quelle opération remplace une longue addition ?',
+        erreurs: [{ v: ar(p + k), m: `Tu as ajouté le nombre de tours et la longueur d'un tour. Ici, la même longueur se répète ${k} fois.` }, { v: ar(p * (k - 1)), m: 'Il manque un tour : compte les morceaux de piste, pas les traits entre eux.' }, { v: ar(p * (k + 1)), m: 'Un tour de trop : compte les morceaux de piste, pas les traits.' }],
+        methode: [`La balle avance ${k} fois de ${n(p)} m.`, M(`${k} \\times ${t(p)} = ${t(L)}`), `Donc : la balle doit rouler ${n(L)} m.`] }; }) },
+    { notion: 'Partager un tour complet', faire: h => nav(h, h => {
+      const N = h.p([5, 6, 8, 9, 10, 12]), k = h.e(2, 5), g = 360 / N * k; if (g < 45 || g > 160 || g === 90 || Math.abs(g / 2 - g) < 8) return null; const S = [5, 5], R = 4.6, L = 3.4;
+      return { salle: [...Array(16)].map((_, i) => tourner([5 + R, 5], S, i * 22.5)), depart: S, trou: tourner([5 + L, 5], S, g), vise: 'angle', long: 'auto', force: L, angle: g * Math.PI / 180, rayon: true, rouge: 3.9, tour: true, traits: [...Array(N - 1)].map((_, i) => [S, tourner([5 + 3.9, 5], S, 360 / N * (i + 1))]), arcs: [{ de: 0, a: g, t: '?', r: 1.35 }],
+        texte: `Les lignes partagent le tour complet en ${N} parts égales. Quel angle le chemin de la balle fait-il avec la ligne rouge ?`, indice: 'Combien de degrés dans un tour complet ? Cherche d\'abord l\'angle d\'une seule part.',
+        erreurs: [{ v: 360 / N, m: 'C\'est l\'angle d\'une seule part. Combien de parts y a-t-il entre la ligne rouge et le chemin de la balle ?' }, { v: g / 2, m: 'Tu as partagé 180°, un demi-tour. Ici, les lignes partagent le tour complet.' }].filter((e, i, l) => !l.slice(0, i).some(o => Math.abs(o.v - e.v) < 1)), tol: .4,
+        methode: ['Un tour complet mesure 360°.', `Une part : ${M(`360 \\div ${N} = ${360 / N}`)}`, `${k} parts : ${M(`${k} \\times ${360 / N} = ${g}`)}`, `Donc : l'angle mesure ${g}°.`] }; }) },
+    { notion: 'Symétrie axiale', faire(h) { const T = p6[7].faire(h); return { ...T, texte: 'Le drapeau est derrière le muret. La balle doit rebondir sur le mur bleu. Où faut-il placer le fantôme du trou ?' }; } }
+  ] },
+  '5e': { nom: 'La catapulte', machine: 'catapulte', codes: ['t', '', 'd'], suite: ['Charger la catapulte', 'Recharger la catapulte'], coups: [
+    { notion: 'Échelle d\'un plan', faire: h => nav(h, h => {
+      const c = h.p([2, 4, 5]), m = h.e(3, 9), x = h.d(3, 12, 2), D = x * m / c; if (!dizieme(D) || D < 6.5 || D > 11 || m % c === 0 || Math.abs(x - D) < .5 || Math.abs(x + m - c - D) < .5 || x === c) return null;
+      return { salle: rect(0, 0, Math.ceil(D + 2.4), 4), depart: [1, 2], trou: [1 + D, 2], vise: 'fixe', long: 'calcul', force: ar(D), calc: true, donnees: [`${c} cm pour ${m} m`, `La piste, sur le plan : ${n(x)} cm`],
+        texte: 'Voici le plan du château de neige. Quelle est la vraie longueur, du départ au trou ?', indice: 'Les longueurs réelles sont proportionnelles aux longueurs du plan. Range les nombres dans un tableau.',
+        erreurs: [{ v: x, m: 'C\'est la longueur sur le plan. La vraie piste est plus grande.' }, { v: ar(x + m - c, 100), m: 'Tu as ajouté la même différence. Dans une situation de proportionnalité, on multiplie, on n\'ajoute pas.' }, { v: ar(x * c / m, 100), m: 'Tu as utilisé le tableau à l\'envers : la longueur réelle, en mètres, est sur l\'autre ligne.' }],
+        methode: ['Les longueurs réelles sont proportionnelles aux longueurs du plan.', tableau('Plan (cm)', c, n(x), 'Réalité (m)', m, '?'), M(`? = ${t(x)} \\times ${m} \\div ${c} = ${t(ar(D))}`), `Donc : la balle doit rouler ${n(ar(D))} m.`] }; }) },
+    { notion: 'Angles alternes-internes', faire: h => nav(h, h => {
+      const a = h.e(38, 70), H = 5, L = H / Math.sin(a * Math.PI / 180), S = [2, 1.2], C = [2 + H / Math.tan(a * Math.PI / 180), 1.2 + H], W = Math.max(C[0] + 4, 10), droite = h() < .5; if (Math.abs(180 - 2 * a) < 8) return null;
+      return { salle: rect(0, 0, Math.ceil(W), 7.6), depart: S, trou: C, vise: 'angle', long: 'auto', force: L, angle: a * Math.PI / 180, rayon: true, rouge: Math.ceil(W) - 2.6, tour: true, traits: [[[.6, C[1]], [Math.ceil(W) - .6, C[1]]], [[.6, S[1]], S]], points: [{ p: [Math.ceil(W) - 1, S[1]], t: '(d)', d: [0, .5] }, { p: [Math.ceil(W) - 1, C[1]], t: '(e)', d: [0, -.5] }],
+        arcs: [{ de: 0, a, t: '?', r: 1.5 }, droite ? { c: C, de: 180 + a, a: 360, t: 180 - a + '°', r: 1.1 } : { c: C, de: 180, a: 180 + a, t: a + '°', r: 1.3 }],
+        texte: 'Les droites (d) et (e) sont parallèles. Le chemin de la balle les coupe toutes les deux. Quel angle fait-il avec la ligne rouge ?', indice: droite ? 'Calcule d\'abord l\'angle d\'à côté, au bord du trou. Que sais-tu ensuite des angles alternes-internes ?' : 'Les deux angles sont entre les droites parallèles, de part et d\'autre du chemin. Comment s\'appellent-ils ?',
+        erreurs: droite ? [{ v: 180 - a, m: `L'angle de ${180 - a}° n'est pas alterne-interne avec celui que tu cherches : ils sont du même côté du chemin.` }] : [{ v: 180 - a, m: 'Ces deux angles sont alternes-internes : ils n\'ont pas pour somme 180°.' }], tol: .4,
+        methode: [...(droite ? [`Au bord du trou, l'angle d'à côté mesure ${M(`180 - ${180 - a} = ${a}`)}, en degrés.`] : []), 'On a : les droites (d) et (e) sont parallèles.', 'Or : si deux droites sont parallèles, alors les angles alternes-internes sont de même mesure.', `Donc : l'angle mesure ${a}°.`] }; }) },
+    { notion: 'Symétrie centrale', faire: h => chercher(h, h => {
+      const S = [h.e(1, 10), h.e(1, 7)], O = [h.e(4, 7), h.e(3, 5)], A = [h.e(1, 10), h.e(1, 7)], T = [2 * O[0] - A[0], 2 * O[1] - A[1]], u = [O[0] - A[0], O[1] - A[1]]; if (T[0] < 1 || T[0] > 10 || T[1] < 1 || T[1] > 7 || !u[0] || !u[1] || Math.abs(u[0]) === Math.abs(u[1]) || dist(S, T) < 4 || dist(S, O) < 1.5 || dist(S, A) < 1.5 || dist(A, O) < 2) return null;
+      return { salle: rect(0, 0, 11, 8), depart: S, trou: T, cache: true, grille: true, vise: 'image', long: 'auto', nomImage: 'Drapeau', images: [T], piquets: [A, O], points: [{ p: A, t: 'A', d: [.5, .5] }, { p: O, t: 'O', d: [.5, .5] }],
+        fauxImages: [{ p: [T[0], A[1]], m: 'Tu as retourné le point comme dans un miroir. La symétrie centrale fait un demi-tour autour de O.' }, { p: [A[0], T[1]], m: 'Tu as retourné le point comme dans un miroir. La symétrie centrale fait un demi-tour autour de O.' }],
+        texte: 'Le trou est caché sous la neige. C\'est le symétrique du point A par rapport à O. Plante ton drapeau au bon endroit.', indice: 'O doit être le milieu du segment qui relie A et le trou.', pasBon: 'Ce point n\'est pas le symétrique de A par rapport à O. Va de A à O, puis refais exactement le même trajet.',
+        methode: ['O est le milieu du segment qui relie A et son symétrique.', `De A à O, on avance de ${car(u[0])} ${sensH(u[0])} et de ${car(u[1])} ${sensV(u[1])}.`, 'On refait le même trajet à partir de O.'] }; }, false) }
+  ] },
+  '4e': { nom: 'Le galion', machine: 'canon', codes: ['b', '', 'r'], suite: ['Charger le canon', 'Recharger le canon'], coups: [
+    { notion: 'Proportionnalité', faire: h => nav(h, h => {
+      const a = h.e(2, 5), d = h.d(2.4, 7.5), b = h.e(3, 9), D = d * b / a; if (a === b || b % a === 0 || !dizieme(D) || D < 6.5 || D > 11 || Math.abs(d + b - a - D) < .5 || Math.abs(d * a / b - D) < .5) return null;
+      return { salle: rect(0, 0, Math.ceil(D + 2.4), 4), depart: [1, 2], trou: [1 + D, 2], vise: 'fixe', long: 'calcul', force: ar(D), calc: true, donnees: [`En ${a} secondes, elle roule ${n(d)} m`],
+        texte: `Sur le pont du galion, la balle roule toujours à la même vitesse. Elle doit atteindre le trou en ${b} secondes. Quelle longueur doit-elle parcourir ?`, indice: 'À vitesse constante, la longueur est proportionnelle au temps. Range les nombres dans un tableau.',
+        erreurs: [{ v: ar(d + b - a, 100), m: `Tu as ajouté ${n(Math.abs(b - a))} parce que le temps change de ${n(Math.abs(b - a))} s. Dans une situation de proportionnalité, on multiplie, on n'ajoute pas.` }, { v: ar(d * b, 100), m: `Tu as compté ${n(d)} m pour chaque seconde. C'est la longueur parcourue en ${a} secondes.` }, { v: ar(d * a / b, 100), m: 'Tu as utilisé le tableau à l\'envers : plus le temps est long, plus la balle va loin.' }],
+        methode: ['La vitesse est constante : la longueur est proportionnelle au temps.', tableau('Temps (s)', a, b, 'Longueur (m)', n(d), '?'), M(`? = ${b} \\times ${t(d)} \\div ${a} = ${t(ar(D))}`), `Donc : la balle doit rouler ${n(ar(D))} m.`] }; }) },
+    { notion: 'Losange et Pythagore', faire(h) {
+      const [a, b, c] = h.p([[6, 4.5, 7.5], [6.4, 4.8, 8], [5.6, 4.2, 7], [6.8, 5.1, 8.5], [5.2, 3.9, 6.5]]), A = [1.3, 1.3 + b], O = [1.3 + a, 1.3 + b], B = [1.3 + a, 1.3 + 2 * b], C = [1.3 + 2 * a, 1.3 + b], D = [1.3 + a, 1.3];
+      return { salle: rect(0, 0, 2 * a + 2.6, 2 * b + 2.6), depart: A, trou: B, vise: 'fixe', rayon: true, long: 'calcul', force: c, calc: true, traits: [[A, C], [B, D], [B, C], [C, D], [D, A]], droit: [O, 90], points: [{ p: A, t: 'A', d: [-.75, 0] }, { p: B, t: 'B', d: [.8, .15] }, { p: C, t: 'C', d: [.75, 0] }, { p: D, t: 'D', d: [.75, -.1] }, { p: O, t: 'O', d: [.5, -.5] }],
+        donnees: [`AC = ${n(2 * a)} m`, `BD = ${n(2 * b)} m`], texte: 'La voile ABCD est un losange. La balle suit le côté [AB]. Calcule AB.', indice: 'Que sais-tu des diagonales d\'un losange ? Cherche un triangle rectangle qui contient le côté [AB].',
+        erreurs: [{ v: 2 * c, m: 'Tu as utilisé les diagonales entières. Dans le triangle rectangle, il n\'y a que la moitié de chaque diagonale.' }, ...errPyth(a, b)],
+        methode: ['ABCD est un losange : ses diagonales sont perpendiculaires et se coupent en leur milieu O.', `${M(`OA = ${t(2 * a)} \\div 2 = ${t(a)}`)} et ${M(`OB = ${t(2 * b)} \\div 2 = ${t(b)}`)}`, ...pythagore('A', 'O', 'B', a, b)] }; } },
+    { notion: 'Translation', faire(h) { const T = p4[5].faire(h); return { ...T, texte: 'La cale du galion transporte la balle le long de la flèche, sans la tourner. Ramène le trou de ton côté : où est son fantôme ?' }; } }
+  ] },
+  '3e': { nom: 'Le grand huit', machine: 'huit', codes: ['b', '', 'r2'], suite: ['Monter dans le grand huit', 'Refaire un tour'], coups: [
+    { notion: 'Baisses en pourcentage', faire(h) {
+      const [a, q] = h.p([[5, .8], [5, .6], [6, .5], [4, .5], [7.5, .4], [5, .4], [4.5, 1 / 3]].filter(x => x[1] !== 1 / 3)), b = ar(a * q, 100), c = ar(b * q, 100), L = ar(a + b + c, 100), p = Math.round(100 - 100 * q), X = [1, 1 + a, 1 + a + b, 1 + L];
+      return { salle: rect(0, 0, Math.ceil(L + 2.4), 4), depart: [1, 2], trou: [1 + L, 2], vise: 'fixe', long: 'calcul', force: L, calc: true, traits: X.slice(1, 3).map(x => [[x, 1.4], [x, 2.6]]), cotes: [{ a: [1, 2], b: [X[1], 2], t: n(a) + ' m', d: -1.05 }, { a: [X[1], 2], b: [X[2], 2], t: `−${p} %`, d: -1.05 }, { a: [X[2], 2], b: [X[3], 2], t: `−${p} %`, d: -1.05 }],
+        texte: `La piste a trois tronçons. Chaque tronçon est ${p} % plus court que le précédent. Quelle longueur la balle doit-elle parcourir ?`, indice: `Par quel nombre multiplie-t-on pour baisser de ${p} % ? Calcule les tronçons l'un après l'autre.`,
+        erreurs: [{ v: ar(a + b + a - 2 * (a - b), 100), m: `La deuxième baisse se calcule sur le deuxième tronçon, qui mesure ${n(b)} m, pas sur le premier.` }, { v: ar(a + b, 100), m: 'Il manque le troisième tronçon.' }, { v: ar(3 * a, 100), m: 'Les trois tronçons n\'ont pas la même longueur.' }, { v: ar(a + a * p / 100 + a * p * p / 1e4, 100), m: `Tu as calculé ${p} % du tronçon : c'est ce qu'on enlève, pas ce qui reste.` }].filter((e, i, l) => Math.abs(e.v - L) > .06 && !l.slice(0, i).some(o => Math.abs(o.v - e.v) < .06)),
+        methode: [`Baisser de ${p} %, c'est multiplier par ${M(`1 - \\dfrac{${p}}{100} = ${t(q)}`)}.`, `Deuxième tronçon : ${M(`${t(a)} \\times ${t(q)} = ${t(b)}`)}`, `Troisième tronçon : ${M(`${t(b)} \\times ${t(q)} = ${t(c)}`)}`, M(`${t(a)} + ${t(b)} + ${t(c)} = ${t(L)}`), `Donc : la balle doit rouler ${n(L)} m.`] }; } },
+    { notion: 'Homothétie', faire: h => chercher(h, h => {
+      const k = h.p([-2, -1.5, 1.5, 2, -.5]), O = [h.e(2, 10), h.e(1, 7)], u = [h.e(-4, 4), h.e(-3, 3)], A = [O[0] + u[0], O[1] + u[1]], T = [O[0] + k * u[0], O[1] + k * u[1]], S = [h.e(1, 11), h.e(1, 7)], dans = p => p[0] >= 1 && p[0] <= 11 && p[1] >= 1 && p[1] <= 7; if (!u[0] || !u[1] || !T.every(Number.isInteger) || !dans(T) || !dans(A) || dist(A, O) < 1.4 || dist(A, T) < 1.4 || dist(S, T) < 4 || dist(S, O) < 1.4 || dist(S, A) < 1.4) return null;
+      const f1 = [O[0] - k * u[0], O[1] - k * u[1]], f2 = [A[0] + k * u[0], A[1] + k * u[1]];
+      return { salle: rect(0, 0, 12, 8), depart: S, trou: T, cache: true, grille: true, vise: 'image', long: 'auto', nomImage: 'Drapeau', images: [T], piquets: [A, O], points: [{ p: A, t: 'A', d: [.5, .5] }, { p: O, t: 'O', d: [.5, .5] }],
+        fauxImages: [{ p: f1, m: k < 0 ? 'Le rapport est négatif : l\'image est de l\'autre côté du centre O.' : 'Le rapport est positif : l\'image est du même côté du centre O que A.' }, { p: f2, m: 'La distance se compte à partir du centre O, pas à partir de A.' }],
+        texte: `Le trou est invisible dans la nuit. C'est l'image de A par l'homothétie de centre O et de rapport ${M(t(k))}. Plante ton drapeau au bon endroit.`, indice: 'Pars toujours du centre O. Quel trajet mène de O à A ? Que t\'apprend le signe du rapport ?', pasBon: 'Le drapeau n\'est pas au bon endroit. Repars du centre O, et multiplie le trajet de O à A.',
+        methode: [`De O à A, on avance de ${car(u[0])} ${sensH(u[0])} et de ${car(u[1])} ${sensV(u[1])}.`, `Le rapport est ${n(k)} : on multiplie ce trajet par ${n(Math.abs(k))}${k < 0 ? ', de l\'autre côté de O' : ', du même côté de O'}.`, `De O au trou, on avance donc de ${n(Math.abs(k * u[0]))} carreau${Math.abs(k * u[0]) > 1 ? 'x' : ''} ${sensH(k * u[0])} et de ${n(Math.abs(k * u[1]))} ${sensV(k * u[1])}.`] }; }, false) },
+    { notion: 'Agrandissement et aires', faire: h => nav(h, h => {
+      const k = h.p([2, 3, 4]), a = h.e(2, 9), m = h.d(1.6, 5.4), L = ar(m * k); if (L < 6.5 || L > 11.2 || a * k * k > 99) return null;
+      return { salle: rect(0, 0, Math.ceil(L + 2.4), 4), depart: [1, 2], trou: [1 + L, 2], vise: 'fixe', long: 'calcul', force: L, calc: true, maquette: { m, k }, donnees: [`Aires : petite ${a} m², grande ${a * k * k} m²`],
+        texte: `La grande piste est un agrandissement de la petite. Sur la petite, la balle roule ${M(t(m))} m. Quelle longueur doit-elle parcourir sur la grande ?`, indice: 'Par combien l\'aire est-elle multipliée ? Ce n\'est pas le même nombre pour les longueurs.',
+        erreurs: [{ v: ar(m * k * k), m: `L'aire est multipliée par ${k * k}, mais pas les longueurs : l'aire est multipliée par le carré du rapport.` }, { v: ar(m + k), m: 'Dans un agrandissement, on multiplie les longueurs, on n\'ajoute pas.' }].filter(e => Math.abs(e.v - L) > .3),
+        methode: [`${M(`${a * k * k} \\div ${a} = ${k * k}`)} : l'aire est multipliée par ${k * k}.`, `Or : dans un agrandissement de rapport ${M('k')}, les aires sont multipliées par ${M('k^2')}.`, M(`k^2 = ${k * k}`), `${M(`k = ${k}`)}, car le rapport est positif.`, M(`${k} \\times ${t(m)} = ${t(L)}`), `Donc : la balle doit rouler ${n(L)} m.`] }; }) }
+  ] }
+};
+/** Pose une piste plus loin sur le terrain : toutes ses mesures glissent d'un nombre entier de mètres */
+function glisser(T, dx) {
+  if (!dx) return T; const p = q => [q[0] + dx, q[1]], l = L => L?.map(p), r = q => [q[0] + dx, q[1], q[2] + dx, q[3]], ab = L => L?.map(o => ({ ...o, a: p(o.a), b: p(o.b) })), pp = L => L?.map(o => ({ ...o, p: p(o.p) }));
+  return { ...T, murs: undefined, salle: l(T.salle), blocs: T.blocs?.map(l), depart: p(T.depart), trou: p(T.trou), eau: T.eau?.map(r), sable: T.sable?.map(r), traits: T.traits?.map(l), images: l(T.images), fauxImages: pp(T.fauxImages), points: pp(T.points), piquets: l(T.piquets), cotes: ab(T.cotes), miroirs: ab(T.miroirs), tunnels: T.tunnels?.map(u => ({ ...u, a: l(u.a) })), arcs: T.arcs?.map(a => a.c ? { ...a, c: p(a.c) } : a), droit: T.droit && [p(T.droit[0]), T.droit[1]] };
+}
+function creerFinal(classe, graine) {
+  const F = FINALS[classe]; let x = 0; const E = F.coups.map((c, k) => {
+    let T = null; for (let e = 0; e < 80; e++) { T = c.faire(hasard(graine + k * 7717 + e * 1000003)); T.angle ??= angleVers(T.depart, T.trou); T.erreurs ??= []; if (T.vise === 'angle' ? T.erreurs.every(o => Math.abs(o.v - T.angle * 180 / Math.PI) >= 8) : T.long === 'auto' || T.erreurs.every(o => simuler(T, T.depart, T.angle, o.v).fin !== 'trou')) break; }
+    const w = Math.max(...T.salle.map(p => p[0])), h = Math.max(...T.salle.map(p => p[1])); T = glisser(T, x); Object.keys(T).forEach(k => T[k] === undefined && delete T[k]);
+    T.machine = { type: F.machine, p: [x + Math.min(w * .5, w - 4) + (T.maquette ? 2.4 : 0), h + (T.maquette ? 5 : 2.6)] }; x += Math.ceil(w) + 5; T.mobiles = mobiles(T, classe, k, hasard(graine + 5 + k), F.codes[k]);
+    return Object.assign(T, { classe, i: 9, nom: F.nom, notion: c.notion, graine, etape: k, suite: F.suite[k], decor: [] });
+  });
+  E.forEach(T => { T.etapes = E; }); return E[0];
+}
 /* Ce qui bouge sur la piste. Le calcul dit où et combien ; l'œil dit quand. Rien au premier trou, puis une idée à la fois.
    t : un animal traverse la piste · b : une barrière monte et descend · r : un animal tourne autour du trou · d : autour de la balle
    (r et d ne disent rien du chemin à trouver). s : il avance par bonds. 2 : ils sont deux. */
 const QUI = { '6e': ['bunny', 'chick', 'hog'], '5e': ['dog', 'bunny', 'chick'], '4e': ['parrot', 'monkey', 'pig'], '3e': ['cat', 'hog', 'dog'] };
-const MOBILES = { '6e': ['', 't', 'b', 'd', 'r', 'd', 'r2', 'rs', 'r'], '5e': ['', 'd', 'b', 't', 'r', 'd', 'd', 't', 'ds'], '4e': ['', 't', 'b', 'r', 'rs', 'd', 'r2', 'd', 'rs'], '3e': ['', 'b', 'd', 'r', 'rs', 't', 'b', 'd', 'r2'] };
-export function mobiles(T, classe, i, h) {
-  const k = MOBILES[classe][i], qui = QUI[classe][i % 3]; if (!k) return [];
-  if ('rd'.includes(k[0])) { const c = k[0] === 'r' ? T.trouVu || T.trou : T.depart, A = Math.min(k[0] === 'r' ? .95 : .85, place(T, c) - .22), n = k.includes('2') ? 2 : 1, sens = h() < .5 ? 1 : -1, f = h() * 6.28; return A < .62 ? [] : [...Array(n)].map((_, j) => ({ type: 'ronde', qui: QUI[classe][(i + j) % 3], c, u: [1, 0], A, T: n > 1 ? 7 : k.includes('s') ? 5.2 : 4.4, sens, f: f + j * Math.PI, saut: k.includes('s') })); }
+const MOBILES = { '6e': ['', 't', 'b', 'd', 'r', 'd', 'r2', 'rs', 'r'], '5e': ['', 'd', 'b', 't', 'r', 'd', 'd', 't', 'd2'], '4e': ['', 't', 'b', 'r', 'rs', 'd', 'r2', 'd', 'rs'], '3e': ['', 'b', 'd', 'r', 'rs', 't', 'b', 'd', 'r2'] };
+export function mobiles(T, classe, i, h, k = MOBILES[classe][i]) {
+  const qui = QUI[classe][i % 3]; if (!k) return [];
+  if ('rd'.includes(k[0])) { const c = k[0] === 'r' ? T.trouVu || T.trou : T.depart, A = Math.min(k[0] === 'r' ? .95 : .85, place(T, c) - .22), n = k.includes('2') ? 2 : 1, sens = h() < .5 ? 1 : -1, f = h() * 6.28; return A < (k[0] === 'd' ? .74 : .62) ? [] : [...Array(n)].map((_, j) => ({ type: 'ronde', qui: QUI[classe][(i + j) % 3], c, u: [1, 0], A, T: n > 1 ? 7 : k.includes('s') ? 5.2 : 4.4, sens, f: f + j * Math.PI, saut: k.includes('s') })); }
   // sur le plus long bout droit du chemin, loin de la balle et du trou, là où il y a la place de traverser
   const R = simuler(T, T.depart, T.angle, (T.portee || (x => x))(T.force)), L = R.pas.filter(p => p.type === 'roule').map(p => ({ ...p, l: dist(p.de, p.a) })).sort((a, b) => b.l - a.l)[0], u = [(L.a[0] - L.de[0]) / L.l, (L.a[1] - L.de[1]) / L.l];
   for (const x of [.62, .55, .7, .48, .4]) {
@@ -288,7 +379,9 @@ export function mobiles(T, classe, i, h) {
   return [];
 }
 export const ENVOL = 30;   // au-delà, la balle s'envole hors du terrain
+export const FINAL = Object.fromEntries(Object.keys(FINALS).map(c => [c, { nom: FINALS[c].nom, notion: FINALS[c].coups.map(q => q.notion).join(', ') }]));
 export function creer(classe, i, graine) {
+  if (i === 9) return creerFinal(classe, graine);
   const modele = PARCOURS[classe].trous[i]; let T;
   for (let k = 0; k < 80; k++) {
     T = modele.faire(hasard(graine + k * 1000003)); T.angle ??= angleVers(T.depart, T.trou); if (modele.nom === 'Les trois couloirs') T.angle = 0; T.erreurs ??= [];

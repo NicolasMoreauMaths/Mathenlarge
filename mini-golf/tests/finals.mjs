@@ -1,0 +1,12 @@
+// node tests/finals.mjs [tirages] : les trous finals. Chaque coup se réussit avec la réponse juste, jamais avec une erreur prévue ni à un dixième près.
+import { creer } from '../jeu/trous.js'; import { simuler, dist, coup, exact, place } from '../jeu/physique.js'; const N = +process.argv[2] || 300; let ko = 0;
+for (const c of ['6e', '5e', '4e', '3e']) for (let k = 0; k < 3; k++) { const bad = {}, note = x => { bad[x] = (bad[x] || 0) + 1; }; let l = [99, 0], mob = {}, nom, textes = new Set(); const t0 = Date.now();
+  for (let g = 1; g <= N; g++) { let T; try { T = creer(c, 9, g * 7919).etapes[k]; } catch (e) { note(e.message); continue; } nom = T.notion; textes.add(T.texte + (T.donnees || '')); l = [Math.min(l[0], T.force), Math.max(l[1], T.force)]; const m = T.mobiles.map(x => x.type).join('+') || '-'; mob[m] = (mob[m] || 0) + 1;
+    if (coup(T, T.depart, T.angle, T.force, true).fin !== 'trou') note('juste refusé'); if (place(T, T.trou) < .6) note('trou au mur');
+    if (T.long === 'calcul') { const j = Math.round(T.force * 10) / 10; if (Math.abs(j - T.force) > 1e-6) note('pas au dixième exact'); for (let d = -9; d <= 9; d++) if (d) { if (exact(T, (Math.round(T.force * 10) + d) / 10)) note('voisin admis'); if (coup(T, T.depart, T.angle, j + d / 10, false).fin === 'trou') note('faux rentré'); } for (const e of T.erreurs) if (exact(T, e.v)) note('erreur juste : ' + e.m.slice(0, 40)); }
+    if (T.vise === 'angle') for (const e of T.erreurs) if (Math.abs(e.v - T.angle * 180 / Math.PI) < 8) note('erreur trop proche');
+    if (T.vise === 'image') { if (T.images.some(p => p.some(x => !Number.isInteger(x)))) note('hors quadrillage'); for (const f of T.fauxImages || []) if (dist(f.p, T.images[0]) < .01) note('faux = juste'); }
+    const fin = T.methode[T.methode.length - 1].match(/(\d+(?:,\d+)?) ?(m|°)\.$/); if (T.vise !== 'image') { const juste = T.vise === 'angle' ? T.angle * 180 / Math.PI : T.force; if (!fin || Math.abs(parseFloat(fin[1].replace(',', '.')) - juste) > .001) note('rédaction : ' + T.methode[T.methode.length - 1]); }
+    if (/NaN|undefined|null/.test(JSON.stringify({ ...T, etapes: 0 }))) note('NaN'); const e = T.etapes; if (k && Math.min(...e[k].salle.map(p => p[0])) < Math.max(...e[k - 1].salle.map(p => p[0])) + 3) note('pistes trop proches'); }
+  if (Object.keys(bad).length) ko++; console.log(c, 'coup', k + 1, nom, 'force', l.map(x => x.toFixed(1)).join('–'), textes.size, 'énoncés', JSON.stringify(mob), Date.now() - t0 + ' ms', Object.keys(bad).length ? JSON.stringify(bad) : 'ok'); }
+process.exit(ko ? 1 : 0);
