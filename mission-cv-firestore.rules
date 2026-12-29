@@ -49,6 +49,43 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ───── début : quiz en direct ─────
+    match /quizDirect/{code} {
+      function partie() { return get(/databases/$(database)/documents/quizDirect/$(code)).data; }
+      function neuf() { return request.resource.data; }
+      allow get: if estProf() || resource == null || resource.data.expire > request.time;
+      allow list, delete: if estProf();
+      allow create, update: if estProf() && code.matches('^[0-9]{6}$')
+        && neuf().keys().hasOnly(['e', 'n', 'q', 'sol', 't0', 'pris', 'ex', 'ferme', 'res', 'expire'])
+        && neuf().e in ['salon', 'question', 'resultat', 'fin']
+        && neuf().n is int && neuf().q is string && neuf().q.size() <= 200000
+        && neuf().expire <= request.time + duration.value(6, 'h');
+
+      // Un avatar pris. Le nom du document est son numéro : il ne peut être pris qu'une fois.
+      match /a/{avatar} {
+        allow read, delete: if estProf();
+        allow create: if avatar.matches('^([1-9]|[1-5][0-9]|6[0-4])$')
+          && partie().expire > request.time && partie().ferme == false && partie().e != 'fin'
+          && neuf().keys().hasOnly(['s', 'd', 'le']) && neuf().keys().hasAll(['s', 'd', 'le'])
+          && neuf().s is string && neuf().s.matches('^[a-z0-9]{26}$')
+          && neuf().d is int && neuf().d >= 0 && neuf().d <= 64
+          && neuf().le == request.time;
+      }
+
+      // La réponse en cours d'un avatar. Le nom du document est sa clé secrète, que lui seul connaît.
+      match /r/{cle} {
+        allow read, delete: if estProf();
+        allow create, update: if neuf().keys().hasOnly(['a', 'n', 'r', 'le']) && neuf().keys().hasAll(['a', 'n', 'r', 'le'])
+          && neuf().a is int && neuf().a >= 1 && neuf().a <= 64
+          && neuf().r is string && neuf().r.matches('^[0-9,;:/-]{1,40}$')
+          && neuf().le == request.time
+          && partie().expire > request.time && partie().e == 'question' && neuf().n == partie().n
+          && (resource == null || neuf().n > resource.data.n)
+          && get(/databases/$(database)/documents/quizDirect/$(code)/a/$(string(neuf().a))).data.s == cle;
+      }
+    }
+    // ───── fin : quiz en direct ─────
+
     match /classes/{classe} {
       allow read, write: if estProf();
     }
