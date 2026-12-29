@@ -1,8 +1,8 @@
 # La Grande Plongée
 
-Réviser ses Starters en descendant au fond de la mer. Le jeu est rangé à côté de « Réviser plusieurs Starters à la fois » (6e, 5e, 4e, 3e, 2nde et 1ère, Le Starter, « Pour réviser ») et ne la remplace pas.
+Réviser ses Starters en descendant au fond de la mer. Le jeu est rangé à côté de « Réviser plusieurs Starters à la fois » (6e, 5e, 4e, 3e, 2nde, 1ère et 1ère spécialité, Le Starter, « Pour réviser ») et ne la remplace pas.
 
-Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` pour la 5e, `6e.html` pour la 6e, `2nde.html` pour la 2nde, `1ere.html` pour la 1ère. La sauvegarde est commune : perles, atelier et journal du Narval se retrouvent d'une page à l'autre, mais chaque niveau a ses créatures et son choix de Starters. En 6e, certaines créatures portent un nom de 6e (`src/contenu/6e-creatures.ts`) : on n'y connaît ni Thalès ni les nombres premiers.
+Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` pour la 5e, `6e.html` pour la 6e, `2nde.html` pour la 2nde, `1ere.html` pour la 1ère, `1erespe.html` pour la 1ère spécialité. La sauvegarde est commune : perles, atelier et journal du Narval se retrouvent d'une page à l'autre, mais chaque niveau a ses créatures et son choix de Starters. En 6e, certaines créatures portent un nom de 6e (`src/contenu/6e-creatures.ts`) : on n'y connaît ni Thalès ni les nombres premiers.
 
 ## Le jeu en bref
 
@@ -22,14 +22,14 @@ Une page par niveau : `index.html` pour la 3e, `4e.html` pour la 4e, `5e.html` p
 
 ## Modifier
 
-`index.html`, `4e.html`, `5e.html`, `6e.html`, `2nde.html` et `1ere.html` sont construits : ne pas les modifier à la main. Il faut Node 22.18 ou plus.
+`index.html`, `4e.html`, `5e.html`, `6e.html`, `2nde.html`, `1ere.html` et `1erespe.html` sont construits : ne pas les modifier à la main. Il faut Node 22.18 ou plus.
 
 ```
 npm ci
-npm run dev      # construit et sert sur http://localhost:4179/grande-plongee/ (4e : …/4e.html, 5e : …/5e.html, 6e : …/6e.html, 2nde : …/2nde.html, 1ère : …/1ere.html)
+npm run dev      # construit et sert sur http://localhost:4179/grande-plongee/ (4e : …/4e.html, 5e : …/5e.html, 6e : …/6e.html, 2nde : …/2nde.html, 1ère : …/1ere.html, 1ère spécialité : …/1erespe.html)
 npm run check    # types et tests
-npm run build    # construit index.html, 4e.html, 5e.html, 6e.html, 2nde.html et 1ere.html
-npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…, ../5e…, ../6e…, ../2nde… et ../1erelestarterfinal.html
+npm run build    # construit index.html, 4e.html, 5e.html, 6e.html, 2nde.html, 1ere.html et 1erespe.html
+npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…, ../5e…, ../6e…, ../2nde…, ../1ere… et ../1erespelestarterfinal.html (un seul niveau : npm run extraire 1erespe)
 ```
 
 - **Une question change dans la page de révision** : `npm run extraire`, puis `npm run check` et `npm run build`. Un test échoue si le jeu et la page ne disent plus la même chose.
@@ -45,3 +45,4 @@ npm run extraire # relit les questions dans ../3emelestarterfinal.html, ../4e…
 Toutes les questions des pages sont dans le jeu. Pour en laisser une de côté (une erreur à corriger, par exemple), l'inscrire dans `ECARTEES` (`atelier/extraire.ts`) avec la raison.
 - `src/contenu/2nde-outils.ts` : les figures de 2nde (courbes, tableaux de variations, boîte à moustaches, intervalles) et les réponses à compléter (vecteur en colonne, quartiles, droite). Les identifiants des questions de 2nde commencent par `2de-`.
 - `src/contenu/1ere-outils.ts` : les figures de 1ère (nuages de points, arbres pondérés, tableaux de signes et de variations, diagramme circulaire) et les réponses à compléter.
+- `src/contenu/1erespe-outils.ts` : les réponses de 1ère spécialité (intervalles, sommets, cercles, angles en radians). `1erespe-variantes.ts` contient les mêmes fabriques que `VRAC_TEMPLATES` dans `1erespelestarterfinal.html` : si tu en corriges une, corrige l'autre. Le nom affiché du niveau est dans `NOMS`, dans `src/scripts/build.ts`.
