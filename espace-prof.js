@@ -149,9 +149,16 @@
   /* Étiquettes de révision : la page intégrée reçoit les classes et les noms, déjà lus ici, et les suit. Rien n'est envoyé en ligne. */
   let surListes = null; const listes = () => { if (surListes) try { surListes(E.C && E.tous ? E.C.map(c => ({ id: c.id, nom: c.nom, eleves: tri(E.tous.filter(e => e.classe === c.id)).map(e => ({ id: e.code, nom: e.connu || e.enLigne ? e.nom || '' : '', prenom: e.connu || e.enLigne ? e.prenom || '' : '' })) })) : null, E.cl); } catch (e) { console.warn(e); } };
   window.__espace = { listes: f => { surListes = f; listes(); }, suivre, connecte: () => profOk, revenir: p => ({ 'mission-cv-prof.html': 'Retour à l’élève', 'passeport-prof.html': 'Tests EDUCFI' })[p] || '' };
+  /* « Orientation » : témoignages et rendez-vous Psy-EN, peu utilisés, dans un seul onglet à dérouler */
+  const ORIENT = ['temoignages', 'rdv'], sous = $('#sousmenu'), groupe = $('#groupe');
+  const fermerSous = () => { sous.hidden = true; groupe.setAttribute('aria-expanded', 'false'); };
+  groupe.onclick = () => { if (!sous.hidden) return fermerSous(); sous.hidden = false; groupe.setAttribute('aria-expanded', 'true'); const r = groupe.getBoundingClientRect(); sous.style.top = r.bottom + 6 + 'px'; sous.style.left = Math.max(8, Math.min(r.left, innerWidth - sous.offsetWidth - 8)) + 'px'; $('button', sous).focus(); };
+  document.addEventListener('click', e => { if (!sous.hidden && !groupe.contains(e.target)) fermerSous(); });
+  addEventListener('blur', fermerSous); addEventListener('resize', fermerSous);
+  document.addEventListener('keydown', e => { if (sous.hidden) return; if (e.key === 'Escape') { fermerSous(); groupe.focus(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const B = [...sous.querySelectorAll('button')], i = B.indexOf(document.activeElement); B[(i + (e.key === 'ArrowDown' ? 1 : B.length - 1)) % B.length].focus(); } });
   let vueVue = '', profOk = false; // profOk : compte reconnu par Firebase ; les pages affichées ici ne redemandent pas le mot de passe (dm-prof-acces.js)
   function rendre() {
-    const cadre = pageDe(E.vue); if (E.vue !== vueVue) { vueVue = E.vue; const o = $(`.onglet[data-vue=${RUBRIQUE[E.vue] || E.vue}]`); if (o) setTimeout(() => { const z = $('#onglets'); z.scrollTo({ left: o.offsetLeft - z.offsetLeft - (z.clientWidth - o.offsetWidth) / 2 }); }); } /* téléphone : l'onglet ouvert reste visible */ document.body.classList.toggle('cadre-ouvert', !!cadre && !!E.C);
+    const cadre = pageDe(E.vue); if (E.vue !== vueVue) { vueVue = E.vue; const o = ORIENT.includes(E.vue) ? $('#groupe') : $(`.onglet[data-vue=${RUBRIQUE[E.vue] || E.vue}]`); $('#groupe').setAttribute('aria-selected', ORIENT.includes(E.vue)); if (o) setTimeout(() => { const z = $('#onglets'); z.scrollTo({ left: o.offsetLeft - z.offsetLeft - (z.clientWidth - o.offsetWidth) / 2 }); }); } /* téléphone : l'onglet ouvert reste visible */ document.body.classList.toggle('cadre-ouvert', !!cadre && !!E.C);
     if (cadre && E.C) {
       if (!cadres[E.vue] || E.page && CADRES[E.page.split('?')[0]] === E.vue && !cadres[E.vue].url.startsWith(E.page)) poserCadre(E.vue, E.page && CADRES[E.page.split('?')[0]] === E.vue ? E.page : cadre + EMU.replace('&', '?'));
       const f = cadres[E.vue].f; if (!f.classList.contains('vu')) { $$('#cadres .vu').forEach(x => x.classList.remove('vu')); f.classList.add('vu'); f.focus(); } $$('.onglet[data-vue]').forEach(b => b.setAttribute('aria-selected', b.dataset.vue === (RUBRIQUE[E.vue] || E.vue))); return;
