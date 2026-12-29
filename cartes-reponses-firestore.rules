@@ -1,0 +1,28 @@
+// ═══════════════════════════════════════════════════════════════════════
+// Cartes-réponses : bloc à AJOUTER aux règles du projet Firebase « mission-cv »
+// (console Firebase → projet mission-cv → Firestore Database → Règles).
+//
+// Où le coller : juste SOUS le bloc « match /profs/{uid} { … } » qui existe déjà.
+// Ne rien effacer d'autre. Puis « Publier ».
+//
+// Principe : l'ordinateur du professeur (connecté à son espace) ouvre une séance sous un code
+// de 10 caractères tiré au hasard. Le téléphone qui connaît ce code peut la lire et y ranger
+// ce que la caméra a lu : des numéros de carte et des lettres, jamais un nom. La séance est
+// effacée à la fin ; après 6 heures elle n'est plus lisible, même si on a oublié de la fermer.
+// ═══════════════════════════════════════════════════════════════════════
+
+    // ───── début : cartes-réponses ─────
+    match /seances/{code} {
+      function ouverte() { return resource != null && resource.data.expire > request.time; }
+      function change() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      allow get: if estProf() || resource == null || ouverte();
+      allow list, delete: if estProf();
+      allow create: if estProf() && code.matches('^[A-HJKMNP-Z2-9]{10}$')
+        && request.resource.data.keys().hasOnly(['n', 'e', 'q', 'nb', 'abs', 'expire'])
+        && request.resource.data.expire <= request.time + duration.value(6, 'h');
+      allow update: if estProf() || (ouverte()
+        && change().hasOnly(['lu', 'cmd'])
+        && request.resource.data.get('lu', '') is string && request.resource.data.get('lu', '').size() <= 1500
+        && request.resource.data.get('cmd', '') is string && request.resource.data.get('cmd', '').size() <= 40);
+    }
+    // ───── fin : cartes-réponses ─────

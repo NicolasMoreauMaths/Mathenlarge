@@ -210,6 +210,7 @@ FICHIERS_EXCLUS = {
     'plan-b/.gitignore',
     'plan-b/LISEZMOI.md',
     'bouquet-final/LISEZMOI.md',
+    'cartes-reponses/LISEZMOI.md',
     'mini-golf/LISEZMOI.md',
     'mini-golf/package.json',
     'archipel/package.json',  # fabrication de L'Archipel effacé
