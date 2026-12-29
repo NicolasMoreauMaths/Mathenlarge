@@ -119,16 +119,16 @@ Zéro, un ou plusieurs antécédents.
 ? Quand utilise-t-on la contraposée du théorème de Thalès ?
 ! Pour prouver que deux droites ne sont pas parallèles.
 ? Combien de quotients calcule-t-on ? Lesquels ?
-! Deux seulement : $\frac{AM}{AB}$ et $\frac{AN}{AC}$.
-* On n'utilise pas $\frac{MN}{BC}$.
+! Deux seulement, grand côté sur petit côté : $\frac{AB}{AM}$ et $\frac{AC}{AN}$.
+* On n'utilise pas $\frac{BC}{MN}$.
 ? Quelle condition sur les points faut-il vérifier ?
 ! Les points A, B, M d'une part et A, C, N d'autre part sont alignés dans le même ordre.
-? AM = 3, AB = 5, AN = 4,5 et AC = 7,5. Compare les quotients et conclus.
-! Gauche : $\frac{AM}{AB}=\frac{3}{5}=0{,}6$
-Droite : $\frac{AN}{AC}=\frac{4{,}5}{7{,}5}=0{,}6$
+? AM = 4, AB = 6, AN = 5 et AC = 7,5. Compare les quotients et conclus.
+! Gauche : $\frac{AB}{AM}=\frac{6}{4}=1{,}5$
+Droite : $\frac{AC}{AN}=\frac{7{,}5}{5}=1{,}5$
 D'après la réciproque, $(MN)$ et $(BC)$ sont parallèles.
-? $\frac{AM}{AB}=\frac{2}{3}$ et $\frac{AN}{AC}=0{,}66$. Que conclus-tu ?
-! Les quotients ne sont pas égaux : $\frac{2}{3}\neq 0{,}66$. D'après la contraposée, les droites ne sont pas parallèles.
+? $\frac{AB}{AM}=\frac{4}{3}$ et $\frac{AC}{AN}=1{,}33$. Que conclus-tu ?
+! Les quotients ne sont pas égaux : $\frac{4}{3}\neq 1{,}33$. D'après la contraposée, les droites ne sont pas parallèles.
 * On compare des valeurs exactes, jamais des arrondis.
 ? Quels sont les trois temps de la rédaction ?
 ! On a : les points alignés dans le même ordre, les longueurs, puis les deux quotients (Gauche et Droite).
