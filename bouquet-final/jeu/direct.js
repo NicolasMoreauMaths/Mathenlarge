@@ -27,7 +27,7 @@ export function explique(q, o) {
   if (o.p[0] !== q.bonne[0]) return `$${o.tex}$ culmine en $x=${nb(o.p[0])}$, là où le carré vaut $0$. On voulait $x=${nb(q.bonne[0])}$.`;
   return `$${o.tex}$ culmine à $${nb(o.p[1])}$ m. On voulait $${nb(q.bonne[1])}$ m.`;
 }
-const PHRASE = { place: 'Éclate dans le faisceau !', hauteur: 'Dans l\u2019anneau !', ciel: 'Où éclate-t-elle ? Touche l\u2019anneau.', chute: 'Relie les deux lanternes !' };
+const PHRASE = { place: 'Quelle fusée éclatera <b>dans le faisceau</b> ?', hauteur: 'Quelle fusée éclatera <b>dans l\u2019anneau</b> ?', ciel: 'Où cette fusée éclatera-t-elle ? Touche <b>le bon numéro</b>.', chute: 'Quelle fusée ira <b>d\u2019une lanterne à l\u2019autre</b> ?' };
 
 /** Joue une commande ; rend { bon, q, o }. */
 async function jouer(j, T, genre, temps, tete) {

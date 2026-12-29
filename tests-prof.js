@@ -31,8 +31,8 @@
   var LIGNES = function (n, g) { return { type: 'lignes', attrs: { n: n, genre: g || 'lignes' } }; };
 
   /* Le corps d'un bloc réutilise les blocs courants ; « bande », « exo » et « saut » restent au premier niveau. */
-  var Doc = X.Node.create({ name: 'doc', topNode: true, content: 'bande? (block|exo|question|saut|corrige)+' });
-  var Bande = X.Node.create({ name: 'bande', content: '(block|exo|question)+', isolating: true, defining: true, selectable: false, parseHTML: function () { return [{ tag: 'div.bande' }]; }, renderHTML: function () { return ['div', { class: 'bande' }, 0]; } });
+  var Doc = X.Node.create({ name: 'doc', topNode: true, content: 'bande? (block|exo|question|duo|saut|corrige)+' });
+  var Bande = X.Node.create({ name: 'bande', content: '(block|exo|question|duo)+', isolating: true, defining: true, selectable: false, parseHTML: function () { return [{ tag: 'div.bande' }]; }, renderHTML: function () { return ['div', { class: 'bande' }, 0]; } });
   var Tete = X.Node.create({ name: 'tete', group: 'block', content: 'teteg teted', isolating: true, parseHTML: function () { return [{ tag: 'div.tete' }]; }, renderHTML: function () { return ['div', { class: 'tete' }, 0]; } });
   var TeteG = X.Node.create({ name: 'teteg', content: 'inline*', isolating: true, parseHTML: function () { return [{ tag: 'div.teteg' }]; }, renderHTML: function () { return ['div', { class: 'teteg' }, 0]; } });
   var TeteD = X.Node.create({ name: 'teted', content: 'inline*', isolating: true, parseHTML: function () { return [{ tag: 'div.teted' }]; }, renderHTML: function () { return ['div', { class: 'teted' }, 0]; } });
@@ -40,21 +40,42 @@
     renderHTML: function (o) { var v = o.HTMLAttributes['data-auto']; return ['span', o.HTMLAttributes, v === 'total' ? nb(total()) : 'Version ' + lettre(this.editor)]; } });
   var Nom = X.Node.create({ name: 'nom', group: 'block', atom: true, parseHTML: function () { return [{ tag: 'div.nom' }]; }, renderHTML: function () { return ['div', { class: 'nom' }, 'Nom, prénom\u00a0:', ['span'], 'Classe\u00a0:', ['span', { class: 'c' }]]; } });
   var Comp = X.Node.create({ name: 'comp', group: 'block', atom: true, addAttributes: function () { return { l: { default: ['Raisonner', 'Calculer', 'Communiquer'], parseHTML: function (e) { return (e.dataset.l || '').split('|').filter(Boolean); }, renderHTML: function (a) { return { 'data-l': a.l.join('|') }; } } }; }, parseHTML: function () { return [{ tag: 'div.comp' }]; },
-    renderHTML: function (o) { var l = o.node.attrs.l; return ['div', X.mergeAttributes(o.HTMLAttributes, { class: 'comp' }), ['table', ['tbody', ['tr', ['td', 'Compétences']].concat(NIVX.map(function (n) { return ['td', n]; }))].concat(l.map(function (x) { return ['tr', ['td', x]].concat(NIVX.map(function () { return ['td', '']; })); }))]]; } });
+    renderHTML: function (o) { var l = o.node.attrs.l; return ['div', X.mergeAttributes(o.HTMLAttributes, { class: 'comp' }), ['table', ['tbody', ['tr', ['td', 'Compétences']].concat(NIVX.map(function (n) { return ['td', n]; }))].concat(l.map(function (x) { return ['tr', ['td', x]].concat(NIVX.map(function () { return ['td', '']; })); }))]]; },
+    addNodeView: function () {
+      return function (o) {
+        var d = el('div'), n;
+        function f(x) { n = x; d.className = 'comp' + (d.classList.contains('ProseMirror-selectednode') ? ' ProseMirror-selectednode' : ''); d.innerHTML = '<table><tbody><tr><td>Compétences</td>' + NIVX.map(function (k) { return '<td>' + k + '</td>'; }).join('') + '</tr>' + x.attrs.l.map(function (k, i) { return '<tr><td><button type="button" class="kc" tabindex="-1" data-i="' + i + '" title="Changer cette compétence">' + esc(k) + '</button></td><td></td><td></td><td></td><td></td></tr>'; }).join('') + '</tbody></table><button type="button" class="kp" tabindex="-1" data-i="-1">+ compétence</button>'; }
+        f(o.node); d.onmousedown = function (e) { if (e.target.closest('button')) { e.preventDefault(); e.stopPropagation(); } };
+        d.onclick = function (e) { var b = e.target.closest('button'); if (b) menuComp(b, o.editor, o.getPos(), +b.dataset.i); };
+        return { dom: d, update: function (x) { if (x.type !== n.type) return false; if (x.attrs.l.join('|') !== n.attrs.l.join('|')) f(x); n = x; return true; }, stopEvent: function (e) { return !!(e.target.closest && e.target.closest('button')); }, ignoreMutation: function () { return true; } };
+      };
+    } });
+  /* Menu d'une compétence : la remplacer, en écrire une, l'enlever. i = -1 : en ajouter une. */
+  function menuComp(b, ed, pos, i) {
+    var n = ed.state.doc.nodeAt(pos); if (!n || n.type.name !== 'comp') return; var l = n.attrs.l, libres = COMP.concat(COMPERSO).filter(function (k, j, t) { return l.indexOf(k) < 0 && t.indexOf(k) === j; });
+    var mettre = function (v) { fermerMenu(); v = String(v || '').replace(/[|]/g, ' ').trim().slice(0, 70); var L = l.slice(); if (i < 0) { if (v) L.push(v); } else if (v) L[i] = v; else L.splice(i, 1); if (v && COMP.indexOf(v) < 0 && COMPERSO.indexOf(v) < 0) { COMPERSO = [v].concat(COMPERSO).slice(0, 8); try { localStorage.setItem('mel-test-comp', JSON.stringify(COMPERSO)); } catch (e) {} } ed.commands.command(function (c) { c.tr.setNodeAttribute(pos, 'l', L); return true; }); };
+    var m = menu(b, libres.map(function (k) { return '<button type="button" class="mc" data-k="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '<label class="ecrire">' + (i < 0 ? 'Ou écrire la vôtre' : 'Ou écrire') + '<span><input type="text" maxlength="70" value="' + (i < 0 ? '' : esc(l[i])) + '"><button type="button" class="ok">OK</button></span></label>' + (i < 0 ? '' : '<button type="button" class="mc sup" data-k="">Enlever cette compétence</button>')), z = m.querySelector('input');
+    m.onclick = function (e) { var c = e.target.closest('button'); if (!c) return; if (c.className === 'ok') { if (z.value.trim()) mettre(z.value); } else mettre(c.dataset.k); }; z.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); if (z.value.trim()) mettre(z.value); } if (e.key === 'Escape') fermerMenu(); };
+  }
+  var COMPERSO = []; try { COMPERSO = JSON.parse(localStorage.getItem('mel-test-comp') || '[]').filter(function (x) { return typeof x === 'string'; }); } catch (e) {}
   var Saut = X.Node.create({ name: 'saut', atom: true, parseHTML: function () { return [{ tag: 'div.saut' }]; }, renderHTML: function () { return ['div', { class: 'saut' }]; } });
   var Lignes = X.Node.create({ name: 'lignes', group: 'block', atom: true,
     addAttributes: function () { return { n: { default: 6, parseHTML: function (e) { return +e.dataset.n || 6; }, renderHTML: function (a) { return { 'data-n': a.n }; } }, genre: { default: 'lignes', parseHTML: function (e) { return e.dataset.g || 'lignes'; }, renderHTML: function (a) { return { 'data-g': a.genre }; } } }; },
     parseHTML: function () { return [{ tag: 'div.lignes' }]; }, renderHTML: function (o) { return ['div', X.mergeAttributes(o.HTMLAttributes, { class: 'lignes ' + o.node.attrs.genre })]; },
     addNodeView: function () {
       return function (o) {
-        var d = el('div'), n;
+        var d = el('div'), n, reg = el('span', 'reg', '<button type="button" tabindex="-1" data-l="-1" title="Enlever une ligne" aria-label="Enlever une ligne">−</button><button type="button" tabindex="-1" data-l="1" title="Ajouter une ligne (Ctrl+Entrée)">+ ligne</button>'), tire = el('span', 'etire'); tire.title = 'Tirer pour ajouter ou enlever des lignes';
         function peindre(node, deco) {
-          n = node; d.className = 'lignes ' + node.attrs.genre; while (d.childNodes.length > node.attrs.n) d.lastChild.remove(); while (d.childNodes.length < node.attrs.n) d.appendChild(el('i'));
+          n = node; var g = d.classList.contains('ProseMirror-selectednode'); d.className = 'lignes ' + node.attrs.genre + (g ? ' ProseMirror-selectednode' : ''); compter(node.attrs.n);
           var c = {}; deco.forEach(function (x) { if (x.spec && x.spec.coupes) c = x.spec.coupes; });
-          Array.prototype.forEach.call(d.childNodes, function (l, i) { l.style.marginTop = c[i] ? c[i] + 'px' : ''; });
+          d.querySelectorAll('i').forEach(function (l, i) { l.style.marginTop = c[i] ? c[i] + 'px' : ''; });
         }
+        function compter(k) { if (!reg.parentNode) { d.appendChild(tire); d.appendChild(reg); } while (d.childNodes.length - 2 > k) tire.previousSibling.remove(); while (d.childNodes.length - 2 < k) d.insertBefore(el('i'), tire); }
+        function poserN(k) { o.editor.commands.command(function (c) { c.tr.setNodeAttribute(o.getPos(), 'n', Math.max(1, Math.min(60, k))); return true; }); }
+        reg.onmousedown = function (e) { e.preventDefault(); e.stopPropagation(); }; reg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (n.attrs.n + +b.dataset.l < 1) o.editor.commands.command(function (c) { var p = o.getPos(), f = c.tr.doc.resolve(p); if (f.parent.childCount < 2) return false; c.tr.delete(p, p + 1); return true; }); else poserN(n.attrs.n + +b.dataset.l); };
+        tire.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); var y0 = e.clientY, n0 = n.attrs.n, k = n0, h = (d.querySelector('i').offsetHeight || 30) * zoom; tire.setPointerCapture(e.pointerId); tire.onpointermove = function (v) { k = Math.max(1, Math.min(60, n0 + Math.round((v.clientY - y0) / h))); compter(k); }; tire.onpointerup = tire.onpointercancel = function () { tire.onpointermove = tire.onpointerup = tire.onpointercancel = null; if (k !== n0) poserN(k); }; };
         peindre(o.node, o.decorations);
-        return { dom: d, update: function (node, deco) { if (node.type !== n.type) return false; peindre(node, deco); return true; }, ignoreMutation: function () { return true; } };
+        return { dom: d, stopEvent: function (e) { return reg.contains(e.target) || e.target === tire; }, update: function (node, deco) { if (node.type !== n.type) return false; peindre(node, deco); return true; }, ignoreMutation: function () { return true; } };
       };
     } });
   var Exo = X.Node.create({ name: 'exo', content: 'inline*', defining: true, addAttributes: function () { return { pts: { default: 0, parseHTML: function (e) { return +e.dataset.pts || 0; }, renderHTML: function (a) { return { 'data-pts': a.pts }; } } }; }, parseHTML: function () { return [{ tag: 'div.exo', contentElement: '.t' }]; }, renderHTML: function (o) { return ['div', X.mergeAttributes(o.HTMLAttributes, { class: 'exo' }), ['span', { class: 'n' }], ['span', { class: 't' }, 0]]; },
@@ -70,6 +91,14 @@
         d.querySelector('.plus').onmousedown = function (e) { e.preventDefault(); ajouterCorrection(o.editor, o.getPos()); };
         return { dom: d, contentDOM: c, update: function (x) { if (x.type !== n.type) return false; f(x); return true; }, ignoreMutation: function (m) { return m.type !== 'selection' && !c.contains(m.target); } };
       };
+    } });
+  /* Deux questions côte à côte, séparées par un trait. Quand il n'en reste qu'une, elle reprend toute la largeur. */
+  var Duo = X.Node.create({ name: 'duo', content: 'question{1,2}', selectable: false, parseHTML: function () { return [{ tag: 'div.duo' }]; }, renderHTML: function () { return ['div', { class: 'duo' }, 0]; },
+    addProseMirrorPlugins: function () {
+      return [new X.Plugin({ key: new X.PluginKey('duo'), appendTransaction: function (T1, a, e) {
+        if (!T1.some(function (t) { return t.docChanged; })) return null; var L = [], tr = e.tr; e.doc.descendants(function (n, p) { if (n.type.name === 'duo') { if (n.childCount < 2) L.push([p, n]); return false; } return n.type.name === 'bande'; });
+        L.reverse().forEach(function (x) { var pt = e.selection.from; tr.replaceWith(x[0], x[0] + x[1].nodeSize, x[1].firstChild); if (pt > x[0] && pt < x[0] + x[1].nodeSize) try { tr.setSelection(X.TextSelection.near(tr.doc.resolve(Math.max(x[0] + 1, pt - 1)))); } catch (z) {} }); return L.length ? tr : null;
+      } })];
     } });
   var Corrige = X.Node.create({ name: 'corrige', content: 'block+', isolating: true, defining: true, parseHTML: function () { return [{ tag: 'div.corrige' }]; }, renderHTML: function () { return ['div', { class: 'corrige' }, 0]; } });
   var Cols = X.Node.create({ name: 'cols', group: 'block', content: 'col col', isolating: true, addAttributes: function () { return { r: { default: 1, parseHTML: function (e) { return +e.dataset.r || 1; }, renderHTML: function (a) { return { 'data-r': a.r }; } } }; }, parseHTML: function () { return [{ tag: 'div.cols' }]; }, renderHTML: function (o) { return ['div', X.mergeAttributes(o.HTMLAttributes, { class: 'cols' }), 0]; } });
@@ -121,7 +150,7 @@
         if (d > 0 && f.index(d) === 0 && f.node(d).childCount === 1 && !f.parent.content.size) return ed.commands.command(function (c) { var a = f.before(d); c.tr.delete(a, f.after(d)); c.tr.setSelection(X.TextSelection.near(c.tr.doc.resolve(Math.min(a, c.tr.doc.content.size)), -1)); return true; });
         return false;
       },
-      'Mod-m': function () { ouvrirFormule(); return true; }, 'Mod-p': function () { imprimer(); return true; }, 'Mod-s': function () { garder(true); return true; }
+      'Mod-m': function () { ouvrirFormule(); return true; }, 'Mod-Enter': function () { ligne(1); return true; }, 'Mod-p': function () { imprimer(); return true; }, 'Mod-s': function () { garder(true); return true; }
     };
   } });
 
@@ -187,11 +216,12 @@
   function modele(k, cl) {
     var c = nomClasse(cl), V = { type: 'auto', attrs: { k: 'version' } };
     var vide = function () { return { type: 'question', attrs: { pts: 0 }, content: [P(), LIGNES(6)] }; };
+    var deux = function () { return { type: 'duo', content: [vide2(), vide2()] }; }, vide2 = function () { return { type: 'question', attrs: { pts: 0 }, content: [P(), LIGNES(2, 'serre')] }; };
     if (k === 'vide') return { type: 'doc', content: [P()] };
     if (k === 'feuille') return { type: 'doc', content: [teteDoc('Feuille d\'exercices', [T(c)]), { type: 'exo' }, P()] };
-    var corps = [teteDoc('Test', [T(c + ' · '), V, T(' · calculatrice autorisée')]), { type: 'nom' }, { type: 'comp' }, vide()];
+    var corps = [teteDoc('Test', [T(c + ' · '), V, T(' · calculatrice autorisée')]), { type: 'nom' }, { type: 'comp' }].concat(k === 'test' ? [deux()] : [], [vide()]);
     if (k === 'test') return { type: 'doc', content: corps };
-    return { type: 'doc', content: [{ type: 'bande', content: [teteDoc('Test : questions courtes', [T(c + ' · '), V, T(' · calculatrice interdite')]), { type: 'nom' }, { type: 'comp', attrs: { l: ['Calculer'] } }, { type: 'question', content: [P(), LIGNES(1, 'serre')] }] }].concat(corps) };
+    return { type: 'doc', content: [{ type: 'bande', content: [teteDoc('Test : questions courtes', [T(c + ' · '), V, T(' · calculatrice interdite')]), { type: 'nom' }, { type: 'comp', attrs: { l: ['Calculer'] } }, deux()] }].concat(corps) };
   }
   var D = null, ver = 'A', cor = false, zoom = 1, auto = true, ED = {};                    // D : { id, classe, ab, A, B (null : suit A), maj }
   function lettre(ed) { return ed && ed === ED.B ? 'B' : 'A'; }
@@ -206,7 +236,8 @@
     (function va(j) {
       if (!j.content) return;
       j.content = j.content.map(function (c) { return c.type === 'question' && c.attrs && c.attrs.b ? Object.assign({}, c, { content: garderLignes(c, copie(c.attrs.b)) }) : c; });
-      if (j.type === 'bande') { var Q = j.content.filter(function (c) { return c.type === 'question'; }).reverse(); j.content = j.content.map(function (c) { return c.type === 'question' ? Q.shift() : c; }); }
+      if (j.type === 'bande') { var Q = []; j.content.forEach(function (c) { if (c.type === 'question') Q.push(c); if (c.type === 'duo') Q = Q.concat(c.content); }); Q.reverse(); j.content = j.content.map(function (c) { return c.type === 'question' ? Q.shift() : c.type === 'duo' ? { type: 'duo', content: c.content.map(function () { return Q.shift(); }), retourne: 1 } : c; }); }
+      if (j.type === 'duo') { if (!j.retourne) j.content.reverse(); delete j.retourne; }
       j.content.forEach(va);
     })(a);
     return a;
@@ -219,7 +250,7 @@
     var c = el('div', 'cadre-f' + (v === 'B' ? ' horsvue' : '')), f = el('div', 'feuille'); c.dataset.v = v; c.appendChild(f); f.appendChild(el('div', 'fonds')); plan.appendChild(c);
     var hote = el('div'); f.appendChild(hote);
     var ed = new X.Editor({ element: hote, content: { type: 'doc', content: [P()] },
-      extensions: [X.StarterKit.configure({ document: false, dropcursor: { color: '#6b3fa0', width: 2 }, trailingNode: false, codeBlock: false, horizontalRule: false, link: false, heading: { levels: [1, 2, 3] } }), Doc, Bande, Tete, TeteG, TeteD, Auto, Nom, Comp, Saut, Lignes, Exo, Question, Corrige, Cols, Col, Maths, Img,
+      extensions: [X.StarterKit.configure({ document: false, dropcursor: { color: '#6b3fa0', width: 2 }, trailingNode: false, codeBlock: false, horizontalRule: false, link: false, heading: { levels: [1, 2, 3] } }), Doc, Bande, Tete, TeteG, TeteD, Auto, Nom, Comp, Saut, Lignes, Exo, Question, Duo, Corrige, Cols, Col, Maths, Img,
         Tab.configure({ resizable: true, cellMinWidth: 30 }), X.TableRow, X.TableHeader, X.TableCell, X.TextStyle, X.Color, X.FontFamily, X.FontSize, X.Highlight.configure({ multicolor: true }), X.Subscript, X.Superscript, X.TextAlign.configure({ types: ['paragraph', 'heading'] }), Typo, Touches, Pages],
       editorProps: { attributes: { class: 'papier', spellcheck: 'true', lang: 'fr', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Feuille, version ' + v }, handlePaste: coller, handleDrop: deposer, transformPastedHTML: function (h) { return F.nettoyerColle(h); } },
       onUpdate: function (o) { if (muet) return; if (v === 'B') D.B = 1; aFaire(); }, onSelectionUpdate: function () { if (!muet && ED[ver]) { barre(); } }, onFocus: function () { barre(); } });
@@ -255,7 +286,7 @@
   function dessinInfoB() { var i = $('#infoB'); i.hidden = ver !== 'B'; if (ver === 'B') i.innerHTML = D.B ? 'La version B a été modifiée à part : elle ne suit plus la version A. <button type="button" id="bRefaire">Repartir de la version A</button>' : 'La version B suit la version A toute seule, avec d\'autres nombres quand la question le permet. Si vous écrivez ici, elle devient indépendante.'; }
   var att2; function garder(tout) {
     D.A = ED.A.getJSON(); if (D.B) D.B = ED.B.getJSON(); $('#nomDoc').textContent = nomDe(D); if (ver === 'B') dessinInfoB();
-    clearTimeout(att2); att2 = setTimeout(function () { D.maj = Date.now(); D.nom = nomDe(D); base('readwrite', function (s) { return s.put(copie(D)); }).then(function () { $('#etat').textContent = 'Enregistré sur cet ordinateur'; }, function () { $('#etat').textContent = 'Non enregistré : la mémoire du navigateur est pleine ou bloquée'; }); }, tout ? 0 : 500);
+    clearTimeout(att2); att2 = setTimeout(function () { D.maj = Date.now(); D.nom = nomDe(D); base('readwrite', function (s) { return s.put(copie(D)); }).then(function () { $('#etat').textContent = 'Enregistré'; }, function () { $('#etat').textContent = 'Non enregistré : la mémoire du navigateur est pleine ou bloquée'; }); }, tout ? 0 : 500);
   }
   function ouvrir(d) { D = d; poser(ED.A, d.A); if (d.B) poser(ED.B, d.B); auB(); gauche(); montrer('A', false); $('#nomDoc').textContent = nomDe(D); $('#etat').textContent = ''; plan.scrollTop = 0; try { localStorage.setItem('mel-test-ouvert', d.id); } catch (e) {} }
   var ident = function () { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); };
@@ -283,6 +314,48 @@
     ed.view.dispatch(tr.scrollIntoView()); ed.view.focus(); suivre();
     var n = ed.view.nodeDOM(l.a); if (n && n.scrollIntoView) { var r = n.getBoundingClientRect(), z = plan.getBoundingClientRect(); if (r.top < z.top || r.top > z.bottom - 120) n.scrollIntoView({ block: 'center' }); }
   }
+  /* Les questions courtes (Starters, questions toutes prêtes, bande) se rangent toutes seules deux par deux.
+     1. une question vide les attend : on la remplit ; 2. la précédente est seule : on se met à côté ; 3. sinon, à la suite. */
+  var courte = function (n) { return n.type.name === 'question' && /^(Starter|Question toute)/.test(n.attrs.src || ''); };
+  var vierge = function (n) { if (n.type.name !== 'question' || n.textContent) return false; var ok = true; n.descendants(function (x) { if (!/^(paragraph|lignes)$/.test(x.type.name)) ok = false; }); return ok; };
+  function poserCourte(q, vide) {
+    var ed = E(), doc = ed.state.doc, tr = ed.state.tr, S = ed.schema.nodes, sel = ed.state.selection.from, enBande = doc.firstChild.type.name === 'bande' && (!vide && memo.ou !== 'ici' || dansBande()), par = enBande ? doc.firstChild : doc, base0 = enBande ? 1 : 0, L = [];
+    par.forEach(function (n, off) { var p = base0 + off; if (n.type.name === 'question') L.push({ n: n, p: p, seule: 1 }); if (n.type.name === 'duo') n.forEach(function (m, o2) { L.push({ n: m, p: p + 1 + o2, duo: p, fin: p + n.nodeSize }); }); });
+    var ici = L.filter(function (x) { return sel > x.p && sel < x.p + x.n.nodeSize; })[0], N1 = ed.schema.nodeFromJSON(q), but, i = L.indexOf(ici);
+    var libre = vide ? null : ici && vierge(ici.n) ? ici : L.filter(function (x, k) { return vierge(x.n) && x.duo != null && (!ici || k > i); })[0] || (enBande ? L.filter(function (x) { return vierge(x.n); })[0] : null);
+    if (libre) { tr.replaceWith(libre.p, libre.p + libre.n.nodeSize, N1); but = libre.p; }
+    else {
+      var prec = ici || (enBande || !vide && !L.some(function (x) { return x.p > sel; }) ? L[L.length - 1] : null);
+      if (prec && prec.seule && (enBande || courte(prec.n))) { tr.replaceWith(prec.p, prec.p + prec.n.nodeSize, S.duo.create(null, [prec.n, N1])); but = prec.p + 1 + prec.n.nodeSize; }
+      else if (prec || enBande) { but = prec ? prec.fin || prec.p + prec.n.nodeSize : 1 + par.content.size; tr.insert(but, N1); }
+      else return inserer(q, false, vide);
+    }
+    try { tr.setSelection(X.TextSelection.near(tr.doc.resolve(but + 1))); } catch (e) {}
+    ed.view.dispatch(tr); if (!DL.open) ed.view.focus(); suivre(); var d = ed.view.nodeDOM(but); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' });
+  }
+  /* Un test déjà commencé : ses questions de Starter se rangent deux par deux */
+  function rangerParDeux() {
+    var ed = E(), tr = ed.state.tr, doc = ed.state.doc, paires = [];
+    var serre = function (q) { var g = []; q.forEach(function (x) { g.push(x.type.name === 'lignes' && /lignes|serre/.test(x.attrs.genre) ? x.type.create({ n: Math.min(3, x.attrs.n), genre: 'serre' }) : x); }); return q.type.create(q.attrs, g); };
+    var faire = function (par, deb) { var attente = null; par.forEach(function (n, o) { if (!courte(n)) { attente = null; return; } if (attente) { paires.push([attente, { n: n, p: deb + o }]); attente = null; } else attente = { n: n, p: deb + o }; }); };
+    if (doc.firstChild.type.name === 'bande') faire(doc.firstChild, 1); faire(doc, 0);
+    paires.reverse().forEach(function (x) { tr.replaceWith(x[0].p, x[1].p + x[1].n.nodeSize, ed.schema.nodes.duo.create(null, [serre(x[0].n), serre(x[1].n)])); });
+    if (paires.length) { ed.view.dispatch(tr); suivre(); dit('Les questions de Starter sont deux par deux.'); } else dit('Il n\'y a pas deux questions de Starter à la suite.');
+  }
+  /* Une ligne de pointillés de plus (ou de moins) là où est le curseur */
+  function ligne(s) {
+    var ed = E(), tr = ed.state.tr, c = choisi(), q = parent('question'), l = c && c.node.type.name === 'lignes' ? c : q ? lignesDe(q) : null, garde = c && l === c;
+    if (!l && !q) { var f = ed.state.selection.$from, d; for (d = f.depth; d > 0 && !l; d--) { var i = f.index(d - 1), n = f.node(d - 1).maybeChild(i + 1); if (n && n.type.name === 'lignes') l = { node: n, pos: f.after(d) }; if (/^(col|bande|corrige|tableCell|tableHeader)$/.test(f.node(d - 1).type.name)) break; } }
+    if (l) { var k = l.node.attrs.n + s; if (k < 1) { if (ed.state.doc.resolve(l.pos).parent.childCount < 2) return; tr.delete(l.pos, l.pos + 1); } else { tr.setNodeAttribute(l.pos, 'n', Math.min(60, k)); if (garde) reselec(tr, l.pos); } }
+    else if (s < 0) return; else if (q) { var z = q.node.lastChild.type.name === 'corrige' ? q.node.lastChild.nodeSize : 0; tr.insert(q.pos + q.node.nodeSize - 1 - z, ed.schema.nodes.lignes.create({ n: 1, genre: dansBande() || parent('duo') ? 'serre' : 'lignes' })); }
+    else return inserer(LIGNES(1), true);
+    ed.view.dispatch(tr); ed.view.focus();
+  }
+  function allerComp() {
+    var ed = E(), L = [], s = ed.state.selection.from, enB = dansBande(); ed.state.doc.descendants(function (n, p) { if (n.type.name === 'comp') L.push(p); return n.type.name === 'bande'; });
+    if (!L.length) { inserer({ type: 'comp' }); return; } var f = ed.state.doc.firstChild, lim = f.type.name === 'bande' ? f.nodeSize : 0, p = L.filter(function (x) { return enB ? x < lim : x >= lim; })[0]; if (p == null) p = L[0];
+    ed.view.dispatch(reselec(ed.state.tr, p)); ed.view.focus(); var d = ed.view.nodeDOM(p); if (d) d.scrollIntoView({ block: 'nearest' }); barre();
+  }
   function ajouterCorrection(ed, pos) { var q = ed.state.doc.nodeAt(pos); if (!q || q.lastChild.type.name === 'corrige') return; var a = pos + q.nodeSize - 1; ed.chain().command(function (c) { c.tr.insert(a, ed.schema.nodes.corrige.create(null, ed.schema.nodes.paragraph.create())); c.tr.setSelection(X.TextSelection.near(c.tr.doc.resolve(a + 2))); return true; }).run(); ed.view.focus(); }
 
   /* Questions toutes prêtes (notions.js) : d'autres nombres en B */
@@ -299,10 +372,10 @@
   var COULT = ['#111111', '#5d6270', '#c0322b', '#b4560b', '#1b7a40', '#1a5f9e', '#6b3fa0', '#a1286f', '#0f766e', '#8a6d1d', '#3b4a8f', '#ffffff'], COULS = ['#fff2a8', '#cdebc8', '#cfe3fa', '#f9d2dd', '#ffd9b0', '#e2d3f5'];
   var SYM = '× ÷ ± ≈ ≠ ≤ ≥ < > ° % √ π ∞ ∈ ∉ ∩ ∪ ∅ ⊂ ℕ ℤ ℝ ℚ ⊥ ∥ ∠ → ⇒ ⇔ ² ³ ½ ¼ ¾ € α β θ Δ ☐ ☑ ✓ ✗ • … « » – œ É À Ç'.split(' ');
   function bt(a, i, t, x) { return '<button type="button" data-a="' + a + '" title="' + t + '" aria-label="' + t + '"' + (x || '') + '>' + i + '</button>'; }
-  $('#outils').innerHTML = '<span class="g">' + bt('undo', svg('annuler'), 'Annuler (Ctrl+Z)') + bt('redo', svg('retablir'), 'Rétablir (Ctrl+Y)') + '</span><span class="g"><select id="sSty" aria-label="Style du paragraphe"><option value="p">Texte</option><option value="1">Grand titre</option><option value="2">Titre</option><option value="3">Sous-titre</option><option value="e">Encadré</option></select><select id="sPol" aria-label="Police" style="width:118px">' + POL.map(function (p) { return '<option style="font-family:\'' + p + '\'">' + p + '</option>'; }).join('') + '</select><select id="sTai" aria-label="Taille">' + TAI.map(function (t) { return '<option' + (t === 11 ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></span><span class="g">' +
+  $('#outils').innerHTML = '<span class="g">' + bt('undo', svg('annuler'), 'Annuler (Ctrl+Z)') + bt('redo', svg('retablir'), 'Rétablir (Ctrl+Y)') + '</span><span class="g"><select id="sSty" aria-label="Style du paragraphe"><option value="p">Texte</option><option value="1">Grand titre</option><option value="2">Titre</option><option value="3">Sous-titre</option><option value="e">Encadré</option></select><select id="sPol" aria-label="Police" style="width:112px">' + POL.map(function (p) { return '<option style="font-family:\'' + p + '\'">' + p + '</option>'; }).join('') + '</select><select id="sTai" aria-label="Taille">' + TAI.map(function (t) { return '<option' + (t === 11 ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></span><span class="g">' +
     bt('bold', '<b>G</b>', 'Gras (Ctrl+B)') + bt('italic', '<i style="font-family:serif;font-size:18px">I</i>', 'Italique (Ctrl+I)') + bt('underline', '<u>S</u>', 'Souligné (Ctrl+U)') + bt('strike', '<s>ab</s>', 'Barré') + '<button type="button" data-a="coulT" class="coul" title="Couleur du texte" aria-label="Couleur du texte" style="--c:' + coulT + '">' + svg('couleur') + '</button><button type="button" data-a="coulS" class="coul" title="Surligner" aria-label="Surligner" style="--c:' + coulS + '">' + svg('surligne') + '</button>' + bt('sup', '<span>x²</span>', 'Exposant') + bt('sub', '<span>x₂</span>', 'Indice') + bt('gomme', svg('gomme'), 'Effacer la mise en forme') + '</span><span class="g">' +
-    bt('left', svg('gauche'), 'Aligner à gauche') + bt('center', svg('centre'), 'Centrer') + bt('right', svg('droite'), 'Aligner à droite') + bt('justify', svg('justifie'), 'Justifier') + '</span><span class="g">' + bt('puces', svg('puces'), 'Liste à puces') + bt('nombres', svg('nombres'), 'Liste 1. 2. 3.') + bt('lettres', svg('lettres'), 'Liste a) b) c)') + '</span><span class="g">' + bt('formule', svg('formule'), 'Formule (Ctrl+M)') + bt('symbole', svg('symbole'), 'Symbole') + bt('chercher', svg('chercher'), 'Chercher et remplacer') + '</span>';
-  function menu(b, html) { fermerMenu(); var m = el('div', 'menu', html); m.id = 'menu'; document.body.appendChild(m); var r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px'; m.onmousedown = function (e) { e.preventDefault(); }; m.de = b; return m; }
+    bt('left', svg('gauche'), 'Aligner à gauche') + bt('center', svg('centre'), 'Centrer') + bt('right', svg('droite'), 'Aligner à droite') + bt('justify', svg('justifie'), 'Justifier') + '</span><span class="g">' + bt('puces', svg('puces'), 'Liste à puces') + bt('nombres', svg('nombres'), 'Liste 1. 2. 3.') + bt('lettres', svg('lettres'), 'Liste a) b) c)') + '</span><span class="g">' + bt('formule', svg('formule'), 'Formule (Ctrl+M)') + bt('symbole', svg('symbole'), 'Symbole') + bt('chercher', svg('chercher'), 'Chercher et remplacer') + '</span><span class="g">' + '<button type="button" data-a="ligneP" class="mot" title="Ajouter une ligne de pointillés (Ctrl+Entrée)">' + svg('lignes') + '+ Ligne</button>' + bt('ligneM', '−', 'Enlever une ligne de pointillés') + '<button type="button" data-a="competences" class="mot" title="Changer les compétences évaluées">' + svg('comp') + 'Compétences</button></span>';
+  function menu(b, html) { fermerMenu(); var m = el('div', 'menu', html); m.id = 'menu'; document.body.appendChild(m); var r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px'; m.onmousedown = function (e) { if (!e.target.closest('input')) e.preventDefault(); }; m.de = b; return m; }
   function fermerMenu() { var m = $('#menu'); if (m) m.remove(); }
   function palette(b, L, choisir, rien) { var m = menu(b, '<div class="pal">' + L.map(function (c) { return '<button type="button" style="--c:' + c + '" data-coul="' + c + '" aria-label="Couleur"></button>'; }).join('') + '</div>'); var r = el('button', '', rien); r.type = 'button'; r.dataset.coul = ''; m.appendChild(r); m.onclick = function (e) { var k = e.target.closest('[data-coul]'); if (k) { fermerMenu(); choisir(k.dataset.coul); } }; }
   function choisirTableau(b) {
@@ -320,6 +393,7 @@
     if (a === 'coulT') return palette(b, COULT, function (c) { if (c) { coulT = c; b.style.setProperty('--c', c); } (c ? ed.chain().focus().setColor(c) : ed.chain().focus().unsetColor()).run(); }, 'Couleur automatique');
     if (a === 'coulS') return palette(b, COULS, function (c) { if (c) { coulS = c; b.style.setProperty('--c', c); } (c ? ed.chain().focus().setHighlight({ color: c }) : ed.chain().focus().unsetHighlight()).run(); }, 'Ne plus surligner');
     if (a === 'symbole') { var m = menu(b, '<div class="sym">' + SYM.map(function (s) { return '<button type="button">' + s + '</button>'; }).join('') + '</div>'); m.onclick = function (e) { if (e.target.closest('button')) ed.chain().focus().insertContent({ type: 'text', text: e.target.textContent }).run(); }; return; }
+    if (a === 'ligneP') return ligne(1); if (a === 'ligneM') return ligne(-1); if (a === 'competences') return allerComp();
     if (a === 'formule') return ouvrirFormule(); if (a === 'chercher') return dlgChercher();
   }
   $('#outils').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
@@ -348,12 +422,12 @@
     var c = choisi(), q = parent('question'), t = parent('table'), x = parent('exo'), h = '', n; cadreC = c;
     if (c && c.node.type.name === 'lignes') { n = c.node.attrs; h = '<span class="ti">Place pour répondre</span>' + pas('n', n.n, n.genre === 'lignes' || n.genre === 'serre' ? (n.n > 1 ? 'lignes' : 'ligne') : '× 5 mm') + cb('g:lignes', 'Lignes', n.genre === 'lignes') + cb('g:serre', 'Lignes serrées', n.genre === 'serre') + cb('g:cadre', 'Cadre vide', n.genre === 'cadre') + cb('g:carreaux', 'Quadrillage', n.genre === 'carreaux') + cb('suppr', 'Supprimer', null, 'sup'); }
     else if (c && c.node.type.name === 'image') { n = c.node.attrs; h = '<span class="ti">' + (n.d ? 'Figure' : 'Image') + '</span>' + pas('mm', n.mm, 'mm') + cb('al:g', 'À gauche', n.al === 'g') + cb('al:c', 'Au centre', n.al === 'c') + cb('al:d', 'À droite', n.al === 'd') + (n.d ? cb('figure', 'Modifier la figure') : '') + cb('suppr', 'Supprimer', null, 'sup'); }
-    else if (c && c.node.type.name === 'comp') h = '<span class="ti">Compétences évaluées</span>' + COMP.map(function (k) { return cb('k:' + k, k, c.node.attrs.l.indexOf(k) >= 0); }).join('') + cb('suppr', 'Supprimer', null, 'sup');
+    else if (c && c.node.type.name === 'comp') h = '<span class="ti">Compétences évaluées</span>' + COMP.concat(c.node.attrs.l.filter(function (k) { return COMP.indexOf(k) < 0; })).map(function (k) { return cb('k:' + esc(k), esc(k), c.node.attrs.l.indexOf(k) >= 0); }).join('') + cb('kplus', 'Écrire une compétence…') + cb('suppr', 'Supprimer', null, 'sup');
     else if (c && c.node.type.name === 'maths') h = '<span class="ti">Formule</span>' + cb('formule', 'Modifier la formule') + cb('suppr', 'Supprimer', null, 'sup');
     else if (c && /^(nom|saut)$/.test(c.node.type.name)) h = '<span class="ti">' + (c.node.type.name === 'nom' ? 'Nom et classe' : 'Saut de page') + '</span>' + cb('suppr', 'Supprimer', null, 'sup');
     else if (t) h = '<span class="ti">Tableau</span>' + cb('t:addRowBefore', 'Ligne au-dessus') + cb('t:addRowAfter', 'Ligne en dessous') + cb('t:addColumnBefore', 'Colonne à gauche') + cb('t:addColumnAfter', 'Colonne à droite') + cb('t:toggleHeaderCell', 'En-tête', E().isActive('tableHeader')) + cb('t:mergeOrSplit', 'Fusionner ou séparer') + cb('sans', 'Sans bordures', t.node.attrs.sans) + cb('t:deleteRow', 'Enlever la ligne', null, 'sup') + cb('t:deleteColumn', 'Enlever la colonne', null, 'sup') + cb('t:deleteTable', 'Supprimer', null, 'sup');
     else if (x) h = '<span class="ti">Exercice</span>' + pas('pe', x.node.attrs.pts ? nb(x.node.attrs.pts) : '–', x.node.attrs.pts > 1 ? 'points' : 'point') + cb('hautE', 'Monter tout l\'exercice') + cb('basE', 'Descendre') + cb('supprE', 'Supprimer tout l\'exercice', null, 'sup');
-    else if (q) { var l = lignesDe(q); h = '<span class="ti">Question</span>' + pas('pq', q.node.attrs.pts ? nb(q.node.attrs.pts) : '–', q.node.attrs.pts > 1 ? 'points' : 'point') + pas('lq', l ? l.node.attrs.n : 0, (l && l.node.attrs.n > 1 ? 'lignes' : 'ligne') + ' pour répondre') + (q.node.attrs.notion ? cb('des', 'Autres nombres') : '') + cb('haut', 'Monter') + cb('bas', 'Descendre') + cb('double', 'Dupliquer') + cb('supprQ', 'Supprimer', null, 'sup') + (q.node.attrs.src ? '<p>' + esc(q.node.attrs.src) + '</p>' : ''); }
+    else if (q) { var l = lignesDe(q); h = '<span class="ti">Question</span>' + pas('pq', q.node.attrs.pts ? nb(q.node.attrs.pts) : '–', q.node.attrs.pts > 1 ? 'points' : 'point') + pas('lq', l ? l.node.attrs.n : 0, (l && l.node.attrs.n > 1 ? 'lignes' : 'ligne') + ' pour répondre') + (parent('duo') ? cb('separer', 'Séparer les deux') : cb('joindre', 'Mettre à côté de la suivante')) + (q.node.attrs.notion ? cb('des', 'Autres nombres') : '') + cb('haut', 'Monter') + cb('bas', 'Descendre') + cb('double', 'Dupliquer') + cb('supprQ', 'Supprimer', null, 'sup') + (q.node.attrs.src ? '<p>' + esc(q.node.attrs.src) + '</p>' : ''); }
     else if (parent('cols')) { var o = parent('cols'); h = '<span class="ti">Deux colonnes</span>' + cb('r:1', 'Égales', o.node.attrs.r === 1) + cb('r:2', 'Gauche plus large', o.node.attrs.r === 2) + cb('r:3', 'Droite plus large', o.node.attrs.r === 3) + cb('supprC', 'Supprimer', null, 'sup'); }
     else h = '<p>Écrivez directement sur la feuille. Cliquez sur une question, un tableau ou une image pour voir ses réglages ici.</p>';
     var z = $('#contexte'); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
@@ -361,7 +435,12 @@
   function lignesDe(q) { var r = null; q.node.forEach(function (n, off) { if (n.type.name === 'lignes') r = { node: n, pos: q.pos + 1 + off }; }); return r; }
   function reselec(tr, pos) { try { tr.setSelection(X.NodeSelection.create(tr.doc, pos)); } catch (e) {} return tr; }
   function deplacer(q, sens) {
-    var ed = E(), f = ed.state.doc.resolve(q.pos), i = f.index(), par = f.parent, tr = ed.state.tr, ti = null; if (sens < 0 ? !i : i >= par.childCount - 1) return;
+    var ed = E(), f = ed.state.doc.resolve(q.pos), i = f.index(), par = f.parent, tr = ed.state.tr, d0 = parent('duo');
+    /* dans une paire, ou à côté d'une paire : les deux questions échangent leur place */
+    var L = [], haut0 = d0 ? ed.state.doc.resolve(d0.pos) : f, im = haut0.index(); [im - 1, im, im + 1].forEach(function (k) { if (k < 0 || k >= haut0.parent.childCount) return; var n = haut0.parent.child(k), p = haut0.posAtIndex(k); if (n.type.name === 'question') L.push([p, n]); if (n.type.name === 'duo') n.forEach(function (m, o) { L.push([p + 1 + o, m]); }); });
+    var r = L.map(function (x) { return x[0]; }).indexOf(q.pos), w = L[r + sens];
+    if (w && (d0 || par.child(i + sens).type.name === 'duo')) { var A1 = sens < 0 ? w : L[r], B1 = sens < 0 ? L[r] : w; tr.replaceWith(B1[0], B1[0] + B1[1].nodeSize, A1[1]); tr.replaceWith(A1[0], A1[0] + A1[1].nodeSize, B1[1]); tr.setSelection(X.TextSelection.near(tr.doc.resolve((sens < 0 ? A1[0] : B1[0] + B1[1].nodeSize - A1[1].nodeSize) + 2))); ed.view.dispatch(tr.scrollIntoView()); return; }
+    if (d0) return; if (sens < 0 ? !i : i >= par.childCount - 1) return;
     var v = par.child(i + sens); if (sens < 0 && /^(bande|tete|nom|comp)$/.test(v.type.name)) return;
     var but = sens < 0 ? q.pos - v.nodeSize : q.pos + v.nodeSize; tr.delete(q.pos, q.pos + q.node.nodeSize); tr.insert(but, q.node); tr.setSelection(X.TextSelection.near(tr.doc.resolve(but + 2))); ed.view.dispatch(tr.scrollIntoView());
   }
@@ -376,17 +455,20 @@
       case 'g': tr.setNodeAttribute(c.pos, 'genre', d2[1]); if (/cadre|carr/.test(d2[1]) && !/cadre|carr/.test(c.node.attrs.genre)) tr.setNodeAttribute(c.pos, 'n', Math.max(6, Math.round(c.node.attrs.n * 1.6))); else if (!/cadre|carr/.test(d2[1]) && /cadre|carr/.test(c.node.attrs.genre)) tr.setNodeAttribute(c.pos, 'n', Math.max(1, Math.round(c.node.attrs.n / 1.6))); v.dispatch(reselec(tr, c.pos)); break;
       case 'mm-': case 'mm+': fixe('mm', Math.max(10, Math.min(183, c.node.attrs.mm + 5 * s))); break;
       case 'al': fixe('al', d2[1]); break;
-      case 'k': fixe('l', COMP.filter(function (k) { return (c.node.attrs.l.indexOf(k) >= 0) !== (k === d2[1]); })); break;
+      case 'k': var nk = a.slice(2), la = c.node.attrs.l, ln = la.indexOf(nk) >= 0 ? la.filter(function (k) { return k !== nk; }) : la.concat([nk]); fixe('l', COMP.filter(function (k) { return ln.indexOf(k) >= 0; }).concat(ln.filter(function (k) { return COMP.indexOf(k) < 0; }))); break;
+      case 'kplus': menuComp(b, ed, c.pos, -1); return;
       case 'suppr': ed.chain().focus().deleteSelection().run(); break;
       case 'formule': ouvrirFormule(c.node, c.pos); break;
       case 'figure': modifierFigure(c.pos, c.node); break;
       case 'sans': var t = parent('table'); v.dispatch(tr.setNodeAttribute(t.pos, 'sans', !t.node.attrs.sans)); break;
       case 'pq-': case 'pq+': v.dispatch(tr.setNodeAttribute(q.pos, 'pts', Math.max(0, Math.min(40, (q.node.attrs.pts || 0) + .5 * s)))); break;
       case 'pe-': case 'pe+': v.dispatch(tr.setNodeAttribute(x.pos, 'pts', Math.max(0, Math.min(40, (x.node.attrs.pts || 0) + .5 * s)))); break;
-      case 'lq-': case 'lq+': var l = lignesDe(q); if (l) { if (l.node.attrs.n + s < 1) tr.delete(l.pos, l.pos + 1); else tr.setNodeAttribute(l.pos, 'n', Math.min(60, l.node.attrs.n + s)); } else if (s > 0) { var k = q.node.lastChild.type.name === 'corrige' ? q.node.lastChild.nodeSize : 0; tr.insert(q.pos + q.node.nodeSize - 1 - k, ed.schema.nodes.lignes.create({ n: 1, genre: dansBande() ? 'serre' : 'lignes' })); } v.dispatch(tr); break;
+      case 'lq-': case 'lq+': var l = lignesDe(q); if (l) { if (l.node.attrs.n + s < 1) tr.delete(l.pos, l.pos + 1); else tr.setNodeAttribute(l.pos, 'n', Math.min(60, l.node.attrs.n + s)); } else if (s > 0) { var k = q.node.lastChild.type.name === 'corrige' ? q.node.lastChild.nodeSize : 0; tr.insert(q.pos + q.node.nodeSize - 1 - k, ed.schema.nodes.lignes.create({ n: 1, genre: dansBande() || parent('duo') ? 'serre' : 'lignes' })); } v.dispatch(tr); break;
       case 'des': var nq = depuisNotion(q.node.attrs.notion, 0); nq.attrs.pts = q.node.attrs.pts; nq.content = garderLignes(q.node.toJSON(), nq.content); tr.replaceWith(q.pos, q.pos + q.node.nodeSize, ed.schema.nodeFromJSON(nq)); tr.setSelection(X.TextSelection.near(tr.doc.resolve(q.pos + 2))); v.dispatch(tr); break;
+      case 'separer': var u = parent('duo'); tr.replaceWith(u.pos, u.pos + u.node.nodeSize, u.node.content); tr.setSelection(X.TextSelection.near(tr.doc.resolve(q.pos + 1))); v.dispatch(tr); break;
+      case 'joindre': var r0 = ed.state.doc.resolve(q.pos), sv = r0.parent.maybeChild(r0.index() + 1), av = r0.index() ? r0.parent.child(r0.index() - 1) : null; if (sv && sv.type.name === 'question') { tr.replaceWith(q.pos, q.pos + q.node.nodeSize + sv.nodeSize, ed.schema.nodes.duo.create(null, [q.node, sv])); tr.setSelection(X.TextSelection.near(tr.doc.resolve(q.pos + 3))); } else if (av && av.type.name === 'question') { tr.replaceWith(q.pos - av.nodeSize, q.pos + q.node.nodeSize, ed.schema.nodes.duo.create(null, [av, q.node])); tr.setSelection(X.TextSelection.near(tr.doc.resolve(q.pos + 3))); } else { dit('Il faut deux questions à la suite.'); break; } v.dispatch(tr); break;
       case 'haut': deplacer(q, -1); break; case 'bas': deplacer(q, 1); break;
-      case 'double': tr.insert(q.pos + q.node.nodeSize, q.node); v.dispatch(tr); break;
+      case 'double': var du = parent('duo'); tr.insert(du ? du.pos + du.node.nodeSize : q.pos + q.node.nodeSize, q.node); v.dispatch(tr); break;
       case 'supprQ': case 'supprC': var z = d2[0] === 'supprQ' ? q : parent('cols'); tr.delete(z.pos, z.pos + z.node.nodeSize); v.dispatch(tr); break;
       case 'r': v.dispatch(tr.setNodeAttribute(parent('cols').pos, 'r', +d2[1])); break;
       case 'supprE': var y = etendueExo(x); tr.delete(y.a, y.b); v.dispatch(tr); break;
@@ -399,8 +481,8 @@
   function gauche() {
     var g = function (a, i, t, s) { return '<button type="button" class="gros" data-i="' + a + '">' + svg(i) + '<span>' + t + '<small>' + s + '</small></span></button>'; }, p = function (a, i, t) { return '<button type="button" data-i="' + a + '">' + svg(i) + t + '</button>'; };
     $('#cote').innerHTML = '<h2>Reprendre du site</h2>' + g('fiche', 'fiche', 'Un exercice de mes fiches', 'Avec figures et correction') + g('starter', 'starter', 'Une question de Starter', 'Parmi tous les Starters') + g('notion', 'prete', 'Une question toute prête', 'D\'autres nombres en version B') +
-      '<h2>Ajouter</h2><div class="pt">' + p('question', 'question', 'Question') + p('exo', 'exo', 'Exercice') + p('lignes', 'lignes', 'Lignes') + p('carreaux', 'carreaux', 'Quadrillage') + p('tableau', 'tableau', 'Tableau') + p('figure', 'figure', 'Figure') + p('image', 'image', 'Image') + p('formule', 'formule', 'Formule') + p('cols', 'cols', 'Deux colonnes') + p('cadre', 'cadre', 'Cadre vide') + p('comp', 'comp', 'Compétences') + p('nom', 'nom', 'Nom et classe') + p('saut', 'saut', 'Saut de page') + '</div>' +
-      '<h2>Le document</h2><label>Classe<select id="sCl">' + CLASSES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === D.classe ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="cAB"' + (D.ab ? ' checked' : '') + '>Deux versions, A et B</label><label><input type="checkbox" id="cBa"' + (aBande() ? ' checked' : '') + '>Bande à découper</label>';
+      '<h2>Ajouter</h2><div class="pt">' + p('question', 'question', 'Question') + p('deux', 'cols', 'Deux questions côte à côte') + p('exo', 'exo', 'Exercice') + p('lignes', 'lignes', 'Lignes') + p('carreaux', 'carreaux', 'Quadrillage') + p('tableau', 'tableau', 'Tableau') + p('figure', 'figure', 'Figure') + p('image', 'image', 'Image') + p('formule', 'formule', 'Formule') + p('cols', 'cols', 'Texte en deux colonnes') + p('cadre', 'cadre', 'Cadre vide') + p('comp', 'comp', 'Compétences') + p('nom', 'nom', 'Nom et classe') + p('saut', 'saut', 'Saut de page') + '</div>' +
+      '<h2>Le document</h2><label>Classe<select id="sCl">' + CLASSES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === D.classe ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="cAB"' + (D.ab ? ' checked' : '') + '>Deux versions, A et B</label><label><input type="checkbox" id="cBa"' + (aBande() ? ' checked' : '') + '>Bande à découper</label><button type="button" class="rang2" data-i="ranger">Ranger les Starters deux par deux</button>';
     $('#sCl').onchange = function () { D.classe = this.value; garder(); };
     $('#cAB').onchange = function () { D.ab = this.checked; if (!D.ab) D.B = null; auB(); montrer(D.ab ? ver : 'A', cor); garder(); };
     $('#cBa').onchange = function () { bande(this.checked); };
@@ -415,7 +497,7 @@
   $('#cote').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var B = dansBande();
     ({ fiche: dlgFiche, starter: dlgStarter, notion: dlgNotion, formule: function () { ouvrirFormule(); }, tableau: function () { choisirTableau(b); }, figure: function () { ouvrirDessin(null, function (d) { rendreFigure(d).then(function (i) { inserer(i, true); }); }); }, image: function () { var i = el('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = function () { Array.prototype.forEach.call(i.files, image); }; i.click(); },
-      question: function () { inserer({ type: 'question', content: [P(), LIGNES(B ? 1 : 6, B ? 'serre' : 'lignes')] }, false, true); }, exo: function () { inserer([{ type: 'exo' }, P()], false, true); }, lignes: function () { inserer(LIGNES(4), true); }, carreaux: function () { inserer(LIGNES(12, 'carreaux'), true); }, cadre: function () { inserer(LIGNES(10, 'cadre'), true); }, cols: function () { inserer({ type: 'cols', content: [{ type: 'col', content: [P()] }, { type: 'col', content: [P()] }] }, true, true); }, comp: function () { inserer({ type: 'comp' }); }, nom: function () { inserer({ type: 'nom' }); }, saut: function () { if (B) return dit('Pas de saut de page dans la bande.'); inserer([{ type: 'saut' }, P()], false); }
+      deux: function () { var v = function () { return { type: 'question', content: [P(), LIGNES(2, 'serre')] }; }; inserer({ type: 'duo', content: [v(), v()] }, false, true); }, ranger: rangerParDeux, question: function () { if (B) return poserCourte({ type: 'question', content: [P(), LIGNES(2, 'serre')] }, true); inserer({ type: 'question', content: [P(), LIGNES(6)] }, false, true); }, exo: function () { inserer([{ type: 'exo' }, P()], false, true); }, lignes: function () { inserer(LIGNES(4), true); }, carreaux: function () { inserer(LIGNES(12, 'carreaux'), true); }, cadre: function () { inserer(LIGNES(10, 'cadre'), true); }, cols: function () { inserer({ type: 'cols', content: [{ type: 'col', content: [P()] }, { type: 'col', content: [P()] }] }, true, true); }, comp: function () { inserer({ type: 'comp' }); }, nom: function () { inserer({ type: 'nom' }); }, saut: function () { if (B) return dit('Pas de saut de page dans la bande.'); inserer([{ type: 'saut' }, P()], false); }
     })[b.dataset.i]();
   });
 
@@ -483,21 +565,26 @@
     if (!aQ && n) { var i = B.map(function (b) { return b.type; }).indexOf('corrige'); B.splice(i < 0 ? B.length : i, 0, LIGNES(n)); }
     return [{ type: 'exo', attrs: { pts: x.pts || 0 }, content: x.nom ? [T(x.nom)] : undefined }].concat(B);
   }
+  /* Réglages communs aux questions courtes : lignes pour répondre, et bande ou curseur */
+  function nLC() { if (memo.lc == null) { try { memo.lc = localStorage.getItem('mel-test-lc'); } catch (e) {} memo.lc = memo.lc == null || memo.lc === '' ? 2 : +memo.lc; } return memo.lc; }
+  function lignesCourtes(c) { return nLC() ? garderLignes({ content: [LIGNES(nLC(), 'serre')] }, c) : c; }
+  function optCourtes() { return '<label>Lignes pour répondre<select id="dLc">' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (n === nLC() ? ' selected' : '') + '>' + (n || 'Aucune') + '</option>'; }).join('') + '</select></label>' + (E().state.doc.firstChild.type.name === 'bande' ? '<label>Où la mettre<select id="dOu"><option value="">Dans la bande à découper</option><option value="ici"' + (memo.ou === 'ici' ? ' selected' : '') + '>Là où est le curseur</option></select></label>' : ''); }
+  function suivreOpt() { $('#dLc').onchange = function () { memo.lc = +this.value; try { localStorage.setItem('mel-test-lc', memo.lc); } catch (e) {} }; if ($('#dOu')) $('#dOu').onchange = function () { memo.ou = this.value; }; }
   function dlgStarter() {
     var cl = memo.scl || D.classe, tour = 0;
-    fen('', '<h2>Reprendre une question de Starter</h2><div class="rang"><label>Classe<select id="dC">' + optClasses(cl) + '</select></label><label>Starter<select id="dN"></select></label></div><div class="liste" id="dL"></div><div class="fin"><button type="button" class="btn" data-fermer>Terminé</button></div>');
+    fen('', '<h2>Reprendre une question de Starter</h2><div class="rang"><label>Classe<select id="dC">' + optClasses(cl) + '</select></label><label>Starter<select id="dN"></select></label>' + optCourtes() + '</div><div class="liste" id="dL"></div><div class="fin"><button type="button" class="btn" data-fermer>Terminé</button></div>');
     function nums() { var S = F.starters(cl); $('#dN').innerHTML = S.map(function (s) { return '<option value="' + s.url + '">n°' + s.n + '</option>'; }).join(''); if (memo.su && S.some(function (s) { return s.url === memo.su; })) $('#dN').value = memo.su; }
     function charge() {
       var moi = ++tour, L = $('#dL'), u = $('#dN').value; memo.scl = cl; memo.su = u; L.innerHTML = '<p class="info">Lecture du Starter…</p>';
-      F.lireStarter(u).then(function (Q) { if (moi !== tour || !$('#dL')) return; listeAjout(L, Q, function (b, q) { b.innerHTML = '<small>' + q.q + ' · ' + esc(q.t) + '</small>'; b.appendChild(apercuJ(q.blocs)); }, function (q) { var B = dansBande(); inserer({ type: 'question', attrs: { pts: 1, src: 'Starter n°' + q.n + ' de ' + nomClasse(cl) + ', question ' + q.q }, content: garderLignes({ content: [LIGNES(B ? 1 : 6, B ? 'serre' : 'lignes')] }, copie(q.blocs)) }); }); }, function () { if (moi === tour && $('#dL')) L.innerHTML = '<p class="info">Ce Starter n\'a pas pu être lu.</p>'; });
+      F.lireStarter(u).then(function (Q) { if (moi !== tour || !$('#dL')) return; listeAjout(L, Q, function (b, q) { b.innerHTML = '<small>' + q.q + ' · ' + esc(q.t) + '</small>'; b.appendChild(apercuJ(q.blocs)); }, function (q) { poserCourte({ type: 'question', attrs: { pts: 1, src: 'Starter n°' + q.n + ' de ' + nomClasse(cl) + ', question ' + q.q }, content: lignesCourtes(copie(q.blocs)) }); dit('Question ' + q.q + ' ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }); }, function () { if (moi === tour && $('#dL')) L.innerHTML = '<p class="info">Ce Starter n\'a pas pu être lu.</p>'; });
     }
-    nums(); $('#dC').onchange = function () { cl = this.value; nums(); charge(); }; $('#dN').onchange = charge; charge();
+    nums(); suivreOpt(); $('#dC').onchange = function () { cl = this.value; nums(); charge(); }; $('#dN').onchange = charge; charge();
   }
   function dlgNotion() {
     var DOM = []; Object.keys(N.liste).forEach(function (x) { if (DOM.indexOf(N.liste[x].dom) < 0) DOM.push(N.liste[x].dom); });
-    fen('', '<h2>Question toute prête</h2><p class="info">Les nombres sont tirés au hasard, différents en version B. La correction suit toute seule.</p><div class="rang"><label>Domaine<select id="dD">' + DOM.map(function (d) { return '<option>' + d + '</option>'; }).join('') + '</select></label></div><div class="liste" id="dL"></div><div class="fin"><button type="button" class="btn" data-fermer>Terminé</button></div>');
-    function charge() { memo.dom = $('#dD').value; listeAjout($('#dL'), Object.keys(N.liste).filter(function (x) { return N.liste[x].dom === memo.dom; }).map(function (id) { return { id: id, q: depuisNotion(id, 0) }; }), function (b, x) { b.innerHTML = '<small>' + esc(N.liste[x.id].nom) + '</small>'; b.appendChild(apercuJ(x.q.content)); }, function (x) { var B = dansBande(), q = copie(x.q); q.content = garderLignes({ content: [LIGNES(B ? 1 : 6, B ? 'serre' : 'lignes')] }, q.content); inserer(q); }); }
-    if (memo.dom) $('#dD').value = memo.dom; $('#dD').onchange = charge; charge();
+    fen('', '<h2>Question toute prête</h2><p class="info">Les nombres sont tirés au hasard, différents en version B. La correction suit toute seule.</p><div class="rang"><label>Domaine<select id="dD">' + DOM.map(function (d) { return '<option>' + d + '</option>'; }).join('') + '</select></label>' + optCourtes() + '</div><div class="liste" id="dL"></div><div class="fin"><button type="button" class="btn" data-fermer>Terminé</button></div>');
+    function charge() { memo.dom = $('#dD').value; listeAjout($('#dL'), Object.keys(N.liste).filter(function (x) { return N.liste[x].dom === memo.dom; }).map(function (id) { return { id: id, q: depuisNotion(id, 0) }; }), function (b, x) { b.innerHTML = '<small>' + esc(N.liste[x.id].nom) + '</small>'; b.appendChild(apercuJ(x.q.content)); }, function (x) { var q = copie(x.q); q.content = lignesCourtes(q.content); poserCourte(q); dit('Question ajoutée' + (memo.ou !== 'ici' && aBande() ? ' dans la bande.' : '.')); }); }
+    suivreOpt(); if (memo.dom) $('#dD').value = memo.dom; $('#dD').onchange = charge; charge();
   }
   function dlgChercher() {
     fen('petit', '<h2>Chercher et remplacer</h2><div class="rang"><label>Chercher<input type="text" id="cA"></label><label>Remplacer par<input type="text" id="cP"></label></div><p class="info" id="cI"></p><div class="fin"><button type="button" class="btn clair" data-fermer>Fermer</button><button type="button" class="btn clair" id="cS">Trouver le suivant</button><button type="button" class="btn" id="cT">Tout remplacer</button></div>');
@@ -564,7 +651,7 @@
         case 'blockquote': sortie += T0() + W.table([{ c: [{ w: large, haut: 1, x: wBloc(j.content, { large: large - 200, col: o.col }, v) }] }], { ind: ind }) + W.p('', { ap: 0, ligne: 80 }); break;
         case 'bulletList': case 'orderedList': (j.content || []).forEach(function (li, k) { var n = j.type === 'bulletList' ? '•' : a.type === 'a' ? String.fromCharCode(97 + k % 26) + ')' : (a.start || 1) + k + '.'; if (pre && !k) { sortie += T0(); } sortie += wBloc(li.content, { ind: ind + 380, sus: 380, pre: { x: W.r(n + '\t', { b: j.type !== 'bulletList', c: o.col }) }, large: large - 380, col: o.col, colle: colle }, v); }); break;
         case 'lignes': if (cor) { sortie += T0(); break; } if (/cadre|carr/.test(a.genre)) { sortie += T0() + W.table(a.genre === 'cadre' ? [{ h: Math.round(a.n * 5 * TW), exact: 1, c: [{ w: large, x: '' }] }] : Array.from({ length: a.n }, function () { return { h: Math.round(5 * TW), exact: 1, c: Array.from({ length: Math.floor(large / (5 * TW)) }, function () { return { w: Math.round(5 * TW), x: W.r('', {}) }; }) }; }), { ind: ind, trait: a.genre === 'carreaux' ? 'C3CAD6' : null, marge: 0 }) + W.p('', { ap: 0, ligne: 80 }); break; } sortie += T0(); for (var k = 0; k < a.n; k++) sortie += W.p('', { bord: 'bottom', suite: 1, ligne: a.genre === 'serre' ? 397 : 454, ap: 0, ind: ind, colle: k < a.n - 1 && (a.n < 13 || !k) }); break;
-        case 'image': var im = W.octets(a.src); sortie += T0() + W.p(W.image(im, a.mm, a.mm * a.ratio, /jpeg/.test(a.src.slice(0, 20)) ? 'jpeg' : 'png'), { al: { g: 'left', c: 'center', d: 'right' }[a.al], ap: 80, ind: a.al === 'g' ? ind : 0, colle: colle }); break;
+        case 'image': var im = W.octets(a.src); sortie += T0() + W.p(W.image(im, Math.min(a.mm, large / TW), Math.min(a.mm, large / TW) * a.ratio, /jpeg/.test(a.src.slice(0, 20)) ? 'jpeg' : 'png'), { al: { g: 'left', c: 'center', d: 'right' }[a.al], ap: 80, ind: a.al === 'g' ? ind : 0, colle: colle }); break;
         case 'table': sortie += T0() + wTable(j, ind, large, o, v) + W.p('', { ap: 0, ligne: 100 }); break;
         case 'cols': var r = a.r === 2 ? .64 : a.r === 3 ? .36 : .5, w1 = Math.round(large * r); sortie += T0() + W.table([{ c: [{ w: w1, bord: 0, haut: 1, x: wBloc(j.content[0].content, { large: w1 - 200, col: o.col }, v) }, { w: large - w1, bord: 0, haut: 1, x: wBloc(j.content[1].content, { large: large - w1 - 200, col: o.col }, v) }] }], { ind: ind }) + W.p('', { ap: 0, ligne: 80 }); break;
         case 'tete': sortie += W.p(wIn(j.content[0].content, { b: 1, sz: 25 }, v) + W.r('\t', {}) + wIn(j.content[1].content, { sz: 20 }, v), { tabs: [['right', 10380]], ap: 0 }); break;
@@ -572,7 +659,8 @@
         case 'comp': sortie += W.table([{ h: 260, c: [{ w: 4200, x: W.r('Compétences', { b: 1, sz: 19 }) }].concat(NIVX.map(function (n) { return { w: 1550, al: 'center', x: W.r(n, { sz: 19 }) }; })) }].concat(a.l.map(function (x) { return { h: 260, c: [{ w: 4200, x: W.r(x, { b: 1, sz: 19 }) }].concat(NIVX.map(function () { return { w: 1550, x: '' }; })) }; }))) + W.p('', { ap: 0, ligne: 100 }); break;
         case 'saut': sortie += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; break;
         case 'exo': o.nq.q = 0; sortie += W.p(W.r('Exercice ' + ++o.nq.e + (j.content && j.content.length ? ' : ' : ''), { b: 1, sz: 24 }) + wIn(j.content, { b: 1, sz: 24 }, v) + (a.pts ? W.r('\t' + nb(a.pts) + (a.pts > 1 ? ' points' : ' point'), { sz: 20 }) : ''), { tabs: [['right', 10380]], av: 200, ap: 60, colle: 1 }); break;
-        case 'question': var q = wBloc(j.content, { ind: 380, sus: 380, pre: { x: W.r(++o.nq.q + '.\t', { b: 1 }) }, large: LARG - 380 }, v); if (a.pts) q = q.replace('</w:p>', W.r('\t/ ' + nb(a.pts), { sz: 19, c: '444444' }) + '</w:p>').replace(/(<w:p><w:pPr>(?:<w:keepNext\/>)?<w:keepLines\/>)/, '$1<w:tabs><w:tab w:val="right" w:pos="10380"/></w:tabs>'); sortie += q + W.p('', { ap: 0, ligne: 80 }); break;
+        case 'duo': var wd = Math.round(large / 2), cel = j.content.map(function (x) { return wBloc([x], { nq: o.nq, dans: wd - 330 }, v); }); sortie += W.table([{ c: [{ w: wd, trait: 'right', haut: 1, x: cel[0] }, { w: large - wd, bord: 0, haut: 1, x: cel[1] || '' }] }], { ind: ind, marge: 150 }) + W.p('', { ap: 0, ligne: 80 }); break;
+        case 'question': var lq = o.dans || LARG, q = wBloc(j.content, { ind: 380, sus: 380, pre: { x: W.r(++o.nq.q + '.\t', { b: 1 }) }, large: lq - 380 }, v); if (a.pts) q = q.replace('</w:p>', W.r('\t/ ' + nb(a.pts), { sz: 19, c: '444444' }) + '</w:p>').replace(/(<w:p><w:pPr>(?:<w:keepNext\/>)?<w:keepLines\/>)/, '$1<w:tabs><w:tab w:val="left" w:pos="380"/><w:tab w:val="right" w:pos="' + (lq - 20) + '"/></w:tabs>'); sortie += q + W.p('', { ap: 0, ligne: 80 }); break;
         case 'corrige': if (cor) sortie += T0() + wBloc(j.content, { ind: ind + 200, large: large - 200, col: '14552F' }, v); break;
       }
     });
@@ -599,13 +687,13 @@
   /* ═════ Démarrage ═════ */
   $('#bImpr').onclick = imprimer; $('#bNeuf').onclick = dlgNeuf; $('#bDocs').onclick = dlgDocs;
   $('#zM').onclick = function () { zoomer(zoom / 1.15); }; $('#zP').onclick = function () { zoomer(zoom * 1.15); }; $('#zV').onclick = function () { zoomer(null); };
-  $('.vues').addEventListener('click', function (e) { var b = e.target.closest('.seg button'); if (!b) return; if (b.dataset.ver) montrer(b.dataset.ver, cor); else montrer(ver, b.dataset.c === '1'); });
+  $('.barre').addEventListener('click', function (e) { var b = e.target.closest('.seg button'); if (!b) return; if (b.dataset.ver) montrer(b.dataset.ver, cor); else montrer(ver, b.dataset.c === '1'); });
   $('#infoB').addEventListener('click', function (e) { if (e.target.id === 'bRefaire') { D.B = null; auB(); montrer('B', cor); garder(); } });
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^[ps]$/i.test(e.key) && !e.defaultPrevented) { e.preventDefault(); e.key.toLowerCase() === 'p' ? imprimer() : garder(true); } });
   var att3; addEventListener('resize', function () { clearTimeout(att3); att3 = setTimeout(function () { if (auto) zoomer(null); }, 100); });
   addEventListener('pagehide', function () { if (D) garder(true); });
   ED.A = fabriquer('A'); ED.B = fabriquer('B'); zoomer(null);
-  window.MelTest = { ED: ED, doc: function () { return D; }, inserer: inserer, paginer: pages, avecLignes: avecLignes };
+  window.MelTest = { poserCourte: poserCourte, ligne: ligne, ED: ED, doc: function () { return D; }, inserer: inserer, paginer: pages, avecLignes: avecLignes };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (D) pages(); });
   tous().then(function (L) { var id; try { id = localStorage.getItem('mel-test-ouvert'); } catch (e) {} var d = L.filter(function (x) { return x.id === id; })[0] || L[0]; if (d) ouvrir(d); else dlgNeuf(); }, function () { dit('Ce navigateur ne garde pas les documents.'); dlgNeuf(); });
 })();

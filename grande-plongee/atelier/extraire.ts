@@ -1,5 +1,6 @@
 // Reprend les questions et le correcteur de la page « Réviser plusieurs Starters à la fois ».
 //   npm run extraire            (à relancer quand un Starter change)
+//   npm run extraire 1erespe    (un seul niveau)
 // Écrit, pour chaque niveau, src/contenu/3e.json et src/contenu/3e-figures.css, et une fois src/contenu/correcteur.js. Rien n'est modifié dans la page d'origine.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -7,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, "../src/contenu");
-export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html", "6e": "6emelestarterfinal.html", "2nde": "2ndelestarterfinal.html", "1ere": "1erelestarterfinal.html" };
+export const PAGES: Record<string, string> = { "3e": "3emelestarterfinal.html", "4e": "4emelestarterfinal.html", "5e": "5emelestarterfinal.html", "6e": "6emelestarterfinal.html", "2nde": "2ndelestarterfinal.html", "1ere": "1erelestarterfinal.html", "1erespe": "1erespelestarterfinal.html" };
 /** Questions laissées de côté dans le jeu, avec la raison. */
 export const ECARTEES: Record<string, string> = {
 };
@@ -36,7 +37,7 @@ function styles(html: string, contenu: string): string {
   }
   return sortie.join("\n") + "\n";
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [niveau, fichier] of Object.entries(PAGES)) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const [niveau, fichier] of Object.entries(PAGES)) if (!process.argv[2] || process.argv[2] === niveau) {
   const { html, starters, correcteur } = lire(fichier);
   const donnees = starters.map((s) => ({ id: s.id, n: Number(/\d+/.exec(s.numero)![0]), questions: s.questions.filter((q) => !ECARTEES[q.id as string]).map(({ _src, ...q }) => q) }));
   writeFileSync(join(SORTIE, `${niveau}.json`), JSON.stringify(donnees));

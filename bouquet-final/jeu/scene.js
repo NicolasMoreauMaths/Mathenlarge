@@ -216,8 +216,8 @@ export class Monde {
   tracerRepere({ x0 = -20, x1 = 20, y1 = 40, hauteurs = true, lignes = true, dx = 5, dy = 5 } = {}) {
     const E = this.enseignes; E.oter(this.repere); this.lueurs.L = this.lueurs.L.filter(o => o.groupe !== 'repere'); const R = this.repere = []; const cx = [.62, .92, 1.15], cy = [1.15, .85, .5];
     for (let x = Math.ceil(x0); x <= x1; x++) { const g = x % dx === 0; this.lueurs.poser(x, .12, 0, g ? [1, 1.5, 1.9] : [.3, .5, .66], g ? 1.25 : .7, 'repere'); if (g) R.push(E.trait(x, -.55, .07, .8, cx, .7), E.texte(String(x).replace('-', '\u2212'), x, -1.75, 1.95, cx)); }
-    R.push(E.trait((x0 + x1) / 2, 0, x1 - x0, .035, cx, .32), E.texte('m', x1 + 2.1, -1.75, 1.6, cx, .75)); this.lueurs.sale = true;
-    if (hauteurs) { R.push(E.trait(0, y1 / 2 + 1, .05, y1 - 1, cy, .55)); for (let y = 1; y <= y1; y++) { const g = y % dy === 0; R.push(E.trait(0, y, g ? .95 : .42, .06, cy, g ? .95 : .5)); if (g) { R.push(E.texte(String(y), -1.5, y, 1.75, cy)); if (lignes) R.push(E.trait((x0 + x1) / 2, y, x1 - x0, .025, cy, .13)); } } R.push(E.texte('m', .2, y1 + 1.4, 1.5, cy, .75)); }
+    R.push(E.trait((x0 + x1) / 2, 0, x1 - x0, .035, cx, .32), E.texte('x (m)', x1 + 1.6, -3.5, 1.5, cx, .85)); this.lueurs.sale = true;
+    if (hauteurs) { R.push(E.trait(0, y1 / 2 + 1, .05, y1 - 1, cy, .55)); for (let y = 1; y <= y1; y++) { const g = y % dy === 0; R.push(E.trait(0, y, g ? .95 : .42, .06, cy, g ? .95 : .5)); if (g) { R.push(E.texte(String(y), -1.5, y, 1.75, cy)); if (lignes) R.push(E.trait((x0 + x1) / 2, y, x1 - x0, .025, cy, .13)); } } R.push(E.texte('f(x) (m)', .2, y1 + 1.4, 1.5, cy, .85)); }
     this.bouee.alpha = 1; this.port.sale = true;
   }
   effacerRepere() { this.enseignes.oter(this.repere); this.repere = []; this.lueurs.L = this.lueurs.L.filter(o => o.groupe !== 'repere'); this.lueurs.sale = true; }
