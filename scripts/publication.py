@@ -142,6 +142,8 @@ DOSSIERS_EXCLUS = {
     'guide-robot/atelier',
     'guide-robot/tests',
     'tableur/tests',
+    'quiz-direct/tests',
+    'quiz-direct/atelier',
     'mini-golf/tests',
     # Bouquet final : pas l'atelier des images ni les tests.
     'bouquet-final/atelier',
@@ -216,7 +218,7 @@ FICHIERS_EXCLUS = {
     'plan-b/.gitignore',
     'plan-b/LISEZMOI.md',
     'bouquet-final/LISEZMOI.md',
-    'cartes-reponses/LISEZMOI.md',
+    'quiz-direct/LISEZMOI.md',
     'mini-golf/LISEZMOI.md',
     'mini-golf/package.json',
     'archipel/package.json',  # fabrication de L'Archipel effacé
