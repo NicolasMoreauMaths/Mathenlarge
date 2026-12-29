@@ -169,7 +169,7 @@
   /* ───────── Le Word, présenté comme les progressions du professeur : séances, chapitres et notions, compétences, vacances ───────── */
   function word() {
     var W = MelWord, C = { 'Nombres et calculs': '2E74B5', 'Calcul littéral': '2E74B5', 'Géométrie': '00893E', 'Données et hasard': '7030A0', 'Fonctions et suites': S.niv === '1erespe' ? 'B45309' : '7030A0' }, T = NIV.filter(function (n) { return n[0] === S.niv; })[0][1], R = [], per = 0, z = 20, L = [1300, 1500, 6900, 5400];
-    var li = function (a, c, num) { return a.map(function (x, k) { return W.p(W.r((num ? k + 1 + '.  ' : '-  ') + x, { sz: z, c: c }), { ap: 10, ind: 300, sus: 300 }); }).join(''); };
+    var li = function (a, c, num) { return a.map(function (x, k) { return W.p(W.r((num ? k + 1 + '.  ' : '-  ') + x, { sz: z, c: c }), { ap: 10, ind: num ? 280 : 150, sus: num ? 280 : 150 }); }).join(''); };
     var vac = ['DE LA TOUSSAINT', 'DE NOËL', 'D\'HIVER', 'DE PRINTEMPS'];
     R.push({ c: [P.cyc ? 'Nombre de séances' : 'Nombre d\'heures', '', 'Chapitres et notions abordées', 'Compétences associées'].map(function (t, k) { return { w: L[k], al: 'center', fond: 'FFF2CC', x: W.r(t, { b: 1, sz: z }) }; }) });
     var ev = 0; P.items.forEach(function (i) {
