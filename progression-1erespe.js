@@ -6,7 +6,7 @@ window.PROGRESSION_1ERESPE = {
   source: 'Programme de spécialité de première, arrêté du 26 février 2026, BO n° 14 du 2 avril 2026',
   hebdo: 4,
   principes: [
-    ['Tout est vu avant l\'épreuve anticipée', 'L\'épreuve de mathématiques tombe à la mi-juin. Le programme est bouclé fin mai, il reste deux semaines pour s\'entraîner.'],
+    ['Tout est vu avant l\'épreuve anticipée', 'L\'épreuve de mathématiques tombe le 21 juin 2027. Le programme est bouclé fin mai, il reste trois semaines pour s\'entraîner.'],
     ['Les gros chapitres sont coupés en deux', 'Second degré, suites, dérivation et produit scalaire reviennent chacun deux ou trois fois. L\'élève oublie un peu, puis retrouve : c\'est ce qui fixe.'],
     ['Chaque chapitre sert au suivant', 'Le signe d\'un second degré prépare les variations. Les suites géométriques préparent l\'exponentielle. La trigonométrie passe avant le produit scalaire, car il faut le cosinus d\'un angle obtus.'],
     ['Pas de chapitre « logique » ni « Python »', 'Le programme les veut au fil de l\'eau. Chaque chapitre annonce donc son point de logique et son point Python. La seule nouveauté Python de l\'année est la liste.'],

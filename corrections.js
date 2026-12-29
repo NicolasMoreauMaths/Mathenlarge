@@ -543,7 +543,7 @@
   }
   function nouvelleNote() {
     var note = document.createElement('div'); note.className = 'cq-note'; note.setAttribute('role', 'status');
-    note.textContent = 'Pas clair ? Demande à ton prof.';
+    note.textContent = /1erespe_/.test(location.pathname) ? 'Pas clair ? Relis cette partie de la leçon, puis réessaie demain.' : 'Pas clair ? Demande à ton prof.';   // 1re spé : pour des élèves sans prof
     return note;
   }
   function placeApres(ref, noeuds) {
