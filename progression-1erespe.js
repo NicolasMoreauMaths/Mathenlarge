@@ -14,7 +14,7 @@ window.PROGRESSION_1ERESPE = {
   ],
   periodes: ['Rentrée → Toussaint', 'Toussaint → Noël', 'Noël → hiver', 'Hiver → printemps', 'Printemps → épreuve'],
   chapitres: [
-    { n: 1, p: 1, titre: 'Second degré : racines, signe et forme factorisée', theme: 'Algèbre', h: 10,
+    { n: 1, comp: ["Représenter : passer d'une écriture de la fonction à sa courbe et au tableau de signes.", "Calculer : développer, factoriser, choisir une technique adaptée."], p: 1, titre: 'Second degré : racines, signe et forme factorisée', theme: 'Algèbre', h: 10,
       but: 'Lire une fonction du second degré quand elle est factorisée, et savoir la factoriser sans formule quand c\'est possible.',
       parties: [
         ['Les trois visages d\'une fonction du second degré', 2, ['Reconnaître une fonction polynôme du second degré, repérer a, b et c', 'Passer de la forme factorisée à la forme développée']],
@@ -28,7 +28,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Rappel des fonctions : def f(x), tableau de valeurs avec une boucle.',
       avant: 'Développer, factoriser, produit nul, signe de ax + b (2nde).',
       erreur: 'Oublier le facteur a, ou lire la racine avec le mauvais signe : (x + 3) donne −3.' },
-    { n: 2, p: 1, titre: 'Suites : comment les fabriquer', theme: 'Algèbre', h: 8,
+    { n: 2, comp: ["Modéliser : traduire une situation par une suite.", "Raisonner : distinguer définition explicite et relation de récurrence."], p: 1, titre: 'Suites : comment les fabriquer', theme: 'Algèbre', h: 8,
       but: 'Comprendre les deux façons de définir une suite, et passer d\'une situation à une suite.',
       parties: [
         ['Une liste de nombres numérotés', 2, ['Notations u(n), uₙ, (uₙ) ; ne pas confondre le rang et le terme', 'Calculer les termes d\'une suite explicite']],
@@ -42,7 +42,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Nouveau : les listes (extension, ajouts successifs). Syracuse, Fibonacci, factorielle.',
       avant: 'Fonctions, images, substitution (2nde).',
       erreur: 'Écrire uₙ + 1 à la place de uₙ₊₁.' },
-    { n: 3, p: 1, titre: 'Second degré : forme canonique et discriminant', theme: 'Algèbre', h: 10,
+    { n: 3, comp: ["Calculer : mener un calcul littéral en organisant les étapes.", "Chercher : choisir la forme utile à la question posée."], p: 1, titre: 'Second degré : forme canonique et discriminant', theme: 'Algèbre', h: 10,
       but: 'Résoudre n\'importe quelle équation du second degré, et choisir la forme utile à la question posée.',
       parties: [
         ['Compléter le carré', 2, ['Forme canonique dans des cas simples avec x² + 2ax = (x + a)² − a²', 'Sommet, extremum, axe de symétrie']],
@@ -56,7 +56,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Instruction conditionnelle : une fonction qui renvoie la liste des racines.',
       avant: 'Chapitre 1.',
       erreur: 'Sortir le discriminant à chaque fois, même quand x² − 9 = 0 se résout de tête.' },
-    { n: 4, p: 2, titre: 'Dérivation : nombre dérivé et tangente', theme: 'Analyse', h: 8,
+    { n: 4, comp: ["Représenter : relier nombre dérivé, tangente et taux de variation.", "Communiquer : interpréter un nombre dérivé dans une situation."], p: 2, titre: 'Dérivation : nombre dérivé et tangente', theme: 'Analyse', h: 8,
       but: 'Passer d\'une vitesse moyenne à une vitesse instantanée, d\'une sécante à une tangente.',
       parties: [
         ['Taux de variation', 2, ['Pente d\'une sécante, vitesse moyenne', 'Calculer le taux entre a et a + h']],
@@ -70,7 +70,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Liste des pentes des sécantes pour un pas de plus en plus petit.',
       avant: 'Coefficient directeur, équation réduite (2nde) ; développer (a + h)².',
       erreur: 'Confondre f(a) (une hauteur) et f ′(a) (une pente).' },
-    { n: 5, p: 2, titre: 'Suites arithmétiques et géométriques', theme: 'Algèbre', h: 10,
+    { n: 5, comp: ["Modéliser : reconnaître une évolution à accroissement constant ou à taux constant.", "Raisonner : démontrer qu'une suite est arithmétique ou géométrique."], p: 2, titre: 'Suites arithmétiques et géométriques', theme: 'Algèbre', h: 10,
       but: 'Modéliser une évolution constante ou à taux constant, et additionner ses termes.',
       parties: [
         ['Suites arithmétiques', 2, ['Définition, terme général, lien avec les fonctions affines', 'Sens de variation']],
@@ -84,7 +84,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Boucle while : recherche de seuil. Somme avec un accumulateur.',
       avant: 'Chapitre 2 ; coefficient multiplicateur (2nde).',
       erreur: 'Se tromper d\'un terme : de u₀ à uₙ il y a n + 1 termes.' },
-    { n: 6, p: 2, titre: 'Probabilités conditionnelles et indépendance', theme: 'Probabilités', h: 8,
+    { n: 6, comp: ["Représenter : traduire un énoncé par un tableau ou un arbre pondéré.", "Raisonner : distinguer P(A∩B), P_A(B) et P_B(A)."], p: 2, titre: 'Probabilités conditionnelles et indépendance', theme: 'Probabilités', h: 8,
       but: 'Raisonner avec une information, et reconnaître quand elle ne change rien.',
       parties: [
         ['Retour sur P_A(B)', 1, ['Tableau croisé, arbre pondéré ; distinguer P(A ∩ B), P_A(B) et P_B(A)']],
@@ -98,7 +98,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Monte-Carlo : estimer π, puis l\'aire sous la parabole.',
       avant: 'Probabilité conditionnelle et arbres (2nde, programme 2026).',
       erreur: 'Confondre « incompatibles » et « indépendants ».' },
-    { n: 7, p: 3, titre: 'Fonctions dérivées', theme: 'Analyse', h: 8,
+    { n: 7, comp: ["Calculer : appliquer les règles de dérivation, contrôler son résultat.", "Raisonner : établir une formule à partir de la définition."], p: 3, titre: 'Fonctions dérivées', theme: 'Analyse', h: 8,
       but: 'Calculer une dérivée sans repasser par le taux de variation.',
       parties: [
         ['De f ′(a) à la fonction f ′', 2, ['Carré, cube, inverse, racine carrée, xⁿ pour n entier relatif', 'La valeur absolue et la racine carrée en 0']],
@@ -112,7 +112,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Comparer une dérivée calculée et un taux de variation avec h = 0,001.',
       avant: 'Chapitre 4 ; puissances négatives, fractions.',
       erreur: 'Écrire (uv)′ = u′v′.' },
-    { n: 8, p: 3, titre: 'Trigonométrie : cercle et radian', theme: 'Analyse', h: 8,
+    { n: 8, comp: ["Représenter : enrouler la droite des réels sur le cercle.", "Calculer : passer des degrés aux radians, utiliser les valeurs remarquables."], p: 3, titre: 'Trigonométrie : cercle et radian', theme: 'Analyse', h: 8,
       but: 'Donner un sens au cosinus et au sinus de n\'importe quel réel.',
       parties: [
         ['Enrouler la droite sur le cercle', 2, ['Longueur d\'arc, radian, conversion', 'Placer l\'image d\'un réel']],
@@ -125,7 +125,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Approcher π avec la méthode d\'Archimède.',
       avant: 'Trigonométrie du triangle rectangle (3e, 2nde), Pythagore, fractions.',
       erreur: 'Laisser la calculatrice en degrés.' },
-    { n: 9, p: 3, titre: 'Produit scalaire : quatre façons de le calculer', theme: 'Géométrie', h: 8,
+    { n: 9, comp: ["Chercher : choisir l'expression du produit scalaire adaptée à la figure.", "Raisonner : démontrer une orthogonalité."], p: 3, titre: 'Produit scalaire : quatre façons de le calculer', theme: 'Géométrie', h: 8,
       but: 'Disposer d\'un outil qui mesure et qui teste la perpendicularité.',
       parties: [
         ['Projeter', 2, ['Définition par la projection orthogonale', 'Formule avec le cosinus']],
@@ -139,7 +139,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Une fonction qui teste si un triangle est rectangle.',
       avant: 'Vecteurs, coordonnées, norme (2nde) ; chapitre 8.',
       erreur: 'Donner un vecteur comme résultat : c\'est un nombre.' },
-    { n: 10, p: 4, titre: 'Variations, extremums et optimisation', theme: 'Analyse', h: 10,
+    { n: 10, comp: ["Raisonner : déduire les variations du signe de la dérivée.", "Modéliser : traduire un problème d'optimisation par une fonction."], p: 4, titre: 'Variations, extremums et optimisation', theme: 'Analyse', h: 10,
       but: 'Étudier une fonction de bout en bout et trouver « le mieux possible ».',
       parties: [
         ['Signe de f ′, variations de f', 3, ['Lien entre dérivée et variations, fonctions constantes', 'Retour sur le second degré : variations et allure']],
@@ -154,7 +154,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Méthode de Newton dans des cas favorables.',
       avant: 'Chapitres 3 et 7 : signe et dérivée.',
       erreur: 'Mettre dans la ligne de f le signe de f ′.' },
-    { n: 11, p: 4, titre: 'Variables aléatoires', theme: 'Probabilités', h: 8,
+    { n: 11, comp: ["Modéliser : associer une variable aléatoire à une situation.", "Communiquer : interpréter une espérance."], p: 4, titre: 'Variables aléatoires', theme: 'Probabilités', h: 8,
       but: 'Résumer un jeu ou un risque par un nombre, et mesurer sa dispersion.',
       parties: [
         ['Un nombre qui dépend du hasard', 2, ['Notations {X = a}, {X ≤ a}, loi de probabilité']],
@@ -168,7 +168,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Listes en compréhension : simuler N échantillons, compter les cas où |m − μ| ≤ 2σ/√n.',
       avant: 'Chapitre 6 ; moyenne et écart type (2nde).',
       erreur: 'Oublier de vérifier que la somme des probabilités vaut 1.' },
-    { n: 12, p: 4, titre: 'Fonction exponentielle', theme: 'Analyse', h: 8,
+    { n: 12, comp: ["Calculer : utiliser les propriétés algébriques de l'exponentielle.", "Représenter : relier la fonction à ses courbes et aux suites géométriques."], p: 4, titre: 'Fonction exponentielle', theme: 'Analyse', h: 8,
       but: 'Rencontrer la fonction qui est sa propre dérivée.',
       parties: [
         ['Une fonction égale à sa dérivée', 2, ['Définition, exp(0) = 1, construction par la méthode d\'Euler']],
@@ -182,7 +182,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Méthode d\'Euler ; valeur approchée de e avec (1 + 1/n)ⁿ.',
       avant: 'Chapitres 5, 7 et 10 : puissances, dérivée, variations.',
       erreur: 'Écrire e^(x + y) = eˣ + eʸ.' },
-    { n: 13, p: 5, titre: 'Géométrie repérée et applications du produit scalaire', theme: 'Géométrie', h: 10,
+    { n: 13, comp: ["Représenter : passer d'une équation à une droite ou à un cercle, et inversement.", "Raisonner : utiliser un vecteur normal, un produit scalaire."], p: 5, titre: 'Géométrie repérée et applications du produit scalaire', theme: 'Géométrie', h: 10,
       but: 'Mettre le produit scalaire au travail : triangles, droites et cercles.',
       parties: [
         ['Formule d\'Al-Kashi', 2, ['‖u + v‖² et ‖u − v‖²', 'Longueur ou angle dans un triangle quelconque']],
@@ -197,7 +197,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Tester l\'appartenance d\'un point à un disque (retour sur Monte-Carlo).',
       avant: 'Chapitres 3 et 9 : compléter le carré, produit scalaire.',
       erreur: 'Confondre vecteur normal (a ; b) et vecteur directeur (−b ; a).' },
-    { n: 14, p: 5, titre: 'Modéliser une évolution', theme: 'Analyse', h: 4,
+    { n: 14, comp: ["Modéliser : choisir entre une suite et une fonction, valider le modèle.", "Communiquer : critiquer un résultat."], p: 5, titre: 'Modéliser une évolution', theme: 'Analyse', h: 4,
       but: 'Réunir suites géométriques et exponentielle : le même phénomène, vu par étapes ou en continu.',
       parties: [
         ['Par étapes ou en continu', 2, ['Capital, population, radioactivité, dilution : suite ou fonction ?', 'La suite (e^(na)) est géométrique']],
@@ -209,7 +209,7 @@ window.PROGRESSION_1ERESPE = {
       python: 'Recherche de seuil dans les deux modèles.',
       avant: 'Chapitres 5 et 12.',
       erreur: 'Prolonger un modèle bien au-delà de la période étudiée.' },
-    { n: 15, p: 5, titre: 'Préparer l\'épreuve anticipée', theme: 'Bilan', h: 8,
+    { n: 15, comp: ["Calculer : mobiliser les automatismes sans calculatrice.", "Communiquer : rédiger une réponse complète et lisible."], p: 5, titre: 'Préparer l\'épreuve anticipée', theme: 'Bilan', h: 8,
       but: 'Arriver à l\'épreuve en ayant déjà vécu l\'épreuve.',
       parties: [
         ['Automatismes en temps limité', 2, ['Deux séries de questions à choix multiple, sans calculatrice']],

@@ -93,7 +93,7 @@
   function table(rangs, o) {
     o = o || {}; var b = function (v, c) { return ['top', 'left', 'bottom', 'right'].map(function (s) { return '<w:' + s + ' w:val="' + v + '" w:sz="6" w:space="0" w:color="' + (c || '9AA3AE') + '"/>'; }).join(''); }, cols = rangs[0].c;
     return '<w:tbl><w:tblPr><w:tblW w:w="' + cols.reduce(function (s, c) { return s + c.w; }, 0) + '" w:type="dxa"/>' + (o.al ? '<w:jc w:val="' + o.al + '"/>' : '') + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="' + (o.marge == null ? 90 : o.marge) + '" w:type="dxa"/><w:right w:w="' + (o.marge == null ? 90 : o.marge) + '" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + cols.map(function (c) { return '<w:gridCol w:w="' + c.w + '"/>'; }).join('') + '</w:tblGrid>' +
-      rangs.map(function (l) { return '<w:tr><w:trPr><w:cantSplit/>' + (l.h ? '<w:trHeight w:val="' + l.h + '" w:hRule="' + (l.exact ? 'exact' : 'atLeast') + '"/>' : '') + '</w:trPr>' + l.c.map(function (c) { return '<w:tc><w:tcPr><w:tcW w:w="' + c.w + '" w:type="dxa"/><w:tcBorders>' + b(c.bord === 0 ? 'nil' : 'single') + '</w:tcBorders>' + (c.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + c.fond + '"/>' : '') + '<w:vAlign w:val="' + (c.haut ? 'top' : 'center') + '"/></w:tcPr>' + (/<w:p[ >]/.test(c.x) ? c.x : p(c.x, { ap: 0, al: c.al })) + '</w:tc>'; }).join('') + '</w:tr>'; }).join('') + '</w:tbl>';
+      rangs.map(function (l, nl) { return '<w:tr><w:trPr><w:cantSplit/>' + (l.h ? '<w:trHeight w:val="' + l.h + '" w:hRule="' + (l.exact ? 'exact' : 'atLeast') + '"/>' : '') + (o.titre && !nl ? '<w:tblHeader/>' : '') + '</w:trPr>' + l.c.map(function (c) { return '<w:tc><w:tcPr><w:tcW w:w="' + c.w + '" w:type="dxa"/>' + (c.plein ? '<w:gridSpan w:val="' + c.plein + '"/>' : '') + '<w:tcBorders>' + b(c.bord === 0 ? 'nil' : 'single') + '</w:tcBorders>' + (c.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + c.fond + '"/>' : '') + '<w:vAlign w:val="' + (c.haut ? 'top' : 'center') + '"/></w:tcPr>' + (/<w:p[ >]/.test(c.x) ? c.x : p(c.x, { ap: 0, al: c.al })) + '</w:tc>'; }).join('') + '</w:tr>'; }).join('') + '</w:tbl>';
   }
 
   /* ───────── Images ───────── */
@@ -158,8 +158,8 @@
     function entete(contenu) { heads.push(TETE + '<w:hdr ' + NS + '>' + contenu + '</w:hdr>'); return heads.length; }
     var rien = p('', { ap: 0, ligne: 20 });
     sections.forEach(function (s, i) {
-      var a = entete(rien), b = entete(s.verso ? table([{ h: s.verso, exact: true, c: [{ w: 10400, bord: 0, x: '' }] }]) + rien : rien);
-      var sp = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH' + a + '"/><w:headerReference w:type="even" r:id="rIdH' + b + '"/><w:type w:val="' + (i ? 'oddPage' : 'nextPage') + '"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="753" w:bottom="567" w:left="753" w:header="567" w:footer="300" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>';
+      var a = entete(s.tete || rien), b = entete(s.verso ? table([{ h: s.verso, exact: true, c: [{ w: 10400, bord: 0, x: '' }] }]) + rien : s.tete || rien);
+      var sp = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH' + a + '"/><w:headerReference w:type="even" r:id="rIdH' + b + '"/><w:type w:val="' + (i ? 'oddPage' : 'nextPage') + '"/>' + (s.paysage ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>') + '<w:pgMar w:top="567" w:right="753" w:bottom="567" w:left="753" w:header="567" w:footer="300" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>';
       corps += s.corps + (i < sections.length - 1 ? '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>' + sp + '</w:pPr></w:p>' : sp);
     });
     var F = [
