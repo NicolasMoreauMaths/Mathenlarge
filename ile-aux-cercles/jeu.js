@@ -362,6 +362,7 @@
     let best; [[-3.9, 4.6], [2.2, 4.6], [-3.9, 1], [2.2, 1], [-3.9, -1.5], [2.2, -1.5]].forEach(a => { const p = { x: a[0], y: a[1] }, d = Math.min.apply(0, q.objets.map(o => Math.min(dist(o, p), dist(o, { x: p.x + 1.6, y: p.y }), dist(o, { x: p.x + .8, y: p.y - 2.6 })))) + (a[1] > 4 ? .8 : 0); if (!best || d > best.d) best = { x: p.x, y: p.y, d: d }; }); return best;
   }
   async function poserCompas(q) { const d = depart(q); C.x = d.x; C.y = d.y; C.r = 1.5; C.th = .12; C.trace = null; C.visible = true; C.libre = false; C.verrou = false; C.fixe = false; C.muet = !!q.muet; C.couleur = '#fff'; C.aimants = q.objets.slice(); await anim(380, t => { C.leve = (1 - t) * 4; }, rebond); C.leve = 0; C.libre = true; son.jouer('planter', .5); }
+  const maj = t => t[0].toUpperCase() + t.slice(1);
   const objetDe = (q, id) => q.objets.find(o => o.id === id);
   let fautes = 0;
   async function jouerDefi(type, k, o) {
@@ -389,9 +390,9 @@
   /* ---------- 1. La plage : creuser quelque part sur le cercle ---------- */
   SCENES.tresor = SCENES.egal = async function (q, k, o) {
     const c = objetDe(q, q.c), cr = L.crabe; if (cr.y > 5 || q.objets.some(b => dist(b, cr) < 1.3)) { cr.x = -5; cr.y = c.y > 0 ? -4.6 : 4.8; } cr.pose = 'repos'; if (q.muet) L.bornes = [objetDe(q, q.borne)];
-    const premier = o.premiere && P.etape === 0; if (!premier) dire(q.muet ? 'Pas de nombre, cette fois. Le compas peut garder un écart…' : pick(['Où creuser ? Montre-moi !', 'Je suis prêt à creuser !', 'Trace, je creuse !']), null, true);
+    const premier = o.premiere && P.etape === 0; if (!premier) dire(q.muet ? 'Pas de nombre, cette fois ! Trace le <b>cercle</b> de tous les endroits possibles.' : pick(['Où creuser ? Montre-moi !', 'Je suis prêt à creuser !', 'Trace, je creuse !']), null, true);
     await poserCompas(q); if (premier) apprendre(q, ['Glisse la <b>pointe</b> au pied du palmier.', 'Écarte la <b>craie</b> jusqu\'à ' + m(q.r) + '.', 'Tourne la <b>boule bleue</b> : un tour complet !']);
-    indice(q.muet ? 'Pointe sur un repère, craie sur l\'autre : ton compas a retenu la distance.' : 'La pointe se plante au centre. L\'écart du compas, c\'est la distance.'); L.aide = aideCompas(q);
+    indice(q.muet ? 'Ton compas peut prendre la distance entre deux repères, sans la mesurer.' : 'La pointe se plante au centre. L\'écart du compas, c\'est la distance.'); L.aide = aideCompas(q);
     for (;;) {
       const f = await unTour(); tuto = null; const v = T[q.type].juger(q, f); L.mesures = [];
       // un endroit dégagé pour creuser
@@ -402,10 +403,10 @@
       cr.pose = 'creuse'; for (let i = 0; i < 3; i++) { son.jouer('pelle', .5, .8 + i * .1); jet(cr.x, cr.y, 9, { c: ['#f3d9a0', '#e2bf7d', '#fff0c8'], v: 1.6, vz: 4, g: 11, r: .1, d: .6 }); await attends(210); }
       const T0 = { x: cr.x, y: cr.y };
       if (v.ok) { L.trouve = { x: T0.x, y: T0.y, k: 0 }; await marcher(cr, T0.x + (T0.x > 3.5 ? -1.6 : 1.6), T0.y + .1, 8); son.jouer('pieces', .7); await anim(650, t => { L.trouve.k = t; }, rebond); L.mesures = [{ a: c, b: T0, txt: q.muet ? null : m(q.r) }]; if (q.muet) L.mesures.push({ a: c, b: objetDe(q, q.borne), c: '#8fe3ff' });
-        bravo(q.muet ? 'Même écart, même distance : ils sont sur le <b>même cercle</b> !' : pick(['Trouvé ! Partout sur ce cercle, on est à <b>' + m(q.r) + '</b> ' + c.du + '.', 'Gagné ! Ton cercle a un <b>rayon de ' + m(q.r) + '</b>.', 'Un coffre ! Il était bien à <b>' + m(q.r) + '</b> ' + c.du + '.'])); return; }
+        bravo(q.muet ? maj(objetDe(q, q.borne).le) + ' et le trésor sont sur le <b>même cercle</b> : même distance <b>' + c.du + '</b> !' : pick(['Trouvé ! Partout sur ce cercle, on est à <b>' + m(q.r) + '</b> ' + c.du + '.', 'Gagné ! Ton cercle a un <b>rayon de ' + m(q.r) + '</b>.', 'Un coffre ! Il était bien à <b>' + m(q.r) + '</b> ' + c.du + '.'])); return; }
       L.arete = { x: T0.x, y: T0.y, k: 0 }; await anim(400, t => { L.arete.k = t; }, sortie); const d = dist(c, T0); L.mesures = [{ a: c, b: T0, txt: m(d), fond: '#ffd9cf', c: '#ff8a6b' }];
       if (v.faute === 'centre') rate(f.centre ? 'Une arête… Ta pointe est sur <b>' + objetDe(q, f.centre).le + '</b>. Il faut mesurer à partir <b>' + c.du + '</b>.' : 'Une arête… Plante la pointe <b>pile sur ' + c.le + '</b>.');
-      else if (q.muet) rate('Une arête… Ici, on est <b>plus ' + (v.faute === 'loin' ? 'loin' : 'près') + '</b> que ' + objetDe(q, q.borne).le + '.');
+      else if (q.muet) rate('Une arête… Ici, on est <b>plus ' + (v.faute === 'loin' ? 'loin' : 'près') + '</b> ' + c.du + ' que ' + objetDe(q, q.borne).le + '.');
       else rate('Une arête… Ici, on est à <b>' + m(f.r) + '</b> ' + c.du + '. Relis la distance !');
       guide(q); reprendre(); const ar = L.arete; attends(2600).then(() => { if (L.arete === ar) L.arete = null; }); effacer(f.t, 2400);
     }

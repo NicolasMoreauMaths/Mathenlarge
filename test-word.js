@@ -14,7 +14,8 @@
 
   /* ───────── Formules : KaTeX → MathML → équation Word ───────── */
   var TAILLE = 22, FRAC = 3;                           // demi-points ; FRAC : ce qu'on ajoute aux fractions
-  function mr(t, droit, sz, gras) { if (t === '') return ''; return '<m:r><m:rPr>' + (droit === 'nor' ? '<m:nor/>' : '<m:sty m:val="' + (gras ? (droit ? 'b' : 'bi') : droit ? 'p' : 'i') + '"/>') + '</m:rPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/>' + (gras ? '<w:b/>' : '') + '<w:sz w:val="' + sz + '"/></w:rPr><m:t xml:space="preserve">' + x(t) + '</m:t></m:r>'; }
+  var COUL = '';                                       // couleur de la formule en cours
+  function mr(t, droit, sz, gras) { if (t === '') return ''; return '<m:r><m:rPr>' + (droit === 'nor' ? '<m:nor/>' : '<m:sty m:val="' + (gras ? (droit ? 'b' : 'bi') : droit ? 'p' : 'i') + '"/>') + '</m:rPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/>' + (gras ? '<w:b/>' : '') + COUL + '<w:sz w:val="' + sz + '"/></w:rPr><m:t xml:space="preserve">' + x(t) + '</m:t></m:r>'; }
   function enfants(n) { return Array.prototype.filter.call(n.childNodes, function (c) { return c.nodeType === 1 && c.localName !== 'annotation'; }); }
   function aplat(n) {                                  // rangées et styles sans effet : on les ouvre
     var o = [];
@@ -30,7 +31,7 @@
       if (c.localName === 'mn') {                      // 1{,}5 et 12\,000 restent d'un seul tenant
         var t = c.textContent, j = i + 1, b = gras(c);
         while (j + 1 < liste.length && liste[j + 1].localName === 'mn' && ((liste[j].localName === 'mo' && liste[j].textContent === ',') || (liste[j].localName === 'mspace' && /0\.16/.test(liste[j].getAttribute('width') || '')))) { t += (liste[j].localName === 'mo' ? ',' : '\u202f') + liste[j + 1].textContent; j += 2; }
-        o += mr(t, 'nor', sz, g || b); i = j; continue;
+        o += mr(t, true, sz, g || b); i = j; continue;
       }
       o += noeud(c, sz, g); i++;
     }
@@ -42,7 +43,7 @@
     var E = function (tag, c, s) { return '<m:' + tag + '>' + dans(c, s || sz, g) + '</m:' + tag + '>'; };
     switch (k) {
       case 'mi': return mr(t, t.length > 1 || n.getAttribute('mathvariant') === 'normal', sz, g);
-      case 'mn': return mr(t, 'nor', sz, g);
+      case 'mn': return mr(t, true, sz, g);
       case 'mtext': return mr(t.replace(/\u00a0/g, ' '), 'nor', sz, g);
       case 'mo': return mr(t === '\u2061' ? '' : t, true, sz, g);
       case 'mspace': return mr(parseFloat(n.getAttribute('width') || 0) > .5 ? '\u2003' : '\u2009', 'nor', sz);
@@ -67,13 +68,14 @@
     }
     return rangee(aplat(n), sz, g);
   }
-  function mathml(latex, sz) {
+  function mathml(latex, sz, o) {                      // o : { b (gras), c (couleur) }
+    o = o || {}; COUL = o.c ? '<w:color w:val="' + o.c + '"/>' : '';
     try {
       var h = katex.renderToString(latex.replace(/\\boldsymbol\{/g, '\\mathbf{'), { output: 'mathml', throwOnError: true, strict: false });
       var d = new DOMParser().parseFromString(h.replace(/^[\s\S]*?(<math[\s\S]*<\/math>)[\s\S]*$/, '$1'), 'application/xml'), m = d.documentElement;
       if (m.localName !== 'math') throw 0;
-      return '<m:oMath>' + rangee(aplat(m), sz || TAILLE) + '</m:oMath>';
-    } catch (e) { return r(latex); }
+      return '<m:oMath>' + rangee(aplat(m), sz || TAILLE, !!o.b) + '</m:oMath>';
+    } catch (e) { return r(latex, o); } finally { COUL = ''; }
   }
 
   /* ───────── Textes ───────── */
