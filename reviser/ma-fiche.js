@@ -54,7 +54,7 @@
   function facon(l) {
     poser('<a class="menu-lien" href="#/">← Changer de chapitre</a><h1>' + e(titreDe(l)) + '</h1><p class="chapo">Comment veux-tu faire ta fiche ?</p><div class="facons">' +
       '<a href="#/' + l.url + '/stylo"><img src="reviser/facon-stylo.webp" width="800" height="500" alt=""><div><strong>Avec mon stylo</strong><span>Prends une feuille. L\'écran te donne un exemple, tu cherches, puis tu découvres la correction étape par étape.</span></div></a>' +
-      '<a href="#/' + l.url + '/papier"><img src="reviser/facon-papier.webp" width="800" height="500" alt=""><div><strong>À imprimer</strong><span>Les mêmes exemples sur une page, avec la place pour les faire. La correction est à part.</span></div></a></div>' +
+      '<a href="#/' + l.url + '/papier"><img src="reviser/facon-papier.webp" width="800" height="500" alt=""><div><strong>À imprimer</strong><span>Les mêmes exemples sur une feuille, avec la place pour les faire. La correction est à part.</span></div></a></div>' +
       '<p class="discret"><a href="' + l.url + '">Relire la leçon d\'abord</a></p>', true);
   }
 
