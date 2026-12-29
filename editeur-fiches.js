@@ -1128,6 +1128,7 @@
     chargerLecon(F.lecon).then(function () { if (F === f && F.guide != null) etape(F.guide); });
   }
   function router() {
+    if (!location.hash || location.hash[1] === '/') { if (F) { noter(); enregistrer(); } location.reload(); return; }   // retour à « Ma fiche » (reviser/ma-fiche.js)
     fermerMenu(); fermerZoom(); if ($('dlgTrou').open) $('dlgTrou').close();
     var id = location.hash.slice(1), test = /^test-/.test(id); if (test) id = id.slice(5);
     if (test) { if (F) { noter(); enregistrer(); F = null; actif = null; } var g = toutes().find(function (x) { return x.id === id; }); if (g) return commencerTest(assainir(g)); }
@@ -1219,7 +1220,7 @@
     if (document.fonts) document.fonts.addEventListener('loadingdone', demanderMiseEnPage);
     addEventListener('pagehide', function () { if (F) { noter(); enregistrer(); } });
     document.addEventListener('visibilitychange', function () { if (document.hidden && F) { noter(); enregistrer(); } });
-    $('versFiches').onclick = function (e) { e.preventDefault(); location.hash = ''; };
+    $('versFiches').onclick = function (e) { e.preventDefault(); location.hash = 'editeur'; };
     addEventListener('hashchange', router);
     router();
     if (ou && !F) $('etapeDepart').scrollIntoView({ block: 'center' });      // on arrive d'une leçon : il ne reste qu'à choisir le départ
