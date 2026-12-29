@@ -101,6 +101,12 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'bouquet-final': {
+            titre: '<span class="t-bouquet">Bouquet<br>final</span>',
+            scene: '<span class="om-cadre bf-cadre">' + img('bouquet-final-port.webp', 'bf-port')
+                + '<svg viewBox="0 0 640 740" aria-hidden="true"><path pathLength="1" d="M180 545Q250 315 320 315"/><path pathLength="1" d="M560 545Q515 255 470 255"/><path pathLength="1" d="M40 545Q100 365 160 365"/></svg>'
+                + ['or', 'rouge', 'anneau'].map(function (n, i) { return '<span class="bf-eclat e' + i + '">' + img('bouquet-final-' + n + '.webp') + '</span><span class="bf-eclat reflet e' + i + '">' + img('bouquet-final-' + n + '.webp') + '</span>'; }).join('') + '</span>'
+        },
         'plan-b': {
             titre: '<span class="t-planb">Plan <em>B</em></span>',
             // La vraie ville du jeu, photographiée en 3D. Vecto trace un vecteur ; le Rampant glisse jusqu'au bout de la flèche et tombe dans le trou

@@ -22,7 +22,7 @@
 //   Un jeu lié à un chapitre n'est PAS un atelier : il se range dans data.js.
 // ============================================
 (function () {
-    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc'];
+    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc', '1erespe'];
     var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
 
     window.ATELIERS = [
@@ -34,6 +34,7 @@
         { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
+        { nom: 'Bouquet final', phrase: 'Tire le feu d\'artifice du port : chaque fusée suit la parabole que tu écris.', url: 'bouquet-final/', affiche: 'bouquet-final', classes: ['2nde', '1erestc', '1erespe'], nouveau: true },
         { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: COLLEGE, nouveau: true },
         { nom: "L'Archipel effacé", phrase: 'Mesure, calcule et fais renaître une île entière.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
         { nom: 'Espresso & Équations', phrase: 'Tiens ton café : fixe tes prix, engage ton équipe et fais parler les chiffres.', url: 'espresso-et-equations/', affiche: 'espresso-et-equations', classes: COLLEGE, nouveau: true },
@@ -62,7 +63,7 @@
     //   Lien direct pour une classe : mathenlarge.fr/?classe=3e
     // ============================================
     var CLE = 'mathenlarge_classe';
-    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
+    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re TC', '1erespe': '1re spé' };
     var racine = document.documentElement;
 
     function normaliser(texte) {
@@ -70,7 +71,8 @@
         var m = /^([3-6])e(me)?$/.exec(t);
         if (m) return m[1] + 'eme';
         if (/^2n?de?$/.test(t)) return '2nde';
-        if (/^1(re|ere|erestc)$/.test(t)) return '1erestc';
+        if (/^1(re|ere)?(spe|respe|erespe|specialite)$/.test(t)) return '1erespe';
+        if (/^1(re|ere|erestc|retc)$/.test(t)) return '1erestc';
         return '';
     }
     function poser(niv) {

@@ -37,6 +37,8 @@
   /* ---------- Style ---------- */
   var st = document.createElement('style');
   st.textContent = [
+    /* « Rép. » déjà écrit par la carte : on ne le répète pas */
+    '.answer>.lab+span>.lab-block:first-child,.answer>.lab+span>:first-child>.lab-block:first-child{display:none}',
     /* téléphone : les boutons passent à la ligne (sinon, grille trop étroite en 1re, boutons hors de l'écran en 5e et 6e) */
     '@media (max-width:520px){.console .console-row:first-child{display:flex;flex-wrap:wrap}}',
     /* chrono en grand : il remplit la fenêtre, plein écran ou non, et suit sa taille */

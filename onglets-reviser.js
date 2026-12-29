@@ -1,8 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════
    onglets-reviser.js — Mathenlarge
-   Les deux onglets de l'espace « Réviser » :
+   Les quatre onglets de l'espace « Réviser » :
      Mes fiches (editeur-fiches.html) | À retravailler (retravailler.html)
-   La page pose <nav data-onglets="fiches"></nav> ou data-onglets="questions" ;
+     | Suis-je prêt ? (suis-je-pret.html) | Je bloque (carte-notions.html)
+   La page pose <nav data-onglets="fiches"></nav> ou "questions", "pret", "carte" ;
    le script la remplit. MelReviser.maj() recompte après un changement.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -17,6 +18,7 @@
     '.onglets-reviser a:hover{background:#fff}' +
     '.onglets-reviser a[aria-current]{background:#5b3fa0;color:#fff}' +
     '.onglets-reviser b{font-size:.78rem;min-width:1.6em;padding:.12rem .45rem;border-radius:999px;background:#ede9fe;color:#46308a}' +
+    '@media(max-width:640px){.onglets-reviser{display:grid;grid-template-columns:1fr 1fr}}' +
     '.onglets-reviser b.presse{background:#fde68a;color:#7c2d12}';
   document.head.appendChild(st);
 
@@ -38,6 +40,8 @@
     var f = nbFiches(), q = nbQuestions();
     nav.appendChild(onglet('fiches', 'editeur-fiches.html', 'Mes fiches', f, f + ' fiche' + (f > 1 ? 's' : '') + ' créée' + (f > 1 ? 's' : '')));
     nav.appendChild(onglet('questions', 'retravailler.html', 'À retravailler', q, q + ' question' + (q > 1 ? 's' : '') + ' à refaire aujourd\'hui'));
+    nav.appendChild(onglet('pret', 'suis-je-pret.html', 'Suis-je prêt ?'));
+    nav.appendChild(onglet('carte', 'carte-notions.html', 'Je bloque'));
   }
   nav.classList.add('onglets-reviser');
   nav.setAttribute('aria-label', 'Réviser');

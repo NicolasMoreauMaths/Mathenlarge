@@ -102,6 +102,23 @@
             },
             detail: ['calculware/licences.txt']
         },
+        'bouquet-final': {
+            parties: {
+                'Images': [
+                    ['Bateaux, façades, quai, pont, matières et ciels', 'Poly Haven', '', 'https://polyhaven.com'],
+                    ['Phare', 'Ron Kapaun', '', 'https://opengameart.org/content/3td-harbour-pack'],
+                    ['Personnages', 'MadameBerry', '', 'https://opengameart.org/content/visual-novel-style-characters'],
+                    ['Fumée', 'Kenney', '', 'https://opengameart.org/content/particle-pack-80-sprites'],
+                    PHOSPHOR
+                ],
+                'Musiques et sons': [
+                    ['Starlight City', 'Zane Little Music'], ['Electro Swing', 'G_P'], ['Funky House', 'Of Far Different Nature'], ['The Hope', 'TAD'],
+                    ['Éclats', 'rubberduck'], ['Public', 'Nocturnal_Vanguard et eXpl0it3r'], ['Mer', 'jasinski'], ['Mèche et crépitements', 'themightyglider et AntumDeluge'], ['Boutons', 'Kenney']
+                ],
+                'Coulisses': [['Écritures', 'Limelight et Outfit', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
+            },
+            detail: ['bouquet-final/licences.txt']
+        },
         'plan-b': {
             parties: {
                 'Images': [
@@ -266,6 +283,24 @@
                 'Coulisses': [['Effets', 'PixiJS', 'MIT', 'https://pixijs.com/']]
             },
             detail: ['cube-histoire/licences.txt', 'effets-combos/licences.txt', 'musique-ateliers/licences.txt']
+        },
+        // Exerciseur et non atelier : « page » donne ce que ateliers.js donne aux autres. Adresse : credits.html?atelier=ile-aux-cercles
+        'ile-aux-cercles': {
+            page: { affiche: 'ile-aux-cercles', nom: 'L\'île aux cercles', url: '6eme_ch5_exerciseur1.html', image: 'ile-aux-cercles/images/carte.webp' },
+            parties: {
+                'Images': [
+                    ['Navires, palmiers, camp, trouvailles et boutons', 'Kenney', '', 'https://opengameart.org/content/pirate-kit'],
+                    ['Pinceau, Bulle, le garde et le requin', 'Quaternius', '', 'https://opengameart.org/content/textured-cute-monster-pack']
+                ],
+                'Musiques et sons': [
+                    ['« Feel Good Island Loop »', 'Brandon Morris', '', 'https://opengameart.org/content/feel-good-island-loop'],
+                    ['« Tropical Loop »', 'wipics', '', 'https://opengameart.org/content/tropical-loop'],
+                    ['Voix des créatures et bruits d\'eau', 'rubberduck', '', 'https://opengameart.org/content/80-cc0-creature-sfx'],
+                    ['La craie', 'sinny', '', 'https://opengameart.org/content/drawing-with-chalk'],
+                    ['Pièces, verrou, porte, boutons', 'Kenney', '', 'https://opengameart.org/content/50-rpg-sound-effects']
+                ]
+            },
+            detail: ['ile-aux-cercles/licences.txt']
         }
     };
     var LICENCES = {
@@ -278,7 +313,7 @@
     var lien = function (u, t) { return '<a href="' + ech(u) + '" target="_blank" rel="noopener">' + ech(t) + '</a>'; };
     function affiche(nom, vivante) {
         var a = AFF[nom] || {};
-        return '<span class="affiche at-carte' + (vivante ? ' vu' : '') + '" aria-hidden="true">' + (a.scene ? '<span class="sc sc-' + nom + '">' + a.scene + '</span>' : '<img src="ateliers-affiches/' + nom + '.webp" alt="">') + '</span>';
+        return '<span class="affiche at-carte' + (vivante ? ' vu' : '') + '" aria-hidden="true">' + (a.scene ? '<span class="sc sc-' + nom + '">' + a.scene + '</span>' : '<img src="' + ((CREDITS[nom] && CREDITS[nom].page || {}).image || 'ateliers-affiches/' + nom + '.webp') + '" alt="">') + '</span>';
     }
 
     // Les fichiers de licences, mis en forme : titres, phrases et liens lisibles au lieu du texte brut
@@ -327,7 +362,7 @@
         });
     }
 
-    var adresse = new URLSearchParams(location.search), voulu = adresse.get('atelier'), a = LISTE.find(function (x) { return x.affiche === voulu; });
+    var adresse = new URLSearchParams(location.search), voulu = adresse.get('atelier'), a = LISTE.find(function (x) { return x.affiche === voulu; }) || (Object.prototype.hasOwnProperty.call(CREDITS, voulu) && CREDITS[voulu].page);
     if (a) montrer(a);
     else {
         page.innerHTML = '<header class="tete"><h1>Le générique des ateliers</h1><p>Choisis un jeu pour découvrir les artistes dont le travail a servi à le fabriquer.</p></header><ul class="liste">'

@@ -16,7 +16,7 @@
   var choix = document.getElementById('classeChoix'), reprendre = document.getElementById('resumeWrap');
   if (!choix || !reprendre || !window.caches || !navigator.serviceWorker || !/^http/.test(location.protocol)) return;
 
-  var NOM = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
+  var NOM = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re TC', '1erespe': '1re spé' };
   var DOSSIER = 'classes-hors-ligne/', ETAT = DOSSIER + 'etat', FERME = 'mathenlarge_classe_fermee', PETIT = 500000;
   var etat = { classes: {}, fichiers: {} }, resume = null, listes = {}, encours = null, message = null;
 

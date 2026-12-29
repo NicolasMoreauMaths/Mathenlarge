@@ -47,7 +47,7 @@
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  if (window.__melIndices) return;
+  if (window.__melIndices || /[?&]lecture=1/.test(location.search)) return;   // lecture=1 : la fiche est lue par « Créer un test »
   window.__melIndices = true;
 
   var CSS = [

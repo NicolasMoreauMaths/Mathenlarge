@@ -19,7 +19,7 @@ import json
 import os
 import re
 
-NIVEAUX = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc']
+NIVEAUX = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc', '1erespe']
 DOSSIER = 'classes-hors-ligne'
 TEXTE = ('.html', '.js', '.css', '.svg', '.json')
 RESSOURCE = re.compile(r'''["'(=\s,]([\w./-]+\.(?:js|css|webp|png|jpe?g|gif|svg|woff2|json))\b''')

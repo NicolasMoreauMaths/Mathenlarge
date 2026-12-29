@@ -1024,7 +1024,7 @@
 
   /* ═════ Accueil ═════ */
   var choix = { niv: null, url: null, nom: '', chap: '' };
-  function nomNiveau(n) { return n === '1erestc' ? '1ère' : n.replace('eme', 'ème'); }
+  function nomNiveau(n) { return n === '1erestc' ? '1ère' : n === '1erespe' ? '1ère spé' : n.replace('eme', 'ème'); }
   function leconsDe(niv) {
     var out = [];
     ((window.niveaux[niv] || {}).chaps || []).forEach(function (chap) {

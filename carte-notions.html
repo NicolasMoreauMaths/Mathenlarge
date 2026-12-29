@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Je bloque, je remonte : la carte des notions | Mathenlarge</title>
+<meta name="description" content="Tu bloques sur une notion ? La carte montre ce qu'il faut savoir avant, et te dit par où reprendre.">
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<link href="polices/google/crimson-pro_dm-sans-3ac803a6.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="notions.css">
+<style>
+.domaines{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+.domaines button{min-height:50px;padding:.4rem .7rem;border-radius:13px;border:2px solid var(--trait);background:var(--papier);font-weight:700;color:var(--violet-f);line-height:1.2}
+.domaines button[aria-pressed=true]{background:var(--violet);border-color:var(--violet);color:#fff}
+.choix-n{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:1rem}
+.choix-n button{text-align:left;min-height:52px;padding:.5rem 1rem;border-radius:13px;border:1.5px solid var(--trait);background:var(--papier);font-weight:600;line-height:1.3}
+.choix-n button:hover{border-color:var(--violet)}
+.plan{position:relative;padding:1.2rem .4rem .6rem}
+.plan svg.fils{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.plan .fil{fill:none;stroke:#c9bdea;stroke-width:3;stroke-linecap:round}.plan .fil.ok{stroke:#8ccaa8}
+.etage{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-bottom:2.6rem;position:relative}
+.etage:last-child{margin-bottom:.4rem}
+.noeud{max-width:210px;min-height:56px;padding:.55rem .95rem;border-radius:16px;border:2.5px solid #b9a6e8;background:#fff;font-weight:700;font-size:.97rem;line-height:1.25;text-align:center;box-shadow:0 4px 12px rgba(76,47,148,.12)}
+.noeud:hover{border-color:var(--violet)}
+.noeud.but{background:var(--violet-f);border-color:var(--violet-f);color:#fff;font-size:1.08rem;max-width:300px}
+.noeud.ok{background:#e6f4ec;border-color:var(--vert);color:var(--vert-f)}
+.noeud.ko{background:#fff1dc;border-color:var(--orange);color:var(--orange-f)}
+.noeud.ici{outline:4px solid rgba(109,75,195,.35);outline-offset:3px}
+.guide{font-size:1.08rem;font-weight:600}
+.route{list-style:none;counter-reset:r}
+.route li{counter-increment:r;padding:.9rem 0 .9rem 3.2rem;position:relative;border-top:1px solid var(--trait)}
+.route li:first-child{border-top:0}
+.route li::before{content:counter(r);position:absolute;left:0;top:.8rem;width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;font:700 1.15rem/36px 'Crimson Pro',serif;text-align:center}
+.route h3{font-size:1.15rem;font-family:'DM Sans',sans-serif}
+.bas{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.2rem}
+@media(max-width:600px){.domaines{grid-template-columns:1fr 1fr}.choix-n{grid-template-columns:1fr}.plan{padding:1rem 0 .4rem}.etage{gap:.5rem;margin-bottom:2.1rem}.noeud{max-width:calc(50% - .3rem);padding:.5rem .6rem;font-size:.88rem;min-height:52px}.noeud.but{max-width:90%;font-size:1rem}.route li{padding-left:2.8rem}}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav data-onglets="carte"></nav>
+  <script src="onglets-reviser.js"></script>
+  <header class="tete">
+    <img src="margot.webp" alt="Margot">
+    <div>
+      <h1>Je bloque, je remonte</h1>
+      <p>Souvent, on bloque sur une notion à cause d'une autre, vue plus tôt. Choisis ce qui te résiste : on cherche ensemble par où reprendre.</p>
+    </div>
+  </header>
+  <main id="ecran"></main>
+</div>
+<a class="retour" href="index.html">Menu</a>
+<script src="data.js"></script>
+<script src="notions.js"></script>
+<script src="notions-ui.js"></script>
+<script src="margot-animee.js"></script>
+<script>
+(function () {
+  'use strict';
+  var N = MelNotions, L = N.liste, UI = MelNotionsUI, E = document.getElementById('ecran');
+  if (window.Margot) Margot.anime(document.querySelector('.tete img'), { regard: true });
+  var DOM = []; Object.keys(L).forEach(function (x) { if (DOM.indexOf(L[x].dom) < 0) DOM.push(L[x].dom); });
+  var but = null, etat = {}, ici = null, dom = DOM[2];
+
+  function choix() {
+    but = null;
+    E.innerHTML = '<h2>Sur quoi bloques-tu ?</h2><div class="domaines">' + DOM.map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="' + (d === dom) + '">' + d + '</button>'; }).join('') + '</div><div class="choix-n">' +
+      Object.keys(L).filter(function (x) { return L[x].dom === dom; }).map(function (x) { return '<button type="button" data-n="' + x + '">' + L[x].nom + '</button>'; }).join('') + '</div>';
+  }
+  function va(id) { but = id; etat = {}; ici = id; history.replaceState(null, '', '#' + id); dessine(true); window.scrollTo({ top: 0 }); }
+
+  /* On ne montre que l'utile : la notion choisie, ses prérequis directs, puis ceux des notions ratées. */
+  function etages() {
+    var niv = {}, vus = [];
+    (function pose(x, n) { if (niv[x] == null || niv[x] < n) niv[x] = n; if (vus.indexOf(x) < 0) vus.push(x); if (x === but || etat[x] === 'ko') L[x].avant.forEach(function (a) { pose(a, n + 1); }); })(but, 0);
+    var o = []; vus.forEach(function (x) { (o[niv[x]] = o[niv[x]] || []).push(x); });
+    return o.filter(Boolean);
+  }
+  function aTester() {          // la prochaine notion à vérifier : la plus haute encore inconnue
+    var t = null; etages().slice().reverse().forEach(function (e) { e.forEach(function (x) { if (x !== but && !etat[x]) t = x; }); });
+    return t;
+  }
+  function route() { return N.chemin(but).filter(function (x) { return etat[x] === 'ko'; }).concat([but]); }
+
+  function dessine(neuf) {
+    var et = etages(), suivante = aTester(), h = '';
+    et.forEach(function (e) { h += '<div class="etage">' + e.map(function (x) { return '<button type="button" class="noeud' + (x === but ? ' but' : '') + (etat[x] ? ' ' + etat[x] : '') + (x === ici && x !== but ? ' ici' : '') + '" data-v="' + x + '">' + L[x].nom + '</button>'; }).join('') + '</div>'; });
+    var texte = !L[but].avant.length ? 'Cette notion ne dépend d\'aucune autre : commence directement par la leçon.' : suivante ? 'Vérifions d\'abord ce qui se trouve en dessous.' : route().length > 1 ? 'On a trouvé d\'où ça vient. Voici par où reprendre.' : 'Tout ce qui est en dessous est solide. Tu peux travailler cette notion tranquillement.';
+    E.innerHTML = '<section class="carte"><p class="guide">' + texte + '</p><div class="plan"><svg class="fils" aria-hidden="true"></svg>' + h + '</div></section><section class="carte" id="bas"></section><div class="bas"><button type="button" class="btn doux" id="autre">Choisir une autre notion</button></div>';
+    document.getElementById('autre').onclick = function () { history.replaceState(null, '', location.pathname); dom = L[but].dom; choix(); window.scrollTo({ top: 0 }); };
+    fils();
+    var B = document.getElementById('bas');
+    if (suivante) { ici = suivante; verifie(suivante); }
+    else {
+      B.innerHTML = '<h2 style="margin-top:0">' + (route().length > 1 ? 'Ton chemin' : 'Au travail') + '</h2><ol class="route">' + route().map(function (x) { return '<li><h3>' + L[x].nom + '</h3>' + UI.liens(x, 2) + '</li>'; }).join('') + '</ol>';
+      if (!neuf) B.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    marque();
+  }
+  function verifie(x) {
+    var B = document.getElementById('bas');
+    B.innerHTML = '<div class="q-titre"><span>' + L[x].nom + '</span><span>Une question pour vérifier</span></div><div id="q"></div>';
+    UI.poser(document.getElementById('q'), x, function (ok) { etat[x] = ok ? 'ok' : 'ko'; dessine(); }, 'Continuer');
+  }
+  function marque() { E.querySelectorAll('.noeud').forEach(function (b) { b.classList.toggle('ici', b.dataset.v === ici && b.dataset.v !== but && !!aTester()); }); }
+  function fils() {
+    var P = E.querySelector('.plan'); if (!P) return;
+    var S = P.querySelector('svg'), o = P.getBoundingClientRect(), h = '';
+    function boite(x) { var b = P.querySelector('[data-v="' + x + '"]'); return b && b.getBoundingClientRect(); }
+    P.querySelectorAll('.noeud').forEach(function (b) {
+      var x = b.dataset.v; if (x !== but && etat[x] !== 'ko') return;
+      var a = b.getBoundingClientRect();
+      L[x].avant.forEach(function (y) { var c = boite(y); if (!c) return; var x1 = a.left + a.width / 2 - o.left, y1 = a.bottom - o.top, x2 = c.left + c.width / 2 - o.left, y2 = c.top - o.top, m = (y1 + y2) / 2; h += '<path class="fil ' + (etat[y] === 'ok' ? 'ok' : '') + '" d="M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + m + ' ' + x2 + ' ' + m + ' ' + x2 + ' ' + y2 + '"/>'; });
+    });
+    S.innerHTML = h;
+  }
+  addEventListener('resize', fils);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fils);
+
+  E.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.d) { dom = b.dataset.d; choix(); }
+    else if (b.dataset.n) va(b.dataset.n);
+    else if (b.dataset.v && b.dataset.v !== but) { ici = b.dataset.v; delete etat[ici]; dessine(); ici = b.dataset.v; verifie(ici); marque(); document.getElementById('bas').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  });
+  var h = location.hash.slice(1);
+  if (L[h]) va(h); else choix();
+})();
+</script>
+</body>
+</html>
