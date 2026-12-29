@@ -32,22 +32,23 @@ export type NomAvatar = (typeof AVATARS)[number];
 
 /** Un personnage : modèle arrondi de Kenney, remis aux proportions d'un avatar de jeu en blocs (petite tête, torse carré, longues jambes). */
 export class Avatar {
-  readonly objet = new THREE.Group(); readonly corps: THREE.Object3D; private mixeur: THREE.AnimationMixer; private gestes = new Map<string, THREE.AnimationAction>(); private actuel = "";
+  readonly objet = new THREE.Group(); readonly corps: THREE.Object3D; private mixeur: THREE.AnimationMixer; private gestes = new Map<string, THREE.AnimationAction>(); private actuel = ""; private bras: [THREE.Object3D, THREE.Quaternion, number][];
   constructor(modele: THREE.Object3D, gestes: THREE.AnimationClip[]) {
     this.corps = modele; const os = (n: string) => modele.getObjectByName(n)!, T = [1.15, 1.45, .95] as const;
     for (const l of ["leg-left", "leg-right"]) os(l).scale.set(1.08, 1.9, 1); os("torso").scale.set(...T); os("head").scale.set(.66 / T[0], .66 / T[1], .66 / T[2]);
     modele.scale.setScalar(1.55); modele.position.y = .16 * 1.55; this.objet.add(modele);
     modele.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const s = m.material as THREE.MeshStandardMaterial; s.roughness = .5; });
     this.mixeur = new THREE.AnimationMixer(modele); for (const g of gestes) { const a = this.mixeur.clipAction(g); this.gestes.set(g.name, a); }
-    this.faire("idle", 0);
+    this.bras = ([["arm-left", -.42], ["arm-right", .42]] as const).map(([n, a]) => [os(n), os(n).quaternion.clone(), a]); this.faire("idle", 0);
   }
   faire(nom: string, fondu = .16, vitesse = 1): void {
     const a = this.gestes.get(nom); if (!a) return; a.timeScale = vitesse; if (nom === this.actuel) return;
     const avant = this.gestes.get(this.actuel); a.reset().play(); if (avant && fondu) a.crossFadeFrom(avant, fondu, false); else avant?.stop(); this.actuel = nom;
   }
   os(n: string): THREE.Object3D { return this.corps.getObjectByName(n)!; }
-  /** Les gestes d'origine écartent les bras : on les ramène le long du corps, comme sur un avatar en blocs. */
-  bouger(dt: number): void { this.mixeur.update(dt); if (["idle", "walk", "sprint", "sit"].includes(this.actuel)) { this.os("arm-left").rotateZ(-.42); this.os("arm-right").rotateZ(.42); } }
+  /** Les gestes d'origine écartent les bras : on les ramène le long du corps, comme sur un avatar en blocs. Le mixeur ne réécrit pas un os dont
+   *  la pose ne change pas (« sit ») : sans revenir d'abord à sa valeur, la correction s'ajouterait à chaque image et les bras tourneraient sans fin. */
+  bouger(dt: number): void { for (const [o, q] of this.bras) o.quaternion.copy(q); this.mixeur.update(dt); const serrer = ["idle", "walk", "sprint", "sit"].includes(this.actuel); for (const [o, q, a] of this.bras) { q.copy(o.quaternion); if (serrer) o.rotateZ(a); } }
 }
 
 export class Modeles {

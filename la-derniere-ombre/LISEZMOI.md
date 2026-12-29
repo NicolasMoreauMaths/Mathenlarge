@@ -109,6 +109,9 @@ doigt jusqu'au bout. Une flèche près de l'objectif montre la direction après 
 
 **Anciennes parties.** `completer()` (`src/chaise/enigmes.ts`) ajoute les carafes et les témoins à une partie commencée avant leur arrivée.
 
+**Des mots clairs.** Les dialogues disent ce qui arrive à Noé (moqueries, insultes affichées, sac caché, mise à l'écart), que les autres l'ont vu sans rien dire, et le mot
+« harcèlement » est prononcé : pas de sous-entendu qu'un élève de 4e ne comprendrait pas. Aucune insulte n'est montrée ni citée.
+
 **Ce que l'histoire s'interdit**, à garder si on la modifie : Noé n'est jamais un fantôme, un monstre ou un vengeur ; aucune allusion au suicide ;
 aucune insulte lisible, aucune image humiliante ; aucun sursaut pendant une scène de harcèlement ; aucun calcul sur la souffrance ; pas de coupable à
 trouver ; pas de solution miracle (c'est un adulte prévenu qui prend le relais) ; l'élève qui joue n'est jamais accordé au masculin ou au féminin.

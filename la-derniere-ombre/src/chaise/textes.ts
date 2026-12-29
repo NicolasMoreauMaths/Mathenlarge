@@ -2,16 +2,17 @@ import { heure } from "../enigmes.ts";
 import { CARAFES, PLACES, PRENOMS, TEMOINS, arrets, bonnesTables, distances, heures, phrase, ppcm, temoignage } from "./enigmes.ts";
 import type { Etape, Lettre, Tirage } from "./enigmes.ts";
 
-// Tous les mots de « La chaise vide ». Le scénario a été validé tel quel : ne pas changer les phrases de Noé, de l'inconnu et de l'écran calme sans accord.
+// Tous les mots de « La chaise vide ». Après y avoir joué (29/12/2026), Nicolas a demandé des dialogues sans sous-entendus : un élève de 4e doit comprendre
+// ce qui est arrivé à Noé, qui l'a vu et pourquoi personne n'a rien dit. Clair, sans insulte ni détail violent. Ne pas changer les phrases de Noé, de l'inconnu et de l'écran calme sans accord.
 export const objectifs: Record<Etape, string> = {
   classe: "Au tableau, remets les cinq prénoms à leur place",
-  chaise: "Une chaise est par terre. Agis.",
-  couloir: "Dans le couloir, il y a une feuille sur un casier. Agis.",
+  chaise: "Quelqu'un a renversé la chaise de Noé. Agis.",
+  couloir: "Dans le couloir, des insultes sont affichées sur le casier de Noé. Agis.",
   casier: "Ouvre le casier de Noé avec son vieux mot",
   cantine: "À la cantine, trouve une place pour tout le monde",
-  plateau: "Un plateau est resté tout seul. Agis.",
+  plateau: "Le plateau de Noé est tout seul, loin des autres. Agis.",
   gymnase: "Au gymnase, retrouve la clé de la réserve",
-  panier: "Le sac de Noé est en haut du panier. Agis.",
+  panier: "Quelqu'un a accroché le sac de Noé en haut du panier. Agis.",
   cdi: "Au CDI, remets les cinq messages dans l'ordre",
   epaule: "Dans le hall, quelqu'un porte tes vêtements. Agis.",
   micro: "Règle le micro de l'accueil pour que tout le collège entende",
@@ -25,38 +26,38 @@ export interface Sms { de: "inconnu" | "moi" | "noe"; t: string; /** L'inconnu �
 export const FRAPPE = "est en train d'écrire…";
 const I = (t: string): Sms => ({ de: "inconnu", t }), M = (t: string): Sms => ({ de: "moi", t }), N = (t: string): Sms => ({ de: "noe", t });
 export const sms = {
-  debut: [M("C'est qui ?"), I("Quelqu'un que tu connais bien."), I("Regarde la photo. Il manque presque quelqu'un."), M("C'est Noé. Il n'est pas venu depuis lundi."), I("Tu te rappelles où il s'assoit ? Personne d'autre ne s'en souvient.")],
-  chaise: [I("La table vide, c'est la sienne. Et sa chaise ?")],
-  vu: [I("Tu as vu, non ?")],
+  debut: [M("C'est qui ?"), I("Quelqu'un que tu connais bien."), I("Regarde la photo de classe. Un élève est en train de s'effacer."), M("C'est Noé. Il n'est pas venu au collège depuis lundi."), I("Des élèves se moquent de lui tous les jours. Il n'ose plus venir, et personne n'en parle."), I("Tu te rappelles où il s'assoit ? Personne d'autre ne s'en souvient.")],
+  chaise: [I("La table vide, c'est celle de Noé."), I("Quelqu'un a renversé sa chaise, et personne ne l'a relevée.")],
+  vu: [I("Tu as vu, non ? Si personne ne fait rien, ça va continuer.")],
   couloir: [I("Tu l'as relevée. Personne ne l'avait fait."), I("Sors dans le couloir. Son casier est à droite.")],
-  feuille: [I("Tout le monde est passé devant."), M("Moi aussi ?"), { de: "inconnu", t: "", rien: true }],
-  casier: [M("Il m'avait donné son code. On était amis."), I("Vous l'êtes peut-être encore."), I("Prends sa carte. La cantine est dans le hall, à gauche.")],
-  cantine: [I("Il disait qu'il préférait manger seul."), M("C'était vrai ?"), I("Tu ne lui as pas demandé.")],
-  plateau: [I("28. Personne n'est oublié. Il reste un plateau tout seul.")],
+  feuille: [I("C'étaient des insultes contre Noé. Tout le monde est passé devant, et personne ne les a enlevées."), M("Moi aussi ?"), { de: "inconnu", t: "", rien: true }, I("Oui. Toi aussi.")],
+  casier: [M("Il m'avait donné son code. On était amis en 6e."), I("Et puis vous avez arrêté de vous parler. Ça peut encore changer."), I("Prends sa carte. La cantine est dans le hall, à gauche.")],
+  cantine: [I("Ici, plus personne ne voulait manger avec Noé. Il disait qu'il préférait être seul."), M("C'était vrai ?"), I("Sûrement pas. Mais personne ne lui a posé la question. Toi non plus.")],
+  plateau: [I("28 places : le compte est bon quand on n'oublie pas Noé. Quelqu'un avait rayé son nom de la liste."), I("Son plateau est encore tout seul, à l'écart.")],
   cle: [I("La clé du gymnase. C'est la porte au fond de la cantine.")],
-  gymnase: [M("Il a cherché son sac pendant une heure. J'ai dit que je ne savais pas."), I("Tu savais."), M("J'avais peur que ça tombe sur moi."), I("Je sais. C'est normal d'avoir peur. Lui, il était seul avec la sienne.")],
-  temoins: [I("Ils ont entendu tomber la clé. Personne ne leur a rien demandé."), I("Va les voir, un par un.")],
-  ensemble: [M("Ils savaient tous quelque chose."), I("Un seul ne suffit pas. À trois, si. Va au plan, à côté de la réserve.")],
+  gymnase: [M("Des élèves ont caché le sac de Noé ici. Il l'a cherché pendant une heure."), M("Il m'a demandé où il était, et j'ai dit que je ne savais pas."), I("Mais tu savais."), M("J'avais peur qu'ils s'en prennent à moi aussi."), I("C'est normal d'avoir peur. Noé aussi avait peur, et personne ne l'aidait.")],
+  temoins: [I("Ces trois élèves ont entendu tomber la clé. Ils n'ont rien dit, et personne ne leur a posé la question."), I("Va les voir, un par un.")],
+  ensemble: [M("Ils savaient tous quelque chose."), I("Oui. Et si chacun dit ce qu'il sait, on peut trouver. Va au plan, à côté de la réserve.")],
   panier: [I("La manivelle ! Elle fait descendre le panier.")],
   sac: [I("Son carnet, et sa carte du CDI. Le CDI est en face de la cantine, de l'autre côté du hall.")],
-  cdi: [I("Ces messages ont tous été écrits le même soir. Remets la soirée dans l'ordre.")],
-  revelation: [M("C'est moi qui les ai écrits."), I("Oui."), M("Alors toi, tu es qui ?")],
-  moi: [I("Tu n'as pas commencé. Tu n'as pas ri. Mais tu as vu."), I("Il n'est pas trop tard. Il est en ligne.")],
-  micro: [I("Le micro de l'accueil parle à tout le collège. Fais-toi entendre.")],
-  message: [I("Il reste une chose à faire. Écris-lui, pour de vrai.")],
-  fin: [N("Tout n'est pas réglé. Mais on s'en occupe, et je ne mange plus seul.")],
+  cdi: [I("Quelqu'un a écrit ces messages à Noé, le même soir, sans jamais les envoyer. Remets la soirée dans l'ordre.")],
+  revelation: [M("C'est moi qui ai écrit ces messages à Noé."), I("Oui. Tu voulais l'aider, mais tu n'as pas osé les envoyer."), M("Alors toi, tu es qui ?")],
+  moi: [I("Je suis toi. La partie de toi qui voulait en parler."), I("Pendant trois semaines, des élèves se sont moqués de Noé dans le groupe de la classe."), I("Ça s'appelle du harcèlement."), I("Tu n'as pas commencé, et tu n'as pas ri. Mais tu as tout vu, et tu n'as rien dit."), I("Il n'est pas trop tard pour l'aider. Il est en ligne.")],
+  micro: [I("C'est toi. Toi aussi, tu tournais le dos à Noé. Maintenant, tu peux parler."), I("Le micro de l'accueil s'entend dans tout le collège. Dis tout haut ce que tu n'as pas osé lui envoyer.")],
+  message: [I("Il reste une chose à faire : écrire à Noé, et cette fois, envoyer le message.")],
+  fin: [N("Tout n'est pas réglé, mais des adultes s'en occupent. Et je ne mange plus seul.")],
 } satisfies Record<string, readonly Sms[]>;
 
 /** Les quatre messages possibles à Noé. Aucun ne fait perdre. */
 export const CHOIX: readonly { t: string; noe: readonly string[]; compris: string }[] = [
-  { t: "Ça va ?", noe: ["Oui oui."], compris: "Il ne sait pas que tu as vu. Dis-le-lui." },
-  { t: "Dis-moi qui a fait ça, je m'en occupe.", noe: ["Non, s'il te plaît. Ce sera pire après."], compris: "On ne règle pas ça seul, ni par la force." },
+  { t: "Ça va ?", noe: ["Oui oui."], compris: "Noé ne va pas bien, mais il n'ose pas le dire. Il ne sait pas que tu as tout vu : dis-le-lui." },
+  { t: "Dis-moi qui a fait ça, je m'en occupe.", noe: ["Non, s'il te plaît. Ce sera pire après."], compris: "Noé a peur que les autres se vengent sur lui. On ne règle pas ça seul, ni par la force." },
   { t: "Raconte-moi. Je te promets de ne le dire à personne.", noe: ["Alors rien ne va changer."], compris: "On ne promet pas de garder ce secret : il faut un adulte pour que ça s'arrête." },
-  { t: "J'ai vu ce qui se passe. Ce n'est pas ta faute. On va en parler à quelqu'un, ensemble ?", noe: ["…", "OK. Demain, 8 h, devant la grille ?"], compris: "" },
+  { t: "J'ai vu ce qui se passe. Ce n'est pas ta faute. On va en parler à un adulte, ensemble ?", noe: ["…", "OK. Demain, 8 h, devant la grille ?"], compris: "" },
 ];
 
 /** Les cinq brouillons, dans l'ordre de la soirée. */
-export const BROUILLONS: Record<Lettre, string> = { P: "Pourquoi tu n'es pas venu aujourd'hui ?", A: "Attends, je ne savais pas que ça durait depuis si longtemps.", R: "Rien de tout ça n'est ta faute.", L: "Le groupe, c'était nul. J'aurais dû le dire.", E: "Est-ce que je peux m'asseoir avec toi demain ?" };
+export const BROUILLONS: Record<Lettre, string> = { P: "Pourquoi tu n'es pas venu aujourd'hui ?", A: "Attends, je ne savais pas que ça durait depuis si longtemps.", R: "Rien de tout ça n'est ta faute.", L: "Le groupe se moquait de toi. J'aurais dû dire stop.", E: "Est-ce que je peux m'asseoir avec toi demain ?" };
 export const COURTS: Record<Lettre, string> = { P: "Pourquoi…", A: "Attends…", R: "Rien de tout ça…", L: "Le groupe…", E: "Est-ce que…" };
 export const duree = (m: number) => (m < 60 ? `${m} minutes` : m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m / 60} h`);
 export function regleHeure(l: Lettre, T: Tirage): string {
@@ -108,16 +109,16 @@ export const aides: Record<string, Aide> = {
   bouger: { titre: "Se déplacer", clavier: "<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou les flèches pour marcher, la souris pour regarder.", doigt: "Pouce gauche pour marcher, pouce droit pour regarder." },
   but: { titre: "Une place est vide dans ta classe", clavier: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, vise-le, puis appuie sur <kbd>E</kbd> ou clique.", doigt: "Souviens-toi de qui s'y assoit. L'inconnu t'aide par messages. Approche-toi du tableau, puis touche le bouton qui apparaît." },
   plan: { titre: "Le plan de classe", clavier: "Fais glisser chaque prénom sur une table, ou clique un prénom puis une table. Les cinq phrases sont écrites à droite.", doigt: "Fais glisser chaque prénom sur une table, ou touche un prénom puis une table. Les cinq phrases sont écrites à droite." },
-  geste: { titre: "Quelque chose ne va pas dans cette scène", clavier: "Approche-toi, puis garde <kbd>E</kbd> ou le clic enfoncé jusqu'au bout du geste. Si tu attends sans rien faire, le Silence s'approche. Il recule dès que tu agis.", doigt: "Approche-toi, puis garde le doigt sur le bouton jusqu'au bout du geste. Si tu attends sans rien faire, le Silence s'approche. Il recule dès que tu agis." },
-  sons: { titre: "Écoute : la pluie s'est arrêtée", clavier: "Quand il n'y aura plus aucun son, il sera là. Un geste ou une bonne réponse fait revenir les sons." },
+  geste: { titre: "Quelque chose ne va pas ici", clavier: "Approche-toi, puis garde <kbd>E</kbd> ou le clic enfoncé jusqu'au bout. Quand personne ne réagit, le Silence, une grande forme grise, s'approche.", doigt: "Approche-toi, puis garde le doigt sur le bouton jusqu'au bout. Quand personne ne réagit, le Silence, une grande forme grise, s'approche." },
+  sons: { titre: "Écoute : la pluie s'est arrêtée", clavier: "Quand il n'y aura plus aucun son, le Silence sera là. Un geste ou une bonne réponse fait revenir les sons." },
   telephone: { titre: "Ton téléphone garde tout", clavier: "Appuie sur <kbd>T</kbd> : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme.", doigt: "Touche « Téléphone » : il garde les papiers, les messages, un brouillon pour tes calculs et trois indices par énigme." },
-  couleur: { titre: "Les couleurs reviennent", clavier: "Quand quelqu'un agit, un Muet retrouve son visage. Et le collège retrouve ses couleurs, un morceau à la fois." },
+  couleur: { titre: "Les couleurs reviennent", clavier: "Les élèves gris ont vu ce qui arrivait à Noé, et n'ont rien dit. Quand tu agis, l'un d'eux retrouve son visage, et le collège retrouve un peu de ses couleurs." },
   casier: { titre: "Trois arrêts à trouver", clavier: "Suis le mot de Noé dans ta tête ou sur ton brouillon. À chaque fois que tu t'arrêtes, tu tombes sur un nombre du cadran : règle-le sur la molette de cet arrêt.", doigt: "Suis le mot de Noé dans ta tête ou sur ton brouillon. À chaque fois que tu t'arrêtes, tu tombes sur un nombre du cadran : règle-le sur la molette de cet arrêt." },
   tables: { titre: "Des tables de 4, 6 ou 8", clavier: "Clique une table pour changer son nombre de places. Les ronds bleus au milieu sont ses carafes d'eau. Quand tout va avec la liste, appelle les élèves.", doigt: "Touche une table pour changer son nombre de places. Les ronds bleus au milieu sont ses carafes d'eau. Quand tout va avec la liste, appelle les élèves." },
   terrain: { titre: "Où est tombée la clé ?", clavier: "Clique un témoin, puis règle son compas : le cercle montre tous les endroits à cette distance de lui. Clique ensuite sur le quadrillage pour poser ta croix.", doigt: "Touche un témoin, puis règle son compas : le cercle montre tous les endroits à cette distance de lui. Touche ensuite le quadrillage pour poser ta croix." },
   frise: { titre: "La frise de la soirée", clavier: "Fais glisser chaque bande sur la bonne heure. Au clavier : les flèches déplacent la bande choisie.", doigt: "Fais glisser chaque bande sur la bonne heure, ou choisis une bande et sers-toi des flèches." },
   micro: { titre: "Trois voyants viennent de s'allumer ensemble", clavier: "Chacun se rallume à son rythme, écrit dessous. Règle le bouton sur la prochaine seconde où les trois s'allumeront en même temps." },
-  marche: { titre: "Avance vers lui", clavier: "Cette fois, on ne fuit pas. Marche vers le Silence : à chaque pas, le collège t'entend." },
+  marche: { titre: "Avance vers lui", clavier: "Cette fois, on ne fuit pas. Marche vers le Silence : à chaque pas, tout le collège entend un des messages que tu n'avais pas envoyés à Noé." },
 };
 
 /* ── Les papiers ── */
