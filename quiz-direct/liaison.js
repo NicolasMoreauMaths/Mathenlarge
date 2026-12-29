@@ -9,6 +9,8 @@
      ex : joueurs retirés                              res : points par joueur { tag: [gagnés, total, juste] }
    /quizDirect/{code}/a/{numéro} { s, d, le }          un avatar pris : clé tirée au hasard, voisin de téléphone
    /quizDirect/{code}/r/{clé}    { a, n, r, le }       la réponse en cours de cet avatar : des chiffres
+   Le professeur n'ouvre qu'une partie à la fois : {code} est toujours le même (SALLE), les téléphones y entrent sans rien taper.
+   L'heure de fin (expire) ne change pas pendant une partie : c'est elle qui distingue une partie de la suivante.
    Aucun nom, aucun texte libre. Effacé à la fin. Règles : quiz-direct-firestore.rules
    Le « tag » d'un joueur est la fin de sa clé : lui seul sait que c'est le sien.
 
@@ -23,6 +25,7 @@
   function hasard(n) { var a = new Uint32Array(n); crypto.getRandomValues(a); return a; }
   var tag = function (s) { return s.slice(-6); };
   var cle = function () { return Array.from(hasard(26), function (x) { return LETTRES[x % 36]; }).join(''); };
+  var SALLE = '000001'; // les règles demandent 6 chiffres
   var nouveauCode = function () { return String(hasard(1)[0] % 900000 + 100000); };
   function script(src) { return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); ko(new Error('hors-ligne')); }; document.head.appendChild(s); }); }
   function delai(p, ms) { return Promise.race([p, new Promise(function (_, ko) { setTimeout(function () { ko(new Error('hors-ligne')); }, ms); })]); }
@@ -44,11 +47,11 @@
   }
   var maintenant = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
   var ms = function (t) { return t && t.toMillis ? t.toMillis() : t || 0; };
-  function salleFirebase(code) {
+  function salleFirebase(code, partie) {
     var D = db.collection('quizDirect').doc(code), stops = [];
     var ecoute = function (ref, f, ko) { var s = ref.onSnapshot(f, function (e) { if (ko) ko(e); }); stops.push(s); return s; };
     return {
-      code: code, local: false,
+      code: code, partie: partie, local: false,
       /* professeur */
       dire: function (d) { d = Object.assign({}, d); if (d.t0) d.t0 = maintenant(); return D.update(d); },
       tableau: function (f, ko) { ecoute(D, function (s) { if (s.exists && !s.metadata.hasPendingWrites) f(Object.assign(s.data(), { t0: ms(s.data().t0) })); }, ko); },
@@ -67,13 +70,14 @@
     for (var c of ['a', 'r']) { var s = await D.collection(c).get(), b = db.batch(); s.forEach(function (x) { b.delete(x.ref); }); await b.commit(); }
     await D.delete();
   }
-  var DEPART = function () { return { e: 'salon', n: 0, q: '', sol: '', t0: null, pris: [], ex: [], ferme: false, res: {} }; };
+  /** Dans la salle d'attente, q donne seulement le nom du Starter, pour que l'élève sache où il entre. */
+  var DEPART = function (titre) { return { e: 'salon', n: 0, q: /^Starter \d+ · [\wèé ]+$/.test(titre || '') ? JSON.stringify({ titre: titre }) : '', sol: '', t0: null, pris: [], ex: [], ferme: false, res: {} }; };
 
   /* ── Ici : la même chose dans cet ordinateur, avec les mêmes règles ──
      La page du professeur garde la partie ; les téléphones de démonstration (autre onglet, ou cadre dans la page) lui parlent. */
   var CANAL = 'mel-quiz-direct';
-  function salleIci(code) {
-    var E = DEPART(), A = {}, R = {}, F = { t: [], a: [], r: [], e: [] }, canal = window.BroadcastChannel ? new BroadcastChannel(CANAL) : null, non = function () { return Promise.reject(Object.assign(new Error('refusé'), { code: 'permission-denied' })); };
+  function salleIci(code, titre) {
+    var E = Object.assign(DEPART(titre), { expire: Date.now() }), A = {}, R = {}, F = { t: [], a: [], r: [], e: [] }, canal = window.BroadcastChannel ? new BroadcastChannel(CANAL) : null, non = function () { return Promise.reject(Object.assign(new Error('refusé'), { code: 'permission-denied' })); };
     var publie = function () { var c = JSON.parse(JSON.stringify(E)); F.t.concat(F.e).forEach(function (f) { f(c); }); if (canal) canal.postMessage({ code: code, etat: c }); };
     var S = {
       code: code, local: true,
@@ -101,19 +105,21 @@
   }
 
   window.QuizLiaison = {
-    ESSAI: ESSAI, tag: tag, cle: cle,
+    ESSAI: ESSAI, SALLE: SALLE, partie: function (d) { return ms(d.expire); }, tag: tag, cle: cle,
     connecte: async function () { await delai(init(), 12000); return !!(auth.currentUser && !auth.currentUser.isAnonymous); },
     connexion: async function (mail, mdp) { await init(); return auth.signInWithEmailAndPassword(mail, mdp); },
     /* Professeur : ouvre une partie, ou reprend la sienne après un rechargement */
-    ouvrir: async function () {
-      var c; for (var i = 0; i < 6; i++) { c = nouveauCode(); if (!(await delai(db.collection('quizDirect').doc(c).get({ source: 'server' }), 12000)).exists) break; }
-      await delai(db.collection('quizDirect').doc(c).set(Object.assign(DEPART(), { expire: firebase.firestore.Timestamp.fromMillis(Date.now() + DUREE) })), 12000);
+    ouvrir: async function (titre, remplacer) {
+      var D = db.collection('quizDirect').doc(SALLE), s = await delai(D.get({ source: 'server' }), 12000), fin = Date.now() + DUREE;
+      if (s.exists && !remplacer && s.data().e !== 'fin' && ms(s.data().expire) > Date.now()) throw Object.assign(new Error('occupée'), { code: 'occupee' });
+      await delai(effacer(D), 15000); // les avatars d'une partie oubliée ne passent pas dans la suivante
+      await delai(D.set(Object.assign(DEPART(titre), { expire: firebase.firestore.Timestamp.fromMillis(fin) })), 12000);
       // les parties oubliées sont effacées au passage
       db.collection('quizDirect').where('expire', '<', firebase.firestore.Timestamp.now()).get().then(function (s) { s.forEach(function (x) { effacer(x.ref); }); }).catch(function () {});
-      return salleFirebase(c);
+      return salleFirebase(SALLE, fin);
     },
-    reprendre: async function (c) { var s = await delai(db.collection('quizDirect').doc(c).get({ source: 'server' }), 12000); return s.exists && s.data().e !== 'fin' ? salleFirebase(c) : null; },
-    ouvrirIci: function () { return salleIci(nouveauCode()); },
+    reprendre: async function (c, partie) { var s = await delai(db.collection('quizDirect').doc(c).get({ source: 'server' }), 12000); return s.exists && s.data().e !== 'fin' && ms(s.data().expire) === partie ? salleFirebase(c, partie) : null; },
+    ouvrirIci: function (titre) { return salleIci(nouveauCode(), titre); },
     /* Élève */
     rejoindre: async function (c, ici) { if (ici) return telephoneIci(c); await delai(init(true), 15000); return salleFirebase(c); }
   };

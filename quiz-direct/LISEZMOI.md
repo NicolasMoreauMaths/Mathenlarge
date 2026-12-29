@@ -1,7 +1,7 @@
 # Le quiz en direct
 
 - `quiz-prof.html` : le professeur prépare, lance et projette. Page non référencée, ouverte depuis l'espace professeur.
-- `quiz.html` : l'élève. Adresse à taper : `mathenlarge.fr/quiz`, puis un code de 6 chiffres. Le QR code fait les deux.
+- `quiz.html` : l'élève. On y entre depuis l'accueil : sa classe, Le Starter, « Le Quiz » (`data.js`, champ `direct` : ne compte pas dans la progression) : il entre tout seul dans la partie ouverte par le professeur, ou attend qu'elle s'ouvre. L'adresse `mathenlarge.fr/quiz` et le QR code marchent aussi.
 - `quiz-direct-firestore.rules` : le bloc à coller une fois dans les règles du projet Firebase « mission-cv ».
 
 ## Fichiers
@@ -44,11 +44,12 @@ npx firebase emulators:exec --only firestore,auth --project demo-mission-cv "nod
 
 ## Ce qui est en ligne, et combien de temps
 
-Le code, les numéros d'avatars, des clés tirées au hasard, les réponses (des chiffres). Aucun nom, aucun texte écrit par un élève.
+Le nom du Starter, les numéros d'avatars, des clés tirées au hasard, les réponses (des chiffres). Aucun nom, aucun texte écrit par un élève.
 Effacé quand le professeur touche « Terminer ». Une partie oubliée devient illisible après 6 heures et s'efface à l'ouverture suivante.
 La bonne réponse reste dans la page du professeur jusqu'à la révélation.
 
-Un élève n'a pas de compte : quelqu'un qui connaît le code peut entrer dans la partie et prendre des avatars.
+Un élève n'a pas de compte : quelqu'un qui ouvre la page pendant la partie peut y entrer et prendre des avatars.
+Une seule partie à la fois : la salle est toujours la même (`SALLE` dans `liaison.js`).
 Le professeur touche un avatar pour le retirer, et ferme les arrivées avec le cadenas.
 
 Dépense : environ 2 000 lectures et 370 écritures pour 30 élèves et 10 questions. L'offre gratuite (50 000 et 20 000 par jour,

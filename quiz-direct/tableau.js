@@ -5,7 +5,7 @@
   var C = window.QuizCommun, J = window.QuizJuger, L = window.QuizLiaison, $ = C.$, $$ = C.$$, ico = C.ico, NOM = C.NOMS, T = $('#tableau'), CLE = 'mel-quiz-partie';
   var G = null, minuteur = 0, quitte = function () {}, PLURIEL = function (n, m) { return n + ' ' + m + (n > 1 ? 's' : ''); };
   function dire(t) { $('#dit').textContent = t; $('#dit').classList.add('la'); clearTimeout(dire.t); dire.t = setTimeout(function () { $('#dit').classList.remove('la'); }, 3000); }
-  function garder() { if (!G || G.salle.local) return; try { sessionStorage.setItem(CLE, JSON.stringify({ code: G.code, titre: G.titre, q: G.q, i: G.i, n: G.n, etape: G.etape, joueurs: G.joueurs, ex: G.ex, hist: G.hist, reg: G.reg, passes: G.passes, debut: G.debut, quand: Date.now() })); } catch (e) {} }
+  function garder() { if (!G || G.salle.local) return; try { sessionStorage.setItem(CLE, JSON.stringify({ code: G.code, partie: G.partie, titre: G.titre, q: G.q, i: G.i, n: G.n, etape: G.etape, joueurs: G.joueurs, ex: G.ex, hist: G.hist, reg: G.reg, passes: G.passes, debut: G.debut, quand: Date.now() })); } catch (e) {} }
   function gardee() { try { var p = JSON.parse(sessionStorage.getItem(CLE)); return p && Date.now() - p.quand < 5.5 * 3600e3 ? p : null; } catch (e) { return null; } }
   function oublier() { try { sessionStorage.removeItem(CLE); } catch (e) {} }
 
@@ -52,12 +52,12 @@
 
   /* ── Ouvrir, reprendre ── */
   async function ouvrir(serie, mode, reg, fin) {
-    quitte = fin || quitte; C.Sons.muet(!reg.son); var salle = mode === 'tel' ? await L.ouvrir() : L.ouvrirIci();
-    G = { salle: salle, code: salle.code, mode: mode, titre: serie.titre, q: window.QuizSeries.preparer(serie), i: -1, n: 0, etape: 'salon', joueurs: {}, ex: [], hist: [], reg: reg, t0: {}, passes: 0, debut: 0 };
+    quitte = fin || quitte; C.Sons.muet(!reg.son); var salle = mode === 'tel' ? await L.ouvrir(serie.titre, reg.remplacer) : L.ouvrirIci(serie.titre);
+    G = { salle: salle, code: salle.code, partie: salle.partie, mode: mode, titre: serie.titre, q: window.QuizSeries.preparer(serie), i: -1, n: 0, etape: 'salon', joueurs: {}, ex: [], hist: [], reg: reg, t0: {}, passes: 0, debut: 0 };
     T.hidden = false; document.body.classList.add('joue'); T.dataset.mode = mode; brancher(); if (mode === 'sans') return poser(0); vueSalon(); garder(); if (mode === 'demo') demo();
   }
   async function reprendre(fin) {
-    var p = gardee(); if (!p) return false; var salle = await L.reprendre(p.code); if (!salle) { oublier(); return false; } quitte = fin || quitte;
+    var p = gardee(); if (!p) return false; var salle = await L.reprendre(p.code, p.partie); if (!salle) { oublier(); return false; } quitte = fin || quitte;
     G = Object.assign({ salle: salle, mode: 'tel', t0: {} }, p); T.hidden = false; document.body.classList.add('joue'); T.dataset.mode = 'tel'; brancher();
     if (G.etape === 'salon') vueSalon(); else if (G.etape === 'question') vueQuestion(); else if (G.etape === 'podium' || G.etape === 'bilan') vueBilan(); else { vueQuestion(true); vueRevele(); } return true;
   }
@@ -72,10 +72,10 @@
   /* ── Salon ── */
   function vueSalon() {
     G.etape = 'salon'; C.Sons.musique('musique-salon'); var u = lien(), q = qrcode(0, 'M'); q.addData(u); q.make();
-    T.className = 'salon'; T.innerHTML = '<div class="affiche papier"><div class="aff-t"><p>Va sur</p><b class="adr">' + (/mathenlarge\.fr$/.test(location.hostname) || !location.port ? 'mathenlarge.fr/quiz' : location.host + '/quiz.html') + '</b><p>et tape le code</p><b class="code">' + G.code.slice(0, 3) + '&#8239;' + G.code.slice(3) + '</b></div><div class="qr">' + q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div></div><p class="compte" id="nb"></p><div class="troupe" id="troupe"></div>' + barre('Commencer', 'play', bt('ferme', G.ferme ? 'lock-simple' : 'lock-simple-open', 'Fermer ou ouvrir les arrivées'));
+    T.className = 'salon'; T.innerHTML = '<div class="affiche papier"><div class="aff-t"><p>Sur Mathenlarge, dans ta classe</p><b class="adr">Le Starter' + ico('arrow-right') + 'Le Quiz</b><p>puis choisis ton avatar</p></div><div class="qr">' + q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div></div><p class="compte" id="nb"></p><div class="troupe" id="troupe"></div>' + barre('Commencer', 'play', bt('ferme', G.ferme ? 'lock-simple' : 'lock-simple-open', 'Fermer ou ouvrir les arrivées'));
     majSalon();
   }
-  function lien() { return location.origin + location.pathname.replace(/[^/]*$/, 'quiz.html') + (L.ESSAI ? '?emulateur=1' : '') + '#' + G.code; }
+  function lien() { return location.origin + location.pathname.replace(/[^/]*$/, 'quiz.html') + (L.ESSAI ? '?emulateur=1' : ''); }
   function majSalon() {
     var l = presents(), Z = $('#troupe'); if (!Z) return; $('#nb').innerHTML = l.length ? PLURIEL(l.length, 'élève') + ' en scène' + (G.ferme ? ' · arrivées fermées' : '') : 'La scène est à vous';
     $$('[data-s]', Z).forEach(function (b) { if (!l.some(function (j) { return j.s === b.dataset.s; })) Z.removeChild(b); });

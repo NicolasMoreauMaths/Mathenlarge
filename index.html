@@ -4830,8 +4830,11 @@
     function aValider(cat, url) {
         return cat === 'exercices' && !/lestarter|grande-plongee|-eleve\.html$/.test(normalizeUrl(url));
     }
+    // Le quiz se joue en classe, avec un code : il ne compte pas dans la progression (champ direct de data.js).
+    function enDirect(url) { return normalizeUrl(url) === 'quiz.html'; }
     // { e: 'ok' | 'revoir' | '' (pas encore finie), t: texte affiché, aide: texte lu et infobulle }
     function etatItem(cat, url, vu, fiches) {
+        if (enDirect(url)) return { e: '', t: '', aide: '' };
         const ok = { e: 'ok', t: '✓', aide: 'fait' }, rien = { e: '', t: '', aide: '' };
         if (!aValider(cat, url)) return vu ? ok : rien;
         const f = fiches[normalizeUrl(url)];
@@ -4844,7 +4847,7 @@
     }
     // 'ok' : tout est validé ; 'revoir' : au moins une fiche a des questions à revoir ; '' sinon
     function etatCat(chapKey, cat) {
-        const items = (dataChapitres[chapKey] || {})[cat] || [];
+        const items = ((dataChapitres[chapKey] || {})[cat] || []).filter(i => !i.direct);
         if (!items.length) return '';
         const vus = (getVisited(chapKey)[cat] || []).map(normalizeUrl), fiches = loadFiches();
         const etats = items.map(i => etatItem(cat, i.url, vus.includes(normalizeUrl(i.url)), fiches).e);
@@ -4858,7 +4861,7 @@
 
     // Retourne true si tous les items d'une catégorie ont été visités
     function isCatComplete(chapKey, cat) {
-        const expected = (dataChapitres[chapKey] || {})[cat] || [];
+        const expected = ((dataChapitres[chapKey] || {})[cat] || []).filter(i => !i.direct);
         if (expected.length === 0) return false;
         const seen = (getVisited(chapKey)[cat] || []).map(normalizeUrl);
         return expected.every(item => seen.includes(normalizeUrl(item.url)));
@@ -4950,12 +4953,12 @@
     function renderProgressBar(chapKey) {
         const data = dataChapitres[chapKey] || {};
         const cats = ['lecon','exercices','exerciseurs'];
-        const total = cats.reduce((s, c) => s + (data[c] || []).length, 0);
+        const total = cats.reduce((s, c) => s + (data[c] || []).filter(i => !i.direct).length, 0);
         if (total === 0) return '';
         const visited = getVisited(chapKey);
         const done = cats.reduce((s, c) => {
             const seen = visited[c] || [];
-            return s + (data[c] || []).filter(i => seen.includes(i.url)).length;
+            return s + (data[c] || []).filter(i => !i.direct && seen.includes(i.url)).length;
         }, 0);
         const pct = Math.round(done / total * 100);
         const label = pct === 100 ? (isChapValide(chapKey) ? '✓ Tout est réussi !' : 'Tout vu !') : done + ' / ' + total + ' vus';
@@ -5099,6 +5102,7 @@
 
     // Une activité vient d'être ouverte : on note la progression et on donne l'XP (une seule fois).
     function enregistrerOuverture(chapKey, id, url) {
+        if (enDirect(url)) return;
         const normUrl = normalizeUrl(url);
         const rewardedKey = chapKey + ':item:' + normUrl;
         const r = loadRewarded();
@@ -5191,7 +5195,7 @@
                 const bureauToggle = document.getElementById('modeBureauToggle');
                 // Enregistrer la session temporelle avant de quitter la page
                 saveTimeSession({ url: item.url, startTs: Date.now() });
-                if (bureauToggle && bureauToggle.checked) {
+                if (bureauToggle && bureauToggle.checked && !item.direct) {
                     const typeParam = (id === 'lecon') ? 'lecon' : 'exo';
                     const params = new URLSearchParams({ type: typeParam, chap: chapKey, file: item.url });
                     partirVers('bureau.html?' + params.toString());

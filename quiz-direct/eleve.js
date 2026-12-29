@@ -1,10 +1,11 @@
-/* Quiz en direct, côté élève. Un code, un avatar, des réponses en chiffres. Aucun nom, aucun texte libre.
-   Le téléphone garde seulement le code, l'avatar, sa clé et ses réponses de la partie en cours : après un verrouillage
+/* Quiz en direct, côté élève. Un avatar, des réponses en chiffres. Aucun nom, aucun texte libre.
+   Le téléphone garde seulement l'avatar, sa clé et ses réponses de la partie en cours : après un verrouillage
    ou un rechargement, il retrouve sa place. Tout est effacé à la fin. */
 (function () {
   'use strict';
   var C = window.QuizCommun, J = window.QuizJuger, L = window.QuizLiaison, $ = C.$, ico = C.ico, NOM = C.NOMS, V = $('#vue'), R = $('#rideau');
-  var DEMO = /[?&]demo=1\b/.test(location.search), CLE = DEMO ? 'mel-quiz-demo' : 'mel-quiz-eleve', RANGE = DEMO ? sessionStorage : localStorage;
+  var DEMO = /[?&]demo=1\b/.test(location.search), CLE = DEMO ? 'mel-quiz-demo' : 'mel-quiz-eleve', RANGE = DEMO ? sessionStorage : localStorage,
+    CODE = DEMO ? location.hash.slice(1) : L.SALLE;
   var P = null, E = null, salle = null, vue = '', saisie = null, duo = false, tour = null;
   C.Sons.muet(true); // trente téléphones qui sonnent, non : le son est au tableau
 
@@ -15,32 +16,38 @@
   function pose(nom, html) { if (saisie) { saisie.fermer(); saisie = null; } vue = nom; V.className = 'v-' + nom.split(':')[0]; V.onclick = null; V.innerHTML = html; window.scrollTo(0, 0); }
   var tete = function (j, droite) { return '<header class="tete">' + (Array.isArray(j) ? j : [j]).map(function (x) { return '<span class="moi">' + C.avatar(x.a) + '<b>' + NOM[x.a - 1] + '</b></span>'; }).join('') + '<span class="tete-d">' + (droite || '') + '</span></header>'; };
 
-  /* ── 1. Le code ── */
-  function vueCode(message) {
-    var c = ''; pose('code', '<div class="enseigne"><h1>Le quiz</h1></div><p class="consigne">' + (message || 'Tape le code affiché au tableau.') + '</p><div class="code-c" aria-live="polite">' + '<span></span>'.repeat(6) + '</div><div class="pave trois">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" class="pan clair t" data-t="' + n + '">' + n + '</button>'; }).join('') + '<span></span><button type="button" class="pan clair t" data-t="0">0</button><button type="button" class="pan clair t" data-t="ret" aria-label="effacer">' + ico('backspace') + '</button></div>');
-    var montre = function () { C.$$('.code-c span', V).forEach(function (s, i) { s.textContent = c[i] || ''; s.classList.toggle('ici', i === c.length); }); };
-    var t = function (x) { if (c.length === 6) return; c = x === 'ret' ? c.slice(0, -1) : c + x; montre(); if (c.length === 6) setTimeout(function () { entrer(c); }, 180); };
-    V.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) t(b.dataset.t); };
-    vueCode.touche = function (e) { if (vue !== 'code') return; if (/^\d$/.test(e.key)) t(e.key); else if (e.key === 'Backspace') t('ret'); }; montre();
+  /* ── 1. L'entrée : toute seule, dès que la partie est ouverte ── */
+  // L'élève vient du chapitre « Le Starter » de sa classe : « Retour » l'y ramène.
+  function chapitre() { var c = null; try { c = sessionStorage.getItem('mathenlarge_chap_courant'); } catch (e) {} return 'index.html' + (c ? '?chapitre=' + encodeURIComponent(c) : ''); }
+  function vueAttente(titre, texte) {
+    pose('attente', '<a class="retour" href="' + chapitre() + '">' + ico('arrow-left') + 'Retour</a><div class="enseigne"><h1>Le quiz</h1></div><h2>' + titre + '</h2><p class="consigne">' + texte + '</p>');
   }
-  document.addEventListener('keydown', function (e) { if (vueCode.touche) vueCode.touche(e); });
+  var RESTE = 'Garde cette page ouverte&nbsp;: tu entreras tout seul.';
 
-  async function entrer(c) {
-    pose('attente', '<div class="enseigne"><h1>Le quiz</h1></div><p class="consigne">On ouvre la porte…</p>');
-    try { if (salle) salle.quitter(); salle = await L.rejoindre(c, DEMO); } catch (e) { return vueCode('Pas de connexion. Vérifie le réseau, puis tape le code.'); }
-    if (!P || P.code !== c) P = { code: c, j: [], rep: {}, quand: Date.now() };
-    E = null; var premier = true;
+  async function entrer() {
+    clearTimeout(entrer.t); var encore = function () { clearTimeout(entrer.t); entrer.t = setTimeout(entrer, 10000); };
+    if (!vue) vueAttente('On ouvre la porte…', '');
+    try { if (salle) salle.quitter(); salle = await L.rejoindre(CODE, DEMO); } catch (e) { vueAttente('Pas de connexion', 'Vérifie le réseau. La page réessaie toute seule.'); return encore(); }
+    var premier = true;
     salle.suivre(function (d) {
-      if (!d) { if (!P) return; var avant = !premier; if (premier && !P.j.length) { oublier(); return vueCode('Ce code n’existe pas. Regarde bien le tableau.'); } if (avant || P.j.length) { if (vue !== 'fin') { oublier(); vueCode('La partie est finie. Pour une autre partie, tape son code.'); } else { oublier(); var g = $('.consigne', V); if (g) g.textContent = 'À bientôt !'; } } return; }
-      premier = false; E = d; rendre();
-    }, function () { oublier(); vueCode('Cette partie est finie. Tape le code affiché au tableau.'); });
+      var id = d && L.partie(d), dedans = P && P.j.length && P.partie === id;
+      if (!d || (d.e === 'fin' && !dedans)) { // pas de partie, ou une partie déjà finie
+        var jouait = P && P.j.length; oublier(); duo = false; ouvrirRideau(); if ($('#boite').open) $('#boite').close();
+        if (vue === 'fin') $('.consigne', V).textContent = 'À bientôt !'; else if (jouait) vueAttente('La partie est finie', 'Pour la prochaine, garde cette page ouverte.'); else vueAttente('Le quiz n’est pas encore ouvert', RESTE); return;
+      }
+      if (!P || P.partie !== id) { P = { partie: id, j: [], rep: {}, quand: Date.now() }; duo = false; vue = ''; if ($('#boite').open) $('#boite').close(); ouvrirRideau(); }
+      E = d;
+      if (premier) { premier = false; // une réponse partie juste avant un rechargement : on la renvoie (deux envois ne comptent qu'une fois)
+        Object.keys(P.rep).forEach(function (n) { P.j.forEach(function (j) { var x = P.rep[n][L.tag(j.s)]; if (x && !x.ok) expedier(j, Number(n), x.r); }); }); }
+      rendre();
+    }, function () { oublier(); duo = false; if (vue !== 'fin') vueAttente('Le quiz n’est pas encore ouvert', RESTE); encore(); }); // une partie oubliée n'est plus lisible : on attend la suivante
   }
 
   /* ── 2. L'avatar ── */
   function pris(a) { return E.pris.indexOf(a) >= 0; }
   function vueAvatars() {
     var second = duo && P.j.length === 1;
-    pose('avatars', (second ? '<p class="consigne">' + C.avatar(P.j[0].a, 'mini') + ' est prêt. Au tour de ton voisin.</p>' : '<h1 class="petit">Choisis ton avatar</h1><div class="mode" role="group" aria-label="Combien d’élèves sur ce téléphone ?"><button type="button" data-m="0" aria-pressed="' + !duo + '">' + ico('user') + 'Seul</button><button type="button" data-m="1" aria-pressed="' + duo + '">' + ico('users') + 'À deux sur ce téléphone</button></div>') + '<div class="galerie">' + NOM.map(function (_, i) { return i + 1; }).sort(function (a, b) { return pris(a) - pris(b) || a - b; }).map(function (a) { return '<button type="button" data-a="' + a + '" aria-label="' + NOM[a - 1] + '">' + C.vignette(a) + '<span>' + NOM[a - 1] + '</span></button>'; }).join('') + '</div>' + (second ? '<button type="button" class="lien" data-m="0">Finalement, je joue seul</button>' : ''));
+    pose('avatars', (second ? '<p class="consigne">' + C.avatar(P.j[0].a, 'mini') + ' est prêt. Au tour de ton voisin.</p>' : '<h1 class="petit">Choisis ton avatar</h1>' + (E.e === 'salon' && E.q ? '<p class="consigne">' + C.esc(JSON.parse(E.q).titre) + '</p>' : '') + '<div class="mode" role="group" aria-label="Combien d’élèves sur ce téléphone ?"><button type="button" data-m="0" aria-pressed="' + !duo + '">' + ico('user') + 'Seul</button><button type="button" data-m="1" aria-pressed="' + duo + '">' + ico('users') + 'À deux sur ce téléphone</button></div>') + '<div class="galerie">' + NOM.map(function (_, i) { return i + 1; }).sort(function (a, b) { return pris(a) - pris(b) || a - b; }).map(function (a) { return '<button type="button" data-a="' + a + '" aria-label="' + NOM[a - 1] + '">' + C.vignette(a) + '<span>' + NOM[a - 1] + '</span></button>'; }).join('') + '</div>' + (second ? '<button type="button" class="lien" data-m="0">Finalement, je joue seul</button>' : ''));
     majAvatars();
     V.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -129,18 +136,12 @@
   }
   function vueFin() {
     ouvrirRideau(); if ($('#boite').open) $('#boite').close(); var j = P ? P.j : [], res = E ? E.res : {}, q = {}; try { q = JSON.parse(E.q); } catch (e) {}
-    pose('fin', '<div class="scene-t">' + j.map(function (x) { var r = res[L.tag(x.s)] || [0, 0, 0, 0]; return '<figure>' + C.avatar(x.a) + '<figcaption>' + r[3] + (r[3] > 1 ? ' justes' : ' juste') + (q.nb ? ' sur ' + q.nb : '') + '</figcaption></figure>'; }).join('') + '</div><h1>C’est fini !</h1><p class="consigne">Garde ton téléphone encore un instant.</p>' + '<button type="button" class="pan sombre" id="autre">Rejoindre une autre partie</button>');
-    $('#autre').onclick = function () { if (salle) { salle.quitter(); salle = null; } oublier(); location.hash = ''; vueCode(); };
+    pose('fin', '<div class="scene-t">' + j.map(function (x) { var r = res[L.tag(x.s)] || [0, 0, 0, 0]; return '<figure>' + C.avatar(x.a) + '<figcaption>' + r[3] + (r[3] > 1 ? ' justes' : ' juste') + (q.nb ? ' sur ' + q.nb : '') + '</figcaption></figure>'; }).join('') + '</div><h1>C’est fini !</h1><p class="consigne">Garde ton téléphone encore un instant.</p>');
   }
 
   /* ── Le téléphone qui s'éteint, le réseau qui coupe ── */
   var veille = null; function eveille() { if (navigator.wakeLock && document.visibilityState === 'visible' && !DEMO) navigator.wakeLock.request('screen').then(function (v) { veille = v; }, function () {}); }
   document.addEventListener('visibilitychange', eveille); document.addEventListener('click', function () { if (!veille || veille.released) eveille(); });
   var reseau = function () { document.body.classList.toggle('coupe', !navigator.onLine); }; window.addEventListener('online', reseau); window.addEventListener('offline', reseau); reseau();
-  window.addEventListener('hashchange', function () { var c = codeDe(); if (c && (!P || P.code !== c)) entrer(c); });
-  var codeDe = function () { var m = /^#(\d{6})$/.exec(location.hash); return m && m[1]; };
-  P = lire(); var c = codeDe(); if (c && P && P.code !== c) P = null;
-  if (c || P) entrer(c || P.code).then(function () { // une réponse partie juste avant un rechargement : on la renvoie (deux envois ne comptent qu'une fois)
-    if (P && salle) Object.keys(P.rep).forEach(function (n) { P.j.forEach(function (j) { var x = P.rep[n][L.tag(j.s)]; if (x && !x.ok) expedier(j, Number(n), x.r); }); });
-  }); else vueCode();
+  P = lire(); entrer();
 })();
