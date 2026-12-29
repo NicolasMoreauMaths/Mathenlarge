@@ -199,7 +199,7 @@ A.decoupe = decoupe;
 A.analyser = function (texte, disc) {
   const faits = [], pose = (code, extrait, val) => { if (code === '_') return; const f = faits.find(x => x.code === code); if (f) { if (!f.extraits.includes(extrait)) f.extraits.push(extrait); if (val != null) f.vals.push(val); } else faits.push({ code, extraits: [extrait], vals: val != null ? [val] : [] }); };
   let rienCompris = 0, total = 0;
-  if (disc && disc.pole === 'vie') { const n = norme(texte), m = /(\d+)\s*(demi|1\/2|absence|h\b|heure)/.exec(n), r = /(\d+)\s*retard/.exec(n) || /retards?\s*:?\s*(\d+)/.exec(n), a = m || /absences?\s*:?\s*(\d+)/.exec(n); if (a || r) { if (a && +a[1] >= 6) pose('ab_absences', texte.trim()); if (r && +r[1] >= 4) pose('ab_retards', texte.trim()); return { faits, vide: false }; } }
+  if (disc && disc.pole === 'vie') { const n = norme(texte), m = /(\d+)\s*(demi|1\/2|absence|h\b|heure)/.exec(n), r = /(\d+)\s*retard/.exec(n) || /retards?\s*:?\s*(\d+)/.exec(n), a = m || /absences?\s*:?\s*(\d+)/.exec(n); if (a || r) { const nj = /(\d+)\s*(?:sont |demi-journees? )?(?:non justifie|injustifie)/.exec(n), compte = { a: a ? +a[1] : 0, r: r ? +r[1] : 0, nj: nj ? +nj[1] : null, demi: /demi|1\/2/.test(n), tout: !nj && /justifie/.test(n) && !/non justif|injustif/.test(n) }; if (a && +a[1] >= 6) pose('ab_absences', texte.trim()); if (r && +r[1] >= 4) pose('ab_retards', texte.trim()); return { faits, vide: false, compte }; } }
   for (const cl of decoupe(texte)) {
     let s = ' ' + norme(cl.brut).replace(/["«»()*]/g, ' ').replace(/\s+/g, ' ').trim() + ' '; ABREV.forEach(([a, b]) => { s = s.replace(a, b); }); s = s.replace(/ ,/g, ',').replace(/,(?=\S)/g, ', '); total++;
     const avant = faits.length + faits.reduce((n, f) => n + f.extraits.length, 0); let pris = false;
@@ -242,11 +242,17 @@ A.accord = function (textes) {
   return f > m ? 'f' : m > f ? 'm' : 'n';
 };
 
+/* ── Les couleurs de positionnement ── du plus faible au plus fort : rouge, jaune, vert, bleu */
+A.COULEURS = { r: 'Rouge', j: 'Jaune', v: 'Vert', b: 'Bleu' };
+A.niveauCouleur = c => ({ r: 7.5, j: 10.5, v: 13.5, b: 16.5 })[c] ?? null;
+
 /* ── Tout le bulletin ── lignes : [{ nom, d (discipline ou null), moyenne (nombre ou null), texte }] */
 A.bilan = function (lignes) {
   const L = lignes.map((l, i) => ({ ...l, i, d: l.d || A.trouverDiscipline(l.nom || '') || { nom: l.nom, en: l.nom ? 'en ' + l.nom.charAt(0).toLowerCase() + l.nom.slice(1) : '', pole: '?' }, ...A.analyser(l.texte || '', l.d || A.trouverDiscipline(l.nom || '')) }));
   const cours = L.filter(l => l.d.pole !== 'vie');
-  cours.forEach(l => { const r = l.faits.find(f => f.code === 'res'), t = r ? r.val : l.faits.some(f => f.code === 'dif') ? 9 : null, m = l.moyenne; l.score = m != null && t != null ? .75 * m + .25 * t : m != null ? m : t; });
+  cours.forEach(l => { const r = l.faits.find(f => f.code === 'res'), t = r ? r.val : l.faits.some(f => f.code === 'dif') ? 9 : null, m = l.moyenne; l.score = m != null && t != null ? .75 * m + .25 * t : m != null ? m : t;
+    /* La couleur remplace la moyenne absente et nuance la moyenne présente. Si elle contredit nettement le professeur, son texte prime. */
+    const c = A.niveauCouleur(l.couleur), s = l.score; if (c == null) return; if (s == null) l.score = c; else if (Math.abs(c - s) >= 4.5) l.contredit = true; else l.score = m == null ? (s + c) / 2 : s + Math.max(-.5, Math.min(.5, (c - s) * .2)); });
   const S = cours.filter(l => l.score != null), moy = S.length ? S.reduce((a, l) => a + l.score, 0) / S.length : null;
   const ou = {}; L.forEach(l => l.faits.forEach(f => { (ou[f.code] = ou[f.code] || []).push({ l, extraits: f.extraits, val: f.val }); }));
   return { L, cours, S, moy, ou, n: cours.filter(l => (l.texte || '').trim()).length, accord: A.accord(lignes.map(l => l.texte)) };

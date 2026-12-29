@@ -116,7 +116,7 @@ function reparer(m) {
   if (doute && m.c < 75) { const n = A.norme(t).replace(/[^a-z']/g, ''); if (n.length >= 4) { const p = COURANTS.find(c => A.norme(c) !== n && c.length >= 4 && A.dist(A.norme(c), n, 1) <= 1); if (p) { const fin = /[.,;:!?]+$/.exec(t); t = (/^[A-ZÉ]/.test(t) ? p[0].toUpperCase() + p.slice(1) : p) + (fin ? fin[0] : ''); } } }
   return { t, doute };
 }
-const joindre = M => { let t = ''; const D = []; M.forEach(m => { const r = reparer(m); if (!r.t) return; if (t && !/^[,.]/.test(r.t)) t += ' '; if (/-$/.test(t.trim()) && /[a-zà-ÿ]-\s*$/.test(t) && m.debut) t = t.trim(); const a = t.length; t += r.t; if (r.doute) D.push(r.t.replace(/^[^\wà-ÿÀ-Ÿ]+|[^\wà-ÿÀ-Ÿ]+$/g, '') || r.t); void a; }); return { t: t.replace(/\s+([,.])/g, '$1').replace(/([a-zà-ÿ])\s*'\s*(?=[a-zà-ÿ])/gi, "$1'").replace(/\s+/g, ' ').trim(), doutes: [...new Set(D)] }; };
+const joindre = M => { let t = ''; const D = []; M.forEach(m => { const r = reparer(m); if (!r.t) return; if (t && !/^[,.]/.test(r.t)) t += ' '; if (/-$/.test(t.trim()) && /[a-zà-ÿ]-\s*$/.test(t) && m.debut) t = t.trim(); const a = t.length; t += r.t; if (r.doute) D.push(r.t.replace(/^[^\wà-ÿÀ-Ÿ]+|[^\wà-ÿÀ-Ÿ]+$/g, '') || r.t); void a; }); return { t: t.replace(/\s+([,.])/g, '$1').replace(/([a-zà-ÿ],?) Un (?=[a-zà-ÿ])/g, '$1 un ').replace(/([a-zà-ÿ])\s*'\s*(?=[a-zà-ÿ])/gi, "$1'").replace(/\s+/g, ' ').trim(), doutes: [...new Set(D)] }; };
 const PROF = /^(m\.?|mme\.?|mlle|mr\.?|mm\.?|melle|madame|monsieur)$/i;
 A.nombre = t => { const s = String(t || '').replace(/\s/g, '').replace(/[oO]/g, '0').replace(/[lI|]/g, '1'); let m = /(\d{1,2})[.,](\d{1,2})/.exec(s); if (m) { const v = +(m[1] + '.' + m[2]); return v <= 20 ? { v } : { v: null }; } m = /^\D*(\d{1,4})\D*$/.exec(s); if (!m) return { v: null }; const k = m[1]; if (+k <= 20) return { v: +k, doute: false }; if (k.length === 3) return { v: +(k.slice(0, 2)) <= 20 ? +(k.slice(0, 2) + '.' + k[2]) : +(k[0] + '.' + k.slice(1)), doute: true }; if (k.length === 4 && +k.slice(0, 2) <= 20) return { v: +(k.slice(0, 2) + '.' + k.slice(2)), doute: true }; if (k.length === 2) return { v: +(k[0] + '.' + k[1]), doute: true }; return { v: null }; };
 const T_APP = /appreciat|acquisition|progres|difficult|conseil|observation|commentaire|avis/, T_PROG = /element|programme|travailles|competence|connaissance|contenu|notions/, T_ELE = /eleve|moy|note|resultat/, T_CLA = /classe|groupe|gr\b|min|max|coef|\bcl\b|mini|maxi|inf|sup/, T_DIS = /matiere|discipline|enseignement/;
@@ -124,9 +124,9 @@ const T_APP = /appreciat|acquisition|progres|difficult|conseil|observation|comme
 /* ═══ Lire une capture ═══ → { lignes: [{ nom, d, moyenne, autres, texte, doutes, zone }], image, texteBrut } */
 A.lireImage = async function (source, avance) {
   const dire = (p, t) => avance && avance(p, t); dire(.02, 'Je cherche le tableau');
-  const I = analyserImage(source), a = await parColonnes(I, I.photo ? (p, t) => dire(p * .7, t) : dire); if (!I.photo) return a;
+  const I = analyserImage(source); I.past = A.chercherPastilles(I); const a = await parColonnes(I, I.photo ? (p, t) => dire(p * .7, t) : dire); if (!I.photo) return a;
   /* Une photo prise de biais n'a pas de colonnes droites : on lit aussi rangée par rangée, et on garde le plus complet. */
-  const b = await parRangees(I, p => dire(.7 + .3 * p, 'Je vérifie la photo')), points = r => r.lignes.filter(l => l.d && l.texte).length * 2 + r.lignes.filter(l => l.moyenne != null).length; return b && points(b) > points(a) + 1 ? b : a;
+  const b = await parRangees(I, p => dire(.7 + .3 * p, 'Je vérifie la photo')), points = r => r.lignes.filter(l => l.d && l.texte).length * 2 + r.lignes.filter(l => l.moyenne != null).length + r.lignes.filter(l => l.couleur).length; return b && points(b) > points(a) + 1 ? b : a;
 };
 async function parRangees(I, dire) {
   const z = extrait({ encre: I.libre, W: I.W }, 0, I.W, 0, I.H, Math.max(1, Math.min(3, 38 / I.hl))), [t] = await lireLot([{ c: z.c, psm: 11 }], dire), S = lignesDe(motsDe(t, z)).map(l => ({ y: l.y, x: (l.m[0].x0 + l.m[l.m.length - 1].x1) / 2, a: l.m[0].x0, b: l.m[l.m.length - 1].x1, m: l.m, t: l.t.replace(/^\W+/, '').replace(/^[\dA-Za-z] (?=\S{3})/, '') }));
@@ -140,7 +140,7 @@ async function parRangees(I, dire) {
     L.sort((a, b) => a.x - b.x).forEach(s => { if (s.m.every(m => /^[\d.,]+$/.test(m.t))) s.m.forEach(m => N.push({ v: A.nombre(m.t), x: (m.x0 + m.x1) / 2 })); else if (s.a > o.a + I.hl * 4 && !PROF.test(s.m[0].t)) X.push(s); });
     X.sort((a, b) => a.y - b.y); const M = X.flatMap(s => { let k = 0; while (k < s.m.length - 1 && /^[\d.,|]+$/.test(s.m[k].t)) k++; return s.m.slice(k); }), J = joindre(M), n = N.length === tete.length ? N[quel] : tete.length ? N.slice().sort((a, b) => Math.abs(a.x - tete[quel].x0) - Math.abs(b.x - tete[quel].x0))[0] : N[0];
     out.push({ nom: o.d ? o.d.nom : o.t, d: o.d, nomDoute: !o.d, moyenne: n ? n.v.v : null, moyDoute: !n || !!n.v.doute || n.v.v == null, autres: [], texte: J.t, doutes: J.doutes, zone: { x0: 0, x1: I.W, y0, y1 } });
-  }); return { lignes: out.filter(l => l.texte || l.moyenne != null), image: I.c, tableau: true };
+  }); A.poserPastilles(I.past, out, null); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true };
 }
 async function parColonnes(I, dire) {
   await new Promise(r => setTimeout(r)); dire(.06, 'Je prépare le lecteur');
@@ -151,7 +151,7 @@ async function parColonnes(I, dire) {
   /* rangées */
   let bornes = I.lignes; const nomsDe = c => lignesDe(c.M).map(l => ({ y: l.y, d: A.trouverDiscipline(l.t) })).filter(l => l.d);
   C.forEach(c => { c.disc = nomsDe(c); c.nd = new Set(c.disc.map(d => d.d.nom)).size; }); const cd = [...C].sort((a, b) => b.nd - a.nd || a.i - b.i)[0];
-  if (!cd || cd.nd < 2 || C.length < 2) return entier(I, f, dire);
+  if (!cd || cd.nd < 2 || C.length < 2 && !I.past.length) return entier(I, f, dire);
   if (!bornes.length || bornes.length < cd.nd * .7) bornes = sansTraits(C, cd, I);
   const R = []; for (let i = 0; i + 1 < bornes.length; i++) R.push({ a: bornes[i], b: bornes[i + 1], cel: C.map(c => c.M.filter(m => m.ly >= bornes[i] && m.ly < bornes[i + 1])) });
   /* rôle des colonnes, d'après l'en-tête puis le contenu */
@@ -159,23 +159,24 @@ async function parColonnes(I, dire) {
   const corps = R.filter((r, i) => i !== tete && (tete < 0 || i > tete));
   C.forEach((c, j) => { c.titre = titre(j); c.long = corps.reduce((n, r) => n + r.cel[j].length, 0) / Math.max(1, corps.length); c.faits = j === k ? 0 : corps.reduce((n, r) => { const t = r.cel[j].map(m => m.t).join(' '); return n + (t.length > 6 ? A.analyser(t).faits.length : 0); }, 0); });
   const texte = C.map((c, j) => j).filter(j => j !== k && C[j].num < .5 && C[j].long > .8).sort((a, b) => note(b) - note(a)); function note(j) { const c = C[j]; return (T_APP.test(c.titre) && !/^\W*element/.test(c.titre) ? 60 : 0) - (T_PROG.test(c.titre) && !T_APP.test(c.titre) ? 60 : 0) + c.faits * 2 + c.long * .3; }
-  const ka = texte[0]; if (ka == null) return entier(I, f, dire);
+  const ka = texte[0]; if (ka == null && !I.past.length) return entier(I, f, dire);
   const nums = C.map((c, j) => j).filter(j => j !== k && j !== ka && (C[j].num >= .4 || T_ELE.test(C[j].titre) || T_CLA.test(C[j].titre)) && C[j].long < 3.5 && !/coef|min|max/.test(C[j].titre));
   /* les moyennes, relues une par une avec les chiffres seulement */
   const cases = []; corps.forEach((r, ri) => nums.forEach(j => { if (!r.cel[j].length && !encreDans(I, C[j].x, r)) return; cases.push({ ri, j, z: extrait(I, C[j].x[0], C[j].x[1], Math.max(0, Math.round(r.a) + 1), Math.min(I.H, Math.round(r.b) - 1), f, 20) }); }));
   const L2 = cases.length ? await lireLot(cases.map(c => ({ c: c.z.c, psm: 7, blanc: '0123456789,.AbsDipNnotéEe' })), p => dire(.8 + .19 * p)) : [];
   const val = corps.map(() => ({})); cases.forEach((c, i) => { const a = A.nombre(L2[i].text), b = A.nombre(corps[c.ri].cel[c.j].map(m => m.t).join('')), lu = a.v != null ? a : b; val[c.ri][c.j] = { v: lu.v, doute: lu.v != null && (lu.doute || (a.v != null && b.v != null && a.v !== b.v) || L2[i].confidence < 55) }; });
-  let ordre = nums.filter(j => corps.filter((r, ri) => val[ri][j] && val[ri][j].v != null).length >= Math.max(1, corps.length * .25)); const el = ordre.find(j => /eleve/.test(C[j].titre)) ?? ordre.find(j => T_ELE.test(C[j].titre) && !T_CLA.test(C[j].titre)) ?? ordre.find(j => !T_CLA.test(C[j].titre)) ?? ordre[0]; ordre = [el, ...ordre.filter(j => j !== el)].filter(j => j != null);
+  let ordre = nums.filter(j => corps.filter((r, ri) => val[ri][j] && val[ri][j].v != null).length >= Math.max(1, corps.length * .25)); const el = ordre.find(j => /eleve/.test(C[j].titre)) ?? ordre.find(j => T_ELE.test(C[j].titre) && !T_CLA.test(C[j].titre)) ?? ordre.find(j => !T_CLA.test(C[j].titre)) ?? -1; ordre = [el, ...ordre.filter(j => j !== el)].filter(j => j != null);      // seulement la moyenne de la classe : l'élève n'en a pas
   const out = [];
   corps.forEach((r, ri) => {
     const LD = lignesDe(r.cel[k]), noms = []; for (const l of LD) { if (noms.length && PROF.test(l.m[0].t) || PROF.test(l.m[0].t)) break; if (noms.length && !/[-&]$/.test(noms[noms.length - 1]) && A.trouverDiscipline(noms.join(' ')) && !A.trouverDiscipline(l.t)) break; noms.push(l.t); }
-    const brut = noms.join(' ').replace(/- /g, '-').replace(/[|_]/g, '').trim(), d = A.trouverDiscipline(brut), M = r.cel[ka]; marquer(M); const J = joindre(M), moy = val[ri][ordre[0]] || {};
+    const brut = noms.join(' ').replace(/- /g, '-').replace(/[|_]/g, '').trim(), d = A.trouverDiscipline(brut), M = r.cel[ka] || []; marquer(M); const J = joindre(M), moy = val[ri][ordre[0]] || {};
     if (!brut && !J.t) return; const zone = { x0: 0, x1: I.W, y0: r.a, y1: r.b };
     if (!d && !noms.length && out.length && J.t && moy.v == null) { const p = out[out.length - 1]; p.texte = (p.texte + ' ' + J.t).trim(); p.doutes.push(...J.doutes); p.zone.y1 = r.b; return; }
     if (!d && !J.t && moy.v == null) return; if (/moyenne|total|ensemble des/.test(A.norme(brut)) && !d) return;
     out.push({ nom: d ? d.nom : brut, d, nomDoute: !d, moyenne: moy.v == null ? null : moy.v, moyDoute: !!moy.doute, autres: ordre.slice(1).map(j => val[ri][j] ? val[ri][j].v : null), texte: J.t, doutes: J.doutes, zone });
   });
-  dire(1, ''); return { lignes: out.filter(l => l.texte || l.moyenne != null), image: I.c, tableau: true };
+  A.poserPastilles(I.past, out, I.cols.map(([a, b]) => { const c = C.find(c => c.x[0] === a); return [a, b, c ? c.titre : '']; }));
+  dire(1, ''); return { lignes: out.filter(l => l.texte || l.moyenne != null || l.couleur), image: I.c, tableau: true };
 };
 const encreDans = (I, x, r) => { let n = 0; for (let y = Math.round(r.a) + 2; y < r.b - 2; y++) for (let X = x[0] + 2; X < x[1] - 2; X++) if (I.encre[y * I.W + X] > 150 && ++n > 12) return true; return false; };
 const marquer = M => { let y = null; M.forEach(m => { m.debut = y !== null && m.ln !== y; y = m.ln; }); };
@@ -212,7 +213,7 @@ A.htmlEnTexte = h => { const d = new DOMParser().parseFromString(h, 'text/html')
 
 /* ═══ Plusieurs captures à la suite : une discipline lue deux fois ne compte qu'une fois ═══ */
 A.fusionner = function (avant, neuf) {
-  const R = [...avant]; neuf.forEach(l => { const i = l.d ? R.findIndex(x => x.d === l.d) : -1; if (i < 0) { R.push(l); return; } const x = R[i], a = A.norme(x.texte), b = A.norme(l.texte), meme = !a || !b || a.includes(b.slice(0, 18)) || b.includes(a.slice(0, 18)) || A.dist(a.slice(0, 40), b.slice(0, 40), 40) < 14; if (meme) { if (b.length > a.length) R[i] = { ...l, moyenne: l.moyenne ?? x.moyenne }; else if (x.moyenne == null) x.moyenne = l.moyenne; } else R.push(l); }); return R;
+  const R = [...avant]; neuf.forEach(l => { const i = l.d ? R.findIndex(x => x.d === l.d) : -1; if (i < 0) { R.push(l); return; } const x = R[i], a = A.norme(x.texte), b = A.norme(l.texte), meme = !a || !b || a.includes(b.slice(0, 18)) || b.includes(a.slice(0, 18)) || A.dist(a.slice(0, 40), b.slice(0, 40), 40) < 14; if (meme) { if (b.length > a.length) R[i] = { ...l, moyenne: l.moyenne ?? x.moyenne, couleur: l.couleur || x.couleur, coulDoute: l.couleur ? l.coulDoute : x.coulDoute }; else { if (x.moyenne == null) x.moyenne = l.moyenne; if (!x.couleur && l.couleur) { x.couleur = l.couleur; x.coulDoute = l.coulDoute; } } } else R.push(l); }); return R;
 };
 A.oublierLecteur = async () => { if (moteur) { const w = await moteur.catch(() => []); moteur = null; await Promise.all(w.map(x => x.terminate())); } };
 })();

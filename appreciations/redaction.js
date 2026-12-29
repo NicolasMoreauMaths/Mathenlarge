@@ -132,6 +132,52 @@ Si les résultats sont (bons/satisfaisants) {F}, ils restent fragiles {W}.
 Les points forts se situent {F}, les fragilités plutôt {W}.
 Les réussites {F} (sont encourageantes/sont un point d’appui) : il faut maintenant consolider les acquis {W}.
 [Il|Elle] réussit bien {F}, mais rencontre (des difficultés/plus de difficultés) {W}.`,
+ds_BJ: `
+Les résultats sont (très satisfaisants/très bons) {F}, mais encore (améliorables/à consolider) {W}.
+[Il|Elle] (a/obtient) des résultats très satisfaisants {F}, mais encore améliorables {Wou}.
+De (très belles/belles) réussites {F} ; les acquis restent à consolider {W}.
+Les acquis sont (très solides/solides) {F}, mais encore (à consolider/à renforcer) {W}.
+Si les résultats sont très (satisfaisants/bons) {F}, ils peuvent encore progresser {W}.
+Les réussites sont nettes {F} ; {W}, une marge de progression existe.
+@e Les très bons résultats {F} montrent qu’il est possible de progresser aussi {W}.
+@f Les résultats sont très satisfaisants {F}, mais doivent progresser {W}.`,
+ds_BR: `
+Les résultats sont (très satisfaisants/très bons) {F}, mais fragiles {W}.
+De (très belles/belles) réussites {F}, mais (des difficultés/de vraies difficultés) {W}.
+[Il|Elle] (a/obtient) des résultats très satisfaisants {F}, mais rencontre des difficultés {W}.
+Les acquis sont très solides {F}, tandis que {W}, ils (restent/sont encore) fragiles.
+Si les résultats sont très satisfaisants {F}, des difficultés (demeurent/persistent) {W}.
+@f Les résultats sont très satisfaisants {F}, mais insuffisants {W}.`,
+ds_BJR: `
+Les résultats sont (très satisfaisants/très bons) {F}, encore (améliorables/à consolider) {W}, et fragiles {R}.
+De (très belles/belles) réussites {F} ; les acquis restent à consolider {W}, et des difficultés (demeurent/persistent) {R}.
+Très satisfaisants {F}, les résultats sont encore améliorables {W}, et plus fragiles {R}.
+[Il|Elle] réussit très bien {F}, peut encore progresser {W}, mais rencontre des difficultés {R}.`,
+ds_VJ: `
+Les résultats sont (satisfaisants/bons) {F}, mais encore (améliorables/à consolider) {W}.
+[Il|Elle] (a/obtient) des résultats satisfaisants {F}, mais encore améliorables {Wou}.
+Les acquis sont solides {F}, mais encore (à consolider/à renforcer) {W}.
+Si les résultats sont (bons/satisfaisants) {F}, ils peuvent encore progresser {W}.`,
+ds_VJR: `
+Les résultats sont (satisfaisants/bons) {F}, encore (améliorables/à consolider) {W}, et fragiles {R}.
+Les acquis sont solides {F}, à consolider {W}, et des difficultés (demeurent/persistent) {R}.
+[Il|Elle] réussit {F}, peut encore progresser {W}, mais rencontre des difficultés {R}.`,
+ds_J: `
+Les résultats sont encore (améliorables/à consolider) {W}.
+Les acquis restent à (consolider/renforcer) {W}.
+{W}, une marge de progression existe.
+Les résultats peuvent encore progresser {W}.
+[Il|Elle] peut encore progresser {W}.`,
+ds_JR: `
+Les résultats sont encore améliorables {W}, et fragiles {R}.
+Les acquis sont à (consolider/renforcer) {W}, et des difficultés (demeurent/persistent) {R}.
+[Il|Elle] peut encore progresser {W}, et rencontre des difficultés {R}.`,
+ds_B: `
+Les résultats sont (très satisfaisants/très bons) {F}.
+De (belles/très belles) réussites sont à souligner {F}.
+Les réussites sont (particulièrement nettes/particulièrement visibles) {F}.
+À (noter/souligner), de très bons résultats {F}.
+[Il|Elle] réussit très bien {F}.`,
 ds_FWT: `
 Le travail et les résultats sont (satisfaisants/solides) {F}, mais (insuffisants/trop fragiles) {W}.
 Si le travail et les résultats sont (satisfaisants/solides) {F}, ils restent insuffisants {W}.
@@ -434,6 +480,11 @@ La priorité est de consolider les (bases/acquis) {W}.
 Un (travail régulier/entraînement régulier) {W} (permettrait de combler les écarts/est à prévoir/aiderait à progresser).
 Des efforts sont à (porter/concentrer) {W}.
 @e Avec un peu d’entraînement {W}, les écarts peuvent se réduire.`,
+  W3: `
+Un entraînement régulier (permettrait de/aiderait à) réduire les écarts.
+L’objectif {auP} : progresser dans les disciplines encore à consolider.
+Quelques efforts (ciblés/réguliers) permettraient de progresser partout.
+@f Des efforts réguliers sont attendus dans les disciplines encore à consolider.`,
   W2: `
 Un travail régulier dans les disciplines les plus fragiles (permettrait de réduire les écarts/aiderait à progresser).
 Les efforts sont à (porter en priorité sur/concentrer sur) les disciplines les plus fragiles.
@@ -511,8 +562,15 @@ Cet élan est à (garder/poursuivre) {auP}.
 Il faut (poursuivre/continuer) dans cette voie.
 Ces progrès (montrent que les efforts paient/donnent confiance pour la suite).`
 };
-/* Mentions, seulement si le professeur les demande (Réglages). */
-A.MENTIONS = { felicitations: 'Félicitations du conseil de classe', compliments: 'Compliments du conseil de classe', encouragements: 'Encouragements du conseil de classe', avertissement: 'Avertissement pour le travail', conduite: 'Avertissement pour le comportement' };
+/* Mention (une seule) et mises en garde (plusieurs) : proposées, jamais ajoutées toutes seules. */
+A.MENTIONS = { encouragements: 'Encouragements', compliments: 'Compliments', felicitations: 'Félicitations' };
+A.GARDES = { absences: ['Absences', 'les absences'], retards: ['Retards', 'les retards'], assiduite: ['Assiduité', 'l’assiduité'], comportement: ['Comportement', 'le comportement'], bavardages: ['Bavardages', 'les bavardages'], travail: ['Travail', 'le travail'] };
+A.finMention = (m, G) => [m ? A.MENTIONS[m] + ' du conseil de classe.' : '', (G || []).length ? 'Mise en garde pour ' + liste(Object.keys(A.GARDES).filter(k => G.includes(k)).map(k => A.GARDES[k][1])) + '.' : ''].filter(Boolean).join(' ');
+/* Une phrase est-elle de trop à côté d'une mise en garde ? Elle la contredit, ou elle la répète. */
+const DE = { absences: ['ab_absences'], retards: ['ab_retards'], assiduite: ['ab_absences', 'ab_retards'], comportement: ['co_agite'], bavardages: ['co_bavard'], travail: [] };
+A.deTrop = (p, G) => (G || []).some(g => { const s = p.vars.sous, q = p.quoi || [s]; if (p.conseil && DE[g].includes(p.conseil)) return true;
+  if (['travail', 'comportement', 'bavardages'].includes(g) && (p.conseil === 'continuer' || p.kind === 'fin_haut' || p.kind === 'fin_bon')) return true;
+  if (g === 'travail') return p.tr === 1 || p.kind === 'tr_pos' || p.kind === 'fin_effort'; if (/^at_P/.test(p.kind)) return g === 'comportement' ? q.includes('co_agreable') || q.includes('co_attentif') : g === 'bavardages' && p.kind !== 'at_PN' && q.includes('co_attentif'); return false; });
 
 /* ── Outils de langue ── */
 const VOY = /^[aeiouyhàâéèêëîïôöûùüœ]/i, HASPIRE = /^(haut|hausse|hors|huit|handicap|héros|hâte)/i;
@@ -547,19 +605,22 @@ A.planifier = function (lignes, o) {
   const B = A.bilan(lignes), { S, moy, ou, n } = B, per = o.per || 'trimestre', seuil = n <= 4 ? 1 : 2, P = [];
   const q = c => ou[c] || [], nb = c => q(c).length, fort = c => nb(c) >= seuil || q(c).some(x => x.l.d.pole === 'vie');
   const src = (...codes) => { const M = new Map(); codes.flat().forEach(c => q(c).forEach(x => { const m = M.get(x.l) || []; x.extraits.forEach(e => m.includes(e) || m.push(e)); M.set(x.l, m); })); return [...M].map(([l, e]) => ({ d: l.d.nom, e: e.join(' ; '), i: l.i })); };
-  const srcRes = L => L.map(l => { const r = l.faits.find(f => f.code === 'res' || f.code === 'dif'); return { d: l.d.nom, m: l.moyenne, e: r ? r.extraits.join(' ; ') : '', i: l.i }; });
+  const srcRes = L => L.map(l => { const r = l.faits.find(f => f.code === 'res' || f.code === 'dif'); return { d: l.d.nom, m: l.moyenne, c: l.couleur, e: r ? r.extraits.join(' ; ') : '', i: l.i }; });
   const Lde = (...codes) => { const s = new Set(); codes.flat().forEach(c => q(c).forEach(x => s.add(x.l))); return [...s]; };
   const lieu = L => { const k = L.filter(l => l.d.pole !== 'vie').length; if (!k) return ''; if (k >= 4 && k >= .6 * n) return '(dans la plupart des disciplines/dans une majorité de disciplines)'; if (k >= 3) { const g = groupe(L.filter(l => l.d.pole !== 'vie'), B.cours); return g.k <= 2 && g.l.length === k ? g.t : '(dans plusieurs disciplines/dans plusieurs cours)'; } return groupe(L.filter(l => l.d.pole !== 'vie'), B.cours).t; };
   const profs = L => { const k = L.length; return k >= 4 && k >= .6 * n ? '(la plupart des professeurs/les professeurs)' : k >= 3 ? '(plusieurs professeurs/plusieurs enseignants)' : k === 2 ? '(certains professeurs/certains enseignants)' : 'les professeurs'; };
   const suiteDe = { t1: ['au deuxième trimestre', 'le deuxième trimestre'], t2: ['au troisième trimestre', 'le troisième trimestre'], s1: ['au second semestre', 'le second semestre'] }[o.periode] || ['l’an prochain', 'l’année prochaine'];
   const V0 = { per, auP: suiteDe[0], leP: suiteDe[1], meil: /année/.test(suiteDe[1]) ? 'meilleure' : 'meilleur', LePM: maj(suiteDe[1]), pourP: 'pour ' + suiteDe[1], pron: { m: 'lui', f: 'elle', n: 'ses efforts' }[o.accord] || 'ses efforts' };
-  const phrase = (kind, prio, vars, sources, x = {}) => P.push({ kind, prio, vars: { ...V0, ...vars }, sources, ...x });
+  const phrase = (kind, prio, vars, sources, x = {}) => P.push({ kind, prio, vars: { ...V0, ...vars }, sources, ...x }), G = o.gardes || [];
 
   /* Le niveau */
   const scores = S.map(l => l.score), et = S.length ? Math.sqrt(scores.reduce((a, s) => a + (s - moy) ** 2, 0) / S.length) : 0;
   let niv = moy == null ? 'X' : moy >= 16.2 ? 'E' : moy >= 14.2 ? 'TB' : moy >= 12.3 ? 'B' : moy >= 11 ? 'C' : moy >= 9.6 ? 'M' : moy >= 8 ? 'F' : 'I';
   const hauts = S.filter(l => l.score >= 13.5), bas = S.filter(l => l.score < 9.7);
   if (moy != null && moy >= 9 && moy < 14.2 && (hauts.length >= 2 && bas.length >= 2 && et >= 2.7 || hauts.length >= 3 && bas.length >= 3)) niv = 'H';
+  /* Les couleurs, s'il y en a assez. Pas de couleur, ou couleur contredite par le professeur : on se fie à ce qu'il dit. */
+  const K = S, parCouleur = S.filter(l => l.couleur).length >= Math.max(3, .5 * S.length), teinteDe = l => l.couleur && !l.contredit ? l.couleur : l.score >= 15.2 ? 'b' : l.score >= 11.8 ? 'v' : l.score >= 9.3 ? 'j' : 'r', combien = c => S.filter(l => teinteDe(l) === c).length;
+  if (parCouleur && (niv === 'B' || niv === 'C') && combien('b') >= 2 && combien('r') && combien('r') + combien('j') >= .35 * S.length) niv = 'H';
   const bon = 'ETBB'.includes(niv) && niv !== 'T';
 
   /* Le travail */
@@ -589,7 +650,7 @@ A.planifier = function (lignes, o) {
   const VB = { LV: LVL[0], lvp: LVL[1], lvb: LVL[2], dres: LVL[3], dres2: LVL[4], bas: niv === 'I' ? '(insuffisants/très fragiles)' : 'fragiles', bas1: niv === 'I' ? 'insuffisant' : 'fragile', GT, CTP, ouP: lieu(lp), ...VN };
   const srcNiv = srcRes(S); let ditTravail = false;
   if (niv !== 'X') {
-    if (trav === 'pos' && niv !== 'H') { phrase(bon ? 'ouvP_haut' : niv === 'C' ? 'ouvP_C' : niv === 'M' ? 'ouvP_M' : 'ouvP_bas', 10, VB, [...src(TRP), ...srcNiv], { tr: 1 }); ditTravail = true; }
+    if (trav === 'pos' && niv !== 'H' && !G.includes('travail')) { phrase(bon ? 'ouvP_haut' : niv === 'C' ? 'ouvP_C' : niv === 'M' ? 'ouvP_M' : 'ouvP_bas', 10, VB, [...src(TRP), ...srcNiv], { tr: 1 }); ditTravail = true; }
     else if (trav === 'neg' && niv !== 'H') { phrase(bon ? 'ouvN_haut' : niv === 'C' || niv === 'M' ? 'ouvN_moy' : 'ouvN_bas', 10, VB, [...src(cn, cn2 || []), ...srcNiv], { tr: -1, code: cn }); ditTravail = true; }
     else phrase('ouv_' + niv, 10, {}, srcNiv);
   }
@@ -600,9 +661,20 @@ A.planifier = function (lignes, o) {
     F = S.filter(l => l.score >= Math.max(12.5, Math.min(moy + 1.3, 15.5)) && (l.score >= 13.4 || moy < 9.6)).sort((a, b) => b.score - a.score);
     W = S.filter(l => moy >= 14 ? l.score <= 12 && l.score <= moy - 3 : moy >= 12 ? l.score < 10.6 && l.score <= moy - 2.6 : l.score < 9.8 && l.score <= moy - 1).sort((a, b) => a.score - b.score);
   }
-  const bonPartout = S.length >= 5 && S.every(l => l.score >= 13.5), trop = F.length > .6 * S.length, tropW = W.length > .55 * S.length && niv !== 'H'; let dsW = false;
+  /* Les couleurs nomment les disciplines : bleu = réussites, jaune = améliorable, rouge = fragile. Une couleur presque partout n'est pas énumérée. */
+  const parC = c => K.filter(l => teinteDe(l) === c).sort((a, b) => c === 'b' ? b.score - a.score : a.score - b.score);
+  let jaune = [], rouge = [], haute = '';
+  if (parCouleur) { const peu = L => L.length && L.length <= .6 * K.length ? L : [], b = parC('b'), v = parC('v'); jaune = peu(parC('j')); rouge = peu(parC('r')); F = peu(b); haute = F.length ? 'B' : ''; if (!b.length && v.length <= .6 * K.length && (jaune.length || rouge.length || v.length <= 3)) { F = v; haute = v.length ? 'V' : ''; } W = [...rouge, ...jaune]; }
+  const bonPartout = S.length >= 5 && S.every(l => l.score >= 13.5), trop = F.length > .6 * S.length, tropW = !parCouleur && W.length > .55 * S.length && niv !== 'H'; let dsW = false;
   const gF = groupe(trop ? F.filter(l => l.score >= F[Math.min(2, F.length - 1)].score).slice(0, 3) : F, S), gW = groupe(W, S);
-  if (F.length && W.length && !tropW) { const basse = moy < 9.6, memes = trav === 'mixte' && gW.l.every(l => ln.includes(l)) && lnSeul.every(l => gW.l.includes(l)) && gF.l.some(l => lp.includes(l));
+  const memesT = trav === 'mixte' && F.length && W.length && gW.l.every(l => ln.includes(l)) && lnSeul.every(l => gW.l.includes(l)) && gF.l.some(l => lp.includes(l));
+  if (parCouleur && (F.length || W.length) && !(memesT && !jaune.length)) {
+    const deux = jaune.length && rouge.length, gJ = groupe(jaune, S, deux ? 2 : 3), gR = groupe(rouge, S, deux ? 2 : 3), gH = groupe(F, S, deux && jaune.length ? 2 : 3), w = jaune.length ? gJ : gR, sources = [...srcRes(gH.l), ...srcRes(gJ.l), ...srcRes(gR.l)], vars = { F: gH.t, W: w.t, Wou: w.t.replace(/ et (?=[^,]*$)/, ' ou '), R: gR.t, sp: '' };
+    const genre = deux ? 'JR' : jaune.length ? 'J' : rouge.length ? 'R' : '';
+    if (!genre) phrase(haute === 'B' ? moy < 10.5 ? 'ds_F_bas' : 'ds_B' : moy < 11 ? 'ds_F_bas' : 'ds_F', 8, vars, sources); else if (!F.length) phrase(genre === 'R' ? 'ds_W' : 'ds_' + genre, 8, vars, sources); else phrase(haute === 'V' && genre === 'R' ? 'ds_FW' : 'ds_' + haute + genre, 9, vars, sources);
+    dsW = !!W.length;
+  }
+  else if (F.length && W.length && !tropW) { const basse = moy < 9.6, memes = trav === 'mixte' && gW.l.every(l => ln.includes(l)) && lnSeul.every(l => gW.l.includes(l)) && gF.l.some(l => lp.includes(l));
     if (memes) { phrase('ds_FWT', 9, { F: gF.t, W: gW.t, ap, an }, [...srcRes(gF.l), ...srcRes(gW.l), ...src(TRP).filter(s => gF.l.some(l => l.i === s.i)), ...src(TRN).filter(s => gW.l.some(l => l.i === s.i))], { doux: !insuf }); trav = 'dit'; }
     else phrase('ds_FW', basse ? 6 : 8, { F: gF.t, W: gW.t }, [...srcRes(gF.l), ...srcRes(gW.l)]); dsW = true; }
   else if (bonPartout && (niv === 'E' || niv === 'TB')) { phrase('ds_tout', 4, {}, srcRes(S)); if (niv === 'E' && F.length && !trop) phrase('ds_F_exc', 3, { F: gF.t }, srcRes(gF.l), { bonus: 1 }); }
@@ -632,9 +704,9 @@ A.planifier = function (lignes, o) {
   if (AN.includes('pa_discret') && AN.includes('cap_confiance')) { phrase('at_DC', 8, { Profs: profs(Lde('pa_discret', 'cap_confiance')) }, src('pa_discret', 'cap_confiance'), { code: 'cap_confiance' }); AN = AN.filter(c => c !== 'pa_discret' && c !== 'cap_confiance'); dc = 1; }
   const un = c => ({ ou: lieu(Lde(c)), Profs: profs(Lde(c)) }), deux = AN.slice(0, 2), posPrio = 5;
   const paire = AP.length && AN.length && !['co_agite', 'ab_absences'].includes(AN[0]);
-  if (paire) { const a = AP[0], b = AN[0]; phrase('at_PN', 8, { CP: '(' + CP[a].join('/') + ')', CPm: '(' + CP[a].join('/') + ')', CN: '(' + CN[b].join('/') + ')' }, src(a, b), { code: b }); if (AP[1]) phrase('at_P1', 3, { sous: AP[1], ...un(AP[1]) }, src(AP[1]), { bonus: 1 }); if (AN[1]) phrase('at_N', 5, { sous: AN[1], ...un(AN[1]) }, src(AN[1]), { code: AN[1], bonus: nb(AN[1]) < 3 }); }
+  if (paire) { const a = AP[0], b = AN[0]; phrase('at_PN', 8, { CP: '(' + CP[a].join('/') + ')', CPm: '(' + CP[a].join('/') + ')', CN: '(' + CN[b].join('/') + ')' }, src(a, b), { code: b, quoi: [a] }); if (AP[1]) phrase('at_P1', 3, { sous: AP[1], ...un(AP[1]) }, src(AP[1]), { bonus: 1 }); if (AN[1]) phrase('at_N', 5, { sous: AN[1], ...un(AN[1]) }, src(AN[1]), { code: AN[1], bonus: nb(AN[1]) < 3 }); }
   else {
-    if (AP.length >= 2) { const [a, b, c] = AP, trois = c && nb(c) >= 3; const X = trois ? [a, b, c] : [a, b]; phrase('at_P2', posPrio, { NP: '(' + liste(X.map(k => NP[k][0])) + '/' + liste(X.map(k => NP[k][NP[k].length - 1])) + ')', CP: '(' + liste(X.map(k => CP[k][0])) + '/' + liste(X.map(k => CP[k][CP[k].length - 1])) + ')', Profs: profs(Lde(X)), pl: X.length }, src(X)); }
+    if (AP.length >= 2) { const [a, b, c] = AP, trois = c && nb(c) >= 3; const X = trois ? [a, b, c] : [a, b]; phrase('at_P2', posPrio, { NP: '(' + liste(X.map(k => NP[k][0])) + '/' + liste(X.map(k => NP[k][NP[k].length - 1])) + ')', CP: '(' + liste(X.map(k => CP[k][0])) + '/' + liste(X.map(k => CP[k][CP[k].length - 1])) + ')', Profs: profs(Lde(X)), pl: X.length }, src(X), { quoi: X }); }
     else if (AP.length) phrase('at_P1', posPrio, { sous: AP[0], ...un(AP[0]) }, src(AP[0]));
     if (AN.length) phrase('at_N', 9, { sous: AN[0], ...un(AN[0]) }, src(AN[0]), { code: AN[0] });
     if (deux[1]) phrase('at_N', 6, { sous: deux[1], ...un(deux[1]) }, src(deux[1]), { code: deux[1], bonus: nb(deux[1]) < 3 && deux[1] !== 'ab_absences' });
@@ -645,10 +717,11 @@ A.planifier = function (lignes, o) {
 
   /* 6. Le conseil : un problème réel, sinon la suite */
   const nz = (c, k = 0) => nb(c) ? nb(c) + k : 0, PB = [['ab_absences', AN.includes('ab_absences') ? nz('ab_absences', 3) : 0], ['co_agite', nz('co_agite', 2)], ['tr_nonrendu', nz('tr_nonrendu', .6)], ['tr_insuf', nz('tr_insuf', .5)], ['tr_irreg', nz('tr_irreg')], ['co_bavard', nz('co_bavard', .7)], ['co_distrait', nz('co_distrait', .2)], ['met_lecons', nz('met_lecons', .3)], ['met_revisions', nz('met_revisions')], ['met_methode', nz('met_methode')], ['met_ecrit', nz('met_ecrit')], ['met_oral', nz('met_oral', -.2)], ['pa_discret', nz('pa_discret', -.6)], ['cap_confiance', nz('cap_confiance', .1)], ['met_materiel', nz('met_materiel', -.3)], ['dif', 'FIH'.includes(niv) && nb('dif') ? 1.5 : 0]].filter(x => x[1] > 0 && (nb(x[0]) >= seuil || x[0] === 'dif' || x[0] === 'ab_absences')).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(c => !dc || (c !== 'pa_discret' && c !== 'cap_confiance'));
-  const srcC = c => c === 'W' || c === 'W2' ? srcRes(gW.l) : src(c);
+  const srcC = c => c === 'W' || c === 'W2' || c === 'W3' ? srcRes(gW.l) : src(c);
+  const W2 = parCouleur && !rouge.length ? 'W3' : 'W2';
   const co = (c, prio, x) => phrase('co', prio, { sous: c, W: gW.t }, srcC(c), { conseil: c, ...x });
-  if (PB.length) { co(PB[0], 8.5); const c2 = PB[1] || (W.length && !tropW ? dsW ? gW.l.length > 1 ? 'W2' : null : 'W' : null); if (c2) co(c2, 4, { bonus: PB.length < 2 }); }
-  else if (W.length && !tropW) gW.l.length === 1 && dsW ? (niv === 'F' || niv === 'I' || niv === 'H' ? co('dif', 5) : phrase('co', 5, { sous: 'consolider' }, [], { conseil: 'consolider' })) : co(dsW ? 'W2' : 'W', 7);
+  if (PB.length) { co(PB[0], 8.5); const c2 = PB[1] || (W.length && !tropW ? dsW ? gW.l.length > 1 ? W2 : null : 'W' : null); if (c2) co(c2, 4, { bonus: PB.length < 2 }); }
+  else if (W.length && !tropW) gW.l.length === 1 && dsW ? (niv === 'F' || niv === 'I' || niv === 'H' ? co('dif', 5) : phrase('co', 5, { sous: 'consolider' }, [], { conseil: 'consolider' })) : co(dsW ? W2 : 'W', 7);
   else if (ba >= seuil) phrase('co', 7, { sous: 'baisse' }, src('ev_baisse'), { conseil: 'baisse' });
   else if (niv === 'E' || niv === 'TB') phrase('co', 4, { sous: 'continuer' }, [], { conseil: 'continuer' });
   else if (niv === 'F' || niv === 'I') co('dif', nb('dif') ? 7 : 4);
@@ -658,8 +731,18 @@ A.planifier = function (lignes, o) {
   const dernier = P[P.length - 1], fin = pr >= seuil && ba < seuil ? 'fin_progres' : (niv === 'E' || niv === 'TB') && !PB.length ? 'fin_haut' : ba >= seuil ? 'fin_moy' : niv === 'E' || niv === 'TB' || niv === 'B' ? 'fin_bon' : trav === 'pos' && (niv === 'M' || niv === 'F' || niv === 'I') ? 'fin_effort' : niv === 'F' || niv === 'I' ? 'fin_bas' : niv === 'X' ? 'fin_bon' : 'fin_moy';
   if (n || S.length) phrase(fin, dernier && ['continuer', 'consolider'].includes(dernier.conseil) ? 2 : 3, {}, [], {});
 
-  const mention = moy == null ? null : AN[0] === 'co_agite' && nb('co_agite') >= 4 ? 'conduite' : (niv === 'I' || niv === 'F') && trav === 'neg' ? 'avertissement' : PB.length && nb(PB[0]) >= 3 && PB[0] !== 'pa_discret' ? null : niv === 'E' ? 'felicitations' : niv === 'TB' ? 'compliments' : trav === 'pos' || pr >= seuil ? 'encouragements' : null;
-  return { phrases: P, B, niv, trav, mention, seuil, moy };
+  /* 8. Mention et mises en garde proposées, avec leur raison. Seuil : 3 disciplines (2 si 4 commentaires au plus). */
+  const mini = n <= 4 ? 2 : 3, D = c => q(c).filter(x => x.l.d.pole !== 'vie').length, vie = B.L.filter(l => l.d.pole === 'vie'), compte = vie.map(l => l.compte).find(Boolean), k = (x, un, des) => x + ' ' + (x > 1 ? des : un), dit = x => k(x, 'discipline signale', 'disciplines signalent'), gardes = [];
+  const parVie = c => !compte && q(c).some(x => x.l.d.pole === 'vie' && /nombreu|trop|repet|frequent|regul|non justif|injustif/.test(A.norme(x.extraits.join(' '))));
+  const abs = compte && (compte.a >= 10 && !compte.tout || compte.nj >= 4) ? k(compte.a, compte.demi ? 'demi-journée d’absence' : 'absence', compte.demi ? 'demi-journées d’absence' : 'absences') + (compte.nj ? ', dont ' + compte.nj + ' non justifiée' + (compte.nj > 1 ? 's' : '') : '') : parVie('ab_absences') ? 'absences signalées par la vie scolaire' : D('ab_absences') >= mini && !(compte && compte.tout) ? dit(D('ab_absences')) + ' des absences' : '';
+  const ret = compte && compte.r >= 5 ? compte.r + ' retards' : parVie('ab_retards') ? 'retards signalés par la vie scolaire' : D('ab_retards') >= mini ? dit(D('ab_retards')) + ' des retards' : '';
+  if (abs && ret) gardes.push({ k: 'assiduite', r: abs + ' ; ' + ret }); else if (abs) gardes.push({ k: 'absences', r: abs }); else if (ret) gardes.push({ k: 'retards', r: ret });
+  if (D('co_agite') >= mini) gardes.push({ k: 'comportement', r: dit(D('co_agite')) + ' un comportement à revoir' });
+  if (D('co_bavard') >= mini) gardes.push({ k: 'bavardages', r: dit(D('co_bavard')) + ' des bavardages' });
+  const manque = Lde('tr_insuf', 'tr_nonrendu', 'tr_irreg', 'met_lecons', 'tr_passif').filter(l => l.d.pole !== 'vie').length; const net = Lde('tr_insuf', 'tr_nonrendu', 'met_lecons', 'tr_passif').filter(l => l.d.pole !== 'vie').length; if (net >= 2 && manque >= mini && manque >= .3 * n && manque > lpSeul.length && !(bon && moy >= 13)) gardes.push({ k: 'travail', r: dit(manque) + ' un manque de travail' });
+  const grave = gardes.some(g => g.k === 'travail' || g.k === 'comportement'), efforts = Lde('tr_serieux', 'tr_regulier', 'tr_efforts', 'tr_soin').filter(l => l.d.pole !== 'vie' && !ln.includes(l)).length, assez = S.length >= Math.min(5, B.cours.length) && S.length >= 3; let mention = null;
+  if (!grave && assez) { if (niv === 'E' && ln.length < 2 && !gardes.length) mention = { k: 'felicitations', r: 'excellents résultats dans l’ensemble' }; else if ((niv === 'E' || niv === 'TB') && ln.length < mini) mention = { k: 'compliments', r: 'très bons résultats dans l’ensemble' }; else if (efforts >= mini && efforts >= 2 * ln.length) mention = { k: 'encouragements', r: 'travail sérieux ou efforts dans ' + efforts + ' disciplines' }; else if (D('ev_progres') >= mini && D('ev_progres') > 2 * D('ev_baisse')) mention = { k: 'encouragements', r: 'progrès dans ' + D('ev_progres') + ' disciplines' }; }
+  return { phrases: G.length ? P.filter(p => !A.deTrop(p, G)) : P, B, niv, trav, mention, gardes, seuil, moy };
 };
 
 /* ═══ Le tirage ═══ */
