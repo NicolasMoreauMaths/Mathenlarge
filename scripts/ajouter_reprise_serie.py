@@ -16,7 +16,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BALISE = '<script src="reprise-serie.js"></script>'
 
 # Exerciseurs où la reprise ne convient pas (nom du fichier : raison).
-EXCLUS = {'4eme_ch11_exerciseur3.html': 'garde lui-même son chantier (chantier-maison/jeu.js)'}
+EXCLUS = {'4eme_ch11_exerciseur3.html': 'garde lui-même son chantier (chantier-maison/jeu.js)',
+          '6eme_ch5_exerciseur1.html': 'garde lui-même sa partie (ile-aux-cercles/jeu.js)'}
 
 ajoutes = deja = laisses = 0
 for chemin in sorted(glob.glob(os.path.join(RACINE, '*_exerciseur*.html'))):
