@@ -141,6 +141,7 @@ DOSSIERS_EXCLUS = {
     'decoder/tests',
     'guide-robot/atelier',
     'guide-robot/tests',
+    'tableur/tests',
     'mini-golf/tests',
     # Bouquet final : pas l'atelier des images ni les tests.
     'bouquet-final/atelier',
