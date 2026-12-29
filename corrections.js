@@ -40,7 +40,7 @@
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  if (window.__melCorr) return;
+  if (window.__melCorr || /[?&]lecture=1/.test(location.search)) return;   // lecture=1 : la fiche est lue par « Créer un test »
   window.__melCorr = true;
 
   var CLE = 'mel-retravailler';
