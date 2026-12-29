@@ -16,6 +16,7 @@
     annuler: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', retablir: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3', gauche: 'M4 6h16M4 11h10M4 16h16M4 21h10', centre: 'M4 6h16M7 11h10M4 16h16M7 21h10', droite: 'M4 6h16M10 11h10M4 16h16M10 21h10', justifie: 'M4 6h16M4 11h16M4 16h16M4 21h16',
     puces: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', lettres: 'M10 6h10M10 12h10M10 18h10M4 9l1.5-4L7 9M4.4 8h2.2M4 14h2a1 1 0 0 1 0 2H4zm0 2h2.4a1 1 0 0 1 0 2H4z', nombres: 'M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 14.5c0-2 3-2 3 0 0 1-3 2.5-3 3.500h3', couleur: 'M7 16l5-12 5 12M9 12h6', surligne: 'M5 20h14M8 16l-1-3 8-9 4 4-8 9z', gomme: 'M7 20h12M5 15l9-10 6 6-7 8H8z',
     tableau: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', formule: 'M18 5H7l6 7-6 7h11', figure: 'M4 19L12 5l8 14zM12 5v14', symbole: 'M12 4v7M8.500 7.500h7M8 18h8M12 15v.01M12 21v.01', fiche: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7', starter: 'M13 3L5 14h6l-1 7 8-11h-6z', prete: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
+    plusieurs: 'M4 4h9v9H4zM6.500 8.500l1.500 1.500L11 7M17 9h3v11H9v-3',
     question: 'M5 5h.01M9 5h11M9 10h11M4 16h16M4 20h16', exo: 'M4 5h10M4 10h16M4 15h16M4 20h12', lignes: 'M4 7h16M4 12h16M4 17h16', cadre: 'M4 5h16v14H4z', carreaux: 'M4 4h16v16H4zM4 9.300h16M4 14.600h16M9.300 4v16M14.600 4v16', cols: 'M4 5h7v14H4zM14 5h6v14h-6z', comp: 'M4 5h16v14H4zM4 10h16M10 5v14M13 14l1.500 1.500L18 12.500', saut: 'M5 4h14v5H5zM5 20h14v-5H5zM3 12h2M8 12h2M14 12h2M19 12h2', nom: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7', chercher: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5'
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>'; };
@@ -66,7 +67,7 @@
       return function (o) {
         var d = el('div'), n, reg = el('span', 'reg', '<button type="button" tabindex="-1" data-l="-1" title="Enlever une ligne" aria-label="Enlever une ligne">−</button><button type="button" tabindex="-1" data-l="1" title="Ajouter une ligne (Ctrl+Entrée)">+ ligne</button>'), tire = el('span', 'etire'); tire.title = 'Tirer pour ajouter ou enlever des lignes';
         function peindre(node, deco) {
-          n = node; var g = d.classList.contains('ProseMirror-selectednode'); d.className = 'lignes ' + node.attrs.genre + (g ? ' ProseMirror-selectednode' : ''); compter(node.attrs.n);
+          n = node; var g = d.classList.contains('ProseMirror-selectednode'), pr = d.classList.contains('pris'); d.className = 'lignes ' + node.attrs.genre + (g ? ' ProseMirror-selectednode' : '') + (pr ? ' pris' : ''); compter(node.attrs.n);
           var c = {}; deco.forEach(function (x) { if (x.spec && x.spec.coupes) c = x.spec.coupes; });
           d.querySelectorAll('i').forEach(function (l, i) { l.style.marginTop = c[i] ? c[i] + 'px' : ''; });
         }
@@ -174,6 +175,28 @@
   function toutEnEquations(j) { j.content = Q.blocs(j.content); return j; }
 
   /* ───── Pages : chaque bloc qui déborde est poussé sur la feuille suivante ───── */
+  /* Éléments cochés avec « Sélectionner plusieurs », et questions de la version B identiques à la version A : des repères d'écran, jamais imprimés */
+  var cleChoix = new X.PluginKey('choix'), cachePareil = {};
+  var Choix = X.Extension.create({ name: 'choix', addProseMirrorPlugins: function () {
+    return [new X.Plugin({ key: cleChoix, state: { init: function () { return []; }, apply: function (tr, v) { var m = tr.getMeta(cleChoix); return m || (tr.docChanged ? v.map(function (p) { var z = tr.mapping.mapResult(p, 1); return z.deleted ? -1 : z.pos; }).filter(function (p) { return p >= 0; }) : v); } },
+      props: { decorations: function (s) {
+        var L = [], un = function (p, c) { var n = s.doc.nodeAt(p); if (n && !n.isText) L.push(X.Decoration.node(p, p + n.nodeSize, { class: c })); };
+        cleChoix.getState(s).forEach(function (p) { un(p, 'pris'); });
+        if (D && D.ab && ver === 'B' && ED.B && s.schema === ED.B.schema) pareils(s.doc).pos.forEach(function (p) { un(p, 'pareil'); });
+        return X.DecorationSet.create(s.doc, L);
+      } } })];
+  } });
+  /* Ce qui se lit pareil en A et en B. Les pointillés ne comptent pas, un texte sans aucun nombre non plus. */
+  function aComparer(doc) {
+    var L = [], cle = function (n) { return JSON.stringify((n.toJSON().content || []).filter(function (c) { return c.type !== 'lignes' && c.type !== 'corrige'; })); };
+    doc.descendants(function (n, p, par) { var t = n.type.name; if (t === 'question') { if (!vierge(n)) L.push({ p: p, k: cle(n) }); return false; } return t === 'bande' || t === 'duo'; });
+    return L;
+  }
+  function pareils(doc) {
+    var a = ED.A.state.doc; if (cachePareil.a === a && cachePareil.b === doc) return cachePareil;
+    var K = {}; aComparer(a).forEach(function (x) { K[x.k] = 1; }); var L = aComparer(doc);
+    return cachePareil = { a: a, b: doc, n: L.length, pos: L.filter(function (x) { return K[x.k]; }).map(function (x) { return x.p; }) };
+  }
   var clePages = new X.PluginKey('pages');
   var Pages = X.Extension.create({ name: 'pages', addProseMirrorPlugins: function () {
     return [new X.Plugin({ key: clePages, state: { init: function () { return X.DecorationSet.empty; }, apply: function (tr, v) { var m = tr.getMeta(clePages); return m || v.map(tr.mapping, tr.doc); } }, props: { decorations: function (s) { return clePages.getState(s); } } })];
@@ -272,8 +295,8 @@
   function nomDe(d) { var t = ''; (function va(j) { if (t) return; if (/^(exo|heading|paragraph)$/.test(j.type)) t = texteDe(j).trim(); (j.content || []).forEach(va); })({ content: d.A.content || [] }); return (nomClasse(d.classe) + ' · ' + (t.replace(/\s*\(calculatrice.*$/, '').replace(/\s*:\s*partie \d+$/, '') || 'Sans titre')).slice(0, 90); }
 
   /* Version B : la version A, avec d'autres nombres pour les questions qui en ont, et la bande dans l'autre sens */
-  function versB(a) {
-    a = copie(a);
+  function versB(a, ordre) {
+    a = copie(a); if (ordre) autreOrdre(a);
     (function va(j) {
       if (!j.content) return;
       j.content = j.content.map(function (c) { return c.type === 'question' && c.attrs && c.attrs.b ? Object.assign({}, c, { content: garderLignes(c, copie(c.attrs.b)) }) : c; });
@@ -282,6 +305,11 @@
       j.content.forEach(va);
     })(a);
     return a;
+  }
+  /* Une série de petites questions (« Calculer : 1. … 2. … ») passe dans l'autre sens. Un problème rédigé, où une question sert à la suivante, ne bouge pas. */
+  function autreOrdre(j) {
+    var L = j.content, i = 0, longue = function (q) { return texteDe({ content: (q.content || []).filter(function (c) { return c.type !== 'corrige'; }) }).length > 60; }, suite = /déduire|précédent|question\s+\d|ci-dessus|ce résultat|même question/i;
+    while (i < L.length) { var k = i; while (k < L.length && /^(question|duo)$/.test(L[k].type)) k++; if (k - i > 1 && !L.slice(i, k).some(function (q) { return suite.test(texteDe(q)) || (q.type === 'duo' ? q.content : [q]).some(longue); })) L.splice.apply(L, [i, k - i].concat(L.slice(i, k).reverse())); i = Math.max(k, i + 1); }
   }
   function garderLignes(q, b) { var l = q.content.filter(function (c) { return c.type === 'lignes'; }), i = b.map(function (c) { return c.type; }).indexOf('corrige'); return i < 0 ? b.concat(l) : b.slice(0, i).concat(l, b.slice(i)); }
 
@@ -292,7 +320,7 @@
     var hote = el('div'); f.appendChild(hote);
     var ed = new X.Editor({ element: hote, content: { type: 'doc', content: [P()] },
       extensions: [X.StarterKit.configure({ document: false, dropcursor: { color: '#6b3fa0', width: 2 }, trailingNode: false, codeBlock: false, horizontalRule: false, link: false, heading: { levels: [1, 2, 3] } }), Doc, Bande, Nom, Comp, Saut, Lignes, Exo, Question, Duo, Corrige, Cols, Col, Maths, Img,
-        Tab.configure({ resizable: true, cellMinWidth: 30 }), X.TableRow, X.TableHeader, X.TableCell, X.TextStyle, X.Color, X.FontFamily, X.FontSize, X.Highlight.configure({ multicolor: true }), X.Subscript, X.Superscript, X.TextAlign.configure({ types: ['paragraph', 'heading'] }), Typo, Touches, Equations, Pages],
+        Tab.configure({ resizable: true, cellMinWidth: 30 }), X.TableRow, X.TableHeader, X.TableCell, X.TextStyle, X.Color, X.FontFamily, X.FontSize, X.Highlight.configure({ multicolor: true }), X.Subscript, X.Superscript, X.TextAlign.configure({ types: ['paragraph', 'heading'] }), Typo, Touches, Equations, Pages, Choix],
       editorProps: { attributes: { class: 'papier', spellcheck: 'true', lang: 'fr', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Feuille, version ' + v }, handlePaste: coller, handleDrop: deposer, transformPastedHTML: function (h) { return F.nettoyerColle(h); } },
       onUpdate: function (o) { if (muet) return; if (v === 'B') D.B = 1; aFaire(); }, onSelectionUpdate: function () { if (!muet && ED[ver]) { barre(); } }, onFocus: function () { barre(); } });
     return ed;
@@ -303,7 +331,7 @@
   }
   var att1; function aFaire() { clearTimeout(att1); att1 = setTimeout(suivre, 60); }
   function suivre() { auB(); pages(); barre(); garder(); }
-  function auB() { if (D.ab && !D.B) poser(ED.B, versB(ED.A.getJSON())); }
+  function auB() { if (D.ab && !D.B) poser(ED.B, versB(ED.A.getJSON(), D.ordre)); }
   function pages() {
     ['A', 'B'].forEach(function (v) {
       if (v === 'B' && !D.ab) return; var ed = ED[v], n = paginer(ed), c = ed.view.dom.closest('.cadre-f'), f = c.querySelector('.fonds');
@@ -332,9 +360,16 @@
     $('#segV').hidden = !D.ab; $('#segV').innerHTML = ['A', 'B'].map(function (x) { return '<button type="button" data-ver="' + x + '" aria-pressed="' + (x === v) + '">Version ' + x + '</button>'; }).join('');
     document.querySelectorAll('#segC button').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.c === '1') === c); });
     document.querySelectorAll('.cadre-f').forEach(function (e) { e.classList.toggle('horsvue', e.dataset.v !== v); });
-    dessinInfoB(); pages(); barre();
+    finPlusieurs(); dessinInfoB(); if (v === 'B' && ED.B) ED.B.view.dispatch(ED.B.state.tr.setMeta('addToHistory', false)); pages(); barre();
   }
-  function dessinInfoB() { var i = $('#infoB'); i.hidden = ver !== 'B'; if (ver === 'B') i.innerHTML = D.B ? 'La version B a été modifiée à part : elle ne suit plus la version A. <button type="button" id="bRefaire">Repartir de la version A</button>' : 'La version B suit la version A toute seule, avec d\'autres nombres quand la question le permet. Si vous écrivez ici, elle devient indépendante.'; }
+  function dessinInfoB() {
+    var i = $('#infoB'), z; i.hidden = ver !== 'B'; if (ver !== 'B') return; z = pareils(ED.B.state.doc); var n = z.pos.length;
+    var u = n < 2;
+    var h = '<p><b>Version B</b>, pour le voisin de table. ' + (!z.n ? 'Elle est vide pour l\'instant.' : !n ? 'Toutes ses questions sont différentes de la version A.' :
+      (n === z.n ? (u ? 'Sa question est' : 'Ses ' + n + ' questions sont') : n + (u ? ' question sur ' + z.n + ' est' : ' questions sur ' + z.n + ' sont')) + ' encore ' + (u ? 'la même' : 'les mêmes') + ' qu\'en A (repère <i>= A</i>) : changez ' + (u ? 'ses' : 'leurs') + ' nombres ici, A ne bougera pas.') + '</p>' +
+      (D.B ? '<p>Vous l\'avez modifiée : ce que vous changez en A n\'arrive plus ici. <button type="button" id="bRefaire">Repartir de la version A</button></p>' : '<label><input type="checkbox" id="cOrd"' + (D.ordre ? ' checked' : '') + '>Mélanger les séries de petites questions</label>');
+    if (i.dataset.h !== h) { i.dataset.h = h; i.innerHTML = h; }
+  }
   var att2; function garder(tout) {
     D.A = ED.A.getJSON(); if (D.B) D.B = ED.B.getJSON(); $('#nomDoc').textContent = nomDe(D); if (ver === 'B') dessinInfoB();
     clearTimeout(att2); var va = function () { D.maj = Date.now(); D.nom = nomDe(D); base('readwrite', function (s) { return s.put(copie(D)); }).then(function () { $('#etat').textContent = 'Enregistré'; }, function () { $('#etat').textContent = 'Non enregistré : la mémoire du navigateur est pleine ou bloquée'; }); }; if (tout) va(); else att2 = setTimeout(va, 500);          // tout : à l'instant, la page est peut-être en train de se fermer
@@ -460,6 +495,7 @@
   };
   function liste(c, t) { var a = E().getAttributes('orderedList'), dans = E().isActive('orderedList'); if (dans && (a.type || null) === t) return c.toggleOrderedList(); if (dans) return c.updateAttributes('orderedList', { type: t }); return c.toggleOrderedList().updateAttributes('orderedList', { type: t }); }
   function agir(a, b) {
+    if (PL && surPlusieurs(a, b)) return;
     var ed = E(); if (ACT[a]) { ACT[a](ed.chain().focus()).run(); return; }
     if (a === 'coulT') return palette(b, COULT, function (c) { if (c) { coulT = c; b.style.setProperty('--c', c); } (c ? ed.chain().focus().setColor(c) : ed.chain().focus().unsetColor()).run(); }, 'Couleur automatique');
     if (a === 'coulS') return palette(b, COULS, function (c) { if (c) { coulS = c; b.style.setProperty('--c', c); } (c ? ed.chain().focus().setHighlight({ color: c }) : ed.chain().focus().unsetHighlight()).run(); }, 'Ne plus surligner');
@@ -469,9 +505,9 @@
   }
   $('#outils').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
   $('#outils').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var m = $('#menu'), meme = m && m.de === b; fermerMenu(); if (!meme) agir(b.dataset.a, b); });
-  $('#sSty').onchange = function () { var c = E().chain().focus(), v = this.value; if (E().isActive('blockquote') && v !== 'e') c = c.lift('blockquote'); (v === 'p' ? c.setParagraph() : v === 'e' ? c.setParagraph().wrapIn('blockquote') : c.setHeading({ level: +v })).run(); };
-  $('#sPol').onchange = function () { E().chain().focus().setFontFamily(this.value).run(); };
-  $('#sTai').onchange = function () { E().chain().focus().setFontSize(this.value + 'pt').run(); };
+  $('#sSty').onchange = function () { if (PL) { stylePlusieurs(this.value); return; } var c = E().chain().focus(), v = this.value; if (E().isActive('blockquote') && v !== 'e') c = c.lift('blockquote'); (v === 'p' ? c.setParagraph() : v === 'e' ? c.setParagraph().wrapIn('blockquote') : c.setHeading({ level: +v })).run(); };
+  $('#sPol').onchange = function () { if (PL) { texteP({ fontFamily: this.value }); return; } E().chain().focus().setFontFamily(this.value).run(); };
+  $('#sTai').onchange = function () { if (PL) { texteP({ fontSize: this.value + 'pt' }); return; } E().chain().focus().setFontSize(this.value + 'pt').run(); };
   document.addEventListener('mousedown', function (e) { var m = $('#menu'); if (m && !m.contains(e.target) && !(m.de && m.de.contains(e.target))) fermerMenu(); });
 
   function parent(nom) { var f = E().state.selection.$from; for (var d = f.depth; d > 0; d--) if (f.node(d).type.name === nom) return { node: f.node(d), pos: f.before(d), prof: d }; return null; }
@@ -491,6 +527,7 @@
   function cb(a, t, on, c) { return '<button type="button" data-x="' + a + '"' + (on == null ? '' : ' aria-pressed="' + !!on + '"') + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; }
   var cadreC = null;
   function contexte() {
+    if (PL) return contexteP();
     var c = choisi(), q = parent('question'), t = parent('table'), x = parent('exo'), h = '', n; cadreC = c;
     if (c && c.node.type.name === 'lignes') { n = c.node.attrs; h = '<span class="ti">Place pour répondre</span>' + pas('n', n.n, n.genre === 'lignes' ? (n.n > 1 ? 'lignes' : 'ligne') : '× 5 mm') + cb('g:lignes', 'Lignes', n.genre === 'lignes') + cb('g:cadre', 'Cadre vide', n.genre === 'cadre') + cb('g:carreaux', 'Quadrillage', n.genre === 'carreaux') + cb('suppr', 'Supprimer', null, 'sup'); }
     else if (c && c.node.type.name === 'image') { n = c.node.attrs; h = '<span class="ti">' + (n.d ? 'Figure' : 'Image') + '</span>' + pas('mm', n.mm, 'mm') + (parent2(c.pos, 'duo') ? '' : cb('al:g', 'À gauche', n.al === 'g') + cb('al:c', 'Au centre', n.al === 'c') + cb('al:d', 'À droite', n.al === 'd')) + (n.d ? cb('figure', 'Modifier la figure') : '') + cb('suppr', 'Supprimer', null, 'sup'); }
@@ -502,6 +539,7 @@
     else if (q) { var l = lignesDe(q); h = '<span class="ti">Question</span>' + pas('lq', l ? l.node.attrs.n : 0, (l && l.node.attrs.n > 1 ? 'lignes' : 'ligne') + ' pour répondre') + (parent('duo') ? cb('separer', 'Séparer les deux') : cb('joindre', 'Mettre à côté de la suivante')) + (q.node.attrs.notion ? cb('des', 'Autres nombres') : '') + cb('haut', 'Monter') + cb('bas', 'Descendre') + cb('double', 'Dupliquer') + cb('supprQ', 'Supprimer', null, 'sup') + (q.node.attrs.src ? '<p>' + esc(q.node.attrs.src) + '</p>' : ''); }
     else if (parent('cols')) { var o = parent('cols'); h = '<span class="ti">Deux colonnes</span>' + cb('r:1', 'Égales', o.node.attrs.r === 1) + cb('r:2', 'Gauche plus large', o.node.attrs.r === 2) + cb('r:3', 'Droite plus large', o.node.attrs.r === 3) + cb('supprC', 'Supprimer', null, 'sup'); }
     else h = '<p>Écrivez directement sur la feuille. Cliquez sur une question, un tableau ou une image pour voir ses réglages ici.</p>';
+    if (!t) h += '<button type="button" data-x="plusieurs" class="plus-x" title="Pour les modifier ou les supprimer ensemble (ou Ctrl + clic)">' + svg('plusieurs') + 'Sélectionner plusieurs</button>';
     var z = $('#contexte'); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
   }
   function lignesDe(q) { var r = null; q.node.forEach(function (n, off) { if (n.type.name === 'lignes') r = { node: n, pos: q.pos + 1 + off }; }); return r; }
@@ -519,7 +557,7 @@
   function etendueExo(x) { var d = E().state.doc, f = d.resolve(x.pos), par = f.parent, i = f.index(), fin = x.pos + x.node.nodeSize; for (var k = i + 1; k < par.childCount && !/^(exo|saut)$/.test(par.child(k).type.name); k++) fin += par.child(k).nodeSize; return { a: x.pos, b: fin, par: par, i: i, k: k, debut: f.start() }; }
   $('#contexte').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
   $('#contexte').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; var a = b.dataset.x, ed = E(), v = ed.view, tr = ed.state.tr, c = choisi(), q = parent('question'), x = parent('exo'), s = /\+$/.test(a) ? 1 : -1, d2 = a.split(':');
+    var b = e.target.closest('button'); if (!b) return; if (PL) return agirP(b.dataset.x); if (b.dataset.x === 'plusieurs') return debutPlusieurs(); var a = b.dataset.x, ed = E(), v = ed.view, tr = ed.state.tr, c = choisi(), q = parent('question'), x = parent('exo'), s = /\+$/.test(a) ? 1 : -1, d2 = a.split(':');
     var fixe = function (nom, val) { v.dispatch(reselec(tr.setNodeAttribute(c.pos, nom, val), c.pos)); };
     if (d2[0] === 't') { ed.chain().focus()[d2[1]]().run(); return; }
     switch (d2[0]) {
@@ -547,12 +585,137 @@
     v.focus(); barre();
   });
 
+  /* ═════ Sélectionner plusieurs éléments ═════
+     On clique sur ce qu'on veut (ou on l'entoure à la souris), puis un seul réglage agit sur tout, et « Annuler » le défait d'un coup. */
+  var PL = false, avantP = [];                             // avantP : ce qui était choisi avant et après chaque action, pour le retrouver avec « Annuler »
+  function noter() { avantP.push({ d: E().state.doc, l: pris() }); if (avantP.length > 60) avantP.shift(); }
+  function debutPlusieurs() { if (PL) return; finirEquations(); PL = true; document.body.classList.add('plusieurs'); E().setEditable(false, false); E().view.dom.blur(); prendre([]); }
+  function finPlusieurs(dedans) { if (!PL) return; PL = false; avantP = []; document.body.classList.remove('plusieurs'); ['A', 'B'].forEach(function (v) { if (!ED[v]) return; ED[v].setEditable(true, false); if (cleChoix.getState(ED[v].state).length) ED[v].view.dispatch(ED[v].state.tr.setMeta(cleChoix, [])); }); if (dedans) barre(); }
+  function pris() { return cleChoix.getState(E().state); }
+  function prendre(L) { L = L.filter(function (p, i) { return L.indexOf(p) === i; }).sort(function (a, b) { return a - b; }); E().view.dispatch(E().state.tr.setMeta(cleChoix, L)); barre(); }
+  /* Tout ce qui peut se choisir : questions, exercices, textes, tableaux ; et, dans une question, ses figures et ses lignes */
+  function unites() {
+    var L = [], exo = null; E().state.doc.descendants(function (n, p, par) {
+      var t = n.type.name, dans = par.type.name;
+      if (/^(bande|duo)$/.test(t)) { if (t === 'bande') exo = null; return true; }
+      if (dans === 'question' || dans === 'col') { if (/^(image|lignes)$/.test(t)) L.push({ p: p, n: n, dans: 1 }); return false; }
+      if (dans === 'cols') return true;
+      if (/^(exo|saut|nom|comp)$/.test(t)) exo = null; var u = { p: p, n: n, exo: exo }; L.push(u); if (t === 'exo') exo = u; return t === 'question' || t === 'cols';
+    }); return L;
+  }
+  function boite(p) { var d = E().view.nodeDOM(p); return d && d.getBoundingClientRect && d.offsetParent !== null ? d.getBoundingClientRect() : null; }
+  function sous(x, y) { var r = null; unites().forEach(function (u) { var b = boite(u.p); if (b && x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 3 && y <= b.bottom + 3) r = u; }); return r; }
+  function avecSuite(u) { return u.n.type.name === 'exo' ? [u.p].concat(unites().filter(function (w) { return w.exo && w.exo.p === u.p; }).map(function (w) { return w.p; })) : [u.p]; }      // le titre d'un exercice emmène tout l'exercice
+  function basculer(u) { var L = pris(), S = avecSuite(u), oui = L.indexOf(u.p) < 0; prendre(oui ? L.concat(S) : L.filter(function (p) { return S.indexOf(p) < 0; })); }
+  /* Les étendues choisies, sans compter deux fois une figure dont la question est déjà choisie */
+  function etendues() { var doc = E().state.doc, L = []; pris().forEach(function (p) { var n = doc.nodeAt(p); if (n && !L.some(function (x) { return p >= x.p && p < x.p + x.n.nodeSize; })) L.push({ p: p, n: n }); }); return L; }
+  function contenus(T, nom) { var L = []; T.forEach(function (x) { if (x.n.type.name === nom) L.push(x); x.n.descendants(function (n, o) { if (n.type.name === nom) L.push({ p: x.p + 1 + o, n: n }); }); }); return L; }
+  function textes(T) { var doc = E().state.doc, L = []; T.forEach(function (x) { doc.nodesBetween(x.p, x.p + x.n.nodeSize, function (n, p) { if (n.isInline && (n.isText || n.type.name === 'maths')) L.push({ p: p, n: n, st: (n.marks.filter(function (m) { return m.type.name === 'textStyle'; })[0] || { attrs: {} }).attrs }); }); }); return L; }
+  function corps(x) { if (x.st.fontSize) return parseInt(x.st.fontSize, 10); var h = E().state.doc.resolve(x.p).parent; return h.type.name === 'heading' ? [18, 14, 12][h.attrs.level - 1] : 12; }
+  function commun(L) { return L.length && L.every(function (v) { return v === L[0]; }) ? L[0] : '…'; }
+  function contexteP() {
+    var T = etendues(), h = '', k = function (n) { return T.filter(function (x) { return x.n.type.name === n; }); };
+    if (!T.length) h = '<span class="ti">Cliquez sur les éléments à choisir' + (matchMedia('(pointer:fine)').matches ? ', ou entourez-les' : '') + '</span>' + cb('tout', 'Tout') + cb('q:question', 'Toutes les questions') + cb('q:image', 'Toutes les figures') + cb('q:lignes', 'Toutes les lignes');
+    else {
+      var li = contenus(T, 'lignes'), im = contenus(T, 'image'), tx = textes(T), q = k('question'), d = q.filter(function (x) { return E().state.doc.resolve(x.p).parent.type.name === 'duo'; });
+      h = '<span class="ti">' + T.length + (T.length > 1 ? ' éléments' : ' élément') + '</span>';
+      if (tx.length) h += '<span class="puce">Texte</span>' + pas('tx', commun(tx.map(corps)), '');
+      if (im.length) h += '<span class="puce">Figures</span>' + pas('im', commun(im.map(function (x) { return x.n.attrs.mm; })), 'mm');
+      if (li.length || q.length) h += '<span class="puce">Lignes</span>' + pas('li', li.length ? commun(li.map(function (x) { return x.n.attrs.n; })) : 0, '');
+      if (q.length > 1 && d.length < q.length) h += cb('paires', 'Deux par deux'); if (d.length) h += cb('seules', 'L\'une sous l\'autre');
+      if (q.some(function (x) { return x.n.attrs.notion; })) h += cb('des', 'Autres nombres');
+      h += cb('double', 'Dupliquer') + cb('suppr', 'Supprimer', null, 'sup') + cb('rien', 'Désélectionner');
+    }
+    h += cb('fin', 'Terminé'); var z = $('#contexte'); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
+  }
+  /* Après un changement qui déplace les questions, on les garde choisies */
+  function envoyer(tr, N) { if (N) { var L = []; tr.doc.descendants(function (n, p) { if (N.indexOf(n) >= 0) L.push(p); }); tr.setMeta(cleChoix, L); } noter(); E().view.dispatch(tr.setMeta('closeHistory$', true)); noter(); barre(); }
+  function texteP(at) { var tr = E().state.tr, st = E().schema.marks.textStyle; textes(etendues()).forEach(function (x) { var a = Object.assign({}, x.st, typeof at === 'function' ? at(x) : at); tr.addMark(x.p, x.p + x.n.nodeSize, st.create(a)); }); envoyer(tr); }
+  function blocsP(f) { var tr = E().state.tr, doc = tr.doc; etendues().forEach(function (x) { doc.nodesBetween(x.p, x.p + x.n.nodeSize, function (n, p) { if (/^(paragraph|heading)$/.test(n.type.name)) f(tr, n, p); }); }); envoyer(tr); }
+  function stylePlusieurs(v) { if (v === 'e') { dit('L\'encadré se met un texte à la fois.'); barre(); return; } var S = E().schema.nodes; blocsP(function (tr, n, p) { var h = v !== 'p'; tr.setNodeMarkup(p, h ? S.heading : S.paragraph, h ? { level: +v, textAlign: n.attrs.textAlign } : { textAlign: n.attrs.textAlign }); }); }
+  /* Les boutons de mise en forme agissent aussi sur tout ce qui est choisi */
+  function surPlusieurs(a, b) {
+    if (a === 'undo' || a === 'redo') { E().commands[a](); var dn = E().state.doc, m = avantP.filter(function (x) { return x.d.eq(dn); }).pop(); if (m) prendre(m.l); else barre(); return true; }
+    var M = { bold: 'bold', italic: 'italic', underline: 'underline', strike: 'strike', sup: 'superscript', sub: 'subscript' }, sch = E().schema, T = etendues();
+    if (a === 'chercher') { finPlusieurs(true); return false; }
+    if (!T.length) { dit('Choisissez d\'abord des éléments sur la feuille.'); return true; }
+    if (M[a]) { var L = textes(T), mk = sch.marks[M[a]], tous1 = L.every(function (x) { return mk.isInSet(x.n.marks); }), tr = E().state.tr; L.forEach(function (x) { tous1 ? tr.removeMark(x.p, x.p + x.n.nodeSize, mk) : tr.addMark(x.p, x.p + x.n.nodeSize, mk.create()); }); envoyer(tr); return true; }
+    if (a === 'gomme') { var t2 = E().state.tr; textes(T).forEach(function (x) { t2.removeMark(x.p, x.p + x.n.nodeSize); }); envoyer(t2); return true; }
+    if (/^(left|center|right|justify)$/.test(a)) { blocsP(function (tr, n, p) { tr.setNodeAttribute(p, 'textAlign', a === 'left' ? null : a); }); return true; }
+    if (a === 'coulT') { palette(b, COULT, function (c) { if (c) { coulT = c; b.style.setProperty('--c', c); } texteP({ color: c || null }); }, 'Couleur automatique'); return true; }
+    if (a === 'coulS') { palette(b, COULS, function (c) { if (c) { coulS = c; b.style.setProperty('--c', c); } var tr = E().state.tr, hl = sch.marks.highlight; textes(etendues()).forEach(function (x) { c ? tr.addMark(x.p, x.p + x.n.nodeSize, hl.create({ color: c })) : tr.removeMark(x.p, x.p + x.n.nodeSize, hl); }); envoyer(tr); }, 'Ne plus surligner'); return true; }
+    if (a === 'ligneP') { agirP('li+'); return true; } if (a === 'ligneM') { agirP('li-'); return true; }
+    dit('Ce bouton agit sur un seul élément. Cliquez sur « Terminé » pour l\'utiliser.'); return true;
+  }
+  function agirP(a) {
+    var ed = E(), sch = ed.schema, tr = ed.state.tr, T = etendues(), s = /\+$/.test(a) ? 1 : -1, N;
+    switch (a.split(':')[0]) {
+      case 'fin': finPlusieurs(true); return; case 'rien': prendre([]); return;
+      case 'tout': prendre(unites().filter(function (u) { return !u.dans; }).map(function (u) { return u.p; })); return;
+      case 'q': var L = unites().filter(function (u) { return u.n.type.name === a.slice(2); }).map(function (u) { return u.p; }); if (!L.length) dit('Il n\'y en a pas dans ce document.'); prendre(L); return;
+      case 'tx+': case 'tx-': texteP(function (x) { var c = corps(x), r = s > 0 ? TAI.filter(function (t) { return t > c; })[0] : TAI.filter(function (t) { return t < c; }).pop(); return { fontSize: (r || c) + 'pt' }; }); return;
+      case 'im+': case 'im-': contenus(T, 'image').forEach(function (x) { tr.setNodeAttribute(x.p, 'mm', Math.max(10, Math.min(183, x.n.attrs.mm + 5 * s))); }); break;
+      case 'li+': case 'li-':
+        var Q = T.filter(function (x) { return x.n.type.name === 'question' && !contenus([x], 'lignes').length; });
+        contenus(T, 'lignes').map(function (x) { return { p: x.p, n: x.n }; }).concat(s > 0 ? Q.map(function (x) { var c = x.n.lastChild; return { p: x.p + x.n.nodeSize - 1 - (c.type.name === 'corrige' ? c.nodeSize : 0), neuf: 1 }; }) : []).sort(function (x, y) { return y.p - x.p; }).forEach(function (x) {
+          if (x.neuf) tr.insert(x.p, sch.nodes.lignes.create({ n: 1 })); else if (x.n.attrs.n + s >= 1) tr.setNodeAttribute(x.p, 'n', Math.min(60, x.n.attrs.n + s)); else if (tr.doc.resolve(x.p).parent.type.name === 'question' && tr.doc.resolve(x.p).parent.childCount > 1) tr.delete(x.p, x.p + 1); }); break;
+      case 'des': N = T.map(function (x) { return x.n; }); T.slice().reverse().forEach(function (x) { if (!x.n.attrs.notion) return; var nq = depuisNotion(x.n.attrs.notion, 0); nq.content = garderLignes(x.n.toJSON(), nq.content); nq = sch.nodeFromJSON(nq); N[N.indexOf(x.n)] = nq; tr.replaceWith(x.p, x.p + x.n.nodeSize, nq); }); break;
+      case 'paires': N = T.map(function (x) { return x.n; }); var P2 = [], i = 0; while (i < T.length - 1) { var x = T[i], y = T[i + 1]; if (x.n.type.name === 'question' && y.n.type.name === 'question' && x.p + x.n.nodeSize === y.p && ed.state.doc.resolve(x.p).parent.type.name !== 'duo') { P2.push([x, y]); i += 2; } else i++; }
+        if (!P2.length) { dit('Il faut deux questions à la suite.'); return; } P2.reverse().forEach(function (z) { tr.replaceWith(z[0].p, z[1].p + z[1].n.nodeSize, sch.nodes.duo.create(null, [z[0].n, z[1].n])); }); break;
+      case 'seules': N = T.map(function (x) { return x.n; }); var vu = []; T.slice().reverse().forEach(function (x) { var f = ed.state.doc.resolve(x.p); if (f.parent.type.name !== 'duo' || vu.indexOf(f.before()) >= 0) return; vu.push(f.before()); tr.replaceWith(f.before(), f.after(), f.parent.content); }); break;
+      case 'double':                                          // les copies vont ensemble, après le dernier élément choisi
+        var der = T[T.length - 1], fd = ed.state.doc.resolve(der.p), ou = fd.parent.type.name === 'duo' ? fd.after() : der.p + der.n.nodeSize, C = T.map(function (x) { return sch.nodeFromJSON(x.n.toJSON()); }); if (fd.parent.type.name === 'question' && C.some(function (c) { return !c.type.isInGroup('block'); })) ou = fd.after();
+        if (ou <= ed.state.doc.content.size && ed.state.doc.resolve(ou).parent.type.name === 'duo') ou = ed.state.doc.resolve(ou).after(); C.forEach(function (c) { var av = tr.doc.content.size; tr.insert(ou, c); ou += tr.doc.content.size - av; }); N = C; break;
+      case 'suppr':
+        var doc = ed.state.doc, P = T.map(function (x) { return x.p; }), Z = T.map(function (x) { return [x.p, x.p + x.n.nodeSize]; });
+        var plein = function (n, p) { var o1 = n.childCount > 0; n.forEach(function (c, o) { if (P.indexOf(p + 1 + o) < 0 && !Z.some(function (z) { return z[0] === p + 1 + o; })) o1 = false; }); return o1; };
+        doc.descendants(function (n, p) { if (n.type.name === 'duo' && plein(n, p)) Z.push([p, p + n.nodeSize]); return n.type.name === 'bande'; });
+        doc.descendants(function (n, p) { if (n.type.name === 'bande' && plein(n, p)) Z.push([p, p + n.nodeSize, 1]); return false; });
+        var hb = doc.firstChild.type.name === 'bande' ? doc.firstChild.nodeSize : 0, reste = 0; doc.forEach(function (n, o) { if (o >= hb && !Z.some(function (z) { return z[0] === o; })) reste++; });
+        Z = Z.filter(function (z) { return !Z.some(function (w) { return w !== z && w[0] <= z[0] && w[1] >= z[1]; }); }).sort(function (x, y) { return y[0] - x[0]; });
+        if (!reste) { tr.replaceWith(hb, doc.content.size, sch.nodes.paragraph.create()); Z = Z.filter(function (z) { return z[0] < hb; }); }
+        Z.forEach(function (z) { if (z[2]) tr.replaceWith(z[0] + 1, z[1] - 1, sch.nodes.paragraph.create()); else tr.delete(z[0], z[1]); });
+        nommer(ed, tr).setMeta(cleChoix, []).setMeta('closeHistory$', true); noter(); ed.view.dispatch(tr); barre(); dit(T.length + (T.length > 1 ? ' éléments supprimés' : ' élément supprimé') + '. « Annuler » les remet.'.replace('les', T.length > 1 ? 'les' : 'le')); return;
+    }
+    envoyer(tr, N);
+  }
+  /* Clic : cocher ou décocher. Souris tirée : entourer. Au doigt, glisser fait toujours défiler la page. */
+  (function () {
+    var cadre = null, d0 = null, rate1 = 0;
+    var arret = function (e) { e.preventDefault(); e.stopPropagation(); };
+    plan.addEventListener('mousedown', function (e) {
+      if (e.button || !D) return; var feuille = e.target.closest('.papier');
+      if (!PL && (e.ctrlKey || e.metaKey) && feuille) debutPlusieurs(); else if (!PL) return; if (e.clientX > plan.getBoundingClientRect().left + plan.clientWidth) return;
+      arret(e); d0 = { x: e.clientX, y: e.clientY, h: plan.scrollTop, L: e.shiftKey || e.ctrlKey || e.metaKey ? pris() : null };
+    }, true);
+    document.addEventListener('mousemove', function (e) {
+      if (!d0) return; var y0 = d0.y + d0.h - plan.scrollTop, x = Math.min(d0.x, e.clientX), y = Math.min(y0, e.clientY), w = Math.abs(e.clientX - d0.x), h = Math.abs(e.clientY - y0);
+      if (!cadre) { if (Math.hypot(w, h) < 7) return; cadre = el('div', 'entoure'); document.body.appendChild(cadre); }
+      cadre.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; d0.r = { l: x, t: y, r: x + w, b: y + h };
+      var z = plan.getBoundingClientRect(); if (e.clientY > z.bottom - 30) plan.scrollTop += 14; if (e.clientY < z.top + 30) plan.scrollTop -= 14;
+    });
+    document.addEventListener('mouseup', function () {
+      if (!d0) return; var r = d0.r, L = d0.L || pris(); if (cadre) { cadre.remove(); cadre = null; rate1 = Date.now(); }
+      d0 = null; if (!r || !PL) return;
+      /* des figures seules quand on les entoure sans prendre leur question */
+      var U = unites().map(function (u) { return { u: u, b: boite(u.p) }; }).filter(function (x) { return x.b; }), touche = function (b, f) { var w = Math.min(b.right, r.r) - Math.max(b.left, r.l), h = Math.min(b.bottom, r.b) - Math.max(b.top, r.t); return w > 0 && h > 0 && h >= f * b.height; };
+      var Q = U.filter(function (x) { return !x.u.dans && touche(x.b, .5); }); if (!Q.length) Q = U.filter(function (x) { return x.u.dans && touche(x.b, .5); }); prendre(L.concat(Q.map(function (x) { return x.u.p; })));
+    });
+    plan.addEventListener('click', function (e) { if (!PL) return; arret(e); if (Date.now() - rate1 < 60) return; var u = sous(e.clientX, e.clientY); if (u) basculer(u); }, true);
+    ['dblclick', 'dragstart'].forEach(function (t) { plan.addEventListener(t, function (e) { if (PL) arret(e); }, true); });
+    document.addEventListener('keydown', function (e) {
+      if (!PL || $('#dlg').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; var c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+      if (k === 'escape') { if ($('#menu')) fermerMenu(); else if (pris().length) prendre([]); else finPlusieurs(true); } else if ((k === 'delete' || k === 'backspace') && pris().length) agirP('suppr'); else if (c && k === 'a') agirP('tout'); else if (c && k === 'z') surPlusieurs(e.shiftKey ? 'redo' : 'undo'); else if (c && k === 'y') surPlusieurs('redo'); else if (c && /^[biu]$/.test(k)) surPlusieurs({ b: 'bold', i: 'italic', u: 'underline' }[k]); else return;
+      arret(e);
+    }, true);
+  })();
+
   /* ═════ Colonne de gauche ═════ */
   function gauche() {
     var g = function (a, i, t, s) { return '<button type="button" class="gros" data-i="' + a + '">' + svg(i) + '<span>' + t + '<small>' + s + '</small></span></button>'; }, p = function (a, i, t) { return '<button type="button" data-i="' + a + '">' + svg(i) + t + '</button>'; };
     $('#cote').innerHTML = '<h2>Reprendre du site</h2>' + g('fiche', 'fiche', 'Un exercice de mes fiches', 'Avec figures et correction') + g('starter', 'starter', 'Une question de Starter', 'Parmi tous les Starters') + g('notion', 'prete', 'Une question toute prête', 'D\'autres nombres en version B') +
       '<h2>Ajouter</h2><div class="pt">' + p('question', 'question', 'Question') + p('deux', 'cols', 'Deux questions côte à côte') + p('exo', 'exo', 'Exercice') + p('lignes', 'lignes', 'Lignes') + p('carreaux', 'carreaux', 'Quadrillage') + p('tableau', 'tableau', 'Tableau') + p('figure', 'figure', 'Figure') + p('image', 'image', 'Image') + p('formule', 'formule', 'Formule') + p('cols', 'cols', 'Texte en deux colonnes') + p('cadre', 'cadre', 'Cadre vide') + p('comp', 'comp', 'Compétences') + p('nom', 'nom', 'Nom et classe') + p('saut', 'saut', 'Saut de page') + '</div>' +
-      '<h2>Le document</h2><label>Classe<select id="sCl">' + CLASSES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === D.classe ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="cAB"' + (D.ab ? ' checked' : '') + '>Deux versions, A et B</label><label id="lMv"' + (D.ab ? '' : ' hidden') + '><input type="checkbox" id="cMv"' + (D.mv ? ' checked' : '') + '>Écrire A ou B en haut</label><label><input type="checkbox" id="cBa"' + (aBande() ? ' checked' : '') + '>Bande à découper</label><label title="« 3/4 + 2 » devient une équation, comme dans Word, quand vous passez à la suite"><input type="checkbox" id="cEq"' + (D.eq === false ? '' : ' checked') + '>Calculs tapés en équations</label><button type="button" class="rang2" data-i="ranger">Ranger les Starters deux par deux</button>';
+      '<h2>Le document</h2><label>Classe<select id="sCl">' + CLASSES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === D.classe ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="cAB"' + (D.ab ? ' checked' : '') + ' title="Un sujet pour chaque voisin de table">Deux versions, A et B</label><label id="lMv"' + (D.ab ? '' : ' hidden') + '><input type="checkbox" id="cMv"' + (D.mv ? ' checked' : '') + '>Écrire A ou B en haut</label><label><input type="checkbox" id="cBa"' + (aBande() ? ' checked' : '') + '>Bande à découper</label><label title="« 3/4 + 2 » devient une équation, comme dans Word, quand vous passez à la suite"><input type="checkbox" id="cEq"' + (D.eq === false ? '' : ' checked') + '>Calculs tapés en équations</label><button type="button" class="rang2" data-i="ranger">Ranger les Starters deux par deux</button>';
     $('#sCl').onchange = function () { D.classe = this.value; garder(); };
     $('#cEq').onchange = function () { if (this.checked) { delete D.eq; ['A', 'B'].forEach(function (v) { if (v === 'B' && !D.B) return; var ed = ED[v], j = ed.getJSON(), t = ed.state.tr; ed.view.dispatch(t.replaceWith(0, t.doc.content.size, ed.schema.nodeFromJSON(toutEnEquations(j)).content)); }); suivre(); } else { D.eq = false; garder(); } };
     $('#cMv').onchange = function () { D.mv = this.checked; pages(); garder(); };
@@ -572,7 +735,7 @@
   }
   $('#cote').addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
   $('#cote').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; var B = dansBande();
+    var b = e.target.closest('button'); if (!b) return; finPlusieurs(true); var B = dansBande();
     ({ fiche: dlgFiche, starter: dlgStarter, notion: dlgNotion, formule: function () { ouvrirFormule(); }, tableau: function () { choisirTableau(b); }, figure: function () { ouvrirDessin(null, function (d) { rendreFigure(d).then(function (i) { inserer(i, true); }); }); }, image: function () { var i = el('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = function () { Array.prototype.forEach.call(i.files, image); }; i.click(); },
       deux: function () { var v = function () { return { type: 'question', content: [P(), LIGNES(3)] }; }; inserer({ type: 'duo', content: [v(), v()] }, false, true); }, ranger: rangerParDeux, question: function () { if (B) return poserCourte({ type: 'question', content: [P(), LIGNES(3)] }, true); inserer({ type: 'question', content: [P(), LIGNES(6)] }, false, true); }, exo: function () { inserer([{ type: 'exo' }, P()], false, true); }, lignes: function () { inserer(LIGNES(4), true); }, carreaux: function () { inserer(LIGNES(12, 'carreaux'), true); }, cadre: function () { inserer(LIGNES(10, 'cadre'), true); }, cols: function () { inserer({ type: 'cols', content: [{ type: 'col', content: [P()] }, { type: 'col', content: [P()] }] }, true, true); }, comp: function () { inserer({ type: 'comp' }); }, nom: function () { inserer({ type: 'nom' }); }, saut: function () { if (B) return dit('Pas de saut de page dans la bande.'); inserer([{ type: 'saut' }, P()], false); }
     })[b.dataset.i]();
@@ -705,6 +868,7 @@
 
   /* ═════ Imprimer : une copie exacte de chaque feuille ═════ */
   function imprimer() {
+    finPlusieurs();
     finirEquations(); pages(); var z = $('#impression'), V = D.ab ? ['A', 'B'] : ['A']; z.innerHTML = ''; z.className = cor ? 'enCorrige' : '';
     V.forEach(function (v, k) {
       var ed = ED[v], n = ed.nbPages; for (var i = 0; i < n; i++) { var p = el('div', 'pg'), d = el('div'), c = ed.view.dom.cloneNode(true); c.removeAttribute('contenteditable'); c.classList.add('nu'); c.querySelectorAll('.ProseMirror-selectednode').forEach(function (x) { x.classList.remove('ProseMirror-selectednode'); }); d.style.top = -i * (PAGE + ECART) + 'px'; d.appendChild(c); var fo = c.ownerDocument.importNode(ed.view.dom.closest('.cadre-f').querySelectorAll('.fond')[i], true); fo.style.top = 0; p.appendChild(fo); p.appendChild(d); z.appendChild(p); }
@@ -802,7 +966,7 @@
   $('#bImpr').onclick = imprimer; $('#bNeuf').onclick = dlgNeuf; $('#bDocs').onclick = dlgDocs;
   $('#zM').onclick = function () { zoomer(zoom / 1.15); }; $('#zP').onclick = function () { zoomer(zoom * 1.15); }; $('#zV').onclick = function () { zoomer(null); };
   $('.barre').addEventListener('click', function (e) { var b = e.target.closest('.seg button'); if (!b) return; if (b.dataset.ver) montrer(b.dataset.ver, cor); else montrer(ver, b.dataset.c === '1'); });
-  $('#infoB').addEventListener('click', function (e) { if (e.target.id === 'bRefaire') { D.B = null; auB(); montrer('B', cor); garder(); } });
+  $('#infoB').addEventListener('click', function (e) { if (e.target.id === 'cOrd') { D.ordre = e.target.checked; auB(); montrer('B', cor); garder(); } if (e.target.id === 'bRefaire') { D.B = null; auB(); montrer('B', cor); garder(); } });
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^[ps]$/i.test(e.key) && !e.defaultPrevented) { e.preventDefault(); e.key.toLowerCase() === 'p' ? imprimer() : garder(true); } });
   var att3; addEventListener('resize', function () { clearTimeout(att3); att3 = setTimeout(function () { if (auto) zoomer(null); }, 100); });
   /* La page se ferme juste après une frappe : la base n'a pas toujours le temps d'écrire, une copie de secours est relue à la prochaine ouverture */
