@@ -2712,7 +2712,8 @@ class GLTFParser {
 
 		} else {
 
-			this.textureLoader = new ImageBitmapLoader( this.options.manager );
+			// Modifié pour Mathenlarge : pas de fetch( blob: ), refusé par certaines pages hébergées
+			this.textureLoader = new TextureLoader( this.options.manager );
 			this.textureLoader.setPriority( this.options.priority );
 			this.textureLoader.setCache( this.options.cache );
 
