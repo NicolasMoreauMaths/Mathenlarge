@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<script src="sauvegarde.js"></script>
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modéliser une évolution : limites, seuils et critique du modèle — 1re spécialité</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- seo-auto:start -->
+<meta name="description" content="Limites sans formalisme, seuils avec Python, hypothèses et domaine de validité d&#x27;un modèle exponentiel : cours de maths en 1re spécialité sur Mathenlarge.">
+<link rel="canonical" href="https://mathenlarge.fr/1erespe_ch14_lecon2.html">
+<meta property="og:title" content="Modéliser une évolution : limites, seuils et critique du modèle — 1re spécialité">
+<meta property="og:description" content="Limites sans formalisme, seuils avec Python, hypothèses et domaine de validité d&#x27;un modèle exponentiel : cours de maths en 1re spécialité sur Mathenlarge.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/1erespe_ch14_lecon2.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-auto:end -->
+<link href="polices/google/playfair-display_dm-sans_jetbrains-mono-fda6f507.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg:#f4f1eb;--card-bg:#fff;--text:#2b2724;--text-mid:#5c5652;--text-light:#8a8380;
+    --accent:#0369a1;--blue:#1a6fa0;--blue-light:#e8f2fa;
+    --green:#1b7a40;--green-light:#e6f5ec;
+    --purple:#6b3fa0;--purple-light:#f1ecf8;
+    --orange:#b45309;--orange-light:#fef3e2;
+    --red:#c0392b;--red-light:#fdecea;
+    --gold:#b8860b;--gold-light:#fef8e8;
+    --border:#e0dbd4;
+    --correction-bg:linear-gradient(135deg,#fffef5,#fefbee);
+    --correction-border:#e8c84a;
+    --shadow:0 3px 16px rgba(0,0,0,.06);
+    --radius:12px;--radius-sm:8px;
+    --col-a:#0369a1;
+    --col-b:#be185d;
+    --col-g:#059669;
+    --col-h:#7c3aed;
+    --col-f:#b45309;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
+  .header{background:linear-gradient(160deg,#001f3f 0%,#003366 40%,#0369a1 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(3,105,161,.25) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(190,24,93,.15) 0%,transparent 55%);pointer-events:none;}
+  .header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#0369a1,#be185d,#059669,#7c3aed);}
+  .header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.55;display:block;margin-bottom:.6rem;}
+  .header h1{font-family:'Playfair Display',serif;font-size:clamp(1.55rem,4.2vw,2.5rem);font-weight:800;letter-spacing:-.01em;line-height:1.25;}
+  .header .subtitle{font-size:.95rem;opacity:.75;margin-top:.6rem;max-width:560px;margin-left:auto;margin-right:auto;}
+  .header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
+  .controls-bar{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+  .btn-ctrl{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.45rem 1.1rem;border:2px solid var(--accent);border-radius:50px;background:transparent;color:var(--accent);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;}
+  .btn-ctrl:hover{background:var(--accent);color:#fff;transform:translateY(-1px);}
+  .btn-ctrl.sec{border-color:var(--text-light);color:var(--text-mid);}
+  .btn-ctrl.sec:hover{background:var(--text-mid);color:#fff;}
+  .container{max-width:860px;margin:0 auto;padding:2rem 1.2rem 5rem;}
+  .section{margin-bottom:2.8rem;animation:fadeUp .55s ease both;}
+  .section:nth-child(2){animation-delay:.08s;}.section:nth-child(3){animation-delay:.16s;}.section:nth-child(4){animation-delay:.24s;}.section:nth-child(5){animation-delay:.32s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+  .section-title{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:700;color:var(--accent);margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem;}
+  .section-title::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+  .sub-title{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--blue);margin:1.8rem 0 .8rem;}
+  .block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border-left:5px solid;}
+  .block.def{border-left-color:var(--blue);}
+  .block.prop{border-left-color:var(--green);}
+  .block.rule{border-left-color:var(--purple);}
+  .block.conv{border-left-color:var(--orange);}
+  .block.warn{border-left-color:var(--red);}
+  .block.rem{border-left-color:#94a3b8;background:#f8fafc;}
+  .block-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;}
+  .block.def .block-tag{color:var(--blue);background:var(--blue-light);}
+  .block.prop .block-tag{color:var(--green);background:var(--green-light);}
+  .block.rule .block-tag{color:var(--purple);background:var(--purple-light);}
+  .block.conv .block-tag{color:var(--orange);background:var(--orange-light);}
+  .block.warn .block-tag{color:var(--red);background:var(--red-light);}
+  .block.rem .block-tag{color:#606f85;background:#f1f5f9;}
+  .vocab-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .vocab-card{border-radius:var(--radius-sm);padding:1rem 1.2rem;border:2.5px solid;}
+  .vocab-card.card-a{background:#eff6ff;border-color:var(--col-a);}
+  .vocab-card.card-b{background:#fdf2f8;border-color:var(--col-b);}
+  .vocab-card .vc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;display:flex;align-items:center;gap:.5rem;}
+  .vocab-card.card-a .vc-title{color:var(--col-a);}
+  .vocab-card.card-b .vc-title{color:var(--col-b);}
+  .vocab-card .vc-symbol{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:600;padding:.2rem .6rem;border-radius:6px;display:inline-block;}
+  .vocab-card.card-a .vc-symbol{background:#dbeafe;color:var(--col-a);}
+  .vocab-card.card-b .vc-symbol{background:#fce7f3;color:var(--col-b);}
+  .vocab-card p{font-size:.9rem;line-height:1.55;color:var(--text-mid);margin-top:.35rem;}
+  .formula-box{text-align:center;font-size:1.05rem;padding:.85rem 1rem;margin:.7rem 0 .3rem;background:#faf8f5;border-radius:var(--radius-sm);border:1px solid var(--border);}
+  .ex-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .ex-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .ex-prompt{margin-bottom:.7rem;}
+  .exo-block{background:linear-gradient(135deg,#f0f8ff,#e8f4ff);border:1.5px solid #93c5fd;border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;}
+  .exo-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .corr-btn{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.4rem .95rem;border:1.5px solid var(--correction-border);border-radius:50px;background:var(--gold-light);color:var(--gold-texte);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;margin-top:.6rem;}
+  .corr-btn:hover{background:#fdf2c5;transform:translateY(-1px);}
+  .corr-btn .chev{display:inline-block;font-size:.6rem;transition:transform .3s ease;}
+  .corr-btn.open .chev{transform:rotate(90deg);}
+  .corr-body{display:none;background:var(--correction-bg);border-radius:var(--radius-sm);border:1.5px dashed var(--correction-border);margin-top:.7rem;padding:1.1rem;}
+  .corr-body.show{display:block;}
+  .val-table{border-collapse:collapse;margin:.7rem auto;font-size:.97rem;}
+  .val-table th{background:#dbeafe;color:var(--accent);font-weight:700;padding:.45rem .9rem;border:2px solid #93c5fd;text-align:center;}
+  .val-table td{background:#fff;border:1px solid #93c5fd;padding:.4rem .9rem;text-align:center;min-width:52px;height:32px;}
+  .val-table td.given{background:#eff6ff;font-weight:700;color:var(--accent);}
+  .val-table td.result{background:var(--green-light);font-weight:700;color:var(--green);}
+  .tip-box{background:#fef3c7;padding:.9rem 1rem;border-radius:8px;margin:.7rem 0;border:2px solid #f59e0b;font-size:.92rem;}
+  .solution-box{background:var(--green-light);border:2px solid var(--green);border-radius:8px;padding:.6rem 1rem;margin-top:.6rem;font-weight:700;text-align:center;font-size:1rem;color:var(--green);}
+  .calc-steps{font-size:1rem;line-height:1.9;}
+  .calc-steps .step{display:flex;align-items:flex-start;gap:.5rem;margin:.2rem 0;}
+  .calc-steps .step-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;opacity:.75;white-space:nowrap;padding-top:.3rem;min-width:90px;}
+  .calc-steps .eq{flex:1;}
+  .steps-list{list-style:none;padding:0;margin:.6rem 0;}
+  .steps-list li{display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .3rem;border-bottom:1px solid var(--border);}
+  .steps-list li:last-child{border-bottom:none;}
+  .step-num{min-width:28px;height:28px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;margin-top:.1rem;}
+  .cas-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .cas-card{border-radius:var(--radius-sm);padding:.9rem 1.1rem;border:2px solid;}
+  .cas-card.c1{background:#eff6ff;border-color:var(--col-a);}
+  .cas-card.c2{background:#fdf2f8;border-color:var(--col-b);}
+  .cas-card.c3{background:#f0fdf4;border-color:var(--col-g);grid-column:1 / -1;}
+  .cas-card .cas-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem;display:inline-block;padding:.12rem .5rem;border-radius:4px;}
+  .cas-card.c1 .cas-label{color:var(--col-a);background:#dbeafe;}
+  .cas-card.c2 .cas-label{color:var(--col-b);background:#fce7f3;}
+  .cas-card.c3 .cas-label{color:var(--col-g-texte);background:#dcfce7;}
+  .graph-wrap{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;margin:.9rem 0;}
+  .graph-container{flex:1;min-width:260px;max-width:400px;}
+  .graph-title{text-align:center;font-weight:700;font-size:.95rem;margin-bottom:.5rem;padding:.3rem .8rem;border-radius:6px;display:inline-block;}
+  .graph-title.gt-up{background:#dbeafe;color:var(--col-a);}
+  .graph-title.gt-down{background:#fce7f3;color:var(--col-b);}
+  .graph-center{text-align:center;}
+  svg.repere{border-radius:var(--radius-sm);background:#fafafa;border:1px solid var(--border);}
+  .speed-diagram{display:flex;align-items:center;justify-content:center;gap:0;margin:1rem 0;flex-wrap:wrap;}
+  .speed-box{text-align:center;background:#fff;border:2px solid var(--orange);border-radius:var(--radius-sm);padding:.8rem 1.1rem;min-width:110px;}
+  .speed-box .sb-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-mid);font-weight:700;}
+  .speed-box .sb-val{font-size:1.15rem;font-weight:700;color:var(--orange);margin-top:.2rem;}
+  .speed-arrow{font-size:1.6rem;color:var(--orange);padding:0 .6rem;}
+  .var-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:.9rem 0;}
+  .var-card{border-radius:var(--radius-sm);padding:1rem 1.1rem;border:2.5px solid;text-align:center;}
+  .var-card.up{background:#eff6ff;border-color:var(--col-a);}
+  .var-card.down{background:#fdf2f8;border-color:var(--col-b);}
+  .var-card.flat{background:#f8fafc;border-color:#94a3b8;}
+  .var-card .var-arrow{font-size:2rem;font-weight:700;line-height:1;margin:.3rem 0;letter-spacing:2px;}
+  .var-card.up .var-arrow{color:var(--col-a);}
+  .var-card.down .var-arrow{color:var(--col-b);}
+  .var-card .var-cond{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.95rem;margin-bottom:.25rem;}
+  .var-card p{font-size:.85rem;color:var(--text-mid);margin-top:.3rem;}
+  .bridge-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .bridge-card{border-radius:var(--radius-sm);padding:1.1rem 1.2rem;border:2px solid var(--purple);background:var(--purple-light);}
+  .bridge-card .bc-title{font-weight:700;color:var(--purple);margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;}
+  .bridge-card p{font-size:.9rem;color:var(--text-mid);}
+  .real-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .real-card{border-radius:var(--radius-sm);padding:1.05rem 1.2rem;border:2px solid;background:#fff;}
+  .real-card.r1{border-color:var(--col-a);}
+  .real-card.r2{border-color:var(--col-b);}
+  .real-card.r3{border-color:var(--col-g);}
+  .real-card.r4{border-color:var(--col-h);}
+  .real-card .rc-icon{font-size:1.5rem;line-height:1;margin-bottom:.35rem;}
+  .real-card .rc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;}
+  .real-card p{font-size:.86rem;color:var(--text-mid);margin-bottom:.3rem;}
+  .flash-exo{background:#fdfaf3;border:1.5px dashed #d6c88a;border-radius:var(--radius-sm);padding:.9rem 1.1rem;margin:.8rem 0;}
+  .flash-exo .flash-q{font-size:.92rem;font-weight:600;margin-bottom:.4rem;}
+  .flash-exo .corr-btn{margin-top:.3rem;}
+  .flash-exo .corr-body{padding:.8rem 1rem;font-size:.9rem;}
+  /* Quiz */
+  .quiz-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:1.1rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .quiz-q{font-weight:700;margin-bottom:.7rem;}
+  .quiz-opts{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem;}
+  .quiz-opt{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s ease;font-size:.95rem;}
+  .quiz-opt:hover{border-color:var(--accent);background:var(--blue-light);}
+  .quiz-opt input{accent-color:var(--accent);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-light);color:var(--green);font-weight:700;}
+  .quiz-opt.incorrect{border-color:var(--red);background:var(--red-light);color:var(--red);font-weight:700;}
+  .quiz-feedback{font-size:.88rem;font-weight:600;margin-top:.3rem;display:none;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{color:var(--green);}
+  .quiz-feedback.ko{color:var(--red);}
+  .btn-quiz{font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;padding:.65rem 1.6rem;border:none;border-radius:50px;background:var(--accent);color:#fff;cursor:pointer;transition:all .22s ease;display:block;margin:1.2rem auto 0;}
+  .btn-quiz:hover{background:#025482;transform:translateY(-1px);}
+  .quiz-score{text-align:center;font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;margin-top:1rem;padding:.9rem;border-radius:var(--radius-sm);display:none;}
+  .quiz-score.show{display:block;}
+  @media(max-width:768px){
+    body{font-size:16px;}
+    .container{padding:1.5rem 1rem 3rem;}
+    .header{padding:2.2rem 1.2rem 1.8rem;}
+    .controls-bar{padding:.6rem 1rem;gap:.5rem;}
+  }
+  @media(max-width:640px){
+    body{font-size:15px;}
+    .container{padding:1.2rem .8rem 3rem;}
+    .vocab-grid,.cas-grid,.graph-wrap,.var-grid,.bridge-grid,.real-grid{grid-template-columns:1fr;}
+    .graph-container{max-width:100%;}
+    .header{padding:2rem 1rem 1.5rem;}
+    .controls-bar{padding:.55rem .7rem;gap:.4rem;}
+    .btn-ctrl{font-size:.75rem;padding:.38rem .8rem;}
+    .speed-diagram{flex-direction:column;}
+    .speed-arrow{transform:rotate(90deg);}
+    table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  }
+  @media(max-width:380px){
+    body{font-size:14px;}
+    .container{padding:1rem .6rem 2.5rem;}
+    .header{padding:1.5rem .8rem 1.2rem;}
+    .btn-ctrl{font-size:.7rem;padding:.32rem .65rem;}
+  }
+.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
+.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(3,105,161,0.5);}
+svg[viewBox] { max-width:100%; height:auto; }
+.tbl, table, .data-table, .corr-table, .ecart-table,
+.decomp-table, .cm-table, .axes-table { 
+  display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; 
+}
+.katex-display, .MathJax_Display, .katex { 
+  overflow-x:auto; overflow-y:hidden; max-width:100%; 
+}
+.block, .section, .def, .conclusion, .ex-block, .exo-block,
+.recap, .note, .concl, .analogy, .card, .vocab-card {
+  overflow-wrap:break-word; word-break:break-word;
+}
+
+/* ===== RESPONSIVE RENFORCÉ ===== */
+@media(max-width:900px){
+  .container{max-width:100%;}
+}
+@media(max-width:768px){
+  body{font-size:15.5px;}
+  .container{padding:1.4rem 1rem 4rem;}
+  .header{padding:2rem 1rem 1.8rem;}
+  .controls-bar{padding:.55rem .8rem;gap:.4rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap{grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+}
+@media(max-width:580px){
+  body{font-size:15px;}
+  .container{padding:1.1rem .75rem 3.5rem;}
+  .header{padding:1.7rem .9rem 1.4rem;}
+  .controls-bar{padding:.5rem .6rem;gap:.35rem;}
+  .btn-ctrl{font-size:.74rem;padding:.36rem .75rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap,
+  .cas-card.c3{grid-column:1 !important;grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+  .eq-line{font-size:.97rem;}
+  .speed-diagram{flex-direction:column;}
+  .speed-arrow{transform:rotate(90deg);}
+  .section-title{font-size:1.2rem;}
+  .sub-title{font-size:1rem;}
+  .block{padding:1rem 1.1rem;}
+  .ex-block,.exo-block{padding:1rem 1.1rem;}
+}
+@media(max-width:400px){
+  body{font-size:14.5px;}
+  .container{padding:.9rem .55rem 3rem;}
+  .header{padding:1.4rem .7rem 1.2rem;}
+  .btn-ctrl{font-size:.7rem;padding:.3rem .6rem;}
+}
+svg[viewBox]{max-width:100%;height:auto;}
+.tbl,table,.data-table,.corr-table,.ecart-table,
+.decomp-table,.cm-table,.axes-table,.val-table{
+  display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  max-width:100%;
+}
+.katex-display,.MathJax_Display,.katex{
+  overflow-x:auto;overflow-y:hidden;max-width:100%;
+}
+.block,.section,.def,.conclusion,.ex-block,.exo-block,
+.card,.step,.quiz-block{
+  word-break:break-word;overflow-wrap:break-word;
+}
+/* Contraste : mêmes teintes, assez foncées pour le texte */
+:root{--col-g-texte:#047e58;--gold-texte:#916a09;}
+.nw{white-space:nowrap}.nf{display:inline-block;padding:3px 0}
+svg{-webkit-tap-highlight-color:transparent}pre,code{font-variant-ligatures:none}
+.mn{text-transform:none;font-style:italic;font-size:1.15em}
+.solution-box+p,.formula-box+p{margin-top:.6rem}.val-table th,.val-table td{overflow-wrap:normal;word-break:normal}
+.pq{background:#f1f5f9;border-radius:8px;padding:.5rem .85rem;margin:.35rem 0 .8rem;font-size:.93rem;color:#475569;line-height:1.6}
+.block p+p,.ex-block p+p,.corr-body p+p{margin-top:.45rem}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:7px 0;margin:.6em 0!important}
+.fg{background:#fff;border:1.5px solid #cbd5e1;border-radius:16px;padding:14px 14px 16px;margin:1rem 0 1.3rem;box-shadow:var(--shadow)}
+.fg-t{font-weight:800;color:#0b4a7a;text-align:center;margin-bottom:4px}
+.fg svg.fgs{width:100%;height:auto;display:block;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.fg-r{text-align:center;font-size:1.02rem;line-height:1.7;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.fg-r b{color:#b45309;font-size:1.25rem}.fg-r b.lim{color:#be185d}
+.fg-c{display:flex;align-items:center;gap:10px;max-width:560px;margin:4px auto}
+.fg-c label{font-size:.92rem;color:#475569;font-weight:600;min-width:9.5em}
+.fg input[type=range]{flex:1;min-width:0;height:36px;accent-color:#0b5c94;cursor:pointer}
+.fg-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.fg-b button{min-height:44px;padding:8px 15px;border-radius:12px;border:2px solid #0b5c94;background:#fff;color:#0b5c94;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.fg-b button:hover{background:#e8f2fa}.fg-b button[aria-pressed=true],.fg-b button.pl{background:#0b5c94;color:#fff}
+.fg-b button:focus-visible,.fg input:focus-visible{outline:3px solid #7cc0ea;outline-offset:2px}
+.qz-why{display:none;font-size:.93rem;margin-top:.4rem;padding:.5rem .8rem;border-radius:8px;background:#f1f5f9;color:#334155}.qz-why.show{display:block}
+.sais{list-style:none;padding:0;margin:.3rem 0}.sais li{display:flex;gap:.7rem;align-items:flex-start;padding:.55rem .2rem;border-bottom:1px solid var(--border);line-height:1.55}.sais li:last-child{border-bottom:0}.sais li::before{content:"";flex:0 0 20px;height:20px;border:2.5px solid var(--green);border-radius:6px;margin-top:.15rem}
+.sais a{color:var(--accent);font-weight:700}
+.suite{display:flex;flex-wrap:wrap;gap:10px;margin-top:1rem}.suite a{flex:1 1 220px;text-decoration:none;background:#0369a1;color:#fff;border-radius:12px;padding:.8rem 1.1rem;font-weight:700;line-height:1.4}.suite a.b{background:#fff;color:#0369a1;border:2px solid #0369a1}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.9rem;margin:.8rem 0}
+.cmp>div{border:2px solid #cbd5e1;border-radius:10px;padding:.8rem 1rem;background:#fff;font-size:.94rem;line-height:1.6}.cmp .ct{font-weight:800;margin-bottom:.25rem;color:#0b4a7a}
+@media(max-width:480px){.val-table{font-size:.84rem}.val-table th,.val-table td{padding:.35rem .3rem;min-width:36px}.fg{padding:10px 8px 12px}.fg-c{flex-wrap:wrap;gap:0 10px}.fg-c label{min-width:100%;text-align:center}.fg-r{font-size:.96rem}}
+@media print{.fg-c,.fg-b{display:none}}
+
+.tc{display:table!important;width:auto!important;border-collapse:separate;border-spacing:0;margin:0 auto;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;font-size:.97rem}
+.tc th,.tc td{padding:9px 16px;text-align:center;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;min-width:64px;overflow-wrap:normal;word-break:normal}
+.tc tr>:last-child{border-right:0;background:#f1f5f9;font-weight:700}.tc tr:last-child>*{border-bottom:0;background:#f1f5f9;font-weight:700}
+.tc tr:first-child th{background:#e0effa;color:#0b4a7a}.tc tr>th:first-child{text-align:left;background:#e0effa;color:#0b4a7a}
+.tc td.result{color:#15803d;font-weight:800}
+@media(max-width:480px){.tc th,.tc td{padding:8px 5px;min-width:38px;font-size:.84rem}}
+.mo{display:block;margin:.8rem auto;max-width:100%;height:auto;font-family:DM Sans,sans-serif}
+.val-table{margin-bottom:1rem;padding-bottom:2px}.cmp.quatre{grid-template-columns:1fr 1fr;gap:.6rem}.cmp.quatre>div{padding:.6rem .4rem}.cmp.quatre svg{max-width:100%;height:auto}
+.section h3{margin:1.5rem 0 .5rem}
+.py{background:#1e293b;color:#e2e8f0;border-radius:10px;padding:.9rem 1.1rem;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:.86rem;line-height:1.6;margin:.8rem 0;white-space:pre}
+.pyx{border-radius:10px;overflow:hidden;margin:.9rem 0;border:1.5px solid #1e293b;background:#fff}
+.pyx>div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.pyx code{background:#1e293b;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:.42rem .8rem;white-space:pre;overflow-x:auto;display:flex;align-items:center;border-radius:0}
+.py,.pyx code,.sortie{font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
+.pyx span.e{padding:.42rem .9rem;font-size:.9rem;line-height:1.5;border-bottom:1px solid #e2e8f0}
+.pyx>div:last-child span.e{border-bottom:0}
+.sortie{background:#f1f5f9;border-left:4px solid #64748b;border-radius:6px;padding:.55rem .9rem;font-family:'JetBrains Mono',monospace;font-size:.86rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0 .9rem;line-height:1.6}.sortie b{display:block;font-family:'DM Sans',sans-serif;font-size:.8rem;color:#475569}
+.ic{font-family:'JetBrains Mono',monospace;font-size:.88em;background:#e8edf3;border-radius:5px;padding:.08em .35em;font-variant-ligatures:none;overflow-wrap:anywhere}
+.loi{display:table!important;width:auto!important;border-collapse:separate;border-spacing:0;margin:.8rem auto;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;font-variant-numeric:tabular-nums}
+.loi th,.loi td{padding:9px 15px;text-align:center;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;min-width:58px;overflow-wrap:normal;word-break:normal;white-space:nowrap}
+.loi tr>:last-child{border-right:0}.loi tr:last-child>*{border-bottom:0}.loi th{background:#e0effa;color:#0b4a7a;text-align:left}.loi .s{background:#f1f5f9;font-weight:700}.loi .r{color:#15803d;font-weight:800}
+@media(max-width:640px){.pyx>div{grid-template-columns:1fr}.pyx span.e{background:#f8fafc}.py{font-size:.76rem;padding:.8rem .8rem}.pyx code{font-size:.76rem}}
+@media(max-width:480px){.py,.pyx code{font-size:.71rem}.loi th,.loi td{padding:8px 6px;min-width:34px;font-size:.88rem}}
+@media(max-width:640px){.pyx span.e:empty{padding:0;border:0}}
+@media print{.pyx code,.py{background:#f1f5f9;color:#111}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="chapter-badge">Chapitre 14 · 1re spécialité · Leçon 2</span>
+  <h1>Où va le modèle ?</h1>
+  <p class="subtitle">Regarder loin, trouver quand, et savoir quand s'arrêter de croire.</p>
+  <div class="line"></div>
+</div>
+
+<div class="controls-bar">
+  <button class="btn-ctrl" onclick="showAll()">📖 Afficher toutes les corrections</button>
+  <button class="btn-ctrl sec" onclick="hideAll()">🔒 Tout masquer</button>
+</div>
+
+<div class="container">
+
+<!-- Accroche -->
+<div class="section">
+  <div class="block def">
+    <div class="block-tag">🎯 Pour commencer : dans un an, à l'étang</div>
+    <p>On prolonge le calcul d'Inès. Au bout d'un an, soit 52 semaines : <span class="nw">\(10\times1{,}2^{52}\approx131\,000\)</span> m² de nénuphars.</p><p>L'étang mesure 500 m².</p><p>Le calcul est juste, et le résultat est absurde. Où est l'erreur ? Et avant l'absurde, il y a une question sérieuse pour le jardinier : <strong>quand faut-il intervenir ?</strong></p><p>Dans cette leçon, tu apprends à regarder loin (vers quoi va le modèle ?), puis à te demander jusqu'où on a le droit de le croire.</p>
+  </div>
+
+</div>
+
+<!-- Ce que tu dois déjà savoir -->
+<div class="section">
+  <div class="section-title">Ce que tu dois déjà savoir</div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Vers quoi va <span class="nw">\(0{,}9^n\)</span> quand <span class="nw">\(n\)</span> devient très grand ? Et <span class="nw">\(1{,}2^n\)</span> ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p><span class="nw">\(0{,}9^n\)</span> se rapproche de 0. <span class="nw">\(1{,}2^n\)</span> finit par dépasser n'importe quel nombre (chapitre 5).</p></div>
+  </div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — <span class="nw">\(f(t)=50\,\mathrm e^{-0{,}2t}\)</span> est-elle croissante ou décroissante ? Peut-elle être nulle ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p><span class="nw">\(f'(t)=-10\,\mathrm e^{-0{,}2t}\)</span> est négative : <span class="nw">\(f\)</span> est décroissante. Elle n'est jamais nulle, car une exponentielle est strictement positive (chapitre 12).</p></div>
+  </div>
+
+</div>
+
+<!-- I. Regarder loin : limites et seuils -->
+<div class="section">
+  <div class="section-title">I. Regarder loin : limites et seuils</div>
+<p>Que devient la grandeur après un temps très long ? En première, on répond avec la calculatrice et le bon sens. On rencontre quatre comportements.</p><div class="cmp quatre"><div style="text-align:center"><div class="ct">1. Sans plafond</div><svg class="mo" width="215" height="128" viewBox="0 0 215 128" role="img" aria-label="Courbe qui monte de plus en plus"><path d="M20 108H206M20 108V10" stroke="#475569" stroke-width="1.5"/><path d="M20.0 99.2L21.8 99.0L23.6 98.7L25.4 98.5L27.2 98.2L29.0 98.0L30.8 97.7L32.6 97.4L34.4 97.1L36.2 96.9L38.0 96.6L39.8 96.3L41.6 95.9L43.4 95.6L45.2 95.3L47.0 95.0L48.8 94.6L50.6 94.3L52.4 93.9L54.2 93.5L56.0 93.1L57.8 92.7L59.6 92.3L61.4 91.9L63.2 91.5L65.0 91.0L66.8 90.6L68.6 90.1L70.4 89.7L72.2 89.2L74.0 88.7L75.8 88.2L77.6 87.6L79.4 87.1L81.2 86.5L83.0 86.0L84.8 85.4L86.6 84.8L88.4 84.2L90.2 83.5L92.0 82.9L93.8 82.2L95.6 81.5L97.4 80.8L99.2 80.1L101.0 79.3L102.8 78.6L104.6 77.8L106.4 77.0L108.2 76.2L110.0 75.3L111.8 74.5L113.6 73.6L115.4 72.7L117.2 71.7L119.0 70.7L120.8 69.8L122.6 68.7L124.4 67.7L126.2 66.6L128.0 65.5L129.8 64.4L131.6 63.2L133.4 62.0L135.2 60.8L137.0 59.6L138.8 58.3L140.6 57.0L142.4 55.6L144.2 54.2L146.0 52.8L147.8 51.3L149.6 49.8L151.4 48.3L153.2 46.7L155.0 45.0L156.8 43.4L158.6 41.6L160.4 39.9L162.2 38.1L164.0 36.2L165.8 34.3L167.6 32.3L169.4 30.3L171.2 28.3L173.0 26.2L174.8 24.0L176.6 21.7L178.4 19.5L180.2 17.1" fill="none" stroke="#0369a1" stroke-width="3"/></svg></div><div style="text-align:center"><div class="ct">2. Vers 0</div><svg class="mo" width="215" height="128" viewBox="0 0 215 128" role="img" aria-label="Courbe qui descend vers zéro"><path d="M20 108H206M20 108V10" stroke="#475569" stroke-width="1.5"/><path d="M20 108.0H206" stroke="#be185d" stroke-width="2" stroke-dasharray="6 4"/><path d="M20.0 24.4L21.8 27.7L23.6 30.8L25.4 33.9L27.2 36.8L29.0 39.6L30.8 42.2L32.6 44.8L34.4 47.3L36.2 49.7L38.0 52.0L39.8 54.2L41.6 56.3L43.4 58.3L45.2 60.2L47.0 62.1L48.8 63.9L50.6 65.6L52.4 67.3L54.2 68.9L56.0 70.4L57.8 71.9L59.6 73.3L61.4 74.7L63.2 76.0L65.0 77.2L66.8 78.5L68.6 79.6L70.4 80.7L72.2 81.8L74.0 82.8L75.8 83.8L77.6 84.8L79.4 85.7L81.2 86.5L83.0 87.4L84.8 88.2L86.6 89.0L88.4 89.7L90.2 90.4L92.0 91.1L93.8 91.8L95.6 92.4L97.4 93.0L99.2 93.6L101.0 94.2L102.8 94.7L104.6 95.2L106.4 95.7L108.2 96.2L110.0 96.7L111.8 97.1L113.6 97.6L115.4 98.0L117.2 98.4L119.0 98.7L120.8 99.1L122.6 99.4L124.4 99.8L126.2 100.1L128.0 100.4L129.8 100.7L131.6 101.0L133.4 101.3L135.2 101.5L137.0 101.8L138.8 102.0L140.6 102.3L142.4 102.5L144.2 102.7L146.0 102.9L147.8 103.1L149.6 103.3L151.4 103.5L153.2 103.7L155.0 103.8L156.8 104.0L158.6 104.2L160.4 104.3L162.2 104.5L164.0 104.6L165.8 104.7L167.6 104.9L169.4 105.0L171.2 105.1L173.0 105.2L174.8 105.3L176.6 105.4L178.4 105.5L180.2 105.6L182.0 105.7L183.8 105.8L185.6 105.9L187.4 106.0L189.2 106.1L191.0 106.1L192.8 106.2L194.6 106.3L196.4 106.3L198.2 106.4L200.0 106.5" fill="none" stroke="#15803d" stroke-width="3"/></svg></div><div style="text-align:center"><div class="ct">3. Vers un autre nombre</div><svg class="mo" width="215" height="128" viewBox="0 0 215 128" role="img" aria-label="Courbe qui descend vers un palier"><path d="M20 108H206M20 108V10" stroke="#475569" stroke-width="1.5"/><path d="M20 81.6H206" stroke="#be185d" stroke-width="2" stroke-dasharray="6 4"/><path d="M20.0 24.4L21.8 27.2L23.6 29.8L25.4 32.4L27.2 34.8L29.0 37.1L30.8 39.2L32.6 41.3L34.4 43.3L36.2 45.1L38.0 46.9L39.8 48.6L41.6 50.2L43.4 51.7L45.2 53.2L47.0 54.6L48.8 55.9L50.6 57.2L52.4 58.3L54.2 59.5L56.0 60.6L57.8 61.6L59.6 62.6L61.4 63.5L63.2 64.4L65.0 65.2L66.8 66.0L68.6 66.8L70.4 67.5L72.2 68.2L74.0 68.8L75.8 69.5L77.6 70.1L79.4 70.6L81.2 71.2L83.0 71.7L84.8 72.1L86.6 72.6L88.4 73.0L90.2 73.5L92.0 73.9L93.8 74.2L95.6 74.6L97.4 74.9L99.2 75.3L101.0 75.6L102.8 75.9L104.6 76.1L106.4 76.4L108.2 76.7L110.0 76.9L111.8 77.1L113.6 77.4L115.4 77.6L117.2 77.8L119.0 77.9L120.8 78.1L122.6 78.3L124.4 78.5L126.2 78.6L128.0 78.8L129.8 78.9L131.6 79.0L133.4 79.1L135.2 79.3L137.0 79.4L138.8 79.5L140.6 79.6L142.4 79.7L144.2 79.8L146.0 79.9L147.8 80.0L149.6 80.0L151.4 80.1L153.2 80.2L155.0 80.3L156.8 80.3L158.6 80.4L160.4 80.4L162.2 80.5L164.0 80.6L165.8 80.6L167.6 80.7L169.4 80.7L171.2 80.7L173.0 80.8L174.8 80.8L176.6 80.9L178.4 80.9L180.2 80.9L182.0 81.0L183.8 81.0L185.6 81.0L187.4 81.1L189.2 81.1L191.0 81.1L192.8 81.1L194.6 81.2L196.4 81.2L198.2 81.2L200.0 81.2" fill="none" stroke="#b45309" stroke-width="3"/></svg></div><div style="text-align:center"><div class="ct">4. Aucune limite</div><svg class="mo" width="215" height="128" viewBox="0 0 215 128" role="img" aria-label="Points qui sautent entre deux hauteurs"><path d="M20 108H206M20 108V10" stroke="#475569" stroke-width="1.5"/><circle cx="20" cy="42.0" r="3.6" fill="#6d28d9"/><circle cx="38" cy="81.6" r="3.6" fill="#6d28d9"/><circle cx="56" cy="42.0" r="3.6" fill="#6d28d9"/><circle cx="74" cy="81.6" r="3.6" fill="#6d28d9"/><circle cx="92" cy="42.0" r="3.6" fill="#6d28d9"/><circle cx="110" cy="81.6" r="3.6" fill="#6d28d9"/><circle cx="128" cy="42.0" r="3.6" fill="#6d28d9"/><circle cx="146" cy="81.6" r="3.6" fill="#6d28d9"/><circle cx="164" cy="42.0" r="3.6" fill="#6d28d9"/><circle cx="182" cy="81.6" r="3.6" fill="#6d28d9"/><circle cx="200" cy="42.0" r="3.6" fill="#6d28d9"/></svg></div></div>  <div class="block def">
+    <div class="block-tag">📘 Le vocabulaire</div>
+    <ul style="margin:.3rem 0 .5rem 1.2rem;line-height:1.85;"><li><strong>Limite infinie.</strong> Les valeurs finissent par dépasser n'importe quel nombre, et y restent.</li><li><strong>Limite finie</strong> <span class="nw">\(\ell\).</span> Les valeurs se rapprochent de <span class="nw">\(\ell\),</span> aussi près qu'on veut, et y restent. Ce nombre peut être 0, ou un autre.</li><li><strong>Pas de limite.</strong> Les valeurs ne se fixent pas.</li></ul>
+  </div>
+  <div class="block prop">
+    <div class="block-tag">📗 Les deux modèles vont au même endroit</div>
+    <div style="overflow-x:auto;"><table class="val-table"><tr><th></th><th>Suite <span class="nw">\(u_0\times q^n\)</span></th><th>Fonction <span class="nw">\(C\,\mathrm e^{kt}\)</span></th><th>Limite</th></tr><tr><td class="given">Croissance</td><td><span class="nw">\(q>1\)</span></td><td><span class="nw">\(k>0\)</span></td><td><span class="nw">\(+\infty\)</span></td></tr><tr><td class="given">Décroissance</td><td><span class="nw">\(0&lt;q&lt;1\)</span></td><td><span class="nw">\(k&lt;0\)</span></td><td>0</td></tr></table></div><p>Avec un départ strictement positif. C'est normal, puisque <span class="nw">\(\mathrm e^k=q\)</span> : dire <span class="nw">\(q>1\)</span> ou dire <span class="nw">\(k>0\),</span> c'est la même chose.</p>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — Le thé qui refroidit</div>
+    <div class="ex-prompt">La température d'un thé, en degrés, est <span class="nw">\(T(t)=22+58\,\mathrm e^{-0{,}1t}\),</span> avec <span class="nw">\(t\)</span> en minutes. Que vaut-elle au départ ? Vers quoi va-t-elle ?</div>
+    <p><strong>Au départ.</strong></p>\[\begin{aligned}T(0)&=22+58\,\mathrm e^0 \\ &=80\end{aligned}\]<p><strong>Une conjecture.</strong> À la calculatrice :</p><div style="overflow-x:auto;"><table class="val-table"><tr><th><span class="nw">\(t\)</span> (min)</th><th>10</th><th>30</th><th>60</th><th>100</th></tr><tr><td class="given"><span class="nw">\(T(t)\)</span> (°C)</td><td>43,3</td><td>24,9</td><td>22,14</td><td>22</td></tr></table></div><p><strong>Un argument.</strong> <span class="nw">\(\mathrm e^{-0{,}1t}\)</span> se rapproche de 0, car <span class="nw">\(-0{,}1&lt;0\).</span> Donc <span class="nw">\(58\,\mathrm e^{-0{,}1t}\)</span> aussi. Il reste 22.</p><div class="solution-box">La limite est 22 °C : c'est la température de la pièce.</div><p class="pq"><strong>Pourquoi ?</strong> Un tableau de valeurs fait <strong>deviner</strong> la limite. L'argument explique pourquoi c'est la bonne. Il faut les deux.</p>
+  </div>
+  <div class="block warn">
+    <div class="block-tag">⚠️ L'erreur à éviter</div>
+    <p>Croire que « <span class="nw">\(\mathrm e^{-kt}\)</span> va vers 0, donc tout va vers 0 ». On oublie le nombre ajouté devant. <strong>Pour s'en apercevoir</strong>, pense au sens : un thé posé dans une pièce à 22 °C ne va pas geler.</p>
+  </div>
+  <div class="exo-block">
+    <div class="exo-tag">🎮 À toi de jouer !</div>
+    <div style="margin-bottom:.6rem;">Donner la limite, ou dire qu'il n'y en a pas.<br>a) <span class="nw">\(u_n=300\times0{,}8^n\)</span><br>b) <span class="nw">\(f(t)=5\,\mathrm e^{0{,}03t}\)</span><br>c) <span class="nw">\(g(t)=40-15\,\mathrm e^{-2t}\)</span><br>d) <span class="nw">\(v_n=(-1)^n\)</span></div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p>a) <span class="nw">\(0{,}8&lt;1\)</span> : la limite est 0.</p><p>b) <span class="nw">\(0{,}03>0\)</span> : la limite est <span class="nw">\(+\infty\).</span> C'est lent au début (<span class="nw">\(f(10)\approx6{,}7\)</span>), mais rien ne l'arrête.</p><p>c) <span class="nw">\(15\,\mathrm e^{-2t}\)</span> se rapproche de 0 : la limite est 40. Les valeurs s'en approchent par en dessous.</p><p>d) Les valeurs sont 1, −1, 1, −1… : pas de limite.</p></div>
+  </div>
+
+<h3>À quel moment franchit-on un seuil ?</h3><p>La limite dit où l'on va. Le jardinier veut savoir quand. On cherche le moment où l'étang serait entièrement couvert, avec les deux modèles.</p><div class="pyx"><div><code>from math import exp</code><span class="e">Pour utiliser l'exponentielle.</span></div><div><code>n = 0</code><span class="e">Le modèle par étapes. On part du dimanche 0.</span></div><div><code>while 10 * 1.2**n &lt; 500:</code><span class="e">Tant que l'étang n'est pas plein…</span></div><div><code>    n = n + 1</code><span class="e">…on passe au dimanche suivant.</span></div><div><code>print(n)</code><span class="e">Le premier dimanche où le seuil est atteint.</span></div><div><code>t = 0</code><span class="e">Le modèle continu.</span></div><div><code>while 10 * exp(0.182 * t) &lt; 500:</code><span class="e">La même condition, avec la fonction.</span></div><div><code>    t = t + 0.1</code><span class="e">On peut avancer d'un dixième de semaine.</span></div><div><code>print(round(t, 1))</code><span class="e">L'instant du seuil, au dixième.</span></div></div><div class="sortie"><b>Ce qui s'affiche</b>22
+21.5</div><p>Les deux réponses vont ensemble. En continu, l'étang serait plein après 21,5 semaines. En ne regardant que le dimanche, on le voit plein la première fois au 22<sup>e</sup> dimanche après le départ.</p>  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Et quand l'étang est-il à moitié couvert ? Fais ton pari, puis vérifie avec la suite.</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p>On cherche 250 m². <span class="nw">\(10\times1{,}2^{17}\approx222\)</span> et <span class="nw">\(10\times1{,}2^{18}\approx266\)</span> : c'est à la semaine 18.</p><p>Il a fallu 18 semaines pour couvrir la première moitié, et il n'en faut que 4 pour la seconde ! Avec une évolution exponentielle, quand on voit le problème, il reste peu de temps.</p></div>
+  </div>
+<div class="suite"><a href="1erespe_ch14_exercice2.html">Tu peux faire la feuille 2 : limites et seuils</a></div>
+</div>
+
+<!-- II. Jusqu'où croire le modèle ? -->
+<div class="section">
+  <div class="section-title">II. Jusqu'où croire le modèle ?</div>
+<p>Le jardinier n'est pas intervenu, et il a continué ses mesures (elles sont inventées pour cet exercice, mais réalistes). Les points orange sont ses relevés. La courbe est le modèle. Avance de 4 semaines en 4 semaines : à partir de quand le modèle ne convient-il plus ?</p><div class="fg"><div class="fg-t">Le modèle face aux relevés</div><svg class="fgs" id="rlS" viewBox="0 0 600 310" role="img" aria-label="Relevés de l'étang et courbe du modèle exponentiel"></svg><div class="fg-r" id="rlR" aria-live="polite"></div><div class="fg-b"><button type="button" class="pl" id="rlB">4 semaines de plus</button><button type="button" id="rlZ">Recommencer</button></div></div>
+  <div class="flash-exo">
+    <div class="flash-q">⚡ Flash — Pourquoi les relevés passent-ils sous la courbe, puis presque à l'horizontale ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p>Les feuilles manquent de place et de lumière. Une feuille ne peut plus en faire pousser d'autres si l'eau est déjà couverte. La croissance ralentit, puis s'arrête.</p></div>
+  </div>
+  <div class="block def">
+    <div class="block-tag">📘 Hypothèse et domaine de validité</div>
+    <p>Une <strong>hypothèse</strong> est une phrase qu'on suppose vraie pour construire le modèle. Ici : « la surface augmente du même pourcentage chaque semaine ».</p><p>Le <strong>domaine de validité</strong> est l'ensemble des situations où l'hypothèse reste raisonnable. Ici : tant qu'il y a beaucoup d'eau libre, environ les dix premières semaines.</p>
+  </div>
+<p>Voilà la réponse à la question du début. Il n'y a pas d'erreur de calcul à 131 000 m² : on a utilisé le modèle <strong>en dehors de son domaine de validité</strong>.</p>  <div class="block rule">
+    <div class="block-tag">📋 Méthode — Critiquer un modèle</div>
+    <ul class="steps-list"><li><span class="step-num">1</span><span><strong>L'hypothèse.</strong> Que suppose-t-on constant ? Est-ce raisonnable, et pendant combien de temps ?</span></li><li><span class="step-num">2</span><span><strong>Les données.</strong> Les valeurs calculées sont-elles proches des valeurs mesurées ? On calcule les rapports ou les écarts.</span></li><li><span class="step-num">3</span><span><strong>Le long terme.</strong> La limite du modèle a-t-elle un sens dans la réalité ?</span></li><li><span class="step-num">4</span><span><strong>La conclusion.</strong> Dire jusqu'où on fait confiance au modèle, et pourquoi.</span></li></ul>
+  </div>
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple — Des abeilles à compter</div>
+    <div class="ex-prompt">Un apiculteur compte les abeilles d'une nouvelle ruche, toutes les deux semaines : 8 000, puis 10 000, 12 400, 15 500 et 19 400. Un modèle géométrique convient-il ? Peut-on prévoir la population dans un an ?</div>
+    <p><strong>Les données.</strong> Si le modèle est géométrique, le quotient d'un terme par le précédent est presque constant.</p><div style="overflow-x:auto;"><table class="val-table"><tr><th>Quotient</th><th>1<sup>er</sup></th><th>2<sup>e</sup></th><th>3<sup>e</sup></th><th>4<sup>e</sup></th></tr><tr><td class="given">Valeur</td><td>1,25</td><td>1,24</td><td>1,25</td><td>1,252</td></tr></table></div><p>Ils sont tous proches de 1,25. Un modèle géométrique de raison 1,25 convient pour ces huit semaines.</p><p class="pq"><strong>Pourquoi ?</strong> On n'attend pas des quotients exactement égaux : ce sont des mesures. On demande qu'ils soient proches, sans monter ni descendre régulièrement.</p><p><strong>Le long terme.</strong> Un an, c'est 26 périodes de deux semaines : <span class="nw">\(8\,000\times1{,}25^{26}\approx2{,}6\)</span> millions d'abeilles. Une ruche en contient au plus quelques dizaines de milliers.</p><div class="solution-box">Le modèle décrit bien les huit premières semaines. Il ne permet pas de prévoir à un an : la place, la nourriture et l'hiver changent tout.</div>
+  </div>
+  <div class="block warn">
+    <div class="block-tag">⚠️ Deux erreurs opposées</div>
+    <p><strong>Tout croire.</strong> « Le calcul le dit, donc c'est vrai. » Un modèle ne connaît ni les murs, ni l'hiver.</p><p><strong>Tout jeter.</strong> « Le modèle est faux au bout d'un an, donc il ne sert à rien. » Au contraire : il a prévu les premières semaines, et il a prévenu le jardinier. Un bon modèle est un modèle dont on connaît les limites.</p>
+  </div>
+  <div class="exo-block">
+    <div class="exo-tag">🎮 À toi de jouer !</div>
+    <div style="margin-bottom:.6rem;">À trois mois, un bébé pèse 6 kg. À la naissance, il pesait 3 kg. « Il double tous les trois mois. À trois ans, il pèsera donc plus de 12 tonnes. » Critiquer ce raisonnement.</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p><strong>Le calcul.</strong> Trois ans, c'est 12 périodes de trois mois : <span class="nw">\(3\times2^{12}=12\,288\)</span> kg. Il est juste.</p><p><strong>L'hypothèse.</strong> « Le poids double tous les trois mois. » Elle repose sur deux mesures seulement, et rien ne dit que cela continue. En réalité, la croissance ralentit dès les premiers mois.</p><p><strong>Conclusion.</strong> Le modèle n'est valable que sur la période observée. On ne peut pas le prolonger à trois ans.</p></div>
+  </div>
+
+</div>
+
+<!-- Bilan -->
+<div class="section">
+  <div class="section-title">Ce qu'il faut retenir</div>
+  <div class="block def">
+    <div class="block-tag">📌 L'essentiel</div>
+    <ul style="margin:.3rem 0 .5rem 1.2rem;line-height:1.85;"><li><span class="nw">\(q>1\)</span> ou <span class="nw">\(k>0\)</span> : limite <span class="nw">\(+\infty\).</span> <span class="nw">\(0&lt;q&lt;1\)</span> ou <span class="nw">\(k&lt;0\)</span> : limite 0.</li><li><span class="nw">\(B+C\,\mathrm e^{kt}\),</span> avec <span class="nw">\(k&lt;0\),</span> a pour limite <span class="nw">\(B\).</span></li><li>Un tableau de valeurs fait conjecturer une limite. Un argument la justifie.</li><li>Seuil : tableau de valeurs ou boucle while, avec la suite comme avec la fonction.</li><li>Un modèle repose sur une hypothèse. En dehors de son domaine de validité, un calcul juste peut donner un résultat absurde.</li></ul>
+  </div>
+
+</div>
+
+<!-- Mini-quiz — Vérifie tes acquis -->
+<div class="section">
+  <div class="section-title">Mini-quiz — Vérifie tes acquis</div>
+
+  <div class="quiz-block" data-correct="C">
+    <div class="quiz-q">1. <span class="nw">\(f(t)=12+30\,\mathrm e^{-0{,}4t}\).</span> La limite de <span class="nw">\(f\)</span> est :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q1" value="A"><span>0</span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="B"><span>42</span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="C"><span>12</span></label>
+      <label class="quiz-opt"><input type="radio" name="q1" value="D"><span><span class="nw">\(+\infty\)</span></span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why"><span class="nw">\(30\,\mathrm e^{-0{,}4t}\)</span> se rapproche de 0. Il reste 12. Et 42 est la valeur au départ.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="A">
+    <div class="quiz-q">2. <span class="nw">\(u_n=2\times1{,}01^n\).</span> La limite de cette suite est :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q2" value="A"><span><span class="nw">\(+\infty\)</span></span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="B"><span>2</span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="C"><span>0</span></label>
+      <label class="quiz-opt"><input type="radio" name="q2" value="D"><span>elle n'existe pas</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why"><span class="nw">\(1{,}01>1\)</span> : c'est lent, mais la suite finit par dépasser n'importe quel nombre.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="D">
+    <div class="quiz-q">3. Une algue double de surface chaque jour. Elle couvre un bassin en 30 jours. Elle en couvrait la moitié au jour :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q3" value="A"><span>10</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="B"><span>15</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="C"><span>20</span></label>
+      <label class="quiz-opt"><input type="radio" name="q3" value="D"><span>29</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">Un jour avant la fin, il y en avait deux fois moins.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="B">
+    <div class="quiz-q">4. On modélise les ventes d'un téléphone par une suite géométrique de raison 1,3. Au bout de 5 ans, le modèle annonce plus de téléphones que d'habitants sur Terre. Cela montre que :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q4" value="A"><span>le calcul est faux</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="B"><span>on a quitté le domaine de validité</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="C"><span>le modèle n'a jamais été bon</span></label>
+      <label class="quiz-opt"><input type="radio" name="q4" value="D"><span>la suite n'est pas géométrique</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">Le modèle a pu être bon au début. Mais une croissance de 30 % ne peut pas durer toujours.</div>
+  </div>
+
+  <div class="quiz-block" data-correct="C">
+    <div class="quiz-q">5. Des mesures donnent 100, 110, 120, 130. Le meilleur modèle est :</div>
+    <div class="quiz-opts">
+      <label class="quiz-opt"><input type="radio" name="q5" value="A"><span>géométrique, de raison 1,1</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="B"><span>géométrique, de raison 10</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="C"><span>arithmétique, de raison 10</span></label>
+      <label class="quiz-opt"><input type="radio" name="q5" value="D"><span>aucun des trois</span></label>
+    </div>
+    <div class="quiz-feedback"></div>
+    <div class="qz-why">On ajoute 10 à chaque fois. Les quotients, eux, baissent : <span class="nw">\(1{,}1\),</span> puis environ <span class="nw">\(1{,}09\),</span> puis <span class="nw">\(1{,}08\).</span></div>
+  </div>
+
+  <button class="btn-quiz" onclick="checkQuiz()">✅ Vérifier mes réponses</button>
+  <div class="quiz-score" id="quizScore"></div>
+
+</div>
+
+<!-- Tu sais faire si… -->
+<div class="section">
+  <div class="section-title">Tu sais faire si…</div>
+  <div class="block prop">
+    <div class="block-tag">✅ Coche dans ta tête</div>
+    <p>Lis chaque ligne et demande-toi honnêtement : « Est-ce que je saurais le faire sur une feuille blanche ? » Si tu hésites, reviens à la partie indiquée.</p><ul class="sais"><li><span>donner la limite d'une suite géométrique, ou d'une fonction <span class="nw">\(C\,\mathrm e^{kt}\)</span> ou <span class="nw">\(B+C\,\mathrm e^{kt}\),</span> et l'expliquer (partie I) ;</span></li><li><span>trouver un seuil avec un tableau ou avec Python, dans les deux modèles (partie I) ;</span></li><li><span>énoncer l'hypothèse d'un modèle et tester s'il convient aux données (partie II) ;</span></li><li><span>dire jusqu'où on peut faire confiance à un modèle, et pourquoi (partie II).</span></li></ul>
+  </div>
+<div class="suite"><a class="" href="1erespe_ch14_exercice2.html">Feuille 2 : limites et seuils</a><a class="b" href="1erespe_ch14_exercice3.html">Feuille 3 : critiquer un modèle</a><a class="b" href="1erespe_ch14_exerciseur1.html">S'entraîner avec l'exerciseur</a><a class="b" href="1erespe_ch14_exercice4.html">Feuille 4 : bilan du chapitre</a></div>
+</div>
+
+</div>
+
+<script>
+const katexOpts={delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false};
+function toggle(btn){const body=btn.nextElementSibling;const open=body.classList.contains('show');body.classList.toggle('show');btn.classList.toggle('open');btn.innerHTML='<span class="chev">▶</span> '+(open?'Voir la correction':'Masquer la correction');if(!open){renderMathInElement(body,katexOpts);}}
+function showAll(){document.querySelectorAll('.corr-body').forEach(b=>{b.classList.add('show');renderMathInElement(b,katexOpts);});document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.add('open');b.innerHTML='<span class="chev">▶</span> Masquer la correction';});}
+function hideAll(){document.querySelectorAll('.corr-body').forEach(b=>b.classList.remove('show'));document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.remove('open');b.innerHTML='<span class="chev">▶</span> Voir la correction';});}
+function checkQuiz(){
+  const blocks=document.querySelectorAll('.quiz-block');
+  let score=0;
+  blocks.forEach(block=>{
+    const correct=block.getAttribute('data-correct');
+    const opts=block.querySelectorAll('.quiz-opt');
+    const feedback=block.querySelector('.quiz-feedback');
+    const checked=block.querySelector('input:checked');
+    opts.forEach(o=>{o.classList.remove('correct','incorrect');});
+    if(!checked){
+      feedback.textContent='⚠️ Choisis une réponse avant de valider.';
+      feedback.className='quiz-feedback show ko';
+      return;
+    }
+    const chosenLabel=checked.closest('.quiz-opt');
+    const isCorrect=checked.value===correct;
+    if(isCorrect){
+      score++;
+      chosenLabel.classList.add('correct');
+      feedback.textContent='✅ Bonne réponse !';
+      feedback.className='quiz-feedback show ok';
+    }else{
+      chosenLabel.classList.add('incorrect');
+      const correctInput=block.querySelector('input[value="'+correct+'"]');
+      if(correctInput){correctInput.closest('.quiz-opt').classList.add('correct');}
+      feedback.textContent='❌ Ce n\'est pas ça, regarde la bonne réponse surlignée en vert.';
+      feedback.className='quiz-feedback show ko';
+    }
+  });
+  const scoreBox=document.getElementById('quizScore');
+  scoreBox.textContent='Score : '+score+' / '+blocks.length;
+  scoreBox.style.background=score===blocks.length?'var(--green-light)':'var(--blue-light)';
+  scoreBox.style.color=score===blocks.length?'var(--green)':'var(--accent)';
+  scoreBox.classList.add('show');
+}
+document.addEventListener('DOMContentLoaded',()=>renderMathInElement(document.body,katexOpts));
+</script>
+<script>
+(function(){var f=window.checkQuiz;window.checkQuiz=function(){f();document.querySelectorAll('.quiz-block').forEach(function(b){var w=b.querySelector('.qz-why');if(w)w.classList.toggle('show',!!b.querySelector('input:checked'))})}})();
+</script>
+<script>
+(function(){
+  var g=document.getElementById('rlS'),R=document.getElementById('rlR'),D=[10, 14, 21, 29, 43, 58, 81, 113, 143, 186, 226, 268, 308, 337, 376, 384, 403, 411, 425, 434, 449],n=8,ym=80;
+  function d(){
+    var W=Math.min(760,Math.max(280,Math.round(g.clientWidth||600))),H=310,B=262,L=44,X=function(t){return L+(W-L-16)*t/40},s='';
+    ym=n<=8?60:n<=12?100:n<=16?200:n<=20?400:600;var Y=function(y){return B-(B-22)*y/ym};
+    g.setAttribute('viewBox','0 0 '+W+' '+H);
+    for(var i=0;i<=4;i++){var y=ym*i/4;s+='<path d="M'+L+' '+Y(y)+'H'+(W-10)+'" stroke="#e2e8f0"/><text x="'+(L-6)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12.5" fill="#475569">'+y+'</text>'}
+    for(var t=0;t<=40;t+=8)s+='<text x="'+X(t)+'" y="'+(B+18)+'" text-anchor="middle" font-size="12.5" fill="#475569">'+t+'</text>';
+    if(ym>=500)s+='<path d="M'+L+' '+Y(500)+'H'+(W-10)+'" stroke="#be185d" stroke-width="2" stroke-dasharray="6 4"/><text x="'+(W-12)+'" y="'+(Y(500)-7)+'" text-anchor="end" font-size="13" font-weight="700" fill="#be185d" stroke="#fff" stroke-width="4" paint-order="stroke">étang entier : 500 m²</text>';
+    s+='<path d="M'+L+' '+B+'H'+(W-6)+'M'+L+' '+B+'V12" stroke="#475569" stroke-width="1.5"/><text x="'+(W-8)+'" y="'+(B+36)+'" text-anchor="end" font-size="12.5" fill="#475569">semaines</text><text x="'+(L+6)+'" y="16" font-size="12.5" fill="#475569">surface (m²)</text>';
+    var p='';for(t=0;t<=n+.001;t+=.1){y=10*Math.exp(.182*t);if(y>ym)break;p+=(p?'L':'M')+X(t).toFixed(1)+' '+Y(y).toFixed(1)}
+    s+='<path d="'+p+'" fill="none" stroke="#0b5c94" stroke-width="3"/>';
+    for(i=0;2*i<=n;i++)s+='<circle cx="'+X(2*i)+'" cy="'+Y(D[i])+'" r="5" fill="#c2410c" stroke="#fff" stroke-width="1.5"/>';
+    g.innerHTML='<g font-family="DM Sans,sans-serif">'+s+'</g>';
+    var m=10*Math.exp(.182*n),v=m>1000?(Math.round(m/100)*100).toLocaleString('fr-FR').replace(/\s/g,'\u202f'):Math.round(m);
+    R.innerHTML='Semaine '+n+'<br>Relevé : <b>'+D[n/2]+' m²</b><br>Modèle : <b style="color:#0b5c94">'+v+' m²</b>';
+    document.getElementById('rlB').disabled=n>=40;document.getElementById('rlB').style.opacity=n>=40?.45:1;
+  }
+  document.getElementById('rlB').addEventListener('click',function(){n=Math.min(40,n+4);d()});
+  document.getElementById('rlZ').addEventListener('click',function(){n=8;d()});
+  addEventListener('resize',d);d();
+})();
+</script>
+<script>
+/* une formule un peu trop large est réduite pour tenir dans son cadre (téléphone) */
+(function(){
+  function un(d){var k=d.querySelector('.katex');if(!k||!d.clientWidth)return;k.style.fontSize='';var w=Math.max(d.scrollWidth,k.scrollWidth),c=Math.min(d.clientWidth,k.clientWidth||9999);[].forEach.call(k.querySelectorAll('.base'),function(b){w=Math.max(w,b.getBoundingClientRect().width)});if(w>c+1){var f=parseFloat(getComputedStyle(k).fontSize);k.style.fontSize=(f*Math.max(.68,(c-2)/w*.99)).toFixed(2)+'px'}}
+  function tout(){document.querySelectorAll('.katex-display').forEach(un)}
+  addEventListener('load',function(){setTimeout(tout,150)});addEventListener('resize',tout);
+  document.addEventListener('click',function(){setTimeout(tout,40);setTimeout(tout,450)},true);
+})();
+</script>
+<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
+<script src="imprimer.js" defer></script>
+</body>
+</html>
