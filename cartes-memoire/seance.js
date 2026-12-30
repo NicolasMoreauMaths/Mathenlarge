@@ -130,7 +130,7 @@
       P.repond(c.id, savais); if (!dit.has(c.id)) dit.set(c.id, savais);
       file.shift(); if (savais) faites++; else file.splice(Math.min(4, file.length), 0, c);
       el.classList.add(savais ? 'part-d' : 'part-g'); el.style.transform = '';
-      setTimeout(() => montre(true), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 260);
+      setTimeout(() => { if (pile.isConnected) montre(true); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 260);
     }
     function annule() { const h = histo.pop(); if (!h || bloque) return; file.splice(0, file.length, ...h.file); faites = h.faites; dit = h.dit; P.remet(h.id, h.etat); montre(true); }
     function gestes() {
