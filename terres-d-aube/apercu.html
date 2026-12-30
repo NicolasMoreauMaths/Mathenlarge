@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>L'Aube enfouie : tous les mini-jeux</title>
+<meta name="robots" content="noindex">
+<!-- Page de relecture, non reliée au site. Les textes et les numéros : contenu/apercu.json. Les images : images/apercu/. Le mode aperçu : moteur/apercu.js. -->
+<link rel="icon" type="image/png" href="images/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1d4a">
+<style>
+@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(polices/fredoka-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(polices/fredoka-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(polices/nunito-latin-wght-normal.woff2) format('woff2')}
+:root{--encre:#43290f;--encre2:#7a5530;--creme:#fff1d6;--or:#ffc45c}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:1rem;background:#0e1d4a}
+body{margin:0;color:var(--creme);font:600 1rem/1.45 Nunito,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#0b1639b8,#0b1639e6 60%),url(images/titre.webp) center/cover}
+main,header,footer{width:min(76rem,100% - 2rem);margin-inline:auto}
+header{padding:3rem 0 1.2rem}
+h1{margin:0;font:600 clamp(1.9rem,5vw,3rem)/1.1 Fredoka;color:#fff}
+header p{max-width:44rem;margin:.7rem 0 0;font-size:1.08rem}
+nav{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.3rem}
+nav a{padding:.45rem .85rem;border-radius:2rem;background:#fff1d61f;color:var(--creme);font:500 .95rem Fredoka;text-decoration:none}nav a:hover{background:#fff1d640}
+section{margin-top:2.6rem}
+h2{margin:0;font:600 1.6rem/1.2 Fredoka;color:var(--or)}section>p{margin:.15rem 0 1rem}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr));gap:1.1rem}
+article{display:flex;flex-direction:column;border:14px solid transparent;border-image:url(images/menus/panel_brown.svg) 14 fill / 14px;color:var(--encre);scroll-margin-top:1rem}
+article:target{outline:3px solid var(--or);outline-offset:3px;border-radius:.6rem}
+.vue{position:relative;display:block;aspect-ratio:16/9;border-radius:.35rem;overflow:hidden;background:#2a1a3a}
+.vue img{display:block;width:100%;height:100%;object-fit:cover}
+.n{position:absolute;left:.45rem;top:.45rem;min-width:2.3rem;padding:0 .5rem;border-radius:2rem;background:var(--or);color:var(--encre);font:600 1.25rem/2.1rem Fredoka;text-align:center;box-shadow:0 2px 6px #0007}
+h3{margin:.6rem 0 0;font:600 1.18rem/1.2 Fredoka}
+.notion{margin:.2rem 0 0;color:#8a3d12;font-weight:800;line-height:1.3}
+.quoi{margin:.4rem 0 .2rem}.note{margin:.2rem 0 0;color:var(--encre2);font-size:.92rem}
+.essai{margin-top:auto;padding-top:.7rem;display:flex;flex-wrap:wrap;gap:.5rem}
+.essai a{flex:1;min-height:2.75rem;display:grid;place-items:center;padding:0 .8rem;border-radius:.55rem;background:#8a4f22;color:#fff6e4;font:600 1.05rem Fredoka;text-decoration:none}.essai a:hover{background:#6f3d18}
+a:focus-visible{outline:3px solid #3f7fe0;outline-offset:2px}
+footer{padding:2.5rem 0 3rem;font-size:.95rem}
+@media (max-width:40rem){header{padding-top:1.8rem}nav{flex-wrap:nowrap;overflow-x:auto;margin-inline:-1rem;padding:0 1rem .4rem}nav a{white-space:nowrap}}
+</style></head>
+<body>
+<header><h1>Tous les mini-jeux de L'Aube enfouie</h1>
+<p id="intro">Chaque mini-jeu s'ouvre directement, sans jouer l'histoire, et se rejoue autant de fois qu'on veut. Rien n'est enregistré : la partie et l'XP de cet appareil ne changent pas. Pour répondre, le numéro suffit.</p>
+<nav aria-label="Les lieux"></nav></header>
+<main></main>
+<footer>Sur téléphone, tourne l'écran pour jouer. Le premier chargement d'un lieu prend quelques secondes.</footer>
+<script>
+fetch('contenu/apercu.json').then(r=>r.json()).then(({lieux})=>{
+  const M=document.querySelector('main'),N=document.querySelector('nav'),X=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  lieux.forEach((l,i)=>{const a=l.jeux[0].n,b=l.jeux.at(-1).n;N.insertAdjacentHTML('beforeend',`<a href="#lieu${i}">${X(l.nom)}</a>`);
+    M.insertAdjacentHTML('beforeend',`<section id="lieu${i}"><h2>${X(l.nom)}</h2><p>${X(l.sous)}</p><div class="grille">${l.jeux.map(j=>`<article id="n${j.n}"><a class="vue" href="./?apercu=${j.id}" tabindex="-1" aria-hidden="true"><img src="images/apercu/${j.id}.webp" width="480" height="270" loading="lazy" alt=""><span class="n">${j.n}</span></a><h3>${j.n}. ${X(j.nom)}</h3><p class="notion">${X(j.notion)}</p><p class="quoi">${X(j.quoi)}</p>${j.note?`<p class="note">${X(j.note)}</p>`:''}<div class="essai">${j.genre=='tactique'?['Facile','Moyen','Difficile'].map((t,k)=>`<a href="./?apercu=${j.id}&amp;niveau=${k+1}" aria-label="Essayer ${X(j.nom)}, niveau ${t.toLowerCase()}">${t}</a>`).join(''):`<a href="./?apercu=${j.id}" aria-label="Essayer ${X(j.nom)}">Essayer</a>`}</div></article>`).join('')}</div></section>`)});
+  if(location.hash)document.querySelector(location.hash)?.scrollIntoView();
+}).catch(()=>{document.querySelector('main').textContent="La liste n'a pas pu se charger. Recharge la page."});
+</script>
+</body></html>

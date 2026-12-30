@@ -1,4 +1,4 @@
-import { bilanEssais, compteDe, debut, departCompte, arrivee, bonne, chiffres, assez, COULEURS_J, CENT, COUPS, COUTS, faux, LIEUX, MANCHES, nombre, restent, solutions, somme } from "./enigmes.ts";
+import { bilanEssais, compteDe, debut, departCompte, arrivee, premierFaux, bonne, chiffres, assez, COULEURS_J, CENT, COUPS, COUTS, faux, LIEUX, MANCHES, nombre, restent, solutions, somme } from "./enigmes.ts";
 import type { Couleur, Etape, Mot, NomCache, NomLieu, Pesee, Suite, Tirage } from "./enigmes.ts";
 
 // Tous les mots de « Heure de colle ». Le scénario a été validé : ne pas changer les phrases de M. Malice sans accord (celles de l'essai de cache-cache et de la salle de sciences ont été réécrites le 27/12/2026, à la demande de Nicolas). L'élève n'est jamais accordé au masculin ni au féminin.
@@ -84,7 +84,7 @@ export const PLAN = {
   question: (n: NomCache, s: Suite) => `1. Écris ses prochains nombres, jusqu'à ce qu'il arrive (${n === 2 ? "0 ou moins" : `${s.seuil} ou plus`}).`, choisir: "2. Choisis ta cachette.",
   arrive: (n: number) => `Un nombre, un coup de craie : il arrive au coup n° ${n}. Sois à l'abri avant.`, regle: "Le temps d'y aller est écrit en coups de craie. Il fouille d'abord les cachettes les plus proches. Prends la plus éloignée où tu peux être avant lui.",
   attends: "Écris d'abord ses nombres : tu sauras combien de temps tu as.", partir: "J'y vais", ouvrir: "Préparer ta cachette", ligne: "Avant de passer la ligne de craie, prépare ta cachette dans ton carnet.", change: "Trop tard pour changer : il compte déjà.",
-  coup: (n: number, sur: number) => `Coup de craie ${n} sur ${sur}`, trop: "C'est trop de nombres : vérifie ta règle.", faux: (il: number, toi: number) => `Il a écrit ${ecrit(il)}, et tu avais prévu ${ecrit(toi)}. Vite, reviens !`, change2: " Cette fois, il change ses nombres.",
+  coup: (n: number, sur: number) => (n > sur ? `Coup de craie ${n}` : `Coup de craie ${n} sur ${sur}`), trop: "La page est pleine, et il n'est pas encore arrivé. Efface, puis recommence.",
 } as const;
 export const signe = (n: NomCache, s: Suite) => (n === 2 ? "à zéro ou moins, il arrive" : `à ${s.seuil} ou plus, il arrive`);
 export const coupsCourt = (n: number) => `${n} coup${n > 1 ? "s" : ""}`;
@@ -100,31 +100,37 @@ export const CONSIGNE_MOTS = "Un de ces mots est faux. Un seul.";
 export const ratees: Record<string, string> = {
   cadenas: "Le cadenas résiste. As-tu utilisé tous les nombres, une seule fois chacun ?",
   traine: "Il est arrivé, et tu étais encore dehors : il continue d'écrire quand tu t'arrêtes. Une fois la ligne passée, va droit à ta cachette.",
-  bouge: "Il a entendu deux fois du bruit dans ta cachette. Elle était bonne, et tes nombres sont justes : reprends la même, et cette fois ne touche à rien quand il s'arrête.",
-  bruit: "Tout ce bruit l'a fait venir plus vite. Tes nombres et ta cachette sont encore bons : recommence, en passant loin des piles.",
+  bouge: "Il a entendu deux fois du bruit dans ta cachette. Elle était bonne : reprends la même, et cette fois ne touche à rien quand il s'arrête.",
+  bruit: "Tout ce bruit l'a fait venir plus vite. Recommence, en passant loin des piles.",
   pile: "Une pile est tombée, et il s'est retourné. Passe plus loin des piles.",
   sacPeu: "Rien que des couleurs différentes : avec ce nombre de jetons, c'était encore possible. Il remplit le sac autrement.",
   sacTrop: "Trop de jetons : il a tout entendu. Avec un de moins, pouvais-tu encore n'avoir que des couleurs différentes ? Il remplit le sac autrement.",
   duel: "Il a pris la dernière. Regarde ce que tu lui as laissé à chaque tour.",
   mots: "Personne ici. Dans ce lieu, combien de mots seraient faux ?",
 };
-/** Il t'a trouvé : ce qui s'est passé, et pourquoi la cachette ne convenait pas. cout : les coups de craie de la cachette choisie, ou −1 si l'on marchait encore. */
-export function pourquoiVu(r: Vu, s: Suite, cout: number): string {
+/** Il t'a trouvé : ce qui s'est passé, et pourquoi la cachette ne convenait pas. cout : les coups de craie de la cachette choisie, ou −1 si l'on marchait encore ; mes : les nombres que l'élève avait prévus. */
+export function pourquoiVu(r: Vu, s: Suite, cout: number, mes: readonly number[]): string {
   if (r === "bouge" || r === "bruit" || r === "traine") return ratees[r]!;
-  const N = arrivee(s), fait = `Tes nombres étaient justes : il arrivait au coup de craie n° ${N}.`;
+  const N = arrivee(s), i = premierFaux(s, mes), fait = i < 0 ? `Tes nombres étaient justes : il arrivait au coup de craie n° ${N}.` : pourquoiFaux(s, i, mes);
   const cachette = r === "pres" ? `Il fouille d'abord les cachettes les plus proches. La tienne demandait seulement ${coups(cout)} : tu avais le temps d'aller plus loin.` : cout >= 0 ? `Ta cachette demandait ${coups(cout)} : trop loin pour y être avant lui.` : "Tu marchais encore : ta cachette était trop loin pour y être avant lui.";
+  if (mes.length !== N) return `Il est arrivé au coup de craie n° ${N}, et tu l'attendais au n° ${mes.length}. ${fait} Il change ses nombres.`;
   return `${fait} ${cachette} Il change ses nombres.`;
 }
 export type Vu = "loin" | "pres" | "traine" | "bouge" | "bruit";
-/** Il vient d'écrire un nombre que l'élève n'avait pas prévu : ce qui ne va pas, sans donner sa règle. i : le rang de ce nombre parmi les nouveaux ; mes : ce que l'élève avait écrit. */
+/** Le premier nombre que l'élève n'avait pas prévu : ce qui ne va pas, sans donner la règle. i : le rang de ce nombre parmi les nouveaux ; mes : ce que l'élève avait écrit. */
 export function pourquoiFaux(s: Suite, i: number, mes: readonly number[]): string {
   const vrai = nombre(s, 4 + i), mien = mes[i], d = debut(s), avant = nombre(s, 3 + i), ecart = d[3]! - d[2]!; if (mien === undefined) return `Il a écrit ${ecrit(vrai)}. Il te manquait ce nombre.`;
   const e = s.g !== "moins" && mien === avant + ecart && mien !== vrai ? `As-tu encore ajouté ${ecart} ? Regarde de combien il avance à chaque fois : ce n'est pas toujours pareil.`
     : s.g === "grandit" && mien === 2 * avant ? `As-tu doublé ? Essaie sur ${d[2]} et ${d[3]} : le double de ${d[2]} n'est pas ${d[3]}.`
     : s.g === "moins" && mien > avant ? "Ses nombres diminuent : il compte à l'envers."
     : s.g === "moins" && vrai < 0 && mien === -vrai ? "Il est passé sous zéro : de quel signe est le nombre ?"
-    : i > 0 ? `Tes nombres d'avant étaient justes. Refais seulement ce calcul.` : "Ta règle doit marcher entre tous ses nombres, pas seulement entre les deux derniers.";
+    : i > 0 ? `Tes nombres d'avant étaient justes : l'erreur est seulement dans ce calcul.` : "Ta règle doit marcher entre tous ses nombres, pas seulement entre les deux derniers.";
   return `Il a écrit ${ecrit(vrai)}, et tu avais prévu ${ecrit(mien)}. ${e}`;
+}
+/** Nombres faux, mais bonne cachette : l'élève avance, et on lui montre l'erreur. La règle est donnée, puisque ce cache-cache est fini. */
+export function erreurCalcul(s: Suite, mes: readonly number[]): { titre: string; html: string } {
+  const N = arrivee(s), i = premierFaux(s, mes), rang = (t: string, l: readonly number[]) => `<div><dt>${t}</dt><dd>${l.map((x, k) => (k === i ? `<b>${ecrit(x)}</b>` : ecrit(x))).join(", ")}</dd></div>`;
+  return { titre: "Bonne cachette, mais regarde tes nombres", html: `<p>Après ${debut(s).slice(0, -1).map(ecrit).join(", ")} et ${ecrit(debut(s)[3]!)} :</p><dl>${rang("Lui", Array.from({ length: N }, (_, k) => nombre(s, 4 + k)))}${rang("Toi", mes)}</dl><p>${regle(s)}</p><p>${mes.length === N ? "Tu avais quand même prévu le bon nombre de coups de craie." : `Il est arrivé au coup n° ${N}, et tu l'attendais au n° ${mes.length}. Cette fois, tu étais quand même au bon endroit.`}</p>` };
 }
 /** Le nombre secret : ce que l'élève lit sur la vitre. « Plus grand » tout seul se comprend de travers. */
 export const reponseSecret = (r: "grand" | "petit" | "juste", x: number) => (r === "juste" ? `${x} : c'est ça.` : `Plus ${r} que ${x}.`);

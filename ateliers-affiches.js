@@ -101,11 +101,6 @@
                     + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
         },
-        'mini-golf': {
-            titre: '<span class="t-golf">Mini-golf</span>',
-            // Un vrai coup du jeu : la balle rebondit sur le mur bleu et tombe dans le trou (mini-golf/atelier/affiche.cjs)
-            scene: '<span class="om-cadre mg-cadre">' + img('mini-golf.webp', 'mg-fond') + '<span class="mg-balle">' + img('mini-golf-balle.webp') + '</span></span>'
-        },
         'bouquet-final': {
             titre: '<span class="t-bouquet">Bouquet<br>final</span>',
             scene: '<span class="om-cadre bf-cadre">' + img('bouquet-final-port.webp', 'bf-port')
