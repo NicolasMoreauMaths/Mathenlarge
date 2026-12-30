@@ -124,7 +124,27 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
   .cvp,.lmp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (max-width:1100px){ .grille-dossier{grid-template-columns:1fr} .stats{grid-template-columns:repeat(3,1fr)} }
-@media (max-width:760px){ .principal{grid-template-columns:1fr} .cote{border-right:none;border-bottom:1px solid var(--line)} }
+@media (max-width:760px){ .principal{grid-template-columns:minmax(0,1fr)} .cote{border-right:none;border-bottom:1px solid var(--line)} }
+/* Au téléphone : les classes en rangée, une fiche par élève au lieu d'un tableau coupé, des champs de 16 px */
+@media (max-width:700px){
+  .barre{gap:8px 14px;padding:8px 12px}.barre a:not(.mon-espace){padding:9px 0}
+  .principal{min-height:0;align-content:start}.cote{padding:10px 12px;min-width:0}.cote h2{display:none}#liste-classes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.classe-lien{width:auto;flex:none;min-height:42px;align-items:center;border:1.5px solid var(--line)}
+  .contenu{padding:14px 12px 40px}.titre h1{font-size:1.4rem}.dossier-tete{gap:8px 10px}.dossier-tete h1{font-size:1.35rem}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:9px 12px}.stat b{font-size:1.35rem}
+  .btn{min-height:42px}.parties button{flex:1 1 100%;min-height:44px;text-align:left;padding:8px 12px}
+  label.ch input,label.ch textarea,label.ch select{font-size:16px}
+  .carte{padding:14px 12px}.docs{justify-content:center;zoom:.88}
+  .critere{grid-template-columns:minmax(0,1fr);gap:8px}.niveaux{gap:14px}.niveaux button{width:42px;height:42px}
+  .case{min-height:44px}.case input{width:24px;height:24px;flex:none}
+  .voile{padding:10px}.boite{padding:16px 14px}.connexion{margin:4vh 12px;padding:22px 18px}.toast{width:max-content;max-width:92vw;text-align:center}
+  .contenu>table,.contenu>table>tbody,.contenu>table>thead{display:block}
+  .contenu>table>thead>tr{display:flex;gap:6px;padding:8px}.contenu>table th{display:none}.contenu>table th[data-t]{display:flex;align-items:center;flex:1 1 auto;justify-content:center;min-height:40px;padding:4px 8px;border-radius:9px;background:#fff;border:1.5px solid var(--line);letter-spacing:0;text-transform:none}
+  tr.ligne{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px;border-top:1px solid var(--line)}
+  tr.ligne td{border:0;padding:0;font-size:.95rem}tr.ligne td:first-child{flex:1 1 auto;font-size:1.02rem}
+  tr.ligne td:nth-child(n+3){flex:1 1 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px}tr.ligne td:nth-child(5):empty{display:none}
+  tr.ligne td:nth-child(n+3)::before{flex:0 0 6.6rem;font-size:.8rem;font-weight:700;color:var(--muted)}
+  tr.ligne td:nth-child(3)::before{content:'Personnage'}tr.ligne td:nth-child(4)::before{content:'Partie 1'}tr.ligne td:nth-child(5)::before{content:'Compétences'}tr.ligne td:nth-child(6)::before{content:'Partie 2'}tr.ligne td:nth-child(7)::before{content:'Oral'}
+}
 </style>
 </head>
 <body>
@@ -482,8 +502,8 @@ function lettreDe(t){ const L = t.lettre || {};
 function teinte(hex, k){ const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#eee';
   const n = parseInt(m[1], 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join(''); }
 function agrandir(html){
-  const k = Math.min(.9, (innerHeight - 120) / 1123, (innerWidth - 80) / 794);
-  const v = modale(`<div style="display:flex;justify-content:center"><div class="zone" style="width:${794 * k}px;height:${1123 * k}px;cursor:default">${html}</div></div>
+  const k = innerWidth <= 700 ? .8 : Math.min(.9, (innerHeight - 120) / 1123, (innerWidth - 80) / 794); // au téléphone : assez grand pour lire, on fait glisser la page
+  const v = modale(`<div style="display:flex;justify-content:${innerWidth <= 700 ? 'safe center;overflow-x:auto' : 'center'}"><div class="zone" style="width:${794 * k}px;height:${1123 * k}px;cursor:default${innerWidth <= 700 ? ';flex:none' : ''}">${html}</div></div>
     <div class="actions"><button class="btn" data-fermer>Fermer</button></div>`);
   v.querySelector('.boite').style.maxWidth = (794 * k + 60) + 'px';
   const pg = v.querySelector('.zone').firstElementChild; pg.style.transform = `scale(${k})`; MCV.ajuster(pg);

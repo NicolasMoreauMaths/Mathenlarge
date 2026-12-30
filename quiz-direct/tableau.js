@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   var C = window.QuizCommun, J = window.QuizJuger, L = window.QuizLiaison, $ = C.$, $$ = C.$$, ico = C.ico, NOM = C.NOMS, T = $('#tableau'), CLE = 'mel-quiz-partie';
+  /* Le professeur sur son téléphone : mêmes seuils que la fin de prof.css */
+  var TEL = matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'), DEBOUT = matchMedia('(max-width:700px) and (orientation:portrait)');
   var G = null, minuteur = 0, quitte = function () {}, PLURIEL = function (n, m) { return n + ' ' + m + (n > 1 ? 's' : ''); };
   function dire(t) { $('#dit').textContent = t; $('#dit').classList.add('la'); clearTimeout(dire.t); dire.t = setTimeout(function () { $('#dit').classList.remove('la'); }, 3000); }
   function garder() { if (!G || G.salle.local) return; try { sessionStorage.setItem(CLE, JSON.stringify({ code: G.code, partie: G.partie, titre: G.titre, q: G.q, i: G.i, n: G.n, etape: G.etape, joueurs: G.joueurs, ex: G.ex, hist: G.hist, reg: G.reg, passes: G.passes, debut: G.debut, quand: Date.now() })); } catch (e) {} }
@@ -51,20 +53,28 @@
   function publier() { var q = G.q[G.i], res = {}; totaux().forEach(function (t) { var g = G.hist[G.i].g[t.j.s]; res[L.tag(t.j.s)] = [g ? g[0] : 0, t.p, g ? g[1] : 0, t.ok]; }); return G.salle.dire({ e: 'resultat', sol: JSON.stringify({ r: q.r }), res: res }); }
 
   /* ── Ouvrir, reprendre ── */
+  /** Pendant la partie. Au téléphone, l'écran ne s'éteint pas, et la barre de « Mon espace » laisse toute la place (espace-prof.css). */
+  var veille = null;
+  function enScene(oui) {
+    document.body.classList.toggle('joue', oui); try { if (window.MelCadre) parent.document.body.classList.toggle('quiz-joue', oui); } catch (e) {}
+    if (veille) { veille.release().catch(function () {}); veille = null; } if (oui) eveille();
+  }
+  function eveille() { if (navigator.wakeLock && TEL.matches && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (v) { if (G) veille = v; else v.release(); }).catch(function () {}); }
+  document.addEventListener('visibilitychange', function () { if (G) eveille(); });
   async function ouvrir(serie, mode, reg, fin) {
     quitte = fin || quitte; C.Sons.muet(!reg.son); var salle = mode === 'tel' ? await L.ouvrir(serie.titre, reg.remplacer) : L.ouvrirIci(serie.titre);
     G = { salle: salle, code: salle.code, partie: salle.partie, mode: mode, titre: serie.titre, q: window.QuizSeries.preparer(serie), i: -1, n: 0, etape: 'salon', joueurs: {}, ex: [], hist: [], reg: reg, t0: {}, passes: 0, debut: 0 };
-    T.hidden = false; document.body.classList.add('joue'); T.dataset.mode = mode; brancher(); if (mode === 'sans') return poser(0); vueSalon(); garder(); if (mode === 'demo') demo();
+    T.hidden = false; enScene(true); T.dataset.mode = mode; brancher(); if (mode === 'sans') return poser(0); vueSalon(); garder(); if (mode === 'demo') demo();
   }
   async function reprendre(fin) {
     var p = gardee(); if (!p) return false; var salle = await L.reprendre(p.code, p.partie); if (!salle) { oublier(); return false; } quitte = fin || quitte;
-    G = Object.assign({ salle: salle, mode: 'tel', t0: {} }, p); T.hidden = false; document.body.classList.add('joue'); T.dataset.mode = 'tel'; brancher();
+    G = Object.assign({ salle: salle, mode: 'tel', t0: {} }, p); T.hidden = false; enScene(true); T.dataset.mode = 'tel'; brancher();
     if (G.etape === 'salon') vueSalon(); else if (G.etape === 'question') vueQuestion(); else if (G.etape === 'podium' || G.etape === 'bilan') vueBilan(); else { vueQuestion(true); vueRevele(); } return true;
   }
 
   /* ── Barre du professeur : toujours au même endroit ── */
   function barre(principal, icone, autres) {
-    return '<nav class="barre-p" aria-label="Commandes">' + (autres || '') + bt('son', C.Sons.muet() ? 'speaker-slash' : 'speaker-high', 'Musique et sons (M)') + bt('plein', document.fullscreenElement ? 'arrows-in' : 'arrows-out', 'Plein écran (F)') + bt('quitter', 'x', 'Arrêter la partie') + '<button type="button" class="pan vert suite" data-b="suite">' + principal + ico(icone || 'arrow-right') + '</button></nav>';
+    return '<nav class="barre-p" aria-label="Commandes">' + (autres || '') + bt('son', C.Sons.muet() ? 'speaker-slash' : 'speaker-high', 'Musique et sons (M)') + (document.documentElement.requestFullscreen ? bt('plein', document.fullscreenElement ? 'arrows-in' : 'arrows-out', 'Plein écran (F)') : '') + bt('quitter', 'x', 'Arrêter la partie') + '<button type="button" class="pan vert suite" data-b="suite">' + principal + ico(icone || 'arrow-right') + '</button></nav>';
   }
   var bt = function (a, i, l) { return '<button type="button" class="rond" data-b="' + a + '" title="' + l + '" aria-label="' + l + '">' + ico(i) + '</button>'; };
   var maths = function () { C.maths(T); };
@@ -90,7 +100,7 @@
     C.Sons.joue('question', .5); C.Sons.musique('musique-question'); vueQuestion(); garder();
   }
   function vueQuestion(fige) {
-    var q = G.q[G.i], r = q.r, cote = q.f && large(q.f) < 1.9, d = dureeDe(q);
+    var q = G.q[G.i], r = q.r, cote = q.f && large(q.f) < 1.9 && !DEBOUT.matches, d = dureeDe(q);
     T.className = 'jeu k-' + r.k + (cote ? ' cote' : ''); T.innerHTML = '<header class="haut"><span class="num">' + (G.i + 1) + '<small> / ' + G.q.length + '</small></span>' + (d && !fige ? '<div class="temps" role="timer"><span><i></i></span><b></b></div>' : '<span></span>') + (G.mode === 'sans' ? '<span></span>' : '<span class="rep"><b id="nrep">0</b><small> / <span id="ntot"></span></small></span>') + '</header>' +
       '<div class="milieu"><section class="papier q-carte"><div class="q-d">' + C.enonce(q) + '<p class="indice" hidden></p></div></section><section class="papier corr" hidden></section></div>' +
       '<div class="bas">' + (r.k === 'qcm' ? '<div class="planches n' + r.c.length + '">' + r.c.map(function (c, i) { return '<div class="pan p' + 'abcde'[i] + '" data-i="' + i + '"><b class="let">' + C.LETTRES[i] + '</b><span class="txt">' + C.icones(c.t) + '</span></div>'; }).join('') + '</div>' : r.k === 'coche' ? '<div class="tuiles" style="--col:' + Math.max(r.col, r.v.length > 8 ? 8 : r.v.length) + '">' + r.v.map(function (v) { return '<span class="pan clair">$' + String(v).replace(',', '{,}') + '$</span>'; }).join('') + '</div>' : '<div class="forme papier"><span class="forme-t">Réponse</span><span class="forme-c">' + C.casesVides(J.publique(q)) + '</span></div>') + '</div><div class="rampe" id="rampe"></div>' +
@@ -100,18 +110,19 @@
   function large(f) { var m = /viewBox=["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)/.exec(f); return m ? m[1] / m[2] : /<table/.test(f) ? 3 : 1.2; }
   /** Tout au plus gros, sans défiler : l'énoncé dans sa carte, chaque proposition dans sa planche. */
   function caler() {
-    var c = $('.q-carte', T), d = $('.q-d', T); if (!c) return; T.classList.remove('cale'); var pl = $('.planches', T), k = $('.corr', T);
+    var c = $('.q-carte', T), d = $('.q-d', T), tel = TEL.matches; if (!c) return; T.classList.remove('cale'); if (tel) { var fg = G.q[G.i].f; T.classList.toggle('cote', !!fg && large(fg) < 1.9 && !DEBOUT.matches); } /* téléphone tourné */ var pl = $('.planches', T), k = $('.corr', T);
     if (pl) { var t = 1.75, cap = T.clientHeight * .34, serre = function () { return pl.offsetHeight > cap || $$('.txt', pl).some(function (s) { return s.scrollWidth > s.clientWidth + 1; }); }; do { pl.style.fontSize = t + 'em'; t -= .09; } while (t > .8 && serre()); }
     var im = $('.eq-f svg:not(.ico):not(.katex svg),.eq-f img', d), pad = parseFloat(getComputedStyle(c).paddingTop) * 2 + 6, H = c.clientHeight - pad;
     var g = $('.eq-f', d); if (g) g.style.fontSize = '';
     if (g && T.classList.contains('cote') && !T.classList.contains('corrige')) { // l'énoncé et la figure côte à côte : chacun à sa taille
-      g.style.display = 'none'; C.ajuster(c, d, .8, 2.7); g.style.display = '';
+      g.style.display = 'none'; C.ajuster(c, d, tel ? 1 : .8, tel ? 1.7 : 2.7); g.style.display = '';
       if (im) { im.style.cssText += ';width:100%;height:40px;max-width:100%;max-height:none'; var seule = g.offsetHeight < 60; if (!seule) g.style.fontSize = (1.5 / parseFloat(c.style.getPropertyValue('--z'))).toFixed(2) + 'em'; im.style.cssText += ';height:auto;max-height:' + Math.max(70, H - 12 - (g.offsetHeight - 40)) + 'px'; }
       else { var k2 = 1.3; do { g.style.fontSize = k2.toFixed(2) + 'em'; k2 -= .06; } while (k2 > .3 && (d.offsetHeight > H - 4 || g.scrollWidth > g.clientWidth + 1 || d.scrollWidth > d.clientWidth + 1)); }
     }
-    else if (im) { im.style.cssText += ';width:auto;max-width:100%;max-height:none;height:50px'; var h = 0; [2.6, 2.3, 2, 1.75, 1.5, 1.3, 1.1, .95, .8].some(function (z) { c.style.setProperty('--z', z); h = H - (d.offsetHeight - 50); return h >= H * .5 && d.scrollWidth <= c.clientWidth; }); im.style.height = Math.max(70, h - 4) + 'px'; }
-    else C.ajuster(c, d, .7, 3.7);
+    else if (im) { im.style.cssText += ';width:auto;max-width:100%;max-height:none;height:50px'; var h = 0; (tel ? [1.7, 1.5, 1.3, 1.1, 1] : [2.6, 2.3, 2, 1.75, 1.5, 1.3, 1.1, .95, .8]).some(function (z) { c.style.setProperty('--z', z); h = H - (d.offsetHeight - 50); return h >= H * .5 && d.scrollWidth <= c.clientWidth; }); im.style.height = Math.max(70, h - 4) + 'px'; }
+    else C.ajuster(c, d, tel ? 1 : .7, tel ? 2.3 : 3.7);
     if (!k.hidden) { // une correction très haute (méthode des flèches en deux temps) est réduite d'un bloc
+      if (tel) { C.ajuster(k, $('.corr-d', k), 1, 1.6); T.classList.add('cale'); return; } // au téléphone, une longue correction défile dans sa carte
       var e = $('.corr-d', k), z = 1, HK = k.clientHeight - pad; e.style.zoom = ''; if (C.ajuster(k, e, .8, 2.7) < .85) { k.style.setProperty('--z', 1); while (z > .5 && (e.getBoundingClientRect().height > HK)) { z -= .04; e.style.zoom = z.toFixed(2); } }
     }
     T.classList.add('cale');
@@ -193,7 +204,7 @@
   }
   function rejouer() { G.q = window.QuizSeries.preparer({ q: G.rates }); G.hist = []; Object.keys(G.joueurs).forEach(function (s) { G.joueurs[s].manque = 0; }); poser(0); }
   async function terminer() {
-    clearInterval(minuteur); clearTimeout(G.attente); C.Sons.musique(null); var S = G.salle; G = null; oublier(); T.hidden = true; T.innerHTML = ''; document.body.classList.remove('joue'); $('#demo').hidden = true; $('#demo').innerHTML = ''; document.body.classList.remove('avec-demo'); if (document.fullscreenElement) document.exitFullscreen(); quitte();
+    clearInterval(minuteur); clearTimeout(G.attente); C.Sons.musique(null); var S = G.salle; G = null; oublier(); T.hidden = true; T.innerHTML = ''; enScene(false); $('#demo').hidden = true; $('#demo').innerHTML = ''; document.body.classList.remove('avec-demo'); if (document.fullscreenElement) document.exitFullscreen(); quitte();
     try { await S.finir(); } catch (e) { dire('La partie sera effacée à la prochaine ouverture du quiz.'); }
   }
   function arreter() { var B = C.boite('<h2>Arrêter la partie ?</h2><p>Les réponses sont effacées et les téléphones sont libérés.</p><div class="rang-b"><button type="button" class="pan sombre" data-ferme>Continuer</button><button type="button" class="pan rouge" id="ok">Arrêter</button></div>'); $('#ok').onclick = function () { B.close(); G.salle.dire({ e: 'fin' }); terminer(); }; }
