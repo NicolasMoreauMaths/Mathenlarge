@@ -15,7 +15,7 @@ const leTrou = o => o.i === 9 ? FINAL[o.c] : PARCOURS[o.c].trous[o.i];
 class Jeu {
   async lancer() {
     this.x = lire(); this.son = new Son(this.x.reglages); this.scene = new Scene($('#toile')); this.scene.apres = () => this.etiquettes(); this.scene.tenue = this.x.tenue; this.scene.fx.trace = this.x.tenue.trace;
-    $('#b-site').innerHTML = icone('maison') + '<span>mathenlarge</span>'; $('#b-retour').innerHTML = icone('gauche') + '<span>Parcours</span>'; $('#b-reglages').innerHTML = icone('reglages'); $('#b-dessus').innerHTML = icone('dessus'); $('#b-dessus').setAttribute('aria-label', 'Vue de dessus'); $('#b-dessus').title = 'Vue de dessus';
+    $('#b-site').innerHTML = icone('maison') + '<span>Mathenlarge</span>'; $('#b-retour').innerHTML = icone('gauche') + '<span>Parcours</span>'; $('#b-reglages').innerHTML = icone('reglages'); $('#b-dessus').innerHTML = icone('dessus'); $('#b-dessus').setAttribute('aria-label', 'Vue de dessus'); $('#b-dessus').title = 'Vue de dessus';
     const on = () => this.son.demarrer(); addEventListener('pointerdown', on, { capture: true }); addEventListener('keydown', on, { capture: true }); window.mlSonAuLancement?.(on);
     $('#b-retour').onclick = () => { this.clic(); this.accueil(); }; $('#b-reglages').onclick = () => { this.clic(); this.reglages(); }; $('#b-carte').onclick = () => { this.clic(); this.carte(); };
     $('#b-dessus').onclick = () => { this.clic(); this.scene.haut = !this.scene.haut; $('#b-dessus').setAttribute('aria-pressed', this.scene.haut); this.scene.cadrer(); };
