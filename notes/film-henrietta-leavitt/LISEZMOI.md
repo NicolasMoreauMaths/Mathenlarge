@@ -1,6 +1,7 @@
 # Film Henrietta Leavitt (78 s)
 
 Même méthode que `notes/film-marie-curie`. En plus : `plaque.py` fabrique la plaque photographique, `ciel/` contient le ciel Poly Haven « rogland_clear_night ».
+`extra.py` recalcule image par image le passage où les étoiles se rangent (évite des traînées).
 `decor.py` réutilise des fonctions du dossier du film d'Ada (chemin `../ada`).
 
 ## Sources
