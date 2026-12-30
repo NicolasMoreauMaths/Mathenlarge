@@ -102,14 +102,6 @@
             },
             detail: ['calculware/licences.txt']
         },
-        'pile-poil': {
-            parties: {
-                'Images': [['Ustensiles, garnitures, baguette et clients', 'Kenney', '', 'https://kenney.nl'], ['Bois de la table', 'Poly Haven', '', 'https://polyhaven.com/textures'], ['Icônes', 'Pictogrammers', 'Apache 2.0', 'https://pictogrammers.com']],
-                'Musiques et sons': [['Funky House', 'Of Far Different Nature'], ['Le coup de feu', 'gilzoide'], ['Bruitages', 'Kenney']],
-                'Coulisses': [['Écritures', 'Lilita One et Outfit', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
-            },
-            detail: ['pile-poil/licences.txt']
-        },
         'bouquet-final': {
             parties: {
                 'Images': [

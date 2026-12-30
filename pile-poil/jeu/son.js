@@ -1,5 +1,5 @@
 // Musique de la cuisine et bruitages
-const FX = ['couteau', 'tranche', 'lame', 'pourboire', 'cloche', 'clic', 'faux', 'pose', 'bravo'];
+const FX = ['couteau', 'tranche', 'cloche', 'clic', 'faux', 'pose', 'bravo'];
 const V = { service: .4, feu: .45 };
 export class Son {
   constructor(reg) { this.reg = reg; this.T = {}; }

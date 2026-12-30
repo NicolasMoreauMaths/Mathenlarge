@@ -33,7 +33,6 @@ EXCLUDE_EXACT = {
     "quiz.html",       # le quiz en direct : on y entre avec un code
     "prof.html",       # adresse courte de l'espace de correction (mathenlarge.fr/prof) : réservée au professeur
     "terres-d-aube/apercu.html",  # la liste des mini-jeux de L'Aube enfouie, pour les relire un par un : réservée au professeur
-    "mini-golf/index.html",  # mini-golf retiré : redirige vers Pile poil
     "5eme_ch20_exerciseur1.html", "4eme_ch22_exerciseur1.html", "3eme_ch19_exerciseur1.html",  # MathBlocks, retiré : redirigent vers Guide le robot
     "1erelestarer12.html",  # ancienne adresse (faute de frappe) : redirige vers 1erelestarter12.html
     # "6eme_starter1.html",   # <- exemple : décommente pour exclure un fichier précis
