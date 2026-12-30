@@ -136,7 +136,8 @@
   }
   function vueFin() {
     ouvrirRideau(); if ($('#boite').open) $('#boite').close(); var j = P ? P.j : [], res = E ? E.res : {}, q = {}; try { q = JSON.parse(E.q); } catch (e) {}
-    pose('fin', '<div class="scene-t">' + j.map(function (x) { var r = res[L.tag(x.s)] || [0, 0, 0, 0]; return '<figure>' + C.avatar(x.a) + '<figcaption>' + r[3] + (r[3] > 1 ? ' justes' : ' juste') + (q.nb ? ' sur ' + q.nb : '') + '</figcaption></figure>'; }).join('') + '</div><h1>C’est fini !</h1><p class="consigne">Garde ton téléphone encore un instant.</p>');
+    pose('fin', '<div class="scene-t">' + j.map(function (x) { var r = res[L.tag(x.s)] || [0, 0, 0, 0]; return '<figure>' + C.avatar(x.a) + '<figcaption>' + r[3] + (r[3] > 1 ? ' justes' : ' juste') + (q.nb ? ' sur ' + q.nb : '') + '</figcaption></figure>'; }).join('') + '</div><h1>C’est fini !</h1><p class="consigne">Garde ton téléphone encore un instant.</p><a class="pan vert" href="index.html">' + ico('arrow-left') + 'Revenir à Mathenlarge</a>');
+    if (DEMO) $('.pan', V).onclick = function (e) { e.preventDefault(); dire('Ici, l’élève revient à Mathenlarge.'); }; // le téléphone d'essai reste dans la page du professeur
   }
 
   /* ── Le téléphone qui s'éteint, le réseau qui coupe ── */
