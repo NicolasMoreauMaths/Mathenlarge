@@ -34,7 +34,7 @@ export function simuler(T, depart, angle, force) {
     (T.virages || []).forEach((u, i) => { if (!vus.has('v' + i) && ((p[0] - u.c[0]) * d[1] - (p[1] - u.c[1]) * d[0]) * u.deg > 0) voir(croise(p, d, ...u.entree), { type: 'virage', u, i }); });
     // le trou se trouve-t-il sur ce bout de chemin ?
     const v = [T.trou[0] - p[0], T.trou[1] - p[1]], s0 = v[0] * d[0] + v[1] * d[1], ecart = Math.abs(v[0] * d[1] - v[1] * d[0]);
-    if (ecart < R_TROU && s0 > -R_TROU && s0 < t + R_TROU) {
+    const r0 = T.r ?? R_TROU; if (ecart < r0 && s0 > -r0 && s0 < t + r0) {
       const s = Math.max(0, Math.min(s0, t)), reste = e - s * k;
       if (reste <= ELAN_MAX + 1e-9 && (s0 <= t || quoi.type === 'arret')) { const a = [p[0] + d[0] * s, p[1] + d[1] * s]; pas.push({ type: 'roule', de: p, a, k }); return { pas, fin: 'trou', p: [...T.trou], parcouru: parcouru + s, survol }; }
       if (s0 > 0 && s0 <= t) survol = { reste };
@@ -42,7 +42,7 @@ export function simuler(T, depart, angle, force) {
     const a = [p[0] + d[0] * t, p[1] + d[1] * t]; pas.push({ type: 'roule', de: p, a, k }); parcouru += t; e -= t * k; p = a;
     if (quoi.type === 'arret' || e <= 1e-9) return { pas, fin: 'arret', p, parcouru, survol };
     if (quoi.type === 'eau') { pas.push({ type: 'eau', p }); return { pas, fin: 'eau', p, parcouru, survol }; }
-    if (quoi.type === 'mur') { const [m, o] = quoi.m, l = dist(m, o), u = [(o[0] - m[0]) / l, (o[1] - m[1]) / l], c = 2 * (d[0] * u[0] + d[1] * u[1]); d = [c * u[0] - d[0], c * u[1] - d[1]]; pas.push({ type: 'mur', p }); }
+    if (quoi.type === 'mur') { const [m, o] = quoi.m, l = dist(m, o), u = [(o[0] - m[0]) / l, (o[1] - m[1]) / l], c = 2 * (d[0] * u[0] + d[1] * u[1]); d = [c * u[0] - d[0], c * u[1] - d[1]]; pas.push({ type: 'mur', p, m: quoi.m, d }); }
     if (quoi.type === 'tunnel') { vus.add('t' + quoi.i); const b = [p[0] + quoi.u.v[0], p[1] + quoi.u.v[1]]; pas.push({ type: 'tunnel', de: p, a: b }); p = b; }
     if (quoi.type === 'souffle') {    // le vent donne ou reprend de l'élan, selon le sens de passage
       vus.add('s' + quoi.i); const v = quoi.u.v * Math.sign(d[0] * quoi.u.sens[0] + d[1] * quoi.u.sens[1]); e += v; pas.push({ type: 'souffle', i: quoi.i, p, v }); if (e <= 1e-9) return { pas, fin: 'arret', p, parcouru, survol };

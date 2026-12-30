@@ -222,6 +222,8 @@ FICHIERS_EXCLUS = {
     'mini-golf/LISEZMOI.md',
     # trou d'essai « duel », pas encore validé
     'mini-golf/duel.html', 'mini-golf/duel.css', 'mini-golf/jeu/duel.js', 'mini-golf/jeu/duel-regles.js', 'mini-golf/jeu/duel-scene.js', 'mini-golf/modeles/duel.glb',
+    # essai « le labo », pas encore validé
+    'mini-golf/labo.html', 'mini-golf/labo.css', 'mini-golf/jeu/labo.js', 'mini-golf/jeu/labo-regles.js', 'mini-golf/jeu/labo-scene.js', 'mini-golf/jeu/labo-icones.js', 'mini-golf/modeles/labo.glb',
     'mini-golf/package.json',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
