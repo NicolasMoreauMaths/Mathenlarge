@@ -836,7 +836,7 @@
     var ch = window.dataChapitres[c.niv + ':' + c.chap] || {};
     (ch.exercices || []).concat(ch.exerciseurs || []).forEach(function (x) {
       var q = d[x.url] && d[x.url].q; if (!q || !/^[\w-]+\.html$/.test(x.url)) return;
-      Object.keys(q).forEach(function (k) { out.push({ url: x.url + '#cq-' + encodeURIComponent(k), nom: 'Ex. ' + q[k].ex + (q[k].n ? ' · ' + q[k].n : ''), fiche: x.n, texte: String(q[k].texte || '') }); });
+      Object.keys(q).forEach(function (k) { if (q[k].fiche) return; out.push({ url: x.url + '#cq-' + encodeURIComponent(k), nom: 'Ex. ' + q[k].ex + (q[k].n ? ' · ' + q[k].n : ''), fiche: x.n, texte: String(q[k].texte || '') }); });
     });
     return out.slice(0, 12);
   }
