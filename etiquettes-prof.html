@@ -2520,7 +2520,7 @@ const nomNiv = k => (NIVEAUX.find(n => n[0] === k) || [k, k])[1];
 const court = n => n.replace(/^(Exercices?|Leçon|Activité|Chapitre n°\d+)\s*[–—:-]\s*/i, '').replace(/\s*[–—-]\s*Exerciseur$/i, '');
 
 /* ═══ Mémoire : IndexedDB, jamais localStorage (« Changer d'appareil » l'envoie en ligne) ═══ */
-let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1, differe: true }, attente: [], donnees: {} };
+let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1, differe: true, sens: 0 }, attente: [], donnees: {} };
 const BD = new Promise((ok, non) => { const r = indexedDB.open('mel_etiquettes', 1); r.onupgradeneeded = () => r.result.createObjectStore('etat'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
 const lireBD = () => BD.then(b => new Promise((ok, non) => { const q = b.transaction('etat').objectStore('etat').get('tout'); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); }));
 let souciMemoire = false;
@@ -2612,6 +2612,14 @@ async function connecter(usb) {
     return false;
   } finally { b.disabled = false; etatImp(); rendreP(); }
 }
+/* Selon le rouleau, l'étiquette défile dans sa largeur ou dans sa longueur : on tourne l'image d'un ou plusieurs quarts de tour. */
+function tourner(cv, sens) {
+  if (!sens) return cv;
+  const t = document.createElement('canvas'), q = sens % 180 !== 0; t.width = q ? cv.height : cv.width; t.height = q ? cv.width : cv.height;
+  const g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
+  g.translate(t.width / 2, t.height / 2); g.rotate(sens * Math.PI / 180); g.drawImage(cv, -cv.width / 2, -cv.height / 2);
+  return t;
+}
 /* Les impressions passent une par une ; on peut continuer à taper pendant ce temps. */
 function envoyer(cv) {
   const p = file.then(async () => {
@@ -2620,7 +2628,7 @@ function envoyer(cv) {
     const battait = c.isHeartbeatStarted(); c.stopHeartbeat();
     let duree;
     try {
-      await Promise.race([(async () => { await T.printInit(); await T.printPage(N.ImageEncoder.encodeCanvas(cv, N.PageColorType.SingleColor, 'top'), 1); await T.waitForPageFinished(); await T.waitForFinished(); })(),
+      await Promise.race([(async () => { await T.printInit(); await T.printPage(N.ImageEncoder.encodeCanvas(tourner(cv, S.reglages.sens), N.PageColorType.SingleColor, 'top'), 1); await T.waitForPageFinished(); await T.waitForFinished(); })(),
         new Promise((_, non) => { duree = setTimeout(() => non(new Error('L’imprimante ne répond plus.')), 20000); })]);
     } catch (e) {
       if (c.protocol.cancelStatusPoll) c.protocol.cancelStatusPoll();
@@ -2846,11 +2854,12 @@ function choisirFiche(n0, fait) {
 function dlgReglages() {
   const R = S.reglages;
   ouvrir(`<h2>Réglages</h2><div class="champ"><label for="rs">J’imprime sur</label><select id="rs"><option value="niimbot">L’imprimante Niimbot B1</option><option value="a4">Des feuilles A4</option></select></div>
-  <div id="rN"><div class="deux"><div class="champ"><label for="rd">Noirceur (1 à 5)</label><input id="rd" type="number" min="1" max="5" value="${R.densite}"></div><div class="champ"><span class="lab">Le Bluetooth ne marche pas ?</span><button class="btn clair" id="usb" style="min-height:46px">Connecter par câble USB</button></div><div class="champ"><label for="rx">Décaler vers la droite (mm)</label><input id="rx" type="number" step="0.5" min="-4" max="4" value="${R.dx}"></div><div class="champ"><label for="ry">Décaler vers le bas (mm)</label><input id="ry" type="number" step="0.5" min="-4" max="4" value="${R.dy}"></div></div><button class="btn clair" id="essai">Imprimer une étiquette d’essai</button><p class="note" id="re"></p></div>
+  <div id="rN"><div class="deux"><div class="champ"><label for="rd">Noirceur (1 à 5)</label><input id="rd" type="number" min="1" max="5" value="${R.densite}"></div><div class="champ"><span class="lab">Le Bluetooth ne marche pas ?</span><button class="btn clair" id="usb" style="min-height:46px">Connecter par câble USB</button></div><div class="champ" style="grid-column:1/-1"><label for="rt">Sens de l’impression</label><select id="rt"><option value="0">Normal</option><option value="90">Tourné d’un quart de tour à droite</option><option value="270">Tourné d’un quart de tour à gauche</option><option value="180">Tête en bas</option></select></div><div class="champ"><label for="rx">Décaler vers la droite (mm)</label><input id="rx" type="number" step="0.5" min="-4" max="4" value="${R.dx}"></div><div class="champ"><label for="ry">Décaler vers le bas (mm)</label><input id="ry" type="number" step="0.5" min="-4" max="4" value="${R.dy}"></div></div><button class="btn clair" id="essai">Imprimer une étiquette d’essai</button><p class="note" id="re"></p></div>
   <div id="rA" class="deux"><div class="champ"><label for="rp">Type de feuille</label><select id="rp">${Object.entries(PLANCHES).map(([k, p]) => `<option value="${k}">${p.t}</option>`).join('')}</select></div><div class="champ"><label for="rb">Commencer à l’étiquette n°</label><input id="rb" type="number" min="1" max="24" value="${R.debut}"></div><p class="note" style="grid-column:1/-1">Dans la fenêtre d’impression, choisissez l’échelle 100 % et aucune marge.${S.attente.length ? ' <button class="btn clair" id="vider">Vider la planche en attente</button>' : ''}</p></div>
   <label class="coche" style="margin-top:14px"><input type="checkbox" id="rq" ${R.prenom ? 'checked' : ''}> Imprimer le prénom sur l’étiquette</label>
   <div class="champ sep" style="margin-bottom:0"><span class="lab">Sauvegarde de mes classes et de mes tests</span><button class="btn clair" id="exp">Télécharger</button> <button class="btn clair" id="imp">Reprendre un fichier</button><p class="note">Tout est rangé dans ce navigateur seulement. Gardez une copie en lieu sûr : elle contient des prénoms.</p></div>
   <div class="actions"><button class="btn fin" data-ferme>Terminé</button></div>`);
+  $('#rt').value = R.sens; $('#rt').onchange = e => { R.sens = +e.target.value; garder(); };
   $('#rs').value = R.sortie; $('#rp').value = R.planche;
   const voir = () => { $('#rN').hidden = R.sortie !== 'niimbot'; $('#rA').hidden = R.sortie !== 'a4'; }, borne = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; voir();
   $('#rs').onchange = e => { R.sortie = e.target.value; voir(); garder(); };
