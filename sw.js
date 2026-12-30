@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v419';
+const CACHE_NAME = 'mathenlarge-v421';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -131,7 +131,7 @@ function policeGoogle(request, url) {
 
 // Fichiers nécessitant une stratégie Network First
 function isNetworkFirst(url) {
-  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css') || url.includes('/classes-hors-ligne/');
+  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css') || url.includes('/classes-hors-ligne/') || url === '/r';   // /r : l'adresse des étiquettes (r.html)
 }
 
 // Installation : l'essentiel est remis à jour ; les polices des formules ne

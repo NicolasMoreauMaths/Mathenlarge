@@ -61,6 +61,14 @@
   .comment ol{margin:.5rem 0 0 1.3rem}
   .comment li{margin:.35rem 0}
   .effacer{margin-top:1rem;min-height:44px;border:none;background:none;color:var(--doux);font:600 .98rem 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
+  /* Fiches données par le prof (étiquette collée sur la copie, voir r.html) */
+  .donnee h4{display:block;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere}
+  .donnee .chap{font-weight:700;color:#7d2b00}
+  .donnee .actes{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.9rem}
+  .donnee .fini{min-height:48px;padding:.3rem 1.2rem;border:0;border-radius:12px;background:#fff;color:var(--brun);font:700 1rem 'DM Sans',sans-serif;box-shadow:inset 0 0 0 2px var(--filet);cursor:pointer}
+  .donnee .actes a.lecon{min-height:44px;display:inline-flex;align-items:center;color:var(--encre);font-weight:600}
+  .scan{margin:0 0 1.2rem}
+  .scan svg{width:26px;height:26px;flex:none}
   @media(max-width:700px){
     body{padding:12px 14px 4rem}
     .fiche{padding:1rem 1.05rem 1.3rem}
@@ -69,7 +77,7 @@
     .suites{grid-template-columns:1fr;gap:1.6rem}.suites a{min-height:0}
   }
   @media(prefers-reduced-motion:reduce){.suites a{transition:none}}
-  @media print{.refaire,.retirer,.effacer{display:none!important}}
+  @media print{.scan,.refaire,.retirer,.effacer{display:none!important}}
 </style>
 </head>
 <body class="bois">
@@ -81,6 +89,7 @@
       <p>Les questions que tu as marquées « À revoir » reviennent ici au bon moment : assez tard pour devoir réfléchir, assez tôt pour ne pas avoir oublié.</p>
   </header>
 
+  <p class="scan"><a class="btn" href="r.html#scan"><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8V3h5M18 3h5v5M23 18v5h-5M8 23H3v-5M8 8h4v4H8zM15 15h3v3M18 8h0M8 18h0"/></svg>Scanner l'étiquette de ma copie</a></p>
   <p class="resume" id="resume" hidden></p>
   <div id="liste"></div>
 
@@ -91,6 +100,7 @@
       <li>Touche « Refaire » : la fiche s'ouvre directement sur la question. Refais-la dans ton cahier <strong>sans regarder la correction</strong>.</li>
       <li>Ouvre la correction et compare. Si c'est bon, touche « J'ai réussi » : elle reviendra <strong>7 jours</strong> plus tard, puis <strong>21 jours</strong> plus tard.</li>
       <li>Réussie trois fois : elle est acquise et disparaît d'ici. Ratée ? Touche « À revoir », on repart de 2 jours.</li>
+      <li>Une étiquette sur ta copie ? Scanne-la, ou <a href="r.html">tape son code</a> : les fiches choisies par ton prof s'ajoutent ici.</li>
       <li>Toujours pas clair ? Demande à ton prof, c'est fait pour ça.</li>
     </ol>
     <button type="button" class="effacer" id="effacer" hidden>Tout effacer de cette page</button>
@@ -146,15 +156,28 @@
     return h + '</div>';
   }
 
+  /* Les fiches entières données par le prof : à part, en premier. « J'ai fini » les retire. */
+  function donneesHtml(d) {
+    var nb = 0, h = '';
+    Object.keys(d).forEach(function (p) { var q = d[p] && d[p].q || {}; Object.keys(q).forEach(function (k) {
+      if (!q[k].fiche) return;
+      h += '<section class="fiche donnee pense ' + ['jaune', 'bleu', 'rose', 'vert'][nb++ % 4] + '"><p class="chap">' + esc(q[k].chap || '') + '</p><h4>' + esc(q[k].texte) + '</h4><div class="actes"><a class="refaire" href="' + esc(p) + '">Ouvrir la fiche</a>' +
+        '<button type="button" class="fini" data-p="' + esc(p) + '" data-k="' + esc(k) + '">J\'ai fini</button>' + (q[k].lecon ? '<a class="lecon" href="' + esc(q[k].lecon) + '">Revoir la leçon</a>' : '') + '</div></section>';
+    }); });
+    return nb ? '<h2 class="partie">D\'après ta copie</h2><p class="expl">Ton prof t\'a donné ' + (nb > 1 ? 'ces ' + nb + ' fiches' : 'cette fiche') + '. Fais-' + (nb > 1 ? 'les' : 'la') + ' dans ton cahier.</p><div class="pile-notes">' + h + '</div>' : '';
+  }
+  var ajout = null;
+  try { ajout = JSON.parse(sessionStorage.getItem('mel_etiquette')); sessionStorage.removeItem('mel_etiquette'); } catch (e) {}
+
   function affiche() {
-    var d = lire(), dues = 0, tard = 0;
+    var d = lire(), dues = 0, tard = 0, donnees = donneesHtml(d);
     Object.keys(d).forEach(function (p) {
       var q = (d[p] && d[p].q) || {};
-      Object.keys(q).forEach(function (k) { if (estDue(q[k])) dues++; else tard++; });
+      Object.keys(q).forEach(function (k) { if (q[k].fiche) return; if (estDue(q[k])) dues++; else tard++; });
     });
     var L = document.getElementById('liste'), R = document.getElementById('resume');
-    document.getElementById('effacer').hidden = !(dues + tard);
-    if (!(dues + tard)) {
+    document.getElementById('effacer').hidden = !(dues + tard) && !donnees;
+    if (!(dues + tard) && !donnees) {
       R.hidden = true;
       L.innerHTML = '<div class="vide feuille"><b class="t">Ta pile est vide.</b><p>Pour la remplir : sur une feuille d\'exercices, ouvre la correction d\'une question ratée et touche « À revoir ». Elle reviendra ici dans deux jours.</p></div>' +
         '<ul class="suites"><li><a class="pense jaune" href="index.html"><strong>Faire des exercices</strong>Choisis ton chapitre, essaie deux ou trois questions.</a></li>' +
@@ -162,13 +185,14 @@
         '<li><a class="pense rose" href="editeur-fiches.html"><strong>Faire ma fiche</strong>Sur papier, avec ton stylo.</a></li></ul>';
       return;
     }
-    R.hidden = !!dues;
-    R.textContent = dues ? '' : 'Rien à refaire aujourd\'hui. Les prochaines sont juste en dessous.';
-    var h = '';
-    if (dues) h += '<h2 class="partie">' + dues + ' question' + (dues > 1 ? 's' : '') + ' à refaire aujourd\'hui</h2>' + listeHtml(d, estDue, false);
-    if (tard) h += '<details class="plus-tard"' + (dues ? '' : ' open') + '><summary>Programmées pour plus tard (' + tard + ')</summary>' +
+    R.hidden = !!dues || !!donnees;
+    R.textContent = R.hidden ? '' : 'Rien à refaire aujourd\'hui. Les prochaines sont juste en dessous.';
+    if (ajout && donnees) { R.hidden = false; R.textContent = (ajout[0] > 1 ? ajout[0] + ' fiches ajoutées' : 'Fiche ajoutée') + ' depuis ton étiquette.' + (ajout[1] > ajout[0] ? ' Une autre a changé de place : demande-la à ton prof.' : ''); }
+    var h = donnees;
+    if (dues) h += '<h2 class="partie">' + dues + ' question' + (dues > 1 ? 's' : '') + ' à refaire aujourd\'hui</h2>' + listeHtml(d, function (q) { return !q.fiche && estDue(q); }, false);
+    if (tard) h += '<details class="plus-tard"' + (dues || donnees ? '' : ' open') + '><summary>Programmées pour plus tard (' + tard + ')</summary>' +
       '<p class="expl">Elles reviendront toutes seules dans « À refaire aujourd\'hui » le moment venu. Tu peux quand même les revoir avant.</p>' +
-      listeHtml(d, function (q) { return !estDue(q); }, true) + '</details>';
+      listeHtml(d, function (q) { return !q.fiche && !estDue(q); }, true) + '</details>';
     L.innerHTML = h;
     maths();
   }
@@ -184,7 +208,8 @@
   window.addEventListener('load', maths);
 
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('.retirer'); if (!b) return;
+    var b = e.target.closest('.retirer,.fini'); if (!b) return;
+    if (b.className === 'fini') ajout = null;
     var d = lire(), f = d[b.dataset.p]; if (!f) return;
     delete f.q[b.dataset.k]; if (!Object.keys(f.q).length) delete d[b.dataset.p];
     ecrire(d); affiche();
