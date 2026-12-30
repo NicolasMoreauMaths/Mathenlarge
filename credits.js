@@ -102,13 +102,13 @@
             },
             detail: ['calculware/licences.txt']
         },
-        'mini-golf': {
+        'pile-poil': {
             parties: {
-                'Images': [['Terrains, arbres, neige, plage et bateaux', 'Kenney', '', 'https://kenney.nl'], PHOSPHOR],
-                'Musiques et sons': [['Bossa Town', 'KarateStudios'], ['Two Left Socks', 'congusbongus'], ['Midnight Drive', 'congusbongus'], ['Wintery loop', 'Emma_MA'], ['Snowfest', 'G_P'], ['Bruitages', 'rubberduck et Kenney']],
+                'Images': [['Ustensiles, garnitures, baguette et clients', 'Kenney', '', 'https://kenney.nl'], ['Bois de la table', 'Poly Haven', '', 'https://polyhaven.com/textures'], ['Icônes', 'Pictogrammers', 'Apache 2.0', 'https://pictogrammers.com']],
+                'Musiques et sons': [['Funky House', 'Of Far Different Nature'], ['Le coup de feu', 'gilzoide'], ['Bruitages', 'Kenney']],
                 'Coulisses': [['Écritures', 'Lilita One et Outfit', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
             },
-            detail: ['mini-golf/licences.txt']
+            detail: ['pile-poil/licences.txt']
         },
         'bouquet-final': {
             parties: {

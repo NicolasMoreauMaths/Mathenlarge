@@ -134,8 +134,9 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/.tmp',
     # Plan B : le jeu construit (index.html), ses modèles, sons, images, polices et licences.txt,
     # pas ses sources, ses tests ni son atelier.
-    # Mini-golf : pas l'atelier des images ni les tests.
-    'mini-golf/atelier',
+    # Pile poil : pas l'atelier des images ni les tests.
+    'pile-poil/atelier',
+    'pile-poil/tests',
     # Décoder un énoncé et Guide le robot : pareil.
     'decoder/atelier',
     'decoder/tests',
@@ -144,7 +145,6 @@ DOSSIERS_EXCLUS = {
     'tableur/tests',
     'quiz-direct/tests',
     'quiz-direct/atelier',
-    'mini-golf/tests',
     # Bouquet final : pas l'atelier des images ni les tests.
     'bouquet-final/atelier',
     'bouquet-final/tests',
@@ -219,12 +219,7 @@ FICHIERS_EXCLUS = {
     'plan-b/LISEZMOI.md',
     'bouquet-final/LISEZMOI.md',
     'quiz-direct/LISEZMOI.md',
-    'mini-golf/LISEZMOI.md',
-    # trou d'essai « duel », pas encore validé
-    'mini-golf/duel.html', 'mini-golf/duel.css', 'mini-golf/jeu/duel.js', 'mini-golf/jeu/duel-regles.js', 'mini-golf/jeu/duel-scene.js', 'mini-golf/modeles/duel.glb',
-    # essai « le labo », pas encore validé
-    'mini-golf/labo.html', 'mini-golf/labo.css', 'mini-golf/jeu/labo.js', 'mini-golf/jeu/labo-regles.js', 'mini-golf/jeu/labo-scene.js', 'mini-golf/jeu/labo-icones.js', 'mini-golf/modeles/labo.glb',
-    'mini-golf/package.json',
+    'pile-poil/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',

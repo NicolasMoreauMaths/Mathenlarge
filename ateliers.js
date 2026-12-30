@@ -34,7 +34,7 @@
         { nom: "Press'Maths", phrase: 'Des micro-jeux de quelques secondes : réponds avant que la bombe explose.', url: 'calculware/', affiche: 'calculware', classes: COLLEGE, nouveau: true },
         { nom: 'BD Lab !', phrase: 'Enquête, assemble tes blocs et sauve la ville, case après case.', url: 'labo-bd/', affiche: 'labo-bd', classes: COLLEGE, nouveau: true },
         { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
-        { nom: 'Mini-golf', phrase: 'Calcule ton coup, puis frappe : quatre parcours de neuf trous.', url: 'mini-golf/', affiche: 'mini-golf', classes: COLLEGE, nouveau: true },
+        { nom: 'Pile poil', phrase: 'Un gâteau, un couteau : coupe pour que chacun ait exactement sa part.', url: 'pile-poil/', affiche: 'pile-poil', classes: COLLEGE, nouveau: true },
         { nom: 'Bouquet final', phrase: 'Tire le feu d\'artifice du port : chaque fusée suit la parabole que tu écris.', url: 'bouquet-final/', affiche: 'bouquet-final', classes: ['1erestc', '1erespe'], nouveau: true },
         { nom: 'Plan B', phrase: 'Des robots, une ville, zéro arme : bats les machines avec la géométrie.', url: 'plan-b/', affiche: 'plan-b', classes: COLLEGE, nouveau: true },
         { nom: "L'Archipel effacé", phrase: 'Mesure, calcule et fais renaître une île entière.', url: 'archipel/', affiche: 'archipel', classes: ['4eme', '3eme'], nouveau: true },
