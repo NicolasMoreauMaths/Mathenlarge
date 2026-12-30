@@ -1,12 +1,14 @@
 // Les lanternes du lac : on les pose sur l'eau, à la même distance de deux barques (puis des deux tours). Vu du ciel, tout droit : les distances sont vraies.
 // Manche « cordes » : deux cordes suivent la lanterne et disent leur longueur ; à égalité, la flamme prend. Manche « ronds » : plus de cordes, on compte les ronds dans l'eau.
 // Quand toutes sont allumées, un rai de lumière les traverse : c'est la médiatrice. Nombres et textes : contenu/gestes.json → lanternes.
-import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';import {fr} from '../interface.js';
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {Ecran} from '../ecran.js';import {pause,lisser,mel} from '../gestes.js';import {fr} from '../interface.js';
 const dans=(P,x,y)=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,e]=P[j];if((b>y)!=(e>y)&&x<(c-a)*(y-b)/(e-b)+a)d=!d}return d};
 export class Lanternes{
   constructor(G,C){this.G=G;this.C=C;this.k=0;this.v=0;this.pris=null;this.L=[];this.ronds=[]}
   get n(){return this.C.manches[this.k]}get paire(){return this.n.paires[this.v%this.n.paires.length]}
-  async monter(){const G=this.G;for(const n of['fond','cordes','rai','dessus'])G.monde.addChild(this[n]=new T.Container());this.poser()}
+  async monter(){const G=this.G;for(const n of['fond','cordes','rai','dessus'])G.monde.addChild(this[n]=new T.Container());
+    // toucher une lanterne, puis toucher l'eau : elle va s'y poser
+    const e=G.prise("L'eau",()=>[960,this.C.bas,1860,this.C.bas-30],{clic:e=>{const l=this.pris;if(!l||!e.detail)return;[l.x,l.y]=G.inverse(Ecran.point(e));this.choisir(null);this.eteindre(l);this.lacher(l,true)}}).b;e.classList.add('nu');e.style.cursor='default';e.tabIndex=-1;this.poser()}
   debut(){const l=this.L[0],[A,B]=this.paire;this.G.main([l.x,l.y-40],[(A[0]+B[0])/2+60,(A[1]+B[1])/2-60])}
   distance(l,P){return Math.hypot(l.x-P[0],l.y-P[1])/this.C.metre}
   poser(){const G=this.G,C=this.C,n=this.n;for(const l of this.L){G.retirerPrise(l.pr);for(const p of l.pl)p.e.remove();G.plaques=G.plaques.filter(p=>!l.pl.includes(p))}for(const p of this.noms||[]){p.e.remove();G.plaques=G.plaques.filter(q=>q!==p)}for(const c of[this.fond,this.cordes,this.rai,this.dessus])for(const e of c.removeChildren())e.destroy();this.ronds=[];
@@ -25,9 +27,11 @@ export class Lanternes{
   tendre(l,force){const on=l.pose&&(force||!this.n.ronds);for(const[i,P]of this.paire.entries()){const s=l.f[i],d=Math.hypot(l.x-P[0],l.y-P[1]);s.visible=on;s.position.set(P[0],P[1]);s.rotation=Math.atan2(l.y-P[1],l.x-P[0]);for(const[j,q]of s.brins.entries()){q.x=j*d/9;q.width=d/9+1;q.height=17}const e=l.pl[i].e;e.innerHTML=on?`<b>${fr(Math.round(this.distance(l,P)*10)/10)} m</b>`:'';e.classList.toggle('egal',l.feu);e.hidden=!on}}
   // Tout près de l'égalité, le courant la cale pile au bon endroit.
   caler(l){const[A,B]=this.paire,e=this.distance(l,A)-this.distance(l,B);if(Math.abs(e)>this.C.aimant)return false;const d=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/d,(B[1]-A[1])/d],m=[(A[0]+B[0])/2,(A[1]+B[1])/2],q=(l.x-m[0])*u[0]+(l.y-m[1])*u[1];l.x-=q*u[0];l.y-=q*u[1];return true}
-  lacher(l,ok){if(!ok||!this.eau(l.x,l.y)){l.pose=false;this.tendre(l);return this.rentrer(l)}l.pose=true;l.retour=null;const autre=this.L.find(o=>o!==l&&o.pose&&Math.hypot(o.x-l.x,o.y-l.y)<this.C.ecart);if(autre){l.pose=false;this.tendre(l);this.G.dire(this.C.dit_pres);return this.rentrer(l)}
-    Sons.bruit('Onde',.3,1.3);const[x,y]=this.G.pos([l.x,l.y]);this.G.gerbe(x,y,'halo',0xcff4ff,{nb:6,force:.25,taille:.5,vie:.5});if(!this.n.ronds&&this.caler(l))this.allumer(l);this.tendre(l);this.G.jauge()}
-  allumer(l){l.feu=true;Sons.bruit('Flamme',.4,1.3);const[x,y]=this.G.pos([l.x,l.y-60]);this.G.gerbe(x,y,'star_08',0xffd45c,{nb:12,force:.5});this.G.dire(this.n.accueil)}
+  lacher(l,ok){if(!ok||!this.eau(l.x,l.y)){l.pose=false;this.tendre(l);if(ok)this.G.dire(this.C.dit_terre);return this.rentrer(l)}l.pose=true;l.retour=null;const pareil=!this.n.ronds&&this.caler(l);if(pareil)this.ecarter(l);const autre=this.L.find(o=>o!==l&&o.pose&&Math.hypot(o.x-l.x,o.y-l.y)<this.C.ecart);if(autre){l.pose=false;this.tendre(l);this.G.dire(this.C.dit_pres);return this.rentrer(l)}
+    Sons.bruit('Onde',.3,1.3);const[x,y]=this.G.pos([l.x,l.y]);this.G.gerbe(x,y,'halo',0xcff4ff,{nb:6,force:.25,taille:.5,vie:.5});if(pareil)this.allumer(l);else if(!this.n.ronds){const[a,b]=this.paire.map(P=>fr(Math.round(this.distance(l,P)*10)/10));this.G.dire(this.C.dit_cordes.replace('{a}',a).replace('{b}',b))}else this.G.dire(this.n.accueil);this.tendre(l);this.G.jauge()}
+  // Trop près d'une autre : elle glisse un peu plus loin, sans perdre l'égalité.
+  ecarter(l){const[A,B]=this.paire,d=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[1]-A[1])/d,(A[0]-B[0])/d],x0=l.x,y0=l.y;for(let q=0;q<520;q+=8)for(const s of[1,-1]){const x=x0+u[0]*q*s,y=y0+u[1]*q*s;if(this.eau(x,y)&&!this.L.some(o=>o!==l&&o.pose&&Math.hypot(o.x-x,o.y-y)<this.C.ecart)){l.x=x;l.y=y;return}}}
+  allumer(l){l.feu=true;Sons.bruit('Flamme',.4,1.3);const[x,y]=this.G.pos([l.x,l.y-60]);this.G.gerbe(x,y,'star_08',0xffd45c,{nb:12,force:.5});const r=this.L.filter(o=>!o.feu).length;this.G.dire(this.n.ronds?this.n.accueil:r?this.C.dit_suivante.replace('{r}',r).replace('{s}',r>1?'s':''):this.C.dit_toutes)}
   rentrer(l){const a=l.x,b=l.y,T=l.retour={};l.feu=false;this.G.jauge();return J.anime(.3,k=>{if(l.retour!==T)return;const q=lisser(k);l.x=mel(a,l.x0,q);l.y=mel(b,l.y0,q)})}
   // Au clavier : 1, 2, 3 choisit une lanterne, les flèches la déplacent, Retour arrière la reprend.
   touche(e){const m=/^(?:Digit|Numpad)([0-9])$/.exec(e.code),l=m&&this.L[m[1]-1];if(l){this.G.montre?.remove();this.choisir(this.pris===l?null:l);if(this.pris&&!l.pose){const[A,B]=this.paire;l.x=(A[0]+B[0])/2+90+40*l.i;l.y=(A[1]+B[1])/2-90*(l.i-1);l.pose=true;this.eteindre(l);this.tendre(l)}return true}

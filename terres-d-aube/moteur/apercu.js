@@ -11,6 +11,7 @@ export async function preparer(j,f){J=j;F=f;J.essai=true;document.head.append(el
   suivant=L[L.indexOf(x)+1];liste='apercu.html#n'+x.n;niveau=Math.min(3,Math.max(1,+P.get('niveau')||1));document.title=`${x.n}. ${x.nom} (aperçu)`;
   const e=x.etape,Z=J.D.partie.zones[x.zone],fam=x.familier||(x.niveau>=12?'amiraile':'flotin');J.jour=J.cible=x.jour??(e>=9?1:0);F.mettre('prenom',J.prenom);F.mettre('fille',J.fille);F.mettre('etape',e);
   J.familier='flotin';J.equipe=[Equipe.creer(fam,x.genre=='tactique'?[12,24,40][niveau-1]:x.niveau||Math.max(8,Math.min(50,e)))];if(x.genre=='duel'&&x.duel!='malo'||x.genre=='viser'||x.genre=='garde')for(const f of x.niveau>=12?['braserion','grandepine']:['pousselin'])J.equipe.push(Equipe.creer(f,x.niveau));
+  for(const f of J.equipe)f.attend=999; // ici, pas de « prêt à grandir » au milieu d'un essai
   F.mettre('starter',J.D.fam.familiers.flotin.nom);F.mettre('adversaire',J.D.fam.familiers[J.D.fam.contre.flotin].nom);J.sac={...SAC};J.bourse=6000;
   if(x.genre=='coffret'||x.genre=='dalles')Z.passages=[]; // on reste dans la pièce
   if(x.genre=='dalles'){delete Z.sauvages;F.mettre('brouilleur_place_battu',true)}
