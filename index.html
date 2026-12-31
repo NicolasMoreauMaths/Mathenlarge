@@ -859,6 +859,22 @@
         .sub-item-vedette img { display: block; width: 100%; aspect-ratio: 15 / 4; object-fit: cover; }
         .sub-item-vedette span { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; }
         .sub-item-vedette strong { font-size: 1.05rem; }
+        /* Documentaire en tête de chapitre (champ « film » de data.js) : une petite affiche de cinéma */
+        .film-affiche { display: block; border-radius: 15px; overflow: hidden; background: #0b0806; border: 1.5px solid #b98a3c; color: #f3e8d0; text-decoration: none; margin-bottom: 6px; transition: transform 0.2s, box-shadow 0.2s; }
+        .film-affiche:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(60,36,6,0.38); }
+        .film-affiche:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+        .film-portraits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+        .film-portraits img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+        .film-texte { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 14px; }
+        .film-texte strong { display: block; font: 600 clamp(1.6rem, 7vw, 2.05rem)/1.05 'Cormorant Garamond', Georgia, serif; color: #f0cd86; }
+        .film-texte small { display: block; font-size: 0.92rem; font-weight: 700; margin-top: 4px; color: #e2d5b8; }
+        .film-texte .ic { width: 42px; height: 42px; flex: none; color: #f0cd86; }
+        @media (prefers-reduced-motion: no-preference) {
+            .film-portraits img { animation: filmEclaire 0.9s ease-out both; }
+            .film-portraits img:nth-child(1) { animation-delay: 0.25s; } .film-portraits img:nth-child(2) { animation-delay: 0.6s; }
+            .film-portraits img:nth-child(3) { animation-delay: 0.95s; } .film-portraits img:nth-child(4) { animation-delay: 1.3s; }
+            @keyframes filmEclaire { from { filter: brightness(0.22); } to { filter: brightness(1.08); } }
+        }
         .sub-item-vedette small { font-size: 0.86rem; font-weight: 600; opacity: 0.8; }
         .sub-item::before { content: '\2192'; opacity: 0.5; transition: all 0.2s; }
         .sub-item:hover { transform: translateX(8px); color: var(--primary-dark); }
@@ -5055,7 +5071,7 @@
             modalOptions.innerHTML = '<div class="soon-msg">' + ic('traffic-cone') + ' Les ressources pour ce chapitre sont en cours de préparation. Reviens dans quelques jours !</div>';
         } else {
             modalSub.textContent = 'Choisis ton activité :';
-            const progressHtml = '<div id="modal-progress-container">' + renderProgressBar(key) + '</div>';
+            const progressHtml = afficheFilm(content.film) + '<div id="modal-progress-container">' + renderProgressBar(key) + '</div>';
 
             if (content.onlyExerciseurs) {
                 modalOptions.innerHTML = progressHtml + buildOptionGroup('exerciseurs', ICONES_ACTIVITE.exerciseurs, 'Exerciseurs');
@@ -5079,6 +5095,14 @@
                 marquerCat(btn, key, cat);
             });
 
+            const film = modalOptions.querySelector('.film-affiche');
+            if (film) film.addEventListener('click', e => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // nouvel onglet : on laisse faire
+                e.preventDefault();
+                try { sessionStorage.setItem('mathenlarge_chap_courant', key); } catch {}   // pour « Retour au chapitre »
+                partirVers(content.film.url);
+            });
+
             const resetBtn = document.getElementById('progressResetBtn');
             if (resetBtn) resetBtn.addEventListener('click', () => onResetProgress(key));
 
@@ -5088,6 +5112,19 @@
 
         modalOverlay.classList.add('active');
         setTimeout(() => closeModalBtn.focus(), 100);
+    }
+
+    // Documentaire mis en avant tout en haut d'un chapitre (champ « film » de data.js)
+    function afficheFilm(film) {
+        if (!film) return '';
+        if (!document.getElementById('policeFilm')) {   // la police du film, chargée seulement ici
+            const l = document.createElement('link');
+            l.id = 'policeFilm'; l.rel = 'stylesheet'; l.href = 'polices/google/cormorant-garamond_jost_stix-two-text-25ab3986.css';
+            document.head.appendChild(l);
+        }
+        return '<a class="film-affiche" href="' + film.url + '">' +
+            '<span class="film-portraits">' + film.portraits.map(p => '<img src="' + film.dossier + p + '-petit.webp" alt="" width="240" height="300">').join('') + '</span>' +
+            '<span class="film-texte"><span><strong>' + escapeHtml(film.n) + '</strong><small>' + escapeHtml(film.sous) + '</small></span>' + ic('play-circle') + '</span></a>';
     }
 
     function buildOptionGroup(id, icone, label) {
