@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Femmes de science</title>
+<meta name="claude:search" content="Une promenade en 3D à la première personne : on marche sur un sentier et on traverse des cadres dorés. Chaque cadre ouvre sur le monde d'une scientifique : un jardin brodé par une machine de laiton pour Ada Lovelace, un hangar qui luit dans la nuit pour Marie Curie.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@font-face{font-family:Cormorant;src:url(polices/cormorant-garamond-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Cormorant;src:url(polices/cormorant-garamond-latin-500-italic.woff2);font-weight:500;font-style:italic}
+@font-face{font-family:Jost;src:url(polices/jost-latin-400-normal.woff2)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#120c08;color:#fff6e6;font:17px/1.4 Jost,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;cursor:pointer}[hidden]{display:none!important}
+#accueil,#fin{position:fixed;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:clamp(24px,7vw,96px);background:linear-gradient(75deg,rgba(20,10,4,.82),rgba(20,10,4,.18) 55%,transparent);transition:opacity 1.4s}
+#fin{align-content:center;justify-items:center;text-align:center;background:radial-gradient(rgba(2,3,12,.72),rgba(2,3,12,.25));opacity:0;pointer-events:none}#fin.la{opacity:1;pointer-events:auto}
+h1,h2{font:500 clamp(50px,8.6vw,124px)/.92 Cormorant,serif;margin:0;text-wrap:balance}h2{font-style:italic;font-size:clamp(42px,6.5vw,92px)}
+p{margin:0;max-width:34em;font-size:19px}.go{min-height:56px;padding:0 34px;border:0;border-radius:3px;background:#f4d9a0;color:#2a1608;font:500 27px Cormorant,serif;transition:background .2s}.go:hover,.go:focus-visible{background:#fff}.go:disabled{background:rgba(244,217,160,.22);color:#f4d9a0;cursor:default}
+.t{font-size:16px;opacity:.86}
+#nom::before{content:'';position:absolute;inset:-50px -120px -50px -90px;z-index:-1;background:radial-gradient(closest-side,rgba(18,8,14,.62),transparent);opacity:0;transition:opacity 1.4s}#nom.a::before{opacity:1}
+#nom{position:fixed;left:clamp(20px,4.5vw,72px);bottom:clamp(96px,14vh,150px);max-width:min(620px,84vw);pointer-events:none;text-shadow:0 2px 22px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.5)}
+#nom b{display:block;font:italic 500 clamp(46px,6.4vw,92px)/1 Cormorant,serif;opacity:0;transform:translateY(16px);transition:opacity 1.4s,transform 1.4s}
+#nom span{display:block;margin-top:10px;font:500 clamp(21px,2.1vw,29px)/1.25 Cormorant,serif;opacity:0;transition:opacity 1.4s}#nom.a b{opacity:1;transform:none}#nom.b span{opacity:1}
+#geste{position:fixed;width:max-content;left:50%;bottom:clamp(28px,6vh,56px);transform:translateX(-50%);min-height:52px;max-width:92vw;padding:8px 24px 8px 12px;border:0;border-radius:3px;display:flex;align-items:center;gap:14px;background:rgba(22,12,6,.80);font-size:18px;text-align:left}
+#geste kbd{font:500 23px Cormorant,serif;min-width:36px;height:36px;line-height:33px;text-align:center;background:#f4d9a0;color:#2a1608;border-radius:3px}
+#aide{position:fixed;left:50%;top:clamp(20px,5vh,48px);transform:translateX(-50%);padding:10px 20px;background:rgba(22,12,6,.68);border-radius:3px;font-size:17px;text-align:center;width:max-content;max-width:90vw;transition:opacity .8s;pointer-events:none}
+#son{position:fixed;right:18px;top:18px;min-height:44px;padding:0 16px;background:rgba(22,12,6,.6);border:0;border-radius:3px;font-size:16px}
+#manche{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid rgba(255,246,230,.5);pointer-events:none}#manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,246,230,.6)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (pointer:coarse){#geste kbd{display:none}#geste{padding-left:24px}}
+@media (max-height:480px){#accueil p.long{display:none}#nom{bottom:84px}}
+</style>
+<script type="importmap">{"imports":{"three":"./js/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="vue" tabindex="0" aria-label="Promenade en trois dimensions"></canvas>
+<div id="nom" aria-live="polite"><b></b><span></span></div>
+<div id="aide" hidden></div>
+<button id="geste" hidden><kbd>E</kbd><span></span></button>
+<button id="son" hidden>Couper le son</button>
+<div id="manche" hidden><i></i></div>
+<section id="accueil">
+  <h1>Femmes<br>de science</h1>
+  <p class="long">Un sentier, un cadre doré. Derrière lui, le monde tel qu’une scientifique l’a vu la première.</p>
+  <button class="go" id="entrer" disabled>Le décor se prépare… 0 %</button>
+  <p class="t" id="cmd"></p>
+</section>
+<section id="fin" aria-hidden="true">
+  <h2>Et la suite&nbsp;?</h2>
+  <p>Derrière ce cadre, le ciel d’Henrietta Leavitt, dont les étoiles battent. Ce monde reste à construire.</p>
+  <button class="go" id="refaire">Reprendre le sentier</button>
+  <p class="t">Modèles et ciels : Poly Haven. Tissu : William Morris. Portraits : Alfred Edward Chalon et archives. Nébuleuse : NASA, ESA, CSA, STScI. Musiques : joth, extenz et The Cynic Project.</p>
+</section>
+<script type="module" src="js/jeu.js"></script>
+</body>
+</html>
