@@ -54,7 +54,7 @@ def zoomer(a,b,u,par):
 def lumiere(a,b,u,par):
     # une lumiere de A (flamme, eclat) devient celle de B : tout s'eteint sauf elle, puis B s'allume autour
     ca,cb=par['a'],par['b'];K=par.get('k',1.7);e=ease(u);c=(ca[0]+(cb[0]-ca[0])*e,ca[1]+(cb[1]-ca[1])*e);col=np.float32(par.get('col',(.35,.70,1.)))
-    a=zoom(a,1+(K-1)*e,ca,(c[0]-ca[0],c[1]-ca[1]));b=zoom(b,1+(K-1)*.5*(1-e),cb,(c[0]-cb[0],c[1]-cb[1]))
+    a=zoom(a,1+(K-1)*e,ca,(c[0]-ca[0],c[1]-ca[1]));b=zoom(b,1+par.get('kb',(K-1)*.5)*(1-e),cb,(c[0]-cb[0],c[1]-cb[1]))
     ra,rb=par.get('ra',.10),par.get('rb',.10);ga=lueur(c,ra+1.6*(1-ease(u/.55))**2);gb=lueur(c,rb+2.2*ease((u-.42)/.58)**2)
     ea=1-ease((u-.38)/.3);eb=ease((u-.30)/.3);g=lueur(c,.05)*.55+lueur(c,.13)*.13;p=math.sin(math.pi*u)**2*par.get('g',1)
     s=lin(a)*(ga*(1-ease((u-.02)/.3))+ga*ease((u-.02)/.3)*ea if 0 else ga*ea)+lin(b)*gb*eb;s=1-(1-np.clip(s,0,1))*(1-np.clip(g*p*lin(col),0,1));return gam(s)

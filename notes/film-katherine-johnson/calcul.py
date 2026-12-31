@@ -3,7 +3,7 @@ exec(open('film.py').read())
 W=int(A[0]);config(W,W*9//16,int(A[1]));OUT=A[2];LIM=A[3] if len(A)>3 else None
 L=[]
 for p,(f,D) in PL.items():
-    N=round(D*24);k=PAS[p]*(int(LIM) if LIM else 1);K=sorted(set(range(0,N,k))|{N-1}|(set(range(0,172,4)) if p=='1' else set()))
+    N=round(D*24);k=PAS[p]*(int(LIM) if LIM else 1);K=sorted(set(range(0,N,k))|{N-1}|(set(range(0,172,4)) if p=='1' else set(range(N)) if p in '67' else set()))
     for i,n in enumerate(K):L.append((0 if i%4==0 or n==N-1 else 1 if i%2==0 else 2,p,n))
 L.sort();fait=0;T0=time.time();cour=None;print('A FAIRE',len(L),flush=True)
 for niv,p,n in L:

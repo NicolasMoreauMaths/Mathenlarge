@@ -2,7 +2,7 @@ from moteur import *
 CH=(.35,.70,1.);BL=(1.,.80,.35);OR=(.45,.75,1.)
 # (film, plan) puis transition vers le suivant : (type, duree, reglages)
 SUITE=[
-('galerie','1',('lumiere',2.6,dict(a=(.375,.515),b=(.468,.365),k=1.85,col=CH,ra=.16,rb=.16))),
+('galerie','1',('lumiere',2.6,dict(a=(.404,.528),b=(.454,.394),k=2.25,kb=0,col=CH,ra=.16,rb=.16))),
 ('ada','1',('zoom',1.5,dict(a=(.42,.88),b=(.55,.45),k=2.2))),
 ('ada','2',('fondu',1.3,dict(k=.10,c=(.4,.5)))),
 ('ada','3',('fondu',1.3,dict(k=.04,c=(.5,.6)))),
@@ -33,7 +33,7 @@ SUITE=[
 ('johnson','5',('fondu',1.9,dict(k=.14,c=(.40,.55)))),
 ('johnson','6',('globe',2.4,dict(a=(.321,.501,.251),b=(.131,.2055,.035)))),
 ('johnson','7',('lumiere',2.0,dict(a=(.62,.5),b=(.75,.50),col=(.9,.95,1.),k=1.3))),
-('johnson','8',('lumiere',2.8,dict(a=(.79,.47),b=(.378,.45),k=1.5,col=CH,ra=.16,rb=.16))),
+('johnson','8',('lumiere',2.8,dict(a=(.79,.47),b=(.60,.73),k=1.35,col=CH,ra=.14,rb=.08))),
 ('galerie','2',None)]
 if os.environ.get('FILMS'):SUITE=[s for s in SUITE if s[0] in os.environ['FILMS'].split(',')]
 def chrono(S=None):
