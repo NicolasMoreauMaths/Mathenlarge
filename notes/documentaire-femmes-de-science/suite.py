@@ -30,8 +30,8 @@ SUITE=[
 ('johnson','2',('pano',1.4,dict(d=(1,0)))),
 ('johnson','3',('fondu',1.3,dict(k=.10,c=(.45,.45)))),
 ('johnson','4',('zoom',1.7,dict(a=(.40,.45),b=(.25,.30),k=5.))),
-('johnson','5',('fondu',1.9,dict(k=-.25,c=(.45,.6)))),
-('johnson','6',('globe',2.4,dict(a=(.34,.52,.17),b=(.145,.20,.042)))),
+('johnson','5',('fondu',1.9,dict(k=.14,c=(.40,.55)))),
+('johnson','6',('globe',2.4,dict(a=(.321,.501,.251),b=(.131,.2055,.035)))),
 ('johnson','7',('lumiere',2.0,dict(a=(.62,.5),b=(.75,.50),col=(.9,.95,1.),k=1.3))),
 ('johnson','8',('fondu',2.6,dict(k=.05,c=(.7,.5)))),
 ('galerie','2',None)]

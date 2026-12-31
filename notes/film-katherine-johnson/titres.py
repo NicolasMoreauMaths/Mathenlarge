@@ -10,7 +10,7 @@ TIT={
 '2':[(.6,4.9,.5,.82,'c','texte',"En 1960, Katherine Johnson cosigne ce rapport."),(5.2,9.5,.5,.82,'c','texte',"Il dit dans quelle direction lancer une fusée"),(5.6,9.5,.5,.882,'c','texte',"pour qu’elle passe au-dessus d’un point choisi.")],
 '3':[(.6,5.0,.5,.80,'c','texte',"Un ordinateur a calculé la trajectoire du vol."),(1.6,5.0,.5,.862,'c','texte',"L’astronaute John Glenn s’en méfie."),(5.4,10.5,.5,.80,'c','texte',"Il demande que Katherine Johnson refasse tout à la main."),(7.6,10.5,.5,.862,'c','cite',"« Si elle dit que c’est bon, je suis prêt à partir. »")],
 '4':[(1.0,7.8,.94,.86,'d','moyen','20 FÉVRIER 1962')],
-'5':[(1.6,9.3,.5,.86,'c','texte',"Ses chiffres et ceux de la machine sont les mêmes. Glenn décolle.")],
-'6':[(1.0,9.2,.60,.40,'g','texte',"Trois tours de la Terre"),(1.4,9.2,.60,.462,'g','texte',"en moins de cinq heures."),(4.2,9.2,.60,.56,'g','texte',"Il revient vivant.")],
+'5':[(1.2,5.0,.5,.86,'c','texte',"Ses chiffres étaient les mêmes que ceux de la machine."),(5.4,9.3,.5,.86,'c','texte',"John Glenn est en orbite.")],
+'6':[(1.0,9.2,.625,.40,'g','texte',"Trois tours de la Terre"),(1.4,9.2,.625,.462,'g','texte',"en moins de cinq heures."),(4.2,9.2,.625,.56,'g','texte',"Il revient vivant.")],
 '7':[(1.2,8.6,.05,.80,'g','texte',"Sa plus grande contribution, selon elle :"),(2.4,8.6,.05,.862,'g','texte',"aider les astronautes d’Apollo à repartir de la Lune.")],
 '8':[(3.4,13,.06,.24,'g','nom','KATHERINE'),(3.7,13,.06,.33,'g','nom','JOHNSON'),(4.6,13,.062,.42,'g','petit','1918 – 2020'),(5.8,13,.062,.505,'g','texte',"Mathématicienne."),(6.8,13,.062,.57,'g','texte',"Elle a calculé la route"),(7.2,13,.062,.63,'g','texte',"des premiers Américains"),(7.6,13,.062,.69,'g','texte',"dans l’espace.")]}
