@@ -33,7 +33,7 @@ SUITE=[
 ('johnson','5',('fondu',1.9,dict(k=.14,c=(.40,.55)))),
 ('johnson','6',('globe',2.4,dict(a=(.321,.501,.251),b=(.131,.2055,.035)))),
 ('johnson','7',('lumiere',2.0,dict(a=(.62,.5),b=(.75,.50),col=(.9,.95,1.),k=1.3))),
-('johnson','8',('fondu',2.6,dict(k=.05,c=(.7,.5)))),
+('johnson','8',('lumiere',2.8,dict(a=(.79,.47),b=(.378,.45),k=1.5,col=CH,ra=.16,rb=.16))),
 ('galerie','2',None)]
 if os.environ.get('FILMS'):SUITE=[s for s in SUITE if s[0] in os.environ['FILMS'].split(',')]
 def chrono(S=None):
