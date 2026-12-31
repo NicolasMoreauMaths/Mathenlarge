@@ -1,6 +1,6 @@
 # Documentaire « Femmes de science »
 
-Réunit les quatre films (Ada Lovelace, Marie Curie, Henrietta Leavitt, Katherine Johnson), avec une ouverture et une fin dans une galerie (`galerie/`). Les images clés des films doivent déjà être calculées. La vidéo n'est pas dans le dépôt (trop lourde).
+Réunit les quatre films (Ada Lovelace, Marie Curie, Henrietta Leavitt, Katherine Johnson), avec une ouverture et une fin dans une galerie (`galerie/`). Les images clés des films doivent déjà être calculées. La version web (49 Mo) est dans `documentaire-femmes-de-science/` ; l'originale (141 Mo) n'est pas dans le dépôt.
 
 - `suite.py` : liste des 33 plans, avec la transition qui suit chacun.
 - `moteur.py` : lecture des images clés et transitions (fondu, zoom, lumière, éclat, négatif, panoramique, grains, globe).

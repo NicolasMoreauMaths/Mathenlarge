@@ -29,6 +29,9 @@ DOSSIERS_EXCLUS = {
     'notes',          # notes de travail
     'node_modules',
     '_site',          # le dossier de publication lui-même
+    # Femmes de science : l'essai jouable, abandonné au profit du documentaire
+    # (documentaire-femmes-de-science/, lui, est publié).
+    'femmes-de-science',
     # Plume & Compas : seul le jeu construit est publié (index.html, sw.js,
     # manifest.webmanifest, icons/, fonts/), pas ses sources ni ses tests.
     'plume-et-compas/src',
