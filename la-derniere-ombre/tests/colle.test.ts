@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as E from "../src/colle/enigmes.ts";
 import { DEPARTS_SOLEIL, premier } from "../src/colle/enigmes.ts";
 import { agitation, bruitDe, cibles } from "../src/colle/reflexes.ts";
-import { aides, annonce, bilan, CACHETTES, indices, lignes, objectifs, papier, phrase, pourquoiFaux, pourquoiVu, rateeCadenas, rateeCompter, rateeSecret, rateeTrousse, reponseSecret, ratees, recouvert, regle, VUS } from "../src/colle/textes.ts";
+import { aides, annonce, bilan, CACHETTES, erreurCalcul, indices, lignes, objectifs, papier, phrase, pourquoiFaux, pourquoiVu, rateeCadenas, rateeCompter, rateeSecret, rateeTrousse, reponseSecret, ratees, recouvert, regle, VUS } from "../src/colle/textes.ts";
 import type { NomPapier } from "../src/colle/textes.ts";
 
 const hasard = (g: number) => () => (g = (g * 16807) % 2147483647) / 2147483647, N = 200, tous = Array.from({ length: N }, (_, i) => E.tirer(hasard(i * 7919 + 11))), CACHES: E.NomCache[] = [1, 2, 3];
@@ -62,10 +62,15 @@ test("les réflexes : une main qui tient son téléphone ne s'entend pas, une ma
 });
 
 test("quand il trouve l'élève : le tableau dit ce qui s'est passé et l'erreur probable, jamais la règle", () => {
-  const D: E.Suite = { g: "double", a: 2, seuil: 100 }, G: E.Suite = { g: "grandit", a: 3, seuil: 100 }, M: E.Suite = { g: "moins", a: 60, pas: 9, seuil: 0 };
-  for (const s of [D, G, M]) for (const [r, c] of [["pres", 1], ["loin", -1], ["loin", 5]] as const) { const t = pourquoiVu(r, s, c); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); }
+  const D: E.Suite = { g: "double", a: 2, seuil: 100 }, G: E.Suite = { g: "grandit", a: 3, seuil: 100 }, M: E.Suite = { g: "moins", a: 60, pas: 9, seuil: 0 }, juste = (s: E.Suite) => Array.from({ length: E.arrivee(s) }, (_, i) => E.nombre(s, 4 + i));
+  for (const s of [D, G, M]) for (const [r, c] of [["pres", 1], ["loin", -1], ["loin", 5]] as const) { const t = pourquoiVu(r, s, c, juste(s)); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); }
   for (const s of [D, G, M]) for (let i = 0; i < E.arrivee(s); i++) for (const x of [-9, 3, 40, 77, 300]) { const mes = Array.from({ length: i }, (_, k) => E.nombre(s, 4 + k)); const t = pourquoiFaux(s, i, [...mes, x]); assert.ok(!t.includes(regle(s)) && !/undefined|NaN|null/.test(t) && t.length < 330, t); }
-  assert.match(pourquoiFaux(D, 0, [24]), /encore ajouté 8/); assert.match(pourquoiFaux(G, 0, [42]), /doublé/); assert.match(pourquoiFaux(M, 3, [24, 15, 6, 3]), /signe/); assert.match(pourquoiFaux(D, 1, [32, 62]), /seulement ce calcul/);
+  assert.match(pourquoiFaux(D, 0, [24]), /encore ajouté 8/); assert.match(pourquoiFaux(G, 0, [42]), /doublé/); assert.match(pourquoiFaux(M, 3, [24, 15, 6, 3]), /signe/); assert.match(pourquoiFaux(D, 1, [32, 62]), /seulement dans ce calcul/);
+});
+test("nombres faux : l'échec dit l'erreur, la bonne cachette fait avancer et montre la règle", () => {
+  const D: E.Suite = { g: "double", a: 2, seuil: 100 }, t = pourquoiVu("loin", D, -1, [24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104]); assert.match(t, /n° 3, et tu l'attendais au n° 11/); assert.ok(!/étaient justes : il arrivait/.test(t));
+  assert.match(pourquoiVu("pres", D, 1, [32, 64, 130]), /seulement dans ce calcul/); { const u = pourquoiVu("pres", D, 1, [32, 64, 130]); assert.ok(!/n° 3, et/.test(u) && /plus loin/.test(u) && u.length < 400); }
+  const e = erreurCalcul(D, [32, 64, 130]); assert.ok(e.html.includes(regle(D)) && e.html.includes("<b>128</b>") && e.html.includes("<b>130</b>")); assert.match(e.html, /bon nombre de coups/); for (const r of ["bouge", "bruit", "traine"] as const) assert.ok(!/nombres (sont|étaient)/.test(pourquoiVu(r, D, 2, [24])));
 });
 test("les trousses : ouvrir trop tôt est dit autrement que rater une déduction", () => {
   const p1 = { g: [0, 1, 2], d: [3, 4, 5], r: -1 as const }; assert.match(rateeTrousse([p1], 7), /trousse 8 n'était pas la bonne/); assert.match(rateeTrousse([p1], 1), /3 trousses pouvaient/); assert.match(rateeTrousse([], 1), /Sans pesée, 9/);

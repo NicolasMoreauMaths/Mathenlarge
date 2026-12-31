@@ -587,12 +587,11 @@
 
   /* ═════ Pas à pas ═════ */
   var ETAPES = [
-    { q: 'Qu\'est-ce qu\'il faut absolument savoir ?', a: 'Choisis la définition ou la propriété la plus importante de la leçon, et ajoute-la. Une ou deux suffisent.' },
-    { q: 'Tu peux le dire avec tes mots ?', a: 'Comme si tu l\'expliquais à un camarade qui était absent. Ferme les yeux sur la leçon, puis vérifie.', cas: 'mots' },
-    { q: 'Tu as un exemple à toi ?', a: 'Invente-le, ou reprends un exercice que tu as réussi. Mets d\'autres nombres que ceux de la leçon. Une figure aide souvent : bouton « Figure ».', cas: 'exemple' },
-    { q: 'Il y a une méthode à connaître ?', a: 'Si la leçon en donne une, ajoute-la et garde seulement les étapes utiles.', filtre: 'methode' },
-    { q: 'Où est-ce que tu te trompes ?', a: 'Repense à ton dernier exercice raté. Écris le piège, et comment l\'éviter.', cas: 'piege' },
-    { q: 'Relis ta fiche.', a: 'Compare avec la leçon : tout est juste ? Surligne les mots importants, enlève ce qui ne sert pas, puis imprime.' }
+    { q: 'Commence par un exemple à toi.', a: 'Prends l\'exercice le plus important de la leçon, change les nombres, et fais-le en entier. Une figure aide souvent : bouton « Figure ».', cas: 'exemple' },
+    { q: 'Comment l\'expliquer à un camarade ?', a: 'À côté de l\'exemple, écris avec tes mots ce que tu fais, et pourquoi. Ne recopie pas la leçon.', cas: 'mots' },
+    { q: 'Où est-ce que tu te trompes ?', a: 'Repense à ton dernier exercice raté. Écris un exemple où on tombe dans le piège, et comment l\'éviter.', cas: 'piege' },
+    { q: 'Tes exemples couvrent toute la leçon ?', a: 'Parcours les encadrés, juste en dessous. Pour chaque idée importante, il te faut un exemple : ajoute ceux qui manquent. Une seule formule à garder, si elle est vraiment utile.' },
+    { q: 'Relis ta fiche.', a: 'Compare avec la leçon : tout est juste ? Enlève ce qui ne sert pas, puis imprime.' }
   ];
   function dessinerGuide() {
     var g = $('guide'); g.hidden = F.guide == null; g.textContent = ''; $('btnLecon').textContent = g.hidden ? 'Leçon' : 'Guide';
@@ -837,7 +836,7 @@
     var ch = window.dataChapitres[c.niv + ':' + c.chap] || {};
     (ch.exercices || []).concat(ch.exerciseurs || []).forEach(function (x) {
       var q = d[x.url] && d[x.url].q; if (!q || !/^[\w-]+\.html$/.test(x.url)) return;
-      Object.keys(q).forEach(function (k) { out.push({ url: x.url + '#cq-' + encodeURIComponent(k), nom: 'Ex. ' + q[k].ex + (q[k].n ? ' · ' + q[k].n : ''), fiche: x.n, texte: String(q[k].texte || '') }); });
+      Object.keys(q).forEach(function (k) { if (q[k].fiche) return; out.push({ url: x.url + '#cq-' + encodeURIComponent(k), nom: 'Ex. ' + q[k].ex + (q[k].n ? ' · ' + q[k].n : ''), fiche: x.n, texte: String(q[k].texte || '') }); });
     });
     return out.slice(0, 12);
   }
@@ -1075,26 +1074,19 @@
   }
   function presser(h, v) { h.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); }); }
 
-  // « 2) Règle de calcul » → « Règle de calcul » ; « 1) Définition » → rien (l'encadré le dit déjà)
-  function sousTitre(s) {
-    s = (s || '').replace(/^\s*(?:\d+(?:\.\d+)*|[IVX]+|[A-Za-z])\s*[.)–—-]+\s*/, '').trim();
-    return /^(définitions?|propriétés?|méthodes?|règles?|remarques?|exemples?|vocabulaire|formules?)$/i.test(s) ? '' : s;
-  }
-
   function nouvelle(depart) {
     var f = { id: ident(), niv: choix.url ? choix.niv : null, lecon: choix.url || '', taille: 'normal', guide: depart === 'guide' ? 0 : null, blocs: [], cree: Date.now(), maj: Date.now() };
     f.blocs.push(bloc('titre', { html: choix.url ? '<p>' + L.echapper(choix.chap) + '</p>' : '' }));
-    var suite = depart !== 'trous' ? Promise.resolve([]) : L.lire(f.lecon).catch(function () { return []; });
+    var suite = depart !== 'exemples' ? Promise.resolve([]) : window.MelFiche.lire(f.lecon).catch(function () { return []; });
     suite.then(function (liste) {
-      if (depart === 'trous') {
-        var section = '', gardes = liste.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return /definition|propriete|methode/.test(x.e.sorte); });
-        gardes.forEach(function (x) {
-          var s = sousTitre(x.e.section);
-          if (s && s !== section) { section = s; f.blocs.push(bloc('sous', { html: '<p>' + L.echapper(s) + '</p>' })); }
-          var c = depuisEncadre(x.i, liste, f.lecon); c.html = L.trouer(c.html, c.tag); f.blocs.push(c);
+      if (depart === 'exemples') {        // les exemples de « Ma fiche » (reviser/exemples/) ; ceux qui ont une figure se font sur papier
+        liste.filter(function (x) { return x.enonce.indexOf('<svg') < 0; }).forEach(function (x) {
+          f.blocs.push(bloc('cadre', { tag: x.titre.replace(/<[^>]*>/g, ''), html: x.enonce }));
+          f.blocs.push(bloc('trous', { tag: 'Je cherche', col: 'bleu', n: Math.min(6, Math.max(3, x.n)), w: 1 }));
+          f.blocs.push(bloc('trous', { tag: 'Note à moi-même', col: 'orange', n: Math.min(6, Math.max(3, x.n)), w: 1, html: '<p>' + x.question + '</p>' }));
         });
-        f.blocs.push(creerCase('mots')); f.blocs.push(creerCase('exemple', { w: 1 })); f.blocs.push(creerCase('piege', { w: 1, n: 4 }));
-        if (!gardes.length) message('Cette leçon n\'a pas d\'encadrés à reprendre : à toi d\'écrire l\'essentiel.');
+        if (f.blocs.length < 2) f.blocs.push(creerCase('exemple'));
+        if (liste.some(function (x) { return x.enonce.indexOf('<svg') >= 0; })) message('Les exemples avec une figure se font sur papier, dans « Ma fiche ».');
       } else if (depart === 'vierge') f.blocs.push(bloc('texte'));
       ecrire([f].concat(toutes())); location.hash = f.id;
     });
@@ -1128,6 +1120,7 @@
     chargerLecon(F.lecon).then(function () { if (F === f && F.guide != null) etape(F.guide); });
   }
   function router() {
+    if (!location.hash || location.hash[1] === '/') { if (F) { noter(); enregistrer(); } location.reload(); return; }   // retour à « Ma fiche » (reviser/ma-fiche.js)
     fermerMenu(); fermerZoom(); if ($('dlgTrou').open) $('dlgTrou').close();
     var id = location.hash.slice(1), test = /^test-/.test(id); if (test) id = id.slice(5);
     if (test) { if (F) { noter(); enregistrer(); F = null; actif = null; } var g = toutes().find(function (x) { return x.id === id; }); if (g) return commencerTest(assainir(g)); }
@@ -1219,7 +1212,7 @@
     if (document.fonts) document.fonts.addEventListener('loadingdone', demanderMiseEnPage);
     addEventListener('pagehide', function () { if (F) { noter(); enregistrer(); } });
     document.addEventListener('visibilitychange', function () { if (document.hidden && F) { noter(); enregistrer(); } });
-    $('versFiches').onclick = function (e) { e.preventDefault(); location.hash = ''; };
+    $('versFiches').onclick = function (e) { e.preventDefault(); location.hash = 'editeur'; };
     addEventListener('hashchange', router);
     router();
     if (ou && !F) $('etapeDepart').scrollIntoView({ block: 'center' });      // on arrive d'une leçon : il ne reste qu'à choisir le départ

@@ -7,7 +7,7 @@
    • choisit(q, avant, clic)  rend le nouvel état de la question
      ('ok', 'revoir' ou undefined si l'élève annule son choix) et tient à
      jour la page « Retravailler » (révision espacée : voir corrections.js).
-   • releve(q, fin)  relève la correction en douceur, puis appelle fin()
+   • releve(q, fin)  (appelée ici à chaque choix, sauf si le thème s'en charge) relève la correction en douceur, puis appelle fin()
      (elle doit retirer la classe « montre-corr »). La question reste sous
      les yeux de l'élève : si besoin, la page défile en même temps, pour
      montrer la question et l'image de récompense (.piece, placée juste
@@ -17,8 +17,8 @@
 
    • « Masquer les visuels »  pour l'élève qui veut seulement faire ses exercices.
      <body data-visuels="#ciel,.piece"> donne la liste des décors à cacher (jamais
-     une figure utile à l'énoncé) ; le bouton se place avant l'exercice 1. Une fois masqués : plus de décor, plus d'animation, la correction
-     reste ouverte et la page ne défile plus toute seule. Le choix est retenu et
+     une figure utile à l'énoncé) ; le bouton se place avant l'exercice 1. Une fois masqués : plus de décor, plus d'animation : la correction
+     se referme d'un coup. Le choix est retenu et
      vaut pour toutes les fiches (localStorage mel_visuels). Le passage se fait en
      fondu, sans recharger la page (enDouceur) ; au retour, l'événement « visuels »
      demande au thème de redessiner son décor avec toutes les réussites. La classe .sans-visuels sur <body> sert à
@@ -134,10 +134,9 @@ const masques = () => document.body.classList.contains('sans-visuels');
 })();
 
 function releve(q, fin) {
-  if (masques()) return;                                   // la correction reste ouverte et rien ne bouge
   const c = q.querySelector('.correction'), html = document.documentElement, bouton = q.querySelector('.b-corr');
   if (!c || c.dataset.releve || !c.offsetHeight) return;
-  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const calme = masques() || matchMedia('(prefers-reduced-motion:reduce)').matches;   // sans animation
   c.dataset.releve = '1';
   setTimeout(() => {                                       // le temps de voir le bouton choisi
     if (!q.classList.contains('montre-corr')) { delete c.dataset.releve; return; }   // refermée à la main entre-temps
@@ -179,6 +178,13 @@ function releve(q, fin) {
     requestAnimationFrame(pas);
   }, calme ? 0 : 280);
 }
+
+/* « J'ai réussi » et « À revoir » referment la correction sur toutes les feuilles, même si le thème n'appelle pas releve() */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.bilan button[data-e]'), q = b && b.closest('.question'), c = q && q.querySelector('.b-corr');
+  if (!c || b.getAttribute('aria-pressed') !== 'true') return;   // l'élève vient d'annuler son choix
+  releve(q, () => { if (q.classList.contains('montre-corr')) c.click(); });
+});
 
 Object.assign(window, {choisit, releve, enDouceur});
 })();

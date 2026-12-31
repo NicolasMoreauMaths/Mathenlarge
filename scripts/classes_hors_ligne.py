@@ -40,7 +40,8 @@ def pages_par_niveau(racine):
             elif niveau in pages:
                 url = re.split(r'[?#]', url)[0]
                 # (devoirs maison compris : on les commence sans connexion, il en faut une pour les envoyer)
-                if '/' not in url and os.path.isfile(os.path.join(racine, url)):
+                # le quiz en direct ne marche qu'avec une connexion : pas la peine de l'emporter
+                if url != 'quiz.html' and '/' not in url and os.path.isfile(os.path.join(racine, url)):
                     pages[niveau].add(url)
     return pages
 

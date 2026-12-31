@@ -134,6 +134,17 @@ DOSSIERS_EXCLUS = {
     'grande-plongee/.tmp',
     # Plan B : le jeu construit (index.html), ses modèles, sons, images, polices et licences.txt,
     # pas ses sources, ses tests ni son atelier.
+    # Pile poil : pas l'atelier des images ni les tests.
+    'pile-poil/atelier',
+    'pile-poil/tests',
+    # Décoder un énoncé et Guide le robot : pareil.
+    'decoder/atelier',
+    'decoder/tests',
+    'guide-robot/atelier',
+    'guide-robot/tests',
+    'tableur/tests',
+    'quiz-direct/tests',
+    'quiz-direct/atelier',
     # Bouquet final : pas l'atelier des images ni les tests.
     'bouquet-final/atelier',
     'bouquet-final/tests',
@@ -207,6 +218,8 @@ FICHIERS_EXCLUS = {
     'plan-b/.gitignore',
     'plan-b/LISEZMOI.md',
     'bouquet-final/LISEZMOI.md',
+    'quiz-direct/LISEZMOI.md',
+    'pile-poil/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',

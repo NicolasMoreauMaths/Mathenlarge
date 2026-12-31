@@ -124,15 +124,36 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
   .cvp,.lmp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (max-width:1100px){ .grille-dossier{grid-template-columns:1fr} .stats{grid-template-columns:repeat(3,1fr)} }
-@media (max-width:760px){ .principal{grid-template-columns:1fr} .cote{border-right:none;border-bottom:1px solid var(--line)} }
+@media (max-width:760px){ .principal{grid-template-columns:minmax(0,1fr)} .cote{border-right:none;border-bottom:1px solid var(--line)} }
+/* Au téléphone : les classes en rangée, une fiche par élève au lieu d'un tableau coupé, des champs de 16 px */
+@media (max-width:700px){
+  .barre{gap:8px 14px;padding:8px 12px}.barre a:not(.mon-espace){padding:9px 0}
+  .principal{min-height:0;align-content:start}.cote{padding:10px 12px;min-width:0}.cote h2{display:none}#liste-classes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.classe-lien{width:auto;flex:none;min-height:42px;align-items:center;border:1.5px solid var(--line)}
+  .contenu{padding:14px 12px 40px}.titre h1{font-size:1.4rem}.dossier-tete{gap:8px 10px}.dossier-tete h1{font-size:1.35rem}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:9px 12px}.stat b{font-size:1.35rem}
+  .btn{min-height:42px}.parties button{flex:1 1 100%;min-height:44px;text-align:left;padding:8px 12px}
+  label.ch input,label.ch textarea,label.ch select{font-size:16px}
+  .carte{padding:14px 12px}.docs{justify-content:center;zoom:.88}
+  .critere{grid-template-columns:minmax(0,1fr);gap:8px}.niveaux{gap:14px}.niveaux button{width:42px;height:42px}
+  .case{min-height:44px}.case input{width:24px;height:24px;flex:none}
+  .voile{padding:10px}.boite{padding:16px 14px}.connexion{margin:4vh 12px;padding:22px 18px}.toast{width:max-content;max-width:92vw;text-align:center}
+  .contenu>table,.contenu>table>tbody,.contenu>table>thead{display:block}
+  .contenu>table>thead>tr{display:flex;gap:6px;padding:8px}.contenu>table th{display:none}.contenu>table th[data-t]{display:flex;align-items:center;flex:1 1 auto;justify-content:center;min-height:40px;padding:4px 8px;border-radius:9px;background:#fff;border:1.5px solid var(--line);letter-spacing:0;text-transform:none}
+  tr.ligne{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px;border-top:1px solid var(--line)}
+  tr.ligne td{border:0;padding:0;font-size:.95rem}tr.ligne td:first-child{flex:1 1 auto;font-size:1.02rem}
+  tr.ligne td:nth-child(n+3){flex:1 1 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px}tr.ligne td:nth-child(5):empty{display:none}
+  tr.ligne td:nth-child(n+3)::before{flex:0 0 6.6rem;font-size:.8rem;font-weight:700;color:var(--muted)}
+  tr.ligne td:nth-child(3)::before{content:'Personnage'}tr.ligne td:nth-child(4)::before{content:'Partie 1'}tr.ligne td:nth-child(5)::before{content:'Compétences'}tr.ligne td:nth-child(6)::before{content:'Partie 2'}tr.ligne td:nth-child(7)::before{content:'Oral'}
+}
 </style>
+<script src="theme-prof.js" data-papier=".cvp,.lmp"></script>
 </head>
 <body>
 <header class="barre">
   <a class="mon-espace" href="espace-prof.html" id="vers-espace">← Mon espace</a>
-  <div class="logo">🎯 Mission <b>CV</b></div>
+  <div class="logo">Mission <b>CV</b></div>
   <a href="mission-cv.html" target="_blank" rel="noopener">Page élève ↗</a>
-  <a href="temoignages-prof.html">🎤 Témoignages lycéens</a>
+  <a href="temoignages-prof.html">Témoignages lycéens</a>
   <span class="moi" id="moi"></span>
   <button class="btn petit sec cache" id="deco">Se déconnecter</button>
 </header>
@@ -166,8 +187,8 @@ const GRILLE_P2 = [
   { id: 'lm_forme',   t: 'Lettre : mise en forme', d: 'En-tête complet, objet, formule d’appel et formule de politesse correctes, signature.' },
   { id: 'lm_redac',   t: 'Lettre : contenu et expression écrite', d: 'Entreprise et projet expliqués, lien avec son parcours et ses qualités, demande d’entretien ; registre soutenu, vouvoiement, orthographe et syntaxe soignées.' }
 ];
-const ETAPES2 = { projet: 'Choix du projet', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
-const TYPES2 = { stage: '🔎 Stage d’observation de 3e', job: '☀️ Petit job', alternance: '🛠️ Apprentissage', spontanee: '✉️ Candidature spontanée' };
+const ETAPES2 = { idees: 'Recherche d’idées', projet: 'Choix du projet', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
+const TYPES2 = { stage: 'Stage d’observation de 3e', job: 'Petit job', alternance: 'Apprentissage', spontanee: 'Candidature spontanée' };
 const ETAPES = { tirage: 'Choix du personnage', dossier: 'Lecture de l’histoire', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
 
 /* Venu de l'espace professeur : ?classe=…&eleve=CODE ouvre directement le dossier */
@@ -205,8 +226,8 @@ const note = e => pastilles(e.eval1);
 function statut2(e){
   const envoye = e.p2 && e.p2.statut === 'envoye';
   if (envoye) return e.eval2 ? { k: 4, t: 'Évalué', c: 'p-vert' } : { k: 3, t: 'À évaluer', c: 'p-or' };
-  if (!e.p2Debloquee) return { k: -1, t: '🔒', c: 'p-gris' };
-  if (!e.travail2) return { k: 0, t: '🔓 Pas commencé', c: 'p-violet' };
+  if (!e.p2Debloquee) return { k: -1, t: 'Fermée', c: 'p-gris' };
+  if (!e.travail2) return { k: 0, t: 'Pas commencé', c: 'p-violet' };
   return { k: 1, t: ETAPES2[e.travail2.etape] || 'En cours', c: 'p-bleu' };
 }
 const note2 = e => pastilles(e.eval2);
@@ -214,7 +235,7 @@ const note2 = e => pastilles(e.eval2);
 function statutOral(e){
   const o = e.oral; if (!o) return { t: '—', c: 'p-gris' };
   const n = (o.essais || []).length;
-  return n ? { t: `🎤 ${n} entraînement${n > 1 ? 's' : ''}`, c: 'p-vert' } : { t: 'En cours', c: 'p-bleu' };
+  return n ? { t: `${n} répétition${n > 1 ? 's' : ''}`, c: 'p-vert' } : { t: 'En cours', c: 'p-bleu' };
 }
 const lienOral = e => 'mission-oral.html?voir=' + encodeURIComponent(e.code);
 
@@ -333,7 +354,7 @@ function enteteEleve(e){
   const s = statut(e), s2 = statut2(e);
   return `<div class="dossier-tete"><button class="btn sec petit" id="retour">← ${esc((classes.find(c => c.id === classeActive) || {}).nom || 'Classe')}</button>
       <h1>${esc(e.prenom)} ${esc(e.nom)}</h1><span class="code">${esc(e.code)}</span>
-      <span style="margin-left:auto"></span>${e.oral ? `<a class="btn sec petit" style="text-decoration:none" href="${lienOral(e)}" target="_blank" rel="noopener" title="Voir la présentation préparée dans Mission Oral">🎤 Son oral</a>` : ''}<a class="btn sec petit" style="text-decoration:none" href="${ESPACE(e.code)}">Voir sa fiche complète</a></div>
+      <span style="margin-left:auto"></span>${e.oral ? `<a class="btn sec petit" style="text-decoration:none" href="${lienOral(e)}" target="_blank" rel="noopener" title="Voir la présentation préparée dans Mission Oral">Son oral</a>` : ''}<a class="btn sec petit" style="text-decoration:none" href="${ESPACE(e.code)}">Voir sa fiche complète</a></div>
     <div class="parties"><button data-partie="1" class="${partieVue === 1 ? 'sel' : ''}">Partie 1 · personnage — ${esc(s.t)}${note(e) ? ' · ' + note(e) : ''}</button>
       <button data-partie="2" class="${partieVue === 2 ? 'sel' : ''}">Partie 2 · son propre CV — ${esc(s2.t)}${note2(e) ? ' · ' + note2(e) : ''}</button></div>`;
 }
@@ -353,11 +374,11 @@ function vueEleve(e){
       <div class="carte"><h2>Personnage</h2>${p ? `<div class="perso-l"><img src="${portrait(p)}" alt=""><div><b>${esc(p.prenom)} ${esc(p.nom)}</b>, ${p.age} ans — difficulté ${'★'.repeat(p.difficulte)}<br>
           <span style="color:var(--muted)">Vise : ${esc(p.offre.poste)} · ${esc(p.offre.entreprise)} (${esc(p.offre.contrat)})</span></div></div>`
         : '<p style="color:var(--muted)">Pas encore choisi.</p>'}
-        <div class="tirage">Cartes tirées : ${(e.tirage || []).map(id => { const q = personnage(id); return q ? `<span class="${p && q.id === p.id ? 'choisi' : ''}">${esc(q.prenom)} ${esc(q.nom)} ${'★'.repeat(q.difficulte)}</span>` : ''; }).join('')}</div></div>
+        <div class="tirage">Personnages proposés : ${(e.tirage || []).map(id => { const q = personnage(id); return q ? `<span class="${p && q.id === p.id ? 'choisi' : ''}">${esc(q.prenom)} ${esc(q.nom)} </span>` : ''; }).join('')}</div></div>
       ${t && p ? `<div class="carte"><h2>${envoye ? 'Dossier envoyé' : 'Travail en cours (aperçu en direct)'}</h2>
         ${t.modele ? `<div class="docs"><div class="doc"><h3>CV</h3><div class="zone" data-zoom="cv" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderCV(cvEleve(t, p), t.modele)}</div></div>
-          <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(t.lettreFinale || lettreDe(t))}</div></div></div>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec petit" id="impr-doss">🖨️ Imprimer CV + lettre</button></div>`
+          <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(t.lettreFinale || lettreDe(t), t.modele)}</div></div></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec petit" id="impr-doss">Imprimer CV + lettre</button></div>`
           : '<p style="color:var(--muted)">Modèle de CV pas encore choisi.</p>'}</div>` : ''}
       ${bilan ? `<div class="carte"><h2>Vérifications automatiques au moment de l’envoi</h2>
         <p style="margin-bottom:8px">Jauge du CV : <b>${bilan.jauge} %</b> · étapes de lettre validées : <b>${(bilan.lettre || []).filter(x => x.ok).length} / ${(bilan.lettre || []).length}</b> · phrases surlignées : <b>${bilan.surlignes || 0}</b></p>
@@ -372,7 +393,7 @@ function vueEleve(e){
         <button class="btn sec" id="rendre">↩︎ Rendre pour correction</button></div>
         <div class="msg" id="msg-eval"></div></div>`
       : `<div class="carte"><h2>Évaluation</h2><p style="color:var(--muted)">L’évaluation sera possible quand l’élève aura envoyé son dossier.</p></div>`}
-      <div class="carte"><h2>Partie 2</h2><p style="margin-bottom:10px">${e.p2Debloquee ? '🔓 Débloquée : l’élève peut réaliser son propre CV.' : '🔒 Verrouillée.'}</p>
+      <div class="carte"><h2>Partie 2</h2><p style="margin-bottom:10px">${e.p2Debloquee ? 'Débloquée : l’élève peut réaliser son propre CV.' : 'Verrouillée.'}</p>
         <button class="btn ${e.p2Debloquee ? 'sec' : ''} petit" id="bascule-p2">${e.p2Debloquee ? 'Verrouiller la partie 2' : 'Débloquer la partie 2'}</button></div>
       ${p ? `<div class="carte corrige"><h2>Corrigé : ${esc(p.prenom)} ${esc(p.nom)}</h2>
         <h4>Coordonnées</h4><p>${esc(p.coordonnees.adresse)}, ${esc(p.coordonnees.cp)} ${esc(p.coordonnees.ville)} · ${esc(p.coordonnees.tel)} · ${esc(p.coordonnees.email)}${p.coordonnees.permis ? ' · ' + esc(p.coordonnees.permis) : ''}</p>
@@ -383,11 +404,11 @@ function vueEleve(e){
         ${p.solution.langues.length ? `<h4>Langues</h4><p>${p.solution.langues.map(esc).join(' · ')}</p>` : ''}
         ${(p.solution.informatique || []).length ? `<h4>Informatique</h4><p>${p.solution.informatique.map(esc).join(' · ')}</p>` : ''}
         <h4>Centres d’intérêt</h4><p>${p.solution.loisirs.map(esc).join(' · ')}</p>
-        <h4>⚠️ Pièges (à ne pas mettre dans le CV)</h4><ul>${p.pieges.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <h4>Pièges (à ne pas mettre dans le CV)</h4><ul>${p.pieges.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <h4>Motivations utiles pour la lettre</h4><ul>${p.motivations.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     </div></div>`;
   $('#contenu').querySelectorAll('.zone').forEach(z => { z.firstElementChild.style.transform = `scale(${k})`; MCV.ajuster(z.firstElementChild);
-    z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve(t, p), t.modele) : MCV.renderLettre(t.lettreFinale || lettreDe(t))); });
+    z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve(t, p), t.modele) : MCV.renderLettre(t.lettreFinale || lettreDe(t), t.modele)); });
   brancherEntete(e);
   const id = $('#impr-doss'); if (id) id.onclick = () => imprimerDossier(t, p);
   $('#bascule-p2').onclick = async () => { try{ await MCVFB.majEleve(e.code, { p2Debloquee: !e.p2Debloquee }); }catch(er){ erreur(er); } };
@@ -426,9 +447,9 @@ function vueEleve2(e){
         : `<p style="color:var(--muted)">${e.p2Debloquee ? 'L’élève n’a pas encore choisi son projet.' : 'La partie 2 n’est pas encore débloquée.'}</p>`}</div>
       ${t && t.modele ? `<div class="carte"><h2>${envoye ? 'CV et lettre envoyés' : 'Travail en cours (aperçu en direct)'}</h2>
         <div class="docs"><div class="doc"><h3>CV</h3><div class="zone" data-zoom="cv" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderCV(cvEleve2(t), t.modele)}</div></div>
-          <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(lettreDe(t))}</div></div></div>
-        <div class="masque">🔒 La photo et les coordonnées personnelles (adresse, téléphone, e-mail) restent sur l’ordinateur de l’élève : tu n’en vois qu’une version masquée. Son nom ne passe pas en ligne non plus : il vient de ta liste. Elles figurent sur le CV qu’il imprime.</div>
-        <div style="margin-top:10px"><button class="btn sec petit" id="impr-doss2">🖨️ Imprimer CV + lettre (version masquée)</button></div></div>` : ''}
+          <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(lettreDe(t), t.modele)}</div></div></div>
+        <div class="masque">La photo et les coordonnées personnelles (adresse, téléphone, e-mail) restent sur l’ordinateur de l’élève : tu n’en vois qu’une version masquée. Son nom ne passe pas en ligne non plus : il vient de ta liste. Elles figurent sur le CV qu’il imprime.</div>
+        <div style="margin-top:10px"><button class="btn sec petit" id="impr-doss2">Imprimer CV + lettre (version masquée)</button></div></div>` : ''}
       ${bilan ? `<div class="carte"><h2>Vérifications automatiques au moment de l’envoi</h2>
         <p style="margin-bottom:8px">Jauge du CV : <b>${bilan.jauge} %</b> · étapes de lettre validées : <b>${(bilan.lettre || []).filter(x => x.ok).length} / ${(bilan.lettre || []).length}</b> · photo : <b>${bilan.photo ? 'oui' : 'non'}</b></p>
         <ul class="verifs">${(bilan.verifs || []).filter(x => x.type !== 'ok').map(x => `<li class="${x.type}"><span class="i">${x.type === 'av' ? '!' : '✕'}</span>${esc(x.t)}</li>`).join('') || '<li class="ok"><span class="i">✓</span>Toutes les vérifications du CV sont au vert (format du téléphone et de l’e-mail compris).</li>'}
@@ -441,13 +462,13 @@ function vueEleve2(e){
         <button class="btn sec" id="rendre">↩︎ Rendre pour correction</button></div>
         <div class="msg" id="msg-eval"></div></div>`
       : `<div class="carte"><h2>Évaluation de la partie 2</h2><p style="color:var(--muted)">L’évaluation sera possible quand l’élève aura envoyé son CV et sa lettre.</p></div>`}
-      <div class="carte"><h2>Accès</h2><p style="margin-bottom:10px">${e.p2Debloquee ? '🔓 Débloquée : l’élève peut réaliser son propre CV.' : '🔒 Verrouillée.'}</p>
+      <div class="carte"><h2>Accès</h2><p style="margin-bottom:10px">${e.p2Debloquee ? 'Débloquée : l’élève peut réaliser son propre CV.' : 'Verrouillée.'}</p>
         <button class="btn ${e.p2Debloquee ? 'sec' : ''} petit" id="bascule-p2">${e.p2Debloquee ? 'Verrouiller la partie 2' : 'Débloquer la partie 2'}</button></div>
     </div></div>`;
   brancherEntete(e);
   $('#contenu').querySelectorAll('.zone').forEach(z => { z.firstElementChild.style.transform = `scale(${k})`; MCV.ajuster(z.firstElementChild);
-    z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve2(t), t.modele) : MCV.renderLettre(lettreDe(t))); });
-  const ip = $('#impr-doss2'); if (ip) ip.onclick = () => imprimerPages(MCV.renderCV(cvEleve2(t), t.modele), MCV.renderLettre(lettreDe(t)));
+    z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve2(t), t.modele) : MCV.renderLettre(lettreDe(t), t.modele)); });
+  const ip = $('#impr-doss2'); if (ip) ip.onclick = () => imprimerPages(MCV.renderCV(cvEleve2(t), t.modele), MCV.renderLettre(lettreDe(t), t.modele));
   $('#bascule-p2').onclick = async () => { try{ await MCVFB.majEleve(e.code, { p2Debloquee: !e.p2Debloquee }); }catch(er){ erreur(er); } };
   if (!envoye) return;
   brancherNiveaux();
@@ -482,15 +503,15 @@ function lettreDe(t){ const L = t.lettre || {};
 function teinte(hex, k){ const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#eee';
   const n = parseInt(m[1], 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join(''); }
 function agrandir(html){
-  const k = Math.min(.9, (innerHeight - 120) / 1123, (innerWidth - 80) / 794);
-  const v = modale(`<div style="display:flex;justify-content:center"><div class="zone" style="width:${794 * k}px;height:${1123 * k}px;cursor:default">${html}</div></div>
+  const k = innerWidth <= 700 ? .8 : Math.min(.9, (innerHeight - 120) / 1123, (innerWidth - 80) / 794); // au téléphone : assez grand pour lire, on fait glisser la page
+  const v = modale(`<div style="display:flex;justify-content:${innerWidth <= 700 ? 'safe center;overflow-x:auto' : 'center'}"><div class="zone" style="width:${794 * k}px;height:${1123 * k}px;cursor:default${innerWidth <= 700 ? ';flex:none' : ''}">${html}</div></div>
     <div class="actions"><button class="btn" data-fermer>Fermer</button></div>`);
   v.querySelector('.boite').style.maxWidth = (794 * k + 60) + 'px';
   const pg = v.querySelector('.zone').firstElementChild; pg.style.transform = `scale(${k})`; MCV.ajuster(pg);
 }
 async function imprimerDossier(t, p){
   const zi = $('#impression');
-  zi.innerHTML = `<div class="page-doc">${MCV.renderCV(cvEleve(t, p), t.modele)}</div><div class="page-doc">${MCV.renderLettre(t.lettreFinale || lettreDe(t))}</div>`;
+  zi.innerHTML = `<div class="page-doc">${MCV.renderCV(cvEleve(t, p), t.modele)}</div><div class="page-doc">${MCV.renderLettre(t.lettreFinale || lettreDe(t), t.modele)}</div>`;
   zi.style.cssText = 'display:block;position:fixed;left:-10000px;top:0';
   await Promise.all([...zi.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
   if (document.fonts) await document.fonts.ready;

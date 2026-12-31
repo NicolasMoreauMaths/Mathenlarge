@@ -853,6 +853,13 @@
             transition: all 0.2s; border-bottom: 1px solid var(--sub-item-border);
         }
         .sub-item:last-child { border-bottom: none; }
+        .sub-item.sub-item-vedette { flex-direction: column; align-items: stretch; gap: 0; padding: 0; margin: 10px 0 12px; border: 1px solid var(--sub-item-border); border-radius: 14px; overflow: hidden; background: var(--c-6eme-bg); background: color-mix(in srgb, var(--primary) 9%, transparent); }
+        .sub-item.sub-item-vedette::before { content: none; }
+        .sub-item.sub-item-vedette:hover { transform: translateY(-3px); }
+        .sub-item-vedette img { display: block; width: 100%; aspect-ratio: 15 / 4; object-fit: cover; }
+        .sub-item-vedette span { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; }
+        .sub-item-vedette strong { font-size: 1.05rem; }
+        .sub-item-vedette small { font-size: 0.86rem; font-weight: 600; opacity: 0.8; }
         .sub-item::before { content: '\2192'; opacity: 0.5; transition: all 0.2s; }
         .sub-item:hover { transform: translateX(8px); color: var(--primary-dark); }
         .sub-item:hover::before { opacity: 1; }
@@ -2850,7 +2857,7 @@
             </span>
             <span class="annonces-btn-badge" id="confortBadge" style="display:none" title="Nouveautés à lire"></span>
         </button>
-        <a class="badges-btn" id="reviserBtn" href="editeur-fiches.html" style="text-decoration:none" aria-label="Réviser : tes fiches, tes questions à refaire, le test « Suis-je prêt ? » et la carte des notions">
+        <a class="badges-btn" id="reviserBtn" href="reviser.html" style="text-decoration:none" aria-label="Réviser : tes fiches, tes questions à refaire, le test « Suis-je prêt ? » et la carte des notions">
             <span class="menu-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#ic-cards-three"/></svg></span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Réviser</strong>
@@ -3100,6 +3107,7 @@
         let numeroChap = 0;
         // Chapitres 6ème visibles sur le site
         const CHAPS_6EME_VISIBLES = [
+            "La Rédaction",
             "Le Starter",
             "Fraction et partage",
             "Eléments de géométrie",
@@ -4822,8 +4830,11 @@
     function aValider(cat, url) {
         return cat === 'exercices' && !/lestarter|grande-plongee|-eleve\.html$/.test(normalizeUrl(url));
     }
+    // Le quiz se joue en classe, avec un code : il ne compte pas dans la progression (champ direct de data.js).
+    function enDirect(url) { return normalizeUrl(url) === 'quiz.html'; }
     // { e: 'ok' | 'revoir' | '' (pas encore finie), t: texte affiché, aide: texte lu et infobulle }
     function etatItem(cat, url, vu, fiches) {
+        if (enDirect(url)) return { e: '', t: '', aide: '' };
         const ok = { e: 'ok', t: '✓', aide: 'fait' }, rien = { e: '', t: '', aide: '' };
         if (!aValider(cat, url)) return vu ? ok : rien;
         const f = fiches[normalizeUrl(url)];
@@ -4836,7 +4847,7 @@
     }
     // 'ok' : tout est validé ; 'revoir' : au moins une fiche a des questions à revoir ; '' sinon
     function etatCat(chapKey, cat) {
-        const items = (dataChapitres[chapKey] || {})[cat] || [];
+        const items = ((dataChapitres[chapKey] || {})[cat] || []).filter(i => !i.direct);
         if (!items.length) return '';
         const vus = (getVisited(chapKey)[cat] || []).map(normalizeUrl), fiches = loadFiches();
         const etats = items.map(i => etatItem(cat, i.url, vus.includes(normalizeUrl(i.url)), fiches).e);
@@ -4850,7 +4861,7 @@
 
     // Retourne true si tous les items d'une catégorie ont été visités
     function isCatComplete(chapKey, cat) {
-        const expected = (dataChapitres[chapKey] || {})[cat] || [];
+        const expected = ((dataChapitres[chapKey] || {})[cat] || []).filter(i => !i.direct);
         if (expected.length === 0) return false;
         const seen = (getVisited(chapKey)[cat] || []).map(normalizeUrl);
         return expected.every(item => seen.includes(normalizeUrl(item.url)));
@@ -4942,12 +4953,12 @@
     function renderProgressBar(chapKey) {
         const data = dataChapitres[chapKey] || {};
         const cats = ['lecon','exercices','exerciseurs'];
-        const total = cats.reduce((s, c) => s + (data[c] || []).length, 0);
+        const total = cats.reduce((s, c) => s + (data[c] || []).filter(i => !i.direct).length, 0);
         if (total === 0) return '';
         const visited = getVisited(chapKey);
         const done = cats.reduce((s, c) => {
             const seen = visited[c] || [];
-            return s + (data[c] || []).filter(i => seen.includes(i.url)).length;
+            return s + (data[c] || []).filter(i => !i.direct && seen.includes(i.url)).length;
         }, 0);
         const pct = Math.round(done / total * 100);
         const label = pct === 100 ? (isChapValide(chapKey) ? '✓ Tout est réussi !' : 'Tout vu !') : done + ' / ' + total + ' vus';
@@ -5091,6 +5102,7 @@
 
     // Une activité vient d'être ouverte : on note la progression et on donne l'XP (une seule fois).
     function enregistrerOuverture(chapKey, id, url) {
+        if (enDirect(url)) return;
         const normUrl = normalizeUrl(url);
         const rewardedKey = chapKey + ':item:' + normUrl;
         const r = loadRewarded();
@@ -5166,6 +5178,11 @@
             a.href = item.url;
             a.className = 'sub-item';
             a.textContent = item.n;
+            // Activité mise en avant : champs facultatifs img et sous
+            if (item.img) {
+                a.classList.add('sub-item-vedette');
+                a.innerHTML = '<img src="' + item.img + '" alt="" loading="lazy"><span><strong>' + escapeHtml(item.n) + '</strong>' + (item.sous ? '<small>' + escapeHtml(item.sous) + '</small>' : '') + '</span>';
+            }
             a.addEventListener('click', (e) => {
                 if (!chapKey) return;
                 e.preventDefault();
@@ -5178,7 +5195,7 @@
                 const bureauToggle = document.getElementById('modeBureauToggle');
                 // Enregistrer la session temporelle avant de quitter la page
                 saveTimeSession({ url: item.url, startTs: Date.now() });
-                if (bureauToggle && bureauToggle.checked) {
+                if (bureauToggle && bureauToggle.checked && !item.direct) {
                     const typeParam = (id === 'lecon') ? 'lecon' : 'exo';
                     const params = new URLSearchParams({ type: typeParam, chap: chapKey, file: item.url });
                     partirVers('bureau.html?' + params.toString());

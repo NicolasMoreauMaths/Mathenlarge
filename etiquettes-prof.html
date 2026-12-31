@@ -113,6 +113,7 @@ dialog::backdrop{background:rgba(15,35,32,.55)}
 }
 @page{size:A4;margin:0}
 </style>
+<script src="theme-prof.js" data-papier="#planche"></script>
 </head>
 <body>
 <header class="barre">
@@ -2520,7 +2521,7 @@ const nomNiv = k => (NIVEAUX.find(n => n[0] === k) || [k, k])[1];
 const court = n => n.replace(/^(Exercices?|Leçon|Activité|Chapitre n°\d+)\s*[–—:-]\s*/i, '').replace(/\s*[–—-]\s*Exerciseur$/i, '');
 
 /* ═══ Mémoire : IndexedDB, jamais localStorage (« Changer d'appareil » l'envoie en ligne) ═══ */
-let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1, differe: true }, attente: [], donnees: {} };
+let S = { classes: [], tests: [], classe: '', test: '', faits: {}, reglages: { densite: 3, dx: 0, dy: 0, prenom: true, sortie: 'niimbot', planche: '70x37', debut: 1, differe: true, sens: 0, longueur: 30 }, attente: [], donnees: {} };
 const BD = new Promise((ok, non) => { const r = indexedDB.open('mel_etiquettes', 1); r.onupgradeneeded = () => r.result.createObjectStore('etat'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
 const lireBD = () => BD.then(b => new Promise((ok, non) => { const q = b.transaction('etat').objectStore('etat').get('tout'); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); }));
 let souciMemoire = false;
@@ -2550,8 +2551,12 @@ const cleFaits = () => S.classe + '|' + (S.test || 'libre'), faits = () => S.fai
 const ETATS = { cours: 'En cours…', ok: 'Imprimée', planche: 'Prête', passe: 'Passé', rate: 'À refaire' };
 function dire(t, non) { const m = $('#message'); if (m) { m.textContent = t; m.className = non ? 'non' : ''; } else if (non) alert(t); }
 
-/* ═══ L'étiquette : 48 × 30 mm imprimables à 8 points par mm ═══ */
-const L = 384, H = 240;
+/* ═══ L'étiquette, à 8 points par mm ═══
+   Le rouleau fait 50 mm de large, dont 48 imprimables. « longueur » : ce que mesure une étiquette dans le sens du défilement.
+   Plus longue que large (50 × 80), elle est dessinée couchée puis tournée d'un quart de tour à l'impression. */
+const couchee = () => S.reglages.longueur > 50;
+const taille = () => couchee() ? [S.reglages.longueur * 8 - 16, 384] : [384, S.reglages.longueur * 8];
+const angle = () => ((couchee() ? 90 : 0) + (S.reglages.sens === 180 ? 180 : 0)) % 360;
 function couper(g, texte, large, max) {
   const M = texte.split(/\s+/), R = []; let l = '';
   for (const m of M) { const e = l ? l + ' ' + m : m; if (!l || g.measureText(e).width <= large) l = e; else { R.push(l); l = m; } }
@@ -2559,21 +2564,22 @@ function couper(g, texte, large, max) {
   const trop = R.length > max; if (trop) R.length = max;
   return R.map((x, i) => { let y = x, suite = trop && i === max - 1; if (!suite && g.measureText(y).width <= large) return y; while (y && g.measureText(y + '…').width > large) y = y.slice(0, -1); return y.replace(/[\s,;:·–-]+$/, '') + '…'; });
 }
-function dessiner(cv, e, { k = 1, dx = 0, dy = 0, cadre = false } = {}) {
+function dessiner(cv, e, { k = 1, dx = 0, dy = 0, cadre = false, dim = taille() } = {}) {
+  const [L, H] = dim, z = Math.min(H / 240, L / 384);      // z : tout grandit avec l'étiquette
   cv.width = L * k; cv.height = H * k;
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(k, 0, 0, k, dx * k, dy * k); g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
   const qr = qrcode(0, 'M'); qr.addData('https://' + SITE + (e.codes.length ? '#' + e.codes.join('-') : '')); qr.make();
-  const n = qr.getModuleCount(), c = Math.floor(180 / n), t = n * c, y0 = Math.round((H - t) / 2), x0 = 16;
+  const n = qr.getModuleCount(), c = Math.floor(180 * z / n), t = n * c, y0 = Math.round((H - t) / 2), x0 = Math.round(16 * z);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect(x0 + x * c, y0 + y * c, c, c);
-  const x = x0 + t + 20, large = L - x - 8, B = [];
-  if (e.nom) { let p = 32; do g.font = `700 ${p}px "DM Sans",Arial,sans-serif`; while (g.measureText(e.nom).width > large && --p > 19); B.push([couper(g, e.nom, large, 1), g.font, p + 4, 10]); }
-  const f = '600 20px "DM Sans",Arial,sans-serif', seul = e.lignes.length === 1;
-  e.lignes.forEach(l => { g.font = f; B.push([couper(g, l, large, seul ? 4 : 2), f, 22, 9]); });
-  const p = '700 17px "DM Sans",Arial,sans-serif';
-  B.push([[SITE], p, 20, 1]);
-  if (e.codes.length) { const code = e.codes.join('-'); let q = 17; do g.font = `700 ${q}px "DM Sans",Arial,sans-serif`; while (g.measureText(code).width > large && --q > 12); B.push([[code], g.font, 20, 0]); }
+  const x = x0 + t + Math.round(20 * z), large = L - x - Math.round(8 * z), B = [], px = v => Math.round(v * z);
+  if (e.nom) { let p = px(32); do g.font = `700 ${p}px "DM Sans",Arial,sans-serif`; while (g.measureText(e.nom).width > large && --p > px(19)); B.push([couper(g, e.nom, large, 1), g.font, p + px(4), px(10)]); }
+  const f = '600 ' + px(20) + 'px "DM Sans",Arial,sans-serif', seul = e.lignes.length === 1;
+  e.lignes.forEach(l => { g.font = f; B.push([couper(g, l, large, seul ? 4 : 2), f, px(23), px(9)]); });
+  const p = '700 ' + px(17) + 'px "DM Sans",Arial,sans-serif';
+  B.push([[SITE], p, px(20), 1]);
+  if (e.codes.length) { const code = e.codes.join('-'); let q = px(17); do g.font = `700 ${q}px "DM Sans",Arial,sans-serif`; while (g.measureText(code).width > large && --q > px(12)); B.push([[code], g.font, px(20), 0]); }
   let y = (H - B.reduce((s, b) => s + b[0].length * b[2] + b[3], 0)) / 2;
   B.forEach(([R, font, h, apres]) => { g.font = font; R.forEach(r => { y += h; g.fillText(r, x, Math.round(y - h * .2)); }); y += apres; });
   if (cadre) { g.lineWidth = 2; g.strokeStyle = '#000'; g.strokeRect(3, 3, L - 6, H - 6); }
@@ -2612,6 +2618,14 @@ async function connecter(usb) {
     return false;
   } finally { b.disabled = false; etatImp(); rendreP(); }
 }
+/* Selon le rouleau, l'étiquette défile dans sa largeur ou dans sa longueur : on tourne l'image d'un ou plusieurs quarts de tour. */
+function tourner(cv, sens) {
+  if (!sens) return cv;
+  const t = document.createElement('canvas'), q = sens % 180 !== 0; t.width = q ? cv.height : cv.width; t.height = q ? cv.width : cv.height;
+  const g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height);
+  g.translate(t.width / 2, t.height / 2); g.rotate(sens * Math.PI / 180); g.drawImage(cv, -cv.width / 2, -cv.height / 2);
+  return t;
+}
 /* Les impressions passent une par une ; on peut continuer à taper pendant ce temps. */
 function envoyer(cv) {
   const p = file.then(async () => {
@@ -2620,7 +2634,7 @@ function envoyer(cv) {
     const battait = c.isHeartbeatStarted(); c.stopHeartbeat();
     let duree;
     try {
-      await Promise.race([(async () => { await T.printInit(); await T.printPage(N.ImageEncoder.encodeCanvas(cv, N.PageColorType.SingleColor, 'top'), 1); await T.waitForPageFinished(); await T.waitForFinished(); })(),
+      await Promise.race([(async () => { await T.printInit(); await T.printPage(N.ImageEncoder.encodeCanvas(tourner(cv, angle()), N.PageColorType.SingleColor, 'top'), 1); await T.waitForPageFinished(); await T.waitForFinished(); })(),
         new Promise((_, non) => { duree = setTimeout(() => non(new Error('L’imprimante ne répond plus.')), 20000); })]);
     } catch (e) {
       if (c.protocol.cancelStatusPoll) c.protocol.cancelStatusPoll();
@@ -2717,7 +2731,7 @@ function rendre() {
     <div class="${leTest() ? 'sep' : ''}"><div class="rang"><div class="champ" style="flex:3 1 220px"><label for="q">${leTest() ? 'Ou une autre fiche du site' : 'Chercher une fiche'}</label><input id="q" autocomplete="off" placeholder="ex. fractions"></div>
       <div class="champ" style="flex:1 1 120px"><label for="qn">Niveau</label><select id="qn"><option value="">Tous</option>${NIVEAUX.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
       <div class="champ" style="flex:2 1 170px"><label for="qc">Chapitre</label><select id="qc"></select></div></div><div class="fiches" id="fSite"></div></div></section>
-  <section id="colP"><div class="tit"><h2>3. L’étiquette</h2></div><div class="cadre"><canvas id="apercu" width="384" height="240" role="img" aria-label="Aperçu de l’étiquette"></canvas><p>Format réel : 50 × 30 mm</p></div>
+  <section id="colP"><div class="tit"><h2>3. L’étiquette</h2></div><div class="cadre"><canvas id="apercu" width="384" height="240" role="img" aria-label="Aperçu de l’étiquette"></canvas><p id="format"></p></div>
     <div class="quand" id="quand" role="group" aria-label="Quand imprimer"><button type="button" data-d="1">Préparer, imprimer à la fin</button><button type="button" data-d="">Imprimer tout de suite</button></div><button class="btn" id="imprimer"></button><div class="sous"><button id="passer">Passer sans étiquette</button><button id="image">Enregistrer l’image</button></div><p id="message" role="status"></p><div id="attente"></div></section>`;
   $$('#quand button').forEach(b => b.onclick = () => { S.reglages.differe = !!b.dataset.d; garder(); rendreP(); });
   const n = $('#nums');
@@ -2763,7 +2777,7 @@ function rendreP() {
   const b = $('#imprimer'); if (!b) return;
   const e = laClasse().eleves.find(x => x.id === eleve), a4 = S.reglages.sortie === 'a4', con = client && client.isConnected(), dif = differe(), deja = e && S.attente.some(x => x.cle === cleFaits() && x.eleve === e.id);
   $('#quand').hidden = a4; $$('#quand button').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.d === !!S.reglages.differe));
-  dessiner($('#apercu'), etiquette()); $('#apercu').style.opacity = choix.length ? 1 : .35;
+  dessiner($('#apercu'), etiquette(), S.reglages.sortie === 'a4' ? { dim: [384, 240] } : {}); $('#format').textContent = S.reglages.sortie === 'a4' ? 'Format réel : 50 × 30 mm' : couchee() ? `Format réel : ${S.reglages.longueur} × 50 mm` : `Format réel : 50 × ${S.reglages.longueur} mm`; $('#apercu').style.opacity = choix.length ? 1 : .35;
   b.disabled = !choix.length || !e || (enSerie && !dif);
   b.textContent = !e ? 'Imprimer' : dif ? `${deja ? 'Modifier' : 'Enregistrer'} l’étiquette ${/^[aeiouyhàâéèêëîïôùûœ]/i.test(e.nom) ? 'd’' : 'de '}${e.nom}` : con || !choix.length ? `Imprimer pour ${e.nom}` : 'Connecter l’imprimante';
   $('#image').hidden = !choix.length; $('#passer').hidden = !e;
@@ -2778,7 +2792,7 @@ function enregistrer() { dessiner(document.createElement('canvas'), etiquette(),
 const PLANCHES = { '70x37': { t: '24 étiquettes, 70 × 37 mm', c: 3, r: 8, w: 70, h: 37, x: 0, y: 0, px: 70, py: 37 }, '63x38': { t: '21 étiquettes, 63,5 × 38,1 mm', c: 3, r: 7, w: 63.5, h: 38.1, x: 7.2, y: 15.1, px: 66, py: 38.1 }, libre: { t: 'Papier ordinaire à découper', c: 3, r: 8, w: 52, h: 34, x: 27, y: 12, px: 52, py: 34 } };
 async function imprimerPlanche() {
   const P = PLANCHES[S.reglages.planche], par = P.c * P.r, d = Math.min(par, Math.max(1, S.reglages.debut)) - 1; let h = '';
-  S.attente.forEach((e, i) => { const k = (i + d) % par; if (!i || !k) h += (i ? '</div>' : '') + '<div class="feuille">'; h += `<div class="${S.reglages.planche === 'libre' ? 'coupe' : ''}" style="left:${P.x + (k % P.c) * P.px}mm;top:${P.y + Math.floor(k / P.c) * P.py}mm;width:${P.w}mm;height:${P.h}mm"><img src="${dessiner(document.createElement('canvas'), e, { k: 4 }).toDataURL()}"></div>`; });
+  S.attente.forEach((e, i) => { const k = (i + d) % par; if (!i || !k) h += (i ? '</div>' : '') + '<div class="feuille">'; h += `<div class="${S.reglages.planche === 'libre' ? 'coupe' : ''}" style="left:${P.x + (k % P.c) * P.px}mm;top:${P.y + Math.floor(k / P.c) * P.py}mm;width:${P.w}mm;height:${P.h}mm"><img src="${dessiner(document.createElement('canvas'), e, { k: 4, dim: [384, 240] }).toDataURL()}"></div>`; });
   $('#planche').innerHTML = h + '</div>';
   await Promise.all($$('#planche img').map(i => i.decode().catch(() => {})));
   print();
@@ -2846,11 +2860,12 @@ function choisirFiche(n0, fait) {
 function dlgReglages() {
   const R = S.reglages;
   ouvrir(`<h2>Réglages</h2><div class="champ"><label for="rs">J’imprime sur</label><select id="rs"><option value="niimbot">L’imprimante Niimbot B1</option><option value="a4">Des feuilles A4</option></select></div>
-  <div id="rN"><div class="deux"><div class="champ"><label for="rd">Noirceur (1 à 5)</label><input id="rd" type="number" min="1" max="5" value="${R.densite}"></div><div class="champ"><span class="lab">Le Bluetooth ne marche pas ?</span><button class="btn clair" id="usb" style="min-height:46px">Connecter par câble USB</button></div><div class="champ"><label for="rx">Décaler vers la droite (mm)</label><input id="rx" type="number" step="0.5" min="-4" max="4" value="${R.dx}"></div><div class="champ"><label for="ry">Décaler vers le bas (mm)</label><input id="ry" type="number" step="0.5" min="-4" max="4" value="${R.dy}"></div></div><button class="btn clair" id="essai">Imprimer une étiquette d’essai</button><p class="note" id="re"></p></div>
+  <div id="rN"><div class="deux"><div class="champ"><label for="rd">Noirceur (1 à 5)</label><input id="rd" type="number" min="1" max="5" value="${R.densite}"></div><div class="champ"><span class="lab">Le Bluetooth ne marche pas ?</span><button class="btn clair" id="usb" style="min-height:46px">Connecter par câble USB</button></div><div class="champ"><label for="rl">Étiquettes du rouleau</label><select id="rl"><option value="30">50 × 30 mm</option><option value="40">50 × 40 mm</option><option value="50">50 × 50 mm</option><option value="60">50 × 60 mm</option><option value="70">50 × 70 mm</option><option value="80">50 × 80 mm</option></select></div><div class="champ"><label for="rt">Sens de l’impression</label><select id="rt"><option value="0">Normal</option><option value="180">Tête en bas</option></select></div><div class="champ"><label for="rx">Décaler vers la droite (mm)</label><input id="rx" type="number" step="0.5" min="-4" max="4" value="${R.dx}"></div><div class="champ"><label for="ry">Décaler vers le bas (mm)</label><input id="ry" type="number" step="0.5" min="-4" max="4" value="${R.dy}"></div></div><button class="btn clair" id="essai">Imprimer une étiquette d’essai</button><p class="note" id="re"></p></div>
   <div id="rA" class="deux"><div class="champ"><label for="rp">Type de feuille</label><select id="rp">${Object.entries(PLANCHES).map(([k, p]) => `<option value="${k}">${p.t}</option>`).join('')}</select></div><div class="champ"><label for="rb">Commencer à l’étiquette n°</label><input id="rb" type="number" min="1" max="24" value="${R.debut}"></div><p class="note" style="grid-column:1/-1">Dans la fenêtre d’impression, choisissez l’échelle 100 % et aucune marge.${S.attente.length ? ' <button class="btn clair" id="vider">Vider la planche en attente</button>' : ''}</p></div>
   <label class="coche" style="margin-top:14px"><input type="checkbox" id="rq" ${R.prenom ? 'checked' : ''}> Imprimer le prénom sur l’étiquette</label>
   <div class="champ sep" style="margin-bottom:0"><span class="lab">Sauvegarde de mes classes et de mes tests</span><button class="btn clair" id="exp">Télécharger</button> <button class="btn clair" id="imp">Reprendre un fichier</button><p class="note">Tout est rangé dans ce navigateur seulement. Gardez une copie en lieu sûr : elle contient des prénoms.</p></div>
   <div class="actions"><button class="btn fin" data-ferme>Terminé</button></div>`);
+  $('#rl').value = R.longueur; $('#rl').onchange = e => { R.longueur = +e.target.value; garder(); }; $('#rt').value = R.sens; $('#rt').onchange = e => { R.sens = +e.target.value; garder(); };
   $('#rs').value = R.sortie; $('#rp').value = R.planche;
   const voir = () => { $('#rN').hidden = R.sortie !== 'niimbot'; $('#rA').hidden = R.sortie !== 'a4'; }, borne = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; voir();
   $('#rs').onchange = e => { R.sortie = e.target.value; voir(); garder(); };
@@ -2864,7 +2879,7 @@ function dlgReglages() {
   $('#essai').onclick = async () => {
     if (!client && !await connecter()) return mot($('#message')?.textContent || 'Imprimante non connectée.');
     mot('Impression…'); const ex = parUrl('4eme_ch8_exercice1.html') || FICHES[0];
-    envoyer(dessiner(document.createElement('canvas'), { nom: 'Essai', lignes: ['Le cadre doit être entier'], codes: [ex.code] }, { cadre: true, dx: Math.round(R.dx * 8), dy: Math.round(R.dy * 8) })).then(() => mot('Imprimée. Le cadre doit être entier et centré, et le QR code se scanner.'), e => mot(e.message));
+    envoyer(dessiner(document.createElement('canvas'), { nom: 'Essai', lignes: ['Le cadre doit être entier et centré'], codes: [ex.code] }, { cadre: true, dx: Math.round(R.dx * 8), dy: Math.round(R.dy * 8) })).then(() => mot('Imprimée. Le cadre doit être entier et centré, et le QR code se scanner.'), e => mot(e.message));
   };
   $('#exp').onclick = () => telecharger(new Blob([JSON.stringify({ etiquettes: 1, ...S }, null, 1)], { type: 'application/json' }), 'sauvegarde-etiquettes.json');
   $('#imp').onclick = () => $('#fichier').click();
@@ -2896,6 +2911,7 @@ $('#connecter').onclick = () => S.reglages.sortie === 'a4' ? imprimerPlanche() :
 
 (async () => {
   try { const v = await lireBD(); if (v) S = { ...S, ...v, reglages: { ...S.reglages, ...v.reglages } }; } catch (e) { souciMemoire = false; }
+  if (S.reglages.sens % 180) { S.reglages.longueur = 80; S.reglages.sens = S.reglages.sens === 270 ? 180 : 0; }
   /* Une impression coupée par la fermeture de la page est à refaire */
   Object.values(S.faits).forEach(F => Object.keys(F).forEach(k => { if (F[k] === 'cours') F[k] = 'rate'; }));
   try { await Promise.all(['600 20px "DM Sans"', '700 20px "DM Sans"', '700 24px Fraunces'].map(f => document.fonts.load(f, 'Aéè’'))); } catch (e) {}

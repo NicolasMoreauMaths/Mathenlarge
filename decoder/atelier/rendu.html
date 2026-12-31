@@ -1,0 +1,9 @@
+<!DOCTYPE html><body style="margin:0"><script type="importmap">{"imports":{"three":"./three-0.170.0/package/build/three.module.js","three/addons/":"./three-0.170.0/package/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(640,640);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25;document.body.append(r.domElement);
+const env=await new RGBELoader().loadAsync('env.hdr');env.mapping=T.EquirectangularReflectionMapping;
+window.rend=async(id,az,el,garde)=>{const s=new T.Scene();s.environment=env;const g=(await new GLTFLoader().loadAsync('ph/'+id+'/m.gltf')).scene;if(garde)g.children.filter(c=>!garde.includes(c.name)).forEach(c=>g.remove(c));g.traverse(o=>{const m=o.material;if(m&&id==='Lantern_01')m.transmission=0;if(m&&((m.transmission>0&&id!=='Lantern_01')||(id==='alarm_clock_01'&&/glass/i.test(m.name)))){m.transmission=0;m.transparent=true;m.opacity=id==='lightbulb_01'?.4:.16;m.depthWrite=false}});s.add(g);const l=new T.DirectionalLight(0xffffff,1.6);l.position.set(2,4,3);s.add(l);
+const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3()),R=b.getSize(new T.Vector3()).length()/2;const cam=new T.PerspectiveCamera(24,1,R/50,R*50);const d=R/Math.sin(12*Math.PI/180)*1.0;az*=Math.PI/180;el*=Math.PI/180;cam.position.set(c.x+d*Math.sin(az)*Math.cos(el),c.y+d*Math.sin(el),c.z+d*Math.cos(az)*Math.cos(el));cam.lookAt(c);r.render(s,cam);const u=r.domElement.toDataURL('image/png');s.traverse(o=>{if(o.geometry)o.geometry.dispose()});return u};
+window.pret=1;
+</script>

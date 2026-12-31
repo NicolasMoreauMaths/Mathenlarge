@@ -109,6 +109,9 @@ doigt jusqu'au bout. Une flèche près de l'objectif montre la direction après 
 
 **Anciennes parties.** `completer()` (`src/chaise/enigmes.ts`) ajoute les carafes et les témoins à une partie commencée avant leur arrivée.
 
+**Des mots clairs.** Les dialogues disent ce qui arrive à Noé (moqueries, insultes affichées, sac caché, mise à l'écart), que les autres l'ont vu sans rien dire, et le mot
+« harcèlement » est prononcé : pas de sous-entendu qu'un élève de 4e ne comprendrait pas. Aucune insulte n'est montrée ni citée.
+
 **Ce que l'histoire s'interdit**, à garder si on la modifie : Noé n'est jamais un fantôme, un monstre ou un vengeur ; aucune allusion au suicide ;
 aucune insulte lisible, aucune image humiliante ; aucun sursaut pendant une scène de harcèlement ; aucun calcul sur la souffrance ; pas de coupable à
 trouver ; pas de solution miracle (c'est un adulte prévenu qui prend le relais) ; l'élève qui joue n'est jamais accordé au masculin ou au féminin.
@@ -135,8 +138,9 @@ M. Malice, veut jouer à cache-cache. À la fin, on comprend qui il est : le des
 fente, « ne bouge plus », sortie. Ensuite, sa suite de nombres reste affichée en haut de l'écran (`#suite`), et la ligne de craie au sol ne se passe
 qu'une fois la cachette préparée dans le carnet, page Plan : l'élève écrit les nombres suivants (pavé ou clavier) jusqu'à dépasser la limite, puis choisit une
 cachette. Le temps n'avance que si l'on marche ou si l'on attend trop : un trajet coûte un nombre connu de « coups de craie » (même page). Il fouille les
-cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Pendant le trajet, il écrit ses vrais nombres à côté de ceux de l'élève : au
-premier qui diffère, retour à la ligne de craie avec l'explication, sans « Game over ». Dans la cachette, le premier bruit est pardonné, pas le second.
+cachettes les plus proches ; il faut la plus éloignée que l'on peut atteindre. Si ses nombres
+sont faux, rien ne le dit : l'élève le découvre quand il arrive trop tôt ou fouille sa cachette (« Game over », avec l'erreur). S'il est quand même
+dans la bonne cachette, il avance, et une page montre l'erreur et la règle (`erreurCalcul`). Dans la cachette, le premier bruit est pardonné, pas le second.
 
 **Les trousses.** Neuf trousses sur les trois paillasses, à ramasser puis à peser. Une trousse n'est la bonne que si les pesées ne laissent plus qu'elle :
 en ouvrir une au hasard fait toujours remettre le battant ailleurs.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v415';
+const CACHE_NAME = 'mathenlarge-v421';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -131,7 +131,7 @@ function policeGoogle(request, url) {
 
 // Fichiers nécessitant une stratégie Network First
 function isNetworkFirst(url) {
-  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css') || url.includes('/classes-hors-ligne/');
+  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css') || url.includes('/classes-hors-ligne/') || url === '/r';   // /r : l'adresse des étiquettes (r.html)
 }
 
 // Installation : l'essentiel est remis à jour ; les polices des formules ne
@@ -251,6 +251,10 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/espresso-et-equations/')) return;
   // Plan B (dossier plan-b/) : ses modèles 3D et ses musiques sont trop lourds pour ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/plan-b/')) return;
+  // Pile poil (dossier pile-poil/) : pareil que Plan B.
+  if (url.origin === self.location.origin && url.pathname.includes('/pile-poil/')) return;
+  // Le quiz en direct (ses musiques) et le lecteur de captures de l'espace prof : pareil.
+  if (url.origin === self.location.origin && /\/(quiz-direct\/sons|appreciations\/tesseract)\//.test(url.pathname)) return;
   // Bouquet final (dossier bouquet-final/) : pareil que Plan B.
   if (url.origin === self.location.origin && url.pathname.includes('/bouquet-final/')) return;
   // Press'Maths (dossier calculware/) : pareil, il a son propre cache.

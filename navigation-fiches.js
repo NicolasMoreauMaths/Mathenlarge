@@ -62,7 +62,7 @@
     if (!c) return liste;
     (c.onlyExerciseurs ? ['exerciseurs'] : TYPES).forEach(function (type) {
       (c[type] || []).forEach(function (it) {
-        if (it && it.url && it.n) liste.push({ type: type, n: it.n, url: it.url });
+        if (it && it.url && it.n && !it.direct) liste.push({ type: type, n: it.n, url: it.url });
       });
     });
     return liste;

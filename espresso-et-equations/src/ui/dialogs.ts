@@ -13,7 +13,7 @@ type Child = Node | string | false | null;
 export function createDialogs(app: App) {
   const { content } = app.engine;
   /** Le site qui accueille le jeu */
-  const home = () => h("a", { class: "btn creme", href: "../index.html" }, pic("retour"), "Retour à mathenlarge");
+  const home = () => h("a", { class: "btn creme", href: "../index.html" }, pic("retour"), "Retour à Mathenlarge");
   function open(icon: string, title: string, body: Child | Child[], cls = ""): HTMLDialogElement {
     const d = h("dialog", { class: `paper ${cls}`, "aria-label": title, on: { close: () => { d.remove(); app.stage.hold(!!document.querySelector("dialog[open]")); app.audio.play("close"); }, click: (e: MouseEvent) => { if (e.target === d) d.close(); } } }, h("div", { class: "paper-in" }, h("header", null, pic(icon), h("h2", null, title), h("button", { type: "button", class: "close", "aria-label": "Fermer", on: { click: () => d.close() } }, "×")), h("div", { class: "paper-body" }, body)));
     document.body.append(d); d.showModal(); app.stage.hold(app.phase !== "title"); app.audio.play("open"); return d;
