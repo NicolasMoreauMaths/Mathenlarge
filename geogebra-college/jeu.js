@@ -225,12 +225,46 @@ function suivreTuto() {
   else if (p.outil != null) c = $(`#outils [data-m="${p.outil}"]`).getBoundingClientRect();
   else if (p.boite) { const b = boite(); c = b ? b.getBoundingClientRect() : R; }
   else { const x = R.left + (p.ecran ? p.ecran[0] : p.xy[0] / LARG * R.width), y = R.top + (p.ecran ? p.ecran[1] : (1 - p.xy[1] / HAUT) * R.height); c = { left: x - 20, right: x + 20, top: y - 20, bottom: y + 20 }; }
-  if (t.voir || t.fini && !t.vu) { t.voir = false; if (t.fini) t.vu = true; if (c.top < 90 || c.bottom > innerHeight - (t.fini ? B.offsetHeight + 16 : 120)) (p && p.outil != null ? $('#outils') : $('#carte')).scrollIntoView({ block: 'center', behavior: 'instant' }); return; }
+  if (t.voir || t.fini && !t.vu) { t.voir = false; if (t.fini) t.vu = true; const K = $('#carte').getBoundingClientRect(); if (c.top < 90 || c.bottom > innerHeight - (t.fini ? B.offsetHeight + 16 : 120) || (!p || p.outil == null) && (K.top < 0 || K.bottom > innerHeight)) (p && p.outil != null ? $('#outils') : $('#carte')).scrollIntoView({ block: 'center', behavior: 'instant' }); return; }
   H.hidden = !p || p.boite; if (p && !p.boite) H.style.cssText = `left:${c.left - 4}px;top:${c.top - 4}px;width:${c.right - c.left + 8}px;height:${c.bottom - c.top + 8}px;border-radius:${p.outil != null ? 14 : 50}px`;
-  const w = B.offsetWidth, h = B.offsetHeight, mx = (c.left + c.right) / 2, x = Math.max(8, Math.min(innerWidth - w - 8, mx - w / 2)), bas = t.fini ? false : c.top - h - 20 < 8, y = bas ? c.bottom + 20 : c.top - h - 20;
-  /* à la fin, la bulle laisse voir la figure : sous la carte, ou sous la consigne sur ordinateur */
-  const P = $('#mission').getBoundingClientRect(), cote = t.fini && P.right < R.left;
-  B.style.left = (cote ? P.left : x) + 'px'; B.style.top = Math.max(8, Math.min(innerHeight - h - 8, cote ? P.bottom + 14 : t.fini ? R.bottom + 10 : y)) + 'px'; B.dataset.sens = bas ? 'bas' : 'haut'; B.style.setProperty('--f', Math.max(18, Math.min(w - 18, mx - x)) + 'px');
+  /* La place de la bulle ne change qu'avec le pas, l'écran ou la page : elle ne saute pas pendant que l'élève fait glisser un point */
+  const w = B.offsetWidth, h = B.offsetHeight, cle = [t.ici, w, h, innerWidth, innerHeight, ...[c.left, c.top, c.bottom, R.left, R.top, R.width].map(Math.round)].join(); if (cle === t.cle) return; t.cle = cle;
+  const q = placer(c, w, h, R, p); B.style.left = q.x + 'px'; B.style.top = q.y + 'px'; B.dataset.sens = q.sens; H.className = q.sens ? '' : 'seul'; B.style.setProperty('--f', Math.max(18, Math.min(w - 18, (c.left + c.right) / 2 - q.x)) + 'px');
+}
+/* Ce que la bulle ne doit pas cacher, avec son importance : la cible, le trajet, les points, puis les lignes de la figure */
+function aVoir(R, p) {
+  const L = [], ecran = P => [R.left + P[0] / LARG * R.width, R.top + (1 - P[1] / HAUT) * R.height];
+  const met = (P, r, poids) => { const [x, y] = ecran(P); if (x > R.left && x < R.right && y > R.top && y < R.bottom) L.push([x - r, y - r, x + r, y + r, poids]); };
+  const entre = (P, Q, poids) => { for (let k = 0; k <= 12; k++) met([P[0] + (Q[0] - P[0]) * k / 12, P[1] + (Q[1] - P[1]) * k / 12], 6, poids); };
+  const T = tuto.T; if (T.cible) { met(T.cible, R.width * 0.04, 1000); if (p && p.xy) entre(p.xy, T.cible, 60); }
+  T.pas.forEach(e => e.xy && met(e.xy, 18, 300));
+  for (const n of api.getAllObjectNames()) {
+    const type = api.getObjectType(n);
+    if (type === 'point') { if (api.getVisible(n)) met(G.p(n), 20, 300); }
+    else if (type === 'circle') { const m = /\((-?[\d.]+), (-?[\d.]+)\)/.exec(api.getCommandString(n, false)), O = m ? [+m[1], +m[2]] : null; if (O) for (let a = 0; a < 8; a++) met([O[0] + 2 * Math.cos(a * Math.PI / 4), O[1] + 2 * Math.sin(a * Math.PI / 4)], 6, 20); }
+    else { const a = (/\((.*)\)/.exec(api.getCommandString(n, false)) || [])[1], N = (a || '').split(', ').filter(x => api.exists(x) && api.getObjectType(x) === 'point'); N.forEach((x, k) => k && entre(G.p(N[k - 1]), G.p(x), 20)); }
+  }
+  const D = boite(); if (D) { const b = D.getBoundingClientRect(); L.push([b.left, b.top, b.right, b.bottom, 5000]); }
+  if (p && p.outil != null) document.querySelectorAll('#outils button').forEach(b => { const r = b.getBoundingClientRect(); L.push([r.left, r.top, r.right, r.bottom, 300]); });
+  return L;
+}
+/* Essaie toutes les places autour de l'endroit à toucher, puis hors de la carte, et garde celle qui cache le moins */
+function placer(c, w, h, R, p) {
+  const L = aVoir(R, p), mx = (c.left + c.right) / 2, P = $('#mission').getBoundingClientRect(), E = []; let bon = null;
+  const essai = (x, y, sens, cout) => E.push({ x: Math.max(8, Math.min(innerWidth - w - 8, x)), y, sens, cout });
+  if (p) [0.5, 0.25, 0.75, 0.08, 0.92].forEach((f, k) => { essai(mx - w * f, c.top - h - 20, 'haut', k); essai(mx - w * f, c.bottom + 20, 'bas', k + 1); });
+  const loin = p ? 40 : 0, cx = R.left + R.width / 2 - w / 2;
+  if (P.right < R.left) essai(P.left, P.bottom + 14, '', loin);
+  essai(cx, R.bottom + 10, '', loin); essai(cx, R.top - h - 62, '', loin + 2);
+  for (const x of [R.right + 8, R.left - w - 8]) if (x >= 8 && x + w <= innerWidth - 8) essai(x, Math.max(8, Math.min(innerHeight - h - 8, (p ? (c.top + c.bottom) / 2 : R.top + R.height / 2) - h / 2)), '', loin + 1);
+  for (const x of [R.left + 8, R.right - w - 8]) for (const y of [R.top + 8, R.bottom - h - 8]) essai(x, y, '', loin + 5);
+  for (const e of E) {
+    const y = Math.max(8, Math.min(innerHeight - h - 8, e.y)); if (e.sens && y !== e.y) continue; e.cout += Math.abs(y - e.y) * 2; e.y = y;
+    if (p && e.x < c.right + 4 && e.x + w > c.left - 4 && y < c.bottom + 4 && y + h > c.top - 4) e.cout += 5000;
+    for (const [a, b, d, f, poids] of L) if (e.x < d && e.x + w > a && y < f && y + h > b) e.cout += poids;
+    if (!bon || e.cout < bon.cout) bon = e;
+  }
+  return bon;
 }
 function touche(type, n) {
   const t = tuto; if (!t || t.fini) return;
@@ -393,5 +427,5 @@ function lancer() {
     } }, true).inject('ggb');
 }
 const s = document.createElement('script'); s.src = 'https://www.geogebra.org/apps/deployggb.js'; s.onload = lancer; s.onerror = panne; document.head.append(s);
-window.__geo6 = { G, charger, verifier, get api() { return api; }, get occupe() { return occupe; }, get reussi() { return reussi; }, get pret() { return !!mission; }, get icones() { return icones; }, get tuto() { return tuto && { fini: tuto.fini, pas: tuto.fini ? null : tuto.pas[pasTuto()] }; }, sauter() { file = []; if (tuto) avancer(); } };
+window.__geo6 = { G, charger, verifier, get api() { return api; }, get occupe() { return occupe; }, get reussi() { return reussi; }, get pret() { return !!mission; }, get icones() { return icones; }, get tuto() { return tuto && { T: { pas: tuto.T.pas, cible: tuto.T.cible }, fini: tuto.fini, pas: tuto.fini ? null : tuto.pas[pasTuto()] }; }, sauter() { file = []; if (tuto) avancer(); } };
 })();
