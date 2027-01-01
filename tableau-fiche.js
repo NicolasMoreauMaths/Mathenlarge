@@ -7,7 +7,8 @@
    Chargé par largeur-mobile.js sur toutes les fiches (« _exercice »).
    Rien n'est ajouté sur la page des élèves : le bouton n'apparaît que
    si l'espace professeur est ouvert sur cet appareil. Sur un autre
-   ordinateur (celui de la classe), la touche P lance la projection.
+   ordinateur (celui de la classe), on tape le mot « tableau » au clavier :
+   aucune touche seule ne lance la projection, un élève ne tombe pas dessus.
    La fiche n'est pas recopiée : c'est la vraie page, dont on cache le
    reste. Ses boutons, ses figures et ses indices marchent donc toujours.
    ═══════════════════════════════════════════════════════════ */
@@ -47,7 +48,7 @@
   function exercices() { var L = [parId(ID), parTitre(), parId(ID2)]; return L.filter(function (l) { return l.length > 1; })[0] || L.filter(function (l) { return l.length; })[0] || []; }
 
   /* ── État ── */
-  var actif = false, L = [], n = 0, zoom = 1.5, zone, barre, toile, traits = [], outil = null, couleur = '#d3281e', menuTemps, horloge, fin = 0, tic = 0, montre = [], defile = 0;
+  var actif = false, L = [], n = 0, zoom = 1.5, zone, barre, toile, traits = [], outil = null, couleur = '#d3281e', menuTemps, horloge, fin = 0, tic = 0, montre = [], defile = 0, mot = '';
   var COUL = [['#d3281e', 'rouge'], ['#1758c4', 'bleu'], ['#12823f', 'vert'], ['#111111', 'noir']];
 
   var css = '.mel-tb-lance{position:fixed;right:30px;bottom:84px;z-index:10001;display:grid;place-items:center;width:48px;height:48px;padding:11px;border:2px solid #1e3a5f;border-radius:50%;background:#fff;color:#1e3a5f;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15)}.mel-tb-lance:hover{background:#1e3a5f;color:#fff}body:has(#calc-fab) .mel-tb-lance{bottom:152px}@media(max-width:900px),print{.mel-tb-lance{display:none}}.mel-tb-lance svg,.mel-tb svg{display:block;width:100%;height:100%}' +
@@ -130,10 +131,10 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea,select,math-field,[contenteditable]'))) return;
-    if (!actif) { if (e.key === 'p' || e.key === 'P') lancerTout(); return; } var k = { ArrowRight: function () { montrer(n + 1); }, ArrowLeft: function () { montrer(n - 1); }, '+': function () { grandir(zoom + .15); }, '-': function () { grandir(zoom - .15); }, Escape: quitter, ' ': montre.length ? suite : null }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); k(); }
+    if (!actif) { mot = (mot + String(e.key).toLowerCase()).slice(-7); if (mot === 'tableau') { mot = ''; lancerTout(); } return; } var k = { ArrowRight: function () { montrer(n + 1); }, ArrowLeft: function () { montrer(n - 1); }, '+': function () { grandir(zoom + .15); }, '-': function () { grandir(zoom - .15); }, Escape: quitter, ' ': montre.length ? suite : null }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); k(); }
   }, true);
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && actif) quitter(); });
-  function bouton0() { var ouvert = false; try { ouvert = localStorage.getItem('mel_espace_ouvert') === '1'; } catch (e) {} if (!ouvert || !exercices().length) return; if (!barre) construire(); var b = el('button', 'mel-tb-lance', ico('ecran')); b.type = 'button'; b.title = 'Projeter au tableau (touche P)'; b.setAttribute('aria-label', b.title); b.onclick = lancerTout; document.body.appendChild(b); }
+  function bouton0() { var ouvert = false; try { ouvert = localStorage.getItem('mel_espace_ouvert') === '1'; } catch (e) {} if (!ouvert || !exercices().length) return; if (!barre) construire(); var b = el('button', 'mel-tb-lance', ico('ecran')); b.type = 'button'; b.title = 'Projeter au tableau (mot « tableau »)'; b.setAttribute('aria-label', b.title); b.onclick = lancerTout; document.body.appendChild(b); }
   if (document.readyState === 'complete') bouton0(); else addEventListener('load', bouton0);
   window.MelTableau = { ouvrir: lancerTout, quitter: quitter, montrer: montrer, exercices: exercices, corriger: corriger, reste: function () { return montre.length; } };
 })();
