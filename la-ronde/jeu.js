@@ -119,6 +119,7 @@ function avancer(dt) {
   } else if (etat === 'perdu' || etat === 'gagne') A = t; else A = trait || prise >= 0 ? montre : 0;
   const main = trait || prise >= 0, mv = etat === 'joue' || etat === 'demo' || trait || prise >= 0, d0 = ou(Q, A), pres = N.caches.find(c => Math.abs(c - d0) < .3), d = main && pres !== undefined && Math.abs(ou(Q, A) - ou(Q, A - .4)) < .2 ? pres : d0, v = d !== d0 ? 0 : mv ? pente(Q, A) : 0, ca = N.garde && etat !== 'ronde' ? cache(N, Q, A) || ((!mv || (main && v === 0)) && N.caches.includes(d)) : false;
   S.eleve(d, v, Q.length > 1 ? sens(Q, A) : N.depart ? -1 : 1, ca, N.cle === d && v === 0 && Q.length > 1, dt);
+  S.montrer(etat !== 'ronde');
   const g = N.garde && etat !== 'demo' && etat !== 'apres'; S.garde(g && (!N.noir || ['joue', 'perdu', 'gagne'].includes(etat)), g ? ou(N.garde, A) : 0, g && (mv || etat === 'ronde') ? pente(N.garde, A) : 0, g ? sens(N.garde, A) : 1, dt);
   if (etat === 'gagne' && n < 2 && suite < 1) { suite = Math.min(1, suite + dt * 2); S.ouvrir(suite); }
   const vm = Math.max(etat === 'ronde' ? Math.abs(pente(N.garde, A)) : Math.abs(v)); if (vm && (etat === 'joue' || etat === 'demo' || etat === 'ronde')) { pasT -= dt; if (pasT < 0) { jouer('pas' + (1 + Math.floor(Math.random() * 3)), .55, .95 + Math.random() * .1); pasT = .52 / Math.max(.8, Math.min(2.2, vm)); } }

@@ -68,6 +68,7 @@ export async function creer(toile, avance) {
     ouvrir(k) { pivot.rotation.y = -k * 1.5; },
     eleve(d, v, s, cache, prend, dt) { E.faire(prend ? 'interact-right' : cache ? 'crouch' : Math.abs(v) < .01 ? 'idle' : Math.abs(v) > 2.6 ? 'sprint' : 'walk', Math.abs(v) > 2.6 ? .55 + Math.abs(v) * .18 : Math.abs(v) > .01 ? .6 + Math.abs(v) * .5 : 1); E.poser((cache ? 1.55 : prend ? .95 : .6) * ex, d, prend ? Math.PI / 2 : cache ? (s > 0 ? Math.PI : 0) : s > 0 ? Math.PI : 0, dt); },
     garde(vis, d, v, s, dt) { G.g.visible = !!vis; if (!vis) return; G.faire(Math.abs(v) < .01 ? 'idle' : 'walk', .6 + Math.abs(v) * .5); G.poser(-.6 * ex, d, s > 0 ? Math.PI : 0, dt); },
+    montrer(oui) { E.g.visible = oui; },
     alerte(oui) { lampe.color.set(oui ? 0xff5040 : 0xffe0a0); faisceau.material.color.set(oui ? 0xff6a50 : 0xffffff); },
     ecran(p, h = 1.5) { const g = p === 'g' ? G.g : E.g, v = new T.Vector3(g.position.x, h, g.position.z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; },
     px: () => px, leger() { if (qualite > 1) { qualite = 1; return true; } return false; }, dessiner() { r.render(s, cam); },
