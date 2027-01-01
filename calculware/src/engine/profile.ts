@@ -12,6 +12,7 @@ import type { Medal } from "./progress.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "./run.ts";
 import type { Achievement } from "../schemas/achievements.ts";
 import type { Avatar } from "../schemas/avatars.ts";
+import { STYLES } from "../styles/index.ts";
 
 export const PROFILE_VERSION = 1;
 /** Nombre de manches que l'on garde en mémoire pour ne pas resservir les mêmes mini-jeux. */
@@ -45,6 +46,7 @@ const schemaFor = (content: Content, seed: number) => {
       tempo_cap: oneOf(tempo.cap_choices, d.tempo_cap), correction: oneOf(correction.choices, d.correction),
       gimmicks: z.boolean().catch(d.gimmicks), pranks: z.boolean().catch(d.pranks), visual_aids: z.boolean().catch(d.visual_aids), tilt: z.boolean().catch(d.tilt), tilt_offered: z.boolean().catch(d.tilt_offered),
       reduced_motion: z.enum(["system", "on", "off"]).catch(d.reduced_motion),
+      style: z.enum(STYLES).catch(d.style),
     }).catch({ ...d }),
     /** Classe choisie ; null : pas encore demandée. */
     level: Level.nullable().catch(null),

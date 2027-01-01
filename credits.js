@@ -98,7 +98,8 @@
                     ['Objets, décors et bibelots (recolorés, assemblés)', 'OpenMoji', 'CC BY-SA 4.0', OPENMOJI],
                     ['Fronde, caisse, poids, crochet et catapulte (mis en couleur)', 'Delapouite et Heavenly Dog', 'CC BY 3.0', 'https://game-icons.net/']
                 ],
-                'Coulisses': [['Moteur physique', 'cannon-es', 'MIT', 'https://github.com/pmndrs/cannon-es'], ['Écritures', 'Lilita One et Baloo 2', 'OFL']]
+                'Coulisses': [['Moteur physique', 'cannon-es', 'MIT', 'https://github.com/pmndrs/cannon-es'], ['Écritures', 'Lilita One, Baloo 2, Caveat Brush, Pangolin, Dela Gothic One, Space Grotesk, Londrina Solid, Nunito, Tilt Neon, Fredoka et Jersey', 'OFL'],
+                    ['Traits de crayon', 'Rough.js', 'MIT', 'https://roughjs.com/'], ['Grain du papier', 'Poly Haven', '', 'https://polyhaven.com'], ['Couleurs du style pixels', 'ENDESGA', '', 'https://lospec.com/palette-list/endesga-32']]
             },
             detail: ['calculware/licences.txt']
         },
