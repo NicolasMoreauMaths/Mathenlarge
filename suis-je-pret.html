@@ -56,7 +56,6 @@
 .etapes .ou a{background:#fff}
 .etapes .remonte{color:#4a2c00;font-weight:600;font-size:.93rem;min-height:44px;display:flex;align-items:center;text-underline-offset:3px}
 .etapes .revise{border:0;background:#fff;color:#7a3a00;box-shadow:0 1px 3px rgba(50,25,0,.4);font-weight:700;border-radius:12px;min-height:44px;padding:.3rem .8rem}
-.etapes .fait .revise{background:var(--vert-f);color:#fff}
 .apres{margin-top:1.5rem!important}
 /* la carte du programme */
 .legende{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;list-style:none;margin-bottom:.9rem;font-size:.95rem;font-weight:600}
@@ -162,7 +161,7 @@ dialog .bas{margin-top:1.2rem}
       'Tu as vu ' + vues + ' notion' + s(vues) + ' sur ' + c.total + '. La prochaine série porte sur du nouveau.';
     var a = 2 * Math.PI * 58, x0 = 0, arcs = '';
     [['ok', '#1b7a40'], ['vu', '#8fcb9f'], ['ko', '#d97f1e']].forEach(function (k) { var l = a * c[k[0]] / c.total; if (l) arcs += '<circle cx="75" cy="75" r="58" fill="none" stroke="' + k[1] + '" stroke-width="15" stroke-dasharray="' + l + ' ' + (a - l) + '" stroke-dashoffset="' + -x0 + '" transform="rotate(-90 75 75)"/>'; x0 += l; });
-    function etape(x) { return '<li class="pense ' + (r.fait[x] ? 'vert fait' : 'jaune') + '"><h3>' + N.liste[x].nom + '</h3>' + UI.liens(x, 1) + '<a class="remonte" href="carte-notions.html#' + x + '">Je bloque encore</a><button type="button" class="revise" data-f="' + x + '" aria-pressed="' + !!r.fait[x] + '">' + (r.fait[x] ? 'Révisé' : 'C\'est révisé') + '</button></li>'; }
+    function etape(x) { return '<li class="pense jaune"><h3>' + N.liste[x].nom + '</h3>' + UI.liens(x, 1) + '<a class="remonte" href="carte-notions.html#' + x + '">Je bloque encore</a><button type="button" class="revise" data-f="' + x + '">Vérifier avec une question</button></li>'; }
     var DOM = []; p.liste.forEach(function (x) { if (DOM.indexOf(N.liste[x].dom) < 0) DOM.push(N.liste[x].dom); });
     E.innerHTML = '<section class="carte feuille bilan"><svg class="anneau" viewBox="0 0 150 150" role="img" aria-label="' + sues + ' notions réussies sur ' + c.total + '"><circle cx="75" cy="75" r="58" fill="none" stroke="#e6dac3" stroke-width="15"/>' + arcs + '<text x="75" y="80" text-anchor="middle">' + sues + '/' + c.total + '</text><text class="petit" x="75" y="97" text-anchor="middle">réussies</text></svg><div><h2>' + titre + '</h2><p>' + texte + '</p></div><div class="bas pas-imprimer"' + ' style="grid-column:1/-1;margin:0">' +
         '<button type="button" class="btn grand' + (fini ? ' doux' : '') + '" id="suite">' + (fini ? 'Revérifier avec d\'autres questions' : vues ? 'Continuer' : 'Commencer') + '</button><button type="button" class="btn doux" id="autre">Changer de classe</button>' + '</div></section>' +
@@ -177,7 +176,7 @@ dialog .bas{margin-top:1.2rem}
     $('zero').onclick = function () {
       ouvre('<h2 id="bt">Tout recommencer ?</h2><p>Tes résultats pour ce programme seront effacés.</p><div class="bas"><button type="button" class="btn" data-oui>Effacer</button><button type="button" class="btn doux" data-non>Annuler</button></div>', function () { var n = S.etat(id); n.n = {}; n.fait = {}; S.garder(id, n); bilan(id); haut(); });
     };
-    E.querySelectorAll('.revise').forEach(function (b) { b.onclick = function () { var x = b.dataset.f, r = S.etat(id); if (r.fait[x]) delete r.fait[x]; else r.fait[x] = 1; S.garder(id, r); bilan(id); var n = E.querySelector('[data-f="' + x + '"]'); if (n) n.focus({ preventScroll: true }); }; });
+    E.querySelectorAll('.revise').forEach(function (b) { b.onclick = function () { jouer(id, b.dataset.f); }; });
     E.querySelectorAll('.tuile').forEach(function (b) { b.onclick = function () {
       var x = b.dataset.x, e = r.n[x] ? r.n[x].e : 'non';
       ouvre('<h2 id="bt">' + N.liste[x].nom + '</h2><p style="display:flex;gap:.5rem;align-items:center;font-weight:600">' + ico(e) + ETAT[e] + '</p>' + UI.liens(x, 1) + '<div class="bas"><button type="button" class="btn" data-oui>Une question dessus</button><button type="button" class="btn doux" data-non>Fermer</button></div>', function () { jouer(id, x); });

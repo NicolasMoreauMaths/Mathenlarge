@@ -11,7 +11,7 @@ A = pathlib.Path(sys.argv[1]); ICI = pathlib.Path(__file__).parent
 PAL = dict(jaune='#f6b72e', rouge='#ea5a4b', vert='#3bb273', bleu='#4a93e8', violet='#a07be0', gris='#9aa7b8', brun='#c68a52', rose='#f08cae')
 # emoji : (dessin, couleur de l'aplat) ; None = un seul trait, sans aplat
 M = {
- '🏠': ('house', 'bleu'), '💡': ('lightbulb', 'jaune'), '📖': ('book-open', 'bleu'), '⭐': ('star', 'jaune'), '🌟': ('star', 'jaune'), '★': ('star!', None), '☆': ('star', None),
+ '💡': ('lightbulb', 'jaune'), '📖': ('book-open', 'bleu'), '⭐': ('star', 'jaune'), '🌟': ('star', 'jaune'), '★': ('star!', None), '☆': ('star', None),
  '🎉': ('confetti', 'rose'), '⚠': ('warning', 'jaune'), '📌': ('push-pin', 'rouge'), '📍': ('map-pin', 'rouge'), '✏': ('pencil-simple', 'jaune'), '✎': ('pencil-simple', 'jaune'), '✍': ('pen-nib', 'bleu'), '🖊': ('pen', 'bleu'),
  '📐': ('triangle', 'violet'), '📏': ('ruler', 'jaune'), '💪': ('barbell', 'bleu'), '☀': ('sun', 'jaune'), '🌙': ('moon', 'violet'), '👍': ('thumbs-up', 'vert'), '🔒': ('lock-simple', 'gris'), '🔓': ('lock-simple-open', 'vert'),
  '🏆': ('trophy', 'jaune'), '🏅': ('medal', 'jaune'), '🥇': ('medal', 'jaune'), '✅': ('check-circle', 'vert'), '❌': ('x-circle', 'rouge'), '🚫': ('prohibit', 'rouge'), '✓': ('check', None), '✔': ('check', None), '✗': ('x', None), '✘': ('x', None), '✕': ('x', None), '✖': ('x', None),
@@ -34,9 +34,16 @@ for e, (nom, c) in M.items():
         fond = [p for p, o in lire(d) if o]
         if fond: glyphs[n + '.f'] = tracer(' '.join(fond)); larg[n + '.f'] = 1290; L.append((n + '.f', coul.index(c)))
     glyphs[n + '.t'] = trait; larg[n + '.t'] = 1290; L.append((n + '.t', 0xFFFF)); couches[n] = L
+# La maison : dessin en couleurs de la série Fluent Emoji (Microsoft, MIT), une couche par forme, sans contour.
+maison = re.findall(r'<path fill="(#[0-9a-f]{6})"[^>]*? d="([^"]+)"', (ICI / 'maison.svg').read_text()); n = 'u1F3E0'; cmap[0x1F3E0] = n; k = 1290 / 32; couches[n] = []
+def forme(d):
+    g = TTGlyphPen(None); parse_path(d, TransformPen(Cu2QuPen(g, 1.0), (k, 0, 0, -k, 0, 1000))); return g.glyph()
+for i, (c, d) in enumerate(maison):
+    PAL['m%d' % i] = c; glyphs['%s.%d' % (n, i)] = forme(d); larg['%s.%d' % (n, i)] = 1290; couches[n].append(('%s.%d' % (n, i), len(PAL) - 1))
+glyphs[n] = forme(' '.join(d for c, d in maison)); larg[n] = 1290
 fb = FontBuilder(EM, isTTF=True); fb.setupGlyphOrder(list(glyphs)); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs)
 fb.setupHorizontalMetrics({g: (larg[g], getattr(glyphs[g], 'xMin', 0) or 0) for g in glyphs}); fb.setupHorizontalHeader(ascent=950, descent=-250)
-fb.setupNameTable(dict(familyName='Icones Mathenlarge', styleName='Regular', licenseDescription='Dessins Phosphor Icons, licence MIT')); fb.setupOS2(sTypoAscender=950, sTypoDescender=-250, usWinAscent=950, usWinDescent=250); fb.setupPost()
+fb.setupNameTable(dict(familyName='Icones Mathenlarge', styleName='Regular', licenseDescription='Dessins Phosphor Icons et Fluent Emoji, licence MIT')); fb.setupOS2(sTypoAscender=950, sTypoDescender=-250, usWinAscent=950, usWinDescent=250); fb.setupPost()
 fb.setupCOLR(couches, version=0); h = lambda x: tuple(int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1,); fb.setupCPAL([[h(x) for x in PAL.values()]])
 fb.font.flavor = 'woff2'; fb.save(ICI / 'icones.woff2')
 plage = ','.join('U+%X' % x for x in sorted(cmap)); print(len(M), (ICI / 'icones.woff2').stat().st_size)
