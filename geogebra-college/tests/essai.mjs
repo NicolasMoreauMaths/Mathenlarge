@@ -1,9 +1,9 @@
 /* Joue tout comme un élève : les tutos au doigt, puis chaque mission au clic. Vérifie aussi que les figures posées à l'œil
    sont refusées, que rien ne déborde et que le renard garde sa taille, avec et sans animations.
-   Usage : node geogebra-college/tests/essai.mjs [adresse du site] [niveaux, ex. 6,5] [dossier captures] [module qui sert GeoGebra hors ligne] */
+   Usage : node geogebra-college/tests/essai.mjs [adresse du site] [niveaux, ex. 6,5] [dossier captures] [module qui sert GeoGebra hors ligne] [appareils, ex. pc,tel,tab,tabl,mini] */
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
-const [SITE = 'http://localhost:8123', NIV = '6,5,4,3', CAP, ROUTE] = process.argv.slice(2);
+const [SITE = 'http://localhost:8123', NIV = '6,5,4,3', CAP, ROUTE, APP = 'pc,tel'] = process.argv.slice(2);
 const PAGE = { 6: k => `6eme_ch20_exerciseur${k}`, 5: k => `5eme_ch20_exerciseur${k + 2}`, 4: k => `4eme_ch22_exerciseur${k + 2}`, 3: k => `3eme_ch19_exerciseur${k + 2}` };
 /* gestes : [mode, [x,y]…] clics ; ['glisse', de, vers] ; une chaîne est tapée dans la boîte de GeoGebra (« h » à la fin : sens horaire) ; ['regle', curseur, valeur] */
 const S = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
@@ -110,13 +110,18 @@ async function tutos(p, t, doigt) {
   dit(false, t + ' tuto sans fin : ' + await p.locator('#bulle').innerText()); await p.evaluate(() => __geo6.sauter()); return fait;
 }
 const taches = [];
-for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], ['tel', 390, 844]]) {
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: nom === 'tel', isMobile: nom === 'tel', reducedMotion: nom === 'tel' ? 'no-preference' : 'reduce', serviceWorkers: 'block' }); if (ROUTE) await require(ROUTE)(ctx);
+for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], ['tel', 390, 844], ['tab', 820, 1180], ['tabl', 1180, 820], ['mini', 360, 640]].filter(a => APP.split(',').includes(a[0]))) {
+  const doigt = nom !== 'pc';
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: doigt, isMobile: doigt, reducedMotion: nom === 'tel' ? 'no-preference' : 'reduce', serviceWorkers: 'block' }); if (ROUTE) await require(ROUTE)(ctx);
   for (const n of [1, 2, 3]) taches.push(async () => {
     const p = await ouvrir(ctx, niv, n), SO = SOL[niv][n];
     for (let k = 0; k < SO.length; k++) {
-      const t = `${nom} ${niv}e ${n}.${k + 1}`, nt = await tutos(p, t, nom === 'tel'); if (nt) dit(true, `${t} — ${nt} tuto(s) suivi(s)`);
+      const t = `${nom} ${niv}e ${n}.${k + 1}`, nt = await tutos(p, t, doigt); if (nt) dit(true, `${t} — ${nt} tuto(s) suivi(s)`);
       await p.click('#verifier'); await calme(p); if (await p.evaluate(() => __geo6.reussi || !!document.querySelector('#choix button'))) dit(false, t + ' accepté sans rien faire');
+      if (await p.evaluate(k => !!ACTIVITES[document.documentElement.dataset.activite].missions[k].plan, k)) { // bloqué deux fois : les étapes sont proposées
+        if (await p.locator('#etapesB').isVisible()) dit(false, t + ' étapes proposées trop tôt');
+        await p.click('#verifier'); await calme(p); await p.click('#etapesB'); await p.waitForTimeout(900); /* la page glisse vers les étapes : on attend, comme un élève qui lit */ const n = await p.locator('#pas.plan li').count(); if (n < 2) dit(false, t + ' étapes absentes'); await cadre(p, t + ' étapes');
+      }
       await p.locator('#carte').scrollIntoViewIfNeeded(); await stable(p);
       const pts = await p.evaluate(() => Object.fromEntries(__geo6.G.noms('point').map(x => [x, __geo6.G.p(x)])));
       const o = await p.evaluate(k => ACTIVITES[document.documentElement.dataset.activite].missions[k].origine || [0, 0], k), vise = async () => { const f = await repere(p); return P => f([P[0] + o[0], P[1] + o[1]]); }; let e;
@@ -127,8 +132,8 @@ for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], 
         e = await vise(); for (const c of g.slice(1)) { if (typeof c === 'string') await tape(p, c); else { await p.mouse.move(...e(c)); await p.mouse.click(...e(c)); await p.waitForTimeout(60); } }
       }
       await p.evaluate(() => __geo6.api.setMode(0)); await p.waitForTimeout(60);
-      const reste = await p.locator('#pas li:not(.fait)').count(); if (reste && await p.locator('#pas').isVisible()) dit(false, t + ' étapes non cochées : ' + reste);
-      if (CAP) await p.screenshot({ path: `${CAP}/${nom}-${niv}e-${n}-${k + 1}.png`, fullPage: nom === 'tel' });
+      const reste = await p.locator('#pas:not(.plan) li:not(.fait)').count(); if (reste && await p.locator('#pas').isVisible()) dit(false, t + ' étapes non cochées : ' + reste);
+      if (CAP) await p.screenshot({ path: `${CAP}/${nom}-${niv}e-${n}-${k + 1}.png`, fullPage: doigt });
       await p.click('#verifier'); await p.waitForTimeout(50); await calme(p);
       const q = await p.evaluate(k => { const m = ACTIVITES[document.documentElement.dataset.activite].missions[k]; return m.question ? m.question.bon : -1; }, k);
       if (q >= 0 && await p.locator('#choix button').count()) { await p.locator('#choix button').nth((q + 1) % 3).click(); await p.locator('#choix button').nth(q).click(); }
@@ -149,5 +154,5 @@ for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], 
   });
 }
 /* 4 pages à la fois */
-await Promise.all([0, 1, 2, 3].map(async () => { for (let f; (f = taches.shift());) await f().catch(e => dit(false, e.message.split('\n')[0])); }));
+await Promise.all([0, 1, 2, 3].map(async () => { for (let f; (f = taches.shift());) await f().catch(e => dit(false, e.message.split('\n').slice(0, 4).join(' ') + (e.stack.match(/essai.mjs:\d+:\d+/g) || []).join(' '))); }));
 await nav.close(); console.log(rates ? rates + ' raté(s)' : 'Tout est bon'); process.exit(rates ? 1 : 0);

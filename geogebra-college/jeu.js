@@ -106,15 +106,15 @@ document.body.insertAdjacentHTML('afterbegin', `
   <nav id="etapes" aria-label="Les missions"></nav>
 </header>
 <main>
-  <section id="mission"><h2 id="titre"></h2><p id="texte"></p><ol id="pas" hidden></ol><div id="mots"></div>
-        <h3 id="outilsTitre">Les outils de cette mission</h3><div id="outils" role="group" aria-labelledby="outilsTitre"></div><p id="aide" aria-live="polite"></p><button id="revoir">Voir le tuto de cet outil</button></section>
+  <section id="mission"><h2 id="titre"></h2><p id="texte"></p><ol id="pas" hidden></ol>
+        <h3 id="outilsTitre">Les outils de cette mission</h3><div id="outils" role="group" aria-labelledby="outilsTitre"></div><p id="aide" aria-live="polite"></p><button id="revoir">Voir le tuto de cet outil</button><div id="mots"></div></section>
   <section id="plateau">
     <div id="carte"><div id="decor" aria-hidden="true"></div><div id="ggb"></div><output id="mesure" hidden></output><p id="attente">GeoGebra se prépare…</p></div>
   </section>
   <section id="actions">
     <div id="parole"><img id="margot" src="margot.webp" alt="" width="72" height="72"><p id="dit" aria-live="polite"></p></div>
     <div id="choix"></div>
-    <div id="boutons"><button id="verifier" class="fort">Vérifier</button><button id="suite" class="fort" hidden>Mission suivante</button><button id="indice" hidden>Indice</button><button id="annuler">Annuler</button><button id="recommencer">Recommencer</button></div>
+    <div id="boutons"><button id="verifier" class="fort">Vérifier</button><button id="suite" class="fort" hidden>Mission suivante</button><button id="indice" hidden>Indice</button><button id="etapesB" hidden>Voir les étapes</button><button id="annuler">Annuler</button><button id="recommencer">Recommencer</button></div>
   </section>
 </main>
 <div id="bilan" role="dialog" aria-modal="true" aria-labelledby="bilanTitre" hidden></div>`);
@@ -174,15 +174,15 @@ function avancer() {
   $('#mots').innerHTML = (m.mots || []).map(c => `<details name="mot"><summary>${MOTS[c][0]}</summary><p>${MOTS[c][1]}</p></details>`).join('');
   $('#decor').innerHTML = m.decor.map(a => dessin(...a)).join('') + Object.entries(m.pions || {}).filter(([, v]) => v[1]).map(([p, v]) => dessin(v[0], 0, 0, v[1], 'pion').replace('<img', `<img data-point="${p}"`) + `<b data-point="${p}">${p}</b>`).join('');
   $('#mesure').hidden = !m.mesure; $('#choix').innerHTML = '';
-  $('#actions').hidden = false; $('#verifier').hidden = false; $('#annuler').hidden = !PETIT; etapesVues = ''; $('#suite').hidden = true; $('#indice').hidden = !m.indice;
+  $('#actions').hidden = false; $('#verifier').hidden = false; $('#annuler').hidden = !PETIT; etapesVues = ''; essais = 0; plan = false; $('#etapesB').hidden = true; $('#suite').hidden = true; $('#indice').hidden = !m.indice;
   dire(k ? 'À toi de jouer. Appuie sur Vérifier quand tu penses avoir fini.' : `Bienvenue ! Choisis un outil par son nom, ${innerWidth < 900 ? 'au-dessus de la carte' : 'à gauche de la carte'} : tu verras comment il marche. Les mêmes icônes sont dans la barre de GeoGebra.`);
   etapes(); feuille();
   if (figure) { enPose = true; api.setXML(figure.xml); enPose = false; ancres = figure.ancres; cadrer(); mode = figure.mode; api.setMode(mode); aide(); figure = null; }
 }
 /* Consigne découpée : chaque étape se coche toute seule (premières missions) */
-let etapesVues = '';
+let etapesVues = '', essais = 0, plan = false; // plan : les étapes d'une mission, montrées à la demande après deux essais ratés
 function cocher() {
-  const L = mission.etapes, z = $('#pas'); z.hidden = !L || mission.tuto; if (z.hidden || occupe) return;
+  const L = mission.etapes, z = $('#pas'); z.hidden = (!L && !plan) || mission.tuto; if (plan && !z.hidden) { z.className = 'plan'; if (!etapesVues) z.innerHTML = mission.plan.map(e => `<li>${toucher(e)}</li>`).join(''); etapesVues = 'plan'; return; } z.className = ''; if (z.hidden || occupe) return;
   const v = L.map(e => { try { return !!e[1](G); } catch (x) { return false; } }), t = v.join(); if (t === etapesVues) return; etapesVues = t;
   const ici = v.indexOf(false); z.innerHTML = L.map((e, j) => `<li class="${v[j] ? 'fait' : j === ici ? 'ici' : ''}">${e[0]}</li>`).join('');
 }
@@ -195,7 +195,7 @@ function lancerTuto(n) {
   const T = TUTOS[n], titre = T.titre || OUTILS[n][0]; n = T.outil ?? n; let connu = false; try { connu = (localStorage.getItem(CLE + '_tutos') || '').split(',').includes(titre); } catch (e) {}
   tuto = { n, T, titre, connu: connu || NIV.passer, pas: [{ outil: n, dit: `Touche l'outil <b>${OUTILS[n][0]}</b>.` }, ...T.pas], vus: [], fini: false, rate: '' };
   mission = { tuto: true, titre: 'Tuto : ' + titre, depart: T.depart, noms: T.noms, caches: T.caches, outils: n ? `0 | ${n}` : '0', secousses: true };
-  $('#titre').textContent = mission.titre; $('#texte').innerHTML = 'Suis la flèche. Après, tu feras la mission tout seul.'; $('#mots').innerHTML = ''; $('#pas').hidden = true; $('#mesure').hidden = true;
+  $('#titre').textContent = mission.titre; $('#texte').innerHTML = 'Suis la flèche. Ensuite, ce sera à toi de jouer.'; $('#mots').innerHTML = ''; $('#pas').hidden = true; $('#mesure').hidden = true;
   $('#decor').innerHTML = T.cible ? `<i class="cible" style="${pct(...T.cible)}"></i>` : ''; $('#choix').innerHTML = ''; $('#actions').hidden = true; $('#revoir').hidden = true;
   outils(mission); etapes(); feuille(); document.body.insertAdjacentHTML('beforeend', '<div id="halo" aria-hidden="true"></div><div id="bulle" role="status"></div>'); tuto.ici = -1;
 }
@@ -292,8 +292,8 @@ function glisser(de, vers, duree) {
 }
 async function verifier() {
   if (occupe || !api) return;
-  const m = mission, mien = tour;
-  if (!m.test(G)) return dire(pointSeul() ? `Tu as transformé un seul point, pas toute la figure. ${TACTILE ? 'Touche' : 'Clique à'} l'intérieur de la figure, loin des sommets.` : m.pourquoi(G), 'non');
+  const m = mission, mien = tour, rater = t => { if (++essais > 1 && m.plan && !plan) { $('#etapesB').hidden = false; t += ' <b>Si tu es bloqué, le bouton « Voir les étapes » est là pour t\'aider.</b>'; } dire(t, 'non'); };
+  if (!m.test(G)) return rater(pointSeul() ? `Tu as transformé un seul point, pas toute la figure. ${TACTILE ? 'Touche' : 'Clique à'} l'intérieur de la figure, loin des sommets.` : m.pourquoi(G));
   if (m.secousses) {
     occupe = true; document.body.classList.add('secoue'); dire('Ça a l\'air juste. Je déplace les points pour voir si ta figure tient…');
     const noms = [...new Set(m.secousses.flatMap(Object.keys))], avant = Object.fromEntries(noms.map(n => [n, G.p(n)]));
@@ -305,13 +305,13 @@ async function verifier() {
     }
     await glisser(ici, avant, t); document.body.classList.remove('secoue');
     if (mien !== tour) return; occupe = false;
-    if (!tient) return dire(m.rate || 'Quand je déplace les points de départ, ta figure ne suit pas. Quelque chose a été posé à l\'œil, sans être accroché aux bons points.', 'non');
+    if (!tient) return rater(m.rate || 'Quand je déplace les points de départ, ta figure ne suit pas. Quelque chose a été posé à l\'œil, sans être accroché aux bons points.');
   }
   if (m.question) { poser(m.question); return; }
   gagner(m.bravo);
 }
 function poser(q) {
-  $('#verifier').hidden = true; $('#indice').hidden = true; dire(q.q);
+  $('#verifier').hidden = true; $('#indice').hidden = $('#etapesB').hidden = true; dire(q.q);
   $('#choix').innerHTML = q.r.map((r, k) => `<button data-r="${k}">${r}</button>`).join('');
 }
 $('#choix').onclick = e => {
@@ -322,10 +322,11 @@ $('#choix').onclick = e => {
 function gagner(texte) {
   reussi = true; noter(i); etapesVues = ''; cocher();
   if (mission.tresor) $('#decor').insertAdjacentHTML('beforeend', dessin('chest', ...mission.tresor(G), 1.7, 'tresor'));
-  $('#verifier').hidden = true; $('#indice').hidden = true; $('#suite').hidden = false; $('#suite').textContent = i < M.length - 1 ? 'Mission suivante' : 'Voir le bilan';
+  $('#verifier').hidden = true; $('#indice').hidden = $('#etapesB').hidden = true; $('#suite').hidden = false; $('#suite').textContent = i < M.length - 1 ? 'Mission suivante' : 'Voir le bilan';
   dire(texte, 'oui'); etapes(); $('#annuler').hidden = true; $('#suite').focus({ preventScroll: true }); $('#actions').scrollIntoView({ block: 'nearest', behavior: calme() ? 'auto' : 'smooth' });
 }
 $('#verifier').onclick = verifier;
+$('#etapesB').onclick = () => { plan = true; etapesVues = ''; $('#etapesB').hidden = true; cocher(); dire('Les étapes sont affichées sous la consigne. Suis-les une par une.'); $('#pas').scrollIntoView({ block: 'center', behavior: calme() ? 'auto' : 'smooth' }); };
 $('#indice').onclick = () => dire(mission.indice);
 $('#annuler').onclick = () => { if (!occupe && !reussi && G.noms().length + ancres.length) api.undo(); };
 $('#recommencer').onclick = () => charger(i, true);
@@ -345,7 +346,7 @@ function bilan() {
 let barre = 53;
 function place() {
   const c = $('#plateau'), large = innerWidth >= 900, l = c.clientWidth;
-  const h = large ? innerHeight - $('header').offsetHeight - 76 : Infinity;
+  const h = large ? innerHeight - $('header').offsetHeight - 76 : innerWidth > innerHeight ? innerHeight - 12 : Infinity; // téléphone couché : la carte tient en entier
   const W = Math.floor(Math.max(280, Math.min(l, (h - barre) * LARG / HAUT)));
   return [W, Math.round(W * HAUT / LARG) + barre];
 }
@@ -355,7 +356,8 @@ function cadrer() {
   if (toile) { const r = toile.getBoundingClientRect(), R = $('#carte').getBoundingClientRect(); const b = Math.round(r.top - R.top); if (b > 20 && b < 120 && Math.abs(b - barre) > 1) { barre = b; return cadrer(); } }
   $('#decor').style.top = barre + 'px'; const [ox, oy] = or(); api.setCoordSystem(-ox, LARG - ox, -oy, HAUT - oy);
 }
-addEventListener('resize', () => { clearTimeout(minuteurTaille); minuteurTaille = setTimeout(() => api && mission && cadrer(), 150); });
+let largeur = innerWidth;
+addEventListener('resize', () => { if (innerWidth === largeur && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return; largeur = innerWidth; clearTimeout(minuteurTaille); /* le clavier du téléphone ne doit pas rétrécir la carte */ minuteurTaille = setTimeout(() => api && mission && cadrer(), 150); });
 
 /* Ouvre la première mission pas encore réussie (au départ, et quand un code ramène sa progression) */
 function reprendre() { const f = faites(), k = M.findIndex((_, j) => !f.includes(j)); charger(k < 0 ? 0 : k); }

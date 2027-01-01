@@ -79,6 +79,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : à 5 km du phare', defi: true,
     texte: 'Le trésor est sur la route <b>(AB)</b>, à exactement <b>5 km</b> du phare <b>L</b>. Place <b>tous</b> les endroits possibles.',
+    plan: ['Trace le cercle de centre L et de rayon 5.', 'Place les deux points où ce cercle coupe la route.'],
     outils: '0 | 1 5 | 15 2 | 10 34 | 6', nouveau: 34, mots: ['cercle', 'intersection'],
     indice: 'Où se trouvent tous les points situés à 5 km du phare ?',
     decor: [['textureWater', 1.3, 1.1, 1.9], ['compass', 14.7, 10.7, 1.9], ['treePines', 3, 9.8, 2]],
@@ -109,6 +110,7 @@ window.ACTIVITES = {
 
   { titre: 'Le puits à égalité',
     texte: 'On creuse un puits sur la route <b>(d)</b>. Il doit être aussi loin du village <b>A</b> que du village <b>B</b>. Place-le exactement.',
+    plan: ['Trace la médiatrice de [AB] : tous ses points sont aussi loin de A que de B.', 'Place le point où cette médiatrice coupe la route (d).'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 8 | 6', nouveau: 8, mots: ['mediatrice', 'intersection'],
     decor: [...MER, ['treePines', 13.4, 7, 2], ['rocks', 2.6, 9.8, 2]],
     pions: { A: ['church', 1.9], B: ['house', 1.9] },
@@ -130,6 +132,7 @@ window.ACTIVITES = {
 
   { titre: 'Le centre perdu',
     texte: 'Ces deux voiles sont symétriques par rapport à un point, mais ce point a été effacé. Retrouve-le et place-le exactement.',
+    plan: ['Repère le point A et son symétrique A\'.', 'Place le milieu de ces deux points : c\'est le centre.'],
     outils: '0 | 1 5 19 | 15 2 | 6', mots: ['symcentre', 'milieu'],
     indice: 'Le point A et son symétrique A\' sont de part et d\'autre du centre. À quelle distance chacun ?',
     decor: [...MER, ['treePines', 2.6, 9.6, 2]],
@@ -152,6 +155,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : l\'axe effacé', defi: true,
     texte: 'Le camp est symétrique par rapport à une droite effacée. La tour <b>A</b> a pour symétrique la tour <b>A\'</b>. Retrouve l\'axe, puis construis le symétrique du hangar <b>BCD</b>.',
+    plan: ['Trace la médiatrice du segment [AA\'] : c\'est l\'axe effacé.', 'Avec l\'outil Symétrie axiale, choisis le hangar, puis cet axe.'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 8 | 30 29 | 6', mots: ['mediatrice', 'symaxe'],
     indice: 'Dans la première mission, que représentait l\'axe pour le segment qui relie un point à son symétrique ?',
     decor: [...MER, ['treePines', 13.2, 5, 2]],
@@ -181,6 +185,7 @@ window.ACTIVITES = {
 
   { titre: 'La voile sur mesure',
     texte: 'Le bord <b>[AB]</b> de la voile est prêt. Construis le triangle <b>ABC</b> avec <b>AC = 6 m</b> et <b>BC = 5 m</b>, puis termine avec l\'outil Polygone.',
+    plan: ['Trace le cercle de centre A et de rayon 6.', 'Trace le cercle de centre B et de rayon 5.', 'Place un point où les deux cercles se coupent : c\'est le point C.', 'Relie A, B et C avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 16 | 10 34 | 6', nouveau: [34, 16], mots: ['cercle', 'poly'], unite: 'm',
     decor: [['textureWater', 1.4, 1.2, 1.9], ['ship', 13.8, 9.8, 2.2], ['textureWater', 2, 10.4, 1.9]],
     depart: ['A=(4.6,3.6)', 'B=(11,4)', 's_1=Segment(A,B)'],
@@ -212,6 +217,7 @@ window.ACTIVITES = {
 
   { titre: 'Par les diagonales',
     texte: 'Cette fois, on connaît <b>A</b>, <b>B</b> et le centre <b>E</b>, où se coupent les diagonales. Construis le parallélogramme <b>ABCD</b>.',
+    plan: ['Construis le symétrique de A par rapport à E : c\'est le sommet C. GeoGebra l\'appelle A\'.', 'Construis le symétrique de B par rapport à E : c\'est le sommet D. GeoGebra l\'appelle B\'.', 'Avec l\'outil Polygone, relie A, B, A\', B\', puis reviens sur A.'],
     outils: '0 | 1 5 19 | 15 2 16 | 10 | 30 29 | 6', mots: ['parallelo', 'diagonale', 'symcentre'],
     indice: 'Le centre E est le milieu de [AC] et le milieu de [BD].',
     decor: [['textureWater', 1.4, 1.2, 1.9], ['textureWater', 14.6, 10.8, 1.9], ['dock', 13.8, 2.4, 1.9]],
@@ -223,13 +229,14 @@ window.ACTIVITES = {
 
   { titre: 'Défi : le losange de la proue', defi: true,
     texte: 'Construis un <b>losange</b> dont <b>[AC]</b> est une diagonale. Il doit rester un losange quand on déplace A ou C.',
+    plan: ['Trace la médiatrice de [AC] et place le milieu de [AC].', 'Place un point sur la médiatrice, loin du milieu : c\'est un sommet.', 'Construis le symétrique de ce sommet par rapport au milieu : c\'est le dernier sommet.', 'Avec l\'outil Polygone, relie A, un nouveau sommet, C, puis l\'autre sommet, et reviens sur A.'],
     outils: '0 | 1 5 19 | 15 2 16 | 4 3 8 | 10 34 | 30 29 | 6', mots: ['losange', 'diagonale', 'mediatrice'],
     indice: 'Les deux autres sommets sont à égale distance de A et de C. Sur quelle droite sont-ils ?',
     decor: [['textureWater', 1.4, 1.2, 1.9], ['textureWater', 14.6, 10.8, 1.9], ['ship', 13.8, 2.8, 2]],
     depart: ['A=(4.4,4.4)', 'C=(10.6,7.2)'],
     secousses: [{ C: [10.2, 6] }, { A: [5, 5.6], C: [10.4, 5] }],
     test: G => { const A = G.p('A'), C = G.p('C'); return G.polys().some(p => p.length === 4 && [0, 1].some(k => d(p[k], A) < 0.02 && d(p[k + 2], C) < 0.02 || d(p[k], C) < 0.02 && d(p[k + 2], A) < 0.02) && (L => Math.max(...L) - Math.min(...L) < 0.02)(p.map((P, k) => d(P, p[(k + 1) % 4]))) && d(mil(A, C), p.find(P => d(P, A) > 0.02 && d(P, C) > 0.02)) > 0.3); },
-    pourquoi: G => G.polys().length ? 'Les quatre côtés n\'ont pas la même longueur, ou [AC] n\'est pas une diagonale.' : 'Je ne vois pas encore de polygone à quatre sommets.',
+    pourquoi: G => G.polys().length ? 'Les quatre côtés n\'ont pas la même longueur, ou [AC] n\'est pas une diagonale.' : (G.nouvelles().length ? 'Un sommet peut être sur cette droite. Le dernier doit être à la même distance de l\'autre côté de [AC]. Relie ensuite les quatre sommets.' : 'Les deux sommets qui manquent sont à égale distance de A et de C. Cherche d\'abord la droite où ils se trouvent.'),
     rate: 'Ton losange se déforme quand je déplace A ou C. Un sommet au moins a été posé à l\'œil.',
     bravo: 'Un losange construit dans les règles : le navire peut prendre la mer.' }
   ] }

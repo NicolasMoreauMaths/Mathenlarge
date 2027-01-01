@@ -100,6 +100,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : le dernier coffre', defi: true,
     texte: 'Le dernier coffre est sur la droite <b>(EF)</b>. Il est aussi aligné avec le milieu de <b>[AB]</b> et le milieu de <b>[CD]</b>. Trouve-le.',
+    plan: ['Place le milieu de [AB], puis le milieu de [CD].', 'Trace la droite qui passe par ces deux milieux.', 'Trace la droite (EF).', 'Place le point où ces deux droites se coupent.'],
     outils: '0 | 1 5 19 | 15 2 | 6', mots: ['milieu', 'droite', 'intersection'],
     indice: 'Commence par placer les deux milieux. Quelle ligne passe par ces deux points ?',
     decor: [['textureWater', 1.3, 1.1, 1.9], ['compass', 14.7, 10.7, 1.9], ['treePinesSmall', 11.6, 9.5, 2]],
@@ -196,6 +197,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : trois camps à égalité', defi: true,
     texte: 'Les camps <b>A</b> et <b>B</b> sont installés. Le troisième doit être aussi loin de A que de B, et cette distance doit être égale à AB. Construis ce <b>triangle équilatéral</b>.',
+    plan: ['Trace le cercle de centre A qui passe par B.', 'Trace le cercle de centre B qui passe par A.', 'Place un point où les deux cercles se coupent : c\'est le troisième camp.', 'Relie les trois camps avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 16 | 10 | 6', nouveau: 16, mots: ['equi', 'poly'],
     indice: 'Le troisième camp est à la distance AB du point A. Sur quel cercle se trouve-t-il ? Fais pareil pour B.',
     decor: [...MER, ['treePines', 2.6, 9, 2], ['rocks', 13.4, 7.8, 1.8]],
@@ -262,25 +264,26 @@ window.ACTIVITES = {
 
   { titre: 'Un vrai rectangle',
     texte: 'Le mur <b>[AB]</b> est déjà là. Construis un fort <b>rectangulaire</b> dont [AB] est un côté. Il doit rester un rectangle quand on déplace A ou B. Termine avec l\'outil Polygone.',
-    etapes: [['Par A, trace la perpendiculaire au mur [AB].', G => G.droiteVers('A', G.v('A', 'B'), true)], ['Par B, trace une autre perpendiculaire au mur [AB].', G => G.droiteVers('B', G.v('A', 'B'), true)], ['Place un point D sur la droite qui passe par A : c\'est le troisième coin.', G => surPerp(G, 'A').length > 0], ['Par D, trace la parallèle au mur [AB].', G => surPerp(G, 'A').some(P => G.nouvelles().some(c => G.passe(c, P) && Math.abs(c[0] * G.v('A', 'B')[0] + c[1] * G.v('A', 'B')[1]) < 0.02))], ['Place le quatrième coin, là où deux droites se coupent.', G => surPerp(G, 'A').some(P => G.point(glisse(P, G.p('A'), G.p('B'))))], ['Relie les quatre coins avec l\'outil Polygone.', G => G.quadri('A', 'B', false)]],
+    etapes: [['Par A, trace la perpendiculaire au mur [AB].', G => G.droiteVers('A', G.v('A', 'B'), true)], ['Par B, trace une autre perpendiculaire au mur [AB].', G => G.droiteVers('B', G.v('A', 'B'), true)], ['Place un point sur la droite qui passe par A : c\'est le troisième coin.', G => surPerp(G, 'A').length > 0], ['Par ce troisième coin, trace la parallèle au mur [AB].', G => surPerp(G, 'A').some(P => G.nouvelles().some(c => G.passe(c, P) && Math.abs(c[0] * G.v('A', 'B')[0] + c[1] * G.v('A', 'B')[1]) < 0.02))], ['Place le quatrième coin, là où deux droites se coupent.', G => surPerp(G, 'A').some(P => G.point(glisse(P, G.p('A'), G.p('B'))))], ['Relie les quatre coins avec l\'outil Polygone.', G => G.quadri('A', 'B', false)]],
     outils: '0 | 1 5 | 15 2 | 4 3 | 16 | 6', nouveau: 16, mots: ['rect', 'perp', 'para', 'poly'],
     decor: [...MER, ['treePines', 2, 9.4, 2], ['rocks', 13.8, 8, 1.8]],
     depart: ['A=(4.6,3.4)', 'B=(11,4.2)', 's_1=Segment(A,B)'],
     secousses: [{ B: [10.8, 3.2] }, { A: [5, 4.2], B: [10.6, 3.8] }],
     test: G => G.quadri('A', 'B', false),
-    pourquoi: G => G.polys().length ? (G.polys().some(p => p.length === 4) ? 'Ton polygone n\'est pas un rectangle construit sur [AB].' : 'Ton polygone n\'a pas quatre sommets. Pour le fermer, reclique sur le premier point.') : 'Je ne vois pas encore de polygone. Relie les quatre sommets avec l\'outil Polygone.',
+    pourquoi: G => G.polys().length ? (G.polys().some(p => p.length === 4) ? 'Ton polygone n\'est pas un rectangle construit sur [AB].' : 'Ton polygone n\'a pas quatre sommets. Pour le fermer, reclique sur le premier point.') : (!G.droiteVers('A', G.v('A', 'B'), true) ? 'Commence par l\'étape 1 : le côté qui part de A doit former un angle droit avec le mur.' : !G.droiteVers('B', G.v('A', 'B'), true) ? 'L\'angle droit en A est là. Il en faut un aussi en B.' : !surPerp(G, 'A').length ? 'Les deux angles droits sont là. Place maintenant le troisième coin, sur la droite qui passe par A.' : 'C\'est bien parti. Regarde la liste des étapes : elle montre celle qui reste à faire.'),
     rate: 'Ton fort se déforme quand je déplace A ou B. Un coin au moins a été posé à l\'œil, comme celui du pirate.',
     bravo: 'Ce fort-là tient debout. Les angles droits sont construits, pas dessinés.' },
 
   { titre: 'Défi : le fort carré', defi: true,
     texte: 'Le capitaine veut maintenant un fort <b>carré</b> dont <b>[AB]</b> est un côté. Il doit rester carré quand on déplace A ou B.',
+    plan: ['Par A, trace la perpendiculaire au mur [AB]. Fais pareil par B.', 'Trace le cercle de centre A qui passe par B.', 'Place le point où ce cercle coupe la perpendiculaire qui passe par A : c\'est le troisième coin.', 'Par ce coin, trace la parallèle au mur [AB].', 'Place le quatrième coin, où cette parallèle coupe la perpendiculaire qui passe par B.', 'Relie les quatre coins avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 | 4 3 | 10 | 16 | 6', mots: ['carre', 'cercle', 'poly'],
     indice: 'Commence comme pour le rectangle. Pour que le côté suivant ait la même longueur que [AB], quel outil garde une distance ?',
     decor: [...MER, ['treePines', 2, 9.4, 2], ['castle', 14, 5.6, 2]],
     depart: ['A=(6,3.2)', 'B=(10.4,3.6)', 's_1=Segment(A,B)'],
     secousses: [{ B: [9.8, 3] }, { A: [6.4, 3.8], B: [10.2, 3.4] }],
     test: G => G.quadri('A', 'B', true),
-    pourquoi: G => G.quadri('A', 'B', false) ? 'C\'est un rectangle, mais ses quatre côtés n\'ont pas la même longueur.' : G.polys().length ? 'Ton polygone n\'est pas un carré construit sur [AB].' : 'Je ne vois pas encore de polygone.',
+    pourquoi: G => G.quadri('A', 'B', false) ? 'C\'est un rectangle, mais ses quatre côtés n\'ont pas la même longueur.' : G.polys().length ? 'Ton polygone n\'est pas un carré construit sur [AB].' : (!G.droiteVers('A', G.v('A', 'B'), true) && !G.droiteVers('B', G.v('A', 'B'), true) ? 'Un carré a des angles droits. Commence par en construire un au bout du mur.' : !G.cercles().length ? 'Le côté suivant part dans la bonne direction. Comment lui donner exactement la même longueur que [AB] ?' : 'Tu as de quoi trouver les coins qui manquent. Quand les quatre sont placés, relie-les avec l\'outil Polygone.'),
     rate: 'Ton fort ressemblait à un carré, mais il se déforme quand je déplace A ou B. Il manque une longueur reportée exactement.',
     bravo: 'Un carré construit dans les règles. Le capitaine n\'a plus rien à t\'apprendre.' }
   ] }

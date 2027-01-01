@@ -54,6 +54,7 @@ window.ACTIVITES = {
 
   { titre: 'Plan de vol',
     texte: 'Le drone part de <b>A</b> et vole <b>parallèlement</b> à l\'avenue <b>(d)</b>. Il tourne à angle droit et rejoint <b>B</b>. Place le point exact où il tourne.',
+    plan: ['Par A, trace la parallèle à (d).', 'Par B, trace la perpendiculaire à (d).', 'Place le point où ces deux droites se coupent.'],
     outils: '0 | 1 5 | 15 2 | 4 3 | 6', nouveau: [4, 3], mots: ['para', 'perp'],
     indice: 'Son vol suit deux droites : l\'une passe par A, l\'autre par B. Comment sont-elles placées par rapport à (d) ?',
     decor: [], pions: { A: ['drone', 1.5], B: ['package', 1.2] },
@@ -65,6 +66,7 @@ window.ACTIVITES = {
 
   { titre: 'Localiser un téléphone',
     texte: 'Un téléphone est à <b>5 km</b> de l\'antenne <b>A</b> et à <b>4 km</b> de l\'antenne <b>B</b>. L\'antenne <b>C</b> le capte aussi : il est du côté de C. Place un seul point, là où est le téléphone.',
+    plan: ['Trace le cercle de centre A et de rayon 5.', 'Trace le cercle de centre B et de rayon 4.', 'Avec l\'outil Intersection, clique sur le croisement des deux cercles qui est du côté de C.'],
     outils: '0 | 1 | 15 2 | 10 34 | 5 | 6', nouveau: 34, mots: ['cercle', 'intersection'],
     decor: [], pions: { A: ['cell-tower', 1.2], B: ['cell-tower', 1.2], C: ['cell-tower', 1.2] },
     depart: ['A=(5,5.6)', 'B=(11,6)', 'C=(9.4,10.6)'],
@@ -75,6 +77,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : trois hôpitaux, une base', defi: true,
     texte: 'La base des secours doit être à la <b>même distance</b> des trois hôpitaux <b>A</b>, <b>B</b> et <b>C</b>. Place-la exactement.',
+    plan: ['Trace la médiatrice de [AB].', 'Trace la médiatrice de [AC].', 'Place le point où ces deux médiatrices se coupent.'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 8 | 10 | 6', nouveau: 8, mots: ['mediatrice', 'intersection'],
     indice: 'Commence avec deux hôpitaux seulement : où sont tous les points à égale distance de A et de B ?',
     decor: [], pions: { A: ['hospital', 1.3], B: ['hospital', 1.3], C: ['hospital', 1.3] },
@@ -101,6 +104,7 @@ window.ACTIVITES = {
 
   { titre: 'Le pivot',
     texte: 'Ces deux formations sont symétriques par rapport à un point, mais ce point n\'est plus sur le plan. Retrouve-le.',
+    plan: ['Choisis un point et son symétrique, par exemple A et A\'.', 'Place le milieu de ces deux points : c\'est le pivot.'],
     outils: '0 | 1 5 19 | 15 2 | 6', mots: ['symcentre'],
     decor: [], depart: ['A=(3,8.6)', 'B=(6.4,9.8)', 'C=(5.8,6.4)', 'D=(3.8,6)', 'O=(8.3,5.8)', 'f_1=Polygon(A,B,C,D)', 'f_2=Reflect(f_1,O)'], caches: ['O'],
     secousses: [{ A: [3.4, 7.4] }, { O: [8.7, 5.4], B: [5.6, 10.4], C: [6.4, 6.8] }],
@@ -131,6 +135,7 @@ window.ACTIVITES = {
 
   { titre: 'Deux miroirs',
     texte: 'Les droites <b>(d)</b> et <b>(e)</b> sont parallèles. Construis le symétrique de la formation par rapport à <b>(d)</b>, puis le symétrique de cette image par rapport à <b>(e)</b>.',
+    plan: ['Avec l\'outil Symétrie axiale, choisis la formation de départ, puis la droite (d).', 'Avec le même outil, choisis l\'image obtenue, puis la droite (e).'],
     outils: '0 | 1 | 30 29 31 | 6', mots: ['symaxe', 'translation'],
     decor: [], depart: ['U=(5.2,0.6)', 'V=(5.8,11.6)', 'd_1=Line(U,V)', 'W=(9.4,0.6)', 'e_1=Line(W,d_1)', 'A=(1.6,4)', 'B=(4.4,4.8)', 'C=(2.4,8.4)', 'f_1=Polygon(A,B,C)'], caches: ['U', 'V', 'W'], noms: { d_1: '(d)', e_1: '(e)' },
     secousses: [{ A: [2.2, 3] }, { C: [3.4, 9], B: [4.6, 5.6] }],
@@ -141,6 +146,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : recharger en route', defi: true,
     texte: 'Le drone part de <b>A</b>, touche la ligne de recharge <b>(d)</b>, puis va en <b>B</b>. Place sur <b>(d)</b> le point qui rend ce trajet le plus court possible.',
+    plan: ['Construis le symétrique de B par rapport à (d).', 'Trace la droite qui passe par A et par ce symétrique.', 'Place le point où elle coupe (d).'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 8 | 30 29 | 6', mots: ['symaxe', 'intersection'],
     indice: 'Si B était de l\'autre côté de (d), le plus court serait la ligne droite. Comment envoyer B de l\'autre côté sans changer les distances à (d) ?',
     decor: [], pions: { A: ['drone', 1.5], B: ['package', 1.2] },
@@ -168,6 +174,7 @@ window.ACTIVITES = {
 
   { titre: 'L\'équerre du géomètre',
     texte: 'Construis un triangle <b>ABC</b> rectangle en <b>A</b>, avec <b>AC = 5 km</b>. Termine avec l\'outil Polygone.',
+    plan: ['Par A, trace la perpendiculaire à (AB).', 'Trace le cercle de centre A et de rayon 5.', 'Place un point où le cercle et la perpendiculaire se coupent : c\'est le point C.', 'Relie A, B et C avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 16 | 4 3 | 10 34 | 6', nouveau: 16, mots: ['perp', 'cercle', 'poly'],
     decor: [], depart: ['A=(5,3.4)', 'B=(11.4,4.4)', 's_1=Segment(A,B)'],
     secousses: [{ B: [11, 2.8] }, { A: [5.6, 4.6], B: [11.6, 5.4] }],
@@ -186,6 +193,7 @@ window.ACTIVITES = {
 
   { titre: 'L\'hypoténuse imposée',
     texte: 'Un câble de <b>8 km</b> part de <b>B</b> et arrive en <b>C</b>. Construis le triangle <b>ABC</b> rectangle en <b>A</b> avec <b>BC = 8 km</b>.',
+    plan: ['Par A, trace la perpendiculaire à (AB).', 'Trace le cercle de centre B et de rayon 8.', 'Place un point où le cercle et la perpendiculaire se coupent : c\'est le point C.', 'Relie A, B et C avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 16 | 4 3 | 10 34 | 6', mots: ['hypo', 'cercle'],
     indice: 'Le point C est sur deux lignes : une droite pour l\'angle droit, et une ligne pour la distance de 8 km.',
     decor: [], depart: ['A=(4.6,3.6)', 'B=(10.6,4.4)', 's_1=Segment(A,B)'],
@@ -196,12 +204,13 @@ window.ACTIVITES = {
 
   { titre: 'Défi : la place doublée', defi: true,
     texte: 'La ville veut une place carrée dont l\'aire est exactement le <b>double</b> de celle de la place <b>ABCD</b>. Construis-la, avec <b>A</b> pour sommet.',
+    plan: ['Trace la diagonale qui relie A au sommet opposé, C. Ce sera un côté de la nouvelle place.', 'Par A, puis par C, trace la perpendiculaire à cette diagonale.', 'Trace le cercle de centre A qui passe par C, puis le cercle de centre C qui passe par A.', 'Place les deux nouveaux sommets, du même côté de la diagonale, où chaque cercle coupe la perpendiculaire qui passe par son centre.', 'Relie les quatre sommets avec l\'outil Polygone.'],
     outils: '0 | 1 5 19 | 15 2 16 | 4 3 | 10 | 6', mots: ['aire', 'diagonale', 'carre'],
     indice: 'Doubler le côté donne une place quatre fois plus grande. Dans ABCD, quel segment est plus long qu\'un côté, mais plus court que deux ?',
     decor: [], depart: ['A=(6,3)', 'B=(9.2,3.6)', 'f_1=Polygon(A,B,4)'],
     secousses: [{ B: [9, 2.6] }, { A: [6.6, 3.4], B: [9.4, 4.2] }],
     test: G => { const A = G.p('A'), c = 2 * d(A, G.p('B')) ** 2; return G.carres().some(p => p.some(P => d(P, A) < 0.02) && Math.abs(d(p[0], p[1]) ** 2 - c) < 0.05); },
-    pourquoi: G => { const A = G.p('A'), a = d(A, G.p('B')) ** 2, k = G.carres().filter(p => p.some(P => d(P, A) < 0.02)).map(p => d(p[0], p[1]) ** 2 / a); return k.length ? `L'aire de ta place est ${fr(k[0], 2)} fois celle de ABCD. Il faut exactement 2 fois.` : G.polys().length ? 'Ton polygone n\'est pas un carré de sommet A.' : 'Je ne vois pas encore de nouvelle place carrée.'; },
+    pourquoi: G => { const A = G.p('A'), a = d(A, G.p('B')) ** 2, k = G.carres().filter(p => p.some(P => d(P, A) < 0.02)).map(p => d(p[0], p[1]) ** 2 / a); return k.length ? `L'aire de ta place est ${fr(k[0], 2)} fois celle de ABCD. Il faut exactement 2 fois.` : G.polys().length ? 'Ton polygone n\'est pas un carré de sommet A.' : (G.nouvelles().length || G.segments().length || G.cercles().length ? 'Continue : il faut quatre côtés égaux et des angles droits. Relie les quatre sommets à la fin.' : 'Cherche d\'abord quel segment de la place ABCD peut servir de côté à la grande place.'); },
     rate: 'Ta place ne reste pas un carré d\'aire double quand je déplace A ou B. Un sommet a été posé à l\'œil.',
     bravo: 'Le côté de la grande place est la diagonale de la petite. Socrate posait déjà ce problème il y a 2 400 ans.' }
   ] }

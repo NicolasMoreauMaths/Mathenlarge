@@ -45,6 +45,7 @@ window.ACTIVITES = {
 
   { titre: 'La piste d\'atterrissage',
     texte: 'La navette se pose à mi-chemin entre les balises <b>A</b> et <b>B</b>. La piste passe par ce point et elle est <b>perpendiculaire</b> à (AB). Construis la piste.',
+    plan: ['Place le milieu de [AB].', 'Par ce milieu, trace la perpendiculaire à [AB].'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 | 6', nouveau: [19, 4], mots: ['milieu', 'perp'],
     decor: [], pions: { A: ['broadcast', 1.2], B: ['broadcast', 1.2] },
     depart: ['A=(4,4)', 'B=(11.4,7)', 's_1=Segment(A,B)'],
@@ -55,6 +56,7 @@ window.ACTIVITES = {
 
   { titre: 'Le hangar',
     texte: 'Le sol du hangar est le parallélogramme <b>ABCD</b>. Trois coins sont posés. Construis-le, puis termine avec l\'outil Polygone.',
+    plan: ['Par D, trace la parallèle à [AB].', 'Par B, trace la parallèle à [AD].', 'Place C, où ces deux droites se coupent.', 'Relie A, B, C et D dans cet ordre avec l\'outil Polygone.'],
     outils: '0 | 1 5 19 | 15 2 16 | 4 3 | 6', nouveau: [3, 16], mots: ['parallelo', 'para', 'poly'],
     decor: [['warehouse', 13.6, 9.6, 1.6]], depart: ['A=(3.6,3.4)', 'B=(9.6,4.6)', 'D=(5.4,8.4)', 's_1=Segment(A,B)', 's_2=Segment(A,D)'],
     secousses: [{ B: [9, 3.2] }, { D: [4.2, 8.8], A: [4.4, 3.8] }],
@@ -64,6 +66,7 @@ window.ACTIVITES = {
 
   { titre: 'Le gisement de glace',
     texte: 'De la glace a été détectée à <b>5 km</b> de la foreuse <b>L</b> et à <b>4 km</b> de la foreuse <b>M</b>. Place <b>tous</b> les endroits possibles.',
+    plan: ['Trace le cercle de centre L et de rayon 5.', 'Trace le cercle de centre M et de rayon 4.', 'Place les deux points où les cercles se coupent.'],
     outils: '0 | 1 5 | 15 2 | 10 34 | 6', nouveau: 34, mots: ['cercle', 'intersection'],
     decor: [], pions: { L: ['drop', 1.2], M: ['drop', 1.2] },
     depart: ['L=(5.4,6.4)', 'M=(11.2,5.4)'],
@@ -74,6 +77,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : le dôme hexagonal', defi: true,
     texte: 'Le dôme de la base est un <b>hexagone régulier</b> de centre <b>O</b>. Un seul sommet est posé : <b>A</b>. Construis les autres et trace l\'hexagone.',
+    plan: ['Trace le cercle de centre O qui passe par A.', 'Trace le cercle de centre A qui passe par O, puis place les deux points où il coupe le premier cercle : ce sont deux sommets.', 'Prends un nouveau sommet comme centre et trace le cercle qui passe par O. Continue ainsi jusqu\'à avoir les six sommets.', 'Relie les six sommets dans l\'ordre avec l\'outil Polygone.'],
     outils: '0 | 1 5 19 | 15 2 16 | 4 3 8 | 10 | 6', nouveau: 10, mots: ['hexa', 'cercle'],
     indice: 'Dans un hexagone régulier, chaque côté a la même longueur que le rayon du cercle. Quel outil reporte une longueur ?',
     decor: [], depart: ['O=(8,6)', 'A=(11.6,7)'],
@@ -99,6 +103,7 @@ window.ACTIVITES = {
 
   { titre: 'Les trois pales',
     texte: 'L\'hélice du robot a trois pales identiques, régulièrement réparties autour de <b>O</b>. Une seule est dessinée. Construis les deux autres.',
+    plan: ['Divise un tour complet par trois : tu as l\'angle entre deux pales.', 'Avec l\'outil Rotation, choisis la pale, puis le centre O. Écris cet angle et valide.', 'Recommence avec la même pale et l\'autre sens.'],
     outils: '0 | 1 | 32 | 6', mots: ['rotation'],
     indice: 'Un tour complet fait 360°. Partage-le entre les trois pales.',
     decor: [], depart: ['O=(8,5.6)', 'A=(7.4,6.4)', 'B=(7,10)', 'C=(8.4,11)', 'D=(8.8,6.2)', 'f_1=Polygon(A,B,C,D)'],
@@ -129,6 +134,7 @@ window.ACTIVITES = {
 
   { titre: 'D\'où vient l\'ombre ?',
     texte: 'Une lampe a projeté l\'ombre <b>rouge</b> du panneau <b>vert</b>. C\'est une homothétie, et la lampe est son centre. Retrouve la place exacte de la lampe.',
+    plan: ['Trace la droite qui passe par A et A\'.', 'Trace la droite qui passe par B et B\'.', 'Place le point où ces deux droites se coupent.'],
     outils: '0 | 1 5 19 | 15 2 | 6', mots: ['homothetie', 'intersection'],
     indice: 'Le centre, un point et son image sont toujours alignés.',
     decor: [], depart: ['O=(2,4.6)', 'A=(5,4.2)', 'B=(6.6,5.4)', 'C=(5.2,7)', 'f_1=Polygon(A,B,C)', 'f_2=Dilate(f_1,2.2,O)'], caches: ['O'],
@@ -140,6 +146,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : l\'axe du bras', defi: true,
     texte: 'Le bras du robot est passé de la position <b>verte</b> à la position <b>rouge</b> en tournant autour d\'un axe. Retrouve le centre de cette rotation.',
+    plan: ['Trace la médiatrice de [AA\'].', 'Trace la médiatrice de [BB\'].', 'Place le point où ces deux médiatrices se coupent.'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 8 | 10 | 6', nouveau: 8, mots: ['rotation', 'mediatrice'],
     indice: 'Un point et son image sont à la même distance du centre. Où sont tous les points à égale distance de A et de A\' ?',
     decor: [], depart: ['O=(8.6,3.4)', 'A=(12,4)', 'B=(14.2,6.6)', 'C=(11.6,6.8)', 'f_1=Polygon(A,B,C)', 'f_2=Rotate(f_1,100°,O)'], caches: ['O'],
@@ -168,6 +175,7 @@ window.ACTIVITES = {
 
   { titre: 'La passerelle',
     texte: 'Une passerelle part de <b>M</b>, sur le mât [AB]. Elle doit être <b>parallèle</b> à (BC) et s\'arrêter sur [AC]. Place son arrivée <b>exacte</b>, puis trace-la avec l\'outil Segment.',
+    plan: ['Par M, trace la parallèle à (BC).', 'Place le point où elle coupe [AC].', 'Relie M à ce point avec l\'outil Segment.'],
     outils: '0 | 1 5 | 15 2 | 4 3 | 6', mots: ['para', 'intersection'],
     decor: [], depart: ['A=(3,3)', 'B=(13.4,4.4)', 'C=(6,10.6)', 'f_1=Polygon(A,B,C)', 's=Segment(A,B)', 'M=Point(s)', 'SetCoords(M,7.4,3.6)'], caches: ['s'],
     couleurs: { f_1: ROUGE },
@@ -179,6 +187,7 @@ window.ACTIVITES = {
 
   { titre: 'Régler la rampe',
     texte: 'La rampe de lancement suit la droite de la fonction <b>f(x) = ax + b</b>. Règle les curseurs <b>a</b> et <b>b</b> pour qu\'elle passe par les balises <b>P</b> et <b>Q</b>.',
+    plan: ['Regarde de combien la rampe doit monter entre P et Q, et de combien elle avance.', 'Divise la montée par l\'avancée : tu obtiens a.', 'Règle a, puis change b jusqu\'à ce que la rampe passe par P.'],
     outils: '0', mots: ['affine', 'curseur'], origine: [2, 2],
     decor: [], depart: ['P=(2,4)', 'Q=(8,7)', 'a=Slider(-2,2,0.5,1,140)', 'SetCoords(a,20,30)', 'SetValue(a,-1)', 'b=Slider(0,8,1,1,140)', 'SetCoords(b,20,70)', 'SetValue(b,7)', 'f(x)=a*x+b'], fixes: ['P', 'Q'],
     test: G => Math.abs(G.valeur('a') - 0.5) < 0.01 && Math.abs(G.valeur('b') - 3) < 0.01,
@@ -188,6 +197,7 @@ window.ACTIVITES = {
 
   { titre: 'Le saut du robot',
     texte: 'La courbe donne la hauteur <b>f(x)</b> du robot, en mètres, selon la distance <b>x</b>. Place sur la courbe <b>tous</b> les points où il est à <b>6 m</b> de hauteur. Tu pourras partir du point <b>H</b>.',
+    plan: ['Par H, trace la perpendiculaire à l\'axe vertical : tous ses points sont à 6 m de hauteur.', 'Place les deux points où cette droite coupe la courbe.'],
     outils: '0 | 1 5 | 15 2 | 4 3 | 6', mots: ['antecedent', 'intersection'], origine: [2, 2],
     indice: 'Tous les points situés à 6 m de hauteur sont sur une même droite. Comment est-elle placée par rapport à l\'axe horizontal ?',
     decor: [], depart: ['f(x)=Function(-0.25*x^2+3*x,0,12)', 'H=(0,6)'], fixes: ['H'],
@@ -198,6 +208,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : couper en trois', defi: true,
     texte: 'Le câble <b>[AB]</b> doit être coupé en <b>trois parts égales</b>. GeoGebra a un outil Milieu, mais pas d\'outil « tiers ». Place les deux points de coupe exactement.',
+    plan: ['Place un point en dehors de (AB), assez près de A : ce sera le point n° 1. Trace la droite qui passe par A et par ce point.', 'Trace le cercle de centre n° 1 qui passe par A. Il recoupe cette droite plus loin : place là le point n° 2.', 'Trace le cercle de centre n° 2 qui passe par le n° 1. Il recoupe la droite plus loin : place là le point n° 3.', 'Trace la droite qui passe par le n° 3 et par B.', 'Par le n° 1, puis par le n° 2, trace la parallèle à cette dernière droite.', 'Place les points où ces deux parallèles coupent [AB].'],
     outils: '0 | 1 5 19 | 15 2 | 4 3 | 10 34 | 6', mots: ['para', 'cercle'],
     indice: 'Trace une autre droite qui part de A et reportes-y trois fois la même longueur avec des cercles. Relie le dernier point à B, puis pense à Thalès.',
     decor: [], depart: ['A=(3,4)', 'B=(13,5.6)', 's_1=Segment(A,B)'],
