@@ -71,8 +71,10 @@
       this.x = this.c.getContext("2d");
       this.vives = [];
     }
+    /** finesse des toiles : 1,25 pixel par point au plus (les traits restent nets, le téléphone n'a pas à peindre 4 fois plus) ;
+     *  1 si l'appareil peine */
     taille() {
-      const p = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * p), h = Math.round(innerHeight * p);
+      const p = Math.min(devicePixelRatio || 1, this.finesse || 1.25), w = Math.round(innerWidth * p), h = Math.round(innerHeight * p);
       if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
       this.w = innerWidth; this.h = innerHeight; this.p = p;
     }
@@ -100,13 +102,24 @@
     detruire() { this.vives = []; this.c.remove(); }
   }
 
+  /** la tache d'aquarelle : trois voiles décalés, puis un bord plus foncé */
+  function peindreLavis(g, echelle) {
+    const demi = g.vers * 1.45 + 8, c = document.createElement("canvas"), x = c.getContext("2d"), n = Math.ceil(demi * 2 * echelle);
+    c.width = c.height = n; c.demi = demi;
+    x.scale(echelle, echelle);
+    x.fillStyle = x.strokeStyle = g.teinte;
+    for (let i = 0; i < 3; i++) { x.globalAlpha = 0.15; tracerContour(x, demi + i * 2.5, demi - i * 1.5, g.vers * (1 - i * 0.12), g.forme, g.tour + i * 0.7); x.fill(); }
+    x.globalAlpha = 0.4; x.lineWidth = 1.6; tracerContour(x, demi, demi, g.vers, g.forme, g.tour); x.stroke();
+    return c;
+  }
   const fondu = (g, debut = 0.55) => g.alpha * (g.age < debut ? 1 : 1 - (g.age - debut) / (1 - debut));
   const DESSINS = {
     lavis(x, g) {
-      const R = g.t + (g.vers - g.t) * sortie(Math.min(1, g.age * 1.6)), a = fondu(g, 0.45);
-      x.fillStyle = g.teinte;
-      for (let i = 0; i < 3; i++) { x.globalAlpha = a * 0.15; tracerContour(x, g.x + i * 2.5, g.y - i * 1.5, R * (1 - i * 0.12), g.forme, g.tour + i * 0.7); x.fill(); }
-      x.globalAlpha = a * 0.4; x.strokeStyle = g.teinte; x.lineWidth = 1.6; tracerContour(x, g.x, g.y, R, g.forme, g.tour); x.stroke();
+      // la tache est peinte une fois, à sa taille finale, sur une petite toile ; ensuite on ne fait que l'agrandir
+      if (!g.img) g.img = peindreLavis(g, x.getTransform().a);
+      const R = g.t + (g.vers - g.t) * sortie(Math.min(1, g.age * 1.6)), k = R / g.vers, d = g.img.demi * k;
+      x.globalAlpha = fondu(g, 0.45);
+      x.drawImage(g.img, g.x - d, g.y - d, d * 2, d * 2);
     },
     plume(x, g) {
       const k = Math.min(1, g.age / 0.28), L = g.L * sortie(k), d = g.d * (k < 1 ? 0 : sortie((g.age - 0.28) / 0.72)) * 0.5;
@@ -166,7 +179,7 @@
   class Effets {
     constructor({ derriere, devant }) {
       this.f = new Toile(derriere); this.d = new Toile(devant);
-      Object.assign(this, { niv: 0, cartes: [], feux: [], suite: [], du: 0, halo: 0, prochaine: 1, dernier: 0, fini: false, lentes: 0 });
+      Object.assign(this, { niv: 0, cartes: [], feux: [], suite: [], du: 0, halo: 0, prochaine: 1, dernier: 0, fini: false, lentes: 0, moyenne: 16 });
     }
     get style() { return NIV[this.niv]; }
     plusTard(attente, f) { this.suite.push([attente, f]); }
@@ -288,6 +301,8 @@
       f.dessiner(); d.dessiner();
       const actif = niv > 0 || this.suite.length > 0 || this.feux.length > 0 || f.vives.length + d.vives.length > 0;
       // un appareil qui n'arrive plus à suivre (une trentaine d'images de suite à moins de 20 par seconde) : le jeu reprend ses effets simples
+      // un appareil qui peine (moins de 40 images par seconde en moyenne) : les toiles passent à 1 pixel par point
+      if (actif && ms > 0 && ms < 1000) { this.moyenne = this.moyenne * 0.92 + ms * 0.08; if (this.moyenne > 25 && f.finesse !== 1) f.finesse = d.finesse = 1; }
       if (actif && ms > 0 && ms < 1000) { this.lentes = ms > 50 ? this.lentes + 1 : Math.max(0, this.lentes - 2); if (this.lentes > 30) { this.arreter(); return false; } }
       return actif;
     }
