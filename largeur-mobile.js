@@ -23,12 +23,13 @@
    - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie ;
    - interroge-moi.js : sur les leçons, le bouton « Interroge-moi » (mots et formules cachés) ;
    - tableau-fiche.js : sur les fiches d'exercices, la projection au tableau (pour le professeur) ;
+   - icones-police.js : de vrais dessins à la place des emojis (leçons, fiches, exerciseurs) ;
    - orientation.js : l'appli reste verticale sur téléphone, sauf si l'élève tient à jouer couché. */
 (function () {
   try {
     var moi = document.currentScript && document.currentScript.src;
     if (!moi) return;
-    ['confort.js', 'navigation-fiches.js', 'traduction.js', 'orientation.js'].concat(/_lecon\d+\.html$/.test(location.pathname) ? ['interroge-moi.js'] : /_exercice\d+\.html$/.test(location.pathname) ? ['tableau-fiche.js'] : []).forEach(function (nom) {
+    ['confort.js', 'navigation-fiches.js', 'traduction.js', 'orientation.js'].concat(/_lecon\d+\.html$/.test(location.pathname) ? ['interroge-moi.js'] : /_exercice\d+\.html$/.test(location.pathname) ? ['tableau-fiche.js'] : []).concat(/_(lecon|exercice|exerciseur)\d+\.html$/.test(location.pathname) ? ['icones-police.js'] : []).forEach(function (nom) {
       var s = document.createElement('script');
       s.src = moi.replace(/largeur-mobile\.js(\?.*)?$/, nom);
       (document.head || document.documentElement).appendChild(s);
