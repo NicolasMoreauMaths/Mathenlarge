@@ -2,13 +2,15 @@
 import type { SceneEvent, SceneView } from "../engine/sandbox/events.ts";
 import type { Playback } from "../engine/sandbox/playback.ts";
 import { toText } from "../engine/sandbox/values.ts";
-import type { Gag, PlayScene } from "../schemas/index.ts";
+import type { Gag, PlayScene, Reveal } from "../schemas/index.ts";
 import { place, propSprite, stageFigure, ui, zoneSprite } from "./art.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
 import { boom, focus, ghost, puff, scatter, shake, shock, spark, trail } from "./effects.ts";
 import { rub, rubbed } from "./noir.ts";
 import { clamp, h, icon, svg } from "./dom.ts";
 import { playGag, type Prank } from "./gags.ts";
+import { playReveal, type Running } from "./reveal.ts";
+import type { Show } from "../engine/reveal.ts";
 import type { Game } from "./game.ts";
 
 interface Puppet { id: string; sprite: string; el: HTMLElement; img: HTMLImageElement; arrow: HTMLElement; shadow: HTMLElement; x: number; y: number; face: 1 | -1; look: string; walked: number; still: number; bubble: { key: string; el: HTMLElement } | null; person: boolean; rush: boolean; mouth: { x: number; y: number }; height: number }
@@ -26,7 +28,7 @@ export class StageView {
   constructor(g: Game, scene: PlayScene, opening: SceneView) {
     this.#g = g; this.#scene = scene; this.#last = opening; const v = this.#view = scene.stage.view, decor = g.content.rules.backdrops.find((b) => b.id === scene.stage.backdrop)!; this.#size = decor.cast_scale ?? 1;
     this.#turns = scene.available_blocks.some((b) => b.startsWith("turn_") || b === "point_direction");
-    const H = v.y_max - v.y_min, W = v.x_max - v.x_min, floor = decor.floor ?? 63, drawn = scene.stage.zones.map((z) => { const el = h("img", { class: `zone z-${z.kind}`, alt: "" }); this.#zones.set(z.id, { el, state: "", at: "" }); return el; });
+    const H = v.y_max - v.y_min, W = v.x_max - v.x_min, floor = decor.floor ?? 63, drawn = scene.stage.zones.map((z) => { const el = h("img", { class: `zone z-${z.kind}`, alt: "", hidden: !!z.bare }); this.#zones.set(z.id, { el, state: "", at: "" }); return el; });
     const steps = scene.stage.actors.filter((a) => a.visible && this.#isPerson(a.sprite) && floor < 100 && ((v.y_max - a.y) / H) * 100 < floor - 4).map((a) => { const s = propSprite("estrade", "neutre"); return h("img", { class: "estrade", src: s.src, alt: "", style: { left: this.#u(a.x - v.x_min + s.x), top: this.#u(v.y_max - a.y + s.y), width: this.#u(s.w) } }); });
     for (const a of scene.stage.actors) { const img = h("img", { alt: g.nameOf(a.sprite === "hero" ? "hero" : a.sprite) }), arrow = h("i", { class: "cap" }, icon("arrow-fat-up")), shadow = h("i", { class: "ombre-sol" }), el = h("div", { class: "acteur" }, shadow, arrow, img); this.#puppets.push({ id: a.id, sprite: a.sprite, el, img, arrow, shadow, x: a.x, y: a.y, face: 1, look: "", walked: 0, still: 0, bubble: null, person: this.#isPerson(a.sprite), rush: false, mouth: { x: 0, y: 0 }, height: 0 }); }
     const grid = h("div", { class: "grille", "aria-hidden": "true" }); for (let x = Math.ceil(v.x_min / v.grid) * v.grid; x <= v.x_max; x += v.grid) grid.append(h("i", { class: `v ${x === 0 ? "axe" : ""}`, style: { left: `${((x - v.x_min) / W) * 100}%` } }, h("small", null, String(x).replace("-", "−")))); for (let y = Math.ceil(v.y_min / v.grid) * v.grid; y <= v.y_max; y += v.grid) grid.append(h("i", { class: `h ${y === 0 ? "axe" : ""}`, style: { top: `${((v.y_max - y) / H) * 100}%` } }, h("small", null, String(y).replace("-", "−"))));
@@ -96,6 +98,14 @@ export class StageView {
     if (this.#g.calm) return; this.#prank?.stop(); const p = this.#puppets.find((x) => x.id === actor) ?? this.#puppets.find((x) => x.sprite === "hero") ?? this.#puppets[0]!, c = this.#point(p.x, p.y); if (p.el.hidden) return;
     const mine = this.#prank = playGag(gag, { el: p.el, img: p.img, height: p.height * this.#scale, unit: this.#scale, face: p.face, air: this.#air, stage: this.el, x: c.x, y: c.y }); const skip = () => mine.stop(); this.el.classList.add("en-gag"); this.el.addEventListener("pointerdown", skip); await mine.done; this.el.removeEventListener("pointerdown", skip);
   }
+  #reveal: Running | null = null;
+  /** Le dénouement : ce que le résultat du script provoque. Il reste à l'image jusqu'au prochain `snap`. */
+  async reveal(r: Reveal, show: Show): Promise<void> {
+    this.#undo(); this.clear(); const who = r.type === "départ" ? r.who : r.type === "gag" ? r.by : r.count, on = r.type === "nuée" ? r.on : r.type === "montage" ? r.rider : undefined, people = this.#puppets.filter((p) => p.person && p.id !== who && p.id !== on).map((p) => p.id);
+    const mine = this.#reveal = playReveal({ calm: this.#g.calm, speed: this.#g.profile.settings.speed, world: this.#world, air: this.#air, stage: this.el, view: this.#view, unit: () => this.#scale, point: (x, y) => this.#point(x, y), player: (id) => this.#puppets.find((p) => p.id === id)!, cue: (c) => this.#g.cue(c), dress: (id, costume) => stageFigure(this.#g.who(this.#puppets.find((p) => p.id === id)!.sprite), costume, "debout").src },
+      { show, cast: { who, ...(on ? { on } : {}), ...(r.type === "départ" ? { train: r.train } : {}), others: people }, ...(r.type === "départ" ? { door: this.#scene.stage.zones.find((z) => z.id === r.door)!.x } : r.unit ? { unit: r.unit } : {}) }); await mine.done;
+  }
+  #undo(): void { if (!this.#reveal) return; this.#reveal.stop(); this.#reveal = null; for (const p of this.#puppets) p.look = ""; }
   /** Ce qu'on voit en ce moment, pour une photo. Les places sont dans le repère de la scène. */
   snapshot(): { id: string; sprite: string; costume: string; x: number; y: number; face: 1 | -1; moving: boolean; said: { text: string; kind: "speech" | "thought" } | null }[] {
     return this.#puppets.filter((p) => this.#last.actors[p.id]!.visible).map((p) => { const [kind, ...text] = p.bubble?.key.split(":") ?? []; return { id: p.id, sprite: p.sprite, costume: this.#last.actors[p.id]!.costume, x: p.x, y: p.y, face: p.face, moving: p.still < 0.12, said: kind ? { kind: kind as "speech" | "thought", text: text.join(":") } : null }; });
@@ -120,14 +130,14 @@ export class StageView {
   }
   /** Tout noir, sauf autour du héros. */
   set dark(on: boolean) { this.#night.hidden = !on; }
-  destroy(): void { this.#watch.disconnect(); }
+  destroy(): void { this.#undo(); this.#watch.disconnect(); }
   set grid(on: boolean) { this.el.classList.toggle("reperee", on && !this.#lanes.length); }
   /** La scène a ses pistes graduées : le repère à deux axes n'a rien à y faire. */
   get tracked(): boolean { return this.#lanes.length > 0; }
   #fit(): void { const v = this.#view, W = v.x_max - v.x_min, H = v.y_max - v.y_min, w = this.el.clientWidth, k = this.el.clientHeight; if (!w) return; this.#scale = Math.min(w / W, k / H); this.el.style.setProperty("--u", `${this.#scale}px`); this.#world.style.width = `${W * this.#scale}px`; this.#world.style.height = `${H * this.#scale}px`; this.#paint(0, true); }
 
   /** Place tout le monde d'un coup, sans mouvement. */
-  snap(v: SceneView): void { this.#held = null; if (this.#ink) { this.#ink.points = []; this.#ink.line.setAttribute("points", ""); } this.#prank?.stop(); this.el.classList.remove("en-gag"); this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
+  snap(v: SceneView): void { this.#held = null; if (this.#ink) { this.#ink.points = []; this.#ink.line.setAttribute("points", ""); } this.#prank?.stop(); this.#undo(); this.el.classList.remove("en-gag"); this.#last = v; this.#air.replaceChildren(); this.el.classList.remove("figee"); for (const p of this.#puppets) { const a = v.actors[p.id]!; p.x = a.x; p.y = a.y; p.walked = 0; p.still = 9; } this.#paint(0, true); }
   #held: Playback | null = null; #ink: { actor: string; line: SVGElement; points: string[] } | null = null;
   /** Une image fixe, bulles comprises : elle reste en place même si la page change de taille. */
   hold(p: Playback): void { this.snap(p.view); this.#held = p; this.#paint(0, true, p); }
@@ -147,7 +157,7 @@ export class StageView {
     // Une zone se dessine là où l'essai en cours la pose : la porte qui change de place chaque nuit se voit changer de place, avec son anneau sur la piste.
     for (const z0 of this.#scene.stage.zones) { const it = this.#zones.get(z0.id)!, state = v.zones[z0.id]!, z = { ...z0, ...(v.spots[z0.id] ?? {}) }, at = `${z.x},${z.y}`, turned = it.state !== state;
       if (it.at !== at) { const m = this.#aims.get(z.id); if (m) this.#place(m, z.x, z.y); for (const l of this.#lanes) if (m) this.#ride(l, `but:${z.id}`, "but", z.x, z.y, (l.t.axis === "x" ? z.h : z.w) / 2 + 34, false); }
-      if (turned || it.at !== at) { it.state = state; it.at = at; const s = zoneSprite(this.#scene.id, z.id, state, z.art); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump && turned) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
+      if (z.bare) { it.state = state; it.at = at; } else if (turned || it.at !== at) { it.state = state; it.at = at; const s = zoneSprite(this.#scene.id, z.id, state, z.art); it.el.src = s.src; Object.assign(it.el.style, { left: this.#u(z.x - view.x_min + s.x), top: this.#u(view.y_max - z.y + s.y), width: this.#u(s.w) }); if (!jump && turned) { it.el.classList.remove("bascule"); void it.el.offsetWidth; it.el.classList.add("bascule"); const c = this.#point(z.x, z.y); spark(this.#air, c.x, c.y, 120 * this.#scale, "eclair"); } } }
     // « demander » : celui qui demande dit sa question, puis celui qui répond dit la réponse. On voit ainsi d'où elle vient.
     const ask = v.asked && v.asked.until !== null && v.time <= v.asked.until + 1e-6 ? v.asked : null, heard = !!ask && v.time >= ask.at + (ask.until! - ask.at) * 0.4 - 1e-6, back = ask ? this.#replier(ask.actor, ask.nth, v) : null;
     this.#offstage(heard && back?.voice ? { who: back.voice, text: ask!.answer, asker: this.#puppets.find((p) => p.id === ask!.actor) } : null);

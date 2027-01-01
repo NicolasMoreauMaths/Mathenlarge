@@ -4,6 +4,7 @@ import { Ast, Stmt } from "./ast.ts";
 import { Cue } from "./audio.ts";
 import { Id, OpId, PosInt, shortText } from "./common.ts";
 import { VerdictPanel } from "./panels.ts";
+import { Reveal } from "./reveal.ts";
 import { ValidationRules } from "./rules-of-scene.ts";
 import { Stage } from "./stage.ts";
 
@@ -97,6 +98,8 @@ export const Sketch = z.strictObject({
   night: Id.optional(),
   /** La chute du gag, une fois le niveau réussi. */
   punchline: z.strictObject({ gag: Id, on: Id }).optional(),
+  /** Le résultat du script, juste ou faux, se voit dans la scène avant le verdict. Remplace le raté au hasard et la chute. */
+  reveal: Reveal.optional(),
   /** La suite du niveau d'avant : même lieu, et ce qui y a été tracé reste (`stage.inked`). */
   sequel: z.boolean().optional(),
   /** Un niveau en étapes : ces petits buts d'abord, sans le bloc nouveau. La dernière étape, c'est le niveau lui-même. */
@@ -132,7 +135,8 @@ export const SketchWords = z.strictObject({
   /** Blocs des années d'avant, à ne pas réapprendre dans un album. */ basics: z.partialRecord(z.enum(["6e", "5e", "4e", "3e"]), z.array(OpId)), new_block: shortText(24),
   /** Un bloc nouveau arrive comme un pouvoir : son nom de pouvoir, et ce qu'il permet, en une phrase. */
   power: shortText(24), take: shortText(24), powers: z.partialRecord(OpId, z.strictObject({ name: shortText(26), text: shortText(120) })),
-  /** Un niveau en étapes. `{i}` et `{n}` : l'étape et leur nombre. */ step: shortText(24), next_step: shortText(24), stolen: shortText(60), /** Ce que fait un bloc tout prêt, dont on ne montre pas la définition. */ gesture: shortText(80), /** Le titre du petit exemple d'une règle du jeu. */ example: shortText(24), remember: shortText(20), chapter: shortText(120), locked: shortText(60), written: shortText(120), lost: shortText(110),
+  /** La case volée par le Gommeur : ce qu'il dit dans chaque scène, et quand elle est toute redessinée. */ erased: z.strictObject({ title: shortText(30), count: shortText(30), whole: shortText(30), who: Id, beaten: shortText(110), taunts: z.record(z.string(), shortText(110)) }),
+  /** Un niveau en étapes. `{i}` et `{n}` : l'étape et leur nombre. */ step: shortText(24), next_step: shortText(24), stolen: shortText(60), /** Ce que fait un bloc tout prêt, dont on ne montre pas la définition. */ gesture: shortText(80), /** Le titre du petit exemple d'une règle du jeu. */ example: shortText(24), remember: shortText(20), locked: shortText(60), written: shortText(120), lost: shortText(110),
   /** Ce que disent les tables de jeu quand on se trompe, ou quand on a fini. */
   slips: z.strictObject({ set: shortText(130), change: shortText(130), test: shortText(130), say: shortText(130), say_box: shortText(130), machine_again: shortText(130), machine_twice: shortText(130), done: shortText(130), strip: shortText(130), tired: shortText(130), lucky: shortText(130),
     /** Contre le hasard : une erreur fait recommencer, et la table dit pourquoi. */ again: shortText(130), twice: shortText(130), first: shortText(60), line: shortText(80), order: shortText(130), sensor: shortText(130), restart: shortText(60), found: shortText(130) }),

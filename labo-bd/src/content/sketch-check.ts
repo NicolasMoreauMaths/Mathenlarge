@@ -1,6 +1,7 @@
 // Vérifie les esquisses : une nouveauté à la fois, des objets déjà dessinés, et surtout des niveaux vraiment différents les uns des autres.
 import { changes, fold, isRemote, pieces, sketchScene, stepsOf, unfold, used, without } from "../engine/sketches.ts";
 import { blockAt } from "../engine/blocks/refs.ts";
+import { showOf } from "../engine/reveal.ts";
 import { playCase } from "../engine/judge.ts";
 import { filmed } from "../engine/tables.ts";
 import type { Arc, Ast, Scene, Sketch, Zone } from "../schemas/index.ts";
@@ -37,6 +38,8 @@ const uses = (ast: Ast, op: string): boolean => { const mates = new Set([op, ...
 
 export function checkSketches(arc: Arc, c: Content, say: Say): void {
   if (!arc.scenes.some((s) => s.sketches.length)) return;
+  for (const s of arc.scenes) if (s.sketches.length && !c.rules.sketches.erased.taunts[s.id]) say(s.id, "la case volée n'a pas sa moquerie dans `rules.sketches.erased.taunts`");
+  if (!c.casting.cast.some((m) => m.id === c.rules.sketches.erased.who)) say("rules › sketches › erased", "ce personnage n'est pas au casting");
   const known = new Set<string>(c.rules.sketches.basics[arc.level] ?? []), met = (ast: Ast): string[] => opsOf(ast).filter((op) => !known.has(op)), places = new Map<string, { title: string; at: number; n: number }>(), plays = new Map<string, string>(), all = arc.scenes.flatMap((s) => s.sketches), written = new Set<string>(known), played = new Set<string>(known), axes = new Set<string>(); type Power = { op: string; title: string } | null; let before: Sketch | null = null, level = 0, breath = BREATH, power = null as Power, owed = null as Power;
   const drawn = new Map<string, Zone>(c.arcs.flatMap((a) => a.scenes).flatMap((s) => drawnZones(s).map((z) => [`${s.id}/${z.id}`, z] as const)));
   for (const s of arc.scenes) {
@@ -61,7 +64,7 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
         if (arc.level === "6e" && (t.look === "droite" || (t.zero ?? t.from) !== t.from)) say(where, "en 6e, une piste part de zéro : pas de nombre négatif");
         for (const id of t.follow ?? []) if (!k.stage.actors.some((a) => a.id === id)) say(where, `personnage « ${id} » absent de la scène`);
         // Un personnage qui flotte un peu au-dessus de la piste : on ne sait plus s'il est dessus. (Quand on dessine, la règle est posée à côté du tracé.)
-        if (t.axis === "x" && !k.validation_rules.cases[0]?.goals.some((x) => x.type === "path" && x.drawing)) for (const a of k.stage.actors) if (a.visible && a.x >= Math.min(t.from, t.to) - 40 && a.x <= Math.max(t.from, t.to) + 40 && a.y - t.at > 12 && a.y - t.at <= 45) say(where, `« ${a.id} » flotte au-dessus de la piste : pose-le dessus (y = ${t.at}), ou nettement ailleurs`);
+        if (t.axis === "x" && !k.validation_rules.cases[0]?.goals.some((x) => x.type === "path" && x.drawing)) for (const a of k.stage.actors) if (a.visible && !(k.reveal?.type === "départ" && k.reveal.train === a.id) && a.x >= Math.min(t.from, t.to) - 40 && a.x <= Math.max(t.from, t.to) + 40 && a.y - t.at > 12 && a.y - t.at <= 45) say(where, `« ${a.id} » flotte au-dessus de la piste : pose-le dessus (y = ${t.at}), ou nettement ailleurs`);
         if (t.look === "droite") axes.add(t.axis);
       }
       // Un niveau en étapes : chaque échauffement se réussit, sans le bloc nouveau, et la dernière étape tient dans le stock.
@@ -137,7 +140,25 @@ export function checkSketches(arc: Arc, c: Content, say: Say): void {
       if (g.type === "stopper" && !same(g.scripts[g.answer], k.solution_ast)) say(at, "un des capteurs doit être la solution");
       for (const id of [g.type === "piège" ? g.zone : null, k.night]) if (id && !k.stage.zones.some((z) => z.id === id)) say(at, `zone absente : « ${id} »`);
       if (k.punchline && !(c.gags.some((x) => x.id === k.punchline!.gag) && k.stage.actors.some((a) => a.id === k.punchline!.on))) say(at, "chute inconnue");
-      for (const z of k.stage.zones) { const own = drawn.get(z.art ?? `${s.id}/${zoneArt(z.id)}`); if (!own) say(at, `« ${z.id} » n'est dessiné nulle part`); else if (own.w !== z.w || own.h !== z.h) say(at, `« ${z.id} » doit garder la taille de son dessin (${own.w} × ${own.h})`); }
+      // Le dénouement : tout le monde est là, et avec la solution il montre un résultat juste à chaque essai.
+      if (k.reveal) {
+        const r = k.reveal, ids = k.stage.actors.map((a) => a.id), cast = r.type === "départ" ? [r.who, r.train] : r.type === "nuée" ? [r.count, r.on] : r.type === "montage" ? [r.count, r.rider] : [r.by], gone = cast.filter((id) => !ids.includes(id));
+        if (gone.length || r.type === "départ" && !k.stage.zones.some((z) => z.id === r.door)) say(at, `dénouement : il manque quelqu'un ou la porte (${gone.join(", ")})`);
+        else for (const t of plan.cases) { if (g.type === "inventer" || g.type === "crocheter") break; const end = showOf(r, play, playCase(play, k.solution_ast, t, c.rules)).ending; if (end !== "right" && end !== "quiet") say(at, `dénouement : la solution ne donne pas un résultat juste pour « ${t.id} »`); }
+        if (k.punchline) say(at, "un dénouement tient lieu de chute : garde l'un ou l'autre");
+        // Une mise en scène ne parle que de gens présents, d'objets déjà arrivés et de dessins qui existent.
+        if (r.type === "gag") for (const [end, acts] of Object.entries(r.acts)) {
+          const here = new Map<string, string | null>(ids.map((id) => [id, null])), look = (prop: string, kind?: string) => { for (const id of prop === "cas" ? Object.values(r.vary ?? {}) : [prop]) { const p = c.rules.props.find((x) => x.id === id); if (!p || kind && !p.costumes.includes(kind)) say(at, `dénouement (${end}) : objet sans dessin « ${id} ${kind ?? ""} »`); } };
+          for (const a of (acts ?? []).flat()) {
+            if ("prop" in a) look(a.prop, a.look); if (a.do === "pose") here.set(a.name, a.prop);
+            for (const id of ["who" in a ? a.who : null, "at" in a ? a.at : null, "on" in a ? a.on : null, "from" in a && a.do === "lance" ? a.from : null, "to" in a ? a.to : null]) if (typeof id === "string" && !here.has(id)) say(at, `dénouement (${end}) : « ${id} » n'est pas dans la scène`);
+            if (a.do === "change") { const prop = here.get(a.who); if (prop) look(prop, a.look); else if (!k.stage.actors.find((x) => x.id === a.who)?.costumes.includes(a.look)) say(at, `dénouement (${end}) : « ${a.who} » n'a pas le costume « ${a.look} »`); }
+            if (a.do === "va" && !a.to === !a.by) say(at, `dénouement (${end}) : « va » demande « to » ou « by »`);
+          }
+        }
+        if (r.type === "gag" && r.of === "mot" && !r.word) say(at, "dénouement : il manque le mot à guetter");
+      }
+      for (const z of k.stage.zones) { if (z.bare) continue; const own = drawn.get(z.art ?? `${s.id}/${zoneArt(z.id)}`); if (!own) say(at, `« ${z.id} » n'est dessiné nulle part`); else if (own.w !== z.w || own.h !== z.h) say(at, `« ${z.id} » doit garder la taille de son dessin (${own.w} × ${own.h})`); }
     }
     const jump = met(s.solution_ast);
     if (jump.length) say(`${s.id} › sketches`, `la grande scène demande un bloc jamais vu : ${jump.join(", ")}`);

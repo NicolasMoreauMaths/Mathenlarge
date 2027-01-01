@@ -7,10 +7,12 @@ import { launch, passTime, resetScript, withScript, type Session, type Summary }
 import { recordBlocked, recordChallenge, recordScene, recordSketch } from "../engine/profile.ts";
 import { noteOf } from "../engine/investigation.ts";
 import { culprit, judge, type Attempt } from "../engine/judge.ts";
+import { asSeen, pick, showOf } from "../engine/reveal.ts";
 import { isSketched, nextSketch, stepsOf } from "../engine/sketches.ts";
 import type { Challenge, Scene, Sketch } from "../schemas/index.ts";
 import { arcScreen } from "./arcs.ts";
-import { place, tool, ui } from "./art.ts";
+import { place, preload, tool, ui } from "./art.ts";
+import { revealImages } from "./reveal.ts";
 import { bubble, drawBubble, pow } from "./bubbles.ts";
 import { button, clamp, h, icon, iconButton, steps, tidyText, wait } from "./dom.ts";
 import { hasDesk, sketchDesk, type Desk } from "./desk.ts";
@@ -24,6 +26,7 @@ import { keep, playScene, playSketch } from "./play.ts";
 import { Reel } from "./reel.ts";
 import { isNewGame, presentGame, presentPower, presentTwist, sketchSteps } from "./sketches.ts";
 import { StageView } from "./stage.ts";
+import { stolenPanel } from "./stolen.ts";
 import { challengeWonScreen, summaryScreen } from "./summary.ts";
 import { bans } from "./challenges.ts";
 import { fitText, phone } from "./phone.ts";
@@ -86,6 +89,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
   }
   function loop(now: number): void { if (!play || mode !== "jouer") return; const dt = clamp((now - last) / 1000, 0, 0.1); if (now > last) { last = now; if (!paused && !play.done) { for (const e of play.advance(dt * g.profile.settings.speed)) react(e); lights(); if (play.done) halt.replaceChildren(icon("arrow-counter-clockwise")); if (play.done) setTimeout(() => void finish(), g.calm ? 150 : fall ? 60 : 750 / Math.max(1, g.profile.settings.speed)); } stage.frame(play, dt * Math.max(1, g.profile.settings.speed)); clock.value = String(play.duration ? (play.time / play.duration) * 1000 : 1000); } raf = requestAnimationFrame(loop); }
   const react = (e: Parameters<StageView["react"]>[0]) => { if (e.type === "zone" && e.zone === k?.night) stage.dark = e.state === "off"; react0(e); if (e.type === "blocked") fall = tumble(e.gag, e.actor); };
+  if (k?.reveal) void preload(revealImages(k.reveal));
   // ── Les ratés ──
   let fall: Promise<void> | null = null, ending = false;
   /** Joue un raté : celui du piège, sinon le suivant dans la liste de la scène. */
@@ -96,14 +100,17 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     if (mode !== "jouer" || !verdict.hidden || !play?.done || ending) return; ending = true;
     if (rival && round >= 0) { const won = attempt!.cases[shown]!.outcome === "success", mine = play; if (won) wins++; else losses++; scores(); g.cue(won ? "gesture_ok" : "blocked"); boom(frame, won ? "UN POINT !" : "RATÉ !", won ? "eclair" : "souffle", frame.clientWidth / 2, frame.clientHeight * 0.4, Math.min(frame.clientWidth * 0.5, frame.clientHeight), 800); await wait(g.calm ? 300 : 1000); if (mode !== "jouer" || play !== mine) return; if (round < attempt!.cases.length - 1) { round++; show(round); return; } round = -1; shown = attempt!.shown; }
     const tape = play, a = attempt!, c = a.cases[shown]!, outcome = a.outcome === "success" ? "success" : c.outcome === "success" ? (a.structure.length && shown === a.shown ? "logic_gap" : "ok") : c.outcome;
+    // Le dénouement : le résultat se voit dans la scène, qu'il soit juste ou faux.
+    const seen0 = k?.reveal && !warm && !fall ? showOf(k.reveal, scene, asSeen(k.reveal, c, a.structure.length)) : null, show0 = seen0?.type === "gag" && !seen0.acts.length ? null : seen0;
+    if (show0) { await stage.reveal(k!.reveal!, show0); if (mode !== "jouer" || play !== tape || !verdict.hidden) return; }
     if (outcome === "ok") { const bad = a.cases.findIndex((x) => x.outcome !== "success"); verdict.replaceChildren(h("p", { class: "gros" }, "Cet essai-là fonctionne."), h("p", null, bad >= 0 ? `Mais pas « ${g.text(a.cases[bad]!.label)} ». Un bon script marche à tous les coups.` : g.text(a.structure[0] ?? "")), h("div", { class: "boutons" }, bad >= 0 && button("Voir l'essai raté", () => show(bad), { look: "jaune", icon: "eye" }), button("Corriger mon script", () => edit(), { look: "bleu", icon: "wrench" }))); verdict.className = "verdict gap"; verdict.hidden = false; return; }
     if (outcome !== "success") {
       const bad = culprit(c, s.ast), at = bad && ed.now.scripts.find((x) => x.id === bad.split("/")[0])?.actor; ed.guilty = bad; if (at && at !== ed.actor) { ed.actor = at; ed.paint(); } plan.querySelector(".coupable")?.scrollIntoView({ block: "nearest" });
-      await (fall ?? (desk ? null : tumble(undefined, c.events.findLast((e) => e.type === "block")?.actor))); if (mode !== "jouer" || play !== tape || !verdict.hidden) return;
+      await (fall ?? (desk || show0 ? null : tumble(undefined, c.events.findLast((e) => e.type === "block")?.actor))); if (mode !== "jouer" || play !== tape || !verdict.hidden) return;
     }
     // La chute du gag, une fois le niveau réussi.
     if (outcome === "success" && k?.punchline) { await tumble(k.punchline.gag, k.punchline.on); if (mode !== "jouer" || play !== tape || !verdict.hidden) return; }
-    const v = scene.verdicts[outcome], lines = g.hero.lines[outcome], text = v.bubbles[0]!, costume = play.view.actors[scene.stage.actors.find((x) => x.sprite === "hero")?.id ?? ""]?.costume ?? "héros", bang = pow(v.onomatopoeia.text, v.onomatopoeia.style, 4);
+    const told = outcome !== "success" && show0 && show0.ending !== "right" ? pick(k!.reveal!.endings, show0.ending) : null, v = told ?? scene.verdicts[outcome], lines = g.hero.lines[outcome], text = v.bubbles[0]!, costume = play.view.actors[scene.stage.actors.find((x) => x.sprite === "hero")?.id ?? ""]?.costume ?? "héros", bang = pow(v.onomatopoeia.text, v.onomatopoeia.style, 4);
     if (outcome === "success") stage.whole = true; g.cue(outcome === "success" ? "scene_win" : outcome === "blocked" ? "blocked" : "logic_gap");
     const say = bubble(text.kind === "caption" ? "speech" : text.kind, g.text(warm && outcome === "success" ? warm.cheer : text.text)), who = text.who ?? "hero", member = scene.stage.actors.find((x) => x.sprite === who), look = who === "hero" ? costume : (member && play.view.actors[member.id]?.costume) ?? g.content.casting.cast.find((m) => m.id === who)!.costumes[0]!.id, face = g.face(who, look, who !== "hero" ? "parle" : outcome === "success" ? "victoire" : outcome === "blocked" ? "surpris" : "réfléchit");
     const why = outcome === "success" ? [] : [...new Set([c.blocked_text, c.notice && g.content.rules.notices[c.notice], ...(c.blocked_text ? [] : c.feedback.slice(0, 2)), ...(c.outcome === "success" || !c.blocked_text ? a.structure.slice(0, 1) : [])].filter((x): x is string => !!x))].slice(0, 3);
@@ -111,7 +118,7 @@ export const benchScreen = (scene: Scene, start: Session, trial?: { of: Scene; c
     // Une erreur classique : Croquis dit pourquoi c'en est une, avant le reste.
     const slip = outcome === "success" || warm || c.notice === "empty_slot" || c.notice === "nothing_to_run" ? null : diagnose(scene, s.ast, game?.type === "ranger"), tutor = g.content.rules.mistakes.who;
     const lesson = slip && h("p", { class: "erreur-classique" }, g.face(tutor, tutor === "croquis" ? "allumé" : g.content.casting.cast.find((m) => m.id === tutor)!.costumes[0]!.id, "parle"), h("span", null, h("b", null, `${g.content.casting.cast.find((m) => m.id === tutor)!.name} : `), g.text(g.content.rules.mistakes.texts[slip])));
-    verdict.replaceChildren(bang, h("div", { class: "replique" }, face, say), h("h2", null, outcome === "success" ? "Réussi !" : outcome === "blocked" ? "Bloqué !" : "Presque..."), why.length ? h("div", null, lesson || "", h("ul", null, why.slice(0, lesson ? 1 : 3).map((x) => h("li", null, g.text(x))))) : warm ? "" : sketch ? h("p", { class: "retiens" }, h("b", null, g.content.rules.sketches.remember), tidyText(sketch.k.idea)) : h("p", null, a.cases.length > 1 ? `Les ${a.cases.length} essais fonctionnent.` : tidyText(lines[s.seed % lines.length]!)), ...(outcome !== "success" && a.cases.length > 1 ? [h("p", { class: "note" }, `Essai : ${g.text(c.label)}. ${failed} sur ${a.cases.length} à corriger.`)] : []), ...(ed.guilty && outcome !== "success" ? [h("p", { class: "note faute-note" }, "Dans ton script, le bloc marqué en rouge a tout déclenché.")] : []),
+    verdict.replaceChildren(bang, h("div", { class: "replique" }, face, say), h("h2", null, outcome === "success" ? "Réussi !" : outcome === "blocked" ? "Bloqué !" : "Presque..."), why.length ? h("div", null, lesson || "", h("ul", null, why.slice(0, lesson ? 1 : 3).map((x) => h("li", null, g.text(x))))) : warm ? "" : sketch ? h("div", { class: "acquis" }, stolenPanel(g, sketch.of, sketch.k), h("p", { class: "retiens" }, h("b", null, g.content.rules.sketches.remember), tidyText(sketch.k.idea))) : h("p", null, a.cases.length > 1 ? `Les ${a.cases.length} essais fonctionnent.` : tidyText(lines[s.seed % lines.length]!)), ...(outcome !== "success" && a.cases.length > 1 ? [h("p", { class: "note" }, `Essai : ${g.text(c.label)}. ${failed} sur ${a.cases.length} à corriger.`)] : []), ...(ed.guilty && outcome !== "success" ? [h("p", { class: "note faute-note" }, "Dans ton script, le bloc marqué en rouge a tout déclenché.")] : []),
       h("div", { class: "boutons" }, ...(outcome === "success" && sketch ? onward() : [outcome === "success" ? button(trial ? "Défi relevé !" : "Voir le bilan", () => finishScene(), { look: "jaune", big: true, icon: "trophy" }) : button(desk ? "Réessayer" : "Corriger mon script", () => edit(), { look: "jaune", big: true, icon: "wrench" })]), outcome !== "success" && carnet && button("Relire mon carnet", () => recall(), { look: "bleu", icon: "notebook" }), button("Revoir", () => show(shown), { icon: "skip-back" })));
     const reveal = () => { if (mode !== "jouer" || play !== mine) return; stage.clear(); verdict.className = `verdict ${outcome}`; verdict.hidden = false; requestAnimationFrame(() => drawBubble(say, { x: -14, y: say.offsetHeight * 0.62 })); verdict.querySelector<HTMLElement>(".btn")?.focus({ preventScroll: true }); if (outcome !== "success") g.tip("fail"); else { const c = centre(verdict); scatter(overlay(), c.x, c.y, 18, 420); } }, mine = play;
     if (g.calm || outcome === "logic_gap") reveal(); else { stage.impact(v.onomatopoeia.text, v.onomatopoeia.style, outcome === "success"); setTimeout(reveal, 900); }

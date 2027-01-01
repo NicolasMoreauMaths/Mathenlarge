@@ -2,36 +2,37 @@
 // Unité : le mètre. Dans la scène jouée, 60 pas = 1 m. Chaque dessin est centré sur (0, 0), sauf les objets-acteurs, posés sur y = 0.
 import * as THREE from "three";
 import { inked, trim, type Look } from "./ink.ts";
+import { OBJECTS } from "./objects.ts";
 import { ball, block, flat, load, place, sheet, tube, type Put } from "./kit.ts";
 
 type G = CanvasRenderingContext2D;
-type V = [number, number, number];
+export type V = [number, number, number];
 type Draw = (g: G, W: number, H: number) => void;
-const INK = "#17121f", PAPER = "#FFF8E7", GOLD = "#F2B705";
+export const INK = "#17121f", PAPER = "#FFF8E7", GOLD = "#F2B705";
 export const PROP_LOOK: Look = { shade: "#a59bd0", deep: "#4a3f7c", lit: "#fffaf0", dots: 5, line: 2.6, saturation: 1.12, steps: [0.18, 0.55] };
 
-class Kit {
+export class Kit {
   group = new THREE.Group(); jobs: Promise<unknown>[] = []; lights: THREE.Object3D[] = []; look: Look = { ...PROP_LOOK };
   add(...o: THREE.Object3D[]): this { this.group.add(...o); return this; }
   put(name: string, p: Put): this { this.jobs.push(load(name).then((m) => this.group.add(place(m.root, p)))); return this; }
 }
-const at = (o: THREE.Object3D, p: V, r: V = [0, 0, 0]) => { o.position.set(...p); o.rotation.set(...r); return o; };
-const mesh = (g: THREE.BufferGeometry, color: string, p: V = [0, 0, 0], r: V = [0, 0, 0], glow = 0) => { const m = new THREE.Mesh(g, flat(color, glow)); m.castShadow = !glow; m.receiveShadow = true; return at(m, p, r) as THREE.Mesh; };
-const slab = (w: number, h: number, d: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.BoxGeometry(w, h, d), color, p, r, glow);
-const disc = (r: number, d: number, color: string, p: V, glow = 0) => mesh(new THREE.CylinderGeometry(r, r, d, 40), color, p, [Math.PI / 2, 0, 0], glow);
-const hoop = (R: number, r: number, color: string, p: V, glow = 0) => mesh(new THREE.TorusGeometry(R, r, 12, 48), color, p, [0, 0, 0], glow);
-const cone = (r: number, h: number, color: string, p: V, r3: V = [0, 0, 0], n = 24) => mesh(new THREE.ConeGeometry(r, h, n), color, p, r3);
-const cut = (shape: THREE.Shape, depth: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: depth * 0.18, bevelThickness: depth * 0.18, bevelSegments: 2, curveSegments: 28 }), color, p, r, glow);
-const star = (R: number, r = R * 0.46, n = 5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r : R; s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; };
-const round = (w: number, h: number, r: number) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+export const at = (o: THREE.Object3D, p: V, r: V = [0, 0, 0]) => { o.position.set(...p); o.rotation.set(...r); return o; };
+export const mesh = (g: THREE.BufferGeometry, color: string, p: V = [0, 0, 0], r: V = [0, 0, 0], glow = 0) => { const m = new THREE.Mesh(g, flat(color, glow)); m.castShadow = !glow; m.receiveShadow = true; return at(m, p, r) as THREE.Mesh; };
+export const slab = (w: number, h: number, d: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.BoxGeometry(w, h, d), color, p, r, glow);
+export const disc = (r: number, d: number, color: string, p: V, glow = 0) => mesh(new THREE.CylinderGeometry(r, r, d, 40), color, p, [Math.PI / 2, 0, 0], glow);
+export const hoop = (R: number, r: number, color: string, p: V, glow = 0) => mesh(new THREE.TorusGeometry(R, r, 12, 48), color, p, [0, 0, 0], glow);
+export const cone = (r: number, h: number, color: string, p: V, r3: V = [0, 0, 0], n = 24) => mesh(new THREE.ConeGeometry(r, h, n), color, p, r3);
+export const cut = (shape: THREE.Shape, depth: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: depth * 0.18, bevelThickness: depth * 0.18, bevelSegments: 2, curveSegments: 28 }), color, p, r, glow);
+export const star = (R: number, r = R * 0.46, n = 5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r : R; s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; };
+export const round = (w: number, h: number, r: number) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
 const rand = (seed: number) => (n: number) => { const x = Math.sin(seed * 91.7 + n * 17.3) * 43758.5; return x - Math.floor(x); };
-const lines = (n = 6, color = "#4a4460", seed = 1): Draw => (g, W, H) => { const r = rand(seed); g.fillStyle = color; for (let i = 0; i < n; i++) g.fillRect(W * 0.12, H * (0.16 + (i * 0.72) / n), W * (0.45 + r(i) * 0.32), (H * 0.28) / n); };
-const over = (bg: string, ...d: Draw[]): Draw => (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); for (const f of d) f(g, W, H); g.strokeStyle = INK; g.lineWidth = Math.min(W, H) / 40; g.strokeRect(0, 0, W, H); };
-const word = (t: string, color = INK, size = 0.6, y = 0.54): Draw => (g, W, H) => { g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.round(H * size)}px Bangers`; g.fillText(t, W / 2, H * y, W * 0.86); };
-const stripes = (a: string, b: string, n = 6): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.fillStyle = b; for (let i = -n; i < n * 2; i++) { const x = (i * W) / n; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + W / n / 2, 0); g.lineTo(x + W / n / 2 - H, H); g.lineTo(x - H, H); g.fill(); } };
+export const lines = (n = 6, color = "#4a4460", seed = 1): Draw => (g, W, H) => { const r = rand(seed); g.fillStyle = color; for (let i = 0; i < n; i++) g.fillRect(W * 0.12, H * (0.16 + (i * 0.72) / n), W * (0.45 + r(i) * 0.32), (H * 0.28) / n); };
+export const over = (bg: string, ...d: Draw[]): Draw => (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); for (const f of d) f(g, W, H); g.strokeStyle = INK; g.lineWidth = Math.min(W, H) / 40; g.strokeRect(0, 0, W, H); };
+export const word = (t: string, color = INK, size = 0.6, y = 0.54): Draw => (g, W, H) => { g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.round(H * size)}px Bangers`; g.fillText(t, W / 2, H * y, W * 0.86); };
+export const stripes = (a: string, b: string, n = 6): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.fillStyle = b; for (let i = -n; i < n * 2; i++) { const x = (i * W) / n; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + W / n / 2, 0); g.lineTo(x + W / n / 2 - H, H); g.lineTo(x - H, H); g.fill(); } };
 const rays = (a: string, b: string): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); g.fillStyle = b; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-W * 0.12, -W - H); g.lineTo(W * 0.12, -W - H); g.fill(); } g.restore(); };
 const bow = (color: string, s: number, p: V): THREE.Object3D[] => [cone(0.3 * s, 0.55 * s, color, [p[0] - 0.27 * s, p[1], p[2]], [0, 0, -Math.PI / 2]), cone(0.3 * s, 0.55 * s, color, [p[0] + 0.27 * s, p[1], p[2]], [0, 0, Math.PI / 2]), ball(0.13 * s, color, [p[0], p[1], p[2] + 0.1 * s])];
-const bolts = (w: number, h: number, z: number, color = "#3b4058", r = 0.03) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(r, color, [x! * w, y! * h, z]));
+export const bolts = (w: number, h: number, z: number, color = "#3b4058", r = 0.03) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(r, color, [x! * w, y! * h, z]));
 
 // ── Zones de la scène jouée ───────────────────────────────────────────────────
 type ZoneArt = (k: Kit, w: number, h: number, on: boolean) => void;
@@ -101,13 +102,43 @@ function bigButton(k: Kit, w: number, h: number, on: boolean, t: string, c: stri
 
 // ── Objets qui ont un rôle dans la scène ─────────────────────────────────────
 const ACTORS: Record<string, (k: Kit) => void> = {
+  ...OBJECTS,
   "caisse/fermée": (k) => crate(k, false), "caisse/ouverte": (k) => crate(k, true),
   "portique-robot/neutre": (k) => { for (const s of [-1, 1]) k.add(slab(0.24, 1.75, 0.34, "#2F4B7C", [s * 0.62, 0.87, 0]), slab(0.07, 1.5, 0.05, "#7DFFD0", [s * 0.62, 0.82, 0.19], 1.3)); k.add(cut(round(1.62, 0.66, 0.16), 0.34, "#3F68A8", [0, 1.98, -0.17])); for (const s of [-1, 1]) k.add(disc(0.15, 0.05, "#fff", [s * 0.36, 2.04, 0.24], 1), disc(0.07, 0.05, INK, [s * 0.36 + 0.02, 2.04, 0.27])); k.add(mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 24, Math.PI), "#fff", [0, 1.95, 0.25], [0, 0, Math.PI], 1), slab(0.04, 0.25, 0.04, INK, [0, 2.45, 0]), ball(0.08, "#FF6B6B", [0, 2.6, 0], 1.3)); },
   "soupape/neutre": (k) => { k.add(slab(0.24, 0.6, 0.24, "#5A2F1E", [0, 0.3, 0]), cut(round(0.86, 0.96, 0.1), 0.3, "#C9743B", [0, 1.02, -0.15]), disc(0.27, 0.05, PAPER, [-0.05, 1.14, 0.22]), hoop(0.27, 0.04, "#3A2436", [-0.05, 1.14, 0.24]), slab(0.03, 0.22, 0.03, "#E63946", [-0.01, 1.2, 0.27], 0, [0, 0, -0.5]), slab(0.07, 0.5, 0.07, "#30343F", [0.55, 1.2, 0], 0, [0, 0, -0.5]), ball(0.1, "#E63946", [0.68, 1.44, 0]), ...[[-0.33, 0.66], [0.33, 0.66], [0.33, 1.38], [-0.33, 1.38]].map(([x, y]) => ball(0.035, "#F2C98A", [x!, y!, 0.2]))); for (const c of [0, 1, 2]) k.add(slab(0.4, 0.03, 0.02, "#5A2F1E", [-0.05, 0.68 + c * 0.06, 0.21])); },
   "console/neutre": (k) => { k.add(slab(1.7, 0.9, 0.6, "#2F4A66", [0, 0.45, 0]), slab(1.8, 0.1, 0.9, "#1B2F4D", [0, 0.95, 0.08], 0, [0.35, 0, 0]), cut(round(1.5, 0.66, 0.08), 0.12, "#30343F", [0, 1.5, -0.3]), sheet(1.3, 0.48, [0, 1.5, -0.13], (g, W, H) => { g.fillStyle = "#0E3B2A"; g.fillRect(0, 0, W, H); g.strokeStyle = "#5DFFA0"; g.lineWidth = 7; g.beginPath(); for (let i = 0; i < 60; i++) g.lineTo((i * W) / 59, H * (0.5 + 0.32 * Math.sin(i * 0.5))); g.stroke(); }, { glow: 1.2 })); ["#5DFFA0", "#FFD23F", "#FF6B6B"].forEach((c, i) => k.add(disc(0.12, 0.08, c, [-0.45 + i * 0.45, 0.62, 0.33], 1.1), hoop(0.13, 0.025, INK, [-0.45 + i * 0.45, 0.62, 0.36]), tube(0.1, 0.09, ["#E63946", GOLD, "#3A86FF"][i]!, [-0.45 + i * 0.45, 1.0, 0.2]))); },
   "interphone/neutre": (k) => { k.add(slab(0.2, 0.92, 0.2, "#3B4467", [0, 0.46, 0]), slab(0.5, 0.08, 0.34, "#2A3150", [0, 0.04, 0]), cut(round(0.74, 1.0, 0.1), 0.26, "#C9CFDD", [0, 1.4, -0.13]), cut(round(0.56, 0.46, 0.05), 0.04, "#30343F", [0, 1.6, 0.15]), disc(0.12, 0.07, GOLD, [-0.08, 1.14, 0.2], 0.5), hoop(0.125, 0.026, INK, [-0.08, 1.14, 0.24]), ball(0.05, "#5DFFA0", [0.22, 1.14, 0.2], 1.5)); for (const c of [0, 1, 2, 3]) k.add(slab(0.42, 0.035, 0.02, "#8E97B3", [0, 1.47 + c * 0.085, 0.22])); },
   "estrade/neutre": (k) => { k.add(slab(1.5, 0.12, 0.7, "#66729A", [0, -0.06, 0]), sheet(1.5, 0.12, [0, -0.06, 0.355], stripes(GOLD, INK, 9))); for (const s of [-1, 1]) k.add(slab(0.09, 0.42, 0.09, "#3B4467", [s * 0.5, -0.3, 0], 0, [0, 0, s * 0.35])); },
+  "pigeon/jour": (k) => pigeon(k, "jour"), "pigeon/nuit": (k) => pigeon(k, "nuit"), "pigeon/vexé": (k) => pigeon(k, "vexé"),
+  // La planche est dessinée sans ses roues : elles arrivent une par une. Le sol est à y = 0, l'axe des roues à y = 0,16.
+  "skateboard/neutre": (k) => { k.add(slab(1.24, 0.09, 0.5, "#F2542D", [0, 0.38, 0]), slab(1.22, 0.03, 0.46, INK, [0, 0.44, 0])); for (const s of [-1, 1]) k.add(slab(0.4, 0.09, 0.5, "#F2542D", [s * 0.77, 0.45, 0], 0, [0, 0, s * 0.38]), slab(0.38, 0.03, 0.46, INK, [s * 0.76, 0.51, 0], 0, [0, 0, s * 0.38]), slab(0.16, 0.16, 0.2, "#B9C4D6", [s * 0.44, 0.26, 0]), slab(0.08, 0.08, 0.56, "#8E97B3", [s * 0.44, 0.17, 0])); k.add(sheet(1.1, 0.085, [0, 0.38, 0.256], stripes("#F2542D", GOLD, 7))); },
+  "roue/neutre": (k) => { k.add(disc(0.25, 0.16, "#FFD23F", [0, 0.25, 0]), hoop(0.19, 0.035, "#F28C28", [0, 0.25, 0.09]), disc(0.1, 0.05, "#F4F6FB", [0, 0.25, 0.1]), disc(0.04, 0.05, INK, [0, 0.25, 0.13])); },
+  "metro/ouvert": (k) => metro(k, true), "metro/fermé": (k) => metro(k, false),
 };
+/** Un pigeon posé sur ses pattes. « nuit » : celui d'hier, en bonnet, qui dort debout. « vexé » : celui qu'on a oublié de compter. */
+function pigeon(k: Kit, mood: "jour" | "nuit" | "vexé"): void {
+  const old = mood === "nuit", body = old ? "#B58FC9" : "#9AA8D8", wing = old ? "#94699F" : "#7C8BC6", b = ball(0.8, body, [0, 0, 0]); b.scale.set(1.25, 0.85, 0.8);
+  const t = cone(0.4, 1, wing, [1.15, 0.05, 0], [0, 0, -1.7], 5); t.scale.z = 0.4; const w = ball(0.55, wing, [0.15, 0.1, 0.5]); w.scale.set(1.35, 0.7, 0.4); w.rotation.z = -0.25; const bird = new THREE.Group();
+  bird.add(b, t, w, ball(0.44, old ? "#D9B3E0" : "#8ED0B4", [-0.75, 0.55, 0]), ball(0.4, body, [-0.88, 0.85, 0]), cone(0.11, 0.36, "#F28C28", [-1.36, 0.8, 0.05], [0, 0, 1.65], 8), ...[-0.15, 0.2].map((x) => slab(0.09, 0.5, 0.09, "#F28C28", [x, -0.85, 0])));
+  if (old) bird.add(slab(0.26, 0.05, 0.05, INK, [-1.02, 0.9, 0.4], 0, [0, 0, 0.1]), mesh(new THREE.TorusGeometry(0.34, 0.1, 10, 28), PAPER, [-0.84, 1.13, 0], [Math.PI / 2 - 0.15, 0.25, 0]), cone(0.36, 0.95, "#E5337A", [-0.6, 1.5, 0], [0, 0, -0.55]), ball(0.16, PAPER, [-0.32, 1.95, 0]));
+  else bird.add(ball(0.15, "#fff", [-1.02, 0.95, 0.33]), ball(0.075, INK, [-1.06, 0.95, 0.46])); if (mood === "vexé") bird.add(slab(0.4, 0.09, 0.06, INK, [-1.04, 1.13, 0.46], 0, [0, 0, 0.5]));
+  bird.scale.setScalar(0.24); bird.position.y = 1.1 * 0.24; k.add(bird);
+}
+/** Le métro : 7,2 m de long, la seule porte à 2,4 m à droite du milieu, la cabine à droite. Un goûter oublié attend derrière une vitre. */
+function metro(k: Kit, open: boolean): void {
+  const s = new THREE.Shape(); s.moveTo(-3.35, 0.2); s.lineTo(3.45, 0.2); s.quadraticCurveTo(3.64, 0.2, 3.62, 0.5); s.lineTo(3.5, 1.3); s.quadraticCurveTo(3.34, 2.42, 3.0, 2.46); s.lineTo(-3.3, 2.46); s.quadraticCurveTo(-3.6, 2.46, -3.6, 2.1); s.lineTo(-3.6, 0.45); s.quadraticCurveTo(-3.6, 0.2, -3.35, 0.2);
+  k.add(slab(6.6, 0.3, 0.5, "#30343F", [0, 0.14, -0.4]), cut(s, 0.5, "#E8465A", [0, 0, -0.62])); const face = (w: number, h: number, x: number, y: number, color: string, glow = 0) => k.add(sheet(w, h, [x, y, 0.0], over(color), glow ? { glow } : {}));
+  face(5.42, 0.22, -0.84, 0.72, PAPER); face(0.5, 0.22, 3.05, 0.72, PAPER); k.add(sheet(2.3, 0.3, [-1.6, 2.19, 0.0], over("#17121f", word("DERNIER MÉTRO", GOLD, 0.84)), { glow: 1.1 }));
+  for (const x of [-3.0, -2.05, -1.1, -0.15, 1.5]) face(x === 1.5 ? 0.66 : 0.74, 0.74, x, 1.42, "#FFEFB0", 1.1);
+  // Les voyageurs : une dame au chignon, un monsieur au chapeau, tous les deux endormis.
+  k.add(disc(0.2, 0.03, "#8A5A3B", [-3.0, 1.34, 0.04]), disc(0.11, 0.03, "#3E2A5C", [-2.94, 1.6, 0.05]), disc(0.2, 0.03, "#F2B896", [-2.0, 1.3, 0.04]), slab(0.5, 0.05, 0.03, "#1F7A8C", [-2.0, 1.45, 0.06]), slab(0.3, 0.2, 0.03, "#1F7A8C", [-2.0, 1.56, 0.06])); for (const [x, y] of [[-3.06, 1.34], [-2.06, 1.3]] as const) k.add(slab(0.11, 0.025, 0.02, INK, [x, y, 0.08]));
+  // Le goûter : un sac en papier, tout seul sur la tablette.
+  k.add(slab(0.44, 0.46, 0.05, "#C98F4E", [-0.15, 1.3, 0.05]), slab(0.44, 0.1, 0.06, "#A8733D", [-0.15, 1.5, 0.06]), sheet(0.42, 0.17, [-0.15, 1.28, 0.09], word("GOÛTER", INK, 0.95), { cut: true }));
+  const glass = new THREE.Shape(); glass.moveTo(2.98, 1.1); glass.lineTo(3.44, 1.1); glass.quadraticCurveTo(3.38, 1.9, 3.1, 2.1); glass.lineTo(2.98, 2.1); glass.closePath(); k.add(cut(glass, 0.03, "#8AF0FF", [0, 0, 0.0], 0.6), disc(0.12, 0.05, "#FFF3B0", [3.38, 0.48, 0.02], 1.5));
+  const D = 2.4, W = 0.76, H = 1.78, mid = 0.24 + H / 2; for (const q of [-1, 1]) k.add(slab(0.06, H + 0.06, 0.1, "#7E1E33", [D + q * (W / 2 + 0.03), mid, 0])); k.add(slab(W + 0.18, 0.07, 0.1, "#7E1E33", [D, 0.24 + H + 0.03, 0]), slab(W + 0.18, 0.06, 0.3, GOLD, [D, 0.2, 0.08]));
+  if (open) k.add(sheet(W, H, [D, mid, 0.01], (g, X, Y) => { const q = g.createLinearGradient(0, 0, 0, Y); q.addColorStop(0, "#FFF6CF"); q.addColorStop(1, "#FFD36A"); g.fillStyle = q; g.fillRect(0, 0, X, Y); g.fillStyle = "#B98A2F"; g.fillRect(0, Y * 0.86, X, Y * 0.14); g.strokeStyle = "#8E97B3"; g.lineWidth = X * 0.07; g.beginPath(); g.moveTo(X * 0.68, 0); g.lineTo(X * 0.68, Y * 0.88); g.stroke(); }, { glow: 1.15 }));
+  else { k.add(slab(W, H, 0.06, "#C92F45", [D, mid, 0.0]), slab(0.03, H, 0.03, INK, [D, mid, 0.05])); for (const q of [-1, 1]) k.add(sheet(0.24, 0.78, [D + q * 0.18, 1.42, 0.045], over("#FFEFB0"), { glow: 1.05 })); }
+}
 function crate(k: Kit, open: boolean) { k.add(slab(1.05, 0.9, 0.85, "#C98F4E", [0, 0.45, 0])); for (const y of [0.09, 0.81]) k.add(slab(1.12, 0.14, 0.92, "#8A5A3B", [0, y, 0])); for (const x of [-0.47, 0.47]) k.add(slab(0.13, 0.9, 0.92, "#8A5A3B", [x, 0.45, 0])); k.add(sheet(0.66, 0.24, [0, 0.46, 0.435], (g, W, H) => { g.strokeStyle = "#B3202C"; g.lineWidth = 8; g.strokeRect(5, 5, W - 10, H - 10); word("FRAGILE", "#B3202C", 0.72)(g, W, H); }, { cut: true })); if (open) k.add(slab(1.12, 0.08, 0.95, "#A8733D", [-0.32, 1.18, -0.2], 0, [0, 0, 0.75]), cut(star(0.2), 0.06, "#7DFF9A", [0.12, 1.08, 0], 1.1), slab(0.9, 0.05, 0.7, "#3a2418", [0, 0.9, 0])); else k.add(slab(1.12, 0.08, 0.95, "#A8733D", [0, 0.93, 0])); }
 
 // ── Indices à fouiller ───────────────────────────────────────────────────────
@@ -186,7 +217,7 @@ export async function zone(key: string, w: number, h: number, on: boolean): Prom
   const k = new Kit(); art(k, w / 60, h / 60, on); return shoot(k, w / 60 + 3, h / 60 + 3, 220, { tilt: 0.12 });
 }
 export const actorProps = Object.keys(ACTORS);
-export async function actorProp(key: string): Promise<Shot> { const k = new Kit(), art = ACTORS[key]; if (!art) throw new Error(`Objet sans dessin : ${key}`); art(k); return shoot(k, 4, 4.4, 220, { tilt: 0.12, center: 1.2 }); }
+export async function actorProp(key: string): Promise<Shot> { const k = new Kit(), art = ACTORS[key]; if (!art) throw new Error(`Objet sans dessin : ${key}`); art(k); return shoot(k, key.startsWith("metro/") ? 8.4 : 4, 4.4, 220, { tilt: key.startsWith("metro/") ? 0.03 : 0.12, center: 1.2 }); }
 /** `w`, `h` en centièmes de la case d'enquête (16/9). L'image est centrée sur la zone à toucher. */
 export async function clue(key: string, kind: string, w: number, h: number): Promise<Shot> {
   const k = new Kit(), art = CLUES[key] ?? KINDS[kind]; if (!art) throw new Error(`Indice sans dessin : ${key}`);
