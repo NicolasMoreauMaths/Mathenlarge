@@ -27,6 +27,9 @@
         return TOUR.map(function (c, i) { return face(classe, c, n, i * 90); }).join('');
     }
 
+    // Cordée a changé de D.A. (janvier 2027) : ce numéro oblige les téléphones à retélécharger ses images
+    var V_CORDEE = '?v=carnet';
+
     window.AFFICHES = {
         'plume-et-compas': {
             titre: '<span class="t-plume">Plume <em>&amp;</em> Compas</span>',
@@ -36,11 +39,11 @@
         },
         'cordee': {
             titre: '<span class="t-cordee">Cordée</span>',
-            scene: ['ciel', 'loin', 'moyen', 'mont', 'avant'].map(function (p) { return img('cordee-' + p + '.webp', 'co-plan ' + p); }).join('')
-                + '<span class="co-cartes"><span class="k1">' + img('cordee-carte-edelweiss.webp') + '<b>6</b></span><span class="k3">'
-                + img('cordee-carte-boussole.webp') + '<b>18</b></span><span class="k2">' + img('cordee-carte-boussole.webp') + '<b>12</b></span></span>'
+            scene: ['ciel', 'loin', 'moyen', 'mont', 'avant'].map(function (p) { return img('cordee-' + p + '.webp' + V_CORDEE, 'co-plan ' + p); }).join('')
+                + '<span class="co-cartes"><span class="k1">' + img('cordee-carte-edelweiss.webp' + V_CORDEE) + '<b>6</b></span><span class="k3">'
+                + img('cordee-carte-boussole.webp' + V_CORDEE) + '<b>18</b></span><span class="k2">' + img('cordee-carte-boussole.webp' + V_CORDEE) + '<b>12</b></span></span>'
                 + '<span class="co-groupe">' + img('cordee-grimpeurs.webp') + '</span>'
-                + repeter(6, function (i) { return '<i class="co-braise" style="--i:' + i + '"></i>'; })
+                + repeter(3, function (i) { return '<i class="co-oiseau" style="--i:' + i + '"></i>'; })
         },
         'terres-d-aube': {
             titre: '<span class="t-aube">L\'Aube <br>enfouie</span>',
