@@ -9,7 +9,7 @@ export class Salle {
     this.s = new T.Scene(); this.s.background = new T.Color('#0d1220'); this.s.fog = new T.Fog('#0d1220', 48, 78); this.cam = new T.PerspectiveCamera(19, 1, 5, 140); this.cible = V(0, 1, 5); this.D = 40; this.joie = 0; this.joieV = 0; this.filet = { value: 0 }; this.h = { value: 0 }; this.mode = null; this.dens = Math.min(2, devicePixelRatio || 1); this.lent = 0;
   }
   async charger() {
-    const L = new T.TextureLoader(), G = new GLTFLoader(); const [bois, pub, pa, ba] = await Promise.all([L.loadAsync('images/parquet.webp'), L.loadAsync('images/public.webp'), G.loadAsync('modeles/panier.glb'), G.loadAsync('modeles/ballon.glb')]);
+    const L = new T.TextureLoader(), G = new GLTFLoader().register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'images' }; }); const [bois, pub, pa, ba] = await Promise.all([L.loadAsync('images/parquet.webp'), L.loadAsync('images/public.webp'), G.loadAsync('modeles/panier.glb'), G.loadAsync('modeles/ballon.glb')]);
     this.sol(bois.image); this.gradins(pub); this.panier(pa.scene); this.leBallon(ba.scene); this.lumieres();
   }
   lumieres() {
