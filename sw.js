@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v425';
+const CACHE_NAME = 'mathenlarge-v426';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -263,6 +263,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/labo-bd/')) return;
   // Documentaire « Femmes de science » : la vidéo est lue par morceaux et trop lourde pour ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/documentaire-femmes-de-science/')) return;
+  // Le train du jour : ses modèles 3D et ses musiques sont trop lourds pour ce cache.
+  if (url.origin === self.location.origin && /\/train-du-jour\/(modeles|sons)\//.test(url.pathname)) return;
   // Face B (dossier face-b/) : ses décors 3D et ses voix sont trop lourds pour ce cache.
   if (url.origin === self.location.origin && url.pathname.includes('/face-b/')) return;
   // L'Archipel effacé : ses modèles 3D et ses musiques sont trop lourds pour ce cache.
