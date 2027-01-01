@@ -6,7 +6,7 @@ Une journée : choix de l'équipe, match, bilan, classement, entraînement, conf
 
 | Division | Ce qui est nouveau |
 |---|---|
-| Départementale | consignes, moments chauds, boosts (à partir du deuxième match) |
+| Départementale | match 1 : les consignes, une question à la fois ; match 2 : banc et fatigue ; match 3 : boosts et victoires prévues |
 | Régionale | les adversaires ont peu de tirs connus : entraîner un joueur ou observer un adversaire, il faut choisir |
 | Nationale | match court ou long : le hasard pèse plus sur peu de tirs |
 

@@ -76,7 +76,7 @@ export class Match {
   ecart(a) { let m = 99; for (const d of this.def) m = Math.min(m, dist(a, d)); return m; }
   etat(a) { const e = this.ecart(a); return e < 1.15 ? 'colle' : e < 1.95 ? 'gene' : 'libre'; }
   stat(a, n) { return a['s' + n]; }   // la fiche d'entraînement ; les tirs du soir (j2, j3) sont affichés à part
-  fatigue(a) { return a.eq === 0 && a.energie < FATIGUE; }
+  fatigue(a) { return !this.sansFatigue && a.eq === 0 && a.energie < FATIGUE; }
   couloir(a) { const p = this.porteur, L = dist(p, a); if (L < .5) return false; for (const d of this.def) { const t = ((d.x - p.x) * (a.x - p.x) + (d.z - p.z) * (a.z - p.z)) / (L * L); if (t > .12 && t < .93 && Math.hypot(p.x + (a.x - p.x) * t - d.x, p.z + (a.z - p.z) * t - d.z) < .55) return d; } return false; }
   // ce que vaut un tir : p est la vraie chance, vu celle qu'on peut calculer avec les chiffres affichés
   option(a, e = this.etat(a)) { const n = points(a), s = this.stat(a, n), plus = (a.confiance > 0 ? .2 : 0) + (a.presse ? .1 : 0), las = this.fatigue(a), mur = a.eq === 1 && this.mur > 0, k = ETATS[e].k * (las ? .75 : 1) * (mur ? .75 : 1), c = x => Math.min(.95, x + plus) * k; return { a, id: a.id, nom: a.nom, n, e, las, plus: Math.round(plus * 100), mur, s: s.slice(), p: c(a['v' + n]), vu: c(s[0] / s[1]) }; }
