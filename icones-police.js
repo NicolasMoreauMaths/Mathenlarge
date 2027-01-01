@@ -2,7 +2,7 @@
    De vrais dessins à la place des emojis, sur les leçons, les fiches et les exerciseurs.
 
    Les emojis changent d'un téléphone à l'autre. Ici, une petite police (polices/icones/icones.woff2, dessins
-   Phosphor Icons, licence MIT) fournit les mêmes signes, dans la couleur du texte, avec une touche de couleur.
+   Phosphor Icons, licence MIT ; la maison vient de Fluent Emoji, Microsoft, MIT) fournit les mêmes signes, dans la couleur du texte, avec une touche de couleur.
    Le texte des pages n'est pas modifié : 💡 reste le caractère 💡, seul son dessin change. Rien à refaire
    page par page, et les scripts qui lisent ou changent un texte marchent comme avant.
 
