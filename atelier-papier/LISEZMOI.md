@@ -16,6 +16,9 @@ Thème des trois feuilles d'exercices du chapitre « Symétries » (4ème) :
 Une construction juste (ou six bonnes réponses) affiche la correction et valide l'exercice. Si l'élève a demandé la correction,
 c'est à lui de choisir « J'ai réussi » ou « À revoir ».
 
+Le même décor sert à `3eme_ch6_exercice4.html` (3ème, identité remarquable) : `identite.js` fait le découpage du carré,
+les étiquettes à choisir et le programme de calcul.
+
 ## Changer un exercice
 
 Le texte est dans la page. La figure est décrite en bas de la page, unités = carreaux :
