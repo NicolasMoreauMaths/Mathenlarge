@@ -32,6 +32,9 @@ DOSSIERS_EXCLUS = {
     # Femmes de science : l'essai jouable, abandonné au profit du documentaire
     # (documentaire-femmes-de-science/, lui, est publié).
     'femmes-de-science',
+    # Essais d'ateliers, pas encore retenus.
+    'club-basket',
+    'la-ronde',
     # Plume & Compas : seul le jeu construit est publié (index.html, sw.js,
     # manifest.webmanifest, icons/, fonts/), pas ses sources ni ses tests.
     'plume-et-compas/src',
