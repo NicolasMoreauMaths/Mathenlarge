@@ -1,0 +1,10 @@
+<base href="../"><body style="margin:0"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three';import {charger,Joueur} from "./joueur.js";
+const N=['moussa','ines','tom','naim','awa','hugo','yanis','mei'],F={ines:1,awa:1,mei:1};await charger(N);
+const r=new T.WebGLRenderer({canvas:c,antialias:true});r.setSize(innerWidth,innerHeight,false);const s=new T.Scene();s.background=new T.Color('#5a6472');s.add(new T.HemisphereLight('#fff','#a98',1.6));const d=new T.DirectionalLight('#fff',2.6);d.position.set(3,6,5);s.add(d);
+const q=new URLSearchParams(location.search),cam=new T.PerspectiveCamera(28,innerWidth/innerHeight,.1,100);const sol=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshStandardMaterial({color:'#b98'}));sol.rotation.x=-Math.PI/2;s.add(sol);
+const g=q.get('g');
+if(g){const c=+(q.get('n')||10),J=[];for(let i=0;i<c;i++){const j=new Joueur(i%2?'ines':'moussa',i%2?'f':'h');j.pos.set((i-(c-1)/2)*1.05,0,0);j.capV=j.cap=+(q.get('cap')||.8);s.add(j.o);if(['tir','double','contre'].includes(g)){const k=j.geste(g);j.maj(0);for(let t=0;t<i/(c-1)*1.2;t+=.02)j.maj(.02);}else{j.pistes=[{c:g,t:0,p:1}];j.v.set(0,0,0);if(g!=='attente'){const v={marche:1,course:4.6,dribble:4.5,glisse:2.7,garde:0,repos:0}[g];j.v.set(Math.sin(j.cap)*v,0,Math.cos(j.cap)*v);j.ballon=g==='dribble';j.defense=g==='glisse'||g==='garde';j.calme=g==='repos';if(g==='glisse')j.v.set(Math.cos(j.cap)*v,0,-Math.sin(j.cap)*v);}for(let t=0;t<i/(c-1)*.6;t+=.02)j.maj(.02);j.maj(0);}J.push(j);}cam.position.set(0,2.2,c*1.9);cam.lookAt(0,1.1,0);}
+else{N.forEach((n,i)=>{const j=new Joueur(n,F[n]?'f':'h');j.pos.set((i-3.5)*1.1,0,0);j.cap=j.capV=+(q.get('cap')||0);j.maj(.02);s.add(j.o);});cam.position.set(0,1.9,15);cam.lookAt(0,1,0);}
+if(q.get('gros')){cam.fov=7;cam.position.set(+q.get('gros'),1.6,15);cam.lookAt(+q.get('gros'),1.4,0);cam.updateProjectionMatrix();}r.render(s,cam);document.title='ok';</script>
