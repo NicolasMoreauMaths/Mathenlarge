@@ -48,7 +48,7 @@
     }).filter(Boolean).concat(bonus(e));
   }
   /* Bonus facultatifs (dm-bonus.js) : rien à corriger, seulement à noter */
-  const bonus = e => window.MelBonus ? window.MelBonus.tous(e).map(x => ({ d: x.b, court: 'GeoGebra', bonus: true, corr: x.note, mail: false, rendu: x.rendu, pst: x.note ? ['Noté', 'v'] : x.rendu ? ['Bonus reçu', 'o'] : [`En cours ${x.n}/${x.max}`, 'b'] })) : [];
+  const bonus = e => window.MelBonus ? window.MelBonus.tous(e).map(x => ({ d: x.b, court: 'GeoGebra ' + x.k, bonus: true, corr: x.note, mail: false, rendu: x.rendu, pst: x.note ? ['Noté', 'v'] : x.rendu ? ['Bonus reçu', 'o'] : [`En cours ${x.n}/${x.max}`, 'b'] })) : [];
   const lienDM = (e, x) => x.bonus ? (x.rendu ? `dm-prof.html?bonus=1${EMU}` : '') : x.rendu || x.corr || x.mail ? `dm-prof.html?dm=${encodeURIComponent(x.d.id)}&eleve=${encodeURIComponent(e.code)}${EMU}` : '';
   const lienCV = e => `mission-cv-prof.html?eleve=${encodeURIComponent(e.code)}&classe=${encodeURIComponent(e.classe)}${EMU}`;
   const mene = (h, url, titre) => h && url ? h.replace('<span', `<a href="${url}" title="${titre}"`).replace('</span>', '</a>') : h;

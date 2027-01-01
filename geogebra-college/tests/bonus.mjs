@@ -36,33 +36,34 @@ async function eleve() {
   await p.goto(SITE + '/4eme_ch22_exerciseur3.html'); await pret(p);
   /* déjà deux missions réussies sans code */
   await p.evaluate(() => localStorage.setItem('mathenlarge_geogebra4', '{"1":[0,1]}'));
-  await p.click('#bonusB'); dit(!/prénom/i.test(await p.locator('#bonusD').innerText()) && await p.locator('#bonusD input').count() === 1, 'un seul champ : le code'); await photo(p, 'eleve-code');
+  await p.click('#bonusB'); dit(!/prénom/i.test(await p.locator('#bonusD').innerText()) && await p.locator('#bonusD input').count() === 1, 'un seul champ : le code'); await photo(p, 'eleve-code'); { const x = await p.locator('#bonusD').innerText(); dit(/Une activité réussie, c'est un bleu/.test(x) && !/17/.test(x), 'consigne : un bleu par activité'); }
   await p.fill('#bonusC', 'toto'); await p.click('#bonusD .bleu'); dit(/bonne forme/.test(await p.locator('#bonusD').innerText()), 'code mal écrit : expliqué');
   await p.fill('#bonusC', 'TIGRE-1111-AA'); await p.click('#bonusD .bleu'); await p.getByText('n\'existe pas').waitFor(); dit(true, 'code inconnu : expliqué');
   await p.fill('#bonusC', 'renard 1234 ab'); await p.click('#bonusD .bleu'); await p.getByText('C\'était toi').waitFor(); await photo(p, 'eleve-moi');
-  await p.click('[data-b=moi]'); dit(await p.locator('[data-b=envoyer]').isDisabled(), 'pas d\'envoi tant que tout n\'est pas réussi');
+  await p.click('[data-b=moi]'); dit(await p.locator('[data-b=envoyer]').count() === 0, 'pas d\'envoi tant que l\'activité n\'est pas réussie');
   await p.waitForTimeout(700); dit(lu('RENARD-1234-AB', 'dmgeo_4eme').p[1].join() === '0,1', 'les missions déjà faites sont rangées sous le code'); dit(await p.evaluate(() => !localStorage.getItem('mathenlarge_geogebra4')), 'et retirées de l\'appareil');
-  await p.click('[data-b=fermer]'); dit(/Bonus 2\/17/.test(await p.locator('#bonusB').innerText()), 'le bouton compte les missions');
+  await p.click('[data-b=fermer]'); dit(/Bonus 2\/6/.test(await p.locator('#bonusB').innerText()), 'le bouton compte les missions');
   /* toutes les autres, réussies ailleurs */
-  await p.evaluate(() => BONUS.ecrire({ 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2, 3, 4, 5], 3: [0, 1, 2, 3] })); await p.waitForTimeout(700);
+  await p.evaluate(() => BONUS.ecrire({ 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2], 3: [0, 1, 2, 3] })); await p.waitForTimeout(700);
   await p.goto(SITE + '/4eme_ch22_exerciseur5.html'); await pret(p); dit(await p.evaluate(() => document.querySelectorAll('#etapes .faite, #etapes button.fait').length || BONUS.lire()[3].length) === 4, 'page suivante : le code reste ouvert, la progression suit');
   /* dernière mission vraiment jouée */
   await p.evaluate(async () => { __geo6.charger(4); __geo6.sauter(); ['E_1=Rotate(A,-90°,C)', 'F_1=Rotate(C,90°,A)', 'Polygon(A,C,E_1,F_1)'].forEach(x => __geo6.api.evalCommand(x)); await __geo6.verifier(); }); dit(await p.evaluate(() => __geo6.reussi), 'dernière mission réussie ' + await p.locator('#dit').innerText());
   await p.click('#suite'); await p.locator('#bilan').waitFor(); await photo(p, 'eleve-bilan'); await p.click('#bilan [data-bonus]');
-  panne = true; await p.click('[data-b=envoyer]'); await p.getByText('pas encore parti').waitFor(); dit(true, 'coupure Internet : l\'élève est prévenu'); panne = false;
-  await p.click('[data-b=envoyer]'); await p.getByText('Bonus envoyé le').waitFor(); await photo(p, 'eleve-envoye'); const o = lu('RENARD-1234-AB', 'dmgeo_4eme'); dit(!!o.c && !isNaN(Date.parse(o.c.t)), 'bonus reçu dans la base, daté');
+  panne = true; await p.click('#bonusD [data-k="3"]'); await p.getByText('pas encore parti').waitFor(); dit(true, 'coupure Internet : l\'élève est prévenu'); panne = false;
+  await p.click('#bonusD [data-k="3"]'); await p.getByText('Activité envoyée le').waitFor(); await photo(p, 'eleve-envoye'); const o = lu('RENARD-1234-AB', 'dmgeo_4eme'); dit(Object.keys(o.c).join() === '3' && !isNaN(Date.parse(o.c[3].t)), 'une seule activité envoyée, datée, les autres pas finies ou pas envoyées');
+  await p.click('#bonusD [data-k="1"]'); await p.waitForFunction(() => document.querySelectorAll('#bonusD li .b-oui, #bonusD li b.b-oui').length === 2); dit(Object.keys(lu('RENARD-1234-AB', 'dmgeo_4eme').c).join() === '1,3', 'deuxième activité envoyée à part'); await photo(p, 'eleve-deux');
   dit(!ecrits.some(e => /nom|prenom/i.test(e)), 'aucun nom dans ce qui part');
   await p.click('[data-b=quitter]'); await p.waitForTimeout(400); dit(/mon code/.test(await p.locator('#bonusB').innerText()) && await p.evaluate(() => !COMPTE.code() && !Object.keys(localStorage).some(k => /RENARD/.test(k + localStorage[k]))), 'code fermé : plus rien sur l\'appareil');
-  await p.reload(); await pret(p); await entrer(p, 'RENARD-1234-AB'); await p.getByText('Bonus envoyé le').waitFor(); dit(await p.evaluate(() => BONUS.lire()[2].length) === 6, 'rouvert avec le code : tout est retrouvé');
+  await p.reload(); await pret(p); await entrer(p, 'RENARD-1234-AB'); await p.getByText('Activité envoyée le').waitFor(); dit(await p.evaluate(() => BONUS.lire()[2].length) === 3, 'rouvert avec le code : tout est retrouvé');
   await ctx.close();
   /* 3e, sur ordinateur, autre élève */
   const c2 = await nav.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }); await base(c2); const q = await c2.newPage(); erreurs(q);
-  await q.goto(SITE + '/3eme_ch19_exerciseur3.html'); await pret(q); await entrer(q, 'LOUTRE-5678-CD'); await q.getByText('sur 17').waitFor(); await photo(q, 'eleve-3e');
+  await q.goto(SITE + '/3eme_ch19_exerciseur3.html'); await pret(q); await entrer(q, 'LOUTRE-5678-CD'); await q.getByText('Encore 6 missions').waitFor(); await photo(q, 'eleve-3e');
   await q.evaluate(() => BONUS.ecrire({ 1: [0, 1, 2], 2: [99, 'x', 0], 3: [] })); await q.waitForTimeout(700); dit(lu('LOUTRE-5678-CD', 'dmgeo_3eme').p[2].join() === '0', 'numéros impossibles écartés'); await c2.close();
 }
 
 async function prof() {
-  const t = new Date().toISOString(), plein = { j: JSON.stringify({ p: { 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2, 3, 4, 5], 3: [0, 1, 2, 3, 4] }, c: { t } }), n: 9 }, demi = { j: JSON.stringify({ p: { 1: [0, 1], 2: [], 3: [] }, c: { t } }), n: 2 }, faux = { j: '{"p":"<img src=x onerror=alert(1)>","c":{"t":"<b>"}}', n: 1 };
+  const t = new Date().toISOString(), plein = { j: JSON.stringify({ p: { 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2, 3, 4, 5], 3: [0] }, c: { 1: { t }, 2: { t } } }), n: 9 }, demi = { j: JSON.stringify({ p: { 1: [0, 1], 2: [], 3: [] }, c: { 1: { t } } }), n: 2 }, faux = { j: '{"p":"<img src=x onerror=alert(1)>","c":{"t":"<b>"}}', n: 1 };
   const E = [['RENARD-1234-AB', 'Essai', 'Alix', { dmgeo_4eme: plein }], ['LOUTRE-5678-CD', 'Modele', 'Sacha', { dmgeo_4eme: demi }], ['TIGRE-1111-AA', 'Test', 'Lou', { dmgeo_4eme: faux }]].map(([code, n, p, dm]) => ({ code, n, p, nom: n, prenom: p, dm, dmRetour: {} }));
   const FB = `window.MCVFB=(()=>{const L=JSON.parse(localStorage.getItem('fb')||${JSON.stringify(JSON.stringify(E))}),S=[];const B={EMULATEUR:false,horodatage:()=>0,effacerChamp:()=>null,nomsEnLigne:async()=>({eleves:[],classes:[],codes:[]}),
     surEtatProf:async r=>{setTimeout(()=>r({uid:'p',email:'x'},true),20);return()=>{}},ecouterClasses:r=>{setTimeout(()=>r([{id:'c1',nom:'4e B'}]),20);return()=>{}},
@@ -73,16 +74,16 @@ async function prof() {
   await ctx.route(/\/mission-cv-firebase\.js/, r => r.fulfill({ contentType: 'application/javascript', body: FB })); await ctx.route(/\/dm-prof-acces\.js/, r => r.fulfill({ contentType: 'application/javascript', body: ACCES }));
   const p = await ctx.newPage(); erreurs(p); p.setDefaultTimeout(9000);
   await p.goto(SITE + '/dm-prof.html?bonus=1'); const c = p.locator('#carteBonus'); await c.waitFor().catch(async e => { await photo(p, 'prof-dm'); throw e; }); await photo(p, 'prof-dm');
-  const x = await c.innerText(); dit(/Essai/.test(x) && !/Modele|Test/.test(x), 'page Devoirs maison : seul le bonus complet et envoyé apparaît'); dit(/rien à corriger, c'est bleu/.test(x), 'rien à corriger, c\'est bleu');
-  await p.goto(SITE + '/espace-prof.html'); await p.getByText('bonus GeoGebra à noter').waitFor(); await photo(p, 'prof-espace'); const y = await p.locator('#vue').innerText(); dit(/1 bonus GeoGebra à noter/.test(y) && /Bonus reçu/.test(y) && /En cours 2\/17/.test(y), 'espace professeur : à noter, reçu, en cours');
+  const x = await c.innerText(); dit(/Essai/.test(x) && !/Modele|Test/.test(x), 'page Devoirs maison : seules les activités réussies et envoyées apparaissent'); dit(/rien à corriger, c'est un bleu par activité/.test(x) && await c.locator('li').count() === 2, 'rien à corriger, un bleu par activité');
+  await p.goto(SITE + '/espace-prof.html'); await p.getByText('bonus GeoGebra à noter').waitFor(); await photo(p, 'prof-espace'); const y = await p.locator('#vue').innerText(); dit(/2 bonus GeoGebra à noter/.test(y) && /Bonus reçu/.test(y) && /En cours 2\/6/.test(y), 'espace professeur : à noter, reçu, en cours');
   dit(!/onerror/.test(await p.locator('#vue').innerHTML()), 'texte trafiqué : rien ne passe'); dit((await p.locator('.onglet').allInnerTexts()).every(o => !/GeoGebra|Bonus/i.test(o)), 'pas d\'onglet en plus');
   /* la même carte quand l'espace de correction s'ouvre normalement (devoir d'essai, avec son corrigé) */
   const D = 'scripts/tests-dm/devoir-essai/', ESSAI = { id: 'dm_essai', nom: 'DM d\'essai', niveau: '3e', theme: 'Essai', page: D + 'essai-eleve.html', contenu: D + 'essai-contenu.js', corrige: D + 'essai-corrige.js' }, liste = fs.readFileSync(path.join(ICI, '../../dm-liste.js'), 'utf8');
   await ctx.route(/\/dm-liste\.js/, r => r.fulfill({ contentType: 'application/javascript', body: liste + `\nwindow.MEL_DEVOIRS = ${JSON.stringify([ESSAI])};` }));
   const cadre = p.frameLocator('#cadres iframe.vu').locator('#carteBonus'); // la page s'ouvre dans l'espace professeur
-  await p.goto(SITE + '/dm-prof.html?bonus=1'); await cadre.getByText('C\'est noté').click().catch(async e => { await photo(p, 'prof-note'); throw e; }); await cadre.getByText('Déjà notés (1)').waitFor(); await photo(p, 'prof-note'); dit(true, 'noté');
-  await p.goto(SITE + '/espace-prof.html'); await p.locator('.onglet', { hasText: 'Élèves' }).click(); await p.locator('#vue .pst', { hasText: 'Noté' }).waitFor().catch(async e => { await photo(p, 'prof-fin'); throw e; }); dit(!/à noter/.test(await p.locator('#vue').innerText()), 'plus rien à noter');
-  await p.locator('.onglet', { hasText: 'Devoirs maison' }).click(); await cadre.locator('summary').click(); await cadre.getByText('Annuler').click(); await cadre.getByText('C\'est noté').waitFor(); dit(true, 'annulé');
+  await p.goto(SITE + '/dm-prof.html?bonus=1'); await cadre.getByText('C\'est noté').first().click().catch(async e => { await photo(p, 'prof-note'); throw e; }); await cadre.getByText('Déjà notés (1)').waitFor(); dit(await cadre.locator('[data-bonus-note="1"]').count() === 1, 'chaque activité se note à part'); await photo(p, 'prof-note'); await cadre.getByText('C\'est noté').click(); await cadre.getByText('Déjà notés (2)').waitFor(); dit(true, 'noté');
+  await p.goto(SITE + '/espace-prof.html'); await p.locator('.onglet', { hasText: 'Élèves' }).click(); await p.locator('#vue .pst', { hasText: 'Noté' }).first().waitFor().catch(async e => { await photo(p, 'prof-fin'); throw e; }); dit(!/à noter/.test(await p.locator('#vue').innerText()), 'plus rien à noter');
+  await p.locator('.onglet', { hasText: 'Devoirs maison' }).click(); await cadre.locator('summary').click(); await cadre.getByText('Annuler').first().click(); await cadre.getByText('C\'est noté').waitFor(); dit(true, 'annulé');
   await ctx.close();
 }
 await Promise.all([eleve(), prof()].map(x => x.catch(e => dit(false, e.stack.split('\n').slice(0, 6).join(' ')))));
