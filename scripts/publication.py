@@ -143,6 +143,8 @@ DOSSIERS_EXCLUS = {
     # Décoder un énoncé et Guide le robot : pareil.
     'decoder/atelier',
     'decoder/tests',
+    'train-du-jour/atelier',
+    'train-du-jour/tests',
     'guide-robot/atelier',
     'guide-robot/tests',
     'tableur/tests',
@@ -223,6 +225,7 @@ FICHIERS_EXCLUS = {
     'bouquet-final/LISEZMOI.md',
     'quiz-direct/LISEZMOI.md',
     'pile-poil/LISEZMOI.md',
+    'train-du-jour/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',
