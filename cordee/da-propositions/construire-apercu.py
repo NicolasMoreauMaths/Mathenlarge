@@ -37,6 +37,12 @@ for nom, d in DA.items():
     html = re.sub(r'<meta name="theme-color" content="[^"]*">', f'<meta name="theme-color" content="{d["couleur"]}">', html)
     html = re.sub(r'<title>[^<]*</title>', f'<title>{d["titre"]}</title>', html, count=1)
     assert html.count(f'../../da-{nom}/decors/') >= 2, 'chemin des décors introuvable'
+    effets = f'{S}/da/effets-{nom}.js'
+    if os.path.exists(effets):
+        html, n = re.subn(r'effets-combos/effets\.js\?v=[0-9a-f]+', f'da-{nom}/effets-{nom}.js', html)
+        assert n >= 1, 'adresse des grands effets introuvable'
+        os.makedirs(f'{OUT}/da-{nom}', exist_ok=True)
+        shutil.copy(effets, f'{OUT}/da-{nom}/effets-{nom}.js')
     ecrire(f'{nom}.html', html)
     # décors retraités
     tmp = f'{OUT}/da-{nom}-tmp/decors'
