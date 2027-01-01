@@ -5,6 +5,7 @@
    expliquée en haut de reviser/guides.js.
 
    MelFiche.chapitres(niveau)  → [{ nom, lecons:[{n,url}] }]
+   MelFiche.themes(niveau)     → [{ nom du thème, chaps:[comme chapitres] }]
    MelFiche.trouver(url)       → { niv, chap, n, url } ou null
    MelFiche.lire(url)          → Promise<[{ titre, enonce, question, etapes:[…], formule, n }]>
    ═══════════════════════════════════════════════════════════════ */
@@ -45,5 +46,19 @@
     }).then(function () { return window.MelGuides.lire(url); });
   }
 
-  window.MelFiche = { chapitres: chapitres, trouver: trouver, lire: lire, fichable: estFichable };
+  // Les chapitres rangés par thème, pour en trouver un d'un coup d'œil : [{ nom, chaps:[…] }]
+  function theme(nom) {
+    return /stat|probab|donnée|aléatoire/i.test(nom) ? 'Statistiques et probabilités'
+      : /python|démonstration|épreuve/i.test(nom) ? 'Méthodes'
+      : /^suites/i.test(nom) ? 'Calcul littéral et fonctions'
+      : /géom|angle|médiatrice|symétrie|cercle|périm|théorème|translation|transformation|parallélo|trigo|vecteur|^droites|repérage|scalaire|conversion/i.test(nom) ? 'Géométrie et mesures'
+      : /littéral|[eé]quation|fonction|suite|second degré|dériv|variation|modéliser/i.test(nom) ? 'Calcul littéral et fonctions' : 'Nombres et calculs';
+  }
+  function themes(niv) {
+    var l = chapitres(niv); return ['Nombres et calculs', 'Calcul littéral et fonctions', 'Géométrie et mesures', 'Statistiques et probabilités', 'Méthodes'].map(function (t) {
+      return { nom: t, chaps: l.filter(function (c) { return theme(c.nom) === t; }) };
+    }).filter(function (t) { return t.chaps.length; });
+  }
+
+  window.MelFiche = { theme: theme, themes: themes, chapitres: chapitres, trouver: trouver, lire: lire, fichable: estFichable };
 })();

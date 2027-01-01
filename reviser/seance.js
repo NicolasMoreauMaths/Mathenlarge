@@ -29,11 +29,13 @@
   function choisir(c) {
     if (!c) try { c = localStorage.getItem('mel-fiches-niveau') || sessionStorage.getItem('mathenlarge_classe'); } catch (x) {}
     var M = S.lire('mel-seances', {}), niv = Object.keys(window.niveaux).filter(function (n) { return F.chapitres(n).length; });
-    Z.innerHTML = '<a class="menu-lien" href="reviser.html">← Réviser</a><h1>Dix minutes, un chapitre</h1><p class="chapo">Quelques questions, puis deux exemples à faire. Prends une feuille et un stylo.</p><div class="classes" role="group" aria-label="Ta classe">' +
-      niv.map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="' + (n === c) + '">' + e(classe(n)) + '</button>'; }).join('') + '</div>' +
-      (niv.indexOf(c) < 0 ? '<h2>Touche ta classe pour voir les chapitres.</h2>' : '<h2>Quel chapitre ?</h2><ul class="chaps">' + F.chapitres(c).map(function (x) {
-        var k = c + ':' + x.nom, m = M[k]; return '<li><a href="#' + encodeURIComponent(k) + '"><span>' + e(x.nom) + (m && m.le ? '<small>Fait ' + S.enClair(m.le) + '</small>' : '') + '</span></a></li>';
-      }).join('') + '</ul>');
+    var su = niv.indexOf(c) >= 0;
+    Z.innerHTML = '<a class="menu-lien" href="reviser.html">← Réviser</a><h1>' + (su ? 'Quel chapitre veux-tu réviser ?' : 'Tu es en quelle classe ?') + '</h1>' + (su ? '<button type="button" class="menu-lien changer">Classe de ' + e(classe(c)) + ', changer</button>' : '') +
+      '<div class="classes" role="group" aria-label="Ta classe"' + (su ? ' hidden' : '') + '>' + niv.map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="' + (n === c) + '">' + e(classe(n)) + '</button>'; }).join('') + '</div>' +
+      (!su ? '' : '<div class="themes">' + F.themes(c).map(function (t) {
+        return '<section class="carte-etape"><h2>' + t.nom + '</h2><ul>' + t.chaps.map(function (x) { var k = c + ':' + x.nom, m = M[k]; return '<li><a href="#' + encodeURIComponent(k) + '">' + e(x.nom) + (m && m.le ? '<small>Fait ' + S.enClair(m.le) + '</small>' : '') + '</a></li>'; }).join('') + '</ul></section>';
+      }).join('') + '</div>');
+    var ch = Z.querySelector('.changer'); if (ch) ch.onclick = function () { ch.hidden = true; Z.querySelector('.classes').hidden = false; };
     Z.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { try { localStorage.setItem('mel-fiches-niveau', b.dataset.n); sessionStorage.setItem('mathenlarge_classe', b.dataset.n); } catch (x) {} choisir(b.dataset.n); }; });
   }
 

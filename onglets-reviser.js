@@ -11,18 +11,16 @@
   if (!nav) return;
 
   var ONGLETS = [
-    { cle: 'accueil', href: 'reviser.html', nom: 'Réviser' },
     { cle: 'plan', href: 'reviser.html#controle', nom: 'Mon plan', avec: 'fiches' },
     { cle: 'fiches', href: 'editeur-fiches.html', nom: 'Ma fiche', avec: 'plan' },
     { cle: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes', avec: 'questions' },     // cartes mémoire : retirer cette ligne suffit
     { cle: 'questions', href: 'retravailler.html', nom: 'À refaire', avec: 'cartes' },
-    { cle: 'pret', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?' },
-    { cle: 'carte', href: 'carte-notions.html', nom: 'Je bloque', avec: 'pret' }
+    { cle: 'pret', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?' }
   ];
 
   var st = document.createElement('style');
   /* des intercalaires cartonnés (rendus 3D, reviser/onglet-*.webp) glissés derrière une réglette de kraft */
-  var COULEUR = { accueil: 'kraft', plan: 'bleu', fiches: 'bleu', cartes: 'vert', questions: 'vert', pret: 'ocre', carte: 'ocre' };
+  var COULEUR = { plan: 'bleu', fiches: 'bleu', cartes: 'vert', questions: 'vert', pret: 'ocre' };
   var base = (document.currentScript && document.currentScript.src || 'onglets-reviser.js').replace(/onglets-reviser\.js.*$/, 'reviser/');
   st.textContent =
     '.onglets-reviser{position:relative;display:flex;gap:2px;padding:8px 10px 9px;font-family:"DM Sans",system-ui,sans-serif;isolation:isolate}' +
@@ -35,7 +33,7 @@
     '.onglets-reviser b{font-size:.82rem;min-width:1.75em;padding:.12rem .4rem;border-radius:999px;background:rgba(255,253,246,.85);color:#3a2812}' +
     '.onglets-reviser b.presse{background:#a8321c;color:#fff}' +
     '.onglets-reviser .paire{margin-left:14px}' +
-    '@media(max-width:700px){.onglets-reviser .ailleurs{display:none}.onglets-reviser .paire{margin-left:0}.onglets-reviser{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 2px;padding:6px 6px 9px}.onglets-reviser a{font-size:.94rem;padding:.3rem .2rem;gap:.3rem}}' +
+    '@media(max-width:700px){.onglets-reviser.seul{display:none!important}.onglets-reviser .ailleurs{display:none}.onglets-reviser .paire{margin-left:0}.onglets-reviser{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px 2px;padding:6px 6px 9px}.onglets-reviser a{font-size:.94rem;padding:.3rem .2rem;gap:.3rem}}' +
     '@media(prefers-reduced-motion:reduce){.onglets-reviser a{transition:none}}' +
     '@media print{.onglets-reviser{display:none!important}}';
   document.head.appendChild(st);
@@ -55,13 +53,13 @@
       var a = document.createElement('a'); a.href = o.href; a.textContent = o.nom;
       var ici = nav.dataset.onglets === o.cle; if (ici) a.setAttribute('aria-current', 'page');
       if (/^(plan|cartes|pret)$/.test(o.cle)) a.classList.add('paire');
-      if (o.cle !== 'accueil' && !ici && o.avec !== nav.dataset.onglets) a.classList.add('ailleurs');
+      if (!ici && o.avec !== nav.dataset.onglets) a.classList.add('ailleurs');
       a.style.setProperty('--o', 'url(' + base + 'onglet-' + (ici ? 'ivoire' : COULEUR[o.cle]) + '.webp)');
       if (n[o.cle] && n[o.cle][0]) { var b = document.createElement('b'); b.textContent = n[o.cle][0]; b.title = n[o.cle][1]; if (o.cle === 'questions') b.className = 'presse'; a.appendChild(b); }
       nav.appendChild(a);
     });
   }
-  nav.classList.add('onglets-reviser');
+  nav.classList.add('onglets-reviser'); if (nav.dataset.onglets === 'pret') nav.classList.add('seul');
   nav.setAttribute('aria-label', 'Réviser');
   maj();
   window.MelReviser = { maj: maj };

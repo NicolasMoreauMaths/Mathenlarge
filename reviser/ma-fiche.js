@@ -5,12 +5,13 @@
      #/<leçon.html>          choix de la façon
      #/<leçon.html>/stylo    un exemple à la fois : l'élève cherche, puis la correction arrive étape par étape
      #/<leçon.html>/papier   les mêmes exemples sur une page A4 à imprimer (recto verso au plus)
+     #/<leçon.html>/photos   la fiche faite, en photo (reviser/photos.js : rien ne quitte l'appareil)
    On ne recopie jamais la leçon : 3 à 5 exemples à faire (reviser/exemples/) la couvrent.
    Le bouton Retour du téléphone fonctionne : chaque écran a son adresse.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var F = window.MelFiche, S = window.MelSuivi, L = window.MelLecon, racine = document.getElementById('simple');
+  var F = window.MelFiche, P = window.MelPhotos, S = window.MelSuivi, L = window.MelLecon, racine = document.getElementById('simple');
   if (!racine || !document.body.classList.contains('simple')) return;
   var ecran = document.getElementById('ecran'), e = L.echapper;
 
@@ -29,13 +30,14 @@
   function choisir(c) {
     c = c || classe();
     var z = poser('<h1>Ta fiche, sur du papier</h1><p class="chapo">Ici, on ne recopie pas la leçon. Tu fais quelques exemples qui la couvrent toute, et tu notes tes astuces à côté.</p>' +
-      '<div class="classes" role="group" aria-label="Ta classe"></div><div id="lesChaps"></div><p class="discret" id="versEditeur"></p>', true);
+      '<div id="mesPhotos"></div><div class="classes" role="group" aria-label="Ta classe"></div><div id="lesChaps"></div><p class="discret" id="versEditeur"></p>', true);
     Object.keys(window.niveaux).forEach(function (n) {
       if (!F.chapitres(n).length) return;
       var b = document.createElement('button'); b.type = 'button'; b.textContent = nomClasse(n); b.setAttribute('aria-pressed', n === c); 
       b.onclick = function () { try { localStorage.setItem('mel-fiches-niveau', n); sessionStorage.setItem('mathenlarge_classe', n); } catch (x) {} choisir(n); };
       z.querySelector('.classes').appendChild(b);
     });
+    mesPhotos(z.querySelector('#mesPhotos'));
     var nb = (S.lire('mel-fiches', {}).fiches || []).length;
     z.querySelector('#versEditeur').innerHTML = nb ? '<a href="#editeur">Retrouver ' + (nb > 1 ? 'mes ' + nb + ' fiches faites' : 'ma fiche faite') + ' à l\'ordinateur</a>' : 'Tu préfères taper au clavier ? <a href="#editeur">Ouvrir l\'éditeur de fiches</a>';
     if (!c) { z.querySelector('#lesChaps').innerHTML = '<h2>Touche ta classe pour voir les chapitres.</h2>'; return; }
@@ -50,12 +52,67 @@
     z.querySelector('#lesChaps').innerHTML = h + '</ul>';
   }
 
+  /* ═════ La fiche en photo ═════ */
+  function images(z, l) { l.forEach(function (p, n) { var i = z.querySelectorAll('img[data-p]')[n]; if (!i) return; i.onload = function () { URL.revokeObjectURL(i.src); }; i.src = P.adresse(i.dataset.p === 'mini' ? p.mini : p.image, p.type); }); }
+  // « Mes fiches » : une vignette par fiche, la dernière faite d'abord
+  function mesPhotos(z) {
+    P.toutes().then(function (t) {
+      var g = {}, o = []; t.forEach(function (p) { if (!g[p.url]) { g[p.url] = []; o.push(p.url); } g[p.url].push(p); });
+      if (!o.length || !z.isConnected) return;
+      o.sort(function (a, b) { return g[b][g[b].length - 1].id - g[a][g[a].length - 1].id; });
+      z.innerHTML = '<h2>Mes fiches</h2><ul class="vignettes">' + o.map(function (u) { var p = g[u][0], n = g[u].length; return '<li><a href="#/' + e(u) + '/photos"><img data-p="mini" alt=""><strong>' + e(p.chap) + '</strong><small>' + e(window.niveaux[p.niv] ? nomClasse(p.niv) : '') + (n > 1 ? ', ' + n + ' pages' : '') + '</small></a></li>'; }).join('') + '</ul><h2>Une nouvelle fiche</h2>';
+      images(z, o.map(function (u) { return g[u][0]; }));
+    }).catch(function () {});
+  }
+  // Les deux boutons : l'appareil photo, ou une photo déjà prise. apres() quand c'est gardé
+  function boutonsPhoto(z, l, texte, apres) {
+    var d = document.createElement('div'); d.className = 'photo';
+    d.innerHTML = '<button type="button" class="btn">' + texte + '</button><button type="button" class="lien">Choisir une photo déjà prise</button><input type="file" accept="image/*" capture="environment" hidden><input type="file" accept="image/*" multiple hidden><p role="status"></p>';
+    var b = d.querySelectorAll('button'), f = d.querySelectorAll('input'), dit = d.querySelector('p');
+    [0, 1].forEach(function (n) {
+      b[n].onclick = function () { f[n].click(); };
+      f[n].onchange = function () {
+        var l2 = Array.prototype.slice.call(f[n].files); f[n].value = ''; if (!l2.length) return;
+        b[0].disabled = b[1].disabled = true; dit.textContent = 'Je range ta photo…';
+        l2.reduce(function (s, x) { return s.then(function () { return P.ajouter(l, x); }); }, Promise.resolve()).then(function () {
+          if (!S.fiches()[l.url]) S.ficheFaite(l.url);
+          if (window.MelReviser) window.MelReviser.maj();
+          dit.textContent = ''; b[0].disabled = b[1].disabled = false; apres();
+        }).catch(function (x) { b[0].disabled = b[1].disabled = false; dit.textContent = x && x.name === 'QuotaExceededError' ? 'Il n\'y a plus de place sur ton appareil. Supprime une ancienne photo, puis réessaie.' : 'Cette photo n\'a pas pu être gardée. Réessaie.'; });
+      };
+    });
+    z.appendChild(d); return d;
+  }
+  function photos(l) {
+    var z = poser('<a class="menu-lien" href="#/">← Mes fiches</a><h1>' + e(titreDe(l)) + '</h1><div class="pages"></div><div class="ajout"></div><p class="discret garde">Tes photos restent sur cet appareil. Garde aussi ta feuille.</p>' + (F.trouver(l.url) ? '<div class="gros"><a class="lien" href="#/' + l.url + '">Refaire cette fiche</a></div>' : ''), true), pages = z.querySelector('.pages');
+    function montrer() {
+      return P.pour(l.url).then(function (t) {
+        var b = z.querySelector('.ajout .btn'); if (b) b.textContent = t.length ? 'Ajouter une page' : 'Prendre ma fiche en photo';
+        pages.innerHTML = t.length ? t.map(function (p, n) { return '<figure><div class="loupe"><button type="button" aria-pressed="false" aria-label="Agrandir la page ' + (n + 1) + '"><img data-p="image" alt="Ma fiche, page ' + (n + 1) + '"></button></div><figcaption><span>Page ' + (n + 1) + ', ' + S.enClair(p.le) + '</span><button type="button" class="lien">Supprimer</button></figcaption></figure>'; }).join('') : '<p class="chapo">Aucune photo pour cette fiche.</p>';
+        images(pages, t);
+        pages.querySelectorAll('figure').forEach(function (f, n) {
+          var g = f.querySelector('.loupe button'), s = f.querySelector('.lien'), c = f.querySelector('.loupe');
+          g.onclick = function (ev) { var r = g.getBoundingClientRect(), x = ev.clientX ? (ev.clientX - r.left) / r.width : .5, grand = g.getAttribute('aria-pressed') !== 'true'; g.setAttribute('aria-pressed', grand); c.scrollLeft = grand ? x * g.offsetWidth - c.clientWidth / 2 : 0; };
+          s.onclick = function () { if (!s.dataset.sur) { s.dataset.sur = 1; s.textContent = 'Supprimer pour de bon ?'; setTimeout(function () { delete s.dataset.sur; s.textContent = 'Supprimer'; }, 4000); return; } P.retirer(t[n].id).then(montrer); };
+        });
+      }).catch(function () { pages.innerHTML = '<p class="chapo">Ton navigateur ne laisse pas garder de photos ici. En navigation privée, c\'est normal.</p>'; });
+    }
+    boutonsPhoto(z.querySelector('.ajout'), l, 'Ajouter une page', montrer); montrer();
+  }
+
   /* ═════ 2. La façon ═════ */
   function facon(l) {
     poser('<a class="menu-lien" href="#/">← Changer de chapitre</a><h1>' + e(titreDe(l)) + '</h1><p class="chapo">Comment veux-tu faire ta fiche ?</p><div class="facons">' +
       '<a href="#/' + l.url + '/stylo"><img src="reviser/facon-stylo.webp" width="800" height="500" alt=""><div><strong>Avec mon stylo</strong><span>Prends une feuille. L\'écran te donne un exemple, tu cherches, puis tu découvres la correction étape par étape.</span></div></a>' +
       '<a href="#/' + l.url + '/papier"><img src="reviser/facon-papier.webp" width="800" height="500" alt=""><div><strong>À imprimer</strong><span>Les mêmes exemples sur une feuille, avec la place pour les faire. La correction est à part.</span></div></a></div>' +
-      '<p class="discret">Essaie d\'abord sans la leçon. Tu bloques ? <a href="' + l.url + '">Elle est ici.</a></p>', true);
+      '<div id="dejaFaite"></div><p class="discret">Essaie d\'abord sans la leçon. Tu bloques ? <a href="' + l.url + '">Elle est ici.</a></p>', true);
+    var z = ecran.querySelector('#dejaFaite');
+    P.pour(l.url).then(function (t) {
+      if (!z.isConnected) return;
+      z.innerHTML = '<h2>' + (t.length ? 'Ma fiche déjà faite' : 'Ta fiche est déjà faite ?') + '</h2>';
+      if (!t.length) return boutonsPhoto(z, l, 'La prendre en photo', function () { location.hash = '#/' + l.url + '/photos'; });
+      z.insertAdjacentHTML('beforeend', '<ul class="vignettes"><li><a href="#/' + l.url + '/photos"><img data-p="mini" alt=""><strong>Voir ma fiche</strong><small>' + S.enClair(t[t.length - 1].le) + '</small></a></li></ul>'); images(z, t);
+    }).catch(function () {});
   }
 
   /* ═════ 3. Au stylo ═════ */
@@ -119,8 +176,10 @@
     function fini() {
       S.ficheFaite(l.url); if (window.MelReviser) window.MelReviser.maj();
       i = liste.length; avancer(); feuille(); ecran.querySelector('.modele').classList.add('fin');
-      zone.innerHTML = '<h1>Ta fiche est faite.</h1><p>Tes exemples couvrent toute la leçon, avec tes mots à côté.</p><ul class="conseils"><li><strong>Demain</strong> : cache tes réponses et refais un exemple de tête. Le bureau te le rappellera.</li><li><strong>La veille du contrôle</strong> : refais ceux où tu as écrit en vert.</li></ul>';
-      bas.innerHTML = '<a class="btn" href="reviser.html">Retour au bureau</a><a class="lien" href="' + l.url + '">Revoir la leçon</a>'; scrollTo(0, 0);
+      zone.innerHTML = '<h1>Ta fiche est faite.</h1><p>Tes exemples couvrent toute la leçon, avec tes mots à côté.</p><ul class="conseils"><li><strong>Demain</strong> : cache tes réponses et refais un exemple de tête. « Ce soir » te le rappellera.</li><li><strong>La veille du contrôle</strong> : refais ceux où tu as écrit en vert.</li></ul>';
+      zone.insertAdjacentHTML('beforeend', '<div class="souvenir"><h2>Garde-la aussi en photo</h2><p>Tu la retrouveras dans « Mes fiches », même si tu la perds.</p></div>');
+      boutonsPhoto(zone.querySelector('.souvenir'), l, 'Prendre ma fiche en photo', function () { location.hash = '#/' + l.url + '/photos'; });
+      bas.innerHTML = '<a class="lien" href="reviser.html">Retour à Réviser</a><a class="lien" href="' + l.url + '">Revoir la leçon</a>'; scrollTo(0, 0);
     }
     titre();
   }
@@ -203,6 +262,10 @@
     if (h && h[0] !== '/') { location.reload(); return; }                    // ancien éditeur
     var p = h.split('/'), l = p[1] ? F.trouver(p[1]) : null; delete document.body.dataset.pret;
     document.title = (l ? l.chap + ' | ' : '') + 'Ma fiche de révision | Mathenlarge';
+    if (p[2] === 'photos') {
+      if (l) return photos(l);
+      P.pour(p[1]).then(function (t) { if (t.length) photos({ url: p[1], chap: t[0].chap, niv: t[0].niv, n: t[0].chap }); else choisir(); }).catch(function () { choisir(); }); return;      // leçon renommée depuis : ses photos restent lisibles
+    }
     if (!l) return choisir();
     if (!F.fichable(l.url)) return rien(l);
     if (p[2] !== 'stylo' && p[2] !== 'papier') return facon(l);

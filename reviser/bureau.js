@@ -8,18 +8,20 @@
   'use strict';
   var S = window.MelSuivi, $ = function (i) { return document.getElementById(i); };
 
-  /* Trois situations d'élève, deux outils dans chacune. Le nom est le même ici et sur l'intercalaire (onglets-reviser.js). */
+  /* Deux situations d'élève, deux outils dans chacune. Le nom est le même ici et sur l'intercalaire (onglets-reviser.js). */
   var SITUATIONS = [
     ['J\'ai bientôt un contrôle', [
       { cle: 'controle', img: 'reveil', href: '#controle', nom: 'Mon plan', sous: 'Quoi faire, jour par jour' },
       { cle: 'fiche', img: 'carnet', href: 'editeur-fiches.html', nom: 'Ma fiche', sous: 'Sur papier, au stylo' }]],
     ['Je veux m\'en souvenir', [
       { cle: 'cartes', img: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes', sous: 'Cinq minutes par jour' },       // cartes mémoire : retirer cette ligne suffit
-      { cle: 'refaire', img: 'notes', href: 'retravailler.html', nom: 'À refaire', sous: 'Les questions que j\'ai ratées' }]],
-    ['Je ne sais pas où j\'en suis', [
-      { cle: 'pret', img: 'loupe', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?', sous: 'Un test sur tout le programme' },
-      { cle: 'bloque', img: 'boussole', href: 'carte-notions.html', nom: 'Je bloque', sous: 'Trouver d\'où ça vient' }]]
+      { cle: 'refaire', img: 'notes', href: 'retravailler.html', nom: 'À refaire', sous: 'Exercices ratés, QR code' }]]
   ];
+  /* « Suis-je prêt ? » sert à la fin de l'année et l'été, avant de changer de classe : du 1er juin au 15 septembre
+     il passe en tête ; le reste du temps il reste visible, à part, sous les deux situations. */
+  var PRET = ['Je prépare l\'année prochaine', [
+    { cle: 'pret', img: 'loupe', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?', sous: 'Un test sur tout le programme, pour la fin de l\'année et l\'été' }]];
+  function situations() { var d = new Date(), j = (d.getMonth() + 1) * 100 + d.getDate(); return j >= 601 && j <= 915 ? [PRET].concat(SITUATIONS) : SITUATIONS.concat([PRET]); }
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function pluriel(n, m) { return n + ' ' + m + (n > 1 ? 's' : ''); }
@@ -62,37 +64,20 @@
       });
     });
     S.aRedire().slice(0, 2).forEach(function (u) { var nom = nomLecon(u); ligne(coche(false, 'redire ma fiche ' + nom, function () { S.ficheDite(u); tout(); }), lienTache('editeur-fiches.html#/' + u, 'Redire ma fiche sans la regarder', nom)); });
-    var R0 = S.lire('mel-reveil', {}), rc = !cs.length && n < 3 ? ouverts(R0.niv || null, R0.faits || {}).filter(function (x) { return seance(x.cle); })[0] : null, q = questions(), r = notions();
-    if (rc && (n || q || r)) ligne(el('span', 'nombre', '10'), lienTache(seance(rc.cle), 'Dix minutes : ' + nomChap(rc.cle), 'Le dernier chapitre que tu as ouvert'));
+    var q = questions(), r = notions();
     if (q) ligne(el('span', 'nombre', q), lienTache('retravailler.html', (q > 1 ? 'Questions' : 'Question') + ' à refaire', 'Une minute chacune'));
     if (r) ligne(el('span', 'nombre', r), lienTache('suis-je-pret.html', (r > 1 ? 'Notions' : 'Notion') + ' à revoir', 'D\'après ton dernier test'));
     if (n) { z.appendChild(ul); }
     var pr = cs[0];
     if (pr) { var p = el('p'), a = el('a', '', 'Contrôle ' + S.enClair(pr.date)); a.href = '#controle'; p.appendChild(a); p.appendChild(document.createTextNode(' : ' + nomChap(pr.cle) + '.')); if (n) z.appendChild(p); else { z.appendChild(el('p', '', faits ? 'C\'est fait pour aujourd\'hui. Ferme le cahier, tu l\'as mérité.' : 'Rien de prévu aujourd\'hui dans ton plan.')); z.appendChild(p); } }
-    if (!n && !pr) {
-      if (reveil(z)) return;
-      z.appendChild(el('p', '', 'Rien d\'obligé. Si tu as :'));
-      [['5 minutes', 'suis-je-pret.html', 'vérifie où tu en es'], ['15 minutes', 'editeur-fiches.html', 'fais une fiche au stylo'], ['un contrôle bientôt', '#controle', 'prépare ton plan']].forEach(function (x) {
-        var li = el('li'), d = el('div', 'tache'); d.appendChild(lienTache(x[1], x[0].charAt(0).toUpperCase() + x[0].slice(1), x[2])); li.appendChild(d); ul.appendChild(li);
-      });
-      z.appendChild(ul);
-    }
+    dixMinutes(z);
   }
 
-  /* ═════ Le chapitre du soir ═════
-     Rien de prévu : d'abord le dernier chapitre que l'élève a ouvert sur le site, s'il ne l'a pas revu depuis.
-     Puis une séance à refaire (mel-seances). Sinon, un chapitre déjà vu en classe, un différent chaque soir, le plus ancien d'abord.
-     Les chapitres ouverts viennent de navigation-fiches.js (mel-ouverts) et de l'accueil (mathenlarge_last_chap).
-     Les chapitres vus viennent de la progression du professeur (progression-college.js) ; en 6e, de l'ordre du menu.
+  /* ═════ Dix minutes, sur le chapitre de son choix ═════
+     Rien n'est imposé : l'élève choisit dans la liste de sa classe, rangée par thème, sans quitter la page.
+     Dessous, deux raccourcis au plus : un chapitre à reprendre (mel-seances) et les derniers ouverts sur le site
+     (mel-ouverts, navigation-fiches.js ; mathenlarge_last_chap, l'accueil).
      mel-reveil : { niv, faits: { "4eme:Chapitre": "jour" } } */
-  function periode() { var m = new Date().getMonth() + 1, j = new Date().getDate(); return m >= 9 && m <= 10 ? 1 : m >= 11 ? 2 : m <= 2 ? 3 : m === 3 || (m === 4 && j < 19) ? 4 : m <= 7 ? 5 : 0; }
-  function dejaVus(niv) {
-    var p = periode(), P = (window.PROGRESSION_COLLEGE || {})[niv], l = [];
-    function ajouter(c) { var k = niv + ':' + c, d = window.dataChapitres[k]; if (d && l.indexOf(k) < 0 && (d.lecon || []).length) l.push(k); }
-    if (P) P.forEach(function (x) { if (!x.e && x.p < p) (x.site || []).forEach(ajouter); });
-    else if (niv === '6eme') { var c = chapitres(niv); c.slice(0, Math.floor(c.length * (p - 1) / 5)).forEach(ajouter); }
-    return l;
-  }
   // La séance de dix minutes : des questions, puis des exemples à faire (dix-minutes.html). Il faut une leçon de cours.
   function seance(cle) { var d = window.dataChapitres[cle]; return d && (d.lecon || []).some(function (l) { return window.MelFiche.fichable(l.url); }) ? 'dix-minutes.html#' + encodeURIComponent(cle) : ''; }
   // Ouverts ces deux dernières semaines, le plus récent d'abord. F : ce qui a déjà été revu, et quel jour.
@@ -109,34 +94,30 @@
     return l;
   }
   // La classe choisie une fois vaut pour tout Réviser : plan, fiches et cartes.
-  function classeConnue() { try { var c = localStorage.getItem('mel-fiches-niveau') || sessionStorage.getItem('mathenlarge_classe'); return /^[3-6]eme$/.test(c) ? c : undefined; } catch (e) {} }
-  function retenirClasse(n) {
-    try { localStorage.setItem('mel-fiches-niveau', n); sessionStorage.setItem('mathenlarge_classe', n); } catch (e) {}
-    choisirClasse(n);
-  }
-  function reveil(z) {
-    var R = S.lire('mel-reveil', {}), F = R.faits || {}, niv = R.niv === undefined ? classeConnue() : R.niv, auj = S.jour(0);
-    function garderR() { try { localStorage.setItem('mel-reveil', JSON.stringify({ niv: niv, faits: F })); } catch (e) {} }
-    if (niv === undefined) { var der = ouverts(null, F)[0]; if (der) niv = der.cle.split(':')[0]; }
-    var rec = niv ? ouverts(niv, F)[0] : null;
-    var M = S.lire('mel-seances', {}), du = niv ? Object.keys(M).filter(function (k) { return k.indexOf(niv + ':') === 0 && window.dataChapitres[k] && M[k].du && S.ecart(M[k].du) <= 0 && F[k] !== auj; }).sort(function (a, b) { return M[a].du < M[b].du ? -1 : 1; })[0] : null;      // séance à refaire (reviser/seance.js)
-    if (!rec && !du && !periode()) return false;
+  function classeConnue() { try { var c = localStorage.getItem('mel-fiches-niveau') || sessionStorage.getItem('mathenlarge_classe'); return window.niveaux[c] && window.MelFiche.chapitres(c).length ? c : null; } catch (e) { return null; } }
+  function court(n) { return window.niveaux[n].label.split(/\s+[—–]\s+/)[0].replace('ème', 'e').replace('1ère', '1re').replace('Tronc commun', 'tronc commun').replace('Spécialité', 'spécialité'); }
+  var demander = false;      // « changer » de classe
+  function dixMinutes(z) {
+    var R = S.lire('mel-reveil', {}), F = R.faits || {}, auj = S.jour(0), der = ouverts(null, F)[0], niv = demander ? null : classeConnue() || R.niv || (der && der.cle.split(':')[0]) || null;
+    var d = el('div', 'dix'); z.appendChild(d); d.appendChild(el('h3', '', 'Dix minutes sur un chapitre'));
     if (!niv) {
-      z.appendChild(el('p', '', 'Dix minutes ce soir ? Dis-moi ta classe, je choisis un chapitre à revoir.'));
-      var c = el('div', 'classes'); ['6eme', '5eme', '4eme', '3eme'].forEach(function (n) { var b = el('button', '', n.replace('eme', 'e')); b.type = 'button'; b.onclick = function () { niv = n; garderR(); retenirClasse(n); jour(); }; c.appendChild(b); });
-      z.appendChild(c); return true;
+      d.appendChild(el('p', '', 'Tu es en quelle classe ?'));
+      var c = el('div', 'classes'); Object.keys(window.niveaux).filter(function (n) { return window.MelFiche.chapitres(n).length; }).forEach(function (n) {
+        var b = el('button', '', court(n)); b.type = 'button'; b.onclick = function () { demander = false; R.niv = n; R.faits = F; try { localStorage.setItem('mel-reveil', JSON.stringify(R)); localStorage.setItem('mel-fiches-niveau', n); sessionStorage.setItem('mathenlarge_classe', n); } catch (e) {} choisirClasse(n); jour(); $('dixChap').focus(); }; c.appendChild(b);
+      }); d.appendChild(c); return;
     }
-    var l = dejaVus(niv), fait = Object.keys(F).filter(function (k) { return F[k] === auj && k.indexOf(niv + ':') === 0; })[0]; if (!l.length && !rec && !du && !fait) return false;
-    if (fait) { z.appendChild(el('p', '', 'C\'est fait : « ' + nomChap(fait) + ' ».')); z.appendChild(el('p', '', 'Un autre chapitre t\'attend demain.')); pied(); return true; }
-    l.sort(function (a, b) { return (F[a] || '') < (F[b] || '') ? -1 : (F[a] || '') > (F[b] || '') ? 1 : 0; });
-    var cle = rec ? rec.cle : du || l[0], d = window.dataChapitres[cle], ex = (d.exerciseurs || [])[0] || (d.exercices || [])[0], ul = el('ul');
-    z.appendChild(el('p', '', rec ? 'Dix minutes sur le chapitre que tu as ouvert ' + quandOuvert(rec) + ' :' : du ? 'Dix minutes pour ne pas oublier :' : 'Dix minutes pour réveiller un chapitre :')); z.appendChild(el('p', 'chapitre', nomChap(cle)));
-    (seance(cle) ? [[seance(cle), 'Commencer', 'Des questions, puis deux exemples sur ta feuille']] : ex ? [[ex.url, 'Faire une série', 'sans regarder la leçon']] : []).forEach(function (x) { var li = el('li'), t = el('div', 'tache'); if (seance(cle)) { t = el('div', 'partir'); var a = el('a', 'btn', x[1]); a.href = x[0]; t.appendChild(a); t.appendChild(el('small', '', x[2])); } else t.appendChild(lienTache(x[0], x[1], x[2])); li.appendChild(t); ul.appendChild(li); });
-    if (!seance(cle)) { var li = el('li'), t = el('div', 'tache'); t.appendChild(coche(false, 'chapitre ' + nomChap(cle), function () { F[cle] = auj; garderR(); jour(); })); t.appendChild(el('span', '', 'C\'est fait')); li.appendChild(t); ul.appendChild(li); }      // une séance se coche toute seule
-    z.appendChild(ul); pied(); return true;
-    function quandOuvert(r) { var n = S.ecart(r.jour); return n === 0 ? 'aujourd\'hui' : n === -1 ? 'hier' : n > -7 ? S.date(r.jour).toLocaleDateString('fr-FR', { weekday: 'long' }) : 'dernièrement'; }
-    function pied() { var b = el('button', 'petit', 'Classe de ' + niv.replace('eme', 'e') + ', changer'); b.type = 'button'; b.onclick = function () { niv = null; garderR(); jour(); }; z.appendChild(b); var a = el('a', 'petit', 'Choisir un autre chapitre'); a.href = 'dix-minutes.html'; z.appendChild(a); }
+    var fait = Object.keys(F).filter(function (k) { return F[k] === auj && k.indexOf(niv + ':') === 0; })[0]; if (fait) d.appendChild(el('p', 'fait', 'Fait aujourd\'hui : ' + nomChap(fait) + '.'));
+    var f = el('form'), l = el('label', '', 'Lequel veux-tu réviser ?'), s = el('select'), b = el('button', 'btn', 'Commencer'); l.htmlFor = s.id = 'dixChap'; b.type = 'submit'; b.disabled = true;
+    s.appendChild(new Option('Choisis un chapitre', ''));
+    window.MelFiche.themes(niv).forEach(function (t) { var g = el('optgroup'); g.label = t.nom; t.chaps.forEach(function (x) { g.appendChild(new Option(x.nom, niv + ':' + x.nom)); }); s.appendChild(g); });
+    s.onchange = function () { b.disabled = !s.value; }; f.onsubmit = function (e) { e.preventDefault(); if (s.value) ouvrir(seance(s.value)); };
+    f.appendChild(l); f.appendChild(s); f.appendChild(b); d.appendChild(f);
+    var M = S.lire('mel-seances', {}), rac = Object.keys(M).filter(function (k) { return k.indexOf(niv + ':') === 0 && seance(k) && M[k].du && S.ecart(M[k].du) <= 0 && F[k] !== auj; }).sort(function (x, y) { return M[x].du < M[y].du ? -1 : 1; }).slice(0, 1).map(function (k) { return [k, 'À reprendre']; });
+    ouverts(niv, F).forEach(function (x) { if (rac.length < 2 && seance(x.cle) && !rac.some(function (y) { return y[0] === x.cle; })) rac.push([x.cle, 'Ouvert ' + quandOuvert(x)]); });
+    if (rac.length) { var ul = el('ul'); rac.forEach(function (x) { var li = el('li'), t = el('div', 'tache'); t.appendChild(lienTache(seance(x[0]), nomChap(x[0]), x[1])); li.appendChild(t); ul.appendChild(li); }); d.appendChild(el('p', 'ou', 'Ou directement :')); d.appendChild(ul); }
+    var p = el('button', 'petit', 'Classe de ' + court(niv) + ', changer'); p.type = 'button'; p.onclick = function () { demander = true; jour(); }; d.appendChild(p);
   }
+  function quandOuvert(r) { var n = S.ecart(r.jour); return n === 0 ? 'aujourd\'hui' : n === -1 ? 'hier' : n > -7 ? S.date(r.jour).toLocaleDateString('fr-FR', { weekday: 'long' }) : 'dernièrement'; }
 
   /* ═════ Les rappels dans l'agenda du téléphone ═════ */
   function rappels(c) {
@@ -163,8 +144,8 @@
   /* ═════ Les objets ═════ */
   function objets() {
     var z = $('objets'), q = questions(); z.textContent = '';
-    SITUATIONS.forEach(function (c) {
-      var d = el('div', 'cas'); d.appendChild(el('h2', '', c[0]));
+    situations().forEach(function (c) {
+      var d = el('div', c === PRET ? 'cas seul' : 'cas'); d.appendChild(el('h2', '', c[0]));
       c[1].forEach(function (o) {
         var a = el('a', 'objet'), i = el('img'), b = el('b', '', o.nom); a.href = o.href;
         i.src = 'reviser/objet-' + o.img + '.webp'; i.alt = ''; i.decoding = 'async'; a.appendChild(i);
@@ -175,6 +156,56 @@
       });
       z.appendChild(d);
     });
+  }
+
+  /* ═════ Les outils s'ouvrent ici, sur le bureau ═════
+     Chaque outil garde sa page (elle marche aussi seule), mais depuis le bureau il se pose par-dessus, sans quitter
+     Réviser : le bouton retour, du site ou du téléphone, ramène au bureau tel qu'on l'a laissé.
+     Un lien vers une leçon ou une feuille d'exercices, lui, quitte Réviser comme avant. */
+  var OUTILS = { 'dix-minutes.html': ['dix', 'Dix minutes'], 'editeur-fiches.html': ['fiche', 'Ma fiche'], 'cartes-memoire.html': ['cartes', 'Mes cartes'], 'retravailler.html': ['refaire', 'À refaire'], 'r.html': ['refaire', 'Mon étiquette'], 'suis-je-pret.html': ['pret', 'Suis-je prêt ?'] };
+  var cadre = null, titre0 = document.title;
+  function fichier(u) { return u.pathname.split('/').pop(); }
+  function outilDe(a) { var u = new URL(a.href, location.href); return u.origin === location.origin && OUTILS[fichier(u)] ? u.href : null; }
+  function nommer(u) {
+    var o = OUTILS[fichier(u)]; $('outilNom').textContent = o[1]; document.title = o[1] + ' | Mathenlarge';
+  }
+  function ouvrir(href, retour) {
+    var u = new URL(href, location.href), f = el('iframe'); if (cadre) cadre.remove(); cadre = f;
+    if (!retour) history[$('outil').hidden ? 'pushState' : 'replaceState']({ outil: u.href }, '', '#' + OUTILS[fichier(u)][0]);
+    f.title = OUTILS[fichier(u)][1]; f.allow = 'camera'; f.src = u.href; nommer(u); $('outil').hidden = false; document.documentElement.classList.add('outil-ouvert'); document.querySelector('main').inert = true;
+    $('outil').appendChild(f); guetter(f); $('outilRetour').focus({ preventScroll: true });
+  }
+  // dès que la page de l'outil est lisible : on retire son en-tête, qui ferait double emploi, et on suit ses liens
+  function guetter(f) {
+    f.classList.remove('pret');
+    (function voir() {
+      if (f !== cadre) return; var d = f.contentDocument, w = f.contentWindow;
+      if (!d || !d.body || d.readyState === 'loading' || w.location.href === 'about:blank' || d.melPose) { setTimeout(voir, 30); return; }
+      var u = new URL(w.location.href); if (!OUTILS[fichier(u)]) { location.href = u.href; return; }
+      d.melPose = true; var st = d.createElement('style'); st.textContent = 'nav[data-onglets],a.menu-lien[href="index.html"],a.menu-lien[href="reviser.html"]{display:none!important}.haut:not(:has(>:not(nav[data-onglets],a.menu-lien))){display:none!important}'; d.head.appendChild(st);
+      nommer(u); f.classList.add('pret'); w.addEventListener('pagehide', function () { if (f === cadre) guetter(f); });
+      d.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+        var v = new URL(a.href); if (v.origin !== location.origin || !/^(https?|file):$/.test(v.protocol)) { if (/^https?:$/.test(v.protocol)) { e.preventDefault(); location.href = v.href; } return; }
+        if (fichier(v) === 'reviser.html') { e.preventDefault(); fermer(); if (v.hash === '#controle') ouvrirControle(); }
+        else if (!OUTILS[fichier(v)]) { e.preventDefault(); location.href = v.href; }
+      });
+    })();
+  }
+  function fermer(retour) {
+    if ($('outil').hidden) return; var qui = history.state && history.state.outil; if (cadre) cadre.remove(); cadre = null; $('outil').hidden = true; document.documentElement.classList.remove('outil-ouvert'); document.querySelector('main').inert = false; document.title = titre0;
+    if (!retour) history.replaceState(null, '', location.pathname + location.search);
+    tout(); var a = qui && Array.prototype.filter.call($('objets').querySelectorAll('a'), function (x) { return x.href === qui; })[0]; if (a) a.focus({ preventScroll: true });
+  }
+  function installerOutils() {
+    $('outilRetour').onclick = function () { fermer(); };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var h = outilDe(a); if (h) { e.preventDefault(); ouvrir(h); }
+    });
+    addEventListener('popstate', function (e) { var o = e.state && e.state.outil; if (o) ouvrir(o, true); else fermer(true); });
+    var cle = location.hash.slice(1), o = history.state && history.state.outil; if (!o) for (var p in OUTILS) if (OUTILS[p][0] === cle) { o = p; break; }
+    if (o) { var h = new URL(o, location.href).href; history.replaceState({ outil: h }, ''); ouvrir(h, true); }
   }
 
   /* ═════ J'ai un contrôle ═════ */
@@ -263,7 +294,7 @@
   function tout() { jour(); objets(); plans(); if (S.controles().length) $('controle').hidden = false; }      // pas de contrôle prévu : rien sous le bureau
   // plans faits avant la séance de dix minutes : leur première étape demandait de relire la leçon
   (function () { var l = S.controles(), n = 0; l.forEach(function (c) { c.plan.forEach(function (p) { if (/^Relire la leçon/.test(p.quoi) && seance(c.cle)) { n++; p.quoi = 'Dix minutes de questions'; p.nom = 'Sans la leçon, pour voir ce que tu sais déjà'; p.url = seance(c.cle); } }); }); if (n) S.garder(l); })();
-  preparerForm(); tout();
+  preparerForm(); tout(); installerOutils();
   addEventListener('hashchange', function () { if (location.hash === '#controle') ouvrirControle(); });
   if (location.hash === '#controle') setTimeout(ouvrirControle, 300);
   addEventListener('pageshow', function (e) { if (e.persisted) tout(); });
