@@ -4,6 +4,8 @@ import { GLTFLoader } from './lib/GLTFLoader.js';
 import { LAMPE } from './regles.js';
 const INC = 50 * Math.PI / 180, lire = new GLTFLoader(), tex = new T.TextureLoader();
 const image = async (n, x, y) => { const t = await tex.loadAsync(`images/${n}.webp`); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 4; return t; };
+// Les couleurs des modèles passent par une image ordinaire : certaines pages interdisent l'autre chemin.
+lire.register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'images-simples' }; });
 
 class Perso {
   constructor(modele, gestes, k) {
