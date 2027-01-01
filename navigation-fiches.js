@@ -160,6 +160,17 @@
     } catch (e) {}
   }
 
+  // Chapitres ouverts dernièrement, sur cet appareil seulement : « Ce soir » (reviser/bureau.js) les propose en premier.
+  // mel-ouverts : { "4eme:Chapitre": instant de la dernière ouverture }
+  function retenirChapitre(cle) {
+    try {
+      var o = JSON.parse(localStorage.getItem('mel-ouverts') || '{}'), n = {};
+      o[cle] = Date.now();
+      Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 30).forEach(function (k) { n[k] = o[k]; });
+      localStorage.setItem('mel-ouverts', JSON.stringify(n));
+    } catch (e) {}
+  }
+
   function lien(classe, href, icone, textes) {
     var a = el('a', classe);
     a.href = href;
@@ -342,6 +353,7 @@
   quandPret(function () {
     chargerDonnees(function () {
       var p = trouver();
+      if (p) retenirChapitre(p.cle);
       if (p) construire(p);
     });
   });

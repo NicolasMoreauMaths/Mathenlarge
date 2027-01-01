@@ -23,9 +23,10 @@
     var h = '';
     N.liens(id).slice(0, max || 1).forEach(function (l) {
       var a = function (ico, e, nom) { return '<a href="' + esc(e.url) + '">' + ICO[ico] + '<span>' + nom + ' <span class="niv">' + l.niv + '</span></span></a>'; };
-      if (l.lecon) h += a('lecon', l.lecon, 'Leçon');
-      l.fiches.slice(0, 2).forEach(function (f) { h += a('fiche', f, esc(f.n.replace(/^(Exercices|Feuille n°\d+)\s*[–—-]\s*/, ''))); });
+      /* d'abord s'exercer ; la leçon vient en dernier, pour débloquer */
       if (l.exo) h += a('exo', l.exo, 'S\'entraîner');
+      l.fiches.slice(0, 2).forEach(function (f) { h += a('fiche', f, esc(f.n.replace(/^(Exercices|Feuille n°\d+)\s*[–—-]\s*/, ''))); });
+      if (l.lecon) h += a('lecon', l.lecon, 'Leçon');
     });
     return h ? '<div class="ou">' + h + '</div>' : '';
   }
@@ -107,7 +108,8 @@
     }
     function tire(x) {
       var m = r.n[x] || { f: {} }, L = N.liste[x].formes, der = m.d, genre = S.faites.length ? S.faites[S.faites.length - 1].genre : null, q, i;
-      var o = L.map(function (f, k) { return { k: k, c: (m.f[k] || 0) * 10 + (f.genre === genre ? 3 : 0) + (k === der ? 1000 : 0) + Math.random() }; }).sort(function (a, b) { return a.c - b.c; });
+      var bonnes = N.formes(x, p.de.replace(/^([3-6])e$/, '$1eme'));
+      var o = L.map(function (f, k) { return { k: k, c: (m.f[k] || 0) * 10 + (f.genre === genre ? 3 : 0) + (k === der ? 1000 : 0) + Math.random() }; }).filter(function (y) { return bonnes.indexOf(y.k) >= 0; }).sort(function (a, b) { return a.c - b.c; });
       for (i = 0; i < 60; i++) { q = N.question(x, { forme: o[i < 40 ? 0 : (i - 40) % Math.max(1, Math.min(3, o.length - 1))].k }); if (q && r.deja.indexOf(empreinte(q)) < 0) return q; }
       return q || N.question(x, { figures: true, toutes: true });
     }

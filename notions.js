@@ -135,7 +135,7 @@
       gen: function () { var a = ri(4, 7) * 10, b = ri(5, 8) * 10 + 5; return ['Dans un triangle, deux angles mesurent ' + a + '° et ' + b + '°. Combien mesure le troisième ?', M((180 - a - b) + '°'), [[M((360 - a - b) + '°'), 'La somme de 360° est celle d\'un quadrilatère.'], [M((a + b) + '°'), 'C\'est la somme des deux angles connus.'], [M('90°'), 'Rien ne dit que le triangle est rectangle.']], 'La somme des angles d\'un triangle est 180°.']; } },
     cercle: { nom: 'Distinguer rayon, diamètre, cercle et disque', dom: 'Géométrie', avant: [], ou: [['6eme:Distance, Cercle et Disque', [1]]],
       gen: function () { var r = ri(3, 9); return ['Un cercle a pour centre O et pour diamètre ' + 2 * r + ' cm. Le point A est sur ce cercle. Combien mesure ' + M('OA') + ' ?', U(r, 'cm'), [[U(2 * r, 'cm'), 'OA est un rayon, pas un diamètre.'], [U(4 * r, 'cm'), 'Tu as doublé le diamètre.'], ['On ne peut pas savoir', 'Tous les points du cercle sont à la même distance de O.']], 'OA est un rayon : la moitié du diamètre.']; } },
-    symetrie: { nom: 'Reconnaître un symétrique', dom: 'Géométrie', avant: ['angles'], ou: [['6eme:Symétrie axiale', [1]], ['4eme:Symétrie axiale et centrale', [1], 1]],
+    symetrie: { nom: 'Reconnaître un symétrique', dom: 'Géométrie', avant: ['angles'], ou: [['6eme:Symétrie axiale', [1]], ['5eme:Symétrie axiale', [1]], ['4eme:Symétrie axiale et centrale', [1], 1]],
       gen: function () { var a = ri(4, 9); return ['Un segment mesure ' + a + ' cm. On trace son symétrique par rapport à une droite. Que peut-on dire du nouveau segment ?', 'Il mesure ' + a + ' cm', [['Il mesure ' + 2 * a + ' cm', 'Une symétrie n\'agrandit pas les figures.'], ['Il est toujours parallèle au premier', 'C\'est vrai pour la symétrie centrale, pas toujours pour la symétrie axiale.'], ['Sa longueur dépend de la droite', 'Une symétrie conserve toujours les longueurs.']], 'La symétrie axiale conserve les longueurs, les angles et les aires.']; } },
     aires: { nom: 'Calculer une aire, un périmètre', dom: 'Géométrie', avant: ['priorites'], ou: [['6eme:Périmètres et aires', [2, 1]], ['4eme:Périmètres, aires et volumes', [2]], ['5eme:Périmètres, aires et volumes', [2]]],
       gen: function () { var b = 2 * ri(3, 7), h = ri(3, 9); return ['Un triangle a une base de ' + b + ' cm. La hauteur correspondante mesure ' + h + ' cm. Quelle est son aire ?', U(b * h / 2, 'cm²'), [[U(b * h, 'cm²'), 'C\'est l\'aire du rectangle. Le triangle en est la moitié.'], [U(b + h, 'cm²'), 'Une aire se calcule avec un produit.'], [U(2 * (b + h), 'cm²'), 'C\'est un calcul de périmètre.']], M('\\dfrac{' + b + ' \\times ' + h + '}{2} = ' + b * h / 2) + '.']; } },
@@ -882,6 +882,17 @@
                            opts.forme     numéro de la forme voulue dans liste[id].formes
      Le résultat porte aussi « forme » et « genre ». Sans options, jamais de figure, et l'énoncé se comprend
      sans ses réponses (sauf les sept notions de SANSCHOIX) : on peut le placer dans n'importe quel document. */
+  /* Une notion suit l'élève d'une classe à l'autre, mais pas toutes ses questions : ce que la classe (ou le chapitre) n'a pas encore vu. */
+  var HORS = {
+    racines: { '4eme': [0, 3] },                       // simplifier une racine, calculer (a√b)² : 2nde
+    factoriser: { '4eme': [3], '3eme:Rappels calcul littéral': [3] },   // facteur commun entre parenthèses
+    translation: { '4eme': [2], '3eme': [2] },         // avec des coordonnées
+    angles: { '6eme:Angles': [0, 1, 2, 3] }            // la somme des angles arrive au chapitre « Triangles »
+  };
+  function formes(id, cle) {            // cle : '4eme' ou '4eme:Chapitre' → numéros des formes au programme
+    var h = HORS[id] || {}, non = (h[cle] || []).concat(h[String(cle).split(':')[0]] || []);
+    return L[id].formes.map(function (f, i) { return i; }).filter(function (i) { return non.indexOf(i) < 0; });
+  }
   function question(id, opts) {
     opts = opts || {}; var F0 = L[id].formes;
     for (var t = 0; t < 120; t++) {
@@ -918,5 +929,5 @@
     (function va(x) { if (vu[x] || (sais && sais[x])) return; vu[x] = 1; L[x].avant.forEach(va); o.push(x); })(id);
     return o;
   }
-  window.MelNotions = { liste: L, passages: PASSAGES, question: question, liens: liens, chemin: chemin };
+  window.MelNotions = { liste: L, passages: PASSAGES, question: question, formes: formes, liens: liens, chemin: chemin };
 })();

@@ -178,6 +178,7 @@ NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
 # Fichiers précis (chemin depuis la racine du dépôt).
 FICHIERS_EXCLUS = {
     '.gitignore',
+    'polices/icones/maison.svg',        # la maison, lue par fabriquer.py
     'polices/icones/fabriquer.py',      # fabrique les dessins à la place des emojis
     'polices/google/index.json',        # mémoire de scripts/polices_locales.py
     'plume-et-compas/package.json',     # fabrication de Plume & Compas
