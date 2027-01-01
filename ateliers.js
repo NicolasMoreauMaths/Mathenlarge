@@ -43,6 +43,7 @@
         { nom: "L'Aube enfouie : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true, devant: true },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
+        { nom: 'Le train du jour', phrase: 'Un voyage différent chaque jour : trace la voie, répare le pont, trie les wagons, croise l’autre train.', url: 'train-du-jour/', affiche: 'train-du-jour', classes: COLLEGE, nouveau: true },
         // Les jeux d'horreur : trois histoires. Les 3e les choisissent toutes dans La dernière ombre.
         { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
         { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },

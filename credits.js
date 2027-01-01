@@ -254,6 +254,22 @@
             note: 'Toutes les images ont été faites pour le jeu.',
             detail: ['click-maths/sons/LISEZMOI.txt']
         },
+        'train-du-jour': {
+            parties: {
+                'Images': [
+                    ['Trains, rails, maisons, arbres et voyageurs', 'Kenney'],
+                    ['Bois et herbe', 'Poly Haven'],
+                    PHOSPHOR
+                ],
+                'Musiques et sons': [
+                    ['« Cozy Puzzle In-Game 1 » et jingles', 'Tsorthan Grove'],
+                    ['Sifflet et vapeur', 'ulf et Spring Spring'],
+                    ['Bruitages', 'Kenney']
+                ],
+                'Coulisses': [['Moteur du jeu', 'three.js', 'MIT'], ['Écritures', 'Alfa Slab One et Barlow', 'OFL']]
+            },
+            detail: ['train-du-jour/licences.txt']
+        },
         'pause-maths': {
             parties: { 'Musique': [['« Steller Dreams » (extrait)', 'Synth-thetic', '', 'https://opengameart.org/content/steller-dreams']] },
             detail: ['musique-ateliers/licences.txt']
