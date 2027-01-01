@@ -19,7 +19,9 @@ lancer("jeu_cube.html", (b, url) => {
       e = await etat(p); verifie("le cube est recopié pendant les effets", e.opacite === "0", JSON.stringify(e));
       const r = await p.locator("#cv").boundingBox(), n0 = await p.evaluate(() => __cube.hist().length);
       const x = r.x + r.width / 2 - 40, y = r.y + r.height / 2 + 20;
-      await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 60, y, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(600);
+      // 90 px : la rangée dépasse nettement le seuil du quart de tour, même sans élan (pendant les effets, la machine d'essai
+      // peut mettre plus de 70 ms à relâcher la souris, et le jeu compte alors l'élan comme nul)
+      await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 90, y, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(600);
       verifie("on peut toujours glisser sur le cube", (await p.evaluate(() => __cube.hist().length)) === n0 + 1);
       // nos calculs seuls, à la médiane : l'envoi des images dépend de la carte graphique, simulée ici par le processeur
       const cout = await p.evaluate(() => {
