@@ -50,6 +50,7 @@
   /* ---------- mémoire ---------- */
   let M;
   function lis() { try { M = JSON.parse(localStorage.getItem(CLE)); } catch (e) { M = null; } if (!M || typeof M !== 'object') M = {}; M.v = 1; M.c = M.c || {}; M.perso = Array.isArray(M.perso) ? M.perso : []; return M; }
+  const NIVEAUX_CONNUS = /^(6eme|5eme|4eme|3eme|2nde|1erestc|1erespe)$/;
   let muet = false;
   function garde() { try { localStorage.setItem(CLE, JSON.stringify(M)); return true; } catch (e) { muet = true; return false; } }
   lis();
@@ -93,7 +94,11 @@
     PAS, charge, liste, recto, verso, rendu, etat, due, sue, repond, ech,
     memoire: () => M, garde, estMuet: () => muet,
     remet(id, e) { if (e) M.c[id] = e; else delete M.c[id]; garde(); },
-    niveau(n) { if (n) { M.niveau = n; garde(); } return M.niveau; },
+    niveau(n) {       // sans choix ici, on prend la classe déjà donnée dans Réviser
+      if (n) { M.niveau = n; garde(); return n; }
+      if (M.niveau) return M.niveau;
+      try { const c = localStorage.getItem('mel-fiches-niveau'); return NIVEAUX_CONNUS.test(c) ? c : undefined; } catch (e) {}
+    },
     ecris(o) { const i = M.perso.findIndex(p => p.id === o.id); if (i < 0) { o.id = o.niveau + '.perso-' + Date.now().toString(36); M.perso.push(o); } else M.perso[i] = o; return garde() && o; },
     efface(id) { M.perso = M.perso.filter(p => p.id !== id); delete M.c[id]; garde(); },
     compte(p) { const n = p.cartes.length, s = p.cartes.filter(c => sue(c.id)).length, d = p.cartes.filter(c => due(c.id)).length, v = p.cartes.filter(c => etat(c.id)).length; return { total: n, sues: s, dues: d, vues: v, nouvelles: n - v, ancrees: p.cartes.filter(c => (etat(c.id) || [0])[0] > PAS.length).length }; }
