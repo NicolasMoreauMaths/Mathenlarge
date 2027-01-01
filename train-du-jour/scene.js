@@ -170,7 +170,8 @@ export async function creerScene(boite) {
 
   /* ── le train ── */
   const train = new T.Group(); monde.add(train); let wagons = [], choisi = 0;
-  function wagon(n, dans) { const g = new T.Group(), o = P[n].clone(true), bb = new T.Box3().setFromObject(o); o.position.z -= (bb.min.z + bb.max.z) / 2; g.add(o); g.scale.setScalar(ECH * .92); ombre(g); g.userData = { l: (bb.max.z - bb.min.z) * ECH * .92, roues: [] }; o.traverse(x => { if (/^wheel/.test(x.name) && x.isMesh) g.userData.roues.push(x); }); dans.add(g); return g; }
+  const ronde = x => { x.geometry.computeBoundingBox(); const d = x.geometry.boundingBox.getSize(new T.Vector3()); return d.z / d.y < 1.2; }; // une vraie roue tourne, un support de deux roues non
+  function wagon(n, dans) { const g = new T.Group(), o = P[n].clone(true), bb = new T.Box3().setFromObject(o); o.position.z -= (bb.min.z + bb.max.z) / 2; g.add(o); g.scale.setScalar(ECH * .92); ombre(g); g.userData = { l: (bb.max.z - bb.min.z) * ECH * .92, roues: [] }; o.traverse(x => { if (/^wheel/.test(x.name) && x.isMesh && ronde(x)) g.userData.roues.push(x); }); dans.add(g); return g; }
   function atteler(i) { choisi = i; train.clear(); wagons = TRAINS[i].v.map(n => wagon(n, train)); garer(); }
   function segments(C) { // les bouts de voie, dans l'ordre : avant le départ, chaque case, après l'arrivée
     const [ax, az] = xy(E.a), S = [{ l: 3, p: t => [ax - 3.5 + 3 * t, az, Math.PI / 2] }], V = { e: [.5, 0], o: [-.5, 0], n: [0, -.5], s: [0, .5] };
