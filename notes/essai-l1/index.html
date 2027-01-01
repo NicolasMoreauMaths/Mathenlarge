@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Limite d'une suite avec epsilon — Licence 1</title>
+<meta name="claude:search" content="Leçon de maths de licence 1 : la définition de la limite d'une suite avec epsilon, un jeu interactif du tube, des preuves rédigées, un quiz et deux feuilles d'exercices corrigés.">
+<meta name="robots" content="noindex">
+<link href="../../polices/google/playfair-display_dm-sans_jetbrains-mono-fda6f507.css" rel="stylesheet">
+<link rel="stylesheet" href="../../katex/katex.min.css">
+<script src="../../katex/katex.min.js"></script>
+<script src="../../katex/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg:#f4f1eb;--card-bg:#fff;--text:#2b2724;--text-mid:#5c5652;--text-light:#8a8380;
+    --accent:#0369a1;--blue:#1a6fa0;--blue-light:#e8f2fa;
+    --green:#1b7a40;--green-light:#e6f5ec;
+    --purple:#6b3fa0;--purple-light:#f1ecf8;
+    --orange:#b45309;--orange-light:#fef3e2;
+    --red:#c0392b;--red-light:#fdecea;
+    --gold:#b8860b;--gold-light:#fef8e8;
+    --border:#e0dbd4;
+    --correction-bg:linear-gradient(135deg,#fffef5,#fefbee);
+    --correction-border:#e8c84a;
+    --shadow:0 3px 16px rgba(0,0,0,.06);
+    --radius:12px;--radius-sm:8px;
+    --col-a:#0369a1;
+    --col-b:#be185d;
+    --col-g:#059669;
+    --col-h:#7c3aed;
+    --col-f:#b45309;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
+  .header{background:linear-gradient(160deg,#001f3f 0%,#003366 40%,#0369a1 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(3,105,161,.25) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(190,24,93,.15) 0%,transparent 55%);pointer-events:none;}
+  .header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#0369a1,#be185d,#059669,#7c3aed);}
+  .header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.55;display:block;margin-bottom:.6rem;}
+  .header h1{font-family:'Playfair Display',serif;font-size:clamp(1.55rem,4.2vw,2.5rem);font-weight:800;letter-spacing:-.01em;line-height:1.25;}
+  .header .subtitle{font-size:.95rem;opacity:.75;margin-top:.6rem;max-width:560px;margin-left:auto;margin-right:auto;}
+  .header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
+  .controls-bar{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+  .btn-ctrl{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.45rem 1.1rem;border:2px solid var(--accent);border-radius:50px;background:transparent;color:var(--accent);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;}
+  .btn-ctrl:hover{background:var(--accent);color:#fff;transform:translateY(-1px);}
+  .btn-ctrl.sec{border-color:var(--text-light);color:var(--text-mid);}
+  .btn-ctrl.sec:hover{background:var(--text-mid);color:#fff;}
+  .container{max-width:860px;margin:0 auto;padding:2rem 1.2rem 5rem;}
+  .section{margin-bottom:2.8rem;animation:fadeUp .55s ease both;}
+  .section:nth-child(2){animation-delay:.08s;}.section:nth-child(3){animation-delay:.16s;}.section:nth-child(4){animation-delay:.24s;}.section:nth-child(5){animation-delay:.32s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+  .section-title{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:700;color:var(--accent);margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem;}
+  .section-title::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+  .sub-title{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--blue);margin:1.8rem 0 .8rem;}
+  .block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border-left:5px solid;}
+  .block.def{border-left-color:var(--blue);}
+  .block.prop{border-left-color:var(--green);}
+  .block.rule{border-left-color:var(--purple);}
+  .block.conv{border-left-color:var(--orange);}
+  .block.warn{border-left-color:var(--red);}
+  .block.rem{border-left-color:#94a3b8;background:#f8fafc;}
+  .block-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;}
+  .block.def .block-tag{color:var(--blue);background:var(--blue-light);}
+  .block.prop .block-tag{color:var(--green);background:var(--green-light);}
+  .block.rule .block-tag{color:var(--purple);background:var(--purple-light);}
+  .block.conv .block-tag{color:var(--orange);background:var(--orange-light);}
+  .block.warn .block-tag{color:var(--red);background:var(--red-light);}
+  .block.rem .block-tag{color:#606f85;background:#f1f5f9;}
+  .vocab-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .vocab-card{border-radius:var(--radius-sm);padding:1rem 1.2rem;border:2.5px solid;}
+  .vocab-card.card-a{background:#eff6ff;border-color:var(--col-a);}
+  .vocab-card.card-b{background:#fdf2f8;border-color:var(--col-b);}
+  .vocab-card .vc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;display:flex;align-items:center;gap:.5rem;}
+  .vocab-card.card-a .vc-title{color:var(--col-a);}
+  .vocab-card.card-b .vc-title{color:var(--col-b);}
+  .vocab-card .vc-symbol{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:600;padding:.2rem .6rem;border-radius:6px;display:inline-block;}
+  .vocab-card.card-a .vc-symbol{background:#dbeafe;color:var(--col-a);}
+  .vocab-card.card-b .vc-symbol{background:#fce7f3;color:var(--col-b);}
+  .vocab-card p{font-size:.9rem;line-height:1.55;color:var(--text-mid);margin-top:.35rem;}
+  .formula-box{text-align:center;font-size:1.05rem;padding:.85rem 1rem;margin:.7rem 0 .3rem;background:#faf8f5;border-radius:var(--radius-sm);border:1px solid var(--border);}
+  .ex-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .ex-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .ex-prompt{margin-bottom:.7rem;}
+  .exo-block{background:linear-gradient(135deg,#f0f8ff,#e8f4ff);border:1.5px solid #93c5fd;border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;}
+  .exo-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.45rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--accent);background:#dbeafe;}
+  .corr-btn{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.4rem .95rem;border:1.5px solid var(--correction-border);border-radius:50px;background:var(--gold-light);color:var(--gold-texte);cursor:pointer;transition:all .22s ease;display:inline-flex;align-items:center;gap:.35rem;margin-top:.6rem;}
+  .corr-btn:hover{background:#fdf2c5;transform:translateY(-1px);}
+  .corr-btn .chev{display:inline-block;font-size:.6rem;transition:transform .3s ease;}
+  .corr-btn.open .chev{transform:rotate(90deg);}
+  .corr-body{display:none;background:var(--correction-bg);border-radius:var(--radius-sm);border:1.5px dashed var(--correction-border);margin-top:.7rem;padding:1.1rem;}
+  .corr-body.show{display:block;}
+  .val-table{border-collapse:collapse;margin:.7rem auto;font-size:.97rem;}
+  .val-table th{background:#dbeafe;color:var(--accent);font-weight:700;padding:.45rem .9rem;border:2px solid #93c5fd;text-align:center;}
+  .val-table td{background:#fff;border:1px solid #93c5fd;padding:.4rem .9rem;text-align:center;min-width:52px;height:32px;}
+  .val-table td.given{background:#eff6ff;font-weight:700;color:var(--accent);}
+  .val-table td.result{background:var(--green-light);font-weight:700;color:var(--green);}
+  .tip-box{background:#fef3c7;padding:.9rem 1rem;border-radius:8px;margin:.7rem 0;border:2px solid #f59e0b;font-size:.92rem;}
+  .solution-box{background:var(--green-light);border:2px solid var(--green);border-radius:8px;padding:.6rem 1rem;margin-top:.6rem;font-weight:700;text-align:center;font-size:1rem;color:var(--green);}
+  .calc-steps{font-size:1rem;line-height:1.9;}
+  .calc-steps .step{display:flex;align-items:flex-start;gap:.5rem;margin:.2rem 0;}
+  .calc-steps .step-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;opacity:.75;white-space:nowrap;padding-top:.3rem;min-width:90px;}
+  .calc-steps .eq{flex:1;}
+  .steps-list{list-style:none;padding:0;margin:.6rem 0;}
+  .steps-list li{display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .3rem;border-bottom:1px solid var(--border);}
+  .steps-list li:last-child{border-bottom:none;}
+  .step-num{min-width:28px;height:28px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;margin-top:.1rem;}
+  .cas-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0;}
+  .cas-card{border-radius:var(--radius-sm);padding:.9rem 1.1rem;border:2px solid;}
+  .cas-card.c1{background:#eff6ff;border-color:var(--col-a);}
+  .cas-card.c2{background:#fdf2f8;border-color:var(--col-b);}
+  .cas-card.c3{background:#f0fdf4;border-color:var(--col-g);grid-column:1 / -1;}
+  .cas-card .cas-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem;display:inline-block;padding:.12rem .5rem;border-radius:4px;}
+  .cas-card.c1 .cas-label{color:var(--col-a);background:#dbeafe;}
+  .cas-card.c2 .cas-label{color:var(--col-b);background:#fce7f3;}
+  .cas-card.c3 .cas-label{color:var(--col-g-texte);background:#dcfce7;}
+  .graph-wrap{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;margin:.9rem 0;}
+  .graph-container{flex:1;min-width:260px;max-width:400px;}
+  .graph-title{text-align:center;font-weight:700;font-size:.95rem;margin-bottom:.5rem;padding:.3rem .8rem;border-radius:6px;display:inline-block;}
+  .graph-title.gt-up{background:#dbeafe;color:var(--col-a);}
+  .graph-title.gt-down{background:#fce7f3;color:var(--col-b);}
+  .graph-center{text-align:center;}
+  svg.repere{border-radius:var(--radius-sm);background:#fafafa;border:1px solid var(--border);}
+  .speed-diagram{display:flex;align-items:center;justify-content:center;gap:0;margin:1rem 0;flex-wrap:wrap;}
+  .speed-box{text-align:center;background:#fff;border:2px solid var(--orange);border-radius:var(--radius-sm);padding:.8rem 1.1rem;min-width:110px;}
+  .speed-box .sb-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-mid);font-weight:700;}
+  .speed-box .sb-val{font-size:1.15rem;font-weight:700;color:var(--orange);margin-top:.2rem;}
+  .speed-arrow{font-size:1.6rem;color:var(--orange);padding:0 .6rem;}
+  .var-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:.9rem 0;}
+  .var-card{border-radius:var(--radius-sm);padding:1rem 1.1rem;border:2.5px solid;text-align:center;}
+  .var-card.up{background:#eff6ff;border-color:var(--col-a);}
+  .var-card.down{background:#fdf2f8;border-color:var(--col-b);}
+  .var-card.flat{background:#f8fafc;border-color:#94a3b8;}
+  .var-card .var-arrow{font-size:2rem;font-weight:700;line-height:1;margin:.3rem 0;letter-spacing:2px;}
+  .var-card.up .var-arrow{color:var(--col-a);}
+  .var-card.down .var-arrow{color:var(--col-b);}
+  .var-card .var-cond{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.95rem;margin-bottom:.25rem;}
+  .var-card p{font-size:.85rem;color:var(--text-mid);margin-top:.3rem;}
+  .bridge-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .bridge-card{border-radius:var(--radius-sm);padding:1.1rem 1.2rem;border:2px solid var(--purple);background:var(--purple-light);}
+  .bridge-card .bc-title{font-weight:700;color:var(--purple);margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;}
+  .bridge-card p{font-size:.9rem;color:var(--text-mid);}
+  .real-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .real-card{border-radius:var(--radius-sm);padding:1.05rem 1.2rem;border:2px solid;background:#fff;}
+  .real-card.r1{border-color:var(--col-a);}
+  .real-card.r2{border-color:var(--col-b);}
+  .real-card.r3{border-color:var(--col-g);}
+  .real-card.r4{border-color:var(--col-h);}
+  .real-card .rc-icon{font-size:1.5rem;line-height:1;margin-bottom:.35rem;}
+  .real-card .rc-title{font-weight:700;font-size:.95rem;margin-bottom:.3rem;}
+  .real-card p{font-size:.86rem;color:var(--text-mid);margin-bottom:.3rem;}
+  .flash-exo{background:#fdfaf3;border:1.5px dashed #d6c88a;border-radius:var(--radius-sm);padding:.9rem 1.1rem;margin:.8rem 0;}
+  .flash-exo .flash-q{font-size:.92rem;font-weight:600;margin-bottom:.4rem;}
+  .flash-exo .corr-btn{margin-top:.3rem;}
+  .flash-exo .corr-body{padding:.8rem 1rem;font-size:.9rem;}
+  /* Quiz */
+  .quiz-block{background:var(--card-bg);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:1.1rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
+  .quiz-q{font-weight:700;margin-bottom:.7rem;}
+  .quiz-opts{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem;}
+  .quiz-opt{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s ease;font-size:.95rem;}
+  .quiz-opt:hover{border-color:var(--accent);background:var(--blue-light);}
+  .quiz-opt input{accent-color:var(--accent);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-light);color:var(--green);font-weight:700;}
+  .quiz-opt.incorrect{border-color:var(--red);background:var(--red-light);color:var(--red);font-weight:700;}
+  .quiz-feedback{font-size:.88rem;font-weight:600;margin-top:.3rem;display:none;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{color:var(--green);}
+  .quiz-feedback.ko{color:var(--red);}
+  .btn-quiz{font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;padding:.65rem 1.6rem;border:none;border-radius:50px;background:var(--accent);color:#fff;cursor:pointer;transition:all .22s ease;display:block;margin:1.2rem auto 0;}
+  .btn-quiz:hover{background:#025482;transform:translateY(-1px);}
+  .quiz-score{text-align:center;font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;margin-top:1rem;padding:.9rem;border-radius:var(--radius-sm);display:none;}
+  .quiz-score.show{display:block;}
+  @media(max-width:768px){
+    body{font-size:16px;}
+    .container{padding:1.5rem 1rem 3rem;}
+    .header{padding:2.2rem 1.2rem 1.8rem;}
+    .controls-bar{padding:.6rem 1rem;gap:.5rem;}
+  }
+  @media(max-width:640px){
+    body{font-size:15px;}
+    .container{padding:1.2rem .8rem 3rem;}
+    .vocab-grid,.cas-grid,.graph-wrap,.var-grid,.bridge-grid,.real-grid{grid-template-columns:1fr;}
+    .graph-container{max-width:100%;}
+    .header{padding:2rem 1rem 1.5rem;}
+    .controls-bar{padding:.55rem .7rem;gap:.4rem;}
+    .btn-ctrl{font-size:.75rem;padding:.38rem .8rem;}
+    .speed-diagram{flex-direction:column;}
+    .speed-arrow{transform:rotate(90deg);}
+    table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  }
+  @media(max-width:380px){
+    body{font-size:14px;}
+    .container{padding:1rem .6rem 2.5rem;}
+    .header{padding:1.5rem .8rem 1.2rem;}
+    .btn-ctrl{font-size:.7rem;padding:.32rem .65rem;}
+  }
+.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
+.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(3,105,161,0.5);}
+svg[viewBox] { max-width:100%; height:auto; }
+.tbl, table, .data-table, .corr-table, .ecart-table,
+.decomp-table, .cm-table, .axes-table { 
+  display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; 
+}
+.katex-display, .MathJax_Display, .katex { 
+  overflow-x:auto; overflow-y:hidden; max-width:100%; 
+}
+.block, .section, .def, .conclusion, .ex-block, .exo-block,
+.recap, .note, .concl, .analogy, .card, .vocab-card {
+  overflow-wrap:break-word; word-break:break-word;
+}
+
+/* ===== RESPONSIVE RENFORCÉ ===== */
+@media(max-width:900px){
+  .container{max-width:100%;}
+}
+@media(max-width:768px){
+  body{font-size:15.5px;}
+  .container{padding:1.4rem 1rem 4rem;}
+  .header{padding:2rem 1rem 1.8rem;}
+  .controls-bar{padding:.55rem .8rem;gap:.4rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap{grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+}
+@media(max-width:580px){
+  body{font-size:15px;}
+  .container{padding:1.1rem .75rem 3.5rem;}
+  .header{padding:1.7rem .9rem 1.4rem;}
+  .controls-bar{padding:.5rem .6rem;gap:.35rem;}
+  .btn-ctrl{font-size:.74rem;padding:.36rem .75rem;}
+  .vocab-grid,.cas-grid,.var-grid,.bridge-grid,.graph-wrap,
+  .cas-card.c3{grid-column:1 !important;grid-template-columns:1fr !important;}
+  .graph-container{max-width:100%;}
+  .eq-line{font-size:.97rem;}
+  .speed-diagram{flex-direction:column;}
+  .speed-arrow{transform:rotate(90deg);}
+  .section-title{font-size:1.2rem;}
+  .sub-title{font-size:1rem;}
+  .block{padding:1rem 1.1rem;}
+  .ex-block,.exo-block{padding:1rem 1.1rem;}
+}
+@media(max-width:400px){
+  body{font-size:14.5px;}
+  .container{padding:.9rem .55rem 3rem;}
+  .header{padding:1.4rem .7rem 1.2rem;}
+  .btn-ctrl{font-size:.7rem;padding:.3rem .6rem;}
+}
+svg[viewBox]{max-width:100%;height:auto;}
+.tbl,table,.data-table,.corr-table,.ecart-table,
+.decomp-table,.cm-table,.axes-table,.val-table{
+  display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  max-width:100%;
+}
+.katex-display,.MathJax_Display,.katex{
+  overflow-x:auto;overflow-y:hidden;max-width:100%;
+}
+.block,.section,.def,.conclusion,.ex-block,.exo-block,
+.card,.step,.quiz-block{
+  word-break:break-word;overflow-wrap:break-word;
+}
+/* Contraste : mêmes teintes, assez foncées pour le texte */
+:root{--col-g-texte:#047e58;--gold-texte:#916a09;}
+
+.rt{display:table!important;width:auto!important;max-width:100%;border-collapse:separate!important;border-spacing:0;margin:.9rem auto;background:#fff;border:1.5px solid #93c5fd;border-radius:10px;overflow:hidden}
+.rt th,.rt td{padding:.42rem .8rem;text-align:center;border-right:1px solid #dbeafe;border-bottom:1px solid #dbeafe;font-weight:600;overflow-wrap:normal;word-break:normal;line-height:1.5}
+.rt th{background:#e0effa;color:#0b4a7a}.rt tr>:last-child{border-right:0}.rt tr:last-child>*{border-bottom:0}
+.rt td.k{background:#e6f5ec;color:#15673a}.rt.g td,.rt.g th{text-align:left}
+.block-tag .katex,.ex-tag .katex,.section-title .katex{text-transform:none;letter-spacing:0}
+.check-card .cc-expr{font-family:inherit!important}
+.rtw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.py{background:#1e293b;color:#e2e8f0;border-radius:10px;padding:.9rem 1.1rem;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:.88rem;line-height:1.6;margin:.8rem 0;white-space:pre}
+.pyx{border-radius:10px;overflow:hidden;margin:.9rem 0;border:1.5px solid #1e293b;background:#fff}
+.pyx>div{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.pyx code{background:#1e293b;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:.86rem;padding:.42rem .9rem;white-space:pre;overflow-x:auto;display:flex;align-items:center}
+.py,.pyx code,.sortie{font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
+.pyx span.e{padding:.42rem .9rem;font-size:.9rem;line-height:1.5;border-bottom:1px solid #e2e8f0}
+.pyx>div:last-child span.e{border-bottom:0}
+.sortie{background:#f1f5f9;border-left:4px solid #64748b;border-radius:6px;padding:.5rem .9rem;margin:.6rem 0;font-family:'JetBrains Mono',monospace;font-size:.88rem;overflow-wrap:anywhere}
+.sortie b{font-family:'DM Sans',sans-serif;font-size:.78rem;color:#475569;display:block}
+.fig{text-align:center;margin:.9rem 0}.fig svg{max-width:100%;height:auto}.fig figcaption{font-size:.88rem;color:#5c5652;margin-top:.3rem}
+.figs{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;justify-content:center;margin:.9rem 0}.figs .fig{margin:0;flex:0 1 auto;max-width:100%}
+.sais{list-style:none;padding:0;margin:.4rem 0}.sais li{padding:.5rem .2rem .5rem 1.9rem;position:relative;border-bottom:1px solid var(--border)}.sais li:last-child{border-bottom:0}
+.sais li::before{content:'☐';position:absolute;left:.2rem;color:#15803d;font-weight:700}
+.sais a{color:#0369a1;font-weight:700}
+.cadre2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0}.cadre2>div{border-radius:10px;padding:.9rem 1.1rem;border:2px solid}
+.cadre2 .a{border-color:#0369a1;background:#eff6ff}.cadre2 .g{border-color:#be185d;background:#fdf2f8}
+.cadre2 b.h{display:block;margin-bottom:.3rem}.cadre2 .a b.h{color:#0369a1}.cadre2 .g b.h{color:#be185d}
+.block p+p,.ex-block p+p,.corr-body p+p,.corr-item p+p,.exo-block p+p{margin-top:.45rem}
+.solution-box+p{margin-top:.55rem}
+.block .rt,.ex-block .rt{font-size:.97rem}
+@media(max-width:640px){.rt th,.rt td{padding:.36rem .42rem;font-size:.86rem}.pyx>div{grid-template-columns:1fr}.pyx span.e{background:#f8fafc}.cadre2{grid-template-columns:1fr}.py{font-size:.78rem;padding:.8rem .8rem}}
+@media(max-width:520px){.exercise .cq-box,.exercise .corr-item{padding-left:.6rem!important;padding-right:.6rem!important}.block,.ex-block,.exo-block{padding-left:.8rem!important;padding-right:.8rem!important}.corr-body{padding:.8rem .6rem!important}}
+@media print{.pyx code,.py{background:#f1f5f9;color:#111}}
+/* Parties facultatives, repliées au départ (elles s'ouvrent à l'impression) */
+.plus-loin{border:1.5px solid #d9d2c5;border-radius:14px;background:#fff;margin:1rem 0}.plus-loin>summary{cursor:pointer;list-style:none;padding:.8rem 1.1rem;min-height:44px;font-weight:700;display:flex;align-items:center;gap:.6rem}.plus-loin>summary::-webkit-details-marker{display:none}.plus-loin>summary::before{content:'▸';transition:transform .2s}.plus-loin[open]>summary::before{transform:rotate(90deg)}.plus-loin>.pl-c{padding:0 1.1rem 1rem}
+.plus-loin>summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:14px}
+/* Côte à côte : réponses courtes du quiz, petites figures ; texte et figure sur ordinateur */
+.q2 .quiz-opts{display:grid;grid-template-columns:1fr 1fr}.q2 .quiz-opt{min-width:0}
+.cote{display:grid;gap:0 1.4rem;align-items:center;margin:.9rem 0}.cote>*{min-width:0;margin-top:0;margin-bottom:0}
+@media(min-width:760px){.figs.duo{gap:.6rem .5rem}.figs.duo:has(.fig:nth-child(3):last-child) .fig{flex:0 1 calc(33% - .5rem);min-width:0}.cote{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:480px){.val-table{font-size:.84rem}.val-table .katex{font-size:1.05em}.val-table th,.val-table td{padding:.35rem .22rem;min-width:30px;overflow-wrap:normal;word-break:normal}}
+@media(max-width:640px){.block-tag,.ex-tag{display:inline-block}body{line-height:1.65}.katex-display{margin:.6em 0}.pfig svg{max-width:280px}.header{padding:1.3rem .9rem 1.1rem}.section{margin-bottom:2rem}.section-title{margin-bottom:.8rem}.block,.ex-block,.exo-block{padding:.85rem 1rem;margin:.7rem 0}.flash-exo{padding:.7rem 1rem;margin:.6rem 0}.steps-list li{padding:.35rem .2rem}.quiz-block{padding:.8rem .9rem;margin:.7rem 0}.quiz-q{margin-bottom:.5rem}.quiz-opts{gap:.4rem}.quiz-opt{padding:.42rem .7rem;min-height:42px}.figs.duo{gap:.6rem .5rem}.figs.duo .fig{flex:0 1 calc(50% - .3rem)}.aires.duo{gap:1rem .6rem}.aires.duo>div{flex:0 1 calc(50% - .4rem)}.aires.duo>div:first-child{flex-basis:100%}}
+
+/* Essai L1 */
+.nav-l1{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;padding:.8rem 1rem 0}.nav-l1 a{font-weight:700;font-size:.9rem;padding:.5rem 1.1rem;border-radius:50px;border:2px solid #0369a1;color:#0369a1;text-decoration:none;background:#fff}.nav-l1 a[aria-current]{background:#0369a1;color:#fff}
+.redac{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:.9rem 1.1rem;margin:.8rem 0}.redac>b{display:block;color:#0369a1;font-size:.9rem;margin-bottom:.35rem}.redac p+p{margin-top:.45rem}
+#jeu input[type=range]{width:100%;height:36px;accent-color:#0369a1}#jeu output{font-weight:700;color:#0369a1}#jT{font:inherit;width:8rem;padding:.4rem .7rem;border:2px solid #0369a1;border-radius:8px}
+.j-defi{font-weight:700;margin:.6rem 0}.j-bas{display:flex;gap:.6rem;flex-wrap:wrap;margin:.7rem 0}.j-msg{min-height:3.4em;padding:.6rem .9rem;border-radius:8px;background:#f1f5f9}.j-msg.ok{background:#e6f5ec;color:#15673a;font-weight:600}.j-msg.ko{background:#fdecea;color:#a32c20;font-weight:600}
+.corr-item .redac{margin:.5rem 0}
+.katex svg{max-width:none!important;height:inherit!important}.pl-c p+p{margin-top:.45rem}
+@media(max-width:640px){.formula-box{font-size:.93rem;padding-left:.3rem;padding-right:.3rem}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="chapter-badge">Licence 1 · Analyse · chapitre d'essai</span>
+  <h1>Limite d'une suite :<br>la définition avec ε</h1>
+  <p class="subtitle">En première, on observait les limites. Cette fois, on les démontre.</p>
+  <div class="line"></div>
+</div>
+<nav class="nav-l1"><a href="index.html" aria-current="page">Leçon</a><a href="feuille1.html">Feuille 1</a><a href="feuille2.html">Feuille 2</a></nav>
+<div class="controls-bar" style="margin-top:.8rem">
+  <button class="btn-ctrl" onclick="showAll()">📖 Afficher toutes les corrections</button>
+  <button class="btn-ctrl sec" onclick="hideAll()">🔒 Tout masquer</button>
+</div>
+
+<div class="container">
+<div class="section">
+  <div class="block conv"><div class="block-tag">🎯 Pour commencer : « se rapprocher » ne suffit pas</div>
+    <p>En première, on disait : « les termes de \(\dfrac1n\) se rapprochent de 0, donc la limite est 0 ». Regarde maintenant la distance entre \(\dfrac1n\) et un autre nombre, <span style="white-space:nowrap">\(-1\) :</span></p>
+    <div class="rtw"><table class="rt"><tr><th>\(n\)</th><td>1</td><td>2</td><td>10</td><td>100</td></tr><tr><th>Distance à 0</th><td>1</td><td>0,5</td><td>0,1</td><td>0,01</td></tr><tr><th>Distance à −1</th><td>2</td><td>1,5</td><td>1,1</td><td>1,01</td></tr></table></div>
+    <p>La distance à \(-1\) diminue, elle aussi, à chaque étape. Les termes « se rapprochent » donc de <span style="white-space:nowrap">\(-1\) !</span> Pourtant, personne ne dirait que la limite est <span style="white-space:nowrap">\(-1\).</span> <strong>Quelle est la vraie différence entre les deux lignes du tableau ?</strong></p>
+  </div>
+  <p>La distance à 0 devient <strong>aussi petite qu'on veut</strong>. La distance à \(-1\) reste toujours plus grande que 1. Tout le chapitre consiste à écrire ce « aussi petite qu'on veut » avec précision.</p>
+</div>
+
+<div class="section">
+  <div class="section-title">Ce que tu dois déjà savoir</div>
+  <div class="vocab-grid">
+    <div class="vocab-card card-a"><div class="vc-title">La valeur absolue est une distance</div><p>\(|u_n-\ell|\) est la distance entre \(u_n\) et <span style="white-space:nowrap">\(\ell\).</span> Dire <span style="white-space:nowrap">\(|u_n-\ell|\leqslant\varepsilon\),</span> c'est dire que \(u_n\) est entre \(\ell-\varepsilon\) et <span style="white-space:nowrap">\(\ell+\varepsilon\).</span></p></div>
+    <div class="vocab-card card-b"><div class="vc-title">L'inégalité triangulaire</div><p>Pour tous réels \(a\) et <span style="white-space:nowrap">\(b\) :</span> <span style="white-space:nowrap">\(|a+b|\leqslant|a|+|b|\).</span> Passer par une étape n'est jamais plus court que d'aller tout droit.</p></div>
+  </div>
+  <p>Deux symboles vont servir partout : \(\forall\) se lit « <strong>pour tout</strong> » et \(\exists\) se lit « <strong>il existe</strong> ». La lettre \(\varepsilon\) (« epsilon ») désigne un nombre strictement positif, que l'on imagine petit.</p>
+</div>
+
+<div class="section">
+  <div class="section-title">I. Le défi du tube</div>
+  <p>On joue à deux. Ton adversaire choisit une précision <span style="white-space:nowrap">\(\varepsilon\).</span> Cette précision dessine un tube autour de <span style="white-space:nowrap">\(\ell\),</span> de \(\ell-\varepsilon\) à <span style="white-space:nowrap">\(\ell+\varepsilon\).</span> À toi de donner un rang \(N\) à partir duquel <strong>tous</strong> les termes sont dans le tube.</p>
+  <div class="ex-block" id="jeu">
+    <div class="ex-tag">🎮 À manipuler</div>
+    <p>La suite est <span style="white-space:nowrap">\(u_n=1+\dfrac{2\times(-1)^n}{n}\),</span> avec <span style="white-space:nowrap">\(n\geqslant1\),</span> et <span style="white-space:nowrap">\(\ell=1\).</span></p>
+    <p class="j-defi" id="jDefi"></p>
+    <div class="fig" id="jFig"></div>
+    <div id="jCurseur"><label for="jN">Ton rang <span style="white-space:nowrap">\(N\) :</span> <output id="jNv">1</output></label><input type="range" id="jN" min="1" max="30" value="1"></div>
+    <div id="jSaisie" hidden><label for="jT">Ton rang <span style="white-space:nowrap">\(N\) :</span></label> <input type="text" inputmode="numeric" id="jT" autocomplete="off"></div>
+    <div class="j-bas"><button class="btn-ctrl" id="jOk">Je propose ce rang</button><button class="btn-ctrl sec" id="jRe">↺ Recommencer</button></div>
+    <p class="j-msg" id="jMsg" aria-live="polite"></p>
+  </div>
+  <div class="flash-exo"><div class="flash-q">⚡ Flash — Peut-on gagner contre n'importe quel <span style="white-space:nowrap">\(\varepsilon\),</span> sans regarder le dessin ?</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la réponse</button>
+    <div class="corr-body"><p>Oui. La distance entre \(u_n\) et 1 est <span style="white-space:nowrap">\(\dfrac2n\).</span> Elle est inférieure ou égale à \(\varepsilon\) dès que <span style="white-space:nowrap">\(n\geqslant\dfrac2\varepsilon\).</span> On a donc une réponse toute prête pour chaque <span style="white-space:nowrap">\(\varepsilon\) :</span> c'est exactement ce que demande la définition.</p></div></div>
+</div>
+
+<div class="section">
+  <div class="section-title">II. La définition</div>
+  <div class="block def"><div class="block-tag">📘 Définition</div>
+    <p>Soit \((u_n)\) une suite réelle et \(\ell\) un réel. On dit que \((u_n)\) <strong>converge</strong> vers \(\ell\) lorsque :</p>
+    <div class="formula-box">\(\forall\varepsilon&gt;0,\ \ \exists N\in\mathbb N,\ \ \forall n\geqslant N,\ \ {|u_n-\ell|\leqslant\varepsilon}\)</div>
+    <p>Une suite qui ne converge vers aucun réel est dite <strong>divergente</strong>.</p></div>
+  <p>Chaque morceau de la phrase est une étape du jeu :</p>
+  <div class="rtw"><table class="rt g"><tr><th>On écrit</th><th>On lit</th><th>Dans le jeu</th></tr>
+    <tr><td>\(\forall\varepsilon&gt;0\)</td><td>pour tout \(\varepsilon\) positif</td><td>l'adversaire choisit le tube, aussi fin qu'il veut</td></tr>
+    <tr><td>\(\exists N\in\mathbb N\)</td><td>il existe un rang \(N\)</td><td>tu réponds par un rang</td></tr>
+    <tr><td>\(\forall n\geqslant N\)</td><td>pour tout \(n\) à partir de \(N\)</td><td>on contrôle tous les termes suivants</td></tr>
+    <tr><td>\(|u_n-\ell|\leqslant\varepsilon\)</td><td>\(u_n\) est à une distance d'au plus \(\varepsilon\) de \(\ell\)</td><td>ils sont tous dans le tube</td></tr></table></div>
+  <div class="block warn"><div class="block-tag">⚠️ L'ordre des mots change tout</div>
+    <p>\(N\) vient <strong>après</strong> \(\varepsilon\) : il a le droit d'en dépendre. Si on échange les deux, en écrivant <span style="white-space:nowrap">\(\exists N,\ \forall\varepsilon&gt;0\),</span> un seul rang devrait marcher pour tous les tubes à la fois. Il faudrait alors que \(u_n\) soit <strong>égal</strong> à \(\ell\) à partir de ce rang.</p></div>
+  <div class="block rem"><div class="block-tag">💬 Remarque</div><p>On ne cherche jamais le meilleur <span style="white-space:nowrap">\(N\).</span> Si un rang convient, tous les rangs plus grands conviennent aussi.</p></div>
+</div>
+
+<div class="section">
+  <div class="section-title">III. Rédiger une preuve avec ε</div>
+  <p>Le secret : on cherche \(N\) <strong>au brouillon</strong>, en partant de la fin. Puis on rédige <strong>dans l'ordre de la définition</strong>.</p>
+  <div class="block def"><div class="block-tag">📋 Méthode — Démontrer une convergence</div>
+    <ul class="steps-list">
+      <li><span class="step-num">1</span><span><strong>Au brouillon</strong>, calculer \(|u_n-\ell|\) et simplifier.</span></li>
+      <li><span class="step-num">2</span><span><strong>Au brouillon</strong>, majorer par une expression simple, comme <span style="white-space:nowrap">\(\dfrac{c}{n}\),</span> et chercher quand elle est inférieure ou égale à <span style="white-space:nowrap">\(\varepsilon\).</span></span></li>
+      <li><span class="step-num">3</span><span><strong>Au propre</strong> : « Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span> » On ne choisit pas <span style="white-space:nowrap">\(\varepsilon\),</span> on le reçoit.</span></li>
+      <li><span class="step-num">4</span><span>« Posons <span style="white-space:nowrap">\(N=\dots\) »</span> On donne le rang trouvé au brouillon.</span></li>
+      <li><span class="step-num">5</span><span>« Soit <span style="white-space:nowrap">\(n\geqslant N\).</span> » On vérifie que <span style="white-space:nowrap">\(|u_n-\ell|\leqslant\varepsilon\),</span> et on conclut.</span></li></ul></div>
+  <div class="block conv"><div class="block-tag">🔢 Un outil : la partie entière</div>
+    <p>\(N\) doit être un entier, mais \(\dfrac1\varepsilon\) n'en est pas toujours un. On note \(\lfloor x\rfloor\) la <strong>partie entière</strong> de <span style="white-space:nowrap">\(x\) :</span> le plus grand entier inférieur ou égal à <span style="white-space:nowrap">\(x\).</span> Par exemple <span style="white-space:nowrap">\(\lfloor 3{,}7\rfloor=3\).</span> Ce qui nous sert :</p>
+    <div class="formula-box">\(\lfloor x\rfloor+1&gt;x\)</div></div>
+  <div class="ex-block"><div class="ex-tag">✏️ Exemple guidé — Le plus simple</div>
+    <div class="ex-prompt">Démontrer que la suite définie par <span style="white-space:nowrap">\(u_n=\dfrac1n\),</span> avec <span style="white-space:nowrap">\(n\geqslant1\),</span> converge vers 0.</div>
+    <p><strong>Brouillon.</strong> <span style="white-space:nowrap">\(|u_n-0|=\dfrac1n\),</span> et \(\dfrac1n\leqslant\varepsilon\) dès que <span style="white-space:nowrap">\(n\geqslant\dfrac1\varepsilon\).</span></p>
+    <div class="redac"><b>Rédaction</b>
+      <p>Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span></p><p>Posons <span style="white-space:nowrap">\(N=\left\lfloor\dfrac1\varepsilon\right\rfloor+1\).</span> C'est un entier, et <span style="white-space:nowrap">\(N&gt;\dfrac1\varepsilon\).</span></p>
+      <p>Soit <span style="white-space:nowrap">\(n\geqslant N\).</span> Alors <span style="white-space:nowrap">\(n&gt;\dfrac1\varepsilon\),</span> donc <span style="white-space:nowrap">\(\dfrac1n&lt;\varepsilon\).</span> Ainsi :</p>\[|u_n-0|=\dfrac1n\leqslant\varepsilon\]
+      <p>Donc \((u_n)\) converge vers 0.</p></div></div>
+  <div class="ex-block"><div class="ex-tag">✏️ Exemple guidé — Avec une majoration</div>
+    <div class="ex-prompt">Démontrer que la suite définie par \(u_n=\dfrac{2n+1}{n+3}\) converge vers 2.</div>
+    <p><strong>Brouillon.</strong> On calcule la distance à 2 :</p>
+    \[\begin{aligned}|u_n-2|&=\left|\dfrac{2n+1-2(n+3)}{n+3}\right| \\[4pt] &=\left|\dfrac{-5}{n+3}\right| \\[4pt] &=\dfrac{5}{n+3}\end{aligned}\]
+    <p>Pour <span style="white-space:nowrap">\(n\geqslant1\),</span> on a <span style="white-space:nowrap">\(n+3\geqslant n\),</span> donc <span style="white-space:nowrap">\(\dfrac{5}{n+3}\leqslant\dfrac5n\).</span> Cette expression est plus simple, et elle suffit.</p>
+    <div class="redac"><b>Rédaction</b>
+      <p>Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span></p><p>Posons <span style="white-space:nowrap">\(N=\left\lfloor\dfrac5\varepsilon\right\rfloor+1\).</span> Alors \(N\geqslant1\) et <span style="white-space:nowrap">\(N&gt;\dfrac5\varepsilon\).</span></p>
+      <p>Soit <span style="white-space:nowrap">\(n\geqslant N\).</span> Alors <span style="white-space:nowrap">\(n&gt;\dfrac5\varepsilon\),</span> donc <span style="white-space:nowrap">\(\dfrac5n&lt;\varepsilon\).</span> Ainsi :</p>\[|u_n-2|=\dfrac{5}{n+3}\leqslant\dfrac5n\leqslant\varepsilon\]
+      <p>Donc \((u_n)\) converge vers 2.</p></div></div>
+  <div class="block warn"><div class="block-tag">⚠️ Trois erreurs classiques</div>
+    <p><strong>Choisir <span style="white-space:nowrap">\(\varepsilon\).</span></strong> « Prenons <span style="white-space:nowrap">\(\varepsilon=0{,}01\) »</span> ne gagne qu'une seule partie. Il faut les gagner toutes.</p>
+    <p><strong>Donner un \(N\) qui dépend de <span style="white-space:nowrap">\(n\).</span></strong> Quand on pose <span style="white-space:nowrap">\(N\),</span> la lettre \(n\) n'existe pas encore.</p>
+    <p><strong>Majorer dans le mauvais sens.</strong> On remplace la distance par quelque chose de <strong>plus grand</strong>, jamais de plus petit.</p></div>
+  <div class="exo-block"><div class="exo-tag">🎮 À toi !</div>
+    <div style="margin-bottom:.6rem">Démontrer que la suite définie par \(v_n=\dfrac{3n-1}{n+1}\) converge vers 3.</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p><strong>Brouillon.</strong></p>\[\begin{aligned}|v_n-3|&=\left|\dfrac{3n-1-3(n+1)}{n+1}\right| \\[4pt] &=\dfrac{4}{n+1}\end{aligned}\]<p>Et \(\dfrac{4}{n+1}\leqslant\dfrac4n\) pour <span style="white-space:nowrap">\(n\geqslant1\).</span></p>
+      <p><strong>Rédaction.</strong> Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span> Posons <span style="white-space:nowrap">\(N=\left\lfloor\dfrac4\varepsilon\right\rfloor+1\).</span> Soit <span style="white-space:nowrap">\(n\geqslant N\).</span> Alors <span style="white-space:nowrap">\(n&gt;\dfrac4\varepsilon\),</span> donc <span style="white-space:nowrap">\(\dfrac4n&lt;\varepsilon\).</span> Ainsi :</p>\[|v_n-3|=\dfrac{4}{n+1}\leqslant\dfrac4n\leqslant\varepsilon\]<p>Donc \((v_n)\) converge vers 3.</p></div></div>
+</div>
+
+<div class="section">
+  <div class="section-title">IV. Les premiers théorèmes</div>
+  <p>En première, on les admettait. Avec la définition, on peut enfin les <strong>démontrer</strong>.</p>
+  <div class="block prop"><div class="block-tag">📗 Théorème — Unicité de la limite</div><p>Si une suite converge, sa limite est <strong>unique</strong>. On peut donc écrire <span style="white-space:nowrap">\(\displaystyle\lim_{n\to+\infty}u_n=\ell\).</span></p></div>
+  <div class="cote"><div><p><strong>L'idée.</strong> Si la suite avait deux limites, on choisirait deux tubes assez fins pour ne pas se toucher. À partir d'un certain rang, chaque terme devrait être dans les deux tubes à la fois. C'est impossible.</p></div><div class="fig"><svg width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Deux tubes qui ne se touchent pas : les points finissent dans celui du bas, donc pas dans celui du haut" font-family="DM Sans,sans-serif"><rect width="300" height="190" rx="8" fill="#fafafa"/><rect x="26" y="40" width="240" height="36" fill="#be185d" fill-opacity=".16"/><path d="M26 58H266" stroke="#be185d" stroke-width="1.6" stroke-dasharray="5 4"/><rect x="26" y="112" width="240" height="36" fill="#0369a1" fill-opacity=".16"/><path d="M26 130H266" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="5 4"/><path d="M26 178V10m-4 7l4-7l4 7" fill="none" stroke="#374151" stroke-width="1.5"/><circle cx="34" cy="40.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="51" cy="150.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="68" cy="62.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="85" cy="138.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="102" cy="118.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="119" cy="130.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="136" cy="126.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="153" cy="132.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="170" cy="128.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="187" cy="131.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="204" cy="129.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="221" cy="130.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="238" cy="130.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><circle cx="255" cy="130.0" r="4" fill="#334155" stroke="#fff" stroke-width="1.2"/><text x="274" y="63" font-size="16" font-style="italic" font-family="Georgia,serif" fill="#be185d">ℓ′</text><text x="274" y="135" font-size="16" font-style="italic" font-family="Georgia,serif" fill="#0369a1">ℓ</text></svg><figcaption>Les points finissent dans le tube bleu : ils ne sont donc plus dans le rose.</figcaption></div></div>
+  <div class="redac"><b>Démonstration</b>
+    <p>On raisonne par l'absurde. Supposons que \((u_n)\) converge vers \(\ell\) et vers <span style="white-space:nowrap">\(\ell'\),</span> avec <span style="white-space:nowrap">\(\ell&lt;\ell'\).</span></p>
+    <p>Posons <span style="white-space:nowrap">\(\varepsilon=\dfrac{\ell'-\ell}{3}\).</span> On a bien <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span> La définition donne deux rangs :</p>
+    <p>• \(N_1\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N_1\),</span> <span style="white-space:nowrap">\(|u_n-\ell|\leqslant\varepsilon\) ;</span></p><p>• \(N_2\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N_2\),</span> <span style="white-space:nowrap">\(|u_n-\ell'|\leqslant\varepsilon\).</span></p>
+    <p>Prenons <span style="white-space:nowrap">\(n=\max(N_1,N_2)\) :</span> les deux inégalités sont vraies en même temps. Par l'inégalité triangulaire :</p>
+    \[\begin{aligned}\ell'-\ell&=|(\ell'-u_n)+(u_n-\ell)| \\ &\leqslant|\ell'-u_n|+|u_n-\ell| \\ &\leqslant2\varepsilon=\dfrac23(\ell'-\ell)\end{aligned}\]
+    <p>Or <span style="white-space:nowrap">\(\ell'-\ell&gt;0\),</span> donc <span style="white-space:nowrap">\(\dfrac23(\ell'-\ell)&lt;\ell'-\ell\).</span> C'est une contradiction. La limite est unique.</p></div>
+  <p>Ici, on a <strong>choisi</strong> <span style="white-space:nowrap">\(\varepsilon\).</span> C'est permis : on ne démontre pas une convergence, on l'utilise. Elle est vraie pour tout <span style="white-space:nowrap">\(\varepsilon\),</span> donc on prend celui qui nous arrange.</p>
+  <div class="cadre2"><div class="a"><b class="h">Je démontre une convergence</b>Je reçois <span style="white-space:nowrap">\(\varepsilon\),</span> je construis <span style="white-space:nowrap">\(N\).</span></div><div class="g"><b class="h">J'utilise une convergence</b>Je choisis <span style="white-space:nowrap">\(\varepsilon\),</span> je reçois <span style="white-space:nowrap">\(N\).</span></div></div>
+  <div class="block prop"><div class="block-tag">📗 Théorème — Somme</div><p>Si \((u_n)\) converge vers \(\ell\) et \((v_n)\) converge vers <span style="white-space:nowrap">\(\ell'\),</span> alors \((u_n+v_n)\) converge vers <span style="white-space:nowrap">\(\ell+\ell'\).</span></p></div>
+  <details class="plus-loin"><summary><span>La démonstration, à connaître : couper ε en deux (2 min)</span></summary><div class="pl-c">
+    <p>Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span> Alors <span style="white-space:nowrap">\(\dfrac\varepsilon2&gt;0\),</span> et on utilise les deux convergences avec ce nombre.</p>
+    <p>Il existe \(N_1\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N_1\),</span> <span style="white-space:nowrap">\(|u_n-\ell|\leqslant\dfrac\varepsilon2\).</span></p><p>Il existe \(N_2\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N_2\),</span> <span style="white-space:nowrap">\(|v_n-\ell'|\leqslant\dfrac\varepsilon2\).</span></p>
+    <p>Posons <span style="white-space:nowrap">\(N=\max(N_1,N_2)\).</span> Soit <span style="white-space:nowrap">\(n\geqslant N\).</span> Alors :</p>
+    \[\begin{aligned}|(u_n+v_n)-(\ell+\ell')|&=|(u_n-\ell)+(v_n-\ell')| \\ &\leqslant|u_n-\ell|+|v_n-\ell'| \\ &\leqslant\dfrac\varepsilon2+\dfrac\varepsilon2=\varepsilon\end{aligned}\]<p>Donc \((u_n+v_n)\) converge vers <span style="white-space:nowrap">\(\ell+\ell'\).</span></p></div></details>
+  <div class="block prop"><div class="block-tag">📗 Théorème — Convergente, donc bornée</div><p>Toute suite convergente est <strong>bornée</strong> : il existe un réel \(M\) tel que, pour tout <span style="white-space:nowrap">\(n\),</span> <span style="white-space:nowrap">\(|u_n|\leqslant M\).</span> La réciproque est fausse, comme on va le voir avec <span style="white-space:nowrap">\((-1)^n\).</span></p></div>
+  <details class="plus-loin"><summary><span>La démonstration : un tube, et quelques termes avant (2 min)</span></summary><div class="pl-c">
+    <p>Soit \((u_n)\) une suite qui converge vers <span style="white-space:nowrap">\(\ell\).</span> On utilise la définition avec <span style="white-space:nowrap">\(\varepsilon=1\) :</span> il existe \(N\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N\),</span> <span style="white-space:nowrap">\(|u_n-\ell|\leqslant1\).</span> Alors, pour tout <span style="white-space:nowrap">\(n\geqslant N\) :</span></p>
+    \[\begin{aligned}|u_n|&=|(u_n-\ell)+\ell| \\ &\leqslant|u_n-\ell|+|\ell| \\ &\leqslant1+|\ell|\end{aligned}\]
+    <p>Avant le rang <span style="white-space:nowrap">\(N\),</span> il n'y a qu'un nombre <strong>fini</strong> de termes. On prend donc le plus grand de tous ces nombres :</p>
+    \[M=\max\big(|u_0|,\ |u_1|,\ \dots,\ |u_{N-1}|,\ 1+|\ell|\big)\]<p>Pour tout <span style="white-space:nowrap">\(n\),</span> on a <span style="white-space:nowrap">\(|u_n|\leqslant M\).</span></p></div></details>
+</div>
+
+<div class="section">
+  <div class="section-title">V. Démontrer qu'une suite ne converge pas</div>
+  <p>Que veut dire « \((u_n)\) <strong>ne converge pas</strong> vers <span style="white-space:nowrap">\(\ell\) »</span> ? Que l'adversaire peut gagner. Il existe un tube contre lequel aucun rang ne marche.</p>
+  <div class="block def"><div class="block-tag">📘 La négation</div><p>Chaque \(\forall\) devient <span style="white-space:nowrap">\(\exists\),</span> chaque \(\exists\) devient <span style="white-space:nowrap">\(\forall\),</span> et on nie la fin :</p>
+    <div class="formula-box">\(\exists\varepsilon&gt;0,\ \ \forall N\in\mathbb N,\ \ \exists n\geqslant N,\ \ {|u_n-\ell|&gt;\varepsilon}\)</div>
+    <p>« Il y a un tube dont la suite ressort toujours, aussi loin qu'on aille. »</p></div>
+  <div class="ex-block"><div class="ex-tag">✏️ Exemple guidé — Le grand classique</div>
+    <div class="ex-prompt">Démontrer que la suite définie par \(u_n=(-1)^n\) diverge.</div>
+    <p><strong>L'idée.</strong> Deux termes qui se suivent sont toujours à distance 2. Ils ne tiennent pas dans un même tube de hauteur 1.</p>
+    <div class="redac"><b>Rédaction</b>
+      <p>On raisonne par l'absurde. Supposons que \((u_n)\) converge vers un réel <span style="white-space:nowrap">\(\ell\).</span> On utilise la définition avec <span style="white-space:nowrap">\(\varepsilon=\dfrac12\) :</span> il existe \(N\) tel que, pour tout <span style="white-space:nowrap">\(n\geqslant N\),</span> <span style="white-space:nowrap">\(|u_n-\ell|\leqslant\dfrac12\).</span></p>
+      <p>Les rangs \(N\) et \(N+1\) conviennent tous les deux, donc :</p>
+      \[\begin{aligned}|u_{N+1}-u_N|&\leqslant|u_{N+1}-\ell|+|\ell-u_N| \\ &\leqslant\dfrac12+\dfrac12=1\end{aligned}\]
+      <p>Or <span style="white-space:nowrap">\(|u_{N+1}-u_N|=2\).</span> C'est une contradiction, donc \((u_n)\) diverge.</p></div></div>
+  <details class="plus-loin"><summary><span>Et « tendre vers +∞ » ? La même idée, avec un plancher (1 min)</span></summary><div class="pl-c">
+    <p>L'adversaire ne choisit plus un tube, mais un plancher <span style="white-space:nowrap">\(A\),</span> aussi haut qu'il veut. Dire que \((u_n)\) tend vers <span style="white-space:nowrap">\(+\infty\),</span> c'est dire :</p>
+    <div class="formula-box">\(\forall A&gt;0,\ \ \exists N\in\mathbb N,\ \ \forall n\geqslant N,\ \ u_n\geqslant A\)</div>
+    <p>Exemple avec <span style="white-space:nowrap">\(u_n=n^2\).</span> Soit <span style="white-space:nowrap">\(A&gt;0\).</span> Posons <span style="white-space:nowrap">\(N=\lfloor\sqrt A\rfloor+1\).</span> Pour tout <span style="white-space:nowrap">\(n\geqslant N\),</span> <span style="white-space:nowrap">\(n&gt;\sqrt A\),</span> donc <span style="white-space:nowrap">\(n^2\geqslant A\).</span></p><p>Attention au vocabulaire : une telle suite a une limite, mais elle est <strong>divergente</strong>. Converger, c'est tendre vers un <strong>réel</strong>.</p></div></details>
+  <div class="exo-block"><div class="exo-tag">🎮 À toi !</div>
+    <div style="margin-bottom:.6rem">Démontrer que la suite définie par \(w_n=n\) diverge, en une ligne, avec un théorème de la partie IV.</div>
+    <button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Voir la correction</button>
+    <div class="corr-body"><p>Toute suite convergente est bornée. Or \((w_n)\) n'est pas bornée : elle dépasse tous les réels. Donc \((w_n)\) diverge.</p><p>C'est la <strong>contraposée</strong> du théorème : si une suite n'est pas bornée, alors elle ne converge pas.</p></div></div>
+</div>
+
+<div class="section">
+  <div class="section-title">Avant les feuilles</div>
+  <details class="plus-loin"><summary>Tu sais faire si… (la liste à cocher dans ta tête)</summary><div class="pl-c"><ul class="sais">
+    <li>J'écris la définition sans la regarder, dans le bon ordre, et je l'explique avec le jeu du tube.</li>
+    <li>Je trouve \(N\) au brouillon, puis je rédige en commençant par « Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\) »</span>. → <a href="feuille1.html">Feuille 1</a></li>
+    <li>J'écris la négation de la définition. → <a href="feuille1.html">Feuille 1, exercice 5</a></li>
+    <li>Je sais quand je reçois \(\varepsilon\) et quand je le choisis. → <a href="feuille2.html">Feuille 2</a></li>
+    <li>Je refais la démonstration de l'unicité de la limite, sans regarder la partie IV.</li></ul></div></details>
+</div>
+
+<div class="section">
+  <div class="section-title">Mini-quiz — Vérifie tes acquis</div>
+<div class="quiz-block q2" data-correct="A"><div class="quiz-q">1. Dans la définition de la convergence, le rang \(N\) a le droit de dépendre de :</div><div class="quiz-opts"><label class="quiz-opt"><input type="radio" name="q1" value="A"><span>\(\varepsilon\)</span></label><label class="quiz-opt"><input type="radio" name="q1" value="B"><span>\(n\)</span></label><label class="quiz-opt"><input type="radio" name="q1" value="C"><span>\(\varepsilon\) et \(n\)</span></label><label class="quiz-opt"><input type="radio" name="q1" value="D"><span>rien du tout</span></label></div><div class="quiz-feedback"></div><button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Pourquoi ?</button><div class="corr-body"><p>\(N\) est donné après <span style="white-space:nowrap">\(\varepsilon\),</span> mais avant <span style="white-space:nowrap">\(n\).</span> Il ne peut dépendre que de ce qui est déjà connu.</p></div></div>
+<div class="quiz-block q2" data-correct="C"><div class="quiz-q">2. On sait que <span style="white-space:nowrap">\(|u_n-\ell|=\dfrac5n\).</span> Pour <span style="white-space:nowrap">\(\varepsilon=0{,}01\),</span> le plus petit rang qui convient est :</div><div class="quiz-opts"><label class="quiz-opt"><input type="radio" name="q2" value="A"><span>50</span></label><label class="quiz-opt"><input type="radio" name="q2" value="B"><span>5</span></label><label class="quiz-opt"><input type="radio" name="q2" value="C"><span>500</span></label><label class="quiz-opt"><input type="radio" name="q2" value="D"><span>0,002</span></label></div><div class="quiz-feedback"></div><button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Pourquoi ?</button><div class="corr-body"><p>\(\dfrac5n\leqslant0{,}01\) équivaut à <span style="white-space:nowrap">\(n\geqslant\dfrac{5}{0{,}01}=500\).</span></p></div></div>
+<div class="quiz-block q2" data-correct="B"><div class="quiz-q">3. Pour démontrer une convergence, la première phrase au propre est :</div><div class="quiz-opts"><label class="quiz-opt"><input type="radio" name="q3" value="A"><span>Prenons <span style="white-space:nowrap">\(\varepsilon=0{,}01\).</span></span></label><label class="quiz-opt"><input type="radio" name="q3" value="B"><span>Soit <span style="white-space:nowrap">\(\varepsilon&gt;0\).</span></span></label><label class="quiz-opt"><input type="radio" name="q3" value="C"><span>Soit <span style="white-space:nowrap">\(n\geqslant N\).</span></span></label><label class="quiz-opt"><input type="radio" name="q3" value="D"><span>Posons <span style="white-space:nowrap">\(N=\lfloor1/\varepsilon\rfloor+1\).</span></span></label></div><div class="quiz-feedback"></div><button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Pourquoi ?</button><div class="corr-body"><p>On suit l'ordre de la définition : d'abord <span style="white-space:nowrap">\(\varepsilon\),</span> puis <span style="white-space:nowrap">\(N\),</span> puis <span style="white-space:nowrap">\(n\).</span></p></div></div>
+<div class="quiz-block q2" data-correct="D"><div class="quiz-q">4. Une suite bornée est-elle toujours convergente ?</div><div class="quiz-opts"><label class="quiz-opt"><input type="radio" name="q4" value="A"><span>oui, toujours</span></label><label class="quiz-opt"><input type="radio" name="q4" value="B"><span>oui, si elle est positive</span></label><label class="quiz-opt"><input type="radio" name="q4" value="C"><span>on ne peut pas savoir</span></label><label class="quiz-opt"><input type="radio" name="q4" value="D"><span>non, pas toujours</span></label></div><div class="quiz-feedback"></div><button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Pourquoi ?</button><div class="corr-body"><p>\((-1)^n\) est bornée, et pourtant elle diverge. C'est la réciproque qui est vraie : convergente, donc bornée.</p></div></div>
+<div class="quiz-block" data-correct="B"><div class="quiz-q">5. « \((u_n)\) ne converge pas vers <span style="white-space:nowrap">\(\ell\) »</span> s'écrit :</div><div class="quiz-opts"><label class="quiz-opt"><input type="radio" name="q5" value="A"><span>\(\forall\varepsilon&gt;0,\ \exists N,\ \forall n\geqslant N,\ |u_n-\ell|&gt;\varepsilon\)</span></label><label class="quiz-opt"><input type="radio" name="q5" value="B"><span>\(\exists\varepsilon&gt;0,\ \forall N,\ \exists n\geqslant N,\ |u_n-\ell|&gt;\varepsilon\)</span></label><label class="quiz-opt"><input type="radio" name="q5" value="C"><span>\(\exists\varepsilon&gt;0,\ \exists N,\ \forall n\geqslant N,\ |u_n-\ell|&gt;\varepsilon\)</span></label><label class="quiz-opt"><input type="radio" name="q5" value="D"><span>\(\forall\varepsilon&gt;0,\ \forall N,\ \exists n\geqslant N,\ |u_n-\ell|&gt;\varepsilon\)</span></label></div><div class="quiz-feedback"></div><button class="corr-btn" onclick="toggle(this)"><span class="chev">▶</span> Pourquoi ?</button><div class="corr-body"><p>On échange tous les \(\forall\) et tous les <span style="white-space:nowrap">\(\exists\),</span> et on nie la dernière inégalité.</p></div></div>
+
+  <button class="btn-quiz" onclick="checkQuiz()">✅ Vérifier mes réponses</button>
+  <div class="quiz-score" id="quizScore"></div>
+</div>
+
+</div>
+
+<script>
+const katexOpts={delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false};
+function toggle(btn){const body=btn.nextElementSibling;const open=body.classList.contains('show');body.classList.toggle('show');btn.classList.toggle('open');btn.innerHTML='<span class="chev">▶</span> '+(open?'Voir la correction':'Masquer la correction');if(!open){renderMathInElement(body,katexOpts);}}
+function showAll(){document.querySelectorAll('.plus-loin').forEach(d=>{if(d.querySelector('.corr-body'))d.open=true;});document.querySelectorAll('.corr-body').forEach(b=>{b.classList.add('show');renderMathInElement(b,katexOpts);});document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.add('open');b.innerHTML='<span class="chev">▶</span> Masquer la correction';});}
+function hideAll(){document.querySelectorAll('.corr-body').forEach(b=>b.classList.remove('show'));document.querySelectorAll('.corr-btn').forEach(b=>{b.classList.remove('open');b.innerHTML='<span class="chev">▶</span> Voir la correction';});}
+function checkQuiz(){
+  const blocks=document.querySelectorAll('.quiz-block');
+  let score=0;
+  blocks.forEach(block=>{
+    const correct=block.getAttribute('data-correct');
+    const opts=block.querySelectorAll('.quiz-opt');
+    const feedback=block.querySelector('.quiz-feedback');
+    const checked=block.querySelector('input:checked');
+    opts.forEach(o=>{o.classList.remove('correct','incorrect');});
+    if(!checked){
+      feedback.textContent='⚠️ Choisis une réponse avant de valider.';
+      feedback.className='quiz-feedback show ko';
+      return;
+    }
+    const chosenLabel=checked.closest('.quiz-opt');
+    const isCorrect=checked.value===correct;
+    if(isCorrect){
+      score++;
+      chosenLabel.classList.add('correct');
+      feedback.textContent='✅ Bonne réponse !';
+      feedback.className='quiz-feedback show ok';
+    }else{
+      chosenLabel.classList.add('incorrect');
+      const correctInput=block.querySelector('input[value="'+correct+'"]');
+      if(correctInput){correctInput.closest('.quiz-opt').classList.add('correct');}
+      feedback.textContent='❌ Ce n\'est pas ça, regarde la bonne réponse surlignée en vert.';
+      feedback.className='quiz-feedback show ko';
+    }
+  });
+  const scoreBox=document.getElementById('quizScore');
+  scoreBox.textContent='Score : '+score+' / '+blocks.length;
+  scoreBox.style.background=score===blocks.length?'var(--green-light)':'var(--blue-light)';
+  scoreBox.style.color=score===blocks.length?'var(--green)':'var(--accent)';
+  scoreBox.classList.add('show');
+}
+document.addEventListener('DOMContentLoaded',()=>renderMathInElement(document.body,katexOpts));
+</script>
+<script>
+/* À l'impression, les parties repliées s'ouvrent, puis se referment */
+document.addEventListener('DOMContentLoaded',()=>{
+  addEventListener('beforeprint',()=>document.querySelectorAll('.plus-loin:not([open])').forEach(d=>{d.open=true;d.dataset.imp='1';}));
+  addEventListener('afterprint',()=>document.querySelectorAll('.plus-loin[data-imp]').forEach(d=>{d.open=false;delete d.dataset.imp;}));
+});
+</script>
+<script>
+/* Le défi du tube : u(n) = 1 + 2(-1)^n/n, limite 1 */
+(function(){
+  const $=i=>document.getElementById(i), DEFIS=[1,0.5,0.25,0.1,0.001], MAX=30;
+  const fr=x=>String(x).replace('.',','), u=n=>1+2*(n%2?-1:1)/n, dedans=(n,e)=>2<=e*n+1e-9;
+  const X=n=>34+(n-.5)*(536/MAX), Y=v=>20+(2.3-v)*(220/3.6);
+  let k=0, essaye=false, fini=false;
+  const N=()=>k<4?+$('jN').value:parseInt($('jT').value.replace(/[\s\u202f\u00a0]/g,''),10);
+  function dessine(){
+    const e=DEFIS[k], n0=k<4?N():0; let s='<svg width="580" height="262" viewBox="0 0 580 262" role="img" aria-label="Les points de la suite et le tube autour de 1" font-family="DM Sans,sans-serif"><rect width="580" height="262" rx="8" fill="#fafafa"/>';
+    s+='<rect x="34" y="'+Y(1+e)+'" width="536" height="'+Math.max(1.5,Y(1-e)-Y(1+e))+'" fill="#0369a1" fill-opacity=".17"/><path d="M34 '+Y(1)+'H570" stroke="#0369a1" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    s+='<path d="M34 '+Y(0)+'H574M34 248V10" stroke="#374151" stroke-width="1.4"/>';
+    [-1,0,1,2].forEach(v=>s+='<text x="27" y="'+(Y(v)+5)+'" font-size="14" text-anchor="end" fill="#4b5563">'+(v<0?'−1':v)+'</text>');
+    [10,20,30].forEach(n=>s+='<text x="'+X(n)+'" y="'+(Y(0)+19)+'" font-size="14" text-anchor="middle" fill="#4b5563">'+n+'</text>');
+    if(k<4){const x=X(n0)-536/MAX/2;s+='<path d="M'+x+' 14V248" stroke="#b45309" stroke-width="2.5"/><text x="'+(x+(n0>26?-7:7))+'" y="242" font-size="15" font-weight="700" fill="#b45309" text-anchor="'+(n0>26?'end':'start')+'">N = '+n0+'</text>';}
+    for(let n=1;n<=MAX;n++){const c=k===4||n<n0?'#94a3b8':!essaye?'#334155':dedans(n,e)?'#15803d':'#c0392b';s+='<circle cx="'+X(n)+'" cy="'+Y(u(n))+'" r="5.2" fill="'+c+'" stroke="#fff" stroke-width="1.3"/>';}
+    $('jFig').innerHTML=s+'</svg>'; $('jNv').textContent=n0;
+  }
+  function dit(t,c){$('jMsg').textContent=t;$('jMsg').className='j-msg '+(c||'');}
+  function pose(){
+    essaye=false; $('jDefi').textContent='Défi '+(k+1)+' sur 5 — L\'adversaire choisit ε = '+fr(DEFIS[k])+'.';
+    $('jCurseur').hidden=k===4; $('jSaisie').hidden=k<4; $('jN').value=1; $('jT').value=''; $('jOk').textContent='Je propose ce rang'; fini=false;
+    dit(k<4?'Déplace le trait orange : tous les points à sa droite doivent être dans le tube bleu.':'Le tube est devenu si fin qu\'on ne le voit presque plus. Le dessin ne suffit plus : il faut calculer.'); dessine();
+  }
+  $('jN').oninput=()=>{if(fini)return dessine();essaye=false;dit('');dessine();};
+  $('jT').onkeydown=e=>{if(e.key==='Enter')$('jOk').click();};
+  $('jRe').onclick=()=>{k=0;pose();};
+  $('jOk').onclick=()=>{
+    if(fini){if(k<4)k++;else k=0;return pose();}
+    const n=N(), e=DEFIS[k]; if(!(n>=1))return dit('Écris un nombre entier supérieur ou égal à 1.','ko');
+    essaye=true; dessine();
+    if(!dedans(n,e)){let t='Perdu : le terme de rang '+n+' est encore hors du tube.';if(k===4)t+=' À quelle distance de 1 se trouve-t-il ?';return dit(t,'ko');}
+    fini=true; $('jN').blur();
+    if(k<4){$('jOk').textContent='Défi suivant →';dit('Gagné ! À partir du rang '+n+', tous les termes sont dans le tube.'+(dedans(n-1,e)?' Un rang plus petit marchait aussi, mais ce n\'est pas demandé.':''),'ok');}
+    else{$('jOk').textContent='Rejouer';dit('Gagné ! Tu n\'as plus besoin du dessin : tu as battu un tube invisible par le calcul.','ok');}
+  };
+  pose();
+})();
+</script>
+<script>
+/* Formules longues sur petit écran : on réduit un peu l'écriture au lieu de la couper */
+(function(){
+  function ajuster(){document.querySelectorAll('.katex-display').forEach(function(d){
+    if(!d.clientWidth)return;d.style.fontSize='';
+    var k=d.querySelector('.katex-html')||d;var l=0;k.querySelectorAll('.base').forEach(function(b){l+=b.getBoundingClientRect().width;});
+    if(l>d.clientWidth)d.style.fontSize=Math.max(.66,Math.floor(98*d.clientWidth/l)/100)+'em';});}
+  window.addEventListener('load',function(){setTimeout(ajuster,60);setTimeout(ajuster,900);});
+  window.addEventListener('resize',ajuster);
+  document.addEventListener('click',function(){setTimeout(ajuster,30);setTimeout(ajuster,400);});
+})();
+</script>
+</body>
+</html>
