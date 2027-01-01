@@ -97,12 +97,14 @@
         },
         'calculware': {
             titre: '<span class="t-ware"><span>Press\'</span><span>Maths</span></span>',
-            // Quatre manches de 2,5 s : la question tombe, la mèche brûle, la réponse claque et le forain suivant arrive
+            // Le cahier de brouillon du jeu. Quatre manches de 2,5 s, une par feuille : la question s'écrit, la mèche brûle,
+            // la réponse est entourée au crayon, puis la feuille est arrachée et le forain suivant est déjà dessous.
             scene: [['nitro', '8 × 7 = ?', '56'], ['lou', 'Angle droit ?', '90°'], ['sacha', '25 % de 80 ?', '20'], ['hector', '2 kg en g ?', '2 000 g']].map(function (m, i) {
                 return '<span class="cw-manche ' + m[0] + '" style="--i:' + i + '"><i class="cw-fond"></i><i class="cw-rayons"></i>'
-                    + '<span class="cw-qui">' + img('calculware-' + m[0] + '-1.webp', 'cw-avant') + img('calculware-' + m[0] + '-2.webp', 'cw-apres') + '</span>'
-                    + '<span class="cw-carte"><b class="cw-question">' + m[1] + '</b></span><b class="cw-reponse">' + m[2] + '</b></span>';
-            }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('calculware-flamme.svg') + '</span>' + img('calculware-bombe.svg', 'cw-bombe') + '</span>'
+                    + '<span class="cw-qui">' + img('press-maths-' + m[0] + '-1.webp', 'cw-avant') + img('press-maths-' + m[0] + '-2.webp', 'cw-apres') + '</span>'
+                    + '<b class="cw-question">' + m[1] + '</b><b class="cw-reponse">' + m[2]
+                    + '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M150 12C90 -2 14 10 8 48C4 88 74 98 120 94C176 90 198 66 190 40C182 14 120 4 66 14"/></svg></b></span>';
+            }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('press-maths-flamme.svg') + '</span>' + img('press-maths-bombe.svg', 'cw-bombe') + '</span>'
         },
         'bouquet-final': {
             titre: '<span class="t-bouquet">Bouquet<br>final</span>',

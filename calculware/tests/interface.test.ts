@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { missingArt } from "../src/content/check-art.ts";
 import { readDrawings, readFrames, renderGame } from "../src/scripts/build.ts";
+import type { Drawings } from "../src/scripts/build.ts";
+import { paint } from "../src/styles/appliquer.ts";
+import { STYLES } from "../src/styles/index.ts";
 import type { ByDevice } from "../src/schemas/common.ts";
 import { handheld } from "../src/ui/tilt.ts";
 import { content } from "./bot.ts";
@@ -54,13 +57,38 @@ test("la physique ne prend pas un nom de style déjà utilisé ailleurs", () => 
   assert.deepEqual([...mine].filter((c) => others.has(c) && !shared.includes(c)), []);
 });
 
-test("la page livrée est à jour, autonome, avec ses icônes", async () => {
-  const { html } = await renderGame();
-  assert.equal(readFileSync(join(ROOT, "index.html"), "utf8") === html, true, "index.html n'est plus à jour : lancer « npm run build »");
-  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="https?:/, "ressource chargée depuis internet");
-  assert.doesNotMatch(html, /url\(["']?https?:/);
-  const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.webmanifest"), "utf8")) as { icons: { src: string }[] };
+test("les fichiers livrés sont à jour, autonomes, avec leurs icônes", async () => {
+  const files = await renderGame();
+  for (const [f, text] of Object.entries(files)) {
+    assert.equal(readFileSync(join(ROOT, f), "utf8") === text, true, `${f} n'est plus à jour : lancer « npm run build »`);
+    assert.doesNotMatch(text, /<(?:script|link|img)[^>]+(?:src|href)=\\?"https?:/, `${f} : ressource chargée depuis internet`);
+    assert.doesNotMatch(text, /url\(\\?["']?https?:/, f);
+  }
+  const manifest = JSON.parse(files["manifest.webmanifest"]!) as { icons: { src: string }[] };
   for (const i of manifest.icons) assert.ok(existsSync(join(ROOT, i.src)), i.src);
+});
+
+test("chaque style a tous les dessins, toutes les humeurs, toutes les tenues, son nom et son aperçu", () => {
+  const read = (id: string) => { const PM = {} as { dessins: Drawings }; new Function("PM", readFileSync(join(ROOT, "styles", `${id}.dessins.js`), "utf8"))(PM); return PM.dessins; };
+  for (const id of STYLES) {
+    const { art, cast } = read(id);
+    assert.deepEqual(Object.keys(art).sort(), Object.keys(drawings).sort(), id);
+    assert.deepEqual(Object.keys(art).filter((k) => !art[k]), [], id);
+    for (const [c, layers] of Object.entries(readFrames())) assert.deepEqual(Object.keys(cast[c]!), Object.keys(layers), `${id} : ${c}`);
+    assert.ok(content.texts.ui[`set.style_${id}`], id);
+    assert.ok(existsSync(join(ROOT, "styles", `apercu-${id}.webp`)), id);
+    if (id === "original") continue; // ses tenues sont peintes dans le navigateur
+    for (const c of content.characters) for (const o of c.friend.outfits) {
+      const worn = Object.values(cast[c.id]!).flatMap((l) => l.outfits?.[o.id] ?? []);
+      assert.ok(worn.length > 0 && worn.every((f) => existsSync(join(ROOT, f))), `${id} : ${c.id}, ${o.id}`);
+    }
+  }
+});
+
+test("un style ne change que des couleurs : mêmes textes, mêmes questions, mêmes règles", () => {
+  const plain = (x: unknown) => JSON.stringify(x).replace(/#[0-9A-Fa-f]{6}/g, "#");
+  const { characters, scenes, avatars } = content;
+  for (const id of STYLES) assert.equal(plain(paint(id, content)), plain({ characters, scenes, avatars }), id);
 });
 
 test("à la souris, aucune consigne ne parle de doigt, de téléphone ni de secousse", () => {

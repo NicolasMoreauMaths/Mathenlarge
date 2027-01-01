@@ -1,12 +1,14 @@
-// Construit le jeu en un seul fichier autonome : index.html (code, styles, questions, dessins,
-// personnages et polices compris), plus le manifeste et le service worker de la PWA.
-// Aucun serveur ni connexion n'est nécessaire pour jouer.
+// Construit le jeu : index.html (la page de démarrage, toute petite), le manifeste, le service worker, et styles/ :
+//   questions.js          les questions et les règles, communes à tous les styles
+//   <style>.js            le programme, les couleurs et les polices d'un style
+//   <style>.dessins.js    ses dessins et ses personnages (faits par dessiner.ts, sauf ceux du style d'origine)
+// La page ne charge que le style choisi par l'élève. Aucun serveur ni connexion n'est nécessaire pour jouer.
 //
-//   node src/scripts/build.ts            construit ./index.html
+//   node src/scripts/build.ts            construit ./index.html et ./styles/
 //   node src/scripts/build.ts --serve    construit, puis sert le dossier sur http://localhost:4174
 
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +18,9 @@ import { missingArt } from "../content/check-art.ts";
 import { readRawContent } from "../content/load-node.ts";
 import type { Content } from "../content/types.ts";
 import { validateContent } from "../content/validate.ts";
+import { code, paint, styleSheet } from "../styles/appliquer.ts";
+import { LOOKS, STYLES } from "../styles/index.ts";
+import type { StyleId } from "../styles/index.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SRC = join(ROOT, "src"), ASSETS = join(SRC, "assets");
@@ -36,63 +41,111 @@ export function readContent(): Content {
   return report.content;
 }
 
-const virtual: Plugin = {
-  name: "calculware-virtual",
+const images = (dir: string) => Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".webp")).map((f) => [f.slice(0, -5), dataUri(join(dir, f), "image/webp")]));
+type Cast = Record<string, Record<string, { box: number[]; src: string; outfits?: Record<string, string> }>>;
+export type Drawings = { art: Record<string, string>; cast: Cast; decor: Record<string, string> };
+
+/** L'empreinte des dessins d'origine : un style redessiné depuis une autre version est refusé. */
+export function drawingsPrint(): string {
+  const hash = createHash("sha1");
+  for (const dir of ["objets", "personnages", "decors"]) for (const f of readdirSync(join(ASSETS, dir)).sort()) hash.update(f).update(readFileSync(join(ASSETS, dir, f)));
+  // Les tenues des personnages sont peintes d'avance : leurs couleurs comptent aussi.
+  const { characters } = JSON.parse(readFileSync(join(SRC, "data", "characters.json"), "utf8")) as { characters: { id: string; friend: { outfits: unknown } }[] };
+  return hash.update(JSON.stringify(characters.map((c) => [c.id, c.friend.outfits]))).digest("hex").slice(0, 12);
+}
+export const drawingsFile = (id: StyleId) => join(ROOT, "styles", `${id}.dessins.js`);
+export const writeDrawings = (d: Drawings): string => `/*${drawingsPrint()}*/PM.dessins=JSON.parse(${JSON.stringify(JSON.stringify(d))});`.replace(/<\/script/gi, "<\\/script");
+
+/** Les dessins d'un style. Ceux d'origine viennent des sources ; les autres sont faits d'avance par « npm run dessins ». */
+function drawingsOf(id: StyleId): string {
+  if (id === "original") {
+    const src = images(join(ASSETS, "personnages"));
+    return writeDrawings({ art: readDrawings(), decor: images(join(ASSETS, "decors")), cast: Object.fromEntries(Object.entries(readFrames()).map(([c, layers]) => [c, Object.fromEntries(Object.entries(layers).map(([k, box]) => [k, { box, src: src[`${c}.${k}`]! }]))])) });
+  }
+  const text = existsSync(drawingsFile(id)) ? readFileSync(drawingsFile(id), "utf8") : "";
+  if (!text.startsWith(`/*${drawingsPrint()}*/`)) throw new Error(`Les dessins ont changé depuis que le style « ${id} » a été fait : lancer « npm run dessins », puis reconstruire.`);
+  return text;
+}
+
+const plugin = (id: StyleId, content: Content): Plugin => ({
+  name: "calculware-style",
   setup(b) {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
     b.onLoad({ filter: /.*/, namespace: "virtual" }, (a) => {
       // Le contenu est vérifié ici, une fois pour toutes : le jeu n'a plus à le refaire à chaque lancement (8 s sur un téléphone lent).
       // Lu par JSON.parse, bien plus rapide pour le navigateur qu'un objet écrit dans le programme.
-      if (a.path === "virtual:content") return { contents: `export default JSON.parse(${JSON.stringify(JSON.stringify(readContent()))});`, loader: "js" };
-      if (a.path === "virtual:art") return { contents: JSON.stringify(readDrawings()), loader: "json" };
-      // Images de décor (la foule des menus).
-      if (a.path === "virtual:decor") return { contents: JSON.stringify(Object.fromEntries(readdirSync(join(ASSETS, "decors")).filter((f) => f.endsWith(".webp")).map((f) => [f.slice(0, -5), dataUri(join(ASSETS, "decors", f), "image/webp")]))), loader: "json" };
-      const cast = Object.fromEntries(Object.entries(readFrames()).map(([id, layers]) => [id, Object.fromEntries(Object.entries(layers).map(([k, box]) => [k, { box, src: dataUri(join(ASSETS, "personnages", `${id}.${k}.webp`), "image/webp") }]))]));
-      return { contents: JSON.stringify(cast), loader: "json" };
+      if (a.path === "virtual:content") return { contents: `export default Object.assign(PM.questions, JSON.parse(${JSON.stringify(JSON.stringify(paint(id, content)))}));`, loader: "js" };
+      if (a.path === "virtual:style") return { contents: `export default ${JSON.stringify({ id, ink: LOOKS[id].ink })};`, loader: "js" };
+      return { contents: `export default PM.dessins.${a.path.slice(8)};`, loader: "js" };
+    });
+    b.onLoad({ filter: /[\\/]ui[\\/].*\.(ts|css)$/ }, (a) => {
+      const text = readFileSync(a.path, "utf8");
+      if (a.path.endsWith(".ts")) return { contents: code(id, a.path, text), loader: "ts" };
+      return { contents: styleSheet(id, text) + (id !== "original" && a.path.endsWith("main.css") ? `\n@import "../styles/${id}/style.css";\n` : ""), loader: "css" };
     });
   },
-};
+});
 
-/** La page complète, sans rien écrire. entry : le point de départ, celui du jeu ou celui d'une page d'essai. */
-export async function renderGame(entry = join(SRC, "ui", "main.ts")): Promise<{ html: string; title: string; tagline: string }> {
+/** Le programme et les feuilles d'un style. entry : le point de départ, celui du jeu ou celui d'une page d'essai. */
+async function programOf(id: StyleId, content: Content, entry: string): Promise<string> {
+  const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const, plugins = [plugin(id, content)];
+  const [js, css] = await Promise.all([
+    build({ ...options, plugins, entryPoints: [entry], format: "iife", target: "es2022" }),
+    build({ ...options, plugins, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__", "__GRAIN__"] }),
+  ]);
+  const font = (k: string) => dataUri(id === "original" ? join(ASSETS, "polices", `${k}.woff2`) : join(SRC, "styles", id, `${k}.woff2`), "font/woff2");
+  const sheet = css.outputFiles[0]!.text.replace("__TITRE__", font("titre")).replace("__TEXTE__", font("texte")).replaceAll("__GRAIN__", () => dataUri(join(SRC, "styles", "grain.webp"), "image/webp"));
+  // La trame d'imprimerie est un motif partagé par les dessins de la sérigraphie.
+  const weave = id === "serigraphie" ? `document.body.insertAdjacentHTML("afterbegin",'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="pm-trame" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.5" cy="1.5" r=".85" fill="#1E2C7A"/></pattern></defs></svg>');` : "";
+  return (`{const s=document.createElement("style");s.textContent=${JSON.stringify(sheet)};document.head.append(s)}${weave}${js.outputFiles[0]!.text}`).replace(/<\/script/gi, "<\\/script");
+}
+
+const questionsOf = ({ characters: _c, scenes: _s, avatars: _a, ...rest }: Content): string => `self.PM=self.PM||{};PM.questions=JSON.parse(${JSON.stringify(JSON.stringify(rest))});`.replace(/<\/script/gi, "<\\/script");
+const page = (content: Content): string => readFileSync(join(SRC, "ui", "index.html"), "utf8").replaceAll("__TITLE__", content.texts.title).replace("__DESCRIPTION__", content.texts.tagline.replace(/"/g, "&quot;"));
+function checkedContent(): Content {
   const content = readContent();
   const missing = missingArt(content, Object.keys(readDrawings()), Object.fromEntries(Object.entries(readFrames()).map(([k, v]) => [k, Object.keys(v)])));
   if (missing.length) throw new Error(`Dessins manquants, construction annulée :\n  ${missing.join("\n  ")}`);
-
-  const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
-  const [js, css] = await Promise.all([
-    build({ ...options, entryPoints: [entry], format: "iife", target: "es2022", plugins: [virtual] }),
-    build({ ...options, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
-  ]);
-  const { title, tagline } = content.texts;
-  const styles = css.outputFiles[0]!.text
-    .replace("__TITRE__", dataUri(join(ASSETS, "polices", "titre.woff2"), "font/woff2"))
-    .replace("__TEXTE__", dataUri(join(ASSETS, "polices", "texte.woff2"), "font/woff2"));
-  const html = readFileSync(join(SRC, "ui", "index.html"), "utf8")
-    .replaceAll("__TITLE__", title).replace("__DESCRIPTION__", tagline.replace(/"/g, "&quot;"))
-    .replace("/*__CSS__*/", () => styles)
-    .replace("/*__JS__*/", () => js.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script"));
-  return { html, title, tagline };
+  return content;
 }
 
-export async function buildGame(): Promise<number> {
-  const { html, title, tagline } = await renderGame();
-  writeFileSync(join(ROOT, "index.html"), html);
-  const version = createHash("sha1").update(html).digest("hex").slice(0, 10);
-  writeFileSync(join(ROOT, "sw.js"), readFileSync(join(SRC, "ui", "sw.js"), "utf8").replace("__VERSION__", version));
-  writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
+/** Une page en un seul fichier, dans un seul style : pour les essais. */
+export async function renderSingle(entry: string, id: StyleId = STYLES[0]): Promise<string> {
+  const content = checkedContent(), scripts = [questionsOf(content), drawingsOf(id), await programOf(id, content, entry)];
+  return page(content).replace(/<script id="depart">[\s\S]*?<\/script>/, () => scripts.map((s) => `<script>${s}</script>`).join("\n"));
+}
+
+/** Tous les fichiers du jeu, sans rien écrire : chemin → texte. */
+export async function renderGame(): Promise<Record<string, string>> {
+  const content = checkedContent(), { title, tagline } = content.texts, out: Record<string, string> = { "styles/questions.js": questionsOf(content) };
+  await Promise.all(STYLES.map(async (id) => { out[`styles/${id}.dessins.js`] = drawingsOf(id); out[`styles/${id}.js`] = await programOf(id, content, join(SRC, "ui", "main.ts")); }));
+  // Chaque adresse porte l'empreinte de son fichier : jamais deux versions mélangées, et rien n'est retéléchargé pour rien.
+  const url = (f: string) => `${f}?v=${createHash("sha1").update(out[f]!).digest("hex").slice(0, 10)}`;
+  const start = Object.fromEntries(STYLES.map((id) => [id, { fichiers: [url(`styles/${id}.dessins.js`), url(`styles/${id}.js`)], fond: LOOKS[id].page, texte: LOOKS[id].text }]));
+  out["index.html"] = page(content).replace("__QUESTIONS__", url("styles/questions.js")).replace("__STYLES__", () => JSON.stringify(start)).replaceAll("__DEPART__", STYLES[0]);
+  const first = [url("styles/questions.js"), ...start[STYLES[0]]!.fichiers], all = [...new Set([...first, ...Object.values(start).flatMap((s) => s.fichiers)])];
+  const version = createHash("sha1").update(out["index.html"]).digest("hex").slice(0, 10);
+  out["sw.js"] = readFileSync(join(SRC, "ui", "sw.js"), "utf8").replace("__VERSION__", version)
+    .replace('"__APERCUS__"', STYLES.map((id) => `"./styles/apercu-${id}.webp"`).join(", ")).replace('"__DEPART__"', JSON.stringify(first.map((f) => "./" + f))).replace('"__FICHIERS__"', JSON.stringify(all.map((f) => "./" + f)));
+  out["manifest.webmanifest"] = JSON.stringify({
     name: title, short_name: "Press'Maths", description: tagline, lang: "fr", start_url: "./index.html", scope: "./",
-    display: "fullscreen", background_color: "#FFC93C", theme_color: "#14101C",
+    display: "fullscreen", background_color: LOOKS[STYLES[0]].page, theme_color: "#14101C",
     icons: [["icon-192.png", "192x192", "any"], ["icon-512.png", "512x512", "any"], ["icon-maskable-512.png", "512x512", "maskable"]].map(([f, sizes, purpose]) => ({ src: `icons/${f}`, sizes, type: "image/png", purpose })),
-  }, null, 2) + "\n");
-  return Buffer.byteLength(html);
+  }, null, 2) + "\n";
+  return out;
 }
 
-const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+export async function buildGame(): Promise<Record<string, number>> {
+  const files = await renderGame();
+  for (const [f, text] of Object.entries(files)) writeFileSync(join(ROOT, f), text);
+  return Object.fromEntries(Object.entries(files).map(([f, text]) => [f, Buffer.byteLength(text)]));
+}
+
+const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp" };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
   const serve = process.argv.includes("--serve");
-  try { console.log(`✓ index.html construit (${Math.round((await buildGame()) / 1024)} Ko), sw.js, manifest.webmanifest`); }
+  try { console.log("✓ " + Object.entries(await buildGame()).map(([f, n]) => `${f} (${Math.round(n / 1024)} Ko)`).join("\n✓ ")); }
   catch (e) { console.error((e as Error).message); if (!serve) process.exit(1); }
   if (serve) {
     const port = Number(process.env.PORT ?? 4174);

@@ -1,6 +1,7 @@
 // Portrait animé d'un personnage : corps, tête, visage interchangeable, accessoires.
 
 import cast from "virtual:cast";
+import style from "virtual:style";
 import type { Mood } from "../content/check-art.ts";
 import type { Scenes } from "../schemas/scenes.ts";
 import type { Dye } from "../engine/friendship.ts";
@@ -14,13 +15,16 @@ const painted = new Map<string, string | Promise<string>>();
 const GOLD: [number, number, number, number][] = [[0, 30, 16, 20], [0.09, 74, 38, 6], [0.3, 166, 98, 8], [0.55, 240, 172, 22], [0.78, 255, 214, 64], [1, 255, 249, 214]];
 const shade = Array.from({ length: 256 }, (_, i) => { const v = i / 255, k = Math.max(1, GOLD.findIndex((g) => g[0] >= v)), a = GOLD[k - 1]!, b = GOLD[k]!, u = (v - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((c) => a[c]! + (b[c]! - a[c]!) * u) as [number, number, number]; });
 
+/** Ce qui est plus sombre que ce seuil est de l'encre ; elle n'est pas noire dans tous les styles. */
+const INKY = Math.max(42, 18 + style.ink.match(/\w\w/g)!.map((c) => parseInt(c, 16)).reduce((s, v, k) => s + v * [0.35, 0.5, 0.15][k]!, 0));
+
 /** En or, avec deux reflets en biais. */
 function gild(d: Uint8ClampedArray, w: number): void {
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const lum = 0.35 * d[i]! + 0.5 * d[i + 1]! + 0.15 * d[i + 2]!, at = ((i / 4) % w) + 0.45 * Math.floor(i / 4 / w), wave = (at / w) % 0.62;
     // L'encre reste de l'encre : les reflets ne touchent que les aplats.
-    const flat = lum > 42 ? 92 + lum * 0.62 : lum, shine = lum > 42 ? (wave > 0.3 && wave < 0.38 ? 46 : wave > 0.41 && wave < 0.43 ? 34 : 0) : 0;
+    const flat = lum > INKY ? 92 + lum * 0.62 : Math.min(lum, 42), shine = lum > INKY ? (wave > 0.3 && wave < 0.38 ? 46 : wave > 0.41 && wave < 0.43 ? 34 : 0) : 0;
     const [r, v, b] = shade[Math.min(255, Math.round(flat + shine))]!;
     d[i] = r; d[i + 1] = v; d[i + 2] = b;
   }
@@ -73,7 +77,7 @@ export class Bust {
     const gold = look?.dyes === "gold";
     // Toutes les humeurs sont dorées d'avance : aucun changement de visage ne fait attendre.
     if (gold) for (const l of Object.values(layers)) if (!painted.has(look.id + l.src)) void repaint(l.src, look);
-    const image = (k: string) => { const l = layers[k]; if (!l) return null; const [x, y, w, ht] = l.box; const img = h("img", { alt: "", draggable: "false", style: `left:${x}%;top:${y}%;width:${w}%;height:${ht}%` }) as HTMLImageElement; this.#paint(img, l.src); return img; };
+    const image = (k: string) => { const l = layers[k]; if (!l) return null; const [x, y, w, ht] = l.box; const img = h("img", { alt: "", draggable: "false", style: `left:${x}%;top:${y}%;width:${w}%;height:${ht}%` }) as HTMLImageElement; this.#paint(img, l.src, l.outfits); return img; };
     this.#face = h("img", { alt: "", draggable: "false" });
     const props = scenes.characters[id]!.companions.map((p) => {
       const el = icon(p.art, `prop ${p.motion}`);
@@ -84,8 +88,10 @@ export class Bust {
     this.mood(mood);
   }
 
-  /** Pose une image, repeinte si besoin. Une tenue de couleur laisse le visage tel quel. */
-  #paint(img: HTMLImageElement, src: string): void {
+  /** Pose une image, repeinte si besoin. Une tenue de couleur laisse le visage tel quel.
+   *  Hors du style d'origine, les tenues sont des images déjà prêtes, chargées quand on les porte. */
+  #paint(img: HTMLImageElement, src: string, outfits?: Record<string, string>): void {
+    if (style.id !== "original" && this.#look && this.#look.dyes !== "gold") { img.src = outfits?.[this.#look.id] ?? src; return; }
     img.dataset.want = src;
     const look = img === this.#face && this.#look?.dyes !== "gold" ? null : this.#look, ready = look ? painted.get(look.id + src) : src;
     if (typeof ready === "string") { img.src = ready; return; }

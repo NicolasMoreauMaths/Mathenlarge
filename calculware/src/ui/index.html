@@ -14,13 +14,43 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<style>/*__CSS__*/</style>
+<style>body { margin: 0; } #attente { margin: 0; height: 100vh; display: grid; place-content: center; text-align: center; font: 700 2rem system-ui, sans-serif; } #attente small { display: block; font-size: 1rem; font-weight: 400; } #attente button { font: inherit; font-size: 1.1rem; margin-top: 1rem; padding: .6em 1.2em; }</style>
 </head>
 <body>
-<div id="app"><p style="margin:0;height:100vh;display:grid;place-content:center;font:700 2rem sans-serif;color:#fff">__TITLE__</p></div>
+<div id="app"><p id="attente">__TITLE__<small>Chargement…</small></p></div>
 <div id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="toasts" aria-live="polite"></div>
 <noscript><p style="padding:2rem;font-family:sans-serif">Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
-<script>/*__JS__*/</script>
+<script id="depart">
+// Charge les questions et le style choisi par l'élève (Réglages), ou celui de départ.
+(function () {
+  var styles = __STYLES__, id = "__DEPART__", attente = document.getElementById("attente");
+  try { var choix = JSON.parse(localStorage.getItem("calculware:profil")).settings.style; if (styles[choix]) id = choix; } catch (e) { /* première visite */ }
+  function charger(src, suite, panne) {
+    var s = document.createElement("script");
+    s.src = src; s.onload = suite; s.onerror = panne;
+    document.body.appendChild(s);
+  }
+  function habiller(id) {
+    var style = styles[id], reste = 2, rate = false;
+    document.body.style.background = style.fond; attente.style.color = style.texte;
+    function panne() {
+      if (rate) return;
+      rate = true;
+      // Un style jamais chargé ne s'ouvre pas sans connexion : on joue dans celui de départ.
+      if (id !== "__DEPART__") { habiller("__DEPART__"); return; }
+      attente.innerHTML = "Le jeu n'a pas pu se charger.<small>Vérifie ta connexion.</small>";
+      var b = document.createElement("button");
+      b.textContent = "Réessayer"; b.onclick = function () { location.reload(); };
+      attente.appendChild(b);
+    }
+    function pret() { if (--reste || rate) return; charger(style.fichiers[1], function () { document.body.style.background = ""; }, panne); }
+    if (window.PM && PM.questions) pret(); else charger("__QUESTIONS__", pret, panne);
+    charger(style.fichiers[0], pret, panne);
+  }
+  window.PM = {};
+  habiller(id);
+})();
+</script>
 </body>
 </html>
