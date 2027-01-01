@@ -16,6 +16,8 @@
 //   devant       : (facultatif) true : une fois la classe choisie, passe juste
 //                  après les coups de cœur ; sinon, garde sa place dans la liste
 //   nouveau      : (facultatif) true pour l'étiquette « Nouveau »
+//   ailleurs     : (facultatif) true pour un jeu sans carte ici, parce qu'il a déjà sa
+//                  place sur l'accueil (le train du jour, sur le titre) ; Margot et les crédits le gardent
 //   apresChoix   : (facultatif) true : visible seulement une fois la classe
 //                  choisie (jeu d'horreur : pas de 6e qui tombe dessus)
 //
@@ -43,7 +45,7 @@
         { nom: "L'Aube enfouie : Le Dernier Matin", phrase: 'Deux enfants, deux mondes, une radio. Ramène le matin.', url: 'terres-d-aube-5e/', affiche: 'terres-d-aube-5e', classes: ['5eme'], special: 'Spécial 5e', nouveau: true, devant: true },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
         { nom: 'Face B', phrase: 'Un vieux baladeur, un secret, et le temps qui se rembobine.', url: 'face-b/', affiche: 'face-b', classes: ['4eme', '3eme'], nouveau: true },
-        { nom: 'Le train du jour', phrase: 'Un voyage différent chaque jour : trace la voie, répare le pont, trie les wagons, croise l’autre train.', url: 'train-du-jour/', affiche: 'train-du-jour', classes: COLLEGE, nouveau: true },
+        { nom: 'Le train du jour', phrase: 'Un voyage différent chaque jour : trace la voie, répare le pont, trie les wagons, croise l’autre train.', url: 'train-du-jour/', affiche: 'train-du-jour', classes: COLLEGE, ailleurs: true },
         // Les jeux d'horreur : trois histoires. Les 3e les choisissent toutes dans La dernière ombre.
         { nom: 'La dernière ombre', phrase: 'Une nuit au collège, trois histoires à choisir.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
         { nom: 'La chaise vide', phrase: 'Un collège gris, une place vide. Fais revenir les couleurs.', url: 'la-derniere-ombre/chaise-vide.html', affiche: 'la-chaise-vide', classes: ['4eme'], special: 'Spécial 4e', apresChoix: true },
@@ -118,7 +120,7 @@
         // les deux derniers lancés, les coups de cœur, l'aventure de la classe, puis la liste
         pour: function (niv) {
             var l = lances();
-            var liste = window.ATELIERS.filter(function (a) { return niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix; });
+            var liste = window.ATELIERS.filter(function (a) { return !a.ailleurs && (niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix); });
             var repris = liste.filter(function (a) { return l[nette(a.url)]; })
                 .sort(function (a, b) { return l[nette(b.url)] - l[nette(a.url)]; }).slice(0, 2);
             var autres = liste.filter(function (a) { return repris.indexOf(a) < 0; });
