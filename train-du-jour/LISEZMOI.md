@@ -18,6 +18,7 @@ Trois départs par jour ; le résultat n'est jamais affiché avant de partir. Le
 - `modes.js` : ce que l'élève fait et lit dans chaque voyage.
 - `scene.js` : la maquette en 3D. `TRAINS` : les trains du dépôt et le nombre de jours pour les obtenir. `SAISONS` : les décors.
 - `jeu.js` : le déroulement commun. Mémoire de l'élève : `mel-train`.
+- `accueil/` : le train sur le titre de l'accueil du site (6e à 3e). Images refaites par `atelier/profils.cjs` si `TRAINS` change.
 - three.js est partagé avec `guide-robot/lib/`.
 
 Essais : `node tests/enigmes.mjs` vérifie une année d'énigmes pour chaque classe. Modèles et images : `atelier/`.

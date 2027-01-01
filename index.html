@@ -2642,6 +2642,7 @@
         }
     </style>
     <link rel="stylesheet" href="ateliers.css">
+    <link rel="stylesheet" href="train-du-jour/accueil/accueil.css">
     <link rel="stylesheet" href="ateliers-affiches.css">
 </head>
 <body class="avec-margot">
@@ -2920,7 +2921,15 @@
         <div class="hero">
             <div class="hero-content">
                 <div class="hero-tag">✦ Mathenlarge, 100 % gratuit</div>
-                <h1>Les maths, <span class="accent">ça s'entraîne</span>&nbsp;!</h1>
+                <!-- Le train du jour roule sur le titre, de la 6e à la 3e (train-du-jour/accueil/) ; sa place est réservée tout de suite pour que la page ne saute pas -->
+                <div class="tj-place" id="tjTitre"><h1>Les maths, <span class="accent">ça s'entraîne</span>&nbsp;!</h1></div>
+                <script>
+                    (function () {
+                        var t = document.getElementById('tjTitre'), c = window.mlClasse ? mlClasse.actuelle() : '';
+                        if (!c || /^[3-6]eme$/.test(c)) t.classList.add('tj-pret');
+                        import('./train-du-jour/accueil/accueil.js').catch(function () { t.classList.remove('tj-pret'); });
+                    })();
+                </script>
                 <p class="hero-sub">Leçons, exercices, exerciseurs et ateliers, de la 6e à la 1re. Choisis ta classe : tout ce qui est pour toi s'affiche.</p>
                 <span class="classe-label" id="classeLabel">Tu es en quelle classe&nbsp;?</span>
                 <div class="classe-choix" id="classeChoix" role="group" aria-labelledby="classeLabel">
@@ -3307,6 +3316,7 @@
         document.querySelectorAll('#classeChoix .classe-btn').forEach(b =>
             b.setAttribute('aria-pressed', String(b.dataset.classe === mlClasse.actuelle())));
         dessinerAteliers();
+        window.dispatchEvent(new Event('ml-classe'));   // le train du jour, sur le titre
         window.dispatchEvent(new Event('scroll'));   // menu de gauche : la classe allumée
         // les décors (neige, étoiles…) se calent sur la hauteur du haut de page
         window.dispatchEvent(new Event('resize'));
