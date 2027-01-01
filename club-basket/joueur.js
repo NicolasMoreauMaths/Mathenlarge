@@ -2,27 +2,34 @@
 import * as T from 'three';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lim = (x, a, b) => Math.min(b, Math.max(a, x));
 const am = (l, dt) => 1 - Math.exp(-l * dt), lisse = x => (x = lim(x, 0, 1), x * x * (3 - 2 * x));
-let H, MAIL = {}, G, GQ = {}; export const IX = {}; const tx = {};
+let H, MAIL = {}, G, GQ = {}, LU = {}; export const IX = {}; const tx = {};
 async function bin(u) { const b = await (await fetch(u)).arrayBuffer(), n = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, 4 + n]; }
 export async function socle() {
   const [j, g] = await Promise.all([bin('modeles/joueurs.bin'), bin('modeles/gestes.bin')]); H = j[0]; G = g[0].g; H.os.forEach((o, i) => { IX[o] = i; });
   for (const k in G) { const c = G[k], N = H.os.length, q = new Int16Array(g[1], g[2] + c.d, c.n * N * 4), y = new Int16Array(g[1], g[2] + c.d + q.byteLength, c.n); GQ[k] = { ...c, q: Float32Array.from(q, x => x / 32000), y: Float32Array.from(y, x => x / 10000), t: c.n / 30 }; }
-  for (const m of H.m) { let p = j[2] + m.d; const pr = (C, n, k, norm, al = 0) => { const a = new C(j[1].slice(p, p + n * C.BYTES_PER_ELEMENT)); p += a.byteLength; if (al) p += -a.byteLength & 3; return new T.BufferAttribute(a, k, norm); }, o = new T.BufferGeometry(); o.setAttribute('position', pr(Float32Array, m.nv * 3, 3)); o.setAttribute('normal', pr(Int8Array, m.nv * 3, 3, true, 1)); o.setAttribute('uv', pr(Float32Array, m.nv * 2, 2)); o.setAttribute('skinIndex', pr(Uint8Array, m.nv * 4, 4)); o.setAttribute('skinWeight', pr(Uint8Array, m.nv * 4, 4, true)); o.setIndex(pr(Uint16Array, m.ni, 1)); MAIL[m.n] = o; }
+  lireMailles(j);
 }
-export async function habiller(noms, avance = () => {}) {
+function lireMailles(j) {
+  for (const m of j[0].m) { let p = j[2] + m.d; const pr = (C, n, k, norm, al = 0) => { const a = new C(j[1].slice(p, p + n * C.BYTES_PER_ELEMENT)); p += a.byteLength; if (al) p += -a.byteLength & 3; return new T.BufferAttribute(a, k, norm); }, o = new T.BufferGeometry(); o.setAttribute('position', pr(Float32Array, m.nv * 3, 3)); o.setAttribute('normal', pr(Int8Array, m.nv * 3, 3, true, 1)); o.setAttribute('uv', pr(Float32Array, m.nv * 2, 2)); o.setAttribute('skinIndex', pr(Uint8Array, m.nv * 4, 4)); o.setAttribute('skinWeight', pr(Uint8Array, m.nv * 4, 4, true)); o.setIndex(pr(Uint16Array, m.ni, 1)); MAIL[m.n] = o; }
+}
+// un club se charge (modèles et textures) seulement quand on va le rencontrer
+export async function habiller(noms, avance = () => {}, fichier = null) {
+  if (fichier && !LU[fichier]) LU[fichier] = bin(`modeles/${fichier}.bin`).then(lireMailles); if (fichier) await LU[fichier];
   const L = new T.TextureLoader(), liste = noms.flatMap(n => ['corps_' + n, 'tete_' + n, ...(MAIL['meche_' + n] ? ['meche_' + n] : [])]).filter(n => !tx[n]); let k = 0;
   await Promise.all(liste.map(n => L.loadAsync(`images/${n}.webp`).then(t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; tx[n] = t; avance(++k / liste.length); })));
 }
-export async function charger(noms, avance) { await socle(); await habiller(noms, avance); }
 const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), A = V(), B = V(), C = V(), D = V(), E = V(), F = V(), Z = [0, 0, 0, 1];
 export class Joueur {
   constructor(nom, corps, taille = 1) {
     this.nom = nom; this.o = new T.Group(); this.r = new T.Group(); this.o.add(this.r); this.r.scale.setScalar(taille); this.taille = taille; const P = H.pos[corps]; this.P = P;
     this.b = H.os.map((n, i) => { const b = new T.Bone(), p = H.pere[i]; b.position.set(...P[i]); if (p >= 0) b.position.sub(A.set(...P[p])); return b; }); this.b.forEach((b, i) => (H.pere[i] < 0 ? this.r : this.b[H.pere[i]]).add(b)); this.r.updateMatrixWorld(true); this.sq = new T.Skeleton(this.b);
     const M = (n, t, o = {}) => { if (!MAIL[n]) return; const m = new T.SkinnedMesh(MAIL[n], new T.MeshStandardMaterial({ map: tx[t], roughness: .72, ...o })); m.bind(this.sq, new T.Matrix4()); m.frustumCulled = false; m.castShadow = !o.transparent; m.receiveShadow = true; this.r.add(m); return m; };
-    this.peau = M('corps_' + corps, 'corps_' + nom, { side: T.DoubleSide }); M('tete_' + nom, 'tete_' + nom); const me = M('meche_' + nom, 'meche_' + nom, { alphaTest: .4, side: T.DoubleSide }); if (me) me.castShadow = true;
+    this.peau = M('corps_' + corps, 'corps_' + nom, { side: T.DoubleSide }); if (corps !== 'c') this.teindre(); M('tete_' + nom, 'tete_' + nom); const me = M('meche_' + nom, 'meche_' + nom, { alphaTest: .4, side: T.DoubleSide }); if (me) me.castShadow = true;
     this.pos = this.o.position; this.v = V(); this.cap = 0; this.capV = 0; this.saut = 0; this.pistes = [{ c: 'attente', t: Math.random() * 2, p: 1 }]; this.coup = null; this.mains = null; this.km = 0; this.q = this.b.map(() => new T.Quaternion()); this.regard = null;
   }
+  // maillot : la transparence de la texture dit où est le tissu (128) ; la couleur du club s'y pose
+  teindre() { const u = this.teinte = { value: new T.Color() }; this.peau.material.onBeforeCompile = s => { s.uniforms.teinte = u; s.fragmentShader = 'uniform vec3 teinte;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float tissu = clamp((1. - sampledDiffuseColor.a) * 2., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * teinte, tissu);'); }; }
+  maillot(c) { this.teinte.value.set(c).multiplyScalar(1 / .578); return this; }
   // geste unique (tir, double-pas, contre) ; « fin » est appelée au retour
   geste(n, { vitesse = 1, fondu = .1 } = {}) { this.coup = { c: GQ[n], n, t: 0, v: vitesse, f: fondu, lache: GQ[n].c / vitesse }; return this.coup; }
   get enGeste() { return !!this.coup; }

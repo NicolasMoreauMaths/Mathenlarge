@@ -58,11 +58,17 @@ def affine(g,pos):   # la même tenue sur une silhouette plus fine
     E=np.array([.9,1,.92]);b['p']=P*E;return g,pos*np.array([.9,1,1])
 B={'h':avatar(CORPS['h'])};B['f']=affine(*B['h'])
 ORANGE=((240,92,36),(255,214,120));BLEU=((24,112,168),(190,240,255))
-J=[('moussa','h','Adults/Male_Adult_12',7,'n'),('ines','f','Adults/Female_Adult_12',10,'n'),('tom','h','Adults/Male_Adult_16',23,'n'),('naim','h','Adults/Male_Adult_04',4,'n'),('awa','f','Adults/Female_Party_02',15,'n'),
-   ('hugo','h','Professions/Sports_Male_04',9,'e'),('yanis','h','Adults/Male_Adult_10',31,'e'),('mei','f','Adults/Female_Adult_03',12,'e'),
-   ('ilyes','h','Adults/Male_Adult_06',8,'c'),('sarah','f','Adults/Female_Adult_01',21,'c'),('leo','h','Adults/Male_Adult_08',5,'c'),
-   ('karim','h','Adults/Male_Adult_20',14,'o'),('jade','f','Adults/Female_Adult_17',6,'o'),('enzo','h','Adults/Male_Adult_11',33,'o')]
-EQ={'n':dict(c=(232,74,38),b=(255,226,190),short=(232,74,38)),'e':dict(c=(38,54,128),b=(140,220,255),short=(38,54,128)),'c':dict(c=(22,120,84),b=(240,250,190),short=(22,120,84)),'o':dict(c=(104,48,140),b=(255,220,250),short=(104,48,140))}
+# groupe : (nom, silhouette, avatar, numéro). Un fichier par groupe, chargé seulement quand on le rencontre.
+A_,P_='Adults/','Professions/Sports_'
+GR={'nous':[('moussa','h',A_+'Male_Adult_12',7),('ines','f',A_+'Female_Adult_12',10),('tom','h',A_+'Male_Adult_16',23),('naim','h',A_+'Male_Adult_04',4),('awa','f',A_+'Female_Party_02',15)],
+ 'faucons':[('hugo','h',P_+'Male_04',9),('yanis','h',A_+'Male_Adult_10',31),('mei','f',A_+'Female_Adult_03',12)],
+ 'cobras':[('ilyes','h',A_+'Male_Adult_06',8),('sarah','f',A_+'Female_Adult_01',21),('leo','h',A_+'Male_Adult_08',5)],
+ 'orages':[('karim','h',A_+'Male_Adult_20',14),('jade','f',A_+'Female_Adult_17',6),('enzo','h',A_+'Male_Adult_11',33)],
+ 'requins':[('malik','h',P_+'Male_03',11),('lou','f',P_+'Female_01',18),('theo','h',P_+'Male_02',27)],
+ 'lynx':[('nora','f',A_+'Female_Adult_11',13),('victor','h',A_+'Male_Adult_07',20),('samir','h',A_+'Male_Adult_17',44)],
+ 'pumas':[('rose','f',A_+'Female_Adult_13',3),('jin','h',A_+'Male_Adult_09',22),('paul','h',A_+'Male_Adult_01',41)],
+ 'viperes':[('eva','f',P_+'Female_02',17),('clara','f',A_+'Female_Adult_07',28),('diego','h',A_+'Male_Adult_02',55)],
+ 'recrues':[('lina','f',A_+'Female_Adult_05',2),('alix','f',A_+'Female_Adult_08',16),('marius','h',A_+'Male_Adult_13',24),('zoe','f',A_+'Female_Adult_15',19),('nathan','h',P_+'Male_01',30),('julie','f',A_+'Female_Adult_02',35)]}
 tete={};mail=[];dat=b''
 def ajoute(nom,g,dec=np.zeros(3)):
     global dat
@@ -74,13 +80,13 @@ def tex(p,s):
     import glob
     return Image.open(glob.glob(f'{R}{p}/Textures/*_{s}_color.tga')[0])
 police=lambda t:ImageFont.truetype(ICI+'/atelier/police.ttf',t)
-for nom,c,src,num,eq in J:
+def joueur(nom,c,src,num):
     g,pos=(B[c] if CORPS.get(c)==src else avatar(src));dec=B[c][1][3]-pos[3]
     ajoute('tete_'+nom,g['head'],dec)
     if 'opacity' in g:ajoute('meche_'+nom,g['opacity'],dec);m=tex(src,'opacity').convert('RGBA').resize((512,512),Image.LANCZOS);m.save(f'{ICI}/images/meche_{nom}.webp',quality=80)
     h=tex(src,'head').resize((1024,1024),Image.LANCZOS);h.resize((512,512),Image.LANCZOS).save(f'{ICI}/images/tete_{nom}.webp',quality=86)
     H=coul(h);cou=H[400:600,420:600].reshape(-1,3);lu=cou.sum(1);peau=np.median(cou[lu>np.percentile(lu,55)],axis=0)
-    A=coul(tex(CORPS['h'],'body').resize((1024,1024),Image.LANCZOS));E=EQ[eq];L=A.mean(2)/255;r,ve,b=A[...,0],A[...,1],A[...,2];sat=(A.max(2)-A.min(2))/(A.max(2)+1)
+    A=coul(tex(CORPS['h'],'body').resize((1024,1024),Image.LANCZOS));L=A.mean(2)/255;r,ve,b=A[...,0],A[...,1],A[...,2];sat=(A.max(2)-A.min(2))/(A.max(2)+1)
     mp=(r>ve*1.1)&(ve>b*1.02)&(r>70)&(sat>.18)
     Y,X=np.mgrid[0:1024,0:1024]/1024
     if True:ma=(b>r*1.25)&(X>.3)&(X<.7);sh=(Y<.215)&(~mp)&((X<.31)|(X>.69));chau=(Y>.85)&(~mp)
@@ -89,16 +95,23 @@ for nom,c,src,num,eq in J:
     def peint(ma,col,ga):
         m=np.asarray(Image.fromarray((ma*255).astype('u1')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1))).astype(float)/255;l=L/np.median(L[ma]);return A*(1-m[...,None])+np.clip(np.array(col)*(1+(l[...,None]-1)*ga),0,255)*m[...,None]
     fonce=ma&(ve<62) if True else ma&False
-    A=peint(ma,E['c'],.55)
-    if fonce.any():A=peint(fonce,tuple(x*.78 for x in E['c']),.3)
-    A=peint(sh,E['short'] if eq=='n' else E['short'],.6)
-    im=Image.fromarray(A.astype('u1'));d=ImageDraw.Draw(im)
-    for cy,t,rot in(((.70,150,0),(.17,210,180)) if True else ((.66,120,0),(.14,160,180))):
-        q=Image.new('L',(300,260));e=ImageDraw.Draw(q);e.text((150,130),str(num),font=police(t),fill=255,anchor='mm');q=q.rotate(rot);im.paste(Image.new('RGB',q.size,E['b']),(512-150,int(cy*1024)-130),q)
-    im.save(f'{ICI}/images/corps_{nom}.webp',quality=86)
+    doux=lambda m:np.asarray(Image.fromarray((m*255).astype('u1')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1))).astype(float)/255
+    A=peint(ma,(200,)*3,.55);mq=np.maximum(doux(ma),doux(sh))
+    if fonce.any():A=peint(fonce,(156,)*3,.3)
+    A=peint(sh,(200,)*3,.6)
+    im=Image.fromarray(A.astype('u1'));al=Image.fromarray((255-mq*127).astype('u1'))
+    for cy,t,rot in((.70,150,0),(.17,210,180)):
+        q=Image.new('L',(300,260));e=ImageDraw.Draw(q);e.text((150,130),str(num),font=police(t),fill=255,anchor='mm');q=q.rotate(rot);o=(512-150,int(cy*1024)-130);im.paste(Image.new('RGB',q.size,(255,242,226)),o,q);al.paste(255,(*o,o[0]+300,o[1]+260),q)
+    im.putalpha(al);im.save(f'{ICI}/images/corps_{nom}.webp',quality=86,alpha_quality=90)
+def ecrire(f,**o):
+    global dat,mail
+    tt=json.dumps(dict(m=mail,**o)).encode();tt+=b' '*(-len(tt)%4);open(f'{ICI}/modeles/{f}.bin','wb').write(struct.pack('<I',len(tt))+tt+dat);print(f,len(dat));dat=b'';mail=[]
 # le coach garde ses propres habits
 g,pos=avatar('Adults/Female_Adult_04');B['c']=(g,pos)
 for k,a in(('body','corps_'),('head','tete_'),('opacity','meche_')):
     if k in g:ajoute(a+('c' if k=='body' else 'coach'),g[k]);tex('Adults/Female_Adult_04',k).resize((512,512),Image.LANCZOS).save(f'{ICI}/images/{a}coach.webp',quality=84)
-tt=json.dumps(dict(os=OS,pere=PERE,pos={k:B[k][1].round(5).tolist() for k in B},m=mail)).encode();tt+=b' '*(-len(tt)%4)
-open(ICI+'/modeles/joueurs.bin','wb').write(struct.pack('<I',len(tt))+tt+dat);print('joueurs.bin',len(dat));print({k:B[k][1].round(2).tolist() for k in B})
+for x in GR.pop('nous'):joueur(*x)
+ecrire('joueurs',os=OS,pere=PERE,pos={k:B[k][1].round(5).tolist() for k in B})
+for g,L in GR.items():
+    for x in L:joueur(*x)
+    ecrire(g)

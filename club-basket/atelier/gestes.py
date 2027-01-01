@@ -5,7 +5,7 @@ import numpy as np,bvh
 D0=sys.argv[1];ICI=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 b=open(ICI+'/modeles/joueurs.bin','rb').read();n=struct.unpack('<I',b[:4])[0];H=json.loads(b[4:4+n]);OS,PERE=H['os'],H['pere'];POS=np.array(H['pos']['h'])
 # nom : (capture, début, fin, boucle, image clé en images de la capture)
-C={'attente':('124_05',545,630,1,0),'marche':('06_01',60,330,2,0),'course':('102_10',0,96,2,0),'dribble':('102_05',0,108,2,0),'garde':('102_27',26,52,1,0),'glisse':('102_27',50,170,2,0),'tir':('124_05',338,482,0,410),'double':('124_06',318,480,0,404),'contre':('124_05',358,482,0,408),'repos':('06_15',132,178,1,0)}
+C={'attente':('124_05',545,630,1,0),'marche':('06_01',60,330,2,0),'course':('102_10',0,96,2,0),'dribble':('102_05',0,108,2,0),'garde':('102_27',26,52,1,0),'glisse':('102_27',50,170,2,0),'tir':('124_05',338,482,0,410),'double':('124_06',318,480,0,404),'contre':('124_05',358,482,0,408),'repos':('124_01',25,121,1,0)}
 ENF={'hanches':'dos','dos':'buste','buste':None,'cou':'tete','tete':None}
 for c in 'GD':ENF.update({'clavi'+c:'bras'+c,'bras'+c:'avant'+c,'avant'+c:'main'+c,'main'+c:None,'cuisse'+c:'jambe'+c,'jambe'+c:'pied'+c,'pied'+c:'orteil'+c,'orteil'+c:None})
 def aligne(a,b):

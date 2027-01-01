@@ -5,22 +5,42 @@ export const points = p => (p.z < 2.99 ? Math.abs(p.x) > 6.6 : dist(p, PANIER) >
 // s2, s3 : tirs réussis et tirés avant le match ; v2, v3 : ce qu'il vaut vraiment (on ne le sait pas quand il a peu tiré)
 export const EFFECTIF = {
   moussa: { nom: 'Moussa', num: 7, s2: [21, 30], s3: [2, 10], v2: .7, v3: .2, vit: 4.7, lieux: [[-2.4, 2.6], [2.4, 2.6], [1.9, 4.6], [-1.9, 4.6]] },
-  ines: { nom: 'Inès', num: 10, s2: [18, 40], s3: [24, 60], v2: .45, v3: .4, vit: 5.1, lieux: [[-6.3, 5], [6.3, 5], [-4.2, 7.9], [4.2, 7.9]] },
+  ines: { f: 1, nom: 'Inès', num: 10, s2: [18, 40], s3: [24, 60], v2: .45, v3: .4, vit: 5.1, lieux: [[-6.3, 5], [6.3, 5], [-4.2, 7.9], [4.2, 7.9]] },
   tom: { nom: 'Tom', num: 23, s2: [22, 50], s3: [14, 40], v2: .44, v3: .35, vit: 4.9, lieux: [[-5.9, 6.2], [5.9, 6.2], [-3, 3.6], [3, 3.6]] },
   naim: { nom: 'Naïm', num: 4, s2: [33, 60], s3: [6, 20], v2: .55, v3: .3, vit: 5, lieux: [[-3.4, 3.6], [3.4, 3.6], [0, 5.6], [5, 7.2]] },
-  awa: { nom: 'Awa', num: 15, s2: [4, 5], s3: [2, 3], v2: .5, v3: .32, vit: 5.2, neuve: true, lieux: [[-4.6, 7.4], [4.6, 7.4], [-2.8, 3.4], [2.8, 3.4]] },
+  awa: { f: 1, nom: 'Awa', num: 15, s2: [4, 5], s3: [2, 3], v2: .5, v3: .32, vit: 5.2, neuve: true, lieux: [[-4.6, 7.4], [4.6, 7.4], [-2.8, 3.4], [2.8, 3.4]] },
   hugo: { nom: 'Hugo', num: 9, s2: [30, 50], s3: [3, 20], v2: 0.6, v3: 0.15, vit: 4.6, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
   yanis: { nom: 'Yanis', num: 31, s2: [14, 40], s3: [26, 60], v2: 0.35, v3: 0.43, vit: 5, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
-  mei: { nom: 'Mei', num: 12, s2: [20, 40], s3: [8, 40], v2: 0.5, v3: 0.2, vit: 5.1, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  mei: { f: 1, nom: 'Mei', num: 12, s2: [20, 40], s3: [8, 40], v2: 0.5, v3: 0.2, vit: 5.1, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
   ilyes: { nom: 'Ilyes', num: 8, s2: [18, 40], s3: [21, 50], v2: 0.45, v3: 0.42, vit: 5, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
-  sarah: { nom: 'Sarah', num: 21, s2: [16, 40], s3: [24, 60], v2: 0.4, v3: 0.4, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  sarah: { f: 1, nom: 'Sarah', num: 21, s2: [16, 40], s3: [24, 60], v2: 0.4, v3: 0.4, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
   leo: { nom: 'Léo', num: 5, s2: [24, 40], s3: [6, 30], v2: 0.6, v3: 0.2, vit: 4.7, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
   karim: { nom: 'Karim', num: 14, s2: [42, 60], s3: [2, 20], v2: 0.7, v3: 0.1, vit: 4.6, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
-  jade: { nom: 'Jade', num: 6, s2: [22, 40], s3: [18, 50], v2: 0.55, v3: 0.36, vit: 5.2, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
-  enzo: { nom: 'Enzo', num: 33, s2: [33, 60], s3: [10, 40], v2: 0.55, v3: 0.25, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] }
+  jade: { f: 1, nom: 'Jade', num: 6, s2: [22, 40], s3: [18, 50], v2: 0.55, v3: 0.36, vit: 5.2, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  enzo: { nom: 'Enzo', num: 33, s2: [33, 60], s3: [10, 40], v2: 0.55, v3: 0.25, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  malik: { nom: 'Malik', num: 11, s2: [7, 10], s3: [2, 10], v2: 0.74, v3: 0.15, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  lou: { f: 1, nom: 'Lou', num: 18, s2: [4, 10], s3: [4, 10], v2: 0.45, v3: 0.44, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  theo: { nom: 'Théo', num: 27, s2: [6, 10], s3: [3, 10], v2: 0.6, v3: 0.3, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  nora: { f: 1, nom: 'Nora', num: 13, s2: [5, 10], s3: [5, 10], v2: 0.5, v3: 0.46, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  victor: { nom: 'Victor', num: 20, s2: [6, 10], s3: [2, 10], v2: 0.62, v3: 0.25, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  samir: { nom: 'Samir', num: 44, s2: [7, 10], s3: [1, 10], v2: 0.68, v3: 0.1, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  rose: { f: 1, nom: 'Rose', num: 3, s2: [5, 10], s3: [5, 10], v2: 0.5, v3: 0.5, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  jin: { nom: 'Jin', num: 22, s2: [7, 10], s3: [4, 10], v2: 0.66, v3: 0.42, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  paul: { nom: 'Paul', num: 41, s2: [8, 10], s3: [2, 10], v2: 0.76, v3: 0.2, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  eva: { f: 1, nom: 'Eva', num: 17, s2: [6, 10], s3: [5, 10], v2: 0.55, v3: 0.48, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  clara: { f: 1, nom: 'Clara', num: 28, s2: [7, 10], s3: [3, 10], v2: 0.7, v3: 0.3, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  diego: { nom: 'Diego', num: 55, s2: [7, 10], s3: [4, 10], v2: 0.74, v3: 0.35, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  lina: { f: 1, nom: 'Lina', num: 2, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  alix: { f: 1, nom: 'Alix', num: 16, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  marius: { nom: 'Marius', num: 24, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 4.8, lieux: [[-2.3, 2.8], [2.3, 2.8], [0, 4.9]] },
+  zoe: { f: 1, nom: 'Zoé', num: 19, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] },
+  nathan: { nom: 'Nathan', num: 30, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 5.1, lieux: [[-6.2, 5.2], [6.2, 5.2], [3.6, 8.1]] },
+  julie: { f: 1, nom: 'Julie', num: 35, s2: [5, 10], s3: [3, 10], v2: 0.5, v3: 0.3, vit: 4.8, lieux: [[-3.6, 4], [3.6, 4], [-4.4, 7.9]] }
 };
+export const RECRUES = ['lina', 'alix', 'marius', 'zoe', 'nathan', 'julie'];
 export const NOUS = ['moussa', 'ines', 'tom', 'naim', 'awa'];
-export const EQUIPES = { nous: { nom: 'Comètes', coul: '#e2521f', j: NOUS }, faucons: { nom: 'Faucons', coul: '#2547c9', j: ['yanis', 'hugo', 'mei'] }, cobras: { nom: 'Cobras', coul: '#14805a', j: ['ilyes', 'sarah', 'leo'] }, orages: { nom: 'Orages', coul: '#7a35a5', j: ['karim', 'jade', 'enzo'] } };
+export const EQUIPES = { nous: { nom: 'Comètes', coul: '#e2521f', j: NOUS }, faucons: { nom: 'Faucons', coul: '#2547c9', j: ['yanis', 'hugo', 'mei'] }, cobras: { nom: 'Cobras', coul: '#14805a', j: ['ilyes', 'sarah', 'leo'] }, orages: { nom: 'Orages', coul: '#7a35a5', j: ['karim', 'jade', 'enzo'] },
+  requins: { nom: 'Requins', coul: '#0c7686', j: ['malik', 'lou', 'theo'] }, lynx: { nom: 'Lynx', coul: '#96700a', j: ['nora', 'victor', 'samir'] }, pumas: { nom: 'Pumas', coul: '#ad2463', j: ['rose', 'jin', 'paul'] }, viperes: { nom: 'Vipères', coul: '#55760f', j: ['eva', 'clara', 'diego'] } };
 // le défenseur proche coûte une part des chances
 export const ETATS = { libre: { k: 1, nom: 'Libre' }, gene: { k: .75, nom: 'Gêné' }, colle: { k: .5, nom: 'Collé' } };
 // lieux de tir selon la consigne
@@ -30,10 +50,10 @@ export const BOOSTS = { confiance: { nom: 'Confiance', txt: '+20 % de réussite 
 export const FATIGUE = 40;
 const DEPART = [[0, 8.6], [-5.2, 6.4], [5.2, 6.4]];
 export class Match {
-  constructor(nous, { alea = Math.random, mi = 8, dit = () => {}, adv = 'faucons', fiches = {}, presse = null } = {}) {
+  constructor(nous, { alea = Math.random, mi = 8, dit = () => {}, adv = 'faucons', fiches = {}, presse = null, effectif = NOUS, boosts = 1 } = {}) {
     this.alea = alea; this.dit = dit; this.mi = mi; this.adv = adv; const f = (id, eq) => ({ id, eq, ...EFFECTIF[id], ...(fiches[id] || {}), presse: id === presse, x: 0, z: 6, vx: 0, vz: 0, but: null, j2: [0, 0], j3: [0, 0], suite: 0, energie: 100, zone: 0, confiance: 0 });
-    this.tous = NOUS.map(i => f(i, 0)); this.nous = nous.map(i => this.tous.find(a => a.id === i)); this.eux = EQUIPES[adv].j.map(i => f(i, 1)); this.score = [0, 0]; this.tour = 0; this.total = mi * 4; this.phase = 'pause'; this.tirs = []; this.choix = []; this.prolong = false; this.chrono = 16;
-    this.prio = null; this.colle = null; this.vise = null; this.mur = 0; this.boosts = { confiance: 1, mur: 1, souffle: 1 }; this.entrees = []; this.calme = [1, 1]; this.moment = null;
+    this.tous = effectif.map(i => f(i, 0)); this.nous = nous.map(i => this.tous.find(a => a.id === i)); this.eux = EQUIPES[adv].j.map(i => f(i, 1)); this.score = [0, 0]; this.tour = 0; this.total = mi * 4; this.phase = 'pause'; this.tirs = []; this.choix = []; this.prolong = false; this.chrono = 16;
+    this.prio = null; this.colle = null; this.vise = null; this.mur = 0; this.boosts = { confiance: boosts, mur: boosts, souffle: boosts }; this.avecBoosts = boosts; this.entrees = []; this.calme = [1, 1]; this.moment = null;
   }
   get att() { return this.cote ? this.eux : this.nous; } get def() { return this.cote ? this.nous : this.eux; } get banc() { return this.tous.filter(a => !this.nous.includes(a)); }
   // --- consignes, possibles à tout moment
@@ -68,7 +88,7 @@ export class Match {
   conclure() {   // la page l'appelle quand le ballon a fini son vol
     const o = this.tir; if (o.ok) this.score[this.cote] += o.n; this.phase = 'fini'; if (!o.cote && o.a.suite >= 2 && this.vise !== o.a) { this.vise = o.a; this.neuf = true; } this.dit('fin', o);
   }
-  suivant() { this.tour++; if (this.tour >= this.total) { if (this.score[0] === this.score[1]) { this.total += 2; this.prolong = true; } else return null; } if (this.tour === this.mi * 2) { for (const b in this.boosts) this.boosts[b]++; for (const a of this.tous) a.energie = Math.min(100, a.energie + 20); return 'mi'; } return 1; }
+  suivant() { this.tour++; if (this.tour >= this.total) { if (this.score[0] === this.score[1]) { this.total += 2; this.prolong = true; } else return null; } if (this.tour === this.mi * 2) { if (this.avecBoosts) for (const b in this.boosts) this.boosts[b]++; for (const a of this.tous) a.energie = Math.min(100, a.energie + 20); return 'mi'; } return 1; }
   // --- moments chauds : le jeu se fige, on tranche
   figer(type) { const o = this.att.map(a => this.cote ? this.option(a, 'libre') : this.option(a)); this.moment = { type, o, cote: this.cote, avant: this.score.slice(), tour: this.tour }; this.phase = 'moment'; this.dit('moment', this.moment); }
   repondre(i) {   // i = null : trop tard, l'équipe se débrouille
@@ -106,3 +126,7 @@ export class Match {
 export function rejouer(tirs, n = 100, alea = Math.random) { const R = []; for (let i = 0; i < n; i++) { const s = [0, 0]; for (const t of tirs) if (alea() < t.p) s[t.cote] += t.n; R.push(s); } return R; }
 // points attendus : ce que valaient les tirs en moyenne
 export const attendus = (tirs, c) => tirs.reduce((s, t) => s + (t.cote === c ? t.p * t.n : 0), 0);
+// ce que vaut un tir pour celui qui choisit : des points en moyenne, ou les chances de recoller à la dernière action
+export const valeur = (M, o) => { if (M.type !== 'dernier') return o.vu * o.n; const r = M.avant[1] - M.avant[0]; return o.n > r ? o.vu : o.n === r ? o.vu * .5 : 0; };
+// les mêmes tirs, mais deux fois plus ou deux fois moins nombreux
+export function autreDuree(tirs, n, fois = 400) { const P = [0, 1].map(c => tirs.filter(t => t.cote === c)); let g = 0; for (let i = 0; i < fois; i++) { const s = [0, 0]; for (const c of [0, 1]) for (let k = 0; k < n; k++) { const t = P[c][Math.random() * P[c].length | 0]; if (Math.random() < t.p) s[c] += t.n; } g += s[0] > s[1] ? 1 : s[0] === s[1] ? .5 : 0; } return Math.round(g / fois * 100); }
