@@ -72,7 +72,7 @@ window.ESPACE_ANNEE = o => {
   }
   async function lancer(surs, neufs, b) {
     const pris = new Set(surs.map(([, a]) => a.code)), partis = o.tous().map(e => e.code).filter(c => !pris.has(c)), niv = c => (String(c).match(/^\d/) || [''])[0];
-    const plan = { depuis: rentree(), anciennes: o.classes().map(c => c.id), partis, classes: prises().map(c => ({ nom: c.nom, crees: neufs.filter(n => n.classe === c.nom), passes: surs.filter(([n]) => n.classe === c.nom).map(([n, a, corrige]) => ({ code: a.code, nom: n.nom, prenom: n.prenom, corrige: !!corrige, dm: niv(a.classe) !== niv(c.nom) ? (window.MEL_DEVOIRS || []).filter(d => niv(d.niveau) === niv(c.nom)).map(d => d.id) : [] })) })) };
+    const plan = { depuis: rentree(), anciennes: o.classes().map(c => c.id), partis, classes: prises().map(c => ({ nom: c.nom, crees: neufs.filter(n => n.classe === c.nom), passes: surs.filter(([n]) => n.classe === c.nom).map(([n, a, corrige]) => ({ code: a.code, nom: n.nom, prenom: n.prenom, corrige: !!corrige, dm: niv(a.classe) !== niv(c.nom) ? (window.MEL_DEVOIRS || []).concat(window.MEL_BONUS || []).filter(d => niv(d.niveau) === niv(c.nom)).map(d => d.id) : [] })) })) };
     enCours = true; const garde = e => { e.preventDefault(); e.returnValue = ''; }, rester = e => e.preventDefault(); addEventListener('beforeunload', garde); B.addEventListener('cancel', rester); B.onclick = null; $('#an-ret', b).disabled = true; const d = $('.dit', b); d.className = 'dit'; d.textContent = 'Préparation…';
     try {
       await SECOURS.maintenant(); const r = await FB.nouvelleAnnee(plan, PERSOS, (i, n) => { d.textContent = `En cours : ${i} sur ${n}. Gardez cette page ouverte.`; }); W = null; o.ouvrir(r.classe); finir(r, surs.length, partis.length);

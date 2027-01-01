@@ -61,6 +61,7 @@ function corrigeManquant(quoi) {
   z.innerHTML = quoi === 'connexion'
     ? '<div class="vide carte"><h2>Connectez-vous pour ouvrir le ' + nom + '</h2><p>Son corrigé est à l\'abri dans votre base : il faut être connecté à Mon espace pour le lire sur cet appareil.</p><p><a class="btn fort" href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DEVOIR.id + emu + location.hash) + emu + '">Se connecter à Mon espace</a></p></div>'
     : '<div class="vide carte"><h2>Le corrigé du ' + nom + ' n\'est pas encore déposé</h2><p>Choisissez son fichier (il se termine par « -corrige.js »). Les élèves ne pourront le lire qu\'après la date limite.</p><p><button class="btn fort" type="button">Déposer le corrigé…</button></p><input type="file" accept=".js" hidden><p class="petit" role="alert"></p></div>';
+  if (window.MelBonus && window.MCVFB) { var zb = document.createElement('div'); z.insertBefore(zb, z.firstChild); window.MelBonus.brancher(window.MCVFB, zb); }
   var f = z.querySelector('input'); if (!f) return;
   z.querySelector('button').onclick = function () { f.click(); };
   f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(DEVOIR, j); }).then(function () { location.reload(); }, function (e) { f.value = ''; z.querySelector('[role=alert]').textContent = '⚠ ' + soucisDepot(e); }); };
@@ -622,7 +623,7 @@ function pairesVisibles(L) { return ressemblances().paires.filter(function (p) {
 
 /* ══════════ 4. VUE « CLASSE » ══════════ */
 function vueClasse() {
-  if (!E.copies.length) return carteLigne() + accueilVide() + carteRendus();
+  if (!E.copies.length) return carteLigne() + carteBonus() + accueilVide() + carteRendus();
   var L = visibles(), tous = dernieres().filter(function (c) { return !E.classe || c.c === E.classe; });
   var fini = tous.filter(function (c) { return c.cor.statut === 't'; }).length;
   var retard = tous.filter(function (c) { return analyse(c).retard; }).length;
@@ -643,7 +644,7 @@ function vueClasse() {
     '<div class="chiffre" data-vue="bilan" style="cursor:pointer" title="Voir le détail dans le bilan"><b>' + pairesVisibles(tous).length + '</b><span>paire' + (pairesVisibles(tous).length > 1 ? 's' : '') + ' de copies qui se ressemblent</span></div></div>';
   if (E.copies.length && (!E.sauvegarde || Date.now() - E.sauvegarde > 7 * 864e5))
     h += '<div class="carte petit" style="margin-bottom:.8rem;border-color:var(--gold)">💾 Les copies et vos corrections sont enregistrées dans ce navigateur, sur cet appareil. ' + (E.sauvegarde ? 'Dernière sauvegarde téléchargée le ' + dateCourte(new Date(E.sauvegarde).toISOString()) + '.' : 'Aucune sauvegarde n\'a encore été téléchargée.') + ' <button class="btn" data-a="sauvegarde">Télécharger une sauvegarde</button></div>';
-  h += carteLigne() + carteRendus();
+  h += carteLigne() + carteBonus() + carteRendus();
   h += '<div class="outils"><input type="search" id="cherche" placeholder="Chercher un élève…" value="' + esc(E.cherche) + '" aria-label="Chercher un élève">' +
     '<span class="sep"></span><button class="btn fort" data-a="remise" title="Donner à chaque élève le lien de sa copie corrigée">📤 Rendre les copies</button><button class="btn" data-a="pronote" title="Copier les niveaux de compétences pour les coller dans Pronote">📋 Copier vers Pronote</button><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
   var th = function (k, t) { return '<th data-tri="' + k + '"' + (E.tri === k ? ' class="tri"' : '') + '>' + t + '</th>'; };
@@ -666,6 +667,12 @@ function vueClasse() {
   h += '<div class="legende"><span><i class="r-ok"></i>réussi</span><span><i class="r-part"></i>partiel</span><span><i class="r-ko"></i>faux</span><span><i class="r-lire"></i>à lire par vous</span><span><i class="r-nf"></i>non fait</span>' +
     '<span>· Compétences : <i style="background:var(--lvl-red);border-radius:50%"></i>1 <i style="background:var(--lvl-yellow);border-radius:50%"></i>2 <i style="background:var(--lvl-green);border-radius:50%"></i>3 <i style="background:var(--lvl-blue);border-radius:50%"></i>4</span></div>';
   return h;
+}
+/* Les bonus facultatifs envoyés avec le code (dm-bonus.js), quel que soit le devoir affiché */
+function carteBonus() { return window.MelBonus ? window.MelBonus.carte(Object.keys(ESPACE.eleves).map(function (k) { return ESPACE.eleves[k]; }), E.classe) : ''; }
+function noterBonus(b) {
+  b.disabled = true; var oui = b.dataset.bonusNote === '1';
+  FB.majEleve(b.dataset.code, window.MelBonus.champs(FB, b.dataset.bonusId, oui)).then(function () { toast(oui ? 'Bonus noté.' : 'Bonus à noter de nouveau.'); }, function () { b.disabled = false; toast('Le service en ligne ne répond pas. Réessayez.'); });
 }
 function accueilVide() {
   return '<div class="vide carte"><h2>Aucune copie pour l\'instant</h2>' +
@@ -1330,6 +1337,8 @@ function recevoir(L) {
   recevoirCorrections();
   if (ouvrirAttendue() || ouvrirAttendu()) return;
   majRendre();
+  var zb = E.vue === 'classe' && !premier && !ajout.length && carteBonus(), vb = $('#carteBonus');   /* un bonus arrive ou vient d'être noté : seule sa carte change */
+  if (zb && vb && vb.outerHTML !== zb) vb.outerHTML = zb; else if (zb && !vb && $('.ligne-etat')) $('.ligne-etat').insertAdjacentHTML('afterend', zb); else if (vb && !zb && zb !== false) vb.remove();
   if (ajout.length || retouche || premier) { peindreTitre(); var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
 }
 function brancherEnLigne() {
@@ -1530,6 +1539,7 @@ function blocDe(el) { var b = el.closest('.qb'); return b ? { el: b, c: copie(b.
 document.addEventListener('click', function (e) {
   var t = e.target, x;
   if ((x = t.closest('.onglet,[data-vue]')) && x.dataset.vue) { aller(x.dataset.vue); return; }
+  if ((x = t.closest('[data-bonus-note]'))) { noterBonus(x); return; }
   if (t.closest('#loupe')) { $('#loupe').remove(); return; }
   if ((x = t.closest('[data-compare]'))) { var hs = x.dataset.compare.split(','); ouvrirComparaison(copie(hs[0]), copie(hs[1])); return; }
   if (t.id === 'compare' || t.closest('[data-a="fermerCompare"]')) { fermerComparaison(); return; }
