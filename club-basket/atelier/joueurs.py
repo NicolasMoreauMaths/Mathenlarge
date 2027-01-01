@@ -59,8 +59,10 @@ def affine(g,pos):   # la même tenue sur une silhouette plus fine
 B={'h':avatar(CORPS['h'])};B['f']=affine(*B['h'])
 ORANGE=((240,92,36),(255,214,120));BLEU=((24,112,168),(190,240,255))
 J=[('moussa','h','Adults/Male_Adult_12',7,'n'),('ines','f','Adults/Female_Adult_12',10,'n'),('tom','h','Adults/Male_Adult_16',23,'n'),('naim','h','Adults/Male_Adult_04',4,'n'),('awa','f','Adults/Female_Party_02',15,'n'),
-   ('hugo','h','Professions/Sports_Male_04',9,'e'),('yanis','h','Adults/Male_Adult_10',31,'e'),('mei','f','Adults/Female_Adult_03',12,'e')]
-EQ={'n':dict(c=(232,74,38),b=(255,226,190),short=(232,74,38)),'e':dict(c=(38,54,128),b=(140,220,255),short=(38,54,128))}
+   ('hugo','h','Professions/Sports_Male_04',9,'e'),('yanis','h','Adults/Male_Adult_10',31,'e'),('mei','f','Adults/Female_Adult_03',12,'e'),
+   ('ilyes','h','Adults/Male_Adult_06',8,'c'),('sarah','f','Adults/Female_Adult_01',21,'c'),('leo','h','Adults/Male_Adult_08',5,'c'),
+   ('karim','h','Adults/Male_Adult_20',14,'o'),('jade','f','Adults/Female_Adult_17',6,'o'),('enzo','h','Adults/Male_Adult_11',33,'o')]
+EQ={'n':dict(c=(232,74,38),b=(255,226,190),short=(232,74,38)),'e':dict(c=(38,54,128),b=(140,220,255),short=(38,54,128)),'c':dict(c=(22,120,84),b=(240,250,190),short=(22,120,84)),'o':dict(c=(104,48,140),b=(255,220,250),short=(104,48,140))}
 tete={};mail=[];dat=b''
 def ajoute(nom,g,dec=np.zeros(3)):
     global dat
@@ -94,5 +96,9 @@ for nom,c,src,num,eq in J:
     for cy,t,rot in(((.70,150,0),(.17,210,180)) if True else ((.66,120,0),(.14,160,180))):
         q=Image.new('L',(300,260));e=ImageDraw.Draw(q);e.text((150,130),str(num),font=police(t),fill=255,anchor='mm');q=q.rotate(rot);im.paste(Image.new('RGB',q.size,E['b']),(512-150,int(cy*1024)-130),q)
     im.save(f'{ICI}/images/corps_{nom}.webp',quality=86)
+# le coach garde ses propres habits
+g,pos=avatar('Adults/Female_Adult_04');B['c']=(g,pos)
+for k,a in(('body','corps_'),('head','tete_'),('opacity','meche_')):
+    if k in g:ajoute(a+('c' if k=='body' else 'coach'),g[k]);tex('Adults/Female_Adult_04',k).resize((512,512),Image.LANCZOS).save(f'{ICI}/images/{a}coach.webp',quality=84)
 tt=json.dumps(dict(os=OS,pere=PERE,pos={k:B[k][1].round(5).tolist() for k in B},m=mail)).encode();tt+=b' '*(-len(tt)%4)
 open(ICI+'/modeles/joueurs.bin','wb').write(struct.pack('<I',len(tt))+tt+dat);print('joueurs.bin',len(dat));print({k:B[k][1].round(2).tolist() for k in B})

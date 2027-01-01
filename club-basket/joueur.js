@@ -4,13 +4,16 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lim = (x, a, b) => Ma
 const am = (l, dt) => 1 - Math.exp(-l * dt), lisse = x => (x = lim(x, 0, 1), x * x * (3 - 2 * x));
 let H, MAIL = {}, G, GQ = {}; export const IX = {}; const tx = {};
 async function bin(u) { const b = await (await fetch(u)).arrayBuffer(), n = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, 4 + n]; }
-export async function charger(noms, avance = () => {}) {
+export async function socle() {
   const [j, g] = await Promise.all([bin('modeles/joueurs.bin'), bin('modeles/gestes.bin')]); H = j[0]; G = g[0].g; H.os.forEach((o, i) => { IX[o] = i; });
   for (const k in G) { const c = G[k], N = H.os.length, q = new Int16Array(g[1], g[2] + c.d, c.n * N * 4), y = new Int16Array(g[1], g[2] + c.d + q.byteLength, c.n); GQ[k] = { ...c, q: Float32Array.from(q, x => x / 32000), y: Float32Array.from(y, x => x / 10000), t: c.n / 30 }; }
   for (const m of H.m) { let p = j[2] + m.d; const pr = (C, n, k, norm, al = 0) => { const a = new C(j[1].slice(p, p + n * C.BYTES_PER_ELEMENT)); p += a.byteLength; if (al) p += -a.byteLength & 3; return new T.BufferAttribute(a, k, norm); }, o = new T.BufferGeometry(); o.setAttribute('position', pr(Float32Array, m.nv * 3, 3)); o.setAttribute('normal', pr(Int8Array, m.nv * 3, 3, true, 1)); o.setAttribute('uv', pr(Float32Array, m.nv * 2, 2)); o.setAttribute('skinIndex', pr(Uint8Array, m.nv * 4, 4)); o.setAttribute('skinWeight', pr(Uint8Array, m.nv * 4, 4, true)); o.setIndex(pr(Uint16Array, m.ni, 1)); MAIL[m.n] = o; }
-  const L = new T.TextureLoader(), liste = noms.flatMap(n => ['corps_' + n, 'tete_' + n, ...(MAIL['meche_' + n] ? ['meche_' + n] : [])]); let k = 0;
+}
+export async function habiller(noms, avance = () => {}) {
+  const L = new T.TextureLoader(), liste = noms.flatMap(n => ['corps_' + n, 'tete_' + n, ...(MAIL['meche_' + n] ? ['meche_' + n] : [])]).filter(n => !tx[n]); let k = 0;
   await Promise.all(liste.map(n => L.loadAsync(`images/${n}.webp`).then(t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; tx[n] = t; avance(++k / liste.length); })));
 }
+export async function charger(noms, avance) { await socle(); await habiller(noms, avance); }
 const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), A = V(), B = V(), C = V(), D = V(), E = V(), F = V(), Z = [0, 0, 0, 1];
 export class Joueur {
   constructor(nom, corps, taille = 1) {
