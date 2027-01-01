@@ -1,8 +1,10 @@
 # La ronde (essai, 4e et 3e)
 
-Hors du site. L'élève trace sa courbe distance-temps, et le personnage suit exactement ce tracé dans le couloir.
+Hors du site. L'élève trace sa courbe distance-temps, et le personnage suit exactement ce tracé, la nuit, au collège.
 
-- Le couloir et l'axe des distances sont à la même hauteur à l'écran : un fil relie le personnage à son point.
-- Trois situations : s'arrêter (palier), croiser le gardien caché (deux courbes), revenir en ne lisant que sa courbe (trait qui descend).
+- Le couloir et l'axe des distances sont à la même hauteur à l'écran : un fil relie chaque personnage à son point.
+- Six nuits de trois passages, une seule nouveauté par nuit : palier et croisement (couloir), vitesse limitée (CDI), une seule droite (gymnase), rendez-vous (cantine), relever une ronde que l'on voit (labo), tout ensemble (dernière nuit). Chaque nuit rapporte un objet sur l'étagère.
+- Après les six nuits : des nuits au hasard, toujours vérifiées faisables et jamais d'un seul trait.
+- Les erreurs se voient : trop raide, il tombe ; grille fermée, il se cogne ; puis l'explication avec les nombres. Un indice après deux échecs, un début de trajet après quatre.
 - Le tracé à main levée est calé sur le demi-carreau ; on peut déplacer un point, toucher pour en ajouter un, annuler.
-- `regles.js` : règles et explications, sans affichage. `scene.js` : le couloir. `jeu.js` : papier, consignes, sons. `node essais.mjs` : essais des règles et tracés au hasard.
+- `nuits.js` : les passages et les textes. `regles.js` : règles, explications et recherche de solution. `scene.js` : les lieux. `jeu.js` : papier, déroulé, sons. `node essais.mjs` vérifie que chaque passage est faisable. Adresse avec `?tout` : toutes les nuits ouvertes.
