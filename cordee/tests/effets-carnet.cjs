@@ -1,5 +1,7 @@
-// Essai des effets de la Cordée dans un vrai navigateur : npm run essai (Playwright doit être installé sur la machine)
-const { lancer, ouvrir, sansCarte, verifie } = require("./outils.cjs");
+// Essai des grands effets de la Cordée (cordee/effets-carnet.js) dans un vrai navigateur : npm run essai dans cordee/
+// (Playwright doit être installé sur la machine). Les outils sont ceux des essais d'effets-combos.
+const { lancer, ouvrir, sansCarte, verifie } = require("../../effets-combos/tests/outils.cjs");
+const FICHIER = "**/cordee/effets-carnet.js*";
 
 lancer("jeu_cordee.html", (b, url) => {
   /** Ouvre le jeu et va jusqu'à la première étape */
@@ -43,16 +45,19 @@ lancer("jeu_cordee.html", (b, url) => {
       await p.waitForTimeout(300); verifie("plus de flammes devant la montagne", !(await visibles(p)).some(Boolean));
       verifie("aucune erreur", !p.erreurs.length, p.erreurs.join(" | ")); await p.fin();
     },
-    async "carte graphique perdue en plein calcul"() {
+    async "appareil qui rame en plein calcul"() {
       const p = await entrer(); await pretes(p); await jouer(p, 5000);
       await p.waitForFunction(() => document.querySelector(".jouees .allumee"), null, { timeout: 15000 });
-      await p.evaluate(() => document.querySelector("#effetsDevant canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
-      await libre(p); verifie("la cordée se termine quand même", await p.evaluate(() => __cordee.run().manche.score > 0 && !document.querySelector(".grands-effets canvas")));
+      // chaque image prend 70 ms de calcul en plus : l'appareil n'arrive plus à suivre
+      await p.evaluate(() => { const occuper = () => { const fin = performance.now() + 70; while (performance.now() < fin); window.__lent = requestAnimationFrame(occuper); }; occuper(); });
+      await p.waitForFunction(() => !document.querySelector(".grands-effets canvas"), null, { timeout: 30000, polling: 500 }).catch(() => {});
+      await p.evaluate(() => cancelAnimationFrame(window.__lent));
+      await libre(p); verifie("les toiles s'en vont, la cordée se termine", await p.evaluate(() => __cordee.run().manche.score > 0 && !document.querySelector(".grands-effets canvas")));
       await jouer(p, 5000); await libre(p); verifie("la suivante aussi, avec les effets simples", !p.erreurs.length, p.erreurs.join(" | ")); await p.fin();
     },
     async "appareils qui ne peuvent pas"() {
       await Promise.all([
-        ["sans carte graphique", { force: false, avant: sansCarte }], ["fichier d'effets introuvable", { route: true }], ["moins d'animations demandées", { contexte: { reducedMotion: "reduce" } }],
+        ["sans carte graphique", { force: false, avant: sansCarte }], ["fichier d'effets introuvable", { route: FICHIER }], ["moins d'animations demandées", { contexte: { reducedMotion: "reduce" } }],
       ].map(async ([nom, o]) => {
         const p = await entrer(o); await p.waitForTimeout(800); await jouer(p, 5000); await libre(p);
         verifie(nom + " : le jeu se joue avec les effets simples", await p.evaluate(() => __cordee.run().manche.score > 0 && !document.querySelector(".grands-effets canvas")) && !p.erreurs.length, p.erreurs.join(" | ")); await p.fin();
