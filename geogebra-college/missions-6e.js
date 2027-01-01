@@ -20,39 +20,11 @@
 (function () {
 'use strict';
 
-const MER = [['textureWater', 1.3, 1.1, 1.9], ['textureWater', 14.9, 1, 1.9], ['compass', 14.7, 10.7, 1.9]];
-const MOTS = {
-  segment: ['Segment [AB]', 'Une portion de droite limitée par deux points, A et B. Il a un début et une fin.'],
-  droite: ['Droite (AB)', 'Une ligne droite qui passe par A et B et qui continue à l\'infini des deux côtés.'],
-  intersection: ['Point d\'intersection', 'Le point où deux lignes se coupent.'],
-  milieu: ['Milieu', 'Le point qui partage un segment en deux segments de même longueur.'],
-  cercle: ['Cercle de centre O', 'Tous les points situés à la même distance du point O. Cette distance est le rayon.'],
-  diametre: ['Diamètre', 'Un segment qui relie deux points du cercle en passant par le centre.'],
-  perp: ['Droites perpendiculaires', 'Deux droites qui se coupent en formant un angle droit.'],
-  para: ['Droites parallèles', 'Deux droites qui ne se coupent jamais, même si on les prolonge.'],
-  equi: ['Triangle équilatéral', 'Un triangle dont les trois côtés ont la même longueur.'],
-  rect: ['Rectangle', 'Un quadrilatère (une figure à quatre côtés) qui a quatre angles droits.'],
-  carre: ['Carré', 'Un quadrilatère qui a quatre angles droits et quatre côtés de même longueur.'],
-  poly: ['Polygone', 'Une figure fermée, faite de segments : un triangle, un rectangle…']
-};
-const OEIL = 'Je vois un point presque au bon endroit, mais posé à l\'œil. Cherche l\'outil qui le place exactement.';
+const { MER, OEIL, d, mil, croise, deuxCercles, centrale, glisse } = GEO;
+/* Les points placés par l'élève sur la perpendiculaire à (AB) qui passe par A */
+const surPerp = (G, n) => { const A = G.p(n), v = G.v('A', 'B'), l = Math.hypot(...v); return G.libres().filter(P => d(P, A) > 0.3 && Math.abs((P[0] - A[0]) * v[0] + (P[1] - A[1]) * v[1]) / l < 0.02); };
+window.NIVEAU = { classe: '6e', cle: 'mathenlarge_geogebra6', images: 'ile', chapitre: '6eme:Programmation', page: n => `6eme_ch20_exerciseur${n}.html`, credit: 'Dessins : Kenney.' };
 
-/* Petits calculs */
-const d = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
-const mil = (P, Q) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
-function croise(A, B, C, D) {
-  const r = [B[0] - A[0], B[1] - A[1]], s = [D[0] - C[0], D[1] - C[1]], k = r[0] * s[1] - r[1] * s[0];
-  const t = ((C[0] - A[0]) * s[1] - (C[1] - A[1]) * s[0]) / k;
-  return [A[0] + t * r[0], A[1] + t * r[1]];
-}
-/* Les deux points à la distance r1 de A et r2 de B */
-function deuxCercles(A, r1, B, r2) {
-  const L = d(A, B), a = (r1 * r1 - r2 * r2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
-  const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], M = [A[0] + a * u[0], A[1] + a * u[1]];
-  return [[M[0] - h * u[1], M[1] + h * u[0]], [M[0] + h * u[1], M[1] - h * u[0]]];
-}
-
-window.MOTS = MOTS;
 window.ACTIVITES = {
 /* ─────────────────────────── 1 ─────────────────────────── */
 1: {
@@ -92,6 +64,7 @@ window.ACTIVITES = {
 
   { titre: 'Deux lignes secrètes',
     texte: 'Au dos de la carte : « Le trésor est aligné avec <b>A</b> et <b>B</b>. Il est aussi aligné avec <b>C</b> et <b>D</b>. » Trace les droites <b>(AB)</b> et <b>(CD)</b>.',
+    etapes: [['Trace la droite qui passe par A et B.', G => G.droite('A', 'B')], ['Trace la droite qui passe par C et D.', G => G.droite('C', 'D')]],
     outils: '0 | 1 | 15 2 | 6', nouveau: 2, mots: ['droite', 'segment'],
     decor: [...MER, ['treePinesSmall', 12.5, 8.4, 2], ['rocks', 9.3, 2.6, 2]],
     pions: { A: ['house', 1.8], B: ['palm', 1.6], C: ['tower', 1.6], D: ['tent', 1.8] },
@@ -127,6 +100,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : le dernier coffre', defi: true,
     texte: 'Le dernier coffre est sur la droite <b>(EF)</b>. Il est aussi aligné avec le milieu de <b>[AB]</b> et le milieu de <b>[CD]</b>. Trouve-le.',
+    plan: ['Place le milieu de [AB], puis le milieu de [CD].', 'Trace la droite qui passe par ces deux milieux.', 'Trace la droite (EF).', 'Place le point où ces deux droites se coupent.'],
     outils: '0 | 1 5 19 | 15 2 | 6', mots: ['milieu', 'droite', 'intersection'],
     indice: 'Commence par placer les deux milieux. Quelle ligne passe par ces deux points ?',
     decor: [['textureWater', 1.3, 1.1, 1.9], ['compass', 14.7, 10.7, 1.9], ['treePinesSmall', 11.6, 9.5, 2]],
@@ -185,6 +159,7 @@ window.ACTIVITES = {
 
   { titre: 'Un lac bien rond',
     texte: 'Ce lac rond a pour centre <b>O</b>. Un pont part du port <b>A</b>, passe par <b>O</b> et arrive sur l\'autre rive. Trace ce pont : c\'est un <b>diamètre</b> du cercle.',
+    etapes: [['Trace une droite qui part de A et passe par O.', G => G.droite('A', 'O') || G.point(centrale(G.p('A'), G.p('O')))], ['Place le point où elle touche l\'autre rive.', G => G.point(centrale(G.p('A'), G.p('O')))], ['Trace le segment qui va de A à ce point.', G => G.segmentXY(G.p('A'), centrale(G.p('A'), G.p('O')))]],
     outils: '0 | 1 5 19 | 15 2 | 10 34 | 6', mots: ['diametre', 'intersection'],
     indice: 'Un segment s\'arrête trop tôt. Quel outil continue tout droit après O ? Il restera ensuite à placer l\'arrivée du pont.',
     decor: [...MER, ['treePines', 2.4, 8.6, 2], ['palm', 13.6, 7, 1.4], ['textureWater', 8.6, 7.6, 1.7]],
@@ -202,6 +177,7 @@ window.ACTIVITES = {
 
   { titre: 'Le trésor des deux distances',
     texte: '« Le trésor est à <b>5 km</b> du phare <b>L</b> et à <b>4 km</b> du moulin <b>M</b>. » Place <b>tous</b> les endroits possibles.',
+    etapes: [['Trace le cercle des points situés à 5 km de L.', G => G.cercle('L', 5)], ['Trace le cercle des points situés à 4 km de M.', G => G.cercle('M', 4)], ['Place les endroits qui sont sur les deux cercles.', G => deuxCercles(G.p('L'), 5, G.p('M'), 4).every(P => G.point(P))]],
     outils: '0 | 1 5 | 15 2 | 10 34 | 6', mots: ['cercle', 'intersection'],
     indice: 'Où sont tous les points situés à 5 km de L ? Et tous ceux situés à 4 km de M ?',
     decor: [['textureWater', 1.3, 1.1, 1.9], ['compass', 14.9, 10.9, 1.7], ['treePinesSmall', 2.2, 9.8, 2]],
@@ -221,6 +197,7 @@ window.ACTIVITES = {
 
   { titre: 'Défi : trois camps à égalité', defi: true,
     texte: 'Les camps <b>A</b> et <b>B</b> sont installés. Le troisième doit être aussi loin de A que de B, et cette distance doit être égale à AB. Construis ce <b>triangle équilatéral</b>.',
+    plan: ['Trace le cercle de centre A qui passe par B.', 'Trace le cercle de centre B qui passe par A.', 'Place un point où les deux cercles se coupent : c\'est le troisième camp.', 'Relie les trois camps avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 16 | 10 | 6', nouveau: 16, mots: ['equi', 'poly'],
     indice: 'Le troisième camp est à la distance AB du point A. Sur quel cercle se trouve-t-il ? Fais pareil pour B.',
     decor: [...MER, ['treePines', 2.6, 9, 2], ['rocks', 13.4, 7.8, 1.8]],
@@ -287,25 +264,26 @@ window.ACTIVITES = {
 
   { titre: 'Un vrai rectangle',
     texte: 'Le mur <b>[AB]</b> est déjà là. Construis un fort <b>rectangulaire</b> dont [AB] est un côté. Il doit rester un rectangle quand on déplace A ou B. Termine avec l\'outil Polygone.',
+    etapes: [['Par A, trace la perpendiculaire au mur [AB].', G => G.droiteVers('A', G.v('A', 'B'), true)], ['Par B, trace une autre perpendiculaire au mur [AB].', G => G.droiteVers('B', G.v('A', 'B'), true)], ['Place un point sur la droite qui passe par A : c\'est le troisième coin.', G => surPerp(G, 'A').length > 0], ['Par ce troisième coin, trace la parallèle au mur [AB].', G => surPerp(G, 'A').some(P => G.nouvelles().some(c => G.passe(c, P) && Math.abs(c[0] * G.v('A', 'B')[0] + c[1] * G.v('A', 'B')[1]) < 0.02))], ['Place le quatrième coin, là où deux droites se coupent.', G => surPerp(G, 'A').some(P => G.point(glisse(P, G.p('A'), G.p('B'))))], ['Relie les quatre coins avec l\'outil Polygone.', G => G.quadri('A', 'B', false)]],
     outils: '0 | 1 5 | 15 2 | 4 3 | 16 | 6', nouveau: 16, mots: ['rect', 'perp', 'para', 'poly'],
-    indice: 'Un rectangle a des angles droits en A et en B. Quel outil trace un angle droit ? Tu choisis ensuite où s\'arrête le troisième coin.',
     decor: [...MER, ['treePines', 2, 9.4, 2], ['rocks', 13.8, 8, 1.8]],
     depart: ['A=(4.6,3.4)', 'B=(11,4.2)', 's_1=Segment(A,B)'],
     secousses: [{ B: [10.8, 3.2] }, { A: [5, 4.2], B: [10.6, 3.8] }],
     test: G => G.quadri('A', 'B', false),
-    pourquoi: G => G.polys().length ? (G.polys().some(p => p.length === 4) ? 'Ton polygone n\'est pas un rectangle construit sur [AB].' : 'Ton polygone n\'a pas quatre sommets. Pour le fermer, reclique sur le premier point.') : 'Je ne vois pas encore de polygone. Relie les quatre sommets avec l\'outil Polygone.',
+    pourquoi: G => G.polys().length ? (G.polys().some(p => p.length === 4) ? 'Ton polygone n\'est pas un rectangle construit sur [AB].' : 'Ton polygone n\'a pas quatre sommets. Pour le fermer, reclique sur le premier point.') : (!G.droiteVers('A', G.v('A', 'B'), true) ? 'Commence par l\'étape 1 : le côté qui part de A doit former un angle droit avec le mur.' : !G.droiteVers('B', G.v('A', 'B'), true) ? 'L\'angle droit en A est là. Il en faut un aussi en B.' : !surPerp(G, 'A').length ? 'Les deux angles droits sont là. Place maintenant le troisième coin, sur la droite qui passe par A.' : 'C\'est bien parti. Regarde la liste des étapes : elle montre celle qui reste à faire.'),
     rate: 'Ton fort se déforme quand je déplace A ou B. Un coin au moins a été posé à l\'œil, comme celui du pirate.',
     bravo: 'Ce fort-là tient debout. Les angles droits sont construits, pas dessinés.' },
 
   { titre: 'Défi : le fort carré', defi: true,
     texte: 'Le capitaine veut maintenant un fort <b>carré</b> dont <b>[AB]</b> est un côté. Il doit rester carré quand on déplace A ou B.',
+    plan: ['Par A, trace la perpendiculaire au mur [AB]. Fais pareil par B.', 'Trace le cercle de centre A qui passe par B.', 'Place le point où ce cercle coupe la perpendiculaire qui passe par A : c\'est le troisième coin.', 'Par ce coin, trace la parallèle au mur [AB].', 'Place le quatrième coin, où cette parallèle coupe la perpendiculaire qui passe par B.', 'Relie les quatre coins avec l\'outil Polygone.'],
     outils: '0 | 1 5 | 15 2 | 4 3 | 10 | 16 | 6', mots: ['carre', 'cercle', 'poly'],
     indice: 'Commence comme pour le rectangle. Pour que le côté suivant ait la même longueur que [AB], quel outil garde une distance ?',
     decor: [...MER, ['treePines', 2, 9.4, 2], ['castle', 14, 5.6, 2]],
     depart: ['A=(6,3.2)', 'B=(10.4,3.6)', 's_1=Segment(A,B)'],
     secousses: [{ B: [9.8, 3] }, { A: [6.4, 3.8], B: [10.2, 3.4] }],
     test: G => G.quadri('A', 'B', true),
-    pourquoi: G => G.quadri('A', 'B', false) ? 'C\'est un rectangle, mais ses quatre côtés n\'ont pas la même longueur.' : G.polys().length ? 'Ton polygone n\'est pas un carré construit sur [AB].' : 'Je ne vois pas encore de polygone.',
+    pourquoi: G => G.quadri('A', 'B', false) ? 'C\'est un rectangle, mais ses quatre côtés n\'ont pas la même longueur.' : G.polys().length ? 'Ton polygone n\'est pas un carré construit sur [AB].' : (!G.droiteVers('A', G.v('A', 'B'), true) && !G.droiteVers('B', G.v('A', 'B'), true) ? 'Un carré a des angles droits. Commence par en construire un au bout du mur.' : !G.cercles().length ? 'Le côté suivant part dans la bonne direction. Comment lui donner exactement la même longueur que [AB] ?' : 'Tu as de quoi trouver les coins qui manquent. Quand les quatre sont placés, relie-les avec l\'outil Polygone.'),
     rate: 'Ton fort ressemblait à un carré, mais il se déforme quand je déplace A ou B. Il manque une longueur reportée exactement.',
     bravo: 'Un carré construit dans les règles. Le capitaine n\'a plus rien à t\'apprendre.' }
   ] }
