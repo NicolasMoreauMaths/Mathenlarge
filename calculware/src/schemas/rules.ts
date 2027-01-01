@@ -1,3 +1,4 @@
+import { STYLES } from "../styles/index.ts";
 import { z } from "zod";
 import { Id, MECHANICS, PosInt, Rarity, RARITIES, shortText } from "./common.ts";
 
@@ -160,6 +161,8 @@ export const Rules = z.strictObject({
     pranks: z.boolean(),
     correction: z.string(),
     reduced_motion: z.enum(["system", "on", "off"]),
+    /** Le style des dessins (src/styles). */
+    style: z.enum(STYLES),
     visual_aids: z.boolean(),
     /** Jouer aussi en penchant et en secouant l'appareil. */
     tilt: z.boolean(),

@@ -1,6 +1,8 @@
 import { resetProfile } from "../../engine/profile.ts";
 import type { Settings } from "../../engine/profile.ts";
 import { LEVELS } from "../../schemas/common.ts";
+import { STYLES } from "../../styles/index.ts";
+import type { StyleId } from "../../styles/index.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
@@ -40,6 +42,15 @@ export const settings = (app: App): Screen => {
       el.addEventListener("change", () => { pick(o.id); app.cue("ui_click"); });
       return h("label", { class: "segment" }, el, h("span", {}, o.label));
     })));
+  // Chaque style est un jeu de fichiers à part : en changer recharge la page, et on revient ici.
+  const dress = (style: StyleId) => {
+    if (style === app.profile.settings.style) return;
+    set({ style });
+    try { sessionStorage.setItem("calculware:retour", "settings"); } catch { /* on reviendra au titre */ }
+    location.reload();
+  };
+  const styles = () => h("div", { class: "styles" }, ...STYLES.map((id) => h("button", { type: "button", class: "style-choice", "aria-pressed": String(id === app.profile.settings.style), onclick: () => dress(id) },
+    h("img", { src: `styles/apercu-${id}.webp`, alt: "", width: 480, height: 270 }), h("b", {}, t(`set.style_${id}`)))));
   const reset = (keep: boolean) => {
     const close = app.dialog(h("div", { class: "pause-box" }, h("h2", {}, t(keep ? "set.reset_keep" : "set.reset_all")), h("p", {}, t(keep ? "set.reset_ask" : "set.reset_ask_all")),
       app.button(t("set.cancel"), () => close(), { focus: true }),
@@ -50,6 +61,7 @@ export const settings = (app: App): Screen => {
   const render = (done = false) => {
     const s = app.profile.settings;
     body.replaceChildren(
+      h("section", { class: "poster set-group set-styles" }, h("h2", {}, t("set.style")), h("p", {}, t("set.style_help")), styles()),
       group(t("set.sound"), volume("music_volume", t("set.music"), "note"), volume("sfx_volume", t("set.sfx"), "son"), toggle("muted", t("set.mute"))),
       group(t("set.game"),
         options("level", t("set.level"), LEVELS.map((l) => ({ id: l, label: `${l[0]}ᵉ` })), app.profile.level, (level) => app.update({ ...app.profile, level })),

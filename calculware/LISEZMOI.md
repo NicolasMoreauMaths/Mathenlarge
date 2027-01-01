@@ -4,7 +4,7 @@ Micro-jeux frénétiques de mathématiques, de la 6e à la 3e. Jeu pour les él�
 ni mode enseignant, ni suivi, ni bilan.
 
 **État : les 3 étapes sont faites, le jeu est jouable.** Ouvrir `index.html` d'un double-clic suffit :
-tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
+il charge les questions et le style choisi, rangés dans `styles/`. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
 Contenu : 7 personnages (Basile Minuit à partir de la 4e), 420 micro-jeux dont 7 boss, joués avec 99 gestes différents,
@@ -100,9 +100,25 @@ personnage (`friendship.ts`, écran `screens/friend.ts` : depuis le distributeur
   cœur (×3) à découvrir, avec un indice dans chacune des trois premières confidences.
 - **Cinq cœurs** (`rules.json` › `friendship`) : une confidence par cœur, une tenue à 2 et à 5 cœurs, un avatar à 3, un
   accueil d'ami à 4. À 5 cœurs, il ne prend plus de cadeau : aucun double n'est gâché.
-- **Tenues** : `dyes` remplace un aplat de couleur par un autre dans les images du personnage (`cast.ts`). Aucune image à
-  ajouter ; le visage n'est pas touché.
+- **Tenues** : `dyes` remplace un aplat de couleur par un autre dans les images du personnage (`cast.ts`). Le visage
+  n'est pas touché. Pour les autres styles que celui d'origine, les images sont faites d'avance par `npm run dessins`.
 - Les cadeaux reçus s'entassent à ses pieds, avec un vrai poids.
+
+## Les styles
+
+L'élève choisit le style du jeu dans les Réglages : cahier de brouillon (celui de départ), dessin animé (le style
+d'origine), sérigraphie, papier découpé, la foire la nuit, pixels. Questions, règles et progression ne changent pas.
+
+- **Un style** = une ligne dans `src/styles/index.ts`, ses couleurs (`couleurs.mjs`) et un dossier `src/styles/<style>/` (deux
+  polices, `style.css`). `appliquer.ts` repeint les couleurs des feuilles de style et du code : on écrit toujours le jeu
+  dans les couleurs d'origine. **Le premier de la liste est le style de départ.**
+- **Dessins** : `npm run dessins` redessine objets, décors, personnages et tenues dans chaque style (`src/scripts/dessiner.ts`, Chromium
+  de Playwright et Python avec Pillow, NumPy et SciPy), vers `styles/<style>.dessins.js` et `styles/tenues/`. **À relancer, puis `npm run build`, dès
+  qu'un dessin, un personnage ou une tenue change**, sinon il manque dans les autres styles (un test le signale).
+- **Chargement** : `index.html` lit le style choisi et ne charge que celui-là. Changer de style recharge la page et revient
+  aux Réglages. Un style qui ne charge pas laisse la place à celui de départ. Le nom des fichiers porte leur empreinte
+  (`?v=`) : une mise à jour ne retélécharge que ce qui a changé. Hors connexion, on a le style de départ et ceux déjà choisis.
+- **Aperçus** : `styles/apercu-<style>.webp`, captures de l'écran titre (480 × 270), à refaire à la main si l'écran titre change.
 
 ## Pour donner envie de rejouer
 
@@ -147,11 +163,12 @@ personnage (`friendship.ts`, écran `screens/friend.ts` : depuis le distributeur
     npm run validate                  # vérifie tout le contenu
     npm run validate -- --details     # avec le temps de chaque micro-jeu
     npm run check                     # contenu, types et tests
-    npm run build                     # reconstruit index.html, sw.js et manifest.webmanifest
+    npm run build                     # reconstruit index.html, sw.js, manifest.webmanifest et styles/
+    npm run dessins                   # redessine tout dans chaque style (une demi-minute), à faire suivre d'un build
     npm run essai                     # construit essai.html : les nouveaux gestes, à part du jeu (jamais publié)
     npm run dev                       # sert le jeu sur http://localhost:4174, reconstruit à chaque rechargement
 
-Après toute modification de `src/`, lancer `npm run build` : c'est `index.html` qui est publié.
+Après toute modification de `src/`, lancer `npm run build` : ce sont `index.html` et `styles/` qui sont publiés.
 
 ## Où est quoi
 
