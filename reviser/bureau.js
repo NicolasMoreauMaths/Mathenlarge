@@ -8,17 +8,18 @@
   'use strict';
   var S = window.MelSuivi, $ = function (i) { return document.getElementById(i); };
 
-  /* Les objets : place sur l'image, en % (pc : x, y, largeur, hauteur ; mob : la même chose sur l'image du téléphone).
-     « leve » : l'objet soulevé, affiché au survol (place en % de l'image). */
-  var OBJETS = [
-    { cle: 'controle', href: '#controle', nom: 'J\'ai un contrôle', sous: 'Mon plan, jour par jour', pc: [34.2, 14, 19, 37], mob: [1, 6, 49, 29.3] },
-    { cle: 'fiche', href: 'editeur-fiches.html', nom: 'Faire ma fiche', sous: 'Sur papier, au stylo', pc: [54.5, 14, 20.5, 37], mob: [50, 6, 49, 29.3] },
-    { cle: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes', sous: 'Cinq minutes par jour', pc: [77, 14, 19, 37], mob: [1, 36.5, 49, 26.3] },       // cartes mémoire : retirer cette ligne suffit
-    { cle: 'pret', href: 'suis-je-pret.html', nom: 'Vérifier où j\'en suis', sous: 'Un test sur tout le programme', pc: [34.2, 58.5, 19, 38], mob: [50, 36.5, 49, 26.3] },
-    { cle: 'bloque', href: 'carte-notions.html', nom: 'Je bloque', sous: 'Retrouver la notion d\'avant', pc: [55, 58.5, 20, 38], mob: [1, 66.5, 49, 27.6] },
-    { cle: 'refaire', href: 'retravailler.html', nom: 'Mes questions à refaire', sous: 'Celles que j\'ai ratées', pc: [77.3, 58.5, 20.3, 38], mob: [50, 66.5, 49, 27.6] }
+  /* Trois situations d'élève, deux outils dans chacune. Le nom est le même ici et sur l'intercalaire (onglets-reviser.js). */
+  var SITUATIONS = [
+    ['J\'ai bientôt un contrôle', [
+      { cle: 'controle', img: 'reveil', href: '#controle', nom: 'Mon plan', sous: 'Quoi faire, jour par jour' },
+      { cle: 'fiche', img: 'carnet', href: 'editeur-fiches.html', nom: 'Ma fiche', sous: 'Sur papier, au stylo' }]],
+    ['Je veux m\'en souvenir', [
+      { cle: 'cartes', img: 'cartes', href: 'cartes-memoire.html', nom: 'Mes cartes', sous: 'Cinq minutes par jour' },       // cartes mémoire : retirer cette ligne suffit
+      { cle: 'refaire', img: 'notes', href: 'retravailler.html', nom: 'À refaire', sous: 'Les questions que j\'ai ratées' }]],
+    ['Je ne sais pas où j\'en suis', [
+      { cle: 'pret', img: 'loupe', href: 'suis-je-pret.html', nom: 'Suis-je prêt ?', sous: 'Un test sur tout le programme' },
+      { cle: 'bloque', img: 'boussole', href: 'carte-notions.html', nom: 'Je bloque', sous: 'Trouver d\'où ça vient' }]]
   ];
-  var LEVES = /*LEVES*/{"controle": [34.14, 9.67, 19.22], "fiche": [50.5, 12.02, 28.38], "cartes": [74.13, 9.76, 24.85], "pret": [34.04, 55.22, 19.41], "bloque": [56.49, 53.43, 16.42], "refaire": [75.52, 55.34, 23.73]}/*FIN*/;
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function pluriel(n, m) { return n + ' ' + m + (n > 1 ? 's' : ''); }
@@ -50,7 +51,7 @@
   /* ═════ La feuille du jour ═════ */
   function jour() {
     var z = $('jour'), ul = el('ul'), n = 0; z.textContent = '';
-    function ligne(debut, lien) { if (n >= 5) return; n++; var li = el('li'), d = el('div', 'tache'); d.appendChild(debut); d.appendChild(lien); li.appendChild(d); ul.appendChild(li); }
+    function ligne(debut, lien) { if (n >= 3) return; n++; var li = el('li'), d = el('div', 'tache'); d.appendChild(debut); d.appendChild(lien); li.appendChild(d); ul.appendChild(li); }
     var cs = S.controles(), faits = 0;
     cs.forEach(function (c) {
       var pris = 0;
@@ -89,13 +90,19 @@
     else if (niv === '6eme') { var c = chapitres(niv); c.slice(0, Math.floor(c.length * (p - 1) / 5)).forEach(ajouter); }
     return l;
   }
+  // La classe choisie une fois vaut pour tout Réviser : plan, fiches et cartes.
+  function classeConnue() { try { var c = localStorage.getItem('mel-fiches-niveau') || sessionStorage.getItem('mathenlarge_classe'); return /^[3-6]eme$/.test(c) ? c : undefined; } catch (e) {} }
+  function retenirClasse(n) {
+    try { localStorage.setItem('mel-fiches-niveau', n); sessionStorage.setItem('mathenlarge_classe', n); } catch (e) {}
+    choisirClasse(n);
+  }
   function reveil(z) {
-    var R = S.lire('mel-reveil', {}), F = R.faits || {}, niv = R.niv, auj = S.jour(0);
+    var R = S.lire('mel-reveil', {}), F = R.faits || {}, niv = R.niv === undefined ? classeConnue() : R.niv, auj = S.jour(0);
     function garderR() { try { localStorage.setItem('mel-reveil', JSON.stringify({ niv: niv, faits: F })); } catch (e) {} }
     if (!periode()) return false;
     if (!niv) {
       z.appendChild(el('p', '', 'Dix minutes ce soir ? Dis-moi ta classe, je choisis un chapitre à revoir.'));
-      var c = el('div', 'classes'); ['6eme', '5eme', '4eme', '3eme'].forEach(function (n) { var b = el('button', '', n.replace('eme', 'e')); b.type = 'button'; b.onclick = function () { niv = n; garderR(); jour(); }; c.appendChild(b); });
+      var c = el('div', 'classes'); ['6eme', '5eme', '4eme', '3eme'].forEach(function (n) { var b = el('button', '', n.replace('eme', 'e')); b.type = 'button'; b.onclick = function () { niv = n; garderR(); retenirClasse(n); jour(); }; c.appendChild(b); });
       z.appendChild(c); return true;
     }
     var l = dejaVus(niv); if (!l.length) return false;
@@ -134,20 +141,17 @@
   /* ═════ Les objets ═════ */
   function objets() {
     var z = $('objets'), q = questions(); z.textContent = '';
-    OBJETS.forEach(function (o) {
-      var a = el('a', 'objet'), s = a.style, L = LEVES[o.cle]; a.href = o.href;
-      ['x', 'y', 'l', 'h'].forEach(function (k, i) { s.setProperty('--' + k, o.pc[i] + '%'); s.setProperty('--m' + k, o.mob[i] + '%'); });
-      if (L && matchMedia('(hover:hover) and (min-width:761px)').matches) {
-        var i = el('img'); i.alt = ''; i.decoding = 'async';
-        i.style.cssText = 'left:' + (L[0] - o.pc[0]) / o.pc[2] * 100 + '%;top:' + (L[1] - o.pc[1]) / o.pc[3] * 100 + '%;width:' + L[2] / o.pc[2] * 100 + '%';
-        i.onload = function () { i.className = 'la'; };
-        setTimeout(function () { i.src = 'reviser/leve-' + o.cle + '.webp'; }, 900);
-        a.appendChild(i);
-      }
-      var b = el('b', '', o.nom); b.appendChild(el('small', '', o.sous)); a.appendChild(b);
-      if (o.cle === 'refaire' && q) { var n = el('i', '', q); n.title = pluriel(q, 'question') + ' à refaire'; a.appendChild(n); }
-      if (o.cle === 'controle') a.onclick = function (e) { e.preventDefault(); history.replaceState(null, '', '#controle'); ouvrirControle(); };
-      z.appendChild(a);
+    SITUATIONS.forEach(function (c) {
+      var d = el('div', 'cas'); d.appendChild(el('h2', '', c[0]));
+      c[1].forEach(function (o) {
+        var a = el('a', 'objet'), i = el('img'), b = el('b', '', o.nom); a.href = o.href;
+        i.src = 'reviser/objet-' + o.img + '.webp'; i.alt = ''; i.decoding = 'async'; a.appendChild(i);
+        b.appendChild(el('small', '', o.sous)); a.appendChild(b);
+        if (o.cle === 'refaire' && q) { var n = el('i', '', q); n.title = pluriel(q, 'question') + ' à refaire'; a.appendChild(n); }
+        if (o.cle === 'controle') a.onclick = function (e) { e.preventDefault(); history.replaceState(null, '', '#controle'); ouvrirControle(); };
+        d.appendChild(a);
+      });
+      z.appendChild(d);
     });
   }
 
@@ -160,7 +164,7 @@
     });
   }
   function ouvrirControle(form) {
-    var z = $('controle'); if (form || !S.controles().length) montrerForm();
+    var z = $('controle'); z.hidden = false; if (form || !S.controles().length) montrerForm();
     z.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); z.focus({ preventScroll: true });
   }
   function montrerForm() { $('nouveau').hidden = false; $('cAnnule').hidden = !S.controles().length; }
@@ -170,7 +174,7 @@
     choix.niv = n; choix.cle = null; presser($('cClasse'), n);
     var s = $('cChap'); s.textContent = ''; s.appendChild(new Option('Choisis le chapitre', ''));
     chapitres(n).forEach(function (c) { s.appendChild(new Option(c, n + ':' + c)); });
-    try { sessionStorage.setItem('mathenlarge_classe', n); } catch (e) {}
+    try { sessionStorage.setItem('mathenlarge_classe', n); localStorage.setItem('mel-fiches-niveau', n); } catch (e) {}
     etat();
   }
   function choisirDate(d, champ) { choix.date = d; presser($('cJours'), d); if (!champ) $('cDate').value = ''; etat(); }
@@ -234,7 +238,7 @@
     else montrerForm();
   }
 
-  function tout() { jour(); objets(); plans(); }
+  function tout() { jour(); objets(); plans(); if (S.controles().length) $('controle').hidden = false; }      // pas de contrôle prévu : rien sous le bureau
   preparerForm(); tout();
   addEventListener('hashchange', function () { if (location.hash === '#controle') ouvrirControle(); });
   if (location.hash === '#controle') setTimeout(ouvrirControle, 300);
