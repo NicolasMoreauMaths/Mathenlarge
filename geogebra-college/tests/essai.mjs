@@ -1,6 +1,6 @@
 /* Joue tout comme un élève : les tutos au doigt, puis chaque mission au clic. Vérifie aussi que les figures posées à l'œil
    sont refusées, que rien ne déborde et que le renard garde sa taille, avec et sans animations.
-   Usage : node geogebra-college/tests/essai.mjs [adresse du site] [niveaux, ex. 6,5] [dossier captures] [module qui sert GeoGebra hors ligne] [appareils, ex. pc,tel,tab,tabl,mini] */
+   Usage : node geogebra-college/tests/essai.mjs [adresse du site] [niveaux, ex. 6,5] [dossier captures] [module qui sert GeoGebra hors ligne] [appareils, ex. pc,tel,tab,tabl,mini,couche] */
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const [SITE = 'http://localhost:8123', NIV = '6,5,4,3', CAP, ROUTE, APP = 'pc,tel'] = process.argv.slice(2);
@@ -96,6 +96,11 @@ async function tutos(p, t, doigt) {
     await p.waitForTimeout(250);
     const b = await p.evaluate(() => { const r = document.querySelector('#bulle').getBoundingClientRect(), h = document.querySelector('#halo'), g = h.hidden ? null : h.getBoundingClientRect(); return { x: r.left, d: r.right, y: r.top, b: r.bottom, iw: innerWidth, ih: innerHeight, sur: g && !(g.right < r.left || g.left > r.right || g.bottom < r.top || g.top > r.bottom), hy: g && (g.top + g.bottom) / 2, hx: g && (g.left + g.right) / 2 }; });
     if (b.x < 0 || b.y < 0 || b.d > b.iw || b.b > b.ih || b.sur || (b.hy != null && (b.hy < 0 || b.hy > b.ih))) dit(false, `${t} bulle mal placée ${JSON.stringify(b)}`);
+    const cache = await p.evaluate(() => { // la bulle ne cache ni la cible, ni un point à toucher, ni un point de la figure
+      const r = document.querySelector('#bulle').getBoundingClientRect(), D = document.querySelector('#decor').getBoundingClientRect(), T = __geo6.tuto.T, L = T.pas.filter(e => e.xy).map(e => e.xy); if (T.cible) L.push(T.cible);
+      for (const n of __geo6.api.getAllObjectNames('point')) if (__geo6.api.getVisible(n)) L.push(__geo6.G.p(n));
+      return L.filter(P => { const x = D.left + P[0] / 16 * D.width, y = D.top + (1 - P[1] / 12) * D.height; return y > D.top && x > r.left - 6 && x < r.right + 6 && y > r.top - 6 && y < r.bottom + 6; }).map(P => P.map(v => +v.toFixed(1)).join()).join(' ; '); });
+    if (cache) { dit(false, `${t} la bulle cache ${cache} — ${await p.locator('#bulle').innerText()}`); if (CAP) await p.screenshot({ path: `${CAP}/cache-${t.replace(/\W+/g, '-')}-${tours}.png` }); }
     const fini = (await p.evaluate(() => __geo6.tuto)).fini;
     if (fini) { fait++; if (CAP && fait === 1) await p.screenshot({ path: `${CAP}/tuto-${t.replace(/\W+/g, '-')}-fin.png` }); await p.click('#bulle .fort'); await p.waitForTimeout(150); continue; }
     const pas = e.pas; const R = await repere(p);
@@ -110,7 +115,7 @@ async function tutos(p, t, doigt) {
   dit(false, t + ' tuto sans fin : ' + await p.locator('#bulle').innerText()); await p.evaluate(() => __geo6.sauter()); return fait;
 }
 const taches = [];
-for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], ['tel', 390, 844], ['tab', 820, 1180], ['tabl', 1180, 820], ['mini', 360, 640]].filter(a => APP.split(',').includes(a[0]))) {
+for (const niv of NIV.split(',')) for (const [nom, w, h] of [['pc', 1366, 768], ['tel', 390, 844], ['tab', 820, 1180], ['tabl', 1180, 820], ['mini', 360, 640], ['couche', 844, 390]].filter(a => APP.split(',').includes(a[0]))) {
   const doigt = nom !== 'pc';
   const ctx = await nav.newContext({ viewport: { width: w, height: h }, hasTouch: doigt, isMobile: doigt, reducedMotion: nom === 'tel' ? 'no-preference' : 'reduce', serviceWorkers: 'block' }); if (ROUTE) await require(ROUTE)(ctx);
   for (const n of [1, 2, 3]) taches.push(async () => {
