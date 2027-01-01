@@ -101,9 +101,9 @@ export class StageView {
   #reveal: Running | null = null;
   /** Le dénouement : ce que le résultat du script provoque. Il reste à l'image jusqu'au prochain `snap`. */
   async reveal(r: Reveal, show: Show): Promise<void> {
-    this.#undo(); this.clear(); const who = r.type === "départ" ? r.who : r.count, on = r.type === "nuée" ? r.on : r.type === "montage" ? r.rider : undefined, people = this.#puppets.filter((p) => p.person && p.id !== who && p.id !== on).map((p) => p.id);
-    const mine = this.#reveal = playReveal({ calm: this.#g.calm, speed: this.#g.profile.settings.speed, world: this.#world, air: this.#air, stage: this.el, view: this.#view, unit: () => this.#scale, point: (x, y) => this.#point(x, y), player: (id) => this.#puppets.find((p) => p.id === id)!, cue: (c) => this.#g.cue(c) },
-      { show, cast: { who, ...(on ? { on } : {}), ...(r.type === "départ" ? { train: r.train } : {}), others: people }, ...(r.type === "départ" ? { door: this.#scene.stage.zones.find((z) => z.id === r.door)!.x } : { unit: r.unit }) }); await mine.done;
+    this.#undo(); this.clear(); const who = r.type === "départ" ? r.who : r.type === "gag" ? r.by : r.count, on = r.type === "nuée" ? r.on : r.type === "montage" ? r.rider : undefined, people = this.#puppets.filter((p) => p.person && p.id !== who && p.id !== on).map((p) => p.id);
+    const mine = this.#reveal = playReveal({ calm: this.#g.calm, speed: this.#g.profile.settings.speed, world: this.#world, air: this.#air, stage: this.el, view: this.#view, unit: () => this.#scale, point: (x, y) => this.#point(x, y), player: (id) => this.#puppets.find((p) => p.id === id)!, cue: (c) => this.#g.cue(c), dress: (id, costume) => stageFigure(this.#g.who(this.#puppets.find((p) => p.id === id)!.sprite), costume, "debout").src },
+      { show, cast: { who, ...(on ? { on } : {}), ...(r.type === "départ" ? { train: r.train } : {}), others: people }, ...(r.type === "départ" ? { door: this.#scene.stage.zones.find((z) => z.id === r.door)!.x } : r.unit ? { unit: r.unit } : {}) }); await mine.done;
   }
   #undo(): void { if (!this.#reveal) return; this.#reveal.stop(); this.#reveal = null; for (const p of this.#puppets) p.look = ""; }
   /** Ce qu'on voit en ce moment, pour une photo. Les places sont dans le repère de la scène. */

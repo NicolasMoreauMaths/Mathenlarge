@@ -4,20 +4,31 @@ import type { Show } from "../engine/reveal.ts";
 import { propSprite } from "./art.ts";
 import { boom, puff, scatter, shake, shock, spark } from "./effects.ts";
 import { h } from "./dom.ts";
-import type { Cue } from "../schemas/index.ts";
+import type { Act, Cue, Reveal } from "../schemas/index.ts";
 
 /** Quelqu'un de la scène : `el` se déplace, `img` se tord. Les places sont en pas, aux pieds. */
-export interface Player { el: HTMLElement; img: HTMLImageElement; x: number; y: number; height: number; person: boolean }
+export interface Player { el: HTMLElement; img: HTMLImageElement; x: number; y: number; height: number; person: boolean; face: 1 | -1 }
 export interface Set0 {
   calm: boolean; speed: number; world: HTMLElement; air: HTMLElement; stage: HTMLElement; view: { x_min: number; y_max: number };
   /** Un pas, en pixels. */ unit: () => number; /** Un endroit de la scène, en pixels, pour les effets. */ point: (x: number, y: number) => { x: number; y: number };
   player: (id: string) => Player; cue: (c: Cue) => void;
+  /** L'image d'un personnage dans un autre costume. */ dress: (id: string, costume: string) => string;
 }
 export interface Scenario { show: Show; /** Ceux qui jouent, par rôle. */ cast: { who: string; on?: string; train?: string; others: string[] }; /** Le centre de la porte. */ door?: number; unit?: string }
 export interface Running { done: Promise<void>; stop: () => void }
 
+/** Les objets d'une mise en scène : chacun avec le dessin voulu, ou le premier qu'il a. */
+const LOOKS: Record<string, string> = { pigeon: "jour", caisse: "fermée" };
+const lookOf = (prop: string, look?: string): string => look ?? LOOKS[prop] ?? "neutre";
 /** Les images d'un dénouement, à charger pendant qu'on écrit le script. */
-export const revealImages = (type: Show["type"]): string[] => ({ nuée: [["pigeon", "jour"], ["pigeon", "nuit"], ["pigeon", "vexé"]], montage: [["skateboard", "neutre"], ["roue", "neutre"]], départ: [["metro", "fermé"], ["pigeon", "jour"]] } as const)[type].map(([id, k]) => propSprite(id, k).src);
+export function revealImages(r: Reveal): string[] {
+  const own = { nuée: [["pigeon", "jour"], ["pigeon", "nuit"], ["pigeon", "vexé"]], montage: [["skateboard", "neutre"], ["roue", "neutre"]], départ: [["metro", "fermé"], ["pigeon", "jour"]], gag: [] as [string, string][] }[r.type] as [string, string][];
+  if (r.type !== "gag") return own.map(([id, k]) => propSprite(id, k).src);
+  const all = Object.values(r.acts).flatMap((x) => (x ?? []).flat()), named = new Map<string, string>();
+  for (const a of all) { if (!("prop" in a)) continue; for (const id of a.prop === "cas" ? Object.values(r.vary ?? {}) : [a.prop]) own.push([id, lookOf(id, a.look)]); if (a.do === "pose") named.set(a.name, a.prop); }
+  for (const a of all) if (a.do === "change" && named.has(a.who)) own.push([named.get(a.who)!, a.look]);
+  return [...new Set(own.map(([id, k]) => propSprite(id, k).src))];
+}
 
 type Frames = Keyframe[];
 const u = (n: number): string => `calc(var(--u) * ${Math.round(n * 100) / 100})`, go = (x: number, y: number): string => `${u(x)} ${u(-y)}`;
@@ -129,8 +140,81 @@ export function playReveal(s: Set0, k: Scenario): Running {
     const bird = sprite("pigeon", "jour", 1, false), walker = spot(510, me.y - 26, 600, bird); cue("flap"); void run(bird, [{ transform: "translateY(0)" }, { transform: "translateY(-9%) rotate(-6deg)" }, { transform: "translateY(0)" }], 240, { times: 7 }); await run(walker, [{ translate: "0 0" }, { translate: go(me.x + 62 - 510, 0) }], 1650); word("ROU ?", "souffle", me.x + 90, me.y + 90, 130, 800); await pause(450);
   }
 
+  // ── Le gag : une mise en scène écrite dans la banque ──
+  async function gag(w: Extract<Show, { type: "gag" }>): Promise<void> {
+    /** `dx`, `dy` : chemin fait depuis sa place. Le reste : la pose, qui dure. */
+    interface Thing { el: HTMLElement; img: HTMLImageElement; x: number; y: number; h: number; dx: number; dy: number; sx: number; sy: number; r: number; up: number; face: number; id: string; prop: string | null }
+    const things = new Map<string, Thing>(), SHOW = 60;
+    const thing = (id: string): Thing => { let t = things.get(id); if (!t) { const p = s.player(id); if (!p.person) p.img.style.transformOrigin = "50% 100%"; t = { el: p.el, img: p.img, x: p.x, y: p.y, h: p.height, dx: 0, dy: 0, sx: 1, sy: 1, r: 0, up: 0, face: p.person ? p.face : 0, id, prop: null }; things.set(id, t); } return t; };
+    const place = (q: string | readonly [number, number]): { x: number; y: number; h: number } => { if (typeof q !== "string") return { x: q[0], y: q[1], h: 0 }; const t = thing(q); return { x: t.x + t.dx, y: t.y + t.dy, h: t.h * Math.abs(t.sy) }; };
+    const pose = (t: Thing, o: Partial<Pick<Thing, "sx" | "sy" | "r" | "up">> = {}): string => { const q = { ...t, ...o }; return `translateY(${q.up}%) rotate(${q.r}deg) scale(${q.sx}, ${q.sy})`; };
+    const settle = (t: Thing, o: Partial<Pick<Thing, "sx" | "sy" | "r" | "up">>, ms: number, ease = "cubic-bezier(0.3, 1.7, 0.5, 1)"): Promise<void> => { const from = pose(t); Object.assign(t, o); return run(t.img, [{ transform: from }, { transform: pose(t) }], ms, { ease }); };
+    const count = (n: number | string, per = 1): number => Math.max(0, Math.round((n === "dit" ? w.said ?? 0 : n === "juste" ? w.right ?? 0 : n === "réponse" ? w.answer ?? 0 : n === "tours" ? w.turns : Number(n)) * per)), named = (prop: string) => (prop === "cas" ? w.prop ?? "caisse" : prop);
+    /** Le panneau affiche ce que le script a annoncé (ou gagné), jamais le nombre d'objets du décor. */
+    const counted = (n: unknown): boolean => n === "dit" || n === "tours", meter = (by: unknown, total: number): ((shown: number, of: number) => void) => { if (!counted(by)) return () => {}; const t = counter(total); return (i, of) => t(Math.round((total * i) / of)); };
+    const bodies: Record<string, (t: Thing, n: number) => Promise<void>> = {
+      saute: (t, n) => run(t.img, [{ transform: pose(t) }, { transform: pose(t, { up: t.up - 42, sy: t.sy * 1.08 }), offset: 0.45 }, { transform: pose(t, { sy: t.sy * 0.78 }), offset: 0.9 }, { transform: pose(t) }], 460, { times: n || 2 }),
+      tremble: (t, n) => run(t.img, [{ transform: pose(t, { r: t.r - 3 }) }, { transform: pose(t, { r: t.r + 3 }) }, { transform: pose(t, { r: t.r - 3 }) }], 90, { times: n || 10 }),
+      secoue: (t, n) => run(t.img, [{ transform: pose(t) }, { transform: pose(t, { r: t.r - 16 }) }, { transform: pose(t, { r: t.r + 16 }) }, { transform: pose(t) }], 300, { times: n || 4 }),
+      danse: (t, n) => run(t.img, [{ transform: pose(t, { r: t.r - 9 }) }, { transform: pose(t, { up: t.up - 12 }) }, { transform: pose(t, { r: t.r + 9 }) }, { transform: pose(t, { up: t.up - 12 }) }, { transform: pose(t, { r: t.r - 9 }) }], 620, { times: n || 3 }),
+      tourne: (t, n) => run(t.img, [{ transform: pose(t) }, { transform: pose(t, { sx: -t.sx }) }, { transform: pose(t) }], 240, { times: n || 4 }),
+      bat: (t, n) => run(t.img, [{ transform: pose(t) }, { transform: pose(t, { sy: t.sy * 0.6 }) }, { transform: pose(t) }], 160, { times: n || 8 }),
+      pompe: async (t, n) => { await settle(t, { r: 82 }, 260, "ease-in"); const tick = meter("dit", n), total = Math.min(n, 40), each = Math.max(60, Math.min(260, 2600 / Math.max(1, total))); for (let i = 1; i <= total; i++) { if (over) return; await run(t.img, [{ transform: pose(t) }, { transform: pose(t, { r: 64 }) }, { transform: pose(t) }], each); tick(i, total); cue("step"); } },
+      tombe: async (t) => { await settle(t, { r: t.r > 80 ? t.r : 88 }, 380, "ease-in"); const p = place([t.x + t.dx, t.y + t.dy]); cue("thump"); dust(p.x + 20, p.y, 3); },
+      aplati: async (t) => { await settle(t, { sx: 1.45 * Math.sign(t.sx), sy: 0.16, r: 0, up: 0 }, 130, "ease-in"); cue("thump"); dust(t.x + t.dx, t.y + t.dy, 4); },
+      gonfle: (t) => settle(t, { sx: t.sx * 1.5, sy: t.sy * 1.12 }, 420), énorme: (t) => settle(t, { sx: t.sx * 2.1, sy: t.sy * 2.1 }, 620), rapetisse: (t) => settle(t, { sx: t.sx * 0.42, sy: t.sy * 0.42 }, 520),
+      "tête-en-bas": (t) => settle(t, { r: 180, up: -100 }, 420), penche: (t) => settle(t, { r: t.r + 24 }, 320), retourne: (t) => settle(t, { sx: -t.sx }, 160, "ease"), debout: (t) => settle(t, { r: 0, up: 0, sx: Math.sign(t.sx), sy: 1 }, 320),
+      disparaît: (t) => run(t.el, [{ opacity: 1 }, { opacity: 0 }], 180),
+      dort: async (t) => { const p = place([t.x + t.dx, t.y + t.dy]); void settle(t, { r: 14 }, 600, "ease"); word("Zzz...", "souffle", p.x + 30, p.y + t.h + 26, 120, 1500); await run(t.img, [{ transform: pose(t, { r: 14 }) }, { transform: pose(t, { r: 14, sy: 1.05 }) }, { transform: pose(t, { r: 14 }) }], 900, { times: 2 }); },
+    };
+    const act = async (a: Act): Promise<void> => {
+      if (over) return;
+      switch (a.do) {
+        case "attend": return pause(a.ms);
+        case "son": return cue(a.cue);
+        case "fête": return fx(() => { const c = s.point((s.view.x_min + s.view.x_min + 480) / 2, s.view.y_max - 160); scatter(s.air, c.x, c.y, 28, 260 * s.unit()); });
+        case "mot": { const p = place(a.at); word(a.text, a.style, p.x, p.y + (p.h ? p.h + 24 : 0), a.size ?? 180, 1050); return; }
+        case "choc": { const p = place(a.at); hit(p.x, p.y + p.h * 0.5); cue("thump"); return; }
+        case "poussière": { const p = place(a.at); dust(p.x, p.y, 4); return; }
+        case "corps": { const t = thing(a.who); return bodies[a.how]!(t, a.times === undefined ? 0 : count(a.times)); }
+        case "change": { const t = thing(a.who); if (t.prop) { const q = propSprite(t.prop, a.look); t.img.src = q.src; } else t.img.src = s.dress(a.who, a.look); cue("costume"); const p = place(a.who); dust(p.x, p.y + p.h * 0.4, 3); return; }
+        case "va": {
+          const t = thing(a.who), X = a.to ? a.to[0] - t.x : t.dx + (a.by?.[0] ?? 0), Y = a.to ? a.to[1] - t.y : t.dy + (a.by?.[1] ?? 0), far = Math.hypot(X - t.dx, Y - t.dy), from = [t.dx, t.dy] as const, ms = a.ms ?? (a.how === "fonce" ? Math.max(180, far * 1.1) : a.how === "bond" ? 560 : a.how === "vol" ? 900 : Math.min(1500, Math.max(350, far * 3.6))), up = Math.max(from[1], Y) + 70;
+          const turn = a.how === "marche" && t.face && Math.abs(X - t.dx) > 4 ? Math.sign(X - t.dx) * t.face * Math.abs(t.sx) : t.sx; t.sx = turn; t.dx = X; t.dy = Y; const was = t.r; t.r += a.spin ?? 0;
+          if (a.how === "marche") void run(t.img, [{ transform: pose(t, { r: t.r - 4 }) }, { transform: pose(t, { up: t.up - 5 }) }, { transform: pose(t, { r: t.r + 4 }) }, { transform: pose(t, { up: t.up - 5 }) }, { transform: pose(t, { r: t.r - 4 }) }], 360, { times: Math.max(1, Math.round(ms / 360)) }).then(() => run(t.img, [{ transform: pose(t) }, { transform: pose(t) }], 1)); else if (a.spin) void run(t.img, [{ transform: pose(t, { r: was }) }, { transform: pose(t) }], ms);
+          return run(t.el, a.how === "bond" ? [{ translate: go(...from) }, { translate: go((from[0] + X) / 2, up), offset: 0.5, easing: "ease-in" }, { translate: go(X, Y) }] : [{ translate: go(...from) }, { translate: go(X, Y) }], ms, { ease: a.how === "fonce" ? "ease-in" : a.how === "bond" ? "ease-out" : a.how === "marche" ? "linear" : "ease-in-out" });
+        }
+        case "pose": {
+          const q = (a.size ?? 1) * (a.ratio && w.right ? Math.max(0.3, Math.min(2.3, (w.said ?? 0) / w.right)) : 1), prop = named(a.prop), m = propSprite(prop, lookOf(prop, a.look)), img = sprite(prop, lookOf(prop, a.look), q, !!a.flip), el = spot(a.at[0], a.at[1], a.behind ? 90 : 620, img), t: Thing = { el, img, x: a.at[0], y: a.at[1], h: -m.y * q, dx: 0, dy: 0, sx: 1, sy: 1, r: 0, up: 0, face: 0, id: a.name, prop }; things.set(a.name, t);
+          const from = a.from ?? "haut"; if (from === "rien") { cue("block_snap"); return run(img, [{ transform: "scale(0)" }, { transform: "scale(1.2)", offset: 0.7 }, { transform: "scale(1)" }], 260); }
+          if (from === "haut") { await run(el, [{ translate: go(0, 380) }, { translate: "0 0" }], 430, { ease: "ease-in" }); cue("thump"); dust(t.x, t.y, 3); return run(img, [{ transform: "scale(1.2, 0.7)" }, { transform: "scale(0.94, 1.08)" }, { transform: "scale(1)" }], 220); }
+          return run(el, [{ translate: from === "bas" ? go(0, -260) : go(from === "gauche" ? -520 : 520, 0) }, { translate: "0 0" }], 620, { ease: "ease-out" });
+        }
+        case "pluie": {
+          const total = count(a.n, a.per), n = Math.min(SHOW, total), on = place(a.on), prop = named(a.prop), look = lookOf(prop, a.look), m = propSprite(prop, look), q = a.size ?? 1, tick = meter(a.n, total), wide = a.wide ?? 120, cols = Math.max(2, Math.ceil(wide / (m.w * q * 0.62))), few = n <= 6, gap = Math.min(230, 2100 / Math.max(1, n)); let seen = 0, row = 0, col = 0;
+          if (n === 0) { await pause(300); return; }
+          await Promise.all(Array.from({ length: n }, (_, i) => {
+            let x: number, y: number; if (few) { x = (i % 2 ? 1 : -1) * (36 + Math.floor(i / 2) * m.w * q * 0.72); y = -6 - (i % 3) * 4; } else { const here = Math.max(1, cols - row); x = (col - (here - 1) / 2) * m.w * q * 0.62 + ((i * 37) % 9) - 4; y = -16 + row * m.h * q * 0.42; if (++col >= here) { col = 0; row = here <= 2 ? 0 : row + 1; } }
+            const img = sprite(prop, look, q), el = spot(on.x + x, on.y + y, few ? 610 + i : 640 + i, img), delay = i * gap, tilt = ((i * 47) % 50) - 25; void run(img, [{ rotate: `${tilt * 9}deg` }, { rotate: `${tilt}deg` }], 560, { delay, ease: "ease-out" });
+            return run(el, [{ translate: go(tilt, 400) }, { translate: "0 0", offset: 0.72, easing: "ease-out" }, { translate: go(0, 14), offset: 0.86, easing: "ease-in" }, { translate: "0 0" }], 560, { delay, ease: "ease-in" }).then(() => { tick(++seen, n); cue("block_snap"); });
+          })); return;
+        }
+        case "lance": {
+          const total = count(a.n), n = Math.min(40, total), A = place(a.from), B = place(a.to), prop = named(a.prop), look = lookOf(prop, a.look), q = a.size ?? 1, tick = meter(a.n, total), gap = Math.min(240, 1900 / Math.max(1, n)), y0 = A.y + A.h * 0.55; let seen = 0;
+          await Promise.all(Array.from({ length: n }, (_, i) => {
+            const spread = a.gone ? 0 : (((i * 41) % 90) - 45) * Math.min(1, n / 6), x1 = B.x + spread, y1 = B.y + (a.gone ? B.h * 0.5 : -4 + ((i * 7) % 12)), img = sprite(prop, look, q), el = spot(A.x, y0, 650 + i, img), delay = i * gap; void run(img, [{ rotate: "0deg" }, { rotate: `${(x1 > A.x ? 1 : -1) * (360 + ((i * 31) % 40))}deg` }], 620, { delay });
+            return run(el, [{ translate: "0 0", opacity: 0 }, { translate: "0 0", opacity: 1, offset: 0.02, easing: "ease-out" }, { translate: go((x1 - A.x) / 2, Math.max(y1 - y0, 0) + 80), offset: 0.5, easing: "ease-in" }, { translate: go(x1 - A.x, y1 - y0), opacity: 1, offset: 0.98 }, { translate: go(x1 - A.x, y1 - y0), opacity: a.gone ? 0 : 1 }], 620, { delay }).then(() => { tick(++seen, n); cue("block_snap"); });
+          })); return;
+        }
+      }
+    };
+    if (w.said !== null && !w.acts.flat().some((a) => counted("n" in a ? a.n : "times" in a ? a.times : null))) counter(w.said)(w.said);
+    for (const step of w.acts) { if (over) return; await ("do" in step ? act(step) : Promise.all(step.map(act)).then(() => {})); }
+    await pause(450);
+  }
+
   let finish = () => {}; const done = new Promise<void>((r) => { finish = r; }); s.stage.classList.add("en-gag"); s.stage.addEventListener("pointerdown", skip);
   const end = () => { s.stage.removeEventListener("pointerdown", skip); finish(); };
-  void (k.show.type === "nuée" ? swarm(k.show) : k.show.type === "montage" ? workshop(k.show) : depart(k.show)).then(() => (over ? undefined : new Promise<void>((r) => setTimeout(r, fast ? 1100 : 350)))).then(end, (e) => { console.error(e); end(); });
+  void (k.show.type === "nuée" ? swarm(k.show) : k.show.type === "montage" ? workshop(k.show) : k.show.type === "gag" ? gag(k.show) : depart(k.show)).then(() => (over ? undefined : new Promise<void>((r) => setTimeout(r, fast ? 1100 : 350)))).then(end, (e) => { console.error(e); end(); });
   return { done, stop: () => { if (over) return; over = true; for (const a of running) a.cancel(); for (const w of [...waits]) w(); for (const x of made) x.remove(); for (const x of freed) x.classList.remove("devant"); s.stage.classList.remove("en-gag"); end(); } };
 }

@@ -5,7 +5,7 @@ import { validateContent } from "../src/content/validate.ts";
 import { readRawContent } from "../src/content/load-node.ts";
 import { diagnose } from "../src/engine/mistakes.ts";
 import { judge } from "../src/engine/judge.ts";
-import { showOf } from "../src/engine/reveal.ts";
+import { asSeen, showOf, turnsOf } from "../src/engine/reveal.ts";
 import { sketchScene } from "../src/engine/sketches.ts";
 import type { Ast, Stmt } from "../src/schemas/index.ts";
 
@@ -35,4 +35,21 @@ test("les skateboards : les roues se posent quatre par quatre", () => {
 test("le métro : trop court, le nez dans la porte, dedans, trop loin", () => {
   const go = (steps: number) => play("dernier-metro", [{ op: "move_steps", args: { steps } }]); for (const [n, e] of [[150, "less"], [-20, "less"], [250, "near"], [300, "right"], [350, "more"], [5000, "more"]] as const) { const r = go(n); assert.equal(r.show.ending, e, String(n)); assert.equal(r.outcome === "success", e === "right", String(n)); }
   assert.equal(play("dernier-metro", []).show.ending, "none");
+});
+
+test("un gag suit ce que le script a dit : juste, trop, pas assez, ou rien du tout", () => {
+  const { s, k } = all.find((x) => x.k.id === "pattes")!, scene = sketchScene(s, k), times = (n: number): Ast => { const a = structuredClone(k.solution_ast); const say = a.scripts[0]!.body.find((b) => b.op === "say_for")!; (say.args!.text as unknown as { args: { b: number } }).args.b = n; return a; };
+  const ending = (a: Ast) => { const r = judge(scene, a, c.rules), q = r.cases[r.shown]!, w = showOf(k.reveal!, scene, q); return w.ending; };
+  assert.equal(ending(k.solution_ast), "right"); assert.equal(ending(times(20)), "more"); assert.equal(ending(times(2)), "less");
+  const mute = structuredClone(k.solution_ast); mute.scripts[0]!.body = mute.scripts[0]!.body.filter((b) => b.op !== "say_for"); assert.equal(ending(mute), "none");
+});
+test("dans une invention, des pas différents comptent, et une consigne oubliée prive d'applaudissements", () => {
+  const at = [{ id: "hero", x: 0, y: 0 }], go = (x: number, y: number) => ({ type: "move", actor: "hero", x, y, how: "jump", at: 0 }) as const;
+  assert.equal(turnsOf([go(0, 40), go(0, 0), go(0, 40), go(0, 0)], at), 2); assert.equal(turnsOf([go(0, 40), go(0, 0), go(20, 0)], at), 3);
+  const { s, k } = all.find((x) => x.k.id === "entree-heros")!, scene = sketchScene(s, k), plain = structuredClone(k.solution_ast); plain.scripts[0]!.body = plain.scripts[0]!.body.filter((b) => b.op !== "switch_costume");
+  const r = judge(scene, plain, c.rules), q = r.cases[r.shown]!; assert.equal(r.outcome, "logic_gap");
+  assert.equal(showOf(k.reveal!, scene, asSeen(k.reveal!, q, r.structure.length)).ending, "wrong");
+});
+test("chaque scène à esquisses a sa case volée et sa moquerie", () => {
+  for (const s of c.arcs.flatMap((a) => a.scenes)) assert.ok(!s.sketches.length || c.rules.sketches.erased.taunts[s.id], s.id);
 });

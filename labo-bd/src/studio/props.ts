@@ -2,36 +2,37 @@
 // Unité : le mètre. Dans la scène jouée, 60 pas = 1 m. Chaque dessin est centré sur (0, 0), sauf les objets-acteurs, posés sur y = 0.
 import * as THREE from "three";
 import { inked, trim, type Look } from "./ink.ts";
+import { OBJECTS } from "./objects.ts";
 import { ball, block, flat, load, place, sheet, tube, type Put } from "./kit.ts";
 
 type G = CanvasRenderingContext2D;
-type V = [number, number, number];
+export type V = [number, number, number];
 type Draw = (g: G, W: number, H: number) => void;
-const INK = "#17121f", PAPER = "#FFF8E7", GOLD = "#F2B705";
+export const INK = "#17121f", PAPER = "#FFF8E7", GOLD = "#F2B705";
 export const PROP_LOOK: Look = { shade: "#a59bd0", deep: "#4a3f7c", lit: "#fffaf0", dots: 5, line: 2.6, saturation: 1.12, steps: [0.18, 0.55] };
 
-class Kit {
+export class Kit {
   group = new THREE.Group(); jobs: Promise<unknown>[] = []; lights: THREE.Object3D[] = []; look: Look = { ...PROP_LOOK };
   add(...o: THREE.Object3D[]): this { this.group.add(...o); return this; }
   put(name: string, p: Put): this { this.jobs.push(load(name).then((m) => this.group.add(place(m.root, p)))); return this; }
 }
-const at = (o: THREE.Object3D, p: V, r: V = [0, 0, 0]) => { o.position.set(...p); o.rotation.set(...r); return o; };
-const mesh = (g: THREE.BufferGeometry, color: string, p: V = [0, 0, 0], r: V = [0, 0, 0], glow = 0) => { const m = new THREE.Mesh(g, flat(color, glow)); m.castShadow = !glow; m.receiveShadow = true; return at(m, p, r) as THREE.Mesh; };
-const slab = (w: number, h: number, d: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.BoxGeometry(w, h, d), color, p, r, glow);
-const disc = (r: number, d: number, color: string, p: V, glow = 0) => mesh(new THREE.CylinderGeometry(r, r, d, 40), color, p, [Math.PI / 2, 0, 0], glow);
-const hoop = (R: number, r: number, color: string, p: V, glow = 0) => mesh(new THREE.TorusGeometry(R, r, 12, 48), color, p, [0, 0, 0], glow);
-const cone = (r: number, h: number, color: string, p: V, r3: V = [0, 0, 0], n = 24) => mesh(new THREE.ConeGeometry(r, h, n), color, p, r3);
-const cut = (shape: THREE.Shape, depth: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: depth * 0.18, bevelThickness: depth * 0.18, bevelSegments: 2, curveSegments: 28 }), color, p, r, glow);
-const star = (R: number, r = R * 0.46, n = 5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r : R; s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; };
-const round = (w: number, h: number, r: number) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+export const at = (o: THREE.Object3D, p: V, r: V = [0, 0, 0]) => { o.position.set(...p); o.rotation.set(...r); return o; };
+export const mesh = (g: THREE.BufferGeometry, color: string, p: V = [0, 0, 0], r: V = [0, 0, 0], glow = 0) => { const m = new THREE.Mesh(g, flat(color, glow)); m.castShadow = !glow; m.receiveShadow = true; return at(m, p, r) as THREE.Mesh; };
+export const slab = (w: number, h: number, d: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.BoxGeometry(w, h, d), color, p, r, glow);
+export const disc = (r: number, d: number, color: string, p: V, glow = 0) => mesh(new THREE.CylinderGeometry(r, r, d, 40), color, p, [Math.PI / 2, 0, 0], glow);
+export const hoop = (R: number, r: number, color: string, p: V, glow = 0) => mesh(new THREE.TorusGeometry(R, r, 12, 48), color, p, [0, 0, 0], glow);
+export const cone = (r: number, h: number, color: string, p: V, r3: V = [0, 0, 0], n = 24) => mesh(new THREE.ConeGeometry(r, h, n), color, p, r3);
+export const cut = (shape: THREE.Shape, depth: number, color: string, p: V, glow = 0, r: V = [0, 0, 0]) => mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: depth * 0.18, bevelThickness: depth * 0.18, bevelSegments: 2, curveSegments: 28 }), color, p, r, glow);
+export const star = (R: number, r = R * 0.46, n = 5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r : R; s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; };
+export const round = (w: number, h: number, r: number) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
 const rand = (seed: number) => (n: number) => { const x = Math.sin(seed * 91.7 + n * 17.3) * 43758.5; return x - Math.floor(x); };
-const lines = (n = 6, color = "#4a4460", seed = 1): Draw => (g, W, H) => { const r = rand(seed); g.fillStyle = color; for (let i = 0; i < n; i++) g.fillRect(W * 0.12, H * (0.16 + (i * 0.72) / n), W * (0.45 + r(i) * 0.32), (H * 0.28) / n); };
-const over = (bg: string, ...d: Draw[]): Draw => (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); for (const f of d) f(g, W, H); g.strokeStyle = INK; g.lineWidth = Math.min(W, H) / 40; g.strokeRect(0, 0, W, H); };
-const word = (t: string, color = INK, size = 0.6, y = 0.54): Draw => (g, W, H) => { g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.round(H * size)}px Bangers`; g.fillText(t, W / 2, H * y, W * 0.86); };
-const stripes = (a: string, b: string, n = 6): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.fillStyle = b; for (let i = -n; i < n * 2; i++) { const x = (i * W) / n; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + W / n / 2, 0); g.lineTo(x + W / n / 2 - H, H); g.lineTo(x - H, H); g.fill(); } };
+export const lines = (n = 6, color = "#4a4460", seed = 1): Draw => (g, W, H) => { const r = rand(seed); g.fillStyle = color; for (let i = 0; i < n; i++) g.fillRect(W * 0.12, H * (0.16 + (i * 0.72) / n), W * (0.45 + r(i) * 0.32), (H * 0.28) / n); };
+export const over = (bg: string, ...d: Draw[]): Draw => (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); for (const f of d) f(g, W, H); g.strokeStyle = INK; g.lineWidth = Math.min(W, H) / 40; g.strokeRect(0, 0, W, H); };
+export const word = (t: string, color = INK, size = 0.6, y = 0.54): Draw => (g, W, H) => { g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.round(H * size)}px Bangers`; g.fillText(t, W / 2, H * y, W * 0.86); };
+export const stripes = (a: string, b: string, n = 6): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.fillStyle = b; for (let i = -n; i < n * 2; i++) { const x = (i * W) / n; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + W / n / 2, 0); g.lineTo(x + W / n / 2 - H, H); g.lineTo(x - H, H); g.fill(); } };
 const rays = (a: string, b: string): Draw => (g, W, H) => { g.fillStyle = a; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); g.fillStyle = b; for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-W * 0.12, -W - H); g.lineTo(W * 0.12, -W - H); g.fill(); } g.restore(); };
 const bow = (color: string, s: number, p: V): THREE.Object3D[] => [cone(0.3 * s, 0.55 * s, color, [p[0] - 0.27 * s, p[1], p[2]], [0, 0, -Math.PI / 2]), cone(0.3 * s, 0.55 * s, color, [p[0] + 0.27 * s, p[1], p[2]], [0, 0, Math.PI / 2]), ball(0.13 * s, color, [p[0], p[1], p[2] + 0.1 * s])];
-const bolts = (w: number, h: number, z: number, color = "#3b4058", r = 0.03) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(r, color, [x! * w, y! * h, z]));
+export const bolts = (w: number, h: number, z: number, color = "#3b4058", r = 0.03) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(r, color, [x! * w, y! * h, z]));
 
 // ── Zones de la scène jouée ───────────────────────────────────────────────────
 type ZoneArt = (k: Kit, w: number, h: number, on: boolean) => void;
@@ -101,6 +102,7 @@ function bigButton(k: Kit, w: number, h: number, on: boolean, t: string, c: stri
 
 // ── Objets qui ont un rôle dans la scène ─────────────────────────────────────
 const ACTORS: Record<string, (k: Kit) => void> = {
+  ...OBJECTS,
   "caisse/fermée": (k) => crate(k, false), "caisse/ouverte": (k) => crate(k, true),
   "portique-robot/neutre": (k) => { for (const s of [-1, 1]) k.add(slab(0.24, 1.75, 0.34, "#2F4B7C", [s * 0.62, 0.87, 0]), slab(0.07, 1.5, 0.05, "#7DFFD0", [s * 0.62, 0.82, 0.19], 1.3)); k.add(cut(round(1.62, 0.66, 0.16), 0.34, "#3F68A8", [0, 1.98, -0.17])); for (const s of [-1, 1]) k.add(disc(0.15, 0.05, "#fff", [s * 0.36, 2.04, 0.24], 1), disc(0.07, 0.05, INK, [s * 0.36 + 0.02, 2.04, 0.27])); k.add(mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 24, Math.PI), "#fff", [0, 1.95, 0.25], [0, 0, Math.PI], 1), slab(0.04, 0.25, 0.04, INK, [0, 2.45, 0]), ball(0.08, "#FF6B6B", [0, 2.6, 0], 1.3)); },
   "soupape/neutre": (k) => { k.add(slab(0.24, 0.6, 0.24, "#5A2F1E", [0, 0.3, 0]), cut(round(0.86, 0.96, 0.1), 0.3, "#C9743B", [0, 1.02, -0.15]), disc(0.27, 0.05, PAPER, [-0.05, 1.14, 0.22]), hoop(0.27, 0.04, "#3A2436", [-0.05, 1.14, 0.24]), slab(0.03, 0.22, 0.03, "#E63946", [-0.01, 1.2, 0.27], 0, [0, 0, -0.5]), slab(0.07, 0.5, 0.07, "#30343F", [0.55, 1.2, 0], 0, [0, 0, -0.5]), ball(0.1, "#E63946", [0.68, 1.44, 0]), ...[[-0.33, 0.66], [0.33, 0.66], [0.33, 1.38], [-0.33, 1.38]].map(([x, y]) => ball(0.035, "#F2C98A", [x!, y!, 0.2]))); for (const c of [0, 1, 2]) k.add(slab(0.4, 0.03, 0.02, "#5A2F1E", [-0.05, 0.68 + c * 0.06, 0.21])); },

@@ -179,7 +179,7 @@ export function validateContent(raw: RawContent): Report {
       if (/[^\s«?!.…(]\s?[?!]/.test(node) && /[\p{L}\d»)][?!;]/u.test(node)) say(path, `espace manquante avant la ponctuation : « ${node} »`, "warning");
       if ((node.match(/«/g)?.length ?? 0) !== (node.match(/»/g)?.length ?? 0)) say(path, `guillemets mal fermés : « ${node} »`, "warning");
       if (/ {2}|’/.test(node)) say(path, `double espace ou apostrophe courbe : « ${node} »`, "warning");
-      if (!path.startsWith("blocks") && !(path.startsWith("challenges.") && /\{n\}/.test(node)) && !(path === "sketches.step" && !/\{(?![in]\})/.test(node)) && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
+      if (!path.startsWith("blocks") && !(path.startsWith("challenges.") && /\{n\}/.test(node)) && !((path === "sketches.step" || path === "sketches.erased.count") && !/\{(?![in]\})/.test(node)) && /\{(?!hero\})/.test(node)) say(path, `marqueur inconnu : « ${node} »`);
     } else if (Array.isArray(node)) node.forEach((x, i) => checkTexts(x, say, `${path}[${i}]`));
     else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) checkTexts(v, say, path ? `${path}.${k}` : k);
   }
