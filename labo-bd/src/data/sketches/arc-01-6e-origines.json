@@ -428,13 +428,50 @@
       "id": "dernier-metro",
       "game": {"type": "programmer"},
       "title": "Le dernier métro",
-      "mission": "Le train va partir ! Cours d'une seule traite jusqu'à sa porte, et pas plus loin.",
+      "mission": "Le train va partir, avec ton goûter dedans ! Cours d'une seule traite jusqu'à sa porte, et pas plus loin.",
       "new_block": "move_steps",
       "idea": "Le nombre de pas se lit sur la piste : d'où tu pars, et jusqu'où tu vas.",
+      "reveal": {
+        "type": "départ",
+        "who": "hero",
+        "train": "train",
+        "door": "porte",
+        "near": 60,
+        "endings": {
+          "none": {
+            "bubbles": [{"kind": "speech", "who": "hero", "text": "J'attendais que le train vienne me chercher. Il n'est pas venu."}],
+            "onomatopoeia": {"text": "ROU ?", "style": "souffle"}
+          },
+          "less": {
+            "bubbles": [{"kind": "speech", "who": "hero", "text": "Trop court ! Le train est parti. Avec mon goûter dedans."}],
+            "onomatopoeia": {"text": "RATÉ !", "style": "souffle"}
+          },
+          "near": {
+            "bubbles": [{"kind": "speech", "who": "hero", "text": "Trop court, de très peu ! Seul mon nez est monté dans le train."}],
+            "onomatopoeia": {"text": "BONG !", "style": "craquement"}
+          },
+          "more": {
+            "bubbles": [{"kind": "speech", "who": "hero", "text": "Trop loin ! Je voyage sur le pare-brise, avec les moucherons."}],
+            "onomatopoeia": {"text": "SPLATCH !", "style": "splash"}
+          }
+        }
+      },
       "stage": {
         "backdrop": "rail",
         "view": {"x_min": 0, "x_max": 480, "y_min": 0, "y_max": 360, "grid": 40},
         "actors": [
+          {
+            "id": "train",
+            "name": "Le train",
+            "sprite": "metro",
+            "x": 196,
+            "y": 100,
+            "direction": 90,
+            "costume": "ouvert",
+            "costumes": ["ouvert", "fermé"],
+            "visible": true,
+            "editable": false
+          },
           {
             "id": "hero",
             "name": "{hero}",
@@ -448,33 +485,11 @@
             "editable": true
           }
         ],
-        "zones": [
-          {"id": "porte", "name": "Porte du train", "art": "4e-04-bloc-saut/sortie", "kind": "goal", "x": 340, "y": 90, "w": 30, "h": 40, "state": "off", "hazard": false},
-          {
-            "id": "vide",
-            "name": "Bout du quai",
-            "art": "6e-01-kiosque/trappe",
-            "kind": "door",
-            "x": 440,
-            "y": 70,
-            "w": 60,
-            "h": 20,
-            "state": "on",
-            "hazard": true,
-            "blocked_text": "Trop loin ! Tu as couru jusqu'au bout du quai. Et même un peu après.",
-            "gag": "trappe"
-          }
-        ],
+        "zones": [{"id": "porte", "name": "Porte du train", "bare": true, "kind": "door", "x": 340, "y": 90, "w": 44, "h": 40, "state": "on", "hazard": false}],
         "variables": [],
         "lists": [],
         "messages": [],
-        "reactions": [
-          {
-            "id": "monte",
-            "when": {"type": "touch", "actor": "hero", "zone": "porte"},
-            "do": [{"type": "zone", "zone": "porte", "state": "on"}, {"type": "onomatopoeia", "text": "TCHOU !"}]
-          }
-        ],
+        "reactions": [],
         "tracks": [{"look": "piste", "axis": "x", "at": 80, "from": 40, "to": 440, "step": 50, "label": 100, "name": "pas"}]
       },
       "available_blocks": ["when_flag", "move_steps"],
@@ -487,7 +502,14 @@
             "id": "essai-1",
             "label": "La scène telle qu'elle est",
             "setup": {},
-            "goals": [{"type": "in_zone", "actor": "hero", "zone": "porte", "feedback": "Tu n'es pas devant la porte du train. Sur quel nombre de la piste se trouve-t-elle ?"}]
+            "goals": [
+              {
+                "type": "in_zone",
+                "actor": "hero",
+                "zone": "porte",
+                "feedback": "Tu n'es pas devant la porte du train. Sur quel nombre de la piste se trouve-t-elle ?"
+              }
+            ]
           }
         ],
         "structure": [
@@ -495,11 +517,20 @@
           {"type": "max_blocks", "count": 2, "feedback": "D'une seule traite : un seul bloc « avancer » suffit."}
         ]
       },
-      "hints": ["Le quai est gradué comme une piste de course. Sur quel nombre se trouve la porte du train ?", "Touche le nombre du bloc « avancer » : tu peux le changer."],
+      "hints": [
+        "Le quai est gradué comme une piste de course. Sur quel nombre se trouve la porte du train ?",
+        "Touche le nombre du bloc « avancer » : tu peux le changer."
+      ],
       "par_block_count": 2,
       "verdicts": {
-        "success": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Juste à temps ! Je n'ai même pas transpiré."}], "onomatopoeia": {"text": "TCHOU !", "style": "eclair"}},
-        "missed": {"bubbles": [{"kind": "speech", "who": "hero", "text": "Le train est parti. Avec mon goûter dedans."}], "onomatopoeia": {"text": "RATÉ !", "style": "souffle"}}
+        "success": {
+          "bubbles": [{"kind": "speech", "who": "hero", "text": "Juste à temps ! Et mon goûter m'avait gardé une place."}],
+          "onomatopoeia": {"text": "TCHOU !", "style": "eclair"}
+        },
+        "missed": {
+          "bubbles": [{"kind": "speech", "who": "hero", "text": "Le train est parti. Avec mon goûter dedans."}],
+          "onomatopoeia": {"text": "RATÉ !", "style": "souffle"}
+        }
       }
     },
     {

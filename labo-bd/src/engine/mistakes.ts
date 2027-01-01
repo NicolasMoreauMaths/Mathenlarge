@@ -64,10 +64,11 @@ export function slipsOf(level: Level): Slips {
       if (s.op.startsWith("turn_")) tryIt("mirror", (l) => (swap(l[i]!), true));
       if ((s.op === "change_x" || s.op === "change_y")) tryIt("axis", (l) => (swap(l[i]!), true));
     }
-    // La boîte n'est pas remise à zéro avant de compter ; le résultat est calculé, mais jamais dit.
+    // La boîte n'est pas remise à zéro avant de compter ; le résultat est calculé, mais jamais dit. Si le calcul était dans la bulle, il n'a pas été fait : ce n'est pas cette erreur-là.
+    const kept = (x: Expr): boolean => { const t = JSON.stringify(x); return t.includes('"op":"variable"') && !SUMS.some((op) => t.includes(`"op":"${op}"`)); };
     const drop = (kind: Mistake, at0: number) => { const body = structuredClone(script.body); body.splice(at0, 1); if (body.length) known[print(script.id, body)] ??= kind; };
     script.body.forEach((s, i) => { if (s.op === "set_variable" && !node(s.args?.value ?? null) && script.body.slice(i + 1).some((x) => all([x]).some((y) => y.op === "change_variable" && y.args?.variable === s.args?.variable))) drop("no_reset", i); });
-    const last = script.body.length - 1, end = script.body[last]; if (end && (end.op === "say_for" || end.op === "say") && node(end.args?.text ?? null)) drop("silent", last);
+    const last = script.body.length - 1, end = script.body[last]; if (end && (end.op === "say_for" || end.op === "say") && kept(end.args?.text ?? null)) drop("silent", last);
     tryIt("mirror", (l) => l.filter((s) => s.op.startsWith("turn_")).map(swap).length > 1);
     tryIt("axis", (l) => l.filter((s) => (s.op === "change_x" || s.op === "change_y")).map(swap).length > 1);
   }

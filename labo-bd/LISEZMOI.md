@@ -187,7 +187,18 @@ les idées qu'elle demande. Pas d'enquête : une petite situation, un geste, une
 - `stage.tracks` : les pistes graduées d'une scène (voir « Pistes graduées »). `grid` n'affiche le repère à deux axes que si le niveau le demande.
 - `audio.json` › `words` : les mots qui ont leur propre bruit quand on les dit (« POUM ! »).
 - `idea` est l'unique chose à retenir, affichée à la réussite. `punchline` est la chute, `night` éteint la lumière, `hush` repousse un conseil du guide.
+- `reveal` est le **dénouement** (voir plus bas) : il remplace la chute et le raté au hasard.
 - Ni rang ni points. Une scène déjà réussie ou commencée reste ouverte, même sans ses esquisses.
+
+**Le dénouement : le résultat se voit.** Avec `reveal`, ce que le script a produit, juste ou faux, arrive dans la scène avant le verdict. L'erreur
+fait rire et s'explique toute seule. Le calcul est dans `engine/reveal.ts` (`showOf`), la mise en scène dans `ui/reveal.ts`, les répliques dans la
+banque (`endings` : `none`, `less`, `near`, `more`), une par erreur et non une pour tout le niveau. Trois façons pour l'instant :
+- `nuée` : autant de pigeons que le héros en annonce. Ceux d'hier arrivent en bonnet de nuit, ceux qu'on oublie viennent piquer le héros (« Le compteur de pigeons »).
+- `montage` : autant de roues que Croquis en annonce tombent sur les planches, puis Papi essaie (« L'atelier de skate »).
+- `départ` : le train ferme sa porte et s'en va, avec le héros dedans, le nez dans la porte ou sur le pare-brise (« Le dernier métro »).
+
+Un clic passe à la fin. Avec les animations réduites, seule l'image finale se montre. Le contrôle vérifie qu'avec la solution le dénouement est
+juste à chaque essai. Une zone `bare` n'a pas de dessin à elle : un objet de la scène la montre déjà (la porte du train).
 
 **Une notion nouvelle arrive par le besoin.** La boucle n'est pas annoncée : l'élève en ressent le manque. Un niveau en étapes (`warmups`) lui fait
 faire un geste une fois, puis deux, avec un bloc tout prêt. Avant la dernière étape, le méchant vole ses blocs (`twist`) : il n'en reste qu'un

@@ -25,6 +25,8 @@ export const Zone = z.strictObject({
   name: shortText(30),
   /** Dessin emprunté à une autre scène : « scène/zone ». */
   art: z.string().regex(/^[^/]+\/[^/]+$/).optional(),
+  /** Pas de dessin : un objet de la scène la montre déjà (la porte d'un train, par exemple). */
+  bare: z.literal(true).optional(),
   kind: z.enum(["goal", "door", "laser", "wall", "ink", "lamp", "button", "screen", "machine", "floor"]),
   x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive(),
   state: z.enum(["on", "off"]),

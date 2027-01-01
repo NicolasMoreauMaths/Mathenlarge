@@ -4,6 +4,7 @@ import { Ast, Stmt } from "./ast.ts";
 import { Cue } from "./audio.ts";
 import { Id, OpId, PosInt, shortText } from "./common.ts";
 import { VerdictPanel } from "./panels.ts";
+import { Reveal } from "./reveal.ts";
 import { ValidationRules } from "./rules-of-scene.ts";
 import { Stage } from "./stage.ts";
 
@@ -97,6 +98,8 @@ export const Sketch = z.strictObject({
   night: Id.optional(),
   /** La chute du gag, une fois le niveau réussi. */
   punchline: z.strictObject({ gag: Id, on: Id }).optional(),
+  /** Le résultat du script, juste ou faux, se voit dans la scène avant le verdict. Remplace le raté au hasard et la chute. */
+  reveal: Reveal.optional(),
   /** La suite du niveau d'avant : même lieu, et ce qui y a été tracé reste (`stage.inked`). */
   sequel: z.boolean().optional(),
   /** Un niveau en étapes : ces petits buts d'abord, sans le bloc nouveau. La dernière étape, c'est le niveau lui-même. */
