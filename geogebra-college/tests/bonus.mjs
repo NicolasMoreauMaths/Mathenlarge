@@ -73,7 +73,7 @@ async function prof() {
   const ctx = await nav.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: 'block' });
   await ctx.route(/\/mission-cv-firebase\.js/, r => r.fulfill({ contentType: 'application/javascript', body: FB })); await ctx.route(/\/dm-prof-acces\.js/, r => r.fulfill({ contentType: 'application/javascript', body: ACCES }));
   const p = await ctx.newPage(); erreurs(p); p.setDefaultTimeout(9000);
-  await p.goto(SITE + '/dm-prof.html?bonus=1'); const c = p.locator('#carteBonus'); await c.waitFor().catch(async e => { await photo(p, 'prof-dm'); throw e; }); await photo(p, 'prof-dm');
+  await p.goto(SITE + '/dm-prof.html?dm=dmgeo_4eme'); const c = p.locator('#carteBonus'); await c.waitFor().catch(async e => { await photo(p, 'prof-dm'); throw e; }); await photo(p, 'prof-dm');
   const x = await c.innerText(); dit(/Essai/.test(x) && !/Modele|Test/.test(x), 'page Devoirs maison : seules les activités réussies et envoyées apparaissent'); dit(/rien à corriger, c'est un bleu par activité/.test(x) && await c.locator('li').count() === 2, 'rien à corriger, un bleu par activité');
   await p.goto(SITE + '/espace-prof.html'); await p.getByText('bonus GeoGebra à noter').waitFor(); await photo(p, 'prof-espace'); const y = await p.locator('#vue').innerText(); dit(/2 bonus GeoGebra à noter/.test(y) && /Bonus reçu/.test(y) && /En cours 2\/6/.test(y), 'espace professeur : à noter, reçu, en cours');
   dit(!/onerror/.test(await p.locator('#vue').innerHTML()), 'texte trafiqué : rien ne passe'); dit((await p.locator('.onglet').allInnerTexts()).every(o => !/GeoGebra|Bonus/i.test(o)), 'pas d\'onglet en plus');
@@ -81,9 +81,19 @@ async function prof() {
   const D = 'scripts/tests-dm/devoir-essai/', ESSAI = { id: 'dm_essai', nom: 'DM d\'essai', niveau: '3e', theme: 'Essai', page: D + 'essai-eleve.html', contenu: D + 'essai-contenu.js', corrige: D + 'essai-corrige.js' }, liste = fs.readFileSync(path.join(ICI, '../../dm-liste.js'), 'utf8');
   await ctx.route(/\/dm-liste\.js/, r => r.fulfill({ contentType: 'application/javascript', body: liste + `\nwindow.MEL_DEVOIRS = ${JSON.stringify([ESSAI])};` }));
   const cadre = p.frameLocator('#cadres iframe.vu').locator('#carteBonus'); // la page s'ouvre dans l'espace professeur
-  await p.goto(SITE + '/dm-prof.html?bonus=1'); await cadre.getByText('C\'est noté').first().click().catch(async e => { await photo(p, 'prof-note'); throw e; }); await cadre.getByText('Déjà notés (1)').waitFor(); dit(await cadre.locator('[data-bonus-note="1"]').count() === 1, 'chaque activité se note à part'); await photo(p, 'prof-note'); await cadre.getByText('C\'est noté').click(); await cadre.getByText('Déjà notés (2)').waitFor(); dit(true, 'noté');
+  /* on la trouve dans le menu des devoirs, même quand on corrigeait autre chose */
+  const fr = p.frameLocator('#cadres iframe.vu'), menu = fr.locator('#choixDM'), noms = () => menu.locator('option').allInnerTexts();
+  await p.goto(SITE + '/dm-prof.html?dm=dm_essai'); await fr.locator('[data-a="demo"]').waitFor(); await fr.locator('#choixDM option', { hasText: '(2 à noter)' }).waitFor({ state: 'attached' });
+  const M = await noms(); dit(M.length === 3 && M[1] === 'Bonus GeoGebra · 4e (2 à noter)' && M[2] === 'Bonus GeoGebra · 3e', 'menu des devoirs : ' + M.join(' | '));
+  dit(await cadre.count() === 0, 'la page d\'un devoir ne mélange plus les bonus');
+  await menu.selectOption('dmgeo_3eme'); await fr.getByText('Aucun bonus reçu pour l\'instant').waitFor(); await photo(p, 'prof-vide'); dit(await fr.locator('.bonus-act a').count() === 3 && await fr.locator('.onglet').first().isHidden(), '3e : rien reçu, c\'est dit, et les trois activités sont là');
+  for (const h of await fr.locator('.bonus-act a').evaluateAll(L => L.map(a => a.href))) dit((await p.request.get(h)).ok(), 'lien : ' + h.split('/').pop());
+  await menu.selectOption('dmgeo_4eme'); await cadre.waitFor(); await photo(p, 'prof-menu');
+  await p.setViewportSize({ width: 390, height: 844 }); await photo(p, 'prof-tel'); dit(await fr.locator('body').evaluate(b => b.scrollWidth <= innerWidth), 'téléphone : rien ne dépasse'); await p.setViewportSize({ width: 1366, height: 900 });
+  await menu.selectOption('dm_essai'); await fr.locator('[data-a="demo"]').waitFor(); await menu.selectOption('dmgeo_4eme');
+  await cadre.getByText('C\'est noté').first().click().catch(async e => { await photo(p, 'prof-note'); throw e; }); await cadre.getByText('Déjà notés (1)').waitFor(); dit(await cadre.locator('[data-bonus-note="1"]').count() === 1, 'chaque activité se note à part'); await photo(p, 'prof-note'); await cadre.getByText('C\'est noté').click(); await cadre.getByText('Déjà notés (2)').waitFor(); dit(true, 'noté');
   await p.goto(SITE + '/espace-prof.html'); await p.locator('.onglet', { hasText: 'Élèves' }).click(); await p.locator('#vue .pst', { hasText: 'Noté' }).first().waitFor().catch(async e => { await photo(p, 'prof-fin'); throw e; }); dit(!/à noter/.test(await p.locator('#vue').innerText()), 'plus rien à noter');
-  await p.locator('.onglet', { hasText: 'Devoirs maison' }).click(); await cadre.locator('summary').click(); await cadre.getByText('Annuler').first().click(); await cadre.getByText('C\'est noté').waitFor(); dit(true, 'annulé');
+  await p.locator('.onglet', { hasText: 'Devoirs maison' }).click(); await menu.selectOption('dmgeo_4eme'); await cadre.locator('summary').click(); await cadre.getByText('Annuler').first().click(); await cadre.getByText('C\'est noté').waitFor(); dit(true, 'annulé');
   await ctx.close();
 }
 await Promise.all([eleve(), prof()].map(x => x.catch(e => dit(false, e.stack.split('\n').slice(0, 6).join(' ')))));

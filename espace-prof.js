@@ -48,8 +48,8 @@
     }).filter(Boolean).concat(bonus(e));
   }
   /* Bonus facultatifs (dm-bonus.js) : rien à corriger, seulement à noter */
-  const bonus = e => window.MelBonus ? window.MelBonus.tous(e).map(x => ({ d: x.b, court: 'GeoGebra ' + x.k, bonus: true, corr: x.note, mail: false, rendu: x.rendu, pst: x.note ? ['Noté', 'v'] : x.rendu ? ['Bonus reçu', 'o'] : [`En cours ${x.n}/${x.max}`, 'b'] })) : [];
-  const lienDM = (e, x) => x.bonus ? (x.rendu ? `dm-prof.html?bonus=1${EMU}` : '') : x.rendu || x.corr || x.mail ? `dm-prof.html?dm=${encodeURIComponent(x.d.id)}&eleve=${encodeURIComponent(e.code)}${EMU}` : '';
+  const bonus = e => window.MelBonus ? window.MelBonus.tous(e).map(x => ({ d: x.b, dm: x.dm, court: 'GeoGebra ' + x.k, bonus: true, corr: x.note, mail: false, rendu: x.rendu, pst: x.note ? ['Noté', 'v'] : x.rendu ? ['Bonus reçu', 'o'] : [`En cours ${x.n}/${x.max}`, 'b'] })) : [];
+  const lienDM = (e, x) => x.bonus ? (x.rendu ? `dm-prof.html?dm=${x.dm}${EMU}` : '') : x.rendu || x.corr || x.mail ? `dm-prof.html?dm=${encodeURIComponent(x.d.id)}&eleve=${encodeURIComponent(e.code)}${EMU}` : '';
   const lienCV = e => `mission-cv-prof.html?eleve=${encodeURIComponent(e.code)}&classe=${encodeURIComponent(e.classe)}${EMU}`;
   const mene = (h, url, titre) => h && url ? h.replace('<span', `<a href="${url}" title="${titre}"`).replace('</span>', '</a>') : h;
   const pst = (t, k = '') => `<span class="pst ${k}">${t}</span>`;
@@ -142,7 +142,7 @@
   let defile = 0; const etatIci = () => ({ v: E.vue, e: E.e, c: E.cl, p: pageDe(E.vue) ? E.page : null });
   function aller(ch) { if (!pageDe(E.vue)) defile = scrollY; Object.assign(E, { e: null, essai: null, menu: false }, ch); history.pushState(etatIci(), ''); rendre(); if (!pageDe(E.vue)) scrollTo(0, 0); }
   addEventListener('popstate', ev => { const s = ev.state; if (!s || !E.C) return; if (s.c && s.c !== E.cl && E.C.some(c => c.id === s.c)) ouvrirClasse(s.c); Object.assign(E, { vue: s.v, e: s.e, essai: null, page: s.p || E.page }); rendre(); if (!pageDe(E.vue)) scrollTo(0, defile); });
-  function ouvrirPage(url, ancre) { const v = CADRES[url.split('?')[0]], cl = v === 'cv' && new URLSearchParams(url.split('?')[1]).get('classe'); if (cl && cl !== E.cl && E.C.some(c => c.id === cl)) ouvrirClasse(cl); if (v === 'devoirs' && /[?&]eleve=/.test(url) && cadres[v]) cadres[v].url = ''; poserCadre(v, url, ancre); aller({ vue: v, page: url, e: v === 'cv' ? new URLSearchParams(url.split('?')[1]).get('eleve') : E.e }); }
+  function ouvrirPage(url, ancre) { const v = CADRES[url.split('?')[0]], cl = v === 'cv' && new URLSearchParams(url.split('?')[1]).get('classe'); if (cl && cl !== E.cl && E.C.some(c => c.id === cl)) ouvrirClasse(cl); if (v === 'devoirs' && /[?&](?:eleve|dm)=/.test(url) && cadres[v]) cadres[v].url = ''; poserCadre(v, url, ancre); aller({ vue: v, page: url, e: v === 'cv' ? new URLSearchParams(url.split('?')[1]).get('eleve') : E.e }); }
   function suivre(u) {
     u = String(u || ''); if (sure(u)) { ouvrirPage(u); return true; } if (!/^espace-prof\.html(\?|$)/.test(u)) return false;
     const q = new URLSearchParams(u.split('?')[1] || ''), c = q.get('classe'), e = q.get('eleve'); if (q.get('revenir')) { aller({ vue: RUBRIQUE[E.vue] || 'eleves', e: E.vue === 'cv' ? E.e : null }); return true; }
