@@ -1,10 +1,10 @@
-import { T, L, ou, pente, sens, simplifier, juger, cache, parti, ouverte, auRdv, chariot, relever, resoudre, nb } from './regles.js';
-import { NUITS, auHasard } from './nuits.js';
+import { T, L, ou, pente, sens, simplifier, juger, cache, parti, ouverte, auRdv, tomber, chariot, relever, resoudre, nb } from './regles.js';
+import { NUITS, TUTO, auHasard } from './nuits.js';
 import { creer } from './scene.js';
 const $ = i => document.getElementById(i), papier = $('papier'), toile = $('trace'), x = toile.getContext('2d');
 const MOI = '#0b8457', LUI = '#c42f2f', ELLE = '#7a3db8', AMI = '#1f5fd0', ENCRE = '#3a3f55', ALERTE = '#d9480f';
-// etat : etagere, demo, apres, ronde (on regarde), releve (on trace la ronde du gardien), trace, joue, perdu, gagne
-let tombe = -1, S, nuit = 0, n = 0, N = NUITS[0].P[0], C = [], pile = [], etat = 'attente', t = 0, montre = 0, R = null, W, H, G, trait = null, prise = -1, portrait = false, suite = 0, pasT = 0, rapide = 1, demo = null, cleFaite = false, amiVu = false, rates = 0, aide = 0, pause = false, ferme = '', libre = null;
+// etat : menu, etagere, visite (on montre les nouveautés), demo, apres, ronde (on regarde), releve (on trace la ronde du gardien), trace, joue, perdu, gagne
+let tombe = -1, S, nuit = 0, n = 0, N = NUITS[0].P[0], C = [], pile = [], etat = 'menu', t = 0, montre = 0, R = null, W, H, G, trait = null, prise = -1, portrait = false, suite = 0, pasT = 0, rapide = 1, demo = null, cleFaite = false, amiVu = false, rates = 0, aide = 0, pause = false, ferme = '', libre = null, tuto = -1, vis = 0;
 const tout = new URLSearchParams(location.search).has('tout');
 let save = { faits: [], p: {} }; try { save = { ...save, ...JSON.parse(localStorage.getItem('mel-la-ronde')) }; } catch {}
 const garder = () => { try { localStorage.setItem('mel-la-ronde', JSON.stringify(save)); } catch {} };
@@ -27,7 +27,7 @@ function placer() {
   else if (ras) { const gx = W * .34; cx = gx * .52; kp = 1.3; G = { x0: gx + 34, x1: W - 30, y1: 112, y0: H - 82 }; Object.assign(D, { left: '118px', right: '66px', top: '4px', height: '66px', width: 'auto' }); Object.assign(B, { left: 'auto', right: '12px', bottom: '8px', width: 'auto' }); }
   else { const gx = Math.max(W * .4, W - 980); cx = gx * .52; droite = Math.min(W - 24, gx + 1000); G = { x0: gx + 56, x1: droite - 34, y1: 196, y0: H - 138 }; Object.assign(D, { left: gx + 'px', right: 'auto', width: Math.min(droite, W - 70) - gx + 'px', top: '14px', height: '122px' }); Object.assign(B, { left: 'auto', right: W - droite + 'px', bottom: '18px', width: 'auto' }); }
   const h = ras ? 26 : 40; Object.assign(papier.style, { left: G.x0 - (ras || portrait ? 34 : 56) + 'px', top: G.y1 - h + 'px', width: Math.min(W, G.x1 + (portrait ? 18 : 30)) - G.x0 + (ras || portrait ? 34 : 56) + 'px', height: G.y0 - G.y1 + h + (ras ? 30 : 46) + 'px' });
-  const k = Math.min(devicePixelRatio || 1, 2); toile.width = W * k; toile.height = H * k; x.setTransform(k, 0, 0, k, 0, 0); S?.cadrer(W, H, cx, G.y0, G.y1, lg, kp); G.cx = cx; if (etat === 'etagere') ranger();
+  const k = Math.min(devicePixelRatio || 1, 2); toile.width = W * k; toile.height = H * k; x.setTransform(k, 0, 0, k, 0, 0); S?.cadrer(W, H, cx, G.y0, G.y1, lg, kp); G.cx = cx; if (etat === 'etagere') ranger(); if (etat === 'menu') S?.menu(true);
 }
 addEventListener('resize', placer);
 
@@ -41,9 +41,10 @@ function nommer(s, P, c, h) {
   const u = X(b[0]) - X(a[0]), v = Y(b[1]) - Y(a[1]), l = Math.hypot(u, v) || 1, g = v > 0 ? 1 : -1; x.font = `700 ${h}px Rubik`; const w = x.measureText(s).width; let px = (X(a[0]) + X(b[0])) / 2 + g * v / l * 13, py = (Y(a[1]) + Y(b[1])) / 2 - g * u / l * 13; px = Math.min(px, X(T) - w); py = Math.max(Y(L) + h * .6, Math.min(Y(0) - h * .7, py)); x.lineWidth = 4; x.strokeStyle = '#fbf6e9'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.strokeText(s, px, py); mot(s, px, py, c, 'left', 700, h);
 }
 const bande = (a, b, c, d, f) => { x.fillStyle = f; x.fillRect(X(a), Y(d), X(b) - X(a), Y(c) - Y(d)); };
+const pouls = () => (Math.sin(performance.now() / 260) + 1) / 2;
 const courbes = () => [...(N.gardes || []).map((g, i) => ({ g, c: g.elle ? ELLE : LUI, s: g.elle ? 'Gardienne' : 'Gardien', cachee: etat === 'releve' && i === 0 })), ...(N.ami ? [{ g: N.ami, c: AMI, s: 'Lina', ami: true }] : [])];
 function dessiner() {
-  x.clearRect(0, 0, W, H); if (etat === 'etagere' || etat === 'attente') return; const pt = G.y0 - G.y1 < 260, f = pt ? 11 : 14, ep = pt ? 4 : 5;
+  x.clearRect(0, 0, W, H); if (etat === 'etagere' || etat === 'menu') return; const pt = G.y0 - G.y1 < 260, f = pt ? 11 : 14, ep = pt ? 4 : 5;
   for (const [a, b] of N.grince || []) bande(0, T, a, b, '#d98a2b33');
   for (let i = 0; i <= T; i++) { x.strokeStyle = i ? '#7d94bf66' : ENCRE; x.lineWidth = i ? 1 : 2; x.beginPath(); x.moveTo(X(i), Y(0)); x.lineTo(X(i), Y(L)); x.stroke(); if (!portrait || i % 2 === 0) mot(i, X(i), Y(0) + (pt ? 10 : 15), ENCRE, 'center', 500, f); }
   for (let i = 0; i <= L; i++) { x.strokeStyle = i ? '#7d94bf66' : ENCRE; x.lineWidth = i ? 1 : 2; x.beginPath(); x.moveTo(X(0), Y(i)); x.lineTo(X(T), Y(i)); x.stroke(); mot(i, X(0) - 8, Y(i), ENCRE, 'right', 500, f); }
@@ -52,10 +53,10 @@ function dessiner() {
   // Une grille : un trait épais tant qu'elle est fermée. Dans le noir, c'est à l'élève de la placer.
   if (!N.noir) for (const p of N.portes || []) { let a = 0; for (const [b, c] of [...p.ouvert, [T, T]]) { if (b > a) ligne([[a, p.d], [b, p.d]], '#566077', pt ? 5 : 7); a = c; } mot('Grille', X(0) + 7, Y(p.d) - f, '#566077', 'left', 700, f); }
   if (N.limite) { bande(N.limite, T, 0, L, '#3a3f5526'); ligne([[N.limite, 0], [N.limite, L]], ENCRE, 2, [7, 6]); mot('Trop tard', X(N.limite) + 7, Y(L) + f, ENCRE, 'left', 700, f); }
-  const montrees = etat !== 'demo' && etat !== 'apres' ? courbes().filter(o => !o.cachee) : [], jg = etat === 'ronde' ? t : T;
+  const montrees = !['demo', 'apres', 'visite'].includes(etat) ? courbes().filter(o => !o.cachee) : [], jg = etat === 'ronde' ? t : T;
   for (const o of montrees) { const d = o.g.C[0][0], e = Math.min(jg, o.g.sort ? o.g.C.at(-1)[0] : T); if (e <= d) continue; const P = o.g.C.filter(p => p[0] < e); P.push([e, ou(o.g.C, e)]); ligne(P, o.c, pt ? 3 : 4); if (jg === T || t - d > 4) nommer(o.s, P, o.c, f); }
   const rel = etat === 'releve', enc = rel ? (N.gardes[0].elle ? ELLE : LUI) : MOI, Q = demo || (trait && trait.length > 1 ? trait : C), vit = etat === 'joue' || etat === 'perdu' || etat === 'gagne';
-  if (etat !== 'ronde') {
+  if (etat !== 'ronde' && etat !== 'visite') {
     if (Q.length > 1) {
       const J = etat === 'demo' ? [...Q.filter(p => p[0] < t), [Math.min(t, Q.at(-1)[0]), ou(Q, t)]] : Q; ligne(J, vit ? '#0b845766' : enc, ep);
       if (vit) { const e = Math.min(t, Q.at(-1)[0]); ligne([...Q.filter(p => p[0] < e), [e, ou(Q, e)]], MOI, ep); if (t > e) ligne([[e, ou(Q, e)], [t, ou(Q, e)]], MOI, 2, [3, 6]); }
@@ -64,6 +65,11 @@ function dessiner() {
       if (!rel) nommer('Toi', J, MOI, f);
     } else if (etat === 'trace' || rel) { const b = (Math.sin(performance.now() / 260) + 1) * 3; rond(X(C[0][0]), Y(C[0][1]), 9 + b, enc + '33'); rond(X(C[0][0]), Y(C[0][1]), 7, enc); }
   }
+  // L'entraînement : ce qui clignote, et le doigt fantôme qui montre le premier geste.
+  if (etat === 'trace' && N.cible) { const [a, b] = N.cible; rond(X(a), Y(b), 12 + pouls() * 4, ALERTE + '22', ALERTE); if (C.length < 2 && !trait) { const k = Math.min(1, performance.now() / 1600 % 1.35); rond(X(a * k), Y(b * k), 11, '#3a3f5555', '#fff'); } }
+  if (etat === 'trace' && N.jusqu) { ligne([[N.jusqu, 0], [N.jusqu, L]], ALERTE, 2, [7, 6]); mot(N.jusqu + ' s', X(N.jusqu) - 7, Y(L) + f, ALERTE, 'right', 700, f); const z = C.at(-1); if (!trait) rond(X(z[0]), Y(z[1]), 11 + pouls() * 5, MOI + '33'); }
+  if (etat === 'trace' && N.point && C[N.point]) rond(X(C[N.point][0]), Y(C[N.point][1]), 13 + pouls() * 5, null, ALERTE);
+  if (etat === 'visite') { const [q, d] = N.visite[vis], [a, b] = S.lieu(q, d), m = pt ? 20 : 30; x.strokeStyle = '#ffd166'; x.lineWidth = 2.5; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(a + m, Y(d)); x.lineTo(X(0), Y(d)); x.stroke(); x.setLineDash([]); x.lineWidth = 4; x.beginPath(); x.arc(a, b, m + pouls() * 5, 0, 7); x.stroke(); rond(X(0), Y(d), 9 + pouls() * 3, '#ffd166', ENCRE); return; }
   // Le fil qui relie chaque personnage à sa courbe.
   const fil = (p, c, d, tt) => { const [a] = S.ecran(p, 0); x.strokeStyle = c; x.lineWidth = 2; x.setLineDash([5, 6]); x.beginPath(); x.moveTo(a + 14, Y(d)); x.lineTo(X(tt), Y(d)); x.stroke(); x.setLineDash([]); rond(X(tt), Y(d), 8, c, '#fff'); };
   const A = etat === 'trace' ? (trait || prise >= 0 ? montre : -1) : t;
@@ -73,45 +79,67 @@ function dessiner() {
 
 /* ---------- Ce que dit le jeu ---------- */
 const dire = (a, b, c = '') => { const ins = s => s.replace(/(\d) (m|s)\b/g, '$1\u00a0$2').replace(/ ([:?!])/g, '\u00a0$1'); $('dt').textContent = ins(a); $('dp').textContent = ins(b || ''); $('dit').className = c; };
-const consigne = () => etat === 'releve' ? dire('D’abord, relève sa ronde.', `Le gardien marche en boucle. Trace sa courbe : à chaque seconde, à combien de mètres est-il ?`) : dire(N.t, N.p);
+const consigne = () => etat === 'releve' ? dire('D’abord, relève sa ronde.', `Le gardien marche en boucle, et la barre avance avec le temps. Trace sa courbe : à chaque seconde, à combien de mètres est-il ?`) : dire(N.t, N.p);
 function boutons() {
-  const E = etat, tr = E === 'trace' || E === 'perdu', rel = E === 'releve', H0 = E === 'etagere'; document.body.classList.toggle('hub', H0); for (const i of ['papier', 'dit', 'etag']) $(i).hidden = H0; $('ou').hidden = H0; $('hub').hidden = !H0; toile.hidden = H0;
-  $('annuler').hidden = $('effacer').hidden = !(tr || rel); $('annuler').disabled = !pile.length; $('effacer').disabled = C.length < 2; $('pause').hidden = !rel; $('pause').setAttribute('aria-label', pause ? 'Reprendre' : 'Pause'); $('pause').firstElementChild.innerHTML = pause ? '<path d="M8 5v14l11-7z"/>' : '<path d="M8 5v14M16 5v14"/>'; $('pause').lastElementChild.textContent = pause ? 'Reprendre' : 'Pause';
-  $('aide').hidden = !(tr && rates >= 2); $('aide').lastElementChild.textContent = aide && rates >= 4 ? 'Montrer le début' : 'Indice'; $('go').hidden = E === 'demo' || E === 'ronde' || (H0 && !fini()); $('go').disabled = (tr || rel) && C.length < 2;
-  $('go').textContent = H0 ? 'Une nuit au hasard' : rel ? 'Vérifier' : E === 'joue' ? (rapide > 1 ? 'Vitesse normale' : 'Aller plus vite') : E === 'gagne' ? (libre ? 'Une autre nuit' : n === 2 ? 'Rapporter l’objet' : 'Continuer') : E === 'apres' ? 'À moi' : E === 'perdu' ? 'Relancer' : 'Lancer';
-  $('ou').textContent = H0 ? '' : libre ? 'Nuit au hasard' : `${NUITS[nuit].nom} · ${n + 1} sur 3`;
+  const E = etat, tr = E === 'trace' || E === 'perdu', rel = E === 'releve', H0 = E === 'etagere', M0 = E === 'menu', HM = H0 || M0; document.body.classList.toggle('hub', H0); for (const i of ['papier', 'dit', 'etag']) $(i).hidden = HM; $('ou').hidden = HM; $('menu').hidden = !M0; $('bas').hidden = M0; $('retour').hidden = $('breg').hidden = M0; $('vmenu').hidden = !H0; $('hub').hidden = !H0; toile.hidden = HM;
+  $('annuler').hidden = $('effacer').hidden = !(tr || rel) || !!N.fixe; $('annuler').disabled = !pile.length; $('effacer').disabled = C.length < 2; $('pause').hidden = !rel; $('pause').setAttribute('aria-label', pause ? 'Reprendre' : 'Pause'); $('pause').firstElementChild.innerHTML = pause ? '<path d="M8 5v14l11-7z"/>' : '<path d="M8 5v14M16 5v14"/>'; $('pause').lastElementChild.textContent = pause ? 'Reprendre' : 'Pause';
+  $('passer').hidden = tuto < 0; $('aide').hidden = !(tr && rates >= 2 && tuto < 0); $('aide').lastElementChild.textContent = aide && rates >= 4 ? 'Montrer le début' : 'Indice'; $('go').hidden = E === 'demo' || E === 'ronde' || (H0 && !fini()); $('go').disabled = (tr || rel) && C.length < 2;
+  $('go').textContent = E === 'visite' ? (vis < N.visite.length - 1 ? 'Suivant' : 'Compris') : tuto >= 0 && E === 'gagne' ? 'Continuer' : H0 ? 'Une nuit au hasard' : rel ? 'Vérifier' : E === 'joue' ? (rapide > 1 ? 'Vitesse normale' : 'Aller plus vite') : E === 'gagne' ? (libre ? 'Une autre nuit' : n === 2 ? 'Rapporter l’objet' : 'Continuer') : E === 'apres' ? 'Continuer' : E === 'perdu' ? 'Relancer' : 'Lancer';
+  $('ou').textContent = H0 ? '' : tuto >= 0 ? `Entraînement · ${tuto + 1} sur ${TUTO.length}` : libre ? 'Nuit au hasard' : `${NUITS[nuit].nom} · ${n + 1} sur 3`;
 }
 const revenir = () => { tombe = -1; S.chute(0); S.alerte(-1); S.grilles(0, 0); R = null; t = 0; $('bulle').hidden = true; cleFaite = amiVu = false; };
 function tracer() { revenir(); etat = 'trace'; boutons(); }
 const passage = () => { S.passage(N, libre ? libre.lieu : NUITS[nuit].lieu, libre ? 0 : n); S.eleve(N.depart, 0, N.depart ? -1 : 1, false, false, 0); };
 function commencer() {   // on montre les rondes, on les fait relever, ou on trace tout de suite
-  C = [[0, N.depart]]; pile = []; if (N.ronde) { etat = 'ronde'; t = 0; dire(...N.ronde); boutons(); } else if (N.releve && ferme !== N) { etat = 'releve'; pause = false; t = 0; C = [[0, N.gardes[0].C[0][1]]]; consigne(); boutons(); } else { tracer(); consigne(); } }
+  const cle = nuit + '.' + n; C = [[0, N.depart]]; pile = []; save.vus ||= {};
+  if (N.visite && !save.vus[cle]) { etat = 'visite'; vis = 0; t = 0; dire(...N.visite[0].slice(2)); boutons(); return; }
+  if (N.ronde) { etat = 'ronde'; t = 0; dire(...N.ronde); boutons(); } else if (N.releve && ferme !== N) { etat = 'releve'; pause = false; t = 0; C = [[0, N.gardes[0].C[0][1]]]; consigne(); boutons(); } else { tracer(); consigne(); } }
 function entrer(k, p = 0) {
-  libre = null; nuit = k; n = p; N = NUITS[k].P[p]; demo = trait = null; prise = -1; rates = aide = 0; ferme = ''; S.etagere(false); revenir(); passage();
-  if (k === 0 && p === 0 && !save.faits.length && !save.p[0]) { demo = [[0, 0], [4, 6]]; etat = 'demo'; C = [[0, 0]]; dire('Regarde.', 'Le trait dit où tu es à chaque seconde. Il monte : tu t’éloignes de l’entrée.'); boutons(); } else commencer();
+  libre = null; tuto = -1; nuit = k; n = p; N = NUITS[k].P[p]; demo = trait = null; prise = -1; rates = aide = 0; ferme = ''; S.etagere(false); revenir(); passage();
+  commencer();
 }
+// L'entraînement, étape par étape.
+function apprendre(k) {
+  if (k >= TUTO.length) { save.tuto = true; garder(); tuto = -1; return etagere(); } libre = null; tuto = k; N = { depart: 0, but: 0, ...TUTO[k] }; trait = null; prise = -1; pile = []; rates = aide = 0; S.etagere(false); revenir(); S.passage(N, 'couloir', 0); S.eleve(0, 0, 1, false, false, 0); demo = N.demo || null; C = (N.base || [[0, 0]]).map(p => [...p]); dire(N.t, N.p); if (demo) etat = 'demo'; else { tracer(); } boutons(); }
+$('passer').onclick = () => { jouer('clic'); apprendre(TUTO.length); };
 function hasard() { const q = auHasard(resoudre); if (!q) return; libre = { lieu: ['couloir', 'cdi', 'cantine', 'labo', 'bureau'][Math.floor(Math.random() * 5)] }; N = q; demo = trait = null; prise = -1; rates = aide = 0; S.etagere(false); revenir(); passage(); commencer(); }
 
 /* ---------- L'étagère ---------- */
 NUITS.forEach((q, i) => { const b = document.createElement('button'); b.innerHTML = '<span><b></b><i></i></span>'; b.onclick = () => { if (!permis(i)) { jouer('inter', .6); $('hp').textContent = `Il faut d’abord rapporter l’objet de la nuit ${i}.`; return; } jouer('page'); entrer(i, save.faits.includes(i) ? 0 : save.p[i] || 0); }; $('rayons').append(b); });
 function ranger() { [...$('rayons').children].forEach((b, i) => { const [a, y, w, h] = S.rayon(i); Object.assign(b.style, { left: a - w / 2 + 'px', top: y - h + 'px', width: w + 'px', height: h + 'px' }); }); }
 function etagere(neuf = -1) {
-  etat = 'etagere'; revenir(); demo = trait = null; prise = -1; S.etagere(true, save.faits, neuf); const q = NUITS.findIndex((_, i) => !save.faits.includes(i));
+  tuto = -1;   etat = 'etagere'; revenir(); demo = trait = null; prise = -1; S.etagere(true, save.faits, neuf); const q = NUITS.findIndex((_, i) => !save.faits.includes(i));
   $('hp').textContent = neuf >= 0 ? (q < 0 ? 'Tout est revenu sur l’étagère. Il te reste des nuits au hasard, toujours différentes.' : `${NUITS[neuf].objet} est de retour. Prochaine nuit : ${NUITS[q].nom.replace(/^L/, 'l')}.`) : q < 0 ? 'Tout est là. Rejoue une nuit, ou essaie une nuit au hasard.' : 'Six objets sont restés au collège. Va les chercher la nuit, sans te faire voir.';
   [...$('rayons').children].forEach((b, i) => { const ok = save.faits.includes(i), pe = permis(i); b.className = (ok ? 'fait' : pe ? 'suit' : 'non') + (i === q ? ' la' : ''); b.querySelector('b').textContent = NUITS[i].nom; b.querySelector('i').textContent = ok ? NUITS[i].objet : pe ? (save.p[i] ? `${save.p[i] + 1} sur 3` : 'À jouer') : 'Fermé'; b.setAttribute('aria-label', NUITS[i].nom + ', ' + b.querySelector('i').textContent); });
   if (neuf >= 0) jouer('succes'); ranger(); boutons();
 }
 $('etag').onclick = () => { jouer('page'); etagere(); };
-$('debut').onclick = () => { $('charge').hidden = true; jouer('clic'); if (!save.faits.length && !save.p[0]) entrer(0); else etagere(); };
+
+/* ---------- Le menu ---------- */
+const enCours = () => { const i = NUITS.findIndex((_, k) => !save.faits.includes(k)); return i < 0 || (!save.faits.length && !save.p[0]) ? null : [i, save.p[i] || 0]; };
+function menu() {
+  etat = 'menu'; tuto = -1; demo = trait = null; prise = -1; C = [[0, 0]]; N = NUITS[0].P[1]; S.etagere(false); revenir(); S.passage(N, 'couloir', 1); placer(); t = 2;
+  const c = enCours(); $('debut').disabled = $('mobjets').disabled = false; $('debut').textContent = c ? 'Continuer' : 'Jouer'; if (c) { const s = document.createElement('small'); s.textContent = `${NUITS[c[0]].nom}, ${c[1] + 1} sur 3`; $('debut').append(s); } boutons();
+}
+const quitter = () => { etat = ''; S.menu(false); placer(); };
+// Derrière le menu : le gardien va et vient, l'élève attend dans sa cachette.
+function vivre(dt) { t += dt; const q = t % 15, va = q < 6.5, arret = (q > 6.5 && q < 7.5) || q > 14, d = q < 6.5 ? 9 - q * 1.15 : q < 7.5 ? 1.525 : Math.min(9, 1.525 + (q - 7.5) * 1.15); S.montrer(true); S.eleve(3, 0, 1, true, false, dt); S.garde(0, true, d, arret ? 0 : 1.15, va || (q > 14) ? -1 : 1, dt); S.garde(1, false); S.ami(false); }
+$('debut').onclick = () => { jouer('clic'); const c = enCours(); quitter(); if (c) entrer(...c); else if (save.tuto) etagere(); else apprendre(0); };
+$('mobjets').onclick = () => { jouer('page'); quitter(); etagere(); };
+$('vmenu').onclick = () => { jouer('clic'); menu(); };
+$('mcomment').onclick = () => { jouer('page'); quitter(); apprendre(0); };
+$('mson').onclick = () => { jouer('clic'); $('reg').hidden = !$('reg').hidden; };
 $('go').onclick = () => {
   jouer('clic'); if (etat === 'etagere') return hasard();
   if (etat === 'joue') { rapide = rapide > 1 ? 1 : 3; return boutons(); }
-  if (etat === 'apres') { demo = null; return commencer(); }
+  if (etat === 'apres') { demo = null; return apprendre(tuto + 1); }
+  if (etat === 'visite') { if (++vis < N.visite.length) { dire(...N.visite[vis].slice(2)); return boutons(); } save.vus[nuit + '.' + n] = 1; garder(); return commencer(); }
+  if (tuto >= 0 && etat === 'gagne') return apprendre(tuto + 1);
   if (etat === 'gagne') { if (libre) return hasard(); if (n < 2) return entrer(nuit, n + 1); return etagere(nuit); }
   if (etat === 'releve') { R = relever(N.gardes[0].C, C); if (R.ok) { ferme = N; jouer('succes', .8); commencer(); dire('C’est exactement sa ronde. ' + N.t, N.p, 'oui'); } else { jouer('inter'); dire(...R.dit, 'non'); } return; }
-  R = juger(N, C); cleFaite = amiVu = false; S.ouvrir(0); S.alerte(-1); tombe = -1; S.chute(0); $('bulle').hidden = true; rapide = 1; t = 0; etat = 'joue'; consigne(); passage(); boutons();
+  R = tuto < 0 ? juger(N, C) : tomber(C) || (e => ({ ok: !e, t: N.fixe ? T : C.at(-1)[0], dit: e }))(N.juge(C, C.at(-1), ou)); if (N.fixe) R.ok = true; cleFaite = amiVu = false; S.ouvrir(0); S.alerte(-1); tombe = -1; S.chute(0); $('bulle').hidden = true; rapide = 1; t = 0; etat = 'joue'; consigne(); if (tuto < 0) passage(); else S.eleve(0, 0, 1, false, false, 0); boutons();
 };
-$('effacer').onclick = () => { pile.push(C); C = [C[0]]; jouer('gomme-1'); reprendre(); };
+$('effacer').onclick = () => { pile.push(C); C = N.base ? N.base.map(p => [...p]) : [C[0]]; jouer('gomme-1'); reprendre(); };
 $('annuler').onclick = () => { C = pile.pop(); jouer('gomme-1', .6); reprendre(); };
 $('pause').onclick = () => { pause = !pause; jouer('clic'); boutons(); };
 $('aide').onclick = () => {
@@ -124,7 +152,7 @@ const caler = (v, m) => Math.max(0, Math.min(m, v)), pos = e => [caler((e.client
 let recul = 0, max = 0, rail = null;
 function rouler(p) { if (rail.bord) { const u = Math.min(dem(p[0]), rail.fin - .5); C = chariot(N, Math.max(0, u), rail.fin, N.but); montre = C.length > 2 ? C[1][0] : 0; } else { C = chariot(N, rail.a, Math.max(p[0], rail.a + .1), p[1]); montre = caler(p[0], T); } }
 papier.addEventListener('pointerdown', e => {
-  $('reg').hidden = true; if (!['trace', 'perdu', 'releve'].includes(etat)) return; if (etat === 'perdu' || R) reprendre();
+  $('reg').hidden = true; if (!['trace', 'perdu', 'releve'].includes(etat) || N.fixe) return; if (etat === 'perdu' || R) reprendre();
   papier.setPointerCapture(e.pointerId); const p = pos(e), r = e.pointerType === 'mouse' ? 13 : 24, d0 = C[0][1]; pile.push(C.map(q => [...q])); recul = 0; max = p[0]; jouer('crayon-1', .5);
   // Le chariot : près de la ligne de départ on règle l'heure du départ, ailleurs on règle la pente.
   if (N.droite) { const pres = Math.abs(p[1] - N.depart) < .9, tient = C.length > 1; rail = { bord: pres && tient, a: pres && !tient ? dem(p[0]) : C.length > 2 ? C[1][0] : 0, fin: tient ? (C.at(-1)[1] === N.but ? C.at(-1)[0] : T) : T }; prise = 0; rouler(p); boutons(); return; }
@@ -148,12 +176,12 @@ papier.addEventListener('pointerup', lacher); papier.addEventListener('pointerca
 
 /* ---------- Le temps qui passe ---------- */
 function gagne() {
-  etat = 'gagne'; suite = 0; jouer(N.but ? 'porte' : 'serrure'); jouer('succes', .8); dire(...N.b, 'oui'); if (!libre) { if (n === 1) S.prendre(); if (n === 2) { if (!save.faits.includes(nuit)) save.faits.push(nuit); delete save.p[nuit]; } else if (!save.faits.includes(nuit)) save.p[nuit] = n + 1; garder(); } boutons();
+  etat = 'gagne'; suite = 0; if (tuto < 0) jouer(N.but ? 'porte' : 'serrure'); jouer('succes', .8); dire(...N.b, N.fixe ? 'non' : 'oui'); if (!libre && tuto < 0) { if (n === 1) S.prendre(); if (n === 2) { if (!save.faits.includes(nuit)) save.faits.push(nuit); delete save.p[nuit]; } else if (!save.faits.includes(nuit)) save.p[nuit] = n + 1; garder(); } boutons();
 }
 function perdu() { etat = 'perdu'; rates++; dire(...R.dit, 'non'); if (R.garde !== undefined) { jouer('choc', .5); S.alerte(N.gardes[R.garde].elle ? 1 : 0); $('bulle').hidden = false; } else if (R.bruit) { jouer('grince'); $('bulle').hidden = false; } else if (!R.chute) jouer('inter'); boutons(); }
 function avancer(dt) {
-  if (etat === 'etagere' || etat === 'attente') return; const Q = demo || (trait && trait.length > 1 ? trait : C), rel = etat === 'releve'; let A = 0;
-  if (etat === 'demo') { t = Math.min(t + dt, 4); A = t; if (t >= 4) { etat = 'apres'; dire('À 4 s, tu es à 6 m.', 'Le point vert et ton personnage sont toujours à la même hauteur. À toi de tracer.'); boutons(); } }
+  if (etat === 'menu') return vivre(dt); if (etat === 'etagere') return; const Q = demo || (trait && trait.length > 1 ? trait : C), rel = etat === 'releve'; let A = 0;
+  if (etat === 'demo') { t = Math.min(t + dt, 4); A = t; if (t >= 4) { etat = 'apres'; dire(...N.b); boutons(); } }
   else if (etat === 'apres') A = t;
   else if (etat === 'ronde') { t += dt * 2; A = t; if (t >= T) { tracer(); consigne(); A = 0; } }
   else if (rel) { if (!pause) t = (t + dt) % (T + .8); A = Math.min(t, T); }
@@ -175,4 +203,4 @@ function avancer(dt) {
 }
 let av = 0, lent = 0; function image(h) { const dt = Math.min(.1, (h - av) / 1000 || 0); av = h; avancer(dt); S.dessiner(dt); dessiner(); if (dt > .045) { if (++lent > 60) { lent = 0; if (S.leger()) placer(); } } else lent = Math.max(0, lent - 1); requestAnimationFrame(image); }
 placer(); document.fonts.load('500 14px Rubik'); document.fonts.load('700 14px Rubik');
-creer($('toile'), k => $('debut').textContent = `Chargement… ${Math.round(k * 100)} %`).then(s => { S = s; placer(); C = [[0, 0]]; S.etagere(true, save.faits); $('debut').disabled = false; $('debut').textContent = save.faits.length || save.p[0] ? 'Continuer' : 'Commencer'; requestAnimationFrame(image); window.ronde = { sauter: s => { for (let k = 0; k < s * 20; k++) avancer(.05); }, voir: () => ({ etat, nuit, n, C, t, R }), entrer, etagere, hasard, XY: (a, b) => [X(a), Y(b)], poser: q => { C = q; boutons(); }, N: () => N, save: () => save, rates: k => { rates = k; boutons(); } }; }).catch(e => { $('debut').textContent = 'Le jeu n’a pas pu se charger. Recharge la page.'; console.error(e); });
+creer($('toile'), k => $('debut').textContent = `Chargement… ${Math.round(k * 100)} %`).then(s => { S = s; menu(); document.body.classList.add('pret'); requestAnimationFrame(image); window.ronde = { sauter: s => { for (let k = 0; k < s * 20; k++) avancer(.05); }, voir: () => ({ etat, nuit, n, C, t, R }), entrer: (a, b) => { quitter(); entrer(a, b); }, etagere: () => { quitter(); etagere(); }, hasard, menu, apprendre: k => { quitter(); apprendre(k); }, XY: (a, b) => [X(a), Y(b)], poser: q => { C = q; boutons(); }, N: () => N, save: () => save, rates: k => { rates = k; boutons(); } }; }).catch(e => { $('debut').textContent = 'Le jeu n’a pas pu se charger. Recharge la page.'; console.error(e); });

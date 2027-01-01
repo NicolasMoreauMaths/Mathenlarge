@@ -76,7 +76,8 @@ export async function creer(toile, avance) {
   [['sac', 1.15, .5], ['carnet', .9, .4], ['balle', .95, 0], ['radio', .85, PI + .3], ['bear', 1.1, PI + .2], ['coffre', .9, .5]].forEach(([nom, h, cap], i) => { const g = meuble(se, nom, 0, .1, cap, h); if (nom === 'carnet') { boite.setFromObject(g); boite.getSize(taille); if (taille.x > 1.3) g.scale.multiplyScalar(1.2 / taille.x); g.rotation.x = .5; } const m = []; g.traverse(o => { if (o.isMesh) m.push([o, o.material]); }); boite.setFromObject(g); boite.getSize(taille); const k = Math.min(1, 1.35 / taille.x, 1.35 / taille.y); g.scale.multiplyScalar(k); rayons.push({ g, m, e: g.scale.x, pop: 1 }); });
 
   monter(3);
-  let N = null, sur = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, vueEtagere = false, qualite = Math.min(devicePixelRatio || 1, 2), sac = null; const grilles = [], v3 = new T.Vector3();
+  let N = null, sur = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, vueEtagere = false, vueMenu = false, qualite = Math.min(devicePixelRatio || 1, 2), sac = null; const grilles = [], v3 = new T.Vector3();
+  const cm = new T.PerspectiveCamera(46, 1, .1, 60);   // la vue du menu, à hauteur d'élève
   const OBJ = { couloir: ['sac', .62], cdi: ['carnet', .16], gymnase: ['balle', .5], cantine: ['radio', .42], labo: ['bear', .6], bureau: ['coffre', .5] };
   const etroit = () => { for (const q of Object.values(faits)) for (const o of q.G.children) if (o.position.x > 2.5) o.visible = ex === 1; };
   return {
@@ -88,6 +89,7 @@ export async function creer(toile, avance) {
       // L'étagère tient entre le titre et le bouton du bas.
       monter(w < 700 && h > w ? 2 : 3); const ras = h < 480, ht = ras ? 48 : 112, bs = ras ? 62 : 96, e = Math.min((h - ht - bs) / (6 / nc * 1.75 + .15), (w - 20) / (nc * 1.73 + .15)); ce.aspect = w / h; ce.position.set(0, 0, h / (.5359 * e) + .65); ce.lookAt(0, 0, 0); ce.setViewOffset(w, h, 0, (bs - ht) / 2, w, h); ce.updateProjectionMatrix();
     },
+    menu(oui) { vueMenu = oui; if (!oui) return; vueEtagere = false; const haut = H > W; cm.aspect = W / H; cm.fov = haut ? 58 : 46; cm.position.set(-.5, 2.1, 2.6); cm.lookAt(.15, .55, -4); cm.setViewOffset(W, H, haut ? 0 : -W * .17, haut ? H * .13 : 0, W, H); cm.updateProjectionMatrix(); for (const p of [E, ...G]) p.g.scale.setScalar(1); decor.scale.x = 1; ex = 1; for (const g of G) g.f.scale.z = 1; },
     // Tout ce qui dépend du passage : cachettes, casier, plancher, grilles, table.
     passage(n, nom, porteObjet) {
       N = n; aller(nom); etroit(); pivot.rotation.y = 0; for (const o of sur) o.removeFromParent(); sur = []; grilles.length = 0; const mettre = o => { sur.push(o); return o; }, L = lieu.L;
@@ -116,9 +118,11 @@ export async function creer(toile, avance) {
     },
     montrer(oui) { E.g.visible = oui; roule.visible = oui && !!N?.droite; },
     ecran(p, h = 1.5) { const g = p === 'e' ? E.g : p === 'a' ? A.g : G[p].g; v3.set(g.position.x, h * kp, g.position.z).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
+    // Où est, à l'écran, ce que l'on montre pendant la visite.
+    lieu(q, d) { const g = { garde0: G[0].g, ami: A.g, chariot: roule }[q]; v3.set(...(g ? [g.position.x, .7 * kp, g.position.z] : [{ casier: 1.85, cache: 1.55, table: -1.6, objet: E.g.position.x / ex }[q] * ex || 0, { sol: 0, porte: .7 }[q] ?? .5, -d])).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     etagere(oui, eus = [], neuf = -1) { vueEtagere = oui; if (!oui) return; rayons.forEach((o, i) => { for (const [x, m] of o.m) x.material = eus.includes(i) ? m : noir; o.pop = i === neuf ? 0 : 1; }); },
     rayon(i) { const [a, b] = place(i); v3.set(a, b, .65).project(ce); const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H; v3.set(a + .8, b + 1.6, .65).project(ce); return [x, y, ((v3.x + 1) / 2 * W - x) * 2, y - (1 - v3.y) / 2 * H]; },
     leger() { if (qualite > 1) { qualite = 1; return true; } return false; },
-    dessiner(dt) { if (vueEtagere) { for (const o of rayons) { o.pop = Math.min(1, o.pop + dt * 1.4); const k = o.pop, b = k < 1 ? Math.sin(k * PI * .5) * (1 + .35 * Math.sin(k * PI)) : 1; o.g.scale.setScalar(Math.max(.001, o.e * b)); } r.render(se, ce); } else r.render(s, cam); },
+    dessiner(dt) { if (vueEtagere) { for (const o of rayons) { o.pop = Math.min(1, o.pop + dt * 1.4); const k = o.pop, b = k < 1 ? Math.sin(k * PI * .5) * (1 + .35 * Math.sin(k * PI)) : 1; o.g.scale.setScalar(Math.max(.001, o.e * b)); } r.render(se, ce); } else r.render(s, vueMenu ? cm : cam); },
   };
 }

@@ -49,12 +49,17 @@ export function relever(vraie, C) {
   return { ok: true, t: T };
 }
 
+// Trop raide : il s'emballe et tombe au début de ce morceau.
+export function tomber(C) {
+  const i = tropVite(C); if (!i) return null; const [a, b] = C[i - 1], [c, d] = C[i], dt = c - a, m = Math.abs(d - b), t = Math.round((a + Math.min(.35, dt / 2)) * 20) / 20;
+  return { ok: false, t, d: ou(C, t), seg: i, chute: 1, dit: ['Tu tombes !', `Entre ${nb(a)} s et ${nb(c)} s, ton trait demande ${nb(m)} m en ${nb(dt)} s. Tu cours au plus 4 m en 1 s${dt === 1 ? '' : `, donc ${nb(4 * dt)} m en ${nb(dt)} s`} : tes jambes n’ont pas suivi.`] };
+}
+
 // Ce qui arrive si on suit la courbe : { ok, t, d, dit: [titre, explication] }
 export function juger(N, C) {
-  const i = tropVite(C), fin = C.at(-1), lim = N.limite || T, n1 = x => nb(Math.round(x * 10) / 10), caches = N.caches || [];
+  const fin = C.at(-1), lim = N.limite || T, n1 = x => nb(Math.round(x * 10) / 10), caches = N.caches || [];
   if (C.length < 2) return { ok: false, t: 0, vide: true, dit: ['Trace d’abord ta courbe.', 'Pars du point vert et va vers la droite.'] };
-  let chute = null; if (i) { const [a, b] = C[i - 1], [c, d] = C[i], dt = c - a, m = Math.abs(d - b), t = Math.round((a + Math.min(.35, dt / 2)) * 20) / 20;
-    chute = { ok: false, t, d: ou(C, t), seg: i, chute: 1, dit: ['Tu tombes !', `Entre ${nb(a)} s et ${nb(c)} s, ton trait demande ${nb(m)} m en ${nb(dt)} s. Tu cours au plus 4 m en 1 s${dt === 1 ? '' : `, donc ${nb(4 * dt)} m en ${nb(dt)} s`} : tes jambes n’ont pas suivi.`] }; }
+  const chute = tomber(C);
   let cle = !N.cle, plat = 0, vu = !N.ami, av = C[0][1]; const perdu = (t, dit, plus) => ({ ok: false, t, d: ou(C, t), dit, ...plus }), tr = N.ami && N.ami.d !== undefined ? finRdv(N.ami) : -1;
   for (let k = 0; k <= lim * 20; k++) {
     const t = k / 20, d = ou(C, t), v = pente(C, t); if (chute && t >= chute.t) return chute;
