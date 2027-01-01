@@ -66,7 +66,7 @@
   class Toile {
     constructor(cadre) {
       this.c = document.createElement("canvas");
-      Object.assign(this.c.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", mixBlendMode: "multiply" });
+      Object.assign(this.c.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", mixBlendMode: "multiply", display: "none" });
       cadre.append(this.c);
       this.x = this.c.getContext("2d");
       this.vives = [];
@@ -85,14 +85,19 @@
       }
       this.vives = this.vives.filter((g) => g.age < 1);
     }
+    /** rien à montrer : la toile disparaît, le navigateur n'a plus rien à composer */
+    cacher() { if (this.c.style.display !== "none") { this.x.clearRect(0, 0, this.c.width, this.c.height); this.c.style.display = "none"; } }
     dessiner() {
+      if (!this.vives.length) return this.cacher();
+      this.c.style.display = "";
       const { x, p } = this;
       x.setTransform(p, 0, 0, p, 0, 0);
       x.clearRect(0, 0, this.w, this.h);
       for (const g of this.vives) if (g.attente <= 0) DESSINS[g.type](x, g);
       x.globalAlpha = 1;
     }
-    vider() { this.vives = []; this.taille(); this.x.clearRect(0, 0, this.c.width, this.c.height); }
+    vider() { this.vives = []; this.cacher(); }
+    detruire() { this.vives = []; this.c.remove(); }
   }
 
   const fondu = (g, debut = 0.55) => g.alpha * (g.age < debut ? 1 : 1 - (g.age - debut) / (1 - debut));
@@ -161,7 +166,7 @@
   class Effets {
     constructor({ derriere, devant }) {
       this.f = new Toile(derriere); this.d = new Toile(devant);
-      Object.assign(this, { niv: 0, cartes: [], feux: [], suite: [], du: 0, halo: 0, prochaine: 1, dernier: 0, fini: false });
+      Object.assign(this, { niv: 0, cartes: [], feux: [], suite: [], du: 0, halo: 0, prochaine: 1, dernier: 0, fini: false, lentes: 0 });
     }
     get style() { return NIV[this.niv]; }
     plusTard(attente, f) { this.suite.push([attente, f]); }
@@ -267,7 +272,7 @@
     // ── à chaque image ──
     image(t) {
       if (this.fini) return false;
-      const dt = borne((t - this.dernier) / 1000, 0, 0.05), { f, d, niv } = this;
+      const ms = t - this.dernier, dt = borne(ms / 1000, 0, 0.05), { f, d, niv } = this;
       this.dernier = t;
       f.taille(); d.taille();
       const pretes = [];
@@ -281,10 +286,26 @@
       this.feux = this.feux.filter((x) => { x.du += dt * 16; while (x.du >= 1) { x.du--; this.flamme(0.8, 0, x.el, x.st); } return (x.reste -= dt) > 0; });
       f.avancer(dt); d.avancer(dt);
       f.dessiner(); d.dessiner();
-      return niv > 0 || this.suite.length > 0 || this.feux.length > 0 || f.vives.length + d.vives.length > 0;
+      const actif = niv > 0 || this.suite.length > 0 || this.feux.length > 0 || f.vives.length + d.vives.length > 0;
+      // un appareil qui n'arrive plus à suivre (une trentaine d'images de suite à moins de 20 par seconde) : le jeu reprend ses effets simples
+      if (actif && ms > 0 && ms < 1000) { this.lentes = ms > 50 ? this.lentes + 1 : Math.max(0, this.lentes - 2); if (this.lentes > 30) { this.arreter(); return false; } }
+      return actif;
     }
     vider() { this.niv = 0; this.cartes = []; this.feux = []; this.suite = []; this.f.vider(); this.d.vider(); }
+    arreter() { if (this.fini) return; this.fini = true; this.vider(); this.f.detruire(); this.d.detruire(); }
   }
 
-  window.EffetsCombos = { cordee: async (o) => { try { return new Effets(o); } catch (e) { console.warn("Effets du carnet indisponibles :", e); return null; } } };
+  /** null : appareil sans carte graphique digne de ce nom (le même critère que les effets du Cube) ; le jeu garde ses effets simples */
+  window.EffetsCombos = {
+    cordee: async (o) => {
+      try {
+        if (!o.force) {
+          const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+          if (!gl) return null;
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+        }
+        return new Effets(o);
+      } catch (e) { console.warn("Effets du carnet indisponibles :", e); return null; }
+    },
+  };
 })();

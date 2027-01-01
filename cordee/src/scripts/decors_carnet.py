@@ -1,6 +1,7 @@
-"""Produit les décors retraités pour les deux D.A.
-usage : python3 decors.py SOURCE(cordee/images) DEST STYLE(carnet|affiche)
-Ne touche que decors/ et table/ ; le reste est copié tel quel."""
+"""Passe les paysages de la Cordée à l'aquarelle, pour la D.A. « carnet d'alpiniste » (voir cordee/LISEZMOI.md).
+usage : python3 src/scripts/decors_carnet.py SOURCE DEST carnet
+SOURCE : un dossier images/ qui contient les dessins d'origine (historique git) ; DEST est recréé.
+Ne retraite que decors/ ; le reste est copié tel quel. (« affiche » : la D.A. proposée et non retenue.)"""
 import sys, os, shutil
 from PIL import Image, ImageFilter, ImageOps, ImageChops, ImageEnhance
 import random

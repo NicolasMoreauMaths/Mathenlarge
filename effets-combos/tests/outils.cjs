@@ -19,13 +19,13 @@ exports.lancer = async (page, preparer) => {
   console.log(rates ? `${rates} essai(s) raté(s)` : "Tout est bon."); process.exit(rates ? 1 : 0);
 };
 exports.verifie = verifie;
-/** Ouvre une page neuve ; o : contexte, avant (script), force, route (le fichier d'effets n'arrive pas) */
+/** Ouvre une page neuve ; o : contexte, avant (script), force, route (le fichier d'effets n'arrive pas ; true, ou l'adresse de ce fichier) */
 exports.ouvrir = async (b, url, o = {}) => {
   const c = await b.newContext({ viewport: { width: 900, height: 600 }, serviceWorkers: o.route ? "block" : "allow", ...o.contexte }), p = await c.newPage(), erreurs = [];
   p.on("pageerror", (e) => erreurs.push(e.message));
   if (o.force !== false) await p.addInitScript(() => { window.__effetsForces = true; });
   if (o.avant) await p.addInitScript(o.avant);
-  if (o.route) await p.route("**/effets-combos/effets.js*", (r) => r.abort());
+  if (o.route) await p.route(typeof o.route === "string" ? o.route : "**/effets-combos/effets.js*", (r) => r.abort());
   await p.goto(url, { waitUntil: "load" });
   return Object.assign(p, { erreurs, fin: () => c.close() });
 };

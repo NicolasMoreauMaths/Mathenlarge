@@ -2,7 +2,9 @@
 import { M } from "./contexte.ts";
 
 const { decors: H, effets } = M.contenu;
-export function adresse(chemin: string): string { return `${H.dossier}/${chemin}.webp`; }
+/** Les paysages ont été repeints pour la D.A. « carnet » (janvier 2027) : ce numéro oblige les téléphones à les retélécharger */
+const VERSION_DECORS = "?v=carnet";
+export function adresse(chemin: string): string { return `${H.dossier}/${chemin}.webp${chemin.startsWith("decors/") ? VERSION_DECORS : ""}`; }
 export function imageEffet(id: string): string { return adresse("effets/" + id); }
 /** L'ornement d'une carte dépend de son nombre */
 export function famille(n: number): string { return H.cartes.familles.find((f) => f.jusqua == null || n <= f.jusqua)!.id; }

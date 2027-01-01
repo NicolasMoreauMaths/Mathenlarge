@@ -84,7 +84,7 @@ Jusqu'au 27 décembre 2026, une étape suffisait : un résultat enregistré sans
 
 - **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
 - **Changer un bruitage** : pareil dans `bruitages`. Avec plusieurs `fichiers`, le jeu en tire un au hasard ; `hauteur` le rend un peu plus grave ou aigu.
-- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé de l'`approche` et du `chemin` dans `decors.json`. Pour un massif, une sixième image, `vignette`, montre sur la carte du parcours la partie du paysage décrite par `vignettes`.
+- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), passées au style du carnet (voir « La direction artistique »), puis le tracé de l'`approche` et du `chemin` dans `decors.json`. Pour un massif, une sixième image, `vignette`, montre sur la carte du parcours la partie du paysage décrite par `vignettes`.
 - **Régler la montée** : chaque point du `chemin` dit comment on y arrive (`"par": "saut"` ou `"escalade"`, sinon en marchant) ; `"camp": true` marque l'arrêt entre deux étapes. Les durées sont dans `reglages.json` (`montee`).
 - **Changer un personnage** : une planche par personnage dans `images/personnages/`, une case par pose, dans l'ordre de `poses` (`decors.json`, `personnages`). `animations` dit quelles poses s'enchaînent, et à quel rythme. Les mathématiciens ont un corps `homme` ou `femme`, colorié à leur teinte, sous leur propre visage.
 - **Changer un tampon du passeport** : les dessins sont dans `src/scripts/tampons/tampons.html` ; `node src/scripts/tampons/tampons.mjs` refait `images/tampons/` (il faut Playwright, et Python avec Pillow). Un tampon spécial (`paliers`) porte l'`id` du succès qui va avec.
@@ -142,16 +142,33 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/ui/montagne.ts`, `chemin.ts`, `personnages.ts` | la montagne, le sentier, les grimpeurs animés |
 | `src/engine/passeport.ts`, `src/ui/passeport.ts` | le passeport des refuges : un tampon par jour où le défi du jour est gravi jusqu'au sommet (voir « Le défi du jour »). Tout se recalcule à partir de `jour` (profil) : rien d'autre n'est enregistré |
 | `src/ui/particules.ts`, `moments.ts` | les étincelles, les temps forts |
-| `src/ui/effets-plus.ts` | demande les grands effets (flammes, éclairs) de `../effets-combos/`, partagés avec Le Cube. Après les avoir reconstruits, relancer ici `npm run build` : la page contient leur numéro de version |
+| `src/ui/effets-plus.ts` | demande les grands effets des cordées : `effets-carnet.js` (voir « La direction artistique »). La page contient son numéro de version : après l'avoir modifié, relancer `npm run build` |
 | `src/ui/definition.ts` | l'encadré qui explique une cordée quand on touche son nom (option du menu, éteinte au départ) |
 | `src/ui/survol.ts` | à la souris, la bulle d'un compagnon, d'une carte améliorée, d'un nom de cordée ou d'un bouton (`data-bulle`, textes dans `survol`) |
 | `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
-| `src/scripts/` | `valider.ts`, `construire.ts` |
+| `src/scripts/` | `valider.ts`, `construire.ts`, `decors_carnet.py` |
 | `tests/` | tests (`node --test`), dont un par compagnon (`compagnons.test.ts` : à compléter quand on en ajoute un), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes, 1 profil d'avant le passeport |
 
 Téléphone (`style-telephone.css`) : tout tient dans l'écran, la main est sur deux rangées. Ordinateur
 (`style-ordinateur.css`) : le défi à gauche, l'équipe à droite, la main en éventail. Un appareil réglé sur
 « moins d'animations » n'a ni étincelles ni mouvements.
+
+## La direction artistique : le carnet d'alpiniste
+
+Papier crème, encre bleu nuit, rouge brique, vert sapin et ocre ; titres en Alegreya, textes en Alegreya Sans
+(`polices/google/alegreya_alegreya-sans-95548ae2.css`, à la racine du site). Adoptée le 1er janvier 2027.
+
+- **`src/ui/style-carnet.css`** pose la D.A. par-dessus les autres styles : il est assemblé en dernier
+  (`construire.ts`). Il ne change aucun texte. Les couleurs sont ses variables, en tête du fichier.
+- **`effets-carnet.js`** (dans ce dossier, publié) : les grands effets des cordées, dessinés à l'encre et à
+  l'aquarelle (lavis, traits de plume, flammes au trait, éclair au crayon, tampon rouge pour les très grosses
+  cordées), sur deux toiles 2D. Même contrat que `../effets-combos/effets.js`, celui du Cube, que la Cordée
+  n'utilise plus. Sans carte graphique, avec « moins d'animations », ou si l'appareil rame, le jeu garde ses
+  effets simples. `npm run essai` les essaie dans un vrai navigateur (il faut Playwright).
+- **Les paysages** de `images/decors/` sont passés à l'aquarelle par `src/scripts/decors_carnet.py`
+  (Python avec Pillow) : `python3 src/scripts/decors_carnet.py SOURCE DESTINATION carnet`, où SOURCE est un
+  dossier `images` qui contient les dessins d'origine. **Ne pas le relancer sur des images déjà passées** :
+  les originaux sont dans l'historique git, avant le commit qui a adopté la D.A.
 
 Sauvegardes, dans le navigateur de l'élève seulement : `cordee-partie-v2` (ascension en cours) et
 `cordee-profil-v1` (réglages, records, progrès). Aucun résultat n'est envoyé.
