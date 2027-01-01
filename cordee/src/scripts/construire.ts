@@ -22,11 +22,12 @@ const UI = join(dirname(fileURLToPath(import.meta.url)), "..", "ui");
 export const SITE = join(UI, "..", "..", "..");
 export const PAGE = join(SITE, "jeu_cordee.html");
 
-/** Les grands effets, partagés avec Le Cube (construits dans effets-combos/) */
-const EFFETS = "effets-combos/effets.js";
+/** Les grands effets des cordées, dessinés à l'encre et à l'aquarelle (D.A. « carnet d'alpiniste »).
+ *  Même contrat que effets-combos/effets.js, celui du Cube, que la Cordée n'utilise plus. */
+const EFFETS = "cordee/effets-carnet.js";
 
-/** Les styles, dans l'ordre où ils s'appliquent */
-const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "passeport", "telephone", "ordinateur"];
+/** Les styles, dans l'ordre où ils s'appliquent. style-carnet.css, en dernier, pose la D.A. « carnet d'alpiniste » par-dessus les autres. */
+const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "passeport", "telephone", "ordinateur", "carnet"];
 
 function moduleContenu(contenu: Contenu): Plugin {
   return {

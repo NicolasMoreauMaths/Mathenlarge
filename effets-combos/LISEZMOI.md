@@ -1,16 +1,19 @@
-# Les grands effets de combo du Cube et de la Cordée
+# Les grands effets de combo du Cube
 
-Flammes, éclairs, ondes de choc, feux d'artifice, vitre brisée. Les deux jeux chargent le même fichier, `effets.js`, une fois
-leur page affichée. S'il manque, si l'appareil est trop lent ou n'a pas de carte graphique, ou si l'élève a choisi les effets
-calmes, chaque jeu garde ses effets simples : ne pas les supprimer.
+> **La Cordée n'utilise plus ce fichier** depuis le 1er janvier 2027 : ses effets sont dessinés à l'encre, dans
+> `../cordee/effets-carnet.js` (voir `../cordee/LISEZMOI.md`). `src/cordee.js` et le tableau « La Cordée » ci-dessous
+> restent pour mémoire.
+
+Flammes, éclairs, ondes de choc, feux d'artifice, vitre brisée. Le Cube charge `effets.js` une fois sa page affichée.
+S'il manque, si l'appareil est trop lent ou n'a pas de carte graphique, ou si l'élève a choisi les effets calmes, le jeu
+garde ses effets simples : ne pas les supprimer.
 
 **`effets.js` est construit : ne jamais le modifier à la main.** Seuls `effets.js` et `licences.txt` sont publiés.
 
 ```bash
 npm install                        # la première fois
 npm run build                      # reconstruit effets.js et met à jour son numéro de version dans ../jeu_cube.html
-(cd ../cordee && npm run build)    # puis la page de la Cordée, qui contient aussi ce numéro
-npm run essai                      # essaie les deux jeux dans un vrai navigateur (Playwright)
+npm run essai                      # essaie le Cube dans un vrai navigateur (Playwright)
 ```
 
 ## Le Cube : selon la longueur du combo
