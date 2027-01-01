@@ -1,6 +1,6 @@
 # Jour de marché
 
-Thème des quatre feuilles « Proportionnalité » (3ème) : `3eme_ch7_exercice1.html` à `3eme_ch7_exercice4.html`.
+Thème des cinq feuilles « Proportionnalité » (3ème) : `3eme_ch7_exercice1.html` à `3eme_ch7_exercice5.html`.
 
 ## Choix de Nicolas
 
