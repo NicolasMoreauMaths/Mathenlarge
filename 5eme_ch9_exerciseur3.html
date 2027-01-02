@@ -28,6 +28,7 @@ d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
 <link href="polices/google/limelight_outfit-0cd1590e.css" rel="stylesheet">
+<link rel="stylesheet" href="erreurs-classiques.css">
 <script>
   // Thème partagé avec le reste du site (clé mathenlarge-theme)
   (function(){
@@ -307,9 +308,11 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
 </main>
 <canvas id="confetti"></canvas>
 <div id="modalZone"></div>
+<script src="erreurs-classiques.js"></script>
 <script>
 (function(){
 'use strict';
+const erreurClassique = (...a) => window.ErreursClassiques ? ErreursClassiques.bloc(...a) : '';   // erreurs-classiques.js
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -393,7 +396,7 @@ function loadA(){
     <div class="prompt" id="prompt">Touche l'étage d'arrivée sur l'immeuble (ou écris-le).</div>
     <div class="inrow"><span>${written(t)} =</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"></div>
     <div class="actions" id="act"><button class="ghost" id="hintBtn">💡 Lire les signes</button><button class="go" id="val">Valider ✓</button></div>
-    <div id="hint"></div><div id="fb"></div>`;
+    <div id="hint"></div><div id="fb" aria-live="polite"></div>`;
   requestAnimationFrame(()=>{ moveCab(t[0]); $(`.fl[data-f="${t[0]}"]`).classList.add('mark'); });
   $$('.fl').forEach(e=>e.classList.add('can'));
   onFloor=(f,el)=>{ $$('.fl').forEach(e=>e.classList.remove('pick')); el.classList.add('pick'); $('#ans').value=S(f); };
@@ -403,9 +406,11 @@ function loadA(){
 }
 function errA(v){
   const t=cur.terms, r=cur.res;
-  if(v===-r) return 'Erreur de <b>signe</b> : regarde si l’ascenseur finit au-dessus ou au-dessous du rez-de-chaussée.';
+  const ec=erreurClassique('somme',t,v);
+  if(v===-r) return ec || 'Erreur de <b>signe</b> : regarde si l’ascenseur finit au-dessus ou au-dessous du rez-de-chaussée.';
   if(v===t[0]-t[1]) return `Tu as fait le trajet à l'envers : le signe devant ${Math.abs(t[1])} est <b>${t[1]<0?'−':'+'}</b>, donc l'ascenseur ${t[1]<0?'descend':'monte'}.`;
   if(v===Math.abs(t[0])+Math.abs(t[1]) || v===-(Math.abs(t[0])+Math.abs(t[1]))) return 'Tu as ajouté les distances sans tenir compte des signes : un nombre positif fait monter, un négatif fait descendre.';
+  if(ec) return ec;
   if(Math.abs(v-r)===1) return 'Presque ! Compte les étages un par un sur l’immeuble, sans oublier le rez-de-chaussée (0).';
   return 'Suis le trajet sur l’immeuble : pars du premier nombre, puis monte ou descends selon le signe du second.';
 }
@@ -433,7 +438,7 @@ function loadB(){
       <div class="bin d" data-b="d"><h4><span class="d">▼ Descentes</span></h4><div class="in"></div><div class="tot hidden">Total : <input id="td" autocomplete="off" placeholder="−?" aria-label="Total des descentes"></div></div></div>
     <div class="inrow hidden" id="resRow"><span>${written(t)} =</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"></div>
     <div class="actions" id="act"><button class="go" id="val">Valider le tri ✓</button></div>
-    <div id="step"></div><div id="fb"></div>`;
+    <div id="step" aria-live="polite"></div><div id="fb" aria-live="polite"></div>`;
   $$('.chip').forEach(ch=>dragify(ch));
   $$('.bin').forEach(b=>b.onclick=()=>{ if(sel && cur.phase===1) drop(sel,b); });
   requestAnimationFrame(()=>moveCab(0));
@@ -460,6 +465,7 @@ function checkB(){
     if(!okU||!okD) cur.errs.push('totaux');
     let msg=''; if(!okU) msg+=`Montées : ${t.filter(x=>x>0).map(S).join(' ')} = <b class="u">${S(su)}</b>. `; if(!okD) msg+=`Descentes : ${t.filter(x=>x<0).map(S).join(' ')} = <b class="d">${S(sd)}</b>. `;
     if(!okD && vd===-sd) msg+='Le total des descentes est <b>négatif</b>. ';
+    msg+=erreurClassique('total',t.filter(x=>x>0),vu)||erreurClassique('total',t.filter(x=>x<0),vd);
     $('#step').innerHTML=msg?`<div class="fb ko">${msg}On continue avec les bons totaux.</div>`:'';
     cur.phase=3; $('#resRow').classList.remove('hidden');
     $('#prompt').innerHTML=`③ L'ascenseur part du rez-de-chaussée, <span class="u">monte de ${su}</span> puis <span class="d">descend de ${-sd}</span> : ${S(su)} − ${-sd} = ? Touche l'étage d'arrivée (ou écris-le).`;
@@ -480,7 +486,7 @@ function checkB(){
   const chain=`Montées : <span class="u">${S(su)}</span> · Descentes : <span class="d">${S(sd)}</span><div class="calc">${written(t)} = ${regroup(t)} = ${S(su)} − ${-sd} = <b>${S(cur.res)}</b></div>`;
   animTrip([su,cur.res],()=>{ const g=$(`.fl[data-f="${cur.res}"]`); if(g) g.classList.add('good'); });
   const other=cur.errs.filter(e=>e!=='arrivée');
-  let tip=''; if(!ok){ if(v===-cur.res) tip='Erreur de <b>signe</b> : le résultat a le signe du plus grand total (en distance à zéro). '; else tip='On soustrait les distances à zéro et on garde le signe du total le plus grand. '; }
+  let tip=''; if(!ok){ if(v===-cur.res) tip='Erreur de <b>signe</b> : le résultat a le signe du plus grand total (en distance à zéro). '; else tip=erreurClassique('somme',[su,sd],v)||'On soustrait les distances à zéro et on garde le signe du total le plus grand. '; }
   $('#step').innerHTML='';
   finishQ(ok, ok?`<div class="fb ok"><h4>🛎️ Bonne arrivée !</h4>${other.length?'À revoir : '+other.join(', ')+' (corrigé en rouge). ':''}${chain}</div>`:`<div class="fb ko"><h4>Mauvais étage</h4>${tip}${chain}</div>`, v);
 }
@@ -497,7 +503,7 @@ function loadC(){
       <div class="bin d" data-b="d"><h4><span class="d">▼ Descentes</span> (nombres négatifs)</h4><div class="in"></div><div class="tot hidden">Total : <input id="td" autocomplete="off" placeholder="−?" aria-label="Total des descentes"></div></div></div>
     <div class="inrow hidden" id="resRow"><span>③ ${written(t)} =</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"></div>
     <div class="actions" id="act"><button class="go" id="val">Valider le tri ✓</button></div>
-    <div id="fb"></div>`;
+    <div id="fb" aria-live="polite"></div>`;
   cur.phase=1; sel=null;
   $$('.chip').forEach(ch=>dragify(ch));
   $$('.bin').forEach(b=>b.onclick=e=>{ if(sel && cur.phase===1){ drop(sel,b); } });
@@ -536,6 +542,9 @@ function checkC(){
   if(!okU||!okD) cur.errs.push('sommes'); if(!okR) cur.errs.push('résultat');
   let tips=[]; if(!okD && vd===-sd) tips.push('Le total des descentes est un nombre <b>négatif</b> : '+S(sd)+'.');
   if(!okR && vr===-cur.res) tips.push('Le résultat a le signe du plus grand total (en distance à zéro).');
+  if(!okR && (!okU||!okD) && vr===vu+vd) tips.push('Ton dernier calcul est juste avec tes totaux : l’erreur vient d’un total.');
+  else if(!okR && vr!==-cur.res) tips.push(erreurClassique('somme',[su,sd],vr));
+  tips.push(erreurClassique('total',t.filter(x=>x>0),vu)||erreurClassique('total',t.filter(x=>x<0),vd));
   const max=Math.max(su,-sd)||1;
   const bars=`<div class="bars"><div class="bar" style="width:${su/max*100}%;background:var(--up)"></div><div class="bar" style="width:${-sd/max*100}%;background:var(--dn)"></div></div>`;
   const chain=`Montées : ${t.filter(x=>x>0).map(S).join(' ')} = <span class="u">${S(su)}</span><br>Descentes : ${t.filter(x=>x<0).map(S).join(' ')} = <span class="d">${S(sd)}</span><br><span class="calc">${written(t)} = ${regroup(t)} = ${S(su)} ${sd<0?'− '+(-sd):''} = <b>${S(cur.res)}</b></span>`;

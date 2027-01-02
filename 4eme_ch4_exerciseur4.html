@@ -28,6 +28,7 @@ d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
 <link href="polices/google/kalam_lexend-14ff1802.css" rel="stylesheet">
+<link rel="stylesheet" href="erreurs-classiques.css">
 <script>
   // Thème partagé avec le reste du site (clé mathenlarge-theme)
   (function(){
@@ -262,9 +263,11 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
 </main>
 <canvas id="confetti"></canvas>
 <div id="modalZone"></div>
+<script src="erreurs-classiques.js"></script>
 <script>
 (function(){
 'use strict';
+const erreurClassique = (...a) => window.ErreursClassiques ? ErreursClassiques.bloc(...a) : '';   // erreurs-classiques.js
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -326,12 +329,12 @@ function loadQ(){
     h+=`<div class="stepb"><div class="lbl">① Transformer <small>soustraire = ajouter l'opposé</small></div><div class="line">${cur.add.map(x=>`<span class="term ${C(x)}">${P(x)}</span>`).join('<span class="op">+</span>')}</div></div>
       <div class="stepb"><div class="lbl">② Simplifier l'écriture</div><div class="simp">${simpHTML(cur)}</div></div>
       <div class="stepb" id="s3"><div class="lbl">③ Calculer le solde</div><div class="inrow"><span class="simp">=</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"><span>€</span></div></div>
-      <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb"></div>`;
+      <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb" aria-live="polite"></div>`;
     $('#sheet').innerHTML=h; $('#val').onclick=checkFinal; enter(['#ans']); focus('#ans');
   } else {
     h+=`<div class="stepb"><div class="lbl">① Transformer <small>touche les nombres à remplacer par leur opposé</small></div>
       <div class="line" id="l1"></div></div>
-      <div class="actions" id="act1"><button class="go" id="val1">Valider la transformation ✓</button></div><div id="fb1"></div>
+      <div class="actions" id="act1"><button class="go" id="val1">Valider la transformation ✓</button></div><div id="fb1" aria-live="polite"></div>
       <div id="rest"></div>`;
     $('#sheet').innerHTML=h; drawFlip(true); $('#val1').onclick=checkFlip;
   }
@@ -362,7 +365,7 @@ function checkFlip(){
       <div class="inrow"><span class="dp">Total des dépenses</span><input id="sd" autocomplete="off" placeholder="−?" aria-label="Total des dépenses"><span>€</span></div></div>
       <div class="stepb"><div class="lbl">④ Calculer le solde</div><div class="inrow"><span class="simp">=</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"><span>€</span></div></div>`;
   } else h+=`<div class="stepb"><div class="lbl">③ Calculer le solde</div><div class="inrow"><span class="simp">=</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"><span>€</span></div></div>`;
-  h+=`<div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb"></div>`;
+  h+=`<div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb" aria-live="polite"></div>`;
   $('#rest').innerHTML=h; $('#val').onclick=checkFinal;
   const ids=lv==='difficile'?['#sg','#sd','#ans']:['#ans']; enter(ids); focus(ids[0]);
 }
@@ -384,8 +387,10 @@ function checkFinal(){
   if(v!==cur.res){
     if(v===-cur.res) tip+='Le solde a le signe du plus gros total (en distance à zéro). ';
     else if(v===sum(cur.t)) tip+='Tu as additionné les nombres sans transformer les soustractions. ';
-    else tip+='Additionne les gains, puis les dépenses, puis fais la différence. ';
+    else if(lv==='difficile'&&(!okArr[0]||!okArr[1])&&v===vals[0]+vals[1]) tip+='Ton dernier calcul est juste avec tes totaux : l’erreur vient d’un total. ';
+    else tip+=erreurClassique('somme',cur.add,v)||'Additionne les gains, puis les dépenses, puis fais la différence. ';
   }
+  if(lv==='difficile') tip+=erreurClassique('total',pos,vals[0])||erreurClassique('total',neg,vals[1]);
   const ok=cur.errs.length===0; results.push({q:cur,ok,user:v}); streak=ok?streak+1:0; hud();
   const coinsH=`<div class="till"><div class="col"><b class="g">Gains : ${pos.map(S).join(' ')} = ${S(sg)} €</b><div class="stack">${'<i class="coin"></i>'.repeat(Math.min(sg,40))}</div></div><div class="col"><b class="dp">Dépenses : ${neg.map(S).join(' ')} = ${S(sd)} €</b><div class="stack">${'<i class="bill"></i>'.repeat(Math.min(-sd,40))}</div></div></div>`;
   const chain=`<div style="margin-top:8px;font-weight:700">${origTxt(cur)}<br>= ${addTxt(cur)}<br>= ${simpTxt(cur)}<br>= ${[...cur.add.filter(x=>x>0),...cur.add.filter(x=>x<0)].map(S).join(' ')} <small style="font-weight:400">(positifs puis négatifs)</small><br>= ${S(sg)} ${sd<0?'− '+(-sd):''} = <span class="${C(cur.res)}">${S(cur.res)}</span></div>`;
