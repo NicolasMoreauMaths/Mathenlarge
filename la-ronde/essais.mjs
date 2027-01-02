@@ -1,0 +1,10 @@
+// node essais.mjs : chaque passage doit être faisable, et pas par un tracé trop simple.
+import { juger, resoudre, relever, chariot } from './regles.js'; import { NUITS } from './nuits.js';
+let bon = true; NUITS.forEach((n, a) => n.P.forEach((N, b) => { const t = Date.now(), r = resoudre(N), j = r.C && juger(N, r.C), ok = j?.ok; if (!ok) bon = false; console.log(`${a + 1}.${b + 1}`, ok ? 'faisable' : 'IMPOSSIBLE ' + (j?.dit || ''), 'morceaux', r.min, r.n !== undefined ? 'droites ' + r.n : 'part ' + r.part.toExponential(1), JSON.stringify(r.C), Date.now() - t + ' ms'); }));
+process.exitCode = bon ? 0 : 1;
+import { auHasard } from './nuits.js'; let pire = 0, vide = 0; const L = {}; for (let k = 0; k < 40; k++) { const t = Date.now(), N = auHasard(resoudre); pire = Math.max(pire, Date.now() - t); if (!N) vide++; else { if (!juger(N, N.sol).ok) { bon = false; console.log('FAUX', JSON.stringify(N)); } L[resoudre(N).min] = (L[resoudre(N).min] || 0) + 1; } } console.log('hasard', L, 'vides', vide, 'au pire', pire, 'ms'); process.exitCode = bon ? 0 : 1;
+
+// Le marché : le meilleur tarif de chaque forme, comparé au gain demandé.
+const { JOURS, auHasard: jour } = await import('./marche-jours.js'), { meilleur, journee } = await import('./marche-regles.js');
+JOURS.forEach((j, a) => j.P.forEach((N, b) => { const q = { ...N, cl: N.cl.map(c => ({ ...c, max: c.max ?? c.cache })) }, B = N.panneau ? { total: 0, C: N.panneau } : meilleur(q), r = f => N.panneau ? '-' : meilleur(q, f).total, J = journee(q, B.C || [[0, 0], [10, 10]]); if (!J.ok) process.exitCode = 1; console.log(`marché ${a + 1}.${b + 1}`, J.ok ? 'faisable' : 'IMPOSSIBLE', 'demandé', N.gain, 'meilleur', B.total, '| rayon', r('rayon'), 'droite', r('droite'), 'libre', r('libre'), JSON.stringify(B.C)); }));
+{ let vide = 0, pire = 0; for (let i = 0; i < 20; i++) { const d = Date.now(), N = jour(); pire = Math.max(pire, Date.now() - d); if (!N || !journee(N, N.sol).ok) vide++; } console.log('marchés au hasard : sans solution', vide, 'au pire', pire, 'ms'); if (vide) process.exitCode = 1; }

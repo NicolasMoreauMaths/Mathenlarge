@@ -32,6 +32,8 @@ DOSSIERS_EXCLUS = {
     # Femmes de science : l'essai jouable, abandonné au profit du documentaire
     # (documentaire-femmes-de-science/, lui, est publié).
     'femmes-de-science',
+    # Essai d'atelier, pas retenu.
+    'club-basket',
     # Plume & Compas : seul le jeu construit est publié (index.html, sw.js,
     # manifest.webmanifest, icons/, fonts/), pas ses sources ni ses tests.
     'plume-et-compas/src',
@@ -226,6 +228,8 @@ FICHIERS_EXCLUS = {
     'plan-b/.gitignore',
     'plan-b/LISEZMOI.md',
     'bouquet-final/LISEZMOI.md',
+    'la-ronde/LISEZMOI.md',
+    'la-ronde/essais.mjs',
     'quiz-direct/LISEZMOI.md',
     'pile-poil/LISEZMOI.md',
     'train-du-jour/LISEZMOI.md',

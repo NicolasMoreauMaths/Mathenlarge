@@ -120,6 +120,22 @@
             },
             detail: ['bouquet-final/licences.txt']
         },
+        'la-ronde': {
+            parties: {
+                'Images': [
+                    ['Personnages et meubles', 'Kenney'],
+                    ['Marché : étals, maisons, fruits et légumes', 'Quaternius'],
+                    ['Ballon « Basketball » (allégé)', 'Mehrus', 'CC BY 4.0', 'https://sketchfab.com/3d-models/19f76a0df81747369acf46406b36afa6'],
+                    ['Robot nettoyeur (recoloré)', 'Teh_Bucket', '', 'https://opengameart.org/content/robot-enemy-pack']
+                ],
+                'Musiques et sons': [
+                    ['Seaside Village', 'KarateStudios', '', 'https://opengameart.org/content/seaside-village'], ['Pièce', 'StarNinjas', '', 'https://opengameart.org/content/12-coin-sound-effects'],
+                    ['Crayon et gomme', 'NachtmahrTV et damsur', '', 'https://opengameart.org/content/pencil-sounds']
+                ],
+                'Coulisses': [['Écritures', 'Cabin Sketch, Patrick Hand et Rubik', 'OFL'], ['Affichage 3D', 'three.js', 'MIT']]
+            },
+            detail: ['la-ronde/licences.txt']
+        },
         'plan-b': {
             parties: {
                 'Images': [
