@@ -106,6 +106,13 @@
                     + '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M150 12C90 -2 14 10 8 48C4 88 74 98 120 94C176 90 198 66 190 40C182 14 120 4 66 14"/></svg></b></span>';
             }).join('') + '<span class="cw-meche"><i class="cw-corde"></i><span class="cw-feu">' + img('press-maths-flamme.svg') + '</span>' + img('press-maths-bombe.svg', 'cw-bombe') + '</span>'
         },
+        'la-ronde': {
+            titre: '<span class="t-ronde">La ronde</span>',
+            // Comme dans le jeu : le crayon trace la courbe, puis l'élève la suit. Il attend derrière le carton (le palier) pendant que le gardien passe.
+            scene: '<span class="lr-cadre"><svg viewBox="0 0 640 740" aria-hidden="true"><path class="lr-axes" d="M66 690V300m-13 20 13-22 13 22M50 676H610m-20-13 22 13-22 13"/><path class="lr-courbe" pathLength="100" d="M66 676L236 520H396L556 350"/></svg>'
+                + '<span class="lr-but">' + img('la-ronde-ballon.webp') + '</span><span class="lr-gardien"><i class="lr-lampe"></i><i class="lr-corps"></i></span>'
+                + '<span class="lr-eleve"><i class="lr-corps marche"></i><i class="lr-corps repos"></i></span>' + img('la-ronde-carton.webp', 'lr-carton') + img('la-ronde-crayon.webp', 'lr-crayon') + '</span>'
+        },
         'bouquet-final': {
             titre: '<span class="t-bouquet">Bouquet<br>final</span>',
             scene: '<span class="om-cadre bf-cadre">' + img('bouquet-final-port.webp', 'bf-port')

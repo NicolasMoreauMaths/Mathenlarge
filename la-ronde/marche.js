@@ -6,7 +6,7 @@ import { JOURS, auHasard } from './marche-jours.js';
 import { creerMarche } from './marche-scene.js';
 const $ = i => document.getElementById(i), MOI = '#0b8457', ENCRE = '#3a3f55', ALERTE = '#d9480f', RIV = ['#7a3db8', '#1f5fd0'];
 const ins = s => s.replace(/(\d) (m|s|kg|€)(?![a-zé])/g, '$1\u00a0$2').replace(/ ([:?!])/g, '\u00a0$1');
-export async function creer({ S, jouer, retour, tout }) {
+export async function creer({ S, jouer, payer, retour, tout }) {
   const papier = $('mpapier'), toile = $('mtrace'), x = toile.getContext('2d'), M = await creerMarche(S.outils);
   let save = { faits: [], p: {}, vus: {} }; try { save = { ...save, ...JSON.parse(localStorage.getItem('mel-la-ronde-marche')) }; } catch {} const garder = () => { try { localStorage.setItem('mel-la-ronde-marche', JSON.stringify(save)); } catch {} };
   // etat : '' (fermé), jours, visite, trace, joue, perdu, gagne
@@ -70,7 +70,7 @@ export async function creer({ S, jouer, retour, tout }) {
   function hasard() { const q = auHasard(); if (!q) return; libre = true; lancer(q); }
   function jours(neuf = -1) {
     etat = 'jours'; libre = false; placer(); M.vide(Math.min(4, save.faits.length)); $('mjp').textContent = neuf >= 0 ? (neuf < 4 ? `Ton étal s’agrandit : tu vends maintenant ${JOURS[neuf + 1].dit}.` : 'Tu as le plus bel étal de la place. Il te reste des marchés au hasard.') : 'Trace ton tarif. Les clients le lisent, et décident.';
-    boutons(); const q = JOURS.findIndex((_, i) => !save.faits.includes(i)); carte.montrer({ faits: save.faits, la: q, permis, neuf, mots: i => save.faits.includes(i) ? 'Réussi' : permis(i) ? (save.p[i] ? '2 sur 2' : 'À jouer') : 'Fermé' }); if (neuf >= 0) jouer('succes');
+    boutons(); const q = JOURS.findIndex((_, i) => !save.faits.includes(i)); carte.montrer({ faits: save.faits, la: q, permis, neuf, mots: i => save.faits.includes(i) ? 'Réussi' : permis(i) ? (save.p[i] ? '2 sur 2' : 'À jouer') : 'Fermé' }); const xp = payer(); if (neuf >= 0) { $('mjp').textContent += xp; jouer('succes'); }
   }
   const carte = creerCarte($('mliste'), { noms: JOURS.map(q => q.nom), bande: 'produits', axes: ['masse', 'prix'], brisee: true, hauts: [0, .32, .56, .8, 1], points: [[.12, .28], [.3, .4], [.5, .53], [.7, .8], [.93, .95]], clic: i => { if (!permis(i)) { jouer('inter', .6); $('mjp').textContent = `Il faut d’abord réussir « ${JOURS[i - 1].nom} ».`; return; } jouer('page'); entrer(i, save.faits.includes(i) ? 0 : save.p[i] || 0); } });
   $('mgo').onclick = () => {

@@ -1,4 +1,4 @@
-# La ronde (essai, 4e et 3e)
+# La ronde (4e et 3e)
 
 Hors du site. L'élève trace sa courbe distance-temps, et le personnage suit exactement ce tracé, la nuit, au collège.
 
@@ -23,3 +23,7 @@ La courbe n'est plus un trajet mais une règle : l'élève trace un tarif (le pr
 ## Les menus : une page de cahier
 
 `cahier.js` dessine le menu et la page du marché : la courbe relie les six nuits (ou les cinq jours), l'élève marche dessus, et chaque objet rapporté s'y colle. C'est la carte, la progression et la récompense sur une seule page. Images tirées des modèles du jeu : `marcheur.webp` (8 pas, repos, oui), `objets.webp`, `produits.webp`, `place-marche.webp`.
+
+## Sur le site
+
+Carte animée : `la-ronde` dans `ateliers-affiches.js` et `.css`. Chaque nuit et chaque jour de marché réussis rapportent 50 XP, une seule fois (`payer` dans `jeu.js`).

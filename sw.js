@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v436';
+const CACHE_NAME = 'mathenlarge-v437';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -261,6 +261,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && /\/(quiz-direct\/sons|appreciations\/tesseract)\//.test(url.pathname)) return;
   // Bouquet final (dossier bouquet-final/) : pareil que Plan B.
   if (url.origin === self.location.origin && url.pathname.includes('/bouquet-final/')) return;
+  // La ronde (dossier la-ronde/) : pareil que Plan B.
+  if (url.origin === self.location.origin && url.pathname.includes('/la-ronde/')) return;
   // Press'Maths (dossier calculware/) : pareil, il a son propre cache.
   if (url.origin === self.location.origin && url.pathname.includes('/calculware/')) return;
   // BD Lab ! (dossier labo-bd/) : pareil, il a son propre cache.
