@@ -63,6 +63,8 @@ const vivant = () => !N.noir && (N.menaces || N.gardes || N.suivre || N.chasse |
 const vraie = () => N.gardes ? N.gardes[0].C : deplier(N.menaces[0]);
 const pouls = () => (Math.sin(performance.now() / 260) + 1) / 2;
 const courbes = () => [...(N.gardes || []).map((g, i) => ({ g, c: g.elle ? ELLE : LUI, s: g.elle ? 'Gardienne' : 'Gardien', cachee: etat === 'releve' && i === 0 })), ...(N.suivre || N.chasse ? [{ g: { C: (N.suivre || N.chasse).C, sort: 1 }, c: LUI, s: 'Gardien' }] : []), ...(N.ami ? [{ g: N.ami, c: AMI, s: 'Lina', ami: true }] : [])];
+// observe : les taches se dessinent au passage de la barre du temps. 1 : elles restent ; 2 : elles s'effacent 3 s après, sauf si on s'est déjà fait prendre.
+let encre = 0; const encrees = vu => { if (!N.observe || vu || rates) return [0, T]; encre = Math.max(encre, tl); return N.observe === 1 ? [0, Math.min(T, encre)] : [Math.max(0, tl - 3), Math.min(T, tl)]; };
 // Téléphone debout : le couloir est couché, alors on écrit ses mètres au sol, comme sur la règle du papier.
 const petit = () => portrait || H < 480, couche = () => petit() && !N.plan;
 function graduer() { const pas = N.mur && Math.abs(S.regle(1)[1] - S.regle(0)[1]) < 15 ? 2 : 1; for (let d = 0; d <= 10; d += pas) { const [a, b] = S.regle(d); x.font = '700 13px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#1a2338'; x.strokeText(d, a, b); x.fillStyle = '#fff'; x.fillText(d, a, b); } }
@@ -73,17 +75,17 @@ function dessiner() {
   if (su) { x.fillStyle = '#2f9a5540'; x.beginPath(); const H1 = su.C.map(p => [p[0], Math.max(0, p[1] - su.min)]), B1 = su.C.map(p => [p[0], Math.max(0, p[1] - su.max)]), fin = []; for (let t = fs; t >= 0; t -= .1) fin.push([t, Math.max(0, ou(su.C, t) - su.max)]); [...H1, ...fin].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); x.fill(); for (const [a, b] of su.regard || []) { bande(a, b, 0, L, '#d6282838'); } }
   if (N.chasse) { x.fillStyle = '#d6282838'; x.beginPath(); const Q = N.chasse.C.map(p => [p[0], p[1]]); x.moveTo(X(Q[0][0]), Y(L)); for (const p of Q) x.lineTo(X(p[0]), Y(p[1])); x.lineTo(X(T), Y(0)); x.lineTo(X(T), Y(L)); x.fill(); }
   if (couche()) graduer();
-  const ta = N.menaces && !rl && (!N.observe || vu0) && etat !== 'demo' ? tache(N) : null; if (ta) { x.imageSmoothingEnabled = true; x.drawImage(ta.c, X(0), Y(L), X(T) - X(0), Y(0) - Y(L)); }
+  const [e0, e1] = encrees(vu0), ta = N.menaces && !rl && etat !== 'demo' ? tache(N) : null; if (ta && e1 > e0) { x.save(); x.beginPath(); x.rect(X(e0), Y(L), X(e1) - X(e0), Y(0) - Y(L)); x.clip(); x.imageSmoothingEnabled = true; x.drawImage(ta.c, X(0), Y(L), X(T) - X(0), Y(0) - Y(L)); x.restore(); }
   for (let i = 0; i <= T; i++) { x.strokeStyle = i ? '#7d94bf66' : ENCRE; x.lineWidth = i ? 1 : 2; x.beginPath(); x.moveTo(X(i), Y(0)); x.lineTo(X(i), Y(L)); x.stroke(); if (!portrait || i % 2 === 0) mot(i, X(i), Y(0) + (pt ? 10 : 15), ENCRE, 'center', 500, f); }
   for (let i = 0; i <= L; i++) { x.strokeStyle = i ? '#7d94bf66' : ENCRE; x.lineWidth = i ? 1 : 2; x.beginPath(); x.moveTo(X(0), Y(i)); x.lineTo(X(T), Y(i)); x.stroke(); if (i % 2 === 0 || Y(0) - Y(1) > 14) mot(i, X(0) - 8, Y(i), ENCRE, 'right', 500, f); }
   mot(pt || portrait ? 'Distance (m)' : 'Distance depuis l’entrée (m)', X(0) - (pt || portrait ? 22 : 30), Y(L) - (pt ? 15 : 24), ENCRE, 'left', 500, f); mot('Temps (s)', X(T) + 6, Y(0) + (pt ? 21 : portrait ? 30 : 33), ENCRE, 'right', 500, f);
   const aDroite = (s, d, c) => { x.font = `500 ${f - 1}px Rubik`; x.lineWidth = 4; x.strokeStyle = '#fbf6e9cc'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.strokeText(s, X(T) - 5, Y(d) - f * .75); mot(s, X(T) - 5, Y(d) - f * .75, c, 'right', 500, f - 1); };
   for (const [a, b] of N.grince || []) if (N.mur) mot('Le mur penche', X(0) + 7, Y(b) + f, '#8a5310', 'left', 500, f - 1); else aDroite(!N.lent ? 'Plancher qui grince' : 'Verglas', a, N.plan ? '#1d6f93' : '#8a5310'); for (const [a] of N.abris || []) aDroite('Arbres', a, '#1f6b3b');
   if ((N.plan || N.mur) && !rl) for (const c of N.corniches || N.caches || []) { const ab = (N.caches || []).includes(c); ligne([[0, c], [T, c]], ab ? '#1f7a4799' : '#8a531077', 2, [3, 7]); aDroite(N.corniches ? (ab ? 'Rebord qui cache' : 'Rebord') : 'Cachette', c, ab ? '#1f6b3b' : '#8a5310'); }
-  if (ta?.mieux) { const m = N.menaces[pris(N, ta.mieux[1], ta.mieux[0])] || N.menaces[0], s = { drone: m.robot ? 'Robot' : 'Drone', robot: 'Robot', camera: 'Caméra', projecteur: 'Lumière' }[m.type]; x.font = `700 ${f}px Rubik`; x.lineWidth = 4; x.strokeStyle = '#fbf6e9'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText(s, X(ta.mieux[0]), Y(ta.mieux[1])); mot(s, X(ta.mieux[0]), Y(ta.mieux[1]), '#a51d1d', 'center', 700, f); }
+  if (ta?.mieux && ta.mieux[0] >= e0 && ta.mieux[0] <= e1) { const m = N.menaces[pris(N, ta.mieux[1], ta.mieux[0])] || N.menaces[0], s = { drone: m.robot ? 'Robot' : 'Drone', robot: 'Robot', camera: 'Caméra', projecteur: 'Lumière' }[m.type]; x.font = `700 ${f}px Rubik`; x.lineWidth = 4; x.strokeStyle = '#fbf6e9'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText(s, X(ta.mieux[0]), Y(ta.mieux[1])); mot(s, X(ta.mieux[0]), Y(ta.mieux[1]), '#a51d1d', 'center', 700, f); }
   for (const [a, b] of su?.regard || []) { x.save(); x.translate(X((a + b) / 2), Y(.3)); x.rotate(-Math.PI / 2); mot('Il se retourne', 0, 0, '#a51d1d', 'left', 700, f); x.restore(); }
   // Une grille : un trait épais tant qu'elle est fermée. Dans le noir, c'est à l'élève de la placer.
-  if (!N.noir && !(N.observe && !vu0)) for (const p of N.portes || []) { let a = 0; for (const [b, c] of [...p.ouvert, [T, T]]) { if (b > a) ligne([[a, p.d], [b, p.d]], N.laser ? '#e0303a' : '#566077', pt ? 5 : 7); a = c; } mot(N.laser ? 'Laser' : N.plan ? 'Portail' : 'Grille', X(0) + 7, Y(p.d) - f, N.laser ? '#a51d1d' : '#566077', 'left', 700, f); }
+  if (!N.noir && !(N.observe && !vu0 && !rates)) for (const p of N.portes || []) { let a = 0; for (const [b, c] of [...p.ouvert, [T, T]]) { if (b > a) ligne([[a, p.d], [b, p.d]], N.laser ? '#e0303a' : '#566077', pt ? 5 : 7); a = c; } mot(N.laser ? 'Laser' : N.plan ? 'Portail' : 'Grille', X(0) + 7, Y(p.d) - f, N.laser ? '#a51d1d' : '#566077', 'left', 700, f); }
   if (N.limite) { bande(N.limite, T, 0, L, '#3a3f5526'); ligne([[N.limite, 0], [N.limite, L]], ENCRE, 2, [7, 6]); x.save(); x.translate(X(N.limite) + f, Y(.3)); x.rotate(-Math.PI / 2); mot('Trop tard', 0, 0, ENCRE, 'left', 700, f); x.restore(); }
   const montrees = !['demo', 'apres', 'visite'].includes(etat) ? courbes().filter(o => !o.cachee) : [], jg = etat === 'ronde' ? t : T;
   for (const o of montrees) { const d = o.g.C[0][0], e = Math.min(jg, o.g.sort ? o.g.C.at(-1)[0] : T); if (e <= d) continue; const P = o.g.C.filter(p => p[0] < e); P.push([e, ou(o.g.C, e)]); ligne(P, o.c, pt ? 3 : 4); if (jg === T || t - d > 4) nommer(o.s, P, o.c, f); }
@@ -116,7 +118,7 @@ function dessiner() {
 const crayon = new Image(); crayon.src = 'images/crayon.webp'; let geste = 0; // geste : quand la bulle s'est affichée
 const vide = () => ['trace', 'perdu', 'releve'].includes(etat) && C.length < 2 && !N.fixe;
 function montrerGeste() {
-  if (!vide() || trait || prise >= 0) return; const [a, b] = C[0], h = performance.now(), c = etat === 'releve' ? LUI : MOI, k = (h / 2200) % 1, q = Math.min(1, k / .75), m = b > 5 ? -1 : 1, V = N.cible || [2.6, b + m * 2.2];
+  if (!vide() || trait || prise >= 0) return; if (N.observe && !rates && encre < T) { geste = performance.now(); return; } const [a, b] = C[0], h = performance.now(), c = etat === 'releve' ? LUI : MOI, k = (h / 2200) % 1, q = Math.min(1, k / .75), m = b > 5 ? -1 : 1, V = N.cible || [2.6, b + m * 2.2];
   x.globalAlpha = k > .88 ? (1 - k) / .12 : 1; const F = [[a, b], [a + (V[0] - a) * q, b + (V[1] - b) * q]]; ligne(F, c + '99', 4, [2, 8]); const [u, v] = [X(F[1][0]), Y(F[1][1])]; if (crayon.complete && crayon.naturalWidth) { const l = petit() ? 62 : 84; x.drawImage(crayon, u - 1, v - l * crayon.naturalHeight / crayon.naturalWidth + 1, l, l * crayon.naturalHeight / crayon.naturalWidth); } x.globalAlpha = 1;
   const d = h - geste; if (d > 7000 || tuto >= 0) return; x.globalAlpha = Math.min(1, d / 250, (7000 - d) / 400); const s = etat === 'releve' ? 'Pars de ce point, et trace sa course' : 'Pars du point vert, et trace ta course', f = petit() ? 14 : 16; x.font = `700 ${f}px Rubik`; const l = x.measureText(s).width + 24, g = X(0) + 14, y = Y(b) - (m > 0 ? (petit() ? 128 : 168) : petit() ? -92 : -122) * (Math.abs(Y(0) - Y(L)) < 200 ? .8 : 1); x.fillStyle = c; x.beginPath(); x.roundRect(g, y - 17, l, 34, 10); x.fill(); mot(s, g + 12, y + 1, '#fff', 'left', 700, f); x.globalAlpha = 1;
 }
@@ -132,7 +134,7 @@ function boutons() {
 }
 const revenir = () => { tombe = -1; S.chute(0); S.alerte(-1); S.grilles(0, 0); R = null; t = 0; $('bulle').hidden = true; cleFaite = amiVu = false; };
 function tracer() { revenir(); etat = 'trace'; geste = performance.now(); boutons(); }
-const passage = () => { S.passage(N, libre ? libre.lieu : NUITS[nuit].lieu, libre ? 0 : n); placer(); tl = 0; S.eleve(N.depart, 0, N.depart ? -1 : 1, false, false, 0); };
+const passage = () => { S.passage(N, libre ? libre.lieu : NUITS[nuit].lieu, libre ? 0 : n); placer(); tl = encre = 0; S.eleve(N.depart, 0, N.depart ? -1 : 1, false, false, 0); };
 function commencer() {   // on montre les rondes, on les fait relever, ou on trace tout de suite
   const cle = nuit + '.' + n; C = [[0, N.depart]]; pile = []; save.vus ||= {};
   if (N.visite && !save.vus[cle]) { etat = 'visite'; vis = 0; t = 0; dire(...N.visite[0].slice(2)); boutons(); return; }
@@ -168,7 +170,7 @@ $('mmarche').onclick = () => { jouer('clic'); allerMarche(); };
 $('mcomment').onclick = () => { jouer('page'); apprendre(0); };
 $('mson').onclick = () => { jouer('clic'); $('reg').hidden = !$('reg').hidden; };
 $('go').onclick = () => {
-  if (vide()) { geste = performance.now(); jouer('crayon-1', .5); return; }
+  if (vide()) { encre = T; geste = performance.now(); jouer('crayon-1', .5); return; }
   jouer('clic'); 
   if (etat === 'joue') { rapide = rapide > 1 ? 1 : 3; return boutons(); }
   if (etat === 'apres') { demo = null; return apprendre(tuto + 1); }
