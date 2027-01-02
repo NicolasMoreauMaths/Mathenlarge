@@ -95,7 +95,7 @@
       Array.prototype.forEach.call(n.childNodes, function (e) {
         if (e.nodeType === 3) { var t = e.nodeValue.replace(/[ \n\t\r]+/g, ' '), avant = cour[cour.length - 1]; if ((!avant || avant.type === 'hardBreak' || (avant.type === 'text' && / $/.test(avant.text))) && t[0] === ' ') t = t.slice(1); if (t) formules(t, m).forEach(function (x) { cour.push(x); }); return; }
         if (e.nodeType !== 1) return; var k = e.localName, cl = classe(e);
-        if (/^(script|style|button|template|noscript|audio|video|iframe|math-field)$/.test(k) || e.getAttribute('aria-hidden') === 'true' && k !== 'svg' && !/katex/.test(cl)) return;
+        if (/^(script|style|button|template|noscript|audio|video|iframe|math-field)$/.test(k) && !/(^|\s)marq(\s|$)/.test(cl) || e.getAttribute('aria-hidden') === 'true' && k !== 'svg' && !/katex/.test(cl)) return;
         if (e.matches('.katex,.katex-display,.katex-error')) { var tx = tex(e); if (k === 'span' && /katex-display/.test(cl)) { fin(); cour.push({ type: 'maths', attrs: { tex: tx } }); fin(); sortie[sortie.length - 1].attrs = { textAlign: 'center' }; } else if (tx) cour.push({ type: 'maths', attrs: { tex: tx } }); return; }
         if (k === 'math') { cour.push({ type: 'maths', attrs: { tex: mathml(e) } }); return; }
         if (!c.corr && CORR.test(cl) && !/input|button/.test(k)) { fin(); c.corrections.push({ e: e, i: sortie.length }); return; }
