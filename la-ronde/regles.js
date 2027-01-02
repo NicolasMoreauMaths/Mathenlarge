@@ -82,13 +82,27 @@ export function tomber(C) {
   return { ok: false, t, d: ou(C, t), seg: i, chute: 1, dit: ['Tu tombes !', `Entre ${nb(a)} s et ${nb(c)} s, ton trait demande ${nb(m)} m en ${nb(dt)} s. Tu cours au plus 4 m en 1 s${dt === 1 ? '' : `, donc ${nb(4 * dt)} m en ${nb(dt)} s`} : tes jambes n’ont pas suivi.`] };
 }
 
+// Le palier tracé à la bonne distance pour la clé (ou la pause), s'il y en a un.
+const palier = (N, C) => { const i = C.findIndex((p, k) => k && p[1] === N.cle && C[k - 1][1] === N.cle); return i > 0 ? { i, dur: C[i][0] - C[i - 1][0] } : null; };
+// Toutes les règles que la courbe ne respecte pas, pour les montrer ensemble sur le papier : [{ a, b, mot }], de a à b.
+export function fautes(N, C) {
+  const F = []; for (let i = 1; i < C.length; i++) {
+    const [a, b] = [C[i - 1], C[i]], dt = b[0] - a[0], v = Math.abs(b[1] - a[1]) / dt, h = d => a[0] + (d - a[1]) / (b[1] - a[1]) * dt;
+    if (v > VMAX + 1e-6) { F.push({ a, b, mot: `${nb(v * dt)} m en ${nb(dt)} s : trop raide` }); continue; }
+    for (const [x, y] of N.grince || []) { const m = Math.max(x, Math.min(a[1], b[1])), M = Math.min(y, Math.max(a[1], b[1])); if (M - m > .01 && v > 1.001) { const P = [[h(m), m], [h(M), M]].sort((p, q) => p[0] - q[0]); F.push({ a: P[0], b: P[1], mot: 'plus de 1 m par seconde' }); } }
+    if (N.corniches && !v && a[1] > 0 && a[1] < 10 && !N.corniches.includes(a[1])) F.push({ a, b, mot: 'pas de rebord ici' });
+  }
+  if (N.cle) { const p = palier(N, C); if (p && p.dur < 2) F.push({ a: C[p.i - 1], b: C[p.i], mot: `${nb(p.dur)} s : trop court` }); else if (!p) { const t = quand(C, N.cle); if (t >= 0) F.push({ a: [t, N.cle], b: [t, N.cle], mot: 'pas d’arrêt de 2 s' }); } }
+  return F;
+}
+
 // Ce qui arrive si on suit la courbe : { ok, t, d, dit: [titre, explication] }
 export function juger(N, C) {
   const fin = C.at(-1), lim = N.limite || T, n1 = x => nb(Math.round(x * 10) / 10), caches = N.caches || [];
   if (C.length < 2) return { ok: false, t: 0, vide: true, dit: ['Trace d’abord ta courbe.', 'Pars du point vert et va vers la droite.'] };
   const chute = tomber(C);
   const QUI = { drone: 'Le drone', camera: 'La caméra', robot: 'Le robot', projecteur: 'Le projecteur' };
-  const sansCle = N.repos ? ['Et ta pause ?', `Il faut souffler 2 s sur le rebord, à ${nb(N.cle)} m. Sur ta courbe, c’est un trait plat de 2 s.`] : null, ou2 = N.ou || 'casier';
+  const pz = palier(N, C), sansCle = N.repos ? [pz ? 'Ta pause est trop courte.' : 'Et ta pause ?', pz ? `Tu souffles ${nb(pz.dur)} s sur le rebord des ${nb(N.cle)} m. Il faut 2 s.` : `Il faut souffler 2 s sur le rebord, à ${nb(N.cle)} m. Sur ta courbe, c’est un trait plat de 2 s.`] : null, ou2 = N.ou || 'casier';
   let cle = !N.cle, plat = 0, vu = !N.ami, av = C[0][1]; const perdu = (t, dit, plus) => ({ ok: false, t, d: ou(C, t), dit, ...plus }), tr = N.ami && N.ami.d !== undefined ? finRdv(N.ami) : -1;
   for (let k = 0; k <= lim * 20; k++) {
     const t = k / 20, d = ou(C, t), v = pente(C, t); if (chute && t >= chute.t) return chute;
