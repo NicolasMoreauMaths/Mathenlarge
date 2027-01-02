@@ -18,3 +18,11 @@ window.MEL_DEVOIRS = [
   { id: 'dm2_3eme_2027', nom: 'DM n°2', niveau: '3e', theme: 'Symétries, translations, relatifs, fractions',
     page: '3emedm2-eleve.html', contenu: '3emedm2-contenu.js' }
 ];
+/* Les bonus facultatifs (dm-bonus.js) : rien à corriger, le site vérifie chaque mission. Ils sont dans le même menu que les devoirs.
+   parties : le titre et le nombre de missions de chaque activité (geogebra-college/missions-4e.js et missions-3e.js). */
+window.MEL_BONUS = [
+  { id: 'dmgeo_4eme', nom: 'Bonus GeoGebra', niveau: '4e', pages: ['4eme_ch22_exerciseur3.html', '4eme_ch22_exerciseur4.html', '4eme_ch22_exerciseur5.html'],
+    parties: [['Paris, 400 km plus bas', 6], ['Le ballet des drones', 6], ['Les angles droits de la ville', 5]] },
+  { id: 'dmgeo_3eme', nom: 'Bonus GeoGebra', niveau: '3e', pages: ['3eme_ch19_exerciseur3.html', '3eme_ch19_exerciseur4.html', '3eme_ch19_exerciseur5.html'],
+    parties: [['Base lunaire', 6], ['Tourner, agrandir', 6], ['Mesurer la Lune', 5]] }
+];

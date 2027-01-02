@@ -5,7 +5,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-var DM = window.MelDM, DEVOIRS = window.MEL_DEVOIRS || [], DEVOIR = null;
+var DM = window.MelDM, DEVOIRS = window.MEL_DEVOIRS || [], DEVOIR = null, BONUS = window.MelBonus ? window.MelBonus.liste : [];
 var CLE_DEVOIR = 'mel_dm_prof_devoir', CORRIGES = window.MelCorriges;
 
 /* ══════════ 0. QUEL DEVOIR ? ══════════
@@ -23,11 +23,27 @@ function octetsVersBase64(u8) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function degonfler(texte) { return new Response(new Blob([texte]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return octetsVersBase64(new Uint8Array(b)); }); }
+function bonusDe(id) { return BONUS.filter(function (b) { return b.id === id; })[0] || null; }
+/* Le menu : les devoirs, puis les bonus facultatifs. nb(id) : copies reçues ; eleves : pour compter les bonus à noter */
+function remplirMenu(actif, nb, eleves) {
+  var sel = document.getElementById('choixDM'), titre = document.getElementById('titreDM'), opt = function (d, n) { return '<option value="' + d.id + '"' + (d.id === actif ? ' selected' : '') + '>' + (d.nom + ' · ' + d.niveau).replace(/[<&]/g, '') + n + '</option>'; };
+  var h = DEVOIRS.map(function (d) { var n = nb ? nb(d.id) : 0; return opt(d, n ? ' (' + n + ')' : ''); }).join('') + BONUS.map(function (b) { var n = eleves ? window.MelBonus.aNoter(eleves, b) : 0; return opt(b, n ? ' (' + n + ' à noter)' : ''); }).join('');
+  sel.hidden = DEVOIRS.length + BONUS.length < 2; titre.hidden = !sel.hidden; if (sel._h !== h) { sel._h = h; sel.innerHTML = h; }
+}
+function adresseDevoir(id) { return location.pathname + '?dm=' + encodeURIComponent(id) + (/[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : ''); }
+function partirVers(vers) { if (window.MelCadre) location.replace(vers); else location.href = vers; }
+/* Le menu quand l'espace de correction n'est pas lancé (bonus, ou corrigé pas encore déposé) */
+function menuSeul(eleves) { remplirMenu(DEVOIR.id, null, eleves); document.getElementById('choixDM').onchange = function () { partirVers(adresseDevoir(this.value)); }; }
+function ouvrirBonus(b) {
+  DEVOIR = b; try { localStorage.setItem(CLE_DEVOIR, b.id); } catch (e) {}
+  document.title = b.nom + ' de ' + b.niveau + ' — Devoirs maison (professeur)'; document.querySelector('.onglets').hidden = true; menuSeul();
+  window.MelBonus.page(window.MCVFB, document.getElementById('vue'), b, menuSeul);
+}
 function devoirDe(id) { for (var i = 0; i < DEVOIRS.length; i++) if (DEVOIRS[i].id === id) return DEVOIRS[i]; return null; }
 function choisirDevoir() {
   var q = /[?&]dm=([A-Za-z0-9_-]+)/.exec(location.search), garde = null;
   try { garde = localStorage.getItem(CLE_DEVOIR); } catch (e) {}
-  var defaut = devoirDe(q && q[1]) || devoirDe(garde) || DEVOIRS[DEVOIRS.length - 1] || null;
+  var defaut = devoirDe(q && q[1]) || bonusDe(q && q[1]) || devoirDe(garde) || bonusDe(garde) || DEVOIRS[DEVOIRS.length - 1] || null;
   var c = /^#c=([A-Za-z0-9_-]+)/.exec(location.hash), j = /^#j=([^\s"'<>]+)/.exec(location.hash);
   var lu = c ? Promise.resolve().then(function () { return gonfler(base64VersOctets(c[1])); }).then(JSON.parse)
          : j ? Promise.resolve().then(function () { return JSON.parse(decodeURIComponent(j[1])); }) : Promise.resolve(null);
@@ -44,16 +60,19 @@ function chargerScript(src) {
 if (!window.MelAcces) throw new Error('dm-prof-acces.js doit être chargé avant dm-prof.js');
 window.MelAcces.ouvert.then(choisirDevoir).then(function (dv) {
   if (!dv) throw new Error('aucun devoir dans dm-liste.js');
+  if (bonusDe(dv.id)) return ouvrirBonus(dv);
   DEVOIR = dv;
-  return chargerScript(dv.contenu).then(function () { return CORRIGES.trouver(dv); }).then(CORRIGES.executer);
-}).then(function () {
-  if (!DM.defini || DM.ID !== DEVOIR.id || !DM.corrigeCharge) throw new Error('le devoir « ' + DEVOIR.id + ' » ne correspond pas à ses fichiers');
-  try { localStorage.setItem(CLE_DEVOIR, DEVOIR.id); } catch (e) {}
-  lancer();
+  return chargerScript(dv.contenu).then(function () { return CORRIGES.trouver(dv); }).then(CORRIGES.executer).then(demarrer);
 }).catch(function (e) {
   if (DEVOIR && e && (e.code === 'connexion' || e.code === 'absent')) return corrigeManquant(e.code);
   document.getElementById('vue').innerHTML = '<div class="vide carte"><h2>Le devoir n\'a pas pu être chargé</h2><p>' + String(e && e.message || e).replace(/[<&]/g, '') + '</p><p>Vérifiez votre connexion, puis rechargez la page.</p></div>';
 });
+
+function demarrer() {
+  if (!DM.defini || DM.ID !== DEVOIR.id || !DM.corrigeCharge) throw new Error('le devoir « ' + DEVOIR.id + ' » ne correspond pas à ses fichiers');
+  try { localStorage.setItem(CLE_DEVOIR, DEVOIR.id); } catch (e) {}
+  lancer();
+}
 
 /* Le corrigé n'est ni sur le site ni sur cet appareil : on se connecte pour le retrouver, ou on le dépose. */
 function corrigeManquant(quoi) {
@@ -61,6 +80,7 @@ function corrigeManquant(quoi) {
   z.innerHTML = quoi === 'connexion'
     ? '<div class="vide carte"><h2>Connectez-vous pour ouvrir le ' + nom + '</h2><p>Son corrigé est à l\'abri dans votre base : il faut être connecté à Mon espace pour le lire sur cet appareil.</p><p><a class="btn fort" href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DEVOIR.id + emu + location.hash) + emu + '">Se connecter à Mon espace</a></p></div>'
     : '<div class="vide carte"><h2>Le corrigé du ' + nom + ' n\'est pas encore déposé</h2><p>Choisissez son fichier (il se termine par « -corrige.js »). Les élèves ne pourront le lire qu\'après la date limite.</p><p><button class="btn fort" type="button">Déposer le corrigé…</button></p><input type="file" accept=".js" hidden><p class="petit" role="alert"></p></div>';
+  menuSeul();
   var f = z.querySelector('input'); if (!f) return;
   z.querySelector('button').onclick = function () { f.click(); };
   f.onchange = function () { if (f.files[0]) f.files[0].text().then(function (j) { return CORRIGES.deposer(DEVOIR, j); }).then(function () { location.reload(); }, function (e) { f.value = ''; z.querySelector('[role=alert]').textContent = '⚠ ' + soucisDepot(e); }); };
@@ -1330,7 +1350,8 @@ function recevoir(L) {
   recevoirCorrections();
   if (ouvrirAttendue() || ouvrirAttendu()) return;
   majRendre();
-  if (ajout.length || retouche || premier) { peindreTitre(); var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
+  peindreTitre();
+  if (ajout.length || retouche || premier) { var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
 }
 function brancherEnLigne() {
   if (!FB) return;
@@ -1735,18 +1756,13 @@ function lireAdresse() {
     return r;
   });
 }
-function changerDevoir(id, suite, idCopie) { vider(); var vers = location.pathname + '?dm=' + encodeURIComponent(id) + (/[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '') + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || ''); if (window.MelCadre) location.replace(vers); else location.href = vers; }
+function changerDevoir(id, suite, idCopie) { vider(); partirVers(adresseDevoir(id) + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || '')); }
 /* Le titre et, s'il y a plusieurs devoirs, la liste pour passer de l'un à l'autre. */
 function peindreTitre() {
   $('#titreDM').textContent = DM.TITRE_COURT + ' · ' + DM.NIVEAU_COURT;
   document.title = DM.TITRE_COURT + ' de ' + DM.NIVEAU + ' — Espace de correction (professeur)';
-  var sel = $('#choixDM'), nb = {};
-  E.copies.concat(AUTRES).forEach(function (c) { (nb[c.dm] = nb[c.dm] || {})[c.eleve] = 1; });
-  sel.hidden = DEVOIRS.length < 2; $('#titreDM').hidden = !sel.hidden;
-  sel.innerHTML = DEVOIRS.map(function (d) {
-    var n = Object.keys(nb[d.id] || {}).length;
-    return '<option value="' + esc(d.id) + '"' + (d.id === DM.ID ? ' selected' : '') + '>' + esc(d.nom + ' · ' + d.niveau) + (n ? ' (' + n + ')' : '') + '</option>';
-  }).join('');
+  var nb = {}; E.copies.concat(AUTRES).forEach(function (c) { (nb[c.dm] = nb[c.dm] || {})[c.eleve] = 1; });
+  remplirMenu(DM.ID, function (id) { return Object.keys(nb[id] || {}).length; }, Object.keys(ESPACE.eleves).map(function (k) { return ESPACE.eleves[k]; }));
 }
 ouvrirBD().then(function (ok) {
   return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes'), reglageLire('pronote'), reglageLire('ecartees')]);

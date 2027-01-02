@@ -150,6 +150,7 @@ DOSSIERS_EXCLUS = {
     'train-du-jour/tests',
     'guide-robot/atelier',
     'guide-robot/tests',
+    'geogebra-college/tests',
     'tableur/tests',
     'quiz-direct/tests',
     'quiz-direct/atelier',
