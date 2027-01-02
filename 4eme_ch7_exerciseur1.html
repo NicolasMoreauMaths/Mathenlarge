@@ -29,6 +29,7 @@ d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
 <link href="polices/google/cinzel-decorative_mulish-93bdc454.css" rel="stylesheet">
+<link rel="stylesheet" href="erreurs-classiques.css">
 <script>
   // Thème partagé avec le reste du site (clé mathenlarge-theme)
   (function(){
@@ -323,9 +324,11 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 50px}
 </main>
 <div id="modalZone"></div>
 
+<script src="erreurs-classiques.js"></script>
 <script>
 (function(){
 'use strict';
+const erreurClassique = (...a) => window.ErreursClassiques ? ErreursClassiques.bloc(...a) : '';   // erreurs-classiques.js
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -386,14 +389,14 @@ function qDenMult(){
     bubble:`Pour mélanger ${fr(a,b)} et ${fr(c,d)}, il faut des fioles graduées pareil, donc le même dénominateur. Une seule des deux fractions a besoin d'être transformée.`,
     steps:[{
       html(){ return `<div class="tubes">${tube(a,b,COLS[0],fr(a,b))}${tube(c,d,COLS[1],fr(c,d))}</div><div class="slab"><span class="n">1</span>Par combien multiplier ${b} pour obtenir ${d} ?</div><div class="rowc"><span class="fixed">${b} ×</span>${numBox('k1')}<span class="op">=</span><span class="fixed">${d}</span></div>`; },
-      check(){ const v=val('k1'); if(v===null) return null; if(v===k){ mark(['k1'],'ok'); return {ok:true}; } mark(['k1'],'ko'); return {ok:false, why:`${b} × ${v} = ${b*v}, pas ${d}.`}; },
+      check(){ const v=val('k1'); if(v===null) return null; if(v===k){ mark(['k1'],'ok'); return {ok:true}; } mark(['k1'],'ko'); return {ok:false, ex:erreurClassique('facteur',b,d,v), why:`${b} × ${v} = ${b*v}, pas ${d}.`}; },
       empty:'Écris le nombre.', hint(){ return `Récite la table de ${b} jusqu'à ${d}.`; }, solve(){ setv('k1',k); mark(['k1'],'ok'); }
     },{
       html(){ return `<div class="slab"><span class="n">2</span>Multiplie aussi le numérateur</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span><span class="big">${fr(`${a} × ${k}`,`${b} × ${k}`)}</span><span class="op">=</span>${fracInput('c1',null,d)}</div><div class="tubes" id="tb2"></div>`; },
       check(){ const v=val('c1n'); if(v===null) return null; const show=()=>{ $('#tb2').innerHTML=tube(a*k,d,COLS[0],fr(a*k,d))+tube(c,d,COLS[1],fr(c,d)); };
         if(v===a*k){ mark(['c1n'],'ok'); show(); return {ok:true}; } mark(['c1n'],'ko');
         if (v===a) return {ok:false, why:`Si on multiplie le dénominateur par ${k}, il faut multiplier le numérateur par ${k} aussi, sinon la potion change !`};
-        return {ok:false, why:`${a} × ${k} = ${a*k}.`}; },
+        return {ok:false, ex:erreurClassique('numerateur',a,b,d,v), why:`${a} × ${k} = ${a*k}.`}; },
       empty:'Écris le numérateur.', hint(){ return `Calcule ${a} × ${k}.`; }, solve(){ setv('c1n',a*k); mark(['c1n'],'ok'); $('#tb2').innerHTML=tube(a*k,d,COLS[0],fr(a*k,d))+tube(c,d,COLS[1],fr(c,d)); }
     }],
     corr:`${fr(a,b)} = ${fr(`${a} × ${k}`,`${b} × ${k}`)} = ${fr(a*k,d)} ; ${fr(c,d)} ne change pas. Les deux fractions ont maintenant le dénominateur ${d}.`
@@ -420,7 +423,7 @@ function qDenAny(){
       html(){ return `<div class="slab"><span class="n">2</span>Écris les deux fractions avec le dénominateur ${D}</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span>${fracInput('e1',null,D)}<span style="width:16px"></span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('e2',null,D)}</div><div class="tubes" id="tb3"></div>`; },
       check(){ const x=val('e1n'), y=val('e2n'); if(x===null||y===null) return null; const ok1=x===a*D/b, ok2=y===c*D/d; mark(['e1n'],ok1?'ok':'ko'); mark(['e2n'],ok2?'ok':'ko');
         if(ok1&&ok2){ $('#tb3').innerHTML=tube(a*D/b,D,COLS[0],fr(a*D/b,D))+tube(c*D/d,D,COLS[1],fr(c*D/d,D)); return {ok:true}; }
-        return {ok:false, why:`${!ok1?`${b} × ${D/b} = ${D}, donc on multiplie ${a} par ${D/b}. `:''}${!ok2?`${d} × ${D/d} = ${D}, donc on multiplie ${c} par ${D/d}.`:''}`}; },
+        return {ok:false, ex:(ok1?'':erreurClassique('numerateur',a,b,D,x))||(ok2?'':erreurClassique('numerateur',c,d,D,y)), why:`${!ok1?`${b} × ${D/b} = ${D}, donc on multiplie ${a} par ${D/b}. `:''}${!ok2?`${d} × ${D/d} = ${D}, donc on multiplie ${c} par ${D/d}.`:''}`}; },
       empty:'Complète les deux numérateurs.', hint(){ return `Par quel nombre a-t-on multiplié chaque dénominateur pour obtenir ${D} ? Que faut-il faire au numérateur ?`; },
       solve(){ setv('e1n',a*D/b); setv('e2n',c*D/d); mark(['e1n','e2n'],'ok'); $('#tb3').innerHTML=tube(a*D/b,D,COLS[0],fr(a*D/b,D))+tube(c*D/d,D,COLS[1],fr(c*D/d,D)); }
     }],
@@ -442,14 +445,14 @@ function qOpe(level){
     html(){ return `<div class="slab"><span class="n">1</span>Trouve un dénominateur commun à ${b} et ${d} (le plus petit multiple commun)</div><div class="rowc"><span class="fixed">Dénominateur commun :</span>${numBox('dc')}</div>`; },
     check(){ const v=val('dc'); if(v===null||v===0) return null; if(v%b===0&&v%d===0&&v<=200){ D=v; mark(['dc'],'ok'); return {ok:true}; } mark(['dc'],'ko');
       if (v===b+d) return {ok:false, why:`On n'additionne pas les dénominateurs ! Il faut un nombre qui soit <b>à la fois</b> dans la table de ${b} et dans celle de ${d}.`};
-      return {ok:false, why:`${v} n'est pas un multiple commun de ${b} et ${d}.`}; },
+      return {ok:false, ex:erreurClassique('denominateurCommun',[b,d],v), why:`${v} n'est pas un multiple commun de ${b} et ${d}.`}; },
     empty:'Écris un nombre.', hint(){ let m=[]; for(let i=1;i<=6;i++) m.push(Math.max(b,d)*i); return `Multiples de ${Math.max(b,d)} : ${m.join(', ')}… Lequel est aussi dans la table de ${Math.min(b,d)} ?`; },
     solve(){ D=L; setv('dc',L); mark(['dc'],'ok'); }
   });
   steps.push({
     html(){ const n=level===2?2:1; return `<div class="slab"><span class="n">${n}</span>Mets les deux fioles au même dénominateur</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">${op}</span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('m1',null,D)}<span class="op">${op}</span>${level===1?`<span class="big">${fr(c,d)}</span>`:fracInput('m2',null,D)}</div>`; },
     check(){ const x=val('m1n'), y=level===1?c:val('m2n'); if(x===null||y===null) return null; const ok1=x===a*D/b, ok2=y===c*D/d; mark(['m1n'],ok1?'ok':'ko'); if(level===2) mark(['m2n'],ok2?'ok':'ko');
-      if(ok1&&ok2) return {ok:true}; return {ok:false, why:`${!ok1?`${fr(a,b)} = ${fr(a*D/b,D)} (× ${D/b}). `:''}${!ok2?`${fr(c,d)} = ${fr(c*D/d,D)} (× ${D/d}).`:''}`}; },
+      if(ok1&&ok2) return {ok:true}; return {ok:false, ex:(ok1?'':erreurClassique('numerateur',a,b,D,x))||(ok2?'':erreurClassique('numerateur',c,d,D,y)), why:`${!ok1?`${fr(a,b)} = ${fr(a*D/b,D)} (× ${D/b}). `:''}${!ok2?`${fr(c,d)} = ${fr(c*D/d,D)} (× ${D/d}).`:''}`}; },
     empty:'Complète les numérateurs.', hint(){ return `On multiplie numérateur et dénominateur par le même nombre. Par combien passe-t-on de ${b} à ${D} ?${level===2?` Et de ${d} à ${D} ?`:''}`; },
     solve(){ setv('m1n',a*D/b); mark(['m1n'],'ok'); if(level===2){ setv('m2n',c*D/d); mark(['m2n'],'ok'); } }
   });
@@ -459,7 +462,7 @@ function qOpe(level){
       const show=()=>{ $('#tbr').innerHTML = R<=D ? tube(R,D,COLS[2],'résultat') : ''; };
       if (x*D===y*R){ mark(['rsn','rsd'],'ok'); show(); return {ok:true}; } mark(['rsn','rsd'],'ko');
       if (y===2*D || y===D*D) return {ok:false, why:`Le dénominateur ne s'additionne pas : on <b>garde</b> ${D}.`};
-      return {ok:false, why:`${A} ${op} ${C} = ${R}, donc le résultat est ${fr(R,D)}.`}; },
+      return {ok:false, ex:erreurClassique('sommeFractions',A,C,D,op,[a,b,c,d],x,y), why:`${A} ${op} ${C} = ${R}, donc le résultat est ${fr(R,D)}.`}; },
     empty:'Complète le résultat.', hint(){ return `${fr('a','c')} ${op} ${fr('b','c')} = ${fr(`a ${op} b`,'c')}`; },
     solve(){ const A=a*D/b, C=c*D/d, R=op==='+'?A+C:A-C; setv('rsn',R); setv('rsd',D); mark(['rsn','rsd'],'ok'); }
   });
@@ -485,7 +488,7 @@ function qSimpK(){
     check(){ if(k===null){ return null; }
       if (cn%k!==0||cd%k!==0){ $(`#runes .cry[data-v="${k}"]`).classList.add('nope'); return {ok:false, why:`${k} ne divise pas à la fois ${cn} et ${cd}${cn%k!==0?` (${cn} n'est pas dans la table de ${k})`:` (${cd} n'est pas dans la table de ${k})`}.`}; }
       const x=val('skn'), y=val('skd'); if(x===null||y===null) return null;
-      if (x!==cn/k||y!==cd/k){ mark(['skn','skd'],'ko'); return {ok:false, why:`${cn} ÷ ${k} = ${cn/k} et ${cd} ÷ ${k} = ${cd/k}.`}; }
+      if (x!==cn/k||y!==cd/k){ mark(['skn','skd'],'ko'); return {ok:false, ex:erreurClassique('simplification',cn,cd,k,x,y), why:`${cn} ÷ ${k} = ${cn/k} et ${cd} ÷ ${k} = ${cd/k}.`}; }
       mark(['skn','skd'],'ok'); cn/=k; cd/=k; if (gcd(cn,cd)>1) q.steps.push(mk()); return {ok:true}; },
     empty:'Touche un cristal diviseur, puis écris la nouvelle fraction.',
     testWrong(){ const bad=[2,3,4,5,6,7,9,10].find(r=>cn%r!==0||cd%r!==0); k=bad; },
@@ -580,7 +583,7 @@ function qSimpPF(){
     },{
       html(){ return `<div class="slab"><span class="n">4</span>Écris la fraction simplifiée</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span>${fracInput('ir')}</div>`; },
       check(){ const x=val('irn'), y=val('ird'); if(x===null||y===null||x===0||y===0) return null; if(x*b===y*a){ mark(['irn','ird'],'ok'); q.note = (x===sa&&y===sb) ? '' : `<p>Ton égalité est juste ; elle est encore simplifiable : ${fr(x,y)} = ${fr(sa,sb)}.</p>`; return {ok:true}; } mark(['irn','ird'],'ko');
-        return {ok:false, why:`Multiplie les facteurs qui ne sont pas entourés : en haut ${pf(sa).join(' × ')||'1'} = ${sa}, en bas ${pf(sb).join(' × ')||'1'} = ${sb}.`}; },
+        return {ok:false, ex:erreurClassique('fractionSimplifiee',a,b,x,y), why:`Multiplie les facteurs qui ne sont pas entourés : en haut ${pf(sa).join(' × ')||'1'} = ${sa}, en bas ${pf(sb).join(' × ')||'1'} = ${sb}.`}; },
       empty:'Complète la fraction.', hint(){ return `Les facteurs entourés se simplifient. On multiplie les facteurs non entourés en haut, puis en bas (s'il ne reste rien : 1).`; },
       solve(){ setv('irn',sa); setv('ird',sb); mark(['irn','ird'],'ok'); }
     }],
@@ -619,7 +622,7 @@ function qCroix(){
     bubble:`Deux formules : ${fr(a,b)} et ${fr(c,d)}. Donnent-elles la même potion ?`,
     steps:[{
       html(){ return `<div class="slab"><span class="n">1</span>Calcule les produits en croix</div><div class="rowc"><span class="fixed">${a} × ${d} =</span>${numBox('p1')}</div><div class="rowc"><span class="fixed">${b} × ${c} =</span>${numBox('p2')}</div>`; },
-      check(){ const x=val('p1'), y=val('p2'); if(x===null||y===null) return null; const o1=x===p1, o2=y===p2; mark(['p1'],o1?'ok':'ko'); mark(['p2'],o2?'ok':'ko'); if(o1&&o2) return {ok:true}; return {ok:false, why:`Vérifie tes tables : ${!o1?`${a} × ${d}`:''}${!o1&&!o2?' et ':''}${!o2?`${b} × ${c}`:''}.`}; },
+      check(){ const x=val('p1'), y=val('p2'); if(x===null||y===null) return null; const o1=x===p1, o2=y===p2; mark(['p1'],o1?'ok':'ko'); mark(['p2'],o2?'ok':'ko'); if(o1&&o2) return {ok:true}; return {ok:false, ex:(o1?'':erreurClassique('calcul',a,'×',d,x))||(o2?'':erreurClassique('calcul',b,'×',c,y)), why:`Vérifie tes tables : ${!o1?`${a} × ${d}`:''}${!o1&&!o2?' et ':''}${!o2?`${b} × ${c}`:''}.`}; },
       empty:'Calcule les deux produits.', hint(){ return `On multiplie en diagonale : numérateur de l'une × dénominateur de l'autre.`; },
       solve(){ setv('p1',p1); setv('p2',p2); mark(['p1','p2'],'ok'); }
     },{
@@ -642,18 +645,18 @@ function qOrdre(){
     bubble:`Range les trois fioles ${F.map(f=>fr(f.n,f.d)).join(' ; ')} dans l'ordre <b>croissant</b>.`,
     steps:[{
       html(){ return `<div class="slab"><span class="n">1</span>Trouve un dénominateur commun (plus petit multiple commun) à ${b}, ${d} et ${e}</div><div class="rowc"><span class="fixed">Dénominateur commun :</span>${numBox('od')}</div>`; },
-      check(){ const v=val('od'); if(v===null||v===0) return null; if(v%b===0&&v%d===0&&v%e===0&&v<=240){ D=v; mark(['od'],'ok'); return {ok:true}; } mark(['od'],'ko'); return {ok:false, why:`${v} doit être dans la table de ${b}, de ${d} <b>et</b> de ${e}.`}; },
+      check(){ const v=val('od'); if(v===null||v===0) return null; if(v%b===0&&v%d===0&&v%e===0&&v<=240){ D=v; mark(['od'],'ok'); return {ok:true}; } mark(['od'],'ko'); return {ok:false, ex:erreurClassique('denominateurCommun',[b,d,e],v), why:`${v} doit être dans la table de ${b}, de ${d} <b>et</b> de ${e}.`}; },
       empty:'Écris un nombre.', hint(){ return `Écris les premiers multiples du plus grand dénominateur. Lequel est aussi dans la table des deux autres ?`; }, solve(){ D=L; setv('od',L); mark(['od'],'ok'); }
     },{
       html(){ return `<div class="slab"><span class="n">2</span>Convertis chaque fraction</div><div class="rowc">${F.map((f,i)=>`<span class="big">${fr(f.n,f.d)}</span><span class="op">=</span>${fracInput('o'+i,null,D)}`).join('<span style="width:10px"></span>')}</div>`; },
-      check(){ const v=F.map((f,i)=>val('o'+i+'n')); if(v.some(x=>x===null)) return null; let bad=[]; F.forEach((f,i)=>{ const ok=v[i]===f.n*D/f.d; mark(['o'+i+'n'],ok?'ok':'ko'); if(!ok) bad.push(`${fr(f.n,f.d)} = ${fr(f.n*D/f.d,D)} (× ${D/f.d})`); }); if(!bad.length) return {ok:true}; return {ok:false, why:`À corriger : ${bad.join(' ; ')}.`}; },
+      check(){ const v=F.map((f,i)=>val('o'+i+'n')); if(v.some(x=>x===null)) return null; let bad=[], ex=''; F.forEach((f,i)=>{ if(!ex) ex=erreurClassique('numerateur',f.n,f.d,D,v[i]); const ok=v[i]===f.n*D/f.d; mark(['o'+i+'n'],ok?'ok':'ko'); if(!ok) bad.push(`${fr(f.n,f.d)} = ${fr(f.n*D/f.d,D)} (× ${D/f.d})`); }); if(!bad.length) return {ok:true}; return {ok:false, ex, why:`À corriger : ${bad.join(' ; ')}.`}; },
       empty:'Complète les trois numérateurs.', hint(){ return `Pour chaque fraction : ${D} ÷ dénominateur = le nombre par lequel multiplier.`; },
       solve(){ F.forEach((f,i)=>{ setv('o'+i+'n',f.n*D/f.d); mark(['o'+i+'n'],'ok'); }); }
     },{
       html(){ order=[]; return `<div class="slab"><span class="n">3</span>Touche les fioles de la plus petite à la plus grande</div><div class="tubes">${F.map((f,i)=>`<div class="tube tap" data-i="${i}" role="button" tabindex="0">${tubeSVG(f.n*D/f.d,D,COLS[i])}<span>${fr(f.n,f.d)}</span><span class="ord"></span></div>`).join('')}</div><div class="ordline" id="ol"><span class="ph">Ton classement apparaîtra ici</span></div>`; },
       mount(el){ const upd=()=>{ $('#ol').innerHTML = order.length? order.map(i=>fr(F[i].n,F[i].d)).join(' &lt; ') : '<span class="ph">Ton classement apparaîtra ici</span>'; el.querySelectorAll('.tube.tap').forEach(t=>{ const p=order.indexOf(+t.dataset.i); t.querySelector('.ord').textContent = p>=0 ? (p+1)+'ᵉ' : ''; }); };
         this._upd=upd; el.querySelectorAll('.tube.tap').forEach(t=>{ const act=()=>{ if(S.lock) return; const i=+t.dataset.i, p=order.indexOf(i); if(p>=0) order.splice(p,1); else order.push(i); upd(); }; t.onclick=act; t.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } }; }); },
-      check(){ if(order.length<3) return null; const ok=order.every((i,k)=>F[i]===sorted[k]); if(ok) return {ok:true}; return {ok:false, why:`Compare les numérateurs une fois au même dénominateur : ${sorted.map(f=>f.n*D/f.d).join(' &lt; ')}.`}; },
+      check(){ if(order.length<3) return null; const ok=order.every((i,k)=>F[i]===sorted[k]); if(ok) return {ok:true}; return {ok:false, ex:erreurClassique('rangement',order.map(i=>[F[i].n,F[i].d])), why:`Compare les numérateurs une fois au même dénominateur : ${sorted.map(f=>f.n*D/f.d).join(' &lt; ')}.`}; },
       empty:'Touche les trois fioles dans l’ordre.',
       retry(){ setTimeout(()=>{ if(!S.lock){ order=[]; this._upd && this._upd(); } },700); },
       testWrong(){ order=sorted.map(f=>F.indexOf(f)).reverse(); },
@@ -695,8 +698,8 @@ function validate(){
   $('#hintline').textContent='';
   if(r.ok){ stepDone(); return; }
   S.tries++; S.hadErr=true;
-  if(S.tries<2){ fb('ko','La potion fume… pas tout à fait', r.why+'<br><b>Réessaie !</b>'); if(st.retry) st.retry.call(st); setTimeout(()=>{ $$('#work .box.ko').forEach(b=>{ if(!b.disabled) b.classList.remove('ko'); }); $$('#work .chip.ko,#work .mchip.ko').forEach(b=>b.classList.remove('ko')); },700); }
-  else { st.solve.call(st); if(S.step===S.q.steps.length-1) S.failed=true; stepDone(r.why); }
+  if(S.tries<2){ fb('ko','La potion fume… pas tout à fait', (r.ex||r.why+'<br>')+'<b>Réessaie !</b>'); if(st.retry) st.retry.call(st); setTimeout(()=>{ $$('#work .box.ko').forEach(b=>{ if(!b.disabled) b.classList.remove('ko'); }); $$('#work .chip.ko,#work .mchip.ko').forEach(b=>b.classList.remove('ko')); },700); }
+  else { st.solve.call(st); if(S.step===S.q.steps.length-1) S.failed=true; stepDone((r.ex||'')+r.why); }
 }
 function stepDone(why){
   const cur=$('#work').lastElementChild; cur.querySelectorAll('input,button').forEach(i=>i.disabled=true); cur.querySelectorAll('.tube.tap').forEach(t=>t.classList.remove('tap'));

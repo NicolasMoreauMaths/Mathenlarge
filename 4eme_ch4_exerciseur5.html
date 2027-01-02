@@ -28,6 +28,7 @@ d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
 <link href="polices/google/fredoka_nunito-sans-5429a723.css" rel="stylesheet">
+<link rel="stylesheet" href="erreurs-classiques.css">
 <script>
   // Thème partagé avec le reste du site (clé mathenlarge-theme)
   (function(){
@@ -250,9 +251,11 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
 </main>
 <canvas id="confetti"></canvas>
 <div id="modalZone"></div>
+<script src="erreurs-classiques.js"></script>
 <script>
 (function(){
 'use strict';
+const erreurClassique = (...a) => window.ErreursClassiques ? ErreursClassiques.bloc(...a) : '';   // erreurs-classiques.js
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -334,7 +337,7 @@ function loadSig(){
   $('#pb').innerHTML=`<div class="mission"><span class="av">📡</span><span>${q.vis?'Sans calculer le produit, trouve son <b>signe</b>. Touche chaque facteur <b>négatif</b> : le sous-marin fait demi-tour à chaque fois.':`Ce produit a <b>${q.tot} facteurs</b>, dont <b>${q.neg} négatifs</b>. Quel est son signe ?`}</span></div>
     <div class="expr">${ex}</div>
     <div class="sonar"><div class="subx"><span id="subsvg">${SUB}</span></div><div class="info">Signes − repérés : <b id="nneg">${q.vis?0:q.neg}</b><br><span id="dir">Le sous-marin pointe vers le haut ⬆️</span></div></div>
-    <div id="sigStep">${q.vis?'<div class="actions"><button class="go" id="counted">J’ai repéré tous les négatifs ✓</button></div>':''}</div><div id="fb"></div>`;
+    <div id="sigStep">${q.vis?'<div class="actions"><button class="go" id="counted">J’ai repéré tous les négatifs ✓</button></div>':''}</div><div id="fb" aria-live="polite"></div>`;
   if(q.vis){
     $$('.fac.tap').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(q.f[i]>0){ b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); q.mis=true; q.posTap=true; return; }
       if(q.tapped.has(i)) q.tapped.delete(i); else q.tapped.add(i); b.classList.toggle('on'); setFlips(q.tapped.size); });
@@ -366,7 +369,7 @@ function loadMD(){
     <div class="expr">${ex}</div>
     <div class="q">① Combien de signes − ?</div><div class="inrow"><input id="nneg" autocomplete="off" inputmode="numeric" placeholder="?" aria-label="Nombre de signes moins"><span>signe(s) −</span></div>
     <div class="actions" id="act1"><button class="go" id="val1">Valider ✓</button></div>
-    <div id="g2"></div><div id="fb"></div>`;
+    <div id="g2"></div><div id="fb" aria-live="polite"></div>`;
     enterTo('#nneg','#val1'); focusLater('#nneg');
     $('#val1').onclick=()=>{ const v=parseRel($('#nneg').value); if(isNaN(v)) return; const ok1=v===nn; if(!ok1) q.mis=true;
       $('#nneg').classList.add(ok1?'ok':'ko'); $('#nneg').disabled=true; $('#act1').classList.add('hidden');
@@ -375,28 +378,28 @@ function loadMD(){
       $$('.ch[data-s]').forEach(c=>c.onclick=()=>{ const w=q.r>0?'+':'-'; const ok=c.dataset.s===w; if(!ok) q.mis=true;
         $$('.ch[data-s]').forEach(x=>{ x.disabled=true; if(x.dataset.s===w) x.classList.add('good'); else if(x===c) x.classList.add('bad'); });
         $('#g3').innerHTML=`<div class="q">③ Calcule sans les signes</div><div class="inrow"><span>${Math.abs(q.a)} ${q.op} ${Math.abs(q.b)} =</span><input id="abs" autocomplete="off" placeholder="?" aria-label="Valeur sans signe"></div>
-          <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="g4"></div>`;
+          <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="g4" aria-live="polite"></div>`;
         enterTo('#abs','#val'); focusLater('#abs');
         $('#val').onclick=()=>{ const v=parseRel($('#abs').value); if(isNaN(v)) return; const okA=v===Math.abs(q.r); if(!okA) q.mis=true;
           $('#abs').classList.add(okA?'ok':'ko'); $('#abs').disabled=true; $('#act').classList.add('hidden');
-          $('#g4').innerHTML=(okA?'':`<div class="fb ko" style="margin-top:8px">${Math.abs(q.a)} ${q.op} ${Math.abs(q.b)} = ${Math.abs(q.r)}.</div>`)+
+          $('#g4').innerHTML=(okA?'':`<div class="fb ko" style="margin-top:8px">${Math.abs(q.a)} ${q.op} ${Math.abs(q.b)} = ${Math.abs(q.r)}.${erreurClassique('calcul',Math.abs(q.a),q.op,Math.abs(q.b),v)}</div>`)+
             `<div class="q">④ Résultat final</div><div class="inrow"><span>${F(q.a)} ${q.op} ${F(q.b)} =</span><input id="fin" autocomplete="off" placeholder="?" aria-label="Résultat final"></div><div class="actions" id="act4"><button class="go" id="val4">Valider ✓</button></div>`;
           enterTo('#fin','#val4'); focusLater('#fin');
           $('#val4').onclick=()=>{ const v=parseRel($('#fin').value); if(isNaN(v)) return; const okF=v===q.r; if(!okF) q.mis=true;
             $('#fin').classList.add(okF?'ok':'ko'); $('#fin').disabled=true; $('#act4').classList.add('hidden');
-            endQ(!q.mis, `${!q.mis?'<h4>🐚 Parfait !</h4>':'<h4>À revoir</h4>Une des étapes contenait une erreur. '}On assemble le signe et la valeur :<div class="calc">${F(q.a)} ${q.op} ${F(q.b)} = ${M(q.r)}</div>`, M(v)); };
+            endQ(!q.mis, `${!q.mis?'<h4>🐚 Parfait !</h4>':'<h4>À revoir</h4>Une des étapes contenait une erreur. '+erreurClassique('calcul',q.a,q.op,q.b,v)}On assemble le signe et la valeur :<div class="calc">${F(q.a)} ${q.op} ${F(q.b)} = ${M(q.r)}</div>`, M(v)); };
         };
       });
     };
   } else {
     $('#pb').innerHTML=`<div class="mission"><span class="av">🤿</span><span>En autonomie : donne directement le résultat.</span></div>
     <div class="expr">${ex}</div><div class="inrow"><span>${F(q.a)} ${q.op} ${F(q.b)} =</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"></div>
-    <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb"></div>`;
+    <div class="actions" id="act"><button class="go" id="val">Valider ✓</button></div><div id="fb" aria-live="polite"></div>`;
     enterTo('#ans','#val'); focusLater('#ans');
     $('#val').onclick=()=>{ const v=parseRel($('#ans').value); if(isNaN(v)){ $('#fb').innerHTML='<div class="fb ko">Écris un nombre entier, par exemple <b>−42</b>.</div>'; return; }
       const ok=v===q.r; $('#ans').classList.add(ok?'ok':'ko'); $('#ans').disabled=true; $('#act').classList.add('hidden');
       const nn=(q.a<0)+(q.b<0); let tip='';
-      if(!ok){ if(v===-q.r) tip=`La valeur est juste mais pas le signe : ${nn} signe${nn>1?'s':''} −, c’est ${nn%2?'impair → négatif':'pair → positif'}.`; else if(Math.abs(v)!==Math.abs(q.r)) tip=`Calcule d’abord sans les signes : ${Math.abs(q.a)} ${q.op} ${Math.abs(q.b)} = ${Math.abs(q.r)}.`; }
+      if(!ok){ if(v===-q.r) tip=`La valeur est juste mais pas le signe : ${nn} signe${nn>1?'s':''} −, c’est ${nn%2?'impair → négatif':'pair → positif'}.`; else if(Math.abs(v)!==Math.abs(q.r)) tip=erreurClassique('calcul',q.a,q.op,q.b,v)+`Calcule d’abord sans les signes : ${Math.abs(q.a)} ${q.op} ${Math.abs(q.b)} = ${Math.abs(q.r)}.`; }
       endQ(ok, (ok?'<h4>🐚 Bien joué !</h4>':'<h4>Raté</h4>'+tip)+`<div class="calc">${F(q.a)} ${q.op} ${F(q.b)} = ${M(q.r)}</div>`, M(v)); };
   }
 }
@@ -404,7 +407,7 @@ function loadMD(){
 function loadMix(){
   const q=cur; q.k=0; q.log=[];
   $('#pb').innerHTML=`<div class="mission"><span class="av">🗺️</span><span>Priorités : d’abord les <b>parenthèses</b>, puis les <b>multiplications et divisions</b>, enfin les additions et soustractions (le bilan).</span></div>
-    <div class="expr">${q.txt}</div><div class="steps" id="steps"></div><div id="fb"></div>`;
+    <div class="expr">${q.txt}</div><div class="steps" id="steps"></div><div id="fb" aria-live="polite"></div>`;
   drawMix();
 }
 function drawMix(){
@@ -418,7 +421,7 @@ function drawMix(){
 function stepMix(){
   const q=cur, s=q.st[q.k], v=parseRel($('#sx').value);
   if(isNaN(v)){ $('#fb').innerHTML='<div class="fb ko">Écris un nombre entier relatif.</div>'; return; }
-  if(v!==s.ans){ q.mis=true; q.log.push(`étape ${q.k+1} : ${M(s.ans)} et non ${M(v)}`); $('#fb').innerHTML=`<div class="fb ko">Non : le bon résultat de cette étape est <b>${M(s.ans)}</b>${v===-s.ans?' (attention au signe)':''}. On continue avec cette valeur.</div>`; }
+  if(v!==s.ans){ q.mis=true; q.log.push(`étape ${q.k+1} : ${M(s.ans)} et non ${M(v)}`); $('#fb').innerHTML=`<div class="fb ko">Non : le bon résultat de cette étape est <b>${M(s.ans)}</b>${v===-s.ans?' (attention au signe)':''}. On continue avec cette valeur.${erreurClassique('ecriture',(s.line.match(/<span class="hl">(.*?)<\/span>/)||[,s.line])[1],v)}</div>`; }
   else $('#fb').innerHTML='';
   q.k++; drawMix();
   if(q.k>=q.st.length){ endQ(!q.mis, (!q.mis?'<h4>🗺️ Cap tenu !</h4>':'<h4>Arrivé, mais avec une erreur</h4>'+q.log.join(' ; ')+'. Relis les étapes : parenthèses d’abord, puis × et ÷, enfin + et −.')+`<div class="calc">${q.txt} = ${M(q.r)}</div>`, null, true); }

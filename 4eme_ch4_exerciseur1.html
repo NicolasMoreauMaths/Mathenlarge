@@ -28,6 +28,7 @@ d.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
 <link href="polices/google/dm-sans_fraunces-752d2d81.css" rel="stylesheet">
+<link rel="stylesheet" href="erreurs-classiques.css">
 <script>
   // Thème partagé avec le reste du site (clé mathenlarge-theme)
   (function(){
@@ -411,7 +412,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
         <div class="hintline" id="hintline">Tape <b>-</b> pour le signe moins · Entrée pour valider</div>
       </div>
 
-      <div id="fbZone"></div>
+      <div id="fbZone" aria-live="polite"></div>
     </div>
   </section>
 
@@ -431,9 +432,11 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
 </main>
 <canvas id="confetti"></canvas>
 
+<script src="erreurs-classiques.js"></script>
 <script>
 (function(){
 'use strict';
+const erreurClassique = (...a) => window.ErreursClassiques ? ErreursClassiques.bloc(...a) : '';   // erreurs-classiques.js
 /* ================= Utilitaires ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -785,13 +788,14 @@ function submit(){
   let html;
   if (ok){
     const cheers = ['Exact !','Bien vu !','Parfait !','C\'est ça !','Impeccable !'];
-    html = `<div class="fb ok" role="status"><div class="fbh"><span class="ic">✓</span>${pick(cheers)} ${exprText(cur.terms)} = ${res(ans)}</div>
+    html = `<div class="fb ok"><div class="fbh"><span class="ic">✓</span>${pick(cheers)} ${exprText(cur.terms)} = ${res(ans)}</div>
       <button class="go next" id="nextBtn">${nextLabel}</button></div>`;
     miniBurst();
   } else {
     const dg = diagnose(cur.terms, ans, u);
-    html = `<div class="fb ko" role="status"><div class="fbh"><span class="ic">✗</span>Pas tout à fait : tu as répondu ${res(u)}.</div>
-      ${dg ? `<div class="diag">${dg}</div>` : ''}
+    const ec = !dg || cur.terms.length>2 || Math.abs(u)===Math.abs(ans) ? erreurClassique('somme', cur.terms, u) : '';
+    html = `<div class="fb ko"><div class="fbh"><span class="ic">✗</span>Pas tout à fait : tu as répondu ${res(u)}.</div>
+      ${ec || (dg ? `<div class="diag">${dg}</div>` : '')}
       <ul class="steps">${stepsFor(cur.terms, ans).map(l=>`<li><span>${l}</span></li>`).join('')}</ul>
       ${chipsPossible(cur.terms) && !$('#matZone').innerHTML ? '<div class="tools"><button class="tbtn" id="seeChips">Revoir avec les jetons</button></div>' : ''}
       <button class="go next" id="nextBtn">${nextLabel}</button></div>`;
