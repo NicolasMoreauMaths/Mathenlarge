@@ -27,3 +27,11 @@ La courbe n'est plus un trajet mais une règle : l'élève trace un tarif (le pr
 ## Sur le site
 
 Carte animée : `la-ronde` dans `ateliers-affiches.js` et `.css`. Chaque nuit et chaque jour de marché réussis rapportent 50 XP, une seule fois (`payer` dans `jeu.js`).
+
+## Disposition
+
+En colonnes sur ordinateur (le couloir est à la même hauteur que la règle du papier). Téléphone ou tablette debout : le lieu en haut sur toute la largeur, le papier dessous, et le couloir est couché, avec ses mètres écrits au sol (`cadrerCouche` dans `scene.js`, `graduer` dans `jeu.js`). Téléphone couché : consigne, lieu et boutons à gauche, papier sur toute la hauteur à droite. Ne jamais partager la largeur d'un téléphone debout en deux colonnes.
+
+Debout, le partage de l'écran glisse (`glisser`) : grand papier quand on trace, grande scène quand on regarde. Tant que rien n'est tracé, un crayon montre le geste et le bouton dit « Trace ta courbe » (`montrerGeste`, `vide`) : ne jamais laisser un bouton gris sans explication.
+
+Difficulté : chaque passage doit rester faisable avec au moins 0,5 s de décalage (0,8 s le plus souvent). Une menace n'est jamais cachée sans se dessiner au passage (`observe`).

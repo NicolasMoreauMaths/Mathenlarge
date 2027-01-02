@@ -4,7 +4,7 @@ import { nb } from './regles.js';
 // gardes : leur courbe ; menaces : drones, robots, projecteur, caméra (voir touche() dans regles.js) ; suivre : quelqu'un à suivre ; chasse : quelqu'un qui court après.
 // caches : où l'on est protégé si l'on est arrêté ; abris : arbres, de tant à tant ; corniches : seuls endroits où s'arrêter ; cle : 2 s sur place ;
 // grince : au plus 1 m par seconde (lent : ce qui arrive sinon) ; portes : ouvertes, ou lasers éteints, entre ces secondes ; droite : une seule vitesse ; limite : temps maximum.
-// noir : on ne voit pas les gardiens avant de se lancer ; observe : on voit les menaces, mais pas leurs taches ; releve : on trace d'abord la course soi-même.
+// noir : on ne voit pas les gardiens avant de se lancer ; observe : les taches se dessinent pendant qu'on regarde (1 : elles restent, 2 : elles s'effacent) ; releve : on trace d'abord la course soi-même.
 // visite : ce que l'on montre dans le décor avant de jouer (quoi, à combien de mètres, titre, texte).
 // L'entraînement : aucun gardien, un seul geste à la fois. base : le trait déjà là ; cible, jusqu, point : ce qui clignote sur le papier.
 const pres = (a, b) => Math.abs(a - b) < .51;
@@ -26,21 +26,21 @@ export const NUITS = [
       b: ['La porte s’ouvre.', 'Au casier, ton trait était plat : le temps passe, la distance ne change pas. Donc tu ne bouges pas.'], i: 'Quand tu ne bouges pas, le temps continue d’avancer, mais ta distance reste la même.' },
     { depart: 0, but: 10, caches: [3, 7], gardes: [{ C: [[0, 10], [1, 10], [11, 0], [12, 0]] }], ronde: ['Regarde le gardien.', 'Sa courbe se trace pendant qu’il marche. Elle descend : il revient vers l’entrée.'], visite: [['garde0', 10, 'Le gardien', 'Il éclaire 4 m devant lui. Derrière lui, il ne voit rien.'], ['cache', 3, 'Une cachette', 'Arrête-toi entre ces deux meubles : il passe devant toi sans te voir.']], t: 'Va à la porte sans être vu.', p: 'Le gardien éclaire 4 m devant lui. Il ne te voit pas si tu es arrêté entre deux meubles, à 3 m ou à 7 m.',
       b: ['Tu récupères ton sac.', 'Là où les deux courbes se coupent, vous étiez au même endroit, au même moment. Heureusement, tu étais caché.'], i: 'Cherche à quel moment il passe devant la cachette des 3 m. Tu dois y être avant, et repartir après.' },
-    { depart: 10, but: 0, caches: [3, 7], noir: 1, gardes: [{ C: [[0, 0], [4, 6], [8, 2], [12, 10]] }], visite: [['objet', 10, 'Ton sac', 'Tu l’as récupéré. Maintenant, il faut ressortir : tu pars du fond, à 10 m.']], t: 'Tu as ton sac. Reviens à l’entrée.', p: 'Cette fois, tu ne vois plus le gardien : tu n’as que sa courbe. Les cachettes sont à 3 m et à 7 m.',
+    { depart: 10, but: 0, caches: [3, 7], noir: 1, gardes: [{ C: [[0, 0], [4, 6], [8, 1], [12, 8]] }], visite: [['objet', 10, 'Ton sac', 'Tu l’as récupéré. Maintenant, il faut ressortir : tu pars du fond, à 10 m.']], t: 'Tu as ton sac. Reviens à l’entrée.', p: 'Cette fois, tu ne vois plus le gardien : tu n’as que sa courbe. Les cachettes sont à 3 m et à 7 m.',
       b: ['Tu es sorti, avec ton sac !', 'Ta courbe descend : tu te rapproches de l’entrée. Plus elle est raide, plus tu vas vite.'], i: 'De 4 s à 8 s, il te tourne le dos et redescend. Tu peux le suivre, sans le rattraper.' } ] },
   { lieu: 'cour', nom: 'La cour', objet: 'Ton carnet', P: [
-    { depart: 0, but: 10, plan: [[-3, 1], [-3, -2], [1, -2], [1, -5]], menaces: [{ type: 'drone', r: 1.2, boucle: 1, P: [[0, 3, -2], [4, -3, -2], [8, 3, -2]] }],
+    { depart: 0, but: 10, plan: [[-3, 1], [-3, -2], [1, -2], [1, -5]], menaces: [{ type: 'drone', r: 1, boucle: 1, P: [[0, 3, -2], [4, -3, -2], [8, 3, -2]] }],
       visite: [['lieu', 5, 'Un chemin qui tourne', 'Les nombres au sol disent à combien de mètres de l’entrée tu es, en suivant le chemin.'], ['menace', 5, 'Le drone', 'Il fait des allers-retours au-dessus de la cour. Sur le papier, les taches rouges disent où et quand il éclaire le chemin.']],
       t: 'Traverse la cour.', p: 'Le drone te voit dès que tu es dans son rond de lumière. Ta courbe ne doit toucher aucune tache rouge.',
       b: ['Passé !', 'Le chemin tourne deux fois, mais pas ta courbe. Elle ne dessine pas le chemin : elle dit quelle distance tu as parcourue.'], i: 'Regarde à quels moments le chemin est libre entre 3 m et 8 m. Il faut peut-être attendre avant de partir.' },
-    { depart: 0, but: 10, cle: 5, ou: 'banc', plan: [[-3, 1], [1, 1], [1, -3], [3, -3]], abris: [[2, 3], [6, 7]], menaces: [{ type: 'drone', r: 1.5, boucle: 1, P: [[0, -3, -1], [1.5, 1, 1], [3, 1, -3], [4.5, -3, -1]] }],
+    { depart: 0, but: 10, cle: 5, ou: 'banc', plan: [[-3, 1], [1, 1], [1, -3], [3, -3]], abris: [[2, 3], [6, 7]], menaces: [{ type: 'drone', r: 1.3, boucle: 1, P: [[0, -3, -1], [2, 1, 1], [4, 1, -3], [6, -3, -1]] }],
       visite: [['lieu', 2.5, 'Sous les arbres', 'Le drone ne voit pas à travers les feuilles. Là, tu peux marcher ou attendre.'], ['lieu', 5, 'Le banc', 'La clé du portail est posée là, à découvert. Il te faut 2 s sur place.']],
       t: 'Prends la clé à découvert.', p: 'La clé est à 5 m : reste 2 s sur place. Les arbres te cachent de 2 m à 3 m et de 6 m à 7 m. Puis va au fond, à 10 m.',
       b: ['Tu retrouves ton carnet.', 'Tu as placé un palier exactement entre deux taches : le bon endroit, et le bon moment.'], i: 'Cherche un espace blanc assez long, à 5 m, pour y mettre un palier de 2 s.' },
-    { depart: 10, but: 0, observe: 1, plan: [[3, -5], [-1, -5], [-1, -2], [2, -2]], abris: [[4, 5]], menaces: [{ type: 'drone', r: 1.2, boucle: 1, P: [[0, 2, -5], [2.5, 2, -2], [5, -1, -2], [7.5, -1, -5], [10, 2, -5]] }, { type: 'drone', r: .9, boucle: 1, P: [[0, 1, -2], [4, 1, -5], [8, 1, -2]] }],
-      visite: [['menace', 9, 'Deux drones', 'Cette fois, rien n’est dessiné sur le papier. Regarde la cour : la barre du temps avance en même temps que les drones.']],
-      t: 'Ressors de la cour.', p: 'Observe les drones et note quand chaque endroit du chemin est libre. Les arbres te cachent de 4 m à 5 m.',
-      b: ['Dehors, avec ton carnet !', 'Tu as fait le travail toi-même : regarder, puis placer ce que tu vois sur le papier.'], i: 'Les deux drones quittent le fond en même temps. Regarde à quelle seconde, et pars derrière eux.' } ] },
+    { depart: 10, but: 0, observe: 1, plan: [[3, -5], [-1, -5], [-1, -2], [2, -2]], abris: [[4, 5]], menaces: [{ type: 'drone', r: 1.2, boucle: 1, P: [[0, 2, -5], [3, -1, -5], [6, -1, -2], [9, 2, -2], [12, 2, -5]] }],
+      visite: [['menace', 9, 'Le drone fait le tour', 'Au début, le papier est blanc. La barre du temps avance avec le drone, et chaque tache se dessine quand il éclaire le chemin.']],
+      t: 'Ressors de la cour.', p: 'Regarde les taches se dessiner pendant que le drone tourne. Puis trace ta courbe entre elles. Les arbres te cachent de 4 m à 5 m.',
+      b: ['Dehors, avec ton carnet !', 'Une tache, c’est un endroit éclairé, à un moment précis. Tu as su lire les deux à la fois.'], i: 'Le drone suit le même chemin que toi, mais plus lentement. Passe devant lui, ou attends sous les arbres qu’il soit passé.' } ] },
   { lieu: 'mur', nom: 'Le mur', objet: 'Ton ballon', P: [
     { mur: 1, depart: 0, but: 10, cle: 3, ou: 'rebord', repos: 1, corniches: [3, 6], grince: [[6, 10]], lent: ['Tu glisses !', 'Le mur penche'], limite: 9,
       visite: [['lieu', 6, 'Le mur d’escalade', 'Ton ballon est coincé tout en haut. Ici, la courbe donne ta hauteur.'], ['lieu', 3, 'Un rebord', 'Le seul genre d’endroit où tu peux t’arrêter. Ailleurs, tu lâches.'], ['lieu', 8, 'Le haut penche', 'À partir de 6 m, monte au plus à 1 m par seconde.']],
@@ -59,7 +59,7 @@ export const NUITS = [
       visite: [['menace', 10, 'Le robot nettoyeur', 'Il fait tout le chemin, dans les deux sens, et il ne s’arrête pas pour toi. Tu vas d’abord relever sa course.']],
       t: 'Traverse sans te faire percuter.', p: 'Écarte-toi du chemin à 4 m ou à 8 m : le robot passe à côté de toi.',
       b: ['Il est passé tout près.', 'Sa courbe fait des zigzags : il va toujours à la même vitesse, mais il change de sens.'], i: 'Là où vos courbes se croisent, tu dois être sur un palier, à 4 m ou à 8 m.' },
-    { depart: 0, but: 10, plan: [[-3, 1], [2, 1], [2, -2], [0, -2]], caches: [3], ami: { C: [[0, 10], [4, 10], [6, 7], [8, 7], [10, 10], [12, 10]], d: 7 }, menaces: [{ type: 'robot', r: .75, boucle: 1, C: [[0, 6], [2.5, 1], [5, 6]] }],
+    { depart: 0, but: 10, plan: [[-3, 1], [2, 1], [2, -2], [0, -2]], caches: [3], ami: { C: [[0, 10], [4, 10], [6, 7], [8, 7], [10, 10], [12, 10]], d: 7 }, menaces: [{ type: 'robot', r: .75, boucle: 1, C: [[0, 5.5], [4, 1], [8, 5.5]] }],
       visite: [['ami', 10, 'Lina', 'Elle a la clé du fond. Sa courbe est en bleu.'], ['lieu', 7, 'Le rendez-vous', 'Lina t’attend ici un petit moment, à 7 m. Ne la rate pas.']],
       t: 'Retrouve Lina.', p: 'Sois à 7 m en même temps qu’elle, puis va au fond. Tu peux t’écarter du robot à 3 m.',
       b: ['Tu retrouves ton enceinte.', 'Cette fois, deux courbes devaient se toucher, et deux autres s’éviter.'], i: 'Lis sur la courbe bleue de quelle heure à quelle heure elle reste à 7 m.' },
@@ -89,8 +89,8 @@ export const NUITS = [
       visite: [['menace', 5, 'La caméra', 'Elle tourne dans un sens, puis dans l’autre. Le chemin fait le tour : tu marches autour d’elle.'], ['cache', 3, 'Une armoire', 'À 3 m et à 7 m, arrête-toi derrière.']],
       t: 'Fais le tour de la caméra.', p: 'Son faisceau balaie le chemin. Les armoires, à 3 m et à 7 m, te cachent si tu es arrêté.',
       b: ['Le coffre est là !', 'Quand la caméra tourne dans ton sens, sa tache monte comme ta courbe. Dans l’autre sens, elle descend.'], i: 'Au début, le faisceau vient vers toi. Laisse-le passer, caché, puis pars.' },
-    { depart: 10, but: 0, laser: 1, observe: 1, plan: [[-3, 0], [-1, 0], [-1, -3], [2, -3], [2, -5]], caches: [6], portes: [{ d: 2, ouvert: [[4, 5], [10, 12]] }, { d: 8, ouvert: [[1, 2], [6, 7]] }], menaces: [{ type: 'drone', r: 1.1, boucle: 1, P: [[0, -1, -3], [3, 2, -3], [4.5, 2, -3], [8.5, -1, -3], [10, -4, -3], [13, -4, -3], [14, -1, -3]] }],
-      visite: [['menace', 5, 'L’alarme', 'Le drone est entré dans le bureau. Ses taches ne sont pas sur le papier : observe-le.']],
+    { depart: 10, but: 0, laser: 1, observe: 2, plan: [[-3, 0], [-1, 0], [-1, -3], [2, -3], [2, -5]], caches: [6], portes: [{ d: 2, ouvert: [[4, 5], [10, 12]] }, { d: 8, ouvert: [[1, 2], [6, 7]] }], menaces: [{ type: 'drone', r: .9, boucle: 1, P: [[0, -1, -3], [3, 2, -3], [4.5, 2, -3], [8.5, -1, -3], [10, -4, -3], [13, -4, -3], [14, -1, -3]] }],
+      visite: [['menace', 5, 'L’alarme', 'Le drone est entré dans le bureau. Ses taches se dessinent quand il passe, mais elles s’effacent derrière lui.']],
       t: 'Rapporte tout.', p: 'Lasers éteints : à 8 m, de 1 s à 2 s et de 6 s à 7 s ; à 2 m, de 4 s à 5 s et de 10 s à 12 s. Cachette à 6 m.',
       b: ['Tout le monde retrouve ses affaires.', 'Une simple ligne t’a fait traverser tout le collège.'], i: 'Le drone vient vers toi, puis repart. Passe le laser des 8 m derrière lui.' } ] },
 ];

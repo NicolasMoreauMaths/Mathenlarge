@@ -9,7 +9,7 @@ export function creerCarte(boite, { noms, bande, axes, points, hauts, brisee, cl
   const u = v => Math.max(0, Math.min(1, v));
   // haut : la courbe monte en pente douce sous le titre. Sur un téléphone debout, elle monte tout droit, et les noms vont du côté libre.
   function placer() {
-    const W = boite.clientWidth, H = boite.clientHeight; if (!W || !H) return; const po = innerWidth < 700 && innerHeight > innerWidth; r = po ? Math.min(31, H / n * .43) : Math.max(25, Math.min(50, W / 23, H / 12)); hm = r * 2.25; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const W = boite.clientWidth, H = boite.clientHeight; if (!W || !H) return; const po = innerWidth < 700 && innerHeight > innerWidth; r = po ? Math.min(brisee ? 27 : 31, H / n * .43) : Math.max(25, Math.min(50, W / 23, H / 12)); hm = r * 2.25; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const x0 = po ? 20 : 26, y0 = H - (po ? 16 : 20), x1 = W - 12, h = po ? y0 - hm - r : (y0 - hm - r * .95) / Math.max(...points.map(p => p[1])); P = B.map((_, i) => po ? [x0 + 26 + (x1 - x0 - 26 - r * 1.3) * i / (n - 1), y0 - r - 6 - (h - r - 6) * (brisee ? hauts[i] : i / (n - 1))] : [x0 + (x1 - x0) * points[i][0], y0 - h * points[i][1]]);
     const Q = [[x0, y0], ...P]; let d = `M${x0} ${y0}`; Q.slice(1).forEach(([x, y], i) => { const [a, b] = Q[i], m = (x - a) * .5; d += brisee ? `L${x} ${y}` : `C${a + m} ${b} ${x - m} ${y} ${x} ${y}`; });
     for (const p of [reste, trait]) p.setAttribute('d', d); total = trait.getTotalLength(); L = P.map(([x]) => { let a = 0, b = total; for (let k = 0; k < 18; k++) { const c = (a + b) / 2; if (trait.getPointAtLength(c).x < x) a = c; else b = c; } return a; });
