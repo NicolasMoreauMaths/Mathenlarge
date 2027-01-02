@@ -2,7 +2,7 @@
    Feuilles 5eme_ch6_exercice1, 2 et 3 (nombres relatifs partie 1, 5ème). Mode d'emploi : LISEZMOI.md
    La ligne de tram est la droite graduée de l'exercice : une seule droite, qui se transforme quand on arrive à l'exercice suivant.
    La gare centrale est à 0. Chaque nombre trouvé est un arrêt du tram. Dans la fiche 3, le plan de la ville est le repère :
-   le tram part de O, suit l'abscisse (à l'horizontale), puis l'ordonnée (à la verticale).
+   le tram fait le geste de l'élève avec ses pointillés (voir data-geste dans LISEZMOI.md).
    Boutons, indices, corrections et mémoire : ../station-polaire/station.js */
 (() => {
 const $ = s => document.querySelector(s), EXOS = [...document.querySelectorAll('.carte')], plan = $('.plan'), zone = plan || $('.bande');
@@ -48,8 +48,9 @@ function Plan(el){
   const q = s => el.querySelector(s), tram = q('.tram'), arrets = q('.arrets'), traits = q('.trajets'); let E = 5.5, X = 0, Y = 0;
   const bord = e => { E = e; el.style.setProperty('--e', e); };
   const pose = (x, y = 0) => { X = x; Y = y; tram.style.setProperty('--x', x); tram.style.setProperty('--y', y); };
-  const trait = (i, x0, y0, x1, y1) => { const c = v => v/E*50, h = i.className==='h'; i.style.left = 50+c(Math.min(x0, x1))+'%'; i.style.top = 50-c(Math.max(y0, y1))+'%'; i.style[h ? 'width' : 'height'] = Math.abs(c(h ? x1-x0 : y1-y0))+'%'; };
-  const jambe = (x, y, vite, fini) => { const x0 = X, y0 = Y, l = cree(traits, y===y0 ? 'h' : 'v', true); tram.style.setProperty('--tour', y===y0 ? '0deg' : '90deg'); anime((350+900*Math.min(1, Math.abs(x-x0+y-y0)/E))*vite, f => { pose(x0+(x-x0)*f, y0+(y-y0)*f); trait(l, x0, y0, X, Y); }, fini, i => image = i); };
+  const trait = (i, x0, y0, x1, y1) => { const c = v => v/E*50, h = i.classList.contains('h'); i.style.left = 50+c(Math.min(x0, x1))+'%'; i.style.top = 50-c(Math.max(y0, y1))+'%'; i.style[h ? 'width' : 'height'] = Math.abs(c(h ? x1-x0 : y1-y0))+'%'; };
+  const nombre = (a, k) => { const i = cree(traits, 'nb '+(k ? 'nv' : 'nh'), `<b>${(a.mot.split(' ; ')[k] || '').replace('+', '')}</b>`, {[k ? '--y' : '--x']: a.v[k]}); return i; };
+  const jambe = (x, y, vite, fini, style = '') => { const x0 = X, y0 = Y, l = cree(traits, (y===y0 ? 'h' : 'v')+style, true); tram.style.setProperty('--tour', y===y0 ? '0deg' : '90deg'); anime((350+900*Math.min(1, Math.abs(x-x0+y-y0)/E))*vite, f => { pose(x0+(x-x0)*f, y0+(y-y0)*f); trait(l, x0, y0, X, Y); }, fini, i => image = i); };
   return {
     pose, vide: () => { arrets.replaceChildren(); traits.replaceChildren(); }, points: () => [...arrets.children],
     regle(ex, doux){
@@ -59,6 +60,19 @@ function Plan(el){
       cancelAnimationFrame(glisse); if(!doux || de===vers) bord(vers); else anime(650, f => bord(de+(vers-de)*f), null, i => glisse = i);
     },
     arret(a, vu){ let p = [...arrets.children].find(p => meme(p, a)); if(!p){ p = cree(arrets, 'arret'+(a.v[0]<0 ? ' g' : ''), a.nom ? `<b>${a.nom}</b>` : true, {'--x': a.v[0], '--y': a.v[1]}); p._v = a.v; } p.classList.toggle('vu', !!vu); },
+    /* les pointillés du point vers les deux axes, et le nombre lu sur chaque axe */
+    projette(a){ const [x, y] = a.v; traits.replaceChildren(); if(y) trait(cree(traits, 'v p', true), x, 0, x, y); if(x) trait(cree(traits, 'h p', true), 0, y, x, y); nombre(a, 0); nombre(a, 1); },
+    lire(a, vite, fini){
+      const [x, y] = a.v; traits.replaceChildren(); pose(x, y); tram.style.setProperty('--tour', '90deg');
+      const ordonnee = () => { nombre(a, 1); fini(); }, vers = () => x ? jambe(0, y, vite, ordonnee, ' p') : ordonnee();
+      const revient = () => { nombre(a, 0); minuterie = setTimeout(() => y ? anime(450*vite, f => pose(x, y*f), () => minuterie = setTimeout(vers, 200*vite), i => image = i) : vers(), 450*vite); };
+      minuterie = setTimeout(() => y ? jambe(x, 0, vite, revient, ' p') : revient(), 450*vite);
+    },
+    placer(a, vite, fini){
+      const [x, y] = a.v; traits.replaceChildren(); pose(x, 0); tram.style.setProperty('--tour', '90deg'); nombre(a, 0);
+      const croise = () => { nombre(a, 1); if(!x) return fini(); const l = cree(traits, 'h p', true); anime(700*vite, f => trait(l, 0, y, x*f, y), fini, i => image = i); };
+      minuterie = setTimeout(() => y ? jambe(x, y, vite, croise, ' p') : croise(), 450*vite);
+    },
     retour(){ traits.replaceChildren(); pose(0); },
     va(a, vite, fini){ const [x, y] = a.v, monte = () => y ? jambe(x, y, vite, fini) : fini(); x ? jambe(x, 0, vite, monte) : monte(); },
     boucle(L){ traits.replaceChildren(); L.forEach((a, k) => { const b = L[(k+1)%L.length], dx = b.v[0]-a.v[0], dy = b.v[1]-a.v[1], c = v => v/E*50, i = cree(traits, 'b', true); i.style.left = 50+c(a.v[0])+'%'; i.style.top = 50-c(a.v[1])+'%'; i.style.width = c(Math.hypot(dx, dy))+'%'; i.style.transform = `rotate(${-Math.atan2(dy, dx)}rad)`; }); },
@@ -75,18 +89,19 @@ const V = plan ? Plan(plan) : Droite(zone);
 const exoDe = q => q.closest('.carte'), derniere = ex => { const id = garde0.par?.[ex.id]; return id && Q.find(q => q.id===id && q.classList.contains('ok')); };
 /* la droite (ou le plan) prend la forme de l'exercice, avec les points de l'énoncé et la dernière réponse trouvée */
 function passe(ex, doux){ ici = ex; titre.textContent = 'Exercice '+ex.id.slice(2); arrete(); V.vide(); V.regle(ex, doux && !cache()); donnes(ex).forEach(a => V.arret(a)); V.pose(0); }
-function montre(ex, doux){ passe(ex, doux); const q = derniere(ex); if(!q) return; const L = lis(q); L.forEach(a => V.arret(a, true)); if(q.dataset.boucle) V.boucle(L); V.pose(...L.at(-1).v); }
+function montre(ex, doux){ passe(ex, doux); const q = derniere(ex); if(!q) return; const L = lis(q); L.forEach(a => V.arret(a, true)); if(q.dataset.boucle) V.boucle(L); else if(plan && q.dataset.geste) V.projette(L.at(-1)); V.pose(...L.at(-1).v); }
 function joue(q, vite = 1, fini = () => {}){
   const ex = exoDe(q); if(cache()){ montre(ex); return; }
   passe(ex, ici!==ex); const L = lis(q), pause = (f, ms = 380) => minuterie = setTimeout(f, ms*vite); let k = -1;
-  const suivant = () => { if(++k>=L.length){ if(q.dataset.boucle) V.boucle(L); fini(); return; } V.retour(); V.va(L[k], vite, () => { V.arret(L[k], true); pause(suivant); }); };
+  const suivant = () => { if(++k>=L.length){ if(q.dataset.boucle) V.boucle(L); fini(); return; } const g = q.dataset.geste || 'va'; V.retour(); if(g==='lire') V.arret(L[k], true); V[g](L[k], vite, () => { V.arret(L[k], true); pause(suivant, g==='va' ? 380 : 650); }); };
   pause(suivant, 750);
 }
 const et = L => L.length<2 ? L[0] : L.slice(0, -1).join(', ')+' et '+L.at(-1);
 function raconte(q){
   const L = lis(q);
+  if(q.dataset.geste==='placer') return 'Les pointillés partent du nombre de chaque axe. Ils se croisent sur le point.';
+  if(q.dataset.geste==='lire') return L.length>1 ? 'Depuis chaque point, le tram va tout droit jusqu\'à l\'axe horizontal, puis jusqu\'à l\'axe vertical. Il lit les deux nombres.' : `Depuis ${L[0].nom}, le tram va jusqu'aux deux axes. Il lit ${sansPlus(L[0].v[0])} sur l'axe horizontal et ${sansPlus(L[0].v[1])} sur l'axe vertical.`;
   if(plan && L.length===1){ const [x, y] = L[0].v, n = v => String(Math.abs(v)).replace('.', ','), T = []; if(x) T.push(`${n(x)} vers la ${x<0 ? 'gauche' : 'droite'}`); if(y) T.push(`${n(y)} vers le ${y<0 ? 'bas' : 'haut'}`); return `Le tram part de la gare O et avance de ${T.join(', puis de ')}.`; }
-  if(plan) return 'Le tram part de O et va à chaque point : d\'abord à gauche ou à droite, puis en haut ou en bas.';
   return `Le tram part de la gare, à 0. ${L.length>1 ? 'Ses arrêts' : 'Son arrêt'} : ${et(L.map(a => (a.nom ? a.nom+' à ' : '')+a.mot))}.`;
 }
 /* l'exercice que l'élève est en train de lire */

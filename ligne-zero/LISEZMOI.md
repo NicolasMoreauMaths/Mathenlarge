@@ -4,7 +4,7 @@ Thème de `5eme_ch6_exercice1.html` (droite graduée), `5eme_ch6_exercice3.html`
 
 Le lien avec la notion : une ligne de tram est une droite graduée, avec la gare centrale à 0. Les arrêts négatifs sont à gauche, les positifs à droite.
 **Le nombre trouvé est l'endroit où le tram s'arrête.** La distance à la gare est la valeur absolue, l'arrêt opposé est de l'autre côté.
-Dans le plan, deux lignes se croisent en O : le tram avance d'abord à l'horizontale (abscisse), puis à la verticale (ordonnée).
+Dans le plan, le tram fait le même geste que l'élève avec ses pointillés : pour lire, il part du point et va jusqu'à chaque axe ; pour placer, il part du nombre de l'axe.
 
 - `ligne.js`, `ligne.css` : communs aux trois fiches. Boutons, indices, mémoire : `../station-polaire/station.js`.
 - `rue.webp` se répète ; `plan.webp` va exactement de −5,5 à 5,5.
@@ -18,6 +18,7 @@ Sur la carte de l'exercice : `data-droite="début fin grandes petites"` (les deu
 Chaque nombre trouvé doit tomber sur une graduation.
 
 Sur la question : `data-arrets` (les nombres, dans l'ordre des arrêts ; dans le plan `x,y`), `data-noms` (les lettres) et, pour une fraction, `data-mots` (séparés par `|`). `data-boucle="1"` : relie les points.
+Dans le plan, `data-geste` : `lire` (du point vers les axes) ou `placer` (des axes vers le point). Sans lui, le tram part de O et suit les rues, pour un trajet.
 
 ## Refaire les images
 
