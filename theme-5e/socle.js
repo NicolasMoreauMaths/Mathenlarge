@@ -37,7 +37,7 @@ const CSS = `
 .t5-outils{display:flex;margin:0 0 .8rem}
 .t5-outils button,.t5-bas button{font:700 .95rem/1.3 'DM Sans',sans-serif;min-height:44px;padding:.45rem .95rem;border-radius:10px;border:2px solid #c9cfe6;background:#fff;color:#2a2f55;cursor:pointer}
 .t5-outils button:hover,.t5-bas button:hover{background:#eef1fb}.t5-bas button:disabled{opacity:.5;cursor:default;background:#fff}
-.t5-bas button.t5-fort{background:#2a2f55;border-color:#2a2f55;color:#fff}.t5-bas button.t5-fort:hover{background:#3c4374}.t5-bas button[aria-pressed=true]{background:#dfe5fb;border-color:#2a2f55}
+.t5-bas button.t5-fort{background:#2a2f55;border-color:#2a2f55;color:#fff}.t5-bas button.t5-fort:hover{background:#3c4374}.t5-bas button[aria-pressed=true]{background:#dfe5fb;border-color:#2a2f55;color:#2a2f55}
 .t5{background:#fff;border-radius:20px;border:2px solid #d5daee;margin:0 0 1.8rem;overflow:hidden;box-shadow:0 8px 30px rgba(42,47,85,.09);scroll-margin-top:12px;color:#2a2f55;font-family:'DM Sans',sans-serif}
 .t5-haut{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem 1rem;flex-wrap:wrap;padding:.75rem 1.2rem .65rem}
 .t5-haut b{font:700 1.3rem/1.2 'Crimson Pro',serif}.t5-haut span{font-size:.95rem;font-weight:600}

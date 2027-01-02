@@ -42,3 +42,13 @@ Un thème par chapitre, posé **par-dessus** les fiches : aucune question n'est 
 | Multiples et diviseurs | La chocolaterie | `chocolats` | ch5 ex1, ex2, ex3 |
 | Périmètres et aires | L'enclos | `enclos` | ch8 ex1 |
 | Programmation | La table traçante | `traceur` | ch20 ex1, ex2, ex3 |
+
+## Refaire une planche
+
+Les kits ne sont pas dans le dépôt : les retélécharger sur opengameart.org ou kenney.nl, tous en CC0, et les décompresser dans un même dossier.
+
+- `obj2glb.py` : convertit en glb les kits livrés en obj (Furniture Kit, Space Kit).
+- `pose.py` : fige une pose d'un mini-personnage. `garde.py` : ne garde que certains morceaux d'un modèle. `teint.py` : assombrit les couleurs de Nature Kit, sinon délavées. Ils écrivent les fichiers `pose-*.glb` cités dans les `.json` ; indiquer le dossier des kits avec `KITS=…`.
+- `fusee.py` et `chocolats.py` : images préparées pour ces deux thèmes.
+
+Autres sources, toutes en CC0 : icônes de musique « CC0 Music Icons » et « Jet Airplane » (opengameart.org), textures `castle_wall_slates` et `marble_01` (Poly Haven), cartes du Boardgame Pack (Kenney), ballon et sacs repris de `terres-d-aube-5e` (Quaternius).
