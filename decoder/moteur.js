@@ -35,7 +35,7 @@
     var q = p.gen(); S = { p: p, q: q, lab: {}, etape: -1, aide: p.aide, calculs: 0, vals: {} };
     q.pieges = q.pieges || []; q.finaux = q.finaux || [];
     valeurs(q); S.uR = q.r.R.u; S.vR = S.vals.R;
-    $('#accueil').hidden = true; $('#travail').hidden = false; document.body.className = 'vue-travail' + (p.calc ? ' calc-ok' : '');
+    $('#accueil').hidden = true; $('#travail').hidden = false; document.body.className = 'vue-travail n-' + p.niv + (p.calc ? ' calc-ok' : '');
     var i = D.liste.filter(function (x) { return x.niv === p.niv; }).indexOf(p);
     $('#titre').innerHTML = '<span>' + p.niv + ' · problème ' + (i + 1) + '</span>' + p.t; $('#autocollant').src = 'decoder/images/' + p.img + '.webp';
     $('#calc-info').textContent = p.calc ? 'Calculatrice permise' : 'Sans calculatrice';
@@ -238,11 +238,11 @@
       function it() { var d = el('div', 'f-in', '<svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 24C22 3 78 3 97 24m-9-5 9 5 1-10" vector-effect="non-scaling-stroke"/></svg>'), c = neuve(); d.insertBefore(c, d.firstChild); f.appendChild(d); I.push(c); }
       pt(); it(); pt(); l.appendChild(plusmoins(function () { if (I.length > 1) { f.lastChild.remove(); f.lastChild.remove(); P.pop(); I.pop(); } }, function () { if (I.length < 4) { it(); pt(); } }, 'une étape')); B.appendChild(l); return { r: r, P: P, I: I };
     });
-    var q = s.rows.some(function (r) { return r.points.indexOf('?') >= 0; }); S.corps.appendChild(B); S.corps.appendChild(casier(pool(q ? ['?'] : [])));
+    var q = s.rows.some(function (r) { return r.points.concat(r.inter).indexOf('?') >= 0; }); S.corps.appendChild(B); S.corps.appendChild(casier(pool(q ? ['?'] : [])));
     bouton('Vérifier mon schéma', function () {
       for (var i = 0; i < R.length; i++) { var x = R[i], n = '« ' + x.r.nom + ' »', k;
         if (x.I.length !== x.r.inter.length) return dire(n + ' : combien d\'évènements se suivent ? Relis l\'histoire.', 'non');
-        for (k = 0; k < x.I.length; k++) if (x.I[k]._v !== x.r.inter[k]) { var v = x.I[k]._v; x.I[k].classList.add('faux'); return dire(v == null ? 'Que se passe-t-il entre ces deux points ?' : v === '?' ? 'Ce qu\'on cherche n\'est pas un changement.' : x.r.inter.indexOf(v) >= 0 ? 'Relis l\'histoire : est-ce le bon ordre ?' : '« ' + strip(v) + ' » n\'est pas un changement entre ces deux points.', 'non'); }
+        for (k = 0; k < x.I.length; k++) if (x.I[k]._v !== x.r.inter[k]) { var v = x.I[k]._v; x.I[k].classList.add('faux'); return dire(v == null ? 'Que se passe-t-il entre ces deux points ?' : v === '?' ? (x.r.inter.indexOf('?') >= 0 ? 'Ce qu\'on cherche n\'est pas entre ces deux points.' : 'Ce qu\'on cherche n\'est pas un changement.') : x.r.inter.indexOf(v) >= 0 ? 'Relis l\'histoire : est-ce le bon ordre ?' : '« ' + strip(v) + ' » n\'est pas un changement entre ces deux points.', 'non'); }
         for (k = 0; k < x.P.length; k++) { v = x.P[k]._v; var e = x.r.points[k]; if (e === '' ? v != null && !(S.q.libre && S.q.libre[v]) : v !== e) { x.P[k].classList.add('faux'); return dire(v == null ? (e === '?' ? 'Où se trouve ce qu\'on cherche sur la frise ?' : 'Que sait-on au départ ?') : e === '' ? 'On ne connait pas encore la valeur à ce moment-là. Laisse ce point vide.' : 'Cette étiquette n\'est pas au bon endroit.', 'non'); } } }
       suivante();
     });
@@ -381,16 +381,18 @@
     var cA, cB, o, res;
     function ligne() {
       var l = el('div', 'calcul'), ops = el('div', 'ops'), u = el('span', 'u-res'), v = el('button', 'b-ok petit', 'Valider'), cv = el('span', 'vers'); o = null; cA = neuve(); cB = neuve(); var eqs = el('span', 'egal', '='), cr = el('span', 'cr');
-      ['+', '−', '×', '÷'].concat(S.p.niv === '6e' ? ['÷r'] : [], ['→']).forEach(function (s) { var b = el('button', 'op', s === '÷r' ? '÷ <small>avec reste</small>' : s === '→' ? 'Convertir' : s); b.dataset.op = s; b.onclick = function () { o = s; $$('button', ops).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); sig.textContent = s === '÷r' ? '÷' : s; dire(''); forme(); }; ops.appendChild(b); });
+      ['+', '−', '×', '÷'].concat(S.p.niv === '6e' || S.p.niv === '5e' ? ['÷r'] : [], ['→']).forEach(function (s) { var b = el('button', 'op', s === '÷r' ? '÷ <small>avec reste</small>' : s === '→' ? 'Convertir' : s); b.dataset.op = s; b.onclick = function () { o = s; $$('button', ops).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); sig.textContent = s === '÷r' ? '÷' : s; dire(''); forme(); }; ops.appendChild(b); });
       var sig = el('span', 'sig', '?'), rg = el('div', 'expr'); [cA, sig, cB, cv, eqs, cr, u, v].forEach(function (x) { rg.appendChild(x); }); l.appendChild(rg); l.appendChild(ops); H.appendChild(l); cv.hidden = true; cA._f = cB._f = forme;
       S.surEtiq = function (id) { var c = [cA, cB].filter(function (x) { return x._v == null && !x.hidden; })[0]; if (!c || arme) return false; mettre(c, id); S.frais = c; dire(''); return true; };
       var sg = ''; function forme() {
-        cB.hidden = o === '→'; cv.hidden = o !== '→'; eqs.hidden = false; var a = S.lab[cA._v], f = o === '→' && a && FAM[a.u], g = o + '|' + (a ? a.u : '') ; if (g === sg) return; sg = g;
+        cB.hidden = o === '→'; cv.hidden = o !== '→'; eqs.hidden = false; var a = S.lab[cA._v], f = o === '→' && a && FAM[a.u], qf = fracs(a, S.lab[cB._v]), g = o + '|' + (a ? a.u : '') + (qf ? '|f' : ''); if (g === sg) return; sg = g;
         cv.innerHTML = ''; u.textContent = '';
         if (o === '→') { cv._u = null; if (!f) cv.innerHTML = '<small>' + (a ? 'pas de conversion ici' : 'choisis une étiquette') + '</small>'; else CIB[f[0]].filter(function (x) { return x !== a.u; }).forEach(function (x) { var b = el('button', 'op', x); b.dataset.u = x; b.onclick = function () { cv._u = x; u.textContent = x; $$('button', cv).forEach(function (y) { y.setAttribute('aria-pressed', y === b); }); dire(''); }; cv.appendChild(b); }); }
-        cr.innerHTML = ''; res = []; var nn = a && estH(a.u) && (o === '+' || o === '−') ? ['h', 'min'] : o === '÷r' ? ['reste', ''] : [''];
-        nn.forEach(function (x) { var i = champ('res'); i.setAttribute('aria-label', 'Résultat'); res.push(i); cr.appendChild(i); if (x) cr.appendChild(el('span', 'u', x)); i.onchange = function () { setTimeout(function () { if (i.isConnected && res.every(function (y) { return y.value; }) && document.activeElement !== v && !res.some(function (y) { return y === document.activeElement; })) valide(); }, 120); }; });
+        cr.innerHTML = ''; cr.classList.toggle('en-frac', !!qf); res = []; var nn = qf ? ['', ''] : a && estH(a.u) && (o === '+' || o === '−') ? ['h', 'min'] : o === '÷r' ? ['reste', ''] : [''];
+        nn.forEach(function (x, j) { var i = champ('res'); i.setAttribute('aria-label', qf ? (j ? 'Dénominateur du résultat' : 'Numérateur du résultat') : 'Résultat'); res.push(i); cr.appendChild(i); if (x) cr.appendChild(el('span', 'u', x)); i.onchange = function () { setTimeout(function () { if (i.isConnected && res.every(function (y) { return y.value; }) && document.activeElement !== v && !res.some(function (y) { return y === document.activeElement; })) valide(); }, 120); }; });
       }
+      /* deux fractions, ou un entier et une fraction, ajoutés ou soustraits : le résultat s'écrit en fraction */
+      function fracs(a, b) { return (o === '+' || o === '−') && a && b && (a.frac || b.frac) && !a.u && !b.u && S.p.niv === '5e' && [a, b].every(function (x) { return x.frac || x.v % 1 === 0; }); }
       forme(); var der = 0; v.onclick = function () { valide(1); };
       function valide(cl) {
         if (Date.now() - der < 200 && cl) return; der = Date.now(); var A = S.lab[cA._v], B = S.lab[cB._v];
@@ -398,14 +400,14 @@
         if (!A || (o !== '→' && !B)) return dire('Il manque un nombre dans ton calcul.'); if (!o) return dire('Choisis une opération.'); if (o === '→' && !cv._u) return dire('Choisis l\'unité d\'arrivée.');
         if (res.some(function (i) { return !i.value; })) return dire('Écris le résultat de ton calcul.');
         var L = res.map(function (i) { return lire(i.value); }); if (L.some(isNaN)) return dire('Écris un nombre dans la case du résultat.');
-        var lu = res.length === 2 && o !== '÷r' ? L[0] * 60 + L[1] : L[0], vrai, un = '';
+        var qf = fracs(A, B), lu = qf ? L[0] / L[1] : res.length === 2 && o !== '÷r' ? L[0] * 60 + L[1] : L[0], vrai, un = ''; if (qf && !L[1]) return dire('Le nombre du bas d\'une fraction ne peut pas être 0.');
         if (o === '→') { vrai = A.v * facteur(A.u, cv._u); un = cv._u; }
         else {
           var pg = q.pieges.filter(function (p) { return p[0] === o && ((m1(p[1], A) && m1(p[2], B)) || ((o === '+' || o === '×') && m1(p[1], B) && m1(p[2], A))); })[0]; if (pg && S.aide < 3 && !prevu(op(o, A.v, B.v), o, A, B)) return dire(pg[3], 'non');
           if (o === '+' || o === '−') {
             var cp = function (u) { return estH(u) ? 'T' : FAM[u] ? FAM[u][0] : u; };
             if (A.u && B.u && A.u !== B.u && !(estH(A.u) && estH(B.u))) return dire(cp(A.u) === cp(B.u) ? 'Les deux nombres ne sont pas dans la même unité : ' + A.u + ' et ' + B.u + '. Convertis d\'abord.' : 'On ne peut pas ' + (o === '+' ? 'ajouter' : 'soustraire') + ' des ' + nu(A.u) + ' et des ' + nu(B.u) + '.', 'non');
-            if (o === '−' && A.v < B.v && S.uR !== '°C') return dire('Tu enlèves un nombre plus grand que celui de départ. Dans quel ordre faut-il soustraire ?', 'non');
+            if (o === '−' && A.v < B.v && S.uR !== '°C' && !q.relatifs) return dire('Tu enlèves un nombre plus grand que celui de départ. Dans quel ordre faut-il soustraire ?', 'non');
           }
           if ((B.v === 0 && o[0] === '÷') || ((o === '×' || o[0] === '÷') && B.libre && B.v === 1)) return dire('Ce calcul ne change rien. Cherche une autre idée.');
           vrai = op(o, A.v, B.v); un = o === '+' || o === '−' ? A.u || B.u : FAM[A.u] && !FAM[B.u] && o !== '÷r' ? A.u : FAM[B.u] && !FAM[A.u] && o === '×' ? B.u : '';
@@ -414,11 +416,11 @@
         }
         var k = trouve(vrai, un, o, A, B), rn = o === '÷r' ? D.arr(A.v - vrai * B.v) : 0;
         if (!k && S.aide < 3 && o !== '→') return dire('Ce calcul ne mène pas à la réponse. Que voulais-tu trouver ? Regarde ton schéma.', 'non');
-        var ap = Math.abs(vrai - D.arr(vrai, 4)) > 1e-9, ok = ap ? Math.abs(lu - vrai) <= Math.max(0.0051, 0) || Math.abs(lu - vrai) <= 0.051 && Math.abs(vrai) > 10 : eg(lu, vrai); if (o === '÷r' && L[1] !== rn) ok = false;
-        if (!ok) { res.forEach(function (i) { i.classList.add('faux'); }); return dire(o === '→' ? (eg(lu, A.v * A.v / vrai) ? 'Tu es parti dans le mauvais sens : en ' + cv._u + ', le nombre doit être plus ' + (vrai > A.v ? 'grand' : 'petit') + '.' : 'La conversion n\'est pas juste. Combien de ' + (vrai > A.v ? cv._u + ' dans 1 ' + A.u : A.u + ' dans 1 ' + cv._u) + ' ?') : res.length === 2 && o !== '÷r' ? 'L\'opération convient, mais pas le résultat. Rappel : 1 h = 60 min.' : (S.aide < 3 ? 'L\'opération convient. ' : '') + 'Refais ce calcul, le résultat n\'est pas juste.', 'non'); }
+        var ap = !qf && Math.abs(vrai - D.arr(vrai, 4)) > 1e-9, ok = ap ? Math.abs(lu - vrai) <= Math.max(0.0051, 0) || Math.abs(lu - vrai) <= 0.051 && Math.abs(vrai) > 10 : eg(lu, vrai); if (o === '÷r' && L[1] !== rn) ok = false;
+        if (!ok) { res.forEach(function (i) { i.classList.add('faux'); }); if (qf) return dire(A.frac && B.frac && L[1] === A.frac[1] + B.frac[1] ? 'On n\'ajoute pas les dénominateurs. Écris d\'abord les deux fractions avec le même dénominateur.' : 'L\'opération convient, mais pas le résultat. ' + (A.frac && B.frac ? 'As-tu mis les deux fractions au même dénominateur ?' : 'Écris d\'abord le nombre entier avec le même dénominateur que la fraction.'), 'non'); return dire(o === '→' ? (eg(lu, A.v * A.v / vrai) ? 'Tu es parti dans le mauvais sens : en ' + cv._u + ', le nombre doit être plus ' + (vrai > A.v ? 'grand' : 'petit') + '.' : 'La conversion n\'est pas juste. Combien de ' + (vrai > A.v ? cv._u + ' dans 1 ' + A.u : A.u + ' dans 1 ' + cv._u) + ' ?') : res.length === 2 && o !== '÷r' ? 'L\'opération convient, mais pas le résultat. Rappel : 1 h = 60 min.' : (S.aide < 3 ? 'L\'opération convient. ' : '') + 'Refais ce calcul, le résultat n\'est pas juste.', 'non'); }
         l.classList.add('faite'); var id, R = k && q.r[k];
-        if (k) { id = k; S.lab[id] = { id: id, v: vrai, u: o === '→' || un && FAM[un] && FAM[R.u] ? un : R.u, n: R.n, ap: ap, res: 1 }; } else { id = 'c' + S.calculs; S.lab[id] = { id: id, v: vrai, u: un, n: '', ap: ap, res: 1 }; } S.calculs++;
-        l.innerHTML = '<p>' + html(cA._v) + (o === '→' ? '' : ' ' + (o === '÷r' ? '÷' : o) + ' ' + html(cB._v)) + ' ' + (ap ? '≈' : '=') + ' <b>' + (o === '÷r' ? nb(vrai) + '</b>, reste ' + nb(rn) + '<b>' : txt(ap ? D.arr(vrai, 2) : vrai, S.lab[id].u)) + '</b></p>' + (S.lab[id].n && S.aide < 3 ? '<small>' + S.lab[id].n + '</small>' : ''); dire('');
+        if (k) { id = k; S.lab[id] = { id: id, v: vrai, u: o === '→' || un && FAM[un] && FAM[R.u] ? un : R.u, n: R.n, ap: ap, res: 1 }; } else { id = 'c' + S.calculs; S.lab[id] = { id: id, v: vrai, u: un, n: '', ap: ap, res: 1 }; } if (qf) S.lab[id].frac = L.slice(); S.calculs++;
+        l.innerHTML = '<p>' + html(cA._v) + (o === '→' ? '' : ' ' + (o === '÷r' ? '÷' : o) + ' ' + (q.relatifs && B.v < 0 ? '(' + html(cB._v) + ')' : html(cB._v))) + ' ' + (ap ? '≈' : '=') + ' <b>' + (o === '÷r' ? nb(vrai) + '</b>, reste ' + nb(rn) + '<b>' : qf ? html(id) : txt(ap ? D.arr(vrai, 2) : vrai, S.lab[id].u)) + '</b></p>' + (S.lab[id].n && S.aide < 3 ? '<small>' + S.lab[id].n + '</small>' : ''); dire('');
         if (id === 'R' && S.aide < 3) { if (q.strict && S.lab.R.u !== S.uR) { S.lab.x0 = S.lab.R; S.lab.x0.id = 'x0'; delete S.lab.R; range(); ligne(); return dire('Tu y es presque. Relis l\'unité demandée dans la question.'); } S.rep = S.lab.R; S.surEtiq = null; cas.remove(); return suivante(); }
         range(); ligne(); montrerPlus(actions);
       }
@@ -481,7 +483,7 @@
   }
   document.addEventListener('DOMContentLoaded', function () {
     $$('#niveaux button').forEach(function (b) { b.onclick = function () { niv = memo.niv = b.dataset.niv; garder(); accueil(); }; });
-    var h = /niv=(6e|4e|3e)/.exec(location.search); if (h) niv = h[1];
+    var h = /niv=(6e|5e|4e|3e)/.exec(location.search); if (h) niv = h[1];
     $('#retour').onclick = accueil; $('#b-fiche').onclick = function () { $('#accueil').hidden = true; $('#fiche').hidden = false; document.body.className = 'vue-fiche'; scrollTo(0, 0); }; $('#fiche-retour').onclick = accueil; $('#fiche-imprimer').onclick = function () { print(); };
     accueil();
   });
