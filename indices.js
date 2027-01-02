@@ -460,11 +460,4 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
-
-  /* « S'échauffer : 3 questions », en haut des fiches du collège (voir echauffement.js) */
-  if (document.currentScript && /\/[3-6]eme_ch\d+_exercice\d+(\.html)?$/.test(location.pathname)) {
-    var ech = document.createElement('script');
-    ech.src = document.currentScript.src.replace(/indices\.js(\?.*)?$/, 'echauffement.js');
-    document.head.appendChild(ech);
-  }
 })();
