@@ -2920,29 +2920,6 @@ $('#connecter').onclick = () => S.reglages.sortie === 'a4' ? imprimerPlanche() :
   rendre();
 })();
 if (HOTE) HOTE.listes(recevoir);
-
-/* ═══ Reçu de « Corriger un test » (correction-prof.js) ═══
-   Un paquet déposé à part (clé « recu »), sur cet ordinateur : le test, ses lacunes et les fiches de chaque élève deviennent des étiquettes en attente. */
-async function recevoirTest() {
-  if (!pretes || enSerie) { setTimeout(recevoirTest, 1000); return; }
-  const b = await BD, p = await new Promise((ok, non) => { const q = b.transaction('etat').objectStore('etat').get('recu'); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); });
-  if (!p || p.v !== 1) return;
-  if (!HOTE && !S.classes.some(c => c.id === p.classe.id)) S.classes.push(p.classe);
-  const i = S.tests.findIndex(t => t.id === p.test.id); if (i < 0) S.tests.unshift(p.test); else S.tests[i] = p.test;
-  S.classe = p.classe.id; S.test = p.test.id; eleve = ''; choix = [];
-  const cle = cleFaits(), F = faits(), d = S.donnees[cle] || (S.donnees[cle] = {}); let n = 0;
-  Object.entries(p.eleves).forEach(([e, x]) => {
-    const f = x.f.filter(c => parUrl(c.url)).slice(0, MAX);
-    if (f.length && F[e] === 'ok' && JSON.stringify(d[e]) === JSON.stringify(f)) return;   // déjà imprimée, rien n'a changé
-    oterAttente(cle, e); if (!f.length) { F[e] = 'passe'; delete d[e]; return; }
-    S.attente.push({ nom: S.reglages.prenom ? x.nom : '', lignes: f.map(c => c.nom), codes: f.map(c => CODES.code(c.url)), qui: x.nom, classe: p.classe.nom, cle, eleve: e }); d[e] = f; F[e] = 'planche'; n++;
-  });
-  /* Le paquet ne part qu'une fois les étiquettes enregistrées */
-  { const t = b.transaction('etat', 'readwrite'), s = t.objectStore('etat'); s.put(JSON.parse(JSON.stringify(S)), 'tout'); s.delete('recu'); }
-  rendre(); dire(n ? `${n} étiquette${n > 1 ? 's' : ''} reçue${n > 1 ? 's' : ''} de « Corriger un test ».` : 'Ces étiquettes sont déjà imprimées.');
-}
-if (typeof BroadcastChannel === 'function') new BroadcastChannel('mel_etiquettes').onmessage = recevoirTest;
-recevoirTest();
 </script>
 </body>
 </html>
