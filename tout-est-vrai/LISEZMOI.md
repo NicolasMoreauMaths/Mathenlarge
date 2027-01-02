@@ -4,6 +4,8 @@ Atelier de statistiques. L'élève est affichiste : chaque nombre de l'affiche d
 
 - Boucle : une commande, un dessin que l'on tire, des nombres à calculer et à écrire, l'impression (3 feuilles), puis la rue. Les pressés ne jugent que le dessin, les méfiants jugent l'exagération. Après un raté, toutes les erreurs sont dites d'un coup.
 - Aucun rapport n'est affiché en direct pendant que l'on tire : l'élève doit le calculer. Il n'apparaît qu'après une impression.
+- Ni hasard ni « tout au maximum » : chaque cible est une fourchette (le réglage extrême échoue), et le ticket « Ton calcul » demande d'écrire l'effet obtenu. `essais.mjs` le vérifie.
+- Après un raté : carte « À corriger », nombres faux barrés, et la presse ne reprend pas le même dessin tant qu'il n'a pas changé.
 - Neuf affaires, chacune avec son geste : ciseaux (axe coupé), élastique (échelle), fenêtre (période), gros lot (moyenne et médiane), gros canard (surface d'une image), plombs (nombre ou pourcentage), tiroirs (classes, fréquences), micro (échantillon), chat maire (trouver le truc, puis affiche honnête). Les mêmes données servent à deux clients opposés : c'est l'idée centrale.
 - La rotative : commandes au hasard, 5 feuilles en tout, record. S'ouvre après trois affaires.
 - Étoiles : 3 sans feuille gâchée, 2 jusqu'à deux, 1 au-delà. Chaque affaire donne des encres, et l'affiche de l'élève reste collée sur le mur.

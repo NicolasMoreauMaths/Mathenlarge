@@ -35,15 +35,16 @@ export const classesDe = (L, s) => { const b = [0, ...s, 20.001]; return b.slice
 
 export function axe({ noms, vals, pas, min, max = Infinity, quoi, ...r }) {
   const [a, b] = vals, rap = e => (b - e.m) / (a - e.m);
-  return { o: 'axe', d: { noms, vals, pas }, e0: { m: 0, u: 0 }, buts: [`La barre « ${noms[1]} » doit avoir l’air au moins ${nb(min)} fois plus haute que l’autre.`, ...(max < 99 ? [`Mais pas plus de ${nb(max)} fois : les méfiants sortiraient leur règle.`] : []), ...(r.geste ? ['Le nombre écrit doit être vrai.'] : [])],
-    phrase: [`${noms[1]} : `, 0, ` ${quoi} de plus !`], vrai: () => [b - a], comment: ['C’est un écart : le plus grand nombre moins le plus petit.'],
+  return { o: 'axe', d: { noms, vals, pas }, e0: { m: 0, u: 0 }, tol: .051, buts: [`La barre « ${noms[1]} » doit avoir l’air entre ${nb(min)} et ${nb(max)} fois plus haute que l’autre.`, 'Au-delà, les méfiants sortent leur règle.', 'Calcule cet effet avant d’imprimer, arrondi au dixième.'],
+    phrase: [`${noms[1]} : `, 0, ` ${quoi} de plus !`], calcul: ['La barre a l’air ', 1, ' fois plus haute.'], vrai: e => [b - a, rap(e)],
+    comment: e => ['C’est un écart : le plus grand nombre moins le plus petit.', `Ton axe commence à ${nb(e.m)}. Les hauteurs dessinées sont donc ${nb(b)} − ${nb(e.m)} et ${nb(a)} − ${nb(e.m)}. Calcule-les, puis divise la grande par la petite.`],
     juge: e => [avis(P, rap(e) >= min - 1e-9, `La barre a l’air ${nb(rap(e))} fois plus haute : trop peu pour les pressés. Il faut au moins ${nb(min)} fois.`), avis(M, rap(e) <= max + 1e-9, `La barre a l’air ${nb(rap(e))} fois plus haute : les méfiants ne te croient plus. Au plus ${nb(max)} fois.`)],
     bilan: e => ({ vu: '×' + nb(rap(e)), vrai: '×' + nb(b / a), mot: `L’axe commence à ${nb(e.m)} : on ne voit que le haut des barres.` }),
     aide: ['Hauteur dessinée d’une barre = sa valeur moins le début de l’axe.', `Essaie un début d’axe, calcule les deux hauteurs, puis divise la grande par la petite. Exemple : si l’axe commence à ${nb(Math.round(a / 2 / pas) * pas)}, les hauteurs sont ${nb(a - Math.round(a / 2 / pas) * pas)} et ${nb(b - Math.round(a / 2 / pas) * pas)}.`], ...r };
 }
 export function image({ noms, vals, min = 0, max = 99, maxH = 5, honnete, ...r }) {
   const k = vals[1] / vals[0];
-  return { o: 'image', d: { noms, vals, maxH }, e0: { h: 1 }, phrase: honnete ? ['En vrai : ', 0, ' fois plus de ventes.'] : ['Ventes : ', 0, ' fois plus. Carreaux couverts : ', 1, ' fois plus.'],
+  return { o: 'image', d: { noms, vals, maxH }, e0: { h: 1 }, phrase: honnete ? ['En vrai : ', 0, ' fois plus de ventes.'] : ['Ventes : ', 0, ' fois plus !'], calcul: honnete ? null : ['Le grand dessin couvre ', 1, ' fois plus de carreaux.'],
     vrai: e => honnete ? [k] : [k, e.h * e.h], comment: ['Divise les ventes du grand par les ventes du petit.', 'Compte les carreaux couverts par les deux cadres, puis divise. La largeur grandit en même temps que la hauteur.'],
     juge: e => honnete ? [avis(M, Math.abs(e.h * e.h - k) < .01, `Ton grand dessin couvre ${nb(e.h * e.h)} fois plus de carreaux, mais les ventes ne sont que ${nb(k)} fois plus grandes.`)]
       : [avis(P, e.h * e.h >= min - 1e-9, `Ton dessin couvre ${nb(e.h * e.h)} fois plus de carreaux. Il en faut au moins ${nb(min)}.`), avis(M, e.h <= k + 1e-9 && e.h * e.h <= max, e.h > k ? `Ton dessin est ${nb(e.h)} fois plus haut, mais les ventes ne sont que ${nb(k)} fois plus grandes.` : `Ton dessin couvre ${nb(e.h * e.h)} fois plus de carreaux. C’est trop : au plus ${nb(max)}.`)],
