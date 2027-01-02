@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v437';
+const CACHE_NAME = 'mathenlarge-v438';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -257,6 +257,8 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin && url.pathname.includes('/plan-b/')) return;
   // Pile poil (dossier pile-poil/) : pareil que Plan B.
   if (url.origin === self.location.origin && url.pathname.includes('/pile-poil/')) return;
+  // Suivez la flèche ! : ses modèles 3D et ses sons ne passent pas par ce cache.
+  if (url.origin === self.location.origin && /\/suivez-la-fleche\/(modeles|sons)\//.test(url.pathname)) return;
   // Le quiz en direct (ses musiques) et le lecteur de captures de l'espace prof : pareil.
   if (url.origin === self.location.origin && /\/(quiz-direct\/sons|appreciations\/tesseract)\//.test(url.pathname)) return;
   // Bouquet final (dossier bouquet-final/) : pareil que Plan B.
