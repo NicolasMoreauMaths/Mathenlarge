@@ -1,627 +1,119 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-<script src="sauvegarde.js"></script>
+<meta charset="UTF-8">
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nombres relatifs 5ème : Comparer des nombres relatifs</title>
-    <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
-    <link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
-    <link href="polices/google/lora_plus-jakarta-sans-d5aa4d01.css" rel="stylesheet">
-    <style>
-        :root {
-            --ink: #1a1f2e;
-            --bg: #f8f5f0;
-            --card: #ffffff;
-            --terracotta: #c2531a;
-            --terracotta-light: #fdf0e8;
-            --terracotta-dark: #9a3d0f;
-            --sage: #2d6a4f;
-            --sage-light: #d8f3dc;
-            --indigo: #3730a3;
-            --indigo-light: #e0e7ff;
-            --amber: #b45309;
-            --amber-light: #fef3c7;
-            --rose: #be123c;
-            --rose-light: #ffe4e6;
-            --slate: #475569;
-            --border: #e5ddd0;
-            --muted: #78716c;
-            --shadow: rgba(26, 31, 46, 0.08);
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: var(--bg);
-            background-image:
-                radial-gradient(ellipse at 0% 0%, rgba(194,83,26,0.05) 0%, transparent 50%),
-                radial-gradient(ellipse at 100% 100%, rgba(45,106,79,0.05) 0%, transparent 50%);
-            background-attachment: fixed;
-            color: var(--ink);
-            line-height: 1.7;
-            padding: 2rem 1rem;
-            min-height: 100vh;
-        }
-        .container { max-width: 860px; margin: 0 auto; }
-
-        /* ── HEADER ── */
-        header { background: var(--ink); border-radius: 22px; padding: 2.75rem 2.5rem 2.5rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
-        header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, var(--terracotta), var(--amber), var(--sage), var(--indigo)); }
-        header::after { content: '◂▸'; position: absolute; right: 1.5rem; bottom: -2rem; font-size: 12rem; color: rgba(255,255,255,0.03); pointer-events: none; line-height: 1; font-family: 'Lora', serif; }
-        .header-inner { position: relative; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1.1rem; }
-        .header-text h1 { font-family: 'Lora', serif; font-size: 2.4rem; font-weight: 700; color: #fff; letter-spacing: -0.5px; margin-bottom: 0.25rem; }
-        .header-text .subtitle { font-size: 0.95rem; color: rgba(255,255,255,0.5); }
-        .header-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; align-self: flex-start; }
-        .hbadge { padding: 0.3rem 0.85rem; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-        .hbadge.terra { background: var(--terracotta); color: #fff; }
-        .hbadge.sage { background: var(--sage-light); color: var(--sage); }
-        .hbadge.indigo { background: var(--indigo-light); color: var(--indigo); }
-
-        /* ── INTRO ── */
-        .intro-box { background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 3px 16px var(--shadow); }
-        .intro-title { font-size: 0.73rem; font-weight: 800; color: var(--terracotta-dark); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.6rem; }
-        .intro-body { font-size: 0.93rem; color: var(--muted); line-height: 1.65; }
-        .intro-body strong { color: var(--ink); }
-
-        /* ── PROGRESS ── */
-        .progress-wrapper { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 1rem 1.4rem; margin-bottom: 1.75rem; box-shadow: 0 3px 12px var(--shadow); display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
-        .progress-label { font-size: 0.87rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
-        .progress-bar-track { flex: 1; min-width: 100px; height: 10px; background: #ede8e0; border-radius: 99px; overflow: hidden; }
-        .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--terracotta), var(--sage)); border-radius: 99px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
-        .progress-counter { font-size: 0.9rem; font-weight: 800; color: var(--terracotta-dark); white-space: nowrap; }
-        .progress-dots { display: flex; gap: 0.4rem; }
-        .progress-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); background: white; transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1); }
-        .progress-dot.done { background: var(--sage); border-color: var(--sage); transform: scale(1.2); }
-
-        /* ── EXERCISE CARD ── */
-        .exercise { background: var(--card); border: 2px solid var(--border); border-left: 5px solid var(--border); border-radius: 18px; padding: 2rem; margin-bottom: 1.75rem; box-shadow: 0 4px 20px var(--shadow); transition: transform 0.3s ease, box-shadow 0.3s ease, border-left-color 0.4s ease; }
-        .exercise:hover { transform: translateY(-2px); box-shadow: 0 10px 32px var(--shadow); }
-        .exercise.seen { border-left-color: var(--sage); }
-        .exercise-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.3rem; padding-bottom: 1rem; border-bottom: 2px dashed var(--border); flex-wrap: wrap; gap: 0.65rem; }
-        .exercise-title-group { display: flex; flex-direction: column; gap: 0.3rem; }
-        .exercise-title { font-family: 'Lora', serif; font-size: 1.55rem; font-weight: 700; color: var(--ink); }
-        .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-        .etag { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.17rem 0.62rem; border-radius: 99px; }
-        .etag.terra { background: var(--terracotta-light); color: var(--terracotta-dark); }
-        .etag.sage { background: var(--sage-light); color: var(--sage); }
-        .etag.indigo { background: var(--indigo-light); color: var(--indigo); }
-        .etag.amber { background: var(--amber-light); color: var(--amber); }
-        .etag.rose { background: var(--rose-light); color: var(--rose); }
-        .header-right { display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-        .seen-badge { display: none; background: var(--sage); color: white; font-size: 0.67rem; font-weight: 800; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 99px; white-space: nowrap; align-self: center; animation: popBadge 0.4s cubic-bezier(0.34,1.56,0.64,1); }
-        @keyframes popBadge { from { opacity:0; transform:scale(0.5); } to { opacity:1; transform:scale(1); } }
-        .exercise.seen .seen-badge { display: inline-block; }
-        .exercise-content { font-size: 1.02rem; line-height: 1.85; }
-
-        /* ── CONTEXT BANNER ── */
-        .ctx-banner { border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.1rem; font-size: 0.97rem; line-height: 1.65; border-left: 4px solid; }
-        .ctx-banner.terra { background: var(--terracotta-light); border-color: var(--terracotta); }
-        .ctx-banner.sage  { background: var(--sage-light);       border-color: var(--sage); }
-        .ctx-banner.indigo{ background: var(--indigo-light);     border-color: var(--indigo); }
-        .ctx-banner.amber { background: var(--amber-light);      border-color: var(--amber); }
-        .ctx-banner.rose  { background: var(--rose-light);       border-color: var(--rose); }
-        .ctx-banner.slate { background: #f1f5f9;                 border-color: var(--slate); }
-        .ctx-banner .ctx-icon { font-size: 1.3rem; margin-right: 0.5rem; vertical-align: middle; }
-        .ctx-banner strong { color: var(--ink); }
-
-        /* ── QUESTIONS ── */
-        .q-list { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.85rem; }
-        .q-item { background: #faf8f5; border: 2px solid var(--border); border-radius: 10px; padding: 0.72rem 1rem; font-size: 1rem; line-height: 1.6; }
-        .q-num { font-weight: 800; color: var(--terracotta-dark); margin-right: 0.4rem; }
-
-        /* ── BUTTONS ── */
-        .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.2rem; }
-        .reveal-btn { background: var(--ink); color: white; border: none; padding: 0.62rem 1.25rem; border-radius: 50px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 0.87rem; cursor: pointer; transition: all 0.25s ease; box-shadow: 0 3px 10px var(--shadow); position: relative; overflow: hidden; flex-shrink: 0; }
-        .reveal-btn::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(255,255,255,0.18); transform: translate(-50%,-50%); transition: width 0.4s, height 0.4s; }
-        .reveal-btn:hover::before { width: 260px; height: 260px; }
-        .reveal-btn:hover { transform: scale(1.04); }
-        .reveal-btn.active { background: linear-gradient(135deg, var(--sage), #1b4332); }
-        .hint-toggle-btn { background: var(--indigo-light); color: var(--indigo); border: 2px solid #a5b4fc; padding: 0.57rem 1rem; border-radius: 50px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 0.87rem; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; }
-        .hint-toggle-btn:hover { background: #c7d2fe; }
-
-        /* ── HINTS ── */
-        .hints-section { margin-top: 1.1rem; border-top: 2px dashed #a5b4fc; padding-top: 1.1rem; display: none; }
-        .hints-section.open { display: block; }
-        .hints-title { font-size: 0.72rem; font-weight: 800; color: var(--indigo); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 0.65rem; }
-        .hints-list { display: flex; flex-direction: column; gap: 0.5rem; }
-        .hint-item { display: flex; align-items: flex-start; gap: 0.5rem; }
-        .hint-btn { background: var(--indigo-light); color: var(--indigo); border: 2px solid #a5b4fc; border-radius: 9px; padding: 0.45rem 0.85rem; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0; }
-        .hint-btn:hover:not(:disabled) { background: #c7d2fe; border-color: var(--indigo); }
-        .hint-btn:disabled { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; cursor: default; }
-        .hint-text { background: #eef2ff; border-left: 3px solid var(--indigo); border-radius: 6px; padding: 0 0.8rem; font-size: 0.88rem; color: var(--ink); max-height: 0; overflow: hidden; transition: max-height 0.4s ease, padding 0.3s ease, opacity 0.3s ease; opacity: 0; flex: 1; min-width: 0; word-break: break-word; }
-        .hint-text.revealed { max-height: 200px; padding: 0.48rem 0.8rem; opacity: 1; }
-
-        /* ── CORRECTION ── */
-        .correction { overflow: hidden; opacity: 0; height: 0; margin-top: 0; transition: opacity 0.35s ease, height 0.35s cubic-bezier(0.4,0,0.2,1), margin-top 0.35s ease; }
-        .correction.show { opacity: 1; margin-top: 1.4rem; }
-        .correction-box { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 2px solid var(--sage); border-radius: 12px; padding: 2.1rem 1.5rem 1.5rem; position: relative; }
-        .correction-box::before { content: '✓ Correction'; position: absolute; top: 0; left: 0; background: var(--sage); color: white; padding: 0.38rem 1.1rem; border-radius: 12px 0 12px 0; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; }
-        .correction-content { margin-top: 0.6rem; }
-        .part-title { font-family: 'Lora', serif; font-size: 1.05rem; font-weight: 700; color: var(--ink); margin: 1.3rem 0 0.6rem; padding-bottom: 0.3rem; border-bottom: 2px solid #86efac; }
-        .corr-item { background: white; border-radius: 10px; padding: 0.9rem 1.2rem; margin: 0.55rem 0; border-left: 4px solid var(--sage); font-size: 0.97rem; line-height: 1.7; }
-        .solution-box { background: #ecfdf5; border: 2px solid var(--sage); padding: 0.72rem 1.1rem; border-radius: 10px; font-size: 1rem; font-weight: 700; color: #064e3b; margin: 0.6rem 0; }
-
-        /* ── DROITE GRADUÉE SVG ── */
-        .droite-container { overflow-x: auto; margin: 1rem 0; padding: 0.5rem 0; }
-        .droite-container svg { display: block; min-width: 480px; }
-
-        /* Math */
-        .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.15em; line-height: 1.1; }
-        .frac .fn { border-bottom: 2px solid currentColor; padding: 0 0.25em 0.05em; font-size: 0.9em; }
-        .frac .fd { padding: 0.05em 0.25em 0; font-size: 0.9em; }
-
-        .hl-sage   { color: var(--sage);    font-weight: 800; }
-        .hl-terra  { color: var(--terracotta-dark); font-weight: 800; }
-        .hl-amber  { color: var(--amber);   font-weight: 800; }
-        .hl-indigo { color: var(--indigo);  font-weight: 800; }
-        .hl-rose   { color: var(--rose);    font-weight: 800; }
-
-        /* Score card */
-        .score-card { background: var(--ink); border-radius: 20px; padding: 2rem 2.5rem; margin-top: 1.5rem; margin-bottom: 2rem; box-shadow: 0 10px 40px var(--shadow); text-align: center; display: none; animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1); position: relative; overflow: hidden; }
-        .score-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, var(--terracotta), var(--amber), var(--sage), var(--indigo)); }
-        @keyframes popIn { from { opacity:0; transform:scale(0.85) translateY(-10px); } to { opacity:1; transform:scale(1) translateY(0); } }
-        .score-card.visible { display: block; }
-        .score-emoji { font-size: 3rem; margin-bottom: 0.5rem; display: block; }
-        .score-title { font-family: 'Lora', serif; font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; }
-        .score-stars { font-size: 1.8rem; letter-spacing: 0.2rem; margin: 0.5rem 0 1rem; }
-        .score-message { font-size: 1rem; color: rgba(255,255,255,0.6); max-width: 460px; margin: 0 auto; }
-        .score-breakdown { display: flex; justify-content: center; gap: 0.7rem; margin-top: 1.2rem; flex-wrap: wrap; }
-        .sc-badge { padding: 0.35rem 0.9rem; border-radius: 99px; font-size: 0.8rem; font-weight: 800; }
-        .sc-badge.terra { background: var(--terracotta); color: #fff; }
-        .sc-badge.sage  { background: var(--sage-light); color: var(--sage); }
-
-        footer { text-align: center; margin-top: 3rem; padding: 1.75rem; color: var(--muted-texte); font-style: italic; font-size: 0.9rem; }
-
-        @media(max-width:900px) { body{padding:1.5rem 0.75rem;} .header-text h1{font-size:2rem;} .exercise{padding:1.5rem;} .exercise-title{font-size:1.3rem;} }
-        @media(max-width:600px) {
-            body{padding:1rem 0.5rem;}
-            header{padding:1.5rem 1rem;border-radius:14px;}
-            .header-text h1{font-size:1.65rem;}
-            .exercise{padding:1.1rem 0.9rem;border-radius:12px;margin-bottom:1.25rem;}
-            .exercise-header{flex-direction:column;align-items:flex-start;}
-            .exercise-title{font-size:1.15rem;}
-            .reveal-btn,.hint-toggle-btn{width:100%;text-align:center;padding:0.82rem 1rem;}
-            .correction-box{padding:1.7rem 0.8rem 1rem;}
-            .correction-box::before{font-size:0.76rem;padding:0.33rem 0.85rem;}
-            .score-card{padding:1.5rem 1.1rem;}
-            .progress-wrapper{padding:0.9rem 1rem;gap:0.7rem;}
-            .hint-item{flex-direction:column;}
-            .hint-btn{white-space:normal;width:100%;}
-            .hint-text{width:100%;box-sizing:border-box;}
-            .hint-text.revealed{max-height:600px;}
-        }
-        @media(max-width:380px) { .header-text h1{font-size:1.3rem;} .exercise-title{font-size:1rem;} }
-/* Contraste : mêmes teintes, assez foncées pour le texte */
-:root{--muted-texte:#746e69;}
-    .tab-rel{border-collapse:collapse;margin:.5rem 0 1rem;font-size:1rem;background:#fff;color:#1e2433;}.tab-rel th,.tab-rel td{border:1px solid #d9d2c5;padding:.4rem .8rem;text-align:center;white-space:nowrap;}.tab-rel th{background:#f4efe6;font-weight:600;}.q-item .tab-rel{margin:.7rem 0 .2rem;}
-    @media(max-width:600px){.tab-rel{font-size:.9rem;}.q-item .tab-rel th,.q-item .tab-rel td,.corr-item .tab-rel th,.corr-item .tab-rel td{padding:.4rem .3rem;}.q-item .tab-rel th,.corr-item .tab-rel th{white-space:normal;}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Comparer des nombres relatifs : exercices de maths en 5ème avec indices et correction détaillée.">
+<title>Comparer des nombres relatifs — 5ème | Mathenlarge</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<!-- Thème « La ligne zéro » : mode d'emploi dans ligne-zero/LISEZMOI.md -->
+<link href="polices/google/lilita-one_lexend-0c692e51.css" rel="stylesheet">
+<link rel="stylesheet" href="ligne-zero/ligne.css">
 </head>
-<body>
-<div class="container">
+<body data-cq="non" data-visuels=".bande,.plan" data-cle="ligne-zero-5e-3" class="avec-bande">
+<nav class="barre" aria-label="Progression"><a href="index.html" class="btn-retour-flottant">🏠 Menu</a><div class="jalons" id="jalons"></div><span class="compteur" id="compteur" title="Questions réussies"></span></nav>
+<div class="bande" aria-hidden="true"><div class="rue"></div><div class="sol"></div><div class="voie"><img class="gare" src="ligne-zero/gare.webp" alt=""><div class="graduations"></div><div class="arrets"></div></div><img class="tram" src="ligne-zero/tram.webp" alt=""></div>
+<div class="partage">
 
-    <header>
-        <div class="header-inner">
-            <div class="header-text">
-                <h1>Comparer des nombres relatifs</h1>
-                <p class="subtitle">Nombres relatifs, partie 1 — 5<sup>ème</sup></p>
-            </div>
-            <div class="header-badges">
-                <span class="hbadge terra">🌡️ Nombres relatifs</span>
-                <span class="hbadge sage">✓ Opposé, valeur absolue, ordre</span>
-                <span class="hbadge indigo">5<sup>ème</sup></span>
-            </div>
-        </div>
-    </header>
-
-    <div class="intro-box">
-        <p class="intro-title">📌 Rappel du cours</p>
-        <p class="intro-body">
-            La <strong>valeur absolue</strong> d’un nombre est sa distance à zéro. Deux nombres <strong>opposés</strong> sont à la même distance de zéro, de chaque côté : −4 et +4. Sur la droite graduée, plus un nombre est à droite, plus il est <strong>grand</strong>. De deux nombres négatifs, le plus petit est donc le plus loin de zéro : −8 &lt; −3.
-        </p>
-    </div>
-
-    <!-- PROGRESS BAR -->
-    <div class="progress-wrapper">
-        <span class="progress-label">Progression</span>
-        <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
-        <span class="progress-counter" id="progressCounter">0 / 5</span>
-        <div class="progress-dots" id="progressDots"></div>
-    </div>
-
-
-    <div class="exercise" id="card-ex1">
-        <div class="exercise-header">
-            <div class="exercise-title-group">
-                <h2 class="exercise-title">Exercice 1 / 5</h2>
-                <div class="tag-row">
-                    <span class="etag terra">Écrire un nombre relatif</span>
-                    <span class="etag sage">Vocabulaire</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <span class="seen-badge">✓ Vu</span>
-                <button class="reveal-btn" data-target="ex1">Voir la correction</button>
-            </div>
-        </div>
-        <div class="exercise-content">
-            <div class="q-list">
-                <div class="q-item"><span class="q-num">1.</span>Écris le nombre relatif qui correspond à chaque situation.<br>a) Un plongeur est à 12 m sous le niveau de la mer.<br>b) Il fait 5 °C au-dessus de zéro.<br>c) Une voiture est garée au 2<sup>e</sup> sous-sol. Le rez-de-chaussée est le niveau 0. <a href="#" class="mi-goto" data-goto-hint="ix1-1">Indice</a></div>
-                <div class="q-item"><span class="q-num">2.</span>Voici cinq nombres : &nbsp;−4 ; +2,5 ; 0 ; −0,3 ; 7.<br>a) Lesquels sont strictement négatifs ?<br>b) Lesquels sont positifs ? <a href="#" class="mi-goto" data-goto-hint="ix1-2">Indice</a></div>
-            </div>
-        </div>
-        <div class="btn-row">
-            <button class="hint-toggle-btn" data-hints="hints1">💡 Indices</button>
-        </div>
-        <div class="hints-section" id="hints1">
-  <p class="hints-title">💡 Indices</p>
-  <div class="hints-list">
-    <div class="hint-item"><button class="hint-btn" data-hint="ix1-1">💡 Indice — Question 1</button><div class="hint-text" id="ix1-1"><span class="ind">Où est le zéro dans chaque situation ? Est-on au-dessus ou en dessous ?</span> <span class="ind">Au-dessus de zéro, on met le signe plus. En dessous, on met le signe moins.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix1-2">💡 Indice — Question 2</button><div class="hint-text" id="ix1-2"><span class="ind">Relis les définitions « Positif, négatif » de la leçon. Quelle différence fait le mot « strictement » ?</span> <span class="ind">Place-toi devant chaque nombre : est-il plus petit que 0, plus grand que 0, ou égal à 0 ? N'oublie pas de ranger le nombre 0.</span></div></div>
-  </div>
+<main>
+  <header><h1>Comparer des nombres relatifs</h1><p class="intro">Le tramway traverse la ville. <strong>La gare centrale est à 0</strong> : les arrêts <strong class="n">à gauche sont négatifs</strong>, les arrêts <strong class="p">à droite sont positifs</strong>. <strong>Plus un arrêt est à droite, plus son nombre est grand.</strong></p><p class="cahier"><strong>Cette fiche se fait dans ton cahier</strong>, avec un crayon et une règle. Réponds à une question, puis compare avec la correction.</p></header>
+  <section class="savoir"><h2>Ce qu'il faut savoir</h2><div><div><h3>Opposé et valeur absolue</h3><ul><li>La <strong>valeur absolue</strong> d'un nombre est sa distance à zéro. Celle de −4 est 4.</li><li>Deux nombres <strong>opposés</strong> sont à la même distance de zéro, de chaque côté : −4 et +4.</li></ul></div>
+<div><h3>Comparer</h3><ul><li>Sur la droite graduée, le plus grand nombre est le plus à droite.</li><li>De deux nombres négatifs, le plus petit est le plus loin de zéro : −8 &lt; −3.</li></ul></div></div></section>
+  <section class="carte" id="ex1">
+    <h2>Exercice 1 <span>Écrire un nombre relatif</span></h2>
+    <article class="question phrase" id="q1-1" data-num="1" data-arrets="-12 5 -2" data-pas="5" data-sub="5">
+      <div class="ligne"><div class="calcul">Écris le nombre relatif qui correspond à chaque situation.<ul class="liste"><li>Un plongeur est à 12 m sous le niveau de la mer.</li><li>Il fait 5 °C au-dessus de zéro.</li><li>Une voiture est garée au 2<sup>e</sup> sous-sol. Le rez-de-chaussée est le niveau 0.</li></ul></div></div>
+      <div class="indice"><p>Dans chaque situation, où est le zéro ?</p><p class="indice2">Imagine un ascenseur : quand il descend plus bas que zéro, quel signe s'affiche ?</p></div>
+      <div class="correction"><h3>Question 1</h3><p>Le plongeur est en dessous de 0 : <strong>−12</strong></p><p>La température est au-dessus de 0 : <strong>+5</strong></p><p>La voiture est en dessous de 0 : <strong>−2</strong></p></div>
+    </article>
+    <article class="question phrase" id="q1-2" data-num="2" data-arrets="-4 -0.3 0 2.5 7">
+      <div class="ligne"><div class="calcul">Voici cinq nombres : −4 ; +2,5 ; 0 ; −0,3 ; 7. Lesquels sont strictement négatifs ? Lesquels sont positifs ?</div></div>
+      <div class="indice"><p>« Strictement négatif » veut dire plus petit que 0. Est-ce que 0 est plus petit que 0 ?</p><p class="indice2">Prends les nombres un par un et regarde leur signe. Un nombre écrit sans signe est au-dessus de zéro ; pour 0, relis le début de la leçon.</p></div>
+      <div class="correction"><h3>Question 2</h3><p>Strictement négatifs : <strong>−4 et −0,3</strong></p><p>Positifs : <strong>+2,5 ; 0 et 7</strong>. Le nombre 0 est à la fois positif et négatif.</p></div>
+    </article>
+  </section>
+  <section class="carte" id="ex2">
+    <h2>Exercice 2 <span>Des températures</span></h2>
+    <p class="consigne">Voici les températures d'un matin d'hiver dans cinq villes.</p>
+    <table class="tab"><tr><th>Ville</th><th>Température</th></tr><tr><th>Paris</th><td>+4 °C</td></tr><tr><th>Oslo</th><td>−7 °C</td></tr><tr><th>Moscou</th><td>−12,5 °C</td></tr><tr><th>Madrid</th><td>+11 °C</td></tr><tr><th>Iakoutsk</th><td>−38,5 °C</td></tr></table>
+    <article class="question phrase" id="q2-1" data-num="1" data-arrets="-38.5" data-pas="10" data-sub="2" data-noms="Iakoutsk">
+      <div class="ligne"><div class="calcul">Dans quelle ville fait-il le plus froid ?</div></div>
+      <div class="indice"><p>Sur un thermomètre, le plus froid est-il en haut ou en bas ?</p><p class="indice2">Regarde les températures avec un signe moins. Laquelle descend le plus bas ?</p></div>
+      <div class="correction"><h3>Question 1</h3><p>La température la plus basse est −38,5 °C.</p><p><strong>Il fait le plus froid à Iakoutsk.</strong></p></div>
+    </article>
+    <article class="question phrase" id="q2-2" data-num="2" data-arrets="-38.5 -12.5 -7 4 11" data-pas="10" data-sub="2">
+      <div class="ligne"><div class="calcul">Range ces températures de la plus froide à la plus chaude. Aide-toi de cette droite graduée.<div class="droite-tel"><svg viewBox="0 0 420 80" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="46" x2="408" y2="46" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,46 404,41 404,51" fill="#1a1f2e"/><line x1="26.0" y1="40" x2="26.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="26.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−40</text><line x1="59.5" y1="40" x2="59.5" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><line x1="92.9" y1="40" x2="92.9" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="92.9" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−30</text><line x1="126.4" y1="40" x2="126.4" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><line x1="159.8" y1="40" x2="159.8" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="159.8" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−20</text><line x1="193.3" y1="40" x2="193.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><line x1="226.7" y1="40" x2="226.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="226.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−10</text><line x1="260.2" y1="40" x2="260.2" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><line x1="293.6" y1="38" x2="293.6" y2="54" stroke="#1a1f2e" stroke-width="2.6"/><text x="293.6" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="327.1" y1="40" x2="327.1" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><line x1="360.5" y1="40" x2="360.5" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="360.5" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">10</text><line x1="394.0" y1="40" x2="394.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/></svg></div></div></div>
+      <div class="indice"><p>Sur la droite, la plus froide est-elle à gauche ou à droite ?</p><p class="indice2">Montre avec ton doigt la place de chaque température sur la droite. Lis ensuite de gauche à droite.</p></div>
+      <div class="correction"><h3>Question 2</h3><div class="droite-tel"><svg viewBox="0 0 420 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="64" x2="408" y2="64" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,64 404,59 404,69" fill="#1a1f2e"/><line x1="26.0" y1="58" x2="26.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="26.0" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−40</text><line x1="59.5" y1="58" x2="59.5" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="92.9" y1="58" x2="92.9" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="92.9" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−30</text><line x1="126.4" y1="58" x2="126.4" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="159.8" y1="58" x2="159.8" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="159.8" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−20</text><line x1="193.3" y1="58" x2="193.3" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="226.7" y1="58" x2="226.7" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="226.7" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−10</text><line x1="260.2" y1="58" x2="260.2" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="293.6" y1="56" x2="293.6" y2="72" stroke="#1a1f2e" stroke-width="2.6"/><text x="293.6" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="327.1" y1="58" x2="327.1" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="360.5" y1="58" x2="360.5" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="360.5" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">10</text><line x1="394.0" y1="58" x2="394.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><circle cx="36.0" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="36.0" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−38,5</text><line x1="210.0" y1="34" x2="210.0" y2="64" stroke="#c0283f" stroke-width="1.2"/><circle cx="210.0" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="210.0" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−12,5</text><circle cx="246.8" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="246.8" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−7</text><circle cx="320.4" cy="64" r="5" fill="#1b62b0" stroke="white" stroke-width="1.5"/><text x="320.4" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1b62b0">+4</text><circle cx="367.2" cy="64" r="5" fill="#1b62b0" stroke="white" stroke-width="1.5"/><text x="367.2" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1b62b0">+11</text><line x1="26" y1="116" x2="384" y2="116" stroke="#1b7a40" stroke-width="2"/><polygon points="393,116 382,111 382,121" fill="#1b7a40"/><text x="210" y="110" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#1b7a40">de la plus froide à la plus chaude</text></svg></div><p><strong>−38,5 &lt; −12,5 &lt; −7 &lt; +4 &lt; +11</strong></p></div>
+    </article>
+    <article class="question phrase" id="q2-3" data-num="3" data-arrets="-38.5 -12.5" data-pas="10" data-sub="2">
+      <div class="ligne"><div class="calcul">Dans quelles villes fait-il moins de −10 °C ?</div></div>
+      <div class="indice"><p>Où se trouve −10 sur la droite de la question 2 ?</p><p class="indice2">Il fait « moins de −10 » quand il fait encore plus froid que −10. De quel côté de −10 cherches-tu ?</p></div>
+      <div class="correction"><h3>Question 3</h3><p>−38,5 et −12,5 sont à gauche de −10. −7 est à droite.</p><p><strong>À Iakoutsk et à Moscou.</strong></p></div>
+    </article>
+  </section>
+  <section class="carte" id="ex3">
+    <h2>Exercice 3 <span>Opposé et valeur absolue</span></h2>
+    <article class="question phrase" id="q3-1" data-num="1" data-arrets="-6 6 3.5 -3.5 9 -9">
+      <div class="ligne"><div class="calcul">Recopie et complète ce petit tableau.<table class="tab"><tr><th>Nombre</th><td>−6</td><td>+3,5</td><td>…</td></tr><tr><th>Opposé</th><td>…</td><td>…</td><td>−9</td></tr><tr><th>Valeur absolue</th><td>…</td><td>…</td><td>…</td></tr></table></div></div>
+      <div class="indice"><p>Pose ton doigt sur le nombre, puis va jusqu'à 0. Où arrives-tu si tu continues d'autant de l'autre côté ?</p><p class="indice2">La valeur absolue compte seulement les pas jusqu'à 0. Pour la dernière colonne, pars de −9 et fais le même chemin dans l'autre sens.</p></div>
+      <div class="correction"><h3>Question 1</h3><table class="tab"><tr><th>Nombre</th><td>−6</td><td>+3,5</td><td><b>+9</b></td></tr><tr><th>Opposé</th><td><b>+6</b></td><td><b>−3,5</b></td><td>−9</td></tr><tr><th>Valeur absolue</th><td><b>6</b></td><td><b>3,5</b></td><td><b>9</b></td></tr></table></div>
+    </article>
+    <article class="question phrase" id="q3-2" data-num="2" data-arrets="-4 4">
+      <div class="ligne"><div class="calcul">Trouve tous les nombres qui ont pour valeur absolue 4.</div></div>
+      <div class="indice"><p>La valeur absolue est la distance jusqu'à 0. De quels côtés peux-tu partir ?</p><p class="indice2">Pose ton doigt sur 0 et avance de 4. Recommence en partant de l'autre côté.</p></div>
+      <div class="correction"><h3>Question 2</h3><div class="droite-tel"><svg viewBox="0 0 420 80" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="46" x2="408" y2="46" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,46 404,41 404,51" fill="#1a1f2e"/><line x1="26.0" y1="40" x2="26.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="26.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−6</text><line x1="56.7" y1="40" x2="56.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="56.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−5</text><line x1="87.3" y1="40" x2="87.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="87.3" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−4</text><line x1="118.0" y1="40" x2="118.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="118.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−3</text><line x1="148.7" y1="40" x2="148.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="148.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−2</text><line x1="179.3" y1="40" x2="179.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="179.3" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−1</text><line x1="210.0" y1="38" x2="210.0" y2="54" stroke="#1a1f2e" stroke-width="2.6"/><text x="210.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="240.7" y1="40" x2="240.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="240.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">1</text><line x1="271.3" y1="40" x2="271.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="271.3" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">2</text><line x1="302.0" y1="40" x2="302.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="302.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">3</text><line x1="332.7" y1="40" x2="332.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="332.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">4</text><line x1="363.3" y1="40" x2="363.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="363.3" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">5</text><line x1="394.0" y1="40" x2="394.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="394.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">6</text><circle cx="87.3" cy="46" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="87.3" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−4</text><circle cx="332.7" cy="46" r="5" fill="#1b62b0" stroke="white" stroke-width="1.5"/><text x="332.7" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1b62b0">+4</text></svg></div><p>Deux nombres sont à la distance 4 de zéro : <strong>−4 et +4</strong>.</p></div>
+    </article>
+  </section>
+  <section class="carte" id="ex4">
+    <h2>Exercice 4 <span>Comparer et ranger</span></h2>
+    <article class="question phrase" id="q4-1" data-num="1" data-arrets="-3 2 -7 -4">
+      <div class="ligne"><div class="calcul">Recopie et complète avec &lt; ou &gt;.<ul class="liste"><li>−3 … +2</li><li>−7 … −4</li><li>−2,5 … −2,45</li></ul></div></div>
+      <div class="indice"><p>Pour chaque ligne, quel nombre est le plus à gauche sur une droite graduée ?</p><p class="indice2">Le plus à gauche est le plus petit. Pour la dernière ligne, écris les deux nombres avec deux chiffres après la virgule.</p></div>
+      <div class="correction"><h3>Question 1</h3><p>−3 <strong>&lt;</strong> +2</p><p>−7 <strong>&lt;</strong> −4, car −7 est plus loin de zéro.</p><p>−2,50 <strong>&lt;</strong> −2,45, car −2,50 est plus loin de zéro.</p></div>
+    </article>
+    <article class="question phrase" id="q4-2" data-num="2" data-arrets="-4 -1.2 -1.02 0 3">
+      <div class="ligne"><div class="calcul">Range dans l'ordre croissant : −1,2 ; +3 ; −4 ; 0 ; −1,02. Tu peux t'aider d'une droite graduée.</div></div>
+      <div class="indice"><p>Par quel côté de la droite commences-tu pour aller du plus petit au plus grand ?</p><p class="indice2">Mets d'abord à part les nombres qui ont un signe moins. Cherche celui qui est le plus loin de zéro.</p></div>
+      <div class="correction"><h3>Question 2</h3><div class="droite-tel"><svg viewBox="0 0 420 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="64" x2="408" y2="64" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,64 404,59 404,69" fill="#1a1f2e"/><line x1="26.0" y1="58" x2="26.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="26.0" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−5</text><line x1="66.9" y1="58" x2="66.9" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="66.9" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−4</text><line x1="107.8" y1="58" x2="107.8" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="107.8" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−3</text><line x1="148.7" y1="58" x2="148.7" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="148.7" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−2</text><line x1="189.6" y1="58" x2="189.6" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="189.6" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−1</text><line x1="230.4" y1="56" x2="230.4" y2="72" stroke="#1a1f2e" stroke-width="2.6"/><text x="230.4" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="271.3" y1="58" x2="271.3" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="271.3" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">1</text><line x1="312.2" y1="58" x2="312.2" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="312.2" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">2</text><line x1="353.1" y1="58" x2="353.1" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="353.1" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">3</text><line x1="394.0" y1="58" x2="394.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="394.0" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">4</text><circle cx="66.9" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="66.9" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−4</text><line x1="181.4" y1="34" x2="181.4" y2="64" stroke="#c0283f" stroke-width="1.2"/><circle cx="181.4" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="181.4" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−1,2</text><circle cx="188.7" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="185.7" y="50" text-anchor="start" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−1,02</text><line x1="230.4" y1="34" x2="230.4" y2="64" stroke="#14222f" stroke-width="1.2"/><circle cx="230.4" cy="64" r="5" fill="#14222f" stroke="white" stroke-width="1.5"/><text x="230.4" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#14222f">0</text><circle cx="353.1" cy="64" r="5" fill="#1b62b0" stroke="white" stroke-width="1.5"/><text x="353.1" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1b62b0">+3</text><line x1="26" y1="116" x2="384" y2="116" stroke="#1b7a40" stroke-width="2"/><polygon points="393,116 382,111 382,121" fill="#1b7a40"/><text x="210" y="110" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#1b7a40">du plus petit au plus grand</text></svg></div><p><strong>−4 &lt; −1,2 &lt; −1,02 &lt; 0 &lt; +3</strong></p></div>
+    </article>
+    <article class="question phrase" id="q4-3" data-num="3" data-arrets="-8 -5">
+      <div class="ligne"><div class="calcul">Yanis écrit : « −8 &gt; −5, car 8 &gt; 5. » A-t-il raison ? Explique.</div></div>
+      <div class="indice"><p>Dessine une petite droite graduée. Où mets-tu −8 et −5 ?</p><p class="indice2">Regarde lequel des deux est le plus à gauche. Que sais-tu des nombres à gauche ?</p></div>
+      <div class="correction"><h3>Question 3</h3><div class="droite-tel"><svg viewBox="0 0 420 80" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="46" x2="408" y2="46" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,46 404,41 404,51" fill="#1a1f2e"/><line x1="26.0" y1="40" x2="26.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="26.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−9</text><line x1="59.5" y1="40" x2="59.5" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="59.5" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−8</text><line x1="92.9" y1="40" x2="92.9" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="92.9" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−7</text><line x1="126.4" y1="40" x2="126.4" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="126.4" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−6</text><line x1="159.8" y1="40" x2="159.8" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="159.8" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−5</text><line x1="193.3" y1="40" x2="193.3" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="193.3" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−4</text><line x1="226.7" y1="40" x2="226.7" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="226.7" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−3</text><line x1="260.2" y1="40" x2="260.2" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="260.2" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−2</text><line x1="293.6" y1="40" x2="293.6" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="293.6" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−1</text><line x1="327.1" y1="38" x2="327.1" y2="54" stroke="#1a1f2e" stroke-width="2.6"/><text x="327.1" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="360.5" y1="40" x2="360.5" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="360.5" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">1</text><line x1="394.0" y1="40" x2="394.0" y2="52" stroke="#1a1f2e" stroke-width="1.5"/><text x="394.0" y="70" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">2</text><circle cx="59.5" cy="46" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="59.5" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−8</text><circle cx="159.8" cy="46" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="159.8" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−5</text></svg></div><p>Non. −8 est à gauche de −5, donc <strong>−8 &lt; −5</strong>.</p></div>
+    </article>
+  </section>
+  <section class="carte" id="ex5">
+    <h2>Exercice 5 <span>Problème : autour d'une île</span></h2>
+    <p class="consigne">Voici l'altitude de quatre endroits. Le niveau de la mer est à 0 m.</p>
+    <table class="tab"><tr><th>Endroit</th><th>Altitude</th></tr><tr><th>Récif</th><td>−8,5 m</td></tr><tr><th>Phare</th><td>+24 m</td></tr><tr><th>Épave</th><td>−32 m</td></tr><tr><th>Grotte</th><td>−32,4 m</td></tr></table>
+    <article class="question phrase" id="q5-1" data-num="1" data-arrets="-32.4 -32 -8.5 24" data-pas="10" data-sub="2">
+      <div class="ligne"><div class="calcul">Range ces endroits du plus bas au plus haut.</div></div>
+      <div class="indice"><p>Lesquels sont sous l'eau ?</p><p class="indice2">Fais un petit dessin avec la surface de la mer. Pour deux endroits presque à la même profondeur, regarde le chiffre après la virgule.</p></div>
+      <div class="correction"><h3>Question 1</h3><div class="droite-tel"><svg viewBox="0 0 420 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droite graduée" style="display:block;width:100%;max-width:600px;min-width:0;height:auto;margin:.5rem auto;"><line x1="6" y1="64" x2="408" y2="64" stroke="#1a1f2e" stroke-width="2"/><polygon points="415,64 404,59 404,69" fill="#1a1f2e"/><line x1="26.0" y1="58" x2="26.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="54.3" y1="58" x2="54.3" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="54.3" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−30</text><line x1="82.6" y1="58" x2="82.6" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="110.9" y1="58" x2="110.9" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="110.9" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−20</text><line x1="139.2" y1="58" x2="139.2" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="167.5" y1="58" x2="167.5" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="167.5" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">−10</text><line x1="195.8" y1="58" x2="195.8" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="224.2" y1="56" x2="224.2" y2="72" stroke="#1a1f2e" stroke-width="2.6"/><text x="224.2" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1a1f2e">0</text><line x1="252.5" y1="58" x2="252.5" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="280.8" y1="58" x2="280.8" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="280.8" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">10</text><line x1="309.1" y1="58" x2="309.1" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="337.4" y1="58" x2="337.4" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="337.4" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">20</text><line x1="365.7" y1="58" x2="365.7" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><line x1="394.0" y1="58" x2="394.0" y2="70" stroke="#1a1f2e" stroke-width="1.5"/><text x="394.0" y="88" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="400" fill="#475569">30</text><line x1="40.7" y1="34" x2="40.7" y2="64" stroke="#c0283f" stroke-width="1.2"/><circle cx="40.7" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="40.7" y="32" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−32,4</text><circle cx="43.0" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="40.0" y="50" text-anchor="start" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−32</text><circle cx="176.0" cy="64" r="5" fill="#c0283f" stroke="white" stroke-width="1.5"/><text x="176.0" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#c0283f">−8,5</text><circle cx="360.0" cy="64" r="5" fill="#1b62b0" stroke="white" stroke-width="1.5"/><text x="360.0" y="50" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="14" font-weight="700" fill="#1b62b0">+24</text><line x1="26" y1="116" x2="384" y2="116" stroke="#1b7a40" stroke-width="2"/><polygon points="393,116 382,111 382,121" fill="#1b7a40"/><text x="210" y="110" text-anchor="middle" font-family="DM Sans,Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#1b7a40">du plus bas au plus haut</text></svg></div><p><strong>La grotte, l'épave, le récif, puis le phare.</strong></p></div>
+    </article>
+    <article class="question phrase" id="q5-2" data-num="2" data-arrets="-32.4" data-pas="10" data-sub="2" data-noms="Grotte">
+      <div class="ligne"><div class="calcul">Quel endroit est le plus loin du niveau de la mer ?</div></div>
+      <div class="indice"><p>Combien de mètres faut-il parcourir depuis la surface pour aller à chaque endroit ?</p><p class="indice2">Monter ou descendre, cela ne change rien : compare seulement les longueurs des trajets.</p></div>
+      <div class="correction"><h3>Question 2</h3><p>Les distances à 0 sont 8,5 ; 24 ; 32 et 32,4. La plus grande est 32,4.</p><p><strong>C'est la grotte.</strong></p></div>
+    </article>
+    <article class="question phrase" id="q5-3" data-num="3" data-arrets="-10 -20.5" data-pas="10" data-sub="2">
+      <div class="ligne"><div class="calcul">Une tortue nage plus bas que le récif et plus haut que l'épave. Donne deux altitudes possibles.</div></div>
+      <div class="indice"><p>Dessine le récif et l'épave. Où peut nager la tortue ?</p><p class="indice2">Sur une droite graduée, montre la place du récif et celle de l'épave. Choisis deux nombres entre les deux.</p></div>
+      <div class="correction"><h3>Question 3</h3><p>Il faut deux nombres entre −32 et −8,5.</p><p>Par exemple : <strong>−10 m et −20,5 m</strong>.</p></div>
+    </article>
+  </section>
+  <section class="fin" id="fin" aria-live="polite"><h2 id="finTitre"></h2><p id="finTexte"></p><div class="boutons"><button type="button" class="gros" id="film">Revoir les trajets</button><a class="suite" href="5eme_ch6_exercice2.html">Continuer avec la fiche n°3</a><button type="button" id="recommencer">Recommencer la fiche</button></div></section>
+</main>
 </div>
-        <div class="correction" id="ex1"><div class="correction-box"><div class="correction-content">
-            <p class="part-title">Question 1</p>
-            <div class="corr-item">
-                <p>a) Sous le niveau de la mer : <strong>−12</strong> (en mètres)</p>
-                <p>b) Au-dessus de zéro : <strong>+5</strong> (en °C)</p>
-                <p>c) En dessous du rez-de-chaussée : <strong>−2</strong></p>
-            </div>
-            <p class="part-title">Question 2</p>
-            <div class="corr-item">
-                <p>a) Strictement négatifs, donc plus petits que 0 : <strong>−4 et −0,3</strong></p>
-                <p>b) Positifs, donc plus grands que 0 ou égaux à 0 : <strong>+2,5 ; 0 et 7</strong></p>
-            </div>
-        </div></div></div>
-    </div>
 
-
-    <div class="exercise" id="card-ex2">
-        <div class="exercise-header">
-            <div class="exercise-title-group">
-                <h2 class="exercise-title">Exercice 2 / 5</h2>
-                <div class="tag-row">
-                    <span class="etag indigo">Lire des températures</span>
-                    <span class="etag sage">Comparer</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <span class="seen-badge">✓ Vu</span>
-                <button class="reveal-btn" data-target="ex2">Voir la correction</button>
-            </div>
-        </div>
-        <div class="exercise-content">
-            <p style="margin-bottom:0.6rem; font-size:0.97rem;">Voici les températures relevées un matin d'hiver dans cinq villes.</p>
-            <table class="tab-rel"><tr><th>Ville</th><th>Température</th></tr><tr><th>Paris</th><td>+4 °C</td></tr><tr><th>Oslo</th><td>−7 °C</td></tr><tr><th>Moscou</th><td>−12,5 °C</td></tr><tr><th>Madrid</th><td>+11 °C</td></tr><tr><th>Iakoutsk</th><td>−38,5 °C</td></tr></table>
-            <div class="q-list">
-                <div class="q-item"><span class="q-num">1.</span>Dans quelle ville fait-il le plus froid ? <a href="#" class="mi-goto" data-goto-hint="ix2-1">Indice</a></div>
-                <div class="q-item"><span class="q-num">2.</span>Range ces températures de la plus froide à la plus chaude. <a href="#" class="mi-goto" data-goto-hint="ix2-2">Indice</a></div>
-                <div class="q-item"><span class="q-num">3.</span>Dans quelles villes fait-il moins de −10 °C ? <a href="#" class="mi-goto" data-goto-hint="ix2-3">Indice</a></div>
-            </div>
-        </div>
-        <div class="btn-row">
-            <button class="hint-toggle-btn" data-hints="hints2">💡 Indices</button>
-        </div>
-        <div class="hints-section" id="hints2">
-  <p class="hints-title">💡 Indices</p>
-  <div class="hints-list">
-    <div class="hint-item"><button class="hint-btn" data-hint="ix2-1">💡 Indice — Question 1</button><div class="hint-text" id="ix2-1"><span class="ind">Sur un thermomètre, où sont les températures les plus froides ?</span> <span class="ind">Cherche la température la plus basse. Regarde d'abord celles qui ont le signe moins.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix2-2">💡 Indice — Question 2</button><div class="hint-text" id="ix2-2"><span class="ind">Relis la méthode « Ranger dans l'ordre croissant » : par quels nombres commences-tu ?</span> <span class="ind">Trie d'abord : les négatifs d'un côté, les positifs de l'autre. Parmi les négatifs, commence par celui qui est le plus loin de zéro.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix2-3">💡 Indice — Question 3</button><div class="hint-text" id="ix2-3"><span class="ind">Où places-tu moins 10 sur un thermomètre ? Les températures cherchées sont-elles au-dessus ou en dessous ?</span> <span class="ind">Compare chaque température négative à moins 10. Laquelle est la plus loin de zéro ?</span></div></div>
-  </div>
-</div>
-        <div class="correction" id="ex2"><div class="correction-box"><div class="correction-content">
-            <p class="part-title">Question 1</p>
-            <div class="corr-item">
-                <p>La température la plus basse est −38,5 °C : il fait le plus froid à <strong>Iakoutsk</strong>.</p>
-            </div>
-            <p class="part-title">Question 2</p>
-            <div class="corr-item">
-                <p>Négatifs : −38,5 puis −12,5 puis −7. Positifs : +4 puis +11.</p>
-                <p><strong>−38,5 &lt; −12,5 &lt; −7 &lt; +4 &lt; +11</strong></p>
-            </div>
-            <p class="part-title">Question 3</p>
-            <div class="corr-item">
-                <p>−38,5 &lt; −10 et −12,5 &lt; −10, mais −7 &gt; −10.</p>
-                <p>Il fait moins de −10 °C à <strong>Iakoutsk et à Moscou</strong>.</p>
-            </div>
-        </div></div></div>
-    </div>
-
-
-    <div class="exercise" id="card-ex3">
-        <div class="exercise-header">
-            <div class="exercise-title-group">
-                <h2 class="exercise-title">Exercice 3 / 5</h2>
-                <div class="tag-row">
-                    <span class="etag sage">Opposé et valeur absolue</span>
-                    <span class="etag sage">Distance à zéro</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <span class="seen-badge">✓ Vu</span>
-                <button class="reveal-btn" data-target="ex3">Voir la correction</button>
-            </div>
-        </div>
-        <div class="exercise-content">
-            <div class="q-list">
-                <div class="q-item"><span class="q-num">1.</span>Recopie et complète le tableau.<table class="tab-rel"><tr><th>Nombre</th><td>−6</td><td>+3,5</td><td>…</td><td>0</td></tr><tr><th>Son opposé</th><td>…</td><td>…</td><td>−9</td><td>…</td></tr><tr><th>Sa valeur absolue</th><td>…</td><td>…</td><td>…</td><td>…</td></tr></table> <a href="#" class="mi-goto" data-goto-hint="ix3-1">Indice</a></div>
-                <div class="q-item"><span class="q-num">2.</span>Trouve tous les nombres dont la valeur absolue est 4. <a href="#" class="mi-goto" data-goto-hint="ix3-2">Indice</a></div>
-            </div>
-        </div>
-        <div class="btn-row">
-            <button class="hint-toggle-btn" data-hints="hints3">💡 Indices</button>
-        </div>
-        <div class="hints-section" id="hints3">
-  <p class="hints-title">💡 Indices</p>
-  <div class="hints-list">
-    <div class="hint-item"><button class="hint-btn" data-hint="ix3-1">💡 Indice — Question 1</button><div class="hint-text" id="ix3-1"><span class="ind">Deux nombres opposés sont-ils du même côté de zéro ? Et que mesure la valeur absolue ?</span> <span class="ind">Pour l'opposé, garde la même distance à zéro et passe de l'autre côté. Pour la valeur absolue, compte seulement la distance à zéro.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix3-2">💡 Indice — Question 2</button><div class="hint-text" id="ix3-2"><span class="ind">Sur une droite graduée, combien de points sont à la même distance de zéro ?</span> <span class="ind">Pars de zéro et avance de 4 unités. Peux-tu partir dans un autre sens ?</span></div></div>
-  </div>
-</div>
-        <div class="correction" id="ex3"><div class="correction-box"><div class="correction-content">
-            <p class="part-title">Question 1</p>
-            <div class="corr-item">
-                <table class="tab-rel"><tr><th>Nombre</th><td>−6</td><td>+3,5</td><td><b>+9</b></td><td>0</td></tr><tr><th>Son opposé</th><td><b>+6</b></td><td><b>−3,5</b></td><td>−9</td><td><b>0</b></td></tr><tr><th>Sa valeur absolue</th><td><b>6</b></td><td><b>3,5</b></td><td><b>9</b></td><td><b>0</b></td></tr></table>
-            </div>
-            <p class="part-title">Question 2</p>
-            <div class="corr-item">
-                <p>Deux points de la droite graduée sont à 4 unités de zéro : <strong>−4 et +4</strong>.</p>
-            </div>
-        </div></div></div>
-    </div>
-
-
-    <div class="exercise" id="card-ex4">
-        <div class="exercise-header">
-            <div class="exercise-title-group">
-                <h2 class="exercise-title">Exercice 4 / 5</h2>
-                <div class="tag-row">
-                    <span class="etag amber">Comparer et ranger</span>
-                    <span class="etag sage">Décimaux</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <span class="seen-badge">✓ Vu</span>
-                <button class="reveal-btn" data-target="ex4">Voir la correction</button>
-            </div>
-        </div>
-        <div class="exercise-content">
-            <div class="q-list">
-                <div class="q-item"><span class="q-num">1.</span>Recopie et complète avec &lt; ou &gt;.<br>a) −3 … +2<br>b) −7 … −4<br>c) −2,5 … −2,45 <a href="#" class="mi-goto" data-goto-hint="ix4-1">Indice</a></div>
-                <div class="q-item"><span class="q-num">2.</span>Range dans l'ordre croissant : &nbsp;−1,2 ; +3 ; −4 ; 0 ; −1,02. <a href="#" class="mi-goto" data-goto-hint="ix4-2">Indice</a></div>
-                <div class="q-item"><span class="q-num">3.</span>Yanis écrit : «&nbsp;−8 &gt; −5, parce que 8 &gt; 5.&nbsp;» A-t-il raison ? Explique. <a href="#" class="mi-goto" data-goto-hint="ix4-3">Indice</a></div>
-            </div>
-        </div>
-        <div class="btn-row">
-            <button class="hint-toggle-btn" data-hints="hints4">💡 Indices</button>
-        </div>
-        <div class="hints-section" id="hints4">
-  <p class="hints-title">💡 Indices</p>
-  <div class="hints-list">
-    <div class="hint-item"><button class="hint-btn" data-hint="ix4-1">💡 Indice — Question 1</button><div class="hint-text" id="ix4-1"><span class="ind">Les deux nombres ont-ils le même signe ? Relis la propriété de la partie « Comparer et ranger ».</span> <span class="ind">Pour deux nombres négatifs, cherche lequel est le plus loin de zéro. Pour c), écris les deux nombres avec deux chiffres après la virgule.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix4-2">💡 Indice — Question 2</button><div class="hint-text" id="ix4-2"><span class="ind">Par quels nombres commence l'ordre croissant ?</span> <span class="ind">Suis les étapes de la méthode de la leçon : trie, puis range les négatifs. Compare les parties décimales chiffre par chiffre.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix4-3">💡 Indice — Question 3</button><div class="hint-text" id="ix4-3"><span class="ind">Dessine une droite graduée. De quel côté de moins 5 places-tu moins 8 ?</span> <span class="ind">Sur la droite graduée, les nombres augmentent de gauche à droite. Lequel des deux est le plus à gauche ?</span></div></div>
-  </div>
-</div>
-        <div class="correction" id="ex4"><div class="correction-box"><div class="correction-content">
-            <p class="part-title">Question 1</p>
-            <div class="corr-item">
-                <p>a) Un négatif est plus petit qu'un positif : <strong>−3 &lt; +2</strong></p>
-                <p>b) −7 est plus loin de zéro que −4 : <strong>−7 &lt; −4</strong></p>
-                <p>c) 2,5 = 2,50 et 2,50 &gt; 2,45, donc −2,5 est plus loin de zéro : <strong>−2,5 &lt; −2,45</strong></p>
-            </div>
-            <p class="part-title">Question 2</p>
-            <div class="corr-item">
-                <p>Négatifs : −4 est le plus loin de zéro, puis −1,20, puis −1,02.</p>
-                <p><strong>−4 &lt; −1,2 &lt; −1,02 &lt; 0 &lt; +3</strong></p>
-            </div>
-            <p class="part-title">Question 3</p>
-            <div class="corr-item">
-                <p>Non. Sur la droite graduée, −8 est à gauche de −5, donc −8 est plus petit : <strong>−8 &lt; −5</strong>.</p>
-                <p>8 &gt; 5 montre seulement que −8 est plus loin de zéro.</p>
-            </div>
-        </div></div></div>
-    </div>
-
-
-    <div class="exercise" id="card-ex5">
-        <div class="exercise-header">
-            <div class="exercise-title-group">
-                <h2 class="exercise-title">Exercice 5 / 5</h2>
-                <div class="tag-row">
-                    <span class="etag rose">Autour d'une île</span>
-                    <span class="etag sage">Problème</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <span class="seen-badge">✓ Vu</span>
-                <button class="reveal-btn" data-target="ex5">Voir la correction</button>
-            </div>
-        </div>
-        <div class="exercise-content">
-            <p style="margin-bottom:0.6rem; font-size:0.97rem;">Autour d'une île, on a noté l'altitude de quatre endroits. Le niveau de la mer est à 0 m.</p>
-            <table class="tab-rel"><tr><th>Endroit</th><th>Altitude</th></tr><tr><th>Récif</th><td>−8,5 m</td></tr><tr><th>Phare</th><td>+24 m</td></tr><tr><th>Épave</th><td>−32 m</td></tr><tr><th>Grotte</th><td>−32,4 m</td></tr></table>
-            <div class="q-list">
-                <div class="q-item"><span class="q-num">1.</span>Range ces endroits du plus bas au plus haut. <a href="#" class="mi-goto" data-goto-hint="ix5-1">Indice</a></div>
-                <div class="q-item"><span class="q-num">2.</span>Quel endroit est le plus éloigné du niveau de la mer ? <a href="#" class="mi-goto" data-goto-hint="ix5-2">Indice</a></div>
-                <div class="q-item"><span class="q-num">3.</span>Une tortue nage plus bas que le récif et plus haut que l'épave. Donne deux altitudes possibles. <a href="#" class="mi-goto" data-goto-hint="ix5-3">Indice</a></div>
-            </div>
-        </div>
-        <div class="btn-row">
-            <button class="hint-toggle-btn" data-hints="hints5">💡 Indices</button>
-        </div>
-        <div class="hints-section" id="hints5">
-  <p class="hints-title">💡 Indices</p>
-  <div class="hints-list">
-    <div class="hint-item"><button class="hint-btn" data-hint="ix5-1">💡 Indice — Question 1</button><div class="hint-text" id="ix5-1"><span class="ind">Le plus bas, est-ce le plus proche ou le plus loin de la surface ?</span> <span class="ind">Range d'abord les altitudes négatives. Pour comparer l'épave et la grotte, regarde les dixièmes.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix5-2">💡 Indice — Question 2</button><div class="hint-text" id="ix5-2"><span class="ind">Ici, être au-dessus ou en dessous de la mer compte-t-il ?</span> <span class="ind">Le niveau de la mer est à zéro : compare les distances à zéro, c'est-à-dire les valeurs absolues.</span></div></div>
-    <div class="hint-item"><button class="hint-btn" data-hint="ix5-3">💡 Indice — Question 3</button><div class="hint-text" id="ix5-3"><span class="ind">Sur une droite graduée verticale, entre quels nombres est la tortue ?</span> <span class="ind">Choisis deux nombres plus petits que l'altitude du récif et plus grands que celle de l'épave.</span></div></div>
-  </div>
-</div>
-        <div class="correction" id="ex5"><div class="correction-box"><div class="correction-content">
-            <p class="part-title">Question 1</p>
-            <div class="corr-item">
-                <p>−32,4 &lt; −32 &lt; −8,5 &lt; +24</p>
-                <p><strong>La grotte, l'épave, le récif, puis le phare.</strong></p>
-            </div>
-            <p class="part-title">Question 2</p>
-            <div class="corr-item">
-                <p>Valeurs absolues : 8,5 ; 24 ; 32 et 32,4. La plus grande est 32,4.</p>
-                <p>C'est <strong>la grotte</strong>.</p>
-            </div>
-            <p class="part-title">Question 3</p>
-            <div class="corr-item">
-                <p>Il faut deux nombres compris entre −32 et −8,5. Par exemple : <strong>−10 m et −20,5 m</strong>.</p>
-            </div>
-        </div></div></div>
-    </div>
-
-
-    <footer>Fiche terminée — tu sais comparer les nombres relatifs !</footer>
-
-    <div class="score-card" id="scoreCard">
-        <span class="score-emoji" id="scoreEmoji"></span>
-        <div class="score-title" id="scoreTitle"></div>
-        <div class="score-stars" id="scoreStars"></div>
-        <p class="score-message" id="scoreMessage"></p>
-        <div class="score-breakdown" id="scoreBreakdown"></div>
-    </div>
-
-</div>
-<script>
-    const TOTAL = 5, seenSet = new Set(), openSet = new Set();
-    const SCORE_DATA = [
-        {min:5, emoji:'🏆', stars:'⭐⭐⭐', title:'Parfait !',       msg:'Tous les exercices consultés — les nombres relatifs n\'ont plus de secrets pour toi !'},
-        {min:4, emoji:'🎉', stars:'⭐⭐⭐', title:'Très bien !',     msg:'Encore un exercice à consulter pour tout maîtriser !'},
-        {min:3, emoji:'👍', stars:'⭐⭐',   title:'Bien !',          msg:'Plus de la moitié vérifiée, continue !'},
-        {min:1, emoji:'💪', stars:'⭐',     title:"C'est parti !",   msg:"N'hésite pas à ouvrir toutes les corrections !"},
-    ];
-
-    const dotsContainer = document.getElementById('progressDots');
-    for (let i = 1; i <= TOTAL; i++) {
-        const d = document.createElement('span');
-        d.className = 'progress-dot'; d.id = `dot-ex${i}`; d.title = `Exercice ${i}`;
-        dotsContainer.appendChild(d);
-    }
-
-    function updateProgress() {
-        const done = seenSet.size;
-        document.getElementById('progressFill').style.width = `${(done/TOTAL)*100}%`;
-        document.getElementById('progressCounter').textContent = `${done} / ${TOTAL}`;
-        if (done === TOTAL) showScoreCard();
-    }
-
-    function showScoreCard() {
-        const card = document.getElementById('scoreCard');
-        if (card.classList.contains('visible')) return;
-        const data = SCORE_DATA.find(d => seenSet.size >= d.min) || SCORE_DATA[SCORE_DATA.length-1];
-        document.getElementById('scoreEmoji').textContent = data.emoji;
-        document.getElementById('scoreTitle').textContent = data.title;
-        document.getElementById('scoreStars').textContent = data.stars;
-        document.getElementById('scoreMessage').textContent = data.msg;
-        document.getElementById('scoreBreakdown').innerHTML =
-            `<span class="sc-badge terra">✓ ${seenSet.size} / ${TOTAL} exercices vus</span>` +
-            `<span class="sc-badge sage">Nombres relatifs comparés</span>`;
-        card.classList.add('visible');
-    }
-
-    function openC(el) { el.style.height = el.scrollHeight + 'px'; el.classList.add('show'); }
-    function closeC(el) { el.style.height = el.scrollHeight + 'px'; requestAnimationFrame(() => { el.style.height = '0px'; el.classList.remove('show'); }); }
-
-    function toggleCorrection(exId) {
-        const corr = document.getElementById(exId);
-        const card = corr.closest('.exercise');
-        const btns = card.querySelectorAll('.reveal-btn[data-target]');
-        const dot  = document.getElementById(`dot-${exId}`);
-        const isOpen = openSet.has(exId);
-        if (isOpen) {
-            closeC(corr); btns.forEach(b => { b.classList.remove('active'); b.textContent = 'Voir la correction'; }); openSet.delete(exId);
-        } else {
-            openC(corr); btns.forEach(b => { b.classList.add('active'); b.textContent = 'Masquer la correction'; }); openSet.add(exId);
-            if (!seenSet.has(exId)) { seenSet.add(exId); dot.classList.add('done'); card.classList.add('seen'); updateProgress(); }
-        }
-    }
-
-    document.querySelectorAll('.reveal-btn[data-target]').forEach(btn => btn.addEventListener('click', () => toggleCorrection(btn.dataset.target)));
-    document.querySelectorAll('.correction').forEach(el => el.addEventListener('transitionend', e => { if (e.propertyName === 'height' && el.classList.contains('show')) el.style.height = 'auto'; }));
-
-    document.querySelectorAll('.hint-toggle-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const s = document.getElementById(this.dataset.hints);
-            s.classList.toggle('open');
-            this.textContent = s.classList.contains('open') ? '💡 Masquer les indices' : '💡 Indices';
-        });
-    });
-
-    // Hint chains: each chain lists hint ids in order
-    const hintChains = {
-        hints1: ['h1-1','h1-2','h1-3'],
-        hints2: ['h2-1','h2-2','h2-3'],
-        hints3: ['h3-1','h3-2','h3-3'],
-        hints4: ['h4-1','h4-2','h4-3'],
-        hints5: ['h5-1','h5-2','h5-3'],
-    };
-
-    document.querySelectorAll('.hint-btn[data-hint]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const id = this.dataset.hint;
-            document.getElementById(id).classList.add('revealed');
-            this.disabled = true; this.textContent = '✓ ' + this.textContent.replace(/^Indice/, 'Indice');
-            for (const [, chain] of Object.entries(hintChains)) {
-                const idx = chain.indexOf(id);
-                if (idx !== -1 && idx + 1 < chain.length) {
-                    const nb = document.querySelector(`.hint-btn[data-hint="${chain[idx+1]}"]`);
-                    if (nb) { nb.disabled = false; break; }
-                }
-            }
-        });
-    });
-</script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5a65ed;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
-    <!-- Calculatrice flottante -->
-    <script src="calculatrice.js" defer></script>
+<script src="fiche-theme.js"></script>
+<script src="station-polaire/station.js?v=2"></script>
+<script src="ligne-zero/ligne.js"></script>
+<script src="calculatrice.js" defer></script>
 <script src="imprimer.js" defer></script>
 <script src="indices.js" defer></script>
 <script src="corrections.js" defer></script>
