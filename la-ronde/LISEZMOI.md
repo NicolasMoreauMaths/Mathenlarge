@@ -35,3 +35,5 @@ En colonnes sur ordinateur (le couloir est à la même hauteur que la règle du 
 Debout, le partage de l'écran glisse (`glisser`) : grand papier quand on trace, grande scène quand on regarde. Tant que rien n'est tracé, un crayon montre le geste et le bouton dit « Trace ta courbe » (`montrerGeste`, `vide`) : ne jamais laisser un bouton gris sans explication.
 
 Difficulté : chaque passage doit rester faisable avec au moins 0,5 s de décalage (0,8 s le plus souvent). Une menace n'est jamais cachée sans se dessiner au passage (`observe`).
+
+Clarté (demandée par Nicolas le 02/01/2027) : les règles sont des phrases courtes, une par ligne (`p` est une liste), et chacune est aussi écrite sur le papier, à l'endroit où elle compte. Après un essai raté, `fautes()` donne toutes les règles manquées ; elles restent en orange jusqu'à ce que l'élève retouche l'endroit. L'indice s'ouvre dès le premier raté. Le bouton « ? » remontre les explications du début sans effacer la courbe.
