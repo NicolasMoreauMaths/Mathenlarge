@@ -56,7 +56,7 @@ document.body.insertAdjacentHTML('afterbegin', `
   <div class="place-toile"></div><div id="etiquettes"></div>
   <div class="haut"><button class="rond" id="quitter" aria-label="Retour aux niveaux">${ic('retour')}</button><div class="consigne"><b></b><span></span></div><div class="coin"><button class="rond son" aria-label="Son">${ic('son')}</button><button class="rond" id="aide" aria-label="Coup de pouce">${ic('indice')}</button></div></div>
   <div class="suivi"></div>
-  <div class="bas"><div class="reserve"></div><div class="boutons"><button class="rond" id="vider" aria-label="Enlever tous mes panneaux">${ic('jette')}</button><button class="rond" id="vite" aria-label="Accélérer">${ic('vite')}</button><button class="go" id="go"></button></div></div>
+  <div class="bas"><div class="reserve"></div><div class="boutons"><button class="rond" id="vider" aria-label="Enlever le panneau entouré">${ic('jette')}</button><button class="rond" id="vite" aria-label="Accélérer">${ic('vite')}</button><button class="go" id="go"></button></div></div>
   <div id="message" role="status" hidden></div><div id="main" hidden></div>
 </div>
 <div id="voile" hidden><div class="fiche" role="dialog" aria-modal="true"></div></div><img id="tire" alt="" hidden>`);
@@ -76,7 +76,7 @@ function vitrine() { // la bande tourne sans fin autour de l'îlot
   let p = 1; defile = dt => { p += dt / .5; if (p >= 1) { S.finEtape(); p = 0; S.etape(battre(m, s)); } S.avancer(p); };
 }
 function voirAccueil(ou) {
-  N = null; jeu.hidden = true; accueil.hidden = false; $('#voile').hidden = true; vitrine(); const suite = TOUS.findIndex((n, i) => !sv.e[n.id] && ouvert(i)), i = suite < 0 ? 0 : suite, neuve = !Object.keys(sv.e).length;
+  N = null; S.choisir(null); jeu.hidden = true; accueil.hidden = false; $('#voile').hidden = true; vitrine(); const suite = TOUS.findIndex((n, i) => !sv.e[n.id] && ouvert(i)), i = suite < 0 ? 0 : suite, neuve = !Object.keys(sv.e).length;
   $('#jouer').innerHTML = ic('lance') + (neuve ? 'Jouer' : suite < 0 ? 'Rejouer' : 'Continuer'); $('#jouer').onclick = () => { son.demarre(); ouvrir(i); };
   const T = total();
   $('.bande').innerHTML = Object.keys(PRIX).map(k => { const a = PRIX[k] <= T; return `<button ${a ? '' : 'disabled'} data-b="${k}" aria-pressed="${sv.bete === k}"><img src="${S.portraits[k]}" alt=""><span>${a ? NOMS[k] : PRIX[k] + ic('etoile')}</span></button>`; }).join('');
@@ -93,17 +93,21 @@ document.querySelectorAll('.son').forEach(b => { b.onclick = () => { sv.muet = !
 
 /* ═════ Un niveau ═════ */
 let N = null; // le niveau en cours : { o, n, m, s, poses, mode, etat:'pose'|'court'|'fini' … }
+const choisir = k => { N.choisi = k && N.poses[k] ? k : null; S.choisir(N.etat === 'pose' && N.mode === 'poser' ? N.choisi : null); $('#vider').disabled = N.etat !== 'pose' || !N.choisi; };
+function indice(oui) { // le coup de pouce prend la place de la consigne : le terrain reste entièrement visible
+  N.indice = oui; $('.consigne').classList.toggle('pouce', oui); $('.consigne b').textContent = oui ? 'Coup de pouce' : fine(N.o.titre); $('.consigne span').textContent = fine(oui ? N.o.aide : N.o.texte); $('#aide').setAttribute('aria-pressed', oui); $('#aide').setAttribute('aria-label', oui ? 'Revoir la consigne' : 'Coup de pouce'); placer();
+}
 const sel = () => N.stock && N.stock[N.outil];
 function ouvrir(i) {
   const o = TOUS[i]; defile = null; N = { i, o, mode: o.mode, etat: 'pose', poses: {}, outil: 0, essais: 0, serie: 0, fautes: 0, p: 1 }; accueil.hidden = true; jeu.hidden = false; jeu.dataset.mode = o.mode; scrollTo(0, 0);
-  $('.consigne b').textContent = fine(o.titre); $('.consigne span').textContent = fine(o.texte); $('#aide').hidden = !o.aide; $('#message').hidden = true; $('#main').hidden = true; jeu.dataset.sol = MONDES[o.monde].sol;
+  $('#aide').hidden = !o.aide; $('#message').hidden = true; $('#main').hidden = true; jeu.dataset.sol = MONDES[o.monde].sol;
   if (N.mode === 'deviner') nouvelleManche(); else {
     N.n = habiller(plan(o)); N.m = S.monter(N.n, MONDES[o.monde].sol, o.id); N.s = neuf(N.m);
     if (N.mode === 'poser') N.stock = o.stock.map(q => ({ ...q, reste: q.n }));
     if (N.mode === 'reparer') { N.depart = o.depart; for (const k in o.depart) { N.poses[k] = { ...o.depart[k] }; S.poserPanneau(k, N.poses[k]); } }
     if (N.mode === 'direct') preparerDirect();
   }
-  reserve(); majSuivi(); placer();
+  reserve(); majSuivi(); indice(false);
   const f = o.neuf && !sv.vu[o.neuf] && FICHES[o.neuf]; if (f) fiche(f, o.neuf); else apresFiche();
 }
 const habiller = n => { n.tuyaux.forEach(t => { t.file = t.file.map(e => e === 'x' ? sv.bete : e); }); if (n.ordre) n.ordre = n.ordre.map(e => e === 'x' ? sv.bete : e); return n; };
@@ -134,7 +138,7 @@ function etiqueter() {
 
 /* ── la réserve ── */
 function reserve() {
-  const R = $('.reserve'), g = $('#go'), court = N.etat === 'court'; $('.bas').classList.toggle('efface', N.etat === 'fini'); $('#vider').hidden = N.mode !== 'poser'; $('#vider').disabled = court || !Object.keys(N.poses).length; $('#vite').hidden = N.mode === 'direct'; $('#vite').setAttribute('aria-pressed', sv.vite); g.hidden = N.mode === 'deviner' || N.mode === 'direct';
+  const R = $('.reserve'), g = $('#go'), court = N.etat === 'court'; $('.bas').classList.toggle('efface', N.etat === 'fini'); $('#vider').hidden = N.mode !== 'poser'; choisir(N.choisi); $('#vite').hidden = N.mode === 'direct'; $('#vite').setAttribute('aria-pressed', sv.vite); g.hidden = N.mode === 'deviner' || N.mode === 'direct';
   g.innerHTML = court ? ic('arret') + 'Stop' : ic('lance') + 'C\'est parti !'; g.classList.toggle('stop', court);
   R.hidden = N.mode !== 'poser'; if (!N.stock) return;
   R.innerHTML = N.stock.map((q, i) => `<button data-o="${i}" aria-pressed="${i === N.outil}" ${q.reste && !court ? '' : 'disabled'} aria-label="${{ fleche: 'Flèche', saut: 'Trampoline', bascule: 'Flèche qui bascule', couleur: 'Flèche ' + (NOMS[q.e] || '').toLowerCase() }[q.t]}, il en reste ${q.reste}"><img src="${S.vignette(q)}" alt="" draggable="false"><b>${q.reste}</b></button>`).join('');
@@ -149,12 +153,12 @@ function majSuivi() {
 /* ── poser, tourner, déplacer, enlever ── */
 const neufPanneau = (q, d = 1) => q.t === 'saut' ? { t: 'saut' } : q.t === 'couleur' ? { t: 'couleur', e: q.e, d } : { t: q.t, d };
 const dansStock = p => N.stock.find(q => q.t === p.t && q.e === p.e);
-function poser(k, p) { $('#main').hidden = true; N.poses[k] = p; const q = dansStock(p); q.reste--; S.poserPanneau(k, p); son.joue('pose'); if (!q.reste) { const a = N.stock.findIndex(z => z.reste); if (a >= 0) N.outil = a; } reserve(); }
-function oter(k) { const p = N.poses[k]; if (!p) return; delete N.poses[k]; dansStock(p).reste++; N.outil = N.stock.indexOf(dansStock(p)); S.oterPanneau(k); son.joue('jette'); reserve(); }
+function poser(k, p) { $('#main').hidden = true; N.poses[k] = p; const q = dansStock(p); q.reste--; S.poserPanneau(k, p); son.joue('pose'); if (!q.reste) { const a = N.stock.findIndex(z => z.reste); if (a >= 0) N.outil = a; } N.choisi = k; reserve(); }
+function oter(k) { const p = N.poses[k]; if (!p) return; delete N.poses[k]; dansStock(p).reste++; N.outil = N.stock.indexOf(dansStock(p)); S.oterPanneau(k); son.joue('jette'); if (N.choisi === k || !N.poses[N.choisi]) N.choisi = Object.keys(N.poses).pop(); reserve(); }
 function tourner(k, d) {
   const p = N.poses[k]; if (!p || p.t === 'saut') return;
   if (N.mode === 'reparer') for (const z in N.poses) if (z !== k && N.poses[z].d !== N.depart[z].d) { N.poses[z].d = N.depart[z].d; S.tournerPanneau(z, N.depart[z].d); dire('Un seul à changer', 'L\'autre est revenu comme avant.', 1700); }
-  p.d = d ?? (p.d + 1) % 4; S.tournerPanneau(k, p.d); son.joue('tourne');
+  p.d = d ?? (p.d + 1) % 4; S.tournerPanneau(k, p.d); son.joue('tourne'); choisir(k);
 }
 const T = S.toile; T.style.touchAction = 'none'; let doigt = null;
 const libreEn = k => k && posable(N.m, k) && !N.poses[k], sens = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
@@ -165,7 +169,7 @@ $('.reserve').addEventListener('pointerdown', e => {
   document.querySelectorAll('[data-o]').forEach((q, i) => q.setAttribute('aria-pressed', i === N.outil));
 });
 T.addEventListener('pointerdown', e => {
-  if (!N) return; son.demarre(); const k = S.caseSous(e.clientX, e.clientY);
+  if (!N || e.button > 0) return; son.demarre(); const k = S.caseSous(e.clientX, e.clientY);
   if (N.mode === 'deviner') { const h = S.maisonSous(e.clientX, e.clientY); if (h && N.etat === 'pose' && N.pret) repondre(h); else caresser(e); return; }
   if (N.mode === 'direct') { if (N.o.direct.aiguille) { if (N.etat === 'court') aiguiller(); } else if (N.etat === 'court' && k && posable(N.m, k)) { doigt = { direct: k, x: e.clientX, y: e.clientY, id: e.pointerId }; } else caresser(e); return; }
   if (N.etat !== 'pose') { caresser(e); return; }
@@ -177,30 +181,31 @@ addEventListener('pointermove', e => {
   const dx = e.clientX - doigt.x, dy = e.clientY - doigt.y; if (!doigt.loin && Math.hypot(dx, dy) < 12) return; doigt.loin = true;
   if (doigt.vide || doigt.direct) return;
   if (doigt.k && N.mode === 'reparer') return;
-  if (doigt.k && !doigt.leve) { doigt.leve = N.poses[doigt.k]; S.oterPanneau(doigt.k); delete N.poses[doigt.k]; }
+  if (doigt.k && !doigt.leve) { doigt.leve = N.poses[doigt.k]; S.oterPanneau(doigt.k); delete N.poses[doigt.k]; S.choisir(null); $('#vider').classList.add('vise'); }
   const p = doigt.neuf || doigt.leve; tire(S.vignette(p), e); const k = vise(e); S.survoler(k && N.m.sol[k] ? k : null, libreEn(k));
 });
 addEventListener('pointerup', e => {
-  const d = doigt; doigt = null; tire(); if (!d || !N) return; S.survoler(null); const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  const d = doigt; doigt = null; tire(); $('#vider').classList.remove('vise'); if (!d || !N) return; S.survoler(null); const dx = e.clientX - d.x, dy = e.clientY - d.y;
   if (d.direct) { poserDirect(d.direct, d.loin ? sens(dx, dy) : null); return; }
   if (N.etat !== 'pose') return;
   if (d.vide) { if (sel()?.reste) poser(d.vide, neufPanneau(sel(), d.loin ? sens(dx, dy) : 1)); return; }
   if (d.neuf) { if (!d.loin) return; const k = vise(e); if (libreEn(k) && d.neuf.reste) poser(k, neufPanneau(d.neuf)); else son.joue('jette'); return; }
-  if (!d.loin) { if (N.poses[d.k].t === 'saut') { son.joue('saute'); } else tourner(d.k); return; }
-  if (d.leve) { const k = vise(e); if (libreEn(k)) { N.poses[k] = d.leve; S.poserPanneau(k, d.leve); son.joue('pose'); } else { N.poses[d.k] = d.leve; oter(d.k); } } else tourner(d.k, sens(dx, dy));
+  if (!d.loin) { if (N.poses[d.k].t === 'saut') { son.joue('saute'); choisir(d.k); } else tourner(d.k); return; }
+  if (d.leve) { const k = vise(e); if (libreEn(k)) { N.poses[k] = d.leve; S.poserPanneau(k, d.leve); son.joue('pose'); choisir(k); } else { N.poses[d.k] = d.leve; oter(d.k); } } else tourner(d.k, sens(dx, dy));
 });
-addEventListener('pointercancel', () => { if (doigt?.leve) { N.poses[doigt.k] = doigt.leve; S.poserPanneau(doigt.k, doigt.leve); } doigt = null; tire(); S.survoler(null); });
+addEventListener('pointercancel', () => { if (doigt?.leve) { N.poses[doigt.k] = doigt.leve; S.poserPanneau(doigt.k, doigt.leve); } choisir(doigt?.k); doigt = null; tire(); $('#vider').classList.remove('vise'); S.survoler(null); });
+T.addEventListener('contextmenu', e => { e.preventDefault(); if (!N || N.mode !== 'poser' || N.etat !== 'pose') return; const k = S.caseSous(e.clientX, e.clientY); if (N.poses[k]) oter(k); }); // clic droit : enlever
 addEventListener('keydown', e => {
   if (!N || !$('#voile').hidden) return; const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key], k = N.survol;
   if (e.code === 'Space') { e.preventDefault(); if (N.mode === 'direct' && N.o.direct.aiguille) aiguiller(); else if (!$('#go').hidden) $('#go').click(); }
   if (e.key === 'Escape') $('#quitter').click();
   if (d != null && k) { e.preventDefault(); if (N.mode === 'direct') { if (!N.o.direct.aiguille) poserDirect(k, d); } else if (N.etat === 'pose') { if (N.poses[k]) tourner(k, d); else if (N.mode === 'poser' && libreEn(k) && sel()?.reste) poser(k, neufPanneau(sel(), d)); } }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && N.mode === 'poser' && N.etat === 'pose' && k) oter(k);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && N.mode === 'poser' && N.etat === 'pose') oter(N.poses[k] ? k : N.choisi);
 });
 $('#quitter').onclick = () => { const i = N.i; son.joue('clic'); voirAccueil(i); };
-$('#vider').onclick = () => Object.keys(N.poses).forEach(oter);
+$('#vider').onclick = () => oter(N.choisi);
 $('#vite').onclick = () => { sv.vite = !sv.vite; garder(); $('#vite').setAttribute('aria-pressed', sv.vite); son.joue('clic'); };
-$('#aide').onclick = () => dire('Coup de pouce', N.o.aide, 9000);
+$('#aide').onclick = () => { son.joue('clic'); indice(!N.indice); };
 $('#go').onclick = () => { if (N.etat === 'court') { revenir(); return; } if (N.etat === 'pose') lacher(); };
 
 /* ── la course ── (les lâchers « pour voir », sans rien poser, ne comptent pas comme des essais) */
@@ -248,7 +253,7 @@ function jugerDevinette() {
 
 /* ── en direct ── */
 function preparerDirect() {
-  const D = N.o.direct; N.rentres = 0; N.vies = D.vies; N.ordre = []; N.tour = 0; N.rythme = .58; N.ou = 0; N.sec = {}; N.n.tuyaux.forEach(t => { t.file = []; });
+  const D = N.o.direct; N.rentres = 0; N.vies = D.vies; N.ordre = []; N.tour = 0; N.rythme = D.rythme || .58; N.ou = 0; N.sec = {}; N.n.tuyaux.forEach(t => { t.file = []; });
   if (D.maison) { const [r, c] = D.maison[0], k = cle(r, c); N.n.maisons.push({ r, c, e: null }); N.m = S.monter(N.n, MONDES[N.o.monde].sol, N.o.id); N.maison = k; }
   N.s = neuf(N.m); if (D.aiguille) { const a = D.aiguille; N.s.panneaux[a.k] = { t: 'fleche', d: a.sens[0] }; S.poserPanneau(a.k, N.s.panneaux[a.k], true); }
 }
@@ -267,7 +272,7 @@ function apresDirect(F) {
     if (f.k === 'rentre') { N.rentres++; change = true; } if (f.k === 'plouf') { N.vies--; change = true; }
     if (f.k === 'cogne' && f.b.e && N.m.maisons[cle(f.b.r + DIRS[(f.b.d + 2) % 4][0], f.b.c + DIRS[(f.b.d + 2) % 4][1])]?.e) { N.vies--; change = true; f.b.etat = 'parti'; const id = f.b.id; setTimeout(() => S.enlever(id), 420); dire('Pas chez toi !', 'Il s\'est trompé de maison.', 1100); son.joue('rate'); }
   }
-  if (!change) return; majSuivi(); if (D.accelere) N.rythme = .58 - .24 * N.rentres / D.but; else N.rythme = .58 - .1 * N.rentres / D.but;
+  if (!change) return; majSuivi(); if (D.accelere) N.rythme = .58 - .24 * N.rentres / D.but; else N.rythme = (D.rythme || .58) - .1 * N.rentres / D.but;
   if (N.vies <= 0) { N.etat = 'fini'; son.joue('rate'); dire('Plus de cœurs !', `${N.rentres} sur ${D.but}. Regarde plus loin devant eux.`, 0, 'Réessayer'); return; }
   if (N.rentres >= D.but) { S.finEtape(); gagner([[true, `${D.but} à la maison`], [N.vies >= 2, 'Deux cœurs ou plus'], [N.vies === 3, 'Aucun cœur perdu']]); return; }
   if (D.maison && Math.floor(N.rentres / D.tous) > N.ou) demenager();

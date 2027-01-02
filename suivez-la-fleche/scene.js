@@ -187,6 +187,8 @@ export async function creerScene() {
   /* ── repères : case survolée, case de la chute ── */
   const cadre = new T.Mesh(new T.RingGeometry(.52, .66, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false, toneMapped: false })); cadre.visible = false; cadre.renderOrder = 3; scene.add(cadre);
   function survoler(k, bon = true) { cadre.visible = !!k; if (!k) return; const [r, c] = k.split(',').map(Number); cadre.position.set(c, .03, r); cadre.material.color.set(bon ? 0xffffff : 0xff4d4d); }
+  const choix = new T.Group(); [[.56, .76, 0x2c2350], [.6, .71, 0xffffff]].forEach(([a, b, couleur], i) => { const q = new T.Mesh(new T.RingGeometry(a, b, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: couleur, toneMapped: false, depthTest: false, transparent: true })); q.renderOrder = 3 + i; choix.add(q); }); choix.visible = false; scene.add(choix);
+  function choisir(k) { choix.visible = !!k; if (k) { const [r, c] = k.split(',').map(Number); choix.position.set(c, .12, r); } } // le panneau que la corbeille enlèvera
   function marquer(r, c, couleur = 0xff3b3b) { const q = new T.Mesh(new T.RingGeometry(.2, .36, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: couleur, transparent: true, toneMapped: false, depthTest: false })); q.position.set(c, .05, r); q.renderOrder = 4; marques.add(q); }
 
   /* l'animal dont parle la question, posté sur son tuyau */
@@ -245,7 +247,7 @@ export async function creerScene() {
     for (const k in etoiles) { etoiles[k].userData = {}; etoiles[k].visible = true; } for (const k in barrieres) { barrieres[k].userData.ouvre = false; barrieres[k].visible = true; }
   }
   return {
-    toile: rendu.domElement, portraits, vignette, monter, taille, poserPanneau, oterPanneau, tournerPanneau, etape, avancer, finEtape, rejouer, feter, survoler, marquer, poster, deplacerMaison, caseSous, maisonSous, beteSous, versEcran, etincelles,
+    toile: rendu.domElement, portraits, vignette, monter, taille, poserPanneau, oterPanneau, tournerPanneau, etape, avancer, finEtape, rejouer, feter, survoler, choisir, marquer, poster, deplacerMaison, caseSous, maisonSous, beteSous, versEcran, etincelles,
     enlever: id => { const x = betes.get(id); if (x) { terrain.remove(x.g); betes.delete(id); } }, teinterFleche: k => poses[k] && etincelles(poses[k].g.position.x, .3, poses[k].g.position.z, 5),
     set surImage(f) { chaque = f; }, set surFait(f) { dire = f; }, set actif(v) { actif = v; }, get m() { return m; },
   };

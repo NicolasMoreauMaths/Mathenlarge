@@ -16,6 +16,6 @@ for (const M of MONDES) { if (M.niveaux.length !== 6) rate(M.nom, M.niveaux.leng
     if (rep.length !== 1) rate(o.id, 'réparations : ' + rep); else console.log('✓', o.id, 'réparer', rep[0]); continue;
   }
   if (jouer(n, {}, m).ok) rate(o.id, 'réussi sans rien poser'); const a = solutions(n, { plafond: 60000 }); if (a.court !== o.court || a.abandon) rate(o.id, `court ${o.court}, trouvé ${a.court}`); else console.log('✓', o.id, a.court, dit(a.trouve[0]));
-  const Z = toutes(n), q = NOTION[o.id]; if (Z.abandon) rate(o.id, 'trop de solutions à examiner'); if (q) for (const x of Z.L) if (!q[1](x)) rate(o.id, `on peut se passer de « ${q[0]} » : ${dit(x.p)}`);
+  const Z = toutes(n), q = NOTION[o.id]; if (Z.abandon) rate(o.id, 'trop de solutions à examiner'); if (q) for (const x of Z.L) if (!q[1](x, n)) rate(o.id, `on peut se passer de « ${q[0]} » : ${dit(x.p)}`);
 } }
 console.log(faux ? faux + ' problème(s)' : 'Tout est bon.'); process.exit(faux ? 1 : 0);
