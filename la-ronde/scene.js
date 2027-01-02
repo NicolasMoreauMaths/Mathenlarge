@@ -7,7 +7,7 @@ const INC = 50 * Math.PI / 180, PI = Math.PI, lire = new GLTFLoader(), tex = new
 lire.register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'images-simples' }; });
 const image = async n => { const t = await tex.loadAsync(`images/${n}.webp`); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
 
-class Perso {
+export class Perso {
   constructor(modele, gestes, k, parent) {
     this.g = new T.Group(); modele.scale.setScalar(k); this.c = new T.Group(); this.c.rotation.order = 'YXZ'; this.c.add(modele); this.g.add(this.c); this.mix = new T.AnimationMixer(modele); this.a = {}; this.nom = ''; parent.add(this.g);
     for (const c of gestes) this.a[c.name] = this.mix.clipAction(c);
@@ -98,32 +98,19 @@ export async function creer(toile, avance) {
   const poussiere = [0, 1, 2, 3, 4].map(() => { const o = new T.Sprite(new T.SpriteMaterial({ map: nuage, transparent: true, depthWrite: false, color: 0xe8dcc8 })); o.visible = false; s.add(o); return o; });
   const roule = meuble(s, 'chariot', 0, 0, 0, .95); roule.visible = false;
 
-  /* ---------- L'étagère des objets rapportés ---------- */
-  const se = new T.Scene(); se.background = new T.Color(0x141d33); const ce = new T.PerspectiveCamera(30, 1, .1, 50), rayons = []; se.add(new T.HemisphereLight(0xcfd8ff, 0x3a2f45, 1.5)); const le = new T.DirectionalLight(0xffe2b0, 2.6); le.position.set(-2, 4, 6); le.castShadow = true; le.shadow.mapSize.set(1024, 1024); Object.assign(le.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); le.shadow.normalBias = .02; se.add(le);
-  const ba = mat(0xb07a48, bois, 2, 1), dos = mat(0x7a5230, bois, 3, 2); bloc(se, 0, 0, -1.1, 40, 40, .1, mat(0x54708f, mur, 5, 5), false); let meubleE = null, nc = 0;
-  // Trois colonnes, ou deux quand l'écran est étroit.
-  const case_ = i => [(i % nc - (nc - 1) / 2) * 1.73, ((6 / nc - 1) / 2 - Math.floor(i / nc)) * 1.75 - .81];
-  function monter(c) { if (nc === c) return; nc = c; const l = 6 / c, w = c * 1.73, h = l * 1.75, g = new T.Group(); meubleE?.removeFromParent(); se.add(meubleE = g); bloc(g, 0, 0, -.62, w, h, .08, dos, false); for (let i = 0; i <= l; i++) bloc(g, 0, (i - l / 2) * 1.75, 0, w + .12, .12, 1.3, ba); for (let i = 0; i <= c; i++) bloc(g, (i - c / 2) * 1.73, 0, 0, .12, h, 1.3, ba); rayons.forEach((o, i) => o.g.position.set(...case_(i), .1)); }
-  const noir = new T.MeshStandardMaterial({ color: 0x1a2133, roughness: 1 });
-  [['sac', 1.15, .5], ['carnet', .9, .4], ['balle', .95, 0], ['radio', .85, PI + .3], ['bear', 1.1, PI + .2], ['coffre', .9, .5]].forEach(([nom, h, cap], i) => { const g = meuble(se, nom, 0, .1, cap, h); if (nom === 'carnet') { boite.setFromObject(g); boite.getSize(taille); if (taille.x > 1.3) g.scale.multiplyScalar(1.2 / taille.x); g.rotation.x = .5; } const m = []; g.traverse(o => { if (o.isMesh) m.push([o, o.material]); }); boite.setFromObject(g); boite.getSize(taille); const k = Math.min(1, 1.35 / taille.x, 1.35 / taille.y); g.scale.multiplyScalar(k); rayons.push({ g, m, e: g.scale.x, pop: 1 }); });
-
-  monter(3);
   const cf = new T.OrthographicCamera(-1, 1, 1, -1, .1, 80), hallo = new T.Mesh(new T.RingGeometry(.42, .55, 32), new T.MeshBasicMaterial({ color: 0x2fe39a, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); hallo.rotation.x = -PI / 2; s.add(hallo);
-  let N = null, sur = [], menaces = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, vueEtagere = false, vueMenu = false, qualite = Math.min(devicePixelRatio || 1, 2), sac = null; const grilles = [], v3 = new T.Vector3();
-  const cm = new T.PerspectiveCamera(46, 1, .1, 60);   // la vue du menu, à hauteur d'élève
+  let N = null, sur = [], menaces = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, qualite = Math.min(devicePixelRatio || 1, 2), sac = null; const grilles = [], v3 = new T.Vector3();
   const OBJ = { couloir: ['sac', .62], cdi: ['carnet', .16], gymnase: ['balle', .5], cantine: ['radio', .42], labo: ['bear', .6], bureau: ['coffre', .5] };
   const etroit = () => { for (const q of Object.values(faits)) for (const o of q.G.children) if (o.position.x > 2.5) o.visible = ex === 1; };
   return {
+    outils: { r, lire, gestes, M, mat, bois, sol, qualite: () => qualite },
     // Le mètre 0 tombe à y0 pixels, le mètre 10 à y1, et le milieu du couloir à cx.
     cadrer(w, h, cx, y0, y1, largeur, k, zone) {
       if (N?.plan) return this.cadrerCarte(w, h, zone);
       W = w; H = h; kp = k; r.setPixelRatio(qualite); r.setSize(w, h, false); px = (y0 - y1) / (10 * Math.sin(INC)); const libre = N?.plan || N?.mur; ex = Math.min(1, largeur / (4.8 * px)); decor.scale.x = ex; for (const p of [E, ...G, A]) p.g.scale.setScalar(k); for (const g of G) g.f.scale.z = 1 / k; etroit();
       const dir = new T.Vector3(0, Math.sin(INC), Math.cos(INC)), ym = (y0 + y1) / 2; cam.position.set(0, 0, -5).addScaledVector(dir, 30); cam.lookAt(0, 0, -5);
       cam.left = -cx / px; cam.right = (w - cx) / px; cam.top = ym / px; cam.bottom = -(h - ym) / px; cam.updateProjectionMatrix(); if (N?.mur) { const q = (y0 - y1) / 10; cf.position.set(0, 0, 20); cf.rotation.set(0, 0, 0); cf.left = -cx / q; cf.right = (w - cx) / q; cf.top = y0 / q; cf.bottom = -(h - y0) / q; if (ex < 1) decor.scale.x = 1; cf.updateProjectionMatrix(); for (const p of [E, ...G, A]) p.g.scale.setScalar(Math.min(1, k)); }
-      // L'étagère tient entre le titre et le bouton du bas.
-      monter(w < 700 && h > w ? 2 : 3); const ras = h < 480, ht = ras ? 48 : 112, bs = ras ? 62 : 96, e = Math.min((h - ht - bs) / (6 / nc * 1.75 + .15), (w - 20) / (nc * 1.73 + .15)); ce.aspect = w / h; ce.position.set(0, 0, h / (.5359 * e) + .65); ce.lookAt(0, 0, 0); ce.setViewOffset(w, h, 0, (bs - ht) / 2, w, h); ce.updateProjectionMatrix();
     },
-    menu(oui) { vueMenu = oui; hallo.visible = false; if (!oui) return; vueEtagere = false; const haut = H > W; cm.aspect = W / H; cm.fov = haut ? 58 : 46; cm.position.set(-.5, 2.1, 2.6); cm.lookAt(.15, .55, -4); cm.setViewOffset(W, H, haut ? 0 : -W * .17, haut ? H * .13 : 0, W, H); cm.updateProjectionMatrix(); for (const p of [E, ...G]) p.g.scale.setScalar(1); decor.scale.x = 1; ex = 1; for (const g of G) g.f.scale.z = 1; },
     // La carte : tout le chemin tient dans la zone donnée [x, y, largeur, hauteur].
     cadrerCarte(w, h, zone) {
       W = w; H = h; kp = 1; ex = 1; decor.scale.x = 1; r.setPixelRatio(qualite); r.setSize(w, h, false); for (const p of [E, ...G, A]) p.g.scale.setScalar(.92); const P = N.plan, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs) - 1.5, x1 = Math.max(...xs) + 1.5, z0 = Math.min(...zs) - 1.5, z1 = Math.max(...zs) + 1.1, I = 62 * PI / 180; const [zx, zy, zw, zh] = zone; px = Math.min(zw / (x1 - x0), zh / ((z1 - z0) * Math.sin(I) + .7));
@@ -177,9 +164,7 @@ export async function creer(toile, avance) {
     ecran(p, h = 1.5) { const g = p === 'e' ? E.g : p === 'a' ? A.g : p === 'm' ? menaces[0].g : typeof p === 'object' ? menaces[p.m].g : G[p].g; v3.set(g.position.x, g.position.y + h * kp, g.position.z).project(N?.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     // Où est, à l'écran, ce que l'on montre pendant la visite.
     lieu(q, d) { const g = { garde0: G[0].g, ami: A.g, menace: menaces[0]?.g }[q], [x, z, a, b] = place(N, d); if (g) v3.set(g.position.x, N.mur ? g.position.y : .7 * kp, g.position.z); else if (N.mur) v3.set(.3, d, .4); else { const c = N.plan ? (q === 'cache' ? .9 : 0) : { casier: 1.85, cache: 1.55, objet: 1.35, lieu: 0, porte: 0 }[q] * ex; v3.set(x - b * c, .4, z + a * c); } v3.project(N.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
-    etagere(oui, eus = [], neuf = -1) { vueEtagere = oui; if (!oui) return; rayons.forEach((o, i) => { for (const [x, m] of o.m) x.material = eus.includes(i) ? m : noir; o.pop = i === neuf ? 0 : 1; }); },
-    rayon(i) { const [a, b] = case_(i); v3.set(a, b, .65).project(ce); const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H; v3.set(a + .8, b + 1.6, .65).project(ce); return [x, y, ((v3.x + 1) / 2 * W - x) * 2, y - (1 - v3.y) / 2 * H]; },
     leger() { if (qualite > 1) { qualite = 1; return true; } return false; },
-    dessiner(dt) { if (vueEtagere) { for (const o of rayons) { o.pop = Math.min(1, o.pop + dt * 1.4); const k = o.pop, b = k < 1 ? Math.sin(k * PI * .5) * (1 + .35 * Math.sin(k * PI)) : 1; o.g.scale.setScalar(Math.max(.001, o.e * b)); } r.render(se, ce); } else r.render(s, vueMenu ? cm : N?.mur ? cf : cam); },
+    dessiner() { r.render(s, N?.mur ? cf : cam); },
   };
 }

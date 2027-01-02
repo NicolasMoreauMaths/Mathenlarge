@@ -11,3 +11,15 @@ Hors du site. L'élève trace sa courbe distance-temps, et le personnage suit ex
 - Les erreurs se voient : trop raide, il tombe ; grille fermée, il se cogne ; puis l'explication avec les nombres. Un indice après deux échecs, un début de trajet après quatre.
 - Le tracé à main levée est calé sur le demi-carreau ; on peut déplacer un point, toucher pour en ajouter un, annuler.
 - `nuits.js` : les passages et les textes. `regles.js` : règles, explications et recherche de solution. `scene.js` : les lieux. `jeu.js` : papier, déroulé, sons. `node essais.mjs` vérifie que chaque passage est faisable. Adresse avec `?tout` : toutes les nuits ouvertes.
+
+## Le marché (second mode)
+
+La courbe n'est plus un trajet mais une règle : l'élève trace un tarif (le prix selon la masse), puis chaque client lit son prix sur la courbe et décide.
+
+- Cinq jours de deux situations, chacun avec sa façon de jouer : prix au kilo (proportionnalité, puis choix du prix qui rapporte le plus), livraison (fonction affine), malins (tarif en ligne brisée ; un malin coupe son panier en deux si c'est moins cher), concurrence (croisement de deux tarifs), données de la veille, puis tout ensemble. Ensuite, des marchés au hasard.
+- Un client trop cher repart, et son budget reste marqué sur le papier. Indice après deux échecs, puis « Placer les clients ».
+- `marche-jours.js` : situations et textes. `marche-regles.js` : ce que fait chaque client, explications, meilleur tarif. `marche-scene.js` : la place. `marche.js` : papier et déroulé. Chargé seulement si on l'ouvre. `node essais.mjs` vérifie aussi les cinq jours.
+
+## Les menus : une page de cahier
+
+`cahier.js` dessine le menu et la page du marché : la courbe relie les six nuits (ou les cinq jours), l'élève marche dessus, et chaque objet rapporté s'y colle. C'est la carte, la progression et la récompense sur une seule page. Images tirées des modèles du jeu : `marcheur.webp` (8 pas, repos, oui), `objets.webp`, `produits.webp`, `place-marche.webp`.
