@@ -1,6 +1,6 @@
 /* jeu.js — Suivez la flèche ! : l'accueil, la pose des panneaux, le départ des animaux et les messages. */
 import { MONDES, plan } from './niveaux.js';
-import { lire, neuf, battre, bilan, noter, posable, cle, DIRS } from './moteur.js';
+import { lire, neuf, battre, bilan, posable, cle, DIRS } from './moteur.js';
 import { creerScene, TEINTES } from './scene.js';
 import { Son } from './son.js';
 import { ICONES } from '../guide-robot/icones.js';
@@ -38,7 +38,7 @@ const FICHES = {
   bouton: [{ t: 'bouton' }, 'Le bouton et la barrière', 'La barrière affiche combien de fois il faut encore marcher sur le bouton. À zéro, elle disparaît.'],
 };
 const RATES = {
-  eau: n => [n > 1 ? `Plouf ! ${n} à l'eau` : 'Plouf !', 'Le rond rouge montre la dernière case au sec.'],
+  eau: n => [n > 1 ? `Plouf ! ${n} à l'eau` : 'Plouf !', 'Le rond rouge montre leur dernière case avant l\'eau.'],
   boucle: () => ['Ils tournent en rond !', 'À cette allure, ils y sont encore demain.'],
   interdit: () => ['Le tigre est dans le salon !', 'Tout le monde est sorti par la fenêtre.'],
   ordre: n => [`Trop tôt !`, 'Le cochon est arrivé avant le poussin. Fais-lui perdre du temps.'],
@@ -63,7 +63,7 @@ document.body.insertAdjacentHTML('afterbegin', `
 
 const son = new Son(sv.muet), S = await creerScene(), accueil = $('#accueil'), jeu = $('#jeu');
 S.surFait = k => son.joue(k); son.pret();
-const placer = () => { const a = !jeu.hidden, p = $('.place-toile', a ? jeu : accueil); if (S.toile.parentNode !== p) p.append(S.toile); const b = p.getBoundingClientRect(); const bas = innerHeight <= 480; S.taille(b.width, b.height, bas ? (a ? { haut: 8, bas: 4 } : { haut: 74, bas: 6 }) : a ? { haut: $('.haut').offsetHeight + $('.suivi').offsetHeight + 14, bas: $('.bas').offsetHeight + 12 } : innerWidth > 800 ? { haut: 120, bas: 84 } : { haut: 190, bas: 100 }); if (a) etiqueter(); };
+const placer = () => { const a = !jeu.hidden, p = $('.place-toile', a ? jeu : accueil); if (S.toile.parentNode !== p) p.append(S.toile); const b = p.getBoundingClientRect(); const bas = innerHeight <= 480; S.taille(b.width, b.height, bas ? (a ? { haut: 12, bas: 6, gauche: 200, droite: Math.max(66, ...['.reserve', '.boutons'].map(q => $(q).offsetWidth + 18)) } : { haut: 74, bas: 6 }) : a ? { haut: $('.haut').offsetHeight + $('.suivi').offsetHeight + 14, bas: $('.bas').offsetHeight + 12 } : innerWidth > 800 ? { haut: 120, bas: 84 } : { haut: 190, bas: 100 }); if (a) etiqueter(); };
 addEventListener('resize', placer); new ResizeObserver(() => jeu.hidden || placer()).observe($('.bas'));
 
 /* ═════ Accueil ═════ */
@@ -81,7 +81,7 @@ function voirAccueil(ou) {
   const T = total();
   $('.bande').innerHTML = Object.keys(PRIX).map(k => { const a = PRIX[k] <= T; return `<button ${a ? '' : 'disabled'} data-b="${k}" aria-pressed="${sv.bete === k}"><img src="${S.portraits[k]}" alt=""><span>${a ? NOMS[k] : PRIX[k] + ic('etoile')}</span></button>`; }).join('');
   $('#bande p').innerHTML = `<b class="or">${T}${ic('etoile')}</b> Choisis qui défile. Gagne des étoiles pour inviter les autres.`;
-  let n0 = 0; $('#mondes').innerHTML = MONDES.map(M => `<div class="monde ${M.sol}"><h2>${M.nom}</h2><div class="pas">${M.niveaux.map((n, j) => { const k = n0++, o = ouvert(k), e = sv.e[n.id] || 0; return `<button data-n="${k}" ${o ? '' : 'disabled'} class="${k === suite ? 'suite' : ''}"><i>${o ? j + 1 : ic('cadenas')}</i><b>${fine(n.titre)}</b><em aria-label="${e} étoile${e > 1 ? 's' : ''} sur 3">${[0, 1, 2].map(q => `<u class="${q < e ? 'oui' : ''}">${ic('etoile')}</u>`).join('')}</em></button>`; }).join('')}</div></div>`).join('');
+  let n0 = 0; $('#mondes').innerHTML = MONDES.map(M => `<div class="monde ${M.sol}"><h2>${M.nom}</h2><div class="pas">${M.niveaux.map((n, j) => { const k = n0++, o = ouvert(k), e = sv.e[n.id] || 0; return `<button data-n="${k}" ${o ? '' : 'disabled'} class="${k === suite ? 'suite' : ''}"><i>${o ? j + 1 : ic('cadenas')}</i><b>${fine(n.titre).replace(/[^\s]+-[^\s]+/g, '<span class="mot">$&</span>')}</b><em aria-label="${e} étoile${e > 1 ? 's' : ''} sur 3">${[0, 1, 2].map(q => `<u class="${q < e ? 'oui' : ''}">${ic('etoile')}</u>`).join('')}</em></button>`; }).join('')}</div></div>`).join('');
   placer(); if (ou) $(`[data-n="${ou}"]`)?.scrollIntoView({ block: 'center' }); else scrollTo(0, 0);
 }
 accueil.addEventListener('click', e => {
@@ -119,12 +119,17 @@ function montrerMain() { // le tout premier geste, montré une fois
 
 /* étiquettes au-dessus des tuyaux, des maisons et des barrières */
 function etiqueter() {
-  const E = $('#etiquettes'); if (!N || !N.m) { E.innerHTML = ''; return; } const t = [], m = N.m, pose = (r, c, y, h, cl) => { const [a, b] = S.versEcran(r, c, y); t.push(`<div class="${cl}" style="left:${Math.min(Math.max(a, 46), innerWidth - 46)}px;top:${b}px">${h}</div>`); };
+  const E = $('#etiquettes'); if (!N || !N.m) { E.innerHTML = ''; return; } const t = [], m = N.m, pose = (r, c, y, h, cl) => { const [a, b] = S.versEcran(r, c, y); t.push(`<div class="${cl}" data-r="${r}" data-c="${c}" style="left:${Math.min(Math.max(a, 46), innerWidth - 46)}px;top:${b}px">${h}</div>`); };
   if (N.etat === 'pose' && N.mode !== 'direct') m.tuyaux.forEach(q => { const f = q.file, pareil = f.every(e => e === f[0]), suivi = N.n.suivi; pose(q.r, q.c, .75, pareil ? `<img src="${S.portraits[f[0]]}" alt="">${f.length > 1 ? `<b>× ${f.length}</b>` : ''}` : (f.length > 6 ? f.slice(0, 4) : f).map((e, i) => `<img class="${i === suivi && f.length > 1 ? 'lui' : ''}" src="${S.portraits[e]}" alt="${NOMS[e]}">`).join('') + (f.length > 6 ? `<b>× ${f.length}</b>` : ''), 'file'); });
   for (const k in m.maisons) { const h = m.maisons[k]; if (h.n) pose(h.r, h.c, 1.2, `${[...Array(h.n)].map((_, i) => `<i class="${i < (N.s.dedans[k] || 0) ? 'pris' : ''}"></i>`).join('')}`, 'lits'); }
   for (const k in m.barrieres) { const b = m.barrieres[k], r = b.n - N.s.appuis; if (r > 0) pose(b.r, b.c, .5, r, 'compte'); }
   E.innerHTML = t.join('');
-  E.querySelectorAll('.file').forEach(q => { const l = q.offsetWidth / 2 + 6, g = innerHeight <= 480 ? 198 : 0; q.style.left = Math.min(Math.max(parseFloat(q.style.left), l + g), innerWidth - l) + 'px'; });
+  const touche = (a, b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; };
+  E.querySelectorAll('.file').forEach(q => {
+    const l = q.offsetWidth / 2 + 6, g = innerHeight <= 480 ? 198 : 0; q.style.left = Math.min(Math.max(parseFloat(q.style.left), l + g), innerWidth - l) + 'px';
+    const gene = () => [...E.children].some(z => z !== q && touche(q, z)) || [...Object.keys(m.fixes), ...Object.keys(N.depart || {})].some(k => { const [r, c] = k.split(',').map(Number), b = q.getBoundingClientRect(), [x0, y0] = S.versEcran(r - .4, c - .4), [x1, y1] = S.versEcran(r + .3, c + .4); return b.left < x1 && x0 < b.right && b.top < y1 && y0 < b.bottom; });
+    if (gene()) { const haut = q.style.top, [, y] = S.versEcran(+q.dataset.r + .45, +q.dataset.c); q.style.top = y + q.offsetHeight + 'px'; if (gene() || y + q.offsetHeight > innerHeight - 6) q.style.top = haut; } // elle cacherait un panneau ou une barrière : on passe sous le tuyau
+  });
 }
 
 /* ── la réserve ── */
@@ -198,8 +203,8 @@ $('#vite').onclick = () => { sv.vite = !sv.vite; garder(); $('#vite').setAttribu
 $('#aide').onclick = () => dire('Coup de pouce', N.o.aide, 9000);
 $('#go').onclick = () => { if (N.etat === 'court') { revenir(); return; } if (N.etat === 'pose') lacher(); };
 
-/* ── la course ── */
-function lacher() { $('#main').hidden = true; $('#message').hidden = true; N.essais++; S.rejouer(); N.s = neuf(N.m, N.poses); N.etat = 'court'; N.p = 1; N.sec = {}; son.joue('depart'); reserve(); etiqueter(); }
+/* ── la course ── (les lâchers « pour voir », sans rien poser, ne comptent pas comme des essais) */
+function lacher() { $('#main').hidden = true; $('#message').hidden = true; if (N.mode !== 'poser' || Object.keys(N.poses).length) N.essais++; S.rejouer(); N.s = neuf(N.m, N.poses); N.etat = 'court'; N.p = 1; N.sec = {}; son.joue('depart'); reserve(); etiqueter(); }
 function revenir() { S.rejouer(); for (const k in N.poses) S.tournerPanneau(k, N.poses[k].d); for (const k in N.m.fixes) S.tournerPanneau(k, N.m.fixes[k].d); N.s = neuf(N.m, N.poses); N.etat = 'pose'; N.fin = null; $('#message').hidden = true; if (N.mode === 'deviner' && N.n) S.poster(N.s.betes[N.n.suivi]); reserve(); etiqueter(); }
 S.surImage = dt => {
   dt *= window.__fleche?.turbo || 1; // tests seulement
@@ -213,8 +218,8 @@ function finir(f) {
   reserve();
   if (N.mode === 'deviner') { jugerDevinette(); return; }
   if (!f.ok) { const [a, b] = RATES[f.cause](f.n); son.joue('rate'); dire(a, b, 0, 'Réessayer'); return; }
-  let e; const o = N.o; if (N.mode === 'poser') { const r = noter({ ...N.n, court: o.court }, N.m, { ok: true, etoiles: Object.keys(N.s.etoiles).length }, N.poses), nb = Object.keys(N.poses).length, lim = Object.keys(N.m.etoiles).length; e = [[true, 'Toute la bande est arrivée'], lim ? [r[1], 'Étoile dorée ramassée'] : [true, 'Du premier au dernier'], [r[2], nb > o.court ? `${nb} panneaux : ${o.court} suffisent` : 'Pas un panneau de trop']]; }
-  else e = [[true, 'Réparé !'], [N.essais <= 2, 'En deux essais au plus'], [N.essais === 1, 'Du premier coup']];
+  const dore = Object.keys(N.m.etoiles).length, e = N.mode === 'reparer' ? [[true, 'Réparé !'], [N.essais <= 2, 'En deux essais au plus'], [N.essais === 1, 'Du premier coup']]
+    : [[true, 'Toute la bande est arrivée'], dore ? [Object.keys(N.s.etoiles).length === dore, 'Étoile dorée ramassée'] : [N.essais <= 5, 'En cinq essais au plus'], [N.essais <= 3, 'En trois essais au plus']];
   gagner(e);
 }
 function gagner(e) {

@@ -81,5 +81,3 @@ export function jouer(niv, poses = {}, m = lire(niv)) {
 }
 /* Peut-on poser un panneau sur cette case ? */
 export const posable = (m, k) => !!m.sol[k] && !m.obstacles[k] && !m.maisons[k] && !m.boutons[k] && !m.barrieres[k] && !m.fixes[k] && !m.etoiles[k] && !m.tuyaux.some(t => cle(t.r, t.c) === k);
-/* Les étoiles d'un niveau à panneaux : réussi, étoile du terrain ramassée, pas de panneau en trop. */
-export const noter = (niv, m, res, poses) => res.ok ? [true, !Object.keys(m.etoiles).length || res.etoiles === Object.keys(m.etoiles).length, Object.keys(poses).length <= niv.court] : [false, false, false];

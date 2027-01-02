@@ -17,7 +17,7 @@ Ces mots ne sont jamais écrits dans le jeu. Quatre façons de jouer alternent :
 - `moteur.js` : les règles, sans affichage. `niveaux.js` : les niveaux, dessinés avec des lettres (légende en tête).
 - `scene.js` : la 3D. `jeu.js` : l'interface. `son.js` : musique, bruitages, cris.
 - three.js et les icônes viennent de `guide-robot/`.
-- `node suivez-la-fleche/tests/verifier.mjs` : chaque niveau a une solution, pas plus courte que prévu. À relancer après tout changement de niveau.
+- `node suivez-la-fleche/tests/verifier.mjs` : chaque niveau a une solution, pas plus courte que prévu, et la nouveauté annoncée est obligatoire dans toutes les solutions (conditions dans `atelier/solutions.mjs`). À relancer après tout changement de niveau.
 - `node suivez-la-fleche/tests/jouer.cjs [adresse] [pc|mobile] [a1,b2…]` : un robot joue dans la vraie page.
 - `atelier/inventer.mjs` propose des terrains au hasard ; `atelier/modeles.mjs` refait les fichiers 3D.
 - Un élève peut laisser un niveau de côté, pas deux. Progression dans `localStorage`, clé `mathenlarge_suivez_la_fleche`.

@@ -101,9 +101,9 @@ export async function creerScene() {
     for (const k in m.sol) { const [r, c] = k.split(',').map(Number); S.push([r, c, -.5]); }
     for (const k in m.obstacles) { const [r, c] = k.split(',').map(Number), o = piece(m.obstacles[k] === 'R' ? 'rocks' : un(A.arbres), { e: m.obstacles[k] === 'R' ? 1.3 : .56 + h() * .08 }); o.rotation.y = h() * 6; mettre(o, r, c); }
     m.tuyaux.forEach((t, i) => { const o = piece('pipe', { e: .92, couleur: 0xffffff }); if (i) o.traverse(x => { if (x.isMesh) { x.material.map = null; x.material.color.set(0xff8a3c); } }); mettre(o, t.r, t.c);
-      const f = new T.Mesh(geoFleche, matFleche); f.scale.set(.62, .5, .5); f.rotation.y = CAP[t.d]; f.position.set(t.c + DIRS[t.d][1] * .6, .05, t.r + DIRS[t.d][0] * .6); f.castShadow = true; f.userData.sortie = [f.position.x, f.position.z, t.d]; terrain.add(f); sorties.push(f); });
+      const f = new T.Mesh(geoFleche, sol === 'neige' ? matSombre : matFleche); f.scale.set(.62, .5, .5); f.rotation.y = CAP[t.d]; f.position.set(t.c + DIRS[t.d][1] * .56, .2, t.r + DIRS[t.d][0] * .56); f.castShadow = true; f.userData.sortie = [f.position.x, f.position.z, t.d]; terrain.add(f); sorties.push(f); });
     for (const k in m.maisons) { const o = m.maisons[k], g = cabane(o.e ? TEINTES[o.e] : A.toit); maisons[k] = mettre(g, o.r, o.c); if (o.e) portraitMaison(g, o.e); }
-    for (const k in m.etoiles) etoiles[k] = mettre(piece('star', { e: 1.5 }), m.etoiles[k].r, m.etoiles[k].c, .12);
+    for (const k in m.etoiles) { const o = piece('star', { e: 1.5 }); o.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.emissive?.set(0xffa800); x.material.emissiveIntensity = .45; } }); etoiles[k] = mettre(o, m.etoiles[k].r, m.etoiles[k].c, .12); } // elle brille, même la nuit
     for (const k in m.boutons) boutons[k] = mettre(piece('button-round', { e: 1.2 }), m.boutons[k].r, m.boutons[k].c);
     for (const k in m.barrieres) { const g = new T.Group(); for (let i = 0; i < 4; i++) { const f = piece('fence-straight', { e: .9 }); f.rotation.y = i * Math.PI / 2; f.position.set(Math.sin(i * Math.PI / 2) * .4, 0, Math.cos(i * Math.PI / 2) * .4); g.add(f); } barrieres[k] = mettre(g, m.barrieres[k].r, m.barrieres[k].c); }
     for (const k in m.fixes) poserPanneau(k, m.fixes[k], true);
@@ -198,10 +198,10 @@ export async function creerScene() {
   let L = 1, H = 1, calme = false;
   function cadrer() {
     if (!m) return; const a = (L < H ? 65 : 58) * Math.PI / 180, dir = new T.Vector3(0, Math.sin(a), Math.cos(a)), vise = new T.Vector3((m.w - 1) / 2, 0, (m.h - 1) / 2), e = new T.PerspectiveCamera(cam.fov, L / H, .1, 300);
-    const coins = [[-.6, -.6, 1.1], [m.w - .4, -.6, 1.1], [-.6, m.h - .4, 0], [m.w - .4, m.h - .4, 0]].map(([x, z, y]) => new T.Vector3(x, y, z)), utile = (H - marge.haut - marge.bas) / H; let d = 5, y0, y1;
-    for (; d < 90; d += .25) { e.position.copy(vise).addScaledVector(dir, d); e.lookAt(vise); e.updateMatrixWorld(); const p = coins.map(q => q.clone().project(e)); y0 = Math.min(...p.map(q => q.y)); y1 = Math.max(...p.map(q => q.y)); if (Math.max(...p.map(q => Math.abs(q.x))) < .96 && (y1 - y0) / 2 < utile * .98) break; }
+    const coins = [[-.6, -.6, 1.1], [m.w - .4, -.6, 1.1], [-.6, m.h - .4, 0], [m.w - .4, m.h - .4, 0]].map(([x, z, y]) => new T.Vector3(x, y, z)), utile = (H - marge.haut - marge.bas) / H, cote = [marge.gauche || 0, marge.droite || 0], large = (L - cote[0] - cote[1]) / L; let d = 5, y0, y1;
+    for (; d < 90; d += .25) { e.position.copy(vise).addScaledVector(dir, d); e.lookAt(vise); e.updateMatrixWorld(); const p = coins.map(q => q.clone().project(e)); y0 = Math.min(...p.map(q => q.y)); y1 = Math.max(...p.map(q => q.y)); if (Math.max(...p.map(q => Math.abs(q.x))) < .96 * large && (y1 - y0) / 2 < utile * .98) break; }
     if (scene.fog) { scene.fog.near = d + 7; scene.fog.far = d + 36; }
-    cam.aspect = L / H; cam.position.copy(e.position); cam.lookAt(vise); const milieu = (y0 + y1) / 2 * H / 2, veut = (marge.bas - marge.haut) / 2; cam.setViewOffset(L, H, 0, veut - milieu, L, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.aspect = L / H; cam.position.copy(e.position); cam.lookAt(vise); const milieu = (y0 + y1) / 2 * H / 2, veut = (marge.bas - marge.haut) / 2; cam.setViewOffset(L, H, (cote[1] - cote[0]) / 2, veut - milieu, L, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     soleil.position.copy(vise).add(new T.Vector3(-4, 9, 3.5)); soleil.target.position.copy(vise); const o = soleil.shadow.camera; o.left = o.bottom = -9; o.right = o.top = 9; o.far = 30; o.updateProjectionMatrix();
   }
   function taille(l, h, mg) { L = Math.max(1, l); H = Math.max(1, h); if (mg) marge = mg; rendu.setSize(L, H); cadrer(); }
