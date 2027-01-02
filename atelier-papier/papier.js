@@ -9,7 +9,8 @@ const P=(x,y)=>({x,y}),moins=(a,b)=>P(a.x-b.x,a.y-b.y),plus=(a,b)=>P(a.x+b.x,a.y
 const pied=(p,a,d)=>plus(a,fois(d,pt(moins(p,a),d))),r2=x=>Math.round(x*1000)/1000;
 const attend=ms=>new Promise(r=>setTimeout(r,ms));
 const anime=(ms,f)=>new Promise(ok=>{if(calme){f(1);return ok()}const t0=performance.now();const g=t=>{const k=Math.min(1,(t-t0)/ms);f(k<.5?2*k*k:1-2*(1-k)*(1-k));k<1?requestAnimationFrame(g):ok()};requestAnimationFrame(g)});
-const ENCRE='#0c3b32',COR='#d93f28',BLEU='#2453c0';
+/* couleurs des tracés : un autre thème peut donner les siennes avant ce script (window.COULEURS) */
+const {ENCRE,COR,BLEU}={ENCRE:'#0c3b32',COR:'#d93f28',BLEU:'#2453c0',...window.COULEURS};
 const txt=(p,t,c,dx=.35,dy=-.35)=>`<text x="${r2(p.x+dx)}" y="${r2(p.y+dy)}" font-size=".68" font-weight="800" fill="${c}" stroke="#fffefb" stroke-width=".14" paint-order="stroke" text-anchor="middle" dominant-baseline="central">${t}</text>`;
 const croix=(p,c)=>`<path d="M${r2(p.x-.17)} ${r2(p.y-.17)}l.34 .34m0-.34l-.34 .34" stroke="${c}" stroke-width=".09" stroke-linecap="round"/>`;
 const seg=(a,b,c,w=.05,k='')=>`<path d="M${r2(a.x)} ${r2(a.y)}L${r2(b.x)} ${r2(b.y)}" stroke="${c}" stroke-width="${w}" fill="none" ${k}/>`;
