@@ -126,7 +126,7 @@ function etiqueter() {
   const E = $('#etiquettes'); if (!N || !N.m) { E.innerHTML = ''; return; } const t = [], m = N.m, pose = (r, c, y, h, cl) => { const [a, b] = S.versEcran(r, c, y); t.push(`<div class="${cl}" data-r="${r}" data-c="${c}" style="left:${Math.min(Math.max(a, 46), innerWidth - 46)}px;top:${b}px">${h}</div>`); };
   if (N.etat === 'pose' && N.mode !== 'direct') m.tuyaux.forEach(q => { const f = q.file, pareil = f.every(e => e === f[0]), suivi = N.n.suivi; pose(q.r, q.c, .75, pareil ? `<img src="${S.portraits[f[0]]}" alt="">${f.length > 1 ? `<b>× ${f.length}</b>` : ''}` : (f.length > 6 ? f.slice(0, 4) : f).map((e, i) => `<img class="${i === suivi && f.length > 1 ? 'lui' : ''}" src="${S.portraits[e]}" alt="${NOMS[e]}">`).join('') + (f.length > 6 ? `<b>× ${f.length}</b>` : ''), 'file'); });
   for (const k in m.maisons) { const h = m.maisons[k]; if (h.n) pose(h.r, h.c, 1.2, `${[...Array(h.n)].map((_, i) => `<i class="${i < (N.s.dedans[k] || 0) ? 'pris' : ''}"></i>`).join('')}`, 'lits'); }
-  for (const k in m.barrieres) { const b = m.barrieres[k], r = b.n - N.s.appuis; if (r > 0) pose(b.r, b.c, .5, r, 'compte'); }
+  for (const k in m.barrieres) { const b = m.barrieres[k], r = b.n - N.s.appuis; if (r > 0) pose(b.r + .38, b.c, 0, r, 'compte'); }
   E.innerHTML = t.join('');
   const touche = (a, b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; };
   E.querySelectorAll('.file').forEach(q => {
