@@ -149,6 +149,8 @@ DOSSIERS_EXCLUS = {
     'train-du-jour/tests',
     'guide-robot/atelier',
     'guide-robot/tests',
+    'suivez-la-fleche/atelier',
+    'suivez-la-fleche/tests',
     'geogebra-college/tests',
     'tableur/tests',
     'quiz-direct/tests',
@@ -233,6 +235,7 @@ FICHIERS_EXCLUS = {
     'quiz-direct/LISEZMOI.md',
     'pile-poil/LISEZMOI.md',
     'train-du-jour/LISEZMOI.md',
+    'suivez-la-fleche/LISEZMOI.md',
     'archipel/package.json',  # fabrication de L'Archipel effacé
     'archipel/package-lock.json',
     'archipel/.gitignore',
