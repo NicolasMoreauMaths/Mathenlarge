@@ -91,7 +91,7 @@ window.MEL5 = function (D) {
     for (const f in D.fiches) { tot += f === PAGE ? (Q.length || D.fiches[f]) : D.fiches[f]; if (f !== PAGE && F[f] && F[f].q) n += Math.min(D.fiches[f], Object.values(F[f].q).filter(v => v === 1).length); }
     S.n = Math.min(n, tot); S.total = tot; S.fini = tot > 0 && n >= tot; S.iciFini = Q.length > 0 && ici === Q.length;
     T.querySelector('.t5-n').textContent = S.n + ' question' + (S.n > 1 ? 's' : '') + ' réussie' + (S.n > 1 ? 's' : '') + ' sur ' + tot;
-    if (S.iciFini) { const f = document.querySelector('.cq-fin'); if (f && !f.querySelector('.t5-retour')) { const b = document.createElement('button'); b.type = 'button'; b.className = 't5-retour'; b.textContent = D.retour || 'Revoir : ' + D.titre; b.onclick = va; f.append(b); } }
+    if (S.iciFini) { const f = document.querySelector('.cq-fin'); if (f && !f.querySelector('.t5-retour')) { const b = document.createElement('button'); b.type = 'button'; b.className = 't5-retour mel-save-ui'; b.textContent = D.retour || 'Revoir : ' + D.titre; b.onclick = va; f.append(b); } }
   }
   const va = () => { T.scrollIntoView({behavior: S.calme ? 'auto' : 'smooth', block: 'start'}); vue.classList.remove('la'); };
   function change() {
@@ -121,12 +121,12 @@ window.MEL5 = function (D) {
   function monte() {
     document.head.append(Object.assign(document.createElement('style'), {textContent: CSS}));
     const avant = document.querySelector('.exercise'), o = document.createElement('div'), b = document.createElement('button');
-    o.className = 't5-outils'; o.append(b); b.type = 'button';
-    T = document.createElement('section'); T.className = 't5'; T.setAttribute('aria-label', D.titre);
+    o.className = 't5-outils mel-save-ui'; o.append(b); b.type = 'button';
+    T = document.createElement('section'); T.className = 't5 mel-save-ui';   /* sauvegarde.js ne rejoue pas ces clics */ T.setAttribute('aria-label', D.titre);
     T.innerHTML = '<div class="t5-haut"><b></b><span class="t5-n"></span></div><canvas role="img"></canvas><div class="t5-bas"><p class="t5-dit" aria-live="polite"></p><div class="t5-rang"></div></div>';
     T.querySelector('b').textContent = D.titre; cv = T.querySelector('canvas'); cv.setAttribute('aria-label', D.titre + '. ' + D.lien); S.c = cv.getContext('2d');
     avant.before(o, T);
-    vue = document.createElement('button'); vue.type = 'button'; vue.className = 't5-vue'; vue.setAttribute('aria-hidden', 'true'); vue.tabIndex = -1; vue.append(vc = document.createElement('canvas')); vc.width = 600; vue.onclick = va; document.body.append(vue);
+    vue = document.createElement('button'); vue.type = 'button'; vue.className = 't5-vue mel-save-ui'; vue.setAttribute('aria-hidden', 'true'); vue.tabIndex = -1; vue.append(vc = document.createElement('canvas')); vc.width = 600; vue.onclick = va; document.body.append(vue);
 
     const dit = () => { b.textContent = cache() ? 'Afficher les visuels' : 'Masquer les visuels'; };
     try { document.body.classList.toggle('sans-visuels', localStorage.getItem('mel_visuels') === 'non'); } catch (e) {}

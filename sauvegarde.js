@@ -176,7 +176,7 @@
   }
   /* La traduction automatique ajoute dans la page des balises <font>, sa barre (mel-trad) et des
      repères (mel-tr-ajout), et rappel-replie.js son bouton (b-rappel) : on ne les compte pas, pour que l'adresse soit la même en français et traduit. */
-  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout') || e.classList.contains('b-rappel'); }
+  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout') || e.classList.contains('b-rappel') || e.classList.contains('t5') || e.classList.contains('t5-outils'); }
   function enfants(p) {
     return Array.prototype.filter.call(p.children, function (e) { return !deTraduction(e); });
   }
