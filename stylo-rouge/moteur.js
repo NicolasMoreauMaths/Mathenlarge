@@ -300,7 +300,6 @@ function encombrement(el) {                             /* ce qui est vraiment �
 }
 function chemins(m) {
   var g = graine(somme(m.t + (m.n || 0))), j = function (a) { return (g() - .5) * 2 * a; }, c = parseFloat(getComputedStyle($('#feuille')).lineHeight), b;
-  if (m.el && !m.el.getClientRects().length) return [];   // copie quittée pendant le tracé
   if (m.t === 'vu') { var W = $('#feuille').offsetWidth; return [{ d: VU.match(/ d="([^"]+)"/g).map(function (x) { return x.slice(4, -1); }), w: 2.8, t: W < 480 ? [W - 66, 3] : [W - 128, 14], e: W < 480 ? .56 : 1 }]; }
   if (m.t === 'coche') { b = boite(m.el)[0]; var x = (innerWidth <= 640 ? 7 : 26), y = b.y + Math.min(b.h, c) / 2 + 2; return [{ d: ['M' + (x + j(1.5)) + ' ' + (y + j(1)) + 'C' + (x + 3) + ' ' + (y + 2) + ' ' + (x + 5) + ' ' + (y + 6) + ' ' + (x + 7) + ' ' + (y + 9) + 'C' + (x + 10) + ' ' + (y - 2) + ' ' + (x + 15) + ' ' + (y - 11) + ' ' + (x + 21 + j(1.5)) + ' ' + (y - 15 + j(1.5))], w: 2.5 }]; }
   if (m.t === 'inser') { b = boite(m.el)[0]; var Y = b.y + b.h / 2 + (m.el.classList.contains('haut') ? c * .45 : 0), X = b.x + 6, L = Math.min(b.w * .62, 330); return [{ d: ['M' + X + ' ' + (Y - 8 + j(1)) + 'C' + (X + 5) + ' ' + (Y - 4) + ' ' + (X + 9) + ' ' + (Y - 2) + ' ' + (X + 13) + ' ' + (Y + j(1)) + 'C' + (X + 9) + ' ' + (Y + 3) + ' ' + (X + 5) + ' ' + (Y + 5) + ' ' + X + ' ' + (Y + 9 + j(1)), 'M' + (X + 15) + ' ' + Y + 'C' + (X + L * .3) + ' ' + (Y - 3 + j(2)) + ' ' + (X + L * .7) + ' ' + (Y + 3 + j(2)) + ' ' + (X + L) + ' ' + (Y - 1 + j(2))], w: 2.4 }]; }
@@ -341,7 +340,6 @@ function ecrire(bloc, texte, cl, brut) {
   retracer(); visible(bloc);
   faits.forEach(function (s) {
     p = p.then(function () {
-      if (!s.getClientRects().length) return;
       var b = boite(s)[0], h = parseFloat(getComputedStyle(s).lineHeight), N = Math.max(1, Math.round(b.h / h));
       return aller(b.x, b.y + h * .72, 118, 200).then(function () {
         return anime(Math.min(1500, 260 + b.w * N * 2.1), function (k) { s.style.clipPath = N > 1 ? 'inset(-20% -5% ' + (100 - k * 125) + '% -2%)' : 'inset(-20% ' + (100 - k * 104) + '% -20% -2%)'; var l = k * N, n = Math.min(N - 1, Math.floor(l)); placer(b.x + b.w * (l - n), b.y + h * (n + .72) + Math.sin(k * b.w * N / 5) * 4, 118 + Math.sin(k * 30) * 2.5); });
