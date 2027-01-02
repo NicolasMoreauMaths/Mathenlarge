@@ -51,7 +51,7 @@
     return /stat|probab|donnée|aléatoire/i.test(nom) ? 'Statistiques et probabilités'
       : /python|démonstration|épreuve/i.test(nom) ? 'Méthodes'
       : /^suites/i.test(nom) ? 'Calcul littéral et fonctions'
-      : /géom|angle|médiatrice|symétrie|cercle|périm|théorème|translation|transformation|parallélo|trigo|vecteur|^droites|repérage|scalaire|conversion/i.test(nom) ? 'Géométrie et mesures'
+      : /géom|angle|solide|volume|médiatrice|symétrie|cercle|périm|théorème|translation|transformation|parallélo|trigo|vecteur|^droites|repérage|scalaire|conversion/i.test(nom) ? 'Géométrie et mesures'
       : /littéral|[eé]quation|fonction|suite|second degré|dériv|variation|modéliser/i.test(nom) ? 'Calcul littéral et fonctions' : 'Nombres et calculs';
   }
   function themes(niv) {
