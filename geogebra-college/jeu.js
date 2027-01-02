@@ -161,6 +161,7 @@ function suivre() {
    Un outil jamais vu commence par son tuto (tutos.js) ; la mission vient ensuite. */
 let tuto = null, file = [], figure = null; // figure : ce que l'élève avait tracé, repris après un tuto revu
 function charger(k, sansTuto) {
+  if (!api) return; // GeoGebra n'est pas encore là
   i = k; file = sansTuto || faites().includes(k) ? [] : nouveaux(M[k]).slice();
   figure = null;
   avancer();
@@ -362,9 +363,9 @@ function gagner(texte) {
 $('#verifier').onclick = verifier;
 $('#etapesB').onclick = () => { plan = true; etapesVues = ''; $('#etapesB').hidden = true; cocher(); dire('Les étapes sont affichées sous la consigne. Suis-les une par une.'); $('#pas').scrollIntoView({ block: 'center', behavior: calme() ? 'auto' : 'smooth' }); };
 $('#indice').onclick = () => dire(mission.indice);
-$('#annuler').onclick = () => { if (!occupe && !reussi && G.noms().length + ancres.length) api.undo(); };
+$('#annuler').onclick = () => { if (api && !occupe && !reussi && G.noms().length + ancres.length) api.undo(); };
 $('#recommencer').onclick = () => charger(i, true);
-$('#revoir').onclick = () => { if (occupe || !TUTOS[mode]) return; figure = { xml: api.getXML(), ancres, mode }; file = [mode]; avancer(); };
+$('#revoir').onclick = () => { if (!api || occupe || !TUTOS[mode]) return; figure = { xml: api.getXML(), ancres, mode }; file = [mode]; avancer(); };
 $('#suite').onclick = () => i < M.length - 1 ? (charger(i + 1), scrollTo(0, 0)) : bilan();
 
 function bilan() {
