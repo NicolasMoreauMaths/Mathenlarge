@@ -31,3 +31,5 @@ Carte animée : `la-ronde` dans `ateliers-affiches.js` et `.css`. Chaque nuit et
 ## Disposition
 
 En colonnes sur ordinateur (le couloir est à la même hauteur que la règle du papier). Téléphone ou tablette debout : le lieu en haut sur toute la largeur, le papier dessous, et le couloir est couché, avec ses mètres écrits au sol (`cadrerCouche` dans `scene.js`, `graduer` dans `jeu.js`). Téléphone couché : consigne, lieu et boutons à gauche, papier sur toute la hauteur à droite. Ne jamais partager la largeur d'un téléphone debout en deux colonnes.
+
+Debout, le partage de l'écran glisse (`glisser`) : grand papier quand on trace, grande scène quand on regarde. Tant que rien n'est tracé, un crayon montre le geste et le bouton dit « Trace ta courbe » (`montrerGeste`, `vide`) : ne jamais laisser un bouton gris sans explication.
