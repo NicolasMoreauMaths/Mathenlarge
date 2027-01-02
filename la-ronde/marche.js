@@ -16,11 +16,11 @@ export async function creer({ S, jouer, payer, retour, tout }) {
   const dire = (a, b, c = '') => { $('mdt').textContent = ins(a); $('mdp').textContent = ins(b || ''); $('mdit').className = c; }, consigne = () => dire(N.t, N.p);
 
   function placer() {
-    if (!etat) return; W = innerWidth; H = innerHeight; const po = W < 700 && H > W, ras = H < 480, D = $('mdit').style, B = $('mbas').style; petit = po || ras;
-    if (po) { const z = Math.round((H - 158 - 84) * .42); Z = [0, 158, W, z]; G = { x0: 44, x1: W - 22, y1: 158 + z + 44, y0: H - 122 }; Object.assign(D, { left: '8px', right: '8px', top: '60px', height: '98px', width: 'auto' }); Object.assign(B, { left: '12px', right: '12px', bottom: '14px' }); }
-    else if (ras) { const g = W * .46; Z = [0, 66, g - 10, H - 66]; G = { x0: g + 36, x1: W - 30, y1: 104, y0: H - 84 }; Object.assign(D, { left: '126px', right: '66px', top: '4px', height: '66px', width: 'auto' }); Object.assign(B, { left: 'auto', right: '12px', bottom: '8px' }); }
+    if (!etat) return; W = innerWidth; H = innerHeight; const po = H > W, ras = H < 480, D = $('mdit').style, B = $('mbas').style; petit = po || ras; document.body.classList.toggle('debout', po); document.body.classList.toggle('ras', ras);
+    if (po) { const z = Math.round((H - 142 - 106) * .4); Z = [0, 142, W, z]; G = { x0: 46, x1: W - 22, y1: 142 + z + 46, y0: H - 108 }; Object.assign(D, { left: '0', right: '0', top: '54px', height: 'auto', width: 'auto' }); Object.assign(B, { left: '12px', right: '12px', bottom: '12px', width: 'auto' }); }
+    else if (ras) { const g = Math.round(W * .46); Z = [0, 130, g - 8, H - 184]; G = { x0: g + 38, x1: W - 30, y1: 50, y0: H - 48 }; Object.assign(D, { left: '0', right: 'auto', top: '54px', height: 'auto', width: g - 8 + 'px' }); Object.assign(B, { left: '12px', right: 'auto', bottom: '8px', width: g - 24 + 'px' }); }
     else { const g = Math.max(W * .44, W - 900), d = Math.min(W - 24, g + 900); Z = [0, 90, g, H - 90]; G = { x0: g + 58, x1: d - 34, y1: 196, y0: H - 142 }; Object.assign(D, { left: g + 'px', right: 'auto', width: Math.min(d, W - 66) - g + 'px', top: '14px', height: '122px' }); Object.assign(B, { left: 'auto', right: W - d + 'px', bottom: '18px' }); }
-    const g = petit ? 36 : 58, h = petit ? 28 : 42; Object.assign(papier.style, { left: G.x0 - g + 'px', top: G.y1 - h + 'px', width: Math.min(W, G.x1 + (po ? 18 : 30)) - G.x0 + g + 'px', height: G.y0 - G.y1 + h + (petit ? 42 : 50) + 'px' });
+    const g = petit ? 36 : 58, h = petit ? 36 : 42; Object.assign(papier.style, { left: G.x0 - g + 'px', top: G.y1 - h + 'px', width: Math.min(W, G.x1 + (po ? 18 : 30)) - G.x0 + g + 'px', height: G.y0 - G.y1 + h + (petit ? 42 : 50) + 'px' });
     const k = Math.min(devicePixelRatio || 1, 2); toile.width = W * k; toile.height = H * k; x.setTransform(k, 0, 0, k, 0, 0); M.cadrer(W, H, etat === 'jours' ? (po ? [0, H * .5, W, H * .4] : [W * .42, 40, W * .58, H - 40]) : Z, etat === 'jours');
   }
   addEventListener('resize', placer);

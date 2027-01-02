@@ -50,7 +50,7 @@ export async function creer(toile, avance) {
     bureau: { sol: [0x8d5a4a, bois, 5, 5], voie: 0xd0696d, autour: [['bureau', .7], ['bookcaseClosedDoors', 1.7], ['loungeChair', .9], ['pottedPlant', 1], ['bureau', .7], ['bookcaseOpen', 1.6], ['coatRackStanding', 1.6], ['lampSquareTable', .9]], cache: ['bookcaseClosedWide', .75], bas: [['bureau', .65], ['loungeChair', .8]] },
   };
   const chiffres = [...Array(11).keys()].map(i => { const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'); q.font = '700 74px Rubik, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 12; q.strokeStyle = '#1a2338'; q.fillStyle = '#fff'; q.strokeText(i, 48, 52); q.fillText(i, 48, 52); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }); });
-  const numero = (G, i, x, y, z, e, debout) => { const o = new T.Mesh(new T.PlaneGeometry(e, e), chiffres[i]); o.position.set(x, y, z); if (!debout) o.rotation.x = -PI / 2; o.renderOrder = 2; G.add(o); };
+  const numero = (G, i, x, y, z, e, debout) => { const o = new T.Mesh(new T.PlaneGeometry(e, e), chiffres[i]); o.position.set(x, y, z); if (!debout) o.rotation.x = -PI / 2; o.renderOrder = 2; o.userData.num = !!debout; G.add(o); };
   const pres = (N, x, z) => { let m = 99; for (let d = 0; d <= 10; d += .25) { const [a, b] = place(N, d); m = Math.min(m, Math.hypot(a - x, b - z)); } return m; };
   const poserLa = (G, nom, x, z, cap, h) => { if (nom === 'tabl') { meuble(G, 'table', x, z, 0, h); meuble(G, 'assiette', x - .25, z, 0, .07, h); meuble(G, 'chair', x, z + .75, PI, .9); } else if (nom === 'bureau') { meuble(G, 'desk', x, z, PI, h); meuble(G, 'computerScreen', x, z - .1, 0, .5, h); } else return meuble(G, nom, x, z, cap, h); };
   function carte(G, N, L) {
@@ -99,18 +99,28 @@ export async function creer(toile, avance) {
   const roule = meuble(s, 'chariot', 0, 0, 0, .95); roule.visible = false;
 
   const cf = new T.OrthographicCamera(-1, 1, 1, -1, .1, 80), hallo = new T.Mesh(new T.RingGeometry(.42, .55, 32), new T.MeshBasicMaterial({ color: 0x2fe39a, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); hallo.rotation.x = -PI / 2; s.add(hallo);
-  let N = null, sur = [], menaces = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, qualite = Math.min(devicePixelRatio || 1, 2), sac = null; const grilles = [], v3 = new T.Vector3();
+  let N = null, sur = [], menaces = [], W = 1, H = 1, px = 1, ex = 1, kp = 1, qualite = Math.min(devicePixelRatio || 1, 2), sac = null, couche = false; const grilles = [], v3 = new T.Vector3();
   const OBJ = { couloir: ['sac', .62], cdi: ['carnet', .16], gymnase: ['balle', .5], cantine: ['radio', .42], labo: ['bear', .6], bureau: ['coffre', .5] };
-  const etroit = () => { for (const q of Object.values(faits)) for (const o of q.G.children) if (o.position.x > 2.5) o.visible = ex === 1; };
+  const etroit = () => { for (const q of Object.values(faits)) for (const o of q.G.children) if (Math.abs(o.position.x) > 2.5) o.visible = couche ? false : o.position.x < 0 || ex === 1; };
+  // Le tapis d'arrivée, seulement quand le couloir est couché : de profil, la porte du fond ne se voit pas.
+  const tapis = bloc(s, 0, .03, 0, 1.5, .03, 1.1, mat(0xe0b040), false); tapis.visible = false;
   return {
     outils: { r, lire, gestes, M, mat, bois, sol, qualite: () => qualite },
     // Le mètre 0 tombe à y0 pixels, le mètre 10 à y1, et le milieu du couloir à cx.
     cadrer(w, h, cx, y0, y1, largeur, k, zone) {
-      if (N?.plan) return this.cadrerCarte(w, h, zone);
+      couche = tapis.visible = false; s.scale.x = 1; decor.traverse(o => { if (o.userData.num) o.visible = !zone; }); if (N?.plan) return this.cadrerCarte(w, h, zone); if (zone && !N?.mur) return this.cadrerCouche(w, h, zone, k);
       W = w; H = h; kp = k; r.setPixelRatio(qualite); r.setSize(w, h, false); px = (y0 - y1) / (10 * Math.sin(INC)); const libre = N?.plan || N?.mur; ex = Math.min(1, largeur / (4.8 * px)); decor.scale.x = ex; for (const p of [E, ...G, A]) p.g.scale.setScalar(k); for (const g of G) g.f.scale.z = 1 / k; etroit();
       const dir = new T.Vector3(0, Math.sin(INC), Math.cos(INC)), ym = (y0 + y1) / 2; cam.position.set(0, 0, -5).addScaledVector(dir, 30); cam.lookAt(0, 0, -5);
       cam.left = -cx / px; cam.right = (w - cx) / px; cam.top = ym / px; cam.bottom = -(h - ym) / px; cam.updateProjectionMatrix(); if (N?.mur) { const q = (y0 - y1) / 10; cf.position.set(0, 0, 20); cf.rotation.set(0, 0, 0); cf.left = -cx / q; cf.right = (w - cx) / q; cf.top = y0 / q; cf.bottom = -(h - y0) / q; if (ex < 1) decor.scale.x = 1; cf.updateProjectionMatrix(); for (const p of [E, ...G, A]) p.g.scale.setScalar(Math.min(1, k)); }
     },
+    // Téléphone debout : le couloir est couché, le mètre 0 à gauche. La scène est retournée en miroir pour garder les meubles au fond.
+    cadrerCouche(w, h, [zx, zy, zw, zh], k) {
+      couche = true; tapis.visible = N.but !== N.depart; tapis.position.z = -N.but; s.scale.x = -1; W = w; H = h; kp = k; ex = 1; decor.scale.x = 1; r.setPixelRatio(qualite); r.setSize(w, h, false); for (const p of [E, ...G, A]) p.g.scale.setScalar(k); for (const g of G) g.f.scale.z = 1 / k; etroit();
+      px = Math.min(zw / 12.6, zh / 5.3); const mx = zx + zw / 2, my = zy + zh * .55; cam.position.set(Math.cos(INC) * 30, Math.sin(INC) * 30, -5); cam.lookAt(0, 0, -5);
+      cam.left = -mx / px; cam.right = (w - mx) / px; cam.top = my / px; cam.bottom = -(h - my) / px; cam.updateProjectionMatrix();
+    },
+    // Où tombe à l'écran le mètre d du couloir couché, au bord du bas.
+    regle(d) { if (N?.mur) v3.set(-3.1, d, .4).project(cf); else v3.set(2.15, 0, -d).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     // La carte : tout le chemin tient dans la zone donnée [x, y, largeur, hauteur].
     cadrerCarte(w, h, zone) {
       W = w; H = h; kp = 1; ex = 1; decor.scale.x = 1; r.setPixelRatio(qualite); r.setSize(w, h, false); for (const p of [E, ...G, A]) p.g.scale.setScalar(.92); const P = N.plan, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs) - 1.5, x1 = Math.max(...xs) + 1.5, z0 = Math.min(...zs) - 1.5, z1 = Math.max(...zs) + 1.1, I = 62 * PI / 180; const [zx, zy, zw, zh] = zone; px = Math.min(zw / (x1 - x0), zh / ((z1 - z0) * Math.sin(I) + .7));
@@ -161,9 +171,9 @@ export async function creer(toile, avance) {
       poussiere.forEach((o, i) => { o.visible = on; if (!on) return; const u = i / 2 - 1, e = (.5 + q * .9) * kp; o.position.set(z.x + u * e, .3 + q * .35, z.z + c * Math.cos(a) * .8 + (i % 2 - .5) * e); o.scale.setScalar(.55 + q * .8); o.material.opacity = .75 * (1 - q); });
     },
     montrer(oui) { E.g.visible = oui; roule.visible = oui && !!N?.droite && !N.mur; },
-    ecran(p, h = 1.5) { const g = p === 'e' ? E.g : p === 'a' ? A.g : p === 'm' ? menaces[0].g : typeof p === 'object' ? menaces[p.m].g : G[p].g; v3.set(g.position.x, g.position.y + h * kp, g.position.z).project(N?.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
+    ecran(p, h = 1.5) { const g = p === 'e' ? E.g : p === 'a' ? A.g : p === 'm' ? menaces[0].g : typeof p === 'object' ? menaces[p.m].g : G[p].g; v3.set(g.position.x * s.scale.x, g.position.y + h * kp, g.position.z).project(N?.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     // Où est, à l'écran, ce que l'on montre pendant la visite.
-    lieu(q, d) { const g = { garde0: G[0].g, ami: A.g, menace: menaces[0]?.g }[q], [x, z, a, b] = place(N, d); if (g) v3.set(g.position.x, N.mur ? g.position.y : .7 * kp, g.position.z); else if (N.mur) v3.set(.3, d, .4); else { const c = N.plan ? (q === 'cache' ? .9 : 0) : { casier: 1.85, cache: 1.55, objet: 1.35, lieu: 0, porte: 0 }[q] * ex; v3.set(x - b * c, .4, z + a * c); } v3.project(N.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
+    lieu(q, d) { const g = { garde0: G[0].g, ami: A.g, menace: menaces[0]?.g }[q], [x, z, a, b] = place(N, d); if (g) v3.set(g.position.x, N.mur ? g.position.y : .7 * kp, g.position.z); else if (N.mur) v3.set(.3, d, .4); else { const c = N.plan ? (q === 'cache' ? .9 : 0) : { casier: 1.85, cache: 1.55, objet: 1.35, lieu: 0, porte: 0 }[q] * ex; v3.set(x - b * c, .4, z + a * c); } v3.x *= s.scale.x; v3.project(N.mur ? cf : cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     leger() { if (qualite > 1) { qualite = 1; return true; } return false; },
     dessiner() { r.render(s, N?.mur ? cf : cam); },
   };
