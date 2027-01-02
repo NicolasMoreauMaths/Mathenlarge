@@ -96,6 +96,8 @@ DOSSIERS_EXCLUS = {
     'station-polaire/atelier',
     # Le skatepark miniature (4ème, périmètres, aires et volumes) : les images et les scripts, pas l'atelier 3D.
     'skatepark/atelier',
+    # Les thèmes des fiches de 5ème : les scènes et leurs images, pas l'atelier.
+    'theme-5e/atelier',
     # L'atelier de papier (4ème, symétries) : les images et les scripts, pas l'atelier 3D.
     'atelier-papier/atelier',
     # Le plateau télé (4ème, probabilités) : l'image et les scripts, pas l'atelier 3D.
